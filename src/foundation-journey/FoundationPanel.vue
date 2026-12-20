@@ -26,6 +26,8 @@ import { innMedicineNote, innScene, innSnowNote, innWaymarkX } from "./inn-scene
 import { backflowAction, canReadBackflow, frontierAnchor } from "./frontier-anchor";
 import { estateWitness, isEstateCaseAction } from "./estate-accounts";
 import EstateLift from "./EstateLift.vue";
+import OriginRoadEcho from "./OriginRoadEcho.vue";
+import { originEncounter } from "./origin-encounter";
 import RootBasket from "./RootBasket.vue";
 import { estateLift } from "./estate-lift";
 import EstateShift from "./EstateShift.vue";
@@ -47,6 +49,7 @@ import { quietVisit } from "./quiet-visit";
 import QuietVisit from "./QuietVisit.vue";
 import SnowSupplyPanel from "../estate-life/SnowSupplyPanel.vue";
 import EstateLifePanel from "../estate-life/EstateLifePanel.vue";
+import { apprenticeOrder } from "../estate-life/apprentice-order";
 import { revisitLocation } from "../world-revisits/rules";
 import { movePurpose } from "../player-guidance";
 import {revisitView} from "../world-revisits/projection";
@@ -572,6 +575,8 @@ const storyReceipt = ref('');
 watch(active, () => { storyReceipt.value = ''; });
 watch(() => props.game.secretPact.last, value => { if(storyObject.value) storyReceipt.value = value; });
 const revisit = computed(()=>q.value.location==='estate' ? revisitView(props.game,'estate') : null);
+const roadEcho = computed(() => props.mode === "journey" ? originEncounter(props.game) : undefined);
+const estateApprentice = computed(() => !props.game.estateLife.work && apprenticeOrder(props.game));
 const campWitness = computed(() => props.mode === "journey" ? rescueCampWitness(props.game) : undefined);
 const oldFriends = computed(()=>props.mode==='journey' && props.game.realm===1 && q.value.location==='home');
 const scoutGesture = ref<ScoutGesture>();
@@ -597,7 +602,9 @@ watch(() => props.game.secretPact.story.askedBoatman, asked => {
 });
 const hotspots = computed(() => [
   ...(showFlightLesson.value ? [{ id: 'flight-lesson', label: '崖边试剑坡', x: 54, y: 34, landmark: true }] : []),
-  ...(arrival.value && arrival.value.site !== "frontier" ? [arrival.value] : []),
+  ...(arrival.value && arrival.value.site !== "frontier" ? [
+    roadEcho.value ? { ...arrival.value, label: arrival.value.label + " · " + roadEcho.value.speaker } : arrival.value,
+  ] : []),
   ...(snowPayoffAvailable.value ? [{ id: "snow-marrow", label: "雪线采髓处", x: 81, y: 32 }] : []),
   ...(props.mode === "journey" ? snowWitnesses(props.game, snowPull.value, active.value === "snow-jiheng") : []),
   ...(props.mode === "board" && q.value.board.wins.length >= 3 ? [{ id: "rank-gift", label: q.value.growth.rankGift ? "补给签 · 已领讫" : "前八补给签", x: 29, y: 48 }] : []),
@@ -665,7 +672,7 @@ const hotspots = computed(() => [
   ...(props.mode === "journey" && q.value.location === "frontier" && q.value.condensation &&
     !q.value.won.includes("culmination") && props.game.secretPact.site === "away"
     ? [{ id: "culmination", label: "石阶上的归流阵", x: 64, y: 42 }] : []),
-  ...(frontierStone.value && q.value.rescue < 2 ? [{ id: "frontier-anchor", label: frontierStone.value.label,
+  ...(frontierStone.value && q.value.rescue < 2 ? [{ id: "frontier-anchor", label: frontierStone.value.label + (roadEcho.value ? " · " + roadEcho.value.speaker : ""),
     x: frontierStoneArea.x, y: frontierStoneArea.y, hitArea: frontierStoneArea }] : []),
   ...(atFerry.value ? [
     {
@@ -1159,6 +1166,8 @@ function cultivationOutlookAct(intent: Intent) {
           <p v-else-if="active === 'snow-jiheng'">{{ snowHands(game).watch }}把拇指按在印底缺了一角的地方。<template v-if="q.sides.snow.step > 0">两张令纸上，只有主门令钤着这方印。</template></p>
           <SnowPouch v-if="active === 'snow-wenheng'" :pull="snowPull" @pull="snowPull=$event" :game="game" :busy="busy" @records="selectObject('encounter')" />
           <p v-if="atInn && active === 'inn-trace'">{{ innField.observation }}</p>
+          <OriginRoadEcho v-if="roadEcho && (active === 'prepare' || active === 'estate-waterline' || active === 'frontier-anchor')"
+            :game="game" :encounter="roadEcho" :busy="busy" @act="act" />
           <ArrivalFieldClue v-if="arrival?.id === active" :key="arrival.site" :site="arrival.site"
             :busy="busy" :middle="q.cultivation >= 200" :snow-prepared="q.growth.routes.snow.prepared"
             :backflow-error="canReadBackflow(game) ? journeyActionError(game, backflowAction) : undefined" @backflow="act(backflowAction)"
@@ -1178,6 +1187,8 @@ function cultivationOutlookAct(intent: Intent) {
           <EstateOldAccounts v-else-if="atEstate && active === 'estate-worker' && q.sides.estate.step !== 2" :game="game" />
           <FerryEvidence v-if="atFerry && active === 'ferry-records'" :game="game" />
           <EstateLifePanel v-if="active==='estate-life' && revisitLocation(game,'estate')" :game="game" :busy="busy" @act="emit('act',$event)"/>
+          <button v-if="atEstate && active === 'revisit' && estateApprentice" :disabled="busy"
+            @click="selectObject('estate-life', true)">随师徒去药案 · {{ estateApprentice.label }}</button>
           <RevisitPanel v-if="q.location==='estate' && active==='revisit'" :game="game" site="estate" :busy="busy" @act="emit('act',$event)"/>
           <template v-if="active === 'prepare' && !hasLocalPreparation">
             <h3>筑基行旅 · 青玄界</h3>

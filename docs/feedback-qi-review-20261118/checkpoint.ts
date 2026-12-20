@@ -1,5 +1,6 @@
 import { createGame, dispatch, validState, type Intent } from '../../src/core';
 import { foundationStep } from '../../tools/foundation-playthrough';
+import { qiError } from '../../src/qi-journey/rules';
 export function qiReviewCheckpoint(stage:string){
  let s=createGame('药路试行','wood',42,'insightful','male'),i=0;
  const act=(intent:Intent)=>{const n=dispatch(s,{...intent,id:`qi-feedback-${i++}`});if(!validState(n))throw Error('invalid checkpoint');s=n;};
@@ -33,13 +34,16 @@ export function qiComparisonCheckpoint(kind:'beast'|'construct',learned:boolean)
 
 export function qiFailureCheckpoint(){
  let s=qiReviewCheckpoint('construct');
- // Four ordinary batches leave little field herb stock; stored medicine cannot heal battle vigor.
+ // Stored medicine cannot heal battle vigor. Buy one bundle for the four-herb entry.
  for(let i=0;i<4;i++){
   const n=dispatch(s,{type:'workshop',order:{product:'healing',method:'craft'},id:`qi-failure-brew-${i}`});
   if(n===s||!validState(n))throw Error('Cannot prepare low-supply review');
   s=n;
  }
+ const stocked=dispatch(s,{type:'supplies',id:'qi-failure-field-herbs'});
+ if(stocked===s||!validState(stocked))throw Error('Cannot buy field herbs');
+ s=stocked;
  const n=dispatch(s,{type:'qiJourney',action:'enter:medicine',id:'qi-failure-enter'});
- if(n===s||!validState(n))throw Error('Cannot enter failure review');
+ if(n===s||!validState(n))throw Error(`Cannot enter failure review: ${qiError(s,'enter:medicine')} (${s.stones} stones, ${s.herbs} herbs)`);
  return n;
 }

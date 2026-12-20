@@ -105,6 +105,14 @@
     > .narrative-world { grid-column: 1 / -1; isolation: isolate; }
     > :is(.narrative-overview,.speech-bubble,.narrative-inspector) { grid-column: 3; }
     &.read-on-left > :is(.narrative-overview,.speech-bubble,.narrative-inspector) { grid-column: 1; }
+    /* Keep the chart table above the quay, clear of the hero and both paths. */
+    &.chart-open.read-on-left > .narrative-inspector:not(.conversation-dock) {
+      grid-area: 1 / 2 / -1 / 3;
+      justify-self: center;
+      width: min(620px, calc(100% - 8px));
+      --story-inspector-max-height: min(39dvh, 430px);
+      margin-inline: 4px;
+    }
     &.inspecting > .narrative-overview {
       padding: 10px 14px;
       background: linear-gradient(100deg, #102721f2, #102721b8);
@@ -242,9 +250,18 @@
     overflow-wrap: anywhere;
   }
   .scene-navigation-dock .journey-navigation button:last-child { display: none; }
-  .scene-navigation-dock .journey-navigation button.active {
-    color: #0b1b15;
-    background: #9c8450;
+  .scene-navigation-dock .journey-navigation button.active,
+  .quick-dock .dock-cultivation[aria-pressed="true"] { display: none; }
+  .immersive-shell .quick-dock:has(.scene-shortcuts) {
+    align-items: stretch;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .game-hud .scene-chapter-dock .scene-shortcuts > button {
+    padding: 5px 10px;
+    border-color: #bda26c;
+    background-color: #274738;
   }
   .game-hud .scene-chapter-dock > .story-chapters {
     position: static;
@@ -262,6 +279,21 @@
   .immersive-shell.later-story:not(.scene-combat) .game-layout.story-mode {
     container-type: size;
     --story-field-min-height: max(430px, 100cqh);
+  }
+  .later-story .pass-mark:has(.array-opening) {
+    --story-inspector-max-height: max(265px, calc(100cqh - 136px));
+  }
+  .story-exploring .road-panel [data-stage="road-home"].conversing > .conversation-dock {
+    left: auto;
+    right: 2%;
+    width: 44%;
+    transform: none;
+    --speaker-tail: none;
+    max-height: max(290px, 54%);
+  }
+  .road-panel [data-stage="road-home"] .conversation-dock > .npc-speech {
+    --bubble-dialogue-height: min(24dvh, 200px);
+    text-wrap: pretty;
   }
   .later-story:not(.scene-combat) .story-location .narrative-stage:not(.in-combat,.practice-stage,.thunder-stage):has(> .conversation-actions) {
     box-sizing: border-box;

@@ -28,6 +28,7 @@ import { canJoinSuSurvey, suAgendaEncounter } from "../friend-journey/agenda";
 import {tideKnown} from "../tide-survey";
 import TideSurveyPanel from "../tide-survey/TideSurveyPanel.vue";
 import {revisitView} from "../world-revisits/projection";
+import { tideBoats } from "../world-revisits/tide-boats";
 import { ferrySurveyReply } from "../world-revisits/echoes";
 import RevisitPanel from "../world-revisits/RevisitPanel.vue";
 import ReunionScene from "../golden-reunion/ReunionScene.vue";
@@ -90,7 +91,10 @@ watch(() => props.game.spirit.trial, trial => { if(trial?.source === "tide") spi
 const revisit = computed(()=>revisitView(props.game,'ferry'));
 const ferryChartPoint = { x: 81, y: 89 };
 const o = computed(() => props.game.outerSea);
+const boats = computed(() => o.value.location === "ferry" ? tideBoats(props.game) : undefined);
 const agendaEncounter = computed(() => suAgendaEncounter(props.game));
+// The survey party uses this patch of water while present.
+const skiff = computed(() => !agendaEncounter.value && boats.value?.cargo && !o.value.duel);
 const agendaHere = computed(() => o.value.location === "ferry" &&
   (agendaEncounter.value === "waiting" || agendaEncounter.value === "returned"));
 const agendaStatus = computed(() => agendaEncounter.value === "waiting"
@@ -287,7 +291,7 @@ const hotspots = computed(() => {
       status: o.value.location === "ferry" && props.game.realm === 2
         ? ferryTournamentNotice(props.game.month, conclaveCalendar(props.game))?.status
         : undefined,
-      x: 68,
+      x: o.value.location === "ferry" && o.value.cleared === 2 ? 75 : 68,
       y: 48,
     },
     ...(["gu", "ye"] as const).map(person => ({
@@ -317,7 +321,9 @@ const hotspots = computed(() => {
         ? "认准船头的青灯，从这儿到沧澜会馆是两个月的水路。道友可要搭船？"
         : "道友丹元已成，过得了潮脊。若想去沧澜会馆查潮图和会期，我给你指泊位。",
     },
-    { id: "treasure", label: "随身法宝与功法", x: 51, y: o.value.location === "home" ? 79 : 76 },
+    // Both companions change posts. Keep the pouch below either actor's hit area.
+    { id: "treasure", label: "随身法宝与功法", x: 51,
+      y: o.value.location === "home" ? 79 : o.value.location === "ferry" ? 91 : 76 },
     { id: "chamber", label: "临海静修处", status: canReview.value ? "可重练一合" : undefined,
       ...(o.value.location === "home" ? { x: 39, y: 76 } : { x: 22, y: 47 }) },
     {
@@ -414,7 +420,11 @@ const sceneHotspots = computed(() => {
     status: agendaHere.value ? agendaStatus.value : ferryTideStatus(game),
     x: agendaEncounter.value === "away" ? 91 : 81, y: agendaEncounter.value === "away" ? 91 : 76,
   });
-  if (revisit.value) points.push({ id: "revisit", label: revisit.value.title, status: revisit.value.trace?.postedAt === game.month ? "新抄测页" : undefined, landmark: true, ...ferryChartPoint });
+  if (revisit.value) points.push({
+    id: "revisit", label: revisit.value.title,
+    status: revisit.value.trace?.postedAt === game.month ? "新抄测页" : boats.value?.mark,
+    landmark: true, ...(skiff.value ? { x: 90, y: 69 } : ferryChartPoint),
+  });
   if (reunionKnown(game)) {
     const label = game.friendJourney.startedAt !== null
       ? (friendPresence(game) === "resting" ? "苏婉宁返渡" : "勘潮信路")
@@ -491,6 +501,8 @@ watch(sceneHotspots, (objects) => {
       'fleet-cast': pose,
       'compact-inspector': (selected === 'path' && fleetAtQuay(game)) || selected === 'sluice' || selected === 'tide-survey' || (selected === 'chamber' && canReview),
       'read-on-left': readOnLeft,
+      'chart-open': selected === 'revisit',
+      'catch-at-quay': skiff && !selected,
     }"
     aria-label="金丹外海行旅"
     :stage-key="stageKey"
@@ -525,6 +537,12 @@ watch(sceneHotspots, (objects) => {
     <template v-if="scene.location === 'home'" #prop-treasure>
       <img class="prop-art ledge-pouch" src="/art/outer-sea/ledge-pouch.webp" alt="" />
     </template>
+    <template v-if="skiff" #prop-revisit>
+      <span class="prop-art catch-boat">
+        <img src="/art/nascent-journey/empty-skiff.webp" alt="" />
+        <img :src="boats?.image" alt="" />
+      </span>
+    </template>
     <template #prop-beacon>
       <span class="prop-art quay-light"><img src="/art/items/spirit-lantern.webp" alt=""/><img
         v-if="reliefReady(game) || finishedMirror(game)==='fleet'" src="/art/items/spirit-lantern.webp" alt=""/></span>
@@ -548,7 +566,7 @@ watch(sceneHotspots, (objects) => {
       <SuShoreWork v-if="o.location === 'ferry' && !o.duel && agendaEncounter"
         :encounter="agendaEncounter" :month="game.month" :result="game.suAgenda?.result" :status="agendaStatus"
         :active="selected === 'tide-survey'" @select="choose('tide-survey')" />
-      <img v-if="o.location === 'ferry' && !o.duel && revisit?.trace" class="agenda-chart"
+      <img v-if="o.location === 'ferry' && !o.duel && !skiff && revisit?.trace" class="agenda-chart"
         :style="{ left: `${ferryChartPoint.x}%`, top: `${ferryChartPoint.y}%` }" :src="revisit.trace.image" alt=""/>
       <CombatBar
         :auto-battle="autoBattle"
@@ -576,7 +594,7 @@ watch(sceneHotspots, (objects) => {
     </template>
 
     <TideSurveyPanel v-if="selected==='tide-survey' && o.location==='ferry'" :game="game" :busy="busy" :chart-available="!!revisit?.trace" @act="emit('act',$event)" @chart="selectObject('revisit')"/>
-    <RevisitPanel v-if="selected==='revisit' && o.location==='ferry'" :game="game" site="ferry" :busy="busy" @act="emit('act',$event)" @tide="selectObject('tide-survey')"/>
+    <RevisitPanel v-if="selected==='revisit' && o.location==='ferry'" :game="game" site="ferry" :receipt="receipt" :busy="busy" @act="emit('act',$event)" @tide="selectObject('tide-survey')"/>
     <template v-if="o.location === 'home' && selected === 'survey'">
       <p>{{ surveyMemory }}</p>
       <p v-if="game.goldenCore.cloudSteps">{{ cloudStepsMemory }}</p>
@@ -708,7 +726,7 @@ watch(sceneHotspots, (objects) => {
         静养一月
       </button>
     </template>
-    <SceneResponse v-if="receipt && selected !== 'tide-survey' && selected !== 'merchant'" label="刚才的经过" :text="receipt" />
+    <SceneResponse v-if="receipt && selected !== 'tide-survey' && selected !== 'merchant' && selected !== 'revisit'" label="刚才的经过" :text="receipt" />
     <template #notes>
       <details v-if="o.last"><summary>最近经过</summary><p>{{ o.last }}</p></details>
       <details v-if="o.met">
@@ -776,6 +794,10 @@ watch(sceneHotspots, (objects) => {
 .quay-light img { height:100%; width:auto }
 .quay-light img + img { margin-left:-29%; transform:translateY(14%) scale(.8) }
 .quay-light:hover { filter:brightness(1.35) drop-shadow(0 0 10px #feae55) }
+.catch-boat { display: block; position: relative; width: min(12vw, 20vh); filter: drop-shadow(0 5px 3px #082727aa); }
+.catch-boat img:first-child { display: block; width: 100%; }
+.catch-boat img + img { position: absolute; left: 38%; width: 23%; bottom: 32%; }
+.catch-boat:hover { filter: brightness(1.16) drop-shadow(0 4px 4px #082727); }
 .ledge-mat, .ledge-pouch {
   display: block;
   height: auto;
@@ -842,6 +864,15 @@ watch(sceneHotspots, (objects) => {
   display: none;
 }
 @media (min-width: 901px) {
+  .outer-sea.chart-open :deep(.narrative-inspector:not(.narrative-notes, .conversation-dock)) {
+    padding: 12px 16px;
+  }
+  .outer-sea.chart-open :deep(.narrative-inspector-heading) { margin: 0; }
+  .outer-sea.catch-at-quay :deep([data-hotspot="revisit"] .hotspot-label) {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
   .outer-sea.compact-inspector :deep(.narrative-inspector:not(.narrative-notes, .conversation-dock)) {
     max-height: 60%;
   }

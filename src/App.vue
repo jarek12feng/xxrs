@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SceneShortcuts from "./presentation/SceneShortcuts.vue";
 import { journalText } from "./journal/entry-text";
 import FieldSign from "./field-signs/FieldSign.vue";
 import { ferryLandscape } from "./world-revisits/landscapes";
@@ -240,6 +241,7 @@ async function toggleSound() {
   if (soundPrefs.value.enabled) await unlockSound();
 }
 
+import { origins, originTalents } from "./origin";
 import {
   aptitudes,
   activeEventId,
@@ -311,6 +313,7 @@ import RiftSign from "./retreat-rift/RiftSign.vue";
 const riftScene=ref<InstanceType<typeof RiftScene>>();
 import ShadowPractice from "./field-signs/ShadowPractice.vue";
 import TerraceDew from "./qi-cultivation/TerraceDew.vue";
+import RoadLetter from "./origin-road/RoadLetter.vue";
 import TrainAtMat from "./qi-cultivation/TrainAtMat.vue";
 import BreathRetreat from "./qi-cultivation/BreathRetreat.vue";
 import ResumeRetreat from "./growth-continuity/ResumeRetreat.vue";
@@ -887,6 +890,7 @@ const sceneCombat = computed(() => !!game.value && !titleScreen.value && !ui.his
 const dockNavigation = computed(() => wideScene.value && game.value && !titleScreen.value && !ui.history && !sceneCombat.value &&
   (view.value === "cultivation" || game.value.realm >= 1 || hasCultivationKit(game.value)));
 const name = ref("沈青禾"),
+  origin = ref<keyof typeof origins>("wood"),
   aptitude = ref<Aptitude>("insightful"),
   activity = ref<Activity>("cultivate"),
   dialog = ref("");
@@ -1280,7 +1284,7 @@ async function start() {
       await persist(
         createGame(
           name.value,
-          "wood",
+          origin.value,
           crypto.getRandomValues(new Uint32Array(1))[0],
           aptitude.value,
           "male",
@@ -1549,7 +1553,7 @@ onMounted(async () => {
           const mood =
             presences[scene.name]?.weather ??
             ("mood" in scene ? scene.mood : "moon");
-          sound.scene(mood as SoundMood, ambient);
+          sound.scene(mood as SoundMood, ambient, cue);
           musicTitle.value = musicNames[cue];
           const id = !score && travel?.score ? travel.id : undefined;
           music?.scene(cue, id !== undefined && id !== travelScore);
@@ -1770,6 +1774,14 @@ onUnmounted(() => {
           </div>
         </div>
         <p class="creation-identity">男修 · 十四岁启程<small>女修一途，尚待来日</small></p>
+        <h3>选择少时所长</h3>
+        <div class="origin-list">
+          <button v-for="(item, id) in origins" :key="id" type="button"
+            :aria-pressed="origin === id" @click="origin = id">
+            <strong>{{ item.name }} · {{ item.craft }}</strong>
+            <small>{{ item.benefit }}</small>
+          </button>
+        </div>
         <h3>选择先天资质</h3>
         <div class="aptitude-list">
           <button
@@ -1783,11 +1795,8 @@ onUnmounted(() => {
             ><small>{{ a.description }}</small>
           </button>
         </div>
-        <p class="fineprint">
-          三组初始属性总和均为
-          15。根骨、悟性先天固定；神识可通过凝神成长。资质不锁定路线。
-        </p>
-        <p>首册功法可自选，日后可兼学，也可改换主修。</p>
+        <p class="origin-skill" aria-live="polite">{{ origin === 'wood' ? '药谷循根' : '古阵听风' }} · {{ originTalents[aptitude].hint }}</p>
+        <p class="fineprint">根骨、悟性先天固定，神识可凝神提升。少时所长随身保留，首册功法可自选，日后可兼学，也可改换主修。</p>
         <button
           class="primary start"
           :disabled="ui.busy || loadError"
@@ -1872,6 +1881,7 @@ onUnmounted(() => {
             <RiftSign v-if="game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" room :game="game" :busy="ui.busy" @inspect="riftScene?.show()" />
             <FieldSign v-if="!game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" scene="mat" :game="game" :busy="ui.busy" @act="act" />
             <TerraceDew v-if="!game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" :game="game" :busy="ui.busy" @act="act" />
+            <RoadLetter v-if="!game.realm && game.qiJourney.originRoad && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" :game="game" :busy="ui.busy" @act="act" />
             <button v-if="practice && practiceResult && !automaticRetreat && !ui.running && !cultivationPane && !modal && !receiptExpanded"
               class="practice-skip" @click="practicePlayback.stop()">查看所得</button>
             <PracticeOutcome v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :outcome="practiceResult" :running="ui.running" @letter="openRetreatLetter" @close="practiceResult=null; automaticRetreat=null; practicePlayback.stop()">
@@ -2201,12 +2211,16 @@ onUnmounted(() => {
           <button :aria-pressed="cultivationPane === 'notes'" @click="openCultivationPane('notes')"><span class="object-place">灯下 · </span>修行指引</button>
           <button :disabled="ui.busy || receiptExpanded" @click="leaveCultivation"><span class="object-place">山门 · </span>{{ game.realm === 0 ? '炼气历练' : game.realm === 1 ? '筑基行旅' : game.realm === 3 ? '元婴行旅' : '外海行旅' }}</button>
         </div>
-        <button v-if="hasCultivationKit(game)" @click="openPanel('inventory')">{{ game.itemGrowth.ring ? '储物戒' : '储物袋' }} <kbd>B</kbd></button
-        ><button v-if="hasCultivationKit(game)" title="查看与更换主器（E）" @click="openPanel('equipment')">装备 <kbd>E</kbd></button
-        ><button v-if="hasCultivationKit(game)" @click="openPanel('skills')">功法 <kbd>K</kbd></button
-        ><button @click="openPanel('world')">地图 <kbd>M</kbd></button
-        ><button @click="openPanel('journal')" title="回看行程与往事（J）">见闻 <kbd>J</kbd></button
-        ><button @click="openPanel('relationship')">人物关系</button>
+        <SceneShortcuts v-if="hasCultivationKit(game)" :grouped="wideScene" label="行装与功法" inline>
+          <button @click="openPanel('inventory')">{{ game.itemGrowth.ring ? '储物戒' : '储物袋' }} <kbd>B</kbd></button>
+          <button title="查看与更换主器（E）" @click="openPanel('equipment')">装备 <kbd>E</kbd></button>
+          <button @click="openPanel('skills')">功法 <kbd>K</kbd></button>
+        </SceneShortcuts>
+        <button @click="openPanel('world')">地图 <kbd>M</kbd></button>
+        <SceneShortcuts :grouped="wideScene" label="见闻与人物" inline>
+          <button @click="openPanel('journal')" title="回看行程与往事（J）">见闻 <kbd>J</kbd></button>
+          <button @click="openPanel('relationship')">人物关系</button>
+        </SceneShortcuts>
         <button @click="openPanel('correspondence')">传讯{{ unreadLetters ? ` · 未读 ${unreadLetters}` : '' }}{{ importantLetters ? ` · 要事 ${importantLetters}` : '' }}</button>
         <button v-if="game.journey.branch !== 'none'" @click="openPanel('sect')">师门与委托</button>
         <button v-else-if="caravanAvailable" @click="openPanel('caravan')">药队委托</button>
@@ -2497,7 +2511,7 @@ onUnmounted(() => {
         ><button
           class="primary full"
           :disabled="ui.busy"
-          @click="act({ type: 'beginChapter', path: 'wood', aptitude })"
+          @click="act({ type: 'beginChapter', path: origin, aptitude })"
         >
           保留旧档，以十四岁重新开篇（明心善悟）
         </button></template

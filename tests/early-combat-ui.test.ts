@@ -7,6 +7,7 @@ import RescueCombat from '../src/opening-combat/RescueCombat.vue';
 import { useRescueBattleField } from '../src/opening-combat/battle-presentation';
 import { rescueCheckpoint,qiBattleCheckpoint,caveBattleCheckpoint } from '../tools/early-combat-checkpoint';
 import {dispatch,type State,type Intent} from '../src/core';
+import { gameAudioScene } from '../src/audio-scene';
 async function mounted(component:Component,state:State,run:(host:HTMLElement,picked:Intent[])=>Promise<void>){
  const host=document.createElement('div');document.body.append(host);const game=shallowRef(state),picked:Intent[]=[];
  const app=createApp({render:()=>h(component,{game:game.value,busy:false,onAct:(i:Intent)=>{picked.push(i);game.value=dispatch(game.value,{...i,id:`ui-${picked.length}`});}})});
@@ -55,7 +56,8 @@ it('序章无正式功法时只展示救援攻守，发出真实救援命令',as
    button(host,'辨清阵流').click();await nextTick();
    const remaining = Number(host.querySelector('.combat-vitals span:last-child')?.textContent?.match(/阵流 (\d+)/)?.[1]);
    expect(remaining).toBeGreaterThan(0);
-   const forecast = host.querySelector('.combat-reference details:last-child');
+   const forecast = [...host.querySelectorAll('.combat-reference details')]
+     .find(item => item.querySelector('summary')?.textContent === '本合推演');
    expect(forecast?.textContent).toContain(`截断残纹：削减阵流 ${remaining} · 承伤 0`);
  });
 });
@@ -100,10 +102,10 @@ it('山祠三种来势各自在门洞内有对应的光影', async () => {
 });
 
 it.each([
- { actions: ['稳住断门', '辨清阵流', '截断残纹'], outcome: 'escaped', step: 'home', exhausted: false },
- { actions: ['截断残纹'], outcome: 'blocked', step: 'shrine', exhausted: true },
- { actions: ['撤回药庐'], outcome: 'withdrawn', step: 'apothecary', exhausted: false },
-])('序章终局 $outcome 依据实际救援结果呈现阵门与药工', async ({actions, outcome, step, exhausted}) => {
+ { actions: ['稳住断门', '辨清阵流', '截断残纹'], outcome: 'escaped', step: 'home', exhausted: false, nextMusic: 'basket-home' },
+ { actions: ['截断残纹'], outcome: 'blocked', step: 'shrine', exhausted: true, nextMusic: 'bell-trail' },
+ { actions: ['撤回药庐'], outcome: 'withdrawn', step: 'apothecary', exhausted: false, nextMusic: 'herb-lamplight' },
+])('序章终局 $outcome 依据实际救援结果呈现阵门与药工，离场后接续 $nextMusic', async ({actions, outcome, step, exhausted, nextMusic}) => {
  const host = document.createElement('div');
  const game = shallowRef(rescueCheckpoint());
  if (exhausted) game.value.adventure.rescue!.hp = 1;
@@ -122,6 +124,7 @@ it.each([
  app.mount(host);
  try {
    for (const label of actions) {
+     expect(gameAudioScene(game.value, '', '', 'opening').music).toBe(exhausted ? 'iron-pass' : 'crossing-blades');
      button(host, label).click();
      await nextTick();
    }
@@ -129,6 +132,7 @@ it.each([
    host.querySelector<HTMLButtonElement>('.combat-skip button')?.click();
    await nextTick();
    expect(game.value.adventure.step).toBe(step);
+   expect(gameAudioScene(game.value, '', '', 'opening').music).toBe(nextMusic);
    expect(game.value.month).toBe(0);
    expect(host.querySelector('.shrine-threshold')?.getAttribute('data-rescue')).toBe(outcome);
    expect(host.querySelector('.ward-active') !== null).toBe(outcome !== 'escaped');

@@ -333,6 +333,6 @@ it('元婴长关默认照看已关注会期，去路未明时可先核对或主�
     respect.dispatchEvent(new Event("change"));
     await nextTick();
     expect(start.disabled).toBe(false);
-    expect(start.textContent).toContain('10 年');
+    expect(start.textContent).toContain('50 年');
   } finally { app.unmount(); }
 });

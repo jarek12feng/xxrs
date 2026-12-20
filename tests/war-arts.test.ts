@@ -1,3 +1,4 @@
+import { withoutOriginRoad } from "./legacy-world";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { combatArts, type CombatArt, type Move } from "../src/combat";
@@ -80,10 +81,10 @@ it("拒绝伪造招式和前置，旧档不猜上一式，基础守势不耗草"
   expect(now.herbs).toBe(s.herbs);
   expect(now.nascentJourney.war?.fight?.previous).toBe("guard");
   expect(act(now, { kind: "warGuard", art: "vialStream" })).toBe(now);
-  expect(() => migrateSave({ ...now, version: 117 })).toThrow();
+  expect(() => migrateSave({ ...withoutOriginRoad(now), version: 117 })).toThrow();
   const old = structuredClone(now);
   delete old.nascentJourney.war!.fight!.previous;
-  expect(warArtContext(migrateSave({ ...old, version: 117 }))?.previous).toBe("none");
+  expect(warArtContext(migrateSave({ ...withoutOriginRoad(old), version: 117 }))?.previous).toBe("none");
   old.nascentJourney.war!.fight!.previous = "bogus" as Move;
   expect(validState(old)).toBe(false);
   s.nascentJourney.war!.fight!.previous = "discern";

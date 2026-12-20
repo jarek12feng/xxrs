@@ -8,6 +8,8 @@ import { useActorPlayback } from "../presentation/actor-action/use-actor-playbac
 import type { peerRace, raceMemories } from "./peer-race";
 import { bridgeEddy, bridgeResult } from "./bridge-eddy";
 import BridgeEddy from "./BridgeEddy.vue";
+import PeiCrossing from "./PeiCrossing.vue";
+import type { peiCrossing } from "./pei-crossing";
 import { useSceneScore } from "../presentation/scene-score";
 import { springRoots } from "./spring-seeds";
 import PeerSprite from "./PeerSprite.vue";
@@ -17,6 +19,7 @@ type Choice = Race["choices"][number];
 const props = defineProps<{
   game: State;
   race?: Race;
+  crossing?: ReturnType<typeof peiCrossing>;
   fromFlag?: boolean;
   memories: ReturnType<typeof raceMemories>;
   locked: boolean;
@@ -83,6 +86,7 @@ watch(() => props.locked, locked => {
         </div>
       </SpecialConversation>
     </template>
+    <PeiCrossing v-else-if="crossing" :key="crossing.stage" :scene="crossing" :game="game" :locked="locked" :keeper="!!water" @visit="visit = water" />
     <button v-else-if="water" class="beckon" :disabled="locked" @click="visit = water">
       <img src="/art/foundation-journey/frontier-boatman.webp" alt="" />
       <span>渡工招手 · {{ water.title }}</span>

@@ -159,14 +159,11 @@ const swordOffer = computed(() => {
       <PracticePair v-if="paired && pair" :pair="pair" :game="game" :guard-start="guardStart" @scatter="scattered = $event" @disperse="dispersed = $event" :busy="busy" @pose="practice($event, false)" @close="paired = false; move = null" />
       <div v-else>
         <p class="practice-tell" aria-live="polite">{{ practiceTell }}</p>
-        <button v-if="move !== 'guard' && lesson?.needsHerb" class="practice-borrow" :disabled="busy" @click="borrowForFirstGuard">
-          借一株草，试守回气
-        </button>
-        <button v-if="lesson && pair" class="practice-borrow" :disabled="busy" @click="beginPair">{{ move === "guard" && (borrowedHerb || !lesson.needsHerb) ? "守住车尾，接第二招" : "与阵影拆两招 · 护篓接招" }}</button>
         <div ref="practiceMoves" class="practice-moves">
           <button
             v-for="[id, label] in moves"
             :key="id"
+            :class="{ 'lesson-move': lesson?.move === id && (!lesson.needsHerb || borrowedHerb) }"
             :disabled="busy"
             :aria-pressed="move === id"
             @click="practice(id)"
@@ -174,7 +171,11 @@ const swordOffer = computed(() => {
             {{ label }}
           </button>
         </div>
+        <button v-if="move !== 'guard' && lesson?.needsHerb" class="practice-borrow lesson-move" :disabled="busy" @click="borrowForFirstGuard">
+          借一株草，试守回气
+        </button>
         <PracticeComparison v-if="comparison && move" :comparison="comparison" :move="move" :technique="techniques[main].name" :borrowed-herb="borrowedHerb" :busy="busy" @compare-herb="practice('guard', $event)" />
+        <button v-if="lesson && pair" class="practice-pair" :disabled="busy" @click="beginPair">{{ move === "guard" && (borrowedHerb || !lesson.needsHerb) ? "守住车尾，接第二招" : "与阵影拆两招 · 护篓接招" }}</button>
         <details v-if="swordOffer"><summary>看看实剑能做什么</summary><p>{{ swordOffer }}</p><button :disabled="busy" @click="emit('forge')">去炉房看剑</button></details>
         <details><summary>{{ techniques[main].name }}的用法</summary><p>{{ style.description }}</p></details>
       </div>
@@ -473,7 +474,20 @@ const swordOffer = computed(() => {
 .practice-picture .practice-trace { left:36%; bottom:18%; }
 .borrowed-herb.guard .practice-trace { border-color:#bfdca4; box-shadow:0 7px 12px -7px #aee29e; }
 .practice-console .practice-tell { color:#f2dfa9; line-height:1.65; margin:0 0 8px; }
-.practice-console .practice-borrow { margin-bottom: 8px; }
+.practice-stage .practice-console .practice-moves button {
+  flex: 1; width: auto; padding: 8px 4px; text-align: center;
+}
+.practice-stage .practice-console button.lesson-move {
+  background: #dfc181; color: #182a20; font-weight: 700;
+}
+.practice-stage .practice-console .practice-borrow,
+.practice-stage .practice-console .practice-pair {
+  margin-top: 8px; min-height: 38px; padding: 6px 12px;
+}
+.practice-stage .practice-console .practice-pair {
+  background: transparent; border-color: #ac9e746e;
+}
+.practice-stage .practice-console button:hover:enabled { filter:brightness(1.14); }
 .practice-stage .practice-console details:last-child { margin-bottom:0; }
 .practice-departure { padding-top:8px; border-top:1px solid #baa77655; }
 .practice-departure .practice-next { flex-basis:100%; margin:0; font-size:var(--scene-panel-detail,14px); line-height:1.5; }

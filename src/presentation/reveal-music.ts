@@ -1,13 +1,15 @@
 import { inject, provide, shallowRef, watch, type InjectionKey } from "vue";
 import type { ActionReceipt } from "../action-feedback";
-import type { revealScores } from "./event-music";
+import { revealScores } from "./event-music";
 
 type RealmScore = "grand-realm" | "grand-golden";
-type Reveal = keyof typeof revealScores | RealmScore;
+type Reveal = keyof typeof revealScores | RealmScore | "long-reunion";
 const key: InjectionKey<(cue: Reveal) => () => void> = Symbol("reveal-score");
 
 export function revealMusic(receipt: ActionReceipt): Reveal | undefined {
   const milestone = receipt.milestone;
+  if (milestone?.kind === "reunion" && milestone.reunionPartner === "su" && !receipt.sceneLocal)
+    return "long-reunion";
   if (milestone?.kind === "champion") return "top-of-the-roll";
   if (milestone?.kind === "ceremony")
     return milestone.formal ? "honoured-guests" : "shared-tea";
@@ -22,7 +24,7 @@ export function provideRevealMusic(cut: (cue: Reveal) => void) {
     current.value = cue;
     return () => {
       // Let the looping result bed crossfade into the field. Short stings end on the cut.
-      if (cue !== "grand-realm" && cue !== "grand-golden") cut(cue);
+      if (Object.hasOwn(revealScores, cue)) cut(cue);
       current.value = undefined;
     };
   });
@@ -38,17 +40,17 @@ export function useRealmResultMusic(visible: () => boolean, score: RealmScore = 
   }, { flush: "sync" });
 }
 
-// Follow the actual frame lifetime, including skips and reduced motion. A static
-// result may remain on screen indefinitely without holding the field music back.
-export function useRevealMusic(receipt: ActionReceipt, running: () => boolean) {
+// The reunion continues through the conversation after a skip. Short stings
+// only accompany animated frames, including when reduced motion skips them.
+export function useRevealMusic(receipt: ActionReceipt, running: () => boolean, expanded: () => boolean) {
   const play = inject(key, null);
   const cue = revealMusic(receipt);
   if (cue && play)
     watch(
-      running,
+      cue === "long-reunion" ? expanded : running,
       (active, _, cleanup) => {
         if (active) cleanup(play(cue));
       },
-      { flush: "sync" },
+      { flush: "sync", immediate: true },
     );
 }

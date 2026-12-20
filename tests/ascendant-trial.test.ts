@@ -1,3 +1,4 @@
+import { withoutOriginRoad } from "./legacy-world";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import type { AscendantAction } from "../src/ascendant-trial/rules";
@@ -56,8 +57,8 @@ it("两次问境逐招校验，只能认主一次。金丹可取砚，太虚梭�
   expect(take(jade, "sky", fight(jade, "sky").steps)).toBe(jade);
   expect(equip(jade, "sky")).toBe(jade);
   const s = migrateSave(late);
-  const old = migrateSave({ ...s, version: 119 });
-  expect(old).toEqual(s);
+  const old = migrateSave({ ...withoutOriginRoad(s), version: 119 });
+  expect(old).toEqual(withoutOriginRoad(s));
   const a = earn(s, "jade");
   expect(take(s, "sky", fight(a, "sky").steps)).toBe(s);
   const off = equip(a, null);
@@ -115,7 +116,7 @@ it("拒绝伪造、无效、未胜与额外出招，不处理待决事件或战�
 it("v119 不能夹带灵宝。持有顺序、御使及境界受限，旧存档与损坏数据不覆盖", () => {
   const s = migrateSave(late);
   const a = earn(s, "jade");
-  expect(() => migrateSave({ ...a, version: 119 })).toThrow();
+  expect(() => migrateSave({ ...withoutOriginRoad(a), version: 119 })).toThrow();
   for (const fake of [
     null,
     {},

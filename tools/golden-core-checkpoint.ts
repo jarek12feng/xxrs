@@ -1,21 +1,27 @@
 import {
   journeyCheckpoint,
   journeyPlayer,
+  replayJourney,
   type CheckpointTechnique,
 } from "./foundation-journey-checkpoint";
 import { dispatch, validState, type Gender, type State } from "../src/core";
 import { goldenQuote, type GoldenAction } from "../src/golden-core/rules";
 import { checkpointCache } from "./checkpoint-cache";
 
-const condensationStates = checkpointCache<`${CheckpointTechnique}:${Gender}`>();
+import { mistCheckpoint } from "./mist-checkpoint";
+const condensationStates = checkpointCache<string>();
 
 export function condensationCheckpoint(
   main: CheckpointTechnique = "spring",
   gender: Gender = "male",
+  useArray = false,
 ) {
-  return condensationStates(`${main}:${gender}`, () => {
+  return condensationStates(`${main}:${gender}:${useArray}`, () => {
+    const path = main === "blade" ? "sword" : "wood";
     const p = journeyPlayer(
-      journeyCheckpoint(gender, true, main === "blade" ? "sword" : "wood", main),
+      useArray ? replayJourney(mistCheckpoint(42, path, gender), true, main, true)
+        : journeyCheckpoint(gender, true, path, main),
+      useArray,
     );
     p.fight("culmination");
     p.cultivate(600);

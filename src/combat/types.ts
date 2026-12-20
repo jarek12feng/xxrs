@@ -29,6 +29,7 @@ export interface CombatEncounter {
   responses?: readonly Move[];
 }
 export interface CombatProfile {
+  artBonus?: { damage: number; protection: number; source: string };
   ascendant?: import("./ascendant").Ascendant;
   power: CombatPower;
   main: string | null;

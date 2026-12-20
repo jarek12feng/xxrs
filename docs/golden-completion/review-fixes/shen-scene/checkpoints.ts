@@ -1,8 +1,8 @@
 import {goldenCompletionPlayer} from '../../../../tools/golden-completion-checkpoint';
-import {conclaveCheckpoint} from '../../../../tools/conclave-checkpoint';
+import {earlyConclaveCheckpoint} from '../../../../tools/conclave-checkpoint';
 /** Public-command checkpoints, no direct age/progress edits or browser save access. */
 export function teachingCheckpoints(){
- const p=goldenCompletionPlayer(conclaveCheckpoint('spring'));
+ const p=goldenCompletionPlayer(earlyConclaveCheckpoint());
  p.until(()=>p.state.outerSea.reminded,()=>p.send({type:'advance',activity:'cultivate',months:120}),'notice');
  p.act({kind:'visit'});p.act({kind:'meet'});
  const present=structuredClone(p.state);

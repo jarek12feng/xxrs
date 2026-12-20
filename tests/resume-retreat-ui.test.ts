@@ -52,17 +52,20 @@ it("金丹只至会期来信，仍由本人选择行程", () => {
 it("元婴十年续修后按余量缩短，婴元至 1199 停下，不替玩家试航", () => {
   let s = migrateSave(normal);
   let rounds = 0;
-  while (rounds < 6) {
+  const start = s.month;
+  while (rounds < 24) {
     const { plan } = nextRetreat(s, 120);
     if (!plan) break;
     const { commands } = repeat(s, 120);
     const next = dispatch(s, { ...commands[0]!, id: "repeat-nascent-" + rounds });
     expect(next.month).toBe(s.month + plan.batchMonths);
+    expect(plan.batchMonths).toBeLessThanOrEqual(120);
     expect(next.nascentJourney.growth.cultivation).toBe(plan.current + plan.batchGain);
     s = next;
     ++rounds;
   }
   expect(rounds).toBeGreaterThan(1);
+  expect(s.month - start).toBeLessThan(120 * rounds);
   expect(s.nascentJourney.growth.cultivation).toBe(1199);
   expect(repeat(s, 120).commands).toEqual([]);
 });

@@ -196,8 +196,9 @@ it("spring can win with changing moves but cannot hold guard through the sampled
 it("earned preparation saves years through public commands while an ordinary non-romance route still completes", () => {
   const ordinary = fullBalanceJourney("frontier", "spring"),
     prepared = fullBalanceJourney("frontier", "spring", true);
-  expect(ordinary.age).toBeGreaterThan(90);
-  expect(ordinary.age).toBeLessThan(170);
+  expect(ordinary.age).toBeGreaterThan(155);
+  expect(ordinary.age).toBeLessThan(185);
+  expect(ordinary.remaining).toBeGreaterThan(15);
   expect(prepared.age).toBeLessThan(ordinary.age - 10);
   expect(prepared.remaining).toBeGreaterThan(30);
 });

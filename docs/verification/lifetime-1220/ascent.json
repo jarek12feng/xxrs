@@ -1,0 +1,310 @@
+{
+  "teaching": [
+    2110,
+    2402
+  ],
+  "crossing": [
+    4902,
+    4124
+  ],
+  "stages": [
+    {
+      "paid": false,
+      "stages": [
+        {
+          "stage": "首渡",
+          "month": 4902,
+          "age": 5070,
+          "remaining": 6930,
+          "stones": 91124,
+          "cultivation": 0,
+          "months": 0,
+          "work": 0,
+          "surveys": 0,
+          "retreat": 0,
+          "fee": 0,
+          "earned": 0,
+          "spent": 0
+        },
+        {
+          "stage": "三地实证与元婴中期",
+          "month": 5109,
+          "age": 5277,
+          "remaining": 6723,
+          "stones": 91124,
+          "cultivation": 600,
+          "months": 207,
+          "work": 0,
+          "surveys": 0,
+          "retreat": 185,
+          "fee": 0,
+          "earned": 0,
+          "spent": 0
+        },
+        {
+          "stage": "两岸试航与元婴后期",
+          "month": 6365,
+          "age": 6533,
+          "remaining": 5467,
+          "stones": 91124,
+          "cultivation": 1200,
+          "months": 1256,
+          "work": 0,
+          "surveys": 0,
+          "retreat": 1248,
+          "fee": 0,
+          "earned": 0,
+          "spent": 0
+        },
+        {
+          "stage": "守灯小试",
+          "month": 6411,
+          "age": 6579,
+          "remaining": 5421,
+          "stones": 11124,
+          "cultivation": 1200,
+          "months": 46,
+          "work": 0,
+          "surveys": 4,
+          "retreat": 0,
+          "fee": 0,
+          "earned": 80000,
+          "spent": 160000
+        },
+        {
+          "stage": "归一准备",
+          "month": 7659,
+          "age": 7827,
+          "remaining": 4173,
+          "stones": 11124,
+          "cultivation": 1800,
+          "months": 1248,
+          "work": 0,
+          "surveys": 0,
+          "retreat": 1248,
+          "fee": 0,
+          "earned": 0,
+          "spent": 0
+        },
+        {
+          "stage": "守灯全域",
+          "month": 7739,
+          "age": 7907,
+          "remaining": 4093,
+          "stones": 11124,
+          "cultivation": 1800,
+          "months": 80,
+          "work": 0,
+          "surveys": 40,
+          "retreat": 0,
+          "fee": 0,
+          "earned": 800000,
+          "spent": 800000
+        },
+        {
+          "stage": "圆满立碑",
+          "month": 8785,
+          "age": 8953,
+          "remaining": 3047,
+          "stones": 11124,
+          "cultivation": 2400,
+          "months": 1046,
+          "work": 0,
+          "surveys": 0,
+          "retreat": 1040,
+          "fee": 0,
+          "earned": 0,
+          "spent": 0
+        },
+        {
+          "stage": "飞升归信",
+          "month": 8789,
+          "age": 8957,
+          "remaining": 3043,
+          "stones": 11124,
+          "cultivation": 2400,
+          "months": 4,
+          "work": 0,
+          "surveys": 0,
+          "retreat": 0,
+          "fee": 0,
+          "earned": 0,
+          "spent": 0
+        }
+      ],
+      "work": 0,
+      "surveys": 44,
+      "retreat": 3721,
+      "fee": 0,
+      "earned": 880000,
+      "spent": 960000,
+      "outcome": "ascend",
+      "rounds": [
+        {
+          "choice": "splitBrace",
+          "operation": 100,
+          "score": 96.25
+        },
+        {
+          "choice": "guardRecall",
+          "operation": 100,
+          "score": 96.25
+        },
+        {
+          "choice": "anchorReverse",
+          "operation": 100,
+          "score": 100
+        }
+      ]
+    },
+    {
+      "paid": true,
+      "stages": [
+        {
+          "stage": "首渡",
+          "month": 4902,
+          "age": 5070,
+          "remaining": 6930,
+          "stones": 91124,
+          "cultivation": 0,
+          "months": 0,
+          "work": 0,
+          "surveys": 0,
+          "retreat": 0,
+          "fee": 0,
+          "earned": 0,
+          "spent": 0
+        },
+        {
+          "stage": "三地实证与元婴中期",
+          "month": 5037,
+          "age": 5205,
+          "remaining": 6795,
+          "stones": 6004,
+          "cultivation": 600,
+          "months": 135,
+          "work": 11,
+          "surveys": 0,
+          "retreat": 102,
+          "fee": 261120,
+          "earned": 176000,
+          "spent": 261120
+        },
+        {
+          "stage": "两岸试航与元婴后期",
+          "month": 5846,
+          "age": 6014,
+          "remaining": 5986,
+          "stones": 15604,
+          "cultivation": 1200,
+          "months": 809,
+          "work": 111,
+          "surveys": 0,
+          "retreat": 690,
+          "fee": 1766400,
+          "earned": 1776000,
+          "spent": 1766400
+        },
+        {
+          "stage": "守灯小试",
+          "month": 5896,
+          "age": 6064,
+          "remaining": 5936,
+          "stones": 15604,
+          "cultivation": 1200,
+          "months": 50,
+          "work": 0,
+          "surveys": 8,
+          "retreat": 0,
+          "fee": 0,
+          "earned": 160000,
+          "spent": 160000
+        },
+        {
+          "stage": "归一准备",
+          "month": 6696,
+          "age": 6864,
+          "remaining": 5136,
+          "stones": 9204,
+          "cultivation": 1800,
+          "months": 800,
+          "work": 110,
+          "surveys": 0,
+          "retreat": 690,
+          "fee": 1766400,
+          "earned": 1760000,
+          "spent": 1766400
+        },
+        {
+          "stage": "守灯全域",
+          "month": 6776,
+          "age": 6944,
+          "remaining": 5056,
+          "stones": 9204,
+          "cultivation": 1800,
+          "months": 80,
+          "work": 0,
+          "surveys": 40,
+          "retreat": 0,
+          "fee": 0,
+          "earned": 800000,
+          "spent": 800000
+        },
+        {
+          "stage": "圆满立碑",
+          "month": 7449,
+          "age": 7617,
+          "remaining": 4383,
+          "stones": 9204,
+          "cultivation": 2400,
+          "months": 673,
+          "work": 92,
+          "surveys": 0,
+          "retreat": 575,
+          "fee": 1472000,
+          "earned": 1472000,
+          "spent": 1472000
+        },
+        {
+          "stage": "飞升归信",
+          "month": 7453,
+          "age": 7621,
+          "remaining": 4379,
+          "stones": 9204,
+          "cultivation": 2400,
+          "months": 4,
+          "work": 0,
+          "surveys": 0,
+          "retreat": 0,
+          "fee": 0,
+          "earned": 0,
+          "spent": 0
+        }
+      ],
+      "work": 324,
+      "surveys": 48,
+      "retreat": 2057,
+      "fee": 5265920,
+      "earned": 6144000,
+      "spent": 6225920,
+      "outcome": "ascend",
+      "rounds": [
+        {
+          "choice": "splitBrace",
+          "operation": 100,
+          "score": 96.25
+        },
+        {
+          "choice": "guardRecall",
+          "operation": 100,
+          "score": 96.25
+        },
+        {
+          "choice": "anchorReverse",
+          "operation": 100,
+          "score": 100
+        }
+      ]
+    }
+  ]
+}

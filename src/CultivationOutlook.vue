@@ -21,6 +21,8 @@ import type { Intent } from "./core";
 import { actionError } from "./core";
 import type { State } from "./world";
 import { cultivationProjection, formatLifeMonths } from "./progression";
+import ArrayRetreat from "./progression/ArrayRetreat.vue";
+import RetreatOpportunity from "./progression/RetreatOpportunity.vue";
 const props = withDefaults(
   defineProps<{
     game: State;
@@ -98,7 +100,10 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
         {{ meeting ? "自选修炼目标：积累修为至" : "目标：积累修为至" }}
         {{ retreat.target }}；达到目标即出关，突破条件仍需另外完成。
       </p>
-      <p class="retreat-terms">不消耗灵石、丹药，也不赚灵石。已度过的年月不能撤回。</p>
+      <p class="retreat-terms">清修不消耗灵石、丹药，也不赚灵石。已度过的年月不能撤回。</p>
+      <RetreatOpportunity v-if="(!cultivationError && retreat.batchMonths) || (!game.realm && game.qiJourney.originRoad && !retreat.missing)"
+        :game="game" :pace="pace" :plain="retreat" :busy="busy"
+        :maximum="stopForCommitments ? appointmentPlan.months : undefined" @act="emit('act', $event)" />
       <div class="retreat-controls">
         <label>
           闭关时长
@@ -127,6 +132,13 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
           <template v-else>{{ stopForCommitments && appointmentPlan.count ? (plansForTide ? '先核对探潮行程或调整整备余量' : '先安排赴会或调整整备余量') : '当前无可安排的修行年月' }}</template>
         </button>
       </div>
+      <ArrayRetreat v-if="!cultivationError && retreat.batchMonths && (game.realm || game.qiJourney.cultivation.middle)"
+        :game="game" :pace="pace" :target="target" :busy="busy"
+        :maximum="stopForCommitments ? appointmentPlan.months : undefined" @act="emit('act', $event)" />
+      <p v-if="game.foundationSetback && !game.realm && game.qi >= 240 && retreat.missing">旧脉已通，此番补回修为比初修快。</p>
+      <p v-if="retreat.missing && retreat.remainingAfterTarget !== null && retreat.remainingAfterTarget <= 240" class="life-warning">
+        清修至 {{ retreat.target }} 后只余 {{ formatLifeMonths(retreat.remainingAfterTarget) }}，尚未计入外出与叩关。余寿不足二十年，吐纳会逐月减慢。
+      </p>
       <p v-if="retreat.batchMonths > 0">
         出关年龄 {{ formatLifeMonths(retreat.exitAge) }}，剩余寿元 {{ formatLifeMonths(retreat.remainingAtExit) }}。
         {{

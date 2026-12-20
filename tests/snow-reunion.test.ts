@@ -1,8 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { createApp, h, shallowRef, nextTick, type App } from "vue";
-import { dispatch, type Intent } from "../src/core";
-import { foundationSiteCheckpoint } from "../tools/foundation-sites-checkpoint";
+import { dispatch, type Intent, type State } from "../src/core";
+import { firstRosterEnds } from "../src/timeline/first-roster";
+import { formatLifeMonths } from "../src/progression";
+import { replayMistCheckpoint } from "../tools/mist-checkpoint";
+import { replayJourney, journeyPlayer } from "../tools/foundation-journey-checkpoint";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import {
   snowPouchAge,
@@ -12,10 +15,22 @@ import { snowWitnesses } from "../src/foundation-journey/snow-witnesses";
 import { gameAudioScene } from "../src/audio-scene";
 import { innSnowNote } from "../src/foundation-journey/inn-scene";
 
-let base: ReturnType<typeof foundationSiteCheckpoint>;
+let base: State;
 let app: App;
 beforeAll(() => {
-  base = foundationSiteCheckpoint("snow", true);
+  // Reach the original roster through a quicker build and paid practice.
+  const mist = replayMistCheckpoint(42, "wood", "male", false, "supplies", "sturdy");
+  const p = journeyPlayer(replayJourney(mist, false, "spring"), true);
+  p.act({ kind: "travel", destination: "ferry" });
+  p.fight("well");
+  p.act({ kind: "inherit", technique: "spring" });
+  p.fight("exit");
+  p.act({ kind: "ferryOutcome", outcome: "escort" });
+  p.act({ kind: "travel", destination: "snow" });
+  p.act({ kind: "sideInvestigate", side: "snow" });
+  p.fight("snow");
+  base = p.state;
+  expect(base.month).toBeLessThan(firstRosterEnds);
 });
 afterEach(() => {
   app?.unmount();
@@ -51,7 +66,10 @@ it("补囊年月有据，试线不推进，封存原页且亲自留引后才有�
     await vi.advanceTimersByTimeAsync(5000);
     await nextTick();
   };
-  expect(snowPouchAge(base)).toBe(600);
+  const sewn = base.proofChronicle!.entries.find(entry => entry.fact === "pouch")!.month;
+  const elapsed = base.month - sewn;
+  expect(elapsed).toBeGreaterThanOrEqual(20 * 12);
+  expect(snowPouchAge(base)).toBe(elapsed);
   expect(
     gameAudioScene(base, "world", "", "foundation", false, "winter-tea"),
   ).toEqual({ music: "winter-tea", ambient: "snow-wind" });
@@ -67,7 +85,7 @@ it("补囊年月有据，试线不推进，封存原页且亲自留引后才有�
   await click("温蘅");
   expect(actor("jiheng")).toMatch(/ji-page.webp$/);
   expect(actor("wenheng")).toMatch(/wen-inspect.webp$/);
-  expect(document.querySelector(".snow-pouch")?.textContent).toMatch(/50\s*年/);
+  expect(document.querySelector(".snow-pouch")?.textContent).toContain(formatLifeMonths(elapsed));
   await click("扯右边的直线");
   expect(actor("wenheng")).toMatch(/wen-stop.webp$/);
   expect(document.querySelector(".npc-speech")?.textContent).toContain(

@@ -417,10 +417,10 @@
       "seconds": 133.333,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -6.49,
+      "peakDbFS": -7.06,
       "rmsDbFS": -23.6,
-      "seamDelta": 0.001099,
-      "sha256": "8dd067f2e6b12985c1d61b1467b024674231eac3eb853d6ea096023db6f76aaa"
+      "seamDelta": 0.003662,
+      "sha256": "098d31f9f00136e7b998d82da7a5b44e0b1d05d7cdea9141dcf6fb685afc6e0d"
     },
     {
       "id": "grand-flight",
@@ -432,10 +432,10 @@
       "seconds": 120.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -7.53,
+      "peakDbFS": -7.94,
       "rmsDbFS": -23.58,
-      "seamDelta": 0.002533,
-      "sha256": "a95b0d5fcd6e893dafe5b378af642fca35acc4a0e071dd1ee416dac368dcda3d"
+      "seamDelta": 0.00119,
+      "sha256": "a505a1126d2f699f5b32ea647a57df9250936c481f06c3fa38b25f3ae0d2e0a3"
     },
     {
       "id": "grand-realm",
@@ -447,10 +447,10 @@
       "seconds": 109.091,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -7.42,
+      "peakDbFS": -7.41,
       "rmsDbFS": -23.59,
-      "seamDelta": 0.00177,
-      "sha256": "5fafe84a8c3b8d4d62c5fbeec005f31f420cfc74248680ccb799e14098cac7c1"
+      "seamDelta": 0.000458,
+      "sha256": "51a59cedc714d511b5c6c8c8885f71bd28a5803ebf64cab93658f3531c73fdc0"
     },
     {
       "id": "grand-ruins",
@@ -462,10 +462,10 @@
       "seconds": 120.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -5.88,
-      "rmsDbFS": -23.61,
-      "seamDelta": 0.000488,
-      "sha256": "1994170ccf91be17a4242168a0349b56130b25f575a1a3653c2d0660e03c75db"
+      "peakDbFS": -5.85,
+      "rmsDbFS": -23.6,
+      "seamDelta": 0.001709,
+      "sha256": "710213362befc044e1f5e80c330acad21496732a75428433df40f19477de4ea3"
     },
     {
       "id": "grand-gate",
@@ -477,10 +477,10 @@
       "seconds": 120.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -7.73,
+      "peakDbFS": -7.52,
       "rmsDbFS": -23.59,
-      "seamDelta": 0.00174,
-      "sha256": "05da375745f3f71b1f4e67d5970fd99b7a62e6ebfd8f8d2fb61caf75e99753b6"
+      "seamDelta": 0.005737,
+      "sha256": "ddce3f6762eca69b36d67b59121e1c214617db65ad187835c1d50a5568fffab5"
     },
     {
       "id": "grand-first-flight",
@@ -492,10 +492,10 @@
       "seconds": 9.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -10.36,
+      "peakDbFS": -10.63,
       "rmsDbFS": -23.57,
       "seamDelta": 0.0,
-      "sha256": "60c8eb092b278cb3019aab0e4ae90d46a96c37b5cbb59c2e93cfb8477ca94e25"
+      "sha256": "3cbe423f78ad3b13051aef406a5f69934a94ed136cee8de704375d8325051b69"
     },
     {
       "id": "cinema-grand-opening",
@@ -507,10 +507,10 @@
       "seconds": 25.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -3.94,
-      "rmsDbFS": -18.85,
+      "peakDbFS": -4.11,
+      "rmsDbFS": -18.86,
       "seamDelta": 0.0,
-      "sha256": "5157101cd54728f2973244cabc80b2a6351899df3197ef9d998d6a028cf34d88"
+      "sha256": "f77b6596055251938883d4dc7a76605047e02ff6974a360c2641aa8ad74dccf8"
     },
     {
       "id": "cinema-grand-foundation",
@@ -522,10 +522,10 @@
       "seconds": 18.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -4.31,
-      "rmsDbFS": -18.77,
+      "peakDbFS": -5.48,
+      "rmsDbFS": -18.75,
       "seamDelta": 0.0,
-      "sha256": "853277d742e21538ac2b9996d9ca405792f3a013c9a865c82655be729d9d365d"
+      "sha256": "3a5ce39365355ef3a7293e0287c9ae8e110b9ed4b1f0dda2ee8f156dbebe55d5"
     },
     {
       "id": "cinema-grand-golden",
@@ -537,10 +537,10 @@
       "seconds": 20.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -4.35,
+      "peakDbFS": -4.63,
       "rmsDbFS": -18.79,
       "seamDelta": 0.0,
-      "sha256": "6760ab0d1aa29ef9fe4261ed2b9301d576734cabe4bd7ea163e127705ea04650"
+      "sha256": "d065dc3f4508347986ece503e2fb617052eb6892623aa3cb4aa3071d659034ac"
     },
     {
       "id": "cinema-grand-nascent",
@@ -552,10 +552,10 @@
       "seconds": 25.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -4.61,
-      "rmsDbFS": -18.77,
+      "peakDbFS": -4.56,
+      "rmsDbFS": -18.8,
       "seamDelta": 0.0,
-      "sha256": "aa8990040c73dae15b09c3a09ca361b1fd29e8c95f414bb00b67118b23c2a4fe"
+      "sha256": "ff36cf6cba4c5e0db96f6429e4504e1c79578cab145018e5f5320832392d5089"
     },
     {
       "id": "cinema-grand-wall",
@@ -567,10 +567,10 @@
       "seconds": 15.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -4.3,
-      "rmsDbFS": -18.74,
+      "peakDbFS": -5.24,
+      "rmsDbFS": -18.73,
       "seamDelta": 0.0,
-      "sha256": "29c5dd224e65f285c1582cf2d2036d4731ef6d2a925d59c2736dcb35d7da8790"
+      "sha256": "a2e144c460a9b2dd5b82938443e2306f5de2473c35399c01d46654a6c7655023"
     },
     {
       "id": "cinema-grand-well",
@@ -582,10 +582,10 @@
       "seconds": 12.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -5.46,
-      "rmsDbFS": -18.75,
+      "peakDbFS": -4.27,
+      "rmsDbFS": -18.78,
       "seamDelta": 0.0,
-      "sha256": "491831faa68b65f41aa800365962e92af700f2112fe4927a98b3f36d56e58640"
+      "sha256": "24189276b1db52d0cedf50786804a99b9d916d572f025141dfd11345f6f8b0de"
     },
     {
       "id": "cinema-grand-gate",
@@ -597,10 +597,10 @@
       "seconds": 20.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -3.69,
-      "rmsDbFS": -18.9,
+      "peakDbFS": -5.19,
+      "rmsDbFS": -18.78,
       "seamDelta": 0.0,
-      "sha256": "b1fccb94887e427815866e3c3d97ea0e2ab3840d5bc571d17435491f3373ae29"
+      "sha256": "a5063dd3324296fdb605100b1c3c4826419e5ed71be6d8629a7f4a8e8aa7954a"
     },
     {
       "id": "cinema-grand-ascend",
@@ -612,10 +612,10 @@
       "seconds": 30.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -4.43,
+      "peakDbFS": -3.86,
       "rmsDbFS": -18.83,
       "seamDelta": 0.0,
-      "sha256": "07967cf352b34734d7fc49e7044c48262315be25ca4e4bc2f7b72d906cd9ea60"
+      "sha256": "f5d14e6a8fd17c9c63d29be1bfb88365fb4968eb004165c8b18c5444ba3d3d54"
     },
     {
       "id": "grand-mountains",
@@ -627,10 +627,10 @@
       "seconds": 116.364,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -8.8,
-      "rmsDbFS": -23.57,
-      "seamDelta": 0.002472,
-      "sha256": "7c04d2422c91e62171f16bbd7c4fa2420944cc7650af6d9609a8d449762c6d54"
+      "peakDbFS": -8.6,
+      "rmsDbFS": -23.58,
+      "seamDelta": 0.002228,
+      "sha256": "ed77abf61f748e87e7743ad9003c644a254c83f7226546c6efc65d98ee69fb41"
     },
     {
       "id": "grand-assembly",
@@ -642,10 +642,10 @@
       "seconds": 123.077,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -7.51,
+      "peakDbFS": -6.56,
       "rmsDbFS": -23.59,
-      "seamDelta": 0.004974,
-      "sha256": "1e75453fa6858dc0e1d0374fcf9709c82e88945c12b521a76626836d9b75571d"
+      "seamDelta": 0.006226,
+      "sha256": "5545d2295925584fc0b36e1e9097506880b83b69ccbf4132816c41f62e836791"
     },
     {
       "id": "grand-golden",
@@ -657,10 +657,10 @@
       "seconds": 114.286,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -7.76,
-      "rmsDbFS": -23.58,
-      "seamDelta": 0.002441,
-      "sha256": "6dfcc9ee979541bdc5f1c131ef177a4af7c7fed330aff297123513d20b7f38f0"
+      "peakDbFS": -7.4,
+      "rmsDbFS": -23.59,
+      "seamDelta": 0.006317,
+      "sha256": "d4b62d5a90463e8741c4bbfa32733506c1590d4e045952882491662303453d63"
     },
     {
       "id": "grand-ocean",
@@ -672,10 +672,10 @@
       "seconds": 120.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -6.79,
-      "rmsDbFS": -23.59,
-      "seamDelta": 0.001099,
-      "sha256": "88a4fa6fa36deef0493938e47c3ed1a8017650368ae20c93ea838592e83fc229"
+      "peakDbFS": -7.68,
+      "rmsDbFS": -23.58,
+      "seamDelta": 0.003174,
+      "sha256": "6f01dabbc24c17b26e79631b7aeadf3807578a4ca739b1c1a49b2b3a5f195abc"
     },
     {
       "id": "grand-thunder",
@@ -687,10 +687,10 @@
       "seconds": 120.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -5.53,
+      "peakDbFS": -6.04,
       "rmsDbFS": -23.59,
-      "seamDelta": 0.004822,
-      "sha256": "c7c4b2cbd42676fac680a0f712d8245645d7444474d496a0a454c3c79d6454df"
+      "seamDelta": 0.002899,
+      "sha256": "e1cf7d960f0a9d7cb95b5a16e3eb4c14224b1650b870ce49fa1e5a372f6c02ce"
     },
     {
       "id": "cinema-grand-elixir",
@@ -702,10 +702,10 @@
       "seconds": 20.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -3.37,
-      "rmsDbFS": -18.85,
+      "peakDbFS": -4.2,
+      "rmsDbFS": -18.78,
       "seamDelta": 0.0,
-      "sha256": "e2a1fcfaae2783389e941ced22cad087b7b98aee14c69eff57c4483b27a5b738"
+      "sha256": "e1e10e28947f5efdeb8e0e095cea97c8329b91258c6e50bffd239db6dccb9514"
     },
     {
       "id": "cinema-grand-ocean",
@@ -717,10 +717,10 @@
       "seconds": 15.0,
       "sampleRate": 44100,
       "channels": 2,
-      "peakDbFS": -4.35,
+      "peakDbFS": -5.2,
       "rmsDbFS": -18.79,
       "seamDelta": 0.0,
-      "sha256": "1a2e42c2483a19ba81fbd9e8e9f337d6b9d889957825d7b6bd6466e0a59872cf"
+      "sha256": "c60757a79780af0f7920ffebd6b777b3fc956eb9ab2ac997cf308af1dde44885"
     }
   ]
 }

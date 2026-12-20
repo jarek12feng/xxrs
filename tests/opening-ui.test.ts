@@ -533,7 +533,7 @@ it("travels from the map only after a successful save and exposes local scenery"
   expect(document.querySelector(".opening-stage")?.textContent).toContain(
     "温蘅 · 药炉",
   );
-  expect(audio.scene).toHaveBeenLastCalledWith("warm", "rain-shelter");
+  expect(audio.scene).toHaveBeenLastCalledWith("warm", "rain-shelter", "herb-lamplight");
 });
 it("keeps legacy exploration available from the new route atlas", async () => {
   await mount(home());
@@ -876,6 +876,9 @@ it("建角翻阅三册只作预览，资质独立，入山时没有自动学会�
   button("新的旅程").click();
   await flush();
   button("灵台清明").click();
+  button("青锋 · 听风").click();
+  await flush();
+  expect(document.querySelector(".origin-skill")?.textContent).toContain("古阵听风 · 灵台清明 · 灵草 +1");
   for (const [book, cue] of [["长春诀","活药"],["归元息","风声"],["听松剑经","缠绳"]] as const) {
     button(book).click();
     await flush();
@@ -890,6 +893,7 @@ it("建角翻阅三册只作预览，资质独立，入山时没有自动学会�
   expect(s.journey.main).toBeNull();
   expect(s.journey.known).toEqual([]);
   expect(s.sense).toBe(7);
+  expect(s.path).toBe("sword");
 });
 
 it("药队谢礼装配落档后，玩家能当场重试旧敌，不另行扣月或保存", async () => {

@@ -115,7 +115,7 @@ def full(name):
                     s.pluck(t+.16, mid, .55)
                     s.pluck(t+beat*1.54, fifth+12, .32, .43)
                 if j in (3, 7):
-                    s.mist(t, bar, .019, True, 210, 3200)
+                    s.swell(t, bar, mid, .019, True, -.12)
                 continue
             if force == 1:
                 s.pluck(t+.09, mid, .55)

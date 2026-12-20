@@ -38,6 +38,9 @@ it("shows exact previews and emits only requested commands, busy disables both m
     try {
       expect(host.textContent).toContain("伤敌 12 · 承伤 4 · 耗草 1");
       expect(host.textContent).toContain("第 3 合");
+      expect([...host.querySelectorAll(".combat-vitals meter")].map(meter =>
+        [meter.getAttribute("value"), meter.getAttribute("max")],
+      )).toEqual([["73", "100"], ["40", "76"]]);
       const buttons = host.querySelectorAll("button");
       buttons[0]!.click();
       buttons[1]!.click();

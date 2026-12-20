@@ -67,22 +67,28 @@ it.each([true, false])("首帧等待解码有上限，音频能否启动 %s", as
 });
 
 it.each([
-  ["opening", "opening", "boat-dock"],
-  ["foundation", "foundation", "breakthrough"],
-  ["golden", "elixir", "golden-breakthrough"],
-  ["nascent", "nascent", "nascent-breakthrough"],
-  ["cloudWall", "ocean", "cloud-touchdown"],
-  ["well", "well", "sluice-knock"],
-  ["gate", "gate", "stone-echo"],
-  ["ascend", "ascend", "water-drop"],
-] as const)("%s 从首帧启用定长配乐，保留现场音效，随末帧停止", async (kind, cut, effect) => {
+  ["opening", "cinema-grand-opening", "boat-dock"],
+  ["foundation", "cinema-grand-foundation", "breakthrough"],
+  ["golden", "cinema-grand-elixir", "golden-breakthrough"],
+  ["nascent", "cinema-grand-nascent", "nascent-breakthrough"],
+  ["cloudWall", "cinema-grand-ocean", "cloud-touchdown"],
+  ["well", "cinema-grand-well", "sluice-knock"],
+  ["gate", "cinema-grand-gate", "stone-echo"],
+  ["ascend", "cinema-grand-ascend", "water-drop"],
+  ["vow", "cinema-vow-su", "vow"],
+  ["farewell", "cinema-farewell-su", "shore-footfall"],
+  ["return", "cinema-return", "water-drop"],
+  ["comingOfAge", "cinema-coming-of-age", "water-drop"],
+  ["stay", "cinema-stay", "chronicle-seal"],
+  ["teach", "cinema-teach", "heir-page"],
+] as const)("%s 从首帧启用定长配乐，保留现场音效，随末帧停止", async (kind, music, effect) => {
   let frame!: FrameRequestCallback;
   vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => { frame = fn; return 1; });
   const stop = vi.fn(), cue = vi.fn(), done = vi.fn();
   let cinema!: ReturnType<typeof provideCinema>;
   const app = createApp({ setup() {
     cinema = provideCinema(stop);
-    cinema.show({ kind }, done);
+    cinema.show(kind === "farewell" ? { kind, partner: "su" } : { kind }, done);
     return () => cinema.active.value && h(CinemaScreen, {
       film: cinema.active.value, gender: "male", onReady: cinema.ready, onFinish: cinema.finish, onCue: cue,
     });
@@ -92,7 +98,6 @@ it.each([
     app.mount(host);
     expect(cinema.score.value).toBeUndefined();
     await vi.dynamicImportSettled();
-    const music = "cinema-grand-" + cut;
     expect(cinema.score.value).toBe(music);
     frame(10);
     const end = 10 + films[kind].seconds * 1000;

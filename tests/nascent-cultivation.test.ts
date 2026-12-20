@@ -16,6 +16,8 @@ it("从真实护渡档开始修婴，批量和逐月重载结算相同，前境�
   const command = { id: "first-nascent-retreat", type: "advance", activity: "cultivate", months: forecast.batchMonths } as const;
   const after = dispatch(start, command);
   expect(forecast.batchMonths).toBe(12);
+  expect(nascentBaseGain(start, 0)).toBeCloseTo(0.32, 3);
+  expect(after.nascentJourney.growth).toEqual({ cultivation: 3, remainder: 840, insight: 0 });
   expect(after.nascentJourney.growth.cultivation).toBe(forecast.batchGain);
   expect(after.age).toBe(forecast.exitAge);
   expect(after.month - start.month).toBe(12);
@@ -37,9 +39,9 @@ it("先积累等实证，抵达599的成长不自动突破且月数当场停止"
   const s = migrateSave(normalCrossing);
   s.nascentJourney.growth.cultivation = 598;
   const plan = retreatPlan(s, 'long');
-  expect(plan).toMatchObject({ batchMonths: 1, batchGain: 1, target: 599 });
+  expect(plan).toMatchObject({ batchMonths: 4, batchGain: 1, target: 599 });
   const n = dispatch(s, { id: 'cap', type: 'advance', activity: 'cultivate', months: 120 });
-  expect(n.month).toBe(s.month + 1);
+  expect(n.month).toBe(s.month + 4);
   expect(actionError(n, 'cultivate')).toContain('天炉');
   expect(n.nascentJourney.growth).toEqual({ cultivation: 599, remainder: 0, insight: 0 });
   expect(realmStageLabel(n)).toBe('元婴前期');
@@ -53,7 +55,7 @@ it("首证超过关前上限的部分储为心得，开关以后逐月消化", (
   expect(g).toEqual({ cultivation: 599, remainder: 0, insight: 131 });
   expect(confirmNascentMiddle(g, true)).toBe(true);
   expect(confirmNascentMiddle(g, true)).toBe(false);
-  expect(nascentPracticeMonth(g, 1.2, 1)).toEqual({ cultivation: 602, insight: 130, remainder: 200 });
+  expect(nascentPracticeMonth(g, 0.3, 1)).toEqual({ cultivation: 601, insight: 130, remainder: 300 });
   const early = freshNascentGrowth();
   awardNascentInsight(early, 180);
   expect(early).toEqual({ cultivation: 180, remainder: 0, insight: 0 });
@@ -110,15 +112,17 @@ it('古渡与行前居可安顿养婴，药庄和会馆即使未出发新章也�
     training.nascentJourney.growth.cultivation = 598;
     expect(!actionError(training, "cultivate")).toBe(allowed);
     expect(retreatPlan(training, "long").batchMonths > 0).toBe(allowed);
-    expect(cultivationProjection(training).monthlyGain > 0).toBe(allowed);
-    expect(dispatch(training, {id:"remote-retreat",type:"advance",activity:"cultivate",months:1}) !== training).toBe(allowed);
+    expect(cultivationProjection(training)).toMatchObject({ monthlyGain: 0, batchGain: allowed ? 1 : 0 });
+    const first = dispatch(training, {id:"remote-retreat",type:"advance",activity:"cultivate",months:1});
+    expect(first !== training).toBe(allowed);
+    expect(first.nascentJourney.growth.remainder).toBe(allowed ? 340 : 0);
   }
 });
 
 it("中期正常档的两份不同实证与初次融合缩短闭关，第二证不会再次乘月率", () => {
   let s = migrateSave(normalMiddle);
   expect(s.nascentJourney.growth).toEqual({ cultivation: 600, remainder: 0, insight: 0 });
-  expect(cultivationProjection(s).monthsToTarget).toBe(368);
+  expect(cultivationProjection(s).monthsToTarget).toBe(1469);
   for (const kind of ["visitFerry", "flySteles", "turnStone", "tieCord", "enterStone", "readStars",
     "recallStone", "returnFerry", "pairSteleForge", "chooseOrchard", "readNear", "launchBoat",
     "followBoat", "readFar", "guardReach", "workCurrent", "receiveBoat", "returnFerry", "returnHome"] as const) {
@@ -126,14 +130,15 @@ it("中期正常档的两份不同实证与初次融合缩短闭关，第二证�
     s = migrateSave(dispatch(s, {id: "ledger-" + kind + s.month, type: "nascentJourney", action: {kind}}));
   }
   expect(s.nascentJourney.growth.cultivation).toBe(900);
-  expect(nascentBaseGain(s, 900)).toBeCloseTo(1.632);
-  expect(cultivationProjection(s).monthsToTarget).toBe(184);
-  expect(retreatPlan(s, 'long')).toMatchObject({batchMonths: 120, batchGain: 195});
-  const after = dispatch(s, {id: 'middle-ledger-first', type: 'advance', activity: 'cultivate', months: 120});
-  expect(after.nascentJourney.growth).toEqual({cultivation: 1095, remainder: 840, insight: 0});
-  expect(retreatPlan(after, 'long')).toMatchObject({batchMonths: 64, batchGain: 104});
-  const gate = dispatch(after, {id: 'middle-ledger-last', type: 'advance', activity: 'cultivate', months: 120});
-  expect(gate.month - s.month).toBe(184);
+  expect(nascentBaseGain(s, 900)).toBeCloseTo(0.408, 3);
+  expect(cultivationProjection(s).monthsToTarget).toBe(733);
+  expect(retreatPlan(s, 'regular')).toMatchObject({batchMonths: 120, batchGain: 48});
+  expect(retreatPlan(s, 'long')).toMatchObject({batchMonths: 600, batchGain: 244});
+  const after = dispatch(s, {id: 'middle-ledger-first', type: 'advance', activity: 'cultivate', months: 600});
+  expect(after.nascentJourney.growth).toEqual({cultivation: 1144, remainder: 800, insight: 0});
+  expect(retreatPlan(after, 'long')).toMatchObject({batchMonths: 133, batchGain: 55});
+  const gate = dispatch(after, {id: 'middle-ledger-last', type: 'advance', activity: 'cultivate', months: 600});
+  expect(gate.month - s.month).toBe(733);
   expect(gate.stones).toBe(s.stones);
   expect(gate.nascentJourney.growth).toEqual({cultivation: 1199, remainder: 0, insight: 0});
   expect(nascentGateAction(gate)).toBe("advanceLate");
@@ -157,12 +162,12 @@ it("先修满再探索可把第二证与融合带入后期，三种实证的月�
   expect(confirmNascentLate(j.growth, true)).toBe(true);
   expect(confirmNascentLate(j.growth, true)).toBe(false);
   expect(realmStageLabel(s)).toBe("元婴后期");
-  expect(nascentBaseGain(s, 1200)).toBeCloseTo(2.04);
-  expect(nascentPracticeMonth(j.growth, 2.04, 1)).toEqual({cultivation: 1203, remainder: 40, insight: 299});
+  expect(nascentBaseGain(s, 1200)).toBeCloseTo(0.51, 3);
+  expect(nascentPracticeMonth(j.growth, 0.51, 1)).toEqual({cultivation: 1201, remainder: 510, insight: 299});
   j.steles.recalled = true;
-  expect(nascentBaseGain(s, 1200)).toBeCloseTo(2.04);
+  expect(nascentBaseGain(s, 1200)).toBeCloseTo(0.51, 3);
   j.furnace.recalled = false;
-  expect(nascentBaseGain(s, 1200)).toBeCloseTo(2.04);
+  expect(nascentBaseGain(s, 1200)).toBeCloseTo(0.51, 3);
   expect(nascentEvidenceCount(j)).toBe(2);
   j.growth.cultivation = 1799;
   expect(nascentGateAction(s)).toBeNull();
@@ -177,11 +182,11 @@ it("低资质散修与将尽寿元仍可用两份实证减轻后期积累，但�
   s.stones = 0;
   awardNascentInsight(s.nascentJourney.growth, 180);
   awardNascentInsight(s.nascentJourney.growth, 120);
-  expect(nascentBaseGain(s, 900)).toBeCloseTo(1.248);
-  expect(cultivationProjection(s).monthsToTarget).toBe(240);
+  expect(nascentBaseGain(s, 900)).toBeCloseTo(0.312, 3);
+  expect(cultivationProjection(s).monthsToTarget).toBe(959);
   s.age = s.limit - 121;
   const projection = cultivationProjection(s, undefined, 120);
   expect(projection.monthsToTarget).toBeNull();
-  expect(projection.batchGain).toBe(65);
-  expect(retreatPlan(s, 'long')).toMatchObject({batchMonths: 120, remainingAtExit: 1, batchGain: 65});
+  expect(projection.batchGain).toBe(16);
+  expect(retreatPlan(s, 'long')).toMatchObject({batchMonths: 120, remainingAtExit: 1, batchGain: 16});
 });

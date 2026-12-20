@@ -3,6 +3,7 @@ import type { StoneAction } from "../src/qi-journey/breath-stone";
 import type { FloodAction } from "../src/qi-journey/high-water";
 import { foundationStep } from "../tools/foundation-playthrough";
 import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
+import { growthQuote } from "../src/foundation-journey/growth";
 
 // A fresh character, including the actual flood and Wen Heng's letter.
 export function estateLiftCheckpoint(action: StoneAction | FloodAction | "missed") {
@@ -32,6 +33,14 @@ export function estateLiftCheckpoint(action: StoneAction | FloodAction | "missed
   p.act({kind:"ferryOutcome",outcome:"escort"});
   p.cultivate(240);
   p.act({kind:"travel",destination:"estate"});
-  p.act({kind:"routePrepare",route:"estate",method:"service"});
+  const service = {kind:"routePrepare",route:"estate",method:"service"} as const;
+  const price = growthQuote(p.state, service).stones;
+  while (p.state.stones < price) {
+    const before = p.state.stones;
+    p.send({ type:"advance", activity:"work", months:1 });
+    if (p.state.stones <= before) throw Error("药庄整备筹资中断");
+  }
+  p.act(service);
+  if (!p.state.foundationJourney.growth.routes.estate.prepared) throw Error("药庄整备未完成");
   return p.state;
 }

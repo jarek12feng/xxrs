@@ -168,7 +168,7 @@ export function nascentInteractions(s: State) {
       add("furnace", "将归潮灵髓转入丹匣", { kind: "claimMarrow" });
     else add("furnace", "循归潮药床轮采约定补主药", { kind: "renewMarrow" });
     if (!n.reviewed)
-      add("furnace", "复核离照药理 · 行功稳定加1，每炉少耗灵草2", {
+      add("furnace", "复核离照药理 · 行功稳定加1，每炉少耗凝露灵草2", {
         kind: "review",
       });
     add("furnace", "自炼化婴丹 · 稳火确定成丹", {

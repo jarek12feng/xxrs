@@ -11,6 +11,7 @@ import {
 } from "./preparation";
 import { workshopQuote, type WorkshopOrder } from "./rules";
 import { canBuyInQuantity } from "./recipes";
+import { foundationFiring } from "./breakthrough";
 import { validPurchaseCount } from "../economy/realm";
 import PurchaseCount from "./PurchaseCount.vue";
 
@@ -112,6 +113,7 @@ async function togglePreparation(order: WorkshopOrder, expanded: boolean) {
           <p v-if="choice.quote.saving" class="muted">{{ choice.quote.saving }}</p>
           <p v-if="'product' in choice.order && choice.order.product === 'foundation'" class="muted">
             每炉另需玉髓芝 1 株。<template v-if="choice.order.method === 'craft'">控火失败会毁丹。</template>
+            <template v-else>丹师合炉，比自炼快{{ foundationFiring.craft - choice.quote.months }}个月。</template>
           </p>
           <p v-if="choice.shortfall" class="order-reason">缺{{ choice.shortfall }}</p>
           <p v-else-if="choice.quote.error && !commonBlocker && (!choice.bulk || validPurchaseCount(buyCount))" class="order-reason">{{ choice.quote.error }}</p>

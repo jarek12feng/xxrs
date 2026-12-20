@@ -4,7 +4,7 @@ import { actionError, type Activity, type State } from "../core";
 import { formatStones } from "../economy";
 import { materialNames } from "../economy/realm";
 import { monthlyStudy, monthlyWorkIncome, monthlyGatherIncome } from "../preparation-rates";
-import { incidentalQiGain, formatLifeMonths } from "../progression";
+import { incidentalPractice, formatLifeMonths } from "../progression";
 import { qiCap } from "../qi-journey/rules";
 import { techniqueActivityEffect } from "../techniques";
 import { practiceOutcomeNames } from "./practice-outcome";
@@ -41,7 +41,7 @@ const options = computed(() => {
   const remaining = game.realm ? 0 : qiCap(game) - game.qi;
   return order.map(id => {
     const error = actionError(game, id);
-    const qi = remaining > 0 ? Math.min(remaining, incidentalQiGain(game, id)) : 0;
+    const qi = remaining > 0 ? Math.min(remaining, incidentalPractice({ ...game, age: game.age + 1 }, id).gain) : 0;
     return {
       id, error, name: id === "cultivate" ? "吐纳" : practiceOutcomeNames[id],
       summary: error || gains[id] + (qi > 0 ? ` · 修为 +${qi}` : ""),

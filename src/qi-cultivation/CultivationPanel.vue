@@ -5,6 +5,7 @@ import { atFirstGate, middleArt } from "./first-breath";
 import { computed } from "vue";
 import type { State, Intent } from "../core";
 import { cultivationQuote, type CultivationAction } from "./rules";
+import { foundationFiring } from "../workshop/breakthrough";
 const props = defineProps<{
   game: State;
   busy: boolean;
@@ -51,7 +52,7 @@ const conditions = computed(() => {
       {{
         game.qiJourney.cultivation.roots
       }}
-      株。自炼须心得4、神识8；也可携药委托丹师，均需温养丹液六月。
+      株。自炼须心得4、神识8，温养{{ foundationFiring.craft }}个月后掌火。携药委托丹师，{{ foundationFiring.commission }}个月可取丹。
     </p>
     <TrainAtMat v-if="purpose !== 'pill' && openSkills" :game="game" :busy="busy" @train="emit('act', $event)" />
     <p v-if="purpose !== 'pill'"><template v-if="!learnedCurrent(game)">平日吐纳，先在丹田蓄气。</template>贯通后{{ middleArt(game) }}强冲会伤及经脉。</p>

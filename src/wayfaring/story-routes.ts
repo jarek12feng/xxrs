@@ -198,7 +198,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
           : from === "apothecary"
             ? "forest"
             : ""
-        : ["trail", "shortcut"].includes(a)
+        : ["trail", "shortcut", "findPass"].includes(a)
           ? "shrine"
           : a === "retreat"
             ? "apothecary"

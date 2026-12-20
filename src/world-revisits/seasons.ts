@@ -28,15 +28,24 @@ export function shrineSeasons(s: State) {
   return shrineBed(s)?.text ?? "";
 }
 
-function estateStage(years: number) {
+function estateStage(years: number, choice: State["adventure"]["rescueChoice"]) {
+  const roots = choice === "roots", packets = choice === "supplies";
   if (years < 5) return { stage: "seedlings" as const, frame: "225 102 350 362",
-    text: "药童蹲在田埂上，数一株，往笸箩里拨一株。数到一半，又从头数起。" };
+    text: roots ? "药童蹲在田埂上，把苗叶一片片翻过来。「山祠送来的苗，背上都有条银线。你瞧！」"
+      : packets ? "药童照着山祠的木签数药。「一、二、三……咦，第四株呢？」一片叶子从他袖口探了出来。"
+      : "药童蹲在田埂上，数一株，往笸箩里拨一株。数到一半，又从头数起。" };
   if (years < 20) return { stage: "measure" as const, frame: "992 0 214 475",
-    text: "少年把木尺立在脚边，摸了摸去年的刻痕，在上头又添了一道。" };
+    text: roots ? "少年把木尺横在两丛苗间。「山祠老根分出来的。看这道银线，今年又能分一畦了。」"
+      : packets ? "少年拿木尺在竹匾上划出四格。「温姑姑簿上写着，山祠那回，一共带下四株。正好一格一株。」"
+      : "少年把木尺立在脚边，摸了摸去年的刻痕，在上头又添了一道。" };
   if (years < 60) return { stage: "teach" as const, frame: "106 490 492 530",
-    text: "当年数苗的药童蹲在田埂上，拿木尺比了比小徒弟的个头。「脚跟落地。瞧，又长了半寸。」" };
+    text: roots ? "当年数苗的药童如今带了徒弟。他翻过叶背，指着银线。「这位在山祠留了根，咱们才有这一畦。」"
+      : packets ? "当年数苗的药童如今带了徒弟。「山祠那四株就是这位带下来的。挨着放可要返潮，一格放一株。」"
+      : "当年数苗的药童蹲在田埂上，拿木尺比了比小徒弟的个头。「脚跟落地。瞧，又长了半寸。」" };
   return { stage: "successors" as const, frame: "850 478 578 546",
-    text: "旧尺上的刻痕挤作一团。掌案把笸箩凑到小徒弟鼻尖。「闭上眼，闻闻看。哪株是苦辛草？」" };
+    text: roots ? "新掌案从旧尺背后翻出一枚竹签。「山祠留根人……是您？师父当年分的那畦苗，已经种过河了。」"
+      : packets ? "新掌案把旧尺嵌进双层竹匾。「师父说，照您从山祠带下来的四株药分格。如今底下也透风了。」"
+      : "旧尺上的刻痕挤作一团。掌案把笸箩凑到小徒弟鼻尖。「闭上眼，闻闻看。哪株是苦辛草？」" };
 }
 
 function foundationMonth(s: State) {
@@ -47,7 +56,7 @@ export function estateGeneration(s: State, at = s.month) {
   const month = foundationMonth(s);
   if (month == null || month > at) return null;
   const months = at - month;
-  return { ...estateStage(Math.floor(months / 12)), months };
+  return { ...estateStage(Math.floor(months / 12), s.adventure.rescueChoice), months };
 }
 
 export function siteSeasons(s: State, site: RevisitSite) {
@@ -57,7 +66,9 @@ export function siteSeasons(s: State, site: RevisitSite) {
   if (month == null || month > s.month) return null;
   const years = Math.floor((s.month - month) / 12);
   const label = (since: string) => since + (years ? "已过" + years + "年" : "未满一年");
-  if (site === "estate") return { years, label: label("筑基"), image: "/art/items/herbs.webp", text: estateStage(years).text };
+  if (site === "estate") return { years, label: label("筑基"),
+    image: s.adventure.rescueChoice === "supplies" ? "/art/items/medicine-tag.webp" : "/art/items/herbs.webp",
+    text: estateStage(years, s.adventure.rescueChoice).text };
   const age = years < 1 ? 0 : years < 20 ? 1 : 2;
   const scenes = {
     ferry: {

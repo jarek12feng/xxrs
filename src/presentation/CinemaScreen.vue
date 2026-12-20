@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import { films, useFilmClock, type Screening } from "./cinema";
+import { filmMusic, films, useFilmClock, type Screening } from "./cinema";
 import type { Gender } from "../social";
 import type { SoundCue } from "../sound-cues";
 
 const props = defineProps<{ film: Screening; gender: Gender }>();
 const info = films[props.film.kind];
+const music = filmMusic(props.film);
 const musicPosition = useFilmClock();
 const emit = defineEmits<{ ready: []; finish: []; cue: [SoundCue] }>();
 const canvas = ref<HTMLCanvasElement>();
@@ -28,7 +29,7 @@ function play(now: number) {
   // Decoder startup varies by device. Hold the painted first frame only while
   // a real music voice is at zero, then let the visual clock run independently.
   if (starting && musicPosition) {
-    const position = musicPosition(info.music);
+    const position = musicPosition(music);
     if (position === 0 && waited + dt < .55) {
       waited += dt;
       frame = requestAnimationFrame(play);

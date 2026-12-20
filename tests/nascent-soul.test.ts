@@ -61,6 +61,39 @@ function act(s: State, a: NascentAction) {
   expect(validNascentSoul(n)).toBe(true);
   return n;
 }
+it("委托化婴丹和换用合作灵地可抢回行功所需的余寿，自炼和修复保留省钱路线", () => {
+  const s = act(fixture(), { kind: "claimMarrow" });
+  Object.assign(s, { path: "wood", wisdom: 8, aptitude: "insightful", sense: 12, root: 4, stones: 8400, limit: s.age + 36 });
+  const commission = {kind: "brew", method: "commission", fire: "steady"} as const;
+  const self = { ...commission, method: "self" } as const;
+  const repair = { kind: "land", choice: "independent" } as const;
+  const shared = { kind: "land", choice: "shared" } as const;
+  expect(nascentQuote(s, self)).toMatchObject({months: 4, stones: 1200});
+  expect(nascentQuote(s, repair)).toMatchObject({months: 12, stones: 2400});
+  const sword = { ...s, path: "sword", wisdom: 4, root: 8, aptitude: "sturdy", sense: 36 } as const;
+  expect(nascentQuote(sword, self)).toMatchObject({months: 6, stones: 1800});
+  expect(nascentQuote(sword, repair)).toMatchObject({months: 8, stones: 1200});
+  expect(nascentQuote(s, commission)).toMatchObject({months: 2, stones: 4800});
+  expect(nascentQuote(s, shared)).toMatchObject({months: 3, stones: 3600});
+  const poor = {...s, stones: 4799};
+  expect(runNascent(poor, commission, "short", tick)).toBe(poor);
+  const interrupted = runNascent(s, commission, "pause", x => ({ ...tick(x), pending: { id: "pause-meeting", kind: "meeting" } }));
+  expect(interrupted.age).toBe(s.age + 1);
+  expect(interrupted.stones).toBe(s.stones);
+  expect(interrupted.nascentSoul.marrow).toBe(s.nascentSoul.marrow);
+  expect(interrupted.lizhao.reagent).toBe(s.lizhao.reagent);
+  expect(interrupted.materials).toEqual(s.materials);
+  const paid = act(act(s, commission), shared);
+  expect(paid.stones).toBe(0);
+  expect(paid.limit - paid.age).toBe(31);
+  expect(paid.nascentSoul.pills).toBe(1);
+  const saved = act(act(s, self), repair);
+  expect(saved.stones).toBe(4800);
+  expect(saved.limit - saved.age).toBe(20);
+  expect(saved.nascentSoul.pills).toBe(1);
+  expect(saved.materials).toEqual(paid.materials);
+});
+
 function complete(s: State) {
   s = act(s, { kind: "trial" });
   for (const move of [

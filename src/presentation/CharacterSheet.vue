@@ -2,10 +2,15 @@
 import GearPower from "../feedback/GearPower.vue";
 import { computed } from "vue";
 import { aptitudes, relics, techniques, type Intent, type State } from "../core";
+import { origins } from "../origin";
+import { qiOriginHints } from "../qi-journey/origin-tactics";
+import { activeCombatScale, combatArts, knownCombatArts, type Move } from "../combat";
+import { combatTraining, gameArtContext } from "../combat/game";
 import { formatStones } from "../economy";
 import { hasCultivationKit } from "../initiation/rules";
 import { monthlyStudy } from "../preparation-rates";
-import { cultivationMonthlyGain, formatLifeMonths, realmStageLabel, remainingLifeMonths } from "../progression";
+import { senseLimit } from "../spirit";
+import { cultivationProjection, formatLifeMonths, realmStageLabel, remainingLifeMonths } from "../progression";
 import CultivationStatus from "../CultivationStatus.vue";
 import InjuryImpact from "../InjuryImpact.vue";
 import SpiritSummary from "../spirit/SpiritSummary.vue";
@@ -13,7 +18,22 @@ import HeroPortrait from "./HeroPortrait.vue";
 import "./collection.css";
 
 const props = defineProps<{ game: State; busy: boolean }>();
-const nextGain = computed(() => cultivationMonthlyGain(props.game));
+const nextGain = computed(() => {
+  const plan = cultivationProjection(props.game, undefined, 1);
+  if (!plan.batchMonths) return "当前无法继续吐纳";
+  return plan.monthlyGain ? "下月吐纳 +" + plan.monthlyGain : "下月积累未满一点，进度保留";
+});
+const training = computed(() => combatTraining(props.game));
+const unit = computed(() => activeCombatScale(props.game));
+const examples = computed(() => {
+  const context = gameArtContext(props.game, { previous: "none", tell: "guard", opponent: "human" });
+  const names: Record<Move, string[]> = { guard: [], strike: [], discern: [] };
+  for (const id of knownCombatArts(context)) {
+    const art = combatArts[id];
+    names[art.move].push(art.name);
+  }
+  return names;
+});
 const emit = defineEmits<{ act: [intent: Intent]; open: [panel: "skills" | "inventory" | "equipment"] }>();
 </script>
 
@@ -22,7 +42,7 @@ const emit = defineEmits<{ act: [intent: Intent]; open: [panel: "skills" | "inve
     <div class="identity">
       <HeroPortrait :gender="game.social.gender" :realm="game.realm" :age="game.age" />
       <div>
-        <strong>{{ game.name }}</strong> {{ realmStageLabel(game) }} · {{ aptitudes[game.aptitude].name }}
+        <strong>{{ game.name }}</strong> {{ realmStageLabel(game) }} · {{ aptitudes[game.aptitude].name }} · {{ origins[game.path].name }}
         <CultivationStatus v-if="hasCultivationKit(game)" :game="game" />
       </div>
       <div class="lifetime">
@@ -43,11 +63,16 @@ const emit = defineEmits<{ act: [intent: Intent]; open: [panel: "skills" | "inve
       </button>
     </nav>
     <GearPower v-if="hasCultivationKit(game)" :game="game" />
+    <details v-if="!game.realm && hasCultivationKit(game)" class="origin-training">
+      <summary>{{ origins[game.path].name }} · 炼气历练的接招与门槛</summary>
+      <p v-for="hint in qiOriginHints(game)" :key="hint">{{ hint }}</p>
+      <p>淬脉泉、凝元内府及备关试炼可用，换主修仍然保留。</p>
+    </details>
     <div class="profile-columns">
       <section>
         <h3>根基与资质</h3>
         <dl>
-          <div><dt>根骨</dt><dd>{{ game.root }}</dd><dd>{{ nextGain ? "下月吐纳 +" + nextGain : "下月吐纳无增益" }}</dd></div>
+          <div><dt>根骨</dt><dd>{{ game.root }}</dd><dd>{{ nextGain }}</dd></div>
           <div><dt>悟性</dt><dd>{{ game.wisdom }}</dd><dd>{{ game.study >= 4 ? "心得已满" : "下月研读 +" + Math.min(4 - game.study, monthlyStudy(game.wisdom)) + " 心得" }}</dd></div>
           <div><dt>心得</dt><dd>{{ game.study }} / 4</dd><dd>修行 {{ formatLifeMonths(game.month) }}</dd></div>
           <div><dt>根基</dt><dd>{{ game.foundation }}</dd><dt>剑意</dt><dd>{{ game.mastery }}</dd></div>
@@ -62,6 +87,31 @@ const emit = defineEmits<{ act: [intent: Intent]; open: [panel: "skills" | "inve
         <SpiritSummary :game="game" :busy="busy" @act="emit('act', $event)" />
       </section>
     </div>
+    <section v-if="hasCultivationKit(game)" class="art-training">
+      <h3>主动招式</h3>
+      <small>应对来势得当时生效。按本境交锋估算，平招和擂台试剑除外。</small>
+      <div>
+        <b>守势 · {{ examples.guard.join("、") || "未配守招" }}</b>
+        <span>根骨 {{ game.root }} · {{ training.guard ? "最多减伤 " + training.guard * unit : "无额外减伤" }}</span>
+      </div>
+      <div>
+        <b>反击 · {{ examples.strike.join("、") || "未配反击招" }}</b>
+        <span>剑意 {{ training.mastery.value }} · 伤害 +{{ training.mastery.bonus * unit }}</span>
+        <small>{{ training.mastery.next ? "练剑至 " + training.mastery.next + " 再增 " + unit : "剑意已满" }}</small>
+      </div>
+      <div>
+        <b>辨影 · {{ examples.discern.join("、") || "未配辨影招" }}</b>
+        <span>悟性 {{ game.wisdom }} · 伤害 +{{ training.discern * unit }}　心得 {{ training.study.value }} · 伤害 +{{ training.study.bonus * unit }}</span>
+        <small v-if="training.study.next">研读至心得 {{ training.study.next }} 再增 {{ unit }}</small>
+        <span>有效神识 {{ training.sense.value }} · 最多减伤 {{ training.sense.bonus * unit }}</span>
+        <small v-if="training.sense.next">
+          有效神识至 {{ training.sense.next }} 再减 {{ unit }}
+          <template v-if="training.sense.next > senseLimit(game.realm, game.spirit)"> · 须先提升神识上限</template>
+          <template v-else-if="training.sense.next <= game.sense"> · 可调息疗复识海</template>
+        </small>
+        <small v-else>辨影减伤已满</small>
+      </div>
+    </section>
   </section>
 </template>
 
@@ -88,10 +138,16 @@ const emit = defineEmits<{ act: [intent: Intent]; open: [panel: "skills" | "inve
 .profile dl > div:nth-child(odd) { background: #29423694; }
 .profile dd { margin: 0; font-weight: 600; color: #f3daa7; }
 .profile dd:nth-child(3) { grid-column: 3/-1; font-size: .92em; font-weight: normal; color: #bfdbc9; }
+.profile .art-training { display: grid; grid-template-columns: 1fr 1fr 1.65fr; gap: 6px 12px; margin-top: 12px; }
+.profile .art-training > h3, .art-training > small { grid-column: 1 / -1; margin: 0; }
+.art-training div { padding: 6px 8px; color: #bfdbc9; }
+.art-training div:nth-of-type(odd) { background: #29423694; }
+.art-training b, .art-training span { display: block; }
+.art-training b { color: #f3daa7; }
 .profile :deep(.injury-impact button), .profile :deep(.spirit-summary button) { margin: 0; padding: 6px 10px; }
 .profile :deep(.spirit-summary) { gap: 6px; }
 @media (max-width: 780px) {
-  .profile-columns, .profile nav { grid-template-columns: 1fr; }
+  .profile-columns, .profile nav, .profile .art-training { grid-template-columns: 1fr; }
   .profile .identity { flex-wrap: wrap; }
   .profile nav small { display: inline; margin-left: 8px; }
 }

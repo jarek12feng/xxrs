@@ -12,6 +12,7 @@ import {
   type Method,
 } from "./catalog";
 import { tempers, type Temper } from "./state";
+import { foundationFiring } from "./breakthrough";
 export type WorkshopOrder =
   | { product: Product; method: Method; count?: number }
   | { relic: "sword" | "vial"; temper: Temper; method: "craft" | "commission" };
@@ -56,7 +57,6 @@ export function planOrder(s: State, o: WorkshopOrder) {
     const p = o.product;
     name = products[p].name;
     effect = products[p].hint;
-    if(p==="foundation")effect += " 每炉另耗玉髓芝主药1株，温养丹液六个月。";
     if (p === "iron") {
       stones = retailPrices.iron;
       if (method !== "buy") reason = "玄铁料从坊市购入";
@@ -102,7 +102,9 @@ export function planOrder(s: State, o: WorkshopOrder) {
                   ? 4
                   : 2
               : 0);
-      months = method === "buy" ? 0 : p === "foundation" ? 6 : 1;
+      months = method === "buy" ? 0 : p === "foundation" ? foundationFiring[method] : 1;
+      if (p === "foundation" && method !== "buy")
+        effect += ` 每炉另耗玉髓芝主药1株，温养丹液${months}个月。`;
       study =
         method === "craft"
           ? p === "ward"

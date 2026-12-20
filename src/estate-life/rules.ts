@@ -12,6 +12,7 @@ import type { EstateJob } from "./state";
 import { isCrossing, crossingActions, crossingPay, westBank, type CrossingAction } from "./west-bank";
 import { firstEscortDelivery } from "./escort";
 import { PACKING_HERB_SAVING } from "./benefits";
+import { apprenticeOrder, type ApprenticeAction } from "./apprentice-order";
 export type BenchAction =
   | "medicine"
   | "escort"
@@ -26,9 +27,11 @@ export type BenchAction =
   | "learn"
   | "cancel"
   | "buy";
-export type EstateAction = BenchAction | CrossingAction;
+export type EstateAction = BenchAction | CrossingAction | ApprenticeAction;
 export const estateActions: EstateAction[] = [
   ...crossingActions,
+  "cuttings",
+  "packets",
   "medicine",
   "escort",
   "dry",
@@ -44,6 +47,8 @@ export const estateActions: EstateAction[] = [
   "buy",
 ];
 export function estateQuote(s: State, a: EstateAction) {
+  const inherited = a === "cuttings" || a === "packets";
+  const order = inherited ? apprenticeOrder(s) : null;
   const life = s.estateLife,
     w = life.work;
   let error = activityInterruption(s),
@@ -57,18 +62,21 @@ export function estateQuote(s: State, a: EstateAction) {
   if (a === "buy") {
     cost = revisitView(s, "estate")?.offers[0]?.cost ?? { stones: 8 };
     reward = { herbs: 4 };
-  } else if (a === "medicine" || a === "escort") {
+  } else if (a === "medicine" || a === "escort" || inherited) {
+    const job = inherited ? "medicine" : a;
+    if (inherited && order?.action !== a) error ||= "庄里还没有传下这门配药手艺";
     if (w) error ||= "手头已有一份合作，可先完成或交还";
-    if (s.month < life.availableAt[a])
-      error ||= `下一批${a === "medicine" ? "潮药" : "护运"}在第${life.availableAt[a]}月备齐；可做别事或按需买药`;
+    if (s.month < life.availableAt[job])
+      error ||= `下一批${job === "medicine" ? "潮药" : "护运"}在第${life.availableAt[job]}月备齐；可做别事或按需买药`;
     if (
-      a === "medicine" &&
+      job === "medicine" &&
       !s.journey.known.some((k) => k === "spring" || k === "herb")
     )
       error ||= "需先学长春诀或辨草录，才能辨认待制药材";
     if (a === "escort" && s.injury > 1) error ||= "护运前先静养至伤势不超过1";
-    cost = a === "medicine" ? { herbs: 2 } : {};
-    months = a === "medicine" ? 1 : 0;
+    const herbs = job === "medicine" ? order?.herbs ?? 2 : 0;
+    cost = herbs ? { herbs } : {};
+    months = job === "medicine" ? 1 : 0;
   } else if (isCrossing(a)) {
     const pass = westBank(s);
     if (!pass || pass.action !== a) error ||= "这批药没有相应的河西接引";
@@ -123,7 +131,7 @@ export function estateQuote(s: State, a: EstateAction) {
     }
   }
   error ||= quoteSettlement(s, cost, reward).error;
-  return { error, months, cost, reward };
+  return { error, months, cost, reward, order };
 }
 export function runEstateLife(
   input: State,
@@ -149,6 +157,9 @@ export function runEstateLife(
   } else if (a === "buy") {
     if (settleResources(s, {}, q.reward).error) return input;
     text = "你按药庄现价买下灵草4，可用于现有丹方与行前整备。";
+  } else if (q.order) {
+    l.work = { kind: "medicine", progress: q.order.wet, strain: 0 };
+    text = q.order.receipt + `潮药已上案，湿气 ${q.order.wet}，余热 0。`;
   } else if (a === "medicine" || a === "escort") {
     l.work = { kind: a, progress: a === "medicine" ? 4 : 0, strain: 0 };
     text =

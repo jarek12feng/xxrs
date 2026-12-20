@@ -9,6 +9,7 @@ import type { FoundationProgress } from "../foundation-journey/growth-state";
 import type { QiJourney } from "../qi-journey/state";
 /** Shared pure cultivation rules; optional fields also support the first-volume core. */
 export interface Cultivator extends NascentPracticeContext {
+  foundationSetback?: { streak: number };
   secretPact?: import("../secret-pact/state").SecretPact;
   realm: number;
   conclave?: { stage: number; method: string; location?: string };
@@ -86,12 +87,21 @@ export function cultivationBaseGain(s: Cultivator) {
   );
 }
 
-/** Integer fractional progress is saved, so pausing, switching activities or loading never loses effort. */
-export function cultivationMonth(s: Cultivator) {
+// Keep the first journey and the rendezvous at their original pace. Rebuilding
+// after a failed attempt reuses the meridians already opened on the first pass.
+function practiceUnits(s: Cultivator) {
+  if (s.realm === 2) return (s.conclave?.stage ?? 0) >= 2 ? 7 : 12;
+  if (s.realm === 1) return 24;
+  if (!s.qiJourney) return s.qi < 180 ? 240 : 60;
+  if (s.qi < 240) return 48;
+  return s.foundationSetback?.streak ? 24 : 5;
+}
+
+export function cultivationMonth(s: Cultivator, bonus = 0) {
   const remainder = s.cultivationRemainder ?? 0;
   if (s.realm === 3 && nascentRetreatAvailable(s)) {
     const g = s.nascentJourney!.growth;
-    const next = s.status === "alive" ? nascentPracticeMonth(g, nascentBaseGain(s, g.cultivation), lifeEfficiency(s)) : g;
+    const next = s.status === "alive" ? nascentPracticeMonth(g, nascentBaseGain(s, g.cultivation), lifeEfficiency(s) * (1 + bonus / 100)) : g;
     return { gain: next.cultivation - g.cultivation, remainder: next.remainder };
   }
   if (s.realm >= 3 || s.status !== "alive" || remainingLifeMonths(s) === 0)
@@ -102,7 +112,7 @@ export function cultivationMonth(s: Cultivator) {
     Math.round(
       cultivationBaseGain(s) *
         lifeEfficiency(s) *
-        (s.realm === 2 ? 12 : s.realm === 1 ? 24 : s.qiJourney ? (s.qi < 240 ? 48 : 24) : (s.qi < 180 ? 240 : 60)),
+        practiceUnits(s) * (1 + bonus / 100),
     ),
   );
   const total = remainder + units;
@@ -112,8 +122,8 @@ export function cultivationMonth(s: Cultivator) {
 export function cultivationGainAtAge(s: Cultivator) {
   return cultivationMonth(s).gain;
 }
-export const cultivationMonthlyGain = (s: Cultivator) =>
-  s.realm >= 3 ? cultivationGainAtAge({ ...s, age: s.age + 1 }) : (
+export const cultivationMonthlyGain = (s: Cultivator, bonus = 0) =>
+  s.realm >= 3 ? cultivationMonth({ ...s, age: s.age + 1 }, bonus).gain : (
     s.realm === 2
       ? (s.outerSea?.cultivation ?? 0) >= goldenCap(s)
       : s.realm === 1
@@ -121,12 +131,13 @@ export const cultivationMonthlyGain = (s: Cultivator) =>
         : s.qi >= qiCap(s)
   )
     ? 0
-    : cultivationGainAtAge({ ...s, age: s.age + 1 });
+    : cultivationMonth({ ...s, age: s.age + 1 }, bonus).gain;
 /** Ignores narrative interruptions; reports the maximum safe batch, not a promise to skip events. */
 export function cultivationProjection(
   s: Cultivator,
   requestedTarget?: number,
   batchLimit = 12,
+  bonus = 0,
 ) {
   if (s.realm >= 3) {
     const remainingMonths = remainingLifeMonths(s);
@@ -139,7 +150,7 @@ export function cultivationProjection(
     while (g && s.status === "alive" && g.cultivation < target && elapsed + 1 < remainingMonths) {
       elapsed++;
       const efficiency = lifeEfficiency({ age: s.age + elapsed, limit: s.limit });
-      g = nascentPracticeMonth(g, rate, efficiency);
+      g = nascentPracticeMonth(g, rate, efficiency * (1 + bonus / 100));
       if (elapsed <= batchLimit) {
         batchMonths = elapsed;
         batchGain = g.cultivation - current;
@@ -148,7 +159,7 @@ export function cultivationProjection(
     const monthsToTarget = g && nascentRetreatAvailable(s) && g.cultivation >= target ? elapsed : null;
     return {
       current, target, missing, bottleneck: true,
-      monthlyGain: cultivationMonthlyGain(s), efficiency: lifeEfficiency({ age: s.age + 1, limit: s.limit }),
+      monthlyGain: cultivationMonthlyGain(s, bonus), efficiency: lifeEfficiency({ age: s.age + 1, limit: s.limit }),
       monthsToTarget, batchMonths, batchGain, remainingMonths,
       remainingAfterTarget: monthsToTarget === null ? null : remainingMonths - monthsToTarget,
     };
@@ -181,18 +192,17 @@ export function cultivationProjection(
     batchGain = 0,
     batchMonths = 0,
     remainder = s.cultivationRemainder ?? 0;
+  const projected = { ...s };
   while (
     gain < missing &&
     elapsed + 1 < remainingMonths &&
     s.status === "alive"
   ) {
     elapsed++;
-    const month = cultivationMonth({
-      ...s,
-      qi: s.realm ? s.qi : current + gain,
-      age: s.age + elapsed,
-      cultivationRemainder: remainder,
-    });
+    projected.qi = s.realm ? s.qi : current + gain;
+    projected.age = s.age + elapsed;
+    projected.cultivationRemainder = remainder;
+    const month = cultivationMonth(projected, bonus);
     remainder = month.remainder;
     gain += Math.min(cap - current - gain, month.gain);
     if (elapsed <= batchLimit) {
@@ -206,7 +216,7 @@ export function cultivationProjection(
     bottleneck: cap < (s.realm === 2 ? 1200 : s.realm === 1 ? 600 : 360),
     target,
     missing,
-    monthlyGain: cultivationMonthlyGain(s),
+    monthlyGain: cultivationMonthlyGain(s, bonus),
     efficiency: lifeEfficiency({ ...s, age: s.age + 1 }),
     monthsToTarget,
     batchMonths,
@@ -232,5 +242,16 @@ export function incidentalQiGain(s: Cultivator, activity: string) {
             ? 2
             : 0;
   if(!s.qiJourney)return s.qi<180?base:activity==="train"?Math.ceil(base/3):Math.min(1,base);
+  if (s.qi >= 240) return activity === "train" ? 1 : 0;
   return activity === "train" ? Math.min(2, Math.ceil(base / 5)) : Math.min(1, base);
+}
+
+/** Later chores share the saved fractional ledger. Even a working cultivator
+ * using a trained method earns less progress than a month of full practice. */
+export function incidentalPractice(s: Cultivator, activity: string) {
+  let units = s.cultivationRemainder ?? 0;
+  if (s.qi >= 240 && s.qiJourney && (activity === "gather" || activity === "meditate" ||
+      (activity === "work" && techniqueActivityEffect(s, activity).qi > 0)))
+    units += Math.round(16 * lifeEfficiency(s));
+  return { gain: incidentalQiGain(s, activity) + Math.floor(units / 240), remainder: units % 240 };
 }

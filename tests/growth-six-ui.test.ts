@@ -77,6 +77,7 @@ it("stops at full qi, links to the actual breakthrough preview and resumes no hi
   s.story.trust = 1;
   s.qiJourney.cultivation.middle=true;
   s.qi = 359;
+  s.cultivationRemainder = 239; // 下一月跨过整点，自动行动须立即停。
   s.qiJourney.gates = 2;
   await mount(s);
   button("自动行动").click();

@@ -5,10 +5,18 @@ import { runStyleDuel } from "../tools/style-duel-trials";
 
 const mains = ["blade", "spring", "breath"] as const;
 
+// At sense 8 both sword policies can now finish the estate in the same four
+// moves. At 12 the balanced policy can justify spending a herb on vialStream.
+function trial(foe: "salamander" | "estate" | "snow", main: typeof mains[number]) {
+  const s = foundationCombatFixture(foe, main, "vial");
+  if (foe === "estate") s.sense = 12;
+  return s;
+}
+
 it.each(["salamander", "estate", "snow"] as const)("%s 同装同额对照逐合重放并核对实扣", foe => {
   const paths = new Set<string>();
   for (const main of mains) {
-    const start = foundationCombatFixture(foe, main, "vial");
+    const start = trial(foe, main);
     const result = runStyleDuel(start, 2, "style");
     const { state, report } = result;
     const baseline = runStyleDuel(start, 2, "balanced").report;
@@ -28,7 +36,7 @@ it.each(["salamander", "estate", "snow"] as const)("%s 同装同额对照逐合�
     expect(report.herbs).toBeLessThanOrEqual(2);
     expect(state.seed).toBe(start.seed);
     expect(state.month).toBe(start.month);
-    expect(result).toEqual(runStyleDuel(foundationCombatFixture(foe, main, "vial"), 2, "style"));
+    expect(result).toEqual(runStyleDuel(trial(foe, main), 2, "style"));
     if (foe === "estate") expect(path).not.toEqual(baseline.rounds.map(round => round.id));
     if (main === "blade") expect(path).toContain("swordRush");
     if (main === "spring") {
@@ -41,6 +49,17 @@ it.each(["salamander", "estate", "snow"] as const)("%s 同装同额对照逐合�
     }
   }
   expect(paths.size).toBe(3);
+});
+
+it("药庄剑修神识由 8 练到 12 时，均衡与主修打法对灵草的取舍分开", () => {
+  const ordinary = foundationCombatFixture("estate", "blade", "vial");
+  const trained = trial("estate", "blade");
+  const ordinaryPlan = runStyleDuel(ordinary, 2, "balanced").report;
+  const balanced = runStyleDuel(trained, 2, "balanced").report;
+  const style = runStyleDuel(trained, 2, "style").report;
+  expect([ordinaryPlan.outcome, balanced.outcome, style.outcome]).toEqual(["win", "win", "win"]);
+  expect([ordinaryPlan.herbs, balanced.herbs, style.herbs]).toEqual([0, 1, 0]);
+  expect(balanced.rounds.map(round => round.id)).toContain("vialStream");
 });
 
 it("长春仍有八株库存，零额度不能用草，额度耗尽后不重置", () => {

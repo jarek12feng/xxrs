@@ -7,9 +7,21 @@ const emit = defineEmits<{ compareHerb: [borrow: boolean] }>();
 const trial = computed(() => props.borrowedHerb && props.move === "guard" ? props.comparison.supplied : null);
 const baseline = computed(() => trial.value ? props.comparison.actual : props.comparison.basic);
 const result = computed(() => trial.value ?? props.comparison.actual);
+const changes = computed(() => {
+  const before = baseline.value, after = result.value;
+  if (!before || !after) return "";
+  const differences = [];
+  for (const [key, label] of [["damage", "伤敌"], ["incoming", "承伤"], ["healing", "回气"]] as const) {
+    const delta = after[key] - before[key];
+    if (delta) differences.push(label + (delta > 0 ? " +" : " −") + Math.abs(delta));
+  }
+  return differences.join(" · ") || (trial.value ? "与空手守势相同" : "与未运主修时相同");
+});
 </script>
 <template>
   <div v-if="baseline && result" class="exchange-reading" role="status">
+    <details>
+      <summary>{{ trial ? "带草守势" : technique }} · {{ changes }}</summary>
     <table>
       <caption class="sr-reading">{{ trial ? "比较带草前后的守势" : "以同一招迎这道横扫，比较主修功法的作用" }}</caption>
       <thead>
@@ -22,6 +34,7 @@ const result = computed(() => trial.value ?? props.comparison.actual);
       </tbody>
     </table>
     <p v-if="result.note">{{ result.note }}</p>
+    </details>
     <p v-if="comparison.withoutSword">同一招反击，卸剑伤敌 {{ comparison.withoutSword.damage }}，佩剑伤敌 {{ result.damage }}。</p>
     <template v-if="move === 'guard' && comparison.needsHerb && comparison.supplied && comparison.supplied.healing > (comparison.actual?.healing ?? 0)">
       <p v-if="trial">借来的灵草只供药坪试演。</p>
@@ -33,7 +46,9 @@ const result = computed(() => trial.value ?? props.comparison.actual);
   </div>
 </template>
 <style scoped>
-.exchange-reading { margin:10px 0 6px; }
+.exchange-reading { margin:8px 0 0; }
+.exchange-reading details { margin:0; }
+.exchange-reading summary { cursor:pointer; font-weight:600; color:#f2d99e; line-height:1.6; font-variant-numeric:tabular-nums; }
 .exchange-reading table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; text-align:right; color:#efe6cc; }
 .exchange-reading th, .exchange-reading td { padding:4px 8px; font-size:14px; line-height:1.45; }
 .exchange-reading th { font-weight:normal; }

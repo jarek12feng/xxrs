@@ -795,6 +795,15 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       ["journeyPurpose", "sideInvestigate", "sideResolve", "revisit", "sister", "reuniteSister", "consent", "evidence"].includes(intent.action.kind)) {
     receipt.sceneLocal = true;
   }
+  // The medicine bench and the returning boat keep their own receipts in view.
+  if (receipt && after.status === "alive" && !after.pending && !after.social.scene &&
+      !receipt.milestone && !receipt.advancement && (
+        (intent.type === "estateLife" && (
+          (["cuttings", "packets", "dry", "cool", "separate"].includes(intent.action) && after.estateLife.work?.kind === "medicine") ||
+          (before.estateLife.work?.kind === "medicine" && after.estateLife.completed.medicine > before.estateLife.completed.medicine)
+        )) ||
+        (intent.type === "revisit" && (intent.action.offer === "netHerbs" || intent.action.offer === "netIron"))
+      )) receipt.sceneLocal = true;
   if (receipt) {
     // A milestone keeps its own climax; only task commands may claim task facts.
     if (!receipt.milestone && !receipt.advancement && ['estateLife', 'shortLoop', 'qiJourney', 'duty', 'recognition', 'explore', 'road', 'mist'].includes(intent.type))

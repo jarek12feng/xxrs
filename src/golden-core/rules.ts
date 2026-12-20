@@ -14,6 +14,7 @@ import {moonArt} from "../foundation-journey/moon/combat";
 import { chainWindow, gameArtContext, gameArtError, tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/power";
 import { gardenCues } from "./garden-cues";
+import { breakthroughBrew, breakthroughSite } from "../workshop/breakthrough";
 export type GoldenAction =
   | {
       kind:
@@ -118,6 +119,7 @@ export function goldenQuote(s: State, a: GoldenAction) {
     herbs = 0,
     ward = 0,
     months = 0,
+    benefit = "",
     error = "";
   if (
     ![
@@ -186,8 +188,7 @@ export function goldenQuote(s: State, a: GoldenAction) {
     months = 1;
     if (g.expedition !== "won") error ||= "先破开守药石偶的禁制";
   } else if (a.kind === "brew") {
-    months = a.method === "self" ? 3 : 1;
-    stones = a.method === "self" ? 16 : 40;
+    ({ months, stones, benefit } = breakthroughBrew(s, 1, a.method));
     herbs = a.method === "self" ? 8 : 2;
     if (
       g.medicine < 1 ||
@@ -198,8 +199,8 @@ export function goldenQuote(s: State, a: GoldenAction) {
     if (a.method === "self" && s.study < 2)
       error ||= "自行炼制需心得 2，可研读或委托丹师";
   } else if (a.kind === "site") {
-    months = a.site === "repaired" ? 3 : 1;
-    stones = a.site === "rented" ? 32 : a.site === "repaired" ? 12 : 0;
+    if (a.site === "sect") months = 1;
+    else ({ months, stones, benefit } = breakthroughSite(s, 1, a.site === "rented"));
     herbs = a.site === "repaired" ? 4 : 0;
     if (g.site !== "none" || !["rented", "repaired", "sect"].includes(a.site))
       error ||= "灵地已备妥或选择无效";
@@ -251,7 +252,7 @@ export function goldenQuote(s: State, a: GoldenAction) {
   }
   if (!error && months && s.limit - s.age <= months)
     error = `此行需 ${months} 月，余寿不足以完成；不可跨过寿尽继续结算`;
-  return { stones, herbs, ward, months, error, materialCount };
+  return { stones, herbs, ward, months, error, materialCount, ...(benefit ? { benefit } : {}) };
 }
 export function gardenDefeatRecovery(s: State) {
   const g = s.goldenCore;

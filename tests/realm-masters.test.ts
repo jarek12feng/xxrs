@@ -1,3 +1,4 @@
+import { withoutOriginRoad } from "./legacy-world";
 import { expect, it } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { type Master } from "../src/field-signs/masters";
@@ -42,10 +43,10 @@ it("筑基旧档不补新成绩，踏罡限本人赢得，星罗后阵会封上�
   p.fight("culmination");
   for (const rank of ["rank1", "rank2", "rank3", "rank4"] as const) p.fight(rank);
   p.cultivate(600);
-  const old = migrateSave({ ...p.state, version: 116 });
-  expect(old).toEqual(p.state);
+  const old = migrateSave({ ...withoutOriginRoad(p.state), version: 116 });
+  expect(old).toEqual(withoutOriginRoad(p.state));
   const earned = rehearse(old, "qiu");
-  expect(() => migrateSave({ ...earned, version: 116 })).toThrow();
+  expect(() => migrateSave({ ...withoutOriginRoad(earned), version: 116 })).toThrow();
   const q = journeyPlayer(earned);
   for (const runner of [p, q]) {
     runner.act({ kind: "battle", battle: "rank5" });

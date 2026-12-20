@@ -6,6 +6,7 @@ import { journeyCheckpoint, journeyPlayer } from "../tools/foundation-journey-ch
 import { travelQuote } from "../src/wayfaring/rules";
 import { journeyOptions } from "../src/foundation-journey/view";
 import { challenges } from "../src/foundation-journey/content";
+import { firstRosterEnds } from "../src/timeline/first-roster";
 import {
   firstTrialCultivation, nextSpringAppointment, springAppointmentQuote,
   springAppointments, springAppointmentTrace, type AppointmentSite,
@@ -82,7 +83,9 @@ it("a missed spring never blocks cultivation, ordinary trial rewards or a later 
   p.act({ kind: "springAppointmentWatch" });
   waitAt(p, springAppointments(p.state)!.firstMonth + 1);
   expect(springAppointmentTrace(p.state, "estate")).toContain("轮值药工");
-  expect(springAppointmentTrace(p.state, "snow")).toContain("轮值药工");
+  const missed = springAppointmentTrace(p.state, "snow");
+  expect(missed).toContain("西门外绳头多了两道新结");
+  expect(missed).toContain(springAppointments(p.state)!.firstMonth < firstRosterEnds ? "季衡和轮值药工" : "守门弟子");
   for (const site of ["estate", "snow"] as const) {
     p.act({ kind: "travel", destination: site });
     p.act({ kind: "sideInvestigate", side: site });

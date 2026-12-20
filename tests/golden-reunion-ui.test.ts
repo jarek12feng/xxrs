@@ -5,6 +5,8 @@ import { dispatch, migrateSave, type Intent } from "../src/core";
 import { goldenLateCheckpoint } from "../tools/golden-completion-checkpoint";
 import { outerSeaCheckpoint, seaPlayer } from "../tools/outer-sea-checkpoint";
 import { actionReceipt } from "../src/action-feedback";
+import { gameAudioScene } from "../src/audio-scene";
+import { provideSceneScore } from "../src/presentation/scene-score";
 import SeaPanel from "../src/outer-sea/OuterSeaPanel.vue";
 let app: App;
 afterEach(() => {
@@ -21,11 +23,14 @@ async function click(label: string) {
   await nextTick();
   await nextTick();
 }
-it("古渡主场景进入重逢、布锚读档续做、分别撤下人物且可返回", async () => {
+function mountFerry() {
   const game = shallowRef(goldenLateCheckpoint());
   let id = 0;
+  let score!: ReturnType<typeof provideSceneScore>;
+  const music = () => gameAudioScene(game.value, "", "", "sea", false, score.value?.music).music;
   const mount = () => {
     app = createApp({
+      setup() { score = provideSceneScore(); },
       render: () =>
         h(SeaPanel, {
           game: game.value,
@@ -40,12 +45,18 @@ it("古渡主场景进入重逢、布锚读档续做、分别撤下人物且可�
     app.mount(document.body.appendChild(document.createElement("div")));
   };
   mount();
+  return { game, music, mount };
+}
+it("古渡主场景进入重逢、布锚读档续做、分别撤下人物且可返回", async () => {
+  const { game, music, mount } = mountFerry();
   await click("故人之约");
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
   await click("绳尺与古渡信路");
   await click("托驿使回信");
   const invited = game.value;
+  expect(music()).not.toBe("long-reunion");
   await click("循新记号相见");
+  expect(music()).toBe("long-reunion");
   expect(actionReceipt(invited, game.value, {type: "goldenStory", action: {kind: "reunion", action: {kind: "meet"}}})?.sceneLocal).toBe(true);
   expect(document.querySelector(".reunion-partner")).toBeTruthy();
   expect(document.querySelector(".reunion-partner image")?.getAttribute("href")).toContain("su-tide-work-v2");
@@ -54,6 +65,7 @@ it("古渡主场景进入重逢、布锚读档续做、分别撤下人物且可�
   expect(document.querySelector(".reunion-scene .hotspot-mark")).toBeNull();
   const met = game.value;
   await click("下一句");
+  expect(music()).toBe("long-reunion");
   expect(document.querySelector(".ruler-pose")?.getAttribute("src")).toBe("/art/reunions/su-offer.webp");
   document.querySelector(".ruler-pose")!.dispatchEvent(new Event("error"));
   await nextTick();
@@ -63,6 +75,7 @@ it("古渡主场景进入重逢、布锚读档续做、分别撤下人物且可�
   expect(document.querySelector(".reunion-opening")?.textContent).not.toContain("回流");
   expect(game.value).toBe(met);
   await click("水尺");
+  expect(music()).toBe("survey");
   expect(document.querySelector(".reunion-opening")).toBeNull();
   expect(document.querySelector(".reunion-scene .narrative-inspector")?.textContent).toContain("侧堤这一栏还空着");
   await click("辨清双影");
@@ -97,11 +110,26 @@ it("古渡主场景进入重逢、布锚读档续做、分别撤下人物且可�
   expect(document.querySelector(".reunion-partner")).toBeNull();
   expect(document.querySelector(".reunion-chart-copy")).not.toBeNull();
   await click("留下的共同批注");
+  expect(music()).not.toBe("long-reunion");
   expect(document.body.textContent).toContain("完整底图仍由苏婉宁收着");
   expect(document.body.textContent).toContain("问法席上，这一法已经亲手试成");
   await click("回古渡");
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
   expect(document.body.textContent).toContain("同行旧记");
+});
+
+it("重逢问候中回古渡即收曲，重新进场不重奏", async () => {
+  const { music } = mountFerry();
+  await click("故人之约");
+  await click("绳尺与古渡信路");
+  await click("托驿使回信");
+  await click("循新记号相见");
+  expect(music()).toBe("long-reunion");
+  await click("回古渡");
+  expect(music()).toBe("survey");
+  await click("故人之约");
+  expect(document.querySelector(".reunion-opening")).toBeTruthy();
+  expect(music()).toBe("survey");
 });
 
 function earlyCheckpoint() {

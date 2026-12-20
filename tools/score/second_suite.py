@@ -3,7 +3,7 @@ from concurrent.futures import ProcessPoolExecutor
 import sys
 
 from grand import VOICES, Hall, chord, phrase
-from grand_films import build, passage
+from grand_films import strike, voices
 from orchestra import MASTERS
 
 OUT = MASTERS.with_name("grand-v2")
@@ -135,8 +135,8 @@ def ocean(s, t, bar, j, notes, force):
     if not j%2:
         # Roll an overlapping swell from one side to the other over two bars.
         pan = .54 if j%4 else -.54
-        s.mist(t, bar*.91, .028, True, 145, 3000, pan)
-        s.mist(t+bar*.89, bar*1.1, .027, False, 185, 4400, -pan)
+        s.swell(t, bar*.91, low, .028, True, pan)
+        s.swell(t+bar*.89, bar*1.1, 50, .027, False, -pan)
     zither(s, t, bar, [low, mid, top, mid+12, top, mid], .32 if force < 3 else .48)
     s.line(t+bar*.32, bass, bar*.86, .136, .13, 'horn', .57)
     if force >= 3:
@@ -191,29 +191,66 @@ def score(name):
     s.master('grand-'+name, True, OUT)
 
 
+def elixir_film(s):
+    # Bright struck metal rotates in three around a steady C. The octave folds
+    # inward as the pill forms; the six rising notes are released at 11.1 s.
+    for j, keys in enumerate([(76, 79, 84), (83, 79, 74), (76, 81, 88), (86, 81, 79)]):
+        start = .12+1.8*j
+        for i, key in enumerate(keys):
+            strike(s, start+i*.56, key, (.273, .154, .193)[i], 'chime', (.43, -.48, .06)[i])
+        if j:
+            s.line(start, [0, 50, 45, 43][j], 1.84, .13, -.22, 'silk', .43)
+            for k, key in enumerate((60, 67, 72, 76, 72, 67)):
+                s.pluck(start+.05+k*.3, key, .25, .3*(-1)**k, 2.25)
+    for j, keys in enumerate([(55, 60, 64, 67, 72, 76), (57, 62, 65, 69, 74, 77),
+                              (59, 62, 67, 71, 74, 79)]):
+        for i, key in enumerate(keys):
+            s.pluck(7.56+j*1.12+i*.176, key, .27+j*.074, -.46+i*.18, 2.3)
+    s.swell(7.73, 3.18, 43, .173, True, .28)
+    s.drum(11.18, 65, .7)
+    strike(s, 11.29, 72, .39, 'chime', .33)
+    for j, notes in enumerate(([36, 48, 55, 64], [45, 52, 60, 67], [41, 48, 57, 65])):
+        voices(s, 11.13+1.76*j, 1.88, notes, .15, attack=.13)
+    phrase(s, 11.24, .32, '3-56 8--7 6-53 2---', 'horn', .258, -2)
+    phrase(s, 11.76, .32, '8-76 5--3 5-67 8---', 'silk', .196, -2)
+    voices(s, 16.46, 2.91, [36, 48, 55, 64, 72], .131, 'ah', .29)
+    strike(s, 16.57, 84, .272, 'chime', -.24)
+    strike(s, 17.47, 79, .157, 'chime', .36)
+    strike(s, 18.21, 72, .124, 'chime')
+
+
+def ocean_film(s):
+    # Short, alternating bow strokes in 6/8 accelerate into the cloud wall.
+    for j, keys in enumerate([(57, 64, 69, 64, 72, 69), (55, 62, 67, 71, 74, 71),
+                              (53, 60, 65, 69, 72, 76), (55, 62, 67, 71, 74, 79),
+                              (57, 64, 69, 72, 76, 81), (59, 66, 71, 74, 78, 83)]):
+        start, end = (.07, 1.18, 2.25, 3.29, 4.24, 5.11, 5.92)[j:j+2]
+        step = (end-start)/6
+        for i, key in enumerate(keys):
+            s.line(start+i*step, key, step*.93, .215 if i%3 == 0 else .157,
+                   -.42 if i%2 else .39, 'silk', .023)
+        s.drum(start, 85 if j%2 else 68, .47, .21)
+        s.line(start+.02, keys[0]-12, step*4.9, .153, -.18, 'horn', .067)
+    phrase(s, 1.26, .184, '5-61 2-35 6-85 9---', 'flute', .167, 10)
+    s.line(4.31, 83, 1.45, .181, .13, 'flute', .09, -.77)
+    # Suspend the pulse inside the clouds. The horizon opens on the 9 s reveal.
+    voices(s, 6.1, 2.62, [54, 61, 68], .105, 'ah', .67)
+    s.swell(6.44, 2.45, 49, .118, True, .32)
+    voices(s, 9.04, 3.07, [42, 54, 61, 70], .157, attack=.17)
+    voices(s, 11.98, 2.63, [35, 47, 54, 63], .138, 'ah', .28)
+    phrase(s, 9.1, .336, '5--- 6-75 3--2 1---', 'horn', .259, 4)
+    s.line(9.18, 85, 2.67, .137, -.42, 'silk', .55)
+    for i, n in enumerate([59, 66, 71, 75, 78]):
+        s.pluck(12.19+i*.314, n, .36-i*.026, -.53+i*.25)
+
+
 def film(kind):
     if kind == 'elixir':
         s = Hall(20, 111)
-        s.bell(.05, 47, .266)
-        passage(s, .21, 7.5, 'BG', 'b---1--- 2---3---', 'flute', .095)
-        for j, key in enumerate('BG'):
-            golden(s, .23+j*3.63, 3.63, j+1, VOICES[key], 1)
-        chord(s, 7.5, 'S', 3.16, .14)
-        build(s, 11.1, 'D', .86)
-        passage(s, 11.1, 19.2, 'DGSD', ELIXIR[36:], 'horn', .185, True)
-        s.bell(11.27, 50, .49)
-        s.bell(16.43, 69, .234)
-        phrase(s, 11.23, 8.1/32, ELIXIR[36:], 'silk', .129, 12)
+        elixir_film(s)
     else:
         s = Hall(15, 613)
-        passage(s, .08, 5.92, 'SD', OCEAN[:13], 'silk', .127)
-        build(s, 6, power=.63)
-        chord(s, 6.03, 'G', 2.87, .118)
-        s.mist(6.02, 2.92, .051, True, 240, 5100, -.38)
-        s.cloud(9.04, .84)
-        s.mist(9, 4.64, .055, False, 125, 3400, .4)
-        passage(s, 9, 14.44, 'GD', '5---6- 7--65-', 'horn', .169, True)
-        phrase(s, 9.08, 5.44/12, '5---6- 7--65-', 'flute', .158, 12)
+        ocean_film(s)
     s.master('cinema-grand-'+kind, False, OUT)
 
 

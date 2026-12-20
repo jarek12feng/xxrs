@@ -32,7 +32,7 @@ const playback=useActorPlayback<number>({onEnd:reason=>{
  if (props.continueToPractice) emit('close');
  else void nextTick(() => heading.value?.focus());
 }});
-useRevealMusic(props.receipt, () => playback.frame.value !== null);
+useRevealMusic(props.receipt, () => playback.frame.value !== null, () => !!props.expanded);
 const showCinema = useCinema();
 const activeFilm = useCurrentFilm();
 const screening = ref(false);

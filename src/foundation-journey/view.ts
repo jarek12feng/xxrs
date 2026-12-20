@@ -1,3 +1,4 @@
+import { originFieldcraft } from "./fieldcraft";
 import { estateChangedHands, nextEstate } from "./estate-shift";
 import { vowRecoilQuote } from "../proof-chronicle/rules";
 import { sideClosure } from './side-closure';
@@ -120,6 +121,9 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       if(q.location !== route || q.cultivation<200)continue;
       const p=q.growth.routes[route],info=routeInfo[route];
       if(!p.prepared) {
+        const craft = originFieldcraft(s);
+        if (craft.route === route && craft.count)
+          add(`${craft.name} · 历练 ${craft.count} 次，${craft.months} 月，不耗丹草灵石`, {kind:"routePrepare", route, method:"origin"});
         const supply = growthQuote(s, {kind:"routePrepare",route,method:"supplies"});
         add(`${info.name}：自备护脉丹 ${supply.ward}、灵草 ${supply.herbs}、灵石 ${formatStones(supply.stones)} · ${supply.months}月`,{kind:"routePrepare",route,method:"supplies"});
         const service = growthQuote(s, {kind:"routePrepare",route,method:"service"});

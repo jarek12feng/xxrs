@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { chainLabel, isChainArt, type BattleState, type BattleOutcome, type TurnExchange } from "../../combat";
-import { computed, ref, useId, watch } from "vue";
+import { computed, nextTick, ref, useId, watch } from "vue";
+import { compareMoves, nextChain, turnResult, visibleTurn } from "./manual-preview";
+import { keyFollowUp, lastStand } from "./auto-response";
 import AutoDuel from "./AutoDuel.vue";
+import DuelVitals from "./DuelVitals.vue";
 import { blockRepeatedCommand, useCombatCommandFocus } from "./command-focus";
 export interface CombatOption {
   id: string;
@@ -11,7 +14,8 @@ export interface CombatOption {
   brief?: string;
   preview?: string;
   warning?: string;
-  forecast?: TurnExchange & { outcome?: BattleOutcome };
+  forecast?: TurnExchange & { outcome?: BattleOutcome; battle?: Pick<BattleState, "hp" | "enemy"> };
+  concealed?: boolean;
   disabled?: boolean;
 }
 const props = withDefaults(
@@ -48,13 +52,74 @@ watch([chains, arts], () => {
     panel.value = "basic";
 });
 const autoOpen = ref(false);
-watch(() => props.autoBattle?.key, () => autoOpen.value = false);
+const takeover = ref(false);
+const handoff = ref("");
+watch(() => props.autoBattle?.key, () => {
+  autoOpen.value = false;
+  takeover.value = false;
+  panel.value = "basic";
+  fieldOpen.value = !!props.fieldLabel;
+});
 const controls = ref<HTMLElement>();
 const trackKeyboardCommand = useCombatCommandFocus(() => controls.value, () => props.busy);
 const fieldOpen = ref(!!props.fieldLabel);
 const visibleOptions = computed(() => panel.value === "chain" ? chains.value :
   panel.value === "arts" ? arts.value : props.options.filter(o => o.category !== "art"));
 const forecasts = computed(() => visibleOptions.value.filter(option => option.preview));
+const inspecting = ref("");
+const pinned = ref("");
+const hasPreview = computed(() => !props.busy && !fieldOpen.value && visibleOptions.value.some(o => o.preview && !o.disabled && o.forecast?.battle));
+const active = computed(() => hasPreview.value ? visibleOptions.value.find(o => o.id === inspecting.value && !o.disabled) : undefined);
+const held = computed(() => pinned.value ? props.options.find(o => o.id === pinned.value && visibleTurn(o)) : undefined);
+const projected = computed(() => visibleTurn(active.value));
+const reading = computed(() => {
+  const option = active.value;
+  if (option?.concealed) return option.preview;
+  const turn = projected.value;
+  const base = held.value;
+  if (option && turn && base && option.id !== base.id) return compareMoves(option, base);
+  if (base) return `已留「${base.label}」 · 移到另一招比较 · 右键原招取消`;
+  if (option && turn) {
+    const f = option.forecast!;
+    return [`试招 · ${option.label}`, `伤敌 ${f.damage}`, `承伤 ${f.incoming}`,
+      f.healing && `回气 ${f.healing}`, f.herbs && `耗草 ${f.herbs}`,
+      turnResult(turn.outcome) || (chains.value.length && nextChain(option, props.battle?.maxHp ?? props.playerMax, props.turn))].filter(Boolean).join(" · ");
+  }
+  return visibleOptions.value.some(o => visibleTurn(o))
+    ? "悬停试招 · 右键或 P 留招对比 · ← → 换招"
+    : "悬停看招式取舍";
+});
+watch([() => props.turn, () => props.autoBattle?.key, autoOpen], () => {
+  inspecting.value = pinned.value = handoff.value = "";
+}, { flush: "sync" });
+watch([panel, fieldOpen], () => { inspecting.value = ""; }, { flush: "sync" });
+function pin(option: CombatOption, event: Event) {
+  if (props.busy || !visibleTurn(option)) return;
+  event.preventDefault();
+  inspecting.value = option.id;
+  pinned.value = pinned.value === option.id ? "" : option.id;
+}
+function cycle(event: KeyboardEvent) {
+  if (props.busy || event.altKey || event.ctrlKey || event.metaKey) return;
+  const items = [...controls.value!.querySelectorAll<HTMLButtonElement>("[data-combat-command]")].filter(item => !item.disabled);
+  const index = items.indexOf(event.currentTarget as HTMLButtonElement);
+  if (index < 0) return;
+  event.preventDefault();
+  event.stopPropagation();
+  items[(index + (event.key === "ArrowRight" ? 1 : -1) + items.length) % items.length]?.focus();
+}
+async function returnToField(reason?: "heavy" | "chain") {
+  autoOpen.value = false;
+  const finish = !props.busy && !props.autoBattle?.pauseReason && lastStand(props.options, props.player);
+  if (!reason && !finish) return;
+  fieldOpen.value = false;
+  const follow = finish || chains.value.find(keyFollowUp);
+  panel.value = follow ? "chain" : "basic";
+  handoff.value = finish ? `「${finish.label}」可抢先制胜` :
+    reason === "heavy" ? "重击将至 · 由你应招" : "接招时机 · 由你出手";
+  await nextTick();
+  controls.value?.querySelector<HTMLButtonElement>('.combat-tabs [aria-pressed="true"]')?.focus({ preventScroll: true });
+}
 const emit = defineEmits<{ move: [id: string]; retreat: [] }>();
 function choose(id: string, event: MouseEvent) {
   const option = props.options.find((option) => option.id === id);
@@ -69,18 +134,16 @@ function retreat() {
 </script>
 <template>
   <AutoDuel v-if="autoOpen && autoBattle" :key="autoBattle.key" :herbs="autoBattle.herbs"
+    :takeover="takeover" :units="battle"
     :mortal="autoBattle.mortal" :pause-reason="autoBattle.pauseReason" :objective="objective"
     :previous="autoBattle.previous" :heavy="autoBattle.heavy" :main="autoBattle.main" :player="player" :enemy="enemy" :turn="turn" :tell="tell"
     :player-max="battle?.maxHp ?? playerMax" :enemy-max="battle?.maxEnemy ?? enemyMax"
     :options="options" :busy="busy" :enemy-name="enemyName"
-    @move="emit('move', $event)" @manual="autoOpen = false" />
+    @move="emit('move', $event)" @manual="returnToField" />
   <section v-else ref="controls" class="combat-bar" :class="{ 'dual-mode': autoBattle }" aria-label="战场招式与来势" @keydown="blockRepeatedCommand">
-    <p class="combat-tell" aria-live="polite"><b>第 {{ turn + 1 }} 合</b> {{ tell }}</p>
-    <div class="combat-vitals">
-      <span>你的气势 {{ player }} / {{ battle?.maxHp ?? playerMax }}</span
-      ><span v-if="objective">{{ objective }}</span
-      ><span>{{ enemyName }} {{ enemy }} / {{ battle?.maxEnemy ?? enemyMax }}</span>
-    </div>
+    <p class="combat-tell" aria-live="polite"><b>第 {{ turn + 1 }} 合</b><b v-if="handoff">{{ handoff }}</b> {{ tell }}</p>
+    <DuelVitals :player="player" :player-max="battle?.maxHp ?? playerMax"
+      :enemy="enemy" :enemy-max="battle?.maxEnemy ?? enemyMax" :enemy-name="enemyName" :objective="objective" :projected="projected" />
     <slot name="result" />
     <slot v-if="!fieldLabel" name="preparation" />
     <div v-if="autoBattle || fieldLabel || options.some(o => o.category === 'art')" class="combat-tabs" aria-label="招式分类">
@@ -88,6 +151,9 @@ function retreat() {
       <button :aria-pressed="panel === 'basic' && !fieldOpen" @click="panel = 'basic'; fieldOpen = false">基础攻守</button>
       <button v-if="arts.length" :aria-pressed="panel === 'arts' && !fieldOpen" @click="panel = 'arts'; fieldOpen = false">功法与御器 · {{ arts.length }}</button>
       <button v-if="chains.length" class="chain-tab" :aria-pressed="panel === 'chain' && !fieldOpen" @click="panel = 'chain'; fieldOpen = false">接招 · {{ chainLabel(chains) }}</button>
+      <label v-if="autoBattle" class="takeover" title="自动起手后，遇重击、截势断流或背水一斩时停下，等你出招">
+        <input v-model="takeover" type="checkbox" :disabled="busy" />重击或反击时接手
+      </label>
       <button v-if="autoBattle" class="auto-toggle" :disabled="busy" @click="autoOpen = true">自动斗法</button>
     </div>
     <slot v-if="fieldLabel && fieldOpen" name="preparation" />
@@ -96,7 +162,12 @@ function retreat() {
         v-for="option in fieldLabel && fieldOpen ? [] : visibleOptions"
         :key="option.id"
         :data-combat-command="option.id"
-        :title="autoBattle ? option.detail : undefined"
+        :class="{ 'kept-move': held?.id === option.id, 'testing-move': active?.id === option.id }"
+        :aria-description="hasPreview ? option.preview : undefined"
+        @pointerenter="inspecting = option.id" @focus="inspecting = option.id"
+        @pointerleave="inspecting = ''" @blur="inspecting = ''"
+        @contextmenu="pin(option, $event)"
+        @keydown.left.right="cycle" @keydown.p.exact.stop="!$event.repeat && pin(option, $event)"
         :disabled="busy || option.disabled"
         @click="choose(option.id, $event)"
       >
@@ -125,6 +196,7 @@ function retreat() {
         <slot name="forecast" />
         <p v-for="option in forecasts" :key="option.id">{{ option.label }}：<template v-if="autoBattle && option.category === 'art' && option.detail && !option.disabled">{{ option.detail }} · </template>{{ option.preview }}</p>
       </details>
+      <small v-if="hasPreview" class="move-reading" :class="{ comparing: held, danger: projected?.outcome === 'loss' }" aria-live="polite">{{ reading }}</small>
     </div>
   </section>
 </template>
@@ -146,13 +218,6 @@ function retreat() {
   background: linear-gradient(100deg, #0b201af7, #18392df5);
   border: 1px solid #b49d6a99;
   box-shadow: 0 6px 24px #0006;
-}
-.combat-vitals {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: var(--scene-panel-detail, 14px);
-  color: #e0d2ab;
 }
 .combat-tell {
   font-size: var(--scene-panel-text, 16px);
@@ -178,9 +243,10 @@ function retreat() {
 .combat-help summary { cursor: pointer; color: #e0d2ab; }
 .combat-help p { margin: 6px 0; line-height: 1.5; }
 .combat-tabs {display:flex;flex-wrap:wrap;gap:8px;margin:7px 0;}
-.combat-tabs button {border:1px solid #9d9267;background:#172f25;color:#e4d7b5;padding:5px 12px;cursor:pointer;font-size:var(--scene-panel-detail, 14px);}
-.combat-tabs .chain-tab {color:#ffdb94;border-color:#cba564;}
-.combat-tabs button[aria-pressed="true"] {background:#4c6041;color:#fff3cd;}
+.combat-tabs button {border:1px solid transparent;background:transparent;color:#e4d7b5;padding:5px 12px;cursor:pointer;font-size:var(--scene-panel-detail, 14px);}
+.combat-tabs .chain-tab {color:#ffdb94;}
+.combat-tabs button:hover, .combat-tabs button:focus-visible { background:#365548; border-color:#d5bc81; }
+.combat-tabs button[aria-pressed="true"] {background:#415a43;color:#fff3cd;border-bottom:2px solid #e0be78;}
 .combat-commands {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -199,7 +265,10 @@ function retreat() {
   text-align: left;
 }
 .combat-commands button:disabled {
-  opacity: 0.55;
+  opacity: 1;
+  background: #22332d;
+  border-color: #708176;
+  color: #bcc8bd;
   cursor: not-allowed;
 }
 .combat-commands small {
@@ -239,7 +308,14 @@ function retreat() {
   }
 }
 .combat-commands .lethal-warning { color: #ffceac; font-weight: 700; }
-.combat-tabs .auto-toggle { margin-left:auto; color:#ffe3a1; border-color:#c6a665; padding-inline:18px; background:#3d4029; }
+.combat-tabs .auto-toggle { border-color:#87998b; padding-inline:18px; }
+.takeover { display:flex; align-items:center; gap:5px; margin-left:auto; color:#e1d8ba; font-size:var(--scene-panel-detail,14px); cursor:pointer; }
+.takeover input { width:16px; height:16px; accent-color:#d3b16c; cursor:pointer; }
+.combat-commands .testing-move { border-color:#ffe09c; background:#375945; }
+.combat-commands .kept-move { box-shadow:inset 4px 0 #ffd683; border-color:#efc472; }
+.move-reading { margin-left:auto; align-self:center; color:#cad7c8; font-size:var(--scene-panel-detail,14px); font-variant-numeric:tabular-nums; line-height:1.45; text-wrap:balance; }
+.move-reading.comparing { color:#ffe0a2; }
+.move-reading.danger { color:#ffbb9e; }
 .combat-tabs .auto-toggle:hover { background:#575638; }
 .dual-mode .combat-tell { margin:0 0 4px; }
 .dual-mode .combat-vitals { margin-bottom:0; }
@@ -254,6 +330,16 @@ function retreat() {
   .dual-mode .combat-commands:not(.art-commands) { grid-template-columns:repeat(3,minmax(0,1fr)) minmax(140px,.7fr); }
   .dual-mode .combat-commands:not(.art-commands) .combat-retreat {
     grid-column:auto; justify-self:stretch; align-content:center; white-space:normal;
+  }
+  /* Use the full row even when the previous move opens just one counter. */
+  .dual-mode .combat-commands:not(.field-retreat):has(> .combat-retreat:nth-child(2)) {
+    grid-template-columns: 1fr minmax(140px,18%);
+  }
+  .dual-mode .combat-commands:has(> .combat-retreat:nth-child(3)) {
+    grid-template-columns: repeat(2,minmax(0,1fr)) minmax(140px,.5fr);
+    & .combat-retreat {
+      grid-column: -2; justify-self: stretch; align-content: center; white-space: normal;
+    }
   }
 }
 /* Keep all summaries reachable while a long exchange scrolls underneath. */
@@ -277,7 +363,7 @@ function retreat() {
 </style>
 
 <style scoped>
-.combat-commands button{min-width:0;word-break:normal;line-height:1.5}.combat-vitals{flex-wrap:wrap}.combat-vitals span{white-space:nowrap}.combat-tabs button{white-space:nowrap}
+.combat-commands button{min-width:0;word-break:normal;line-height:1.5}.combat-tabs button{white-space:nowrap}
 </style>
 
 <style>

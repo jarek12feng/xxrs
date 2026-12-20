@@ -295,7 +295,7 @@ watch(hotspots, (objects) => {
     <template #world>
       <CloudCase v-if="rescue" :lifting="rescue.lifting" />
       <CondensationWorld v-if="game.realm === 1" :at-furnace="selected === 'furnace'" :at-garden="resolvingGarden" :game="game" :last-move="lastMove?.move" :last-art="lastMove?.art" @finishing="finishing = $event; emit('finishing', $event)" />
-      <AutoDuel v-if="autoOpen && g.duel && autoBattle" v-bind="autoBattle"
+      <AutoDuel v-if="autoOpen && g.duel && autoBattle" v-bind="autoBattle" :units="g.duel"
         :turn="g.duel.turn" :player="g.duel.hp" :enemy="g.duel.enemy"
         :player-max="g.duel.maxHp ?? foundationPower(game).hp" :enemy-max="g.duel.maxEnemy ?? goldenFoe(game).hp"
         enemy-name="守药石偶" :tell="goldenGardenCue(game).tell" objective="十六合内破阵，败退伤势 +1。取药须亲自决定。"
@@ -383,6 +383,10 @@ watch(hotspots, (objects) => {
         o.label.split(" · ").slice(1).join(" · ")
       }}</small>
       <small v-if="!g.duel" class="action-cost">{{ [o.quote.months ? formatLifeMonths(o.quote.months) : '不耗年月', o.quote.stones ? `灵石 ${o.quote.stones}` : '', o.quote.materialCount ? materialText(1, o.quote.materialCount) : o.quote.herbs ? `灵草 ${o.quote.herbs}` : '', o.quote.ward ? `护脉丹 ${o.quote.ward}` : ''].filter(Boolean).join(' · ') }}</small>
+      <small v-if="o.quote.benefit">{{ o.quote.benefit }}</small>
+      <small v-if="!o.quote.error && ['brew', 'site', 'guard'].includes(o.action.kind) && exitLife <= o.quote.months" class="action-risk">
+        筹备后仅余寿{{ game.limit - game.age - o.quote.months }}个月，撑不到凝丹出关。
+      </small>
       <button
         v-if="o.purchase"
         class="ingredient-purchase"

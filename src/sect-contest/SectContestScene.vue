@@ -4,9 +4,10 @@ import FieldWritingTable from "../scene2d/FieldWritingTable.vue";
 import PaintedSceneTargets from "../scene2d/PaintedSceneTargets.vue";
 import ContestWorld from "./ContestWorld.vue";
 import { formatStones } from "../economy";
-import { computed, ref, watch } from "vue";
+import { computed, ref, useId, watch } from "vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import AutoDuel from "../scene2d/combat/AutoDuel.vue";
+import DuelVitals from "../scene2d/combat/DuelVitals.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import { foundationPower } from "../foundation-journey/combat";
@@ -37,6 +38,7 @@ const visible = computed(
 const wins = computed(() => t.value.results.filter(result => result === "win").length);
 const foe = computed(() => contestPeer(t.value));
 const pressure = computed(() => contestPressure(t.value));
+const referenceGroup = useId();
 provideBattleTempo();
 const autoOpen = ref(false);
 const autoBattle = computed(() => {
@@ -138,7 +140,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
         <SeasonAir v-if="!t.duel && !finishing" :month="game.month" />
         <PaintedSceneTargets v-if="!t.duel && !finishing" :points="t.stage === 'finished' ? [road] : [arena, road]" :active="active" @select="choose" />
         <ContestWorld :game="game" :guest="host" :last-move="lastMove" :last-art="lastArt" @talk="choose('host')" @finishing="finishing = $event; emit('finishing', $event)" />
-        <AutoDuel v-if="autoOpen && t.duel && foe && pressure && autoBattle" v-bind="autoBattle"
+        <AutoDuel v-if="autoOpen && t.duel && foe && pressure && autoBattle" v-bind="autoBattle" :units="t.duel"
           :turn="t.duel.turn" :player="t.duel.hp" :enemy="t.duel.enemy"
           :player-max="t.duel.maxHp ?? foundationPower(game).hp" :enemy-max="t.duel.maxEnemy ?? foe.hp"
           :enemy-name="foe.name" :tell="pressure.sign"
@@ -225,14 +227,12 @@ const hotspots = computed(() => t.value.duel ? [] : [
           "
         >
           <template v-if="t.duel">
-            <p v-if="lastContact" class="contest-miss" role="status">{{ lastContact }}</p>
             <p class="tell" aria-live="polite">
               {{ pressure?.sign }}
             </p>
-            <p class="duel-vitals">
-              你的气势 {{ t.duel.hp }} · {{ foe.name }} {{ t.duel.enemy }} ·
-              限十二合 · 灵草 {{ game.herbs }}
-            </p>
+            <DuelVitals :player="t.duel.hp" :player-max="t.duel.maxHp ?? foundationPower(game).hp"
+              :enemy="t.duel.enemy" :enemy-max="t.duel.maxEnemy ?? foe.hp" :enemy-name="foe.name" />
+            <div class="contest-terms">限十二合 · 落败伤势 +1 <span>灵草 {{ game.herbs }}</span></div>
             <div class="contest-moves">
               <button
                 v-for="o in basics"
@@ -240,35 +240,41 @@ const hotspots = computed(() => t.value.duel ? [] : [
                 :disabled="busy || o.disabled"
                 @click="play(o.id)"
               >
-                {{ o.label }}<small v-if="o.forecast?.herbs">耗草 {{ o.forecast.herbs }}</small>
+                {{ o.label }}<small v-if="o.disabled">{{ o.detail }}</small>
+                <small v-else-if="o.forecast?.herbs">耗草 {{ o.forecast.herbs }}</small>
               </button>
             </div>
             <div v-if="techniques.length" class="contest-arts" aria-label="功法、御器与接招">
-              <button v-for="o in techniques" :key="o.id" :title="o.detail"
+              <button v-for="o in techniques" :key="o.id" :title="o.detail" :class="{ chain: isChainArt(o.id) }"
                 :disabled="busy || o.disabled" @click="play(o.id)">
                 {{ o.label }}<small v-if="o.disabled">{{ o.detail }}</small>
                 <small v-else-if="isChainArt(o.id)">接招 · {{ o.detail }}</small>
                 <small v-else-if="o.forecast?.herbs">耗草 {{ o.forecast.herbs }}</small>
               </button>
             </div>
-            <button v-if="autoBattle" class="auto-toggle" :disabled="busy" @click="autoOpen = true">自动斗法</button>
-            <details :key="t.duel.turn">
-              <summary>本合推演</summary>
-              <p v-for="o in options" :key="o.id">
-                {{ o.label }} · <template v-if="o.detail">{{ o.detail }} </template>
-                <template v-if="o.forecast">伤敌 {{ o.forecast.damage }} / 承伤 {{ o.forecast.incoming }}
-                  <template v-if="o.forecast.healing"> / 回气 {{ o.forecast.healing }}</template>
-                  <template v-if="o.forecast.herbs"> / 耗草 {{ o.forecast.herbs }}</template>
-                </template>
-              </p>
-            </details>
-            <button
-              class="concede"
-              :disabled="busy"
-              @click="send({ kind: 'withdraw' })"
-            >
-              收招认输 · 记一负，免受伤
-            </button>
+            <div class="contest-secondary">
+              <button v-if="autoBattle" class="auto-toggle" :disabled="busy" @click="autoOpen = true">自动斗法</button>
+              <button class="concede" :disabled="busy" @click="send({ kind: 'withdraw' })">
+                收招认输 · 记一负，免受伤
+              </button>
+            </div>
+            <p v-if="lastContact" class="contest-miss" role="status">{{ lastContact }}</p>
+            <div :key="t.duel.turn" class="contest-reference">
+              <details :name="referenceGroup">
+                <summary>本合推演</summary>
+                <p v-for="o in options" :key="o.id">
+                  {{ o.label }} · <template v-if="o.detail">{{ o.detail }}<template v-if="o.forecast"> · </template></template>
+                  <template v-if="o.forecast">伤敌 {{ o.forecast.damage }} / 承伤 {{ o.forecast.incoming }}
+                    <template v-if="o.forecast.healing"> / 回气 {{ o.forecast.healing }}</template>
+                    <template v-if="o.forecast.herbs"> / 耗草 {{ o.forecast.herbs }}</template>
+                  </template>
+                </p>
+              </details>
+              <details v-if="t.duel.turn" :name="referenceGroup">
+                <summary>上一合</summary>
+                <p>{{ t.last.slice(lastContact.length) }}</p>
+              </details>
+            </div>
           </template>
           <template v-else>
             <template v-if="active === 'arena'"
@@ -354,10 +360,6 @@ const hotspots = computed(() => t.value.duel ? [] : [
             离开石台
           </button>
         </template>
-        <details v-if="t.duel && t.duel.turn">
-          <summary>上一合</summary>
-          <p>{{ t.last.slice(lastContact.length) }}</p>
-        </details>
       </template>
       <p v-if="active === 'prepare' && !t.duel">
         伤势 {{ game.injury }} · 灵石
@@ -425,26 +427,46 @@ const hotspots = computed(() => t.value.duel ? [] : [
 .contest-scene small {
   display: block;
 }
-.duel-moves {
-  display: grid;
-  gap: 4px;
-}
-.duel-moves button {
+.contest-terms, .contest-secondary, .contest-reference {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 0 8px;
-  margin: 0;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: #dfd5bb;
+  font-size: var(--scene-panel-detail, 14px);
 }
-.contest-scene .concede {
+.contest-arts { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 6px; }
+.contest-arts button { margin: 0; }
+.contest-scene :is(.contest-moves,.contest-arts) button:disabled {
+  opacity: 1;
+  color: #bcc8bd;
+  background: #22332d;
+  border-color: #708176;
+}
+.contest-arts button.chain {
+  background: #393f2a;
+  color: #ffdc95;
+  border-color: #b3975a;
+}
+.contest-arts button.chain:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.contest-secondary { border-top: 1px solid #cfb98055; padding-top: 8px; margin-top: 4px; }
+.contest-scene .contest-secondary button {
+  margin: 0;
   width: fit-content;
+  color: #e5d8b8;
+  border-color: #799383;
   background: transparent;
-  margin: 0;
+  padding: 4px 10px;
 }
-.contest-arts { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 6px; margin-top: 6px; }
-.contest-arts button { margin: 0; padding: 6px; border-color: #c6a665; color: #ffe3a1; }
-.contest-scene .auto-toggle { color: #ffe3a1; border-color: #c6a665; background: #3d4029; }
+.contest-scene .contest-secondary .concede { border-color: transparent; }
+.contest-scene :is(.contest-secondary, .contest-moves, .contest-arts) button:enabled:hover {
+  border-color: #edd08b;
+  background: #415b49;
+}
+.contest-reference { justify-content: flex-start; gap: 0 24px; }
+.contest-reference details { margin: 0; }
+.contest-reference details[open] { flex-basis: 100%; }
 @media (min-width: 901px) {
   .contest-scene :deep(.duel-plan) { left: 51%; right: 2%; width: auto; transform: none; max-height: 78%; }
   .contest-scene :deep(.narrative-stage.in-combat.compact-inspector .narrative-inspector.battle-inspector) {
@@ -453,25 +475,27 @@ const hotspots = computed(() => t.value.duel ? [] : [
     bottom: 16px;
   }
 }
-.tell {
+.contest-scene p.tell {
   border-left: 3px solid #d5b46f;
-  padding-left: 12px;
+  padding: 4px 10px;
+  font-size: var(--scene-panel-text, 16px);
+  color: #fff1c4;
+  background: linear-gradient(90deg, #b4995126, transparent);
 }
 /* The half-width ring places the move inscription on the same line as the venue. */
 .contest-scene :deep(.narrative-stage:has(.combat-field [data-link], .combat-field [data-reversal]) .narrative-heading h2) {
   opacity: 0;
 }
 @media (min-width: 901px) and (max-height: 800px) {
-  .contest-scene :deep(.battle-inspector .inspector-actions:has(.contest-moves)) { gap: 4px; }
-  .contest-scene :deep(.battle-inspector:has(.contest-moves) :is(p, details)) { margin-block: 3px; }
-  .contest-scene .auto-toggle { margin: 0; }
+  .contest-scene :deep(.battle-inspector .inspector-actions:has(.contest-moves)) { gap: 6px; }
+  .contest-scene :deep(.battle-inspector:has(.contest-moves) :is(p, details)) { margin-block: 0; }
   .contest-scene .contest-moves button, .contest-scene .contest-arts button {
     margin: 0;
     padding: 5px 8px;
   }
   .contest-scene .contest-arts small { line-height: 1.35; }
 }
-.contest-miss { color: #f1d9a8; }
+.contest-miss { color: #c3cebf; }
 @media (max-width: 480px) {
   .contest-scene {
     padding: 12px;

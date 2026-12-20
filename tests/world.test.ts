@@ -206,10 +206,11 @@ describe("v4 world progression", () => {
     expect(s.qi).toBe(7);
     expect(s.pending?.kind).toBe("meeting");
     s = choose(s, "promise");
-    s.qi = 350;
+    s.qi = 358;
     s.qiJourney.gates=2;
     s = advance(s, "cultivate", 12);
-    expect(s.month).toBe(11);
+    // 192 saved units plus five months at 65 units each complete two points.
+    expect(s.month).toBe(8);
     expect(s.qi).toBe(360);
   });
   it("prioritizes death over duty and exploration rewards", () => {
@@ -356,7 +357,8 @@ describe("online queue", () => {
     expect(s.injury).toBe(0);
     expect(s.journey.queue[0].action).toBe("cultivate");
     s.qi = 359;
-  s.qiJourney.gates = 2;
+    s.cultivationRemainder = 190;
+    s.qiJourney.gates = 2;
     s = act(s, { type: "queueTick" });
     expect(s.qi).toBe(360);
     expect(s.journey.queue).toHaveLength(0);

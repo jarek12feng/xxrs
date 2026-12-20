@@ -1,6 +1,7 @@
 import { dialogueLead, readingLead } from "../reading";
 import { canRelayCord, methodName, rescueBoost, rescueGrowth, rescueLimit } from "../opening-combat/preparation";
 import type { State } from "../world";
+import { origins } from "../origin";
 import {
   adventureOptions,
   adventureScenes,
@@ -23,7 +24,7 @@ export interface SceneObject {
   portrait?: string;
 }
 // A read-only stage projection. Coordinates and observations never enter saves.
-export function openingScene(a: Adventure) {
+export function openingScene(a: Adventure, path?: State["path"]) {
   const object = (
     id: string,
     name: string,
@@ -177,10 +178,11 @@ export function openingScene(a: Adventure) {
           49.9,
           52.5,
           "湿泥里有新鲜的布鞋印。两枚左脚印的后跟都缺一角，缺口前都横着一根松针。坡上忽然响了三声铃。",
-          ["shortcut"],
+          ["findPass", "shortcut"],
         ),
       );
-      lead = "雾漫过石阶，远处有铃响。路上刚有人经过。";
+      lead = "雾里传来铃声。枝头有红绳，泥里有两枚脚印。" +
+        (path ? "察看脚印，可" + origins[path].trail + "。" : "");
       break;
     case "shrine":
     case "home":
@@ -225,13 +227,13 @@ export function openingScene(a: Adventure) {
       );
       lead =
         a.step === "home"
-          ? "药工已脱险，阵门稳住了。临走前，决定药圃成株的去留。"
+          ? "药工已脱险。祠边还剩一丛成株。"
           : a.ready
-            ? "药工就在门里。走近阵门，看看如何用上刚学的办法。"
+            ? "药工被困在门里。走近裂口，查看阵门。"
             : canRelayCord(a) ? "陆迟在外阶等你重对暗号，也可随他回药庐。"
-            : "沿着外阶的红绳，可以回药庐。" + ({
-                ward: "袖口还留着一丝暖意，听铃再调一次息。", guide: "再和陆迟对一遍绳上的暗号。",
-                medicine: "炉边还有余火，可以再温一次药。", none: "",
+            : "循外阶红绳回药庐" + ({
+                ward: "，听铃调息。", guide: "，再和陆迟对一遍暗号。",
+                medicine: "，找温蘅重新温药。", none: "，备好行装。",
               })[a.method];
       break;
     case "done":
@@ -284,7 +286,7 @@ export function openingScene(a: Adventure) {
         .filter((x) => !(a.step === "apothecary" && x.action === a.method))
         .map((option) => ({
           ...option,
-          shortLabel: shortAction(a, option.action),
+          shortLabel: option.action === "findPass" && path ? origins[path].trail : shortAction(a, option.action),
         })),
     })),
   };
@@ -322,6 +324,7 @@ function shortAction(a: Adventure, action: AdventureAction): string {
     ward: "练习护体",
     traceBell: "循石纹调息护体",
     trail: "循红绳走",
+    findPass: "凭旧艺寻路",
     shortcut: "沿脚印上坡",
     tighten: "一把拉紧",
     signal: "轻扯两下",
@@ -335,6 +338,12 @@ function shortAction(a: Adventure, action: AdventureAction): string {
 
 export function rescuePreviewText(s: State, action: AdventureAction): string {
   const { method } = s.adventure;
+  if (action === "findPass") {
+    const origin = origins[s.path];
+    return origin.name + " · " + (s.adventure.ready && method !== "none"
+      ? "保留" + methodName[method] + "，直抵祠门。"
+      : "途中备好" + methodName[origin.method] + "，救人归来" + rescueGrowth(s, origin.method).text + "。");
+  }
   if (action === "ward" || action === "guide" || action === "medicine") {
     const change = method === "none" ? "三法择一" : "替换" + methodName[method] + "，需重新准备";
     return change + "。救人归来，" + rescueGrowth(s, action).text + "。";

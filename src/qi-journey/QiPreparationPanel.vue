@@ -11,9 +11,11 @@ import {
 import { qiError } from "./rules";
 import { computed } from "vue";
 import { orbitPath, orbitPrice } from "./orbit-path";
+import { originPractice } from "../origin";
 
 const props = defineProps<{ game: State; busy: boolean }>();
 const path = computed(() => orbitPath(props.game));
+const practice = computed(() => originPractice(props.game));
 const emit = defineEmits<{ act: [intent: Intent]; sect: []; focusRoute: [route: PreparationRoute] }>();
 const action = (r: PreparationRoute, s: string) =>
   `prep:${r}:${s}` as PreparationAction;
@@ -82,10 +84,12 @@ function routeStatus(g: State, route: PreparationRoute) {
       <summary v-if="game.qiJourney.gates === 0" class="route-heading" @click="emit('focusRoute', key)">
         <strong>{{ r.name }} · {{ r.benefit }}</strong>
         <small>{{ routeStatus(game, key) }}<span v-if="path?.route === key" class="orbit"> · {{ path.name }}</span></small>
+        <small v-if="practice?.route === key && current(game)[key] < 2" class="orbit">{{ practice.name }} · {{ practice.hint }}</small>
       </summary>
       <summary v-else>
         {{ r.name }} · {{ current(game)[key] }} / 3{{ current(game)[key] === 3 ? " · 已完成" : "" }}
         <small>{{ r.benefit }}</small>
+        <small v-if="practice?.route === key && current(game)[key] < 2" class="orbit">{{ practice.name }} · {{ practice.hint }}</small>
       </summary>
       <p v-if="game.qiJourney.gates || !current(game)[key] || current(game)[key] === 3">{{ current(game)[key] === 3 ? '这一程已经走过，所学会随你带往下一处险地。' : key === 'medicine' && game.qiJourney.gates ? '旧泉口被青蟒占住了。它循水寻味，药草却扎在泉眼石缝；不妨先看看水势。' : r.purpose }}</p>
       <p v-if="current(game)[key] === 0" class="route-cost">
@@ -123,6 +127,13 @@ function routeStatus(g: State, route: PreparationRoute) {
         v-if="game.qiJourney.preparations[game.qiJourney.gates]![key] === 1"
         class="choices"
       >
+        <button v-if="practice?.route === key" class="orbit"
+          :disabled="busy || !!qiError(game, action(key, 'origin'))"
+          @click="emit('act', { type: 'qiJourney', action: action(key, 'origin') })">
+          {{ practice.name }} · {{ practice.hint }}
+          <small>{{ qiError(game, action(key, 'origin')) || '无需另备灵草、灵石，随后仍须独自实战。' }}</small>
+          <small v-if="game.aptitude === 'perceptive'">两次都走通此路且有效神识达 10，凝元后赴约所需修为从 320 降至 300。</small>
+        </button>
         <button v-if="path?.route === key" class="orbit"
           :disabled="busy || !!qiError(game, action(key, 'orbit'))"
           @click="emit('act', { type: 'qiJourney', action: action(key, 'orbit') })">

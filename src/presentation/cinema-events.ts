@@ -1,4 +1,5 @@
 import { adultAgeMonths } from "../hero-age";
+import { nascentStage } from "../nascent-journey/growth";
 import type { Intent, State } from "../core";
 import type { MilestoneFeedback } from "../milestone-feedback";
 import type { Screening } from "./cinema";
@@ -9,7 +10,7 @@ export function journeyFilm(before: State, after: State) {
   if (before.life !== after.life || after.status !== "alive") return;
   const a = before.nascentJourney, b = after.nascentJourney;
   if (!a.boat.tree && b.boat.tree) return "return";
-  if (a.growth.cultivation < 2400 && b.growth.cultivation === 2400) return "gate";
+  if (nascentStage(a.growth.cultivation) < 3 && nascentStage(b.growth.cultivation) === 3) return "gate";
   if (a.ending.outcome === "none") {
     if (b.ending.outcome === "stay" && b.ending.legacy.witnessed) return "stay";
     if (b.ending.outcome === "ascend") return "ascend";
@@ -47,6 +48,8 @@ export function milestoneFilm(event?: MilestoneFeedback): Screening | undefined 
     case "covenant": return event.vowPartner === "yin"
       ? { kind: "yinVow", variant: event.token }
       : { kind: "vow", variant: event.token, promise: event.promise, vowAttire: event.vowAttire };
-    case "farewell": return { kind: "farewell", variant: event.atDike ? "dike" : undefined };
+    case "farewell": return event.atDike
+      ? { kind: "farewell", variant: "dike" }
+      : { kind: "farewell", partner: event.reunionPartner };
   }
 }

@@ -1,7 +1,7 @@
 import { isChainArt } from "./chain";
 import { combatArts, combatArtHerbs, combatArtSetupError, type CombatArt } from "./arts";
 import { availableStyle, styleScore } from "./style-decision";
-import { moves, type BattleOutcome, type TurnExchange } from "./types";
+import { moves, type BattleOutcome, type BattleState, type TurnExchange } from "./types";
 
 export { availableStyle };
 export type AutoStrategy = "aggressive" | "balanced" | "cautious" | "style";
@@ -23,6 +23,7 @@ export function sequenceIndex(length: number, repeatFrom: number | null, elapsed
   return repeatFrom + ((elapsed - length) % (length - repeatFrom));
 }
 export interface AutoSituation {
+  units?: Pick<BattleState, "combatScale" | "enemyScale">;
   rules: AutoRules;
   playerMax: number;
   enemy: number;
@@ -48,6 +49,9 @@ export function autoDecision(
   const defend = situation?.rules.defend && situation.heavy;
   const pursue = situation?.rules.pursue && situation.enemy * 10 <= situation.enemyMax * 3;
   const style = strategy === "style" && situation ? availableStyle(situation.main, options) : undefined;
+  // Convert only the realm units. A tough opponent's larger pool is real.
+  const units = situation?.units;
+  const lossScale = (units?.enemyScale ?? 1) / (units?.combatScale ?? 1);
   let best: { decision: Decision; priority: number; score: number; herbs: number; loss: number } | undefined;
   for (const { id, disabled, warning, forecast } of options) {
     if (disabled || !forecast || !(forecast.herbs <= remainingHerbs)) continue;
@@ -69,7 +73,8 @@ export function autoDecision(
     const priority = recover && healing > 0 ? 3 : defend && guard ? 2 : pursue ? 1 : exposed ? -1 : 0;
     if (best && priority < best.priority) continue;
     const tactic = !priority && style && situation ? styleScore(style, id, forecast, hp, situation) : undefined;
-    const score = tactic?.score ?? (priority === 3 ? -loss : priority === 1 ? damage : damage - lossWeight[strategy] * loss);
+    const score = tactic?.score ?? (priority === 3 ? -loss : priority === 1 ? damage
+      : damage - lossWeight[strategy] * loss * lossScale);
     if (
       !best || priority > best.priority || score > best.score ||
       (score === best.score && herbs < best.herbs) ||

@@ -1,4 +1,5 @@
 import { rememberWin } from "../field-signs/shadow-record";
+import { fulfillRoad, isRoadAction, roadClue, roadQuote } from "../origin-road/rules";
 import { rememberVault, ledgeVigor, learnedSign, familiarGuard } from "./vault-trail";
 import { isStoneAction, stoneError, stoneLessons } from "./breath-stone";
 import { floodError, isFloodAction, mendRoad } from "./high-water";
@@ -21,6 +22,7 @@ import {
   type Passage,
 } from "./passage";
 import { medicineOpening, qiExpectedMove, qiTacticalCue, qiBeat } from "./tactics";
+import { qiOriginTactic } from "./origin-tactics";
 import { runWorkshop, workshopQuote } from "../workshop/rules";
 import { springSurvey } from "./spring-survey";
 import { trainedWithSmith } from "./lesson-source";
@@ -111,6 +113,7 @@ function qiRequirementError(s: State, a: QiAction): string {
   if (isFloodAction(a)) return floodError(s);
   if (isPersonAction(a)) return personError(s, a);
   if (isPreparationAction(a)) return preparationError(s, a);
+  if (isRoadAction(a)) return roadQuote(s, a).error;
   if (a.startsWith("buy:")) {
     const product = a.slice(4);
     if (product !== "healing" && product !== "sword" && product !== "vial")
@@ -158,7 +161,7 @@ function qiRequirementError(s: State, a: QiAction): string {
   }
   return "未知行动";
 }
-export function qiQuote(s: State, a: QiAction) {
+export function qiQuote(s: State, a: QiAction): { error: string; months: number; settlement: ResourceSettlement } {
   if(isCultivationAction(a)){const q=cultivationQuote(s,a);return {...q,settlement:{cost:q.cost,reward:{}}};}
   if (isInitiationAction(a)) return {
     error: initiationError(s, a), months: 0,
@@ -169,6 +172,7 @@ export function qiQuote(s: State, a: QiAction) {
   const settlement: ResourceSettlement = { cost: {}, reward: {} };
   if (isPersonAction(a)) return { ...personQuote(s, a), error };
   if (isPreparationAction(a)) return { ...preparationQuote(s, a), error };
+  if (isRoadAction(a)) return { ...roadQuote(s, a), error };
   if (s.qiJourney.node === 2 && passageIds.includes(a as Passage)) {
     const p = passagePlan(s, a as Passage, qiPower(s).hp);
     return { error, months: 0, settlement: { cost: { herbs: p.herbs, ward: p.ward }, reward: {} } };
@@ -289,9 +293,13 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
     adjustments.push({ phase: "power", armor: 4, note: "药气诱开蛇首，本合承伤 −4。" });
   if (e.kind === "妖兽" && move === "guard")
     adjustments.push({ phase: "power", note: "收势护身：伤害 −3、承伤 −4。" });
+  const counter = response?.phase === "exchange" ? Math.max(0, response.incoming) : 0;
+  const tactic = qiOriginTactic(s, move, responses, e.attack, counter);
+  if (tactic) adjustments.push(tactic.adjustment);
   const context=art ? qiArtContext(s) : null;
   const preview = tacticalPreview(s, {
     move: move,
+    useHerbs: art || !tactic?.reserveHerbs ? undefined : false,
     art: art && context ? {id:art,context} : undefined,
     encounter: { ...e, responses, coreOpen: beat?.coreOpen },
     battle: q.duel,
@@ -301,7 +309,7 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
     adjustments,
   });
   if (!preview) return null;
-  return { ...preview, counterRisk: response?.phase === "exchange" && response.incoming > 0 };
+  return { ...preview, counterRisk: counter > 0 && !tactic?.interrupted, tactic: tactic?.name };
 }
 export function qiEnemyTell(s: State) {
   const e = qiEnemy(s),
@@ -367,6 +375,8 @@ export function runQiJourney(
     q.last = input.qiJourney.valleyTrial ? springReturn.withdraw :
       inFirstSpringExpedition(input) ? firstSpringWithdrawal :
         "撤回山下。已用补给不返还，已炼化的成果保留；准备后可再来。";
+  } else if (isRoadAction(a)) {
+    q.last = fulfillRoad(input, s, a);
   } else if (isStoneAction(a)) {
     q.breathStone = { action: a, month: s.month };
     q.last = stoneLessons[a].result;
@@ -499,6 +509,10 @@ export function runQiJourney(
       q.gates === 1
         ? `凝露草药力入脉，后期瓶颈已开。${rootGain}修至 240 可着手凝元历练。遇上内府逆流，可凭淬脉行气穿过。`
         : `凝元晶髓炼入气海，圆满瓶颈已开。${rootGain}积累到 360 修为后，可持筑基丹叩关。`;
+    if (q.gates === 2 && s.social.gender === "male") {
+      q.originRoad = { at: s.month };
+      q.last += `洞府案上多了一张${roadClue(s).subject}的路引，十八年内可赴约。此事不耽误叩关。`;
+    }
   }
   s.log.unshift({ month: s.month, kind: "major", text: q.last });
   s.log = s.log.slice(0, 180);

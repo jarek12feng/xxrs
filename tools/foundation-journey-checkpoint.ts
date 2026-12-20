@@ -3,13 +3,14 @@ import { checkpointCache } from "./checkpoint-cache";
 import { finishPactTrial } from "./foundation-pact-policy";
 import { dispatch, validState, type Intent, type Gender, type Path, type State } from "../src/core";
 import { cultivationProjection } from "../src/progression";
+import { arrayRetreat } from "../src/retreat";
 import { mistCheckpoint } from "./mist-checkpoint";
 import { challenges } from "../src/foundation-journey/content";
 import type { BattleId, JourneyAction } from "../src/foundation-journey/state";
 import { findCombatRoute } from "./foundation-tactics-audit";
 
 // Reproducible development checkpoint. All progress is earned through public commands.
-export function journeyPlayer(initial = mistCheckpoint()) {
+export function journeyPlayer(initial = mistCheckpoint(), useArray = false) {
   let state = initial,
     serial = 0;
   const send = (intent: Intent) => {
@@ -33,13 +34,23 @@ export function journeyPlayer(initial = mistCheckpoint()) {
     while (state.foundationJourney.cultivation < target) {
       if (++guard > 100 || state.status !== "alive")
         throw new Error("Cultivation stalled or lifespan exhausted");
-      const plan = cultivationProjection(state, target);
+      const array = useArray ? arrayRetreat(state, "long", target) : null;
+      if (array) {
+        // Keep one short work assignment in hand for travel and field expenses.
+        const work = Math.ceil((array.full.batchMonths * array.cost - state.stones) / array.wage) + 6;
+        if (work > 0) {
+          send({ type: "advance", activity: "work", months: Math.min(12, work) });
+          continue;
+        }
+      }
+      const plan = array?.plan ?? cultivationProjection(state, target);
       if (!plan.batchMonths) throw new Error("No cultivation time remains");
       const before = state.foundationJourney.cultivation;
       send({
         type: "advance",
         activity: "cultivate",
         months: plan.batchMonths,
+        ...(array ? { spiritArray: true } : {}),
       });
       if (state.foundationJourney.cultivation <= before)
         throw new Error("Cultivation did not advance");
@@ -52,7 +63,9 @@ export function journeyPlayer(initial = mistCheckpoint()) {
     if(id === "exit" && !state.foundationJourney.won.includes("application"))fight("application");
     cultivate(challenges[id].cultivation);
     while (state.injury) send({ type: "advance", activity: "rest", months: 1 });
-    while (state.stones < 12)
+    const cost = id === "frontier" && state.foundationJourney.growth.routes.frontier.choice === "careful"
+      ? 0 : challenges[id].cost;
+    while (state.stones < cost)
       send({ type: "advance", activity: "work", months: 3 });
     act({ kind: "battle", battle: id });
     if (!state.foundationJourney.duel) throw new Error(`Cannot start ${id}`);
@@ -64,7 +77,7 @@ export function journeyPlayer(initial = mistCheckpoint()) {
       // A public-command safe alternative to finding an exceptional cross-stage build.
       act({ kind: "withdraw" });
       cultivate(challenges[id].stage * 200);
-      while (state.stones < 4)
+      while (state.stones < cost)
         send({ type: "advance", activity: "work", months: 3 });
       act({ kind: "battle", battle: id });
       plan = findCombatRoute(state);
@@ -96,8 +109,8 @@ export function journeyCheckpoint(
   const play = () => replayJourney(mistCheckpoint(seed, path, gender), completed, technique);
   return seed === 42 ? foundationRoutes([gender, completed, path, technique].join('/'), play) : play();
 }
-export function replayJourney(initial: State, completed: boolean, technique: CheckpointTechnique) {
-  const p = journeyPlayer(initial);
+export function replayJourney(initial: State, completed: boolean, technique: CheckpointTechnique, useArray = false) {
+  const p = journeyPlayer(initial, useArray);
   if (!p.state.journey.known.includes(technique))
     p.send({ type: "learn", technique });
   p.send({ type: "equip", technique });

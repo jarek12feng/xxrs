@@ -35,7 +35,7 @@ describe("数值衔接优化", () => {
       return r.gain * 240 + r.remainder;
     };
     expect(units(179)).toBe(units(180));
-    expect(units(239)).toBe(units(240) * 2);
+    expect(units(239) * 5).toBe(units(240) * 48);
     const forecast = cultivationProjection(s, 300);
     const batch = dispatch(s, {
       type: "advance",

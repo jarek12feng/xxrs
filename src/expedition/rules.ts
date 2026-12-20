@@ -78,7 +78,7 @@ export function expeditionError(s: State, a: ExpeditionAction): string {
       return "守阵交锋需筑基；先回洞府修行、突破";
   }
   return s.stones < encounters[q.cleared]!.cost
-    ? `需灵石 ${encounters[q.cleared]!.cost} 作为补给，还差 ${encounters[q.cleared]!.cost - s.stones} 枚；坊市兴和堂收药单，或可在山下劳作`
+    ? `补给还差 ${encounters[q.cleared]!.cost - s.stones} 枚灵石。可在山下劳作，或去坊市兴和堂接药单。`
     : "";
 }
 export function expeditionBlocksPass(s: State) {

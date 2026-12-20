@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { isChainArt, autoDecision, availableStyle, openingProblem, reservedHerbs, sequenceIndex, combatArts, type CombatArt, moves, type Move } from "../../combat";
 import { techniques } from "../../techniques/catalog";
 import type { CombatOption } from "./CombatBar.vue";
+import type { AutoSituation } from "../../combat/auto-plan";
 import { useBattleTempo } from "./battle-tempo";
 import { loadPlans, rememberPlans, strategies } from "./auto-preferences";
 import DuelPlans from "./DuelPlans.vue";
@@ -11,9 +12,10 @@ import StyleOpening from "./StyleOpening.vue";
 import { blockRepeatedCommand } from "./command-focus";
 import { artImplement } from "./artifact-effects";
 import { getEquipment } from "../../equipment/catalog";
-import { handoffReason, safeExchange } from "./auto-response";
+import { handoffReason, keyFollowUp, safeExchange } from "./auto-response";
 
 const props = defineProps<{
+  units?: AutoSituation["units"];
   options: CombatOption[];
   busy: boolean;
   turn: number;
@@ -25,6 +27,7 @@ const props = defineProps<{
   enemyName: string;
   tell: string;
   heavy?: boolean;
+  takeover?: boolean;
   mortal?: string;
   pauseReason?: string;
   objective?: string;
@@ -32,7 +35,7 @@ const props = defineProps<{
   herbs: number;
   previous: string;
 }>();
-const emit = defineEmits<{ move: [id: string]; manual: [] }>();
+const emit = defineEmits<{ move: [id: string]; manual: [reason?: "chain" | "heavy"] }>();
 const tempo = useBattleTempo() ?? { playing: ref(false), rate: ref(1) };
 const book = ref(loadPlans());
 const plan = computed(() => book.value.slots[book.value.active]);
@@ -123,9 +126,11 @@ const planProblem = computed(() => {
 });
 const problem = computed(() => props.pauseReason || (skipSequence.value ? "" : planProblem.value));
 const blocked = computed(() => props.busy || !!problem.value || !firstChoice.value || (!!props.mortal && !accepted.value));
+const quick = computed(() => !props.mortal && !props.objective && !props.pauseReason);
 
-function start() {
-  if (blocked.value || running.value) return;
+function start(speed: 1 | 4) {
+  if (blocked.value || running.value || (speed === 4 && !quick.value)) return;
+  rate.value = speed;
   firstTurn = props.turn;
   initialHerbs = props.herbs;
   sentTurn.value = -1;
@@ -141,9 +146,10 @@ function pause() {
 function background() {
   if (document.hidden) pause();
 }
-function manual() {
+function manual(reason?: "heavy" | "chain") {
   running.value = false;
-  emit("manual");
+  if (reason) emit("manual", reason);
+  else emit("manual");
 }
 function stop(reason:string) {
   clearConsent();
@@ -160,7 +166,7 @@ function selectMove(elapsed: number, allowance: number) {
   const reserve = index < 0 ? 0 : reservedHerbs(opening.value.slice(index + 1));
   const budget = Math.max(0, allowance - reserve);
   const decision = autoDecision(playable.value, props.player, strategy.value, budget, planned, {
-    main: school.value, previous: props.previous,
+    units: props.units, main: school.value, previous: props.previous,
     rules: usingStyle.value ? { defend: false, recover: false, pursue: false } : plan.value.rules,
     playerMax: props.playerMax, enemy: props.enemy, enemyMax: props.enemyMax, heavy: props.heavy,
   });
@@ -190,6 +196,13 @@ function advance() {
   if (sentTurn.value === props.turn) {
     stop("上一招未落定，已停止自动斗法。");
     return;
+  }
+  // The player already saw the starting exchange when confirming this run.
+  // Hand back only a new, settled turn, before choosing or spending anything.
+  if (props.takeover && props.turn > firstTurn) {
+    if (props.heavy) return manual("heavy");
+    if (playable.value.some(keyFollowUp))
+      return manual("chain");
   }
   const selected = selectMove(props.turn - firstTurn, remaining.value);
   if (!selected.option) {
@@ -226,12 +239,12 @@ onBeforeUnmount(() => {
 <template>
   <section ref="bar" class="duel-plan" :class="{running}" aria-label="自动斗法" @keydown="blockRepeatedCommand">
     <div class="meters">
-      <span>气势 {{ player }} / {{ playerMax }}</span>
+      <span>气势 <span class="count">{{ player }} / {{ playerMax }}</span></span>
       <meter min="0" :max="playerMax" :value="player" aria-label="你的气势"/>
       <strong v-if="roundLabel">{{ roundLabel }}</strong>
-      <strong v-else>第 {{ running && current ? turn || 1 : turn + 1 }} 合</strong>
+      <strong v-else>第 {{ running && current ? sentTurn + 1 : turn + 1 }} 合</strong>
       <meter min="0" :max="enemyMax" :value="enemy" :aria-label="enemyName + '气势'"/>
-      <span>{{ enemyName }} {{ enemy }} / {{ enemyMax }}</span>
+      <span>{{ enemyName }} <span class="count">{{ enemy }} / {{ enemyMax }}</span></span>
     </div>
     <small v-if="objective" class="goal">{{ objective }}</small>
     <template v-if="!running">
@@ -278,18 +291,32 @@ onBeforeUnmount(() => {
         </label>
         <div class="line">
           <small :class="{warning: !!warning}" role="status">{{ warning || tell }}</small>
-          <button @click="manual">手动斗法</button>
-          <button class="primary" :disabled="blocked" @click="start">开始斗法</button>
+          <div class="launch">
+            <button type="button" @click="manual()">手动斗法</button>
+            <button v-if="quick" type="button" class="quick" :disabled="blocked" @click="start(4)">4× 开打</button>
+            <button type="button" class="primary" :disabled="blocked" @click="start(1)">开始斗法</button>
+          </div>
         </div>
       </div>
     </template>
-    <div v-else class="line play">
-      <strong role="status">{{ paused ? "已暂停" : current || "起势" }}</strong>
-      <small><template v-if="position >= 0">{{ repeatFrom !== null && position >= repeatFrom ? '循环' : '招序' }} {{ position+1 }}/{{ opening.length }} · </template>{{ strategyLabel }} · 可用草 {{ remaining }}</small>
-      <button v-for="value in [1,2,4]" :key="value" :aria-pressed="rate === value" @click="rate=value">{{ value }}×</button>
-      <button @click="paused=!paused">{{ paused ? '继续斗法' : '暂停' }}</button>
-      <button @click="manual">手动接管</button>
-      <button class="primary" :disabled="rate===0 && !paused" @click="rate=0; paused=false">跳至结算</button>
+    <div v-else class="play">
+      <div class="progress">
+        <strong role="status"><template v-if="paused">已暂停 · </template>{{ current || "起势" }}</strong>
+        <small>
+          <span>{{ strategyLabel }}</span>
+          <span v-if="position >= 0">{{ repeatFrom !== null && position >= repeatFrom ? '循环' : '招序' }} {{ position+1 }}/{{ opening.length }}</span>
+          <span>已过 {{ turn - firstTurn }} 合</span>
+          <span>{{ limit ? '可用草 ' + remaining + ' 株' : '不耗草' }}</span>
+        </small>
+      </div>
+      <div class="speeds" role="group" aria-label="演出速度">
+        <button v-for="value in [1,2,4]" :key="value" :aria-pressed="rate === value" @click="rate=value">{{ value }}×</button>
+      </div>
+      <div class="play-actions">
+        <button class="pause" @click="paused=!paused">{{ paused ? '继续斗法' : '暂停' }}</button>
+        <button class="primary" @click="manual()">手动接管</button>
+        <button :disabled="rate===0 && !paused" @click="rate=0; paused=false">跳至结算</button>
+      </div>
     </div>
   </section>
 </template>
@@ -297,6 +324,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .duel-plan {
   position:absolute; z-index:9; pointer-events:auto; bottom:2%; left:50%; transform:translateX(-50%);
+  container-type:inline-size;
   width:min(94%,920px); max-height:65%; overflow:auto; box-sizing:border-box; padding:12px 20px;
   color:#efe5cb; background:linear-gradient(105deg,#102920fa,#10231efa);
   border:1px solid #bfa270aa; box-shadow:0 8px 26px #0005; font-size:var(--scene-panel-detail,14px);
@@ -304,7 +332,16 @@ onBeforeUnmount(() => {
 .duel-plan.running { width:min(94%,980px); padding-block:10px; background:#0c221ee8; }
 .meters,.line,label { display:flex; align-items:center; gap:10px; }
 .meters { justify-content:space-between; font-variant-numeric:tabular-nums; }
+.meters .count,.meters strong { white-space:nowrap; }
+.meters > span:last-child { text-align:right; }
 .meters meter { flex:1; min-width:30px; height:12px; }
+@container (max-width: 640px) {
+  .meters { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:1px 8px; }
+  .meters strong { grid-area:1/2/3/3; }
+  .meters > span { align-self:end; }
+  .meters meter { width:100%; grid-row:2; }
+  .meters .count { display:block; }
+}
 meter::-webkit-meter-bar { background:#233e39; border:0; }
 meter::-webkit-meter-optimum-value { background:#8bc3ad; }
 meter:last-of-type { transform:rotate(180deg); }
@@ -328,12 +365,27 @@ label { gap:5px; }
 .advanced summary span { margin-left:14px; font-size:.92em; }
 .advanced[open] summary { color:#ffe4b6; }
 .advanced > small { display:block; padding-top:6px; }
-.decision small { line-height:1.5; }
+.decision small { line-height:1.5; text-wrap:pretty; }
+.launch,.speeds,.play-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.launch { margin-left:auto; }
+.launch .quick { border-color:#80b89b; color:#b6efd0; }
+.play { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; margin-top:8px; }
+.progress { flex:1 1 230px; min-width:0; line-height:1.5; }
+.progress small { display:flex; flex-wrap:wrap; gap:0 .9em; font-variant-numeric:tabular-nums; }
+.progress span,.launch button,.play button { white-space:nowrap; }
+.play-actions { margin-left:auto; }
+.play-actions .pause { min-width:calc(4em + 26px); }
+.speeds button { min-width:38px; padding-inline:7px; }
 .overview label select { margin:0; width:auto; }
 .decision { position:sticky; bottom:-12px; padding-block:1px 6px; background:#10241f; }
 .goal { color:#f8d599; }
+@media (min-width: 901px) and (max-height: 780px) {
+  .duel-plan:not(.running) { padding-block:8px; }
+  .decision { bottom:-8px; padding-bottom:2px; }
+  .decision .line { margin-top:5px; }
+}
 .line label select { flex:1; width:auto; margin:0; border-radius:3px; }
-.line small:first-child,.play small { flex:1; min-width:120px; }
+.line small:first-child { flex:1; min-width:120px; }
 small { color:#d7d4bf; font-size:inherit; }
 .duel-plan > small { display:block; margin-top:4px; color:#c1c4b5; font-size:0.93em; }
 .warning { color:#ffc298; }

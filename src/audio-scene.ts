@@ -91,7 +91,7 @@ export function gameAudioScene(
   if (s.status === "dead") return { music: deathView(s).music, ambient: null };
   if (s.status === "complete" && s.nascentJourney.ending.legacy.witnessed) {
     const taught = s.nascentJourney.ending.outcome === "teach";
-    return { music: taught ? "margin-answered" : "return", ambient: null };
+    return { music: taught ? "margin-answered" : "sky-reply", ambient: null };
   }
   if (s.status === "alive") {
     // The opening rescue is fought in place before any journey chapter exists.
@@ -111,7 +111,8 @@ export function gameAudioScene(
     if (panel === "advancement")
       return { music: s.realm === 0 ? "home" : s.realm === 1 ? "foundation" : "vista", ambient: "wind-chimes" };
     // A letter can interrupt a journey or a retreat. Follow the room on screen.
-    if (s.pending?.kind === "meeting" || s.pending?.kind === "departure") return { music:"ferry-letter", ambient:"waterside" };
+    if (s.pending?.kind === "meeting") return { music: "ferry-letter", ambient: "waterside" };
+    if (s.pending?.kind === "departure") return { music: "green-stone", ambient: "waterside" };
     if (s.pending?.kind === "letter") return { music:"crooked-stroke", ambient:"rain-shelter" };
     if (s.pending?.kind === "visit") return { music:"winter-tea", ambient:"snow-wind" };
     if (s.pending?.kind === "crossing" || s.pending?.kind === "relic") {
@@ -194,7 +195,7 @@ export function gameAudioScene(
           return { music: "crossing-blades", ambient: null };
         if (starRecovery?.fight) return { music: "sealed-depths", ambient: null };
         if (endingStage && ending.outcome === "stay") return { music: "bankside-lesson", ambient: null };
-        if (ending.outcome === "teach") return { music: "parting", ambient: null };
+        if (ending.outcome === "teach") return { music: "last-manuscript", ambient: null };
         if (ending.outcome === "ascend") return { music: "far-shore", ambient: ending.legacy.landed ? "mountain-wind" : null };
         if (ending.snapshot) return { music: "grand-gate", ambient: "mountain-wind" };
         if (sceneScore && (location === "ferry" || location === "gate"))
@@ -282,21 +283,25 @@ export function gameAudioScene(
           // The package and the three bells share a backdrop. Follow the decision,
           // then hold one suspense cue from the forest through the gate inspection.
           music: arrivalActive(s) ? "herb-ferry"
-            : step === "forest" || step === "shrine" ? "hollow-stone"
-            : step === "home" ? "return" : sceneMusic(name),
+            : step === "apothecary" ? "herb-lamplight"
+            : step === "forest" || step === "shrine" ? "bell-trail"
+            : step === "home" ? "basket-home" : sceneMusic(name),
           ambient: step === "ferry" ? "ferry-rain" : step === "invitation" ? "waterside"
             : step === "apothecary" ? "rain-shelter" : step === "home" ? "wind-chimes"
             : step === "done" ? null : "mountain-wind",
         };
       }
-      if (chapter === "mist")
+      if (chapter === "mist") {
+        const mist = s.adventure.mist;
+        const { stage } = mist;
         return {
-          music: sceneMusic(
-            mistScenes[s.adventure.mist.stage].title,
-            s.adventure.mist.revisited,
-          ),
-          ambient: mistAmbience(s.adventure.mist),
+          music: stage === "letter" ? "mist-letter"
+            : stage === "station" ? "mist-station"
+            : stage === "archive" ? "mist-lamp"
+            : sceneMusic(mistScenes[stage].title, mist.revisited),
+          ambient: mistAmbience(mist),
         };
+      }
       if ((chapter === "admission" && s.qiJourney.narrative.initiation.admission === "pledged") ||
           ((chapter === "admission" || chapter === "rewards") && !s.journey.learning.book))
         return { music: "grand-mountains", ambient: "wind-chimes" };

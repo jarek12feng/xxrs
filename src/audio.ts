@@ -1,5 +1,7 @@
-import { createLoopPlayer } from "./local-music";
-import { audioUrl, type AmbientCue } from "./foundation-audio";
+import { createLoopPlayer, type MusicCue } from "./local-music";
+import { audioUrl, grandScores, type AmbientCue } from "./foundation-audio";
+import { storyFilms, storyLoops } from "./presentation/event-music";
+import { endingScores } from "./nascent-journey/ending-sound-cues";
 import { effectGain, type EffectOptions, type createFileEffects } from "./file-effects";
 import { soundCues, type SoundCue } from "./sound-cues";
 // Procedural local soundscape. This module never reads or writes game state/RNG.
@@ -40,6 +42,7 @@ export function createSoundscape(
     ? createLoopPlayer<AmbientCue>("wind-chimes", audioUrl, ambientFactory)
     : undefined;
   let ambientCue: AmbientCue | null = null;
+  let proceduralAmbience = true;
   let ctx: AudioContext | undefined, bed: AudioBufferSourceNode | undefined;
   let filter: BiquadFilterNode | undefined, ambientGain: GainNode | undefined;
   let enabled = false,
@@ -53,7 +56,7 @@ export function createSoundscape(
   const kinds = new WeakMap<OscillatorNode, SoundCue>();
   const channels = new WeakMap<OscillatorNode, string>();
   const available = () => ctx && unlocked && enabled && !hidden && !disposed;
-  function silence() {
+  function stopAtmosphere() {
     bed?.stop();
     bed?.disconnect();
     bed = undefined;
@@ -61,6 +64,9 @@ export function createSoundscape(
     filter = undefined;
     ambientGain?.disconnect();
     ambientGain = undefined;
+  }
+  function silence() {
+    stopAtmosphere();
     for (const v of voices) {
       v.stop();
       v.disconnect();
@@ -68,7 +74,7 @@ export function createSoundscape(
     voices.clear();
   }
   function atmosphere() {
-    if (!available() || !ctx || bed || ambientCue || ambience === 0) return;
+    if (!available() || !ctx || bed || !proceduralAmbience || ambience === 0) return;
     const buffer = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
     const samples = buffer.getChannelData(0);
     // Deterministic synthetic noise; independent of the player's seed.
@@ -149,19 +155,15 @@ export function createSoundscape(
       ambient?.duck(value);
       if (ambientGain && ctx) ambientGain.gain.setTargetAtTime(ambience * .18 * (value ? .3 : 1), ctx.currentTime, value ? .3 : .65);
     },
-    scene(next: SoundMood, cue: AmbientCue | null = null) {
+    scene(next: SoundMood, cue: AmbientCue | null = null, music?: MusicCue) {
       mood = next;
       ambientCue = cue;
-      if (cue) {
-        bed?.stop();
-        bed?.disconnect();
-        bed = undefined;
-        filter?.disconnect();
-        filter = undefined;
-        ambientGain?.disconnect();
-        ambientGain = undefined;
-        ambient?.scene(cue);
-      }
+      // Keep rests in the authored mixes quiet. Explicit location ambience still plays.
+      proceduralAmbience = !cue && !(music && (Object.hasOwn(grandScores, music) ||
+        Object.hasOwn(storyLoops, music) || Object.hasOwn(storyFilms, music) ||
+        Object.hasOwn(endingScores, music)));
+      if (!proceduralAmbience) stopAtmosphere();
+      if (cue) ambient?.scene(cue);
       ambient?.settings(enabled && cue !== null, ambience);
       if (unlocked) ambient?.unlock();
       void sync();

@@ -1,3 +1,4 @@
+import { withoutOriginRoad } from "./legacy-world";
 import { expect, it } from "vitest";
 import { actionSound } from "../src/action-sound";
 import { dispatch, migrateSave, type State } from "../src/core";
@@ -56,10 +57,10 @@ it("守灯约剑前招入档，旧交锋不补上手，不能串用武技或透�
   const after=play(fresh,{kind:"answerYoungGuard"}).after;
   const next=play(migrateSave(JSON.parse(JSON.stringify(after))),{kind:"answerYoungStrike",art:"swordRush"}).after;
   expect(next.nascentJourney.note).toContain("回澜剑");
-  expect(()=>migrateSave({...after,version:118})).toThrow();
+  expect(()=>migrateSave({...withoutOriginRoad(after),version:118})).toThrow();
   const old=structuredClone(after);
   delete old.nascentJourney.people!.duel!.previous;
-  const plain=play(migrateSave({...old,version:118}),{kind:"answerYoungStrike",art:"swordRush"}).after;
+  const plain=play(migrateSave({...withoutOriginRoad(old),version:118}),{kind:"answerYoungStrike",art:"swordRush"}).after;
   expect(plain.nascentJourney.note).not.toContain("回澜剑");
   for(const kind of ["answerYoungGuard","endYoungBout"] as const)
     expect(dispatch(fresh,{id:"bad",type:"nascentJourney",action:{kind,art:"vialStream"}})).toBe(fresh);

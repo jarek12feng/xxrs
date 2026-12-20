@@ -1,10 +1,11 @@
 import { estateLift, liftedRootsResult } from "./estate-lift";
+import { originOffer } from "./origin-encounter";
 import { realmPrice } from "../economy/realm";
 import { activeCombatScale } from "../combat";
 import { combatText } from "../combat/index";
 import { backflowMonths, backflowResult, canReadBackflow, frontierChoices } from "./frontier-anchor";
 import { routeCompanionPresent } from "./presence";
-import { snowHerbSaving } from "./fieldcraft";
+import { snowHerbSaving, originFieldcraft } from "./fieldcraft";
 import { packingMaterialSaving } from "../estate-life/benefits";
 import { formatResourceAmount, formatStones, quoteSettlement, resourceNames, settleResources, type Resource, type ResourceAmounts } from "../economy";
 import { hasEquippedRelic, inspectEquipment } from "../equipment";
@@ -49,9 +50,19 @@ export function growthQuote(s: State, a: GrowthAction) {
     const p=g.routes[r];
     if(q.location!==r || q.ferry<4 || q.cultivation<200) error='完成离渡并修至筑基中期，到对应地点准备';
     if(a.kind==='routePrepare') {
-      if(p.prepared || !['supplies','service','relic','training','backflow'].includes(a.method)) error='已完成准备，或准备方式无效';
+      const road = originOffer(s, r, a.method);
+      if(p.prepared || (!road && !['supplies','service','relic','training','backflow','origin'].includes(a.method))) error='已完成准备，或准备方式无效';
       if(r==='frontier' && Math.max(inspectEquipment(s, "sword").rank,inspectEquipment(s, "vial").rank)<2 && (!s.journey.main || s.growth.training[s.journey.main]<2)) error='古道需二阶灵器或通达主修，先到功法灵器准备';
-      if(a.method==='backflow') {
+      if(road) {
+        months = road.months;
+        stones = road.basePrice;
+      }
+      else if(a.method==='origin') {
+        const craft = originFieldcraft(s);
+        months = craft.months;
+        if(craft.route !== r || !craft.count) error ||= '须' + craft.requirement + '，再到对应地点施展。';
+      }
+      else if(a.method==='backflow') {
         months=backflowMonths;
         if(r!=='frontier' || !canReadBackflow(s)) error ||= '须在古道岸边，凭雾林所学的逆水步辨流落足';
       }
@@ -114,8 +125,14 @@ export function applyGrowth(s: State,a: GrowthAction) {
   } else {
     const p=g.routes[a.route],info=routeInfo[a.route];
     if(a.kind==='routePrepare'){
+      const road = originOffer(s, a.route, a.method);
       p.prepared = true;
-      q.last = a.method === "backflow"
+      if (road) {
+        p.choice = road.choice;
+        q.last = road.result + (a.route === "estate"
+          ? `回访订单为灵石 ${routeOrderStones(a.route, road.choice)}。`
+          : road.choice === "careful" ? "双向支点已稳，往后进入外缘免补给。" : "单向裂隙已开，每次进入外缘仍需补给。");
+      } else q.last = a.method === "origin" ? originFieldcraft(s).result + info.intro : a.method === "backflow"
         ? backflowResult(routeCompanionPresent(s))
         : `${info.name}整备完成。${a.route==='snow' && a.method==='supplies' && snowHerbSaving(s)?'你沿用药谷护药时学会的分配手法，护寒辅草由2减为1，护脉丹仍需一瓶。':''}${a.method==='relic'?'你以二阶灵器的器光探出避寒落点，省下了护寒药。':a.method==='training'?'你用六个月将通达功法调到寒流的节律，省下了护寒药。':''}${info.intro}`;
     }

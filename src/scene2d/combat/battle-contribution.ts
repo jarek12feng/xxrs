@@ -18,6 +18,7 @@ import { gardenRound } from "../../golden-core/rules";
 import { artifactRound } from "../../artifact-growth/rules";
 import { lizhaoRound } from "../../lizhao/combat";
 import { thunderRound } from "../../nascent-soul/thunder";
+import { reviewTurn, type ReviewedTurn, type ResolvedExchange } from "./turn-review";
 
 interface Entry extends TurnExchange {
   name: string;
@@ -25,6 +26,7 @@ interface Entry extends TurnExchange {
   saved: number;
 }
 interface Highlight extends TurnExchange {
+  reversal?: boolean;
   remaining: number;
   turn: number;
   name: string;
@@ -34,7 +36,7 @@ export interface BattleContribution {
   gear?: GearImpact;
   highlight?: Highlight;
   main?: string | null;
-  sequence?: { name: string; art?: CombatArt; damage: number }[];
+  sequence?: ReviewedTurn[];
   turns: number;
   damage: number;
   entries: Entry[];
@@ -61,9 +63,9 @@ export function styleResult(report?: BattleContribution) {
   return "";
 }
 
-type Exchange = TurnExchange & { battle?: { hp: number } };
 function turnResult(s: State, intent: Intent, comparison?: "basic" | "same") {
-  function describe(move: Move, chosen: CombatArt | undefined, resolve: (art?: CombatArt) => Exchange | null, label: string = moves[move]) {
+  function describe(move: Move, chosen: CombatArt | undefined, resolve: (art?: CombatArt) => ResolvedExchange | null,
+    label: string = moves[move], basic?: (move: Move) => ResolvedExchange | null) {
     const art = comparison === "basic" ? undefined : chosen;
     const round = resolve(art);
     if (!round) return;
@@ -71,7 +73,7 @@ function turnResult(s: State, intent: Intent, comparison?: "basic" | "same") {
     const name = art ? combatArts[art].name + (item ? ' · ' + getEquipment(item).name : '') : label;
     // Compare retaliation to the same basic move at this turn, not a second source of damage.
     const base = art && !comparison ? resolve() : null;
-    return { name, art, round, saved: base ? Math.max(0, base.incoming - round.incoming) : 0, base, label };
+    return { name, art, round, saved: base ? Math.max(0, base.incoming - round.incoming) : 0, base, label, basic };
   }
   switch (intent.type) {
     case 'adventure': {
@@ -97,7 +99,8 @@ function turnResult(s: State, intent: Intent, comparison?: "basic" | "same") {
     case 'sectContest': {
       const action = intent.action;
       const resolve = intent.type === 'goldenCore' ? gardenRound : intent.type === 'artifactGrowth' ? artifactRound : contestRound;
-      if (action.kind === 'move') return describe(action.move, action.art, art => resolve(s, action.move, art));
+      if (action.kind === 'move') return describe(action.move, action.art, art => resolve(s, action.move, art),
+        moves[action.move], move => resolve(s, move));
       return;
     }
     case 'arenaTurn':
@@ -116,21 +119,24 @@ function turnResult(s: State, intent: Intent, comparison?: "basic" | "same") {
       const move = action.replace(/^narrative:/, '') as Move;
       if (!Object.hasOwn(moves, move)) return;
       const resolve = action === move ? qiRound : qiNarrativeRound;
-      return describe(move, intent.art, art => resolve(s, move, art));
+      return describe(move, intent.art, art => resolve(s, move, art), moves[move], next => resolve(s, next));
     }
     case 'expedition': {
       const move = intent.action as Move;
-      if (Object.hasOwn(moves, move)) return describe(move, intent.art, art => expeditionRound(s, move, art));
+      if (Object.hasOwn(moves, move)) return describe(move, intent.art, art => expeditionRound(s, move, art),
+        moves[move], next => expeditionRound(s, next));
       return;
     }
     case 'foundationJourney': {
       const action = intent.action;
-      if (action.kind === 'move') return describe(action.move, action.art, art => foundationTurn(s, action.move, art, action.order));
+      if (action.kind === 'move') return describe(action.move, action.art, art => foundationTurn(s, action.move, art, action.order),
+        moves[action.move], move => foundationTurn(s, move, undefined, action.order));
       return;
     }
     case 'outerSea': {
       const action = intent.action;
-      if (action.kind === 'move') return describe(action.move, action.art, art => seaRound(s, action.move, art));
+      if (action.kind === 'move') return describe(action.move, action.art, art => seaRound(s, action.move, art),
+        moves[action.move], move => seaRound(s, move));
       return;
     }
     case 'conclave': {
@@ -164,14 +170,17 @@ export function recordBattleTurn(previous: BattleContribution | undefined, befor
     // Prefer an actual gain in final HP or damage. If neither improved,
     // a reduction offset by lost healing can still be reviewed as a tradeoff.
     const benefit = (d: typeof delta) => Math.max(d.damage, d.remaining, 0);
-    if (benefit(delta) > (highlight ? benefit(highlight) : 0) ||
+    const reversal = round.outcome === "win" && base.outcome === "loss";
+    if (reversal || benefit(delta) > (highlight ? benefit(highlight) : 0) ||
         (!highlight && (delta.healing > 0 || delta.incoming < 0)))
-      highlight = { ...delta, turn: (previous?.turns ?? 0) + 1, name, move: turn.label };
+      highlight = { ...delta, ...(reversal && { reversal }), turn: (previous?.turns ?? 0) + 1, name, move: turn.label };
   }
   const art = "art" in turn ? turn.art : undefined;
   const gear = "label" in turn ? gearImpact(before, round, art,
     (state, basic) => turnResult(state, intent, basic ? "basic" : "same")?.round, previous?.gear) : previous?.gear;
-  const sequence = [...(previous?.sequence ?? []), { name, art, damage: round.damage }];
+  const step = "label" in turn ? reviewTurn(name, art, round, turn.base, turn.label, turn.basic)
+    : reviewTurn(name, art, round);
+  const sequence = [...(previous?.sequence ?? []), step];
   const main = previous ? previous.main : techniqueCombatProfile(before).mainActive ? before.journey.main : null;
   return { turns: (previous?.turns ?? 0) + 1, damage: (previous?.damage ?? 0) + round.damage,
     entries, resumed, highlight, main, sequence, gear };

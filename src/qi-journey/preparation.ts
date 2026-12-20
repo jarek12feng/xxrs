@@ -1,4 +1,5 @@
 import { orbitPath } from "./orbit-path";
+import { originPractice } from "../origin";
 import { springBeats } from "./valley-trial";
 import { herbMarten, herbMartenPattern, herbMartenTells } from './herb-marten';
 import type {Move} from '../combat';
@@ -7,7 +8,7 @@ import type { State } from "../world";
 export const preparationIds = ["medicine", "sect", "wander"] as const;
 export type PreparationRoute = (typeof preparationIds)[number];
 export type PreparationAction =
-  `prep:${PreparationRoute}:${"prepare" | "careful" | "bold" | "orbit" | "trial"}`;
+  `prep:${PreparationRoute}:${"prepare" | "careful" | "bold" | "orbit" | "origin" | "trial"}`;
 export type PreparationProgress = Record<PreparationRoute, number>;
 export const freshPreparation = (): PreparationProgress => ({
   medicine: 0,
@@ -62,7 +63,7 @@ export function preparationReady(s: State) {
   );
 }
 export function isPreparationAction(a: string): a is PreparationAction {
-  return /^prep:(medicine|sect|wander):(prepare|careful|bold|orbit|trial)$/.test(a);
+  return /^prep:(medicine|sect|wander):(prepare|careful|bold|orbit|origin|trial)$/.test(a);
 }
 function preparationRequirementError(s: State, a: PreparationAction) {
   const [, route, step] = a.split(":") as [string, PreparationRoute, string];
@@ -87,6 +88,10 @@ function preparationRequirementError(s: State, a: PreparationAction) {
           ? "先做师门差事取得贡献 2"
           : "";
     return s.study < 2 ? "勘路需要心得 2" : s.stones < 4 ? "勘路需灵石 4" : "";
+  }
+  if (step === "origin") {
+    if (progress !== 1) return "先完成这条路线的整备";
+    return originPractice(s)?.route === route ? "" : "此处用不上你的少时所长";
   }
   if (step === "orbit") {
     if (progress !== 1) return "先完成这条路线的整备";
@@ -132,12 +137,14 @@ export function preparationQuote(s: State, a: PreparationAction) {
     if (route === "wander") cost.stones = 4;
   } else if (step === "careful" && (route === "medicine" || route === "sect")) cost.herbs = 2;
   else if (step === "bold" && route === "wander") cost.stones = 8;
-  return { months: 1, settlement: { cost, reward: {} }, error: preparationRequirementError(s, a) || quoteSettlement(s, cost).error };
+  const practice = step === "origin" ? originPractice(s) : undefined;
+  const reward: ResourceAmounts = practice?.route === route ? practice.reward : {};
+  return { months: practice?.months ?? 1, settlement: { cost, reward }, error: preparationRequirementError(s, a) || quoteSettlement(s, cost, reward).error };
 }
 export const preparationError = (s: State, a: PreparationAction) => preparationQuote(s, a).error;
 export function settlePreparation(s: State, a: PreparationAction) {
   const quote = preparationQuote(s, a);
-  if (quote.error || settleResources(s, quote.settlement.cost).error) return false;
+  if (quote.error || settleResources(s, quote.settlement.cost, quote.settlement.reward).error) return false;
   const [, route, step] = a.split(":") as [string, PreparationRoute, string];
   const q = s.qiJourney,
     p = q.preparations[q.gates]!;
@@ -153,6 +160,11 @@ export function settlePreparation(s: State, a: PreparationAction) {
           : "你花灵石 4 整备行装。阵风卷起石屑，打得石门劈啪作响。";
     const path = orbitPath(s);
     if (path?.route === route) q.last += path.discovery;
+    const practice = originPractice(s);
+    if (practice?.route === route) q.last += "沿途可用少时所长「" + practice.name + "」。";
+  } else if (step === "origin") {
+    q.last = originPractice(s)!.result;
+    p[route] = 2;
   } else if (step === "orbit") {
     q.last = orbitPath(s)!.outcome;
     p[route] = 2;

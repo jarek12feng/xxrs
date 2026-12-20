@@ -20,6 +20,7 @@ export interface MilestoneFeedback {
   token?: "map" | "cord";
   vowAttire?: "golden" | "nascent";
   vowPartner?: "su" | "yin";
+  reunionPartner?: "su" | "yin";
   promise?: "return" | "letters";
   atDike?: boolean;
   item?: string;
@@ -81,7 +82,7 @@ export function milestoneFeedback(before: State, after: State): MilestoneFeedbac
   if(goldenMeet || goldenDepart || foundationMeet || foundationDepart) {
     const farewell=goldenDepart || foundationDepart;
     const shen=goldenMeet || goldenDepart || after.social.gender==='male';
-    return {...actor,...(goldenDepart ? {atDike:true} : {}),kind:farewell?'farewell':'reunion',title:farewell?'互留信路 · 各赴前程':'按约重逢 · 互看所得',background:goldenMeet || goldenDepart?'/art/world-story/golden/tide-dike-council.webp':'/art/foundation-journey/reunion-courtyard.webp',companion:goldenMeet || goldenDepart ? suAttire.tide : shen?'/art/companionship/shentinglan-travel.webp':'/art/companionship/yinzhaochuan-travel.webp',item:farewell?'letter':'map',beats:farewell?['你们收妥行装，将归途与信路记下。',shen?'苏婉宁转身踏上自己的药路。':'尹照川带上阵图，随修阵队出山。',goldenDepart?'共同测读留在古渡，她已往下游复测；信路仍通。':'各自的远行已经开始，三个月后可按约相见。']:['熟悉的身影来到约定之处。','新图在两人之间展开，各自走过的路有了新的记号。',goldenMeet?'苏婉宁已赴约；下一步可商议侧堤实测的分工。':'重逢与修行所得已经记下，你们仍有各自的道途。']};
+    return {...actor,reunionPartner:shen?'su':'yin',...(goldenDepart ? {atDike:true} : {}),kind:farewell?'farewell':'reunion',title:farewell?'互留信路 · 各赴前程':'按约重逢 · 互看所得',background:goldenMeet || goldenDepart?'/art/world-story/golden/tide-dike-council.webp':'/art/foundation-journey/reunion-courtyard.webp',companion:goldenMeet || goldenDepart ? suAttire.tide : shen?'/art/companionship/shentinglan-travel.webp':'/art/companionship/yinzhaochuan-travel.webp',item:farewell?'letter':'map',beats:farewell?['你们收妥行装，将归途与信路记下。',shen?'苏婉宁转身踏上自己的药路。':'尹照川带上阵图，随修阵队出山。',goldenDepart?'共同测读留在古渡，她已往下游复测；信路仍通。':'各自的远行已经开始，三个月后可按约相见。']:['熟悉的身影来到约定之处。','新图在两人之间展开，各自走过的路有了新的记号。',goldenMeet?'苏婉宁已赴约；下一步可商议侧堤实测的分工。':'重逢与修行所得已经记下，你们仍有各自的道途。']};
   }
   const manuals = ['spring', 'blade', 'breath'] as const;
   const manual = manuals.find(id => !before.journey.known.includes(id) && after.journey.known.includes(id));

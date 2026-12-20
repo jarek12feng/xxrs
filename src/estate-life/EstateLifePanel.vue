@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import SnowSupplyPanel from "./SnowSupplyPanel.vue";
 import type { State, Intent } from "../world";
 import {
@@ -13,10 +13,24 @@ import { revisitView } from "../world-revisits/projection";
 import { PACKING_HERB_SAVING } from "./benefits";
 import WestBankSign from "./WestBankSign.vue";
 import { firstEscortClue } from "./escort";
+import { apprenticeOrder } from "./apprentice-order";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const life = computed(() => props.game.estateLife);
 const work = computed(() => life.value.work);
+const handover = ref<HTMLElement>();
+watch(() => life.value.completed.medicine, (count, before) => {
+  if (count > before) handover.value?.scrollIntoView?.({ block: "nearest" });
+}, { flush: "post" });
+const apprentice = computed(() => {
+  const offer = !work.value && apprenticeOrder(props.game);
+  return offer && { ...offer, quote: estateQuote(props.game, offer.action) };
+});
+function duration(months: number) {
+  return months
+    ? `耗时${months}月 · 完成后年龄${Math.floor((props.game.age + months) / 12)}岁${(props.game.age + months) % 12}月 · 余寿${Math.max(0, props.game.limit - props.game.age - months)}月`
+    : "不耗年月";
+}
 const clue = computed(() => firstEscortClue(life.value));
 const hasCompletedWork = computed(() => life.value.completed.medicine > 0 || life.value.completed.escort > 0);
 const refined = computed(() => props.game.realm === 1 && props.game.foundationJourney.growth.refined);
@@ -83,7 +97,18 @@ function buy() {
 </script>
 <template>
   <section class="estate-life" aria-label="药庄合作">
-    <p>
+    <section v-if="apprentice" class="apprentice" aria-label="山祠传下的手艺">
+      <p>{{ apprentice.line }}</p>
+      <button type="button" :disabled="busy || !!apprentice.quote.error"
+        @click="emit('act', { type: 'estateLife', action: apprentice.action })">
+        {{ apprentice.label }} · 接下潮药
+      </button>
+      <small>{{ apprentice.herbs ? '自备灵草 ' + apprentice.herbs + ' 株' : '免备辅草' }} · 初始湿气 {{ apprentice.wet }} / 4</small>
+      <small>{{ duration(apprentice.quote.months) }}</small>
+      <small v-if="apprentice.quote.error" class="reason">{{ apprentice.quote.error }}</small>
+    </section>
+    <p v-if="work?.kind === 'medicine' && life.last" class="receipt" role="status">{{ life.last }}</p>
+    <p v-else>
       <span v-if="refined" class="estate-refinement">你接过空药篓，凝练的灵元收放从容。篓底落案未晃，岑霁点头递来系绳。</span>
       <template v-if="!refined || hasCompletedWork">{{ relation }}</template>
     </p>
@@ -134,11 +159,7 @@ function buy() {
         </button>
         <p>{{ a.hint }}</p>
         <small
-          >{{
-            a.quote.months
-              ? `耗时${a.quote.months}月 · 完成后年龄${Math.floor((game.age + a.quote.months) / 12)}岁${(game.age + a.quote.months) % 12}月 · 余寿${Math.max(0, game.limit - game.age - a.quote.months)}月`
-              : "不耗年月"
-          }}{{
+          >{{ duration(a.quote.months) }}{{
             amounts(a.quote.cost) ? " · 消耗" + amounts(a.quote.cost) : ""
           }}</small
         >
@@ -153,7 +174,7 @@ function buy() {
         购灵草4 · 灵石{{ oldOffer?.cost.stones ?? 8 }} · 不耗年月</button
       ><small v-if="buyError">{{ buyError }}</small>
     </details>
-    <p v-if="life.last && !(clue && work?.progress)" class="receipt" role="status">{{ life.last }}</p>
+    <p v-if="life.last && work?.kind !== 'medicine' && !(clue && work?.progress)" ref="handover" class="receipt" role="status">{{ life.last }}</p>
     <p class="optional">
       此处合作不影响境界资格。可离庄修行或远游，已做的步骤保留；亦可交还合作。
     </p>
@@ -164,6 +185,8 @@ function buy() {
 .estate-life {
   color: #eee4c9;
 }
+.apprentice { border-bottom: 1px solid #baa16c77; padding-bottom: 8px; }
+.apprentice button { margin-bottom: 4px; }
 .escort-clue { padding-left: 12px; border-left: 3px double #cfa368; color: #ffe5a9; }
 .estate-life p {
   line-height: 1.65;

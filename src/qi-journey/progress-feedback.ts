@@ -1,11 +1,16 @@
 import type { State } from "../world";
 import { qiCap } from "../progression";
 import { orbitPath } from "./orbit-path";
+import { originPractice } from "../origin";
 import { preparationIds, preparationRoutes } from "./preparation";
 
 export function trainingProgress(before: State, after: State, action: string) {
   if (before.realm || after.realm || after.status !== "alive" || after.pending || after.social.scene) return;
   const from = before.qiJourney, to = after.qiJourney;
+  const outcome = to.originRoad?.outcome;
+  if (outcome && !from.originRoad?.outcome && action === "road:" + outcome) {
+    return { title: { root: "药谷移根 · 救下阿禾", chase: "断峡护渡 · 救下石九", cash: "路引已转让" }[outcome] };
+  }
   if (from.essence && !to.essence && to.gates === from.gates + 1) {
     return {
       title: to.gates === 1 ? "凝露入脉 · 淬脉已成" : "晶髓入海 · 凝元已成",
@@ -16,6 +21,12 @@ export function trainingProgress(before: State, after: State, action: string) {
     };
   }
   if (!from.people.scout && to.people.scout) return { title: "结识许照岚" };
+  if (action.endsWith(":origin")) {
+    const practice = originPractice(before);
+    if (practice && action === `prep:${practice.route}:origin` &&
+        from.preparations[from.gates]?.[practice.route] === 1 &&
+        to.preparations[from.gates]?.[practice.route] === 2) return { title: practice.name };
+  }
   if (from.gates || to.gates || to.node || from.node) return;
   const route = preparationIds.find(id => from.preparations[0]![id] < to.preparations[0]![id]);
   if (!route) return;

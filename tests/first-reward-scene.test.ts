@@ -112,14 +112,23 @@ it.each([
     const offMove = move === "strike" ? "guard" : "strike";
     expect(practiceComparison(game, offMove).actual?.correct).toBe(false);
     const buttons = [...host.querySelectorAll<HTMLButtonElement>(".practice-moves button")];
+    expect(host.querySelector(".lesson-move")?.textContent?.trim()).toBe(choice === "spring" ? "借一株草，试守回气" : label);
     buttons.find(button => button.textContent?.trim() !== label)!.click();
     await nextTick();
     expect(prompt()).toContain(label);
     expect(prompt()).not.toContain(art);
+    expect(host.querySelector(".exchange-reading summary")?.textContent).toContain("与未运主修时相同");
     buttons.find(button => button.textContent?.trim() === label)!.click();
     await nextTick();
     expect(prompt()).toContain(art);
     expect(prompt()).toContain(limit);
+    const details = host.querySelector<HTMLDetailsElement>(".exchange-reading details")!;
+    expect(details.open).toBe(false);
+    if (choice === "blade") expect(details.querySelector("summary")?.textContent).toContain("伤敌 +8 · 承伤 +2");
+    if (choice === "breath") expect(details.querySelector("summary")?.textContent).toContain("伤敌 +2 · 承伤 −2");
+    details.querySelector("summary")!.click();
+    await nextTick();
+    expect(details.open).toBe(true);
     expect(game).toEqual(before);
   } finally { app.unmount(); }
 });
@@ -288,6 +297,7 @@ it("缺草时可以借草重试守势，同招显示回气差异，换招后收�
     };
     await click("守势");
     await click("借一株草再守");
+    expect(host.querySelector(".exchange-reading summary")?.textContent).toContain("带草守势 · 伤敌 −2 · 回气 +7");
     expect(host.querySelector(".exchange-reading thead")?.textContent).toContain("带草守势");
     expect(host.querySelector(".exchange-reading tbody tr:last-child")?.textContent).toBe("回气07");
     await click("辨影");

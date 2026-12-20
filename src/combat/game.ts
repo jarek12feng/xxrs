@@ -7,7 +7,8 @@ import { insightOf } from "../field-signs/signs";
 import { activeCombatScale } from "./scale";
 import { combatArts, combatArtHint, combatArtError, knownCombatArts, type ArtContext, type CombatArt, type Move } from "./index";
 import { correctResponse } from "./types";
-import { combatSense } from "../spirit";
+import { combatSense, spiritReadiness } from "../spirit";
+import { artResponse, artTraining } from "./attributes";
 import { techniqueCombatProfile, techniquePower } from "../techniques";
 /** Game-state adapter. The combat engine itself never imports world or story modules. */
 import {
@@ -23,6 +24,11 @@ import { previewAction, type ActionContext, type CombatPower } from "./index";
 
 export function attributeDamage(s: State, mastery = s.mastery) {
   return Math.floor((combatSense(s.sense) + s.study * 2 + mastery + s.foundation) / 4);
+}
+
+export function combatTraining(s: State) {
+  const { root, wisdom, study, mastery } = s;
+  return artTraining({ root, wisdom, study, mastery, effectiveSense: spiritReadiness(s).effectiveSense });
 }
 
 function ascendantPower(s: State) {
@@ -81,6 +87,11 @@ export function tacticalPreview(s: State, context: TacticalContext) {
     ...context,
     units: { player: context.battle.combatScale ?? 1, enemy: context.battle.enemyScale ?? 1 },
     profile: {
+      // Realm battles use explicit units. Fixed-unit replays (including the gate)
+      // and unscaled legacy battles must keep their original exchanges.
+      artBonus: context.art && correct && d.combatScale !== undefined
+        ? artResponse(combatTraining(s), move)
+        : undefined,
       ascendant: s.treasures.ascendant?.active ?? undefined,
       power: context.power ?? readiness(s, d.combatScale ?? 1),
       ...techniqueCombatProfile(s),

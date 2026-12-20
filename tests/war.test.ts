@@ -38,8 +38,21 @@ function fight(s: State) {
 describe("金丹后期普通角色，渡劫至五地争夺", () => {
   let home: State, boat: State;
   beforeAll(() => {
-    home = finishGoldenCompletion(goldenLateCheckpoint()).state;
+    // Hire the array from the return-tide inheritance onward, including the
+    // actual work needed to afford it. This reaches the same northern season.
+    home = finishGoldenCompletion(goldenLateCheckpoint("spring", "array"), "commission", "defer", "array").state;
     boat = step(home, "visitFerry");
+  }, 60000);
+  it("同一传承选择清修，北台先结婴，阙行舟已无法接应", () => {
+    const plain = finishGoldenCompletion(goldenLateCheckpoint("spring")).state;
+    expect(plain.outerSea.notice).toBe(home.outerSea.notice);
+    expect(plain.month).toBeGreaterThan(home.month);
+    expect(plain.nascentJourney.war?.north).toBe("first");
+    const late = step(plain, "visitFerry");
+    expect(foe(late, "he").hp).toBeGreaterThan(foe(boat, "he").hp);
+    const valley = step(late, "banishHe", "wander", "flyValley", "surveyPeaks", "holdRoots", "lureBeast");
+    expect(nascentJourneyQuote(valley, "shareRemedy").error).toContain("阙行舟");
+    expect(nascentJourneyQuote(valley, "tendSeed").error).toBe("");
   }, 60000);
   it("北台的试探不提前结算，收回话头仍见他扎腕", () => {
     const before = structuredClone(boat);

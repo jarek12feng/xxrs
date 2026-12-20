@@ -31,6 +31,7 @@ import CompanionshipPanel from "./companionship/CompanionshipPanel.vue";
 import OriginNotes from "./OriginNotes.vue";
 import ArenaYard from "./arena/ArenaYard.vue";
 import { bridgeEddy } from "./arena/bridge-eddy";
+import { peiCrossing } from "./arena/pei-crossing";
 import CartBanner from "./arena/CartBanner.vue";
 import { cartScene } from "./arena/cart-banner";
 import PeerRaceScene from "./arena/PeerRaceScene.vue";
@@ -114,6 +115,7 @@ const memories = computed(() => props.mode === "arena" ? raceMemories(props.game
 const raceAvailable = computed(() => !props.game.foundationJourney.duel && !props.game.social.arena.duel &&
   !!(activeRace.value || memories.value.length));
 const eddy = computed(() => props.mode === "arena" ? bridgeEddy(props.game) : undefined);
+const crossing = computed(() => props.mode === "arena" && !activeRace.value ? peiCrossing(props.game) : undefined);
 const cart = computed(() => props.mode === "arena" ? cartScene(props.game) : undefined);
 const cartOpen = ref(!!props.initialCart && !!cart.value);
 const raceOpen = ref(!!props.initialRace && !!(activeRace.value || eddy.value));
@@ -270,7 +272,7 @@ const intentText: Record<Stance, string> = {
       </button>
       <button v-if="raceAvailable" :aria-pressed="raceOpen" @click="cartOpen = false; raceOpen = true">
         <template v-if="activeRace">{{ activeRace.name }}争{{ activeRace.title }} · {{ activeRace.remaining === 1 ? '只剩本月' : '余' + activeRace.remaining + '月' }}</template>
-        <template v-else>争缘旧事{{ eddy && !raceOpen ? " · 渡工招手" : "" }}</template>
+        <template v-else>争缘旧事{{ eddy && !raceOpen ? " · 渡工招手" : crossing ? " · " + crossing.title : "" }}</template>
       </button>
       <button v-if="cart" :aria-pressed="cartOpen" @click="raceOpen = false; cartOpen = true">
         旧车旗 · {{cart.passed ? '换了掌旗人' : '巩砚'}}
@@ -279,7 +281,7 @@ const intentText: Record<Stance, string> = {
     <CartBanner v-if="cartOpen && cart && !arenaSnapshot" :scene="cart" :game="game" :locked="locked"
       @act="emit('act',$event)" @leave="cartOpen=false" />
     <PeerRaceScene v-else-if="mode === 'arena' && raceOpen && raceAvailable && !arenaSnapshot"
-      :race="activeRace" :from-flag="initialRace" :memories="memories" :game="game" :locked="locked"
+      :race="activeRace" :crossing="crossing" :from-flag="initialRace" :memories="memories" :game="game" :locked="locked"
       @act="emit('act', $event)" @leave="raceOpen = false" />
     <FoundationPanel
       :combat-feedback="combatFeedback"

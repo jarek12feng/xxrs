@@ -9,7 +9,9 @@ import { chooseLizhaoMove } from './lizhao-fixture';
 import { conclaveQuote, type ConclaveAction } from '../src/conclave/rules';
 import { lizhaoQuote, type LizhaoAction } from '../src/lizhao/rules';
 import { nascentQuote, nascentPromises, type NascentAction } from '../src/nascent-soul/rules';
+import { arrayRetreat } from "../src/retreat";
 export type GoldenBuild = 'spring'|'blade'|'breath';
+type Practice = "plain" | "array";
 export function goldenCompletionPlayer(initial:State, serial=0) {
  let state=structuredClone(initial);
  const checkpoints:Record<string,State>={};
@@ -35,18 +37,23 @@ export function goldenCompletionPlayer(initial:State, serial=0) {
  const work=(amount:number)=>until(()=>state.stones>=amount,()=>send({type:'advance',activity:'work',months:6}),'work',80);
  const herbs=(amount:number)=>until(()=>state.herbs>=amount,()=>{work(8);send({type:'supplies'});},'supplies',80);
  const rest=()=>until(()=>state.injury===0,()=>send({type:'advance',activity:'rest',months:1}),'rest',12);
- const cultivate=(target:number)=>until(()=>state.outerSea.cultivation>=target,()=>send({type:'advance',activity:'cultivate',months:120}),'cultivate',100);
+ const cultivate=(target:number, method:Practice="plain")=>until(()=>state.outerSea.cultivation>=target,()=>{
+  if(method==="plain") return send({type:'advance',activity:'cultivate',months:120});
+  const q=arrayRetreat(state,"long",target);
+  if(q.work) return send({type:"advance",activity:"work",months:Math.min(q.work,12)});
+  send({type:"advance",activity:"cultivate",months:q.plan.batchMonths,spiritArray:true});
+ },'cultivate',100);
  const act=(action:ConclaveAction)=>send({type:'conclave',action});
  const lizhao=(action:LizhaoAction)=>send({type:'lizhao',action});
  const nascent=(action:NascentAction)=>send({type:'nascentSoul',action});
  const remember=(name:string)=>{checkpoints[name]=structuredClone(state);};
  return {get state(){return state;},fork:()=>goldenCompletionPlayer(state,serial),checkpoints,send,until,work,herbs,rest,cultivate,act,lizhao,nascent,remember};
 }
-const lateByBuild = checkpointCache<GoldenBuild>();
-export function goldenLateCheckpoint(main:GoldenBuild='spring') {
- return lateByBuild(main, () => earnGoldenLate(main));
+const lateByBuild = checkpointCache<`${GoldenBuild}:${Practice}`>();
+export function goldenLateCheckpoint(main:GoldenBuild='spring', method:Practice="plain") {
+ return lateByBuild(`${main}:${method}`, () => earnGoldenLate(main, method));
 }
-function earnGoldenLate(main:GoldenBuild) {
+function earnGoldenLate(main:GoldenBuild, method:Practice) {
  const p=goldenCompletionPlayer(conclaveCheckpoint(main));
  p.until(()=>p.state.outerSea.reminded,()=>p.send({type:'advance',activity:'cultivate',months:120}),'conclave notice',10);
  p.act({kind:'visit'});p.act({kind:'meet'});
@@ -64,12 +71,12 @@ function earnGoldenLate(main:GoldenBuild) {
   p.act({kind:'enter'});fight('fight');
  }
  p.send({type:'goldenStory',action:{kind:'rubbing',recipient:'hengxuan'}});
- p.act({kind:'method',method:'inherit'});p.cultivate(599);p.work(30);p.act({kind:'late'});p.act({kind:'leave'});
+ p.act({kind:'method',method:'inherit'});p.cultivate(599,method);p.work(30);p.act({kind:'late'});p.act({kind:'leave'});
  p.send({type:'goldenStory',action:{kind:'oldRecord'}});
  p.send({type:'goldenStory',action:{kind:'companion'}});
  return p.state;
 }
-export function finishGoldenCompletion(initial:State, brew:'self'|'commission'='commission', ceremony:'defer'|'marry'='defer') {
+export function finishGoldenCompletion(initial:State, brew:'self'|'commission'='commission', ceremony:'defer'|'marry'='defer', method:Practice="plain") {
  const p=goldenCompletionPlayer(initial);p.remember('late');
  p.rest();p.work(180);p.herbs(32);
  p.lizhao({kind:'visit'});p.lizhao({kind:'route',route:'cooperate'});p.lizhao({kind:'prepare',preparation:'purify'});p.lizhao({kind:'enter'});
@@ -77,10 +84,10 @@ export function finishGoldenCompletion(initial:State, brew:'self'|'commission'='
  fight();if(!p.state.lizhao.outerCleared)throw Error('Lost outer lizhao');p.remember('lizhao-outer');
  p.lizhao({kind:'deeper'});fight();if(!p.state.lizhao.cleared)throw Error('Lost inner lizhao');
  p.lizhao({kind:'chamber'});p.lizhao({kind:'verify'});p.lizhao({kind:'assay',move:'drain'});p.lizhao({kind:'assay',move:'bind'});p.lizhao({kind:'allocate',allocation:'share'});p.remember('lizhao-verified');p.lizhao({kind:'return'});p.lizhao({kind:'leave'});
- p.cultivate(899);p.rest();p.nascent({kind:'trial'});p.remember('completion-trial');
+ p.cultivate(899,method);p.rest();p.nascent({kind:'trial'});p.remember('completion-trial');
  for(const move of ['body','mind','break','body','mind','break'] as const)p.nascent({kind:'trialMove',move});
  if(!p.state.nascentSoul.trialWon)throw Error('Lost completion trial');
- p.nascent({kind:'complete'});p.remember('completion');p.cultivate(1200);
+ p.nascent({kind:'complete'});p.remember('completion');p.cultivate(1200,method);
  for (const [topic,choice] of [['duty','decline'],['home','letter'],['promise','carry'],['companion','explain']] as const) if(nascentPromises(p.state)[topic]) p.nascent({kind:'commit',topic,choice});
  if(ceremony==='marry') {
   p.nascent({kind:'contact'});p.remember('companion-contact');

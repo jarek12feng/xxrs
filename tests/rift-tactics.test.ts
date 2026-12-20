@@ -1,3 +1,4 @@
+import { withoutOriginRoad } from "./legacy-world";
 import { it, expect } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { resume, type RiftAction } from "../src/retreat-rift/rules";
@@ -41,8 +42,8 @@ it("仅金丹与元婴异象二三重起手可引锋，蓄满后继续守会被�
   expect(send(start, "provoke")).toBe(start);
   const s = third();
   const next = play(s, "whet");
-  expect(migrateSave({ ...s, version: 120 })).toEqual(s);
-  expect(() => migrateSave({ ...next, version: 120 })).toThrow();
+  expect(migrateSave({ ...withoutOriginRoad(s), version: 120 })).toEqual(withoutOriginRoad(s));
+  expect(() => migrateSave({ ...withoutOriginRoad(next), version: 120 })).toThrow();
   expect(send(next, "provoke")).toBe(next);
   expect(next.seed).toBe(s.seed);
   const after = play(next, "guard");
@@ -86,7 +87,7 @@ it("收功才记录险胜，拒绝伪造战果，不以高气势胜利覆盖险�
   expect(n.log[0].text).toContain(recall(c).line);
   expect(closerWin(c, resume(win)!.run, s.month, 2, s.seed)).toBeUndefined();
   expect(migrateSave(JSON.parse(JSON.stringify(n)))).toEqual(n);
-  expect(() => migrateSave({ ...n, version: 120 })).toThrow();
+  expect(() => migrateSave({ ...withoutOriginRoad(n), version: 120 })).toThrow();
   for (const change of [
     { month: n.month + 1 },
     { hp: 0 },

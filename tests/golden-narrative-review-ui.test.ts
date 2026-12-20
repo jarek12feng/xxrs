@@ -8,7 +8,7 @@ import { clickPractice } from './helpers/practice-scene';
 import StoryScene from '../src/golden-story/GoldenStoryScene.vue';
 import CovenantScene from '../src/nascent-soul/CovenantScene.vue';
 import {finishGoldenCompletion,goldenLateCheckpoint} from '../tools/golden-completion-checkpoint';
-import {conclaveCheckpoint} from '../tools/conclave-checkpoint';
+import {earlyConclaveCheckpoint} from '../tools/conclave-checkpoint';
 import {readDialogue} from './read-dialogue';
 let clean=()=>{};afterEach(()=>clean());
 async function click(label:string){
@@ -45,7 +45,8 @@ it('晚年会谷热点和实际问法同为当值传讲人，亲习照常完成'
  for (const move of teachingSolution('method')) await clickPractice('method', move);expect(game.value.goldenStory.teachings).toContain('method');
 });
 it('古渡未完的试具只在原处续试，不挪到沈观微的问法席',async()=>{
- const s=conclaveCheckpoint();
+ const s=earlyConclaveCheckpoint();
+ expect(s.month).toBeLessThan(2400);
  const publicPractice=dispatch(s,{type:'goldenStory',action:{kind:'ask',topic:'method',source:'public'},id:'public-practice'});
  const saved=migrateSave(JSON.parse(JSON.stringify(publicPractice)));
  expect(saved.goldenStory.practice?.source).toBe('public');

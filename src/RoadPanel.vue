@@ -348,7 +348,7 @@ watch(() => props.game.expedition.accepted, async (accepted, previous) => {
 });
 const inscription = computed(() => {
   const r = road.value;
-  if (atSealedArray.value) return "两道石纹在阵口扣紧，药签的旧印正落在接缝上。";
+  if (atSealedArray.value) return "药签上的旧印正合阵口的石纹。";
   if (atGuardArray.value) return "石纹还在微颤，阵核仍守在旧阵里面。";
   if (props.game.expedition.cleared === 1) return "药签压着半道石纹，签上的旧印与石缝相合。";
   if (r.discoveries.includes("marks")) return "三道短线斜穿石纹，都指向石阶的内弯。";
@@ -608,7 +608,7 @@ const bend = computed(() => firstBend(props.game));
 const cartFromCommission = computed(() => marketConversation.value && road.value.commission && !road.value.map &&
   !props.game.shortLoops.completed.cart && (!props.game.shortLoops.work || props.game.shortLoops.work.def === "cart"));
 const passingCart = computed(() => road.value.stage === "market" && !props.game.realm &&
-  (!active.value || marketConversation.value) && road.value.commission && !road.value.map &&
+  !active.value && road.value.commission && !road.value.map &&
   !props.game.shortLoops.completed.cart && !props.game.shortLoops.work &&
   !shortLoopQuote(props.game, "accept:cart").error);
 const showResources = computed(() => showRoadContext.value && (road.value.stage !== "market" || !!active.value) &&
@@ -730,7 +730,7 @@ const person = computed(() =>
           </button>
           <button v-if="!game.shortLoops.work" :disabled="locked || game.stones < herbBundle.cost.stones"
             @click="emit('act', {type:'supplies'})">
-            就地购灵草 {{ herbBundle.reward.herbs }}<small>灵石 −{{ herbBundle.cost.stones }} · 不耗月份</small>
+            就地购灵草 {{ herbBundle.reward.herbs }}<small>灵石 −{{ herbBundle.cost.stones }} · {{ game.stones < herbBundle.cost.stones ? '还差 ' + (herbBundle.cost.stones - game.stones) + ' 枚' : '不耗月份' }}</small>
           </button>
         </div>
       <section v-if="showRoadControls" class="scene-controls" aria-label="行路与准备操作区">
@@ -853,12 +853,12 @@ const person = computed(() =>
             @click="invoke(choice.action)"
           >
             <span
-              >{{ choice.label
+              >{{ needsHerbs && choice.action === "verify" && choice.error ? "帮忙辨药，拼合航图" : choice.label
               }}<small v-if="choice.error">{{ choice.error }}</small><small v-else-if="choice.hint">{{ choice.hint }}</small></span
             ><WoodenArrow />
           </button>
         </div>
-        <button v-if="cartFromCommission && (!needsHerbs || bend)" class="full" :disabled="locked" @click="openMarketJobs('cart')">
+        <button v-if="cartFromCommission" class="full" :disabled="locked" @click="openMarketJobs('cart')">
           去看下坡的药车<small v-if="bend">拼图前可接 · {{ bend.clue }}</small><small v-else>可挣过关盘缠，车把式知道背风路。</small><WoodenArrow />
         </button>
         <button
@@ -1250,5 +1250,43 @@ const person = computed(() =>
     width: clamp(378px, 36vw, 520px);
   }
   .market-person :deep(.narrative-inspector.conversation-actions) { width: min(540px, 46%); }
+}
+@media (min-width: 1100px) {
+  .road-panel .market-person :deep(.narrative-inspector.conversation-dock:has(.medicine-sources)) {
+    width: min(1020px, 94%);
+    max-height: 50%;
+  }
+  .market-person :deep(.conversation-dock .inspector-actions:has(.medicine-sources)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .market-person :deep(.conversation-dock .inspector-actions:has(.medicine-sources) > :not(.medicine-sources,.scene-controls)) {
+    grid-column: 1 / -1;
+  }
+  .market-person .medicine-sources,
+  .market-person .medicine-sources + .scene-controls,
+  .market-person .medicine-sources + .scene-controls .adventure-actions {
+    display: contents;
+  }
+  .road-panel .market-person :is(.medicine-sources, .medicine-sources + .scene-controls .adventure-actions, .medicine-sources + .scene-controls) > button {
+    display: block;
+    padding: 6px 10px;
+    text-align: left;
+    margin: 0;
+    line-height: 1.45;
+    min-width: 0;
+    opacity: 1;
+    text-wrap: pretty;
+  }
+  .market-person :is(.medicine-sources, .medicine-sources + .scene-controls) small {
+    display: block;
+    margin: 3px 0 0;
+    line-height: 1.4;
+  }
+  .market-person .medicine-sources + .scene-controls :deep(.wooden-arrow) { display: none; }
+  .market-person .medicine-sources + .scene-controls:has(.adventure-actions > button:nth-child(2):last-child) > .full {
+    grid-column: span 2;
+  }
 }
 </style>

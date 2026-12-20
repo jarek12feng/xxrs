@@ -246,8 +246,7 @@ describe("人物与资质", () => {
     ])
       expect(validState(bad)).toBe(false);
   });
-  it("all 3 aptitudes × 2 paths × 3 endings × 10 seeds finish deterministically", () => {
-    for (const aptitude of Object.keys(aptitudes) as Aptitude[])
+  it.each(Object.keys(aptitudes) as Aptitude[])("%s × 2 paths × 3 endings × 10 seeds finish deterministically", (aptitude) => {
       for (const path of ["wood", "sword"] as const)
         for (let seed = 1; seed <= 10; seed++) {
           const run = () => replayFoundationEndings(world.createGame("重放", path, seed, aptitude), "play-");

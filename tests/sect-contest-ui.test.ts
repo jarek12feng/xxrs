@@ -74,12 +74,18 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
       expect(host.querySelector("[data-hotspot]")).toBeNull();
       expect(host.querySelectorAll(".contest-moves button")).toHaveLength(3);
       if (i === 0) {
+        expect(host.querySelector(".contest-terms")?.textContent).toContain("落败伤势 +1");
+        expect(host.querySelector(".contest-secondary .concede")?.textContent).toContain("记一负，免受伤");
+        expect(host.querySelectorAll(".combat-vitals meter")).toHaveLength(2);
+        expect(host.querySelector(".contest-arts button.chain")?.closest("details")).toBeNull();
         const forecast = [...host.querySelectorAll<HTMLDetailsElement>("details")]
           .find(detail => detail.querySelector("summary")?.textContent === "本合推演");
         expect(forecast?.open).toBe(false);
         expect(forecast?.textContent).toContain("承伤");
         expect(host.querySelector(".contest-moves")?.textContent).not.toContain("承伤");
         await click(moves.discern);
+        expect(host.querySelector(".combat-vitals")?.textContent).toContain(`你的气势 ${state.value.sectContest.duel!.hp} /`);
+        expect(host.querySelectorAll(".contest-reference details:not([open])")).toHaveLength(2);
         expect(host.querySelector('.contest-miss[role="status"]')?.textContent).toBe(contestFoes[0].misses[0]);
       }
       state.value = migrateSave(JSON.parse(JSON.stringify(state.value)));

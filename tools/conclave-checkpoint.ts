@@ -6,12 +6,16 @@ import {
   type ConclaveAction,
 } from "../src/conclave/rules";
 type Build = "spring" | "blade" | "breath";
-const conclaveByBuild = checkpointCache<Build>();
+const conclaveByBuild = checkpointCache<string>();
 export function conclaveCheckpoint(main: Build = "spring") {
   return conclaveByBuild(main, () => earnConclave(main));
 }
-function earnConclave(main: Build) {
-  const p = seaPlayer(outerSeaCheckpoint(main));
+/** Spend stones during foundation practice to catch Shen before her successor. */
+export function earlyConclaveCheckpoint() {
+  return conclaveByBuild("early", () => earnConclave("spring", true));
+}
+function earnConclave(main: Build, useArray = false) {
+  const p = seaPlayer(outerSeaCheckpoint(main, useArray));
   const sea = (action: SeaAction) => p.send({ type: "outerSea", action });
   p.work(40);
   p.herbs(16);

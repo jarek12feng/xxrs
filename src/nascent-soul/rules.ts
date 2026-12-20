@@ -21,6 +21,7 @@ import { nascentRetryTiming } from "./recovery-guidance";
 import { nascentPreparation } from "./preparation";
 import { advanceMonths } from "../timeline";
 import { quoteSettlement, settleResources, formatStones } from "../economy";
+import { breakthroughBrew, breakthroughSite } from "../workshop/breakthrough";
 type Voyage =
   | { kind: "crossing"; move: CrossingMove; line?: PassageLine }
   | { kind: "shelter" | "cross" };
@@ -124,11 +125,14 @@ export function nascentQuote(s: State, a: NascentAction) {
   const n = nascentState(s);
   let error = "",
     months = 0,
+    benefit = "",
     stones = 0,
     herbs = 0;
   if (!n)
     return {
       error: "凝婴记录尚未建立",
+      materialCount: 0,
+      benefit,
       months,
       stones,
       herbs,
@@ -332,8 +336,7 @@ export function nascentQuote(s: State, a: NascentAction) {
       need(!lizhao(s)?.cleared || n.reviewed, "离照验证丹方后可复核一次药理");
       break;
     case "brew":
-      months = a.method === "self" ? 6 : 12;
-      stones = a.method === "self" ? 18 : 48;
+      ({ months, stones, benefit } = breakthroughBrew(s, 2, a.method));
       herbs = n.reviewed ? 4 : 6;
       need(
         !["self", "commission"].includes(a.method) ||
@@ -351,8 +354,7 @@ export function nascentQuote(s: State, a: NascentAction) {
       need(n.pills >= 3, "最多备三枚化婴丹");
       break;
     case "land":
-      months = a.choice === "independent" ? 12 : 6;
-      stones = a.choice === "independent" ? 24 : 36;
+      ({ months, stones, benefit } = breakthroughSite(s, 2, a.choice === "shared"));
       need(
         !lizhao(s)?.cleared ||
           !["shared", "independent"].includes(a.choice) ||
@@ -471,6 +473,7 @@ export function nascentQuote(s: State, a: NascentAction) {
     stones,
     herbs,
     materialCount,
+    ...(benefit ? { benefit } : {}),
     settlement: { cost: { stones, herbs }, reward: {} },
   };
 }
@@ -743,7 +746,7 @@ export function runNascent(
     case "review":
       n.reviewed = true;
       record(
-        "你把离照的炉录迎着灯一照，才看清末行的小字：“潮沫尽去，省草二株。”往后每炉只需4株灵草，稳火必成丹。凝婴时起手的稳定从6升至7。",
+        "你把离照的炉录迎着灯一照，才看清末行的小字：“潮沫尽去，省草二株。”往后每炉只需4株凝露灵草，稳火必成丹。凝婴时起手的稳定从6升至7。",
       );
       break;
     case "brew":
@@ -759,16 +762,17 @@ export function runNascent(
       } else {
         n.pills++;
         record(
-          "主药与离照辅药相合，化婴丹成一枚。每次正式叩关消耗一枚，失败可重新备药炼制。",
+          `主药与离照辅药相合，化婴丹成一枚。${a.method === "self" ? "自炼" : "委托"}耗时${q.months}个月，花费${formatStones(q.stones, "speech")}、凝露灵草${q.materialCount}株。每次正式叩关消耗一枚，失败可重新备药炼制。`,
         );
       }
       break;
     case "land":
       n.land = a.choice;
       record(
-        a.choice === "independent"
+        (a.choice === "independent"
           ? "你依离照学到的阵理修复古渡旧静室，亲自校验灵流与退路。"
-          : "你把勘查手记交给守地人，付清修缮钱。他在轮值簿上写下你的名字：“这几个月归你用，宗籍照旧。”",
+          : "你把勘查手记交给守地人，付清修缮钱。他在轮值簿上写下你的名字：“这间归你用，宗籍照旧。”") +
+        `耗时${q.months}个月，花费${formatStones(q.stones, "speech")}。`,
       );
       break;
     case "protection":

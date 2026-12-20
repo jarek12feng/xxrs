@@ -1,0 +1,123 @@
+[
+  {
+    "id": "ferry-letter",
+    "title": "墨未干 · 渡口托信",
+    "seconds": 54.0,
+    "loop": true,
+    "lufs": -21.2,
+    "truePeak": -7.8,
+    "seam": 0.000458,
+    "oggSeam": 0.000652,
+    "masterSha256": "5f5cfbb6e90e64bb81cfafa4d95303a7dcad103e838a978b2c370d1aed322357"
+  },
+  {
+    "id": "crooked-stroke",
+    "title": "末笔向右 · 灯下家书",
+    "seconds": 60.0,
+    "loop": true,
+    "lufs": -20.7,
+    "truePeak": -9.2,
+    "seam": 0.0,
+    "oggSeam": 1e-05,
+    "masterSha256": "1db1a495c2350390e01aa9342d267683f988e1635be0a2e6ba7d46b7ff72262e"
+  },
+  {
+    "id": "winter-tea",
+    "title": "添一炉炭 · 雪夜来访",
+    "seconds": 48.0,
+    "loop": true,
+    "lufs": -21.3,
+    "truePeak": -10.0,
+    "seam": 0.000427,
+    "oggSeam": 0.001512,
+    "masterSha256": "108d7a845782b8fe0c9dd0d26985c6b69dc4446f80f8af940b46f27b052537ab"
+  },
+  {
+    "id": "green-stone",
+    "title": "解缆 · 青石之约",
+    "seconds": 51.2,
+    "loop": true,
+    "lufs": -21.5,
+    "truePeak": -7.7,
+    "seam": 0.003143,
+    "oggSeam": 0.002554,
+    "masterSha256": "c40857a1ce020422800941cd81c24d77f5096e5c5208752ad7c4b8e60f9e6923"
+  },
+  {
+    "id": "mist-letter",
+    "title": "雾中来信 · 封泥",
+    "seconds": 42.0,
+    "loop": true,
+    "lufs": -21.0,
+    "truePeak": -9.6,
+    "seam": 0.0,
+    "oggSeam": 1.7e-05,
+    "masterSha256": "0ba39363a24c5c44d73ecefe3b996329f217780fdd4618e7ac7b108f70b62e9f"
+  },
+  {
+    "id": "mist-station",
+    "title": "雾中来信 · 废驿",
+    "seconds": 42.0,
+    "loop": true,
+    "lufs": -21.5,
+    "truePeak": -8.3,
+    "seam": 3.1e-05,
+    "oggSeam": 3.1e-05,
+    "masterSha256": "a9ae4701b4fc435a8e49f3e6394855b5faa354538761e40acf0b5c05e4c211c8"
+  },
+  {
+    "id": "mist-lamp",
+    "title": "雾中来信 · 灯下旧册",
+    "seconds": 42.0,
+    "loop": true,
+    "lufs": -21.0,
+    "truePeak": -9.5,
+    "seam": 6.1e-05,
+    "oggSeam": 0.000121,
+    "masterSha256": "cfb8d0511e0cd4c8f76767dcbfb03a7cb716965d3cfcaf04846532862092f8ac"
+  },
+  {
+    "id": "long-reunion",
+    "title": "故人来 · 久别重逢",
+    "seconds": 48.0,
+    "loop": true,
+    "lufs": -21.3,
+    "truePeak": -9.0,
+    "seam": 0.000488,
+    "oggSeam": 0.001663,
+    "masterSha256": "9472cd2bd1e7c24507374df93d0444db793b85ddef0040b0028e3661012e09cd"
+  },
+  {
+    "id": "cinema-vow-su",
+    "title": "江灯相依 · 苏婉宁",
+    "seconds": 25.0,
+    "loop": false,
+    "lufs": -15.8,
+    "truePeak": -4.6,
+    "seam": 0.0,
+    "oggSeam": 1.1e-05,
+    "masterSha256": "a7e705ee50ae22452492683156dca7809597e6964bb5cf1175d7f53e25710a5b"
+  },
+  {
+    "id": "cinema-farewell-su",
+    "title": "一程山水 · 各赴前程",
+    "seconds": 9.0,
+    "loop": false,
+    "lufs": -16.2,
+    "truePeak": -7.0,
+    "seam": 0.0,
+    "oggSeam": 7e-06,
+    "masterSha256": "9cc4baffdb1e9f9dc2a23bf003d76023e9725d6ad4e5b9faa097db78929d9f20"
+  },
+  {
+    "id": "cinema-return",
+    "title": "老根新枝 · 药乡",
+    "seconds": 9.0,
+    "loop": false,
+    "lufs": -16.2,
+    "truePeak": -6.1,
+    "seam": 0.0,
+    "oggSeam": 1.4e-05,
+    "masterSha256": "618425f927e914f33052735d534af963ff5f878809c1db2181aa61d7a274d1a2"
+  }
+]

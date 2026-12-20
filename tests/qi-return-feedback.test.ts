@@ -8,7 +8,8 @@ it('明确败退记录产生现场回应，养伤补给后更新指引，重新�
  const act=(intent:Intent)=>{const n=dispatch(s,{...intent,id:`return-${id++}`});expect(n).not.toBe(s);s=n;};
  expect(qiReturnFeedback(s)).toBeNull();
  while(s.qiJourney.duel)act({type:'qiJourney',action:'strike'});
- const reply=qiReturnFeedback(s)!;expect(reply.kind).toBe('loss');expect(reply.guidance).toContain('还差灵石2、还差灵草3');expect(reply.guidance).toContain('连同入山费用还差灵石10');
+ expect([s.stones,s.herbs]).toEqual([8,2]);
+ const reply=qiReturnFeedback(s)!;expect(reply.kind).toBe('loss');expect(reply.guidance).toContain('还差灵石2、还差灵草2');expect(reply.guidance).toContain('连同入山费用还差灵石10');
  expect(reply.guidance).toContain('当前伤势 1');
  expect(peopleSceneReply(s).speechTurns.join('')).toContain('手还疼么');
  expect(qiReturnFeedback(JSON.parse(JSON.stringify(s)))).toEqual(reply);

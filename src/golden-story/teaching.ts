@@ -7,12 +7,13 @@ export type TeachingSource = 'seat' | 'public';
 export interface TeachingPractice { topic: TeachingTopic; source:TeachingSource; step:0|1; errors:number; feedback:string; spirit?:SpiritPractice; material?:MaterialPractice }
 export interface TeachingResult { topic:TeachingTopic; errors:number }
 export const teachingSolution=(topic:TeachingTopic):TeachingMove[]=>topic==='spirit' ? ['anchor','listen','listen','confirm','anchor','listen','ease','listen','confirm'] : [...materialSolution(topic,0),...materialSolution(topic,1)];
+export const teachingHandover = 2400;
 export function teachingSpeaker(s: State, source: TeachingSource) {
   const atSeat = source === 'seat';
   const available = s.realm === 2 && (atSeat
     ? s.conclave.location === 'court' && s.conclave.introduced
     : s.outerSea.location === 'ferry' && s.conclave.location === 'away' && s.outerSea.met);
-  const present = available && atSeat && s.month < 2400;
+  const present = available && atSeat && s.month < teachingHandover;
   return {
     available,
     present,

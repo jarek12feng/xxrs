@@ -1,0 +1,110 @@
+[
+ {
+  "path": "wood",
+  "apt": "insightful",
+  "target": 320,
+  "at": 197,
+  "atStones": 12,
+  "deadline": 413,
+  "plain": 235,
+  "paid": {
+   "work": 23,
+   "months": 126,
+   "fee": 126,
+   "total": 149
+  },
+  "ready": 346,
+  "cost": 0,
+  "status": "root"
+ },
+ {
+  "path": "wood",
+  "apt": "perceptive",
+  "target": 300,
+  "at": 194,
+  "atStones": 4,
+  "deadline": 410,
+  "plain": 173,
+  "paid": {
+   "work": 19,
+   "months": 96,
+   "fee": 96,
+   "total": 115
+  },
+  "ready": 309,
+  "cost": 0,
+  "status": "root"
+ },
+ {
+  "path": "wood",
+  "apt": "sturdy",
+  "target": 320,
+  "at": 172,
+  "atStones": 9,
+  "deadline": 388,
+  "plain": 185,
+  "paid": {
+   "work": 19,
+   "months": 103,
+   "fee": 103,
+   "total": 122
+  },
+  "ready": 302,
+  "cost": 40,
+  "status": "root"
+ },
+ {
+  "path": "sword",
+  "apt": "insightful",
+  "target": 320,
+  "at": 207,
+  "atStones": 20,
+  "deadline": 423,
+  "plain": 251,
+  "paid": {
+   "work": 24,
+   "months": 140,
+   "fee": 140,
+   "total": 164
+  },
+  "ready": 376,
+  "cost": 0,
+  "status": "chase"
+ },
+ {
+  "path": "sword",
+  "apt": "perceptive",
+  "target": 300,
+  "at": 204,
+  "atStones": 12,
+  "deadline": 420,
+  "plain": 173,
+  "paid": {
+   "work": 18,
+   "months": 100,
+   "fee": 100,
+   "total": 118
+  },
+  "ready": 330,
+  "cost": 40,
+  "status": "chase"
+ },
+ {
+  "path": "sword",
+  "apt": "sturdy",
+  "target": 320,
+  "at": 176,
+  "atStones": 7,
+  "deadline": 392,
+  "plain": 187,
+  "paid": {
+   "work": 21,
+   "months": 108,
+   "fee": 108,
+   "total": 129
+  },
+  "ready": 305,
+  "cost": 0,
+  "status": "chase"
+ }
+]

@@ -35,6 +35,10 @@ export interface ActionContext {
   arrayDiscernBonus?: number;
 }
 
+function underPressure(amount: number, pressure: CombatProfile["pressure"]) {
+  return pressure ? Math.max(1, Math.floor(amount * pressure.damageFactor)) : amount;
+}
+
 /** Pure calculation. Does not mutate inputs, spend resources or consume RNG. */
 export function previewAction({
   move,
@@ -147,12 +151,31 @@ export function previewAction({
     incoming -= reaction.blocked;
     note += reaction.note;
   }
+  // Add after art multipliers. Retain realm suppression and the normal counter floor.
+  const bonus = activeArt && correct ? profile.artBonus : undefined;
+  const baseDamage = damage;
   if (profile.pressure) {
     const pressure = profile.pressure;
-    damage = Math.max(1, Math.floor(damage * pressure.damageFactor));
+    damage = underPressure(damage, pressure);
     if (!activeArt?.interruptsCounter)
       incoming += pressure.incomingExtra;
     if (pressure.gap) note += pressure.description;
+  }
+  if (bonus) {
+    number(bonus.damage, "art damage");
+    number(bonus.protection, "art protection");
+    const extra = underPressure(baseDamage + bonus.damage, profile.pressure) - damage;
+    if (extra) {
+      damage += extra;
+      note += `${bonus.source}助招，伤害 +${extra}。`;
+    }
+    if (d.enemy > damage || retaliateOnDefeat) {
+      const blocked = Math.min(bonus.protection, Math.max(0, Math.floor(incoming) - (rules === "prepared" ? 0 : 1)));
+      if (blocked) {
+        incoming -= blocked;
+        note += `${move === "guard" ? "根骨" : "神识"}卸力，承伤 −${blocked}。`;
+      }
+    }
   }
   const channel=spirit ? spiritExchange(spirit.pool,spirit.order,move,correct) : undefined;
   if (channel && spirit) {

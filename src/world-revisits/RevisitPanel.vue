@@ -1,17 +1,31 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../core";
 import { revisitView, type RevisitSite } from "./projection";
 import { siteSeasons } from "./seasons";
+import { tideBoats } from "./tide-boats";
 import { revisitLocation, revisitQuote } from "./rules";
 import { formatStones } from "../economy";
 import { growthQuote } from "../foundation-journey/growth";
 import { journeyActionError } from "../foundation-journey/progression";
 import { tideSchedule } from "../tide-survey";
-const props = defineProps<{ game: State; site: RevisitSite; busy: boolean }>();
+const props = defineProps<{ game: State; site: RevisitSite; busy: boolean; receipt?: string }>();
 const emit = defineEmits<{ act: [intent: Intent]; tide: [] }>();
 const view = computed(() => revisitView(props.game, props.site));
 const season = computed(() => siteSeasons(props.game, props.site));
+const boats = computed(() => props.site === "ferry" ? tideBoats(props.game) : undefined);
+const showBoats = ref(!!boats.value?.mark && view.value?.trace?.postedAt !== props.game.month);
+watch(() => view.value?.trace?.postedAt, posted => {
+  if (posted === props.game.month) showBoats.value = false;
+});
+const boatReceipt = ref(false);
+const market = computed(() => {
+  const cargo = boats.value?.cargo;
+  if (!cargo) return;
+  const action = { site: "ferry", offer: cargo.id } as const;
+  const owned = cargo.id === "netHerbs" ? props.game.herbs : props.game.workshop.iron;
+  return { action, owned, price: formatStones(cargo.cost.stones), ...revisitQuote(props.game, action) };
+});
 const surveyedThisTide = computed(() => props.game.tideSurvey.edition === tideSchedule(props.game.month).edition);
 const offers = computed(
   () =>
@@ -31,7 +45,28 @@ const order = computed(() => {
 });
 </script>
 <template>
-  <section v-if="view" class="revisit-panel" aria-label="旧地回应">
+  <section v-if="view" class="revisit-panel" :class="{ 'has-boats': boats }" aria-label="旧地回应">
+    <div v-if="boats" class="boat-tabs">
+      <button type="button" :aria-pressed="showBoats" @click="showBoats = true">
+        {{ showBoats ? boats.heading : '收潮船讯' }}
+      </button>
+      <button type="button" :aria-pressed="!showBoats" @click="showBoats = false">旧图与药船</button>
+    </div>
+    <div v-if="boats && showBoats" class="boat-board">
+      <p>{{ boats.text }}</p>
+      <template v-if="market">
+        <button type="button" :disabled="busy || !!market.error"
+          @click="boatReceipt = true; emit('act', { type: 'revisit', action: market.action })">
+          <img :src="boats.image" alt="" />{{ market.label }} · 灵石 {{ market.price }}
+        </button>
+        <small aria-live="polite">
+          <template v-if="boatReceipt && receipt">已入袋 · </template>
+          现有{{ market.action.offer === "netHerbs" ? "灵草" : "玄铁料" }} {{ market.owned }} · 灵石 {{ formatStones(game.stones) }} · 不耗年月
+        </small>
+        <small v-if="market.error">{{ market.error }}</small>
+      </template>
+    </div>
+    <div v-show="!boats || !showBoats" class="revisit-record">
     <figure v-if="season" class="season-trace">
       <img :src="season.image" alt="" />
       <figcaption><small>{{ season.label }}</small><p>{{ season.text }}</p></figcaption>
@@ -49,7 +84,7 @@ const order = computed(() => {
     <p v-if="site === 'estate'">{{ view.account }}</p>
     <details v-if="view.trace || site === 'estate'">
       <summary>{{ site === "estate" ? "看看路站的旧尺与图匣" : "翻看原有潮图" }}</summary>
-      <p v-if="view.trace">{{ view.account }}</p>
+      <p v-if="site === 'ferry'">{{ view.account }}</p>
       <p>{{ view.change }}</p>
     </details>
     <template v-else>
@@ -68,18 +103,20 @@ const order = computed(() => {
     <details v-if="offers.length">
       <summary>{{ site === "estate" ? "向药庄买草" : "向药船买草、购丹" }} · 不耗年月</summary>
       <small aria-live="polite">现有灵草 {{ game.herbs }}<template v-if="site === 'ferry'"> · 养神丹 {{ game.growth.medicines.spirit }}</template> · 灵石 {{ formatStones(game.stones) }}</small>
+      <small v-if="receipt && !boatReceipt" aria-live="polite">{{ receipt }}</small>
       <div v-for="offer in offers" :key="offer.id" class="revisit-offer">
         <p>{{ offer.reason }}</p>
         <button
           :disabled="busy || !!offer.quote.error"
           @click="
-            emit('act', { type: 'revisit', action: { site, offer: offer.id } })
+            boatReceipt = false; emit('act', { type: 'revisit', action: { site, offer: offer.id } })
           "
         >
           {{ offer.label }} · 灵石 {{ formatStones(offer.cost.stones) }}</button
         ><small v-if="offer.quote.error">{{ offer.quote.error }}</small>
       </div>
     </details>
+    </div>
   </section>
 </template>
 <style scoped>
@@ -93,6 +130,24 @@ const order = computed(() => {
   margin: 4px 0;
   color: #eddaad;
 }
+.revisit-panel.has-boats { margin: 0; border: 0; padding: 0; }
+.boat-tabs { display: flex; gap: .45rem; margin-bottom: .4rem; }
+.boat-tabs button { width: auto; padding: 4px 9px; min-height: 34px; color: #e5dbbc; }
+.boat-tabs button[aria-pressed="true"] { color: #ffe5a4; border-color: #d5b978; background: #34503d; }
+.boat-board p { margin: .3rem 0; text-wrap: balance; }
+.boat-board small { display: block; margin-top: .35rem; line-height: 1.5; color: #e4d6b2; }
+.boat-board button {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  white-space: normal;
+  text-align: left;
+  padding: .4rem;
+  color: #fff1d1;
+  background: #25443d;
+  border: 1px solid #b8a777;
+}
+.boat-board button img { width: 2rem; height: 2rem; object-fit: contain; }
 .season-trace, .survey-trace {
   display: grid;
   grid-template-columns: 3rem minmax(0, 1fr);

@@ -1,8 +1,24 @@
 import type { CombatOption } from "./CombatBar.vue";
 
+export function keyFollowUp(o: CombatOption) {
+  return (o.id === "releaseEdge" || o.id === "backlash") && !o.disabled && !o.warning;
+}
+
 export function safeExchange(option: CombatOption, hp: number) {
   const f = option.forecast;
   return !option.disabled && !option.warning && !!f && f.outcome !== "loss" && f.incoming < hp;
+}
+
+// Leave a risky art to the player. Only open its tab when no regular
+// response survives, irrespective of any self-imposed herb allowance.
+export function lastStand(options: readonly CombatOption[], hp: number) {
+  let finish: CombatOption | undefined;
+  for (const o of options) {
+    if (!safeExchange(o, hp)) continue;
+    if (o.id !== "backlash" && o.id !== "offerBlood") return;
+    if (!o.concealed && o.preview && o.forecast?.outcome === "win") finish = o;
+  }
+  return finish;
 }
 
 // Only suggest a move the player can make now. Never suggest a story or retreat command.

@@ -49,8 +49,12 @@ for (const site of ["contest", "claim", "proof"] as const) {
     ["breath", "vial", ["strike", "discern", "guard"], "qiWave", "纳川", 0],
   ] as const)(site + " · %s 配 %s 预览、存读、结算、战报一致", (main, tool, moves, art, name, herbs) => {
     let s = setup(site, main, tool);
-    for (const move of moves)
-      s = dispatch(s, { type, id: "setup" + s.seen.length, action: { kind: "move", move } });
+    // Long journeys can already fill the 512-entry command history at the harbor.
+    for (const [i, move] of moves.entries()) {
+      const next = dispatch(s, { type, id: `setup-${site}-${i}`, action: { kind: "move", move } });
+      expect(next).not.toBe(s);
+      s = next;
+    }
     expect(validState(s)).toBe(true);
     const restored = migrateSave(JSON.parse(JSON.stringify(s)));
     const option = gameArts(context(restored)).find(a => a.id === art);

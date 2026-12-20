@@ -1,3 +1,4 @@
+import { withoutOriginRoad } from "./legacy-world";
 import { it, expect } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { combatArts, type Move } from "../src/combat";
@@ -78,7 +79,7 @@ it("雷台拒绝不符招式、禁用灵草、无草、旧天劫与伪造记录"
   expect(run(empty)).toBe(empty);
   const t = run(s);
   expect(t).not.toBe(s);
-  expect(() => migrateSave({ ...t, version: 118 })).toThrow();
+  expect(() => migrateSave({ ...withoutOriginRoad(t), version: 118 })).toThrow();
   t.nascentSoul.thunder.last!.art = "swordRush";
   expect(validState(t)).toBe(false);
   s.nascentSoul.thunder.battle!.ruleset = 2;
@@ -94,7 +95,7 @@ it("石卫招式不能穿插进归索，灵瓶不能连用", () => {
   const t = reload(fire(start("sparStar"), "fire"));
   expect(t.nascentJourney.starRecovery!.fight!.previous).toBe("guard");
   expect(fire(t, "again")).toBe(t);
-  expect(() => migrateSave({ ...t, version: 118 })).toThrow();
+  expect(() => migrateSave({ ...withoutOriginRoad(t), version: 118 })).toThrow();
   puzzle.nascentJourney.starRecovery!.fight!.previous = "guard";
   expect(validState(puzzle)).toBe(false);
 });

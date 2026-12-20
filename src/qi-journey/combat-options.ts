@@ -39,6 +39,7 @@ function observedChoice(game: State, move: Move, forecast: NonNullable<ReturnTyp
   const reserve = springReserve(forecast.battle.hp, duel?.maxHp ?? qiPower(game).hp);
   const cost = forecast.herbs ? `耗草 ${forecast.herbs}` : "不耗草";
   return {
+    concealed: duel?.effect !== "discern" && !familiar,
     brief: purpose + (forecast.herbs ? ` · 耗草 ${forecast.herbs}` : ""),
     warning: risk.warning,
     preview: duel?.effect === "discern" || familiar ? `${exchangeForecast(forecast)} · ${risk.result}`

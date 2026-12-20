@@ -294,13 +294,19 @@ function combatMove(id: string) {
     </template>
     <template v-else>
       <div v-if="unopenedArray" class="array-opening expedition-actions">
-        <p>筹备一月 · 灵石 {{ encounter.cost }}（现有 {{ game.stones }}）</p>
+        <div class="array-terms">
+          <strong>{{ encounter.foe }} · {{ opponentRealmName(encounter) }}</strong>
+          <p>筹备一月 · 灵石 {{ encounter.cost }}（现有 {{ game.stones }}）</p>
+          <p>如有约期，先停下赴约</p>
+          <p>失利伤势 +1，已过关卡保留</p>
+        </div>
         <button v-for="tip in advice" :key="tip.label" :disabled="busy || !!tip.error" @click="emit('act', tip.intent)">
-          {{ tip.label }}<small>{{ tip.error || tip.text }}</small>
+          {{ tip.label }}<small v-if="tip.error || tip.intent.activity !== 'work'">{{ tip.error || tip.text }}</small>
         </button>
         <button class="primary" :disabled="busy || !!arrayOpeningError" @click="emit('act', { type: 'expedition', action: 'enter' })">
           {{ q.effect === "loss" ? "请青嶂再开阵 · 再入守阵交锋" : "请青嶂开阵 · 开始交锋" }}<small v-if="arrayOpeningError">{{ arrayOpeningError }}</small>
         </button>
+        <p>首胜 · 灵石 {{ encounter.reward }}、灵草 {{ expeditionHerbReward }}</p>
         <p v-if="q.effect === 'win'">郁青翻开补过的旧图。「{{ q.cargo === "scattered"
           ? "那回半篓药分了两包，我沿着领药的两户找过去，又认出一枚旧印。"
           : "我拿着药签挨家去问，你猜怎么着？这几户认得的都是同一枚印！" }}等拿到转运册，咱们一块儿对对吧。」</p>
@@ -324,6 +330,9 @@ function combatMove(id: string) {
           : "后头赶来一辆药车。郁青从篷下探出头，手里还攥着坊市那本旧账：“你脚程倒快。搭把手？”" }}
       </p>
       <template v-if="!cartInspection || preparing">
+      <p v-if="unopenedArray && pausedDeparture(q.last)" role="status">{{ q.last }}</p>
+      <component :is="unopenedArray ? 'details' : 'div'" :class="unopenedArray ? 'array-notes' : 'expedition-brief'">
+      <summary v-if="unopenedArray">敌情、护体与药队行程</summary>
       <details><summary>药队行程</summary><ol>
         <li v-for="(e, i) in encounters" :key="e.name">
           {{ q.cleared > i ? "✓" : q.cleared === i ? "→" : "◇" }} {{ e.name }}
@@ -339,9 +348,8 @@ function combatMove(id: string) {
             q.cleared === 0 ? "车还停在关前，行李都在车板上。" : expeditionIntermission(game) || encounter.story
           }}
         </p>
-        <p v-if="!q.duel">
-          <template v-if="unopenedArray">若遇旧约先赴约。</template>
-          <template v-else>行前回山下休整、筹备一月（若遇旧约先赴约），灵石 {{ encounter.cost }}；</template>
+        <p v-if="!q.duel && !unopenedArray">
+          行前回山下休整、筹备一月（若遇旧约先赴约），灵石 {{ encounter.cost }}；
           首次完成奖励灵石 {{ encounter.reward }}、灵草 {{ expeditionHerbReward }}。失败保留已过小关，伤势 +1。
         </p>
         <p v-if="game.realm === 1" class="muted">
@@ -376,7 +384,8 @@ function combatMove(id: string) {
           :enemy-max="meters.enemyMax"
         />
       </template>
-      <SceneResponse v-if="q.last" label="刚才的经过" :text="q.last" />
+      <SceneResponse v-if="q.last && !(unopenedArray && pausedDeparture(q.last))" label="刚才的经过" :text="q.last" />
+      </component>
       </template>
       <p v-else-if="pausedDeparture(q.last)" role="status">{{ q.last }}</p>
       <div class="expedition-actions">
@@ -420,6 +429,18 @@ function combatMove(id: string) {
 .expedition-recovery { display:grid; gap:6px; margin-bottom:10px; }
 .expedition-recovery button { padding:7px 10px; }
 .array-opening p { margin: 0; }
+.array-opening.expedition-actions { gap: 7px; }
+.array-opening button { padding: 8px 12px; }
+.compact-array .array-opening button.primary:disabled { opacity: 1; color: #cfccbb; background: #152d27; }
+.array-opening { text-wrap: pretty; }
+.array-terms p { line-height: 1.55; }
+.array-terms p:first-of-type { margin-top: 4px; }
+.array-opening .primary small { color: #f0ce9a; margin-top: 3px; line-height: 1.45; }
+.array-terms strong { color: #f6d699; }
+.array-terms p:last-child { color: #f6cfad; }
+.array-notes { margin-block: 10px; }
+.array-notes > summary { cursor: pointer; color: #e5cc95; padding-block: 6px; }
+.expedition-brief { display: contents; }
 .array-cost { margin: 0 0 8px; }
 .array-actions { gap: 6px; }
 .array-actions button { padding: 7px 10px; }

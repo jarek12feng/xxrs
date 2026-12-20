@@ -50,7 +50,7 @@ export function runStyleDuel(start: State, budget: number, strategy: AutoStrateg
     const options = currentOptions(state);
     const remaining = Math.min(state.herbs, budget - (start.herbs - state.herbs));
     const situation = {
-      main, previous, heavy, playerMax, enemy: d.enemy, enemyMax,
+      units: d, main, previous, heavy, playerMax, enemy: d.enemy, enemyMax,
       rules: { recover: false, defend: false, pursue: false },
     };
     const decision = autoDecision(options.map(o => o.choice), d.hp, strategy, remaining, undefined, situation);

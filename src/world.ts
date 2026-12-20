@@ -98,6 +98,7 @@ import { combatSense } from "./spirit";
 import { equipmentControl, artifactReady } from "./equipment";
 import { writePersonalNote, validPersonalNote, type PersonalNote, type PersonalNoteCommand } from "./journal/personal-note";
 import { SAVE_VERSION } from './save-version';
+import { validOriginRoad } from "./origin-road/window";
 import { validChronicle, type ProofChronicle } from "./proof-chronicle/state";
 import { awayMonths, proofRitualError, runChronicle, type ChronicleAction } from "./proof-chronicle/rules";
 import { captureChronicle, deliverChronicleEchoes } from "./proof-chronicle/settlement";
@@ -122,7 +123,8 @@ import { freshSecretPact, validSecretPact, upgradeSecretPact, pactActivity, type
 import { runPact, type PactAction } from "./secret-pact/rules";
 import { freshRecognition, validRecognition, type Recognition } from "./recognition/state";
 import { runRecognition, type RecognitionAction } from "./recognition/rules";
-import { cultivationMonth, incidentalQiGain } from "./progression";
+import { cultivationMonth, incidentalPractice } from "./progression";
+import { spiritArray } from "./progression/spirit-array";
 import { freshHeroine } from "./foundation-journey/heroine";
 import { foundationCap, foundationBlock, freshFoundationGrowth } from "./foundation-journey/growth-state";
 import { foundationRetreat, type FoundationRetreatGoal } from "./foundation-journey/middle-retreat";
@@ -342,6 +344,7 @@ export interface State extends Omit<chapter.State, "version"> {
 }
 type AdvanceCommand = Extract<chapter.Command, { type: "advance" }> & {
   until?: FoundationRetreatGoal | GoldenRetreatGoal;
+  spiritArray?: true;
 };
 export type Command =
   | PersonalNoteCommand
@@ -791,6 +794,24 @@ function normalize(n: State, old: State) {
 function workshopMonth(s: State, label = "开炉筹备"): State {
   return normalize(lift(chapter.travelMonth(base(s), label), structuredClone(s.journey), structuredClone(s.social), structuredClone(s.adventure)), s);
 }
+// The caller owns a single deep copy for the entire retreat. Snapshot the
+// changing calendar/experience branches needed by the previous-month checks.
+function retreatMonth(old: State) {
+  const n = {
+    ...old,
+    outerSea: { ...old.outerSea },
+    sectContest: { ...old.sectContest },
+    foundationJourney: { ...old.foundationJourney },
+    nascentJourney: { ...old.nascentJourney },
+  };
+  chapter.livingRetreatMonth(n);
+  if (n.realm) log(n, n.realm === 3 ? "静室养婴耗时一月，寿元随之流逝。" : "行路准备耗时一月，寿元随之流逝。");
+  updateSeaCalendar(n);
+  updateContestCalendar(n);
+  settleFriendJourney(old, n);
+  settleWorldEvolution(old, n);
+  return n;
+}
 export function dispatch(input: State, c: Command): State {
   if (c.type === "personalNote") return writePersonalNote(input, c);
   const next = dispatchCommand(input, c);
@@ -1003,14 +1024,22 @@ function dispatchCommand(input: State, c: Command): State {
     ].includes(c.type)
   ) {
     if (c.type === "advance") {
+      if (input.pending || input.status !== "alive") return input;
       const command = c;
+      if (command.spiritArray !== undefined &&
+          (command.spiritArray !== true || command.activity !== "cultivate" || command.until !== undefined))
+        return input;
+      const array = command.spiritArray ? spiritArray(input) : null;
+      if (array && ((!input.realm && !input.qiJourney.cultivation.middle) ||
+          command.months > array.affordable || command.months >= input.limit - input.age))
+        return input;
       const goal = command.until;
       const foundationPlan = command.activity === "cultivate" && (goal === "foundationMiddle" || goal === "foundationLate")
         ? foundationRetreat(input, goal) : null;
       const planned = goal && goal !== "foundationMiddle" && goal !== "foundationLate" && command.activity === "cultivate"
         ? goldenRetreat(input, goal) : foundationPlan;
       const monthLimit = command.until === undefined
-        ? (command.activity === "cultivate" ? 120 : 12)
+        ? (command.activity === "cultivate" ? (input.realm === 3 ? 600 : 120) : 12)
         : planned && !planned.error ? planned.batchMonths : 0;
       if (
         !Number.isInteger(command.months) ||
@@ -1021,39 +1050,38 @@ function dispatchCommand(input: State, c: Command): State {
       let n = input;
       for (let i = 0; i < command.months; i++) {
         if (actionError(n, command.activity)) break;
-        const b = base(n);
         if (
           n.realm === 1 &&
           command.activity === "cultivate" &&
           n.foundationJourney.cultivation >= foundationCap(n)
         )
           break;
-        const result =
-          n.realm >= 1 && command.activity === "cultivate"
+        const old = n;
+        if (command.activity === "cultivate" && n.age + 1 < n.limit) {
+          n = retreatMonth(n === input ? structuredClone(input) : n);
+        } else {
+          const b = base(n);
+          const result = n.realm >= 1 && command.activity === "cultivate"
             ? chapter.travelMonth(b, n.realm === 3 ? "静室养婴" : undefined)
             : chapter.dispatch(b, { ...command, id: c.id, months: 1 }, true);
-        if (result === b) break;
-        const old = n;
-        n = normalize(
-          lift(
-            result,
-            structuredClone(n.journey),
-            structuredClone(n.social),
-            structuredClone(n.adventure),
-          ),
-          n,
-        );
+          if (result === b) break;
+          n = normalize(lift(result, structuredClone(n.journey), structuredClone(n.social), structuredClone(n.adventure)), n);
+        }
         if (n.status === "alive") {
           const a = command.activity;
-          const cultivation = a === "cultivate" && n.realm < 3 ? cultivationMonth({ ...n, qi: old.qi }) : null;
+          if (array) n.stones -= array.cost;
+          const cultivation = a === "cultivate" && n.realm < 3 ? cultivationMonth(n, array?.bonus) : null;
           if (cultivation) n.cultivationRemainder = cultivation.remainder;
           if (n.realm === 0 && cultivation)
             n.qi = Math.min(qiCap(n), old.qi + cultivation.gain);
-          if (n.realm === 0 && a !== "cultivate")
-            n.qi = Math.min(qiCap(n), old.qi + incidentalQiGain(old, a));
+          if (n.realm === 0 && a !== "cultivate") {
+            const incidental = incidentalPractice({ ...old, age: n.age }, a);
+            n.cultivationRemainder = incidental.remainder;
+            n.qi = Math.min(qiCap(n), old.qi + incidental.gain);
+          }
           if (n.realm === 3 && a === "cultivate") {
             const g = old.nascentJourney.growth;
-            n.nascentJourney.growth = nascentPracticeMonth(g, nascentBaseGain(old, g.cultivation), lifeEfficiency(n));
+            n.nascentJourney.growth = nascentPracticeMonth(g, nascentBaseGain(old, g.cultivation), lifeEfficiency(n) * (1 + (array?.bonus ?? 0) / 100));
           }
           const techniqueEffect = techniqueActivityEffect(n, a);
           n.herbs += techniqueEffect.herbs;
@@ -1106,13 +1134,15 @@ function dispatchCommand(input: State, c: Command): State {
           if (n.realm === 3 && a === "cultivate") {
             const gain = n.nascentJourney.growth.cultivation - old.nascentJourney.growth.cultivation;
             values.push(gain ? `婴元 +${gain}` : "婴元渐积");
+          } else if (cultivation && !cultivation.gain) {
+            values.push("修为渐积");
           }
           const entry = prefix
             ? n.log.find(
                 (l) => l.month === n.month && l.text.startsWith(prefix),
               )
             : null;
-          const actual = `${queueActions[a]}：${values.join("、") || "属性未变"}。已计入功法效果。`;
+          const actual = `${array ? "聚灵阵 · " : ""}${queueActions[a]}：${values.join("、") || "属性未变"}。已计入功法效果。`;
           if (entry) entry.text = actual;
           else log(n, actual);
         }
@@ -1524,9 +1554,10 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: typeof SAVE_VERSION | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: typeof SAVE_VERSION | 121 | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
+  if (!validOriginRoad(x as State, version)) return false;
   if (version < 121 && hasBattleChoices(x as State)) return false;
   if (version < 120 && hasNewTreasuresOrTide(x as State)) return false;
   if (version < 119 && hasWonderFields(x as State)) return false;
@@ -1796,7 +1827,8 @@ function hasRiftFields(s:State) {
 }
 export function migrateSave(x:unknown):State {
   if (x && typeof x === "object" && "version" in x && typeof x.version === "number" &&
-      ((x.version<121 && hasBattleChoices(x as State)) ||
+      ((x.version<122 && Object.hasOwn((x as State).qiJourney ?? {}, "originRoad")) ||
+       (x.version<121 && hasBattleChoices(x as State)) ||
        (x.version<120 && hasNewTreasuresOrTide(x as State)) ||
        (x.version<119 && hasWonderFields(x as State)) ||
        (x.version<118 && hasRiftFields(x as State)) ||
@@ -1850,7 +1882,7 @@ export function migrateSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if (x && typeof x==="object" && "version" in x && (x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
+  if (x && typeof x==="object" && "version" in x && (x.version===121 || x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
     const next=repairShortLoopSave(structuredClone(x as State));
     if (!validWorldState(next,x.version)) throw new Error("旧存档损坏，原档未修改。");
     next.version=SAVE_VERSION;

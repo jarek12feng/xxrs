@@ -147,7 +147,7 @@ it("渡口赴约、阵前、分丹听见旧日乐句，独自取丹不借陆迟�
   const s = structuredClone(practice);
   const room = () => gameAudioScene(s, "", "听松山居", "qi");
   s.pending = { id: "1:120:departure", kind: "departure" };
-  expect(room()).toEqual({ music: "ferry-letter", ambient: "waterside" });
+  expect(room()).toEqual({ music: "green-stone", ambient: "waterside" });
   s.pending.kind = "crossing";
   expect(room().music).toBe("hollow-stone");
   s.pending.kind = "relic";

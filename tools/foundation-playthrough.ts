@@ -1,4 +1,5 @@
 import { proofAtRitual } from '../src/proof-chronicle/rules';
+import { arrayRetreat } from "../src/retreat";
 import {qiCultivationStep} from './qi-cultivation-policy';
 import { seekerStep } from './initiation-policy';
 import { qiNarrativeActive } from "../src/qi-journey/narrative";
@@ -99,7 +100,18 @@ export function foundationStep(
     return { type: "prepare", kind: "refine" };
   }
   if(s.foundation<12)return s.stones<8?{type:"advance",activity:"work",months:3}:{type:"prepare",kind:"retreat"};
-  if (s.qi < 360) return { type: "advance", activity: "cultivate", months: 12 };
+  // Recovering a lost attempt is a time-sensitive use for the stones left
+  // after replenishing the pill. Buy only the months we can actually use.
+  if (s.qi < 360 && s.foundationSetback) {
+    const q = arrayRetreat(s, "long", 360);
+    if (q.work && q.work + q.full.batchMonths < s.limit - s.age)
+      return { type:"advance", activity:"work", months:Math.min(12, q.work) };
+    if (q.plan.batchMonths)
+      return { type:"advance", activity:"cultivate", months:q.plan.batchMonths, spiritArray:true };
+  }
+  // After both gates the UI offers a ten-year retreat. The monthly clock
+  // still stops at 360, at a pending event or on the last living month.
+  if (s.qi < 360) return { type: "advance", activity: "cultivate", months: s.qi >= 240 ? 120 : 12 };
   if (proofAtRitual(s) === 'home') return { type: 'proofChronicle', action: { kind: 'home', choice: 'leaveHome' } };
   if (proofAtRitual(s) === 'waitHome') return { type: 'proofChronicle', action: { kind: 'waitHome' } };
   return { type: "break", pill: true };

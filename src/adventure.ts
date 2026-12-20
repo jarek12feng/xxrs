@@ -2,6 +2,7 @@ import { startRescue, rescueTurn, validRescue, type RescueBattle } from "./openi
 import type { CombatArt, Move } from "./combat";
 import { hasCultivationKit } from './initiation/rules';
 import { canRelayCord, rescueGrowth } from "./opening-combat/preparation";
+import { origins, forestPass } from "./origin";
 import { validAdventureV10 } from "./legacy-adventure-v10";
 import type { State } from "./world";
 import { freshRoad, type Road } from "./road";
@@ -44,6 +45,7 @@ export type AdventureAction =
   | "rush"
   | "traceBell"
   | "trail"
+  | "findPass"
   | "shortcut"
   | "signal"
   | "tighten"
@@ -115,13 +117,13 @@ export function validAdventure(a: Adventure) {
 export const rescueChoices = {
   roots: {
     title: "留下成株，守住药圃",
-    hint: "不领取额外灵草；留下成株养根留种，守祠妖修愿传授护根手法。山下伤者需等下一队送药。",
+    hint: "留种，向守祠妖修学护根。无额外灵草，山下伤者需等下一队送药。",
     echo: "守祠妖修把护根的绳结教给了你。药工说，山下伤者还要等另一队送药，但这片药圃来年仍会长。",
   },
   supplies: {
     title: "带回成株，先救眼前的人",
     hint: "灵草 4 株收入袋中，可炼丹或交付伤药。药圃歇一季，此行无缘学护根。",
-    deferredHint: "先送药下山。余下的四株由温蘅代存，领入道行装时交还。药圃歇一季，此行无缘学护根。",
+    deferredHint: "先救山下伤者。温蘅代存四株灵草，领行装时交还。药圃歇一季，此行无缘学护根。",
     echo: "温蘅收下带回的成株，先替渡口伤者敷药，再分出四株供你远行。药工答应来年回山补种，这一季药圃先空着。",
   },
 } as const;
@@ -189,6 +191,7 @@ export function adventureOptions(
     case "forest":
       return [
         { action: "trail", label: "循红绳寻找药工" },
+        { action: "findPass", label: "凭旧艺寻到山祠" },
         { action: "shortcut", label: "沿着脚印往坡上走" },
         ...(!a.ready && a.method === "none"
           ? [{ action: "traceBell" as const, label: "依石上三痕调息护体" }] : []),
@@ -256,7 +259,8 @@ export function runAdventure(
     case "inspect":
       a.clue = true;
       a.result =
-        "你揭开湿布，布上的青瘴粉便亮了一下。篓底压着药工用来认归路的红绳。你摸到篓口的结，绳尾塞在里面，打结的人得从外头伸手进去。";
+        "你揭开湿布，布上的青瘴粉便亮了一下。" + origins[s.path].clue +
+        "篓底压着药工用来认归路的红绳。你摸到篓口的结，绳尾塞在里面，打结的人得从外头伸手进去。";
       break;
     case "ask":
       a.result = ferryReply;
@@ -299,6 +303,14 @@ export function runAdventure(
       a.ready = true;
       a.result = "指尖沿石纹划到尽头，第三声铃才落。你缓缓吐尽胸中浊气，雾珠在袖外凝成了一圈。";
       break;
+    case "findPass": {
+      const pass = forestPass(s.path, a.ready);
+      if (!a.ready) a.method = pass.method;
+      a.ready = true;
+      a.step = "shrine";
+      a.result = pass.outcome + "守祠妖修正拿肩头扛着阵门，门里传出一声咳嗽。";
+      break;
+    }
     case "trail":
       a.step = "shrine";
       a.result =

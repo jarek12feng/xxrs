@@ -24,7 +24,10 @@ it("试剑后在阵口看见缺额，劳作只筹款，另行确认才扣费开�
     expect(work()?.disabled).toBe(true);
     busy.value = false;
     await nextTick();
-    expect(work()?.textContent).toContain("还差 " + (40 - start.stones) + " 枚灵石");
+    expect(enter().textContent).toContain("还差 " + (40 - start.stones) + " 枚");
+    expect(opening.textContent?.match(/还差/g)).toHaveLength(1);
+    expect(opening.querySelector(".array-terms")?.textContent).toContain("失利伤势 +1");
+    expect(host.querySelector<HTMLDetailsElement>(".array-notes")?.open).toBe(false);
     expect(host.textContent?.match(/劳作一月/g)).toHaveLength(1);
     work()!.click();
     await nextTick();

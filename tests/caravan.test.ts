@@ -6,6 +6,7 @@ import { foundationStep } from "../tools/foundation-playthrough";
 import { actionReceipt } from "../src/action-feedback";
 import { caravanAt, caravanVisit, springCord } from "../src/qi-journey/caravan";
 import { passagePlan } from "../src/qi-journey/passage";
+import { qiPower } from "../src/qi-journey/rules";
 import { gameAudioScene } from "../src/audio-scene";
 import { provideSceneScore } from "../src/presentation/scene-score";
 import QiJourneyPanel from "../src/qi-journey/QiJourneyPanel.vue";
@@ -67,7 +68,9 @@ it("交药留双结绳，同档重载、错峰抵达、过泉不另收药或时�
   expect(springCord(here)).toBe("knotted");
   expect(caravanAt(here.month).phase).toBe("home");
   const after=send(here,cross);
-  expect(after.qiJourney.duel?.hp).toBe(here.qiJourney.vigor+16);
+  const cap = qiPower(here).hp;
+  expect(passagePlan(here, "caravanCord", cap).recovery).toBe(16);
+  expect(after.qiJourney.duel?.hp).toBe(Math.min(cap, here.qiJourney.vigor+16));
   expect(after).toMatchObject({seed:here.seed,month:here.month,herbs:here.herbs,injury:here.injury});
   expect(after).toEqual(send(migrateSave(structuredClone(here)),cross));
   expect(send(after,cross)).toBe(after);

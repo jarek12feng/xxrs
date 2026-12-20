@@ -45,7 +45,7 @@ export const films = {
     cues: [[.4, "manuscript-fold"], [5.3, "water-drop"]],
   },
   farewell: {
-    title: "各赴前程", seconds: 9, music: "cinema-farewell",
+    title: "各赴前程", seconds: 9, music: "cinema-farewell", suMusic: "cinema-farewell-su",
     description: "彼此收妥行装，身影沿着各自的路渐行渐远。",
     cues: [[2.6, "manuscript-fold"], [5.1, "shore-footfall"], [6.15, "shore-footfall"]],
   },
@@ -79,10 +79,14 @@ export const films = {
     description: "天雷余光消散，金丹裂开，元婴升起，分念越过远山。",
     cues: [[.35, "stone-echo"], [5.8, "minor-break"], [7.3, "minor-break"], [9, "nascent-breakthrough"], [16, "ring-awaken"]],
   },
-} as const satisfies Record<string, { title: string; seconds: number; music: string; description: string; cues: readonly (readonly [number, SoundCue])[] }>;
+} as const satisfies Record<string, { title: string; seconds: number; music: string; suMusic?: string; description: string; cues: readonly (readonly [number, SoundCue])[] }>;
 export type CinemaKind = keyof typeof films;
-export type CinemaMusic = typeof films[CinemaKind]["music"];
-export type Screening = { kind: CinemaKind; bySteps?: boolean; years?: number; beforeSeated?: string; vowAttire?: "golden" | "nascent"; variant?: "cord" | "map" | "letter" | "dike"; promise?: "return" | "letters" };
+export type CinemaMusic = typeof films[CinemaKind]["music"] | typeof films.farewell.suMusic;
+export type Screening = { kind: CinemaKind; partner?: "su" | "yin"; bySteps?: boolean; years?: number; beforeSeated?: string; vowAttire?: "golden" | "nascent"; variant?: "cord" | "map" | "letter" | "dike"; promise?: "return" | "letters" };
+export function filmMusic(film: Screening): CinemaMusic {
+  return film.kind === "farewell" && (film.partner === "su" || film.variant === "dike")
+    ? films.farewell.suMusic : films[film.kind].music;
+}
 type Show = (screening: Screening, done?: () => void) => boolean;
 const cinemaKey: InjectionKey<Show> = Symbol("journey-cinema");
 export const useCinema = () => inject(cinemaKey, null);
@@ -107,11 +111,11 @@ export function provideCinema(stop: (score: CinemaMusic) => void, clock?: FilmCl
   provide(cinemaKey, show);
   provide(currentKey, active);
   function ready() {
-    if (active.value) score.value = films[active.value.kind].music;
+    if (active.value) score.value = filmMusic(active.value);
   }
   function finish() {
     if (!active.value) return;
-    stop(films[active.value.kind].music);
+    stop(filmMusic(active.value));
     score.value = undefined;
     active.value = undefined;
     const done = complete;

@@ -1,3 +1,4 @@
+import { withoutOriginRoad } from "./legacy-world";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import {
@@ -127,12 +128,12 @@ it.each(["spring", "breath", "blade"] as const)(
 
 it("旧档不可伪造或重复领奖，过境再试一合扫清旧敌也能护人", () => {
   const s = learn(migrateSave(late), "qiu");
-  expect(migrateSave({ ...s, version: 120 })).toEqual(s);
+  expect(migrateSave({ ...withoutOriginRoad(s), version: 120 })).toEqual(withoutOriginRoad(s));
   const x = bet(s, { foe: "qiu", goal: "escort", commits: [0], strokes: ["discern"] });
   expect(validState(x)).toBe(true);
   const a = x.qiJourney.shadows!.qiu!.vows![0]!;
   expect(a.turns).toBe(1);
-  expect(() => migrateSave({ ...x, version: 120 })).toThrow();
+  expect(() => migrateSave({ ...withoutOriginRoad(x), version: 120 })).toThrow();
   for (const vows of [
     [],
     [a, a],

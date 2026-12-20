@@ -315,6 +315,28 @@ it("短差收起不交还，读档后可从同一步续做", async () => {
   host.remove();
 });
 
+it("与郁青交谈时只在回复区看药车，收起后恢复现场喊声", async () => {
+  const host = document.createElement("div");
+  const act = vi.fn();
+  const app = createApp(RoadPanel, { game: { ...market(), herbs: 0, stones: 2 }, busy: false, onAct: act });
+  app.mount(host);
+  apps.push(app);
+  const call = () => host.querySelector('[aria-label="循着喊声看药车"]');
+  expect(call()).not.toBeNull();
+  host.querySelector<HTMLButtonElement>('[data-hotspot="person"]')!.click();
+  await nextTick();
+  expect(call()).toBeNull();
+  const buttons = [...host.querySelectorAll<HTMLButtonElement>(".conversation-dock button")];
+  expect(buttons.find(b => b.textContent?.includes("去看下坡的药车"))?.disabled).toBe(false);
+  const buy = buttons.find(b => b.textContent?.includes("就地购灵草"));
+  expect(buy?.disabled).toBe(true);
+  expect(buy?.textContent).toContain("还差 6 枚");
+  host.querySelector<HTMLButtonElement>(".leave-conversation")!.click();
+  await nextTick();
+  expect(call()).not.toBeNull();
+  expect(act).not.toHaveBeenCalled();
+});
+
 it("已带够四株药也能循声看车，查看不替玩家接差，办完不再拦路", async () => {
   const game = shallowRef({ ...market(), herbs: 4 });
   const host = document.createElement("div");

@@ -10,22 +10,22 @@ import late from "../docs/nascent-voyage-20261120/normal-late.json";
 it("uses normal works evidence, keeps late-stage combat rank and starts the new monthly rate", () => {
   const s = migrateSave(sample);
   const old = migrateSave(late);
-  expect(nascentBaseGain(s, 1800)).toBeCloseTo(2.448);
+  expect(nascentBaseGain(s, 1800)).toBeCloseTo(0.612, 3);
   expect(unityOutlook(s)).toMatchObject({method:"守灯续脉",returnRoute:"青嶂背水湾"});
   expect(realmStageLabel(s)).toBe("元婴后期");
   expect(cultivationStageIndex(s)).toBe(cultivationStageIndex(old));
   expect(minorAdvancement(old,s)).toBeUndefined();
   expect(nascentGateAction(s)).toBeNull();
-  expect(cultivationProjection(s)).toMatchObject({current:1800,target:2399,monthsToTarget:245});
+  expect(cultivationProjection(s)).toMatchObject({current:1800,target:2399,monthsToTarget:979});
   const next = dispatch(s,{type:"advance",activity:"cultivate",months:1,id:"unified-first-month"});
-  expect(next.nascentJourney.growth).toMatchObject({cultivation:1802,remainder:448});
+  expect(next.nascentJourney.growth).toMatchObject({cultivation:1800,remainder:612});
   expect(migrateSave(next)).toEqual(next);
 });
 
 it("stops at 2399 and does not confer completion or duplicate the work", () => {
   let s = migrateSave(sample);
-  for (let i = 0; i < 3; i++) s = dispatch(s,{type:"advance",activity:"cultivate",months:120,id:"unity-study-"+i});
-  expect(s.month).toBe(4650);
+  for (let i = 0; i < 2; i++) s = dispatch(s,{type:"advance",activity:"cultivate",months:600,id:"unity-study-"+i});
+  expect(s.month).toBe(5384);
   expect(s.nascentJourney.growth.cultivation).toBe(2399);
   expect(nascentBlock(s)).toContain("回古渡，照着上回记下的两盏灯熄灭的先后改好样图");
   expect(realmStageLabel(s)).toBe("元婴后期");

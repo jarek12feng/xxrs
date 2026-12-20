@@ -11,6 +11,7 @@ import {
   type AdventureAction,
   type Gender,
   type Path,
+  type Aptitude,
 } from "../src/core";
 type RescueChoice = "roots" | "supplies";
 const mistRoutes = checkpointCache<string>();
@@ -30,8 +31,9 @@ export function replayMistCheckpoint(
   gender: Gender = "male",
   stopAtPass = false,
   rescueChoice: RescueChoice = "supplies",
+  aptitude: Aptitude = "insightful",
 ) {
-  let s = createGame("雾海行者", path, seed, "insightful", gender),
+  let s = createGame("雾海行者", path, seed, aptitude, gender),
     id = 0;
   const send = (intent: Intent) => {
     if (++id > 500) throw new Error(`Checkpoint did not converge: ${JSON.stringify({intent,qi:s.qi,stones:s.stones,herbs:s.herbs,injury:s.injury,status:s.status,journey:s.qiJourney,main:s.journey.main,foundation:s.foundation,pending:s.pending})}`);

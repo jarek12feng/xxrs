@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import WoodenArrow from "../presentation/WoodenArrow.vue";
+import SceneShortcuts from "../presentation/SceneShortcuts.vue";
 import { guidanceNotes } from "../player-guidance";
 import AdmissionScene from "../initiation/AdmissionScene.vue";
 import LizhaoPanel from "../lizhao/LizhaoPanel.vue";
@@ -56,6 +57,13 @@ watch(() => props.game.qiJourney.narrative.initiation.kit, (kit,old) => { if(old
 watch(() => props.game.journey.learning.book, (book,old) => { if(book&&!old) preferred.value='practice'; });
 const chapters=computed(()=>storyChapters(props.game,props.showRoad).filter(item=>item.id!=='conclave'));
 const chapter=computed(()=>storyChapter(props.game,preferred.value,props.showRoad));
+const growthAtHome = computed(() => props.game.qi < 120 || props.game.qiJourney.gates === 2);
+const growthLabel = computed(() => {
+  const s = props.game;
+  if (!growthAtHome.value) return "查看炼气历练";
+  if (!s.qiJourney.cultivation.middle) return s.qi < 119 ? "回洞府积累灵息" : "回洞府贯通小周天";
+  return s.qiJourney.gates === 2 ? "回洞府筹备筑基" : "回洞府修行";
+});
 watch(chapter, value => emit('scene', value), { immediate: true });
 watch(chapter, value => { if (value !== 'sea') shorePerson.value=undefined; });
 const encounter=computed(()=>!!sceneOwner(props.game));
@@ -65,7 +73,7 @@ watch(() => encounter.value ? chapter.value : null, (owner) => {
  if (owner) preferred.value=owner;
 }, { immediate: true });
 watch([chapter, () => props.game], () => writeStoryPreference(props.game, chapter.value, localStorage), { immediate: true });
-function followGrowth(){ if(props.game.realm) { preferred.value=props.game.realm === 1 ? 'foundation' : props.game.realm === 3 ? 'nascent' : props.game.conclave.stage >= 2 ? 'nascent' : 'sea'; return; } if(props.game.qi < 120 || props.game.qiJourney.gates === 2) emit('cultivate'); else preferred.value='qi'; }
+function followGrowth(){ if(props.game.realm) { preferred.value=props.game.realm === 1 ? 'foundation' : props.game.realm === 3 ? 'nascent' : props.game.conclave.stage >= 2 ? 'nascent' : 'sea'; return; } if(growthAtHome.value) emit('cultivate'); else preferred.value='qi'; }
 function choose(id:string){if(!encounter.value&&!props.busy)preferred.value=id;}
 const storyLocation = ref<HTMLElement>();
 const foundationPanel = ref<InstanceType<typeof FoundationPanel>>();
@@ -102,8 +110,10 @@ defineExpose({ inspectQiSite, choose, travelMapOpen, openFoundationFlightLesson,
   <div ref="storyLocation" class="story-location" v-show="!travelRoute" :inert="!!travelRoute">
   <Teleport :to="navigationDock || 'body'" :disabled="!navigationDock">
   <nav v-if="chapters.length>1" v-show="!travelRoute" class="story-chapters" aria-label="查看已有行旅">
-   <button v-for="item in chapters" :key="item.id" :aria-pressed="chapter===item.id" :disabled="busy||encounter" @click="choose(item.id)">{{item.label}}</button>
-  <button v-if="!game.realm && game.journey.learning.book && !encounter && !['qi', 'practice', 'rewards'].includes(chapter)" class="growth-return" :disabled="busy" @click="followGrowth">修行目标 · {{ qiGoal(game) }} <WoodenArrow /></button>
+   <SceneShortcuts :grouped="!!navigationDock" :label="chapters.find(item => item.id === chapter)?.label ?? '切换行旅'">
+     <button v-for="item in chapters" :key="item.id" :aria-pressed="chapter===item.id" :disabled="busy||encounter" @click="choose(item.id)">{{item.label}}</button>
+   </SceneShortcuts>
+  <button v-if="!game.realm && game.journey.learning.book && !encounter && !['qi', 'practice', 'rewards'].includes(chapter)" class="growth-return" :title="qiGoal(game) ?? undefined" :disabled="busy" @click="followGrowth">{{ growthLabel }} <WoodenArrow /></button>
   </nav>
   </Teleport>
   <aside v-if="!encounter && guidanceNotes(game).length" class="known-guidance" aria-label="已知约期与行路"><p v-for="note in guidanceNotes(game)" :key="note">{{ note }}</p></aside>

@@ -15,6 +15,7 @@ import FieldLoadout from "../equipment/FieldLoadout.vue";
 import ArtifactScene from "../artifact-growth/ArtifactScene.vue";
 import GoldenRetreatPlan from "../growth-continuity/GoldenRetreatPlan.vue";
 import { nascentPreparation } from "./preparation";
+import { nascentRiteMonths } from "./state";
 import type { State, Intent } from "../core";
 import CovenantScene from "./CovenantScene.vue";
 import ThunderWorld from "./ThunderWorld.vue";
@@ -222,7 +223,7 @@ const autoThunder = computed(() => {
   if (!auto) return;
   const foe = thunderEncounter(b);
   return {
-    ...auto, turn: completedTurns.value + b.turn, player: b.hp, playerMax: b.maxHp,
+    ...auto, units: b, turn: completedTurns.value + b.turn, player: b.hp, playerMax: b.maxHp,
     roundLabel: b.kind === "tribulation" ? `第${b.wave + 1}重 · 第${b.turn + 1}合` : undefined,
     enemy: b.enemy, enemyMax: b.maxEnemy ?? foe.hp, enemyName: foe.name, tell: signal.tell+wickTell(props.game),
     mortal: b.kind === "tribulation" ? "三重天劫，气势耗尽即陨落。每重限十二合，气势与耗草延续。" : undefined,
@@ -422,7 +423,11 @@ const sceneImage = computed(() =>
           <small v-if="row.label.includes(' · ')" class="action-detail">{{ row.label.split(' · ').slice(1).join(' · ') }}</small>
           <small v-if="row.warning" :id="`thunder-risk-${index}`" class="lethal-warning">{{ row.warning }}</small>
           <small v-if="!n.thunder.battle" class="action-cost">{{ [row.months ? `${row.action.kind === 'begin' ? '入关准备 ' : ''}${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${formatStones(row.quote.stones)}` : '', row.quote.materialCount ? materialText(2, row.quote.materialCount) : row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>
+          <small v-if="row.quote.benefit" class="action-detail">{{ row.quote.benefit }}</small>
           <small v-if="row.error" class="action-error">{{ row.error }}</small>
+          <small v-else-if="['brew', 'land', 'protection', 'review', 'renewMarrow'].includes(row.action.kind) && game.limit - game.age - row.months <= nascentRiteMonths" class="action-error">
+            筹备后仅余寿{{ game.limit - game.age - row.months }}个月，凝婴至少须余寿{{ nascentRiteMonths + 1 }}个月。
+          </small>
         </article>
       </div>
     </component>

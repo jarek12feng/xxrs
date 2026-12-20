@@ -110,6 +110,6 @@ if __name__ == '__main__':
     ceremonies()
     flight(True)
     flight(False)
-    vows(True)
+    # Su Wanning's score is now rendered with the other cuts in story_films.py.
     vows(False)
     farewell()

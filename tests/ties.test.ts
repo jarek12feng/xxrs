@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { withoutShadows } from "./legacy-world";
+import { withoutOriginRoad, withoutShadows } from "./legacy-world";
 import "./rival-policy";
 import { socialConversation } from "../src/social-conversation";
 import { reading } from "../src/ties/story";
@@ -1218,7 +1218,7 @@ it("贺崇与阮芷问剑读回同一前招，联动仅在招式和出手相符�
     s.journey.relics.vial=1;
     s.qiJourney.traces=["wakeShard"];
     const after=trip(s,first);
-    expect(()=>migrateSave({...after,version:118})).toThrow();
+    expect(()=>migrateSave({...withoutOriginRoad(after),version:118})).toThrow();
     const reloaded=migrateSave(JSON.parse(JSON.stringify(after)));
     const intent={type:"nascentJourney",action:{kind:second,art:"swordRush"},id:"return-blade"} as const;
     const next=dispatch(reloaded,intent);

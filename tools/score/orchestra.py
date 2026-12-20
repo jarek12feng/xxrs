@@ -1,4 +1,4 @@
-"""Offline section synthesis and hall mix for the five grand scores."""
+"""Offline section synthesis and hall mix for both grand suites and their films."""
 from functools import lru_cache
 from pathlib import Path
 
@@ -53,10 +53,12 @@ class Hall(Score):
             tune = (1 + offset + vib + .0014 * np.sin(t * 5 + 3 * phase)
                     + slide * .057 * np.exp(-17*t))
             index = np.cumsum(tune, dtype='d') * (SIZE * freq / RATE) + rng.random()*SIZE
-            x = wave[index.astype(np.int64) & (SIZE-1)]
-            if section == 'flute' or i == 0:
-                air = .085 if section == 'flute' else .042
-                x += noise(rng, len(t), 920, 5900) * air * (1 + 2*np.exp(-23*t))
+            # Interpolate the desk oscillators. Keep the vibrato and bow motion
+            # but never layer continuous air noise over a sustained note.
+            base = index.astype(np.int64)
+            weight = (index - base).astype('f')
+            x = wave[base & (SIZE-1)]
+            x += weight * (wave[(base+1) & (SIZE-1)] - x)
             up = min(length * .45, attack * rng.uniform(.84, 1.2))
             down = min(.45, length * .33)
             env = np.minimum(1, t/up) * np.minimum(1, (length-t)/down)
@@ -72,11 +74,21 @@ class Hall(Score):
             (2.019, .29, 1.3), (2.73, .13, 2.5), (4.07, .09, 3.2), (5.13, .08, 6)])
         self.add(at, x*np.minimum(1, t*310), gain, -.23)
 
+    def swell(self, at, length, key, gain, rising, pan):
+        """A bowed octave and fifth can carry a crescendo without a wash of hiss."""
+        t = clock(length)
+        phase = TAU * 440 * 2**((key-69)/12) * t
+        shape = t/length if rising else 1-t/length
+        env = shape**2 * np.minimum(1, (1-shape)*length/.075)
+        x = np.sin(phase) + .68*np.sin(1.5*phase) + .46*np.sin(2.002*phase)
+        self.add(at, x*env, gain, pan)
+
     def cloud(self, at, power=1):
         self.drum(at, 51, power*.84)
-        self.mist(at, 2.8, power*.067, low=2800, high=12000, pan=.33)
+        # Open D/A resonance under the drum, with a short intake before the hit.
+        self.swell(at, 2.8, 38, power*.068, False, .33)
         if at > 1.4:
-            self.mist(at-1.38, 1.38, power*.045, True, 1200, 8200, -.32)
+            self.swell(at-1.38, 1.38, 50, power*.043, True, -.32)
 
     def pluck(self, at, key, level=.58, pan=-.26, speed=1):
         # Guzheng. Decouple the short nail attack from bridge resonance.
@@ -84,10 +96,10 @@ class Hall(Score):
         p = TAU * 440 * 2**((key-69)/12) * (t+.00045*(1-np.exp(-36*t)))
         x = sum(np.sin(p*i*(1 + .00016*i*i)) * (np.sin(i*.72)/i**1.17)
                 * np.exp(-t*speed*(1.24+.245*i+.048*i*i)) for i in range(1, 12))
-        x += self.rng.normal(size=len(t))*.062*np.exp(-123*t)
+        x += (.062*np.sin(5.13*p) + .038*np.sin(7.08*p))*np.exp(-123*t)
         self.add(at, x*np.minimum(1, t*380), level, pan)
 
-    def master(self, name, loop=False, directory=MASTERS):
+    def master(self, name, loop=False, directory=MASTERS, room=1.0):
         # Stereo hall: asymmetric early reflections plus a diffuse, darker late field.
         for side in range(2):
             t = clock(3.3)
@@ -95,7 +107,7 @@ class Hall(Score):
             ir *= .35 / np.linalg.norm(ir)
             for delay, g in [(.025, .19), (.047, .16), (.083, .115), (.123, .084)]:
                 ir[round((delay+side*.008)*RATE)] += g
-            self.audio[:, side] += fftconvolve(self.audio[:, side], ir)[:len(self.audio)]
+            self.audio[:, side] += room * fftconvolve(self.audio[:, side], ir)[:len(self.audio)]
         y = sosfilt(butter(2, 34, btype='highpass', fs=RATE, output='sos'), self.audio, axis=0)
         out = y[:self.frames]
         if loop:

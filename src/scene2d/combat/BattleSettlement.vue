@@ -6,6 +6,7 @@ import type { CombatSnapshot } from './sequence';
 import { styleResult, type BattleContribution } from './battle-contribution';
 import { formatStones } from '../../economy';
 import { blockRepeatedCommand } from './command-focus';
+import TurnReview from './TurnReview.vue';
 
 const props = defineProps<{ receipt: ActionReceipt & { gainsLabel?: string; breakdown?: string; contribution?: BattleContribution }; nextLabel: string; final?: CombatSnapshot }>();
 const emit = defineEmits<{ continue: [] }>();
@@ -19,12 +20,26 @@ const summary = computed(() => {
   const lead = props.receipt.escortDelivery?.text ?? notes.value.find(note => /[。！？]/.test(note)) ?? notes.value[0];
   return lead?.match(/^[^。！？]*[。！？]/)?.[0] ?? lead;
 });
-const details = computed(() => [
-  ...notes.value.filter(note => note !== summary.value),
+const details = computed(() => [...new Set([
+  ...notes.value,
   ...(props.receipt.payoff ?? []),
   ...(props.receipt.escortDelivery ? [props.receipt.escortDelivery.text] : []),
-]);
+].map(note => note.trim()).filter(note => note && note !== summary.value?.trim()))]);
 const changes = computed(() => props.receipt.changes.filter(change => change.before !== change.after));
+function revealTurns(event: Event) {
+  const section = event.currentTarget as HTMLDetailsElement;
+  const reading = section.parentElement;
+  if (!section.open || !reading) return;
+  // Only scroll the report. The scene and the continue button stay put.
+  const turns = section.querySelector<HTMLElement>(".turn-review");
+  if (turns && turns.getBoundingClientRect().bottom > reading.getBoundingClientRect().bottom)
+    reading.scrollTop += section.getBoundingClientRect().top - reading.getBoundingClientRect().top;
+  const strip = section.querySelector<HTMLElement>(".turn-order");
+  const selected = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+  if (strip && selected)
+    strip.scrollLeft += selected.getBoundingClientRect().left - strip.getBoundingClientRect().left
+      - (strip.clientWidth - selected.clientWidth) / 2;
+}
 function amount(label: string, value: number) {
   const size = label === '灵石' ? formatStones(Math.abs(value)) : Math.abs(value);
   return `${value < 0 ? '−' : '+'}${size}`;
@@ -49,6 +64,8 @@ onMounted(() => {
       <p v-if="final" class="battle-final-vitals">终局气势　你 {{ final.player }} · {{ final.enemyName }} {{ final.enemy }}</p>
       <div v-if="highlight" class="battle-highlight" aria-label="关键一合">
         <strong>{{ receipt.contribution?.resumed ? "续战" : "" }}第 {{ highlight.turn }} 合 · {{ highlight.name }}</strong>
+        <span v-if="highlight.reversal">抢先制胜，若用「{{ highlight.move }}」本合会落败</span>
+        <template v-else>
         <span>比同合{{ highlight.move }}</span>
         <span v-if="highlight.damage" :class="{ cost: highlight.damage < 0 }">{{ highlight.damage > 0 ? "多削势" : "少削势" }} {{ Math.abs(highlight.damage) }}</span>
         <template v-if="highlight.healing || highlight.remaining !== -highlight.incoming">
@@ -57,6 +74,7 @@ onMounted(() => {
         </template>
         <span v-else-if="highlight.incoming" :class="{ cost: highlight.incoming > 0 }">{{ highlight.incoming > 0 ? "多承伤" : "少承伤" }} {{ Math.abs(highlight.incoming) }}</span>
         <span v-if="highlight.herbs" :class="{ cost: highlight.herbs > 0 }">{{ highlight.herbs > 0 ? "多耗草" : "少耗草" }} {{ Math.abs(highlight.herbs) }}</span>
+        </template>
       </div>
       <p v-if="receipt.breakdown" class="battle-final-vitals">{{ receipt.breakdown }}</p>
       <div class="battle-gains">
@@ -72,11 +90,10 @@ onMounted(() => {
       </div>
       <p v-if="receipt.next" class="battle-next">{{ receipt.next }}</p>
       <GearReport v-if="gear" :gear="gear" :label="receipt.contribution?.resumed ? '续战器物战果' : '器物战果'" />
-      <details v-if="receipt.contribution" class="battle-contribution">
-        <summary>招式贡献 · {{ receipt.contribution.resumed ? '续战 ' : '' }}{{ receipt.contribution.turns }} 合 · 削势 {{ receipt.contribution.damage }}<span v-if="feature"> · {{ feature }}</span></summary>
-        <ol v-if="receipt.contribution.sequence && receipt.contribution.sequence.length > 1" aria-label="实际出招顺序" class="turn-order">
-          <li v-for="(step, i) in receipt.contribution.sequence" :key="i" :class="{ featured: highlight?.turn === i+1 }">{{ step.name }}</li>
-        </ol>
+      <details v-if="receipt.contribution" class="battle-contribution" @toggle="revealTurns">
+        <summary>{{ receipt.contribution.sequence?.length ? '逐合复盘' : '招式贡献' }} · {{ receipt.contribution.resumed ? '续战 ' : '' }}{{ receipt.contribution.turns }} 合 · 削势 {{ receipt.contribution.damage }}<span v-if="feature"> · {{ feature }}</span></summary>
+        <TurnReview v-if="receipt.contribution.sequence?.length" :steps="receipt.contribution.sequence"
+          :resumed="receipt.contribution.resumed" :highlight="highlight?.turn" />
         <p v-if="highlight?.healing">
           第 {{ highlight.turn }} 合与{{ highlight.move }}相比，<template v-if="highlight.incoming">承伤 {{ amount('承伤', highlight.incoming) }}，</template>回气 {{ amount('回气', highlight.healing) }}。
         </p>
@@ -110,6 +127,9 @@ onMounted(() => {
   background:linear-gradient(150deg,#35241f,#142420 65%);
   animation:settlement-fade .3s ease-out both;
 }
+@media (min-width: 960px) {
+  .battle-settlement { width: min(760px, 48vw, 94%); }
+}
 .battle-settlement[data-tone="neutral"] { border-top-color:#96a9a5; }
 .battle-highlight { display:flex; flex-wrap:wrap; gap:2px 12px; align-items:baseline; padding:6px 9px; font-size:14px; color:#9be5bf; background:linear-gradient(95deg,#43655160,transparent); font-variant-numeric:tabular-nums }
 .battle-highlight strong { color:#f4d699 }
@@ -142,9 +162,7 @@ onMounted(() => {
 .settlement-actions button { width:auto; padding:6px 15px; background:#d5bd85; color:#13241f; border:1px solid #e1cc9d; border-radius:4px; }
 .settlement-actions button:hover, .settlement-actions button:focus-visible { background:#edd5a0; color:#13241f; }
 .settlement-reading summary { cursor:pointer; color:#e1c992; }
-.turn-order { display:flex; flex-wrap:wrap; gap:3px 6px; margin:6px 0; padding:0; list-style:none; font-size:.9em; color:#c0d8cc }
-.turn-order li:not(:first-child)::before { content:"→"; margin-right:6px; color:#899e8f }
-.turn-order .featured { color:#ffdf9b; font-weight:600 }
+.battle-contribution > summary { padding-block: 4px; }
 @keyframes settlement-arrive { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
 @keyframes settlement-fade { from { opacity:0; } to { opacity:1; } }
 @keyframes result-line { from { transform:scaleX(0); } to { transform:scaleX(1); } }

@@ -122,7 +122,8 @@ describe("炼气修行整改的实际命令边界", () => {
       order: { product: "foundation", method: "commission" },
     });
     expect(s.pills).toBe(before.pills + 1);
-    expect(s.month - before.month).toBe(6);
+    expect(s.month - before.month).toBe(3);
+    expect(s.age - before.age).toBe(3);
     expect(s.qiJourney.cultivation.roots).toBe(0);
   });
   it.each(["herbs", "watch", "copy"] as const)(

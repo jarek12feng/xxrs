@@ -64,8 +64,8 @@ export function springRun(start: State, strategy: AutoStrategy | "read" | "strik
     const finisher = options.find(o => !o.category && o.forecast?.outcome === "win");
     const id = strategy === "strike" ? "strike" : strategy === "read" ? finisher?.id ?? tell
       : autoDecision(options, battle.hp, strategy, Math.min(game.herbs, limit - (initial - game.herbs)), undefined, {
-          rules: { defend: false, recover: false, pursue: false }, playerMax: qiPower(game).hp,
-          enemy: battle.enemy, enemyMax: foe.hp, heavy: tell === "guard", main: game.journey.main, previous: battle.effect,
+          units: battle, rules: { defend: false, recover: false, pursue: false }, playerMax: battle.maxHp ?? qiPower(game).hp,
+          enemy: battle.enemy, enemyMax: battle.maxEnemy ?? foe.hp, heavy: tell === "guard", main: game.journey.main, previous: battle.effect,
         })?.id;
     if (!id) break;
     const art = Object.hasOwn(combatArts, id) ? id as CombatArt : undefined;

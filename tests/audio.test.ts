@@ -130,6 +130,35 @@ it("shares mute and disposal across combat accents", async () => {
   expect(c.createOscillator).toHaveBeenCalledTimes(6);
 });
 
+it("标题、演出和行功不叠加程序底噪，离场恢复普通场景的环境声", async () => {
+  const { sound, c } = runtime();
+  sound.scene("moon", null, "grand-theme");
+  sound.settings(on);
+  await sound.unlock();
+  expect(c.createBufferSource).not.toHaveBeenCalled();
+  sound.scene("rain");
+  await Promise.resolve();
+  const bed = c.createBufferSource.mock.results[0]!.value;
+  sound.scene("rain", null, "cinema-grand-opening");
+  expect(bed.stop).toHaveBeenCalledOnce();
+  sound.hidden(true);
+  sound.hidden(false);
+  sound.settings({ ...on, ambience: .8 });
+  await Promise.resolve();
+  for (const cue of ["grand-thunder", "mist-lamp", "long-reunion", "cinema-vow-su",
+                     "cinema-farewell-su", "cinema-return", "cinema-stay", "cinema-teach",
+                     "cinema-coming-of-age", "bankside-lesson", "far-shore", "margin-answered",
+                     "bell-trail", "last-manuscript", "sky-reply"] as const) {
+    sound.scene("mist", null, cue);
+    await Promise.resolve();
+  }
+  expect(c.createBufferSource).toHaveBeenCalledTimes(1);
+  sound.scene("warm");
+  await Promise.resolve();
+  expect(c.createBufferSource).toHaveBeenCalledTimes(2);
+  sound.dispose();
+});
+
 it("file ambience replaces procedural noise, survives scene switches, and stops on mute", async () => {
   vi.useFakeTimers();
   const audios: {
@@ -164,7 +193,7 @@ it("file ambience replaces procedural noise, survives scene switches, and stops 
   };
   const { sound, c } = runtime(files);
   try {
-    sound.scene("rain", "waterside");
+    sound.scene("rain", "waterside", "grand-assembly");
     sound.settings(on);
     expect(audios).toHaveLength(0);
     await sound.unlock();

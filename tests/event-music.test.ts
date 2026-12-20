@@ -19,6 +19,7 @@ it("新配乐及过场均有可定位的 Ogg，最后一帧随镜头结束", () 
   for (const cue of [
     ...Object.keys(eventScores),
     ...Object.values(films).map((f) => f.music),
+    films.farewell.suMusic,
     "sword-lesson",
     "first-sword-flight",
   ]) {
@@ -31,6 +32,7 @@ it("新配乐及过场均有可定位的 Ogg，最后一帧随镜头结束", () 
   }
   for (const film of Object.values(films))
     expect(durations.get(film.music), film.music).toBeCloseTo(film.seconds, 2);
+  expect(durations.get(films.farewell.suMusic)).toBe(films.farewell.seconds);
   expect(durations.get("sword-lesson")).toBe(15);
   expect(durations.get("first-orbit")).toBeCloseTo(3.6);
   expect(durations.get("honoured-guests")).toBeCloseTo(7.2);
@@ -156,20 +158,20 @@ it("先听家乡药包的曲子，起铃后才入疑踪，雾林到阵门不断�
   act("inspect");
   expect(actionSound(beforeInspect, s, { type: "adventure", action: "inspect" })).toBe("wet-wicker");
   act("depart");
-  expect(score()).toBe("home");
+  expect(score()).toBe("herb-lamplight");
   act("depart");
-  expect(score()).toBe("hollow-stone");
+  expect(score()).toBe("bell-trail");
   act("traceBell");
   act("trail");
   expect(s.adventure.step).toBe("shrine");
-  expect(score()).toBe("hollow-stone");
+  expect(score()).toBe("bell-trail");
   const gate = s;
   act("confront");
   expect(score()).toBe("crossing-blades");
   s = gate;
   act("challenge");
   expect(s.adventure.step).toBe("home");
-  expect(score()).toBe("return");
+  expect(score()).toBe("basket-home");
 });
 
 it("小周天在静室行功，收功后读完对照才听到山下车铃，不盖住实际交锋", () => {

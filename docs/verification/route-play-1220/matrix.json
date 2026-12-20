@@ -1,0 +1,510 @@
+{
+ "out": [
+  {
+   "apt": "insightful",
+   "lev": 4,
+   "opponent": 47,
+   "p": {
+    "correct": true,
+    "damage": 57,
+    "incoming": 0,
+    "healing": 0,
+    "herbs": 0,
+    "art": "swordRush",
+    "note": "剑经抢攻，伤害 +8，未击倒时承伤 +2。追风连剑：两道剑光追入空隙，收势更迟。剑意助招，伤害 +1。借扫尾的回劲逼近鳞缝，伤害 +4、护甲 +5。",
+    "effects": [],
+    "counterRisk": false
+   }
+  },
+  {
+   "apt": "insightful",
+   "lev": 8,
+   "opponent": 45,
+   "p": {
+    "correct": true,
+    "damage": 59,
+    "incoming": 0,
+    "healing": 0,
+    "herbs": 0,
+    "art": "swordRush",
+    "note": "剑经抢攻，伤害 +8，未击倒时承伤 +2。追风连剑：两道剑光追入空隙，收势更迟。剑意助招，伤害 +2。借扫尾的回劲逼近鳞缝，伤害 +4、护甲 +5。",
+    "effects": [],
+    "counterRisk": false
+   }
+  },
+  {
+   "apt": "insightful",
+   "lev": 12,
+   "opponent": 43,
+   "p": {
+    "correct": true,
+    "damage": 61,
+    "incoming": 0,
+    "healing": 0,
+    "herbs": 0,
+    "art": "swordRush",
+    "note": "剑经抢攻，伤害 +8，未击倒时承伤 +2。追风连剑：两道剑光追入空隙，收势更迟。剑意助招，伤害 +3。借扫尾的回劲逼近鳞缝，伤害 +4、护甲 +5。",
+    "effects": [],
+    "counterRisk": false
+   }
+  },
+  {
+   "apt": "sturdy",
+   "lev": 4,
+   "opponent": 47,
+   "p": {
+    "correct": true,
+    "damage": 57,
+    "incoming": 0,
+    "healing": 0,
+    "herbs": 0,
+    "art": "swordRush",
+    "note": "剑经抢攻，伤害 +8，未击倒时承伤 +2。追风连剑：两道剑光追入空隙，收势更迟。剑意助招，伤害 +1。借扫尾的回劲逼近鳞缝，伤害 +4、护甲 +5。",
+    "effects": [],
+    "counterRisk": false
+   }
+  },
+  {
+   "apt": "sturdy",
+   "lev": 8,
+   "opponent": 45,
+   "p": {
+    "correct": true,
+    "damage": 59,
+    "incoming": 0,
+    "healing": 0,
+    "herbs": 0,
+    "art": "swordRush",
+    "note": "剑经抢攻，伤害 +8，未击倒时承伤 +2。追风连剑：两道剑光追入空隙，收势更迟。剑意助招，伤害 +2。借扫尾的回劲逼近鳞缝，伤害 +4、护甲 +5。",
+    "effects": [],
+    "counterRisk": false
+   }
+  },
+  {
+   "apt": "sturdy",
+   "lev": 12,
+   "opponent": 43,
+   "p": {
+    "correct": true,
+    "damage": 61,
+    "incoming": 0,
+    "healing": 0,
+    "herbs": 0,
+    "art": "swordRush",
+    "note": "剑经抢攻，伤害 +8，未击倒时承伤 +2。追风连剑：两道剑光追入空隙，收势更迟。剑意助招，伤害 +3。借扫尾的回劲逼近鳞缝，伤害 +4、护甲 +5。",
+    "effects": [],
+    "counterRisk": false
+   }
+  },
+  {
+   "apt": "perceptive",
+   "lev": 4,
+   "opponent": 45,
+   "p": {
+    "correct": true,
+    "damage": 58,
+    "incoming": 0,
+    "healing": 0,
+    "herbs": 0,
+    "art": "swordRush",
+    "note": "剑经抢攻，伤害 +8，未击倒时承伤 +2。追风连剑：两道剑光追入空隙，收势更迟。剑意助招，伤害 +1。借扫尾的回劲逼近鳞缝，伤害 +4、护甲 +5。",
+    "effects": [],
+    "counterRisk": false
+   }
+  },
+  {
+   "apt": "perceptive",
+   "lev": 8,
+   "opponent": 43,
+   "p": {
+    "correct": true,
+    "damage": 60,
+    "incoming": 0,
+    "healing": 0,
+    "herbs": 0,
+    "art": "swordRush",
+    "note": "剑经抢攻，伤害 +8，未击倒时承伤 +2。追风连剑：两道剑光追入空隙，收势更迟。剑意助招，伤害 +2。借扫尾的回劲逼近鳞缝，伤害 +4、护甲 +5。",
+    "effects": [],
+    "counterRisk": false
+   }
+  },
+  {
+   "apt": "perceptive",
+   "lev": 12,
+   "opponent": 41,
+   "p": {
+    "correct": true,
+    "damage": 63,
+    "incoming": 0,
+    "healing": 0,
+    "herbs": 0,
+    "art": "swordRush",
+    "note": "剑经抢攻，伤害 +8，未击倒时承伤 +2。追风连剑：两道剑光追入空隙，收势更迟。剑意助招，伤害 +3。借扫尾的回劲逼近鳞缝，伤害 +4、护甲 +5。",
+    "effects": [],
+    "counterRisk": false
+   }
+  }
+ ],
+ "opts": [
+  {
+   "role": "wood",
+   "j": 0,
+   "rows": [
+    [
+     0,
+     "win",
+     3,
+     0,
+     48,
+     "discern,strike,strike"
+    ],
+    [
+     1,
+     "win",
+     3,
+     1,
+     67,
+     "discern,guard,strike"
+    ],
+    [
+     3,
+     "win",
+     3,
+     1,
+     67,
+     "discern,guard,strike"
+    ]
+   ]
+  },
+  {
+   "role": "wood",
+   "j": 1,
+   "rows": [
+    [
+     0,
+     "win",
+     4,
+     0,
+     41,
+     "discern,discern,discern,guard"
+    ],
+    [
+     1,
+     "win",
+     4,
+     1,
+     58,
+     "guard,releaseEdge,discern,guard"
+    ],
+    [
+     3,
+     "win",
+     4,
+     1,
+     58,
+     "guard,releaseEdge,discern,guard"
+    ]
+   ]
+  },
+  {
+   "role": "wood",
+   "j": 2,
+   "rows": [
+    [
+     0,
+     "win",
+     5,
+     0,
+     31,
+     "discern,strike,discern,bankEdge,strike"
+    ],
+    [
+     1,
+     "win",
+     5,
+     1,
+     34,
+     "discern,strike,discern,guard,strike"
+    ],
+    [
+     3,
+     "win",
+     5,
+     1,
+     34,
+     "discern,strike,discern,guard,strike"
+    ]
+   ]
+  },
+  {
+   "role": "wood",
+   "j": 3,
+   "rows": [
+    [
+     0,
+     "win",
+     5,
+     0,
+     51,
+     "discern,discern,strike,shedForce,guard"
+    ],
+    [
+     1,
+     "win",
+     4,
+     1,
+     72,
+     "discern,guard,releaseEdge,guard"
+    ],
+    [
+     3,
+     "win",
+     4,
+     1,
+     72,
+     "discern,guard,releaseEdge,guard"
+    ]
+   ]
+  },
+  {
+   "role": "wood",
+   "j": 4,
+   "rows": [
+    [
+     0,
+     "win",
+     5,
+     0,
+     46,
+     "discern,strike,strike,discern,guard"
+    ],
+    [
+     1,
+     "win",
+     5,
+     1,
+     57,
+     "discern,strike,guard,strike,guard"
+    ],
+    [
+     3,
+     "win",
+     5,
+     1,
+     57,
+     "discern,strike,guard,strike,guard"
+    ]
+   ]
+  },
+  {
+   "role": "wood",
+   "j": 5,
+   "rows": [
+    [
+     0,
+     "win",
+     7,
+     0,
+     24,
+     "discern,strike,strike,shedForce,releaseEdge,discern,guard"
+    ],
+    [
+     1,
+     "win",
+     7,
+     1,
+     36,
+     "guard,strike,strike,shedForce,releaseEdge,discern,guard"
+    ],
+    [
+     3,
+     "win",
+     6,
+     2,
+     49,
+     "guard,strike,strike,guard,releaseEdge,discern"
+    ]
+   ]
+  },
+  {
+   "role": "sword",
+   "j": 0,
+   "rows": [
+    [
+     0,
+     "win",
+     2,
+     0,
+     48,
+     "discern,swordRush"
+    ],
+    [
+     1,
+     "win",
+     2,
+     0,
+     48,
+     "discern,swordRush"
+    ],
+    [
+     3,
+     "win",
+     2,
+     0,
+     48,
+     "discern,swordRush"
+    ]
+   ]
+  },
+  {
+   "role": "sword",
+   "j": 1,
+   "rows": [
+    [
+     0,
+     "win",
+     2,
+     0,
+     47,
+     "guard,swordRush"
+    ],
+    [
+     1,
+     "win",
+     2,
+     0,
+     47,
+     "guard,swordRush"
+    ],
+    [
+     3,
+     "win",
+     2,
+     0,
+     47,
+     "guard,swordRush"
+    ]
+   ]
+  },
+  {
+   "role": "sword",
+   "j": 2,
+   "rows": [
+    [
+     0,
+     "win",
+     3,
+     0,
+     28,
+     "discern,guard,swordRush"
+    ],
+    [
+     1,
+     "win",
+     3,
+     0,
+     28,
+     "discern,guard,swordRush"
+    ],
+    [
+     3,
+     "win",
+     3,
+     0,
+     28,
+     "discern,guard,swordRush"
+    ]
+   ]
+  },
+  {
+   "role": "sword",
+   "j": 3,
+   "rows": [
+    [
+     0,
+     "win",
+     3,
+     0,
+     40,
+     "discern,swordRush,guard"
+    ],
+    [
+     1,
+     "win",
+     3,
+     0,
+     40,
+     "discern,swordRush,guard"
+    ],
+    [
+     3,
+     "win",
+     3,
+     0,
+     40,
+     "discern,swordRush,guard"
+    ]
+   ]
+  },
+  {
+   "role": "sword",
+   "j": 4,
+   "rows": [
+    [
+     0,
+     "win",
+     3,
+     0,
+     42,
+     "discern,swordRush,guard"
+    ],
+    [
+     1,
+     "win",
+     3,
+     0,
+     42,
+     "discern,swordRush,guard"
+    ],
+    [
+     3,
+     "win",
+     3,
+     0,
+     42,
+     "discern,swordRush,guard"
+    ]
+   ]
+  },
+  {
+   "role": "sword",
+   "j": 5,
+   "rows": [
+    [
+     0,
+     "win",
+     4,
+     0,
+     31,
+     "guard,discern,swordRush,guard"
+    ],
+    [
+     1,
+     "win",
+     4,
+     0,
+     31,
+     "guard,discern,swordRush,guard"
+    ],
+    [
+     3,
+     "win",
+     4,
+     0,
+     31,
+     "guard,discern,swordRush,guard"
+    ]
+   ]
+  }
+ ]
+}

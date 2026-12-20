@@ -12,6 +12,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import type { State, Intent } from "../core";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { heroArt } from "../presentation/art";
+import { useSceneScore } from "../presentation/scene-score";
 import { goldenStoryQuote } from "../golden-story/rules";
 import { reunionDialogue, reunionGreeting, reunionRuler } from './dialogue';
 import {
@@ -49,6 +50,11 @@ const present = computed(
     !["none", "invited", "departed"].includes(r.value.stage),
 );
 const greeting = ref<'knot' | 'ruler' | null>(r.value.stage === 'met' ? 'knot' : null);
+// Reopening the dike can show the greeting again, but only a new meeting earns the score.
+const newMeeting = ref(false);
+useSceneScore(() => newMeeting.value && greeting.value && present.value
+  ? { chapter: "sea", music: "long-reunion", dialogue: true }
+  : undefined);
 const greetingButton = ref<HTMLButtonElement>();
 const rulerLine = ref<HTMLElement>();
 async function loosenKnot() {
@@ -64,6 +70,7 @@ watch(() => props.game, (game, previous) => {
   if (current.last !== earlier.last) signalFeedback.value = "";
   if (current.mistakes > earlier.mistakes && signal.value) signalFeedback.value = current.last;
   if (stage === before) return;
+  newMeeting.value = before === 'invited' && stage === 'met';
   greeting.value = stage === 'met' ? 'knot' : null;
   if (signal.value && selected.value === 'rope') select('rope');
   if (stage === 'met') {

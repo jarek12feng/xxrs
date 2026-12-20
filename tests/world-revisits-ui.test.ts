@@ -59,6 +59,42 @@ it("古渡旧图为独立现场对象，选择只读、补给扣款且不跳转�
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
 });
 
+it("涨潮后点船看货，切到旧图不交易，开舱买料原位更新，船走后不留购买键", async () => {
+  const game = shallowRef(conclaveCheckpoint());
+  const { closes, edition } = tideSchedule(game.value.month);
+  const iron = edition % 2 === 0;
+  function workTo(target: number) {
+    while (game.value.month < target) {
+      const before = game.value;
+      game.value = dispatch(before, { type: "advance", activity: "work",
+        months: Math.min(12, target - before.month), id: "to-dock-" + before.month });
+      expect(game.value.month).toBeGreaterThan(before.month);
+    }
+  }
+  workTo(closes);
+  const before = game.value;
+  app = createApp({ render: () => h(SeaPanel, {
+    game: game.value, busy: false, onAct: (intent: Intent) => {
+      game.value = dispatch(game.value, { ...intent, id: "cargo-purchase" });
+    },
+  }) });
+  app.mount(document.body.appendChild(document.createElement("div")));
+  expect(document.querySelector('[data-hotspot="revisit"] .catch-boat')).toBeTruthy();
+  await click("潮图留下的去路");
+  await click("旧图与药船");
+  expect(document.querySelector(".boat-board")).toBeNull();
+  await click("收潮船讯");
+  expect(game.value).toBe(before);
+  await click(iron ? "购玄铁料" : "购灵草");
+  expect(game.value.stones).toBe(before.stones - (iron ? 12 : 10));
+  expect(document.querySelector(".boat-board")?.textContent).toContain(
+    iron ? "现有玄铁料 " + game.value.workshop.iron : "现有灵草 " + game.value.herbs);
+  workTo(closes + 24);
+  await nextTick();
+  expect(document.querySelector(".catch-boat, .boat-board button")).toBeNull();
+  expect(document.querySelector(".boat-board")?.textContent).toContain("运往别处");
+});
+
 it("药庄在旧工单上可交一次药材，买草不代交单，读档不会重领", async () => {
   const start = estateRevisitCheckpoint("careful");
   start.herbs = 0;

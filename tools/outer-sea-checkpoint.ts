@@ -12,7 +12,7 @@ import { goldenExchange } from "../src/golden-core/rules";
 import { checkpointCache } from "./checkpoint-cache";
 import type { CheckpointTechnique } from "./foundation-journey-checkpoint";
 
-const outerSeaStates = checkpointCache<CheckpointTechnique>();
+const outerSeaStates = checkpointCache<string>();
 
 export function seaPlayer(initial: State) {
   let s = initial,
@@ -50,12 +50,12 @@ export function seaPlayer(initial: State) {
     herbs,
   };
 }
-export function outerSeaCheckpoint(main: CheckpointTechnique = "spring") {
-  return outerSeaStates(main, () => earnOuterSea(main));
+export function outerSeaCheckpoint(main: CheckpointTechnique = "spring", useArray = false) {
+  return outerSeaStates(`${main}:${useArray}`, () => earnOuterSea(main, useArray));
 }
 
-function earnOuterSea(main: CheckpointTechnique) {
-  const p = seaPlayer(condensationCheckpoint(main));
+function earnOuterSea(main: CheckpointTechnique, useArray: boolean) {
+  const p = seaPlayer(condensationCheckpoint(main, "male", useArray));
   p.work(12);
   p.herbs(10);
   p.send({ type: "goldenCore", action: { kind: "prepare" } });

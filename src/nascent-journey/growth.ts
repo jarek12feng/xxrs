@@ -14,7 +14,8 @@ export interface NascentGrowth {
 
 export const freshNascentGrowth = (): NascentGrowth => ({ cultivation: 0, remainder: 0, insight: 0 });
 export const nascentThresholds = [600, 1200, 1800, 2400] as const;
-const monthlyRates = [1, 1.2, 1.5, 1.8] as const;
+// Evidence awards remain absolute. Visiting the world now saves decades of retreat.
+const monthlyRates = [0.25, 0.3, 0.375, 0.45] as const;
 
 function nascentBand(cultivation: number) {
   return Math.min(3, Math.floor(cultivation / 600));

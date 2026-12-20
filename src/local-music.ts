@@ -1,4 +1,4 @@
-import { battleScores, eventScores, revealScores } from "./presentation/event-music";
+import { battleScores, eventScores, revealScores, storyFilms } from "./presentation/event-music";
 import { endingScores } from "./nascent-journey/ending-sound-cues";
 import { foundationMusic, travelMusic, grandScores, audioUrl } from "./foundation-audio";
 // Original file score, loaded after app mount; mute/gesture/visibility gates apply.
@@ -7,20 +7,16 @@ export const musicNames = {
   ...grandScores,
   "cloud-prologue": "云门一瞥 · 药舟",
   "herb-ferry": "听松初雨 · 药乡来客",
-  "cinema-coming-of-age": "溪边照影 · 十八岁",
   "cinema-foundation": "尘浮 · 筑基",
   "cinema-golden": "烛倾 · 凝丹",
   "cinema-wall": "云开 · 初见外海",
   "cinema-nascent": "听涛 · 雷尽婴成",
   "cinema-gate": "天门重现 · 回望药舟",
-  "cinema-stay": "人间灯火 · 留界",
-  "cinema-teach": "卷上新痕 · 传法",
   "cinema-ascend": "门前泥印 · 飞升",
   "cinema-well": "井底回音 · 遗府",
   "cinema-vow": "灯下之约 · 结契",
-  "cinema-vow-su": "江灯相依 · 苏婉宁",
-  "cinema-return": "老根新枝 · 药乡",
   "cinema-farewell": "各赴前程 · 别曲",
+  ...storyFilms,
   ...foundationMusic,
   ...travelMusic,
   ...endingScores,

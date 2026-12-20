@@ -253,7 +253,7 @@ function record(s: State, text: string, kind = "story") {
   s.log.unshift({ month: s.month, text, kind });
   s.log = s.log.slice(0, 180);
 }
-function decision(s: State, kind: Decision) {
+function decision(s: Omit<State, "version">, kind: Decision) {
   s.pending = { id: `${s.life}:${s.month}:${kind}`, kind };
 }
 export function canGather(s: State) {
@@ -494,16 +494,19 @@ function missed(s: State) {
   );
 }
 // Death is checked before monthly rewards or story decisions.
-function month(s: State) {
+function tickCalendar(s: Omit<State, "version">) {
   s.month++;
   s.age++;
+}
+function month(s: State) {
+  tickCalendar(s);
   if (s.age >= s.limit) {
     finish(s, true);
     return false;
   }
   return true;
 }
-function hooks(s: State) {
+function hooks(s: Omit<State, "version">) {
   if (s.pending || s.status !== "alive") return;
   if (s.story.stage === "unmet" && s.month >= 3) {
     decision(s, "meeting");
@@ -519,6 +522,14 @@ function hooks(s: State) {
     return;
   }
   if (s.month >= 24 && !s.memories.visit) decision(s, "visit");
+}
+/** Safe months inside a private retreat draft. The final month must still go
+ * through the ordinary death/normalization path, before any reward. */
+export function livingRetreatMonth(s: Omit<State, "version">) {
+  if (s.age + 1 >= s.limit || s.pending || s.status !== "alive")
+    throw new RangeError("Invalid living retreat month");
+  tickCalendar(s);
+  hooks(s);
 }
 // Shared adventure clock: consumes lifespan and processes appointments, without work income.
 export function travelMonth(input: State, activity = "行路准备"): State {

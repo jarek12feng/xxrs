@@ -1,4 +1,4 @@
-"""Render the original pentatonic ending variations and physical accents (NumPy, soundfile)."""
+"""Render the physical accents for the endings (NumPy, soundfile)."""
 from pathlib import Path
 import numpy as np
 import soundfile as sf
@@ -38,22 +38,7 @@ def print_cue(name, seconds, layers, peak):
     sf.write(OUT / (name+'.ogg'), mix, RATE, format='OGG', subtype='VORBIS')
 
 
-# The same three notes move between an even, grounded pulse, a slowly answered
-# phrase, and an open upper octave. Leave breathing space across each loop seam.
-for name, base, pitches, beats, attack in [
-    ('bankside-lesson', 196, [0, 2, 7, 4, 2, 0, -5, 0, 2, 4, 0], [1, 3, 6, 9, 12, 15, 18, 20, 22, 25, 28], .012),
-    ('margin-answered', 196, [7, 2, 0, -5, 0, 2, 7, 9, 7, 4, 2], [1, 3, 5, 10, 13, 15, 19, 21, 24, 27, 29], .085),
-    ('far-shore', 220, [0, 2, 7, 12, 14, 9, 7, 14, 12, 9, 7], [1, 3, 6, 10, 12, 15, 18, 22, 24, 26, 29], .18),
-]:
-    layers = []
-    for i, (pitch, at) in enumerate(zip(pitches, beats)):
-        hz = base*2**(pitch/12)
-        layers += [(at, tone(hz, 4, .88, attack)), (at+.19, .16*tone(hz, 4, 1.4, attack))]
-        if i % 3 == 0:
-            layers.append((at, .31*tone(base/2 if i % 2 == 0 else base*.75, 5.5, 1.7, .11)))
-    print_cue(name, 35, layers, .45)
-
-
+# The three interactive scores are now rendered by tools/score/epilogue_music.py.
 def knock(freq):
     return tone(freq, .36, .075, .0015) + .42*tone(2.69*freq, .36, .035, .001)
 

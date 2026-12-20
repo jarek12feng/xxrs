@@ -75,7 +75,7 @@ const pouchAnchor = computed(() => {
 const pouchLabel = computed(() => pouchOnLanding.value ? "药包" :
   arrivalPhase.value === "unloaded" ? "展开引荐纸" : "旧药囊");
 const heroImage = computed(() => characterArt(heroArt(props.game)));
-const opening = computed(() => openingScene(visibleAdventure.value));
+const opening = computed(() => openingScene(visibleAdventure.value, props.game.path));
 const arrivalRevealed = ref(false);
 const swordPassed = ref(false);
 const liftingPouch = ref<ReturnType<typeof pouchLiftFrame>>();
@@ -661,7 +661,6 @@ function act(action: AdventureAction) {
       <span>{{ scene.objective }}</span>
       <p v-if="scene.shrineResult" class="shrine-result" role="status">{{ scene.shrineResult }}</p>
       <p>{{ scene.lead }}</p>
-      <small v-if="game.adventure.step === 'home'">阵光散去 · 药工已脱险</small>
     </aside>
     <DialoguePanel ref="fieldDialogue" as="aside" :key="target?.id" :content="spokenLines" v-if="!rescueVisible && !performance && speechOnly && target"
       class="speech-bubble npc-speech" :style="bubbleStyle" :data-tail-side="bubbleStyle?.['--bubble-side']" aria-label="人物对白">
@@ -943,8 +942,10 @@ function act(action: AdventureAction) {
   line-height: 1.7;
   margin: 6px 0;
 }
-.scene-objective small {
-  color: #e0edbe;
+.scene-objective p, .stage-interaction .observation, .object-actions small { text-wrap: pretty; }
+.opening-stage .scene-object[data-object="gate"] > span:last-child {
+  top: 34%;
+  pointer-events: none;
 }
 .scene-objective .shrine-result {
   padding-left: 10px;
@@ -1331,6 +1332,9 @@ button:disabled {
     width: min(390px, 31%);
     padding: 16px 20px;
     box-sizing: border-box;
+  }
+  .opening-stage > .stage-interaction.has-target.shrine-object:has(.object-actions button + button) {
+    max-height: min(56%, calc(100% - 290px));
   }
 }
 @media (max-width: 600px) {
