@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../../core";
 import { keeper, type BellMove } from "./bell";
@@ -22,6 +23,7 @@ const current = computed(() =>
         ]
       : (lines.value[page.value] ?? lines.value[0]!),
 );
+const speaking = computed(() => current.value[0] === "贺崇" || current.value[0] === "水下 · 槐娘的声音");
 const more = computed(
   () => !!flash.value || page.value + 1 < lines.value.length,
 );
@@ -99,10 +101,8 @@ function next() {
         水中钟影
       </button>
     </template>
-    <section class="speech" aria-live="polite">
-      <b>{{ current[0] }}</b>
-      <p>{{ current[1] }}</p>
-      <div v-if="!busy" class="choices">
+    <SpecialConversation :speaker-x="b.trace ? 33 : 80" :speaker="speaking ? current[0] : undefined" :title="speaking ? undefined : current[0]" :speech="current[1]">
+      <div v-if="!busy" class="choices conversation-actions">
         <button v-if="more" @click="next">
           {{ flash ? "再看一眼" : "继续　›" }}
         </button>
@@ -153,7 +153,7 @@ function next() {
         >二者皆可悟听澜回响，化解截潮暗劲。此事只能托付一次。</small
       >
       <small v-if="!more && !b.choice && k !== 'he'">{{ bellRule(k) }}</small>
-    </section>
+    </SpecialConversation>
   </section>
 </template>
 <style scoped>
@@ -181,8 +181,7 @@ function next() {
     var(--place) center/100% 100%;
 }
 button,
-h3,
-.speech {
+h3 {
   color: inherit;
   background: #0b242aed;
   border: 1px solid #cfa969bb;
@@ -201,8 +200,7 @@ h3,
 .leave,
 .he,
 .pearl,
-.spot,
-.speech {
+.spot {
   position: absolute;
 }
 h3,
@@ -256,16 +254,8 @@ h3 {
 }
 .pool {
   left: 72%;
-  top: 68%;
+  top: 58%;
 }
-.speech {
-  bottom: 3%;
-  left: 12%;
-  right: 12%;
-  line-height: 1.55;
-  padding: 12px 20px;
-}
-.speech b,
 small {
   color: #f1d099;
 }

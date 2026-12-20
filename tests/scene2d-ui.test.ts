@@ -51,6 +51,29 @@ it.each([[1280, 720], [1920, 1080], [390, 844]])(
     expect(herbs.top).toBeLessThan(height * .76);
   },
 );
+it('等查篓存档成功后少年才走近，失败时不触发陆迟看布', async () => {
+  vi.clearAllMocks();
+  const game = shallowRef(createGame('初遇','wood',42));
+  game.value = dispatch(game.value,{type:'adventure',action:'enter',id:'arrive'});
+  const act = vi.fn();
+  const host = document.createElement('div');
+  const app = createApp({ render: () => h(OpeningScene,{game:game.value,busy:false,onAct:act}) });
+  app.mount(host);
+  try {
+    await vi.waitFor(() => expect(renderer.mount).toHaveBeenCalledOnce());
+    host.querySelector<HTMLButtonElement>('[data-object="basket"]')!.click();
+    await flush();
+    expect(act).toHaveBeenCalledWith({type:'adventure',action:'inspect'});
+    expect(renderer.move).not.toHaveBeenCalled();
+    expect(renderer.sync).not.toHaveBeenCalledWith(expect.objectContaining({basketSearched:true}));
+    game.value = dispatch(game.value,{type:'adventure',action:'inspect',id:'reveal'});
+    await flush();
+    expect(renderer.move).toHaveBeenCalledWith(31,76);
+    expect(renderer.sync).toHaveBeenCalledWith(expect.objectContaining({basketSearched:true}));
+    expect(act).toHaveBeenCalledOnce();
+  } finally { app.unmount(); }
+});
+
 it('opening speech can be read without a command and asking produces ordered turns only after saved response', async () => {
   const game = shallowRef(createGame('初遇', 'wood', 42));
   game.value = dispatch(game.value, { type: 'adventure', action: 'enter', id: 'dialogue-enter' });
@@ -79,13 +102,13 @@ it('opening speech can be read without a command and asking produces ordered tur
     expect(act).toHaveBeenCalledOnce();
     host.querySelector<HTMLButtonElement>('.spoken-line')!.click(); await flush();
     expect(host.querySelector('.spoken-visible')!.textContent).toContain('我爹说');
-    expect(host.querySelector('.spoken-visible')!.textContent).not.toContain('先去请温蘅');
+    expect(host.querySelector('.spoken-visible')!.textContent).not.toContain('还当是他回来了');
     const saved = JSON.stringify(game.value);
-    expect(await readDialogue(host)).toContain('先去请温蘅');
+    expect(await readDialogue(host)).toContain('还当是他回来了');
     expect(JSON.stringify(game.value)).toBe(saved);
     host.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click(); await flush();
     host.querySelector<HTMLButtonElement>('[data-object="luchi"]')!.click(); await flush();
-    expect(await readDialogue(host)).toContain('先去请温蘅');
+    expect(await readDialogue(host)).toContain('还当是他回来了');
     expect(act).toHaveBeenCalledOnce();
     expect(JSON.stringify(game.value)).toBe(saved);
   } finally { app.unmount(); }
@@ -325,14 +348,14 @@ it("walking stays quiet with the interaction panel open or closed", async () => 
     config.onMotion(true);
     await flush();
     const panel = host.querySelector(".stage-interaction")!;
-    expect(panel.classList.contains("has-target")).toBe(true);
+    expect(panel.classList.contains("conversation-dock")).toBe(true);
     expect(host.textContent).not.toContain("略过走近");
     config.onMotion(false);
     await flush();
     expect(panel.querySelector(".interaction-status")).toBeNull();
-    [...host.querySelectorAll<HTMLButtonElement>(".interaction-title button")].at(-1)!.click();
+    [...host.querySelectorAll<HTMLButtonElement>(".interaction-title .leave-conversation")].at(-1)!.click();
     await flush();
-    expect(host.querySelector(".stage-interaction")?.classList.contains("has-target")).toBe(false);
+    expect(host.querySelector(".stage-interaction")?.classList.contains("conversation-dock")).toBe(false);
     config.onMotion(true);
     await flush();
     expect(host.textContent).not.toContain("略过走近");

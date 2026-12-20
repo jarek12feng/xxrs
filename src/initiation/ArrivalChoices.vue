@@ -3,7 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import type { State, Intent } from '../core';
 import { initiationError, type InitiationAction } from './rules';
 import { motiveText } from '../qi-journey/narrative';
-const props=defineProps<{game:State;busy:boolean}>();
+const props=defineProps<{game:State;busy:boolean;uphill:boolean}>();
 const emit=defineEmits<{act:[intent:Intent]}>();
 const n=computed(()=>props.game.qiJourney.narrative.initiation);
 const choices=ref<HTMLElement>();
@@ -17,18 +17,19 @@ function act(action:InitiationAction){emit('act',{type:'qiJourney',action});}
 <template>
   <section ref="choices" aria-label="药乡启程">
     <template v-if="n.arrival === 'landed'">
-      <p>红绳底下压着一角布，沾的是家里晒架上的灰。</p>
-      <div class="arrival-actions"><button :disabled="busy || !!initiationError(game,'entry:unload')" @click="act('entry:unload')">把家乡药包搬上石阶</button></div>
+      <p>雨水顺着石缝淌到药包底下，包袱皮已经湿了一角。</p>
+      <div class="arrival-actions"><button :disabled="busy || !!initiationError(game,'entry:unload')" @click="act('entry:unload')">把药包挪到干处</button></div>
     </template>
-    <template v-else-if="n.arrival === 'unloaded'">
-      <p>{{ n.last }}</p>
-      <div class="arrival-actions">
-        <button :disabled="busy" @click="act('entry:steady')">放缓呼吸，辨认那缕灵气</button>
+    <template v-else-if="!uphill">
+      <p>你解开阿禾绣的旧药囊。引荐纸压在囊底，是温蘅亲手折的。</p>
+      <p>上回运药遇险，随行的老药师教你数息定神。后来温蘅把一株灵草藏进药堆，你才数到三，便指了出来。</p>
+      <p>“隔着两层布，你也能觉出它的灵气？”她把这张纸递给你，“想学的话，就来听松山药庐找我。”</p>
+      <div v-if="n.arrival === 'unloaded'" class="arrival-actions">
+        <button :disabled="busy" @click="act('entry:steady')">放缓呼吸，试着辨认包里的灵草</button>
       </div>
     </template>
     <template v-else>
-      <p>{{ n.last }}</p>
-      <div class="arrival-actions motive-choices">
+      <div class="arrival-actions motive-choices conversation-actions">
         <button v-for="(label,key) in motiveText" :key="key" :disabled="busy" @click="emit('act',{type:'qiJourney',action:`origin:${key}`})">{{ label }}</button>
       </div>
     </template>
@@ -39,8 +40,13 @@ p { line-height:1.6; margin:.55rem 0 .7rem; }
 .arrival-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,186px),1fr)); gap:8px; }
 .arrival-actions button { min-block-size:44px; padding:8px 12px; color:#f5ead3; background:#29453c; border:1px solid #b6a16c; border-radius:4px; text-align:left; line-height:1.4; white-space:normal; }
 .arrival-actions button:focus-visible { outline:2px solid #ffe5ac; outline-offset:2px; }
-@media (max-width:600px) {
-  .arrival-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.arrival-actions.motive-choices { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+.arrival-actions.motive-choices button {
+  padding:6px 8px; min-height:40px; text-align:center;
+  background:#17362fe8; border-color:#d0bd8f8c; border-radius:12px;
+}
+@media (max-width:760px) {
+  .arrival-actions, .arrival-actions.motive-choices { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .arrival-actions button:only-child { grid-column:1 / -1; }
 }
 </style>

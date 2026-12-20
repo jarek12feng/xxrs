@@ -40,10 +40,10 @@ defineEmits<{ inspect: [] }>();
 <style scoped>
 button.signal-flag {
   position: absolute;
-  left: 26%;
-  bottom: 8%;
-  height: 43%;
-  width: 14%;
+  left: 16%;
+  bottom: 51%;
+  height: 32%;
+  width: 21%;
   transform: translateX(-50%);
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;

@@ -22,11 +22,12 @@ it("问铃声后逐句呈现，跳过渐显仍能听完陆迟在渡口的见闻"
     await nextTick();
     [...host.querySelectorAll("button")].find(b => b.textContent?.includes("问起铃声"))!.click();
     await nextTick();
-    expect(host.querySelector('.speech-content')?.textContent).not.toContain('我在山口等你');
+    expect(host.querySelector('.speech-content')?.textContent).not.toContain('还当是他回来了');
     const speech = await readDialogue(host);
     expect(speech).toContain("我爹说，等我听见三声铃");
     expect(speech).toContain("最后一声就贴着船篷响");
-    expect(speech).toContain("我在山口等你");
+    expect(speech).toContain("还当是他回来了");
+    expect(speech).not.toContain("我在山口等你");
   } finally { app.unmount(); host.remove(); }
 });
 

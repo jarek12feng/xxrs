@@ -152,13 +152,15 @@ it.each(["win", "loss"] as const)("keeps the last saved shrine rescue strike bef
   expect(save).toHaveBeenCalledTimes(1);
 });
 
-it("uses a compact opening panel for one action", async () => {
+it("keeps Lu's single reply together with his words in the conversation dock", async () => {
   await mount(createGame("陆迟问路", "wood", 42));
   document.querySelector<HTMLButtonElement>('[data-object="luchi"]')!.click();
   await flush();
-  const panel = document.querySelector(".stage-interaction.has-target")!;
-  expect(panel.querySelectorAll(".object-actions button")).toHaveLength(1);
-  expect(panel.classList.contains("compact-target")).toBe(true);
+  const panel = document.querySelector(".stage-interaction.conversation-dock")!;
+  expect(panel.querySelectorAll(".conversation-actions button")).toHaveLength(1);
+  expect(panel.querySelector(".conversation-name")?.textContent).toBe("陆迟");
+  expect(panel.querySelector(".spoken-dark")).toBeTruthy();
+  expect(document.querySelector(".speech-bubble")).toBeNull();
   expect(button("问起铃声")).toBeTruthy();
 });
 

@@ -37,8 +37,8 @@ it('apothecary speech uses the shared player without changing resources', async 
 it('admission speech belongs to the teacher actually shown', async () => {
   app = createApp({render:()=>h(AdmissionScene,{game:createCultivator('求学','wood',42),busy:false})});
   app.mount(document.body.appendChild(document.createElement('div'))); await flush();
-  expect(document.querySelector('.speech-bubble > strong')?.textContent).toBe('温蘅');
-  expect(document.querySelector('.speech-bubble')?.textContent).not.toContain('温蘅与季衡');
+  expect(document.querySelector('.conversation-dock .conversation-name')?.textContent).toBe('温蘅');
+  expect(document.querySelector('.conversation-dock')?.textContent).not.toContain('温蘅与季衡');
 });
 it('山祠获救药工只说眼前的话，不另挡一层空操作区',async()=>{
   const game=createCultivator('山祠','wood',42);
@@ -76,7 +76,7 @@ it('companionship uses the current conflict and keeps mixed prose folded', async
   app = createApp({render:()=>h(CompanionshipPanel,{game:saved.value,busy:false})});
   app.mount(document.body.appendChild(document.createElement('div'))); await flush();
   await click('苏婉宁');
-  expect(document.querySelector('.speech-bubble')?.textContent).toContain('名字');
+  expect(document.querySelector('.conversation-dock .npc-speech')?.textContent).toContain('名字');
   const prose = document.querySelector('.companion-prose');
   expect(prose?.closest('details')?.open).toBe(false);
   expect(document.querySelector('.narrative-inspector .dialogue-portrait')).toBeNull();

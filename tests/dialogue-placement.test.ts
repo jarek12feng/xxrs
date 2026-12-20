@@ -2,7 +2,7 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 // @vitest-environment happy-dom
 import { readDialogue } from "./read-dialogue";
 import { createApp, h, nextTick } from 'vue';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import NarrativeStage from '../src/scene2d/NarrativeStage.vue';
 it('lets the same portrait reopen its folded line without selecting the scene action again', async () => {
  const host = document.body.appendChild(document.createElement('div'));
@@ -15,7 +15,8 @@ it('lets the same portrait reopen its folded line without selecting the scene ac
  }) });
  app.mount(host);
  try {
-   expect(host.querySelector('.conversation-actions')?.classList.contains('panel-left')).toBe(true);
+   expect(host.querySelector('.speech-bubble[data-speaker="keeper"]')).not.toBeNull();
+   expect(host.querySelector('.narrative-inspector')).toBeNull();
    host.querySelector<HTMLButtonElement>('[aria-label="收起对白"]')!.click();
    await nextTick();
    host.querySelector<HTMLButtonElement>('button[data-hotspot="keeper"]')!.click();
@@ -24,11 +25,11 @@ it('lets the same portrait reopen its folded line without selecting the scene ac
    expect(selections).toBe(0);
  } finally { app.unmount(); host.remove(); }
 });
-it('anchors an NPC conversation to its own hotspot without moving the camera', async () => {
+it('keeps a named speaker beside the choice costs without mixing them into speech', async () => {
  const host=document.createElement('div'); document.body.append(host);
  const app=createApp({render:()=>h(NarrativeStage,{image:'',title:'交谈',stageKey:'test',hotspots:[{id:'a',label:'甲',x:25,y:55,kind:'person'},{id:'b',label:'乙',speech:'道友，别来无恙。',x:72,y:50,kind:'person'}],active:'b'},()=>h('p','系统说明：消耗灵石 12，耗时 1 月。'))});
  app.mount(host); await nextTick();
- try { expect(host.querySelector('.speech-bubble')?.textContent).toContain('道友，别来无恙。'); expect(host.querySelector('.speech-bubble')?.textContent).not.toContain('消耗灵石'); expect(host.querySelector('.scene-observation')?.textContent).toContain('消耗灵石'); expect(host.querySelector('.speech-bubble')?.getAttribute('data-speaker')).toBe('b'); }
+ try { expect(host.querySelector('.conversation-dock .npc-speech')?.textContent).toContain('道友，别来无恙。'); expect(host.querySelector('.conversation-dock .npc-speech')?.textContent).not.toContain('消耗灵石'); expect(host.querySelector('.scene-observation')?.textContent).toContain('消耗灵石'); expect(host.querySelector('.conversation-dock .npc-speech')?.getAttribute('data-speaker')).toBe('b'); }
  finally {app.unmount();host.remove();}
 });
 
@@ -76,31 +77,56 @@ it('leaves the anchored quote alone when the panel does not intersect it',()=>{
  const style=speechBubbleStyle({x:88,y:50},1280,720,panel);
  expect(style).toEqual(plain);
 });
-it('measures the rendered action panel before placing the quote', async () => {
- const host=document.createElement('div'); document.body.append(host);
- const rect=(left:number,top:number,right:number,bottom:number)=>({left,top,right,bottom,width:right-left,height:bottom-top,x:left,y:top,toJSON(){return this;}}) as DOMRect;
- const widthGetter=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'clientWidth');
- const heightGetter=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'clientHeight');
- const bounds=Element.prototype.getBoundingClientRect;
- Object.defineProperty(HTMLElement.prototype,'clientWidth',{configurable:true,get(this:HTMLElement){return this.classList?.contains('narrative-stage')?1280:0;}});
- Object.defineProperty(HTMLElement.prototype,'clientHeight',{configurable:true,get(this:HTMLElement){return this.classList?.contains('narrative-stage')?720:0;}});
- Element.prototype.getBoundingClientRect=function(this:Element){
-  if(this.classList?.contains('narrative-stage'))return rect(0,0,1280,720);
-  if(this.classList?.contains('conversation-actions'))return rect(638,220,1258,632);
-  return rect(0,0,0,0);
- };
- const app=createApp({render:()=>h(NarrativeStage,{image:'',title:'交谈',stageKey:'panel',hotspots:[{id:'b',label:'乙',speech:'道友，别来无恙。',x:56,y:50,kind:'person'}],active:'b'},()=>h('p','消耗灵石 12，耗时 1 月。'))});
- try{
-  app.mount(host); await nextTick(); await nextTick();
-  const bubble=host.querySelector<HTMLElement>('.speech-bubble')!;
-  const left=parseFloat(/--bubble-left:\s*([\d.]+)px/.exec(bubble.getAttribute('style')||'')?.[1]??'');
-  expect(Number.isFinite(left)).toBe(true);
-  expect(left+Math.min(BUBBLE_WIDTH,1280-32)).toBeLessThanOrEqual(638-12);
- }finally{
-  app.unmount(); host.remove(); Element.prototype.getBoundingClientRect=bounds;
-  if(widthGetter)Object.defineProperty(HTMLElement.prototype,'clientWidth',widthGetter);else delete (HTMLElement.prototype as {clientWidth?:unknown}).clientWidth;
-  if(heightGetter)Object.defineProperty(HTMLElement.prototype,'clientHeight',heightGetter);else delete (HTMLElement.prototype as {clientHeight?:unknown}).clientHeight;
- }
+it('keeps multi-turn speech in the dock even with no actions, and lets the player recall it', async () => {
+ const host=document.body.appendChild(document.createElement('div'));
+ const app=createApp({render:()=>h(NarrativeStage,{image:'',title:'交谈',stageKey:'panel',hotspots:[{id:'b',label:'乙',speechTurns:['道友，别来无恙。','坐吧。'],x:56,y:50,kind:'person'}],active:'b',showInspector:false})});
+ try {
+  app.mount(host); await nextTick();
+  const dock=host.querySelector<HTMLElement>('.conversation-dock')!;
+  expect(dock.querySelector('.scene-observation')).toBeNull();
+  expect(dock.querySelector('.npc-speech')?.getAttribute('data-speaker')).toBe('b');
+  expect(host.querySelector('.speech-bubble')).toBeNull();
+  dock.querySelector<HTMLButtonElement>('[aria-label="收起对白"]')!.click();
+  await nextTick();
+  dock.querySelector<HTMLButtonElement>('.recall-speaker')!.click();
+  await nextTick();
+  expect(await readDialogue(dock)).toBe('道友，别来无恙。\n坐吧。');
+ } finally {app.unmount();host.remove();}
+});
+
+it('aligns the tail in a split field, clears the speaker and exposes long choices without committing one', async () => {
+ const host = document.body.appendChild(document.createElement('div'));
+ const action = vi.fn();
+ const app = createApp({ render: () => h(NarrativeStage, {
+   image: '', title: '古渡', stageKey: 'shore', active: 'keeper',
+   hotspots: [{id: 'keeper', label: '船家', kind: 'person', speech: '潮还没退。', x: 50, y: 70}],
+ }, () => h('button', {onClick: action}, '出航')) });
+ const box = (left: number, top: number, width: number, height: number) =>
+   ({left, top, width, height, right:left+width, bottom:top+height}) as DOMRect;
+ vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function(this: Element) {
+   if(this.matches('.narrative-world')) return box(0,50,880,500);
+   if(this.matches('[data-hotspot]')) return box(390,320,100,160);
+   if(this.matches('.conversation-dock')) return box(220,280,840,250);
+   return box(0,0,0,0);
+ });
+ try {
+   app.mount(host); await nextTick();
+   const field = host.querySelector<HTMLElement>('.narrative-world')!;
+   const dock = host.querySelector<HTMLElement>('.conversation-dock')!;
+   const choices = dock.querySelector<HTMLElement>('.scene-observation')!;
+   expect(dock.style.getPropertyValue('--speaker-x')).toBe('216px');
+   expect(parseFloat(field.style.getPropertyValue('--dialogue-pan'))).toBeLessThan(0);
+   Object.defineProperties(choices, { clientHeight:{value:110}, scrollHeight:{value:280} });
+   choices.dispatchEvent(new Event('scroll')); await nextTick();
+   const more = dock.querySelector<HTMLButtonElement>('.page-actions')!;
+   more.click(); expect(choices.scrollTop).toBeGreaterThan(0);
+   choices.scrollTop = 170; choices.dispatchEvent(new Event('scroll')); await nextTick();
+   expect(more.textContent).toContain('回到开头');
+   more.click(); expect(choices.scrollTop).toBe(0);
+   expect(action).not.toHaveBeenCalled();
+   host.querySelector<HTMLButtonElement>('.narrative-heading button')!.click(); await nextTick();
+   expect(field.style.getPropertyValue('--dialogue-pan')).toBe('');
+ } finally { app.unmount(); host.remove(); vi.restoreAllMocks(); }
 });
 
 it('places the scene mark on its authored point and hangs the caption below', async () => {
@@ -124,7 +150,7 @@ it('places the scene mark on its authored point and hangs the caption below', as
 it('does not present unclassified scene prose as NPC speech', async () => {
  const host=document.createElement('div'); const app=createApp({render:()=>h(NarrativeStage,{image:'',title:'现场',stageKey:'test',hotspots:[{id:'npc',label:'药工',x:50,y:60,kind:'person'}],active:'npc'},()=>h('p','药工已离开阵门，在归路旁等候。'))});
  app.mount(host); await nextTick();
- try {expect(host.querySelector('.speech-bubble')).toBeNull();expect(host.textContent).toContain('药工已离开阵门');}finally{app.unmount();}
+ try {expect(host.querySelector('.npc-speech')).toBeNull();expect(host.textContent).toContain('药工已离开阵门');}finally{app.unmount();}
 });
 
 it('renders explicit full-body actors separately from narration and suppresses the goal while talking', async () => {
@@ -133,12 +159,12 @@ it('renders explicit full-body actors separately from narration and suppresses t
  app.mount(host); await nextTick();
  try {
   expect(host.querySelector('.hotspot-actor')?.getAttribute('alt')).toBe('阙明棠');
-  expect(host.querySelector('.speech-bubble')?.textContent).toContain('阙明棠');
-  expect(host.querySelector('.speech-bubble')?.textContent).not.toContain('消耗');
+  expect(host.querySelector('.conversation-dock .npc-speech')?.textContent).toContain('阙明棠');
+  expect(host.querySelector('.conversation-dock .npc-speech')?.textContent).not.toContain('消耗');
   expect(host.querySelector('.narrative-goal')).toBeNull();
   expect(host.querySelector('.scene-observation')?.textContent).toContain('消耗灵草 2，耗时 1 月。');
   expect(host.querySelector('.scene-observation')?.textContent).not.toContain('先备药材');
-  expect(host.querySelector('.conversation-actions')).not.toBeNull();
+  expect(host.querySelector('.conversation-dock .scene-observation')).not.toBeNull();
  }finally{app.unmount();}
 });
 
@@ -155,9 +181,9 @@ it('keeps scene goals in the notes and preserves action-specific status', async 
   const actions=host.querySelector('.inspector-actions')!;
   expect(actions.textContent).toContain('请教封药');
   expect(actions.textContent).not.toContain('先备药材');
-  expect(host.querySelector('.speech-bubble > strong')?.textContent).toBe('阙明棠');
+  expect(host.querySelector('.conversation-dock .npc-speech > strong')?.textContent).toBe('阙明棠');
   expect(await readDialogue(host)).toBe('请坐。');
-  expect(host.querySelector('.speech-bubble')?.textContent).not.toContain('先备药材');
+  expect(host.querySelector('.conversation-dock .npc-speech')?.textContent).not.toContain('先备药材');
   host.querySelector<HTMLButtonElement>('.narrative-heading button')!.click();
   await nextTick();
   expect(host.querySelector('.narrative-notes')?.textContent).toContain('先备药材。再问护运。');

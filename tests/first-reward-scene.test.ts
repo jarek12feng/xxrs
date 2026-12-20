@@ -194,8 +194,12 @@ it("独立试招直接进入现场，三种招式及退出不修改角色资源�
     const target = host.querySelector<HTMLButtonElement>('[data-hotspot="target"]')!;
     expect(teacher?.querySelector('img[alt="季衡"]')).toBeTruthy();
     teacher.click(); await nextTick();
-    expect(host.querySelector('.npc-speech .spoken-accessible')?.textContent).toBeTruthy();
+    expect(host.querySelector('.conversation-dock .npc-speech .spoken-accessible')?.textContent).toContain('抢进半步');
     expect(host.querySelector('.practice-moves')).toBeNull();
+    host.querySelector<HTMLButtonElement>('.conversation-dock .conversation-actions button')!.click(); await nextTick();
+    expect(host.querySelector('.conversation-dock')).toBeNull();
+    expect(host.querySelectorAll('.practice-moves button')).toHaveLength(3);
+    teacher.click(); await nextTick();
     target.click(); await nextTick();
     expect(host.querySelectorAll('.practice-moves button')).toHaveLength(3);
     expect(host.querySelector('.practice-moves [aria-pressed="true"], .practice-trace, .exchange-reading')).toBeNull();

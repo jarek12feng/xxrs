@@ -2,8 +2,27 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import { dialogueSpeed as speed } from './preferences';
 
+// Two ordinary lines in the desktop dock. Prefer a breath in the text to
+// splitting a name, and never discard punctuation or split a Unicode pair.
+function pages(line: string) {
+  const text = Array.from(line);
+  const result: string[] = [];
+  let start = 0;
+  while (text.length - start > 76) {
+    let end = start + 74;
+    while (end > start + 40 && !/[。！？；，、…]/u.test(text[end - 1]!)) end--;
+    if (end === start + 40) end = start + 74;
+    while (/[”’」』）】。！？；，、…]/u.test(text[end] ?? '')) end++;
+    result.push(text.slice(start, end).join(''));
+    start = end;
+  }
+  if (start < text.length) result.push(text.slice(start).join(''));
+  return result;
+}
+
 export function useSpokenDialogue(source: () => readonly string[]) {
-  const lines = computed(() => source().filter(line => line.trim()));
+  const original = computed(() => source().filter(line => line.trim()));
+  const lines = computed(() => original.value.flatMap(pages));
   const turn = ref(0);
   const count = ref(0);
   const skipped = ref(false);
@@ -12,7 +31,7 @@ export function useSpokenDialogue(source: () => readonly string[]) {
   const characters = computed(() => Array.from(current.value));
   const complete = computed(() => count.value >= characters.value.length);
   const more = computed(() => turn.value < lines.value.length - 1);
-  const full = computed(() => skipped.value ? lines.value.join('\n') : current.value);
+  const full = computed(() => skipped.value ? original.value.join('\n') : current.value);
   const visible = computed(() => skipped.value ? full.value : characters.value.slice(0, count.value).join(''));
   let timer: ReturnType<typeof setTimeout> | undefined;
   let media: MediaQueryList | undefined;
@@ -42,7 +61,9 @@ export function useSpokenDialogue(source: () => readonly string[]) {
   function motion() { reduced.value = !!media?.matches; if (reduced.value) skip(); }
 
   // Compare content instead of array identity: parent projections may allocate arrays.
-  watch(() => JSON.stringify(lines.value), restart, { immediate: true });
+  watch(original, (next, previous) => {
+    if (next.length !== previous?.length || next.some((line, i) => line !== previous[i])) restart();
+  }, { immediate: true });
   watch(speed, () => { if (speed.value === 'instant') skip(); else schedule(); });
   onMounted(() => {
     media = window.matchMedia('(prefers-reduced-motion: reduce)');

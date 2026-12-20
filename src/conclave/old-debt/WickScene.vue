@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import { computed, ref } from "vue";
 import type { State, Intent } from "../../world";
 import {
@@ -53,15 +54,8 @@ function act(a: WickMove) {
       />
       <img class="ruan" src="/art/shadow-trail/ruan-zhi.webp" alt="阮芷" />
     </template>
-    <div v-if="w && !w.choice" class="voice">
-      <b>贺崇</b>
-      <p>{{ wickVoice(game) }}</p>
-    </div>
-    <div v-else-if="!w" class="voice">
-      <b>阮芷</b>
-      <p>师父当年救过我。轮到我替他挨这一道，怎么就不成了？</p>
-    </div>
-    <div class="desk" aria-live="polite">
+    <SpecialConversation :speaker-x="w ? 62 : 32" class="desk" :speaker="w ? '贺崇' : '阮芷'"
+      :speech="!w ? '师父当年救过我。轮到我替他挨这一道，怎么就不成了？' : !w.choice ? wickVoice(game) : undefined">
       <p class="scene-note">{{ message }}</p>
       <button v-if="!w" :disabled="busy" @click="act('edict')">
         {{ wickActions.edict }}
@@ -102,7 +96,7 @@ function act(a: WickMove) {
       </template>
       <template v-else-if="chosen">
         <p class="hint">{{ price(game, chosen) }} 落定后不能改选。</p>
-        <div class="actions">
+        <div class="actions conversation-actions">
           <button @click="chosen = undefined">再想一想</button
           ><button
             :disabled="busy || !!wickError(game, chosen)"
@@ -113,7 +107,7 @@ function act(a: WickMove) {
         </div>
       </template>
       <template v-else>
-        <div class="actions">
+        <div class="actions conversation-actions">
           <button
             v-for="a in choices"
             :key="a"
@@ -128,7 +122,7 @@ function act(a: WickMove) {
         </div>
         <small>可先查看代价。答复外桩之约后，灯谱便会收走。</small>
       </template>
-    </div>
+    </SpecialConversation>
   </section>
 </template>
 <style scoped>
@@ -153,9 +147,7 @@ function act(a: WickMove) {
     url(/art/nascent-tribulation/tribulation-platform-v1.webp) center/cover;
 }
 h3,
-.back,
-.voice,
-.desk {
+.back {
   position: absolute;
   z-index: 2;
 }
@@ -182,39 +174,16 @@ img {
   filter: drop-shadow(0 9px 10px #06101585);
 }
 .he {
-  bottom: 8%;
-  left: 19%;
+  bottom: 30%;
+  left: 46%;
   width: 31%;
   height: 53%;
 }
 .ruan {
-  bottom: 10%;
-  left: 1%;
+  bottom: 30%;
+  left: 20%;
   width: 25%;
   height: 48%;
-}
-.voice,
-.desk {
-  background: linear-gradient(135deg, #112b32f5, #11212af5);
-  border: 1px solid #deb974a3;
-  box-shadow: 0 8px 30px #08172966;
-  padding: 1em 1.3em;
-  box-sizing: border-box;
-  line-height: 1.68;
-  border-radius: 5px;
-}
-.voice {
-  left: 5%;
-  top: 15%;
-  width: 41%;
-}
-.desk {
-  right: 4%;
-  top: 54%;
-  transform: translateY(-50%);
-  width: 45%;
-  max-height: 74%;
-  overflow: auto;
 }
 .lamps p {
   margin: 0.15em 0;
@@ -227,7 +196,7 @@ small {
 }
 .lamps .hint,
 small,
-.desk > button,
+.desk :deep(.conversation-context) > button,
 .actions,
 .lights {
   margin-top: 0.9em;

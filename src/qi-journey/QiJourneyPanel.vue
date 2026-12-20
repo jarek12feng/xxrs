@@ -295,7 +295,7 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
     @leave="atSpring=undefined;active=''" @mark="act('markSpring')" />
   <BreathStoneScene v-else-if="stone && atStone" :game="game" :visit="stone" :busy="busy"
     @sound="emit('sound',$event)" @choose="act" @leave="atStone=false" />
-  <NarrativeStage compact-inspector class="qi-stage" :class="{ 'market-conversation': active === 'supplies', 'first-spring-expedition': visibleQ.gates === 0 && visibleQ.node > 0 && !visibleQ.trial }" v-else-if="!game.realm" :stage-key="stageKey" :image="location?.image || '/scenes/mist-path.jpg'"
+  <NarrativeStage compact-inspector class="qi-stage" :class="{ 'first-spring-expedition': visibleQ.gates === 0 && visibleQ.node > 0 && !visibleQ.trial }" v-else-if="!game.realm" :stage-key="stageKey" :image="location?.image || '/scenes/mist-path.jpg'"
     :title="location?.name || '听松山道'" :goal="battleResult ? '' : q.node === 2 ? crossingReading : q.vaultTrail && returned ? '凝元内府 · 石壁旧痕' : returned?.spring?.title || qiGoal(game) || ''" :hotspots="q.duel || battleResult ? [] : fieldRoute ? [{id:active, label:'山道与历练', actorControl:true, x:50, y:75}] : hotspots" :active="active" :battle="!!q.duel || battleResult" :battle-inspector="false"
     @select="select" @close="active = ''; world?.cancel()">
     <template #foreground>
@@ -598,54 +598,3 @@ summary {
 </style>
 
 <style scoped>.market-steward{position:absolute;transform:translateX(-50%);pointer-events:none;left:19%;bottom:13%;width:195px;height:260px}@media(max-width:900px){.market-steward{width:143px;height:190px}}.qi-stage :deep(.scene-actor:is([data-hotspot="scout"],[data-hotspot="smith"])){height:34%;width:14%}</style>
-
-<style scoped>
-@media (min-width: 901px) {
-  /* Keep the collapsed market list and the adjacent dialogue in view. */
-  .qi-stage :deep(.narrative-inspector.conversation-actions) {
-    max-height: min(70%, 610px);
-  }
-}
-@media (min-width: 901px) {
-  /* The merchant and player stand side by side. Put speech above the goods so
-     its height can grow with the text without entering either portrait. */
-  .qi-stage.market-conversation:has(> .speech-bubble) {
-    display: grid;
-    grid-template-columns: 1fr min(50%, 720px) 22px;
-    grid-template-rows: 206px auto minmax(0, 1fr) 88px;
-  }
-  .market-conversation :deep(.speech-bubble[data-speaker="supplies"].speech-bubble.speech-bubble) {
-    position: relative;
-    inset: auto;
-    transform: none;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    gap: 4px 12px;
-    grid-area: 2 / 2;
-    width: 100%;
-    margin: 0 0 10px;
-    padding: 12px 24px;
-    border-image-width: 30px;
-  }
-  .market-conversation :deep(.speech-bubble[data-speaker="supplies"]::after) { content: none; }
-  .market-conversation :deep(.speech-bubble .spoken-dialogue) { display: contents; }
-  .market-conversation :deep(.speech-bubble .spoken-controls) { grid-area: 1 / 2; justify-self: end; margin: 0; }
-  .market-conversation :deep(.speech-bubble[data-speaker="supplies"] .speech-content) { grid-area: 2 / 1 / 3 / -1; max-height: 100px; }
-  .market-conversation :deep(.narrative-inspector.conversation-actions) {
-    position: static;
-    grid-area: 3 / 2;
-    width: 100%;
-    height: 100%;
-    max-height: 100%;
-    margin: 0;
-    box-sizing: border-box;
-  }
-}
-@media (min-width: 901px) and (max-height: 690px) {
-  .qi-stage.market-conversation:has(> .speech-bubble) {
-    grid-template-columns: 1fr min(46%, 720px) 18px;
-    grid-template-rows: 104px auto minmax(0, 1fr) 76px;
-  }
-}
-</style>

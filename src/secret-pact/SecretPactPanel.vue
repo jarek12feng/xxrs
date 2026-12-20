@@ -415,7 +415,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
 }
 @media (max-width:900px) { .pact-traveler { width:140px; height:200px; } }
 @media (min-width:901px) {
-  .secret-pact .narrative-stage.compact-inspector.inspecting:not(.in-combat):has(.pact-division-actions) :deep(.narrative-inspector:not(.conversation-actions)) {
+  .secret-pact .narrative-stage.compact-inspector.inspecting:not(.in-combat):has(.pact-division-actions) :deep(.narrative-inspector:not(.conversation-dock)) {
     max-height: 62dvh;
   }
   .pact-actions.pact-division-actions {

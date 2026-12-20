@@ -12,7 +12,10 @@ const open = ref(true);
 function reopen() { open.value = true; }
 function close() { open.value = false; }
 defineExpose({ open, reopen, close });
-watch(() => JSON.stringify(props.content), () => { open.value = true; });
+watch(() => props.content, (next, previous) => {
+  if (typeof next === 'string' || typeof previous === 'string' ||
+      next.length !== previous.length || next.some((line, i) => line !== previous[i])) reopen();
+});
 
 </script>
 
@@ -36,8 +39,8 @@ watch(() => JSON.stringify(props.content), () => { open.value = true; });
   overflow-wrap: anywhere;
 }
 .dialogue-panel.speech-bubble {
-  --dialogue-close-inset: 30px;
-  --dialogue-close-top: 23px;
+  --dialogue-close-inset: 12px;
+  --dialogue-close-top: 8px;
 }
 .dialogue-panel > .dialogue-close {
   position: absolute;

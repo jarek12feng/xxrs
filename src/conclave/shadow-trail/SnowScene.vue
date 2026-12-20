@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import { computed, ref } from "vue";
 import type { State, Intent } from "../../core";
 import { snowLines, type Line } from "./story";
@@ -23,6 +24,7 @@ const current = computed<Line>(() => {
     return ["药房残影", "玉中那只手轻轻一颤。贺崇一指按住腕间，等那口微弱的气自己回转，才落下第二指。"];
   return lines.value[page.value] ?? lines.value[0]!;
 });
+const speaking = computed(() => ["阮芷", "贺崇 · 旧声", "方砚 · 旧声"].includes(current.value[0]));
 const more = computed(() => !!flash.value || (!study.value && page.value < lines.value.length - 1));
 function next() {
   if (flash.value) flash.value = undefined;
@@ -82,10 +84,8 @@ const footprint = (i: number, deep: boolean) => ({
         <button class="object gate" @click="act('gate')"><span>追出月门</span></button>
       </template>
     </template>
-    <div class="speech" aria-live="polite">
-      <strong>{{ current[0] }}</strong>
-      <p>{{ current[1] }}</p>
-      <div class="answers" v-if="!busy">
+    <SpecialConversation :speaker-x="current[0] === '贺崇 · 旧声' ? 26 : snow ? 67 : 72" :speaker="speaking ? current[0] : undefined" :title="speaking ? undefined : current[0]" :speech="current[1]">
+      <div class="answers conversation-actions" v-if="!busy">
         <button v-if="more" @click="next">{{ flash ? "再看一眼" : "继续　›" }}</button>
         <template v-else-if="harbor">
           <button v-if="r?.answer" @click="emit('close')">辞别阮芷</button>
@@ -116,7 +116,7 @@ const footprint = (i: number, deep: boolean) => ({
       <small v-if="r?.witnessed && !r.art && !study && !more"
         >会谷人族交锋及伏潮湾韩砺舟适用。悟成一式，另一段影像便会消散。</small
       >
-    </div>
+    </SpecialConversation>
   </section>
 </template>
 <style src="./snow.css" scoped></style>

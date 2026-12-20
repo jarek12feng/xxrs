@@ -1,10 +1,11 @@
 import Phaser from "phaser";
 import { openingWeather } from "./opening-weather";
 import { breathDuration, drawFirstBreath } from "./first-breath";
+import { approachFerry, type FerryPhase } from "./ferry-entrance";
 import { bellPosition, drawBellResonance } from "./apothecary-bell";
 import { createActorMotion } from "../presentation/actor-action/motion";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
-import { actorAppearance, type CharacterId } from "../presentation/art";
+import { actorAppearance, characterArt, type CharacterId } from "../presentation/art";
 import type { Adventure } from "../adventure";
 import type { SceneObject } from "./opening";
 import { createActionPlayer } from "./action-player";
@@ -18,7 +19,7 @@ const cordFolds = [
   [2, 5], [5, 16], [4, 26], [7, 31],
 ] as const;
 
-interface StageState { firstBreath?: boolean; prepared: boolean; rescued: boolean; method?: Adventure["method"]; hideSceneProps?: boolean }
+interface StageState { firstBreath?: boolean; prepared: boolean; rescued: boolean; method?: Adventure["method"]; hideSceneProps?: boolean; basketSearched?: boolean }
 export interface StageConfig {
   firstBreath?: boolean;
   method?: Adventure["method"];
@@ -48,6 +49,8 @@ export interface StageHandle {
   skipWalk?(): void;
   skipPerformance?(): void;
   playFirstBreath?(): void;
+  lookAtSword?(direction: -1 | 0 | 1): void;
+  playFerryEntrance?(report: (phase: FerryPhase) => void): boolean;
   stop?(): void;
   focus?(id: string): void;
   setKeyboardFocus?(id?: string): void;
@@ -85,6 +88,9 @@ export function mountStage(
   let floor = sceneWalkArea(config.sceneKey ?? "");
   const position = { x: width * (config.entry?.x ?? 35) / 100, y: height * (config.entry?.y ?? 84) / 100 };
   const people = new Map<string,Phaser.GameObjects.Image>();
+  let ferryShadow: Phaser.GameObjects.Ellipse | undefined;
+  let entrance: ReturnType<typeof approachFerry> | undefined;
+  let actorMoving = false;
   let shrineHerbs: Phaser.GameObjects.Image | undefined;
   let keyboardArt: Phaser.GameObjects.Image | undefined;
   const sceneProps: Array<Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse> = [];
@@ -94,7 +100,7 @@ export function mountStage(
   const placeActor = () => {
     if (!actor) return;
     const listener = people.get("luchi");
-    listener?.setFlipX(position.x < listener.x);
+    if (!entrance) listener?.setFlipX(position.x < listener.x);
     const scale = groundScale(position.y, height);
     actor
       .setPosition(position.x, position.y)
@@ -114,6 +120,7 @@ export function mountStage(
     initial: position,
     duration: (from, to) => Math.max(30, Math.hypot(to.x-from.x, to.y-from.y) / Math.max(.1, unit) / .24),
     show: next => {
+      actorMoving = next.moving;
       Object.assign(position, next.position);
       if (actor) {
         const walking = next.moving && !!current?.textures.exists('hero-walk');
@@ -226,6 +233,10 @@ export function mountStage(
     preload() {
       this.load.image("backdrop", config.image);
       this.load.image("hero", config.hero);
+      if (config.sceneKey === "ferry" && config.hideSceneProps && !config.reduced)
+        this.load.spritesheet("luchi-walk", "/art/scene2d/luchi-walk.png", { frameWidth:384, frameHeight:512 });
+      if (config.sceneKey === "ferry" && config.hideSceneProps && config.heroCharacter === "hero-male-youth")
+        this.load.image("look-up", characterArt(config.heroCharacter, "awaken"));
       if(config.sceneKey === "apothecary")this.load.image("wenheng", "/art/characters/wenheng.webp");
       if(config.sceneKey === "apothecary" || config.sceneKey === "shrine") this.load.spritesheet("opening-people", "/art/scene2d/opening-people-v1.png", {frameWidth:627,frameHeight:1254});
       if(config.heroSequence && (config.sceneKey === "apothecary" || config.sceneKey === "shrine")) this.load.spritesheet("hero-sequence",config.heroSequence.url,{frameWidth:config.heroSequence.frameWidth,frameHeight:config.heroSequence.frameHeight});
@@ -274,6 +285,7 @@ export function mountStage(
           .setDepth(y - 2);
         const art = this.add.image(x, y, o.id).setOrigin(0.5, 1).setDepth(y);
         sceneProps.push(art, propShadow);
+        if (o.id === "luchi" && config.sceneKey === "ferry") ferryShadow = propShadow;
         art.setScale(((person ? 230 : 90) * unit * scale) / art.height);
         if(person)people.set(o.id,art);
         if(o.id === "herbs") shrineHerbs = art;
@@ -344,6 +356,10 @@ export function mountStage(
     }
     update(time: number, delta: number) {
       motion.advance(delta);
+      if (entrance?.(delta, state.basketSearched && !actorMoving)) {
+        entrance = undefined;
+        placeActor();
+      }
       this.drawPreparation(time);
       if (!this.weather) return;
       const g = this.weather.clear();
@@ -392,7 +408,16 @@ export function mountStage(
     if (document.hidden) game.loop.sleep();
     else game.loop.wake();
   };
-  environment = observeActionEnvironment(() => { breathElapsed = breathDuration; motion.cancel(); performance?.skip(); });
+  environment = observeActionEnvironment(() => {
+    breathElapsed = breathDuration;
+    motion.cancel();
+    performance?.skip();
+    // The game loop sleeps in a background tab. Resume the same exchange on return.
+    if (!document.hidden) {
+      entrance?.(Infinity);
+      entrance = undefined;
+    }
+  });
   document.addEventListener("visibilitychange", visibility);
   function stopWalking() { motion.cancel(); }
   function walkTo(x: number, y: number, faceX?: number) {
@@ -413,6 +438,27 @@ export function mountStage(
       walkTo(point.x / width * 100,point.y / height * 100,x);
     },
     walkTo,
+    lookAtSword(direction) {
+      if (!actor || motion.snapshot.moving) return;
+      if (!direction) {
+        if (actor.texture.key === "look-up") motion.cancel();
+        return;
+      }
+      if (!current?.textures.exists("look-up") || environment?.reduced() || config.reduced || document.hidden) return;
+      actor.stop().setTexture("look-up").setFlipX(direction < 0);
+      placeActor();
+    },
+    playFerryEntrance(report) {
+      const guide = people.get("luchi");
+      if (!guide || !ferryShadow || config.reduced || environment?.reduced()) return false;
+      if (!current?.textures.exists("luchi-walk")) return false;
+      entrance = approachFerry(guide, ferryShadow, width, height, phase => {
+        if (phase === "call" && !actorMoving && !state.basketSearched)
+          motion.approach({ path:[position], faceX:guide.x, instant:true });
+        report(phase);
+      });
+      return true;
+    },
     playFirstBreath(){ if(!config.reduced && !environment?.reduced() && !document.hidden) breathElapsed=0; },
     skipPerformance(){breathElapsed=breathDuration; performance?.skip();},
     getPosition(){return {x:position.x / width * 100,y:position.y / height * 100};},

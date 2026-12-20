@@ -15,11 +15,15 @@ import { actorAppearance, heroArt } from "../presentation/art";
 import type { Move } from "../expedition/content";
 // The yard projects a training silhouette, independent of the player's equipment.
 const targetArt = actorAppearance('hero-male-qi', 'attack', -1);
-const yardPoints: SceneHotspot[] = [
+const yardPoints = computed<SceneHotspot[]>(() => [
   { id: "guide", kind: "person", label: "季衡", speaker: "季衡", actorControl: true, x: 9, y: 65,
-    speech: "看它的后脚。剑尖压下来，你可以先稳住脚，也可以抢进半步。想看清剑路，就再等一息。" },
+    speech: lesson.value ? {
+      guard: "站稳。剑锋扫到脚边，先架住这一剑，再借草气。押车时，身后可没地方退。",
+      strike: "看它的后脚。等这一剑扫空，抢进半步。剑尖抵到胸前就收住。",
+      discern: "两道剑影，你盯着剑尖做什么？看脚底。哪边扬了尘，哪边才落了脚。",
+    }[lesson.value.move] : "看它的后脚。剑尖压下来，稳住脚跟，等它扫空再进半步。" },
   { id: "target", label: "练习阵影", actorControl: true, x: 46, y: 65 },
-];
+]);
 const selected = ref("target");
 const props = withDefaults(
   defineProps<{ game: State; busy: boolean; standalone?: boolean }>(),
@@ -115,7 +119,6 @@ const swordOffer = computed(() => {
     goal="季衡在坪边候着，点他听指点，点阵影挑一招。"
     :hotspots="yardPoints"
     :active="selected"
-    :show-inspector="selected === 'target'"
     @select="selected = $event"
     @close="selected = ''"
   >
@@ -144,7 +147,10 @@ const swordOffer = computed(() => {
         <i v-if="playback.frame.value" class="practice-trace" aria-hidden="true"></i>
       </div>
     </template>
-    <div class="practice-console">
+    <div v-if="selected === 'guide'" class="conversation-actions">
+      <button type="button" :disabled="busy" @click="selected = 'target'">照季衡的指点试一招</button>
+    </div>
+    <div v-else class="practice-console">
       <PracticePair v-if="paired && pair" :pair="pair" :game="game" :guard-start="guardStart" @scatter="scattered = $event" @disperse="dispersed = $event" :busy="busy" @pose="practice($event, false)" @close="paired = false; move = null" />
       <div v-else>
         <p class="practice-tell" aria-live="polite">{{ practiceTell }}</p>
@@ -168,7 +174,7 @@ const swordOffer = computed(() => {
         <details><summary>{{ techniques[main].name }}的用法</summary><p>{{ style.description }}</p></details>
       </div>
     </div>
-    <template #inspector-footer>
+    <template v-if="selected === 'target'" #inspector-footer>
       <div class="practice-departure">
         <button class="practice-exit" @click="emit('close')">
           {{ game.adventure.road.thanked ? "收剑，返回行旅" : "结束试招，回访药工问路" }}
@@ -389,7 +395,7 @@ const swordOffer = computed(() => {
 .practice-actors.discern .array-shadow {
   opacity:.85;
 }
-.practice-stage :deep(.narrative-inspector) {
+.practice-stage :deep(.narrative-inspector:not(.conversation-dock)) {
   left: 5%;
   right: 5%;
   bottom: 88px;
@@ -466,21 +472,17 @@ const swordOffer = computed(() => {
 .practice-stage .practice-console details:last-child { margin-bottom:0; }
 .practice-departure { padding-top:8px; border-top:1px solid #baa77655; }
 .practice-departure .practice-next { flex-basis:100%; margin:0; font-size:var(--scene-panel-detail,14px); line-height:1.5; }
-.first-practice-yard :deep(.npc-speech[data-speaker="guide"]::after) {content:none}
 @media (min-width:901px) {
-  .first-practice-yard > :deep(.npc-speech.speech-bubble[data-speaker="guide"]) {
-    inset:auto 3% 23% auto; width:min(430px,38%);
-  }
-  .practice-stage :deep(.narrative-inspector) {
+  .practice-stage :deep(.narrative-inspector:not(.conversation-dock)) {
     left:auto; right:3%; top:auto; bottom:72px;
     width:min(430px,39%); max-height:calc(100% - 178px);
     box-sizing:border-box; padding:18px 22px;
   }
-  .practice-stage :deep(.narrative-inspector:not(.narrative-notes)) {
+  .practice-stage :deep(.narrative-inspector:not(.narrative-notes,.conversation-dock)) {
     display:flex; flex-direction:column; gap:8px;
     overflow:hidden;
   }
-  .practice-stage :deep(.narrative-inspector:not(.narrative-notes) .scene-observation) {
+  .practice-stage :deep(.narrative-inspector:not(.narrative-notes,.conversation-dock) .scene-observation) {
     min-height:0; overflow:auto; scrollbar-width:thin; padding-inline-end:4px; gap:8px;
   }
   .practice-departure { flex-shrink:0; }
@@ -495,20 +497,14 @@ const swordOffer = computed(() => {
     display:grid; grid-template-rows:clamp(240px,36dvh,345px) auto; height:auto; min-height:0; overflow:visible;
     background:#122b23;
   }
-  .first-practice-yard[data-stage="first-practice"]:has(> .speech-bubble) {
-    --conversation-scene-height:clamp(240px,36dvh,345px); padding:0;
-  }
   .first-practice-yard > :deep(.narrative-world) { grid-row:1; grid-column:1; position:relative; inset:auto; height:100%; overflow:hidden; }
   .first-practice-yard > :deep(.narrative-overview) { display:contents; }
   .first-practice-yard :deep(.narrative-heading) { position:absolute; inset:12px auto auto 12px; padding:0; }
   .first-practice-yard :deep(.narrative-goal) {
     position:static; grid-area:2 / 1; align-self:start; width:auto; max-width:none; margin:0 8px 8px;
   }
-  .first-practice-yard > :deep(.npc-speech.speech-bubble[data-speaker="guide"]) {
-    position:relative; grid-area:2 / 1; inset:auto; width:auto; margin:0 8px 8px;
-  }
-  .first-practice-yard > :deep(.narrative-inspector) {
-    position:relative; grid-row:2; grid-column:1; inset:auto; width:auto; max-height:none; box-sizing:border-box;
+  .first-practice-yard[data-stage="first-practice"] > :deep(.narrative-inspector) {
+    position:relative; grid-row:2; grid-column:1; inset:auto; transform:none; width:auto; max-height:none; box-sizing:border-box;
     overflow:visible; margin:0 8px 8px; padding:14px 16px;
   }
   .practice-actors > img { left:20%; bottom:8%; height:55%; width:25%; object-position:bottom; }

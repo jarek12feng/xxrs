@@ -1,5 +1,6 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { luchiView } from "../src/characters";
+import { eventSpeech } from "../src/presentation/dialogue/event-speech";
 import { describe, expect, it } from "vitest";
 import { dispatch, validState, arenaError } from "../src/core";
 import { rejectedActionReason } from "../src/action-diagnostics";
@@ -196,13 +197,35 @@ describe("remaining resource settlement", () => {
   });
 });
 
+it("陆迟带路到药庐后档案记得两人在渡口初识，不提前结交", () => {
+  const s = createGame("听雨", "wood", 42);
+  s.adventure.step = "ferry";
+  expect(luchiView(s).history).toContain("尚未相识");
+  s.adventure.step = "apothecary";
+  const before = JSON.stringify(s);
+  expect(luchiView(s)).toMatchObject({
+    history: expect.stringContaining("一同上山"),
+    whereabouts: expect.stringContaining("药庐"),
+    known: expect.stringContaining("父亲"),
+    quote: expect.stringContaining("进山采药"),
+  });
+  expect(JSON.stringify(s)).toBe(before);
+  s.adventure.step = "done";
+  expect(luchiView(s).history).toContain("一同上山");
+});
+
 it("does not invent a completed rescue when preparation reaches the meeting early", () => {
   const s = createGame("相逢", "wood", 42);
   s.pending = { id: "meeting", kind: "meeting" };
+  s.adventure.step = "ferry";
+  expect(eventSpeech(s)?.lines[0]).toContain("我叫陆迟");
   s.adventure.step = "apothecary";
+  expect(eventSpeech(s)?.lines[0]).toContain("又见面了");
   expect(luchiView(s).quote).not.toContain("上次一起救人");
+  expect(luchiView(s).whereabouts).not.toContain("初逢");
   s.adventure.step = "done";
   expect(luchiView(s).quote).toContain("上次一起救人");
+  expect(eventSpeech(s)?.lines[0]).toContain("上次一起救人");
 });
 
 it("consuming an existing medicine does not fulfill a new preparation", () => {

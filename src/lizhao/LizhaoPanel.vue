@@ -776,7 +776,7 @@ const hero = computed(() =>
 }
 @media (min-width: 901px) {
   .pursuit-decision { --story-aside-width: clamp(380px, 38%, 520px); }
-  .lizhao-stage.compact-inspector.inspecting.furnace-inspection:not(.in-combat) :deep(.narrative-inspector:not(.narrative-notes)) {
+  .lizhao-stage.compact-inspector.inspecting.furnace-inspection:not(.in-combat) :deep(.narrative-inspector:not(.narrative-notes, .conversation-dock)) {
     max-height: 62dvh;
   }
   .compact-choices {

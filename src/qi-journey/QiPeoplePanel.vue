@@ -13,14 +13,14 @@ const emit = defineEmits<{
 const actions = {
   scout: [
     ["person:scout", "认识许照岚"],
-    ["lesson:scout", "识兽练习 · 灵草 3"],
-    ["reward:scales-money", "交付蟒蜕 · 灵石 24"],
-    ["reward:scales-medicine", "交付蟒蜕 · 回春散 2、灵草 4"],
+    ["lesson:scout", "识兽练习"],
+    ["reward:scales-money", "交付蟒蜕"],
+    ["reward:scales-medicine", "交付蟒蜕"],
   ],
   smith: [
     ["person:smith", "认识裴铸"],
-    ["lesson:smith", "试阵练习 · 灵石 10、心得 2"],
-    ["reward:core-money", "交付阵枢 · 灵石 32"],
+    ["lesson:smith", "试阵练习"],
+    ["reward:core-money", "交付阵枢"],
     ["reward:core-training", "保留至筑基后交付 · 护身诀通达"],
   ],
 } as const;
@@ -40,7 +40,18 @@ const options = computed(() => {
     if (action.startsWith("lesson:")) return !trained.value;
     return reward.value === "none";
   });
-  return projectInteractions(props.game, remaining.map(([action, label]) => ({ action, label })), qiQuote);
+  return projectInteractions(props.game, remaining.map(([action, label]) => ({ action, label })), qiQuote)
+    .map(option => {
+      const { cost, reward } = option;
+      const terms = [
+        cost.herbs && `灵草 −${cost.herbs}`,
+        cost.stones && `灵石 −${cost.stones}`,
+        reward.healing && `回春散 +${reward.healing}`,
+        reward.herbs && `灵草 +${reward.herbs}`,
+        reward.stones && `灵石 +${reward.stones}`,
+      ].filter(Boolean);
+      return { ...option, label: [option.label, ...terms].join(" · ") };
+    });
 });
 </script>
 <template>
@@ -65,8 +76,9 @@ const options = computed(() => {
             emit('act', { type: 'qiJourney', action: option.action as PersonAction })
           "
         >
-          {{ option.label
-          }}<small>{{ option.error || "耗时一月" }}</small>
+          {{ option.label }}
+          <small v-if="option.action === 'lesson:smith'">需心得 2，不消耗</small>
+          <small>{{ option.error || (option.months === 1 ? "耗时一月" : `耗时 ${option.months} 月`) }}</small>
         </button>
       </div>
     <p v-if="who === 'scout' && game.qiJourney.people.scoutReward === 'medicine' && !inlineTools">
@@ -89,6 +101,15 @@ const options = computed(() => {
   color: #f4ead3;
   border: 1px solid #a9986d;
   border-radius: 8px;
+}
+.conversation-dock .qi-people {
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+}
+@media (min-width: 901px) {
+  .conversation-dock .person-actions { grid-template-columns: repeat(auto-fit,minmax(175px,1fr)); }
 }
 .person-actions {
   display: grid;

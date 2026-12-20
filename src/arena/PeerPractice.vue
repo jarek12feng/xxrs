@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpecialConversation from "../presentation/dialogue/SpecialConversation.vue";
 import RivalFrames from "../scene2d/combat/RivalFrames.vue";
 import { computed, ref } from "vue";
 import type { State } from "../world";
@@ -42,11 +43,8 @@ function reset(next: "show" | "parting") {
   <PeerRematch v-if="phase === 'rematch' && peer.rematch" :game="game" :peer="peer" :form="peer.rematch"
     :locked="locked" @leave="emit('leave')" />
   <section v-else class="practice" :aria-label="peer.name + ' · 台下拆招'" :data-phase="phase" :data-beat="frame" :data-reply="reply">
-    <div class="speech" role="status">
-      <strong>{{ peer.name }}</strong>
-      <template v-if="speaking">「{{ phase === "greeting" ? lesson.greeting : lesson.parting }}」</template>
-      <template v-else-if="phase === 'show'">{{ lesson.tell }}</template>
-      <template v-else>{{ met ? lesson.met : lesson.missed }}</template>
+    <div v-if="!speaking" class="speech" role="status">
+      {{ phase === "show" ? lesson.tell : met ? lesson.met : lesson.missed }}
     </div>
     <div v-if="!speaking" aria-hidden="true" class="chalk"></div>
     <CharacterSprite class="player" :character="heroArt(game)" :pose="heroPose" :facing="1" :label="game.name" />
@@ -54,12 +52,17 @@ function reset(next: "show" | "parting") {
       <PeerSprite :peer="peer.id" :name="peer.name" :pose="pose" />
       <RivalFrames :name="peer.name" :phase="frame === 'meeting' ? 'brief' : undefined" :duration="570" />
     </div>
-    <div class="spar-actions">
-      <template v-if="phase === 'greeting'">
-        <button v-if="offer" :disabled="locked" @click="emit('race')">去看{{ offer }}</button>
-        <button :disabled="locked" @click="reset('show')">搭一手 · 不耗月，不计胜负</button>
-      </template>
-      <template v-else-if="phase === 'show'">
+    <SpecialConversation :speaker-x="76" v-if="speaking" :speaker="peer.name" :speech="phase === 'greeting' ? lesson.greeting : lesson.parting">
+      <div class="spar-actions conversation-actions">
+        <template v-if="phase === 'greeting'">
+          <button v-if="offer" :disabled="locked" @click="emit('race')">去看{{ offer }}</button>
+          <button :disabled="locked" @click="reset('show')">搭一手 · 不耗月，不计胜负</button>
+        </template>
+        <button class="leave" @click="emit('leave')">回看擂台</button>
+      </div>
+    </SpecialConversation>
+    <div v-else class="spar-actions">
+      <template v-if="phase === 'show'">
         <button v-if="peer.rematch" class="rematch-move" :disabled="locked" @click="phase = 'rematch'">{{ peer.rematch.label }}</button>
         <button v-for="(label,id) in replies" :key="id" :disabled="locked" @click="answer(id)">{{ label }}</button>
       </template>
@@ -75,7 +78,8 @@ function reset(next: "show" | "parting") {
 <style scoped>
 .practice { position:absolute; inset:0; }
 .speech { position:absolute; inset:3% 3% auto; padding:9px 13px; background:#10251fed; line-height:1.5; color:#ffefd8; z-index:1; }
-.speech strong { color:#f8d589; margin-right:6px; }
+.practice .conversation-dock { --conversation-bottom:2%; max-height:58%; padding:4px; }
+.practice:has(.conversation-dock) :is(.player,.peer) { bottom:33%; }
 .practice .player,.practice .peer { position:absolute; height:55%; width:40%; bottom:19%; filter:drop-shadow(0 4px 3px #0007); }
 .player { left:4%; }
 .peer { right:4%; }
@@ -85,7 +89,9 @@ function reset(next: "show" | "parting") {
 .practice[data-beat="meeting"] .player { left:14%; }
 .practice[data-beat="meeting"][data-reply="wait"] .player { left:1%; }
 .practice[data-beat="meeting"][data-reply="cross"] .player { left:23%; bottom:24%; }
-.spar-actions { position:absolute; left:0; right:0; bottom:2%; display:flex; justify-content:center; gap:5px; flex-wrap:wrap; }
+.practice > .spar-actions { position:absolute; left:0; right:0; bottom:2%; }
+.spar-actions { display:flex; justify-content:center; gap:5px; flex-wrap:wrap; }
+.spar-actions.conversation-actions button { flex-basis: 135px; }
 .spar-actions button { padding:7px 10px; margin:0; font-size:14px; min-height:38px; background:#1b392ff5; color:#fff2d7; border:1px solid #bbab79; }
 .spar-actions button:hover { background:#406854; }
 .practice .spar-actions:has(.rematch-move) button { margin:0; padding:7px 8px; }

@@ -1,3 +1,5 @@
+@import "./presentation/dialogue/conversation.css";
+
 :root {
   font-family: Inter, "PingFang SC", "Microsoft Yahei", sans-serif;
   color: #283f38;

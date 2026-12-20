@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
 import { cliffReply } from "./player";
 import { computed, ref, watch } from "vue";
@@ -87,54 +88,58 @@ const choice = computed(() =>
     ? selected.value
     : undefined,
 );
-const messages = computed(() => {
+const messages = computed<{ scene: string; speech?: string }[]>(() => {
   const t = c.value;
   switch (place.value) {
     case "early":
       return t.token
-        ? [receipt(props.game, t.token)]
+        ? [{scene: receipt(props.game, t.token)}]
         : [
-            props.game.foundationJourney.location === "ferry"
+            {scene: props.game.foundationJourney.location === "ferry"
               ? "苏婉宁将你的袖口挽高半寸。湿绳冰凉，她的指尖却是热的。摆渡人在石阶上喊了两遍，她都没松手。"
-              : "灯油快尽了。苏婉宁又剪了一截灯芯，把第二张凳子往身边挪了挪。",
-            "「上次石梁一塌，我还没看清你的脸，先记住了你的手。」她拿出一方空白的小印。「往后你走到哪儿，总得给我留个记号吧？」",
+              : "灯油快尽了。苏婉宁又剪了一截灯芯，把第二张凳子往身边挪了挪。"},
+            {scene: "她拿出一方空白的小印。", speech: "上回石梁一塌，我还没看清你的脸，先记住了你的手。往后你走到哪儿，总得给我留个记号吧？"},
           ];
     case "window":
       return t.word
-        ? [receipt(props.game, t.word)]
+        ? [{scene: receipt(props.game, t.word)}]
         : [
-            (t.token === "thread"
+            {scene: (t.token === "thread"
               ? "她腕上还系着那截旧绳，磨起了毛边。"
               : t.token === "print"
                 ? "她取出你们合刻的小印，印泥还湿着。"
                 : "她把两人的旧图在窗下拼好。") +
-              "旁边搁着一面青玉盘。盘底刻着澄渊宗的云篆，背后是一个小小的「贺」字。",
-            "「我在潮阵里困了三天。第四天，贺崇举着这面盘来接我，出来时已没力气走了。后来山道塌了，他那只手……」她伸手扶正玉盘。「医馆换了三回药，我都在。」",
-            "「他请我一起去外海。那天我在镜前试了两支簪子。」她低头转了转手里的银簪。「你要是早回来一天就好了。」窗外有人催船。她把归绳的一头压在你掌下。",
+              "旁边搁着一面青玉盘。盘底刻着澄渊宗的云篆，背后是一个小小的「贺」字。"},
+            {scene: "她伸手扶正玉盘。", speech: "我在潮阵里困了三天。第四天，贺崇举着这面盘来接我，出来时已没力气走了。后来山道塌了，他那只手……医馆换了三回药，我都在。"},
+            {scene: "她低头转了转手里的银簪。窗外有人催船。她把归绳的一头压在你掌下。", speech: "他请我一起去外海。那天我在镜前试了两支簪子。你要是早回来一天就好了。"},
           ];
     case "trace":
       return [
         t.entry
-          ? receipt(props.game, t.entry)
-          : "陶泊将船篙抵进石缝。「这条近路能抄到苏姑娘前头去。可头船一走，药引就空了，你那张图……也有些不对。」",
+          ? {scene: receipt(props.game, t.entry)}
+          : {scene: "陶泊将船篙抵进石缝。", speech: "走这条水道，能赶到苏姑娘前头。可头船一走，药引就空了。且慢，把你那张图给我瞧瞧……这条线，谁动过？"},
       ];
     case "flood":
       return [
-        exhausted(t)
+        {scene: exhausted(t)
           ? aftermath(props.game)
-          : "闸门下，贺崇一手撑着石板，脚底已踩空。左岸两点白光亮起，苏婉宁的归绳绷成了弓弦。崖顶最后一卷金书正往水里滑。",
+          : "闸门下，贺崇一手撑着石板，脚底已踩空。左岸两点白光亮起，苏婉宁的归绳绷成了弓弦。崖顶最后一卷金书正往水里滑。"},
       ];
     case "return":
-      return [account(props.game)];
+      return [{scene: account(props.game)}];
     default:
-      return [""];
+      return [];
   }
 });
 const more = computed(() => page.value < messages.value.length - 1);
+const speech = computed(() => {
+  if (place.value === "window" && c.value.word)
+    return "上回断潮崖开闸，贺师兄靠一口镇岳钟才稳住。你在沉井练过分念诀，能一手牵绳，一手压闸么？";
+  return outside.value && read.value ? undefined : messages.value[page.value]?.speech;
+});
 const clue = computed(() => {
   const t = c.value;
-  if (place.value === "window" && t.word)
-    return "她把古闸画在图角。「上回断潮崖开闸，贺师兄靠一口镇岳钟才稳住。你在沉井练过的分念诀，能一手牵绳，一手压闸么？」";
+  if (place.value === "window" && t.word) return "她把古闸画在图角。";
   if (flood.value && !exhausted(t)) {
     if (available.value.includes("ebb"))
       return (
@@ -262,26 +267,18 @@ function fight() {
       {{ labels[a] }}{{ herbsFor(game, a) ? " · 灵草 " + herbsFor(game, a) : ""
       }}{{ cliffError(game, a) ? " · " + cliffError(game, a) : "" }}
     </button>
-    <section class="speech" aria-live="polite">
-      <b>{{
-        flood
-          ? exhausted(c)
-            ? "潮头已过"
-            : "潮水将至 · 还剩 " + left + " 息"
-          : outside
-            ? "陶泊 · 药泉侧道"
-            : "苏婉宁"
-      }}</b>
-      <p>
+    <SpecialConversation :speaker-x="outside ? 50 : 31" class="speech" :speaker="outside ? '陶泊' : '苏婉宁'" :speech="speech">
+      <b v-if="flood">{{ exhausted(c) ? "潮头已过" : "潮水将至 · 还剩 " + left + " 息" }}</b>
+      <p role="status">
         {{
           preview ||
-          (outside && read ? game.foundationJourney.last : messages[page])
+          (outside && read ? game.foundationJourney.last : messages[page]?.scene)
         }}
       </p>
       <PlayerLine v-if="choice" :name="game.name" :line="cliffReply(game, choice)" />
       <small v-if="clue && !preview">{{ clue }}</small>
       <small v-if="flood && exhausted(c) && read">{{ aftermath(game) }}</small>
-      <div class="actions">
+      <div class="actions conversation-actions">
         <template v-if="choice">
           <button
             class="marked"
@@ -324,7 +321,7 @@ function fight() {
           </button>
         </template>
       </div>
-    </section>
+    </SpecialConversation>
   </section>
 </template>
 <style scoped>
@@ -355,8 +352,7 @@ function fight() {
 .cliff-scene h3,
 .leave,
 .spot,
-.person,
-.speech {
+.person {
   position: absolute;
 }
 .cliff-scene h3 {
@@ -386,18 +382,7 @@ function fight() {
   left: 53%;
   bottom: 33%;
 }
-.speech {
-  left: 6%;
-  right: 6%;
-  bottom: 4%;
-  padding: 14px 22px;
-  background: linear-gradient(110deg, #0b201ff7, #0d2628ed);
-  border: 1px solid #bfa375aa;
-  border-radius: 6px;
-  box-shadow: 0 8px 32px #03181899;
-  max-height: 37%;
-  overflow: auto;
-}
+.cliff-scene:has(.spot) .speech { max-height: 32%; }
 .speech b {
   color: #edca83;
   letter-spacing: 0.12em;
@@ -449,11 +434,6 @@ function fight() {
   color: white;
 }
 @media (max-height: 800px) {
-  .speech {
-    left: 3%;
-    right: 3%;
-    padding: 9px 15px;
-  }
   .speech p {
     line-height: 1.45;
   }

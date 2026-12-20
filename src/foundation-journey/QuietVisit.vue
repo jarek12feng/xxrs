@@ -9,6 +9,9 @@ const emit = defineEmits<{ speech: [text: string]; close: [] }>();
 const visit = computed(() => quietVisit(props.game));
 const scene = ref<HTMLElement>();
 onMounted(() => scene.value?.focus());
+const greeting = computed(() => props.game.foundationJourney.reunion
+  ? "回来了？这边，茶还是热的。"
+  : "来了？坐近些，窗边还有地方。");
 const chosen = ref("");
 const speechPanel = ref<InstanceType<typeof DialoguePanel>>();
 const conversationTurn = ref(0);
@@ -69,27 +72,30 @@ function leave() {
       <span>听松行前居</span>
       <h2>归来，先歇歇脚</h2>
     </header>
-    <DialoguePanel ref="speechPanel" as="aside" :key="conversationTurn" :content="reply?.speechTurns || reply?.speech || ''" class="quiet-speech" aria-label="苏婉宁的对白">
-      <strong>苏婉宁</strong>
-      <SpokenDialogue :lines="reply?.speechTurns || [reply?.speech || '来了？坐近些，窗边还有地方。']" />
-    </DialoguePanel>
-    <footer>
-      <p class="quiet-observation" role="status">
-        {{ reply?.body || visit.intro }}
-      </p>
-      <nav aria-label="窗边闲谈">
-        <button
-          v-for="choice in visit.choices"
-          :key="choice.id"
-          :disabled="busy"
-          :aria-pressed="chosen === choice.id"
-          @click="choose(choice.id)"
-        >
-          {{ choice.label }}
-        </button>
-        <button :disabled="busy" @click="leave">起身告辞</button>
-      </nav>
-      <small>闲谈不耗月份 · Esc 返回行前居</small>
+    <footer class="conversation-dock" style="--speaker-x: 32%">
+      <DialoguePanel ref="speechPanel" as="aside" :key="conversationTurn" :content="reply?.speechTurns || reply?.speech || ''" class="quiet-speech" aria-label="苏婉宁的对白">
+        <strong class="conversation-name">苏婉宁</strong>
+        <SpokenDialogue tone="dark" :lines="reply?.speechTurns || [reply?.speech || greeting]" />
+      </DialoguePanel>
+      <button v-if="speechPanel && !speechPanel.open" :disabled="busy" @click="speechPanel.reopen()">重听 · 苏婉宁</button>
+      <div class="quiet-topics">
+        <p class="quiet-observation" role="status">
+          {{ reply?.body || visit.intro }}
+        </p>
+        <nav class="conversation-actions" aria-label="窗边闲谈">
+          <button
+            v-for="choice in visit.choices"
+            :key="choice.id"
+            :disabled="busy"
+            :aria-pressed="chosen === choice.id"
+            @click="choose(choice.id)"
+          >
+            {{ choice.label }}
+          </button>
+          <button :disabled="busy" @click="leave">起身告辞</button>
+        </nav>
+        <small>闲谈不耗月份 · Esc 返回行前居</small>
+      </div>
     </footer>
   </section>
 </template>
@@ -131,36 +137,16 @@ h2 {
   margin: 4px 0 0;
   font-size: clamp(16px, 2vw, 25px);
 }
-.quiet-speech {
-  position: absolute;
-  top: 8%;
-  right: 3%;
-  width: min(460px, 43%);
-  --bubble-content-height: 140px;
-  --bubble-dialogue-height: 140px;
-  padding: 14px 18px;
-  border: 1px solid #bda46f;
+.quiet-visit-scene .conversation-dock {
+  --conversation-bottom: 2%;
+  max-height: 61%;
+  padding: 6px 12px;
+}
+.quiet-topics {
+  margin-top: 6px;
+  padding: 7px 12px;
+  background: #102722ed;
   border-radius: 6px;
-  background: #f0e6cdee;
-  color: #263a30;
-  box-shadow: 0 3px 14px #0004;
-}
-.quiet-speech strong {
-  font-size: 13px;
-  color: #76502c;
-}
-.quiet-speech p {
-  margin: 8px 0 0;
-  line-height: 1.7;
-  font-size: clamp(14px, 1.2vw, 18px);
-}
-footer {
-  display: block;
-  position: absolute;
-  inset: auto 2% 2%;
-  padding: 10px 16px;
-  background: #10261be8;
-  border: 1px solid #bca77c88;
 }
 .quiet-observation {
   margin: 0 0 8px;
@@ -212,15 +198,6 @@ small {
   .window-companion { left:12%; top:8%; width:28%; height:28%; }
   header {
     top: 2%;
-  }
-  .quiet-speech {
-    top: 35%;
-    width: 43%;
-    font-size: 13px;
-    padding: 8px;
-  }
-  footer {
-    bottom: 1%;
   }
   nav {
     flex-wrap: wrap;

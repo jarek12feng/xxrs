@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
 import { courtReply } from "./player";
 import { computed, ref } from "vue";
@@ -39,7 +40,15 @@ function take(k: HearingMove) {
   selected.value = undefined;
   emit("act", { type: "nascentJourney", action: { kind: k } });
 }
+const replay = ref(0);
+const statement = computed(() => {
+  if (vault.value) return;
+  if (!h.value) return { speaker: "澄渊宗掌案", speech: "两宗今日同审北台旧案。守台弟子阮芷，上前回话。" };
+  if (current.value === "su") return { speaker: archive.value ? undefined : "苏婉宁", speech: suStatement(props.game) };
+  return { speaker: "阮芷", speech: ruanStatement(props.game) };
+});
 function witness(person: "su" | "ruan") {
+  replay.value++;
   const k = person === "su" ? "callSu" : "callRuan";
   if (options.value.includes(k)) take(k);
   else speaking.value = person;
@@ -56,26 +65,6 @@ function witness(person: "su" | "ruan") {
       {{ vault ? "回到炉前" : "回到归舟" }}
     </button>
     <template v-if="!vault">
-      <div class="speech" aria-live="polite">
-        <b>{{
-          !h
-            ? "澄渊宗掌案"
-            : current === "su"
-              ? archive
-                ? "苏婉宁的旧卷"
-                : "苏婉宁"
-              : "阮芷"
-        }}</b>
-        <p>
-          {{
-            !h
-              ? "今日两宗同审。先请守台弟子上前。"
-              : current === "su"
-                ? suStatement(game)
-                : ruanStatement(game)
-          }}
-        </p>
-      </div>
       <button
         class="actor disciple"
         :disabled="busy || !!selected"
@@ -117,7 +106,8 @@ function witness(person: "su" | "ruan") {
         {{ labels[m] }}
       </button>
     </template>
-    <article aria-live="polite">
+    <SpecialConversation :speaker-x="!h ? 50 : current === 'su' ? 65 : 35" :key="replay" :speaker="statement?.speaker" :speech="statement?.speech"
+      :title="statement && !statement.speaker ? '苏婉宁的旧卷' : undefined">
       <b>{{
         vault
           ? "守库铜牌"
@@ -142,7 +132,7 @@ function witness(person: "su" | "ruan") {
         <PlayerLine :name="game.name" :line="courtReply(game, selected)" />
         <p class="terms">{{ preview(game, selected) }}</p>
         <p v-if="quote" class="error">{{ quote }}</p>
-        <div class="row">
+        <div class="row conversation-actions">
           <button :disabled="busy" @click="selected = undefined">
             再想一想
           </button>
@@ -151,7 +141,7 @@ function witness(person: "su" | "ruan") {
           </button>
         </div>
       </template>
-      <div v-else class="row">
+      <div v-else class="row conversation-actions">
         <template v-for="k in options" :key="k">
           <button
             v-if="!['callSu', 'callRuan', 'drawEast', 'drawWest'].includes(k)"
@@ -174,7 +164,7 @@ function witness(person: "su" | "ruan") {
             ? "可先查看代价，稍后再来。"
             : "点人听证。落印之前可暂离。"
       }}</small>
-    </article>
+    </SpecialConversation>
   </section>
 </template>
 <style scoped>
@@ -203,9 +193,7 @@ function witness(person: "su" | "ruan") {
     url(/art/bell-grotto/landing.webp) center/cover;
 }
 button,
-h3,
-.speech,
-article {
+h3 {
   background: #10282af5;
   border: 1px solid #bca172;
   color: inherit;
@@ -213,8 +201,6 @@ article {
   border-radius: 4px;
 }
 h3,
-.speech,
-article,
 .back,
 .actor,
 .channel {
@@ -254,8 +240,8 @@ button.actor {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  bottom: 9%;
-  height: 48%;
+  bottom: 52%;
+  height: 32%;
   width: 20%;
   padding: 0;
   border: none;
@@ -283,33 +269,13 @@ button.actor:enabled:is(:hover, :focus-visible) {
   outline: 2px solid #ffd98c;
 }
 .disciple {
-  left: 7%;
+  left: 25%;
 }
 .disciple img {
   transform: scaleX(-1);
 }
 .woman {
-  left: 31%;
-}
-.speech,
-article {
-  box-sizing: border-box;
-  padding: 1em 1.35em;
-}
-.speech {
-  left: 4%;
-  width: 48%;
-  top: 16%;
-  max-height: 25%;
-  overflow: auto;
-}
-article {
-  right: 4%;
-  width: 41%;
-  top: 53%;
-  transform: translateY(-50%);
-  max-height: 72%;
-  overflow: auto;
+  left: 55%;
 }
 p {
   margin: 0.4em 0;
@@ -333,7 +299,7 @@ small {
   color: #ffb58f;
 }
 .channel {
-  top: 61%;
+  top: 35%;
   border-radius: 50%;
   width: 5.2em;
   aspect-ratio: 1;
@@ -342,9 +308,9 @@ small {
   box-shadow: 0 0 32px #81d4c479;
 }
 .drawWest {
-  left: 10%;
+  left: 24%;
 }
 .drawEast {
-  left: 36%;
+  left: 64%;
 }
 </style>

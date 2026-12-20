@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, useSlots, useTemplateRef, watch } from "vue";
 import WorkPose, { type WorkMotion } from "./WorkPose.vue";
 import { useHotspotCaptions } from "./hotspot-captions";
+import { useConversationFraming } from "./conversation-framing";
 import { useSpeechBubble } from "./speech-bubble";
 import "./speech-bubble.css";
 import { sceneFocus } from "./scene-focus";
@@ -84,13 +85,24 @@ const speaker = computed(() => {
   if (point?.speechFrom) return props.hotspots.find(person => person.id === point.speechFrom && person.kind === "person");
   return point?.kind === "person" ? point : undefined;
 });
-const bubbleStyle = useSpeechBubble(root, () => speaker.value?.speechAnchor ?? (speaker.value ? {
+const slots = useSlots();
+const words = computed(() => target.value?.speechTurns?.length
+  ? target.value.speechTurns : target.value?.speech ? [target.value.speech] : []);
+const speaking = computed(() => !props.battle && !!speaker.value && words.value.length > 0);
+const hasActions = computed(() => props.showInspector && !!props.active && !!(slots.default || slots.status || slots["inspector-footer"]));
+const formal = computed(() => speaking.value &&
+  (hasActions.value || words.value.length > 1 || words.value[0]!.length > 76));
+const bubbleStyle = useSpeechBubble(root, () => formal.value ? undefined : speaker.value?.speechAnchor ?? (speaker.value ? {
   x: speaker.value.foot?.x ?? speaker.value.x,
   y: speaker.value.foot ? speaker.value.foot.y - ((width.value > 0 && width.value <= 900 ? 200 : 270) - 15) / actorHeight.value * 100 : Math.min(50, speaker.value.y),
 } : undefined), () => inspector.value, 74);
 const notes = ref(false);
 const width = ref(0);
 const hidden = ref(false);
+const actions = useTemplateRef<HTMLElement>("actions");
+const { overflow, atEnd, readScroll, scroll } = useConversationFraming(
+  world, inspector, actions, () => formal.value && !directory.value && !notes.value ? speaker.value?.id : undefined,
+);
 let resize: ResizeObserver | undefined;
 const focus = computed(() =>
   sceneFocus(
@@ -209,6 +221,7 @@ onBeforeUnmount(() => {
     :class="{
       'in-combat': battle,
       inspecting: active || notes,
+      conversing: formal && !notes && !directory,
       'compact-inspector': compactInspector,
       'scene-paused': hidden,
       'quiet-markers': dense,
@@ -229,7 +242,7 @@ onBeforeUnmount(() => {
       <div class="world-figures"><slot name="world" :choose="choose" />
         <template v-if="!battle"><button v-for="person in hotspots.filter(p => p.kind === 'person' && !p.actorControl && p.actor && p.foot)" :key="person.id"
           type="button" class="scene-actor" :data-hotspot="person.id" :aria-label="person.label" :aria-description="person.status"
-          :aria-pressed="active === person.id" :style="{left:person.foot!.x+'%',top:person.foot!.y+'%'}" @click="choose(person.id)">
+          :class="{ speaking: speaking && speaker?.id === person.id }" :aria-pressed="active === person.id" :style="{left:person.foot!.x+'%',top:person.foot!.y+'%'}" @click="choose(person.id)">
           <WorkPose v-if="person.motion" class="hotspot-actor actor-frame" :motion="person.motion" :flip="person.flip" />
           <svg v-else-if="person.actorFrame" class="hotspot-actor actor-frame" :viewBox="[person.actorFrame.x,person.actorFrame.y,person.actorFrame.cellWidth,person.actorFrame.cellHeight].join(' ')"
             :style="{ height: person.actorFrame.scale * 100 + '%', transform: person.actorFrame.flip ? 'scaleX(-1)' : undefined }"
@@ -246,7 +259,7 @@ onBeforeUnmount(() => {
         v-for="point in fieldPoints"
         :key="point.id"
         class="narrative-hotspot"
-        :class="{ 'person-point': point.kind === 'person', 'body-point': !!point.hitArea || !!$slots[`prop-${point.id}`], 'prop-point': !!$slots[`prop-${point.id}`], 'label-point': point.labelOnly,
+        :class="{ 'person-point': point.kind === 'person', speaking: speaking && speaker?.id === point.id, 'body-point': !!point.hitArea || !!$slots[`prop-${point.id}`], 'prop-point': !!$slots[`prop-${point.id}`], 'label-point': point.labelOnly,
           landmark: point.landmark || point.id === 'exit' || point.id === 'path' }"
         :data-hotspot="point.id"
         :style="point.hitArea ? { left: point.hitArea.x + '%', top: point.hitArea.y + '%', width: point.hitArea.width + '%', height: point.hitArea.height + '%' } : { left: point.x + '%', top: point.y + '%' }"
@@ -298,27 +311,45 @@ onBeforeUnmount(() => {
       <p v-for="line in notesGoalLines" :key="line">{{ line }}</p>
       <slot name="notes" />
     </section>
-    <DialoguePanel ref="dialogue" as="aside" :key="target.id + (speaker.speaker || speaker.label)" :content="target.speechTurns ?? target.speech ?? ''" v-if="!directory && !notes && !battle && speaker && target && (target.speech || target.speechTurns?.length)"
+    <DialoguePanel v-if="!directory && !notes && speaking && !formal && speaker"
+      ref="dialogue" as="aside" :key="speaker.id" :content="words"
       class="speech-bubble npc-speech" :style="bubbleStyle" :data-tail-side="bubbleStyle?.['--bubble-side']" :data-speaker="speaker.id" aria-label="人物对白">
       <strong>{{ speaker.speaker || speaker.label }}</strong>
-      <SpokenDialogue :key="`${target.id}:${target.speaker || target.label}`" :lines="target.speechTurns ?? (target.speech ? [target.speech] : [])" />
+      <SpokenDialogue :lines="words" />
     </DialoguePanel>
     <section
-      v-if="!directory && !notes && (battle ? battleInspector : showInspector && active)"
+      v-if="!directory && !notes && (battle ? battleInspector : formal || (!speaking && showInspector && active))"
       ref="inspector"
       :key="inspectorKey ?? (active || stageKey)"
       class="narrative-inspector"
-      :class="{ 'battle-inspector': battle, 'conversation-actions': !battle && target?.kind === 'person',
-        'panel-left': target?.kind === 'person' && (target.foot?.x ?? target.hitArea?.x ?? target.x) > 50 }"
-      aria-label="现场操作"
+      :class="{ 'battle-inspector': battle, 'conversation-dock': formal,
+        'conversation-actions': !formal && !battle && target?.kind === 'person',
+        'panel-left': !formal && target?.kind === 'person' && (target.foot?.x ?? target.hitArea?.x ?? target.x) > 50 }"
+      :aria-label="formal ? '交谈' : '现场操作'"
     >
-      <div class="narrative-inspector-heading">
+      <template v-if="formal && speaker">
+        <DialoguePanel ref="dialogue" as="aside" :key="speaker.id + (speaker.speaker || speaker.label)" :content="words"
+          class="npc-speech" :data-speaker="speaker.id" aria-label="人物对白">
+          <strong class="conversation-name">{{ speaker.speaker || speaker.label }}</strong>
+          <SpokenDialogue :lines="words" tone="dark" />
+        </DialoguePanel>
+        <button v-if="dialogue && !dialogue.open" type="button" class="recall-speaker" @click="dialogue.reopen()">
+          重听{{ speaker.speaker || speaker.label }}的话
+        </button>
+        <button class="leave-conversation" type="button" @click="close" aria-label="收起现场操作">离开交谈</button>
+        <button v-if="overflow" class="page-actions" type="button" @click="scroll">
+          {{ atEnd ? '回到开头 ↑' : '更多操作 ↓' }}
+        </button>
+      </template>
+      <div v-else class="narrative-inspector-heading">
         <h3>{{ battle ? activityTitle : target?.label || "眼前所见" }}</h3>
         <button v-if="!battle" @click="close" aria-label="收起现场操作">
           ×
         </button>
       </div>
-      <div class="scene-observation">
+      <div v-if="!formal || hasActions" class="scene-observation" :class="{ 'conversation-actions': formal }"
+        ref="actions" @scroll.passive="readScroll"
+        :role="formal ? 'group' : undefined" :aria-label="formal ? '现场操作' : undefined">
         <div v-if="$slots.status" class="inspector-status">
           <slot name="status" />
         </div>
@@ -344,7 +375,11 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   transform-origin: center;
-  transition: transform 420ms cubic-bezier(0.2, 0.65, 0.3, 1);
+  translate: 0 var(--dialogue-pan, 0px);
+  transition: transform 420ms cubic-bezier(0.2, 0.65, 0.3, 1), translate 230ms ease-out;
+}
+.conversing .narrative-world {
+  mask-image: linear-gradient(to bottom, black 84%, transparent);
 }
 .scene-landscape {
   position: absolute;
@@ -669,7 +704,7 @@ onBeforeUnmount(() => {
   font-size: var(--inspector-detail-size);
   line-height: 1.5;
 }
-.narrative-inspector :deep(button) {
+.narrative-inspector :deep(button:not(.spoken-line,.panel-fold-button)) {
   max-width: 100%;
   white-space: normal;
   color: #f4ead1;
@@ -679,7 +714,7 @@ onBeforeUnmount(() => {
   min-height: 40px;
   cursor: pointer;
 }
-.narrative-inspector :deep(button:disabled) {
+.narrative-inspector :deep(button:disabled:not(.spoken-line)) {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -785,7 +820,7 @@ onBeforeUnmount(() => {
 .scene-actor .actor-frame { width:100%; overflow:hidden; }
 .scene-actor .work-pose[data-motion="xu-roots"] { height:67%; }
 .scene-actor .work-pose[data-motion="cen-mortar"] { height:73%; }
-.scene-actor:is(:hover,:focus-visible) .hotspot-actor { filter:drop-shadow(0 0 4px #e2cfa4); }
+.scene-actor:is(:hover,:focus-visible,.speaking) .hotspot-actor { filter:drop-shadow(0 0 4px #e2cfa4); }
 .actor-name { position:absolute; bottom:0; justify-self:center; padding:2px 7px; background:#112921ed; white-space:nowrap; visibility:hidden; pointer-events:none; }
 .scene-actor:is(:hover,:focus-visible) .actor-name { visibility:visible; }
 .narrative-stage .scene-actor:focus-visible { outline:none; }
@@ -820,6 +855,81 @@ onBeforeUnmount(() => {
 </style>
 
 <style scoped>
+/* Keep the speaker visible while a long list of actions scrolls underneath. */
+.narrative-stage > .narrative-inspector.conversation-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  grid-area: auto;
+  inset: auto auto var(--conversation-bottom, clamp(12px, 3vh, 32px)) 50%;
+  transform: translateX(-50%);
+  width: min(840px, 100% - 32px);
+  height: auto;
+  max-height: max(260px, 46%);
+  padding: 0 4px 4px;
+  overflow: hidden;
+  backdrop-filter: none;
+}
+.conversation-dock > .npc-speech {
+  flex: none;
+  --dialogue-close-inset: 102px;
+  padding-inline-end: 18px !important;
+  --bubble-dialogue-height: min(14dvh, 155px);
+}
+.conversation-dock .conversation-name { margin: 0 136px 3px 0; }
+.conversation-dock > .scene-observation {
+  gap: 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 10px 14px;
+  background: #102621ed;
+  border-radius: 9px;
+}
+.conversation-dock > .scene-observation:has(> .inspector-actions:empty:only-child) { display: none; }
+.conversation-dock > .scene-observation > * { flex: none; }
+.narrative-inspector.conversation-dock > .leave-conversation {
+  position: absolute;
+  inset: 19px 22px auto auto;
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 14px;
+}
+.narrative-inspector.conversation-dock > .page-actions {
+  position: absolute;
+  inset: 19px 160px auto auto;
+  min-height: 28px;
+  padding: 2px 6px;
+  background: transparent;
+  color: #f1d598;
+  font-size: 13px;
+  border: none;
+}
+.conversation-dock:has(.page-actions) .conversation-name { margin-right: 220px; }
+.conversation-dock:has(.page-actions) .npc-speech :deep(.spoken-controls) { right: 242px; }
+.conversation-dock:has(.recall-speaker) > button:is(.leave-conversation,.page-actions) { top: 16px; }
+@media (max-width: 600px) {
+  .conversation-dock:has(.page-actions) .conversation-name { margin-right: 136px; }
+  .narrative-inspector.conversation-dock > .page-actions {
+    position: static;
+    padding: 0;
+    min-height: 24px;
+    align-self: flex-end;
+  }
+}
+.narrative-inspector.conversation-dock > .recall-speaker {
+  align-self: flex-start;
+  margin-right: 86px;
+  padding: 4px 10px;
+}
+.narrative-inspector.conversation-dock:has(> .recall-speaker) {
+  padding: 12px 16px;
+}
+@media (min-width: 901px) {
+  .conversation-dock .inspector-actions:has(> button + button):not(:has(> :not(button))) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%, 220px),1fr));
+  }
+}
 .narrative-stage.inspecting .narrative-heading > small{display:none}
 .narrative-inspector.conversation-actions{top:auto;bottom:16px;max-height:min(var(--story-inspector-limit,66%),580px);height:auto;width:min(720px,50%)}
 @media(min-width:901px){.conversation-actions.panel-left{left:22px;right:auto}}
@@ -827,7 +937,7 @@ onBeforeUnmount(() => {
 </style>
 
 <style scoped>
-@media(min-width:901px){.compact-inspector .narrative-inspector:not(.conversation-actions):not(.battle-inspector){top:100px}}
+@media(min-width:901px){.compact-inspector .narrative-inspector:not(.conversation-actions,.conversation-dock):not(.battle-inspector){top:100px}}
 .compact-inspector .narrative-inspector-heading{position:sticky;top:-20px;padding:8px 0;background:#102720;z-index:2}
 .compact-inspector .scene-observation{gap:10px}
 </style>

@@ -25,15 +25,18 @@ const halls = {
         <img :class="{ herbalist: game.journey.branch === 'dan' }" :src="halls[game.journey.branch].actor" :alt="speaker" />
       </button>
     </div>
-    <DialoguePanel ref="greeting" :key="speaker" :content="speech" class="greeting">
-      <PlayerLine :name="game.name" :line="salutation" />
-      <strong>{{ speaker }}</strong><SpokenDialogue :key="speaker" :lines="[speech]" tone="dark" />
+    <div class="conversation-dock">
+      <DialoguePanel ref="greeting" :key="speaker" :content="speech" class="greeting">
+        <PlayerLine :name="game.name" :line="salutation" />
+        <strong class="conversation-name">{{ speaker }}</strong><SpokenDialogue :key="speaker" :lines="[speech]" tone="dark" />
+      </DialoguePanel>
+      <button v-if="greeting && !greeting.open" type="button" class="recall-speaker" @click="greeting.reopen()">重听{{ speaker }}的话</button>
       <details v-if="halls[game.journey.branch].story"><summary>执事往事</summary><p>{{ halls[game.journey.branch].story }}</p></details>
-    </DialoguePanel>
+    </div>
   </section>
 </template>
 <style scoped>
-.mentor-court { min-width:0; align-self:start; color:#f3ead6; background:#182a25; }
+.mentor-court { position:relative; min-width:0; align-self:start; color:#f3ead6; background:#182a25; }
 .court-floor { position:relative; isolation:isolate; height:clamp(200px,30vh,310px); overflow:hidden; }
 .court-background { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .court-floor h2 { position:absolute; margin:0; inset:0 0 auto; padding:12px 16px 22px; color:#fff4d5; font-size:1.35rem; background:linear-gradient(#15251fd6,transparent); }
@@ -43,6 +46,12 @@ const halls = {
 .mentor img { display:block; height:100%; width:100%; object-fit:contain; object-position:bottom; }
 .mentor:focus-visible { outline:2px solid #e5cc8a; outline-offset:2px; }
 .herbalist { transform:scaleX(-1); }
-.greeting { padding:12px 16px; }
-.greeting details { margin-top:10px; font-size:.85rem; }
+/* This court shares a column with the task list. Keep its dock below the actors. */
+.mentor-court > .conversation-dock {
+  --speaker-x:68%;
+  position:relative; inset:auto; transform:none; width:100%; max-height:42vh; margin-inline:auto; padding:12px;
+}
+.mentor-court details { margin-top:10px; font-size:.85rem; color:#f2dfbb; }
+.mentor-court summary { cursor:pointer; }
+.mentor-court .recall-speaker { cursor:pointer; padding:6px 12px; color:#f2dfbb; background:#29453c; border:1px solid #b6a16c; }
 </style>

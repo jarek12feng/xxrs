@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SpokenDialogue from "./dialogue/SpokenDialogue.vue";
 import DialoguePanel from "./dialogue/DialoguePanel.vue";
-import { ref, onMounted, onBeforeUnmount, watch } from "vue";
+import { nextTick, ref, onMounted, onBeforeUnmount, watch } from "vue";
 import type { OccasionChoice } from "./occasion";
 import { useActorPlayback } from "./actor-action/use-actor-playback";
 import type { SoundCue } from "../sound-cues";
@@ -12,6 +12,7 @@ const props = defineProps<{
   opening: string;
   choices: OccasionChoice[];
   hero?: string;
+  heroFacing?: number;
   partner?: string;
   partnerFacing?: number;
   busy?: boolean;
@@ -23,14 +24,20 @@ const emit = defineEmits<{
   stopSound: [cue: SoundCue];
 }>();
 const dialogue = ref<InstanceType<typeof DialoguePanel>>();
+const reply = ref(0);
+function replay() {
+  dialogue.value?.reopen();
+  reply.value++;
+  nextTick(() => root.value?.querySelector<HTMLElement>(".speech-content")?.focus({ preventScroll: true }));
+}
 const { frame, play, stop } = useActorPlayback<"greeting" | "reply">({
   onEnd: () => emit("stopSound", "study"),
 });
 function choose(choice: OccasionChoice) {
   if (props.busy) return;
-  dialogue.value?.reopen();
   stop();
   speech.value = choice.speech;
+  replay();
   if (!props.courtesy) return;
   const frames =
     choice.id === "greeting"
@@ -122,7 +129,7 @@ function trap(event: KeyboardEvent) {
           aria-label="你拱手回礼"
           style="background-position: 0% 50%"
         ></span>
-        <img v-else :src="hero" alt="你凝神倾听" />
+        <img v-else :src="hero" :style="{ transform: `scaleX(${heroFacing ?? 1})` }" alt="你凝神倾听" />
       </div>
       <div
         v-if="partner"
@@ -143,20 +150,24 @@ function trap(event: KeyboardEvent) {
         <img v-else-if="greeting && frame === 'reply' && courtesy?.partnerReply" :src="courtesy.partnerReply" :alt="`${speaker}捧简还礼`" />
         <img v-else :src="partner" :alt="speaker" />
       </div>
-      <DialoguePanel ref="dialogue" :key="speaker + title" :content="speech" class="occasion-speech">
-        <strong>{{ speaker }}</strong>
-        <SpokenDialogue :key="speaker + title" :lines="speech.split('\n')" tone="dark" />
-      </DialoguePanel>
-      <div class="occasion-options">
-        <button
-          v-for="choice in choices"
-          :key="choice.id"
-          :disabled="busy"
-          @click="choose(choice)"
-        >
-          {{ choice.label }}</button
-        ><button v-if="dialogue && !dialogue.open" type="button" @click="dialogue.reopen()">重听{{ speaker }}的话</button>
-        <button @click="emit('close')">回到现场 · Esc</button>
+      <div class="conversation-dock">
+        <DialoguePanel ref="dialogue" :key="speaker + title" :content="speech" class="occasion-speech">
+          <strong class="conversation-name">{{ speaker }}</strong>
+          <SpokenDialogue :key="reply" :lines="speech.split('\n')" tone="dark" />
+        </DialoguePanel>
+        <div class="occasion-options conversation-actions">
+          <button
+            v-for="choice in choices"
+            :key="choice.id"
+            type="button"
+            :disabled="busy"
+            @click="choose(choice)"
+          >
+            {{ choice.label }}
+          </button>
+          <button v-if="dialogue && !dialogue.open" type="button" @click="replay">重听{{ speaker }}的话</button>
+          <button type="button" @click="emit('close')">回到现场 · Esc</button>
+        </div>
       </div>
     </section>
   </Teleport>
@@ -193,64 +204,37 @@ h2 {
   font-size: clamp(20px, 2vw, 30px);
   text-shadow: 0 2px 5px #000;
 }
-.occasion-speech {
-  position: absolute;
-  right: 3%;
-  top: 3%;
-  width: min(440px, 37%);
-  max-height: 48%;
-  overflow: auto;
-  box-sizing: border-box;
-  padding: 14px 20px;
-  border-left: 2px solid #d0b57c;
-  background: #10251eea;
-  line-height: 1.7;
-}
-.occasion-speech strong {
-  color: #ead49c;
-}
-.occasion-speech p {
-  margin: 5px 0 0;
-}
-.occasion-options {
-  position: absolute;
-  bottom: 3%;
-  left: 5%;
-  right: 5%;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
+.occasion-scene .conversation-dock { --speaker-x: 62%; }
+.occasion-partner + .conversation-dock { --speaker-x: 72%; }
 .occasion-options button {
-  padding: 12px 18px;
-  background: #132b25f0;
-  border: 1px solid #b8a57e;
-  color: #f5e9cc;
+  padding: 8px;
+  background: #28483a;
+  border: 1px solid #a38c5c;
+  color: #f5ead4;
   font: inherit;
   cursor: pointer;
 }
-.occasion-options button:focus-visible {
-  outline: 3px solid #ffe1a0;
-  outline-offset: 3px;
+.occasion-options button:hover:not(:disabled) {
+  background: #365d49;
+  border-color: #e0c48c;
 }
 .occasion-hero,
 .occasion-partner {
   position: absolute;
-  bottom: 19%;
-  height: 60%;
-  width: 26%;
-  object-fit: contain;
+  top: 11%;
+  height: 55%;
+  width: 28%;
 }
 .occasion-hero img,
 .occasion-partner img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
 .courtesy-sprite {
   display: block;
-  height: 100%;
+  height: min(55dvh, 42vw);
   aspect-ratio: 2/3;
   margin: auto;
   background-image: url("/art/review-fixes/ceremony-replies-v1.png");
@@ -258,24 +242,17 @@ h2 {
   background-repeat: no-repeat;
 }
 .occasion-hero {
-  left: 8%;
+  left: 22%;
+}
+.occasion-hero .courtesy-sprite {
   transform: scaleX(-1);
 }
 .occasion-partner {
-  left: 33%;
+  left: 50%;
 }
 @media (max-width: 800px) {
-  .occasion-speech {
-    top: 3%;
-    width: 39%;
-    font-size: 14px;
-  }
-  .occasion-options {
-    gap: 5px;
-  }
-  .occasion-options button {
-    padding: 8px;
-    font-size: 13px;
-  }
+  .occasion-hero, .occasion-partner { width: 46%; height: 40%; }
+  .occasion-hero { left: 4%; }
+  .courtesy-sprite { height: min(40dvh, 69vw); }
 }
 </style>

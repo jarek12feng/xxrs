@@ -145,7 +145,7 @@ it.each(["洞府修行", "人生卷宗"])(
     await click("药包");
     expect(
       document.querySelector('[aria-label="药乡启程"]')?.textContent,
-    ).toContain("把家乡药包搬上石阶");
+    ).toContain("把药包挪到干处");
     expect(document.querySelector('[aria-label="修行暂停原因"]')).toBeNull();
   },
 );

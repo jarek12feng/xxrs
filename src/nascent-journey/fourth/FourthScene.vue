@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
 import { fourthReply } from "./player";
 import { computed, ref } from "vue";
@@ -75,15 +76,8 @@ function perform() {
         alt="苏婉宁"
       />
     </div>
-    <div class="voices" aria-live="polite">
-      <div>
-        <b>贺崇</b><span>{{ page.he }}</span>
-      </div>
-      <div v-if="page.su">
-        <b>苏婉宁</b><span>{{ page.su }}</span>
-      </div>
-    </div>
-    <article aria-live="polite">
+    <SpecialConversation :speaker-x="page.su ? 36 : 50" speaker="贺崇" :speech="page.he"
+      :second="page.su ? { speaker: '苏婉宁', speech: page.su, speakerX: 64 } : undefined">
       <b>{{
         dock
           ? "澄渊宗 · 同探帖"
@@ -98,7 +92,7 @@ function perform() {
         <PlayerLine :name="game.name" :line="fourthReply(game, selected)" />
         <p class="gold">{{ terms(game, selected) }}</p>
         <p v-if="error" class="error">{{ error }}</p>
-        <div class="row">
+        <div class="row conversation-actions">
           <button :disabled="busy" @click="selected = undefined">
             再想一想</button
           ><button :disabled="busy || !!error" @click="perform">
@@ -107,7 +101,7 @@ function perform() {
         </div>
       </template>
       <template v-else-if="moves.length">
-        <div class="row">
+        <div class="row conversation-actions">
           <button
             v-for="m in moves"
             :key="m"
@@ -142,7 +136,7 @@ function perform() {
           {{ dock ? "收下星图，回到归舟" : "收起同探帖" }}
         </button>
       </template>
-    </article>
+    </SpecialConversation>
   </section>
 </template>
 <style scoped>
@@ -171,15 +165,11 @@ function perform() {
     url(/art/nascent-journey/forge-terrace.webp) center/cover;
 }
 h3,
-.voices,
-article,
 .back,
 .figures {
   position: absolute;
 }
 h3,
-.voices,
-article,
 button {
   background: linear-gradient(120deg, #132e30fa, #10222cf7);
   border: 1px solid #b99866b3;
@@ -199,9 +189,9 @@ h3 {
   right: 4%;
 }
 .figures {
-  left: 4%;
-  width: 49%;
-  bottom: 4%;
+  left: 25%;
+  width: 50%;
+  bottom: 30%;
   height: 49%;
   display: flex;
   justify-content: space-evenly;
@@ -220,39 +210,8 @@ h3 {
 .turn {
   transform: scaleX(-1);
 }
-.voices,
-article {
-  box-sizing: border-box;
-  padding: 1em 1.25em;
-  overflow: auto;
-}
-.voices {
-  left: 4%;
-  width: 49%;
-  top: 15%;
-  max-height: 31%;
-}
-.voices div {
-  display: grid;
-  grid-template-columns: 4em 1fr;
-}
-.voices div + div {
-  border-top: 1px solid #e5d0a841;
-  margin-top: 0.56em;
-  padding-top: 0.56em;
-}
-.voices div + div b {
-  color: #9ce4dc;
-}
-article {
-  top: 53%;
-  right: 4%;
-  width: 40%;
-  transform: translateY(-50%);
-  max-height: 73%;
-}
 p {
-  margin: 0.5em 0 0.9em;
+  margin: 0.2em 0;
 }
 button {
   font: inherit;

@@ -488,7 +488,7 @@ const sceneImage = computed(() =>
 .climax-playing :deep(.narrative-inspector) { visibility: hidden; }
 
 @media (min-width: 901px) {
-  .nascent-stage :deep(.narrative-inspector) {
+  .nascent-stage :deep(.narrative-inspector:not(.conversation-dock)) {
     width: min(480px, 42%);
     top: 175px;
   }

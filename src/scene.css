@@ -400,6 +400,7 @@
 @media(prefers-reduced-motion:reduce) { [data-atmosphere="rain"] .scene-air {animation:none;} }
 
 /* Dialogue and active challenges own the scene's reading space. */
+body:has(.conversation-dock) :is(.quest-tracker, .known-guidance),
 body:has(.narrative-stage.inspecting) .quest-tracker,
 body:has(.opening-scene .speech-bubble) .quest-tracker,
 body:has(.speech-bubble) .known-guidance,

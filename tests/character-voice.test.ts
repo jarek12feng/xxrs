@@ -23,6 +23,23 @@ function adult(gender: "male" | "female") {
   return s;
 }
 
+it("初识时借阅同一卷旧书，绘图的人认岔路，修灯的人认阵纹", () => {
+  for (const gender of ["male", "female"] as const) {
+    const s = adult(gender);
+    s.social.met = true;
+    s.social.metMonth = s.month;
+    s.social.answers.meet = "share";
+    expect(socialConversation(s).join("")).toContain(gender === "male" ? "槐树" : "阵纹");
+    s.realm = 2;
+    expect(socialConversation(s).join("")).toContain("前辈");
+    s.realm = 3;
+    s.nascentSoul.emerged = true;
+    s.social.bonded = true;
+    expect(socialConversation(s).join("")).toContain("结了婴");
+    expect(socialConversation(s).join("")).not.toMatch(/娘子|夫君|前辈/);
+  }
+});
+
 it("尹照川初遇看境界，包扎后接住眼前的事，熟悉后不因对方结丹改口称前辈", () => {
   const first = dispatch(adult("female"), { type: "visit", id: "visit" });
   expect(eventSpeech(first)?.lines.join("")).toContain("道友");

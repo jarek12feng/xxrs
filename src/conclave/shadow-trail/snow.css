@@ -152,33 +152,10 @@ button:focus-visible {
   top: 0;
   bottom: auto;
 }
-.speech {
-  position: absolute;
-  left: 7%;
-  bottom: 5%;
-  background: linear-gradient(115deg, #0d2229fa, #112e35f2);
-  width: min(58%, 850px);
-  padding: 14px 20px;
-  border-block: 1px solid #c6aa77;
-  box-shadow: 0 7px 24px #00162555;
-  box-sizing: border-box;
+.snow:has(.object) .conversation-dock {
+  max-height: 27%;
 }
-.snow .speech {
-  left: 50%;
-  bottom: 3%;
-  transform: translateX(-50%);
-  width: min(74%, 860px);
-}
-.snow:has(.object) .speech {
-  top: 13%;
-  bottom: auto;
-  left: 34%;
-  width: min(46%, 700px);
-}
-.speech strong {
-  color: #ffd996;
-}
-.speech p {
+.conversation-dock p {
   line-height: 1.55;
   margin: 5px 0;
   color: #fff6df;
@@ -192,7 +169,7 @@ button:focus-visible {
   flex: 1;
   text-align: left;
 }
-.speech small {
+.conversation-dock small {
   display: block;
   font-size: 0.88em;
   line-height: 1.4;
@@ -200,19 +177,6 @@ button:focus-visible {
   margin-top: 5px;
 }
 @media (max-width: 860px) {
-  .speech,
-  .snow .speech {
-    left: 3%;
-    transform: none;
-    width: 94%;
-    max-height: 46%;
-    overflow: auto;
-  }
-  .snow:has(.object) .speech {
-    left: 23%;
-    width: 54%;
-    max-height: 28%;
-  }
   .snow .ruan {
     left: 68%;
   }

@@ -1005,17 +1005,17 @@
  .story-exploring:not(.scene-first) .narrative-stage { border:0; border-radius:0; }
  .story-exploring:not(.scene-first) .narrative-heading { top:210px; }
  .story-exploring:not(.scene-first) .narrative-goal { top:110px; }
- .story-exploring:not(.scene-first) .narrative-stage:not(.practice-stage, .thunder-stage) .narrative-inspector:not(.speech-bubble) { top:220px; bottom:88px; }
- .story-exploring:not(.scene-first) .narrative-stage.compact-inspector:not(.practice-stage) .narrative-inspector:not(.speech-bubble):not(.conversation-actions):not(.battle-inspector) { top:110px; }
+ .story-exploring:not(.scene-first) .narrative-stage:not(.practice-stage, .thunder-stage) .narrative-inspector:not(.conversation-dock) { top:220px; bottom:88px; }
+ .story-exploring:not(.scene-first) .narrative-stage.compact-inspector:not(.practice-stage) .narrative-inspector:not(.conversation-dock):not(.conversation-actions):not(.battle-inspector) { top:110px; }
  .story-exploring:not(.scene-first, .later-story) .narrative-stage:not(.practice-stage, .thunder-stage)
-   > .narrative-inspector:not(.narrative-notes, .battle-inspector) {
+   > .narrative-inspector:not(.narrative-notes, .battle-inspector, .conversation-dock) {
    --inspector-top: clamp(110px, 19dvh, 220px);
    --story-inspector-limit: calc(100% - var(--inspector-top) - 88px);
    top: var(--inspector-top);
    bottom: auto;
  }
  .story-exploring:not(.scene-first, .later-story) .narrative-stage.compact-inspector:not(.practice-stage, .thunder-stage)
-   > .narrative-inspector:not(.narrative-notes, .battle-inspector, .conversation-actions) {
+   > .narrative-inspector:not(.narrative-notes, .battle-inspector, .conversation-actions, .conversation-dock) {
    --inspector-top: 110px;
    top: var(--inspector-top);
  }

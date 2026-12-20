@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
 import { computed, ref } from "vue";
 import type { State } from "../../core";
@@ -22,6 +23,12 @@ const choices = computed(() =>
     };
   }),
 );
+const speech = computed(() => {
+  if (pilot.value) return;
+  if (story.value) return "那年我在头一条船上，浪一打，人就出了船舷。贺叔一把捞住我，右手叫这缆勒得见了骨。我娘在第四条船上。……她没上来。";
+  if (looked.value) return "托邵掌柜订的，给贺叔稳丹元。他救我那只手，如今一运气就抖。您跟他的账……我能把缆递给您么？";
+  return greeting(props.game) + " 您要下药池？我能替您牵一回缆。只求您给我留一味药。";
+});
 </script>
 <template>
   <section
@@ -54,29 +61,15 @@ const choices = computed(() =>
     >
       {{ story ? "再看船头" : "问起红缆" }}
     </button>
-    <section class="talk" aria-live="polite">
-      <b>{{
-        pilot
-          ? "药池牵缆"
-          : looked && !story
-            ? "药签背面 · 贺崇一份"
-            : "渡灯社　阿满"
-      }}</b>
+    <SpecialConversation :speaker-x="69" speaker="渡灯社　阿满" :speech="speech">
       <template v-if="pilot">
+        <b>药池牵缆</b>
         <PlayerLine :name="game.name" :line="pilotReply(game)" />
         <p>{{ tied(pilot) }}</p>
       </template>
-      <p v-else-if="story">
-        那年我在头一条船上，浪一打，人就出了船舷。贺叔一把捞住我，右手叫这缆勒得见了骨。我娘在第四条船上。……她没上来。
-      </p>
-      <p v-else-if="!looked">
-        {{ greeting(game) }} 您要下药池？我能替您牵一回缆。只求您给我留一味药。
-      </p>
-      <template v-else>
-        <p>
-          「托邵掌柜订的，给贺叔稳丹元。他救我那只手，如今一运气就抖。您跟他的账……我能把缆递给您么？」
-        </p>
-        <div class="choices">
+      <template v-else-if="looked && !story">
+        <b>药签背面 · 贺崇一份</b>
+        <div class="choices conversation-actions">
           <button
             v-for="choice in choices"
             :key="choice.action.line"
@@ -90,7 +83,7 @@ const choices = computed(() =>
         </div>
         <small>只能选一种系缆法，撤回后仍然有效。分药时再定要不要给邵家留药。</small>
       </template>
-    </section>
+    </SpecialConversation>
   </section>
 </template>
 <style scoped>
@@ -117,8 +110,7 @@ h3,
 .leave,
 .tag,
 .pilot,
-.knot,
-.talk {
+.knot {
   position: absolute;
 }
 h3 {
@@ -128,8 +120,7 @@ h3 {
   font-size: 1.1em;
   text-shadow: 0 1px 4px black;
 }
-button,
-.talk {
+button {
   background: #082831ed;
   color: #fff4d7;
   border: 1px solid #c9ae74;
@@ -160,7 +151,7 @@ button:disabled {
   filter: drop-shadow(0 5px 6px #0c2324aa);
 }
 .tag {
-  top: 45%;
+  top: 40%;
   left: 24%;
 }
 .tag img {
@@ -172,15 +163,8 @@ button:disabled {
   filter: drop-shadow(0 4px 5px #0008);
 }
 .knot {
-  top: 49%;
+  top: 40%;
   right: 18%;
-}
-.talk {
-  bottom: 4%;
-  left: 9%;
-  right: 9%;
-  padding: 0.8em 1.4em;
-  line-height: 1.55;
 }
 b,
 small {

@@ -51,13 +51,14 @@ defineProps<{
         @click="dialogue.reopen()">
         <img v-if="portrait" :src="portrait" alt="" />重听{{ speaker }}的话
       </button>
-      <DialoguePanel ref="dialogue" :key="speaker" :content="speechTurns ?? quote ?? ''" v-if="speaker" class="scene-speaker">
+      <DialoguePanel ref="dialogue" :key="speaker" :content="speechTurns ?? quote ?? ''" v-if="speaker" class="scene-speaker"
+        :class="{ 'conversation-bubble': liveSpeech }">
         <img v-if="portrait" :src="portrait" :alt="speaker + '肖像'" />
         <span v-else class="scene-seal" aria-hidden="true">{{
           speaker[0]
         }}</span>
         <div>
-          <strong>{{ speaker }}</strong>
+          <strong class="conversation-name">{{ speaker }}</strong>
           <SpokenDialogue v-if="liveSpeech && (speechTurns?.length || quote)" :key="speaker" :lines="speechTurns ?? [quote!]" tone="dark" />
           <p v-else-if="quote">“{{ quote }}”</p>
         </div>
@@ -71,6 +72,14 @@ defineProps<{
 .scene-standing { float: right; width: 110px; height: 160px; margin: 0 0 12px 12px; }
 .scene-narrative { display: flow-root; }
 .scene-speaker > div { min-width:0; flex:1; }
+.scene-speaker.conversation-bubble {
+  clear: both;
+  --speaker-x: 84%;
+  --bubble-dialogue-height: min(22vh, 180px);
+  --dialogue-close-top: 10px;
+}
+.scene-speaker.conversation-bubble::after { content: none; }
+.scene-speaker.conversation-bubble > img { display: none; }
 .recall-speaker { display:inline-flex; align-items:center; gap:8px; min-height:36px; cursor:pointer; }
 .recall-speaker img { width:32px; height:36px; object-fit:cover; object-position:top; }
 </style>

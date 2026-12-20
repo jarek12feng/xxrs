@@ -526,7 +526,12 @@ it("keeps discoveries inside the scene and shows a named arrival without a block
   );
   expect(document.querySelector(".receipt-dock")).toBeNull();
   await click("上山石阶");
+  expect(vi.mocked(save).mock.lastCall?.[0].adventure.step).toBe("ferry");
+  await click("我叫行者");
+  await click("上山找温蘅");
+  await click("劳烦你带路");
   expect(vi.mocked(save).mock.lastCall?.[0].adventure.step).toBe("apothecary");
+  expect(document.querySelector(".scene-objective")?.textContent).toContain("温蘅接过湿布");
   expect(document.querySelector(".scene-arrival")?.textContent).toContain(
     "抵达 · 山门药庐",
   );

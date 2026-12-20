@@ -1,4 +1,4 @@
-/* Scene-local speech: a paper note with a tail aimed at the speaker.
+/* Scene-local speech: a light bubble with a tail aimed at the speaker.
  * It reads as someone talking, never as the scene's action panel. */
 .speech-bubble.speech-bubble.speech-bubble.speech-bubble {
   position: absolute;
@@ -10,10 +10,10 @@
   max-height: none;
   box-sizing: border-box;
   padding: 12px 16px 14px;
-  border: 1px solid #c9ab72;
+  border: 1px solid #d7c59b70;
   border-radius: 12px;
-  background: #f2e6c8f7;
-  color: #23301f;
+  background: #112b28eb;
+  color: #fff4dd;
   box-shadow: 0 10px 30px #000a;
   overflow: visible;
   /* Below the scene's action panels: speech informs, controls must stay reachable. */
@@ -29,16 +29,16 @@
   left: var(--bubble-tail);
   width: 16px;
   height: 16px;
-  background: #f2e6c8;
-  border-right: 1px solid #c9ab72;
-  border-bottom: 1px solid #c9ab72;
+  background: #112b28;
+  border-right: 1px solid #d7c59b70;
+  border-bottom: 1px solid #d7c59b70;
   transform: rotate(45deg);
 }
 .speech-bubble > strong {
   display: block;
-  margin-bottom: 4px;
-  color: #7d3f26;
-  font-size: 13px;
+  margin-bottom: 6px;
+  color: #f2cf89;
+  font-size: 16px;
   letter-spacing: 1px;
 }
 .speech-bubble .speech-content {
@@ -50,7 +50,7 @@
 .speech-bubble .speech-content p {
   margin: 0;
   white-space: pre-line;
-  color: #23301f;
+  color: #fff4dd;
   font-size: 15px;
   line-height: 1.85;
 }

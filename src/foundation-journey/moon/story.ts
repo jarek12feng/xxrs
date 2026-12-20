@@ -131,7 +131,7 @@ export function invitation(s: State) {
       : c?.token === "print"
         ? "折好的纸船上，压着你们合刻的小印。"
         : "两枚白石从石缝里滚出来。") +
-    "苏婉宁探出半个身子。「我找到丢的路标了。你看，天上没有月亮，水里却有一个。贺崇把护潮房的船都调来了。咱们从水下走，你敢不敢？」"
+    "苏婉宁探出半个身子。"
   );
 }
 export function aftermath(s: State) {

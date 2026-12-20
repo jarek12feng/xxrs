@@ -329,8 +329,8 @@ watch(
 <template>
   <NarrativeStage
     class="cave-stage"
-    :class="{'disarmed-rival': n.location === 'branch' && n.pursuit === 'defeated',
-      'cave-conversation': active === 'companion' && n.company !== 'none' && !sceneResponse}"
+    :class="{'disarmed-rival': n.location === 'branch' && n.pursuit === 'defeated'}"
+    :show-inspector="!(active === 'companion' && n.company !== 'none' && !sceneResponse)"
     :compact-inspector="shownLocation === 'cave'"
     :data-place="shownLocation"
     :stage-key="`qi-narrative-${shownLocation}`"
@@ -499,11 +499,8 @@ watch(
   .cave-stage[data-place="cave"] :deep(.scene-actor[data-hotspot="companion"]) { translate: -5vw 0; }
 }
 .paper-weight { display:block; margin:auto; width:42%; height:27%; border-radius:65% 40% 35% 30%; background:linear-gradient(155deg,#a29e89,#615e51 58%,#44433a); box-shadow:1px 2px 2px #2b281c88; }
-.cave-conversation :deep(.conversation-actions) {
-  display: none;
-}
 @media (min-width: 901px) {
-  .cave-stage[data-place="cave"] :deep(.narrative-inspector:not(.narrative-notes, .battle-inspector)) {
+  .cave-stage[data-place="cave"] :deep(.narrative-inspector:not(.narrative-notes, .battle-inspector, .conversation-dock)) {
     width: min(360px, 29%);
   }
 }

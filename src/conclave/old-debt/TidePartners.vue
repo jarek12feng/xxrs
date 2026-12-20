@@ -5,7 +5,6 @@ import PeerSprite from "../../arena/PeerSprite.vue";
 const props = defineProps<{
   bridge: "player" | "peer";
   phase: "cords" | "slot" | "won" | "shared" | "lost" | "passed";
-  he: string;
   busy: boolean;
   casting?: boolean;
 }>();
@@ -26,6 +25,8 @@ const pei = computed(() => {
     ? "上回叫你拿走了断桥的剑拓，这回可轮到我了吧？贺兄答应帮我翻开石槽，下半招就刻在底下！"
     : "断桥那块石头，果然在这儿！贺兄，按紧了，容我再走半式。";
 });
+function switchSpeaker() { asking.value = !asking.value; }
+defineExpose({ asking, pei, switchSpeaker });
 </script>
 
 <template>
@@ -38,11 +39,6 @@ const pei = computed(() => {
       <img :src="(drawing || casting) && !asking ? '/art/secret-pact/he-chong-combat.webp' : '/art/secret-pact/he-chong-field-v1.webp'" alt="贺崇" />
       <b>贺崇</b>
     </button>
-    <div class="conversation" aria-live="polite">
-      <b>{{ asking ? '裴逐风' : '贺崇' }}</b>
-      <p>{{ asking ? pei : he }}</p>
-      <button :disabled="busy" @click="asking=!asking">{{ asking ? '看贺崇手中的缆' : '问裴逐风为何相助' }}</button>
-    </div>
     <svg v-if="phase === 'slot'" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true">
       <path :d="step ? 'M0 48 Q180 52 300 62 Q410 68 600 7' : 'M0 49 Q216 142 600 7'" />
       <path d="M0 48 Q230 22 350 49 T600 7" />
@@ -51,7 +47,7 @@ const pei = computed(() => {
 </template>
 
 <style scoped>
-.pair { position:absolute; inset:15% 0 35%; color:#fff0c8; }
+.pair { position:absolute; inset:12% 0 51%; color:#fff0c8; }
 button { font:inherit; cursor:pointer; color:inherit; }
 .pei,.he { position:absolute; top:0; height:100%; width:27%; padding:0; background:none; border:none; }
 .pei { left:2%; }
@@ -62,10 +58,6 @@ button { font:inherit; cursor:pointer; color:inherit; }
 .pei img,.he img { filter:drop-shadow(0 6px 4px #021725a6); }
 button:is(:hover,:focus-visible) { filter:brightness(1.2); outline:1px solid #fad092; }
 .pei b,.he b { position:absolute; bottom:0; left:50%; translate:-50% 0; background:#0d2327ec; padding:3px 9px; border-block:1px solid #cbb98c; z-index:1; }
-.conversation { position:absolute; top:7%; left:30%; width:40%; max-height:77%; overflow:auto; padding:10px 16px; background:#0e2229eb; border:1px solid #daba82; line-height:1.5; }
-.conversation b { color:#f4cc80; }
-p { margin:2px 0 6px; }
-.conversation button { background:#203c3b; border:1px solid #be9f68; padding:4px 10px; }
 svg { position:absolute; width:59%; height:34%; left:19%; bottom:1%; overflow:visible; pointer-events:none; }
 path { fill:none; stroke:#a3321f; stroke-width:4; filter:drop-shadow(0 1px 1px #25120f); }
 path+path { stroke:#a8d3d1; stroke-width:2; }

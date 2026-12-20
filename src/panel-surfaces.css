@@ -11,10 +11,9 @@
     radial-gradient(ellipse at top,#48614c55,transparent 85%);
 }
 
-/* Paper scrolls for dialogue, notes, guidance and results. */
-.speech-bubble.speech-bubble.speech-bubble.speech-bubble,
+/* Paper scrolls for notes, guidance and results. */
 :is(.immersive-shell,.overlay,.modal,.feedback-layer) :is(
-  .event-speech,.occasion-speech,.quiet-speech,.battle-speech,.practice-outcome,
+  .battle-speech,.practice-outcome,
   .scene-notes,.narrative-inspector.narrative-notes,.opening-receipt,
   .action-feedback:not(.playing),.opening-guide,.narrative-goal,
   .cultivation-summary,.scene-objective,.quest-tracker,.known-guidance,.practice-caption
@@ -31,27 +30,14 @@
   overflow-wrap: anywhere;
 }
 
-.speech-bubble.speech-bubble.speech-bubble.speech-bubble {
-  border-image: var(--scroll-frame) 52 / 43px / 8px 6px stretch;
-  padding: 28px 34px 26px;
-}
-.speech-bubble.speech-bubble > strong {
-  color: #874a2b;
-  letter-spacing: 3px;
-  border-bottom: 1px solid #aa86563d;
-  padding-bottom: 5px;
-  margin-bottom: 8px;
-}
-.speech-bubble::after { background: #eee0ba; border-color: #ac8a55; }
 
 :is(.immersive-shell,.overlay,.modal,.feedback-layer) :is(
-  .event-speech,.occasion-speech,.quiet-speech,.battle-speech,.practice-outcome,
+  .battle-speech,.practice-outcome,
   .scene-notes,.narrative-notes,.opening-receipt,.action-feedback:not(.playing),
   .opening-guide,.narrative-goal,.cultivation-summary,.scene-objective,.quest-tracker,.known-guidance,.practice-caption
 ) :is(h2,h3,p,small,strong,summary,.eyebrow,.muted,dt,dd,header span):where(:not(.advancement-stage *)) {
   color: #55432e;
 }
-:is(.event-speech,.occasion-speech,.quiet-speech) .spoken-dark .spoken-controls {color:#705638}
 :is(.quest-tracker,.known-guidance) button { color: #5c4327; }
 .immersive-shell .practice-outcome {
   padding: 16px 20px;
@@ -65,9 +51,8 @@
 /* Wood and bronze for panels that take an action. Frame only the outer
    modal, with scene panels retaining their own frames inside scene wrappers. */
 :is(.immersive-shell,.overlay,.modal) :is(
-  .stage-interaction.has-target,.narrative-inspector:not(.narrative-notes),
+  .stage-interaction.has-target,.narrative-inspector:not(.narrative-notes, .conversation-dock),
   .scene-controls:not(.scene-controls .scene-controls):not(:where(.inspector-actions > .scene-controls)),
-  .event-dialogue,.occasion-options,
   .ritual-controls,.flight-controls
 ),
 .modal.modal:not(.event-plane) {
@@ -93,16 +78,12 @@
   overflow-x: hidden;
   overflow-y: auto;
 }
-:is(.event-dialogue,.occasion-options,.ritual-controls,.flight-controls) { --bronze-edge: 25px; }
+:is(.ritual-controls,.flight-controls) { --bronze-edge: 25px; }
 .immersive-shell .stage-interaction.has-target {
   --bronze-edge: 43px;
   padding-inline: 34px;
 }
 @media(max-width:600px) {
-  .speech-bubble.speech-bubble.speech-bubble.speech-bubble {
-    padding: 24px 26px 22px;
-    border-image-width: 34px;
-  }
   .immersive-shell .stage-interaction.has-target { padding-inline: 24px; }
 }
 
@@ -112,10 +93,6 @@
 }
 .immersive-shell .scene-objective > span { color: #72522e; }
 
-.speech-bubble.speech-bubble.speech-bubble[data-tail-side] {
-  padding: 16px 26px 14px;
-  border-image-width: 32px;
-}
 
 
 /* Short desktop windows need the stacked layout in the opening scene.

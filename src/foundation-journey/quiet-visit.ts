@@ -21,7 +21,7 @@ export function quietVisit(s: State) {
   const remembered =
     route !== "none" && q.growth.routes[route].processed && !!choice;
   const mapTurns = q.heroine.map === 'public'
-    ? ['干道给大家看。', '井口画得太细，拿图的人便会走到人家门前去问。何苦叫人一天指几趟路。']
+    ? ['干道给大家看。', '井口这几笔，我想抹了。真照着画，人人都得敲那户人家的门。']
     : ['绕开住户的路远一点。', '那截小路我只望见个路口。等哪天走过，再来补。'];
   const restSpeech =
     remembered && route === "snow"
@@ -50,7 +50,7 @@ export function quietVisit(s: State) {
         label: "坐下喝茶",
         speech: restSpeech,
         speechTurns: [restSpeech],
-        body: "她也端起杯子，半晌没开口。",
+        body: "她端起杯子，两只杯沿轻轻碰了一下。",
       },
     ],
   };

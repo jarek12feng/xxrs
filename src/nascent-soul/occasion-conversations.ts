@@ -53,12 +53,14 @@ export function ceremonyConversation(s: State,name:string, visitingCourt = false
     ];
     return [
       ability === 'done'
-        ? { id: 'safe', label: companion ? '挨着坐下，一起看航图' : '与旧友对照护渡的航图', speech: wanning
+        ? { id: 'safe', label: intimacy === 'ordinary' ? '与旧友对照护渡的航图' : '挨着坐下，一起看航图', speech: wanning
           ? companion ? '夫君，帮我按住图角呀。再让风吹一下，我刚描的彼岸的新标又要歪了。' : '搭把手，帮我按住图角吧。我把彼岸的新标描进来，下回就从这里接着画。'
-          : '这边画着水线，岸上那一划是测杆的刻口。下回去看河里的旧阵，我也先上岸找个准头。' }
+          : '你看，岸上这一划，正对着测杆的刻口。下回再去找水底的旧阵，我也先在岸上刻一道。' }
         : { id: 'safe', label: companion ? '向道侣报平安' : intimacy === 'beloved' ? '向心上人报平安' : '向旧友报平安', speech: wanning
           ? companion ? '我就等你亲口说这句呢。今夜早点回来好不好？我想跟你单独坐一会儿。' : intimacy === 'beloved' ? '他们都说你平安，可我总得亲眼瞧瞧才放心。真没受伤？' : '平安就好！你可得给我讲讲，最后那道雷是怎么过的？'
-          : companion ? '娘子，我把你那盏灯修了三遍。其实头一遍就亮了，我实在坐不住。' : '听你这么说，我就放心了。得空跟我讲讲关里的事吧。' },
+          : companion ? '娘子，我把你那盏灯修了三遍。其实头一遍就亮了，我实在坐不住。'
+            : intimacy === 'beloved' ? '你说平安，我就信。……让我再握一会儿，好么？我的手还在抖。'
+            : '好！我在外头数雷声，数到第三道，灯就灭了。你在里头听得见么？' },
       { id: 'road', label: '问起往后的路', speech: wanning
         ? '我还想把图上没核准的几处走一遍。你若也往那边去，就一起走。'
         : '等有人接手这几盏灯，我就背上工具去看看那些古阵。' },
@@ -68,14 +70,14 @@ export function ceremonyConversation(s: State,name:string, visitingCourt = false
     const sword = s.journey.branch === 'jian';
     const greeting = ability === 'done'
       ? { id: 'greeting', label: '托执事带回护渡的消息', speech: sword
-        ? '回来领队的弟子刚轮过晚课。我把您的渡图带回剑院，叫他们指一指，在哪里收桨，在哪里接人。'
-        : '药坪有过渡的药工。您护舟时辨出的这道水线，我抄给他们领队的师兄。' }
+        ? '我把您的渡图带回剑院。等晚课一散，就考考那几个领队的弟子，瞧他们知不知道在哪儿收桨、在哪儿接人。'
+        : '药坪有过渡的药工，正愁认不清这道水线。前辈，容我描一份，带给领队的师兄。' }
       : sword
         ? { id: 'greeting', label: '托执事向剑院回礼', speech: '前辈太客气了，我就替剑院收下这份回礼。等晚课一散，那帮小家伙准得围着我问个没完。' }
         : { id: 'greeting', label: '托他捎句平安', speech: '弟子们临行前还托我打听您的消息呢。我回山就告诉他们，前辈一切安好。' };
     return [
       greeting,
-      {id:'school',label:'问起山门近况',speech:s.journey.branch==='dan'?'药坪还照旧晒着药，轮值的小弟子已能自己辨出返潮的药叶。您哪天回山，来棚下坐坐吧。':'护路的灯昨夜刚换过灯芯，年轻弟子也开始自己领队了。您哪天回山，还能在院里碰见他们。'},
+      {id:'school',label:'问起山门近况',speech:s.journey.branch==='dan'?'昨儿药坪上起了雾。还没等我开口，那几个小弟子就把药筛搬进棚了。您得空也回山坐坐吧。':'护路的灯昨夜刚换过灯芯。从前跟在队尾那几个小弟子，如今都敢提着灯走头一个了。'},
     ];
   }
   if (ability === 'done') {
@@ -92,7 +94,7 @@ export function ceremonyConversation(s: State,name:string, visitingCourt = false
   }
   if (name === '澄渊宗轮值使者') return [
     {id:'greeting',label:'回礼致谢',speech:'道友不必多礼。今日先喝这杯贺酒，过了今日，潮路上的事咱们再谈。'},
-    {id:'duty',label:'问起古渡护路的事',speech:'主潮横着截住航道，彼岸又有回流。测绘舟可以停在中段回水湾；先看清水势，再定护持之法。'},
+    {id:'duty',label:'问起古渡护路的事',speech:'您看这张图。主潮横着截断了航道，彼岸还有一道回流。测绘舟先在中段回水湾下锚，等看清了水势再动。'},
   ];
   return [
     {id:'greeting',label:'回礼致谢',speech:'今日得见道友平安出关，便不虚此行。愿道友根基长固，道途渐宽。'},
@@ -114,6 +116,12 @@ export function ceremonyOpening(s: State, name: string, visitingCourt = false): 
   if (name === '尹照川' && intimacy === 'spouse') return s.nascentSoul.ability === 'done'
     ? '娘子，坐我身边来。你说的那道回流，是不是在这儿？'
     : '娘子，总算能凑近看看你了。手还麻不麻？';
+  if (intimacy === 'beloved' && name === '尹照川') return s.nascentSoul.ability === 'done'
+    ? '往我这边挪挪。图上这道水线，咱俩合着量一回。'
+    : '可算见着你了！手给我……那天最后一道雷落下来，我险些把灯架捏断了。';
+  if (intimacy === 'beloved' && name === '苏婉宁') return s.nascentSoul.ability === 'done'
+    ? '挨着我坐吧。潮图上还缺一笔，特意留着等你一起添的。'
+    : '你来啦！我方才还在纸上写贺词。……先别看，末尾那两句，我想悄悄说给你听。';
   if (s.nascentSoul.ability === 'done') {
     if (name === '衡璇院轮值使者') return '道友来得正好。彼岸立的标，已描进这册测绘簿。';
     if (name === '澄渊宗轮值使者') return '舟队都靠了岸。来，摊开潮图一同看看。';

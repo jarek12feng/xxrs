@@ -94,3 +94,37 @@ it('unmount during playback clears its timer', async () => {
   dispose(); dispose = () => {};
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it('space reveals, then advances, while repeats and input controls are left alone', async () => {
+  await mount();
+  const press = async (element: HTMLElement, repeat = false) => {
+    const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true, repeat });
+    element.dispatchEvent(event);
+    await nextTick();
+    return event.defaultPrevented;
+  };
+  expect(await press(document.body.appendChild(document.createElement('input')))).toBe(false);
+  expect(await press(document.body.appendChild(document.createElement('button')))).toBe(false);
+  expect(visible()).toBe('');
+  expect(await press(document.body)).toBe(true);
+  expect(visible()).toBe('道友，久等了。');
+  await press(document.body, true);
+  expect(visible()).toBe('道友，久等了。');
+  await press(document.body);
+  expect(visible()).toBe('');
+  await press(document.querySelector('.speech-content')!);
+  expect(visible()).toBe('坐下慢慢说。');
+  expect(await press(document.body)).toBe(false);
+});
+
+it('splits long speech at a pause and preserves the complete original for instant display', async () => {
+  const first = '我守着渡口，'.repeat(11) + '等你回来。”';
+  const next = '你可算到了。'.repeat(5);
+  await mount([first + next]);
+  await click('.spoken-line');
+  expect(visible()).toBe(first);
+  await click('.spoken-line'); await click('.spoken-line');
+  expect(visible()).toBe(next);
+  setDialogueSpeed('instant'); await nextTick();
+  expect(visible()).toBe(first + next);
+});

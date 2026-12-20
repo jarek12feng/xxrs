@@ -1,6 +1,6 @@
 import type { State } from "../core";
 import { rivalImages } from "../golden-scene/presentation";
-import { characterArt, heroArt } from "../presentation/art";
+import { characterArt, characterFlip, heroArt } from "../presentation/art";
 import type { OccasionChoice } from "../presentation/occasion";
 import { conclaveEdition } from "./calendar";
 import { tournamentFoe } from "./tournament";
@@ -63,6 +63,7 @@ export function championConversation(s: State) {
     speaker: foe.name,
     partner: rivalImages[foe.index],
     hero: characterArt(heroArt(s)),
+    heroFacing: characterFlip(heroArt(s), "idle", 1),
     opening: conversation.opening,
     choices: [
       { id: "respect", label: "拱手回礼，谢过切磋", speech: conversation.respect },

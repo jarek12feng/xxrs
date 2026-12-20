@@ -65,7 +65,7 @@ export const adventureScenes = {
     image: "/characters/luchi-ferry.png",
     mood: "rain",
     goal: "调查失踪药工最后留下的痕迹。",
-    body: "青玄界，听松山下。渡船撞上石阶，船夫攥着一只空药篓：失踪药工的东西竟从上游漂了回来，篓口还系着一个朝内的结。山里忽然响了三下铃，陆迟的手停在半空。“等等，这铃声……我爹进山那天，我也听见了。”他把湿布递给你。青色痕迹正沿着布纹发亮。",
+    body: "青玄界，听松山下。山里响了三声铃。陆迟沿石阶赶到渡口，问船家可曾见着他爹。船家摇了摇头，抬起竹篙，往岸上一指。一只药篓搁在石阶旁，篓口的湿布还在滴水。",
   },
   apothecary: {
     name: "山门药庐",
@@ -104,7 +104,7 @@ export const adventureScenes = {
   },
 } as const;
 export const ferryReply =
-  "陆迟用拇指摩挲着旧印的缺角：“我爹说，等我听见三声铃，他就到坡上了。”陆迟侧耳听了听：“可那天最后一声就贴着船篷响。我掀开帘子，等到天亮也没见着他。”陆迟收起旧印：“你先去请温蘅瞧瞧这块布吧。我在山口等你。”";
+  "陆迟用拇指摩挲着旧印的缺角：“我爹说，等我听见三声铃，他就到坡上了。”陆迟侧耳听了听：“可那天最后一声就贴着船篷响。我掀开帘子，等到天亮也没见着他。”陆迟望向山道：“方才铃一响，我还当是他回来了。”";
 export function validAdventure(a: Adventure) {
   return (
     validAdventureV10(a) && validRescue(a.rescue) && (!a.rescue || (a.step === "shrine" && a.ready && a.attempts > 0)) &&
@@ -256,7 +256,7 @@ export function runAdventure(
     case "inspect":
       a.clue = true;
       a.result =
-        "你揭开湿布，第三声铃刚落，布上的青瘴粉便亮了一下。篓底压着药工用来认归路的红绳。你摸到篓口的结，绳尾塞在里面，打结的人得从外头伸手进去。";
+        "你揭开湿布，布上的青瘴粉便亮了一下。篓底压着药工用来认归路的红绳。你摸到篓口的结，绳尾塞在里面，打结的人得从外头伸手进去。";
       break;
     case "ask":
       a.result = ferryReply;

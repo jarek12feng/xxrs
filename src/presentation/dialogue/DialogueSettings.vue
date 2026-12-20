@@ -15,7 +15,7 @@ function change(event: Event) {
         <option value="normal">正常</option><option value="fast">快速</option><option value="instant">即时显示</option>
       </select>
     </label>
-    <p>交谈时可点击文字立即补全，也可跳过渐显。</p>
+    <p>点击对白或按空格补全本句，再按一次读下一句。即时显示会展开全部对白。</p>
     <p v-if="notice" role="status">{{ notice }}</p>
   </section>
 </template>

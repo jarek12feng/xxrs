@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpecialConversation from "../presentation/dialogue/SpecialConversation.vue";
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import type { Intent, State } from "../world";
 import CharacterSprite from "../presentation/CharacterSprite.vue";
@@ -71,18 +72,16 @@ watch(() => props.locked, locked => {
   <section class="race-stage" :data-place="location" :data-beat="frame"
     :data-move="submitted?.choice.id" :data-owner="result?.owner" :aria-label="race?.title ?? '争缘旧地'">
     <template v-if="race">
-      <div class="words" role="status">
-        <template v-if="result">{{ result.line }}</template>
-        <template v-else-if="observing">{{ race.clue }}</template>
-        <template v-else><strong>{{ race.name }}</strong>「{{ race.greeting }}」</template>
-      </div>
+      <div v-if="result || observing" class="words" role="status">{{ result?.line || race.clue }}</div>
       <CharacterSprite class="hero" :character="heroArt(game)" :label="game.name" :facing="1" :pose="heroPose" />
       <PeerSprite class="rival" :peer="race.peer" :name="race.name" :stage="race.id === 'ford' ? 'foundation' : 'qi'"
         :pose="frame === 'advance' ? 'step' : result ? 'idle' : observing ? 'step' : 'talk'" />
       <img class="prize" :src="'/art/items/' + prizeIcon[race.id] + '.webp'" alt="" />
-      <button v-if="!result && !observing" class="observe" :disabled="locked" @click="observing = true">
-        {{ observeLabel[race.id] }}
-      </button>
+      <SpecialConversation :speaker-x="80" v-if="!result && !observing" :speaker="race.name" :speech="race.greeting">
+        <div class="conversation-actions">
+          <button class="observe" :disabled="locked" @click="observing = true">{{ observeLabel[race.id] }}</button>
+        </div>
+      </SpecialConversation>
     </template>
     <button v-else-if="water" class="beckon" :disabled="locked" @click="visit = water">
       <img src="/art/foundation-journey/frontier-boatman.webp" alt="" />
@@ -129,12 +128,14 @@ watch(() => props.locked, locked => {
 .race-stage[data-place="ford"] { background-image:url("/art/foundation-journey/wuming-riverbank.webp"); }
 .race-stage[data-place="bridge"] { background-image:url("/art/nascent-journey/ridge-ford.webp"); }
 .words { position:absolute; inset:4% 4% auto; padding:10px 14px; background:#10251ff0; line-height:1.6; color:#ffefd8; z-index:1; }
-.words strong { color:#f8d589; margin-right:6px; }
+.race-stage .conversation-dock { --conversation-bottom:2%; max-height:58%; padding:4px; }
+.race-stage:has(.conversation-dock) :is(.hero,.rival) { bottom:33%; }
+.race-stage:has(.conversation-dock) .prize { bottom:56%; }
 .race-stage .hero,.race-stage .rival { position:absolute; bottom:12%; height:53%; width:38%; filter:drop-shadow(0 5px 3px #0009); }
 .hero { left:1%; }
 .rival { right:1%; }
 .prize { position:absolute; width:12%; height:16%; object-fit:contain; left:44%; bottom:17%; filter:drop-shadow(0 1px 4px #fbd87e); }
-.observe { position:absolute; bottom:2%; left:50%; transform:translateX(-50%); padding:7px 15px; margin:0; font-size:16px; min-height:38px; background:#17392f; color:#fff2d7; border:1px solid #ddbd7a; }
+.observe { padding:7px 15px; margin:0; font-size:16px; min-height:38px; background:#17392f; color:#fff2d7; border:1px solid #ddbd7a; }
 .observe:hover { background:#356653; }
 .race-stage[data-beat="advance"] .rival { right:15%; }
 .race-stage[data-beat="advance"] .hero { left:12%; }

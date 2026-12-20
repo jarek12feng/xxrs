@@ -23,6 +23,19 @@ it("只在确有自备丹药时问及余丹，失约独行则无人开口", () =
 });
 
 function setup() { vi.useFakeTimers(); setDialogueSpeed('normal'); }
+it('陆迟只在察觉有伤时问诊，遗府重提凉茶以听过身世为准', () => {
+  const s = createCultivator('雪夜', 'wood', 42);
+  s.pending = { id: 'visit', kind: 'visit' };
+  const hear = () => eventSpeech(s)?.lines.join('');
+  expect(hear()).not.toContain('受伤了');
+  s.injury = 1;
+  expect(hear()).toContain('受伤了');
+  s.pending = { id: 'relic', kind: 'relic' };
+  s.realm = 1;
+  expect(hear()).not.toContain('凉茶');
+  s.memories.confided = true;
+  expect(hear()).toContain('凉茶');
+});
 it('event speech advances in turns without duplicating full prose or locking priced choices', async () => {
   setup(); const timeouts=vi.spyOn(globalThis, "setTimeout"); const cancellations=vi.spyOn(globalThis, "clearTimeout"); const choose = vi.fn();
   const event = shallowRef({ title:'渡口相叙', image:'', speaker:'陆迟', body:'陆迟收起旧剑：“我娘还在等他。”他递来家书。', speechTurns:['我娘还在等他。','这封信，想托你带上。'] });
@@ -31,12 +44,19 @@ it('event speech advances in turns without duplicating full prose or locking pri
   expect(document.querySelector('.spoken-visible')?.textContent).toBe('');
   expect(document.querySelector('.event-prose')?.textContent).not.toContain('陆迟收起旧剑');
   const choice=document.querySelector<HTMLButtonElement>('.choice')!;
+  const dock=choice.closest('.conversation-actions')?.closest('.conversation-dock');
+  expect(dock?.querySelector('.event-speech .conversation-name')?.textContent).toBe('陆迟');
+  expect(dock?.querySelector('.event-prose')).toBeNull();
   expect(choice.disabled).toBe(false); expect(choice.textContent).toContain('一月');
   document.querySelector<HTMLButtonElement>('.spoken-line')!.click(); await nextTick();
   expect(document.querySelector('.spoken-visible')?.textContent).toBe('我娘还在等他。');
   expect(await readDialogue()).toContain('这封信');
   document.querySelector<HTMLButtonElement>('[aria-label="收起对白"]')!.click(); await nextTick();
+  expect(dock?.contains(choice)).toBe(true);
+  expect(choice.disabled).toBe(false);
   document.querySelector<HTMLButtonElement>('.event-recall')!.click(); await nextTick();
+  await nextTick();
+  expect(document.activeElement).toBe(dock?.querySelector('.speech-content'));
   expect(await readDialogue()).toContain('这封信');
   expect(choose).not.toHaveBeenCalled();
   document.querySelector<HTMLButtonElement>('.event-read')!.click(); await nextTick();
@@ -53,10 +73,17 @@ it('occasion questions immediately replace unfinished speech; reading never sele
   const app=createApp({render:()=>h(OccasionScene,{title:'灯下',background:'',speaker:'苏婉宁',opening:'先吃饭，路上的事慢慢说。',choices:[{id:'road',label:'问前路',speech:'我想再沿潮岸走走。\n有了打算，先给你捎信。'}],onClose:close})});
   app.mount(document.body.appendChild(document.createElement('div'))); dispose=()=>app.unmount();
   const question=document.querySelector<HTMLButtonElement>('.occasion-options button')!;
+  const dock=question.closest('.conversation-actions')?.closest('.conversation-dock');
+  expect(dock?.querySelector('.occasion-speech .conversation-name')?.textContent).toBe('苏婉宁');
   expect(question.disabled).toBe(false); question.click(); await nextTick();
+  await nextTick();
+  expect(document.activeElement).toBe(dock?.querySelector('.speech-content'));
   document.querySelector<HTMLButtonElement>('.spoken-line')!.click(); await nextTick();
   expect(document.querySelector('.spoken-visible')?.textContent).toBe('我想再沿潮岸走走。');
   expect(await readDialogue()).toContain('先给你捎信');
+  question.click(); await nextTick();
+  expect(dock?.querySelector('.spoken-visible')?.textContent).toBe('');
+  expect(await readDialogue()).toContain('我想再沿潮岸走走');
   document.querySelector<HTMLButtonElement>('[aria-label="收起对白"]')!.click(); await nextTick();
   question.click(); await nextTick();
   expect(await readDialogue()).toContain('我想再沿潮岸走走');

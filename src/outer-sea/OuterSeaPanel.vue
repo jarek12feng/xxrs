@@ -824,7 +824,7 @@ watch(sceneHotspots, (objects) => {
 .outer-sea :deep(.battle-inspector) {
   display: none;
 }
-.outer-sea :deep(.narrative-inspector:not(.narrative-notes)) {
+.outer-sea :deep(.narrative-inspector:not(.narrative-notes, .conversation-dock)) {
   top: auto;
   bottom: 24px;
   max-height: 48%;
@@ -836,12 +836,12 @@ watch(sceneHotspots, (objects) => {
   display: none;
 }
 @media (min-width: 901px) {
-  .outer-sea.compact-inspector :deep(.narrative-inspector:not(.narrative-notes)) {
+  .outer-sea.compact-inspector :deep(.narrative-inspector:not(.narrative-notes, .conversation-dock)) {
     max-height: 60%;
   }
 }
 @media (max-width: 900px) {
-  .outer-sea :deep(.narrative-inspector:not(.narrative-notes)) {
+  .outer-sea :deep(.narrative-inspector:not(.narrative-notes, .conversation-dock)) {
     width: auto;
     max-height: 42%;
   }

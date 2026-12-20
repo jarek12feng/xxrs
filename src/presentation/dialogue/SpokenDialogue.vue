@@ -1,22 +1,47 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useSpokenDialogue } from './use-spoken-dialogue';
 const props = defineProps<{ lines: readonly string[]; tone?: 'paper' | 'dark' }>();
 const { turn, lines, skipped, complete, more, full, visible, advance } = useSpokenDialogue(() => props.lines);
+const content = ref<HTMLElement>();
+watch(full, () => { if (content.value) content.value.scrollTop = 0; });
+
+function readKey(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.isComposing || event.key !== ' ' ||
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const box = content.value;
+  if (!box || box.closest('[inert],[hidden],[aria-hidden="true"]')) return;
+  const target = event.target instanceof Element ? event.target : document.activeElement;
+  if (target && !box.contains(target)) {
+    // Space on a reply, input or menu keeps its native action. Only the
+    // selected scene actor can pass its shortcut on to the open conversation.
+    const trigger = target.closest('[data-hotspot][aria-pressed="true"],[data-object][aria-pressed="true"]');
+    if (trigger && !trigger.closest('.narrative-stage,.opening-stage')?.contains(box)) return;
+    if (!trigger && target.closest('button,a,input,textarea,select,summary,[contenteditable],[role="button"]')) return;
+    if (target.closest('[role="dialog"],.modal') !== box.closest('[role="dialog"],.modal') && target !== document.body) return;
+    if (document.querySelectorAll('.spoken-dialogue:not([inert] *, [hidden] *, [aria-hidden="true"] *)').length !== 1) return;
+  }
+  if (skipped.value || (complete.value && !more.value)) return;
+  event.preventDefault();
+  if (!event.repeat) advance();
+}
+onMounted(() => document.addEventListener('keydown', readKey));
+onBeforeUnmount(() => document.removeEventListener('keydown', readKey));
 </script>
 
 <template>
   <div class="spoken-dialogue" :class="{ 'spoken-dark': tone === 'dark' }" @keydown="($event.repeat || $event.altKey || $event.ctrlKey || $event.metaKey) && [' ', 'Enter'].includes($event.key) && $event.preventDefault()">
-    <div class="speech-content" tabindex="0" aria-label="对白内容">
+    <div ref="content" class="speech-content" tabindex="0" aria-label="对白内容">
       <button type="button" class="spoken-line" :disabled="skipped || (complete && !more)"
         :aria-label="skipped ? '对白已显示' : !complete ? '立即显示本句' : more ? '下一句' : '对白已显示'"
         @click.stop="advance">
         <span class="spoken-layout" aria-hidden="true">{{ full }}</span>
-        <span class="spoken-visible" aria-hidden="true">{{ visible }}</span>
+        <span :key="full" class="spoken-visible" aria-hidden="true">{{ visible }}</span>
       </button>
       <span class="spoken-accessible" aria-live="polite" aria-atomic="true">{{ full }}</span>
     </div>
     <div v-if="!skipped && (!complete || more)" class="spoken-controls">
-      <span>{{ skipped ? '' : !complete ? '点击文字继续' : more ? `点击继续 ${turn + 1}/${lines.length}` : '' }}</span>
+      <span>点击文字或按空格{{ !complete ? '补全' : '继续' }}<template v-if="lines.length > 1">　{{ turn + 1 }} / {{ lines.length }}</template></span>
     </div>
   </div>
 </template>

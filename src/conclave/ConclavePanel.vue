@@ -741,7 +741,7 @@ watch(stageKey, () => {
 .conclave :deep(.battle-inspector) {
   display: none;
 }
-.conclave :deep(.narrative-inspector:not(.narrative-notes)) {
+.conclave :deep(.narrative-inspector:not(.narrative-notes, .conversation-dock)) {
   top: auto;
   bottom: 24px;
   max-height: 48%;
@@ -753,13 +753,13 @@ watch(stageKey, () => {
   display: none;
 }
 @media (min-width: 901px) {
-  .conclave.recovering :deep(.narrative-inspector:not(.narrative-notes)) {
+  .conclave.recovering :deep(.narrative-inspector:not(.narrative-notes, .conversation-dock)) {
     max-height: 56%;
     width: min(480px, 40%);
   }
 }
 @media (max-width: 900px) {
-  .conclave :deep(.narrative-inspector:not(.narrative-notes)) {
+  .conclave :deep(.narrative-inspector:not(.narrative-notes, .conversation-dock)) {
     width: auto;
     max-height: 42%;
   }

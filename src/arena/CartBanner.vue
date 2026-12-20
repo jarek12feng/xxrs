@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpecialConversation from "../presentation/dialogue/SpecialConversation.vue";
 import { ref } from "vue";
 import type { Intent, State } from "../world";
 import CharacterSprite from "../presentation/CharacterSprite.vue";
@@ -33,7 +34,7 @@ useSceneScore(
     aria-label="听松药队"
     :class="{ old: scene.old, moving }"
   >
-    <div class="words" role="status">{{ scene.words }}</div>
+    <div v-if="!scene.speaker" class="words" role="status">{{ scene.words }}</div>
     <div class="flag"><span>药</span></div>
     <CharacterSprite
       class="hero"
@@ -56,8 +57,28 @@ useSceneScore(
       role="img"
       aria-label="赶车的老三"
     ></div>
+    <SpecialConversation v-if="scene.speaker" :speaker-x="76" :speaker="scene.speaker" :speech="scene.words">
+      <div v-if="!scene.passed && !scene.way" class="conversation-actions">
+        <button
+          :disabled="locked"
+          @click="$emit('act', { type: 'teachCart', way: 'bell' })"
+        >
+          把铃系到末车<small>听铃再走，护住药篓</small>
+        </button>
+        <button
+          :disabled="locked"
+          @click="$emit('act', { type: 'teachCart', way: 'fork' })"
+        >
+          折旗指向窄道<small>两路分送，先送急药</small>
+        </button>
+        <small>只教一手，不耗年月。往后再来，药队也会自己换班。</small>
+      </div>
+      <button v-if="scene.passed" :disabled="locked" @click="moving = !moving">
+        {{ moving ? "再看旗杆" : "看新车队下坡" }}
+      </button>
+    </SpecialConversation>
     <button
-      v-if="scene.passed"
+      v-else-if="scene.passed"
       class="watch"
       :disabled="locked"
       @click="moving = !moving"
@@ -74,21 +95,6 @@ useSceneScore(
       }}。凹下去的刻痕，叫一双双手磨得发亮。
     </p>
     <p v-else>巩砚的名字下头，有人拿小刀刻了一辆空车。车上只铺了草。</p>
-    <template v-if="!scene.passed && !scene.way">
-      <button
-        :disabled="locked"
-        @click="$emit('act', { type: 'teachCart', way: 'bell' })"
-      >
-        把铃系到末车<small>听铃再走，护住药篓</small>
-      </button>
-      <button
-        :disabled="locked"
-        @click="$emit('act', { type: 'teachCart', way: 'fork' })"
-      >
-        折旗指向窄道<small>两路分送，先送急药</small>
-      </button>
-      <small>只教一手，不耗年月。往后再来，药队也会自己换班。</small>
-    </template>
     <strong v-if="scene.passed && scene.way"
       >山口护药 ·
       {{
@@ -109,6 +115,10 @@ useSceneScore(
     url("/art/foundation-journey/journey-fork.webp") center 75% / cover;
   border: 1px solid #967f57;
 }
+.caravan .conversation-dock { --conversation-bottom:2%; max-height:59%; padding:4px; }
+.caravan:has(.conversation-dock) :is(.hero,.master,.carrier,.cart,.flag) { bottom:35%; }
+.caravan .conversation-actions small { display:block; }
+.caravan .conversation-actions > small { flex-basis:100%; }
 .words {
   position: absolute;
   z-index: 2;

@@ -1612,11 +1612,6 @@ function cultivationOutlookAct(intent: Intent) {
 .foundation-panel :deep(.narrative-world:has([data-hotspot="smith"]) > .world-figures) {
   isolation: isolate;
 }
-@media (min-width: 901px) {
-  .foundation-panel :deep(.narrative-inspector.conversation-actions) {
-    width: min(500px, 39%);
-  }
-}
 </style>
 
 <style scoped>

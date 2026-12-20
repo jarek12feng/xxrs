@@ -552,7 +552,7 @@ watch(() => j.value.note, note => {
 .gate-vial {display:block;width:37px;height:43px;object-fit:contain}
 .gate-rope {display:block;width:37px;height:18px;border:3px double #bd9766;border-radius:50%;box-shadow:0 3px 0 #584631,0 5px 0 #be9c70,0 7px 1px #594836;transform:rotate(-12deg)}
 .gate-blade-mark {display:block;width:32px;height:26px;background:linear-gradient(131deg,transparent 39%,#302e2a 40% 44%,#c5bda5 45% 48%,transparent 50%) #777465;clip-path:polygon(9% 24%,41% 10%,86% 14%,100% 80%,58% 100%,0 79%)}
-.nascent-journey-stage :deep(.narrative-inspector) { padding:15px 18px; }
+.nascent-journey-stage :deep(.narrative-inspector:not(.conversation-dock)) { padding:15px 18px; }
 .nascent-journey-stage :deep(.prop-point:is([data-hotspot="factions"],[data-hotspot="hearing"],[data-hotspot="fourth"]) .hotspot-label){visibility:visible;opacity:1;top:95%}
 .sect-flag{display:inline-block;position:relative;width:5px;height:94%;border-radius:50% 50% 0 0;background:linear-gradient(90deg,#54361b,#ffdeb0,#6c4327);filter:drop-shadow(1px 2px 2px #101621);transform:rotate(-5deg)}
 .sect-flag.tilt{transform:rotate(-26deg)}
@@ -591,7 +591,7 @@ watch(() => j.value.note, note => {
 .receipt-enter-active { transition:opacity .3s ease; }
 .receipt-enter-from { opacity:0; }
 @media(min-width:901px) {
- .nascent-journey-stage :deep(.narrative-inspector) { left:2.6%; right:auto; top:auto !important; bottom:clamp(56px,9%,82px) !important; width:clamp(260px,29%,420px); max-height:49%; }
+ .nascent-journey-stage :deep(.narrative-inspector:not(.conversation-dock)) { left:2.6%; right:auto; top:auto !important; bottom:clamp(56px,9%,82px) !important; width:clamp(260px,29%,420px); max-height:49%; }
  .nascent-journey-stage.forge-field :deep(.narrative-goal) { left:2.6%; top:auto; bottom:7.5%; right:auto; }
  .nascent-journey-stage :deep(.narrative-inspector.narrative-notes) { bottom:8%; }
 }

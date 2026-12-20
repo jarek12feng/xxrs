@@ -377,7 +377,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
 .golden-story :deep(.scene-landscape) {
   background-size: 100% 100%;
 }
-.golden-story :deep(.narrative-inspector:not(.narrative-notes)) {
+.golden-story :deep(.narrative-inspector:not(.narrative-notes, .conversation-dock)) {
   width: min(430px, 36%);
   top: auto;
   bottom: 20px;

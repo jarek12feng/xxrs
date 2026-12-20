@@ -77,9 +77,10 @@ export function openingScene(a: Adventure) {
         object(
           "luchi",
           "陆迟",
-          60,
+          38,
           57,
-          "等等，这铃声……我爹进山那天，我也听见了。",
+          a.clue ? "劳驾，我叫陆迟。刚才那道青光……是从这块布上透出来的？你认得么？" :
+            "这铃声……我爹进山那天也响过。劳你帮我瞧瞧，篓口那块布上可有记号？",
           ["ask"],
           "/art/characters/luchi.webp",
         ),
@@ -89,14 +90,14 @@ export function openingScene(a: Adventure) {
           85,
           38,
           a.clue
-            ? "带着青瘴粉，去药庐问温蘅。"
+            ? "陆迟在药篓旁等你回话。"
             : "石阶没入雾里。渡边那只药篓还在滴水。",
           a.step === "invitation" ? ["enter"] : ["depart"],
         ),
       );
       lead = a.clue
-        ? "青瘴粉留在篓中。沿石阶上山，去药庐问温蘅。"
-        : "山里响了三声铃。岸边的药篓还在滴水。";
+        ? "陆迟在药篓旁，正等你回话。"
+        : "船家从水里捞起一只药篓。看看篓口那块湿布。";
       break;
     case "apothecary":
       image = "/art/scene2d/apothecary-floor-v1.png";
@@ -108,9 +109,9 @@ export function openingScene(a: Adventure) {
           55,
           a.method === "medicine"
             ? a.ready
-              ? "封好药包。遇到守卫，先让它闻到这股气息。"
-              : "来，闻闻这三味药，认得几样？别慌，我替你看着火呢。"
-            : "这不是血，是旧阵落下的灵尘。手别碰眼睛，过来，我教你配一包避瘴药。",
+              ? "封口扎紧些，别叫药气散了。遇上守卫，先让它闻一闻。"
+              : "别凑到炉口去。来，闻闻这三味药，认得几样？火我看着呢。"
+            : "先洗手，别揉眼睛。这青瘴粉里还混着旧阵的灵尘。还记得那回怎么辨出灵草的么？来，跟我配一包避瘴药。",
           [
             "medicine",
             ...(a.method === "medicine" && !a.ready ? ["prepare" as const] : []),
@@ -122,8 +123,8 @@ export function openingScene(a: Adventure) {
           67,
           79,
           a.method === "guide"
-            ? a.ready ? "记住了啊，连扯两下就往回走。我在阵门口接你。" : "隔着雾，我怕听不见你喊。要不你轻轻扯两下试试？"
-            : "我爹进雾林，绳头总留一截给岸上的人。今天你拿这头，我跟你去。",
+            ? a.ready ? "两下就退。你只管往回走，我在阵门口接你。" : "隔着雾，喊破喉咙也未必听得见。你轻轻扯两下，试试？"
+            : "我爹进雾林，总把绳头留一截给岸上的人。今儿你拿这头，我跟你去。",
           [
             "guide",
             ...(a.method === "guide" && !a.ready ? ["prepare" as const] : []),
@@ -157,7 +158,7 @@ export function openingScene(a: Adventure) {
         ),
       );
       lead = a.method === "none"
-        ? "温蘅守着药炉，陆迟手里盘着归绳，窗边铜铃还在响。入林只用一法。"
+        ? "温蘅接过湿布，翻到背面。“这针脚我认得。替药庐采药的那位师傅，进了雾林还没回来。”"
         : methodName[a.method] + (a.ready ? "已备妥。门外就是雾林。" : "尚未备妥。");
       break;
     case "forest":

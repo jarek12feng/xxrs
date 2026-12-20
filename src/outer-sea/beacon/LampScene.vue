@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import { computed, ref } from "vue";
 import type { Intent, State } from "../../world";
 import { visitPoseAtlas, visitPoseFrames } from "../../friend-journey/visit-poses";
@@ -17,6 +18,7 @@ const gate = ref(false),
 const flash = ref<Beat>();
 const lines = computed(() => scenes(props.game, gate.value, practice.value));
 const current = computed(() => flash.value ?? lines.value[page.value] ?? lines.value[0]!);
+const speaking = computed(() => ["闻苇", "苏婉宁", "顾沧遥", "叶问苓"].includes(current.value[0]));
 const more = computed(() => !!flash.value || page.value < lines.value.length - 1);
 const below = computed(() => !!r.value?.heard && !r.value.hearing && (!r.value.evidence || page.value < 2));
 const su = computed(
@@ -112,10 +114,8 @@ function begin(where: "gate" | "practice") {
         <span>与{{ partner }}探闸</span>
       </button>
     </template>
-    <div class="words" aria-live="polite">
-      <strong>{{ current[0] }}</strong>
-      <p>{{ current[1] }}</p>
-      <div class="answers" v-if="!busy">
+    <SpecialConversation :speaker-x="current[0] === '闻苇' ? 79 : current[0] === '苏婉宁' ? 37 : 26" :speaker="speaking ? current[0] : undefined" :title="speaking ? undefined : current[0]" :speech="current[1]">
+      <div class="answers conversation-actions" v-if="!busy">
         <button v-if="more" @click="next">{{ flash ? "收回手" : "继续　›" }}</button>
         <template v-else-if="r">
           <button v-if="!r.heard" @click="choose('hear')">随闻苇下石阶</button>
@@ -159,7 +159,7 @@ function begin(where: "gate" | "practice") {
           </template>
         </template>
       </div>
-    </div>
+    </SpecialConversation>
   </section>
 </template>
 <style scoped src="./lamp.css"></style>

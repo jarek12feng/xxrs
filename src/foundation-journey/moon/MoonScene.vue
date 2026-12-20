@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import { computed, ref } from "vue";
 import { suAttire } from "../../presentation/su-attire";
 import type { State, Intent } from "../../world";
@@ -26,6 +27,13 @@ const selected = ref<Prize>();
 const read = ref<"mirror" | "lamp">();
 const action = { kind: "battle", battle: "moon" } as const;
 const blocked = computed(() => journeyActionError(props.game, action));
+const speech = computed(() => {
+  const x = m.value;
+  if (!x) return "丢的路标找到了。你瞧，天上没有月亮，水里却有一个。贺崇把护潮房的船都调来了。咱们从水下走，你敢不敢？";
+  if (x.prize || selected.value) return;
+  if (won.value) return x.lotus ? undefined : "方才水里有个月亮，怎么现在有两个？";
+  if (x.bank && !x.pulled) return "若你撑不住，我拉你一回。";
+});
 const line = computed(() => {
   const x = m.value,
     s = props.game;
@@ -42,13 +50,13 @@ const line = computed(() => {
   if (won.value)
     return x.lotus
       ? observation(s, "dive")
-      : "灵虺沉了下去。苏婉宁指间多了一瓣白莲。「方才水里有个月亮，怎么现在有两个？」";
+      : "灵虺沉了下去。苏婉宁指间多了一瓣白莲。";
   if (x.bank)
     return (
       (x.pulled ? "" : observation(s, x.bank)) +
       (x.pulled
         ? " 归索已断，这回须自己避浪。"
-        : " 苏婉宁扣紧归索。「若你撑不住，我拉你一回。」")
+        : " 苏婉宁扣紧归索。")
     );
   if (x.measured) return observation(s, "measure");
   if (x.lamp && x.mirror)
@@ -135,7 +143,7 @@ function check(a: "mirror" | "lamp") {
         {{ labels.bloom }}
       </button>
     </template>
-    <div class="words" aria-live="polite">
+    <SpecialConversation :speaker-x="36" class="words" speaker="苏婉宁" :speech="speech">
       <p>{{ line }}</p>
       <button
         v-if="!m"
@@ -145,7 +153,7 @@ function check(a: "mirror" | "lamp") {
         {{ poolError(game, "reply") || labels.reply }}
       </button>
       <small v-else-if="m.prize">{{ arts[m.prize] }}{{ use }}</small>
-      <div v-else-if="selected" class="confirm">
+      <div v-else-if="selected" class="confirm conversation-actions">
         <small
           >只能留一式{{ poolCost(game, selected) ? " · 灵草 −3" : "" }}</small
         >
@@ -169,7 +177,7 @@ function check(a: "mirror" | "lamp") {
         >落脚后不能换路 · 踏实首合伤害 +60，踏空首合承伤 +50</small
       >
       <small v-else>沿岸查探铜镜与灯穗 · 不耗年月</small>
-    </div>
+    </SpecialConversation>
   </section>
 </template>
 <style scoped>
@@ -288,16 +296,7 @@ img {
   left: 51%;
   top: 61%;
 }
-.words {
-  position: absolute;
-  inset: auto 5% 3%;
-  text-align: center;
-  background: linear-gradient(107deg, #071c25ed, #0f3136f7, #061b25f0);
-  border: 1px solid #a68d5d;
-  border-radius: 6px;
-  box-shadow: 0 8px 36px #01121880;
-  padding: 0.78em 1.3em;
-}
+.moon-scene:has(.spot) .words { max-height: 30%; }
 .words p {
   margin: 0 0 0.52em;
   text-align: left;

@@ -2642,13 +2642,7 @@ onUnmounted(() => {
         <p class="eyebrow">{{ npc.whereabouts }}</p>
         <p class="event-body">{{ npc.known }}</p>
         <h3>与你的往事</h3>
-        <p>
-          {{
-            game.story.stage === "unmet"
-              ? "你们尚未相识。"
-              : `你们在渡口相识，约在第 ${game.story.deadline} 月会合。`
-          }}
-        </p>
+        <p>{{ npc.history }}</p>
         <p v-if="game.memories.confided">
           你听他说起家人与那盏灯。他终于把心事告诉了你。
         </p>

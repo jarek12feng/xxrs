@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ label: string; selected: boolean; disabled: boolean; searched: boolean }>();
+defineProps<{ label: string; selected: boolean; disabled: boolean; searched: boolean; glowing?: boolean }>();
 const emit = defineEmits<{ inspect: [] }>();
 </script>
 
@@ -14,6 +14,7 @@ const emit = defineEmits<{ inspect: [] }>();
   >
     <img src="/art/initiation/ferry-drift-basket.webp" width="288" height="258" draggable="false" alt="" />
     <span v-if="searched" class="basket-cord" aria-hidden="true"></span>
+    <span v-if="glowing" class="basket-glint" aria-hidden="true"></span>
     <span class="basket-label">{{ label }}</span>
   </button>
 </template>
@@ -75,4 +76,12 @@ const emit = defineEmits<{ inspect: [] }>();
   transform: translateX(-50%);
 }
 .ferry-basket[aria-pressed="true"] .basket-label { opacity: 0; }
+.basket-glint {
+  position:absolute; top:18%; left:27%; width:46%; height:12%;
+  border-radius:50%; transform:rotate(7deg); pointer-events:none;
+  background:#c1fff1; box-shadow:0 0 9px 4px #81ffea,0 0 24px 11px #40bbacb0;
+  animation: glint 1.5s ease-out both;
+}
+@keyframes glint { from,to { opacity:0 } 24% { opacity:.94 } 60% { opacity:.48 } }
+@media(prefers-reduced-motion:reduce) { .basket-glint { animation:none } }
 </style>

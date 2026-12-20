@@ -1,4 +1,5 @@
 import { companionIntroduction } from "../../companion-voice";
+import { luchiLetterRequest } from "../../characters";
 import { winterPact } from "../../winter-pact";
 import {chartNight,chartLines} from "../../ties/record";
 import type { State } from '../../world';
@@ -14,16 +15,16 @@ export function eventSpeech(s: State): EventSpeech | null {
     const lines: readonly string[] = kind === 'meeting'
       ? [
         ...(wall ? ['我又回了趟山祠，在你举灯的地方拓下个「山」字。你瞧，末笔都歪到边上去了。'] : []),
-        s.adventure.step === 'done' ? '上次一起救人，走得匆忙，还没来得及谢你。下回过渡口，能托你捎封信么？' : '我叫陆迟。道友下回过渡口，能替我捎封信么？',
-        '还差两行就写完了。唉，一沾水又渗血了，容我先换块药布。',
-        '翻过来瞧瞧，顺着这条水路就能到青石遗府。开府那天咱们一道去，成么？我去找船。',
+        luchiLetterRequest(s.adventure.step),
+        '哎，别碰信角！我这手腕又渗血了。等我换块药布，还差两行就写完了。',
+        '你翻过来瞧瞧。沿这道水走，就到青石遗府了。开府那天咱俩一道去，成么？船我来找。',
       ]
       : kind === 'letter' ? [
         ...(wall ? ['我把爹的旧信翻了个遍。他写的「山」也往右歪。小时候我跟他学写字，先生连我那一竖也圈了。'] : []),
-        '我爹进山采药那天，说天黑前就回。到如今，我娘还去渡口点灯。',
+        '我爹进山采药那天，说天黑前就回。如今一到傍晚，我娘还提着灯往渡口走。',
         s.realm >= 1
-          ? '我想往雾岭深处找一趟。这事没写进信里，她知道了该睡不着了。'
-          : '我得过了筑基这一关，才敢往雾岭深处找。信里我还没敢跟她说。',
+          ? '我也想跟你一样，早些筑基，好去雾岭深处找他。嘘，这事信里可没写。'
+          : '雾岭深处我还没找过。得过了筑基这一关，才敢往里走。信里……我只写了句平安。',
       ]
       : kind === 'visit' ? [
         wall && s.memories.confided
@@ -31,12 +32,16 @@ export function eventSpeech(s: State): EventSpeech | null {
           : s.memories.confided
             ? '上回你陪我坐到茶都凉了。来，今儿我给你煮一壶。'
             : '外头雪可真大。让我先烤烤手，给你看几样东西。',
-        '我跑了三个集市才凑齐这两包药。底下还有卷残诀，你也瞧瞧？',
+        s.injury > 0
+          ? '你受伤了？要不要我替你理理经脉？药我带来了。哎，那卷残诀压在底下，当心别扯破了。'
+          : '跑了三个集市，才凑齐这两包药。哎，别急着裹回去，底下还有卷残诀呢。你瞧得懂么？',
       ]
       : kind === 'departure' ? [winterPact(s)?.departure ?? '你来了。上船吧，趁天还亮。']
       : kind === 'crossing' ? [winterPact(s)?.crossing ?? '等我喘口气。你听，瘴里还有剑声。']
       : kind === 'relic' ? s.realm >= 1
-        ? ['你已经筑基了，我可还差这一步。能不能把这枚丹让给我？我想进雾岭找我爹。']
+        ? [s.memories.confided
+          ? '还记得咱们喝凉茶那回么？我说要去雾岭找我爹。你已筑基，这枚丹……能让给我么？'
+          : '你已筑基，我还差这一步。能把这枚丹让给我么？我想进雾岭找我爹。']
         : s.pills > 0
           ? ['你那一枚筑基丹还在身上吧？', '那……这枚能给我么？等我筑了基，就回来给你护法。']
           : ['我还指望着靠这枚丹筑基，好进雾岭找我爹。可你也得用啊。', '要不你先拿着？方子给我抄一份，我再想想法子。']

@@ -28,9 +28,35 @@ it('礼庭交谈只包含真实来客，护渡开始后不把人留在旧庭院'
  expect(ceremonyConversation(s,'苏婉宁',true)).toEqual([]);
  expect(s.nascentSoul.guests).toContain('苏婉宁');
 });
+it.each([
+  ['male', '苏婉宁', '悄悄说给你听', '夫君'],
+  ['female', '尹照川', '灯架', '娘子'],
+] as const)('礼庭的%s旧友、相许和道侣各有开场，约过终身才用夫妻称呼', (gender, name, privateWords, address) => {
+  const s = base();
+  s.social.gender = gender;
+  s.realm = 3;
+  Object.assign(s.nascentSoul, { ceremony: 'none', emerged: true, celebration: 'formal', guests: [name] });
+  const opening = () => ceremonyOpening(s, name);
+  const reply = () => ceremonyConversation(s, name)[0]!;
+  const friend = reply();
+  expect(friend.label).toContain('旧友');
+  expect(opening()).not.toContain(privateWords);
+  s.social.bonded = true;
+  expect(opening()).toContain(privateWords);
+  expect(opening()).not.toContain(address);
+  expect(reply().label).toContain('心上人');
+  expect(reply().speech).not.toBe(friend.speech);
+  s.foundationJourney.bond = 'covenant';
+  expect(opening()).toContain(address);
+  expect(reply().label).toContain('道侣');
+});
+
 it('夺魁后只在本届会期内现场交谈，取真实末轮对手，无奖励重发',()=>{
  const s=base();s.outerSea.notice=0;s.conclave.location='court';s.conclave.tournament={edition:1,wins:3,result:'champion',championEdition:1};
  const snapshot=JSON.stringify(s);expect(championConversation(s)?.speaker).toBe('程砚舟');expect(JSON.stringify(s)).toBe(snapshot);
+ expect(championConversation(s)?.heroFacing).toBe(1);
+ s.social.gender='female';
+ expect(championConversation(s)?.heroFacing).toBe(-1);
  s.month=624;expect(championConversation(s)).toBeNull();s.month=606;s.conclave.location='vault';expect(championConversation(s)).toBeNull();
 });
 

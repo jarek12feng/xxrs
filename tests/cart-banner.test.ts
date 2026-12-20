@@ -60,6 +60,7 @@ beforeAll(() => {
 it("争旗相识十二年后才来信，出关出现新信，重读不重教、不改年月和种子", () => {
   const c = { id: "bell", type: "teachCart", way: "bell" } as const;
   expect(dispatch(met, c)).toBe(met);
+  expect(cartScene(twelve)?.speaker).toBe("巩砚");
   expect(cartScene(twelve)?.words).toContain("头旗归你");
   expect(retreatReturn(met, twelve).join()).toContain("巩砚");
   const learned = dispatch(twelve, c);
@@ -67,8 +68,10 @@ it("争旗相识十二年后才来信，出关出现新信，重读不重教、�
   expect(migrateSave(JSON.parse(JSON.stringify(learned)))).toEqual(learned);
   expect(dispatch(learned, { ...c, id: "fork", way: "fork" })).toBe(learned);
   expect(cartHelp(learned)).toBeUndefined();
+  expect(cartScene(learned)?.speaker).toBeUndefined();
   expect(cartScene(learned)?.stepping).toBe(true);
   const again = wait(learned, 13);
+  expect(cartScene(again)?.speaker).toBe("巩砚");
   expect(cartScene(again)?.words).toContain("三长一短");
   expect(cartScene(again)?.stepping).toBe(false);
   expect(
@@ -78,6 +81,7 @@ it("争旗相识十二年后才来信，出关出现新信，重读不重教、�
 
 it("未赴约仍换旗，跨两站只报近况，百岁以后只见旧物", () => {
   const changed = wait(twelve, 30);
+  expect(cartScene(changed)?.speaker).toBe("老三");
   expect(cartScene(changed)?.trace).toContain("老人");
   expect(cartMail(changed, met).map((l) => l.id)).toEqual(["race:cart:passed"]);
   expect(cartHelp(changed)).toBeUndefined();
@@ -89,6 +93,7 @@ it("未赴约仍换旗，跨两站只报近况，百岁以后只见旧物", () =
   )!;
   expect(messageStatus(changed, old)).toContain("换了掌旗人");
   expect(retreatReturn(twelve, changed).join()).toContain("老三");
+  expect(cartScene({ ...changed, month: 984 })?.speaker).toBeUndefined();
   expect(cartScene({ ...changed, month: 984 })?.words).toContain("旗杆");
   const unknown = structuredClone(changed);
   delete unknown.social.arena.flag;

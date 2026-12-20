@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
 import { answerRuan } from "./player";
 import { computed, ref } from "vue";
@@ -30,11 +31,7 @@ function take() {
       回到归舟
     </button>
     <img class="disciple" src="/art/shadow-trail/ruan-zhi.webp" alt="阮芷" />
-    <div class="words">
-      <b>澄渊宗 · 阮芷</b>
-      <p>{{ response(game) }}</p>
-    </div>
-    <div class="page" aria-live="polite">
+    <SpecialConversation :speaker-x="46" speaker="澄渊宗 · 阮芷" :speech="response(game)">
       <p class="paper">
         {{
           traceLine(game) ||
@@ -49,7 +46,7 @@ function take() {
           <PlayerLine :name="game.name" :line="answerRuan(game, selected)" />
           <p class="hint">{{ terms(game, selected) }}</p>
           <p v-if="error">{{ error }}</p>
-          <div class="row">
+          <div class="row conversation-actions">
             <button @click="selected = undefined">再想一想</button
             ><button :disabled="busy || !!error" @click="take">
               确认 · {{ actions[selected] }}
@@ -57,7 +54,7 @@ function take() {
           </div>
         </template>
         <template v-else>
-          <div class="row">
+          <div class="row conversation-actions">
             <button
               v-for="a in choices(game)"
               :key="a"
@@ -88,7 +85,7 @@ function take() {
         <small>归舟上送来一卷青封。两宗在古渡开堂，等你举证。</small>
         <button @click="emit('close')">收起灯印</button></template
       >
-    </div>
+    </SpecialConversation>
   </section>
 </template>
 <style scoped>
@@ -113,9 +110,7 @@ function take() {
 }
 h3,
 .leave,
-.disciple,
-.words,
-.page {
+.disciple {
   position: absolute;
 }
 h3,
@@ -135,38 +130,14 @@ h3 {
   right: 4%;
 }
 .disciple {
-  left: 5%;
-  bottom: 7%;
+  left: 30%;
+  bottom: 29%;
   height: 55%;
   width: 33%;
   object-fit: contain;
   object-position: bottom;
   transform: scaleX(-1);
   filter: drop-shadow(0 6px 8px #07161b95);
-}
-.words,
-.page {
-  box-sizing: border-box;
-  color: #fff0d5;
-  background: linear-gradient(125deg, #142d30f7, #0f202bf7);
-  border: 1px solid #ddb772a6;
-  box-shadow: 0 8px 28px #09162060;
-  padding: 1em 1.35em;
-  border-radius: 5px;
-  line-height: 1.7;
-}
-.words {
-  left: 4%;
-  width: 39%;
-  top: 15%;
-}
-.page {
-  right: 4%;
-  top: 54%;
-  transform: translateY(-50%);
-  width: 49%;
-  max-height: 74%;
-  overflow: auto;
 }
 p {
   margin: 0.2em 0;
@@ -185,7 +156,7 @@ small {
 .hint,
 small,
 .row {
-  margin-top: 1em;
+  margin-top: 0.4em;
 }
 small {
   display: block;

@@ -1197,7 +1197,7 @@ const person = computed(() =>
 @media (max-width:900px) {
   .road-panel.world-story-panel .narrative-stage:is(.market-map,.pass-mark,.pass-cart) { --map-field-height:clamp(300px,44dvh,420px); height:auto; min-height:0; padding:var(--map-field-height) 12px 12px; }
   .road-panel :is(.market-map,.pass-mark,.pass-cart) :deep(.narrative-world) { height:var(--map-field-height); bottom:auto; }
-  .road-panel.world-story-panel :is(.market-map,.pass-mark,.pass-cart).inspecting :deep(.narrative-inspector) { position:relative; inset:auto; width:100%; max-height:none; box-sizing:border-box; }
+  .road-panel.world-story-panel :is(.market-map,.pass-mark,.pass-cart).inspecting :deep(.narrative-inspector:not(.conversation-dock)) { position:relative; inset:auto; width:100%; max-height:none; box-sizing:border-box; }
 }
 .market-departure { display:grid; gap:6px; color:#ead6ab; padding:6px 0; }
 .medicine-sources { display:flex; flex-wrap:wrap; gap:8px; }
@@ -1244,8 +1244,8 @@ const person = computed(() =>
 
 <style scoped>
 @media (min-width: 901px) {
-  .market-work :deep(.narrative-inspector) { width: clamp(360px, 32vw, 490px); }
-  .road-panel.world-story-panel .narrative-stage.cart-work.compact-inspector.inspecting :deep(.narrative-inspector) {
+  .market-work :deep(.narrative-inspector:not(.conversation-dock)) { width: clamp(360px, 32vw, 490px); }
+  .road-panel.world-story-panel .narrative-stage.cart-work.compact-inspector.inspecting :deep(.narrative-inspector:not(.conversation-dock)) {
     max-height: min(71dvh, 600px);
     width: clamp(378px, 36vw, 520px);
   }

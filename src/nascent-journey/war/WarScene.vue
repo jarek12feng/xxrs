@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import RivalField from "../../field-signs/RivalField.vue";
 import { computed, ref, watch } from "vue";
 import type { State } from "../../world";
@@ -357,12 +358,11 @@ function ownership(k: Front) {
       :open="inspecting"
       @inspect="inspecting = !inspecting"
     />
-    <aside v-if="!receipt && !w?.siege" aria-live="polite">
-      <b>{{ speaker.name }}</b
-      >　{{ he?.voice ?? speaker.voice }}
-      <p v-if="page.su && !selected"><b>苏婉宁</b>　{{ page.su }}</p>
-    </aside>
-    <article>
+    <SpecialConversation :speaker-x="page.su ? 36 : 63"
+      :speaker="!receipt && !w?.siege && !showList ? speaker.name : undefined"
+      :speech="he?.voice ?? speaker.voice"
+      :second="page.su && !selected ? { speaker: '苏婉宁', speech: page.su, speakerX: 64 } : undefined"
+    >
       <template v-if="receipt"
         ><b>{{ summary }}</b>
         <p>{{ receipt }}</p>
@@ -414,7 +414,7 @@ function ownership(k: Front) {
         <template v-if="selected"
           ><p class="terms">{{ terms(game, selected) }}</p>
           <p v-if="error" class="warn">{{ error }}</p>
-          <div class="actions">
+          <div class="actions conversation-actions">
             <button @click="selected = undefined">再想一想</button
             ><button :disabled="busy || !!error" @click="send(selected)">
               确认 · {{ warLabel(game, selected) }}
@@ -422,7 +422,7 @@ function ownership(k: Front) {
           </div></template
         >
         <template v-else-if="actions.length"
-          ><div class="actions">
+          ><div class="actions conversation-actions">
             <button v-for="k in actions" :key="k" @click="selected = k">
               {{ warLabel(game, k) }}
             </button>
@@ -433,7 +433,7 @@ function ownership(k: Front) {
           查看各地归属
         </button>
       </template>
-    </article>
+    </SpecialConversation>
   </section>
 </template>
 <style scoped>
@@ -478,44 +478,18 @@ strong {
   padding: 0.38em 1em;
 }
 strong,
-article,
-aside,
 button {
   border: 1px solid #c6ae78ab;
   border-radius: 5px;
   background: linear-gradient(130deg, #152e33fa, #0e1f2df7);
   box-shadow: 0 0.35em 1em #030b1638;
 }
-aside,
-article {
-  position: absolute;
-  overflow: auto;
-  padding: 1em 1.24em;
-  box-sizing: border-box;
-}
-aside {
-  left: 4%;
-  top: 17%;
-  width: 45%;
-  max-height: 30%;
-}
-aside p {
-  margin: 0.55em 0 0;
-  padding-top: 0.55em;
-  border-top: 1px solid #fff3;
-}
-article {
-  right: 4%;
-  top: 55%;
-  transform: translateY(-50%);
-  width: 44%;
-  max-height: 76%;
-}
+.war-stage p { margin: 0.25em 0; }
 .portraits {
   position: absolute;
-  left: 4%;
-  bottom: 4%;
-  width: 45%;
+  left: 25%;
+  bottom: 31%;
+  width: 50%;
   height: 48%;
   display: flex;
   justify-content: space-evenly;

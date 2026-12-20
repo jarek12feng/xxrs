@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import { computed, ref } from "vue";
 import type { State, Intent } from "../../core";
 import { married } from "../../ties/record";
@@ -12,11 +13,23 @@ import TidePartners from "./TidePartners.vue";
 import ReturnCord from "./ReturnCord.vue";
 const props = defineProps<{ game: State; busy: boolean }>();
 defineEmits<{ act: [intent: Intent]; close: [] }>();
+const actors = ref<InstanceType<typeof TidePartners>>();
 const account = ref(false);
 const challenge = ref(false);
 const lamp = ref(false);
 const scene = computed(() => debtScene(props.game));
 const cord = computed(() => scene.value.cord);
+const voice = computed(() => {
+  if (actors.value?.asking) return { speaker: "裴逐风", speech: actors.value.pei, speakerX: 16 };
+  const warning = married(props.game)
+    ? "各执一符，各占一台。谁先破开三重雷，谁便以此符取对方性命。签了，便没有回头路了。"
+    : undefined;
+  return {
+    speaker: "贺崇",
+    speakerX: actors.value ? 82 : scene.value.shore ? 73 : 80,
+    speech: challenge.value && !scene.value.close ? warning : scene.value.say,
+  };
+});
 const partner = computed(() => scene.value.partner);
 const phase = computed(() => result(props.game) ?? (props.game.conclave.rival?.bank ? "slot" : "cords"));
 const reach = computed(
@@ -59,18 +72,14 @@ const reach = computed(
     >
       {{ game.conclave.rival?.wick?.choice ? "回看灯谱" : "第四盏灯 · 宗令" }}
     </button>
-    <TidePartners v-if="partner" :key="phase" :phase="phase" :bridge="partner" :busy="busy"
-      :he="scene.say" :casting="!!cord?.art" />
+    <TidePartners ref="actors" v-if="partner" :key="phase" :phase="phase" :bridge="partner" :busy="busy"
+      :casting="!!cord?.art" />
     <img
       v-else-if="game.conclave.rival?.answer !== 'petition'"
       class="rival"
       :src="cord?.art ? '/art/secret-pact/he-chong-combat.webp' : '/art/secret-pact/he-chong-field-v1.webp'"
       alt="贺崇"
     />
-    <div v-if="!partner && scene.say" class="voice">
-      <b>贺崇</b>
-      <p>{{ scene.say }}</p>
-    </div>
     <ReturnCord v-if="cord" :taut="game.secretPact.preparation === 'anchor'" />
     <template v-if="reach">
       <div class="lantern" :class="{ double: doubled(game) }"></div>
@@ -87,10 +96,11 @@ const reach = computed(
       </button>
     </template>
     <div v-else-if="!scene.close" class="seal" :class="{ 'upper-edge': partner && release(game)==='sink' }" aria-hidden="true">潮</div>
-    <div class="observation" aria-live="polite">
+    <SpecialConversation class="observation" v-bind="voice">
+      <button v-if="actors" :disabled="busy" @click="actors.switchSpeaker()">{{ actors.asking ? '看贺崇手中的缆' : '问裴逐风为何相助' }}</button>
       <template v-if="challenge && !scene.close">
         <p v-if="married(game)">
-          「各执一符，各占一台。谁先破开三重雷，谁便以此符取对方性命。」贺崇把笔递给你。「签了，便没有回头路了。」
+          贺崇把笔递给你。
         </p>
         <p v-else>
           贺崇已经撤印。你若将阳符引过界钉，最后一道雷就会追着他走。阮芷站在石阶尽头，正朝这边望。
@@ -105,7 +115,7 @@ const reach = computed(
               : "阮芷会将越界的雷痕送交两宗公议。"
           }}此举不可更改。</small
         >
-        <div class="options">
+        <div class="options conversation-actions">
           <button
             :disabled="busy"
             @click="$emit('act', { type: 'rivalDebt', action: 'contest' })"
@@ -119,7 +129,7 @@ const reach = computed(
       </template>
       <template v-else>
         <p>{{ scene.trace }}</p>
-        <div v-if="!reach" class="options">
+        <div v-if="!reach" class="options conversation-actions">
           <button
             v-for="choice in scene.choices"
             :key="choice.action"
@@ -150,7 +160,7 @@ const reach = computed(
         </div>
         <small>{{ scene.cost }}</small>
       </template>
-    </div>
+    </SpecialConversation>
   </section>
 </template>
 <style scoped>
@@ -168,14 +178,11 @@ const reach = computed(
 .debt.platform {
   --place: url(/art/nascent-tribulation/tribulation-platform-v1.webp);
 }
-.paired .observation {
-  bottom: 1.5%; left: 3%; right: 3%; max-height: 37%; overflow: auto; padding: 8px 16px;
-}
-.paired:has(.cord) .observation { max-height: 23%; }
+.debt:has(.cord) .observation { max-height: 32%; }
 .debt.paired::before { background-size:100% 100%; }
 .paired .cord { left: 19%; width: 52%; transform: rotate(1deg); }
-.paired .cord.lamp { top: 62%; }
-.paired .cord.wake { top: 71%; transform: rotate(-1deg); }
+.paired .cord.lamp { top: 51%; }
+.paired .cord.wake { top: 61%; transform: rotate(-1deg); }
 .paired .lantern { left: 3%; top: 55%; }
 .paired .seal { left:50%; top:52%; translate:-50% -50%; }
 .paired .seal::before, .paired .seal::after {
@@ -200,9 +207,7 @@ const reach = computed(
     var(--place) center/cover;
 }
 h3,
-.leave,
-.voice,
-.observation {
+.leave {
   position: absolute;
   background: #10242ceb;
   border: 1px solid #ceaf72aa;
@@ -261,24 +266,11 @@ button:focus-visible {
   bottom: 32%;
   height: 59%;
 }
-.voice {
-  left: 23%;
-  width: 38%;
-  top: 17%;
-  line-height: 1.55;
-}
 b {
   color: #f5cd82;
 }
 p {
   margin: 3px 0;
-}
-.observation {
-  bottom: 3%;
-  left: 12%;
-  right: 12%;
-  text-align: center;
-  line-height: 1.5;
 }
 .options {
   display: flex;
@@ -350,7 +342,7 @@ small {
   top: 49%;
 }
 .cord.wake {
-  top: 65%;
+  top: 60%;
   transform: rotate(-3deg);
   background: linear-gradient(#d4ffff, #42778a, #0d354b);
 }

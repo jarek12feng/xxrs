@@ -487,7 +487,7 @@ button.reunion-line small { text-align:right; }
   :global(body:has(.reunion-scene) .receipt-dock .action-feedback) {
     max-height: 150px;
   }
-  .reunion-scene :deep(.narrative-inspector:not(.narrative-notes)) {
+  .reunion-scene :deep(.narrative-inspector:not(.narrative-notes, .conversation-dock)) {
     width: min(420px, 30%);
   }
 }

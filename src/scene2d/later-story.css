@@ -42,7 +42,7 @@
   }
   > .narrative-overview,
   > .speech-bubble,
-  > .narrative-inspector {
+  > .narrative-inspector:not(.conversation-dock) {
     position: relative;
     grid-column: 2;
     inset: auto;
@@ -71,7 +71,7 @@
   }
   > .speech-bubble::after { content: none; }
   > .speech-bubble .speech-content { max-height: 30dvh; overflow: auto; }
-  > .narrative-inspector {
+  > .narrative-inspector:not(.conversation-dock) {
     grid-row: 3;
     /* Some cinematic variants anchor both edges of this panel. */
     top: auto !important;
@@ -139,6 +139,7 @@
     > .narrative-overview { grid-area: 2 / 1; }
     > .speech-bubble { grid-area: 3 / 1; }
     > .narrative-inspector { grid-area: 4 / 1; max-height: none; }
+    > .narrative-inspector.conversation-dock { position: relative; inset: auto; transform: none; margin: 8px auto; }
     &:is(.furnace-home, .guild-quay, .outer-sea[data-stage^="sea-ferry-"]) {
       > .narrative-overview { position: static; }
       .narrative-overview > .narrative-goal {

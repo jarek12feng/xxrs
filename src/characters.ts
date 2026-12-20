@@ -1,5 +1,20 @@
 import type { State } from "./chapter";
 
+// Leaving the ferry establishes an introduction. The later pact and rescue are separate.
+const firstJourney: Partial<Record<string, string>> = {
+  apothecary: "听松山 · 山门药庐",
+  forest: "听松山 · 雾林寻人",
+  shrine: "听松山 · 山祠寻人",
+  home: "听松山 · 药工已脱险",
+  done: "听松山 · 渡口旧识",
+};
+
+export function luchiLetterRequest(step?: string) {
+  if (step === "done") return "上次一起救人，走得匆忙，还没来得及谢你。下回过渡口，能托你捎封信么？";
+  if (firstJourney[step ?? ""]) return "又见面了。下回过渡口，能托你捎封信么？";
+  return "我叫陆迟。道友下回过渡口，能替我捎封信么？";
+}
+
 // Projection only: presentation never changes the story or its random seed.
 export function luchiView(
   s: Omit<State, "version"> & {
@@ -15,6 +30,12 @@ export function luchiView(
   const together =
     m?.partner === "luchi" && !["dormant", "letter"].includes(m.stage);
   const metOnRoad = s.adventure?.step === "done";
+  const firstPlace = firstJourney[s.adventure?.step ?? ""];
+  const history = s.story.stage !== "unmet"
+    ? `你们在渡口相识，约在第 ${s.story.deadline} 月会合。`
+    : firstPlace
+      ? "你们在渡口的药篓旁互通姓名，带着湿布一同上山找温蘅。"
+      : "你们尚未相识。";
   const portrait =
     s.story.luchi === "foundation"
       ? "foundation"
@@ -36,11 +57,11 @@ export function luchiView(
     kind === "meeting"
       ? metOnRoad
         ? "听松渡口 · 营救之后再会"
-        : "听松山下 · 渡口初逢"
+        : firstPlace ? "听松山下 · 渡口再会" : "听松山下 · 渡口初逢"
       : kind === "letter" || kind === "visit"
         ? "听松山居 · 与你相叙"
         : s.story.luchi === "stranger"
-          ? "听松山下 · 渡口未逢"
+          ? firstPlace ?? "听松山下 · 渡口未逢"
           : s.story.luchi === "foundation"
             ? s.realm
               ? "听松山 · 出关相叙后整理行装"
@@ -60,13 +81,13 @@ export function luchiView(
     : s.memories.confided
       ? "父亲进山采药后失踪。母亲还在渡口点灯。陆迟说，他要往雾岭深处找一趟。"
       : s.story.stage === "unmet"
-        ? "你还不知道渡口那名散修的故事。"
+        ? firstPlace ? "陆迟在找进山采药后未归的父亲。" : "你还不知道渡口那名散修的故事。"
         : "寡言，记人恩情。旧剑上有三道刻痕，他从不肯换。";
   const quote =
     s.story.luchi === "stranger"
-      ? kind === "meeting" && metOnRoad
-        ? "“上次一起救人，走得匆忙，还没来得及谢你。下回过渡口，能托你捎封信么？”"
-        : "渡口有人倚剑而坐，似乎在等一封回信。"
+      ? kind === "meeting"
+        ? `“${luchiLetterRequest(s.adventure?.step)}”`
+        : firstPlace ? "“我爹进山采药那天，渡口也响了三声铃。”" : "渡口有人倚剑而坐，似乎在等一封回信。"
       : s.story.luchi === "foundation"
         ? s.realm
           ? s.realm >= 3
@@ -95,6 +116,7 @@ export function luchiView(
           : "雾海归路 · 与你同行"
         : whereabouts,
     known,
+    history,
     quote: delivered
       ? s.journey?.encounters?.sea?.aid === "luchi"
         ? "“我爹把信塞给我时，灯油都沾在纸边上了。我娘说留着，别擦。”"

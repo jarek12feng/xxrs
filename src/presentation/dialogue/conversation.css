@@ -1,0 +1,137 @@
+/* Formal exchanges share a reading position. Ambient lines stay with the speaker. */
+.conversation-dock {
+  position: absolute;
+  inset: auto auto var(--conversation-bottom, clamp(12px, 3vh, 32px)) 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  box-sizing: border-box;
+  width: min(840px, 100% - 32px);
+  max-height: 48%;
+  margin: 0;
+  padding: 14px 22px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b59c67 #142b24;
+  color: #fff4dd;
+  background: linear-gradient(105deg, #102e29f7, #102722f2 65%, #10231ef7);
+  border: 1px solid #c9ab70b8;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 4px #09191680, inset 0 1px #ffe3ac38, 0 9px 30px #020e0c80;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+/* The opening and Qi fields extend behind the fixed shortcut bar. Later
+   chapters already reserve a separate row below the play field. */
+.story-exploring:is(.scene-first, :not(.later-story)):has(> .quick-dock) > .game-layout {
+  --conversation-bottom: 86px;
+}
+.conversation-dock .conversation-name {
+  display: block;
+  color: #f2cf89;
+  letter-spacing: .1em;
+  font-size: clamp(17px, 1.25vw, 21px);
+  line-height: 1.6;
+  font-weight: 600;
+}
+/* Let the scenery show through between the quote and its actionable replies. */
+.conversation-dock:has(.dialogue-panel, .conversation-bubble) {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  padding: 0 4px 4px;
+}
+.conversation-dock .dialogue-panel,
+.conversation-bubble {
+  position: relative;
+  box-sizing: border-box;
+  margin: 10px 0 0;
+  padding: 9px 18px;
+  background: #102927ed;
+  color: #fff4dd;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px #e5d5b245, 0 3px 8px #07150d38;
+  --dialogue-close-top: 9px;
+  --dialogue-close-inset: 16px;
+}
+.conversation-dock .dialogue-panel::before,
+.conversation-bubble::before {
+  content: '';
+  display: var(--speaker-tail, block);
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: clamp(23px, var(--speaker-x, 20%), 100% - 23px);
+  width: 22px;
+  height: 11px;
+  transform: translateX(-50%);
+  background: #102927ed;
+  clip-path: polygon(0 100%, 44% 0, 100% 100%);
+  pointer-events: none;
+}
+.conversation-dock button:is(.panel-fold-button, .leave-conversation, .recall-speaker),
+.speech-bubble button.panel-fold-button {
+  background: transparent;
+  border: 1px solid #ecdbac66;
+  border-radius: 7px;
+  color: #f3e8ce;
+  box-shadow: none;
+  font-weight: 400;
+}
+.conversation-dock .spoken-dialogue .spoken-line {
+  display: grid;
+  color: #fff4dd;
+  font-size: clamp(16px, 1.12vw, 19px);
+  line-height: 1.7;
+  text-align: left;
+  text-shadow: 0 1px 3px #06130f;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  min-height: 0;
+  opacity: 1;
+}
+.large-reading .conversation-dock .spoken-dialogue .spoken-line { font-size: 20px; }
+:is(.conversation-dock, .speech-bubble, .conversation-bubble) .spoken-dialogue .spoken-controls { color: #e0cca0; margin-top: 3px; }
+.conversation-dock :is(button,summary):focus-visible { outline: 2px solid #f5d493; outline-offset: 2px; }
+/* Keep the line at the same height when the typing hint disappears. */
+@media (min-width: 801px) {
+  :is(.opening-stage, .narrative-stage) > .conversation-dock :is(.conversation-bubble, .npc-speech) .spoken-controls {
+    position: absolute;
+    inset: 12px 158px auto auto;
+    margin: 0;
+    pointer-events: none;
+  }
+}
+.conversation-dock .conversation-actions:not(.scene-observation) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 8px;
+}
+.conversation-dock .conversation-actions > button {
+  flex: 1 1 180px;
+  min-height: 40px;
+  white-space: normal;
+  border-radius: 9px;
+  background: #193a32f5;
+  color: #fff4dd;
+  border: 1px solid #cfb989a8;
+}
+.conversation-dock :is(.conversation-actions, .inspector-actions) button:enabled:hover {
+  background-color: #345849;
+  border-color: #ecd3a0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .conversation-dock, .speech-bubble, .ferry-exchange p,
+  .opening-stage .stage-interaction.has-target, .scene-speaker {
+    animation: dialogue-appear 210ms ease-out;
+  }
+  .spoken-visible { animation: dialogue-appear 140ms ease-out; }
+  @keyframes dialogue-appear { from { opacity: 0; } to { opacity: 1; } }
+}
+@media (max-width: 600px) {
+  .conversation-dock { width: calc(100% - 20px); padding: 12px 14px; }
+}

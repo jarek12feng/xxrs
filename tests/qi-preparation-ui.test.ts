@@ -200,6 +200,9 @@ it.each([
   await click('带蟒蜕');
   expect(game.value).toBe(s);
   expect(button('交付蟒蜕 · 灵石')?.disabled).toBe(true);
+  expect(button('交付蟒蜕 · 灵石')?.textContent).toContain('灵石 +24');
+  expect(button('交付蟒蜕 · 回春散')?.textContent).toContain('回春散 +2 · 灵草 +4');
+  expect(button('识兽练习')?.textContent).toContain('灵草 −3');
   await click('认识许照岚');
   await click(reward === 'money' ? '交付蟒蜕 · 灵石' : '交付蟒蜕 · 回春散');
   expect(button('交付蟒蜕')).toBeUndefined();

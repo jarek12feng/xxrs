@@ -42,7 +42,7 @@ const line = computed(() => {
     <PeerPractice v-if="visitor" :key="visitor.id" :game="game" :peer="visitor" :locked="locked"
       :offer="offer?.peer === visitor.id ? offer.title : undefined" @race="emit('race')" @leave="invited = undefined"/>
     <template v-else>
-    <div v-if="asking && step" class="words" role="status"><strong>巩砚</strong> {{ gongComment(step, arena.wins > 1) }}</div>
+    <div v-if="asking && step" class="words bench-reply" role="status"><strong>巩砚</strong> {{ gongComment(step, arena.wins > 1) }}</div>
     <div v-else class="words"><strong>{{ rival.name }}</strong> {{ line }}</div>
     <CharacterSprite class="visitor" :character="heroArt(game)" :label="game.name" :facing="1" />
     <div v-if="asking && step && !peers.length" class="gong"><PeerSprite peer="gongyan" name="巩砚" pose="talk" /></div>
@@ -71,7 +71,10 @@ const line = computed(() => {
 <style scoped>
 .arena-yard { position:relative; isolation:isolate; height:clamp(350px,53dvh,570px); overflow:hidden; border:1px solid #967f57;
   background:linear-gradient(180deg,#111e2499,transparent 45%,#12262255),url(/scenes/sect-arena.png) center/cover; }
-.words { position:absolute; inset:5% 5% auto; padding:10px 14px; background:#10251fee; line-height:1.7; color:#ffefd8; z-index:1; }
+.words { position:absolute; top:3%; right:4%; width: min(70%, 440px); padding:8px 14px; background:#102927ed; line-height:1.5; color:#ffefd8; z-index:2; border-radius:14px; box-shadow:inset 0 0 0 1px #e5d5b245; pointer-events:none; }
+.words::after { content:""; position:absolute; top:calc(100% - 1px); right:26%; border:10px solid transparent; border-top-color:#102927ed; }
+.words.bench-reply { right:50%; transform:translateX(50%); }
+.words.bench-reply::after { right:50%; }
 .words strong { color:#f8d589; margin-right:6px; }
 .arena-yard button { margin:0; background:transparent !important; border:0 !important; box-shadow:none !important; opacity:1 !important; color:#ffe1a1; padding:0 !important; }
 .bench { position:absolute; display:flex; justify-content:center; left:31%; width:34%; height:40%; bottom:24%; z-index:1; }

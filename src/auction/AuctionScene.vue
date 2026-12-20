@@ -423,13 +423,9 @@ const hotspots = computed(() => [
   .auction-world.bidding:not([data-venue="market"]) { --story-aside-width:clamp(340px,36%,480px); }
   .auction-world.bidding:not([data-venue="market"]) .lot-preview { order:1; }
   .auction-world.bidding:not([data-venue="market"]) .bid-controls { grid-template-columns: 3fr 2fr; }
-  .auction-world.bidding[data-venue="market"] :deep(.narrative-inspector) {
+  .auction-world.bidding[data-venue="market"] :deep(.narrative-inspector:not(.conversation-dock)) {
     left: 22px;
     right: auto;
-  }
-  .auction-world :deep(.narrative-inspector.conversation-actions) {
-    width: min(520px, 42%);
-    max-height: 72%;
   }
 }
 .auction-world.bidding .lot-preview { margin-block: 0 4px; }

@@ -186,6 +186,6 @@ const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。�
 .covenant-hero { bottom:auto; width:23%; height:57%; transform:translate(-50%,-100%); }
 .covenant-hero :deep(.character-sprite) { width:100%;height:100%;min-height:0; }
 @media(min-width:901px){
-.covenant-scene :deep(.narrative-inspector:not(.narrative-notes)){left:auto;right:24px;top:210px;bottom:auto;width:min(420px,32%);max-height:calc(100% - 230px);transform:none}
+.covenant-scene :deep(.narrative-inspector:not(.narrative-notes, .conversation-dock)){left:auto;right:24px;top:210px;bottom:auto;width:min(420px,32%);max-height:calc(100% - 230px);transform:none}
 }
 </style>

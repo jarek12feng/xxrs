@@ -50,7 +50,7 @@ it('keeps the gate on Tao Bo’s action and leaves the arrival account in the no
     host.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')!.click();
     await nextTick();
     const panel = host.querySelector('.conversation-actions')!;
-    expect(panel.querySelector('h3')?.textContent).toContain('陶泊');
+    expect(panel.closest('.conversation-dock')?.querySelector('.conversation-name')?.textContent).toContain('陶泊');
     const ask = [...panel.querySelectorAll('button')].find(button => button.textContent?.includes('打听探路船的消息'));
     expect(ask?.disabled).toBe(true);
     expect(panel.textContent).toContain('须先完成「照玄逆流」历练。');

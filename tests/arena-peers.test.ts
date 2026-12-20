@@ -81,7 +81,10 @@ it("台下拆招能重试、换姿与收势，不发出登台命令或改动进�
     for (const [name, choice, met] of [["巩砚", "沉肩站定", "脚下的石粉没散"], ["裴逐风", "抢过外线", "白线外侧"]] as const) {
       await click("与" + name + "叙旧");
       expect(pose()).toBe("talk");
+      expect(host.querySelector(".conversation-dock .conversation-name")?.textContent).toBe(name);
+      expect(host.querySelector(".conversation-dock .conversation-actions")?.textContent).toContain("不耗月");
       await click("搭一手");
+      expect(host.querySelector(".practice .spoken-dialogue")).toBeNull();
       expect(pose()).toBe("step");
       await click("稍等半步");
       expect(host.textContent).not.toContain(met);
