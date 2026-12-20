@@ -25,6 +25,7 @@ export function createActionPlayer(scene: Phaser.Scene, options: {
     image.setTexture('hero-sequence',frame).setPosition(x,y).setOrigin(.5,.985)
       .setScale(220 * unit / (image.height * .96)).setDepth(y+1).setAlpha(1);
     options.hero?.setVisible(false);options.shadow?.setVisible(false);
+    image.setFlipX(options.sceneKey === 'apothecary');
     if(pair) options.worker?.setVisible(false);
     return true;
   }
@@ -39,9 +40,10 @@ export function createActionPlayer(scene: Phaser.Scene, options: {
         if(!disposed)frameAt(7,width*.36,height*.80,true);
       });
     } else if(frame.sequence==='medicine') {
-      frameAt(frame.index,width*.30,height*.78);
+      const pose = frame.phase === 'seal' ? 2 : frame.phase === 'gather' ? 0 : 1;
+      frameAt(pose,width*.34,height*.78);
       if(frame.phase==='seal') extra=scene.time.delayedCall(frame.durationMs*.6,()=>{
-        if(!disposed)frameAt(3,width*.30,height*.78);
+        if(!disposed)frameAt(3,width*.34,height*.78);
       });
     } else {
       // Existing character-specific guard pose for methods without a dedicated sheet.

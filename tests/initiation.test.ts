@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createGame, dispatch, migrateSave, validState, type State, type Intent } from '../src/core';
 import { arrivalActive, initiationError, joinError, hasCultivationKit } from '../src/initiation/rules';
 import { actionReceipt } from '../src/action-feedback';
+import { gameAudioScene } from '../src/audio-scene';
+import { storyChapter } from '../src/scene2d/story-routing';
 import { SAVE_VERSION } from '../src/save-version';
 let serial=0;
 function send(s:State,c:Intent) {
@@ -18,6 +20,7 @@ export function seekingCheckpoint(supplies=false){
   for(const action of ['inspect','depart','medicine','prepare','depart','trail','challenge',supplies?'takeHerbs':'return'] as const)s=send(s,{type:'adventure',action});
   return send(s,{type:'qiJourney',action:'entry:seek'});
 }
+const score=(s:State,tab:string)=>gameAudioScene(s,'','',storyChapter(s,tab)).music;
 describe('药乡入道与听松引荐',()=>{
   it('starts with no currency, bag or formal manuals; breathing and a personal motive award no stats',()=>{
     let s=createGame('问道','wood',42);
@@ -34,6 +37,7 @@ describe('药乡入道与听松引荐',()=>{
   });
   it.each(['dan','jian'] as const)('requires rescue, successful practice and informed consent before joining %s',branch=>{
     let s=seekingCheckpoint(true);
+    expect(score(s,'admission')).toBe('grand-mountains');
     expect(s.stones).toBe(0);expect(s.herbs).toBe(0);expect(s.journey.learning.book).toBe(false);
     expect(joinError(s)).not.toBe('');expect(send(s,{type:'join',branch})).toBe(s);
     expect(send(s,{type:'qiJourney',action:'entry:review'})).toBe(s);
@@ -47,11 +51,13 @@ describe('药乡入道与听松引荐',()=>{
     s=send(s,{type:'qiJourney',action:'entry:terms'});
     const before=s;
     s=send(s,{type:'join',branch});
+    expect(score(s,'rewards')).toBe('grand-mountains');
     expect(s.qiJourney.narrative.initiation.last).toContain('十二枚下品灵石');
     expect(s.journey.branch).toBe(branch);expect(s.qiJourney.narrative.initiation.kit).toBe('sect');
     expect(s.month).toBe(before.month);expect(s.stones).toBe(24);expect(s.herbs).toBe(4);
     expect(send(s,{type:'join',branch})).toBe(s);
     s=send(s,{type:'learning',choice:'spring',equip:true});
+    expect(score(s,'practice')).toBe('home');
     expect(s.journey.main).toBe('spring');expect(s.journey.learning.book).toBe(true);
   });
   it('earns an independent kit through a contract and does not claim it again by later joining',()=>{
@@ -64,10 +70,12 @@ describe('药乡入道与听松引荐',()=>{
     expect(s.qiJourney.narrative.initiation.practice).toBe('passed');
     const unsigned=s;
     s=send(s,{type:'qiJourney',action:'entry:contract'});
+    expect(score(s,'rewards')).toBe('grand-mountains');
     expect(actionReceipt(unsigned,s,{type:'qiJourney',action:'entry:contract'})?.title).toContain('散修行装');
     expect(s.journey.branch).toBe('none');expect(s.stones).toBe(24);expect(s.qiJourney.narrative.initiation.kit).toBe('independent');
     expect(send(s,{type:'qiJourney',action:'entry:contract'})).toBe(s);
     s=send(s,{type:'learning',choice:'breath',equip:true});
+    expect(score(s,'admission')).toBe('home');
     s=send(s,{type:'advance',activity:'cultivate',months:1});
     expect(s.month).toBe(1);expect(s.qi).toBeGreaterThan(0);expect(s.journey.branch).toBe('none');
     s=send(s,{type:'qiJourney',action:'entry:seek'});
@@ -75,6 +83,7 @@ describe('药乡入道与听松引荐',()=>{
     s=send(s,{type:'qiJourney',action:'entry:defer'});
     expect(s.qiJourney.narrative.initiation.last).toContain('照旧');
     for(const action of ['entry:seek','entry:review','entry:terms'] as const)s=send(s,{type:'qiJourney',action});
+    expect(score(s,'admission')).toBe('grand-mountains');
     const before=s;s=send(s,{type:'join',branch:'dan'});
     expect(s.qiJourney.narrative.initiation.last).toContain('先前随药队领的行装');
     expect(s.qiJourney.narrative.initiation.last).not.toContain('十二枚');

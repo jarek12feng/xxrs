@@ -8,6 +8,7 @@ export interface ActionSnapshot {
 export type ActionSequence = "medicine" | "guide" | "ward" | "rescue";
 export type ActionPhase =
   | "gather"
+  | "grind"
   | "warm"
   | "seal"
   | "tie"
@@ -39,9 +40,10 @@ const frames: Record<
   readonly (readonly [ActionPhase, string, number])[]
 > = {
   medicine: [
-    ["gather", "取药", 650],
-    ["warm", "温药", 850],
-    ["seal", "封装", 600],
+    ["gather", "取药", 1250],
+    ["grind", "研药", 1450],
+    ["warm", "温药", 2700],
+    ["seal", "封装", 1700],
   ],
   guide: [
     ["tie", "绳上轻轻动了两下", 700],

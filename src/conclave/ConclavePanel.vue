@@ -13,6 +13,7 @@ import SeasonAir from "../world-revisits/SeasonAir.vue";
 import { ferryLandscape, quayPosts } from "../world-revisits/landscapes";
 import {conclaveSetback} from "./setback";
 import OccasionScene from "../presentation/OccasionScene.vue";
+import { useSceneScore } from "../presentation/scene-score";
 import {championConversation} from "./champion-conversation";
 import { formatStones } from "../economy";
 import { combatUnit } from "../combat";
@@ -215,6 +216,13 @@ const safe = computed(
 // The selected object is presentation state; opening it never dispatches a command.
 const selected = ref(props.entryObject ?? "");
 const talkingToGuest = computed(() => selected.value === "gu" || selected.value === "ye");
+useSceneScore(() => {
+  if (c.value.location !== "court" || c.value.duel) return;
+  if (storyOpen.value || championOpen.value || selected.value === "snow-case")
+    return { chapter: "conclave", music: "journey", dialogue: true };
+  if (selected.value === "arena" || selected.value === "waiting-rival")
+    return { chapter: "conclave", music: "terrace-call", dialogue: false };
+});
 const guestName = computed(() => selected.value === "gu" ? "顾沧遥" : "叶问苓");
 function guestSpeech(person: "gu" | "ye") {
   if (setback.value) return [setback.value[person]];

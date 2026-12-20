@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import {
   foundationMusic,
+  grandScores,
   foundationEffects,
   foundationAmbience,
   audioUrl,
@@ -19,6 +20,7 @@ it("registers every delivered asset with a real file, reserving memorial for a f
   );
   const cues = [
     ...Object.keys(foundationMusic),
+    ...Object.keys(grandScores),
     ...foundationEffects,
     ...foundationAmbience,
   ];

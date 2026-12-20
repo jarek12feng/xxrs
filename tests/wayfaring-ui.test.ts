@@ -346,7 +346,11 @@ it("the shared clock advances loaded walk frames and flight takes off and lands 
   expect(raf.queue.size).toBe(0);
 });
 
-it.each([0, 1])('saved chapter trip with %i months closes automatically only for a free nearby journey', async (months) => {
+it.each([
+  { months: 0, skip: false },
+  { months: 1, skip: false },
+  { months: 0, skip: true },
+])('近郊步行 $months 月，手动进入目的地 $skip，只有免费行程会自动关闭', async ({ months, skip }) => {
   const { default: StoryTravelMap } = await import('../src/wayfaring/StoryTravelMap.vue');
   const raf = frames(), closed = vi.fn(), depart = vi.fn();
   const game = journeyCheckpoint('male', false, 'wood', 'spring');
@@ -354,7 +358,22 @@ it.each([0, 1])('saved chapter trip with %i months closes automatically only for
   const host=document.body.appendChild(document.createElement('div'));
   const app=createApp(StoryTravelMap,{game,route,busy:false,arrived:true,onClose:closed,onDepart:depart});
   app.mount(host);cleanup=()=>{app.unmount();host.remove()};
-  await new Promise(resolve=>setTimeout(resolve,0));raf.tick(performance.now()+travelPlaybackDuration(route.distance,route.mode,game.realm)+100);await nextTick();await nextTick();
-  expect(closed).toHaveBeenCalledTimes(months===0?1:0);
+  await new Promise(resolve=>setTimeout(resolve,0));
+  const began = performance.now();
+  raf.tick(began + 3000);
+  await nextTick();
+  await nextTick();
+  expect(closed).not.toHaveBeenCalled();
+  expect(host.textContent).toContain('暂停演出');
+  if (skip) {
+    const enter = [...host.querySelectorAll('button')].find(b => b.textContent === '进入终点');
+    enter!.click();
+  } else {
+    raf.tick(began + 5300);
+    await nextTick();
+    await nextTick();
+    expect(host.textContent).not.toContain('暂停演出');
+  }
+  expect(closed).toHaveBeenCalledTimes(skip || months === 0 ? 1 : 0);
   expect(depart).not.toHaveBeenCalled();
 });

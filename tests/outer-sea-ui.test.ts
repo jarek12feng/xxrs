@@ -7,6 +7,7 @@ import { dispatch, migrateSave, validState, type Intent } from "../src/core";
 import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import Panel from "../src/outer-sea/OuterSeaPanel.vue";
+import { provideSceneScore } from "../src/presentation/scene-score";
 import { actionSound } from "../src/action-sound";
 import { auctionQuote } from "../src/auction";
 import { seaQuote } from "../src/outer-sea/rules";
@@ -226,7 +227,9 @@ it.each(["share", "private"] as const)("外海 %s 从相识到探险、潮图交
   s.value.herbs += 20;
   let i = 0;
   const host = document.createElement("div");
+  let score!: ReturnType<typeof provideSceneScore>;
   const app = createApp({
+    setup() { score = provideSceneScore(); },
     render: () =>
       h(Panel, {
         game: s.value,
@@ -291,8 +294,20 @@ it.each(["share", "private"] as const)("外海 %s 从相识到探险、潮图交
     expect(host.querySelector('[aria-label="现场操作"]')).toBeNull();
     await hotspot("friends");
     expect(host.textContent).toContain(pact === "share" ? "潮图上的接应处" : "新勘的支路由你收存");
-    await click("筹备避潮");
+    expect(score.value?.music).not.toBe("grand-ocean");
+    await hotspot("path");
+    expect(score.value?.music).toBe("grand-ocean");
+    if (pact === "share") {
+      await click("试放金丹之力");
+      await click("压平整道潮脊");
+      expect(host.querySelector(".fleet.departing")).not.toBeNull();
+      expect(score.value?.music).toBe("grand-ocean");
+    } else {
+      await click("筹备避潮");
+      expect(score.value?.music).not.toBe("grand-ocean");
+    }
     await click("踏上退潮");
+    expect(score.value?.music).not.toBe("grand-ocean");
     await click("应对镇潮");
     expect(s.value.outerSea.duel?.turn).toBe(0);
     while (s.value.outerSea.duel) {

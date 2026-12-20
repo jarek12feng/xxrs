@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import {createApp,h,nextTick} from "vue";
-import {expect,it} from "vitest";
+import {expect,it,vi} from "vitest";
+import {styleSoundKey} from "../src/scene2d/combat/style-sound";
 import {openingRun} from "../tools/opening-pace";
 import {dispatch} from "../src/core";
 import FirstPractice from "../src/scene2d/FirstPractice.vue";
@@ -46,6 +47,8 @@ it("单招借草守势能直接续练，重来可改护账页，两次不扣草"
   const original = structuredClone(practice);
   const host=document.createElement("div");
   const app=createApp({render:()=>h(FirstPractice,{game:practice,busy:false,standalone:true})});
+  const play = vi.fn();
+  app.provide(styleSoundKey, {play, stop: vi.fn()});
   app.mount(host);
   async function click(text:string){
     const button=[...host.querySelectorAll("button")].find(b=>b.textContent?.includes(text));
@@ -55,6 +58,7 @@ it("单招借草守势能直接续练，重来可改护账页，两次不扣草"
   try {
     await click("借一株草，试守回气");
     await click("接第二招");
+    expect(play.mock.calls).toEqual([["spring-return"]]);
     expect(host.textContent).toContain("伤敌但不回气");
     await click("青木缚形");
     expect(host.textContent).toContain("实战照此出手耗草 2 株");
@@ -63,6 +67,9 @@ it("单招借草守势能直接续练，重来可改护账页，两次不扣草"
     expect(host.textContent).toContain("阵影又向季衡探手");
     expect(host.querySelector(".practice-cart.scattered")).not.toBeNull();
     await click("护页反推");
+    expect(play).toHaveBeenCalledTimes(4);
+    expect(play).toHaveBeenNthCalledWith(3, "discern");
+    expect(play).toHaveBeenLastCalledWith("guard");
     expect(host.textContent).toContain("实战照此出手耗草 1 株");
     expect(practice).toEqual(original);
   } finally {app.unmount();}

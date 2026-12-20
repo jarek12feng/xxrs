@@ -50,7 +50,14 @@ it("叩门失手后闭门、交稿、翻开后辈用过的一页各有反馈", (
 it.each([["sendBlade","wedge-touch"],["sendRoot","root-beads"],["sendStar","paired-bronze"]] as const)(
   "%s 的天外落脚、合匣和人间验物按实际材料落声", (send, received) => {
     const trip = journey(send === "sendStar" ? beacon : lamp);
-    for (const move of ["visitFerry","visitGate","startKnock","splitSeam","guardRecall","anchorReverse"] as const) trip.act(move);
+    trip.act("visitFerry");
+    trip.act("visitGate");
+    expect(trip.scene().music).not.toBe("grand-gate");
+    for (const move of ["startKnock","splitSeam","guardRecall"] as const) {
+      trip.act(move);
+      expect(trip.scene()).toEqual({music: "grand-gate", ambient: "mountain-wind"});
+    }
+    trip.act("anchorReverse");
     expect(trip.scene()).toEqual({music: "far-shore", ambient: null});
     expect(trip.act("landBeyond")).toBe("shore-footfall");
     expect(trip.act(send)).toBe("sky-parcel");

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import { films, type Screening } from "./cinema";
+import { films, useFilmClock, type Screening } from "./cinema";
 import type { Gender } from "../social";
 import type { SoundCue } from "../sound-cues";
 
 const props = defineProps<{ film: Screening; gender: Gender }>();
 const info = films[props.film.kind];
+const musicPosition = useFilmClock();
 const emit = defineEmits<{ ready: []; finish: []; cue: [SoundCue] }>();
 const canvas = ref<HTMLCanvasElement>();
 const skip = ref<HTMLButtonElement>();
@@ -15,14 +16,27 @@ const hasFrame = ref(false);
 const revealed = ref(false);
 const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 let frame = 0, elapsed = 0, previous = 0, lastDraw = -1, cueIndex = 0;
+let starting = true, waited = 0;
 let loading: ReturnType<typeof setTimeout>;
 let closed = false, paused = document.hidden;
 let draw: ((seconds: number) => void) | undefined;
 
 function play(now: number) {
   if (closed || paused || !draw) return;
-  if (previous) elapsed += (now - previous) / 1000;
+  const dt = previous ? (now - previous) / 1000 : 0;
   previous = now;
+  // Decoder startup varies by device. Hold the painted first frame only while
+  // a real music voice is at zero, then let the visual clock run independently.
+  if (starting && musicPosition) {
+    const position = musicPosition(info.music);
+    if (position === 0 && waited + dt < .55) {
+      waited += dt;
+      frame = requestAnimationFrame(play);
+      return;
+    }
+    starting = false;
+    elapsed = position && position < .55 ? position : dt;
+  } else elapsed += dt;
   if (elapsed >= info.seconds) return finish();
   if (elapsed - lastDraw >= 1 / 30 - 0.001) {
     try { draw(elapsed); } catch { return finish(); }
@@ -95,6 +109,9 @@ onBeforeUnmount(() => {
   <dialog ref="curtain" class="cinema-screen" :class="{ 'cloud-prologue': film.kind === 'opening' }"
     :data-cinema="film.kind" :aria-label="info.title" :aria-busy="!hasFrame" @cancel.prevent="finish">
     <canvas ref="canvas" width="1600" height="900" role="img" :aria-label="info.description" />
+    <div v-if="!hasFrame && film.kind === 'opening'" class="opening-curtain" role="status">
+      {{ info.title }}
+    </div>
     <p v-if="revealed && film.years" class="years">{{ info.title }} · 寿元上限 +{{ film.years }} 年</p>
     <button ref="skip" type="button" aria-keyshortcuts="Escape" @click="finish">
       跳过演出<span>Esc</span>
@@ -112,6 +129,10 @@ onBeforeUnmount(() => {
 .cinema-screen::backdrop { background: transparent; }
 .cinema-screen[aria-busy="true"] { background: transparent; }
 .cinema-screen[aria-busy="true"] canvas { visibility: hidden; }
+.opening-curtain {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: #06131b; color: #ffefcb; letter-spacing: .25em;
+}
 .years {
   position: absolute; bottom: 12%; text-align: center; color: #ffedbc;
   background: linear-gradient(90deg,transparent,#121e26ce 24% 76%,transparent);

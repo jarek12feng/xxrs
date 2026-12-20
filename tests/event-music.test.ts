@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { gameAudioScene } from "../src/audio-scene";
+import { actionSound } from "../src/action-sound";
 import { actionReceipt } from "../src/action-feedback";
 import { audioUrl } from "../src/foundation-audio";
 import { films } from "../src/presentation/cinema";
@@ -137,14 +138,23 @@ it("先听家乡药包的曲子，起铃后才入疑踪，雾林到阵门不断�
   const { adventureScenes } = await import("../src/adventure");
   let s = createGame("归舟", "wood", 42);
   const score = () => gameAudioScene(s, "", adventureScenes[s.adventure.step].name, "opening").music;
-  expect(score()).toBe("lamps");
+  expect(score()).toBe("herb-ferry");
+  for (const cue of ["herb-ferry", "ferry-rain", "cloth-lift", "sword-passing", "quay-steps", "wet-wicker"]) {
+    expect(readFileSync("public" + audioUrl(cue)).subarray(0, 4).toString()).toBe("OggS");
+  }
   for (const action of ["entry:unload", "entry:steady", "origin:kin"] as const) {
-    s = dispatch(s, { type: "qiJourney", action, id: action });
-    expect(score()).toBe(action === "origin:kin" ? "mystery" : "lamps");
+    const before = s;
+    const intent = { type: "qiJourney", action } as const;
+    s = dispatch(s, { ...intent, id: action });
+    if (action === "entry:unload") expect(actionSound(before, s, intent)).toBe("cloth-lift");
+    expect(score()).toBe(action === "origin:kin" ? "mystery" : "herb-ferry");
+    expect(gameAudioScene(s, "", "听松渡口", "opening").ambient).toBe("ferry-rain");
   }
   const act = (action: import("../src/adventure").AdventureAction) =>
     s=dispatch(s,{type:"adventure",action,id:action+s.seen.length});
+  const beforeInspect = s;
   act("inspect");
+  expect(actionSound(beforeInspect, s, { type: "adventure", action: "inspect" })).toBe("wet-wicker");
   act("depart");
   expect(score()).toBe("home");
   act("depart");

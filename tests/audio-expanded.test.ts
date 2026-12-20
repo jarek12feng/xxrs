@@ -26,7 +26,33 @@ it("uses the visible late-game place, clears old locations on cultivation and de
   expect(gameAudioScene(s, "", "山居", "nascent").music).toBe("vista");
   s.status = "dead";
   expect(gameAudioScene(s, "", "山居", "nascent").music).toBe("last-lamp");
-  expect(gameAudioScene(null, "", "山居", "lizhao").music).toBe("home");
+  expect(gameAudioScene(null, "", "山居", "lizhao").music).toBe("grand-theme");
+});
+it("云壁山门听乘风，初越云壁后在石台听沧海，切回洞府或会面后返山不重播", () => {
+  const s = fresh();
+  s.realm = 1;
+  expect(gameAudioScene(s, "", "", "golden").music).toBe("vista");
+  s.realm = 2;
+  expect(gameAudioScene(s, "", "", "golden").music).toBe("grand-flight");
+  s.goldenCore.farShore = true;
+  expect(gameAudioScene(s, "", "", "sea")).toEqual({ music: "grand-ocean", ambient: "open-sea" });
+  expect(gameAudioScene(s, "", "").music).toBe("vista");
+  s.outerSea.met = true;
+  expect(gameAudioScene(s, "", "", "sea").music).toBe("vista");
+});
+it("归潮秘境进入深殿才展开遗迹主题，交手时让给战曲", () => {
+  const s = fresh();
+  s.realm = 2;
+  s.conclave.location = "vault";
+  const scene = () => gameAudioScene(s, "", "", "conclave");
+  expect(scene().music).toBe("hollow-stone");
+  s.conclave.depth = 1;
+  expect(scene()).toEqual({ music: "grand-ruins", ambient: "waterside" });
+  s.conclave.duel = { kind: "vault", index: 1, hp: 40, enemy: 20, turn: 0, effect: "", effort: null };
+  expect(scene().music).toBe("iron-pass");
+  s.conclave.duel = null;
+  s.conclave.location = "court";
+  expect(scene().music).not.toBe("grand-ruins");
 });
 it("late-game combat interrupts exploration; withdrawal restores the place", () => {
   const s = fresh();

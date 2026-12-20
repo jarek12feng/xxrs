@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { expeditionSession } from '../tools/expedition-simulation';
-import { openingWalkDuration } from '../src/wayfaring/playback';
+import { travelPlaybackDuration } from '../src/wayfaring/playback';
 import { roadGoal, roadError } from '../src/road';
 import { settlementReceipt } from '../src/scene2d/combat/battle-settlement';
 import { actionReceipt } from '../src/action-feedback';
@@ -34,7 +34,7 @@ it('护送净收支与毛奖励分列，续战不计入读档前的补给',()=>{
   expect(settlementReceipt('expedition',receipt,mid,end,true).breakdown).not.toContain('补给');
 });
 
-it('近郊寻人来回路缩短演出，去程仍随里程增长',()=>{
-  expect(openingWalkDuration(15)).toBeLessThan(openingWalkDuration(25));
-  expect(openingWalkDuration(45)).toBeLessThanOrEqual(2200);
+it('近郊寻人往返沿用地图步行的原始节奏',()=>{
+  expect([15, 25, 20, 45].map(distance => travelPlaybackDuration(distance, 'walk', 0)))
+    .toEqual([5211, 5755, 5500, 6551]);
 });

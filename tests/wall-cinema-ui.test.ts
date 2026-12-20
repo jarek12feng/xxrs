@@ -14,10 +14,10 @@ it.each(["farShore", "farShoreBySteps"] as const)("云壁 %s 只在抵达后演�
   const game = shallowRef(ready);
   const intent = { type: "goldenCore", action: { kind } } as const;
   const route = storyRoute(ready, intent)!;
-  const arrived = ref(false), close = vi.fn();
+  const arrived = ref(false), close = vi.fn(), cut = vi.fn();
   let film!: ReturnType<typeof provideCinema>;
   const app = createApp({ setup() {
-    film = provideCinema(vi.fn());
+    film = provideCinema(cut);
     return () => h(StoryTravelMap, { game: game.value, route, arrived: arrived.value, busy: false, onClose: close });
   } });
   const host = document.body.appendChild(document.createElement("div"));
@@ -29,8 +29,13 @@ it.each(["farShore", "farShoreBySteps"] as const)("云壁 %s 只在抵达后演�
     arrived.value = true;
     await nextTick();
     expect(film.active.value).toMatchObject({kind: "cloudWall", bySteps: kind === "farShoreBySteps"});
+    expect(film.score.value).toBeUndefined();
+    film.ready();
+    expect(film.score.value).toBe("cinema-grand-ocean");
     film.finish();
     await nextTick();
+    expect(cut).toHaveBeenCalledExactlyOnceWith("cinema-grand-ocean");
+    expect(film.score.value).toBeUndefined();
     expect(film.active.value).toBeUndefined();
     expect(host.textContent).toContain("云外石台");
     expect(host.textContent).not.toContain("正在前往目的地");

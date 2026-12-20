@@ -2,7 +2,6 @@
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
 from scipy.signal import butter, fftconvolve, sosfilt
 
 RATE = 44100
@@ -87,6 +86,7 @@ class Score:
                 self.string(at+i*step,n,gain*(1 if i%2==0 else .78),pan,speed)
 
     def save(self, name, db=-23, loop=False, room=.17, folder='emotion-v1'):
+        import soundfile as sf
         # Stereo early reflections and diffuse tail. Mix before wrapping the seam.
         for side in range(2):
             t = clock(1.55)

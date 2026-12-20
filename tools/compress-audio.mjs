@@ -4,7 +4,7 @@
 // electron-builder only ships dist/. public/audio/ therefore holds only the
 // compressed .ogg files the game loads.
 //
-// Usage: node tools/compress-audio.mjs
+// Usage: node tools/compress-audio.mjs [master-directory-name]
 // Needs ffmpeg on PATH, in $FFMPEG, or from `npm i --no-save ffmpeg-static`.
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -28,6 +28,7 @@ const QUALITY = "4";
 
 let count = 0;
 for (const dir of readdirSync(MASTERS)) {
+  if (process.argv[2] && dir !== process.argv[2]) continue;
   const from = join(MASTERS, dir);
   if (!statSync(from).isDirectory()) continue;
   const to = join(OUT, dir);
@@ -59,4 +60,5 @@ for (const dir of readdirSync(MASTERS)) {
     count++;
   }
 }
+if (!count) throw new Error("No WAV masters found for the selected directory");
 console.log(`encoded ${count} cue(s) into ${OUT}`);

@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, shallowRef, type App } from 'vue';
 import ThunderClimax from '../src/nascent-soul/ThunderClimax.vue';
+import { provideRevealMusic } from '../src/presentation/reveal-music';
 import NascentPanel from '../src/nascent-soul/NascentPanel.vue';
 import { battleSettlementKey, type SettlementField } from '../src/scene2d/combat/battle-settlement';
 import type { State } from '../src/core';
@@ -13,7 +14,8 @@ it('保存状态触发开劫；跳过不修改状态，成功演出等待最后�
   const state=shallowRef(goldenLateCheckpoint() as State);
   state.value.nascentSoul.attempt={phase:2,flow:5,spirit:4,stability:7};
   const performing=vi.fn(),sound=vi.fn();
-  app=createApp({render:()=>h(ThunderClimax,{game:state.value,onPerforming:performing,onSound:sound})});
+  let music!: ReturnType<typeof provideRevealMusic>;
+  app=createApp({setup(){ music=provideRevealMusic(vi.fn()); return ()=>h(ThunderClimax,{game:state.value,onPerforming:performing,onSound:sound}); }});
   app.mount(document.body.appendChild(document.createElement('div')));
   const started=structuredClone(state.value);
   started.month+=6;started.nascentSoul.attempt=null;
@@ -38,6 +40,12 @@ it('保存状态触发开劫；跳过不修改状态，成功演出等待最后�
   await vi.advanceTimersByTimeAsync(3800);await nextTick();
   expect(document.querySelector('[data-stage="rise"]')).toBeTruthy();
   expect(document.querySelector<HTMLImageElement>('.climax-hero')!.src).toContain('nascent-idle');
+  expect(music.value).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(6000);
+  expect(music.value).toBe('grand-realm');
+  document.querySelector<HTMLButtonElement>('.growth-summary button')!.click();
+  await nextTick();
+  expect(music.value).toBeUndefined();
   app.unmount();expect(performing).toHaveBeenLastCalledWith(false);
   performing.mockClear();await vi.advanceTimersByTimeAsync(10000);
   expect(performing).not.toHaveBeenCalled();

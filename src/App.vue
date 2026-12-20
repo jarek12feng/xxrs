@@ -7,6 +7,7 @@ import SessionNotice from './SessionNotice.vue';
 import EventChoices from './scene2d/EventChoices.vue';
 import { gateGlimpse } from "./proof-chronicle/content";
 import CinemaScreen from "./presentation/CinemaScreen.vue";
+import ArrivalInscription from "./initiation/ArrivalInscription.vue";
 import { provideSceneScore } from "./presentation/scene-score";
 import { provideRevealMusic } from "./presentation/reveal-music";
 import { filmEffect, provideCinema } from "./presentation/cinema";
@@ -546,8 +547,13 @@ function playReceiptSound(cue: SoundCue) {
 const cinema = provideCinema(score => {
   sound.stopChannel("cinema");
   music?.cut(score);
-});
+}, score => music?.position?.(score));
 const activeFilm = cinema.active;
+const arrivalInscription = ref(false);
+function finishInscription() {
+  arrivalInscription.value = false;
+  nextTick(() => document.querySelector<HTMLButtonElement>(".arrival-pouch")?.focus({ preventScroll: true }));
+}
 watch(activeFilm, (current, previous) => {
   if (previous?.kind === "comingOfAge" && !current && receipt.value && !receipt.value.scene &&
       !receiptWaitingFor.value && !receiptExpanded.value)
@@ -1178,6 +1184,9 @@ async function executeAct(intent: Intent) {
     const travelOwnsSound =
       (intent.type === 'wayfaring' && intent.action.kind === 'study' && old.wayfaring.swordFlight === 'none' && n.wayfaring.swordFlight === 'practiced') ||
       journeyPresented;
+    // The visible first breath and the three bells own these beats, including delayed scene loads.
+    const arrivalOwnsSound = old.adventure.step === "ferry" && intent.type === "qiJourney" &&
+      (intent.action === "entry:steady" || intent.action.startsWith("origin:"));
     const milestoneKind = settledReceipt?.milestone?.kind;
     const milestoneOwnsSound = !automatic && intent.type !== 'adventure' && milestoneKind &&
       (!!milestoneRevealSounds[milestoneKind] ||
@@ -1187,7 +1196,7 @@ async function executeAct(intent: Intent) {
       !automatic || !!settledReceipt?.advancement ||
       (old.status !== n.status && ["dead", "complete"].includes(n.status))
     )
-      if (!activeFilm.value && !travelOwnsSound && !delayedNascent && !(settledReceipt?.advancement && !settledReceipt.milestone && intent.type !== 'adventure'))
+      if (!activeFilm.value && !travelOwnsSound && !arrivalOwnsSound && !delayedNascent && !(settledReceipt?.advancement && !settledReceipt.milestone && intent.type !== 'adventure'))
         {
           const {cue, cast} = actionAudio(old, n, intent);
           if (settlementField || milestoneOwnsSound) {
@@ -1206,8 +1215,8 @@ async function executeAct(intent: Intent) {
           } else sound.cue(cue);
         }
     stopBreakthroughScore();
-    const filmed = (milestoneKind === 'foundation' || milestoneKind === 'golden') && !practicePlayback.reduced.value;
-    breakthroughScore.value = !filmed && !delayedNascent && soundPrefs.value.enabled && musicVolume.value > 0 ? breakthroughMusic(old, n) : null;
+    const realmSummary = milestoneKind === 'foundation' || milestoneKind === 'golden';
+    breakthroughScore.value = !realmSummary && !delayedNascent && soundPrefs.value.enabled && musicVolume.value > 0 ? breakthroughMusic(old, n) : null;
     if (breakthroughScore.value) breakthroughTimer = setTimeout(stopBreakthroughScore, 11000);
     clearTimeout(receiptTimer);
     if (settlementField && settledReceipt) {
@@ -1279,9 +1288,8 @@ async function start() {
       )
     ) {
       resetJourneyView();
-      cinema.show({ kind: "opening" }, () => {
-        nextTick(() => document.querySelector<HTMLButtonElement>(".arrival-pouch")?.focus({ preventScroll: true }));
-      });
+      const arrive = () => { arrivalInscription.value = true; };
+      if (!cinema.show({ kind: "opening" }, arrive)) arrive();
     }
 }
 async function advance(months: number) {
@@ -1392,6 +1400,10 @@ async function importSave(e: Event) {
 }
 function keyboard(e: KeyboardEvent) {
   if (activeFilm.value) return;
+  if (arrivalInscription.value) {
+    if (e.key === "Escape") { e.preventDefault(); finishInscription(); }
+    return;
+  }
   if (activeAscension.value) return;
   if (battleSettlement.value || localBattleHold.value) return;
   if (demoEnding.value && e.key === "Escape") {
@@ -1632,12 +1644,14 @@ onUnmounted(() => {
   <PlaytestRecorder v-if="playtestEnabled" :game="game" />
   <CinemaScreen v-if="activeFilm" :film="activeFilm" :gender="game?.social.gender ?? 'male'"
     @ready="cinema.ready" @finish="cinema.finish" @cue="sound.cue($event, filmEffect($event))" />
+  <ArrivalInscription v-if="arrivalInscription" :audible="soundPrefs.enabled"
+    @toggle-sound="toggleSound" @finish="finishInscription" />
   <div v-if="ui.busy" class="saving-pulse" role="status">正在保存……</div>
   <SessionNotice v-if="notice && !activeAscension && !showPanelModal" :message="notice" @dismiss="notice = ''" />
   <div
     class="shell immersive-shell"
     :class="{ playing: game && !titleScreen, 'scene-combat': sceneCombat, 'cultivation-exploring': game && !titleScreen && !ui.history && view === 'cultivation', 'later-story': game && game.realm >= 1 && !titleScreen && !ui.history && view === 'story', 'story-exploring': game && !titleScreen && !ui.history && view === 'story', 'scene-first': game && !titleScreen && game.realm < 2 && !['alchemy', 'herb'].includes(game.qiJourney.cultivation.work?.kind ?? '') && game.adventure.step !== 'done' && game.goldenCore.expedition === 'idle' && !atContest && !ui.history && view === 'story' && (showRoad || game.adventure.mist.stage === 'dormant') }"
-    :inert="!!activeFilm || !!modal || visibleBattleSettlement?.field === 'story'"
+    :inert="arrivalInscription || !!activeFilm || !!modal || visibleBattleSettlement?.field === 'story'"
   >
     <div
       class="world-wallpaper"

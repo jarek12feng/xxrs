@@ -5,7 +5,7 @@ import { gateGlimpse } from "../proof-chronicle/content";
 
 export const films = {
   gate: {
-    title: "天门重现", seconds: 20, music: "cinema-gate",
+    title: "天门重现", seconds: 20, music: "cinema-grand-gate",
     description: "江面药舟穿过雾气，镜头沿石阶向上，昔日仰望天门的人已站在门前。",
     cues: [[.3, "boat-cast-off"], [4.5, "water-drop"], [9.5, "shore-footfall"], [10.6, "shore-footfall"], [14.5, "stone-echo"]],
   },
@@ -20,12 +20,12 @@ export const films = {
     cues: [[5.5, "gate-shut"], [10.5, "map-brush"], [17, "manuscript-fold"], [22.5, "heir-page"]],
   },
   ascend: {
-    title: "踏过天门", seconds: 30, music: "cinema-ascend",
+    title: "踏过天门", seconds: 30, music: "cinema-grand-ascend",
     description: "回望人间与江上一叶药舟，穿过天门，石阶上只余两道泥印。",
     cues: [[5, "stone-echo"], [10, "boat-cast-off"], [15.5, "shore-footfall"], [16.65, "shore-footfall"], [20.5, "ring-awaken"], [28, "water-drop"]],
   },
   well: {
-    title: "沉井遗府现世", seconds: 12, music: "cinema-well",
+    title: "沉井遗府现世", seconds: 12, music: "cinema-grand-well",
     description: "水面退下，井壁的刻缝渐明，通往传承室的石门露出。",
     cues: [[.4, "water-drop"], [2.7, "stone-echo"], [5.1, "sluice-knock"], [8.6, "ring-awaken"]],
   },
@@ -55,27 +55,27 @@ export const films = {
     cues: [[1.52, "water-drop"]],
   },
   opening: {
-    title: "云门一瞥", seconds: 25, music: "cloud-prologue", description: gateGlimpse,
+    title: "云门一瞥", seconds: 25, music: "cinema-grand-opening", description: gateGlimpse,
     cues: [[.35, "boat-cast-off"], [4.5, "manuscript-fold"], [7.1, "water-drop"],
       [13.3, "stone-echo"], [16.15, "shore-footfall"], [17.05, "shore-footfall"], [23.9, "boat-dock"]],
   },
   foundation: {
-    title: "道基初成", seconds: 18, music: "cinema-foundation",
+    title: "道基初成", seconds: 18, music: "cinema-grand-foundation",
     description: "尘粒从袖上升起，山间灵气入室，石门外已见青嶂。",
     cues: [[1.6, "water-drop"], [7.5, "minor-gather"], [10.7, "breakthrough"], [13.2, "stone-echo"]],
   },
   golden: {
-    title: "金丹出世", seconds: 20, music: "cinema-golden",
+    title: "金丹出世", seconds: 20, music: "cinema-grand-elixir",
     description: "烛焰倾向丹田，云气凝成一粒金丹，金光照见远处云壁。",
     cues: [[2.1, "minor-gather"], [7.5, "minor-break"], [11.1, "golden-breakthrough"], [16.4, "ring-awaken"]],
   },
   cloudWall: {
-    title: "穿越云壁", seconds: 15, music: "cinema-wall",
+    title: "穿越云壁", seconds: 15, music: "cinema-grand-ocean",
     description: "丹光护住周身，穿过云壁，雾外已能望见海岛与远舟。",
     cues: [[2.2, "guard"], [6, "cloud-touchdown"], [9, "ring-awaken"], [12, "boat-cast-off"]],
   },
   nascent: {
-    title: "雷尽婴成", seconds: 25, music: "cinema-nascent",
+    title: "雷尽婴成", seconds: 25, music: "cinema-grand-nascent",
     description: "天雷余光消散，金丹裂开，元婴升起，分念越过远山。",
     cues: [[.35, "stone-echo"], [5.8, "minor-break"], [7.3, "minor-break"], [9, "nascent-breakthrough"], [16, "ring-awaken"]],
   },
@@ -88,9 +88,13 @@ const cinemaKey: InjectionKey<Show> = Symbol("journey-cinema");
 export const useCinema = () => inject(cinemaKey, null);
 const currentKey: InjectionKey<Readonly<Ref<Screening | undefined>>> = Symbol("current-film");
 export const useCurrentFilm = () => inject(currentKey, null);
+type FilmClock = (cue: CinemaMusic) => number | undefined;
+const clockKey: InjectionKey<FilmClock> = Symbol("film-clock");
+export const useFilmClock = () => inject(clockKey, null);
 
 // Only committed scene transitions call show. Finishing releases the UI, never a game command.
-export function provideCinema(stop: (score: CinemaMusic) => void) {
+export function provideCinema(stop: (score: CinemaMusic) => void, clock?: FilmClock) {
+  if (clock) provide(clockKey, clock);
   const active = shallowRef<Screening>();
   const score = ref<CinemaMusic>();
   let complete: (() => void) | undefined;

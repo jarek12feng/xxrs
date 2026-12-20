@@ -10,10 +10,12 @@ const waves = ["sky-weight", "split-echo", "heavens-close"] as const;
 export function battleScore(
   s: State,
   owner: EncounterOwner | "arena" | "rescue",
-): keyof typeof battleScores {
+): keyof typeof battleScores | "grand-thunder" {
   const thunder = s.nascentSoul.thunder.battle;
   if (thunder?.kind === "tribulation")
     return waves[thunder.wave] ?? "sky-weight";
+  // The three decisions after taking the pill share one uninterrupted prelude.
+  if (owner === "nascent" && s.nascentSoul.attempt) return "grand-thunder";
   if (owner === "contest")
     return s.sectContest.results.length === 2 ? "last-banner" : "trade-moves";
   if (owner === "arena")

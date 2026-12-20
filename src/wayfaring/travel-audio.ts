@@ -12,10 +12,11 @@ interface TravelSound {
 }
 const flightWind = { ambient: "mountain-wind", quietAmbience: true } as const;
 export const travelSounds = {
-  firstSword: { ...flightWind, music: "first-sword-flight" },
+  firstSword: { ...flightWind, music: "grand-first-flight" },
   sword: { ...flightWind, music: "sword-road" },
   lesson: { ...flightWind, music: "sword-lesson" },
   cloud: { ...flightWind, music: "cloud-road" },
+  cloudWall: { ...flightWind, music: "grand-flight" },
   void: { ...flightWind, music: "void-road" },
   coast: { music: "sailing-road", ambient: "open-sea", start: "boat-cast-off", arrive: "boat-dock" },
 } as const satisfies Record<string, TravelSound>;
@@ -30,7 +31,8 @@ export function journeySound(scenery: TravelScenery, realm: number, firstSword: 
   if (scenery.mode === "walk") return { ambient: walkingAmbience[scenery.terrain], start: "trail-step" };
   if (scenery.mode === "sail") return travelSounds.coast;
   if (practice) return travelSounds.lesson;
-  if (scenery.sound === "cloud" || realm === 2) return travelSounds.cloud;
+  if (scenery.sound === "cloud") return travelSounds.cloudWall;
+  if (realm === 2) return travelSounds.cloud;
   if (realm >= 3) return travelSounds.void;
   return firstSword ? travelSounds.firstSword : travelSounds.sword;
 }

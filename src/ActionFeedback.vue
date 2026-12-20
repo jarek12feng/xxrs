@@ -10,7 +10,7 @@ import RetreatStage from "./presentation/retreat/RetreatStage.vue";
 import { retreatDuration, retreatFrames } from "./presentation/retreat/timeline";
 import MilestoneStage from "./presentation/MilestoneStage.vue";
 import { milestoneRevealSounds } from "./milestone-feedback";
-import { useRevealMusic } from "./presentation/reveal-music";
+import { useRealmResultMusic, useRevealMusic } from "./presentation/reveal-music";
 import { useCinema, useCurrentFilm } from "./presentation/cinema";
 import { milestoneFilm } from "./presentation/cinema-events";
 import { relics } from "./equipment";
@@ -39,6 +39,8 @@ const screening = ref(false);
 const playing=computed(()=>screening.value || playback.frame.value!==null);
 const cinematic = !!props.receipt.milestone && ['foundation','golden','covenant','champion','ceremony','emergence'].includes(props.receipt.milestone.kind);
 const milestone = props.receipt.milestone;
+const realmResult = ref(false);
+useRealmResultMusic(() => realmResult.value && !!props.expanded, milestone?.kind === "golden" ? "grand-golden" : "grand-realm");
 const earnedRelic = milestone?.kind === "relic" && (milestone.item === "sword" || milestone.item === "vial")
   ? relics[milestone.item] : null;
 const championship = milestone?.championship;
@@ -116,11 +118,14 @@ onMounted(() => {
   if (isAdvancement && activeFilm?.value?.kind === "gate") return;
   const film = milestoneFilm(milestone);
   if (film) {
+    const breakthrough = film.kind === "foundation" || film.kind === "golden";
     screening.value = !!showCinema?.(film, () => {
       screening.value = false;
+      realmResult.value = breakthrough;
       void nextTick(() => heading.value?.focus());
     });
     if (screening.value) return;
+    realmResult.value = breakthrough;
   }
   if (props.receipt.valleyHarvest) playback.play([0,1,2].map(value => ({value,durationMs:900})));
   else if (isAdvancement) {

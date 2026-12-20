@@ -3,6 +3,8 @@ import { beforeAll, afterEach, expect, it } from "vitest";
 import { createApp, h, nextTick, shallowRef, type App } from "vue";
 import { dispatch, migrateSave, actionError, type State, type Intent } from "../src/core";
 import { journeySound } from "../src/journey-sound";
+import { gameAudioScene } from "../src/audio-scene";
+import { provideSceneScore } from "../src/presentation/scene-score";
 import NascentPanel from "../src/nascent-soul/NascentPanel.vue";
 import { nascentCrossingCheckpoint } from "../tools/nascent-crossing-checkpoint";
 let initial: State, app: App;
@@ -172,6 +174,33 @@ it('礼庭交谈将背景压低信号传出，关闭或卸载恢复',async()=>{
  await click('回到现场');expect(events.at(-1)).toBe(false);
  talk.click();await nextTick();expect(events.at(-1)).toBe(true);
  app.unmount();expect(events.at(-1)).toBe(false);
+});
+
+it('正式观礼随礼庭显隐换曲，简礼和潮隙保留原声场', async()=>{
+  const state=shallowRef(structuredClone(initial));
+  const n=state.value.nascentSoul;
+  n.emerged=true;
+  n.ability='none';
+  n.celebration='simple';
+  n.guests=['澄渊宗轮值使者'];
+  let score!: ReturnType<typeof provideSceneScore>;
+  app=createApp({
+    setup(){ score=provideSceneScore(); },
+    render:()=>h(NascentPanel,{game:state.value,busy:false}),
+  });
+  app.mount(document.body.appendChild(document.createElement("div")));
+  const scene=()=>gameAudioScene(state.value,'','','nascent',false,score.value?.music);
+  expect(scene().music).toBe('vista');
+  state.value={...state.value,nascentSoul:{...n,celebration:'formal'}};
+  await nextTick();
+  expect(scene()).toEqual({music:'grand-assembly',ambient:'wind-chimes'});
+  state.value={...state.value,nascentSoul:{...state.value.nascentSoul,ability:'done'}};
+  await nextTick();
+  expect(scene()).toEqual({music:'vista',ambient:'waterside'});
+  await click('回礼庭见来客');
+  expect(scene().music).toBe('grand-assembly');
+  await click('回潮隙看舟队');
+  expect(scene().music).toBe('vista');
 });
 
 it('舟边专心引航，暂缓的礼仪可回庭再议，往返保留泊处与年月', async () => {

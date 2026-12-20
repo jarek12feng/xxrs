@@ -3,6 +3,7 @@ import EnvironmentFilm from '../presentation/EnvironmentFilm.vue';
 import CombatGrowth from '../feedback/CombatGrowth.vue';
 import { breakthroughSample, strikeSample } from '../feedback/combat-growth';
 import { useCinema } from '../presentation/cinema';
+import { useRealmResultMusic } from '../presentation/reveal-music';
 import { useBattleTempo } from '../scene2d/combat/battle-tempo';
 import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import type { State } from '../core';
@@ -24,6 +25,9 @@ function playSound(cue:import('../sound-cues').SoundCue){activeCues.add(cue);emi
 const playback = useActorPlayback<(ThunderBeat & {progress?:number}) | null>({onEnd:reason=>{settled.value=true;emit('performing',false); if(reason!=='completed')stopSounds(); growthProgress.value=1;}});
 const enteringRealm = ref(props.game.realm);
 const beat = computed(()=>playback.frame.value);
+const showGrowth = computed(() => !beat.value && settled.value && growth.value.length > 0 &&
+  !props.inspecting && !props.game.nascentSoul.emerged);
+useRealmResultMusic(() => showGrowth.value);
 function frames(sequence:ThunderBeat[]){ return sequence.flatMap(value=>value.stage==='rise' ? Array.from({length:44},(_,i)=>({value:{...value,progress:i/43},durationMs:value.durationMs/44})) : [{value,durationMs:value.durationMs}]); }
 watch(beat,(value,old)=>{
  if(!value)return;
@@ -97,7 +101,7 @@ watch(()=>({ ...thunderMoment(props.game), strike: strikeSample(props.game) }), 
     </div>
     <button class="climax-skip" @click="playback.stop()">略过演出</button>
   </div>
-  <aside v-else-if="settled && growth.length && !inspecting && !game.nascentSoul.emerged" class="growth-summary" aria-label="元婴突破所得">
+  <aside v-else-if="showGrowth" class="growth-summary" aria-label="元婴突破所得">
     <strong>元婴初成 · 本次精进</strong>
     <CombatGrowth v-if="sample" :sample="sample" />
     <p v-for="row in growth" :key="row.label">{{row.label}}：{{row.before}} → {{row.after}}（+{{row.after-row.before}}）</p>

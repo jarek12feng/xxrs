@@ -111,6 +111,7 @@ export const soundCues = {
 >;
 export type SoundCue =
   | keyof typeof soundCues
+  | import("./foundation-audio").FerryEffect
   | import("./foundation-audio").FoundationEffect
   | import("./foundation-audio").TravelEffect
   | import("./nascent-journey/ending-sound-cues").EndingEffect;

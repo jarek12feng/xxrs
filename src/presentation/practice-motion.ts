@@ -3,9 +3,10 @@ import type { Activity } from '../core';
 
 export const practiceFacing = 1; // All work targets and sword follow-through are screen-right.
 const outfits = ['qi', 'foundation', 'golden', 'nascent'] as const;
+export const youthDailyAtlas = '/art/hero-life/youth-daily.webp';
 export function practiceAtlas(activity: Activity, gender?: string | null, realm = 0, age?: number) {
   if (gender === 'female' || !['work', 'gather', 'study'].includes(activity)) return undefined;
-  if (heroArt(gender, realm, age) === 'hero-male-youth') return '/art/hero-life/youth-daily.webp';
+  if (heroArt(gender, realm, age) === 'hero-male-youth') return youthDailyAtlas;
   return `/art/practice/${outfits[Math.max(0, Math.min(3, Math.floor(realm)))]}-daily-v1.webp`;
 }
 // 12 short frames retain the existing 3 × 1200 ms action duration.

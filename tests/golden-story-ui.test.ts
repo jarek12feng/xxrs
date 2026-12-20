@@ -5,6 +5,8 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { afterEach, it, expect } from "vitest";
 import { createApp, h, shallowRef, nextTick, type App } from "vue";
 import { dispatch, type Intent } from "../src/core";
+import { gameAudioScene } from "../src/audio-scene";
+import { provideSceneScore } from "../src/presentation/scene-score";
 import SeaPanel from "../src/outer-sea/OuterSeaPanel.vue";
 import GoldenPanel from "../src/golden-core/GoldenCorePanel.vue";
 import ConclavePanel from "../src/conclave/ConclavePanel.vue";
@@ -157,12 +159,16 @@ it.each([
 it("会谷非冠军可问法，选择拓本保留原领域资源", async () => {
   const game = shallowRef(fixture());
   game.value.outerSea.notice = 0;
+  game.value.month = 600;
   game.value.conclave.location = "court";
   game.value.conclave.introduced = true;
   game.value.conclave.depth = 2;
   let id = 0;
   const before = structuredClone(game.value.conclave);
+  let score!: ReturnType<typeof provideSceneScore>;
+  const music = () => gameAudioScene(game.value, "", "", "conclave", false, score.value?.music).music;
   app = createApp({
+    setup() { score = provideSceneScore(); },
     render: () =>
       h(ConclavePanel, {
         game: game.value,
@@ -173,7 +179,9 @@ it("会谷非冠军可问法，选择拓本保留原领域资源", async () => {
       }),
   });
   app.mount(document.body.appendChild(document.createElement("div")));
+  expect(music()).toBe("grand-assembly");
   await click("问法席与拓本交接");
+  expect(music()).toBe("journey");
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
   await click("归潮拓本");
   await click("交照霜原卷拓页");
@@ -183,5 +191,6 @@ it("会谷非冠军可问法，选择拓本保留原领域资源", async () => {
   expect(game.value.goldenStory.teachings).toContain("method");
   expect(game.value.conclave).toEqual(before);
   await click("回会谷");
+  expect(music()).toBe("grand-assembly");
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
 });

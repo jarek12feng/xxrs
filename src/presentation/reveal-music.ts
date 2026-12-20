@@ -2,7 +2,8 @@ import { inject, provide, shallowRef, watch, type InjectionKey } from "vue";
 import type { ActionReceipt } from "../action-feedback";
 import type { revealScores } from "./event-music";
 
-type Reveal = keyof typeof revealScores;
+type RealmScore = "grand-realm" | "grand-golden";
+type Reveal = keyof typeof revealScores | RealmScore;
 const key: InjectionKey<(cue: Reveal) => () => void> = Symbol("reveal-score");
 
 export function revealMusic(receipt: ActionReceipt): Reveal | undefined {
@@ -20,11 +21,21 @@ export function provideRevealMusic(cut: (cue: Reveal) => void) {
   provide(key, (cue) => {
     current.value = cue;
     return () => {
-      cut(cue);
+      // Let the looping result bed crossfade into the field. Short stings end on the cut.
+      if (cue !== "grand-realm" && cue !== "grand-golden") cut(cue);
       current.value = undefined;
     };
   });
   return current;
+}
+
+// Only the visible, newly earned summary owns the full arrangement. Screenings
+// have their own timed cuts and can finish normally or be skipped.
+export function useRealmResultMusic(visible: () => boolean, score: RealmScore = "grand-realm") {
+  const play = inject(key, null);
+  if (play) watch(visible, (show, _, cleanup) => {
+    if (show) cleanup(play(score));
+  }, { flush: "sync" });
 }
 
 // Follow the actual frame lifetime, including skips and reduced motion. A static

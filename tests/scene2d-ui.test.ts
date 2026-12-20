@@ -308,6 +308,46 @@ it("ground and keyboard movement never dispatch rules, locked input stops moveme
   } finally {app.unmount();host.remove();}
 });
 
+it("药炉随温药升起蒸汽，现场不显示跳过按钮，收尾撤下药炉", async () => {
+  vi.clearAllMocks();
+  let resize!: () => void;
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(private callback: () => void) {}
+    observe(element: Element) {
+      if (element.classList.contains('stage-canvas')) resize = this.callback;
+    }
+    disconnect() {}
+  });
+  const state = createGame("药童", "wood", 42);
+  state.adventure.step = 'apothecary';
+  state.adventure.method = 'medicine';
+  const host = document.createElement('div');
+  const app = createApp({ render: () => h(OpeningScene, {game: state, busy: false}) });
+  app.mount(host);
+  await vi.waitFor(() => expect(renderer.mount).toHaveBeenCalledOnce());
+  try {
+    const config = renderer.mount.mock.calls.at(-1)![1] as {onPerformance:(caption:string)=>void};
+    config.onPerformance('温药');
+    await flush();
+    expect(host.querySelector('.medicine-stove .steam')).toBeTruthy();
+    expect(host.textContent).not.toContain('跳过演出');
+    vi.useFakeTimers();
+    Object.defineProperty(host.querySelector('.stage-canvas')!, 'clientWidth', {value:1280});
+    resize();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(renderer.destroy).not.toHaveBeenCalled();
+    expect(host.querySelector('.medicine-stove .steam')).toBeTruthy();
+    config.onPerformance('封装');
+    await flush();
+    expect(host.querySelector('.medicine-stove')?.textContent).toContain("扎紧袋口");
+    config.onPerformance('');
+    await flush();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(renderer.destroy).toHaveBeenCalledOnce();
+    expect(host.querySelector('.medicine-stove')).toBeNull();
+  } finally { app.unmount(); vi.useRealTimers(); vi.unstubAllGlobals(); }
+});
+
 it("skipping a scene performance restores controls without emitting another game command", async () => {
   vi.clearAllMocks();
   const state=createGame("演出", "wood",42), act=vi.fn();

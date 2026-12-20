@@ -26,6 +26,7 @@ function actor() {
       return this;
     },
     setPosition: vi.fn().mockReturnThis(),
+    setFlipX: vi.fn().mockReturnThis(),
     setOrigin: vi.fn().mockReturnThis(),
     setScale: vi.fn().mockReturnThis(),
     setDepth: vi.fn().mockReturnThis(),
@@ -134,6 +135,8 @@ describe("opening action player", () => {
     const h = harness();
     h.sync({ ...idle, prepared: true });
     h.tick();
+    h.tick();
+    expect(h.onCaption).toHaveBeenLastCalledWith("温药");
     h.tick();
     expect(h.onCaption).toHaveBeenLastCalledWith("封装");
     expect(h.timers.filter((t) => !t.removed)).toHaveLength(2);

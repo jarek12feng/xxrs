@@ -114,7 +114,7 @@ it("开场环境声随场景与救援状态切换，调息完成才响铃", asyn
   const {actionSound} = await import("../src/action-sound");
   let s = createCultivator("听雨","wood",42);
   const room = () => gameAudioScene(s,"","", "opening").ambient;
-  expect(room()).toBe("waterside");
+  expect(room()).toBe("ferry-rain");
   const act = (action: import("../src/adventure").AdventureAction) =>
     s=dispatch(s,{type:"adventure",action,id:action+s.seen.length});
   act("inspect");act("depart");

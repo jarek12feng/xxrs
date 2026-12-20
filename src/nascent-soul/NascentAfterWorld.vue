@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import OccasionScene from "../presentation/OccasionScene.vue";
+import { useSceneScore } from "../presentation/scene-score";
 import {ceremonyConversation, ceremonyOpening, courtGuests} from "./occasion-conversations";
 import { computed, ref, watch, onBeforeUnmount } from "vue";
 import type { State } from "../world";
@@ -26,6 +27,10 @@ const n = computed(() => props.game.nascentSoul);
 const crossing = computed(() => crossingView(props.game));
 const passage = computed(() => crossing.value.passage);
 const voyage = computed(() => n.value.ability !== "none" && !props.visitingCourt);
+useSceneScore(() => {
+  if (!voyage.value && n.value.celebration === "formal")
+    return { chapter: "nascent", music: "grand-assembly", dialogue: !!conversation.value.length };
+});
 const holding = computed(() => voyage.value && n.value.ability !== "done" && (crossing.value.main || crossing.value.shore));
 const heroPose = computed(() => holding.value ? "guard" : "idle");
 const {frame:crewReply,play:reply}=useActorPlayback<string>();

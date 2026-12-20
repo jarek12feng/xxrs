@@ -30,6 +30,7 @@ function setup(deferred = false) {
   const pending: (() => void)[] = [];
   const audios: HTMLAudioElement[] = [];
   const report = vi.fn();
+  const playback = vi.fn();
   const player = createMusicPlayer((url) => {
     const audio = {
       src: url,
@@ -50,9 +51,34 @@ function setup(deferred = false) {
     } as unknown as HTMLAudioElement;
     audios.push(audio);
     return audio;
-  }, report);
-  return { player, audios, pending, report };
+  }, report, playback);
+  return { player, audios, pending, report, playback };
 }
+it.each(["cinema-grand-well", "sealed-depths"] as const)(
+  "从 %s 快速返回遗迹时，正在播放恢复为仍在继续的原曲",
+  async interruption => {
+    const { player, audios, playback } = setup();
+    try {
+      player.scene("grand-ruins");
+      player.settings(true, .45);
+      player.unlock();
+      await vi.advanceTimersByTimeAsync(2500);
+      audios[0].currentTime = 19.2;
+      player.scene(interruption);
+      await vi.advanceTimersByTimeAsync(220);
+      expect(playback).toHaveBeenLastCalledWith(interruption);
+      if (interruption === "cinema-grand-well") player.cut(interruption);
+      player.scene("grand-ruins");
+      await vi.advanceTimersByTimeAsync(4500);
+      expect(audios).toHaveLength(2);
+      expect(audios[0].play).toHaveBeenCalledOnce();
+      expect(audios[0].volume).toBeCloseTo(.45, 2);
+      expect(player.position("grand-ruins")).toBe(19.2);
+      expect(audios[1].pause).toHaveBeenCalledOnce();
+      expect(playback).toHaveBeenLastCalledWith("grand-ruins");
+    } finally { player.dispose(); }
+  },
+);
 it.each(["cloud-prologue", "cinema-golden", "cinema-vow", "cinema-vow-su"] as const)("balances %s against field music even during dialogue and pending transitions", async cue => {
   const { player, audios, pending } = setup(true);
   try {
@@ -73,6 +99,46 @@ it.each(["cloud-prologue", "cinema-golden", "cinema-vow", "cinema-vow-su"] as co
     pending.shift()!();
     await vi.advanceTimersByTimeAsync(5000);
     expect(audios[1].volume).toBeCloseTo(.5, 2);
+  } finally { player.dispose(); }
+});
+it("云壁演出跳过后，只有现场重新选择同曲才重新起播", async () => {
+  const { player, audios, playback } = setup();
+  try {
+    player.scene("grand-flight", true);
+    player.settings(true, .45);
+    player.unlock();
+    await vi.advanceTimersByTimeAsync(400);
+    player.cut("grand-flight");
+    expect(playback).toHaveBeenLastCalledWith(null);
+    player.unlock();
+    expect(audios).toHaveLength(1);
+    player.scene("grand-flight");
+    await vi.advanceTimersByTimeAsync(400);
+    expect(audios).toHaveLength(2);
+    expect(audios[1].volume).toBeGreaterThan(0);
+    expect(playback).toHaveBeenLastCalledWith("grand-flight");
+  } finally { player.dispose(); }
+});
+it("首飞短曲自然结束后在抵达页切回前台不会重播", async () => {
+  const { player, audios, playback } = setup();
+  try {
+    player.scene("grand-first-flight");
+    player.settings(true, .45);
+    player.unlock();
+    await vi.advanceTimersByTimeAsync(9000);
+    const flight = audios[0];
+    Object.assign(flight, { ended: true, paused: true, currentTime: 9 });
+    flight.onended?.(new Event("ended"));
+    expect(playback).toHaveBeenLastCalledWith(null);
+    player.hidden(true);
+    player.hidden(false);
+    player.unlock();
+    player.scene("grand-first-flight");
+    await vi.advanceTimersByTimeAsync(300);
+    expect(audios).toHaveLength(1);
+    expect(flight.play).toHaveBeenCalledOnce();
+    player.scene("grand-first-flight", true);
+    expect(audios).toHaveLength(2);
   } finally { player.dispose(); }
 });
 it("plays the cloud gate score once and releases it on skip", () => {
@@ -127,15 +193,15 @@ it("crossfades only once the new track can play and does not restart on repeated
   expect(audios[1].volume).toBeCloseTo(0.5, 2);
   player.dispose();
 });
-it("travel cues play once and a new journey can restart the same cue", async () => {
+it.each(["first-sword-flight", "grand-first-flight"] as const)("%s plays once and a new journey can restart it", async cue => {
   const { player, audios } = setup();
   player.settings(true, 0.5);
   player.unlock();
-  player.scene("first-sword-flight", true);
-  player.scene("first-sword-flight");
+  player.scene(cue, true);
+  player.scene(cue);
   expect(audios).toHaveLength(2);
   expect(audios[1].loop).toBe(false);
-  player.scene("first-sword-flight", true);
+  player.scene(cue, true);
   expect(audios).toHaveLength(3);
   expect(audios[1].pause).toHaveBeenCalledOnce();
   player.dispose();

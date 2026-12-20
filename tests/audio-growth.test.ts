@@ -16,7 +16,7 @@ it("scores qi battles and the interval between them, and clears combat on the ti
   expect(gameAudioScene(s, "", "听松山居")).toEqual({ music: "mystery", ambient: "waterside" });
   s.qiJourney.node = 0;
   expect(gameAudioScene(s, "", "听松山居")).toEqual({ music: "home", ambient: null });
-  expect(gameAudioScene(null, "", "听松山居")).toEqual({ music: "home", ambient: null });
+  expect(gameAudioScene(null, "", "听松山居")).toEqual({ music: "grand-theme", ambient: null });
 });
 
 it("scores the method that actually carried the player through the first spring", () => {

@@ -40,6 +40,7 @@ describe("回星墟元婴出神", () => {
     const game = migrateSave(start);
     const fight = act(game, { kind: "enterStar" });
     const music = (s: State) => gameAudioScene(s, "world", "", "nascentJourney").music;
+    expect(music(game)).toBe("grand-ruins");
     expect(music(fight)).toBe("sealed-depths");
     const miss = { kind: "starTurn", move: "guard" } as const;
     const retry = act(fight, miss);
@@ -48,7 +49,7 @@ describe("回星墟元婴出神", () => {
     const read = { kind: "starTurn", move: "discern" } as const;
     const next = act(retry, read);
     expect(actionSound(retry, next, { type: "nascentJourney", action: read })).toBe("discern");
-    expect(music(act(next, { kind: "leaveStar" }))).toBe("vista");
+    expect(music(act(next, { kind: "leaveStar" }))).toBe("grand-ruins");
   });
   it("每战四点、回合回一点；映隙须辨对，仅下合反击生效；定域占两合", () => {
     const p = freshSpirit();

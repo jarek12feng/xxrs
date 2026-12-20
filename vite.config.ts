@@ -12,6 +12,8 @@ export default defineConfig(({ command, mode }) => {
   const info = buildInfo(mode === "demo" ? "demo" : "full");
   return {
     define: { __BUILD_INFO__: JSON.stringify(info) },
+    // 首次进入渡口才加载渲染器，预先处理 Phaser，避免 Vite 在开场中途重新打包并刷新页面。
+    optimizeDeps: { include: ["phaser"] },
     test: {
       projects: [
         {

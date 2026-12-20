@@ -157,7 +157,8 @@ it("乘舟人物位于船中，略过保留目的地，完成不重复通知", a
   expect(s.close).toHaveBeenCalledOnce();
 });
 it("恢复余程从原进度继续，减少动态只发一次完成", async () => {
-  const s = await mount("flight", 0.5);
+  const s = await mount("flight", 0.5, false, undefined, { firstSwordFlight: true });
+  expect(s.onStage.value?.music).toBe("sword-road");
   expect(s.host.querySelector("section")?.dataset.phase).toBe("cruise");
   const travelled = s.host.querySelector('.journey-inset polyline[stroke="#edcd87"]');
   expect(Number(travelled?.getAttribute("stroke-dasharray")?.split(" ")[0])).toBeCloseTo(0.5, 1);
@@ -169,7 +170,7 @@ it("恢复余程从原进度继续，减少动态只发一次完成", async () =
   expect(arrived.finished).toHaveBeenCalledOnce();
   expect(arrived.cue).not.toHaveBeenCalled();
   cleanup();
-  const r = await mount("flight", 0, true);
+  const r = await mount("flight", 0, true, undefined, { firstSwordFlight: true });
   expect(r.finished).toHaveBeenCalledOnce();
   expect(r.callbacks.size).toBe(0);
   expect(r.cue).not.toHaveBeenCalled();
@@ -199,10 +200,13 @@ it("御剑配乐可暂停续播，飞行以轻风衬底，进场后结束声场"
 });
 
 it("金丹穿云壁由配乐和轻风贯穿起落", async () => {
-  const s = await mount("flight", 0, false, {domain: "golden", from: "home", to: "wall"});
-  expect(s.onStage.value).toMatchObject({ music: travelSounds.cloud.music, ambient: "mountain-wind", quietAmbience: true });
+  const s = await mount("flight", 0, false, {domain: "golden", from: "home", to: "wall"}, { realm: 2 });
+  expect(s.onStage.value).toMatchObject({ music: "grand-flight", ambient: "mountain-wind", quietAmbience: true });
   await s.tick(2000);
   expect(s.cue).not.toHaveBeenCalled();
+  cleanup();
+  const ordinary = await mount("flight", 0, false, undefined, { realm: 2 });
+  expect(ordinary.onStage.value?.music).toBe("cloud-road");
 });
 
 it("外海船先靠岸再下船，最终落点贴合古渡入口", async () => {
@@ -221,8 +225,12 @@ it("外海船先靠岸再下船，最终落点贴合古渡入口", async () => {
 
 it("正式首飞和试剑坡各有独立配乐", async () => {
   const first = await mount("flight", 0, false, undefined, { firstSwordFlight: true });
-  expect(first.onStage.value).toMatchObject({ music: "first-sword-flight", ambient: "mountain-wind", quietAmbience: true });
+  expect(first.onStage.value).toMatchObject({ music: "grand-first-flight", ambient: "mountain-wind", quietAmbience: true });
+  await first.tick(500);
+  await first.click("步入雪线");
   cleanup();
+  expect(first.cut.mock.calls).toEqual([["grand-first-flight"]]);
+  expect(first.onStage.value).toBeUndefined();
   const lesson = await mount("flight", 0, false, undefined, { swordPractice: true });
   expect(lesson.onStage.value).toMatchObject({ music: "sword-lesson", score: true, ambient: "mountain-wind", quietAmbience: true });
   expect(lesson.cue).not.toHaveBeenCalled();

@@ -140,6 +140,7 @@ it('少年循剑光惊叹，选定志向才响铃，陆迟走到岸边再开口�
     expect(line?.textContent).toContain('踩着剑在飞');
     line!.dispatchEvent(new Event('animationstart'));
     expect(gaze).toHaveBeenLastCalledWith(1);
+    expect(sound).toHaveBeenCalledWith('sword-passing');
     host.querySelector('.passing svg')!.dispatchEvent(new Event('animationstart'));
     expect(gaze).toHaveBeenLastCalledWith(-1);
     line!.dispatchEvent(new Event('animationend'));
@@ -165,6 +166,7 @@ it('少年循剑光惊叹，选定志向才响铃，陆迟走到岸边再开口�
     const report = enter.mock.calls[0][0];
     report('path');
     await nextTick();
+    expect(sound).toHaveBeenCalledWith('quay-steps');
     expect(host.querySelector('[data-object="basket"]')).toBeNull();
     report('call');
     await nextTick();
@@ -192,6 +194,7 @@ it('少年循剑光惊叹，选定志向才响铃，陆迟走到岸边再开口�
     await nextTick();
     expect(host.querySelector('.ferry-notice')?.textContent).toContain('布');
     expect(host.querySelector('.basket-glint')).toBeTruthy();
+    expect(sound).toHaveBeenCalledWith('water-drop');
     expect(host.querySelector('[data-object="luchi"]')).toBeNull();
     expect(host.querySelector('[data-object="exit"]')).toBeNull();
     expect(host.textContent).not.toContain('我叫陆迟');

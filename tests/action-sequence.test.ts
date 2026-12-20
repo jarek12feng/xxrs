@@ -50,7 +50,8 @@ describe("saved scene action sequences", () => {
     h.tick();
     h.tick();
     h.tick();
-    expect(h.seen.map((f) => f.phase)).toEqual(["gather", "warm", "seal"]);
+    expect(h.seen.map((f) => f.phase)).toEqual(["gather", "grind", "warm", "seal"]);
+    expect(h.seen[2].durationMs).toBeGreaterThanOrEqual(2000);
     expect(h.ended).toEqual([["medicine", "completed"]]);
     expect(h.controller.active).toBeUndefined();
     expect(h.timers.size).toBe(0);

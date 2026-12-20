@@ -1,24 +1,12 @@
 import { battleScores, eventScores, revealScores } from "./presentation/event-music";
 import { endingScores } from "./nascent-journey/ending-sound-cues";
-import { foundationMusic, travelMusic, audioUrl } from "./foundation-audio";
+import { foundationMusic, travelMusic, grandScores, audioUrl } from "./foundation-audio";
 // Original file score, loaded after app mount; mute/gesture/visibility gates apply.
-export type MusicCue =
-  | import("./presentation/cinema").CinemaMusic
-  | "last-lamp" | "lost-tide" | "silent-thunder"
-  | "foundation-rise"
-  | "golden-rise"
-  | "nascent-rise"
-  | "home"
-  | "trial"
-  | "journey"
-  | "vista"
-  | "mystery"
-  | keyof typeof eventScores
-  | keyof typeof endingScores
-  | keyof typeof travelMusic
-  | keyof typeof foundationMusic;
-export const musicNames: Record<MusicCue, string> = {
+export type MusicCue = keyof typeof musicNames;
+export const musicNames = {
+  ...grandScores,
   "cloud-prologue": "云门一瞥 · 药舟",
+  "herb-ferry": "听松初雨 · 药乡来客",
   "cinema-coming-of-age": "溪边照影 · 十八岁",
   "cinema-foundation": "尘浮 · 筑基",
   "cinema-golden": "烛倾 · 凝丹",
@@ -105,6 +93,9 @@ export function createLoopPlayer<Cue extends string>(
     ducked = false,
     lastTime = Date.now();
   let failed: Cue | undefined;
+  // A cut releases ownership to the next scene, even if it requests the same
+  // cue. A finished one-shot stays silent until a different cue or a restart.
+  let stopped: "cut" | "finished" | undefined;
   let pauseFade: {
     timer: ReturnType<typeof setInterval>;
     tracks: Map<Voice, { gain: number; position: number }>;
@@ -113,7 +104,7 @@ export function createLoopPlayer<Cue extends string>(
     enabled && unlocked && !hidden && !disposed && volume > 0;
   function start() {
     if (
-      !active() ||
+      !active() || stopped ||
       failed === selected ||
       [...voices].some((v) => v.cue === selected)
     )
@@ -141,6 +132,14 @@ export function createLoopPlayer<Cue extends string>(
       report("配乐暂不能起，请再拨一次声音开关。");
     };
     audio.onerror = fail;
+    if (!audio.loop) audio.onended = () => {
+      if (!voices.has(voice)) return;
+      remove(voice);
+      if (voice.cue === selected) {
+        stopped = "finished";
+        playback(null);
+      }
+    };
     play(voice, fail);
   }
   function play(voice: Voice, fail: () => void) {
@@ -170,6 +169,7 @@ export function createLoopPlayer<Cue extends string>(
     v.audio.volume = 0;
     v.audio.pause();
     v.audio.onerror = null;
+    v.audio.onended = null;
     v.audio.removeAttribute("src");
     v.audio.load();
   }
@@ -216,7 +216,7 @@ export function createLoopPlayer<Cue extends string>(
     const dt = Math.min(0.1, (Date.now() - lastTime) / 1000);
     lastTime = Date.now();
     if (!active()) return;
-    const ready = [...voices].some((v) => v.cue === selected && !v.pending);
+    const ready = !!stopped || [...voices].some((v) => v.cue === selected && !v.pending);
     for (const v of voices) {
       // A loading/resuming voice must not bank gain while its play promise is pending.
       if (v.pending) { v.gain = 0; v.audio.volume = 0; continue; }
@@ -232,8 +232,13 @@ export function createLoopPlayer<Cue extends string>(
   }
   const timer = setInterval(tick, 40);
   return {
+    position(cue: Cue) {
+      if (!active() || cue !== selected) return;
+      for (const voice of voices)
+        if (voice.cue === cue) return voice.audio.currentTime;
+    },
     scene(cue: Cue, restart = false) {
-      if (cue !== selected || restart) {
+      if (cue !== selected || restart || stopped === "cut") {
         // A superseded load has no audible tail. Its late play() completion could
         // otherwise replace the now-playing label after a rapid skip back.
         for (const voice of voices) {
@@ -241,12 +246,25 @@ export function createLoopPlayer<Cue extends string>(
         }
         selected = cue;
         failed = undefined;
+        stopped = undefined;
+        // A quick return can reverse an unfinished fade without another play()
+        // promise. Restore the label only for a voice already playing.
+        if (active() && [...voices].some(v =>
+          v.cue === cue && !v.pending && !v.audio.paused && !v.audio.ended
+        )) {
+          playback(cue);
+          report("");
+          return;
+        }
         start();
       }
     },
     cut(cue: Cue) {
       for (const voice of voices) if (voice.cue === cue) remove(voice);
-      if (selected === cue) playback(null);
+      if (selected === cue) {
+        stopped = "cut";
+        playback(null);
+      }
     },
     settings(on: boolean, level: number) {
       enabled = on;
@@ -312,8 +330,8 @@ export function createMusicPlayer(
     factory,
     report,
     playback,
-    cue => !Object.hasOwn(revealScores, cue) && !Object.hasOwn(travelMusic, cue) && !isFilm(cue) && cue !== "foundation-rise" && cue !== "golden-rise" && cue !== "nascent-rise",
+    cue => !Object.hasOwn(revealScores, cue) && !Object.hasOwn(travelMusic, cue) && !isFilm(cue) && cue !== "grand-first-flight" && cue !== "foundation-rise" && cue !== "golden-rise" && cue !== "nascent-rise",
     cue => isFilm(cue) ? filmLevel : 1,
-    cue => isFilm(cue) || Object.hasOwn(battleScores, cue) || Object.hasOwn(revealScores, cue),
+    cue => isFilm(cue) || cue === "grand-first-flight" || Object.hasOwn(battleScores, cue) || Object.hasOwn(revealScores, cue),
   );
 }

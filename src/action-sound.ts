@@ -197,6 +197,7 @@ function defaultActionSound(
     if (intent.action === "revisit") return "handover";
   }
   if (intent.type === "qiJourney") {
+    if (intent.action === "entry:unload" && before !== after) return "cloth-lift";
     const oldPeople = before.qiJourney.people, newPeople = after.qiJourney.people;
     if ((oldPeople.scoutReward === 'none' && newPeople.scoutReward !== 'none') ||
         (oldPeople.smithReward === 'none' && newPeople.smithReward !== 'none') ||
@@ -346,9 +347,9 @@ function defaultActionSound(
   if (intent.type === "snowCase") return ["trail","pulse"].includes(intent.action) ? "ward-learn" : "handover";
   if (intent.type === "lamp") return intent.action === "learn" ? "ward-learn" : "handover";
   if (intent.type === "revisit") return "handover";
-  return intent.type === "adventure" && intent.action === "inspect"
-    ? "discovery"
-    : "step";
+  if (intent.type === "adventure" && intent.action === "inspect")
+    return before.adventure.step === "ferry" && before !== after ? "wet-wicker" : "discovery";
+  return "step";
 }
 
 // Only a settled advancement triggers a short score. Restoration is not an action.

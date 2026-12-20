@@ -87,12 +87,13 @@ export function gameAudioScene(
   endingStage = false,
   sceneScore?: MusicCue,
 ): { music: MusicCue; ambient: AmbientCue | null } {
-  if (s?.status === "dead") return { music: deathView(s).music, ambient: null };
-  if (s?.status === "complete" && s.nascentJourney.ending.legacy.witnessed) {
+  if (!s) return { music: "grand-theme", ambient: null };
+  if (s.status === "dead") return { music: deathView(s).music, ambient: null };
+  if (s.status === "complete" && s.nascentJourney.ending.legacy.witnessed) {
     const taught = s.nascentJourney.ending.outcome === "teach";
     return { music: taught ? "margin-answered" : "return", ambient: null };
   }
-  if (s?.status === "alive") {
+  if (s.status === "alive") {
     // The opening rescue is fought in place before any journey chapter exists.
     if (s.adventure.rescue) return { music: battleScore(s, "rescue"), ambient: null };
     const owner = combatOwner(s);
@@ -139,10 +140,9 @@ export function gameAudioScene(
         if (s.outerSea.location === "ferry" && sceneScore)
           return { music:sceneScore, ambient:"waterside" };
         if (s.outerSea.location === "home")
-          return {
-            music: "vista",
-            ambient: "wind-chimes",
-          };
+          return s.goldenCore.farShore && !s.outerSea.met
+            ? { music: "grand-ocean", ambient: "open-sea" }
+            : { music: "vista", ambient: "wind-chimes" };
         if (s.outerSea.location === "ruins")
           return {
             music: s.outerSea.cleared === 2 ? "sunken" : s.outerSea.cleared === 1 ? "sealed-depths" : "hollow-stone",
@@ -164,13 +164,16 @@ export function gameAudioScene(
       }
       if (chapter === "conclave") {
         if (s.conclave.location === "court") {
+          if (sceneScore) return { music: sceneScore, ambient: "waterside" };
           const calendar = conclaveCalendar(s);
-          if (calendar.active || !calendar.registrationError)
+          if (calendar.active)
             return { music: "terrace-call", ambient: "waterside" };
+          if (!s.conclave.introduced || (calendar.current && s.month < calendar.current.closeAt))
+            return { music: "grand-assembly", ambient: "waterside" };
         }
         return {
           music: s.conclave.location !== "vault" ? "journey"
-            : s.conclave.depth === 0 ? "hollow-stone" : s.conclave.depth === 1 ? "sealed-depths" : "sunken",
+            : s.conclave.depth === 0 ? "hollow-stone" : s.conclave.depth === 1 ? "grand-ruins" : "sunken",
           ambient: "waterside",
         };
       }
@@ -193,11 +196,11 @@ export function gameAudioScene(
         if (endingStage && ending.outcome === "stay") return { music: "bankside-lesson", ambient: null };
         if (ending.outcome === "teach") return { music: "parting", ambient: null };
         if (ending.outcome === "ascend") return { music: "far-shore", ambient: ending.legacy.landed ? "mountain-wind" : null };
-        if (ending.snapshot) return { music: "frontier", ambient: "mountain-wind" };
+        if (ending.snapshot) return { music: "grand-gate", ambient: "mountain-wind" };
         if (sceneScore && (location === "ferry" || location === "gate"))
           return { music: sceneScore, ambient: "waterside" };
         if (location === "estate") return { music: "return", ambient: "waterside" };
-        if (location === "furnace") return { music: "vista", ambient: "wind-chimes" };
+        if (location === "furnace") return { music: "grand-ruins", ambient: "wind-chimes" };
         if (location === "valley") return { music: "mystery", ambient: "waterside" };
         if (location === "gate") return { music: s.nascentJourney.gate.solved ? "survey" : "mystery", ambient: "waterside" };
         if (location === "steles") return { music: "lamps", ambient: "wind-chimes" };
@@ -206,6 +209,8 @@ export function gameAudioScene(
         if (location === "ferry") return { music: boat.lifted ? "mystery" : "survey", ambient: "waterside" };
         return { music: location === "orchard" ? "return" : "lamps", ambient: "wind-chimes" };
       }
+      if (chapter === "nascent" && sceneScore === "grand-assembly")
+        return { music: sceneScore, ambient: "wind-chimes" };
       if (chapter === "nascent")
         return {
           music:
@@ -217,6 +222,8 @@ export function gameAudioScene(
                 : "lamps",
           ambient: s.realm === 3 && s.nascentSoul.ability !== 'none' ? 'waterside' : 'wind-chimes',
         };
+      if (chapter === "golden" && s.realm === 2 && !s.goldenCore.farShore)
+        return { music: "grand-flight", ambient: "mountain-wind" };
       if (chapter === "golden")
         return {
           music: s.goldenCore.expedition === "path" ? "hollow-stone" : "vista",
@@ -274,10 +281,10 @@ export function gameAudioScene(
         return {
           // The package and the three bells share a backdrop. Follow the decision,
           // then hold one suspense cue from the forest through the gate inspection.
-          music: arrivalActive(s) ? "lamps"
+          music: arrivalActive(s) ? "herb-ferry"
             : step === "forest" || step === "shrine" ? "hollow-stone"
             : step === "home" ? "return" : sceneMusic(name),
-          ambient: step === "ferry" || step === "invitation" ? "waterside"
+          ambient: step === "ferry" ? "ferry-rain" : step === "invitation" ? "waterside"
             : step === "apothecary" ? "rain-shelter" : step === "home" ? "wind-chimes"
             : step === "done" ? null : "mountain-wind",
         };
@@ -290,6 +297,9 @@ export function gameAudioScene(
           ),
           ambient: mistAmbience(s.adventure.mist),
         };
+      if ((chapter === "admission" && s.qiJourney.narrative.initiation.admission === "pledged") ||
+          ((chapter === "admission" || chapter === "rewards") && !s.journey.learning.book))
+        return { music: "grand-mountains", ambient: "wind-chimes" };
       if (["admission", "practice", "rewards"].includes(chapter))
         return {
           music: "home",
@@ -311,7 +321,7 @@ export function gameAudioScene(
     if (s.qiJourney.node > 0) return { music: "mystery", ambient: null };
   }
   return {
-    music: sceneMusic(name, s?.adventure.mist.revisited ?? false),
+    music: sceneMusic(name, s.adventure.mist.revisited),
     ambient: null,
   };
 }

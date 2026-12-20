@@ -2,6 +2,8 @@ import Phaser from "phaser";
 import { openingWeather } from "./opening-weather";
 import { breathDuration, drawFirstBreath } from "./first-breath";
 import { approachFerry, type FerryPhase } from "./ferry-entrance";
+import { ferryArrivalFoot, pouchLiftFrame } from "../initiation/arrival-presentation";
+import { youthDailyAtlas } from "../presentation/practice-motion";
 import { bellPosition, drawBellResonance } from "./apothecary-bell";
 import { createActorMotion } from "../presentation/actor-action/motion";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
@@ -49,6 +51,7 @@ export interface StageHandle {
   skipWalk?(): void;
   skipPerformance?(): void;
   playFirstBreath?(): void;
+  liftPouch?(show: (frame?: ReturnType<typeof pouchLiftFrame>) => void): void;
   lookAtSword?(direction: -1 | 0 | 1): void;
   playFerryEntrance?(report: (phase: FerryPhase) => void): boolean;
   stop?(): void;
@@ -91,6 +94,7 @@ export function mountStage(
   let ferryShadow: Phaser.GameObjects.Ellipse | undefined;
   let entrance: ReturnType<typeof approachFerry> | undefined;
   let actorMoving = false;
+  let lift: ((delta: number) => void) | undefined;
   let shrineHerbs: Phaser.GameObjects.Image | undefined;
   let keyboardArt: Phaser.GameObjects.Image | undefined;
   const sceneProps: Array<Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse> = [];
@@ -235,8 +239,10 @@ export function mountStage(
       this.load.image("hero", config.hero);
       if (config.sceneKey === "ferry" && config.hideSceneProps && !config.reduced)
         this.load.spritesheet("luchi-walk", "/art/scene2d/luchi-walk.png", { frameWidth:384, frameHeight:512 });
-      if (config.sceneKey === "ferry" && config.hideSceneProps && config.heroCharacter === "hero-male-youth")
+      if (config.sceneKey === "ferry" && config.hideSceneProps && config.heroCharacter === "hero-male-youth" && !config.reduced) {
         this.load.image("look-up", characterArt(config.heroCharacter, "awaken"));
+        this.load.spritesheet("pouch-reach", youthDailyAtlas, { frameWidth:512, frameHeight:512 });
+      }
       if(config.sceneKey === "apothecary")this.load.image("wenheng", "/art/characters/wenheng.webp");
       if(config.sceneKey === "apothecary" || config.sceneKey === "shrine") this.load.spritesheet("opening-people", "/art/scene2d/opening-people-v1.png", {frameWidth:627,frameHeight:1254});
       if(config.heroSequence && (config.sceneKey === "apothecary" || config.sceneKey === "shrine")) this.load.spritesheet("hero-sequence",config.heroSequence.url,{frameWidth:config.heroSequence.frameWidth,frameHeight:config.heroSequence.frameHeight});
@@ -356,6 +362,7 @@ export function mountStage(
     }
     update(time: number, delta: number) {
       motion.advance(delta);
+      lift?.(delta);
       if (entrance?.(delta, state.basketSearched && !actorMoving)) {
         entrance = undefined;
         placeActor();
@@ -409,6 +416,7 @@ export function mountStage(
     else game.loop.wake();
   };
   environment = observeActionEnvironment(() => {
+    lift?.(Infinity);
     breathElapsed = breathDuration;
     motion.cancel();
     performance?.skip();
@@ -422,6 +430,7 @@ export function mountStage(
   function stopWalking() { motion.cancel(); }
   function walkTo(x: number, y: number, faceX?: number) {
     if (destroyed || document.hidden) return;
+    lift?.(Infinity);
     performance?.skip();
     const route = floor ? planWalkWithin(floor, {x:position.x / width * 100,y:position.y / height * 100}, {x,y}) : [];
     if (!route.length) return;
@@ -438,6 +447,36 @@ export function mountStage(
       walkTo(point.x / width * 100,point.y / height * 100,x);
     },
     walkTo,
+    liftPouch(show) {
+      if (!actor || !current?.textures.exists("pouch-reach") || environment?.reduced() || document.hidden) return;
+      const foot = ferryArrivalFoot();
+      // A fast click from across the bank must not pull the bundle towards a distant actor.
+      if (Math.abs(position.x / width * 100 - foot.x) > 1 || Math.abs(position.y / height * 100 - foot.y) > 1) return;
+      const hero = actor;
+      const size = hero.displayHeight;
+      // The third daily pose reaches to the ground. Exclude the gathering basket
+      // on the right of its cell and pivot at the planted foot.
+      const kneel = current.add.image(position.x, position.y, "pouch-reach", 2)
+        .setOrigin(.425, .969).setCrop(0, 0, 352, 512)
+        .setScale(size / 461).setDepth(hero.depth);
+      let elapsed = 0;
+      lift = delta => {
+        elapsed += delta;
+        const frame = pouchLiftFrame(elapsed);
+        if (frame.done) {
+          lift = undefined;
+          kneel.destroy();
+          hero.setAlpha(1);
+          show();
+          return;
+        }
+        hero.setAlpha(1 - frame.reach);
+        kneel.setAlpha(frame.reach).setAngle(-9 * frame.lift)
+          .setPosition(position.x + size * (.055 * frame.carry - .015), position.y);
+        show(frame);
+      };
+      lift(0);
+    },
     lookAtSword(direction) {
       if (!actor || motion.snapshot.moving) return;
       if (!direction) {
@@ -460,7 +499,7 @@ export function mountStage(
       return true;
     },
     playFirstBreath(){ if(!config.reduced && !environment?.reduced() && !document.hidden) breathElapsed=0; },
-    skipPerformance(){breathElapsed=breathDuration; performance?.skip();},
+    skipPerformance(){lift?.(Infinity);breathElapsed=breathDuration; performance?.skip();},
     getPosition(){return {x:position.x / width * 100,y:position.y / height * 100};},
     setKeyboardFocus(id) {
       const art = id === "herbs" ? shrineHerbs : id ? people.get(id) : undefined;
@@ -505,6 +544,7 @@ export function mountStage(
     },
     destroy() {
       if (destroyed) return;
+      lift?.(Infinity);
       stopWalking();
       destroyed = true;
       motion.dispose(); environment?.dispose();

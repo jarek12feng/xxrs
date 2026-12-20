@@ -1,7 +1,8 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 // @vitest-environment happy-dom
 import { createApp, h, nextTick, shallowRef } from "vue";
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
+import { styleSoundKey } from "../src/scene2d/combat/style-sound";
 import { dispatch, type Intent } from "../src/core";
 import Learning from "../src/LearningChoices.vue";
 import Practice from "../src/scene2d/FirstPractice.vue";
@@ -186,6 +187,8 @@ it("独立试招直接进入现场，三种招式及退出不修改角色资源�
         onClose: () => exits++,
       }),
   });
+  const audio = { play: vi.fn(), stop: vi.fn() };
+  app.provide(styleSoundKey, audio);
   app.mount(host);
   try {
     expect(host.querySelector(".practice-actors")).not.toBeNull();
@@ -203,11 +206,13 @@ it("独立试招直接进入现场，三种招式及退出不修改角色资源�
     target.click(); await nextTick();
     expect(host.querySelectorAll('.practice-moves button')).toHaveLength(3);
     expect(host.querySelector('.practice-moves [aria-pressed="true"], .practice-trace, .exchange-reading')).toBeNull();
-    for (const label of ["守势", "反击", "辨影"]) {
+    expect(audio.play).not.toHaveBeenCalled();
+    for (const [label, cue] of [["守势", "guard"], ["反击", "strike"], ["辨影", "discern"]] as const) {
       const button = [...host.querySelectorAll<HTMLButtonElement>(".practice-moves button")]
         .find(item => item.textContent?.trim() === label)!;
       button.click();
       await nextTick();
+      expect(audio.play).toHaveBeenLastCalledWith(cue);
       expect(host.querySelector('[role="status"]')?.textContent).toContain("→");
       const counter = button.textContent?.trim() === "反击";
       expect(host.textContent?.includes("炉房替人打第一把听松灵剑")).toBe(counter);
@@ -216,6 +221,7 @@ it("独立试招直接进入现场，三种招式及退出不修改角色资源�
       target.click(); await nextTick();
       expect(host.querySelector('.practice-moves [aria-pressed="true"]')?.textContent?.trim()).toBe(button.textContent?.trim());
     }
+    expect(audio.play).toHaveBeenCalledTimes(3);
     expect(JSON.stringify(game)).toBe(before);
     host.querySelector<HTMLButtonElement>(".practice-exit")!.click();
     await nextTick();
@@ -223,6 +229,27 @@ it("独立试招直接进入现场，三种招式及退出不修改角色资源�
   } finally {
     app.unmount();
   }
+  expect(audio.stop).toHaveBeenCalled();
+});
+it("辨影动作收招后保留尾音，离开药坪时停止", async () => {
+  const game = dispatch(rescued(), { type: "learning", choice: "breath", equip: true, id: "practice-tail" });
+  const host = document.createElement("div");
+  const app = createApp(Practice, { game, busy: false, standalone: true });
+  const audio = { play: vi.fn(), stop: vi.fn() };
+  app.provide(styleSoundKey, audio);
+  vi.useFakeTimers();
+  try {
+    app.mount(host);
+    host.querySelectorAll<HTMLButtonElement>(".practice-moves button")[2]!.click();
+    expect(audio.play).toHaveBeenCalledWith("discern");
+    await vi.advanceTimersByTimeAsync(700);
+    expect(host.querySelector(".practice-trace")).toBeNull();
+    expect(audio.stop).not.toHaveBeenCalled();
+  } finally {
+    app.unmount();
+    vi.useRealTimers();
+  }
+  expect(audio.stop).toHaveBeenCalledOnce();
 });
 it("独立试招在busy状态不能启动招式", async () => {
   const game = dispatch(rescued(), {

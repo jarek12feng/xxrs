@@ -1,0 +1,109 @@
+// @vitest-environment happy-dom
+import { afterEach, expect, it, vi } from "vitest";
+import { createApp, h, nextTick } from "vue";
+import { films, provideCinema } from "../src/presentation/cinema";
+import CinemaScreen from "../src/presentation/CinemaScreen.vue";
+import { provideRevealMusic } from "../src/presentation/reveal-music";
+import ActionFeedback from "../src/ActionFeedback.vue";
+import type { ActionReceipt } from "../src/action-feedback";
+
+vi.mock("../src/presentation/prepare-film", () => ({ prepareFilm: async () => () => {} }));
+afterEach(() => vi.unstubAllGlobals());
+
+it.each([
+  ["foundation", "cinema-grand-foundation", "grand-realm"],
+  ["golden", "cinema-grand-elixir", "grand-golden"],
+] as const)("%s 演出结束后仅在查看所得时接续长曲", async (kind, filmScore, resultScore) => {
+  let cinema!: ReturnType<typeof provideCinema>;
+  let music!: ReturnType<typeof provideRevealMusic>;
+  const receipt: ActionReceipt = {
+    title: "出关", ritual: "break", changes: [], notes: [], cost: "", next: "", months: 1, tone: "success",
+    milestone: { kind, title: "出关", hero: "standing", seated: "seated", beats: ["凝神", "叩关", "出关"] },
+  };
+  const app = createApp({ setup() {
+    cinema = provideCinema(vi.fn());
+    music = provideRevealMusic(vi.fn());
+    return () => h(ActionFeedback, { receipt, expanded: true });
+  } });
+  const host = document.body.appendChild(document.createElement("div"));
+  try {
+    app.mount(host);
+    cinema.ready();
+    expect(cinema.score.value).toBe(filmScore);
+    expect(music.value).toBeUndefined();
+    cinema.finish();
+    await nextTick();
+    expect(music.value).toBe(resultScore);
+  } finally { app.unmount(); host.remove(); }
+  expect(music.value).toBeUndefined();
+});
+
+it.each([true, false])("首帧等待解码有上限，音频能否启动 %s", async starts => {
+  let frame!: FrameRequestCallback;
+  vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => { frame = fn; return 1; });
+  let position = 0;
+  const cue = vi.fn(), done = vi.fn();
+  const app = createApp({ setup() {
+    const cinema = provideCinema(vi.fn(), () => position);
+    cinema.show({ kind: "ascend" }, done);
+    return () => cinema.active.value && h(CinemaScreen, {
+      film: cinema.active.value, gender: "male", onReady: cinema.ready, onFinish: cinema.finish, onCue: cue,
+    });
+  } });
+  const host = document.body.appendChild(document.createElement("div"));
+  try {
+    app.mount(host);
+    await vi.dynamicImportSettled();
+    frame(10); frame(310);
+    if (starts) position = .02;
+    frame(330);
+    frame(5010);
+    expect(cue).not.toHaveBeenCalled();
+    frame(5620);
+    expect(cue).toHaveBeenCalledWith("stone-echo");
+    frame(30620);
+    expect(done).toHaveBeenCalledOnce();
+  } finally { app.unmount(); host.remove(); }
+});
+
+it.each([
+  ["opening", "opening", "boat-dock"],
+  ["foundation", "foundation", "breakthrough"],
+  ["golden", "elixir", "golden-breakthrough"],
+  ["nascent", "nascent", "nascent-breakthrough"],
+  ["cloudWall", "ocean", "cloud-touchdown"],
+  ["well", "well", "sluice-knock"],
+  ["gate", "gate", "stone-echo"],
+  ["ascend", "ascend", "water-drop"],
+] as const)("%s 从首帧启用定长配乐，保留现场音效，随末帧停止", async (kind, cut, effect) => {
+  let frame!: FrameRequestCallback;
+  vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => { frame = fn; return 1; });
+  const stop = vi.fn(), cue = vi.fn(), done = vi.fn();
+  let cinema!: ReturnType<typeof provideCinema>;
+  const app = createApp({ setup() {
+    cinema = provideCinema(stop);
+    cinema.show({ kind }, done);
+    return () => cinema.active.value && h(CinemaScreen, {
+      film: cinema.active.value, gender: "male", onReady: cinema.ready, onFinish: cinema.finish, onCue: cue,
+    });
+  } });
+  const host = document.body.appendChild(document.createElement("div"));
+  try {
+    app.mount(host);
+    expect(cinema.score.value).toBeUndefined();
+    await vi.dynamicImportSettled();
+    const music = "cinema-grand-" + cut;
+    expect(cinema.score.value).toBe(music);
+    frame(10);
+    const end = 10 + films[kind].seconds * 1000;
+    frame(end - 50);
+    expect(cue).toHaveBeenCalledWith(effect);
+    expect(stop).not.toHaveBeenCalled();
+    frame(end + 10);
+    await nextTick();
+    expect(stop).toHaveBeenCalledExactlyOnceWith(music);
+    expect(done).toHaveBeenCalledOnce();
+    expect(cinema.score.value).toBeUndefined();
+    expect(host.querySelector("dialog")).toBeNull();
+  } finally { app.unmount(); host.remove(); }
+});

@@ -22,8 +22,8 @@ function act(action:InitiationAction){emit('act',{type:'qiJourney',action});}
     </template>
     <template v-else-if="!uphill">
       <p>你解开阿禾绣的旧药囊。引荐纸压在囊底，是温蘅亲手折的。</p>
-      <p>上回运药遇险，随行的老药师教你数息定神。后来温蘅把一株灵草藏进药堆，你才数到三，便指了出来。</p>
-      <p>“隔着两层布，你也能觉出它的灵气？”她把这张纸递给你，“想学的话，就来听松山药庐找我。”</p>
+      <p>上回运药，温蘅把一株灵草藏进药堆。你照老药师教的法子数了三息，便指了出来。</p>
+      <p>“隔着两层布，你也能觉出灵气？”她递来这张纸，“想学，就来听松山药庐找我。”</p>
       <div v-if="n.arrival === 'unloaded'" class="arrival-actions">
         <button :disabled="busy" @click="act('entry:steady')">放缓呼吸，试着辨认包里的灵草</button>
       </div>

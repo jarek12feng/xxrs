@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { ferryPouchArt, ferryPouchPoint } from "./arrival-presentation";
+import { ferryPouchArt, ferryPouchPoint, type pouchLiftFrame } from "./arrival-presentation";
 
-const props = defineProps<{ landed: boolean; label: string; selected: boolean; disabled: boolean }>();
+const props = defineProps<{ landed: boolean; label: string; selected: boolean; disabled: boolean; lift?: ReturnType<typeof pouchLiftFrame> }>();
 const emit = defineEmits<{ inspect: [] }>();
 const position = computed(() => {
-  const { x, y } = ferryPouchPoint(props.landed);
-  return { left: `${x}%`, top: `${y}%` };
+  const { x, y } = props.lift ?? ferryPouchPoint(props.landed);
+  return { left: `${x}%`, top: `${y}%`, "--lift": props.lift?.lift ?? 0 };
 });
 </script>
 
@@ -23,7 +23,7 @@ const position = computed(() => {
     @click="emit('inspect')"
   >
     <img :src="ferryPouchArt" width="384" height="223" alt="" draggable="false" />
-    <span v-if="!selected" class="pouch-label">{{ label }}</span>
+    <span v-if="!selected && !lift" class="pouch-label">{{ label }}</span>
   </button>
 </template>
 
@@ -39,16 +39,29 @@ const position = computed(() => {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  transition: left 420ms ease-in-out, top 420ms ease-in-out;
 }
 .arrival-pouch img {
   display: block;
   width: 100%;
   height: auto;
+  transform-origin: 50% 28%;
+  transform: rotate(calc(var(--lift) * -5deg));
   filter: drop-shadow(0 4px 3px #142019ba);
   pointer-events: none;
 }
 .arrival-pouch:disabled { opacity: 1; }
+@media (prefers-reduced-motion:no-preference) {
+  .arrival-pouch[data-pouch-state="landed"][aria-pressed="false"]::before {
+    content:""; position:absolute; inset:auto 68% 8% auto; width:58%; height:18%;
+    border-radius:50%; border:1px solid #e0f7efb8; pointer-events:none;
+    animation:wet-stone 2.7s ease-out infinite;
+  }
+  @keyframes wet-stone {
+    0%,24% { transform:scale(.08); opacity:0; }
+    32% { opacity:.88; }
+    79%,100% { transform:scale(1.5); opacity:0; }
+  }
+}
 .arrival-pouch:is(:hover, :focus-visible) img {
   filter: brightness(1.12) drop-shadow(0 4px 4px #142019ba);
 }
@@ -63,8 +76,5 @@ const position = computed(() => {
   border-bottom: 1px solid #bca16b;
   font-size: 12px;
   white-space: nowrap;
-}
-@media (prefers-reduced-motion: reduce) {
-  .arrival-pouch { transition: none; }
 }
 </style>

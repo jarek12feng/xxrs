@@ -1,10 +1,10 @@
 import { inject, onBeforeUnmount, watch, type InjectionKey, type Ref } from "vue";
-import type { ArtContext, CombatArt } from "../../combat";
+import type { ArtContext, CombatArt, Move } from "../../combat";
 import type { CombatBeat } from "./sequence";
 import type { styleSoundCues } from "../../presentation/style-sound-cues";
 
 export const styleSoundKey: InjectionKey<{
-  play: (cue: keyof typeof styleSoundCues) => void;
+  play: (cue: Move | keyof typeof styleSoundCues) => void;
   stop: () => void;
 }> = Symbol("styleSound");
 

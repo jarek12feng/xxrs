@@ -4,6 +4,7 @@ import FieldSign from "../field-signs/FieldSign.vue";
 import ForestClueLayer from "./ForestClueLayer.vue";
 import FerryBasket from "./FerryBasket.vue";
 import FerryExchange from "./FerryExchange.vue";
+import MedicineStove from "./MedicineStove.vue";
 import ShrineLetter from "./ShrineLetter.vue";
 import WoodenArrow from "../presentation/WoodenArrow.vue";
 import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
@@ -30,7 +31,7 @@ import {
 import { characterArt, heroArt, heroWalkSheet, heroActionSheet } from "../presentation/art";
 import ArrivalChoices from '../initiation/ArrivalChoices.vue';
 import ArrivalPouch from "../initiation/ArrivalPouch.vue";
-import { ferryArrivalFoot, ferryPouchPoint } from "../initiation/arrival-presentation";
+import { ferryArrivalFoot, ferryPouchPoint, type pouchLiftFrame } from "../initiation/arrival-presentation";
 import { arrivalActive, hasCultivationKit } from '../initiation/rules';
 import { traces } from "../qi-journey/traces";
 import QiOrigin from "../qi-journey/QiOrigin.vue";
@@ -47,7 +48,10 @@ const props = defineProps<{ game: State; busy: boolean }>();
 const traceSounds: Record<string, import("../sound-cues").SoundCue> = {
   wake: "water-drop", ash: "study", moss: "stone-echo", mortar: "stone-echo",
 };
-const emit = defineEmits<{ sound: [cue: import("../sound-cues").SoundCue]; act: [intent: Intent]; cultivate: []; finishing: [active: boolean] }>();
+const emit = defineEmits<{
+  sound: [cue: import("../sound-cues").SoundCue]; stopSound: [cue: import("../sound-cues").SoundCue];
+  conversation: [active: boolean]; act: [intent: Intent]; cultivate: []; finishing: [active: boolean];
+}>();
 const { finish: rescueFinish, aftermath: rescueAftermath, skip: skipRescue, submit: submitRescue } = useRescueBattleField(
   () => props.game, active => emit("finishing", active),
 );
@@ -73,6 +77,7 @@ const heroImage = computed(() => characterArt(heroArt(props.game)));
 const opening = computed(() => openingScene(visibleAdventure.value));
 const arrivalRevealed = ref(false);
 const swordPassed = ref(false);
+const liftingPouch = ref<ReturnType<typeof pouchLiftFrame>>();
 const ferryPhase = ref<FerryPhase>("landed");
 const manualExchange = ref(false);
 const askingBoatman = computed(() => ["bells", "path", "call", "answer"].includes(ferryPhase.value));
@@ -81,7 +86,8 @@ const ferryTalking = computed(() => ferryPhase.value !== "landed" &&
   (ferryPhase.value !== "waiting" || props.game.adventure.clue));
 function followSword(direction: -1 | 0 | 1) {
   if (!direction) swordPassed.value = false;
-  if (direction === -1 && !document.hidden) emit("sound", "sword-parry");
+  if (direction === 1 && !document.hidden) emit("sound", "sword-passing");
+  if (!direction) emit("stopSound", "sword-passing");
   stage?.lookAtSword?.(direction);
 }
 const scene = computed(() => {
@@ -93,7 +99,7 @@ const scene = computed(() => {
     return { ...scene, objects: scene.objects.map(o => o.id === "luchi"
       ? { ...o, name: "背剑青年", speaker: "背剑青年", foot: { x:38, y:60 } } : o) };
   if (!arriving.value) return scene;
-  const lead = pouchOnLanding.value ? "船靠岸了，先安顿好脚边的药包。" :
+  const lead = pouchOnLanding.value ? "雨水漫过石缝，快浸到脚边的药包了。" :
     firstBreath.value ? "第三息，指尖一凉。灵草就在包角。" :
       "药包搁稳了。囊口露出一角纸，是温蘅的笔迹。";
   const objects = scene.objects.filter(o => o.id === "origin");
@@ -133,6 +139,7 @@ const firstMeetingLines = computed(() => props.game.adventure.result === ferryRe
 const notesOpen = ref(false);
 const walking = ref(false);
 const performance = ref("");
+const preparingMedicine = computed(() => !!performance.value && scene.value.key === "apothecary" && props.game.adventure.method === "medicine");
 const resultOpen = ref(false);
 const target = computed(() =>
   scene.value.objects.find((o) => o.id === selected.value),
@@ -146,6 +153,15 @@ const pharmacyConversation = computed(() => shrineCord.value || (scene.value.key
 const conversation = computed(() => firstMeeting.value || pharmacyConversation.value ||
   target.value?.id === "uphill" || (target.value?.kind === "person" && target.value.options.length > 0));
 const speechOnly = computed(() => !conversation.value && target.value?.kind === "person" && !!target.value.speech);
+const ferryDialogue = computed(() => scene.value.key === "ferry" &&
+  (conversation.value || ["call", "answer", "notice"].includes(ferryPhase.value)));
+watch(ferryDialogue, active => emit("conversation", active));
+watch(ferryPhase, (phase, previous) => {
+  if (previous === "path") emit("stopSound", "quay-steps");
+  if (document.hidden) return;
+  if (phase === "path") emit("sound", "quay-steps");
+  if (phase === "notice") emit("sound", "water-drop");
+});
 const interactionStyle = computed(() => {
   if (target.value?.id === "origin") return pouchAnchor.value;
   if (!conversation.value || target.value?.kind !== "person") return;
@@ -229,7 +245,7 @@ async function boot(preservePosition = false) {
       host.value,
       {
         sceneKey: s.key,
-        entry: retainedPosition ?? entry ?? (arriving.value ? ferryArrivalFoot(pouchOnLanding.value) : undefined),
+        entry: retainedPosition ?? entry ?? (arriving.value ? ferryArrivalFoot() : undefined),
         prepared: props.game.adventure.ready,
         method: props.game.adventure.method,
         rescued: props.game.adventure.step === "home",
@@ -349,8 +365,7 @@ watch(arrivalPhase, async (phase, before) => {
     }
   } else if (before === "landed" && phase === "unloaded") {
     swordPassed.value = !document.hidden;
-    const foot = ferryArrivalFoot(false);
-    stage?.walkTo?.(foot.x, foot.y, ferryPouchPoint(false).x);
+    if (swordPassed.value) stage?.liftPouch?.(frame => { liftingPouch.value = frame; });
   }
   await nextTick();
   const next = firstBreath.value ? "uphill" : "origin";
@@ -463,6 +478,9 @@ function sceneKeydown(event: KeyboardEvent) {
   }
 }
 onBeforeUnmount(() => {
+  if (ferryDialogue.value) emit("conversation", false);
+  if (swordPassed.value) emit("stopSound", "sword-passing");
+  if (ferryPhase.value === "path") emit("stopSound", "quay-steps");
   window.removeEventListener("keydown", sceneKeydown, true);
   resizeObserver?.disconnect();
   clearTimeout(resizeTimer);
@@ -494,6 +512,8 @@ function select(id: string) {
     return;
   }
   const changed = selected.value !== id;
+  if (changed && id === "origin" && arriving.value && arrivalPhase.value === "unloaded")
+    emit("sound", "manuscript-fold");
   if (changed) resultOpen.value = false;
   selected.value = id;
   if (changed && target.value?.hiddenTrace && traceSounds[id]) emit("sound", traceSounds[id]);
@@ -517,7 +537,7 @@ function approachSelected() {
   stage?.focus?.(o.id);
   if (o.id === "uphill") return;
   if (o.id === "origin") {
-    const foot = ferryArrivalFoot(pouchOnLanding.value);
+    const foot = ferryArrivalFoot();
     stage?.walkTo?.(foot.x, foot.y, ferryPouchPoint(pouchOnLanding.value).x);
   } else if (o.id === "ward" && bellLayout.value) stage?.move(bellLayout.value.xPercent, o.y);
   else if (o.id === "gate" && host.value?.clientWidth) {
@@ -537,7 +557,7 @@ function act(action: AdventureAction) {
 }
 </script>
 <template>
-  <section ref="root" class="opening-stage" :class="{ 'arrival-revealed': arrivalRevealed }" tabindex="0" aria-label="寻人主线" aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight">
+  <section ref="root" class="opening-stage" :class="{ 'arrival-revealed': arrivalRevealed, 'ferry-bank': scene.key === 'ferry' }" tabindex="0" aria-label="寻人主线" aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight">
     <RescueCombat v-if="rescueVisible" :game="game" :busy="busy" :terminal="rescueFrame?.snapshot" :terminal-art="rescueFrame?.art" @act="rescueAction" @skip="skipRescue" />
     <div
       class="stage-world"
@@ -551,12 +571,12 @@ function act(action: AdventureAction) {
         v-if="(arriving || askingBoatman) && !ready"
         class="arrival-standin"
         :src="heroImage"
-        :style="{ left: ferryArrivalFoot(pouchOnLanding).x + '%', top: ferryArrivalFoot(pouchOnLanding).y + '%' }"
+        :style="{ left: ferryArrivalFoot().x + '%', top: ferryArrivalFoot().y + '%' }"
         alt=""
         draggable="false"
       />
       <div class="stage-shade" aria-hidden="true"></div>
-      <PassingSword v-if="swordPassed && scene.key==='ferry'" @gaze="followSword" />
+      <PassingSword v-if="swordPassed && !liftingPouch && scene.key==='ferry'" @gaze="followSword" />
       <FerryExchange v-if="scene.key === 'ferry'" :phase="ferryPhase" :manual="manualExchange" @advance="continueExchange" />
       <FieldSign v-if="!rescueVisible && !notesOpen && !performance && !arriving && ferryPhase === 'landed'" scene="opening" :game="game" :busy="locked"
         @inspect="selected=''; stage?.skipWalk?.()" @act="emit('act',$event)" />
@@ -565,6 +585,7 @@ function act(action: AdventureAction) {
           <ArrivalPouch
             v-if="o.id === 'origin'"
             :landed="pouchOnLanding"
+            :lift="liftingPouch"
             :label="arriving ? pouchLabel : o.name"
             :selected="selected === o.id"
             :disabled="locked"
@@ -605,12 +626,13 @@ function act(action: AdventureAction) {
         </template>
       </component>
     </div>
-    <div v-if="performance && target?.id === 'ward' && game.adventure.method === 'ward'" class="bell-caption" role="status" :style="bellLayout?.caption">{{ performance }}</div>
+    <MedicineStove v-if="preparingMedicine" :step="performance" />
+    <div v-else-if="performance && target?.id === 'ward' && game.adventure.method === 'ward'" class="bell-caption" role="status" :style="bellLayout?.caption">{{ performance }}</div>
     <div v-else-if="performance" class="performance-caption" role="status"><span>{{performance}}</span><button @click="stage?.skipPerformance?.()">跳过演出</button></div>
     <header v-if="!rescueVisible" class="scene-heading">
       <span v-if="!arriving">听松山</span>
       <h2>{{ scene.title }}</h2>
-      <p v-if="arriving && !target && !swordPassed" class="arrival-lead" role="status">{{ scene.lead }}</p>
+      <p v-if="arriving && !target && !swordPassed" :key="arrivalPhase" class="arrival-lead" role="status">{{ scene.lead }}</p>
       <button
         v-if="!arriving && !ferryTalking && !performance"
         class="notes-toggle"
@@ -636,6 +658,7 @@ function act(action: AdventureAction) {
     </DialoguePanel>
     <div
       v-show="!performance && !rescueVisible && !speechOnly"
+      :key="target?.id"
       ref="interaction"
       class="stage-interaction"
       :style="interactionStyle"
@@ -826,6 +849,7 @@ function act(action: AdventureAction) {
   background-size: cover;
   background-position: center;
 }
+.stage-world:has(.passing) :deep(.pouch-label) { opacity:0; }
 .arrival-standin {
   position: absolute;
   height: min(19.6vw, 31vh);
@@ -1331,6 +1355,22 @@ button:disabled {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* Replay on a new target, but keep the bubble still when only the reply changes. */
+  .opening-stage > .stage-interaction:is(.has-target, .conversation-dock),
+  .opening-stage > .scene-objective,
+  .opening-stage > .scene-notes,
+  .opening-stage .arrival-lead,
+  .opening-stage :deep(.ferry-exchange p) {
+    animation:bank-reveal .46s cubic-bezier(.37,0,.28,1) both;
+  }
+  .opening-stage > .stage-interaction.has-target > div {
+    animation:bank-ink .36s .08s ease-out backwards;
+  }
+  @keyframes bank-reveal {
+    from { opacity:0; translate:0 5px; }
+    to { opacity:1; translate:0 0; }
+  }
+  @keyframes bank-ink { from { opacity:0; } }
   .arrival-revealed [data-object="basket"] { animation:arrival-clue-in .22s ease-out both; }
   @keyframes arrival-clue-in { from { opacity:0; } to { opacity:1; } }
 }

@@ -347,7 +347,8 @@ it.each(["键盘", "按钮", "资源超时"])("云门一瞥只在建角落盘后
   expect(document.querySelector(".cloud-prologue")).toBeNull();
   button("踏入仙途").click();
   await flush();
-  expect(document.querySelector(".cloud-prologue")).toBeTruthy();
+  const opening = document.querySelector('.cloud-prologue[aria-busy="true"]');
+  expect(opening?.querySelector('[role="status"]')?.textContent).toContain("云门一瞥");
   expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(true);
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "c", bubbles: true }));
   if (method === "键盘") document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -355,6 +356,18 @@ it.each(["键盘", "按钮", "资源超时"])("云门一瞥只在建角落盘后
   if (method === "资源超时") await vi.advanceTimersByTimeAsync(5000);
   await flush();
   expect(document.querySelector(".cloud-prologue, [role=dialog]")).toBeNull();
+  expect(document.querySelector(".arrival-verse")?.textContent).toContain("听松宗");
+  expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(true);
+  if (method === "按钮") {
+    button("药乡").click();
+    await flush();
+    expect(document.querySelector(".arrival-verse")?.textContent).toContain("十四岁");
+    button("十四岁").click();
+  } else if (method === "键盘") {
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  } else await vi.advanceTimersByTimeAsync(15000);
+  await flush();
+  expect(document.querySelector(".arrival-verse")).toBeNull();
   expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(false);
   expect(document.activeElement?.getAttribute("data-object")).toBe("origin");
   expect(save).toHaveBeenCalledTimes(2);
@@ -363,6 +376,7 @@ it.each(["键盘", "按钮", "资源超时"])("云门一瞥只在建角落盘后
   app.unmount();
   await mount(fresh);
   expect(document.querySelector(".cloud-prologue")).toBeNull();
+  expect(document.querySelector(".arrival-verse")).toBeNull();
 });
 
 it("减少动态效果时保留云门文字并直接靠岸", async () => {
@@ -380,6 +394,10 @@ it("减少动态效果时保留云门文字并直接靠岸", async () => {
     await flush();
     expect(document.querySelector(".cloud-prologue")).toBeNull();
     expect(document.querySelector(".arrival-pouch")).toBeTruthy();
+    expect(document.querySelector(".arrival-verse")?.textContent).toContain("十四岁");
+    button("十四岁").click();
+    await flush();
+    expect(document.querySelector(".arrival-verse")).toBeNull();
   } finally { stub.mockRestore(); }
 });
 

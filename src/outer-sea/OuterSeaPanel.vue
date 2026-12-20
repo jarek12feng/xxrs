@@ -222,13 +222,19 @@ function send(action: SeaAction) {
 
 // The selected object is presentation state; opening it never dispatches a command.
 const selected = ref(o.value.location === "ferry" && props.entryPerson ? "friends" : "");
-useSceneScore(() => !storyOpen.value && !reunionOpen.value && !o.value.duel && agendaHere.value &&
-  (!selected.value || selected.value === "tide-survey") ? {
-  chapter: "sea",
-  music: agendaEncounter.value === "waiting" ? "survey"
-    : props.game.suAgenda?.result?.outcome === "alone" ? "one-brush" : "two-brushes",
-  dialogue: selected.value === "tide-survey",
-} : undefined);
+useSceneScore(() => {
+  if (storyOpen.value || reunionOpen.value || o.value.duel) return;
+  // The saved preparation releases the berth before the last boat crosses.
+  if (fleet.frame.value || (selected.value === "path" && fleetAtQuay(props.game)))
+    return { chapter: "sea", music: "grand-ocean", dialogue: false };
+  if (!agendaHere.value || (selected.value && selected.value !== "tide-survey")) return;
+  return {
+    chapter: "sea",
+    music: agendaEncounter.value === "waiting" ? "survey"
+      : props.game.suAgenda?.result?.outcome === "alone" ? "one-brush" : "two-brushes",
+    dialogue: selected.value === "tide-survey",
+  };
+});
 const speaking = ref<"gu" | "ye">(props.entryPerson ?? "gu");
 watch([selected, speaking], () => {
   sounding.value = false;

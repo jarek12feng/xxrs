@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { styleSoundKey } from "./combat/style-sound";
 import NarrativeStage, { type SceneHotspot } from "./NarrativeStage.vue";
 import type { State } from "../core";
 import { techniques } from "../core";
@@ -43,7 +44,10 @@ function beginPair() {
 }
 const pair = computed(() => props.game.realm ? null : practicePair(props.game));
 watch(selected, () => { paired.value = false; dispersed.value = false; });
-const playback=useActorPlayback<Move>();
+const audio = inject(styleSoundKey, null);
+const playback = useActorPlayback<Move>();
+// A cue can outlast the pose. The combat channel replaces it on the next move.
+onBeforeUnmount(() => { if (stroke.value) audio?.stop(); });
 const appearance=computed(()=>actorAppearance(heroArt(props.game),playback.frame.value==='strike'?'attack':playback.frame.value?'guard':'idle',1));
 const borrowedHerb = ref(false);
 const practiceMoves = ref<HTMLElement>();
@@ -54,6 +58,7 @@ function practice(id: Move, borrow = borrowedHerb.value) {
   stroke.value++;
   // Reduced motion skips the lunge but still holds the chosen pose long enough to read.
   playback.play([{value:id,durationMs:650}],[{value:id,durationMs:1200}]);
+  if (playback.frame.value) audio?.play(borrowedHerb.value ? "spring-return" : id);
 }
 
 async function borrowForFirstGuard() {
@@ -135,7 +140,7 @@ const swordOffer = computed(() => {
           <span>季衡</span>
         </button>
         <img
-          :key="stroke" :src="appearance.src" :style="{transform:`scaleX(${appearance.flipX ? -1 : 1})`}"
+          :key="`stroke-${stroke}`" :src="appearance.src" :style="{transform:`scaleX(${appearance.flipX ? -1 : 1})`}"
           alt="主角试演所学功法"
         />
         <span v-if="paired" class="practice-cart" :class="{ scattered }" aria-hidden="true"><img src="/art/escort/cart.webp" alt="" /><img src="/art/items/herbs.webp" alt="" /></span>
