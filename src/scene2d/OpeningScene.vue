@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PassingSword from "../field-signs/PassingSword.vue";
+import type { SwordGaze } from "../field-signs/sword-flight";
 import FieldSign from "../field-signs/FieldSign.vue";
 import ForestClueLayer from "./ForestClueLayer.vue";
 import FerryBasket from "./FerryBasket.vue";
@@ -84,11 +85,17 @@ const askingBoatman = computed(() => ["bells", "path", "call", "answer"].include
 // After inspection the guide is still at the boat until the player reaches the basket.
 const ferryTalking = computed(() => ferryPhase.value !== "landed" &&
   (ferryPhase.value !== "waiting" || props.game.adventure.clue));
-function followSword(direction: -1 | 0 | 1) {
-  if (!direction) swordPassed.value = false;
-  if (direction === 1 && !document.hidden) emit("sound", "sword-passing");
-  if (!direction) emit("stopSound", "sword-passing");
-  stage?.lookAtSword?.(direction);
+let swordGaze: SwordGaze | undefined;
+function followSword(gaze: SwordGaze) {
+  swordGaze = gaze;
+  stage?.lookAtSword?.(gaze);
+}
+function finishSword() {
+  if (!swordPassed.value) return;
+  swordPassed.value = false;
+  swordGaze = undefined;
+  stage?.lookAtSword?.();
+  emit("stopSound", "sword-passing");
 }
 const scene = computed(() => {
   const scene = opening.value;
@@ -99,15 +106,12 @@ const scene = computed(() => {
     return { ...scene, objects: scene.objects.map(o => o.id === "luchi"
       ? { ...o, name: "背剑青年", speaker: "背剑青年", foot: { x:38, y:60 } } : o) };
   if (!arriving.value) return scene;
-  const lead = pouchOnLanding.value ? "雨水漫过石缝，快浸到脚边的药包了。" :
-    firstBreath.value ? "第三息，指尖一凉。灵草就在包角。" :
-      "药包搁稳了。囊口露出一角纸，是温蘅的笔迹。";
   const objects = scene.objects.filter(o => o.id === "origin");
   if (firstBreath.value) objects.push({
     id: "uphill", kind: "exit", name: "望向山门", x: 65, y: 42,
     detail: "", actions: [], options: [],
   });
-  return { ...scene, title:"初到听松", lead, objects };
+  return { ...scene, title:"初到听松", objects };
 });
 const locked = computed(
   () =>
@@ -270,6 +274,7 @@ async function boot(preservePosition = false) {
         if (ticket === revision) {
           personBounds.value = bounds;
           ready.value = true;
+          if (swordGaze) stage?.lookAtSword?.(swordGaze);
           stage?.settle(scene.value.calm);
           syncScene();
           showKeyboardFocus(document.activeElement);
@@ -307,7 +312,7 @@ onMounted(() => {
 watch(
   () => scene.value.key,
   async (now, before) => {
-    swordPassed.value = false;
+    finishSword();
     ferryPhase.value = "landed";
     manualExchange.value = false;
     meetingTurn.value = "name";
@@ -461,15 +466,16 @@ function sceneKeydown(event: KeyboardEvent) {
   const direction = motion[event.key];
   // Ground must own focus. Never steal typing or menu/choice navigation.
   if (direction && document.activeElement === root.value && !askingBoatman.value && !locked.value && !root.value?.closest('[inert]')) {
-    event.preventDefault(); event.stopPropagation(); selected.value=''; stage?.nudge?.(...direction); return;
+    event.preventDefault(); event.stopPropagation(); finishSword(); selected.value=''; stage?.nudge?.(...direction); return;
   }
   if (
     !root.value?.closest("[inert]") &&
     event.key === "Escape" &&
-    (selected.value || notesOpen.value || resultOpen.value || walking.value || performance.value)
+    (selected.value || notesOpen.value || resultOpen.value || walking.value || performance.value || swordPassed.value)
   ) {
     event.stopPropagation();
     event.preventDefault();
+    finishSword();
     stage?.skipPerformance?.();
     stage?.stop?.();
     closeInteraction();
@@ -479,7 +485,7 @@ function sceneKeydown(event: KeyboardEvent) {
 }
 onBeforeUnmount(() => {
   if (ferryDialogue.value) emit("conversation", false);
-  if (swordPassed.value) emit("stopSound", "sword-passing");
+  finishSword();
   if (ferryPhase.value === "path") emit("stopSound", "quay-steps");
   window.removeEventListener("keydown", sceneKeydown, true);
   resizeObserver?.disconnect();
@@ -493,13 +499,14 @@ function walkGround(event: PointerEvent) {
   if (locked.value || askingBoatman.value || event.button !== 0 || (event.target as HTMLElement).closest('button')) return;
   const bounds=(event.currentTarget as HTMLElement).getBoundingClientRect();
   if(!bounds.width || !bounds.height) return;
+  finishSword();
   selected.value='';notesOpen.value=false;root.value?.focus({preventScroll:true});
   stage?.walkTo?.((event.clientX-bounds.left)/bounds.width*100,(event.clientY-bounds.top)/bounds.height*100);
 }
 watch(locked, (value) => { if(value) {stage?.stop?.();stage?.skipPerformance?.();} });
 function select(id: string) {
   if (locked.value) return;
-  if (swordPassed.value) followSword(0);
+  finishSword();
   notesOpen.value = false;
   stage?.skipPerformance?.();
   if (besideBasket.value && (id === "luchi" || id === "exit")) {
@@ -576,7 +583,8 @@ function act(action: AdventureAction) {
         draggable="false"
       />
       <div class="stage-shade" aria-hidden="true"></div>
-      <PassingSword v-if="swordPassed && !liftingPouch && scene.key==='ferry'" @gaze="followSword" />
+      <PassingSword v-if="swordPassed && !liftingPouch && scene.key==='ferry'"
+        @start="emit('sound', 'sword-passing')" @gaze="followSword" @finish="finishSword" />
       <FerryExchange v-if="scene.key === 'ferry'" :phase="ferryPhase" :manual="manualExchange" @advance="continueExchange" />
       <FieldSign v-if="!rescueVisible && !notesOpen && !performance && !arriving && ferryPhase === 'landed'" scene="opening" :game="game" :busy="locked"
         @inspect="selected=''; stage?.skipWalk?.()" @act="emit('act',$event)" />
@@ -632,7 +640,11 @@ function act(action: AdventureAction) {
     <header v-if="!rescueVisible" class="scene-heading">
       <span v-if="!arriving">听松山</span>
       <h2>{{ scene.title }}</h2>
-      <p v-if="arriving && !target && !swordPassed" :key="arrivalPhase" class="arrival-lead" role="status">{{ scene.lead }}</p>
+      <p v-if="arriving && !target && !swordPassed" :key="arrivalPhase" class="arrival-lead" role="status">
+        <template v-if="pouchOnLanding">雨水沿着石缝漫来，<br>快浸到脚边的<strong>药包</strong>了。</template>
+        <template v-else-if="firstBreath">第三息，指尖一凉。灵草就在包角。<br>你抬起头，<strong>望向山门</strong>。</template>
+        <template v-else>药包搁稳了。<br>囊口露出一角<strong>引荐纸</strong>，是温蘅的笔迹。</template>
+      </p>
       <button
         v-if="!arriving && !ferryTalking && !performance"
         class="notes-toggle"
@@ -808,8 +820,14 @@ function act(action: AdventureAction) {
 }
 
 .arrival-lead {
-  margin:0; line-height:1.7; max-width:min(20em,80vw); color:#fff2d6;
-  text-shadow:0 1px 4px #071817,0 2px 7px #071817;
+  margin:0; line-height:1.8; max-width:min(20em,80vw); color:#fff7e5;
+  font-size:clamp(15px,1.12vw,19px); text-wrap:pretty; line-break:strict;
+  text-shadow:0 1px 3px #071817,0 2px 6px #071817,0 0 12px #071817;
+}
+.arrival-lead strong { color:#ffdc91; white-space:nowrap; }
+.large-reading .arrival-lead { font-size:20px; }
+.scene-objective p, .scene-notes p, .stage-interaction :is(.observation,.immediate-response) {
+  line-break:strict; text-wrap:pretty; overflow-wrap:anywhere;
 }
 .bell-caption {
   position: absolute;

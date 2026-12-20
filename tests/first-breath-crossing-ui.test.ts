@@ -5,6 +5,7 @@ import { createGame, dispatch } from '../src/core';
 import OpeningScene from '../src/scene2d/OpeningScene.vue';
 import { breathBeat, breathDuration } from '../src/scene2d/first-breath';
 import { approachFerry, ferryStep } from '../src/scene2d/ferry-entrance';
+import { swordFlight, swordGaze } from '../src/field-signs/sword-flight';
 import LessonCrossing from '../src/wayfaring/LessonCrossing.vue';
 import { provideTravelAudio } from '../src/wayfaring/travel-audio';
 
@@ -120,6 +121,25 @@ it('提前查篓也要听完船家回答，见到布上青光后陆迟才走近�
   expect(ferryStep(Infinity)).toMatchObject({phase:'landed',alpha:1,t:1,scale:1,frame:null});
 });
 
+it('剑从左岸掠水向山门远去，越过少年前后只转头一次', () => {
+  let last = swordFlight(650);
+  const directions = new Set<number>();
+  for (let ms = 700; ms <= 5650; ms += 50) {
+    const now = swordFlight(ms);
+    expect(now.x).toBeGreaterThan(last.x);
+    expect(now.y).toBeLessThan(last.y);
+    expect(now.size).toBeLessThan(last.size);
+    const gaze = swordGaze(now.x, now.y, 16/9);
+    if (directions.has(1)) expect(gaze.direction).toBe(1);
+    directions.add(gaze.direction);
+    last = now;
+  }
+  expect([...directions]).toEqual([-1, 1]);
+  expect(last.x).toBeCloseTo(.66);
+  expect(last.y).toBeCloseTo(.193);
+  expect(last.opacity).toBe(0);
+});
+
 it('少年循剑光惊叹，选定志向才响铃，陆迟走到岸边再开口，读档不重演', async () => {
   const game = shallowRef(createGame('听雨','wood',42));
   const host = document.createElement('div');
@@ -134,18 +154,22 @@ it('少年循剑光惊叹，选定志向才响铃，陆迟走到岸边再开口�
   try {
     await vi.waitFor(() => expect(mounted).toHaveBeenCalledTimes(before+1));
     host.querySelector<HTMLButtonElement>('[data-object="origin"]')!.click();
-    game.value = dispatch(game.value,{type:'qiJourney',action:'entry:unload',id:'unload'});
-    await nextTick();
-    const line = host.querySelector('.passing [role="status"]');
-    expect(line?.textContent).toContain('踩着剑在飞');
-    line!.dispatchEvent(new Event('animationstart'));
-    expect(gaze).toHaveBeenLastCalledWith(1);
-    expect(sound).toHaveBeenCalledWith('sword-passing');
-    host.querySelector('.passing svg')!.dispatchEvent(new Event('animationstart'));
-    expect(gaze).toHaveBeenLastCalledWith(-1);
-    line!.dispatchEvent(new Event('animationend'));
-    await nextTick();
-    expect(gaze).toHaveBeenLastCalledWith(0);
+    vi.useFakeTimers();
+    try {
+      game.value = dispatch(game.value,{type:'qiJourney',action:'entry:unload',id:'unload'});
+      await nextTick();
+      host.querySelector('.sword-run img')!.dispatchEvent(new Event('load'));
+      await vi.advanceTimersByTimeAsync(1200);
+      expect(gaze).toHaveBeenLastCalledWith(expect.objectContaining({direction:-1}));
+      await vi.advanceTimersByTimeAsync(2200);
+      expect(gaze).toHaveBeenLastCalledWith(expect.objectContaining({direction:1}));
+      expect(sound.mock.calls.filter(([cue]) => cue === 'sword-passing')).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(2500);
+      expect(host.querySelector('.passing [role="status"]')?.textContent).toContain('原来……人真的能飞。');
+      expect(gaze).toHaveBeenLastCalledWith(expect.objectContaining({direction:1}));
+      await vi.advanceTimersByTimeAsync(1700);
+      expect(gaze).toHaveBeenLastCalledWith();
+    } finally { vi.useRealTimers(); }
     expect(host.querySelector('.passing')).toBeNull();
     game.value = dispatch(game.value,{type:'qiJourney',action:'entry:steady',id:'breath'});
     await nextTick();

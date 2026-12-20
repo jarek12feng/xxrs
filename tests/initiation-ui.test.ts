@@ -43,12 +43,14 @@ it('shows identity and motivation before rescue, with no bag, manuals, sect or c
  expect(document.querySelector('[aria-label="药乡启程"]')?.textContent).toContain('阿禾');
  expect(document.querySelector('[aria-label="药乡启程"]')?.textContent).toContain('隔着两层布');
  expect(document.querySelector('[aria-label="药乡启程"]')?.textContent).toContain('药庐找我');
+ expect(document.querySelectorAll('[aria-label="药乡启程"] blockquote > span')).toHaveLength(2);
  expect(document.querySelector('[data-object="basket"]')).toBeNull();
  expect(document.querySelector('[aria-label="药乡启程"]')?.textContent).not.toContain('试着强压气息');
  await click('放缓呼吸');
  expect(document.querySelector('.first-breath')).not.toBeNull();
  expect(document.querySelector('.motive-choices')).toBeNull();
  expect(document.activeElement?.getAttribute('data-object')).toBe('uphill');
+ expect(document.querySelector('.arrival-lead strong')?.textContent).toBe('望向山门');
  await click('望向山门');
  expect(document.querySelector('.conversation-dock .conversation-name')?.textContent).toContain('阿禾');
  expect(await readDialogue()).toBe('这一趟上山，你想求什么？');

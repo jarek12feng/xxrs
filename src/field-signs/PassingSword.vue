@@ -1,53 +1,104 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
+import { observeActionEnvironment } from "../presentation/actor-action/environment";
+import { swordFlight, swordGaze, type SwordGaze } from "./sword-flight";
 
-const emit = defineEmits<{ gaze: [direction: 1 | -1 | 0] }>();
+const emit = defineEmits<{ start: []; gaze: [value: SwordGaze]; finish: [] }>();
+const root = ref<HTMLElement>();
+const rider = ref<HTMLElement>();
+const image = ref<HTMLImageElement>();
 const ready = ref(false);
+const still = ref(false);
+let frame = 0, started = 0, aspect = 16 / 9;
+let previous: SwordGaze | undefined;
+let timer: ReturnType<typeof setTimeout>;
+let environment: ReturnType<typeof observeActionEnvironment>;
+
+function tick(now: number) {
+  const elapsed = now - started;
+  const { x, y, size, angle, opacity } = swordFlight(elapsed);
+  const el = rider.value!;
+  el.style.transform = `translate(${x * 100}cqw, ${y * 100}cqh) translate(-50%, -83%) rotate(${angle}deg) scale(${size})`;
+  el.style.opacity = String(opacity);
+  if (elapsed >= 320) {
+    const gaze = swordGaze(x, y, aspect);
+    if (gaze.direction !== previous?.direction || gaze.tilt !== previous.tilt) {
+      emit("gaze", gaze);
+      previous = gaze;
+    }
+  }
+  if (opacity > 0) frame = requestAnimationFrame(tick);
+}
+
+function start(textOnly = false) {
+  if (ready.value) return;
+  clearTimeout(timer);
+  ready.value = true;
+  still.value = textOnly;
+  if (!textOnly) {
+    aspect = root.value!.clientWidth / (root.value!.clientHeight || 1);
+    started = performance.now();
+    emit("start");
+    frame = requestAnimationFrame(tick);
+  }
+  timer = setTimeout(() => emit("finish"), textOnly ? 3500 : 7500);
+}
+onMounted(() => {
+  environment = observeActionEnvironment(() => emit("finish"));
+  if (environment.reduced()) start(true);
+  else if (image.value?.complete && image.value.naturalWidth) start();
+  else timer = setTimeout(() => start(true), 2000);
+});
+onBeforeUnmount(() => {
+  clearTimeout(timer);
+  cancelAnimationFrame(frame);
+  environment.dispose();
+});
 </script>
+
 <template>
-  <div class="passing" :class="{ ready }">
-    <div class="sword-run" aria-hidden="true">
-      <i></i><img src="/art/wayfaring/foundation-flight.webp" alt="" @load="ready = true" @error="ready = true" />
+  <div ref="root" class="passing" :class="{ ready, still }">
+    <div ref="rider" class="sword-run" aria-hidden="true">
+      <i></i><img ref="image" src="/art/wayfaring/foundation-flight.webp" alt="" @load="start()" @error="start(true)" />
     </div>
-    <svg aria-hidden="true" viewBox="0 0 350 160" preserveAspectRatio="none" @animationstart.self="emit('gaze', -1)">
-      <path d="M310 5 Q83 28 21 125 L-24 156" stroke="#bafaff" stroke-width="5"/>
-      <path d="M310 6 Q120 22 18 98 L-22 113 M286 9 Q60 49 28 144" stroke="#f4ffff" stroke-width="2"/>
-      <path d="M96 56 Q51 32 0 46 Q72 47 63 65 M51 86 Q29 58 0 68" stroke="#fbffff" stroke-width="3"/>
+    <svg aria-hidden="true" viewBox="0 0 240 80" preserveAspectRatio="none">
+      <path d="M-4 56 Q55 60 164 17 M-3 63 Q70 63 212 22" stroke="#d8fffe" stroke-width="2"/>
+      <path d="M-5 56 Q37 32 68 44 M13 60 Q47 49 76 54 M68 46 Q99 24 135 31" stroke="#aff5ff" />
     </svg>
-    <b v-for="n in 15" :key="n" :style="{left:(n%6)*1.8+'%', top:60+(n%4)*3+'%', '--dx':((n*7)%17-8)+'vw','--lift':-5-(n*3)%12+'vh','--delay':5.35+n*.028+'s'}" />
-    <p role="status" @animationstart="emit('gaze', 1)" @animationend="emit('gaze', 0)">那人……踩着剑在飞！</p>
+    <b v-for="n in 18" :key="n" :style="{
+      left: n * .72 + '%', top: 66 - n * .3 + '%',
+      '--dx': -(2 + n % 4) + 'cqw', '--lift': -(3 + n * 7 % 8) + 'cqh',
+      '--delay': .89 + n * .018 + 's'
+    }" />
+    <p v-if="ready" role="status">原来……人真的能飞。</p>
   </div>
 </template>
+
 <style scoped>
 .passing { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; container-type:size; }
-.passing:not(.ready) > * { animation:none; opacity:0; }
-.sword-run { position:absolute; width:min(24%,36vh); opacity:0; animation:fly 6.6s linear both }
-.sword-run img { width:100%; display:block; transform:scaleX(-1); filter:drop-shadow(0 4px 5px #c1fffc); }
-.sword-run i { position:absolute; bottom:16%; width:170%; left:6%; height:2%; border-radius:60%;
-  background:linear-gradient(90deg,white 5%,#a8fcff,transparent); box-shadow:-2vw 0 1vw #95e5ffb5; }
-.passing svg { position:absolute; width:29%; height:20%; top:49%; left:0; fill:none; stroke-linecap:round;
-  stroke-dasharray:450; opacity:0; filter:drop-shadow(0 0 4px #c6fbff); animation:wake 3.4s 3.35s ease-out; }
-.passing b { position:absolute; width:3px; height:7px; background:white; border-radius:50%; opacity:0;
-  box-shadow:0 0 5px #97e9fc; animation:splash 1.2s var(--delay); }
-.passing p { position:absolute; left:45%; bottom:calc(20% + min(19.1cqw,30.2cqh) + 12px); margin:0; white-space:nowrap;
-  padding:8px 16px; color:#fff4cd; transform:translateX(-50%); border:1px solid #d7c69299; border-radius:6px;
+.sword-run {
+  position:absolute; left:0; top:0; width:min(24cqw,36cqh); opacity:0;
+  transform-origin:50% 83%; will-change:transform,opacity;
+}
+.sword-run img { width:100%; display:block; filter:drop-shadow(0 2px 4px #c1fffcaa); }
+.sword-run i {
+  position:absolute; bottom:16%; right:69%; width:125%; height:1.3%; border-radius:60%;
+  background:linear-gradient(90deg,transparent,#b3fbff88 67%,#fff);
+  filter:drop-shadow(0 0 5px #95e5ff);
+}
+.passing svg { position:absolute; width:19%; height:11%; top:58%; left:0; fill:none; stroke-linecap:round;
+  stroke-dasharray:260; opacity:0; filter:drop-shadow(0 0 3px #c6fbff); }
+.passing b { position:absolute; width:3px; height:6px; background:white; border-radius:50%; opacity:0;
+  box-shadow:0 0 4px #97e9fc; }
+.ready:not(.still) svg { animation:wake 1.05s .85s ease-out; }
+.ready:not(.still) b { animation:splash .84s var(--delay); }
+.passing p { position:absolute; left:40%; bottom:calc(18% + min(17cqw,27cqh) + 12px); margin:0; white-space:nowrap;
+  padding:8px 16px; color:#fff4cd; transform:translateX(-50%); border:1px solid #d7c69266; border-radius:14px;
   background:#10272cee; font-size:clamp(15px,1.15vw,20px); letter-spacing:.06em;
-  text-shadow:0 1px 3px black; opacity:0; animation:line 6s 1.15s; }
+  text-shadow:0 1px 3px black; opacity:0; animation:line 3.1s 4.4s; }
 .passing p::after { content:""; position:absolute; top:100%; left:50%; transform:translateX(-50%); border:7px solid transparent; border-top-color:#10272cee; }
-@keyframes fly {
-  0% { left:56%; top:15%; transform:rotate(-6deg) scale(.23); opacity:0 }
-  13% { opacity:1 }
-  32% { left:44%; top:17%; transform:rotate(-5deg) scale(.62) }
-  55% { left:31%; top:20%; transform:rotate(-8deg) scale(.83) }
-  75% { left:15%; top:24%; transform:rotate(-10deg) scale(1) }
-  88% { left:0; top:29%; transform:rotate(-9deg) scale(1.1); opacity:1 }
-  100% { left:-36%; top:38%; transform:rotate(-6deg) scale(1.25); opacity:0 }
-}
-@keyframes splash { 0% {opacity:0} 25% {opacity:.94} 50% {transform:translate(calc(var(--dx)*.55),var(--lift)) rotate(35deg)} 100% {transform:translate(var(--dx),2vh);opacity:0} }
-@keyframes wake { 0%,44% {stroke-dashoffset:450;opacity:0} 68% {opacity:.9} to {stroke-dashoffset:0;opacity:0} }
-@keyframes line { 0%,10%,88%,100% {opacity:0} 18%,75% { opacity:1 } }
-@media(prefers-reduced-motion:reduce) {
-  .passing :is(.sword-run,b,svg) { animation:none }
-  .passing p { animation-delay:0s; animation-duration:4s }
-}
+.still p { opacity:1; animation:none; }
+@keyframes splash { 0% {opacity:0} 25% {opacity:.9} 48% {transform:translate(calc(var(--dx)*.55),var(--lift)) rotate(35deg)} 100% {transform:translate(var(--dx),1cqh);opacity:0} }
+@keyframes wake { 0% {stroke-dashoffset:260;opacity:0} 37% {opacity:.86} to {stroke-dashoffset:0;opacity:0} }
+@keyframes line { 0%,100% {opacity:0} 16%,84% {opacity:1} }
 </style>

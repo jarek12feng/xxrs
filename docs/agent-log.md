@@ -3907,3 +3907,10 @@ A professional hand-painted 2D video game WALK CYCLE sprite sheet on a fully tra
 - 取消挪药包后自动迈步及药包独立直线滑动。少年复用现有采药俯身姿势，确认成功后才伸手、提起、移到近旁、放稳、起身，共约 1.1 秒。剑光在收手后出现。可提前展开引荐纸，读档不重演。非少年男主、缺少动作素材、场景未就绪或减少动态效果时直接显示放好后的药包。未改存档、结算、时间和游戏指令。
 - Chrome 1280×720 新档实测药包、引荐纸、阿禾，取样确认面板从透明渐显至完全可见，药包先静止、离地再落下。另测正常动态及 1024×576 减少动态时快速按 Enter 直接展开引荐纸。见[俯身](verification/dialogue-1220/reachfinal.jpg)、[移包](verification/dialogue-1220/holdfinal.jpg)、[放稳](verification/dialogue-1220/placedfinal.jpg)和[引荐纸](verification/dialogue-1220/letterfinal.jpg)。开发服务器 favicon.ico 返回 404。未做 Steam、超宽屏及其他角色动作实测。
 - 本轮定向 npm test 10 文件 137 项通过，npm run build 和 git diff --check 通过，构建仍有大分块提示。
+
+## 2026-12-20 听松渡口御剑入山与开场提示
+
+- 搬稳药包后，修士从左侧近水处掠入，越过江面向右上方山门飞去，在山雾里逐渐缩小、隐去。少年按剑的位置转向和仰望，望着远山说「原来……人真的能飞。」再收势。使用现有姿势，缺仰望图时只转向。可按 Esc、移动或直接展开引荐纸结束演出。减少动态或图像未就绪时保留文字。无规则、存档或年月变化。
+- 重新渲染 5.4 秒的渡口剑声。近处有水声，远去时高频先减弱，保留山谷回声。Chrome 开声音的新档中确认只播一次。解码后按 300 毫秒窗口量取左右声道均方根电平，1.10 秒为 −17.8 / −24.6 dBFS，3.40 秒为 −39.0 / −37.4 dBFS，5.05 秒为 −62.9 / −60.3 dBFS。未做实体扬声器听感验收。
+- [掠江](verification/sword-flight-1220/near.jpg)、[入山](verification/sword-flight-1220/ridge.jpg)、[望向远山](verification/sword-flight-1220/words.jpg)。[现场提示](verification/sword-flight-1220/guide.jpg)分行突出药包、引荐纸和山门，[纸上回忆](verification/sword-flight-1220/paper.jpg)将温蘅原话与叙述、操作分开。Chrome 1024×576、1280×720 分别验证常规和大字，另验 1920×1080 常规。引荐纸无需滚动，按钮中心命中，前两档大字正文和引语均为 19px。未做其他角色全流程、Steam 或玩家理解度验收。
+- 全量 npm test 在并行开发时遇到角色重放超时，中止该轮。用基于 c2f456a 的独立快照验证本次改动，补齐存档样例和音频母带后，定向 npm test 11 文件 171 项通过，单独复跑角色与文件音效 2 文件 24 项也通过（文件音效重复）。npm run build 和 git diff --check 通过，剑声文件与产物哈希一致，仍有大分块提示。

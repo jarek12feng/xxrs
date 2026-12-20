@@ -25,11 +25,13 @@ function master(seconds) {
     }
   }
   function write(name, db, space = 0) {
+    if (process.argv.includes("--sword-only") && name !== "sword-passing") return;
     if (space) {
       const dry = mix.slice();
       for (const [delay, level] of [[.041,.32],[.074,.27],[.136,.23],[.257,.18],[.386,.14],[.528,.11],[.717,.087],[.92,.059],[1.32,.04]]) {
         const frames = Math.round(delay * rate);
-        for (let i = 0; i < mix.length; i++)
+        const end = name === "sword-passing" ? mix.length - 2 * frames : mix.length;
+        for (let i = 0; i < end; i++)
           mix[(i + 2*frames) % mix.length] += space * level * dry[i ^ (frames & 1)];
       }
     }
@@ -128,18 +130,24 @@ for(const wicker of [false,true]) {
   }
   fx.write(wicker?"wet-wicker":"cloth-lift",-26);
 }
+// Match swordFlight: the bow wave passes on the left, above the listener
+// at 2.65s, then recedes into the ridge. Treble falls away before the body.
 const sword=master(5.4);
-const sweep=t=>.24-.2*t, swell=t=>Math.exp(-1.15*(t-3.38)**2);
-rustle(sword,0,5.4,sweep,.018,.145,t=>.72*swell(t));
-rustle(sword,0,5.4,sweep,.18,.67,t=>.105*swell(t)**2);
+const sweep=t=>{
+  const u=Math.max(0,(t-.65)/5);
+  return Math.max(-.8,2.15*(-.55+.81*u/(.33+.67*u)));
+};
+const swell=t=>ramp(t/1.28)*Math.exp(-.98*Math.max(0,t-1.42))*ramp((5.4-t)/.7);
+rustle(sword,0,5.4,sweep,.018,.145,t=>.68*swell(t));
+rustle(sword,0,5.4,sweep,.18,.67,t=>.105*swell(t)**2+.11*Math.exp(-36*(t-1.16)**2));
 for(const f of [587.33,880,1174.66]){
   let phase=0;
   sword.add(0,5.4,sweep,t=>{
-    phase+=tau*f*(1+.024*Math.tanh(3.38-t))/rate;
-    return .021*Math.sin(phase)*swell(t)**.55*ramp((5.4-t)/.43);
+    phase+=tau*f*(1+.033*Math.tanh((1.48-t)*2.7))/rate;
+    return .019*Math.sin(phase)*swell(t)**(f/1050)*ramp((5.4-t)/.8);
   });
 }
-sword.write("sword-passing",-27);
+sword.write("sword-passing",-27,.54);
 const steps=master(5.06);
 for(let i=0;i<10;i++) {
   const at=.15+i*.48, pan=.32-.052*i, v=(.28+i*.07)*(i%2?.88:1);

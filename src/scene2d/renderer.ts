@@ -4,6 +4,7 @@ import { breathDuration, drawFirstBreath } from "./first-breath";
 import { approachFerry, type FerryPhase } from "./ferry-entrance";
 import { ferryArrivalFoot, pouchLiftFrame } from "../initiation/arrival-presentation";
 import { youthDailyAtlas } from "../presentation/practice-motion";
+import type { SwordGaze } from "../field-signs/sword-flight";
 import { bellPosition, drawBellResonance } from "./apothecary-bell";
 import { createActorMotion } from "../presentation/actor-action/motion";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
@@ -52,7 +53,7 @@ export interface StageHandle {
   skipPerformance?(): void;
   playFirstBreath?(): void;
   liftPouch?(show: (frame?: ReturnType<typeof pouchLiftFrame>) => void): void;
-  lookAtSword?(direction: -1 | 0 | 1): void;
+  lookAtSword?(gaze?: SwordGaze): void;
   playFerryEntrance?(report: (phase: FerryPhase) => void): boolean;
   stop?(): void;
   focus?(id: string): void;
@@ -477,14 +478,21 @@ export function mountStage(
       };
       lift(0);
     },
-    lookAtSword(direction) {
-      if (!actor || motion.snapshot.moving) return;
-      if (!direction) {
-        if (actor.texture.key === "look-up") motion.cancel();
+    lookAtSword(gaze) {
+      if (!actor) return;
+      if (!gaze) {
+        actor.setAngle(0);
+        if (actor.texture.key === "look-up") {
+          motion.approach({ path: [position], faceX: width * .66, instant: true });
+        }
         return;
       }
-      if (!current?.textures.exists("look-up") || environment?.reduced() || config.reduced || document.hidden) return;
-      actor.stop().setTexture("look-up").setFlipX(direction < 0);
+      if (motion.snapshot.moving || environment?.reduced() || config.reduced || document.hidden) return;
+      if (!current?.textures.exists("look-up")) {
+        actor.setFlipX(actorAppearance(config.heroCharacter ?? "hero-male-qi", "idle", gaze.direction).flipX);
+        return;
+      }
+      actor.stop().setTexture("look-up").setFlipX(gaze.direction < 0).setAngle(gaze.tilt);
       placeActor();
     },
     playFerryEntrance(report) {
