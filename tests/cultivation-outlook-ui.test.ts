@@ -336,3 +336,23 @@ it('元婴长关默认照看已关注会期，去路未明时可先核对或主�
     expect(start.textContent).toContain('50 年');
   } finally { app.unmount(); }
 });
+
+it("赴约前的短关说明不足一点的积累和出关去向", () => {
+  const s = createGame("青禾", "wood");
+  s.month = 119;
+  s.story.stage = "waiting";
+  s.story.deadline = 120;
+  s.memories.letter = s.memories.visit = true;
+  s.qiJourney.cultivation.middle = true;
+  s.qiJourney.gates = 1;
+  s.qi = 241;
+  const host = document.createElement("div");
+  const app = createApp(CultivationOutlook, { game: s, automatic: true });
+  app.mount(host);
+  try {
+    expect(host.querySelector(".retreat-start")?.textContent).toContain("积累未满一点");
+    expect(host.textContent).toContain("届时可决定是否与陆迟同行");
+  } finally {
+    app.unmount();
+  }
+});

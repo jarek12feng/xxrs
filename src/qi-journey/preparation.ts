@@ -273,6 +273,7 @@ export function qiTrialObjective(s: State) {
       : '拆解枢点';
 }
 export function preparationTrialStep(s: State, route: PreparationRoute) {
+  if (route === 'wander' && s.qiJourney.gates > 0) return '破解古阵';
   return route === 'medicine' && s.qiJourney.gates > 0
     ? '辨泉实战'
     : preparationRoutes[route].steps[2];

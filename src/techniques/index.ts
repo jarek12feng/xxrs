@@ -177,7 +177,7 @@ export function mainMoveCost(s: TechniqueEffectsContext & { herbs: number }, id:
   switch (id) {
     case "spring":
       return (s.herbs < spring.herbs ? "眼下无草，守势不能回气。" : "") +
-        `有草时守势伤害 −${spring.damagePenalty * unit}。受伤后仍有余力，才耗灵草 ${spring.herbs}，最多回气 ${spring.healing * unit}。`;
+        `有草时守势伤敌 −${spring.damagePenalty * unit}。受伤后仍有余力，才耗灵草 ${spring.herbs}，最多回气 ${spring.healing * unit}。`;
     case "blade":
       return `反击伤害 +${blade.damage * unit}。若没击倒对手，本合承伤 +${blade.incoming * unit}。`;
     case "breath":

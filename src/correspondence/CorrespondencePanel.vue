@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { stoneVisit } from "../qi-journey/breath-stone";
+import { floodError } from "../qi-journey/high-water";
 import { activityInterruption } from "../scene-activity";
 import { correspondenceHighlights, commitmentTiming } from "./digest";
 import { messageLead } from "./leads";
@@ -21,7 +22,8 @@ const emit = defineEmits<{
   navigate: [destination: Letter["destination"] | "cartBoard"];
 }>();
 function atCaravan(id:string) {
-  return id.startsWith("stone:") && stoneVisit(props.game) && !activityInterruption(props.game);
+  const available = id === "flood:ford" ? !floodError(props.game) : id.startsWith("stone:") && stoneVisit(props.game);
+  return available && !activityInterruption(props.game);
 }
 const names: Record<MessageKind, string> = {
   rumor: "坊间传闻",

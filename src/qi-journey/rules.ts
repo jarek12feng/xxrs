@@ -77,9 +77,13 @@ export function qiGoal(s: State) {
   if (q.gates === 1) {
     const practice = familiarPractice(s);
     if (practice && s.story.stage === "waiting" && s.month < s.story.deadline)
-      return `离开府还有 ${s.story.deadline - s.month} 个月。可先走${preparationRoutes[practice].name}，入府仍需修为 240 和内府图。`;
+      return `可先走${preparationRoutes[practice].name}，备好凝元内府的行装。`;
     const vault = vaultPreparation(s);
     if (q.vaultTrail && vault.ready) return "凝元晶髓仍在台上。可循旧痕回去，或重闯巡廊。";
+    if (vault.trained && !vault.hasMap && s.story.stage === 'waiting')
+      return vault.qiMissing
+        ? `凝元历练已成。先回洞府修行，赴约取图后再进凝元内府（还差 ${vault.qiMissing} 修为）。`
+        : '凝元历练已成。到约期与陆迟取图，再入凝元内府。';
     const next = vault.qiMissing
       ? `凝元还差 ${vault.qiMissing} 修为。到内府路标可查看入府条件。`
       : !vault.hasMap ? vault.mapHint

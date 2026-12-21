@@ -165,7 +165,7 @@ it("选主修前可见招式代价，缺草和暂缓主修时不误报效果", a
     expect(lines()[2]).toContain("承伤 −200");
     state.value = { ...s, herbs: 1 };
     await nextTick();
-    expect(lines()[0]).toContain("伤害 −200");
+    expect(lines()[0]).toContain("守势伤敌 −200");
     expect(lines()[0]).toContain("灵草 1");
     expect(lines()[0]).toContain("700");
     state.value = { ...s, outerSea: { ...s.outerSea, method: "clear" } };

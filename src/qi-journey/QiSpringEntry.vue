@@ -61,7 +61,8 @@ const learned = computed(() => qiRoutePower(props.game));
         </span>
         <small v-if="bank && !option.error">循旧径出发 · {{ option.fare }}</small>
         <small v-else>{{ option.hint }}</small>
-        <small v-if="option.error">{{ option.error }}</small>
+        <small v-if="option.error">{{ option.error }}<template v-if="game.journey.main === 'blade' && game.mastery < 4 && option.action.endsWith(':sword')">。回洞府选「修行与杂务 → 历练」，还差 {{ 4 - game.mastery }} 重。</template></small>
+        <small v-else-if="canDrawRoots && !option.herbsLeft" class="spring-tactic">入谷后无草回气，也不能引根取草。</small>
       </button>
     </div>
   </section>

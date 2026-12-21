@@ -20,11 +20,10 @@ export function expeditionGoal(s: State): string | null {
     const next = s.qi < 119 ? "先在蒲团上蓄气，贯通小周天便能上山历练。" : "灵息已满。到蒲团前试着贯通小周天。";
     return next + echo + "青嶂已封住旧阵，筑基后再去取转运册。";
   }
-  const preparation =
-    s.qi >= 360
-      ? "修为已满，可以查看突破把握，再决定现在叩关还是继续准备。"
-      : `距离筑基圆满积累还差 ${360 - s.qi} 修为。`;
-  return `青嶂已封住旧阵，待你筑基承受阵核反噬，再回来取出转运册。${preparation}${foundationGoal(s)}不必把所有属性练满。线索与小关所通之处仍在。`;
+  const preparation = s.qi >= 360
+    ? "炼气已圆满，可查看突破把握。"
+    : s.pills ? "" : `距炼气圆满还差 ${360 - s.qi} 修为。`;
+  return preparation + foundationGoal(s) + "筑基后再回青嶂关取转运册。";
 }
 export function expeditionIntermission(s: State): string | null {
   if (!s.expedition.accepted || s.expedition.cleared !== 2 || s.expedition.duel)

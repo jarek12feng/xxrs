@@ -3,7 +3,7 @@ import { lineageStage, swordHarvest } from "./sword-harvest";
 import { thunderShellBenefit } from "../nascent-soul/thunder-shell";
 import { settleResources, formatStones } from "../economy";
 import { monthlyWorkIncome } from "../preparation-rates";
-import type { Command, State } from "../world";
+import type { Command, State, QueueAction } from "../world";
 import { activityInterruption } from "../scene-activity";
 import { advanceMonths } from "../timeline";
 import { nascentCap, nascentRetreatAvailable } from "../nascent-journey/growth";
@@ -180,6 +180,24 @@ export function currentPractice(s: State, hire = false) {
   };
 }
 type Log = (s: State, text: string) => void;
+// Last month in which the player can still finish preparing or claim the offer.
+// Gathering, sword practice and paid work can themselves fulfil the preparation.
+export function practiceSafeUntil(
+  offer: ReturnType<typeof currentPractice>,
+  month: number,
+  activity: QueueAction | "" = "cultivate",
+  array = false,
+) {
+  if (!offer || offer.p.choice || offer.p.elapsed || month > offer.lastStart ||
+      (offer.ready ?? 0) > offer.deadline) return;
+  if (!offer.months) return offer.deadline;
+  if (activity === "cultivate" && !array) return offer.sitUntil;
+  if (activity !== offer.activity && !(array && offer.p.form === "breath"))
+    return offer.lastStart;
+  if (offer.p.form === "blade") return Math.min(offer.deadline, month + offer.months + 3);
+  return offer.lastStart + offer.months;
+}
+
 // Credit only actual months. A long batch cannot move the start of the sword window.
 export function settlePractice(old: State, n: State, c: Command, log: Log) {
   if (n.status !== "alive" || old.life !== n.life || old.realm !== n.realm)

@@ -301,3 +301,75 @@ it("减少动态时直接呈现实际所得，切换杂务只预览", async () =
     spy.mockRestore();
   }
 });
+
+it("已读的听息石求助仍在闭关和自动行动前提示，取消后不消耗月份", async () => {
+  app.unmount();
+  document.body.innerHTML = "";
+  const state = createCultivator("托石", "wood", 97);
+  state.adventure.step = "done";
+  state.journey.learning.book = true;
+  state.qi = 130;
+  state.month = 92;
+  state.age += state.month;
+  state.memories.letter = true;
+  state.memories.visit = true;
+  state.story.stage = "waiting";
+  state.story.deadline = 120;
+  state.correspondence.letters.push({
+    id: "stone:ask", received: 78, expires: 96, title: "托石", body: "见信速回。",
+    read: true, followed: false, reliability: "personal", response: "none",
+    sender: "温蘅", destination: "story", kind: "request"
+  });
+  vi.mocked(load).mockResolvedValue({ state, recovered: false });
+  app = createApp(App).use(createPinia());
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await flush();
+  await click("继续游戏");
+  await click("洞府修行");
+  await click("打坐修行");
+  const calls = vi.mocked(save).mock.calls.length;
+  await click("开始闭关");
+  expect(document.querySelector('[data-panel="expiry"]')?.textContent).toContain("余4月");
+  await click("暂缓，另作安排");
+  await click("自动行动");
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(vi.mocked(save)).toHaveBeenCalledTimes(calls);
+  expect(document.querySelector('[data-panel="expiry"]')).toBeTruthy();
+  await click("照常继续");
+  await vi.advanceTimersByTimeAsync(4100);
+  expect(document.querySelector('[data-panel="expiry"]')).toBeNull();
+  expect(vi.mocked(save).mock.calls.at(-1)?.[0]?.month).toBeGreaterThanOrEqual(96);
+});
+
+it("长春诀三年闭关会错过采药，先看泉底回流不推进年月且仍能采药", async () => {
+  app.unmount();
+  document.body.innerHTML = "";
+  const state = createCultivator("留春", "wood", 97);
+  state.adventure.step = "done";
+  state.journey.learning.book = true;
+  state.journey.main = "spring";
+  state.story.stage = "resolved";
+  state.story.choice = "self";
+  state.qi = 255;
+  state.qiJourney.gates = 2;
+  state.month = 131;
+  state.age += state.month;
+  state.fieldPractice = { qi: {form:"spring",opened:state.month,progress:0} };
+  vi.mocked(load).mockResolvedValue({ state, recovered: false });
+  app = createApp(App).use(createPinia());
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await flush();
+  await click("继续游戏");
+  await click("洞府修行");
+  await click("打坐修行");
+  const calls = vi.mocked(save).mock.calls.length;
+  await click("开始闭关");
+  expect(document.querySelector('[data-panel="expiry"]')?.textContent).toContain("最多可用 33 个月");
+  await click("先看泉底回流");
+  expect(document.querySelector('[data-panel="expiry"]')).toBeNull();
+  expect(document.querySelector(".field-ledger")?.textContent).toContain("采药满三月");
+  expect(vi.mocked(save)).toHaveBeenCalledTimes(calls);
+  await click("采药培根");
+  expect(document.querySelector('[data-panel="expiry"]')).toBeNull();
+  expect(vi.mocked(save).mock.calls.at(-1)?.[0]?.month).toBe(134);
+});

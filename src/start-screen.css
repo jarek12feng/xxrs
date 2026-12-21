@@ -138,7 +138,7 @@
   border-radius: 8px;
 }
 .creation-form .origin-list small { display: block; margin-top: 4px; line-height: 1.45; }
-.creation-form .origin-skill { margin-block: 6px; color: #315645; font-size: 14px; font-weight: bold; }
+.path-preview .origin-skill { margin-top: 8px; color: #eed09a; font-size: 14px; }
 .creation-form .origin-list button[aria-pressed="true"] {
   background: #e4eddf;
   border-color: #547b62;

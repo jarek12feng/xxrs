@@ -55,6 +55,8 @@ const retreat = computed(() =>
   retreatPlan(props.game, pace.value, target.value,
     stopForCommitments.value ? appointmentPlan.value.months : undefined),
 );
+const toAppointment = computed(() => !props.game.realm && retreat.value.stopsForStory &&
+  props.game.story.stage === "waiting" && props.game.month + retreat.value.batchMonths === props.game.story.deadline);
 const middleRetreat = computed(() => foundationPlans.value ? foundationMiddleRetreat(props.game) : null);
 const watchLeft = computed(() => remainingWatch(props.game));
 const outlook = computed(() => middleRetreat.value ?? lateRetreat.value ?? cultivationProjection(props.game, target.value));
@@ -103,6 +105,7 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
         {{ retreat.target }}；达到目标即出关，突破条件仍需另外完成。
       </p>
       <p class="retreat-terms">清修不消耗灵石、丹药，也不赚灵石。已度过的年月不能撤回。</p>
+      <CommitmentTiming v-if="!game.realm" :game="game" :months="retreat.batchMonths" />
       <RetreatOpportunity v-if="(!cultivationError && retreat.batchMonths) || (!game.realm && game.qiJourney.originRoad && !retreat.missing)"
         :game="game" :pace="pace" :plain="retreat" :busy="busy"
         :maximum="stopForCommitments ? appointmentPlan.months : undefined" @act="emit('act', $event)" />
@@ -130,7 +133,7 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
             })
           "
         >
-          <template v-if="retreat.batchMonths > 0">开始闭关 {{ formatLifeMonths(retreat.batchMonths) }} · 预计修为 +{{ retreat.batchGain }}</template>
+          <template v-if="retreat.batchMonths > 0">开始闭关 {{ formatLifeMonths(retreat.batchMonths) }} · {{ retreat.batchGain ? "预计修为 +" + retreat.batchGain : "积累未满一点" }}</template>
           <template v-else>{{ stopForCommitments && appointmentPlan.count ? (plansForTide ? '先核对探潮行程或调整整备余量' : '先安排赴会或调整整备余量') : '当前无可安排的修行年月' }}</template>
         </button>
       </div>
@@ -152,7 +155,7 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
             : retreat.stopsForMeeting
               ? "会期来信时出关，可从古渡赴约。"
               : retreat.stopsForStory
-                ? "遇来信、来访或约期即出关。"
+                ? (toAppointment ? "出关即赴渡口，届时可决定是否与陆迟同行。" : "遇剧情要事即出关。")
               : meeting
                 ? "本次结束后可整备赴会，也可继续修炼。"
                 : "出关后可继续修行。"
@@ -175,7 +178,7 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
         <small v-if="plansForTide">仅安排本次闭关，返渡后请在古渡现场选择探查方式。</small>
         <small v-else>仅安排本次闭关，不自动报名或赴会；下次打开修行页时重新选择。</small>
       </fieldset>
-      <CommitmentTiming :game="game" :months="retreat.batchMonths" />
+      <CommitmentTiming v-if="game.realm" :game="game" :months="retreat.batchMonths" />
       <p v-if="cultivationError && (game.realm !== 3 || outlook.missing > 0)" class="life-warning" role="status">
         {{ cultivationError }}<template v-if="contestReplyDue">。到「当前冒险 → 宗门邀约」赴会，或从下山路选择暂不参加，即可继续修行。</template>
       </p>

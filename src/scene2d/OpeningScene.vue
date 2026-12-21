@@ -9,6 +9,7 @@ import MedicineStove from "./MedicineStove.vue";
 import ShrineLetter from "./ShrineLetter.vue";
 import WoodenArrow from "../presentation/WoodenArrow.vue";
 import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
+import { useReplyGate } from '../presentation/dialogue/use-spoken-dialogue';
 import DialoguePanel from '../presentation/dialogue/DialoguePanel.vue';
 import PanelFoldButton from "../presentation/PanelFoldButton.vue";
 import RescueCombat from "../opening-combat/RescueCombat.vue";
@@ -181,12 +182,13 @@ const spokenLines = computed(() => {
   if (meetingOpen.value) return [{
     name: target.value.speech,
     father: "不认得。我爹进山采药那天，渡口也响了三声铃。人到如今还没回来。背这篓子的，兴许见过他。",
-    invite: props.game.adventure.ready && craft.value ? craft.value.reply : "温药师？采药人常往她那儿去。我认得路。咱们一道走？",
+    invite: props.game.adventure.ready && craft.value ? craft.value.reply(props.game) : "温药师？采药人常往她那儿去。我认得路。咱们一道走？",
   }[meetingTurn.value]];
   if (firstMeeting.value) return firstMeetingLines.value;
   const reply = responseTarget.value === selected.value && dialogueLead(props.game.adventure.result, target.value.speaker);
   return (reply || target.value.speech).split('\n');
 });
+const { waiting, revealReplies } = useReplyGate(() => conversation.value ? spokenLines.value : undefined);
 const host = ref<HTMLElement>();
 const personBounds = ref<StagePersonBounds>({});
 const visiblePeople = computed<StagePersonBounds>(() => {
@@ -710,11 +712,14 @@ function act(action: AdventureAction) {
               <PanelFoldButton v-else aria-label="收起对白" @click="speechFolded = true" />
               <button class="leave-conversation" aria-label="收起现场操作" @click="closeInteraction">离开交谈</button>
             </template>
+            <button v-else-if="game.adventure.step === 'home' && target.id === 'herbs'" type="button"
+              @click="closeInteraction">再看看四周</button>
             <button v-else @click="closeInteraction" aria-label="收起现场操作">×</button>
           </div>
-          <SpokenDialogue v-if="conversation && !speechFolded && spokenLines.length" :key="target.id" aria-label="人物对白" tone="dark" :lines="spokenLines" />
+          <SpokenDialogue v-if="conversation && !speechFolded && spokenLines.length" :key="target.id" aria-label="人物对白"
+            tone="dark" :lines="spokenLines" :before-choice="waiting" @revealed="revealReplies" />
         </div>
-        <template v-if="meetingOpen">
+        <template v-if="meetingOpen && !waiting">
           <div class="object-actions conversation-actions meeting-replies">
             <button v-if="meetingTurn === 'invite' && craft && !game.adventure.ready" :disabled="locked" @click="act('packAtFerry')">
               {{ craft.offer }}
@@ -744,19 +749,19 @@ function act(action: AdventureAction) {
         >
           {{ target.id === 'ward' ? game.adventure.result : scene.briefResult }}
         </p>
-        <div v-if="!meetingOpen && target.options.length" class="object-actions" :class="{ 'conversation-actions': conversation }">
+        <div v-if="!meetingOpen && !waiting && target.options.length" class="object-actions" :class="{ 'conversation-actions': conversation }">
           <button v-if="shrineCord && game.adventure.ready" :disabled="locked" @click="select('gate')">去看阵门</button>
           <button
             v-for="option in choices"
             :key="option.action"
-            :aria-label="option.label.includes(option.shortLabel) ? option.label : option.shortLabel + ' · ' + option.label"
+            :aria-label="game.adventure.step === 'home' ? undefined : option.label.includes(option.shortLabel) ? option.label : option.shortLabel + ' · ' + option.label"
             :aria-description="option.hint || undefined"
             :disabled="
               locked || (option.action === 'prepare' && game.adventure.ready)
             "
             @click="act(option.action)"
           >
-            <span>{{ option.shortLabel }}</span>
+            <span>{{ option.shortLabel }}<template v-if="option.action === 'return'">，随药工下山</template><template v-else-if="option.action === 'takeHerbs'">，下山救急</template></span>
             <small
               v-if="
                 option.label !== option.shortLabel &&

@@ -54,9 +54,10 @@ it('旧图和合拢的行路图都可直接查看，换场不会把查看算成�
    expect(act).not.toHaveBeenCalled();
  }
 });
-it('回访时两人各自开口，药篓先看，只有明确帮忙和动身才发命令', async () => {
+it.each([['roots','根边又冒了两片叶'], ['supplies','今早已经能下地了']] as const)('山祠 %s 回访药工先听山里的回音与指路，只有明确帮忙和动身才发命令', async (rescueChoice, news) => {
  const {game,host,act}=harness();
  const visit=structuredClone(game.value);
+ visit.adventure.rescueChoice=rescueChoice;
  Object.assign(visit.adventure.road,{stage:'home',thanked:false,map:false});
  game.value=visit; await flush();
  const point=(id:string)=>host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!;
@@ -69,6 +70,8 @@ it('回访时两人各自开口，药篓先看，只有明确帮忙和动身才�
  expect(host.querySelector('.npc-speech > strong')?.textContent).toBe('温蘅');
  await choose('person');
  expect(host.querySelector('.npc-speech > strong')?.textContent).toBe('药工');
+ expect(host.querySelector('.read-all')).toBeNull();
+ expect(host.querySelector('.adventure-actions')?.textContent).toContain('替药工按住篓底');
  await choose('basket');
  expect(host.querySelector('.npc-speech')).toBeNull();
  expect(host.querySelector('.scene-controls')?.textContent).toContain('竹篾');
@@ -80,8 +83,15 @@ it('回访时两人各自开口，药篓先看，只有明确帮忙和动身才�
  game.value=dispatch(game.value,{type:'road',action:'thanks',id:'asked-at-home'}); await flush();
  expect(point('person').getAttribute('aria-pressed')).toBe('true');
  const answer=host.querySelector('.npc-speech .spoken-accessible')!.textContent;
+ expect(answer).toContain(news);
+ expect(host.querySelector('.adventure-actions')).toBeNull();
+ action('离开交谈').click(); await flush();
+ expect(host.querySelector('.npc-speech')).toBeNull();
  await choose('basket'); await choose('person');
  expect(host.querySelector('.npc-speech .spoken-accessible')!.textContent).toBe(answer);
+ expect(host.querySelector('.adventure-actions')).toBeNull();
+ action('快进本段').click(); await flush();
+ expect(host.querySelector('.npc-speech .spoken-visible')?.textContent).toContain('下山找郁青');
  expect(act).toHaveBeenCalledTimes(1);
  action('带上缺角航图，前往坊市').click(); await flush();
  expect(act).toHaveBeenNthCalledWith(2,{type:'road',action:'market'});
@@ -108,8 +118,11 @@ it('坊市立绘与图纸接收点击，看图听人只打开对应内容，明�
  expect(act).toHaveBeenCalledExactlyOnceWith({type:'road',action:'deliver'});
  expect(host.querySelector('.market-departure')).toBeNull();
  game.value=dispatch(state,{type:'road',action:'deliver',id:'join-at-map'});await flush();
+ expect(host.querySelector(".scene-controls")?.firstElementChild?.classList.contains("market-departure")).toBe(true);
+ expect(host.querySelector(".chart-travel")?.textContent).toContain("邀请郁青");
  point('person').click();await flush();
  expect(host.querySelector('.npc-speech .spoken-accessible')?.textContent).toContain('这几点墨连起来');
+ expect(host.querySelectorAll(".chart-travel button")).toHaveLength(2);
  point('objects').click();await flush();
  expect(host.querySelector('.market-folio.detail')?.textContent).toContain('纸边合拢');
  expect(act).toHaveBeenCalledTimes(1);
@@ -270,6 +283,35 @@ it("药车边截流取签后，先前的关口试探不会盖在药签前面", a
   expect(host.textContent).toContain("药签");
   expect(host.textContent).not.toContain("剑尖划过断崖");
   expect(game.value.adventure.road.result).toContain("剑尖划过断崖");
+});
+it("炼气先接车，三条筑基归路收起。无拓纸也可取签后回洞府", async () => {
+  const { game, host, act } = harness();
+  const { finish } = openingRun("spring", false);
+  const pass = structuredClone(game.value);
+  Object.assign(pass.adventure.road, { stage: "pass", obstacle: "gale" });
+  game.value = pass;
+  await flush();
+  const open = async (id: string) => {
+    host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!.click();
+    await flush();
+  };
+  await open("objects");
+  const controls = host.querySelector(".scene-controls")!;
+  expect(controls.querySelector(".pass-solutions")?.closest("details")?.open).toBe(false);
+  expect(controls.querySelector("button")?.textContent).toContain("找车把式");
+  controls.querySelector("button")!.click();
+  await flush();
+  expect(host.querySelector(".npc-speech > strong")?.textContent).toBe("车把式");
+  expect(act).not.toHaveBeenCalled();
+  game.value = dispatch({...finish, herbs: 4}, {type:"expedition",action:"healArray",id:"root"});
+  expect(game.value.expedition.cleared).toBe(2);
+  expect(game.value.expedition.arrayApproach).toBeUndefined();
+  await flush();
+  await open("prepare");
+  const reading = host.querySelector(".expedition-panel")!;
+  expect(reading.textContent).toContain("药签已取出");
+  expect(reading.textContent).toContain("回洞府修行");
+  expect(reading.textContent).not.toMatch(/拓纸|守阵交锋|蚀阵傀儡/);
 });
 it("通过护车认出刻线后，石阶操作直接给出背风路和实际报价", async () => {
   const { game, host, act } = harness(1);

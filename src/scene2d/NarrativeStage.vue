@@ -8,6 +8,7 @@ import "./speech-bubble.css";
 import { sceneFocus } from "./scene-focus";
 import { sentences } from "../reading";
 import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
+import { useReplyGate } from '../presentation/dialogue/use-spoken-dialogue';
 import DialoguePanel from '../presentation/dialogue/DialoguePanel.vue';
 export interface SceneHotspot {
   kind?: "person";
@@ -53,6 +54,8 @@ const props = withDefaults(
     activityTitle?: string;
     battleInspector?: boolean;
     showInspector?: boolean;
+    /** Wait for multi-page speech before showing this scene's choices. */
+    beforeChoice?: boolean;
     focusScene?: boolean;
     compactInspector?: boolean;
   }>(),
@@ -86,12 +89,20 @@ const speaker = computed(() => {
   return point?.kind === "person" ? point : undefined;
 });
 const slots = useSlots();
-const words = computed(() => target.value?.speechTurns?.length
-  ? target.value.speechTurns : target.value?.speech ? [target.value.speech] : []);
+const words = computed(() => {
+  const point = target.value;
+  if (point?.speechTurns?.length) return point.speechTurns;
+  if (!point?.speech) return [];
+  // Road replies can contain several quotations separated by dialogueLead.
+  return props.beforeChoice ? point.speech.split("\n") : [point.speech];
+});
 const speaking = computed(() => !props.battle && !!speaker.value && words.value.length > 0);
 const hasActions = computed(() => props.showInspector && !!props.active && !!(slots.default || slots.status || slots["inspector-footer"]));
 const formal = computed(() => speaking.value &&
   (hasActions.value || words.value.length > 1 || words.value[0]!.length > 76));
+const { waiting, revealReplies } = useReplyGate(() =>
+  props.beforeChoice && formal.value && hasActions.value ? words.value : undefined,
+);
 const bubbleStyle = useSpeechBubble(root, () => formal.value ? undefined : speaker.value?.speechAnchor ?? (speaker.value ? {
   x: speaker.value.foot?.x ?? speaker.value.x,
   y: speaker.value.foot ? speaker.value.foot.y - ((width.value > 0 && width.value <= 900 ? 200 : 270) - 15) / actorHeight.value * 100 : Math.min(50, speaker.value.y),
@@ -331,7 +342,7 @@ onBeforeUnmount(() => {
         <DialoguePanel ref="dialogue" as="aside" :key="speaker.id + (speaker.speaker || speaker.label)" :content="words"
           class="npc-speech" :data-speaker="speaker.id" aria-label="人物对白">
           <strong class="conversation-name">{{ speaker.speaker || speaker.label }}</strong>
-          <SpokenDialogue :lines="words" tone="dark" />
+          <SpokenDialogue :lines="words" tone="dark" :before-choice="waiting" @revealed="revealReplies" />
         </DialoguePanel>
         <button v-if="dialogue && !dialogue.open" type="button" class="recall-speaker" @click="dialogue.reopen()">
           重听{{ speaker.speaker || speaker.label }}的话
@@ -347,7 +358,7 @@ onBeforeUnmount(() => {
           ×
         </button>
       </div>
-      <div v-if="!formal || hasActions" class="scene-observation" :class="{ 'conversation-actions': formal }"
+      <div v-if="!waiting && (!formal || hasActions)" class="scene-observation" :class="{ 'conversation-actions': formal }"
         ref="actions" @scroll.passive="readScroll"
         :role="formal ? 'group' : undefined" :aria-label="formal ? '现场操作' : undefined">
         <div v-if="$slots.status" class="inspector-status">
@@ -355,7 +366,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="inspector-actions"><slot /></div>
       </div>
-      <slot name="inspector-footer" />
+      <slot v-if="!waiting" name="inspector-footer" />
     </section>
   </section>
 </template>
@@ -849,7 +860,7 @@ onBeforeUnmount(() => {
 .quiet-markers .narrative-hotspot:not(.person-point):is(:hover,:focus-visible) :is(.hotspot-label,.hotspot-mark) { opacity:1; }
 .quiet-markers .landmark .hotspot-mark { width:8px; height:8px; box-shadow:0 0 0 2px #203527,0 0 0 3px #dabf81; }
 .scene-directory { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr)); align-content:start; gap:4px; }
-.scene-directory button { text-align:left; }
+.scene-directory button { text-align:left; text-wrap:balance; }
 .scene-directory button small { display:block; color:#ddc99c; }
 @media(max-width:900px){.scene-actor{width:140px;height:200px}}
 </style>

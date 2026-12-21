@@ -25,6 +25,9 @@ it('keeps a failed event choice and its notice inside the active dialog across a
     [...host.querySelectorAll('button')].find(b => b.textContent?.includes('继续游戏'))!.click();
     await settle();
     const choice = () => host.querySelector<HTMLButtonElement>('.event-options .choice:not(:disabled)')!;
+    expect(choice()).toBeNull();
+    host.querySelector<HTMLButtonElement>('.read-all')!.click();
+    await settle();
     choice().click();
     await settle();
     expect(host.querySelector('[role=dialog] .notice')?.textContent).toContain('存储未完成');
@@ -36,6 +39,8 @@ it('keeps a failed event choice and its notice inside the active dialog across a
     host.querySelector<HTMLButtonElement>('[role=dialog] [aria-label="收起提示"]')!.click();
     await settle();
     expect(host.querySelector('.notice')).toBeNull();
+    host.querySelector<HTMLButtonElement>('.read-all')!.click();
+    await settle();
     choice().click();
     await settle();
     expect(save).toHaveBeenCalledTimes(2);

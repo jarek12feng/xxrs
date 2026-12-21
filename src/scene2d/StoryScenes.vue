@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import WoodenArrow from "../presentation/WoodenArrow.vue";
 import SceneShortcuts from "../presentation/SceneShortcuts.vue";
-import { guidanceNotes } from "../player-guidance";
+import { appointmentNote } from "../player-guidance";
 import AdmissionScene from "../initiation/AdmissionScene.vue";
 import LizhaoPanel from "../lizhao/LizhaoPanel.vue";
 import NascentPanel from "../nascent-soul/NascentPanel.vue";
@@ -57,6 +57,11 @@ watch(() => props.game.qiJourney.narrative.initiation.kit, (kit,old) => { if(old
 watch(() => props.game.journey.learning.book, (book,old) => { if(book&&!old) preferred.value='practice'; });
 const chapters=computed(()=>storyChapters(props.game,props.showRoad).filter(item=>item.id!=='conclave'));
 const chapter=computed(()=>storyChapter(props.game,preferred.value,props.showRoad));
+const appointment = computed(() => {
+  const s = props.game;
+  if (s.adventure.step !== "done" || s.story.deadline - s.month > 12) return "";
+  return appointmentNote(s);
+});
 const growthAtHome = computed(() => props.game.qi < 120 || props.game.qiJourney.gates === 2);
 const growthLabel = computed(() => {
   const s = props.game;
@@ -113,10 +118,10 @@ defineExpose({ inspectQiSite, choose, travelMapOpen, openFoundationFlightLesson,
    <SceneShortcuts :grouped="!!navigationDock" :label="chapters.find(item => item.id === chapter)?.label ?? '切换行旅'">
      <button v-for="item in chapters" :key="item.id" :aria-pressed="chapter===item.id" :disabled="busy||encounter" @click="choose(item.id)">{{item.label}}</button>
    </SceneShortcuts>
-  <button v-if="!game.realm && game.journey.learning.book && !encounter && !['qi', 'practice', 'rewards'].includes(chapter)" class="growth-return" :title="qiGoal(game) ?? undefined" :disabled="busy" @click="followGrowth">{{ growthLabel }} <WoodenArrow /></button>
+  <button v-if="!game.realm && game.journey.learning.book && !encounter && !['qi', 'practice', 'rewards'].includes(chapter) && (chapter !== 'road' || game.expedition.cleared >= 2 || game.qi >= 119)" class="growth-return" :title="qiGoal(game) ?? undefined" :disabled="busy" @click="followGrowth">{{ growthLabel }} <WoodenArrow /></button>
   </nav>
   </Teleport>
-  <aside v-if="!encounter && guidanceNotes(game).length" class="known-guidance" aria-label="已知约期与行路"><p v-for="note in guidanceNotes(game)" :key="note">{{ note }}</p></aside>
+  <aside v-if="!encounter && appointment" class="known-guidance" aria-label="已知约期与行路"><p>{{ appointment }}</p></aside>
   <AdmissionScene v-if="chapter==='admission'" :game="game" :busy="busy" @act="travel.act($event)" />
   <LearningChoices v-else-if="chapter==='rewards'" standalone :game="game" :busy="busy" @act="travel.act($event)" @close="followGrowth" />
   <FirstPractice v-else-if="chapter==='practice'" standalone :game="game" :busy="busy" @forge="emit('forge')" @close="preferred = 'road'" @cultivate="emit('cultivate')" />

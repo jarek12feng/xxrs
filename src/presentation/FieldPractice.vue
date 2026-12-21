@@ -5,7 +5,7 @@ import { hasSeal } from "../turning-point/borrow";
 import { swordFlow } from "../progression/cultivation";
 import { sharedRoot } from "../progression/root-harvest";
 import { tideForecast } from "../progression/confluence";
-import { currentPractice } from "../progression/field-practice";
+import { currentPractice, practiceSafeUntil } from "../progression/field-practice";
 import {
   formatLifeMonths as time,
   monthsAtCurrentRate,
@@ -30,13 +30,10 @@ const windowText = computed(() => {
   }
   return offer.deadline === now ? "仅此月" : "余 " + time(offer.deadline - now);
 });
-const closing = computed(
-  () =>
-    !!q.value &&
-    !q.value.p.elapsed && props.game.month <= q.value.lastStart &&
-    (q.value.ready ?? 0) <= q.value.deadline &&
-    props.game.month + (props.plan ?? 0) > q.value.sitUntil,
-);
+const closing = computed(() => {
+  const last = practiceSafeUntil(q.value, props.game.month);
+  return last !== undefined && props.game.month + (props.plan ?? 0) > last;
+});
 const open = ref(false),
   confirm = ref(false);
 watch(

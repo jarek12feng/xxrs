@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SpokenDialogue from "../presentation/dialogue/SpokenDialogue.vue";
+import { useReplyGate } from "../presentation/dialogue/use-spoken-dialogue";
 import DialoguePanel from "../presentation/dialogue/DialoguePanel.vue";
 import {sceneSpeakerArt} from "../presentation/art";
 import { readingLead } from "../reading";
@@ -18,6 +19,7 @@ const props = defineProps<{
 }>();
 const standing=computed(()=>props.speaker ? sceneSpeakerArt[props.speaker] : undefined);
 const spoken = computed(() => props.speechTurns ?? (props.quote ? props.quote.split("\n") : []));
+const { waiting, revealReplies } = useReplyGate(() => props.speaker ? spoken.value : undefined);
 const expanded = ref(false);
 const scene = ref<HTMLElement>();
 const dialogue = ref<InstanceType<typeof DialoguePanel>>();
@@ -120,12 +122,12 @@ function closePortrait(event: KeyboardEvent) {
         aria-label="人物对白"
       >
         <strong class="conversation-name">{{ speaker }}</strong>
-        <SpokenDialogue :key="replay" :lines="spoken" tone="dark" />
+        <SpokenDialogue :key="replay" :lines="spoken" tone="dark" :before-choice="waiting" @revealed="revealReplies" />
       </DialoguePanel>
       <button v-if="dialogue && !dialogue.open" type="button" class="event-recall" @click="replaySpeech">
         重听{{ speaker }}的话
       </button>
-      <div ref="actions" :id="choiceId" class="conversation-actions event-actions" @scroll.passive="readScroll">
+      <div v-if="!waiting" ref="actions" :id="choiceId" class="conversation-actions event-actions" @scroll.passive="readScroll">
         <section class="event-options" aria-label="剧情选择操作区">
           <slot />
         </section>

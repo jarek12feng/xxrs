@@ -109,7 +109,7 @@ export const places = {
     image: "shard",
     name: "蒲团边的湿翎",
     visible: (s) => !!s.journey.main && s.study >= 1 && !s.qiJourney.cultivation.middle && s.month > 0,
-    clue: "门窗都关好了，蒲团边却有一根湿翎。每吐一口气，翎上水珠便分成两列。",
+    clue: "蒲团边落着一根湿翎。每吐一口气，翎上水珠便分成两列。",
     action: "照着水珠的节拍运一口气",
     result: "两列水珠掠过指间，在掌背合成一滴。丹田里那口气也绕了回来。",
   },

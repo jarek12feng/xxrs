@@ -109,3 +109,16 @@ it("图摊缺草可就地购药，交付前比较护车余草，不代交或替�
     expect(ui.game.value.adventure.road.map).toBe(false);
   } finally { ui.close(); }
 });
+
+it("刚够续养湿药时，提示交药后不能缚形，并可先分拣留草护车", async () => {
+  const ui = mount({...run.commission, herbs:2});
+  try {
+    await ui.click('[data-hotspot="person"]');
+    expect(ui.host.querySelector(".chart-choices")?.textContent).toContain("也不能用青木缚形");
+    expect(ui.host.querySelector(".medicine-sources")?.textContent).toContain("留草护车");
+    await ui.click(".medicine-sources button");
+    expect(ui.host.querySelector(".loop-job h4")?.textContent).toContain("分拣潮药");
+    expect(ui.actions).toEqual([]);
+    expect(ui.game.value.herbs).toBe(2);
+  } finally { ui.close(); }
+});

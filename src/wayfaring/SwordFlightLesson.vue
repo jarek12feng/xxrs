@@ -68,7 +68,7 @@ watch(() => props.game.wayfaring.swordFlight, (flight, previous) => {
 async function balance(steady: boolean) {
   phase.value = steady ? 'steady' : 'tilted';
   await nextTick();
-  root.value?.querySelector<HTMLButtonElement>(steady ? '.practice-flight' : '.balance-slow')?.focus({ preventScroll: true });
+  root.value?.querySelector<HTMLElement>('.speech-content')?.focus({ preventScroll: true });
 }
 async function land() {
   await nextTick();
@@ -96,7 +96,7 @@ function leave() {
         </slot>
       </template>
     </TravelJourneyScene>
-    <NarrativeStage v-else compact-inspector :image="slope" title="听松行前居 · 试剑坡"
+    <NarrativeStage v-else compact-inspector before-choice :image="slope" title="听松行前居 · 试剑坡"
       stage-key="sword-flight-lesson" :hotspots="points" :active="selected"
       @select="selectPoint" @close="selected = ''">
       <template #heading-actions>

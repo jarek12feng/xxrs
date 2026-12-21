@@ -343,6 +343,8 @@ function baseActionReceipt(
   }
   if (effective.type === "qiJourney" && effective.action === "entry:contract" && after.qiJourney.narrative.initiation.kit === "independent")
     title = "药队契成 · 收下散修行装";
+  if (effective.type === "qiJourney" && effective.action === "pluckByRoot" && after.qiJourney.essence)
+    title = "循根取草 · 凝露草已入囊";
   if (effective.type === "duty" && !dead && after.journey.duties > before.journey.duties)
     title = "师门差事 · 验收完成";
   if (effective.type === "shortLoop" && !dead && after.shortLoops.work)
@@ -600,7 +602,7 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       const ending = {press:'你趁蛇首退开取到草根', lure:'青蟒循香游向下游', steady:'你辨清泉涌，稳住脚下', repel:'青蟒退入深潭'}[route];
       const study = after.study - before.study;
       result.notes = result.notes.map(note => note === battle.body
-        ? `${ending}，药草已连根收妥。药谷守势 · 气血上限 +6。${study > 0 ? `收势心得 +${study}。` : ''}`
+        ? `${ending}，药草已连根收妥。药谷守势 · 气势上限 +6。${study > 0 ? `收势心得 +${study}。` : ''}`
         : note);
     }
     if (before.itemGrowth.golden.duel?.kind === 'claim' && after.injury > before.injury && !after.itemGrowth.golden.duel) {

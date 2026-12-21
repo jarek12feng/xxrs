@@ -56,7 +56,7 @@ const firstArray = computed(() => q.value.cleared === 1 && (props.arrayInspectio
 const delivery = computed(() => deliveryScene(q.value.cargo));
 const arrayOptions = computed(() => arrayChoices(props.game));
 const arrayPractice = ref<ReturnType<typeof roadPractice>>(null);
-const arrayAftermath = computed(() => q.value.cleared === 2 && props.game.realm === 0 && !!q.value.arrayApproach);
+const arrayAftermath = computed(() => q.value.cleared === 2 && props.game.realm === 0);
 const departure = computed(() => {
   const action: "enter" | "accept" = q.value.accepted ? "enter" : "accept";
   const label = action === "accept"
@@ -243,7 +243,8 @@ function combatMove(id: string) {
       </div>
     </template>
     <template v-else-if="firstArray || arrayAftermath">
-      <ArrayCurrent :approach="q.arrayApproach" />
+      <ArrayCurrent v-if="firstArray || q.arrayApproach" :approach="q.arrayApproach" />
+      <h3 v-else>药签已取出</h3>
       <p v-if="arrayPractice" class="array-cost" role="status">{{ arrayPractice.sign }} 修为 +{{ arrayPractice.gain }}</p>
       <p v-if="arrayAftermath" class="array-cost">{{ arrayTagRecognition }} 青嶂封住了阵口，待你筑基再一同回来。</p>
       <p v-else class="array-cost">取签需一月、灵石 {{ encounter.cost }}。若遇旧约，先停下处理。</p>
@@ -268,6 +269,7 @@ function combatMove(id: string) {
         </details>
         <button :disabled="busy" @click="emit('cultivate')">{{ arrayAftermath ? "回洞府修行" : "回洞府整备" }}</button>
       </div>
+      <details v-if="arrayAftermath && !q.arrayApproach && q.last"><summary>回看药签与收获</summary>{{ q.last }}</details>
       <p v-if="!game.journey.learning.relic && (!inspectBeforeGift || arrayAftermath)">护送谢礼由药队保管，可在「归来谢礼」挑选。</p>
     </template>
     <template v-else-if="q.cleared === 1">

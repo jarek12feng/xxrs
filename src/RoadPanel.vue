@@ -6,7 +6,7 @@ import DepartureTraining from "./scene2d/DepartureTraining.vue";
 import { openingMarketStop } from "./opening-guide";
 import { formatStones } from "./economy";
 import { herbBundle } from "./economy/prices";
-import { springEscortStock } from "./scene2d/practice-pair";
+import { herbsForPair, springEscortStock } from "./scene2d/practice-pair";
 import { ferryPouchArt } from "./initiation/arrival-presentation";
 import { dialogueLead } from "./reading";
 import AuctionScene from "./auction/AuctionScene.vue";
@@ -148,7 +148,7 @@ function openObjective() {
   if (stop?.point === "work") openMarketJobs(props.game.shortLoops.work?.def ?? "sort");
   else if (stop) selectObject(stop.point);
   else if (["pass", "camp"].includes(road.value.stage) && road.value.map && !road.value.passed)
-    selectObject("prepare");
+    selectObject(waitingCart.value ? "driver" : "prepare");
 }
 defineExpose({ openObjective });
 function closeInspector() {
@@ -270,6 +270,9 @@ watch(() => props.game.adventure.road.map, async (joined, previous) => {
   justJoinedMap.value = joined && !previous && road.value.stage === "market";
   if (justJoinedMap.value && ["person","objects"].includes(active.value)) {
     await nextTick();
+    const departure = panel.value?.querySelector(".market-departure");
+    const scroller = departure?.closest<HTMLElement>(".scene-observation");
+    if (scroller) scroller.scrollTop = 0;
     panel.value?.querySelector<HTMLButtonElement>(`[data-hotspot="${active.value}"]`)?.focus({ preventScroll:true });
   }
 });
@@ -370,7 +373,7 @@ const sceneGoal = computed(() => {
     return "车把式把断绳绕回掌心，身旁的药车还等着人护送。";
   const escort = expeditionGoal(props.game);
   if (escort) return escort;
-  if (waitingCart.value) return "药车在裂石旁候着，青嶂俯身看着石阶上的砂子。";
+  if (waitingCart.value) return "药车在裂石旁候着。车把式朝你招手，正缺人护车。";
   if (road.value.stage === "home" && !road.value.thanked)
     return "药工正在补篓，手边的矮凳上摊着一张缺角的航图。";
   if (road.value.stage === "market" && !road.value.met)
@@ -540,7 +543,7 @@ const visibleChoices = computed(() =>
       return r.commission && !r.map && props.game.realm === 0 && props.game.journey.known.includes("spring");
     if (action === "deliver" || action === "verify")
       return r.commission && !r.map;
-    if (action === "invite") return r.map && !r.ally;
+    if (action === "invite") return r.map && !r.ally && !marketDeparture.value;
     if (action === "inspect") return r.obstacle === "none";
     if (action === "holdWindTrace") return !r.passed;
     if (action === "shelteredChallenge") return r.obstacle !== "none" && !cartCrossing.value;
@@ -570,7 +573,7 @@ const homeDeparture = computed(() => road.value.stage === "home" && road.value.t
 const marketDeparture = computed(() => road.value.stage === "market" && road.value.map && !road.value.passed &&
   (active.value === "objects" || (active.value === "person" && justJoinedMap.value)));
 const atFirstArray = computed(() => atPass.value && props.game.expedition.cleared === 1);
-const atSearchedArray = computed(() => atPass.value && props.game.realm === 0 && props.game.expedition.cleared === 2 && !!props.game.expedition.arrayApproach);
+const atSearchedArray = computed(() => atPass.value && props.game.realm === 0 && props.game.expedition.cleared === 2);
 const atArray = computed(() => atFirstArray.value || atSearchedArray.value || atGuardArray.value);
 const expeditionOnStage = computed(() => !!props.game.expedition.duel || expeditionFinishing.value || !!expeditionSettlement.value);
 const showRoadControls = computed(() => {
@@ -599,9 +602,12 @@ const marketSpeech = computed(() => {
 });
 const repeatsCommission = computed(() => marketConversation.value && road.value.commission && !road.value.map &&
   !!spokenReply.value && !props.receipt?.changes.length && !props.receipt?.scene?.unlocks.length);
-const needsHerbs = computed(() => marketConversation.value && road.value.commission && !road.value.map &&
+const reserveForEscort = computed(() => !props.game.realm && props.game.journey.main === "spring" &&
+  props.game.herbs >= springMedicineHerbs && props.game.herbs < springMedicineHerbs + herbsForPair &&
+  !!roadError(props.game, "verify"));
+const needsHerbs = computed(() => (marketConversation.value || inspectingMarketMap.value) && road.value.commission && !road.value.map &&
   (!props.game.shortLoops.work || props.game.shortLoops.work.def === "sort") &&
-  !canCompleteMedicine(props.game));
+  (!canCompleteMedicine(props.game) || reserveForEscort.value));
 const jobReturn = computed(() => {
   if (road.value.stage !== "market" || road.value.passed || props.game.shortLoops.work) return;
   if (road.value.map) return { point: "objects", label: "回航图旁 · 整备或前往青嶂关" };
@@ -677,7 +683,7 @@ const person = computed(() =>
       <AuctionScene v-if="auctionOpen" :game="game" :busy="busy" venue="market" @act="emit('act',$event)" @close="auctionOpen=false" />
       <NarrativeStage v-else :image="cartStep === undefined ? scene.image : '/scenes/mist-path.jpg'" :title="cartStep === undefined ? scene.name : '渡口药道'" :goal="sceneGoal" :compact-inspector="active === 'work' && marketJobsOpen" :class="{ 'pavilion-field': inPavilion && cartStep === undefined, 'market-work': active === 'work' && marketJobsOpen, 'cart-work': cartStep !== undefined, 'market-person': marketConversation, 'market-map': inspectingMarketMap, 'cart-talk': inspectingEscort && active === 'driver', 'pass-cart': inspectingEscort && active === 'prepare', 'pass-mark': atPass && active === 'objects' && !game.expedition.duel && !expeditionFinishing && !expeditionSettlement, 'pass-talk': talkingAtPass || (takingLeave && active === 'person'), 'pavilion-desk': inPavilion && ['objects','person'].includes(active) }" :body="cartStep === undefined ? scene.body : undefined"
         :stage-key="`road-${road.stage}`" :hotspots="game.expedition.duel || expeditionFinishing || expeditionSettlement ? [] : hotspots" :active="active" :battle="!!game.expedition.duel || expeditionFinishing || !!expeditionSettlement"
-        @select="selectObject" @close="closeInspector">
+        before-choice @select="selectObject" @close="closeInspector">
       <template v-if="cartOnSite" #prop-driver><span class="prop-art escort-driver" aria-hidden="true"></span></template>
       <template v-if="cartOnSite" #prop-prepare><span class="prop-art escort-cart">
         <img src="/art/escort/cart.webp" alt="" />
@@ -701,7 +707,10 @@ const person = computed(() =>
         <RoadHomeField v-if="road.stage === 'home' && !game.expedition.duel && !expeditionFinishing && !expeditionSettlement" :active="active" @select="choose" />
       </template>
         <template #heading-actions="{ choose }">
-          <button v-if="(atFirstArray || atSearchedArray || atSealedArray) && !active && !expeditionFinishing && !expeditionSettlement"
+          <button v-if="waitingCart && cartOnSite && !active" :disabled="locked" @click="choose('driver')">
+            找车把式{{ game.expedition.accepted ? '准备动身' : '接护送' }}<WoodenArrow />
+          </button>
+          <button v-else-if="(atFirstArray || atSearchedArray || atSealedArray) && !active && !expeditionFinishing && !expeditionSettlement"
             :disabled="locked" @click="choose('objects')">{{ atSealedArray ? '查看开阵准备' : atSearchedArray ? '查看取出药签的阵眼' : '沿药签查看旧阵' }}<WoodenArrow /></button>
           <button v-else-if="inPavilion && !active && pavilionFoundation" :disabled="locked" @click="emit('foundation')">{{ pavilionFoundation }}<WoodenArrow /></button>
         </template>
@@ -727,10 +736,10 @@ const person = computed(() =>
               :disabled="locked" @click="emit('forge')">去炉房看听松灵剑</button>
           </template>
         </ShortLoopBoard>
-        <SceneResponse v-if="showRoadContext && road.result && !repeatsCommission && !repeatsPassFinding && (active !== 'person' || personResult) && (road.stage !== 'market' || marketConversation)" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
+        <SceneResponse v-if="showRoadContext && !marketDeparture && road.result && !repeatsCommission && !repeatsPassFinding && (active !== 'person' || personResult) && (road.stage !== 'market' || marketConversation)" label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
         <div v-if="needsHerbs" class="medicine-sources">
           <button :disabled="locked" @click="openMarketJobs('sort')">
-            去药铺看分拣<small>验收后得灵草 {{ sortingReward.herbs }}、灵石 {{ sortingReward.stones }}</small>
+            {{ reserveForEscort ? '留草护车，先去分拣' : '去药铺看分拣' }}<small>验收后得灵草 {{ sortingReward.herbs }}、灵石 {{ sortingReward.stones }}</small>
           </button>
           <button v-if="!game.shortLoops.work" :disabled="locked || game.stones < herbBundle.cost.stones"
             @click="emit('act', {type:'supplies'})">
@@ -745,13 +754,20 @@ const person = computed(() =>
         <p v-if="road.stage === 'beyond' && active === 'objects'">{{ pavilionRoad(road.solution).verse }}</p>
         <button v-if="inspectingEscort && active === 'driver' && game.expedition.cleared === 1" @click="selectObject('prepare')">到车边看看<WoodenArrow /></button>
         <p v-if="atPass && active === 'objects' && !game.expedition.duel && !expeditionFinishing && !expeditionSettlement" class="pass-inscription">{{ inscription }}</p>
-        <MarketMapFolio v-if="active === 'objects' && road.stage === 'market'" display="detail" :joined="road.map" :met="road.met" />
         <div v-if="marketDeparture" class="market-departure">
-          <span v-if="!game.realm && !game.expedition.accepted" class="escort-invite">航图已合，关前药车正缺人护送。炼气即可接下。<template v-if="game.journey.main === 'spring'">{{ springEscortStock(game.herbs) }}</template></span>
+          <span v-if="!game.realm && !game.expedition.accepted" class="escort-invite">航图已合。到青嶂关找车把式接护送。<template v-if="game.journey.main === 'spring'">{{ springEscortStock(game.herbs) }}</template></span>
           <span v-else>航图已合，能沿关前药道前行。</span>
-          <button :disabled="locked || !!roadError(game, 'pass')" @click="invoke('pass')">{{ road.ally ? '与郁青循图前往青嶂关' : '循图走上青嶂药道' }}<WoodenArrow /></button>
+          <div class="chart-travel">
+            <button :disabled="locked || !!roadError(game, 'pass')" @click="invoke('pass')">{{ road.ally ? '与郁青循图前往青嶂关' : '循图走上青嶂药道' }}<WoodenArrow /></button>
+            <button v-if="!road.ally" :disabled="locked || !!roadError(game, 'invite')" @click="invoke('invite')">邀请郁青一起探路</button>
+          </div>
           <DepartureTraining :game="game" :busy="locked" @work="openMarketJobs" @act="emit('act', $event)" />
+          <details v-if="marketConversation && personResult">
+            <summary>回看刚才的经过</summary>
+            <SceneResponse label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
+          </details>
         </div>
+        <MarketMapFolio v-if="active === 'objects' && road.stage === 'market'" display="detail" :joined="road.map" :met="road.met" />
         <ExpeditionPanel
           v-if="
             (active === 'prepare' || (active === 'driver' && game.expedition.cleared === 0) || (active === 'objects' && atArray) || expeditionOnStage) && ['pass', 'camp'].includes(road.stage) &&
@@ -772,6 +788,9 @@ const person = computed(() =>
           @write="invoke('survey')" @read-names="invoke('examineNames')" @finish="epilogueDismissed = false; selectObject('road')" />
         <button v-if="inPavilion && pavilionFoundation && (active === 'objects' || active === 'road')"
           :disabled="locked" @click="emit('foundation')">{{ pavilionFoundation }}<WoodenArrow /></button>
+        <button v-if="waitingCart && cartOnSite && (talkingAtPass || active === 'objects')" :disabled="locked" @click="selectObject('driver')">
+          找车把式{{ game.expedition.accepted ? '准备动身' : '接护送' }}<WoodenArrow />
+        </button>
         <template v-if="talkingAtPass">
           <button v-if="atSealedArray" :disabled="locked" @click="selectObject('objects')">到阵口查看开阵准备<WoodenArrow /></button>
           <p v-if="windReading && !atSealedArray" class="pass-reading"><strong>{{ windReading.name }}</strong> · {{ windReading.skill }} {{ windReading.value }} / {{ windReading.threshold }}<br />
@@ -795,12 +814,13 @@ const person = computed(() =>
             回行营准备<WoodenArrow />
           </button>
         </div>
-        <section
+        <details
           v-if="showingPassPlans"
-          class="pass-solutions"
+          :open="game.realm > 0 || road.prepared !== 'none'"
           aria-label="选择留给后来人的归路"
         >
-          <h3>你要留下怎样的归路？</h3>
+          <summary>{{ game.realm ? '你要留下怎样的归路？' : '先看山口的三条归路 · 筑基后可建成' }}</summary>
+          <div class="pass-solutions">
           <p>可先逐处察看。筑基后可建成归路，落定后不能改选。</p>
           <article
             v-for="key in solutionKeys"
@@ -847,7 +867,8 @@ const person = computed(() =>
               </button>
             </template>
           </article>
-        </section>
+          </div>
+        </details>
         <div v-if="homeDeparture || activeChoices.length" class="adventure-actions" :class="{ 'chart-choices': marketConversation && road.commission && !road.map }">
           <button v-if="homeDeparture" :disabled="locked || !!roadError(game, 'market')" @click="invoke('market')">带上缺角航图，前往坊市<WoodenArrow /></button>
           <button v-if="cartFromCommission" class="chart-cart" :disabled="locked" @click="openMarketJobs('cart')">
@@ -1204,6 +1225,7 @@ const person = computed(() =>
   .road-panel.world-story-panel :is(.market-map,.pass-mark,.pass-cart).inspecting :deep(.narrative-inspector:not(.conversation-dock)) { position:relative; inset:auto; width:100%; max-height:none; box-sizing:border-box; }
 }
 .market-departure { display:grid; gap:6px; color:#ead6ab; padding:6px 0; }
+.chart-travel { display:grid; gap:6px; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); }
 .medicine-sources { display:flex; flex-wrap:wrap; gap:8px; }
 .medicine-sources button { flex:1 1 150px; }
 .medicine-sources small { display:block; }

@@ -33,7 +33,7 @@ const options = computed(() => {
     const plan = passagePlan(props.game, action, maxVigor);
     const first = springCrossingForecast(props.game, plan);
     const reserve = first && springReserve(first.battle.hp, first.battle.maxHp ?? maxVigor);
-    return { action, ...plan, displayCost: crossingCost(action, plan), first, reserve };
+    return { action, ...plan, displayCost: crossingCost(action, plan, first), first, reserve };
   });
 });
 const available = computed(() => options.value.filter(option => !option.error));
@@ -44,7 +44,13 @@ onMounted(() => {
     section.value?.closest('.narrative-inspector')?.scrollIntoView({ block: 'center', behavior: 'instant' });
 });
 
-function crossingCost(action: Passage, plan: ReturnType<typeof passagePlan>) {
+function crossingCost(action: Passage, plan: ReturnType<typeof passagePlan>, first: ReturnType<typeof springCrossingForecast>) {
+  if (first && (action === 'cutWater' || action === 'holdBreath' || action === 'drawRoots')) {
+    const move = action === 'holdBreath' ? '气刃截袭' : action === 'cutWater' ? '横剑反击' : '守势挡袭';
+    const lead = plan.lead ? '先削势 ' + plan.lead + '，不回气。' : plan.herbs ? '耗草 ' + plan.herbs + '，首合守势不再耗草。' : '';
+    const risk = action === 'cutWater' ? '。追斩须接扫尾' : '';
+    return lead + '首合' + move + '削势 ' + first.damage + (first.incoming ? '，承伤 ' + first.incoming : '，免伤') + risk;
+  }
   if (action === 'cutWater') return plan.cost;
   if (action === 'mossStep') return '踏雾林石纹，绕到蟒背后出手';
   if (action === 'baitSnake') return `灵草 ${plan.herbs} 株，诱它撞向石沿`;

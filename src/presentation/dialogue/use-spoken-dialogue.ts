@@ -20,6 +20,17 @@ function pages(line: string) {
   return result;
 }
 
+// Only multi-page exchanges with a decision wait for the last turn. A reply
+// remains available when the same speech is folded or replayed.
+export function useReplyGate(source: () => readonly string[] | undefined) {
+  const exchange = computed(() => source()?.filter(line => line.trim()).flatMap(pages).join('\n') ?? '');
+  const read = ref(false);
+  watch(exchange, () => { read.value = false; });
+  const waiting = computed(() => !read.value && exchange.value.includes('\n'));
+  function revealReplies() { read.value = true; }
+  return { waiting, revealReplies };
+}
+
 export function useSpokenDialogue(source: () => readonly string[]) {
   const original = computed(() => source().filter(line => line.trim()));
   const lines = computed(() => original.value.flatMap(pages));

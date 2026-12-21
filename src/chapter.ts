@@ -41,14 +41,14 @@ export const aptitudes = {
     root: 4,
     wisdom: 8,
     sense: 3,
-    description: "根骨 4 · 悟性 8 · 神识 3。研读更快，领悟替代丹方。",
+    description: "根骨 4 · 悟性 8 · 神识 3。研读更快，能参透残诀。",
   },
   perceptive: {
     name: "灵台清明",
     root: 4,
     wisdom: 4,
     sense: 7,
-    description: "根骨 4 · 悟性 4 · 神识 7。接近识阵门槛，控火省灵石。",
+    description: "根骨 4 · 悟性 4 · 神识 7。善察异动，凝神一月可识阵。",
   },
 };
 export type Path = "wood" | "sword";

@@ -44,6 +44,7 @@ const current = ref<keyof typeof paths>("blade");
       <div>{{ paths[current].life }}</div>
       <div class="path-scene"><b>若遇药车</b>　{{ paths[current].scene }}</div>
     </div>
+    <slot />
   </details>
 </template>
 

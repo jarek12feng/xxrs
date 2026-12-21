@@ -213,6 +213,14 @@ it("shows both irreversible consequences before committing, and waits for persis
   expect(document.querySelector(".stage-interaction.has-target")?.classList.contains("compact-target")).toBe(false);
   expect(button("留下成株").textContent).toContain("山下伤者需等下一队送药");
   expect(button("带回成株").textContent).toContain("灵草 4");
+  expect(button("留下成株").textContent).toContain("下山");
+  expect(button("带回成株").textContent).toContain("下山");
+  button("再看看四周").click();
+  await flush();
+  expect(document.querySelector(".stage-interaction.has-target")).toBeNull();
+  expect(save).not.toHaveBeenCalled();
+  document.querySelector<HTMLButtonElement>('[data-object="herbs"]')!.click();
+  await flush();
   button("带回成株").click();
   await flush();
   expect(audio.cue).not.toHaveBeenCalled();
@@ -498,6 +506,9 @@ it("first retreat shows its real yield and visit before exposing the full contro
   expect(saved.qi - state.qi).toBe(quotedGain);
   expect(saved.pending?.kind).toBe('meeting');
   expect(intro.isConnected).toBe(false);
+  expect(document.querySelector('.event-options')).toBeNull();
+  button('快进本段').click();
+  await flush();
   expect(document.body.textContent).toContain(`第 ${saved.story.deadline} 月赴约`);
 });
 it("travels from the map only after a successful save and exposes local scenery", async () => {
