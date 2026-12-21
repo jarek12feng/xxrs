@@ -10,6 +10,9 @@ import {
 } from "./preparation";
 export type QiRoute = "medicine" | "sword" | "array";
 export interface QiJourney {
+  springFind?: import("../turning-point/encounter").SpringChoice;
+  vaultFind?: import("../turning-point/encounter").VaultChoice;
+  sealUse?: import("../turning-point/borrow").SealUse;
   originRoad?: import("../origin-road/window").OriginRoad;
   shadows?: import("../field-signs/shadow-record").ShadowRecord;
   vaultTrail?: import("./vault-trail").VaultTrail;
@@ -30,7 +33,7 @@ export interface QiJourney {
   essence: boolean;
   vigor: number;
   commissions: string[];
-  duel: import("../combat").BattleState & { effect: string; stoneEntry?: true } | null;
+  duel: import("../combat").BattleState & { effect: string; choice?: import("../turning-point/encounter").QiChoice; stoneEntry?: true } | null;
   last: string;
 }
 export const freshQiJourney = (): QiJourney => ({

@@ -4,7 +4,7 @@ import { actionError, type Activity, type State } from "../core";
 import { formatStones } from "../economy";
 import { materialNames } from "../economy/realm";
 import { monthlyStudy, monthlyWorkIncome, monthlyGatherIncome } from "../preparation-rates";
-import { incidentalPractice, formatLifeMonths } from "../progression";
+import { breathWorkRate, incidentalPractice, formatLifeMonths } from "../progression";
 import { qiCap } from "../qi-journey/rules";
 import { techniqueActivityEffect } from "../techniques";
 import { practiceOutcomeNames } from "./practice-outcome";
@@ -23,16 +23,18 @@ const options = computed(() => {
   const study = Math.min(4 - game.study, monthlyStudy(game.wisdom));
   const lantern = game.study < 4 && techniqueActivityEffect(game, "meditate").study;
   const guard = techniqueActivityEffect(game, "train").preventInjury;
+  const rate = game.qi < qiCap(game) && game.age + 1 < game.limit ? breathWorkRate(game) : 0;
   const gains: Record<Activity, string> = {
     cultivate: plan ? `常规闭关 ${formatLifeMonths(plan.batchMonths)} · 修为 +${plan.batchGain}` : "",
     meditate: "神识 +1" + (lantern ? " · 心得 +1" : ""),
     study: `心得 +${study}`,
     gather: `灵草 +${gather}` + (game.realm ? ` · ${materialNames[game.realm]} +${gather}` : ""),
-    work: `灵石 +${formatStones(monthlyWorkIncome(game))}`,
+    work: `灵石 +${formatStones(monthlyWorkIncome(game))}` + (rate ? " · 归元息" : ""),
     train: "剑意 +1",
     rest: `伤势 ${game.injury} → ${Math.max(0, game.injury - 1)}`,
   };
   const notes: Partial<Record<Activity, string>> = {
+    work: rate ? `归元息随劳作运转，领工钱时仍有清修的 ${rate * 10}% 进境。未满一点的修为留至下月。` : undefined,
     meditate: "神识达 8 可识阵，炼丹省灵石。",
     study: "悟性达 8 且心得达 2 可解阵，炼丹省灵草。",
     train: guard ? "护身诀免除历练伤势。" : `剑意再涨 ${4 - game.mastery % 4} 重，伤势将加一层。`,

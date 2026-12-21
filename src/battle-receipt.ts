@@ -69,6 +69,7 @@ export function mergeBattleReceipt(
     cost: receipt?.cost || "本场实际得失",
     next:
       after.status === "dead" ||
+      before.foundationJourney?.duel?.id === "pactRival" ||
       !receipt?.next ||
       receipt.next === battle.next ||
       receipt.next === "成果已稳妥记下，可以继续行事。" ||

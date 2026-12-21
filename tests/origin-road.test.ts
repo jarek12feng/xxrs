@@ -3,7 +3,6 @@ import { trainingProgress } from "../src/qi-journey/progress-feedback";
 import { createGame, dispatch, migrateSave, validState, type State } from "../src/core";
 import { foundationStep } from "../tools/foundation-playthrough";
 import { qiQuote } from "../src/qi-journey/rules";
-import { SAVE_VERSION } from "../src/save-version";
 import { originWindow } from "../src/origin-road/window";
 import type { RoadAction } from "../src/origin-road/rules";
 
@@ -82,12 +81,13 @@ describe.each(["wood", "sword"] as const)("%s 的路引", path => {
   });
   it("旧档不补发路引，不接纳伪造的旧版决定、错路或者越期记录", () => {
     const s = passage(path);
-    const legacy = { ...structuredClone(s), version: SAVE_VERSION - 1 };
+    const legacy = { ...structuredClone(s), version: 121 };
+    delete legacy.fieldPractice;
     expect(() => migrateSave(legacy)).toThrow();
     delete legacy.qiJourney.originRoad;
     const old = migrateSave(legacy);
     expect(old.qiJourney.originRoad).toBeUndefined();
-    expect(legacy.version).toBe(SAVE_VERSION - 1);
+    expect(legacy.version).toBe(121);
     for (const record of [null, {at:-1}, {at:s.month+1}, {at:s.month,decided:s.month},
       {at:0,outcome:own.slice(5),decided:217}, {at:s.month,outcome:other.slice(5),decided:s.month}]) {
       const bad = { ...s, qiJourney: { ...s.qiJourney, originRoad: record } };

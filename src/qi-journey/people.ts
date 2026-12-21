@@ -92,6 +92,7 @@ function personRequirementError(s: State, a: PersonAction) {
     if (!p.scales) return "击退护泉青鳞蟒后，带回泉边的完整旧蜕";
   } else {
     if (p.smithReward !== "none") return "这枚阵枢已经交付";
+    if (s.qiJourney.sealUse === "seal:stones") return "失灵阵枢已在借岁阵中碎裂";
     if (!p.core) return "击败凝元守台傀儡，带回失去灵力的阵枢";
   }
   if (a === "reward:core-training") {
@@ -183,6 +184,7 @@ function personSpeechTurns(s: State, who: keyof typeof qiPeople): string[] {
     return ["你看这页。獾一低背，我就知道它要扑。这印子是我蹲了半天才拓来的，墨都叫泉水洇开了。"];
   }
   if (!p.smith) return [s.realm ? "前辈稍候，砧边还有铜屑，容我扫扫。您找裴铸？我就是。" : "停，砧边还有铜屑，扎脚。找人修器？在下裴铸。"];
+  if (s.qiJourney.sealUse === "seal:stones") return ["断齿都烧白了……你拿它转过借岁阵？罢了，碎齿留我看看。"];
   if (p.smithReward === "training")
     return ["上回拆到最后一枚齿，我手都伸出去了。嘿，你倒先学会卸力了。"];
   if (p.smithReward === "money")

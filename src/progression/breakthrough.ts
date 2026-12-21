@@ -22,6 +22,7 @@ export function breakthroughRuling(roll: number, odds: ReturnType<typeof breakth
 }
 
 export interface FoundationBreakthroughContext {
+  fieldPractice?: import("./field-practice").FieldPractice;
   ascension?: Ascension | null;
   foundation: number;
   mastery: number;
@@ -47,7 +48,9 @@ export function breakthroughDetails(
     { label: "伤势", value: -s.injury * 5 },
     { label: "筑基丹", value: pill ? 20 : 0 },
   ];
-  return breakthroughOdds(parts, 95, s.ascension);
+  const protectedPulse = pill && !s.injury && !s.ascension?.strain && s.fieldPractice?.qi?.choice === "seek";
+  if (protectedPulse) parts.push({label:"泉心护脉",value:Math.max(0,100-parts.reduce((sum,p)=>sum+p.value,0))});
+  return breakthroughOdds(parts, protectedPulse ? 100 : 95, s.ascension);
 }
 
 export function foundationFailure(s: {

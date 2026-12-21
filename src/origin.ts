@@ -44,6 +44,11 @@ export function forestPass(path: Path, ready: boolean) {
   };
 }
 
+export const originProspects = {
+  sturdy: "根骨 8，可从蛇尾下夺回延寿活根，也能徒手扳开石缝取钥。",
+  insightful: "悟性 8，研读至心得 3 可从泉底银纹悟分流法，日后救人兼截剑。",
+  perceptive: "灵台清明，有效神识达 10 可辨泉底银纹，走通两关本路还能提前赴约。",
+} as const;
 export const originTalents = {
   sturdy: { months: 0, reward: {}, hint: "根骨 8 · 当月走完", result: "你提气赶在天黑前走完了这一段。" },
   insightful: { months: 1, reward: { stones: 4 }, hint: "悟性 8 · 灵石 +4", result: "你把沿途关窍画在路引背面，行脚商付了四枚灵石，照着拓了一份。" },

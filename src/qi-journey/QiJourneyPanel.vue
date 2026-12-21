@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { encounter, isQiChoice, type Choice } from "../turning-point/encounter";
 import FieldSign from "../field-signs/FieldSign.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import PaintedSceneTargets from "../scene2d/PaintedSceneTargets.vue";
@@ -76,6 +77,8 @@ const firstSpring = computed(() => inFirstSpringExpedition(props.game));
 const retreatLabel = computed(() => firstSpring.value ? '撤回山下 · 无新增伤势 · 已用补给不退' : '撤回山下 · 已用补给不退');
 const tempo = provideBattleTempo();
 const battle = useQiBattlePresentation(() => props.game, active => emit('finishing', active), () => tempo.rate.value);
+const opportunity = computed(() => encounter(props.game));
+function decide(id: Choice) { if (isQiChoice(id)) act(id); }
 const autoBattle = computed(() => {
   const { duel, trial, gates, node } = q.value;
   if (!duel) return;
@@ -318,7 +321,7 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
         <button :disabled="locked('valley:harvest')" @click="act('valley:harvest')">沿缝取草 <small>一合 · 承伤 {{ valleyExchange(game, 'valley:harvest').incoming }}</small></button>
         <button @click="tacticsOpen = true">查看战术与撤退</button>
       </div>
-      <CombatBar :auto-battle="autoBattle" :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="(familiar ? '旧招 · ' : '') + qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :last-exchange="firstSpring && (q.duel.turn || q.node === 3) ? q.last : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" :retreat-label="retreatLabel" @move="combatMove" @retreat="act('withdraw')">
+      <CombatBar :opportunity="opportunity" @decide="decide" :auto-battle="autoBattle" :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="(familiar ? '旧招 · ' : '') + qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :last-exchange="firstSpring && (q.duel.turn || q.node === 3) ? q.last : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" :retreat-label="retreatLabel" @move="combatMove" @retreat="act('withdraw')">
         <template #forecast>
           <p v-if="firstSpring">{{ q.duel.effect === 'discern'
             ? (q.duel.turn ? '来势已明，本合可细算气势消长。' : '浅滩水清，青蟒的起落看得分明。')

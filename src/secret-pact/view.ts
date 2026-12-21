@@ -102,7 +102,7 @@ export function pactView(s: State) {
             ? "逆流已经走通，炼化过的主材还在。可回住处继续修炼。"
             : "逆流已经走通，可带着这次行路的体会，继续凝练已得主材。"
           : "此番分取已定，先循归绳走出险阵。此前的取材所得仍然保留。";
-    next = division + afterDivision;
+    next = (p.savedYe ? "叶照把你接过了外桩，归绳上还留着两道血痕。照玄逆流已过。" : "") + division + afterDivision;
     if (["exchange", "yield"].includes(p.outcome) && !p.supplies)
       add(
         "supplies",

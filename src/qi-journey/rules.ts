@@ -1,3 +1,5 @@
+import { isQiChoice, offerAt, commitChoice, interruption, secureFind } from "../turning-point/encounter";
+import { isSealUse, sealError, sealPrice, openSeal } from "../turning-point/borrow";
 import { rememberWin } from "../field-signs/shadow-record";
 import { fulfillRoad, isRoadAction, roadClue, roadQuote } from "../origin-road/rules";
 import { rememberVault, ledgeVigor, learnedSign, familiarGuard } from "./vault-trail";
@@ -100,6 +102,7 @@ function qiRequirementError(s: State, a: QiAction): string {
     return "先处理眼前之事或结束交锋";
   if(qiNarrativeActive(s)) return "先结束药窟或青嶂支路行程";
   if (a === "withdraw") return q.node ? "" : "当前没有外出历练";
+  if (isQiChoice(a)) return offerAt(s, a)?.error ?? "时机已过";
   if (isValleyAction(a)) return valleyActionError(s, a);
   if (q.duel)
     return ["guard", "strike", "discern"].includes(a) ? "" : "先结束交锋或撤回";
@@ -113,6 +116,7 @@ function qiRequirementError(s: State, a: QiAction): string {
   if (isFloodAction(a)) return floodError(s);
   if (isPersonAction(a)) return personError(s, a);
   if (isPreparationAction(a)) return preparationError(s, a);
+  if (isSealUse(a)) return sealError(s, a);
   if (isRoadAction(a)) return roadQuote(s, a).error;
   if (a.startsWith("buy:")) {
     const product = a.slice(4);
@@ -185,6 +189,7 @@ export function qiQuote(s: State, a: QiAction): { error: string; months: number;
     settlement.cost.stones = qiSites[s.qiJourney.gates]?.fee ?? 0;
     if (entryRoute(s, a) === "medicine") settlement.cost.herbs = qiEntryMedicineHerbs;
   }
+  if (a === "seal:stones") settlement.cost = { stones: sealPrice };
   if (isRefinement(a)) settlement.cost = refinementCost(a);
   if (a === "commission:herbs") { settlement.cost.herbs = 4; settlement.reward.stones = 16; }
   if (a === "commission:healing") {
@@ -297,7 +302,9 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
   const tactic = qiOriginTactic(s, move, responses, e.attack, counter);
   if (tactic) adjustments.push(tactic.adjustment);
   const context=art ? qiArtContext(s) : null;
+  const stopped = interruption(q.duel);
   const preview = tacticalPreview(s, {
+    interrupted: stopped,
     move: move,
     useHerbs: art || !tactic?.reserveHerbs ? undefined : false,
     art: art && context ? {id:art,context} : undefined,
@@ -309,20 +316,28 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
     adjustments,
   });
   if (!preview) return null;
+  if (stopped) return { ...preview, counterRisk: false, tactic: "截流手" };
   return { ...preview, counterRisk: counter > 0 && !tactic?.interrupted, tactic: tactic?.name };
 }
 export function qiEnemyTell(s: State) {
   const e = qiEnemy(s),
     d = s.qiJourney.duel;
   if (!e || !d) return "";
+  const stopped = interruption(d);
+  if (stopped) return stopped;
   if (s.qiJourney.valleyTrial?.lured) return valleyObservation(s);
   if (s.qiJourney.node === 3 && !s.qiJourney.gates && !d.turn && d.effect === "guard")
     return medicineOpening(s, e.identity)
       ? "药气引得青蟒偏头，颈下鳞缝已露。你在回水里蓄的气刃也已成形。"
       : "回水里蓄的气刃已经成形。蛇影一分为二，水下只有一道白线直通真身。";
-  return medicineOpening(s, e.identity)
+  const held = d.choice && {
+    traceEcho: "已记住银纹", liftRoot: "活根在怀", stoneKey: "石钥在手",
+    readSeal: "阵图在手", cutPin: "已看清卸力之法",
+  }[d.choice];
+  const cue = medicineOpening(s, e.identity)
     ? qiTacticalCue(s, e.identity)
     : qiBeat(s, e.identity, e.pattern)?.tell ?? e.tells[d.turn % e.pattern.length];
+  return held ? held + "，须取胜带回。" + cue : cue;
 }
 export function qiRound(s: State, action: Move | ValleyAction, art?: CombatArt) {
   const duel = s.qiJourney.duel;
@@ -375,6 +390,10 @@ export function runQiJourney(
     q.last = input.qiJourney.valleyTrial ? springReturn.withdraw :
       inFirstSpringExpedition(input) ? firstSpringWithdrawal :
         "撤回山下。已用补给不返还，已炼化的成果保留；准备后可再来。";
+  } else if (isQiChoice(a)) {
+    if (!commitChoice(s, a)) return input;
+  } else if (isSealUse(a)) {
+    q.last = openSeal(s, a);
   } else if (isRoadAction(a)) {
     q.last = fulfillRoad(input, s, a);
   } else if (isStoneAction(a)) {
@@ -475,6 +494,7 @@ export function runQiJourney(
           q.last += "取得凝元晶髓，并带回失灵阵枢，可交给裴铸。";
         }
         s.stones += q.gates ? 16 : 12;
+        q.last += secureFind(s, d.choice);
         q.last += "可携材料回山炼化。";
         q.last += grantMarginReward(s, d, marginMax, 16);
       }
@@ -511,6 +531,7 @@ export function runQiJourney(
         : `凝元晶髓炼入气海，圆满瓶颈已开。${rootGain}积累到 360 修为后，可持筑基丹叩关。`;
     if (q.gates === 2 && s.social.gender === "male") {
       q.originRoad = { at: s.month };
+      if (q.vaultFind === "readSeal") q.last += "借岁阵图已展开，可在洞府路引旁启阵。";
       q.last += `洞府案上多了一张${roadClue(s).subject}的路引，十八年内可赴约。此事不耽误叩关。`;
     }
   }

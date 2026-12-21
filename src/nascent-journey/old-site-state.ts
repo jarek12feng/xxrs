@@ -26,10 +26,10 @@ export function validOldSites(j:NascentJourney,world?:State) {
   if(o.drill!==undefined && (!oldSiteKeys.includes(o.drill) || !learned(j,o.drill) || !drillAvailable(j,o.drill) || o.rehearsed?.[o.drill]))return false;
   if(o.shedLeft&&!learned(j,"shed") || o.bird!==undefined&&(!["rescued","rested"].includes(o.bird)||!learned(j,"snow")))return false;
   if(o.ward&&!canReachGate(j))return false;
-  if(o.bank!==undefined && (!["dark","lamp","both"].includes(o.bank) || j.gate.response!=="bank" || o.bank==="both"&&!(learned(j,"lamp")||o.ward)))return false;
+  if(o.bank!==undefined && (!["dark","lamp","both"].includes(o.bank) || j.gate.response!=="bank" || o.bank==="both"&&!(learned(j,"lamp")||o.ward||j.gate.witness==="rootCradle")))return false;
   if(o.bank==="dark"&&!o.darkLanding&&(j.location!=="gate"||j.travel) || o.darkLanding&&o.bank!=="dark")return false;
   if(o.arrayNeedle&&(!o.needle || world&&!world.goldenStory?.teachingPracticeResults?.some(p=>p.topic==="ground")))return false;
-  if(o.needle&&!((learned(j,"shed")||o.arrayNeedle)&&j.gate.response==="boat"&&j.gate.backup) || o.sampleUsed&&!(o.needle&&j.works.paid))return false;
+  if(o.needle&&!((learned(j,"shed")||o.arrayNeedle||j.gate.witness==="twinSounding")&&j.gate.response==="boat"&&j.gate.backup) || o.sampleUsed&&!(o.needle&&j.works.paid))return false;
   if(o.control&&!(learned(j,"pear")&&canReachGate(j)) || o.separated&&!(o.control&&j.gate.veinRead))return false;
   if(o.platform&&!(learned(j,"snow")&&j.works.paid) || o.firstValve&&!j.works.failed)return false;
   if(o.corrected&&!(learned(j,"ruler")&&j.fullWorks.sounded))return false;

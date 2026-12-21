@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mayEndow, witnesses, witnessMove } from "./gate-witness";
 import { suAttire } from "../presentation/su-attire";
 import SeasonAir from "../world-revisits/SeasonAir.vue";
 import { estateBackdrop } from "../world-revisits/estate-work";
@@ -263,6 +264,8 @@ function trialGauge(point: JourneyPoint): JourneyPoint {
     ...(reading ? { reading: [readings.value.nearText, readings.value.farText].filter(Boolean).join(" "), landmark: true } : {}) };
 }
 const landmarks = computed(() => {
+  const move = witnessMove(props.game);
+  const chance = move && witnesses[move];
   const dispatchPoint = (point: JourneyPoint) => ({ ...point,
     label: j.value.boat.landed ? "古渡旧缆" : point.label,
     reading: ferryDispatch(j.value),
@@ -345,7 +348,9 @@ const landmarks = computed(() => {
       const moored=j.value.gate.ridgeSkiff==="moored";
       return {...p,label:moored?"系回的测流艇":"闸脚碎艇",x:moored?40:73,y:moored?59:64};
     }
-    if (location.value === "gate" && p.id === "gate-bank") return { ...p, x:j.value.voyage.bank === "ridge" ? 24 : 78, label:j.value.voyage.bank === "ridge" ? "古渡岸工" : "药乡岸工" };
+    if (p.id==="gate-winch" && mayEndow(props.game)) return {...p,label:"承闸铜盘 · 续守"};
+    if (chance && p.id === chance.point && p.id !== "gate-bank") return {...p,label:chance.target};
+    if (location.value === "gate" && p.id === "gate-bank") return { ...p, x:j.value.voyage.bank === "ridge" ? 24 : 78, label:chance?.point===p.id ? chance.target : j.value.voyage.bank === "ridge" ? "古渡岸工" : "药乡岸工" };
     return p;
   });
   situated.push(...oldPoints(j.value),...peoplePoints(props.game));
@@ -552,6 +557,11 @@ watch(() => j.value.note, note => {
 .gate-vial {display:block;width:37px;height:43px;object-fit:contain}
 .gate-rope {display:block;width:37px;height:18px;border:3px double #bd9766;border-radius:50%;box-shadow:0 3px 0 #584631,0 5px 0 #be9c70,0 7px 1px #594836;transform:rotate(-12deg)}
 .gate-blade-mark {display:block;width:32px;height:26px;background:linear-gradient(131deg,transparent 39%,#302e2a 40% 44%,#c5bda5 45% 48%,transparent 50%) #777465;clip-path:polygon(9% 24%,41% 10%,86% 14%,100% 80%,58% 100%,0 79%)}
+@media(min-width:901px) {
+  .nascent-journey-stage:has([data-journey-action="rootCradle"], [data-journey-action="twinSounding"], [data-journey-action="shearCog"]) {
+    --story-inspector-max-height: calc(100dvh - 224px);
+  }
+}
 .nascent-journey-stage :deep(.narrative-inspector:not(.conversation-dock)) { padding:15px 18px; }
 .nascent-journey-stage :deep(.prop-point:is([data-hotspot="factions"],[data-hotspot="hearing"],[data-hotspot="fourth"]) .hotspot-label){visibility:visible;opacity:1;top:95%}
 .sect-flag{display:inline-block;position:relative;width:5px;height:94%;border-radius:50% 50% 0 0;background:linear-gradient(90deg,#54361b,#ffdeb0,#6c4327);filter:drop-shadow(1px 2px 2px #101621);transform:rotate(-5deg)}

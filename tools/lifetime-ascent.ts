@@ -2,13 +2,22 @@ import { dispatch, validState, type Intent, type State } from "../src/core";
 import { arrayRetreat, retreatPlan } from "../src/retreat";
 import { proofGate } from "../src/proof-chronicle/reflection";
 import { nascentJourneyQuote, type NascentJourneyMove } from "../src/nascent-journey/rules";
+import type { WitnessMove } from "../src/nascent-journey/gate-witness";
 import { trialChoices, trialOperation } from "../src/nascent-journey/ending-state";
+
+interface GateTest {
+  move: WitnessMove;
+  endow?: boolean;
+  spendMark?: boolean;
+  misstep: 0 | 1 | 2;
+  observe?: (step: "surge" | "keeper" | "guard" | "misstep", state: State) => void;
+}
 
 /** Start with a migrated save immediately after the first crossing, still at the ferry.
  * Age, remaining life, work, surveys and retreat are months. Money is in lower stones.
  * Stage balances are snapshots; stage income, costs and durations are deltas.
  */
-export function lifetimeAscent(initial: State, paid = false) {
+export function lifetimeAscent(initial: State, paid = false, test?: GateTest) {
   let s = initial;
   const totals = { work: 0, surveys: 0, retreat: 0, fee: 0, earned: 0, spent: 0 };
   const snapshot = () => ({
@@ -83,8 +92,16 @@ export function lifetimeAscent(initial: State, paid = false) {
   practice(1199);
   go("advanceLate");
   mark("两岸试航与元婴后期");
-  go("visitFerry", "visitGate", "halfOpen", "haulGateBoat", "liftRidgePilot", "readGateArchive", "returnFerry",
-    "readGateNear", "followBoat", "readGateFar", "salvageBoatGauge", "returnFerry", "flyValley",
+  go("visitFerry", "visitGate", "halfOpen");
+  test?.observe?.("surge", s);
+  go(test?.move ?? "haulGateBoat", "liftRidgePilot");
+  test?.observe?.("keeper", s);
+  if(test?.endow) go("endowWatch");
+  go("readGateArchive", "returnFerry", "readGateNear");
+  if(test?.move === "rootCradle") go("recoverLampLog");
+  go("followBoat", "readGateFar");
+  if(!test) go("salvageBoatGauge");
+  go("returnFerry", "flyValley",
     "soundSideVein", "returnFerry", "visitGate", "traceSideVein", "returnFerry", "planLamp");
   if (nascentJourneyQuote(s, "fundWorks").error) go("surveyWorks");
   go("fundWorks", "buildWorks", "visitOrchard", "closeLampValve", "graftNear", "graftFar", "returnFerry", "returnHome");
@@ -112,7 +129,20 @@ export function lifetimeAscent(initial: State, paid = false) {
       kind, operation: trialOperation(snapshot!, rounds.length, kind, rounds[0]) ?? -1,
     })).sort((a, b) => b.operation - a.operation)[0]!;
     if (best.operation < 0) fail("叩天门", "未找到可用招式");
-    go(best.kind);
+    const useMark = rounds.length === 1 && test?.spendMark && test.misstep === 2;
+    if (!useMark && rounds.length !== test?.misstep) go(best.kind);
+    else {
+      const wrong = choices.find(kind => kind !== "guardDraught" &&
+        trialOperation(snapshot!,rounds.length,kind,rounds[0]) === null);
+      if (!wrong) fail("叩天门","此关没有可重现的误判");
+      if (useMark) test?.observe?.("guard", s);
+      go(wrong);
+      if (useMark) go("recoverTrace");
+      else {
+        test?.observe?.("misstep", s);
+        go(nascentJourneyQuote(s, "callWitness").error ? "abandonTrace" : "callWitness");
+      }
+    }
   }
   const { outcome, rounds } = s.nascentJourney.ending;
   if (outcome === "ascend") go("landBeyond", "sendRoot", "receiveSkyReply");

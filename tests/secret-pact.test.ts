@@ -1,3 +1,4 @@
+import { findCombatRoute } from "../tools/foundation-tactics-audit";
 import { withoutChronicle, withoutShadows } from './legacy-world';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { expect, it } from "vitest";
@@ -491,5 +492,32 @@ it("分取与离府回执分开结算，重读仍能认清哪一方先毁约", (
       expect(settled.secretPact.last).not.toContain("法门保留");
       expect(settled.stones).toBe(saved.stones);
     }
+  }
+});
+
+it("贺崇先动手时，救叶照可合力过逆流，单独截剑仍须亲自离府", () => {
+  const p = journeyPlayer(send(enter(prepare(ready()),"enterAnchor"),"insist"));
+  p.act({kind:"battle",battle:"pactRival"});
+  p.act({kind:"move",move:"guard"});
+  const start = p.state;
+  const invalid = structuredClone(start);
+  invalid.foundationJourney.duel!.choice = "splitFlow";
+  expect(validState(invalid)).toBe(false);
+  for(const choice of ["saveYe","breakSword","splitFlow"] as const) {
+    const s = structuredClone(start);
+    if(choice === "splitFlow") s.qiJourney.vaultFind = "cutPin";
+    const path = journeyPlayer(s);
+    path.act({kind:"pactChoice",choice});
+    expect(path.state.foundationJourney.duel?.choice).toBe(choice);
+    expect(path.state.month).toBe(start.month);
+    expect(path.state.foundationJourney.duel?.turn).toBe(1);
+    const copy = migrateSave(path.state);
+    const plan = findCombatRoute(copy)!;
+    for(const move of plan.moves) path.act({kind:"move",move});
+    const result = path.state.secretPact;
+    expect(result.manual).toBe(true);
+    expect(!!result.savedYe).toBe(choice !== "breakSword");
+    expect(result.trial === "complete").toBe(choice !== "breakSword");
+    expect(validState(path.state)).toBe(true);
   }
 });

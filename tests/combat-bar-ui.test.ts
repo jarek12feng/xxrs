@@ -75,13 +75,15 @@ it("retreat rule lock and disabled options cannot emit commands, and held Enter 
     buttons[0]!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     buttons[1]!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(commands).toEqual([]);
+    // Disabled controls cannot receive keyboard focus. Dispatch from the command group.
+    const group = host.querySelector(".combat-commands")!;
     const held = new KeyboardEvent("keydown", {
       key: "Enter",
       repeat: true,
       bubbles: true,
       cancelable: true,
     });
-    buttons[0]!.dispatchEvent(held);
+    group.dispatchEvent(held);
     expect(held.defaultPrevented).toBe(true);
     const single = new KeyboardEvent("keydown", {
       key: "Enter",
@@ -89,7 +91,7 @@ it("retreat rule lock and disabled options cannot emit commands, and held Enter 
       bubbles: true,
       cancelable: true,
     });
-    buttons[0]!.dispatchEvent(single);
+    group.dispatchEvent(single);
     expect(single.defaultPrevented).toBe(false);
     const tab = new KeyboardEvent("keydown", {
       key: "Tab",
@@ -97,7 +99,7 @@ it("retreat rule lock and disabled options cannot emit commands, and held Enter 
       bubbles: true,
       cancelable: true,
     });
-    buttons[0]!.dispatchEvent(tab);
+    group.dispatchEvent(tab);
     expect(tab.defaultPrevented).toBe(false);
   } finally {
     app.unmount();

@@ -1,0 +1,3526 @@
+{
+  "strategies": [
+    "read",
+    "press",
+    "steady",
+    "guard",
+    "strike",
+    "discern"
+  ],
+  "cases": [
+    {
+      "name": "沉井",
+      "start": {
+        "month": 597,
+        "life": 1635,
+        "realm": 1,
+        "foundation": 24,
+        "sense": 12,
+        "training": 1,
+        "support": "guard",
+        "relic": "vial",
+        "stones": 852,
+        "herbs": 11,
+        "injury": 0,
+        "hp": 600,
+        "enemy": 1100,
+        "foe": "well"
+      },
+      "rows": [
+        {
+          "technique": "spring",
+          "results": [
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 460,
+              "grass": 0,
+              "moves": "discern guard strike discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 370,
+              "grass": 0,
+              "moves": "discern strike strike discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 460,
+              "grass": 0,
+              "moves": "discern guard strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 8,
+              "hp": 0,
+              "grass": 6,
+              "moves": "guard guard guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 250,
+              "grass": 0,
+              "moves": "discern discern discern discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "blade",
+          "results": [
+            {
+              "won": true,
+              "turns": 3,
+              "hp": 570,
+              "grass": 0,
+              "moves": "discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 3,
+              "hp": 510,
+              "grass": 0,
+              "moves": "discern strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 3,
+              "hp": 510,
+              "grass": 0,
+              "moves": "discern strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 380,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 130,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 250,
+              "grass": 0,
+              "moves": "discern discern discern discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "breath",
+          "results": [
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 480,
+              "grass": 0,
+              "moves": "discern guard strike discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 480,
+              "grass": 0,
+              "moves": "discern guard strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 480,
+              "grass": 0,
+              "moves": "discern guard strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 380,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 310,
+              "grass": 0,
+              "moves": "discern discern discern discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "执卫·spring",
+      "start": {
+        "month": 865,
+        "life": 1367,
+        "realm": 1,
+        "foundation": 24,
+        "sense": 15,
+        "training": 2,
+        "support": "guard",
+        "relic": "vial",
+        "stones": 868,
+        "herbs": 5,
+        "injury": 0,
+        "hp": 640,
+        "enemy": 1350,
+        "foe": "exit"
+      },
+      "rows": [
+        {
+          "technique": "spring",
+          "results": [
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 460,
+              "grass": 2,
+              "moves": "guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 240,
+              "grass": 1,
+              "moves": "guard strike discern strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 420,
+              "grass": 3,
+              "moves": "guard strike guard guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 6,
+              "hp": 0,
+              "grass": 5,
+              "moves": "guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "blade",
+          "results": [
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard strike discern guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard strike discern guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard strike discern guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 3,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 3,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "breath",
+          "results": [
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard strike discern guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard strike discern guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard strike discern guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 3,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 3,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "执卫·同阶",
+      "start": {
+        "month": 1065,
+        "life": 1167,
+        "realm": 1,
+        "foundation": 24,
+        "sense": 15,
+        "training": 2,
+        "support": "guard",
+        "relic": "vial",
+        "stones": 868,
+        "herbs": 5,
+        "injury": 0,
+        "hp": 680,
+        "enemy": 1350,
+        "foe": "exit"
+      },
+      "rows": [
+        {
+          "technique": "spring",
+          "results": [
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 460,
+              "grass": 0,
+              "moves": "guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 310,
+              "grass": 0,
+              "moves": "guard strike discern strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 490,
+              "grass": 2,
+              "moves": "guard strike guard guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 6,
+              "hp": 0,
+              "grass": 4,
+              "moves": "guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "blade",
+          "results": [
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 370,
+              "grass": 0,
+              "moves": "guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 230,
+              "grass": 0,
+              "moves": "strike strike discern guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 430,
+              "grass": 0,
+              "moves": "guard strike discern strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 140,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 130,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "breath",
+          "results": [
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 360,
+              "grass": 0,
+              "moves": "guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 270,
+              "grass": 0,
+              "moves": "guard strike discern strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 360,
+              "grass": 0,
+              "moves": "guard strike discern guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 140,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 80,
+              "grass": 0,
+              "moves": "discern discern discern discern discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "执卫·带伤",
+      "start": {
+        "month": 1066,
+        "life": 1166,
+        "realm": 1,
+        "foundation": 24,
+        "sense": 15,
+        "training": 2,
+        "support": "guard",
+        "relic": "vial",
+        "stones": 828,
+        "herbs": 5,
+        "injury": 2,
+        "hp": 580,
+        "enemy": 1350,
+        "foe": "exit"
+      },
+      "rows": [
+        {
+          "technique": "spring",
+          "results": [
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 360,
+              "grass": 0,
+              "moves": "guard strike discern guard strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 210,
+              "grass": 0,
+              "moves": "guard strike discern strike guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 390,
+              "grass": 2,
+              "moves": "guard strike guard guard strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 5,
+              "hp": 0,
+              "grass": 3,
+              "moves": "guard guard guard guard guard",
+              "injury": 4,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 4,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern",
+              "injury": 4,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "blade",
+          "results": [
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 270,
+              "grass": 0,
+              "moves": "guard strike discern guard strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 130,
+              "grass": 0,
+              "moves": "strike strike discern guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 330,
+              "grass": 0,
+              "moves": "guard strike discern strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 40,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 30,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern",
+              "injury": 4,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "breath",
+          "results": [
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 260,
+              "grass": 0,
+              "moves": "guard strike discern guard strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 170,
+              "grass": 0,
+              "moves": "guard strike discern strike guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 260,
+              "grass": 0,
+              "moves": "guard strike discern guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 40,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 4,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern",
+              "injury": 4,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "执卫·灵剑",
+      "start": {
+        "month": 1065,
+        "life": 1167,
+        "realm": 1,
+        "foundation": 24,
+        "sense": 15,
+        "training": 2,
+        "support": "guard",
+        "relic": "sword",
+        "stones": 828,
+        "herbs": 5,
+        "injury": 0,
+        "hp": 680,
+        "enemy": 1350,
+        "foe": "exit"
+      },
+      "rows": [
+        {
+          "technique": "spring",
+          "results": [
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 500,
+              "grass": 2,
+              "moves": "guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 440,
+              "grass": 1,
+              "moves": "guard strike discern strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 460,
+              "grass": 3,
+              "moves": "guard strike guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 120,
+              "grass": 5,
+              "moves": "guard guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "blade",
+          "results": [
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 400,
+              "grass": 0,
+              "moves": "guard strike discern guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 200,
+              "grass": 0,
+              "moves": "strike strike discern guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 400,
+              "grass": 0,
+              "moves": "guard strike discern guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 240,
+              "grass": 0,
+              "moves": "guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 100,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "breath",
+          "results": [
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 320,
+              "grass": 0,
+              "moves": "guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 390,
+              "grass": 0,
+              "moves": "guard strike discern strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 390,
+              "grass": 0,
+              "moves": "guard strike discern strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 240,
+              "grass": 0,
+              "moves": "guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 40,
+              "grass": 0,
+              "moves": "discern discern discern discern discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "霜角鹿",
+      "start": {
+        "month": 1232,
+        "life": 1000,
+        "realm": 1,
+        "foundation": 24,
+        "sense": 15,
+        "training": 2,
+        "support": "guard",
+        "relic": "vial",
+        "stones": 648,
+        "herbs": 5,
+        "injury": 0,
+        "hp": 680,
+        "enemy": 1650,
+        "foe": "deer"
+      },
+      "rows": [
+        {
+          "technique": "spring",
+          "results": [
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 380,
+              "grass": 0,
+              "moves": "discern strike discern strike discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 380,
+              "grass": 0,
+              "moves": "discern strike discern strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 680,
+              "grass": 3,
+              "moves": "guard strike guard strike guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 6,
+              "hp": 0,
+              "grass": 5,
+              "moves": "guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 3,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "blade",
+          "results": [
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 440,
+              "grass": 0,
+              "moves": "discern strike discern strike discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 440,
+              "grass": 0,
+              "moves": "discern strike discern strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 440,
+              "grass": 0,
+              "moves": "discern strike discern strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 7,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 3,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "breath",
+          "results": [
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 420,
+              "grass": 0,
+              "moves": "discern strike discern strike discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 420,
+              "grass": 0,
+              "moves": "discern strike discern strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 420,
+              "grass": 0,
+              "moves": "discern strike discern strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 7,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 3,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 5,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "执卫·blade",
+      "start": {
+        "month": 865,
+        "life": 1367,
+        "realm": 1,
+        "foundation": 24,
+        "sense": 15,
+        "training": 2,
+        "support": "guard",
+        "relic": "vial",
+        "stones": 868,
+        "herbs": 6,
+        "injury": 0,
+        "hp": 640,
+        "enemy": 1350,
+        "foe": "exit"
+      },
+      "rows": [
+        {
+          "technique": "spring",
+          "results": [
+            {
+              "won": false,
+              "turns": 5,
+              "hp": 0,
+              "grass": 2,
+              "moves": "guard strike discern guard strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 5,
+              "hp": 0,
+              "grass": 2,
+              "moves": "guard strike discern guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 5,
+              "hp": 0,
+              "grass": 3,
+              "moves": "guard strike guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 3,
+              "moves": "guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 3,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 3,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "blade",
+          "results": [
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 310,
+              "grass": 0,
+              "moves": "guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 120,
+              "grass": 0,
+              "moves": "strike strike strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 380,
+              "grass": 0,
+              "moves": "guard strike discern strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 50,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 120,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "breath",
+          "results": [
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard strike discern guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard strike discern guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard strike discern guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 3,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 3,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "执卫·breath",
+      "start": {
+        "month": 865,
+        "life": 1367,
+        "realm": 1,
+        "foundation": 24,
+        "sense": 15,
+        "training": 2,
+        "support": "guard",
+        "relic": "vial",
+        "stones": 868,
+        "herbs": 6,
+        "injury": 0,
+        "hp": 640,
+        "enemy": 1350,
+        "foe": "exit"
+      },
+      "rows": [
+        {
+          "technique": "spring",
+          "results": [
+            {
+              "won": false,
+              "turns": 5,
+              "hp": 0,
+              "grass": 2,
+              "moves": "guard strike discern guard strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 5,
+              "hp": 0,
+              "grass": 2,
+              "moves": "guard strike discern guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 5,
+              "hp": 0,
+              "grass": 3,
+              "moves": "guard strike guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 3,
+              "moves": "guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 3,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 3,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "blade",
+          "results": [
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard strike discern guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard strike discern guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard strike discern guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 3,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 3,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "breath",
+          "results": [
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 300,
+              "grass": 0,
+              "moves": "guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 4,
+              "hp": 320,
+              "grass": 0,
+              "moves": "discern strike discern guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 300,
+              "grass": 0,
+              "moves": "guard strike discern guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 50,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 80,
+              "grass": 0,
+              "moves": "discern discern discern discern discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "考核·未备",
+      "start": {
+        "month": 2486,
+        "life": 3346,
+        "realm": 2,
+        "foundation": 24,
+        "sense": 18,
+        "training": 2,
+        "support": "guard",
+        "relic": "vial",
+        "stones": 2708,
+        "herbs": 3,
+        "injury": 0,
+        "hp": 9600,
+        "enemy": 30000,
+        "foe": "顾沧遥"
+      },
+      "rows": [
+        {
+          "technique": "spring",
+          "results": [
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 4000,
+              "grass": 2,
+              "moves": "discern discern discern guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 3900,
+              "grass": 0,
+              "moves": "discern strike discern strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 6900,
+              "grass": 2,
+              "moves": "guard discern strike guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 7,
+              "hp": 1300,
+              "grass": 3,
+              "moves": "guard guard guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 6,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 5,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 6,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "blade",
+          "results": [
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 2600,
+              "grass": 0,
+              "moves": "discern discern discern guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 3500,
+              "grass": 0,
+              "moves": "discern strike discern strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 4200,
+              "grass": 0,
+              "moves": "guard strike guard strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 5,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 6,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 6,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 5,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 6,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "breath",
+          "results": [
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 3200,
+              "grass": 0,
+              "moves": "discern discern discern guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 4300,
+              "grass": 0,
+              "moves": "discern strike discern strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 5600,
+              "grass": 0,
+              "moves": "discern strike discern guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 5,
+              "hp": 0,
+              "grass": 0,
+              "moves": "guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 6,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 6,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 800,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "考核·护持",
+      "start": {
+        "month": 2492,
+        "life": 3340,
+        "realm": 2,
+        "foundation": 24,
+        "sense": 18,
+        "training": 2,
+        "support": "guard",
+        "relic": "vial",
+        "stones": 1508,
+        "herbs": 3,
+        "injury": 0,
+        "hp": 9600,
+        "enemy": 30000,
+        "foe": "顾沧遥"
+      },
+      "rows": [
+        {
+          "technique": "spring",
+          "results": [
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 5700,
+              "grass": 2,
+              "moves": "discern discern discern guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 5100,
+              "grass": 0,
+              "moves": "discern strike discern strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 8100,
+              "grass": 2,
+              "moves": "guard discern strike guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 7,
+              "hp": 3100,
+              "grass": 3,
+              "moves": "guard guard guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 5,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 6,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 1300,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "blade",
+          "results": [
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 4300,
+              "grass": 0,
+              "moves": "discern discern discern guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 4700,
+              "grass": 0,
+              "moves": "discern strike discern strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 5400,
+              "grass": 0,
+              "moves": "guard strike guard strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 7,
+              "hp": 1000,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 4,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 6,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 1300,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "breath",
+          "results": [
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 4900,
+              "grass": 0,
+              "moves": "discern discern discern guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 5500,
+              "grass": 0,
+              "moves": "discern strike discern strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 7000,
+              "grass": 0,
+              "moves": "discern strike discern guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 7,
+              "hp": 1000,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 5,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 6,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 2300,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "考核·次战",
+      "start": {
+        "month": 2493,
+        "life": 3339,
+        "realm": 2,
+        "foundation": 24,
+        "sense": 18,
+        "training": 2,
+        "support": "guard",
+        "relic": "vial",
+        "stones": 3284,
+        "herbs": 13,
+        "injury": 0,
+        "hp": 9600,
+        "enemy": 34000,
+        "foe": "纪闻霜"
+      },
+      "rows": [
+        {
+          "technique": "spring",
+          "results": [
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 6100,
+              "grass": 2,
+              "moves": "strike guard strike guard strike discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 4100,
+              "grass": 1,
+              "moves": "strike guard strike strike strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 6100,
+              "grass": 2,
+              "moves": "strike guard strike guard strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 7,
+              "hp": 4300,
+              "grass": 6,
+              "moves": "guard guard guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 2000,
+              "grass": 0,
+              "moves": "strike strike strike strike strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 7,
+              "hp": 2600,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "blade",
+          "results": [
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 4100,
+              "grass": 0,
+              "moves": "strike guard strike guard strike discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 2300,
+              "grass": 0,
+              "moves": "strike strike strike strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 4100,
+              "grass": 0,
+              "moves": "strike guard strike guard strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 7,
+              "hp": 100,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 5,
+              "hp": 2300,
+              "grass": 0,
+              "moves": "strike strike strike strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 7,
+              "hp": 2600,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "breath",
+          "results": [
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 4700,
+              "grass": 0,
+              "moves": "strike guard strike guard strike discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 3400,
+              "grass": 0,
+              "moves": "strike guard strike strike strike guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 6400,
+              "grass": 0,
+              "moves": "discern strike discern guard discern guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 7,
+              "hp": 100,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard guard",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 2000,
+              "grass": 0,
+              "moves": "strike strike strike strike strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 6,
+              "hp": 4400,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "分潮禁阵·少草",
+      "start": {
+        "month": 2917,
+        "life": 2915,
+        "realm": 2,
+        "foundation": 24,
+        "sense": 36,
+        "training": 2,
+        "support": "guard",
+        "relic": "vial",
+        "stones": 5076,
+        "herbs": 1,
+        "injury": 0,
+        "hp": 12400,
+        "enemy": 36000,
+        "foe": "outer"
+      },
+      "rows": [
+        {
+          "technique": "spring",
+          "results": [
+            {
+              "won": true,
+              "turns": 12,
+              "hp": 11300,
+              "grass": 0,
+              "moves": "discern guard strike discern guard strike discern guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 9,
+              "hp": 10400,
+              "grass": 1,
+              "moves": "strike discern strike guard guard strike discern strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 11700,
+              "grass": 0,
+              "moves": "guard guard strike discern strike strike discern strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 18,
+              "hp": 10100,
+              "grass": 1,
+              "moves": "guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            },
+            {
+              "won": false,
+              "turns": 6,
+              "hp": 3900,
+              "grass": 0,
+              "moves": "strike strike strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            },
+            {
+              "won": false,
+              "turns": 18,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            }
+          ]
+        },
+        {
+          "technique": "blade",
+          "results": [
+            {
+              "won": true,
+              "turns": 12,
+              "hp": 11300,
+              "grass": 0,
+              "moves": "discern guard strike discern guard strike discern guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 7800,
+              "grass": 0,
+              "moves": "strike strike strike discern strike strike discern strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 11700,
+              "grass": 0,
+              "moves": "guard guard strike discern strike strike discern strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 18,
+              "hp": 10000,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            },
+            {
+              "won": false,
+              "turns": 6,
+              "hp": 3100,
+              "grass": 0,
+              "moves": "strike strike strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            },
+            {
+              "won": false,
+              "turns": 18,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            }
+          ]
+        },
+        {
+          "technique": "breath",
+          "results": [
+            {
+              "won": true,
+              "turns": 12,
+              "hp": 11300,
+              "grass": 0,
+              "moves": "discern guard strike discern guard strike discern guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 10000,
+              "grass": 0,
+              "moves": "strike discern strike discern strike strike discern strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 11700,
+              "grass": 0,
+              "moves": "guard guard strike discern strike strike discern strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 18,
+              "hp": 10000,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            },
+            {
+              "won": false,
+              "turns": 6,
+              "hp": 3900,
+              "grass": 0,
+              "moves": "strike strike strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            },
+            {
+              "won": false,
+              "turns": 18,
+              "hp": 2200,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "分潮禁阵",
+      "start": {
+        "month": 2917,
+        "life": 2915,
+        "realm": 2,
+        "foundation": 24,
+        "sense": 36,
+        "training": 2,
+        "support": "guard",
+        "relic": "vial",
+        "stones": 5044,
+        "herbs": 17,
+        "injury": 0,
+        "hp": 12400,
+        "enemy": 36000,
+        "foe": "outer"
+      },
+      "rows": [
+        {
+          "technique": "spring",
+          "results": [
+            {
+              "won": true,
+              "turns": 12,
+              "hp": 11300,
+              "grass": 0,
+              "moves": "discern guard strike discern guard strike discern guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 9,
+              "hp": 10500,
+              "grass": 2,
+              "moves": "strike discern strike guard guard strike discern strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 11700,
+              "grass": 0,
+              "moves": "guard guard strike discern strike strike discern strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 18,
+              "hp": 10800,
+              "grass": 6,
+              "moves": "guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            },
+            {
+              "won": false,
+              "turns": 6,
+              "hp": 3900,
+              "grass": 0,
+              "moves": "strike strike strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            },
+            {
+              "won": false,
+              "turns": 18,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            }
+          ]
+        },
+        {
+          "technique": "blade",
+          "results": [
+            {
+              "won": true,
+              "turns": 12,
+              "hp": 11300,
+              "grass": 0,
+              "moves": "discern guard strike discern guard strike discern guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 7800,
+              "grass": 0,
+              "moves": "strike strike strike discern strike strike discern strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 11700,
+              "grass": 0,
+              "moves": "guard guard strike discern strike strike discern strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 18,
+              "hp": 10000,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            },
+            {
+              "won": false,
+              "turns": 6,
+              "hp": 3100,
+              "grass": 0,
+              "moves": "strike strike strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            },
+            {
+              "won": false,
+              "turns": 18,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            }
+          ]
+        },
+        {
+          "technique": "breath",
+          "results": [
+            {
+              "won": true,
+              "turns": 12,
+              "hp": 11300,
+              "grass": 0,
+              "moves": "discern guard strike discern guard strike discern guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 10000,
+              "grass": 0,
+              "moves": "strike discern strike discern strike strike discern strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 11700,
+              "grass": 0,
+              "moves": "guard guard strike discern strike strike discern strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 18,
+              "hp": 10000,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            },
+            {
+              "won": false,
+              "turns": 6,
+              "hp": 3900,
+              "grass": 0,
+              "moves": "strike strike strike strike strike strike",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            },
+            {
+              "won": false,
+              "turns": 18,
+              "hp": 2200,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "药池守炉",
+      "start": {
+        "month": 2930,
+        "life": 2902,
+        "realm": 2,
+        "foundation": 24,
+        "sense": 36,
+        "training": 2,
+        "support": "guard",
+        "relic": "vial",
+        "stones": 5044,
+        "herbs": 17,
+        "injury": 0,
+        "hp": 12400,
+        "enemy": 42000,
+        "foe": "inner"
+      },
+      "rows": [
+        {
+          "technique": "spring",
+          "results": [
+            {
+              "won": true,
+              "turns": 14,
+              "hp": 11100,
+              "grass": 0,
+              "moves": "guard strike discern guard strike discern guard strike discern guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 11700,
+              "grass": 0,
+              "moves": "guard strike discern strike strike discern strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 11700,
+              "grass": 0,
+              "moves": "guard strike discern strike strike discern strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 18,
+              "hp": 10800,
+              "grass": 11,
+              "moves": "guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            },
+            {
+              "won": false,
+              "turns": 6,
+              "hp": 300,
+              "grass": 0,
+              "moves": "strike strike strike strike strike strike",
+              "injury": 0,
+              "dead": true,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 14,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern discern discern discern discern discern discern discern discern",
+              "injury": 0,
+              "dead": true,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "blade",
+          "results": [
+            {
+              "won": true,
+              "turns": 11,
+              "hp": 11400,
+              "grass": 0,
+              "moves": "guard strike discern guard strike discern guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 9600,
+              "grass": 0,
+              "moves": "strike strike discern strike strike discern strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 11700,
+              "grass": 0,
+              "moves": "guard strike discern strike strike discern strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 18,
+              "hp": 8800,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            },
+            {
+              "won": false,
+              "turns": 6,
+              "hp": 0,
+              "grass": 0,
+              "moves": "strike strike strike strike strike strike",
+              "injury": 0,
+              "dead": true,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 14,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern discern discern discern discern discern discern discern discern",
+              "injury": 0,
+              "dead": true,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        },
+        {
+          "technique": "breath",
+          "results": [
+            {
+              "won": true,
+              "turns": 14,
+              "hp": 11100,
+              "grass": 0,
+              "moves": "guard strike discern guard strike discern guard strike discern guard strike discern guard strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 11700,
+              "grass": 0,
+              "moves": "guard strike discern strike strike discern strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": true,
+              "turns": 8,
+              "hp": 11700,
+              "grass": 0,
+              "moves": "guard strike discern strike strike discern strike strike",
+              "injury": 0,
+              "dead": false,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 18,
+              "hp": 8800,
+              "grass": 0,
+              "moves": "guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard guard",
+              "injury": 2,
+              "dead": false,
+              "retry": 0,
+              "detox": true
+            },
+            {
+              "won": false,
+              "turns": 6,
+              "hp": 300,
+              "grass": 0,
+              "moves": "strike strike strike strike strike strike",
+              "injury": 0,
+              "dead": true,
+              "retry": 0,
+              "detox": false
+            },
+            {
+              "won": false,
+              "turns": 17,
+              "hp": 0,
+              "grass": 0,
+              "moves": "discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern",
+              "injury": 0,
+              "dead": true,
+              "retry": 0,
+              "detox": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "pool": [
+    {
+      "tactic": "spring",
+      "price": 2000,
+      "moves": "strike guard strike guard strike guard strike guard strike guard strike",
+      "hp": 12400,
+      "enemy": 0,
+      "verified": false,
+      "reagents": 2,
+      "won": true,
+      "constantDiscern": {
+        "won": false,
+        "turns": 14,
+        "hp": 0,
+        "grass": 0,
+        "moves": "discern discern discern discern discern discern discern discern discern discern discern discern discern discern",
+        "injury": 0,
+        "dead": true,
+        "retry": 0,
+        "detox": false
+      },
+      "constantStrike": {
+        "won": false,
+        "turns": 6,
+        "hp": 300,
+        "grass": 0,
+        "moves": "strike strike strike strike strike strike",
+        "injury": 2,
+        "dead": false,
+        "retry": 0,
+        "detox": true
+      }
+    },
+    {
+      "tactic": "blade",
+      "price": 1600,
+      "moves": "guard strike",
+      "hp": 12300,
+      "enemy": 0,
+      "verified": false,
+      "reagents": 2,
+      "won": true,
+      "constantDiscern": {
+        "won": false,
+        "turns": 14,
+        "hp": 0,
+        "grass": 0,
+        "moves": "discern discern discern discern discern discern discern discern discern discern discern discern discern discern",
+        "injury": 0,
+        "dead": true,
+        "retry": 0,
+        "detox": false
+      },
+      "constantStrike": {
+        "won": false,
+        "turns": 6,
+        "hp": 0,
+        "grass": 0,
+        "moves": "strike strike strike strike strike strike",
+        "injury": 0,
+        "dead": true,
+        "retry": 0,
+        "detox": false
+      }
+    },
+    {
+      "tactic": "breath",
+      "price": 3000,
+      "moves": "strike strike strike guard discern",
+      "hp": 7900,
+      "enemy": 29300,
+      "verified": true,
+      "reagents": 2,
+      "won": true,
+      "constantDiscern": {
+        "won": false,
+        "turns": 17,
+        "hp": 0,
+        "grass": 0,
+        "moves": "discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern discern",
+        "injury": 0,
+        "dead": true,
+        "retry": 0,
+        "detox": false
+      },
+      "constantStrike": {
+        "won": false,
+        "turns": 6,
+        "hp": 300,
+        "grass": 0,
+        "moves": "strike strike strike strike strike strike",
+        "injury": 0,
+        "dead": true,
+        "retry": 0,
+        "detox": false
+      }
+    }
+  ],
+  "routes": [
+    {
+      "main": "spring",
+      "paid": false,
+      "lateAge": 3076,
+      "firstCrossingAge": 5070,
+      "finalAge": 8957,
+      "remaining": 3043,
+      "work": 0,
+      "surveys": 44,
+      "retreat": 3721,
+      "fee": 0,
+      "outcome": "ascend",
+      "responses": [
+        "splitBrace",
+        "guardRecall",
+        "anchorReverse"
+      ],
+      "scores": [
+        96.25,
+        96.25,
+        100
+      ]
+    },
+    {
+      "main": "spring",
+      "paid": true,
+      "lateAge": 3076,
+      "firstCrossingAge": 5070,
+      "finalAge": 7621,
+      "remaining": 4379,
+      "work": 324,
+      "surveys": 48,
+      "retreat": 2057,
+      "fee": 5265920,
+      "outcome": "ascend",
+      "responses": [
+        "splitBrace",
+        "guardRecall",
+        "anchorReverse"
+      ],
+      "scores": [
+        96.25,
+        96.25,
+        100
+      ]
+    },
+    {
+      "main": "blade",
+      "paid": false,
+      "lateAge": 3185,
+      "firstCrossingAge": 5175,
+      "finalAge": 9062,
+      "remaining": 2938,
+      "work": 0,
+      "surveys": 44,
+      "retreat": 3721,
+      "fee": 0,
+      "outcome": "ascend",
+      "responses": [
+        "splitSeam",
+        "guardRecall",
+        "anchorReverse"
+      ],
+      "scores": [
+        96.25,
+        96.25,
+        100
+      ]
+    },
+    {
+      "main": "blade",
+      "paid": true,
+      "lateAge": 3185,
+      "firstCrossingAge": 5175,
+      "finalAge": 7692,
+      "remaining": 4308,
+      "work": 387,
+      "surveys": 48,
+      "retreat": 1960,
+      "fee": 6272000,
+      "outcome": "ascend",
+      "responses": [
+        "splitSeam",
+        "guardRecall",
+        "anchorReverse"
+      ],
+      "scores": [
+        96.25,
+        96.25,
+        100
+      ]
+    },
+    {
+      "main": "breath",
+      "paid": false,
+      "lateAge": 3076,
+      "firstCrossingAge": 5070,
+      "finalAge": 8957,
+      "remaining": 3043,
+      "work": 0,
+      "surveys": 44,
+      "retreat": 3721,
+      "fee": 0,
+      "outcome": "ascend",
+      "responses": [
+        "splitBrace",
+        "guardRecall",
+        "anchorReverse"
+      ],
+      "scores": [
+        96.25,
+        96.25,
+        100
+      ]
+    },
+    {
+      "main": "breath",
+      "paid": true,
+      "lateAge": 3076,
+      "firstCrossingAge": 5070,
+      "finalAge": 7621,
+      "remaining": 4379,
+      "work": 324,
+      "surveys": 48,
+      "retreat": 2057,
+      "fee": 5265920,
+      "outcome": "ascend",
+      "responses": [
+        "splitBrace",
+        "guardRecall",
+        "anchorReverse"
+      ],
+      "scores": [
+        96.25,
+        96.25,
+        100
+      ]
+    }
+  ]
+}

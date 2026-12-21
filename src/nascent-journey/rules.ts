@@ -30,6 +30,7 @@ import { fullWorksSites, fullWorksError, fullWorksMonths, fullWorksMonth, isFull
 import { pilgrimageView, pilgrimageSites, isPilgrimageMove, pilgrimageError, resolvePilgrimage, type PilgrimageMove } from "./pilgrimage";
 import { settlePassage, useValleyTool, valleyTool, type ValleyTool } from "./voyage-equipment";
 import { bridgePatternError, isForgePattern, salvageBlade, temperOnBridge, type ForgePattern } from "./forge-tempering";
+import { endowWatch, mayEndow, watchPrice, witnessSites, isWitnessMove, witnessError, resolveWitness, type WitnessMove } from "./gate-witness";
 import { gateError, gateSites, isGateMove, resolveGate, type GateMove } from "./gate";
 import { prototypeTerms } from "./works-state";
 import { worksError, worksSites, worksMonth, worksMonths, isWorksMove, resolveWorks, type WorksMove } from "./works-rules";
@@ -46,7 +47,7 @@ import { pilotageError, pilotageSites, resolvePilotage, type PilotageMove } from
 const isVoyage = (kind: NascentJourneyMove): kind is VoyageMove => Object.hasOwn(voyageSites, kind);
 const isPilotage = (kind: NascentJourneyMove): kind is PilotageMove => Object.hasOwn(pilotageSites, kind);
 
-export type NascentJourneyMove = WarMove | FourthMove | HearingMove | RuanMove | OldMove | PeopleMove | StarKind | RidgeMove | EndingTrialMove | LegacyMove | WharfMove | ValleyTool | ForgePattern | GateMove | WorksMove | FullWorksMove | PilgrimageMove | VoyageMove | PilotageMove
+export type NascentJourneyMove = "endowWatch" | WitnessMove | WarMove | FourthMove | HearingMove | RuanMove | OldMove | PeopleMove | StarKind | RidgeMove | EndingTrialMove | LegacyMove | WharfMove | ValleyTool | ForgePattern | GateMove | WorksMove | FullWorksMove | PilgrimageMove | VoyageMove | PilotageMove
   | "visitFerry" | "examineBlade" | "sheathBlade" | "rubNames" | "readLetter" | "visitOrchard" | "inspectTree"
   | "flyFurnace" | "fixFoot" | "readVein" | "turnSea" | "turnMountain" | "steadyMind"
   | "claimBlade" | "shareFlame" | "traceRune" | "recall" | "returnFerry" | "returnHome"
@@ -63,7 +64,7 @@ export function nascentTravelDestination(j: NascentJourney, kind: NascentJourney
 }
 
 const at: Record<NascentJourneyMove, readonly JourneyPlace[]> = {
-  ...warSites, ...fourthSites, ...hearingSites, ...ruanSites, ...starSites, drainSteps:["trialBank"], freeTowline:["trialBank"], cutFruit:["valley"], divideSpring:["valley"], ...peopleSites, ...oldSitesAt, ...ridgeSites, ...voyageSites, ...pilotageSites, ...gateSites, ...worksSites, ...fullWorksSites, ...pilgrimageSites, ...trialSites, ...legacySites,
+  endowWatch:["gate"], ...witnessSites, ...warSites, ...fourthSites, ...hearingSites, ...ruanSites, ...starSites, drainSteps:["trialBank"], freeTowline:["trialBank"], cutFruit:["valley"], divideSpring:["valley"], ...peopleSites, ...oldSitesAt, ...ridgeSites, ...voyageSites, ...pilotageSites, ...gateSites, ...worksSites, ...fullWorksSites, ...pilgrimageSites, ...trialSites, ...legacySites,
   visitFerry: ["home"], examineBlade: ["ferry"], sheathBlade: ["ferry"], rubNames: ["ferry"],
   readLetter: ["ferry"], visitOrchard: ["ferry"], inspectTree: ["orchard"], flyFurnace: ["ferry"],
   fixFoot: ["furnace"], readVein: ["furnace"], turnSea: ["furnace"], turnMountain: ["furnace"], steadyMind: ["furnace"],
@@ -90,7 +91,7 @@ function localError(j: NascentJourney, kind: NascentJourneyMove): string {
   if (j.ending.legacy.chart && (!j.ending.legacy.chart.earlyMouth || j.ending.legacy.pilot!=="none") && ["pairForgeRoot","pairRootStele","pairSteleForge","chooseRidge","chooseOrchard"].includes(kind)) return "旧驿测记已照这趟实航的两岸与船具定向。";
   if (b.lifted && travelTargets[kind]) return "潮声还连在刃上，先按回残刃，让船工复航。";
   if (j.gate.opened && j.gate.response === "none" &&
-      !urgentOldMove(kind) && !["haulGateBoat", "brakeGate", "shieldGateBank"].includes(kind)) return "闸只抬到半齿。探舟、门轴与岸工都在逆潮里，先选一处出手。";
+      !urgentOldMove(kind) && !isWitnessMove(kind) && !["haulGateBoat", "brakeGate", "shieldGateBank"].includes(kind)) return "闸只抬到半齿。探舟、门轴与岸工都在逆潮里，先选一处出手。";
   const held=peopleLock(j,kind); if(held)return held;
   if (isOldMove(kind)) return oldError(j,kind);
   if (isPilgrimageMove(kind)) return pilgrimageError(j, kind);
@@ -140,6 +141,8 @@ export function nascentJourneyQuote(s: State, kind: NascentJourneyMove) {
     error = "古渡船工捎来了消息。循原航路回到外海古渡，即可登舟。";
   if (!error && nascentJourneyConflict(s, atRetreat)) error = "先结束眼前的行程或试炼，再到古渡查舟。";
   error ||= localError(j, kind);
+  if (!error && kind==="endowWatch") error=!mayEndow(s) ? "当班已散、已托付或已立碑。" : s.stones<watchPrice ? "灵石不足，仍可在当班期内叩门。" : "";
+  if (!error && isWitnessMove(kind)) error=witnessError(s,kind);
   if (!error && isHearing(kind)) error=hearingError(s,kind);
   if (!error && isWar(kind)) error=warError(s,kind);
   if (!error && isFourth(kind)) error=fourthError(s,kind);
@@ -238,6 +241,8 @@ function resolve(s: State, kind: NascentJourneyMove, art?: CombatArt): string {
   if (isRidgeMove(kind)) return resolveRidgeSurvey(s,kind);
   if (isEndingTrialMove(kind)) return resolveEndingTrial(s,kind);
   if (isLegacyMove(kind)) return resolveLegacy(s,kind);
+  if (kind==="endowWatch")return endowWatch(s);
+  if (isWitnessMove(kind)) return resolveWitness(s,kind);
   if (isGateMove(kind)) return afterGateSurge(j,kind,resolveGate(j,kind));
   if (kind === "drainSteps" || kind === "freeTowline") return rescueWharf(j,kind);
   if (isFullWorksMove(kind)) return resolveFullWorks(s,kind);

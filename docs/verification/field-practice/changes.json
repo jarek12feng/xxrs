@@ -1,0 +1,365 @@
+{
+  "spring": [
+    [
+      148,
+      1,
+      [
+        {
+          "type": "advance",
+          "activity": "gather",
+          "months": 3
+        },
+        {
+          "type": "advance",
+          "activity": "cultivate",
+          "months": 12
+        },
+        {
+          "type": "fieldPractice",
+          "choice": "seek"
+        }
+      ]
+    ],
+    [
+      155,
+      1,
+      []
+    ],
+    [
+      205,
+      0,
+      [
+        {
+          "type": "advance",
+          "activity": "gather",
+          "months": 3
+        },
+        {
+          "type": "advance",
+          "activity": "cultivate",
+          "months": 24
+        },
+        {
+          "type": "fieldPractice",
+          "choice": "seek"
+        }
+      ]
+    ],
+    [
+      221,
+      11,
+      [
+        {
+          "type": "advance",
+          "activity": "cultivate",
+          "months": 4
+        }
+      ]
+    ],
+    [
+      327,
+      12,
+      []
+    ],
+    [
+      348,
+      1,
+      []
+    ],
+    [
+      504,
+      1,
+      []
+    ],
+    [
+      538,
+      4,
+      [
+        {
+          "type": "advance",
+          "activity": "gather",
+          "months": 3
+        },
+        {
+          "type": "advance",
+          "activity": "cultivate",
+          "months": 48
+        },
+        {
+          "type": "fieldPractice",
+          "choice": "retreat"
+        }
+      ]
+    ],
+    [
+      565,
+      0,
+      [
+        {
+          "type": "nascentSoul",
+          "action": {
+            "kind": "brew",
+            "method": "self",
+            "fire": "steady"
+          }
+        }
+      ]
+    ],
+    [
+      566,
+      2,
+      []
+    ],
+    [
+      688,
+      0,
+      [
+        {
+          "type": "advance",
+          "activity": "gather",
+          "months": 3
+        },
+        {
+          "type": "advance",
+          "activity": "cultivate",
+          "months": 96
+        },
+        {
+          "type": "fieldPractice",
+          "choice": "retreat"
+        }
+      ]
+    ],
+    [
+      689,
+      2,
+      []
+    ],
+    [
+      694,
+      1,
+      []
+    ],
+    [
+      705,
+      1,
+      []
+    ]
+  ],
+  "blade": [
+    [
+      149,
+      3,
+      [
+        {
+          "type": "advance",
+          "activity": "train",
+          "months": 1
+        },
+        {
+          "type": "fieldPractice",
+          "choice": "retreat"
+        }
+      ]
+    ],
+    [
+      209,
+      0,
+      [
+        {
+          "type": "advance",
+          "activity": "train",
+          "months": 1
+        },
+        {
+          "type": "fieldPractice",
+          "choice": "retreat"
+        }
+      ]
+    ],
+    [
+      211,
+      32,
+      [
+        {
+          "type": "advance",
+          "activity": "cultivate",
+          "months": 1
+        }
+      ]
+    ],
+    [
+      535,
+      0,
+      [
+        {
+          "type": "advance",
+          "activity": "train",
+          "months": 1
+        },
+        {
+          "type": "fieldPractice",
+          "choice": "seek"
+        }
+      ]
+    ],
+    [
+      684,
+      0,
+      [
+        {
+          "type": "advance",
+          "activity": "train",
+          "months": 1
+        },
+        {
+          "type": "fieldPractice",
+          "choice": "retreat"
+        }
+      ]
+    ],
+    [
+      685,
+      3,
+      []
+    ],
+    [
+      691,
+      1,
+      []
+    ],
+    [
+      706,
+      7,
+      [
+        {
+          "type": "advance",
+          "activity": "work",
+          "months": 3
+        },
+        {
+          "type": "advance",
+          "activity": "cultivate",
+          "months": 539,
+          "spiritArray": true
+        }
+      ]
+    ]
+  ],
+  "breath": [
+    [
+      149,
+      2,
+      [
+        {
+          "type": "fieldPractice",
+          "choice": "retreat"
+        }
+      ]
+    ],
+    [
+      211,
+      0,
+      [
+        {
+          "type": "advance",
+          "activity": "work",
+          "months": 6
+        },
+        {
+          "type": "fieldPractice",
+          "choice": "retreat"
+        }
+      ]
+    ],
+    [
+      223,
+      22,
+      [
+        {
+          "type": "advance",
+          "activity": "cultivate",
+          "months": 6
+        }
+      ]
+    ],
+    [
+      541,
+      4,
+      [
+        {
+          "type": "advance",
+          "activity": "work",
+          "months": 6
+        },
+        {
+          "type": "fieldPractice",
+          "choice": "retreat"
+        }
+      ]
+    ],
+    [
+      567,
+      1,
+      []
+    ],
+    [
+      667,
+      0,
+      [
+        {
+          "type": "advance",
+          "activity": "work",
+          "months": 6
+        },
+        {
+          "type": "advance",
+          "activity": "work",
+          "months": 12
+        },
+        {
+          "type": "advance",
+          "activity": "work",
+          "months": 12
+        },
+        {
+          "type": "advance",
+          "activity": "work",
+          "months": 12
+        },
+        {
+          "type": "advance",
+          "activity": "work",
+          "months": 12
+        },
+        {
+          "type": "advance",
+          "activity": "work",
+          "months": 12
+        },
+        {
+          "type": "advance",
+          "activity": "work",
+          "months": 6
+        },
+        {
+          "type": "fieldPractice",
+          "hire": true,
+          "choice": "seek"
+        }
+      ]
+    ],
+    [
+      702,
+      1,
+      [
+        {
+          "type": "nascentJourney",
+          "action": {
+            "kind": "callPilot"
+          }
+        }
+      ]
+    ]
+  ]
+}

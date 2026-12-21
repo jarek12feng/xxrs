@@ -269,5 +269,11 @@ export function resolvePactBattle(s: State, victory: boolean) {
     : "贺崇把玉简护在身后。你先收剑，摸了摸腰间的材料袋，扣子还好。养伤后仍可追索，也可传信止争。";
   p.last += completed ? " 先前已完成的逆流历练保留，不必重走通路。" :
     p.aggressor === "rival" ? " 叶照已去外桩替你接绳。离府的逆流，你仍要亲自走通。" : " 离府还有一道逆流。外桩无人接绳，须亲自走通。";
+  const choice = s.foundationJourney.duel?.choice;
+  if (victory && (choice === "saveYe" || choice === "splitFlow")) {
+    p.savedYe = true;
+    p.trial = "complete";
+    p.last = "剑尖离了绳头。叶照翻过外桩，一把接住你的手。「你拉我那一下，绳子都勒进肉里了。轮到我了，走！」你循她手里的绳劲逆转灵元，两人一同踏出石门。照玄逆流历练已成。叶照在拓图上写下贺崇先毁约的经过。照玄护脉法已领悟：" + pactManualEffect(s);
+  }
   s.foundationJourney.last += " " + p.last;
 }

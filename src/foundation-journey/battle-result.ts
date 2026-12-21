@@ -34,10 +34,11 @@ export function foundationBattleNext(before: State, after: State, outcome: "win"
   }
   if (id==="sluice")return outcome==="win"?"回到断潮崖，趁潮水没过石台前接人或取卷。":"药泉侧门仍开，整备后可再战，也可从原路接应。";
   if (id === "pactRival") {
+    if (after.secretPact.savedYe) return "你救下叶照，二人借归绳走通逆流。照玄护脉法已得，可直接离府。";
     if (after.secretPact.trial === "complete") {
       return outcome === "win" ? "既有通路可用，带着护脉法离府。" : "既有通路可用，可离府休整，日后追索或传信止争。";
     }
-    return "回到照玄遗府，沿归绳稳住离府通路。先前取得的晋升主材仍在。";
+    return "沿归绳稳住退路，再亲自走过离府逆流。先前取得的晋升主材仍在。";
   }
   if (outcome !== "win") {
     const preparation = after.injury > 2 ? "先静养至伤势不高于 2，再" : "可整备后再";

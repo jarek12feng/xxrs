@@ -875,10 +875,16 @@ it("建角翻阅三册只作预览，资质独立，入山时没有自动学会�
   await mountTitle(null);
   button("新的旅程").click();
   await flush();
+  button("山岳之骨").click();
+  await flush();
+  expect(document.querySelector(".origin-skill")?.textContent).toContain("徒手扳开石缝取钥");
+  button("明心善悟").click();
+  await flush();
+  expect(document.querySelector(".origin-skill")?.textContent).toContain("分流法");
   button("灵台清明").click();
   button("青锋 · 听风").click();
   await flush();
-  expect(document.querySelector(".origin-skill")?.textContent).toContain("古阵听风 · 灵台清明 · 灵草 +1");
+  expect(document.querySelector(".origin-skill")?.textContent).toContain("古阵听风 · 灵台清明，有效神识达 10 可辨泉底银纹");
   for (const [book, cue] of [["长春诀","活药"],["归元息","风声"],["听松剑经","缠绳"]] as const) {
     button(book).click();
     await flush();

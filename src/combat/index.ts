@@ -36,7 +36,7 @@ export {
 
 export { executeBattleAction } from "./action";
 export { rescueMoves, thunderMoves, lizhaoMovesByFoe } from "./move-labels";
-export { maxSequence, type AutoRules, type AutoStrategy, autoDecision, availableStyle, openingProblem, reservedHerbs, sequenceIndex } from "./auto-plan";
+export { maxSequence, type AutoSituation, type AutoRules, type AutoStrategy, autoDecision, availableStyle, openingProblem, reservedHerbs, sequenceIndex } from "./auto-plan";
 export { styleOpening } from "./style-opening";
 export { applyCombatArt, combatArtHerbs, mainCombatArt, combatArts, artElements, knownCombatArts, combatArtError, combatArtHint, tideCutForm } from './arts';
 export type { CombatArt, CombatTool, ArtContext, SpellElement } from './arts';

@@ -38,6 +38,7 @@ export interface Lizhao {
     turn: number;
     effect: string;
     toxin: number;
+    tactic?: import("./pool-tactic").PoolTactic;
   };
   last: string;
 }

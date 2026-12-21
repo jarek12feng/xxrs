@@ -1,3 +1,5 @@
+import { gateForms, gatePlan } from "./pass-gate";
+import { offerAt } from "../turning-point/encounter";
 import { adultAgeMonths } from "../hero-age";
 import { bereaved } from "../ties/record";
 import {poolFight} from "./moon/record";
@@ -34,7 +36,9 @@ export function foundationGoal(s: State) {
     return "查阅井底古刻，选择一条适合自己打法的传承。";
   if (s.spirit?.manual !== "learned" && !q.won.includes("application")) return "试运新法尚需护神之法相承，无名渡内室的回声中封着分念诀。";
   if (!q.won.includes("application")) return "分念诀已研修，可在沉井传承室的试法阵里检验灵元运转。沿用自己熟悉的主修应对乱流，无须为此换装。";
-  if (q.ferry === 2) return "已可修至 200 晋入筑基中期。准备好后可回码头，在离渡石阶挑战执卫，打通三地药路。";
+  if (q.ferry === 2) return s.social.gender === "male"
+    ? "回码头的离渡石阶。可用沉井传承设法通关，或正面挑战执卫。"
+    : "已可修至 200 晋入筑基中期。准备好后可回码头，在离渡石阶挑战执卫，打通三地药路。";
   if (q.ferry === 3) return "执卫已退，渡牌禁光已灭。到离渡石阶决定如何放行，随后可在渡口选路启程。";
   if (q.cultivation < 200) return `再积累 ${200-q.cultivation} 点到筑基中期，前往三地择一取材。`;
   if (q.rescue === 1) return "先辨认信号，确认内部避险处。";
@@ -62,15 +66,24 @@ export function foundationGoal(s: State) {
   return "筑基篇已完成。可以继续原角色，回访故人或挑战尚未完成的榜单。也可筹备凝丹主药、丹药与灵地，叩关金丹。";
 }
 import {cliffFightAvailable, exhausted} from "./tide-cliff/record";
+function exitError(s: State) {
+  const q = s.foundationJourney;
+  return q.location === "ferry" && q.ferry === 2 && q.inheritance !== "none"
+    ? "" : "先探沉井并取得传承";
+}
+function challengeError(s: State, id: BattleId) {
+  if(s.outerSea && s.outerSea.location!=="home")return "从外海古渡沿归山海路回听松，再赴当地的交锋。";
+  if (s.foundationJourney.won.includes(id)) return "本场已胜，奖赏已领";
+  return s.injury > 2 ? "先静养至伤势不高于 2" : "";
+}
 export function battleError(s: State, id: BattleId, wellApproach?: unknown) {
   const q = s.foundationJourney,
     e = challenges[id];
   if (!Object.hasOwn(challenges, id)) return "未知挑战";
   if (wellApproach !== undefined && (id !== "well" || !validWellApproach(s, wellApproach)))
     return "须在无名渡井口与在场的苏婉宁分工。";
-  if(s.outerSea && s.outerSea.location!=="home")return "从外海古渡沿归山海路回听松，再赴当地的交锋。";
-  if (q.won.includes(id)) return "本场已胜，奖赏已领";
-  if (s.injury > 2) return "先静养至伤势不高于 2";
+  const error = challengeError(s, id);
+  if (error) return error;
   if (s.stones < (id === "frontier" && q.growth.routes.frontier.choice === "careful" ? 0 : e.cost)) return `需灵石 ${e.cost}；可劳作筹备`;
   if (rankIds.includes(id) && s.age < adultAgeMonths) return "年满十八岁后可参加";
   if (rankIds.includes(id))
@@ -96,10 +109,7 @@ export function battleError(s: State, id: BattleId, wellApproach?: unknown) {
       : "先在古道贯通周天，再试长风归流";
   if (id === "well")
     return q.location === "ferry" && q.ferry === 1 ? "" : "先前往无名渡";
-  if (id === "exit")
-    return q.location === "ferry" && q.ferry === 2 && q.inheritance !== "none"
-      ? ""
-      : "先探沉井并取得传承";
+  if (id === "exit") return exitError(s);
   if (id === "estate" || id === "snow")
     return q.location === id && q.sides[id].step === 1
       ? ""
@@ -128,6 +138,7 @@ export function journeyActionError(s: State, a: JourneyAction): string {
   if (s.realm < 1) return "筑基后开放";
   if ("art" in a && a.art !== undefined && (a.kind !== "move" || typeof a.art !== "string" || !a.art))
     return "招式与行动不符";
+  if (a.kind === "pactChoice") return q.duel?.id === "pactRival" ? offerAt(s, a.choice)?.error ?? "时机已过" : "没有夺简之争";
   if (q.duel && a.kind==="move" && a.order && a.order!=="rest")
     if (!q.duel.spirit || orderReason(q.duel.spirit,a.order,s.nascentJourney.growth.cultivation,false))
       return "眼前的修为、阵位或剩余神念不足以施这道副令。";
@@ -141,6 +152,10 @@ export function journeyActionError(s: State, a: JourneyAction): string {
   if (a.kind === "springAppointmentWatch") return springAppointmentWatchError(s);
   if (isHeroineAction(a)) return heroineError(s,a);
   if (isGrowthAction(a)) return growthQuote(s,a).error;
+  if (a.kind === "passGate") {
+    if (typeof a.form !== "string" || !Object.hasOwn(gateForms, a.form)) return "没有这道传承。";
+    return challengeError(s, "exit") || exitError(s) || gatePlan(s, a.form).error;
+  }
   if (a.kind === "battle") return battleError(s, a.battle, a.wellApproach);
   if (a.kind === "travel") {
     if (

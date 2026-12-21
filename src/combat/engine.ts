@@ -29,6 +29,7 @@ export interface ActionContext {
   arrayCore?: boolean;
   /** An already falling hazard still lands even when its source is dispersed. */
   retaliateOnDefeat?: boolean;
+  interrupted?: string;
   /** prepared preserves the existing foundation clamp and healing rules. */
   rules?: "standard" | "prepared";
   adjustments?: readonly CombatAdjustment[];
@@ -52,6 +53,7 @@ export function previewAction({
   ascendantPrevious = effect,
   arrayCore = false,
   retaliateOnDefeat = false,
+  interrupted,
   rules = "standard",
   adjustments = [],
   arrayDiscernBonus = bonuses.breath.arrayDamage,
@@ -187,6 +189,10 @@ export function previewAction({
     d.enemy <= damage && !retaliateOnDefeat
       ? 0
       : Math.max(rules === "prepared" ? 0 : 1, incoming);
+  if (interrupted) {
+    incoming = 0;
+    note += interrupted;
+  }
   const remaining = d.hp - incoming;
   const healing = activeArt
     ? (remaining > 0 && d.enemy > damage ? Math.max(0, Math.min(activeArt.healing, power.hp - remaining)) : 0)

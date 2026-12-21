@@ -51,6 +51,10 @@ export function lizhaoWindow(s: State) {
     d.effect === "discern" ||
     (d.effect === "guard" && tide !== "guard");
   return {
+    tactic: d.tactic === "spring" && d.effect === "strike" ? "spring" as const
+      : d.tactic === "blade" && d.effect === "guard" && tide === "strike" ? "blade" as const
+      : d.tactic === "breath" && current === "draw" ? "breath" as const
+      : undefined,
     current,
     tide,
     opening,
@@ -100,6 +104,10 @@ export function lizhaoTell(s: State) {
   const cue = line ? (line.bonus ? "阿满已松开活结，缆头正指向石枢。" : "阿满绷紧了缆，黑沫往岸边倒卷。") : "";
   const scene = w.current ? furnaceTell(w.current).tell : tide + seam;
   const roots = d.effect === "strike" && s.journey.main === "spring" ? "石瓣缝里有药根随水摇动。" : "";
+  if (w.tactic === "spring") return scene + "母株已缠上手腕，此合守势护丹可回满气势、排尽潮毒。";
+  if (w.tactic === "blade") return scene + "炉链正绷得笔直，此合破枢反击便能一剑斩断。";
+  if (w.tactic === "breath") return scene + "此合辨影可留傀取药、学会药理，石臂仍会压下。";
+  if (d.tactic === "breath" && d.toxin >= 40) return scene + "潮毒已聚，守势护丹可引炉轮抽潮。";
   return scene + roots + cue + (echo ? "归潮旧式此刻可随反击入枢。" : "") + (firstSurge(s) ? "水声连叩三下，与你在洄灯驿听过的一样。" : "");
 }
 
@@ -265,26 +273,35 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
   const returned = move === "guard" && firstSurge(s) ? surgePower * scale : 0;
   const echo = outerEcho(s, move);
   const turned = turnFurnace(w.current, move, d.toxin, toxin, scale);
-  const damage = Math.max(1, Math.floor(p.damage / scale * factor)) * scale + returned + (echo?.bonus ?? 0) + (line?.bonus ?? 0) + (turned?.damage ?? 0);
+  const roots = w.tactic === "spring" && move === "guard";
+  const cut = w.tactic === "blade" && move === "strike";
+  const harvest = w.tactic === "breath" && move === "discern";
+  const damage = cut ? d.enemy : harvest ? 0
+    : Math.max(1, Math.floor(p.damage / scale * factor)) * scale +
+      returned + (echo?.bonus ?? 0) + (line?.bonus ?? 0) + (turned?.damage ?? 0);
   const won = damage >= d.enemy;
-  // Long Spring heals only on an actual hit. A completely deflected surge
-  // must neither spend a herb nor heal above the pre-exchange cap.
-  const hit = !won && !turned?.deflected;
+  // 常规长春回气只在受击时耗草。护根另由母株补满，不触发常规耗草。
+  const hit = !won && !turned?.deflected && !roots;
   return {
     ...p,
     damage,
     incoming: hit ? p.incoming : 0,
-    healing: hit ? p.healing : !won && art && p.healing
+    healing: roots ? Math.max(0, (d.maxHp ?? foundationPower(s).hp) - d.hp) : hit ? p.healing : !won && art && p.healing
       ? Math.min(p.healing, Math.max(0, (d.maxHp ?? foundationPower(s).hp) - d.hp))
       : 0,
     // Explicit arts consume their catalyst even if the stone arm is deflected.
     herbs: art || hit ? p.herbs : 0,
-    toxin,
-    contact: turned?.contact || (line ? line.bonus ? `阿满一松活结，借潮破枢，伤害 +${line.bonus}。` : `阿满收缆引去黑沫，排毒 ${rawToxin-toxin}。` : "") || (move === "strike" && !w.opening && !won
+    toxin: roots ? 0 : toxin,
+    contact: roots ? "根须裹住手腕，黑沫尽散，丹元复盈。"
+      : cut ? "你迎着退潮一剑斩断炉链。"
+      : harvest ? "你顺着青光探手入水，指尖已经触到药枝。"
+      : turned?.contact || (line ? line.bonus ? `阿满一松活结，借潮破枢，伤害 +${line.bonus}。` : `阿满收缆引去黑沫，排毒 ${rawToxin-toxin}。` : "") || (move === "strike" && !w.opening && !won
       ? "劲力碰上扣紧的石瓣，槽里的黑沫顺着反冲扑回你腕间。"
       : ""),
-    note:
-      p.note + relicResponse.note + (echo?.note ?? "") + (turned?.note ?? "") +
+    note: harvest ? "你听出炉轮一急一缓的空隙，收回攻势，等它排尽药槽里的黑沫。"
+      : cut ? "炉链一断，石臂已无力落下。"
+      : roots ? "长春诀顺着根须送回一线生气。"
+      : p.note + relicResponse.note + (echo?.note ?? "") + (turned?.note ?? "") +
       (returned ? `回澜劲借初潮反震，额外伤害 +${returned}。` : "") +
       `此招能将${Math.round(factor * 100)}%的劲力打入阵枢。`,
   };
@@ -292,7 +309,12 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
 
 export function lizhaoRound(s: State, move: Move, art?: CombatArt) {
   const duel = s.lizhao.duel;
-  return duel && executeBattleAction(duel, s.herbs, {
+  const round = duel && executeBattleAction(duel, s.herbs, {
     turnLimit: 18, resolution: "simultaneous",
   }, () => lizhaoExchange(s, move, art));
+  // 先承受本合的反震。听潮取药成功时仍保留炉傀的实际气势。
+  if (round && duel?.tactic === "breath" && move === "discern" && furnaceCurrent(duel) === "draw" &&
+      round.battle.hp > 0 && round.exchange.toxin < 100)
+    return { ...round, outcome: "win" as const };
+  return round;
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sealTell } from "./seal-art";
 import { computed, ref, watch } from "vue";
 import type { State } from "../core";
 import { characterArt, heroArt, heroBattlePose } from "../presentation/art";
@@ -65,7 +66,7 @@ const scene = computed<TribulationPresentation>(() => {
           form: phasedThunder(b) ? (["body", "mind", "unity"] as const)[b.wave] : undefined,
           turn: b.turn + 1,
           signal: thunderSignal(b).name,
-          tell: thunderSignal(b).tell+wickTell(props.game),
+          tell: sealTell(props.game)+thunderSignal(b).tell+wickTell(props.game),
           hp: b.hp,
           maxHp: b.maxHp,
           pressure: b.enemy,

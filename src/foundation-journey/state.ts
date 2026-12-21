@@ -65,6 +65,7 @@ export interface FoundationJourney {
     turn: number;
     effect: string;
     aid: boolean;
+    choice?: import("../turning-point/encounter").PactChoice;
     wellApproach?: WellApproach;
   } | null;
   aid: boolean;
@@ -106,6 +107,8 @@ export const freshFoundationJourney = (): FoundationJourney => ({
   last: "",
 });
 export type JourneyAction =
+  | { kind: "passGate"; form: import("./pass-gate").GateForm }
+  | { kind: "pactChoice"; choice: import("../turning-point/encounter").PactChoice }
   | import("./old-core").WakeCore
   | {kind:"meetHeroine"; method: import("../companionship/rules").Method}
   | {kind:"journeyPurpose"; purpose:"longevity"|"strength"|"private"}

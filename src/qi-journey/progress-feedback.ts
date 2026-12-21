@@ -7,6 +7,7 @@ import { preparationIds, preparationRoutes } from "./preparation";
 export function trainingProgress(before: State, after: State, action: string) {
   if (before.realm || after.realm || after.status !== "alive" || after.pending || after.social.scene) return;
   const from = before.qiJourney, to = after.qiJourney;
+  if (to.sealUse && !from.sealUse) return { title: to.sealUse === "seal:stones" ? "借岁阵成 · 阵枢已碎" : "借岁阵成 · 折寿十二年" };
   const outcome = to.originRoad?.outcome;
   if (outcome && !from.originRoad?.outcome && action === "road:" + outcome) {
     return { title: { root: "药谷移根 · 救下阿禾", chase: "断峡护渡 · 救下石九", cash: "路引已转让" }[outcome] };

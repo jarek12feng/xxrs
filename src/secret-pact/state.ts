@@ -2,6 +2,7 @@ import { hasFreightPapers, type LedgerSite } from './foreign-ledger';
 import { pactSparAtInn } from "./sparring";
 
 export interface SecretPact {
+  savedYe?: true;
   trial: "none" | "crossing" | "division" | "escape" | "stabilize" | "complete";
   hazard: { hp: number; progress: number; turn: number } | null;
   site: "away" | "zhaoxuan" | "brokenStele";

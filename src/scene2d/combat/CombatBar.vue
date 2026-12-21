@@ -3,6 +3,9 @@ import { chainLabel, isChainArt, type BattleState, type BattleOutcome, type Turn
 import { computed, nextTick, ref, useId, watch } from "vue";
 import { compareMoves, nextChain, turnResult, visibleTurn } from "./manual-preview";
 import { keyFollowUp, lastStand } from "./auto-response";
+import EncounterChoice from "../../turning-point/EncounterChoice.vue";
+import type { encounter, Choice } from "../../turning-point/encounter";
+import { useBattleTempo } from "./battle-tempo";
 import AutoDuel from "./AutoDuel.vue";
 import DuelVitals from "./DuelVitals.vue";
 import { blockRepeatedCommand, useCombatCommandFocus } from "./command-focus";
@@ -20,6 +23,7 @@ export interface CombatOption {
 }
 const props = withDefaults(
   defineProps<{
+    opportunity?: ReturnType<typeof encounter>;
     turn: number;
     player: number;
     battle?: BattleState;
@@ -52,6 +56,11 @@ watch([chains, arts], () => {
     panel.value = "basic";
 });
 const autoOpen = ref(false);
+const tempo = useBattleTempo();
+const passed = ref(false);
+watch([() => props.turn, () => props.autoBattle?.key], () => { passed.value = false; });
+const waiting = computed(() => !passed.value && !!props.opportunity);
+const deciding = computed(() => waiting.value && !props.busy && !tempo?.playing.value);
 const takeover = ref(false);
 const handoff = ref("");
 watch(() => props.autoBattle?.key, () => {
@@ -120,7 +129,7 @@ async function returnToField(reason?: "heavy" | "chain") {
   await nextTick();
   controls.value?.querySelector<HTMLButtonElement>('.combat-tabs [aria-pressed="true"]')?.focus({ preventScroll: true });
 }
-const emit = defineEmits<{ move: [id: string]; retreat: [] }>();
+const emit = defineEmits<{ decide: [id: Choice]; move: [id: string]; retreat: [] }>();
 function choose(id: string, event: MouseEvent) {
   const option = props.options.find((option) => option.id === id);
   if (!props.busy && option && !option.disabled) {
@@ -133,14 +142,16 @@ function retreat() {
 }
 </script>
 <template>
-  <AutoDuel v-if="autoOpen && autoBattle" :key="autoBattle.key" :herbs="autoBattle.herbs"
+  <EncounterChoice v-if="deciding && opportunity"
+    :moment="opportunity" :auto="autoOpen" @pass="passed = true" @choose="emit('decide', $event)" />
+  <AutoDuel v-if="autoOpen && autoBattle" v-show="!deciding" :key="autoBattle.key" :herbs="autoBattle.herbs"
     :takeover="takeover" :units="battle"
     :mortal="autoBattle.mortal" :pause-reason="autoBattle.pauseReason" :objective="objective"
     :previous="autoBattle.previous" :heavy="autoBattle.heavy" :main="autoBattle.main" :player="player" :enemy="enemy" :turn="turn" :tell="tell"
     :player-max="battle?.maxHp ?? playerMax" :enemy-max="battle?.maxEnemy ?? enemyMax"
-    :options="options" :busy="busy" :enemy-name="enemyName"
+    :options="options" :busy="busy || waiting" :enemy-name="enemyName"
     @move="emit('move', $event)" @manual="returnToField" />
-  <section v-else ref="controls" class="combat-bar" :class="{ 'dual-mode': autoBattle }" aria-label="战场招式与来势" @keydown="blockRepeatedCommand">
+  <section v-else v-show="!deciding" ref="controls" class="combat-bar" :class="{ 'dual-mode': autoBattle }" aria-label="战场招式与来势" @keydown="blockRepeatedCommand">
     <p class="combat-tell" aria-live="polite"><b>第 {{ turn + 1 }} 合</b><b v-if="handoff">{{ handoff }}</b> {{ tell }}</p>
     <DuelVitals :player="player" :player-max="battle?.maxHp ?? playerMax"
       :enemy="enemy" :enemy-max="battle?.maxEnemy ?? enemyMax" :enemy-name="enemyName" :objective="objective" :projected="projected" />

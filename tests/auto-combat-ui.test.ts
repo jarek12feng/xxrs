@@ -323,3 +323,32 @@ it.each([0, 1])("低气势回气在真实交锋中遵守本场 %i 株许可", as
     expect("art" in s.commands[0] && s.commands[0].art === "vialStream").toBe(allowance === 1);
   } finally { s.close(); }
 });
+
+it.each([true, false])("护泉自动跳结算也等玩家决定，选取活根 %s，之后按原计划收招", async take => {
+  const s = scene(0, true, false, 70);
+  s.initial.social.gender = "male";
+  try {
+    const q = s.initial.qiJourney;
+    q.node = 3;
+    Object.assign(q.duel!, { combatScale: 1, enemyScale: 1, maxHp: 110, maxEnemy: 70 });
+    s.game.value = structuredClone(s.initial);
+    await nextTick();
+    await s.click("自动斗法");
+    await s.click("开始斗法");
+    await s.click("跳至结算");
+    await vi.advanceTimersByTimeAsync(5000);
+    const dialog = s.host.querySelector("dialog[open]");
+    expect(dialog?.textContent).toContain("赤须参");
+    expect(s.commands).toHaveLength(1);
+    expect(s.game.value.limit).toBe(s.initial.limit);
+    const button = dialog!.querySelector<HTMLButtonElement>(take ? ".responses button" : "footer button")!;
+    button.click();
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(s.host.querySelector("dialog[open]")).toBeNull();
+    expect(s.game.value.qiJourney.duel).toBeNull();
+    expect(s.game.value.qiJourney.springFind).toBe(take ? "liftRoot" : undefined);
+    expect(s.game.value.limit).toBe(s.initial.limit + (take ? 180 : 0));
+    expect(s.game.value.herbs).toBe(s.initial.herbs);
+  } finally { s.close(); }
+});

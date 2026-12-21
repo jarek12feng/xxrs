@@ -23,6 +23,14 @@ const nextGain = computed(() => {
   if (!plan.batchMonths) return "当前无法继续吐纳";
   return plan.monthlyGain ? "下月吐纳 +" + plan.monthlyGain : "下月积累未满一点，进度保留";
 });
+const finds = computed(() => {
+  const q = props.game.qiJourney;
+  return [
+    q.springFind && {liftRoot:"赤须参", traceEcho:"分流法", stoneKey:"钟纹石钥"}[q.springFind],
+    q.vaultFind && {cutPin:"截流手", readSeal:"借岁阵图"}[q.vaultFind],
+    props.game.secretPact.savedYe && "与叶照共渡逆流",
+  ].filter(Boolean);
+});
 const training = computed(() => combatTraining(props.game));
 const unit = computed(() => activeCombatScale(props.game));
 const examples = computed(() => {
@@ -67,6 +75,19 @@ const emit = defineEmits<{ act: [intent: Intent]; open: [panel: "skills" | "inve
       <summary>{{ origins[game.path].name }} · 炼气历练的接招与门槛</summary>
       <p v-for="hint in qiOriginHints(game)" :key="hint">{{ hint }}</p>
       <p>淬脉泉、凝元内府及备关试炼可用，换主修仍然保留。</p>
+    </details>
+    <details v-if="game.qiJourney.springFind || game.qiJourney.vaultFind || game.secretPact.savedYe" class="origin-training">
+      <summary>秘境所得 · {{ finds.join("、") }}</summary>
+      <p v-if="game.qiJourney.springFind === 'liftRoot'">淬脉泉护住赤须参，寿限延长十五年。</p>
+      <p v-if="game.qiJourney.springFind === 'traceEcho'">分流法可辨内府暗门。有效神识达 12，或悟性达 8 且心得达 3，便可同时牵绳救人与截剑。</p>
+      <p v-if="game.qiJourney.springFind === 'stoneKey'">泉底取出的钟纹石钥，可在守台傀儡举臂时嵌入暗门。</p>
+      <p v-if="game.qiJourney.vaultFind === 'cutPin'">截流手能截断贺崇的剑诀。若预先备下阵钉，还可同时救人。</p>
+      <template v-if="game.qiJourney.vaultFind === 'readSeal'">
+        <p v-if="game.qiJourney.sealUse">借岁阵图已燃尽，{{ game.qiJourney.sealUse === 'seal:years' ? '折寿十二年' : '耗去失灵阵枢和九十六枚灵石' }}。</p>
+        <p v-else-if="!game.realm && game.qi < 320">炼化凝元晶髓后，在洞府启阵。{{ game.qiJourney.people.core ? "用失灵阵枢与九十六枚灵石，或折寿十二年" : "阵枢已交出，须折寿十二年" }}，一月修至 320。</p>
+        <p v-else>修为已过借岁阵所能助益之处。</p>
+      </template>
+      <p v-if="game.secretPact.savedYe">照玄遗府，叶照与你各执归绳一端，合力走过逆流。</p>
     </details>
     <div class="profile-columns">
       <section>

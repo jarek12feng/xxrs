@@ -38,7 +38,7 @@ const options = computed(() => {
   const remaining = actions[props.who].filter(([action]) => {
     if (action.startsWith("person:")) return !people.value[props.who];
     if (action.startsWith("lesson:")) return !trained.value;
-    return reward.value === "none";
+    return reward.value === "none" && !(props.who === "smith" && props.game.qiJourney.sealUse === "seal:stones");
   });
   return projectInteractions(props.game, remaining.map(([action, label]) => ({ action, label })), qiQuote)
     .map(option => {
@@ -65,7 +65,8 @@ const options = computed(() => {
         携带：完整蟒蜕 1。两种报酬只能选择一种，交付会消耗蟒蜕。
       </p>
       <p v-if="who === 'smith' && game.qiJourney.people.core">
-        携带：失灵阵枢 1。可换眼前灵石，也可保留到筑基后研修；只能选一种。
+        携带：失灵阵枢 1。可换灵石，也可保留到筑基后研修。
+        <strong v-if="game.qiJourney.vaultFind === 'readSeal' && !game.qiJourney.sealUse && !game.realm && game.qi < 320">交出后，借岁阵只能用寿元发动。</strong>
       </p>
       <div v-if="options.length" class="person-actions">
         <button

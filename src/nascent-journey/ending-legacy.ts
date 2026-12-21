@@ -15,6 +15,7 @@ import { proofGate } from "../proof-chronicle/reflection";
 import { chronicleFacts } from "../proof-chronicle/content";
 import { reflectionMoments } from "../proof-chronicle/reflection-lines";
 import { companionMilestone } from "../golden-story/companion";
+import { promisedAid } from "./gate-witness";
 import type { State } from "../world";
 import type { JourneyPlace, NascentJourney } from "./state";
 import { firstLampEnd, lockWindow } from "./works-rules";
@@ -258,8 +259,12 @@ export function endingReview(s:State) {
   if(p?.skiff==="returned")records.push("澄渊的副舟已还给岸班。那次先行的第一班船，载的是两岸凡人。");
   if(p?.challenge==="won")records.push("留界后在青嶂接过后辈一战。他落剑时护住的那盏灯，如今挂在关前。");
   if (e.rounds.length === 3) {
+    const witness = promisedAid(j);
+    if(witness && e.rounds[witness.round]?.aidMonth!==undefined)records.push(witness.reply);
     const labels:Record<string,string>={splitSeam:"沿裂隙开门",splitBrace:"撑稳门沿",splitRush:"硬推裂界",guardRecall:"收念护婴",guardDraught:"借药护婴",guardPress:"顶住罡风",anchorReverse:"按背刻定标",anchorWait:"候双标应答",anchorGlare:"追主标亮影"};
     const names=["裂界","护婴","定标"];
+    const guided = e.rounds.findIndex(r => r.pilotAid);
+    if (guided >= 0) records.push("背水道的渡簿换了几代笔迹。末页写着：「" + names[guided] + "一关，接师父一程。」");
     const scores=e.rounds.map(r=>r.score), mean=scores.reduce((a,b)=>a+b,0)/3;
     records.push(e.rounds.map((r,i)=>{
       if (i===1 && e.snapshot?.guardPulse && isGuardChoice(r.choice))

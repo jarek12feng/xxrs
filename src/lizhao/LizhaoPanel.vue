@@ -49,6 +49,7 @@ import {
   type LizhaoAction,
 } from "./rules";
 import { lizhaoMoves } from "./state";
+import { poolTactics } from "./pool-tactic";
 import { hanEscapeWindow, lizhaoArts, lizhaoRound, lizhaoWindow, type LizhaoEncounter } from "./combat";
 const props = defineProps<{ game: State; busy: boolean }>();
 const artifactOpen = ref(!!props.game.itemGrowth.golden.duel);
@@ -204,7 +205,8 @@ const autoBattle = computed(() => {
   if (!auto) return;
   return {
     ...auto,
-    mortal: duel.kind === "inner" ? "积毒满百或气势耗尽即陨落。"
+    mortal: duel.tactic === "spring" ? "气势耗尽即陨落，毒满由母株送回，伤势 +2。"
+      : duel.kind === "inner" ? "积毒满百或气势耗尽即陨落。"
       : duel.kind === "han" ? "与韩砺舟交手，气势耗尽即陨落。" : undefined,
     pauseReason: hanEscapeWindow(props.game) ? "外礁已露，亲自决定带药离湾或继续争契。" : undefined,
   };
@@ -316,12 +318,18 @@ const combatOptions = computed(() => {
       detail: art ? art.error || art.hint : p?.herbs ? `耗草 ${p.herbs}` : "",
       preview: p && han
         ? (p.herbs ? `耗草 ${p.herbs} · ` : "") + hanTrade[move]
+        : p && tideWindow.value?.tactic === "breath" && move === "discern"
+        ? `留傀取药、演示药理 · 承伤 ${p.incoming} · 积毒 ${p.toxin}`
+        : p && tideWindow.value?.tactic === "spring" && move === "guard"
+        ? `母株护体 · 回气 ${p.healing} · 排尽潮毒`
         : p && current.value && !art
         ? `${furnaceTrade[move]} · 积毒 ${p.toxin}${p.herbs ? ' · 耗草 ' + p.herbs : ''}`
         : p
         ? `伤害 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 回气 ${p.healing}` : ''} / 积毒 ${p.toxin}${p.herbs ? ' / 耗草 ' + p.herbs : ''}`
         : "",
-      warning: duel && duel.kind !== 'outer' && round ? mortalCombatRisk(round, {
+      warning: duel?.tactic === "spring" && round && round.battle.hp > 0 && round.exchange.toxin >= 100
+        ? "母株送你伤退回港，伤势 +2，须排毒"
+        : duel && duel.kind !== 'outer' && round ? mortalCombatRisk(round, {
         toxin: round.exchange.toxin >= 100,
         timeout: `十八合未决，将伤退（${injuryCost(props.game.injury, 2)}），须回港调息`,
       }) : '',
@@ -499,6 +507,7 @@ const hero = computed(() =>
         <template #result><p v-if="exchangeReport?.lead" class="lizhao-contact" role="status">{{ exchangeReport.lead }}</p></template>
         <template #preparation>
           <p class="combat-risk-summary" v-if="l.duel.kind === 'han'">限十八合，气势耗尽即陨落。暂撤时主药、辅药保留，取契须胜过韩砺舟。</p>
+          <p class="combat-risk-summary" v-else-if="l.duel.tactic">限十八合。{{ poolTactics[l.duel.tactic].hint }}</p>
           <p class="combat-risk-summary" v-else-if="l.duel.kind === 'inner'">限十八合，毒满或气势耗尽即陨落。撤回后外层通路与行装保留。</p>
           <p class="combat-risk-summary" v-else>外层败退伤势 +2，材料与已开道路保留。</p>
         </template>

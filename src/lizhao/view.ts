@@ -1,3 +1,4 @@
+import { canUsePoolTactic, poolTactics } from "./pool-tactic";
 import { vowRecoilText } from "../proof-chronicle/content";
 import { hasFact, vowRecoil, vowRecoilQuote } from "../proof-chronicle/rules";
 import { combatUnit } from "../combat";
@@ -86,9 +87,14 @@ export function lizhaoOptions(s: State) {
     add("exit", "沿石道回港", { kind: "return" });
   }
   if (l.location === "inner") {
-    add("path", l.cleared ? "进入旧丹室" : "应对守炉傀儡、亲自取药 · 气势耗尽或积毒100会陨落", {
+    add("path", l.recipeVerified ? "前往旧丹室分药" : l.cleared ? "进入旧丹室" : "应对守炉傀儡、亲自取药 · 气势耗尽或积毒100会陨落", {
       kind: l.cleared ? "chamber" : "fight",
     });
+    const tactic = s.journey.main;
+    if (canUsePoolTactic(s, tactic)) {
+      const { name, hint } = poolTactics[tactic];
+      add("path", name + " · " + hint + "撤离不退灵石。", { kind: "fight", tactic });
+    }
     add("exit", "沿石道回港", { kind: "return" });
   }
   if (l.location === "chamber") {

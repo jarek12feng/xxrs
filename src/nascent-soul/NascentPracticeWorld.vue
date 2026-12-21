@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sealPlan } from "./seal-art";
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
 import { computed, watch } from "vue";
 import { sealSituation } from "./seal-trial";
@@ -8,6 +9,7 @@ import { characterArt, heroArt, itemArt } from "../presentation/art";
 const props = defineProps<{ game: State; setback?: NascentSetback | null }>();
 const n = computed(() => props.game.nascentSoul);
 const playback = useActorPlayback<"trial" | "pearl" | "channel">();
+const plan = computed(() => sealPlan(props.game));
 const pearlImage = itemArt("spiritPearl");
 watch(() => props.game, (next, before) => {
   const old = before.nascentSoul;
@@ -124,7 +126,8 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
         ><span
           >护体 {{ n.trial.body }} · 心神 {{ n.trial.mind }} · 丹元
           {{ n.trial.power }}</span
-        ><span>{{ field?.pressure }} 已破 {{ seals }} / 6 印</span></template
+        ><span>{{ field?.pressure }} 已破 {{ seals }} / 6 印</span>
+        <span v-if="plan && n.trial.turn < (plan.form === 'breath' ? 2 : 3)">{{ plan.source }} · {{ plan.clue }}</span></template
       >
       <template v-else-if="n.attempt"
         ><strong>{{ ["化丹归元", "守识凝形", "内外相合"][phase] }}</strong

@@ -49,6 +49,8 @@ export function goldenBattleNext(before: State, after: State, outcome: Outcome):
 
   const lizhao = before.lizhao.duel?.kind;
   if (lizhao) {
+    if (outcome === "win" && lizhao === "inner" && after.lizhao.recipeVerified)
+      return "炉傀已演过药理，去旧丹室的分药台或回港商议余药归属。";
     if (outcome === "win")
       return lizhao === "han"
         ? "到韩砺舟身边查看雇契，决定如何处置。"

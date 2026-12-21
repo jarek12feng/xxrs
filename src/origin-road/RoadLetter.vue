@@ -5,6 +5,8 @@ import { formatLifeMonths } from "../progression/cultivation";
 import { qiQuote } from "../qi-journey/rules";
 import { originWindow } from "./window";
 import { hirePrice, roadClue, roadPrice, type RoadAction } from "./rules";
+import { hasSeal } from "../turning-point/borrow";
+import BorrowSeal from "./BorrowSeal.vue";
 
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
@@ -29,6 +31,7 @@ function commit(move: RoadAction) {
 
 <template>
   <div v-if="game.qiJourney.originRoad" class="desk-letter">
+    <BorrowSeal v-if="hasSeal(game)" :game="game" :busy="busy" @act="emit('act', $event)" />
     <button type="button" class="road-token" :class="{ fading: !chance }" :disabled="busy" @click="inspect">
       <img src="/art/items/route-map.webp" alt="">
       <span>案上路引 · {{ clue.subject }}

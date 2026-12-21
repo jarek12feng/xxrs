@@ -1,3 +1,4 @@
+import { sealPlan } from "./seal-art";
 import { bereaved } from "../ties/record";
 import {rivalFate} from "../conclave/old-debt/fate";
 import { nascentTrialPreview } from "./seal-trial";
@@ -12,7 +13,7 @@ import { covenantReady, covenantChoiceText, covenantCeremonyText, covenantReturn
 import { preparationRates } from "../preparation-rates";
 import { spiritReadiness, injureSpirit } from "../spirit";
 import { gameArtError } from "../combat/game";
-import { thunderArtContext, thunderArtName, applyThunderTurn, startThunder, thunderMethodNames, thunderWaves } from "./thunder";
+import { thunderRisk, thunderArtContext, thunderArtName, applyThunderTurn, startThunder, thunderMethodNames, thunderWaves } from "./thunder";
 import { combatUnit, type CombatArt, type Move } from "../combat";
 import { companionContact } from "./contact";
 import type { State } from "../world";
@@ -36,6 +37,7 @@ export type NascentAction =
       kind:
         | "contact"
         | "trial"
+        | "bindSeal"
         | "complete"
         | "withdraw"
         | "claimMarrow"
@@ -144,7 +146,7 @@ export function nascentQuote(s: State, a: NascentAction) {
     error ||= "先回外海古渡，在已开静室安排此事";
   if (Number(s.realm) < 2) error ||= "结成金丹后再问此道";
   if ("art" in a && a.kind !== "thunderMove") error ||= "只有应雷时才能运招";
-  if (n.trial && !["trialMove", "withdraw"].includes(a.kind))
+  if (n.trial && !["trialMove", "bindSeal", "withdraw"].includes(a.kind))
     error ||= "先完成禁室考验或撤出";
   if (n.attempt && !["step", "withdraw"].includes(a.kind))
     error ||= "凝婴尚在行功，只能应对当前变化或中止";
@@ -229,6 +231,9 @@ export function nascentQuote(s: State, a: NascentAction) {
         "离照取药后修至899，再入试丹禁室",
       );
       need(s.injury > 0, "先养好伤势");
+      break;
+    case "bindSeal":
+      need(!sealPlan(s)?.ready, "禁印未能与主修相合");
       break;
     case "trialMove":
       need(
@@ -590,15 +595,16 @@ export function runNascent(
     case "thunderMove": {
       const wave = n.thunder.battle!.wave;
       const r = applyThunderTurn(s, a.move, a.useHerbs, a.art);
+      const response = r.seal || r.shell ? r.note : "";
       record(
-        `你${a.art ? "使出" + thunderArtName(input, a.art) : a.move === "guard" ? "展开护体" : a.move === "strike" ? "迎雷出手" : "凝神辨势"}：${r.cue}削去雷势${r.damage}，承伤${r.incoming}${r.herbs ? `，耗灵草${r.herbs}` : ""}${r.healing ? `，回气${r.healing}` : ""}。${r.note}`,
+        `你${a.art ? "使出" + thunderArtName(input, a.art) : a.move === "guard" ? "展开护体" : a.move === "strike" ? "迎雷出手" : "凝神辨势"}：${response || r.cue}削去雷势${r.damage}，承伤${r.incoming}${r.herbs ? `，耗灵草${r.herbs}` : ""}${r.healing ? `，回气${r.healing}` : ""}。${response ? "" : r.note}`,
       );
       if (s.status === 'dead') { n.last = s.result; break; }
       if (r.outcome === "loss")
         record(
           r.kind === "practice"
             ? `${r.cue}试雷余势压破护体，你沿退路离台。伤势2；功法仍在，养伤、调整法宝或补给后可重新验法。`
-            : `第${wave + 1}重「${thunderWaves[wave]!.name}」十二合未能化去，你趁气势尚存散功退回静室。化婴丹已耗，当前伤势${s.injury}；修为、续篇与试雷所得仍在。`,
+            : response + `第${wave + 1}重「${thunderWaves[wave]!.name}」十二合未能化去，你趁气势尚存散功退回静室。化婴丹已耗，当前伤势${s.injury}；修为、续篇与试雷所得仍在。`,
         );
       if (r.outcome === "wave")
         record(
@@ -609,7 +615,7 @@ export function runNascent(
         record(
           r.kind === "practice"
             ? `引雷阵的雷脉被你亲手拆开。你已用当前功法和器物完成试雷验法。${s.outerSea.cultivation >= 1200 ? "丹元已积满，可回静室核对药物、旧约与护持准备，再叩元婴关。" : "接下来须备好化婴丹并把修为积至1200。"}`
-            : `三重劫雷尽散，丹破婴生，寿限再增五百年。你如今${Math.floor(s.age / 12)}岁${s.age % 12}月，寿限${Math.floor(s.limit / 12)}岁${s.limit % 12}月，余寿${Math.floor((s.limit - s.age) / 12)}年${(s.limit - s.age) % 12}月。静室门外，已有报平安的灯火等候。` + (rivalFate(s)?.line ?? ""),
+            : response + `三重劫雷尽散，丹破婴生，寿限再增五百年。你如今${Math.floor(s.age / 12)}岁${s.age % 12}月，寿限${Math.floor(s.limit / 12)}岁${s.limit % 12}月，余寿${Math.floor((s.limit - s.age) / 12)}年${(s.limit - s.age) % 12}月。静室门外，已有报平安的灯火等候。` + (rivalFate(s)?.line ?? ""),
         );
       break;
     }
@@ -631,6 +637,14 @@ export function runNascent(
         "禁室合门。六枚石印围在身前，阵火将在第六轮后熄灭。",
       );
       break;
+    case "bindSeal": {
+      const art = sealPlan(s)!;
+      n.sealArt = art.form;
+      n.trialWon = true;
+      n.trial = null;
+      record(art.bind + "六印尽开。" + art.tell);
+      break;
+    }
     case "trialMove": {
       const t = n.trial!,
         p = nascentTrialPreview(s, a.move)!;
@@ -831,7 +845,7 @@ export function runNascent(
         n.attempt = null;
         startThunder(s, "tribulation", d.flow + d.spirit);
         record(
-          "身神相合，未稳的婴形引动天地雷机。你从静室踏上相连的近岸渡劫台，护持者守住外围退路；三重天劫必须亲自承受。此刻仍是金丹，正式天劫气势耗尽会陨落（同归于尽亦然）；每合出招前可主动散功退劫。渡过最后一重且保住自身气势才会真正结婴。行功留存的丹元与心神已化为额外气势。",
+          `身神相合，未稳的婴形引动天地雷机。你从静室踏上相连的近岸渡劫台，护持者守住外围退路；三重天劫必须亲自承受。此刻仍是金丹，${thunderRisk(s)}（同归于尽亦然）；每合出招前可主动散功退劫。渡过最后一重且保住自身气势才会真正结婴。行功留存的丹元与心神已化为额外气势。`,
         );
       }
       break;

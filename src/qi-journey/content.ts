@@ -108,6 +108,8 @@ export const qiRoutes = {
   },
 } as const;
 export type QiAction =
+  | import("../turning-point/encounter").QiChoice
+  | import("../turning-point/borrow").SealUse
   | import("../origin-road/rules").RoadAction
   | import("./breath-stone").StoneAction
   | import("./high-water").FloodAction

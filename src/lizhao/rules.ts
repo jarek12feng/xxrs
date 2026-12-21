@@ -1,10 +1,11 @@
+import { canUsePoolTactic, poolTactics, type PoolTactic } from "./pool-tactic";
 import { availableLines, lines, pilotHere, type Line } from "./aman/pilot";
 import { allocationReply, tied } from "./aman/story";
 import { startRealmBattle, activeCombatScale } from "../combat";
 import { realmPrice } from "../economy/realm";
 import { endLife } from '../mortality';
 import { reagentEscortSurcharge, reagentTerms } from "../world-revisits/projection";
-import { startAssay, assayMethod, assayMoves, type AssayMove } from "./assay";
+import { freshAssay, startAssay, assayMethod, assayMoves, type AssayMove } from "./assay";
 import type { State } from "../world";
 import type { CombatArt, Move } from "../combat";
 import { foundationPower } from "../foundation-journey/combat";
@@ -17,7 +18,7 @@ import {
   advancePassage,
 } from "../wayfaring/passage";
 import { lizhaoMoves } from "./state";
-import { hanEscapeWindow, lizhaoArtError, lizhaoFoe, lizhaoRound } from "./combat";
+import { lizhaoWindow, hanEscapeWindow, lizhaoArtError, lizhaoFoe, lizhaoRound } from "./combat";
 import { furnaceCurrent } from "./furnace";
 export { lizhaoExchange, lizhaoFoe, lizhaoTell } from "./combat";
 export type LizhaoAction =
@@ -29,7 +30,6 @@ export type LizhaoAction =
         | "deeper"
         | "chamber"
         | "return"
-        | "fight"
         | "verify"
         | "resupply"
         | "recover"
@@ -40,6 +40,7 @@ export type LizhaoAction =
         | "spare"
         | "kill";
     }
+  | { kind: "fight"; tactic?: PoolTactic }
   | { kind: "pilot"; line: Line }
   | { kind: "withdraw"; route?: "shoal" }
   | { kind: "assay"; move: AssayMove }
@@ -86,6 +87,8 @@ export function lizhaoQuote(s: State, a: LizhaoAction) {
   else if (s.conclave.location !== "away" || s.outerSea.location !== "ferry")
     error = "先离开会谷，在外海古渡接续离照航路";
   error ||= passageError(s, passageKey("lizhao", a.kind));
+  if ("tactic" in a && (a.kind !== "fight" || !canUsePoolTactic(s, a.tactic)))
+    error ||= "此法须在内层药池应战前以本门主修施展";
   if ("art" in a && a.art !== undefined)
     error ||= a.kind === "move" ? lizhaoArtError(s, a.move, a.art) : "招式只可用于交锋";
   if (a.kind === "withdraw" && a.route === "shoal" && !hanEscapeWindow(s))
@@ -160,6 +163,7 @@ export function lizhaoQuote(s: State, a: LizhaoAction) {
       break;
     case "fight":
       months = 1;
+      if (canUsePoolTactic(s, a.tactic)) stones = poolTactics[a.tactic].price;
       if (!(
         (at("outer") && !l.outerCleared) ||
         (at("inner") && !l.cleared) ||
@@ -261,6 +265,7 @@ export function lizhaoQuote(s: State, a: LizhaoAction) {
 }
 export function lizhaoGoal(s: State) {
   const l = s.lizhao;
+  if (l.duel?.tactic) return poolTactics[l.duel.tactic].hint;
   if (l.duel)
     return l.duel.kind === "han"
       ? "韩砺舟截断归路。气势耗尽会陨落；辨出外礁可以带药脱身，取雇契须胜过他。"
@@ -395,6 +400,7 @@ export function runLizhao(
       if (!l.recovery) delete l.harborReturn;
       l.location = "chamber";
       record(
+        l.recipeVerified ? "池边所见的两道药槽一路通到分药台。药理已明，可与药船修士商议余药归属。" :
         "旧丹室残留分药槽与试药炉。单有灵髓会聚而不凝，可用普通灵草试炉，选择分槽缓炼或分念辨性，按炉况调整后收药。",
       );
       break;
@@ -418,8 +424,10 @@ export function runLizhao(
         ),
         effect: "",
         toxin: 0,
+        ...(a.tactic ? { tactic: a.tactic } : {}),
       };
       record(
+        a.tactic ? poolTactics[a.tactic].name + "已布下。" + poolTactics[a.tactic].hint :
         kind === "han" ? "韩砺舟横刀起势。看准他借浪换位，辨清外礁，下一合可带药脱身。要拿那份雇契，须赢下整场。气势耗尽会陨落；也可随时撤回港口暂缓争执。" : `${lizhaoFoe(kind).name}已起势。最多十八合；${kind === "outer" ? "外层败退伤势 +2、需三月排毒" : "气势耗尽或积毒100会陨落；超时仍能自持则伤退"}。主动撤离不加伤、不丢药材。`,
       );
       break;
@@ -439,7 +447,7 @@ export function runLizhao(
       const loss = p.toxin >= 100 || r.outcome === "loss" || (d.kind !== "outer" && r.battle.hp <= 0);
       if (loss) {
         l.duel = null;
-        if (d.kind !== 'outer' && (r.battle.hp <= 0 || p.toxin >= 100)) {
+        if (d.kind !== 'outer' && (r.battle.hp <= 0 || (p.toxin >= 100 && d.tactic !== 'spring'))) {
           if (d.kind === 'han') {
             if (p.contact) endLife(s, 'duel', `${p.contact}你气势耗尽，倒在伏潮湾的礁石间。`);
             else endLife(s, 'duel');
@@ -460,6 +468,8 @@ export function runLizhao(
         record(
           l.harborReturn === "timeout"
             ? `${d.kind === 'han' ? '十八合未分胜负' : '十八合未破阵'}，你仍能自持，收势退回港口。${p.contact}丹元耗损，伤势 +2；需按港口调息疗程修复（三月、灵草2，与排毒疗程相同）。已通道路、主药、辅药、法门都保留。`
+            : d.tactic === "spring"
+            ? "母株绞住你腕上的毒脉，将你送回岸边。伤势 +2，须回港排毒，外层通路保留。"
             : `你循退路回港，伤势 +2，需排出残毒。${p.contact}已通道路、主药、辅药、法门都保留；治伤后可再作选择。`,
         );
       } else if (r.outcome === "win") {
@@ -472,9 +482,17 @@ export function runLizhao(
         } else if (d.kind === "inner") {
           l.cleared = true;
           l.reagent += 2;
+          if (r.battle.enemy > 0) {
+            l.recipeVerified = true;
+            l.assay = { ...freshAssay(), phase: "stable", separation: 2 };
+            record("你顺潮接走两份定性辅药。石臂收回，炉轮将两股药液分开，又在黑沫褪尽时合槽。你随它的吐纳演过一遍，掌握了化婴丹药理。免去试炉，可直接去旧丹室分药。");
+            break;
+          }
           const reversal = a.move === "discern" && furnaceCurrent(input.lizhao.duel) === "draw";
           record(
-            (reversal
+            (a.move === "strike" && lizhaoWindow(input)?.tactic === "blade"
+              ? "炉链应声断开，石臂停在半空。你从臂下取出两份定性辅药。"
+              : reversal
               ? "潮毒倒灌，傀儡胸前的炉轮迸裂，你趁石臂垂落封好两份定性辅药。"
               : "你稳住药性，将两份定性辅药逐一封入药瓶，并把来时的药路记在图上。") +
             "日后缺药，可回港商议轮采的时节与费用。前方旧丹室留有试炉旧录，可带药前去互验。",

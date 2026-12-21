@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { encounter, isQiChoice, type Choice } from "../turning-point/encounter";
 import RivalField from "../field-signs/RivalField.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import SeasonAir from "../world-revisits/SeasonAir.vue";
@@ -167,6 +168,8 @@ import { expectedMove } from "./tactics";
 const tempo = provideBattleTempo();
 const spiritOrder=ref<SpiritOrder>("rest");
 watch(()=>q.value.duel?.turn,()=>spiritOrder.value="rest");
+const opportunity = computed(() => encounter(props.game));
+function decide(id: Choice) { if (!isQiChoice(id)) act({ kind: "pactChoice", choice: id }); }
 const autoBattle = computed(() => {
   const duel = q.value.duel;
   if (!duel) return;
@@ -275,6 +278,8 @@ const ferryPlace = ref(readFerryPlace(props.game, localStorage));
 const inWellRoom = computed(() => canEnterWellRoom.value &&
   (ferryPlace.value === "well" || (!ferryPlace.value && q.value.ferry === 2)));
 const atFerryShore = computed(() => atFerry.value && !inWellRoom.value && props.game.realm === 1);
+const confirmingGate = ref(false);
+watch([active, () => props.game], () => { confirmingGate.value = false; });
 const freshFerryBreak = ref<{ recoil: string }>();
 watch(() => props.game, (after, before) => {
   freshFerryBreak.value = undefined;
@@ -888,7 +893,7 @@ function cultivationOutlookAct(intent: Intent) {
             <FrontierCurrent v-if="!beat" :current="rockCurrent" />
           </template>
         </CombatField>
-        <CombatBar :auto-battle="autoBattle" :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" :retreat-label="lineHeldAtWell(game) ? '借归绳撤退 · 补给不退' : '沿原路撤退 · 补给不退'" @move="fieldMove" @retreat="act({kind:'withdraw'})">
+        <CombatBar :opportunity="opportunity" @decide="decide" :auto-battle="autoBattle" :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" :retreat-label="lineHeldAtWell(game) ? '借归绳撤退 · 补给不退' : '沿原路撤退 · 补给不退'" @move="fieldMove" @retreat="act({kind:'withdraw'})">
           <template #preparation>
             <SpiritOrderPicker v-if="q.duel.spirit" v-model="spiritOrder" :pool="q.duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="busy" />
           </template>
@@ -1248,7 +1253,7 @@ function cultivationOutlookAct(intent: Intent) {
               :src="presentation.portrait"
               :alt="presentation.speaker || '现场人物'"
             />
-            <p v-if="atFerryShore && q.ferry === 2 && q.inheritance !== 'none'">执卫横枪封住渡路。过了这道口，便能走上听雨旅亭外的三条路。</p>
+            <p v-if="atFerryShore && q.ferry === 2 && q.inheritance !== 'none'">执卫横枪。过了这道口，三地药路皆通。</p>
             <p v-else-if="atFerryShore && q.ferry === 3">执卫收了枪，渡客还在岸边等你开口。</p>
             <p v-else-if="!presentation.speech && !inWellRoom && !(atFerry && q.ferry === 4) && !(q.location === 'snow' && q.sides.snow.step < 3)">{{ sceneBody }}</p>
           </template>
@@ -1322,6 +1327,7 @@ function cultivationOutlookAct(intent: Intent) {
           <article
             v-for="option in selectedOptions"
             :key="JSON.stringify(option.action)"
+            :class="{ 'gate-plan': option.action.kind === 'passGate' }"
           >
             <p v-if="option.action.kind === 'battle'">
               {{
@@ -1332,7 +1338,14 @@ function cultivationOutlookAct(intent: Intent) {
             </p>
               <small v-if="option.detail" class="action-risk">{{ option.detail }}</small>
               <small v-if="option.cost" class="action-cost">{{ option.cost }}</small>
-            <button
+            <template v-if="option.action.kind === 'passGate'">
+              <template v-if="confirmingGate">
+                <button :disabled="busy" @click="confirmingGate = false">再想一想</button>
+                <button :disabled="busy || !!option.error" @click="confirmingGate = false; act(option.action)">确认{{ option.label }}</button>
+              </template>
+              <button v-else :disabled="busy || !!option.error" @click="confirmingGate = true">{{ option.label }}</button>
+            </template>
+            <button v-else
               :disabled="busy || !!option.error"
               @click="act(option.action)"
             >
@@ -1486,6 +1499,11 @@ function cultivationOutlookAct(intent: Intent) {
   display: grid;
   gap: 4px;
 }
+/* Keep both ways through the gate visible before the full combat forecast. */
+.foundation-panel :deep(.narrative-stage:has(.gate-plan)) {
+  --story-inspector-max-height: max(290px, calc(100dvh - 310px));
+}
+.gate-plan + article > p { order: 1; margin: 0; }
 .foundation-options.snow-decisions { gap: 5px; }
 .snow-decisions article button { min-height: 36px; padding: 5px 7px; }
 .inline-preparation-help { display: contents; }

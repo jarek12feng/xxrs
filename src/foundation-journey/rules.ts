@@ -1,3 +1,5 @@
+import { gatePlan, passGate } from "./pass-gate";
+import { commitChoice } from "../turning-point/encounter";
 import { adultAgeMonths } from "../hero-age";
 import {validMoon} from "./moon/record";
 import {validCliff} from "./tide-cliff/record";
@@ -53,7 +55,7 @@ export function runFoundationJourney(
       ? action.kind === "journeyPurpose"
         ? 0
         : 1
-      : action.kind === "battle"
+      : action.kind === "battle" || action.kind === "passGate"
         ? battlePreparationMonths
         : action.kind === "supply"
         ? 1
@@ -72,7 +74,13 @@ export function runFoundationJourney(
     return accept(input, s, id);
   }
   const q = s.foundationJourney;
-  if (action.kind === "wakeCore") {
+  if (action.kind === "passGate") {
+    const plan = gatePlan(input, action.form);
+    if (s.stones < plan.stones) return input;
+    passGate(s, action.form, plan.stones);
+  } else if (action.kind === "pactChoice") {
+    if (!commitChoice(s, action.choice)) return input;
+  } else if (action.kind === "wakeCore") {
     if (!wakeCore(s, action)) return input;
   } else if (action.kind === "springAppointment" && appointment) {
     completeSpringAppointment(s, action.site, action.month, appointment.cultivation);

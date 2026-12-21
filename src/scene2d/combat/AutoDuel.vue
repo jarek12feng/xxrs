@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { isChainArt, autoDecision, availableStyle, openingProblem, reservedHerbs, sequenceIndex, combatArts, type CombatArt, moves, type Move } from "../../combat";
+import { type AutoSituation, isChainArt, autoDecision, availableStyle, openingProblem, reservedHerbs, sequenceIndex, combatArts, type CombatArt, moves, type Move } from "../../combat";
 import { techniques } from "../../techniques/catalog";
 import type { CombatOption } from "./CombatBar.vue";
-import type { AutoSituation } from "../../combat/auto-plan";
 import { useBattleTempo } from "./battle-tempo";
 import { loadPlans, rememberPlans, strategies } from "./auto-preferences";
 import DuelPlans from "./DuelPlans.vue";

@@ -1,3 +1,8 @@
+import { settlePractice, runPractice, validFieldPractice, type FieldPractice, type FieldCommand } from "./progression/field-practice";
+import { validSealArt } from "./nascent-soul/seal-art";
+import { validPoolTactic } from "./lizhao/pool-tactic";
+import { validWitness } from "./nascent-journey/gate-witness";
+import { validEncounters } from "./turning-point/validation";
 import { isOpening as isRiftOpening } from "./retreat-rift/tactics";
 import { actRift, validRift, type Rift, type RiftAction } from "./retreat-rift/rules";
 import { hasMasterRecord } from "./field-signs/masters";
@@ -331,6 +336,7 @@ export interface State extends Omit<chapter.State, "version"> {
   treasures: Treasures;
   secretPact: SecretPact;
   recognition: Recognition;
+  fieldPractice?: FieldPractice;
   cultivationRemainder: number;
   workshop: Workshop;
   qiJourney: QiJourney;
@@ -347,6 +353,7 @@ type AdvanceCommand = Extract<chapter.Command, { type: "advance" }> & {
   spiritArray?: true;
 };
 export type Command =
+  | FieldCommand
   | PersonalNoteCommand
   | { id: string; type: "proofChronicle"; action: ChronicleAction }
   | {id:string;type:"estateLife";action:EstateAction}
@@ -796,7 +803,7 @@ function workshopMonth(s: State, label = "开炉筹备"): State {
 }
 // The caller owns a single deep copy for the entire retreat. Snapshot the
 // changing calendar/experience branches needed by the previous-month checks.
-function retreatMonth(old: State) {
+function retreatMonth(old: State, silent = false) {
   const n = {
     ...old,
     outerSea: { ...old.outerSea },
@@ -805,7 +812,7 @@ function retreatMonth(old: State) {
     nascentJourney: { ...old.nascentJourney },
   };
   chapter.livingRetreatMonth(n);
-  if (n.realm) log(n, n.realm === 3 ? "静室养婴耗时一月，寿元随之流逝。" : "行路准备耗时一月，寿元随之流逝。");
+  if (n.realm && !silent) log(n, n.realm === 3 ? "静室养婴耗时一月，寿元随之流逝。" : "行路准备耗时一月，寿元随之流逝。");
   updateSeaCalendar(n);
   updateContestCalendar(n);
   settleFriendJourney(old, n);
@@ -816,6 +823,7 @@ export function dispatch(input: State, c: Command): State {
   if (c.type === "personalNote") return writePersonalNote(input, c);
   const next = dispatchCommand(input, c);
   if (next !== input) {
+    settlePractice(input,next,c,log);
     if (next.status === "dead" && !next.death && next.age >= next.limit) next.death = { cause: "lifespan", month: next.month, age: next.age, realm: next.realm };
     if (next.realm !== input.realm || next.status !== "alive" || next.pills < input.pills || next.goldenCore.pills < input.goldenCore.pills) next.ascension = null;
     if (next.status !== "alive" || next.realm !== 0) delete next.foundationSetback;
@@ -867,10 +875,10 @@ function dispatchCommand(input: State, c: Command): State {
     const packing = pactPackingCount(input);
     const packingPurchase = packing > 0 && c.type === "buyMaterials" && c.tier === 1 && c.count <= packing;
     const returningToRoad = packing > 0 && c.type === "foundationJourney" && c.action.kind === "travel" && c.action.destination === "frontier";
-    const pactFight = c.type === "foundationJourney" && (["move","withdraw"].includes(c.action.kind) || (c.action.kind === "battle" && c.action.battle === "pactRival"));
+    const pactFight = c.type === "foundationJourney" && (["move","withdraw","pactChoice"].includes(c.action.kind) || (c.action.kind === "battle" && c.action.battle === "pactRival"));
     if (!packingPurchase && !returningToRoad && !pactFight) return input;
   }
-  if (input.secretPact.site !== "away" && c.type === "foundationJourney" && c.action.kind !== "travel" && !["move","withdraw"].includes(c.action.kind) && !(c.action.kind === "battle" && c.action.battle === "pactRival")) return input;
+  if (input.secretPact.site !== "away" && c.type === "foundationJourney" && c.action.kind !== "travel" && !["move","withdraw","pactChoice"].includes(c.action.kind) && !(c.action.kind === "battle" && c.action.battle === "pactRival")) return input;
   if (c.type === "ascension") return runAscension(input,c.action,c.id,dispatchCommand,s=>workshopMonth(s,"收势调息"));
   if (input.ascension && !input.pending && !(input.ascension.step === 3 && (input.ascension.realm === 0 ? c.type === "break" : c.type === "goldenCore" && c.action.kind === "break"))) return input;
   if (input.wayfaring.passage && !(c.type === "choose" || (c.type === "wayfaring" && c.action.kind === "cancel") || isPassageContinuation(input,c))) return input;
@@ -1012,6 +1020,7 @@ function dispatchCommand(input: State, c: Command): State {
     );
   }
   if (input.social.scene || input.social.arena.duel) return input;
+  if (c.type === "fieldPractice") return runPractice(input,c,s=>retreatMonth(s,true),log);
   if (
     [
       "advance",
@@ -1554,9 +1563,12 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: typeof SAVE_VERSION | 121 | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: typeof SAVE_VERSION | 125 | 124 | 123 | 122 | 121 | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
+  if (!validFieldPractice(x as State, version)) return false;
+  if (!validSealArt(x as State, version) || !validWitness(x as State, version) || !validPoolTactic(x as State, version)) return false;
+  if (!validEncounters(x as State, version)) return false;
   if (!validOriginRoad(x as State, version)) return false;
   if (version < 121 && hasBattleChoices(x as State)) return false;
   if (version < 120 && hasNewTreasuresOrTide(x as State)) return false;
@@ -1827,7 +1839,11 @@ function hasRiftFields(s:State) {
 }
 export function migrateSave(x:unknown):State {
   if (x && typeof x === "object" && "version" in x && typeof x.version === "number" &&
-      ((x.version<122 && Object.hasOwn((x as State).qiJourney ?? {}, "originRoad")) ||
+      ((x.version<126 && Object.hasOwn(x,"fieldPractice")) ||
+       (x.version<125 && !validSealArt(x as State,x.version)) ||
+       (x.version<124 && (!validWitness(x as State,x.version) || !validPoolTactic(x as State,x.version))) ||
+       (x.version<123 && !validEncounters(x as State, x.version)) ||
+       (x.version<122 && Object.hasOwn((x as State).qiJourney ?? {}, "originRoad")) ||
        (x.version<121 && hasBattleChoices(x as State)) ||
        (x.version<120 && hasNewTreasuresOrTide(x as State)) ||
        (x.version<119 && hasWonderFields(x as State)) ||
@@ -1882,7 +1898,7 @@ export function migrateSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if (x && typeof x==="object" && "version" in x && (x.version===121 || x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
+  if (x && typeof x==="object" && "version" in x && (x.version===125 || x.version===124 || x.version===123 || x.version===122 || x.version===121 || x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
     const next=repairShortLoopSave(structuredClone(x as State));
     if (!validWorldState(next,x.version)) throw new Error("旧存档损坏，原档未修改。");
     next.version=SAVE_VERSION;

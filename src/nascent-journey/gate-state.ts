@@ -3,6 +3,9 @@ import type { NascentJourney } from "./state";
 export const gateResponses = ["none", "boat", "brake", "bank"] as const;
 export type GateResponse = typeof gateResponses[number];
 export interface GateSurvey {
+  witnessAt?: number;
+  watchPaidAt?: number;
+  witness?: import("./gate-witness").WitnessMove;
   opened: boolean;
   response: GateResponse;
   /** The second skiff is distinct from the survey vessel and the later lock convoy. */
@@ -40,7 +43,7 @@ export function validGateFacts(j: NascentJourney) {
   if (g.ridgeSkiff !== undefined) {
     if (!["drifting","moored","cutLoose","dragged"].includes(g.ridgeSkiff)) return false;
     if ((g.ridgeSkiff==="moored" || g.ridgeSkiff==="dragged") && a!=="kept") return false;
-    if (g.ridgeSkiff==="drifting" && (j.location!=="gate" || j.travel || g.nearRead || g.farRead || g.veinRead || g.backup && !j.oldSites?.needle || g.solved)) return false;
+    if (g.ridgeSkiff==="drifting" && (j.location!=="gate" || j.travel || g.nearRead || g.farRead || g.veinRead || g.backup && !j.oldSites?.needle && g.witness!=="shearCog" || g.solved)) return false;
   }
   if ((g.nearRead || g.farRead || g.veinRead || g.backup) && g.response === "none") return false;
   return !g.solved || surveyComplete(g);

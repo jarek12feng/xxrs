@@ -1,3 +1,4 @@
+import { sealPlan, sealStrike } from "./seal-art";
 import { combatUnit, isChainArt, thunderMoves } from "../combat";
 import { injuryCost, mortalCombatRisk } from "../mortality";
 import { crossingView } from "./crossing";
@@ -5,7 +6,7 @@ import { nascentPromises } from './promises';
 import { covenantRenewalChoices } from "./covenant";
 import { spiritReadiness } from "../spirit";
 import { gameArts } from "../combat/game";
-import { thunderArtContext, thunderRound, thunderMethodNames } from "./thunder";
+import { thunderRisk, thunderArtContext, thunderRound, thunderMethodNames } from "./thunder";
 import {bereaved, pilotHelp} from "../ties/record";
 import type { State } from "../world";
 import { projectInteractions } from "../story-interactions";
@@ -34,7 +35,7 @@ export function nascentInteractions(s: State) {
   const battle = n.thunder.battle;
   if (battle) {
     const basic = (["guard", "strike", "discern"] as const).map(move => ({
-      move, name: thunderMoves[move], id: undefined, hint: undefined, error: "",
+      move, name: thunderMoves[move] + (sealStrike(s, move) ? "·应印" : ""), id: undefined, hint: undefined, error: "",
     }));
     for (const { move, name, id, hint, error } of [...basic, ...gameArts(thunderArtContext(s))]) {
       const round = error ? undefined : thunderRound(s, move, true, id) ?? undefined;
@@ -44,7 +45,7 @@ export function nascentInteractions(s: State) {
       rows.push({
         object: "chamber",
         linked: !!id && name.includes(" · "),
-        label: (id && isChainArt(id) ? "接招·" : "") + name.replaceAll(" · ", "·") + (round?.herbs ? " · 耗灵草" + round.herbs : ""),
+        label: (id && isChainArt(id) ? "接招·" : "") + name.replaceAll(" · ", "·") + (round?.exchange.shell ? "·碎蜕" : "") + (round?.herbs ? " · 耗灵草" + round.herbs : ""),
         action: { kind: "thunderMove", move, useHerbs: true, ...(id ? { art: id } : {}) },
         hint, warning, forecast: round,
       });
@@ -57,6 +58,8 @@ export function nascentInteractions(s: State) {
       { kind: "withdraw" },
     );
   } else if (n.trial) {
+    const plan = sealPlan(s);
+    if (plan?.ready) add("trial", plan.label + " · 收尽余印。" + plan.tell, {kind:"bindSeal"});
     for (const [move, label] of [
       ["body", "护体回元"],
       ["mind", "守神调息"],
@@ -208,7 +211,7 @@ export function nascentInteractions(s: State) {
     if (s.injury) add("chamber", "免费静养一月 · 伤势减1", { kind: "recover" });
     add(
       "chamber",
-      `服一枚化婴丹 · 全程30月，预计${Math.floor((s.age + 30) / 12)}岁${(s.age + 30) % 12}月迎劫；正式天劫气势耗尽会陨落，可逐合散功退劫`,
+      `服一枚化婴丹 · 全程30月，预计${Math.floor((s.age + 30) / 12)}岁${(s.age + 30) % 12}月迎劫；${thunderRisk(s)}，可逐合散功退劫`,
       { kind: "begin" },
     );
   }

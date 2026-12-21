@@ -5,6 +5,8 @@ import { practiceCosts, retreatPlan, type RetreatPace } from "../retreat";
 import { actionError, type Intent, type State } from "../world";
 import { spiritArray } from "./spirit-array";
 import { retreatOpportunity } from "./retreat-opportunity";
+import { watchNotice, watchDeadline } from "../nascent-journey/gate-witness";
+import { hasSeal, sealPrice, sealTarget, sealYears } from "../turning-point/borrow";
 
 const props = defineProps<{
   game: State;
@@ -51,9 +53,17 @@ function timing(months: number | null, available: number) {
 </script>
 
 <template>
+  <section v-if="game.realm===3 && game.nascentJourney.gate.witness && game.nascentJourney.gate.watchPaidAt===undefined && game.month<=watchDeadline(game.nascentJourney)" class="opportunity" aria-label="旧闸接应">
+    {{ watchNotice(game) }}
+    <strong v-if="game.month+plain.batchMonths>watchDeadline(game.nascentJourney)" class="risk">这次清修出关时，当班的人已离开。</strong>
+  </section>
   <section v-if="offer" class="opportunity" aria-label="闭关与赴约" aria-live="polite">
     <strong>{{ offer.title }}</strong>
     <span> · 最迟第{{ offer.last }}月出关</span>
+    <p v-if="offer.costs && hasSeal(game)">
+      洞府案上还有借岁阵图。一月修至 {{ sealTarget }}，<template v-if="game.qiJourney.people.core">可用失灵阵枢与 {{ formatStones(sealPrice) }} 灵石，或</template>折寿 {{ sealYears }} 年。
+      <span v-if="offer.remaining < 1" class="risk">此时启阵已赶不上赴约。</span>
+    </p>
     <p v-if="offer.hire">独行须{{ offer.hire.skill }}。以下估算预留 {{ formatStones(offer.hire.cost) }} 灵石雇人，赴约时再付。</p>
     <p v-if="offer.travel || offer.preparation">
       <template v-if="offer.travel">路上需{{ offer.travel }}月。</template>

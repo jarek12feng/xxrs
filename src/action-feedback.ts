@@ -303,6 +303,7 @@ function baseActionReceipt(
     effective.type === "advance"
       ? `${queueActions[effective.activity]}完成`
       : "行动已完成";
+  if (effective.type === "fieldPractice") title = effective.choice === "retreat" ? "收功入定" : after.pending ? "追索暂歇" : "携机缘归来";
   if (ritual === "break")
     title =
       after.realm > before.realm
@@ -476,7 +477,8 @@ function baseActionReceipt(
   if (journeyLoss) title = rescueLoss ? "接应受阻 · 退回外桩" : "本场败退 · 整备再来";
   if (ranked) {
     title = `筑基试剑榜 · ${foundationBoard(after).title}`;
-  } else if (journeyWin) title = "挑战告捷 · 机缘入囊";
+  } else if (journeyWin) title = effective.type === "foundationJourney" && effective.action.kind === "passGate"
+    ? "离渡石阶 · 传承破局" : "挑战告捷 · 机缘入囊";
   const completedPreparation =
     !before.foundationJourney.condensation &&
     after.foundationJourney.condensation;

@@ -1,3 +1,4 @@
+import { interruption } from "../turning-point/encounter";
 import {moonArt,serpentTurn,rescueFromPool} from "./moon/combat";
 import { executeBattleAction, activeCombatScale, orderReason, type SpiritOrder } from "../combat";
 import { combatText } from "../combat/index";
@@ -103,6 +104,7 @@ export function foundationExchange(s: State, move: Move, art?: CombatArt, order:
   const responses = frontierResponses(s);
   const tell = expectedMove(s);
   const quote=tacticalPreview(s, {
+    interrupted: interruption(d),
     move: move,
     spirit:d.spirit?{pool:d.spirit,order}:undefined,
     art: art ? { id: art, context: foundationArtContext(s)! } : undefined,

@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { watchNotice } from "./gate-witness";
 import { computed } from "vue";
 import type { State } from "../world";
-import { endingTrialPreview } from "./ending-trials";
+import { endingTrialPreview, pilotReady } from "./ending-trials";
 import { pendingSiege } from "./ending-state";
 import { fronts, spoils } from "./war/record";
 import { canLeaveSeamMark } from "./breach";
@@ -59,10 +60,12 @@ const dimensions = ["战力","根基","神识","准备"];
     <p>预计均分 <b>{{preview.average.toFixed(1)}}</b>。{{forecast}}</p>
     <slot />
     <p>{{advice}}</p>
+    <p v-if="pilotReady(game)">背水道的引渡人已候在门外。裂界、护婴、定标，任一关失手可唤他接应一次。<template v-if="game.nascentJourney.gate.witness">旧闸当班的约定另算。</template></p>
     <details><summary>查看行装、过门准备和各关得分</summary>
       <div class="dimensions"><span v-for="(score,index) in [base.w,base.b,base.s,base.p]" :key="index">{{dimensions[index]}} <b>{{score.toFixed(1)}}</b></span></div>
       <p>根基 {{base.foundation}} · 有效神识 {{base.sense}} · 伤势 {{base.injury}} · 养神丹 {{base.medicine}}。</p>
       <p>{{sequence}}。试过三合，气势 {{base.hp}}，伤害 {{base.damage}}，净承伤 {{base.net}}。</p>
+      <p v-if="game.nascentJourney.gate.witness">{{ watchNotice(game) }}</p>
       <p v-if="base.main">主修 {{techniques[base.main as keyof typeof techniques].name}}<template v-if="base.support"> · 辅修 {{techniques[base.support as keyof typeof techniques].name}}</template>。</p>
       <p>御器 {{gearNames}}。</p>
       <p v-if="trophies.length">随身重宝有{{trophies.join("、")}}。</p>

@@ -80,9 +80,12 @@ const cues: Record<BattleId, Record<Move, string>> = {
     discern: "邱星罗拨转阵盘，明处的阵纹熄灭，脚下另有微光游走。",
   },
 };
+import { interruption } from "../turning-point/encounter";
 export function foundationBattleCue(s: State) {
   const d = s.foundationJourney.duel;
   if (!d) return "";
+  const stopped = interruption(d);
+  if (stopped) return stopped;
   if (d.id === "frontier") return frontierTell(s) ?? cues.frontier[expectedMove(s)];
   if (wellOpeningWindow(s)) return wellOpening.cue;
   if (fadedWellMarks(s, "discern")) return "三道阵纹都暗了。" + cues.well[expectedMove(s)];
@@ -96,6 +99,7 @@ export function foundationBattleCue(s: State) {
     return "方才的亮纹移到了空石上。" + cues.rank3[move];
   const phase = d.ruleset === 2 && d.id === "culmination"
     ? ({guard:"第一重：",discern:"第二重：",strike:"最后一重："} as const)[move] : "";
+  if (d.choice === "saveYe" || d.choice === "splitFlow") return "叶照已钉好退路。" + cues[d.id][move];
   return phase + cues[d.id][move];
 }
 

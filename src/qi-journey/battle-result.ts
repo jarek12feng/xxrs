@@ -27,7 +27,10 @@ export function firstSpringVictoryLead(before: State, after: State) {
   if (previous.node === 1 && current.node === 2)
     return '岩獾退开，石径尽头的回水翻过石沿。';
   if (previous.node === 3 && current.essence)
-    return '青蟒退进深潭，你从泉边收下凝露草。';
+    return current.springFind === "liftRoot" ? "青蟒退进深潭。你服下护住的赤须参，寿限延长十五年。" :
+      current.springFind === "traceEcho" ? "双流绕指，悟得分流法。内府暗门可循声打开。" :
+      current.springFind === "stoneKey" ? "你从石缝带回钟纹石钥。内府钟响时，留意脚下暗门。" :
+      "青蟒退进深潭，你从泉边收下凝露草。";
 }
 
 function springSetback(before: State, after: State, lost: boolean) {
@@ -82,5 +85,7 @@ export function qiBattleNext(before: State, after: State, outcome: 'win' | 'loss
     return `${sensation}回山查看「凝露草 · 待炼化」。${scales}`;
   }
   if (current.node === 2) return `上前查看「${qiCrossingLabels[1]}」，再决定怎么过阵。`;
+  if (current.essence && current.vaultFind === "readSeal") return "已从暗室带出借岁阵图。灵石启阵须留好失灵阵枢。炼化晶髓后，打开洞府案上的阵图。";
+  if (current.essence && current.vaultFind === "cutPin") return "习得截流手。遇上需要守绳的同伴，预先钉牢阵脚便能隔空截剑。回山炼化凝元晶髓。";
   if (current.essence) return `回到山下的「晋升灵材」，查看炼化${site.material}的条件。`;
 }

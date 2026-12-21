@@ -1,3 +1,4 @@
+import { activeAid, promisedAid } from "./gate-witness";
 import { proofGate } from "../proof-chronicle/reflection";
 import { guardAnchor, guardLabels, guardMisstep, guardReceipt, guardTell, isGuardChoice, spentGuardAnchor, type GuardRescue } from "./guard-pulse";
 import { breachRig, hasSeamMark, splitChoice, splitLabel, splitMisstep, splitReceipt, splitRecovery, splitTell } from "./breach";
@@ -8,10 +9,10 @@ import { equipmentControl } from "../equipment/control";
 import { spiritReadiness } from "../spirit";
 import type { State } from "../world";
 import { knockReference, trialCombatPower } from "./ending-combat";
-import { verifiedReturn,wardAvailable,trialChoices, trialOperation, trialScore, trialBonus, gateBonus, pendingSiege, crossedGate, type KnockSnapshot, type TrialChoice, type Operation } from "./ending-state";
+import { verifiedReturn,wardAvailable,trialChoices, guidedMove, trialOperation, trialScore, trialBonus, gateBonus, pendingSiege, crossedGate, type KnockSnapshot, type TrialChoice, type Operation } from "./ending-state";
 
 export const trialSites = {
-  startKnock:["gate"], proveReturnLine:["gate"], splitSeam:["gate"], splitBrace:["gate"], splitRush:["gate"],
+  callPilot:["gate"], callWitness:["gate"], startKnock:["gate"], proveReturnLine:["gate"], splitSeam:["gate"], splitBrace:["gate"], splitRush:["gate"],
   guardRecall:["gate"], guardDraught:["gate"], guardPress:["gate"], anchorReverse:["gate"], anchorWait:["gate"], anchorGlare:["gate"],
   spillNursery:["gate"], pinSurveyMap:["gate"], drawSkyWater:["gate"], spliceSkyRope:["gate"], recoverTrace:["gate"], abandonTrace:["gate"],
 } as const;
@@ -21,6 +22,15 @@ export const isEndingTrialMove = (k:string):k is EndingTrialMove => Object.hasOw
 export function hasVerifiedReturn(s:State) {
   return verifiedReturn(s.nascentJourney);
 }
+export function pilotReady(s: State) {
+  const p = s.fieldPractice?.nascent;
+  return p?.choice === "seek" && !p.spent;
+}
+const pilotReply = [
+  "「师父，看篙尖！」引渡人迎浪撑篙，合拢的云缝间又透出一线光。",
+  "背水道里传来熟悉的桨声。引渡人一桨一息，你跟着那节拍辨清了两重脉动。",
+  "引渡人把桅灯沉入水中。门外只剩半截灯影，正落在真岸上。",
+];
 function makeSnapshot(s:State):KnockSnapshot {
   const j=s.nascentJourney, spirit=spiritReadiness(s);
   const pressure=j.gate.solved && j.gate.veinRead, returnProof=j.voyage.returned;
@@ -40,6 +50,8 @@ export function endingTrialPreview(s:State) {
   return {snapshot,conservative,bonus,minimum:Math.min(...conservative),average:conservative.reduce((a,b)=>a+b,0)/3};
 }
 const labels:Record<EndingTrialMove,[string,string]> = {
+  callPilot:["唤背水道的引渡人","循舟讯重过此关。三关共此一次。"],
+  callWitness:["接住旧闸的应援",""],
   startKnock:["正式叩天门","跨入界缝，封存此时根基、神识、行装和准备。门内三程须走到底。"],
   proveReturnLine:["熄主标，实走副路","把副绳留在门石背面，花一月从不同落点回到原刻，亲验主标熄灭时的退路。"],
   splitSeam:["循薄纹开隙","等逆浪越过青梗，沿仍透出天光的细缝破开云层。"],
@@ -112,7 +124,19 @@ export function endingTrialView(s:State) {
       else moves.push(...trialChoices[i]!);
     }
   }
+  if (moves.length && e.snapshot && pilotReady(s)) {
+    if (e.misstep) moves.unshift("callPilot");
+    else if (i === 0) description += "背水道里亮着一盏桅灯。三关中若有一次失手，可唤引渡人。";
+  }
+  const aid=activeAid(s);
+  const promised=promisedAid(j);
+  if(promised && e.snapshot && promised.round===i && e.outcome==="none") {
+    if(!aid)description+=promised.expired;
+    else if(e.misstep)moves.unshift("callWitness");
+    else description+=aid.reminder;
+  }
   return {title,description,moves:moves.map(kind=>{
+    if(kind==="callWitness" && aid)return {kind,label:aid.call,detail:aid.use};
     if(kind==="proveReturnLine") return {kind,label:labels[kind][0],detail:"失手可抽绳救婴或定标一次。裂界时须一手握绳，无法留掌印。"};
     if(i===0 && e.snapshot?.breach) {
       if(splitChoice(kind)) return {kind,label:splitLabel(e.snapshot,kind),detail:""};
@@ -165,6 +189,8 @@ export function endingTrialError(s:State,kind:EndingTrialMove) {
     return "";
   }
   if(!e.snapshot || e.rounds.length>=3) return "尚未进入此关。";
+  if(kind==="callPilot")return e.misstep && pilotReady(s) ? "" : "失手时可唤背水道的引渡人，三关共此一次。";
+  if(kind==="callWitness")return e.misstep && activeAid(s)?.round===e.rounds.length ? "" : "此关没有可接的旧闸应援。";
   if(kind==="drawSkyWater" || kind==="spliceSkyRope") return e.misstep && e.rounds.length===2 && e.snapshot.tideWindow && rescueMooring(s)===kind ? "" : "岸上没有可接的这件备具。";
   if(kind==="spillNursery" || kind==="pinSurveyMap") {
     const mark=e.snapshot.projectAnchor;
@@ -183,7 +209,7 @@ export function endingTrialError(s:State,kind:EndingTrialMove) {
   if(e.misstep) return kind==="recoverTrace" || kind==="abandonTrace" ? "" : "须先处置眼前失准处。";
   return (trialChoices[e.rounds.length] as readonly string[]).includes(kind) ? "" : "当前征兆与这项处置不合。";
 }
-export function resolveEndingTrial(s:State,kind:EndingTrialMove) {
+export function resolveEndingTrial(s:State,kind:EndingTrialMove):string {
   const e=s.nascentJourney.ending;
   if(kind==="proveReturnLine") {
     e.testedLine=true;
@@ -196,6 +222,23 @@ export function resolveEndingTrial(s:State,kind:EndingTrialMove) {
     return address+"你从人界最后一方门石跨出。"+splitTell(e.snapshot);
   }
   const i=e.rounds.length, snapshot=e.snapshot!;
+  if(kind==="callWitness" || kind==="callPilot") {
+    // Re-enter the normal resolution with a legal physical move. Never spend a pill
+    // or invent an operation score, and keep the actual equipment and final vow.
+    const move=guidedMove(snapshot,i,e.rounds[0]);
+    e.misstep=false;
+    delete e.missedBeat;
+    delete e.missedGuard;
+    delete e.missedSplit;
+    const result=resolveEndingTrial(s,move);
+    if(kind==="callPilot") {
+      s.fieldPractice!.nascent!.spent=true;
+      e.rounds[i]!.pilotAid=true;
+      return pilotReply[i]!+result;
+    }
+    e.rounds[i]!.aidMonth=s.month;
+    return promisedAid(s.nascentJourney)!.reply+result;
+  }
   let operation:Operation|null;
   let choice:TrialChoice;
   let guardRescue:GuardRescue|undefined;

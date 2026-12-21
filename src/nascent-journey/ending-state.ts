@@ -1,3 +1,4 @@
+import { watchDeadline, promisedAid } from "./gate-witness";
 import { choseToTeach, crossedGate } from "./ending-resolution";
 export { passesKnock, choseToTeach, crossedGate } from "./ending-resolution";
 import { proofGate } from "../proof-chronicle/reflection";
@@ -30,7 +31,7 @@ export const trialChoices = [
 ] as const;
 export type TrialChoice = (typeof trialChoices)[number][number];
 export type Operation = 0 | 50 | 75 | 100;
-export interface TrialRound { choice:TrialChoice; operation:Operation; score:number; guardRescue?:GuardRescue; }
+export interface TrialRound { aidMonth?: number; pilotAid?: true; choice:TrialChoice; operation:Operation; score:number; guardRescue?:GuardRescue; }
 export interface EndingState {
   outcome:"none"|"stay"|"teach"|"ascend";
   snapshot:KnockSnapshot|null;
@@ -92,6 +93,10 @@ export function trialOperation(profile:KnockSnapshot,index:number,choice:TrialCh
   if (choice === "anchorReverse") return profile.backup ? 100 : 75;
   return choice===trialChoices[index]?.[0] ? 100 : 75;
 }
+/** A signal only identifies the way through. The traveller still needs their own skill and gear. */
+export function guidedMove(snapshot: KnockSnapshot, index: number, opening?: TrialRound) {
+  return trialChoices[index]!.find(k => k !== "guardDraught" && trialOperation(snapshot, index, k, opening) !== null)!;
+}
 function validSnapshot(a:KnockSnapshot) {
   if (!a || (a.returnToTeach !== undefined && a.returnToTeach !== true) || ![a.w,a.b,a.s,a.p].every(n=>Number.isFinite(n)&&n>=0&&n<=100) ||
       ![a.foundation,a.sense,a.injury,a.medicine,a.hp,a.damage,a.net].every(n=>Number.isSafeInteger(n)&&n>=0) ||
@@ -142,6 +147,9 @@ export function validEnding(j:NascentJourney,world?:State) {
   const e = j.ending;
   if (!e || typeof e.testedLine!=="boolean" || (e.testedLine && !j.pilgrimage.monument) || !["none","stay","teach","ascend"].includes(e.outcome) || typeof e.misstep!=="boolean" ||
       !Array.isArray(e.rounds) || e.rounds.length>3 || !validLegacy(j,world)) return false;
+  const pilot = world?.fieldPractice?.nascent;
+  const signals = e.rounds.filter(r => r && Object.hasOwn(r, "pilotAid")).length;
+  if (signals > 1 || (world && signals !== (pilot?.choice === "seek" && pilot.spent ? 1 : 0))) return false;
   const rig=e.snapshot?.breach;
   if (e.snapshot?.guardPulse!==undefined && (e.snapshot.guardPulse!==true || !rig)) return false;
   if (e.snapshot?.guardPulse && e.misstep && e.rounds.length===1) {
@@ -167,6 +175,16 @@ export function validEnding(j:NascentJourney,world?:State) {
   for (const [index,r] of e.rounds.entries()) {
     if (!r || !(trialChoices[index] as readonly string[]).includes(r.choice)) return false;
     const op=trialOperation(e.snapshot,index,r.choice,e.rounds[0]);
+    if (Object.hasOwn(r, "pilotAid") &&
+        (r.pilotAid !== true || Object.hasOwn(r, "aidMonth") ||
+         r.choice !== guidedMove(e.snapshot, index, e.rounds[0]) || r.operation !== op)) return false;
+    if(Object.hasOwn(r,"aidMonth")) {
+      const date=r.aidMonth;
+      if(!Number.isSafeInteger(date) || date===undefined || j.gate.witnessAt===undefined ||
+        date<(j.gate.watchPaidAt ?? j.gate.witnessAt) || (world && date>world.month) ||
+        (j.gate.watchPaidAt===undefined && date>watchDeadline(j)) || promisedAid(j)?.round!==index ||
+        op===null || r.choice==="guardDraught" || r.operation!==op)return false;
+    }
     if(index===1 && e.snapshot.guardPulse) {
       if(!validGuardRound(e,r,op) || r.score!==trialScore(e.snapshot,index,r.operation)) return false;
       continue;

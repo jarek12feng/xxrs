@@ -5,6 +5,7 @@ export interface ThunderBattle extends importBattleState {
   kind: "practice" | "tribulation";
   /** Absent on saves already fighting under the original thunder rules. */
   ruleset?: 2 | 3;
+  rootSpent?: true;
   wave: number;
   hp: number;
   maxHp: number;

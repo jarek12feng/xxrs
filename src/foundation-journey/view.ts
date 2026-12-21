@@ -1,3 +1,4 @@
+import { gateForms, gatePlan } from "./pass-gate";
 import { originFieldcraft } from "./fieldcraft";
 import { estateChangedHands, nextEstate } from "./estate-shift";
 import { vowRecoilQuote } from "../proof-chronicle/rules";
@@ -189,8 +190,21 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
         ["blade", "剑经分流 · 反击"],
         ["breath", "归元定枢 · 辨影"],
       ] as const)
-        add(`领悟${label}传承`, { kind: "inherit", technique });
-    if (q.ferry === 2 && q.inheritance !== "none") fight("exit");
+        actions.push({
+          label: `领悟${label}传承`,
+          action: { kind: "inherit", technique },
+          error: journeyActionError(s, { kind: "inherit", technique }),
+          ...(s.social.gender === "male" && s.realm === 1
+            ? { detail: "主修后可另寻出路 · " + gateForms[technique] } : {}),
+        });
+    if (q.ferry === 2 && q.inheritance !== "none") {
+      if (s.social.gender === "male" && s.realm === 1) {
+        const action = { kind: "passGate", form: q.inheritance } as const;
+        const { label, detail, cost } = gatePlan(s, q.inheritance);
+        actions.push({ label, detail, cost, action, error: journeyActionError(s, action) });
+      }
+      fight("exit");
+    }
     if (q.sister === "none") add("接过讣帖，答应留意他姐姐的下落", { kind: "sister" });
     if (q.sister === "promised")
       add("陪郁青到侧院问一声", { kind: "reuniteSister" });

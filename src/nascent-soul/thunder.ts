@@ -1,3 +1,4 @@
+import { releaseSeal, sealStrike } from "./seal-art";
 import {beginWar} from "../nascent-journey/war/north";
 import {wickEffect} from "../conclave/old-debt/wick";
 import { wardEffect } from "../conclave/old-debt/combat";
@@ -87,7 +88,33 @@ export function thunderArtContext(s: State, useHerbs = true): ArtContext | null 
 export function thunderArtName(s: State, art: CombatArt) {
   return gameArts(thunderArtContext(s)).find(x => x.id === art)?.name;
 }
-export function thunderExchange(s: State, move: Move, useHerbs = true, art?: CombatArt) {
+export function hasThunderShell(s: State) {
+  const find = s.fieldPractice?.golden;
+  return find?.choice === "seek" && !find.spent;
+}
+
+export function thunderRisk(s: State) {
+  return hasThunderShell(s) ? "避雷蜕自动挡下首次致命雷击并回满气势，此后气势耗尽会陨落" : "正式天劫气势耗尽会陨落";
+}
+
+type ThunderExchange = NonNullable<ReturnType<typeof thunderStance>> & { shell?: true };
+export function thunderExchange(s: State, move: Move, useHerbs = true, art?: CombatArt): ThunderExchange | null {
+  const exchange = thunderStance(s, move, useHerbs, art);
+  const b = s.nascentSoul.thunder.battle;
+  // A seal or a stance can already have saved the player. Check the final
+  // simultaneous exchange, preserving the cost of a chosen combat art.
+  if (!exchange || b?.kind !== "tribulation" || b.ruleset !== 3 ||
+      exchange.incoming < b.hp + exchange.healing || !hasThunderShell(s)) return exchange;
+  return {
+    ...exchange,
+    shell: true as const,
+    incoming: 0,
+    healing: b.maxHp - b.hp,
+    note: "避雷蜕迎雷碎尽，暖流沿经脉涌回，气势复满。",
+  };
+}
+
+function thunderStance(s: State, move: Move, useHerbs = true, art?: CombatArt) {
   const b = s.nascentSoul.thunder.battle;
   if (!b) return null;
   const setup = art !== undefined ? thunderArtContext(s, useHerbs) : null;
@@ -133,11 +160,12 @@ export function thunderExchange(s: State, move: Move, useHerbs = true, art?: Com
   const balanced = balanceThunderExchange(b, move, s.treasures.artifacts.includes("tideBlade") && artifactReady(s,"tideBlade"), result);
   // Feed the bounded correction back through the engine before healing. This
   // keeps actual herb consumption and lethal checks aligned with the quote.
-  return tacticalPreview(s, { ...context, art: active, adjustments: [...context.adjustments!, {
+  const exchange = tacticalPreview(s, { ...context, art: active, adjustments: [...context.adjustments!, {
     phase: "exchange", damage: (balanced.damage - result.damage) / (b.combatScale ?? 1),
     incoming: (balanced.incoming - result.incoming) / (b.combatScale ?? 1),
     note: balanced.note.slice(result.note.length),
   }] });
+  return exchange && !art ? releaseSeal(s, move, exchange) : exchange;
 }
 export function startThunder(
   s: State,
@@ -167,7 +195,10 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true, art?: Co
     b = t.battle!;
   const r = thunderRound(s, move, useHerbs, art)!;
   const p = r.exchange;
-  const cue = phasedThunder(b) ? thunderPhaseContact(b, move, p.correct) : p.correct ? "" : [
+  const seal = r.seal;
+  const shell = p.shell;
+  if (shell) s.fieldPractice!.golden!.spent = true;
+  const cue = seal || shell ? "" : phasedThunder(b) ? thunderPhaseContact(b, move, p.correct) : p.correct ? "" : [
     "你在云根仍往台心收拢时出手，正撞上尚未散开的雷光。",
     "护光拢住了身前，分出的雷枝却从两侧合回，擦过台边。",
     "你还在辨台边的余光，主雷已经直落身前。",
@@ -214,6 +245,8 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true, art?: Co
   }
   return {
     kind: b.kind,
+    seal,
+    shell,
     outcome: stage,
     damage: r.damage,
     incoming: r.incoming,
@@ -226,6 +259,10 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true, art?: Co
 
 export function thunderRound(s: State, move: Move, useHerbs = true, art?: CombatArt) {
   const battle = s.nascentSoul.thunder.battle;
-  return battle && executeBattleAction(battle, s.herbs,
+  const round = battle && executeBattleAction(battle, s.herbs,
     { turnLimit: 12, resolution: 'simultaneous' }, () => thunderExchange(s, move, useHerbs, art));
+  if (!round) return null;
+  const seal = art ? undefined : sealStrike(s, move);
+  const next = seal === "spring" ? { ...round.battle, rootSpent: true as const } : round.battle;
+  return { ...round, battle: next, seal };
 }

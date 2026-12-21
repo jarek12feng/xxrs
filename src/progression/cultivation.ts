@@ -1,9 +1,11 @@
 import { nascentBaseGain, nascentCap, nascentPracticeMonth, nascentRetreatAvailable, nascentStage, type NascentPracticeContext } from "../nascent-journey/growth";
 import {
+  mainTraining,
   techniqueCultivationBonus,
   techniqueActivityEffect,
 } from "../techniques";
 import { equipmentCultivationBonus } from "../equipment";
+import { breathWorkTenths } from "../techniques/catalog";
 import { goldenCap, foundationCap, hasSteady, qiCap } from "./caps";
 import type { FoundationProgress } from "../foundation-journey/growth-state";
 import type { QiJourney } from "../qi-journey/state";
@@ -97,6 +99,12 @@ function practiceUnits(s: Cultivator) {
   return s.foundationSetback?.streak ? 24 : 5;
 }
 
+function meditationUnits(s: Cultivator, bonus = 0) {
+  return Math.max(1, Math.round(
+    cultivationBaseGain(s) * lifeEfficiency(s) * practiceUnits(s) * (1 + bonus / 100),
+  ));
+}
+
 export function cultivationMonth(s: Cultivator, bonus = 0) {
   const remainder = s.cultivationRemainder ?? 0;
   if (s.realm === 3 && nascentRetreatAvailable(s)) {
@@ -107,15 +115,7 @@ export function cultivationMonth(s: Cultivator, bonus = 0) {
   if (s.realm >= 3 || s.status !== "alive" || remainingLifeMonths(s) === 0)
     return { gain: 0, remainder };
   // A full point takes sustained practice. Main training, root and earned methods shorten it.
-  const units = Math.max(
-    1,
-    Math.round(
-      cultivationBaseGain(s) *
-        lifeEfficiency(s) *
-        practiceUnits(s) * (1 + bonus / 100),
-    ),
-  );
-  const total = remainder + units;
+  const total = remainder + meditationUnits(s, bonus);
   return { gain: Math.floor(total / 240), remainder: total % 240 };
 }
 /** Reward at an already advanced month. Death always precedes its reward. */
@@ -246,12 +246,31 @@ export function incidentalQiGain(s: Cultivator, activity: string) {
   return activity === "train" ? Math.min(2, Math.ceil(base / 5)) : Math.min(1, base);
 }
 
-/** Later chores share the saved fractional ledger. Even a working cultivator
- * using a trained method earns less progress than a month of full practice. */
+/** Tenths of this month's unassisted practice. Re-evaluate on changing manuals. */
+export function breathWorkRate(s: Cultivator) {
+  if (s.realm || !s.qiJourney || s.qi < 240 || s.journey?.main !== "breath") return 0;
+  return mainTraining(s) ? breathWorkTenths.trained : breathWorkTenths.learned;
+}
+
+/** Never multiply a previous month's remainder or an array bonus into wages. */
 export function incidentalPractice(s: Cultivator, activity: string) {
   let units = s.cultivationRemainder ?? 0;
-  if (s.qi >= 240 && s.qiJourney && (activity === "gather" || activity === "meditate" ||
+  if (s.realm || s.status !== "alive" || s.age >= s.limit) return { gain: 0, remainder: units };
+  const rate = activity === "work" ? breathWorkRate(s) : 0;
+  if (rate) units += Math.floor(meditationUnits(s) * rate / 10);
+  else if (s.qi >= 240 && s.qiJourney && (activity === "gather" || activity === "meditate" ||
       (activity === "work" && techniqueActivityEffect(s, activity).qi > 0)))
     units += Math.round(16 * lifeEfficiency(s));
   return { gain: incidentalQiGain(s, activity) + Math.floor(units / 240), remainder: units % 240 };
+}
+
+/** A constant-pace comparison, excluding fresh insight, future gates and ageing. */
+export function monthsAtCurrentRate(s:Cultivator, missing:number, bonus=0) {
+  if (missing<=0)return 0;
+  if(s.realm===3) {
+    const g=s.nascentJourney!.growth;
+    const rate=nascentBaseGain(s,g.cultivation)*lifeEfficiency(s)*(1+bonus/100);
+    return Math.ceil((missing*1000-g.remainder)/Math.max(1,Math.round(1000*rate)));
+  }
+  return Math.ceil((missing*240-(s.cultivationRemainder??0))/meditationUnits(s,bonus));
 }

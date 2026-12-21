@@ -14,6 +14,7 @@ export interface NascentSoul {
   covenant: Covenant;
   thunder: ThunderPath;
   trialWon: boolean;
+  sealArt?: import("./seal-art").SealArt;
   contactedAt: number | null;
   trial: {
     turn: number;

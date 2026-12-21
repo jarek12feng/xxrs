@@ -42,7 +42,7 @@ export function completeChallenge(s: State) {
     return;
   }
   if (d.id === "pactRival") {
-    q.last = "贺崇收剑退开。";
+    q.last = d.choice === "splitFlow" ? "你截住剑诀，拉起叶照。" : d.choice === "saveYe" ? "叶照攥稳归绳，贺崇收剑退开。" : d.choice === "breakSword" ? "你破开剑诀，贺崇退下石台。" : "贺崇收剑退开。";
     resolvePactBattle(s, true);
     q.duel = null;
     return;
