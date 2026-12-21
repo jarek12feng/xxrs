@@ -1780,8 +1780,7 @@ onUnmounted(() => {
       </div>
       <section class="creation-form">
         <button class="quiet" :disabled="ui.busy" @click="creating = false">返回标题</button>
-        <span class="eyebrow">十四岁 · 初入仙途</span>
-        <h2>写下这段旅程的名字</h2>
+        <h2>道号与出身</h2>
         <div class="creation-naming">
           <HeroPortrait class="creation-portrait" alt="少年主角肖像" />
           <div class="creation-name-field">
@@ -1799,7 +1798,7 @@ onUnmounted(() => {
         <div class="origin-list">
           <button v-for="(item, id) in origins" :key="id" type="button"
             :aria-pressed="origin === id" @click="origin = id">
-            <strong>{{ item.name }} · {{ item.craft }}</strong>
+            <strong>{{ item.craft }}</strong>
             <small>{{ item.benefit }}</small>
           </button>
         </div>
@@ -1817,7 +1816,7 @@ onUnmounted(() => {
           </button>
         </div>
         <p class="origin-skill" aria-live="polite">{{ origin === 'wood' ? '药谷循根' : '古阵听风' }} · {{ originProspects[aptitude] }}</p>
-        <p class="fineprint">根骨、悟性先天固定，神识可凝神提升。少时所长随身保留，首册功法可自选，日后可兼学，也可改换主修。</p>
+        <p class="fineprint">根骨、悟性先天固定，神识可凝神提升。少时所长随身保留。到听松药坪求学后，再选第一册功法。</p>
         <button
           class="primary start"
           :disabled="ui.busy || loadError || badSeed"
@@ -1826,10 +1825,9 @@ onUnmounted(() => {
           踏入仙途<template v-if="replaceWithoutBackup">（覆盖当前进度）</template> <WoodenArrow />
         </button>
         <p class="fineprint">
-          本地单机 · 自动存档 · 无离线收益<br />
+          本地单机 · 自动存档 · 无离线收益<br v-if="game" />
           <template v-if="replaceWithoutBackup">不会为「{{ game?.name }}」另存备份。返回标题可继续原旅程。</template>
           <template v-else-if="game">新角色独立开始，原旅程可在存档中读取。</template>
-          <template v-else>新角色从十四岁开始修行。</template>
         </p>
       </section>
     </main>
@@ -1924,7 +1922,7 @@ onUnmounted(() => {
               <ResumeBreath v-else-if="!game.realm" :game="game" :busy="ui.busy" @act="act" @review="openCultivationPane('practice')" />
               <ResumeRetreat v-else :game="game" :planned="plannedRetreatMonths" :busy="ui.busy"
                 @act="act" @review="openCultivationPane('practice')" @leave="leaveCultivation" />
-              <TideLetter v-if="practiceResult.activity==='cultivate' && (game.realm===1||game.realm===2)" :game="game" :busy="ui.busy||ui.running" receipt @review="openCultivationPane('practice')" />
+              <TideLetter v-if="practiceResult.activity==='cultivate' && game.realm>=1" :game="game" :busy="ui.busy||ui.running" receipt @review="openCultivationPane('practice')" />
               <p v-if="newFoundationLetter">洞府来信「{{newFoundationLetter.title}}」。打坐时可拆阅，继续闭关也会留着。</p>
               <RiftSign v-if="game.realm && practiceResult.activity==='cultivate'" :game="game" :busy="ui.busy" @inspect="riftScene?.show()" />
             </PracticeOutcome>
@@ -1957,7 +1955,7 @@ onUnmounted(() => {
             >
               <div class="cultivation-panel-heading"><h3>{{ {practice:'打坐修行',chores:'修行与杂务',prepare:'突破筹备',notes:'修行指引'}[displayedPane] }}</h3><PanelFoldButton aria-label="收起洞府操作" @click="closeCultivationPane()" /></div>
               <div ref="cultivationPanelBody" class="cultivation-panel-body">
-              <TideLetter v-if="(game.realm===1||game.realm===2) && displayedPane==='practice'" :game="game" :busy="ui.busy||ui.running" :maximum="plannedRetreatMonths" @act="act" />
+              <TideLetter v-if="game.realm>=1 && displayedPane==='practice'" :game="game" :busy="ui.busy||ui.running" :maximum="plannedRetreatMonths" @act="act" />
               <FoundationCrossroads v-if="game.realm===1 && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :game="game" :busy="ui.busy || ui.running" @act="act" />
               <FieldPractice v-if="game.fieldPractice && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :plan="displayedPane === 'practice' ? plannedRetreatMonths ?? regularRetreat?.batchMonths : undefined" :game="game" :busy="ui.busy || ui.running" @act="act" />
               <LineagePractice v-if="game.realm >= 2 && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :game="game" :busy="ui.busy || ui.running" @act="act" @inspect="riftScene?.show()" />

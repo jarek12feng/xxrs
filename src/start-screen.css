@@ -185,3 +185,12 @@
 
 .creation-identity .birth-seed { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; font-size: 13px; }
 .creation-identity .birth-seed input { width: 104px; padding: 2px 6px; font: inherit; color: #2c463e; background: #fffcf2; border: 1px solid #95825c; border-radius: 3px; }
+.creation-form :is(.origin-list, .aptitude-list) button[aria-pressed="true"] strong::before {
+  content: "✓ ";
+  color: #325947;
+}
+@media (min-width: 980px) and (max-height: 780px) {
+  .creation-form .fineprint { font-size: 12px; }
+  .creation-form .quiet { float: right; }
+  .creation-form h3 { margin-block: 9px 6px; }
+}

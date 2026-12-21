@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { echoTiming } from "../progression/echo-record";
 import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../world";
+import { echoPractice } from "../progression/echo-practice";
 import { tideLetter } from "../progression/tide-letters";
 import { formatLifeMonths } from "../progression/cultivation";
 import { retreatPlan } from "../retreat";
@@ -12,11 +14,45 @@ const props = defineProps<{
   maximum?: number | null;
 }>();
 const emit = defineEmits<{ act: [action: Intent]; review: [] }>();
-const row = computed(() => tideLetter(props.game));
+const row = computed(() => {
+  const s = props.game;
+  if (s.realm === 3) {
+    const q = echoPractice(s);
+    if (!q) return;
+    return {
+      ...q,
+      echo: true as const,
+      options: q.options.map((o) => ({
+        ...o,
+        detail: o.text,
+        act: { type: "echoPractice", choice: o.choice } as const,
+      })),
+    };
+  }
+  const q = tideLetter(s);
+  if (!q) return;
+  return {
+    ...q,
+    echo: false as const,
+    options: q.options.map((o) => ({
+      ...o,
+      act: {
+        type: "tideLetter",
+        stage: q.stage,
+        form: q.form,
+        choice: o.choice,
+      } as const,
+    })),
+  };
+});
 const open = ref(false);
+const confirmWork = ref(false);
 watch(
   () => props.game,
-  () => (open.value = false),
+  () => {
+    open.value = false;
+    confirmWork.value = false;
+  },
 );
 const ahead = computed(() => {
   const r = row.value,
@@ -30,7 +66,7 @@ const ahead = computed(() => {
   <section
     v-if="row && (row.ready || ahead)"
     class="tide-letter"
-    aria-label="水路消息"
+    :aria-label="row.echo ? '两岸传音' : '水路消息'"
   >
     <button
       v-if="row.ready"
@@ -55,7 +91,7 @@ const ahead = computed(() => {
         })
       "
     >
-      {{ row.title }} · 修为 {{ row.at }} 时有消息
+      {{ row.title }} · {{ row.echo ? "婴元" : "修为" }} {{ row.at }} 时有消息
       <small
         >清修 {{ formatLifeMonths(ahead.batchMonths)
         }}{{ ahead.reachesTarget ? " 至来讯" : " · 先修一段" }}</small
@@ -68,21 +104,43 @@ const ahead = computed(() => {
         :key="o.choice"
         :class="'tide-' + o.choice"
         :disabled="busy || !!o.error"
-        @click="
-          emit('act', {
-            type: 'tideLetter',
-            stage: row.stage,
-            form: row.form,
-            choice: o.choice,
-          })
-        "
+        @click="emit('act', o.act)"
       >
-        {{ o.label }}<small>{{ o.error || o.detail }}</small>
+        {{ o.label
+        }}<small>{{ o.detail }}{{ o.error ? " · " + o.error : "" }}</small>
       </button>
+      <template v-if="row.echo">
+        <button
+          v-if="row.work"
+          class="echo-work"
+          :disabled="
+            busy ||
+            game.limit - game.age <= row.work + row.months ||
+            !!actionError(game, 'work')
+          "
+          @click="
+            confirmWork
+              ? emit('act', {
+                  type: 'advance',
+                  activity: 'work',
+                  months: row.work,
+                })
+              : (confirmWork = true)
+          "
+        >
+          {{ confirmWork ? "确认劳作" : "筹温养灵石" }} ·
+          {{ formatLifeMonths(row.work) }} <small>只筹资，仍需再选温养</small>
+        </button>
+        <p v-if="row.clash">旧闸约期不足，若要保留接应，请先去续守。</p>
+      </template>
       <small
+        ><template v-if="row.echo && !row.prior"
+          >用去本阶段阵图，不能再卖图或合阵。归一后须做完全域工程，在婴元
+          {{ echoTiming.reply.at }} 至
+          {{ echoTiming.reply.until - 1 }} 时听回音。</template
         >只能择一。{{
           row.until
-            ? "修为到 " + row.until + " 前可应下。"
+            ? (row.echo ? "婴元到 " : "修为到 ") + row.until + " 前可应下。"
             : "破境后便不能回头。"
         }}
         行程占用年月，约期照常计算。</small

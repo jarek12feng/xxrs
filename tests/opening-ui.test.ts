@@ -882,7 +882,12 @@ it("建角翻阅三册只作预览，资质独立，入山时没有自动学会�
   await flush();
   expect(document.querySelector(".origin-skill")?.textContent).toContain("分流法");
   button("灵台清明").click();
-  button("青锋 · 听风").click();
+  const preview = document.querySelector<HTMLDetailsElement>("details.path-preview")!;
+  expect(preview.open).toBe(false);
+  expect(document.querySelector(".creation-form")?.textContent).toContain("到听松药坪求学后，再选第一册功法");
+  button("听风").click();
+  preview.querySelector("summary")!.click();
+  expect(preview.open).toBe(true);
   await flush();
   expect(document.querySelector(".origin-skill")?.textContent).toContain("古阵听风 · 灵台清明，有效神识达 10 可辨泉底银纹");
   for (const [book, cue] of [["长春诀","活药"],["归元息","风声"],["听松剑经","缠绳"]] as const) {
