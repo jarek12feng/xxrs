@@ -354,3 +354,21 @@ it("已带够四株药也能循声看车，查看不替玩家接差，办完不�
   await nextTick();
   expect(call()).toBeNull();
 });
+
+it("郁青图摊有药可交时，先看下坡药车与免费辨药，最后再考虑交出四株", async () => {
+  const host = document.createElement("div");
+  const act = vi.fn();
+  const app = createApp(RoadPanel, { game: { ...market(), herbs: 4, sense: 8, study: 2 }, busy: false, onAct: act });
+  app.mount(host);
+  apps.push(app);
+  host.querySelector<HTMLButtonElement>('[data-hotspot="person"]')!.click();
+  await nextTick();
+  const list = [...host.querySelectorAll<HTMLButtonElement>(".chart-choices button")];
+  expect(list[0].textContent).toContain("去看下坡的药车");
+  expect(list[1].textContent).toContain("挑出毒叶");
+  expect(list[2].textContent).toContain("交付灵草");
+  list[0].click();
+  await nextTick();
+  expect(host.textContent).toContain("护车到渡口");
+  expect(act).not.toHaveBeenCalled();
+});

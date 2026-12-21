@@ -1,10 +1,18 @@
 import type { State } from "../world";
-import type { Move } from "../expedition/content";
+import type { CombatArt, Move } from "../combat";
 import { vaultBeat } from "./vault-bell";
 import type { BattleBeat } from "./content";
 import { frostOpening, struckWeir } from "./spring-weir";
 
 const beats = {
+  cutWater: {
+    tell: "水帘被剑锋分开，蛇首悬在半空。横剑可截住这一扑，追剑却要迎上横扫的长尾。",
+    responses: ["strike"],
+  },
+  drawRoots: {
+    tell: "根须缠上手腕。掌心一收，岸边的藤网就能拦住扑来的青蟒。",
+    responses: ["guard"],
+  },
   trappedTail: {
     tell: "你卸开横扫，蛇尾砸进石缝。青蟒昂首吐息，颈下鳞甲张开，腹下只剩一道浅水。",
     responses: ["strike"],
@@ -59,6 +67,32 @@ const beats = {
   },
 } as const satisfies Record<string, BattleBeat>;
 
+// Only the stance actually carried out of the water survives the crossing.
+// The first exchange replaces it. No text or action history is consulted.
+export function springOpening({ qiJourney: q, journey }: State) {
+  const d = q.duel;
+  if (q.gates || q.trial || !q.cultivation.middle || q.node !== 3 || d?.turn !== 0 || d.combatScale === undefined) return;
+  if (d.effect === "guard") {
+    if (journey.main === "spring") return "drawRoots";
+    if (journey.main === "breath") return "holdBreath";
+  }
+  if (d.effect === "strike" && d.maxEnemy && d.enemy < d.maxEnemy && journey.main === "blade")
+    return "cutWater";
+}
+
+export function springIntercept(s: State, move: Move, art?: CombatArt) {
+  switch (springOpening(s)) {
+    case "cutWater":
+      if (move === "strike" && !art) return "剑脊抵住蛇吻，青蟒扑了个空。";
+      break;
+    case "drawRoots":
+      if (move === "guard" && !art) return "你收掌牵根，藤网兜住蛇首，未再动用灵草。";
+      break;
+    case "holdBreath":
+      if (move === "discern" && art === "qiWave") return "气刃循沙入水，截住了水底的暗袭。";
+  }
+}
+
 // As with the guard carried by 听流蓄息, this is the actual move made in the water.
 // A later discern in the duel must not recreate the opening.
 export function ledToShallows(s: State) {
@@ -83,6 +117,8 @@ export function springBeat(s: State, identity: string, pattern: readonly Move[])
   const q = s.qiJourney, d = q.duel;
   if (!q.gates && q.trial === "wander" && identity === "outer-bronze-guard" && d && d.turn % pattern.length === 1)
     return beats.bronzeSweep;
+  const opening = springOpening(s);
+  if (identity === "spring-python" && (opening === "cutWater" || opening === "drawRoots")) return beats[opening];
   if (identity === "spring-python" && trappedTail(s)) return beats.trappedTail;
   if (identity === "spring-python" && ledToShallows(s)) return beats.shallows;
   if (identity === "spring-python" && struckWeir(s)) return frostOpening;
@@ -98,10 +134,13 @@ export function springBeat(s: State, identity: string, pattern: readonly Move[])
 // The same visible opening drives enemy intent, preview and settlement.
 export function medicineOpening(s: State, identity: string) {
   const q = s.qiJourney;
-  return !q.trial && identity === "spring-python" && q.route === "medicine" && q.duel?.effect === "guard";
+  return !q.trial && identity === "spring-python" && q.route === "medicine" && q.duel?.effect === "guard" && springOpening(s) !== "drawRoots";
 }
 export function qiTacticalCue(s: State, identity: string) {
   if (identity !== "spring-python" || s.qiJourney.trial) return "";
+  const opening = springOpening(s);
+  if (opening === "cutWater" || opening === "drawRoots") return beats[opening].tell;
+  if (opening === "holdBreath") return "已听清水底来势，首合能细算气势。以归元气刃截断暗袭。";
   if (pythonDives(s)) return "蛇信没再吐出来。你一挪脚，水泡也拐了个弯。";
   if (struckWeir(s)) return "寒泉只涌这一回。霜花正从蛇颈剥落，水里的白痕也在散。";
   if (ledToShallows(s)) return "青蟒腹下的水刚没过碎石，已藏不住身形。它的长尾还在深潭里。";

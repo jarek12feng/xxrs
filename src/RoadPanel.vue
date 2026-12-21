@@ -434,8 +434,8 @@ const choices = computed<{ action: RoadAction; label: string }[]>(
         { action: "talk", label: "把旧图摊给郁青看" },
         { action: "accept", label: "替脚夫备一包伤药" },
         { action: "preserveMedicine", label: `用长春诀续养湿药，拼合航图 · 补灵草 ${springMedicineHerbs}` },
-        { action: "deliver", label: "交付灵草 4，换取图角并拼合航图" },
         { action: "verify", label: "帮忙辨药，拼合航图 · 神识 6 / 心得 2" },
+        { action: "deliver", label: "交付灵草 4，换取图角并拼合航图" },
         { action: "invite", label: "邀请郁青一起探路" },
         {
           action: "pass",
@@ -547,13 +547,17 @@ const visibleChoices = computed(() =>
     return true;
   }),
 );
-const activeChoices = computed(() => visibleChoices.value
-  .filter(({ action }) => choiceGroup(action) === active.value ||
-    (inspectingMarketMap.value && ["deliver","verify","preserveMedicine"].includes(action)) ||
-    (action === "thanks" && ["healer","basket"].includes(active.value)) ||
-    (active.value === "person" && action === "lookout"))
-  .map(choice => ({ ...choice, error: roadError(props.game, choice.action), hint: medicineHint(choice.action) })),
-);
+const activeChoices = computed(() => {
+  const list = visibleChoices.value
+    .filter(({ action }) => choiceGroup(action) === active.value ||
+      (inspectingMarketMap.value && ["deliver","verify","preserveMedicine"].includes(action)) ||
+      (action === "thanks" && ["healer","basket"].includes(active.value)) ||
+      (active.value === "person" && action === "lookout"))
+    .map(choice => ({ ...choice, error: roadError(props.game, choice.action), hint: medicineHint(choice.action) }));
+  if (road.value.stage === "market" && road.value.commission && !road.value.map)
+    list.sort((a, b) => Number(!!a.error) - Number(!!b.error));
+  return list;
+});
 function medicineHint(action: RoadAction) {
   const s = props.game;
   if (action === "verify") return s.sense >= 6 && s.study >= 2 ? "挑出毒叶，不耗灵草。" : "";
@@ -844,8 +848,11 @@ const person = computed(() =>
             </template>
           </article>
         </section>
-        <div v-if="homeDeparture || activeChoices.length" class="adventure-actions">
+        <div v-if="homeDeparture || activeChoices.length" class="adventure-actions" :class="{ 'chart-choices': marketConversation && road.commission && !road.map }">
           <button v-if="homeDeparture" :disabled="locked || !!roadError(game, 'market')" @click="invoke('market')">带上缺角航图，前往坊市<WoodenArrow /></button>
+          <button v-if="cartFromCommission" class="chart-cart" :disabled="locked" @click="openMarketJobs('cart')">
+            <span>去看下坡的药车<small>拼图前可接 · {{ bend?.clue ?? "车把式知道背风路" }}</small></span><WoodenArrow />
+          </button>
           <button
             v-for="choice in activeChoices"
             :key="choice.action"
@@ -853,14 +860,11 @@ const person = computed(() =>
             @click="invoke(choice.action)"
           >
             <span
-              >{{ needsHerbs && choice.action === "verify" && choice.error ? "帮忙辨药，拼合航图" : choice.label
+              >{{ choice.action === "verify" && choice.error ? "帮忙辨药，拼合航图" : choice.label
               }}<small v-if="choice.error">{{ choice.error }}</small><small v-else-if="choice.hint">{{ choice.hint }}</small></span
             ><WoodenArrow />
           </button>
         </div>
-        <button v-if="cartFromCommission" class="full" :disabled="locked" @click="openMarketJobs('cart')">
-          去看下坡的药车<small v-if="bend">拼图前可接 · {{ bend.clue }}</small><small v-else>可挣过关盘缠，车把式知道背风路。</small><WoodenArrow />
-        </button>
         <button
           v-if="active === 'road' && road.surveyed && road.stage === 'lookout'"
           class="full"
@@ -1252,9 +1256,12 @@ const person = computed(() =>
   .market-person :deep(.narrative-inspector.conversation-actions) { width: min(540px, 46%); }
 }
 @media (min-width: 1100px) {
-  .road-panel .market-person :deep(.narrative-inspector.conversation-dock:has(.medicine-sources)) {
+  .road-panel .market-person :deep(.narrative-inspector.conversation-dock:has(.chart-choices)) {
     width: min(1020px, 94%);
     max-height: 50%;
+  }
+  .road-panel .market-person .scene-controls .chart-choices {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 278px), 1fr));
   }
   .market-person :deep(.conversation-dock .inspector-actions:has(.medicine-sources)) {
     display: grid;
@@ -1285,8 +1292,5 @@ const person = computed(() =>
     line-height: 1.4;
   }
   .market-person .medicine-sources + .scene-controls :deep(.wooden-arrow) { display: none; }
-  .market-person .medicine-sources + .scene-controls:has(.adventure-actions > button:nth-child(2):last-child) > .full {
-    grid-column: span 2;
-  }
 }
 </style>

@@ -9,7 +9,7 @@ import { qiPower, qiQuote } from './rules';
 import type { QiRoute } from './state';
 import { vaultPreparation } from './vault-preparation';
 
-const props = defineProps<{ game: State; busy: boolean }>();
+const props = defineProps<{ game: State; busy: boolean; invitation?: string }>();
 const emit = defineEmits<{
   equip: [id: "guard" | "lantern"];
   act:[intent:Intent];
@@ -39,6 +39,9 @@ const approaches = computed(() => progress.value.ready
 
 <template>
   <section class="vault-entry" aria-label="凝元内府行前">
+    <button v-if="invitation && progress.trained" :disabled="busy" @click="emit('prepare')">
+      回看{{ invitation }}的邀约 · 取到晶髓后失效
+    </button>
     <template v-if="!progress.ready">
       <p>内府石台藏有凝元晶髓。入府前须备齐这三项。</p>
       <ul class="vault-conditions">

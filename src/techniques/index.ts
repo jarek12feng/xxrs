@@ -28,8 +28,9 @@ export type TechniqueChange = {
   kind: "learn" | "equip" | "train";
   id: Technique;
 };
-export const canGather = (s: { journey: { known: readonly string[] } }) =>
-  s.journey.known.some((t) => t === "spring" || t === "herb");
+// Recognising wild herbs unlocks gathering after initiation, never a recipe or a combat art.
+export const canGather = (s: { path?: string; journey: { known: readonly string[]; learning?: { book: boolean } } }) =>
+  (s.path === "wood" && !!s.journey.learning?.book) || s.journey.known.some((t) => t === "spring" || t === "herb");
 export const canTrain = (s: { journey: { known: readonly string[] } }) =>
   s.journey.known.includes("blade");
 export function techniqueTraining(

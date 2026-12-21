@@ -306,3 +306,39 @@ it("友好赴驿时先见右腕试回锋，失手可退，拆完三招再到仍�
     vi.useRealTimers();
   }
 });
+
+it("照玄门前可点听风落钉再勘破重门，普通三招仍在", async () => {
+  const initial = createCultivator("听潮", "sword", 42, "perceptive", "male");
+  initial.realm = 1;
+  initial.qiJourney.preparations[0] = { medicine: 0, sect: 3, wander: 3 };
+  Object.assign(initial.secretPact, {
+    stage: "inside", site: "zhaoxuan", trial: "crossing", preparation: "light",
+    hazard: { hp: 100, progress: 0, turn: 0 },
+  });
+  const game = shallowRef(initial);
+  const host = document.createElement("div");
+  let turn = 0;
+  const app = createApp({ render: () => h(SecretPactPanel, {
+    game: game.value,
+    busy: false,
+    onAct: (intent: Intent) => { game.value = dispatch(game.value, { ...intent, id: "flow-ui-" + ++turn }); },
+  }) });
+  vi.useFakeTimers();
+  app.mount(host);
+  try {
+    for (const [title, move] of [["听风", "windLine"], ["灵台清明", "exposeGate"]]) {
+      const button = host.querySelector<HTMLButtonElement>(".pact-actions .pact-art")!;
+      expect(button.textContent).toContain(title);
+      expect(host.querySelectorAll(".pact-actions button")).toHaveLength(5);
+      button.click();
+      await nextTick();
+      expect(host.querySelector(".gate-flow")?.getAttribute("data-move")).toBe(move);
+      await vi.advanceTimersByTimeAsync(450);
+    }
+    expect(game.value.secretPact).toMatchObject({trial: "division", preparation: "anchor"});
+    expect(host.textContent).toContain("石门碎成两道虚影");
+  } finally {
+    app.unmount();
+    vi.useRealTimers();
+  }
+});

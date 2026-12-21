@@ -4,11 +4,13 @@ import { techniques, type Intent, type State } from "./core";
 import { learningBlocked } from "./learning";
 import { springMedicineHerbs } from "./road";
 import { mainMoveCost } from "./techniques";
+import { rescueWitness } from "./opening-combat/early-craft";
 import { techniqueHint } from "./techniques/catalog";
 
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const prefix = useId();
+const witness = computed(() => !props.game.realm && !props.game.qiJourney.gates && rescueWitness(props.game));
 const blocked = computed(() => props.busy || learningBlocked(props.game));
 const manuals = [
   { id: "spring", move: "守势", use: "采药 · 吐纳更快" },
@@ -19,6 +21,7 @@ const manuals = [
 
 <template>
   <div class="manual-gifts">
+    <p v-if="witness" class="teacher">季衡　“{{ witness.teacher }}”</p>
     <p class="terms">谢礼只选一册，无需灵石。可在药坪试招，日后可换主修。</p>
     <p v-if="game.journey.main" class="terms">现主修{{ techniques[game.journey.main].name }}，改选别册仍保留原功法。</p>
     <div v-for="manual in manuals" :key="manual.id" class="gift-option">
@@ -53,6 +56,7 @@ const manuals = [
 
 <style scoped>
 .manual-gifts { display: grid; gap: 7px; }
+.manual-gifts .teacher { margin: 0; color: #ffe2a0; line-height: 1.5; }
 .manual-gifts .terms { margin: 0 0 3px; color: #e8dcc1; line-height: 1.55; }
 .manual-gifts .gift-option {
   display: grid;

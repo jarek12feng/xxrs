@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import type { State, Intent } from '../core';
 import { initiationError, type InitiationAction } from './rules';
+import { ferryCraft } from "../opening-combat/early-craft";
 import { motiveText } from '../qi-journey/narrative';
 const props=defineProps<{game:State;busy:boolean;uphill:boolean}>();
 const emit=defineEmits<{act:[intent:Intent]}>();
@@ -28,7 +29,7 @@ function act(action:InitiationAction){emit('act',{type:'qiJourney',action});}
         <span>“想学，就来听松山药庐找我。”</span>
       </blockquote>
       <div v-if="n.arrival === 'unloaded'" class="arrival-actions">
-        <button :disabled="busy" @click="act('entry:steady')">放缓呼吸，试着辨认包里的灵草</button>
+        <button :disabled="busy" @click="act('entry:steady')">{{ game.social.gender === "male" ? ferryCraft[game.path].breath : "放缓呼吸，试着辨认包里的灵草" }}</button>
       </div>
     </template>
     <template v-else>

@@ -69,9 +69,9 @@ export function breathSign(s: State, previousQi = 0) {
 export function middleArt(s: State) {
   if (!s.journey.main || !s.growth.training[s.journey.main]) return "可随采药人进山，研修主诀后再试渡水。";
   switch (s.journey.main) {
-    case "blade": return "在淬脉泉，能以听松剑经截水，先伤水下的青蟒。";
-    case "breath": return "在淬脉泉，能凭归元息听流蓄势，过水便可发出气刃。";
-    case "spring": return "在淬脉泉，能用长春诀引动岸边草根，只需一株灵草便能回气。";
+    case "blade": return "在淬脉泉，能以听松剑经截水，先伤水下的青蟒，再横剑拦扑或追剑抢攻。";
+    case "breath": return "在淬脉泉，能凭归元息听流蓄势，过水便可发出气刃打断暗袭。";
+    case "spring": return "在淬脉泉，能用长春诀引动岸边草根，借一株灵草回气御敌，也可只取凝露草就走。";
     default: return "山道上的采药人已能带你去淬脉泉。";
   }
 }

@@ -10,11 +10,11 @@ export function snowHerbSaving(s: State) {
 /** Just the routes actually completed in qi training, regardless of current main manual. */
 export function originFieldcraft(s: State) {
   const craft = s.path === "wood" ? {
-    route: "estate" as const, practice: "medicine" as const, name: "长春 · 以根引水",
+    route: "estate" as const, practice: "medicine" as const, name: "识草 · 以根引水",
     requirement: "在炼气药谷护药归来",
     result: "你把浮根一束束拢回浅水。水沿根须渗进干裂的药畦，露出能落脚的田埂。岑霁把刚取出的护脉丹收回了药匣。",
   } : {
-    route: "frontier" as const, practice: "wander" as const, name: "青锋 · 听风定桩",
+    route: "frontier" as const, practice: "wander" as const, name: "听风 · 辨声定桩",
     requirement: "在炼气古阵击退铜卫",
     result: "古道上风声往回折了一转。你在回声最轻处打下三根木桩，归绳拉直，越过了脚下的裂缝。",
   };

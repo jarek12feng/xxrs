@@ -1,3 +1,4 @@
+import { isFlowAction } from "./flow-arts";
 import { pactCompensation, pactManualEffect, pactSupplies, promisedSupplies } from "./values";
 import {
   quoteSettlement,
@@ -139,11 +140,7 @@ export function pactQuote(s: State, a: PactAction) {
         ? "补给已经收下"
         : "";
   } else error ||= "未知赴约事项";
-  if (
-    p.hazard &&
-    !["guardFlow", "readFlow", "breakFlow", "withdrawFlow"].includes(a)
-  )
-    error ||= "先结束眼前险阵";
+  if (p.hazard && !isFlowAction(a)) error ||= "先结束眼前险阵";
   error ||=
     s.herbs < herbs
       ? `需灵草 ${herbs}`

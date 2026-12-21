@@ -7,6 +7,7 @@ import QiJourneyPanel from '../src/qi-journey/QiJourneyPanel.vue';
 import QiWorld from '../src/qi-journey/QiWorld.vue';
 import { dispatch, type Intent } from '../src/core';
 import { passagePlan } from '../src/qi-journey/passage';
+import { springRun, springStart } from "../tools/spring-pressure";
 import { qiPower } from '../src/qi-journey/rules';
 import { qiActionBeats } from '../src/qi-journey/scene-performance';
 let app:ReturnType<typeof createApp>;
@@ -116,6 +117,24 @@ it('看回水不扣灵草，过水以面板所示气势开战',async()=>{
  expect(game.value.qiJourney.duel?.hp).toBe(quoted.vigor);
  expect(game.value.herbs).toBe(0);
  expect(game.value.month).toBe(s.month);
+});
+
+it('长春带瓶过水仍可选取草离开，先看清舍弃的机缘再下手',async()=>{
+ const s=springRun(springStart('spring','vial'),'read').steps.find(x=>x.qiJourney.node===2)!;
+ const game=shallowRef(s),host=document.createElement('div');
+ const act=vi.fn((intent:Intent)=>{game.value=dispatch(game.value,{...intent,id:'spring-harvest'});});
+ app=createApp({render:()=>h(QiJourneyPanel,{game:game.value,busy:false,onAct:act})});app.mount(host);
+ host.querySelector<HTMLButtonElement>('[data-hotspot=journey]')!.click();await flush();
+ const take=host.querySelector<HTMLDetailsElement>('.quiet-harvest')!;
+ expect(take.open).toBe(false);
+ take.open=true;
+ expect(take.textContent).toContain('取蟒蜕');
+ expect(host.querySelector('.current-choices')!.textContent).toContain('引根汲露');
+ expect(act).not.toHaveBeenCalled();
+ take.querySelector('button')!.click();await flush();
+ expect(act).toHaveBeenCalledExactlyOnceWith({type:'qiJourney',action:'pluckByRoot'});
+ expect(game.value.qiJourney).toMatchObject({node:0,essence:true,duel:null});
+ expect(game.value.herbs).toBe(s.herbs-1);
 });
 
 it('同场炼化保存保留走近后的脚点，不因gates变化跳回入口',async()=>{

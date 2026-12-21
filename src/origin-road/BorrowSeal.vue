@@ -5,7 +5,7 @@ import { formatStones } from "../economy";
 import { formatLifeMonths } from "../progression/cultivation";
 import { qiQuote } from "../qi-journey/rules";
 import { retreatPlan } from "../retreat";
-import { sealPrice, sealTarget, sealYears, type SealUse } from "../turning-point/borrow";
+import { sealPrice, sealResult, sealTarget, sealYears, type SealUse } from "../turning-point/borrow";
 import { hirePrice, roadClue } from "./rules";
 import { originWindow } from "./window";
 
@@ -19,7 +19,7 @@ const offers = computed(() => (["seal:stones", "seal:years"] as const).map(actio
   const quote = qiQuote(props.game, action);
   const years = action === "seal:years";
   return {
-    action, years,
+    action, years, qi: sealResult(props.game, action),
     title: years ? "以寿元入阵" : "以灵石入阵",
     cost: years ? `永久折寿 ${sealYears} 年` : `耗阵枢与 ${formatStones(sealPrice)} 灵石`,
     error: quote.error,
@@ -37,10 +37,35 @@ const timing = computed(() => {
   if (remaining < 0) return "本月须动身，启阵会错过" + window.title + "。";
   if (s.qi >= window.target) return "修为已够赴约，可先看案上路引。";
   const plain = retreatPlan(s, "long", window.target).monthsToTarget;
-  const compare = plain === null ? "余寿不足以清修至赴约所需修为。" :
+  return plain === null ? "余寿不足以清修至赴约所需修为。" :
     `清修至 ${window.target} 约需 ${formatLifeMonths(plain)}` +
     (s.month + plain > window.deadline ? `，会错过${window.title}。` : "，尚在行期内。");
-  return compare + (remaining ? "出阵后距最迟动身尚有 " + formatLifeMonths(remaining) + "。" : "出阵当月就要动身。");
+});
+const forecast = computed(() => {
+  const s = props.game, offer = current.value;
+  if (!offer) return "";
+  const window = originWindow(s);
+  const after = {
+    ...s, month: s.month + offer.months, age: s.age + offer.months,
+    limit: s.limit - (offer.years ? sealYears * 12 : 0), qi: offer.qi,
+  };
+  const compareRoad = window && s.qi < window.target && after.month <= window.deadline;
+  const target = window && compareRoad ? window.target : offer.qi;
+  const need = retreatPlan(after, "long", target).monthsToTarget;
+  if (need === null) return "出阵后余寿不足以清修赴约。";
+  const plain = retreatPlan(s, "long", target).monthsToTarget;
+  const savedMonths = plain === null ? 0 : plain - offer.months - need;
+  const net = savedMonths - (offer.years ? sealYears * 12 : 0);
+  const life = net ? "，届时余寿" + (net > 0 ? "多 " : "少 ") + formatLifeMonths(Math.abs(net)) : "，届时余寿相同";
+  const saved = plain === null ? "" : `修至 ${target} 比清修快 ${formatLifeMonths(savedMonths)}` +
+    (offer.years ? life : "") + "。";
+  if (!window || !compareRoad) return saved;
+  const left = window.deadline - after.month - need;
+  if (left < 0) return saved + "出阵后只靠清修仍会迟 " + formatLifeMonths(-left) + "，须另寻加速之法。";
+  if (need >= offer.life - 1) return saved + "修为虽够，余寿已不足赴约。";
+  if (!need && !left) return saved + "出阵当月就要动身。";
+  return saved + (need ? "再清修 " + formatLifeMonths(need) + " 可赴约，" : "可直接赴约，") +
+    (left ? "尚余 " + formatLifeMonths(left) + "。" : "当月须动身。");
 });
 const warning = computed(() => {
   const s = props.game, option = current.value, window = originWindow(s);
@@ -68,23 +93,24 @@ function commit() {
   <div class="seal-scroll">
     <button type="button" class="map" :disabled="busy" @click="inspect">
       <img src="/art/items/manual-lantern.webp" alt="">
-      <span>借岁阵图<small>一月修至 {{ sealTarget }}</small></span>
+      <span>借岁阵图<small>一月最多至 {{ sealTarget }}</small></span>
     </button>
     <dialog ref="panel" aria-labelledby="seal-title" @keydown.stop @close="reading = false">
       <header>
         <h2 id="seal-title">内府遗刻 · 借岁阵</h2>
         <button type="button" @click="panel?.close()">收起</button>
       </header>
-      <p>行功一月，修为 {{ game.qi }} → {{ sealTarget }}。阵成图毁，只能用一次。</p>
+      <p>行功一月，阵成图毁。最多修至 {{ sealTarget }}，代价照付。<template v-if="!game.fieldPractice?.qi?.choice">回流入阵后，不可再用泉底回流收功，仍可下泉护脉。</template></p>
       <p v-if="timing" class="gold">{{ timing }}</p>
       <div class="payments">
         <button v-for="o in offers" :key="o.action" type="button" :disabled="busy || !!o.error"
           :aria-pressed="selection === o.action" @click="selection = o.action">
-          {{ o.title }}<small>{{ o.cost }}</small>
+          {{ o.title }}<small>修为 {{ game.qi }} → {{ o.qi }}（+{{ o.qi - game.qi }}）</small><small>{{ o.cost }}</small>
           <small v-if="o.error" class="risk">{{ o.error }}</small>
         </button>
       </div>
       <div aria-live="polite">
+        <p v-if="forecast" class="gold">{{ forecast }}</p>
         <p>灵石 {{ formatStones(game.stones) }}<template v-if="current && !current.years"> → {{ formatStones(current.stones) }}</template></p>
         <p>余寿 {{ formatLifeMonths(game.limit - game.age) }}<template v-if="current"> → {{ formatLifeMonths(current.life) }}</template></p>
         <p v-if="current && !current.years" class="risk">阵枢会碎，不能再交给裴铸换钱，或留到筑基后研修护身诀。</p>

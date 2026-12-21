@@ -4,8 +4,8 @@ import type { SoundCue } from "./sound-cues";
 import { inFirstSpringExpedition } from "./qi-journey/rules";
 
 export function pactFlowSound(action: string): SoundCue | undefined {
-  if (action === "guardFlow") return "guard";
-  if (action === "readFlow") return "discern";
+  if (action === "guardFlow" || action === "windLine") return "guard";
+  if (action === "readFlow" || action === "exposeGate") return "discern";
   if (action === "breakFlow") return "strike";
 }
 

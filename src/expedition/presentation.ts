@@ -1,3 +1,4 @@
+import { escortRoute } from "./escort-route";
 import type { State, Intent } from "../core";
 import { encounters } from "./content";
 import { readiness } from "../combat/game";
@@ -27,6 +28,7 @@ export function escortRelicPreview(s: State, id: Relic) {
 
 export function arrayChoices(s: State) {
   const equipped = s.journey.equipped;
+  const cart = escortRoute(s);
   return [
     ...Object.values(arrayApproaches).filter(plan => s.journey.relics[plan.relic]).map(plan => {
       const { relic, action } = plan;
@@ -43,6 +45,11 @@ export function arrayChoices(s: State) {
         error,
       };
     }),
+    ...(cart ? [{
+      label: cart.label, hint: cart.hint,
+      intent: { type: "expedition", action: "followCart" } as const,
+      error: expeditionError(s, "followCart"),
+    }] : []),
     ...([
       { action: "studyArray", label: "辨认阵纹 · 神识 6 / 心得 2" },
       { action: "healArray", label: "温养草根 · 消耗灵草 4" },

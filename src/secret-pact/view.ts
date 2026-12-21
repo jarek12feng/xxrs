@@ -1,3 +1,4 @@
+import { flowArt, windLead, windLineDamage } from "./flow-arts";
 import { yardMark, injuredWrist } from "./practice";
 import { vowRecoilQuote } from "../proof-chronicle/rules";
 import { foreignLedgers } from './foreign-ledger';
@@ -54,7 +55,9 @@ export function pactView(s: State) {
     add(
       "enterLight",
       "轻装入府",
-      `一月，不耗灵草。第一股逆流须亲身承住，护体 −15；争宝首合因退路不稳承伤 +${3 * unit}。`,
+      windLead(s)
+        ? `一月，不耗灵草。首合可听风引绳落钉（护体 −${windLineDamage}），也可硬扛（护体 −15，争宝首合承伤 +${3 * unit}）。`
+        : `一月，不耗灵草。第一股逆流须亲身承住，护体 −15；争宝首合因退路不稳承伤 +${3 * unit}。`,
     );
   } else if (p.stage === "inside" && p.trial === "division") {
     next =
@@ -145,6 +148,8 @@ export function pactView(s: State) {
     next = `${cue ? cue.text : ""} ${rounds}` + (friendly
       ? `失手扣 ${flowMistakeDamage(p)} 护体。六回合或护体耗尽时收剑，可重试。`
       : `失误承伤 ${flowMistakeDamage(p)}${yeHoldsExitLine(p) ? "，叶照守外桩已减去10点" : ""}。六回合内未能${objective}，或护体耗尽，都会败退，伤势 +2。`);
+    const art = flowArt(s);
+    if (art) add(art.action, art.label, art.detail);
     add(
       "guardFlow",
       p.site === "brokenStele" ? "守势接招" : "护住阵脚",

@@ -54,7 +54,9 @@ export function struckWeir({ qiJourney: q }: State) {
     q.cultivation.middle &&
     q.node === 3 &&
     q.duel?.turn === 0 &&
-    q.duel.effect === "strike"
+    q.duel.effect === "strike" &&
+    // Striking the bead leaves the python untouched, unlike 截水断浪.
+    (q.duel.maxEnemy === undefined || q.duel.enemy === q.duel.maxEnemy)
   );
 }
 

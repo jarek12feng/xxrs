@@ -1,17 +1,25 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import type { Option } from "../chapter";
 import WoodenArrow from "../presentation/WoodenArrow.vue";
 const props = defineProps<{ options: readonly Option[]; busy: boolean }>();
 const emit = defineEmits<{ choose: [id: string] }>();
 const asking = ref("");
+const cancel = ref<HTMLButtonElement>();
+const buttons = ref<HTMLButtonElement[]>([]);
 const decision = computed(() =>
   props.options.find((o) => o.confirm && o.id === asking.value),
 );
+function reconsider() {
+  const id = asking.value;
+  asking.value = "";
+  nextTick(() => buttons.value.find(button => button.dataset.option === id)?.focus());
+}
 function choose(option: Option) {
   if (props.busy || option.disabled) return;
   if (option.confirm && option.id !== asking.value) {
     asking.value = option.id;
+    nextTick(() => cancel.value?.focus());
     return;
   }
   asking.value = "";
@@ -20,13 +28,14 @@ function choose(option: Option) {
 </script>
 <template>
   <template v-if="decision">
-    <button class="choice" :disabled="busy" @click="asking = ''">
+    <button ref="cancel" class="choice" :disabled="busy" @click="reconsider" @keydown.esc.stop.prevent="reconsider">
       回去再想想
     </button>
     <button
       class="choice"
       :disabled="busy || !!decision.disabled"
-      @click="choose(decision)"
+      @click="$event.detail < 2 && choose(decision)"
+      @keydown.esc.stop.prevent="reconsider"
     >
       <span class="choice-copy"
         ><strong>{{ decision.confirm }}</strong
@@ -37,6 +46,8 @@ function choose(option: Option) {
   <button
     v-for="option in options"
     v-else
+    ref="buttons"
+    :data-option="option.id"
     :key="option.id"
     class="choice"
     :disabled="busy || !!option.disabled"
@@ -51,7 +62,7 @@ function choose(option: Option) {
         >暂不能选：{{ option.disabled }}</small
       >
     </span>
-    <WoodenArrow />
+    <WoodenArrow v-if="!option.disabled" />
   </button>
 </template>
 <style scoped>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { canKeepSeal } from "../turning-point/borrow";
 import { computed } from "vue";
 import { projectInteractions } from "../story-interactions";
 import type { State, Intent } from "../core";
@@ -66,7 +67,7 @@ const options = computed(() => {
       </p>
       <p v-if="who === 'smith' && game.qiJourney.people.core">
         携带：失灵阵枢 1。可换灵石，也可保留到筑基后研修。
-        <strong v-if="game.qiJourney.vaultFind === 'readSeal' && !game.qiJourney.sealUse && !game.realm && game.qi < 320">交出后，借岁阵只能用寿元发动。</strong>
+        <strong v-if="canKeepSeal(game)">交出后，借岁阵只能用寿元发动。</strong>
       </p>
       <div v-if="options.length" class="person-actions">
         <button

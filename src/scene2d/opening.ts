@@ -1,3 +1,4 @@
+import { rescueWay, rescueWitness } from "../opening-combat/early-craft";
 import { dialogueLead, readingLead } from "../reading";
 import { canRelayCord, methodName, rescueBoost, rescueGrowth, rescueLimit } from "../opening-combat/preparation";
 import type { State } from "../world";
@@ -24,7 +25,9 @@ export interface SceneObject {
   portrait?: string;
 }
 // A read-only stage projection. Coordinates and observations never enter saves.
-export function openingScene(a: Adventure, path?: State["path"]) {
+export function openingScene(a: Adventure, path?: State["path"], game?: State) {
+  const witness = a.step === "home" && game ? rescueWitness(game) : undefined;
+  const special = a.step === "shrine" && game && rescueWay(game);
   const object = (
     id: string,
     name: string,
@@ -196,9 +199,9 @@ export function openingScene(a: Adventure, path?: State["path"]) {
           a.step === "home"
             ? "急促的铃声已经停下，阵门不再下坠。"
             : canRelayCord(a) ? "阵门一震，掌心的绳子也跳了一下。陆迟在外阶朝你举起绳头。"
-            : !a.ready ? "石门一沉，掌心就被震开。沿外阶退回药庐，重整行装。"
+            : !a.ready && !special ? "石门一沉，掌心就被震开。沿外阶退回药庐，重整行装。"
             : "阵光沿裂口扑下。门外的守祠者用肩顶住石门，药工被困在门内。",
-          a.step === "shrine" && a.ready ? ["confront", "challenge"] : [],
+          a.step === "shrine" ? ["rescueByClue", ...(a.ready ? ["confront" as const, "challenge" as const] : [])] : [],
         ),
         object(
           "herbs",
@@ -217,8 +220,8 @@ export function openingScene(a: Adventure, path?: State["path"]) {
           20,
           66,
           a.step === "home"
-            ? "他能走了。咱们把药带下山，还是留着结籽？"
-            : canRelayCord(a) ? "每响一声，门就扯一下绳头。咱们在药庐说好的暗号，你还记得么？"
+            ? (witness?.friend ?? "他能走了。") + "咱们把药带下山，还是留着结籽？"
+            : canRelayCord(a) ? "每响一声，门就扯一下绳头。咱们说好的暗号，你还记得么？"
             : a.method === "guide" ? "我攥着绳呢。你去瞧瞧阵门，别离得太近。"
             : "石钉上的红绳朝里收着结，另一端沿石阶没入雾里。",
           a.step === "shrine" ? ["tighten", "signal", "retreat"] : [],
@@ -228,7 +231,7 @@ export function openingScene(a: Adventure, path?: State["path"]) {
       lead =
         a.step === "home"
           ? "药工已脱险。祠边还剩一丛成株。"
-          : a.ready
+          : a.ready || special
             ? "药工被困在门里。走近裂口，查看阵门。"
             : canRelayCord(a) ? "陆迟在外阶等你重对暗号，也可随他回药庐。"
             : "循外阶红绳回药庐" + ({
@@ -255,12 +258,12 @@ export function openingScene(a: Adventure, path?: State["path"]) {
   };
   const trace = a.step === "home" ? traces.shrine : a.step in traces ? traces[a.step as keyof typeof traces] : null;
   if (trace) objects.push({ ...trace, hiddenTrace: true });
-  const legal = adventureOptions(a);
+  const legal = adventureOptions(a, game);
   return {
     key: a.step === "home" ? "shrine" : a.step,
     objective: ({
       invitation: "听松渡口", ferry: "追查铃声", apothecary: "入林前的准备",
-      forest: "辨认山路", shrine: a.ready ? "救出药工" : "重整行装", home: "药圃的去留", done: "在听松求学",
+      forest: "辨认山路", shrine: a.ready || special ? "救出药工" : "重整行装", home: "药圃的去留", done: "在听松求学",
     })[a.step],
     title: a.step === "home" ? "山祠药圃" : adventureScenes[a.step].name,
     image,
@@ -283,10 +286,11 @@ export function openingScene(a: Adventure, path?: State["path"]) {
       options: legal
         .filter((x) => o.actions.includes(x.action))
         .filter((x) => !(a.step === "ferry" && a.clue && x.action === "inspect"))
+        .filter((x) => !(x.action === "challenge" && a.ready && game && rescueWay(game)?.method === a.method))
         .filter((x) => !(a.step === "apothecary" && x.action === a.method))
         .map((option) => ({
           ...option,
-          shortLabel: option.action === "findPass" && path ? origins[path].trail : shortAction(a, option.action),
+          shortLabel: option.action === "rescueByClue" ? option.label : option.action === "findPass" && path ? origins[path].trail : shortAction(a, option.action),
         })),
     })),
   };
@@ -294,6 +298,8 @@ export function openingScene(a: Adventure, path?: State["path"]) {
 
 // Display wording only: the original label remains available for the full action description.
 function shortAction(a: Adventure, action: AdventureAction): string {
+  if (action === "rescueByClue") return "依线索救人";
+  if (action === "packAtFerry") return "在渡口准备";
   if (action === "prepare") {
     if (a.ready) return "准备已妥";
     return {
@@ -338,6 +344,13 @@ function shortAction(a: Adventure, action: AdventureAction): string {
 
 export function rescuePreviewText(s: State, action: AdventureAction): string {
   const { method } = s.adventure;
+  if (action === "rescueByClue") {
+    const way = rescueWay(s);
+    if (!way) return "";
+    const swap = s.adventure.ready && method !== "none" && method !== way.method
+      ? "替换" + methodName[method] + "，" : "";
+    return way.name + " · " + swap + "归来" + rescueGrowth(s, way.method).text + "，" + way.benefit + "。";
+  }
   if (action === "findPass") {
     const origin = origins[s.path];
     return origin.name + " · " + (s.adventure.ready && method !== "none"
@@ -348,9 +361,14 @@ export function rescuePreviewText(s: State, action: AdventureAction): string {
     const change = method === "none" ? "三法择一" : "替换" + methodName[method] + "，需重新准备";
     return change + "。救人归来，" + rescueGrowth(s, action).text + "。";
   }
-  if (action === "challenge") return "按所备之法直接救出药工，无需交锋。";
+  if (action === "challenge" && method !== "none" && s.adventure.ready)
+    return "无需交锋，归来" + rescueGrowth(s, method).text + "。";
+  if (action === "challenge") return "尚未备妥，可先退回药庐。";
   if (action !== "confront") return "";
   const edge = method === "guide" ? "陆迟牵绳，攻击 +" + rescueBoost + "。"
     : method === "ward" ? "护体 +" + rescueBoost + "。" : "";
-  return edge + rescueLimit + " 合内破阵，可重试，所得相同。";
+  const clue = rescueWay(s);
+  const benefit = clue && clue.method === method ? "，" + clue.benefit : "";
+  return edge + rescueLimit + " 合内破阵，可重试" +
+    (method === "none" ? "" : "，归来" + rescueGrowth(s, method).text + benefit) + "。";
 }

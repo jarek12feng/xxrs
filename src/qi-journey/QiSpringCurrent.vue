@@ -10,7 +10,7 @@ import { qiPower } from './rules';
 import { springCrossingForecast, springReserve } from './battle-forecast';
 
 const props = defineProps<{ game: State; busy: boolean; reading: string }>();
-const emit = defineEmits<{ choose: [action: Passage | 'withdraw'] }>();
+const emit = defineEmits<{ choose: [action: Passage | 'withdraw' | 'pluckByRoot'] }>();
 const site = qiSites[0];
 const section = ref<HTMLElement>();
 const options = computed(() => {
@@ -45,7 +45,7 @@ onMounted(() => {
 });
 
 function crossingCost(action: Passage, plan: ReturnType<typeof passagePlan>) {
-  if (action === 'cutWater') return '挥剑先伤青蟒，不回气';
+  if (action === 'cutWater') return plan.cost;
   if (action === 'mossStep') return '踏雾林石纹，绕到蟒背后出手';
   if (action === 'baitSnake') return `灵草 ${plan.herbs} 株，诱它撞向石沿`;
   if (action === 'rootBridge' || plan.braced || plan.discerned || action === 'drawRoots' || action === 'escortStep' || action === 'caravanCord') return plan.cost;
@@ -67,6 +67,11 @@ function missing(action: Passage, plan: ReturnType<typeof passagePlan>) {
     <p>{{ reading }}过了这道回水便是{{ site.enemies[1].name }}。 <span class="current-vigor">剩余气势 <strong>{{ game.qiJourney.vigor }}</strong></span></p>
     <p v-if="game.qiJourney.cultivation.middle" class="eddy-tell"><template v-if="available.some(o => o.discerned)">水下的青影拐向浅滩。</template>石桥边，一尾石鱼背上冒着水珠。</p>
     <div class="current-choices">
+      <details v-if="available.some(o => o.action === 'drawRoots')" class="quiet-harvest">
+        <summary>长春诀 · 循根取草，不惊青蟒</summary>
+        <p>细根已攀上石缝。此刻收手，能带回凝露草，但再无机会探泉底、取蟒蜕或领胜阵报酬。</p>
+        <button type="button" :disabled="busy" @click="emit('choose', 'pluckByRoot')">耗灵草 1 株，只取凝露草回山</button>
+      </details>
       <button
         v-for="option in available"
         :key="option.action"
@@ -92,7 +97,10 @@ function missing(action: Passage, plan: ReturnType<typeof passagePlan>) {
           <template v-if="option.first">
             <strong>{{ option.label }}</strong><template v-if="option.lead"> 先削势 {{ option.lead }}</template> ·
             <template v-if="option.discerned">浅滩抢攻削势 {{ option.first.damage }} · 承伤 {{ option.first.incoming }} · 自身余 {{ option.first.battle.hp }}</template>
-            <template v-else>{{ option.braced ? "气刃" : "辨影" }}试探</template>
+            <template v-else-if="option.action === 'cutWater'">横剑拦扑 · 破绽反击免伤</template>
+            <template v-else-if="option.action === 'drawRoots'">牵根挡袭 · 守势化劲免伤</template>
+            <template v-else-if="option.action === 'holdBreath'">气刃截袭 · 削势 {{ option.first.damage }} · 承伤 {{ option.first.incoming }}</template>
+            <template v-else>辨影试探</template>
             <b v-if="option.first.outcome === 'loss'" class="crossing-risk"><template v-if="!option.discerned"> · 承伤 {{ option.first.incoming }} · 自身余 {{ option.first.battle.hp }}</template> · 败退</b>
             <template v-else-if="!option.discerned"> · {{ option.reserve }}</template>
           </template>
@@ -151,6 +159,9 @@ function missing(action: Passage, plan: ReturnType<typeof passagePlan>) {
 .spring-current .current-retreat { padding-block: 5px; background: #20342b; }
 .spring-current details { margin: 0; }
 .spring-current summary { color: #d7c6a0; }
+.spring-current .quiet-harvest { padding:5px 8px; border-left:2px solid #9ec691; background:#234c411f; }
+.quiet-harvest summary { cursor:pointer; }
+.quiet-harvest p { margin:4px 0; font-size:14px; }
 .spring-current ul { margin: 6px 0 0; padding-inline-start: 1.3em; }
 .spring-current li { font-size: var(--scene-panel-detail, 14px); line-height: 1.5; }
 </style>

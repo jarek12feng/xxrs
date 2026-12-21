@@ -14,6 +14,7 @@ const props = defineProps<{ game: State; busy: boolean; herbReceipt?: string }>(
 const emit = defineEmits<{ buyHerbs: []; enter: [action: SpringEntry] }>();
 const cord = computed(() => springCord(props.game, props.game.month + 1));
 const site = qiSites[0];
+const canDrawRoots = computed(() => props.game.journey.main === 'spring' && props.game.growth.training.spring >= 1);
 const known = computed(() => knowsSpringBank(props.game));
 const useBank = ref(false);
 const bank = computed(() => known.value && useBank.value);
@@ -28,8 +29,9 @@ const learned = computed(() => qiRoutePower(props.game));
       <button :aria-pressed="!bank" @click="useBank = false">正路 · 再战岩獾</button>
       <button :aria-pressed="bank" @click="useBank = true">旧径 · 绕过岩獾</button>
     </div>
-    <p v-if="bank">直抵回水，沿用上次战后气势（至多 {{ game.qiJourney.vigor }}）。仍须迎战青蟒。</p>
-    <p v-else class="spring-course"><strong>岩獾 → 逆流 → 青蟒</strong> 两战间气势不自动回满。</p>
+    <p v-if="bank">直抵回水，沿用上次战后气势（至多 {{ game.qiJourney.vigor }}）。<template v-if="!canDrawRoots">仍须迎战青蟒。</template></p>
+    <p v-else-if="!canDrawRoots" class="spring-course"><strong>岩獾 → 逆流 → 青蟒</strong> 两战间气势不自动回满。</p>
+    <p v-if="canDrawRoots" class="spring-course">到回水时留草一株，可引根取草避开青蟒，也会错过泉底机缘。</p>
     <p v-if="tactic" class="spring-tactic">{{ tactic }}</p>
     <p v-if="(learned.medicine && !bank) || game.qiJourney.people.beastLesson" class="spring-benefit">
       <template v-if="learned.medicine && !bank">药谷守势已计入下方气势（+{{ learned.hp }}）。</template>

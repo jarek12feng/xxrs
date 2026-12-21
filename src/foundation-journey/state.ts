@@ -115,7 +115,7 @@ export type JourneyAction =
   | {kind:"mapPlan"; plan:"public"|"detour"}
   | {kind:"expeditionPlan"}
 
-  | {kind:"routePrepare"; route: import("./growth-state").ResourceRoute; method:"supplies"|"service"|"relic"|"training"|"backflow"|"origin"|import("./origin-encounter").RoadMethod}
+  | {kind:"routePrepare"; route: import("./growth-state").ResourceRoute; method:"letter"|"supplies"|"service"|"relic"|"training"|"backflow"|"origin"|import("./origin-encounter").RoadMethod}
   | {kind:"routeChoose"; route: import("./growth-state").ResourceRoute; choice:"careful"|"swift"; lift?: import("./estate-lift").LiftBeat}
   | {kind:"routeProcess"; route: import("./growth-state").ResourceRoute; method:"self"|"service"|"sect"}
   | {kind:"routeRevisit"; route: import("./growth-state").ResourceRoute}

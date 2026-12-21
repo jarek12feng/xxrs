@@ -1,3 +1,5 @@
+import { returnInvitation } from "./invitation";
+import { shrinePractice } from "../opening-combat/early-craft";
 import { orbitPath } from "./orbit-path";
 import { originPractice } from "../origin";
 import { springBeats } from "./valley-trial";
@@ -8,7 +10,7 @@ import type { State } from "../world";
 export const preparationIds = ["medicine", "sect", "wander"] as const;
 export type PreparationRoute = (typeof preparationIds)[number];
 export type PreparationAction =
-  `prep:${PreparationRoute}:${"prepare" | "careful" | "bold" | "orbit" | "origin" | "trial"}`;
+  `prep:${PreparationRoute}:${"prepare" | "careful" | "bold" | "orbit" | "origin" | "trial" | "invite"}`;
 export type PreparationProgress = Record<PreparationRoute, number>;
 export const freshPreparation = (): PreparationProgress => ({
   medicine: 0,
@@ -54,6 +56,37 @@ export function qiRoutePower(s: State) {
     wander = qiRouteCount(s, "wander");
   return { hp: medicine * 6, armor: sect, damage: wander, medicine, sect, wander };
 }
+// Familiarity survives the appointment, including when interrupted mid-trial.
+// Only preparation opens early. Entry still needs 240 and the inner vault map.
+export function preparationMinimum(s: State, route: PreparationRoute) {
+  const q = s.qiJourney;
+  if (!q.gates) return 120;
+  return q.gates === 1 && q.preparations[0]?.[route] === 3 ? 180 : 240;
+}
+
+export function firstPreparationMinimum(s: State) {
+  return Math.min(...preparationIds.map(route => preparationMinimum(s, route)));
+}
+
+export function invitedRoute(s: State) {
+  return preparationIds.find(route =>
+    s.qi >= preparationMinimum(s, route) && returnInvitation(s, route));
+}
+
+export function familiarPractice(s: State) {
+  const q = s.qiJourney;
+  if (s.realm || q.gates !== 1 || q.node || q.essence || q.cultivation.work ||
+      preparationReady(s)) return;
+  return preparationIds.find(route => s.qi >= preparationMinimum(s, route) && q.preparations[1]?.[route]) ??
+    invitedRoute(s) ?? preparationIds.find(route => s.qi >= preparationMinimum(s, route) && q.preparations[0]?.[route] === 3);
+}
+
+export const repeatedPractice = {
+  medicine: "辨泉养脉，回满气势，缠住石臂",
+  sect: "借护送步抢进，先削势 18，不回气",
+  wander: "循阵眼看清石像首合，回气 16",
+} as const;
+
 export function preparationReady(s: State) {
   return (
     s.qiJourney.gates >= 2 ||
@@ -63,14 +96,15 @@ export function preparationReady(s: State) {
   );
 }
 export function isPreparationAction(a: string): a is PreparationAction {
-  return /^prep:(medicine|sect|wander):(prepare|careful|bold|orbit|origin|trial)$/.test(a);
+  return /^prep:(medicine|sect|wander):(prepare|careful|bold|orbit|origin|trial|invite)$/.test(a);
 }
 function preparationRequirementError(s: State, a: PreparationAction) {
   const [, route, step] = a.split(":") as [string, PreparationRoute, string];
   const q = s.qiJourney;
   if (q.gates >= 2 || q.essence) return "当前材料已取得，不再需要准备路线";
-  if (s.adventure.step !== "done" || s.qi < (q.gates ? 240 : 120))
-    return `先完成寻人历练，并修至 ${q.gates ? 240 : 120} 修为`;
+  const minimum = preparationMinimum(s, route);
+  if (s.adventure.step !== "done" || s.qi < minimum)
+    return `先完成寻人历练，并修至 ${minimum} 修为`;
   const progress = q.preparations[q.gates]![route];
   if (progress === 3) return "此番历练已成";
   if (step === "prepare") {
@@ -123,14 +157,16 @@ function preparationRequirementError(s: State, a: PreparationAction) {
         ? "强破需要灵石 8，伤势将增加 1"
         : "";
   }
+  if (step === "invite" && !returnInvitation(s, route)) return "此时没有这封邀约";
   if (progress !== 2) return "先完成整备与沿途选择";
   if (!s.journey.main) return "先装配主修功法";
   if (s.injury >= 3) return "先养伤至 2 以下";
   return "";
 }
 export function preparationQuote(s: State, a: PreparationAction) {
-  const [, route, step] = a.split(":");
-  const cost: ResourceAmounts = step === "orbit" ? { ...orbitPath(s)?.cost } : {};
+  const [, route, step] = a.split(":") as [string, PreparationRoute, string];
+  const cost: ResourceAmounts = step === "invite" ? { ...returnInvitation(s, route)?.cost } :
+    step === "orbit" ? { ...orbitPath(s)?.cost } : {};
   if (step === "prepare") {
     if (route === "medicine") cost.herbs = 2;
     if (route === "sect") cost.contribution = 2;
@@ -186,9 +222,13 @@ export function settlePreparation(s: State, a: PreparationAction) {
             : "你耗灵石 8 强破禁制，伤势 +1。";
     q.last += "前方尚有阻拦，须亲自闯过；也可先回山休整。";
   } else {
-    q.valleyTrial = route === "medicine" && q.gates === 1 ? { observed: 0, lured: false } : null;
+    const invitation = step === "invite" ? returnInvitation(s, route) : undefined;
+    if (invitation && route === "wander") q.people.smith = true;
+    q.valleyTrial = route === "medicine" && q.gates === 1
+      ? { observed: invitation ? 1 : 0, lured: !!invitation } : null;
     q.trial = route;
-    q.trialProgress = 0;
+    const lesson = shrinePractice(s);
+    q.trialProgress = invitation?.progress ?? (lesson?.route === route ? 1 : 0);
     q.route =
       route === "medicine"
         ? "medicine"
@@ -198,7 +238,7 @@ export function settlePreparation(s: State, a: PreparationAction) {
             ? "sword"
             : "medicine";
     q.node = 1;
-    q.last = `${preparationRoutes[route].name}：最后一场须由你独自应对。失败可恢复后重试，不必重做已完成的准备。`;
+    q.last = invitation?.arrival ?? (lesson?.route === route ? lesson.opening : `${preparationRoutes[route].name}：最后一场须由你独自应对。失败可恢复后重试，不必重做已完成的准备。`);
   }
   return true;
 }

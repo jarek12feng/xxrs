@@ -1,3 +1,4 @@
+import { escortRoute } from "./escort-route";
 import { rememberWin } from "../field-signs/shadow-record";
 import { roadPractice } from "../qi-cultivation/road-insight";
 import { isChainArt, startRealmBattle } from "../combat";
@@ -23,7 +24,7 @@ export interface Expedition {
   effect: "none" | "guard" | "strike" | "discern" | "hurt" | "win" | "loss";
 }
 export type ExpeditionAction =
-  "accept" | "enter" | "withdraw" | "studyArray" | "healArray" | ArrayRelicAction | Move;
+  "accept" | "enter" | "withdraw" | "studyArray" | "healArray" | "followCart" | ArrayRelicAction | Move;
 export const freshExpedition = (): Expedition => ({
   accepted: false,
   cleared: 0,
@@ -63,11 +64,12 @@ export function expeditionError(s: State, a: ExpeditionAction): string {
   if (s.injury >= 3) return "伤势过重，先静养至 2 以下";
   if (q.cleared === 1) {
     const approach = arrayApproachFor(a);
-    if (!approach && !["studyArray", "healArray"].includes(a)) return "先决定怎样取出药签";
+    if (!approach && !["studyArray", "healArray", "followCart"].includes(a)) return "先决定怎样取出药签";
     if (approach) {
       const error = arrayRelicError(s, approach);
       if (error) return error;
     }
+    if (a === "followCart" && !escortRoute(s)) return "须有整根篓绳和护根之法，或曾带回成株救治渡口伤者";
     if (a === "studyArray" && (s.sense < 6 || s.study < 2))
       return "需要神识 6、心得 2；可回洞府凝神、研读";
     if (a === "healArray" && s.herbs < 4)
@@ -127,7 +129,9 @@ export function runExpedition(
           s.herbs -= arrayApproaches[approach].herbs;
           q.arrayApproach = approach;
         }
+        const cart = a === "followCart" && escortRoute(s);
         complete(s);
+        if (cart) q.last = cart.result + q.last;
       } else {
         q.duel = { ...startRealmBattle(s, readiness(s).hp, e.hp, e.realm) };
         if (q.cleared === 0) q.cargo = "tied";

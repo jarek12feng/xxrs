@@ -10,7 +10,7 @@ import { goldenAuctionRoute, travelSpeeds } from './geography';
 import { explorationError, places, type State, type Intent } from "../world";
 import { adventureOptions } from "../adventure";
 import { mistError } from "../mist";
-import { qiError, qiQuote } from "../qi-journey/rules";
+import { qiQuote } from "../qi-journey/rules";
 import { qiSites } from "../qi-journey/content";
 import { roadError, roadScenes } from "../road";
 import { goldenQuote } from "../golden-core/rules";
@@ -19,6 +19,7 @@ import { conclaveQuote } from "../conclave/rules";
 import { contestError } from "../sect-contest/rules";
 import { expeditionError } from "../expedition/rules";
 import { encounters } from "../expedition/content";
+import { returnInvitation } from "../qi-journey/invitation";
 import { preparationRoutes, type PreparationRoute } from "../qi-journey/preparation";
 import { passageIntent } from "./passage";
 import { nascentStoryRoute } from "./nascent-route";
@@ -181,12 +182,16 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
     if (!back) route.note = "筹备一月，抵达才扣补给。若中途赴约，回来须重新筹备。";
     return route;
   }
-  if (intent.type==='qiJourney' && (/^prep:(medicine|sect|wander):trial$/.test(intent.action) || (intent.action==='withdraw' && s.qiJourney.trial))) {
+  if (intent.type==='qiJourney' && (/^prep:(medicine|sect|wander):(trial|invite)$/.test(intent.action) || (intent.action==='withdraw' && s.qiJourney.trial))) {
     const back=intent.action==='withdraw';
     const route=(back?s.qiJourney.trial:intent.action.split(':')[1]) as PreparationRoute;
-    return pair('qi','听松历练 · '+preparationRoutes[route].name,back?'site':'home',back?'home':'site',
+    const quote = qiQuote(s, intent.action);
+    const trip = pair('qi','听松历练 · '+preparationRoutes[route].name,back?'site':'home',back?'home':'site',
       back?[preparationRoutes[route].name,'听松山居']:['听松山居',preparationRoutes[route].name],route==='wander'?300:120,
-      {error:qiError(s,intent.action),months:back?0:1});
+      {error:quote.error,months:quote.months, ...quote.settlement.cost});
+    const invitation = intent.action.endsWith(":invite") && returnInvitation(s, route);
+    if (invitation) trip.note = `与${invitation.speaker}约好${invitation.name}。${invitation.advantage}。抵达才付物资，撤退后再约须重付。`;
+    return trip;
   }
   if (intent.type === "adventure") {
     const from = storyLocation(s, "opening"),

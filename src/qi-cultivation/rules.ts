@@ -1,3 +1,4 @@
+import { escortSeal } from "./escort-seal";
 import { pullThread, sealKnot } from "./pouch-knot";
 import { shoulderCurrent } from "./road-insight";
 import { middleArt } from "./first-breath";
@@ -15,7 +16,7 @@ import {
 import { practiceFailed, type Undertaking } from "./state";
 import { rootTarget, tendRoots } from "./herb";
 export type CultivationAction =
-  `cultivation:${"heat" | "coolFire" | "extract" | "blend" | "condense" | "warm" | "cool" | "bind" | "shelter" | "detour" | "rope" | "restore" | "omit" | "annotate" | "begin" | "relic" | "herb" | "herbs" | "watch" | "copy" | "circulate" | "channelCurrent" | "pullLeft" | "pullRight" | "spread" | "ease" | "brace" | "harvest" | "wash" | "discern" | "treat" | "escort" | "compare" | "rush" | "withdraw"}`;
+  `cultivation:${"heat" | "coolFire" | "extract" | "blend" | "condense" | "warm" | "cool" | "bind" | "shelter" | "detour" | "rope" | "restore" | "omit" | "annotate" | "begin" | "relic" | "herb" | "herbs" | "watch" | "copy" | "circulate" | "channelCurrent" | "escortSeal" | "pullLeft" | "pullRight" | "spread" | "ease" | "brace" | "harvest" | "wash" | "discern" | "treat" | "escort" | "compare" | "rush" | "withdraw"}`;
 const ids = [
   "heat",
   "coolFire",
@@ -39,6 +40,7 @@ const ids = [
   "copy",
   "circulate",
   "channelCurrent",
+  "escortSeal",
   "pullLeft",
   "pullRight",
   "spread",
@@ -124,7 +126,7 @@ export function cultivationQuote(s: State, a: CultivationAction) {
     const allowed: Record<Undertaking, string[]> = {
       alchemy: ["heat", "coolFire", "extract", "blend", "condense"],
       circulation: ["channelCurrent", "circulate", "spread", "ease"],
-      relic: ["circulate", "spread", "ease", "wash", "pullLeft", "pullRight"],
+      relic: ["circulate", "spread", "ease", "wash", "escortSeal", "pullLeft", "pullRight"],
       herb: ["brace", "harvest", "wash", "discern"],
       herbs: ["warm", "cool", "bind"],
       watch: ["shelter", "detour", "rope"],
@@ -132,6 +134,7 @@ export function cultivationQuote(s: State, a: CultivationAction) {
     };
     if (!allowed[w.kind].includes(k)) error ||= "此处不能这样做";
     if ((k === "pullLeft" || k === "pullRight") && !sealKnot(s)) error ||= "匣角无可循的线结";
+    if (k === "escortSeal") error ||= escortSeal(s)?.error ?? "交纹间找不到青嶂的水势";
     if (k === "channelCurrent")
       error ||= shoulderCurrent(s)?.error ?? "此时引不出青嶂的水势";
     if (k === "wash" && (w.kind === "herb" || w.kind === "relic")) {
@@ -225,6 +228,13 @@ export function runCultivation(
     const result = pullThread(s, k);
     if (!result) return input;
     text = result;
+  } else if (k === "escortSeal") {
+    const plan = escortSeal(s);
+    if (!plan || plan.error) return input;
+    w.progress = plan.progress;
+    w.pressure = plan.pressure;
+    w.vigor = plan.vigor;
+    text = plan.result;
   } else if (k === "channelCurrent") {
     const current = shoulderCurrent(s);
     if (!current || current.error) return input;
@@ -292,7 +302,7 @@ export function runCultivation(
         "筑基丹炼成。玉髓芝主药与辅药已凝为一枚丹，入炉的材料不会返还；叩关仍须圆满、稳固根基与无伤经脉。";
     } else if (w.kind === "relic") {
       p.relic = true;
-      text =
+      text = (k === "escortSeal" ? text : "") +
         "六重封纹逐一熄灭，丹匣完好打开。匣里躺着一枚筑基丹，匣底的丹方和内府图也完好无损。";
     } else if (w.kind === "circulation") {
       p.middle = true;

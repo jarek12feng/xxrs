@@ -899,10 +899,11 @@ onBeforeUnmount(() => {
   inset: 19px 160px auto auto;
   min-height: 28px;
   padding: 2px 6px;
-  background: transparent;
-  color: #f1d598;
-  font-size: 13px;
-  border: none;
+  background: #294c40;
+  color: #ffe5a5;
+  font-size: 14px;
+  border: 1px solid #ba9b63;
+  border-radius: 6px;
 }
 .conversation-dock:has(.page-actions) .conversation-name { margin-right: 220px; }
 .conversation-dock:has(.page-actions) .npc-speech :deep(.spoken-controls) { right: 242px; }

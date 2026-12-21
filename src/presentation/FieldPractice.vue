@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { type Intent, type State, actionError, techniques } from "../core";
+import { hasSeal } from "../turning-point/borrow";
+import { swordFlow } from "../progression/cultivation";
 import { sharedRoot } from "../progression/root-harvest";
 import { tideForecast } from "../progression/confluence";
 import { currentPractice } from "../progression/field-practice";
@@ -16,11 +18,24 @@ const props = defineProps<{ game: State; busy: boolean; plan?: number }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const hire = ref(false);
 const q = computed(() => currentPractice(props.game, hire.value));
+const windowText = computed(() => {
+  const offer = q.value!;
+  const now = props.game.month;
+  if (offer.p.elapsed) return "途中暂歇";
+  if (now > offer.lastStart || (offer.ready ?? 0) > offer.deadline) return "准备已来不及";
+  if (offer.months) {
+    const wait = offer.lastStart - now;
+    return (wait ? "最迟 " + time(wait) + " 后开始" : "本月须开始") +
+      ({ spring: "采药", blade: "磨剑", breath: "调息" }[offer.p.form]);
+  }
+  return offer.deadline === now ? "仅此月" : "余 " + time(offer.deadline - now);
+});
 const closing = computed(
   () =>
     !!q.value &&
-    !q.value.p.elapsed &&
-    props.game.month + (props.plan ?? 0) > q.value.deadline,
+    !q.value.p.elapsed && props.game.month <= q.value.lastStart &&
+    (q.value.ready ?? 0) <= q.value.deadline &&
+    props.game.month + (props.plan ?? 0) > q.value.sitUntil,
 );
 const open = ref(false),
   confirm = ref(false);
@@ -31,6 +46,15 @@ watch(
     hire.value = false;
   },
 );
+const heading = ref<HTMLButtonElement>();
+defineExpose({
+  reveal() {
+    open.value = true;
+    confirm.value = false;
+    heading.value?.focus({ preventScroll: true });
+    heading.value?.scrollIntoView({ block: "start" });
+  },
+});
 const tides = computed(() => tideForecast(props.game, hire.value));
 const watchLeft = computed(() => remainingWatch(props.game));
 function span(months: number | null) {
@@ -51,9 +75,10 @@ const ledger = computed(() => {
   const ordinary = tides.value
     ? (tides.value.seek ?? s.limit - s.age) - offer.cost
     : monthsAtCurrentRate(s, missing - offer.gathered);
+  const after = swordFlow(s) ? { ...s, qi: s.qi + offer.gain } : s;
   const saving =
     monthsAtCurrentRate(s, missing) -
-    monthsAtCurrentRate(s, missing - offer.gain);
+    monthsAtCurrentRate(after, missing - offer.gain);
   const array = spiritArray(s);
   const fast = monthsAtCurrentRate(s, missing - offer.gathered, array.bonus);
   const danger = remaining <= ordinary + 240;
@@ -88,6 +113,7 @@ const prepare = computed(() => {
 </script>
 <template>
   <section v-if="q" class="field-practice">
+    <small v-if="swordFlow(game) && (q.expired || q.p.choice)">截流手 · 修为 300 前，听松剑经吐纳增效七成半。</small>
     <small v-if="q.expired"
       >{{ q.path.name }} · 已错过，无法再借此修行或追索</small
     >
@@ -110,7 +136,7 @@ const prepare = computed(() => {
     }}</small>
     <template v-if="!q.expired && !q.p.choice">
       <button
-        class="field-open"
+        ref="heading" class="field-open"
         :aria-expanded="open"
         @click="
           open = !open;
@@ -118,17 +144,13 @@ const prepare = computed(() => {
         "
       >
         {{ q.path.name }} · {{ techniques[q.p.form].name }} ·
-        {{
-          q.p.elapsed
-            ? "途中暂歇"
-            : q.deadline === game.month
-              ? "仅此月"
-              : "余 " + time(q.deadline - game.month)
-        }}
-        {{ open ? "收起" : "查看取舍"
-        }}<span v-if="closing" class="warn"> · 此次闭关会错过</span>
+        {{ open ? "收起" : "查看取舍" }}
+        <small class="timing">{{ windowText }}<span v-if="closing" class="warn"> · 此次闭关会错过</span></small>
       </button>
+      <small v-if="swordFlow(game)">截流手 · 修为 300 前，听松剑经吐纳增效七成半。开阵加成另计。</small>
       <div v-if="open" class="field-ledger">
+        <p v-if="!game.realm && game.qiJourney.sealUse" class="warn">回流已入借岁阵，仍可追索泉心。</p>
+        <p v-else-if="hasSeal(game)" class="warn">收功会耗尽回流，借岁阵随之失效。也可启阵后下泉护脉。</p>
         <p v-if="q.months">
           {{
             q.p.form === "spring"
@@ -136,7 +158,7 @@ const prepare = computed(() => {
                 time(q.path.ripen) +
                 "。其间可修行或外出。"
               : q.p.form === "blade"
-                ? "磨剑后仅三个月可用。长闭关会错过剑鸣。"
+                ? "磨剑后至多留三个月。宜短修，听到剑鸣就收功。"
                 : "劳作与灵阵行功可合计，满六月即能收功。"
           }}
         </p>
@@ -165,13 +187,11 @@ const prepare = computed(() => {
         </button>
         <p
           v-if="
-            q.p.form === 'spring' &&
-            !q.p.elapsed &&
-            (q.ready ?? game.month + q.months + q.path.ripen) > q.deadline
+            !q.p.elapsed && (game.month > q.lastStart || (q.ready ?? 0) > q.deadline)
           "
           class="warn"
         >
-          已等不及药熟，勿为此再采药。
+          {{ q.p.form === 'spring' ? '已等不及药熟，勿为此再采药。' : '余下时日已不足以备齐所需。' }}
         </p>
         <template v-else-if="q.months">
           <button
@@ -209,7 +229,7 @@ const prepare = computed(() => {
           </button>
         </template>
         <p v-else-if="q.blocked">{{ q.blocked }}</p>
-        <template v-if="!q.p.elapsed">
+        <template v-if="!q.p.elapsed && (game.realm || !game.qiJourney.sealUse)">
           <p>
             <template v-if="q.root?.picked">活根已入丹，收功只能取余息。</template>
             <template v-else-if="q.root && game.daoLineage?.practice?.last !== 6">收功会耗用活根，后期灵田入丹少得 {{sharedRoot}} 婴元。追索可留根，卖药不受影响。</template>
@@ -342,6 +362,11 @@ const prepare = computed(() => {
   width: 100%;
   color: #ffe6ac;
   font-weight: 600;
+}
+.field-open .timing {
+  display: block;
+  color: #d2e6d7;
+  font-size: 14px;
 }
 .field-ledger {
   display: grid;

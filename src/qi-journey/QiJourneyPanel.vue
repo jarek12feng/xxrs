@@ -4,6 +4,7 @@ import FieldSign from "../field-signs/FieldSign.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import PaintedSceneTargets from "../scene2d/PaintedSceneTargets.vue";
 import WoodenArrow from "../presentation/WoodenArrow.vue";
+import { heardAfterGuard } from "./origin-tactics";
 import { learnedSign } from "./vault-trail";
 import VaultRetry from "./VaultRetry.vue";
 import { qiReturnFeedback } from "./return-feedback";
@@ -33,10 +34,11 @@ import { springSurvey } from "./spring-survey";
 import BreathStoneScene from "./BreathStoneScene.vue";
 import { stoneVisit } from "./breath-stone";
 import { floodPassage } from "./high-water";
-import { vaultPassages, passagePlan, type Passage } from "./passage";
+import { practicePassages, vaultPassages, passagePlan, type Passage } from "./passage";
 import PreparationField from "./PreparationField.vue";
 import { usePreparationField } from "./usePreparationField";
-import { preparationReady, qiTrialObjective, qiTrialTarget } from "./preparation";
+import { returnInvitation } from "./invitation";
+import { firstPreparationMinimum, invitedRoute, preparationReady, qiTrialObjective, qiTrialTarget } from "./preparation";
 import QiPeoplePanel from "./QiPeoplePanel.vue";
 import { oldFriendAt, qiPeople } from "./people";
 import QiPreparationPanel from "./QiPreparationPanel.vue";
@@ -51,7 +53,7 @@ import { computed, ref, watch } from "vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import type { State, Intent } from "../core";
 import { inFirstSpringExpedition, qiArts, qiGoal, qiError, qiEnemy, qiPower, qiEnemyTell } from "./rules";
-import { qiExpectedMove, qiTacticalCue } from "./tactics";
+import { qiExpectedMove, qiTacticalCue, springOpening } from "./tactics";
 import MarketWares from './MarketWares.vue';
 import { useSceneScore } from "../presentation/scene-score";
 import { caravanVisit, springCord } from "./caravan";
@@ -93,7 +95,11 @@ const { frame: closingBattle, field: battleField, finishing: battleFinishing, he
 const visibleQ = computed(() => (closingBattle.value?.game ?? battleField.value ?? props.game).qiJourney);
 const battleResult = computed(() => battleFinishing.value || !!battleField.value);
 const site = computed(() => qiSites[q.value.gates]);
-const preparationThreshold = computed(() => site.value?.qi ?? qiSites[0].qi);
+const invitation = computed(() => {
+  const route = invitedRoute(props.game);
+  return route && returnInvitation(props.game, route);
+});
+const preparationThreshold = computed(() => firstPreparationMinimum(props.game));
 const prepared = computed(() => preparationReady(props.game));
 // Preparation trials occur on their own route, before entering the promotion site.
 const location = computed(() => {
@@ -179,10 +185,10 @@ const passages = computed(() => {
     available.unshift("meridian");
   }
   if (q.value.gates === 1 && q.value.breathStone) available.unshift("stoneBreath");
-  return available.map((action) => ({
+  return [...practicePassages, ...available].map((action) => ({
     action,
     ...passagePlan(props.game, action, maxVigor),
-  }));
+  })).filter((option, i) => i >= practicePassages.length || !option.error);
 });
 const active = ref("");
 const openOrders = ref(false);
@@ -228,11 +234,15 @@ function select(id:string) {
     if(!props.busy && !props.game.pending && props.game.status==='alive' && !q.value.duel)active.value=id;
   },id==='caravan'?35:id==='supplies'?19:id==='scout'?74:id==='smith'?85:id==='journey' && q.value.essence?49:undefined);
 }
-function inspectSite(site:"prepare"|"caravan") {
+function inspectSite(site:"prepare"|"caravan"|"journey") {
   if (props.busy || props.game.pending || q.value.node || q.value.cultivation.work || qiNarrativeActive(props.game)) return;
   narrativeOpen.value = false;
   atSpring.value = undefined;
   atStone.value = false;
+  if (site === "journey") {
+    if (q.value.essence) select("journey");
+    return;
+  }
   active.value = site;
 }
 defineExpose({ inspectSite });
@@ -272,7 +282,7 @@ const eddy = computed(() => bridgeEddy(props.game));
 const flag = computed(() => race.value ? race.value.name+"在等你 · 余"+race.value.remaining+"月" : eddy.value ? "渡工招手" : flagNotice(props.game));
 const hotspots = computed(() => q.value.duel ? [] : q.value.node ? [crossing.value] : [
   q.value.essence ? { id:"journey", label:"晋升灵材", actorControl:true, x:49, y:68 } : mountainRoad.value,
-  { id: "prepare", label: "山道与历练", x: 49, y: 81 },
+  { id: "prepare", label: "山道与历练", status: invitation.value && invitation.value.speaker + "有约", x: 49, y: 81 },
   { id: "supplies", hitArea: {x:19,y:68,width:12,height:38}, kind:"person" as const, label: "坊市摊位", speaker: "坊市掌柜", foot:{x:19,y:87}, speechTurns: [purchaseReply.value || merchantGreeting.value], x: 19, y: 72 },
   { id: "narrative", label: props.game.journey.branch === "none" ? "药坪与药窟 · 求学引荐" : "药坪与药窟", x: 48, y: 65 },
   ...(visit.value ? [{ id:"caravan", x:36, y:78, label:(visit.value.road === "repair" ? "涧桥断索" : visit.value.title) + " · 山下委托", status:stone.value && !stone.value.lesson ? stone.value.title : springReturn.value ? "郁青在找你" : visit.value.clock }] : []),
@@ -317,21 +327,24 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
       <SpringWeir v-if="q.node === 2 && firstSpring && !battleResult && q.cultivation.middle" :game="game" :busy="busy" :active="active" @inspect="active=''; world?.approach(paintedRoute?.floorPoint(39,65) ?? {x:39,y:65}, undefined,51)" @choose="act" />
       </template>
       <div v-if="canHarvest && !tacticsOpen" class="harvest-bar">
-        <span class="spring-opening">{{ valleyObservation(game) }}</span>
+        <span class="spring-opening">{{ q.duel && !q.duel.turn && q.valleyTrial?.lured ? q.last : valleyObservation(game) }}</span>
         <button :disabled="locked('valley:harvest')" @click="act('valley:harvest')">沿缝取草 <small>一合 · 承伤 {{ valleyExchange(game, 'valley:harvest').incoming }}</small></button>
         <button @click="tacticsOpen = true">查看战术与撤退</button>
       </div>
       <CombatBar :opportunity="opportunity" @decide="decide" :auto-battle="autoBattle" :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="(familiar ? '旧招 · ' : '') + qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :last-exchange="firstSpring && (q.duel.turn || q.node === 3) ? q.last : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" :retreat-label="retreatLabel" @move="combatMove" @retreat="act('withdraw')">
         <template #forecast>
-          <p v-if="firstSpring">{{ q.duel.effect === 'discern'
+          <p v-if="heardAfterGuard(game)">听风 · 余音未散，本合可看清各招得失。</p>
+          <p v-else-if="springOpening(game) === 'holdBreath'">听流蓄息 · 真身已现，本合可看清各招得失。</p>
+          <p v-else-if="firstSpring">{{ q.duel.effect === 'discern'
             ? (q.duel.turn ? '来势已明，本合可细算气势消长。' : '浅滩水清，青蟒的起落看得分明。')
             : '先估出招后的余力。凝神辨影后，下一合看得更清。' }}</p>
           <p v-if="familiar">你记得这一式。本合可细算气势消长，守势护甲额外 +3。</p>
-          <p v-else-if="q.gates === 1 && q.node === 3">{{ q.duel.effect === 'discern'
+          <p v-else-if="q.gates === 1 && q.node === 3 && !heardAfterGuard(game)">{{ q.duel.effect === 'discern'
             ? '阵路已明，本合可细算气势消长。' : '留意石甲开合。辨影后，下一合可看清气势消长。' }}</p>
           <p v-if="swordHint">{{ swordHint }}</p>
         </template>
         <template #result>
+          <small v-if="q.trial && !q.duel.turn && q.trialProgress" role="status">{{ q.last }}</small>
           <p v-if="herbTrialFeedback" class="herb-trial-feedback" role="status">{{ herbTrialFeedback }}</p>
           <small v-if="q.valleyTrial && q.duel.turn && (q.duel.effect === 'none' || q.duel.effect === 'strike')" role="status">{{ q.last.split('。')[0] }}。</small>
           <QiLessonFeedback v-if="!herbTrial" :game="game" />
@@ -442,7 +455,7 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
     <QiVaultEntry v-else-if="active === 'journey' && q.gates === 1 && !q.node"
       :game="game" :busy="busy" @enter="act" @act="emit('act',$event)" @cultivate="emit('facilities')"
       @equip="emit('act', { type: 'equip', technique: $event })"
-      @prepare="select('prepare')" @cave="openNarrative(true)" />
+      :invitation="invitation?.speaker" @prepare="select('prepare')" @cave="openNarrative(true)" />
     <button v-if="q.node && !(q.node === 2 && firstSpring && active === 'journey')" :disabled="busy" @click="act('withdraw')">
       {{ firstSpring ? retreatLabel : '撤回山下 · 保留修为，已用补给不退' }}
     </button>

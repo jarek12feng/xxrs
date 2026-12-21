@@ -11,6 +11,7 @@ import { pactSparAtInn, pactSparUnlocked } from "./sparring";
 import PracticeSign from "./PracticeSign.vue";
 import HeChongSparActor from "./HeChongSparActor.vue";
 import type { TravelDestination } from "../wayfaring/routes";
+import { isFlowArt, isFlowMove } from "./flow-arts";
 import { flowCue, pactDestinationError } from "./revision";
 import PaintedSceneTargets from "../scene2d/PaintedSceneTargets.vue";
 import FieldWritingTable from "../scene2d/FieldWritingTable.vue";
@@ -102,7 +103,7 @@ watch(() => props.game.secretPact, (now, before) => {
     closingTrial.value = before.trial;
   }
   if (now.hazard && now.hazard.turn !== before.hazard.turn + 1) return;
-  if (action !== "guardFlow" && action !== "readFlow" && action !== "breakFlow") return;
+  if (!action || !isFlowMove(action)) return;
   const pushed = now.settled || (now.sparred && !before.sparred) ||
     now.trial !== before.trial || !!now.hazard && now.hazard.progress > before.hazard.progress;
   const pose = pushed ? (action === "breakFlow" ? "attack" : "guard") : "hurt";
@@ -308,6 +309,7 @@ const shownActions = computed(() => view.value.actions.filter(option =>
         <button
           v-for="option in shownActions"
           :key="option.action"
+          :class="{ 'pact-art': isFlowArt(option.action) }"
           :disabled="busy || !option.available"
           @click="act(option.action)"
         >
@@ -493,6 +495,7 @@ small {
 @media(prefers-reduced-motion:reduce){.gate-flow .trail{animation:none}}
 .crossing .pact-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .crossing .pact-actions button{padding:7px 10px}
+.pact-actions button.pact-art{grid-column:1/-1;flex-basis:100%;border-color:#c8a76a}
 @media(min-width:901px){
   .secret-pact .narrative-stage.crossing.compact-inspector :deep(.narrative-inspector.battle-inspector){
     top:auto;

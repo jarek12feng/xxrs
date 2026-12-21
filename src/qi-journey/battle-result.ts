@@ -86,6 +86,6 @@ export function qiBattleNext(before: State, after: State, outcome: 'win' | 'loss
   }
   if (current.node === 2) return `上前查看「${qiCrossingLabels[1]}」，再决定怎么过阵。`;
   if (current.essence && current.vaultFind === "readSeal") return "已从暗室带出借岁阵图。灵石启阵须留好失灵阵枢。炼化晶髓后，打开洞府案上的阵图。";
-  if (current.essence && current.vaultFind === "cutPin") return "习得截流手。遇上需要守绳的同伴，预先钉牢阵脚便能隔空截剑。回山炼化凝元晶髓。";
+  if (current.essence && current.vaultFind === "cutPin") return "习得截流手。遇上需要守绳的同伴，预先钉牢阵脚便能隔空截剑。回山炼化凝元晶髓。通过宗门护送考校并主修、研修听松剑经，修为 300 前吐纳增效七成半。";
   if (current.essence) return `回到山下的「晋升灵材」，查看炼化${site.material}的条件。`;
 }

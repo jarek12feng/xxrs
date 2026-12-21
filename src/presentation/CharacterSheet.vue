@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { canKeepSeal, sealPrice, sealResult, sealYears, sealTarget } from "../turning-point/borrow";
 import GearPower from "../feedback/GearPower.vue";
 import { computed } from "vue";
 import { aptitudes, relics, techniques, type Intent, type State } from "../core";
@@ -50,7 +51,7 @@ const emit = defineEmits<{ act: [intent: Intent]; open: [panel: "skills" | "inve
     <div class="identity">
       <HeroPortrait :gender="game.social.gender" :realm="game.realm" :age="game.age" />
       <div>
-        <strong>{{ game.name }}</strong> {{ realmStageLabel(game) }} · {{ aptitudes[game.aptitude].name }} · {{ origins[game.path].name }}
+        <strong>{{ game.name }}</strong> {{ hasCultivationKit(game) ? realmStageLabel(game) : '药乡来客' }} · {{ aptitudes[game.aptitude].name }} · 少时所长「{{ origins[game.path].name }}」
         <CultivationStatus v-if="hasCultivationKit(game)" :game="game" />
       </div>
       <div class="lifetime">
@@ -81,10 +82,11 @@ const emit = defineEmits<{ act: [intent: Intent]; open: [panel: "skills" | "inve
       <p v-if="game.qiJourney.springFind === 'liftRoot'">淬脉泉护住赤须参，寿限延长十五年。</p>
       <p v-if="game.qiJourney.springFind === 'traceEcho'">分流法可辨内府暗门。有效神识达 12，或悟性达 8 且心得达 3，便可同时牵绳救人与截剑。</p>
       <p v-if="game.qiJourney.springFind === 'stoneKey'">泉底取出的钟纹石钥，可在守台傀儡举臂时嵌入暗门。</p>
-      <p v-if="game.qiJourney.vaultFind === 'cutPin'">截流手能截断贺崇的剑诀。若预先备下阵钉，还可同时救人。</p>
+      <p v-if="game.qiJourney.vaultFind === 'cutPin'">截流手能截断贺崇的剑诀。若预先备下阵钉，还可同时救人。通过宗门护送考校并主修、研修听松剑经，凝元后至修为 300 前，吐纳增效七成半。</p>
       <template v-if="game.qiJourney.vaultFind === 'readSeal'">
         <p v-if="game.qiJourney.sealUse">借岁阵图已燃尽，{{ game.qiJourney.sealUse === 'seal:years' ? '折寿十二年' : '耗去失灵阵枢和九十六枚灵石' }}。</p>
-        <p v-else-if="!game.realm && game.qi < 320">炼化凝元晶髓后，在洞府启阵。{{ game.qiJourney.people.core ? "用失灵阵枢与九十六枚灵石，或折寿十二年" : "阵枢已交出，须折寿十二年" }}，一月修至 320。</p>
+        <p v-else-if="game.fieldPractice?.qi?.choice === 'retreat'">泉底回流已化入修为，阵图失效。</p>
+        <p v-else-if="canKeepSeal(game)">凝元后可在洞府启阵。<template v-if="game.qiJourney.people.core">用失灵阵枢与 {{ sealPrice }} 灵石换 {{ sealResult(game, "seal:stones") - game.qi }} 修为，或</template>折寿 {{ sealYears }} 年换 {{ sealResult(game, "seal:years") - game.qi }} 修为，一月最多至 {{ sealTarget }}。与泉底收功二选一。</p>
         <p v-else>修为已过借岁阵所能助益之处。</p>
       </template>
       <p v-if="game.secretPact.savedYe">照玄遗府，叶照与你各执归绳一端，合力走过逆流。</p>

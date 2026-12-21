@@ -1,3 +1,4 @@
+import { qiRouteCount, repeatedPractice, type PreparationRoute } from "./preparation";
 import { stoneLessons } from "./breath-stone";
 import { bellActions, bellMove, bellPlan, isBellAction } from "./vault-bell";
 import { floodPassage } from "./high-water";
@@ -10,7 +11,8 @@ import { hasEquippedRelic } from "../equipment";
 import type { State } from "../world";
 export const vaultPassages = ["herbs", "ward", "relic", "sense", "meridian", "force"] as const;
 export const springPaths = ["cutWater", "drawRoots", "holdBreath", "readEddy", "mossStep", "baitSnake", "rootBridge"] as const;
-export const passageIds = [...vaultPassages, ...springPaths, "stoneBreath", "escortStep", "caravanCord", ...weirActions, ...bellActions] as const;
+export const practicePassages = ["findSpring", "escortRush", "followCircuit"] as const;
+export const passageIds = [...practicePassages, ...vaultPassages, ...springPaths, "stoneBreath", "escortStep", "caravanCord", ...weirActions, ...bellActions] as const;
 export type Passage = (typeof passageIds)[number];
 export const passageHerbs = 3;
 export function passagePlan(s: State, action: Passage, maxVigor: number) {
@@ -21,7 +23,15 @@ export function passagePlan(s: State, action: Passage, maxVigor: number) {
   const cord = springCord(s);
   const stone = action === "stoneBreath" && s.qiJourney.breathStone
     ? stoneLessons[s.qiJourney.breathStone.action] : undefined;
+  const practiced = (route: PreparationRoute, label: string, recovery: number, lead = 0) => ({
+    label, cost: repeatedPractice[route], recovery, lead, injury: 0, herbs: 0, ward: 0,
+    error: s.qiJourney.gates === 1 && !s.qiJourney.trial && qiRouteCount(s, route) === 2
+      ? "" : "须在淬脉、凝元两次历练中走通此路",
+  });
   const options = {
+    findSpring: practiced("medicine", "药谷 · 引泉缠臂", maxVigor),
+    escortRush: practiced("sect", "护送 · 抢步破甲", 0, 18),
+    followCircuit: practiced("wander", "勘阵 · 循回声", 16),
     stoneBreath: {
       label: stone?.label ?? "听息行气", cost: stone?.cost ?? "",
       recovery: stone?.recovery ?? 0, lead: stone?.lead ?? 0,
@@ -47,17 +57,17 @@ export function passagePlan(s: State, action: Passage, maxVigor: number) {
       error: step && !s.qiJourney.trial ? "" : "尚未与巩砚试成这步",
     },
     cutWater: {
-      label: "截水断浪", cost: "先削势 16，不回气", lead: 16,
+      label: "截水断浪", cost: "先削势 16，不回气。首合破绽反击截住蛇首，连剑追斩须硬接扫尾", lead: 16,
       recovery: 0, injury: 0, herbs: 0, ward: 0,
       error: spring && s.journey.main === "blade" && trained ? "" : "须贯通小周天，主修熟练听松剑经",
     },
     drawRoots: {
-      label: "引根汲露", cost: "灵草 1，借岸边活根回气",
+      label: "引根汲露", cost: "灵草 1，回气至多 22。首合守势借根挡袭，不再耗草",
       recovery: 22, injury: 0, herbs: 1, ward: 0,
       error: !spring || s.journey.main !== "spring" || !trained ? "须贯通小周天，主修熟练长春诀" : s.herbs < 1 ? "需要一株灵草引根" : "",
     },
     holdBreath: {
-      label: "听流蓄息", cost: "借回水蓄势，首合可发气刃",
+      label: "听流蓄息", cost: "听清真身，首合可细算招式，发气刃打断暗袭",
       recovery: 8, injury: 0, herbs: 0, ward: 0,
       error: spring && s.journey.main === "breath" && trained ? "" : "须贯通小周天，主修熟练归元息",
     },
@@ -133,9 +143,9 @@ export function passagePlan(s: State, action: Passage, maxVigor: number) {
   return {
     ...p, injuryAfter,
     lead: "lead" in p ? p.lead ?? 0 : 0,
-    braced: stone?.effect === "guard" || action === "holdBreath" || bell === "guard",
-    discerned: stone?.effect === "discern" || action === "readEddy" || bell === "discern",
-    struck: stone?.effect === "strike" || isWeirAction(action) || bell === "strike",
+    braced: action === "findSpring" || stone?.effect === "guard" || action === "holdBreath" || action === "drawRoots" || bell === "guard",
+    discerned: action === "followCircuit" || stone?.effect === "discern" || action === "readEddy" || bell === "discern",
+    struck: action === "escortRush" || stone?.effect === "strike" || isWeirAction(action) || action === "cutWater" || bell === "strike",
     vigor: Math.max(1, Math.min(nextMax, s.qiJourney.vigor + p.recovery)),
   };
 }
