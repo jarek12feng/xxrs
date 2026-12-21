@@ -23,7 +23,7 @@ import {
   settlePassage,
   type Passage,
 } from "./passage";
-import { medicineOpening, qiExpectedMove, qiTacticalCue, qiBeat } from "./tactics";
+import { medicineOpening, qiExpectedMove, qiTacticalCue, qiBeat, springOpening, springIntercept } from "./tactics";
 import { qiOriginTactic } from "./origin-tactics";
 import { runWorkshop, workshopQuote } from "../workshop/rules";
 import { springSurvey } from "./spring-survey";
@@ -35,6 +35,8 @@ import {
   preparationQuote,
   settlePreparation,
   preparationReady,
+  firstPreparationMinimum,
+  familiarPractice,
   preparationEnemy,
   qiTrialTarget,
   completePreparation,
@@ -65,7 +67,7 @@ export function qiGoal(s: State) {
   if(!q.cultivation.middle)return s.qi<119 ? "积累灵息、研习主修功法，为贯通小周天作准备。" : "灵息已满，经脉尚窄。回洞府行功，尝试贯通小周天。";
   if (qiNarrativeActive(s)) return qiNarrativeGoal(s);
   if (q.trial)
-    return `${preparationRoutes[q.trial].name}：独自闯过此关，再往秘境取材。`;
+    return `${preparationRoutes[q.trial].name}：闯过此关，再往秘境取材。`;
   if (q.node)
     return `${qiSites[q.gates]!.name}：${q.node === 2 ? "穿过险地，保留气势迎战守关者。" : "留意敌人的动作，检验你的准备。"}`;
   if (q.essence)
@@ -73,6 +75,9 @@ export function qiGoal(s: State) {
   if (q.gates === 2)
     return "经脉与凝元已稳，当前目标是筹备筑基。须修至圆满、备好筑基丹，固本至根基12并养好伤势，再择时叩关。";
   if (q.gates === 1) {
+    const practice = familiarPractice(s);
+    if (practice && s.story.stage === "waiting" && s.month < s.story.deadline)
+      return `离开府还有 ${s.story.deadline - s.month} 个月。可先走${preparationRoutes[practice].name}，入府仍需修为 240 和内府图。`;
     const vault = vaultPreparation(s);
     if (q.vaultTrail && vault.ready) return "凝元晶髓仍在台上。可循旧痕回去，或重闯巡廊。";
     const next = vault.qiMissing
@@ -102,6 +107,8 @@ function qiRequirementError(s: State, a: QiAction): string {
     return "先处理眼前之事或结束交锋";
   if(qiNarrativeActive(s)) return "先结束药窟或青嶂支路行程";
   if (a === "withdraw") return q.node ? "" : "当前没有外出历练";
+  if (a === "pluckByRoot")
+    return q.node === 2 && !q.duel ? passagePlan(s, "drawRoots", qiPower(s).hp).error : "须在淬脉泉的回水边牵根";
   if (isQiChoice(a)) return offerAt(s, a)?.error ?? "时机已过";
   if (isValleyAction(a)) return valleyActionError(s, a);
   if (q.duel)
@@ -177,8 +184,8 @@ export function qiQuote(s: State, a: QiAction): { error: string; months: number;
   if (isPersonAction(a)) return { ...personQuote(s, a), error };
   if (isPreparationAction(a)) return { ...preparationQuote(s, a), error };
   if (isRoadAction(a)) return { ...roadQuote(s, a), error };
-  if (s.qiJourney.node === 2 && passageIds.includes(a as Passage)) {
-    const p = passagePlan(s, a as Passage, qiPower(s).hp);
+  if (s.qiJourney.node === 2 && (a === "pluckByRoot" || passageIds.includes(a as Passage))) {
+    const p = passagePlan(s, a === "pluckByRoot" ? "drawRoots" : a as Passage, qiPower(s).hp);
     return { error, months: 0, settlement: { cost: { herbs: p.herbs, ward: p.ward }, reward: {} } };
   }
   if (a === "buy:healing" || a === "buy:sword" || a === "buy:vial") {
@@ -303,10 +310,11 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
   if (tactic) adjustments.push(tactic.adjustment);
   const context=art ? qiArtContext(s) : null;
   const stopped = interruption(q.duel);
+  const intercepted = springIntercept(s, move, art);
   const preview = tacticalPreview(s, {
-    interrupted: stopped,
+    interrupted: stopped || intercepted,
     move: move,
-    useHerbs: art || !tactic?.reserveHerbs ? undefined : false,
+    useHerbs: !art && (intercepted || tactic?.reserveHerbs) ? false : undefined,
     art: art && context ? {id:art,context} : undefined,
     encounter: { ...e, responses, coreOpen: beat?.coreOpen },
     battle: q.duel,
@@ -326,7 +334,7 @@ export function qiEnemyTell(s: State) {
   const stopped = interruption(d);
   if (stopped) return stopped;
   if (s.qiJourney.valleyTrial?.lured) return valleyObservation(s);
-  if (s.qiJourney.node === 3 && !s.qiJourney.gates && !d.turn && d.effect === "guard")
+  if (springOpening(s) === "holdBreath")
     return medicineOpening(s, e.identity)
       ? "药气引得青蟒偏头，颈下鳞缝已露。你在回水里蓄的气刃也已成形。"
       : "回水里蓄的气刃已经成形。蛇影一分为二，水下只有一道白线直通真身。";
@@ -511,6 +519,11 @@ export function runQiJourney(
         q.last += input.qiJourney.valleyTrial ? springReturn.loss : "败退，伤势 +1。静养后可筹备重试；修为与已炼化成果保留。";
       }
     }
+  } else if (a === "pluckByRoot") {
+    if (settlePassage(s, "drawRoots", qiPower(s).hp).error) return input;
+    q.node = 0;
+    q.essence = true;
+    q.last = "你把灵草按进岸泥，细根沿石缝勾回一株凝露草。青蟒仍盘在潭底，守着那两道水光。";
   } else if (q.node === 2) {
     const p = settlePassage(s, a as Passage, qiPower(s).hp);
     if (p.error) return input;
@@ -527,7 +540,7 @@ export function runQiJourney(
     const rootGain = s.foundation > foundation ? `根基 +${s.foundation - foundation}。` : '';
     q.last =
       q.gates === 1
-        ? `凝露草药力入脉，后期瓶颈已开。${rootGain}修至 240 可着手凝元历练。遇上内府逆流，可凭淬脉行气穿过。`
+        ? `凝露草药力入脉，后期瓶颈已开。${rootGain}修至 ${firstPreparationMinimum(s)} 可着手凝元历练，入府须修为 240 和内府图。遇上内府逆流，可凭淬脉行气穿过。`
         : `凝元晶髓炼入气海，圆满瓶颈已开。${rootGain}积累到 360 修为后，可持筑基丹叩关。`;
     if (q.gates === 2 && s.social.gender === "male") {
       q.originRoad = { at: s.month };

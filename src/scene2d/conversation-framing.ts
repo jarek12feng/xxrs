@@ -1,13 +1,6 @@
 import { ref, watch, type Ref } from "vue";
 
-/** A split chapter field can be much narrower than its centred dialogue.
- * Measure the actor in that field, keeping the camera independent of the HUD. */
-export function useConversationFraming(
-  world: Ref<HTMLElement | undefined>,
-  panel: Ref<HTMLElement | undefined>,
-  actions: Readonly<Ref<HTMLElement | null>>,
-  actorId: () => string | undefined,
-) {
+export function useActionPages(actions: Readonly<Ref<HTMLElement | null>>) {
   const overflow = ref(false);
   const atEnd = ref(false);
   function readScroll() {
@@ -19,6 +12,18 @@ export function useConversationFraming(
     const list = actions.value;
     if (list) list.scrollTop = atEnd.value ? 0 : list.scrollTop + Math.max(40, list.clientHeight - 36);
   }
+  return { overflow, atEnd, readScroll, scroll };
+}
+
+/** A split chapter field can be much narrower than its centred dialogue.
+ * Measure the actor in that field, keeping the camera independent of the HUD. */
+export function useConversationFraming(
+  world: Ref<HTMLElement | undefined>,
+  panel: Ref<HTMLElement | undefined>,
+  actions: Readonly<Ref<HTMLElement | null>>,
+  actorId: () => string | undefined,
+) {
+  const { overflow, atEnd, readScroll, scroll } = useActionPages(actions);
   watch([world, panel, actions, actorId], ([field, dock, list, id], _, clean) => {
     overflow.value = false;
     if (!field || !dock || !id) return;

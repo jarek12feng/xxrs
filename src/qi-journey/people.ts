@@ -1,3 +1,4 @@
+import { returnInvitation } from "./invitation";
 import { qiReturnFeedback } from "./return-feedback";
 import { quoteSettlement, settleResources, type ResourceSettlement } from "../economy";
 import { grantTechnique } from "../techniques";
@@ -166,6 +167,8 @@ export function settlePerson(s: State, a: PersonAction) {
 }
 function personSpeechTurns(s: State, who: keyof typeof qiPeople): string[] {
   const p = s.qiJourney.people;
+  const invitation = returnInvitation(s, who === "scout" ? "medicine" : "wander");
+  if (p[who] && invitation) return [invitation.speech];
   if (who === "scout") {
     if (!p.scout) return [s.realm ? "前辈，您往檐下站站，别蹭湿了衣裳。我叫许照岚，刚从泉谷回来。" : "呀，别蹭湿了衣裳！我刚从泉谷回来，篓底还滴着水呢。我叫许照岚。"];
     if (p.scoutReward !== "none")
@@ -174,6 +177,8 @@ function personSpeechTurns(s: State, who: keyof typeof qiPeople): string[] {
         : "你带回的蜕够裁两双护袖。谷里攀石好用，我也给自己留一双。"];
     if (p.scales)
       return ["是泉边那张旧蜕。你竟带了整张回来！来，摊开看看。这一边最软，做护袖正好。"];
+    if (!s.realm && s.qiJourney.preparations[1]?.medicine === 3)
+      return ["这药篓都湿透了，根上那团泥倒还在。来，你给我比划比划，青蟒回头时，你把手藏哪儿了？"];
     if (s.recognition.deeds.some(d => d.tier === 2))
       return ["听说你如今也带人走远路了。我头一回领人下谷，出谷才发觉自己一路攥着篓绳。"];
     if (s.realm === 1)
@@ -195,6 +200,8 @@ function personSpeechTurns(s: State, who: keyof typeof qiPeople): string[] {
       : "亏你把它整个带回来了。我拆过好几枚碎的，正想看看齐整的时候是怎么咬住的。"];
   if (s.recognition.deeds.some(d => d.tier === 2))
     return ["带一队人出山，得费多少钉子啊。你们用的搭扣松不松？拿来我瞧瞧。"];
+  if (!s.realm && s.qiJourney.preparations[1]?.wander === 3)
+    return ["铜卫那只胳膊又垂下来了。下回我试新傀儡，你来挑毛病，成不成？"];
   if (s.realm === 1)
     return ["哟，筑基了！我这手上全是油，劳你自己斟茶。给我也满上，咱俩碰一盏。"];
   if (s.recognition.deeds.some(d => d.tier === 0))

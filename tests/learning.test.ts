@@ -149,3 +149,17 @@ it.each(["spring", "vial"] as const)("keeps %s compensation claimable if the wal
   expect(n.stones).toBe(s.stones + (choice === "spring" ? 20 : 12));
   expect(send(n, { type: "learning", choice }, "claim-again")).toBe(n);
 });
+
+it("识草入道后能自行采药，不必兼修长春诀，也不会凭空习剑", () => {
+  for (const path of ["wood", "sword"] as const) {
+    const s = send(rescued(path), { type: "learning", choice: "breath" });
+    expect(canTrain(s)).toBe(false);
+    const n = send(s, { type: "advance", activity: "gather", months: 1 });
+    if (path === "sword") expect(n).toBe(s);
+    else {
+      expect(n.herbs).toBeGreaterThan(s.herbs);
+      expect(n.journey.known).toEqual(["breath"]);
+      expect(validState(n)).toBe(true);
+    }
+  }
+});

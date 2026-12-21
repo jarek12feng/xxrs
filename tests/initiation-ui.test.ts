@@ -85,6 +85,12 @@ it('shows identity and motivation before rescue, with no bag, manuals, sect or c
  expect(document.querySelector('.conversation-actions')?.textContent).toContain('一同上山');
  expect(save).toHaveBeenCalledTimes(savesBeforeReplies);
  expect(vi.mocked(save).mock.calls.at(-1)?.[0].adventure.clue).toBe(true);
+ await click('识草 · 揉叶');
+ expect(vi.mocked(save).mock.calls.at(-1)?.[0].adventure).toMatchObject({ready:true,method:'medicine',step:'ferry'});
+ expect(document.querySelector('.feedback-layer')).toBeNull();
+ await click('一同上山');
+ expect(vi.mocked(save).mock.calls.at(-1)?.[0].adventure).toMatchObject({ready:true,method:'medicine',step:'apothecary'});
+ expect(document.querySelector('.scene-objective')?.textContent).toContain('草籽');
 });
 it.each(['sect','independent'])('unlocks earned kit through the %s scene and only displays sect entrance for members',async route=>{
  await mount(rescued());
@@ -202,4 +208,25 @@ it('keeps Ji Heng present at admission and on the first night-watch roster',asyn
  expect(watch.compareDocumentPosition(button('回山受录内门')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
  await click('守护夜路');
  expect(document.body.textContent).toContain('听松夜路');
+});
+
+it('读档后查灯灰仍可凭山岳之骨救人，未调查时阵门不提供此法', async()=>{
+ let s=createGame('初来','sword',42,'sturdy','male');
+ for(const action of ['entry:unload','entry:steady','origin:kin'] as const)
+   s=dispatch(s,{type:'qiJourney',action,id:'test-'+s.seen.length});
+ for(const action of ['inspect','packAtFerry','depart','depart','shortcut'] as const)
+   s=dispatch(s,{type:'adventure',action,id:'test-'+s.seen.length});
+ await mount(s);
+ expect(document.querySelector('.scene-objective')?.textContent).toContain('山岳之骨');
+ await click('崩裂的阵门');
+ expect(document.querySelector('.object-actions')?.textContent??'').not.toContain('伏肩劲');
+ document.querySelector<HTMLButtonElement>('[data-object="mortar"]')!.click();
+ await flush();
+ await click('借灯斜照石缝');
+ await click('崩裂的阵门');
+ expect(button('以伏肩劲').textContent).toContain('根基 +2');
+ expect(button('以伏肩劲').textContent).toContain('药谷护篓');
+ await click('以伏肩劲');
+ expect(vi.mocked(save).mock.calls.at(-1)?.[0].adventure).toMatchObject({step:'home',method:'ward'});
+ expect(document.querySelector('.settled-response')?.textContent).toContain('沉肩');
 });

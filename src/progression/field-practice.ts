@@ -128,6 +128,11 @@ export function currentPractice(s: State, hire = false) {
         : s.mastery >= 12
           ? "cultivate"
           : "train";
+  // A long sit can itself start the three-month sword window. For the
+  // herb bed, leave room for both gathering and ripening before it closes.
+  const lastStart = deadline - months - (p.form === "spring" && months ? path.ripen : 0);
+  const sitUntil = activity === "cultivate" && months
+    ? Math.min(deadline, s.month + months + 3) : lastStart;
   const blocked =
     activityInterruption(s) ||
     (s.ascension || s.rift?.phase === "active"
@@ -151,13 +156,17 @@ export function currentPractice(s: State, hire = false) {
     ready,
     deadline,
     expired,
+    lastStart,
+    sitUntil,
     gain,
     swordBonus, sword, root,
     gathered,
     price,
     cost,
     blocked,
-    retreatError: error || (p.elapsed ? "已动身" : !gain ? "已到瓶颈" : ""),
+    retreatError: error ||
+      (key === "qi" && s.qiJourney.sealUse ? "回流已入借岁阵，仍可追索泉心" : "") ||
+      (p.elapsed ? "已动身" : !gain ? "已到瓶颈" : ""),
     seekError:
       error ||
       (hire && (!price || p.elapsed || s.stones < price)

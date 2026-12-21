@@ -929,3 +929,26 @@ it("药队谢礼装配落档后，玩家能当场重试旧敌，不另行扣月�
   expect(equipped.seed).toBe(gift.seed);
   expect(save).toHaveBeenCalledTimes(2);
 });
+
+it.each(["refine", "practice", "later", "invitation"] as const)("洞府直达山下 %s，只打开现场，不代替玩家花费或推进", async mode => {
+  const s = dispatch(home(), { id: "go-home", type: "adventure", action: mode === "practice" || mode === "later" ? "takeHerbs" : "return" });
+  s.qiJourney.essence = mode === "refine";
+  s.qiJourney.gates = mode === "refine" ? 0 : 1;
+  s.qiJourney.preparations[0]!.medicine = 3;
+  s.qiJourney.cultivation.middle = true;
+  s.story.stage = mode === "later" ? "resolved" : "waiting";
+  s.qi = 180;
+  await mount(s);
+  button("洞府修行").click();
+  await flush();
+  const saves = vi.mocked(save).mock.calls.length;
+  button({
+    refine: "去山下炼化凝露草",
+    practice: "赴约前 · 药谷修行",
+    later: "凝元历练 · 药谷修行",
+    invitation: "许照岚邀你 · 双岸引蟒",
+  }[mode]).click();
+  await flush();
+  expect(document.querySelector(mode === "refine" ? '[aria-label="炼化凝露草"]' : '[aria-label="晋升成长路线"]')).not.toBeNull();
+  expect(save).toHaveBeenCalledTimes(saves);
+});

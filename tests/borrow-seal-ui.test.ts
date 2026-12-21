@@ -40,9 +40,10 @@ it("看阵、换法、收图均不耗资源，重开不沿用上次确认，出�
   game.month = originDeadline(game.qiJourney.originRoad!) - 1;
   await visit(game, async ({ host, click, button, commands }) => {
     await click("借岁阵图");
-    expect(host.querySelector("dialog[open]")?.textContent).toContain("出阵当月就要动身");
+    expect(host.querySelector("dialog[open]")?.textContent).toContain("修为 245 → 269");
     expect(host.querySelector("dialog[open]")?.textContent).toContain("会错过药谷移根之约");
     await click("以灵石入阵");
+    expect(host.textContent).toContain("出阵后只靠清修仍会迟");
     expect(host.textContent).toContain("1 中品 → 4 下品");
     expect(host.textContent).toContain("尚缺 36 下品");
     expect(host.textContent).toContain("研修护身诀");
@@ -117,5 +118,19 @@ it("灵石不足和余寿不足均显示规则拒绝，阵图失效后不再提�
   await visit(game, async ({ button }) => {
     expect(button("借岁阵图")).toBeUndefined();
     expect(button("案上路引")).toBeDefined();
+  });
+});
+
+it("临近上限显示实际所得和折寿净差，即使赶上也不把赶路时间算成额外寿限", async () => {
+  const game = cave();
+  game.qi = 319;
+  game.month = originDeadline(game.qiJourney.originRoad!) - 1;
+  await visit(game, async ({ host, click }) => {
+    await click("借岁阵图");
+    await click("以寿元入阵");
+    const text = host.querySelector("dialog[open]")!.textContent;
+    expect(text).toContain("修为 319 → 320（+1）");
+    expect(text).toContain("届时余寿少");
+    expect(text).toContain("出阵当月就要动身");
   });
 });

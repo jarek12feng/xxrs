@@ -94,7 +94,7 @@ it("人物面板按境界列出已有主动招式、当前加成与下一档", a
   const qi = createCultivator("剑修", "sword");
   qi.sense = 12;
   const limited = await renderToString(createSSRApp(CharacterSheet, { game: qi, busy: false }));
-  expect(limited).toContain("青锋");
+  expect(limited).toContain("听风");
   expect(limited).toContain("有效神识至 15 再减 1");
   expect(limited).toContain("须先提升神识上限");
 });

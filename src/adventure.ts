@@ -1,3 +1,4 @@
+import { ferryCraft, rescueWay } from "./opening-combat/early-craft";
 import { startRescue, rescueTurn, validRescue, type RescueBattle } from "./opening-combat/rules";
 import type { CombatArt, Move } from "./combat";
 import { hasCultivationKit } from './initiation/rules';
@@ -35,7 +36,7 @@ export const freshAdventure = (old = false): Adventure => ({
 export type AdventureAction =
   | "confront" | "guard" | "strike" | "discern"
   | "enter"
-  | "inspect"
+  | "inspect" | "packAtFerry" | "rescueByClue"
   | "ask"
   | "depart"
   | "medicine"
@@ -143,6 +144,7 @@ export function adventureGoal(a: Adventure): string {
 }
 export function adventureOptions(
   a: Adventure,
+  game?: State,
 ): { action: AdventureAction; label: string }[] {
   if(a.rescue)return [{action:"guard",label:"稳住断门"},{action:"discern",label:"辨清阵流"},{action:"strike",label:"截断残纹"},{action:"retreat",label:"牵绳退回药庐"}];
   switch (a.step) {
@@ -152,6 +154,8 @@ export function adventureOptions(
       return [
         { action: "inspect", label: "检查药篓与布片 · 寻找线索" },
         { action: "ask", label: "询问陆迟 · 听他讲经过" },
+        ...(game?.social.gender === "male" && !game.realm && a.clue && !a.ready && a.method === "none"
+          ? [{action: "packAtFerry" as const, label: ferryCraft[game.path].offer}] : []),
         ...(a.clue
           ? [{ action: "depart" as const, label: "带着线索前往药庐" }]
           : []),
@@ -196,8 +200,10 @@ export function adventureOptions(
         ...(!a.ready && a.method === "none"
           ? [{ action: "traceBell" as const, label: "依石上三痕调息护体" }] : []),
       ];
-    case "shrine":
+    case "shrine": {
+      const way = game && rescueWay(game);
       return [
+        ...(way ? [{action: "rescueByClue" as const, label: way.label}] : []),
         ...(canRelayCord(a) ? [
           { action: "tighten" as const, label: "一把拉紧归绳，等他回力" },
           { action: "signal" as const, label: "轻扯两下归绳，随即松手" },
@@ -215,6 +221,7 @@ export function adventureOptions(
         },
         { action: "retreat", label: "带着情报回药庐准备" },
       ];
+    }
     case "home":
       return [
         { action: "return", label: rescueChoices.roots.title },
@@ -236,7 +243,7 @@ export function runAdventure(
     input.pending ||
     input.social.scene ||
     input.social.arena.duel ||
-    !adventureOptions(input.adventure).some((o) => o.action === action)
+    !adventureOptions(input.adventure, input).some((o) => o.action === action)
   )
     return input;
   const s = structuredClone(input),
@@ -262,6 +269,23 @@ export function runAdventure(
         "你揭开湿布，布上的青瘴粉便亮了一下。" + origins[s.path].clue +
         "篓底压着药工用来认归路的红绳。你摸到篓口的结，绳尾塞在里面，打结的人得从外头伸手进去。";
       break;
+    case "packAtFerry": {
+      const craft = ferryCraft[s.path];
+      a.method = craft.method;
+      a.ready = true;
+      a.result = craft.result;
+      break;
+    }
+    case "rescueByClue": {
+      const way = rescueWay(s);
+      if (!way) return input;
+      a.method = way.method;
+      a.ready = true;
+      a.step = "home";
+      a.attempts++;
+      a.result = way.result + "守祠妖修解下腕上的篓绳。绳尾朝里，正是渡口那个结。";
+      break;
+    }
     case "ask":
       a.result = ferryReply;
       break;

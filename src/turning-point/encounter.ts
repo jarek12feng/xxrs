@@ -47,10 +47,11 @@ export function capabilities(s: State) {
   const echo = s.qiJourney.springFind === "traceEcho";
   const stone = s.qiJourney.springFind === "stoneKey";
   const read = main === "breath" || insight || sense >= 10;
-  const key = stone || echo || read;
+  const studied = main !== "breath" && s.qiJourney.preparations?.[0]?.wander === 3 && s.qiJourney.preparations?.[1]?.wander === 3;
+  const key = stone || echo || read || studied;
   const divided = echo && (sense >= 12 || insight);
   const joint = divided || (s.qiJourney.vaultFind === "cutPin" && s.secretPact?.preparation === "anchor");
-  return { main, sense, insight, strong, blade, pry, echo, stone, read, key, divided, joint };
+  return { main, sense, insight, strong, blade, pry, echo, stone, read, key, studied, divided, joint };
 }
 
 // Only a settled exchange opens a window. Committing is a stance, not a second turn.
@@ -75,11 +76,11 @@ export function encounter(s: State): Opportunity | undefined {
     p.trial === "division" &&
     p.aggressor === "rival";
   if (!pact && (s.realm || q.node !== 3 || q.trial)) return;
-  const { main, sense, insight, strong, blade, pry, echo, stone, read, key, divided, joint } =
+  const { main, sense, insight, strong, blade, pry, echo, stone, read, key, studied, divided, joint } =
     capabilities(s);
   const cost = Math.ceil((d.maxHp ?? d.hp) / 4);
   const bone = strong ? "根骨 " + s.root : "";
-  const sword = main === "blade" ? "听松剑经" : s.path === "sword" ? "青锋听风" : "剑意 " + s.mastery;
+  const sword = main === "blade" ? "听松剑经" : s.path === "sword" ? "听风" : "剑意 " + s.mastery;
   const mind = insight ? "悟性 " + s.wisdom + " · 心得 " + s.study : "有效神识 " + sense;
   const reading = main === "breath" ? "归元息" : mind;
   const herb = main === "spring" ? "长春诀" : s.path === "wood" ? "识草" : "";
@@ -87,7 +88,7 @@ export function encounter(s: State): Opportunity | undefined {
     liftRoot: herb || bone,
     traceEcho: reading,
     stoneKey: bone || "剑意 " + s.mastery,
-    readSeal: stone ? "钟纹石钥" : echo ? "分流法" : reading,
+    readSeal: stone ? "钟纹石钥" : echo ? "分流法" : studied ? "两度勘阵" : reading,
     cutPin: blade ? sword : bone,
     saveYe: bone || (main === "spring" ? herb : p.preparation === "anchor" ? "备有阵钉" : ""),
     breakSword: q.vaultFind === "cutPin" ? "截流手" : blade ? sword : "",
@@ -189,16 +190,16 @@ export function encounter(s: State): Opportunity | undefined {
     offers: [
       offer(
         "readSeal",
-        stone ? "嵌入钟纹石钥" : echo ? "以分流法叩开暗门" : "循第三声钟拓阵",
-        "胜后带走借岁阵。凝元后耗阵枢与 96 灵石，或折寿十二年，一月修至 320。石臂仍会落下。",
+        stone ? "嵌入钟纹石钥" : echo ? "以分流法叩开暗门" : studied ? "循两座古阵的旧纹叩门" : "循第三声钟拓阵",
+        "凝元后可引泉底回流入借岁阵。耗阵枢与 96 灵石修为 +24，或折寿十二年 +30，最多至 320。石臂仍会落下。",
         "你沿暗门按下掌印。石粉落尽，一卷古阵图贴上掌心。",
         stone || echo || main === "breath" ? 0 : cost,
-        key ? "" : "需石钥、分流法、主修归元息、有效神识 10，或悟性 8 且心得 3",
+        key ? "" : "需石钥、分流法、两度勘阵、主修归元息、有效神识 10，或悟性 8 且心得 3",
       ),
       offer(
         "cutPin",
         blade ? "听隙截断铜销" : "以肩撞断铜销",
-        "打断重砸，封住两合攻势。胜后习得截流手，日后可借阵钉兼顾救人与截剑。暗门合拢。",
+        "打断重砸，封住两合攻势。胜后习得截流手，可借阵钉救人截剑。若通过宗门护送考校并研修听松剑经，凝元后至修为 300 前吐纳更快。暗门合拢。",
         "铜销应声飞出，石臂卡在半空。你顺势一扣，记下卸开关节的手法。",
         blade || strong ? 0 : cost,
       ),

@@ -5,10 +5,12 @@ import {
   crossroads,
   type CrossroadsCommand,
 } from "../progression/foundation-crossroads";
+import { letterFollowUp } from "../foundation-journey/letter-practice";
 import { techniques } from "../techniques/catalog";
 
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
+const errand = computed(() => letterFollowUp(props.game));
 const rows = computed(() => crossroads(props.game));
 const opened = ref<CrossroadsCommand["stage"]>();
 const scene = computed(() =>
@@ -22,8 +24,19 @@ watch(
 );
 </script>
 <template>
-  <section v-if="rows.length" class="crossroads" aria-label="洞府来信">
-    <div class="letters">
+  <section
+    v-if="rows.length || errand"
+    class="crossroads"
+    aria-label="洞府来信"
+  >
+    <p
+      v-if="errand && (!scene || errand.form !== scene.form)"
+      class="trace"
+      role="status"
+    >
+      {{ techniques[errand.form].name + "旧约" }} · {{ errand.text }}
+    </p>
+    <div v-if="rows.length" class="letters">
       <button
         v-for="row in rows"
         :key="row.stage"
@@ -36,7 +49,14 @@ watch(
     </div>
     <div v-if="scene" class="reply">
       <p>{{ scene.scene }}</p>
-      <small>{{ techniques[scene.form].name }} · 二择一，结丹前可再来</small>
+      <small
+        >{{ techniques[scene.form].name }} ·
+        每封信只能回一次，结丹前可暂缓</small
+      >
+      <small v-if="scene.follow" class="next"
+        >{{ scene.unlock ? "选「" + scene.unlock + "」后，" : ""
+        }}{{ scene.follow }}</small
+      >
       <button
         v-for="o in scene.options"
         :key="o.choice"
@@ -51,7 +71,9 @@ watch(
         "
       >
         {{ o.label
-        }}<small :class="{ blocked: o.error }">{{ o.error || o.detail }}</small>
+        }}<small :class="{ blocked: o.error }"
+          >{{ o.error ? o.error + " · " : "" }}{{ o.detail }}</small
+        >
       </button>
       <small v-if="scene.bonus">{{ scene.bonus }}</small>
     </div>
@@ -100,6 +122,15 @@ watch(
   display: block;
   color: #c2dccc;
   font-size: 13px;
+}
+.reply .next,
+.trace {
+  color: #ffdfa2;
+  border-left: 2px solid #b69b60;
+  padding-left: 8px;
+  margin: 0 0 4px;
+  line-height: 1.5;
+  font-size: 14px;
 }
 .reply .blocked {
   color: #ffc890;

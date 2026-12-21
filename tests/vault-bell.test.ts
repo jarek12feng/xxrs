@@ -403,3 +403,25 @@ it("另走正门时沿用旧招记忆，改走识阵后重试不再扣药草", (
   ).toMatchObject({ herbs: 0, stones: 10 });
   expect(act(left, "enter:ledge").herbs).toEqual(left.herbs);
 });
+
+it.each([
+  ["medicine", "findSpring", "guard"],
+  ["sect", "escortRush", "strike"],
+  ["wander", "followCircuit", "discern"],
+] as const)("走通两次%s后，内府逆流可带入专属起手，换路不冒领", (route, action, effect) => {
+  const s = structuredClone(banks.breath);
+  const [first, second] = s.qiJourney.preparations;
+  first![route] = 2;
+  second![route] = 3;
+  expect(qiQuote(s, action).error).toContain("两次历练");
+  expect(dispatch(s, { type: "qiJourney", action, id: "not-earned" })).toBe(s);
+  first![route] = 3;
+  s.qiJourney.vigor = 9;
+  const fight = act(s, action);
+  const d = fight.qiJourney.duel!;
+  expect(d.effect).toBe(effect);
+  expect(d.hp).toBe(route === "medicine" ? qiPower(s).hp : route === "wander" ? 25 : 9);
+  expect(d.maxEnemy! - d.enemy).toBe(route === "sect" ? 18 : 0);
+  expect(fight.month).toBe(s.month);
+  expect(fight).toEqual(migrateSave(JSON.parse(JSON.stringify(fight))));
+});

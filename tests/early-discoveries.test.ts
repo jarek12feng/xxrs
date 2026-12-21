@@ -9,6 +9,7 @@ import { qiEnemyTell, qiError, qiPower, qiPreview, qiQuote, type QiAction } from
 import { passagePlan } from "../src/qi-journey/passage";
 import { qiBattleForecast, springCrossingForecast } from "../src/qi-journey/battle-forecast";
 import { qiBattleNext } from "../src/qi-journey/battle-result";
+import { springOpening } from "../src/qi-journey/tactics";
 import { qiCombatOptions } from "../src/qi-journey/combat-options";
 
 function perform(s: State, action: QiAction) {
@@ -89,13 +90,34 @@ it.each([["blade","cutWater",16,0],["spring","drawRoots",0,1],["breath","holdBre
     expect(plan.error).toBe("");
     const forecast = springCrossingForecast(s, plan)!;
     expect(qiQuote(s, action).settlement.cost.herbs).toBe(herbs);
+    const ordinary = cold(perform(s, "readEddy"));
+    expect(ordinary.qiJourney.duel?.effect).toBe("discern");
+    expect(springOpening(ordinary)).toBeUndefined();
     const crossed = cold(perform(s, action));
+    expect(springOpening(crossed)).toBe(action);
     expect(crossed.herbs).toBe(s.herbs - herbs);
     expect(crossed.month).toBe(s.month);
-    expect(crossed.qiJourney.duel).toMatchObject({ enemy:100-lead, hp:plan.vigor, effect:plan.braced ? "guard":"none" });
-    const art = plan.braced ? "qiWave" : undefined;
+    expect(crossed.qiJourney.duel).toMatchObject({ enemy:100-lead, hp:plan.vigor, effect:main === "blade" ? "strike" : "guard" });
+    const actionMove = main === "spring" ? "guard" : main === "blade" ? "strike" : "discern";
+    const art = main === "breath" ? "qiWave" : undefined;
+    expect(forecast.incoming).toBe(0);
+    expect(forecast.herbs).toBe(0);
+    expect(qiCombatOptions(crossed).find(o => o.id === (art ?? actionMove))?.brief).toContain("免伤");
+    if (main === "blade") {
+      expect(qiEnemyTell(crossed)).toContain("横剑");
+      const chase = qiBattleForecast(crossed, "strike", "swordRush")!;
+      expect(chase.damage).toBeGreaterThan(forecast.damage);
+      expect(chase.incoming).toBeGreaterThan(0);
+    }
+    if (main === "breath") {
+      expect(qiCombatOptions(crossed).find(o => o.id === "qiWave")?.concealed).toBe(false);
+      expect(qiBattleForecast(crossed, "discern")!.incoming).toBeGreaterThan(0);
+    }
     if (art) expect(qiCombatOptions(crossed).some(o => o.id === art && !o.disabled && !o.category)).toBe(true);
-    const hit = dispatch(crossed, { type:"qiJourney", action:"discern", art, id:"first" });
+    const hit = dispatch(crossed, { type:"qiJourney", action:actionMove, art, id:"first" });
+    expect(hit.herbs).toBe(crossed.herbs);
+    expect(springOpening(cold(hit))).toBeUndefined();
+    expect(perform(hit,"pluckByRoot")).toBe(hit);
     expect(hit.qiJourney.duel).toMatchObject({enemy:forecast.battle.enemy, hp:forecast.battle.hp});
     expect(perform(crossed,action)).toBe(crossed);
     for (const other of ["holdBreath","drawRoots","cutWater"] as const)
@@ -168,4 +190,22 @@ it("石纹须配合古阵经历才能识阵，伏肩劲仅在岩獾扑来时触�
   expect(qiError({ ...s, herbs:1 }, "baitSnake")).toBeTruthy();
   s.qiJourney.gates = 1;
   expect(qiError(s, "mossStep")).toBeTruthy();
+});
+
+it("长春循根只能在回水处择一，取草离开不结算战果、不重入、不空手取药", () => {
+  const s = springRun(springStart("spring", "vial"), "read").steps.find(x => x.qiJourney.node === 2)!;
+  const take = (state: State) => perform(state, "pluckByRoot");
+  expect(qiQuote(s, "pluckByRoot")).toMatchObject({ months:0, error:"", settlement:{cost:{herbs:1}} });
+  for (const blocked of [{ ...s, herbs:0 }, perform(s,"drawRoots"), perform(s,"relic"),
+      {...s, qiJourney:{...s.qiJourney, gates:1}},
+      springRun(springStart("breath", "vial"), "read").steps.find(x => x.qiJourney.node === 2)!])
+    expect(take(blocked)).toBe(blocked);
+  const n = cold(take(s));
+  expect(take(cold(s))).toEqual(n);
+  expect(n.qiJourney).toMatchObject({essence:true, node:0, duel:null, people:{scales:false}});
+  expect(n.qiJourney.springFind).toBeUndefined();
+  expect(n.qiJourney.shadows).toEqual(s.qiJourney.shadows);
+  expect(n).toMatchObject({herbs:s.herbs - 1, stones:s.stones, foundation:s.foundation, month:s.month, seed:s.seed});
+  expect(take(n)).toBe(n);
+  expect(perform(n, "enter:medicine")).toBe(n);
 });

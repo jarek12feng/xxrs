@@ -127,6 +127,7 @@ export type QiAction =
   | "guard"
   | "strike"
   | "discern"
+  | "pluckByRoot"
   | "withdraw"
   | import("./passage").Passage
   | "refine"

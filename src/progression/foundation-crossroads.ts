@@ -1,3 +1,10 @@
+import {
+  fieldErrand,
+  letterFollowUp,
+  letterFulfilled,
+  letterPayoff,
+  letterLessons,
+} from "../foundation-journey/letter-practice";
 import type { State } from "../world";
 import {
   formatResourceAmount,
@@ -55,8 +62,8 @@ function opportunity(s: State, form: LineageForm, stage: Stage) {
           ? "药庄保住的根床又抽出新枝。药签上写着，分根可活两床。"
           : "药圃里两枝共根。药行来问，能否连根移走？"
         : rooted
-          ? "依沉井传承运气，窗下枯藤一夜返青。药行递来一张收条。"
-          : "窗下枯藤吐了新芽。药行来收第一茬。",
+          ? "药工来信：“沉井的枯藤竟在你手里发了芽！能留几根藤须，替药庄托一托松土么？药行也来收藤了。”"
+          : "药工来信：“药行要收新藤。若能留几根，药庄的根床就有救了。”",
       keep: late ? "留根入药" : "养藤煎药",
       months: 12,
       cost: { herbs: 4 },
@@ -77,11 +84,11 @@ function opportunity(s: State, form: LineageForm, stage: Stage) {
       title: late ? "逆水一剑" : "剑痕拓本",
       scene: late
         ? tested
-          ? "照玄逆流里那一剑，拓在纸上仍带水声。渡工送来一把缺口的旧剑。"
+          ? "渡工送来一把缺口的旧剑，剑身的旋痕，恰似你在照玄见过的逆流。"
           : "渡工送来一把缺口的旧剑，剑身上还留着水涡的旋痕。"
         : tested
-          ? "试法阵里留下的剑痕拓好了。门外的弟子正等着借阅。"
-          : "石壁上的剑痕拓好了一份。门外的弟子正等着借阅。",
+          ? "一名弟子寄来剑痕拓本：“您是怎么闯过试法阵的？我一遇乱流，剑尖就偏。肯教一招么？过雪线时，我替您挡风。”"
+          : "一名弟子寄来剑痕拓本：“想请您指点半招。过雪线时，容我与您合剑。”",
       keep: late ? "逆流磨剑" : "闭门拆剑",
       months: 3,
       cost: {},
@@ -90,7 +97,7 @@ function opportunity(s: State, form: LineageForm, stage: Stage) {
       share: late ? "授渡工破浪剑" : "给弟子讲剑",
       pay: 36,
       gift: s.journey.branch !== "none" ? { contribution: 8 } : { ward: 2 },
-      bonus: tested ? "重演旧战，修为可多得 20，计至瓶颈" : "",
+      bonus: tested ? "重演旧战，额外修为已计入上方，最多 20" : "",
       combined: 0,
     };
   }
@@ -102,8 +109,8 @@ function opportunity(s: State, form: LineageForm, stage: Stage) {
         ? "古道阵髓的纹路正好补齐回流阵。坊市在悬赏收图。"
         : "阵盘的流光正绕回原处，坊市的悬赏帖已送到山门。"
       : traced
-        ? "照着沉井传承重描，阵图的两端合拢了。坊市来求原图。"
-        : "一张聚气图摊在案头。坊市求购，阵盘也只差这一页。",
+        ? "渡工来信：“您把沉井那道回流接上了？图先别卖给坊市，古道还断着一头呢。”"
+        : "渡工来信：“坊市肯出钱买图，咱们出不起。能否先带来古道，接一接回流？”",
     keep: late ? "闭合回流阵" : "铺图开阵",
     months: 1,
     cost: { stones: wage * 9 },
@@ -120,14 +127,25 @@ function opportunity(s: State, form: LineageForm, stage: Stage) {
 function offer(
   s: State,
   stage: Stage,
+  form: LineageForm,
   route: ReturnType<typeof opportunity>,
   choice: Choice,
 ) {
   const keep = choice === "keep";
   const months = keep ? route.months : 6;
   const room = Math.max(0, foundationCap(s) - s.foundationJourney.cultivation);
-  const gain = Math.min(room, keep ? route.gain : route.combined);
-  const guard = !keep && stage === 400 && !s.goldenCore.guard;
+  const fulfilled = stage === 400 && letterFulfilled(s, form);
+  const guard =
+    stage === 400 &&
+    !s.goldenCore.guard &&
+    (!keep || (fulfilled && form === "spring"));
+  const extra =
+    fulfilled && keep && form === "blade"
+      ? 36
+      : fulfilled && !keep && form === "breath"
+        ? 48
+        : 0;
+  const gain = Math.min(room, (keep ? route.gain : route.combined) + extra);
   const cost: ResourceAmounts = keep ? route.cost : {};
   const reward: ResourceAmounts = keep
     ? route.extra
@@ -153,7 +171,7 @@ function offer(
     keep && !gain
       ? s.foundationJourney.cultivation === 600
         ? "修为已满"
-        : "突破瓶颈后可选，至多得修为 " + route.gain
+        : "突破瓶颈后可选，至多得修为 " + (route.gain + extra)
       : s.limit - s.age <= months
         ? "余寿不足"
         : quote.error;
@@ -168,6 +186,52 @@ function offer(
     error,
     detail: [formatLifeMonths(months), effects].filter(Boolean).join(" · "),
   };
+}
+
+function nextStep(s: State, form: LineageForm, stage: Stage) {
+  const lesson = letterLessons[form];
+  const field = s.foundationJourney.growth.routes[lesson.route];
+  const task = fieldErrand(s, form);
+  if (stage === 400) {
+    const early = s.foundationCrossroads?.[200];
+    if (early && early.form !== form) {
+      const other = letterFollowUp(s);
+      return other && !other.missed
+        ? "此信各主修共用。现在回信会放弃旧约的额外回报。"
+        : "";
+    }
+    if (
+      letterFulfilled(s, form) ||
+      (early && early.choice !== lesson.reply) ||
+      (form === "spring" && s.goldenCore.guard)
+    )
+      return "";
+    if (task.missed) return task.text;
+    const first = !early
+      ? "回前一封信" + (field.processed ? "" : "并处理主材")
+      : field.choice
+        ? "处理" + lesson.material
+        : task.text;
+    return `现在回信会错过加成。可先${first}，再${letterPayoff(s, form)}。`;
+  }
+  if (task.missed) return task.text;
+  if (s.foundationCrossroads?.[400])
+    return field.prepared
+      ? ""
+      : `到${lesson.site}选「${lesson.method}」可免备物资。后期回信已定。`;
+  return task.text + "。筑基后期" + letterPayoff(s, form) + "。";
+}
+
+// An old letter can be opened after the player has already visited the site.
+function earlierVisit(s: State, form: LineageForm) {
+  if (!s.foundationJourney.growth.routes[letterLessons[form].route].choice)
+    return;
+  return {
+    spring:
+      "药工随信夹来一片藤叶：“上回那床药已经记进册子了。您这边的新藤，可要交给药行？”",
+    blade: "一名弟子寄来剑痕拓本：“您在雪线见过那阵风。若要迎风出剑，脚该往哪儿落？”",
+    breath: "渡工捎来一张旧图：“您走过的那段古道，坊市正收图。原图还留着么？”",
+  }[form];
 }
 
 // The thresholds include the two hard caps. No month hook, deadline or pending event.
@@ -186,14 +250,30 @@ export function crossroads(s: State) {
         stage,
         form,
         title: route.title,
+        follow: nextStep(s, form, stage),
+        unlock:
+          stage === 200 && !fieldErrand(s, form).missed
+            ? letterLessons[form].reply === "keep"
+              ? route.keep
+              : route.share
+            : "",
         scene:
-          (s.foundationJourney.location === "ferry"
-            ? "渡头驿使递来一封信。"
-            : "") + route.scene,
-        bonus: route.bonus,
+          stage === 200
+            ? (earlierVisit(s, form) ?? route.scene)
+            : (s.foundationJourney.location === "ferry"
+                ? "渡头驿使递来一封信。"
+                : "") + route.scene,
+        bonus:
+          stage === 400 && letterFulfilled(s, form)
+            ? {
+                spring: "药庄根床尚在，留根也有凝丹护持，已有护持不叠加。",
+                blade: "闯过风口，磨剑额外修为已计入上方，最多 36。",
+                breath: "古道支点已通，交图兼得至多 48 修为，已计入上方。",
+              }[form]
+            : route.bonus,
         options: [
-          offer(s, stage, route, "keep"),
-          offer(s, stage, route, "share"),
+          offer(s, stage, form, route, "keep"),
+          offer(s, stage, form, route, "share"),
         ],
       };
     });

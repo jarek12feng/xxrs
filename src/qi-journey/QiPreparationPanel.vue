@@ -2,19 +2,26 @@
 import type { State, Intent } from "../core";
 import {
   preparationRoutes,
+  preparationIds,
+  preparationMinimum,
+  repeatedPractice,
   preparationReady,
   preparationTrialStep,
   qiRoutePower,
   type PreparationRoute,
   type PreparationAction,
 } from "./preparation";
+import { returnInvitation } from "./invitation";
+import { formatResourceAmount } from "../economy";
 import { qiError } from "./rules";
 import { computed } from "vue";
 import { orbitPath, orbitPrice } from "./orbit-path";
+import { shrinePractice } from "../opening-combat/early-craft";
 import { originPractice } from "../origin";
 
 const props = defineProps<{ game: State; busy: boolean }>();
 const path = computed(() => orbitPath(props.game));
+const shrine = computed(() => shrinePractice(props.game));
 const practice = computed(() => originPractice(props.game));
 const emit = defineEmits<{ act: [intent: Intent]; sect: []; focusRoute: [route: PreparationRoute] }>();
 const action = (r: PreparationRoute, s: string) =>
@@ -25,6 +32,18 @@ const choices = {
   wander: ["辨阵绕行 · 神识 8", "强破禁制 · 灵石 −8、伤势 +1"],
 } as const;
 const current = (g: State) => g.qiJourney.preparations[g.qiJourney.gates]!;
+const routes = computed(() => {
+  const s = props.game;
+  return preparationIds.map(key => {
+    const step = current(s)?.[key];
+    const invite = returnInvitation(s, key);
+    const cost = invite?.cost;
+    const price = cost?.herbs ? formatResourceAmount("herbs", cost.herbs)
+      : cost?.stones ? formatResourceAmount("stones", cost.stones) : "";
+    const priority = step === 1 || step === 2 ? 0 : invite || shrine.value?.route === key ? 1 : 2;
+    return { key, step, invite, price, priority, r: preparationRoutes[key] };
+  }).sort((a, b) => a.priority - b.priority);
+});
 const inProgress = computed(() => Object.values(current(props.game) ?? {}).some(value => value === 1 || value === 2));
 const chosen = (g: State) =>
   (["medicine", "sect", "wander"] as const)
@@ -65,38 +84,46 @@ function routeStatus(g: State, route: PreparationRoute) {
     aria-label="晋升成长路线"
     class="preparation"
   >
-    <h4>{{ game.qiJourney.gates ? "凝元" : "淬脉" }}准备 · 三条路线择一</h4>
+    <h4>{{ game.qiJourney.gates ? "凝元" : "淬脉" }}准备 · 走通一条即可</h4>
     <p v-if="game.qiJourney.gates === 0 && !inProgress">{{ preparationReady(game)
       ? '已取得入谷资格。可去泉口挑一种入谷办法。'
-      : '走通一条历练，就能去淬脉泉取凝露草。三条路练出的本领不同，都会带进入谷后的交锋。' }}</p>
+      : '历练后去淬脉泉取凝露草。三条路练出的本领不同，入谷后仍能用。' }}</p>
     <p v-else-if="game.qiJourney.gates !== 0">{{ preparationReady(game)
       ? '这一轮历练已走通。到内府路标核对丹方、内府图和入府行装。'
-      : '药谷、药队、古阵各有一道难关。走通一条，便满足入府的历练条件。' }}</p>
+      : '取到凝元晶髓前可再走别路。' }}</p>
     <slot name="entry" />
     <details
-      v-for="(r, key) in preparationRoutes"
+      v-for="{ r, key, step, invite, price } in routes"
       :key="key"
-      :open="
-        game.qiJourney.preparations[game.qiJourney.gates]![key] > 0 &&
-        game.qiJourney.preparations[game.qiJourney.gates]![key] < 3
-      "
+      :open="step === 1 || step === 2"
+      :class="{ invited: invite }"
     >
       <summary v-if="game.qiJourney.gates === 0" class="route-heading" @click="emit('focusRoute', key)">
         <strong>{{ r.name }} · {{ r.benefit }}</strong>
+        <small v-if="shrine?.route === key" class="orbit">{{ shrine.name }} · {{ shrine.benefit }}</small>
         <small>{{ routeStatus(game, key) }}<span v-if="path?.route === key" class="orbit"> · {{ path.name }}</span></small>
         <small v-if="practice?.route === key && current(game)[key] < 2" class="orbit">{{ practice.name }} · {{ practice.hint }}</small>
       </summary>
-      <summary v-else>
-        {{ r.name }} · {{ current(game)[key] }} / 3{{ current(game)[key] === 3 ? " · 已完成" : "" }}
-        <small>{{ r.benefit }}</small>
-        <small v-if="practice?.route === key && current(game)[key] < 2" class="orbit">{{ practice.name }} · {{ practice.hint }}</small>
+      <summary v-else class="route-heading">
+        <strong>{{ r.name }} · {{ step === 3 ? '已完成' : step + ' / 3' }}</strong>
+        <span v-if="invite" class="orbit"> · {{ invite.speaker }}邀你{{ invite.name }}</span>
+        <small>{{ r.benefit }}<template v-if="game.qi < preparationMinimum(game, key)"> · 修为 {{ preparationMinimum(game, key) }} 后可走</template><template v-else-if="step < 3"> · {{ routeStatus(game, key) }}</template></small>
       </summary>
-      <p v-if="game.qiJourney.gates || !current(game)[key] || current(game)[key] === 3">{{ current(game)[key] === 3 ? '这一程已经走过，所学会随你带往下一处险地。' : key === 'medicine' && game.qiJourney.gates ? '旧泉口被青蟒占住了。它循水寻味，药草却扎在泉眼石缝；不妨先看看水势。' : r.purpose }}</p>
+      <div v-if="invite" class="invitation">
+        <p>{{ invite.speaker }}来信　“{{ invite.speech }}”</p>
+        <small v-if="step < 2">先完成{{ step === 0 ? '整备和沿途选择' : '沿途选择' }}，实战时再决定是否赴约。</small>
+        <small v-if="step < 2">赴约另耗{{ price }} · {{ invite.advantage }}</small>
+        <button v-else class="join-trial" :disabled="busy || !!qiError(game, action(key, 'invite'))"
+          @click="emit('act', {type:'qiJourney', action:action(key, 'invite')})">
+          应约 · {{ invite.name }} · 一月 · 耗{{ price }}
+          <small>{{ qiError(game, action(key, 'invite')) || invite.advantage }}</small>
+        </button>
+      </div>
+      <p v-else-if="!step">{{ key === 'medicine' && game.qiJourney.gates ? '旧泉口被青蟒占住了。它循水寻味，药草却扎在泉眼石缝。' : r.purpose }}</p>
       <p v-if="current(game)[key] === 0" class="route-cost">
         {{ r.cost }}<span v-if="path?.route === key" class="orbit">整备后也可运转小周天，耗{{ orbitPrice(path) }}。</span>
       </p>
       <p v-if="game.qiJourney.gates === 0 && key === 'medicine' && current(game).medicine === 0">{{ r.reward }}入泉后，顺着妖兽起手守势可少承伤 2。</p>
-      <details v-else-if="game.qiJourney.gates !== 0 || key !== 'medicine'" class="route-reward"><summary>此行所得</summary><p>{{ key === 'medicine' ? '完成得灵草 4，气势上限永久 +6。' : r.reward }}</p></details>
       <p v-if="game.qiJourney.gates === 0 && key === 'medicine' && current(game).medicine > 0 && current(game).medicine < 3">已备护身药。现有灵草 {{ game.herbs }} 株、神识 {{ game.sense }}。</p>
       <button
         v-if="key === 'medicine' && !game.qiJourney.people.scout"
@@ -158,13 +185,20 @@ function routeStatus(g: State, route: PreparationRoute) {
           emit('act', { type: 'qiJourney', action: action(key, 'trial') })
         "
       >
-        {{ preparationTrialStep(game, key as PreparationRoute) }} · 一月<small>{{
+        {{ invite ? '独行 · ' : '' }}{{ preparationTrialStep(game, key) }} · 一月<small>{{
           qiError(game, action(key, "trial")) ||
           (game.qiJourney.gates === 0 && key === 'medicine'
             ? '护住药篓三次或击退灵貂。败退伤势 +1，已备之物仍在。'
             : '可撤退；败退只添伤势 +1，已备之物仍在')
         }}</small>
       </button>
+      <small v-if="step === 2 && invite">同一路只能完成一次。撤退可重试，赴约物资每次重付。</small>
+      <details v-if="game.qiJourney.gates || key !== 'medicine'" class="route-reward">
+        <summary>此行所得<template v-if="game.qiJourney.gates && game.qiJourney.preparations[0]?.[key] === 3"> · 内府熟路</template></summary>
+        <p>{{ key === 'medicine' ? '完成得灵草 4，气势上限永久 +6。' : r.reward }}</p>
+        <p v-if="key === 'sect' && game.social.gender === 'male'">通过一次护送考校，内府再学截流手，主修并研修听松剑经可在凝元后借剑势加快吐纳。</p>
+        <p v-if="game.qiJourney.gates && game.qiJourney.preparations[0]?.[key] === 3">再走此路 · {{ repeatedPractice[key] }}{{ key === 'wander' && game.social.gender === 'male' ? '，可叩暗门拓下借岁阵图' : '' }}</p>
+      </details>
     </details>
     <details class="route-history">
       <summary>已走的路与所学</summary>
@@ -188,13 +222,13 @@ function routeStatus(g: State, route: PreparationRoute) {
   padding: 10px 0;
   border-top: 1px solid #64745d;
 }
-.summary {
-  border-top: 1px solid #64745d;
-  padding-top: 8px;
-}
-.summary p {
-  margin: 6px 0;
-}
+.preparation h4, .preparation p { margin: 4px 0; }
+.preparation .invitation { border-left: 2px solid #d8af69; padding: 0 0 0 10px; margin: 6px 0; }
+.invitation p { color: #ffe7b4; }
+.invitation small, .preparation > details > small { line-height: 1.5; color: #e4dcca; }
+.preparation .join-trial { width: 100%; border-color: #d8af69; color: #ffdfa3; }
+.preparation .route-reward { padding: 4px 0; border: none; color: #dbcfaf; }
+.preparation .invited > summary strong { color: #ffeabc; }
 .preparation summary {
   cursor: pointer;
   line-height: 1.5;

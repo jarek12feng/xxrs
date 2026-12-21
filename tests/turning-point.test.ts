@@ -71,7 +71,7 @@ it("山岳取钥开启暗门，截销与取图互斥，预演和实战只免两�
   expect(road.qiJourney.vaultFind).toBe("cutPin");
   expect(act(road, "seal:years")).toBe(road);
 });
-it("同一条分流法路线可折寿赴约，或卖掉路引付阵钱；临终、缺钱、重复启阵均不结算", () => {
+it("同一条分流法路线可折寿赶路，或卖掉路引付阵钱；临终、缺钱、重复启阵均不结算", () => {
   const echo = act(advance(first(true), windowOpen), "traceEcho");
   const seal = act(advance(echo, windowOpen), "readSeal");
   const road = advance(seal, (s) => !!s.qiJourney.originRoad);
@@ -83,17 +83,20 @@ it("同一条分流法路线可折寿赴约，或卖掉路引付阵钱；临终�
   const years = act(poor, "seal:years");
   expect([years.month, years.qi, years.limit, years.stones]).toEqual([
     road.month + 1,
-    320,
+    road.qi + 30,
     road.limit - 144,
     26,
   ]);
   expect(act(years, "seal:years")).toBe(years);
-  expect(act(years, "road:root").qiJourney.originRoad?.outcome).toBe("root");
+  expect(act(years, "road:root")).toBe(years);
+  const close = act({ ...poor, qi: 310 }, "seal:years");
+  expect(close.qi).toBe(320);
+  expect(act(close, "road:root").qiJourney.originRoad?.outcome).toBe("root");
   const sold = act(poor, "road:cash");
   const stones = act(sold, "seal:stones");
   expect([stones.month, stones.qi, stones.limit, stones.stones]).toEqual([
     sold.month + 1,
-    320,
+    sold.qi + 24,
     sold.limit,
     2,
   ]);
@@ -109,4 +112,22 @@ it("同一条分流法路线可折寿赴约，或卖掉路引付阵钱；临终�
   expect(migrateSave(stones)).toEqual(stones);
   expect(migrateSave(years)).toEqual(years);
   expect(validState({ ...stones, qiJourney: { ...stones.qiJourney, vaultFind: "cutPin" } })).toBe(false);
+});
+
+it("两度勘阵能补上错过的内府暗门，拓图仍须放弃截流手", () => {
+  const spring = advance(first(false), windowOpen);
+  const vault = advance(act(spring, "liftRoot"), windowOpen);
+  expect(vault.qiJourney.preparations.map(p => p.wander)).toEqual([3, 3]);
+  const offer = encounter(vault)!.offers.find(o => o.id === "readSeal")!;
+  expect(offer).toMatchObject({source:"两度勘阵", error:""});
+  expect(offer.cost).toBe(Math.ceil(vault.qiJourney.duel!.maxHp! / 4));
+  const opened = act(vault,"readSeal");
+  expect(opened.qiJourney.duel!.choice).toBe("readSeal");
+  expect(act(migrateSave(opened),"cutPin")).toEqual(opened);
+  const other = structuredClone(vault);
+  other.qiJourney.preparations[1]!.wander = 2;
+  expect(act(other,"readSeal")).toBe(other);
+  const forged = structuredClone(opened);
+  forged.qiJourney.preparations[1]!.wander = 2;
+  expect(validState(forged)).toBe(false);
 });

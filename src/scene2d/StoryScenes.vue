@@ -96,7 +96,7 @@ async function returnToFoundation() {
 }
 const roadPanel = ref<InstanceType<typeof RoadPanel>>();
 const qiPanel = ref<InstanceType<typeof QiJourneyPanel>>();
-async function inspectQiSite(site:"prepare"|"caravan") {
+async function inspectQiSite(site:"prepare"|"caravan"|"journey") {
   choose("qi");
   await nextTick();
   qiPanel.value?.inspectSite(site);

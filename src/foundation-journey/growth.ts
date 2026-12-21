@@ -1,3 +1,4 @@
+import { letterLesson } from "./letter-practice";
 import { estateLift, liftedRootsResult } from "./estate-lift";
 import { originOffer } from "./origin-encounter";
 import { realmPrice } from "../economy/realm";
@@ -51,9 +52,13 @@ export function growthQuote(s: State, a: GrowthAction) {
     if(q.location!==r || q.ferry<4 || q.cultivation<200) error='完成离渡并修至筑基中期，到对应地点准备';
     if(a.kind==='routePrepare') {
       const road = originOffer(s, r, a.method);
-      if(p.prepared || (!road && !['supplies','service','relic','training','backflow','origin'].includes(a.method))) error='已完成准备，或准备方式无效';
-      if(r==='frontier' && Math.max(inspectEquipment(s, "sword").rank,inspectEquipment(s, "vial").rank)<2 && (!s.journey.main || s.growth.training[s.journey.main]<2)) error='古道需二阶灵器或通达主修，先到功法灵器准备';
-      if(road) {
+      const lesson = a.method === "letter" ? letterLesson(s) : undefined;
+      if(p.prepared || (!lesson && !road && !['supplies','service','relic','training','backflow','origin'].includes(a.method))) error='已完成准备，或准备方式无效';
+      if(!lesson && r==='frontier' && Math.max(inspectEquipment(s, "sword").rank,inspectEquipment(s, "vial").rank)<2 && (!s.journey.main || s.growth.training[s.journey.main]<2)) error='古道需二阶灵器或通达主修，先到功法灵器准备';
+      if (lesson) {
+        if (lesson.route !== r) error ||= "洞府来信所学与此地不合";
+        months = lesson.months;
+      } else if(road) {
         months = road.months;
         stones = road.basePrice;
       }
@@ -126,8 +131,12 @@ export function applyGrowth(s: State,a: GrowthAction) {
     const p=g.routes[a.route],info=routeInfo[a.route];
     if(a.kind==='routePrepare'){
       const road = originOffer(s, a.route, a.method);
+      const lesson = a.method === "letter" ? letterLesson(s) : undefined;
       p.prepared = true;
-      if (road) {
+      if (lesson) {
+        p.choice = lesson.choice;
+        q.last = lesson.result;
+      } else if (road) {
         p.choice = road.choice;
         q.last = road.result + (a.route === "estate"
           ? `回访订单为灵石 ${routeOrderStones(a.route, road.choice)}。`

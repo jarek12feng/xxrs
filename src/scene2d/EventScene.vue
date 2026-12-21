@@ -3,7 +3,8 @@ import SpokenDialogue from "../presentation/dialogue/SpokenDialogue.vue";
 import DialoguePanel from "../presentation/dialogue/DialoguePanel.vue";
 import {sceneSpeakerArt} from "../presentation/art";
 import { readingLead } from "../reading";
-import { computed, nextTick, ref, useId, watch } from "vue";
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
+import { useActionPages } from "./conversation-framing";
 const props = defineProps<{
   image: string;
   title: string;
@@ -30,6 +31,18 @@ function replaySpeech() {
   nextTick(() => scene.value?.querySelector<HTMLElement>(".speech-content")?.focus({ preventScroll: true }));
 }
 const proseId = useId();
+const choiceId = useId();
+const actions = useTemplateRef<HTMLElement>("actions");
+const { overflow, atEnd, scroll, readScroll } = useActionPages(actions);
+watch(actions, (list, _, cleanup) => {
+  readScroll();
+  if (!list || typeof ResizeObserver === "undefined") return;
+  const observer = new ResizeObserver(readScroll);
+  observer.observe(list);
+  // The option groups use display: contents, so observe the actual grid cells.
+  for (const button of list.querySelectorAll("button")) observer.observe(button);
+  cleanup(() => observer.disconnect());
+}, { flush: "post" });
 const revision = ref(0);
 const brief = computed(() => readingLead(props.body, Infinity, 2).lead);
 watch(
@@ -112,14 +125,17 @@ function closePortrait(event: KeyboardEvent) {
       <button v-if="dialogue && !dialogue.open" type="button" class="event-recall" @click="replaySpeech">
         重听{{ speaker }}的话
       </button>
-      <div class="conversation-actions event-actions">
-        <div v-if="$slots.exit" class="event-exit">
-          <slot name="exit" />
-        </div>
+      <div ref="actions" :id="choiceId" class="conversation-actions event-actions" @scroll.passive="readScroll">
         <section class="event-options" aria-label="剧情选择操作区">
           <slot />
         </section>
+        <div v-if="$slots.exit" class="event-exit">
+          <slot name="exit" />
+        </div>
       </div>
+      <button v-if="overflow" type="button" class="event-page" :aria-controls="choiceId" @click="scroll">
+        {{ atEnd ? "回到开头 ↑" : "下方还有选择 ↓" }}
+      </button>
     </div>
   </section>
 </template>
@@ -229,7 +245,7 @@ function closePortrait(event: KeyboardEvent) {
   --speaker-x: 30%;
 }
 .event-dialogue > .event-speech { flex: none; }
-.event-dialogue > .event-actions {
+.event-dialogue.conversation-dock > .event-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-height: min(82px, 11dvh);
@@ -237,7 +253,25 @@ function closePortrait(event: KeyboardEvent) {
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-.event-exit, .event-options { display: contents; }
+.event-dialogue .event-page {
+  flex: none;
+  align-self: flex-end;
+  background: #112d27;
+  color: #f3d494;
+  padding: 4px 12px;
+  margin-top: 4px;
+  border: 1px solid #b99357;
+}
+.event-options { display: contents; }
+.event-exit { display: flex; gap: 6px; }
+/* While confirming a departure, only cancel and confirm should accept input. */
+.event-actions:has(.event-exit > :nth-child(2)) .event-options { display: none; }
+.event-exit:has(> :nth-child(2)) { grid-column: 1 / -1; }
+.event-actions .event-exit :deep(.choice:last-child) {
+  background: #382d26;
+  border-color: #ba8c69;
+}
+.event-actions .event-exit :deep(.choice:last-child:hover:not(:disabled)) { background: #54382c; }
 .event-actions:not(:has(.event-exit)) .event-options :deep(.choice:only-child) { grid-column: 1 / -1; }
 .event-actions :deep(.choice) {
   display: flex;
@@ -284,8 +318,7 @@ function closePortrait(event: KeyboardEvent) {
   .event-dialogue.conversation-dock:has(.event-options > :nth-child(3)) {
     width: min(1180px, 96%);
   }
-  .event-actions:has(.event-exit),
-  .event-actions:has(.event-options > :nth-child(3)) {
+  .event-dialogue.conversation-dock > .event-actions:has(.event-options > :nth-child(3)) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .event-actions:has(.event-exit) :deep(.choice) { padding: 6px 10px; }
@@ -295,7 +328,7 @@ function closePortrait(event: KeyboardEvent) {
   .event-scene-title { max-width: 45%; }
 }
 @media (max-width: 700px) {
-  .event-dialogue > .event-actions { grid-template-columns: minmax(0, 1fr); }
+  .event-dialogue.conversation-dock > .event-actions { grid-template-columns: minmax(0, 1fr); }
   .event-prose p { padding: 8px; font-size: 14px; }
 }
 </style>

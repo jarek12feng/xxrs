@@ -5,12 +5,11 @@ import type { State } from "./world";
 // A childhood skill survives a change of manual. It never grants a technique.
 export const origins = {
   wood: {
-    name: "长春",
-    craft: "识草",
+    name: "识草",
     trail: "循叶香出雾",
     method: "medicine",
     route: "medicine",
-    benefit: "辨影后守势卸力。凝元后可护根救人。",
+    benefit: "循叶香出雾。入道后可采药、借草根卸力。",
     clue: "湿布上粘着几粒碎叶。捻开一闻，苦中带甜。",
     crossing: "泥里的鞋印兜了个圈，叶背的断茎却一路淌着甜汁。你循着那股苦甜味，找到了山祠。",
     remedy: "你把嫩叶揉进湿布，青瘴刚贴上布面便散了。",
@@ -20,12 +19,11 @@ export const origins = {
     ],
   },
   sword: {
-    name: "青锋",
-    craft: "听风",
+    name: "听风",
     trail: "听风穿雾",
     method: "ward",
     route: "wander",
-    benefit: "守后反击截势。凝元后可追贼护渡。",
+    benefit: "听回声穿雾。守住一招，听清对手下一击。",
     clue: "你屈指一弹篓沿。回声里夹着一线细响，和风过剑脊时一样。",
     crossing: "脚印尽头，风声从身后折了回来。你侧身让过一股回风，循着那线细响，一步跨到祠前。",
     remedy: "你并指迎风，顺着风势吐尽一口气，肩背渐渐暖了。",

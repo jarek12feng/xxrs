@@ -1,3 +1,4 @@
+import { letterLesson, letterConsequence } from "./letter-practice";
 import { gateForms, gatePlan } from "./pass-gate";
 import { originFieldcraft } from "./fieldcraft";
 import { estateChangedHands, nextEstate } from "./estate-shift";
@@ -122,6 +123,9 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       if(q.location !== route || q.cultivation<200)continue;
       const p=q.growth.routes[route],info=routeInfo[route];
       if(!p.prepared) {
+        const lesson = letterLesson(s);
+        if (lesson && lesson.route === route)
+          add(`洞府回信 · ${lesson.label} · ${lesson.months} 月，免备物资`, {kind:"routePrepare", route, method:"letter"});
         const craft = originFieldcraft(s);
         if (craft.route === route && craft.count)
           add(`${craft.name} · 历练 ${craft.count} 次，${craft.months} 月，不耗丹草灵石`, {kind:"routePrepare", route, method:"origin"});
@@ -136,7 +140,8 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       } else if(!p.choice) {
         for (const choice of ["careful", "swift"] as const) {
           const order = route === "estate" ? ` · 回访订单 ${routeOrderStones(route, choice)} 灵石` : "";
-          add(combatText(info[choice], activeCombatScale(s)) + order, {kind:"routeChoose", route, choice});
+          const follow = letterConsequence(s, route, choice);
+          add(combatText(info[choice], activeCombatScale(s)) + order + (follow ? " · " + follow : ""), {kind:"routeChoose", route, choice});
         }
       } else if(!q.won.includes(info.foe)) {
         if (route === "estate" && !q.won.includes("estate")) continue;

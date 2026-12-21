@@ -40,6 +40,8 @@ import OriginNotes from "../OriginNotes.vue";
 import { dialogueLead } from "../reading";
 import { bellHitArea, bellPosition } from "./apothecary-bell";
 import { shrineGateArea, shrineGateCenter, shrineHerbsArea } from "./shrine-props";
+import { ferryCraft, openingLead } from "../opening-combat/early-craft";
+import { rescueGrowth } from "../opening-combat/preparation";
 import { openingScene, rescuePreviewText } from "./opening";
 import { useSpeechBubble } from "./speech-bubble";
 import "./speech-bubble.css";
@@ -75,7 +77,9 @@ const pouchAnchor = computed(() => {
 const pouchLabel = computed(() => pouchOnLanding.value ? "药包" :
   arrivalPhase.value === "unloaded" ? "展开引荐纸" : "旧药囊");
 const heroImage = computed(() => characterArt(heroArt(props.game)));
-const opening = computed(() => openingScene(visibleAdventure.value, props.game.path));
+const opening = computed(() => openingScene(visibleAdventure.value, props.game.path, props.game));
+const craft = computed(() => props.game.social.gender === "male" && !props.game.realm ? ferryCraft[props.game.path] : null);
+const lead = computed(() => openingLead(props.game));
 const arrivalRevealed = ref(false);
 const swordPassed = ref(false);
 const liftingPouch = ref<ReturnType<typeof pouchLiftFrame>>();
@@ -177,7 +181,7 @@ const spokenLines = computed(() => {
   if (meetingOpen.value) return [{
     name: target.value.speech,
     father: "不认得。我爹进山采药那天，渡口也响了三声铃。人到如今还没回来。背这篓子的，兴许见过他。",
-    invite: "温药师？采药人常往她那儿去。我认得路。咱们一道走？",
+    invite: props.game.adventure.ready && craft.value ? craft.value.reply : "温药师？采药人常往她那儿去。我认得路。咱们一道走？",
   }[meetingTurn.value]];
   if (firstMeeting.value) return firstMeetingLines.value;
   const reply = responseTarget.value === selected.value && dialogueLead(props.game.adventure.result, target.value.speaker);
@@ -642,7 +646,7 @@ function act(action: AdventureAction) {
       <h2>{{ scene.title }}</h2>
       <p v-if="arriving && !target && !swordPassed" :key="arrivalPhase" class="arrival-lead" role="status">
         <template v-if="pouchOnLanding">雨水沿着石缝漫来，<br>快浸到脚边的<strong>药包</strong>了。</template>
-        <template v-else-if="firstBreath">第三息，指尖一凉。灵草就在包角。<br>你抬起头，<strong>望向山门</strong>。</template>
+        <template v-else-if="firstBreath"> {{ craft?.sensed ?? "第三息，指尖一凉。灵草就在包角。" }}<br>你抬起头，<strong>望向山门</strong>。</template>
         <template v-else>药包搁稳了。<br>囊口露出一角<strong>引荐纸</strong>，是温蘅的笔迹。</template>
       </p>
       <button
@@ -657,10 +661,11 @@ function act(action: AdventureAction) {
         沿途见闻与现场详情
       </button>
     </header>
-    <aside v-if="!arriving && !conversation && (!ferryTalking || ferryPhase === 'path' || ferryPhase === 'bells') && !performance && !rescueVisible && !speechOnly && target?.id !== 'ward'" class="scene-objective" aria-label="眼前的事">
+    <aside v-if="!arriving && !conversation && (!ferryTalking || ferryPhase === 'path' || ferryPhase === 'bells') && !performance && !rescueVisible && !speechOnly && target?.id !== 'ward' && !(target?.id === 'gate' && game.adventure.step === 'shrine' && game.adventure.ready)" class="scene-objective" aria-label="眼前的事">
       <span>{{ scene.objective }}</span>
       <p v-if="scene.shrineResult" class="shrine-result" role="status">{{ scene.shrineResult }}</p>
       <p>{{ scene.lead }}</p>
+      <p v-if="lead">{{ lead }}</p>
     </aside>
     <DialoguePanel ref="fieldDialogue" as="aside" :key="target?.id" :content="spokenLines" v-if="!rescueVisible && !performance && speechOnly && target"
       class="speech-bubble npc-speech" :style="bubbleStyle" :data-tail-side="bubbleStyle?.['--bubble-side']" aria-label="人物对白">
@@ -711,8 +716,12 @@ function act(action: AdventureAction) {
         </div>
         <template v-if="meetingOpen">
           <div class="object-actions conversation-actions meeting-replies">
+            <button v-if="meetingTurn === 'invite' && craft && !game.adventure.ready" :disabled="locked" @click="act('packAtFerry')">
+              {{ craft.offer }}
+              <small>救人归来{{ rescueGrowth(game, craft.method).text }}，到药庐仍可换法。</small>
+            </button>
             <button :disabled="locked" @click="replyToLu">
-              <span v-if="meetingTurn === 'name'">“我叫{{ game.name }}。布上沾的像是青瘴粉。你认得这药篓？”</span>
+              <span v-if="meetingTurn === 'name'">“我叫{{ game.name }}。{{ craft?.question ?? "布上沾的像是青瘴粉。" }}你认得这药篓？”</span>
               <span v-else-if="meetingTurn === 'father'">“我正要上山找温蘅。带上这块布，请她瞧瞧？”</span>
               <span v-else>“好，劳烦你带路。” <span class="reply-action">· 一同上山</span></span>
             </button>
@@ -1083,6 +1092,7 @@ function act(action: AdventureAction) {
     max-width: 100%;
     grid-template-columns: 1.2fr 1fr;
   }
+  .meeting-replies > button:first-child:nth-last-child(3) { grid-column: 1 / -1; }
 }
 .conversation-dock .immediate-response { background:#102720f0; padding:6px 12px; }
 .interaction-title button:not(.panel-fold-button) {

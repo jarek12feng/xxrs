@@ -2,6 +2,7 @@ import { resolveTurn, tacticalEffects, type CombatArt, type Move } from '../comb
 import { attributeDamage } from '../combat/game';
 import { evaluateEquipment } from '../equipment';
 import { passageDuel, qiPreview } from './rules';
+import { springOpening } from './tactics';
 import type { passagePlan } from './passage';
 import type { State } from '../world';
 
@@ -23,6 +24,9 @@ export function springCrossingForecast(s: State, plan: ReturnType<typeof passage
     qiJourney: { ...q, node: 3 },
   };
   next.qiJourney.duel = passageDuel(next, plan);
+  const opening = springOpening(next);
+  if (opening === 'cutWater') return qiBattleForecast(next, 'strike');
+  if (opening === 'drawRoots') return qiBattleForecast(next, 'guard');
   return qiBattleForecast(next, plan.discerned ? 'strike' : 'discern', plan.braced ? 'qiWave' : undefined);
 }
 

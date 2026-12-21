@@ -1,3 +1,4 @@
+import { ferryCraft } from "../opening-combat/early-craft";
 import { isTraceAction, traceError, takeTrace, type TraceAction, type Trace } from "../qi-journey/traces";
 import { quoteSettlement, settleResources } from '../economy';
 import type { State } from '../world';
@@ -72,7 +73,7 @@ export function runInitiation(input:State,a:InitiationAction,id:string):State {
   switch(a) {
     case 'entry:unload': n.arrival='unloaded'; n.last='药包搁稳了。阿禾绣的旧药囊里露出一角纸，是温蘅留的引荐纸。';break;
     case 'entry:force': n.last='你把气往里一压，喉头呛了一下。上回运药遇险，老药师让你数到三再换气。手还搭在药包上，可以再试。';break;
-    case 'entry:steady': n.arrival='sensed'; n.last='数到第三息，指尖一凉。隔着厚布，你摸准了灵草的位置。';break;
+    case 'entry:steady': n.arrival='sensed'; n.last=s.social.gender === 'male' ? ferryCraft[s.path].sensed : '数到第三息，指尖一凉。隔着厚布，你摸准了灵草的位置。';break;
     case 'entry:seek': n.admission='seeking'; n.last=n.practice === 'passed' ? '温蘅把你让进药棚：“那天你把归绳留在手里，我还记得。今天若想入门，就把救人的经过说给执事听，我替你作证。”' : '温蘅认出你带来的引荐纸：“先说说那日你是怎么救人的。”季衡把那只旧药篓挂回横木，挪开石桩旁的一张矮凳，给你腾出地方。';break;
     case 'entry:rush':n.practice='retry';n.last='右绳刚绕上石桩，脚边的绳圈便收了个干净。空篓依旧往左一歪，左绳在横木上勒出一道白印。季衡托住篓底，把绳头递回你手里。没有损失物资。';break;
     case 'entry:careful':n.practice='passed';n.last='左绳绕上石桩，篓底正了过来。你示意季衡慢慢收力，空篓平稳滑过横木，右手还捏着一圈松绳。温蘅接住药篓，朝你手里望了一眼：“篓子过来了，手里还留着绳。哪天对岸有人滑下去，这根绳就能拉他一把。”';break;

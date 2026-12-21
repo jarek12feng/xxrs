@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { State } from "../world";
+import { letterConsequence } from "./letter-practice";
 import { growthQuote, routeOrderStones } from "./growth";
 import { challenges } from "./content";
 import { journeyActionError } from "./progression";
@@ -24,7 +25,7 @@ const options = computed(() => {
       : careful ? "修复支点，往后外缘入场免补给" : "单向裂隙，每次入场另需灵石 " + challenges.frontier.cost;
     const time = quote.months ? quote.months + " 月" : "当月";
     const fee = quote.stones ? "灵石 " + quote.stones : "不耗丹草灵石";
-    return { action, label: offer.label, time, fee, consequence, error: journeyActionError(props.game, action) };
+    return { action, label: offer.label, time, fee, consequence, follow: letterConsequence(props.game, route, offer.choice), error: journeyActionError(props.game, action) };
   });
 });
 </script>
@@ -39,6 +40,7 @@ const options = computed(() => {
       :disabled="busy || !!option.error" @click="emit('act', option.action)">
       {{ option.label }} · {{ option.time }} · {{ option.fee }}
       <small>{{ option.consequence }}</small>
+      <small v-if="option.follow">{{ option.follow }}</small>
       <small v-if="option.error" class="action-risk">{{ option.error }}</small>
     </button>
   </details>

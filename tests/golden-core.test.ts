@@ -253,7 +253,7 @@ describe("凝丹双路与突破", () => {
 
 });
 
-it("长春识草缩短合药，青锋听风缩短修阵，悟性、根骨与神识各自抵扣工钱", () => {
+it("识草缩短合药，听风缩短修阵，悟性、根骨与神识各自抵扣工钱", () => {
   const s = funded(condensationCheckpoint());
   s.goldenCore.medicine = 1;
   s.study = 4;
@@ -261,11 +261,11 @@ it("长春识草缩短合药，青锋听风缩短修阵，悟性、根骨与神�
   const sword = { ...s, path: "sword", aptitude: "sturdy", wisdom: 4, root: 8, sense: 12 } as const;
   const brew = {kind: "brew", method: "self"} as const;
   const repair = {kind: "site", site: "repaired"} as const;
-  expect(goldenQuote(wood, brew)).toMatchObject({months: 2, stones: 120, error: "", benefit: expect.stringContaining("长春")});
+  expect(goldenQuote(wood, brew)).toMatchObject({months: 2, stones: 120, error: "", benefit: expect.stringContaining("识草")});
   expect(goldenQuote(sword, brew)).toMatchObject({months: 3, stones: 160});
   expect(goldenQuote(sword, {kind: "brew", method: "commission"})).toMatchObject({months: 1, stones: 400});
   expect(goldenQuote(wood, repair)).toMatchObject({months: 3, stones: 120});
-  expect(goldenQuote(sword, repair)).toMatchObject({months: 2, stones: 80, benefit: expect.stringContaining("青锋")});
+  expect(goldenQuote(sword, repair)).toMatchObject({months: 2, stones: 80, benefit: expect.stringContaining("听风")});
   expect(goldenQuote({...wood, wisdom: 4, aptitude: "perceptive"}, repair)).toMatchObject({stones: 100});
   expect(goldenQuote({...wood, sense: 18}, repair)).toMatchObject({stones: 100});
   expect(goldenQuote({...wood, sense: 18, spirit: {...wood.spirit, trauma: 1}}, repair)).toMatchObject({stones: 120});

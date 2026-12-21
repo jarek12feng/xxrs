@@ -1,3 +1,4 @@
+import { flowArt, flowMoves, isFlowAction, isFlowArt, isFlowMove } from "./flow-arts";
 import { practicedMove, injuredWrist } from "./practice";
 import { crossEntrance, entranceCurrent } from "./entrance-current";
 import { boatmanReply, foreignLedgers, hasFreightPapers, type LedgerSite } from './foreign-ledger';
@@ -7,9 +8,7 @@ import type { SecretPact } from "./state";
 import { pactActivity } from "./state";
 import { pactSparAtInn, pactSparCue, pactSparResponse, pactSparUnlocked } from "./sparring";
 export type PactRevisionAction =
-  | "guardFlow"
-  | "readFlow"
-  | "breakFlow"
+  | typeof flowMoves[number]
   | "retryFlow"
   | "spar"
   | "withdrawFlow"
@@ -25,9 +24,7 @@ export type PactRevisionAction =
   | "replyHome"
   | "keepHome";
 export const revisionActions: readonly string[] = [
-  "guardFlow",
-  "readFlow",
-  "breakFlow",
+  ...flowMoves,
   "retryFlow",
   "spar",
   "withdrawFlow",
@@ -147,7 +144,9 @@ export function revisionQuote(s: State, a: PactRevisionAction) {
     herbs = 0,
     stones = 0,
     months = 0;
-  if (["guardFlow", "readFlow", "breakFlow", "withdrawFlow"].includes(a))
+  if (isFlowArt(a))
+    error = flowArt(s)?.action === a ? "" : "此处无可借用的风声或阵影";
+  else if (isFlowAction(a))
     error = p.hazard ? "" : "眼前没有交锋或险阵";
   else if (a === "spar")
     error = pactSparAtInn(p) && pactSparUnlocked(p) && !p.sparred
@@ -237,24 +236,22 @@ export function revisionQuote(s: State, a: PactRevisionAction) {
     p.site !== "away"
   )
     error = "回到对应的交接地点再谈";
-  if (
-    p.hazard &&
-    !["guardFlow", "readFlow", "breakFlow", "withdrawFlow"].includes(a)
-  )
-    error = "先结束眼前交锋";
+  if (p.hazard && !isFlowAction(a)) error = "先结束眼前交锋";
   return { error, herbs, stones, months };
 }
 export function applyRevision(s: State, a: PactRevisionAction) {
   const p = s.secretPact,
     q = s.foundationJourney;
-  if (["guardFlow", "readFlow", "breakFlow"].includes(a)) {
+  if (isFlowMove(a)) {
     const h = p.hazard!,
       cue = flowCue(s);
     const progress = h.progress;
     const heldOutside = yeHoldsExitLine(p);
     const sparring = pactSparAtInn(p);
-    const correct = !!cue && a === cue.expected;
-    const crossing = crossEntrance(p,a);
+    const art = isFlowArt(a) ? flowArt(s) : undefined;
+    const correct = !!art || (!!cue && a === cue.expected);
+    const crossing = art ?? crossEntrance(p, a);
+    if (art?.action === "windLine") p.preparation = "anchor";
     h.turn++;
     if (crossing) {
       h.progress += crossing.advance;
@@ -290,7 +287,7 @@ export function applyRevision(s: State, a: PactRevisionAction) {
           "叶照接住归绳，贺崇挡住最后一股回流。三人进入内室。玉简底下刻着八个字：“一人受诀，简随脉解。”贺崇把右手往袖里藏了藏，用左手解下钱袋：“我的剑还能握几年，全看这一回。我带了二百四十枚灵石。能把这门法让给我么？”";
       } else {
         p.trial = "complete";
-        p.last = (heldOutside
+        p.last = (art?.text ?? "") + (heldOutside
           ? "你踏上门外石台，叶照解开拴在桩上的绳结，将绳头抛还给你。"
           : "你踏上门外石台，绷紧的归绳忽然松了。") +
           "腕间那一股灵元仍循着方才的路转了一周。照玄逆流历练已成。" + pactDivisionRecord(p);

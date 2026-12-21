@@ -2,7 +2,7 @@ import { flowMistakeDamage } from './values';
 import type { SecretPact } from './state';
 
 const currents = {
-  tether: { expected:'readFlow', text:'阵钉吃住了绳。风里的药屑拖出一条细线，一直钻进石门底下。', success:'阵钉替你承住正面的逆流。你循药线摸到了门缝，一次越过两段。' },
+  tether: { expected:'readFlow', text:'阵钉吃住了绳。风里的浮尘拖出一条细线，一直钻进石门底下。', success:'阵钉替你承住正面的逆流。你循着细线摸到了门缝，一次越过两段。' },
   surge: { expected:'guardFlow', text:'绳腹突然向你鼓起，碎石从门里倒飞出来，迎面打在护体上。', success:'你用肩顶住绳腹，替两人扛过第一股逆流。护体 −15。' },
   fork: { expected:'readFlow', text:'阶前的尘痕分成两股。宽的绕回了脚边，窄的一股贴着台阶往门里走。', success:'你沿窄流送进归绳，绳头碰到了石门后面的门槛。' },
   recoil: { expected:'guardFlow', text:'绳头刚触到门槛，松绳就猛地弹了回来，横在贺崇膝前。', success:'你压住弹回的绳头，贺崇跨了过去，顺手撑住门边。' },
@@ -25,7 +25,7 @@ export function crossEntrance(p: SecretPact, action:string) {
   const current = entranceCurrent(p);
   if (!current) return null;
   if (current === currents.tether && action === 'guardFlow')
-    return {advance:1, damage:0, text:'你按稳阵钉，等第一股回流自己过去。药屑还贴着石阶打转。'};
+    return {advance:1, damage:0, text:'你按稳阵钉，等第一股回流自己过去。浮尘还贴着石阶打转。'};
   if (current.expected === action)
     return {advance:current === currents.tether ? 2 : 1, damage:current === currents.surge ? 15 : 0, text:current.success};
   return {advance:0, damage:flowMistakeDamage(p),

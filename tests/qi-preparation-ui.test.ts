@@ -55,7 +55,7 @@ it("compares preparation routes at the spring and carries the lesson into entry"
   expect(game.value).toBe(s);
   expect(buttons().some((b) => b.textContent?.startsWith("药理护身"))).toBe(false);
   const section = document.querySelector('[aria-label="晋升成长路线"]')!;
-  expect(section.textContent).toContain("三条路线择一");
+  expect(section.textContent).toContain("走通一条即可");
   expect(section.textContent).toContain("尚未选择路线");
   expect([...section.querySelectorAll("summary")].map(summary => summary.textContent)).toEqual(expect.arrayContaining([
     expect.stringContaining("气势上限 +6"),

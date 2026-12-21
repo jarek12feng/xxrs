@@ -34,7 +34,7 @@ export function breakthroughBrew(s: State, tier: Tier, method: "self" | "commiss
   };
   const discount = s.wisdom >= 8 ? p.wisdomSaving : 0;
   const benefit = [
-    faster && `${origins.wood.name}识草，少守炉${faster}个月`,
+    faster && `${origins.wood.name}，少守炉${faster}个月`,
     discount && `悟性高，省炉火钱${saving(tier, discount)}`,
   ].filter(Boolean).join(" · ");
   return { months, stones: p.fee - discount, benefit };
@@ -52,7 +52,7 @@ export function breakthroughSite(s: State, tier: Tier, rent: boolean) {
   const root = s.root >= 8 ? p.rootSaving : 0;
   const sense = s.aptitude === "perceptive" || spiritReadiness(s).effectiveSense >= p.sense ? p.senseSaving : 0;
   const benefit = [
-    faster && `${origins.sword.name}听风，校阵快${faster}个月`,
+    faster && `${origins.sword.name}，校阵快${faster}个月`,
     root && `根骨强健，自搬阵石省${saving(tier, root)}`,
     sense && `${s.aptitude === "perceptive" ? "灵台清明" : "神识辨阵"}，省${saving(tier, sense)}`,
   ].filter(Boolean).join(" · ");

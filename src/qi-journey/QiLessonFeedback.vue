@@ -3,9 +3,15 @@ import { computed } from 'vue';
 import type { State } from '../world';
 import { familiarGuard } from "./vault-trail";
 import { vaultObservation } from "./vault-bell";
+import { heardAfterGuard } from "./origin-tactics";
 import { qiEnemy } from './rules';
 
 const props = defineProps<{ game: State }>();
+const tactic = computed(() => {
+  const { duel, last } = props.game.qiJourney;
+  if (!duel?.turn) return;
+  return last.match(/(?:少时所长·(?:识草|听风)|根骨|悟性|神识) · [^。]+。/)?.[0];
+});
 const result = computed(() => {
   const { duel, people, last } = props.game.qiJourney;
   const enemy = qiEnemy(props.game);
@@ -35,6 +41,7 @@ const result = computed(() => {
 });
 </script>
 <template>
+  <small v-if="tactic || heardAfterGuard(game)" role="status">{{ tactic }}{{ heardAfterGuard(game) ? '听风 · 本合可看清各招得失。' : '' }}</small>
   <div v-if="result" class="lesson-result" :class="{ active: result.active }" :title="result.detail" role="status" aria-label="炼气亲习实战结果">
     <strong>{{ result.title }} · {{ result.active ? '所学生效' : '本合未触发' }}</strong>
     <span>第 {{ result.turn }} 合 · {{ result.summary }}</span>

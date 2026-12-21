@@ -99,9 +99,17 @@ function practiceUnits(s: Cultivator) {
   return s.foundationSetback?.streak ? 24 : 5;
 }
 
+export const swordFlowCap = 300;
+export function swordFlow(s: Cultivator) {
+  return s.realm === 0 && s.qiJourney?.gates === 2 &&
+    s.qiJourney.vaultFind === "cutPin" && s.qiJourney.preparations.some(p => p.sect === 3) &&
+    s.qi >= 240 && s.qi < swordFlowCap &&
+    !s.foundationSetback?.streak && s.journey?.main === "blade" && mainTraining(s) > 0;
+}
+
 function meditationUnits(s: Cultivator, bonus = 0) {
   return Math.max(1, Math.round(
-    cultivationBaseGain(s) * lifeEfficiency(s) * practiceUnits(s) * (1 + bonus / 100),
+    cultivationBaseGain(s) * lifeEfficiency(s) * practiceUnits(s) * (1 + (bonus + (swordFlow(s) ? 75 : 0)) / 100),
   ));
 }
 
@@ -272,5 +280,11 @@ export function monthsAtCurrentRate(s:Cultivator, missing:number, bonus=0) {
     const rate=nascentBaseGain(s,g.cultivation)*lifeEfficiency(s)*(1+bonus/100);
     return Math.ceil((missing*1000-g.remainder)/Math.max(1,Math.round(1000*rate)));
   }
-  return Math.ceil((missing*240-(s.cultivationRemainder??0))/meditationUnits(s,bonus));
+  const units = missing * 240 - (s.cultivationRemainder ?? 0);
+  const pace = meditationUnits(s, bonus);
+  if (swordFlow(s) && s.qi + missing > swordFlowCap) {
+    const fast = Math.ceil(((swordFlowCap - s.qi) * 240 - (s.cultivationRemainder ?? 0)) / pace);
+    return fast + Math.ceil((units - fast * pace) / meditationUnits({ ...s, qi: swordFlowCap }, bonus));
+  }
+  return Math.ceil(units / pace);
 }

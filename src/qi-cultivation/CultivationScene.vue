@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { escortSeal } from "./escort-seal";
 import { sealKnot } from "./pouch-knot";
 import { rootOptions, rootTarget } from "./herb";
 import ThreadDiagram from "./ThreadDiagram.vue";
@@ -54,6 +55,7 @@ function selectWork(id: string) {
   active.value = id;
   if (knot.value) inspected.value = w.value?.turn;
 }
+const seal = computed(() => escortSeal(props.game));
 const current = computed(() => shoulderCurrent(props.game));
 const rootClue = computed(() => (w.value?.pressure ?? 0) > 1
   ? "石缝里的水一阵阵上涌，芝草的细根被扯得笔直。"
@@ -91,6 +93,7 @@ const options = computed(() =>
           ["condense", "收拢成丹", "倾匙，将丹珠收入瓶中"],
         ],
         relic: [
+          ...(seal.value ? [["escortSeal", seal.value.name, seal.value.hint]] : []),
           ["circulate", "整股破禁", crossed.value ? "两股灵息会相撞" : "解两重，阵压 +2，灵息 −2"],
           ["spread", "沿纹慢解", crossed.value ? "从底下引开暗纹" : "解一重，阵压 +1，灵息 −1"],
           ["ease", "疏导阵压", "阵压−3、灵息−1"],
@@ -228,7 +231,7 @@ const reason = (id: string) =>
         <button
           v-for="o in options"
           :key="o[0]"
-          :class="{ recalled: o[0] === 'channelCurrent' }"
+          :class="{ recalled: o[0] === 'channelCurrent' || o[0] === 'escortSeal' }"
           :disabled="busy || !!reason(o[0]!)"
           @click="act(o[0]!)"
         >
