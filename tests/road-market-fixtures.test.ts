@@ -59,7 +59,9 @@ it("委托中的冻结档给出可选护车与两条直接换图路线", () => {
   const delivered = send(s, { type: "road", action: "deliver" });
   expect(validState(delivered)).toBe(true);
   expect(delivered.adventure.road.map).toBe(true);
-  expect(roadGoal(road(delivered, "invite"))).toContain("在街口等你");
+  const invited = road(delivered, "invite");
+  expect(roadGoal(invited)).toContain("在街口等你");
+  expect(invited.adventure.road.result).toContain("咱们一道走");
   expect(delivered.herbs).toBe(0);
   expect(delivered.stones).toBe(s.stones);
   expect(delivered.month).toBe(s.month);

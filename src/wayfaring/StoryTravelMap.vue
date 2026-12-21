@@ -124,6 +124,12 @@ watch(() => props.arrived, arrived => {
 const landingHandoff = computed(() => scenic.value && (props.route.firstSwordFlight || !!scenery.value.sound ||
   props.route.domain === "lizhao" && !!scenery.value.disembark));
 useMapWalkingAudio(() => props.arrived && !scenic.value && !wallShown.value, () => scenery.value.terrain);
+// A scheduled event can take over at the last month before the field trial.
+const interrupted = ref(false);
+watch(() => props.game.pending, pending => {
+  if (pending?.kind === "departure" && props.route.domain === "qi" && !props.arrived)
+    interrupted.value = true;
+});
 const remaining = computed(
   () => (nascentJourney.value ? nascentJourney.value.travel?.remaining : props.route.domain === "inland"
     ? props.game.wayfaring.trip?.remaining : props.game.wayfaring.passage?.remaining) ?? props.route.months,
@@ -262,7 +268,7 @@ function pause() {
           :disabled="busy || !!route.error"
           @click="emit('depart')"
         >
-          {{ continuing ? "继续剩余行程" : retryEscort ? "重新动身" : "动身前往" }}
+          {{ continuing ? "继续剩余行程" : retryEscort ? "重新动身" : interrupted ? "继续历练 · 动身前往" : route.departureLabel ?? "动身前往" }}
         </button>
       </div>
       <div v-else class="travel-playback-actions">

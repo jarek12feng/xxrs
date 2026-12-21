@@ -145,6 +145,11 @@ it.each(['sect','independent'])('unlocks earned kit through the %s scene and onl
 });
 it('lets a newcomer defer joining before practicing and earn the independent kit without seeking admission',async()=>{
  await mount(rescued());
+ expect(document.querySelector('[aria-label="药坪求学与引荐"]')).toBeNull();
+ const saves = vi.mocked(save).mock.calls.length;
+ await click('快进本段');
+ expect(document.querySelector('.spoken-visible')?.textContent).toContain('找郁青补图');
+ expect(vi.mocked(save)).toHaveBeenCalledTimes(saves);
  await click('暂不拜师');
  const choices=()=>Array.from(document.querySelectorAll('[aria-label="药坪求学与引荐"] button'),b=>b.textContent);
  expect(choices()[0]).toContain('把左绳绕过石桩');

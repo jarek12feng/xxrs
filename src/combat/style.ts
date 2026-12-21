@@ -35,7 +35,7 @@ function pickStyle(s: State, unit: number): { name: string; description: string 
     return {
       name: "长春诀 · 守中回春",
       description:
-        `守势伤害 −${effects.spring.damagePenalty}；受击后仍存活时，消耗灵草 ${effects.spring.herbs} 恢复最多 ${effects.spring.healing * unit} 气势。无草则正常守势；击倒敌人不耗草，不可起死回生。`,
+        `守势伤敌 −${effects.spring.damagePenalty}；受击后仍存活时，消耗灵草 ${effects.spring.herbs} 恢复最多 ${effects.spring.healing * unit} 气势。无草则正常守势；击倒敌人不耗草，不可起死回生。`,
     };
   if (s.journey.main === "breath")
     return {

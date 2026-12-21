@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch, nextTick } from "vue";
+import type { Activity } from "../chapter";
 import type { State, Intent } from "../world";
 import { initiationError } from "../initiation/rules";
 import { findingIds, places, findingHere } from "./places";
 import { readSign } from "./reading";
 
-const props = defineProps<{ game:State; scene:"opening"|"road"|"mat"|"valley"; busy:boolean }>();
+const props = defineProps<{ game:State; activity?: Activity; scene:"opening"|"road"|"mat"|"valley"; busy:boolean }>();
 const emit = defineEmits<{ act:[intent:Intent]; inspect:[] }>();
 const open = ref(false);
 const trigger = ref<HTMLButtonElement>();
@@ -17,7 +18,13 @@ const spot = computed(() => {
   const action = `entry:${id}` as const;
   const learned = !!game.qiJourney.traces?.includes(id);
   if (!learned && initiationError(game, action)) return;
-  return { ...places[id], id, actionId:action, learned };
+  const spot = { ...places[id], id, actionId:action, learned };
+  if (id !== "eaveRain") return spot;
+  const location = {
+    work: "田埂", gather: "药畦", train: "演武台", study: "书案",
+    meditate: "石座", rest: "榻", cultivate: "蒲团",
+  }[props.activity ?? "cultivate"];
+  return { ...spot, name: spot.name.replace("蒲团", location), clue: spot.clue.replace("蒲团", location) };
 });
 watch(() => spot.value?.id, () => { open.value=false; });
 async function inspect() {

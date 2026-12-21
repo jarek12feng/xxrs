@@ -6,10 +6,10 @@ import { encounters } from "../expedition/content";
 import { freshExpedition } from "../expedition/rules";
 import type { State } from "../world";
 
-const herbsForPair = tacticalEffects.spring.herbs + combatArtHerbs("springBind");
+export const herbsForPair = tacticalEffects.spring.herbs + combatArtHerbs("springBind");
 export function springEscortStock(remaining: number) {
   if (remaining < 0) return "";
-  if (!remaining) return "余草 0，守势不能回气。";
+  if (!remaining) return "余草 0，守势不能回气，也不能用青木缚形。";
   return "余草 " + remaining + (remaining >= herbsForPair
     ? "，够守势回气再接青木缚形。" : "，回气与缚形只能择一。");
 }

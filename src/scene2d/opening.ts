@@ -163,7 +163,7 @@ export function openingScene(a: Adventure, path?: State["path"], game?: State) {
       );
       lead = a.method === "none"
         ? "温蘅接过湿布，翻到背面。“这针脚我认得。替药庐采药的那位师傅，进了雾林还没回来。”"
-        : methodName[a.method] + (a.ready ? "已备妥。门外就是雾林。" : "尚未备妥。");
+        : methodName[a.method] + (a.ready ? "已备妥。药工进了雾林还没回来，出门去寻他。" : "尚未备妥。");
       break;
     case "forest":
       objects.push(
@@ -230,7 +230,7 @@ export function openingScene(a: Adventure, path?: State["path"], game?: State) {
       );
       lead =
         a.step === "home"
-          ? "药工已脱险。祠边还剩一丛成株。"
+          ? "药工已脱险。临下山前，去祠边药圃定下这丛药的去留。"
           : a.ready || special
             ? "药工被困在门里。走近裂口，查看阵门。"
             : canRelayCord(a) ? "陆迟在外阶等你重对暗号，也可随他回药庐。"

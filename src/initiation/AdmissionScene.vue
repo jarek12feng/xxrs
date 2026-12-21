@@ -33,7 +33,7 @@ const teacherLines = computed(() => {
   <NarrativeStage stage-key="admission" title="听松山下 · 药坪求学" image="/art/initiation/tingsong-admission-court.webp" eyebrow="我的入道之路" goal="在药坪求学。你可拜入听松，也可与药队立约。" :hotspots="[
     {id:'teacher',label:'温蘅 · 药坪求学',speaker:'温蘅',kind:'person',speechTurns:teacherLines,x:24,y:82},
     {id:'swordsman',label:'季衡 · 护路绳阵',kind:'person',speaker:'季衡',speech:game.qiJourney.narrative.initiation.practice === 'passed' ? '这回送得稳。押车过石梁，也给后队留一圈松绳。' : '站横木这边。篓一离地，先别使劲，听听哪根绳在响。',x:35,y:87}
-  ]" :active="active" @select="active=$event" @close="active=''">
+  ]" before-choice :active="active" @select="active=$event" @close="active=''">
     <template #world>
       <CharacterSprite class="seeker" :character="heroArt(game)" :facing="1" :label="game.name" />
     </template>

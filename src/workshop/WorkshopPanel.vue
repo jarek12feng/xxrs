@@ -114,6 +114,9 @@ watch(equipped, async (next) => {
   detailTitle.value?.focus({ preventScroll: true });
 });
 const maxRank = computed(() => relic.value ? getEquipment(relic.value).maxRank : 0);
+// Preserve the method chosen before opening the workshop. Expanding another
+// recipe's shortfall in this panel must not move the button under the pointer.
+const entryOrder = selection.value?.order;
 const productOrders = computed<WorkshopOrder[]>(() => {
   const { id, rank } = current.value;
   if (typeof id === "number" || id === "herbs") return [];
@@ -121,6 +124,10 @@ const productOrders = computed<WorkshopOrder[]>(() => {
   const methods: Method[] = id === "iron" ? ["buy"]
     : id === "foundation" || (isRelic(id) && rank) ? ["craft", "commission"]
     : ["craft", "buy", "commission"];
+  if (entryOrder && "product" in entryOrder && entryOrder.product === id) {
+    const selected = methods.indexOf(entryOrder.method);
+    if (selected > 0) methods.unshift(...methods.splice(selected, 1));
+  }
   return methods.map((method) => ({ product: id, method }));
 });
 const engraving = computed(() => {
@@ -192,6 +199,9 @@ const supplyFunding = computed(() => supplyShortfall.value ? workshopFundingStep
           </button>
         </header>
         <EarnedItem v-if="result && result.label === current.name" :item="result" />
+        <p v-else-if="relic === 'sword' && !current.rank && !game.realm && !game.expedition.cleared && !game.journey.learning.relic" class="workshop-purpose">
+          先炼可带剑护车。也可等护送成功，从听松灵剑与归元灵瓶中选一件。
+        </p>
         <p v-else class="workshop-purpose">{{ relic ? current.hint.split('。', 1)[0] + '。' : current.hint }}</p>
         <div v-if="relic && swap" class="workshop-comparison">
           <p>当前装配 {{ equipped ? products[equipped].name : '无' }}</p>

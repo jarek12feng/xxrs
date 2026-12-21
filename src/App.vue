@@ -283,6 +283,9 @@ function openRetreatLetter(id: string) {
 }
 const importantLetters = computed(() => game.value ? correspondenceHighlights(game.value).length : 0);
 import CorrespondencePanel from "./correspondence/CorrespondencePanel.vue";
+import RetreatWarning from "./correspondence/RetreatWarning.vue";
+import { useRetreatWarning } from "./correspondence/use-retreat-warning";
+import { practiceDuration } from "./correspondence/retreat-risks";
 const unreadLetters = computed(() => game.value?.correspondence.letters.filter(l => !l.read).length ?? 0);
 import SavePanel from "./SavePanel.vue";
 import PanelFoldButton from './presentation/PanelFoldButton.vue';
@@ -591,6 +594,7 @@ const panelTitles: Record<string, string> = {
   queue: "修行安排",
   journal: "行迹与见闻",
   correspondence: "传讯与旧信",
+  expiry: "将错过的约定",
   system: "案头诸事",
   help: "修行要略",
   saves: "保存与读取",
@@ -733,7 +737,8 @@ const fieldInvitation = computed(() => {
   return offer.path.name + " · " + (offer.p.elapsed ? "接续行程" : offer.months ? verb : "查看取舍");
 });
 async function inspectField() {
-  openCultivationPane("practice");
+  if (dialog.value === "expiry") closePanel();
+  if (cultivationPane.value !== "practice") openCultivationPane("practice");
   await nextTick();
   fieldPanel.value?.reveal();
 }
@@ -991,17 +996,23 @@ const queueMode = ref(false);
 const pauseReason = ref<PauseReason | null>(null);
 const plannedRetreatMonths = ref<number | null>(null);
 const automaticRetreat = ref<RetreatTimeline | null>(null);
+const { warning: expiry, ask: askExpiry, reset: resetExpiry } = useRetreatWarning(dialog);
 watch([view,activity,()=>ui.history], () => { automaticRetreat.value = null; practiceResult.value=null; practicePlayback.stop(); });
 function startAutomatic() {
   queueMode.value = false;
   pauseReason.value = null;
   if (ui.running) { ui.running = false; return; }
   if (!game.value || actionError(game.value, activity.value)) return;
+  resetExpiry();
+  const months = activity.value === "cultivate" ? plannedRetreatMonths.value ?? regularRetreat.value?.batchMonths ?? 0 : 1;
+  if (months > 0 && !askExpiry(game.value, months, true, () => beginAutomatic(months),
+    { type: "advance", activity: activity.value, months })) beginAutomatic(months);
+}
+function beginAutomatic(months: number) {
+  if (!game.value || ui.busy) return;
   practiceResult.value=null;
   automaticRetreat.value = null;
   if (activity.value === "cultivate") {
-    const months = plannedRetreatMonths.value ?? regularRetreat.value?.batchMonths ?? 0;
-    if (months <= 0) return;
     automaticRetreat.value = {
       startMonth: game.value.month, startAge: game.value.age, months: 0,
       requestedMonths: months, gender: game.value.social.gender, realm: game.value.realm,
@@ -1108,6 +1119,16 @@ const showPracticeDuration = computed(() => displayedPane.value === "chores" ||
     (ui.running || (game.value && !atFirstGate(game.value)))));
 async function act(intent: Intent) {
   if (!game.value || demoLimit.value || ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return false;
+  if (view.value === "cultivation" && !dialog.value) {
+    const automatic = ui.running;
+    if (askExpiry(game.value, practiceDuration(game.value, intent), automatic, () => {
+      if (automatic) ui.running = true;
+      else void executeAct(intent);
+    }, intent)) {
+      ui.running = false;
+      return false;
+    }
+  }
   if (additionalStoryRoute(game.value, intent)) {
     ui.running=false;
     globalTravel.act(intent);
@@ -1399,6 +1420,7 @@ async function openMist() {
   showRoad.value = false;
 }
 function runQueue() {
+  resetExpiry();
   dialog.value = "";
   view.value = "cultivation";
   queueMode.value = true;
@@ -1810,7 +1832,9 @@ onUnmounted(() => {
           <span class="eyebrow">炼气篇 / 初入仙途</span>
           <h1>初入听松山</h1>
           <p>{{ practicePlayback.reduced.value ? gateGlimpse : "药船过了江心，下游一户人家刚点起火。" }}</p>
-          <PathPreview />
+          <PathPreview>
+            <div class="origin-skill" aria-live="polite">{{ origin === 'wood' ? '药谷循根' : '古阵听风' }} · {{ originProspects[aptitude] }}</div>
+          </PathPreview>
         </div>
       </div>
       <section class="creation-form">
@@ -1850,8 +1874,7 @@ onUnmounted(() => {
             ><small>{{ a.description }}</small>
           </button>
         </div>
-        <p class="origin-skill" aria-live="polite">{{ origin === 'wood' ? '药谷循根' : '古阵听风' }} · {{ originProspects[aptitude] }}</p>
-        <p class="fineprint">根骨、悟性先天固定，神识可凝神提升。少时所长随身保留。到听松药坪求学后，再选第一册功法。</p>
+        <p class="fineprint">根骨、悟性固定，神识可练。到听松药坪求学后，再选第一册功法。</p>
         <button
           class="primary start"
           :disabled="ui.busy || loadError || badSeed"
@@ -1933,7 +1956,7 @@ onUnmounted(() => {
               :playing="!!practice && !modal"
             />
             <RiftSign v-if="game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" room :game="game" :busy="ui.busy" @inspect="riftScene?.show()" />
-            <FieldSign v-if="!game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" scene="mat" :game="game" :busy="ui.busy" @act="act" />
+            <FieldSign v-if="!game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" scene="mat" :activity="activity" :game="game" :busy="ui.busy" @act="act" />
             <TerraceDew v-if="!game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" :game="game" :busy="ui.busy" @act="act" />
             <RoadLetter v-if="!game.realm && game.qiJourney.originRoad && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" :game="game" :busy="ui.busy" @act="act" />
             <button v-if="practice && practiceResult && !automaticRetreat && !ui.running && !cultivationPane && !modal && !receiptExpanded"
@@ -1954,7 +1977,7 @@ onUnmounted(() => {
                 <button v-if="practiceResult.activity === 'study' && canReviewMain(game)" :disabled="ui.busy" @click="openPanel('skills')">查看主修功法</button>
                 <button :disabled="ui.busy" @click="openCultivationPane('chores')">另选修行</button>
               </div>
-              <ResumeBreath v-else-if="!game.realm" :game="game" :busy="ui.busy" @act="act" @review="openCultivationPane('practice')" />
+              <ResumeBreath v-else-if="!game.realm" :game="game" :shown-letter="practiceResult.retreat?.letter?.id" :busy="ui.busy" @act="act" @review="openCultivationPane('practice')" @letter="openRetreatLetter" @practice="inspectField" />
               <ResumeRetreat v-else :game="game" :planned="plannedRetreatMonths" :busy="ui.busy"
                 @act="act" @review="openCultivationPane('practice')" @leave="leaveCultivation" />
               <TideLetter v-if="practiceResult.activity==='cultivate' && game.realm>=1" :game="game" :busy="ui.busy||ui.running" receipt @review="openCultivationPane('practice')" />
@@ -2387,6 +2410,9 @@ onUnmounted(() => {
           :game="game" :busy="ui.busy || ui.running" @act="act" @open="openPanel">
           <button v-if="game.archive" class="quiet" @click="download(game.archive, '-旧版原档')">导出旧版原档</button>
         </CharacterSheet>
+        <RetreatWarning v-else-if="dialog === 'expiry' && expiry && game"
+          :risks="expiry.risks" :months="expiry.months" :month="game.month"
+          @letter="openRetreatLetter" @practice="inspectField" @cancel="closePanel" @proceed="expiry.continueAction()" />
         <CorrespondencePanel
           v-else-if="dialog === 'correspondence' && game" :initial-letter="openedLetter"
           :game="game" :busy="ui.busy || ui.running" @act="worldAct"

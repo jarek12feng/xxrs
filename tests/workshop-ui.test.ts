@@ -28,6 +28,24 @@ function itemButton(name: string) {
   return match!;
 }
 
+it("从药坪看剑，首项给出委托与劳作缺口，并说明护车后可领剑", async () => {
+  const game = createGame("药坪看剑", "wood");
+  game.stones = 24;
+  game.herbs = 4;
+  app = createApp(WorkshopPanel, {
+    game, busy: false,
+    selection: {order:{ product:"sword", method:"commission" }, outcome:0},
+  });
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await flush();
+  const orders = [...document.querySelectorAll(".workshop-order")];
+  expect(orders.map(b => b.querySelector("h4")?.textContent)).toEqual(["委托炼制", "自行炼制", "购买成品"]);
+  expect(orders[0]?.textContent).toContain("缺灵石 4");
+  expect(orders[0]?.textContent).toContain("劳作筹灵石");
+  expect(document.querySelector(".workshop-purpose")?.textContent).toContain("等护送成功");
+  expect(game.stones).toBe(24);
+});
+
 it("补至目标只改报价，份数可重填，确认后成药和高阶灵草均只提交一单", async () => {
   const s = createGame("行前补货", "wood");
   s.realm = 1;

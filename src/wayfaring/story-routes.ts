@@ -83,6 +83,7 @@ export interface StoryRoute {
   herbs: number;
   error: string;
   note: string;
+  departureLabel?: string;
   startProgress: number;
   mode: "walk" | "flight" | "sail";
   firstSwordFlight?: boolean;
@@ -191,6 +192,10 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       {error:quote.error,months:quote.months, ...quote.settlement.cost});
     const invitation = intent.action.endsWith(":invite") && returnInvitation(s, route);
     if (invitation) trip.note = `与${invitation.speaker}约好${invitation.name}。${invitation.advantage}。抵达才付物资，撤退后再约须重付。`;
+    if (!back && s.story.stage === "waiting" && s.month + trip.months >= s.story.deadline) {
+      trip.note = "途中正逢陆迟的青石之约。先处理旧约，再继续历练，物资届时才付。";
+      trip.departureLabel = "动身，途中先见陆迟";
+    }
     return trip;
   }
   if (intent.type === "adventure") {

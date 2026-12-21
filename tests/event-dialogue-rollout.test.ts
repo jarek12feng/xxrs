@@ -23,6 +23,30 @@ it("只在确有自备丹药时问及余丹，失约独行则无人开口", () =
 });
 
 function setup() { vi.useFakeTimers(); setDialogueSpeed('normal'); }
+it('陆迟说完分丹的打算后才可决定去留，快进显示原话且不替玩家作答', async () => {
+  setup();
+  const s = createCultivator('遗府', 'wood', 42);
+  s.pending = { id: '1:36:relic', kind: 'relic' };
+  s.pills = 0;
+  const speech = eventSpeech(s)!;
+  const choose = vi.fn();
+  const app = createApp({ render: () => h(EventScene, {
+    title: '一丹，两条仙途', image: '', body: '陆迟递来丹瓶。', speaker: speech.speaker, speechTurns: speech.lines,
+  }, {
+    default: () => h('button', { onClick: choose }, '留下筑基丹'),
+    exit: () => h('button', { onClick: choose }, '将丹药交给陆迟'),
+  }) });
+  app.mount(document.body.appendChild(document.createElement('div')));
+  dispose = () => app.unmount();
+  expect(document.querySelector('.event-actions')).toBeNull();
+  document.querySelector<HTMLButtonElement>('.read-all')!.click();
+  await nextTick();
+  expect(document.querySelector('.spoken-visible')?.textContent).toBe(speech.lines.join('\n'));
+  expect(document.activeElement).toBe(document.querySelector('.speech-content'));
+  expect(document.querySelector('.event-actions')?.textContent).toContain('留下筑基丹');
+  expect(document.querySelector('.event-exit')?.textContent).toContain('将丹药交给陆迟');
+  expect(choose).not.toHaveBeenCalled();
+});
 it('陆迟只在察觉有伤时问诊，遗府重提凉茶以听过身世为准', () => {
   const s = createCultivator('雪夜', 'wood', 42);
   s.pending = { id: 'visit', kind: 'visit' };
@@ -36,21 +60,25 @@ it('陆迟只在察觉有伤时问诊，遗府重提凉茶以听过身世为准'
   s.memories.confided = true;
   expect(hear()).toContain('凉茶');
 });
-it('event speech advances in turns without duplicating full prose or locking priced choices', async () => {
+it('event speech reveals priced choices only after the last turn and preserves them on replay', async () => {
   setup(); const timeouts=vi.spyOn(globalThis, "setTimeout"); const cancellations=vi.spyOn(globalThis, "clearTimeout"); const choose = vi.fn();
   const event = shallowRef({ title:'渡口相叙', image:'', speaker:'陆迟', body:'陆迟收起旧剑：“我娘还在等他。”他递来家书。', speechTurns:['我娘还在等他。','这封信，想托你带上。'] });
   const app=createApp({ render:()=>h(EventScene,event.value,{default:()=>h('button',{class:'choice',onClick:choose},'带信上路 · 一月')}) });
   app.mount(document.body.appendChild(document.createElement('div'))); dispose=()=>app.unmount();
   expect(document.querySelector('.spoken-visible')?.textContent).toBe('');
   expect(document.querySelector('.event-prose')?.textContent).not.toContain('陆迟收起旧剑');
-  const choice=document.querySelector<HTMLButtonElement>('.choice')!;
-  const dock=choice.closest('.conversation-actions')?.closest('.conversation-dock');
+  expect(document.querySelector('.choice')).toBeNull();
+  const dock=document.querySelector('.conversation-dock');
   expect(dock?.querySelector('.event-speech .conversation-name')?.textContent).toBe('陆迟');
   expect(dock?.querySelector('.event-prose')).toBeNull();
-  expect(choice.disabled).toBe(false); expect(choice.textContent).toContain('一月');
   document.querySelector<HTMLButtonElement>('.spoken-line')!.click(); await nextTick();
   expect(document.querySelector('.spoken-visible')?.textContent).toBe('我娘还在等他。');
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key:' ', bubbles:true, cancelable:true }));
+  await nextTick();
+  expect(document.querySelector('.choice')).toBeNull();
   expect(await readDialogue()).toContain('这封信');
+  const choice=document.querySelector<HTMLButtonElement>('.choice')!;
+  expect(choice.disabled).toBe(false); expect(choice.textContent).toContain('一月');
   document.querySelector<HTMLButtonElement>('[aria-label="收起对白"]')!.click(); await nextTick();
   expect(dock?.contains(choice)).toBe(true);
   expect(choice.disabled).toBe(false);

@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { actionReceipt } from "../src/action-feedback";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { openingRun } from "../tools/opening-pace";
 import { springStart, springRun } from "../tools/spring-pressure";
@@ -201,6 +202,7 @@ it("长春循根只能在回水处择一，取草离开不结算战果、不重�
       springRun(springStart("breath", "vial"), "read").steps.find(x => x.qiJourney.node === 2)!])
     expect(take(blocked)).toBe(blocked);
   const n = cold(take(s));
+  expect(actionReceipt(s, n, { type: "qiJourney", action: "pluckByRoot" })?.title).toContain("凝露草已入囊");
   expect(take(cold(s))).toEqual(n);
   expect(n.qiJourney).toMatchObject({essence:true, node:0, duel:null, people:{scales:false}});
   expect(n.qiJourney.springFind).toBeUndefined();

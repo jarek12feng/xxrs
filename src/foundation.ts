@@ -33,6 +33,7 @@ export function breakthroughError(s: State) {
       : "先闯过青石遗府，取得筑基丹与丹方";
   return "";
 }
+export const soloVaultHint = "旧约已过。可从洞府丹炉独自重返青石遗府，取丹方与内府图。";
 export function relicJourneyError(s: State) {
   if (s.status !== "alive" || s.pending) return "先处理眼前之事";
   if (s.realm || hasFoundationRecipe(s)) return "遗府机缘已经取得";
@@ -46,7 +47,7 @@ export function foundationGoal(s: State) {
     ? "当前目标是淬脉、突破后期瓶颈；药谷淬脉泉的凝露草可温养经脉。"
     : "淬脉已成，当前目标是凝元；青石内府藏有凝元晶髓。石涧药窟可选，能多备一层护甲与札记加成。";
   if (s.pills)
-    return `筑基丹已备齐。${s.qi < 360 ? `还差 ${360 - s.qi} 修为；` : ""}疗伤与固本能提高把握，突破时必消耗一枚。`;
+    return `筑基丹已备齐。${s.qi < 360 ? `距炼气圆满还差 ${360 - s.qi} 修为。` : ""}疗伤与固本能提高把握，突破时必消耗一枚。`;
   if (hasFoundationRecipe(s))
     return `遗府丹方还在。${s.qiJourney?.cultivation?.roots ? "玉髓芝已备好" : "循内府药图采玉髓芝"}，再备灵草与灵石开炉补丹。剑修也可依方炼制。`;
   if (s.story.choice === "missed")

@@ -55,7 +55,7 @@ it("谢礼木匣观察不领取；保存回传前不消失，成功后只领取�
     expect([...host.querySelectorAll(".manual-gifts .heading > span")].map(el => el.textContent)).toEqual(["守势", "反击", "辨影"]);
     expect([...host.querySelectorAll(".manual-gifts .heading small")].map(el => el.textContent)).toEqual(["采药 · 吐纳更快", "练剑积剑意 · 护车挑绳", "劳作积修为 · 听风辨路"]);
     const uses = [...host.querySelectorAll(".manual-gifts .use")].map(el => el.textContent);
-    expect(uses[0]).toContain("伤害 −2");
+    expect(uses[0]).toContain("守势伤敌 −2");
     expect(uses[1]).toContain("承伤 +2");
     expect(uses[2]).toContain("承伤 −2");
     expect(host.querySelector(".manual-gifts details")?.hasAttribute("open")).toBe(false);

@@ -11,6 +11,7 @@ import {
   type PreparationRoute,
   type PreparationAction,
 } from "./preparation";
+import { reserveHint } from "./preparation-hint";
 import { returnInvitation } from "./invitation";
 import { formatResourceAmount } from "../economy";
 import { qiError } from "./rules";
@@ -68,7 +69,7 @@ function routeStatus(g: State, route: PreparationRoute) {
   const progress = current(g)[route];
   if (progress === 3) return '已走通，取得入谷资格';
   if (progress === 1) return preparationRoutes[route].steps[1];
-  if (progress === 2) return preparationRoutes[route].steps[2];
+  if (progress === 2) return preparationTrialStep(g, route);
   return qiError(g, action(route, 'prepare')) || preparationRoutes[route].steps[0];
 }
 </script>
@@ -90,7 +91,7 @@ function routeStatus(g: State, route: PreparationRoute) {
       : '历练后去淬脉泉取凝露草。三条路练出的本领不同，入谷后仍能用。' }}</p>
     <p v-else-if="game.qiJourney.gates !== 0">{{ preparationReady(game)
       ? '这一轮历练已走通。到内府路标核对丹方、内府图和入府行装。'
-      : '取到凝元晶髓前可再走别路。' }}</p>
+      : '淬脉时所学仍在。可重走熟路，也可换路。' }}</p>
     <slot name="entry" />
     <details
       v-for="{ r, key, step, invite, price } in routes"
@@ -101,8 +102,8 @@ function routeStatus(g: State, route: PreparationRoute) {
       <summary v-if="game.qiJourney.gates === 0" class="route-heading" @click="emit('focusRoute', key)">
         <strong>{{ r.name }} · {{ r.benefit }}</strong>
         <small v-if="shrine?.route === key" class="orbit">{{ shrine.name }} · {{ shrine.benefit }}</small>
-        <small>{{ routeStatus(game, key) }}<span v-if="path?.route === key" class="orbit"> · {{ path.name }}</span></small>
-        <small v-if="practice?.route === key && current(game)[key] < 2" class="orbit">{{ practice.name }} · {{ practice.hint }}</small>
+        <small class="route-preview">{{ routeStatus(game, key) }}<span v-if="path?.route === key" class="orbit"> · {{ path.name }}</span></small>
+        <small v-if="practice?.route === key && current(game)[key] < 2" class="orbit route-preview">{{ practice.name }} · {{ practice.hint }}</small>
       </summary>
       <summary v-else class="route-heading">
         <strong>{{ r.name }} · {{ step === 3 ? '已完成' : step + ' / 3' }}</strong>
@@ -123,7 +124,6 @@ function routeStatus(g: State, route: PreparationRoute) {
       <p v-if="current(game)[key] === 0" class="route-cost">
         {{ r.cost }}<span v-if="path?.route === key" class="orbit">整备后也可运转小周天，耗{{ orbitPrice(path) }}。</span>
       </p>
-      <p v-if="game.qiJourney.gates === 0 && key === 'medicine' && current(game).medicine === 0">{{ r.reward }}入泉后，顺着妖兽起手守势可少承伤 2。</p>
       <p v-if="game.qiJourney.gates === 0 && key === 'medicine' && current(game).medicine > 0 && current(game).medicine < 3">已备护身药。现有灵草 {{ game.herbs }} 株、神识 {{ game.sense }}。</p>
       <button
         v-if="key === 'medicine' && !game.qiJourney.people.scout"
@@ -147,9 +147,10 @@ function routeStatus(g: State, route: PreparationRoute) {
         "
       >
         {{ game.qiJourney.gates === 0 ? r.steps[0] : '开始整备' }} · 一月<small>{{
-          qiError(game, action(key, "prepare"))
+          qiError(game, action(key, "prepare")) || reserveHint(game, key, "prepare")
         }}</small>
       </button>
+      <p v-if="game.qiJourney.gates === 0 && key === 'medicine' && current(game).medicine === 0">{{ r.reward }}入泉后，顺着妖兽起手守势可少承伤 2。</p>
       <div
         v-if="game.qiJourney.preparations[game.qiJourney.gates]![key] === 1"
         class="choices"
@@ -158,7 +159,7 @@ function routeStatus(g: State, route: PreparationRoute) {
           :disabled="busy || !!qiError(game, action(key, 'origin'))"
           @click="emit('act', { type: 'qiJourney', action: action(key, 'origin') })">
           {{ practice.name }} · {{ practice.hint }}
-          <small>{{ qiError(game, action(key, 'origin')) || '无需另备灵草、灵石，随后仍须独自实战。' }}</small>
+          <small>{{ qiError(game, action(key, 'origin')) || '无需另备灵草、灵石，随后仍须实战。' }}</small>
           <small v-if="game.aptitude === 'perceptive'">两次都走通此路且有效神识达 10，凝元后赴约所需修为从 320 降至 300。</small>
         </button>
         <button v-if="path?.route === key" class="orbit"
@@ -174,7 +175,7 @@ function routeStatus(g: State, route: PreparationRoute) {
           @click="emit('act', { type: 'qiJourney', action: action(key, step) })"
         >
           {{ choices[key][i] }} · 一月<small>{{
-            qiError(game, action(key, step))
+            qiError(game, action(key, step)) || reserveHint(game, key, step)
           }}</small>
         </button>
       </div>
@@ -233,6 +234,7 @@ function routeStatus(g: State, route: PreparationRoute) {
   cursor: pointer;
   line-height: 1.5;
 }
+.preparation details[open] > .route-heading .route-preview { display: none; }
 .route-heading small {
   margin-inline-start: 1.2em;
   color: #d7cbb0;

@@ -1,10 +1,18 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useSpokenDialogue } from './use-spoken-dialogue';
-const props = defineProps<{ lines: readonly string[]; tone?: 'paper' | 'dark' }>();
-const { turn, lines, skipped, complete, more, full, visible, advance } = useSpokenDialogue(() => props.lines);
+const props = defineProps<{ lines: readonly string[]; tone?: 'paper' | 'dark'; beforeChoice?: boolean }>();
+const emit = defineEmits<{ revealed: [] }>();
+const { turn, lines, skipped, complete, more, full, visible, advance, skip } = useSpokenDialogue(() => props.lines);
 const content = ref<HTMLElement>();
 watch(full, () => { if (content.value) content.value.scrollTop = 0; });
+watch([() => props.beforeChoice, full, skipped, complete, more], () => {
+  if (props.beforeChoice && (skipped.value || (complete.value && !more.value))) emit('revealed');
+}, { immediate: true });
+function readAll() {
+  content.value?.focus({ preventScroll: true });
+  skip();
+}
 
 function readKey(event: KeyboardEvent) {
   if (event.defaultPrevented || event.isComposing || event.key !== ' ' ||
@@ -42,6 +50,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', readKey));
     </div>
     <div v-if="!skipped && (!complete || more)" class="spoken-controls">
       <span>点击文字或按空格{{ !complete ? '补全' : '继续' }}<template v-if="lines.length > 1">　{{ turn + 1 }} / {{ lines.length }}</template></span>
+      <button v-if="beforeChoice" type="button" class="read-all" @click.stop="readAll">快进本段</button>
     </div>
   </div>
 </template>
@@ -56,6 +65,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', readKey));
 .spoken-line:focus-visible { outline:2px solid #7d3f26; outline-offset:3px; }
 .spoken-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; white-space:normal; margin-top:8px; font-size:12px; line-height:1.5; color:#664b2e; }
 .spoken-controls > span { flex:1 1 140px; min-width:0; }
+.spoken-controls .read-all { color:inherit; font-size:14px; padding:4px 12px; min-height:30px; background:#112921; border:1px solid #bba06b88; }
 .spoken-accessible { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .spoken-dark .spoken-controls { color:#d8c99f; }
 .spoken-dark .spoken-line:focus-visible { outline-color:#f2d291; }

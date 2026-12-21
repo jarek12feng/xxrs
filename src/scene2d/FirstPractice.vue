@@ -8,7 +8,6 @@ import { techniques } from "../core";
 import { combatStyle } from "../combat/game";
 import { practiceComparison, practiceLesson } from "./practice-comparison";
 import { workshopQuote } from "../workshop/rules";
-import { loopDef } from "../short-loop/content";
 import { practicePair } from "./practice-pair";
 import PracticePair from "./PracticePair.vue";
 import PracticeComparison from "./PracticeComparison.vue";
@@ -106,11 +105,12 @@ const swordOffer = computed(() => {
   const stones = Math.max(0, quote.stones - s.stones);
   const herbs = Math.max(0, quote.herbs - s.herbs);
   const price = `炉房替人打第一把听松灵剑，收灵石 ${quote.stones}、灵草 ${quote.herbs}。`;
-  const purse = stones ? `还差 ${stones} 枚灵石。坊市兴和堂请人校药单，一单给 ${loopDef("ledger")!.reward.stones} 枚。` : "";
+  const purse = stones ? `还差 ${stones} 枚灵石，可在炉房劳作筹钱。` : "";
   const medicine = herbs ? `还少 ${herbs} 株灵草。药铺缺人分拣潮药，肯拿四株好草付工钱。` : "";
   const preview = comparison.value?.withFirstSword;
   const benefit = preview ? `换上一阶听松灵剑，刚才那一击预计能伤敌 ${preview.damage}。` : "";
-  return benefit + "实剑有锋，追剑时能挑开贴身的刀。" + price + (purse || medicine ? purse + medicine : "行囊里的钱和草都够了。");
+  const timing = s.expedition.cleared ? "" : "先炼能在护车时挑刀，也可等护送成功再选剑作谢礼。";
+  return benefit + timing + price + (purse || medicine ? purse + medicine : "行囊里的钱和草都够了。");
 });
 </script>
 <template>

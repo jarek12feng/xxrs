@@ -247,12 +247,13 @@ it.each([1, 123456])(
     expect(document.querySelector('.receipt-confirmation')?.textContent).toContain("去行前居学御剑");
     await click("出关 · 去行前居学御剑");
     expect(document.activeElement?.textContent).toContain("试剑坡");
-    expect(text()).toContain("等绳落下，缓缓托剑");
+    expect(text()).not.toContain("等绳落下，缓缓托剑");
     const lesson = document.querySelector(".sword-flight-lesson")!;
     const mentor = lesson.querySelector('[data-hotspot="mentor"]')!;
     expect(mentor.getAttribute("aria-label")).toBe("季衡");
     expect(mentor.querySelector(".hotspot-mark")).toBeNull();
     expect(await readDialogue(lesson)).toContain("来，站我这边，石上干些");
+    expect(text()).toContain("等绳落下，缓缓托剑");
     (lesson.querySelector('[aria-label="收起现场操作"]') as HTMLButtonElement).click();
     await flush();
     expect(lesson.isConnected).toBe(true);
@@ -276,9 +277,11 @@ it.each([1, 123456])(
     expect(await readDialogue(lesson)).toContain("来，站我这边，石上干些");
     expect(save).toHaveBeenCalledTimes(5);
     await click("趁风托剑");
-    expect(text()).toContain("剑脊磕回了石面");
+    expect(document.activeElement).toBe(lesson.querySelector('.speech-content'));
     expect(await readDialogue(lesson)).toContain("方才那一下震着手了吧");
+    expect(text()).toContain("剑脊磕回了石面");
     await click("等绳落下，缓缓托剑");
+    expect(text()).not.toContain("踏剑试飞 · 一月");
     expect(await readDialogue(lesson)).toContain("我在坡上看着你落地");
     expect(save).toHaveBeenCalledTimes(5);
     vi.mocked(save).mockRejectedValueOnce(new Error("试飞存档失败"));
@@ -348,6 +351,7 @@ it("returns to a submitted commission after the first letter, then offers manual
   expect(interrupted.stones).toBe(scene.stones);
   expect(interrupted.herbs).toBe(scene.herbs);
   expect(interrupted.journey.relics.sword).toBe(0);
+  await click("快进本段");
   await click("替他送信");
   expect(document.querySelector(".workshop-item-heading h3")?.textContent).toBe("听松灵剑");
   await click("委托炼制");
@@ -381,6 +385,7 @@ it.each(["resume", "decline"] as const)("the exact interrupted vial commission s
   expect(interrupted.journey.relics.vial).toBe(0);
   app.unmount();
   await mount(migrateSave(JSON.parse(JSON.stringify(interrupted))), false);
+  await click("快进本段");
   await click("买药相助");
   expect(document.querySelector(".workshop-item-heading h3")?.textContent).toBe("归元灵瓶");
   expect(document.querySelector(".workshop-order:has(.interrupted-order)")?.textContent).toContain("委托炼制");
@@ -557,6 +562,7 @@ it("NPC choices have a named response, affection and memory before returning to 
   await click("赴约 · 一月");
   await click("动身前往");
   await finishTravel();
+  await click("快进本段");
   await click("用研读所得标出安全通路");
   expect(document.querySelector(".action-feedback.playing")).toBeNull();
   const dialog = document.querySelector("[role=dialog]");
@@ -578,6 +584,7 @@ it("NPC response is not fabricated on save failure", async () => {
   await click("动身前往");
   await finishTravel();
   vi.mocked(save).mockRejectedValueOnce(new Error("保存失败"));
+  await click("快进本段");
   await click("用研读所得标出安全通路");
   expect(document.querySelector(".reply-person")).toBeNull();
   expect(document.querySelector("[role=dialog]")?.textContent).toContain(

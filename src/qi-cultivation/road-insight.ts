@@ -22,7 +22,7 @@ const currents = {
     progress: 2, relief: 2, cost: 3,
   },
   return: {
-    name: "引回流入脉", hint: "肩头的灵息折了回来，和当年瓶口那股回水一样。",
+    name: "引回流入脉", hint: "肩头的灵息折了回来，和那日瓶口那股回水一样。",
     result: "你放松手腕，像倾转灵瓶那样让回流绕过肩井。紧绷的经脉舒展开来。",
     progress: 2, relief: 3, cost: 2,
   },

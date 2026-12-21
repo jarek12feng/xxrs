@@ -2,6 +2,7 @@ import { foundationStep } from "../tools/foundation-playthrough";
 import { expect, it } from "vitest";
 import { createGame, dispatch, migrateSave, validState, type State, type Intent } from "../src/core";
 import { openingScene } from "../src/scene2d/opening";
+import { ferryCraft, openingLead } from "../src/opening-combat/early-craft";
 import type { AdventureAction } from "../src/adventure";
 
 function send(s: State, cmd: Intent) {
@@ -21,6 +22,15 @@ function start(path: State["path"], aptitude: State["aptitude"]) {
   expect(act(s, "packAtFerry")).toBe(s);
   return act(s, "inspect");
 }
+
+it("试过归绳后，已经拾取的断翎不再作为待寻机缘提示", () => {
+  const s = act(start("sword", "perceptive"), "packAtFerry");
+  expect(openingLead(s)).toContain("断翎");
+  expect(ferryCraft.sword.reply(s)).toContain("断翎");
+  s.qiJourney.traces = ["wakeShard"];
+  expect(openingLead(s)).toBe("");
+  expect(ferryCraft.sword.reply(s)).toContain("水竟往两边分开了");
+});
 
 it.each([["wood","medicine"], ["sword","guide"]] as const)("%s 渡口所长须先查药篓，可跳过备药练绳也可在药庐改法", (path, method) => {
   const s = start(path, "sturdy");

@@ -663,7 +663,9 @@ export function aidError(s: State, p: TrialPlace, helper: "mentor" | "luchi") {
   return "";
 }
 export function nextGoal(s: State) {
-  return [nextStageGoal(s), ...guidanceNotes(s)].filter(Boolean).join(" ");
+  const goal = nextStageGoal(s);
+  const notes = guidanceNotes(s).filter(note => !goal.includes(note));
+  return [goal, ...notes].filter(Boolean).join(" ");
 }
 function nextStageGoal(s: State) {
   if (s.realm === 3 && s.nascentSoul.ability === "done") return nascentJourneyGoal(s);
@@ -689,6 +691,11 @@ function nextStageGoal(s: State) {
   if (quest) return quest;
   if (s.adventure.mist.stage !== "dormant" && !s.adventure.mist.revisited)
     return mistGoal(s);
+  if (!s.realm && s.adventure.step === "done" && s.journey.learning.book &&
+      !s.adventure.road.map && s.story.stage === "waiting") {
+    // The road lead and the next meeting are both supplied by guidanceNotes.
+    return "";
+  }
   if (s.adventure.road.map && !s.adventure.road.surveyed) return roadGoal(s);
   if (s.realm === 1) return foundationGoal(s);
   if (s.story.stage === "unmet" && s.adventure.step === "done")
