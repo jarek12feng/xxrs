@@ -6,6 +6,7 @@ import { characterArt } from "../presentation/art";
 import SceneResponse from "../SceneResponse.vue";
 import ChallengeCard from "../ChallengeCard.vue";
 import ExplorationClosure from "./ExplorationClosure.vue";
+import { firstRosterEnds } from "../timeline/first-roster";
 import { explorationClosure } from "./closure";
 import { familySearchView } from "./family-search-view";
 import { useBattleSettlement } from '../scene2d/combat/battle-settlement';
@@ -92,7 +93,7 @@ function explore(approach?: "rescue" | "trace") {
         <button v-if="place !== 'sea'" class="next-site" @click="emit('select',place === 'valley' ? 'peak' : 'sea')">{{ place === 'valley' ? '翻到雾岭古道' : '翻到雾海孤灯' }} ›</button>
         <div v-else class="letter-farewell">
           <template v-if="game.realm === 1 && !game.foundationJourney.epilogue">
-            <p v-if="returningToTingsong">陆迟母亲把回信晾在灯下，腾出桌角让你打点行囊。</p>
+            <p v-if="returningToTingsong && game.month < firstRosterEnds">陆迟母亲把回信晾在灯下，腾出桌角让你打点行囊。</p>
             <button class="next-site" :disabled="locked" @click="emit('foundation')">{{ returningToTingsong ? '回听松行前居' : '续走筑基行旅' }} ›</button>
           </template>
           <button class="next-site" @click="emit('dossier')">翻看陆迟近况 ›</button>

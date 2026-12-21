@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LifeCard from "./life-card/LifeCard.vue";
 import BattleMemories from "./journal/BattleMemories.vue";
 import { journalText } from "./journal/entry-text";
 import ChronicleView from './proof-chronicle/ChronicleView.vue';
@@ -30,6 +31,7 @@ const revisitMemories = computed(() => foundationRevisitMemories(props.game));
       </nav>
       <PersonalNoteEditor :note="game.personalNote" :busy="busy" :editable="game.status === 'alive'" @write="emit('write', $event)" />
     </div>
+    <LifeCard :game="game" />
     <ProofChoice :game="game" :busy="busy" context="home" @act="emit('act', $event)" />
     <BattleMemories :game="game" />
     <ChronicleView :game="game" />

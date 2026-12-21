@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LifeCard from "./life-card/LifeCard.vue";
 import { computed } from "vue";
 import type { State } from "./core";
 import { lifeReview } from "./life-review";
@@ -8,6 +9,7 @@ const review = computed(() => lifeReview(props.game));
 <template>
   <section class="life-summary" aria-label="修行履历">
     <h3>修行履历 · 一路走来</h3>
+    <LifeCard v-if="!game.nascentJourney.ending.legacy.witnessed" :game="game" />
     <ul>
       <li v-for="line in review.records" :key="line">{{ line }}</li>
     </ul>

@@ -49,11 +49,14 @@ it.each(["spring", "blade", "breath"] as const)(
         expect(tideForecast(after)).toBeUndefined();
         expect(tideForecast({ ...before, limit: before.age + 240 })?.retreat).toBeNull();
         if (book === "blade") {
-          const left = remainingWatch(before)!;
+          expect(remainingWatch(before)).toBeUndefined();
+          const unpaid = structuredClone(before);
+          delete unpaid.nascentJourney.gate.watchPaidAt;
+          const left = remainingWatch(unpaid)!;
           expect(timing!.retreatArray).toBeLessThan(left);
           expect(timing!.seekArray).toBeGreaterThan(left);
-          expect(remainingWatch({ ...before, month: before.month + left })).toBe(0);
-          expect(remainingWatch({ ...before, month: before.month + left + 1 })).toBeUndefined();
+          expect(remainingWatch({ ...unpaid, month: before.month + left })).toBe(0);
+          expect(remainingWatch({ ...unpaid, month: before.month + left + 1 })).toBeUndefined();
         }
         if (book === "breath") {
           expect(remainingWatch(before)).toBeUndefined();
@@ -128,7 +131,7 @@ it.each(["spring", "blade", "breath"] as const)(
     expect(actions).toEqual(
       {
         spring: ["plant", "refine", "plant", "sell", "relic"],
-        blade: ["refine", "refine", "refine"],
+        blade: ["refine", "refine"],
         breath: ["sell", "refine"],
       }[book],
     );
@@ -141,7 +144,7 @@ it.each(["spring", "blade", "breath"] as const)(
       { spring: "root", blade: "blade", breath: "star" }[book],
     );
     expect(s.limit - s.age).toBe(
-      { spring: 2247, blade: 3309, breath: 1931 }[book],
+      { spring: 2172, blade: 2655, breath: 1849 }[book],
     );
     expect(Object.keys(s.foundationCrossroads!)).toEqual(["200", "400"]);
   },
@@ -149,6 +152,8 @@ it.each(["spring", "blade", "breath"] as const)(
 
 function checkOldSave(before: State) {
   const older = structuredClone(before);
+  delete older.tideLetters;
+  delete older.birthSeed;
   delete older.daoLineage;
   delete older.foundationCrossroads;
   const s = migrateSave({ ...older, version: 126 });

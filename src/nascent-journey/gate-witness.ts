@@ -120,6 +120,7 @@ export const watchYears = (j: NascentJourney) => j.confluence ? 300 : 150;
 export const watchTerm = (j: NascentJourney) => j.confluence ? "两班接应共三百年" : "当班接应一百五十年";
 // Each crew covers 150 years. A permanent endowment costs fifteen years of work.
 export const watchPrice = 2_880_000;
+export const watchCost = (s:State) => s.tideLetters?.bell?.choice==="watch" ? 0 : watchPrice;
 export const watchLabel = "托付下一班守闸人 · " + formatStones(watchPrice) + " 灵石";
 export function watchDeadline(j: NascentJourney) {
   return (j.gate.witnessAt ?? -Infinity) + watchYears(j) * 12;
@@ -151,7 +152,7 @@ export function watchNotice(s: State) {
     "。" +
     (j.pilgrimage.monument
       ? aid.reminder
-      : "立碑前可在旧界闸铜盘付" + formatStones(watchPrice) + "灵石续守，约合十五年劳作。须在当班期内办妥。")
+      : !watchCost(s) ? "立碑前、当班期内持灯去旧界闸铜盘，可免资续守。" : "立碑前可在旧界闸铜盘付" + formatStones(watchPrice) + "灵石续守，约合十五年劳作。须在当班期内办妥。")
   );
 }
 export function mayEndow(s: State) {
@@ -166,7 +167,7 @@ export function mayEndow(s: State) {
   );
 }
 export function endowWatch(s: State) {
-  s.stones -= watchPrice;
+  s.stones -= watchCost(s);
   s.nascentJourney.gate.watchPaidAt = s.month;
   return "守闸人把铜盘翻过来，在背面刻下轮值的次序。" + watchNotice(s);
 }

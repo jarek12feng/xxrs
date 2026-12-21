@@ -74,7 +74,7 @@ function commit(move: RoadAction) {
         <p v-else>先看信物或报价。收起路引可继续修行，误期不影响筑基。</p>
       </template>
       <p v-else-if="decision === 'cash'">收条背面有一行小字。「到{{ clue.returnTo }}，可凭此据找商队搭话。」</p>
-      <p v-else-if="decision">{{ decision === 'root' ? '阿禾在青布上描了半个月牙，边上绣着「晴川药庄」。' : '石九在缆股上刻了两短一长。往后若走前线古道，留心听哨。' }}</p>
+      <p v-else-if="decision">{{ decision === 'root' ? clue.rescued + '在青布上描了半个月牙，边上绣着「晴川药庄」。' : clue.rescued + '在缆股上刻了两短一长。往后若走前线古道，留心听哨。' }}</p>
       <p v-else>{{ clue.loss }} 行期已过，仍可照常筑基。</p>
     </dialog>
   </div>

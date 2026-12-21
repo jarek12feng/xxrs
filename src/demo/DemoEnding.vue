@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LifeCard from "../life-card/LifeCard.vue";
 import { computed, onMounted, ref, shallowRef } from "vue";
 import type { State } from "../core";
 import { travelLocation } from "../wayfaring/rules";
@@ -46,6 +47,7 @@ onMounted(async () => {
         <button @click="$emit('download')">导出存档</button>
         <button @click="$emit('title')">返回标题</button>
       </div>
+      <LifeCard v-if="outcome === 'arrived'" :game="game" />
       <details v-if="outcome === 'arrived'">
         <summary>如何在完整版继续这段道途？</summary>
         <p>导出这份存档，在完整版的「备份与迁移」中导入，即可接着修行。沿古道寻凝丹机缘，穿云壁、探外海遗府。到了天门前，去留由你决定。</p>

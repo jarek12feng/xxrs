@@ -35,6 +35,8 @@
 
 ## 复跑
 
+本页记录 v128，复现下列结果用提交 `13718388`。最新回放和多种子对照见[出关以后](../years-1221/README.md)。
+
 [命令差异](routes.json)以 turning-point-p2 的三份原始命令为底稿，按原始下标倒序替换。[回放器](../../../tools/lineage-pressure.ts)通过 createGame 和 dispatch 逐步检查存档、月龄、余额和结局。在项目根目录执行以下命令。
 
 ```sh

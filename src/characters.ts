@@ -1,4 +1,5 @@
 import type { State } from "./chapter";
+import { firstRosterEnds } from "./timeline/first-roster";
 
 // Leaving the ferry establishes an introduction. The later pact and rescue are separate.
 const firstJourney: Partial<Record<string, string>> = {
@@ -18,6 +19,7 @@ export function luchiLetterRequest(step?: string) {
 // Projection only: presentation never changes the story or its random seed.
 export function luchiView(
   s: Omit<State, "version"> & {
+    nascentJourney?: {people?: { postDeliveredAt?: number; luReply?: string }};
     journey?: { maps: { sea: number; peak: number }; encounters?: { sea: { aid: string } | null } };
     adventure?: {
       step: string;
@@ -76,6 +78,25 @@ export function luchiView(
                     ? "渡口 · 准备青石之约"
                     : "山下集市 · 为赴约奔走";
   const delivered = s.journey?.maps.sea === 3;
+  const post = s.nascentJourney?.people;
+  const deadline = post?.postDeliveredAt === undefined ? undefined : post.postDeliveredAt + 12;
+  const old = !kind && s.month >= firstRosterEnds && (!together || m?.settled);
+  if (old && (firstPlace || s.story.stage !== "unmet" || delivered)) {
+    const present = deadline !== undefined && s.month <= deadline;
+    return {
+      portrait: "/characters/luchi-" + portrait + ".png",
+      scene,
+      history,
+      whereabouts: present ? "古渡 · 陆迟当值" : delivered ? "故乡旧址 · 陆家寄信簿" :
+        s.story.luchi === "distant" ? "渡口失约 · 去向不明" : "旧渡口 · 当年留影",
+      known: delivered ? "陆家收过父亲的亲笔来信。写信那年，他还在雾海守着引航阵。寄信簿上没写他何时归家。" :
+        s.memories.confided ? "陆迟说起过，父亲进山采药后失踪。那时他母亲还在渡口点灯。" : "旧剑上那三道刻痕，你还认得。",
+      quote: present ? "“这封信我替你收好。等送走这班船，再跟你叙旧。”" :
+        post?.luReply === "answered" ? "掌簿人翻开陆家那一页。你托出去的回话还在。" :
+        delivered ? "这封信折了三折。灯油渍还压在纸边，转寄的那一栏已经换了笔迹。" :
+        "老渡口又换了一面旗，石阶下只剩水声。",
+    };
+  }
   const known = delivered
     ? "父亲的亲笔来信已经送到陆家。他仍在雾海守着引航阵，母亲已让陆迟铺纸写回信。"
     : s.memories.confided

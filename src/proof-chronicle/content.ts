@@ -15,8 +15,8 @@ export function vowRecoilText(injuryAdded: boolean) {
 
 export const chronicleFacts = {
   pouch: ['小周天', '{name}贯通小周天。温蘅把补过的药囊交还。', '温蘅咬断线头：「你上岸那天，药末就从这儿一路往外漏。试试，倒过来还漏不漏？」'],
-  leaveHome: ['药乡回信', '{name}留在山中。阿禾另请了帮工。', '阿禾把留给你的船位让给了替工。此后药船再没有捎来她的私函。'],
-  returnHome: ['药乡回信', '{name}应下三个月药乡的晒药活。', '白芷晒足了日头。你要回山那天，阿禾叫你先吃饭，她去替你跟船工打招呼。'],
+  leaveHome: ['药乡回信', '{name}留在山中，把药乡的船票托人退了回去。', '药船载走了退票。此后药乡没再捎来私人回信。'],
+  returnHome: ['药乡回信', '{name}应下三个月药乡的晒药活。', '梨树后留着几副空晒架。收进筐的白芷晒足了日头。'],
   foundation: ['筑基', '{name}筑基。案上的药灯烧到了天明。', '药灯还亮着。门槛上有两道炼气时沾进来的泥印，一深一浅。'],
   shelter: ['道誓·护归', '{name}在案前立誓，替同行者留退路。', vows.shelter.words],
   witness: ['道誓·留证', '{name}在案前立誓，给后来的人留凭据。', vows.witness.words],

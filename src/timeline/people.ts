@@ -1,0 +1,308 @@
+import { homeYears } from "../proof-chronicle/home-years";
+import type { State } from "../world";
+import { firstRosterEnds } from "./first-roster";
+import { companionContact } from "../nascent-soul/contact";
+import { friendOnJourney } from "../friend-journey/presence";
+import { bereaved, former, married } from "../ties/record";
+import { cartScene } from "../arena/cart-banner";
+import { peiChronology, peiPath } from "../arena/pei-path";
+import { peiCrossing } from "../arena/pei-crossing";
+import { estateGeneration } from "../world-revisits/seasons";
+import { teachingHandover } from "../golden-story/teaching";
+import { rivalFate } from "../conclave/old-debt/fate";
+import { snowPouchAge } from "../foundation-journey/snow-reunion";
+import {
+  luAtPost,
+  luPostDeadline,
+  postPhase,
+  rulerPhase,
+  yuKeepsRuler,
+  queRemaining,
+} from "../nascent-journey/people-history";
+
+export interface Acquaintance {
+  name: string;
+  status: string;
+  trace: string;
+}
+
+const years = (m: number) => Math.floor(m / 12);
+const elapsed = (m: number) => (years(m) ? years(m) + "年" : m + "个月");
+
+// Duty changes never establish a death. An undated meeting or handover has no invented date.
+export function acquaintances(s: State) {
+  const rows: Acquaintance[] = [];
+  const add = (name: string, status: string, trace: string) =>
+    rows.push({ name, status, trace });
+  const q = s.foundationJourney,
+    j = s.nascentJourney,
+    p = j.people;
+  const roster = s.month >= firstRosterEnds;
+  const worn = s.month >= 20 * 12;
+  if (s.proofChronicle?.entries.some((e) => e.fact === "pouch")) {
+    const home = homeYears(s);
+    add(
+      "阿禾",
+      home.stage === "heirs" || home.stage === "register"
+        ? home.sender
+        : "与你同年 · " + home.age + "岁",
+      home.now,
+    );
+  }
+  if (s.social.gender === "male" && s.social.met) {
+    const c = companionContact(s);
+    const apart = !c.reliable;
+    const voyage = j.ending.legacy;
+    const title = bereaved(s)
+      ? "故人服丧"
+      : voyage.pilot === "returned"
+        ? "已返航"
+        : voyage.pilot === "sailed"
+          ? "已领舟出航"
+          : apart
+            ? "近讯未至"
+            : friendOnJourney(s) || q.whereabouts === "away"
+              ? "已出行"
+              : married(s)
+                ? "已与贺崇结契"
+                : former(s)
+                  ? "旧约已还"
+                  : q.bond === "covenant"
+                    ? "道侣"
+                    : "同道";
+    const met = c.known ? "相识那年她二十四岁。" : "";
+    const history = c.confirmedGolden
+      ? "报喜信上的落款还在，她已结成金丹。"
+      : "";
+    const now = bereaved(s)
+      ? "渡房把公图和旧信分开收了。此后只谈公事。"
+      : voyage.pilot === "returned"
+        ? "测舟已经回航，古渡的簿页上又多了一道水线。"
+        : voyage.pilot === "sailed"
+          ? "她领舟出了渡口，渡房只留了一张潮图。"
+          : apart
+            ? "旧图还能展开，纸上那行小字却再没添过一笔。"
+            : c.invitationCurrent
+              ? "会面的约期还没过。"
+              : s.nascentSoul.contactedAt !== null
+                ? "上回约的日子已过，旧信上压着半道褪了色的潮线。"
+                : friendOnJourney(s)
+                  ? "图匣不在案上，驿路还可捎信。"
+                  : q.reunion
+                    ? "重逢后改过的水线，墨色比底下那道深些。"
+                    : "山路图边还留着她的笔迹。";
+    add(
+      "苏婉宁",
+      title + (!apart && !bereaved(s) ? " · " + years(c.age) + "岁" : ""),
+      met + history + now,
+    );
+  }
+  if (s.story.stage !== "unmet" || s.adventure.step !== "ferry") {
+    const at = p?.postDeliveredAt,
+      phase = postPhase(s);
+    const old = roster && !luAtPost(s);
+    const signed =
+      p?.luReply === "answered"
+        ? "你捎的回话已落款。"
+        : p?.luReply === "closed"
+          ? "你只留了来访的一笔。"
+          : "";
+    const route =
+      s.story.luchi === "distant"
+        ? "渡口旧约没能赶上，山外再没留下转寄处。"
+        : s.story.choice === "gift"
+          ? "青石小簿上有你赠丹的那一笔。"
+          : s.story.choice === "self"
+            ? "分丹那年，他先回家陪母亲过冬。"
+            : "渡口的药篓旁，你们见过一面。";
+    add(
+      "陆迟",
+      phase === "lastMonth"
+        ? "古渡当值末月"
+        : phase === "onDuty"
+          ? "古渡代收席"
+          : old
+            ? "古渡掌簿人接手"
+            : s.story.luchi === "distant"
+              ? "错过渡约"
+              : s.story.luchi === "foundation"
+                ? "已筑基"
+                : "渡口旧识",
+      route +
+        (s.journey.maps.sea === 3
+          ? "陆家收到过守灯人的亲笔，写信那年他仍在守阵。"
+          : "") +
+        (old && at !== undefined
+          ? "他交班已有" + elapsed(s.month - luPostDeadline(at)) + "。"
+          : "") +
+        signed,
+    );
+  }
+  if (s.adventure.step === "home" || s.adventure.step === "done") {
+    const stitch = snowPouchAge(s);
+    add(
+      "温蘅",
+      roster ? "药案已交掌药人" : worn ? "雪线旧识" : "山门药庐",
+      (stitch !== undefined
+        ? "囊口那道青线是" +
+          (stitch ? elapsed(stitch) + "前" : "本月") +
+          "补的。"
+        : "") +
+        (roster
+          ? "针匣里还压着她的旧样，底方旁又添了几行新字。"
+          : worn
+            ? "她低头捻线，鬓边的白发滑出了发簪。"
+            : "药篓倚着檐柱，压着一角药方。"),
+    );
+  }
+  if (
+    s.qiJourney.narrative.initiation.practice !== "none" ||
+    s.qiJourney.narrative.initiation.kit !== "none"
+  )
+    add(
+      "季衡",
+      roster ? "守门弟子接灯" : worn ? "护路教习" : "山门绳阵",
+      roster
+        ? "值簿上换了姓名。灯仍挂在第二根柱头，头一根给回身的人留着。"
+        : worn
+          ? "他挪开第一根桩旁的灯，叫新弟子再走一次回身的脚位。"
+          : "他托着篓底，空出一只手指点松绳。",
+    );
+  if (s.adventure.road.met) {
+    const phase = rulerPhase(s);
+    const passed = roster && !yuKeepsRuler(s);
+    add(
+      "郁青",
+      passed
+        ? "渡尺已交班"
+        : phase === "lastMonth"
+          ? "掌尺最后一月"
+          : yuKeepsRuler(s)
+            ? "青嶂掌尺"
+            : "药队旧识",
+      (q.sister === "reunited"
+        ? "姐弟重逢后，尺袋里收着郁晚舟的来签。"
+        : q.sister === "promised"
+          ? "托话还在，没等到姐弟重逢的回执。"
+          : "药队的旧图上歪着一只药篓。") +
+        (passed
+          ? "掌尺人把那一笔描到了新尺上。"
+          : "旧尺上还留着他量水的刻痕。"),
+    );
+  }
+  const cart = cartScene(s);
+  if (
+    cart ||
+    s.social.arena.wins ||
+    s.qiJourney.breathStone?.action === "stone:cart"
+  ) {
+    const late = s.social.arena.races?.spring?.move === "late";
+    add(
+      "巩砚",
+      cart?.title ?? "药队车旗",
+      (late ? "那回你误了泉边的约。" : "") +
+        (cart?.passed
+          ? cart.way === "bell"
+            ? "末车的铃还在响，拉车的人已换了几班。"
+            : cart.way === "fork"
+              ? "后车认得旗结，急药仍从崖径走。"
+              : "旗换了主人，头车空出的位置留给了山里老人。"
+          : cart
+            ? "老三扛着头旗往前跑，他在车尾喊人。"
+            : "那道车辙留在山路上。"),
+    );
+  }
+  const path = peiPath(s),
+    quay = peiCrossing(s);
+  if (s.social.arena.wins >= 2) {
+    const missed =
+      s.social.arena.races?.ford?.move === "late" ||
+      s.social.arena.races?.bridge?.move === "late";
+    add(
+      "裴逐风",
+      quay?.title ?? (path ? "桥下剑痕" : "试剑旧识"),
+      (missed ? "赴约迟了一步。" : "") +
+        (quay?.line ??
+          (peiChronology(s)
+            ? "桥下藏着旧船样，水线已被人描过几遍。"
+            : "擂台旧榜上并排写着你们的名字。")),
+    );
+  }
+  if (
+    q.sides.estate.step ||
+    q.growth.routes.estate.processed ||
+    q.location === "estate"
+  ) {
+    const estate = estateGeneration(s),
+      passed = estate?.stage === "successors";
+    const season =
+      estate?.stage === "teach"
+        ? "已带徒"
+        : estate?.stage === "measure"
+          ? "分水量药"
+          : "药庄账案";
+    add(
+      "阙明棠",
+      passed ? "阙家掌柜接手" : "药庄旧账",
+      passed
+        ? "阙明棠留下的旧匣，要两家人到齐才能开。"
+        : "庄账上几垄苗的数目，还得循水渠核对。",
+    );
+    add(
+      "许芦",
+      passed ? "许家药工接手" : season,
+      passed
+        ? "他圈过的错账还在。领药凭单的折痕已经磨穿。"
+        : estate && estate.months >= 480
+          ? "徒弟们抢在前面开水闸，留了把椅子给他看拣药。"
+          : "分水签背后刻着他的名字。",
+    );
+  }
+  if (s.conclave.introduced || s.goldenStory.teachings.length) {
+    const handed = s.month >= teachingHandover;
+    add(
+      "沈观微",
+      handed ? "传讲人接席" : "会谷讲席",
+      (s.goldenStory.teachings.length
+        ? "问过的那几门功课，翻开讲录还找得到。"
+        : "") +
+        (handed
+          ? "案边换了人，石上灵光仍循讲录上的次第亮起。"
+          : "论法的石案旁还留着一个坐席。"),
+    );
+  }
+  if (s.secretPact.trial === "complete" || s.conclave.rival) {
+    const feud = j.war?.feud,
+      fate = rivalFate(s);
+    if (feud === "slain" || feud === "honor" || feud === "ambush")
+      add("贺崇", "已陨于交锋", "旧战帖夹在卷中，北台再没有他的回帖。");
+    else if (feud === "defeated")
+      add("贺崇", "终身封关", "他交还了长老印，澄渊宗的先遣船已开走。");
+    else if (feud === "exile")
+      add("贺崇", "离境", "战帖留在古渡，他的船已经走远。");
+    else
+      add(
+        "贺崇",
+        fate?.title ?? "照玄旧识",
+        fate?.line ?? "那一招的起手式还记得，北台的消息却未到。",
+      );
+  }
+  if (p?.que || p?.trail || j.valley.outcome === "shared") {
+    const remaining = queRemaining(s);
+    add(
+      "阙行舟",
+      remaining <= 0 ? "寿尽" : remaining <= 240 ? "寿元将尽" : "药谷旧识",
+      (j.valley.outcome === "shared"
+        ? "分给他的那枚药果，多留了六十年。"
+        : "") +
+        (remaining <= 0
+          ? p?.que?.result === "bequest"
+            ? "旧闸遗物已经取出。"
+            : "山径再没有新脚印。"
+          : p?.que?.result === "opposed"
+            ? "旧闸前，你们各执一端。"
+            : "沿药谷的石阶，还能认出他的步子。"),
+    );
+  }
+  return rows;
+}

@@ -30,7 +30,7 @@ import { fullWorksSites, fullWorksError, fullWorksMonths, fullWorksMonth, isFull
 import { pilgrimageView, pilgrimageSites, isPilgrimageMove, pilgrimageError, resolvePilgrimage, type PilgrimageMove } from "./pilgrimage";
 import { settlePassage, useValleyTool, valleyTool, type ValleyTool } from "./voyage-equipment";
 import { bridgePatternError, isForgePattern, salvageBlade, temperOnBridge, type ForgePattern } from "./forge-tempering";
-import { endowWatch, mayEndow, watchPrice, witnessSites, isWitnessMove, witnessError, resolveWitness, type WitnessMove } from "./gate-witness";
+import { endowWatch, mayEndow, watchCost, witnessSites, isWitnessMove, witnessError, resolveWitness, type WitnessMove } from "./gate-witness";
 import { gateError, gateSites, isGateMove, resolveGate, type GateMove } from "./gate";
 import { prototypeTerms } from "./works-state";
 import { worksError, worksSites, worksMonth, worksMonths, isWorksMove, resolveWorks, type WorksMove } from "./works-rules";
@@ -141,7 +141,7 @@ export function nascentJourneyQuote(s: State, kind: NascentJourneyMove) {
     error = "古渡船工捎来了消息。循原航路回到外海古渡，即可登舟。";
   if (!error && nascentJourneyConflict(s, atRetreat)) error = "先结束眼前的行程或试炼，再到古渡查舟。";
   error ||= localError(j, kind);
-  if (!error && kind==="endowWatch") error=!mayEndow(s) ? "当班已散、已托付或已立碑。" : s.stones<watchPrice ? "灵石不足，仍可在当班期内叩门。" : "";
+  if (!error && kind==="endowWatch") error=!mayEndow(s) ? "当班已散、已托付或已立碑。" : s.stones<watchCost(s) ? "灵石不足，仍可在当班期内叩门。" : "";
   if (!error && isWitnessMove(kind)) error=witnessError(s,kind);
   if (!error && isHearing(kind)) error=hearingError(s,kind);
   if (!error && isWar(kind)) error=warError(s,kind);

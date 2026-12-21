@@ -85,7 +85,10 @@ export function luPostCopy(s: State): { action: [string, string]; witness: strin
     case "answered":
       return {
         status: "托信已记",
-        speech: parting ? "过了这个月，我就带信回家。娘若念到你的名字，我替你应一声。"
+        speech: present && s.month >= firstRosterEnds
+          ? parting ? "过了这个月，我就带信回家。你写的这一页，和娘留下的旧笺收在一处。"
+            : "这页我带回家去。娘的旧笺上也有你的名字，等我翻出来给你看。"
+          : parting ? "过了这个月，我就带信回家。娘若念到你的名字，我替你应一声。"
           : present ? "我把你写的这页也带回去吧。娘要是问起你，我就念给她听。"
           : yearsLater ? "您瞧，簿子重装过几回了，代寄栏里您的名字还跟陆家的挨在一处呢。"
           : "前辈，您的回话在代寄栏里。稍等，我给您翻出来。",

@@ -1,3 +1,4 @@
+import { roadKeeper } from "../origin-road/keepers";
 import type { State } from "../world";
 import { qiCap } from "../progression";
 import { orbitPath } from "./orbit-path";
@@ -10,7 +11,7 @@ export function trainingProgress(before: State, after: State, action: string) {
   if (to.sealUse && !from.sealUse) return { title: to.sealUse === "seal:stones" ? "借岁阵成 · 阵枢已碎" : "借岁阵成 · 折寿十二年" };
   const outcome = to.originRoad?.outcome;
   if (outcome && !from.originRoad?.outcome && action === "road:" + outcome) {
-    return { title: { root: "药谷移根 · 救下阿禾", chase: "断峡护渡 · 救下石九", cash: "路引已转让" }[outcome] };
+    return { title: outcome === "cash" ? "路引已转让" : (outcome === "root" ? "药谷移根" : "断峡护渡") + " · 救下" + roadKeeper(after).rescued };
   }
   if (from.essence && !to.essence && to.gates === from.gates + 1) {
     return {

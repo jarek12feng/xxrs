@@ -1,3 +1,4 @@
+import { homeMemory, homeVisit } from './home-years';
 import type { State } from '../world';
 import { breakthroughError } from '../foundation';
 import { goldenBreakthroughError } from '../progression/breakthrough';
@@ -44,7 +45,7 @@ export function proofAtRitual(s: State) {
 
 export function proofRitualError(s: State) {
   const need = proofAtRitual(s);
-  if (need === 'home') return '先回复阿禾，再服丹叩关';
+  if (need === 'home') return '先回复' + homeVisit(s).sender + '，再服丹叩关';
   if (need === 'waitHome') return `药乡尚有${awayMonths(s)}月归期，暂缓行功`;
   if (need === 'vow') return '先立下筑基道誓';
   if (need === 'golden') return '先交代共行旧稿的去处';
@@ -110,9 +111,10 @@ export function chronicleView(s: State) {
   return (s.proofChronicle?.entries ?? []).slice().reverse().map(entry => {
     const [title, sentence, detail] = entry.fact === 'teach' && choseToTeach(s.nascentJourney.ending)
       ? deliberateReturn : chronicleFacts[entry.fact];
+    const home = homeMemory(s, entry);
     const year = Math.floor(entry.month / 12) + 1;
     const season = ['春', '夏', '秋', '冬'][Math.floor(entry.month % 12 / 3)];
-    return { ...entry, title, date: `道途第${year}年 · ${season}`, sentence: sentence.replace('{name}', () => s.name),
-      detail: entry.fact === 'returnHome' && awayMonths(s) ? '船票还在手里。阿禾把空晒架推到院中。' : detail };
+    return { ...entry, title, date: `道途第${year}年 · ${season}`, sentence: home?.sentence ?? sentence.replace('{name}', () => s.name),
+      detail: home?.detail ?? detail };
   });
 }

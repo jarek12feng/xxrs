@@ -1,3 +1,4 @@
+import { lineageStage, swordHarvest } from "./sword-harvest";
 import { thunderShellBenefit } from "../nascent-soul/thunder-shell";
 import { settleResources, formatStones } from "../economy";
 import { monthlyWorkIncome } from "../preparation-rates";
@@ -110,7 +111,8 @@ export function currentPractice(s: State, hire = false) {
   const late = s.realm === 3 && s.nascentJourney.confluence;
   const base = late ? 108 : path.gain;
   const swordBonus = p.form === "blade" && (!late || !!s.daoLineage?.practice?.edge);
-  const gain = Math.min(swordBonus ? (base * 3) / 2 : base, room);
+  const sword = p.form === "blade" ? swordHarvest(s) : undefined;
+  const gain = Math.min(sword?.gain ?? (swordBonus ? (base * 3) / 2 : base), room);
   const gathered = p.form === "spring" ? Math.min(path.gain / 2, room) : 0;
   const price =
     p.form === "breath" ? [6, 18, 36, 72][s.realm]! * monthlyWorkIncome(s) : 0;
@@ -148,7 +150,7 @@ export function currentPractice(s: State, hire = false) {
     deadline,
     expired,
     gain,
-    swordBonus,
+    swordBonus, sword,
     gathered,
     price,
     cost,
@@ -264,9 +266,14 @@ export function runPractice(
   p.started ??= n.month;
   if (c.choice === "retreat") {
     absorb(n, q.gain);
+    if(q.sword && !q.sword.spent && n.daoLineage) {
+      const practice={...n.daoLineage.practice,last:lineageStage(n)};
+      delete practice.edge;
+      n.daoLineage.practice=practice;
+    }
     log(
       n,
-      q.path.name + " · 收功入定，修为 +" + q.gain + "。追索的线索随之消散。",
+      q.path.name + " · 收功入定，修为 +" + q.gain + (q.sword ? "。本阶段剑势已收。" : "。")+"追索的线索随之消散。",
     );
   } else {
     if (c.hire) {
