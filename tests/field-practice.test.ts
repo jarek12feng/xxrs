@@ -17,7 +17,7 @@ import changes from "../docs/verification/field-practice/changes.json";
 const routes = [
   ["江长青", "wood", "sturdy", 2961362219, "spring", spring, 6367, 5645],
   ["陆听松", "sword", "perceptive", 1688394030, "blade", blade, 6751, 5081],
-  ["谢归澜", "wood", "insightful", 3900277394, "breath", breath, 8947, 2885],
+  ["谢归澜", "wood", "insightful", 3900277394, "breath", breath, 9126, 2706],
 ] as const;
 
 const advance = (
@@ -156,6 +156,9 @@ it.each(routes)(
         expect(retreat(early)).toBe(early);
         expect(currentPractice(s)?.ready).toBe(s.month + 12);
       }
+      // Finance the permanent watch before leaving home under the new tariff.
+      if (s.journey.main==="breath" && c.type==="nascentJourney" && c.action.kind==="advanceLate")
+        s=dispatch(s,{type:"advance",activity:"work",months:180,id:"financing"});
       if (c.type === "fieldPractice") {
         used.push(s.realm);
         expect(s).toEqual(dispatch(before, cmd));

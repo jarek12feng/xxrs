@@ -1,3 +1,5 @@
+import { activeLifeWard, hasThunderShell, rescueWithShell, thunderShellBenefit, type ShellEffect } from "./thunder-shell";
+export { hasThunderShell } from "./thunder-shell";
 import { releaseSeal, sealStrike } from "./seal-art";
 import {beginWar} from "../nascent-journey/war/north";
 import {wickEffect} from "../conclave/old-debt/wick";
@@ -11,7 +13,7 @@ import type { ArtContext, CombatArt, Move } from "../combat";
 import { executeBattleAction } from "../combat";
 import { gameArtContext, gameArts, tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/combat";
-import type { ThunderBattle } from "./thunder-state";
+import { nascentLifespanGain, type ThunderBattle } from "./thunder-state";
 export const thunderMethodNames = {
   none: "尚未掌握元婴续篇",
   continuity: "抱元归一诀 · 元婴续篇",
@@ -88,30 +90,20 @@ export function thunderArtContext(s: State, useHerbs = true): ArtContext | null 
 export function thunderArtName(s: State, art: CombatArt) {
   return gameArts(thunderArtContext(s)).find(x => x.id === art)?.name;
 }
-export function hasThunderShell(s: State) {
-  const find = s.fieldPractice?.golden;
-  return find?.choice === "seek" && !find.spent;
-}
-
 export function thunderRisk(s: State) {
-  return hasThunderShell(s) ? "避雷蜕自动挡下首次致命雷击并回满气势，此后气势耗尽会陨落" : "正式天劫气势耗尽会陨落";
+  const shell = hasThunderShell(s);
+  const ward = activeLifeWard(s);
+  if (!shell && !ward) return "正式天劫气势耗尽会陨落";
+  return (shell ? thunderShellBenefit(s) + "，" : "") +
+    (ward ? (shell ? "再遇致命雷击，" : "正式天劫气势耗尽时，") + "寿契保命伤退一次，" : "") +
+    "此后气势耗尽会陨落";
 }
 
-type ThunderExchange = NonNullable<ReturnType<typeof thunderStance>> & { shell?: true };
+type ThunderExchange = NonNullable<ReturnType<typeof thunderStance>> & ShellEffect;
 export function thunderExchange(s: State, move: Move, useHerbs = true, art?: CombatArt): ThunderExchange | null {
   const exchange = thunderStance(s, move, useHerbs, art);
   const b = s.nascentSoul.thunder.battle;
-  // A seal or a stance can already have saved the player. Check the final
-  // simultaneous exchange, preserving the cost of a chosen combat art.
-  if (!exchange || b?.kind !== "tribulation" || b.ruleset !== 3 ||
-      exchange.incoming < b.hp + exchange.healing || !hasThunderShell(s)) return exchange;
-  return {
-    ...exchange,
-    shell: true as const,
-    incoming: 0,
-    healing: b.maxHp - b.hp,
-    note: "避雷蜕迎雷碎尽，暖流沿经脉涌回，气势复满。",
-  };
+  return exchange && b ? rescueWithShell(s, b, exchange) : null;
 }
 
 function thunderStance(s: State, move: Move, useHerbs = true, art?: CombatArt) {
@@ -225,7 +217,8 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true, art?: Co
     s.injury = Math.min(6, s.injury + (b.kind === "practice" ? 2 : 3));
     if (b.kind === "tribulation") {
       s.nascentSoul.failures++;
-      if (b.hp <= 0) endLife(s, 'tribulation');
+      if (p.lifeWard) t.lifeWard!.spentAt = s.month;
+      else if (b.hp <= 0) endLife(s, 'tribulation');
     }
   } else if (stage === "wave") {
     b.wave++;
@@ -239,7 +232,7 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true, art?: Co
       t.cleared = true;
       s.realm = 3;
       beginWar(s);
-      s.limit += 6000;
+      s.limit += nascentLifespanGain;
       s.cultivationRemainder = 0;
     }
   }
@@ -247,6 +240,7 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true, art?: Co
     kind: b.kind,
     seal,
     shell,
+    lifeWard: p.lifeWard,
     outcome: stage,
     damage: r.damage,
     incoming: r.incoming,
@@ -259,10 +253,18 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true, art?: Co
 
 export function thunderRound(s: State, move: Move, useHerbs = true, art?: CombatArt) {
   const battle = s.nascentSoul.thunder.battle;
-  const round = battle && executeBattleAction(battle, s.herbs,
-    { turnLimit: 12, resolution: 'simultaneous' }, () => thunderExchange(s, move, useHerbs, art));
-  if (!round) return null;
+  if (!battle) return null;
+  const quote = thunderExchange(s, move, useHerbs, art);
+  if (!quote) return null;
+  const round = executeBattleAction(battle, s.herbs,
+    // A redirected last strike reopens the wave instead of timing it out.
+    { turnLimit: quote.restart ? 13 : 12, resolution: 'simultaneous' }, () => quote)!;
   const seal = art ? undefined : sealStrike(s, move);
-  const next = seal === "spring" ? { ...round.battle, rootSpent: true as const } : round.battle;
-  return { ...round, battle: next, seal };
+  const next = {
+    ...round.battle,
+    ...(seal === "spring" ? { rootSpent: true as const } : {}),
+    ...(quote.newMaxHp ? { maxHp: quote.newMaxHp } : {}),
+    ...(quote.restart ? { turn: 0 } : {}),
+  };
+  return { ...round, battle: next, seal, outcome: next.hp <= 0 ? "loss" as const : round.outcome };
 }

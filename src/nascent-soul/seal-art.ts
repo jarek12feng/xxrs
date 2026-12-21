@@ -68,7 +68,11 @@ export function validSealArt(s: State, version: number) {
       n?.sealArt !== "spring" ||
       b.kind !== "tribulation" ||
       b.ruleset !== 3 ||
-      (!b.turn && !b.wave))
+      // A mixed build can spend its spring seal, then rewind this wave by
+      // breaking the breath shell. Rewinding must not restore the seal.
+      (!b.turn && !b.wave && !(version >= 127 && b.effect &&
+        s.daoLineage?.form === "breath" && s.journey?.main === "breath" &&
+        s.fieldPractice?.golden?.spent)))
   )
     return false;
   if (!Object.hasOwn(n ?? {}, "sealArt")) return true;

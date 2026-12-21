@@ -15,11 +15,11 @@ import { insightOf } from "../src/field-signs/signs";
 import { materialStock } from "../src/economy/realm";
 import late from "../docs/nascent-journey-20261120/normal-month3853.json";
 let n = 0;
-function command(s: State, step: RiftAction["step"]) {
+function command(s: State, step: Exclude<RiftAction["step"], "burn">) {
   const index = s.rift?.phase === "active" ? s.rift.path.length : 0;
   return { type: "rift", action: { step, index }, id: "rift-" + ++n } as const;
 }
-function act(s: State, step: RiftAction["step"]) {
+function act(s: State, step: Exclude<RiftAction["step"], "burn">) {
   const c = command(s, step),
     next = dispatch(s, c);
   expect(next, step).not.toBe(s);
@@ -43,7 +43,7 @@ it("读档不重掷，开战后不能换装备或推进，旧存档不带异象�
   const old = { ...withoutOriginRoad(original), version: 117 };
   expect(migrateSave(old)).toEqual(withoutOriginRoad(original));
   for (const step of ["take", "leave", "restore", "deeper", "tideCut", "invalid"])
-    expect(dispatch(original, command(original, step as RiftAction["step"]))).toBe(original);
+    expect(dispatch(original, command(original, step as Exclude<RiftAction["step"], "burn">))).toBe(original);
   const c = command(original, "guard"),
     s = act(original, "guard");
   expect(s.seed).not.toBe(original.seed);

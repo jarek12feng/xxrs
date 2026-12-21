@@ -6,6 +6,7 @@ import { nascentPromises } from './promises';
 import { covenantRenewalChoices } from "./covenant";
 import { spiritReadiness } from "../spirit";
 import { gameArts } from "../combat/game";
+import { hasThunderShell, shellName, thunderShellBenefit } from "./thunder-shell";
 import { thunderRisk, thunderArtContext, thunderRound, thunderMethodNames } from "./thunder";
 import {bereaved, pilotHelp} from "../ties/record";
 import type { State } from "../world";
@@ -39,15 +40,18 @@ export function nascentInteractions(s: State) {
     }));
     for (const { move, name, id, hint, error } of [...basic, ...gameArts(thunderArtContext(s))]) {
       const round = error ? undefined : thunderRound(s, move, true, id) ?? undefined;
-      const warning = round && battle.kind === "tribulation" ? mortalCombatRisk(round, {
+      const warning = round?.exchange.lifeWard ? `寿契将燃尽，保命退关（${injuryCost(s.injury, 3)}），不能结婴`
+        : round && battle.kind === "tribulation" ? mortalCombatRisk(round, {
         timeout: `末合雷势未散，将带伤退关（${injuryCost(s.injury, 3)}）`,
       }) : '';
+      const shell = round?.exchange.shell;
       rows.push({
         object: "chamber",
         linked: !!id && name.includes(" · "),
-        label: (id && isChainArt(id) ? "接招·" : "") + name.replaceAll(" · ", "·") + (round?.exchange.shell ? "·碎蜕" : "") + (round?.herbs ? " · 耗灵草" + round.herbs : ""),
+        label: (id && isChainArt(id) ? "接招·" : "") + name.replaceAll(" · ", "·") + (shell ? "·碎蜕 · " + shellName(s) : round?.exchange.lifeWard ? "·燃契" : "") + (round?.herbs ? " · 耗灵草" + round.herbs : ""),
         action: { kind: "thunderMove", move, useHerbs: true, ...(id ? { art: id } : {}) },
-        hint, warning, forecast: round,
+        hint: shell ? [hint, thunderShellBenefit(s)].filter(Boolean).join(" ") : hint,
+        warning, forecast: round,
       });
     }
     add(
@@ -214,6 +218,9 @@ export function nascentInteractions(s: State) {
       `服一枚化婴丹 · 全程30月，预计${Math.floor((s.age + 30) / 12)}岁${(s.age + 30) % 12}月迎劫；${thunderRisk(s)}，可逐合散功退劫`,
       { kind: "begin" },
     );
+    if (!n.thunder.lifeWard && !nascentQuote(s, { kind: "begin" }).error)
+      add("chamber", "以寿元立保命契 · 服丹前可舍六十年寿元，正式天劫气势耗尽时保命退关一次。" +
+        (hasThunderShell(s) ? "避雷蜕先用。" : ""), { kind: "lifeWard", confirm: true });
   }
   if (!nascentActiveForView(s) && s.conclave.stage === 3) {
     if (s.social.met && !bereaved(s)) add("companion", "循近期来信约见 · 半年、灵石6", { kind: "contact" });

@@ -12,7 +12,8 @@ import { usePracticeScore } from "../presentation/practice-score";
 import RareReveal from "./RareReveal.vue";
 import { rareRelics, type Rare } from "../combat";
 import FirstProof from "../first-proof/FirstProof.vue";
-import { resume, refreshedAt, spoils, type RiftAction } from "./rules";
+import { formatLifeMonths } from "../progression/cultivation";
+import { lifePrize, riftLife, resume, refreshedAt, spoils, type RiftAction } from "./rules";
 import { riftImpact, strokeImpact } from "./gear-report";
 import GearReport from "../feedback/GearReport.vue";
 import { impactText, type GearImpact } from "../feedback/gear-impact";
@@ -46,6 +47,8 @@ const venture = computed(() => {
 });
 const canDrawTide = computed(() => field.value?.realm === 2 && r.value?.layer === 0);
 const collected = ref<Rare>();
+const burn = ref(false);
+const hidden = computed(()=>venture.value && lifePrize(props.game));
 const prize = computed(() => collected.value ?? loot.value?.cache?.prize);
 usePracticeScore(() => {
   const run = r.value;
@@ -58,6 +61,7 @@ const blocked = computed(() => props.busy || playing.value || sending.value);
 function show() {
   if (panel.value?.open || !panel.value) return;
   receipt.value = "";
+  burn.value=false;
   gear.value = undefined;
   collected.value = undefined;
   error.value = "";
@@ -87,17 +91,19 @@ async function send(step: RiftAction["step"]) {
   if (blocked.value || !f || receipt.value) return;
   const index = f.active?.path.length ?? 0;
   const before = props.game;
-  const award = step === "take" ? loot.value?.cache?.prize : undefined;
+  if(step==="burn" && !burn.value)return;
+  const award = step === "take" ? loot.value?.cache?.prize : step==="burn"?hidden.value:undefined;
+  burn.value=false;
   error.value = "";
   sending.value = true;
   try {
-    const ok = await props.act({ type: "rift", action: { step, index } });
+    const ok = await props.act({ type: "rift", action: step==="burn"?{step,index,confirm:true}:{ step, index } });
     if (!ok) {
       error.value = props.notice || "此招未能落定，请重试。";
       return;
     }
     if (props.game.rift?.phase !== "active") {
-      const last = step === "take" || step === "leave" ? f.run : stroke(before, f.run, step as Stroke);
+      const last = step === "take" || step === "burn" || step === "leave" ? f.run : stroke(before, f.run, step as Stroke);
       gear.value = riftImpact(before, f.run, last && last !== f.run ? last : undefined);
       collected.value = award;
       final.value = { ...f, run: last ?? f.run };
@@ -204,6 +210,13 @@ async function send(step: RiftAction["step"]) {
             <button class="gold" :disabled="blocked" @click="close">回到洞府</button>
             <FirstProof v-if="collected && game.treasures.rare?.bonded===collected" :preferred="rareRelics[collected].name" :game="game" :busy="blocked" return-label="回看所得" />
           </template>
+          <template v-else-if="burn && hidden">
+            <h3>折寿取宝 · {{rareRelics[hidden].name}}</h3>
+            <p>{{rareRelics[hidden].hint}}</p>
+            <p>永久折去二十年寿元，余寿 {{formatLifeMonths(game.limit-game.age-riftLife)}}。带走此宝便要离开，舍去本趟修为和物资。也可循线索亲闯第二重。</p>
+            <button :disabled="blocked" @click="burn=false">保留寿元</button>
+            <button class="risk" :disabled="blocked" @click="send('burn')">确定折寿二十年取宝</button>
+          </template>
           <template v-else-if="loot">
             <h3>{{ r.enemy.name }}已退 · 余势 {{ r.battle.hp }}</h3>
             <p v-if="venture" class="omen">
@@ -231,6 +244,7 @@ async function send(step: RiftAction["step"]) {
               >
                 {{ venture.action }} · {{ venture.error || "涉险入第二重" }}
               </button>
+              <button v-if="hidden" class="risk" :disabled="blocked" @click="burn=true">折寿二十年 · 摄取{{rareRelics[hidden].name}}</button>
               <button v-if="r.layer === 1 && recoverable(r)" :disabled="blocked" @click="send('restore')">
                 炼化{{ loot.extra }} · 回气 {{ recoverable(r) }} 后深入{{ r.undertow ? " · 凝潮衣" : "" }}
               </button>

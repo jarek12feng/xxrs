@@ -1,3 +1,4 @@
+import { restoreOldForecast } from "./legacy-knock";
 import { expect,it } from "vitest";
 import { dispatch,migrateSave,validState,type State } from "../src/core";
 import { endingTrialView } from "../src/nascent-journey/ending-trials";
@@ -55,6 +56,7 @@ it("功法与根基分别决定哪一息可走和能否留印，v80门内档按�
   expect(trialOperation({...snap,breach:{...snap.breach!,training:1}},0,"splitSeam")).toBe(75);
   expect(trialOperation({...snap,foundation:13},0,"splitSeam")).toBe(75);
   const old=structuredClone(s);
+  restoreOldForecast(old);
   delete old.nascentJourney.ending.snapshot!.guardPulse;
   delete old.nascentJourney.ending.snapshot!.breach;
   const legacy=walk(migrateSave({...old,version:80}),"splitBrace","guardRecall");

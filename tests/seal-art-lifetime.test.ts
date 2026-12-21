@@ -54,7 +54,7 @@ function continueThunder(s: State, move: "strike" | "guard" | "discern") {
 it.each([
   ["江长青", "wood", "sturdy", 2961362219, "spring", spring, "root", 7093],
   ["陆听松", "sword", "perceptive", 1688394030, "blade", blade, "blade", 7598],
-  ["谢归澜", "wood", "insightful", 3900277394, "breath", breath, "star", 8926],
+  ["谢归澜", "wood", "insightful", 3900277394, "breath", breath, "star", 9105],
 ] as const)(
   "%s 从十四岁到天外归舟，主修相承且雷劫预演与实战相符",
   (name, path, talent, seed, main, steps, gift, month) => {
@@ -66,6 +66,9 @@ it.each([
       const cmd = { ...intent, id: "p2-" + i };
       const before = s;
       s = dispatch(before, cmd);
+      // Finance the permanent watch before leaving home under the new tariff.
+      if (s.journey.main==="breath" && intent.type==="nascentJourney" && intent.action.kind==="advanceLate")
+        s=dispatch(s,{type:"advance",activity:"work",months:180,id:"financing"});
       if (s === before || !validState(s))
         throw Error(name + " " + JSON.stringify(cmd) + " 月" + before.month);
       if (s.journey.main && s.journey.main !== main)

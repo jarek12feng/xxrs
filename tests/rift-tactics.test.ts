@@ -6,7 +6,7 @@ import { stroke, tell } from "../src/retreat-rift/encounter";
 import { closerWin, recall } from "../src/retreat-rift/close-call";
 import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
 import { mistCheckpoint } from "../tools/mist-checkpoint";
-function send(s: State, step: RiftAction["step"]) {
+function send(s: State, step: Exclude<RiftAction["step"], "burn">) {
   const index = s.rift?.phase === "active" ? s.rift.path.length : 0;
   return dispatch(s, {
     id: "tactics-" + index,
@@ -14,7 +14,7 @@ function send(s: State, step: RiftAction["step"]) {
     action: { step, index },
   });
 }
-function play(s: State, step: RiftAction["step"]) {
+function play(s: State, step: Exclude<RiftAction["step"], "burn">) {
   const n = send(s, step);
   expect(n).not.toBe(s);
   expect(validState(n)).toBe(true);

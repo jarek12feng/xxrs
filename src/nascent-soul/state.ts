@@ -7,7 +7,7 @@ import {
   type ThunderPath,
 } from "./thunder-state";
 import type { State } from "../world";
-export const nascentRiteMonths = 30;
+export { nascentRiteMonths } from "./thunder-state";
 
 export interface NascentSoul {
   crossing: Crossing;

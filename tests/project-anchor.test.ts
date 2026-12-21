@@ -1,3 +1,4 @@
+import { restoreOldForecast } from "./legacy-knock";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { endingReview, legacyCopy } from "../src/nascent-journey/ending-legacy";
@@ -47,6 +48,7 @@ it.each(["lamp","beacon"])("%s工程在真岸、撤标、借岸接应与自己�
   expect(()=>migrateSave({...prepared,version:78})).toThrow();
   const legacy=walk(start,"proveReturnLine","startKnock");
   delete legacy.nascentJourney.ending.snapshot!.projectAnchor;
+  restoreOldForecast(legacy);
   delete legacy.nascentJourney.ending.snapshot!.guardPulse;
   delete legacy.nascentJourney.ending.snapshot!.breach;
   expect(walk(migrateSave({...legacy,version:78}),"splitSeam","guardRecall","anchorWait").nascentJourney.ending.misstep).toBe(false);

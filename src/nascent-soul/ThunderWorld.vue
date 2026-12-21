@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { activeLifeWard, hasThunderShell, shellName } from "./thunder-shell";
 import { sealTell } from "./seal-art";
 import { computed, ref, watch } from "vue";
 import type { State } from "../core";
@@ -36,7 +37,11 @@ watch(() => props.game, (after, before) => {
   const image = tool && battleImplementImage(tool, before);
   landed.value = {
     serial: now.last.serial,
-    label: art && thunderArtName(before, art),
+    label: hasThunderShell(before) && after.fieldPractice?.golden?.spent
+      ? shellName(before)
+      : activeLifeWard(before) && now.lifeWard?.spentAt !== undefined
+        ? "寿契燃尽，保命退关"
+        : art && thunderArtName(before, art),
     form: phased ? (["body", "mind", "unity"] as const)[b.wave] : undefined,
     illusion: phased && b.wave === 1 && b.turn % 3 === 0,
     implement: tool && image ? { image, tool, move } : undefined,

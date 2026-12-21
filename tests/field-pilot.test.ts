@@ -20,6 +20,9 @@ function enterGate(endow: boolean) {
     if (intent.type === "nascentJourney" && intent.action.kind === "endowWatch" && !endow) continue;
     const before = s;
     s = dispatch(s, { ...intent, id: "pilot-road-" + i });
+    // Finance the permanent watch before leaving home under the new tariff.
+    if (endow && intent.type==="nascentJourney" && intent.action.kind==="advanceLate")
+      s=dispatch(s,{type:"advance",activity:"work",months:180,id:"financing"});
     if (s === before) throw Error("journey stopped " + i);
     if (intent.type !== "nascentJourney") continue;
     if (intent.action.kind === "returnHome" && s.nascentJourney.gate.witness && !pilotReady(s)) {

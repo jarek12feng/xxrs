@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { restoreOldForecast } from './legacy-knock';
 import { SAVE_VERSION } from '../src/save-version';
 import { createGame, dispatch, migrateSave, validState, type Intent, type State } from '../src/core';
 import { foundationStep } from '../tools/foundation-playthrough';
@@ -136,6 +137,7 @@ it('v88 已答心象续用原判定，回人界的叩门快照继续有效', () 
   expect(proofGate(old).direction).toBe('teach');
   const crossed = go(old, 'startKnock');
   expect(crossed.nascentJourney.ending.snapshot?.returnToTeach).toBe(true);
+  restoreOldForecast(crossed);
   const resumed = migrateSave({ ...crossed, version: 88 });
   expect(resumed).toEqual(crossed);
   expect(go(resumed, 'splitSeam', 'guardRecall', 'anchorReverse').nascentJourney.ending.outcome).toBe('teach');

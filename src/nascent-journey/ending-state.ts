@@ -1,20 +1,25 @@
-import { watchDeadline, promisedAid } from "./gate-witness";
-import { choseToTeach, crossedGate } from "./ending-resolution";
+import { activeAid, watchDeadline, promisedAid } from "./gate-witness";
+import { passesKnock, choseToTeach, crossedGate } from "./ending-resolution";
 export { passesKnock, choseToTeach, crossedGate } from "./ending-resolution";
 import { proofGate } from "../proof-chronicle/reflection";
 import { guardOperation, isGuardChoice, spentGuardAnchor, validGuardRound, type GuardRescue } from "./guard-pulse";
 import { breachRig, hasSeamMark, splitChoice, splitOperation, splitRecovery, type BreachRig, type SplitChoice } from "./breach";
 import { hasKeepers, projectAnchor, type ProjectAnchor } from "./project-anchor";
 import { rescueMooring, skyWindow } from "./sky-mooring";
-import { knockReference, knockPowerFromCombat, trialCombatPower, type KnockStep } from "./ending-combat";
+import { knockTraits, knockPowerFromCombat, trialCombatPower, type KnockStep } from "./ending-combat";
 import { artifactReady, equipmentControl } from "../equipment/control";
 import { spiritReadiness } from "../spirit";
 import { freshLegacy, validLegacy } from "./ending-legacy";
 import type { State } from "../world";
+import type { LineageForm } from "../golden-core/lineage";
 import type { NascentJourney } from "./state";
 import { benefits, spoils, type War } from "./war/record";
 
 export interface KnockSnapshot {
+  knockRules?: 2;
+  gateLimit?: number;
+  lineage?: LineageForm;
+  relic?: true;
   frontBonus?: number[];
   returnToTeach?: true;
   guardPulse?: true;
@@ -31,7 +36,17 @@ export const trialChoices = [
 ] as const;
 export type TrialChoice = (typeof trialChoices)[number][number];
 export type Operation = 0 | 50 | 75 | 100;
-export interface TrialRound { aidMonth?: number; pilotAid?: true; choice:TrialChoice; operation:Operation; score:number; guardRescue?:GuardRescue; }
+type AnchorChoice = (typeof trialChoices)[2][number];
+export interface TrialRound {
+  choice: TrialChoice;
+  operation: Operation;
+  score: number;
+  guardRescue?: GuardRescue;
+  aidMonth?: number;
+  pilotAid?: true;
+  relicAid?: true;
+  lifeAid?: AnchorChoice; // The missed signal before paying for a second attempt.
+}
 export interface EndingState {
   outcome:"none"|"stay"|"teach"|"ascend";
   snapshot:KnockSnapshot|null;
@@ -39,11 +54,59 @@ export interface EndingState {
   misstep:boolean;
   missedGuard?: "guardRecall"|"guardPress";
   missedSplit?: SplitChoice;
-  missedBeat?: "anchorReverse"|"anchorWait"|"anchorGlare";
+  missedBeat?: AnchorChoice;
   testedLine:boolean;
   legacy:ReturnType<typeof freshLegacy>;
 }
 export const freshEnding = ():EndingState => ({outcome:"none",snapshot:null,rounds:[],misstep:false,testedLine:false,legacy:freshLegacy()});
+
+export function hasNewKnock(s: State) {
+  const e=s.nascentJourney?.ending;
+  return ["knockRules","gateLimit","lineage","relic"].some(k=>Object.hasOwn(e?.snapshot ?? {},k)) ||
+    (Array.isArray(e?.rounds) && e.rounds.some(r=>Object.hasOwn(r ?? {}, "relicAid") || Object.hasOwn(r ?? {}, "lifeAid")));
+}
+export function gateLineage(s: State, hasGear: boolean) {
+  const lineage=s.daoLineage;
+  return {
+    ...(lineage && lineage.form===s.journey.main ? {lineage:lineage.form} : {}),
+    ...(lineage?.practice?.relic && hasGear ? {relic:true as const} : {})
+  };
+}
+export function relicReady(e:EndingState) {
+  return !!e.snapshot?.relic && !e.rounds.some(r=>r.relicAid);
+}
+
+export function pilotReady(s: State) {
+  const p = s.fieldPractice?.nascent;
+  return p?.choice === "seek" && !p.spent;
+}
+export function anchorRecoveryError(e: EndingState) {
+  if (spentGuardAnchor(e)) return "护婴时已经收尽这道归标。";
+  if (hasSeamMark(e)) return "";
+  if (e.snapshot?.projectAnchor && !e.testedLine)
+    return "腕上没有系到第二个落点的绳。须在入门前亲自从门背走回。";
+  if (e.snapshot?.tideWindow && !e.snapshot.backup)
+    return "腕绳只系着本体。入门前未验副路，隔界还缺一个落点。";
+  return "";
+}
+export const gateLifeCost = 100 * 12;
+
+// Replay only the first two rounds. The last one may already be recorded on load.
+function lastChance(j: NascentJourney, world?: State) {
+  const e = j.ending, snapshot = e.snapshot;
+  if (snapshot?.knockRules !== 2 || snapshot.returnToTeach || !anchorRecoveryError(e) ||
+      (snapshot.projectAnchor && hasKeepers(j)) || relicReady(e) ||
+      (world && (pilotReady(world) || activeAid(world)?.round === 2 ||
+        (snapshot.tideWindow && rescueMooring(world))))) return false;
+  const move = guidedMove(snapshot, 2);
+  const op = trialOperation(snapshot, 2, move)!;
+  return passesKnock([e.rounds[0]!.score, e.rounds[1]!.score, trialScore(snapshot, 2, op)]);
+}
+export function canBurnGateLife(s: State) {
+  const e = s.nascentJourney.ending;
+  return e.outcome === "none" && e.misstep && !!e.missedBeat && e.rounds.length === 2 &&
+    s.limit - s.age > gateLifeCost && lastChance(s.nascentJourney, s);
+}
 
 const weights = [[45,20,0,15,20],[0,35,25,15,25],[20,0,40,20,20]] as const;
 export function pendingSiege(war?: War) {
@@ -63,18 +126,25 @@ function validBonus(snapshot: KnockSnapshot, war?: War) {
   return Array.isArray(actual) && actual.length === expected.length &&
     expected.every((value, index) => value === actual[index]);
 }
-type TrialBase = Pick<KnockSnapshot,"w"|"b"|"s"|"p"> & Partial<Pick<KnockSnapshot,"backup"|"breach"|"frontBonus">>;
+type TrialBase = Pick<KnockSnapshot,"w"|"b"|"s"|"p"> & Partial<Pick<KnockSnapshot,"knockRules"|"lineage"|"backup"|"breach"|"frontBonus">>;
 function rawScore(base:TrialBase, index:number, op:Operation) {
   const [w,b,s,p,o] = weights[index]!;
   const preparation=base.breach && index<2 && base.backup ? base.p-25 : base.p;
-  return (w*base.w+b*base.b+s*base.s+p*preparation+o*op)/100;
+  const score=(w*base.w+b*base.b+s*base.s+p*preparation+o*op)/100;
+  // An uncorrected loss cannot reach the 55-point floor, even at maximum aptitude.
+  return base.knockRules===2 && op===0 ? score/2 : score;
+}
+const lineageTrial = {blade:0,spring:1,breath:2} as const;
+export function lineageBonus(base: TrialBase, index: number, op: Operation) {
+  return base.lineage && lineageTrial[base.lineage]===index && op>=75
+    ? Math.min(5,100-rawScore(base,index,op)) : 0;
 }
 export function trialScore(base: TrialBase, index: number, op: Operation) {
   const extra = op === 0 ? 0 : base.frontBonus?.[index] ?? 0;
-  return Math.min(100, rawScore(base, index, op) + extra);
+  return Math.min(100, rawScore(base, index, op) + lineageBonus(base,index,op) + extra);
 }
 export function trialBonus(base: TrialBase, index: number, op: Operation) {
-  return trialScore(base, index, op) - rawScore(base, index, op);
+  return trialScore(base, index, op) - (rawScore(base, index, op) + lineageBonus(base,index,op));
 }
 export function trialOperation(profile:KnockSnapshot,index:number,choice:TrialChoice,opening?:TrialRound):Operation|null {
   if (index===1 && profile.guardPulse && isGuardChoice(choice)) return opening ? guardOperation(profile,opening,choice) : null;
@@ -103,10 +173,15 @@ function validSnapshot(a:KnockSnapshot) {
       !a.hp || !a.net || !Array.isArray(a.sequence) || a.sequence.length<1 || a.sequence.length>3 || a.injury>6 || ![null,"spring","breath","blade"].includes(a.main) ||
       ![null,"guard","lantern","herb"].includes(a.support) || !Array.isArray(a.gear) ||
       a.gear.length!==new Set(a.gear).size || a.gear.some(id=>!["sword","vial","bell","cord","mirror","tideBlade","tideSeal","spiritPearl"].includes(id))) return false;
+  const legacy = !Object.hasOwn(a,"knockRules");
+  if (legacy ? Object.hasOwn(a,"gateLimit") : !Number.isSafeInteger(a.gateLimit) || !a.gateLimit || a.gateLimit<=0) return false;
+  if (!legacy && (a.knockRules!==2 || !a.guardPulse || !a.breach)) return false;
+  if (Object.hasOwn(a,"lineage") && (legacy || !a.lineage || a.lineage!==a.main)) return false;
+  if (Object.hasOwn(a,"relic") && (legacy || a.relic!==true || !a.gear.length)) return false;
+  const traits=knockTraits(a.foundation,a.sense,legacy);
   const flags = [a.pressure,a.returnProof,a.ward,a.backup];
   return flags.every(x=>typeof x==="boolean") && a.p===flags.filter(Boolean).length*25 &&
-    a.b===Math.min(100,a.foundation*80/knockReference.foundation) && a.s===Math.min(100,a.sense*80/knockReference.sense) &&
-    a.w===knockPowerFromCombat(a.damage,a.hp,a.net);
+    a.b===traits.b && a.s===traits.s && a.w===knockPowerFromCombat(a.damage,a.hp,a.net,legacy);
 }
 export function verifiedReturn(j:NascentJourney) {
   const legacy=j.ending.legacy;
@@ -124,6 +199,8 @@ function snapshotMatchesWorld(j:NascentJourney,world:State,base:KnockSnapshot) {
       const rig=breachRig(world);
       if(base.breach.tool!==rig.tool || base.breach.training!==rig.training) return false;
     }
+    const paid = j.ending.rounds[2]?.lifeAid ? gateLifeCost : 0;
+    if (base.knockRules===2 && (base.gateLimit!==world.limit+paid || world.limit<=world.age)) return false;
     const guard=j.ending.rounds[1];
     const medicineSpent=base.medicine>0 && (guard?.choice==="guardDraught" || guard?.guardRescue==="medicine") ? 1 : 0;
     const guardWound=base.guardPulse && guard?.operation===0 ? 1 : 0;
@@ -137,7 +214,9 @@ function snapshotMatchesWorld(j:NascentJourney,world:State,base:KnockSnapshot) {
         base.main!==world.journey.main || base.support!==world.journey.support) return false;
     const gear=equipmentControl(world).ids;
     if (gear.length!==base.gear.length || gear.some((id,i)=>base.gear[i]!==id)) return false;
-    const result=trialCombatPower({...world,injury:base.injury},base.sequence);
+    const expected=gateLineage(world,gear.length>0);
+    if (base.knockRules===2 ? (base.lineage!==expected.lineage || base.relic!==expected.relic) : !!world.daoLineage) return false;
+    const result=trialCombatPower({...world,injury:base.injury},base.sequence,base.knockRules!==2);
     return result.damage===base.damage && result.net===base.net && result.hp===base.hp && result.w===base.w;
   } catch {
     return false; // Other world fields may themselves be malformed during import.
@@ -147,6 +226,8 @@ export function validEnding(j:NascentJourney,world?:State) {
   const e = j.ending;
   if (!e || typeof e.testedLine!=="boolean" || (e.testedLine && !j.pilgrimage.monument) || !["none","stay","teach","ascend"].includes(e.outcome) || typeof e.misstep!=="boolean" ||
       !Array.isArray(e.rounds) || e.rounds.length>3 || !validLegacy(j,world)) return false;
+  const relics=e.rounds.filter(r=>r && Object.hasOwn(r,"relicAid")).length;
+  if (relics && (relics>1 || !e.snapshot?.relic)) return false;
   const pilot = world?.fieldPractice?.nascent;
   const signals = e.rounds.filter(r => r && Object.hasOwn(r, "pilotAid")).length;
   if (signals > 1 || (world && signals !== (pilot?.choice === "seek" && pilot.spent ? 1 : 0))) return false;
@@ -162,6 +243,7 @@ export function validEnding(j:NascentJourney,world?:State) {
   } else if(e.missedSplit!==undefined) return false;
   if (e.missedBeat !== undefined && (!(e.snapshot?.tideWindow || e.snapshot?.projectAnchor) || !e.misstep || e.rounds.length!==2 ||
       !trialChoices[2].includes(e.missedBeat) || trialOperation(e.snapshot,2,e.missedBeat)!==null)) return false;
+  if (e.snapshot?.knockRules === 2 && (e.snapshot.projectAnchor !== projectAnchor(j) || e.snapshot.tideWindow !== skyWindow(j))) return false;
   if (e.snapshot?.projectAnchor !== undefined && (e.snapshot.projectAnchor!==projectAnchor(j) ||
       (e.rounds.length===2 && e.misstep && !e.missedBeat))) return false;
   if (e.snapshot?.tideWindow !== undefined && (e.snapshot.tideWindow!==skyWindow(j) ||
@@ -175,9 +257,15 @@ export function validEnding(j:NascentJourney,world?:State) {
   for (const [index,r] of e.rounds.entries()) {
     if (!r || !(trialChoices[index] as readonly string[]).includes(r.choice)) return false;
     const op=trialOperation(e.snapshot,index,r.choice,e.rounds[0]);
-    if (Object.hasOwn(r, "pilotAid") &&
-        (r.pilotAid !== true || Object.hasOwn(r, "aidMonth") ||
-         r.choice !== guidedMove(e.snapshot, index, e.rounds[0]) || r.operation !== op)) return false;
+    const rescue = ["lifeAid","relicAid","pilotAid"].filter(key=>Object.hasOwn(r,key));
+    if (rescue.length) {
+      if (rescue.length!==1 || Object.hasOwn(r,"aidMonth") || r.operation!==op ||
+          r.choice!==guidedMove(e.snapshot,index,e.rounds[0])) return false;
+      if (rescue[0]==="lifeAid") {
+        if (index!==2 || !r.lifeAid || !trialChoices[2].includes(r.lifeAid) ||
+            trialOperation(e.snapshot,2,r.lifeAid)!==null || !lastChance(j,world)) return false;
+      } else if ((rescue[0]==="relicAid" ? r.relicAid : r.pilotAid)!==true) return false;
+    }
     if(Object.hasOwn(r,"aidMonth")) {
       const date=r.aidMonth;
       if(!Number.isSafeInteger(date) || date===undefined || j.gate.witnessAt===undefined ||
@@ -189,13 +277,11 @@ export function validEnding(j:NascentJourney,world?:State) {
       if(!validGuardRound(e,r,op) || r.score!==trialScore(e.snapshot,index,r.operation)) return false;
       continue;
     }
-    if(r.guardRescue!==undefined || (index===2 && r.operation===50 && spentGuardAnchor(e))) return false;
+    if(r.guardRescue!==undefined || (index===2 && r.operation===50 && anchorRecoveryError(e))) return false;
     if (index===0 && rig && op===null) {
       if ((r.operation!==0 && r.operation!==splitRecovery(e.snapshot)) || r.score!==trialScore(e.snapshot,index,r.operation)) return false;
       continue;
     }
-    if(index===2 && !hasSeamMark(e) && e.snapshot.tideWindow && r.operation===50 && !e.snapshot.backup) return false;
-    if(index===2 && !hasSeamMark(e) && e.snapshot.projectAnchor && r.operation===50 && !e.testedLine) return false;
     const salvaged=index===2 && r.operation===75 && (
       (!!e.snapshot.projectAnchor && hasKeepers(j)) || (!!e.snapshot.tideWindow && (!world || !!rescueMooring(world)))
     );

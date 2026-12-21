@@ -117,7 +117,8 @@ export function promisedAid(j: NascentJourney) {
 
 // A keeper's post lasts a century and a half. The original rescue stands after it closes.
 const watchMonths = 150 * 12;
-export const watchPrice = 24000;
+// The old crew covers 150 years. A permanent endowment costs fifteen years of work.
+export const watchPrice = 2_880_000;
 export const watchLabel = "托付下一班守闸人 · " + formatStones(watchPrice) + " 灵石";
 export function watchDeadline(j: NascentJourney) {
   return (j.gate.witnessAt ?? -Infinity) + watchMonths;
@@ -143,7 +144,7 @@ export function watchNotice(s: State) {
     "。" +
     (j.pilgrimage.monument
       ? aid.reminder
-      : "立碑前可在旧界闸铜盘付" + formatStones(watchPrice) + "灵石续守，须在期内办妥。")
+      : "立碑前可在旧界闸铜盘付" + formatStones(watchPrice) + "灵石续守，约合十五年劳作。须在当班期内办妥。")
   );
 }
 export function mayEndow(s: State) {

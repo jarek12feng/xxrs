@@ -1,3 +1,4 @@
+import { thunderShellBenefit } from "../nascent-soul/thunder-shell";
 import { settleResources, formatStones } from "../economy";
 import { monthlyWorkIncome } from "../preparation-rates";
 import type { Command, State } from "../world";
@@ -54,7 +55,7 @@ const paths = {
     gain: 150,
     cost: 648,
     journey: "沿雷痕寻蜕",
-    prize: "避雷蜕 · 真正渡劫时挡下一次致命雷击，回满气势",
+    prize: "",
   },
   nascent: {
     name: "旧闸背水道",
@@ -102,18 +103,10 @@ export function currentPractice(s: State, hire = false) {
   const key = stages[s.realm]!;
   const p = s.fieldPractice?.[key];
   if (!p) return;
-  const path = paths[key];
+  const path = key==="golden" ? {...paths.golden, prize:thunderShellBenefit(s)} : paths[key];
   const { ready, deadline } = dates(p, path);
   const months = required[p.form] - p.progress;
-  const g = s.nascentJourney.growth;
-  const room =
-    s.realm === 0
-      ? qiCap(s) - s.qi
-      : s.realm === 1
-        ? foundationCap(s) - s.foundationJourney.cultivation
-        : s.realm === 2
-          ? goldenCap(s) - s.outerSea.cultivation
-          : nascentCap(g.cultivation) - g.cultivation;
+  const room = practiceRoom(s);
   const gain = Math.min(
     p.form === "blade" ? (path.gain * 3) / 2 : path.gain,
     room,
@@ -226,7 +219,17 @@ export function settlePractice(old: State, n: State, c: Command, log: Log) {
     n.fieldPractice = { ...n.fieldPractice, [key]: updated };
   }
 }
-function absorb(n: State, gain: number) {
+export function practiceRoom(s:State){
+  const g = s.nascentJourney.growth;
+  return s.realm === 0
+      ? qiCap(s) - s.qi
+      : s.realm === 1
+        ? foundationCap(s) - s.foundationJourney.cultivation
+        : s.realm === 2
+          ? goldenCap(s) - s.outerSea.cultivation
+          : nascentCap(g.cultivation) - g.cultivation;
+}
+export function absorb(n: State, gain: number) {
   if (n.realm === 0) n.qi += gain;
   if (n.realm === 1) n.foundationJourney.cultivation += gain;
   if (n.realm === 2) n.outerSea.cultivation += gain;

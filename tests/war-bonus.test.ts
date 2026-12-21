@@ -1,3 +1,4 @@
+import { restoreOldForecast } from "./legacy-knock";
 // @vitest-environment happy-dom
 import { it, expect } from "vitest";
 import { createApp, h } from "vue";
@@ -159,6 +160,7 @@ it("获胜加分随三关冻结，预演与实际相符，伪造加分和丢失�
 it("旧叩门快照不补争渡加分，旧版本夹带加分拒绝", () => {
   const old = step(gate(), "startKnock");
   expect(validState(old)).toBe(true);
+  restoreOldForecast(old);
   expect(migrateSave({ ...old, version: 106 })).toEqual(old);
   old.nascentJourney.ending.snapshot!.frontBonus = [0, 0, 0];
   expect(validState(old)).toBe(false);

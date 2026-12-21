@@ -20,7 +20,18 @@ interface Base {
   closest?: CloseCall;
 }
 export type Rift = Base & ({ phase: "taken" | "lost" } | { phase: "active"; path: Step[]; initial: number });
-export type RiftAction = { step: Step | "leave" | "take"; index: number };
+export type RiftAction =
+  | { step: Step | "leave" | "take"; index: number }
+  | { step: "burn"; index: number; confirm: true };
+export const riftLife = 20 * 12;
+const prizes = { blade: "bell", spring: "lamp", breath: "mirror" } as const;
+export function lifePrize(s: State) {
+  if (s.realm < 2 || s.limit - s.age <= riftLife || s.rift?.phase !== "active") return;
+  const main = s.journey.main;
+  if (main !== "blade" && main !== "spring" && main !== "breath") return;
+  const key = prizes[main];
+  return !s.treasures.rare?.found.includes(key) ? key : undefined;
+}
 const thresholds = { 1: 36, 2: 54, 3: 108 };
 const level = (s: State) =>
   s.realm === 1
@@ -148,16 +159,24 @@ export function actRift(input: State, a: RiftAction, id: string) {
   const path = active?.path ?? [];
   if (a.index !== path.length) return input;
   const initial = active?.initial ?? input.herbs;
-  const closing = a.step === "leave" || a.step === "take";
-  const steps = a.step === "leave" || a.step === "take" ? path : [...path, a.step];
+  const move = a.step === "take" || a.step === "leave" || a.step === "burn" ? null : a.step;
+  const steps = move !== null ? [...path, move] : path;
   const r = replay(input, realm, seed, steps, initial);
-  if (!r || (closing && (!active || (a.step === "take") !== (r.outcome === "win")))) return input;
+  if (!r || (move === null && (!active || (a.step !== "leave") !== (r.outcome === "win")))) return input;
   const s = structuredClone(input);
   if (site.fresh) s.seed = seed;
   s.herbs = r.herbs;
   const base: Base = { realm, seed, mark: level(s), signs: [...(prev?.signs ?? [])] };
   if (s.rift?.closest) base.closest = s.rift.closest;
   const label = ground.name + " · 第" + (r.layer + 1) + "重";
+  if (a.step === "burn") {
+    const prize = lifePrize(input);
+    if (!prize || a.confirm !== true || r.layer !== 0) return input;
+    s.limit -= riftLife;
+    s.treasures.rare = collect(s.treasures.rare, prize);
+    s.rift = { ...base, phase: "taken" };
+    return record(s, id, label + " · 你以二十年寿元照穿石壁，隔空摄出" + rareRelics[prize].name + "。身后石门落下，其余所得留在了里面。");
+  }
   if (a.step === "take") {
     const loot = spoils(s, realm, seed, r.layer);
     if (loot.cache) s.treasures.rare = collect(s.treasures.rare, loot.cache.prize);
