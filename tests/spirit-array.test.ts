@@ -88,3 +88,17 @@ it("根基节省阵费、剑意增加阵效，创伤压低御阵收益，晚期�
   expect(work.gain * 240 + work.remainder).toBeLessThan(rate(q));
   expect(rate({...q, foundationSetback:{streak:1}})).toBeGreaterThan(rate(q));
 });
+
+it("金丹根基降低整关开支，剑意同时提高阵速与阵费", () => {
+  const base = migrateSave(golden);
+  expect(base.realm).toBe(2);
+  const wood = { ...base, path: "wood" as const };
+  const sword = { ...base, path: "sword" as const };
+  const rooted = spiritArray({ ...wood, foundation: 24 });
+  const basic = spiritArray({ ...wood, foundation: 0 });
+  expect(rooted.cost).toBeLessThan(basic.cost * 0.6);
+  const sharp = spiritArray({ ...sword, mastery: 12 });
+  const dull = spiritArray({ ...sword, mastery: 0 });
+  expect(sharp.cost).toBeGreaterThan(dull.cost);
+  expect(sharp.bonus).toBeGreaterThan(dull.bonus);
+});

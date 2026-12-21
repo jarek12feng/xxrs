@@ -1,3 +1,8 @@
+import { tideForecast } from "../src/progression/confluence";
+import { currentPractice } from "../src/progression/field-practice";
+import { cultivationProjection } from "../src/progression/cultivation";
+import { spiritArray } from "../src/progression/spirit-array";
+import { legacyLateArrival } from "./legacy-confluence";
 import { it, expect } from "vitest";
 import {
   dispatch,
@@ -9,7 +14,7 @@ import {
 import { lineagePlan, relicPrice } from "../src/progression/lineage-practice";
 import { lifePrize, riftLife } from "../src/retreat-rift/rules";
 import { playLineage } from "../tools/lineage-pressure";
-import { watchPrice } from "../src/nascent-journey/gate-witness";
+import { watchPrice, watchYears, remainingWatch } from "../src/nascent-journey/gate-witness";
 import { goldenQuote } from "../src/golden-core/rules";
 
 let serial = 0;
@@ -22,6 +27,39 @@ it.each(["spring", "blade", "breath"] as const)(
   (book) => {
     const actions: string[] = [];
     const { s } = playLineage("live", book, (before, c, after) => {
+      if (c.type === "nascentJourney" && c.action.kind === "advanceLate") {
+        expect(watchYears(after.nascentJourney)).toBe(300);
+        const legacy = legacyLateArrival(after);
+        expect(watchYears(legacy.nascentJourney)).toBe(150);
+        expect(() => migrateSave({ ...after, version: 127 })).toThrow();
+        expect(copy(after)).toEqual(after);
+      }
+      if (before.nascentJourney.confluence && c.type === "advance" && c.activity === "cultivate") {
+        const plan = cultivationProjection(before, undefined, after.month - before.month,
+          c.spiritArray ? spiritArray(before).bonus : 0);
+        expect(after.nascentJourney.growth.cultivation).toBe(plan.current + plan.batchGain);
+      }
+      if (c.type === "fieldPractice" && before.realm === 3) {
+        const timing = tideForecast(before, c.hire);
+        expect(currentPractice(before)?.gain).toBe(book === "blade" ? 162 : 108);
+        expect(timing?.seek).toBeGreaterThan(0);
+        expect(timing?.retreat).toBeGreaterThan(0);
+        expect(timing?.seekArray).toBeLessThan(timing!.seek!);
+        expect(timing?.retreatArray).toBeLessThan(timing!.retreat!);
+        expect(tideForecast(after)).toBeUndefined();
+        expect(tideForecast({ ...before, limit: before.age + 240 })?.retreat).toBeNull();
+        if (book === "blade") {
+          const left = remainingWatch(before)!;
+          expect(timing!.retreatArray).toBeLessThan(left);
+          expect(timing!.seekArray).toBeGreaterThan(left);
+          expect(remainingWatch({ ...before, month: before.month + left })).toBe(0);
+          expect(remainingWatch({ ...before, month: before.month + left + 1 })).toBeUndefined();
+        }
+        if (book === "breath") {
+          expect(remainingWatch(before)).toBeUndefined();
+          expect(tideForecast(before, false)?.seek).toBeLessThan(timing!.seek!);
+        }
+      }
       if (c.type === "rift" && c.action.step === "deeper")
         checkPrize(before, c.action.index);
       if (c.type !== "lineage") return;
@@ -90,7 +128,7 @@ it.each(["spring", "blade", "breath"] as const)(
     expect(actions).toEqual(
       {
         spring: ["plant", "refine", "plant", "sell", "relic"],
-        blade: ["refine", "refine"],
+        blade: ["refine", "refine", "refine"],
         breath: ["sell", "refine"],
       }[book],
     );
@@ -103,7 +141,7 @@ it.each(["spring", "blade", "breath"] as const)(
       { spring: "root", blade: "blade", breath: "star" }[book],
     );
     expect(s.limit - s.age).toBe(
-      { spring: 5056, blade: 5896, breath: 3267 }[book],
+      { spring: 2247, blade: 3309, breath: 1931 }[book],
     );
     expect(Object.keys(s.foundationCrossroads!)).toEqual(["200", "400"]);
   },

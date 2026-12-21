@@ -1,3 +1,4 @@
+import { legacyLateArrival } from "./legacy-confluence";
 import { it, expect } from "vitest";
 import {
   createGame,
@@ -56,7 +57,7 @@ it.each([
   ["陆听松", "sword", "perceptive", 1688394030, "blade", blade, "blade", 7598],
   ["谢归澜", "wood", "insightful", 3900277394, "breath", breath, "star", 9105],
 ] as const)(
-  "%s 从十四岁到天外归舟，主修相承且雷劫预演与实战相符",
+  "%s 旧档衔接，从十四岁到天外归舟，主修相承且雷劫预演与实战相符",
   (name, path, talent, seed, main, steps, gift, month) => {
     let s = createGame(name, path, seed, talent, "male");
     let uses = 0;
@@ -66,6 +67,8 @@ it.each([
       const cmd = { ...intent, id: "p2-" + i };
       const before = s;
       s = dispatch(before, cmd);
+      if (intent.type === "nascentJourney" && intent.action.kind === "advanceLate")
+        s = legacyLateArrival(s);
       // Finance the permanent watch before leaving home under the new tariff.
       if (s.journey.main==="breath" && intent.type==="nascentJourney" && intent.action.kind==="advanceLate")
         s=dispatch(s,{type:"advance",activity:"work",months:180,id:"financing"});

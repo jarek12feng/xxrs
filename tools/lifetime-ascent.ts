@@ -68,7 +68,7 @@ export function lifetimeAscent(initial: State, paid = false, test?: GateTest) {
       const array = paid ? arrayRetreat(s, "long", target) : null;
       if (array?.work) {
         const before = s.stones;
-        send({ type: "advance", activity: "work", months: Math.min(12, array.work) });
+        send({ type: "advance", activity: "work", months: array.work });
         if (s.stones <= before) fail("筹资", "劳作未获得收入");
         continue;
       }

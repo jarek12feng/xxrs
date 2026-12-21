@@ -116,16 +116,23 @@ export function promisedAid(j: NascentJourney) {
 }
 
 // A keeper's post lasts a century and a half. The original rescue stands after it closes.
-const watchMonths = 150 * 12;
-// The old crew covers 150 years. A permanent endowment costs fifteen years of work.
+export const watchYears = (j: NascentJourney) => j.confluence ? 300 : 150;
+export const watchTerm = (j: NascentJourney) => j.confluence ? "两班接应共三百年" : "当班接应一百五十年";
+// Each crew covers 150 years. A permanent endowment costs fifteen years of work.
 export const watchPrice = 2_880_000;
 export const watchLabel = "托付下一班守闸人 · " + formatStones(watchPrice) + " 灵石";
 export function watchDeadline(j: NascentJourney) {
-  return (j.gate.witnessAt ?? -Infinity) + watchMonths;
+  return (j.gate.witnessAt ?? -Infinity) + watchYears(j) * 12;
 }
 export function activeAid(s: State) {
   const j = s.nascentJourney;
   if (j.gate.watchPaidAt !== undefined || s.month <= watchDeadline(j)) return promisedAid(j);
+}
+/** Undefined for a lapsed, permanent or absent promise. The deadline itself is playable. */
+export function remainingWatch(s: State) {
+  const j = s.nascentJourney;
+  if (s.realm === 3 && j.gate.watchPaidAt === undefined && activeAid(s))
+    return watchDeadline(j) - s.month;
 }
 export function watchNotice(s: State) {
   const j = s.nascentJourney,
@@ -176,7 +183,7 @@ export function validWitness(s: State, version: number) {
     start === undefined ||
     start < 0 ||
     start > s.month ||
-    !Number.isSafeInteger(start + watchMonths)
+    !Number.isSafeInteger(watchDeadline(j))
   )
     return false;
   if (
@@ -185,7 +192,7 @@ export function validWitness(s: State, version: number) {
       paid === undefined ||
       paid < start ||
       paid > s.month ||
-      paid > start + watchMonths ||
+      paid > watchDeadline(j) ||
       g.ridgeSkiff === "drifting")
   )
     return false;

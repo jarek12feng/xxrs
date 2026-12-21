@@ -1,3 +1,4 @@
+import { legacyLateArrival } from "./legacy-confluence";
 import { it, expect } from "vitest";
 import {
   createGame,
@@ -129,7 +130,7 @@ function checkChoice(s: State, n: State) {
   }
 }
 it.each(routes)(
-  "%s 逐月取舍，四次机缘各用一次，归信时核对寿元",
+  "%s 旧档衔接，逐月取舍，四次机缘各用一次，归信时核对寿元",
   (name, path, aptitude, seed, form, original, month, left) => {
     const steps = original.slice() as Intent[];
     const patch = changes[form] as [number, number, Intent[]][];
@@ -156,6 +157,8 @@ it.each(routes)(
         expect(retreat(early)).toBe(early);
         expect(currentPractice(s)?.ready).toBe(s.month + 12);
       }
+      if (c.type === "nascentJourney" && c.action.kind === "advanceLate")
+        s = legacyLateArrival(s);
       // Finance the permanent watch before leaving home under the new tariff.
       if (s.journey.main==="breath" && c.type==="nascentJourney" && c.action.kind==="advanceLate")
         s=dispatch(s,{type:"advance",activity:"work",months:180,id:"financing"});

@@ -107,10 +107,10 @@ export function currentPractice(s: State, hire = false) {
   const { ready, deadline } = dates(p, path);
   const months = required[p.form] - p.progress;
   const room = practiceRoom(s);
-  const gain = Math.min(
-    p.form === "blade" ? (path.gain * 3) / 2 : path.gain,
-    room,
-  );
+  const late = s.realm === 3 && s.nascentJourney.confluence;
+  const base = late ? 108 : path.gain;
+  const swordBonus = p.form === "blade" && (!late || !!s.daoLineage?.practice?.edge);
+  const gain = Math.min(swordBonus ? (base * 3) / 2 : base, room);
   const gathered = p.form === "spring" ? Math.min(path.gain / 2, room) : 0;
   const price =
     p.form === "breath" ? [6, 18, 36, 72][s.realm]! * monthlyWorkIncome(s) : 0;
@@ -148,6 +148,7 @@ export function currentPractice(s: State, hire = false) {
     deadline,
     expired,
     gain,
+    swordBonus,
     gathered,
     price,
     cost,

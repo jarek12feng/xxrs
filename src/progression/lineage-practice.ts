@@ -77,20 +77,12 @@ export function lineagePlan(s: State) {
       ? Math.max(0, p.planted + wait(s) - s.month)
       : wait(s);
   const need = quota(s) - (p?.accounts ?? 0);
-  const gain = Math.min(
-    practiceRoom(s),
-    form === "blade"
-      ? late
-        ? 210
-        : 110
-      : form === "spring"
-        ? late
-          ? 180
-          : 90
-        : late
-          ? 195
-          : 100,
-  );
+  const tier = s.nascentJourney.confluence ? 2 : late ? 1 : 0;
+  const gain = Math.min(practiceRoom(s), {
+    spring: [90, 180, 96],
+    blade: [110, 210, 108],
+    breath: [100, 195, 102],
+  }[form][tier]!);
   const ready =
     form === "spring"
       ? months === 0

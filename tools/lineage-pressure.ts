@@ -9,7 +9,7 @@ import { goldenQuote } from "../src/golden-core/rules";
 import spring from "../docs/verification/turning-point-p2/spring.json";
 import blade from "../docs/verification/turning-point-p2/blade.json";
 import breath from "../docs/verification/turning-point-p2/breath.json";
-import tapes from "../docs/verification/lineage-1221/routes.json";
+import tapes from "../docs/verification/tides-1221/routes.json";
 
 const origins = {
   spring: ["江长青", "wood", 2961362219, "sturdy", spring],

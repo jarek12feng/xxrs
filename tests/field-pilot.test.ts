@@ -1,3 +1,4 @@
+import { legacyLateArrival } from "./legacy-confluence";
 import { expect, it } from "vitest";
 import { createGame, dispatch, migrateSave, validState, type Intent, type State } from "../src/core";
 import { endingTrialView, pilotReady } from "../src/nascent-journey/ending-trials";
@@ -20,6 +21,8 @@ function enterGate(endow: boolean) {
     if (intent.type === "nascentJourney" && intent.action.kind === "endowWatch" && !endow) continue;
     const before = s;
     s = dispatch(s, { ...intent, id: "pilot-road-" + i });
+    if (intent.type === "nascentJourney" && intent.action.kind === "advanceLate")
+      s = legacyLateArrival(s);
     // Finance the permanent watch before leaving home under the new tariff.
     if (endow && intent.type==="nascentJourney" && intent.action.kind==="advanceLate")
       s=dispatch(s,{type:"advance",activity:"work",months:180,id:"financing"});

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { type Intent, type State, actionError, techniques } from "../core";
+import { tideForecast } from "../progression/confluence";
 import { currentPractice } from "../progression/field-practice";
 import {
   formatLifeMonths as time,
@@ -9,7 +10,8 @@ import {
 import { spiritArray } from "../progression/spirit-array";
 import { formatStones } from "../economy";
 import { originWindow } from "../origin-road/window";
-import { activeAid, watchDeadline } from "../nascent-journey/gate-witness";
+import { lineagePlan } from "../progression/lineage-practice";
+import { remainingWatch } from "../nascent-journey/gate-witness";
 const props = defineProps<{ game: State; busy: boolean; plan?: number }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const hire = ref(false);
@@ -29,6 +31,13 @@ watch(
     hire.value = false;
   },
 );
+const tides = computed(() => tideForecast(props.game, hire.value));
+const watchLeft = computed(() => remainingWatch(props.game));
+function span(months: number | null) {
+  if (months === null) return "余寿不足";
+  const left = watchLeft.value;
+  return time(months) + (left !== undefined && months > left ? "（过约）" : "");
+}
 const ledger = computed(() => {
   const s = props.game,
     offer = q.value!;
@@ -39,7 +48,9 @@ const ledger = computed(() => {
     1200 - s.outerSea.cultivation,
     2400 - s.nascentJourney.growth.cultivation,
   ][s.realm]!;
-  const ordinary = monthsAtCurrentRate(s, missing - offer.gathered);
+  const ordinary = tides.value
+    ? (tides.value.seek ?? s.limit - s.age) - offer.cost
+    : monthsAtCurrentRate(s, missing - offer.gathered);
   const saving =
     monthsAtCurrentRate(s, missing) -
     monthsAtCurrentRate(s, missing - offer.gain);
@@ -54,10 +65,7 @@ const ledger = computed(() => {
       monthsAtCurrentRate(s, road.target - s.qi - offer.gathered) >
       road.deadline
       ? road.title + "恐赶不上，赴约需修为 " + road.target + "。"
-      : s.realm === 3 &&
-          activeAid(s) &&
-          s.nascentJourney.gate.watchPaidAt === undefined &&
-          s.month + offer.cost > watchDeadline(s.nascentJourney)
+      : watchLeft.value !== undefined && offer.cost > watchLeft.value
         ? "归来时旧闸之约已过期。立碑前可先回旧闸续守。"
         : "";
   return { remaining, ordinary, saving, fast, danger, clash, array };
@@ -93,7 +101,14 @@ const prepare = computed(() => {
             : q.path.prize
       }}</small
     >
-    <template v-else>
+    <small v-if="game.nascentJourney.confluence && q.p.choice">{{
+      q.p.choice === "seek"
+        ? q.p.hired
+          ? "合授辨潮 · 部分潮汛已融入行功"
+          : "亲授辨潮 · 两岸潮汛已融入行功"
+        : "静室自参 · 可借灵阵与丹纹归一"
+    }}</small>
+    <template v-if="!q.expired && !q.p.choice">
       <button
         class="field-open"
         :aria-expanded="open"
@@ -196,9 +211,21 @@ const prepare = computed(() => {
         <p v-else-if="q.blocked">{{ q.blocked }}</p>
         <template v-if="!q.p.elapsed">
           <p>
-            {{
-              q.p.form === "blade" ? "剑鸣未歇，收功多得五成。" : ""
-            }}收功可得修为 +{{ q.gain }}，约省 {{ time(ledger.saving) }} 清修。
+            {{ q.swordBonus ? "剑鸣未歇，收功多得五成。" : "" }}收功可得修为 +{{
+              q.gain
+            }}<template v-if="!tides"
+              >，约省 {{ time(ledger.saving) }} 清修</template
+            >。
+            <template
+              v-if="
+                tides &&
+                q.p.form === 'blade' &&
+                !q.swordBonus &&
+                game.daoLineage?.form === 'blade' &&
+                !lineagePlan(game)?.used
+              "
+              >异象二重带回剑意，趁剑鸣收功可多得五成。</template
+            >
           </p>
           <button
             v-if="!q.retreatError"
@@ -229,7 +256,30 @@ const prepare = computed(() => {
             >长春诀沿途扎根，另得修为 +{{ q.gathered }}。</strong
           >
         </p>
-        <p :class="{ warn: ledger.danger }">
+        <div v-if="tides" class="tide-forecast">
+          <p>
+            {{
+              hire || q.p.hired
+                ? "雇人分担，行期减半，亲历的潮汛也少些。"
+                : "随渡工走完水路，往后归一更快。"
+            }}估至婴元 2399，已计行期。
+          </p>
+          <p v-if="!q.p.elapsed">
+            收功自参 · 清修 {{ span(tides.retreat) }}，全程开阵
+            {{ span(tides.retreatArray) }}
+          </p>
+          <p :class="{ warn: ledger.danger }">
+            传授渡工 · 清修 {{ span(tides.seek) }}，全程开阵
+            {{ span(tides.seekArray) }}
+          </p>
+          <p v-if="watchLeft !== undefined">
+            旧闸接应{{
+              watchLeft ? "还剩 " + time(watchLeft) : "只余本月"
+            }}。若会过约，可先到旧闸续守。
+          </p>
+          <small>筹资、工程、准备与破关另计。另得机缘可提前。</small>
+        </div>
+        <p v-else :class="{ warn: ledger.danger }">
           返程余寿 {{ time(ledger.remaining) }}，按眼下速度修到圆满约需
           {{ time(ledger.ordinary) }}。{{
             ledger.danger

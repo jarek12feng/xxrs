@@ -13,6 +13,7 @@ import { formatLifeMonths as time } from "../progression";
 import {
   activeAid,
   watchDeadline,
+  watchTerm,
   watchPrice,
 } from "../nascent-journey/gate-witness";
 import { opening, refreshedAt } from "../retreat-rift/rules";
@@ -248,10 +249,10 @@ watch(
           </button>
         </template>
         <p v-if="watchDue">
-          旧闸接应{{
+          旧闸 · {{
             activeAid(game)
-              ? "还剩 " + time(watchDeadline(game.nascentJourney) - game.month)
-              : "有效一百五十年"
+              ? "接应还剩 " + time(watchDeadline(game.nascentJourney) - game.month)
+              : watchTerm(game.nascentJourney)
           }}。当班期内、立碑前可赴闸交{{
             stone(watchPrice)
           }}续守，限原先约定的一关。
