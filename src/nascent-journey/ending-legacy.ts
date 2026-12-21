@@ -263,6 +263,9 @@ export function endingReview(s:State) {
     if(witness && e.rounds[witness.round]?.aidMonth!==undefined)records.push(witness.reply);
     const labels:Record<string,string>={splitSeam:"沿裂隙开门",splitBrace:"撑稳门沿",splitRush:"硬推裂界",guardRecall:"收念护婴",guardDraught:"借药护婴",guardPress:"顶住罡风",anchorReverse:"按背刻定标",anchorWait:"候双标应答",anchorGlare:"追主标亮影"};
     const names=["裂界","护婴","定标"];
+    if(e.rounds[2]?.lifeAid) records.push("定标时无人接应。你折寿百年，以腕上一线血光钉住真岸。门石的裂缝里还留着一道红痕。");
+    const saved=e.rounds.findIndex(r=>r.relicAid);
+    if(saved>=0)records.push(names[saved]+"一关，本命器上的旧纹接住了你。余温散尽，器身还留着一道细痕。");
     const guided = e.rounds.findIndex(r => r.pilotAid);
     if (guided >= 0) records.push("背水道的渡簿换了几代笔迹。末页写着：「" + names[guided] + "一关，接师父一程。」");
     const scores=e.rounds.map(r=>r.score), mean=scores.reduce((a,b)=>a+b,0)/3;

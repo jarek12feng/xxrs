@@ -50,10 +50,14 @@ it("布阵只提交本次月数，免费闭关和筹资不会沿用阵费", asyn
     expect(panel.textContent).toContain("出关即撤阵");
     panel.querySelector<HTMLButtonElement>(".array-start")!.click();
     panel.querySelector<HTMLButtonElement>(".array-work")!.click();
+    await nextTick();
+    expect(intents).toHaveLength(1);
+    expect(panel.textContent).toContain("确认劳作");
+    panel.querySelector<HTMLButtonElement>(".array-work")!.click();
     host.querySelector<HTMLButtonElement>(".retreat-start")!.click();
     expect(intents).toEqual([
       { type: "advance", activity: "cultivate", spiritArray: true, months: 13 },
-      { type: "advance", activity: "work", months: 12 },
+      { type: "advance", activity: "work", months: arrayRetreat(game, "long").work },
       { type: "advance", activity: "cultivate", months: 600 },
     ]);
     expect(game.stones).toBe(cost * 13);

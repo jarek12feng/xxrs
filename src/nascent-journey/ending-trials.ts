@@ -1,3 +1,4 @@
+import { formatLifeMonths, remainingLifeMonths } from "../progression/cultivation";
 import { activeAid, promisedAid } from "./gate-witness";
 import { proofGate } from "../proof-chronicle/reflection";
 import { guardAnchor, guardLabels, guardMisstep, guardReceipt, guardTell, isGuardChoice, spentGuardAnchor, type GuardRescue } from "./guard-pulse";
@@ -8,11 +9,11 @@ import { rescueMooring, skyBeatLabel, skyMisstep, skyTell, skyWindow } from "./s
 import { equipmentControl } from "../equipment/control";
 import { spiritReadiness } from "../spirit";
 import type { State } from "../world";
-import { knockReference, trialCombatPower } from "./ending-combat";
-import { verifiedReturn,wardAvailable,trialChoices, guidedMove, trialOperation, trialScore, trialBonus, gateBonus, pendingSiege, crossedGate, type KnockSnapshot, type TrialChoice, type Operation } from "./ending-state";
+import { knockTraits, trialCombatPower } from "./ending-combat";
+import { gateLifeCost, canBurnGateLife, anchorRecoveryError, pilotReady, relicReady, gateLineage, lineageBonus, verifiedReturn,wardAvailable,trialChoices, guidedMove, trialOperation, trialScore, trialBonus, gateBonus, pendingSiege, crossedGate, type KnockSnapshot, type TrialChoice, type Operation } from "./ending-state";
 
 export const trialSites = {
-  callPilot:["gate"], callWitness:["gate"], startKnock:["gate"], proveReturnLine:["gate"], splitSeam:["gate"], splitBrace:["gate"], splitRush:["gate"],
+  burnGateLife:["gate"], invokeRelic:["gate"], callPilot:["gate"], callWitness:["gate"], startKnock:["gate"], proveReturnLine:["gate"], splitSeam:["gate"], splitBrace:["gate"], splitRush:["gate"],
   guardRecall:["gate"], guardDraught:["gate"], guardPress:["gate"], anchorReverse:["gate"], anchorWait:["gate"], anchorGlare:["gate"],
   spillNursery:["gate"], pinSurveyMap:["gate"], drawSkyWater:["gate"], spliceSkyRope:["gate"], recoverTrace:["gate"], abandonTrace:["gate"],
 } as const;
@@ -22,9 +23,10 @@ export const isEndingTrialMove = (k:string):k is EndingTrialMove => Object.hasOw
 export function hasVerifiedReturn(s:State) {
   return verifiedReturn(s.nascentJourney);
 }
-export function pilotReady(s: State) {
-  const p = s.fieldPractice?.nascent;
-  return p?.choice === "seek" && !p.spent;
+export { pilotReady };
+export function gateLifeNotice(s: State) {
+  const remaining=remainingLifeMonths(s);
+  return "折去百年寿元，接回真岸。余寿 "+formatLifeMonths(remaining)+" → "+formatLifeMonths(remaining-gateLifeCost)+"。寿限永久缩短，年月不变。";
 }
 const pilotReply = [
   "「师父，看篙尖！」引渡人迎浪撑篙，合拢的云缝间又透出一线光。",
@@ -38,18 +40,22 @@ function makeSnapshot(s:State):KnockSnapshot {
   const backup=hasVerifiedReturn(s);
   const mark=projectAnchor(j);
   const frontBonus = gateBonus(j.war);
-  return {...trialCombatPower(s), ...(frontBonus ? { frontBonus } : {}), guardPulse:true,breach:breachRig(s), ...(mark ? {projectAnchor:mark} : {}), ...(skyWindow(j) ? {tideWindow:skyWindow(j)} : {}),b:Math.min(100,s.foundation*80/knockReference.foundation),s:Math.min(100,spirit.effectiveSense*80/knockReference.sense),
+  const gear=equipmentControl(s).ids;
+  return {knockRules:2, gateLimit:s.limit, ...gateLineage(s,gear.length>0), ...trialCombatPower(s), ...(frontBonus ? { frontBonus } : {}), guardPulse:true,breach:breachRig(s), ...(mark ? {projectAnchor:mark} : {}), ...(skyWindow(j) ? {tideWindow:skyWindow(j)} : {}),...knockTraits(s.foundation,spirit.effectiveSense),
     p:25*[pressure,returnProof,ward,backup].filter(Boolean).length,
     foundation:s.foundation,sense:spirit.effectiveSense,injury:s.injury,main:s.journey.main,support:s.journey.support,
-    gear:equipmentControl(s).ids,medicine:s.growth.medicines.spirit,pressure,returnProof,ward,backup};
+    gear,medicine:s.growth.medicines.spirit,pressure,returnProof,ward,backup};
 }
 export function endingTrialPreview(s:State) {
   const snapshot=s.nascentJourney.ending.snapshot ?? makeSnapshot(s);
   const conservative=[0,1,2].map(index=>trialScore(snapshot,index,75));
   const bonus = conservative.map((_,index) => trialBonus(snapshot,index,75));
-  return {snapshot,conservative,bonus,minimum:Math.min(...conservative),average:conservative.reduce((a,b)=>a+b,0)/3};
+  const lineage = conservative.map((_,index)=>lineageBonus(snapshot,index,75));
+  return {snapshot,conservative,bonus,lineage,minimum:Math.min(...conservative),average:conservative.reduce((a,b)=>a+b,0)/3};
 }
 const labels:Record<EndingTrialMove,[string,string]> = {
+  burnGateLife:["燃百年寿元，重定归标",""],
+  invokeRelic:["引本命器接应","耗尽器中温养，循器纹重过此关。器物仍在，三关共此一次。"],
   callPilot:["唤背水道的引渡人","循舟讯重过此关。三关共此一次。"],
   callWitness:["接住旧闸的应援",""],
   startKnock:["正式叩天门","跨入界缝，封存此时根基、神识、行装和准备。门内三程须走到底。"],
@@ -124,6 +130,7 @@ export function endingTrialView(s:State) {
       else moves.push(...trialChoices[i]!);
     }
   }
+  if (moves.length && e.misstep && relicReady(e)) moves.unshift("invokeRelic");
   if (moves.length && e.snapshot && pilotReady(s)) {
     if (e.misstep) moves.unshift("callPilot");
     else if (i === 0) description += "背水道里亮着一盏桅灯。三关中若有一次失手，可唤引渡人。";
@@ -135,7 +142,15 @@ export function endingTrialView(s:State) {
     else if(e.misstep)moves.unshift("callWitness");
     else description+=aid.reminder;
   }
+  if (moves.length && canBurnGateLife(s)) {
+    description+="脚下只剩一线残光。你按住腕脉，每跳一下，那线光便往岸上伸出一寸。";
+    moves.unshift("burnGateLife");
+  }
   return {title,description,moves:moves.map(kind=>{
+    if(kind==="burnGateLife") return {kind,label:labels[kind][0],detail:gateLifeNotice(s)};
+    if(kind==="abandonTrace" && e.snapshot?.knockRules===2 && i<2)
+      return {kind,label:i===0?"舍去裂隙 · 留在人间":"带伤收婴 · 留在人间",
+        detail:(i===0?"裂界未成。":s.injury===6?"护婴未成，伤势已达六层。":"护婴未成，伤势加重一层。")+"仍须走完余关，此生只能回人间传法。"};
     if(kind==="callWitness" && aid)return {kind,label:aid.call,detail:aid.use};
     if(kind==="proveReturnLine") return {kind,label:labels[kind][0],detail:"失手可抽绳救婴或定标一次。裂界时须一手握绳，无法留掌印。"};
     if(i===0 && e.snapshot?.breach) {
@@ -189,6 +204,8 @@ export function endingTrialError(s:State,kind:EndingTrialMove) {
     return "";
   }
   if(!e.snapshot || e.rounds.length>=3) return "尚未进入此关。";
+  if(kind==="burnGateLife")return canBurnGateLife(s) ? "" : "唯有定标失手、再无接应，且余寿超过百年，才可燃寿挽回飞升。";
+  if(kind==="invokeRelic")return e.misstep && relicReady(e) ? "" : "须在失手时引出随身器物里的温养，三关共此一次。";
   if(kind==="callPilot")return e.misstep && pilotReady(s) ? "" : "失手时可唤背水道的引渡人，三关共此一次。";
   if(kind==="callWitness")return e.misstep && activeAid(s)?.round===e.rounds.length ? "" : "此关没有可接的旧闸应援。";
   if(kind==="drawSkyWater" || kind==="spliceSkyRope") return e.misstep && e.rounds.length===2 && e.snapshot.tideWindow && rescueMooring(s)===kind ? "" : "岸上没有可接的这件备具。";
@@ -197,15 +214,11 @@ export function endingTrialError(s:State,kind:EndingTrialMove) {
     return mark && e.misstep && e.rounds.length===2 && hasKeepers(j) &&
       (mark==="mirror" ? kind==="pinSurveyMap" : kind==="spillNursery") ? "" : "岸上还没有人能接应这一步。";
   }
-  if(e.misstep && e.rounds.length===2 && kind==="recoverTrace" && spentGuardAnchor(e)) return "护婴时已经收尽这道归标。";
+  if(e.misstep && e.rounds.length===2 && kind==="recoverTrace") return anchorRecoveryError(e);
   if(e.rounds.length===1 && e.snapshot.guardPulse) {
     if(kind==="guardDraught") return e.snapshot.medicine ? "" : "入门时没有携带养神丹。";
     if(e.misstep && kind==="recoverTrace" && !guardAnchor(e)) return "裂界没有留下掌印，入门前也没有亲系副绳。";
   }
-  if(e.misstep && !hasSeamMark(e) && kind==="recoverTrace" && e.rounds.length===2 && e.snapshot.projectAnchor && !e.testedLine)
-    return "腕上没有系到第二个落点的绳。须在入门前亲自从门背走回。";
-  if(e.misstep && !hasSeamMark(e) && kind==="recoverTrace" && e.rounds.length===2 && e.snapshot.tideWindow && !e.snapshot.backup)
-    return "腕绳只系着本体。入门前未验副路，隔界还缺一个落点。";
   if(e.misstep) return kind==="recoverTrace" || kind==="abandonTrace" ? "" : "须先处置眼前失准处。";
   return (trialChoices[e.rounds.length] as readonly string[]).includes(kind) ? "" : "当前征兆与这项处置不合。";
 }
@@ -222,15 +235,25 @@ export function resolveEndingTrial(s:State,kind:EndingTrialMove):string {
     return address+"你从人界最后一方门石跨出。"+splitTell(e.snapshot);
   }
   const i=e.rounds.length, snapshot=e.snapshot!;
-  if(kind==="callWitness" || kind==="callPilot") {
+  if(kind==="callWitness" || kind==="callPilot" || kind==="invokeRelic" || kind==="burnGateLife") {
     // Re-enter the normal resolution with a legal physical move. Never spend a pill
     // or invent an operation score, and keep the actual equipment and final vow.
     const move=guidedMove(snapshot,i,e.rounds[0]);
+    const missedBeat=e.missedBeat;
     e.misstep=false;
     delete e.missedBeat;
     delete e.missedGuard;
     delete e.missedSplit;
     const result=resolveEndingTrial(s,move);
+    if(kind==="burnGateLife") {
+      e.rounds[i]!.lifeAid=missedBeat!;
+      s.limit-=gateLifeCost;
+      return "你用指甲划开腕上那一点光。鬓发一寸寸白下去，血色细线越过虚灯，钉进真岸的石缝。折寿百年，余寿 "+formatLifeMonths(remainingLifeMonths(s))+"。"+result;
+    }
+    if(kind==="invokeRelic") {
+      e.rounds[i]!.relicAid=true;
+      return ["器纹透入云缝，你顺着余光撕开裂口。","本命器震了两声，婴影随器鸣沉回丹田。","本命器上的潮痕转向真岸，倒影从脚下散去。"][i]+"掌心最后一点暖意散尽。"+result;
+    }
     if(kind==="callPilot") {
       s.fieldPractice!.nascent!.spent=true;
       e.rounds[i]!.pilotAid=true;
@@ -289,7 +312,8 @@ export function resolveEndingTrial(s:State,kind:EndingTrialMove):string {
   }
   const score=trialScore(snapshot,i,operation);
   const bonus = trialBonus(snapshot,i,operation);
-  const points = titles[i]+" "+score.toFixed(1)+" 分"+(bonus ? "（含争渡所得 "+bonus.toFixed(1)+" 分）" : "")+"。";
+  const lineage = lineageBonus(snapshot,i,operation);
+  const points = titles[i]+" "+score.toFixed(1)+" 分"+(lineage ? "（含金丹传承 "+lineage.toFixed(1)+" 分）" : "")+(bonus ? "（含争渡所得 "+bonus.toFixed(1)+" 分）" : "")+"。";
   const round={choice,operation,score,...(guardRescue ? {guardRescue} : {})};
   e.rounds.push(round);
   if(i===0 && snapshot.breach && splitChoice(choice)) {
@@ -310,6 +334,8 @@ export function resolveEndingTrial(s:State,kind:EndingTrialMove):string {
   const passed = crossedGate(e);
   e.outcome = passed && !snapshot.returnToTeach ? "ascend" : "teach";
   if (!passed) s.injury = Math.min(6, s.injury + 1);
+  const lost=snapshot.knockRules===2 ? e.rounds.findIndex(r=>!r.operation) : -1;
+  if (lost>=0) return receipt + ["先前的裂隙已经合拢，本体被挡在天门之外。","先前舍去的婴影仍在门内，肉身无法独渡。","归标沉没，脚下只剩人间的旧岸。"][lost]+"你循闸灯退回人间。";
   return receipt + (e.outcome === "ascend" ? "天门在脚下让出一步，陌生江岸已有风来。" :
     passed ? "天门已容一身过。你摸清门背的刻线，循归索踏回石阶，把护婴的第一笔画在手稿上。" :
     "门石冷下，旧闸在你身后合拢。你带着失手的刻痕回到人间。");

@@ -1,3 +1,4 @@
+import { restoreOldForecast } from "./legacy-knock";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { endingReview } from "../src/nascent-journey/ending-legacy";
@@ -50,6 +51,7 @@ it("v76门内的旧定标保持原结算；错拍与历史水签不能伪造",()
   const start=act(migrateSave(blade),"startKnock","splitSeam","guardRecall");
   const old=structuredClone(start);
   delete old.nascentJourney.ending.snapshot!.tideWindow;
+  restoreOldForecast(old);
   delete old.nascentJourney.ending.snapshot!.guardPulse;
   delete old.nascentJourney.ending.snapshot!.breach;
   const resumed=migrateSave({...old,version:76});

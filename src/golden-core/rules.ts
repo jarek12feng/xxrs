@@ -1,3 +1,4 @@
+import { consumeTemper, formationMonths, temperError, temperMonths, temperNotice, type LineageForm } from "./lineage";
 import { cloudAid, deliveredSupplies, type CloudHelp } from "../secret-pact/cloud-rescue";
 import { pactSupplies } from "../secret-pact/values";
 import { startRealmBattle, type ArtContext, type CombatArt } from "../combat";
@@ -29,6 +30,7 @@ export type GoldenAction =
   | { kind: "farShore" | "farShoreBySteps"; rescue?: CloudHelp }
   | { kind: "route"; route: "share" | "alone" }
   | { kind: "move"; move: Move; art?: CombatArt }
+  | { kind: "temper"; form: LineageForm }
   | { kind: "brew"; method: "self" | "commission" }
   | { kind: "site"; site: "rented" | "repaired" | "sect" }
   | { kind: "champion"; reward: "haven" | "guard" };
@@ -128,6 +130,7 @@ export function goldenQuote(s: State, a: GoldenAction) {
       "withdraw",
       "take",
       "guard",
+      "temper",
       "break",
       "farShore",
       "farShoreBySteps",
@@ -212,8 +215,12 @@ export function goldenQuote(s: State, a: GoldenAction) {
     stones = g.guardCredit ? 0 : 16;
     ward = g.guardCredit ? 0 : 1;
     if (g.guard) error ||= "本次凝丹护持已备妥";
+  } else if (a.kind === "temper") {
+    months = temperMonths;
+    stones = 24;
+    error ||= temperError(s, a.form);
   } else if (a.kind === "break") {
-    months = 6;
+    months = formationMonths;
     error ||= goldenBreakthroughError(s);
   } else if (a.kind === "farShore" || a.kind === "farShoreBySteps") {
     months = 1;
@@ -233,7 +240,7 @@ export function goldenQuote(s: State, a: GoldenAction) {
   )
     error ||= "先退出药圃或取药归来";
   if (
-    ["brew", "site", "guard", "break"].includes(a.kind) &&
+    ["brew", "site", "guard", "temper", "break"].includes(a.kind) &&
     q.location !== "home"
   )
     error ||= "回听松行前居筹备凝丹";
@@ -419,6 +426,10 @@ export function runGolden(
       "凝丹护持已就绪，本次叩关成功把握 +15；叩关后消耗，失败可重新准备。",
     );
   }
+  if (a.kind === "temper") {
+    g.temper = { form: a.form, temperedAt: s.month };
+    record("静室六载，阵中灵石化尽。" + temperNotice(s));
+  }
   if (a.kind === "break") {
     const odds = goldenBreakthroughDetails(s);
     const usedGuard = g.guard;
@@ -433,16 +444,17 @@ export function runGolden(
     s.seed = seed >>> 0;
     g.lastRoll = Math.floor((s.seed / 4294967296) * 100) + 1;
     const ruling = breakthroughRuling(g.lastRoll, odds);
+    const temperResult = consumeTemper(s, g.lastRoll <= odds.chance);
     if (g.lastRoll <= odds.chance) {
       g.formedAt = s.month;
       Object.assign(s, goldenSuccess(s));
       record(
-        `丹元凝成，金丹前期。${ruling}寿元上限增三百年，可用丹元护体穿过云壁。`,
+        `丹元凝成，金丹前期。${ruling}寿元上限增三百年，可用丹元护体穿过云壁。${temperResult}`,
       );
     } else {
       s.injury = Math.min(6, s.injury + 2);
       record(
-        `${ruling}灵地仍可再用。${usedGuard ? "这一次的护持已经用完。" : ""}`,
+        `${ruling}灵地仍可再用。${usedGuard ? "这一次的护持已经用完。" : ""}${temperResult}`,
       );
     }
   }

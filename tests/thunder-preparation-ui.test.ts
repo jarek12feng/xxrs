@@ -155,3 +155,90 @@ it('化婴丹已备时先展示正式叩关与费用风险，换法整备仍可�
     expect(button('直释丹元')).toBeTruthy();
   } finally { app.unmount(); host.remove(); }
 });
+
+it('避雷蜕的丹纹效果在招前可见，若招招致命则自动斗法只等手动选择', async () => {
+  const { default: start } = await import('../docs/promotion-save-play-20261116/thunder-start.json');
+  const game = migrateSave(start);
+  const formedAt = game.goldenCore.formedAt!;
+  game.daoLineage = { form: 'spring', formedAt, temperedAt: formedAt - 6 };
+  game.fieldPractice = { golden: { form: 'spring', opened: 2000, progress: 3, prepared: 2003, started: 2051, choice: 'seek' } };
+  game.nascentSoul.thunder.battle!.hp = 1;
+  const intents: Intent[] = [];
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp(NascentPanel, { game, busy: false, onAct: (intent: Intent) => intents.push(intent) });
+  app.mount(host);
+  const button = (label: string) => [...host.querySelectorAll('button')].find(b => b.textContent?.includes(label))!;
+  try {
+    const move = button('碎蜕');
+    expect(move.title).toContain('重塑道体');
+    expect(move.closest('article')?.textContent).toContain('重塑道体');
+    button('自动斗法').click();
+    await nextTick();
+    expect(host.querySelector('.duel-plan')?.textContent).toContain('本场气势上限增五成并回满');
+    expect(host.querySelector('.duel-plan .warning')?.textContent).toContain('唯一一枚避雷蜕');
+    host.querySelector<HTMLInputElement>('[aria-label="知晓身陨风险"]')!.click();
+    await nextTick();
+    expect(button('开始斗法').disabled).toBe(true);
+    expect(intents).toHaveLength(0);
+    button('手动斗法').click();
+    await nextTick();
+    button('碎蜕').click();
+    expect(intents).toHaveLength(1);
+    expect(game.fieldPractice.golden?.spent).toBeUndefined();
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
+it('立契前可查看余寿并取消，单独确认才扣寿，不连带服丹', async () => {
+  const { dispatch } = await import('../src/core');
+  const { shallowRef } = await import('vue');
+  const { default: ready } = await import('../docs/promotion-save-play-20261116/nascent-ready.json');
+  const state = shallowRef(migrateSave(ready));
+  const before = state.value;
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp({ render: () => h(NascentPanel, {
+    game: state.value, busy: false,
+    onAct: (intent: Intent) => { state.value = dispatch(state.value, { ...intent, id: 'ui-life-ward' }); },
+  }) });
+  app.mount(host);
+  const button = (label: string) => [...host.querySelectorAll('button')].find(b => b.textContent?.trim() === label)!;
+  try {
+    button('查看备劫安排').click(); await nextTick();
+    button('以寿元立保命契').click(); await nextTick();
+    expect(host.textContent).toContain('未触发也不返还');
+    expect(host.textContent).toContain('169 年 → 109 年');
+    button('暂不立契').click(); await nextTick();
+    expect(state.value).toBe(before);
+    button('以寿元立保命契').click(); await nextTick();
+    button('确认舍去六十年寿元').click(); await nextTick();
+    expect(button('以寿元立保命契')).toBeUndefined();
+    expect(button('服一枚化婴丹').parentElement?.textContent).toContain('寿契保命伤退一次');
+    expect(state.value.limit).toBe(before.limit - 720);
+    expect(state.value.nascentSoul.pills).toBe(before.nascentSoul.pills);
+  } finally { app.unmount(); host.remove(); }
+});
+
+it('自动接雷不会擅自耗契，手动能看见保命或退劫的后果', async () => {
+  const { default: start } = await import('../docs/promotion-save-play-20261116/thunder-start.json');
+  const game = migrateSave(start);
+  game.nascentSoul.thunder.lifeWard = { at:game.month-30,limitBefore:game.limit };
+  game.limit -= 720;
+  game.nascentSoul.thunder.battle!.hp = 1;
+  const intents: Intent[] = [];
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp(NascentPanel, { game, busy: false, onAct: (intent: Intent) => intents.push(intent) });
+  app.mount(host);
+  const button = (label: string) => [...host.querySelectorAll('button')].find(b => b.textContent?.includes(label))!;
+  try {
+    expect(button('燃契').closest('article')?.textContent).toContain('保命退关');
+    button('自动斗法').click();
+    await nextTick();
+    expect(host.querySelector('.duel-plan .warning')?.textContent).toContain('散功退劫保留寿契');
+    host.querySelector<HTMLInputElement>('[aria-label="知晓身陨风险"]')!.click();
+    await nextTick();
+    expect(button('开始斗法').disabled).toBe(true);
+    expect(intents).toHaveLength(0);
+  } finally { app.unmount(); host.remove(); }
+});

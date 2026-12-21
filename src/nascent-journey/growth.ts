@@ -90,7 +90,9 @@ export function nascentRoomLocation(s: NascentLocationContext, allowInland: bool
 
 export interface NascentPracticeContext extends NascentLocationContext {
   nascentSoul?: { ability: string };
+  fieldPractice?: { nascent?: { choice?: "seek" | "retreat"; hired?: true } };
   nascentJourney?: NascentEvidence & {
+    confluence?: true;
     growth: NascentGrowth;
     voyage?: { returned: boolean };
     gate?: { solved: boolean };
@@ -161,6 +163,17 @@ export function nascentBlock(s: NascentPracticeContext) {
   return `婴元止于2399。两岸已稳，去${site}收回最后一念。`;
 }
 
+// Only a completed crossing teaches the tides. Spending the pilot at the gate
+// does not erase the experience. Retreat projections call this same function.
+function practiceRate(s: NascentPracticeContext, cultivation: number) {
+  const band = nascentBand(cultivation);
+  if (!s.nascentJourney?.confluence || band < 2) return monthlyRates[band]!;
+  const crossing = s.fieldPractice?.nascent;
+  if (crossing?.choice !== "seek") return band === 2 ? 0.175 : 0.195;
+  if (crossing.hired) return band === 2 ? 0.24 : 0.28;
+  return band === 2 ? 0.345 : 0.405;
+}
+
 /** Equipped main methods have three earned levels: known, trained, mastered. */
 export function nascentBaseGain(s: NascentPracticeContext, cultivation: number) {
   const main = s.journey?.main;
@@ -172,7 +185,7 @@ export function nascentBaseGain(s: NascentPracticeContext, cultivation: number) 
   const fourth = cultivation<1200 ? cultivationBonus(s.nascentJourney?.fourth?.end) : 0;
   const war = s.nascentJourney?.war;
   const vein = war?.claims?.valley && war.ceded !== "valley" ? 0.12 : 0;
-  return monthlyRates[nascentBand(cultivation)]! * bonus + first + fourth + vein;
+  return practiceRate(s, cultivation) * bonus + first + fourth + vein;
 }
 
 /** One already-advanced, living month; projection and settlement use the identical integer arithmetic. */

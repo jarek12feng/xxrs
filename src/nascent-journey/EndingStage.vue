@@ -10,8 +10,8 @@ import { heroArt, characterArt } from "../presentation/art";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { nascentJourneyQuote, type NascentJourneyMove } from "./rules";
 import { choseToTeach } from "./ending-resolution";
-import { endingTrialView } from "./ending-trials";
-import { trialBonus, type EndingState } from "./ending-state";
+import { endingTrialView, gateLifeNotice } from "./ending-trials";
+import { lineageBonus, trialBonus, type EndingState } from "./ending-state";
 import { legacyView, legacyCopy } from "./ending-legacy";
 import { atSuWater } from "./su-return";
 import { pulseInBody } from "./guard-pulse";
@@ -163,9 +163,15 @@ const receipt = computed(() => {
 const lastRound = computed(()=>ending.value.rounds.at(-1));
 const phaseNames = ["裂界","护婴","定标"];
 function bonusNote(e: EndingState, index: number) {
-  if (!e.snapshot?.frontBonus) return "";
+  if (!e.snapshot) return "";
   const extra = trialBonus(e.snapshot, index, e.rounds[index].operation);
-  return extra > 0 ? "（含争渡 " + extra.toFixed(1) + "）" : "";
+  const lineage = lineageBonus(e.snapshot,index,e.rounds[index].operation);
+  const round=e.rounds[index];
+  if (!round.operation && e.snapshot.knockRules===2) return "（舍去此关，留在人间）";
+  return (extra > 0 ? "（含争渡 " + extra.toFixed(1) + "）" : "") +
+    (lineage > 0 ? "（含金丹传承 " + lineage.toFixed(1) + "）" : "") +
+    (round.relicAid ? " · 本命器接应" : "") +
+    (round.lifeAid ? " · 折寿百年" : "");
 }
 const key = computed(()=>[ending.value.outcome,ending.value.rounds.length,ending.value.misstep,ending.value.legacy.suAfter,ending.value.legacy.landed,ending.value.legacy.recipient,ending.value.legacy.gift].join("-"));
 function choose(id:string){
@@ -179,7 +185,7 @@ function close(){
 }
 function perform(kind:NascentJourneyMove){
   if (props.busy || !sceneRows.value.some(row=>row.kind===kind && !row.error)) return;
-  if ((kind==="startKnock" || kind==="leaveChronicle") && confirm.value!==kind) {confirm.value=kind;return;}
+  if ((kind==="startKnock" || kind==="leaveChronicle" || kind==="burnGateLife") && confirm.value!==kind) {confirm.value=kind;return;}
   if (ending.value.snapshot && ending.value.outcome === 'none') submittedRound.value = props.game;
   actor.skip();
   if (selected.value !== "su-desk") close();
@@ -268,8 +274,9 @@ watch(key,()=>{close();actor.reset(entrance.value);});
     </template>
     <template #notes><p v-for="line in legacy.review" :key="line">{{line}}</p></template>
     <template v-if="confirm">
-      <p>{{confirm==='startKnock'?'跨过门槛会另存一份「正式叩门前」存档。三关沿用入门时的装配、伤势和准备。' + (proof.direction === 'teach' ? '你已决意循原路回人间亲授所学。' : '失手退回人界后，将亲自传法。'):'将此生正式记为留界立传。结卷后仍可回人间自由游历，此生的去留决定就此写定。'}}</p>
-      <button :disabled="busy" :data-journey-action="confirm" data-confirm-ending @click="perform(confirm)">{{confirm==='startKnock'?'封存门前档 · 正式叩门':'落印 · 留界立传'}}</button>
+      <p v-if="confirm==='burnGateLife'">腕上血光只够引路一次。{{gateLifeNotice(game)}}放手便可保住余寿，退回人间传法。</p>
+      <p v-else>{{confirm==='startKnock'?'跨过门槛会另存一份「正式叩门前」存档。三关沿用入门时的装配、伤势和准备。' + (proof.direction === 'teach' ? '你已决意循原路回人间亲授所学。' : '失手退回人界后，将亲自传法。'):'将此生正式记为留界立传。结卷后仍可回人间自由游历，此生的去留决定就此写定。'}}</p>
+      <button :disabled="busy" :data-journey-action="confirm" data-confirm-ending @click="perform(confirm)">{{confirm==='burnGateLife'?'折寿百年 · 接回真岸':confirm==='startKnock'?'封存门前档 · 正式叩门':'落印 · 留界立传'}}</button>
       <button @click="confirm=null">收手再想想</button>
     </template>
     <template v-else>

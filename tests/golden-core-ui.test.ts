@@ -328,3 +328,38 @@ it("内比药签可重读，混合药源只记来路，空瓶时提示重新备�
     expect(host.textContent).toContain("石壁上的灵纹还亮着");
   } finally { app.unmount(); }
 });
+
+it("静室可先看温养代价，取消不耗费，确认后再行功", async () => {
+  const initial = condensationCheckpoint("spring");
+  initial.stones = 240;
+  initial.goldenCore.gathered = 1;
+  initial.goldenCore.pills = 1;
+  initial.goldenCore.site = "rented";
+  const state = shallowRef(initial);
+  const host = document.createElement("div");
+  const onAct = (action: Intent) => {
+    state.value = dispatch(state.value, { ...action, id: "ui-temper-" + state.value.month });
+  };
+  const app = createApp({render:()=>h("div",[
+    h(Panel, {game:state.value, busy:false, onAct}),
+    h(Ascension, {game:state.value, busy:false, onAct}),
+  ])});
+  app.mount(host);
+  try {
+    const click = (text:string) => clickSceneAction(host,text);
+    await click("温养生生金丹");
+    expect(host.textContent).toContain("灵石 240");
+    expect(host.textContent).toContain("若败丹胎即散");
+    expect(host.textContent).toContain("凝丹行功");
+    await click("再想想");
+    expect(state.value).toBe(initial);
+    await click("温养生生金丹");
+    await click("确认温养六年");
+    expect(state.value.month).toBe(initial.month + 72);
+    expect(state.value.stones).toBe(0);
+    expect(state.value.goldenCore.pills).toBe(1);
+    expect(validState(state.value)).toBe(true);
+    await click("凝丹行功");
+    expect(host.querySelector(".ascension-overlay")?.textContent).toContain("可结生生金丹");
+  } finally { app.unmount(); }
+});

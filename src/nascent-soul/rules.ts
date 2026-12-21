@@ -18,6 +18,7 @@ import { combatUnit, type CombatArt, type Move } from "../combat";
 import { companionContact } from "./contact";
 import type { State } from "../world";
 import { nascentRiteMonths, nascentState } from "./state";
+import { lifeWardCost } from "./thunder-state";
 import { nascentRetryTiming } from "./recovery-guidance";
 import { nascentPreparation } from "./preparation";
 import { advanceMonths } from "../timeline";
@@ -31,6 +32,7 @@ export type NascentAction =
   | CovenantChoice
   | CovenantRenewal
   | { kind: "discoverMethod" | "practiceThunder" }
+  | { kind: "lifeWard"; confirm: true }
   | { kind: "studyMethod"; method: "continuity" | "stillness" }
   | { kind: "thunderMove"; move: Move; art?: CombatArt; useHerbs?: boolean }
   | {
@@ -388,8 +390,14 @@ export function nascentQuote(s: State, a: NascentAction) {
       months = 1;
       need(s.injury === 0, "当前无伤可养");
       break;
+    case "lifeWard":
     case "begin":
-      months = 12;
+      if (a.kind === "lifeWard") {
+        need(a.confirm !== true, "立契前须亲自确认舍去六十年寿元");
+        need(n.thunder.lifeWard, "一生只能立一次保命契");
+        need(s.limit - s.age <= lifeWardCost + nascentRiteMonths,
+          "舍去六十年寿元后，须至少余寿31个月才能立契");
+      } else months = 12;
       need(
         s.limit - s.age <= nascentRiteMonths,
         "凝婴行功共需30月，劫雷交锋不另扣年月；须至少余寿31月，避免服丹后无法完成行功",
@@ -604,7 +612,9 @@ export function runNascent(
         record(
           r.kind === "practice"
             ? `${r.cue}试雷余势压破护体，你沿退路离台。伤势2；功法仍在，养伤、调整法宝或补给后可重新验法。`
-            : response + `第${wave + 1}重「${thunderWaves[wave]!.name}」十二合未能化去，你趁气势尚存散功退回静室。化婴丹已耗，当前伤势${s.injury}；修为、续篇与试雷所得仍在。`,
+            : r.lifeWard
+              ? `寿契燃尽，缠在心脉上的最后一线雷光也灭了。你在静室醒来，仍是金丹。化婴丹已耗，当前伤势${s.injury}。养伤重备后可再渡劫，不能再立契。`
+              : response + `第${wave + 1}重「${thunderWaves[wave]!.name}」十二合未能化去，你趁气势尚存散功退回静室。化婴丹已耗，当前伤势${s.injury}；修为、续篇与试雷所得仍在。`,
         );
       if (r.outcome === "wave")
         record(
@@ -806,6 +816,11 @@ export function runNascent(
       record(
         `静养一月，伤势减${preparationRates.healing}，与普通静养相同，无须另购药物。`,
       );
+      break;
+    case "lifeWard":
+      n.thunder.lifeWard = { at: s.month, limitBefore: s.limit };
+      s.limit -= lifeWardCost;
+      record("鬓发白了一绺，心脉间多了一道朱痕。舍去六十年寿元，保命契已立。" + thunderRisk(s) + "。");
       break;
     case "begin":
       n.pills--;

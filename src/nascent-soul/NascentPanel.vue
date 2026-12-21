@@ -17,6 +17,8 @@ import ArtifactScene from "../artifact-growth/ArtifactScene.vue";
 import GoldenRetreatPlan from "../growth-continuity/GoldenRetreatPlan.vue";
 import { nascentPreparation } from "./preparation";
 import { nascentRiteMonths } from "./state";
+import { lifeWardCost } from "./thunder-state";
+import { formatLifeMonths } from "../progression/cultivation";
 import type { State, Intent } from "../core";
 import CovenantScene from "./CovenantScene.vue";
 import ThunderWorld from "./ThunderWorld.vue";
@@ -29,6 +31,7 @@ import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import type { CombatOption } from "../scene2d/combat/CombatBar.vue";
 import NascentPracticeWorld from "./NascentPracticeWorld.vue";
 import NascentAfterWorld from "./NascentAfterWorld.vue";
+import { thunderShellBenefit } from "./thunder-shell";
 import { hasThunderShell, thunderRisk, thunderSignal, thunderEncounter, thunderMethodNames } from "./thunder";
 import { crossingView } from "./crossing";
 import { channelingSituation } from "./channeling";
@@ -43,6 +46,8 @@ const artifactOpen = ref(!!props.game.itemGrowth.golden.duel);
 const emit = defineEmits<{ conversation:[active:boolean]; finishing:[active:boolean]; sound:[cue:import("../sound-cues").SoundCue]; stopSound:[cue:import("../sound-cues").SoundCue]; act: [intent: Intent]; leave: [] }>();
 const sealSetback = computed(() => props.game.nascentSoul.last.includes('禁室熄火，你退回石阶。'));
 const selected = ref(sealSetback.value ? "trial" : "");
+const confirmingWard = ref(false);
+watch([selected, () => props.game], () => { confirmingWard.value = false; });
 watch(sealSetback, failed => { if (failed) selected.value = "trial"; });
 
 const officeChoice = ref<'declined' | 'accepted'>(props.game.nascentSoul.office === 'accepted' ? 'accepted' : 'declined');
@@ -205,11 +210,14 @@ const autoOpen = ref(false);
 const thunderBattle = computed(() => n.value.thunder.battle);
 // The domain resets turn at each wave. Keep one plan and herb allowance over all three.
 const completedTurns = ref(0);
-watch(thunderBattle, (now, before) => {
+watch(() => props.game, (game, old) => {
+  const now = game.nascentSoul.thunder.battle, before = old.nascentSoul.thunder.battle;
   if (!now || !before) {
     autoOpen.value = false;
     completedTurns.value = 0;
-  } else if (now.wave === before.wave + 1) completedTurns.value += before.turn + 1;
+  } else if (now.turn === 0 && old.nascentSoul.thunder.last?.serial !== game.nascentSoul.thunder.last?.serial) {
+    completedTurns.value += before.turn + 1;
+  }
 });
 const thunderNotes = computed(() => rows.value.flatMap(row =>
   row.action.kind === "thunderMove" ? [{
@@ -223,12 +231,14 @@ const autoThunder = computed(() => {
   const auto = autoBattleContext(props.game, "thunder-" + b.kind, b.effect, signal.responses[0] === "guard");
   if (!auto) return;
   const foe = thunderEncounter(b);
-  // Never score the one-off rescue as a free full heal. Leave the choice
+  // Never score the one-off rescue as a free move. Leave the choice
   // between breaking the shell and withdrawing to the player.
-  const shellRisk = thunderNotes.value.some(row => row.exchange?.shell);
-  const pauseReason = shellRisk && !thunderNotes.value.some(row =>
+  const risk = thunderNotes.value.find(row => row.exchange?.shell || row.exchange?.lifeWard);
+  const pauseReason = risk && !thunderNotes.value.some(row =>
     !row.disabled && !row.warning && !row.exchange?.shell && row.forecast?.battle.hp)
-    ? "继续接雷须碎去唯一一枚避雷蜕。请转手动斗法，亲自接雷或散功退劫。"
+    ? risk.exchange?.lifeWard
+      ? "继续接雷会耗尽寿契并带伤退关。可转手动斗法，散功退劫保留寿契。"
+      : "继续接雷须碎去唯一一枚避雷蜕。请转手动斗法，亲自接雷或散功退劫。"
     : undefined;
   return {
     ...auto, pauseReason, units: b, turn: completedTurns.value + b.turn, player: b.hp, playerMax: b.maxHp,
@@ -238,8 +248,8 @@ const autoThunder = computed(() => {
       ? thunderRisk(props.game) + "。每重限十二合，气势与耗草延续。"
       : undefined,
     options: thunderNotes.value.map(({ id, label, forecast, warning, disabled, action, detail }): CombatOption => ({
-      id, label, disabled: disabled || !!forecast?.exchange.shell, warning,
-      detail: forecast?.exchange.shell ? "此招会碎去避雷蜕，请手动接雷。" : detail,
+      id, label, disabled: disabled || !!forecast?.exchange.shell || !!forecast?.exchange.lifeWard, warning,
+      detail: forecast?.exchange.shell ? "此招会碎去避雷蜕，请手动接雷。" : forecast?.exchange.lifeWard ? warning : detail,
       category: action.art ? "art" : undefined,
       forecast: forecast && forecast.battle.hp <= 0 ? { ...forecast, outcome: "loss" } : forecast,
     })),
@@ -247,7 +257,7 @@ const autoThunder = computed(() => {
 });
 function moveThunder(id: string) {
   const row = thunderNotes.value.find(choice => choice.id === id && !choice.disabled);
-  if (row && !row.exchange?.shell && !props.busy && !performing.value && !climaxPerforming.value)
+  if (row && !row.exchange?.shell && !row.exchange?.lifeWard && !props.busy && !performing.value && !climaxPerforming.value)
     emit("act", { type: "nascentSoul", action: row.action });
 }
 const currentContact = computed(() => {
@@ -357,6 +367,9 @@ const sceneImage = computed(() =>
       </template>
     </template>
     <p v-if="currentContact" class="current-contact" role="status">{{ currentContact }}</p>
+    <p v-if="game.realm === 2 && n.thunder.lifeWard && (n.thunder.battle?.kind === 'tribulation' || selected === 'chamber')">
+      {{ n.thunder.lifeWard.spentAt === undefined ? '寿契在身 · 可保命伤退一次。' + (hasThunderShell(game) ? '避雷蜕先用。' : '') : '寿契已尽，不能再立。' }}
+    </p>
     <aside v-if="setback && (selected==='chamber'||selected==='furnace')" class="setback-record" aria-label="凝婴受挫与重备">
       <strong>{{setback.title}}</strong><p v-if="setback.cause">{{setback.cause}}</p><p>{{setback.history}}</p><p>{{setback.preparation}}</p><p>{{setback.recovery}}</p>
       <p v-for="line in setback.supply" :key="line">{{line}}</p>
@@ -394,7 +407,7 @@ const sceneImage = computed(() =>
       </p>
     </details>
     <template v-if="game.realm === 2 && n.thunder.discovered && selected === 'method' && !nascentActive(game)">
-      <p v-if="hasThunderShell(game)">避雷蜕可在天劫中挡下致命一击，回满气势。仅此一枚，试雷不耗。</p>
+      <p v-if="hasThunderShell(game)">{{ thunderShellBenefit(game) }}。仅此一枚，试雷不耗。</p>
       <p v-if="n.sealArt">{{ sealTell(game) }}</p>
       <p v-if="n.thunder.method !== 'none'">{{ thunderMethodNames[n.thunder.method] }} · {{ n.thunder.practiced ? "已通过试雷" : "待试雷" }}</p>
     </template>
@@ -434,8 +447,16 @@ const sceneImage = computed(() =>
       <summary v-if="group.summary">{{ group.summary }}</summary>
       <div class="choices" :class="{ 'seal-choices': !!n.trial, 'prep-choices': compactChoices || crossingControls || !!n.thunder.battle || !!n.trial }">
         <article v-for="(row, index) in group.rows" :key="row.id"
-          :class="{ 'wide-choice': ['bindSeal', 'withdraw', 'begin', 'recover', 'claimMarrow', 'renewMarrow', 'review', 'discoverMethod', 'practiceThunder'].includes(row.action.kind) || (row.action.kind === 'crossing' && row.action.move === 'advance' && !row.action.line) }">
-          <button :class="{ linked: row.linked }" :title="row.hint" :aria-describedby="row.warning ? `thunder-risk-${index}` : undefined" :disabled="busy || performing || climaxPerforming || !!row.error" @click="emit('act', { type: 'nascentSoul', action: row.action })">{{ row.label.split(' · ')[0] }}</button>
+          :class="{ 'wide-choice': ['bindSeal', 'withdraw', 'begin', 'lifeWard', 'recover', 'claimMarrow', 'renewMarrow', 'review', 'discoverMethod', 'practiceThunder'].includes(row.action.kind) || (row.action.kind === 'crossing' && row.action.move === 'advance' && !row.action.line) }">
+          <template v-if="row.action.kind === 'lifeWard'">
+            <button v-if="!confirmingWard" :disabled="busy || !!row.error" @click="confirmingWard = true">{{ row.label.split(' · ')[0] }}</button>
+            <template v-else>
+              <button @click="confirmingWard = false">暂不立契</button>
+              <p>余寿 {{ formatLifeMonths(game.limit - game.age) }} → {{ formatLifeMonths(game.limit - game.age - lifeWardCost) }}。一生仅此一次，立契即扣，未触发也不返还。主动散功可保留寿契。燃契退关仍耗化婴丹、伤势加三，需重新渡劫。</p>
+              <button :disabled="busy || !!row.error" @click="emit('act', { type: 'nascentSoul', action: row.action })">确认舍去六十年寿元</button>
+            </template>
+          </template>
+          <button v-else :class="{ linked: row.linked }" :title="row.hint" :aria-describedby="row.warning ? `thunder-risk-${index}` : undefined" :disabled="busy || performing || climaxPerforming || !!row.error" @click="emit('act', { type: 'nascentSoul', action: row.action })">{{ row.label.split(' · ')[0] }}</button>
           <small v-if="row.label.includes(' · ')" class="action-detail">{{ row.label.split(' · ').slice(1).join(' · ') }}</small>
           <small v-if="row.warning" :id="`thunder-risk-${index}`" class="lethal-warning">{{ row.warning }}</small>
           <small v-if="!n.thunder.battle && !n.trial" class="action-cost">{{ [row.months ? `${row.action.kind === 'begin' ? '入关准备 ' : ''}${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${formatStones(row.quote.stones)}` : '', row.quote.materialCount ? materialText(2, row.quote.materialCount) : row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>

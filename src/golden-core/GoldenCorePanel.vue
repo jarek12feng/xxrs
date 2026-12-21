@@ -3,6 +3,7 @@ import FieldWritingTable from "../scene2d/FieldWritingTable.vue";
 import CondensationPreparation from "./CondensationPreparation.vue";
 import CondensationWorld from "./CondensationWorld.vue";
 import { condensationFurnace } from "./furnace-view";
+import { daoForms, isLineageForm, temperNotice } from "./lineage";
 import { formatStones } from "../economy";
 import { buyMaterialError, materialPrice, materialStock, materialText } from "../economy/realm";
 import { workshopLock } from "../workshop/rules";
@@ -125,6 +126,9 @@ const options = computed(() => {
           : "备护脉阵请人守关 · 把握 +15",
         { kind: "guard" },
       );
+    const form = s.journey.main;
+    if (t.site !== "none" && t.pills && !t.temper && s.foundationJourney.epilogue && isLineageForm(form))
+      add("温养" + daoForms[form].name + " · " + daoForms[form].detail, {kind: "temper", form});
     add(`凝丹行功 · 行功前基础把握 ${goldenChance(s, null)}%，三段行功增10点、每层紊乱减15点（最高100%）`, {
       kind: "break",
     });
@@ -162,6 +166,8 @@ function autoMove(id: string) {
 
 // The selected object is presentation state; opening it never dispatches a command.
 const selected = ref("");
+const confirmingTemper = ref(false);
+watch([selected, () => props.game], () => { confirmingTemper.value = false; });
 const inspectingCloudGate = computed(() => atCloudGate.value && selected.value === "path" && !storyOpen.value);
 watch([() => props.game, inspectingCloudGate], () => {
   cloudsParted.value = false;
@@ -248,7 +254,7 @@ watch(hotspots, (objects) => {
     v-if="visible && !storyOpen"
     class="golden-core"
     :class="{ 'furnace-home': furnacePresent && !resolvingGarden, 'preparation-choices': (inspectingCloudGate && cloudsParted) || (selected === 'furnace' && g.medicine && !g.pills)
-      || (selected === 'chamber' && game.realm === 1 && g.site === 'none') }"
+      || (selected === 'chamber' && game.realm === 1 && (g.site === 'none' || shown.some(o => o.action.kind === 'temper'))) }"
     compact-inspector
     aria-label="凝丹机缘与金丹初行"
     :stage-key="stageKey"
@@ -340,7 +346,7 @@ watch(hotspots, (objects) => {
             : "已抵凝露药圃。可迎战守药石偶，也可沿原路撤回。"
       }}
     </p>
-    <CondensationPreparation v-if="game.realm === 1 && g.expedition === 'idle' && selected === 'chamber'" place="chamber" :core="g" />
+    <CondensationPreparation v-if="game.realm === 1 && g.expedition === 'idle' && selected === 'chamber' && !g.temper && !confirmingTemper" place="chamber" :core="g" />
     <template v-if="selected === 'chamber' && g.expedition === 'idle'">
       <button
         v-if="game.realm === 1 && game.foundationJourney.location !== 'home'"
@@ -361,14 +367,8 @@ watch(hotspots, (objects) => {
       >
         静养一月 · 不耗灵石
       </button>
-      <button
-        v-if="game.realm === 1"
-        :disabled="busy"
-        @click="emit('act', { type: 'advance', activity: 'work', months: 6 })"
-      >
-        劳作六个月筹资
-      </button>
     </template>
+    <p v-if="selected === 'chamber' && g.temper" role="status">{{ temperNotice(game) }}</p>
     <div v-for="m in gardenMoves" :key="m.id" class="scene-choice">
       <button :title="m.detail" :disabled="busy || resolvingGarden || m.disabled" @click="send(m.action)">
         <span v-for="(part, i) in m.label.split(' · ')" :key="i" class="art-part">{{ i ? ' · ' : '' }}{{ part }}</span><span v-if="m.forecast?.herbs" class="art-part"> · 耗草 {{ m.forecast.herbs }}</span>
@@ -376,13 +376,21 @@ watch(hotspots, (objects) => {
       <small v-if="m.disabled" class="action-risk">{{ m.detail }}</small>
     </div>
     <div v-for="o in shown" :key="o.id" class="scene-choice">
-      <button :disabled="busy || !o.available" @click="send(o.action)">
+      <template v-if="o.action.kind === 'temper' && confirmingTemper">
+        <small class="action-cost">{{ daoForms[o.action.form].name }} · 灵石 {{ o.quote.stones }}。把握不变，若败丹胎即散。</small>
+        <button :disabled="busy || !o.available" @click="send(o.action)">确认温养六年</button>
+        <button :disabled="busy" @click="confirmingTemper = false">再想想</button>
+      </template>
+      <button v-else :disabled="busy || !o.available" @click="o.action.kind === 'temper' ? confirmingTemper = true : send(o.action)">
         {{ o.label.split(" · ")[0] }}
       </button>
       <small v-if="o.label.includes(' · ')">{{
         o.label.split(" · ").slice(1).join(" · ")
       }}</small>
-      <small v-if="!g.duel" class="action-cost">{{ [o.quote.months ? formatLifeMonths(o.quote.months) : '不耗年月', o.quote.stones ? `灵石 ${o.quote.stones}` : '', o.quote.materialCount ? materialText(1, o.quote.materialCount) : o.quote.herbs ? `灵草 ${o.quote.herbs}` : '', o.quote.ward ? `护脉丹 ${o.quote.ward}` : ''].filter(Boolean).join(' · ') }}</small>
+      <small v-if="!g.duel && !(o.action.kind === 'temper' && confirmingTemper)" class="action-cost">{{ [o.quote.months ? formatLifeMonths(o.quote.months) : '不耗年月', o.quote.stones ? `灵石 ${o.quote.stones}` : '', o.quote.materialCount ? materialText(1, o.quote.materialCount) : o.quote.herbs ? `灵草 ${o.quote.herbs}` : '', o.quote.ward ? `护脉丹 ${o.quote.ward}` : ''].filter(Boolean).join(' · ') }}</small>
+      <small v-if="o.action.kind === 'temper' && o.available">
+        温养后以同一主修叩关。按旧寿限出关余寿 {{ formatLifeMonths(exitLife - o.quote.months) }}。
+      </small>
       <small v-if="o.quote.benefit">{{ o.quote.benefit }}</small>
       <small v-if="!o.quote.error && ['brew', 'site', 'guard'].includes(o.action.kind) && exitLife <= o.quote.months" class="action-risk">
         筹备后仅余寿{{ game.limit - game.age - o.quote.months }}个月，撑不到凝丹出关。
@@ -411,6 +419,13 @@ watch(hotspots, (objects) => {
     </template>
     <p v-if="selected === 'path' && gardenDefeatRecovery(game)">{{ goal }}</p>
     <template v-if="selected === 'chamber' && game.realm === 1 && !g.duel">
+      <button
+        v-if="g.expedition === 'idle'"
+        :disabled="busy"
+        @click="emit('act', { type: 'advance', activity: 'work', months: 6 })"
+      >
+        劳作六个月筹资
+      </button>
       <p>
         筑基修行 {{ game.foundationJourney.cultivation }}/600 ·
         {{
@@ -421,7 +436,7 @@ watch(hotspots, (objects) => {
       </p>
       <p v-if="exitLife === 0">凝丹需闭关六个月。你的余寿撑不到出关，无法入定叩关。</p>
       <p v-else>
-        预计出关年龄 {{ formatLifeMonths(exitAge) }}；按突破前寿限，届时余寿
+        {{ shown.some(o => o.action.kind === 'temper') ? "直接凝丹，" : "" }}预计出关年龄 {{ formatLifeMonths(exitAge) }}，按突破前寿限，届时余寿
         {{ formatLifeMonths(exitLife) }}。成功后寿限再增三百年。
       </p>
       <p>
@@ -429,9 +444,10 @@ watch(hotspots, (objects) => {
         +2，保留灵地、功法与筑基成果；可重新取药再试。
       </p>
     </template>
-    <p v-if="actionReceipt && !g.duel" role="status">{{ readingLead(actionReceipt, 72, 1).lead }}</p>
+    <p v-if="actionReceipt && !g.duel && !g.temper" role="status">{{ readingLead(actionReceipt, 72, 1).lead }}</p>
     <template #notes>
       <template v-if="game.realm === 2">
+        <p v-if="game.daoLineage">{{ daoForms[game.daoLineage.form].name }} · {{ daoForms[game.daoLineage.form].detail }}</p>
         <p v-if="g.farShore">初次以丹元护体越过云壁，你把山岬与海路记在了勘路图上。石台以东可前往外海古渡。</p>
         <p v-else>筑基时，灵气一触山口的横风就散。可在石门前敛住丹元，看看横风下的路。{{ game.goldenStory.direction === 'none' ? '行前居留着传承目录，也有人能引荐外海同道。' : '外海的去向已经问明。' }}</p>
       </template>

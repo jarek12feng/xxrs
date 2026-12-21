@@ -15,6 +15,7 @@ const golden: Record<GoldenAction["kind"], string> = {
   guard: "elder",
   withdraw: "exit",
   site: "chamber",
+  temper: "chamber",
   break: "chamber",
   move: "path",
 };

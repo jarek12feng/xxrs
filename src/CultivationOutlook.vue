@@ -5,6 +5,7 @@ import { meetingObjective } from "./growth-continuity/meeting-objective";
 import MeetingObjective from "./growth-continuity/MeetingObjective.vue";
 import PreparationNotes from "./growth-continuity/PreparationNotes.vue";
 import CommitmentTiming from "./correspondence/CommitmentTiming.vue";
+import { remainingWatch } from "./nascent-journey/gate-witness";
 import { unityOutlook } from "./nascent-journey/unity-outlook";
 import {nascentJourneyQuote} from "./nascent-journey/rules";
 import {nascentBaseGain, nascentBlock, nascentEvidenceCount, nascentGateAction} from "./nascent-journey/growth";
@@ -55,6 +56,7 @@ const retreat = computed(() =>
     stopForCommitments.value ? appointmentPlan.value.months : undefined),
 );
 const middleRetreat = computed(() => foundationPlans.value ? foundationMiddleRetreat(props.game) : null);
+const watchLeft = computed(() => remainingWatch(props.game));
 const outlook = computed(() => middleRetreat.value ?? lateRetreat.value ?? cultivationProjection(props.game, target.value));
 const showRetreatPlanner = computed(() => props.automatic && durations.value.length > 0 && (props.game.realm !== 3 || outlook.value.missing > 0));
 const nascentGate = computed(() => props.game.realm === 3 ? nascentGateAction(props.game) : null);
@@ -132,6 +134,9 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
           <template v-else>{{ stopForCommitments && appointmentPlan.count ? (plansForTide ? '先核对探潮行程或调整整备余量' : '先安排赴会或调整整备余量') : '当前无可安排的修行年月' }}</template>
         </button>
       </div>
+      <p v-if="watchLeft !== undefined && retreat.batchMonths > watchLeft" class="life-warning">
+        旧闸接应{{ watchLeft ? "还剩 " + formatLifeMonths(watchLeft) : "只余本月" }}，这次闭关会错过。可缩短闭关，或先去旧闸续守。
+      </p>
       <ArrayRetreat v-if="!cultivationError && retreat.batchMonths && (game.realm || game.qiJourney.cultivation.middle)"
         :game="game" :pace="pace" :target="target" :busy="busy"
         :maximum="stopForCommitments ? appointmentPlan.months : undefined" @act="emit('act', $event)" />

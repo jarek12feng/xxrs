@@ -186,6 +186,37 @@ describe("圆满后的门尺与天外书信",()=>{
     expect(events).toEqual(["startKnock"]);
     app.unmount();
   });
+  it("燃寿前列出余寿，收手与首次选择均不发命令", async () => {
+    let game = migrateSave(gate);
+    game.nascentJourney.pilgrimage.second = false;
+    for (const kind of ["startKnock", "splitRush", "recoverTrace", "guardPress", "anchorGlare"] as const)
+      game = dispatch(game, { type: "nascentJourney", action: {kind}, id: "burn-" + kind });
+    expect(validState(game)).toBe(true);
+    const host = document.createElement("div");
+    const events: string[] = [];
+    const app = createApp(EndingStage, {
+      game, busy: false,
+      onAct: (intent: { action: { kind: string } }) => events.push(intent.action.kind),
+    });
+    app.mount(host);
+    try {
+      const click = async (selector:string) => {
+        host.querySelector<HTMLButtonElement>(selector)!.click();
+        await nextTick();
+      };
+      await click('[data-hotspot="ending-focus"]');
+      expect(host.textContent).toContain("587 年 9 月 → 487 年 9 月");
+      await click("[data-journey-action=burnGateLife]");
+      expect(host.textContent).toContain("587 年 9 月 → 487 年 9 月");
+      expect(events).toEqual([]);
+      await click("[data-confirm-ending] + button");
+      expect(host.querySelector("[data-confirm-ending]")).toBeNull();
+      await click("[data-journey-action=burnGateLife]");
+      expect(events).toEqual([]);
+      await click("[data-confirm-ending]");
+      expect(events).toEqual(["burnGateLife"]);
+    } finally { app.unmount(); }
+  });
   it("未竟手稿的三个收卷选择并列出现，并保留各自的交付说明", async () => {
     const game = migrateSave(taught);
     Object.assign(game.nascentJourney.ending.legacy, { recipient: "none", witnessed: false, sealedAt: null });

@@ -6,6 +6,7 @@ import { endingTrialPreview, pilotReady } from "./ending-trials";
 import { pendingSiege } from "./ending-state";
 import { fronts, spoils } from "./war/record";
 import { canLeaveSeamMark } from "./breach";
+import { daoForms } from "../golden-core/lineage";
 import { techniques } from "../techniques/catalog";
 import { combatArts } from "../combat";
 import { equipmentCatalog } from "../equipment/catalog";
@@ -17,7 +18,8 @@ const gearNames = computed(()=>base.value.gear.map(id=>equipmentCatalog[id as ke
 const names = ["裂界","护婴","定标"];
 const war = computed(() => props.game.nascentJourney.war);
 const trophies = computed(() => spoils(war.value).filter(k => k !== war.value?.ceded && k !== "valley").map(k => fronts[k].name));
-const gains = computed(() => preview.value.bonus.map((score,i) => score > 0 ? names[i]+" +"+Number(score.toFixed(1)) : "").filter(Boolean).join(" · "));
+const gains = (values:number[]) => values.map((score,i) => score > 0 ? names[i]+" +"+Number(score.toFixed(1)) : "").filter(Boolean).join(" · ");
+const frontGains=computed(()=>gains(preview.value.bonus));
 const weak = computed(()=>preview.value.conservative.indexOf(Math.min(...preview.value.conservative)));
 const advice = computed(()=>{
   if (base.value.breach?.tied) return "副绳已经系妥。裂界时须腾一手守绳，定标失准时可循绳回岸。";
@@ -56,9 +58,14 @@ const dimensions = ["战力","根基","神识","准备"];
       <div v-for="(score,index) in preview.conservative" :key="index" :class="{weak:index===weak}"><small>{{names[index]}}</small><b>{{score.toFixed(1)}}</b><i :style="{width:score+'%'}"/></div>
     </div>
     <p v-if="pendingSiege(war)">天门石台 · 三宗争渡尚未落定。此处暂按保住现有宝物推演。</p>
-    <p v-if="gains">已计争渡所得　<b>{{gains}}</b></p>
+    <p v-if="frontGains">已计争渡所得　<b>{{frontGains}}</b></p>
+    <p v-if="base.lineage">{{daoForms[base.lineage].name}}与主修同脉，稳守时已计 <b>{{gains(preview.lineage)}}</b>。</p>
+    <p v-else-if="game.daoLineage">换回{{techniques[game.daoLineage.form].name}}可借{{daoForms[game.daoLineage.form].name}}过关。</p>
+    <p v-if="base.knockRules===2">三关都须守住。失手后若放弃补救，该关分数减半，此生将退回人间传法。</p>
     <p>预计均分 <b>{{preview.average.toFixed(1)}}</b>。{{forecast}}</p>
     <slot />
+    <p v-if="base.relic">本命器温养已足，三关中任选一次失手，可引器接应。</p>
+    <p v-else-if="game.daoLineage?.practice?.relic">你已温养过本命器，须带上御器入门才能接应。</p>
     <p>{{advice}}</p>
     <p v-if="pilotReady(game)">背水道的引渡人已候在门外。裂界、护婴、定标，任一关失手可唤他接应一次。<template v-if="game.nascentJourney.gate.witness">旧闸当班的约定另算。</template></p>
     <details><summary>查看行装、过门准备和各关得分</summary>
@@ -75,6 +82,7 @@ const dimensions = ["战力","根基","神识","准备"];
       <p>{{commitments}}</p>
       <p v-if="base.guardPulse">护婴看裂界后的婴影和脚下。失手时可用随身养神丹，也可耗去掌印或副绳，这份接应只能用一次。</p>
       <p v-if="base.breach">归路实证只计入定标的准备分，裂界和护婴另看当场处置。</p>
+      <p v-if="base.knockRules===2">若定标失手，归路已断、无人接应，余寿超过百年且还有飞升之机时，能折寿百年重定归标。</p>
       <p v-for="[met,label] in facts" :key="label">{{met?'已备':'尚缺'}} · {{label}}</p>
       <p>裂界看战力45%、根基20%、准备15%、处置20%；护婴看根基35%、神识25%、准备15%、处置25%；定标看神识40%、战力20%、准备20%、处置20%。</p>
     </details>

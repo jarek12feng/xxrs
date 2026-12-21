@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { temperNotice } from "../golden-core/lineage";
 import ProofChoice from '../proof-chronicle/ProofChoice.vue';
 import { chronicleFacts } from '../proof-chronicle/content';
 import { proofAtRitual, awayMonths } from '../proof-chronicle/rules';
@@ -56,6 +57,7 @@ const send=(action:AscensionAction)=>emit('act',{type:'ascension',action});
       <div ref="controlsPanel" class="ritual-controls">
       <p v-if="notice" role="alert">{{ notice }} 当前行功阶段仍保留，可重新选择本阶段操作重试。</p>
       <h2 tabindex="-1">{{ away ? '回乡 · 暂缓筑基' : (game.realm ? '凝丹' : '筑基') + ' · ' + (phaseName(game.realm,game.ascension.step) ?? (game.ascension.strain ? '灵流未稳，最后叩关' : '行功已稳，最后叩关')) }}</h2>
+      <p v-if="game.goldenCore.temper" class="pulse-clue">{{ temperNotice(game) }}</p>
       <p v-if="game.ascension.step < 3">行功 {{ game.ascension.step+1 }}/3 · 灵草 {{ game.herbs }} · 灵流紊乱 {{ game.ascension.strain }}</p>
       <p v-if="pulse" class="pulse-clue">{{ pulse.sign }}<small>接错一息会积一层紊乱。此刻仍可收势。</small></p>
       <p v-else-if="game.realm === 0 && game.ascension.step === 2" class="pulse-clue">{{ game.ascension.history[1] }}</p>

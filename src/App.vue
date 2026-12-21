@@ -25,6 +25,9 @@ useDialoguePreferences();
 const { largeReading, readingNotice, setTextSize } = useReadingSize();
 import CharacterSheet from "./presentation/CharacterSheet.vue";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
+import LineagePractice from "./presentation/LineagePractice.vue";
+import { crossroads } from "./progression/foundation-crossroads";
+import FoundationCrossroads from "./presentation/FoundationCrossroads.vue";
 import FieldPractice from "./presentation/FieldPractice.vue";
 import PracticeChoices from "./presentation/PracticeChoices.vue";
 import CultivationScene from "./qi-cultivation/CultivationScene.vue";
@@ -870,6 +873,12 @@ const useSession = defineStore("session", {
 const ui = useSession();
 const session = useGameSession(toRef(ui, 'busy'), () => {ui.running=false;}, () => {cancelCombatResult(); combatFeedback.value=null;});
 const {game, ready, loadError, notice, persist} = session;
+const newFoundationLetter = computed(() => {
+  const s = game.value, result = practiceResult.value;
+  if (s?.realm !== 1 || result?.activity !== "cultivate") return;
+  const before = result.changes.find(c => c.label === "筑基修行")?.before;
+  if (before !== undefined) return crossroads(s).find(row => before < row.stage - 1);
+});
 const breakthroughHandoff = computed(() => {
   const state = game.value;
   if (!receiptExpanded.value || receipt.value?.milestone?.kind !== "foundation" || !state) return;
@@ -1900,6 +1909,7 @@ onUnmounted(() => {
               <ResumeBreath v-else-if="!game.realm" :game="game" :busy="ui.busy" @act="act" @review="openCultivationPane('practice')" />
               <ResumeRetreat v-else :game="game" :planned="plannedRetreatMonths" :busy="ui.busy"
                 @act="act" @review="openCultivationPane('practice')" @leave="leaveCultivation" />
+              <p v-if="newFoundationLetter">洞府来信「{{newFoundationLetter.title}}」。打坐时可拆阅，继续闭关也会留着。</p>
               <RiftSign v-if="game.realm && practiceResult.activity==='cultivate'" :game="game" :busy="ui.busy" @inspect="riftScene?.show()" />
             </PracticeOutcome>
             <aside v-show="!cultivationPane && !automaticRetreat && !practiceResult" class="cultivation-summary" aria-label="洞府当前目标">
@@ -1931,7 +1941,9 @@ onUnmounted(() => {
             >
               <div class="cultivation-panel-heading"><h3>{{ {practice:'打坐修行',chores:'修行与杂务',prepare:'突破筹备',notes:'修行指引'}[displayedPane] }}</h3><PanelFoldButton aria-label="收起洞府操作" @click="closeCultivationPane()" /></div>
               <div ref="cultivationPanelBody" class="cultivation-panel-body">
+              <FoundationCrossroads v-if="game.realm===1 && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :game="game" :busy="ui.busy || ui.running" @act="act" />
               <FieldPractice v-if="game.fieldPractice && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :plan="displayedPane === 'practice' ? plannedRetreatMonths ?? regularRetreat?.batchMonths : undefined" :game="game" :busy="ui.busy || ui.running" @act="act" />
+              <LineagePractice v-if="game.realm >= 2 && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :game="game" :busy="ui.busy || ui.running" @act="act" @inspect="riftScene?.show()" />
               <div class="chores-main">
                 <PracticeChoices v-show="displayedPane === 'chores' && !showChoreDetails" v-model="activity" :game="game" :disabled="ui.busy || ui.running" :plan="regularRetreat" />
                 <InjuryImpact v-if="displayedPane === 'chores' && !showChoreDetails && game.injury" compact :game="game" :busy="ui.busy || ui.running" @act="act" />

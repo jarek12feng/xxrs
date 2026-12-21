@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { spiritArray } from "./spirit-array";
 import { arrayRetreat, practiceCosts, type RetreatPace } from "../retreat";
 import { formatLifeMonths } from "./cultivation";
 import { formatStones } from "../economy";
 import { actionError, type Intent, type State } from "../world";
-import { spiritArray } from "./spirit-array";
+import { maxFundraisingMonths } from "./lineage-practice";
+import { remainingWatch } from "../nascent-journey/gate-witness";
 
 const props = defineProps<{
   game: State;
@@ -13,18 +15,27 @@ const props = defineProps<{
   maximum?: number;
   busy?: boolean;
 }>();
-defineEmits<{ act: [intent: Intent] }>();
+const emit = defineEmits<{ act: [intent: Intent] }>();
 const quote = computed(() => arrayRetreat(props.game, props.pace, props.target, props.maximum));
 const comparison = computed(() => {
   const { full } = quote.value;
   return full.batchGain ? practiceCosts(props.game, full.current + full.batchGain) : null;
 });
-const terms = computed(() => spiritArray(props.game));
+// Keep the collapsed summary independent of both retreat simulations.
+const terms = computed(() => expanded.value ? quote.value : spiritArray(props.game));
 const expanded = ref(false);
 // Funding is an ordinary action. Keep a month for practice before the
 // player's departure deadline or the last living month.
-const work = computed(() => Math.min(12, quote.value.work, (props.maximum ?? Infinity) - 1,
+const work = computed(() => Math.min(props.game.realm >= 2 ? maxFundraisingMonths : 12, quote.value.work, (props.maximum ?? Infinity) - 1,
   props.game.limit - props.game.age - 2));
+const confirming = ref(false);
+watch([() => props.game, () => props.pace, () => props.target, () => props.maximum, expanded], () => { confirming.value = false; });
+function fund() {
+  if (work.value > 12 && !confirming.value) { confirming.value = true; return; }
+  confirming.value = false;
+  emit("act", {type:"advance", activity:"work", months:work.value});
+}
+const watchLeft = computed(() => remainingWatch(props.game));
 const workError = computed(() => actionError(props.game, "work"));
 const resource = computed(() => props.game.realm === 3 ? "婴元" : "修为");
 </script>
@@ -34,10 +45,10 @@ const resource = computed(() => props.game.realm === 3 ? "婴元" : "修为");
     <summary>聚灵阵 · 吐纳加快 {{ terms.bonus }}% · 每月 {{ formatStones(terms.cost) }} 灵石</summary>
     <div v-if="expanded" class="array-terms">
       <p>
-        阵法加快四成五，悟性与心得再添 {{ quote.insight * 3 }}%，有效神识添 {{ quote.control * 3 }}%。
-        <template v-if="game.path === 'sword'">青锋每四重剑意加快 9%，当前加快 {{ quote.edge * 9 }}%。</template>
+        阵法加快 {{ quote.base }}%，悟性与心得再添 {{ quote.insight * quote.skillFactor }}%，有效神识添 {{ quote.control * quote.skillFactor }}%。
+        <template v-if="game.path === 'sword'">青锋每四重剑意加快 {{ quote.edgeFactor }}%，当前加快 {{ quote.edge * quote.edgeFactor }}%。<template v-if="game.realm===2">剑意越强，金丹阵耗越高。</template></template>
         <template v-else-if="!game.realm">长春每六点根基加快 4%，当前加快 {{ quote.thrift * 4 }}%。</template>
-        <template v-else>长春每六点根基可减阵费，当前每月省 {{ formatStones(Math.ceil(quote.wage / 5) - quote.cost) }} 灵石。</template>
+        <template v-else>长春每六点根基可减阵费，当前每月省 {{ formatStones(Math.ceil(quote.wage * quote.fee / 100) - quote.cost) }} 灵石。</template>
       </p>
       <p>现有 {{ formatStones(game.stones) }} 灵石。只收实际行功的月份，出关即撤阵。</p>
       <template v-if="quote.plan.batchMonths">
@@ -52,10 +63,15 @@ const resource = computed(() => props.game.realm === 3 ? "婴元" : "修为");
         布满 {{ formatLifeMonths(quote.full.batchMonths) }} 还缺 {{ formatStones(quote.deficit) }} 灵石，按劳作计需 {{ formatLifeMonths(quote.work) }}。
         <span v-if="workError" class="life-warning">{{ workError }}</span>
         <button v-if="!workError && work > 0" type="button" class="secondary array-work" :disabled="busy"
-          @click="$emit('act', {type:'advance', activity:'work', months:work})">
-          先劳作 {{ formatLifeMonths(work) }} · 每月 {{ formatStones(quote.wage) }} 灵石
+          @click="fund">
+          {{ confirming ? '确认劳作' : '先劳作' }} {{ formatLifeMonths(work) }} · 每月 {{ formatStones(quote.wage) }} 灵石
         </button>
+        <template v-if="confirming">
+          劳作后余寿 {{ formatLifeMonths(game.limit-game.age-work) }}，机缘照常计时，阵费另付。
+          <button type="button" @click="confirming=false">暂缓</button>
+        </template>
       </p>
+      <p v-if="watchLeft!==undefined && quote.full.batchMonths + quote.work > watchLeft" class="life-warning">旧闸接应仅余 {{ formatLifeMonths(watchLeft) }}，按整段布阵算，连同筹资将会过期。</p>
       <p v-if="comparison" class="array-comparison">
         同样修至 {{ quote.full.current + quote.full.batchGain }}，
         <template v-if="comparison.plain === null">余寿不足以清修到达。</template>

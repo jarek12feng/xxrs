@@ -1,5 +1,6 @@
 import type { State } from "../world";
 export interface GoldenCore {
+  temper?: import("./lineage").Temper;
   medicine: number;
   pills: number;
   contestMedicine: boolean;

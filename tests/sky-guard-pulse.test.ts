@@ -1,3 +1,4 @@
+import { restoreOldForecast } from "./legacy-knock";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { nascentJourneyQuote, type NascentJourneyMove } from "../src/nascent-journey/rules";
@@ -31,8 +32,9 @@ it.each([false,true])("护婴耗去的掌印或亲验副绳不能再救定标，
   const paid=walk(spent,"spillNursery","landBeyond","sendRoot","receiveSkyReply");
   expect(endingReview(paid).records.join("")).toContain(tied ? "空结" : "印已经用尽");
   const hurt=walk(missed,"abandonTrace","anchorGlare","recoverTrace");
-  expect(hurt.nascentJourney.ending.outcome).toBe("ascend");
-  expect(hurt.injury).toBe(start.injury+1);
+  expect(hurt.nascentJourney.ending.rounds[1]!.score).toBeLessThan(55);
+  expect(hurt.nascentJourney.ending.outcome).toBe("teach");
+  expect(hurt.injury).toBe(start.injury+2);
   const forged=structuredClone(spent);
   forged.nascentJourney.ending.rounds[1]!.guardRescue=tied ? "mark" : "line";
   expect(validState(forged)).toBe(false);
@@ -76,6 +78,7 @@ it("旧门内快照按原护婴法结算，旧门前档重新入门能看见反�
   for (const version of [81,82]) {
     expect(()=>migrateSave({...gate,version})).toThrow();
     const old=structuredClone(gate);
+    restoreOldForecast(old);
     delete old.nascentJourney.ending.snapshot!.guardPulse;
     const resumed=migrateSave({...old,version});
     expect(walk(resumed,"guardRecall").nascentJourney.ending.rounds).toHaveLength(2);

@@ -6,6 +6,7 @@ import { arrayPassage } from "./nascent-soul/array-passage";
 import { isCrossingAction } from "./nascent-soul/crossing";
 import { foreignLedgers } from './secret-pact/foreign-ledger';
 import { medicineName } from "./golden-core/rules";
+import { daoForms } from "./golden-core/lineage";
 import { products } from "./workshop/catalog";
 import { temperInfo } from "./workshop/state";
 import { taskCompletion, type TaskCompletion } from './presentation/task-completion';
@@ -154,7 +155,8 @@ function baseActionReceipt(
       if (after.pending || after.social.scene) result.next = "先回应眼前之事，再静养伤势。";
     } else {
       if (golden) {
-        result.title = "金丹已成 · 云壁之外";
+        const name = after.daoLineage ? daoForms[after.daoLineage.form].name : "金丹";
+        result.title = name + "已成 · 云壁之外";
         result.next = after.goldenStory.direction === "none"
           ? "先在行前居问明外海去向，再以丹元护体越过云壁。"
           : "以丹元护体独自越过云壁，踏上外海道途。";

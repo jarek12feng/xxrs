@@ -35,11 +35,12 @@ export function nascentSetbackFeedback(s:State){
  const n=s.nascentSoul;
  if(s.status!=='alive'||s.realm!==2||n.attempt||n.thunder.battle)return null;
  let failure=-1;
- let kind: 'channeling' | 'withdraw' | 'thunderTimeout' = 'channeling';
+ let kind: 'channeling' | 'withdraw' | 'thunderTimeout' | 'lifeWard' = 'channeling';
  for(let i=0;i<s.log.length;i++){
   const text=s.log[i]!.text;
   if(text.startsWith('化婴丹已服下。')||text.startsWith('身神相合，未稳的婴形'))return null;
   if(text.startsWith('身神未能相合，本次凝婴中止。')){failure=i;break;}
+  if(text.startsWith('寿契燃尽，')){failure=i;kind='lifeWard';break;}
   if(text.startsWith('你散去雷台上的护体真元，沿石阶退回静室')){failure=i;kind='withdraw';break;}
   if(/^第[123]重「[^」]+」十二合未能化去，你趁气势尚存散功退回静室。/.test(text)){failure=i;kind='thunderTimeout';break;}
  }
@@ -60,7 +61,7 @@ export function nascentSetbackFeedback(s:State){
   supply.push(`${materialNames[2]}现有${materialStock(s,2)}，本炉需${materialCount}${missing?`，缺${missing}份，可采药或在炉房购买（每份灵石${formatStones(materialPrice(2))}）`:''}。`);
   supply.push(`${s.study>=4?'稳火自炼':'委托炼丹'}需${brew.months}月、灵石${formatStones(brew.stones)}，消耗主药与辅药各1；当前灵石${formatStones(s.stones)}。`);
  }
- const title = kind === 'withdraw' ? '退劫归静室' : kind === 'thunderTimeout' ? '雷势未散，伤退静室' : n.pills ? '新丹已备，再看行功配合' : s.injury ? '此番失稳，先安定气息' : '气息已稳，重新备丹';
+ const title = kind === 'lifeWard' ? '寿契燃尽，保命退关' : kind === 'withdraw' ? '退劫归静室' : kind === 'thunderTimeout' ? '雷势未散，伤退静室' : n.pills ? '新丹已备，再看行功配合' : s.injury ? '此番失稳，先安定气息' : '气息已稳，重新备丹';
  const history = kind === 'channeling'
   ? `上次行功服用的化婴丹不返还；${months!==null?`该次已耗${months}个月，`:'该次已耗年月不返还，'}未结婴。`
   : `本次服用的化婴丹已耗${months!==null?`，行功耗时${months}个月`:'，已用年月不返还'}。`;

@@ -48,6 +48,7 @@ describe.each([
   it("沿本路接应，实走三关，读档和重放不重复奖励", () => {
     const initial = finishGoldenCompletion(goldenLateCheckpoint(main)).state;
     const result = lifetimeAscent(initial, true, {
+      endow: true,
       move,
       misstep,
       observe(step, s) {
@@ -74,7 +75,7 @@ describe.each([
     forged.nascentJourney.ending.rounds[(misstep + 1) % 3]!.aidMonth = forged.month;
     expect(validState(forged)).toBe(false);
     if (main === "breath") {
-      const failed = lifetimeAscent(initial, false, {
+      const failed = lifetimeAscent(initial, true, {
         move,
         misstep,
         spendMark: true,
@@ -88,7 +89,7 @@ describe.each([
         },
       });
       expect(failed.outcome).toBe("teach");
-      const paid = lifetimeAscent(initial, false, { move, misstep, spendMark: true, endow: true });
+      const paid = lifetimeAscent(initial, true, { move, misstep, spendMark: true, endow: true });
       expect(paid.rounds[1]).toEqual(failed.rounds[1]);
       expect(paid.rounds[1].guardRescue).toBe("mark");
       expect(paid.rounds[2]!.aidMonth).toBeDefined();
