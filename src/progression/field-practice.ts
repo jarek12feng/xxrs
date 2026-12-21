@@ -1,3 +1,4 @@
+import { rootHarvest, sharedRoot } from "./root-harvest";
 import { lineageStage, swordHarvest } from "./sword-harvest";
 import { thunderShellBenefit } from "../nascent-soul/thunder-shell";
 import { settleResources, formatStones } from "../economy";
@@ -109,7 +110,8 @@ export function currentPractice(s: State, hire = false) {
   const months = required[p.form] - p.progress;
   const room = practiceRoom(s);
   const late = s.realm === 3 && s.nascentJourney.confluence;
-  const base = late ? 108 : path.gain;
+  const root = rootHarvest(s);
+  const base = late ? 108 - (root?.picked ? sharedRoot : 0) : path.gain;
   const swordBonus = p.form === "blade" && (!late || !!s.daoLineage?.practice?.edge);
   const sword = p.form === "blade" ? swordHarvest(s) : undefined;
   const gain = Math.min(sword?.gain ?? (swordBonus ? (base * 3) / 2 : base), room);
@@ -150,7 +152,7 @@ export function currentPractice(s: State, hire = false) {
     deadline,
     expired,
     gain,
-    swordBonus, sword,
+    swordBonus, sword, root,
     gathered,
     price,
     cost,

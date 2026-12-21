@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { type Intent, type State, actionError, techniques } from "../core";
+import { sharedRoot } from "../progression/root-harvest";
 import { tideForecast } from "../progression/confluence";
 import { currentPractice } from "../progression/field-practice";
 import {
@@ -210,6 +211,8 @@ const prepare = computed(() => {
         <p v-else-if="q.blocked">{{ q.blocked }}</p>
         <template v-if="!q.p.elapsed">
           <p>
+            <template v-if="q.root?.picked">活根已入丹，收功只能取余息。</template>
+            <template v-else-if="q.root && game.daoLineage?.practice?.last !== 6">收功会耗用活根，后期灵田入丹少得 {{sharedRoot}} 婴元。追索可留根，卖药不受影响。</template>
             <template v-if="q.sword?.spent">剑势已入丹，只能补足余韵。</template>
             <template v-else-if="q.sword?.edge || (!q.sword && q.swordBonus)">剑鸣未歇，收功多得五成。</template>
             收功可得修为 +{{ q.gain }}<template v-if="!tides">，约省 {{time(ledger.saving)}} 清修</template>。
@@ -259,6 +262,9 @@ const prepare = computed(() => {
           <p :class="{ warn: ledger.danger }">
             传授渡工 · 清修 {{ span(tides.seek) }}，全程开阵
             {{ span(tides.seekArray) }}
+          </p>
+          <p v-if="tides.seekPrice !== tides.retreatPrice">
+            活根分扎两岸，清修不耗灵石。开阵时每月阵费由 {{formatStones(tides.retreatPrice)}} 增至 {{formatStones(tides.seekPrice)}} 灵石。
           </p>
           <p v-if="watchLeft !== undefined">
             旧闸接应{{

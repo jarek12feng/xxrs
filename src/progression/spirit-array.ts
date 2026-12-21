@@ -13,7 +13,10 @@ type Practitioner = Pick<
   | "mastery"
   | "foundation"
   | "stones"
-> & { nascentJourney?: { confluence?: true } };
+> & {
+  nascentJourney?: { confluence?: true };
+  fieldPractice?: State["fieldPractice"];
+};
 
 /** The array is hired for one retreat only. A trained sword gains speed,
  * while solid roots cut a wood cultivator's consumption. */
@@ -29,7 +32,12 @@ export function spiritArray(s: Practitioner) {
   const wage = monthlyWorkIncome(s);
   // A more powerful golden array draws more stones when channelling a sword.
   const late = !!s.nascentJourney?.confluence;
-  const fee = s.realm === 2 ? 42 + 5 * edge : late ? 20 + 4 * edge : 20;
+  // Keeping a living root on both banks only costs stones while the array runs.
+  const crossing = s.fieldPractice?.nascent;
+  const irrigation =
+    late && crossing?.form === "spring" && crossing.choice === "seek" ? 16 : 0;
+  const fee =
+    s.realm === 2 ? 42 + 5 * edge : late ? 20 + 4 * edge + irrigation : 20;
   // A deep foundation sustains the golden array long enough to race the northern dais.
   const discount = s.realm === 2 ? 5 * thrift : thrift;
   const cost = Math.ceil((wage * (fee - discount)) / 100);
@@ -45,6 +53,7 @@ export function spiritArray(s: Practitioner) {
     (s.realm === 0 ? thrift * 4 : 0);
   return {
     cost,
+    irrigation,
     bonus,
     base,
     fee,

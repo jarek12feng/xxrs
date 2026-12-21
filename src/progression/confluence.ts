@@ -21,6 +21,7 @@ export function tideForecast(s: State, hire = false) {
     ...s,
     fieldPractice: {
       nascent: {
+        ...p,
         choice: "seek" as const,
         hired: hire || p.hired ? (true as const) : undefined,
       },
@@ -50,11 +51,13 @@ export function tideForecast(s: State, hire = false) {
     }
     return elapsed < left ? elapsed : null;
   };
-  const bonus = spiritArray(s).bonus;
+  const plain = spiritArray(s), full = spiritArray(seek);
   return {
+    retreatPrice: plain.cost,
+    seekPrice: full.cost,
     retreat: turns(s, 0, q.gain),
     seek: turns(seek, q.cost, q.gathered),
-    retreatArray: turns(s, 0, q.gain, bonus),
-    seekArray: turns(seek, q.cost, q.gathered, bonus),
+    retreatArray: turns(s, 0, q.gain, plain.bonus),
+    seekArray: turns(seek, q.cost, q.gathered, full.bonus),
   };
 }

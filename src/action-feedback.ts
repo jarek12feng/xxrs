@@ -305,6 +305,7 @@ function baseActionReceipt(
     effective.type === "advance"
       ? `${queueActions[effective.activity]}完成`
       : "行动已完成";
+  if (effective.type === "echoPractice") title = "两岸传音";
   if (effective.type === "tideLetter") title = after.tideLetters?.[effective.stage] ? "水路回音" : "途中暂歇";
   if (effective.type === "fieldPractice") title = effective.choice === "retreat" ? "收功入定" : after.pending ? "追索暂歇" : "携机缘归来";
   if (ritual === "break")

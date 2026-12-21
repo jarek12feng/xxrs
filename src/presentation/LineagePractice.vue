@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { echoTiming } from "../progression/echo-record";
+import { sharedRoot } from "../progression/root-harvest";
 import { currentPractice } from "../progression/field-practice";
 import { computed, ref, watch } from "vue";
 import { type Intent, type State } from "../core";
@@ -22,7 +24,7 @@ import { opening, refreshedAt } from "../retreat-rift/rules";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; inspect: [] }>();
 const plan = computed(() => lineagePlan(props.game));
-const bladeOffer = computed(() => currentPractice(props.game));
+const fieldOffer = computed(() => currentPractice(props.game));
 const reveal = ref(false);
 type Choice = LineageCommand["action"];
 const confirm = ref<Choice | "work">();
@@ -139,6 +141,9 @@ watch(
         </template>
         <template v-else-if="!plan.used">
           <p>每个小境界可收功一次，修为至瓶颈为止。</p>
+          <small v-if="plan.root?.withdrawn">活根已在背水道收功时用过。入丹少得 {{ sharedRoot }} 婴元，卖药仍按全价。</small>
+          <small v-else-if="plan.root && !fieldOffer?.expired && !fieldOffer?.p.choice">入丹会先取活根，背水道收功少得 {{ sharedRoot }} 婴元。可改卖药，或追索背水道。</small>
+          <small v-if="plan.form === 'breath' && game.nascentJourney.confluence && game.nascentJourney.growth.cultivation < echoTiming.first.until">留图至小试后、婴元 {{ echoTiming.first.at }} 至 {{ echoTiming.first.until - 1 }} 时，可借两岸水声分念。合阵或卖图后便不能再分念。</small>
           <template v-if="plan.form === 'spring' && !plan.ready">
             <p>
               栽下后可出行或闭关，药熟可服食或卖给药行。{{
@@ -198,7 +203,7 @@ watch(
             </button>
           </template>
           <template v-if="plan.ready">
-            <small v-if="plan.form==='blade' && bladeOffer?.sword && !bladeOffer?.p.choice && !bladeOffer?.expired">先收剑会扣去同阶段机缘的收功进境。想两者兼得，可追索机缘再收剑。</small>
+            <small v-if="plan.form==='blade' && fieldOffer?.sword && !fieldOffer?.p.choice && !fieldOffer?.expired">先收剑会扣去同阶段机缘的收功进境。想两者兼得，可追索机缘再收剑。</small>
             <button
               class="lineage-refine"
               :disabled="busy || !!plan.errors.refine"

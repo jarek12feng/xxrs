@@ -46,6 +46,7 @@ const resource = computed(() => props.game.realm === 3 ? "婴元" : "修为");
     <div v-if="expanded" class="array-terms">
       <p>
         阵法加快 {{ quote.base }}%，悟性与心得再添 {{ quote.insight * quote.skillFactor }}%，有效神识添 {{ quote.control * quote.skillFactor }}%。
+        <template v-if="quote.irrigation">两岸活根同受阵力，阵费已计入灌养之用。清修无此耗费。</template>
         <template v-if="game.path === 'sword'">青锋每四重剑意加快 {{ quote.edgeFactor }}%，当前加快 {{ quote.edge * quote.edgeFactor }}%。<template v-if="game.realm===2 || game.nascentJourney.confluence">剑意越强，阵耗越高。</template></template>
         <template v-else-if="!game.realm">长春每六点根基加快 4%，当前加快 {{ quote.thrift * 4 }}%。</template>
         <template v-else>长春每六点根基可减阵费，当前每月省 {{ formatStones(Math.ceil(quote.wage * quote.fee / 100) - quote.cost) }} 灵石。</template>

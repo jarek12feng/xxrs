@@ -1,3 +1,5 @@
+import { validEchoRecord, type EchoRecord } from "./echo-record";
+import { rootHarvest, sharedRoot } from "./root-harvest";
 import { lineageStage as stage, swordRefinement } from "./sword-harvest";
 import type { State, Command } from "../world";
 import {
@@ -22,6 +24,8 @@ export interface LineagePractice {
   edge?: true;
   accounts?: number;
   relic?: true;
+  root?: true;
+  echo?: EchoRecord;
 }
 type Action = "plant" | "refine" | "sell" | "relic" | "retemper";
 export type LineageCommand = { type: "lineage"; id: string; action: Action };
@@ -72,11 +76,15 @@ export function lineagePlan(s: State) {
       : wait(s);
   const need = quota(s) - (p?.accounts ?? 0);
   const tier = s.nascentJourney.confluence ? 2 : late ? 1 : 0;
-  const gain = Math.min(practiceRoom(s), {
-    spring: [90, 180, 96],
-    blade: swordRefinement,
-    breath: [100, 195, 102],
-  }[form][tier]!);
+  const root = rootHarvest(s);
+  const gain = Math.min(
+    practiceRoom(s),
+    {
+      spring: [90, 180, 96 - (root?.withdrawn ? sharedRoot : 0)],
+      blade: swordRefinement,
+      breath: [100, 195, 102],
+    }[form][tier]!,
+  );
   const ready =
     form === "spring"
       ? months === 0
@@ -131,6 +139,7 @@ export function lineagePlan(s: State) {
     p,
     used,
     blocked,
+    root,
     plantPrice,
     refinePrice,
     retemperPrice,
@@ -203,6 +212,7 @@ export function runLineage(
     } else {
       settleResources(n, { stones: q.refinePrice });
       absorb(n, q.gain);
+      if (q.root) p.root = true;
       log(
         n,
         name +
@@ -273,7 +283,7 @@ export function settleLineage(old: State, n: State, c: Command, log: Log) {
     }
   }
 }
-export function validLineagePractice(s: State) {
+export function validLineagePractice(s: State, version: number) {
   const line = s.daoLineage;
   if (!line || !Object.hasOwn(line, "practice")) return true;
   const p = line.practice;
@@ -284,7 +294,16 @@ export function validLineagePractice(s: State) {
     !s.nascentJourney?.growth ||
     !s.conclave ||
     Object.keys(p).some(
-      (k) => !["last", "edge", "accounts", "planted", "relic"].includes(k),
+      (k) =>
+        ![
+          "last",
+          "edge",
+          "accounts",
+          "planted",
+          "relic",
+          "root",
+          "echo",
+        ].includes(k),
     )
   )
     return false;
@@ -293,6 +312,14 @@ export function validLineagePractice(s: State) {
     (!Number.isInteger(p.last) || p.last < 0 || p.last > stage(s))
   )
     return false;
+  if (Object.hasOwn(p, "root") || Object.hasOwn(p, "echo")) {
+    const j = s.nascentJourney;
+    if (version < 130 || s.realm !== 3 || !j.confluence || p.last !== 6)
+      return false;
+    if (Object.hasOwn(p, "root") && (p.root !== true || line.form !== "spring"))
+      return false;
+    if (Object.hasOwn(p, "echo") && !validEchoRecord(s)) return false;
+  }
   if (p.relic !== undefined && (p.relic !== true || s.realm !== 3))
     return false;
   if (

@@ -24,8 +24,8 @@ const current = ref<keyof typeof paths>("blade");
 </script>
 
 <template>
-  <section class="path-preview" aria-label="入门功法预览">
-    <div class="path-heading">翻看入门功法 · 入山后再选</div>
+  <details class="path-preview" aria-label="入门功法预览">
+    <summary class="path-heading">翻阅功法见闻 · 到药坪求学后再选</summary>
     <div class="path-books">
       <button
         v-for="(path, id) in paths"
@@ -44,7 +44,7 @@ const current = ref<keyof typeof paths>("blade");
       <div>{{ paths[current].life }}</div>
       <div class="path-scene"><b>若遇药车</b>　{{ paths[current].scene }}</div>
     </div>
-  </section>
+  </details>
 </template>
 
 <style scoped>
@@ -57,6 +57,9 @@ const current = ref<keyof typeof paths>("blade");
   line-height: 1.6;
 }
 .path-heading {
+  cursor: pointer;
+  width: fit-content;
+  padding: 6px 0;
   font-size: 14px;
   letter-spacing: 0.1em;
   color: #f1d398;

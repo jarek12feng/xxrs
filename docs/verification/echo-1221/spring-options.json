@@ -1,0 +1,5 @@
+{
+  "sell": [[654,1,[{"action":"sell","type":"lineage"}]],[656,1,[]],[658,2,[{"activity":"cultivate","months":135,"spiritArray":true,"type":"advance"}]]],
+  "seek": [[650,1,[{"choice":"seek","type":"fieldPractice"}]],[655,0,[{"activity":"work","months":105,"type":"advance"}]],[656,4,[]],[663,1,[]],[674,1,[{"activity":"work","months":155,"type":"advance"}]],[676,4,[{"activity":"work","months":72,"type":"advance"},{"activity":"cultivate","months":224,"spiritArray":true,"type":"advance"}]]],
+  "seeksell": [[650,1,[{"choice":"seek","type":"fieldPractice"}]],[654,1,[{"action":"sell","type":"lineage"}]],[656,4,[]],[663,1,[]],[674,1,[{"activity":"work","months":190,"type":"advance"}]],[676,4,[{"activity":"work","months":71,"type":"advance"},{"activity":"cultivate","months":224,"spiritArray":true,"type":"advance"}]]]
+}
