@@ -1,3 +1,4 @@
+import { companionYears } from "./years";
 import { bereaved } from "../ties/record";
 import type { State } from '../world';
 import { suAgendaFirstMeet, suAgendaAloneReturns, suAgendaLeaveShore } from './agenda-calendar';
@@ -21,7 +22,15 @@ export function ceremonyInProgress(s:State):boolean {
     (s.nascentSoul.covenant.meeting!=='none'&&s.nascentSoul.ceremony==='none');
 }
 
+// An absent report is not a death. A confirmed letter can reopen contact.
+// Check the record itself, never a projected breakthrough the player hasn't heard about.
+export function suNewsPastLimit(s: State) {
+  if (s.social.gender !== "male" || !s.social.met) return false;
+  const { known, age, lifespan } = companionYears(s);
+  return known && age >= lifespan;
+}
+
 export const companionPresent = (s: State) =>
-  !bereaved(s) &&
+  !bereaved(s) && !suNewsPastLimit(s) &&
   !["away", "missing", "shelter"].includes(s.foundationJourney.whereabouts) &&
   !(s.social.gender === "male" && s.realm >= 2 && friendOnJourney(s));

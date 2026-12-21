@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { currentPractice } from "../progression/field-practice";
 import { computed, ref, watch } from "vue";
 import { type Intent, type State } from "../core";
 import { daoForms, retemperMonths } from "../golden-core/lineage";
@@ -14,13 +15,14 @@ import {
   activeAid,
   watchDeadline,
   watchTerm,
-  watchPrice,
+  watchCost,
 } from "../nascent-journey/gate-witness";
 import { opening, refreshedAt } from "../retreat-rift/rules";
 
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; inspect: [] }>();
 const plan = computed(() => lineagePlan(props.game));
+const bladeOffer = computed(() => currentPractice(props.game));
 const reveal = ref(false);
 type Choice = LineageCommand["action"];
 const confirm = ref<Choice | "work">();
@@ -64,7 +66,7 @@ const jobs = computed(() => {
       targets.push([p.plantPrice, "栽药"]);
     if (p.form === "breath") targets.push([p.refinePrice, "合阵"]);
   }
-  if (watchDue.value) targets.push([watchPrice, "续守"]);
+  if (watchDue.value && watchCost(s)) targets.push([watchCost(s), "续守"]);
   if (
     s.daoLineage &&
     s.realm === 3 &&
@@ -196,6 +198,7 @@ watch(
             </button>
           </template>
           <template v-if="plan.ready">
+            <small v-if="plan.form==='blade' && bladeOffer?.sword && !bladeOffer?.p.choice && !bladeOffer?.expired">先收剑会扣去同阶段机缘的收功进境。想两者兼得，可追索机缘再收剑。</small>
             <button
               class="lineage-refine"
               :disabled="busy || !!plan.errors.refine"
@@ -253,9 +256,7 @@ watch(
             activeAid(game)
               ? "接应还剩 " + time(watchDeadline(game.nascentJourney) - game.month)
               : watchTerm(game.nascentJourney)
-          }}。当班期内、立碑前可赴闸交{{
-            stone(watchPrice)
-          }}续守，限原先约定的一关。
+          }}。当班期内、立碑前可赴闸{{watchCost(game) ? "交"+stone(watchCost(game)) : "持灯免资"}}续守，限原先约定的一关。
         </p>
         <template v-if="confirm === 'work'">
           <button

@@ -1,6 +1,7 @@
 import type { State } from "../core";
 import { formatLifeMonths } from "../progression/cultivation";
 import { techniques } from "../techniques/catalog";
+import { homeMemory } from "../proof-chronicle/home-years";
 import { chronicleFacts, type Fact } from "../proof-chronicle/content";
 import { sites } from "../wayfaring/routes";
 import { motiveText } from "../qi-journey/narrative";
@@ -8,8 +9,6 @@ import { travelLocation, travelQuote } from "../wayfaring/rules";
 
 const moments: Partial<Record<Fact, string>> = {
   pouch: "小周天初成。温蘅咬断青线，把补好的药囊递还给你。",
-  leaveHome: "你回信说要留在山中。阿禾把船位让给了替工。",
-  returnHome: "你应下了三个月的晒药活。阿禾把空晒架推到院里。",
   foundation: "筑基那夜，案上的药灯一直亮到天明。",
   shelter: "你在案前立下护归之誓，替同行人留一条归路。",
   witness: "你在案前立下留证之誓，要给后来人留下可查的凭据。",
@@ -36,7 +35,8 @@ export function retrospect(game: State, departure: State | null) {
     : trial?.wander === 3 ? "你独自入阵。阵光熄灭，铜卫的手臂垂了下来。"
     : "";
   for (const entry of records) {
-    const text = entry === later ? chronicleFacts[entry.fact][1].replace("{name}", "你") : moments[entry.fact];
+    const home = homeMemory(game, entry);
+    const text = home ? (entry.fact === "returnHome" ? "你回乡晒药。" : "你回信说要留在山中。") + home.detail : entry === later ? chronicleFacts[entry.fact][1].replace("{name}", "你") : moments[entry.fact];
     if (text) rows.push({ when: ageAt(entry.month), text });
     if (entry.fact === "pouch" && memory) rows.push({ when: "凝元前", text: memory });
   }

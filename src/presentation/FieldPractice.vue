@@ -10,7 +10,6 @@ import {
 import { spiritArray } from "../progression/spirit-array";
 import { formatStones } from "../economy";
 import { originWindow } from "../origin-road/window";
-import { lineagePlan } from "../progression/lineage-practice";
 import { remainingWatch } from "../nascent-journey/gate-witness";
 const props = defineProps<{ game: State; busy: boolean; plan?: number }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
@@ -211,21 +210,10 @@ const prepare = computed(() => {
         <p v-else-if="q.blocked">{{ q.blocked }}</p>
         <template v-if="!q.p.elapsed">
           <p>
-            {{ q.swordBonus ? "剑鸣未歇，收功多得五成。" : "" }}收功可得修为 +{{
-              q.gain
-            }}<template v-if="!tides"
-              >，约省 {{ time(ledger.saving) }} 清修</template
-            >。
-            <template
-              v-if="
-                tides &&
-                q.p.form === 'blade' &&
-                !q.swordBonus &&
-                game.daoLineage?.form === 'blade' &&
-                !lineagePlan(game)?.used
-              "
-              >异象二重带回剑意，趁剑鸣收功可多得五成。</template
-            >
+            <template v-if="q.sword?.spent">剑势已入丹，只能补足余韵。</template>
+            <template v-else-if="q.sword?.edge || (!q.sword && q.swordBonus)">剑鸣未歇，收功多得五成。</template>
+            收功可得修为 +{{ q.gain }}<template v-if="!tides">，约省 {{time(ledger.saving)}} 清修</template>。
+            <template v-if="q.sword && !q.sword.spent">与本阶段收剑入定共用一次剑势。追索可保留收剑机会。<template v-if="!q.sword.edge">先打通异象二重再收功，最多可得 {{q.sword.full}}。</template></template>
           </p>
           <button
             v-if="!q.retreatError"

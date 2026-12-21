@@ -1,3 +1,4 @@
+import { roadKeeper } from "./keepers";
 import { quoteSettlement, type ResourceSettlement } from "../economy";
 import { spiritReadiness } from "../spirit/profile";
 import type { State } from "../world";
@@ -11,12 +12,14 @@ export const roadPrice = 72;
 export const hirePrice = 40;
 export function roadClue(s: State) {
   const wood = s.path === "wood";
+  const { successor, rescued } = roadKeeper(s);
   return wood ? {
     action: "road:root" as const,
     token: "青布药篓",
+    rescued,
     subject: "药谷移根",
-    voice: "许照岚",
-    line: "「下回泉眼开时，阿禾要下涧移根。见着篓底的半个月牙，劳你替我拽住她那头绳。」",
+    voice: successor ? "晴川药庄" : "许照岚",
+    line: successor ? "「阿禾的徒弟接了月牙篓，明日要下涧移根。劳您替药庄守一趟绞盘。」" : "「下回泉眼开时，阿禾要下涧移根。见着篓底的半个月牙，劳你替我拽住她那头绳。」",
     examine: "布角黏着两绺细根。一绺干枯，一绺还在发热。山泉一涨，只有一处石缝能落脚。",
     skill: "悟性 8 且心得 3，或有效神识 10",
     skilled: (s.wisdom >= 8 && s.study >= 3) || spiritReadiness(s).effectiveSense >= 10,
@@ -27,9 +30,10 @@ export function roadClue(s: State) {
   } : {
     action: "road:chase" as const,
     token: "刻痕断缆",
+    rescued,
     subject: "断峡护渡",
-    voice: "渡口老艄公",
-    line: "「下趟过峡，石九掌头船。贼人又在缆上试刀了。听见三声哨，替老汉盯紧上游。」",
+    voice: successor ? "断峡渡口" : "渡口老艄公",
+    line: successor ? "「下趟是石九的徒弟掌船。旧缆上有新刀口，劳您听着铜哨，往上游截人。」" : "「下趟过峡，石九掌头船。贼人又在缆上试刀了。听见三声哨，替老汉盯紧上游。」",
     examine: "三道刀口都朝下游。你拈住缆股一弹，第三声里还藏着一下极轻的回响。",
     skill: "剑意 8，或根骨 8 且剑意 4",
     skilled: s.mastery >= 8 || (s.root >= 8 && s.mastery >= 4),
@@ -68,6 +72,6 @@ export function fulfillRoad(before: State, s: State, action: RoadAction) {
     return `行商把${clue.token}和路引一并包好，压在货箱底。「这 ${roadPrice} 枚灵石，道友点点。」竹帘落下，车轮碾过松针。`;
   const lead = clue.skilled ? clue.method : `付了 ${hirePrice} 灵石，${clue.hire}`;
   return lead + "。" + (road.outcome === "root"
-    ? "石沿崩开，你一手牵住活根，一手把阿禾拽出急流。她解下额前青布，扎牢药篓。「往后到晴川药庄，认准这半个月牙。」"
-    : "第三声哨未落，你截下割缆的短刀，扯回悬在船舷外的石九。他把铜哨抹干。「往后若走前线古道，听我两短一长。」");
+    ? "石沿崩开，你一手牵住活根，一手把" + clue.rescued + "拽出急流。她解下额前青布，扎牢药篓。「往后到晴川药庄，认准这半个月牙。」"
+    : "第三声哨未落，你截下割缆的短刀，扯回悬在船舷外的" + clue.rescued + "。他把铜哨抹干。「往后若走前线古道，听我两短一长。」");
 }

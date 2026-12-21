@@ -3,7 +3,7 @@ import { arrayRetreat, retreatPlan } from "../src/retreat";
 import { proofGate } from "../src/proof-chronicle/reflection";
 import { nascentJourneyQuote, type NascentJourneyMove } from "../src/nascent-journey/rules";
 import { monthlyWorkIncome } from "../src/preparation-rates";
-import { watchPrice, type WitnessMove } from "../src/nascent-journey/gate-witness";
+import { watchCost, type WitnessMove } from "../src/nascent-journey/gate-witness";
 import { trialChoices, trialOperation } from "../src/nascent-journey/ending-state";
 
 interface GateTest {
@@ -93,6 +93,7 @@ export function lifetimeAscent(initial: State, paid = false, test?: GateTest) {
   practice(1199);
   go("advanceLate");
   mark("两岸试航与元婴后期");
+  const watchPrice = watchCost(s);
   if (test?.endow && s.stones < watchPrice) {
     const months = Math.ceil((watchPrice - s.stones) / monthlyWorkIncome(s));
     send({type:"advance", activity:"work", months});

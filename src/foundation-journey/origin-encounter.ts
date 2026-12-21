@@ -1,3 +1,4 @@
+import { roadKeeper } from "../origin-road/keepers";
 import { originDeadline } from "../origin-road/window";
 import type { State } from "../world";
 import type { ResourceRoute } from "./growth-state";
@@ -21,9 +22,6 @@ interface Encounter {
   speech: string;
   offers: Offer[];
 }
-
-// The time of rescue, rather than a fixed world date, starts the apprenticeship.
-const handover = 50 * 12;
 
 export function originEncounter(s: State): Encounter | undefined {
   const q = s.foundationJourney, road = s.qiJourney.originRoad;
@@ -69,14 +67,19 @@ export function originEncounter(s: State): Encounter | undefined {
         : "船过裂隙，舷板上的货印一暗。身后的水路合了起来。",
     }],
   };
-  const apprentice = s.month - road.decided >= handover;
+  const { keeper, inherited, retired, roster } = roadKeeper(s);
   if (estate && road.outcome === "root") return {
     route, mark: "刻着半个月牙的药篓",
-    observation: apprentice ? "新篓上缝了一块旧竹片，半个月牙磨得发白。年轻药工解开额边的青布。"
+    observation: roster ? "药工从旧谱里取出一块竹片。名下添了几代人的朱印，半个月牙早磨没了棱。"
+      : retired ? "一位白发婆婆坐在渠边，教徒弟认半个月牙。她忽然撇下竹片，朝你腰间的药囊指了指。"
+      : inherited ? "新篓上缝了一块旧竹片，半个月牙磨得发白。年轻药工解开额边的青布。"
       : "来人额间系着青布。那只刻着半个月牙的药篓里，几绺新根穿过了篾缝。",
-    speaker: apprentice ? "阿禾的徒弟" : "阿禾",
-    speech: (apprentice ? "师父说，当年在药谷，您把她和这窝根一起拉了上来。" : "药谷那回，您一手托住篓底，一手还拽着我。") +
-      "我托着这头。您肯等一茬新须，就分水养根。赶路的话，贴着老根下刀。",
+    speaker: keeper,
+    speech: (roster ? "谱上记着，药谷涨水那年，您救了背篓的人。"
+      : retired ? "这针脚我认得。药谷那回你一手托篓，一手还拽着我。如今换我徒弟托这头了。"
+      : inherited ? "师父说，当年在药谷，您把人和这窝根一起拉了上来。"
+      : "药谷那回，您一手托住篓底，一手还拽着我。") +
+      "肯等一茬新须，就分水养根。赶路的话，贴着老根下刀。",
     offers: [
       { method: "divideBed", label: "托起篓底，分水养根", choice: "careful", months: 1, basePrice: 0,
         result: "你将两条细渠引到篓下。等白须扎稳，药工抽掉了垫在根床下的竹篾。整垄苗都立住了。" },
@@ -86,10 +89,15 @@ export function originEncounter(s: State): Encounter | undefined {
   };
   if (!estate && road.outcome === "chase") return {
     route, mark: "铜哨下的断缆",
-    observation: apprentice ? "年轻舟子把铜哨从腰间解下。褪色的断缆上，旧刻痕旁又添了一道新痕。"
+    observation: roster ? "新渡头上，铜哨传过几代，旧断缆上的刻痕一式不差地抄在了船簿里。"
+      : retired ? "白眉老翁坐在岸上剥缆皮，把铜哨递给掌舵的年轻人。见你来，他拿指节叩了两短一长。"
+      : inherited ? "年轻舟子把铜哨从腰间解下。褪色的断缆上，旧刻痕旁又添了一道新痕。"
       : "舟子抬手，腰间的铜哨撞上船舷。那截带刻痕的断缆还绕在他臂上。",
-    speaker: apprentice ? "石九的徒弟" : "石九",
-    speech: (apprentice ? "师父说，您截住断缆贼那天，他连哨子都吹不响了。" : "您追上那贼时，我呛了一肚子水，吹不响这哨。") +
+    speaker: keeper,
+    speech: (roster ? "船簿上，您截住断缆贼的那页还在。"
+      : retired ? "您追上那贼时，我连哨都吹不响。如今这帮小子，个个吹得比我响。"
+      : inherited ? "师父说，您截住断缆贼那天，水都灌进哨里了。"
+      : "您追上那贼时，我呛了一肚子水，吹不响这哨。") +
       "听好，两短一长。头一声就松手，您能借浪过去。等对岸也回一声，咱们把两头都系牢。",
     offers: [
       { method: "singleLine", label: "第一声松缆，借浪入隙", choice: "swift", months: 0, basePrice: 0,

@@ -25,6 +25,14 @@ export function socialConversation(s: State): readonly string[] {
   if (unbound(s)) return ["快让我看看你。说好各自去修行，我可没说不想你呀。"];
 
   const intimacy = companionIntimacy(s);
+  if (su) {
+    const { age, lifespan, confirmedGolden } = companionContact(s);
+    if (age >= lifespan - 80 * 12 && confirmedGolden) {
+      if (intimacy === "spouse") return ["夫君，别替我磨墨了。今儿让徒弟们自己落笔。", "陪我去一趟旧渡口吧。就咱们俩，不带图。"];
+      if (intimacy === "beloved") return ["这几册水图，我交给后辈了。", "这张留下。你按着纸角的地方，我一直没舍得裁。"];
+      if (q.reunion) return ["老朋友，来认认这张图。前头是我描的，后头换了好几双手。", "一眼就认出来了？我那会儿画山，总爱多添一道弯。"];
+    }
+  }
   if (intimacy === "spouse") {
     if (su) {
       if (s.realm === 3 && s.nascentSoul.emerged) return ["夫君，你渡劫的事，外头的人能讲上三天三夜。", "我只问一句，身上还有哪儿疼么？"];

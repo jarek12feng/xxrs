@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { State, Intent } from '../core';
+import { homeVisit } from './home-years';
 import { vows, type Vow } from './content';
 import { awayMonths, chronicleActionError, proofAtRitual, type ChronicleAction } from './rules';
 
@@ -8,6 +9,7 @@ const props = defineProps<{ game: State; busy?: boolean; context: 'ritual' | 'ho
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const section = computed(() => props.context === 'ritual' ? proofAtRitual(props.game) :
   chronicleActionError(props.game, { kind: 'vow', choice: 'shelter' }) ? null : 'vow');
+const home = computed(() => homeVisit(props.game));
 const vowOptions = Object.keys(vows) as Vow[];
 const send = (action: ChronicleAction) => emit('act', { type: 'proofChronicle', action });
 </script>
@@ -16,16 +18,17 @@ const send = (action: ChronicleAction) => emit('act', { type: 'proofChronicle', 
   <section v-if="section" class="proof-choice" aria-label="证道时刻">
     <template v-if="section === 'home'">
       <h3>药乡来的船票</h3>
-      <p>阿禾把船票夹在信里。「爹一个人抬不动晒架，白芷都堆在檐下了。你赶得上就回来搭手。坐早船，我到渡口等你。」</p>
+      <small>{{ home.sender }} · {{ home.sender === '阿禾' ? '与你同年，今已' : '你已' }}{{ home.age }}岁</small>
+      <p>{{ home.ticket }}</p>
       <div class="proof-options">
-        <button :disabled="busy" @click="send({ kind: 'home', choice: 'leaveHome' })"><strong>把船票托人送回</strong><small>照常行功。阿禾另请帮工，这封之后不再有她的私信。</small></button>
-        <button :disabled="busy" @click="send({ kind: 'home', choice: 'returnHome' })"><strong>回药乡替她晒药</strong><small>停修三月，寿元照扣。已备丹药与本次行功保留。</small></button>
+        <button :disabled="busy" @click="send({ kind: 'home', choice: 'leaveHome' })"><strong>把船票托人送回</strong><small>照常行功。这封之后，药乡不再捎来私人回信。</small></button>
+        <button :disabled="busy" @click="send({ kind: 'home', choice: 'returnHome' })"><strong>{{ home.visit }}</strong><small>停修三月，寿元照扣。已备丹药与本次行功保留。</small></button>
       </div>
     </template>
     <template v-else-if="section === 'waitHome'">
       <h3>药乡的晒架</h3>
-      <p v-if="awayMonths(game) === 3">阿禾抬起晒架离你远的那一头。「慢点，门槛高。」</p>
-      <p v-else>先晒的白芷已收进筐。阿禾腾出半边晒架，等你把余下的搬来。</p>
+      <p v-if="awayMonths(game) === 3">{{ home.arrival }}</p>
+      <p v-else>先晒的白芷已收进筐。晒架空了半边，檐下还剩几篓。</p>
       <button :disabled="busy" @click="send({ kind: 'waitHome' })">照看晒架 · 余 {{ awayMonths(game) }} 月</button>
     </template>
     <template v-else-if="section === 'vow'">

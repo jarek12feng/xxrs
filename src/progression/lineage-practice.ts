@@ -1,3 +1,4 @@
+import { lineageStage as stage, swordRefinement } from "./sword-harvest";
 import type { State, Command } from "../world";
 import {
   daoForms,
@@ -10,10 +11,7 @@ import { quoteSettlement, settleResources, formatStones } from "../economy";
 import { equipmentControl } from "../equipment/control";
 import { monthlyWorkIncome } from "../preparation-rates";
 import { activityInterruption } from "../scene-activity";
-import {
-  nascentRetreatAvailable,
-  nascentStage,
-} from "../nascent-journey/growth";
+import { nascentRetreatAvailable } from "../nascent-journey/growth";
 import { advanceMonths } from "../timeline";
 import { absorb, practiceRoom } from "./field-practice";
 
@@ -28,10 +26,6 @@ export interface LineagePractice {
 type Action = "plant" | "refine" | "sell" | "relic" | "retemper";
 export type LineageCommand = { type: "lineage"; id: string; action: Action };
 type Log = (s: State, text: string) => void;
-const stage = (s: State) =>
-  s.realm === 2
-    ? s.conclave.stage
-    : 4 + nascentStage(s.nascentJourney.growth.cultivation);
 const wait = (s: State) => (s.realm === 2 ? 84 : 156);
 const quota = (s: State) => (s.realm === 2 ? 24 : 36);
 // The flexible rescue costs more than keeping one named witness on duty.
@@ -80,7 +74,7 @@ export function lineagePlan(s: State) {
   const tier = s.nascentJourney.confluence ? 2 : late ? 1 : 0;
   const gain = Math.min(practiceRoom(s), {
     spring: [90, 180, 96],
-    blade: [110, 210, 108],
+    blade: swordRefinement,
     breath: [100, 195, 102],
   }[form][tier]!);
   const ready =

@@ -9,6 +9,8 @@ export function legacyLateArrival(s: State) {
   )
     throw Error("Expected first arrival at late Nascent");
   const old = structuredClone(s);
+  delete old.tideLetters;
+  delete old.birthSeed;
   delete old.nascentJourney.confluence;
   return migrateSave({ ...old, version: 127 });
 }

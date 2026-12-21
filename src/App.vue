@@ -27,6 +27,9 @@ import CharacterSheet from "./presentation/CharacterSheet.vue";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import LineagePractice from "./presentation/LineagePractice.vue";
 import { crossroads } from "./progression/foundation-crossroads";
+import { retreatYears } from "./timeline/retreat-years";
+import TideLetter from "./presentation/TideLetter.vue";
+import LifeCard from "./life-card/LifeCard.vue";
 import FoundationCrossroads from "./presentation/FoundationCrossroads.vue";
 import FieldPractice from "./presentation/FieldPractice.vue";
 import PracticeChoices from "./presentation/PracticeChoices.vue";
@@ -839,6 +842,7 @@ async function beginNew(keepBackup: boolean) {
     replaceWithoutBackup.value = !!game.value && !keepBackup;
     notice.value = "";
     stopBreakthroughScore();
+    birthSeed.value = "";
     creating.value = true;
     titleScreen.value = true;
     dialog.value = "";
@@ -873,6 +877,8 @@ const useSession = defineStore("session", {
 const ui = useSession();
 const session = useGameSession(toRef(ui, 'busy'), () => {ui.running=false;}, () => {cancelCombatResult(); combatFeedback.value=null;});
 const {game, ready, loadError, notice, persist} = session;
+const departedYears = computed(()=>game.value && practiceResult.value && !ui.running
+  ? retreatYears(game.value,practiceResult.value.months) : []);
 const newFoundationLetter = computed(() => {
   const s = game.value, result = practiceResult.value;
   if (s?.realm !== 1 || result?.activity !== "cultivate") return;
@@ -899,6 +905,8 @@ const sceneCombat = computed(() => !!game.value && !titleScreen.value && !ui.his
   (usesCombatLayout(game.value) || storyBattleFinishing.value || localBattleHold.value || !!battleSettlement.value));
 const dockNavigation = computed(() => wideScene.value && game.value && !titleScreen.value && !ui.history && !sceneCombat.value &&
   (view.value === "cultivation" || game.value.realm >= 1 || hasCultivationKit(game.value)));
+const birthSeed=ref("");
+const badSeed=computed(()=>!!birthSeed.value && (!/^\d{1,10}$/.test(birthSeed.value)||Number(birthSeed.value)<1||Number(birthSeed.value)>0xffffffff));
 const name = ref("沈青禾"),
   origin = ref<keyof typeof origins>("wood"),
   aptitude = ref<Aptitude>("insightful"),
@@ -1289,13 +1297,14 @@ async function executeAct(intent: Intent) {
   return ok;
 }
 async function start() {
+  if(badSeed.value)return;
   if (!ui.busy && !loadError.value)
     if (
       await persist(
         createGame(
           name.value,
           origin.value,
-          crypto.getRandomValues(new Uint32Array(1))[0],
+          Number(birthSeed.value) || crypto.getRandomValues(new Uint32Array(1))[0],
           aptitude.value,
           "male",
         ),
@@ -1783,7 +1792,9 @@ onUnmounted(() => {
             </div>
           </div>
         </div>
-        <p class="creation-identity">男修 · 十四岁启程<small>女修一途，尚待来日</small></p>
+        <p class="creation-identity">男修 · 十四岁启程<small>女修一途，尚待来日</small>
+          <label class="birth-seed">种子 <input id="birth-seed" v-model.trim="birthSeed" inputmode="numeric" placeholder="随机" :aria-invalid="badSeed" title="填入行记种子，重走同一起点。不同选择会改变际遇。" /></label></p>
+          <p v-if="badSeed" role="alert">请填 1 至 4294967295 的整数，留空则随机。</p>
         <h3>选择少时所长</h3>
         <div class="origin-list">
           <button v-for="(item, id) in origins" :key="id" type="button"
@@ -1809,7 +1820,7 @@ onUnmounted(() => {
         <p class="fineprint">根骨、悟性先天固定，神识可凝神提升。少时所长随身保留，首册功法可自选，日后可兼学，也可改换主修。</p>
         <button
           class="primary start"
-          :disabled="ui.busy || loadError"
+          :disabled="ui.busy || loadError || badSeed"
           @click="start"
         >
           踏入仙途<template v-if="replaceWithoutBackup">（覆盖当前进度）</template> <WoodenArrow />
@@ -1895,6 +1906,10 @@ onUnmounted(() => {
             <button v-if="practice && practiceResult && !automaticRetreat && !ui.running && !cultivationPane && !modal && !receiptExpanded"
               class="practice-skip" @click="practicePlayback.stop()">查看所得</button>
             <PracticeOutcome v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :outcome="practiceResult" :running="ui.running" @letter="openRetreatLetter" @close="practiceResult=null; automaticRetreat=null; practicePlayback.stop()">
+              <div v-if="departedYears.length">
+                <p v-for="line in departedYears" :key="line">{{line}}</p>
+                <button @click="openPanel('relationship')">看看故人今昔</button>
+              </div>
               <p v-if="practiceResult.activity === 'cultivate' && !game.realm && !game.qiJourney.cultivation.middle && !game.pending">{{ breathSign(game, practiceResult.changes.find(c => c.label === '修为')?.before) }}</p>
               <div v-if="practiceResult.activity !== 'cultivate'" class="practice-again">
                 <button v-if="!actionError(game, practiceResult.activity)" :disabled="ui.busy"
@@ -1909,6 +1924,7 @@ onUnmounted(() => {
               <ResumeBreath v-else-if="!game.realm" :game="game" :busy="ui.busy" @act="act" @review="openCultivationPane('practice')" />
               <ResumeRetreat v-else :game="game" :planned="plannedRetreatMonths" :busy="ui.busy"
                 @act="act" @review="openCultivationPane('practice')" @leave="leaveCultivation" />
+              <TideLetter v-if="practiceResult.activity==='cultivate' && (game.realm===1||game.realm===2)" :game="game" :busy="ui.busy||ui.running" receipt @review="openCultivationPane('practice')" />
               <p v-if="newFoundationLetter">洞府来信「{{newFoundationLetter.title}}」。打坐时可拆阅，继续闭关也会留着。</p>
               <RiftSign v-if="game.realm && practiceResult.activity==='cultivate'" :game="game" :busy="ui.busy" @inspect="riftScene?.show()" />
             </PracticeOutcome>
@@ -1941,6 +1957,7 @@ onUnmounted(() => {
             >
               <div class="cultivation-panel-heading"><h3>{{ {practice:'打坐修行',chores:'修行与杂务',prepare:'突破筹备',notes:'修行指引'}[displayedPane] }}</h3><PanelFoldButton aria-label="收起洞府操作" @click="closeCultivationPane()" /></div>
               <div ref="cultivationPanelBody" class="cultivation-panel-body">
+              <TideLetter v-if="(game.realm===1||game.realm===2) && displayedPane==='practice'" :game="game" :busy="ui.busy||ui.running" :maximum="plannedRetreatMonths" @act="act" />
               <FoundationCrossroads v-if="game.realm===1 && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :game="game" :busy="ui.busy || ui.running" @act="act" />
               <FieldPractice v-if="game.fieldPractice && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :plan="displayedPane === 'practice' ? plannedRetreatMonths ?? regularRetreat?.batchMonths : undefined" :game="game" :busy="ui.busy || ui.running" @act="act" />
               <LineagePractice v-if="game.realm >= 2 && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :game="game" :busy="ui.busy || ui.running" @act="act" @inspect="riftScene?.show()" />
@@ -2180,6 +2197,7 @@ onUnmounted(() => {
             compact
           />
           <section class="timeline" :class="{ 'scene-controls': ui.history }">
+            <LifeCard v-if="ui.history && game.status==='alive'" :game="game" />
             <div class="panel-heading">
               <h2>人生卷宗</h2>
               <span class="muted">{{

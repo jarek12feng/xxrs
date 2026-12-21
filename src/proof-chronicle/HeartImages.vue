@@ -2,12 +2,20 @@
 import { computed, ref, watch } from 'vue';
 import type { State, Intent } from '../core';
 import { chronicleFacts, type Fact } from './content';
+import { homeMemory, homeYears } from './home-years';
 import { proofGate } from './reflection';
 import { reflectionMoments } from './reflection-lines';
 
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const proof = computed(() => proofGate(props.game));
+const memory = computed(() => {
+  const next = proof.value.next;
+  if (!next) return '';
+  const scene = homeMemory(props.game, next);
+  if (!scene) return chronicleFacts[next.fact][2];
+  return scene.detail + ' ' + homeYears(props.game).now;
+});
 const heading = ref<HTMLElement>();
 const intention = {
   stay: '留在此岸，落款立传。',
@@ -50,7 +58,7 @@ function choose(keep: boolean) {
         <h3 ref="heading" tabindex="-1">{{ chronicleFacts[proof.next.fact][0] }}</h3>
         <small>心象 {{ answered.length + 1 }} / {{ proof.images.length }}</small>
       </div>
-      <p class="heart-memory">{{ chronicleFacts[proof.next.fact][2] }}</p>
+      <p class="heart-memory">{{ memory }}</p>
       <div class="heart-options">
         <button :disabled="busy" @click="choose(true)">{{ answer(proof.next.fact, true) }}</button>
         <button :disabled="busy" @click="choose(false)">{{ answer(proof.next.fact, false) }}</button>

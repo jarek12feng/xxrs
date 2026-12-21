@@ -28,11 +28,11 @@ export function spiritArray(s: Practitioner) {
   const insight = (s.wisdom >= 8 ? 2 : 0) + s.study;
   const wage = monthlyWorkIncome(s);
   // A more powerful golden array draws more stones when channelling a sword.
-  const fee = s.realm === 2 ? 42 + 5 * edge : 20;
+  const late = !!s.nascentJourney?.confluence;
+  const fee = s.realm === 2 ? 42 + 5 * edge : late ? 20 + 4 * edge : 20;
   // A deep foundation sustains the golden array long enough to race the northern dais.
   const discount = s.realm === 2 ? 5 * thrift : thrift;
   const cost = Math.ceil((wage * (fee - discount)) / 100);
-  const late = !!s.nascentJourney?.confluence;
   const base = late ? 22 : 45;
   const skillFactor = late ? 1 : 3;
   const edgeFactor = late ? 2 : 9;

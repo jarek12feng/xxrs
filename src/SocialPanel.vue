@@ -44,7 +44,9 @@ import { romanceDelay } from "./foundation-journey/tide-cliff/record";
 import { mainlineRomanceReady } from "./foundation-journey/heroine";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { socialConversation } from "./social-conversation";
-import { friendOnJourney } from "./friend-journey/presence";
+import PeopleLedger from "./timeline/PeopleLedger.vue";
+import { firstRosterEnds } from "./timeline/first-roster";
+import { friendOnJourney, suNewsPastLimit } from "./friend-journey/presence";
 import SceneBackdrop from "./SceneBackdrop.vue";
 import {
   companion,
@@ -98,6 +100,7 @@ const stanceUse = { break:"攻其中路", endure:"稳步卸力", discern:"辨明
 const forecastOpen = ref(false);
 const conversation = computed(() => socialConversation(props.game));
 const lettersOpen=ref(false);
+const outOfTouch = computed(() => suNewsPastLimit(props.game));
 const atHome = computed(() => !bereaved(props.game) && companionPresent(props.game));
 const outSurveying = computed(() => props.game.social.gender === 'male' && props.game.realm >= 2 && friendOnJourney(props.game));
 const who = computed(() => companion(props.game));
@@ -356,10 +359,11 @@ const intentText: Record<Stance, string> = {
           相识与相处
         </h3>
         <template v-if="mode === 'relationship'">
+          <PeopleLedger :game="game" />
           <button v-if="eligible(game)&&(game.social.bonded||ended(game))" data-ties :disabled="locked || !!duel" @click="lettersOpen=true">两封旧信 · {{tieTitle(game)||(game.foundationJourney.bond==='covenant'?'道侣近况':'往后如何同行')}}</button>
           <template v-for="(npc, key) in qiPeople" :key="key">
             <details v-if="game.qiJourney.people[key]" class="qi-contact">
-              <summary>{{ npc.name }} · {{ npc.role }}</summary>
+              <summary>{{ npc.name }} · {{ game.month >= firstRosterEnds ? "旧时留影" : npc.role }}</summary>
               <img
                 :src="npc.image"
                 :alt="npc.name"
@@ -367,15 +371,21 @@ const intentText: Record<Stance, string> = {
                 height="120"
                 loading="lazy"
               />
-              <p>{{ personReply(game, key) }}</p>
-              <p>前往洞府的“山下故人”，可练习或交付战利品。</p>
+              <template v-if="game.month < firstRosterEnds">
+                <p>{{ personReply(game, key) }}</p>
+                <p>前往洞府的“山下故人”，可练习或交付战利品。</p>
+              </template>
+              <p v-else>{{ key === 'scout'
+                ? game.qiJourney.people.beastLesson ? "翻开旧册，仍认得许照岚教你的那道蟒痕。" : "旧册的纸页发脆，泉边兽迹画在最前面。"
+                : game.qiJourney.people.constructLesson ? "那声齿响，一听就知道是裴铸教你拆的那一处。" : "油纸上印着阵枢的齿痕，旁边还有几笔修器的手记。" }}</p>
             </details>
           </template>
-          <p v-if="outSurveying && !bereaved(game)" class="next-goal">山居的门掩着。给苏婉宁的信，还可托驿路捎去。</p>
+          <p v-if="outOfTouch && !bereaved(game)" class="next-goal">旧信还在，驿簿上已没有苏婉宁的近讯。</p>
+          <p v-else-if="outSurveying && !bereaved(game)" class="next-goal">山居的门掩着。给苏婉宁的信，还可托驿路捎去。</p>
           <FoundationPanel
             :combat-feedback="combatFeedback"
             v-if="
-              !outSurveying && !bereaved(game) && game.social.met &&
+              !outSurveying && !outOfTouch && !bereaved(game) && game.social.met &&
               game.realm >= 1 &&
               game.companionship.stage === 'done'
             "
@@ -420,7 +430,7 @@ const intentText: Record<Stance, string> = {
                 >{{ relationship(game) }}<template v-if="game.social.met&&!ended(game)"> · 好感 {{ game.social.affection }} / 100</template></strong
               >
               <p v-if="ended(game)" class="muted">{{former(game)?"旧约已还，曾经的定情留在两人的记忆里。":""}}{{contactBoundary(game)||"你们各有去处。相处和送礼都不会改变已经说定的事。"}}</p>
-              <p v-else class="muted">
+              <p v-else-if="!outOfTouch" class="muted">
                 <template v-if="game.social.met">共同历险与相处可增进好感，同一段经历只增加一次。</template>相处与结契都随你心意，独修也能突破。
               </p>
             </article>

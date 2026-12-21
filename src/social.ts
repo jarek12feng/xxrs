@@ -226,7 +226,7 @@ export function relationshipGoal(s: State) {
   if (hasMainlineMeeting(s) && romanceDelay(s)) return romanceDelay(s);
   if (hasMainlineMeeting(s))
     return mainlineRomanceReady(s)
-      ? "共同历险后已按约重逢；成年后可表达心意，也可继续同道。"
+      ? (s.age >= adultAgeMonths ? "共同历险后已按约重逢。可表达心意，也可继续同道。" : "共同历险后已按约重逢。成年后可表达心意，也可继续同道。")
       : "与她同行历练，修订路图，再约重逢之期。";
   if (s.age < adultAgeMonths)
     return "成年并筑基后，可在山门外结识新的同行者。眼下先走好自己的修行路。";

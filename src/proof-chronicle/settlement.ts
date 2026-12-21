@@ -1,3 +1,4 @@
+import { homeVisit } from './home-years';
 import { LETTER_LIMIT } from '../correspondence/state';
 import type { State } from '../world';
 import { vowRecoilText, type Fact } from './content';
@@ -46,7 +47,7 @@ export function captureChronicle(before: State, after: State) {
     record('pouch');
     after.qiJourney.cultivation.last += ' 温蘅替你补好旧药囊，青线下露着阿禾绣歪的名字。已收入储物袋。';
     after.qiJourney.last = after.qiJourney.cultivation.last;
-    after.log = [{ month: after.month, text: '青线药囊已收入储物袋。温蘅说，阿禾托她把里层的线脚也缝牢。', kind: 'story' }, ...after.log].slice(0, 180);
+    after.log = [{ month: after.month, text: '青线药囊已收入储物袋。温蘅说，临上船那天，阿禾托她把里层的线脚也缝牢。', kind: 'story' }, ...after.log].slice(0, 180);
   }
   const q = after.foundationJourney;
   if (q.ferryOutcome !== 'none' && q.ferryOutcome !== before.foundationJourney.ferryOutcome)
@@ -75,7 +76,7 @@ export function captureChronicle(before: State, after: State) {
 }
 
 const echoes = {
-  foundation: { sender: '药队', title: '药船给新筑基的回话', body: '你洞府的药灯换了芯。以前得等你走完陆路；倘能御剑，见雾深就从渡边下来，别往药篓上落。', rumor: '听松山昨夜换了洞灯。船工说，那个从药乡来的少年，也能在风上站住了。' },
+  foundation: { sender: '药队', title: '药船给新筑基的回话', body: '你洞府的药灯换了芯。以前得等你走完陆路；倘能御剑，见雾深就从渡边下来，别往药篓上落。', rumor: '听松山昨夜换了洞灯。船工说，当年从药乡来的人，也能在风上站住了。' },
   ferryBreak: { sender: '渡工', title: '旧闸下清出的铜线', body: '闸是开了。我们在石缝里清出半截铜线，那本簿子已经接不回去。往后问旧账，来找还记得的人。', rumor: '无名渡赶在涨水前开了闸。听说原簿叫破阵的人一并震散了。' },
   ferryOpen: { sender: '渡工', title: '换过姓名栏的副簿', body: '名字让人裁掉了，账还能逐项查。末班船的人昨晚也摁了印，说这下敢拿给家里看。', rumor: '无名渡的账传开了。船娘说，摊开能看清谁拿过药钱，找不出一个病人的名。' },
   suRescue: { sender: '陶泊', title: '归绳已换', body: '归绳上三股断了一股。你同苏道友用的双点还清楚，我照原样重打了两结。', rumor: '古道有人隔石识出两点，赶在回潮前接回了探路人。' },
@@ -117,8 +118,9 @@ export function deliverChronicleEchoes(s: State) {
   const returned = s.proofChronicle.homeReturnAt;
   if (returned !== undefined && nextPost(returned) <= s.month && letters.length < LETTER_LIMIT &&
       !letters.some(letter => letter.id === 'proof:ah-he')) {
-    letters.push({ id: 'proof:ah-he', title: '晒架又添了一根腿', sender: '阿禾', kind: 'news',
-      body: '那副架子换了条腿。爹闲不住，又来翻药，我叫他坐下拣。下回走时，吃完饭再去赶船。药囊别贴着炉口放。',
+    const home = homeVisit(s);
+    letters.push({ id: 'proof:ah-he', title: home.stage === 'ferry' ? '晒架又添了一根腿' : '晒场捎来的信',
+      sender: home.sender, kind: 'news', body: home.mail,
       received: nextPost(returned), read: false, followed: false, response: 'none', destination: 'relationship',
       reliability: 'personal', expires: null });
   }

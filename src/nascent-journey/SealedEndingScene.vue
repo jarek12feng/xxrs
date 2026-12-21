@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LifeCard from "../life-card/LifeCard.vue";
 import { computed, onMounted, ref } from "vue";
 import type { State } from "../world";
 import { useEndingMomentAudio } from "./ending-audio";
@@ -26,6 +27,7 @@ onMounted(() => emit("presented"));
     </header>
     <TeachEndingMoment v-if="game.nascentJourney.ending.outcome==='teach'" :key="replay" :journey="game.nascentJourney" :animate="initiallyAnimated || replay > 0"/>
     <SkyLetterMoment v-else :key="replay" :game="game" :animate="initiallyAnimated || replay > 0"/>
+    <LifeCard :game="game" style="margin-inline:5%" />
     <details class="sealed-record">
       <summary>翻阅此生行卷与三关实录</summary>
       <p>{{ review.body }}</p>

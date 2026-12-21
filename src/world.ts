@@ -1,3 +1,4 @@
+import { type TideLetters, type TideCommand, validTideLetters, runTideLetter } from "./progression/tide-letters";
 import { hasLifeWard } from "./nascent-soul/thunder-shell";
 import { type FoundationCrossroads, type CrossroadsCommand, validCrossroads, runCrossroads } from "./progression/foundation-crossroads";
 import { validDaoLineage, type DaoLineage } from "./golden-core/lineage";
@@ -341,6 +342,8 @@ export interface State extends Omit<chapter.State, "version"> {
   treasures: Treasures;
   secretPact: SecretPact;
   recognition: Recognition;
+  birthSeed?: number;
+  tideLetters?: TideLetters;
   foundationCrossroads?: FoundationCrossroads;
   daoLineage?: DaoLineage;
   fieldPractice?: FieldPractice;
@@ -360,6 +363,7 @@ type AdvanceCommand = Extract<chapter.Command, { type: "advance" }> & {
   spiritArray?: true;
 };
 export type Command =
+  | TideCommand
   | CrossroadsCommand
   | LineageCommand
   | FieldCommand
@@ -536,12 +540,14 @@ export function createGame(
   gender: Gender | null = null,
 ): State {
   const initial=chapter.createGame(name,path,seed,aptitude);
-  return lift(
+  const game=lift(
     {...initial,stones:0,story:{...initial.story,deadline:120}},
     fresh(),
     freshSocial(gender),
     freshAdventure(),
   );
+  game.birthSeed=initial.seed;
+  return game;
 }
 export const eventView = (s: State) => {
   const event = s.pending ? chapter.eventView(base(s)) : heartEvent(s);
@@ -1030,6 +1036,7 @@ function dispatchCommand(input: State, c: Command): State {
     );
   }
   if (input.social.scene || input.social.arena.duel) return input;
+  if (c.type === "tideLetter") return runTideLetter(input,c,s=>retreatMonth(s,true),log);
   if (c.type === "crossroads") return runCrossroads(input, c, s => retreatMonth(s, true), log);
   if (c.type === "lineage") return runLineage(input, c, s => retreatMonth(s, true), log);
   if (c.type === "fieldPractice") return runPractice(input,c,s=>retreatMonth(s,true),log);
@@ -1191,7 +1198,7 @@ function dispatchCommand(input: State, c: Command): State {
       result = chapter.dispatch(b, command);
     if (result === b) return input;
     if (c.type === "next" || c.type === "beginChapter")
-      return lift({...result,stones:0,story:{...result.story,deadline:120}}, fresh(), freshSocial(), freshAdventure());
+      return { ...lift({...result,stones:0,story:{...result.story,deadline:120}}, fresh(), freshSocial(), freshAdventure()), birthSeed: result.seed };
     return normalize(
       lift(
         result,
@@ -1578,10 +1585,11 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: typeof SAVE_VERSION | 127 | 126 | 125 | 124 | 123 | 122 | 121 | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: typeof SAVE_VERSION | 128 | 127 | 126 | 125 | 124 | 123 | 122 | 121 | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
   if (version < 128 && Object.hasOwn((x as State).nascentJourney ?? {}, "confluence")) return false;
+  if (!validTideLetters(x as State,version))return false;
   if (!validCrossroads(x as State,version)) return false;
   if (!validDaoLineage(x as State,version) || !validLineagePractice(x as State) || (version < 127 && (hasNewKnock(x as State) || hasLifeWard(x as State)))) return false;
   if (!validFieldPractice(x as State, version)) return false;
@@ -1857,7 +1865,8 @@ function hasRiftFields(s:State) {
 }
 export function migrateSave(x:unknown):State {
   if (x && typeof x === "object" && "version" in x && typeof x.version === "number" &&
-      ((x.version<128 && Object.hasOwn((x as State).nascentJourney ?? {}, "confluence")) ||
+      ((x.version<129 && Object.hasOwn(x,"tideLetters")) ||
+       (x.version<128 && Object.hasOwn((x as State).nascentJourney ?? {}, "confluence")) ||
        (x.version<127 && (!validDaoLineage(x as State,x.version) || hasNewKnock(x as State) || hasLifeWard(x as State) || Object.hasOwn(x,"foundationCrossroads"))) ||
        (x.version<126 && Object.hasOwn(x,"fieldPractice")) ||
        (x.version<125 && !validSealArt(x as State,x.version)) ||
@@ -1918,7 +1927,7 @@ export function migrateSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if (x && typeof x==="object" && "version" in x && (x.version===127 || x.version===126 || x.version===125 || x.version===124 || x.version===123 || x.version===122 || x.version===121 || x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
+  if (x && typeof x==="object" && "version" in x && (x.version===128 || x.version===127 || x.version===126 || x.version===125 || x.version===124 || x.version===123 || x.version===122 || x.version===121 || x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
     const next=repairShortLoopSave(structuredClone(x as State));
     if (!validWorldState(next,x.version)) throw new Error("旧存档损坏，原档未修改。");
     next.version=SAVE_VERSION;

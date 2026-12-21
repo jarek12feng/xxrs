@@ -1,3 +1,4 @@
+import { firstRosterEnds } from "../timeline/first-roster";
 import { keeperLetterScene, peakLead } from "./closure";
 import { opponents, type Encounter, type Place, type State } from "../world";
 
@@ -35,7 +36,7 @@ export function familySearchView(s: State, place: Place) {
     image: step < 2 ? "/art/outer-sea/ferry.webp" : step === 2 ? "/art/scene2d/family-beacon-room-v1.webp" : "/art/scene2d/family-reply-room-v1.webp",
     landmark: step < 2 ? "雾海渡头" : step === 2 ? "灯塔内室" : "故乡灯下",
     approach: obstacle ? approach : undefined,
-    voice: obstacle ? opponents[obstacle.kind].name.split(" · ")[0] : step === 2 ? "守灯人" : "",
+    voice: obstacle ? opponents[obstacle.kind].name.split(" · ")[0] : step === 2 ? (s.month >= firstRosterEnds ? "当值守灯人" : "守灯人") : "",
     line: obstacle ? obstacleReply(s, place, obstacle)
       : step === 0 ? (s.story.choice === "gift" ? "陆迟先解了缆绳，给你在船头留了个位子。" : "渡头只剩一条船。你把航图收到里襟，望了望海上的雾。")
       : letter?.line ?? "",

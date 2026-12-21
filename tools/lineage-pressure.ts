@@ -9,7 +9,8 @@ import { goldenQuote } from "../src/golden-core/rules";
 import spring from "../docs/verification/turning-point-p2/spring.json";
 import blade from "../docs/verification/turning-point-p2/blade.json";
 import breath from "../docs/verification/turning-point-p2/breath.json";
-import tapes from "../docs/verification/tides-1221/routes.json";
+import seedTapes from "../docs/verification/years-1221/seeds.json";
+import tapes from "../docs/verification/years-1221/routes.json";
 
 const origins = {
   spring: ["江长青", "wood", 2961362219, "sturdy", spring],
@@ -17,12 +18,14 @@ const origins = {
   breath: ["谢归澜", "wood", 3900277394, "insightful", breath],
 } as const;
 export type Profile = keyof typeof tapes;
+export type SampleSeed = keyof typeof seedTapes;
 export type Book = keyof typeof origins;
 type Edit = [number, number, Intent[]];
 export function playLineage(
   profile: Profile,
   book: Book,
   observe?: (s: State, c: Intent, n: State) => void,
+  sample?: SampleSeed,
 ) {
   const [name, path, seed, aptitude, original] = origins[book];
   const steps = original.slice() as Intent[];
@@ -30,7 +33,20 @@ export function playLineage(
   const edits = tapes[profile][book] as unknown as Edit[];
   for (const [i, count, add] of [...edits].reverse())
     steps.splice(i, count, ...add);
-  let s = createGame(name, path, seed, aptitude, "male");
+  if (sample !== undefined) {
+    if (profile !== "live")
+      throw Error("Only the live routes have seed variants");
+    const variant = seedTapes[sample][book] as unknown as Edit[];
+    for (const [i, count, add] of [...variant].reverse())
+      steps.splice(i, count, ...add);
+  }
+  const birthSeed =
+    sample !== undefined
+      ? Number(sample)
+      : profile === "live"
+        ? { spring: 17, blade: 42, breath: 73 }[book]
+        : seed;
+  let s = createGame(name, path, birthSeed, aptitude, "male");
   let burned = 0,
     seeks = 0,
     failures = 0,
@@ -91,6 +107,7 @@ export function playLineage(
   const metrics = {
     profile,
     book,
+    seed: birthSeed,
     commands: steps.length,
     months: s.month,
     cap: s.limit,
@@ -112,5 +129,50 @@ export function pressureReport() {
     (Object.keys(origins) as Book[]).map(
       (book) => playLineage(profile, book).metrics,
     ),
+  );
+}
+
+export function seedReport() {
+  return Object.keys(seedTapes).flatMap((key) =>
+    (Object.keys(origins) as Book[]).map((book) => {
+      const longest = [0, 0, 0, 0],
+        work = [0, 0, 0, 0];
+      let streak = 0;
+      const { s, metrics } = playLineage(
+        "live",
+        book,
+        (before, c, after) => {
+          const r = before.realm;
+          const dt = after.month - before.month;
+          if (c.type === "advance" && c.activity === "cultivate") {
+            streak += dt;
+            longest[r] = Math.max(streak, longest[r]!);
+          } else {
+            streak = 0;
+            if (c.type === "advance" && c.activity === "work") work[r] += dt;
+          }
+        },
+        key as SampleSeed,
+      );
+      const { seed, left, pct, commands, result } = metrics;
+      return {
+        seed,
+        book,
+        commands,
+        qiWork: work[0],
+        qi: longest[0],
+        foundation: longest[1],
+        golden: longest[2],
+        nascent: longest[3],
+        nascentWork: work[3],
+        skiff: s.tideLetters?.skiff?.month,
+        roots: s.tideLetters?.roots?.month,
+        light: s.tideLetters?.light?.month,
+        bell: s.tideLetters?.bell?.month,
+        left,
+        pct,
+        result,
+      };
+    }),
   );
 }

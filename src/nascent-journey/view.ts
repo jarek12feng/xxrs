@@ -6,7 +6,7 @@ import { suSites, type SuMove } from "./su-return";
 import { legacyCopy, legacyError, isLegacyMove } from "./ending-legacy";
 import { pendingSiege } from "./ending-state";
 import { bridgePatterns, isForgePattern, bridgePatternCopy } from "./forge-tempering";
-import { watchTerm, watchLabel, watchNotice, mayEndow, witnessMove, isWitnessMove, witnesses, witnessSource } from "./gate-witness";
+import { watchTerm, watchCost, watchLabel, watchNotice, mayEndow, witnessMove, isWitnessMove, witnesses, witnessSource } from "./gate-witness";
 import { gateMoves, gateActionCopy, isGateMove } from "./gate";
 import { gateFieldDescription, gateGoal, gateRoad } from "./gate-ui";
 import { wharfMove } from "./lock-convoy";
@@ -233,7 +233,7 @@ export function nascentJourneyView(s: State) {
       const [label, detail] = pilgrimageCopy(j,visit);
       return {kind,label,detail,...nascentJourneyQuote(s,kind)};
     }
-    if (kind==="endowWatch")return {kind,label:watchLabel,detail:watchNotice(s)+"付清后接应不限期。",...nascentJourneyQuote(s,kind)};
+    if (kind==="endowWatch")return {kind,label:watchCost(s)?watchLabel:"持灯托付下一班守闸人 · 免资",detail:watchNotice(s)+"续守后接应不限期。",...nascentJourneyQuote(s,kind)};
     if (isWitnessMove(kind)) {
       const {label,detail}=witnesses[kind], source=witnessSource(s,kind);
       return {kind,label,detail:(source ? source+" · " : "")+detail+watchTerm(s.nascentJourney)+"，可出资续守。",...nascentJourneyQuote(s,kind)};
