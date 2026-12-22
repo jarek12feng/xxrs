@@ -580,6 +580,7 @@ watch(stageKey, () => {
         <p>第{{ edition.openAt }}月开场，第{{ edition.closeAt }}月散会。每五十年一届；晚到须等下届。</p>
         <p>本届来客：{{ rosterNames }}。三轮逐次增强，末轮为金丹圆满强手。</p>
         <p>魁首奖：{{ edition.reward.name }} · 灵石 {{ formatStones(edition.reward.stones) }}、灵草 {{ edition.reward.herbs }}、养神丹 {{ edition.reward.spirit }} 瓶。</p>
+        <p v-if="!c.tournament.championEdition">新魁首另开一匣，随机领悟惊潮剑诀、玄岳镇身诀、照隙真经之一。第三合换招破势时可催动。</p>
       </template>
 
       <p v-if="calendar.registrationError && c.tournament.championEdition === null">{{ calendar.registrationError }}</p>

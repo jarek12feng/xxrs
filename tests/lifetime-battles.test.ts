@@ -89,15 +89,18 @@ for (const realm of [0, 1, 2, 3]) {
     }
   });
 }
-it("低阶人兽能追击第三合的换招失误，主修本手和固定阵路仍有余地", () => {
+it("低阶人兽能追击第三合的换招失误，主修本手与筑基固定阵路仍有余地", () => {
   for (const realm of [0, 1]) {
     const attempt = (foe: "beast" | "human" | "array", turn: number, main: string) =>
-      enemyCounter({ foe, realm }, turn, "guard", "strike", false, 30, 3, main);
+      enemyCounter({ foe, realm, exposedArray: true }, turn, "guard", "strike", false, 30, 3, main);
     expect(attempt("human", 1, "spring")).toBeUndefined();
     expect(attempt("human", 2, "spring")!.incoming).toBeGreaterThan(3);
     expect(attempt("beast", 2, "breath")!.damage).toBeLessThan(30);
     expect(attempt("beast", 2, "blade")).toBeUndefined();
-    expect(attempt("array", 2, "spring")).toBeUndefined();
+    expect(attempt("array", 1, "spring")).toBeUndefined();
+    expect(attempt("array", 2, "blade")).toBeUndefined();
+    if (realm === 0) expect(attempt("array", 2, "spring")?.warning).toBe("阵势反震");
+    else expect(attempt("array", 2, "spring")).toBeUndefined();
   }
 });
 function step(s: State, c: Intent, id: string) {

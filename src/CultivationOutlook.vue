@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { companionHorizon } from "./timeline/retreat-years";
 import { commitmentRetreatLimit } from "./correspondence/retreat-planning";
 import { foundationObjective } from "./growth-continuity/foundation-objective";
 import { meetingObjective } from "./growth-continuity/meeting-objective";
@@ -70,6 +71,7 @@ watch(() => props.automatic && props.game.realm && pace.value !== "long"
   ? retreatPlan(props.game, "long", target.value, appointmentPlan.value.months).batchMonths : 0,
   months => emit("longLimit", months), { immediate: true });
 watch(() => retreat.value.batchMonths, months => emit("plan", months), { immediate: true });
+const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batchMonths));
 </script>
 <template>
   <aside class="cultivation-outlook" aria-label="吐纳耗时与寿元">
@@ -141,6 +143,7 @@ watch(() => retreat.value.batchMonths, months => emit("plan", months), { immedia
           <template v-else>{{ stopForCommitments && appointmentPlan.count ? (plansForTide ? '先核对探潮行程或调整整备余量' : '先安排赴会或调整整备余量') : '当前无可安排的修行年月' }}</template>
         </button>
       </div>
+      <p v-if="oldFriend" class="life-warning">{{ oldFriend }}</p>
       <p v-if="watchLeft !== undefined && retreat.batchMonths > watchLeft" class="life-warning">
         旧闸接应{{ watchLeft ? "还剩 " + formatLifeMonths(watchLeft) : "只余本月" }}，这次闭关会错过。可缩短闭关，或先去旧闸续守。
       </p>

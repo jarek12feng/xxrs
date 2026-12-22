@@ -32,7 +32,7 @@ const roads = computed(() => resourceRoutes.map(id => ({
   <section class="ferry-roads" :class="{ compact }" aria-label="渡口三条去路">
     <div v-if="open" role="status">
       <p>{{ passage?.title || '渡客已离岸' }} · 渡路已通</p>
-      <p v-if="freshBreak" class="ferry-break-feedback">铜线断在石桩下，回水浸坏了原簿。郁青把副联压在船板上。</p>
+      <p v-if="freshBreak" class="ferry-break-feedback">铜线断在石桩下，回水浸坏了原簿。药队把副联压在船板上。</p>
       <p v-if="freshBreak?.recoil" class="ferry-break-recoil">{{ freshBreak.recoil }}</p>
     </div>
     <p v-else>{{ phase === 3 ? '执卫已退。到离渡石阶完成放行，旅亭外的三条路便可通行。' : '三条路都从听雨旅亭分开，眼下还被渡口执卫封着。' }}</p>

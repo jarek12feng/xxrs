@@ -1,3 +1,4 @@
+import { warden,gateKeeper,gateEcho,chair } from "../../timeline/council";
 import { flagBearer } from "./flag";
 import type { State } from "../../world";
 import { former, married } from "../../ties/record";
@@ -138,7 +139,7 @@ export function feudText(s: State) {
           : "苏婉宁拨开潮水，摸出一截阵钉。「我还替你跟他说，肯的，他一定肯的。」她把阵钉放在你脚边，抱起贺崇下了台。")
       );
     case "slain":
-      return "贺崇最后一招仍是照玄府的起手式。潮退时，北台的命灯灭了。顾沧遥收走他的长老印，没接你递来的名帖。";
+      return "贺崇最后一招仍是照玄府的起手式。潮退时，北台的命灯灭了。"+warden(s,false).name+"收走他的长老印，没接你递来的名帖。";
     case "defeated":
       return "贺崇击断你的阵旗，取走头筹。最后一道裂纹爬过他的丹田。他交还长老印，终身封关。澄渊宗的先遣船已经开向铸天炉。";
     case "exile":
@@ -191,7 +192,7 @@ function siege(s: State, k: "ceded" | "broke" | "shared") {
   if (k === "ceded") {
     w.ceded = prize(w);
     return (
-      "沈渡虚收走" +
+      gateKeeper(s)+"收走" +
       fronts[w.ceded].name +
       "，门石背后的暗道开了。这一件再不能助你。"
     );
@@ -202,8 +203,8 @@ function siege(s: State, k: "ceded" | "broke" | "shared") {
       "把一株灵草压在你带来的三株上。最后一面旗还差半尺，一个孩子咬住布头，单手就把结打牢了。七声铃响，侧门开了。"
     );
   if (k === "shared")
-    return "最后一面旗迟迟不落。你回头去找，才看见那孩子踮着脚，够不着绳扣。你托了他一把。七声铃响，侧门开了。沈渡虚还在正门点人。";
-  return "老祖阵破身陨，山河大印碎成三片。各宗收旗退下门阶。你带走三片残印，裂界、护婴、定标各得 2 分。";
+    return "最后一面旗迟迟不落。你回头去找，才看见那孩子踮着脚，够不着绳扣。你托了他一把。七声铃响，侧门开了。"+gateKeeper(s)+"还在正门点人。";
+  return (gateEcho(s)?"阵破，印灵散尽":"老祖阵破身陨")+"，山河大印碎成三片。各宗收旗退下门阶。你带走三片残印，裂界、护婴、定标各得 2 分。";
 }
 export function resolveWar(s: State, k: WarMove, art?: CombatArt) {
   const j = s.nascentJourney;
@@ -269,7 +270,7 @@ export function resolveWar(s: State, k: WarMove, art?: CombatArt) {
       {
         house:
           "你在印背摸到几道细刻。门下弟子压低了嗓音。「师祖，原先守这五处的师兄，名字都在上头了。」",
-        league: "叶问苓把纸翻过去。七个名字挨个落在纸背，末了还多出个小手印。",
+        league: chair(s)+"把纸翻过去。七个名字挨个落在纸背，末了还多出个小手印。",
         force: "你把三张帖子折在桌上。渡工悄悄收了茶盏，给你让出一条路。",
         wander: "行商把客牌在袖口擦了擦。「往后您来换契，药钱我给您算一半。」",
       }[k]
@@ -277,7 +278,7 @@ export function resolveWar(s: State, k: WarMove, art?: CombatArt) {
   }
   if (k === "tendScout") {
     w.scout = s.month;
-    return "你撕下衣襟，裹住他敷了药的手。「攥着。还能动么？」他试着屈了屈手指。顾沧遥拔起阵旗，塞到自己腋下。「阿砚，回船去。谁问起来，就说这班岗是我撤的。」";
+    return "你撕下衣襟，裹住他敷了药的手。「攥着。还能动么？」他试着屈了屈手指。" + warden(s,false).name+"拔起阵旗，塞到自己腋下。「阿砚，回船去。谁问起来，就说这班岗是我撤的。」";
   }
   if (k === "fightSiege") return clash(s, "siege");
   if (k === "shareSiege" || k === "cedeSiege")

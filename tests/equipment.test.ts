@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyEquipmentChange,
+  artifactIds, artifactPairs, equipmentControl,
   equipmentChangeError,
   equipmentCultivationBonus,
   evaluateEquipment,
@@ -24,6 +25,22 @@ function ready(): EquipmentContext {
   };
 }
 describe("equipment public interface", () => {
+  it("三件法宝无法同御，双宝逐组核算，换宝时保留主辅器的占用", () => {
+    const g = ready();
+    g.realm = 2;
+    g.treasures.artifacts = [...artifactIds];
+    g.sense = 60;
+    expect(equipmentControl(g)).toMatchObject({used:24,capacity:22});
+    expect(equipmentControl(g).error).toBeTruthy();
+    for (const [sense,count] of [[29,0],[30,1],[36,2],[42,3]] as const) {
+      g.sense = sense;
+      expect(artifactPairs(g).filter(p=>!p.shortfall)).toHaveLength(count);
+    }
+    g.journey.equipped = "vial";
+    g.treasures.equipped = ["mirror"];
+    g.treasures.artifacts = ["tideSeal"];
+    expect(artifactPairs(g).map(p=>[p.required,p.shortfall,p.excess])).toEqual([[20,2,0],[24,6,2],[22,4,0]]);
+  });
   it("separates category, tier, slot and refinement rank", () => {
     expect(getEquipment("sword")).toMatchObject({
       shape: "sword",

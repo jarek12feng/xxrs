@@ -1,3 +1,5 @@
+import { wenStory } from "../sect-return/mentor";
+import { chairYear, lives, luPresent } from "./cultivators";
 import { watchDeadline } from "../nascent-journey/gate-witness";
 import type { State } from "../world";
 import { homeYears } from "../proof-chronicle/home-years";
@@ -25,19 +27,58 @@ export function retreatYears(s: State, months: number) {
     const home = homeYears(s);
     if (homeYears(s, start).stage !== home.stage) notes.push(home.now);
   }
+  if (s.adventure.step === "done" && !wenStory(s).lost) {
+    for (const [year, realm, note] of lives.wen.steps)
+      if (realm === 2 && crossed(year * 12)) notes.push("后山药庐 · " + note);
+    if (crossed(lives.wen.end)) notes.push("药庐报丧。温蘅寿终，享年五百。");
+  }
+  if (s.outerSea.met) {
+    for (const [name, life] of [
+      ["顾沧遥", lives.gu],
+      ["叶问苓", lives.ye],
+      ["纪闻霜", lives.frost],
+    ] as const) {
+      if (life === lives.frost && !s.conclave.introduced) continue;
+      for (const [year, realm, record] of life.steps)
+        if (
+          (realm === 3 || (life === lives.ye && year === chairYear)) &&
+          crossed(year * 12)
+        )
+          notes.push(name + " · " + record);
+    }
+  }
   const bed = shrineBed(s);
-  if (bed && s.adventure.step === "done" && shrineBed(s, start)?.era !== bed.era)
+  if (
+    bed &&
+    s.adventure.step === "done" &&
+    shrineBed(s, start)?.era !== bed.era
+  )
     notes.push("山祠药圃 · " + bed.text);
-  if (s.foundationJourney.growth.routes.estate.processed || s.foundationJourney.sides.estate.step) {
+  if (
+    s.foundationJourney.growth.routes.estate.processed ||
+    s.foundationJourney.sides.estate.step
+  ) {
     const past = estateGeneration(s, start);
     const now = estateGeneration(s);
-    if (past && now && past.stage !== now.stage) notes.push("药庄 · " + now.text);
+    if (past && now && past.stage !== now.stage)
+      notes.push("药庄 · " + now.text);
   }
-  if (s.social.gender === "male" && s.social.metMonth !== null && s.social.metMonth <= start) {
+  if (
+    s.social.gender === "male" &&
+    s.social.metMonth !== null &&
+    s.social.metMonth <= start
+  ) {
     const friend = companionYears(s);
-    if (friend.known && !s.ties?.loss && !bereaved(s) && crossed(s.month + friend.lifespan - friend.age) &&
-        !["missing","shelter"].includes(s.foundationJourney.whereabouts))
-      notes.push("苏婉宁的旧图还在。翻到最近的一页，落款已是许多年前，往后再无确讯。");
+    if (
+      friend.known &&
+      !s.ties?.loss &&
+      !bereaved(s) &&
+      crossed(s.month + friend.lifespan - friend.age) &&
+      !["missing", "shelter"].includes(s.foundationJourney.whereabouts)
+    )
+      notes.push(
+        "苏婉宁的旧图还在。翻到最近的一页，落款已是许多年前，往后再无确讯。",
+      );
   }
   if (crossed(firstRosterEnds) && s.adventure.step === "done")
     notes.push("听松山换了值册。药庐接手的人把温蘅的旧针样夹进新方簿。");
@@ -50,6 +91,7 @@ export function retreatYears(s: State, months: number) {
     p = j.people;
   if (
     p?.postDeliveredAt !== undefined &&
+    luPresent(s) &&
     crossed(luPostDeadline(p.postDeliveredAt) + 1)
   )
     notes.push("古渡代收席换了人。陆迟经手的那页旧簿已归档。");
@@ -75,4 +117,21 @@ export function retreatYears(s: State, months: number) {
       );
   }
   return notes;
+}
+
+// This is the horizon of the available correspondence, not a prediction of death.
+export function companionHorizon(s: State, months: number) {
+  if (
+    months < 1 ||
+    s.social.gender !== "male" ||
+    s.social.metMonth === null ||
+    s.ties?.loss ||
+    bereaved(s) ||
+    ["missing", "shelter"].includes(s.foundationJourney.whereabouts)
+  )
+    return;
+  const friend = companionYears(s);
+  const left = friend.lifespan - friend.age;
+  if (friend.known && left > 0 && left <= months)
+    return "苏婉宁的旧图快记到末页了。这段岁月过去，驿簿里或许再无她的近讯。";
 }

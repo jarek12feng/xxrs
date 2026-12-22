@@ -10,10 +10,11 @@ export function archiveMargin(m: Mist): string {
   return "册角压着半枚护路印，纸上还留着陈渡的落款。";
 }
 
-export function homeAccount(m: Mist, companion: string, letterAtHome: boolean): string {
+export function homeAccount(m: Mist, companion: string, letterAtHome: boolean,archive=false): string {
   const evidence = m.garden && (!m.station || m.firstRoute === "garden")
     ? "你先放下一片引灯叶，讲起石角亲眼见过的那支药队。他们已走出山口，又回头去接人。"
     : "你先把废驿的两排刻线描在纸上，讲清那封旧信为什么迟了这么多年。";
+  if(archive)return evidence+"掌簿人取出陆家的护路印。你将它按在护送名单上，和末行那枚旧印分毫不差。";
   if (letterAtHome) {
     const extra = m.partner === "companion" ? `${companion}替你在页脚添上约好的撤退信号。` : "";
     return evidence + extra + "郁青把副本包好，托下趟药船捎去陆家，让陆迟和他母亲也能读到这段经过。";
@@ -29,8 +30,8 @@ export function homeAccount(m: Mist, companion: string, letterAtHome: boolean): 
   return evidence + "陆迟始终没有插话。等你说到护送名单，他才从衣襟里取出那枚护路印，隔着薄纸摸了摸父亲的名字。";
 }
 
-export function shrineOath(m: Mist, partnerName: string, exposed: boolean): string {
-  const reply = partnerName === "陆迟"
+export function shrineOath(m: Mist, partnerName: string, exposed: boolean,archive=false): string {
+  const reply = archive?"你拓下整行字，收进陆家旧簿。": partnerName === "陆迟"
     ? exposed
       ? "陆迟展开旧拓。纸上歪斜的「山」字正合在末尾。“爹，原来前头还有这么多字。”"
       : "陆迟把灯往上举了举。“最后那个‘山’字，总往右偏。是我爹写的。”他在墙边站了很久。"

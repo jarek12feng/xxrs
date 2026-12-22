@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import {useSceneScore} from "../presentation/scene-score";
+import {yuArchive} from "../timeline/cultivators";
+import FieldPrize from "../scene2d/combat/FieldPrize.vue";
 import { encounter, isQiChoice, type Choice } from "../turning-point/encounter";
 import RivalField from "../field-signs/RivalField.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
@@ -382,6 +385,7 @@ const fieldBackdrop = computed(() => {
   return estateDay.value?.backdrop || presentation.value.image;
 });
 const inInfirmary = computed(() => ferrySide.value && active.value === "ferry-kin" && q.value.sister === "reunited");
+useSceneScore(()=>inInfirmary.value&&yuArchive(props.game)?{chapter:"practice",music:"one-brush",dialogue:true}:undefined,"panel");
 const encounterReceipt = ref("");
 const reunionReceipt = ref(false);
 watch(
@@ -422,7 +426,7 @@ const sceneBody = computed(() => {
   if (inWellRoom.value && (q.value.inheritance !== "none" || q.value.ferry > 2))
     return "井壁的回声从侧室传来。地上阵纹绕过一道断痕，在石台前重新合拢。";
   if (canEnterWellRoom.value && !inWellRoom.value && q.value.ferry === 2 && q.value.inheritance === "none")
-    return "渡头的铜铃又响了一声。郁青仍握着凭单站在岸上，井口的石阶通向新开的传承室。";
+    return "渡头的铜铃又响了一声。渡客还握着凭单站在岸上，井口的石阶通向新开的传承室。";
   return presentation.value.body || destinations[q.value.location].intro;
 });
 const rescueLine = computed(() => {
@@ -893,7 +897,8 @@ function cultivationOutlookAct(intent: Intent) {
             <FrontierCurrent v-if="!beat" :current="rockCurrent" />
           </template>
         </CombatField>
-        <CombatBar :opportunity="opportunity" @decide="decide" :auto-battle="autoBattle" :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" :retreat-label="lineHeldAtWell(game) ? '借归绳撤退 · 补给不退' : '沿原路撤退 · 补给不退'" @move="fieldMove" @retreat="act({kind:'withdraw'})">
+        <FieldPrize v-if="q.duel" :game="game" />
+      <CombatBar :opportunity="opportunity" @decide="decide" :auto-battle="autoBattle" :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" :retreat-label="lineHeldAtWell(game) ? '借归绳撤退 · 补给不退' : '沿原路撤退 · 补给不退'" @move="fieldMove" @retreat="act({kind:'withdraw'})">
           <template #preparation>
             <SpiritOrderPicker v-if="q.duel.spirit" v-model="spiritOrder" :pool="q.duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="busy" />
           </template>

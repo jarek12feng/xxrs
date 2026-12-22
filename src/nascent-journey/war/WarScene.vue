@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { earnedName } from "../../techniques/earned";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import RivalField from "../../field-signs/RivalField.vue";
 import { computed, ref, watch } from "vue";
@@ -63,6 +64,7 @@ const scene = computed(() =>
 );
 const actions = computed(() => warChoices(props.game));
 let submitted: { state: State; move: Move; art?: CombatArt } | undefined;
+const technique=ref<string>();
 const lastArt = ref<CombatArt>();
 const answered = ref<boolean>();
 const healed = ref(0);
@@ -162,6 +164,7 @@ watch(
     closing.stop();
     const result = action && warRound(prev, action.move, undefined, action.art);
     answered.value = result?.exchange.correct;
+    technique.value=result?earnedName(result.exchange.note):undefined;
     lastArt.value = action?.art;
     healed.value = result?.healing ?? 0;
     if (old && !now.nascentJourney.war?.fight) {
@@ -229,6 +232,7 @@ function ownership(k: Front) {
           enemyName: enemy.name,
           enemyMax: enemy.hp,
           enemyImage: '/art/' + enemy.art + '.webp',
+          technique,
           effect: finish ? finish.turn.move : fight.previous ?? 'none',
           tell: enemy.pressure?.response,
           desperate: !!enemy.pressure?.broken,

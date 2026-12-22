@@ -151,7 +151,7 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
     expect(oldWitness(s, "watch")).toContain("值夜弟子把灯");
     expect(oldWitness(s, "ruler")).toContain("掌尺人把药队旧图");
   });
-  it("元婴当月亲送家书才登记古渡代收；约期过后仍读到确凿的父亲亲笔", () => {
+  it("元婴当月亲送家书才登记古渡代收；陆家传人仍读到确凿的父亲亲笔", () => {
     const base = migrateSave(family);
     const done = dispatch(base, {
       type: "explore",
@@ -160,8 +160,8 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
     });
     expect(validState(done)).toBe(true);
     expect(done.nascentJourney.people?.postDeliveredAt).toBe(done.month);
-    expect(oldWitness(done, "post")).toContain("陆迟把驿簿翻平");
-    expect(explorationClosure(done, "sea")?.next).toContain(`第 ${done.month + 12} 月`);
+    expect(oldWitness(done, "post")).toContain("取出旧信和转寄单");
+    expect(explorationClosure(done, "sea")?.next).toContain("掌簿人");
     const returned = dispatch(done, { type: "outerSea", action: { kind: "sail" }, id: "循海路找回函" });
     expect(returned.outerSea.location).toBe("ferry");
     const atPost = walk(returned, "visitFerry", "readLuPost");
@@ -169,24 +169,24 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
     expect(atPost.nascentJourney.note).toContain("从雾海带回的亲笔");
     const firstVisit = structuredClone(returned);
     delete firstVisit.nascentJourney.people!.memories;
-    expect(peopleCopy(firstVisit, "readLuPost")[0]).toBe("和陆迟一起拆回函");
+    expect(peopleCopy(firstVisit, "readLuPost")[0]).toBe("请掌簿人翻找陆家回函");
     const opened = walk(firstVisit, "visitFerry", "readLuPost");
-    expect(opened.nascentJourney.note).toContain("拆开那封回函");
+    expect(opened.nascentJourney.note).toContain("裁信刀");
     expect(opened.nascentJourney.note).toContain("从雾海带回的亲笔");
-    expect(peopleCopy(opened, "readLuPost")[0]).toBe("和陆迟重看驿簿");
+    expect(peopleCopy(opened, "readLuPost")[0]).toBe("请掌簿人重翻陆家那一页");
     const reread = walk(opened, "readLuPost");
     expect(reread.month).toBe(opened.month);
     expect(reread.nascentJourney.people).toEqual(opened.nascentJourney.people);
     expect(reread.nascentJourney.note).toContain("旧信和转寄单");
     const answered = walk(atPost, "answerLuPost");
     expect(explorationClosure(migrateSave(answered), "sea")?.next).toContain("已记下你托出去的回话");
-    expect(peopleCopy(answered, "readLuPost")[0]).toBe("请陆迟翻到回话的那一页");
-    expect(walk(answered, "readLuPost").nascentJourney.note).toContain("你托的那页，记在这儿");
+    expect(peopleCopy(answered, "readLuPost")[0]).toBe("请掌簿人核对托信记录");
+    expect(walk(answered, "readLuPost").nascentJourney.note).toContain("您托的回话就在这儿");
     expect(nascentJourneyQuote(answered, "closeLuPost").error).toBeTruthy();
     const closed = walk(atPost, "closeLuPost");
     expect(explorationClosure(migrateSave(closed), "sea")?.next).toContain("留着你到访的那一笔");
-    expect(peopleCopy(closed, "readLuPost")[0]).toBe("和陆迟重看来访那一笔");
-    expect(walk(closed, "readLuPost").nascentJourney.note).toContain("上回你只留了来访的一笔");
+    expect(peopleCopy(closed, "readLuPost")[0]).toBe("请掌簿人翻看来访栏");
+    expect(walk(closed, "readLuPost").nascentJourney.note).toContain("您上回来访的日子");
     expect(nascentJourneyQuote(closed, "answerLuPost").error).toBeTruthy();
     for (const [branch, label, recorded] of [
       [answered, "请掌簿人核对托信记录", "代寄栏"],
@@ -206,7 +206,7 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
     expect(peopleCopy(done, "readLuPost")[0]).toBe("请掌簿人重翻陆家那一页");
     expect(base.journey.maps.sea).toBe(2);
   });
-  it("元婴在无名渡当面认亲后，两年尺班期满才换人，已核过的签信仍在", () => {
+  it("晚到无名渡对读旧信，郁青不再领尺，已核过的签信仍在", () => {
     const s = migrateSave(promise);
     const done = dispatch(s, {
       type: "foundationJourney",
@@ -215,11 +215,11 @@ describe("旧图、两宗、历年故人及青嶂木剑", () => {
     });
     expect(validState(done)).toBe(true);
     expect(done.nascentJourney.people?.sisterReunitedAt).toBe(done.month);
-    expect(done.foundationJourney.last).toContain("我只等来了这个");
-    expect(oldWitness(done, "ruler")).toContain("郁青把自己画错");
-    expect(peopleCopy(done, "readYuRuler")[0]).toBe("和郁青核对药队旧签");
+    expect(done.foundationJourney.last).toContain("两封信背面");
+    expect(oldWitness(done, "ruler")).toContain("掌尺人把药队旧图");
+    expect(peopleCopy(done, "readYuRuler")[0]).toBe("请掌尺人指认郁家旧签");
     expect(peoplePoints(migrateSave(atRuler)).find(point => point.id === "yu-scale")).toMatchObject({
-      kind: "person", speaker: "郁青", speech: expect.stringContaining("我姐真给我来信了"),
+      kind: "person", speaker: "掌尺人", speech: expect.stringContaining("您翻过的那张签"),
     });
     done.month += 25;
     expect(oldWitness(done, "ruler")).toContain("掌尺人把药队旧图");

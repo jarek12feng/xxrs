@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {luPresent,yuArchive} from "./timeline/cultivators";
 import { shrineBed } from "./world-revisits/seasons";
 import ShrineBed from "./world-revisits/ShrineBed.vue";
 import MistRecordReading from "./MistRecordReading.vue";
@@ -38,6 +39,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; familyTrail: []; road: [] }>();
 const panel = ref<HTMLElement>();
+const archive=computed(()=>!luPresent(props.game)||yuArchive(props.game));
 const m = computed(() => props.game.adventure.mist);
 const bed = computed(() => m.value.stage === "shrine" ? shrineBed(props.game) : null);
 const rootPractice = computed(() => mistRootPractice(props.game));
@@ -153,7 +155,7 @@ const choices = computed<Choice[]>(() => {
               label: rootPractice.value?.label ?? (r.lamp ? "用探灵灯照见根脉" : "沿根脉疏通石渠"),
               hint: rootPractice.value?.hint ?? (r.lamp
                 ? "以灯纹辨认堵塞处，不耗灵草"
-                : "医道心得 2，或请同行陆迟协作；不耗灵草"),
+                : !luPresent(props.game)?"医道心得 2，或按陆家旧图疏通":"医道心得 2，或请同行陆迟协作；不耗灵草"),
             },
           ];
     case "station":
@@ -191,11 +193,11 @@ const choices = computed<Choice[]>(() => {
           ? [
               {
                 action: "share" as const,
-                label: props.game.journey.maps.sea === 3 ? "合抄记录，托药船捎去陆家" : r.partner === "solo" ? "把带回的记录递给陆迟" : "坐下来，合抄护送名单",
+                label: archive.value?"把名单交给陆家掌簿人":props.game.journey.maps.sea === 3 ? "合抄记录，托药船捎去陆家" : r.partner === "solo" ? "把带回的记录递给陆迟" : "坐下来，合抄护送名单",
                 hint:
                   r.partner === "companion"
                     ? "记下这次同行的约定，好感最多增加 8"
-                    : r.partner === "luchi"
+                    : archive.value?"核对两枚护路印":r.partner === "luchi"
                       ? "陆迟记住这次分工与约定，道友信任最多增加 1"
                       : "陆迟在坊市等这份记录，归灯旁留着一张空凳",
               },
@@ -232,8 +234,8 @@ const choices = computed<Choice[]>(() => {
 const partners = computed<Choice[]>(() => [
   {
     action: "luchi",
-    label: "邀陆迟同行",
-    hint: "他想寻找父亲的往事；能协作疏通药圃，阵中分工 +12",
+    label: luPresent(props.game)?"邀陆迟同行":"循陆家旧簿入阵",
+    hint: !luPresent(props.game)?"照根脉图疏通药圃，循归绳入阵 +12":"他想寻找父亲的往事；能协作疏通药圃，阵中分工 +12",
   },
   {
     action: "companion",
@@ -243,7 +245,7 @@ const partners = computed<Choice[]>(() => [
   {
     action: "solo",
     label: "独行，留下归程",
-    hint: "把归程交给陆迟，药囊和归绳自己带",
+    hint: !luPresent(props.game)?"把归程留在灯下，带上药囊和归绳":"把归程交给陆迟，药囊和归绳自己带",
   },
 ]);
 const paths = computed<Choice[]>(() => [
@@ -254,7 +256,7 @@ const paths = computed<Choice[]>(() => [
       ? "已获引灯叶与证言，可以重访"
       : rootPractice.value?.hint ?? (m.value.lamp
         ? "探灵灯能照出根脉，不耗灵草也能解开石角的难题"
-        : "交涉与救草：灵草 4 / 医道心得 2 / 陆迟援手，三选一"),
+        : !luPresent(props.game)?"疏通药圃可用灵草 4、医道心得 2 或陆家旧图":"交涉与救草：灵草 4 / 医道心得 2 / 陆迟援手，三选一"),
   },
   {
     action: "station",
@@ -363,7 +365,7 @@ const hotspots = computed<SceneHotspot[]>(() => {
   const { name, portrait } = person.value;
   const foot = witnessFoot.value;
   const spots: SceneHotspot[] = [];
-  if (stage === "home" && partner === "companion" && props.game.journey.maps.sea !== 3) {
+  if (!archive.value && stage === "home" && partner === "companion" && props.game.journey.maps.sea !== 3) {
     spots.push({id:"market-luchi", label:"陆迟", kind:"person", speaker:"陆迟",
       actor:actorAppearance("luchi","idle").src, foot:{x:88,y:86}, x:88,y:70,
       speech:m.value.settled ? "父亲的名字我已经抄下来了。这页暂且放我这里。" : "名单带回来了？坐吧。让我看看父亲的名字写在哪一行。"});
@@ -454,8 +456,9 @@ function invoke(action: MistAction) {
           class="road-journal"
         >
           <summary>
-            同行约定 ·
-            {{ m.partner === "none" ? "先决定与谁走这段路" : "可以重新商量" }}
+            <template v-if="!luPresent(game)">入雾准备 · {{m.partner==="none"?"选好走法":"可重新选择"}}</template>
+            <template v-else>同行约定 ·
+            {{ m.partner === "none" ? "先决定与谁走这段路" : "可以重新商量" }}</template>
           </summary>
           <div class="adventure-actions">
             <button
@@ -475,7 +478,7 @@ function invoke(action: MistAction) {
         <button v-if="active === 'person' && m.partner !== 'none'" @click="selectHotspot('road')">去岔口看看<WoodenArrow /></button>
         <template v-if="active === 'road' || active === 'channel'">
         <h3>{{ active === "channel" ? "循渠上山" : m.passed ? "你还想去看看哪里？" : "你想先追哪条线索？" }}</h3>
-        <button v-if="m.partner === 'none'" @click="selectHotspot('person')">找陆迟商量归程<WoodenArrow /></button>
+        <button v-if="m.partner === 'none'" @click="selectHotspot('person')">{{luPresent(game)?'找陆迟商量归程':'翻阅陆家旧簿'}}<WoodenArrow /></button>
         <p v-if="active === 'road'" class="mist-route-note">
           {{
             m.passed
@@ -601,7 +604,8 @@ function invoke(action: MistAction) {
           <ItemArt id="lamp" />
           探灵灯：照见旧山祠的隐藏灵痕，也能照出药圃根脉。不占战斗灵器槽。
         </p>
-        <p v-if="m.settled">
+        <p v-if="m.settled && archive">护送名单和旧印已有副本，收在陆家。</p>
+        <p v-else-if="m.settled">
           共同经历已记录。{{
             m.vow === "steady" ? "先护归路" : "约好信号再追信"
           }}的约定，同行者记得。

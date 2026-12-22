@@ -15,7 +15,7 @@ import VoyageWorld from "./VoyageWorld.vue";
 import RoadMarten from "../recognition/RoadMarten.vue";
 
 const props = defineProps<{
-  game: State; casting?: boolean; airborne?: boolean; nearForge: boolean; atQuay: boolean; position: Point; moving: boolean; frame: number; facing: number;
+  game: State; measuring?:boolean; casting?: boolean; airborne?: boolean; nearForge: boolean; atQuay: boolean; position: Point; moving: boolean; frame: number; facing: number;
 }>();
 const visible = usePageVisible();
 const j = computed(() => props.game.nascentJourney);
@@ -32,6 +32,7 @@ const thread = computed(() => {
 });
 const spiritAway = computed(() => inForge.value && f.value.reading && !f.value.recalled);
 const pose = computed<Pose>(() => {
+  if (props.measuring) return "guard";
   if (props.airborne) return "attack";
   if (spiritAway.value || (place.value === "pass" && j.value.pass.sheltered && !j.value.pass.cleared)) return "guard";
   if (place.value === "home" && props.game.outerSea.location === "ferry" && j.value.growth.cultivation >= 600

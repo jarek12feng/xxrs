@@ -17,6 +17,7 @@ export function rulerSpeech(s: State) {
       ? "你若见着我姐，跟她说一声，往青嶂来的药车都能带信。"
       : "你还记得当年那张缺角的图么？如今药车过水，倒轮到我来量了。";
   }
+  if (phase==="undated" && s.foundationJourney.sister==="reunited")return read?"您翻过的那张签，我给您收在旧图里了。":"这只歪篓子是郁青刻的。尺袋里还有张郁晚舟的药签，您瞧，折痕正对得上。";
   if (phase === "decades" && read && yuCartMemory(s))
     return "师父不许我把篓子描正，也不许磨掉旁边那一笔。您等会儿，我拿张纸来，能给我讲讲那一趟车吗？";
   if (phase === "decades")
@@ -35,9 +36,9 @@ export function watchSpeech(s: State) {
     : "还认得这个站法么？当年你送药篓过去，手里还留着一圈绳。今夜轮到他们走了。";
   if (s.nascentJourney.oldSites?.readings.lamp?.proved)
     return "前辈接灯那半步，能再走一遍么？这回我站到小师弟那边看。";
-  if (read) return "季师傅的旧图我照着走了。您从后头瞧瞧，这回灯还晃眼么？";
+  if (read) return "季教习的旧图我照着走了。您从后头瞧瞧，这回灯还晃眼么？";
   return s.qiJourney.narrative.initiation.practice === "passed"
-    ? "前辈，您方才让出的那半步，跟季师傅画在灯底下的一样。"
+    ? "前辈，您方才让出的那半步，跟季教习画在灯底下的一样。"
     : "前辈稍等，我得先送他们过去。灯举得太高，回来的人反倒看不清脚下。";
 }
 
@@ -47,10 +48,10 @@ export function caseSpeech(s: State) {
     ? "别急着替他添柴。你坐我这把椅子试试，正好看得见炉膛。"
     : "过来坐。我今日只在旁边听。那孩子讲到收火，比我当年讲得明白。";
   if (read) return s.nascentJourney.location === "estate"
-    ? "您再闻闻这盏。照温先生的方子，把寒叶晚下半刻，苦味就淡了。"
-    : "风大，劳您替我压个纸角。温先生那句「夜里睡得好么」，我每回出诊都问。";
+    ? "您再闻闻这盏。照温执事的方子，把寒叶晚下半刻，苦味就淡了。"
+    : "风大，劳您替我压个纸角。温执事那句「夜里睡得好么」，我每回出诊都问。";
   return s.qiJourney.narrative.initiation.kit === "independent"
-    ? "咦，这枚印怎么跟您那张药队契纸上的一样？您请坐，我去翻温先生的底方。"
+    ? "咦，这枚印怎么跟您那张药队契纸上的一样？您请坐，我去翻温执事的底方。"
     : "前辈当心，案边的药罐还烫着呢。您要看旧方，请往这边来。";
 }
 

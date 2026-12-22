@@ -11,6 +11,14 @@ const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const prefix = useId();
 const witness = computed(() => !props.game.realm && !props.game.qiJourney.gates && rescueWitness(props.game));
+const memory = computed(() => {
+  const found = props.game.qiJourney.traces ?? [];
+  return {
+    spring: found.includes("seedShell") ? "炉边裂籽的那一线生机，配灵瓶可催刺。" : "",
+    blade: found.includes("splitCone") ? "松枝断口藏的第二道劲，配灵剑可追斩。" : "",
+    breath: found.includes("wakeShard") ? "渡口白翎分开的两道水，配灵剑可分雨。" : "",
+  };
+});
 const blocked = computed(() => props.busy || learningBlocked(props.game));
 const manuals = [
   { id: "spring", move: "守势", use: "采药 · 吐纳更快" },
@@ -35,6 +43,7 @@ const manuals = [
         <span class="use">
           {{ mainMoveCost(game, manual.id) }}
           <template v-if="manual.id === 'spring' && game.realm === 0 && !game.adventure.road.map">坊市续养湿药，只需补 {{ springMedicineHerbs }} 株灵草换图角。</template>
+          <em v-if="memory[manual.id] && !game.journey.learning.book">{{ memory[manual.id] }}</em>
           <em v-if="game.journey.known.includes(manual.id)">已学，折 20 下品灵石。</em>
         </span>
       </div>

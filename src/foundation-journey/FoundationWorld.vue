@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {yuArchive} from "../timeline/cultivators";
 import FrontierStones from "./FrontierStones.vue";
 import FerryPassageProps from "./FerryPassageProps.vue";
 import CompletionWorld from "../nascent-journey/CompletionWorld.vue";
@@ -76,7 +77,8 @@ defineExpose({skip,approachObject,cancelMovement});
 </script>
 <template>
   <div  class="foundation-world" :data-performance="sequence" :data-phase="index">
-    <img v-if="inInfirmary" class="infirmary-brother" :src="characterArt('yuqing')" alt="郁青在药案旁陪着姐姐" />
+    <img v-if="inInfirmary && !yuArchive(game)" class="infirmary-brother" :src="characterArt('yuqing')" alt="郁青在药案旁陪着姐姐" />
+    <img v-else-if="inInfirmary" class="infirmary-letter" src="/art/items/family-letter.webp" alt="郁家两封旧信" />
     <FrontierStones v-if="mode === 'journey' && game.secretPact.site === 'away' && game.foundationJourney.location === 'frontier' && game.foundationJourney.rescue < 2 && !game.foundationJourney.duel" :route="game.foundationJourney.growth.routes.frontier" :floating-leaf="frontierLeaf" />
     <FerryPassageProps v-if="mode === 'journey' && game.secretPact.site === 'away' && !inInfirmary && !inWellRoom && game.foundationJourney.location === 'ferry' && game.foundationJourney.ferry >= 3 && !game.foundationJourney.duel" :outcome="game.foundationJourney.ferryOutcome" :game="game" />
     <SideClosureProps v-if="mode==='journey' && !atEstateChannel && (game.foundationJourney.location!=='inn' || (innAtGate && game.foundationJourney.sides.inn.outcome==='leave'))" :game="game" />
@@ -167,4 +169,11 @@ button.companion-figure {pointer-events:auto;cursor:pointer;}
 @keyframes light-breathe {from {opacity:.35;transform:scale(.9);}to {opacity:1;transform:scale(1.1);}}
 @media(prefers-reduced-motion:reduce){.prop-halo {animation:none;}.prop-map {transition:none;}}
 @media(max-width:900px){.foundation-world {--field-actor-height:190px;}}
+</style>
+<style scoped>
+.infirmary-letter{position:absolute;left:61%;bottom:43%;width:8%;pointer-events:none;filter:drop-shadow(0 6px 4px #21170e88)}
+@media(prefers-reduced-motion:no-preference){
+.infirmary-letter{animation:lay-letter .65s ease-out}
+@keyframes lay-letter{from{opacity:0;transform:translateY(-40%) rotate(-14deg)}}
+}
 </style>

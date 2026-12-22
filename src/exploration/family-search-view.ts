@@ -1,3 +1,4 @@
+import { luPresent } from "../timeline/cultivators";
 import { firstRosterEnds } from "../timeline/first-roster";
 import { keeperLetterScene, peakLead } from "./closure";
 import { opponents, type Encounter, type Place, type State } from "../world";
@@ -38,10 +39,10 @@ export function familySearchView(s: State, place: Place) {
     approach: obstacle ? approach : undefined,
     voice: obstacle ? opponents[obstacle.kind].name.split(" · ")[0] : step === 2 ? (s.month >= firstRosterEnds ? "当值守灯人" : "守灯人") : "",
     line: obstacle ? obstacleReply(s, place, obstacle)
-      : step === 0 ? (s.story.choice === "gift" ? "陆迟先解了缆绳，给你在船头留了个位子。" : "渡头只剩一条船。你把航图收到里襟，望了望海上的雾。")
+      : step === 0 ? (luPresent(s) && s.story.choice === "gift" ? "陆迟先解了缆绳，给你在船头留了个位子。" : "渡头只剩一条船。你把航图收到里襟，望了望海上的雾。")
       : letter?.line ?? "",
     context: letter?.context,
-    action: step === 0 ? "登船寻灯" : encounter?.aid === "luchi" ? "陪陆迟送信回家" : "把亲笔信送回陆家",
+    action: step === 0 ? "登船寻灯" : luPresent(s) && encounter?.aid === "luchi" ? "陪陆迟送信回家" : "把亲笔信送回陆家",
   };
 }
 

@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { formatLifeMonths } from "../progression";
 import { workName } from "../realm-work";
 import { computed } from 'vue';
 import { formatStones } from '../economy';
 import { letterTrace } from './retreat/news';
 import { retreatSpan } from './retreat/timeline';
 import { practiceOutcomeNames, type PracticeOutcome } from './practice-outcome';
-const props=defineProps<{outcome:PracticeOutcome;realm?:number;running:boolean}>();
+const props=defineProps<{age?:number;outcome:PracticeOutcome;realm?:number;running:boolean}>();
 defineEmits<{close:[]; letter:[id:string]}>();
 const mail=computed(()=>props.outcome.retreat?.letter);
 const waiting=computed(()=> {
@@ -21,6 +22,10 @@ const amount=(label:string,n:number)=>label==='灵石'?formatStones(n):String(n)
 <template>
   <section class="practice-outcome" aria-label="修行所得" aria-live="polite" aria-atomic="true">
     <header><div><span>{{outcome.automatic ? '本轮合计' : '本次'}} · 用时{{retreatSpan(outcome.months)}}</span><h3>{{outcome.activity === 'work' ? workName(realm ?? 0) : practiceOutcomeNames[outcome.activity]}}{{running ? ' · 行功中' : '所得'}}</h3></div><button aria-label="收起修行所得" @click="$emit('close')">×</button></header>
+    <p v-if="age && !outcome.retreat && outcome.months >= 12 && !running" class="mail-trace">
+      {{ outcome.activity === 'cultivate' ? '入关' : '起始' }} {{ formatLifeMonths(age-outcome.months).replace('年','岁') }}
+      → {{ outcome.activity === 'cultivate' ? '出关' : '如今' }} {{ formatLifeMonths(age).replace('年','岁') }}
+    </p>
     <dl v-if="changes.length" class="practice-outcome-changes">
       <div v-for="change in changes" :key="change.label" :class="{benefit:change.good}">
         <dt>{{change.label}}</dt>

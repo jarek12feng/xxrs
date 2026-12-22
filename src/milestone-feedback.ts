@@ -1,3 +1,4 @@
+import { crownArt, prizeHint } from "./techniques/earned";
 import { suAttire } from './presentation/su-attire';
 import { arrayGiftHint } from './expedition/array-current';
 import { ceremonyGuests } from './nascent-soul/guest-art';
@@ -60,6 +61,7 @@ export function milestoneFeedback(before: State, after: State): MilestoneFeedbac
       beats:[c.witnesses.length ? '应约的旧识来到灯下，见证你们的心意。' : '院中只留两盏灯，你们相对站定。',c.token === 'map' ? '两份归路图在灯下展开，各自收好对方留下的归途。' : '两截素绳各系一结，彼此收好这份约定。',c.promise === 'return' ? '长关后先报平安，再回来吃饭。礼已成，饭还温着。' : '远行前互留信路，各自仍有要走的山河。礼已成，坐下慢慢说。']};
   }
   const crowned = (before.conclave.tournament?.championEdition ?? null) === null && (after.conclave.tournament?.championEdition ?? null) !== null;
+  const art = crowned && crownArt(after);
   const sectCrowned = (before.sectContest?.best ?? 0) < 3 && after.sectContest?.best === 3;
   if (crowned || sectCrowned) return {
     ...actor, kind: 'champion',
@@ -69,7 +71,7 @@ export function milestoneFeedback(before: State, after: State): MilestoneFeedbac
     beats: [
       '交锋已定，你收拢灵息，台上余尘渐落。',
       '三场胜绩记入名册，你的名字列在榜首。',
-      crowned ? '魁首奖已入袋，你还可以在台边与决赛对手相谈。' : '师门已记下夺魁战绩，可在执事处领取尚未领取的奖赏。',
+      crowned ? (art ? "已领悟" + prizeHint(art,100) + "。可在台边与决赛对手相谈。" : "魁首奖已入袋，你还可以在台边与决赛对手相谈。") : '师门已记下夺魁战绩，可在执事处领取尚未领取的奖赏。',
     ],
   };
   if (!before.nascentSoul.emerged && after.nascentSoul.emerged) return {...actor, kind:'emergence', title:'长关已尽 · 平安出关', background:'/art/world-story/golden/dao-discussion-terrace.webp', beats:['静室门开，庭前灯火照见来路。','你收拢护体灵息，走入庭中。','平安消息已经送出；观礼或简礼，仍由你自己决定。']};

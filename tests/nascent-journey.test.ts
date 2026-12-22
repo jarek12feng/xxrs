@@ -144,3 +144,23 @@ describe("first Nascent chapter from the completed crossing", () => {
     expect(validNascentJourney(boat.nascentJourney, s)).toBe(false);
   });
 });
+
+it("百年量梨只落笔一次，旧档不补写约定，也不冒领家书线索", () => {
+  const old = fresh();
+  old.social.gender = "male";
+  old.proofChronicle = {entries:[{ fact:"pouch", month:12, realm:0 }]};
+  const command = {id:"pear", type:"proofChronicle", action:{kind:"pear", choice:"pearKnot"}} as const;
+  expect(dispatch(old, command)).toBe(old);
+  const s = play(old, "visitFerry", "readLetter", "visitOrchard");
+  expect(migrateSave({...s,version:131})).toEqual(s);
+  for (const choice of ["pearKnot","pearBook"] as const) {
+    const n = dispatch(s, {...command, action:{kind:"pear", choice}});
+    expect(n.proofChronicle?.entries.at(-1)?.fact).toBe(choice);
+    expect(n.nascentJourney.boat.tree).toBe(false);
+    expect(n.month).toBe(s.month);
+    expect(migrateSave(n)).toEqual(n);
+    expect(() => migrateSave({...n,version:131})).toThrow();
+    expect(dispatch(n,{...command,id:"again"})).toBe(n);
+    expect(validState({...n,proofChronicle:{entries:[...n.proofChronicle!.entries,{fact:"pearBook",month:s.month,realm:3}]}})).toBe(false);
+  }
+});

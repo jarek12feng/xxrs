@@ -1,3 +1,4 @@
+import { luPresent,yuArchive } from "./timeline/cultivators";
 import { adultAgeMonths } from "./hero-age";
 import { archiveMargin, homeAccount, shrineOath } from "./mist-return";
 import { combatSense } from "./spirit";
@@ -130,6 +131,7 @@ export const mistScenes: Record<
   },
 };
 export function mistHomeBody(s: State): string {
+  if(!luPresent(s)||yuArchive(s))return "药队旧簿摊在茶桌上。探灵灯照着护送人那一栏，陆家的旧印渐渐显出轮廓。";
   if (s.journey.maps.sea === 3)
     return "探灵灯照着你整理好的行路记录。陆迟已带亲笔信回到故乡，与母亲等候守灯人的归期。郁青留在茶摊，继续核对尚未归来的药工名单。";
   return (
@@ -146,6 +148,7 @@ export function mistPartner(s: State) {
       name: companions[s.social.gender].name,
       portrait: companions[s.social.gender].portrait,
     };
+  if(!luPresent(s)||m.stage==="home"&&yuArchive(s))return {name:"陆家旧簿",portrait:null};
   if (m.stage === "shrine" && s.journey.maps.sea === 3)
     return { name: "行路手记", portrait: null };
   if (m.stage === "home" && s.journey.maps.sea === 3)
@@ -155,6 +158,7 @@ export function mistPartner(s: State) {
   return { name: "行路手记", portrait: null };
 }
 export function mistQuote(s: State): string {
+  if(s.adventure.mist.stage!=="garden" && mistPartner(s).name==="陆家旧簿")return "旧簿扉页上压着三道刻痕。翻到末页，陆迟画的归绳还连着营地和阵门。";
   const m = s.adventure.mist;
   if (m.stage === "home" && s.journey.maps.sea === 3 && m.partner !== "companion")
     return "陆迟捎了口信回来，说他娘连看了两遍家书。你把这页也抄一份，下趟船我替你捎去。";
@@ -242,6 +246,8 @@ export function mistRootPractice(s: State) {
 
 export function mistGoal(s: State): string {
   const m = s.adventure.mist;
+  if(m.stage==="home"&&!m.settled&&(!luPresent(s)||yuArchive(s)))return "合抄护送名单，交给陆家掌簿人。";
+  if(m.stage==="camp"&&m.partner==="none"&&!luPresent(s))return "翻看陆家旧簿，选好进雾海的走法。";
   if (m.stage === "dormant") return "旅亭记路后，一封迟到的信将开启第三卷。";
   if (m.stage === "letter")
     return "追查陈渡的来信，找出护路印与陆迟父亲的关系。";
@@ -311,7 +317,7 @@ export function mistDetails(s: State) {
     { name: "药圃引灯草", value: m.garden ? 8 : 0 },
     { name: "废驿归阵节拍", value: m.station ? 8 : 0 },
     {
-      name: "同行分工",
+      name: m.partner==="luchi"&&!luPresent(s)?"陆家旧簿":"同行分工",
       value: m.partner === "solo" || m.partner === "none" ? 0 : 12,
     },
     { name: "护归路的准备", value: m.vow === "steady" ? 10 : 0 },
@@ -390,7 +396,7 @@ export function mistError(s: State, action: MistAction): string {
   if (!Object.hasOwn(allowed, action) || !allowed[action].includes(m.stage))
     return "不在对应地点";
   if (action === "companion" && !companionPresent(s))
-    return "对方正在远行或等待接应，不能同时赴约；可独行或邀陆迟";
+    return !luPresent(s)?"对方远行未归，可独行或循陆家旧簿入阵。":"对方正在远行或等待接应，不能同时赴约；可独行或邀陆迟";
   if (["solo", "luchi", "companion"].includes(action)) {
     if (m.passed) return "此行已经走过";
     if (m.partner === action) return "已经约好同行方式";
@@ -398,7 +404,7 @@ export function mistError(s: State, action: MistAction): string {
       action === "companion" &&
       (!s.social.met || !s.social.gender || s.age < adultAgeMonths)
     )
-      return "先在人物关系中结识成年异性同行者；也可邀陆迟或独行";
+      return !luPresent(s)?"可独行或循陆家旧簿入阵。":"先在人物关系中结识成年异性同行者；也可邀陆迟或独行";
   }
   if (["garden", "station", "gate"].includes(action) && m.partner === "none")
     return "先决定同行者，或选择独行";
@@ -414,7 +420,7 @@ export function mistError(s: State, action: MistAction): string {
     !(s.journey.known.some(t => t === "spring" || t === "herb") && s.study >= 2) &&
     m.partner !== "luchi"
   )
-    return "需要护根手法、药理功法与心得 2、陆迟同行，或探灵灯";
+    return !luPresent(s)?"需要护根手法、药理功法与心得 2、陆家旧图或探灵灯":"需要护根手法、药理功法与心得 2、陆迟同行，或探灵灯";
   if (action === "decode") {
     if (m.station) return "已经读懂旧阵";
     if (
@@ -478,7 +484,7 @@ export function runMist(input: State, action: MistAction, id: string): State {
       s.stones -= 6;
       m.ward = true;
       m.result =
-        "郁青的货车沿你斩开的商道运来桥材。药工把便桥架到阵门边，退路有了着落。护归准备 +20，与研究护归法不叠加。青嶂托车带来一捆护栏木，却没有捎来问候。";
+        "药队的货车沿你斩开的商道运来桥材。药工把便桥架到阵门边，退路有了着落。护归准备 +20，与研究护归法不叠加。青嶂托车带来一捆护栏木，却没有捎来问候。";
       break;
     case "receive":
       m.stage = "letter";
@@ -496,7 +502,7 @@ export function runMist(input: State, action: MistAction, id: string): State {
     case "companion":
       m.partner = action;
       m.result =
-        action === "solo"
+        !luPresent(s)&&action!=="companion"?(action==="solo"?"你把折返的路画好，留在灯下。":"你在旧簿里找到陆迟画的归绳，又照着药圃那页描了张根脉图。"):action === "solo"
           ? "你把折返的路画给陆迟。他收起纸条，把柱下盘好的归绳递给你。"
           : action === "luchi"
             ? "陆迟带来药囊：“药圃的根脉我能帮忙。找我爹的事，也请你多费心了。”"
@@ -516,7 +522,7 @@ export function runMist(input: State, action: MistAction, id: string): State {
         : mistRootPractice(s)?.result ?? (m.lamp
           ? "探灵灯照出堵塞的根脉，你沿着光纹疏通石渠。"
           : m.partner === "luchi"
-            ? "陆迟托住草根，你拨出堵水的碎石，渠水重新漫过细根。"
+            ? !luPresent(s)?"你按陆迟旧图标出的走向托稳草根，抽出碎石，渠水重新漫过细根。":"陆迟托住草根，你拨出堵水的碎石，渠水重新漫过细根。"
             : "你托起草根，拨出堵水的碎石，渠水重新漫过细根。");
       m.result = `${restored}石角递来一片引灯叶：“陈渡不是逃走的。他和陆姓修士最后一次回来，是为了接还困在山里的人。”这片叶能稳住阵中的归绳。${m.station ? "你记起废驿里那封迟到的信。他们回山接人时，归路还没有通。" : ""}`;
       break;
@@ -549,7 +555,7 @@ export function runMist(input: State, action: MistAction, id: string): State {
         const opening = m.garden && m.station
           ? m.firstRoute === "garden" ? "引灯叶先亮起来，废驿的节拍随即接上。" : "你按废驿的节拍落脚，引灯叶在绳结上亮了。"
           : m.garden ? "引灯叶在回声里亮着，你循光拉紧归绳。" : "你按废驿的节拍数了三息，从回声的间隙迈过阵门。";
-        m.result = `${opening}${m.partner === "luchi" ? "陆迟没有追着回声跑，而是一直握着你交给他的绳索。" : m.partner === "companion" ? `${mistPartner(s).name}回应了你的撤退信号，然后与你一起跨过最后一道阵纹。` : "你按自己留下的记号，稳稳走过了最后一道阵纹。"}把握 ${m.chance}%，判定 ${m.roll}。阵门开了。`;
+        m.result = `${opening}${m.partner === "luchi" ? !luPresent(s)?"你照着旧图把归绳扣回阵眼。":"陆迟没有追着回声跑，而是一直握着你交给他的绳索。" : m.partner === "companion" ? `${mistPartner(s).name}回应了你的撤退信号，然后与你一起跨过最后一道阵纹。` : "你按自己留下的记号，稳稳走过了最后一道阵纹。"}把握 ${m.chance}%，判定 ${m.roll}。阵门开了。`;
       } else {
         const learned = !m.insight;
         m.insight = true;
@@ -582,15 +588,15 @@ export function runMist(input: State, action: MistAction, id: string): State {
       m.settled = true;
       if (m.partner === "companion")
         s.social.affection = Math.min(100, s.social.affection + 8);
-      if (m.partner === "luchi") s.story.trust = Math.min(6, s.story.trust + 1);
-      m.result = homeAccount(m, mistPartner(s).name, s.journey.maps.sea === 3);
+      if (m.partner === "luchi" && luPresent(s)) s.story.trust = Math.min(6, s.story.trust + 1);
+      m.result = homeAccount(m, mistPartner(s).name, s.journey.maps.sea === 3,!luPresent(s)||yuArchive(s));
       break;
     case "shrine":
       m.stage = "shrine";
       break;
     case "illuminate":
       m.revisited = true;
-      m.result = shrineOath(m, mistPartner(s).name, !!s.qiJourney.traces?.includes("mortar"));
+      m.result = shrineOath(m, mistPartner(s).name, !!s.qiJourney.traces?.includes("mortar"),!luPresent(s));
       break;
   }
   const expeditionEcho = expeditionMistEcho(s, action);

@@ -34,6 +34,7 @@ export interface ActionContext {
   interrupted?: string;
   /** prepared preserves the existing foundation clamp and healing rules. */
   rules?: "standard" | "prepared";
+  imprint?: {name:string; damage:number; block:number;tool?:string|null};
   adjustments?: readonly CombatAdjustment[];
   arrayDiscernBonus?: number;
 }
@@ -58,6 +59,7 @@ export function previewAction({
   retaliateOnDefeat = false,
   interrupted,
   rules = "standard",
+  imprint,
   adjustments = [],
   arrayDiscernBonus = bonuses.breath.arrayDamage,
 }: ActionContext) {
@@ -69,7 +71,7 @@ export function previewAction({
   const profile = {...originalProfile, power: {hp:originalProfile.power.hp/unit, damage:originalProfile.power.damage/unit, armor:originalProfile.power.armor/unit}};
   pattern(e.pattern, ["guard", "strike", "discern"]);
   if (e.responses) pattern(e.responses, ["guard", "strike", "discern"]);
-  finiteTree({ profile, encounter: e, adjustments, arrayDiscernBonus, art });
+  finiteTree({ imprint, profile, encounter: e, adjustments, arrayDiscernBonus, art });
   for (const key of ["hp", "damage", "armor"] as const)
     number(profile.power[key], key);
   number(profile.herbs, "herbs");
@@ -157,6 +159,13 @@ export function previewAction({
     note += reaction.note;
   }
   // Add after art multipliers. Retain realm suppression and the normal counter floor.
+  // Earned arts follow the player technique, so a multiplier cannot amplify them.
+  if (imprint && correct) {
+    damage += imprint.damage;
+    const saved = Math.min(imprint.block, Math.max(0,incoming - (rules==="prepared" ? 0 : 1)));
+    incoming -= saved;
+    note += (imprint.tool?"法宝·":"功诀·") + imprint.name + "，伤害 +" + imprint.damage + (saved ? "、承伤 −" + saved : "") + "。";
+  }
   const bonus = activeArt && correct ? profile.artBonus : undefined;
   const baseDamage = damage;
   if (profile.pressure) {

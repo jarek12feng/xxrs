@@ -1,3 +1,4 @@
+import { luPresent } from "../timeline/cultivators";
 import { firstRosterEnds } from "../timeline/first-roster";
 import type { Encounter, Place, State } from "../world";
 import { luPostDeadline } from "../nascent-journey/people-history";
@@ -27,7 +28,7 @@ export function keeperLetterScene(s: State) {
     : s.journey.approach === "trace" ? "你把从石壁上抄下的那行字递过去。" : "";
   const aid = s.journey.encounters.sea?.aid;
   if (s.month >= firstRosterEnds) return {
-    context: trail + (aid === "luchi" ? "陆迟按住旧信封，辨出父亲的笔迹。灯下的值簿已经续了好几册。" :
+    context: trail + (luPresent(s) && aid === "luchi" ? "陆迟按住旧信封，辨出父亲的笔迹。灯下的值簿已经续了好几册。" :
       "当值人从几册旧簿下取出一封信。封上是陆家的门址，封泥都干裂了。"),
     line: "这是前人换班时传下来的。你瞧，灯油把最后一行都洇透了。劳你把信捎回陆家吧。",
   };
@@ -75,7 +76,7 @@ export function explorationClosure(s: State, place: Place) {
     return {
       title: "旧营地的刻痕已辨清", speaker: rescue ? "采药人临别的话" : "营地笔记",
       body: rescue ? "采药人已经脱险。歇过气，他把药篓翻了个面，握着你的手指认最长的那道刻痕。" : j.approach === "trace" ? "夹在油布里的笔记保住了。回到崖边时，采药人已让同伴接走，他那段见闻你没有听到。" : "药篓上的刻痕与旧笔记已经记下，下一段寻访通往雾岭。",
-      quote: rescue ? "三道杠里头，长的那道朝海。见着陆迟，告诉他我好好地回来了。" : j.approach === "trace" ? "雨从页边洇进来，那个‘岭’字还认得。余下半句，得去石上找。" : "药篓三刻，循痕入岭。",
+      quote: rescue && !luPresent(s)?"三道杠，长的那道朝海。我们师父的师父就这么刻。":rescue ? "三道杠里头，长的那道朝海。见着陆迟，告诉他我好好地回来了。" : j.approach === "trace" ? "雨从页边洇进来，那个‘岭’字还认得。余下半句，得去石上找。" : "药篓三刻，循痕入岭。",
       kept: j.known.includes("herb") ? "《辨草录》已收入功法，可选作采药辅修。" : "雾岭的位置已标在图上。",
       next: j.maps.peak === 3 ? "后来抄下的雾海航图，仍在雾岭那一页。" : "沿三道刻痕，可去雾岭找旧栈道。",
     };
@@ -100,6 +101,7 @@ export function explorationClosure(s: State, place: Place) {
     kept: "送信谢礼 20 灵石已领。",
     next: post?.luReply === "answered" ? "古渡驿簿已记下你托出去的回话。陆家的寄处和署名可在代收席重看。"
       : post?.luReply === "closed" ? "古渡驿簿留着你到访的那一笔。陆家的寄处和署名可在代收席重看。"
+      : !luPresent(s) ? "古渡掌簿人替陆家存着回函，可去翻阅旧簿。"
       : postDeadline === undefined ? "陆家的寄信旧事，可在人物档案中重看。"
       : s.month <= postDeadline ? `最晚第 ${postDeadline} 月，可去外海古渡找陆迟一起拆回函。`
       : "代收的约期已过，仍可去外海古渡请掌簿人查陆家的信。",

@@ -37,6 +37,7 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
 <template>
   <section class="recognition" aria-label="亲历与任用">
     <h3>{{ game.realm >= 2 ? "旧路与行牌" : "亲历与任用 · " + view.title }}</h3>
+    <strong v-if="view.status">{{ view.status }}</strong>
     <p>{{ view.next }}</p>
     <p v-if="game.journey.duties" class="duty-record" aria-label="师门交差记录">交差簿 · 已验收 {{game.journey.duties}} 次师门差事，报酬与贡献均已结清。</p>
     <details :open="game.realm < 2">

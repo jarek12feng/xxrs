@@ -1,3 +1,5 @@
+import { yuArchive,luPresent,luLife,lifeAt } from "../timeline/cultivators";
+import {wenStory} from "../sect-return/mentor";
 import { validSwordHistory } from "./sword-exchange";
 import { yuCartMemory } from "../expedition/cart-history";
 import type { State } from "../world";
@@ -22,7 +24,7 @@ export function jiAtWatch(s: State) {
   return s.month < firstRosterEnds && s.qiJourney.narrative.initiation.practice === "passed";
 }
 export function wenAtCase(s: State) {
-  return s.month < firstRosterEnds && s.qiJourney.narrative.initiation.kit === "independent";
+  return !wenStory(s).gone && s.month < firstRosterEnds && s.qiJourney.narrative.initiation.kit === "independent";
 }
 const witnessNames = ["post", "ruler", "watch", "case"] as const;
 export type Witness = (typeof witnessNames)[number];
@@ -47,6 +49,7 @@ export const luPostDeadline = (deliveredAt: number) => deliveredAt + 12;
 function duty(s: State, which: "post" | "ruler") {
   const p = s.nascentJourney.people;
   const start = which === "post" ? p?.postDeliveredAt : p?.sisterReunitedAt;
+  if (which === "post" ? !luPresent(s) : yuArchive(s) && yuArchive({month:start??0})) return {phase:"undated",age:""} as const;
   if (start === undefined || s.month < start) return { phase: "undated", age: "" } as const;
   const since = s.month - (which === "post" ? luPostDeadline(start) : start + 24);
   if (since < 0) return { phase: "onDuty", age: "" } as const;
@@ -64,7 +67,7 @@ export const rulerPhase = (s: State) => duty(s, "ruler").phase;
 /** The old family route really put the letter in Lu's hands this month. Older saves carry the delivery but no dated invitation. */
 export function luAtPost(s: State) {
   const phase = postPhase(s);
-  return (
+  return luPresent(s) && (
     phase === "onDuty" || phase === "lastMonth" ||
     (s.month < firstRosterEnds &&
       ["companion", "foundation"].includes(s.story.luchi))
@@ -76,6 +79,14 @@ export function postPage(s: State) {
 }
 export function luPostCopy(s: State): { action: [string, string]; witness: string; speech: string; status?: string } {
   const stage = postPage(s);
+  if(!luPresent(s) && (stage==="first"||stage==="read")){
+    const life=lifeAt(luLife(s),s.month);
+    return {
+      action:[stage==="first"?"请掌簿人翻找陆家回函":"请掌簿人重翻陆家那一页",""],
+      speech:s.story.luchi==="foundation"?"前辈，裁信刀您认得么？老陆家的剑磨的。您看，三道刻痕都还在。":"陆家托我收存旧信。前辈，您看看封套上的渡口，还是那一处么？",
+      witness:"掌簿人拨开匣口的木签，取出旧信和转寄单。"+life.record,
+    };
+  }
   const present = luAtPost(s);
   const phase = postPhase(s);
   const parting = present && phase === "lastMonth";
@@ -163,7 +174,7 @@ export function luPostCopy(s: State): { action: [string, string]; witness: strin
 /** After the reunion he accepts two years on the local medicine route. */
 export function yuKeepsRuler(s: State) {
   const phase = rulerPhase(s);
-  return (
+  return !yuArchive(s) && (
     s.adventure.road.map &&
     s.adventure.road.surveyed &&
     (s.month < firstRosterEnds || phase === "onDuty" || phase === "lastMonth")
@@ -204,7 +215,7 @@ export function oldWitness(s: State, which: Witness) {
             ? "掌尺人把药队旧图翻到背面。你认得郁青画在图角的药篓，也认得如今量水的尺尾上同一笔旧签。"
             : "当班人取下旧渡尺，尺是药队传下来的，只认证得出的旧签。") +
         (s.foundationJourney.sister === "reunited"
-          ? "侧院来签写着郁晚舟的名字。姐弟重逢以后，两边托药车带信的日子还留在簿上。"
+          ? "侧院来签写着郁晚舟的名字。你把它压在旧图的折角上，正好合缝。"
           : s.foundationJourney.sister === "promised"
             ? "寻姐的托话还夹在尺袋里，没有重逢的回执。"
             : "尺袋没有郁家的家书，掌尺人也说不出后来两地可曾通信。")

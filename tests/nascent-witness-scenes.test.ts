@@ -15,6 +15,7 @@ it("古渡当月仍能见陆迟，交班二十年后初访才读到当年等船�
   const p = s.nascentJourney.people!;
   delete p.memories;
   const clerk = () => peoplePoints(s).find(a => a.witness === "post");
+  p.postDeliveredAt=800;
   const last = p.postDeliveredAt! + 12;
   s.month = last;
   expect(clerk()).toMatchObject({ speaker: "陆迟", speech: expect.stringContaining("月底") });
@@ -44,6 +45,7 @@ it("郁青交班前后与歪药篓传到后辈，缺日期不推算换尺", () =
   const s = migrateSave(ruler);
   const p = s.nascentJourney.people!;
   const atPass = () => peoplePoints(s).find(a => a.witness === "ruler");
+  p.sisterReunitedAt=800;
   s.month = p.sisterReunitedAt! + 24;
   expect(atPass()?.speaker).toBe("郁青");
   expect(oldWitness(s, "ruler")).toContain("留给接班的");
@@ -110,7 +112,7 @@ it.each(["answerLuPost", "closeLuPost"] as const)("驿簿 %s 保存后换页，�
     state.value = migrateSave({ ...state.value, month: month + 260 });
     await nextTick();
     expect(page()).toBe(expected);
-    expect(host.querySelector('[data-phase="decades"]')).toBeTruthy();
+    expect(host.querySelector('[data-phase="undated"]')).toBeTruthy();
     expect(host.querySelector('[data-hotspot="lu-post"]')?.textContent).toContain("掌簿人");
   } finally { app.unmount(); host.remove(); }
 });
@@ -152,6 +154,7 @@ it("旧尺刻痕随护车经历留下，亲眼看过后由郁青和接班人分�
   const s = migrateSave(ruler);
   const p = s.nascentJourney.people!;
   const atPass = () => peoplePoints(s).find(a => a.witness === "ruler");
+  p.sisterReunitedAt=800;
   s.month = p.sisterReunitedAt! + 12;
   p.memories = [];
   s.shortLoops.completed.cart = 1;

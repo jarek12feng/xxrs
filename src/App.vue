@@ -298,6 +298,7 @@ import SavePanel from "./SavePanel.vue";
 import PanelFoldButton from './presentation/PanelFoldButton.vue';
 import PanelFoldTransition from './presentation/PanelFoldTransition.vue';
 import MentorCourt from "./initiation/MentorCourt.vue";
+import MountainCourt from "./sect-return/MountainCourt.vue";
 import { recognitionView } from "./recognition/view";
 import RecognitionPanel from "./recognition/RecognitionPanel.vue";
 import { currentOffice, eligibleOffice } from "./recognition/rules";
@@ -330,6 +331,7 @@ import SceneArrival from "./SceneArrival.vue";
 import { actionReceipt, type ActionReceipt } from "./action-feedback";
 import AscendantHall from "./ascendant-trial/AscendantHall.vue";
 const shrine = ref<InstanceType<typeof AscendantHall>>();
+import InnerSeal from "./secret-pact/InnerSeal.vue";
 import RiftScene from "./retreat-rift/RiftScene.vue";
 import RiftSign from "./retreat-rift/RiftSign.vue";
 const riftScene=ref<InstanceType<typeof RiftScene>>();
@@ -706,6 +708,14 @@ function openRelicWorkshop(relic: "sword" | "vial") {
     const order = {product: relic, method: "commission"} as const;
     preparationSelection.value = {order, outcome: preparationOutcome(game.value, order)};
   }
+}
+async function returnToArray() {
+  closePanel();
+  storyEntry.value = "road";
+  view.value = "story";
+  showRoad.value = true;
+  await nextTick();
+  storyScenes.value?.openRoadObjective();
 }
 async function equipFirstRelic(prove = false) {
   const award = receipt.value?.milestone;
@@ -1983,7 +1993,7 @@ onUnmounted(() => {
             <RoadLetter v-if="!game.realm && game.qiJourney.originRoad && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" :game="game" :busy="ui.busy" @act="act" />
             <button v-if="practice && practiceResult && !automaticRetreat && !ui.running && !cultivationPane && !modal && !receiptExpanded"
               class="practice-skip" @click="practicePlayback.stop()">查看所得</button>
-            <PracticeOutcome v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :realm="game.realm" :outcome="practiceResult" :running="ui.running" @letter="openRetreatLetter" @close="practiceResult=null; automaticRetreat=null; practicePlayback.stop()">
+            <PracticeOutcome :age="game.age" v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :realm="game.realm" :outcome="practiceResult" :running="ui.running" @letter="openRetreatLetter" @close="practiceResult=null; automaticRetreat=null; practicePlayback.stop()">
               <WatchReturn v-if="game.realm===3 && (practiceResult.months>=12 || practiceResult.activity==='work')" :game="game" :busy="ui.busy" @act="act" @leave="leaveCultivation" />
               <button v-if="practiceResult.months>=12 && urgent.length" @click="openRetreatLetter(urgent[0]!.id)">先看要事 · {{urgent[0]!.title}}</button>
               <div v-if="departedYears.length">
@@ -2026,6 +2036,8 @@ onUnmounted(() => {
               <button v-if="game.realm >= 2 && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal" :disabled="ui.busy || receiptExpanded" @click="shrine?.show()">
                 {{ !game.treasures.ascendant ? '灵宝 · 砚池山影' : game.realm === 3 && game.treasures.ascendant.won.length === 1 ? '通天灵宝 · 天外梭门' : '御使灵宝' }}
               </button>
+              <InnerSeal v-if="game.realm >= 2 && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal"
+                :game="game" :busy="ui.busy || receiptExpanded" @act="act" @sound="playSceneSound" />
               <ShadowPractice v-if="!cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal" :game="game" :busy="ui.busy || receiptExpanded" @act="act" />
               <button v-if="game.injury" :disabled="ui.busy || ui.running" @click="activity = 'rest'; openCultivationPane('chores')">伤势 {{ game.injury }} · 查看调养</button>
             </aside>
@@ -2341,6 +2353,7 @@ onUnmounted(() => {
           <button @click="openPanel('journal')" title="回看行程与往事（J）">见闻 <kbd>J</kbd></button>
           <button @click="openPanel('relationship')">人物关系</button>
         </SceneShortcuts>
+        <MountainCourt v-if="game.realm>=2 && game.social.gender==='male'" :game="game" :busy="ui.busy || ui.running || receiptExpanded" @act="act" @sound="playSceneSound" />
         <button v-if="!game.nascentJourney.ending.snapshot" @click="openPanel('correspondence')">传讯{{ importantLetters ? ` · 要事 ${importantLetters}` : unreadLetters ? ` · 未读 ${unreadLetters}` : '' }}</button>
         <button v-if="game.journey.branch !== 'none'" @click="openPanel('sect')">师门与委托</button>
         <button v-else-if="caravanAvailable" @click="openPanel('caravan')">药队委托</button>
@@ -2452,6 +2465,7 @@ onUnmounted(() => {
           v-else-if="dialog === 'inventory' && game"
           :initial-relic="inventoryRelic"
           :initial-proof="inventoryProof"
+          @array="returnToArray"
           :initial-pouch="inventoryPouch"
           :initial-equipment="inventoryEquipment"
           @shrine="shrine?.show()"

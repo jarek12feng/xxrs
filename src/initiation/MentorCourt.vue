@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { standing } from "../recognition/standing";
 import PlayerLine from "../presentation/dialogue/PlayerLine.vue";
 import { ref } from 'vue';
 import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
@@ -19,7 +20,7 @@ const halls = {
   <section class="mentor-court" :aria-label="halls[game.journey.branch].name + '场景'">
     <div class="court-floor">
       <img class="court-background" :src="halls[game.journey.branch].image" alt="" />
-      <h2>{{ game.journey.branch === 'none' ? '' : '听松宗 · ' }}{{ halls[game.journey.branch].name }}</h2>
+      <h2>{{ game.journey.branch === 'none' ? '' : '听松宗 · ' }}{{ halls[game.journey.branch].name }}<template v-if="game.social.gender==='male' && game.realm>=2"> · {{ standing(game).title }}归山</template></h2>
       <CharacterSprite class="disciple" :character="heroArt(game)" :facing="1" :label="game.name" />
       <button class="mentor" type="button" :aria-label="speaker" @click="greeting?.reopen()">
         <img :class="{ herbalist: game.journey.branch === 'dan' }" :src="successor ? (game.journey.branch === 'dan' ? '/art/foundation-journey/healer-sister.webp' : '/art/foundation-journey/ferry-guard.webp') : halls[game.journey.branch].actor" :alt="speaker" />

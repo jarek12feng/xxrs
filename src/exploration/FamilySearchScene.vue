@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {luPresent} from "../timeline/cultivators";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { explorationError, places, type State, type Place, type Intent } from "../core";
 import type { ActionReceipt } from "../action-feedback";
@@ -60,7 +61,7 @@ function explore(approach?: "rescue" | "trace") {
           <img class="gatherer" src="/art/scene2d/family-gatherer-v1.webp" alt="采药人的脚被落石压住，药篓倒在身旁" />
           <img class="trail-notes" src="/art/items/manual-herb.webp" alt="雨水正漫过旧营地的笔记" />
         </template>
-        <img v-if="place === 'sea' && step === 2 && game.journey.encounters.sea?.aid === 'luchi'" class="keeper-son" :src="characterArt('luchi')" alt="在灯下收好亲笔信的陆迟" />
+        <img v-if="place === 'sea' && step === 2 && luPresent(game) && game.journey.encounters.sea?.aid === 'luchi'" class="keeper-son" :src="characterArt('luchi')" alt="在灯下收好亲笔信的陆迟" />
         <button v-if="opponent" type="button" class="blocking-traveler" :aria-label="'与' + scene.voice + '交谈'"
           :aria-expanded="challengeOpen" :disabled="!!battlefield" @click="challengeOpen = !challengeOpen">
           <img :src="opponent.kind === 'guardian' ? '/art/scene2d/shijiao-gardener-v1.webp' : characterArt('raider')" alt="" />

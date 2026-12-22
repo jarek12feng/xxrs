@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FieldPrize from "../scene2d/combat/FieldPrize.vue";
 import { encounter, isQiChoice, type Choice } from "../turning-point/encounter";
 import FieldSign from "../field-signs/FieldSign.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
@@ -331,6 +332,7 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
         <button :disabled="locked('valley:harvest')" @click="act('valley:harvest')">沿缝取草 <small>一合 · 承伤 {{ valleyExchange(game, 'valley:harvest').incoming }}</small></button>
         <button @click="tacticsOpen = true">查看战术与撤退</button>
       </div>
+      <FieldPrize v-if="q.duel" :game="game" />
       <CombatBar :opportunity="opportunity" @decide="decide" :auto-battle="autoBattle" :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="(familiar ? '旧招 · ' : '') + qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :last-exchange="firstSpring && (q.duel.turn || q.node === 3) ? q.last : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" :retreat-label="retreatLabel" @move="combatMove" @retreat="act('withdraw')">
         <template #forecast>
           <p v-if="heardAfterGuard(game)">听风 · 余音未散，本合可看清各招得失。</p>

@@ -1,3 +1,4 @@
+import { settleFieldPrize } from "../field-signs/field-prize";
 import { gatePlan, passGate } from "./pass-gate";
 import { commitChoice } from "../turning-point/encounter";
 import { adultAgeMonths } from "../hero-age";
@@ -136,6 +137,7 @@ export function runFoundationJourney(
     d.effect = action.move;
     if (turn.outcome === "win") {
       completeChallenge(s);
+      q.last = settleFieldPrize(input, s, p.correct) + q.last;
       if (reading) {
         q.last += reading;
         if (d.id === "rank2") q.board.last = q.last;

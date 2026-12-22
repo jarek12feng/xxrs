@@ -1,3 +1,7 @@
+import { warden,gateKeeper,warLine } from "../../timeline/council";
+import {earnedName} from "../../techniques/earned";
+import {vaultTurn} from "../../sect-return/reward";
+import { authority } from "../../sect-return/records";
 import { learnedCounter } from "../../field-signs/masters";
 import { flagBearer } from "./flag";
 import type { State } from "../../world";
@@ -52,7 +56,7 @@ export function opponent(s: State, field: Field) {
     const reserves = 5 - spoils(w).length;
     return {
       ...base,
-      name: "沈渡虚",
+      name: gateKeeper(s),
       art: masterArt,
       hp: 408 + reserves * 24 + strength + (feud ? 20 : 0),
       attack: 67 + reserves * 2,
@@ -68,8 +72,7 @@ export function opponent(s: State, field: Field) {
     (w.losses[field] ? 14 : 0);
   return {
     ...base,
-    name: ice ? "纪闻霜" : "顾沧遥",
-    art: ice ? "conclave/ji-wenshuang-v1" : "conclave/gu-cangyao-v1",
+    ...warden(s,ice),
     hp: 302 + guard + strength,
     attack: fort ? 68 : 62,
     pattern: ice ? frost : tide,
@@ -89,7 +92,7 @@ export function foe(s: State, field: Field, power = readiness(s, 1)) {
     base.pattern[b.turn % base.pattern.length]!,
     f.previous,
   );
-  return { ...base, pattern: [current.response], pressure: current };
+  return { ...base, pattern: [current.response], pressure: {...current,sign:warLine(s,current.sign)} };
 }
 export function warPosition(s: State) {
   const f = s.nascentJourney.war?.fight;
@@ -119,7 +122,7 @@ export function warTell(s: State, position = warPosition(s)) {
     (f.field === "he" && hasMirror(s) && t === 0
       ? "沉月台那面镜子已嵌进他的掌心。"
       : "") +
-    (t===0 && metAtCourt(s,f.field) ? "顾沧遥「会谷那回，你赢了我。今日堤后还有三百弟子。」" : "") +
+    (t===0 && metAtCourt(s,f.field) ? (enemy.name==="顾沧遥"?"顾沧遥「会谷那回，你赢了我。今日堤后还有三百弟子。」":"澄渊守阵使「前辈赢过顾祖师，今日请再破这一印！」") : "") +
     enemy.pressure!.sign +
     (t%3===2 && s.qiJourney.shadows?.seal?.best ? "第二道神念已分出，认准来势便能截击。" : "")
   );
@@ -156,6 +159,8 @@ export function warRound(s: State, move: Move, position = warPosition(s), art?: 
     if (hasMirror(s) && move === "discern")
       shift(8, -4, "你看见了镜背的暗线。");
   } else {
+    if (b.turn===0 && authority(s).defender) shift(0,-5,"听松弟子封住逆向灵脉。");
+    if (b.turn===0 && authority(s).raider) shift(7,0,"剑院夺下的印版映出阵隙。");
     if (field === "siege" && w.scout !== undefined && b.turn === 0)
       shift(0, -12, "青旗拨开了第一股暗潮。");
     if (w.side === "force") shift(8, 3, "强攻透阵，也要承受反冲。");
@@ -190,6 +195,7 @@ export function warRound(s: State, move: Move, position = warPosition(s), art?: 
     encounter,
     move,
     // Basic stances retain the original free war exchange.
+    imprint:vaultTurn(s,b.turn,f.previous??"none",move),
     effect: context?.previous ?? "none",
     useHerbs: !!context,
     art: art && context ? { id: art, context } : undefined,
@@ -198,5 +204,7 @@ export function warRound(s: State, move: Move, position = warPosition(s), art?: 
   if (!round) return null;
   const technique = art && context ? "「" + (round.exchange.opportunity ?? activeForm(context, art)?.name ?? combatArts[art].name) + "」" : "";
   const finish = round.outcome === "win" && move !== current!.response;
-  return { ...round, move, reaction: technique + (finish ? "" : oldSeal + (reaction?.note ?? "") + (split?.note ?? "")) };
+  const imprint=earnedName(round.exchange.note);
+  const order=b.turn===0&&field!=="he"?(authority(s).defender?"弟子封脉。":authority(s).raider?"剑院破阵。":""):"";
+  return { ...round, move, reaction: warLine(s,order+(imprint?"「"+imprint+"」":"")+technique + (finish ? "" : oldSeal + (reaction?.note ?? "") + (split?.note ?? ""))) };
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { companionHorizon } from "../timeline/retreat-years";
 import ArrayRetreat from "../progression/ArrayRetreat.vue";
 import RetreatShortcut from "../growth-continuity/RetreatShortcut.vue";
 import { computed } from "vue";
@@ -38,10 +39,12 @@ const exit = computed(() => {
   if (j.growth.cultivation === 2399 && j.fullWorks.phase === 3) return "出关 · 往工程现场归一";
   return "出关 · 查看天门与工程";
 });
+const oldFriend = computed(() => companionHorizon(props.game, next.value.plan?.batchMonths ?? 0));
 </script>
 
 <template>
   <div class="resume-retreat">
+      <p v-if="oldFriend" class="life-warning">{{ oldFriend }}</p>
     <p v-if="next.plan">
       若再修 {{ formatLifeMonths(next.plan.batchMonths) }}，届时约 {{ formatLifeMonths(next.plan.exitAge).replace("年","岁") }}，余寿 {{ formatLifeMonths(next.plan.remainingAtExit) }}。{{
         next.reason

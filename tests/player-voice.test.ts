@@ -1,3 +1,4 @@
+import { wenTitle, jiTitle } from "../src/recognition/mentors";
 import { expect, it } from "vitest";
 import { createCultivator } from "../tools/cultivator-fixture";
 import {
@@ -139,4 +140,28 @@ it("送还旧缆后，阿满教打活结和用药汁浸缆仍可分开", () => {
   expect(pilotReply(s)).toContain("草药");
   s.lizhao.pilot = "knot";
   expect(pilotReply(s)).toContain("教教我");
+});
+
+it("记名师承按入门次序区分本师与同门长辈，散修称前辈", () => {
+  const s = hero();
+  for (const [branch, wen, ji] of [
+    ["dan", "师父", "季师伯"],
+    ["jian", "温师叔", "师父"],
+    ["none", "温前辈", "季前辈"],
+  ] as const) {
+    s.journey.branch = branch;
+    s.month = firstRosterEnds - 1;
+    for (const realm of [0, 1, 2, 3] as const) {
+      s.realm = realm;
+      expect(wenTitle(s)).toBe(wen);
+      expect(jiTitle(s)).toBe(ji);
+      if (branch !== "none") expect(playerSalutation(s)).toContain("师父");
+    }
+    s.foundationJourney.sides.snow = { step: 3, outcome: "public" };
+    expect(sideReply(s, "snow")).toContain(ji);
+    s.foundationJourney.sides.snow.outcome = "protect";
+    expect(sideReply(s, "snow")).toContain(wen);
+    s.month = firstRosterEnds;
+    expect(sideReply(s, "snow")).not.toContain(wen + "，");
+  }
 });

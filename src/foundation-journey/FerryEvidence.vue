@@ -9,7 +9,7 @@ const records = [
 </script>
 <template>
   <section class="ferry-evidence" aria-label="渡口凭据">
-    <p v-if="game.foundationJourney.ferryOutcome === 'break'">原簿被水冲散。郁青晾干了副联，救济凭证可用来补上洇开的字。</p>
+    <p v-if="game.foundationJourney.ferryOutcome === 'break'">原簿被水冲散。药队晾干了副联，救济凭证可用来补上洇开的字。</p>
     <p v-else>渡客把缴清药债的凭单压在碗底。送信人的存根就搁在隔壁桌上，纸角已被江风掀卷。</p>
     <dl v-if="game.foundationJourney.evidence.length" aria-label="已核实的凭据">
       <template v-for="record in records" :key="record.id">

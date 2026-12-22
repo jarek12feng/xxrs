@@ -1,3 +1,5 @@
+import {firstRosterEnds} from "./timeline/first-roster";
+import { yuArchive } from "./timeline/cultivators";
 import {warReview} from "./nascent-journey/war/news";
 import {relation as fourthRelation} from "./nascent-journey/fourth/consequence";
 import {fateLetterId} from "./conclave/old-debt/fate";
@@ -77,7 +79,7 @@ export function lifeReview(s: State) {
   else if (s.adventure.mist.stage !== "dormant")
     unfinished.push("雾海来信仍有未完的追寻；归灯尚未点亮。");
   if (s.journey.maps.sea === 3)
-    records.push(s.journey.encounters.sea?.aid === "luchi"
+    records.push(s.month>=firstRosterEnds?"陆家的旧信匣里收着守灯人的亲笔。写信那年，他仍在雾海守灯。":s.journey.encounters.sea?.aid === "luchi"
       ? "陆迟在孤灯认出父亲，亲手把父亲的信交给母亲。父亲仍在雾海守灯。"
       : "陆迟父亲的亲笔信已经送回陆家，他仍在雾海守灯。");
   if (s.social.arena.wins)
@@ -95,7 +97,7 @@ export function lifeReview(s: State) {
     );
   if (q.sister === "reunited")
     records.push(
-      "郁青与郁晚舟当面重逢，她还在侧院照料伤者，姐弟约好继续通信。",
+      yuArchive(s)?"无名渡查清了郁家的假讣帖。那时郁晚舟还在侧院照料伤者。":"郁青与郁晚舟在侧院当面重逢。矮凳挪到了弟弟脚边。",
     );
   if (q.bond === "covenant") records.push("你与知己在窗下交换信物，结为道侣。");
   if (q.reunion)

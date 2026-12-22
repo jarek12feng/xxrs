@@ -1,3 +1,6 @@
+import {vaultTurn} from "../sect-return/reward";
+import { earnedTurn } from "../techniques/earned";
+import { sealExchange } from "../secret-pact/inner-seal";
 import { lineageTurn } from "./lineage-turn";
 export { chainWindow } from "./chain";
 import { chainChoices, chainHint, isChainArt } from "./chain";
@@ -84,8 +87,11 @@ export type TacticalContext = Omit<ActionContext, "profile"> & {
 export function tacticalPreview(s: State, context: TacticalContext) {
   const { encounter: e, battle: d, move } = context;
   const correct = correctResponse(e, d.turn, move);
+  const seal = d.combatScale && sealExchange(s, d.turn, correct);
   return previewAction({
     ...context,
+    imprint: d.combatScale ? vaultTurn(s,d.turn,context.effect,move) ?? earnedTurn(s,d.turn,context.effect,move,correct) : context.imprint,
+    adjustments: seal ? [...(context.adjustments ?? []), seal] : context.adjustments,
     counterplay: (!d.combatScale && !context.counterplay?.fixedUnits) || (e.realm !== undefined && e.realm < s.realm) ||
       (d.enemyScale !== undefined && d.combatScale !== undefined && d.enemyScale < d.combatScale)
       ? undefined : context.counterplay,

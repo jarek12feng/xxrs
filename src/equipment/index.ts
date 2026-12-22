@@ -1,5 +1,5 @@
 /** Public equipment interface. Pure TypeScript. */
-export { equipmentControl, controlCosts, artifactReady, controlDescription, focusedControlDescription } from "./control";
+export { artifactIds, artifactPairs, equipmentControl, controlCosts, artifactReady, controlDescription, focusedControlDescription } from "./control";
 export {
   relics,
   treasures,

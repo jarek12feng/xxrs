@@ -534,22 +534,22 @@ it("在古渡回过信后，再点同一条托信记录也会当场翻给玩家�
   }
   app.mount(host);
   try {
-    expect(host.querySelector('button.scene-actor[data-hotspot="lu-post"] img')?.getAttribute("src")).toBe("/art/characters/luchi.webp");
+    expect(host.querySelector('button.scene-actor[data-hotspot="lu-post"] img')?.getAttribute("src")).toBe("/art/characters/market-steward.webp");
     const beforeTalk = state.value;
     await click('[data-hotspot="lu-post"]');
-    expect(host.querySelector('.npc-speech')?.textContent).toContain("我把信读了好几遍");
+    expect(host.querySelector('.npc-speech')?.textContent).toContain("裁信刀");
     expect(state.value).toBe(beforeTalk);
     await click('[data-journey-action="readLuPost"]');
-    expect(host.querySelector(".witness-readout")?.textContent).toContain("陆迟把驿簿翻平");
+    expect(host.querySelector(".witness-readout")?.textContent).toContain("取出旧信和转寄单");
     await click('[data-journey-action="answerLuPost"]');
     expect(host.querySelector('[data-hotspot="lu-post"]')?.getAttribute("aria-description")).toBe("托信已记");
-    expect(host.querySelector(".journey-receipt")?.textContent).toContain("这回我亲自捎给她");
+    expect(host.querySelector(".journey-receipt")?.textContent).toContain("只请他转给能收到的人");
     for (let read = 0; read < 2; read++) {
       await click('[data-hotspot="lu-post"]');
       expect(host.querySelector('[data-journey-action="answerLuPost"]')).toBeNull();
       expect(host.querySelector('[data-journey-action="closeLuPost"]')).toBeNull();
-      await click('[data-journey-action="readLuPost"]', "请陆迟翻到回话的那一页");
-      expect(host.querySelector(".witness-readout")?.textContent).toContain("你托的那页，记在这儿");
+      await click('[data-journey-action="readLuPost"]', "请掌簿人核对托信记录");
+      expect(host.querySelector(".witness-readout")?.textContent).toContain("您托的回话就在这儿");
     }
     state.value = { ...state.value, month: state.value.month + 13 };
     await nextTick();
@@ -609,7 +609,7 @@ it("船首残刃可拔起和按回，重载沿用保存的刃身与岸灯状态"
   }
 });
 
-it("同郁青说话不改档，两次翻阅同一张来签都有现场答复", async () => {
+it("同掌尺人说话不改档，两次翻阅同一张来签都有现场答复", async () => {
   const state = shallowRef(migrateSave(atRuler));
   const host = document.body.appendChild(document.createElement("div"));
   let serial = 0;
@@ -627,7 +627,7 @@ it("同郁青说话不改档，两次翻阅同一张来签都有现场答复", a
       const before = state.value;
       host.querySelector<HTMLButtonElement>('[data-hotspot="yu-scale"]')!.click();
       await nextTick();
-      expect(host.querySelector(".npc-speech")?.textContent).toContain("我姐真给我来信了");
+      expect(host.querySelector(".npc-speech")?.textContent).toContain("您翻过的那张签");
       expect(state.value).toBe(before);
       host.querySelector<HTMLButtonElement>('[data-journey-action="readYuRuler"]')!.click();
       await nextTick();

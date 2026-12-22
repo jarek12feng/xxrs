@@ -106,7 +106,7 @@ it("母亲的口信与守灯人的亲笔按重访时日区分。迟到时保留�
   expect(luchiView(s).whereabouts).toContain("旧址");
 });
 
-it("药庄按筑基实记交接，郁青按重逢当月领尺，会谷讲席有独立换班日", () => {
+it("药庄按筑基实记交接，郁青交尺后不重新当值，会谷讲席有独立换班日", () => {
   const s = at(2399);
   s.adventure.road.met = true;
   s.adventure.road.map = true;
@@ -119,7 +119,7 @@ it("药庄按筑基实记交接，郁青按重逢当月领尺，会谷讲席有�
   s.foundationJourney.sides.estate.step = 2;
   s.conclave.introduced = true;
   expect(row(s, "许芦")?.trace).toContain("徒弟");
-  expect(row(s, "郁青")?.status).toContain("最后一月");
+  expect(row(s, "郁青")?.status).toContain("交班");
   expect(row(s, "沈观微")?.status).toContain("会谷");
   s.month++;
   for (const name of ["郁青", "阙明棠", "许芦", "沈观微"])

@@ -1,3 +1,5 @@
+import { draw } from "../src/combat";
+import { crownArt, earnedArts, crownPool } from "../src/techniques/earned";
 import { withoutChronicle } from './legacy-world';
 import { actionReceipt } from '../src/action-feedback';
 import { tournamentMove } from "../tools/conclave-tournament-policy";
@@ -151,6 +153,19 @@ describe("循环诸宗大比", () => {
           expect(feedback?.spotlight).toBe(true);
           expect(feedback?.milestone?.kind).toBe(round === 2 ? 'champion' : undefined);
           if (round === 2) {
+            for (const [i, seed] of [1,7000,13000].entries()) {
+              const before = { ...previous, seed };
+              const after = act(before, action);
+              const art = earnedArts[crownPool[i]!];
+              expect(after.seed).toBe(draw(seed).seed);
+              expect(crownArt(after)).toEqual(art);
+              expect(after.conclave.last).toContain(art.name);
+              expect(crownArt(migrateSave(after))).toEqual(art);
+              expect(crownArt(act(before, action))).toEqual(art);
+              const left = act(after,{kind:"leave"});
+              expect(left.seed).toBe(after.seed);
+              expect(crownArt(left)).toEqual(art);
+            }
             expect(feedback?.milestone?.hero).toContain('golden-idle');
             expect(feedback?.milestone?.title).toContain('第3届');
             expect(feedback?.milestone?.championship).toEqual({winner: s.name, venue: 'conclave'});

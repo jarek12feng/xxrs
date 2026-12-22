@@ -31,6 +31,7 @@ const contractError = computed(() => initiationError(props.game, 'entry:contract
       <template v-if="hasCultivationKit(game)">先前已领过入道行装，此次只在门册上署名。</template>
       <template v-else>{{ contract ? '立约后不立宗籍，可领' : '拜师后可领' }}粗制储物袋、下品灵石{{ reward.stones }}枚，另选一册基础功法。<template v-if="reward.herbs">温蘅代存的灵草 {{ reward.herbs }} 株一并交还。</template></template>
     </p>
+    <small v-if="game.social.gender==='male' && (contract || n.admission==='pledged') && !hasCultivationKit(game)">引荐纸角有一行蝇头小字。『温执事的印要朝里折，别蹭花了。我替你重磨了三回墨呢。——桑月』</small>
     <div class="conversation-actions">
       <template v-if="rehearsing">
         <button :disabled="busy" @click="emit('act',{type:'qiJourney',action:'entry:careful'})">把左绳绕过石桩</button>

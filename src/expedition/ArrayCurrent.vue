@@ -22,6 +22,7 @@ watch(() => props.approach, approach => {
       <img v-if="approach" :src="`/art/items/${arrayApproaches[approach].relic}.webp`" alt="" />
     </div>
     <figcaption v-if="approach">{{ arrayApproaches[approach].result }}
+      <p class="imprint">{{ approach === "sever" ? "断纹 · 筑基再战阵心，第二合用追风连剑，可截下傀儡的重砸。" : "回槽 · 筑基再战阵心，第二合用灵瓶回流，可借水势反伤傀儡。" }}</p>
       <p class="rubbing">药签背面粘着半幅拓纸。迎光一照，墨字透了出来。「{{ arrayApproaches[approach].fragment }}」</p>
     </figcaption>
     <figcaption v-else>主涌沿石缝聚起，拍得第二级石阶发响。另一股灵流贴着草根折回，药签就压在浅槽口。</figcaption>
@@ -29,6 +30,7 @@ watch(() => props.approach, approach => {
 </template>
 
 <style scoped>
+.imprint {color:#abeedb;margin:.3em 0}
 .array-current figcaption > p.rubbing { margin:.4rem 0 0; padding:.4rem .7rem; background:#e9dab8; color:#483721; border-left:3px double #8a653a; font-family: "Songti SC",serif; }
 .array-current { margin: 0 0 .6rem; }
 .array-current figcaption { margin-top: .35rem; line-height: 1.55; }

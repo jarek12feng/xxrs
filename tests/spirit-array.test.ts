@@ -102,3 +102,16 @@ it("金丹根基降低整关开支，剑意同时提高阵速与阵费", () => {
   expect(sharp.cost).toBeGreaterThan(dull.cost);
   expect(sharp.bonus).toBeGreaterThan(dull.bonus);
 });
+
+import { arrayReserve } from "../src/progression/array-reserve";
+it("两关阵费按已有灵石抵扣，筹款不能跨预留日或透支余寿", () => {
+  const s = migrateSave(nascent);
+  const q = arrayRetreat(s, "long");
+  const months = Math.min(q.full.duration * 2, q.full.monthsToTarget!);
+  s.stones = months * q.cost - 10 * q.wage;
+  const plan = () => arrayReserve(s, arrayRetreat(s, "long"));
+  expect(plan()).toEqual({ work: 10, months, balance: 0 });
+  expect(arrayReserve(s, arrayRetreat(s, "long"), months + 9)).toBeUndefined();
+  s.limit = s.age + months + 10;
+  expect(plan()).toBeUndefined();
+});

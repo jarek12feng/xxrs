@@ -1,3 +1,4 @@
+import { yuArchive } from "../timeline/cultivators";
 import { adultAgeMonths } from "../hero-age";
 import { yuCartMemory } from "../expedition/cart-history";
 import { estateChangedHands, inheritedDecision, nextEstate } from "./estate-shift";
@@ -16,6 +17,7 @@ export function advancePlot(s: State, a: JourneyAction) {
     shen = s.social.gender === "male",
     /** These teaching receipts quote battle bonuses, which settle in realm units. */
     unit = activeCombatScale(s);
+  const late=yuArchive(s);
   switch (a.kind) {
     case "revisit":
       revisit(s, a.side);
@@ -47,12 +49,17 @@ export function advancePlot(s: State, a: JourneyAction) {
     }
     case "sister":
       q.sister = "promised";
+      if(late){q.last="守案药师从旧尺袋里抽出一张讣帖。纸角折了两回，背面是郁青的笔迹。「我姐从不把自己的舟字写成这样。」";return;}
       q.last =
         "郁青将讣帖摊开，写着三年前的日子，纸上却还有新药的气味。“我认得她写的药签。这几个字……不像。”他抹平折角，请你探沉井时留意侧院的消息，自己去渡头找送信人。";
       return;
     case "reuniteSister":
       q.sister = "reunited";
       if(s.realm===3 && s.nascentSoul.ability==="done") (s.nascentJourney.people??={}).sisterReunitedAt=s.month;
+      if(late){
+        q.last="你把郁青的渡尺横在两封旧信上。一封写着「初三，阿姐忌日」，纸角折了两回。另一封里夹着同年初七的药案，朱印正是郁晚舟。「阿青，别再往废驿跑了。来侧院，矮凳给你留着。」两封信背面都盖着「扣存」。";
+        return;
+      }
       q.last =
         "你走进侧院，一个女子正背对着门替伤者换药。郁青在门口站了半晌：“姐。”郁晚舟的手一顿，把药布系好才回头：“阿青？”他把讣帖搁在案上。郁晚舟看了两眼：“我在废驿照料伤员，托渡头捎过信。你一封也没收到？”郁青低头看着案上：“我只等来了这个。”她把矮凳挪到他脚边。他坐下，双手捧住她递来的水。" +
         (yuCartMemory(s) ? "他把水搁下，从案下拖出一张凳子，朝你拍了拍。“坐啊，给你留着的。”" : "") +
@@ -63,17 +70,18 @@ export function advancePlot(s: State, a: JourneyAction) {
     case "evidence":
       q.evidence.push(a.evidence);
       q.last = {
-        paper:
+        paper:late?"你把讣帖和邮递存根举到窗前，纸上的水纹合成了一尾鱼。渡头开始用这批纸时，离讣帖上的日子已过了三年。":
           "送信人认得封口的针孔，取来今年的邮递存根。你将讣帖贴在灯前，新药纸透出的水纹也与存根相同。郁青盯着那个三年前的日期：“为什么今年才做一张旧讣帖？”送信人摇头，只记得信是从渡口收的。",
         registry:
           "一个渡客将还清药债的凭据摊在桌上，离渡申请却连盖三次“缓行”。祝庭伸手要收，渡客按住纸角：“你上回说，付清就能走。”你把两张纸对在一起。祝庭改口说船期未定，窗外却正有人登船。",
         control: q.ferryOutcome === "break"
-          ? "副联上有一行被河水洇开了。郁青取来当日的救济凭证，入库数目正好补上缺字。你将两张纸并封，记明原簿已损，复核时须看这两份。"
+          ? "副联上有一行被河水洇开了。掌簿人取来当日的救济凭证，入库数目正好补上缺字。你将两张纸并封，记明原簿已损，复核时须看这两份。"
           : "古院石刻只教人导流行功，通向名籍房的铜线却压在新灰下面。你循线找到被扣的信，又将维护副簿与救济凭证相对：补药已入库，却被祝庭转记到了私账。你抄好副本，封住接线处，留下能复查的原样。",
       }[a.evidence];
       return;
     case "consent":
       q.consent = true;
+      if(late){q.last="你揭开郁晚舟留下的封签。「可署我名。病家的姓名、住处，请替我遮去。」守案药师取来一条窄纸。你按住纸条，只拓下她准许公示的几行。";return;}
       q.last =
         "郁晚舟将自己的证言推过来，却按住病人的那一页：“我的名字可以写。他们住哪里，先别传出去。”郁青想替旁人一并答应，她摇了摇头，挨个走到床前询问。你留下遮去姓名住处的副本，将原页封好。";
       return;
@@ -83,6 +91,14 @@ export function advancePlot(s: State, a: JourneyAction) {
       q.ferryOutcome = a.outcome;
       if (a.outcome === "break")
         q.evidence = q.evidence.filter((x) => x !== "control");
+      if(late){
+        q.last={
+          open:"你将旧讣帖钉在渡牌上，旁边是遮去病家姓名的证言。两堂各签收一份。执卫卸下拦船的禁牌，头一条船载着背药筐的老人离岸。",
+          escort:"你横身拦在石阶前，药队把愿走的渡客接上船。两封旧信留在侧院，案底还在。",
+          break:"铜线一断，禁光熄灭。众人踩着水冲出门去。原簿已湿透，守案药师抢出维护副联，压在船板上晾着。"
+        }[a.outcome];
+        return;
+      }
       q.last =
         {
           open: previous === "break"

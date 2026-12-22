@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { standing } from "../recognition/standing";
 import { canKeepSeal, sealPrice, sealResult, sealYears, sealTarget } from "../turning-point/borrow";
 import GearPower from "../feedback/GearPower.vue";
 import { computed } from "vue";
@@ -52,6 +53,7 @@ const emit = defineEmits<{ act: [intent: Intent]; open: [panel: "skills" | "inve
       <HeroPortrait :gender="game.social.gender" :realm="game.realm" :age="game.age" />
       <div>
         <strong>{{ game.name }}</strong> {{ hasCultivationKit(game) ? realmStageLabel(game) : '药乡来客' }} · {{ aptitudes[game.aptitude].name }} · 少时所长「{{ origins[game.path].name }}」
+        <div v-if="game.social.gender==='male' && hasCultivationKit(game)">{{ standing(game).status }}</div>
         <CultivationStatus v-if="hasCultivationKit(game)" :game="game" />
       </div>
       <div class="lifetime">

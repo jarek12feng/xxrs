@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import {vaultNote,vaultPrize} from "../sect-return/reward";
+import { prizeArts, prizeHint } from "./earned";
+import { combatUnit } from "../combat";
 import { computed, ref } from "vue";
 import { trainingError, type State, type Intent } from "../core";
 import { formatStones } from "../economy";
@@ -10,6 +13,7 @@ import TechniqueCard from "./TechniqueCard.vue";
 const props = defineProps<{ game: State; locked: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const selected = ref<Technique | undefined>(props.game.companionship.stage === "trial" ? "guard" : undefined);
+const earned = computed(() => prizeArts(props.game));
 const slots = computed(() => (["main", "support"] as const).map(slot => ({
   label: slot === "main" ? "主修" : "辅修",
   id: props.game.journey[slot],
@@ -28,6 +32,11 @@ const current = computed(() => selected.value ?? known.value[0]?.id ?? unlearned
 
 <template>
   <section class="manuals">
+    <p v-if="vaultPrize(game)">缄山秘藏 · {{ vaultNote(game) }}</p>
+    <details v-if="earned.length"><summary>实战功诀 · {{ earned.map(a=>a.name).join('、') }}</summary>
+      <p>已融入招式，不占主辅修位。以下为本境界战的加成，仍受威压与招式下限影响。</p>
+      <p v-for="art in earned" :key="art.name">{{prizeHint(art,combatUnit(game.realm))}}</p>
+    </details>
     <div class="manual-slots" role="group" aria-label="当前主辅修">
       <button v-for="slot in slots" :key="slot.label" :disabled="!slot.id"
         :aria-pressed="!!slot.id && slot.id === current" @click="slot.id && (selected = slot.id)">

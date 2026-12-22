@@ -61,7 +61,7 @@ const revisitMemories = computed(() => foundationRevisitMemories(props.game));
     <details><summary>人物消息与旧约<template v-if="game.story.stage === 'waiting' && game.month < game.story.deadline"> · 第 {{ game.story.deadline }} 月回渡口赴约</template></summary>
       <p v-if="sister">{{ sister }}</p>
       <p v-if="game.journey.maps.sea < 3">陆迟家书：可选寻亲，可在地图的「道友寻亲」继续。</p>
-      <p v-else>陆迟家书已送达；父亲仍在守引航阵，尚未团聚。</p>
+      <p v-else>陆家已收到亲笔信。写信那年，陆迟的父亲仍在守引航阵。</p>
       <p v-if="game.story.stage === 'resolved'">青石之约已有结局。</p>
       <p v-else-if="game.story.stage !== 'unmet'">开府约在第 {{ game.story.deadline }} 月。当前进展可查看陆迟往事。</p>
       <button @click="emit('open','npc')">查看陆迟往事</button>

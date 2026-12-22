@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { chronicleActionError, pearRecord } from "../proof-chronicle/rules";
+import { firstAnswer } from "../qi-journey/first-answer";
+import { homeYears } from "../proof-chronicle/home-years";
 import { mayEndow, witnesses, witnessMove } from "./gate-witness";
 import { suAttire } from "../presentation/su-attire";
 import SeasonAir from "../world-revisits/SeasonAir.vue";
@@ -61,11 +64,15 @@ import JourneyWorld from "./JourneyWorld.vue";
 import WitnessField from "./WitnessField.vue";
 
 const props = withDefaults(defineProps<{ game: State; busy?: boolean }>(), { busy: false });
-const emit = defineEmits<{ act: [intent: {type:"nascentJourney"; action:NascentJourneyAction}]; cultivate: []; sea: []; outcomeHold: [active: boolean] }>();
+const emit = defineEmits<{ act: [intent: {type:"nascentJourney"; action:NascentJourneyAction}]; record: [intent: {type:"proofChronicle"; action:{kind:"pear"; choice:"pearKnot"|"pearBook"}}]; cultivate: []; sea: []; outcomeHold: [active: boolean] }>();
 const j = computed(() => props.game.nascentJourney);
 const view = computed(() => nascentJourneyView(props.game));
 const location = computed(() => j.value.location);
 const selected = ref("");
+const pear = computed(() => pearRecord(props.game));
+const canMeasure = computed(() => location.value === "orchard" && !chronicleActionError(props.game, {kind:"pear",choice:"pearBook"}));
+const thread = ref<"loose" | "wrapped" | "tight">("loose");
+watch([selected, location], () => { thread.value = "loose"; });
 const field=ref<OldSite>();
 const endingOpen = ref(false);
 const atSnowPass = ref(false);
@@ -296,6 +303,10 @@ const landmarks = computed(() => {
   const points = nearForge.value && location.value === "furnace" ? forgePoints : placePoints[location.value];
   const f = j.value.furnace;
   const situated = surveyMouths(points).map(trialGauge).map(returnPoint).filter(p => p.id !== "que-forge" || f.turned).map(p => {
+    if (p.id === "root" && (canMeasure.value || pear.value)) return {
+      ...p, foot:{x:49,y:80}, label: pear.value ? "老梨树 · 旧尺结" : "老梨树 · 取青线量树",
+      reading: pear.value ? "量树那年，离乡已有" + Math.floor(pear.value.month / 12) + "载。" : "老树靠水的一面，树皮被一代代攀树的孩子磨得发亮。",
+    };
     if (p.id === "dispatch") return dispatchPoint(p);
     if (p.id === "prow" && j.value.boat.blade && !j.value.boat.lifted)
       return { ...p, reading: "残刃嵌回船骨上的旧痕。近岸与对岸的渡灯都亮着，船工又撑起了篙。" };
@@ -499,9 +510,12 @@ watch(() => j.value.note, note => {
     <template #prop-hearing><img class="court-token" :src="location==='ferry'?'/art/items/family-letter.webp':'/art/items/spirit-lantern.webp'" alt=""></template>
     <template #world>
       <SeasonAir v-if="!away && location === 'estate'" :month="game.month" />
-      <JourneyWorld :game="game" :casting="casting" :airborne="airborne" :near-forge="nearForge" :at-quay="atQuay" :position="position" :moving="moving" :frame="frame" :facing="facing">
+      <JourneyWorld :measuring="selected==='root' && thread!=='loose' && !pear" :game="game" :casting="casting" :airborne="airborne" :near-forge="nearForge" :at-quay="atQuay" :position="position" :moving="moving" :frame="frame" :facing="facing">
         <WitnessField v-if="witness?.witness" :game="game" :kind="witness.witness" :foot="witness.foot" :attending="chosen === witness"/>
       </JourneyWorld>
+      <svg v-if="selected==='root' && thread!=='loose' && !pear" viewBox="0 0 100 100" preserveAspectRatio="none" class="pear-thread" aria-hidden="true">
+        <path :d="thread==='tight' ? 'M53 67 L56 55 Q61 57 64 62 L53 67' : 'M53 67 Q52 62 56 55 Q65 67 64 62 Q61 79 53 67'" />
+      </svg>
       <ValleyCurrent v-if="valleyCast.frame.value && location==='valley'" :cast="valleyCast.frame.value"/>
       <div v-if="landmarks.some(p=>p.id==='su-inner')" class="station-mouths" aria-hidden="true">
         <i class="near-mouth" :class="{oily:innerMouth(j)}"/><i class="outer-mouth" :class="{oily:!innerMouth(j)}"/>
@@ -527,7 +541,29 @@ watch(() => j.value.note, note => {
       <p v-if="j.note">{{j.note}}</p>
       <p>元婴修为 {{j.growth.cultivation}} · 此段可积至 {{nascentCap(j.growth.cultivation)}}。</p>
     </template>
-    <p v-if="chosen?.id === 'que-gate' && chosen.kind === 'person'">{{ chosen.status }}</p>
+    <section v-if="chosen?.id==='root' && (canMeasure || pear)" class="pear-measure">
+      <template v-if="pear">
+        <p>{{ pear.fact === 'pearKnot' ? '尺结穿过药囊上绣歪的「禾」字。' : '管谱人翻到阿禾那页，吹了吹新墨。' }}</p>
+        <p>“阿禾，一丈二尺。两个人牵着手，才刚刚够。”</p>
+      </template>
+      <template v-else>
+        <p v-if="thread==='loose'">{{ game.qiJourney.narrative.motive === 'world' ? firstAnswer("world", "ferry") : "药囊的青线擦过树皮，恰好勾在当年攀树的凹处。" }}</p>
+        <p v-if="thread==='loose'">{{ homeYears(game).now }}</p>
+        <button v-if="thread==='loose'" :disabled="busy" @click="thread='wrapped'">解开药囊青线，绕过老树</button>
+        <template v-else-if="thread==='wrapped'">
+          <p>一头还垂在地上。指尖一松，青线便顺着树皮往下滑。</p>
+          <button :disabled="busy" @click="thread='tight'">按住线头，收紧量尺</button>
+        </template>
+        <template v-else>
+          <p>青线绷直。两端相合处，恰在一丈二尺。</p>
+          <button v-for="choice in (['pearKnot','pearBook'] as const)" :key="choice" :disabled="busy"
+            @click="emit('record',{type:'proofChronicle', action:{kind:'pear',choice}})">
+            {{ choice === 'pearKnot' ? '打个尺结，缝回药囊' : '向管谱人借笔，写在阿禾名旁' }}
+          </button>
+        </template>
+      </template>
+    </section>
+    <p v-if="chosen?.id === 'que-gate'  && chosen.kind === 'person'">{{ chosen.status }}</p>
     <p v-if="chosen?.id==='gate-skiff'" class="tide-reading">{{j.gate.ridgeSkiff==='drifting' ? ridgeSkiffTell(j) : ridgeSkiffRecord(j)}}</p>
     <p v-if="chosen && ['gate-bank','gate-boat','old-evac','old-needle','old-controls','old-hull','old-drill'].includes(chosen.id) && oldSiteRecord(j)" class="tide-reading">{{oldSiteRecord(j)}}</p>
     <p v-if="chosen?.id==='pass-stone'" class="tide-reading">{{snowPassTracks(game.expedition)}}</p>
@@ -559,6 +595,13 @@ watch(() => j.value.note, note => {
 </template>
 
 <style scoped>
+.pear-thread {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pear-thread path {fill:none;stroke:#70ffdc;stroke-width:.54;filter:drop-shadow(0 1px 1px #091919);stroke-dasharray:48;animation:wrap-tree .72s both}
+@keyframes wrap-tree {from {stroke-dashoffset:48}}
+@media(prefers-reduced-motion:reduce){.pear-thread path{animation:none}}
+.pear-measure {border-block:1px solid #c0ac745e;padding:.45em 0;margin-bottom:.8em}
+.pear-measure p {line-height:1.55;color:#ebd7a0;margin:.35em 0}
+.pear-measure button {margin:.22em 0}
 .trial-staff {display:block;width:8px;height:36px;border:1px solid #493d2d;border-radius:2px;background:repeating-linear-gradient(to top,#74634b 0 2px,#cfb78a 2px 8px);box-shadow:1px 2px 2px #29332c85;transform:rotate(3deg)}
 .pass-marker {display:block;width:27px;height:42px;box-sizing:border-box;padding:4px 5px 2px;border:2px solid #707369;border-radius:35% 28% 6% 13%;background:linear-gradient(110deg,#c1bfab,#838b7c);box-shadow:2px 3px 3px #191d1b66;color:#474c42;font:13px/1.1 serif;writing-mode:vertical-rl}
 .quay-workbench {display:block;position:relative;width:48px;height:20px;border-top:6px solid #aa8155;border-radius:3px 2px;box-shadow:inset 0 3px #593e29;background:linear-gradient(82deg,transparent 12%,#73533d 13% 19%,transparent 20% 79%,#624632 80% 86%,transparent 87%);filter:drop-shadow(1px 2px 2px #271e15aa)}
