@@ -39,7 +39,7 @@ export function createActionPlayer(scene: Phaser.Scene, options: {
       if(frame.index===2) extra=scene.time.delayedCall(frame.durationMs*.6,()=>{
         if(!disposed)frameAt(7,width*.36,height*.80,true);
       });
-    } else if(frame.sequence==='medicine') {
+    } else if(frame.sequence==='medicine' && options.sceneKey !== 'ferry') {
       const pose = frame.phase === 'seal' ? 2 : frame.phase === 'gather' ? 0 : 1;
       frameAt(pose,width*.34,height*.78);
       if(frame.phase==='seal') extra=scene.time.delayedCall(frame.durationMs*.6,()=>{
@@ -50,7 +50,7 @@ export function createActionPlayer(scene: Phaser.Scene, options: {
       if(scene.textures.exists('hero-action')) options.hero?.setTexture('hero-action');
     }
   }
-  const timeline=createActionSequence({initial:options.initial,reduced:options.reduced,
+  const timeline=createActionSequence({quay:options.sceneKey==="ferry",initial:options.initial,reduced:options.reduced,
     schedule:(delay,callback)=>scene.time.delayedCall(delay,callback),cancel:timer=>timer.remove(false),
     onFrame:show,onEnd:(sequence,reason)=>clear(sequence,reason)});
   return {

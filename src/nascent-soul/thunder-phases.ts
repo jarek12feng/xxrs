@@ -8,7 +8,7 @@ export function phaseSignal(b: ThunderBattle) {
   const waves = [
     [
       {name:'青霆压身',tell:'青雷贴着石台下沉，护阵泄流槽逐渐亮起。',hint:'护体可减轻持续雷压；辨势能为下一合卸力作准备，直接抢攻会迎上正面雷流。',responses:['guard','discern']},
-      {name:'泄流回冲',tell:'地脉将上一道雷流推回，雷根短暂暴露。',hint:'此前守住身形，可趁雷根暴露反击；也能继续辨流，准备承接下一道雷。',responses:['strike','discern']},
+      {name:'泄流回冲',tell:'地脉将上一道雷流推回，雷根短暂暴露。',hint:'此前守住身形，可趁雷根暴露反击；首次辨流也可准备承接下一道雷。',responses:['strike','discern']},
       {name:'雷根重落',tell:'雷根落回台心，石槽中的余电仍未散去。',hint:'可守住护体，也可出手拆雷；若前一手已察明雷路，再守会更稳。',responses:['guard','strike']},
     ],
     [
@@ -26,8 +26,13 @@ export function phaseSignal(b: ThunderBattle) {
   return {...result,responses:result.responses as Move[]};
 }
 
+// A new wave always has a fresh path, even when the last wave ended on a read.
+export function staleReading(b: ThunderBattle | null | undefined) {
+  return b?.kind === "tribulation" && b.ruleset === 3 && b.turn > 0 && b.effect === "discern" && (b.wave !== 1 || !phaseSignal(b).responses.includes("discern"));
+}
 export function thunderPhaseContact(b: ThunderBattle, move: Move, correct: boolean) {
   const stage=b.turn%3;
+  if (move === "discern" && staleReading(b)) return "雷光沿旧痕绕了一圈，雷壁只剥落了一层薄壳。";
   if (!correct) return [
     ["雷根还沉在台心。你迎上去时，整道青霆压在锋前，泄流槽还没接住它。", "雷根露在石槽外，你却把护光拢回身前；回冲过去，雷根又没入台心。", "雷根已经压回台心，你的神念还停在石槽余电上。青雷沿槽口回扑。"],
     ["你劈向识海里那道紫光，石台上一点响也没有。雷声倒从眉心折了回来。", move==='strike' ? "你追着最亮的紫影出手，锋下却落空。石台上那道白光已擦过你身侧。" : "白雷已经把石台照亮，你的神念却还陷在前一道紫影里。", "两路紫光散开，你只追住一道。另一道已沿心脉回到眉心。"],
@@ -67,6 +72,10 @@ export function phaseAdjustments(b: ThunderBattle, move: Move): CombatAdjustment
 export function balanceThunderExchange(b: ThunderBattle, move: Move, blade: boolean, result: {correct:boolean;damage:number;incoming:number;note:string}) {
   if(b.ruleset !== 3) return result;
   const next={...result}, unit=b.combatScale ?? 1;
+  if (move === "discern" && staleReading(b)) {
+    next.damage = Math.max(1,Math.floor(next.damage / unit * (next.correct && b.turn === 1 ? .35 : .1))) * unit;
+    next.note += "雷路已明，连续辨势只能削去少量雷势。趁隙破雷，或沿旧痕护体卸力。";
+  }
   if(move==='guard' && b.effect==='guard') {
     next.damage=Math.max(1,Math.floor(next.damage/unit*0.3))*unit;
     next.note+='连续固守只挡住来雷，难以拆开雷壁：本合削雷降至三成；可辨势或蓄势反击。';

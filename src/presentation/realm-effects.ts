@@ -23,6 +23,7 @@ export function stormSound(image: string, incoming: Move) {
   return "storm-wyrm";
 }
 export const realmEffects = new Set([
+  "false-pivot", "years-return", "lamp-snap", "bamboo-answer", "old-thunder", "leaf-crush", "mist-lift", "linen-knot",
   "gate-awake", "gate-edge", "gate-flow", "gate-pulse", "gate-answer",
   ...workEffects, ...Object.values(serviceEffects), ...Object.values(responses).flat(),
   "ward-link", "array-turn", "boat-home", "thunder-seal", "storm-wyrm", "cloud-glint", "cloud-split", "bronze-crack",

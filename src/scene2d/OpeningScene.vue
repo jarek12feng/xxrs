@@ -5,6 +5,7 @@ import FieldSign from "../field-signs/FieldSign.vue";
 import ForestClueLayer from "./ForestClueLayer.vue";
 import FerryBasket from "./FerryBasket.vue";
 import FerryExchange from "./FerryExchange.vue";
+import { quaySounds } from "./action-sequence";
 import MedicineStove from "./MedicineStove.vue";
 import ShrineLetter from "./ShrineLetter.vue";
 import WoodenArrow from "../presentation/WoodenArrow.vue";
@@ -149,6 +150,12 @@ const firstMeetingLines = computed(() => props.game.adventure.result === ferryRe
 const notesOpen = ref(false);
 const walking = ref(false);
 const performance = ref("");
+const leafCue = computed(() => scene.value.key === "ferry" ? quaySounds[performance.value] : undefined);
+watch(leafCue, (cue, prior) => {
+  if (prior) emit("stopSound", prior);
+  if (cue) emit("sound", cue);
+});
+onBeforeUnmount(() => { if (leafCue.value) emit("stopSound", leafCue.value); });
 const preparingMedicine = computed(() => !!performance.value && scene.value.key === "apothecary" && props.game.adventure.method === "medicine");
 const resultOpen = ref(false);
 const target = computed(() =>
@@ -641,7 +648,12 @@ function act(action: AdventureAction) {
         </template>
       </component>
     </div>
-    <MedicineStove v-if="preparingMedicine" :step="performance" />
+    <div v-if="leafCue" class="leaf-craft" :data-cut="leafCue">
+      <div class="leaf-shot" :key="leafCue" aria-hidden="true"><i/><i/><i/></div>
+      <span role="status">{{ performance }}</span>
+      <button @click="stage?.skipPerformance?.()">跳过演出</button>
+    </div>
+    <MedicineStove v-else-if="preparingMedicine" :step="performance" />
     <div v-else-if="performance && target?.id === 'ward' && game.adventure.method === 'ward'" class="bell-caption" role="status" :style="bellLayout?.caption">{{ performance }}</div>
     <div v-else-if="performance" class="performance-caption" role="status"><span>{{performance}}</span><button @click="stage?.skipPerformance?.()">跳过演出</button></div>
     <header v-if="!rescueVisible" class="scene-heading">
@@ -669,6 +681,9 @@ function act(action: AdventureAction) {
       <p v-if="scene.shrineResult" class="shrine-result" role="status">{{ scene.shrineResult }}</p>
       <p>{{ scene.lead }}</p>
       <p v-if="lead">{{ lead }}</p>
+      <details v-if="scene.key==='forest'"><summary>再想想来路</summary>
+        {{ game.path==="wood" ? "靠近鞋印闻一闻。叶香从哪边飘来？" : "凑近鞋印，听听脚下的回声。" }}
+      </details>
     </aside>
     <DialoguePanel ref="fieldDialogue" as="aside" :key="target?.id" :content="spokenLines" v-if="!rescueVisible && !performance && speechOnly && target"
       class="speech-bubble npc-speech" :style="bubbleStyle" :data-tail-side="bubbleStyle?.['--bubble-side']" aria-label="人物对白">
@@ -1413,4 +1428,24 @@ button:disabled {
   .arrival-revealed [data-object="basket"] { animation:arrival-clue-in .22s ease-out both; }
   @keyframes arrival-clue-in { from { opacity:0; } to { opacity:1; } }
 }
+</style>
+
+<style scoped>
+.leaf-craft {position:absolute;z-index:20;bottom:10%;left:7%;right:7%;color:#ffefbf;background:#101e1df5;border-block:1px solid #ae9264;box-shadow:0 6px 35px #090f13a3;text-align:center;line-height:3;letter-spacing:.15em}
+.leaf-craft button {position:absolute;bottom:5px;right:10px;border:1px solid #ac986f;color:#e8dfc6;background:transparent;padding:6px 12px;line-height:1.4}
+.leaf-shot {position:relative;aspect-ratio:4.65;background:url("/art/initiation/ferry-herbs.webp") center 1% / 100% 310%;overflow:hidden}
+[data-cut="mist-lift"] .leaf-shot {background-position:center 50%}
+[data-cut="linen-knot"] .leaf-shot {background-position:center 99%}
+@media(prefers-reduced-motion:no-preference){
+ .leaf-shot {animation:emerge .22s ease-out}
+ .leaf-shot i {position:absolute;top:52%;left:52.6%;width:6px;height:9px;border-radius:50%;background:#f4fea0;box-shadow:0 0 9px #dae957;animation:dew .55s ease-in both}
+ .leaf-shot i+i {animation-delay:.23s}
+ .leaf-shot i:last-child {animation-delay:.43s}
+ [data-cut="mist-lift"] i {width:4px;height:4px;background:#e5feff;box-shadow:-8px 12px 6px #fffeb2,16px 5px 2px #eef8ff,2px -9px 3px #78eacc;animation-name:scatter;left:43%;top:66%}
+ [data-cut="linen-knot"] i {display:none}
+ @keyframes emerge {from{opacity:.42}}
+ @keyframes dew {0%{opacity:0}35%{opacity:.9}100%{opacity:0;translate:0 85px}}
+ @keyframes scatter {from{opacity:0} 40%{opacity:1} to{opacity:0;translate:82px -48px}}
+}
+.scene-objective details {pointer-events:auto;cursor:pointer;font-size:.9em}
 </style>

@@ -185,7 +185,7 @@ export function openingScene(a: Adventure, path?: State["path"], game?: State) {
         ),
       );
       lead = "雾里传来铃声。枝头有红绳，泥里有两枚脚印。" +
-        (path ? "察看脚印，可" + origins[path].trail + "。" : "");
+        (path === "wood" ? "一缕叶香从低处飘来。" : path ? "脚底也传来一声轻响。" : "");
       break;
     case "shrine":
     case "home":
@@ -369,6 +369,6 @@ export function rescuePreviewText(s: State, action: AdventureAction): string {
     : method === "ward" ? "护体 +" + rescueBoost + "。" : "";
   const clue = rescueWay(s);
   const benefit = clue && clue.method === method ? "，" + clue.benefit : "";
-  return edge + rescueLimit + " 合内破阵，可重试" +
+  return edge + (!s.qiJourney.traces?.includes("mortar") ? "辨清阵流后截断最后一道残纹，可从守祠者身上学到伏肩劲。" : "") + rescueLimit + " 合内破阵，可重试" +
     (method === "none" ? "" : "，归来" + rescueGrowth(s, method).text + benefit) + "。";
 }

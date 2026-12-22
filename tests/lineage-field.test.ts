@@ -1,5 +1,8 @@
 import { it, expect } from 'vitest';
 import { createGame, dispatch, migrateSave, validState, type Intent, type State } from '../src/core';
+import { roadMemories } from "../src/nascent-journey/road-memories";
+import { actionReceipt } from "../src/action-feedback";
+import { teachingGreeting } from "../src/golden-story/teaching";
 import { actionSound } from '../src/action-sound';
 import sword from '../docs/verification/lifetime-1222/blade127.json';
 import spring from '../docs/verification/two-paths-1222/spring277.json';
@@ -15,6 +18,27 @@ for (const [form,route,initial,sound] of paths) it(form+" 在会谷用本门功�
   let s:State=initial;
   let serial=0, casts=0;
   function act(c:Intent) {
+    if(s.outerSea.duel?.depth===2 && !s.outerSea.duel.turn) {
+      const press=(from:State,i:number)=>dispatch(from,{type:"outerSea",action:{kind:"move",move:"discern"},id:"loop"+i});
+      const first=press(s,1), second=press(first,2);
+      expect(second.outerSea.duel).toBeTruthy();
+      expect(actionSound(first,second,{type:"outerSea",action:{kind:"move",move:"discern"}})).toBe("false-pivot");
+      const safe=dispatch(second,{type:"outerSea",action:{kind:"withdraw"},id:"escape"});
+      expect(safe.outerSea).toMatchObject({location:"ferry",cleared:1,prepared:true,duel:null});
+      expect(safe.injury).toBe(s.injury);
+      expect(validState(safe)).toBe(true);
+      let risky=second;
+      for(let j=3;j<=16 && risky.outerSea.duel;j++) risky=press(risky,j);
+      expect(risky.outerSea.cleared).toBe(1);
+    }
+    const b=s.nascentSoul.thunder.battle;
+    if(b?.kind==="tribulation" && !b.turn && !b.wave && !b.effect){
+      let spam=s;
+      for(let i=0;i<40 && spam.nascentSoul.thunder.battle;i++)
+        spam=dispatch(spam,{type:"nascentSoul",action:{kind:"thunderMove",move:"discern",useHerbs:true},id:"repeat"+i});
+      expect(spam.nascentSoul.thunder.battle).toBeFalsy();
+      expect(spam.nascentSoul.thunder.cleared).toBe(false);
+    }
     const n=dispatch(s,{...c,id:"trial"+serial++});
     expect(n).not.toBe(s);
     if(c.type==="nascentJourney"){
@@ -24,6 +48,11 @@ for (const [form,route,initial,sound] of paths) it(form+" 在会谷用本门功�
         if(e.rounds.length===1 && e.snapshot?.breach) expect(actionSound(s,n,c)).toBe(form==="blade"?"gate-edge":"gate-flow");
         if(e.rounds.length===2 && e.snapshot?.guardPulse) expect(actionSound(s,n,c)).toBe("gate-pulse");
       }
+    }
+    if(c.type==="goldenStory" && c.action.kind==="practice" && n.goldenStory.teachings.length>s.goldenStory.teachings.length) {
+      expect(actionReceipt(s,n,c)?.sceneLocal).toBe(true);
+      const source=s.goldenStory.practice!.source;
+      expect(teachingGreeting(n,source,n.goldenStory.teachingPracticeResults.at(-1))).not.toEqual(teachingGreeting(n,source));
     }
     if(c.type==="goldenStory" && c.action.kind==="practice" && c.action.move.includes("-cast-")){
       expect(actionSound(s,n,c)).toBe(sound);
@@ -35,16 +64,24 @@ for (const [form,route,initial,sound] of paths) it(form+" 在会谷用本门功�
     } else s=n;
   }
   for(const c of route as Intent[]){
-    if(c.type==="goldenStory" && c.action.kind==="practice" && /^(method-|ground-)/.test(c.action.move)) continue;
+    if(c.type==="goldenStory" && c.action.kind==="practice" && /^(method-|ground-|pill)/.test(c.action.move)) continue;
     act(c);
     if(c.type!=="goldenStory"||c.action.kind!=="ask")continue;
     const topic=c.action.topic;
-    if(topic!=="ground" && topic!=="method")continue;
+    if(topic==="spirit")continue;
     function tryMove(move:TeachingMove){act({type:'goldenStory',action:{kind:'practice',move}})}
     const cast=`${topic}-cast-${form}` as TeachingMove;
     const premature=()=>dispatch(s,{type:'goldenStory',action:{kind:'practice',move:cast},id:"blocked"});
     expect(premature()).toBe(s);
-    if(topic==="method"){
+    if(topic==="pill"){
+      tryMove("pillWarm");tryMove("pillVent");tryMove("pillCollect");
+      expect(premature()).toBe(s);
+      tryMove(form==="spring"?"pillHold":"pillWarm");
+      if(form==="breath") tryMove("pillVent");
+      tryMove(cast);
+      if(form==="breath") tryMove("pillVent");
+      tryMove("pillCollect");
+    }else if(topic==="method"){
       tryMove("method-right");tryMove("method-release");
       tryMove(form==="spring"?"method-left":"method-right");
       if(form==='spring'){
@@ -62,7 +99,10 @@ for (const [form,route,initial,sound] of paths) it(form+" 在会谷用本门功�
     }
     expect(s.goldenStory.teachings).toContain(topic);
   }
-  expect(casts).toBe(2);
+  expect(casts).toBe(3);
+  const pages=roadMemories(s);
+  expect(pages.at(-1)?.title).toBe(({blade:"半枚铜齿",spring:"抽芽的担架",breath:"船帮上两声回响"})[form]);
+  expect(roadMemories(migrateSave(s))).toEqual(pages);
   expect(s.nascentJourney.ending.outcome).toBe(({blade:"ascend",spring:"stay",breath:"teach"})[form]);
   expect(validState(s)).toBe(true);
 });

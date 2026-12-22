@@ -1,3 +1,4 @@
+import { chooseThunderMove } from "../tools/nascent-thunder-policy";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { nascentQuote, type NascentAction } from "../src/nascent-soul/rules";
@@ -18,9 +19,9 @@ function start(s: State) {
   expect(n.nascentSoul.thunder.battle?.kind).toBe("tribulation");
   return migrateSave(JSON.parse(JSON.stringify(n)));
 }
-function finish(s: State, move: "guard" | "strike" | "discern") {
+function finish(s: State, move: "guard" | "strike" | "discern" | "forecast") {
   for (let i = 0; i < 36 && s.nascentSoul.thunder.battle; i++)
-    s = take(s, {kind: "thunderMove", move});
+    s = take(s, {kind: "thunderMove", move:move==="forecast" ? chooseThunderMove(s) : move});
   expect(s.nascentSoul.thunder.battle).toBeNull();
   return s;
 }
@@ -90,7 +91,7 @@ it("主动撤回、十二合退劫和换法试雷均保留寿契，顺利结婴�
   expect(practice.nascentSoul.thunder.battle?.kind).toBe("practice");
   practice.nascentSoul.thunder.battle!.hp = 1;
   expect(activeLifeWard(take(practice, {kind:"thunderMove",move:"strike"}))).toBe(true);
-  const won = finish(n, "discern");
+  const won = finish(n, "forecast");
   expect(won.realm).toBe(3);
   expect(won.limit).toBe(paid.limit+6000);
   for (const result of [take(n, {kind:"withdraw"}), finish(n, "guard"), won]) {

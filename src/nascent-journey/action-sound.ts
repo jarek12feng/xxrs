@@ -14,6 +14,8 @@ export function nascentJourneySound(before: State, after: State, action: Nascent
   if(action.kind==="teachLampWatch") return "ward-link";
   if(action.kind==="readJiWatch") return "manuscript-fold";
   if(!from.oldSites?.bank && to.oldSites?.bank==="both" && to.oldSites.ward) return "boat-home";
+  if(!from.oldSites?.bank && to.oldSites?.bank==="dark") return "lamp-snap";
+  if(action.kind==="landByVoice") return "bamboo-answer";
   if(isWar(action.kind)){
     if (isWarTurn(action.kind)) {
       if (to.war?.fight) return warTurns[action.kind];

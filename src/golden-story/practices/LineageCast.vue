@@ -7,7 +7,7 @@ const props = defineProps<{game:State; busy:boolean}>();
 defineEmits<{move:[string]}>();
 const cast = computed(() => {
   const field = props.game.goldenStory.practice?.material;
-  return field && field.topic !== "pill" && lineageCast(props.game, field);
+  return field && lineageCast(props.game, field);
 });
 </script>
 

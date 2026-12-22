@@ -25,7 +25,7 @@ const farOut = computed(() => g.value.opened && props.j.fullWorks.phase < 3 && !
       <i></i><i></i><i></i><span>{{scene.farName}}</span>
     </div>
     <div v-if="g.opened && j.fullWorks.phase < 3" class="tributary" role="img" aria-label="第三处支汊由根底冒起白砂，江面未涨"><i></i><i></i><i></i></div>
-    <svg v-if="j.oldSites?.ward && !j.oldSites.bank && g.response==='none'" class="bank-rope" viewBox="0 0 360 90" aria-label="岸工已在石阶上方架好副索">
+    <svg v-if="j.oldSites?.ward && (g.response==='none' || (j.oldSites.bank==='both' && j.fullWorks.phase<3))" class="bank-rope" :class="{taut:j.oldSites.bank==='both'}" viewBox="0 0 360 90" aria-label="岸工已在石阶上方架好副索">
       <path d="M4 12 Q160 70 355 13" stroke="#653e24" stroke-width="5" fill="none"/>
       <path d="M4 12 Q160 70 355 13" stroke="#ffe19e" stroke-dasharray="6 2" stroke-width="2" fill="none"/>
       <g v-for="(y,i) in [30,40,30]" :key="i" :transform="'translate('+(68+i*108)+' '+y+')'">
@@ -55,5 +55,13 @@ const farOut = computed(() => g.value.opened && props.j.fullWorks.phase < 3 && !
 <style scoped>
 .bank-rope{position:absolute;bottom:18%;left:7%;width:38%;filter:drop-shadow(0 1px 6px #e7ab59);pointer-events:none}
 
+@media(prefers-reduced-motion:no-preference){
+.bank-rope.taut{animation:haul 1.45s ease-out}
+.bank-rope.taut g{transform-box:fill-box;transform-origin:50% 0;animation:rock 1.8s ease-out}
+.bank-rope.taut g:nth-of-type(2){animation-delay:.09s}
+.bank-rope.taut g:nth-of-type(3){animation-delay:.18s}
+@keyframes haul{0%{translate:0 18%}30%{translate:0 -24%}60%{translate:0 6%}100%{translate:0}}
+@keyframes rock{0%{rotate:0deg}22%{rotate:24deg}52%{rotate:-12deg}78%{rotate:4deg}100%{rotate:0deg}}
+}
 .landing-lantern{position:absolute;left:25%;top:50%;height:13%;width:3px;background:#7d6244;transform:rotate(-8deg)}.landing-lantern.east{left:77%}.landing-lantern i{display:block;width:12px;height:15px;border:2px solid #8c6339;border-radius:45%;background:#ffe39f;box-shadow:0 0 18px 5px #ffcc8299}.landing-lantern.dark{transform:translateY(70%) rotate(69deg)}.landing-lantern.dark i{background:#58514c;box-shadow:none}.whole-needle{position:absolute;left:52%;top:62%;height:8%;width:4px;transform:rotate(20deg);background:repeating-linear-gradient(#e8c48a 0 18%,#6d5637 19% 23%)}
 </style>

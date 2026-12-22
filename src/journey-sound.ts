@@ -1,3 +1,6 @@
+import { stoneGuardResponse } from "./outer-sea/stone-guard";
+import { seaExpectedMove } from "./outer-sea/rules";
+import { staleReading } from "./nascent-soul/thunder-phases";
 import { isDuty } from "./qi-cultivation/duties";
 import { serviceSound } from "./presentation/realm-effects";
 import { currentOffice } from './recognition/rules';
@@ -165,6 +168,8 @@ export function journeySound(
         return "discovery";
       if (!a.guildChart && b.guildChart) return "discovery";
       if (b.cleared > a.cleared) return "victory";
+      if (a.duel?.depth===2 && b.duel && intent.action.kind==="move" && intent.action.move==="discern" &&
+        stoneGuardResponse(a.duel,seaExpectedMove(a.duel))?.blocked==="discern") return "false-pivot";
       if ((b.seal && !a.seal) || (b.manual && !a.manual)) return "inheritance";
       if ((b.attuned && !a.attuned) || b.method !== a.method) return "upgrade";
       if (
@@ -298,7 +303,8 @@ export function journeySound(
         b.thunder.last?.serial !== a.thunder.last?.serial &&
         b.thunder.last
       )
-        return b.thunder.last.outcome === "loss" ? "hurt" : intent.action.move;
+        return b.thunder.last.outcome === "loss" ? "hurt" :
+          intent.action.move === "discern" && staleReading(a.thunder.battle) ? "old-thunder" : intent.action.move;
       if (
         intent.action.kind === "trialMove" &&
         a.trial &&

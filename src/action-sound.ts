@@ -296,6 +296,8 @@ function defaultActionSound(
     )
       return effect as SoundCue;
   }
+  if (intent.type === "adventure" && intent.action === "packAtFerry")
+    return after.adventure.method === "guide" ? "ward-cord" : "cloth-lift";
   if (intent.type === "adventure" && before.adventure.rescue) {
     // The opening rescue is a real battle: it must not borrow the generic
     // exploration step. Leaving by choice is rest; a decided battle reports

@@ -6,7 +6,7 @@ import type { State } from "../core";
 import { characterArt, heroArt, heroBattlePose } from "../presentation/art";
 import TribulationWorld from "../scene2d/tribulation/TribulationWorld.vue";
 import type { TribulationPresentation } from "../scene2d/tribulation/presentation";
-import { phasedThunder } from "./thunder-phases";
+import { phasedThunder, staleReading } from "./thunder-phases";
 import {wickTell} from "../conclave/old-debt/wick-story";
 import { thunderArtName, thunderSignal, thunderWaves } from "./thunder";
 import { artImplement } from "../scene2d/combat/artifact-effects";
@@ -37,7 +37,9 @@ watch(() => props.game, (after, before) => {
   const image = tool && battleImplementImage(tool, before);
   landed.value = {
     serial: now.last.serial,
-    label: hasThunderShell(before) && after.fieldPractice?.golden?.spent
+    label: move === "discern" && staleReading(b) && !(activeLifeWard(before) && now.lifeWard?.spentAt !== undefined) && !(hasThunderShell(before) && after.fieldPractice?.golden?.spent)
+      ? "复辨旧痕 · 削雷减弱"
+      : hasThunderShell(before) && after.fieldPractice?.golden?.spent
       ? shellName(before)
       : activeLifeWard(before) && now.lifeWard?.spentAt !== undefined
         ? "寿契燃尽，保命退关"
@@ -71,7 +73,8 @@ const scene = computed<TribulationPresentation>(() => {
           form: phasedThunder(b) ? (["body", "mind", "unity"] as const)[b.wave] : undefined,
           turn: b.turn + 1,
           signal: thunderSignal(b).name,
-          tell: sealTell(props.game)+thunderSignal(b).tell+wickTell(props.game),
+          tell: sealTell(props.game)+thunderSignal(b).tell+wickTell(props.game)
+            +(staleReading(b) ? "雷路已明。可循痕护体，或趁隙破雷。" : ""),
           hp: b.hp,
           maxHp: b.maxHp,
           pressure: b.enemy,

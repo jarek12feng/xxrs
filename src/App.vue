@@ -1988,6 +1988,9 @@ onUnmounted(() => {
               <ReturnVisit v-if="practiceResult.activity === 'cultivate' && game.realm" :game="game" :months="practiceResult.months" :busy="ui.busy" />
               <p v-if="practiceResult.activity === 'cultivate' && !game.realm && !game.qiJourney.cultivation.middle && !game.pending">{{ breathSign(game, practiceResult.changes.find(c => c.label === '修为')?.before) }}</p>
               <div v-if="practiceResult.activity !== 'cultivate'" class="practice-again">
+                <ResumeRetreat v-if="practiceResult.activity==='work' && game.realm>=2 && plannedRetreatMonths"
+                  :game="game" :planned="plannedRetreatMonths" :busy="ui.busy" funding @act="act"
+                  @review="openCultivationPane('practice')" @leave="leaveCultivation" />
                 <button v-if="!actionError(game, practiceResult.activity)" :disabled="ui.busy"
                   @click="act({ type: 'advance', activity: practiceResult.activity, months: 1 })">
                   再{{ practiceResult.activity === "work" ? workName(game.realm) : practiceOutcomeNames[practiceResult.activity] }}一月

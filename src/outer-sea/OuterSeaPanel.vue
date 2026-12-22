@@ -380,6 +380,7 @@ const combatOptions = computed(() => {
     };
   });
 });
+const unsealed = computed(() => o.value.reward === "seal" ? "《澄息篇》" : "镇潮印");
 const retreatQuote = computed(() => seaQuote(props.game, { kind: 'withdraw' }));
 function move(id: string) {
   const row = combatOptions.value.find((row) => row.id === id);
@@ -588,7 +589,7 @@ watch(sceneHotspots, (objects) => {
       >
         <template #result><p v-if="seaExchangeReport?.lead" class="sea-contact" role="status">{{ seaExchangeReport.lead }}</p></template>
         <template v-if="o.duel.depth === 2" #preparation>
-          <p class="combat-retreat-note">主动撤离可保命，外府通路与行装保留，内府须从首合重打。</p>
+          <p class="combat-retreat-note">取回观潮记录可解封{{ unsealed }}。撤离后外府通路与行装保留，内府须从首合重打。</p>
         </template>
       </CombatBar>
     </template>
@@ -636,7 +637,10 @@ watch(sceneHotspots, (objects) => {
     <p v-if="selected === 'path' && o.location === 'ruins' && !o.cleared">石阶尽头就是外府门。镇潮石卫垂臂挡在门前，每回收势，阵眼才从石缝间透出光来。</p>
     <SluiceReading v-if="selected === 'sluice' && sluice" :reading="sluice" :busy="busy"
       :error="seaQuote(game, { kind: 'fight' }).error" @enter="send({ kind: 'fight', sluice: $event })" />
-    <InnerVaultRehearsal v-if="selected === 'path' && o.location === 'ruins' && o.cleared === 1 && !o.duel" :game="game" />
+    <template v-if="selected === 'path' && o.location === 'ruins' && o.cleared === 1 && !o.duel">
+      <p>潮起，旧枢纹倒转。取回观潮记录可解封{{ unsealed }}。</p>
+      <InnerVaultRehearsal :game="game" />
+    </template>
     <div v-if="selected === 'treasure'" class="treasures">
       <figure v-if="o.seal">
         <img src="/art/outer-sea/seal.webp" alt="镇潮印" />

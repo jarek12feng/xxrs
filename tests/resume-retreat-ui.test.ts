@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { createApp, h } from "vue";
+import { createApp, h, nextTick } from "vue";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, type Intent, type State } from "../src/core";
 import { mistCheckpoint } from "../tools/mist-checkpoint";
@@ -68,4 +68,35 @@ it("元婴十年续修后按余量缩短，婴元至 1199 停下，不替玩家�
   expect(s.month - start).toBeLessThan(120 * rounds);
   expect(s.nascentJourney.growth.cultivation).toBe(1199);
   expect(repeat(s, 120).commands).toEqual([]);
+});
+
+it("筹资和续修分开确认，重算可支付月份，按钮不替玩家连过年月", async () => {
+  let game = migrateSave(normal);
+  game.stones = 0;
+  const commands: Intent[] = [];
+  const render = (funding:boolean) => {
+    const host = document.createElement("div");
+    const app = createApp({
+      render: () => h(ResumeRetreat, { game, funding, planned: 600, busy: false, onAct: (i:Intent) => commands.push(i) }),
+    });
+    app.mount(host);
+    return { app, find:(name:string) => [...host.querySelectorAll("button")].find(b => b.textContent?.includes(name))! };
+  };
+  const first = render(false);
+  first.find("先镇守界隙").click();
+  await nextTick();
+  expect(commands).toHaveLength(0);
+  first.find("确认镇守界隙").click();
+  first.app.unmount();
+  expect(commands).toHaveLength(1);
+  expect(commands[0]).toMatchObject({ activity:"work" });
+  game = dispatch(game,{ ...commands[0]!, id:"finance" });
+  const second = render(true);
+  expect(commands).toHaveLength(1);
+  second.find("布阵续修").click();
+  second.app.unmount();
+  expect(commands[1]).toMatchObject({ activity:"cultivate", spiritArray:true });
+  const after = dispatch(game,{ ...commands[1]!, id:"funded" });
+  expect(after.month).toBeGreaterThan(game.month);
+  expect(after.stones).toBeGreaterThanOrEqual(0);
 });

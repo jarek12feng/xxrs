@@ -28,6 +28,7 @@ const {position,moving,frame,facing}=actor;
 const after=computed(()=>props.site==="shed"?["leaveSnakeSkin"]:props.site==="snow"?["rescueSnowBird","restOnPlatform"]:[]);
 const watched = computed(() => j.value.people?.memories?.includes("watch"));
 const canSend = computed(() => j.value.voyage.returned && j.value.growth.cultivation >= 1200 && !j.value.gate.opened);
+const bank = computed(() => j.value.oldSites?.bank);
 const points=computed(()=>[
   ...(props.site === "lamp" ? [{id:"night-watch",label:"值夜弟子",x:87,y:38,actions:watched.value ? ["teachLampWatch"] : ["readJiWatch"]}] : []),
   {id:"old-object",label:data.value.inspectLabel,x:shedLeft.value ? 12 : 37,y:shedLeft.value ? 58 : 63,actions:[fieldMove(props.site,"inspect")]},
@@ -39,11 +40,22 @@ const rows=computed(()=>nascentJourneyView(props.game).actions.filter(a=>points.
 const reading=computed(()=>{
  const r=read.value,d=data.value;
  if(selection.value==="night-watch"){
-   if(j.value.oldSites?.ward) return "值夜弟子抖开一张岸工送来的图，灯下一条细线刚好从担架上头穿过。「前辈，旧闸那头也用上了。」";
+   if(bank.value==="both") return j.value.oldSites?.ward
+     ? "弟子把一根湿绳摊在桩头。「岸工捎回来的。您看这块磨白的，担架从这儿过，灯还亮着。」"
+     : "弟子背着同门，侧身让过灯钩。「前辈，旧闸上您一步就护住了人和灯。我走到这儿，怎么还得换一回脚？」";
+   if(bank.value==="dark") return j.value.oldSites?.darkLanding
+     ? "弟子闭了眼，拿木剑在桩上笃笃敲了两声。「听见第二声再落脚。旧闸那夜，他们就是这样把人接回来的。」"
+     : "弟子把灯吹灭，扶住身边的同门。「听我报步。旧闸灯架断了，咱们也摸黑走一趟。」";
+   if(bank.value==="lamp") return "弟子解下腰带，把同门牢牢缚在背上。「旧闸的灯保住了，可伤员又挨了一道浪。今夜咱们带人过桩。」";
+   if(j.value.oldSites?.ward) return "弟子把绳结往肩后推了半掌。「旧闸来信，副索系好了。前辈，我再背师弟走一趟。」";
    if(!watched.value) return "值夜弟子捧着一册发黄的簿子。「前辈，换灯怎么还要记脚印？您替我看看？」";
    if(!r?.inspect || !r.measure) return "「这根桩上，剑痕怎么总偏半掌？我挂灯给您看，您瞧瞧我肩后。」";
    if(j.value.gate.opened) return "「山下说旧闸已经开过了。今夜轮我护送新来的师弟下山。」";
    return canSend.value ? "「前辈，岸工来借我们这副灯索，说是旧闸有一段石阶太窄。您能教我带人过一趟么？」" : "「等两岸试过船，我也想去旧闸守一回夜。到时候您再教我一趟，可好？」";
+ }
+ if(props.site==="snow" && selection.value==="old-trial") {
+   if(j.value.oldSites?.bird==="rescued") return "背风石后留下几根白翎。你踏上石阶，岭外应了一声清唳。";
+   if(j.value.oldSites?.bird==="rested") return "旧日那堆彩石旁添了几道新刻痕。又有药船在这里落过帆。";
  }
  if(!r)return d.opening;
  if(selection.value==="old-object"&&r.inspect)return d.inspection[r.side];
@@ -75,15 +87,15 @@ function perform(a:NascentJourneyAction["kind"]){
     <i class="left"/><i class="right"/><i class="mark"/><i class="glint"/>
     <img v-if="site==='ruler'" src="/art/review-fixes/survey-boat.webp" alt=""/>
    </div>
-   <div v-if="site==='lamp'" class="night-pupil" :class="{showing:watched}">
+   <div v-if="site==='lamp'" class="night-pupil" :class="{showing:watched, blackened:bank==='dark', raised:bank==='both'}">
      <img src="/art/hero-male/foundation-guard.webp" alt="值夜弟子"/>
-     <span v-if="read?.measure" class="low-lamp"></span>
+     <span v-if="read?.measure || bank" class="low-lamp"></span>
    </div>
    <WalkingActor :character="heroArt(game)" label="你" :position="position" :pose="read?.proved?'guard':'idle'" :moving="moving" :frame="frame" :facing="facing"/>
    <aside v-if="!selection&&receipt" class="field-note" role="status">{{receipt}}</aside>
   </template>
-  <p v-if="selection==='night-watch' && rows.some(row=>row.kind==='teachLampWatch')">合练一月，岸工照图架副索。到时你可先抢救伤员。</p>
-  <p v-if="selection!=='old-trial' || read?.proved || (!read?.inspect && !read?.measure && !trialReceipt)">{{reading}}</p>
+  <p v-if="selection==='night-watch' && rows.some(row=>row.kind==='teachLampWatch' && !row.error)">合练一月，岸工照图架副索。到时你可先抢救伤员。</p>
+  <p v-if="selection!=='old-trial' || (site==='snow' && j.oldSites?.bird) || read?.proved || (!read?.inspect && !read?.measure && !trialReceipt)">{{reading}}</p>
   <template v-if="selection==='old-trial' && !read?.proved">
     <p v-if="trialReceipt" class="trial-response" role="status">{{trialReceipt}}</p>
     <p v-if="read?.inspect">{{data.inspection[read.side]}}</p>
@@ -126,4 +138,9 @@ function perform(a:NascentJourneyAction["kind"]){
 .old-site-field { --story-inspector-max-height: max(240px, 60dvh); }
 .trial-choices { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:8px; }
 .trial-choices button { width:100%; height:100%; }
+</style>
+
+<style scoped>
+.night-pupil.blackened .low-lamp{filter:brightness(.45) saturate(.45) drop-shadow(0 2px 3px #15121388);animation:none}
+.night-pupil.raised .low-lamp{filter:drop-shadow(0 0 7px #ffd788) drop-shadow(0 0 14px #ffe4a2ba)}
 </style>

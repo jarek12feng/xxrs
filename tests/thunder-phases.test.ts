@@ -54,3 +54,17 @@ it('任何一重都可主动退劫；旧试雷不突然换规则，气势耗尽�
  const s=structuredClone(start);s.nascentSoul.thunder.battle!.hp=1;s.herbs=0;
  const n=dispatch(s,{id:'lethal-phase',type:'nascentSoul',action:{kind:'thunderMove',move:'strike',useHerbs:false}});expect(n.status).toBe('dead');
 });
+
+it("本重雷路重复辨势减效，换重后重新辨明，不影响旧式雷劫",()=>{
+  const s=structuredClone(start), b=s.nascentSoul.thunder.battle!;
+  b.ruleset=3;
+  b.turn=2;b.effect='discern';
+  const repeat=thunderExchange(s,'discern')!;
+  expect(repeat.note).toContain('雷路已明');
+  b.effect='guard';
+  expect(repeat.damage).toBeLessThan(thunderExchange(s,'discern')!.damage);
+  b.turn=0;b.effect='discern';
+  expect(thunderExchange(s,'discern')!.note).not.toContain('雷路已明');
+  b.turn=2;b.ruleset=2;
+  expect(thunderExchange(s,'discern')!.note).not.toContain('雷路已明');
+});
