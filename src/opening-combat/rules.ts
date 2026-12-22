@@ -1,3 +1,4 @@
+import { takeTrace, traceError } from "../qi-journey/traces";
 import { startBattle, executeBattleAction, type BattleState, type Move, type CombatArt } from '../combat';
 import { gameArtContext, gameArts, gameArtError, tacticalPreview } from '../combat/game';
 import type { State } from '../world';
@@ -48,6 +49,10 @@ export function rescueTurn(s:State,move:Move,art?:CombatArt){
   s.adventure.result=`${response}阵流 −${t.damage}，自身气势 −${t.incoming}${t.healing?`，回气 +${t.healing}`:''}。${t.exchange.note}`;
   if(t.outcome==='win'){
     s.adventure.rescue=null;s.adventure.step='home';
+    if (move === "strike" && d.effect === "discern" && !traceError(s, "mortar")) {
+      takeTrace(s,"mortar");
+      s.adventure.result += "灯灰震落，石刻上的人和守祠者同时沉肩。你跟着一沉，断门稳稳停住。你学会了伏肩劲。";
+    }
     s.adventure.result+='你稳住断门，与守祠妖修一同护着药工退到祠外。妖修从腕上解下一截湿绳。你伸手一摸，绳尾也朝里收，和渡口的药篓一个打法。';
   } else if(t.outcome==='loss'){
     s.adventure.rescue=null;

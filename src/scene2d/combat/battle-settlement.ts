@@ -1,3 +1,4 @@
+import { rescueGrowth } from "../../opening-combat/preparation";
 import { flagResult } from "../../arena/escort-flag";
 import { computed, inject, type InjectionKey, type Ref } from 'vue';
 import type { ActionReceipt } from '../../action-feedback';
@@ -16,8 +17,15 @@ export function settlementReceipt(field: SettlementField, receipt: ActionReceipt
     if (before[key] !== after[key]) changes.push({ label, before: before[key], after: after[key], good: key === 'injury' ? after[key] < before[key] : after[key] > before[key] });
   }
   const { tone } = receipt;
+  let unlocks = receipt.unlocks;
   let { title, next } = receipt;
   if (field === 'rescue') {
+    if (tone === "success") {
+      const method = after.adventure.method;
+      const learned = after.qiJourney.traces?.includes("mortar") && !before.qiJourney.traces?.includes("mortar");
+      unlocks = [...(unlocks ?? []), ...(learned ? ["亲悟伏肩劲 · 可借扑势反震"] : []),
+        method !== "none" ? "处置药圃归来后，"+rescueGrowth(after,method).text : "守祠者把篓绳交到了你手中"];
+    }
     title = tone === 'success' ? '药工脱险' : tone === 'neutral' ? '沿绳撤回' : '营救受阻';
     next = tone === 'success' ? '走到药工身边，看看石阶旁的成株如何处置。' :
       tone === 'warning' ? '可在祠门再试稳阵，也可循绳退回药庐。' : '回药庐调整救援手法，准备好再入山。';
@@ -49,7 +57,7 @@ export function settlementReceipt(field: SettlementField, receipt: ActionReceipt
     const herbs = used > 0 ? `用草 −${used} · ` : '';
     breakdown = `灵石　${stones}报酬 +${escort.reward}　／　灵草　${herbs}报酬 +${expeditionHerbReward}`;
   }
-  return { ...receipt, title, next, changes, breakdown, contribution, months: after.month - before.month,
+  return { ...receipt, title, next, unlocks, changes, breakdown, contribution, months: after.month - before.month,
     gainsLabel: (resumed ? '本场得失 · 续战后' : '本场得失') + (breakdown ? ' · 净收支' : '') };
 }
 

@@ -27,6 +27,7 @@ export interface ActionFrame {
 export type ActionEndReason = PlaybackEnd;
 interface SequenceOptions<Timer> {
   initial: ActionSnapshot;
+  quay?: boolean;
   reduced: boolean | (() => boolean);
   /** Schedule asynchronously, returning a handle that cancel can release. */
   schedule: (delayMs: number, callback: () => void) => Timer;
@@ -35,6 +36,14 @@ interface SequenceOptions<Timer> {
   /** Restore the persisted final appearance; never dispatch a game command here. */
   onEnd: (sequence: ActionSequence, reason: ActionEndReason) => void;
 }
+const quayMedicine = [
+  ["grind", "揉开甜叶", 1100],
+  ["warm", "叶汁洗去青瘴", 1250],
+  ["seal", "系紧药包", 1250],
+] as const;
+export const quaySounds: Record<string, import("../sound-cues").SoundCue> = {
+  [quayMedicine[0][1]]:"leaf-crush", [quayMedicine[1][1]]:"mist-lift", [quayMedicine[2][1]]:"linen-knot",
+};
 const frames: Record<
   ActionSequence,
   readonly (readonly [ActionPhase, string, number])[]
@@ -94,7 +103,8 @@ export function createActionSequence<Timer>(options: SequenceOptions<Timer>) {
       player.stop('replaced');
       if (disposed) return;
       active = sequence;
-      player.play(frames[sequence].map(([phase, label, durationMs], index) => ({
+      const shots: typeof frames[ActionSequence] = options.quay && sequence === "medicine" ? quayMedicine : frames[sequence];
+      player.play(shots.map(([phase, label, durationMs], index) => ({
         durationMs, value: { sequence, phase, label, durationMs, index },
       })));
     },

@@ -39,11 +39,11 @@ function conventionalTrial(initial: State) {
   return s;
 }
 
-function continueThunder(s: State, move: "strike" | "guard" | "discern") {
+function continueThunder(s: State, move: "strike" | "guard" | "discern" | "alternate") {
   for (let i = 0; s.nascentSoul.thunder.battle && i < 36; i++) {
     const next = dispatch(s, {
       type: "nascentSoul",
-      action: { kind: "thunderMove", move },
+      action: { kind: "thunderMove", move: move==="alternate" ? (i%2 ? "strike" : "discern") : move },
       id: "pressure-" + i,
     });
     if (s === next || !validState(next)) throw Error("雷劫对照失败 " + i);
@@ -97,8 +97,8 @@ it.each([
           const ordinary = dispatch(control, cmd);
           if (main === "spring") {
             expect(ordinary.nascentSoul.thunder.battle?.hp).toBe(5800);
-            expect(continueThunder(ordinary, "discern")).toEqual([2, "dead"]);
-            expect(continueThunder(s, "discern")).toEqual([3, "alive"]);
+            expect(continueThunder(ordinary, "alternate")).toEqual([2, "dead"]);
+            expect(continueThunder(s, "alternate")).toEqual([3, "alive"]);
           } else if (main === "blade") {
             expect(ordinary.nascentSoul.thunder.battle?.enemy).toBe(15600);
             expect(continueThunder(ordinary, "strike")).toEqual([2, "dead"]);

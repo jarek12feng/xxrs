@@ -1,3 +1,4 @@
+import { lineageCast } from "../lineage";
 import type { State } from '../../../world';
 
 export interface PracticeState {
@@ -44,6 +45,11 @@ export function quote(s: State, move: string) {
   const next = valid(p?.material) ? { ...p.material } : fresh(p?.step ?? 0);
   const result = {error: '', herbs: 0, next, failed: false, passed: false, note: ''};
   const reject = (error: string) => ({ ...result, error });
+  if (p?.topic === "pill" && valid(p.material) && typeof move==="string" && move.startsWith("pill-cast-")) {
+    const cast = lineageCast(s,next);
+    if (cast && cast.move===move && cast.next.topic==="pill")
+      return {...result, error:cast.error, next:cast.next, herbs:cast.herbs, note:cast.note};
+  }
   if (!p || p.topic !== 'pill' || ![0, 1].includes(p.step) || !valid(p.material) || !choices.some(c => c.move === move)) return reject('当前没有这项分药操作');
   if (next.collected) return reject('清液已经收取');
   if (move === 'pillHerb') {
@@ -87,13 +93,13 @@ export function quote(s: State, move: string) {
   }
   return result;
 }
-export function view(p: {step: 0 | 1; material: unknown}) {
+export function view(p: {step: 0 | 1; material: unknown}, divided = true) {
   const v = valid(p.material) ? p.material : fresh(p.step);
   return {
     title: p.step === 0 ? '浮浊示范' : '双息相牵', visual: '主盏、旁盏与排浊侧孔',
     clue: p.step === 0 ? '留住清亮药息，分去浮浊。' : '分去浮浊，让青、金两股药息完整入瓶。',
-    status: [v.muddled ? '盏内混流 · 可免费合盏重调' : ({mixed: '浮浊沉在药液中', floating: '灰雾浮到侧孔边', clear: '浮浊已入废盏'})[v.haze],
-      p.step === 0 ? '单股药息留在主盏' : ({joined: '青金双息在主盏相牵', sidecup: '青息在旁盏 · 金息在主盏', dual: '分念各护双息 · 旁盏空置'})[v.breath], v.collected ? '清液已入瓶' : '清液尚未收取'],
+    status: [v.muddled ? '盏内混流 · 可免费合盏重调' : ({mixed: '浮浊沉在药液中', floating: '灰雾浮到侧孔边', clear: '盏中浮浊已去'})[v.haze],
+      p.step === 0 ? '单股药息留在主盏' : ({joined: '青金双息在主盏相牵', sidecup: '青息在旁盏 · 金息在主盏', dual: divided ? '分念各护双息 · 旁盏空置' : '双息分行 · 旁盏空置'})[v.breath], v.collected ? '清液已入瓶' : '清液尚未收取'],
   };
 }
 export const solution = (step: 0 | 1): string[] => step === 0 ? ['pillWarm', 'pillVent', 'pillCollect'] : ['pillHold', 'pillWarm', 'pillVent', 'pillCollect'];

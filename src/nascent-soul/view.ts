@@ -1,4 +1,5 @@
 import { sealPlan, sealStrike } from "./seal-art";
+import { staleReading } from "./thunder-phases";
 import { combatUnit, isChainArt, thunderMoves } from "../combat";
 import { injuryCost, mortalCombatRisk } from "../mortality";
 import { crossingView } from "./crossing";
@@ -48,7 +49,7 @@ export function nascentInteractions(s: State) {
       rows.push({
         object: "chamber",
         linked: !!id && name.includes(" · "),
-        label: (id && isChainArt(id) ? "接招·" : "") + name.replaceAll(" · ", "·") + (shell ? "·碎蜕 · " + shellName(s) : round?.exchange.lifeWard ? "·燃契" : "") + (round?.herbs ? " · 耗灵草" + round.herbs : ""),
+        label: (id && isChainArt(id) ? "接招·" : "") + name.replaceAll(" · ", "·") + (move==="discern" && staleReading(battle) ? "·旧痕减效" : "") + (shell ? "·碎蜕 · " + shellName(s) : round?.exchange.lifeWard ? "·燃契" : "") + (round?.herbs ? " · 耗灵草" + round.herbs : ""),
         action: { kind: "thunderMove", move, useHerbs: true, ...(id ? { art: id } : {}) },
         hint: shell ? [hint, thunderShellBenefit(s)].filter(Boolean).join(" ") : hint,
         warning, forecast: round,

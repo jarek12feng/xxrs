@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RoadMemories from "./RoadMemories.vue";
 import { publicChartsOnly } from "../ties/record";
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import type { State, Intent } from "../core";
@@ -296,6 +297,7 @@ watch(key,()=>{close();actor.reset(entrance.value);});
       <button v-if="selected==='su-desk' && !sceneRows.length" @click="choose('ending-focus')">回到书案</button>
       <p v-if="!preview && ending.outcome==='none'" class="field-tell">{{trial.description}}</p>
       <p v-if="ending.outcome!=='none'" class="field-tell">{{legacy.description}}</p>
+      <RoadMemories v-if="stay" :key="stayReplay" :game="game" />
       <button v-if="stay" @click="close(); stayReplay++">重看少年这一幕</button>
       <component v-if="sceneRows.length" :is="preview && !reflecting && selected!=='su-desk' ? EndingPreview : 'div'" v-bind="preview && !reflecting && selected!=='su-desk' ? { game } : undefined">
         <div class="ending-options" :class="{ 'knock-options': preview && !atHome, 'trial-options': !preview && ending.outcome==='none', 'recipient-options': choosingRecipient, 'pact-replies': selected==='su-desk' }">

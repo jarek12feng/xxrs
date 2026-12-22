@@ -100,3 +100,15 @@ it.each([
   expect(retreat.qiJourney.trial).toBeNull();
   expect(trial(retreat,"retry").qiJourney.trialProgress).toBe(1);
 });
+
+it("渡口揉叶不点火，辨真流后截纹学会伏肩劲，读档不重复授艺",()=>{
+  const atForest = act(act(act(start("wood","insightful"),"packAtFerry"),"depart"),"depart");
+  const gate = act(atForest,"findPass");
+  const fight = act(gate,"confront");
+  const last = act(act(fight,"guard"),"discern");
+  const home = act(last,"strike");
+  expect(home.adventure.step).toBe("home");
+  expect(home.qiJourney.traces).toContain("mortar");
+  expect(act(home,"strike")).toBe(home);
+  expect(act(gate,"challenge").qiJourney.traces ?? []).not.toContain("mortar");
+});

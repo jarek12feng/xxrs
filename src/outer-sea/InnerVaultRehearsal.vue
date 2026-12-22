@@ -25,7 +25,7 @@ async function tryChoice(next: "guard" | "strike" | "withdraw") {
 
 <template>
   <p class="inner-vault-warning">
-    内府气势耗尽会陨落。现在沿回渡石道离开需 {{ returnMonths }} 月；战中可在出招前撤回。
+    气势归零即陨落，同合破阵也一样。现在离开需 {{ returnMonths }} 月，战中出招前可撤，行装仍在。
   </p>
   <details class="inner-vault-rehearsal" @toggle="toggle">
     <summary>在断桥外演练一合</summary>

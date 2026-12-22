@@ -1,10 +1,11 @@
 import type { State } from "../../world";
+import type { PracticeState as Cups } from "./pill";
 import type { PracticeState as Tray } from "./method";
 import type { PracticeState as Bank } from "./ground";
 
 // A cast rearranges the actual practice pieces. The player still tests the
 // tide or opens the jade ring. The ordinary apparatus always stays usable.
-export function lineageCast(s: State, field: Tray | Bank) {
+export function lineageCast(s: State, field: Tray | Bank | Cups) {
   const practice = s.goldenStory.practice;
   const form = s.journey?.main;
   if (!form || practice?.step !== 1 || practice.topic !== field.topic) return;
@@ -31,6 +32,27 @@ export function lineageCast(s: State, field: Tray | Bank) {
       error:m.calm && m.left && m.right ? "两息已合" : !m.backwash && !m.right ? "先听右槽里的回声" : "",
       next:{...m, left:true, right:true, backwash:false, calm:true}, herbs:0,
       note:m.backwash ? "你顺着逆流收息，侧槽里的水倒卷入环。旧流和新流贴着盏沿相接。" : "你在新流将尽时吐息。旧流应声而起，两股水一前一后抵住环口。",
+    };
+  }
+  if (field.topic === "pill") {
+    if (field.collected) return;
+    if (form === "blade") return {
+      move, form, label:"听松灵剑 · 横锋分雾",
+      error:!sword ? "须御听松灵剑" : field.muddled ? "先去混流" : field.breath!=="joined" ? "双息已分" : field.haze!=="floating" ? "先温盏，让灰雾浮出剑锋" : "",
+      next:{...field, breath:"sidecup" as const, haze:"clear" as const}, herbs:0,
+      note:"剑锋横过盏沿，灰雾撞进侧孔。你翻腕一挑，青息沿剑脊滑入旁盏。",
+    };
+    if (form === "spring") return {
+      move, form, label:bottle ? "长春 · 灵瓶生根吸浊" : "长春 · 借灵草吸浊",
+      error:field.breath==="joined" ? "先分开双息，以免伤了青息" : field.haze==="clear" ? "浊丝已尽" : !bottle && !s.herbs ? "缺灵草" : "",
+      next:{...field, haze:"clear" as const, muddled:false}, herbs:bottle ? 0 : 1,
+      note:"白根贴着盏底舒开。你提起根须，灰丝一缕缕挂在上头，盏中金息未动。",
+    };
+    return {
+      move, form, label:"归元 · 倒卷双息",
+      error:field.haze!=="floating" ? "先温盏，看灰雾升到孔边" : field.breath!=="joined" ? "双息已分" : "",
+      next:{...field, breath:"dual" as const, muddled:false}, herbs:0,
+      note:field.muddled ? "你沿侧孔倒吸一口气，混进药里的灰丝重新浮起。青、金双息各自回旋。" : "你在雾起时收息，两道药息贴着盏壁逆向回旋。灰雾还悬在侧孔边。",
     };
   }
   const b = field;

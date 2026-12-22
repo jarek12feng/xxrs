@@ -19,7 +19,7 @@ import { spiritChoices, spiritPracticeView } from "./spirit-practice";
 import MethodPracticeScene from './practices/method/PracticeScene.vue';
 import PillPracticeScene from './practices/pill/PracticeScene.vue';
 import GroundPracticeScene from './practices/ground/PracticeScene.vue';
-import { teachingGreeting, teachingSpeaker, type TeachingMove } from "./teaching";
+import { teachingGreeting, teachingSpeaker, type TeachingMove, type TeachingResult } from "./teaching";
 const props = defineProps<{
   game: State;
   busy: boolean;
@@ -34,8 +34,13 @@ const practice = computed(() => teacherHere.value && g.value.practice?.source ==
 const selected = ref(practice.value ? "teaching" : "");
 // Shared history remains in the notes; foreground receipts belong to this visit.
 const receipt = ref("");
+const finished = ref<TeachingResult>();
+watch(practice, (current, previous) => {
+  finished.value = !current && previous?.source === source.value
+    ? g.value.teachingPracticeResults.find(r => r.topic === previous.topic) : undefined;
+});
 watch(() => g.value.last, text => { receipt.value = text; });
-watch(selected, () => { receipt.value = ""; });
+watch(selected, () => { finished.value = undefined; receipt.value = ""; });
 watch(() => props.place, () => { receipt.value = ""; selected.value = practice.value ? "teaching" : ""; });
 const paper = computed(() => g.value.direction === "none" ? undefined : directionPapers[g.value.direction]);
 const paperElement = ref<HTMLElement>();
@@ -71,7 +76,7 @@ const teachingPoint = computed(() => {
   const { name, actor } = teacher.value;
   const foot = materialActive.value ? { x: 76.5, y: 57 } : { x: tideScene.value ? 16 : 28, y: 88 };
   return { id: 'teaching', label: name, kind: 'person' as const, actor, foot,
-    speechTurns: teachingGreeting(props.game, source.value), x: foot.x, y: foot.y };
+    speechTurns: teachingGreeting(props.game, source.value, finished.value), x: foot.x, y: foot.y };
 });
 const dikeWorkers = computed(() => [
   { id:"gu", label:firstAtDike.value ? "修堤者" : "顾沧遥", kind:"person" as const, actor:"/art/conclave/gu-cangyao-v1.webp", x:52, y:66, foot:{x:52,y:82},

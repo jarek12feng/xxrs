@@ -1,23 +1,25 @@
 <script setup lang="ts">
 import { workName } from "../realm-work";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { spiritArray } from "./spirit-array";
 import { arrayRetreat, practiceCosts, type RetreatPace } from "../retreat";
 import { formatLifeMonths } from "./cultivation";
 import { formatStones } from "../economy";
 import { actionError, type Intent, type State } from "../world";
 import { maxFundraisingMonths } from "./lineage-practice";
-import { remainingWatch } from "../nascent-journey/gate-witness";
+import { remainingWatch, watchNotice } from "../nascent-journey/gate-witness";
 
 const props = defineProps<{
   game: State;
   pace: RetreatPace;
   target?: number;
   maximum?: number;
+  compact?: boolean;
+  continuation?: ReturnType<typeof arrayRetreat>;
   busy?: boolean;
 }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
-const quote = computed(() => arrayRetreat(props.game, props.pace, props.target, props.maximum));
+const quote = computed(() => props.continuation ?? arrayRetreat(props.game, props.pace, props.target, props.maximum));
 const horizon = computed(() => {
   const { full } = quote.value;
   if (props.game.realm < 1 || full.reachesTarget || full.target <= full.current) return;
@@ -29,7 +31,15 @@ const comparison = computed(() => {
 });
 // Keep the collapsed summary independent of both retreat simulations.
 const terms = computed(() => expanded.value ? quote.value : spiritArray(props.game));
-const expanded = ref(false);
+const expanded = ref(!!props.compact);
+async function toggle(event: Event) {
+  const panel = event.currentTarget as HTMLDetailsElement;
+  expanded.value = panel.open;
+  if (!props.compact && panel.open) {
+    await nextTick();
+    if (panel.isConnected && panel.open) panel.scrollIntoView?.({block:"start",inline:"nearest"});
+  }
+}
 // Funding is an ordinary action. Keep a month for practice before the
 // player's departure deadline or the last living month.
 const work = computed(() => Math.min(props.game.realm >= 2 ? maxFundraisingMonths : 12, quote.value.work, (props.maximum ?? Infinity) - 1,
@@ -47,18 +57,10 @@ const resource = computed(() => props.game.realm === 3 ? "婴元" : "修为");
 </script>
 
 <template>
-  <details class="array-plan" @toggle="expanded = ($event.target as HTMLDetailsElement).open">
-    <summary>聚灵阵 · 吐纳加快 {{ terms.bonus }}% · 每月 {{ formatStones(terms.cost) }} 灵石</summary>
+  <details :open="compact || undefined" class="array-plan" :class="{compact}" @toggle="toggle">
+    <summary v-show="!compact">聚灵阵 · 吐纳加快 {{ terms.bonus }}% · 每月 {{ formatStones(terms.cost) }} 灵石</summary>
     <div v-if="expanded" class="array-terms">
-      <template v-if="quote.plan.batchMonths">
-        <button type="button" class="secondary array-start" :disabled="busy"
-          @click="$emit('act', {type:'advance',activity:'cultivate',months:quote.plan.batchMonths,spiritArray:true})">
-          布阵 {{ formatLifeMonths(quote.plan.batchMonths) }} · 耗 {{ formatStones(quote.total) }} 灵石
-          <small>{{ resource }} {{ quote.plan.current }} → {{ quote.plan.current + quote.plan.batchGain }}{{ !quote.plan.batchGain ? '（积累未满一点）' : '' }} · 余寿 {{ formatLifeMonths(quote.plan.remainingAtExit) }}</small>
-        </button>
-        <p v-if="quote.deficit && quote.savedMonths">现钱布阵，按本次整点进境比清修省 {{ formatLifeMonths(quote.savedMonths) }}。</p>
-      </template>
-      <p v-if="horizon" class="array-horizon">
+      <p v-if="!compact && horizon" class="array-horizon">
         <strong>修至 {{ resource }} {{ quote.full.target }}</strong> · 清修 {{ horizon.plain === null ? "余寿不足" : formatLifeMonths(horizon.plain) }}<br>
         <template v-if="horizon.array">
           <strong>{{ horizon.array.work ? "筹资布阵共" : "布阵共" }} {{ formatLifeMonths(horizon.array.total) }}</strong> · 遇事另计
@@ -66,6 +68,9 @@ const resource = computed(() => props.game.realm === 3 ? "婴元" : "修为");
           <template v-if="horizon.plain !== null && horizon.plain <= horizon.array.total">清修更省灵石，用时也不多。</template>
         </template>
         <template v-else>筹资布阵余寿不足。</template>
+      </p>
+      <p v-if="watchLeft!==undefined && (horizon?.array?.total ?? quote.full.batchMonths + quote.work) > watchLeft" class="life-warning">
+        {{ watchNotice(game) }} {{ horizon?.array ? "筹资布阵修至 " + quote.full.target + " 共需 " + formatLifeMonths(horizon.array.total) : "整段布阵连同筹资" }}，接应会到期。
       </p>
       <p v-if="quote.deficit">
         布满 {{ formatLifeMonths(quote.full.batchMonths) }} 还缺 {{ formatStones(quote.deficit) }} 灵石，按{{ workName(game.realm) }}计需 {{ formatLifeMonths(quote.work) }}。
@@ -79,7 +84,15 @@ const resource = computed(() => props.game.realm === 3 ? "婴元" : "修为");
           <button type="button" @click="confirming=false">暂缓</button>
         </template>
       </p>
-      <p v-if="watchLeft!==undefined && quote.full.batchMonths + quote.work > watchLeft" class="life-warning">旧闸接应仅余 {{ formatLifeMonths(watchLeft) }}，按整段布阵算，连同筹资将会过期。</p>
+      <template v-if="quote.plan.batchMonths">
+        <button type="button" class="secondary array-start" :disabled="busy"
+          @click="$emit('act', {type:'advance',activity:'cultivate',months:quote.plan.batchMonths,spiritArray:true})">
+          {{ compact ? "布阵续修" : "布阵" }} {{ formatLifeMonths(quote.plan.batchMonths) }} · 耗 {{ formatStones(quote.total) }} 灵石
+          <small>{{ resource }} {{ quote.plan.current }} → {{ quote.plan.current + quote.plan.batchGain }}{{ !quote.plan.batchGain ? '（积累未满一点）' : '' }} · 余寿 {{ formatLifeMonths(quote.plan.remainingAtExit) }}</small>
+        </button>
+        <p v-if="quote.deficit && quote.savedMonths">现钱布阵，按本次整点进境比清修省 {{ formatLifeMonths(quote.savedMonths) }}。</p>
+      </template>
+      <template v-if="!compact">
       <p v-if="comparison" class="array-comparison">
         同样修至 {{ quote.full.current + quote.full.batchGain }}，
         <template v-if="comparison.plain === null">余寿不足以清修到达。</template>
@@ -100,17 +113,24 @@ const resource = computed(() => props.game.realm === 3 ? "婴元" : "修为");
         <template v-else>识草 · 每六点根基可减阵费，当前每月省 {{ formatStones(Math.ceil(quote.wage * quote.fee / 100) - quote.cost) }} 灵石。</template>
       </p></details>
       <p>现有 {{ formatStones(game.stones) }} 灵石。只收实际行功的月份，出关即撤阵。</p>
+      </template>
     </div>
   </details>
 </template>
 
 <style scoped>
+
 .array-horizon { background:#18372e; border-left:2px solid #e6c080; padding:8px; }
 
 .array-plan { margin-block: 6px; border-block: 1px solid #c2ae794f; color: #d9e7d2; }
 .array-plan summary { padding: 7px 0; cursor: pointer; color: #e3cb91; }
 .array-terms { padding: 0 4px 8px; line-height: 1.55; font-variant-numeric: tabular-nums; }
 .array-terms p { margin: 5px 0; }
+.array-plan { scroll-margin-block-start: 8px; }
+.array-plan.compact .array-start,
+.array-plan.compact .array-work { background:#203f34; color:#fff1cf; border-color:#ae9559; }
+.array-plan.compact button:is(.array-start,.array-work):hover:enabled { background:#39614e; }
+.compact .array-start small { color:inherit !important; opacity:1; }
 .array-start small { display: block; color: #c4e2ce; }
 .array-work { margin-top: 4px; }
 </style>

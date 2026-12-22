@@ -11,6 +11,13 @@ export function stoneGuardResponse(d: SeaDuel, expected: Move) {
       penalty: { phase: "exchange", damage: -32, incoming: 14,
         note: "石纹封招，伤害 −32、承伤 +14。" },
     } as const;
+  if (d.effect === "discern")
+    return {
+      hint: expected === "strike" ? "旧纹映出假枢。趁石臂抬起击真枢，再辨会受反震。" : "旧纹逆转，继续辨势会受反震。石臂要落了，先护体。",
+      blocked: "discern",
+      penalty: { phase: "exchange", damage: -48, incoming: 27,
+        note: "神念碰上假枢，伤害 −48、承伤 +27。" },
+    } as const;
   if (d.effect === "guard")
     return {
       hint: expected === "strike" ? "此刻反击可破枢，连守会遭叠潮。" : "潮水漫过脚背，连守会遭叠潮。",
@@ -23,7 +30,7 @@ export function stoneGuardResponse(d: SeaDuel, expected: Move) {
 export function stoneGuardAdjustments(d: SeaDuel, expected: Move, move: Move): CombatAdjustment[] {
   const response = stoneGuardResponse(d, expected);
   if (response?.blocked === move) return [response.penalty];
-  if (d.depth === 2 && response && move === "strike" && expected === move)
+  if (d.depth === 2 && response?.blocked === "guard" && move === "strike" && expected === move)
     return [{ phase: "exchange", damage: 6, incoming: 0,
       note: "你借挡下的潮头撞开石枢，反击伤害 +6。" }];
   return [];

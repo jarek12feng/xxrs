@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ArrayRetreat from "../progression/ArrayRetreat.vue";
 import RetreatShortcut from "../growth-continuity/RetreatShortcut.vue";
 import { computed } from "vue";
 import type { State, Intent } from "../world";
@@ -6,17 +7,16 @@ import { formatLifeMonths } from "../progression";
 import { nascentGateAction } from "../nascent-journey/growth";
 import { nascentJourneyQuote } from "../nascent-journey/rules";
 import { arrayRetreat } from "../retreat";
-import { formatStones } from "../economy";
 import { nextRetreat } from "./next-retreat";
 
-const props = defineProps<{ game: State; planned: number | null; longLimit?: number; busy: boolean }>();
+const props = defineProps<{ game: State; funding?: boolean; planned: number | null; longLimit?: number; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; review: []; leave: [] }>();
 const next = computed(() => nextRetreat(props.game, props.planned));
 const array = computed(() => {
   const plan = next.value.plan;
   if (!plan || props.game.realm < 2) return;
   const q = arrayRetreat(props.game, "long", plan.target, plan.batchMonths);
-  if (!q.deficit && q.plan.batchGain > plan.batchGain) return q;
+  if (q.deficit || props.funding || q.plan.batchGain > plan.batchGain) return q;
 });
 const gate = computed(() => {
   const kind = props.game.realm === 3 && nascentGateAction(props.game);
@@ -48,9 +48,11 @@ const exit = computed(() => {
       }}。
     </p>
     <p v-else-if="next.stop && !gate">{{ next.stop }}</p>
+    <ArrayRetreat v-if="next.plan && array" :game="game" pace="long" :target="next.plan.target"
+      :continuation="array" :maximum="next.plan.batchMonths" :busy="busy" compact @act="emit('act',$event)" />
     <div class="practice-again">
       <button
-        v-if="next.plan"
+        v-if="next.plan && !funding"
         :disabled="busy"
         @click="emit('act', { type: 'advance', activity: 'cultivate', months: next.plan.batchMonths })"
       >
@@ -65,11 +67,7 @@ const exit = computed(() => {
         {{ gate.label }}
       </button>
       <button v-else-if="next.stop" :disabled="busy" @click="emit('leave')">{{ exit }}</button>
-      <button v-if="array" :disabled="busy"
-        @click="emit('act', {type:'advance', activity:'cultivate', months:array.plan.batchMonths, spiritArray:true})">
-        布阵续修 {{ formatLifeMonths(array.plan.batchMonths) }} · 至 {{ array.plan.current + array.plan.batchGain }} · 耗 {{ formatStones(array.total) }} 灵石
-      </button>
-      <RetreatShortcut v-if="next.plan" :game="game" :regular="next.plan.batchMonths" :long-limit="longLimit"
+      <RetreatShortcut v-if="next.plan && !funding" :game="game" :regular="next.plan.batchMonths" :long-limit="longLimit"
         :busy="busy" @act="emit('act', $event)" />
       <button :disabled="busy" @click="emit('review')">查看修行安排</button>
     </div>

@@ -752,7 +752,10 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
         action === 'share' && stage === 'shared') receipt.sceneLocal = true;
   }
   if (receipt && intent.type === "goldenStory" &&
-      (intent.action.kind === "measure" || (after.goldenStory.practice &&
+      (intent.action.kind === "measure" ||
+       (intent.action.kind === "practice" && after.status==="alive" && !after.pending && !after.social.scene &&
+         after.goldenStory.teachings.length > before.goldenStory.teachings.length) ||
+       (after.goldenStory.practice &&
       (intent.action.kind === "ask" || intent.action.kind === "practice")))) {
     receipt.sceneLocal = true;
   }
