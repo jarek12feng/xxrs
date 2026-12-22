@@ -279,13 +279,13 @@ import {
 import { luchiView } from "./characters";
 import WorldPanel from "./WorldPanel.vue";
 import { qiReturnFeedback } from "./qi-journey/return-feedback";
-import { correspondenceHighlights } from "./correspondence/digest";
+import { activeLetters } from "./correspondence/digest";
 const openedLetter = ref<string>();
 function openRetreatLetter(id: string) {
   openPanel("correspondence");
   if (dialog.value === "correspondence") openedLetter.value = id;
 }
-const importantLetters = computed(() => game.value ? correspondenceHighlights(game.value).length : 0);
+const importantLetters = computed(() => game.value ? activeLetters(game.value).length : 0);
 import CorrespondencePanel from "./correspondence/CorrespondencePanel.vue";
 import RetreatWarning from "./correspondence/RetreatWarning.vue";
 import { useRetreatWarning } from "./correspondence/use-retreat-warning";
@@ -1888,6 +1888,10 @@ onUnmounted(() => {
           </button>
         </div>
         <p class="fineprint">根骨、悟性固定，神识可练。到听松药坪求学后，再选第一册功法。</p>
+        <div class="departure-options">
+        <button type="button" class="departure-audio" :aria-pressed="soundPrefs.enabled" @click="toggleSound">
+          {{ soundPrefs.enabled ? "声乐已开 · 静音" : "开启配乐与音效" }}
+        </button>
         <button
           class="primary start"
           :disabled="ui.busy || loadError || badSeed"
@@ -1895,6 +1899,7 @@ onUnmounted(() => {
         >
           踏入仙途<template v-if="replaceWithoutBackup">（覆盖当前进度）</template> <WoodenArrow />
         </button>
+        </div>
         <p class="fineprint">
           本地单机 · 自动存档 · 无离线收益<br v-if="game" />
           <template v-if="replaceWithoutBackup">不会为「{{ game?.name }}」另存备份。返回标题可继续原旅程。</template>
@@ -2328,7 +2333,7 @@ onUnmounted(() => {
           <button @click="openPanel('journal')" title="回看行程与往事（J）">见闻 <kbd>J</kbd></button>
           <button @click="openPanel('relationship')">人物关系</button>
         </SceneShortcuts>
-        <button @click="openPanel('correspondence')">传讯{{ unreadLetters ? ` · 未读 ${unreadLetters}` : '' }}{{ importantLetters ? ` · 要事 ${importantLetters}` : '' }}</button>
+        <button v-if="!game.nascentJourney.ending.snapshot" @click="openPanel('correspondence')">传讯{{ unreadLetters ? ` · 未读 ${unreadLetters}` : '' }}{{ importantLetters ? ` · 要事 ${importantLetters}` : '' }}</button>
         <button v-if="game.journey.branch !== 'none'" @click="openPanel('sect')">师门与委托</button>
         <button v-else-if="caravanAvailable" @click="openPanel('caravan')">药队委托</button>
       </nav>

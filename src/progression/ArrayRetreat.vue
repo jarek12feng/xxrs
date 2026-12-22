@@ -18,6 +18,11 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const quote = computed(() => arrayRetreat(props.game, props.pace, props.target, props.maximum));
+const horizon = computed(() => {
+  const { full } = quote.value;
+  if (props.game.realm < 1 || full.reachesTarget || full.target <= full.current) return;
+  return practiceCosts(props.game, full.target);
+});
 const comparison = computed(() => {
   const { full } = quote.value;
   return full.batchGain ? practiceCosts(props.game, full.current + full.batchGain) : null;
@@ -45,14 +50,6 @@ const resource = computed(() => props.game.realm === 3 ? "婴元" : "修为");
   <details class="array-plan" @toggle="expanded = ($event.target as HTMLDetailsElement).open">
     <summary>聚灵阵 · 吐纳加快 {{ terms.bonus }}% · 每月 {{ formatStones(terms.cost) }} 灵石</summary>
     <div v-if="expanded" class="array-terms">
-      <p>
-        阵法加快 {{ quote.base }}%，悟性与心得再添 {{ quote.insight * quote.skillFactor }}%，有效神识添 {{ quote.control * quote.skillFactor }}%。
-        <template v-if="quote.irrigation">两岸活根同受阵力，阵费已计入灌养之用。清修无此耗费。</template>
-        <template v-if="game.path === 'sword'">听风 · 每四重剑意加快 {{ quote.edgeFactor }}%，当前加快 {{ quote.edge * quote.edgeFactor }}%。<template v-if="game.realm===2 || game.nascentJourney.confluence">剑意越强，阵耗越高。</template></template>
-        <template v-else-if="!game.realm">识草 · 每六点根基加快 4%，当前加快 {{ quote.thrift * 4 }}%。</template>
-        <template v-else>识草 · 每六点根基可减阵费，当前每月省 {{ formatStones(Math.ceil(quote.wage * quote.fee / 100) - quote.cost) }} 灵石。</template>
-      </p>
-      <p>现有 {{ formatStones(game.stones) }} 灵石。只收实际行功的月份，出关即撤阵。</p>
       <template v-if="quote.plan.batchMonths">
         <button type="button" class="secondary array-start" :disabled="busy"
           @click="$emit('act', {type:'advance',activity:'cultivate',months:quote.plan.batchMonths,spiritArray:true})">
@@ -61,6 +58,15 @@ const resource = computed(() => props.game.realm === 3 ? "婴元" : "修为");
         </button>
         <p v-if="quote.deficit && quote.savedMonths">现钱布阵，按本次整点进境比清修省 {{ formatLifeMonths(quote.savedMonths) }}。</p>
       </template>
+      <p v-if="horizon" class="array-horizon">
+        <strong>修至 {{ resource }} {{ quote.full.target }}</strong> · 清修 {{ horizon.plain === null ? "余寿不足" : formatLifeMonths(horizon.plain) }}<br>
+        <template v-if="horizon.array">
+          <strong>{{ horizon.array.work ? "筹资布阵共" : "布阵共" }} {{ formatLifeMonths(horizon.array.total) }}</strong> · 遇事另计
+          <template v-if="horizon.array.work"><br>{{ workName(game.realm) }} {{ formatLifeMonths(horizon.array.work) }}，布阵 {{ formatLifeMonths(horizon.array.months) }}。</template>
+          <template v-if="horizon.plain !== null && horizon.plain <= horizon.array.total">清修更省灵石，用时也不多。</template>
+        </template>
+        <template v-else>筹资布阵余寿不足。</template>
+      </p>
       <p v-if="quote.deficit">
         布满 {{ formatLifeMonths(quote.full.batchMonths) }} 还缺 {{ formatStones(quote.deficit) }} 灵石，按{{ workName(game.realm) }}计需 {{ formatLifeMonths(quote.work) }}。
         <span v-if="workError" class="life-warning">{{ workError }}</span>
@@ -86,11 +92,21 @@ const resource = computed(() => props.game.realm === 3 ? "婴元" : "修为");
         <span v-else class="life-warning">算上筹资，余寿不够。</span>
         遇事中断另计。
       </p>
+      <details><summary>阵效与消耗缘由</summary><p>
+        阵法加快 {{ quote.base }}%，悟性与心得再添 {{ quote.insight * quote.skillFactor }}%，有效神识添 {{ quote.control * quote.skillFactor }}%。
+        <template v-if="quote.irrigation">两岸活根同受阵力，阵费已计入灌养之用。清修无此耗费。</template>
+        <template v-if="game.path === 'sword'">听风 · 每四重剑意加快 {{ quote.edgeFactor }}%，当前加快 {{ quote.edge * quote.edgeFactor }}%。<template v-if="game.realm===2 || game.nascentJourney.confluence">剑意越强，阵耗越高。</template></template>
+        <template v-else-if="!game.realm">识草 · 每六点根基加快 4%，当前加快 {{ quote.thrift * 4 }}%。</template>
+        <template v-else>识草 · 每六点根基可减阵费，当前每月省 {{ formatStones(Math.ceil(quote.wage * quote.fee / 100) - quote.cost) }} 灵石。</template>
+      </p></details>
+      <p>现有 {{ formatStones(game.stones) }} 灵石。只收实际行功的月份，出关即撤阵。</p>
     </div>
   </details>
 </template>
 
 <style scoped>
+.array-horizon { background:#18372e; border-left:2px solid #e6c080; padding:8px; }
+
 .array-plan { margin-block: 6px; border-block: 1px solid #c2ae794f; color: #d9e7d2; }
 .array-plan summary { padding: 7px 0; cursor: pointer; color: #e3cb91; }
 .array-terms { padding: 0 4px 8px; line-height: 1.55; font-variant-numeric: tabular-nums; }

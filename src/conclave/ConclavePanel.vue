@@ -219,6 +219,10 @@ const selected = ref(props.entryObject ?? "");
 const talkingToGuest = computed(() => selected.value === "gu" || selected.value === "ye");
 useSceneScore(() => {
   if (c.value.location !== "court" || c.value.duel) return;
+  if (storyOpen.value && props.game.goldenStory.practice?.source === "seat") {
+    const topic = props.game.goldenStory.practice.topic;
+    return {chapter:"conclave", music:topic==="ground" ? "frontier" : topic==="pill" ? "herb-lamplight" : topic==="method" ? "survey" : "lamps", dialogue:false};
+  }
   if (storyOpen.value || championOpen.value || selected.value === "snow-case")
     return { chapter: "conclave", music: "journey", dialogue: true };
   if (selected.value === "arena" || selected.value === "waiting-rival")

@@ -419,7 +419,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
 </style>
 
 <style scoped>
-.material-apparatus{position:absolute;left:3%;top:20%;width:64%;max-height:70%;overflow:auto;pointer-events:auto;z-index:2;scrollbar-width:thin}
+.material-apparatus{position:absolute;left:2%;top:6%;width:71%;max-height:91%;overflow:auto;pointer-events:auto;z-index:2;scrollbar-width:thin}
 .material-apparatus :deep(section){width:100%;max-width:none;box-sizing:border-box}
 .material-apparatus :deep(section > header){height:auto;min-height:0;padding:0 0 7px}
 .material-active .teaching-hero{left:81%;bottom:43%;height:36%;width:16%;pointer-events:none}

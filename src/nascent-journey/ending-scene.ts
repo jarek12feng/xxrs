@@ -5,6 +5,7 @@ import { monumentSites } from "./pilgrimage-state";
 import { placeArt } from "./scene-points";
 
 export function endingScene(s:State) {
+  const sky = "/art/nascent-journey/sky-breach.webp";
   const j = s.nascentJourney, e = j.ending;
   const plan = j.works.plan;
   const projectArt = plan === "none" ? placeArt.home : plan === "locks" && j.voyage.bank === "orchard" ? "/art/nascent-journey/orchard-bank.webp" : placeArt[monumentSites[plan]];
@@ -23,7 +24,7 @@ export function endingScene(s:State) {
     return still(heirSite,"传下去的批注",69,57,"/art/items/manual-breath.webp");
   }
   if (e.outcome === "ascend") {
-    if (!e.legacy.landed) return still(placeArt.gate,"天外第一阶",55,43);
+    if (!e.legacy.landed) return still(sky,"天外第一阶",55,43);
     if (e.legacy.gift === "none") return still("/art/nascent-journey/spirit-landing.webp","云海系信石",78,72);
     if (!e.legacy.witnessed) return still("/art/nascent-journey/spirit-landing.webp","目送归舟",75,51);
     if (e.legacy.pact === "map" && e.legacy.chart && atSuWater(s))
@@ -36,5 +37,6 @@ export function endingScene(s:State) {
   const mark=e.snapshot.projectAnchor;
   const guard=e.snapshot.guardPulse ? "婴影与本脉" : "离身婴影";
   const anchor=mark==="mirror" ? "倒字星盘" : mark ? "两岸分水根标" : "门背归星";
-  return {...still(placeArt.gate,e.misstep ? (phase===1 && e.snapshot.guardPulse ? "未稳的婴身" : "将断的归线") : ["云层内缝",guard,anchor][phase]!, [53,48,67][phase]!,[22,52,27][phase]!),pressure};
+  const water = phase === 2 && (mark === "near" || mark === "far");
+  return {...still(water ? "/art/nascent-journey/anchor-water.webp" : sky,e.misstep ? (phase===1 && e.snapshot.guardPulse ? "未稳的婴身" : "将断的归线") : ["云层内缝",guard,anchor][phase]!, [53,48,67][phase]!,[22,52,27][phase]!),pressure};
 }

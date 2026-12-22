@@ -1,3 +1,4 @@
+import { lineageCast } from '../lineage';
 import type { State } from '../../../world';
 
 export interface PracticeState {
@@ -45,6 +46,11 @@ export function quote(s: State, move: string) {
   const next = valid(p?.material) ? { ...p.material } : fresh(0);
   let error = '', failed = false, passed = false, note = '';
   const result = () => ({ error, herbs: 0, next, failed, passed, note });
+  if (p && valid(p.material) && p.step === 1 && typeof move === "string" && move.startsWith("method-cast-")) {
+    const cast = lineageCast(s,next);
+    if (cast && cast.move === move && cast.next.topic === "method")
+      return { error:cast.error, herbs:cast.herbs, next:cast.next, failed:false, passed:false, note:cast.note };
+  }
   if (!p || p.topic !== 'method' || ![0, 1].includes(p.step) || !valid(p.material)) error = '当前没有可操作的接流试具';
   else if (!choices.some(c => c.move === move)) error = '没有这项接流操作';
   else if (next.released) error = '玉环已承接灵流';

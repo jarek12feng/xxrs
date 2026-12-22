@@ -105,6 +105,9 @@ it('opening speech can be read without a command and asking produces ordered tur
     expect(host.querySelector('.spoken-visible')!.textContent).not.toContain('还当是他回来了');
     const saved = JSON.stringify(game.value);
     expect(await readDialogue(host)).toContain('还当是他回来了');
+    expect(host.querySelector('.immediate-response')).toBeNull();
+    expect(host.querySelector('.conversation-actions')?.textContent).toContain('揭开篓口的湿布');
+    expect(host.querySelector('.conversation-actions')?.textContent).not.toContain('问起铃声');
     expect(JSON.stringify(game.value)).toBe(saved);
     host.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click(); await flush();
     host.querySelector<HTMLButtonElement>('[data-object="luchi"]')!.click(); await flush();

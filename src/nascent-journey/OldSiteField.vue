@@ -26,7 +26,10 @@ watch(()=>j.value.note, note=>{receipt.value=note;});
 const actor=useSceneApproach({animated:()=>true,initial:{x:shedLeft.value ? 44 : 29,y:86}});
 const {position,moving,frame,facing}=actor;
 const after=computed(()=>props.site==="shed"?["leaveSnakeSkin"]:props.site==="snow"?["rescueSnowBird","restOnPlatform"]:[]);
+const watched = computed(() => j.value.people?.memories?.includes("watch"));
+const canSend = computed(() => j.value.voyage.returned && j.value.growth.cultivation >= 1200 && !j.value.gate.opened);
 const points=computed(()=>[
+  ...(props.site === "lamp" ? [{id:"night-watch",label:"值夜弟子",x:87,y:38,actions:watched.value ? ["teachLampWatch"] : ["readJiWatch"]}] : []),
   {id:"old-object",label:data.value.inspectLabel,x:shedLeft.value ? 12 : 37,y:shedLeft.value ? 58 : 63,actions:[fieldMove(props.site,"inspect")]},
   {id:"old-reference",label:data.value.measureLabel,x:74,y:51,actions:[fieldMove(props.site,"measure")]},
   {id:"old-trial",label:shedLeft.value ? "当日借影处" : ["移步试桩","借影过泉","试落背风坡","推板分水","实船校尺"][["lamp","shed","snow","pear","ruler"].indexOf(props.site)],x:55,y:72,actions:[fieldMove(props.site,"first"),fieldMove(props.site,"second"),...after.value]},
@@ -35,6 +38,13 @@ const points=computed(()=>[
 const rows=computed(()=>nascentJourneyView(props.game).actions.filter(a=>points.value.find(p=>p.id===selection.value)?.actions.includes(a.kind)));
 const reading=computed(()=>{
  const r=read.value,d=data.value;
+ if(selection.value==="night-watch"){
+   if(j.value.oldSites?.ward) return "值夜弟子抖开一张岸工送来的图，灯下一条细线刚好从担架上头穿过。「前辈，旧闸那头也用上了。」";
+   if(!watched.value) return "值夜弟子捧着一册发黄的簿子。「前辈，换灯怎么还要记脚印？您替我看看？」";
+   if(!r?.inspect || !r.measure) return "「这根桩上，剑痕怎么总偏半掌？我挂灯给您看，您瞧瞧我肩后。」";
+   if(j.value.gate.opened) return "「山下说旧闸已经开过了。今夜轮我护送新来的师弟下山。」";
+   return canSend.value ? "「前辈，岸工来借我们这副灯索，说是旧闸有一段石阶太窄。您能教我带人过一趟么？」" : "「等两岸试过船，我也想去旧闸守一回夜。到时候您再教我一趟，可好？」";
+ }
  if(!r)return d.opening;
  if(selection.value==="old-object"&&r.inspect)return d.inspection[r.side];
  if(selection.value==="old-reference"&&r.measure)return d.measurement[r.side];
@@ -47,7 +57,7 @@ function select(id:string) {
  if(id==="old-exit"){emit("exit");return;}
  receipt.value="";
  selection.value=id;
- const footX = id === "old-object" && shedLeft.value ? 42 : Math.min(75,point.x-3);
+ const footX = id === "night-watch" ? 59 : id === "old-object" && shedLeft.value ? 42 : Math.min(75,point.x-3);
  actor.walkTo({x:footX,y:86},undefined,point.x);
 }
 function perform(a:NascentJourneyAction["kind"]){
@@ -65,9 +75,14 @@ function perform(a:NascentJourneyAction["kind"]){
     <i class="left"/><i class="right"/><i class="mark"/><i class="glint"/>
     <img v-if="site==='ruler'" src="/art/review-fixes/survey-boat.webp" alt=""/>
    </div>
+   <div v-if="site==='lamp'" class="night-pupil" :class="{showing:watched}">
+     <img src="/art/hero-male/foundation-guard.webp" alt="值夜弟子"/>
+     <span v-if="read?.measure" class="low-lamp"></span>
+   </div>
    <WalkingActor :character="heroArt(game)" label="你" :position="position" :pose="read?.proved?'guard':'idle'" :moving="moving" :frame="frame" :facing="facing"/>
    <aside v-if="!selection&&receipt" class="field-note" role="status">{{receipt}}</aside>
   </template>
+  <p v-if="selection==='night-watch' && rows.some(row=>row.kind==='teachLampWatch')">合练一月，岸工照图架副索。到时你可先抢救伤员。</p>
   <p v-if="selection!=='old-trial' || read?.proved || (!read?.inspect && !read?.measure && !trialReceipt)">{{reading}}</p>
   <template v-if="selection==='old-trial' && !read?.proved">
     <p v-if="trialReceipt" class="trial-response" role="status">{{trialReceipt}}</p>
@@ -81,8 +96,22 @@ function perform(a:NascentJourneyAction["kind"]){
  </NarrativeStage>
 </template>
 <style scoped>
+.night-pupil{position:absolute;right:3%;bottom:18%;width:19%;height:36%;pointer-events:none}
+.night-pupil img{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 6px 5px #152d2d73)}
+.low-lamp,.lamp .right {background:url("/art/items/spirit-lantern.webp") center/contain no-repeat;filter:drop-shadow(0 0 5px #ffba58);transform-origin:45% 0}
+.low-lamp {position:absolute;left:7%;top:28%;width:25%;height:24%}
+@media(prefers-reduced-motion:no-preference){.showing .low-lamp{animation:lift-lamp 1.3s ease-out}@keyframes lift-lamp{0%{transform:translate(-90%,120%) rotate(20deg)}70%{transform:rotate(-14deg)}}}
+
 .field-objects{position:absolute;inset:0;pointer-events:none}.field-objects i,.field-objects img{position:absolute;display:block}.left{left:34%;top:52%}.right{left:71%;top:47%}.mark{left:52%;top:69%}.glint{left:71%;top:52%}
-.lamp .left{height:23%;width:3%;background:repeating-linear-gradient(84deg,#493022,#67442c 22%,#977151 40%);border-radius:25% 24% 9% 12%;transform:rotate(-8deg)}.lamp .right{height:8%;width:3%;background:radial-gradient(#fff1ab,#d79c43 35%,#643e28 65%);border-radius:45%;box-shadow:0 0 14px #f2b55a;transform-origin:top}.lamp.measured .right{animation:sway 2s ease-in-out infinite alternate}.lamp.proved .right{animation:none;box-shadow:0 0 22px #ffe99c}
+.lamp .left,.lamp .mark {height:25%;width:3%;background:linear-gradient(90deg,#291b16,#86583c 29%,#a87951 42%,#60402c 71%,#33231b);border-radius:14% 14% 8% 8%;box-shadow:3px 5px 5px #19182163}
+.lamp .left{transform:rotate(-8deg)}
+.lamp .left::before,.lamp .mark::before {content:"";position:absolute;inset:-2% 0 auto;height:6%;background:#b7956b;border-radius:50%;box-shadow:0 3px 0 #442d1c}
+.lamp .left::after{content:"";position:absolute;inset:23% 0 auto;height:2%;background:#f0cd94;transform:skewY(-29deg);box-shadow:1px 4px 0 #3c281d,0 9px 0 #b99974}
+.lamp .mark {left:65%;top:40%;height:38%;width:2.3%}
+.lamp .mark::after {content:"";position:absolute;top:5%;left:-40%;width:410%;height:3.5%;background:linear-gradient(#cf9063,#633d23 58%,#261913);border-radius:10%;box-shadow:1px 2px 2px #281812a6}
+.lamp .right {left:69.5%;top:42.6%;height:12%;width:7%}
+.lamp.measured .right{animation:sway 2s ease-in-out infinite alternate}
+.lamp.proved .right{animation:none;filter:drop-shadow(0 0 12px #ffe99c)}
 .shed .left,.shed .mark{width:11%;height:5%;border:5px dashed #a59d7c;border-radius:50%;transform:rotate(-19deg);opacity:.85}.shed .mark{width:7%;opacity:.7}.shed.measured .right,.pear.measured .right,.pear.measured .left{width:.6%;height:12%;background:linear-gradient(#da765d,#e5d9ab 40%,#6a5736);transform:rotate(9deg)}
 .snow .left,.snow .right{width:24%;height:12%;background:#4353629c;clip-path:polygon(0 79%,58% 20%,71% 69%,100% 83%,49% 79%);transform:rotate(-12deg)}.snow .right{left:51%;transform:scaleX(-1)}.snow.measured .right{filter:brightness(1.65)}.snow.reverse.measured .left{filter:brightness(1.8)}.snow.cracked .mark{width:28%;height:7%;background:#37464c;clip-path:polygon(0 70%,39% 48%,50% 62%,71% 24%,100% 15%,69% 39%,51% 76%,34% 62%)}
 .pear .mark{width:21%;height:4%;border-bottom:4px solid #c0ab74;border-radius:50%;transform:rotate(-12deg)}.pear.measured .left{background:linear-gradient(#c56149,#ae7956 35%,#695836)}.pear.measured .right{background:linear-gradient(#e6e2cc,#968d70 35%,#514d41)}.pear.reverse .right{filter:sepia(.8) saturate(3)}

@@ -194,3 +194,9 @@
   .creation-form .quiet { float: right; }
   .creation-form h3 { margin-block: 9px 6px; }
 }
+
+.creation-form .departure-options { display:flex; align-items:stretch; gap:8px; margin-top:10px; }
+.creation-form .departure-options .start { flex:1; margin:0; }
+.creation-form .departure-audio { color:#254e43; background:#ece7d6; border:1px solid #988962; padding:6px 12px; }
+.creation-form .departure-audio[aria-pressed=true] { background:#d5e6d9; }
+@media (max-width:540px){ .creation-form .departure-options { flex-direction:column; } }

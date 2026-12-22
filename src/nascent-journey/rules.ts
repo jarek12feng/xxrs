@@ -160,7 +160,7 @@ export function nascentJourneyQuote(s: State, kind: NascentJourneyMove) {
   if (!error) {
     const to = travelTargets[kind];
     if (kind === "continueTravel") months = j.travel!.remaining;
-    else if (kind==="rigBankLantern" || kind==="landByVoice" || kind==="bleedLastValve") months=1;
+    else if (kind==="teachLampWatch" || kind==="rigBankLantern" || kind==="landByVoice" || kind==="bleedLastValve") months=1;
     else if (isHearing(kind)) months=hearingMonths(s,kind);
     else if (isRidgeMove(kind)) months=ridgeMonths(s,kind);
     else if (isSuMove(kind)) months=suMonths(s,kind);

@@ -10,7 +10,7 @@ import { heroArt, characterArt } from "../presentation/art";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { nascentJourneyQuote, type NascentJourneyMove } from "./rules";
 import { choseToTeach } from "./ending-resolution";
-import { endingTrialView, gateLifeNotice } from "./ending-trials";
+import { endingTrialView, gateLifeNotice, trialPoints } from "./ending-trials";
 import { lineageBonus, trialBonus, type EndingState } from "./ending-state";
 import { legacyView, legacyCopy } from "./ending-legacy";
 import { atSuWater } from "./su-return";
@@ -25,9 +25,9 @@ import TeachEndingMoment from "./TeachEndingMoment.vue";
 import { useEndingStageAudio } from "./ending-audio";
 import { useCurrentFilm } from "../presentation/cinema";
 import EndingPreview from "./EndingPreview.vue";
+import ReverseChart from "./ReverseChart.vue";
 import SkyRift from "./SkyRift.vue";
-import BattleSettlement from '../scene2d/combat/BattleSettlement.vue';
-import { settlementReceipt } from '../scene2d/combat/battle-settlement';
+import { formatLifeMonths } from "../progression/cultivation";
 import { useActorPlayback } from '../presentation/actor-action/use-actor-playback';
 
 const breachArt = {flow:"vial-refined",edge:"sword-refined",vial:"vial",sword:"sword",bare:""} as const;
@@ -37,10 +37,9 @@ useEndingStageAudio();
 const j = computed(()=>props.game.nascentJourney);
 const ending = computed(()=>j.value.ending);
 const gatePlayback = useActorPlayback<boolean>();
-const gateAftermath = shallowRef<{ before: State; receipt: ReturnType<typeof settlementReceipt> }>();
+const gateAftermath = shallowRef<State>();
 watch(() => !!gateAftermath.value, active => emit('outcomeHold', active), { flush: 'sync' });
 onBeforeUnmount(() => emit('outcomeHold', false));
-const gateResult = computed(() => gatePlayback.frame.value ? undefined : gateAftermath.value?.receipt);
 const submittedRound = shallowRef<State>();
 let gateStart = props.game;
 let resumedGate = !!ending.value.snapshot;
@@ -54,9 +53,16 @@ const legacy = computed(()=>legacyView(props.game));
 const preview = computed(()=>!ending.value.snapshot && ending.value.outcome === "none");
 const reflecting = computed(() => preview.value && proof.value.byIntent && proof.value.images.length > 0);
 const atHome = computed(()=>j.value.location === "home");
-const scene = computed(()=>endingScene(gateAftermath.value?.before ?? props.game));
+const scene = computed(()=>endingScene(gateAftermath.value ?? props.game));
 const stayReplay = ref(0);
 const film = useCurrentFilm();
+const gateResult = computed(() => !!gateAftermath.value && !gatePlayback.frame.value && film?.value?.kind !== "ascend");
+const crossingButton = ref<HTMLButtonElement>();
+watch(gateResult, visible => {
+  if (visible) crossingButton.value?.focus({ preventScroll: true });
+}, { flush: "post" });
+const water = computed(() => scene.value.pressure === "star" && ["near", "far"].includes(ending.value.snapshot?.projectAnchor ?? ""));
+const impact = useActorPlayback<boolean>();
 const filmedStay = ref(false);
 const openedOnStay = ending.value.outcome === "stay";
 const returnedOnMount = ending.value.outcome === "teach";
@@ -103,7 +109,7 @@ const skyOpened = computed(() => ending.value.outcome === "ascend" && !ending.va
 const openingGate = computed(() => skyOpened.value && !!gatePlayback.frame.value);
 const shore = computed(() => ending.value.outcome === "ascend" && ending.value.legacy.landed && !humanReply.value);
 const stay = computed(() => ending.value.outcome === "stay");
-const stageTitle = computed(()=>gateAftermath.value ? endingTrialView(gateAftermath.value.before).title : preview.value ? atHome.value ? "古渡静室 · 去留案" : "旧界闸 · 门前勘尺" :
+const stageTitle = computed(()=>gateAftermath.value ? endingTrialView(gateAftermath.value).title : preview.value ? atHome.value ? "古渡静室 · 去留案" : "旧界闸 · 门前勘尺" :
   ending.value.outcome === "none" ? trial.value.title :
   ending.value.outcome === "ascend" && !ending.value.legacy.witnessed ? (shore.value ? (ending.value.legacy.gift === "none" ? "天外江岸 · 第一处渡头" : "回舟离岸") : "门外第一阶") :
   teachingHandoff.value ? "交出去的手稿" : legacy.value.title);
@@ -154,9 +160,14 @@ const sceneRows = computed(() => {
   const decisive = available.find(row => row.kind === (stay ? 'leaveChronicle' : 'startKnock'));
   return decisive ? [decisive, ...available.filter(row => row !== decisive)] : available;
 });
+const sceneNote = computed(() => {
+  const {snapshot, rounds} = ending.value;
+  const last = rounds.at(-1);
+  return snapshot && last ? j.value.note.replace(trialPoints(snapshot, rounds.length-1, last.operation, last.score), "") : j.value.note;
+});
 const receipt = computed(() => {
   if (preview.value || skyOpened.value && suScene.value === "crossing") return "";
-  const note = j.value.note;
+  const note = sceneNote.value;
   const clue = description.value;
   return clue && note.endsWith(clue) ? note.slice(0, -clue.length).trim() : note;
 });
@@ -178,6 +189,7 @@ function choose(id:string){
   confirm.value=null;
   selected.value=id;
   if(id==="su-desk"){actor.walkTo({x:55,y:85},undefined,64.5);return;}
+  if (scene.value.pressure === "guard" || skyOpened.value) return;
   actor.walkTo(atBeacon.value ? {x:35,y:67} : {x:Math.min(scene.value.x-13,64),y:85},undefined,scene.value.x);
 }
 function close(){
@@ -201,53 +213,41 @@ watch(() => props.game, (next, before) => {
     gateStart = before;
     resumedGate = false;
   }
+  if (submitted && outcome.outcome === "none" && outcome.rounds.length > trial.rounds.length)
+    impact.play([{ value: true, durationMs: 900 }]);
   if (!submitted || !trial.snapshot || trial.outcome !== 'none' || (outcome.outcome !== 'ascend' && outcome.outcome !== 'teach')) return;
   const won = outcome.outcome === 'ascend';
-  const returned = choseToTeach(outcome);
-  const pillsBefore = gateStart.growth.medicines.spirit;
-  const pillsAfter = next.growth.medicines.spirit;
-  gateAftermath.value = {
-    before,
-    receipt: settlementReceipt('story', {
-      title: won ? '三关已过 · 天门开启' : returned ? '三关已过 · 循索归来' : '天门合拢 · 携记归来',
-      tone: won || returned ? 'success' : 'warning', ritual: null, months: 0,
-      changes: pillsBefore === pillsAfter ? [] : [{ label: '养神丹', before: pillsBefore, after: pillsAfter, good: pillsAfter > pillsBefore }],
-      notes: [next.nascentJourney.note],
-      payoff: outcome.rounds.map((round, index) => `${phaseNames[index]} · 关分 ${round.score.toFixed(1)} / 100${bonusNote(outcome,index)}`),
-      cost: '叩门得失',
-      next: won ? '迈上门外第一阶，再走到天外渡头。' : returned ? '循索回岸，依约把所见交给后来的人。' : '回到人间，将三关的经历写进未竟的手稿。',
-    }, gateStart, next, resumedGate),
-  };
+  gateAftermath.value = before;
   if (film?.value?.kind !== "ascend") gatePlayback.play([{ value: true, durationMs: won ? 2800 : 650 }]);
 });
 watch(() => props.busy, busy => { if (!busy) submittedRound.value = undefined; }, { flush: 'post' });
 watch(key,()=>{close();actor.reset(entrance.value);});
 </script>
 <template>
-  <NarrativeStage ref="stage" class="ending-stage" :class="{evaluating:preview, reflecting}" :stage-key="'ending-'+j.location" @keydown.esc="leaveOnEscape"
-    :eyebrow="humanReply ? '人界 · 开信' : shore ? (ending.legacy.gift === 'none' ? '灵界 · 初临异岸' : '灵界 · 送舟') : undefined" :image="scene.image" :title="stageTitle" :body="description" :goal="stay || teachingHandoff || receipt || ending.misstep ? '' : description" :hotspots="hotspots"
+  <NarrativeStage ref="stage" class="ending-stage" :class="{evaluating:preview, reflecting, reversed: water && !gateAftermath && ending.snapshot?.projectAnchor === 'far', passage: !!gateAftermath}" :stage-key="'ending-'+j.location" @keydown.esc="leaveOnEscape"
+    :eyebrow="humanReply ? '人界 · 开信' : shore ? (ending.legacy.gift === 'none' ? '灵界 · 初临异岸' : '灵界 · 送舟') : undefined" :image="gateAftermath ? '/art/nascent-journey/sky-breach.webp' : scene.image" :title="stageTitle" :body="description" :goal="stay || teachingHandoff || receipt || ending.misstep ? '' : description" :hotspots="hotspots"
     :active="selected" :inspector-key="confirm ?? undefined" compact-inspector @select="choose" @close="close">
     <template #world>
       <div class="ending-field" :data-final-exchange="gatePlayback.frame.value || undefined" :data-ascension-flight="openingGate || undefined" :class="[scene.pressure,{misstep:ending.misstep, guided:skyOpened, footfall:shore && !arrivedOnMount && ending.legacy.gift==='none'}]">
+        <i v-if="impact.frame.value" :key="ending.rounds.length" class="gate-impact" aria-hidden="true"/>
         <SkyRift v-if="scene.pressure === 'seam' || skyOpened" :beam="skyOpened" :opening="openingGate" :unstable="ending.misstep" />
         <button v-if="openingGate" class="skip-guidance" @click="gatePlayback.stop()">略过接引演出</button>
         <img v-if="scene.pressure==='seam' && ending.snapshot?.breach && breachArt[ending.snapshot.breach.tool]" class="moor-relic breach-relic" :src="'/art/items/'+breachArt[ending.snapshot.breach.tool]+'.webp'" :alt="trial.description">
         <i v-if="scene.pressure==='seam' && ending.snapshot?.breach?.tied" class="seam-line" role="img" aria-label="副绳从手腕牵回旧岸"/>
         <img v-if="scene.pressure==='guard'" class="loose-spirit" :class="{settled:bodyShakes}" :src="characterArt(character,'guard')" :alt="trial.description">
         <i v-if="scene.pressure==='guard' && bodyShakes" class="guard-dust" role="img" aria-label="婴影贴身，靴底石粉向外震出两圈"/>
-        <div v-if="scene.pressure==='star' && !skyOpened" class="gate-stars" role="img" aria-label="门前两点反光一明一暗，暗处的归星仍系着旧路"><i/><i/></div>
-        <div v-if="scene.pressure==='star' && !skyOpened && ending.snapshot?.tideWindow" class="shore-echo" :class="{late:ending.snapshot.tideWindow===4}" role="img" :aria-label="trial.description">
+        <div v-if="scene.pressure==='star' && !gateAftermath && !ending.snapshot?.projectAnchor" class="gate-stars" role="img" aria-label="门前两点反光一明一暗，暗处的归星仍系着旧路"><i/><i/></div>
+        <div v-if="scene.pressure==='star' && !gateAftermath && ending.snapshot?.tideWindow" class="shore-echo" :class="{late:ending.snapshot.tideWindow===4}" role="img" :aria-label="trial.description">
           <span>三<i/></span><span>四<i/></span>
         </div>
-        <div v-if="suPresent && scene.pressure==='star' && !skyOpened && ending.legacy.chart && ending.legacy.pact!=='none' && !ending.misstep"
+        <div v-if="suPresent && scene.pressure==='star' && !gateAftermath && ending.legacy.chart && ending.legacy.pact!=='none' && !ending.misstep"
           class="pilot-signal" :class="{across:ending.legacy.pact==='together', high:j.voyage.bank==='orchard'}"
           role="img" :aria-label="(ending.legacy.pact==='together'?'门外侧的测舟':'古渡归航台')+'正送来独航时用过的灯讯'"><i/></div>
-        <div v-if="scene.pressure==='star' && !skyOpened && ending.snapshot?.projectAnchor" class="anchor-reading" :class="ending.snapshot.projectAnchor" aria-hidden="true">
-          <span v-if="ending.snapshot.projectAnchor==='mirror'">碑阴 <i/> 门背</span>
-          <template v-else><span>近渠<i/></span><span>远渠<i/></span></template>
+        <div v-if="water && !gateAftermath" class="anchor-reading" :class="ending.snapshot?.projectAnchor" aria-hidden="true">
+          <span>近渠<i/></span><span>远渠<i/></span>
         </div>
-        <img v-if="scene.pressure==='star' && !skyOpened && ending.snapshot?.projectAnchor" class="moor-relic" :src="ending.snapshot.projectAnchor==='mirror' ? '/art/items/route-map.webp' : '/art/items/ziyun-root.webp'" :alt="ending.snapshot.projectAnchor==='mirror' ? '星盘上倒映着碑阴的错刻' : '根标伸向分岔的水路'">
-        <img v-if="scene.pressure==='star' && !skyOpened && ending.snapshot?.tideWindow && mooringTool(game)" class="moor-relic" :src="mooringTool(game)==='sword'?'/art/items/sword-refined.webp':'/art/items/vial-refined.webp'" alt="出战主器映着岸上的钟声">
+        <ReverseChart :missed="ending.misstep" v-if="scene.pressure==='star' && !gateAftermath && ending.snapshot?.projectAnchor==='mirror'"/>
+        <img v-if="scene.pressure==='star' && !gateAftermath && ending.snapshot?.tideWindow && mooringTool(game)" class="moor-relic" :src="mooringTool(game)==='sword'?'/art/items/sword-refined.webp':'/art/items/vial-refined.webp'" alt="出战主器映着岸上的钟声">
         <SuReturnBoat v-if="suPresent && ending.legacy.suAfter && !ending.legacy.witnessed && ending.legacy.gift==='none'" :journey="j"/>
         <SuChartFigure v-if="suScene" class="su-ending-figure" :class="suScene"
           pose="trace"
@@ -262,13 +262,24 @@ watch(key,()=>{close();actor.reset(entrance.value);});
         </div>
         <img v-if="scene.prop && !stay && !teachingHandoff" class="legacy-object" :style="{left:scene.x+'%',top:(scene.y+6)+'%'}" :src="scene.prop" :alt="scene.focus">
         <WalkingActor v-if="showHero" :character="character" :label="game.name" class="ending-hero"
-          :position="skyOpened && !openingGate ? { x: 55, y: 33 } : position" :moving="moving" :frame="frame" :facing="facing" :pose="scene.pressure?'guard':'idle'"/>
+          :position="skyOpened && !openingGate ? { x: 51, y: 41 } : position" :moving="moving" :frame="frame" :facing="facing" :pose="skyOpened ? 'idle' : scene.pressure ? 'guard' : 'idle'"/>
 
         <aside v-if="!gateAftermath && !submittedRound && !stay && !selected && (receipt || ending.misstep || lastRound && ending.outcome==='none')" class="field-receipt" role="status">
           <strong v-if="lastRound && ending.outcome==='none' && !ending.misstep">{{phaseNames[ending.rounds.length-1]}}已定 · 处置 {{lastRound.operation}} · 关分 {{lastRound.score.toFixed(1)}} / 100</strong>
           {{ending.misstep ? trial.description : receipt}}
         </aside>
-        <BattleSettlement v-if="gateResult" :receipt="gateResult" :next-label="ending.outcome === 'ascend' ? '走向门外第一阶' : '回到人间'" @continue="gateAftermath = undefined" />
+        <section v-if="gateResult" class="gate-crossing" aria-labelledby="gate-outcome">
+          <small>{{ game.name }}　·　修行 {{ formatLifeMonths(game.month) }}</small>
+          <h2 id="gate-outcome">{{ skyOpened ? '三关已过 · 天门开启' : choseToTeach(ending) ? '三关已过 · 循索归来' : '天门合拢 · 携记归来' }}</h2>
+          <p>{{ sceneNote }}</p>
+          <small v-if="game.injury > gateStart.injury">伤势 +{{ game.injury - gateStart.injury }}</small>
+          <small v-if="gateStart.growth.medicines.spirit > game.growth.medicines.spirit">{{ resumedGate ? '续档后' : '叩门期间' }}养神丹 −{{ gateStart.growth.medicines.spirit - game.growth.medicines.spirit }}</small>
+          <details>
+            <summary>叩门得失 · {{ phaseNames.slice(0, ending.rounds.length).join('、') }}</summary>
+            <p v-for="(round,index) in ending.rounds" :key="index">{{ phaseNames[index] }} · 关分 {{ round.score.toFixed(1) }} / 100{{ bonusNote(ending,index) }}</p>
+          </details>
+          <button ref="crossingButton" @click="gateAftermath = undefined">{{ skyOpened ? '走向门外第一阶' : '回到人间' }}</button>
+        </section>
       </div>
       <button v-if="!locked" class="out-of-ending" @click="emit('close')">{{preview?'再游历一程':'回到人间继续游历'}}</button>
     </template>

@@ -2,7 +2,7 @@
 import { stoneVisit } from "../qi-journey/breath-stone";
 import { floodError } from "../qi-journey/high-water";
 import { activityInterruption } from "../scene-activity";
-import { correspondenceHighlights, commitmentTiming } from "./digest";
+import { activeLetters, commitmentTiming } from "./digest";
 import { messageLead } from "./leads";
 import PersonalContacts from "./PersonalContacts.vue";
 import { computed, onMounted, ref, watch } from "vue";
@@ -34,33 +34,30 @@ const names: Record<MessageKind, string> = {
   request: "求助",
   reply: "往来回音",
 };
-const filter = ref<"all" | "unread" | "read" | "followed" | MessageKind>("all");
+const filter = ref<"people" | "archive" | "all" | "unread" | "read" | "followed" | MessageKind>("all");
 const page = ref(0);
 const selected = ref("");
 const threadsPerPage = 4;
 const letters = computed(() => props.game.correspondence.letters);
-const filtered = computed(() =>
-  messageThreads(letters.value).filter((group) =>
-    group.letters.some(
-      (l) =>
-        filter.value === "all" ||
-        (filter.value === "unread"
-          ? !l.read
-          : filter.value === "read"
-            ? l.read
-            : filter.value === "followed"
-              ? l.followed
-              : l.kind === filter.value),
-    ),
-  ),
-);
+function matches(l: Letter) {
+  switch (filter.value) {
+    case "all": return true;
+    case "people": return l.reliability === "personal" || l.kind === "reply";
+    case "archive": return l.response !== "none" || l.expires !== null && l.expires <= props.game.month;
+    case "unread": return !l.read;
+    case "read": return l.read;
+    case "followed": return l.followed;
+    default: return l.kind === filter.value;
+  }
+}
+const filtered = computed(() => messageThreads(letters.value).filter(g => g.letters.some(matches)));
 const pages = computed(() =>
   Math.max(1, Math.ceil(filtered.value.length / threadsPerPage)),
 );
 const visible = computed(() =>
   filtered.value.slice(page.value * threadsPerPage, (page.value + 1) * threadsPerPage),
 );
-const highlights = computed(() => correspondenceHighlights(props.game));
+const highlights = computed(() => activeLetters(props.game));
 const appointments = computed(() => commitments(props.game));
 const threadLetters = computed(() =>
   letters.value.filter(
@@ -68,20 +65,8 @@ const threadLetters = computed(() =>
   ),
 );
 function openThread(group: ReturnType<typeof messageThreads>[number]) {
-  const matching = group.letters.filter((l) =>
-    filter.value === "unread"
-      ? !l.read
-      : filter.value === "read"
-        ? l.read
-        : filter.value === "followed"
-          ? l.followed
-          : filter.value === "all" || l.kind === filter.value,
-  );
-  open(
-    matching.find((l) => !l.read) ??
-      matching[matching.length - 1] ??
-      group.latest,
-  );
+  const eligible = group.letters.filter(matches);
+  open(eligible.find(l => !l.read) ?? eligible.at(-1) ?? group.latest);
 }
 const lead = computed(() =>
   current.value ? messageLead(props.game, current.value) : "",
@@ -154,6 +139,8 @@ onMounted(() => {
         >查阅
         <select v-model="filter">
           <option value="all">全部往来</option>
+          <option value="people">故人来信</option>
+          <option value="archive">已回应与过期</option>
           <option value="unread">未读来信</option>
           <option value="read">已读来信</option>
           <option value="followed">我关注的</option>
@@ -353,22 +340,31 @@ onMounted(() => {
         >
       </article>
       <div v-else>
-        <details v-if="highlights.length" class="mail-highlights" aria-label="人物来信与关注消息" open>
-          <summary>人物来信与关注消息 · {{ highlights.length }}</summary>
-          <button v-for="entry in highlights.slice(0, 4)" :key="entry.letter.id"
-            :disabled="busy" @click="open(entry.letter)">
-            <strong>{{ entry.title }}</strong>
-            <span>{{ entry.letter.sender }} · {{ entry.letter.title }}</span>
-            <small>{{ entry.status }} · 未读</small>
+        <details v-if="highlights.length" class="mail-highlights" aria-label="当下要事" open>
+          <summary>当下要事 · {{ highlights.length }}</summary>
+          <button v-for="l in highlights.slice(0, 4)" :key="l.id"
+            :disabled="busy" @click="open(l)">
+            <strong>{{ l.sender }} · {{ l.title }}</strong>
+            <small>{{ messageStatus(game,l) }} · 未读</small>
           </button>
           <p v-if="highlights.length > 4">其余 {{ highlights.length - 4 }} 件可在全部往来中查阅。</p>
         </details>
+        <div v-if="!highlights.length" class="letter-desk">
+          <strong>暂无待拆的急信</strong>
+          <p>旧约可在约定中核对，来信仍留在左侧。</p>
+          <button @click="filter='people'">故人来信</button>
+          <button @click="filter='followed'">我关注的</button>
+          <button @click="filter='archive'">已回应与过期</button>
+        </div>
         <p class="mail-intro">选一封信查看详情。点「记下此事」后，可在「我关注的」里找回。</p>
       </div>
     </div>
   </section>
 </template>
 <style scoped>
+.letter-desk { padding:16px; background:#26473866; border-left:2px solid #c9ae78; }
+.letter-desk button { margin:4px; }
+
 .mail-appointments {
   border: 1px solid #8e8062;
   padding: 12px;

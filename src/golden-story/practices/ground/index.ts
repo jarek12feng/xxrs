@@ -1,3 +1,4 @@
+import { lineageCast } from '../lineage';
 import type { State } from '../../../world';
 
 export interface PracticeState {
@@ -50,6 +51,11 @@ export function quote(s:State,move:string) {
   const next=valid(current)?{...current}:fresh(p?.step===1?1:0);
   const result={error:'',herbs:0,next,failed:false,passed:false,note:''};
   const reject=(error:string)=>({...result,error});
+  if (p && valid(p.material) && p.step === 1 && typeof move === "string" && move.startsWith("ground-cast-")) {
+    const cast = lineageCast(s,next);
+    if (cast && cast.move === move && cast.next.topic === "ground")
+      return { error:cast.error, herbs:cast.herbs, next:cast.next, failed:false, passed:false, note:cast.note };
+  }
   if(!p || p.topic!=='ground' || !valid(current) || ![0,1].includes(p.step) || !choices.some(c=>c.move===move))return reject('当前没有这项护阵操作');
   if(next.outcome!=='pending')return reject('药架已经安置妥当');
   switch(move){
