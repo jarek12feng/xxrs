@@ -1,5 +1,5 @@
 import {
-  shadowGoals,
+  shadowGoals, goalsFor,
   canCommit,
   goalEffect,
   goalProgress,
@@ -8,6 +8,7 @@ import {
   type Challenge,
   type ShadowGoal,
 } from "./shadow-goal";
+import { lastStand } from "./last-stand";
 import { cultivationStageIndex } from "../progression";
 import { masterBeat, breakSeal } from "./master-beats";
 import { masters, isMaster, learnedCounter } from "./masters";
@@ -78,6 +79,7 @@ export function openShadow(s: State, foe: Shadow, hard: boolean, goal?: ShadowGo
   return {
     challenge,
     answered: false,
+    countered: false,
     bond: undefined as Rare | undefined,
     reversal: false,
     foe,
@@ -92,12 +94,17 @@ export function openShadow(s: State, foe: Shadow, hard: boolean, goal?: ShadowGo
   };
 }
 export type Bout = ReturnType<typeof openShadow>;
+function facingCounter(r: Bout) {
+  return r.hard && !r.countered && !isMaster(r.foe) && r.battle.enemy * 2 <= r.battle.maxEnemy!
+    && Object.hasOwn(answers, r.previous);
+}
 export function shadowBeat(r: Bout) {
   const turn = r.battle.turn;
   if (isMaster(r.foe)) {
     const beat = masterBeat(r.foe, turn, r.previous, r.hard && r.battle.enemy * 2 <= r.battle.maxEnemy!);
     return { ...beat, tell: beat.title + " · " + beat.tell };
   }
+  if (facingCounter(r)) return lastStand(r.foe, r.previous as Move);
   const e = opponents[r.foe];
   const index = turn % e.pattern.length;
   const shift = r.hard && turn % 2 === 1 && Object.hasOwn(answers, r.previous);
@@ -128,6 +135,9 @@ export function shadowOptions(s: State, r: Bout) {
 function practiceExchange(s: State, r: Bout, move: Move, correct: boolean) {
   const phase = "exchange" as const;
   const { foe, battle } = r;
+  if (facingCounter(r)) {
+    return [{ phase, damage: correct ? 12 : -10, incoming: correct ? -8 : 12, note: "" }];
+  }
   if (!isMaster(foe))
     return r.hard
       ? [{ phase, damage: correct ? 4 : -4, incoming: correct ? (foe === "raider" ? -2 : -6) : 4, note: "" }]
@@ -221,6 +231,7 @@ export function shadowStroke(s: State, r: Bout, id: Stroke, commit = false): Bou
   return {
     ...r,
     battle: turn.battle,
+    countered: r.countered || facingCounter(r),
     exchange: turn.exchange,
     herbs: turn.remainingHerbs - saved,
     challenge,
@@ -228,7 +239,8 @@ export function shadowStroke(s: State, r: Bout, id: Stroke, commit = false): Bou
     bond: art ? resonance(context(s, r), move) : undefined,
     reversal: turn.outcome === "win" && r.battle.hp * 4 <= r.battle.maxHp!,
     previous: move,
-    line: challenge?.note ? line + " · " + challenge.note : line,
+    line: facingCounter(r) ? beat.title + (correct ? "已破" : "中招") + " · " + line
+      : challenge?.note ? line + " · " + challenge.note : line,
     miss: correct || sheltered ? "" : beat.risk,
     outcome: turn.outcome,
   };
@@ -284,11 +296,11 @@ export function settleShadow(input: State, claim: ShadowClaim, id: string): Stat
     text =
       opponents[foe].name +
       " · 阵影试招「" +
-      shadowGoals[goal].name +
+      goalsFor(foe)[goal].name +
       "」，" +
       turn +
       "合。" +
-      shadowGoals[goal].end +
+      goalsFor(foe)[goal].end +
       reward.label +
       "。";
   } else {

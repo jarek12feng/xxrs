@@ -31,21 +31,21 @@ const rescueWays = {
   sturdy: {
     route: "medicine", benefit: "药谷护篓先成一回", opening: "你用伏肩劲把药篓托上高石，灵貂头一扑落了空。",
     trace: "mortar", method: "ward", name: "山岳之骨",
-    lead: "门边灯灰下，刻着一个人沉肩托石的姿势。",
+    lead: "灯焰一晃，石缝里的人影也跟着沉了沉肩。",
     label: "以伏肩劲替妖修扛门",
     result: "你照石刻沉肩，石门压下的一刻，腰背猛地一挺。守祠妖修趁势抽出伤肩，把药工从门下拽了出来。",
   },
   insightful: {
     route: "wander", benefit: "古阵可先拆一枢", opening: "你照逆水步踏过两道阵线，铜卫尚未抬臂，第一处阵枢已经熄了。",
     trace: "moss", method: "medicine", name: "明心善悟",
-    lead: "苔下长痕里，一滴水正逆着坡往上爬。",
+    lead: "坡下一滴水，眨眼又回到了苔上。",
     label: "踏逆水步，逆流送药",
     result: "你照苔下水珠的走法倒踩三步，落在阵流背面。药工腰间的药囊还在，你取了片叶子揉开，捂住他的口鼻，扶他原路退回。",
   },
   perceptive: {
     route: "sect", benefit: "护送可先过一关", opening: "你听出枝叶背后的刀风，轻扯归绳，领头的车已拐过第一道弯。",
     trace: "splitCone", method: "guide", name: "灵台清明",
-    lead: "右侧松枝断成两半，切口里还有一道暗劲。",
+    lead: "风歇了，地上的两截松枝还在相碰。",
     label: "辨出暗劲，以归绳截阵",
     result: "阵门一明一暗。你盯着绳尾，等第二股暗劲到了才甩绳。红绳绕住药工的腰，你和陆迟一齐收手，把人从断门下拉了出来。",
   },
@@ -70,11 +70,15 @@ export function openingLead(s: State) {
   const { step, ready, clue } = s.adventure;
   const way = rescueWays[s.aptitude];
   if (step === "shrine") {
-    if (rescueWay(s)) return way.name + " · 可在阵门" + way.label + "。";
+    if (rescueWay(s)) return way.name + " · " + {
+      mortar: "石门压下来，恰好抵在石刻那人的肩头。",
+      moss: "门前有一道雾，正循着石纹往回流。",
+      splitCone: "一道阵光，两声绳响。第二声和枝背的震颤一样轻。",
+    }[way.trace];
     if (way.trace === "mortar") return way.name + " · " + way.lead;
   }
   if (step === "forest" && way.trace !== "mortar")
-    return way.name + " · " + (rescueWay(s) ? "到了山祠，可" + way.label + "。" : way.lead);
+    return way.name + " · " + (rescueWay(s) ? way.trace === "moss" ? "脚下的雾也在逆流，和苔间的水一样。" : "铃响过一声，掌心又跟着震了一下。" : way.lead);
   if (step === "apothecary" && ready && s.path === "wood" && !s.qiJourney.traces?.includes("seedShell"))
     return "识草 · 炉旁有粒裂开的草籽，闻着还有一丝生气。";
   if (step === "ferry" && clue && s.path === "sword" && !s.qiJourney.traces?.includes("wakeShard"))
@@ -94,7 +98,11 @@ export function rescueWitness(s: State) {
     },
     guide: {
       friend: "隔着石门，你一扯绳，我就知道该接人了。往后还用这暗号！",
-      teacher: "陆迟说你们隔着门也能合力救人。入了门，来我这儿领一趟护送差事。",
+      teacher: s.journey.branch !== "none"
+        ? "陆迟把你们隔门救人的事讲给我听了。来，把这道绳结也教给新来的弟子。"
+        : s.qiJourney.narrative.initiation.kit === "independent"
+          ? "陆迟说，隔着石门他也认得你那一扯。下回药队出山，愿不愿再帮他们看一程？"
+          : "陆迟说你们隔着门也能合力救人。入了门，来我这儿领一趟护送差事。",
     },
     medicine: {
       friend: "你扶他出来的时候，我闻见一股药香。那味药，你教我认一认成么？",

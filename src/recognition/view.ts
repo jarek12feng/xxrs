@@ -1,3 +1,4 @@
+import { firstRosterEnds } from "../timeline/first-roster";
 import { pactEarnedTrust } from "../secret-pact/rules";
 import { handedBackOffice, playerSalutation, recognitionGreeting } from './greeting';
 import { recentDutyResponse } from './duty-response';
@@ -41,24 +42,37 @@ export function recognitionView(s: State) {
         : "筑基中期亲自取材炼元后，可受托主持远路。";
   if (currentOffice(s) === 2)
     next = "可主持远路、循熟路办差，也可交还行牌，专心闭关。";
-  if (s.realm === 2 && currentOffice(s))
-    next = s.outerSea.location === "home" ? "山口药队仍循旧路。你可放出丹元，一次护住整队人。" : "药队仍在听松，回山后可再领一程。";
-  if (s.realm >= 3)
-    next = s.nascentSoul.ability === "done" ? "古渡测绘队已经安稳上岸；今日旧职与行旅可由自己取舍。" : "元婴初成，可决定出关礼数与今后的职责；旧日任职仍按原约处理。";
-  const speaker = s.journey.branch === 'dan' ? '温蘅' : s.journey.branch === 'jian' ? '季衡' : '药队管事';
+  if (s.realm >= 2) {
+    next = s.outerSea.location !== "home"
+      ? "这是从听松送来的委托簿。回山后可亲自主持阵务。"
+      : s.journey.branch === "none"
+        ? "山下仍走旧日的药路。若想故地重游，可随车队走上一程。"
+        : "山门请你主持阵务。旧日的行牌和师承仍记在册，不必先领职。";
+  }
+  const successor = s.journey.branch !== 'none' && s.month >= firstRosterEnds;
+  const dan = s.journey.branch === 'dan';
+  const speaker = successor ? (dan ? '掌药人' : '守门弟子') : s.journey.branch === 'dan' ? '温蘅' : s.journey.branch === 'jian' ? '季衡' : '药队管事';
   const handedBack = handedBackOffice(s);
   if (handedBack && s.realm === 0) next = "行牌已交还，过去的交差仍记在册。再领行牌后可继续护送。";
   const recent = recentDutyResponse(s);
-  const speech = recognitionGreeting(s, recent, handedBack);
+  const address = s.realm >= 2 ? "前辈" : "道友";
+  const speech = !successor ? recognitionGreeting(s, recent, handedBack)
+    : handedBack ? `行牌已收妥。${address}且安心修行。`
+    : recent ? `上回那趟没结清，簿上留着空。${address}还要再看一回么？`
+    : dan ? `${address}，温师傅的针样还在匣里。您瞧，沿着这根青线，我们又添了三种走针的法子。`
+    : `${address}，第二根柱上那盏灯，我们一直照季教习的老规矩挂着。头一根得空出来，好让后队回身。`;
   const quote = `${speaker}：“${speech}”`;
   return {
     title,
     next,
     quote,
     speaker,
+    successor,
     speech,
-    salutation: playerSalutation(s, recent, handedBack),
-    invitation: s.realm < 3 && !r.deferred && eligibleOffice(s) > currentOffice(s),
+    salutation: successor
+      ? dan ? "让我看看如今用的针样。哪一笔是你们添的？" : "灯还在老地方。把这几年的护山阵图也拿来，我一起看看。"
+      : playerSalutation(s, recent, handedBack),
+    invitation: s.realm < 2 && !r.deferred && eligibleOffice(s) > currentOffice(s),
     realm: realmStageLabel(s),
   };
 }

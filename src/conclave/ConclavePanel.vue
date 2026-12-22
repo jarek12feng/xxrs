@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { workName } from "../realm-work";
 import BellScene from "./old-debt/BellScene.vue";
 import { bellWarning } from "./old-debt/bell-combat";
 import CordOnBank from "./old-debt/CordOnBank.vue";
@@ -670,7 +671,7 @@ watch(stageKey, () => {
         :disabled="busy || !!actionError(game, 'work')"
         @click="emit('act', { type: 'advance', activity: 'work', months: 6 })"
       >
-        劳作半年筹资
+        {{ workName(game.realm) }}半年筹资
       </button>
       <button
         v-if="active"

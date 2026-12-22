@@ -1,4 +1,5 @@
 import { nascentJourneySound } from "./nascent-journey/action-sound";
+import { workEffects, serviceEffects } from "./presentation/realm-effects";
 import { cultivationStageIndex } from './progression';
 import { journeySound, pactFlowSound } from "./journey-sound";
 import type { Intent, State } from "./core";
@@ -49,6 +50,7 @@ function defaultActionSound(
     return "closure";
   }
   if (before.status === 'alive' && after.status === 'alive' && before.realm === after.realm && cultivationStageIndex(after) > cultivationStageIndex(before)) return 'upgrade';
+  if (intent.type === "rift" && before.realm === 3 && intent.action.step === "deeper") return "stone-echo";
   if (intent.type === "nascentJourney") return nascentJourneySound(before, after, intent.action);
   if (intent.type === "qiJourney" && intent.action === "markSpring" && after !== before) return "victory";
   if (intent.type === "bridgeHaul" && after !== before) return "discovery";
@@ -111,6 +113,8 @@ function defaultActionSound(
     after.journey.known.length > before.journey.known.length
   )
     return "discovery";
+  if (intent.type === "duty" && before.realm && after.qiJourney.cultivation.work?.kind === intent.duty)
+    return serviceEffects[intent.duty];
   if (intent.type === "duty" && after.journey.duties > before.journey.duties)
     return intent.duty === "herbs"
       ? "gather"
@@ -156,6 +160,8 @@ function defaultActionSound(
       : after.pills > before.pills
         ? "medicine"
         : "choice";
+  if (intent.type === "advance" && intent.activity === "work" && before.realm)
+    return workEffects[before.realm - 1]!;
   if (intent.type === "advance") {
     const routine = {
       gather: "gather",

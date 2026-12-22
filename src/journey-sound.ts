@@ -1,3 +1,5 @@
+import { isDuty } from "./qi-cultivation/duties";
+import { serviceSound } from "./presentation/realm-effects";
 import { currentOffice } from './recognition/rules';
 import type { Intent, State } from "./core";
 import type { SoundCue } from "./sound-cues";
@@ -42,6 +44,12 @@ export function journeySound(
       if (intent.action.startsWith("cultivation:") && oldWork.work) {
         const kind = oldWork.work.kind;
         if (intent.action === "cultivation:withdraw") return "rest";
+        if (before.realm && isDuty(kind)) {
+          const correct = after.journey.duties > before.journey.duties ||
+            (newWork.work?.progress ?? 0) > oldWork.work.progress;
+          if (!correct) return "failure";
+          return serviceSound(kind, oldWork.work.pressure, !newWork.work);
+        }
         if (newWork.middle && !oldWork.middle) return "upgrade";
         if (newWork.relic && !oldWork.relic) return "array-open";
         if (newWork.roots > oldWork.roots) return "gather";

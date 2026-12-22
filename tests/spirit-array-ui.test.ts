@@ -52,7 +52,7 @@ it("布阵只提交本次月数，免费闭关和筹资不会沿用阵费", asyn
     panel.querySelector<HTMLButtonElement>(".array-work")!.click();
     await nextTick();
     expect(intents).toHaveLength(1);
-    expect(panel.textContent).toContain("确认劳作");
+    expect(panel.textContent).toContain("确认镇守界隙");
     panel.querySelector<HTMLButtonElement>(".array-work")!.click();
     host.querySelector<HTMLButtonElement>(".retreat-start")!.click();
     expect(intents).toEqual([

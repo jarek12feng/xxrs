@@ -1,3 +1,4 @@
+import { formatStones } from "../economy/stones";
 import { escortSeal } from "./escort-seal";
 import { pullThread, sealKnot } from "./pouch-knot";
 import { shoulderCurrent } from "./road-insight";
@@ -5,7 +6,8 @@ import { middleArt } from "./first-breath";
 import { tendFurnace } from "./pill-furnace";
 import { crossedSeal, loosenCrossedSeal } from "./relic-seal";
 import { dutyIncome } from "../preparation-rates";
-import { dutyCompletions, dutySituations, isDuty } from "./duties";
+import { dutyCase, dutyEnd, sectService } from "./sect-service";
+import { isDuty } from "./duties";
 import type { State } from "../world";
 import { advanceMonths } from "../timeline";
 import {
@@ -88,7 +90,7 @@ export function cultivationQuote(s: State, a: CultivationAction) {
     s.wayfaring.trip ||
     s.wayfaring.passage
   )
-    error = "先结束眼前的行程或交锋";
+    error = s.outerSea.location !== "home" && (k === "watch" || k === "copy" || k === "herbs") ? "先循海路回听松" : "先结束眼前的行程或交锋";
   if (["begin", "relic", "herb", "herbs", "watch", "copy"].includes(k)) {
     if (w) error ||= "先完成或退出眼前事务";
     if (k === "relic") {
@@ -192,6 +194,8 @@ export function runCultivation(
       prepared: false,
       turn: 0,
     };
+    const service = isDuty(kind) && sectService(s.realm, kind);
+    if (service) return note(service.opening);
     return note(
       kind === "relic"
         ? "阵压到 5 或灵息耗尽会受伤。失手后可重新解封。"
@@ -273,7 +277,7 @@ export function runCultivation(
   } else if (w.kind === "alchemy") {
     text = tendFurnace(w, k);
   } else if (isDuty(w.kind)) {
-    const situation = dutySituations[w.kind][w.pressure]!;
+    const situation = dutyCase(s.realm, w.kind, w.pressure);
     w.vigor--;
     if (k === situation.answer) {
       w.progress++;
@@ -322,7 +326,7 @@ export function runCultivation(
       s.journey.duties++;
       if (w.kind === "herbs") s.foundation = Math.min(24, s.foundation + 1);
       if (w.kind === "copy") s.study = Math.min(4, s.study + 1);
-      text = `${dutyCompletions[w.kind]}。灵石+${reward}，贡献+2。`;
+      text = `${dutyEnd(s.realm, s.month, w.kind)}。灵石+${s.realm ? formatStones(reward) : reward}，贡献+2。`;
     }
     p.work = null;
   }

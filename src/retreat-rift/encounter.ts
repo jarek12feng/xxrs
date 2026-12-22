@@ -33,7 +33,7 @@ export const grounds = {
   3: {
     name: "劫云罅隙",
     sign: "窗外有无声的雷",
-    art: "nascent-tribulation/tribulation-platform-v1",
+    art: "realm-actions/tempest",
     hp: [170, 233, 306],
     force: [54, 61, 66],
   },
@@ -77,12 +77,49 @@ const enemies = [
   },
 ] as const;
 
+// The echo retains its combat family and terrain across saves. Its tells belong to the site.
+const tidal = [
+  {
+    ...enemies[3], name: "吞潮玄螈",
+    guard: "玄螈鼓起咽囊，半座潮眼的海水迎面倒卷。",
+    discern: "海底鳞光连成一片，只有一道长影逆着水流。",
+    strike: "它吐尽海水，喉囊尚未缩回鳞甲。",
+  },
+  enemies[1],
+  {
+    ...enemies[0], name: "沉海阵枢", image: "conclave/spirit-array-stone-v1",
+    guard: "阵枢下沉，环绕潮眼的水墙向中间合拢。",
+    discern: "三重阵环倒转，漩涡却只跟着其中一重偏移。",
+    strike: "潮头落尽，阵心裸露在两道水墙之间。",
+  },
+] as const;
+const thunder = [
+  {
+    ...enemies[2], name: "霜角雷灵",
+    guard: "霜角牵动万道电光，整片雷云压向你的头顶。",
+    discern: "鹿影在云间跳转，只有一对霜角连着天上的雷丝。",
+    strike: "劫雷已落，角间那粒雷珠露了出来。",
+  },
+  {
+    ...enemies[0], name: "镇劫天印", image: "realm-actions/seal",
+    guard: "天印一翻，云层下陷，印下的雷霆已封住四方。",
+    discern: "三方印影叠在劫云里，只有一道篆文引得雷光回转。",
+    strike: "雷光退回云中，印底露出一道贯穿阵心的裂缝。",
+  },
+  {
+    ...enemies[1], name: "劫海雷蛟", image: "realm-actions/wyrm",
+    guard: "雷蛟一尾扫过云海，带电的雨幕从天际直推过来。",
+    discern: "万道雷丝织成蛟影，只有一处雨水被鳞片弹开。",
+    strike: "雷蛟吐尽电芒，颔下的逆鳞还没落回去。",
+  },
+] as const;
+const guardians = { 1: [enemies[0], enemies[3], enemies[2]], 2: tidal, 3: thunder } as const;
+
 // One committed draw per opening. Substreams depend on the opening, never on UI previews or retries.
 export function encounter(realm: Realm, seed: number, layer: number) {
   const ground = grounds[realm];
-  const order = realm === 1 ? [0, 3, 2] : realm === 2 ? [3, 1, 0] : [2, 0, 1];
   const offset = seed % 3;
-  const foe = enemies[order[(layer + offset) % 3]];
+  const foe = guardians[realm][(layer + offset) % 3]!;
   const shift = draw((seed ^ (layer + 1)) >>> 0).seed;
   return { ...foe, hp: ground.hp[layer], attack: Number(ground.force[layer]), shift };
 }

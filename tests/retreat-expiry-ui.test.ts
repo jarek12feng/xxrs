@@ -8,6 +8,7 @@ import {
   riskTiming,
 } from "../src/correspondence/retreat-risks";
 import { useRetreatWarning } from "../src/correspondence/use-retreat-warning";
+import {retreatShortcut} from "../src/growth-continuity/retreat-shortcut";
 import RetreatWarning from "../src/correspondence/RetreatWarning.vue";
 
 function withStoneLetter() {
@@ -143,4 +144,17 @@ it("劳作和聚灵阵都能调息，满剑意时长关会提前触发剑鸣", (
   expect(retreatRisks(s, 4)).toHaveLength(0);
   expect(retreatRisks(s, 5)[0]?.warning).toContain("剑鸣");
   expect(retreatRisks(s, 5, {type:"advance",activity:"work",months:5})).toHaveLength(0);
+});
+
+
+it("续修临期可缩短至留有整备时间的一关，临期当月不另开长关",()=>{
+  const s=withStoneLetter();
+  s.qiJourney.cultivation.middle=true;
+  s.qi=120;
+  const extra=retreatShortcut(s,12)!;
+  expect(extra.label).toBe("留期续修");
+  expect(extra.batchMonths).toBe(7);
+  expect(retreatRisks(s,extra.batchMonths)).toEqual([]);
+  s.month=95;
+  expect(retreatShortcut(s,12)).toBeUndefined();
 });

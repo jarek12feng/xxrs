@@ -684,7 +684,7 @@ watch(sceneHotspots, (objects) => {
         v-if="option.quote.months || option.quote.stones || option.quote.herbs"
         >{{ option.quote.months }} 月<template v-if="option.quote.stones"> · 灵石 {{ formatStones(option.quote.stones) }}</template><template v-if="option.quote.herbs"> · 灵草 {{ option.quote.herbs }}</template></small
       >
-      <small v-if="option.action.kind === 'sail' && game.stones < option.quote.stones">手头灵石 {{ formatStones(game.stones) }}，船资还差 {{ formatStones(option.quote.stones - game.stones) }}。可回洞府，在案几接劳作。</small>
+      <small v-if="option.action.kind === 'sail' && game.stones < option.quote.stones">手头灵石 {{ formatStones(game.stones) }}，船资还差 {{ formatStones(option.quote.stones - game.stones) }}。可回洞府，在案几承接阵务。</small>
       <small v-else-if="option.quote.error">{{ option.quote.error }}</small>
     </div>
     <button v-if="selected === 'path' && sounding" type="button" :disabled="busy" @click="sounding = false">收回丹元，仍按原法筹备</button>

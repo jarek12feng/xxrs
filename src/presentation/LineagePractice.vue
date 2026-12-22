@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { workName } from "../realm-work";
 import { echoTiming } from "../progression/echo-record";
 import { sharedRoot } from "../progression/root-harvest";
 import { currentPractice } from "../progression/field-practice";
@@ -192,14 +193,14 @@ watch(
           </template>
           <template v-if="plan.form === 'breath' && !plan.ready">
             <p>
-              劳作或开阵再积
+              {{ workName(game.realm) }}或开阵再积
               {{ time(plan.need) }} 可成阵图。可付灵石自用，或交给坊市换取报酬。
             </p>
             <button
               :disabled="busy || game.age + plan.need >= game.limit"
               @click="work(plan.need)"
             >
-              承接阵务 · 劳作 {{ time(plan.need) }}
+              承接阵务 · {{ workName(game.realm) }} {{ time(plan.need) }}
             </button>
           </template>
           <template v-if="plan.ready">
@@ -268,7 +269,7 @@ watch(
             :disabled="busy || game.age + goal >= game.limit"
             @click="work(goal)"
           >
-            确认劳作 {{ time(goal) }} · 最多得{{
+            确认{{ workName(game.realm) }} {{ time(goal) }} · 最多得{{
               stone(goal * monthlyWorkIncome(game))
             }}，余寿 {{ time(game.limit - game.age - goal) }}
           </button>
@@ -288,7 +289,7 @@ watch(
             "
             @click="work(j.months)"
           >
-            筹{{ j.label }}费用 · 劳作 {{ time(j.months)
+            筹{{ j.label }}费用 · {{ workName(game.realm) }} {{ time(j.months)
             }}{{
               j.label === "续守" && missesWatch(j.months) ? " · 来不及续守" : ""
             }}

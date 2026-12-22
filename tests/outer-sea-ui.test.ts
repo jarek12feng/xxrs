@@ -439,7 +439,7 @@ it('手头船资不足时仍可读勘路旧刻，查看实价与缺口', async (
     host.querySelector<HTMLButtonElement>('[data-hotspot="path"]')!.click();
     await nextTick();
     expect(host.textContent).toContain('手头灵石 2 中品 42 下品，船资还差 9 中品 58 下品');
-    expect(host.textContent).toContain('案几接劳作');
+    expect(host.textContent).toContain('案几承接阵务');
     expect(host.querySelector('.scene-choice button:disabled')).toBeTruthy();
   } finally { app.unmount(); }
 });

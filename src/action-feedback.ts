@@ -1,3 +1,4 @@
+import { workName } from "./realm-work";
 import { trainingProgress } from "./qi-journey/progress-feedback";
 import {ended} from "./ties/record";
 import { springHarvestRoute } from "./qi-journey/valley-trial";
@@ -153,14 +154,6 @@ function baseActionReceipt(
         result.next = `先静养，再补回 ${MAX_QI - after.qi} 修为。${next}`;
       }
       if (after.pending || after.social.scene) result.next = "先回应眼前之事，再静养伤势。";
-    } else {
-      if (golden) {
-        const name = after.daoLineage ? daoForms[after.daoLineage.form].name : "金丹";
-        result.title = name + "已成 · 云壁之外";
-        result.next = after.goldenStory.direction === "none"
-          ? "先在行前居问明外海去向，再以丹元护体越过云壁。"
-          : "以丹元护体独自越过云壁，踏上外海道途。";
-      }
     }
     return result;
   }
@@ -303,7 +296,7 @@ function baseActionReceipt(
   const dead = after.status === "dead";
   let title =
     effective.type === "advance"
-      ? `${queueActions[effective.activity]}完成`
+      ? `${effective.activity === "work" ? workName(before.realm) : queueActions[effective.activity]}完成`
       : "行动已完成";
   if (effective.type === "echoPractice") title = "两岸传音";
   if (effective.type === "tideLetter") title = after.tideLetters?.[effective.stage] ? "水路回音" : "途中暂歇";
@@ -522,6 +515,7 @@ function baseActionReceipt(
           : "world"
         : undefined,
     sceneLocal: localPactStory ||
+      (effective.type === "duty" && !!after.realm && !dead && after.qiJourney.cultivation.work?.kind === effective.duty && !after.pending) ||
       (effective.type === "itemGrowth" && effective.action.kind === "inspect" && after.itemGrowth.discovered) ||
       (effective.type === "nascentJourney" && !dead && !enteringUnity && !advancement.length),
     storageWork: effective.type === "itemGrowth" && ["expand", "restore", "reforge"].includes(effective.action.kind),
@@ -706,6 +700,19 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     receipt.notes.push(...returnCorrespondence(before, after, arrived));
   }
   if (receipt) {
+    if (after.status === "alive" && before.realm === 1 && after.realm === 2) {
+      const name = after.daoLineage ? daoForms[after.daoLineage.form].name : "金丹";
+      receipt.title = name + "已成 · 云壁之外";
+      receipt.next = after.goldenStory.direction === "none"
+        ? "先在行前居问明外海去向，再以丹元护体越过云壁。"
+        : "以丹元护体独自越过云壁，踏上外海道途。";
+      receipt.tone = "success";
+    }
+    if (after.status === "alive" && !before.nascentSoul.emerged && after.nascentSoul.emerged) {
+      receipt.title = "元婴初成 · 出关报平安";
+      receipt.next = "去庭前礼案选定礼数，再到古渡查看潮隙。";
+      receipt.tone = "success";
+    }
     receipt.advancement = minorAdvancement(before, after);
     if (receipt.advancement) {
       receipt.spotlight = true;
@@ -797,6 +804,9 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       (after.qiJourney.cultivation.work?.kind === "circulation" ||
        after.qiJourney.cultivation.work?.kind === "relic") && !receipt.milestone && !receipt.advancement)
     receipt.sceneLocal = true;
+  if (receipt && after.realm && intent.type === "qiJourney" && intent.action.startsWith("cultivation:") &&
+      after.qiJourney.cultivation.work && ["watch", "herbs", "copy"].includes(after.qiJourney.cultivation.work.kind) &&
+      !receipt.milestone && !receipt.advancement) receipt.sceneLocal = true;
   // The pact scene already shows the opening and each exchange while there is another move to choose.
   if (receipt && intent.type === 'secretPact' && after.secretPact.hazard) receipt.sceneLocal = true;
   if (receipt && intent.type === "foundationJourney" &&

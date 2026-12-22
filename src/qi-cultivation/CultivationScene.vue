@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RealmField from "../presentation/RealmField.vue";
+import { daoForms } from "../golden-core/lineage";
 import { escortSeal } from "./escort-seal";
 import { sealKnot } from "./pouch-knot";
 import { rootOptions, rootTarget } from "./herb";
@@ -9,7 +11,8 @@ import SealedPillCase from "./SealedPillCase.vue";
 import { shoulderCurrent } from "./road-insight";
 import { furnaceSigns } from "./pill-furnace";
 import { crossedSeal, sealClue } from "./relic-seal";
-import { dutySituations, dutyOptions, isDuty } from "./duties";
+import { dutyCase, sectService } from "./sect-service";
+import { dutyOptions, isDuty } from "./duties";
 import { computed, ref } from "vue";
 import type { State, Intent } from "../core";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -23,8 +26,9 @@ const w = computed(() => props.game.qiJourney.cultivation.work);
 const kind = computed(() => w.value?.kind ?? "relic");
 const physicalProp = computed(() => ["alchemy", "herb", "relic"].includes(kind.value));
 const active = ref(physicalProp.value ? "" : "work");
+const service = computed(() => isDuty(kind.value) ? sectService(props.game.realm, kind.value) : undefined);
 const title = computed(
-  () =>
+  () => service.value ? service.value.name + (props.game.realm === 2 && props.game.daoLineage ? " · " + daoForms[props.game.daoLineage.form].name : "") :
     ({
       alchemy: "丹炉 · 筑基丹行炉",
       circulation: "洞府 · 小周天行功",
@@ -35,7 +39,7 @@ const title = computed(
       copy: "藏卷阁 · 校勘旧卷",
     })[kind.value],
 );
-const image = computed(() =>
+const image = computed(() => service.value ? `/art/realm-actions/${service.value.site}.webp` :
   ["herb", "relic"].includes(kind.value)
     ? "/art/qi-progression/qingshi-inner-platform.webp"
     : kind.value === "watch"
@@ -70,17 +74,17 @@ const state = computed(() =>
       ? `${w.value.kind === "relic" ? "封纹" : "周天"} ${w.value.progress}/6 · ${w.value.kind === "relic" ? "阵压" : "脉压"} ${w.value.pressure}/5 · 灵息 ${w.value.vigor}`
       : w.value.kind === "herb"
         ? `完整根段 ${w.value.progress}/${rootTarget} · 地下灵流 ${w.value.pressure} · 护持余力 ${w.value.vigor}`
-        : `已办妥 ${w.value.progress}/3 · 余力 ${w.value.vigor} · 请据现场决定处置`,
+        : `已办妥 ${w.value.progress}/3 · 余力 ${w.value.vigor} · ${service.value ? "处置 −1，误判另扣 3" : "请据现场决定处置"}`,
 );
 const situation = computed(() =>
   !w.value ? "石台上的六重封纹依次亮起，纹光沿着匣沿绕回原处。" : isDuty(w.value.kind)
-    ? dutySituations[w.value.kind][w.value.pressure]!.clue
+    ? dutyCase(props.game.realm, w.value.kind, w.value.pressure).clue
     : w.value.kind === "relic" ? sealClue(w.value, props.game.memories.crossing)
       : w.value.kind === "herb" ? rootClue.value : furnace.value?.liquid ?? "",
 );
 const options = computed(() =>
   !w.value ? [["relic", "屏息入阵 · 亲手解开封丹阵", "共六重。阵压到 5 或灵息耗尽会受伤"]] : isDuty(w.value.kind)
-    ? dutyOptions[w.value.kind].map((o) => [
+    ? (service.value?.options ?? dutyOptions[w.value.kind]).map((o) => [
         ...o,
         "每次处置余力−1；判断不当额外损失3",
       ])
@@ -136,7 +140,7 @@ const reason = (id: string) =>
 </script>
 <template>
   <NarrativeStage
-    :class="{ 'cultivation-prop-field': physicalProp || kind === 'circulation' }"
+    :class="{ 'service-stage': !!service, 'cultivation-prop-field': physicalProp || kind === 'circulation' }"
     :title="title"
     :heading-id="headingId"
     :image="image"
@@ -163,9 +167,9 @@ const reason = (id: string) =>
               : kind === 'herb'
               ? '查看玉髓芝根脉'
               : kind === 'alchemy' ? '查看丹炉'
-                : kind === 'herbs' ? '看药碗与药签' : kind === 'watch' ? '看引路灯与山路' : '查看案上的校本',
-        x: kind === 'relic' ? 43 : kind === 'circulation' ? 47 : physicalProp ? 48 : 57,
-        y: kind === 'circulation' ? 60 : kind === 'herb' ? 75 : physicalProp ? 68 : 55,
+                : service ? '查看' + service.object : kind === 'herbs' ? '看药碗与药签' : kind === 'watch' ? '看引路灯与山路' : '查看案上的校本',
+        x: kind === 'relic' ? 43 : kind === 'circulation' ? 47 : physicalProp ? 48 : service ? 62 : 57,
+        y: kind === 'circulation' ? 60 : kind === 'herb' ? 75 : physicalProp ? 68 : service ? 72 : 55,
       },
     ]"
     :active="active"
@@ -183,11 +187,13 @@ const reason = (id: string) =>
       <CharacterSprite
         class="actor"
         :character="heroArt(game)"
-        :pose="kind === 'circulation' ? 'meditate' : 'idle'"
+        :pose="kind === 'circulation' ? 'meditate' : service && w?.turn ? 'guard' : 'idle'"
         :facing="1"
         :label="game.name"
       />
-      <div v-if="w && isDuty(w.kind)"
+      <RealmField v-if="service && w" :site="service.site" :phase="w.pressure"
+        :serial="w.turn" :progress="w.progress" :playing="!busy"/>
+      <div v-else-if="w && isDuty(w.kind)"
         class="practice-object"
         :class="w.kind"
         :style="{ '--pressure': w.pressure }"
@@ -211,12 +217,13 @@ const reason = (id: string) =>
         }}</span>
       </div>
     </template>
+    <p v-if="service && w && !w.turn" class="last-step">{{ game.qiJourney.cultivation.last }} 已用一月{{ service.cost }}。</p>
     <p v-if="state" class="state" role="status">{{ state }}</p>
     <template v-if="knot && inspecting">
       <ThreadDiagram :left-loose="knot.leftLoose" />
       <p>{{ knot.sign }}这双环和青线药囊里的一模一样。</p>
       <p class="risk">抽线耗灵息 2。{{ knot.danger }}</p>
-      <div class="actions">
+      <div class="actions" :class="{ service }">
         <button :disabled="busy || !!reason('pullLeft')" @click="act('pullLeft')">抽左线</button>
         <button :disabled="busy || !!reason('pullRight')" @click="act('pullRight')">抽右线</button>
       </div>
@@ -225,9 +232,9 @@ const reason = (id: string) =>
     <template v-else>
       <p v-if="physicalProp" class="situation" aria-live="polite">{{ situation }}</p>
       <p v-if="kind === 'circulation'" class="risk">脉压满 5 或灵息耗尽，都会散功受伤。</p>
-      <p v-if="w" class="last-step" aria-live="polite">{{ current?.hint || game.qiJourney.cultivation.last }}</p>
+      <p v-if="w && (!service || w.turn > 0)" class="last-step" aria-live="polite">{{ current?.hint || game.qiJourney.cultivation.last }}</p>
       <p v-if="!physicalProp && situation" class="situation">{{ situation }}</p>
-      <div class="actions">
+      <div class="actions" :class="{ service }">
         <button
           v-for="o in options"
           :key="o[0]"
@@ -235,7 +242,7 @@ const reason = (id: string) =>
           :disabled="busy || !!reason(o[0]!)"
           @click="act(o[0]!)"
         >
-          {{ o[1] }}<small>{{ reason(o[0]!) || o[2] }}</small>
+          {{ o[1] }}<small v-if="!service || reason(o[0]!)">{{ reason(o[0]!) || o[2] }}</small>
         </button>
       </div>
       <button v-if="knot" class="inspect-knot" :disabled="busy" @click="selectWork('work')">
@@ -276,6 +283,11 @@ const reason = (id: string) =>
 }
 [data-stage="practice-circulation"] .last-step { min-height: 3.3em; }
 [data-stage="practice-circulation"] .actions { margin: 0; }
+.service-stage { --story-inspector-max-height: max(280px,calc(100dvh - 292px)); }
+.service-stage :deep(.narrative-inspector .inspector-actions > p) {line-height:1.42}
+.service-stage :deep(.narrative-inspector .inspector-actions > button) {padding-block:6px; min-height:36px}
+.actions.service { margin: 0; gap: 5px; }
+.actions.service button { min-height: 36px; padding: 6px; margin: 0; }
 .risk { color: #e7c3a0; }
 button.inspect-knot { color:#c6ebdb; border-style:dashed; }
 .actions button.recalled { background: #20534a; border-color: #96daca; }

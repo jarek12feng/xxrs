@@ -216,7 +216,7 @@ export function seaQuote(s: State, a: SeaAction) {
   months = passageMonths(s, passage, months);
   stones = realmPrice(stones, 2);
   if (!error && (s.stones < stones || s.herbs < herbs))
-    error = `需灵石 ${stones}、灵草 ${herbs}；可回山劳作或筹备`;
+    error = `需灵石 ${stones}、灵草 ${herbs}；可回洞府接阵务筹备`;
   if (!error && s.limit - s.age <= months) error = "余寿不足以完成此行";
   return { months, stones, herbs, error };
 }

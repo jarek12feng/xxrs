@@ -122,7 +122,7 @@ it("保存未完成或失败时，现场年月不提前增加", async () => {
   expect(document.querySelector('.practice-outcome')).toBeNull();
 });
 
-it.each(['劳作','采药','凝神','研读','历练'])('%s 在动画主画面显示持久结算且不弹出角落回执',async label=>{
+it.each(['疏引地脉','采药','凝神','研读','历练'])('%s 在动画主画面显示持久结算且不弹出角落回执',async label=>{
   if(['采药','历练'].includes(label)) {
     app.unmount(); document.body.innerHTML='';
     const state=structuredClone((await vi.mocked(load)())!.state!);
@@ -147,9 +147,9 @@ it.each(['劳作','采药','凝神','研读','历练'])('%s 在动画主画面�
   expect(save).toHaveBeenCalledTimes(1);
 });
 
-it('自动劳作累计本轮所得，暂停保留结果，下轮重新起算',async()=>{
+it('自动疏引地脉累计本轮所得，暂停保留结果，下轮重新起算',async()=>{
   await click('案几 · 修行与杂务');
-  const work=[...document.querySelectorAll<HTMLButtonElement>('.activity-grid button')].find(b=>b.textContent?.includes('劳作'))!;
+  const work=[...document.querySelectorAll<HTMLButtonElement>('.activity-grid button')].find(b=>b.textContent?.includes('疏引地脉'))!;
   work.click(); await flush(); await click('自动行动');
   await vi.advanceTimersByTimeAsync(2500); await flush();
   expect(document.querySelector('.practice-outcome')).toBeNull();
@@ -185,7 +185,7 @@ it("实际养伤在保存后展示调息动作和真实伤势变化", async () =
   await vi.advanceTimersByTimeAsync(8000); await flush();
   expect(document.querySelector('.practice-outcome')?.textContent).toContain('2 → 1');
   await click('案几 · 修行与杂务');
-  const work=[...document.querySelectorAll<HTMLButtonElement>('.activity-grid button')].find(b=>b.textContent?.includes('劳作'))!;
+  const work=[...document.querySelectorAll<HTMLButtonElement>('.activity-grid button')].find(b=>b.textContent?.includes('疏引地脉'))!;
   work.click(); await flush();
   expect(document.querySelector('.practice-outcome')).toBeNull();
 });
@@ -287,11 +287,11 @@ it("减少动态时直接呈现实际所得，切换杂务只预览", async () =
     await click("继续游戏");
     await click("洞府修行");
     await click("案几 · 修行与杂务");
-    await click("劳作");
+    await click("疏引地脉");
     await click("行动一月");
     expect(document.querySelector(".practice-skip")).toBeNull();
     expect(document.querySelector(".practice-time")?.textContent).toContain("此番已过1个月");
-    expect(document.querySelector(".practice-outcome h3")?.textContent).toContain("劳作");
+    expect(document.querySelector(".practice-outcome h3")?.textContent).toContain("疏引地脉");
     await click("另选修行");
     document.querySelectorAll<HTMLButtonElement>(".activity-grid button")[2]!.click();
     await flush();

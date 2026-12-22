@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { workName } from "../realm-work";
 import { computed } from "vue";
 import { formatLifeMonths } from "./cultivation";
 import { formatStones } from "../economy";
@@ -75,9 +76,9 @@ function timing(months: number | null, available: number) {
     <p v-if="offer.remaining < 0" class="risk">现在动身也来不及。</p>
     <template v-else>
       <template v-if="offer.costs">
-        <p>修至 {{ offer.target }} 再动身，<template v-if="offer.plainWork">劳作{{ offer.plainWork }}月再</template>清修<template v-if="offer.costs.plain !== null">{{ offer.costs.plain - offer.plainWork }}月，</template>{{ timing(offer.costs.plain, offer.remaining) }}。</p>
+        <p>修至 {{ offer.target }} 再动身，<template v-if="offer.plainWork">{{ workName(game.realm) }}{{ offer.plainWork }}月再</template>清修<template v-if="offer.costs.plain !== null">{{ offer.costs.plain - offer.plainWork }}月，</template>{{ timing(offer.costs.plain, offer.remaining) }}。</p>
         <p v-if="offer.costs.array">
-          <template v-if="offer.costs.array.work">劳作{{ offer.costs.array.work }}月再</template>布阵{{ offer.costs.array.months }}月，
+          <template v-if="offer.costs.array.work">{{ workName(game.realm) }}{{ offer.costs.array.work }}月再</template>布阵{{ offer.costs.array.months }}月，
           阵费{{ formatStones(offer.costs.array.fee) }}灵石，合计{{ offer.costs.array.total }}月，{{ timing(offer.costs.array.total, offer.remaining) }}。
         </p>
         <p v-else class="risk">算上筹资，布阵也来不及。</p>
@@ -85,13 +86,13 @@ function timing(months: number | null, available: number) {
       </template>
       <p v-else>
         <template v-if="offer.target">修为已够，{{ offer.after }}</template>
-        <template v-if="offer.plainWork">还需劳作{{ offer.plainWork }}月备足雇资。</template>
+        <template v-if="offer.plainWork">还需{{ workName(game.realm) }}{{ offer.plainWork }}月备足雇资。</template>
         <template v-if="plain.batchMonths">
           本次清修{{ plain.batchMonths }}月，{{ timing(plain.batchMonths + offer.plainWork, offer.remaining) }}。
           <template v-if="offer.work">筹资{{ offer.work }}月再</template>布阵至本次时限或目标，预计共{{ offer.full }}月，{{ timing(offer.full, offer.remaining) }}。
         </template>
       </p>
-      <p v-if="offer.plainWork > offer.remaining" class="risk">现在劳作已来不及备足雇资。</p>
+      <p v-if="offer.plainWork > offer.remaining" class="risk">现在{{ workName(game.realm) }}已来不及备足雇资。</p>
       <p v-else-if="offer.unsafe" class="risk">照原计划清修会错过{{ offer.target ? '出发时限' : '当面相见的时机' }}。</p>
       <div v-if="offer.unsafe || offer.costs || offer.labor" class="alternatives">
         <button v-if="offer.before.batchMonths" class="secondary stop-plain" :disabled="busy"
@@ -104,7 +105,7 @@ function timing(months: number | null, available: number) {
         </button>
         <button v-if="offer.labor" class="secondary stop-work" :disabled="busy"
           @click="$emit('act', {type:'advance',activity:'work',months:offer.labor})">
-          先筹资 · 劳作{{ offer.labor }}月
+          先筹资 · {{ workName(game.realm) }}{{ offer.labor }}月
         </button>
       </div>
     </template>

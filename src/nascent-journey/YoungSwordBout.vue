@@ -186,7 +186,7 @@ function play(id: string) {
             ? '收手认让 · 原简归他'
             : ruan
               ? '收剑暂别'
-              : '收剑让他重新练过'
+              : '收手让他重新练过'
         "
         @move="play"
         @retreat="

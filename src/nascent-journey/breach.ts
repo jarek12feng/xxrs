@@ -17,7 +17,7 @@ export function breachRig(s:State):BreachRig {
   const tool=mooringTool(s);
   return {tool:tool==="vial" ? "flow" : tool==="sword" ? "edge" : s.journey.equipped ?? "bare",tied:s.nascentJourney.ending.testedLine,training:mainTraining(s)};
 }
-function usesReturn(s:KnockSnapshot) {
+export function usesReturn(s:KnockSnapshot) {
   return s.breach?.tool!=="edge" && (s.breach?.tool==="flow" || s.main==="spring" || s.main==="breath");
 }
 export function canLeaveSeamMark(s:KnockSnapshot) {
@@ -61,7 +61,7 @@ export function splitMisstep(s:KnockSnapshot, choice:SplitChoice) {
 export function splitReceipt(s:KnockSnapshot, choice:SplitChoice, op:Operation) {
   if(op===0) return "你护着本体挤过门槛，来时的缝在身后封死。";
   if(splitOperation(s,choice)===null) return s.breach?.tool==="flow" ? "流转纹兜住拍回的碎浪。你扶正灵瓶，随最后一股水挤过缝口，没来得及留标。" : "你收回探出去的一掌，让逆浪把本体推过窄缝。身后已没有落手的地方。";
-  if(choice==="splitRush") return "根基托住反震，二阶剑撑穿硬壳。收剑时碎石填满了缝，身后没有留标。";
+  if(choice==="splitRush") return "元婴稳住反震，你将真元压成一线，沿剑脊贯穿门心。收剑时碎石填满了缝，身后没有留标。";
   if(op===100) return "你已跨过云唇，另一手仍按在旧岸。两股力在掌间相接，门石上留下一道能从天外摸回来的印。";
   return s.breach?.tied ? "一手守着副绳，另一手引本体穿过云唇。绳稳稳牵着人间。" : "本体踏稳，掌力随即收尽。身后的云缝缓缓闭合。";
 }

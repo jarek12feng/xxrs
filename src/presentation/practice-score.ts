@@ -1,9 +1,11 @@
 import type { BattleState } from "../combat";
 import { useSceneScore } from "./scene-score";
 
-type Session = { battle: BattleState; danger: boolean; practice?: boolean };
+type Session = { battle: BattleState; danger: boolean; practice?: boolean; storm?: boolean; ferry?: boolean };
 
-export function practiceMusic({ battle, danger, practice }: Session) {
+export function practiceMusic({ battle, danger, practice, storm, ferry }: Session) {
+  if (storm) return "grand-thunder";
+  if (ferry) return "grand-ocean";
   if (danger || (battle.maxHp && battle.hp * 10 <= battle.maxHp * 3)) return "iron-pass";
   return practice ? "trade-moves" : "crossing-blades";
 }

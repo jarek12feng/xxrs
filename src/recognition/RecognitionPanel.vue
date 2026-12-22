@@ -36,9 +36,12 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
 </script>
 <template>
   <section class="recognition" aria-label="亲历与任用">
-    <h3>亲历与任用 · {{ view.title }}</h3>
+    <h3>{{ game.realm >= 2 ? "旧路与行牌" : "亲历与任用 · " + view.title }}</h3>
     <p>{{ view.next }}</p>
     <p v-if="game.journey.duties" class="duty-record" aria-label="师门交差记录">交差簿 · 已验收 {{game.journey.duties}} 次师门差事，报酬与贡献均已结清。</p>
+    <details :open="game.realm < 2">
+    <summary>{{ game.realm >= 2 ? "重走旧日药路与查阅行牌" : "行牌与委托" }}</summary>
+    <p v-if="game.realm >= 2">旧册所载 · {{ view.title }}</p>
     <p v-if="view.invitation" class="invitation">
       有人请你担任{{
         officeName(game, eligibleOffice(game))
@@ -69,7 +72,7 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
       </button>
       <button
         v-if="
-          game.journey.branch !== 'none' && game.recognition.innerMonth === null
+          game.realm < 2 && game.journey.branch !== 'none' && game.recognition.innerMonth === null
         "
         :disabled="blocked({ kind: 'inner' })"
         :title="quote({ kind: 'inner' }).error"
@@ -83,7 +86,7 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
     <details v-if="game.recognition.last" aria-label="上次任用与交差"><summary>回看上次任用与交差</summary><p>{{ game.recognition.last }}</p></details>
     <details :open="currentOffice(game) > 0">
       <summary>可受托的事 · {{ view.realm }}</summary>
-      <article v-for="tier in tiers" :key="tier">
+      <article v-for="tier in (game.realm >= 2 ? tiers.slice(0, 1) : tiers)" :key="tier">
         <h4>
           {{ jobName(game, tier) }} · {{ done(tier) ? "旧路已熟" : "初次主持" }}
         </h4>
@@ -121,9 +124,11 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
         </div>
       </article>
     </details>
-    <p class="muted">
+    <p v-if="game.realm >= 2" class="muted">故地重游，按当年的行价结算。旧职可随时交还。</p>
+    <p v-else class="muted">
       任用可暂缓、可辞去，不影响修行与取材。熟路差事仍耗一月；未亲历的险境须亲自闯过。
     </p>
+    </details>
   </section>
 </template>
 <style scoped>

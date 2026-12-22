@@ -17,10 +17,10 @@ const shrineNotes = {
 };
 
 // The opening rescue takes place in the same month as landing.
-export function shrineBed(s: State) {
+export function shrineBed(s: State, month = s.month) {
   const choice = s.adventure.rescueChoice;
   if (choice !== "roots" && choice !== "supplies") return null;
-  const era = s.month < 12 ? 0 : s.month < 240 ? 1 : s.month < 1200 ? 2 : 3;
+  const era = month < 12 ? 0 : month < 240 ? 1 : month < 1200 ? 2 : 3;
   return { choice, era, text: shrineNotes[choice][era] };
 }
 

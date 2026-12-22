@@ -1,3 +1,4 @@
+import { realmEffectFiles } from "./presentation/realm-effects";
 import { eventScores } from "./presentation/event-music";
 import { artifactSoundCues } from "./presentation/artifact-sound-cues";
 import { styleSoundCues } from "./presentation/style-sound-cues";
@@ -99,6 +100,7 @@ export function audioUrl(cue: string) {
   if (flightFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/flight-v1/${cue}.ogg`;
   if (artifactFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/combat-artifacts-v1/${cue}.ogg`;
   if (styleFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/combat-styles-v1/${cue}.ogg`;
+  if (realmEffectFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/realm-actions-v1/${cue}.ogg`;
   if (endingAudioFiles.has(cue)) return `${import.meta.env.BASE_URL}audio/nascent-endings-v1/${cue}.ogg`;
   if (cue === "routine-cultivate") return `${import.meta.env.BASE_URL}audio/routine-v1/${cue}.ogg`;
   if (["minor-gather", "minor-break", "minor-settle"].includes(cue)) return `${import.meta.env.BASE_URL}audio/minor-advancement-v1/${cue}.ogg`;

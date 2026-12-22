@@ -38,7 +38,7 @@ const props = withDefaults(
   }>(),
   { months: 3, meetingPlan: true, showGoldenRetreat: true },
 );
-const emit = defineEmits<{ act: [intent: Intent]; standing: []; plan: [months: number] }>();
+const emit = defineEmits<{ act: [intent: Intent]; standing: []; plan: [months: number]; longLimit: [months: number] }>();
 const pace = ref<RetreatPace>(props.game.realm === 3 ? "long" : "regular");
 const continueAccumulating = ref(false);
 const stopForCommitments = ref(props.game.realm === 3);
@@ -65,6 +65,10 @@ const nascentGate = computed(() => props.game.realm === 3 ? nascentGateAction(pr
 const unity = computed(() => unityOutlook(props.game));
 const cultivationError = computed(() => actionError(props.game, 'cultivate'));
 const contestReplyDue = computed(() => props.game.realm === 1 && props.game.sectContest.stage === 'invited' && props.game.sectContest.reminded && props.game.month < props.game.sectContest.starts + 12);
+// Quote the same target and reserve when the player explicitly switches pace at the mat.
+watch(() => props.automatic && props.game.realm && pace.value !== "long"
+  ? retreatPlan(props.game, "long", target.value, appointmentPlan.value.months).batchMonths : 0,
+  months => emit("longLimit", months), { immediate: true });
 watch(() => retreat.value.batchMonths, months => emit("plan", months), { immediate: true });
 </script>
 <template>

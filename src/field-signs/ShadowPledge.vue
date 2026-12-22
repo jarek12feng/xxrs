@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Challenge } from "./shadow-goal";
-defineProps<{ trial: Challenge; armed: boolean; failed: boolean }>();
+defineProps<{ boat?: boolean; trial: Challenge; armed: boolean; failed: boolean }>();
 const poses = ["kneel", "reach", "wait"];
 </script>
 
@@ -9,12 +9,17 @@ const poses = ["kneel", "reach", "wait"];
     class="pledge"
     aria-hidden="true"
     :class="{
+      ferry: boat && trial.goal==='escort',
       lit: !failed && (armed || trial.charged || trial.count === 2),
       failed,
       released: trial.goal === 'rush' && trial.count,
     }"
   >
     <template v-if="trial.goal === 'escort'">
+      <div v-if="boat" class="crossing" :data-crossed="Math.min(2,trial.count)">
+        <img src="/art/review-fixes/survey-boat.webp" alt="" />
+      </div>
+      <template v-else>
       <img
         class="child"
         :src="'/art/nascent-journey/stay-apprentice-' + poses[trial.count] + '.webp'"
@@ -26,6 +31,7 @@ const poses = ["kneel", "reach", "wait"];
         src="/art/initiation/ferry-herb-pouch.webp"
         alt=""
       />
+      </template>
       <svg v-if="!failed && (armed || trial.count)" class="ward" viewBox="0 0 100 100" :key="trial.count">
         <path d="M6 95 Q-6 4 51 2 Q106 5 93 95 Q99 7 51 4 Q1 6 6 95" fill="#baffea" />
         <path
@@ -59,6 +65,13 @@ const poses = ["kneel", "reach", "wait"];
 </template>
 
 <style scoped>
+.pledge.ferry {left:2%;bottom:13%;height:38%;width:16%}
+.pledge.ferry::before {display:none}
+.crossing {position:absolute; inset:10% 0 3%;filter:drop-shadow(0 6px 4px #def6ff77)}
+.crossing img {position:absolute;bottom:3%;left:36%;width:80%;transform:scaleX(-1)}
+.crossing[data-crossed="1"] img {left:10%;bottom:10%}
+.crossing[data-crossed="2"] img {left:-10%}
+@media(prefers-reduced-motion:no-preference){.crossing img {transition:left .6s ease-out,bottom .45s}}
 .pledge {
   pointer-events: none;
   position: absolute;

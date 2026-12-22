@@ -1,4 +1,4 @@
-import { teachingRecipients, weakestGate } from "./ending-legacy";
+import { seamLesson, teachingRecipients, weakestGate } from "./ending-legacy";
 import { pulseInBody } from "./guard-pulse";
 import type { NascentJourney } from "./state";
 
@@ -23,7 +23,7 @@ const recipients = {
 function lesson(journey: NascentJourney) {
   const { snapshot, rounds } = journey.ending;
   switch (weakestGate(journey)) {
-    case 0: return { sign: "seam", line: "刃透亮脊就停。那一掌宽的缝，刚够师弟侧身回来。" };
+    case 0: return { sign: "seam", line: seamLesson(journey).line };
     case 1:
       if (snapshot?.guardPulse && rounds[0] && pulseInBody(snapshot, rounds[0]))
         return { sign: "pulse", line: "婴影贴着肩，鞋底的砂还在跳。按住本脉，等最后一粒砂落地。" };

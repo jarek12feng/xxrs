@@ -95,7 +95,7 @@ function localError(j: NascentJourney, kind: NascentJourneyMove): string {
   const held=peopleLock(j,kind); if(held)return held;
   if (isOldMove(kind)) return oldError(j,kind);
   if (isPilgrimageMove(kind)) return pilgrimageError(j, kind);
-  if (j.growth.cultivation === 2400 && (kind === "shelterCart" || kind === "partWind")) return "如今一剑可开风雪，在山口用圆满神通即可。";
+  if (j.growth.cultivation === 2400 && (kind === "shelterCart" || kind === "partWind")) return "如今举手可开风雪，在山口用圆满神通即可。";
   if (isFullWorksMove(kind)) return "";
   if (isGateMove(kind)) return gateError(j, kind);
   if (isWorksMove(kind)) return ""; // Its funding quote also depends on the world's purse.
@@ -247,7 +247,7 @@ function resolve(s: State, kind: NascentJourneyMove, art?: CombatArt): string {
   if (kind === "drainSteps" || kind === "freeTowline") return rescueWharf(j,kind);
   if (isFullWorksMove(kind)) return resolveFullWorks(s,kind);
   if (isPilgrimageMove(kind)) {
-    const note = resolvePilgrimage(j,kind);
+    const note = resolvePilgrimage(s,kind);
     if (kind === "receivePublicBoat" && j.fullWorks.landing && j.fullWorks.landing !== "lostSeed")
       return note + (settleResources(s,{}, {herbs:4}).error ? "药囊已满，药农把新草留在岸上。" : "那船春种已经收过一茬，药农把四株新灵草递给你。");
     return note;

@@ -40,6 +40,7 @@ watch(()=>[n.value.ability,n.value.crossing.focus,n.value.crossing.position,n.va
  : crossing.value.position==='eddy' && old[2]!=='eddy' ? '已入回水湾，诸位收桨候令。'
  : passage.value?.ready ? (passage.value.object === 'current' ? '等一等，瞧我这块木片！' : '看那两缕芦絮，分开了！')
  : crossing.value.focus==='none' && !crossing.value.fixed ? (crossing.value.position==='eddy' ? '舟已泊稳，等道友调息。' : '先在此岸候着，不急着入潮。')
+ : crossing.value.focus==='wide' ? '两边的浪一齐落了！后舟，跟上！'
  : crossing.value.shore ? '落脚处稳了，测杆都收好。' : '主潮已低，准备入水道。';
  const frames=[{value:words,durationMs:3200}];reply(frames,frames);
 });
@@ -74,6 +75,10 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
       :alt="voyage ? n.ability === 'done' ? '你收功望向彼岸' : holding ? '你在岸边护持潮隙' : '你在岸边收势候舟' : '你出关立于礼庭'"
     />
     <template v-if="voyage">
+      <svg v-if="holding && crossing.focus !== 'none'" class="spirit-paths" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path v-if="crossing.focus !== 'shore'" d="M19 48 Q26 45 35 55"/>
+        <path v-if="crossing.focus !== 'main'" d="M19 48 Q34 22 53 44"/>
+      </svg>
       <div v-if="crewReply" class="crew-reply" role="status"><strong>船头测绘员</strong><span>“{{crewReply}}”</span></div>
       <div class="tidal-current main-current" aria-hidden="true">
         <i></i><i></i><i></i>
@@ -120,10 +125,10 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
       <div class="after-receipt" role="status">
         <strong>{{ crossing.boat }}</strong>
         <span v-if="n.ability === 'done'"
-          >护渡已成，彼岸留下测绘地与通行记录。</span
+          >护渡已成。后舟也系上了岸，测杆在水里立稳了。</span
         >
         <span v-else
-          >{{ crossing.main ? "主潮已稳" : "主潮横截航道" }} ·
+          ><b v-if="crossing.focus === 'wide'">元婴分念 · </b>{{ crossing.main ? "主潮已稳" : "主潮横截航道" }} ·
           {{ crossing.shore ? "落脚处已稳" : "侧岸回流仍在"
           }}{{ crossing.fixed ? " · 镇潮印独立镇流" : "" }}</span
         >
@@ -256,6 +261,16 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
 .after-receipt strong {
   font-size: 19px;
 }
+.spirit-paths {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  fill: none; stroke: #fff6bb; stroke-width: .24; stroke-linecap: round;
+  filter: drop-shadow(0 0 4px #88ffe9);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spirit-paths path { stroke-dasharray: 60; animation: reach-tide .72s ease-out; }
+  @keyframes reach-tide { from { stroke-dashoffset: 60; } to { stroke-dashoffset: 0; } }
+}
+@media (max-width: 900px) { .spirit-paths {transform: translateY(-21%)} }
 .voyage .after-hero {
   left: 2%;
   bottom: 22%;

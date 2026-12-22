@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RetreatShortcut from "../growth-continuity/RetreatShortcut.vue";
 import { computed } from "vue";
 import type { State, Intent } from "../world";
 import { formatLifeMonths } from "../progression";
@@ -6,7 +7,7 @@ import { nascentGateAction } from "../nascent-journey/growth";
 import { nascentJourneyQuote } from "../nascent-journey/rules";
 import { nextRetreat } from "./next-retreat";
 
-const props = defineProps<{ game: State; planned: number | null; busy: boolean }>();
+const props = defineProps<{ game: State; planned: number | null; longLimit?: number; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; review: []; leave: [] }>();
 const next = computed(() => nextRetreat(props.game, props.planned));
 const gate = computed(() => {
@@ -56,6 +57,8 @@ const exit = computed(() => {
         {{ gate.label }}
       </button>
       <button v-else-if="next.stop" :disabled="busy" @click="emit('leave')">{{ exit }}</button>
+      <RetreatShortcut v-if="next.plan" :game="game" :regular="next.plan.batchMonths" :long-limit="longLimit"
+        :busy="busy" @act="emit('act', $event)" />
       <button :disabled="busy" @click="emit('review')">查看修行安排</button>
     </div>
   </div>

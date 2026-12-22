@@ -25,6 +25,19 @@ export const shadowGoals = {
     end: "阵门将闭，一线锋芒从门缝里贯了出去。",
   },
 } as const;
+const seaGoals = {
+  escort: { ...shadowGoals.escort, name: "护持渡船", action: "替渡船挡招", end: "潮印落在船尾三尺外。最后一篙点下，船已过堤。" },
+  herbs: { ...shadowGoals.herbs, name: "抢救潮生灵草", action: "分神封根", end: "你翻开封好的两团海泥，草根上还挂着水珠。" },
+  rush: shadowGoals.rush,
+};
+const gateGoals = {
+  escort: { ...shadowGoals.escort, name: "接引归舟", action: "替归舟挡印", end: "山河印落下前，最后一艘归舟穿过了界隙。" },
+  herbs: { ...shadowGoals.herbs, name: "保住两岸灵根", action: "隔界护根", end: "印影散尽。两株灵草扎进断脉，两岸的泉眼重新出了水。" },
+  rush: shadowGoals.rush,
+};
+// A remembered master's trial keeps the stakes of that encounter even after a breakthrough.
+export const goalsFor = (foe: string) => foe === "seal" ? gateGoals : foe === "gu" ? seaGoals : shadowGoals;
+
 export type ShadowGoal = keyof typeof shadowGoals;
 export type ShadowVow = {
   goal: ShadowGoal;
@@ -109,7 +122,7 @@ export function goalProgress(
     if (!answered) next.note = "失手，未能分心";
     else if (c.goal === "escort") {
       next.count += swept ? 2 : 1;
-      next.note = swept ? "一击护他出阵" : "挡下飞石";
+      next.note = r.foe === "seal" ? "截下山河印" : r.foe === "gu" ? "挡下潮印" : swept ? "一击护他出阵" : "挡下飞石";
     } else if (c.goal === "herbs") {
       const pair = swept || (r.previous === "guard" && move === "discern");
       const saved = Math.min(remaining, 2 - c.count, pair ? 2 : 1);

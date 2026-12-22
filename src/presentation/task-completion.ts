@@ -38,7 +38,7 @@ export function taskCompletion(before: State, after: State): TaskCompletion | un
       key === 'herbs' ? '药钱已入囊，可为泉谷之行筹备护身药。' : key === 'healing' ? '报酬已结清，可先补给、养伤，再决定是否去听松榜试招。' : '图资已入囊，可用于内府行前补给；出发前留意退路。',
     );
   }
-  if (after.journey.duties > before.journey.duties) return result('师门委托 · 验收完成', after.qiJourney.cultivation.last || after.log[0]?.text || '', '报酬与贡献已结清，可回师门查看授业条件，也可用所得继续准备修行。');
+  if (after.journey.duties > before.journey.duties) return result('师门委托 · 验收完成', after.qiJourney.cultivation.last || after.log[0]?.text || '', after.realm >= 2 ? '报酬与贡献已结清。' : '报酬与贡献已结清，可回师门查看授业条件，也可用所得继续准备修行。');
   if (after.recognition.deeds.length > before.recognition.deeds.length) return result('受托之事 · 归来复命', after.recognition.last, '这次亲历已记入履历，可回师门查看认可与任用。');
   for (const place of ['valley', 'peak', 'sea'] as const) {
     if (before.journey.maps[place] < 3 && after.journey.maps[place] === 3) return result(

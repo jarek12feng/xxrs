@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import RealmField from "./presentation/RealmField.vue";
+import { daoForms, type LineageForm } from "./golden-core/lineage";
+import { arrayWork } from "./realm-work";
 import { computed, onMounted, watch, ref } from "vue";
 import { practiceScenes } from "./presentation/practice-scene";
 import { practiceBeats } from "./presentation/practice-activity";
@@ -18,6 +21,7 @@ const props = defineProps<{
   activity: Activity;
   playing: boolean;
   gender?: string | null;
+  form?: LineageForm;
   realm?: number; age?: number;
   location?: string;
   serial?: number;
@@ -45,9 +49,15 @@ function syncPlayback() {
 }
 onMounted(syncPlayback);
 watch(() => [props.playing, props.activity, props.serial, props.retreat], syncPlayback);
-const scene = computed(() => practiceScenes[props.activity]);
+const duty = computed(() => props.activity === "work" ? arrayWork(props.realm) : undefined);
+const sites = [
+  { name: "灵田泉眼", image: "/art/realm-actions/vein.webp", outdoor:true, moments:["寻脉","引泉","润田"] },
+  { name: "外海航道", image: "/art/realm-actions/tide.webp", outdoor:true, moments:["观潮","定海","护航"] },
+  { name: "云外界关", image: "/art/realm-actions/bind.webp", outdoor:true, moments:["分念","合阵","固界"] },
+];
+const scene = computed(() => duty.value ? sites[props.realm! - 1]! : practiceScenes[props.activity]);
 const landscapeReady = ref(false);
-watch(scene, () => { landscapeReady.value = false; });
+watch(() => scene.value.image, () => { landscapeReady.value = false; });
 function revealLandscape(event: Event) {
   const image = event.currentTarget as HTMLImageElement;
   if (image.getAttribute("src") === scene.value.image) landscapeReady.value = true;
@@ -58,7 +68,9 @@ watch([() => props.activity, () => props.elapsedMonths], ([, months], [, previou
 });
 const beat = computed(() => actionPlayback.frame.value === null ? (hasPlayed.value ? 2 : 0) : Math.floor(actionPlayback.frame.value / 4));
 const hasDailyAtlas = computed(() => !!practiceAtlas(props.activity, props.gender, props.realm));
-const currentBeat = computed(() => practiceBeats[props.activity][beat.value]!);
+const currentBeat = computed(() => duty.value
+  ? { text: duty.value.beats[beat.value]!, pose: (beat.value === 1 ? "guard" : "idle") as Pose }
+  : practiceBeats[props.activity][beat.value]!);
 const labels: Record<Activity, string> = {
   cultivate: "吐纳 · 周天行气",
   meditate: "凝神 · 守一观心",
@@ -69,7 +81,7 @@ const labels: Record<Activity, string> = {
   rest: "养伤 · 静坐调息",
 };
 const pose = computed<Pose>(() =>
-  hasPlayed.value ? currentBeat.value.pose : props.activity === "train"
+  hasPlayed.value || duty.value ? currentBeat.value.pose : props.activity === "train"
     ? "attack"
     : ["work", "gather"].includes(props.activity)
       ? "idle"
@@ -86,7 +98,7 @@ const propItem = computed(() =>
   <RetreatStage v-if="retreat && activity === 'cultivate'" :timeline="retreat" :progress="retreatPlayback.frame.value ?? 1" :playing="retreatPlayback.frame.value !== null" />
   <section v-else
     class="practice-stage"
-    :class="[activity, { playing: animating, 'art-paused': !pageVisible }]"
+    :class="[duty ? 'array-duty' : activity, { playing: animating, 'art-paused': !pageVisible }]"
     :data-activity="activity"
     :data-playing="playing"
     :data-beat="beat"
@@ -97,8 +109,9 @@ const propItem = computed(() =>
     <div class="practice-daylight" :class="{ indoor: !scene.outdoor }" aria-hidden="true" />
 
     <div class="practice-caption">
-      <span>{{ scene.name }} · {{ location || '修行日常' }}</span>
-      <h3>{{ labels[activity] }}</h3>
+      <span>{{ scene.name }} · {{ duty ? '阵中所见' : location || '修行日常' }}</span>
+      <h3>{{ duty ? "阵务 · " + duty.name : labels[activity] }}</h3>
+      <div v-if="duty && realm===2 && form" class="dao-mark">{{ daoForms[form].name }}</div>
       <small class="practice-beat" role="status">{{ hasPlayed ? currentBeat.text : "选择修行，不耗年月" }}</small>
       <p v-if="result" class="practice-result">{{ result }}</p>
       <div class="practice-time" aria-live="off">
@@ -109,20 +122,22 @@ const propItem = computed(() =>
         </template>
       </div>
     </div>
+    <RealmField v-if="duty && realm" :site="realm===1 ? 'vein' : realm===2 ? 'tide' : 'bind'"
+      :phase="beat" :playing="animating" :form="form"/>
     <div class="practice-figure" :class="{ waiting: !landscapeReady }">
       <PracticeActor
-        :activity="activity" :gender="gender" :realm="realm" :age="age"
+        :activity="duty ? 'meditate' : activity" :gender="gender" :realm="realm" :age="age"
         :frame="actionPlayback.frame.value" :settled="hasPlayed"
-        :pose="pose" :label="labels[activity] + '人物场景'"
+        :pose="pose" :label="(duty?.name ?? labels[activity]) + '人物场景'"
       />
       <div v-if="propItem" class="practice-prop">
         <ItemArt :id="propItem" :size="58" />
       </div>
-      <div v-if="activity === 'work'" class="practice-soil" aria-hidden="true"><i /><i /><i /></div>
+      <div v-if="activity === 'work' && !duty" class="practice-soil" aria-hidden="true"><i /><i /><i /></div>
       <div v-else-if="activity === 'train'" class="practice-sword-trail" aria-hidden="true" />
       <div v-else-if="activity === 'gather'" class="practice-leaves" aria-hidden="true"><i /><i /><i /></div>
       <div v-else-if="activity === 'study'" class="practice-lamplight" aria-hidden="true" />
-      <div v-else class="qi-ring" aria-hidden="true"><i /><i /><i /></div>
+      <div v-else-if="!duty" class="qi-ring" aria-hidden="true"><i /><i /><i /></div>
     </div>
   </section>
 </template>
@@ -185,6 +200,9 @@ const propItem = computed(() =>
   position:absolute; left:14%; bottom:8%; width:72%; height:10%;
   border-radius:50%; color:#b9edf1; pointer-events:none;
 }
+.array-duty .practice-daylight { display:none }
+.array-duty .practice-figure { left:25%; bottom:18%; height:43%; filter:drop-shadow(-4px 4px 4px #0006) }
+.array-duty .practice-caption .dao-mark {color:#ffe7ac; background:#493721; padding:2px 7px; margin-bottom:4px; width:fit-content; border-radius:3px}
 .rest .qi-ring { color:#ffe6a3; }
 .meditate .qi-ring { color:#abcaff; }
 .practice-stage.playing .qi-ring {

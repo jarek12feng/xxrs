@@ -4,7 +4,7 @@ import CombatField from "../scene2d/combat/CombatField.vue";
 import { heroArt } from "../presentation/art";
 import { usePracticeScore } from "../presentation/practice-score";
 import type { State } from "../world";
-import { focuses, type Focus } from "./trials";
+import { formTrial, focuses, type Focus } from "./trials";
 import { start, tell, options, strike, comparison, type Duel, type Choice } from "./duel";
 
 const props = defineProps<{ game: State; busy: boolean; preferred?: string; auto?: boolean; returnLabel?: string }>();
@@ -17,6 +17,7 @@ const duel = shallowRef<Duel>();
 const playing = ref(false);
 const match = ref(0);
 const player = computed(() => duel.value?.player);
+const drill = computed(() => picked.value && formTrial(picked.value));
 const choices = computed(() => (picked.value && duel.value ? options(picked.value, duel.value) : []));
 const comparisonLine = computed(() => duel.value && comparison(duel.value));
 usePracticeScore(() =>
@@ -25,10 +26,10 @@ usePracticeScore(() =>
     : undefined,
 );
 
-function open(f: Focus) {
+function open(f: Focus, rehearse = false) {
   if (props.busy || playing.value || !list.value.includes(f)) return;
   picked.value = f;
-  duel.value = start(f);
+  duel.value = start(f, rehearse);
   match.value++;
   if (!panel.value?.open) panel.value?.showModal();
 }
@@ -104,10 +105,13 @@ function hit(id: Choice) {
         <div class="proof-actions">
           <div v-if="!player.battle.turn" class="tools">
             <small>择器入阵</small>
-            <button v-for="f in list" :key="f.name" :disabled="busy" :aria-pressed="f === picked" @click="open(f)">
+            <button v-for="f in list" :key="f.name" :disabled="busy" :aria-pressed="f === picked && !duel.drill" @click="open(f)">
               {{ f.preview ? "试配 · " : "" }}{{ f.name }}
             </button>
+            <button v-if="drill" :disabled="busy || playing" :aria-pressed="!!duel.drill"
+              @click="open(picked, true)">演练 · {{ drill.form.name }}</button>
           </div>
+          <p v-if="duel.drill && !player.battle.turn" class="result">{{ duel.drill.form.hint }}</p>
           <p v-if="duel.action" class="result" aria-live="polite">
             {{ duel.action }}　削势 {{ player.damage }} · 承伤 {{ player.incoming }}
             <template v-if="player.healing">· 回气 {{ player.healing }}</template>
@@ -147,7 +151,13 @@ function hit(id: Choice) {
                 }}
               </strong>
             </p>
-            <button :disabled="playing || busy" @click="open(picked)">再试一阵</button>
+            <p v-if="duel.drill" class="result">
+              {{ duel.performed ? "已使出「" + duel.drill.form.name + "」。" : "未使出「" + duel.drill.form.name + "」。" + duel.drill.form.hint }}
+            </p>
+            <button :disabled="playing || busy" @click="open(picked, !!duel.drill)">再试一阵</button>
+            <button v-if="drill" :disabled="playing || busy" @click="open(picked, !duel.drill)">
+              {{ duel.drill ? "回到试锋" : "演练 · " + drill.form.name }}
+            </button>
             <button @click="close">{{ returnLabel || '返回装备' }}</button>
           </template>
           <small v-if="!player.battle.turn || player.outcome !== 'ongoing'"
@@ -298,7 +308,7 @@ strong {
   margin: 0;
   padding: 4px 10px;
 }
-button[aria-pressed="true"] {
+.first-proof button[aria-pressed="true"]:not(:disabled) {
   background: #edd299;
   color: #172921;
 }

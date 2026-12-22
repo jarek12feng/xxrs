@@ -13,6 +13,7 @@ const props = defineProps<{
   choices: OccasionChoice[];
   hero?: string;
   heroFacing?: number;
+  actorTop?: string;
   partner?: string;
   partnerFacing?: number;
   busy?: boolean;
@@ -118,7 +119,7 @@ function trap(event: KeyboardEvent) {
       role="dialog"
       aria-modal="true"
       :aria-label="title"
-      :style="{ backgroundImage: `url(${background})` }"
+      :style="{ '--actor-top': actorTop, backgroundImage: `url(${background})` }"
     >
       <h2>{{ title }}</h2>
       <div v-if="hero" class="occasion-hero">
@@ -221,7 +222,7 @@ h2 {
 .occasion-hero,
 .occasion-partner {
   position: absolute;
-  top: 11%;
+  top: var(--actor-top, 11%);
   height: 55%;
   width: 28%;
 }

@@ -50,7 +50,7 @@ export function ventureTerms(realm: Realm, seed: number, hp: number, max: number
   const price = toll
     ? "渡过裂隙，损失气势 " + toll
     : fee
-      ? "耗灵草 2 株压住毒雾"
+      ? realm === 3 ? "耗灵草 2 株引走余雷" : "耗灵草 2 株压住毒雾"
       : force
         ? "惊动守卫，第二重每合攻势更重"
         : "退路将合，第二重限四合";

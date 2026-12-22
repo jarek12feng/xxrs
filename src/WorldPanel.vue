@@ -94,7 +94,7 @@ function selectFamilySite(place: Place) {
 }
 const familyGoal = computed(() => familyQuestGoal(props.game));
 const recognition = computed(() => recognitionView(props.game));
-const hasOfficeBusiness = computed(() => currentOffice(props.game) > 0 || eligibleOffice(props.game) > 0);
+const hasOfficeBusiness = computed(() => props.game.realm < 2 && (currentOffice(props.game) > 0 || eligibleOffice(props.game) > 0));
 const current = computed(() => currentLandmark(props.game));
 const nodes = computed(() => routeNodes(props.game));
 const currentRouteKey = computed(() => nodes.value.find((n) => n.current)!.key);
@@ -327,13 +327,15 @@ const room = computed(() =>
     </div>
     <div v-else-if="tab === 'sect' && game.journey.branch !== 'none'" style="display: contents">
       <article class="map-card scene-map desktop-scene">
-        <MentorCourt :game="game" :speaker="recognition.speaker" :speech="recognition.speech" :salutation="recognition.salutation" />
+        <p v-if="game.realm >= 2 && game.outerSea.location !== 'home'" class="notice">听松宗传书 · {{ recognition.speaker }}<br />{{ recognition.speech }}</p>
+        <MentorCourt v-else :game="game" :successor="recognition.successor" :speaker="recognition.speaker" :speech="recognition.speech" :salutation="recognition.salutation" />
         <RecognitionPanel v-if="hasOfficeBusiness" :game="game" :busy="locked" @act="storyTravel.act($event)" />
         <SectDuties v-else :game="game" :locked="locked" @act="storyTravel.act($event)" />
       </article>
       <SectDuties v-if="hasOfficeBusiness" :game="game" :locked="locked" @act="storyTravel.act($event)" />
       <RecognitionPanel v-else :game="game" :busy="locked" @act="storyTravel.act($event)" />
-      <section class="scene-controls" aria-label="外门晋升">
+      <details class="scene-controls" aria-label="外门晋升" :open="game.realm < 2">
+        <summary>{{ game.realm >= 2 ? '旧日师承与外门名册' : '外门晋升' }}</summary>
         <h3 class="controls-heading">外门授业</h3>
         <p>入门传{{ game.journey.branch === 'jian' ? '护身诀' : '辨草录' }}，晋升外门授{{ game.journey.branch === 'jian' ? '听松剑经' : '长春诀' }}。已有该主修则指点至熟练，已熟练者另领研修灵石 12。</p>
         <div
@@ -365,7 +367,7 @@ const room = computed(() =>
         >
           晋升外门 · 贡献 −6 / 主修功法 / 雾岭资格
         </button>
-      </section>
+      </details>
     </div>
     <div
       v-else-if="tab === 'skills'"

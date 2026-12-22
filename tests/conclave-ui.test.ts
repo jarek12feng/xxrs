@@ -31,7 +31,7 @@ it("来信赴会、两胜入境、温养与深处取法均通过真实按钮提�
 
   const click = (text: string) => clickSceneAction(host, text);
   const fund = async (n: number) => {
-    while (s.value.stones < n) await click("劳作半年");
+    while (s.value.stones < n) await click("丹元镇潮半年");
   };
   const herbs = async (n: number) => {
     while (s.value.herbs < n) {

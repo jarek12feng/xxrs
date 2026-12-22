@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { workName } from "../realm-work";
 import FieldWritingTable from "../scene2d/FieldWritingTable.vue";
 import CondensationPreparation from "./CondensationPreparation.vue";
 import CondensationWorld from "./CondensationWorld.vue";
@@ -424,7 +425,7 @@ watch(hotspots, (objects) => {
         :disabled="busy"
         @click="emit('act', { type: 'advance', activity: 'work', months: 6 })"
       >
-        劳作六个月筹资
+        {{ workName(game.realm) }}六个月筹资
       </button>
       <p>
         筑基修行 {{ game.foundationJourney.cultivation }}/600 ·

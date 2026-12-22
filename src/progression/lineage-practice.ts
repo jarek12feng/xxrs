@@ -279,7 +279,8 @@ export function settleLineage(old: State, n: State, c: Command, log: Log) {
     if (deep || boss) {
       p.edge = true;
       write(n, p);
-      log(n, "敌势尽破，剑鸣入丹。伤愈后可在洞府收剑入定。");
+      log(n, (n.realm === 3 ? "剑鸣未歇，元婴随之睁眼。" : "敌势尽破，剑鸣入丹。") +
+        (n.injury ? "伤愈后" : "") + "可在洞府收剑入定。");
     }
   }
 }
