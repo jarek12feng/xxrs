@@ -25,6 +25,15 @@ const farOut = computed(() => g.value.opened && props.j.fullWorks.phase < 3 && !
       <i></i><i></i><i></i><span>{{scene.farName}}</span>
     </div>
     <div v-if="g.opened && j.fullWorks.phase < 3" class="tributary" role="img" aria-label="第三处支汊由根底冒起白砂，江面未涨"><i></i><i></i><i></i></div>
+    <svg v-if="j.oldSites?.ward && !j.oldSites.bank && g.response==='none'" class="bank-rope" viewBox="0 0 360 90" aria-label="岸工已在石阶上方架好副索">
+      <path d="M4 12 Q160 70 355 13" stroke="#653e24" stroke-width="5" fill="none"/>
+      <path d="M4 12 Q160 70 355 13" stroke="#ffe19e" stroke-dasharray="6 2" stroke-width="2" fill="none"/>
+      <g v-for="(y,i) in [30,40,30]" :key="i" :transform="'translate('+(68+i*108)+' '+y+')'">
+        <path d="M0 0v38" stroke="#705536" stroke-width="3"/>
+        <ellipse cy="15" rx="9" ry="13" fill="#ffc557" stroke="#944e29" stroke-width="2"/>
+        <ellipse cy="15" rx="4" ry="9" fill="#fff3a5"/>
+      </g>
+    </svg>
     <div v-if="j.oldSites?.bank && j.fullWorks.phase<3" class="landing-lantern" :class="{dark:j.oldSites.bank==='dark',east:!scene.nearDark}" role="img" :aria-label="j.oldSites.bank==='dark'?'折在滩里的灯架':'石阶上悬灯仍亮'"><i/></div>
     <i v-if="j.oldSites?.needle && j.fullWorks.phase<3" class="whole-needle" aria-label="保住的测针"/>
     <img class="gate-probe" src="/art/nascent-journey/empty-skiff.webp" alt="门下勘测小舟" v-if="j.fullWorks.phase < 3">
@@ -44,5 +53,7 @@ const farOut = computed(() => g.value.opened && props.j.fullWorks.phase < 3 && !
 <style scoped src="./gate-field.css"></style>
 
 <style scoped>
+.bank-rope{position:absolute;bottom:18%;left:7%;width:38%;filter:drop-shadow(0 1px 6px #e7ab59);pointer-events:none}
+
 .landing-lantern{position:absolute;left:25%;top:50%;height:13%;width:3px;background:#7d6244;transform:rotate(-8deg)}.landing-lantern.east{left:77%}.landing-lantern i{display:block;width:12px;height:15px;border:2px solid #8c6339;border-radius:45%;background:#ffe39f;box-shadow:0 0 18px 5px #ffcc8299}.landing-lantern.dark{transform:translateY(70%) rotate(69deg)}.landing-lantern.dark i{background:#58514c;box-shadow:none}.whole-needle{position:absolute;left:52%;top:62%;height:8%;width:4px;transform:rotate(20deg);background:repeating-linear-gradient(#e8c48a 0 18%,#6d5637 19% 23%)}
 </style>

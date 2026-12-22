@@ -78,3 +78,17 @@ it('does not send or schedule Golden Core meeting invitations after advancing re
   expect(messageStatus(s,s.correspondence.letters[0]!)).toContain('不具备参赛资格');
   expect(s).toEqual(snapshot);
 });
+
+import { activeLetters } from "../src/correspondence/digest";
+it("旧事仍可翻阅，未读与待办分开，过期或已答复不再催促", () => {
+  const s = createCultivator("青禾","wood",42);
+  s.month = 120;
+  s.correspondence.letters = [
+    letter("stone:ask", { kind:"request", expires:120 }),
+    letter("proof:pouch",{ reliability:"personal" }),
+    letter("auction:market:2", { followed:true, expires:130 }),
+    letter("pact:invitation", { kind:"invitation",response:"declined" }),
+  ];
+  expect(activeLetters(s).map(l=>l.id)).toEqual(["auction:market:2"]);
+  expect(s.correspondence.letters.every(l=>!l.read)).toBe(true);
+});

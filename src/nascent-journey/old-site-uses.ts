@@ -8,7 +8,7 @@ import { worksTerms } from "./works-state";
 import { convoyReading } from "./lock-convoy";
 
 const uses = {
-  visitSwordyard:["home"], leaveSnakeSkin:["valley"], rescueSnowBird:["pass"], restOnPlatform:["pass"],
+  teachLampWatch:["swordyard"], visitSwordyard:["home"], leaveSnakeSkin:["valley"], rescueSnowBird:["pass"], restOnPlatform:["pass"],
   rigBankLantern:["gate"], carryInjured:["gate"], shelterLantern:["gate"], stepGuardLantern:["gate"], landByVoice:["gate"],
   braceArrayNeedle:["gate"], shedTideShape:["gate"], layControlChannels:["gate"], separateWarmTrace:["gate"],
   calibrateSavedNeedle:["orchard","trialBank","furnace"],
@@ -23,6 +23,7 @@ export const oldSitesAt={...uses,...fieldLocations};
 export const isOldMove=(k:string):k is OldMove=>Object.hasOwn(oldSitesAt,k);
 const replay:Partial<Record<UseMove,OldSite>>={replayLamp:"lamp",replayShed:"shed",replaySnow:"snow",replayPear:"pear",replayRuler:"ruler"};
 const rows:Record<UseMove,[string,string]>={
+  teachLampWatch:["传半步托灯，送副索去旧闸","与值夜弟子合练一月。旧闸岸工照脚谱架起副索，浪来时能腾手先救人。"],
   visitSwordyard:["赴听松旧剑院","听松送来的木料账上，一百零八根练剑桩，数十年里竟只换过一根。"],
   leaveSnakeSkin:["留蜕给药工","保留泉口的三张原蜕供药工研究。你已亲身试过假形。"],
   rescueSnowBird:["沿背风线接下一只伤禽","石阶下面，带伤的白翎鸟又被上升气流吹回崖边。"],
@@ -64,6 +65,10 @@ export function oldError(j:NascentJourney,k:OldMove):string {
     case "visitSwordyard":return j.boat.landed?"":"先看过古渡归舟，再踏虚远行。";
     case "leaveSnakeSkin":return learned(j,"shed")&&!o?.shedLeft?"":"药工尚在看泉口，或三张原蜕已经收下。";
     case "rescueSnowBird":case "restOnPlatform":return learned(j,"snow")&&!o?.bird?"":"须先亲自落台，上升气流只有一阵。";
+    case "teachLampWatch":
+      if (!canReachGate(j) || j.gate.opened || o?.ward) return "试航归来、旧闸未开时才来得及另架副索。";
+      if (!j.people?.memories?.includes("watch")) return "还没看过换灯簿上的脚位。";
+      return o?.readings.lamp?.measure && o.readings.lamp.inspect ? "" : "先看桩痕，再从弟子肩高量灯。";
     case "rigBankLantern":return canReachGate(j)&&!j.gate.opened&&!o?.ward?"":"旧闸尚未可试或举闸的浪头已经过去。";
     case "stepGuardLantern":if(!learned(j,"lamp"))return "还不懂持剑时怎样护住身后。";break;
     case "carryInjured":case "shelterLantern":break;
@@ -92,6 +97,8 @@ export const oldCopy=(s:State,k:OldMove):[string,string]=>{
   if(field)return fieldCopy(...field);
   const site=s.nascentJourney.oldSites?.drill;
   if(site && (k==="drillFront" || k==="drillBack")) return drillLessons[site][k==="drillFront"?0:1];
+  if (s.nascentJourney.oldSites?.ward && (k==="carryInjured" || k==="shelterLantern"))
+    return [rows[k][0],"副索已在肩高。岸工一收绳，灯架便能让出抬担架的过道。"];
   return rows[k as UseMove];
 };
 const drillLessons:Record<OldSite,[[string,string],[string,string],string,string]>={
@@ -124,12 +131,15 @@ export function resolveOld(s:State,k:OldMove):string {
     case "leaveSnakeSkin":o.shedLeft=true;return "泉口立了测温草标，药工拆掉了拦人伤蛇的木牌，三张蛇衣按年份晾在棚中。";
     case "rescueSnowBird":o.bird="rescued";return "你在背风线下接到白翎，石阶挡住了雪。养好翅伤，它会再从这片无人台飞出去。";
     case "restOnPlatform":o.bird="rested";return "药船卸下风帆，在背风台歇足一更。船上的人用彩石替后来人添了一道落脚记号。";
+    case "teachLampWatch":
+      o.ward=true;
+      return "你把灯降到弟子肩后。整整一月，演武场的横桩从两边轮着扫过。最后一夜，弟子背着同门走过桩林，灯油一滴未洒。旧闸传来回音：「副索照图系好了。请前辈放心。」";
     case "rigBankLantern":o.ward=true;return "岸工轮过一班，用一月把副索调到伤员肩高，灯座留出抬担架的过道。";
     case "stepGuardLantern":case "carryInjured":case "shelterLantern":{
       const note=resolveGate(j,"shieldGateBank");
       o.bank=move==="stepGuardLantern"||o.ward?"both":move==="carryInjured"?"dark":"lamp";
       const outcome=o.bank==="both"?"灯芯只晃了一下。伤员仍在你的背后，舟工看着亮处把担架抬进正船。":o.bank==="dark"?"你抢到担架，伤员安稳上船，头顶的灯架却被水扭断。舟工在黑暗中互报篙声，船还靠不了岸。":"岸灯保住。低阶的伤员吃过逆潮才被下班担架接走。";
-      return outcome+"远岸浮标被逆潮卷走。"+(j.gate.ridgeSkiff==="drifting"?note.slice(note.indexOf("外汊")):"");
+      return (o.ward ? "有人喝道：「低半掌！」副索一绷，整排灯钩从担架上方掠过。" : "")+outcome+"远岸浮标被逆潮卷走。"+(j.gate.ridgeSkiff==="drifting"?note.slice(note.indexOf("外汊")):"");
     }
     case "landByVoice":o.darkLanding=true;return "两岸再过一轮汛，旧灯杆下响起两声竹篙。伤员担架在黑暗中靠岸，断灯架仍横在滩上。";
     case "braceArrayNeedle":case "shedTideShape":{

@@ -311,9 +311,7 @@ export function resolveEndingTrial(s:State,kind:EndingTrialMove):string {
     if(kind==="guardDraught" && snapshot.medicine>0) s.growth.medicines.spirit--;
   }
   const score=trialScore(snapshot,i,operation);
-  const bonus = trialBonus(snapshot,i,operation);
-  const lineage = lineageBonus(snapshot,i,operation);
-  const points = titles[i]+" "+score.toFixed(1)+" 分"+(lineage ? "（含金丹传承 "+lineage.toFixed(1)+" 分）" : "")+(bonus ? "（含争渡所得 "+bonus.toFixed(1)+" 分）" : "")+"。";
+  const points = trialPoints(snapshot,i,operation,score);
   const round={choice,operation,score,...(guardRescue ? {guardRescue} : {})};
   e.rounds.push(round);
   if(i===0 && snapshot.breach && splitChoice(choice)) {
@@ -339,4 +337,10 @@ export function resolveEndingTrial(s:State,kind:EndingTrialMove):string {
   return receipt + (e.outcome === "ascend" ? "天门在脚下让出一步，陌生江岸已有风来。" :
     passed ? "天门已容一身过。你摸清门背的刻线，循归索踏回石阶，把护婴的第一笔画在手稿上。" :
     "门石冷下，旧闸在你身后合拢。你带着失手的刻痕回到人间。");
+}
+
+export function trialPoints(snapshot:KnockSnapshot, i:number, operation:Operation, score:number) {
+  const bonus = trialBonus(snapshot,i,operation);
+  const lineage = lineageBonus(snapshot,i,operation);
+  return titles[i]+" "+score.toFixed(1)+" 分"+(lineage ? "（含金丹传承 "+lineage.toFixed(1)+" 分）" : "")+(bonus ? "（含争渡所得 "+bonus.toFixed(1)+" 分）" : "")+"。";
 }

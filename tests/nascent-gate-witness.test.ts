@@ -1,3 +1,4 @@
+import { nascentJourneySound } from "../src/nascent-journey/action-sound";
 import { describe, it, expect } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { activeAid, watchDeadline, watchPrice } from "../src/nascent-journey/gate-witness";
@@ -59,6 +60,7 @@ describe.each([
         else {
           expect(endingTrialView(s).moves.some((a) => a.kind === "callWitness")).toBe(true);
           const after = send(s, "callWitness");
+          if (main === "breath") expect(nascentJourneySound(s,after,{kind:"callWitness"})).toBe("gate-answer");
           expect(after).toEqual(send(migrateSave(s), "callWitness"));
           expect(after.month).toBe(s.month);
           expect(after.injury).toBe(s.injury);

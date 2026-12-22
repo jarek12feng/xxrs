@@ -183,7 +183,9 @@ it.each(['ascend', 'teach'] as const)('holds the final gate result on the trial 
       expect(ground.querySelector(".sky-rift.beam")).toBeNull();
       await vi.advanceTimersByTimeAsync(1000);
     }
-    const result = ground.querySelector('.battle-settlement');
+    expect(ground.querySelector('.battle-settlement')).toBeNull();
+    const result = ground.querySelector('.gate-crossing');
+    expect(result?.textContent).not.toContain('无新增收支');
     expect(result?.textContent).toContain(outcome === 'ascend' ? '三关已过' : '天门合拢');
     expect(result?.textContent).toContain('定标');
     result!.querySelector('button')!.click();
@@ -270,7 +272,7 @@ it('includes a pill spent during the same gate session in the final costs', asyn
     expect(ui.game.value.growth.medicines.spirit).toBe(0);
     expect(ui.game.value.nascentJourney.ending.outcome).toBe('ascend');
     await vi.advanceTimersByTimeAsync(3000);
-    expect(ui.host.querySelector('.battle-settlement .battle-gains')?.textContent).toContain('养神丹 −1');
+    expect(ui.host.querySelector('.gate-crossing')?.textContent).toContain('养神丹 −1');
   } finally {
     ui.close();
     vi.useRealTimers();

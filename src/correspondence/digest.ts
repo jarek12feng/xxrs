@@ -68,3 +68,21 @@ export function returnCorrespondence(before: State, after: State, arrived = deli
   for (const c of plans.slice(0, 2)) notes.push(`${c.title}：${commitmentTiming(after, c)}`);
   return notes;
 }
+
+// Delivery, urgency and read state are independent. A newer report supersedes
+// earlier requests in that thread, even if the earlier letter is still sealed.
+function needsAttention(s: State, l: Letter) {
+  if (l.response !== 'none' || l.expires !== null && l.expires <= s.month) return false;
+  if (l.expires !== null) return l.followed || l.kind === 'request' || l.kind === 'invitation';
+  if (l.id === 'pact:invitation') return s.realm === 1 && s.secretPact.stage === 'none';
+  if (l.id === 'rescue:request') return s.realm === 1 && s.foundationJourney.rescue < 4;
+  if (l.id === 'reunion:invitation') return s.realm === 2 && s.goldenStory.reunion.stage === 'none';
+  if (l.id === 'moon-pool:invite') return s.realm === 1 && !s.foundationJourney.moon?.prize && !s.foundationJourney.won.includes('culmination');
+  if (l.id === 'old-debt:shore') return s.realm === 2 && !s.conclave.rival?.answer;
+  if (l.id === 'war:open') return s.realm === 3 && !s.nascentJourney.war?.side && !s.nascentJourney.ending.snapshot;
+  return false;
+}
+export function activeLetters(s: State) {
+  return messageThreads(s.correspondence.letters).map(g=>g.latest).filter(l=>!l.read && needsAttention(s,l))
+    .sort((a,b)=>(a.expires ?? Infinity)-(b.expires ?? Infinity));
+}

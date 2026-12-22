@@ -142,6 +142,7 @@ const fieldDialogue = ref<InstanceType<typeof DialoguePanel>>();
 const bubbleStyle = useSpeechBubble(root, () => target.value?.foot ? {...target.value, y: target.value.foot.y - 25} : target.value, () => interaction.value, 152);
 const responseTarget = ref("");
 const firstMeeting = computed(() => target.value?.id === 'luchi' && ['invitation', 'ferry'].includes(props.game.adventure.step));
+const heardBell = computed(() => firstMeeting.value && props.game.adventure.result === ferryReply && !props.game.adventure.clue);
 const firstMeetingLines = computed(() => props.game.adventure.result === ferryReply
   ? dialogueLead(ferryReply, "陆迟").split("\n")
   : [target.value?.speech ?? ""]);
@@ -742,7 +743,7 @@ function act(action: AdventureAction) {
         <ArrivalChoices v-if="arriving" :uphill="target.id === 'uphill'" :game="game" :busy="locked" @act="stage?.skipWalk?.(); emit('act', $event)" />
         <QiOrigin v-else-if="target.id==='origin'" :game="game" :busy="busy" @act="emit('act',$event)" />
         <p
-          v-if="!meetingOpen && !scene.shrineResult && !(game.adventure.step === 'home' && target.id === 'herbs') &&
+          v-if="!meetingOpen && !heardBell && !scene.shrineResult && !(game.adventure.step === 'home' && target.id === 'herbs') &&
             (target.kind !== 'person' || !dialogueLead(game.adventure.result, target.speaker)) && responseTarget === selected && scene.briefResult"
           class="immediate-response"
           role="status"
@@ -750,9 +751,10 @@ function act(action: AdventureAction) {
           {{ target.id === 'ward' ? game.adventure.result : scene.briefResult }}
         </p>
         <div v-if="!meetingOpen && !waiting && target.options.length" class="object-actions" :class="{ 'conversation-actions': conversation }">
+          <button v-if="heardBell" :disabled="locked" @click="select('basket')">揭开篓口的湿布</button>
           <button v-if="shrineCord && game.adventure.ready" :disabled="locked" @click="select('gate')">去看阵门</button>
           <button
-            v-for="option in choices"
+            v-for="option in heardBell ? [] : choices"
             :key="option.action"
             :aria-label="game.adventure.step === 'home' ? undefined : option.label.includes(option.shortLabel) ? option.label : option.shortLabel + ' · ' + option.label"
             :aria-description="option.hint || undefined"

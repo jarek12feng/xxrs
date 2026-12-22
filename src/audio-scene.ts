@@ -215,6 +215,7 @@ export function gameAudioScene(
         if (ending.snapshot) return { music: "grand-gate", ambient: "mountain-wind" };
         if (sceneScore && (location === "ferry" || location === "gate"))
           return { music: sceneScore, ambient: "waterside" };
+        if (location === "swordyard") return { music:"bankside-lesson", ambient:"wind-chimes" };
         if (location === "estate") return { music: "return", ambient: "waterside" };
         if (location === "furnace") return { music: "grand-ruins", ambient: "wind-chimes" };
         if (location === "valley") return { music: "mystery", ambient: "waterside" };

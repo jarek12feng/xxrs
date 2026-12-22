@@ -254,6 +254,8 @@ export function journeySound(
     case "goldenStory": {
       const a = before.goldenStory,
         b = after.goldenStory;
+      if (intent.action.kind === "practice" && intent.action.move.includes("-cast-"))
+        return before.journey.main === "blade" ? "sword-parry" : before.journey.main === "spring" ? "vein-flow" : "tide-still";
       if (b.teachings.length > a.teachings.length) return "ward-learn";
       if (b.practice && a.practice && b.practice.errors > a.practice.errors)
         return "failure";

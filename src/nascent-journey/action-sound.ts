@@ -11,6 +11,9 @@ import type { NascentJourneyAction } from "./rules";
 export function nascentJourneySound(before: State, after: State, action: NascentJourneyAction): SoundCue {
   const from = before.nascentJourney, to = after.nascentJourney;
 
+  if(action.kind==="teachLampWatch") return "ward-link";
+  if(action.kind==="readJiWatch") return "manuscript-fold";
+  if(!from.oldSites?.bank && to.oldSites?.bank==="both" && to.oldSites.ward) return "boat-home";
   if(isWar(action.kind)){
     if (isWarTurn(action.kind)) {
       if (to.war?.fight) return warTurns[action.kind];
@@ -58,7 +61,9 @@ export function nascentJourneySound(before: State, after: State, action: Nascent
     }
     return action.move ?? "discern";
   }
-  if (!from.ending.snapshot && to.ending.snapshot) return "array-open";
+  if (action.kind === "callWitness" && from.ending.misstep && to.ending.rounds[2]?.aidMonth !== undefined)
+    return "gate-answer";
+  if (!from.ending.snapshot && to.ending.snapshot) return "gate-awake";
   const oldLegacy = from.ending.legacy, legacy = to.ending.legacy;
   if (from.ending.outcome === "none" && to.ending.outcome === "stay") return "chronicle-seal";
   if (from.ending.outcome === "none" && to.ending.outcome === "teach") return "gate-shut";
@@ -78,10 +83,10 @@ export function nascentJourneySound(before: State, after: State, action: Nascent
   const rig=to.ending.snapshot?.breach;
   if (rig && !from.ending.rounds.length && to.ending.rounds.length===1) {
     if (!to.ending.rounds[0]!.operation) return "failure";
-    return rig.tool==="edge" || to.ending.snapshot?.main==="blade" ? "sword-parry" : "guard";
+    return rig.tool==="edge" || rig.tool==="sword" ? "gate-edge" : "gate-flow";
   }
   if (to.ending.snapshot?.guardPulse && from.ending.rounds.length===1 && to.ending.rounds.length===2)
-    return to.ending.rounds[1]!.operation===0 ? "failure" : "guard";
+    return to.ending.rounds[1]!.operation===0 ? "failure" : "gate-pulse";
   if (rig || to.ending.snapshot?.tideWindow || to.ending.snapshot?.projectAnchor) {
     if (!from.ending.misstep && to.ending.misstep) return "failure";
     if (from.ending.outcome === "none" && to.ending.outcome !== "none")
