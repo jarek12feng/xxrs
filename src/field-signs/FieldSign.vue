@@ -4,6 +4,7 @@ import type { Activity } from "../chapter";
 import type { State, Intent } from "../world";
 import { initiationError } from "../initiation/rules";
 import { findingIds, places, findingHere } from "./places";
+import { observations } from "./observations";
 import { readSign } from "./reading";
 
 const props = defineProps<{ game:State; activity?: Activity; scene:"opening"|"road"|"mat"|"valley"; busy:boolean }>();
@@ -26,7 +27,23 @@ const spot = computed(() => {
   }[props.activity ?? "cultivate"];
   return { ...spot, name: spot.name.replace("蒲团", location), clue: spot.clue.replace("蒲团", location) };
 });
-watch(() => spot.value?.id, () => { open.value=false; });
+const observation = computed(() => spot.value && observations[spot.value.id]);
+const tried = ref(false);
+watch(() => spot.value?.id, () => { open.value=false; tried.value=false; });
+const experiments = computed(() => {
+  const found = spot.value;
+  if (!found || found.learned) return [];
+  const other = observation.value;
+  const solve = { label: found.action, solves: true };
+  if (!other) return [solve];
+  const test = { label: other.experiment, solves: false };
+  return other.tryFirst ? [test, solve] : [solve, test];
+});
+function experiment(solves: boolean) {
+  if (props.busy || !spot.value || spot.value.learned) return;
+  if (solves) emit('act',{type:'qiJourney',action:spot.value.actionId});
+  else tried.value = true;
+}
 async function inspect() {
   emit("inspect");
   open.value=true;
@@ -62,9 +79,10 @@ function close() {
     </button>
     <section v-if="open" class="reading" ref="panel" role="region" :aria-label="spot.name" tabindex="-1" :class="{right:spot.x<50}">
       <strong>{{ spot.name }}</strong>
-      <p role="status">{{ spot.learned ? spot.result : spot.clue }}</p>
+      <p role="status">{{ spot.learned ? spot.result : tried && observation ? observation.response : spot.clue }}</p>
       <p v-if="spot.learned" class="gift">{{ readSign(game,spot.id) }}</p>
-      <button v-else type="button" :disabled="busy" @click="emit('act',{type:'qiJourney',action:spot.actionId})">{{ spot.action }}</button>
+      <button v-for="choice in experiments" :key="choice.label" type="button"
+        :disabled="busy" :class="{ tried: !choice.solves && tried }" @click="experiment(choice.solves)">{{ choice.label }}</button>
       <button type="button" @click="close">{{ spot.learned ? '收心' : '先不动它' }}</button>
     </section>
   </div>
@@ -86,6 +104,7 @@ function close() {
 .reading strong,.gift {color:#f9d58d}
 .reading p {margin:6px 0}
 .reading button {margin:4px 6px 0 0; padding:7px; border:1px solid #b3a06e; color:#fff5d8; background:#2c5344; cursor:pointer}
+.reading button.tried { background:#183431; color:#e1d3bb; }
 @media(prefers-reduced-motion:no-preference) {
   .found-object:not(.known) :is(img,svg) {animation:stir 3.8s ease-in-out 3}
   @keyframes stir { 40% {transform:translateY(-5%) rotate(-6deg)} 55% {transform:rotate(4deg)} }

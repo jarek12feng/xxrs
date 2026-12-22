@@ -1,6 +1,8 @@
+import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
 import { migrateSave } from "../src/core";
-import { start, strike } from "../src/first-proof/duel";
+import { openingRun } from "../tools/opening-pace";
+import { comparison, start, strike } from "../src/first-proof/duel";
 import { focuses } from "../src/first-proof/trials";
 import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
 import { mistCheckpoint } from "../tools/mist-checkpoint";
@@ -72,4 +74,85 @@ it.each([
   expect(d.action).toContain(art);
   expect(d.player.damage).toBeGreaterThan(d.control.damage);
   expect(d.player.battle.hp).toBeGreaterThan(d.control.battle.hp);
+});
+
+it("初入道试锋，辨影追剑抢先截刀，先反击则会败，撤剑对照不补伤害", () => {
+  const s = openingRun("blade", false).practice;
+  s.sense = 8;
+  s.qiJourney.traces = ["splitCone"];
+  s.journey.relics.sword = 1;
+  const f = focuses(s).find((x) => x.name === "听松灵剑")!;
+  const win = strike(f, strike(f, start(f), "discern"), "swordRush");
+  expect(win.action).toContain("孤锋");
+  expect(win.player.outcome).toBe("win");
+  expect(win.control.battle.enemy).toBeGreaterThan(0);
+  expect(comparison(win)).toContain("带器已破阵");
+  expect(strike(f, strike(f, start(f), "strike"), "swordRush").player.outcome).toBe("loss");
+});
+
+it("长春初学者可用灵瓶接下井底重压再破阵，撤瓶的一侧先败", () => {
+  const s = openingRun("spring", false).practice;
+  s.journey.relics.vial = 1;
+  const f = focuses(s).find((x) => x.name === "归元灵瓶")!;
+  const next = strike(f, strike(f, start(f), "discern"), "vialStream");
+  expect(next.control.outcome).toBe("loss");
+  expect(strike(f, next, "strike").player.outcome).toBe("win");
+});
+
+it.each([
+  ["blade", "sword", "discern", "swordRush", "孤锋"],
+  ["blade", "vial", "guard", "swordRush", "回澜剑"],
+  ["spring", "sword", "strike", "springBind", "棘刃"],
+  ["spring", "vial", "discern", "vialStream", "枯荣"],
+  ["breath", "sword", "guard", "qiWave", "分雨斩"],
+  ["breath", "vial", "guard", "qiWave", "纳川"],
+] as const)("%s 配 %s 须领悟才能演练，练成与打赢分开计算", (main, tool, first, second, label) => {
+  const s = openingRun(main, false).practice;
+  s.sense = 8;
+  s.journey.relics[tool] = 1;
+  expect(
+    start(
+      focuses(s).find((f) => f.tool === tool)!,
+      true,
+    ).drill,
+  ).toBeUndefined();
+  s.qiJourney.traces = ["splitCone", "seedShell", "wakeShard"];
+  const f = focuses(s).find((f) => f.tool === tool)!;
+  const before = structuredClone(s);
+  const d = start(f, true);
+  expect(d.drill?.form.name).toBe(label);
+  const a = strike(f, d, first);
+  expect(a.performed).toBe(false);
+  const hit = strike(f, a, second);
+  expect(hit.action).toContain(label);
+  expect(hit.performed).toBe(true);
+  expect(hit.player.herbs).toBe(main === "spring" ? 2 : 3);
+  expect(strike(f, a, "strike").performed).toBe(false);
+  expect(strike(f, strike(f, hit, d.foe.pattern[2]!), d.foe.pattern[3]!).player.outcome).toBe("win");
+  expect(s).toEqual(before);
+});
+
+it.each([
+  [0, "劫药客", "守井石傀", "护泉青鳞蟒"],
+  [1, "邱星罗", "守井石傀", "玄鳞螈"],
+  [2, "顾沧遥", "照神阵枢", "衔月灵虺"],
+  [3, "纪闻霜", "山河印影", "霜角雷灵"],
+] as const)("境界 %i 的试锋和组合演练使用本境对手、场地、读招与收势", (realm, cut, ward, reflect) => {
+  const s = openingRun("blade", false).practice;
+  s.realm = realm;
+  s.qiJourney.traces = ["splitCone", "wakeShard"];
+  s.journey.relics.sword = 1;
+  const f = focuses(s).find((f) => f.tool === "sword")!;
+  const scenes = [
+    start(f).foe,
+    start({ ...f, trial: "ward" }).foe,
+    start({ ...f, trial: "reflect" }).foe,
+    start(f, true).foe,
+  ];
+  expect(scenes.map((x) => x.name)).toEqual([cut, ward, reflect, cut]);
+  if (realm) expect(JSON.stringify(scenes)).not.toMatch(/劫药客|药车|车辙|车辕|raider|青鳞蟒|qingzhang-pass/);
+  for (const foe of scenes) {
+    expect(existsSync("public/art/" + foe.image)).toBe(true);
+    expect(existsSync("public/art/" + foe.ground + ".webp")).toBe(true);
+  }
 });

@@ -1,3 +1,4 @@
+import { workName } from "./realm-work";
 import { runEcho, type EchoCommand } from "./progression/echo-practice";
 import { type TideLetters, type TideCommand, validTideLetters, runTideLetter } from "./progression/tide-letters";
 import { hasLifeWard } from "./nascent-soul/thunder-shell";
@@ -1175,6 +1176,10 @@ function dispatchCommand(input: State, c: Command): State {
           if (n.realm === 3 && a === "cultivate") {
             const gain = n.nascentJourney.growth.cultivation - old.nascentJourney.growth.cultivation;
             values.push(gain ? `婴元 +${gain}` : "婴元渐积");
+          } else if (cultivation && (n.realm === 1 || n.realm === 2)) {
+            const field = n.realm === 1 ? "foundationJourney" : "outerSea";
+            const gain = n[field].cultivation - old[field].cultivation;
+            values.push(gain ? `修为 +${gain}` : "修为渐积");
           } else if (cultivation && !cultivation.gain) {
             values.push("修为渐积");
           }
@@ -1183,7 +1188,7 @@ function dispatchCommand(input: State, c: Command): State {
                 (l) => l.month === n.month && l.text.startsWith(prefix),
               )
             : null;
-          const actual = `${array ? "聚灵阵 · " : ""}${queueActions[a]}：${values.join("、") || "属性未变"}。已计入功法效果。`;
+          const actual = `${array ? "聚灵阵 · " : ""}${a === "work" ? workName(n.realm) : queueActions[a]}：${values.join("、") || "属性未变"}。已计入功法效果。`;
           if (entry) entry.text = actual;
           else log(n, actual);
         }

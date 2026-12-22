@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { workName } from "../realm-work";
 import { computed } from 'vue';
 import { formatStones } from '../economy';
 import { letterTrace } from './retreat/news';
 import { retreatSpan } from './retreat/timeline';
 import { practiceOutcomeNames, type PracticeOutcome } from './practice-outcome';
-const props=defineProps<{outcome:PracticeOutcome;running:boolean}>();
+const props=defineProps<{outcome:PracticeOutcome;realm?:number;running:boolean}>();
 defineEmits<{close:[]; letter:[id:string]}>();
 const mail=computed(()=>props.outcome.retreat?.letter);
 const waiting=computed(()=> {
@@ -19,7 +20,7 @@ const amount=(label:string,n:number)=>label==='灵石'?formatStones(n):String(n)
 </script>
 <template>
   <section class="practice-outcome" aria-label="修行所得" aria-live="polite" aria-atomic="true">
-    <header><div><span>{{outcome.automatic ? '本轮合计' : '本次'}} · 用时{{retreatSpan(outcome.months)}}</span><h3>{{practiceOutcomeNames[outcome.activity]}}{{running ? ' · 行功中' : '所得'}}</h3></div><button aria-label="收起修行所得" @click="$emit('close')">×</button></header>
+    <header><div><span>{{outcome.automatic ? '本轮合计' : '本次'}} · 用时{{retreatSpan(outcome.months)}}</span><h3>{{outcome.activity === 'work' ? workName(realm ?? 0) : practiceOutcomeNames[outcome.activity]}}{{running ? ' · 行功中' : '所得'}}</h3></div><button aria-label="收起修行所得" @click="$emit('close')">×</button></header>
     <dl v-if="changes.length" class="practice-outcome-changes">
       <div v-for="change in changes" :key="change.label" :class="{benefit:change.good}">
         <dt>{{change.label}}</dt>

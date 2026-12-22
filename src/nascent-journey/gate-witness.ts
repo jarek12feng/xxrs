@@ -152,7 +152,7 @@ export function watchNotice(s: State) {
     "。" +
     (j.pilgrimage.monument
       ? aid.reminder
-      : !watchCost(s) ? "立碑前、当班期内持灯去旧界闸铜盘，可免资续守。" : "立碑前可在旧界闸铜盘付" + formatStones(watchPrice) + "灵石续守，约合十五年劳作。须在当班期内办妥。")
+      : !watchCost(s) ? "立碑前、当班期内持灯去旧界闸铜盘，可免资续守。" : "立碑前可在旧界闸铜盘付" + formatStones(watchPrice) + "灵石续守，约合十五年镇守界隙的酬劳。须在当班期内办妥。")
   );
 }
 export function mayEndow(s: State) {

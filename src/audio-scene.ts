@@ -86,6 +86,7 @@ export function gameAudioScene(
   chapter?: StoryChapter,
   endingStage = false,
   sceneScore?: MusicCue,
+  arrayActive = false,
 ): { music: MusicCue; ambient: AmbientCue | null } {
   if (!s) return { music: "grand-theme", ambient: null };
   if (s.status === "dead") return { music: deathView(s).music, ambient: null };
@@ -106,6 +107,20 @@ export function gameAudioScene(
       if (s.qiJourney.node === 2 && !owner) return { music: "mystery", ambient: "waterside" };
     }
     if (owner) return { music: battleScore(s, owner), ambient: null };
+    if (!panel && s.realm) {
+      if (arrayActive) {
+        if (s.realm === 1) return { music:"return", ambient:"waterside" };
+        if (s.realm === 2) return { music:"grand-ocean", ambient:"open-sea" };
+        return { music:"grand-realm", ambient:"mountain-wind" };
+      }
+      if (chapter) {
+        switch (s.qiJourney.cultivation.work?.kind) {
+          case "watch": return { music:"frontier", ambient:"mountain-wind" };
+          case "copy": return { music:"mystery", ambient:"wind-chimes" };
+          case "herbs": return { music:"herb-lamplight", ambient:null };
+        }
+      }
+    }
     // The short reveal ends with the animation. Its full-screen room stays
     // visible while the player compares stats, even over a busy marketplace.
     if (panel === "advancement")

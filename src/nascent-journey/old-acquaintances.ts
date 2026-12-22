@@ -151,7 +151,7 @@ export function peopleError(s: State, k: PeopleMove): string {
 }
 export function peopleLock(j: NascentJourney, k: string) {
   if (j.people?.duel && !Object.hasOwn(youngSwordMoves, k) && k !== "endYoungBout")
-    return "两柄剑还交在一处，先走完这招或收剑作别。";
+    return "后辈这一式还没走完，先接招或示意他停手。";
   if (
     j.people?.trail === "tracks" &&
     [
@@ -186,10 +186,10 @@ const titles: Record<PeopleMove, string> = {
   readJiWatch: "翻看剑院的换灯簿",
   readWenCase: "翻看教席的旧药案",
   inviteYoungSword: "接下后辈的木剑约战",
-  answerYoungGuard: "横剑守住脚步",
+  answerYoungGuard: "沉身稳住脚步",
   answerYoungStrike: "趁其换手点腕",
   answerYoungDiscern: "分念辨两道剑影",
-  endYoungBout: "收剑让他重新练过",
+  endYoungBout: "收手让他重新练过",
 };
 const tells = [
   "剑光在雪上分成两道；他脚边却只有一道踩实的印。",
@@ -235,7 +235,7 @@ export function peopleCopy(s: State, k: PeopleMove): [string, string] {
     compareRawPlate: "盘背留着旧闸停轴的原刻；若档尾被石叶压住，可以借盘复读。",
     reserveEbb: "此班先让给岸民。等人过完，澄渊宗才会从侧汊放出无人测舟。",
     receiveEbbBoat: "验过舷上两道水印，再把空船交还岸班。浮标若被卷走，还可凭水签对出时辰。",
-    inviteYoungSword: "他会换上木剑。你照常用随身的法器和功法，切磋时不用丹药，点到即止。",
+    inviteYoungSword: "他换木剑守灯，你敛去威压，只试招式。随身法器和功法可用，不用丹药。",
     seekMedicineSteps: "泉边少了一枚药果，山道转弯处却沾着湿泥和新断的果梗。",
     offerTrailMedicine: `以稳婴之法为他分药。他带走的半剂可延寿${queRemedyYears}年，你得药引。`,
     readEmptyCalyx: "把神念顺着新断的果梗送入根须，自己试出同一种药性。",
@@ -351,15 +351,17 @@ export function resolvePeople(s: State, k: PeopleMove, art?: CombatArt): string 
     case "inviteYoungSword":
       p.duel = startBattle(readiness(s, 1).hp, challenger.hp);
       delete p.challenge;
-      return "后辈解下佩剑，换了木剑。「请前辈指点。」他往灯架前站定。" + tells[0];
+      return "后辈解下佩剑，换了木剑。「请前辈指点。」你敛去威压，待他在灯架前站定。" + tells[0];
     case "endYoungBout":
       delete p.duel;
       p.challenge = "yielded";
-      return "你横剑示停，山道让给下关的药车。他重新把灯挂紧，下次愿意还可再约。";
+      return "你抬手示停，山道让给下关的药车。他重新把灯挂紧，下次愿意还可再约。";
   }
   const turn = youngSwordRound(s, youngSwordMoves[k]!, art)!;
   s.herbs = turn.remainingHerbs;
-  const receipt = turn.technique + `两剑相交，你削去他 ${turn.damage} 劲，自己承了 ${turn.incoming} 劲。`;
+  const contact = s.journey.equipped === "vial" ? "瓶口一缕灵流搭上木剑"
+    : s.journey.equipped === "sword" ? "你以剑背轻搭木剑" : "你以指劲轻触木剑";
+  const receipt = turn.technique + `${contact}，你削去他 ${turn.damage} 劲，自己承了 ${turn.incoming} 劲。`;
   if (turn.outcome === "ongoing") {
     p.duel = turn.battle;
     return receipt + tells[turn.battle.turn % 3];
@@ -370,7 +372,7 @@ export function resolvePeople(s: State, k: PeopleMove, art?: CombatArt): string 
     receipt +
     (p.challenge === "won"
       ? "他的木剑先落雪里，背后的灯却好好悬着。你替他掸去剑柄的雪，让他把这最后一式留下教人。"
-      : "双方收剑喘息。他把刚才护灯时露出的脚位画在雪地，愿下次再请教。")
+      : "你收住真元，他也放下木剑。他把刚才护灯时露出的脚位画在雪地，愿下次再请教。")
   );
 }
 

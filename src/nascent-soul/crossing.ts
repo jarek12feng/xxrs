@@ -158,7 +158,8 @@ export function crossingQuote(s: State, move: CrossingMove, line?: PassageLine) 
         next.position = next.position === "near" ? "eddy" : "shore";
         note =
           next.position === "eddy"
-            ? "你护住主潮，舟队载着测杆与航图越过浪墙，在中段回水湾系泊。眼前船只已过险流，下一步须照看侧岸落脚处。"
+            ? "你护住主潮，舟队载着测杆与航图越过浪墙，在中段回水湾系泊。" +
+              (v.shore ? "侧岸也已稳住，船头的测绘员抬桨指向彼岸。" : "眼前船只已过险流，下一步须照看侧岸落脚处。")
             : "侧岸回流被你分向两边，舟队沿安稳水面靠岸。队员卸下测杆、立起路标，在新到的岸地铺开航图。";
       }
       if(help&&next.focus==="wide")note=help+"。"+note;

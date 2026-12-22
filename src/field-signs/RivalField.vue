@@ -167,27 +167,18 @@ defineProps<{ foe: Master; move: Move; undertow?: boolean; triple?: boolean; pra
 .practice .stamps {
   left: 71%;
   top: 54%;
-  height: 36%;
+  height: 52%;
 }
 .stamps div {
   position: absolute;
   inset: 0;
 }
 .stamps i {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  text-align: center;
-  background: #791e13ed;
-  border: 6px double #ffd798;
-  color: #ffdda1;
-  box-shadow:
-    0 0 25px #ef72266b,
-    inset 0 0 16px #dfa95299;
-  border-radius: 5%;
-  font: bold 34cqh/1.12 serif;
-  letter-spacing: 0.05em;
+  position:absolute;
+  inset:0;
+  font-size:0;
+  background:url("/art/realm-actions/river.webp") center / contain no-repeat;
+  filter:drop-shadow(0 4px 9px #26180ae0);
 }
 .triple .stamps div:nth-child(2) {
   transform: translate(-91%, 15%) rotate(-22deg) scale(0.75);

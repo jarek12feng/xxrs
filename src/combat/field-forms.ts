@@ -99,11 +99,11 @@ const forms: Form[] = [
     tool: "vial",
     sign: "root",
     art: "qiWave",
-    hint: "守后迎重压放气刃，瓶口吞劲回气，攻势减弱。",
+    hint: "守后迎重压放气刃，以瓶吞劲。舍两成攻势卸去重压，站稳后回气。",
     ready: (c) => c.previous === "guard" && c.tell === "guard",
     hit: (d, i, _, extra) => ({
       damage: Math.floor(d * 0.8),
-      incoming: i - 5,
+      incoming: i - 11,
       healing: 5 + extra,
       text: "瓶口收住乱气，一股暖流沿腕脉回转。",
     }),

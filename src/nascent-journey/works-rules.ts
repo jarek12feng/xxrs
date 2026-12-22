@@ -55,7 +55,7 @@ export function worksError(s: State, kind: WorksMove) {
   if (w.plan === "none") return "先去古渡选一张样图。";
   const t = worksTerms(w.plan);
   if (kind === "surveyWorks") return w.paid ? "该批料款已经付清。" : s.stones >= t.cost ? "现有灵石已经够付本案首期。" :
-    !surveyNeeded(s) ? "这批十三段水路已全部勘完，可回居劳作筹余款。" : "";
+    !surveyNeeded(s) ? "这批十三段水路已全部勘完，可回洞府镇守界隙筹余款。" : "";
   if (kind === "fundWorks") return w.paid ? "已经付过一期料款。" : s.stones < t.cost ? `还差 ${(t.cost-s.stones).toLocaleString("zh-CN")} 下品灵石。` : "";
   if (!w.paid) return "先付清首批料钱。";
   if (kind === "buildWorks") return w.installed >= t.months ? "首批器件已经装好。" : "";

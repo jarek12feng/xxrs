@@ -5,7 +5,7 @@ import {
   canCommit,
   goalResult,
   rushLimit,
-  shadowGoals,
+  goalsFor,
   type ShadowGoal,
   type ShadowVow,
 } from "./shadow-goal";
@@ -20,7 +20,8 @@ const props = defineProps<{
 }>();
 defineEmits<{ choose: [goal: ShadowGoal]; arm: [] }>();
 const challenge = computed(() => props.bout.challenge);
-const goal = computed(() => challenge.value && shadowGoals[challenge.value.goal]);
+const goals = computed(() => goalsFor(props.bout.foe));
+const goal = computed(() => challenge.value && goals.value[challenge.value.goal]);
 const failure = computed(() => goalResult(props.bout));
 const progress = computed(() => {
   const c = challenge.value;
@@ -38,7 +39,7 @@ const progress = computed(() => {
   <section v-if="!goal" class="select">
     <span>另起一阵</span>
     <button
-      v-for="(def, id) in shadowGoals"
+      v-for="(def, id) in goals"
       :key="id"
       :title="def.hint"
       :disabled="busy"

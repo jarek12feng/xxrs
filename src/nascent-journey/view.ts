@@ -230,7 +230,7 @@ export function nascentJourneyView(s: State) {
     }
     const visit = pilgrimage.moves.find(action => action === kind);
     if (visit) {
-      const [label, detail] = pilgrimageCopy(j,visit);
+      const [label, detail] = pilgrimageCopy(s,visit);
       return {kind,label,detail,...nascentJourneyQuote(s,kind)};
     }
     if (kind==="endowWatch")return {kind,label:watchCost(s)?watchLabel:"持灯托付下一班守闸人 · 免资",detail:watchNotice(s)+"续守后接应不限期。",...nascentJourneyQuote(s,kind)};

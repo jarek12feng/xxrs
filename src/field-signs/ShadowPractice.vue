@@ -8,9 +8,11 @@ import { gearImpact, type GearImpact } from "../feedback/gear-impact";
 import { usePracticeScore } from "../presentation/practice-score";
 import ShadowPledge from "./ShadowPledge.vue";
 import ShadowGoals from "./ShadowGoals.vue";
-import { shadowGoals, goalResult, goalReward, type ShadowGoal } from "./shadow-goal";
+import { goalsFor, goalResult, goalReward, type ShadowGoal } from "./shadow-goal";
 import RivalField from "./RivalField.vue";
-import { computed, ref, shallowRef } from "vue";
+import { computed, inject, ref, shallowRef } from "vue";
+import { realmSoundKey } from "../presentation/realm-effects";
+const playImpact = inject(realmSoundKey, undefined);
 import type { State, Intent } from "../world";
 import { isMaster, masters } from "./masters";
 import { actorAppearance, heroArt } from "../presentation/art";
@@ -28,14 +30,29 @@ import {
 } from "./shadow-duel";
 import { formReading } from "./reading";
 
-const props = defineProps<{ game: State; busy: boolean }>();
+const props = defineProps<{ game: State; busy: boolean; entryLabel?: string }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const panel = ref<HTMLDialogElement>();
 const available = computed(() => (canRehearse(props.game) ? shadows.filter((k) => hasFaced(props.game, k)) : []));
+const archive = ref(false);
+const realmOf = (id: Shadow) => isMaster(id) ? masters[id].realm : 0;
+const current = (id: Shadow) => realmOf(id) === props.game.realm;
+const older = computed(() => available.value.some(id => !current(id)));
+const displayed = computed(() => available.value.filter(id => current(id) !== archive.value));
 const r = shallowRef<Bout>();
 const gear = shallowRef<GearImpact>();
 const priorBest = ref<number>();
 const path: Stroke[] = [];
+// Only a lost practice can be rewound. Keep the original prefix for command verification.
+const retry = shallowRef<{ before: Bout; gear?: GearImpact }>();
+function rewind() {
+  if (props.busy || !retry.value || r.value?.outcome !== "loss") return;
+  const { before, gear: priorGear } = retry.value;
+  path.length = before.battle.turn;
+  r.value = before;
+  gear.value = priorGear;
+  retry.value = undefined;
+}
 const commits:number[] = [];
 const armed = ref(false);
 const replay = ref(false);
@@ -52,7 +69,7 @@ const lesson = computed(() => {
   return isMaster(foe) ? masters[foe].reward : reward[foe];
 });
 const late = computed(() => r.value?.hard && master.value && r.value.battle.enemy * 2 <= r.value.battle.maxEnemy!);
-usePracticeScore(() => r.value?.outcome === "ongoing" ? { battle: r.value.battle, danger: !!late.value, practice: true } : undefined);
+usePracticeScore(() => r.value?.outcome === "ongoing" ? { battle: r.value.battle, danger: !!late.value, practice: true, ferry: r.value.challenge?.goal === "escort" && (r.value.foe === "seal" || r.value.foe === "gu") } : undefined);
 const beat = computed(() => (r.value && r.value.outcome === "ongoing" ? shadowBeat(r.value) : undefined));
 const record = computed(() => r.value && props.game.qiJourney.shadows?.[r.value.foe]);
 const insight = computed(() => formReading(props.game, props.game.journey.equipped ?? ""));
@@ -72,6 +89,7 @@ const improved = computed(
 );
 
 function start(foe: Shadow, hard: boolean, goal?:ShadowGoal) {
+  retry.value = undefined;
   commits.length = 0;
   armed.value = false;
   replay.value = !!goal && !!props.game.qiJourney.shadows?.[foe]?.vows?.some(v=>v.goal===goal);
@@ -81,9 +99,14 @@ function start(foe: Shadow, hard: boolean, goal?:ShadowGoal) {
   priorBest.value = hard ? props.game.qiJourney.shadows?.[foe]?.best : undefined;
   r.value = openShadow(props.game, foe, hard, goal);
 }
-function show() {
-  const foe = available.value.at(-1)!;
+function changeEra(old: boolean) {
+  const foe = available.value.filter(id => current(id) !== old).at(-1);
+  if (!foe || props.busy) return;
+  archive.value = old;
   start(foe, isMaster(foe));
+}
+function show() {
+  changeEra(false);
   panel.value?.showModal();
 }
 function submit() {
@@ -95,6 +118,8 @@ function hit(id: Stroke) {
   const before = r.value;
   const next = shadowStroke(props.game, before, id, armed.value);
   if (!next?.exchange) return;
+  if (before.hard && !before.challenge && !next.answered && !retry.value)
+    retry.value = { before, gear: gear.value };
   const art = Object.hasOwn(combatArts, id) ? id as CombatArt : undefined;
   gear.value = gearImpact(props.game, next.exchange, art,
     (state, basic) => shadowStroke(state, before, basic ? next.previous as Move : id, armed.value)?.exchange,
@@ -103,30 +128,35 @@ function hit(id: Stroke) {
   armed.value = false;
   path.push(id);
   r.value = next;
+  if ((before.foe === "seal" || before.foe === "gu") && next.challenge?.goal === "escort" &&
+      next.challenge.count > (before.challenge?.count ?? 0)) playImpact?.(next.challenge.count >= 2 ? "boat-home" : "ward-cord");
   if (improved.value) submit();
 }
 </script>
 
 <template>
-  <button v-if="available.length" class="opening-outing" type="button" :disabled="busy" @click="show">
-    阵影试招 · {{ game.realm ? "同境问招" : "再战旧敌" }}
+  <button v-if="available.length" :class="{ 'opening-outing': !entryLabel }" type="button" :disabled="busy" @click="show">
+    {{ entryLabel || (game.realm ? "阵影试招 · 同境问招" : "阵影试招 · 再战旧敌") }}
   </button>
   <Teleport to="body">
     <dialog ref="panel" class="shadow-practice" aria-label="洞府阵影试招" @keydown.stop @close="r = undefined">
       <template v-if="r">
         <header>
           <button
-            v-for="id in available"
+            v-for="id in displayed"
             :key="id"
             :disabled="busy"
             :aria-pressed="id === r.foe"
             @click="start(id, isMaster(id))"
           >
-            {{ opponents[id].name }}
+            {{ archive ? ["炼气", "筑基", "金丹"][realmOf(id)] + " · " : "" }}{{ opponents[id].name }}
+          </button>
+          <button v-if="older" :disabled="busy" @click="changeEra(!archive)">
+            {{ archive ? "回到同境" : "追忆旧境" }}
           </button>
           <button class="leave" @click="panel?.close()">收阵　×</button>
         </header>
-        <div class="ground" :class="{ late }" :data-opponent="r.foe" :data-result="r.outcome">
+        <div class="ground" :class="{ late, crossing:r.challenge?.goal==='escort' && (r.foe==='seal'||r.foe==='gu') }" :data-opponent="r.foe" :data-result="r.outcome">
           <div class="health">
             <span
               >{{ game.name }}　{{ r.battle.hp }} / {{ r.battle.maxHp
@@ -146,7 +176,7 @@ function hit(id: Stroke) {
             >
             <b>{{ beat?.title }}</b>
           </div>
-          <ShadowPledge v-if="r.challenge" :trial="r.challenge" :armed="armed"
+          <ShadowPledge v-if="r.challenge" :boat="r.foe==='seal' || r.foe==='gu'" :trial="r.challenge" :armed="armed"
             :failed="r.outcome !== 'ongoing' && !!goalResult(r)" />
           <div class="fighter" :key="r.battle.turn" :class="{ moving: r.battle.turn }">
             <img :src="hero.src" alt="" :style="{ transform: hero.flipX ? 'scaleX(-1)' : undefined }" />
@@ -177,7 +207,7 @@ function hit(id: Stroke) {
           <p aria-live="polite">
             {{
               r.line ||
-              (game.realm
+              (archive ? "旧日留影，仍是当年的境界。借阵拆招，不耗年月与行囊。" : game.realm
                 ? "阵中借草三株，不耗年月。试招不计入正式胜场。"
                 : "借阵中三株灵草试招，不动行囊，不耗年月。")
             }}
@@ -196,7 +226,7 @@ function hit(id: Stroke) {
               此前最快 {{ priorBest }} 合 · 快了 {{ priorBest - r.battle.turn }} 合
             </span>
             <span v-else-if="record?.best">变招最快 {{ record.best }} 合</span>
-            <span v-else>首破变招可悟收势{{ master ? "，开启护人、保药与限合试炼" : "" }}</span>
+            <span v-else>首破变招可悟收势{{ master ? "，开启三项分心试炼" : "" }}</span>
           </div>
           <ShadowGoals v-if="master && record?.best && r.hard && (r.challenge || r.battle.turn===0 || r.outcome!=='ongoing')" :bout="r" :vows="record.vows" :busy="busy" :replay="replay" :reward="prize" :armed="armed" @arm="armed=!armed" @choose="start(r!.foe,true,$event)" />
           <template v-if="r.outcome === 'ongoing'">
@@ -214,10 +244,12 @@ function hit(id: Stroke) {
                 {{ m.name }}<small v-if="m.error">{{ m.error }}</small>
               </button>
             </div>
-            <small v-if="r.challenge" class="lesson">{{ shadowGoals[r.challenge.goal].hint }}</small>
+            <small v-if="r.challenge" class="lesson">{{ goalsFor(r.foe)[r.challenge.goal].hint }}</small>
             <small v-else-if="master" class="lesson">{{ r.miss || (record?.best ? lesson : master.lesson) }}</small>
+            <small v-else-if="r.miss">{{ r.miss }}</small>
+            <small v-else-if="beat?.title">这一招只来一次。破招可借力反打，失手会受重击。</small>
             <small v-else-if="insight">{{ insight }}</small>
-            <small v-else-if="r.hard">阵影会循你的出手改招。错过破绽，反扑更重。</small>
+            <small v-else-if="r.hard">阵影会循你的出手改招。对手气势降到一半时，提防它拼死反扑。</small>
           </template>
           <template v-else>
             <GearReport v-if="gear" :gear="gear" label="试招器物战果" />
@@ -225,7 +257,7 @@ function hit(id: Stroke) {
               {{ r.battle.hp === 0 ? "气势已尽" : "十合已过" }}。{{
                 r.miss ||
                 master?.lesson ||
-                (r.hard ? "阵影每两合变招，留心它如何接你的招。" : "研修主诀或换件灵器，再来试招。")
+                (r.hard ? "阵影半势时有一记反扑，留心上手的破绽。" : "研修主诀或换件灵器，再来试招。")
               }}未增伤势。
             </p>
             <p v-else-if="r.hard && !r.challenge">
@@ -245,6 +277,7 @@ function hit(id: Stroke) {
                   : "旧招已破。"
               }}变招时，对手会顺着你刚才的动作反扑。
             </p>
+            <button v-if="retry && r.outcome === 'loss'" :disabled="busy" @click="rewind">从第 {{ retry.before.battle.turn + 1 }} 合失手处换招</button>
             <button v-if="improved && !busy" @click="submit">再记一次成绩</button>
             <button v-if="!r.hard && r.outcome === 'win'" :disabled="busy" @click="start(r.foe, true)">
               接下变招
@@ -326,6 +359,10 @@ button:disabled {
 .ground[data-opponent="seal"] {
   background-image:
     linear-gradient(#122e3990, transparent 42%, #0b212584), url("/art/nascent-journey/half-gate.webp");
+}
+.ground.crossing {
+  background-image: linear-gradient(#061220bb, transparent 42%, #091f3366), url("/art/realm-actions/crossing.webp");
+  background-position:center 62%;
 }
 .omen {
   position: absolute;

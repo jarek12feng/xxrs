@@ -6,6 +6,8 @@ import NarrativeStage from '../scene2d/NarrativeStage.vue';
 import TravelJourneyScene from './TravelJourneyScene.vue';
 import LessonCrossing from './LessonCrossing.vue';
 import { studyError } from './rules';
+import ShadowPractice from '../field-signs/ShadowPractice.vue';
+import { moves, type Move } from '../combat';
 import { slopeTrial } from './slope-trial';
 import type { TravelScenery } from './travel-scenery';
 
@@ -14,7 +16,8 @@ const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const phase = ref<'watch' | 'tilted' | 'steady' | 'flight'>('watch');
 const selected = ref('mentor');
 const strikes = ref(0);
-const trial = computed(() => selected.value === 'stone' ? slopeTrial(props.game) : null);
+const response = ref<Move>('guard');
+const trial = computed(() => selected.value === 'stone' ? slopeTrial(props.game, response.value) : null);
 const root = ref<HTMLElement>();
 const error = computed(() => studyError(props.game));
 const hero = computed(() => actorAppearance(heroArt(props.game), 'idle', -1));
@@ -49,6 +52,10 @@ const points = computed(() => [{
   { id: 'stone', label: '试剑石 · 试一招', x: 10, y: 80 },
 ] : [])]);
 
+function tryMove(move: Move) {
+  response.value = move;
+  selectPoint('stone');
+}
 function selectPoint(id: string) {
   if (props.busy) return;
   if (id === 'stone') strikes.value++;
@@ -124,12 +131,15 @@ function leave() {
       <template v-if="trial">
         <section aria-label="试剑石练习" role="status" class="trial-result">
           <strong>{{ trial.current.damage >= trial.target ? '一击破阵' : '石上阵纹一震' }}</strong>
-          <p>石阵模拟{{ trial.foe }} · 气势 {{ trial.target }} · 破绽反击</p>
-          <p>炼气推演　伤害 {{ trial.qi.damage }} · 承伤 {{ trial.qi.incoming }}</p>
-          <p>筑基　　　伤害 {{ trial.current.damage }} · 承伤 {{ trial.current.incoming }}</p>
-          <small>以当前功法、器物试招。不受伤，不耗物资与年月。</small>
+          <p>炼气旧招 · {{ trial.target }} 气势　{{ trial.tell }}</p>
+          <p>炼气推演　招劲 {{ trial.qi.damage }} · 承伤 {{ trial.qi.incoming }} · 敌余 {{ Math.max(0, trial.target - trial.qi.damage) }}</p>
+          <p>筑基　　　招劲 {{ trial.current.damage }} · 承伤 {{ trial.current.incoming }} · 敌余 {{ Math.max(0, trial.target - trial.current.damage) }}</p>
+          <small>同一身行装，各接一招。不耗年月与物资。</small>
         </section>
-        <button :disabled="busy" @click="selectPoint('stone')">再试一招</button>
+        <div class="responses">
+          <button v-for="(label, move) in moves" :key="move" :disabled="busy" :aria-pressed="response === move" @click="tryMove(move)" :aria-label="response === move ? '再试一招 · ' + label : label">{{ label }}</button>
+        </div>
+        <ShadowPractice :game="game" :busy="busy" entry-label="同境问招 · 邱星罗阵影" @act="emit('act', $event)" />
         <button :disabled="busy" @click="selectPoint('mentor')">跟季衡学御剑</button>
       </template>
       <template v-else-if="phase === 'steady'">
@@ -139,6 +149,7 @@ function leave() {
       </template>
       <template v-else>
         <p role="status">{{ phase === 'tilted' ? '横风掀起剑尖，剑脊磕回了石面。红绳仍绷在风里。' : '季衡搁下一柄练习剑。崖边的红绳被横风扯得笔直。' }}</p>
+        <button v-if="phase === 'watch' && points.length > 1" :disabled="busy" @click="tryMove('guard')">试剑石 · 接山道一刀</button>
         <button v-if="phase === 'watch'" :disabled="busy" @click="balance(false)">趁风托剑</button>
         <button class="balance-slow" :disabled="busy" @click="balance(true)">等绳落下，缓缓托剑</button>
       </template>
@@ -154,7 +165,11 @@ function leave() {
 .trial-stone { display: block; width: clamp(78px, 11vw, 156px); filter: drop-shadow(0 5px 4px #17171291); }
 .stone-impact { position: absolute; bottom: 100%; color: #ffecae; font: bold clamp(24px, 3vw, 42px)/1.2 serif; text-shadow: 0 2px 6px #112622, 0 1px 4px #112622; }
 .stone-impact::before { content: ""; position: absolute; top: 160%; left: 50%; width: 9vw; aspect-ratio: 1; border: 2px solid #fff9b5; box-shadow: 0 0 16px #adffda, inset 0 0 20px #adffda; border-radius: 50%; opacity: 0; }
+.responses { display: flex; gap: 4px; }
+.sword-flight-lesson .responses button[aria-pressed] { padding: 5px 2px; text-align: center; font-size: 15px; }
+.sword-flight-lesson .responses button[aria-pressed=true] { background: #e5cc91; color: #203b35; }
 .trial-result { font-variant-numeric: tabular-nums; }
+.sword-flight-lesson .trial-result p { margin: 2px 0; line-height: 1.45; font-size: 16px; }
 .trial-result strong { color: #ffdf94; font-size: 20px; }
 @media (prefers-reduced-motion: no-preference) {
   .stone-impact { animation: trial-hit 620ms ease-out; }

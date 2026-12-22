@@ -220,8 +220,10 @@ it('舟边专心引航，暂缓的礼仪可回庭再议，往返保留泊处与�
   expect(s.value.nascentSoul.crossing.position).toBe('near');
 
   await click('铺开护持');
+  expect(document.querySelectorAll('.spirit-paths path')).toHaveLength(2);
   await click('引舟越过主潮');
   await click('引舟靠岸');
+  expect(document.querySelector('.spirit-paths')).toBeNull();
   const shoreMonth = s.value.month;
   await click('回礼庭再议观礼');
   const accept = document.querySelector<HTMLInputElement>('.office-choice input[value="accepted"]')!;

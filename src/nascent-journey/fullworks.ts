@@ -68,7 +68,7 @@ export function fullWorksError(s: State, k: FullWorksMove) {
   if (j.works.plan === "none" || !currentFullMoves(j).includes(k)) return "眼下做不了这一步，先看看样图上的进度。";
   if (k === "repairFull" && j.location !== repairSite(j)) return "须回失准的那一段重校。";
   const t = fullWorksTerms(j.works.plan);
-  if (k === "surveyFull" && fullSurveys(s) <= 0) return s.stones >= t.cost ? "现款已足以付清余料。" : "全线水册已测完，可回居劳作筹余款。";
+  if (k === "surveyFull" && fullSurveys(s) <= 0) return s.stones >= t.cost ? "现款已足以付清余料。" : "全线水册已测完，可回洞府镇守界隙筹余款。";
   if (k === "fundFull" && s.stones < t.cost) return `尚差 ${(t.cost - s.stones).toLocaleString("zh-CN")} 下品灵石。`;
   return "";
 }

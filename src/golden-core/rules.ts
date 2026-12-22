@@ -255,7 +255,7 @@ export function goldenQuote(s: State, a: GoldenAction) {
       s.herbs < herbs ? `灵草 ${herbs - s.herbs}` : "",
       s.workshop.ward < ward ? `护脉丹 ${ward - s.workshop.ward}` : "",
     ].filter(Boolean);
-    if (shortages.length) error = `还缺${shortages.join("、")}。可劳作筹资，或到工坊补给。`;
+    if (shortages.length) error = `还缺${shortages.join("、")}。可疏引地脉筹资，或到工坊补给。`;
   }
   if (!error && months && s.limit - s.age <= months)
     error = `此行需 ${months} 月，余寿不足以完成；不可跨过寿尽继续结算`;

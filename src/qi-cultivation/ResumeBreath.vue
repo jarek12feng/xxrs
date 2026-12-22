@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RetreatShortcut from "../growth-continuity/RetreatShortcut.vue";
 import { computed } from "vue";
 import { actionError, type State, type Intent } from "../world";
 import { retreatPlan } from "../retreat";
@@ -38,6 +39,7 @@ function continuePractice() {
     <button v-if="next" :disabled="busy" @click="continuePractice">
       续修 {{ formatLifeMonths(next.months) }} · 修为 +{{ next.gain }}{{ next.due ? " · 逢约出关" : "" }}
     </button>
+    <RetreatShortcut v-if="next" :game="game" :regular="next.months" :busy="busy" @act="emit('act', $event)" />
     <button :disabled="busy" @click="emit('review')">{{ atFirstGate(game) ? '查看小周天准备' : '查看修行安排' }}</button>
   </div>
 </template>

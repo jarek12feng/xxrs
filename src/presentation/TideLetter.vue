@@ -128,7 +128,7 @@ const ahead = computed(() => {
               : (confirmWork = true)
           "
         >
-          {{ confirmWork ? "确认劳作" : "筹温养灵石" }} ·
+          {{ confirmWork ? "确认承接阵务" : "筹温养灵石" }} ·
           {{ formatLifeMonths(row.work) }} <small>只筹资，仍需再选温养</small>
         </button>
         <p v-if="row.clash">旧闸约期不足，若要保留接应，请先去续守。</p>

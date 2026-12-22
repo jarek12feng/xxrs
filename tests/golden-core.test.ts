@@ -296,7 +296,7 @@ it("药圃整备只提示实际缺少的物资", () => {
   s.herbs = 2;
   const quote = goldenQuote(s, { kind: "prepare" });
   expect(quote).toMatchObject({ stones: 120, herbs: 2 });
-  expect(quote.error).toBe("还缺灵石 61。可劳作筹资，或到工坊补给。");
+  expect(quote.error).toBe("还缺灵石 61。可疏引地脉筹资，或到工坊补给。");
   s.herbs--;
   expect(goldenQuote(s, { kind: "prepare" }).error).toContain("还缺灵石 61、灵草 1");
 });

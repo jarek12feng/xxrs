@@ -1,7 +1,8 @@
+import { serviceOpenings, serviceEndings } from "../qi-cultivation/sect-service";
 import type { State } from '../world';
 import { dutyCompletions } from '../qi-cultivation/duties';
 
-const dutySuccesses = Object.values(dutyCompletions);
+const dutySuccesses = [...Object.values(dutyCompletions), ...serviceEndings, "掌药人收起回诊药签", "末车过了山门，守门弟子这才收灯"];
 
 /** Recover only explicit recent duty facts; missing/truncated history grants nothing. */
 export function recentDutyResponse(s: State): string | null {
@@ -10,7 +11,7 @@ export function recentDutyResponse(s: State): string | null {
   let outcome: 'failed' | 'returned' | null = null;
   for (let i = s.log.length - 1; i >= 0; i--) {
     const text = s.log[i]!.text;
-    if (/^(药已送到山下。三位病人|夜路有三段险坡|旧卷有三处异文)/.test(text)) dutyContext = true;
+    if (serviceOpenings.includes(text) || /^(药已送到山下。三位病人|夜路有三段险坡|旧卷有三处异文)/.test(text)) dutyContext = true;
     else if (/^(丹匣外还有六重封纹|半年收心行功|循内府药图寻药半年)/.test(text) || text.includes('主辅药已入炉')) dutyContext = false;
     if (/事务未能交付，没有取得报酬/.test(text)) { outcome = 'failed'; dutyContext = false; }
     else if (dutySuccesses.some(line => text.startsWith(line)) ||

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { workName } from "../realm-work";
 import { computed, ref, watch } from "vue";
 import { spiritArray } from "./spirit-array";
 import { arrayRetreat, practiceCosts, type RetreatPace } from "../retreat";
@@ -61,14 +62,14 @@ const resource = computed(() => props.game.realm === 3 ? "婴元" : "修为");
         <p v-if="quote.deficit && quote.savedMonths">现钱布阵，按本次整点进境比清修省 {{ formatLifeMonths(quote.savedMonths) }}。</p>
       </template>
       <p v-if="quote.deficit">
-        布满 {{ formatLifeMonths(quote.full.batchMonths) }} 还缺 {{ formatStones(quote.deficit) }} 灵石，按劳作计需 {{ formatLifeMonths(quote.work) }}。
+        布满 {{ formatLifeMonths(quote.full.batchMonths) }} 还缺 {{ formatStones(quote.deficit) }} 灵石，按{{ workName(game.realm) }}计需 {{ formatLifeMonths(quote.work) }}。
         <span v-if="workError" class="life-warning">{{ workError }}</span>
         <button v-if="!workError && work > 0" type="button" class="secondary array-work" :disabled="busy"
           @click="fund">
-          {{ confirming ? '确认劳作' : '先劳作' }} {{ formatLifeMonths(work) }} · 每月 {{ formatStones(quote.wage) }} 灵石
+          {{ confirming ? '确认' : '先' }}{{ workName(game.realm) }} {{ formatLifeMonths(work) }} · 每月 {{ formatStones(quote.wage) }} 灵石
         </button>
         <template v-if="confirming">
-          劳作后余寿 {{ formatLifeMonths(game.limit-game.age-work) }}，机缘照常计时，阵费另付。
+          {{ workName(game.realm) }}后余寿 {{ formatLifeMonths(game.limit-game.age-work) }}，机缘照常计时，阵费另付。
           <button type="button" @click="confirming=false">暂缓</button>
         </template>
       </p>

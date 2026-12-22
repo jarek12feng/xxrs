@@ -75,13 +75,13 @@ it.each(['work', 'gather', 'study'] as Activity[])('%s 使用同向实际动作�
   vi.useFakeTimers();
   const playing = ref(true);
   const host = document.body.appendChild(document.createElement('div'));
-  const app = createApp({ render: () => h(PracticeStage, { activity, gender:'male', realm:2, playing:playing.value }) });
+  const app = createApp({ render: () => h(PracticeStage, { activity, gender:'male', realm:activity === 'work' ? 0 : 2, age:240, playing:playing.value }) });
   app.mount(host); await nextTick();
   try {
     const actor = () => host.querySelector('.practice-actor')!;
     const start = actor().getAttribute('data-cell');
     expect(actor().getAttribute('data-facing')).toBe('1');
-    expect(actor().querySelector('image')?.getAttribute('href')).toContain('golden-daily-v1');
+    expect(actor().querySelector('image')?.getAttribute('href')).toContain(activity === 'work' ? 'qi-daily-v1' : 'golden-daily-v1');
     await vi.advanceTimersByTimeAsync(950);
     expect(actor().getAttribute('data-cell')).not.toBe(start);
     expect(actor().getAttribute('data-facing')).toBe('1');
@@ -105,5 +105,29 @@ it('练剑起势与出剑朝向一致，翻转只施加于需要镜像的原图'
     await vi.advanceTimersByTimeAsync(1300);
     expect(host.querySelector('.character-sprite')?.getAttribute('data-pose')).toBe('attack');
     expect(host.querySelector('.character-sprite img')?.getAttribute('style')).toContain('scaleX(1)');
+  } finally { app.unmount(); host.remove(); }
+});
+
+it.each([[1, "疏引地脉"], [2, "丹元镇潮"], [3, "镇守界隙"]] as const)("切到境界 %i 的阵务时等待新场景就绪再显示人物", async (realm, name) => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const activity = ref<Activity>("cultivate");
+  const app = createApp({ render: () => h(PracticeStage, { activity: activity.value, gender: "male", realm, playing: false }) });
+  app.mount(host);
+  try {
+    host.querySelector(".practice-landscape")!.dispatchEvent(new Event("load"));
+    await nextTick();
+    activity.value = "work";
+    await nextTick();
+    const art = ["vein", "tide", "bind"][realm - 1]!;
+    const backdrop = host.querySelector(".practice-landscape")!;
+    expect(backdrop.getAttribute("src")).toBe("/art/realm-actions/" + art + ".webp");
+    expect(host.querySelector("canvas")?.dataset.field).toBe(art);
+    expect(host.querySelector(".practice-figure.waiting")).toBeTruthy();
+    backdrop.dispatchEvent(new Event("load"));
+    await nextTick();
+    expect(host.querySelector(".practice-figure.waiting")).toBeNull();
+    expect(host.querySelector(".practice-figure .character-sprite")).toBeTruthy();
+    expect(host.querySelector(".practice-soil")).toBeNull();
+    expect(host.textContent).toContain(name);
   } finally { app.unmount(); host.remove(); }
 });

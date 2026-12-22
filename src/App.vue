@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { workName } from "./realm-work";
 import SceneShortcuts from "./presentation/SceneShortcuts.vue";
 import { journalText } from "./journal/entry-text";
 import FieldSign from "./field-signs/FieldSign.vue";
@@ -27,6 +28,7 @@ import CharacterSheet from "./presentation/CharacterSheet.vue";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import LineagePractice from "./presentation/LineagePractice.vue";
 import { crossroads } from "./progression/foundation-crossroads";
+import ReturnVisit from "./timeline/ReturnVisit.vue";
 import { retreatYears } from "./timeline/retreat-years";
 import TideLetter from "./presentation/TideLetter.vue";
 import LifeCard from "./life-card/LifeCard.vue";
@@ -92,6 +94,7 @@ const PlaytestRecorder = defineAsyncComponent(
 import { defineStore } from "pinia";
 import { currentLandmark, presences } from "./landmarks";
 import { actionAudio, battleMoveSound, breakthroughMusic } from "./action-sound";
+import { realmEffectFiles, realmSoundKey } from "./presentation/realm-effects";
 import { styleSoundKey } from "./scene2d/combat/style-sound";
 import { milestoneRevealSounds } from "./milestone-feedback";
 import type { SoundCue } from "./sound-cues";
@@ -143,6 +146,7 @@ import { provideFlightPresentation } from "./wayfaring/flight-presentation";
 import { endingAudioFiles } from "./nascent-journey/ending-sound-cues";
 import { afterAudio } from "./nascent-soul/after-audio";
 const sound = createSoundscape(undefined, createFileEffects());
+provide(realmSoundKey, cue => sound.cue(cue, { channel: "realm-impact" }));
 provide(styleSoundKey, {
   play: cue => sound.cue(cue, { channel: "combat-style", gain: .86 }),
   stop: () => sound.stopChannel("combat-style"),
@@ -844,6 +848,7 @@ function resetJourneyView() {
   stopBreakthroughScore();
   automaticRetreat.value = null;
   plannedRetreatMonths.value = null;
+  longRetreatLimit.value = 0;
   preparationSelection.value = null;
   clearTimeout(receiptTimer);
   practicePlayback.stop();
@@ -994,6 +999,7 @@ watch(view, () => {
 });
 const queueMode = ref(false);
 const pauseReason = ref<PauseReason | null>(null);
+const longRetreatLimit = ref(0);
 const plannedRetreatMonths = ref<number | null>(null);
 const automaticRetreat = ref<RetreatTimeline | null>(null);
 const { warning: expiry, ask: askExpiry, reset: resetExpiry } = useRetreatWarning(dialog);
@@ -1277,11 +1283,15 @@ async function executeAct(intent: Intent) {
       if (!activeFilm.value && !travelOwnsSound && !arrivalOwnsSound && !delayedNascent && !(settledReceipt?.advancement && !settledReceipt.milestone && intent.type !== 'adventure'))
         {
           const {cue, cast} = actionAudio(old, n, intent);
+          // The lightning field plays the incoming strike after the command succeeds.
+          const fieldImpact = intent.type === 'rift' && old.realm === 3 && cue === 'step' &&
+            !['leave','take','burn','deeper','venture','restore'].includes(intent.action.step);
           if (settlementField || milestoneOwnsSound) {
             if (settlementField) settlementSound = cue;
             const impact = settledReceipt?.battle ? cast ?? battleMoveSound(intent) : undefined;
             if (impact && impact !== cue) sound.cue(impact, { channel: 'combat' });
           } else if (intent.type === 'nascentSoul' && n.nascentSoul.emerged) sound.cue(cue, afterAudio(cue));
+          else if (realmEffectFiles.has(cue)) sound.cue(cue, { channel: "realm-duty" });
           else if (endingAudioFiles.has(cue)) sound.cue(cue, {channel: 'ending-moment'});
           else if (settledReceipt?.battle || ["strike", "guard", "discern", "hurt"].includes(cue) || cast) {
             if (cast && cast !== cue && soundPrefs.value.enabled && !document.hidden) {
@@ -1290,7 +1300,7 @@ async function executeAct(intent: Intent) {
                 if (!titleScreen.value && game.value === n) sound.cue(cue, {channel: "combat"});
               }, 780);
             } else sound.cue(cue, {channel: "combat"});
-          } else sound.cue(cue);
+          } else if (!fieldImpact) sound.cue(cue);
         }
     stopBreakthroughScore();
     const realmSummary = milestoneKind === 'foundation' || milestoneKind === 'golden';
@@ -1618,6 +1628,9 @@ onMounted(async () => {
               ? audioChapter.value : undefined,
             endingAudio.stage.value,
             dialog.value === "arena" ? panelScore.value?.music : visibleScore.value?.music,
+            view.value === "cultivation" && !ui.history &&
+              (!cultivationPane.value || cultivationPane.value === "chores") &&
+              (practiceResult.value?.activity ?? practice.value ?? activity.value) === "work",
           ),
         }),
         ({ scene, audio, score, travel, preparingFilm }) => {
@@ -1946,6 +1959,7 @@ onUnmounted(() => {
             <PracticeStage v-else
               :age="game.age"
               :serial="practiceSerial"
+              :form="game.daoLineage?.form"
               :elapsed-months="practiceResult?.months"
               :continuous="ui.running"
               :retreat="practiceResult?.activity === 'cultivate' ? practiceResult.retreat : undefined"
@@ -1961,16 +1975,17 @@ onUnmounted(() => {
             <RoadLetter v-if="!game.realm && game.qiJourney.originRoad && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" :game="game" :busy="ui.busy" @act="act" />
             <button v-if="practice && practiceResult && !automaticRetreat && !ui.running && !cultivationPane && !modal && !receiptExpanded"
               class="practice-skip" @click="practicePlayback.stop()">查看所得</button>
-            <PracticeOutcome v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :outcome="practiceResult" :running="ui.running" @letter="openRetreatLetter" @close="practiceResult=null; automaticRetreat=null; practicePlayback.stop()">
+            <PracticeOutcome v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :realm="game.realm" :outcome="practiceResult" :running="ui.running" @letter="openRetreatLetter" @close="practiceResult=null; automaticRetreat=null; practicePlayback.stop()">
               <div v-if="departedYears.length">
                 <p v-for="line in departedYears" :key="line">{{line}}</p>
                 <button @click="openPanel('relationship')">看看故人今昔</button>
               </div>
+              <ReturnVisit v-if="practiceResult.activity === 'cultivate' && game.realm" :game="game" :months="practiceResult.months" :busy="ui.busy" />
               <p v-if="practiceResult.activity === 'cultivate' && !game.realm && !game.qiJourney.cultivation.middle && !game.pending">{{ breathSign(game, practiceResult.changes.find(c => c.label === '修为')?.before) }}</p>
               <div v-if="practiceResult.activity !== 'cultivate'" class="practice-again">
                 <button v-if="!actionError(game, practiceResult.activity)" :disabled="ui.busy"
                   @click="act({ type: 'advance', activity: practiceResult.activity, months: 1 })">
-                  再{{ practiceOutcomeNames[practiceResult.activity] }}一月
+                  再{{ practiceResult.activity === "work" ? workName(game.realm) : practiceOutcomeNames[practiceResult.activity] }}一月
                 </button>
                 <span v-else>{{ actionError(game, practiceResult.activity) }}</span>
                 <TrainAtMat v-if="practiceResult.activity === 'study'" :game="game" :busy="ui.busy" @train="trainAfterStudy" />
@@ -1978,7 +1993,7 @@ onUnmounted(() => {
                 <button :disabled="ui.busy" @click="openCultivationPane('chores')">另选修行</button>
               </div>
               <ResumeBreath v-else-if="!game.realm" :game="game" :shown-letter="practiceResult.retreat?.letter?.id" :busy="ui.busy" @act="act" @review="openCultivationPane('practice')" @letter="openRetreatLetter" @practice="inspectField" />
-              <ResumeRetreat v-else :game="game" :planned="plannedRetreatMonths" :busy="ui.busy"
+              <ResumeRetreat v-else :game="game" :planned="plannedRetreatMonths" :long-limit="longRetreatLimit" :busy="ui.busy"
                 @act="act" @review="openCultivationPane('practice')" @leave="leaveCultivation" />
               <TideLetter v-if="practiceResult.activity==='cultivate' && game.realm>=1" :game="game" :busy="ui.busy||ui.running" receipt @review="openCultivationPane('practice')" />
               <p v-if="newFoundationLetter">洞府来信「{{newFoundationLetter.title}}」。打坐时可拆阅，继续闭关也会留着。</p>
@@ -2132,6 +2147,7 @@ onUnmounted(() => {
                     :busy="ui.busy || ui.running"
                     @standing="openPanel('sect')"
                     @plan="plannedRetreatMonths = $event"
+                    @long-limit="longRetreatLimit = $event"
                     @act="cultivationOutlookAct"
                   />
                 </template>
@@ -2142,7 +2158,7 @@ onUnmounted(() => {
               <p v-if="displayedPane === 'chores' && showChoreDetails" class="next-goal">{{ nextGoal(game) }}</p>
               <details v-show="showPracticeDuration" class="monthly-practice">
                 <summary>自动行动说明</summary>
-              <p class="fineprint">每 0.8 秒行动一个月。遇到要事、修为已满或离开洞府时暂停。吐纳不赚灵石，缺灵石可选劳作。</p>
+              <p class="fineprint">每 0.8 秒行动一个月。遇到要事、修为已满或离开洞府时暂停。吐纳不赚灵石，缺灵石可选{{ workName(game.realm) }}。</p>
               </details>
               <section v-if="game.realm === 0" v-show="displayedPane === 'prepare'" aria-label="突破与固本准备">
               <button v-if="materialToRefine || earlyPractice" :disabled="ui.busy || ui.running || receiptExpanded" @click="inspectOuting">{{ materialToRefine ? "去山下炼化" + materialToRefine : earlyPractice }}</button>
@@ -2203,7 +2219,7 @@ onUnmounted(() => {
           </nav>
               <div v-show="showPracticeDuration" class="cultivation-panel-footer" role="group" aria-label="行动时长">
                 <div class="action-selection">
-                  <strong>已选 · {{ activity === 'cultivate' ? '吐纳' : practiceOutcomeNames[activity] }}</strong>
+                  <strong>已选 · {{ activity === 'cultivate' ? '吐纳' : activity === 'work' ? workName(game.realm) : practiceOutcomeNames[activity] }}</strong>
                   <span>{{ activity === 'rest' ? '痊愈即停' : '遇要事提前停下' }}</span>
                   <button v-if="displayedPane === 'chores'" :aria-expanded="showChoreDetails"
                     @click="showChoreDetails = !showChoreDetails; cultivationPanelBody?.scrollTo(0, 0)">

@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, shallowRef } from "vue";
+import { computed, inject, ref, watch, onMounted, shallowRef } from "vue";
+import StormField from "./StormField.vue";
+import { realmSoundKey, stormSound } from "../presentation/realm-effects";
+const playImpact = inject(realmSoundKey, undefined);
 import type { State, Intent } from "../world";
 import { combatArtHerbs, moves } from "../combat";
 import { heroArt } from "../presentation/art";
@@ -13,7 +16,7 @@ import RareReveal from "./RareReveal.vue";
 import { rareRelics, type Rare } from "../combat";
 import FirstProof from "../first-proof/FirstProof.vue";
 import { formatLifeMonths } from "../progression/cultivation";
-import { lifePrize, riftLife, resume, refreshedAt, spoils, type RiftAction } from "./rules";
+import { riftReport, lifePrize, riftLife, resume, refreshedAt, spoils, type RiftAction } from "./rules";
 import { riftImpact, strokeImpact } from "./gear-report";
 import GearReport from "../feedback/GearReport.vue";
 import { impactText, type GearImpact } from "../feedback/gear-impact";
@@ -54,7 +57,7 @@ usePracticeScore(() => {
   const run = r.value;
   if (!visible.value || !run || receipt.value || (run.outcome === "win" && run.layer === 2 && !playing.value))
     return;
-  return { battle: run.battle, danger: run.layer === 2 || !!run.danger };
+  return { battle: run.battle, storm: field.value?.realm === 3, danger: run.layer === 2 || !!run.danger };
 });
 const arts = computed(() => (r.value?.outcome === "ongoing" ? choices(props.game, r.value) : []));
 const blocked = computed(() => props.busy || playing.value || sending.value);
@@ -102,12 +105,15 @@ async function send(step: RiftAction["step"]) {
       error.value = props.notice || "此招未能落定，请重试。";
       return;
     }
+    if (f.realm === 3 && f.run.outcome === "ongoing" && step !== "leave") {
+      playImpact?.(stormSound(f.run.enemy.image, tell(f.run)));
+    }
     if (props.game.rift?.phase !== "active") {
       const last = step === "take" || step === "burn" || step === "leave" ? f.run : stroke(before, f.run, step as Stroke);
       gear.value = riftImpact(before, f.run, last && last !== f.run ? last : undefined);
       collected.value = award;
       final.value = { ...f, run: last ?? f.run };
-      receipt.value = props.game.log[0]?.text ?? "已收功";
+      receipt.value = riftReport(props.game, f.realm, f.run.layer);
     } else {
       const next = current.value?.run;
       gear.value = next?.battle.turn ? strokeImpact(before, f.run, next) : undefined;
@@ -124,7 +130,7 @@ async function send(step: RiftAction["step"]) {
       <div
         v-if="field && r"
         class="site"
-        :data-layer="r.layer"
+        :data-layer="r.layer" :data-realm="field.realm"
         :style="{
           backgroundImage:
             'linear-gradient(#0716199e,transparent 33%, transparent 60%,#071b20 95%),url(/art/' +
@@ -162,6 +168,8 @@ async function send(step: RiftAction["step"]) {
           @playing="playing = $event"
         >
           <template #field-effect="{ beat }">
+            <StormField v-if="field.realm === 3 && (r.enemy.kind === 'array' || r.enemy.image === 'realm-actions/wyrm') && (beat || r.outcome==='ongoing') && !receipt"
+              :seal="r.enemy.kind === 'array'" :phase="beat?.phase" :tell="beat?.incomingTell ?? tell(r)" />
             <StoredEdge v-if="!beat && r.plan && r.outcome === 'ongoing' && !receipt"
               :plan="r.plan" :low="desperate(r)" />
           </template>
@@ -307,6 +315,17 @@ async function send(step: RiftAction["step"]) {
 </template>
 
 <style scoped>
+.site[data-realm="3"] :deep(.combat-enemy > img) {
+  filter:drop-shadow(0 4px 11px #10072dcc) drop-shadow(0 0 5px #b2a8ff8c);
+}
+.site[data-realm="3"] :deep(.combat-enemy) {
+  scale:1.27;
+  transform-origin:center 70%;
+}
+.site[data-realm="3"] {
+  background-position:center top;
+  background-size:100% 135%;
+}
 .rift-scene {
   width: min(1180px, 96vw);
   height: min(750px, 94dvh);

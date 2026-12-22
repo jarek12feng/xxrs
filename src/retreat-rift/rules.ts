@@ -115,8 +115,11 @@ export function spoils(s: State, realm: Realm, seed: number, layer: number) {
   const extraStock = Math.min(cache?.bonus ?? 0, Math.max(0, room - baseStock));
   const stock = Math.min(room, baseStock + extraStock + (gain < amount ? 1 : 0));
   const herbs = layer > 0 && kind === 2 ? Math.min(4, 1e9 - s.herbs) : 0;
-  const discovery =
-    layer === 2
+  const discovery = realm === 3
+    ? layer === 0 ? "雷光熄灭，散在云中的灵气凝成一串灵石。"
+      : layer === 2 ? sign ? "劫雷在掌心烙下一道灵纹。" : "罅隙合拢前，最后一缕雷光落入你手中。"
+      : ["雷珠碎开，一捧晶砂悬在云中。", "焦木裂开，紫蕴灵草在雷火里舒开叶片。", "劫云里浮出一只封着避雷符的药囊。"][kind]
+    : layer === 2
       ? sign
         ? "石壁上亮起一道从未见过的灵纹。"
         : "最深处的石匣开了。"
@@ -150,10 +153,21 @@ function record(s: State, id: string, text: string) {
   }
   return s;
 }
+function riftLabel(realm: Realm, layer: number) {
+  return grounds[realm].name + " · 第" + (layer + 1) + "重";
+}
+
+// A lineage unlock can prepend its own entry to the same action's settlement.
+export function riftReport(s: State, realm: Realm, layer: number) {
+  const label = riftLabel(realm, layer);
+  const end = s.log.findIndex(entry => entry.month === s.month && entry.text.startsWith(label));
+  return end < 0 ? s.log[0]?.text ?? "已收功" : s.log.slice(0, end + 1).reverse().map(entry => entry.text).join(" ");
+}
+
 export function actRift(input: State, a: RiftAction, id: string) {
   const site = opening(input);
   if (!a || !site || typeof a.step !== "string" || input.injury) return input;
-  const { realm, seed, ground } = site;
+  const { realm, seed } = site;
   const prev = input.rift;
   const active = prev?.phase === "active" ? prev : null;
   const path = active?.path ?? [];
@@ -168,7 +182,7 @@ export function actRift(input: State, a: RiftAction, id: string) {
   s.herbs = r.herbs;
   const base: Base = { realm, seed, mark: level(s), signs: [...(prev?.signs ?? [])] };
   if (s.rift?.closest) base.closest = s.rift.closest;
-  const label = ground.name + " · 第" + (r.layer + 1) + "重";
+  const label = riftLabel(realm, r.layer);
   if (a.step === "burn") {
     const prize = lifePrize(input);
     if (!prize || a.confirm !== true || r.layer !== 0) return input;

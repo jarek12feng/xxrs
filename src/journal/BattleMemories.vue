@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { isMaster, masters } from "../field-signs/masters";
 import { shadows } from "../field-signs/shadow-record";
-import { shadowGoals } from "../field-signs/shadow-goal";
+import { goalsFor } from "../field-signs/shadow-goal";
 import { opponents } from "../field-signs/shadow-duel";
 import { grounds } from "../retreat-rift/encounter";
 import { recall } from "../retreat-rift/close-call";
@@ -28,7 +28,7 @@ const memories = computed(() => {
     if (!r?.best) continue;
     if (isMaster(id)) {
       for (const v of r.vows ?? []) {
-        const goal = shadowGoals[v.goal];
+        const goal = goalsFor(id)[v.goal];
         events.push({
           title: goal.name + " · " + masters[id].name,
           where: "阵影试招",

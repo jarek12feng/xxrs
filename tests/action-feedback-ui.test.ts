@@ -269,8 +269,11 @@ it.each([1, 123456])(
     expect(trial.textContent).toContain('一击破阵');
     expect(stone.querySelector('.stone-impact')).toBeTruthy();
     const first = trial.textContent;
-    await click("再试一招");
+    await click("破绽反击");
+    expect(trial.textContent).not.toBe(first);
+    await click("守势化劲");
     expect(trial.textContent).toBe(first);
+    expect(lesson.textContent).not.toContain("同境问招"); // Legacy fixture has not completed the opening journey.
     expect(save).toHaveBeenCalledTimes(5);
     (mentor as HTMLButtonElement).click();
     await flush();

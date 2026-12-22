@@ -111,6 +111,7 @@ export const soundCues = {
 >;
 export type SoundCue =
   | keyof typeof soundCues
+  | import("./presentation/realm-effects").RealmEffect
   | import("./foundation-audio").FerryEffect
   | import("./foundation-audio").FoundationEffect
   | import("./foundation-audio").TravelEffect

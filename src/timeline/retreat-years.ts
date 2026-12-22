@@ -1,6 +1,9 @@
 import { watchDeadline } from "../nascent-journey/gate-witness";
 import type { State } from "../world";
 import { homeYears } from "../proof-chronicle/home-years";
+import { bereaved } from "../ties/record";
+import { companionYears } from "../friend-journey/years";
+import { estateGeneration, shrineBed } from "../world-revisits/seasons";
 import { firstRosterEnds } from "./first-roster";
 import { teachingHandover } from "../golden-story/teaching";
 import {
@@ -21,6 +24,20 @@ export function retreatYears(s: State, months: number) {
   ) {
     const home = homeYears(s);
     if (homeYears(s, start).stage !== home.stage) notes.push(home.now);
+  }
+  const bed = shrineBed(s);
+  if (bed && s.adventure.step === "done" && shrineBed(s, start)?.era !== bed.era)
+    notes.push("山祠药圃 · " + bed.text);
+  if (s.foundationJourney.growth.routes.estate.processed || s.foundationJourney.sides.estate.step) {
+    const past = estateGeneration(s, start);
+    const now = estateGeneration(s);
+    if (past && now && past.stage !== now.stage) notes.push("药庄 · " + now.text);
+  }
+  if (s.social.gender === "male" && s.social.metMonth !== null && s.social.metMonth <= start) {
+    const friend = companionYears(s);
+    if (friend.known && !s.ties?.loss && !bereaved(s) && crossed(s.month + friend.lifespan - friend.age) &&
+        !["missing","shelter"].includes(s.foundationJourney.whereabouts))
+      notes.push("苏婉宁的旧图还在。翻到最近的一页，落款已是许多年前，往后再无确讯。");
   }
   if (crossed(firstRosterEnds) && s.adventure.step === "done")
     notes.push("听松山换了值册。药庐接手的人把温蘅的旧针样夹进新方簿。");

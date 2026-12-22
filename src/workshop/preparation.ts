@@ -1,3 +1,4 @@
+import { workName } from "../realm-work";
 import { materialPrice, materialStock, materialText, buyMaterialError } from "../economy/realm";
 import { formatStones, quoteSettlement } from "../economy";
 import { actionError, type State, type Intent } from "../core";
@@ -36,7 +37,7 @@ export function workshopFundingStep(s: State, shortfall: number) {
   const rate = monthlyWorkIncome(s);
   const months = Math.min(12, Math.ceil(shortfall / rate));
   return {
-    label: "劳作筹灵石",
+    label: workName(s.realm) + "筹灵石",
     months,
     gain: months * rate,
     error: activityInterruption(s) || actionError(s, "work"),

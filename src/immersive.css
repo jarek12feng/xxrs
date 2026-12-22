@@ -1044,6 +1044,8 @@
 .cultivation-exploring .practice-stage .practice-caption { top:clamp(94px,14vh,165px); left:28px; }
 .cultivation-exploring .practice-stage .practice-figure { left:37%; bottom:15%; width:28%; height:48%; }
 .cultivation-exploring .practice-stage.cultivate .practice-figure { left:46%; bottom:10%; height:45%; }
+.cultivation-exploring .practice-stage.array-duty .practice-figure {left:25%;bottom:18%;height:42%}
+.cultivation-exploring .practice-stage.array-duty .practice-caption {top:clamp(80px,12vh,144px);left:20px; padding:12px 18px;max-width:23%}
 .cultivation-exploring .practice-stage.train .practice-figure { left:36%; bottom:28%; height:40%; }
 .cultivation-exploring .practice-stage.rest .practice-figure { left:40%; bottom:10%; height:45%; }
 .cultivation-exploring .practice-stage.gather .practice-figure { left:39%; bottom:19%; }

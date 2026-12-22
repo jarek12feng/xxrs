@@ -1,3 +1,4 @@
+import type { State } from "../world";
 import type { Expedition } from "../expedition/rules";
 import { landingRecord } from "./lock-convoy";
 import { journeyMonths, type JourneyPlace, type NascentJourney } from "./state";
@@ -72,7 +73,29 @@ export function pilgrimageError(j:NascentJourney, kind:PilgrimageMove) {
   }
 }
 
-export function resolvePilgrimage(j:NascentJourney, kind:PilgrimageMove):string {
+function snowPass(s: State) {
+  if (s.journey.main === "spring") return {
+    label: "以长春诀唤醒雪下草木",
+    detail: "旧关石下还压着一截青藤。顺着它探去，两条山道下都有草根相连。",
+    result: "你俯身点醒石下的青藤。两道青意越过层峰，冻土间万千草茎一齐抬头，将厚雪托向道旁。第一辆药车过关时，远山那头也摇起了报平安的灯。",
+  };
+  if (s.journey.main === "breath") return {
+    label: "运归元息引雪归谷",
+    detail: "近车的灯焰向山里偏，远处两盏却迎风往外倒。两股山风正好在关前交汇。",
+    result: "你在关石旁缓缓吐出一息。两山之间的风随之一转，积雪腾空，沿着山谷奔流而下。药车穿过雪幕，三盏灯连晃都没晃。",
+  };
+  if (s.journey.equipped === "sword") return {
+    label: copy.sweepSnowPass[0], detail: copy.sweepSnowPass[1],
+    result: "你越过旧关石，凌空一剑。雪浪一路分到远山。近车先从你脚下过，待你收剑，最远那盏药灯也穿过了关门。",
+  };
+  return {
+    label: "并指分开满关风雪", detail: "雪埋了两条山道。循三盏车灯定准方向，分念护车。",
+    result: "你并指一划，两道气劲沿山脊分开雪浪。近车从你脚下过时，最远那盏药灯也穿过了关门。",
+  };
+}
+
+export function resolvePilgrimage(s: State, kind:PilgrimageMove):string {
+  const j = s.nascentJourney;
   const p = j.pilgrimage, plan = j.works.plan;
   if (kind === "gatherUnity" && plan !== "none") {
     const unspent = j.growth.insight;
@@ -103,12 +126,16 @@ export function resolvePilgrimage(j:NascentJourney, kind:PilgrimageMove):string 
       return "测路人从副标一侧走了回来，伸手在石龛边扶了一把。她朝你笑道：「主灯一灭，我差点掉头。再看一眼，背面那点光还在。」她将走过的那条线补到图上，留在石龛里，给下一位问路的人。";
     case "sweepSnowPass":
       p.pass=true;
-      return "你越过旧关石，凌空一剑。雪浪一路分到远山。近车先从你脚下过，待你收剑，最远那盏药灯也穿过了关门。";
+      return snowPass(s).result;
     default: throw new Error("此事须在巡游现场结算。");
   }
 }
 
-export function pilgrimageCopy(_j:NascentJourney, kind:PilgrimageMove):[string,string] {
+export function pilgrimageCopy(s: State, kind:PilgrimageMove):[string,string] {
+  if (kind === "sweepSnowPass") {
+    const { label, detail } = snowPass(s);
+    return [label, detail];
+  }
   return copy[kind];
 }
 

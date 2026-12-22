@@ -1,4 +1,5 @@
-import { ascendants, combatArts, knownCombatArts, rareRelics, type Move } from "../combat";
+import { learnedForm, ascendants, combatArts, knownCombatArts, rareRelics, type Move } from "../combat";
+import { trialScene } from "./realm-scenes";
 import { gameArtContext } from "../combat/game";
 import {
   combatTools,
@@ -12,14 +13,15 @@ import { activityInterruption } from "../scene-activity";
 import type { State } from "../world";
 
 // Fixed pupils of the array. Neither equipping an item nor advancing within a realm makes them stronger.
-export const trials = {
+const trials = {
   cut: {
     title: "关前截刀",
     name: "劫药客",
     image: "characters/raider.webp",
     ground: "scene2d/qingzhang-pass-v1",
     kind: "human",
-    hp: [42, 75, 123, 177],
+    // An untrained blade can finish in two beats with the sword, but not bare-handed.
+    hp: [48, 82, 136, 216],
     force: [16, 25, 40, 65],
     pattern: ["discern", "strike", "guard", "strike"],
     tells: {
@@ -35,7 +37,8 @@ export const trials = {
     image: "characters/golem.webp",
     ground: "foundation-journey/well-echo-chamber",
     kind: "array",
-    hp: [36, 63, 102, 164],
+    // Leave room for an early cultivator to survive the flood and strike the core.
+    hp: [33, 63, 102, 164],
     force: [21, 31, 43, 68],
     pattern: ["discern", "guard", "strike", "discern"],
     tells: {
@@ -63,6 +66,10 @@ export const trials = {
   },
 } as const;
 export type Trial = keyof typeof trials;
+export function trialFor(realm: number, id: Trial) {
+  const base = trials[id];
+  return { ...base, ...(trialScene(realm, id) ?? {}) };
+}
 const routes: Record<EquipmentId, Trial> = {
   vial: "ward",
   sword: "cut",
@@ -76,10 +83,20 @@ const routes: Record<EquipmentId, Trial> = {
 const bonds: Record<Move, Trial> = { guard: "ward", strike: "cut", discern: "reflect" };
 export function canProve(s: State) {
   return (
-    s.adventure.step === "done" && s.rift?.phase !== "active" && !s.shortLoops.work && !activityInterruption(s)
+    s.adventure.step === "done" &&
+    s.rift?.phase !== "active" &&
+    !s.shortLoops.work &&
+    !activityInterruption(s)
   );
 }
-export type Focus = { name: string; trial: Trial; preview: boolean; equipped: State; without: State };
+export type Focus = {
+  tool?: EquipmentId;
+  name: string;
+  trial: Trial;
+  preview: boolean;
+  equipped: State;
+  without: State;
+};
 
 // The control differs by the selected implement alone. A borrowed projection never bypasses capacity.
 export function focuses(s: State): Focus[] {
@@ -98,9 +115,9 @@ export function focuses(s: State): Focus[] {
   // A bond cannot respond to a basic action. Never offer a comparison with no compatible art.
   if (
     id &&
-    knownCombatArts(gameArtContext(s, { previous: "none", opponent: "beast", tell: rareRelics[id].move })).some(
-      (art) => combatArts[art].move === rareRelics[id].move,
-    )
+    knownCombatArts(
+      gameArtContext(s, { previous: "none", opponent: "beast", tell: rareRelics[id].move }),
+    ).some((art) => combatArts[art].move === rareRelics[id].move)
   )
     list.push({
       name: rareRelics[id].name,
@@ -118,7 +135,31 @@ export function focuses(s: State): Focus[] {
     const equipped = preview ? result.next : s;
     // A trial main weapon can replace a different main weapon. The control leaves the hand empty.
     const without = preview ? previewEquipment(equipped, [{ kind: "withdraw", id: tool }]).next : result.next;
-    list.push({ name: getEquipment(tool).name, trial: routes[tool], preview, equipped, without });
+    list.push({ tool, name: getEquipment(tool).name, trial: routes[tool], preview, equipped, without });
   }
   return list;
+}
+
+// Exercise the opening against a fixed, readable sequence. Both sides face exactly the same moves.
+export function formTrial(f: Focus) {
+  if (f.tool !== "vial" && f.tool !== "sword") return;
+  const c = gameArtContext(f.equipped, { previous: "none", opponent: "human", tell: "guard" });
+  const form = c.mainActive && learnedForm(c.main, f.tool, c.insight);
+  if (!form) return;
+  const cut = trialFor(f.equipped.realm, "cut");
+  const reflect = trialFor(f.equipped.realm, "reflect");
+  const sequence = (
+    base: typeof cut | typeof reflect,
+    pattern: readonly Move[],
+    force: readonly number[] = base.force,
+  ) => ({ ...base, pattern, force, title: form.name + " · " + base.title });
+  const foe =
+    form.art === "qiWave"
+      ? sequence(reflect, f.tool === "sword" ? reflect.pattern : ["guard", "guard", "strike", "discern"])
+      : form.art === "springBind"
+        ? sequence(cut, ["strike", "guard", "discern", "strike"])
+        : form.art === "vialStream"
+          ? sequence(cut, ["discern", "guard", "strike", "discern"], [10, 16, 25, 40])
+          : sequence(cut, f.tool === "sword" ? cut.pattern : ["guard", "strike", "discern", "strike"]);
+  return { form, foe };
 }

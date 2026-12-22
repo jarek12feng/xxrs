@@ -1,3 +1,4 @@
+import { usesReturn } from "./breach";
 import { legacySites, type afterSites, type suSites } from "./legacy-sites";
 export { legacySites } from "./legacy-sites";
 import { choseToTeach } from "./ending-resolution";
@@ -151,6 +152,21 @@ export function validLegacy(j:NascentJourney, world?:State) {
     (l.gift === "none" || l.landed && provenGift(j,l.gift));
 }
 
+export function seamLesson(j: NascentJourney) {
+  const s = j.ending.snapshot;
+  if (s?.breach && usesReturn(s)) {
+    const art = s.breach.tool === "flow" ? "瓶中灵流" : s.main === "spring" ? "一缕生息" : "一口余息";
+    return {
+      note: "裂界处的批注写着「初开时莫追，等云唇将合，借回势托住两边」。",
+      line: `雾缝将合，${art}折返，托住了两边。师弟趁势侧身穿过来。`,
+    };
+  }
+  return {
+    note: "裂界处的批注写着「薄纹初现就出手，透过亮脊便停，留出归路」。",
+    line: "薄纹初现，接卷人沿纹开缝，在亮脊收手。师弟侧身穿过来。",
+  };
+}
+
 export function weakestGate(j:NascentJourney) {
   const rounds = j.ending.rounds;
   if ((j.ending.snapshot?.tideWindow || j.ending.snapshot?.projectAnchor) && rounds[2]?.operation===0) return 2;
@@ -164,7 +180,7 @@ function failedLesson(j:NascentJourney) {
     return "护婴处的批注写着「影已贴身，碎石却随脉跳；先按住本脉再抬脚」。";
   if (mark && weakestGate(j)===2) return mark==="mirror" ? "定标批注上描着一对反字：门内炉图上的半寸错刻，到了门背，要从另一侧找。" : "定标批注里夹着一截白根：两道渠只够先灌一端，摸到干泥再开板。";
   return [
-    "裂界处的批注写着「刃已经透石，不可再把力送进夹缝；给回来的人留一掌宽」。",
+    seamLesson(j).note,
     "护婴处的批注写着「先把散在风里的神念一缕缕接回身，再伸手去护旁人」。",
     "定标处的批注写着「主标只可信半程，回头以前，先从背面辨第二道刻痕」。",
   ][weakestGate(j)];
@@ -297,7 +313,7 @@ export function endingReview(s:State) {
   if (l.witnessed) {
     if (e.outcome === "stay") body = w.stay;
     if (e.outcome === "teach" && l.recipient !== "none") {
-      const use = ["照着批注，接卷人沿薄纹开缝，在亮脊收手，特意留了能容一人的宽度。师弟搭住从缝里递来的手。","照着批注，接卷人先把外放的神念收回眉心，再稳住师弟的婴影。两道身影合在岸上，才敢松开相牵的手。","照着批注，接卷人先遮主灯，半尺外的假岸顿时消失。师弟抓住递来的绳索，两人只认背刻暗标，踩上实地。"][weakestGate(j)];
+      const use = ["照着批注，"+seamLesson(j).line,"照着批注，接卷人先把外放的神念收回眉心，再稳住师弟的婴影。两道身影合在岸上，才敢松开相牵的手。","照着批注，接卷人先遮主灯，半尺外的假岸顿时消失。师弟抓住递来的绳索，两人只认背刻暗标，踩上实地。"][weakestGate(j)];
       const heir = teachingRecipients[l.recipient];
       const mark=e.snapshot?.projectAnchor;
       const recoil=e.snapshot?.guardPulse && weakestGate(j)===1 && pulseInBody(e.snapshot,e.rounds[0]!);
