@@ -1,3 +1,4 @@
+import { forecastTrial } from "../tools/nascent-thunder-policy";
 import { legacyLateArrival } from "./legacy-confluence";
 import { it, expect } from "vitest";
 import {
@@ -138,7 +139,7 @@ it.each(routes)(
       steps.splice(index, count, ...items);
     let s = createGame(name, path, seed, aptitude, "male");
     const used: number[] = [];
-    for (const [i, c] of steps.entries()) {
+    for (const [i, c] of forecastTrial(steps, () => s)) {
       const before = s;
       const cmd = { ...c, id: "field-" + i };
       s = dispatch(before, cmd);

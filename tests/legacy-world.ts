@@ -2,6 +2,10 @@ import type { State } from '../src/core';
 
 /** Historical snapshots cannot carry an invitation issued by v122. */
 export function withoutOriginRoad<S extends Partial<State>>(s:S): S {
+  if (s.rift?.phase === "active" && s.rift.rules === 2) {
+    const { rules: _, ...rift } = s.rift;
+    s = { ...s, rift };
+  }
   if (s.fieldPractice) { s = {...s}; delete s.fieldPractice; }
   if (!s.qiJourney?.originRoad) return s;
   const {originRoad: _, ...qiJourney} = s.qiJourney;

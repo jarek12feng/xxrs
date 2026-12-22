@@ -40,7 +40,8 @@ export function trialCombatPower(s:State, replay?:KnockStep[], legacy=false) {
       if (w > best.w) best = {w,damage,net,sequence:[...sequence]};
       return;
     }
-    const artContext = {...context,previous,herbs,tell:pattern[battle.turn]!};
+    // An archived three-turn rating must remain replayable with its original technique table.
+    const artContext = {...context,discipline:undefined,previous,herbs,tell:pattern[battle.turn]!};
     const fighter = herbs === s.herbs ? s : {...s,herbs};
     const candidates = replay ? actions.filter(step => step.move===replay[battle.turn]?.move && step.art===replay[battle.turn]?.art) : actions;
     for (const step of candidates) {

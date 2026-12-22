@@ -167,6 +167,7 @@ export function contestExchange(s: State, move: Move, art?: CombatArt) {
     art: art && context ? { id: art, context } : undefined,
     encounter: { ...contestPeer(t)!, responses },
     adjustments,
+    counterplay: { foe: "human", realm: s.realm },
     battle: t.duel,
     effect: t.duel.effect,
     arrayCore: false,

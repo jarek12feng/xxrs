@@ -14,6 +14,11 @@ import { retreatWindow, swordPursuit } from "./sword-pursuit";
 import { frontierSurge } from "./frontier-current";
 import { expectedMove } from "./tactics";
 
+export function foundationOpponent(id:string) {
+  if (id.startsWith("rank") || id === "pactRival" || id === "exit") return "human";
+  if (id === "deer" || id === "salamander" || id === "moon") return "beast";
+  return "array";
+}
 export function foundationArtContext(s: State): ArtContext | null {
   const d = s.foundationJourney.duel;
   if (!d || d.ruleset !== 2) return null;
@@ -22,12 +27,7 @@ export function foundationArtContext(s: State): ArtContext | null {
     ...gameArtContext(s, {
       previous: d.effect,
       chain: chainWindow(d, d.maxHp ?? foundationPower(s).hp),
-      opponent:
-        d.id.startsWith("rank") || d.id === "pactRival" || d.id === "exit"
-          ? "human"
-          : d.id === "deer" || d.id === "salamander" || d.id === "moon"
-            ? "beast"
-            : "array",
+      opponent: foundationOpponent(d.id),
       tell: expectedMove(s),
       terrain: ["estate", "salamander", "moon"].includes(d.id)
         ? "wet"

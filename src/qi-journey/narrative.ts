@@ -1,3 +1,4 @@
+import { firstAnswer } from "./first-answer";
 import { startRealmBattle } from "../combat";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
@@ -308,6 +309,7 @@ export function qiNarrativePreview(s: State, move: Move, art?: CombatArt) {
     move,
     art: art && context ? {id:art,context} : undefined,
     encounter: e,
+    counterplay: { foe: n.location === "cave" ? "array" : "human", realm: s.realm },
     battle: n.duel,
     effect: n.duel.effect,
     arrayCore: n.location === "cave",
@@ -396,7 +398,7 @@ export function runQiNarrative(
         : "你把家中渡头的位置指给押船人，只托他捎一句平安。他念了一遍地名，从腰间取出路单，把药乡添在下游。";
     } else {
       n.motive = a.slice(7) as "world" | "life" | "kin" | "quiet";
-      n.last = "你把引荐纸收进怀里，抬眼望向山门。";
+      n.last = s.social.gender === "male" ? firstAnswer(n.motive, "ferry") : "你把引荐纸收进怀里，抬眼望向山门。";
     }
   } else if (a === "cave:depart") {
     n.location = "cave";

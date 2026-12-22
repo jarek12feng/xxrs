@@ -1,6 +1,6 @@
 import { stoneGuardResponse } from "./outer-sea/stone-guard";
 import { seaExpectedMove } from "./outer-sea/rules";
-import { staleReading } from "./nascent-soul/thunder-phases";
+import { landedThunder } from "./presentation/thunder-contact";
 import { isDuty } from "./qi-cultivation/duties";
 import { serviceSound } from "./presentation/realm-effects";
 import { currentOffice } from './recognition/rules';
@@ -303,8 +303,14 @@ export function journeySound(
         b.thunder.last?.serial !== a.thunder.last?.serial &&
         b.thunder.last
       )
-        return b.thunder.last.outcome === "loss" ? "hurt" :
-          intent.action.move === "discern" && staleReading(a.thunder.battle) ? "old-thunder" : intent.action.move;
+      {
+        const move = intent.action.move;
+        if (b.thunder.last.outcome === "loss") return "hurt";
+        const contact = landedThunder(before, after);
+        if (contact === "stale") return "old-thunder";
+        if (contact === "root") return "vein-flow";
+        return contact === "split" ? "sky-cut" : contact === "recoil" ? "sky-recoil" : move;
+      }
       if (
         intent.action.kind === "trialMove" &&
         a.trial &&
@@ -332,6 +338,8 @@ export function journeySound(
       break;
     }
     case "treasure": {
+      if (before !== after && intent.action.kind === "deploy") return intent.action.item === "spiritPearl" ? "jade-chime" : "ring-awaken";
+      if (before !== after && intent.action.kind === "withdraw") return "slip-set";
       if (intent.action.kind === "awaken") return "handover";
       const a = before.treasures.auction,
         b = after.treasures.auction;

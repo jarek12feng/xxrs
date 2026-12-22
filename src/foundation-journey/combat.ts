@@ -2,7 +2,7 @@ import { interruption } from "../turning-point/encounter";
 import {moonArt,serpentTurn,rescueFromPool} from "./moon/combat";
 import { executeBattleAction, activeCombatScale, orderReason, type SpiritOrder } from "../combat";
 import { combatText } from "../combat/index";
-import { foundationArtContext, foundationArtError } from "./combat-arts";
+import { foundationArtContext, foundationArtError, foundationOpponent } from "./combat-arts";
 import type { CombatArt } from "../combat";
 import { sharedJourneyDone } from "./heroine";
 import { foundationPower } from "./power";
@@ -103,7 +103,15 @@ export function foundationExchange(s: State, move: Move, art?: CombatArt, order:
   if(d.id==="culmination")adjustments.push(...moonArt(s,move,d));
   const responses = frontierResponses(s);
   const tell = expectedMove(s);
+  // Snow has its own changing hoofprints. Bracing and tracking are both
+  // legitimate setups, and only repeating a missed move gives the herd time.
+  const prepared = (d.id === "well" && move === "discern") ||
+    (d.id === "deer" && d.effect !== move);
   const quote=tacticalPreview(s, {
+    counterplay: d.ruleset !== 2 || prepared ? undefined : {
+      foe: foundationOpponent(d.id), realm: s.realm,
+      message: d.id === "deer" ? "鹿群已转过身，霜角封住了旧路。" : undefined,
+    },
     interrupted: interruption(d),
     move: move,
     spirit:d.spirit?{pool:d.spirit,order}:undefined,

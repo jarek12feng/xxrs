@@ -79,3 +79,10 @@ export function cordTurn(s: State, move: Move) {
     },
   ];
 }
+
+// In the third exchange even a rival who passes still leaves the marked line visible.
+export function cordWindow(s: State) {
+  const d = s.conclave.duel;
+  return !!cordStage(s) || (d?.kind === "vault" && d.index === 0 && d.turn === 2 &&
+    !!s.conclave.rival && s.secretPact.preparation !== "none");
+}

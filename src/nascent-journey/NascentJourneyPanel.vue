@@ -32,6 +32,8 @@ import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import type { BattleState, Move } from "../combat";
+import ValleyCurrent from "./ValleyCurrent.vue";
+import { isValleyArt, type ValleyArt } from "./valley-mastery";
 import { isWitnessRead, queRemaining, youngSwordMoves, youngSwordRound, type PeopleMove } from "./old-acquaintances";
 import { starExchange, type StarAction, type StarFight } from "./star-recovery";
 import { journeyBattleReceipt } from './battle-aftermath';
@@ -111,6 +113,7 @@ let resumed = liveFight(start);
 function continueFromBattle() {
   aftermath.value = undefined;
 }
+const valleyCast = useActorPlayback<ValleyArt>();
 let submitted: { game: State; action: NascentJourneyAction } | undefined;
 function fightAction(intent: { type: "nascentJourney"; action: NascentJourneyAction }) {
   submitted = { game: props.game, action: intent.action };
@@ -126,7 +129,12 @@ watch(() => props.game, (next, previous) => {
     start = previous;
     resumed = false;
   }
+  valleyCast.stop();
   if (!action) return;
+  if (isValleyArt(action.kind) && !previous.nascentJourney.valley.lured && next.nascentJourney.valley.lured) {
+    valleyCast.play([{value:action.kind,durationMs:2100}]);
+    return;
+  }
   if (isWitnessRead(action.kind)) {
     witnessReadout.value = next.nascentJourney.note;
     response.value = "";
@@ -433,8 +441,8 @@ function perform(kind:NascentJourneyMove) {
   if (props.busy || !rows.value.some(a => a.kind === kind && !a.error)) return;
   actor.skip();
   witnessReadout.value = "";
-  if (isWitnessRead(kind)) submitted = { game: props.game, action: { kind } };
-  else if (selected.value !== "wen-plate" && selected.value !== "shen-boat") selected.value = "";
+  if (isWitnessRead(kind) || isValleyArt(kind)) submitted = { game: props.game, action: { kind } };
+  if (!isWitnessRead(kind) && selected.value !== "wen-plate" && selected.value !== "shen-boat") selected.value = "";
   emit("act", { type:"nascentJourney", action:{kind} });
 }
 function closeInspector() {
@@ -494,6 +502,7 @@ watch(() => j.value.note, note => {
       <JourneyWorld :game="game" :casting="casting" :airborne="airborne" :near-forge="nearForge" :at-quay="atQuay" :position="position" :moving="moving" :frame="frame" :facing="facing">
         <WitnessField v-if="witness?.witness" :game="game" :kind="witness.witness" :foot="witness.foot" :attending="chosen === witness"/>
       </JourneyWorld>
+      <ValleyCurrent v-if="valleyCast.frame.value && location==='valley'" :cast="valleyCast.frame.value"/>
       <div v-if="landmarks.some(p=>p.id==='su-inner')" class="station-mouths" aria-hidden="true">
         <i class="near-mouth" :class="{oily:innerMouth(j)}"/><i class="outer-mouth" :class="{oily:!innerMouth(j)}"/>
       </div>

@@ -20,6 +20,7 @@ import { nascentTravelDestination, nascentJourneyQuote, type NascentJourneyMove 
 import { foundFurnace, type JourneyPlace, type NascentJourney } from "./state";
 
 import { nascentEvidenceCount } from "./growth";
+import { valleyArt, valleyArts, isValleyArt } from "./valley-mastery";
 import { valleyTool } from "./voyage-equipment";
 import { voyageActionCopy, voyageCopy, voyageDescription, voyageMoves } from "./voyage-view";
 
@@ -201,12 +202,18 @@ export function nascentJourneyView(s: State) {
   if(!j.travel)moves.push(...peopleActions(s));
   const wharf = wharfMove(s);
   if (!j.travel && wharf) moves.push(wharf);
+  const mastery = valleyArt(s);
+  if (mastery) moves.unshift(mastery);
   const tool = valleyTool(s);
   if (!j.travel && tool) moves.push(tool);
   if (!j.travel && j.location === "furnace" && !j.furnace.bridgeBroken && j.furnace.outcome !== "none") {
     for (const kind of Object.keys(bridgePatterns).filter(isForgePattern)) if (s.journey.relics[bridgePatterns[kind].id]) moves.push(kind);
   }
   const actions = moves.map(kind => {
+    if (isValleyArt(kind)) {
+      const {label,detail}=valleyArts[kind];
+      return {kind,label,detail,...nascentJourneyQuote(s,kind)};
+    }
     if(isPeopleMove(kind)){const [label,detail]=peopleCopy(s,kind);return {kind,label,detail,...nascentJourneyQuote(s,kind)};}
     if (isOldMove(kind)) {const [label,detail]=oldCopy(s,kind);return {kind,label,detail,...nascentJourneyQuote(s,kind)};}
     if (isRidgeMove(kind)) { const [label,detail]=ridgeSurveyCopy(s,kind); return {kind,label,detail,...nascentJourneyQuote(s,kind)}; }

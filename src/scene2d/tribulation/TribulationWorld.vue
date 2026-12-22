@@ -52,6 +52,12 @@ watch(()=>props.scene.result?.serial,()=>{
       :src="scene.assets.ward"
       alt=""
     />
+    <svg v-if="playing && scene.result?.contact" :key="'cut'+scene.result.serial" class="arc"
+      :class="scene.result.contact" viewBox="0 0 600 480" aria-hidden="true">
+      <path d="M280 348 338 276 335 258 399 222 385 221 530 52 405 216 427 212 342 264 345 277 Z" />
+      <path d="M280 348 233 222 177 193 194 193 56 97 183 188 157 184 226 226 Z" />
+      <path d="M280 348 312 159 298 164 378 0 310 152 319 150 Z" />
+    </svg>
     <ThunderImplement
       v-if="playing && scene.result?.implement"
       :key="scene.result.serial"
@@ -85,6 +91,11 @@ watch(()=>props.scene.result?.serial,()=>{
   </div>
 </template>
 <style scoped>
+.arc { position:absolute; pointer-events:none; width:64%; left:10%; bottom:12%; height:84%; fill:#fffde9; filter:drop-shadow(0 0 9px var(--light)); transform-origin:47% 73%; animation:cleave var(--exchange-duration) both }
+.arc.recoil { animation-name:rebound; fill:#ffd1a5 }
+@keyframes cleave { 0%,24% {opacity:0;transform:scale(.04)} 42% {opacity:1;transform:scale(1)} 78%,100% {opacity:0;transform:scale(1.22)} }
+@keyframes rebound { 0%,16% {opacity:0;transform:scale(1.15)} 42% {opacity:.85;transform:scale(.62)} 63%,100% {opacity:0;transform:scale(.09)} }
+@media(prefers-reduced-motion:reduce){.arc{display:none}}
 .thunder-world {
   position: absolute;
   inset: 0;

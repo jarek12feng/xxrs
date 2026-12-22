@@ -5,6 +5,11 @@ export function phasedThunder(b: ThunderBattle) {
 }
 export function phaseSignal(b: ThunderBattle) {
   const stage = b.turn % 3;
+  if (b.ruleset === 3 && b.wave === 2 && stage === 1) return {
+    name: "一线雷隙", tell: "两股雷流裂开一线，石台四周的护光正被卷向裂口。",
+    hint: "沿雷隙破壁。此时固守或辨势，雷壁合拢会反震。",
+    responses: ["strike"] as Move[],
+  };
   const waves = [
     [
       {name:'青霆压身',tell:'青雷贴着石台下沉，护阵泄流槽逐渐亮起。',hint:'护体可减轻持续雷压；辨势能为下一合卸力作准备，直接抢攻会迎上正面雷流。',responses:['guard','discern']},
@@ -30,9 +35,15 @@ export function phaseSignal(b: ThunderBattle) {
 export function staleReading(b: ThunderBattle | null | undefined) {
   return b?.kind === "tribulation" && b.ruleset === 3 && b.turn > 0 && b.effect === "discern" && (b.wave !== 1 || !phaseSignal(b).responses.includes("discern"));
 }
+export function thunderContact(b: ThunderBattle, move: Move) {
+  if (b.ruleset !== 3 || b.kind !== "tribulation") return;
+  if (!phaseSignal(b).responses.includes(move)) return "recoil";
+  if (b.turn % 3 === 1 && move === "strike" && (b.effect === "guard" || b.effect === "discern")) return "split";
+}
 export function thunderPhaseContact(b: ThunderBattle, move: Move, correct: boolean) {
   const stage=b.turn%3;
   if (move === "discern" && staleReading(b)) return "雷光沿旧痕绕了一圈，雷壁只剥落了一层薄壳。";
+  if (b.wave === 2 && b.ruleset === 3 && stage === 1 && move === "guard") return "你收拢护光时，雷壁已从两面挤上来，石台裂了一道长缝。";
   if (!correct) return [
     ["雷根还沉在台心。你迎上去时，整道青霆压在锋前，泄流槽还没接住它。", "雷根露在石槽外，你却把护光拢回身前；回冲过去，雷根又没入台心。", "雷根已经压回台心，你的神念还停在石槽余电上。青雷沿槽口回扑。"],
     ["你劈向识海里那道紫光，石台上一点响也没有。雷声倒从眉心折了回来。", move==='strike' ? "你追着最亮的紫影出手，锋下却落空。石台上那道白光已擦过你身侧。" : "白雷已经把石台照亮，你的神念却还陷在前一道紫影里。", "两路紫光散开，你只追住一道。另一道已沿心脉回到眉心。"],
@@ -72,6 +83,14 @@ export function phaseAdjustments(b: ThunderBattle, move: Move): CombatAdjustment
 export function balanceThunderExchange(b: ThunderBattle, move: Move, blade: boolean, result: {correct:boolean;damage:number;incoming:number;note:string}) {
   if(b.ruleset !== 3) return result;
   const next={...result}, unit=b.combatScale ?? 1;
+  // Wrong contact feeds the exposed channel. The telegraph, not the sequence
+  // of buttons, decides this. Rescue, artefacts and healing still apply later.
+  if (!result.correct) {
+    const recoil = [12, 24, b.turn % 3 === 1 ? 29 : 18][b.wave]!;
+    next.incoming += recoil * unit;
+    next.damage = Math.max(1, Math.floor(next.damage / unit * (b.wave === 1 ? .1 : .45))) * unit;
+    next.note += ["雷根反冲", "虚影噬神", "雷壁回震"][b.wave] + "，削雷不足一半，反震 +" + recoil + "。";
+  }
   if (move === "discern" && staleReading(b)) {
     next.damage = Math.max(1,Math.floor(next.damage / unit * (next.correct && b.turn === 1 ? .35 : .1))) * unit;
     next.note += "雷路已明，连续辨势只能削去少量雷势。趁隙破雷，或沿旧痕护体卸力。";

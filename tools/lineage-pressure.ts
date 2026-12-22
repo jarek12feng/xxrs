@@ -1,3 +1,4 @@
+import { forecastTrial } from "./nascent-thunder-policy";
 import {
   createGame,
   dispatch,
@@ -66,7 +67,7 @@ export function playLineage(
     longestMonths = 0,
     span = 0,
     foundation = 0;
-  for (const [index, c] of steps.entries()) {
+  for (const [index, c] of forecastTrial(steps, () => s)) {
     const next = dispatch(s, { ...c, id: "route-" + index });
     if (
       next === s ||

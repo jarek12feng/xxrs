@@ -1,3 +1,4 @@
+import { cordWindow } from "./old-debt/return-cord";
 import { bellLead, openBell } from "./old-debt/bell";
 import { arrival, result as debtResult, yieldClaim } from "./old-debt/record";
 import { tidePartner } from "./old-debt/paired-tide";
@@ -235,6 +236,8 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
 export function conclaveResponse(s: State): Move | null {
   const d = s.conclave.duel, phase = conclavePhase(s);
   if (!d || !phase) return null;
+  if (phase.responses.length === 1) return phase.responses[0]!;
+  if (d.kind === "contest" && d.index === 0 && phase.responses.includes("strike") && d.effect === "discern") return "strike";
   // Use the visible phase, including half-health changes, never the old fixed pattern.
   return d.kind === "vault" && d.index === 1 && phase.mode === "gather" ? "discern"
     : ["surge", "palm", "release", "quick"].includes(phase.mode) ? "guard"
@@ -277,6 +280,7 @@ export function conclaveExchange(s: State, move: Move, useHerbs = true, art?: Co
   const quote = tacticalPreview(s, {
     move: move,
     art: art ? {id:art, context:conclaveArtContext(s, useHerbs)!} : undefined,
+    counterplay: cordWindow(s) ? undefined : { foe:d.tournament ? "spar" : d.kind === "contest" ? "human" : "array", realm:s.realm },
     encounter: {...conclaveFoe(s), responses:conclavePhase(s)!.responses, coreOpen:conclavePhase(s)!.mode === "surge"},
     useHerbs,
     battle: d,

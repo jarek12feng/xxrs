@@ -111,7 +111,7 @@ it('剑院试炼末合按剩余气势报实扣，交锋与首次领队依次得�
   expect(forecast.potential).toBeGreaterThan(14);
   expect(forecast).toMatchObject({damage:14,incoming:0,outcome:'win'});
   const won=dispatch(s,{type:'qiJourney',action:'strike',art:'swordRush',id:'finish-escort'});
-  expect(won.qiJourney.last).toContain('追风连剑，劫道散修气势 −14');
+  expect(won.qiJourney.last).toContain('追风连剑 · 点锋，劫道散修气势 −14');
   expect(recognitionView(won).speech).toContain('来取行牌');
   const appointed=dispatch(won,{type:'recognition',action:{kind:'appoint'},id:'receive-office'});
   expect(recognitionView(appointed).speech).toContain('行牌已经交给你');

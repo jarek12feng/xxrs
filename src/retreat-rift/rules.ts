@@ -19,7 +19,7 @@ interface Base {
   signs: Sign[];
   closest?: CloseCall;
 }
-export type Rift = Base & ({ phase: "taken" | "lost" } | { phase: "active"; path: Step[]; initial: number });
+export type Rift = Base & ({ phase: "taken" | "lost" } | { phase: "active"; rules?: 2; path: Step[]; initial: number });
 export type RiftAction =
   | { step: Step | "leave" | "take"; index: number }
   | { step: "burn"; index: number; confirm: true };
@@ -235,10 +235,11 @@ export function actRift(input: State, a: RiftAction, id: string) {
         (initial - r.herbs ? "耗草 " + (initial - r.herbs) + "。" : ""),
     );
   }
-  s.rift = { ...base, phase: "active", initial, path: steps };
+  // An in-flight pre-v131 path must remain on its original exchange rules.
+  s.rift = { ...base, phase: "active", ...(!active || active.rules === 2 ? { rules:2 as const } : {}), initial, path: steps };
   return record(s, id, "");
 }
-export function validRift(s: State) {
+export function validRift(s: State, version:number = s.version) {
   const v = s.rift;
   if (
     !v ||
@@ -264,8 +265,10 @@ export function validRift(s: State) {
   if (extra && (!v.closest || !validCloseCall(v.closest, s.month, v.realm))) return false;
   if (v.realm === s.realm && !(level(s) >= v.mark)) return false;
   if (v.phase !== "active") return (v.phase === "lost" || v.phase === "taken") && Object.keys(v).length === 5 + extra;
+  const marked = Object.hasOwn(v,"rules");
   if (
-    Object.keys(v).length !== 7 + extra ||
+    (marked && (v.rules !== 2 || version < 131)) ||
+    Object.keys(v).length !== 7 + extra + Number(marked) ||
     s.realm !== v.realm ||
     s.injury !== 0 ||
     !Number.isSafeInteger(v.initial) ||

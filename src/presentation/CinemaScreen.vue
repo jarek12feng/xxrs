@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { firstAnswer } from "../qi-journey/first-answer";
+import type { QiNarrative } from "../qi-journey/narrative-state";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { filmMusic, films, useFilmClock, type Screening } from "./cinema";
 import type { Gender } from "../social";
 import type { SoundCue } from "../sound-cues";
 
-const props = defineProps<{ film: Screening; gender: Gender }>();
+const props = defineProps<{ film: Screening; gender: Gender; motive?: QiNarrative["motive"] }>();
+const answer = props.gender === "male" ? firstAnswer(props.motive, props.film.kind) : "";
+const speaking = ref(false);
 const info = films[props.film.kind];
 const music = filmMusic(props.film);
 const musicPosition = useFilmClock();
@@ -43,6 +47,7 @@ function play(now: number) {
     try { draw(elapsed); } catch { return finish(); }
     lastDraw = elapsed;
     const left = info.seconds - elapsed;
+    if (answer) speaking.value = elapsed >= Math.min(2, info.seconds / 4) && left > 1.7 && elapsed < 6.6;
     if (left < 4) revealed.value = true;
     if (left < 1.4 && curtain.value) curtain.value.style.opacity = String(left / 1.4);
     while (cueIndex < sounds.length && elapsed >= sounds[cueIndex][0]) {
@@ -113,6 +118,7 @@ onBeforeUnmount(() => {
     <div v-if="!hasFrame && film.kind === 'opening'" class="opening-curtain" role="status">
       {{ info.title }}
     </div>
+    <p v-if="speaking" class="years first-answer">{{ answer }}</p>
     <p v-if="revealed && film.years" class="years">{{ info.title }} · 寿元上限 +{{ film.years }} 年</p>
     <button ref="skip" type="button" aria-keyshortcuts="Escape" @click="finish">
       跳过演出<span>Esc</span>
@@ -139,6 +145,8 @@ onBeforeUnmount(() => {
   background: linear-gradient(90deg,transparent,#121e26ce 24% 76%,transparent);
   margin: 0; padding: .65em 10vw; font-size: clamp(15px,1.55vw,30px); letter-spacing:.09em;
 }
+.first-answer { animation:recall .6s ease-out both; font-family:var(--font-serif,serif); color:#fff6df; }
+@keyframes recall { from {opacity:0; transform:translateY(6px)} }
 canvas { display: block; width: min(100vw, 177.77778vh); height: auto; }
 button {
   position: absolute; bottom: 4.5%; right: 3.2%;

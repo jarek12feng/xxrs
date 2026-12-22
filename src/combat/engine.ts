@@ -1,3 +1,4 @@
+import { enemyCounter, type Counterplay } from "./counterplay";
 import { ascendantReaction } from "./ascendant";
 import { spiritExchange, spiritOrders, type SpiritOrder, type SpiritPool } from "./spirit-order";
 import { tacticalEffects as bonuses } from "./technique-effects";
@@ -16,6 +17,7 @@ import type {
 } from "./types";
 
 export interface ActionContext {
+  counterplay?: Counterplay;
   units?: { player: number; enemy: number };
   move: Move;
   spirit?: {pool:SpiritPool;order:SpiritOrder};
@@ -45,6 +47,7 @@ export function previewAction({
   move,
   spirit,
   art,
+  counterplay,
   encounter: originalEncounter,
   battle: originalBattle,
   profile: originalProfile,
@@ -179,6 +182,19 @@ export function previewAction({
       }
     }
   }
+  // A finishing blow against a staggered foe leaves no time for a new counter.
+  const staggered = d.enemy <= damage && !retaliateOnDefeat &&
+    ((counterplay?.realm ?? 3) < 2 || d.enemy * 4 <= e.hp);
+  let counter: string | undefined;
+  if (counterplay && !staggered && !interrupted && !activeArt?.interruptsCounter) {
+    const reply = enemyCounter(counterplay,d.turn,effect,move,correct,damage,incoming,profile.mainActive ? profile.main : null);
+    if (reply) {
+      counter = reply.warning;
+      damage = reply.damage;
+      incoming = reply.incoming;
+      note += reply.note;
+    }
+  }
   const channel=spirit ? spiritExchange(spirit.pool,spirit.order,move,correct) : undefined;
   if (channel && spirit) {
     damage*=channel.counter;
@@ -214,6 +230,8 @@ export function previewAction({
   }
   return {
     ...(channel ? {spirit:channel.pool}:{}),
+    ...(counter ? { counter } : {}),
+    ...(activeArt?.opportunity ? { opportunity: activeArt.opportunity } : {}),
     correct,
     damage: Math.max(1, Math.round(damage * unit)),
     incoming: Math.max(0, Math.round(incoming * unit)),

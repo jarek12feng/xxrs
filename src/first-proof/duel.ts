@@ -72,6 +72,7 @@ function fight(s: State, d: Duel, side: Side, move: Move, art?: CombatArt): Side
       tacticalPreview(
         { ...s, herbs: side.herbs },
         {
+          counterplay: { foe: d.foe.kind, realm: s.realm },
           battle: side.battle,
           move,
           effect: side.previous,

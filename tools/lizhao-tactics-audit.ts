@@ -15,6 +15,9 @@ export function tacticalMove(s: State, style: LizhaoPolicy): Move {
   if (style === "guard" || style === "strike" || style === "discern")
     return style;
   const w = lizhaoWindow(s)!;
+  // A fresh stroke leaves poison moving inward. Brace before expelling it.
+  if (s.lizhao.duel!.effect === "strike" && w.tide !== "discern" &&
+      lizhaoExchange(s, "guard")!.toxin < 100 && !w.opening) return "guard";
   if (
     lizhaoExchange(s, "strike")!.toxin >= 90 ||
     (style === "counter" && s.lizhao.duel!.toxin >= 45)

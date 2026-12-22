@@ -20,6 +20,9 @@ export function battleScore(
     return s.sectContest.results.length === 2 ? "last-banner" : "trade-moves";
   if (owner === "arena")
     return s.social.arena.duel?.opponent === 2 ? "last-banner" : "trade-moves";
+  // Keep the venue through a qualifying bout. Reserve the final cadence for the last seat.
+  if (s.conclave.duel?.kind === "contest" && !s.conclave.duel.tournament && s.conclave.duel.combatScale)
+    return s.conclave.duel.index === 1 ? "last-banner" : "trade-moves";
   if (s.conclave.duel?.tournament)
     return s.conclave.tournament.wins === 2 ? "last-banner" : "trade-moves";
   if (

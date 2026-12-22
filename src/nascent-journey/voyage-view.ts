@@ -143,11 +143,11 @@ export function voyageDescription(j: NascentJourney): string {
     if (g.outcome === "ripe") return "药香留在指间，根床上空出一窝春泥。回望断潮山，旧水线还悬在高处。";
     if (g.outcome === "seed") return "根须旁留着新芽，泉水顺着你守住的根床流到下游药畦。";
     if (g.outcome === "shared") return `阙行舟带着分到的半枚熟药下山，可延寿${queRemedyYears}年。溪边的药根仍在，你得了药引。药谷亲证已入行卷。`;
-    if (g.lured) return "守兽循香上坡。泉边还剩一枚熟药，根床的嫩芽正浸在泉水里。";
-    if (g.startled) return "守兽伏低头拦在泉边，趾爪正刨开湿土。先远离泉眼让它歇下。";
+    if (g.lured) return "守兽已离开根床。泉边还剩一枚熟药，根床的嫩芽正浸在泉水里。";
+    if (g.startled) return "守兽伏低头拦在泉边。山梁上传来一声长鸣，它的耳朵动了动。";
     if (g.held && g.rill) return "水已漫过碎石涧。神念守着泉根；上头石梁仍露出干燥的棱面。";
     if (g.held) return "神念在细根旁守住一捧泉。本体抬头，守兽的耳朵已转向上坡。";
-    if (g.surveyed) return "旧水线之下一股水仍是活的。水畔守兽拦在药根前，无法一人兼顾。";
+    if (g.surveyed) return "旧水线下还有一股活泉。守兽在根床上刨土，白须已露出半寸。";
     return "对岸一线褪色的石痕高过峰头。去年此地还是山肩，今年药畦已露出水底。";
   }
   if (j.location === "steles") {

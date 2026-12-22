@@ -135,6 +135,18 @@ export function endingTrialView(s:State) {
     if (e.misstep) moves.unshift("callPilot");
     else if (i === 0) description += "背水道里亮着一盏桅灯。三关中若有一次失手，可唤引渡人。";
   }
+  // A mastered discipline can test one physical sign at the gate. Use the
+  // sealed encounter's actual answer, including preparations and the last round.
+  const main = s.journey.main;
+  if (e.snapshot?.knockRules === 2 && moves.length && !e.misstep && main && s.growth.training[main] >= 2) {
+    const fails = (choice:TrialChoice) => trialOperation(e.snapshot!,i,choice,e.rounds[0]) === null;
+    if (i === 0 && main === "blade")
+      description += fails("splitRush") ? "剑尖才触云心，刃上便崩出一线白霜。" : "剑尖探入云心，锋上传来的阻力忽然一轻。";
+    if (i === 1 && main === "spring")
+      description += fails("guardPress") ? "长春真气才覆脉门，眉心的生息反而细了一线。" : "按住本脉，长春真气便顺着婴影连回掌心。";
+    if (i === 2 && main === "breath")
+      description += fails("anchorReverse") ? "分念摸过背阴的刻痕，那里没有回声。" : "分出的一念抵住背阴暗刻，脚下传来同一声震响。";
+  }
   const aid=activeAid(s);
   const promised=promisedAid(j);
   if(promised && e.snapshot && promised.round===i && e.outcome==="none") {

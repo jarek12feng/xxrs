@@ -53,8 +53,8 @@ export const placePoints: Record<JourneyPlace, JourneyPoint[]> = {
   valley: [
     point("summits","山壁旧水线",38,34,50,71,["surveyPeaks"]),
     point("rill", "古水槽", 29,68,46,83,["openRill","divideSpring"]),
-    point("root-bed","泉下活根",86,51,75,74,["cutFruit","holdRoots","pickRipe","tendSeed","soundSideVein"]),
-    point("valley-beast","守药兽",62,65,57,80,["lureBeast","lureRidge","settleBeast"]),
+    point("root-bed","泉下活根",86,51,75,74,["graftSpring","cutFruit","holdRoots","pickRipe","tendSeed","soundSideVein"]),
+    point("valley-beast","守药兽",62,65,57,80,["splitLedge","forkCall","lureBeast","lureRidge","settleBeast"]),
     point("remedy-trader","上坡药路",42,60,47,79,["shareRemedy","offerTrailMedicine"]),
     point("valley-return","归渡山道",18,77,34,88,["returnFerry"]),
   ],

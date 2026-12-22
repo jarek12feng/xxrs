@@ -1,3 +1,4 @@
+import { turnTechnique } from "./lineage-turn";
 import { chainArts, chainChoices, chainHints, chainHit, isChainArt, type ChainWindow } from "./chain";
 import { rareRelics, resonance, type Rare } from "./rare";
 import { activeForm, type Insight } from "./field-forms";
@@ -38,6 +39,7 @@ export type CombatTool =
   | "tideSeal"
   | "spiritPearl";
 export interface ArtContext {
+  discipline?: { realm: number; rank: number };
   chain?: ChainWindow;
   /** A solid seam left by the last strike can carry briars even through an array. */
   exposedRoots?: boolean;
@@ -287,6 +289,11 @@ export function applyCombatArt(
     healing = hit.healing ?? healing;
     note += "「" + form.name + "」" + hit.text;
   }
+  const turn = turnTechnique(c,id,damage,incoming,healing);
+  if (turn) {
+    ({damage,incoming,healing} = turn);
+    note += turn.note;
+  }
   const rare = resonance(c, combatArts[id].move);
   if (rare) {
     if (rare === "lamp") healing += 8;
@@ -302,6 +309,7 @@ export function applyCombatArt(
     note += "「" + rareRelics[rare].name + "」" + rareRelics[rare].hint;
   }
   return {
+    opportunity: turn?.name,
     interruptsCounter: id === "swordRush" && c.swordPursuit === "intercept",
     damage: Math.max(1, damage),
     incoming: Math.max(0, incoming),

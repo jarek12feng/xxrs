@@ -77,7 +77,7 @@ export function qiCombatOptions(game: State, busy = false): CombatOption[] {
   const choices = new Map<string, ReturnType<typeof observedChoice>>();
   const arts = artOptions(qiArts(game), id => {
     const forecast = qiBattleForecast(game, combatArts[id].move, id);
-    if (observe && forecast) choices.set(id, observedChoice(game, combatArts[id].move, forecast, springArtPurpose[id] ?? movePurpose[combatArts[id].move]!, familiar));
+    if (observe && forecast) choices.set(id, observedChoice(game, combatArts[id].move, forecast, forecast.opportunity || springArtPurpose[id] || movePurpose[combatArts[id].move]!, familiar));
     return forecast;
   });
   return [...basic, ...arts.map(option => {

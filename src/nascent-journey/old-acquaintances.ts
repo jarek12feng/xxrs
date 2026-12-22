@@ -158,6 +158,7 @@ export function peopleLock(j: NascentJourney, k: string) {
       "pickRipe",
       "shareRemedy",
       "tendSeed",
+      "graftSpring",
       "cutFruit",
       "divideSpring",
     ].includes(k)
@@ -166,7 +167,7 @@ export function peopleLock(j: NascentJourney, k: string) {
   return "";
 }
 const titles: Record<PeopleMove, string> = {
-  seekMedicineSteps: "循沾泥的药果梗上坡",
+  seekMedicineSteps: "循足迹上坡寻人",
   offerTrailMedicine: "替他分药，换取药引",
   readEmptyCalyx: "回泉底从空萼悟方",
   readQueWitness: "用空药瓶的回水线补折针",
@@ -236,7 +237,7 @@ export function peopleCopy(s: State, k: PeopleMove): [string, string] {
     reserveEbb: "此班先让给岸民。等人过完，澄渊宗才会从侧汊放出无人测舟。",
     receiveEbbBoat: "验过舷上两道水印，再把空船交还岸班。浮标若被卷走，还可凭水签对出时辰。",
     inviteYoungSword: "他换木剑守灯，你敛去威压，只试招式。随身法器和功法可用，不用丹药。",
-    seekMedicineSteps: "泉边少了一枚药果，山道转弯处却沾着湿泥和新断的果梗。",
+    seekMedicineSteps: "山梁上有双沾泥的靴子。此刻离开泉边，来人也能趁隙摘下熟药。",
     offerTrailMedicine: `以稳婴之法为他分药。他带走的半剂可延寿${queRemedyYears}年，你得药引。`,
     readEmptyCalyx: "把神念顺着新断的果梗送入根须，自己试出同一种药性。",
   };
@@ -271,7 +272,7 @@ export function resolvePeople(s: State, k: PeopleMove, art?: CombatArt): string 
     }
     case "seekMedicineSteps":
       p.trail = "tracks";
-      return "你循折梗翻上山梁，阙行舟的瓷瓶还没封口，熟药已在瓶里。「晚了一步。」他拿瓶口指了指你身后，「瞧，药一离枝，泉水就往根里走了。」";
+      return "你沿足迹翻上山梁，泉边传来一声脆响。回过头，阙行舟的瓷瓶还没封口，熟药已在瓶里。「晚了一步。」他拿瓶口指了指你身后，「瞧，药一离枝，泉水就往根里走了。」";
     case "offerTrailMedicine":
     case "readEmptyCalyx": {
       const exchanged = k === "offerTrailMedicine";

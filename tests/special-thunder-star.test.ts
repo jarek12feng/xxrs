@@ -62,6 +62,7 @@ it.each([
       expect(row?.label).toContain(name);
       expect(row?.error).toBe("");
       const p = thunderRound(s, move, true, art)!;
+      if (mode === "practice" && name === "纳川") expect(p.exchange.correct).toBe(true);
       expect(row?.forecast).toEqual(p);
       expect(t.nascentSoul.thunder.last).toMatchObject({ move, art, damage: p.damage, incoming: p.incoming });
       expect(t.log.some(x => x.text.includes(name))).toBe(true);

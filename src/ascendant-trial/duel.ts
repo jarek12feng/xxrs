@@ -113,6 +113,7 @@ export function trialTurn(s: State, r: Trial, id: Stroke): Trial | null {
     const quote = tacticalPreview(
       { ...s, herbs: r.herbs },
       {
+        counterplay: { foe: shrines[r.item].kind, realm: s.realm },
         battle: r.battle,
         effect: r.previous,
         move,

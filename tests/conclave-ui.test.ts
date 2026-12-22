@@ -114,8 +114,11 @@ it("来信赴会、两胜入境、温养与深处取法均通过真实按钮提�
     expect(loadout.textContent).toContain("整理随身器物");
     const choices = [...loadout.querySelectorAll(".field-item")];
     const pearl = choices.findIndex(item => item.textContent?.includes("定神珠"));
-    expect(pearl).toBeGreaterThan(0);
-    expect(choices.slice(0, pearl).every(item => item.textContent?.includes("已出战"))).toBe(true);
+    expect(pearl).toBe(0);
+    expect(choices[pearl]?.querySelector("button")?.disabled).toBe(true);
+    expect(choices[1]?.textContent).toContain("已出战");
+    expect(loadout.querySelector(".pearl-plan")?.textContent).toContain("凝神");
+    expect(loadout.querySelector(".pearl-plan summary")?.textContent).toContain("改用定神珠");
     await fund(10);
     await herbs(8);
     await click("筹备归潮");

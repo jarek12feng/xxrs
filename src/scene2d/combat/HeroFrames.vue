@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LineageImpact from "./LineageImpact.vue";
 import { computed, shallowRef, watch } from "vue";
 import type { CharacterId } from "../../presentation/art";
 import type { CombatArt } from "../../combat";
@@ -35,6 +36,7 @@ watch(
 </script>
 
 <template>
+  <LineageImpact :loadout="loadout" :beat="beat" :art="art" />
   <span
     v-if="
       beat &&

@@ -50,7 +50,10 @@ for (const site of ["contest", "claim", "proof"] as const) {
   ] as const)(site + " · %s 配 %s 预览、存读、结算、战报一致", (main, tool, moves, art, name, herbs) => {
     let s = setup(site, main, tool);
     // Long journeys can already fill the 512-entry command history at the harbor.
-    for (const [i, move] of moves.entries()) {
+    // The stone guardian now counters exposed advances. Meet its descending
+    // arms first and leave the guard in place to test the same third-turn art.
+    const setupMoves = site !== "contest" && name === "纳川" ? ["guard","strike","guard"] as const : moves;
+    for (const [i, move] of setupMoves.entries()) {
       const next = dispatch(s, { type, id: `setup-${site}-${i}`, action: { kind: "move", move } });
       expect(next).not.toBe(s);
       s = next;

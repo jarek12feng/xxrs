@@ -102,6 +102,7 @@ export function goldenExchange(s: State, move: Move, art?: CombatArt) {
         move,
         art: art ? { id: art, context: gardenArtContext(s)! } : undefined,
         encounter: goldenFoe(s),
+        counterplay: { foe: "array", realm: s.realm },
         battle: s.goldenCore.duel,
         effect: s.goldenCore.duel.effect,
         arrayCore: true,

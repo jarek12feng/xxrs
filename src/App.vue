@@ -29,6 +29,7 @@ import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import LineagePractice from "./presentation/LineagePractice.vue";
 import { crossroads } from "./progression/foundation-crossroads";
 import ReturnVisit from "./timeline/ReturnVisit.vue";
+import WatchReturn from "./timeline/WatchReturn.vue";
 import { retreatYears } from "./timeline/retreat-years";
 import TideLetter from "./presentation/TideLetter.vue";
 import LifeCard from "./life-card/LifeCard.vue";
@@ -94,7 +95,7 @@ const PlaytestRecorder = defineAsyncComponent(
 import { defineStore } from "pinia";
 import { currentLandmark, presences } from "./landmarks";
 import { actionAudio, battleMoveSound, breakthroughMusic } from "./action-sound";
-import { realmEffectFiles, realmSoundKey } from "./presentation/realm-effects";
+import { realmEffectFiles, realmSoundKey, stopRealmSoundKey } from "./presentation/realm-effects";
 import { styleSoundKey } from "./scene2d/combat/style-sound";
 import { milestoneRevealSounds } from "./milestone-feedback";
 import type { SoundCue } from "./sound-cues";
@@ -146,6 +147,7 @@ import { provideFlightPresentation } from "./wayfaring/flight-presentation";
 import { endingAudioFiles } from "./nascent-journey/ending-sound-cues";
 import { afterAudio } from "./nascent-soul/after-audio";
 const sound = createSoundscape(undefined, createFileEffects());
+provide(stopRealmSoundKey, cue => sound.stopCue(cue));
 provide(realmSoundKey, cue => sound.cue(cue, { channel: "realm-impact" }));
 provide(styleSoundKey, {
   play: cue => sound.cue(cue, { channel: "combat-style", gain: .86 }),
@@ -285,7 +287,8 @@ function openRetreatLetter(id: string) {
   openPanel("correspondence");
   if (dialog.value === "correspondence") openedLetter.value = id;
 }
-const importantLetters = computed(() => game.value ? activeLetters(game.value).length : 0);
+const urgent = computed(() => game.value ? activeLetters(game.value) : []);
+const importantLetters = computed(()=>urgent.value.length);
 import CorrespondencePanel from "./correspondence/CorrespondencePanel.vue";
 import RetreatWarning from "./correspondence/RetreatWarning.vue";
 import { useRetreatWarning } from "./correspondence/use-retreat-warning";
@@ -1270,7 +1273,7 @@ async function executeAct(intent: Intent) {
       journeyPresented;
     // The visible first breath and the three bells own these beats, including delayed scene loads.
     const arrivalOwnsSound = old.adventure.step === "ferry" && intent.type === "qiJourney" &&
-      (intent.action === "entry:steady" || intent.action.startsWith("origin:"));
+      (intent.action === "entry:steady" || (intent.action.startsWith("origin:") && n.social.gender !== "male"));
     const milestoneKind = settledReceipt?.milestone?.kind;
     const milestoneOwnsSound = !automatic && intent.type !== 'adventure' && milestoneKind &&
       (!!milestoneRevealSounds[milestoneKind] ||
@@ -1735,7 +1738,7 @@ onUnmounted(() => {
     <StoryTravelMap :game="game" :route="globalTravelRoute" :busy="ui.busy" :arrived="globalTravelArrived" @depart="globalTravel.depart" @close="globalTravel.close" @cancel="globalTravel.cancel" />
   </div>
   <PlaytestRecorder v-if="playtestEnabled" :game="game" />
-  <CinemaScreen v-if="activeFilm" :film="activeFilm" :gender="game?.social.gender ?? 'male'"
+  <CinemaScreen v-if="activeFilm" :motive="game?.qiJourney.narrative.motive" :film="activeFilm" :gender="game?.social.gender ?? 'male'"
     @ready="cinema.ready" @finish="cinema.finish" @cue="sound.cue($event, filmEffect($event))" />
   <ArrivalInscription v-if="arrivalInscription" :audible="soundPrefs.enabled"
     @toggle-sound="toggleSound" @finish="finishInscription" />
@@ -1981,6 +1984,8 @@ onUnmounted(() => {
             <button v-if="practice && practiceResult && !automaticRetreat && !ui.running && !cultivationPane && !modal && !receiptExpanded"
               class="practice-skip" @click="practicePlayback.stop()">查看所得</button>
             <PracticeOutcome v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :realm="game.realm" :outcome="practiceResult" :running="ui.running" @letter="openRetreatLetter" @close="practiceResult=null; automaticRetreat=null; practicePlayback.stop()">
+              <WatchReturn v-if="game.realm===3 && (practiceResult.months>=12 || practiceResult.activity==='work')" :game="game" :busy="ui.busy" @act="act" @leave="leaveCultivation" />
+              <button v-if="practiceResult.months>=12 && urgent.length" @click="openRetreatLetter(urgent[0]!.id)">先看要事 · {{urgent[0]!.title}}</button>
               <div v-if="departedYears.length">
                 <p v-for="line in departedYears" :key="line">{{line}}</p>
                 <button @click="openPanel('relationship')">看看故人今昔</button>
@@ -2336,7 +2341,7 @@ onUnmounted(() => {
           <button @click="openPanel('journal')" title="回看行程与往事（J）">见闻 <kbd>J</kbd></button>
           <button @click="openPanel('relationship')">人物关系</button>
         </SceneShortcuts>
-        <button v-if="!game.nascentJourney.ending.snapshot" @click="openPanel('correspondence')">传讯{{ unreadLetters ? ` · 未读 ${unreadLetters}` : '' }}{{ importantLetters ? ` · 要事 ${importantLetters}` : '' }}</button>
+        <button v-if="!game.nascentJourney.ending.snapshot" @click="openPanel('correspondence')">传讯{{ importantLetters ? ` · 要事 ${importantLetters}` : unreadLetters ? ` · 未读 ${unreadLetters}` : '' }}</button>
         <button v-if="game.journey.branch !== 'none'" @click="openPanel('sect')">师门与委托</button>
         <button v-else-if="caravanAvailable" @click="openPanel('caravan')">药队委托</button>
       </nav>

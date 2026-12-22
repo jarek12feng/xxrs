@@ -1,5 +1,6 @@
 import type { Intent, State } from "../world";
 import type { SoundCue } from "../sound-cues";
+import { mainTraining, techniqueCombatProfile } from "../techniques";
 import type { CombatArt } from "../combat";
 import { rescueContext } from "../opening-combat/rules";
 import { qiArtContext } from "../qi-journey/rules";
@@ -33,6 +34,18 @@ function reflects(s: State, intent: Intent) {
 export function artifactCastSound(s: State, intent: Intent): SoundCue | undefined {
   if (intent.type === "artifactGrowth" && intent.action.kind === "move" && s.itemGrowth.golden.duel?.kind === "proof")
     return artifactExchange(s, intent.action.move)?.breaking ? "tide-blade" : undefined;
+  // Main casts occur on chapter actions as well as top-level duel intents.
+  const action = "action" in intent ? intent.action : undefined;
+  const skill = "art" in intent ? intent.art :
+    action && typeof action === "object" && "art" in action ? action.art : undefined;
+  if (skill === "springBind" || skill === "swordRush" || skill === "qiWave") {
+    const { main, mainActive } = techniqueCombatProfile(s);
+    if (mainActive && mainTraining(s)) {
+      if (main === "spring" && skill === "springBind") return "vine-return";
+      if (main === "blade" && skill === "swordRush") return "edge-flight";
+      if (main === "breath" && skill === "qiWave") return "mirror-breath";
+    }
+  }
   const art = "art" in intent ? intent.art :
     (intent.type === "outerSea" || intent.type === "foundationJourney" || intent.type === "conclave") &&
     intent.action.kind === "move" ? intent.action.art : undefined;

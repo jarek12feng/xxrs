@@ -30,6 +30,10 @@ export function stoneGuardResponse(d: SeaDuel, expected: Move) {
 export function stoneGuardAdjustments(d: SeaDuel, expected: Move, move: Move): CombatAdjustment[] {
   const response = stoneGuardResponse(d, expected);
   if (response?.blocked === move) return [response.penalty];
+  if (d.depth === 2 && d.combatScale && move !== expected) {
+    const note = {guard:"潮头越肩",strike:"石缝闭合",discern:"暗槽翻浪"}[expected];
+    return [{ phase: "exchange", damage: -24, incoming: 22, note: note + "，伤害 −24、承伤 +22。" }];
+  }
   if (d.depth === 2 && response?.blocked === "guard" && move === "strike" && expected === move)
     return [{ phase: "exchange", damage: 6, incoming: 0,
       note: "你借挡下的潮头撞开石枢，反击伤害 +6。" }];

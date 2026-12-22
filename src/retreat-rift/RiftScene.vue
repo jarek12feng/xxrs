@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, ref, watch, onMounted, shallowRef } from "vue";
+import Underflow from "./Underflow.vue";
 import StormField from "./StormField.vue";
 import { realmSoundKey, stormSound } from "../presentation/realm-effects";
 const playImpact = inject(realmSoundKey, undefined);
@@ -7,7 +8,7 @@ import type { State, Intent } from "../world";
 import { combatArtHerbs, moves } from "../combat";
 import { heroArt } from "../presentation/art";
 import CombatField from "../scene2d/combat/CombatField.vue";
-import { choices, encounter, recoverable, tell, stroke, type Stroke } from "./encounter";
+import { choices, approachTrace, turnLimit, recoverable, tell, stroke, type Stroke } from "./encounter";
 import StoredEdge from "./StoredEdge.vue";
 import { canOpen, desperate, openings, standoff } from "./tactics";
 import { ventureTerms } from "./wonders";
@@ -42,6 +43,10 @@ const loot = computed(() => {
   const f = field.value;
   if (f?.run.outcome === "win" && !receipt.value) return spoils(props.game, f.realm, f.seed, f.run.layer);
 });
+const ahead = computed(() => {
+  const f=field.value;
+  if (f && loot.value && f.run.layer < 2) return approachTrace(props.game,f.realm,f.seed,f.run.layer+1);
+});
 const venture = computed(() => {
   const f = field.value;
   if (!f || !loot.value || f.run.layer !== 0) return;
@@ -57,7 +62,7 @@ usePracticeScore(() => {
   const run = r.value;
   if (!visible.value || !run || receipt.value || (run.outcome === "win" && run.layer === 2 && !playing.value))
     return;
-  return { battle: run.battle, storm: field.value?.realm === 3, danger: run.layer === 2 || !!run.danger };
+  return { battle: run.battle, underwater: field.value?.realm === 2, ruin: field.value?.realm === 1 && run.enemy.kind==='array', storm: field.value?.realm === 3, danger: run.layer === 2 || !!run.danger };
 });
 const arts = computed(() => (r.value?.outcome === "ongoing" ? choices(props.game, r.value) : []));
 const blocked = computed(() => props.busy || playing.value || sending.value);
@@ -168,6 +173,7 @@ async function send(step: RiftAction["step"]) {
           @playing="playing = $event"
         >
           <template #field-effect="{ beat }">
+            <Underflow v-if="field.realm !== 3 && beat" :beat="beat" :stone="r.enemy.kind === 'array' || r.enemy.image.includes('deer')" />
             <StormField v-if="field.realm === 3 && (r.enemy.kind === 'array' || r.enemy.image === 'realm-actions/wyrm') && (beat || r.outcome==='ongoing') && !receipt"
               :seal="r.enemy.kind === 'array'" :phase="beat?.phase" :tell="beat?.incomingTell ?? tell(r)" />
             <StoredEdge v-if="!beat && r.plan && r.outcome === 'ongoing' && !receipt"
@@ -228,17 +234,16 @@ async function send(step: RiftAction["step"]) {
           <template v-else-if="loot">
             <h3>{{ r.enemy.name }}已退 · 余势 {{ r.battle.hp }}</h3>
             <p v-if="venture" class="omen">
-              {{ venture.clue }}　{{ venture.price }}，{{
-                game.treasures.rare?.found.length === 3 ? "得胜另有灵材。" : "得胜或有灵器。"
-              }}
+              {{ venture.clue }}
             </p>
             <p v-if="loot.cache && r.layer === 1" class="omen">
               {{ loot.cache.found
               }}{{ loot.extraStock ? "灵材另得 " + loot.extraStock + " 株，已计入下方所得。" : "" }}
             </p>
             <p>{{ loot.discovery }}　{{ loot.reward }}</p>
+            <p v-if="ahead" class="omen">{{ahead.name}} · {{ahead.hint}}{{ahead.tell}}</p>
             <p v-if="r.layer < 2" class="warn">
-              再往里是{{ encounter(field.realm, field.seed, r.layer + 1).name }}。{{
+              {{
                 r.layer === 1 && recoverable(r) ? "炼化会用掉刚发现的" + loot.extra + (r.undertow ? "，凝成潮衣，可抵一次失手的部分伤害。" : "。") : "余势带入下一重。"
               }}撤退或落败将失去{{ prize ? "灵器和本趟其余所得" : "本趟所得" }}。
             </p>
@@ -250,17 +255,18 @@ async function send(step: RiftAction["step"]) {
                 class="risk"
                 @click="send('venture')"
               >
-                {{ venture.action }} · {{ venture.error || "涉险入第二重" }}
+                {{ venture.action }} · 涉险入第二重
+                <small>{{ venture.price }}{{ venture.error ? " · "+venture.error : game.treasures.rare?.found.length === 3 ? " · 另有灵材" : " · 或有灵器" }}</small>
               </button>
               <button v-if="hidden" class="risk" :disabled="blocked" @click="burn=true">折寿二十年 · 摄取{{rareRelics[hidden].name}}</button>
               <button v-if="r.layer === 1 && recoverable(r)" :disabled="blocked" @click="send('restore')">
                 炼化{{ loot.extra }} · 回气 {{ recoverable(r) }} 后深入{{ r.undertow ? " · 凝潮衣" : "" }}
               </button>
               <button v-if="canDrawTide" :disabled="blocked" @click="send('undertow')">
-                丹火引潮 · 深入第二重，连破借力
+                丹火引潮 · 深入第二重，连破借力<small>限 {{turnLimit}} 合</small>
               </button>
               <button v-else-if="r.layer < 2" :disabled="blocked" @click="send('deeper')">
-                继续深入 · 第{{ r.layer === 0 ? "二" : "三" }}重
+                继续深入 · 第{{ r.layer === 0 ? "二" : "三" }}重<small>限 {{turnLimit}} 合 · 余势 {{r.battle.hp}}</small>
               </button>
             </div>
           </template>
@@ -472,6 +478,7 @@ button.art {
 .omen {
   color: #ffe5ac;
 }
+button.risk small {display:block;color:#ffe3af;font-size:14px}
 button.risk {
   border-color: #dfa975;
   background: #66341d;

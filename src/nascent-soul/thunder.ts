@@ -4,7 +4,7 @@ import { releaseSeal, sealStrike } from "./seal-art";
 import {beginWar} from "../nascent-journey/war/north";
 import {wickEffect} from "../conclave/old-debt/wick";
 import { wardEffect } from "../conclave/old-debt/combat";
-import { activeCombatScale, combatUnit } from "../combat";
+import { activeForm, activeCombatScale, combatUnit } from "../combat";
 import { phasedThunder, phaseSignal, phaseAdjustments, balanceThunderExchange, thunderPhaseContact } from "./thunder-phases";
 import { artifactReady } from "../equipment/control";
 import { endLife } from '../mortality';
@@ -33,7 +33,27 @@ export function thunderPower(s: State) {
     armor: p.armor + (t.method === "stillness" ? 6 : 0) * activeCombatScale(s),
   };
 }
+// Only a basic mismatch with the physical phase leaves a conductive path.
+// No extra charge to save. Formal tribulations use their own wave transitions.
+function residualBolt(b: ThunderBattle) {
+  if (b.kind !== "practice" || !b.combatScale || !b.turn) return;
+  const stage = b.turn % 3;
+  if (stage === 1 && b.effect === "strike") return {
+    answer:"discern" as const, tell:"石台上的裂痕引出一道白电，钻进两道雷影。只有贴地的一道在响。",
+    hint:"辨明贴地的真雷，才能导走上一合留下的余电。", miss:"你循着亮光迎上去，贴地的白电已冲过脚踝。"
+  };
+  if (stage === 2 && b.effect === "guard") return {
+    answer:"strike" as const, tell:"两侧雷枝已经缠上护光，正中雷脉却绷得极细。",
+    hint:"可破开正中细脉，练成纳川也能以灵瓶吞劲。",miss:"雷枝收紧，顺着护光灌进双臂。"
+  };
+  if (stage === 0 && b.effect === "discern") return {
+    answer:"guard" as const, tell:"方才探出的神念还在震颤，余雷循着它直冲眉心。",
+    hint:"收念护住眉心，先承下追来的余雷。",miss:"神念尚在身外，余雷已打在额前。"
+  };
+}
 export function thunderSignal(b: ThunderBattle) {
+  const bolt=residualBolt(b);
+  if(bolt) return { name:"残雷循迹",tell:bolt.tell,hint:bolt.hint,responses:[bolt.answer] as Move[] };
   if (phasedThunder(b)) return phaseSignal(b);
   const stage = (b.turn + b.wave) % 3;
   return [
@@ -82,7 +102,8 @@ export function thunderArtContext(s: State, useHerbs = true): ArtContext | null 
       previous: b.effect || "none",
       chain: { hp: b.hp, maxHp: b.maxHp, turn: b.turn },
       opponent: "array",
-      tell: fork ? "discern" : thunderSignal(b).responses[0]!,
+      // The tangled branches still press down on the vial, even when a cut can sever them.
+      tell: fork ? "discern" : residualBolt(b)?.answer === "strike" ? "guard" : thunderSignal(b).responses[0]!,
     }, useHerbs),
     exposedRoots: b.effect === "strike",
   };
@@ -112,10 +133,14 @@ function thunderStance(s: State, move: Move, useHerbs = true, art?: CombatArt) {
   const setup = art !== undefined ? thunderArtContext(s, useHerbs) : null;
   if (art !== undefined && (!setup || !art)) return null;
   const p = thunderPower(s);
+  const bolt = residualBolt(b);
+  const absorb = bolt?.answer === "strike" && art === "qiWave" && setup && activeForm(setup, art)?.tool === "vial";
+  const encounter = thunderEncounter(b);
   const context: Parameters<typeof tacticalPreview>[1] = {
+    counterplay: b.kind === "practice" && !bolt ? { foe:"array", realm:s.realm, message:"残雷沿上一道焦痕折返，撞在护阵上。" } : undefined,
     move,
     battle: b,
-    encounter: thunderEncounter(b),
+    encounter: absorb ? { ...encounter, responses: [move] } : encounter,
     effect: b.effect,
     arrayCore: true,
     retaliateOnDefeat: true,
@@ -123,8 +148,11 @@ function thunderStance(s: State, move: Move, useHerbs = true, art?: CombatArt) {
     power: { ...p, hp: b.maxHp },
     adjustments: [
       ...phaseAdjustments(b, move),
+      ...(bolt && !absorb && move !== bolt.answer ? [{
+        phase:"exchange" as const, damage:-42, incoming:53, note:"余雷与新雷合流，伤害 −42，承伤 +53。"
+      }] : []),
       ...wardEffect(s, move),
-      ...wickEffect(s,move),
+      ...(b.ruleset === 3 ? [] : wickEffect(s,move)),
       {
         phase: "power",
         armor: s.nascentSoul.protection === "array" ? 3 : 0,
@@ -152,7 +180,7 @@ function thunderStance(s: State, move: Move, useHerbs = true, art?: CombatArt) {
   const balanced = balanceThunderExchange(b, move, s.treasures.artifacts.includes("tideBlade") && artifactReady(s,"tideBlade"), result);
   // Feed the bounded correction back through the engine before healing. This
   // keeps actual herb consumption and lethal checks aligned with the quote.
-  const exchange = tacticalPreview(s, { ...context, art: active, adjustments: [...context.adjustments!, {
+  const exchange = tacticalPreview(s, { ...context, art: active, adjustments: [...context.adjustments!, ...wickEffect(s,move), {
     phase: "exchange", damage: (balanced.damage - result.damage) / (b.combatScale ?? 1),
     incoming: (balanced.incoming - result.incoming) / (b.combatScale ?? 1),
     note: balanced.note.slice(result.note.length),
@@ -190,7 +218,7 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true, art?: Co
   const seal = r.seal;
   const shell = p.shell;
   if (shell) s.fieldPractice!.golden!.spent = true;
-  const cue = seal || shell ? "" : phasedThunder(b) ? thunderPhaseContact(b, move, p.correct) : p.correct ? "" : [
+  const cue = seal || shell ? "" : phasedThunder(b) ? thunderPhaseContact(b, move, p.correct) : p.correct ? "" : residualBolt(b)?.miss ?? [
     "你在云根仍往台心收拢时出手，正撞上尚未散开的雷光。",
     "护光拢住了身前，分出的雷枝却从两侧合回，擦过台边。",
     "你还在辨台边的余光，主雷已经直落身前。",

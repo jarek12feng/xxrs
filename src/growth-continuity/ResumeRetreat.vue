@@ -43,7 +43,7 @@ const exit = computed(() => {
 <template>
   <div class="resume-retreat">
     <p v-if="next.plan">
-      出关年龄约 {{ formatLifeMonths(next.plan.exitAge) }}，余寿 {{ formatLifeMonths(next.plan.remainingAtExit) }}。{{
+      若再修 {{ formatLifeMonths(next.plan.batchMonths) }}，届时约 {{ formatLifeMonths(next.plan.exitAge).replace("年","岁") }}，余寿 {{ formatLifeMonths(next.plan.remainingAtExit) }}。{{
         next.reason
       }}。
     </p>

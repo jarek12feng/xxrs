@@ -38,6 +38,7 @@ export function swordExchange(
   if (gameArtError(context, move, art)) return null;
   const round = executeBattleAction(d, s.herbs, { turnLimit: 6, resolution: "journey" }, () =>
     tacticalPreview(s, {
+      counterplay: { foe: "spar", realm: s.realm, fixedUnits:true },
       battle: d,
       power,
       encounter,

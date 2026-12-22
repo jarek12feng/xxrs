@@ -70,7 +70,7 @@ const resource = computed(() => props.game.realm === 3 ? "婴元" : "修为");
         <template v-else>筹资布阵余寿不足。</template>
       </p>
       <p v-if="watchLeft!==undefined && (horizon?.array?.total ?? quote.full.batchMonths + quote.work) > watchLeft" class="life-warning">
-        {{ watchNotice(game) }} {{ horizon?.array ? "筹资布阵修至 " + quote.full.target + " 共需 " + formatLifeMonths(horizon.array.total) : "整段布阵连同筹资" }}，接应会到期。
+        <template v-if="!compact">{{ watchNotice(game) }} </template>{{ horizon?.array ? "筹资布阵修至 " + quote.full.target + " 共需 " + formatLifeMonths(horizon.array.total) : "整段布阵连同筹资" }}，旧闸接应会到期。
       </p>
       <p v-if="quote.deficit">
         布满 {{ formatLifeMonths(quote.full.batchMonths) }} 还缺 {{ formatStones(quote.deficit) }} 灵石，按{{ workName(game.realm) }}计需 {{ formatLifeMonths(quote.work) }}。
