@@ -1,3 +1,4 @@
+import { settleFieldPrize } from "../field-signs/field-prize";
 import { isQiChoice, offerAt, commitChoice, interruption, secureFind } from "../turning-point/encounter";
 import { isSealUse, sealError, sealPrice, openSeal } from "../turning-point/borrow";
 import { rememberWin } from "../field-signs/shadow-record";
@@ -321,7 +322,7 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
     useHerbs: !art && (intercepted || tactic?.reserveHerbs) ? false : undefined,
     art: art && context ? {id:art,context} : undefined,
     encounter: { ...e, responses, coreOpen: beat?.coreOpen },
-    counterplay: { foe: e.kind === "妖兽" ? "beast" : e.kind === "傀儡" ? "array" : "human", realm: s.realm },
+    counterplay: { exposedArray: !art && !q.trial && q.node === 3, foe: e.kind === "妖兽" ? "beast" : e.kind === "傀儡" ? "array" : "human", realm: s.realm },
     battle: q.duel,
     effect: q.duel.effect,
     arrayCore: e.kind === "傀儡",
@@ -508,6 +509,7 @@ export function runQiJourney(
         }
         s.stones += q.gates ? 16 : 12;
         q.last += secureFind(s, d.choice);
+        q.last = settleFieldPrize(input, s, "correct" in p && p.correct === true) + q.last;
         q.last += "可携材料回山炼化。";
         q.last += grantMarginReward(s, d, marginMax, 16);
       }

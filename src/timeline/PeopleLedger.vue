@@ -39,12 +39,19 @@ const current = computed(
       <article v-if="current" aria-live="polite">
         <strong>{{ current.name }} · {{ current.status }}</strong>
         <p>{{ current.trace }}</p>
+        <section v-if="current.cultivation" class="records">
+          <b>修行录 · {{current.cultivation.label}}</b>
+          <p v-for="line in current.cultivation.history" :key="line">{{line}}</p>
+        </section>
       </article>
       <p v-else>渡口的纸还空着。</p>
     </template>
   </details>
 </template>
 <style scoped>
+.records {margin-top:.7em;border-top:1px solid #b49d605e;padding-top:.65em;line-height:1.65}
+.records b {color:#fad899}
+.records p {margin:.25em 0}
 .yearbook {
   margin: 4px 0 10px;
   padding: 8px 10px;

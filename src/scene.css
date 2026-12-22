@@ -41,7 +41,7 @@
   width: 80px;
   height: 104px;
 }
-.mist-panel button[aria-pressed="true"] {
+.mist-panel .adventure-actions button[aria-pressed="true"] {
   border-color: #607650;
   background: #e3eadb;
   opacity: 1;

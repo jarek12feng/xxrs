@@ -1,3 +1,4 @@
+import { earnedName } from "../techniques/earned";
 import { canOpen, isOpening, openings, resolvePlan, type Opening, type Plan } from "./tactics";
 import { ventureTerms } from "./wonders";
 import {
@@ -236,6 +237,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     tactic?.name,
     high && ascendantTrigger(high, r.previous, move) ? ascendants[high].art : "",
     tide ? "丹火回潮 · 破招" : hit ? "破招" : protectedMiss ? "失手 · 潮衣碎裂" : "未破来招",
+    earnedName(result.exchange.note),
     "削势 " + result.damage,
     "承伤 " + result.incoming,
     result.healing ? "回气 " + result.healing : "",
@@ -250,7 +252,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     plan: tactic?.plan,
     opener,
     burst: !!tactic && "burst" in tactic,
-    release: r.plan === "charged" && move === "strike" ? tactic?.name ?? "" : "",
+    release: earnedName(result.exchange.note) ?? (r.plan === "charged" && move === "strike" ? tactic?.name ?? "" : ""),
     tideWard: r.tideWard && hit,
     art,
     battle: result.battle,

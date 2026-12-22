@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {luPresent} from "./timeline/cultivators";
 import { computed } from "vue";
 import {
   opponents,
@@ -25,7 +26,7 @@ const details = computed(() => challengeDetails(props.game, props.place));
       上次未过阵。判定 {{ encounter.lastRoll }}/100，当时把握 {{ encounter.lastChance }}%。你记得退路，养好伤还可以再来。
     </p>
     <p v-if="encounter.aid !== 'none'">
-      {{ encounter.aid === 'mentor' ? '执事守住阵外，替你压住乱流。' : '陆迟将归绳在腕上绕了两圈。“你先走，我在这头接你。”' }}
+      {{ encounter.aid === 'mentor' ? '执事守住阵外，替你压住乱流。' : !luPresent(game)?'你依着陆家留下的剑式，在阵脚系牢了归绳。':'陆迟将归绳在腕上绕了两圈。“你先走，我在这头接你。”' }}
       护持已计入把握（+20%）。
     </p>
     <div class="crossings">
@@ -46,13 +47,13 @@ const details = computed(() => challengeDetails(props.game, props.place));
       <p>闯阵把握最低 5%，最高 100%。</p>
     </details>
     <details v-if="encounter.aid === 'none'" class="aid-options">
-      <summary>找人护阵 · 可邀一人</summary>
+      <summary>{{luPresent(game)?"找人护阵 · 可邀一人":"护阵之法 · 择一"}}</summary>
       <div class="crossings">
         <button :disabled="locked || !!aidError(game, place, 'mentor')" @click="emit('act', {type:'aid',place,helper:'mentor'})">
           请执事护持<small>{{ aidError(game, place, 'mentor') || '替你稳住阵脚 · 把握 +20%' }}</small>
         </button>
         <button :disabled="locked || !!aidError(game, place, 'luchi')" @click="emit('act', {type:'aid',place,helper:'luchi'})">
-          与陆迟商定护阵<small>{{ aidError(game, place, 'luchi') || '替你守住归绳 · 把握 +20%' }}</small>
+          {{luPresent(game)?'与陆迟商定护阵':'照陆家剑谱护阵'}}<small>{{ aidError(game, place, 'luchi') || (luPresent(game)?'替你守住归绳 · 把握 +20%':'按旧剑式系归绳 · 把握 +20%') }}</small>
         </button>
       </div>
     </details>

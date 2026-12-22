@@ -1,4 +1,6 @@
-import { firstRosterEnds } from "../timeline/first-roster";
+import {authority,holds} from "../sect-return/records";
+import { dutyMentor } from "./mentors";
+import { standing } from "./standing";
 import { pactEarnedTrust } from "../secret-pact/rules";
 import { handedBackOffice, playerSalutation, recognitionGreeting } from './greeting';
 import { recentDutyResponse } from './duty-response';
@@ -49,21 +51,26 @@ export function recognitionView(s: State) {
         ? "山下仍走旧日的药路。若想故地重游，可随车队走上一程。"
         : "山门请你主持阵务。旧日的行牌和师承仍记在册，不必先领职。";
   }
-  const successor = s.journey.branch !== 'none' && s.month >= firstRosterEnds;
+  if (s.social.gender==="male"&&s.realm>=2&&s.nascentJourney.ending.outcome==="none") {
+    const lead = s.realm===3 && s.nascentJourney.growth.cultivation>=600 && !holds(s,"judgeInk")&&!holds(s,"cutInk");
+    if(lead) next = "回听松山问剑台，分念循钉，追查盗印的幕后主使。";
+    else if(authority(s).command) next = "山门印信已交到你手里。可回听松山问剑台查看调令。";
+  }
+  const { successor, speaker } = dutyMentor(s);
   const dan = s.journey.branch === 'dan';
-  const speaker = successor ? (dan ? '掌药人' : '守门弟子') : s.journey.branch === 'dan' ? '温蘅' : s.journey.branch === 'jian' ? '季衡' : '药队管事';
   const handedBack = handedBackOffice(s);
   if (handedBack && s.realm === 0) next = "行牌已交还，过去的交差仍记在册。再领行牌后可继续护送。";
   const recent = recentDutyResponse(s);
-  const address = s.realm >= 2 ? "前辈" : "道友";
+  const address = s.social.gender==="male" ? standing(s).address : s.realm >= 2 ? "前辈" : "道友";
   const speech = !successor ? recognitionGreeting(s, recent, handedBack)
     : handedBack ? `行牌已收妥。${address}且安心修行。`
     : recent ? `上回那趟没结清，簿上留着空。${address}还要再看一回么？`
-    : dan ? `${address}，温师傅的针样还在匣里。您瞧，沿着这根青线，我们又添了三种走针的法子。`
+    : dan ? `${address}，温执事的针样还在匣里。您瞧，沿着这根青线，我们又添了三种走针的法子。`
     : `${address}，第二根柱上那盏灯，我们一直照季教习的老规矩挂着。头一根得空出来，好让后队回身。`;
   const quote = `${speaker}：“${speech}”`;
   return {
     title,
+    status: s.social.gender==="male" ? standing(s).status : "",
     next,
     quote,
     speaker,
@@ -112,6 +119,7 @@ export function advancementChanges(before: State, after: State) {
     return [];
   const meeting = after.realm === 2 && after.conclave.stage === 1 ? seaSchedule(after)[0] : undefined;
   const waiting = meeting && meeting.month > after.month;
+  const returning = after.social.gender === "male";
   const goldenMiddleUse = waiting
     ? `丹元凝炼已成。距会谷开场还有 ${formatLifeMonths(meeting.month - after.month)}，可在临海静修处边修行边候会。`
     : "丹元凝炼已成，可赴诸宗会争取归潮入境资格。";
@@ -122,11 +130,12 @@ export function advancementChanges(before: State, after: State) {
         ? "最后一念已归身。可以亲手立碑，再去看两岸的人怎样接手。"
         : after.nascentJourney.growth.cultivation >= 1200
         ? "如今能定住一小片空间。回试航接舟岸定住水阶，可护渡工踏过回潮。"
+        : returning ? "分念已成。回听松山循阵钉追到母印，亲擒缄山会主。青嶂关也可分念破风雪。"
         : "本体与神念可以分处两点。回青嶂关，可同时分开风雪、护住药车。")
       : after.realm >= 3
-      ? "元婴已成，旧日道途与约定仍在；出关安顿后，可亲自试用新成的神通。"
+      ? returning ? "元婴已成。安顿后从古渡乘舟回听松，三峰剑阵等你一念同镇。" : "元婴已成，旧日道途与约定仍在；出关安顿后，可亲自试用新成的神通。"
       : after.realm === 2
-      ? (before.realm < 2 ? "金丹已成，可以丹元护体越过云壁，独自前往外海。" : (after.conclave.stage === 1 ? goldenMiddleUse : after.conclave.stage === 3 ? "圆满试炼已过。可先核对续篇、试雷和闭关安排，再筹备正式叩关。" : "护神宝物与凝婴法门已融入修行，继续金丹后期道途。"))
+      ? (before.realm < 2 ? "金丹已成，可以丹元护体越过云壁，独自前往外海。" + (returning ? "听松金钟响了，先去山门看看。" : "") : (after.conclave.stage === 1 ? goldenMiddleUse : after.conclave.stage === 3 ? "圆满试炼已过。可先核对续篇、试雷和闭关安排，再筹备正式叩关。" : "护神宝物与凝婴法门已融入修行，继续金丹后期道途。"))
       : after.realm === 1 && before.realm === 0
       ? "从前须避开的旧阵，如今可亲自重返。完成青嶂归路后，师门可受录内门，散修可主持药运。"
       : !after.realm && cultivationStageIndex(after) === 1

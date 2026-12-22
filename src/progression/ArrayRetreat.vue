@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { companionHorizon } from "../timeline/retreat-years";
+import { arrayReserve } from "./array-reserve";
 import { workName } from "../realm-work";
 import { computed, nextTick, ref, watch } from "vue";
 import { spiritArray } from "./spirit-array";
@@ -44,16 +46,21 @@ async function toggle(event: Event) {
 // player's departure deadline or the last living month.
 const work = computed(() => Math.min(props.game.realm >= 2 ? maxFundraisingMonths : 12, quote.value.work, (props.maximum ?? Infinity) - 1,
   props.game.limit - props.game.age - 2));
-const confirming = ref(false);
-watch([() => props.game, () => props.pace, () => props.target, () => props.maximum, expanded], () => { confirming.value = false; });
-function fund() {
-  if (work.value > 12 && !confirming.value) { confirming.value = true; return; }
-  confirming.value = false;
-  emit("act", {type:"advance", activity:"work", months:work.value});
+const reserve = computed(() => !props.compact && props.pace === "long" && !workError.value
+  ? arrayReserve(props.game, quote.value, props.maximum) : undefined);
+const confirming = ref<"one" | "two">();
+watch([() => props.game, () => props.pace, () => props.target, () => props.maximum, expanded], () => { confirming.value = undefined; });
+function fund(choice: "one" | "two") {
+  const months = choice === "two" ? reserve.value?.work : work.value;
+  if (!months || props.busy || workError.value) return;
+  if ((choice === "two" || months > 12) && confirming.value !== choice) { confirming.value = choice; return; }
+  confirming.value = undefined;
+  emit("act", {type:"advance", activity:"work", months});
 }
 const watchLeft = computed(() => remainingWatch(props.game));
 const workError = computed(() => actionError(props.game, "work"));
 const resource = computed(() => props.game.realm === 3 ? "婴元" : "修为");
+const oldFriend = computed(() => !props.compact && companionHorizon(props.game, reserve.value ? reserve.value.work + reserve.value.months : quote.value.work + quote.value.full.batchMonths));
 </script>
 
 <template>
@@ -72,16 +79,25 @@ const resource = computed(() => props.game.realm === 3 ? "婴元" : "修为");
       <p v-if="watchLeft!==undefined && (horizon?.array?.total ?? quote.full.batchMonths + quote.work) > watchLeft" class="life-warning">
         <template v-if="!compact">{{ watchNotice(game) }} </template>{{ horizon?.array ? "筹资布阵修至 " + quote.full.target + " 共需 " + formatLifeMonths(horizon.array.total) : "整段布阵连同筹资" }}，旧闸接应会到期。
       </p>
+      <p v-if="oldFriend" class="life-warning">{{ oldFriend }}</p>
+      <p v-if="reserve" class="reserve">
+        <button type="button" :disabled="busy" @click="fund('two')">{{ confirming === 'two' ? '确认' : '预筹两关' }} · {{ workName(game.realm) }} {{ formatLifeMonths(reserve.work) }}</button>
+        按现价足供 {{ formatLifeMonths(reserve.months) }} 阵费，余 {{ formatStones(reserve.balance) }} 灵石。两次入关各自决定。
+        <template v-if="confirming === 'two'">
+          只结算{{ workName(game.realm) }}，届时余寿 {{ formatLifeMonths(game.limit-game.age-reserve.work) }}，机缘照常计时。
+          <button type="button" @click="confirming=undefined">暂缓</button>
+        </template>
+      </p>
       <p v-if="quote.deficit">
         布满 {{ formatLifeMonths(quote.full.batchMonths) }} 还缺 {{ formatStones(quote.deficit) }} 灵石，按{{ workName(game.realm) }}计需 {{ formatLifeMonths(quote.work) }}。
         <span v-if="workError" class="life-warning">{{ workError }}</span>
         <button v-if="!workError && work > 0" type="button" class="secondary array-work" :disabled="busy"
-          @click="fund">
-          {{ confirming ? '确认' : '先' }}{{ workName(game.realm) }} {{ formatLifeMonths(work) }} · 每月 {{ formatStones(quote.wage) }} 灵石
+          @click="fund('one')">
+          {{ confirming === 'one' ? '确认' : '先' }}{{ workName(game.realm) }} {{ formatLifeMonths(work) }} · 每月 {{ formatStones(quote.wage) }} 灵石
         </button>
-        <template v-if="confirming">
+        <template v-if="confirming === 'one'">
           {{ workName(game.realm) }}后余寿 {{ formatLifeMonths(game.limit-game.age-work) }}，机缘照常计时，阵费另付。
-          <button type="button" @click="confirming=false">暂缓</button>
+          <button type="button" @click="confirming=undefined">暂缓</button>
         </template>
       </p>
       <template v-if="quote.plan.batchMonths">

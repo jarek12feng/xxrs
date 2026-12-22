@@ -1,3 +1,4 @@
+import { luPresent,yuArchive } from "./timeline/cultivators";
 import { companionReply } from "./companion-replies";
 import {chartNight} from "./ties/record";
 import { techniqueHint } from "./techniques/catalog";
@@ -262,13 +263,13 @@ export function enrichReceipt(
     unlocked(a.mist.garden, b.mist.garden, "获得引灯叶 · 药圃证言已记录");
     unlocked(a.mist.station, b.mist.station, "掌握归阵节拍 · 废驿证据已记录");
     unlocked(a.mist.lamp, b.mist.lamp, "获得探灵灯 · 可照见旧山祠隐藏灵痕");
-    unlocked(a.mist.settled, b.mist.settled, "归来的故事已与故人分享");
+    unlocked(a.mist.settled, b.mist.settled, !luPresent(after)||yuArchive(after)?"护送名单已交陆家掌簿人":"归来的故事已与故人分享");
     unlocked(a.mist.revisited, b.mist.revisited, "归灯已点亮 · 雾海来信完成");
     if (a.mist.partner !== b.mist.partner)
       unlocks.push(
         b.mist.partner === "solo"
           ? "独行约定已记下"
-          : `同行约定 · ${b.mist.partner === "luchi" ? "陆迟" : companion(after)?.name}`,
+          : b.mist.partner==="luchi"&&!luPresent(after)?"旧簿入阵 · 归绳与根脉图": `同行约定 · ${b.mist.partner === "luchi" ? "陆迟" : companion(after)?.name}`,
       );
     const from = sceneLocation(before, intent.type),
       to = sceneLocation(after, intent.type);

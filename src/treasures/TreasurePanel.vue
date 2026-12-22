@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {vaultNote,vaultPrize} from "../sect-return/reward";
 import { loadoutPreview } from "../feedback/loadout-preview";
 import { activeCombatScale } from "../combat";
 import { formatStones } from "../economy";
@@ -7,6 +8,8 @@ import {
   auxiliaryTurnDescription,
   equipmentCategoryLabel,
   equipmentControl,
+  artifactIds as artifacts,
+  artifactPairs,
   controlCosts,
   controlDescription,
   focusedControlDescription,
@@ -27,7 +30,7 @@ const props = defineProps<{ game: State; busy: boolean; inBag?: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const unit = computed(() => activeCombatScale(props.game));
 const control = computed(() => equipmentControl(props.game));
-const artifacts = ["tideSeal", "spiritPearl", "tideBlade"] as const;
+const pairs = computed(() => artifactPairs(props.game));
 const chosen = ref<EquipmentId>();
 const entries = computed(() => [
   ...(props.game.realm >= 2 ? artifacts : []), ...treasureIds,
@@ -68,7 +71,7 @@ function act(action: TreasureAction) {
     <div class="control-line">
       <span v-if="!inBag">灵石 {{ formatStones(game.stones) }}</span>
       <strong>{{ controlDescription(game) }}</strong>
-      <span>余量 {{ control.remaining }}</span>
+      <span>余量 {{ control.remaining }}<template v-if="game.realm >= 2"> · 法宝出战 {{ game.treasures.artifacts.length }} / 2</template></span>
     </div>
     <div class="capacity-track" aria-hidden="true"><i :style="{width: control.used / control.capacity * 100 + '%'}" /></div>
     <div class="collection-layout">
@@ -100,8 +103,16 @@ function act(action: TreasureAction) {
         <details><summary>器物品阶 · 灵器 → 法宝 → 灵宝 → 通天灵宝</summary>
           <p>精炼提升同一件器物的威力，品阶不变。主器、辅器与法宝须出战才生效，结契灵器随招式响应。</p>
         </details>
+        <details v-if="game.realm >= 2">
+          <summary>双法宝搭配 · 神识 {{ game.sense }}</summary>
+          <p>保留当前主器和辅器，换上以下两件所需的总容量。只算容量，法宝仍须取得并温养。每合只能主动出一招。</p>
+          <p v-for="pair in pairs" :key="pair.name">{{ pair.name }} · {{ pair.required }} / {{ control.capacity }} · {{
+            pair.excess ? '超出上限，须腾出至少 ' + pair.excess + ' 点' : pair.shortfall ? '还差 ' + pair.shortfall + ' 点' : '容量足够'
+          }}</p>
+          <p>灵器另可结契一件，灵宝与通天灵宝共用一个出战位。这两项不占御器容量。</p>
+        </details>
         <details><summary>御器容量与单器专精</summary>
-          <p>容量随神识每 3 点增加 1，最高 22。器物入袋后需自行出战。有效神识达到 18 后，仅驾驭一件器物可{{ focusedControlDescription(game) }}。多器共享一回合行动。</p>
+          <p>初始容量 4，神识每 3 点增加 1，最高 22。器物入袋后需自行出战。有效神识达到 18 后，仅驾驭一件器物可{{ focusedControlDescription(game) }}。多器共享一回合行动。</p>
         </details>
         <AuctionNotices :game="game" />
         <details v-if="game.treasures.last"><summary>回看上次器物操作</summary><p>{{ game.treasures.last }}</p></details>
@@ -111,6 +122,7 @@ function act(action: TreasureAction) {
           <article v-for="id in artifacts" :key="id" v-show="selected?.id === id">
             <ItemArt :id="id" :size="58" />
             <h4>{{ getEquipment(id).name }}</h4>
+            <p v-if="vaultPrize(game)?.tool===id">{{vaultNote(game)}}</p>
             <p>
               法宝 · 占用容量 {{ controlCosts[id] }} · 器物原值（境界加成前）伤害 +{{
                 getEquipment(id).damage * unit

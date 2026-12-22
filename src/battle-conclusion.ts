@@ -1,3 +1,5 @@
+import { luPresent } from "./timeline/cultivators";
+import { atStake } from "./field-signs/field-prize";
 import { swordPursuit } from "./foundation-journey/sword-pursuit";
 import { conclaveSetback } from "./conclave/setback";
 import { conclaveContact } from "./conclave/battle-feedback";
@@ -25,7 +27,7 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
         body: `${win ? `你闯过了${opponent}的阻拦` : `${opponent}逼你退回阵外`}，判定 ${result.lastRoll}/100，当时把握 ${result.lastChance}%。`,
         next: !win ? '先养伤或请人护阵，备妥后可再闯。' : intent.place === 'peak'
           ? '循石壁刻痕抄下通往孤灯的航线。'
-          : result.aid === 'luchi' ? '陪陆迟把亲笔信送回陆家。' : '把守灯人托付的亲笔信送回陆家。',
+          : luPresent(after) && result.aid === 'luchi' ? '陪陆迟把亲笔信送回陆家。' : '把守灯人托付的亲笔信送回陆家。',
       };
     }
   }
@@ -183,7 +185,7 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
         ? ("neutral" as const)
         : ("success" as const),
     body: springLead ? `${springLead}本场交锋：${current.last}` : current.last,
-    unlock: preparation?.unlock,
+    unlock: preparation?.unlock ?? (springLead && atStake(before) ? current.last.split("。",1)[0]+"。" : undefined),
     next: fieldNext ?? (gathered ? '水脉与药性已亲手试过，下一程可准备凝元内府。' : previous.id === 'rescue' ? (after.adventure.step === 'home' ? '药工已经脱险，接下来决定祠边成株的去留，再一起回山。' : '线索与准备保留。可再试稳阵，或沿原路回药庐调整办法。') : after.status === 'dead'
       ? "此段旅程已结束。可读取此前存档，或另起一段独立旅程。"
       : lost

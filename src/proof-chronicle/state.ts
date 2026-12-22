@@ -1,3 +1,4 @@
+import {validHall} from "../sect-return/records";
 import type { State } from '../world';
 import { chronicleFacts, type Fact } from './content';
 import { reflectionMoments } from './reflection-lines';
@@ -28,6 +29,19 @@ export function validChronicle(record: unknown, s: State): record is ProofChroni
         ![0, 1, 2, 3].includes(entry.realm) || entry.realm < (entries[i - 1]?.realm ?? 0) || entry.realm > s.realm) return false;
     seen.add(entry.fact);
   }
+  if(!validHall(s,entries))return false;
+  const crowns = entries.filter(e=>["crownBlade","crownWard","crownSense"].includes(e.fact));
+  if (crowns.length && (s.version < 132 || crowns.length > 1 || crowns[0]!.realm !== 2 || !s.conclave?.tournament?.championEdition)) return false;
+  const debts = entries.filter(e=>e.fact==="bloodEdge" || e.fact==="bloodInk");
+  if(debts.length && (s.version < 132 || debts.length>1 || debts[0]!.realm!==2 || s.social.gender!=="male" || !s.outerSea?.met)) return false;
+  const seals = entries.filter(e => ["sealEdge", "sealTrace", "sealHeart"].includes(e.fact));
+  if (seals.length && (s.version < 132 || s.social.gender !== "male" || s.secretPact?.trial !== "complete" ||
+      seals.length > 2 || seals[0]!.fact === "sealHeart" || seals[0]!.realm < 2 ||
+      (seals[1] && (seals[1].fact !== "sealHeart" || seals[1].realm !== 3)))) return false;
+  const pear = entries.filter(e => e.fact === "pearKnot" || e.fact === "pearBook");
+  if (pear.length && (s.version < 132 || pear.length !== 1 || pear[0]!.realm !== 3 ||
+      pear[0]!.month < 1200 || s.social.gender !== "male" ||
+      !entries.some(e => e.fact === "pouch" && e.month <= pear[0]!.month))) return false;
   const exclusive = (group: Fact[]) => group.filter(fact => seen.has(fact)).length <= 1;
   if (!exclusive(['leaveHome', 'returnHome']) || !exclusive(['shelter', 'witness', 'keeping']) ||
       !exclusive(['shareCharts', 'sealCharts']) || !exclusive(['suSupplied', 'suAlone']) || !exclusive(['stay', 'teach', 'ascend'])) return false;

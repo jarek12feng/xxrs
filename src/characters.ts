@@ -1,3 +1,4 @@
+import { luPresent } from "./timeline/cultivators";
 import type { State } from "./chapter";
 import { firstRosterEnds } from "./timeline/first-roster";
 
@@ -80,9 +81,9 @@ export function luchiView(
   const delivered = s.journey?.maps.sea === 3;
   const post = s.nascentJourney?.people;
   const deadline = post?.postDeliveredAt === undefined ? undefined : post.postDeliveredAt + 12;
-  const old = !kind && s.month >= firstRosterEnds && (!together || m?.settled);
+  const old = !kind && s.month >= firstRosterEnds && (!luPresent(s) || !together || m?.settled);
   if (old && (firstPlace || s.story.stage !== "unmet" || delivered)) {
-    const present = deadline !== undefined && s.month <= deadline;
+    const present = luPresent(s) && deadline !== undefined && s.month <= deadline;
     return {
       portrait: "/characters/luchi-" + portrait + ".png",
       scene,

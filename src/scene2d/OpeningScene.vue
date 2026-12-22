@@ -13,6 +13,8 @@ import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
 import { useReplyGate } from '../presentation/dialogue/use-spoken-dialogue';
 import DialoguePanel from '../presentation/dialogue/DialoguePanel.vue';
 import PanelFoldButton from "../presentation/PanelFoldButton.vue";
+import ShrineThreshold from "../opening-combat/ShrineThreshold.vue";
+import { rescueBeat, rescueAccents } from "./rescue-beats";
 import RescueCombat from "../opening-combat/RescueCombat.vue";
 import { useBattleSettlement } from './combat/battle-settlement';
 import { useRescueBattleField } from "../opening-combat/battle-presentation";
@@ -150,6 +152,12 @@ const firstMeetingLines = computed(() => props.game.adventure.result === ferryRe
 const notesOpen = ref(false);
 const walking = ref(false);
 const performance = ref("");
+const rescueStep = computed(() => rescueBeat(props.game.adventure.method, performance.value));
+watch(rescueStep, step => {
+  const method = props.game.adventure.method;
+  if (step === 1 && method !== "none") emit("sound", rescueAccents[method]);
+  if (step === 2) emit("sound", "rescue-clear");
+});
 const leafCue = computed(() => scene.value.key === "ferry" ? quaySounds[performance.value] : undefined);
 watch(leafCue, (cue, prior) => {
   if (prior) emit("stopSound", prior);
@@ -597,13 +605,15 @@ function act(action: AdventureAction) {
         draggable="false"
       />
       <div class="stage-shade" aria-hidden="true"></div>
+      <ShrineThreshold v-if="!rescueVisible && scene.key === 'shrine' && (visibleAdventure.step === 'shrine' || rescueStep === 0 || rescueStep === 1)"
+        :field-step="rescueStep" :method="visibleAdventure.method" tell="guard" :remaining="1" :maximum="1" />
       <PassingSword v-if="swordPassed && !liftingPouch && scene.key==='ferry'"
         @start="emit('sound', 'sword-passing')" @gaze="followSword" @finish="finishSword" />
       <FerryExchange v-if="scene.key === 'ferry'" :phase="ferryPhase" :manual="manualExchange" @advance="continueExchange" />
       <FieldSign v-if="!rescueVisible && !notesOpen && !performance && !arriving && ferryPhase === 'landed'" scene="opening" :game="game" :busy="locked"
         @inspect="selected=''; stage?.skipWalk?.()" @act="emit('act',$event)" />
       <component :is="scene.key === 'forest' ? ForestClueLayer : 'div'" :style="scene.key === 'forest' ? undefined : { display: 'contents' }">
-        <template v-for="o in rescueVisible ? [] : scene.objects" :key="o.id">
+        <template v-for="o in rescueVisible || rescueStep >= 0 ? [] : scene.objects" :key="o.id">
           <ArrivalPouch
             v-if="o.id === 'origin'"
             :landed="pouchOnLanding"
@@ -642,7 +652,7 @@ function act(action: AdventureAction) {
             :aria-pressed="selected === o.id"
             @click="select(o.id)"
           >
-            <WoodenArrow v-if="o.kind === 'exit'" signpost />
+            <WoodenArrow v-if="o.kind === 'exit' && scene.key !== 'shrine'" signpost />
             <span>{{ o.name }}</span>
           </button>
         </template>
@@ -658,7 +668,7 @@ function act(action: AdventureAction) {
     <div v-else-if="performance" class="performance-caption" role="status"><span>{{performance}}</span><button @click="stage?.skipPerformance?.()">跳过演出</button></div>
     <header v-if="!rescueVisible" class="scene-heading">
       <span v-if="!arriving">听松山</span>
-      <h2>{{ scene.title }}</h2>
+      <h2>{{ rescueStep >= 0 ? "废弃山祠" : scene.title }}</h2>
       <p v-if="arriving && !target && !swordPassed" :key="arrivalPhase" class="arrival-lead" role="status">
         <template v-if="pouchOnLanding">雨水沿着石缝漫来，<br>快浸到脚边的<strong>药包</strong>了。</template>
         <template v-else-if="firstBreath"> {{ craft?.sensed ?? "第三息，指尖一凉。灵草就在包角。" }}<br>你抬起头，<strong>望向山门</strong>。</template>
@@ -976,7 +986,7 @@ function act(action: AdventureAction) {
 }
 .scene-objective p, .stage-interaction .observation, .object-actions small { text-wrap: pretty; }
 .opening-stage .scene-object[data-object="gate"] > span:last-child {
-  top: 34%;
+  top: 6%;
   pointer-events: none;
 }
 .scene-objective .shrine-result {

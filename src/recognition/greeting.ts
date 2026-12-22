@@ -84,17 +84,18 @@ export function recognitionGreeting(s: State, recent = recentDutyResponse(s), re
 /** The returning disciple speaks first. Their cultivation never cancels a teacher's seniority. */
 export function playerSalutation(s: State, recent = recentDutyResponse(s), returned = handedBackOffice(s)): string {
   const branch = s.journey.branch;
+  if (recent && branch === "none") return "管事，上回那趟没办成。我再核一遍路簿。";
   if (recent) return branch === "dan"
     ? "我……上回的差事没办成。您能陪我再从头理一遍么？"
-    : "季师傅，上回那趟没办成。弟子想再试一回，劳您看着点儿。";
+    : "师父，上回那趟没办成。弟子想再试一回，劳您看着点儿。";
   if (returned) {
     if (branch === "dan") return "我要闭关一阵子，行牌先还给您。等我出关了，再回来帮您看炉子。";
-    if (branch === "jian") return "季师傅，行牌先交还给您。等我回来，还想跟您走一趟山路。";
+    if (branch === "jian") return "师父，行牌先交还给您。等我回来，还想跟您走一趟山路。";
     return "管事，行牌您收好。这阵子我领不了队了，有劳您另找人接手。";
   }
   if (s.realm < 2 && s.recognition.deeds.some(d => d.affiliation === branch)) {
     if (branch === "dan") return "药都交齐了。您瞧瞧，弟子这回护得还成么？";
-    if (branch === "jian") return "季师傅，人都回来了。您看，下趟要不要在山口多留个人接应？";
+    if (branch === "jian") return "师父，人都回来了。您看，下趟要不要在山口多留个人接应？";
     return "管事，这趟大伙儿都辛苦了。还有热茶么？给押尾的也留一壶吧。";
   }
   if (branch === "none") {
@@ -105,13 +106,13 @@ export function playerSalutation(s: State, recent = recentDutyResponse(s), retur
       : "见过管事。在下初来乍到，山里的规矩还得劳您指点。";
   }
   if (branch === "dan") {
-    if (s.realm === 3) return "您还记得我头一回学调息么？这趟结婴，倒又想起您当年教我的法子了。";
-    if (s.realm === 2) return "我结丹了！还没进门就想告诉您。来，您再替我搭一回脉吧。";
-    if (s.realm === 1) return "弟子回来了。您瞧，我现在运气，手腕一点儿也不抖了。";
-    return "弟子来给您搭把手。今儿从哪一味药学起？";
+    if (s.realm === 3) return "师父，您还记得我头一回学调息么？这趟结婴，倒又想起您当年教我的法子了。";
+    if (s.realm === 2) return "师父，我结丹了！还没进门就想告诉您。来，您再替我搭一回脉吧。";
+    if (s.realm === 1) return "师父，弟子回来了。您瞧，我现在运气，手腕一点儿也不抖了。";
+    return "师父，弟子来给您搭把手。今儿从哪一味药学起？";
   }
-  if (s.realm === 3) return "季师傅，弟子回来了。您当年教我守住队尾的法子，放在水上想来也管用。";
-  if (s.realm === 2) return "季师傅，我回来了。站惯了队尾，一进院门，脚下还往老地方走。";
-  if (s.realm === 1) return "季师傅，弟子筑基了。您再瞧瞧我的步子，还有哪儿不稳？";
-  return "季师傅，劳您看看弟子的步子，是不是迈得急了些？";
+  if (s.realm === 3) return "师父，弟子回来了。您当年教我守住队尾的法子，放在水上想来也管用。";
+  if (s.realm === 2) return "师父，我回来了。站惯了队尾，一进院门，脚下还往老地方走。";
+  if (s.realm === 1) return "师父，弟子筑基了。您再瞧瞧我的步子，还有哪儿不稳？";
+  return "师父，劳您看看弟子的步子，是不是迈得急了些？";
 }

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import {lifeAt,lives} from "../timeline/cultivators";
+import {inkYears} from "../timeline/ink-years";
+import FalseLetter from "./FalseLetter.vue";
+import { bloodRecord } from "./false-letter";
 import { actorAppearance, heroArt } from "../presentation/art";
 import FleetPassage from "./FleetPassage.vue";
 import { fleetAtQuay, fleetClue, fleetPassages, type TidePress } from "./fleet";
@@ -227,7 +231,7 @@ function send(action: SeaAction) {
 // The selected object is presentation state; opening it never dispatches a command.
 const selected = ref(o.value.location === "ferry" && props.entryPerson ? "friends" : "");
 useSceneScore(() => {
-  if (storyOpen.value || reunionOpen.value || o.value.duel) return;
+  if (storyOpen.value || reunionOpen.value || o.value.duel || selected.value==="blood") return;
   // The saved preparation releases the berth before the last boat crosses.
   if (fleet.frame.value || (selected.value === "path" && fleetAtQuay(props.game)))
     return { chapter: "sea", music: "grand-ocean", dialogue: false };
@@ -255,6 +259,7 @@ const scene = computed(() => field.game.value.outerSea);
 const stageKey = computed(() => `sea-${scene.value.location}-${scene.value.cleared}`);
 const seaHint = computed(() => {
   if (selected.value === "tide-survey") return "";
+  if (!selected.value && props.game.realm===2 && props.game.social.gender==="male" && o.value.location==="ferry" && o.value.met && !bloodRecord(props.game) && !o.value.duel) return (inkYears(props.game).archived?"古渡案房封着桑月的血帖。用原帖验印。":"古渡有人冒用温蘅的印信。循石栏上的血帖，查桑月的下落。") + sentences(seaGoal(props.game))[0];
   if (canReview.value && !selected.value) return "再入内府前，可到临海静修处试一招。";
   if (props.game.realm !== 2 || o.value.location !== "ferry" || o.value.duel) return seaGoal(props.game);
   if (!o.value.met) return props.game.treasures.goldenKnown
@@ -414,6 +419,7 @@ const sceneHotspots = computed(() => {
   }
   if (game.realm !== 2 || o.value.duel || o.value.location !== "ferry") return hotspots.value;
   const points: SceneHotspot[] = [...hotspots.value];
+  if (game.social.gender==="male" && o.value.met) points.push({id:"blood", label:bloodRecord(game)?"桑月的腰牌":"血染的引荐纸", x:36,y:56});
   if (o.value.met && o.value.cleared === 2) points.push({ id: "beacon", x: 32, y: 69, label: lampLabel(game) });
   if (tideKnown(game)) points.push({
     id: "tide-survey", label: agendaHere.value ? "潮隙口 · 苏婉宁" : "潮隙侧廊 · 周期退潮",
@@ -486,7 +492,8 @@ watch(sceneHotspots, (objects) => {
     @act="emit('act', $event)"
     @close="storyOpen = false"
   />
-  <LampScene v-if="selected === 'beacon' && !storyOpen && !reunionOpen && o.location === 'ferry'"
+  <FalseLetter v-if="selected==='blood' && !storyOpen && !reunionOpen && o.location==='ferry'" :game="game" :busy="busy" @close="selected=''" @act="emit('act',$event)" />
+  <LampScene v-else-if="selected === 'beacon' && !storyOpen && !reunionOpen && o.location === 'ferry'"
     :game="game" :busy="busy" @close="selected=''" @reunion="reunionOpen=true" @act="emit('act',$event)" />
   <NarrativeStage
     v-else-if="
@@ -543,6 +550,10 @@ watch(sceneHotspots, (objects) => {
         <img src="/art/nascent-journey/empty-skiff.webp" alt="" />
         <img :src="boats?.image" alt="" />
       </span>
+    </template>
+    <template #prop-blood>
+      <img class="prop-art" style="width:clamp(42px,4.5vw,76px);filter:drop-shadow(1px 4px 3px #24140d)"
+        :src="bloodRecord(game) ? '/art/items/medicine-tag.webp' : '/art/items/family-letter.webp'" alt=""/>
     </template>
     <template #prop-beacon>
       <span class="prop-art quay-light"><img src="/art/items/spirit-lantern.webp" alt=""/><img
@@ -736,8 +747,8 @@ watch(sceneHotspots, (objects) => {
       <details v-if="o.met">
         <summary>同行者与分取之约</summary>
         <p>
-          顾沧遥 · 澄渊宗金丹修士，修复古渡潮堤；叶问苓 ·
-          衡璇院金丹阵修，校勘宗门观潮阵图。
+          顾沧遥 · 澄渊宗{{ lifeAt(lives.gu,game.month).stage }}修士，修复古渡潮堤。叶问苓 ·
+          衡璇院{{ lifeAt(lives.ye,game.month).stage }}阵修，校勘宗门观潮阵图。
         </p>
         <p>
           {{

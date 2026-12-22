@@ -1,3 +1,4 @@
+import { yuArchive } from "../timeline/cultivators";
 import type { State } from "../world";
 import { yuCartMemory } from "../expedition/cart-history";
 import { characterArt } from "../presentation/art";
@@ -27,6 +28,11 @@ export function ferryKin(s: State, atQuay: boolean): SceneHotspot {
   const q = s.foundationJourney;
   const reunited = q.sister === "reunited";
   const x = q.ferry === 1 && !reunited ? 18 : 33;
+  if(yuArchive(s))return {
+    id:"ferry-kin",label:reunited?"侧院 · 郁家旧信":"郁家旧信",kind:"person",speaker:"守案药师",
+    speech:reunited?"初三报丧，初七还在行医。您看这两封信，谁也没送出去。":"您找郁家的信？尺袋里一封，侧院还有一封。您对对日子。",
+    actor:atQuay?"/art/scene-people/lizhao-apothecary-v1.webp":undefined,x,y:53,foot:{x,y:86}
+  };
   const speaker = reunited ? "郁晚舟" : "郁青";
   const memory = yuCartMemory(s);
   const speech = reunited

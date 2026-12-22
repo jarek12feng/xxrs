@@ -11,6 +11,7 @@ export const rivalImages = [
   "/art/conclave/cheng-yanzhou-v1.webp",
   "/art/conclave/ye-wenling-v1.webp",
 ];
+import { earnedName } from "../techniques/earned";
 export function goldenCombat(s: State, domain: GoldenDomain) {
   const d = domain === "sea" ? s.outerSea.duel : s.conclave.duel;
   if (!d) return null;
@@ -35,6 +36,7 @@ export function goldenCombat(s: State, domain: GoldenDomain) {
         ? undefined
         : "/art/characters/golem.webp",
     effect: d.effect,
+    ...(d.turn ? {technique: earnedName(domain==="sea" ? s.outerSea.last : s.conclave.last)} : {}),
     enemyMax: battleLimits(d, foundationPower(s).hp, foe.hp).enemy,
     playerMax: battleLimits(d,
       foundationPower(s).hp +

@@ -1,3 +1,4 @@
+import { warden,gateKeeper } from "../../timeline/council";
 import type { State } from "../../world";
 import { former, married } from "../../ties/record";
 import { heChongArt } from "../../secret-pact/practice";
@@ -276,22 +277,22 @@ export function battleLine(s: State) {
             : { speaker: "贺崇", text: "看着。还是那只手。" };
       case "furnace":
         return w.scout !== undefined
-          ? { speaker: "顾沧遥", text: "空着！那班岗是我撤的。" }
-          : { speaker: "顾沧遥", text: "桥上留条缝，让挑冰的先过。" };
+          ? { speaker: warden(s,false).name, text: "空着！那班岗是我撤的。" }
+          : { speaker: warden(s,false).name, text: "桥上留条缝，让挑冰的先过。" };
       case "valley":
-        return { speaker: "纪闻霜", text: "脚下有药苗，往我这儿打！" };
+        return { speaker: warden(s,true).name, text: "脚下有药苗，往我这儿打！" };
       case "steles":
-        return { speaker: "顾沧遥", text: "退到碑后去，捂住耳朵！" };
+        return { speaker: warden(s,false).name, text: "退到碑后去，捂住耳朵！" };
       case "trialBank":
-        return { speaker: "纪闻霜", text: "网松三尺，别把船也兜进去。" };
+        return { speaker: warden(s,true).name, text: "网松三尺，别把船也兜进去。" };
       case "gate":
-        return { speaker: "顾沧遥", text: "关闸！我来抵这一阵。" };
+        return { speaker: warden(s,false).name, text: "关闸！我来抵这一阵。" };
       case "siege":
         return w.scout !== undefined
           ? null
           : s.nascentJourney.boat.inscription
-            ? { speaker: "沈渡虚", text: "十个人扶着门，让我过来的。" }
-            : { speaker: "沈渡虚", text: "收渡钱了。" };
+            ? { speaker: gateKeeper(s), text: "十个人扶着门，让我过来的。" }
+            : { speaker: gateKeeper(s), text: "收渡钱了。" };
     }
   }
   if (t === 2 && f.field === "he") {
@@ -312,7 +313,7 @@ export function battleLine(s: State) {
   }
   if (t === 3 && f.field === "siege")
     return s.nascentJourney.boat.inscription
-      ? { speaker: "沈渡虚", text: "我回去时，那十个人，连件衣裳也没留下。" }
-      : { speaker: "沈渡虚", text: "谁把侧门的钥匙给了渡工？" };
+      ? { speaker: gateKeeper(s), text: "我回去时，那十个人，连件衣裳也没留下。" }
+      : { speaker: gateKeeper(s), text: "谁把侧门的钥匙给了渡工？" };
   return null;
 }

@@ -1,3 +1,4 @@
+import { yuArchive } from "../timeline/cultivators";
 import { estateChangedHands, inheritedDecision, nextEstate } from "./estate-shift";
 import { ferryAfterPassage, wellForms } from "./ferry-passage";
 import type { State } from "../world";
@@ -53,6 +54,7 @@ export const sideTrialResult = {
 };
 
 export function sisterNote(s: State): string {
+  if(yuArchive(s))return s.foundationJourney.sister==="reunited"?"郁家旧信与药案俱在。讣帖上写的死讯是假的。":s.foundationJourney.sister==="none"?"":"郁青留下的讣帖，可去无名渡侧院核实。";
   if (s.foundationJourney.sister === "reunited")
     return "郁青姐姐：已在无名渡与郁晚舟当面重逢。她仍在照料伤者，尚未与弟弟一同归家。";
   if (s.adventure.mist.station && s.expedition.cleared === 3)

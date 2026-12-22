@@ -4,6 +4,8 @@ import type { Move } from '../combat';
 import type { CombatBeat } from '../scene2d/combat/sequence';
 
 const props = defineProps<{
+  fieldStep?: number;
+  method?: string;
   tell: Move;
   remaining: number;
   maximum: number;
@@ -16,6 +18,7 @@ const visibleOutcome = computed(() => preparing.value ? undefined : props.outcom
 const escaped = computed(() => visibleOutcome.value === 'escaped');
 const move = computed(() => props.beat?.snapshot.effect);
 const progress = computed(() => {
+  if (props.fieldStep !== undefined) return props.fieldStep === 1 ? .87 : 0;
   const remaining = props.remaining + (preparing.value ? props.beat?.enemyLost ?? 0 : 0);
   return escaped.value ? 1 : Math.min(.76, 1 - remaining / props.maximum);
 });
@@ -39,7 +42,7 @@ const cord = computed(() => {
 </script>
 
 <template>
-  <div class="shrine-threshold" :data-current="tell" :data-visible-tell="visibleTell" :data-rescue="visibleOutcome" :data-phase="beat?.phase || 'ready'" :data-response="move">
+  <div class="shrine-threshold" :data-field="fieldStep" :data-way="method" :data-current="tell" :data-visible-tell="visibleTell" :data-rescue="visibleOutcome" :data-phase="beat?.phase || 'ready'" :data-response="move">
     <!-- Match the center-cover crop used by the opening scene backdrop. -->
     <svg class="threshold-lines" viewBox="0 0 1536 1024" preserveAspectRatio="xMidYMid slice">
       <foreignObject v-if="!escaped || beat?.phase === 'impact'" class="ward-active" x="801" y="289" width="246" height="330" aria-hidden="true">
@@ -52,6 +55,16 @@ const cord = computed(() => {
           <span v-if="beat?.phase === 'impact'" class="ward-response" :class="move" :data-answered="move === beat.incomingTell ? '' : undefined" />
         </div>
       </foreignObject>
+      <g v-if="fieldStep !== undefined" aria-hidden="true">
+        <defs><pattern id="shrine-stone" patternUnits="userSpaceOnUse" width="1536" height="1024"><image href="/scenes/shrine-relit.jpg" x="465" y="0" width="1536" height="1024"/></pattern></defs>
+        <path class="lintel" d="M794 314 H1070 L1066 422 L1040 437 L1003 421 L987 437 L962 423 L944 431 L907 416 L890 426 L868 412 L847 426 L801 418 Z" />
+        <path class="fault" d="M798 329H1064 M936 318l-22 30 14 27-28 45 M1017 325l-22 45 12 27-18 37"/>
+        <g v-if="fieldStep >= 0 && method === 'medicine'" class="stream">
+          <path v-for="i in 3" :key="i" :transform="'translate(0 '+i*9+')'" d="M605 693 Q742 702 834 584 T949 539"/>
+        </g>
+        <path v-if="fieldStep >= 0 && method === 'guide'" class="pull" :d="fieldStep ? 'M324 510 Q554 598 732 590 L777 512' : 'M324 510 Q545 676 732 590 Q820 549 889 429'"/>
+        <path v-if="fieldStep >= 0 && method === 'ward'" class="lift" d="M796 409 L823 380 L854 401 M802 420L827 397L854 414"/>
+      </g>
       <g class="bracing-guardian" role="img" :aria-label="escaped ? '守祠妖修放下撑门的肩' : '守祠妖修在右侧用肩撑住断门'">
         <image href="/art/scene2d/shrine-guardian-brace-v1.webp" x="975" y="448" width="141" height="158" />
       </g>
@@ -61,7 +74,7 @@ const cord = computed(() => {
           <image href="/art/scene2d/opening-people-v1.png" width="1254" height="1254" />
         </svg>
       </g>
-      <g aria-hidden="true">
+      <g v-if="fieldStep === undefined || fieldStep < 0" aria-hidden="true">
         <ellipse class="cord-anchor" :cx="stairAnchor.x" :cy="stairAnchor.y" rx="7" ry="4" />
         <path class="guide-cord" :d="cord" />
         <path class="cord-weave" :d="cord" />
@@ -123,8 +136,18 @@ const cord = computed(() => {
   filter:brightness(.86) drop-shadow(0 4px 4px #17170cb3);
 }
 .trapped-worker ellipse { fill:#141810; opacity:.43; filter:blur(3px); }
+.threshold-lines .lintel { fill:url(#shrine-stone) #514c40;stroke:#342d25;stroke-width:6;filter:drop-shadow(0 6px 5px #130f08); }
+.fault {stroke:#cca774;stroke-width:2}
+[data-field] .bracing-guardian {transform:translate(-71px,-35px) scale(1.13)}
+[data-field="-1"] .lintel,[data-field="-1"] .fault {animation:weight 2.9s ease-in-out infinite alternate}
+[data-way="ward"]:is([data-field="0"],[data-field="1"]) :is(.lintel,.fault){transform:translateY(-28px);transition:transform .55s}
+.stream path,.lift {stroke:#aefbef;stroke-width:5;stroke-dasharray:39 21 9 29;animation:run .85s linear infinite;filter:drop-shadow(0 0 7px #7ff)}
+.lift {stroke:#ffdf8f;stroke-dasharray:none}
+.pull {stroke:#b63825;stroke-width:6;filter:drop-shadow(0 2px 2px #2a160b);transition:d .4s}
+@keyframes weight {to{transform:translateY(12px)}}
+@keyframes run {to{stroke-dashoffset:-98}}
 @media(prefers-reduced-motion:reduce) {
   .trapped-worker, .bracing-guardian, .guide-cord, .cord-weave, .cord-fiber { transition:none; }
-  .ward-response { animation:none; }
+  .shrine-threshold * { animation:none!important; transition:none!important; }
 }
 </style>

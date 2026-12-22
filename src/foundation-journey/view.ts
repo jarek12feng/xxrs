@@ -1,3 +1,4 @@
+import { yuArchive } from "../timeline/cultivators";
 import { letterLesson, letterConsequence } from "./letter-practice";
 import { gateForms, gatePlan } from "./pass-gate";
 import { originFieldcraft } from "./fieldcraft";
@@ -210,11 +211,11 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       }
       fight("exit");
     }
-    if (q.sister === "none") add("接过讣帖，答应留意他姐姐的下落", { kind: "sister" });
+    if (q.sister === "none") add(yuArchive(s)?"接过郁家旧讣帖":"接过讣帖，答应留意他姐姐的下落", { kind: "sister" });
     if (q.sister === "promised")
-      add("陪郁青到侧院问一声", { kind: "reuniteSister" });
+      add(yuArchive(s)?"对读郁家两封旧信":"陪郁青到侧院问一声", { kind: "reuniteSister" });
     if (q.sister === "reunited" && !q.consent)
-      add("问郁晚舟愿意让谁看证言", { kind: "consent" });
+      add(yuArchive(s)?"查验郁晚舟留下的封签":"问郁晚舟愿意让谁看证言", { kind: "consent" });
     for (const [evidence, label] of [
       ["paper", "核对讣帖与邮递存根"],
       ["registry", "核对离渡申请与药债"],
@@ -357,7 +358,7 @@ export function journeyPresentation(s: State, relationship = false) {
             : "wuming-ferry";
     body = ferryScene(s);
     if (q.sister === "reunited") {
-      body +=
+      body += yuArchive(s)?"侧院药案上压着两封旧信，折角处露出半个扣字。":
         "侧院还传来捣药声。郁晚舟低头换药，郁青坐在门槛上，替她将干净的药布叠好。";
     }
   } else if (q.location === "inn") {

@@ -1,3 +1,4 @@
+import { jiTitle, wenTitle } from "../recognition/mentors";
 import type { State } from "../world";
 import { estateChangedHands } from "./estate-shift";
 import { snowHandedOver, snowPouchAge } from "./snow-reunion";
@@ -44,11 +45,11 @@ export function sideReply(s: State, side: Side) {
           return done
             ? "你来摸摸这个结。换了厚手套也能一把抓住。"
             : snowPouchAge(s) !== undefined
-              ? "好，我跟你去。温蘅留下的那道针脚，你也会缝么？"
+              ? `好，我跟你去。${wenTitle(s)}留下的那道针脚，你也会缝么？`
               : "走吧。你拿绳头，我在石头那边接着。";
         return done
           ? "我还怕留得太长呢。试过这一回，才知道您留得正好。"
-          : "好，我陪您去。她家的门牌我已经遮好了，您放心。";
+          : `${wenTitle(s)}，我陪您去。她家的门牌我已经遮好了，您放心。`;
       }
       if (outcome === "public") {
         if (later)
@@ -56,14 +57,14 @@ export function sideReply(s: State, side: Side) {
             ? "回去告诉那几个孩子，夜里来试时，记得多带盏灯。"
             : "我来带吧。先叫孩子们站到主门上，看看底下有几条路。";
         return done
-          ? "季师傅，灯就留给他们吧。头一回值夜，我也怕看漏了人。"
-          : "季师傅，两道令我都署了名。孩子们去西门时，我跟他们一道走。";
+          ? `${jiTitle(s)}，灯就留给他们吧。头一回值夜，我也怕看漏了人。`
+          : `${jiTitle(s)}，两道令我都署了名。孩子们去西门时，我跟他们一道走。`;
       }
       return done
         ? "他刚才手还在抖，冻闸倒是开得稳稳当当。"
         : later
           ? "好，我到风口去。你叫师弟别急，等我招手再放绳。"
-          : "季师傅，您在这儿看着吧。我去风口接他。";
+          : `${jiTitle(s)}，您在这儿看着吧。我去风口接他。`;
     }
   }
 }

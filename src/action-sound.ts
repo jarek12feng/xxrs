@@ -50,6 +50,27 @@ function defaultActionSound(
       return nascentJourneySound(before, after, intent.action);
     return "closure";
   }
+  if (before !== after && intent.type === "proofChronicle" && intent.action.kind === "cache") return "ring-awaken";
+  if (before !== after && intent.type === "proofChronicle" && intent.action.kind === "hall") {
+    switch (intent.action.choice) {
+      case "takeSeat": case "leadHall": return "vault-bronze";
+      case "sendGuard": case "sendSword": return "blade-pass";
+      case "cutInk": case "goldWard": return "sky-cut";
+      case "soulWard": return "old-thunder";
+      case "loseWen": return "stone-echo";
+      case "saveWen": return "ward-bell";
+      case "wenReunion": return "water-drop";
+      default: return "map-brush";
+    }
+  }
+  if (before !== after && intent.type === "proofChronicle" && intent.action.kind === "blood")
+    return intent.action.choice === "bloodEdge" ? "sky-cut" : "map-brush";
+  if (before !== after && intent.type === "proofChronicle" && intent.action.kind === "seal")
+    return intent.action.choice === "sealHeart" ? "old-thunder" : intent.action.choice === "sealEdge" ? "sky-cut" : "ward-bell";
+  if (before !== after && intent.type === "proofChronicle" && intent.action.kind === "pear")
+    return intent.action.choice === "pearBook" ? "map-brush" : "linen-knot";
+  if (before !== after && intent.type === "join") return "apothecary-bell";
+  if (before !== after && intent.type === "learning" && !before.journey.learning.book && after.journey.learning.book) return "ring-awaken";
   if (before.status === 'alive' && after.status === 'alive' && before.realm === after.realm && cultivationStageIndex(after) > cultivationStageIndex(before)) return 'upgrade';
   if (intent.type === "qiJourney" && after.social.gender === "male" &&
       before.qiJourney.narrative.motive !== after.qiJourney.narrative.motive) return "first-vow";
@@ -214,6 +235,9 @@ function defaultActionSound(
     if (intent.action === "revisit") return "handover";
   }
   if (intent.type === "qiJourney") {
+    if (before !== after && intent.action === "entry:rush") return "wet-wicker";
+    if (before !== after && intent.action === "entry:careful") return "ward-cord";
+    if (before !== after && intent.action === "entry:terms") return "map-brush";
     if (intent.action === "entry:unload" && before !== after) return "cloth-lift";
     const oldPeople = before.qiJourney.people, newPeople = after.qiJourney.people;
     if ((oldPeople.scoutReward === 'none' && newPeople.scoutReward !== 'none') ||
@@ -287,6 +311,8 @@ function defaultActionSound(
       return now.duel ? intent.action.move : "hurt";
   }
   if (intent.type === "expedition") {
+    if (!before.expedition.arrayApproach && after.expedition.arrayApproach)
+      return after.expedition.arrayApproach === "sever" ? "sword-parry" : "water-drop";
     const effect = after.expedition.effect;
     if (before.expedition.cargo === "tied" && effect !== "loss") {
       const cargo = after.expedition.cargo;

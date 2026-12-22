@@ -216,14 +216,14 @@ export function openingScene(a: Adventure, path?: State["path"], game?: State) {
         ),
         object(
           "exit",
-          a.step === "home" ? "归路上的陆迟" : a.method === "guide" ? "陆迟 · 外阶归绳" : "回药庐的路",
+          a.step === "home" ? "归路上的陆迟" : a.method === "guide" ? "陆迟 · 外阶归绳" : "陆迟 · 回药庐的路",
           20,
           66,
           a.step === "home"
             ? (witness?.friend ?? "他能走了。") + "咱们把药带下山，还是留着结籽？"
             : canRelayCord(a) ? "每响一声，门就扯一下绳头。咱们说好的暗号，你还记得么？"
             : a.method === "guide" ? "我攥着绳呢。你去瞧瞧阵门，别离得太近。"
-            : "石钉上的红绳朝里收着结，另一端沿石阶没入雾里。",
+            : "我守着退路。若要换个法子，咱们从这儿回药庐。",
           a.step === "shrine" ? ["tighten", "signal", "retreat"] : [],
           "/art/characters/luchi.webp",
         ),
@@ -273,7 +273,7 @@ export function openingScene(a: Adventure, path?: State["path"], game?: State) {
     calm: a.step === "home" || (a.step !== "shrine" && a.ready),
     objects: objects.map((o) => ({
       ...o,
-      ...((a.step === "home" || (a.step === "shrine" && a.method === "guide")) && o.id === "exit"
+      ...((a.step === "home" || a.step === "shrine") && o.id === "exit"
         ? {
             kind: "person" as const,
             detail: "",

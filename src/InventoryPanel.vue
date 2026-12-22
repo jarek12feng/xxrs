@@ -46,6 +46,7 @@ const emit = defineEmits<{
   act: [intent: Intent];
   forge: [];
   shrine: [];
+  array: [];
   breakthrough: [];
 }>();
 const initialGear = props.initialEquipment || !!props.initialRelic;
@@ -162,7 +163,7 @@ const craft = computed(() =>
     <div class="inventory-resources">
       <span><ItemArt id="stones" :size="32" /> 灵石 {{ formatStones(game.stones) }}</span>
       <span>当前灵器 · {{ game.journey.equipped ? relics[game.journey.equipped].name : "未装备" }}</span>
-      <FirstProof :auto="initialProof" :preferred="initialRelic && relics[initialRelic].name" v-if="['全部','装备','法宝'].includes(category)" :game="game" :busy="busy" />
+      <FirstProof @array="emit('array')" :auto="initialProof" :preferred="initialRelic && relics[initialRelic].name" v-if="['全部','装备','法宝'].includes(category)" :game="game" :busy="busy" />
       <button @click="emit('forge')" title="采购、委托、炼制与刻纹">前往丹药与法器准备</button>
     </div>
     <template v-if="['全部','装备','法宝'].includes(category)">
@@ -289,7 +290,7 @@ const craft = computed(() =>
         </template>
         <p v-else>{{ item.description }}</p>
         <template v-if="item.id === 'proof-pouch'">
-          <PouchLining />
+          <PouchLining :measured="hasFact(game, 'pearKnot')" />
           <ChronicleView :game="game" pouch />
         </template>
         <button

@@ -1,3 +1,6 @@
+import { passedSeat, gateEcho } from "./council";
+import { inkYears, verdictLife } from "./ink-years";
+import { lifeAt, luLife, lives, yuArchive, type Life } from "./cultivators";
 import { homeYears } from "../proof-chronicle/home-years";
 import type { State } from "../world";
 import { firstRosterEnds } from "./first-roster";
@@ -9,6 +12,7 @@ import { peiChronology, peiPath } from "../arena/pei-path";
 import { peiCrossing } from "../arena/pei-crossing";
 import { estateGeneration } from "../world-revisits/seasons";
 import { teachingHandover } from "../golden-story/teaching";
+import { wenStory } from "../sect-return/mentor";
 import { rivalFate } from "../conclave/old-debt/fate";
 import { snowPouchAge } from "../foundation-journey/snow-reunion";
 import {
@@ -24,6 +28,7 @@ export interface Acquaintance {
   name: string;
   status: string;
   trace: string;
+  cultivation?: ReturnType<typeof lifeAt>;
 }
 
 const years = (m: number) => Math.floor(m / 12);
@@ -32,8 +37,20 @@ const elapsed = (m: number) => (years(m) ? years(m) + "年" : m + "个月");
 // Duty changes never establish a death. An undated meeting or handover has no invented date.
 export function acquaintances(s: State) {
   const rows: Acquaintance[] = [];
-  const add = (name: string, status: string, trace: string) =>
-    rows.push({ name, status, trace });
+  const add = (
+    name: string,
+    status: string,
+    trace: string,
+    life?: Life | ReturnType<typeof lifeAt>,
+  ) =>
+    rows.push({
+      name,
+      status,
+      trace,
+      ...(life
+        ? { cultivation: "steps" in life ? lifeAt(life, s.month) : life }
+        : {}),
+    });
   const q = s.foundationJourney,
     j = s.nascentJourney,
     p = j.people;
@@ -132,28 +149,34 @@ export function acquaintances(s: State) {
         (s.journey.maps.sea === 3
           ? "陆家收到过守灯人的亲笔，写信那年他仍在守阵。"
           : "") +
-        (old && at !== undefined
+        (old && phase !== "undated" && at !== undefined
           ? "他交班已有" + elapsed(s.month - luPostDeadline(at)) + "。"
           : "") +
         signed,
+      s.story.luchi === "distant" ? undefined : luLife(s),
     );
   }
   if (s.adventure.step === "home" || s.adventure.step === "done") {
     const stitch = snowPouchAge(s);
-    add(
-      "温蘅",
-      roster ? "药案已交掌药人" : worn ? "雪线旧识" : "山门药庐",
-      (stitch !== undefined
-        ? "囊口那道青线是" +
-          (stitch ? elapsed(stitch) + "前" : "本月") +
-          "补的。"
-        : "") +
-        (roster
-          ? "针匣里还压着她的旧样，底方旁又添了几行新字。"
-          : worn
-            ? "她低头捻线，鬓边的白发滑出了发簪。"
-            : "药篓倚着檐柱，压着一角药方。"),
-    );
+    const wen = wenStory(s);
+    if (s.realm >= 2 && s.social.gender === "male" && (wen.saved || wen.gone))
+      add("温蘅", wen.status, wen.trace, wen.cultivation);
+    else
+      add(
+        "温蘅",
+        roster ? "药案已交掌药人" : worn ? "雪线旧识" : "山门药庐",
+        (stitch !== undefined
+          ? "囊口那道青线是" +
+            (stitch ? elapsed(stitch) + "前" : "本月") +
+            "补的。"
+          : "") +
+          (roster
+            ? "针匣里还压着她的旧样，底方旁又添了几行新字。"
+            : worn
+              ? "她低头捻线，鬓边的白发滑出了发簪。"
+              : "药篓倚着檐柱，压着一角药方。"),
+        wen.cultivation,
+      );
   }
   if (
     s.qiJourney.narrative.initiation.practice !== "none" ||
@@ -167,6 +190,7 @@ export function acquaintances(s: State) {
         : worn
           ? "他挪开第一根桩旁的灯，叫新弟子再走一次回身的脚位。"
           : "他托着篓底，空出一只手指点松绳。",
+      lives.ji,
     );
   if (s.adventure.road.met) {
     const phase = rulerPhase(s);
@@ -181,13 +205,104 @@ export function acquaintances(s: State) {
             ? "青嶂掌尺"
             : "药队旧识",
       (q.sister === "reunited"
-        ? "姐弟重逢后，尺袋里收着郁晚舟的来签。"
+        ? "郁晚舟的来签，收在郁青的旧尺袋里。"
         : q.sister === "promised"
           ? "托话还在，没等到姐弟重逢的回执。"
           : "药队的旧图上歪着一只药篓。") +
         (passed
           ? "掌尺人把那一笔描到了新尺上。"
           : "旧尺上还留着他量水的刻痕。"),
+      lives.yu,
+    );
+    if (q.sister === "reunited")
+      add(
+        "郁晚舟",
+        yuArchive(s) ? "旧药案" : "侧院药师",
+        q.consent
+          ? "她的证言只许署自己的名字。"
+          : "她在侧院给弟弟留了一张矮凳。",
+        lives.wan,
+      );
+  }
+  if (s.social.gender === "male") {
+    const c = inkYears(s);
+    if (c.blood) {
+      add(
+        "桑月",
+        c.blood.fact === "bloodInk" || c.vault?.fact === "judgeInk"
+          ? "沉冤已雪"
+          : "血帖旧案",
+        "她用指甲在血印下刻出「俞枭」二字。",
+        lifeAt(lives.sang, s.month, { month: c.incident, cause: "遇害" }),
+      );
+      add(
+        "俞枭",
+        c.bladeEcho
+          ? "铜印留影"
+          : c.blood.fact === "bloodEdge"
+            ? "伏诛"
+            : "古渡画供",
+        c.blood.fact === "bloodEdge"
+          ? "断刀夹层藏着半幅绢谱。"
+          : "暗账交到了古渡公堂。",
+        c.bladeEcho
+          ? lives.xiao
+          : verdictLife(
+              lives.xiao,
+              c.blood.month,
+              c.blood.fact === "bloodEdge",
+            ),
+      );
+    }
+    if (c.vault)
+      add(
+        "乔砚",
+        c.vault.fact === "cutInk" ? "母印已毁" : "三宗会审",
+        c.sealEcho
+          ? "会主早已寿尽。七道暗门靠母印中的神念支撑。"
+          : "七处暗门一齐开了。",
+        c.sealEcho
+          ? lives.qiao
+          : verdictLife(lives.qiao, c.vault.month, c.vault.fact === "cutInk"),
+      );
+  }
+  if (s.outerSea.met) {
+    add(
+      "顾沧遥",
+      "澄渊宗",
+      "他留下的回流掌印，正对着当年修好的缺口。",
+      lives.gu,
+    );
+    if (s.month >= lives.ye.steps[0]![0] * 12)
+      add(
+        "叶问苓",
+        passedSeat(s) ? "议席已交班" : "衡璇院",
+        "阵盘边沿磨出了一圈浅浅的水线。",
+        lives.ye,
+      );
+  }
+  if (s.conclave.introduced)
+    add("纪闻霜", "照霜门", "残卷末页，只有「抱元」二字。", lives.frost);
+  const war = j.war;
+  if (
+    war?.siege ||
+    (war && j.pilgrimage.monument && Object.keys(war.claims).length)
+  ) {
+    const killed =
+      war.siege === "broke" && !gateEcho(s) && war.finale !== undefined;
+    add(
+      "沈渡虚",
+      killed
+        ? "阵破身陨"
+        : s.month >= lives.shen.end
+          ? "界闸旧簿"
+          : "界闸掌簿人",
+      "五根界桩下，都是他的落款。",
+      lifeAt(
+        lives.shen,
+        s.month,
+        killed ? { month: war.finale!, cause: "战亡" } : undefined,
+      ),
     );
   }
   const cart = cartScene(s);

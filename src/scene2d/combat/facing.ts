@@ -1,5 +1,6 @@
 /** Reviewed native directions. Unknown/front-facing art is left unchanged. */
 const nativeFacing: Readonly<Record<string, 1 | -1>> = {
+  '/art/scene-people/lu-yanhui-standing-v1.webp': 1,
   '/art/characters/raider.webp': 1,
   '/art/characters/raider-attack.webp': 1,
   '/art/characters/raider-hurt.webp': 1,

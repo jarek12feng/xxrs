@@ -8,6 +8,7 @@ import { formTrial, focuses, type Focus } from "./trials";
 import { start, tell, options, strike, comparison, type Duel, type Choice } from "./duel";
 
 const props = defineProps<{ game: State; busy: boolean; preferred?: string; auto?: boolean; returnLabel?: string }>();
+const emit = defineEmits<{ array: [] }>();
 const panel = ref<HTMLDialogElement>();
 const list = computed(() => focuses(props.game));
 const initial = computed(() => list.value.find(f => f.name === props.preferred) ?? list.value[0]);
@@ -158,6 +159,8 @@ function hit(id: Choice) {
             <button v-if="drill" :disabled="playing || busy" @click="open(picked, !duel.drill)">
               {{ duel.drill ? "回到试锋" : "演练 · " + drill.form.name }}
             </button>
+            <button v-if="auto && game.realm === 0 && game.expedition.cleared === 1 && !game.adventure.road.passed && ['pass','camp'].includes(game.adventure.road.stage)"
+              :disabled="playing || busy" @click="close(); emit('array')">携{{ game.journey.equipped === 'vial' ? '瓶' : '剑' }}去看青嶂旧阵</button>
             <button @click="close">{{ returnLabel || '返回装备' }}</button>
           </template>
           <small v-if="!player.battle.turn || player.outcome !== 'ongoing'"

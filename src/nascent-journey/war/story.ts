@@ -1,3 +1,4 @@
+import { chair,passedSeat,warden,gateKeeper,gateEcho } from "../../timeline/council";
 import { flagBearer } from "./flag";
 import type { State } from "../../world";
 import { knowsChannel, traces } from "./discoveries";
@@ -71,25 +72,25 @@ export function cast(s: State) {
   }
   if (k === "gate" && j.pilgrimage.monument && spoils(w).length) {
     return {
-      name: "沈渡虚",
+      name: w?.siege==="broke"?"碎印遗迹":gateKeeper(s),
       art: masterArt,
       voice: w?.siege
         ? ""
-        : w?.side === "league"
+        : gateEcho(s)?"主人在时，过闸要缴渡钱。主人不在，规矩照旧。": w?.side === "league"
           ? "七家合雇一条船，只出一份渡钱？小友，算盘带了么，咱们当面拨一拨。"
           : j.boat.inscription
             ? "那十一个人的名字，你都拓下来了？最底下那个，是老夫亲笔。"
-            : "老夫替三宗记账六百年，还没见过哪件宝物能白过渡的。道友，渡钱呢？",
+            : "这本账传了六百多年，还没见过哪件宝物能白过渡的。道友，渡钱呢？",
       su: "",
       text: w?.siege
         ? "封门之争已了。回到门石前，可查看三关。"
-        : "掌簿人搁下笔，三宗长老齐齐跪倒。五根界桩翻转，桩底同刻「沈渡虚」。" +
+        : (gateEcho(s)?"掌簿人的手穿过了纸。五桩翻转，背后是沈渡虚的讣告。还在记账的，只是印中旧影。":"掌簿人搁下笔，三宗长老齐齐跪倒。五根界桩翻转，桩底同刻「沈渡虚」。") +
           (spoils(w).length === 5
             ? "他抬手一招，五根界桩竟无一回应。"
             : "还有 " + (5 - spoils(w).length) + " 处为他供阵。") +
           (flagBearer(w, s.month)?.sign ?? "") +
           (!w?.claims.gate
-            ? "定界神石尚在顾沧遥手里。" + traces.gate.hint
+            ? "定界神石尚在"+warden(s,false).name+"手里。" + traces.gate.hint
             : ""),
     };
   }
@@ -98,8 +99,7 @@ export function cast(s: State) {
       ice = a.sect === "照霜门",
       claimed = w.claims[k];
     return {
-      name: ice ? "纪闻霜" : "顾沧遥",
-      art: ice ? "conclave/ji-wenshuang-v1" : "conclave/gu-cangyao-v1",
+      ...warden(s,ice),
       su: "",
       voice: guardVoice(s, k),
       text: claimed
@@ -114,8 +114,8 @@ export function cast(s: State) {
     };
   }
   return {
-    name: "叶问苓 · 衡璇院",
-    art: "conclave/ye-wenling-v1",
+    name: chair(s)+" · 衡璇院",
+    art: passedSeat(s)?"scene-people/lu-yanhui-standing-v1":"conclave/ye-wenling-v1",
     voice: w?.side
       ? {
           house: "掌印的先别走。你门下递来的岗哨图，少画了澄渊一条船。",
@@ -125,10 +125,10 @@ export function cast(s: State) {
         }[w.side]
       : "当年归潮秘境的阵图，衡璇院留着呢。你看，澄渊和照霜各占一头。七家小宗的渡口，今早全给抹去了。",
     su: "",
-    text: w?.side
+    text: (passedSeat(s)?"阵盘背面刻着一行小字。「问苓手校，传与后学。」":"")+(w?.side
       ? sides[w.side] +
         "。各宗已遣人先行，闭关时也不会停下。循各地界桩可夺回失地。"
-      : "三方把印、盟书和一块无名客牌推到你面前。立场一经选定便不能更改。你也可离席，自走原有的道途。",
+      : "三方把印、盟书和一块无名客牌推到你面前。立场一经选定便不能更改。你也可离席，自走原有的道途。"),
   };
 }
 export function terms(s: State, k: WarMove) {

@@ -1,3 +1,4 @@
+import { gateEcho } from "../../timeline/council";
 import { flagBearer } from "./flag";
 import type { State } from "../../world";
 import type { MessageDraft } from "../../correspondence/sources";
@@ -160,7 +161,7 @@ export function warReview(s: State) {
   if (w.siege)
     out.push(
       w.siege === "broke"
-        ? "天门阵破，沈渡虚身亡，三印归我。"
+        ? gateEcho(s)?"天门阵破，印灵消散，三印归我。":"天门阵破，沈渡虚身亡，三印归我。"
         : w.siege === "shared"
           ? "我随七家小宗共开侧门。"
           : "我以" + fronts[w.ceded!].name + "换得天门侧路。",

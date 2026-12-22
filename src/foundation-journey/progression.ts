@@ -194,7 +194,7 @@ export function journeyActionError(s: State, a: JourneyAction): string {
     if (a.kind === "consent")
       return q.sister === "reunited" && !q.consent
         ? ""
-        : "先当面重逢，再询问公开范围";
+        : "先查清讣帖，再核实公开范围";
     if (a.kind === "evidence")
       return !["paper", "registry", "control"].includes(a.evidence) ||
         q.evidence.includes(a.evidence)
@@ -210,7 +210,7 @@ export function journeyActionError(s: State, a: JourneyAction): string {
       if (q.ferry === 4 && a.outcome !== "open")
         return "渡客已经离岸，仍可补证追责，离渡之事已无法重来";
       if (a.outcome === "open" && (q.evidence.length < 3 || !q.consent))
-        return "需三份相互印证的记录，并取得郁晚舟的公开范围同意；可先护送或破禁";
+        return "需三份相互印证的记录，并核实郁晚舟准许公开的范围；可先护送或破禁";
       return "";
     }
   }

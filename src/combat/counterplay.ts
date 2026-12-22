@@ -6,6 +6,7 @@ export interface Counterplay {
   realm: number;
   message?: string;
   fixedUnits?: boolean;
+  exposedArray?: boolean;
 }
 const miss = {
   human: [
@@ -50,9 +51,11 @@ export function enemyCounter(
   // A rehearsed riposte should not stack twice with the master's own trap.
   if (!turn) return;
   // People can read footwork and beasts can pursue after two exchanges.
-  // A fixed trap only follows the same channel. Keep practiced responses safer.
+  // Keep practiced responses safer.
   const pursuit = turn >= 2 && (foe === "human" || foe === "beast") && !familiar;
-  if (realm < 2 && !repeated && !pursuit) return;
+  // Later false openings on ancient constructs also catch alternating basics.
+  const backlash = rule.exposedArray && realm === 0 && foe === "array" && turn >= 2 && !familiar;
+  if (realm < 2 && !repeated && !pursuit && !backlash) return;
   // Several schools already levy a stronger price for an exposed setup.
   const limit = realm === 1 ? 12 : 9;
   if (realm < 2 && incoming >= limit && familiar) return;

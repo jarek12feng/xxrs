@@ -16,6 +16,7 @@ import FinishingBlow from "./FinishingBlow.vue";
 import BossTell from "./BossTell.vue";
 import ComboTrail from "./ComboTrail.vue";
 import { comboFor, lastStand } from "./combo";
+import ImprintCast from "./ImprintCast.vue";
 import ExchangeInscription from "./ExchangeInscription.vue";
 import TechniqueImpact from "./TechniqueImpact.vue";
 import StyleAura from "./StyleAura.vue";
@@ -270,6 +271,7 @@ defineExpose({ stop });
       :clutch="reversal" :move="move" :bond="bond ?? undefined" :burst="burst" />
     <BossTell v-if="!aftermath || beat" :snapshot="snapshot" :beat="beat" />
     <ComboTrail v-if="combo && beat" :key="beat.snapshot.turn" :kind="combo" :phase="beat.phase" />
+    <ImprintCast v-if="beat?.snapshot.technique && (beat.phase==='strike' || beat.phase==='impact')" :key="beat.snapshot.turn" :name="beat.snapshot.technique" />
     <ExchangeInscription v-if="beat && (combo || reversal || burst || chain || beat.snapshot.technique)" :key="beat.snapshot.turn" :link="combo"
       :reversal="reversal" :burst="burst" :technique="beat.snapshot.technique ?? chain" :landed="!!landing" />
     <i v-if="pressure && beat?.phase === 'strike'" class="incoming-stroke" aria-hidden="true">

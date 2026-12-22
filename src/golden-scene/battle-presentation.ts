@@ -1,3 +1,4 @@
+import { earnedName } from "../techniques/earned";
 import { computed, onBeforeUnmount, shallowRef, watch } from "vue";
 import { committedHealing } from "../presentation/committed-healing";
 import type { State } from "../core";
@@ -50,7 +51,7 @@ export function useGoldenBattlePresentation(
     if (!move) return;
     if (!round || round.outcome === "ongoing") return;
     const snapshot = {
-      ...previous, effect: move.move, turn: round.battle.turn,
+      ...previous, technique:earnedName(round.exchange.note), effect: move.move, turn: round.battle.turn,
       player: round.battle.hp, enemy: round.battle.enemy,
     };
     const close = { game: before, snapshot };

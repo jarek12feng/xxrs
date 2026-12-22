@@ -1,3 +1,4 @@
+import { dutyMentor } from "./mentors";
 import { cartHelp, forkArrival } from "../arena/cart-banner";
 import { realmPrice } from "../economy/realm";
 import { quoteSettlement, settleResources } from "../economy";
@@ -187,12 +188,18 @@ export function runRecognition(
     }
   }
   const r = s.recognition;
+  const { speaker, successor } = dutyMentor(s);
   if (a.kind === "inner") {
     r.innerMonth = s.month;
-    r.last =
-      s.journey.branch === "dan"
-        ? "温蘅将你的名字录入内门册：“过旧阵时都能分神护人了，还怕看不住一炉药？这回你来主炉吧，我替你看药。”内门已受录，可主持护脉药会；借丹房炼化筑基主材，贡献由 8 减为 6。"
-        : "季衡将内门名册摊开：“既然你已经走过青嶂旧阵，往后可愿替我领一趟药队？”内门已受录，可主持旧阵护送；借丹房炼化筑基主材，贡献由 8 减为 6。";
+    const dan = s.journey.branch === "dan";
+    const words = successor
+      ? "旧阵的回执在这儿。烦您在名册上落个款。"
+      : dan
+        ? "过旧阵时都能分神护人了，还怕看不住一炉药？这回你来主炉吧，我替你看药。"
+        : "既然你已经走过青嶂旧阵，往后可愿替我领一趟药队？";
+    r.last = (dan ? speaker + "将你的名字录入内门册" : speaker + "将内门名册摊开") +
+      "：“" + words + "”内门已受录，可主持" +
+      (dan ? "护脉药会" : "旧阵护送") + "；借丹房炼化筑基主材，贡献由 8 减为 6。";
   } else if (a.kind === "appoint") {
     r.office = eligibleOffice(s);
     r.affiliation = s.journey.branch;
@@ -209,7 +216,9 @@ export function runRecognition(
       });
     r.last =
       `${officeName(s)}之职已受。` +
-      (s.journey.branch === "dan"
+      (successor
+        ? speaker + "双手奉上行牌：“出行的名册已备好，劳您过目。”"
+        : s.journey.branch === "dan"
         ? "温蘅把药册交给你：“用什么药，遇险往哪儿退，你自己拿主意。回来记得跟我说说。”"
         : s.journey.branch === "jian"
           ? "季衡将行牌递来：“这趟你带队。挑好路了，先说给押尾的人听。”"
@@ -251,8 +260,8 @@ export function runRecognition(
     if (s.journey.branch === "dan" && a.tier === 1)
       outcome =
         a.method === "supplies"
-          ? `你用灵草 ${quote.herbs} 调和药性，温蘅在旁看药，由你坐镇药炉。成药交给药工，送往沿路药站。`
-          : "你以筑基灵息稳住炉火，按熟习的行功法调和药力。温蘅验过成药，点头让药工装篓送出。";
+          ? `你用灵草 ${quote.herbs} 调和药性，${speaker}在旁看药，由你坐镇药炉。成药交给药工，送往沿路药站。`
+          : `你以筑基灵息稳住炉火，按熟习的行功法调和药力。${speaker}验过成药，点头让药工装篓送出。`;
     r.last =
       `${jobName(s, a.tier)}：${outcome}` +
       (a.kind === "undertake"

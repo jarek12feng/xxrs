@@ -1,4 +1,8 @@
-import { createPlayback, type PlaybackEnd } from "../presentation/actor-action/playback";
+import { rescueBeats } from "./rescue-beats";
+import {
+  createPlayback,
+  type PlaybackEnd,
+} from "../presentation/actor-action/playback";
 /** Ephemeral presentation only: callers must supply successfully persisted snapshots. */
 export interface ActionSnapshot {
   prepared: boolean;
@@ -22,6 +26,7 @@ export interface ActionFrame {
   phase: ActionPhase;
   label: string;
   durationMs: number;
+  method?: ActionSnapshot["method"];
   index: number;
 }
 export type ActionEndReason = PlaybackEnd;
@@ -42,7 +47,9 @@ const quayMedicine = [
   ["seal", "系紧药包", 1250],
 ] as const;
 export const quaySounds: Record<string, import("../sound-cues").SoundCue> = {
-  [quayMedicine[0][1]]:"leaf-crush", [quayMedicine[1][1]]:"mist-lift", [quayMedicine[2][1]]:"linen-knot",
+  [quayMedicine[0][1]]: "leaf-crush",
+  [quayMedicine[1][1]]: "mist-lift",
+  [quayMedicine[2][1]]: "linen-knot",
 };
 const frames: Record<
   ActionSequence,
@@ -84,31 +91,68 @@ export function savedActionTransition(
 
 export function createActionSequence<Timer>(options: SequenceOptions<Timer>) {
   let saved = { ...options.initial };
-  let active: ActionSequence | undefined, disposed = false;
+  let active: ActionSequence | undefined,
+    disposed = false;
   const player = createPlayback<ActionFrame, Timer>({
-    schedule: options.schedule, cancel: options.cancel, reduced: () => typeof options.reduced === 'function' ? options.reduced() : options.reduced,
+    schedule: options.schedule,
+    cancel: options.cancel,
+    reduced: () =>
+      typeof options.reduced === "function"
+        ? options.reduced()
+        : options.reduced,
     show: options.onFrame,
-    end: reason => {
-      const sequence = active; active = undefined;
+    end: (reason) => {
+      const sequence = active;
+      active = undefined;
       if (sequence) options.onEnd(sequence, reason);
     },
   });
   return {
-    get active() { return active; },
+    get active() {
+      return active;
+    },
     sync(next: ActionSnapshot) {
       if (disposed) return;
       const sequence = savedActionTransition(saved, next);
       saved = { ...next };
       if (!sequence) return;
-      player.stop('replaced');
+      player.stop("replaced");
       if (disposed) return;
       active = sequence;
-      const shots: typeof frames[ActionSequence] = options.quay && sequence === "medicine" ? quayMedicine : frames[sequence];
-      player.play(shots.map(([phase, label, durationMs], index) => ({
-        durationMs, value: { sequence, phase, label, durationMs, index },
-      })));
+      const shots: (typeof frames)[ActionSequence] =
+        options.quay && sequence === "medicine"
+          ? quayMedicine
+          : frames[sequence];
+      const method =
+        sequence === "rescue" && next.method !== "none"
+          ? next.method
+          : undefined;
+      player.play(
+        shots.map(([phase, text, ms], index) => {
+          const durationMs = method ? [1150, 1300, 1100][index]! : ms;
+          const label = method ? rescueBeats[method][index]! : text;
+          return {
+            durationMs,
+            value: {
+              sequence,
+              phase,
+              label,
+              durationMs,
+              index,
+              ...(method && { method }),
+            },
+          };
+        }),
+      );
     },
-    skip() { player.stop(); },
-    dispose() { if (!disposed) { disposed = true; player.dispose(); } },
+    skip() {
+      player.stop();
+    },
+    dispose() {
+      if (!disposed) {
+        disposed = true;
+        player.dispose();
+      }
+    },
   };
 }

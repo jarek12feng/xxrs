@@ -1,3 +1,5 @@
+import { draw } from "../combat";
+import { crownPool, earnedArts, prizeHint } from "../techniques/earned";
 import { homeVisit } from './home-years';
 import { LETTER_LIMIT } from '../correspondence/state';
 import type { State } from '../world';
@@ -43,6 +45,13 @@ export function captureChronicle(before: State, after: State) {
     recoilText?.(text);
   };
 
+  if (!before.conclave.tournament.championEdition && after.conclave.tournament.championEdition) {
+    const roll = draw(after.seed);
+    after.seed = roll.seed;
+    const fact = crownPool[Math.floor(roll.value*crownPool.length)]!;
+    record(fact);
+    after.conclave.last += " 魁首玉匣中是" + prizeHint(earnedArts[fact],100) + "。已领悟。";
+  }
   if (!before.qiJourney.cultivation.middle && after.qiJourney.cultivation.middle) {
     record('pouch');
     after.qiJourney.cultivation.last += ' 温蘅替你补好旧药囊，青线下露着阿禾绣歪的名字。已收入储物袋。';

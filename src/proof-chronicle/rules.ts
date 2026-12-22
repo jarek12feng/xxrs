@@ -1,13 +1,24 @@
+import {draw} from "../combat";
+import {vaultPool,vaultPrize} from "../sect-return/reward";
+import {atHall} from "../sect-return/rules";
+import { hallError, type HallAction } from "../sect-return/rules";
 import { homeMemory, homeVisit } from './home-years';
 import type { State } from '../world';
 import { breakthroughError } from '../foundation';
 import { goldenBreakthroughError } from '../progression/breakthrough';
-import { activityInterruption } from '../scene-activity';
+import { challengeInk, bloodRecord, type BloodAction } from "../outer-sea/false-letter";
+import { sealHistory, type SealChoice } from "../secret-pact/inner-seal";
+import { activityInterruption, sceneOwner } from '../scene-activity';
 import { choseToTeach } from '../nascent-journey/ending-resolution';
 import { heartImages, proofGate } from './reflection';
 import { chronicleFacts, deliberateReturn, vows, type Fact, type Vow } from './content';
 
 export type ChronicleAction =
+  | {kind:"cache";box:keyof typeof vaultPool}
+  | HallAction
+  | BloodAction
+  | { kind: "seal"; choice: SealChoice }
+  | { kind: "pear"; choice: "pearKnot" | "pearBook" }
   | { kind: 'home'; choice: 'leaveHome' | 'returnHome' }
   | { kind: 'waitHome' }
   | { kind: 'vow'; choice: Vow }
@@ -21,6 +32,10 @@ export function hasFact(s: State, fact: Fact) {
 export function recordFact(s: State, fact: Fact) {
   if (hasFact(s, fact)) return;
   (s.proofChronicle ??= { entries: [] }).entries.push({ fact, month: s.month, realm: s.realm });
+}
+
+export function pearRecord(s: State) {
+  return s.proofChronicle?.entries.find(e => e.fact === "pearBook" || e.fact === "pearKnot");
 }
 
 export function swornVow(s: State) {
@@ -54,6 +69,33 @@ export function proofRitualError(s: State) {
 
 export function chronicleActionError(s: State, a: ChronicleAction) {
   if (s.status !== 'alive' || s.pending || s.social.scene) return '先料理眼前之事';
+  if(a.kind==="cache"){
+    if(!atHall(s)||s.realm!==3||(!hasFact(s,"judgeInk")&&!hasFact(s,"cutInk"))||vaultPrize(s))return "后山石匣尚未开启或已取宝";
+    return a.box==="book"||a.box==="artifact"&&s.outerSea.attuned&&s.conclave.attuned?"":"须先温养镇潮印和定神珠";
+  }
+  if (a.kind==="hall") return hallError(s,a);
+  if(a.kind==="blood"){
+    if(s.realm!==2 || s.social.gender!=="male" || !s.outerSea.met || s.outerSea.location!=="ferry" ||
+      s.ascension || s.rift?.phase==="active" || s.shortLoops.work || sceneOwner(s) || activityInterruption(s) || bloodRecord(s))
+      return "须在外海古渡查清伪帖";
+    return (a.choice==="bloodEdge"||a.choice==="bloodInk") && challengeInk(s,a.moves)?.outcome==="win" ? "" : "须先破俞枭刀势";
+  }
+  if (a.kind === "seal") {
+    if (s.realm < 2 || s.social.gender !== "male" || s.secretPact.trial !== "complete" ||
+        s.ascension || s.shortLoops.work || s.rift?.phase === "active" || sceneOwner(s) ||
+        activityInterruption(s) || s.nascentJourney.ending.snapshot || s.nascentJourney.ending.outcome !== "none")
+      return "须了结照玄逆流，结丹后在静室入定";
+    const { first, deep } = sealHistory(s);
+    if (a.choice === "sealHeart") return s.realm === 3 && first && !deep ? "" : "元婴分念方能越过第二重剑阵";
+    return !first && (a.choice === "sealTrace" || a.choice === "sealEdge") ? "" : "外封只可破一次";
+  }
+  if (a.kind === "pear") {
+    const j = s.nascentJourney;
+    return s.realm === 3 && j.location === "orchard" && !j.travel && !j.ending.snapshot && j.ending.outcome === "none" &&
+      s.social.gender === "male" && s.month >= 1200 && hasFact(s, "pouch") && !pearRecord(s) &&
+      (a.choice === "pearBook" || a.choice === "pearKnot") && !s.ascension && s.rift?.phase !== "active" &&
+      !activityInterruption(s, {allowNascentJourney:true}) ? "" : "须带青线药囊，在百年后的药乡梨园亲量一次";
+  }
   if (a.kind === 'reflect') {
     const j = s.nascentJourney;
     return s.realm === 3 && (j.location === 'gate' || j.location === 'home') && j.pilgrimage.monument && !j.travel &&
@@ -75,7 +117,12 @@ export function chronicleActionError(s: State, a: ChronicleAction) {
 export function runChronicle(input: State, a: ChronicleAction, id: string, month: (s: State) => State) {
   if (chronicleActionError(input, a)) return input;
   let next = structuredClone(input);
-  if (a.kind === 'waitHome') {
+  if (a.kind==="cache"){
+    const roll=draw(input.seed);
+    const pool=vaultPool[a.box];
+    next.seed=roll.seed;
+    recordFact(next,pool[Math.floor(roll.value*pool.length)]!);
+  } else if (a.kind === 'waitHome') {
     const remaining = awayMonths(input);
     for (let i = 0; i < remaining && next.status === 'alive' && !next.pending && !next.social.scene; i++) next = month(next);
   } else if (a.kind === 'reflect') {
