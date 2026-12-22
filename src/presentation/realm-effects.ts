@@ -23,6 +23,8 @@ export function stormSound(image: string, incoming: Move) {
   return "storm-wyrm";
 }
 export const realmEffects = new Set([
+  "edge-flight", "vine-return", "mirror-breath",
+  "ridge-call", "spring-rill", "sky-cut", "sky-recoil", "well-guard", "well-cut", "well-fall", "well-dive", "well-wake", "first-vow", "ferry-reprise",
   "false-pivot", "years-return", "lamp-snap", "bamboo-answer", "old-thunder", "leaf-crush", "mist-lift", "linen-knot",
   "gate-awake", "gate-edge", "gate-flow", "gate-pulse", "gate-answer",
   ...workEffects, ...Object.values(serviceEffects), ...Object.values(responses).flat(),
@@ -30,4 +32,5 @@ export const realmEffects = new Set([
 ] as const);
 export type RealmEffect = typeof realmEffects extends Set<infer T> ? T : never;
 export const realmEffectFiles: ReadonlySet<string> = realmEffects;
+export const stopRealmSoundKey: InjectionKey<(effect: RealmEffect) => void> = Symbol("stop-realm-action");
 export const realmSoundKey: InjectionKey<(effect: RealmEffect) => void> = Symbol("realm-action");

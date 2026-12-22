@@ -1,3 +1,4 @@
+import { sealPlan } from "./seal-art";
 import type { State } from "../world";
 import {trained,unbound,eligible} from "../ties/record";
 import { artifactReady } from "../equipment/control";
@@ -58,7 +59,12 @@ export function nascentTrialPreview(s: State, move: SealMove) {
   const alone = first && trained(s) && move==="break";
   const joined = first && eligible(s) && s.foundationJourney.bond==="covenant" && move==="body";
   const apart = unbound(s) && s.nascentSoul.trial!.turn===1 && move==="mind";
-  const gift=alone?"定潮心 · 多耗心神 2，免火伤，破一印":joined?"道侣守门 · 护体兼破一印":apart?"两心相许 · 破一暗印，另回元 2":"";
+  const main = s.journey.main;
+  const learned = (!sealPlan(s) || s.nascentSoul.trial!.turn >= 3) && main && s.growth.training[main] >= 2 && !alone && !joined && !apart;
+  const cut = learned && main === "blade" && phase === "opening" && move === "break";
+  const root = learned && main === "spring" && phase === "fire" && move === "body";
+  const echo = learned && main === "breath" && phase === "echo" && move === "mind";
+  const gift=cut ? "剑意入隙 · 少耗一分丹元" : root ? "生息护脉 · 心神无损" : echo ? "分念照印 · 余力护体" : alone?"定潮心 · 多耗心神 2，免火伤，破一印":joined?"道侣守门 · 护体兼破一印":apart?"两心相许 · 破一暗印，另回元 2":"";
   const seals = alone || joined ? Math.min(remaining,1) :
     move === "break"
       ? Math.min(remaining, field.exposed)
@@ -66,14 +72,14 @@ export function nascentTrialPreview(s: State, move: SealMove) {
   return {
     pressure: field.pressure, gift,
     seals,
-    bodyLoss: alone?0:phase === "fire" ? (move === "body" ? 0 : 4) : 1,
-    mindLoss: alone?3:
+    bodyLoss: alone || echo?0:phase === "fire" ? (move === "body" ? 0 : 4) : 1,
+    mindLoss: root ? 0 : alone?3:
       phase === "echo"
         ? move === "mind"
           ? 0
           : 4 - spiritReadiness(s).resistance
         : 1,
-    powerCost: move === "break" ? 3 : 1,
+    powerCost: cut ? 2 : move === "break" ? 3 : 1,
     recover: apart?3:move === "body" ? 2 : move === "mind" ? 1 : 0,
     result: alone?"你以两分心神压下火浪，闭印现出一道缝，你顺势破开一印。":joined?"门外传来两声轻叩。你护住经脉，苏婉宁借回声震开一印。":apart?"两支笔落在同一行。你循旧图定神，暗印又开一枚，丹元回流。":
       move === "break"

@@ -249,6 +249,7 @@ export function seaExchange(s: State, move: Move, art?: CombatArt) {
     move,
     art: art ? { id: art, context: seaArtContext(s)! } : undefined,
     encounter: { ...seaFoe(d.depth), coreOpen: expected === "strike" },
+    counterplay: d.depth === 2 ? undefined : { foe: "array", realm: s.realm },
     battle: d,
     effect: d.effect,
     arrayCore: true,

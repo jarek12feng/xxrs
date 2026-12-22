@@ -1,3 +1,4 @@
+import { lineageTurn } from "./lineage-turn";
 export { chainWindow } from "./chain";
 import { chainChoices, chainHint, isChainArt } from "./chain";
 import { ascendants } from "./ascendant";
@@ -85,6 +86,9 @@ export function tacticalPreview(s: State, context: TacticalContext) {
   const correct = correctResponse(e, d.turn, move);
   return previewAction({
     ...context,
+    counterplay: (!d.combatScale && !context.counterplay?.fixedUnits) || (e.realm !== undefined && e.realm < s.realm) ||
+      (d.enemyScale !== undefined && d.combatScale !== undefined && d.enemyScale < d.combatScale)
+      ? undefined : context.counterplay,
     units: { player: context.battle.combatScale ?? 1, enemy: context.battle.enemyScale ?? 1 },
     profile: {
       // Realm battles use explicit units. Fixed-unit replays (including the gate)
@@ -161,7 +165,9 @@ export { combatStyle } from "./style";
 
 /** Shared state adapter; each chapter supplies its own current telegraph and target. */
 export function gameArtContext(s: State, scene: Pick<ArtContext,'previous'|'opponent'|'tell'|'terrain'|'chain'>, useHerbs = true): ArtContext {
-  return {...techniqueCombatProfile(s), support:s.journey.support, insight:insightOf(s), rare:s.treasures?.rare?.bonded ?? undefined, tools:combatTools(s), herbs:useHerbs ? s.herbs : 0, ...scene};
+  const rank = s.growth ? mainTraining(s) : 0;
+  const discipline = rank > 0 ? { realm:s.realm, rank } : undefined;
+  return {discipline, ...techniqueCombatProfile(s), support:s.journey.support, insight:insightOf(s), rare:s.treasures?.rare?.bonded ?? undefined, tools:combatTools(s), herbs:useHerbs ? s.herbs : 0, ...scene};
 }
 export function gameArtError(context: ArtContext | null, move: Move, art?: CombatArt) {
   if (!art) return '';
@@ -174,8 +180,9 @@ export function gameArts(context: ArtContext | null) {
     const art = combatArts[id];
     const form = activeForm(context, id);
     const rare = resonance(context, art.move);
-    return { id, ...art, name: [art.name, form?.name, rare && rareRelics[rare].name].filter(Boolean).join(" · "),
-      hint: (isChainArt(id) ? chainHint(context, id) : form?.hint ?? combatArtHint(id,context.previous)) + (rare ? " " + rareRelics[rare].hint : ""),
+    const turn = lineageTurn(context,id);
+    return { id, ...art, opportunity:turn?.name, name: [art.name, turn?.name, form?.name, rare && rareRelics[rare].name].filter(Boolean).join(" · "),
+      hint: turn?.hint ?? (isChainArt(id) ? chainHint(context, id) : form?.hint ?? combatArtHint(id,context.previous)) + (rare ? " " + rareRelics[rare].hint : ""),
       error:combatArtError(context,id) };
   });
 }

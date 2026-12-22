@@ -1,3 +1,4 @@
+import { strokeMove } from "./retreat-rift/encounter";
 import { nascentJourneySound } from "./nascent-journey/action-sound";
 import { workEffects, serviceEffects } from "./presentation/realm-effects";
 import { cultivationStageIndex } from './progression';
@@ -50,6 +51,16 @@ function defaultActionSound(
     return "closure";
   }
   if (before.status === 'alive' && after.status === 'alive' && before.realm === after.realm && cultivationStageIndex(after) > cultivationStageIndex(before)) return 'upgrade';
+  if (intent.type === "qiJourney" && after.social.gender === "male" &&
+      before.qiJourney.narrative.motive !== after.qiJourney.narrative.motive) return "first-vow";
+  if (intent.type === "rift" && before !== after && (before.realm === 1 || before.realm === 2)) {
+    const {step} = intent.action;
+    if (step === "take" || step === "burn") return "well-wake";
+    if (step === "leave") return "rest";
+    if (step === "restore" || step === "undertow" || step === "deeper" || step === "venture") return "well-dive";
+    if (after.rift?.phase === "lost") return "well-fall";
+    return { guard:"well-guard", strike:"well-cut", discern:"cloud-glint" }[strokeMove(step)] as SoundCue;
+  }
   if (intent.type === "rift" && before.realm === 3 && intent.action.step === "deeper") return "stone-echo";
   if (intent.type === "nascentJourney") return nascentJourneySound(before, after, intent.action);
   if (intent.type === "qiJourney" && intent.action === "markSpring" && after !== before) return "victory";

@@ -1,3 +1,4 @@
+import { cordWindow } from "./old-debt/return-cord";
 import { tideBeat } from "../field-signs/master-beats";
 import { chengSeal } from "./cheng-seal";
 import { rawEnemy } from "../combat";
@@ -52,6 +53,26 @@ export function conclavePhase(s: State) {
     next=surge?(d.index?'石槽里一滴水也没动，阵枢的震声却已抵在额前。':'浅槽里的泡沫一齐向后吸，傀儡身前的水抬成一道横脊。'):(d.index?'回声还未传到额前，阵枢底下露出一截暗纹。':'水贴着傀儡脚下的浅槽回转，尚未漫过脚踝。');
     if(d.index && surge && d.effect==='discern')next='方才辨出的暗纹只亮一瞬。趁隙反击，或收神守住眉心，再看一眼就迟了。';
     responses=surge?(d.effect==='discern'?['guard','strike']:['guard','discern']):['strike','discern'];
+  }
+  // Once the wave rises the approach matters. Give the cue before the
+  // choice, and feed these exact responses to the art and turn previews.
+  if (d.combatScale && d.kind === "vault" && mode === "surge" && d.effect !== "guard") {
+    if (!cordWindow(s) && (d.index === 0 || d.effect !== "discern")) {
+      responses=["guard"];
+      next += d.index ? "暗纹已没入石底，护住眉心。" : "横潮封住两侧，先卸正面这一下。";
+    }
+  }
+  if (d.combatScale && !d.tournament && d.kind === "contest") {
+    if (d.index === 0 && late && d.effect !== "guard") {
+      responses = ["guard"];
+      next += "掌根封死了近路，先卸这一掌。";
+    } else if (d.index === 1 && mode === "feint") {
+      responses = ["discern"];
+      next += "身后还有一道脚步，须先辨真身。";
+    } else if (d.index === 3 && mode === "surge") {
+      responses = ["guard"];
+      next += "露水已经合成整道掌印，抢先卸力。";
+    }
   }
   if(d.effect==="guard" && s.qiJourney.shadows?.gu?.best)
     next+="还潮劲蓄在掌根，反击可借力。";

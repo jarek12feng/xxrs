@@ -1,4 +1,4 @@
-import { flowArt, flowMoves, isFlowAction, isFlowArt, isFlowMove } from "./flow-arts";
+import { flowRecovery, flowArt, flowMoves, isFlowAction, isFlowArt, isFlowMove } from "./flow-arts";
 import { practicedMove, injuredWrist } from "./practice";
 import { crossEntrance, entranceCurrent } from "./entrance-current";
 import { boatmanReply, foreignLedgers, hasFreightPapers, type LedgerSite } from './foreign-ledger';
@@ -251,6 +251,7 @@ export function applyRevision(s: State, a: PactRevisionAction) {
     const art = isFlowArt(a) ? flowArt(s) : undefined;
     const correct = !!art || (!!cue && a === cue.expected);
     const crossing = art ?? crossEntrance(p, a);
+    const recovery = !crossing && correct && cue ? flowRecovery(s, cue.expected) : undefined;
     if (art?.action === "windLine") p.preparation = "anchor";
     h.turn++;
     if (crossing) {
@@ -269,6 +270,10 @@ export function applyRevision(s: State, a: PactRevisionAction) {
           : heldOutside
             ? "逆流打偏了你的脚步。外头的叶照接稳绳尾，你借着这一把力站住。"
             : "你错过回流的空隙，护体被撕开；归路仍在，可以撤回整备。");
+    if (recovery && h.progress < 3) {
+      h.hp += recovery.hp;
+      p.last += recovery.name + "，护体 +" + recovery.hp + "。";
+    }
     if (h.progress >= 3) {
       p.hazard = null;
       if (sparring) {

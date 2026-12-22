@@ -14,7 +14,8 @@ export const rescueArts=(s:State)=>gameArts(rescueContext(s));
 export function rescuePreview(s:State,move:Move,art?:CombatArt){
   const d=s.adventure.rescue;
   if(!d || gameArtError(rescueContext(s),move,art))return null;
-  return tacticalPreview(s,{move,encounter:rescueEnemy,battle:d,effect:d.effect,power:rescuePower,
+  return tacticalPreview(s,{counterplay: { foe: "mentor", realm: s.realm, fixedUnits:true, message:"阵流循着旧痕撞回。" },
+    move,encounter:rescueEnemy,battle:d,effect:d.effect,power:rescuePower,
     // Rescue preparation opens several workable responses, never requires attacking the helper.
     adjustments:[{phase:'power',armor:s.adventure.method==='ward'?rescueBoost:0,damage:s.adventure.method==='guide'?rescueBoost:0}],
     art:art?{id:art,context:rescueContext(s)!}:undefined});

@@ -1,5 +1,6 @@
 import {isWar,isWarTurn,warTurns} from "./war/record";
 import {isTurn,exchanges} from "./fourth/record";
+import { valleyArts, isValleyArt } from "./valley-mastery";
 import { witnessedSound } from "./ending-sound-cues";
 import type { State } from "../core";
 import type { SoundCue } from "../sound-cues";
@@ -11,6 +12,8 @@ import type { NascentJourneyAction } from "./rules";
 export function nascentJourneySound(before: State, after: State, action: NascentJourneyAction): SoundCue {
   const from = before.nascentJourney, to = after.nascentJourney;
 
+  if(isValleyArt(action.kind) && !from.valley.lured && to.valley.lured) return valleyArts[action.kind].sound;
+  if(action.kind==="endowWatch" && to.gate.watchPaidAt!==from.gate.watchPaidAt) return "ward-bell";
   if(action.kind==="teachLampWatch") return "ward-link";
   if(action.kind==="readJiWatch") return "manuscript-fold";
   if(!from.oldSites?.bank && to.oldSites?.bank==="both" && to.oldSites.ward) return "boat-home";

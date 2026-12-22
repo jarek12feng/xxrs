@@ -129,6 +129,19 @@ function nextTell(e: ReturnType<typeof encounter>, turn: number, previous: strin
   const rotation: Move[] = e.shift % 2 ? ["guard", "discern", "strike"] : ["strike", "discern", "guard"];
   return rotation[(Math.floor(e.shift / 2) + turn + (layer === 1 && turn >= 1 ? 1 : 0)) % 3];
 }
+/** A trace of the first movement only. No cache preview and no draw from the character. */
+export function approachTrace(s: State, realm: Realm, seed: number, layer: number) {
+  const foe = encounter(realm, seed, layer);
+  const opening = nextTell(foe, 0, "none", layer);
+  const form = s.journey.main;
+  const senses = {
+    blade: { guard:"剑身朝掌心一沉", strike:"剑尖自行挑起半寸", discern:"剑影分出了两道" },
+    spring: { guard:"水草齐齐伏倒", strike:"伏倒的水草又直了起来", discern:"草叶摇向两边，根须却纹丝不动" },
+    breath: { guard:"回声一层重过一层", strike:"回声里忽然空了一拍", discern:"远近两声一同传来" },
+  };
+  const lead = form && Object.hasOwn(senses,form) ? senses[form as keyof typeof senses][opening] : "";
+  return { name:foe.name, hint:lead ? lead+"。" : "", tell:foe[opening] };
+}
 function start(s: State, realm: Realm, seed: number, layer: number, remaining?: number) {
   const enemy = encounter(realm, seed, layer);
   const battle = startRealmBattle(s, readiness(s).hp, enemy.hp);
@@ -159,8 +172,11 @@ export type Run = ReturnType<typeof start>;
 export function tell(r: Run) {
   return nextTell(r.enemy, r.battle.turn, r.previous, r.layer);
 }
+function archived(s: State) {
+  return s.rift?.phase === "active" && s.rift.rules !== 2;
+}
 function context(s: State, r: Run) {
-  return gameArtContext(
+  const ctx = gameArtContext(
     { ...s, herbs: r.herbs },
     {
       previous: r.previous,
@@ -169,9 +185,13 @@ function context(s: State, r: Run) {
       terrain: r.enemy.image.includes("deer") ? "frost" : r.enemy.kind === "array" ? "plain" : "wet",
     },
   );
+  return archived(s) ? {...ctx,discipline:undefined} : ctx;
 }
 export function choices(s: State, r: Run) {
   return gameArts(context(s, r));
+}
+export function strokeMove(id: Stroke): Move {
+  return isOpening(id) ? openings[id].move : Object.hasOwn(combatArts,id) ? combatArts[id as CombatArt].move : id as Move;
 }
 export function stroke(s: State, r: Run, id: Stroke): Run | null {
   if (r.outcome !== "ongoing" || typeof id !== "string") return null;
@@ -179,7 +199,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const opener = isOpening(id) ? id : undefined;
   if (opener && !canOpen(s.realm, r)) return null;
   if (!opener && !art && !Object.hasOwn(moves, id)) return null;
-  const move = opener ? openings[opener].move : art ? combatArts[art].move : (id as Move);
+  const move = strokeMove(id);
   const expected = tell(r);
   const tactic = resolvePlan(r, opener, move);
   const hit = tactic?.answer ?? (move === expected);
@@ -191,6 +211,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     tacticalPreview(
       { ...s, herbs: r.herbs },
       {
+        counterplay: archived(s) || protectedMiss || tactic ? undefined : { foe: r.enemy.kind, realm: s.realm },
         battle: r.battle,
         move,
         effect: r.previous,

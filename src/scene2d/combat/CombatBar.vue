@@ -9,15 +9,17 @@ import { useBattleTempo } from "./battle-tempo";
 import AutoDuel from "./AutoDuel.vue";
 import DuelVitals from "./DuelVitals.vue";
 import { blockRepeatedCommand, useCombatCommandFocus } from "./command-focus";
+type SpellPreview = TurnExchange & { opportunity?: string; counter?: string };
 export interface CombatOption {
   id: string;
   category?: "art";
   label: string;
   detail?: string;
   brief?: string;
+  opportunity?: string;
   preview?: string;
   warning?: string;
-  forecast?: TurnExchange & { outcome?: BattleOutcome; battle?: Pick<BattleState, "hp" | "enemy"> };
+  forecast?: SpellPreview & { exchange?: SpellPreview; outcome?: BattleOutcome; battle?: Pick<BattleState, "hp" | "enemy"> };
   concealed?: boolean;
   disabled?: boolean;
 }
@@ -50,6 +52,15 @@ const props = withDefaults(
 const referenceGroup = useId();
 const panel = ref<"basic" | "arts" | "chain">("basic");
 const arts = computed(() => props.options.filter(o => o.category === "art" && !isChainArt(o.id)));
+const opening = computed(() => {
+  for (const option of arts.value) {
+    if (option.disabled) continue;
+    const preview = option.forecast;
+    const exchange = preview?.exchange;
+    const opportunity = option.opportunity ?? exchange?.opportunity ?? preview?.opportunity;
+    if (opportunity) return { opportunity, detail:option.detail };
+  }
+});
 const chains = computed(() => props.options.filter(o => o.category === "art" && isChainArt(o.id)));
 watch([chains, arts], () => {
   if ((panel.value === "chain" && !chains.value.length) || (panel.value === "arts" && !arts.value.length))
@@ -92,7 +103,7 @@ const reading = computed(() => {
     const f = option.forecast!;
     return [`试招 · ${option.label}`, `伤敌 ${f.damage}`, `承伤 ${f.incoming}`,
       f.healing && `回气 ${f.healing}`, f.herbs && `耗草 ${f.herbs}`,
-      turnResult(turn.outcome) || (chains.value.length && nextChain(option, props.battle?.maxHp ?? props.playerMax, props.turn))].filter(Boolean).join(" · ");
+      turnResult(turn.outcome) || f.exchange?.counter || f.counter || (chains.value.length && nextChain(option, props.battle?.maxHp ?? props.playerMax, props.turn))].filter(Boolean).join(" · ");
   }
   return visibleOptions.value.some(o => visibleTurn(o))
     ? "悬停试招 · 右键或 P 留招对比 · ← → 换招"
@@ -160,7 +171,7 @@ function retreat() {
     <div v-if="autoBattle || fieldLabel || options.some(o => o.category === 'art')" class="combat-tabs" aria-label="招式分类">
       <button v-if="fieldLabel" :aria-pressed="fieldOpen" @click="fieldOpen = true">{{ fieldLabel }}</button>
       <button :aria-pressed="panel === 'basic' && !fieldOpen" @click="panel = 'basic'; fieldOpen = false">基础攻守</button>
-      <button v-if="arts.length" :aria-pressed="panel === 'arts' && !fieldOpen" @click="panel = 'arts'; fieldOpen = false">功法与御器 · {{ arts.length }}</button>
+      <button v-if="arts.length" :title="opening?.detail" :class="{ 'school-ready': opening }" :aria-pressed="panel === 'arts' && !fieldOpen" @click="panel = 'arts'; fieldOpen = false">功法与御器 · {{ opening?.opportunity || arts.length }}</button>
       <button v-if="chains.length" class="chain-tab" :aria-pressed="panel === 'chain' && !fieldOpen" @click="panel = 'chain'; fieldOpen = false">接招 · {{ chainLabel(chains) }}</button>
       <label v-if="autoBattle" class="takeover" title="自动起手后，遇重击、截势断流或背水一斩时停下，等你出招">
         <input v-model="takeover" type="checkbox" :disabled="busy" />重击或反击时接手
@@ -254,6 +265,7 @@ function retreat() {
 .combat-help summary { cursor: pointer; color: #e0d2ab; }
 .combat-help p { margin: 6px 0; line-height: 1.5; }
 .combat-tabs {display:flex;flex-wrap:wrap;gap:8px;margin:7px 0;}
+.combat-tabs button.school-ready {color:#fff0b2;border-color:#b69b55;background:linear-gradient(100deg,#88632b4d,#263c2c);text-shadow:0 1px 3px #0a1614}
 .combat-tabs button {border:1px solid transparent;background:transparent;color:#e4d7b5;padding:5px 12px;cursor:pointer;font-size:var(--scene-panel-detail, 14px);}
 .combat-tabs .chain-tab {color:#ffdb94;}
 .combat-tabs button:hover, .combat-tabs button:focus-visible { background:#365548; border-color:#d5bc81; }

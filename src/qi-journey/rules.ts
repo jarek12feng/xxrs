@@ -321,6 +321,7 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
     useHerbs: !art && (intercepted || tactic?.reserveHerbs) ? false : undefined,
     art: art && context ? {id:art,context} : undefined,
     encounter: { ...e, responses, coreOpen: beat?.coreOpen },
+    counterplay: { foe: e.kind === "妖兽" ? "beast" : e.kind === "傀儡" ? "array" : "human", realm: s.realm },
     battle: q.duel,
     effect: q.duel.effect,
     arrayCore: e.kind === "傀儡",

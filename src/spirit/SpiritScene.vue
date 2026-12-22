@@ -52,7 +52,7 @@ const rows=computed(()=>{
    ].filter(Boolean);
    const fails = p.loss >= trial.value.stability || (trial.value.turn === 3 && trial.value.progress + p.progress < 6);
    list.push({label,action:{kind:'move',move},forecast:changes.join("、") || "念力、心神及纹路无变化",
-    notice: [p.cost ? `耗念力 ${p.cost}` : '', p.shortage ? '念力不足，强探回震' : '', fails ? '此举会留下创伤' : ''].filter(Boolean).join(' · ')});
+    notice: [p.method, p.cost ? `耗念力 ${p.cost}` : '', p.shortage ? '念力不足，强探回震' : '', fails ? '此举会留下创伤' : ''].filter(Boolean).join(' · ')});
   }
   list.push({label:'收念撤回 · 不新增创伤',action:{kind:'withdraw'}});
  }else if(source.value && (source.value==='well'?props.game.spirit.manual:props.game.spirit.jade)==='none'){

@@ -11,19 +11,24 @@ export const phaseName = (realm:number, step:number) => realm === 1 && step === 
 export function ascensionOptions(s: State) {
   const step = s.ascension?.step ?? 0, golden = s.realm === 1;
   const training = s.journey.main ? s.growth.training[s.journey.main] : 0;
-  const ready = step === 0 ? s.sense >= (golden ? 12 : 6)
+  const trained = training >= (golden ? 2 : 1);
+  const breath = trained && s.journey.main === 'breath' && step === 0;
+  const spring = trained && s.journey.main === 'spring' && step === 1;
+  const blade = trained && s.journey.main === 'blade' && step === 2 && !!s.ascension?.strain;
+  const sense = (golden ? 12 : 6) - (breath ? 2 : 0);
+  const ready = step === 0 ? s.sense >= sense
     : step === 1 ? ((golden ? s.goldenCore.guard : s.ward) || s.foundation >= (golden ? 24 : 18))
     : training >= (golden ? 2 : 1) || s.foundation >= (golden ? 24 : 20);
-  const need = step === 0 ? `神识 ${golden ? 12 : 6}` : step === 1 ? `根基 ${golden ? 24 : 18}，或已备护脉${golden ? '阵' : '丹纹'}` : `主修研修 ${golden ? 2 : 1} 层，或根基 ${golden ? 24 : 20}`;
-  const herbs = golden ? 4 : 2;
+  const need = step === 0 ? `神识 ${sense}` : step === 1 ? `根基 ${golden ? 24 : 18}，或已备护脉${golden ? '阵' : '丹纹'}` : `主修研修 ${golden ? 2 : 1} 层，或根基 ${golden ? 24 : 20}`;
+  const herbs = (golden ? 4 : 2) / (spring ? 2 : 1);
   const strain = s.ascension?.strain ?? 0;
   const forced = {...s, ascension: {realm: (golden ? 1 : 0) as 0 | 1, step: 3, strain: strain + 2, history: []}};
   const forcedChance = golden ? goldenChance(forced) : breakthroughDetails(forced, true).chance;
   const pulse = foundationPulse(s);
   return [
     ...cliffHeart(s),
-    ...(pulse?.options ?? [{id:'method' as const,label:step===0?'以神识引导灵流':step===1?'以根基与护持稳脉':'循熟练功法凝聚',detail:`${need}；不耗材料，不新增紊乱。`,error:ready?'':`尚需${need}`,herbs:0,strain:0}]),
-    {id:'medicine' as const,label:'以灵草药气调和',detail:`灵草 ${herbs}；不新增紊乱，已有紊乱减少 1。`,error:s.herbs>=herbs?'':`缺少灵草，需要 ${herbs}`,herbs,strain:-1},
+    ...(pulse?.options ?? [{id:'method' as const,label:breath?'归元分息，循两路引气':blade?'剑意截断逆流':step===0?'以神识引导灵流':step===1?'以根基与护持稳脉':'循熟练功法凝聚',detail:`${need}；不耗材料，${blade?'截去一股逆流，紊乱减少 1':breath?'分念引气，所需神识已降低 2':'不新增紊乱'}。`,error:ready?'':`尚需${need}`,herbs:0,strain:blade?-1:0}]),
+    {id:'medicine' as const,label:spring?'以灵草药气调和 · 长春半剂':'以灵草药气调和',detail:`灵草 ${herbs}；不新增紊乱，已有紊乱减少 1。`,error:s.herbs>=herbs?'':`缺少灵草，需要 ${herbs}`,herbs,strain:-1},
     {id:'press' as const,label:'强行推动灵流',detail:`紊乱 +2，不耗材料。若带着这些紊乱叩关，把握 ${forcedChance}%。`,error:'',herbs:0,strain:2},
   ];
 }

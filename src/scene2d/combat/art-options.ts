@@ -10,12 +10,12 @@ export function exchangeForecast(p: ExchangePreview) {
 
 /** Read-only options; chapter commands still validate sources and costs. */
 export function artOptions(
-  arts: {id:CombatArt;name:string;hint:string;error:string}[],
+  arts: {id:CombatArt;name:string;hint:string;error:string;opportunity?:string}[],
   preview: (id:CombatArt) => ExchangePreview | null,
 ): CombatOption[] {
   return arts.map(a => {
     const p=preview(a.id);
-    return {id:a.id,category:'art',label:a.name,disabled:!!a.error || !p,
+    return {id:a.id,category:'art',label:a.name,opportunity:a.opportunity,disabled:!!a.error || !p,
       detail:a.error || a.hint, forecast:p ?? undefined,
       preview:p ? exchangeForecast(p) : a.error};
   });

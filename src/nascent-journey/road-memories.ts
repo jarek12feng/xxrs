@@ -1,14 +1,20 @@
+import { lastAnswer } from "../qi-journey/first-answer";
 import type { State } from "../world";
 import type { RealmEffect } from "../presentation/realm-effects";
 import { shrineBed } from "../world-revisits/seasons";
 
-interface Memory { title: string; text: string; image: string; sound: RealmEffect }
+interface Memory { reply?:string; title: string; text: string; image: string; sound: RealmEffect }
 
 // Fragments are independent. A migrated save may only know the later chapters.
 export function roadMemories(s: State) {
   const pages: Memory[] = [];
   const j = s.nascentJourney;
   if (j.ending.outcome === "none") return pages;
+  const answer = s.social.gender === "male" && lastAnswer(s.qiJourney.narrative.motive, j.ending.outcome);
+  if (answer) pages.push({
+    title:"临上船那句话", text:answer.memory, reply:answer.now,
+    image:"/art/initiation/herb-ferry-arrival.webp", sound:"ferry-reprise",
+  });
   const bed = shrineBed(s);
   if (bed) pages.push({
     title: bed.choice === "roots" ? "山祠的护根结" : "下山的四株药",

@@ -11,8 +11,7 @@ import { gameAudioScene } from "../src/audio-scene";
 import { dutyCase } from "../src/qi-cultivation/sect-service";
 import { stormSound } from "../src/presentation/realm-effects";
 import { encounter } from "../src/retreat-rift/encounter";
-import spring from "../docs/verification/two-paths-1222/spring277.json";
-import breath from "../docs/verification/two-paths-1222/breath541.json";
+import { readSpring as spring, readBreath as breath } from "./read-thunder-routes";
 
 for (const first of [true, false]) {
   const form = first ? "spring" : "breath";

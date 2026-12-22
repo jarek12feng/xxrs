@@ -27,6 +27,16 @@ function gateLead(s: State) {
 }
 
 // The two openings are situational. The usual guard/read/break solution stays intact.
+/** A trained recovery needs a real prior setback. No effect on an unhurt crossing. */
+export function flowRecovery(s: State, expected?:string) {
+  const p = s.secretPact, h = p.hazard, main = s.journey.main;
+  if (!h || h.hp >= 100 || !main || !s.growth.training[main]) return;
+  const tactic = main === "blade" && (expected === "breakFlow" || expected === "guardFlow")
+    ? ["剑锋挑开余劲",12] as const
+    : main === "spring" && expected === "guardFlow" ? ["回春护脉",16] as const
+    : main === "breath" && expected === "readFlow" ? ["分念引回散气",12] as const : undefined;
+  if (tactic) return {name:tactic[0], hp:Math.min(100-h.hp,tactic[1])};
+}
 export function flowArt(s: State) {
   const p = s.secretPact,
     h = p.hazard;

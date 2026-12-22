@@ -188,6 +188,7 @@ export function shadowStroke(s: State, r: Bout, id: Stroke, commit = false): Bou
     const quote = tacticalPreview(
       { ...s, herbs: r.herbs },
       {
+        counterplay: { foe: r.hard ? context(s,r).opponent : "spar", realm: s.realm },
         battle: r.battle,
         move,
         effect: r.previous,

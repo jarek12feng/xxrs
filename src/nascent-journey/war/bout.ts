@@ -196,7 +196,7 @@ export function warRound(s: State, move: Move, position = warPosition(s), art?: 
     adjustments,
   }));
   if (!round) return null;
-  const technique = art && context ? "「" + (activeForm(context, art)?.name ?? combatArts[art].name) + "」" : "";
+  const technique = art && context ? "「" + (round.exchange.opportunity ?? activeForm(context, art)?.name ?? combatArts[art].name) + "」" : "";
   const finish = round.outcome === "win" && move !== current!.response;
   return { ...round, move, reaction: technique + (finish ? "" : oldSeal + (reaction?.note ?? "") + (split?.note ?? "")) };
 }

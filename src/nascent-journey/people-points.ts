@@ -7,7 +7,7 @@ import { peopleActions, type PeopleMove } from "./old-acquaintances";
 const groups: [string, string, number, number, PeopleMove[]][] = [
   [
     "que-trail",
-    "山梁断果梗",
+    "山梁上的足迹",
     50,
     43,
     ["seekMedicineSteps", "readEmptyCalyx"],

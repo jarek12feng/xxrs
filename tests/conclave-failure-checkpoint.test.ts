@@ -9,7 +9,10 @@ it.each(['contest','tournament','outer','inner'] as const)('%s实际失败保留
  let s=base,id=0;
  const act=(intent:Intent)=>{const n=dispatch(s,{...intent,id:`conclave-failure-${id++}`});expect(n).not.toBe(s);expect(validState(n)).toBe(true);s=n;};
  const old={wins:s.conclave.wins,depth:s.conclave.depth,attuned:s.conclave.attuned,supplies:s.conclave.supplies,victories:s.conclave.victories,stones:s.stones,herbs:s.herbs,month:s.month};
- for(const move of sequences[stage])act({type:'conclave',action:{kind:'move',move,useHerbs:false}});
+ for(const move of sequences[stage]) {
+   if (!s.conclave.duel) break;
+   act({type:'conclave',action:{kind:'move',move,useHerbs:false}});
+ }
  expect(s.injury).toBe(2);expect(s.conclave.duel).toBeNull();expect(s.conclave.location).toBe('court');
  expect({wins:s.conclave.wins,depth:s.conclave.depth,attuned:s.conclave.attuned,supplies:s.conclave.supplies,victories:s.conclave.victories,stones:s.stones,herbs:s.herbs,month:s.month}).toEqual(old);
  expect(s.conclave.last).toContain('败退');

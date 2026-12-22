@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>修仙人生 · 首玩观察</title>
+<style>
+body{margin:2rem auto;max-width:48rem;padding:0 1rem;background:#f8f4e8;color:#1a362f;font:16px/1.7 system-ui}
+h1,h2{font-family:serif;margin:.5em 0}h2{font-size:1.2em}
+button,select,input,textarea{font:inherit;border:1px solid #998558;background:#fffdf4;color:inherit;padding:.3em .6em;border-radius:5px}
+button,select{cursor:pointer}button:hover,button:focus-visible,#save{background:#1f5143;color:white}
+button:disabled{opacity:.5;cursor:default}
+fieldset{margin:1em 0;border:1px solid #bda880}
+textarea{display:block;box-sizing:border-box;width:100%;min-height:4em}
+header{position:sticky;top:0;background:#f8f4e8;padding:.6em 0;border-bottom:1px solid #bda880}
+output{font:600 1.6em monospace;margin-right:1em}input{width:6em}
+#marks{display:flex;flex-wrap:wrap;gap:.5em;margin-top:.8em}
+ol{max-height:11em;overflow:auto}li{overflow-wrap:anywhere}
+</style>
+<h1>修仙人生 · 首玩三十分钟</h1>
+<p>仅供观察员使用。每位玩家新开一页，用隔离新档。让玩家自行决定去处，允许提前结束。别在记录中写姓名或联系方式。刷新会清空记录，请先导出。</p>
+<label>场次 <select id="sample"><option>陌生玩家首玩</option><option>独立失败补测</option><option>内部演练</option></select></label>
+<label>路线 <select id="route"><option>未定</option><option>听松剑经</option><option>长春诀</option><option>归元息</option></select></label>
+<header><output id="clock">00:00</output><button id="start">开始观察</button> <button id="save" disabled>导出本地 JSON</button></header>
+<fieldset id="events" disabled>
+<legend>按实际发生的顺序点记</legend>
+<label>修行月数 <input type="number" id="month" min="0" placeholder="可留空"></label>
+<label>备注 <input style="width:46%" id="comment" placeholder="场景、原话或具体动作"></label>
+<div id="marks"></div>
+<ol id="log"></ol>
+<button id="undo" disabled>撤回上一条</button>
+</fieldset>
+<p>阅读和比较不计入找路停滞。找不到入口超过两分钟、三分钟没有新信息或选择时记下现场。观察装配及失败后恢复是否在两分钟内独立完成。</p>
+<h2>只在自然停顿时提问</h2>
+<label>五分钟 · 接下来打算去哪，做什么？<textarea id="goal"></textarea></label>
+<label>十五分钟 · 哪次出手让你觉得自己变强了？<textarea id="growth"></textarea></label>
+<label>三十分钟或离开时 · 还记得谁做了什么？下次还想回来做什么？<textarea id="recall"></textarea></label>
+<label>第一次想停的地方、看不清的动作、听不明白的声音或其他原因<textarea id="friction"></textarea></label>
+<script>
+const get = id => document.getElementById(id)
+let startTime = null, elapsed = 0
+const rows = []
+const seconds = () => Math.floor((elapsed + (startTime === null ? 0 : performance.now() - startTime)) / 1000)
+const time = s => [Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')
+setInterval(()=>get('clock').textContent=time(seconds()),250)
+get('start').onclick=()=>{
+  if(startTime===null){
+    startTime=performance.now()
+    get('start').textContent='暂停观察'
+    get('save').disabled=false
+    get('sample').disabled=true
+  } else {
+    elapsed+=performance.now()-startTime
+    startTime=null
+    get('start').textContent='继续观察'
+  }
+  get('events').disabled=startTime===null
+}
+for(const title of ['独立推进','获得能力','获得可装配奖励','独立装配或准备','实际使用能力','发起挑战','获得战利品','失败','独立恢复','再次行动','找路停滞开始','找路停滞结束','重复段开始','重复段结束','接受帮助','想停下','主动结束','其他']){
+  const btn=document.createElement('button')
+  btn.textContent=title
+  btn.onclick=()=>{
+    const month=get('month'), comment=get('comment')
+    if(!month.reportValidity())return
+    const row={seconds:seconds(),month:month.value===''?null:Number(month.value),event:title,note:comment.value}
+    rows.push(row)
+    const li=document.createElement('li')
+    li.textContent=[time(row.seconds),month.value?'第'+month.value+'月':'',title,row.note].join(' ')
+    get('log').append(li)
+    get('log').scrollTop=get('log').scrollHeight
+    get('undo').disabled=false
+    comment.value=month.value=''
+  }
+  get('marks').append(btn)
+}
+get('undo').onclick=()=>{
+  rows.pop()
+  get('log').lastElementChild?.remove()
+  get('undo').disabled=!rows.length
+}
+get('save').onclick=()=>{
+  const result={seconds:seconds(),rows}
+  for(const field of ['sample','route','goal','growth','recall','friction'])result[field]=get(field).value
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}))
+  a.download='xxrs-first-play-'+Date.now()+'.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+</script>
+</html>

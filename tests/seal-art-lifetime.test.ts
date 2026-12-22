@@ -1,3 +1,5 @@
+import { landedThunder } from "../src/presentation/thunder-contact";
+import { readFormalTrial } from "../tools/nascent-thunder-policy";
 import { legacyLateArrival } from "./legacy-confluence";
 import { it, expect } from "vitest";
 import {
@@ -39,11 +41,11 @@ function conventionalTrial(initial: State) {
   return s;
 }
 
-function continueThunder(s: State, move: "strike" | "guard" | "discern" | "alternate") {
+function continueThunder(s: State, move: "strike" | "guard" | "discern" | "guardStrike" | "discernGuard") {
   for (let i = 0; s.nascentSoul.thunder.battle && i < 36; i++) {
     const next = dispatch(s, {
       type: "nascentSoul",
-      action: { kind: "thunderMove", move: move==="alternate" ? (i%2 ? "strike" : "discern") : move },
+      action: { kind: "thunderMove", move: move==="guardStrike" ? (i%2 ? "strike" : "guard") : move==="discernGuard" ? (i%2 ? "guard" : "discern") : move },
       id: "pressure-" + i,
     });
     if (s === next || !validState(next)) throw Error("雷劫对照失败 " + i);
@@ -63,7 +65,9 @@ it.each([
     let uses = 0;
     let control: State | undefined;
     const realms = new Set<number>();
-    for (const [i, intent] of (steps as Intent[]).entries()) {
+    const route = main === "spring" ? readFormalTrial(steps as Intent[], "sssdsssgdsgdgsgds")
+      : main === "breath" ? readFormalTrial(steps as Intent[], "ddsgdgsgds") : steps as Intent[];
+    for (const [i, intent] of route.entries()) {
       const cmd = { ...intent, id: "p2-" + i };
       const before = s;
       s = dispatch(before, cmd);
@@ -96,16 +100,16 @@ it.each([
           expect(control.month).toBe(before.month);
           const ordinary = dispatch(control, cmd);
           if (main === "spring") {
-            expect(ordinary.nascentSoul.thunder.battle?.hp).toBe(5800);
-            expect(continueThunder(ordinary, "alternate")).toEqual([2, "dead"]);
-            expect(continueThunder(s, "alternate")).toEqual([3, "alive"]);
+            expect(ordinary.nascentSoul.thunder.battle?.hp).toBe(1900);
+            expect(continueThunder(ordinary, "discernGuard")).toEqual([2, "dead"]);
+            expect(continueThunder(s, "discernGuard")).toEqual([3, "alive"]);
           } else if (main === "blade") {
             expect(ordinary.nascentSoul.thunder.battle?.enemy).toBe(15600);
             expect(continueThunder(ordinary, "strike")).toEqual([2, "dead"]);
           } else {
             expect(ordinary.nascentSoul.thunder.battle?.enemy).toBe(24500);
-            expect(continueThunder(ordinary, "guard")).toEqual([2, "dead"]);
-            expect(continueThunder(s, "guard")).toEqual([2, "alive"]);
+            expect(continueThunder(ordinary, "guardStrike")).toEqual([2, "dead"]);
+            expect(continueThunder(s, "guardStrike")).toEqual([3, "alive"]);
           }
           control = undefined;
         } else {
@@ -171,9 +175,10 @@ it.each([
       expect(migrateSave(s)).toEqual(s);
       if (main === "spring") {
         const b = s.nascentSoul.thunder.battle!;
-        expect(battle.hp).toBe(5200);
+        expect(battle.hp).toBe(1300);
         expect(b.hp).toBe(b.maxHp);
         expect(b.rootSpent).toBe(true);
+        expect(landedThunder(before, s)).toBe("root");
         const retry = structuredClone(s);
         retry.nascentSoul.thunder.battle!.hp = 1;
         expect(sealStrike(retry, "guard")).toBeUndefined();

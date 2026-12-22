@@ -679,7 +679,8 @@ function act(action: AdventureAction) {
     <aside v-if="!arriving && !conversation && (!ferryTalking || ferryPhase === 'path' || ferryPhase === 'bells') && !performance && !rescueVisible && !speechOnly && target?.id !== 'ward' && !(target?.id === 'gate' && game.adventure.step === 'shrine' && game.adventure.ready)" class="scene-objective" aria-label="眼前的事">
       <span>{{ scene.objective }}</span>
       <p v-if="scene.shrineResult" class="shrine-result" role="status">{{ scene.shrineResult }}</p>
-      <p>{{ scene.lead }}</p>
+      <p v-if="game.social.gender==='male' && (ferryPhase==='bells' || ferryPhase==='path')" class="remember" role="status">{{ game.qiJourney.narrative.last }}</p>
+      <p v-else>{{ scene.lead }}</p>
       <p v-if="lead">{{ lead }}</p>
       <details v-if="scene.key==='forest'"><summary>再想想来路</summary>
         {{ game.path==="wood" ? "靠近鞋印闻一闻。叶香从哪边飘来？" : "凑近鞋印，听听脚下的回声。" }}
@@ -1433,6 +1434,9 @@ button:disabled {
 <style scoped>
 .leaf-craft {position:absolute;z-index:20;bottom:10%;left:7%;right:7%;color:#ffefbf;background:#101e1df5;border-block:1px solid #ae9264;box-shadow:0 6px 35px #090f13a3;text-align:center;line-height:3;letter-spacing:.15em}
 .leaf-craft button {position:absolute;bottom:5px;right:10px;border:1px solid #ac986f;color:#e8dfc6;background:transparent;padding:6px 12px;line-height:1.4}
+.remember { color:#ffedbe; animation:recall .55s ease-out both }
+@keyframes recall {from{opacity:0;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.remember{animation:none}}
 .leaf-shot {position:relative;aspect-ratio:4.65;background:url("/art/initiation/ferry-herbs.webp") center 1% / 100% 310%;overflow:hidden}
 [data-cut="mist-lift"] .leaf-shot {background-position:center 50%}
 [data-cut="linen-knot"] .leaf-shot {background-position:center 99%}

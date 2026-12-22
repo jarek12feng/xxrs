@@ -11,6 +11,7 @@ import {
 } from "../tools/foundation-journey-checkpoint";
 import { contestFoes, NOTICE_MONTHS } from "../src/sect-contest/content";
 import { contestError, contestRound, type ContestAction } from "../src/sect-contest/rules";
+import { contestPressure } from "../src/sect-contest/last-stand";
 import { contestPeer } from "../src/sect-contest/peers";
 export function eligible(main: "spring" | "blade" | "breath" = "spring") {
   const p = journeyPlayer(
@@ -63,8 +64,8 @@ function compete(s: State, win = true) {
   if (!win) return action(s, { kind: "withdraw" });
   while (s.sectContest.duel) {
     const t = s.sectContest;
-    const pattern = contestPeer(t)!.pattern;
-    const move = pattern[t.duel!.turn % pattern.length]!;
+    // Xu and Shen change their tells near defeat. Read the same turn as the scene.
+    const move = contestPressure(t)!.response;
     s = action(s, { kind: "move", move });
     expect(validState(s)).toBe(true);
   }

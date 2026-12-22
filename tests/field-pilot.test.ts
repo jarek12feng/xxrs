@@ -1,3 +1,4 @@
+import { forecastTrial } from "../tools/nascent-thunder-policy";
 import { legacyLateArrival } from "./legacy-confluence";
 import { expect, it } from "vitest";
 import { createGame, dispatch, migrateSave, validState, type Intent, type State } from "../src/core";
@@ -17,7 +18,7 @@ function move(s: State, kind: NascentJourneyMove) {
 // Reuse the recorded journey up to the gate. Try each rescue on a separate branch of that save.
 function enterGate(endow: boolean) {
   let s = createGame("谢归澜", "wood", 3900277394, "insightful", "male");
-  for (const [i, intent] of (breath as Intent[]).entries()) {
+  for (const [i, intent] of forecastTrial(breath as Intent[], () => s)) {
     if (intent.type === "nascentJourney" && intent.action.kind === "endowWatch" && !endow) continue;
     const before = s;
     s = dispatch(s, { ...intent, id: "pilot-road-" + i });

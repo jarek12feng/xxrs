@@ -4,6 +4,7 @@ import { arenaSpring } from "./technique-effects";
 import { applyCombatArt, combatArtError, combatArts, type CombatArt, type ArtContext } from "./arts";
 import { battle, finiteTree, number, pattern } from "./validation";
 import { draw } from "./random";
+import { enemyCounter } from "./counterplay";
 import type { BattleState, CombatProfile } from "./types";
 export type ArenaStance = "break" | "endure" | "discern";
 export interface ArenaBattle extends BattleState {
@@ -95,13 +96,16 @@ function prepareArenaAction({
   const pressure = profile.pressure;
   damage = Math.max(1, Math.floor(damage * pressure.damageFactor));
   incoming += pressure.incomingExtra;
+  const reply = d.enemy > damage && d.turn > 0
+    ? enemyCounter({foe:"spar",realm:0},d.turn,profile.previous ?? "",move,correct,damage,incoming) : undefined;
+  if (reply) incoming = reply.incoming;
   const basicSpring = !active && stance === "endure" && skill === "spring";
   const spring = basicSpring && profile.herbs >= arenaSpring.herbs;
   const heal = active ? active.healing :
     (spring ? arenaSpring.healing : 0) + (support === "herb" ? arenaBonuses.herbRecovery : 0);
   const channel=spirit ? spiritExchange(spirit.pool,spirit.order,move,correct):undefined;
   return {
-    channel,correct, damage, incoming, heal, note: reaction ? (active?.note ?? "") + reaction.note : active?.note,
+    channel,correct, damage, incoming, heal, note: [active?.note, reaction?.note, reply?.note].join("") || undefined,
     active: active ? true : undefined,
     herbs: active ? active.herbs : spring ? arenaSpring.herbs : 0,
     firstStrike: blade, breath, basicSpring,

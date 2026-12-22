@@ -6,7 +6,7 @@ import { recallFurnace } from "./furnace";
 import type { State } from "../world";
 import { gameArtContext, gameArtError, readiness } from "../combat/game";
 import {
-  ascendantReaction,
+  enemyCounter, ascendantReaction,
   applyCombatArt,
   type CombatArt,
   type ArtContext,
@@ -317,13 +317,17 @@ export function starExchange(s: State, f: StarFight, a: Omit<StarAction, "kind">
     : undefined;
   const damage = (art?.damage ?? baseDamage) + (reaction?.damage ?? 0);
   const normalHit = art ? Math.max(1, art.incoming) : rawHit - support - relieved;
-  const hit = reaction ? Math.max(1, normalHit - reaction.blocked) : normalHit;
+  const received = reaction ? Math.max(1, normalHit - reaction.blocked) : normalHit;
+  const reply = f.mode === "spar" && damage < f.shell && !reaction
+    ? enemyCounter({foe:"spar",realm:3}, f.turn, f.previous ?? "", move, correct, damage, received)
+    : undefined;
+  const hit = reply?.incoming ?? received;
   const afterHit = Math.max(0, f.hp - hit);
   const spring = name === "spring" && move === "guard" && s.herbs >= tacticalEffects.spring.herbs;
   const healing = art ? (damage < f.shell ? art.healing : 0) : spring ? tacticalEffects.spring.healing : 0;
   const guardHeal = afterHit ? Math.min(healing, f.maxHp - afterHit) : 0;
   const herbs = art?.herbs ?? (guardHeal ? tacticalEffects.spring.herbs : 0);
-  return { move, correct, spell, damage, hit, afterHit, guardHeal, herbs, note: reaction ? (art?.note ?? "") + reaction.note : art?.note, support, turned, relieved };
+  return { move, correct, spell, damage, hit, afterHit, guardHeal, herbs, note: [art?.note, reaction?.note, reply?.note].join("") || undefined, support, turned, relieved };
 }
 export function resolveStar(s: State, a: StarAction) {
   const j = s.nascentJourney,

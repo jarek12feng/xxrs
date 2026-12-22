@@ -67,6 +67,7 @@ export function exchangePreview(s: State, move: Move, art?:CombatArt) {
     art: art && context ? {id:art,context} : undefined,
     adjustments: follow ? [{ phase: "exchange", damage: follow.damage, incoming: follow.incoming, note: follow.note }] : [],
     encounter: responses ? { ...encounter, responses } : encounter,
+    counterplay: { foe: q.cleared === 2 ? "array" : "human", realm: s.realm },
     battle: q.duel,
     effect: q.effect,
     arrayCore: q.cleared === 2,

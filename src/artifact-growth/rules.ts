@@ -176,6 +176,7 @@ export function artifactExchange(s: State, move: Move, art?: CombatArt) {
   );
   const open = d.effect === "discern" || breaking;
   const quote = tacticalPreview(s, {
+    counterplay: { foe: d.kind === "proof" ? "spar" : "array", realm: s.realm },
     battle: d,
     encounter: e,
     art: art && context ? { id: art, context } : undefined,

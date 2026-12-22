@@ -79,6 +79,18 @@ const hanCues = {
   strike: { tell: "韩砺舟举刀过顶，刀锋还没落下，侧肩先空了一息。", miss: "韩砺舟侧肩露了半息，手上那口气随即接上，刀口重新横在胸前。" },
 };
 
+function blackCrest(s:State) {
+  const d = s.lizhao.duel;
+  // Reading the channel first keeps the bypass open. A furnace current
+  // and the three paid preparations take precedence over ordinary tides.
+  return !!d?.combatScale && d.kind !== "han" && (d.kind === "outer" ? d.turn === 1 : d.effect === "strike") &&
+    !furnaceCurrent(d) && lizhaoFoe(d.kind).pattern[d.turn%3] === "guard" &&
+    !(d.tactic === "spring" && d.effect === "strike");
+}
+function againstFlow(s: State, w: NonNullable<ReturnType<typeof lizhaoWindow>>) {
+  const d = s.lizhao.duel;
+  return !!d?.combatScale && d.effect === "strike" && w.tide !== "discern";
+}
 export function lizhaoTell(s: State) {
   const d = s.lizhao.duel;
   if (!d) return "";
@@ -102,7 +114,9 @@ export function lizhaoTell(s: State) {
   const echo=outerEcho(s,"strike");
   const line = pullLine(s,"strike");
   const cue = line ? (line.bonus ? "阿满已松开活结，缆头正指向石枢。" : "阿满绷紧了缆，黑沫往岸边倒卷。") : "";
-  const scene = w.current ? furnaceTell(w.current).tell : tide + seam;
+  const scene = (w.current ? furnaceTell(w.current).tell : tide + seam) +
+    (blackCrest(s) ? "黑沫已漫过腰际，须先护丹。强行破枢或排毒会遭回浪。" : "") +
+    (againstFlow(s, w) ? d.toxin >= 40 ? "毒已聚成一股，强排得出，却要硬受回浪。守后再排可避开回浪。" : "腕上黑沫还在逆卷，此时排毒反会灌入经脉。先守住，或等青光交错。" : "");
   const roots = d.effect === "strike" && s.journey.main === "spring" ? "石瓣缝里有药根随水摇动。" : "";
   if (w.tactic === "spring") return scene + "母株已缠上手腕，此合守势护丹可回满气势、排尽潮毒。";
   if (w.tactic === "blade") return scene + "炉链正绷得笔直，此合破枢反击便能一剑斩断。";
@@ -161,7 +175,11 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
             : []),
           ...(w!.opening ? ["strike" as const] : []),
         ];
+  if (blackCrest(s)) responses.splice(0,responses.length,"guard");
   if (slip) responses.push("discern");
+  const against = move === "discern" && w && againstFlow(s,w);
+  const backwash = against && d.toxin < 40;
+  if (against) responses.splice(0, responses.length, ...responses.filter(m => m !== "discern"));
   const lastCut = current?.desperate ? hanLastExchange(current, move, responses.includes(move)) : undefined;
   // Natural exposure always supplies at least strike; other tides always allow guard.
   const relicResponse=lizhaoRelicResponse(s,move,responses.includes(move));
@@ -171,13 +189,18 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
       : Math.max(
           0,
           d.toxin +
-            (move === "strike" ? 29 : move === "guard" ? 13 : -24) -
+            (move === "strike" ? 29 : move === "guard" ? 13 : backwash ? 32 : -24) -
             (l.preparation === "purify" ? 10 : 0) + relicResponse.toxin,
         );
   const line = pullLine(s, move);
   const toxin = Math.max(0, rawToxin - (line?.drain ?? 0));
   const p = tacticalPreview(s, {
     move,
+    // Let the player deliberately take poison to draw the furnace. Guarding a
+    // closed seam and draining it are already priced by the local toxin rules.
+    counterplay: !against && ((w && !blackCrest(s)) || slip) ? undefined :
+      { foe:d.kind === "han" ? "human" : "tide", realm:s.realm,
+        message:backwash ? "逆流逼毒，潮毒灌进经脉。" : against ? "逼出毒息时避不开回浪。" : blackCrest(s) ? "黑潮越过丹田，退路被封。" : undefined },
     encounter: { ...foe, responses },
     art: art ? { id: art, context: lizhaoArtContext(s)! } : undefined,
     battle: d,
@@ -234,7 +257,7 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
                 move === "guard"
                   ? "守势卸力，承伤 −8；潮压退后可借势反击。"
                   : move === "discern"
-                    ? "辨明药路，下一合可破枢；本合以排毒为主。" +
+                    ? backwash ? "黑沫倒灌，积毒增加三十二，有净药囊可抵十点。" : against ? "毒息排出，护体已空。" : "辨明药路，下一合可破枢；本合以排毒为主。" +
                       (responses.includes(move)
                         ? "顺流排毒，承伤 −8。"
                         : "平潮探路，没有卸力加成。")

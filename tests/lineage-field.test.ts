@@ -5,8 +5,7 @@ import { actionReceipt } from "../src/action-feedback";
 import { teachingGreeting } from "../src/golden-story/teaching";
 import { actionSound } from '../src/action-sound';
 import sword from '../docs/verification/lifetime-1222/blade127.json';
-import spring from '../docs/verification/two-paths-1222/spring277.json';
-import breath from '../docs/verification/two-paths-1222/breath541.json';
+import { readSpring as spring, readBreath as breath } from "./read-thunder-routes";
 import type { TeachingMove } from '../src/golden-story/teaching';
 
 const paths = [

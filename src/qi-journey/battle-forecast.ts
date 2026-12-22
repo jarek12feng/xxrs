@@ -11,7 +11,7 @@ export function qiBattleForecast(s: State, move: Move, art?: CombatArt) {
   const quote = qiPreview(s, move, art);
   if (!battle || !quote) return null;
   const turn = resolveTurn(battle, quote, { resolution: 'journey', turnLimit: 16 });
-  return { ...turn, battle: { ...turn.battle, effect: move }, potential: quote.damage, counterRisk: quote.counterRisk };
+  return { ...turn, counter:quote.counter, opportunity:quote.opportunity, battle: { ...turn.battle, effect: move }, potential: quote.damage, counterRisk: quote.counterRisk };
 }
 
 // Only project the visible first response. No search, encounter commands or time advancement.

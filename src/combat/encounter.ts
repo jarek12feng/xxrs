@@ -9,6 +9,7 @@ export interface EncounterProfile {
   mastery: number;
   study: number;
   mainEquipped: boolean;
+  practiced?: { main:string; rank:number; foe:"guardian"|"raider" };
   supportEquipped: boolean;
   equipmentChance: number;
   injuryReduction: number;
@@ -44,6 +45,17 @@ export function previewEncounter(p: Readonly<EncounterProfile>) {
     { name: "伤势", value: -p.injury * 5 },
     { name: "雾海险境", value: p.sea ? -8 : 0 },
   ];
+  const training = p.practiced;
+  let protectedBody = false;
+  if (training && p.mainEquipped && training.rank > 0) {
+    const { main, rank, foe } = training;
+    if (main === "blade") terms.push({name:foe === "raider" ? "剑意截断劫阵" : "剑风荡瘴",value:rank*(foe === "raider"?4:2)});
+    if (main === "breath") terms.push({name:foe === "guardian" ? "分念循风辨瘴" : "听息辨伏",value:rank*(foe === "guardian"?4:2)});
+    if (main === "spring") {
+      protectedBody = true;
+      terms.push({name:"长春护脉 · 失手少受一伤",value:rank});
+    }
+  }
   return {
     terms,
     chance: Math.max(
@@ -53,7 +65,7 @@ export function previewEncounter(p: Readonly<EncounterProfile>) {
         terms.reduce((total, term) => total + term.value, 0),
       ),
     ),
-    damage: Math.max(0, (p.sea ? 2 : 1) - p.injuryReduction),
+    damage: Math.max(0, (p.sea ? 2 : 1) - p.injuryReduction - Number(protectedBody)),
   };
 }
 export type EncounterPreview = ReturnType<typeof previewEncounter>;

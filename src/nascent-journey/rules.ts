@@ -28,6 +28,7 @@ import { settleResources } from "../economy";
 import { rescueWharf, wharfMove, type WharfMove } from "./lock-convoy";
 import { fullWorksSites, fullWorksError, fullWorksMonths, fullWorksMonth, isFullWorksMove, resolveFullWorks, type FullWorksMove } from "./fullworks";
 import { pilgrimageView, pilgrimageSites, isPilgrimageMove, pilgrimageError, resolvePilgrimage, type PilgrimageMove } from "./pilgrimage";
+import { valleyArt, isValleyArt, performValleyArt, type ValleyArt } from "./valley-mastery";
 import { settlePassage, useValleyTool, valleyTool, type ValleyTool } from "./voyage-equipment";
 import { bridgePatternError, isForgePattern, salvageBlade, temperOnBridge, type ForgePattern } from "./forge-tempering";
 import { endowWatch, mayEndow, watchCost, witnessSites, isWitnessMove, witnessError, resolveWitness, type WitnessMove } from "./gate-witness";
@@ -47,7 +48,7 @@ import { pilotageError, pilotageSites, resolvePilotage, type PilotageMove } from
 const isVoyage = (kind: NascentJourneyMove): kind is VoyageMove => Object.hasOwn(voyageSites, kind);
 const isPilotage = (kind: NascentJourneyMove): kind is PilotageMove => Object.hasOwn(pilotageSites, kind);
 
-export type NascentJourneyMove = "endowWatch" | WitnessMove | WarMove | FourthMove | HearingMove | RuanMove | OldMove | PeopleMove | StarKind | RidgeMove | EndingTrialMove | LegacyMove | WharfMove | ValleyTool | ForgePattern | GateMove | WorksMove | FullWorksMove | PilgrimageMove | VoyageMove | PilotageMove
+export type NascentJourneyMove = "endowWatch" | WitnessMove | WarMove | FourthMove | HearingMove | RuanMove | OldMove | PeopleMove | StarKind | RidgeMove | EndingTrialMove | LegacyMove | WharfMove | ValleyTool | ValleyArt | ForgePattern | GateMove | WorksMove | FullWorksMove | PilgrimageMove | VoyageMove | PilotageMove
   | "visitFerry" | "examineBlade" | "sheathBlade" | "rubNames" | "readLetter" | "visitOrchard" | "inspectTree"
   | "flyFurnace" | "fixFoot" | "readVein" | "turnSea" | "turnMountain" | "steadyMind"
   | "claimBlade" | "shareFlame" | "traceRune" | "recall" | "returnFerry" | "returnHome"
@@ -64,7 +65,7 @@ export function nascentTravelDestination(j: NascentJourney, kind: NascentJourney
 }
 
 const at: Record<NascentJourneyMove, readonly JourneyPlace[]> = {
-  endowWatch:["gate"], ...witnessSites, ...warSites, ...fourthSites, ...hearingSites, ...ruanSites, ...starSites, drainSteps:["trialBank"], freeTowline:["trialBank"], cutFruit:["valley"], divideSpring:["valley"], ...peopleSites, ...oldSitesAt, ...ridgeSites, ...voyageSites, ...pilotageSites, ...gateSites, ...worksSites, ...fullWorksSites, ...pilgrimageSites, ...trialSites, ...legacySites,
+  endowWatch:["gate"], ...witnessSites, ...warSites, ...fourthSites, ...hearingSites, ...ruanSites, ...starSites, drainSteps:["trialBank"], freeTowline:["trialBank"], splitLedge:["valley"], graftSpring:["valley"], forkCall:["valley"], cutFruit:["valley"], divideSpring:["valley"], ...peopleSites, ...oldSitesAt, ...ridgeSites, ...voyageSites, ...pilotageSites, ...gateSites, ...worksSites, ...fullWorksSites, ...pilgrimageSites, ...trialSites, ...legacySites,
   visitFerry: ["home"], examineBlade: ["ferry"], sheathBlade: ["ferry"], rubNames: ["ferry"],
   readLetter: ["ferry"], visitOrchard: ["ferry"], inspectTree: ["orchard"], flyFurnace: ["ferry"],
   fixFoot: ["furnace"], readVein: ["furnace"], turnSea: ["furnace"], turnMountain: ["furnace"], steadyMind: ["furnace"],
@@ -150,6 +151,7 @@ export function nascentJourneyQuote(s: State, kind: NascentJourneyMove) {
   if (!error && isPeopleMove(kind)) error = peopleError(s,kind);
   if (!error && ["shareRemedy","queTow","shareFlame"].includes(kind) && queRemaining(s)<=0) error="当年的炉绳已经换了主人，不能再请阙行舟亲手接应。";
   if (!error && (kind === "drainSteps" || kind === "freeTowline") && wharfMove(s) !== kind) error = "眼前的水阶或出战主器不合。";
+  if (!error && isValleyArt(kind) && valleyArt(s) !== kind) error = "须先勘过旧水线，主修通达，且水势与守兽尚可借用。";
   if (!error && (kind === "cutFruit" || kind === "divideSpring") && valleyTool(s) !== kind) error = "器物或眼前的水势不合。";
   if (!error && isEndingTrialMove(kind)) error = endingTrialError(s,kind);
   if (!error && isLegacyMove(kind)) error = legacyError(s,kind);
@@ -254,6 +256,7 @@ function resolve(s: State, kind: NascentJourneyMove, art?: CombatArt): string {
   }
   if (isWorksMove(kind)) { const result=resolveWorks(s,kind); if(kind==="repairWorks" && j.oldSites) delete j.oldSites.firstValve; return result; }
   if (isForgePattern(kind)) return temperOnBridge(s,kind);
+  if (isValleyArt(kind)) return performValleyArt(s, kind);
   if (kind === "cutFruit" || kind === "divideSpring") return useValleyTool(s,kind);
   if (isVoyage(kind)) return settlePassage(s, kind);
   if (isPilotage(kind)) return resolvePilotage(j, kind);

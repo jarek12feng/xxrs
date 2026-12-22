@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { activeLifeWard, hasThunderShell, shellName } from "./thunder-shell";
+import { shellName } from "./thunder-shell";
 import { sealTell } from "./seal-art";
 import { computed, ref, watch } from "vue";
 import type { State } from "../core";
 import { characterArt, heroArt, heroBattlePose } from "../presentation/art";
 import TribulationWorld from "../scene2d/tribulation/TribulationWorld.vue";
 import type { TribulationPresentation } from "../scene2d/tribulation/presentation";
+import { landedThunder } from "../presentation/thunder-contact";
 import { phasedThunder, staleReading } from "./thunder-phases";
 import {wickTell} from "../conclave/old-debt/wick-story";
 import { thunderArtName, thunderSignal, thunderWaves } from "./thunder";
@@ -19,6 +20,7 @@ const landed = ref<{
   serial: number;
   label?: string;
   form?: "body" | "mind" | "unity";
+  contact?: "split" | "recoil";
   illusion: boolean;
   implement?: NonNullable<TribulationPresentation["result"]>["implement"];
 }>();
@@ -35,15 +37,18 @@ watch(() => props.game, (after, before) => {
   const art = now.last.art;
   const tool = (art && artImplement(art)) ?? battleImplement(before, move, thunderSignal(b).responses.includes(move));
   const image = tool && battleImplementImage(tool, before);
+  const impact = landedThunder(before, after);
+  const contact = impact === "split" || impact === "recoil" ? impact : undefined;
   landed.value = {
+    contact,
     serial: now.last.serial,
-    label: move === "discern" && staleReading(b) && !(activeLifeWard(before) && now.lifeWard?.spentAt !== undefined) && !(hasThunderShell(before) && after.fieldPractice?.golden?.spent)
-      ? "复辨旧痕 · 削雷减弱"
-      : hasThunderShell(before) && after.fieldPractice?.golden?.spent
-      ? shellName(before)
-      : activeLifeWard(before) && now.lifeWard?.spentAt !== undefined
-        ? "寿契燃尽，保命退关"
-        : art && thunderArtName(before, art),
+    label: impact === "stale" ? "复辨旧痕 · 削雷减弱"
+        : impact === "shell" ? shellName(before)
+        : impact === "ward" ? "寿契燃尽，保命退关"
+        : impact === "root" ? "活根应印 · 气势回满"
+        : art ? thunderArtName(before, art)
+        : contact === "split" ? ["截断雷根","真雷现形","一线破劫"][b.wave]
+        : contact === "recoil" ? ["雷根反冲","虚影噬神","雷壁回震"][b.wave] : undefined,
     form: phased ? (["body", "mind", "unity"] as const)[b.wave] : undefined,
     illusion: phased && b.wave === 1 && b.turn % 3 === 0,
     implement: tool && image ? { image, tool, move } : undefined,
@@ -85,6 +90,7 @@ const scene = computed<TribulationPresentation>(() => {
     result: r
       ? {
           serial: r.serial,
+          contact: landed.value?.contact,
           form: landed.value?.form,
           illusion: landed.value?.illusion,
           implement: landed.value?.implement,

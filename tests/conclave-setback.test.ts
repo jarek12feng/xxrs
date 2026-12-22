@@ -8,7 +8,10 @@ it.each(['contest','tournament','outer','inner'] as const)('%s返场通过日志
  const act=(intent:Intent)=>{const n=dispatch(s,{...intent,id:`setback-${id++}`});expect(n).not.toBe(s);s=n;};
  expect(conclaveSetback(s)).toBeNull();
  const moves=stage==='contest'?['guard','discern','guard','discern','guard'] as const:Array(stage==='tournament'?3:6).fill('strike');
- for(const move of moves)act({type:'conclave',action:{kind:'move',move,useHerbs:false}});
+ for(const move of moves) {
+   if (!s.conclave.duel) break;
+   act({type:'conclave',action:{kind:'move',move,useHerbs:false}});
+ }
  const reply=conclaveSetback(s)!;expect(reply.outcome).toBe('loss');expect(reply.recovery).toContain('伤势2');
  expect(reply.kind).toBe(stage==='outer'||stage==='inner'?'vault':stage);
  if(stage==='contest')expect(reply.guidance).toContain('调息6月');

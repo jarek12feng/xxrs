@@ -57,10 +57,16 @@ export function spiritTrialPreview(s: State, move: SpiritMove) {
   const progress = move === "discern" ? (t.turn === 0 ? 2 : 1) : move === "reach" ? 3 : surge ? 1 : 0;
   const rawLoss = move === "guard" ? 0 : move === "reach" ? (t.turn === 2 ? 1 : 4) : surge ? 3 : 1;
   const shortage = t.energy < cost;
-  const loss = Math.max(0, rawLoss - p.resistance) + (shortage ? 4 : 0);
-  const recovery = move === "guard" ? 2 : 0;
+  const main = s.journey.main;
+  const practiced = main && s.growth.training[main];
+  const cut = practiced && main === "blade" && move === "reach" && t.turn === 2;
+  const rooted = practiced && main === "spring" && move === "guard" && surge;
+  const observe = practiced && main === "breath" && move === "discern" && t.turn === 0;
+  const loss = Math.max(0, rawLoss - p.resistance - (cut && !shortage ? 1 : 0)) + (shortage ? 4 : 0);
+  const method = shortage ? "" : cut ? "剑意沿阵隙分开乱流。" : rooted ? "活根收回一缕余息。" : observe ? "分念看清重影，收回一缕余息。" : "";
+  const recovery = (move === "guard" ? 2 : 0) + (!shortage && (rooted || observe) ? 1 : 0);
   const energyAfter = Math.min(12, Math.max(0, t.energy - cost) + recovery);
-  return { pressure: spiritPressure[t.turn], cost, recovery, energyAfter, progress: shortage ? 0 : progress, loss, shortage };
+  return { method, pressure: spiritPressure[t.turn], cost, recovery, energyAfter, progress: shortage ? 0 : progress, loss, shortage };
 }
 export function runSpirit(input: State, a: SpiritAction, id: string, tick: (s: State) => State): State {
   if (!id || input.seen.includes(id)) return input;
@@ -90,7 +96,7 @@ export function runSpirit(input: State, a: SpiritAction, id: string, tick: (s: S
       const contact = spiritTrialContact(t.source, t.turn, a.move, v.shortage);
       t.energy = v.energyAfter;
       t.stability = Math.max(0, t.stability - v.loss); t.progress += v.progress; t.turn++;
-      record(`${contact}辨开${v.progress}重，心神损耗${v.loss}，余${t.stability}，念力余${t.energy}，纹路${t.progress}/6。`);
+      record(`${contact}${v.method}辨开${v.progress}重，心神损耗${v.loss}，余${t.stability}，念力余${t.energy}，纹路${t.progress}/6。`);
       if (!t.stability || t.turn === 4) {
         if (t.stability > 0 && t.progress >= 6) {
           if (t.source === "well") p.manual = "found"; else p.jade = "found";
