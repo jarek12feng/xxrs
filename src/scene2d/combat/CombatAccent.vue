@@ -6,6 +6,7 @@ defineProps<{
   broken: boolean;
   landed: boolean;
   clutch: boolean;
+  layered?: boolean;
   bond?: Rare;
   move?: Move;
   burst?: boolean;
@@ -35,25 +36,27 @@ defineProps<{
           :style="{ '--i': i }"
         />
       </g>
-      <g v-if="bond === 'lamp'" class="flame">
-        <path
-          v-for="x in [-68, 0, 68]"
-          :key="x"
-          :transform="'translate(' + x + ' ' + Math.abs(x) * 0.38 + ')'"
-          d="M20 206Q-18 189 12 149Q-30 169 -20 101Q16 135 12 30Q70 97 44 135Q66 121 67 95Q95 193 20 206"
-          fill="#4affbc"
-          opacity=".67"
-        />
-        <path fill="#fffed2" d="M22 207Q-9 190 26 107Q59 165 22 207" />
-        <ellipse
-          cx="18"
-          cy="209"
-          rx="123"
-          ry="20"
-          fill="none"
-          stroke="#e9ff98"
-          stroke-width="3"
-        />
+      <g v-if="bond === 'lamp'" :transform="layered ? 'translate(-58 123) scale(.46)' : undefined">
+        <g class="flame">
+          <path
+            v-for="x in [-68, 0, 68]"
+            :key="x"
+            :transform="'translate(' + x + ' ' + Math.abs(x) * 0.38 + ')'"
+            d="M20 206Q-18 189 12 149Q-30 169 -20 101Q16 135 12 30Q70 97 44 135Q66 121 67 95Q95 193 20 206"
+            fill="#4affbc"
+            opacity=".67"
+          />
+          <path fill="#fffed2" d="M22 207Q-9 190 26 107Q59 165 22 207" />
+          <ellipse
+            cx="18"
+            cy="209"
+            rx="123"
+            ry="20"
+            fill="none"
+            stroke="#e9ff98"
+            stroke-width="3"
+          />
+        </g>
       </g>
       <g v-if="bond === 'mirror'" class="mirror">
         <path

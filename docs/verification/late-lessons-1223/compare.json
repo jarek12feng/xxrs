@@ -1,0 +1,166 @@
+[
+  {
+    "name": "沈行舟",
+    "route": "noVisit",
+    "after": 1974,
+    "cash": 245771,
+    "herbs": 30,
+    "startMonth": 7255,
+    "actions": [
+      "work153",
+      "array600",
+      "work168",
+      "array600",
+      "work15",
+      "array54"
+    ],
+    "elapsed": 1590,
+    "total": 2190,
+    "level": 2399,
+    "endMonth": 8845
+  },
+  {
+    "name": "沈行舟",
+    "route": "chart",
+    "after": 2046,
+    "cash": 821771,
+    "herbs": 30,
+    "startMonth": 7255,
+    "actions": [
+      "work117",
+      "array600",
+      "work124",
+      "array442"
+    ],
+    "elapsed": 1283,
+    "total": 1883,
+    "level": 2399,
+    "endMonth": 8538
+  },
+  {
+    "name": "沈行舟",
+    "route": "field",
+    "after": 2178,
+    "cash": 245771,
+    "herbs": 30,
+    "startMonth": 7255,
+    "actions": [
+      "work153",
+      "array600",
+      "work15",
+      "array52"
+    ],
+    "elapsed": 820,
+    "total": 1420,
+    "level": 2399,
+    "endMonth": 8075
+  },
+  {
+    "name": "林知远",
+    "route": "noVisit",
+    "after": 1974,
+    "cash": 6015,
+    "herbs": 37,
+    "startMonth": 7225,
+    "actions": [
+      "work96",
+      "array600",
+      "work96",
+      "array600",
+      "work2",
+      "array14"
+    ],
+    "elapsed": 1408,
+    "total": 1975,
+    "level": 2399,
+    "endMonth": 8633
+  },
+  {
+    "name": "林知远",
+    "route": "chart",
+    "after": 2046,
+    "cash": 582015,
+    "herbs": 37,
+    "startMonth": 7225,
+    "actions": [
+      "work60",
+      "array600",
+      "work65",
+      "array408"
+    ],
+    "elapsed": 1133,
+    "total": 1700,
+    "level": 2399,
+    "endMonth": 8358
+  },
+  {
+    "name": "林知远",
+    "route": "field",
+    "after": 2154,
+    "cash": 6015,
+    "herbs": 48,
+    "startMonth": 7225,
+    "actions": [
+      "work96",
+      "array600",
+      "work16",
+      "array100"
+    ],
+    "elapsed": 812,
+    "total": 1379,
+    "level": 2399,
+    "endMonth": 8037
+  },
+  {
+    "name": "江望舒",
+    "route": "noVisit",
+    "after": 1974,
+    "cash": 18563,
+    "herbs": 35,
+    "startMonth": 8276,
+    "actions": [
+      "work95",
+      "array600",
+      "work46",
+      "array286"
+    ],
+    "elapsed": 1027,
+    "total": 1446,
+    "level": 2399,
+    "endMonth": 9303
+  },
+  {
+    "name": "江望舒",
+    "route": "chart",
+    "after": 2046,
+    "cash": 594563,
+    "herbs": 35,
+    "startMonth": 8276,
+    "actions": [
+      "work59",
+      "array600",
+      "work22",
+      "array136"
+    ],
+    "elapsed": 817,
+    "total": 1236,
+    "level": 2399,
+    "endMonth": 9093
+  },
+  {
+    "name": "江望舒",
+    "route": "field",
+    "after": 2148,
+    "cash": 402563,
+    "herbs": 35,
+    "startMonth": 8276,
+    "actions": [
+      "work59",
+      "array523"
+    ],
+    "elapsed": 582,
+    "total": 1001,
+    "level": 2399,
+    "endMonth": 8858
+  }
+]

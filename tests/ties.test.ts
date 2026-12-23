@@ -30,6 +30,7 @@ import {
 } from "../src/core";
 import type { DebtMove } from "../src/conclave/old-debt/record";
 import { rivalFate } from "../src/conclave/old-debt/fate";
+import { wickTell } from "../src/conclave/old-debt/wick-story";
 import { lamp, wickEffect } from "../src/conclave/old-debt/wick";
 import DebtScene from "../src/conclave/old-debt/DebtScene.vue";
 import { tieMoves } from "../src/ties/rules";
@@ -499,7 +500,26 @@ it("合拓能救下北台，不能挡住玩家的追击。上堂撤桩与签生�
         thunderExchange(plain, move, false)!.damage,
     ).toBe(choice === "retain" ? 800 : choice === "petition" ? 500 : 600);
     expect(rivalFate(p.state)).toBeUndefined();
-    tick();
+    if (choice === "petition") {
+      expect(wickTell(p.state)).toContain("虚影反噬");
+      const direct = structuredClone(p.state);
+      const b = direct.nascentSoul.thunder.battle!;
+      b.turn = 1;
+      b.effect = "strike";
+      expect(wickEffect(direct, "strike")).toEqual([]);
+      p.nascent({ kind: "thunderMove", move: "discern" });
+      expect(wickTell(p.state)).toContain("白痕");
+      const control = structuredClone(p.state);
+      delete control.conclave.rival!.wick;
+      const counter = thunderExchange(p.state, "strike", false)!;
+      expect(counter.damage - thunderExchange(control, "strike", false)!.damage).toBe(500);
+      expect(counter.note).not.toContain("虚影噬神");
+      expect(wickEffect(p.state, "guard")).toEqual([]);
+      const legacy = structuredClone(p.state);
+      legacy.nascentSoul.thunder.battle!.ruleset = 2;
+      expect(wickEffect(legacy, "strike")).toEqual([]);
+      p.nascent({ kind: "thunderMove", move: "strike" });
+    } else tick();
     expect(wickEffect(p.state, move)).toEqual([]);
     p.until(() => !p.state.nascentSoul.thunder.battle, tick, "渡劫", 30);
     expect(rivalFate(p.state)?.title).toBe(fate);

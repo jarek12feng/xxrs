@@ -29,6 +29,10 @@ const petals = computed(() => [6, 8, 12, 16][props.realm]!);
       </g>
     </g>
     <g v-if="release > 0" fill="none" stroke="currentColor">
+      <g v-for="ring in stage" :key="ring" :transform="`rotate(${ring%2 ? 90 : -90})`">
+        <circle :r="88 + 13*ring" pathLength="1" :stroke-dasharray="`${Math.min(1, Math.max(0, release*1.6 - (ring-1)*.26))} 1`"
+          :opacity="ring === stage ? .88 : .45" :stroke-width="ring === stage ? 2 : 1" />
+      </g>
       <circle v-if="release < 1" :r="12+235*(1-(1-release)**2)" :opacity="1-release" :stroke-width="6-5*release" />
       <g :transform="`scale(${.64+.36*Math.min(1,release*3)}) rotate(${release * 24})`" :opacity=".75 - .35*release">
         <circle :r="orbit" />

@@ -138,6 +138,7 @@ it('跳过元婴圆满演出后，立碑去处跟随玩家选择的工程', asyn
   app.mount(document.body.appendChild(document.createElement('div')));
   await nextTick();
   expect(document.querySelector('.gift.revealed')?.textContent).toContain('接舟岸的双岸水则石');
+  expect(document.querySelector('.receipt-next')?.textContent).toContain('把水尺交给当值船工');
   expect(document.querySelector('.advancement-stat strong')?.textContent).toBe('2400');
   expect(document.querySelector('.advancement-stats')?.textContent).not.toContain('婴元上限');
   expect(document.querySelector('.receipt-confirmation button')?.textContent).toContain('收功起身');
@@ -161,4 +162,21 @@ it.each([0, 1])('炼气灵材第 %i 关先说明可达境界，保留上限和�
   expect(result.querySelector('strong')?.textContent).toBe(gate ? '已可修至炼气圆满' : '已可修至炼气后期');
   expect(result.textContent).toContain(gate ? '359 → 360' : '239 → 359');
   expect(result.textContent?.includes('距圆满还差 110 修为')).toBe(!!gate);
+});
+
+it("机缘追索以行前相同的年月显示，收功突破同时保留线索出处", async () => {
+  const before = createCultivator("观潮","wood",42);
+  before.realm = 2;
+  const after = structuredClone(before);
+  after.conclave.stage = 1;
+  const receipt = actionReceipt(before,after,{type:"conclave",action:{kind:"mid"}})!;
+  vi.spyOn(window, "matchMedia").mockReturnValue({matches:true,addEventListener(){},removeEventListener(){}} as unknown as MediaQueryList);
+  receipt.fieldOutcome = "离照雷痕 · 追索有成";
+  receipt.months = 96;
+  app = createApp({render:()=>h(ActionFeedback,{receipt,expanded:true})});
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await nextTick();
+  expect(document.querySelector(".receipt-time")?.textContent).toContain("8 年");
+  expect(document.querySelector(".receipt-note")?.textContent).toContain("离照雷痕");
+  expect(document.querySelector(".verse")?.textContent).toBe(receipt.advancement!.moment.release);
 });

@@ -75,13 +75,13 @@ it.each(['work', 'gather', 'study'] as Activity[])('%s 使用同向实际动作�
   vi.useFakeTimers();
   const playing = ref(true);
   const host = document.body.appendChild(document.createElement('div'));
-  const app = createApp({ render: () => h(PracticeStage, { activity, gender:'male', realm:activity === 'work' ? 0 : 2, age:240, playing:playing.value }) });
+  const app = createApp({ render: () => h(PracticeStage, { activity, gender:'male', realm:activity === 'study' ? 2 : 0, age:240, playing:playing.value }) });
   app.mount(host); await nextTick();
   try {
     const actor = () => host.querySelector('.practice-actor')!;
     const start = actor().getAttribute('data-cell');
     expect(actor().getAttribute('data-facing')).toBe('1');
-    expect(actor().querySelector('image')?.getAttribute('href')).toContain(activity === 'work' ? 'qi-daily-v1' : 'golden-daily-v1');
+    expect(actor().querySelector('image')?.getAttribute('href')).toContain(activity === 'study' ? 'golden-daily-v1' : 'qi-daily-v1');
     await vi.advanceTimersByTimeAsync(950);
     expect(actor().getAttribute('data-cell')).not.toBe(start);
     expect(actor().getAttribute('data-facing')).toBe('1');
@@ -130,4 +130,18 @@ it.each([[1, "疏引地脉"], [2, "丹元镇潮"], [3, "镇守界隙"]] as const
     expect(host.querySelector(".practice-soil")).toBeNull();
     expect(host.textContent).toContain(name);
   } finally { app.unmount(); host.remove(); }
+});
+
+it.each([[1,"循脉采药","母根"],[2,"丹火凝露","凝露灵草"],[3,"神游采紫","紫蕴灵草"]] as const)("境界 %i 采药因手法而异",async (realm,name,result) => {
+  vi.useFakeTimers();
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp(PracticeStage, { realm, activity:'gather', playing:true, gender:'male' });
+  app.mount(host);
+  try {
+    await vi.advanceTimersByTimeAsync(2600);
+    expect(host.textContent).toContain(name);
+    expect(host.textContent).toContain(result);
+    expect(host.querySelector('.herb-light')).toBeTruthy();
+    expect(host.querySelector('.practice-landscape')?.getAttribute('src')).not.toContain('tide.webp');
+  } finally { app.unmount();host.remove(); }
 });

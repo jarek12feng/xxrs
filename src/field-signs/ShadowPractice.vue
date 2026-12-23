@@ -3,7 +3,7 @@ import ShadowImprint from "./ShadowImprint.vue";
 import RivalFrames from "../scene2d/combat/RivalFrames.vue";
 import ShadowFinish from "../scene2d/combat/ShadowFinish.vue";
 import CombatAccent from "../scene2d/combat/CombatAccent.vue";
-import { combatArts, type CombatArt, type Move } from "../combat";
+import { combatArts, moves as moveNames, type CombatArt, type Move } from "../combat";
 import GearReport from "../feedback/GearReport.vue";
 import { gearImpact, type GearImpact } from "../feedback/gear-impact";
 import { usePracticeScore } from "../presentation/practice-score";
@@ -50,7 +50,8 @@ function rewind() {
   if (props.busy || !retry.value || r.value?.outcome !== "loss") return;
   const { before, gear: priorGear } = retry.value;
   path.length = before.battle.turn;
-  r.value = before;
+  settleCast();
+  r.value = { ...before, cast: undefined };
   gear.value = priorGear;
   retry.value = undefined;
 }
@@ -70,7 +71,24 @@ const lesson = computed(() => {
   return isMaster(foe) ? masters[foe].reward : reward[foe];
 });
 const late = computed(() => r.value?.hard && master.value && r.value.battle.enemy * 2 <= r.value.battle.maxEnemy!);
-usePracticeScore(() => r.value?.outcome === "ongoing" ? { battle: r.value.battle, danger: !!late.value, practice: true, ferry: r.value.challenge?.goal === "escort" && (r.value.foe === "seal" || r.value.foe === "gu") } : undefined);
+const sounding = shallowRef<Bout>();
+const castingName = computed(() => {
+  const cast = sounding.value?.cast;
+  if (cast?.art) return combatArts[cast.art].name;
+  const move = sounding.value?.previous;
+  return move === "strike" || move === "discern" || move === "guard" ? moveNames[move] : "";
+});
+const winding = shallowRef<Bout>();
+function settleCast() {
+  winding.value = undefined;
+  sounding.value = undefined;
+}
+usePracticeScore(() => {
+  const bout = r.value?.outcome === "ongoing" ? r.value : r.value && sounding.value;
+  if (!bout) return;
+  return { battle: bout.battle, danger: !!late.value, practice: true,
+    ferry: bout.challenge?.goal === "escort" && (bout.foe === "seal" || bout.foe === "gu") };
+});
 const beat = computed(() => (r.value && r.value.outcome === "ongoing" ? shadowBeat(r.value) : undefined));
 const record = computed(() => r.value && props.game.qiJourney.shadows?.[r.value.foe]);
 const insight = computed(() => formReading(props.game, props.game.journey.equipped ?? ""));
@@ -78,7 +96,8 @@ const moves = computed(() => (r.value && r.value.outcome === "ongoing" ? shadowO
 const hero = computed(() =>
   actorAppearance(
     heroArt(props.game),
-    r.value?.previous === "strike" ? "attack" : r.value?.previous === "guard" ? "guard" : "idle",
+    !sounding.value ? "idle" : winding.value && (sounding.value.cast?.art || sounding.value.cast?.high)
+      ? "guard" : sounding.value.previous === "strike" ? "attack" : "guard",
     1,
   ),
 );
@@ -98,6 +117,7 @@ function start(foe: Shadow, hard: boolean, goal?:ShadowGoal) {
   path.length = 0;
   gear.value = undefined;
   priorBest.value = hard ? props.game.qiJourney.shadows?.[foe]?.best : undefined;
+  settleCast();
   r.value = openShadow(props.game, foe, hard, goal);
 }
 function changeEra(old: boolean) {
@@ -114,7 +134,6 @@ function submit() {
   if (!r.value || props.busy || !improved.value) return;
   emit("act", { type: "shadowDuel", action: { foe: r.value.foe, strokes: [...path], ...(r.value.challenge ? {goal:r.value.challenge.goal, commits:[...commits]} : {}) } });
 }
-const imprint = computed(() => r.value?.technique);
 function hit(id: Stroke) {
   if (!r.value || props.busy) return;
   const before = r.value;
@@ -129,6 +148,8 @@ function hit(id: Stroke) {
   if (armed.value) commits.push(before.battle.turn);
   armed.value = false;
   path.push(id);
+  winding.value = before;
+  sounding.value = next;
   r.value = next;
   if ((before.foe === "seal" || before.foe === "gu") && next.challenge?.goal === "escort" &&
       next.challenge.count > (before.challenge?.count ?? 0)) playImpact?.(next.challenge.count >= 2 ? "boat-home" : "ward-cord");
@@ -141,7 +162,7 @@ function hit(id: Stroke) {
     {{ entryLabel || (game.realm ? "阵影试招 · 同境问招" : "阵影试招 · 再战旧敌") }}
   </button>
   <Teleport to="body">
-    <dialog ref="panel" class="shadow-practice" aria-label="洞府阵影试招" @keydown.stop @close="r = undefined">
+    <dialog ref="panel" class="shadow-practice" aria-label="洞府阵影试招" @keydown.stop @close="settleCast(); r = undefined">
       <template v-if="r">
         <header>
           <button
@@ -161,17 +182,17 @@ function hit(id: Stroke) {
         <div class="ground" :class="{ late, crossing:r.challenge?.goal==='escort' && (r.foe==='seal'||r.foe==='gu') }" :data-opponent="r.foe" :data-result="r.outcome">
           <div class="health">
             <span
-              >{{ game.name }}　{{ r.battle.hp }} / {{ r.battle.maxHp
-              }}<meter :value="r.battle.hp" :max="r.battle.maxHp"
+              >{{ game.name }}　{{ (winding || r).battle.hp }} / {{ r.battle.maxHp
+              }}<meter :value="(winding || r).battle.hp" :max="r.battle.maxHp"
             /></span>
             <span
               >{{ r.hard ? (late ? "变势" : "变招") : master ? "拆招" : "旧招" }} · {{ opponents[r.foe].name }}　{{
-                r.battle.enemy
+                (winding || r).battle.enemy
               }}
-              / {{ r.battle.maxEnemy }}<meter :value="r.battle.enemy" :max="r.battle.maxEnemy"
+              / {{ r.battle.maxEnemy }}<meter :value="(winding || r).battle.enemy" :max="r.battle.maxEnemy"
             /></span>
           </div>
-          <div class="omen" v-if="master && r.outcome === 'ongoing'">
+          <div class="omen" v-if="master && r.outcome === 'ongoing' && !sounding?.cast?.high">
             <span
               >{{ ["", "筑基", "金丹", "元婴"][master.realm] }} ·
               {{ game.realm > master.realm ? "旧境重临" : late ? "后阵" : r.hard ? "试锋" : "拆招" }}</span
@@ -180,7 +201,7 @@ function hit(id: Stroke) {
           </div>
           <ShadowPledge v-if="r.challenge" :boat="r.foe==='seal' || r.foe==='gu'" :trial="r.challenge" :armed="armed"
             :failed="r.outcome !== 'ongoing' && !!goalResult(r)" />
-          <div class="fighter" :key="r.battle.turn" :class="{ moving: r.battle.turn }">
+          <div class="fighter" :key="r.battle.turn" :class="{ moving: sounding, casting: r.cast?.art || r.cast?.high }">
             <img :src="hero.src" alt="" :style="{ transform: hero.flipX ? 'scaleX(-1)' : undefined }" />
           </div>
           <RivalField
@@ -194,20 +215,21 @@ function hit(id: Stroke) {
           <div
             v-if="r.foe !== 'seal'"
             class="enemy duelist"
-            :class="{ moving: r.battle.turn }"
+            :class="{ moving: sounding && !winding }"
           >
             <img :key="r.battle.turn" :src="opponents[r.foe].image" alt="" />
             <RivalFrames v-if="master" :name="master.name" :phase="r.battle.turn ? 'brief' : undefined" :turn="r.battle.turn" :duration="460" />
           </div>
-          <ShadowImprint v-if="imprint" :key="'imprint'+r.battle.turn" :name="imprint" />
-          <ShadowFinish v-if="r.outcome === 'win'" :lead="game.realm - (master?.realm ?? 0)" :turn="r.battle.turn" :foe="r.foe" />
-          <CombatAccent v-if="r.battle.turn && r.outcome !== 'loss'" :key="'parry'+r.battle.turn"
-            :blade="r.previous === 'strike'" :broken="r.answered" landed :clutch="r.reversal" :bond="r.bond" />
-          <i v-if="r.battle.turn" :key="'cut' + r.battle.turn" :class="r.previous" />
-          <strong v-if="r.outcome !== 'ongoing'">{{
+          <ShadowImprint v-if="r.cast" :key="'imprint'+r.battle.turn" :bout="r" :game="game" @impact="winding = undefined" @settled="settleCast" />
+          <ShadowFinish v-if="!winding && r.outcome === 'win'" :lead="game.realm - (master?.realm ?? 0)" :turn="r.battle.turn" :foe="r.foe" />
+          <CombatAccent v-if="!winding && r.cast && r.outcome !== 'loss'" :key="'parry'+r.battle.turn"
+            :blade="r.previous === 'strike' && !r.cast?.high && !r.cast?.art" :broken="r.answered" landed :clutch="r.reversal" :layered="!!r.cast?.art || !!r.cast?.high" :bond="r.bond" />
+          <i v-if="r.cast && !r.cast.high && !r.cast.art && !r.technique" :key="'cut' + r.battle.turn" :class="r.previous" />
+          <strong v-if="!sounding && r.outcome !== 'ongoing'">{{
             r.outcome === "loss" ? "阵影未散" : r.battle.turn === 1 ? "一合破影" : r.battle.turn + " 合破影"
           }}</strong>
-          <p aria-live="polite">
+          <p v-if="winding">{{ castingName }}</p>
+          <p v-else aria-live="polite">
             {{
               r.line ||
               (archive ? "旧日留影，仍是当年的境界。借阵拆招，不耗年月与行囊。" : game.realm
@@ -487,6 +509,11 @@ button small {
 @media (prefers-reduced-motion: no-preference) {
   .fighter.moving {
     animation: rush 0.45s ease-out;
+  }
+  .fighter.moving.casting { animation: guide .83s ease-in-out; }
+  @keyframes guide {
+    24% { translate:-4% 0; rotate:-3deg; }
+    58% { translate:8% -3%; rotate:4deg; }
   }
   .omen b {
     animation: press 0.4s ease-out;

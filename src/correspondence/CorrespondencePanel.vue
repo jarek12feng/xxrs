@@ -2,7 +2,9 @@
 import { stoneVisit } from "../qi-journey/breath-stone";
 import { floodError } from "../qi-journey/high-water";
 import { activityInterruption } from "../scene-activity";
-import { activeLetters, commitmentTiming } from "./digest";
+import { letterDesk, accessibleChapter } from "./desk";
+import type { StoryChapter } from "../scene2d/story-routing";
+import { commitmentTiming } from "./digest";
 import { messageLead } from "./leads";
 import PersonalContacts from "./PersonalContacts.vue";
 import { computed, onMounted, ref, watch } from "vue";
@@ -15,10 +17,11 @@ import {
 import { messageThreads, correspondenceThread, commitments } from "./view";
 import { messageSources } from "./sources";
 import { messageKinds, type Letter, type MessageKind } from "./state";
-const props = defineProps<{ game: State; busy: boolean; initialLetter?: string }>();
+const props = defineProps<{ game: State; busy: boolean; initialLetter?: string; inbox?: ReturnType<typeof letterDesk> }>();
 const emit = defineEmits<{
   act: [intent: Intent];
   caravan: [];
+  chapter: [id: StoryChapter];
   navigate: [destination: Letter["destination"] | "cartBoard"];
 }>();
 function atCaravan(id:string) {
@@ -34,13 +37,14 @@ const names: Record<MessageKind, string> = {
   request: "求助",
   reply: "往来回音",
 };
-const filter = ref<"people" | "archive" | "all" | "unread" | "read" | "followed" | MessageKind>("all");
+const filter = ref<"current" | "people" | "archive" | "all" | "unread" | "read" | "followed" | MessageKind>(props.game.realm ? "current" : "all");
 const page = ref(0);
 const selected = ref("");
 const threadsPerPage = 4;
 const letters = computed(() => props.game.correspondence.letters);
 function matches(l: Letter) {
   switch (filter.value) {
+    case "current":
     case "all": return true;
     case "people": return l.reliability === "personal" || l.kind === "reply";
     case "archive": return l.response !== "none" || l.expires !== null && l.expires <= props.game.month;
@@ -50,14 +54,24 @@ function matches(l: Letter) {
     default: return l.kind === filter.value;
   }
 }
-const filtered = computed(() => messageThreads(letters.value).filter(g => g.letters.some(matches)));
+const desk = computed(() => props.inbox ?? letterDesk(props.game));
+const filtered = computed(() => {
+  if (filter.value === "current") return desk.value.current;
+  if (filter.value === "all") return desk.value.threads;
+  return desk.value.threads.flatMap(group => {
+    const latest = group.letters.filter(matches).at(-1);
+    return latest ? [{...group, latest}] : [];
+  });
+});
+const route = computed(() => desk.value.leads.find(x => x.letter.id === selected.value));
+const suggestions = computed(() => desk.value.leads.filter(x => !desk.value.urgent.includes(x.letter)));
 const pages = computed(() =>
   Math.max(1, Math.ceil(filtered.value.length / threadsPerPage)),
 );
 const visible = computed(() =>
   filtered.value.slice(page.value * threadsPerPage, (page.value + 1) * threadsPerPage),
 );
-const highlights = computed(() => activeLetters(props.game));
+const highlights = computed(() => desk.value.urgent);
 const appointments = computed(() => commitments(props.game));
 const threadLetters = computed(() =>
   letters.value.filter(
@@ -65,8 +79,7 @@ const threadLetters = computed(() =>
   ),
 );
 function openThread(group: ReturnType<typeof messageThreads>[number]) {
-  const eligible = group.letters.filter(matches);
-  open(eligible.find(l => !l.read) ?? eligible.at(-1) ?? group.latest);
+  open(group.latest);
 }
 const lead = computed(() =>
   current.value ? messageLead(props.game, current.value) : "",
@@ -78,7 +91,7 @@ const awaitingSurveyReply = computed(() => current.value?.kind === "invitation" 
   current.value.id.startsWith("su-agenda:") && current.value.response === "none");
 watch(filter, () => {
   page.value = 0;
-});
+}, { flush: "sync" });
 watch(pages, (n) => {
   page.value = Math.min(page.value, n - 1);
 });
@@ -97,6 +110,7 @@ function error(kind: "accept" | "decline" | "confirm") {
 onMounted(() => {
   const initial = letters.value.find(l => l.id === props.initialLetter);
   if (initial && !props.busy) {
+    if (!filtered.value.some(g => g.id === correspondenceThread(initial.id))) filter.value = "all";
     const thread = filtered.value.findIndex(group => group.id === correspondenceThread(initial.id));
     page.value = Math.floor(Math.max(0, thread) / threadsPerPage);
     open(initial);
@@ -138,6 +152,7 @@ onMounted(() => {
       <label
         >查阅
         <select v-model="filter">
+          <option v-if="game.realm" value="current">往来 · 隐去过期信</option>
           <option value="all">全部往来</option>
           <option value="people">故人来信</option>
           <option value="archive">已回应与过期</option>
@@ -182,7 +197,7 @@ onMounted(() => {
               {{ group.letters.some((l) => l.followed) ? "· 已关注" : "" }}</small
             >
             <span class="mail-heading"
-              ><strong>{{ group.title }}</strong
+              ><strong>{{ group.latest.id.startsWith('tide:') ? group.latest.title : group.title }}</strong
               ><span
                 class="mail-read-badge"
                 :class="{ fresh: group.unread > 0 }"
@@ -190,7 +205,7 @@ onMounted(() => {
               ></span
             >
             <small
-              >{{ group.letters.length }} 封往来 · 最近第
+              >{{ group.letters.length }} 封往来 · 第
               {{ group.latest.received }} 月 ·
               {{ messageStatus(game, group.latest) }}</small
             >
@@ -198,7 +213,7 @@ onMounted(() => {
         </div>
       </div>
       <article v-if="current" class="mail-letter" aria-live="polite">
-        <button v-if="highlights.length" class="return-mail" @click="selected = ''">返回要事</button>
+        <button class="return-mail" @click="selected = ''">回信案</button>
         <details v-if="threadLetters.length > 1">
           <summary>此事往来 · {{ threadLetters.length }} 封</summary>
           <nav class="mail-thread" aria-label="此事往来">
@@ -243,6 +258,8 @@ onMounted(() => {
           </div>
           <small v-if="error('accept')">{{ error('accept') }}</small>
         </template>
+        <button v-if="route && accessibleChapter(game, route.chapter)" class="mail-route"
+          :disabled="busy" @click="emit('chapter', route.chapter)">循信查看 · {{ route.place }}</button>
         <p class="mail-state">现况：{{ messageStatus(game, current) }}</p>
         <p v-if="current.response !== 'none'">
           你的回信：{{
@@ -349,13 +366,21 @@ onMounted(() => {
           </button>
           <p v-if="highlights.length > 4">其余 {{ highlights.length - 4 }} 件可在全部往来中查阅。</p>
         </details>
-        <div v-if="!highlights.length" class="letter-desk">
+        <section v-if="suggestions.length" class="mail-highlights" aria-label="可追的线索">
+          <strong>信里还有去处</strong>
+          <button v-for="item in suggestions" :key="item.letter.id" :disabled="busy" @click="open(item.letter)">
+            <strong>{{ item.place }} {{ item.timing }}</strong>
+            <small>{{ item.letter.sender }} · {{ item.letter.title }} · {{ item.letter.read ? '已读' : '未读' }}</small>
+          </button>
+        </section>
+        <div v-if="!highlights.length && !suggestions.length" class="letter-desk">
           <strong>暂无待拆的急信</strong>
           <p>旧约可在约定中核对，来信仍留在左侧。</p>
           <button @click="filter='people'">故人来信</button>
           <button @click="filter='followed'">我关注的</button>
           <button @click="filter='archive'">已回应与过期</button>
         </div>
+        <button v-if="filter==='current' && desk.current.length < desk.threads.length" @click="filter='archive'">翻看过期旧信 · {{ desk.threads.length - desk.current.length }} 件</button>
         <p class="mail-intro">选一封信查看详情。点「记下此事」后，可在「我关注的」里找回。</p>
       </div>
     </div>

@@ -39,7 +39,7 @@ import { characterArt, maleHeroOutfit, type CharacterId } from "../../presentati
 import { realmCastArt, type CombatSnapshot } from "./sequence";
 import { useCombatPresentation } from "./use-combat-presentation";
 import { blockRepeatedCommand } from "./command-focus";
-import { ascendantTrigger, combatArts, isChainArt, rareRelics, resonance, type CombatArt } from "../../combat";
+import { atEscapeThreshold, combatArts, isChainArt, rareRelics, resonance, type CombatArt } from "../../combat";
 const props = defineProps<{
   snapshot: CombatSnapshot | null;
   /** A story encounter can supply its own words, including silence. */
@@ -58,7 +58,7 @@ const props = defineProps<{
   restingPose?: "idle" | "meditate";
   aftermath?: 'success' | 'warning' | 'neutral';
 }>();
-const emit = defineEmits<{ skip: []; playing: [active: boolean]; winding: [active: boolean] }>();
+const emit = defineEmits<{ skip: []; impact: []; playing: [active: boolean]; winding: [active: boolean] }>();
 const failed = ref(false);
 const speech = ref<BattleSpeech | null>(null);
 let spokenSnapshot: SpeechBattle | null = null;
@@ -71,21 +71,28 @@ const artifact = computed(() => props.art ? artifactEffects[props.art] : undefin
 const realmArt = computed(() => realmCastArt(props.realm, props.art));
 const chain = computed(() => props.art && isChainArt(props.art) ? combatArts[props.art].name : undefined);
 const medium = computed(() => props.art ? combatArts[props.art].medium : "basic");
-const {beat,pose,stop}=useCombatPresentation(()=>props.snapshot, () => !!realmArt.value, () => !!props.quickBasics && !props.art);
+const {beat,pose,stop}=useCombatPresentation(() => props.snapshot && ({
+  ...props.snapshot, activeRelic: props.equipment?.treasures.ascendant?.active ?? undefined,
+  artMove: props.art && combatArts[props.art].move,
+}), () => !!realmArt.value, () => !!props.quickBasics && !props.art);
 watch(() => beat.value?.phase === "approach" || beat.value?.phase === "strike",
   active => emit("winding", active));
+watch(() => beat.value?.phase, phase => { if (phase === "impact") emit("impact"); });
 watch(() => !!beat.value, active => emit('playing', active));
-onBeforeUnmount(() => emit('playing', false));
+onBeforeUnmount(() => {
+  emit("winding", false);
+  emit("playing", false);
+});
 const move = computed(() => {
   if (props.art) return combatArts[props.art].move;
   const effect = beat.value?.snapshot.effect;
   if (effect === "strike" || effect === "guard" || effect === "discern") return effect;
 });
-const ascendantCast = computed(() => {
-  const id = props.equipment?.treasures.ascendant?.active;
+const ascendantCast = computed(() => beat.value?.relic);
+const slipping = computed(() => {
   const b = beat.value;
-  return id && b && !b.snapshot.fieldwork && move.value && ascendantTrigger(id, b.previousEffect, move.value)
-    ? id : undefined;
+  return b?.relic === "sky" && (b.snapshot.answered ?? b.incomingTell === "strike") &&
+    atEscapeThreshold(b.previousPlayer, b.snapshot.playerMax ?? 0);
 });
 const refined = computed(() => refinedTool(beat.value?.snapshot.technique));
 const handTool = computed(() => {
@@ -159,7 +166,7 @@ const aura = computed(() => {
   if (landing.value && springRecovery.value) return "spring";
   if (beat.value && !landing.value && props.art === "qiWave") return "breath";
 });
-useStyleSound(beat, () => props.art, () => props.pursuit, springRecovery, () => !!props.practiceSound);
+const stopCommandSound = useStyleSound(beat, () => props.art, () => props.pursuit, springRecovery, () => !!props.practiceSound);
 const suffered = computed(() => beat.value && restored.value
   ? Math.max(0, beat.value.previousPlayer + restored.value - beat.value.snapshot.player)
   : beat.value?.playerLost ?? 0);
@@ -182,6 +189,9 @@ const battlePose = computed(() => {
   if (snapshot.player === 0 && (phase === "impact" || phase === "return")) return "hurt";
   if (refined.value && phase !== "return" && (!props.art || artifact.value))
     return phase === "impact" && refined.value === "tideSeal" ? "attack" : "guard";
+  if (phase === "impact" && props.art === "qiWave" && broken.value) return "guard";
+  if (props.art && handTool.value && phase !== "return") return phase === "impact" && props.art === "windSnare" ? "attack" : "guard";
+  if ((ascendantCast.value === "sky" || props.art === "tideCut") && phase !== "return") return phase === "approach" ? "guard" : "attack";
   if (suffered.value && phase === "impact" && move.value !== "guard" && props.art !== "pearlReflect") return "hurt";
   if (artifact.value) return artifact.value.poses[phase];
   if (phase === "approach" && footwork.value) return "guard";
@@ -214,7 +224,7 @@ const pressure = computed(() => {
   if (/redback-badger|herb-marten|spring-python|frost-antler-deer|darkscale-salamander/.test(src)) return "beast";
   return "rival";
 });
-function skip() { stop(); emit("skip"); }
+function skip() { stopCommandSound?.(); stop(); emit("skip"); }
 defineExpose({ stop });
 </script>
 <template>
@@ -233,6 +243,9 @@ defineExpose({ stop });
     :data-human-target="refined && stepsIntoDuel(snapshot.enemyImage) || undefined"
     :data-refined="refined"
     :data-relic="artifact?.shape"
+    :data-awakened="ascendantCast"
+    :data-slip="slipping || undefined"
+    :data-low-target="snapshot.enemyImage?.includes('darkscale-salamander') || undefined"
     :data-phase="beat?.phase || 'ready'"
     :data-aftermath="aftermath"
     :class="{ 'enemy-felled': aftermath === 'success' && snapshot.enemy === 0, 'enemy-hit': beat?.phase === 'impact' && beat.enemyLost, 'player-hit': beat?.phase === 'impact' && suffered, 'opponent-presses': !!pressure }"
@@ -277,7 +290,7 @@ defineExpose({ stop });
     </div>
     <CombatAccent v-if="beat && (landing || beat.phase === 'strike') && (broken || advances || bond || reversal || burst)"
       :key="beat.snapshot.turn" :blade="advances && !ascendantCast" :broken="broken" :landed="!!landing"
-      :clutch="reversal" :move="move" :bond="bond ?? undefined" :burst="burst" />
+      :clutch="reversal" :layered="!!art || !!ascendantCast" :move="move" :bond="bond ?? undefined" :burst="burst" />
     <BossTell v-if="!aftermath || beat" :snapshot="snapshot" :beat="beat" />
     <ComboTrail v-if="combo && beat" :key="beat.snapshot.turn" :kind="combo" :phase="beat.phase" />
     <ImprintCast v-if="beat?.snapshot.technique" :phase="beat.phase" :key="beat.snapshot.turn" :name="beat.snapshot.technique" />
@@ -290,14 +303,14 @@ defineExpose({ stop });
     <i v-if="beat?.phase === 'strike' && basicTrail && imageAvailable" class="exchange-trail" aria-hidden="true" />
     <PursuitBlades v-if="beat && art === 'swordRush'" :contact="pursuit" :phase="beat.phase" />
     <RealmCastField v-if="realmArt && beat && !(refined && art && artImplement(art) === refined)" :key="beat.snapshot.turn" :realm="realm ?? 0" :art="realmArt" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" :sheltered="beat.previousEffect === 'guard'" :array-target="arrayTarget" />
-    <AscendantCast v-if="ascendantCast && beat" :layered="!!refined" :key="ascendantCast + beat.snapshot.turn" :id="ascendantCast" :phase="beat.phase" />
+    <AscendantCast v-if="ascendantCast && beat" :slipping="slipping" :layered="!!refined || !!art" :key="ascendantCast + beat.snapshot.turn" :id="ascendantCast" :phase="beat.phase" />
     <FinishingBlow v-if="foeImpact === 'finish' && beat" :beat="beat" :move="move" :art="art" />
     <DialoguePanel as="aside" :key="speech.speaker" :content="speech.text" v-if="speech && !aftermath" class="battle-speech" aria-label="对手对白">
       <strong>{{speech.speaker}}<small v-if="speech.delivery"> · {{speech.delivery}}</small></strong>
       <SpokenDialogue :key="speech.speaker" :lines="[speech.text]" />
     </DialoguePanel>
     <ArtifactCast v-if="beat && artifact && !(refined && art && artImplement(art) === refined)" :effect="artifact" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" :sheltered="beat.previousEffect === 'guard'" :array-target="arrayTarget" />
-    <EquipmentCast v-else-if="beat && handTool && handTool !== refined" :equipment="equipment" :tool="handTool" :image="toolImage" :phase="beat.phase" :ordinary="!art" :pursuit="art === 'swordRush'" :recovered="art === 'vialStream' && restored > 0" />
+    <EquipmentCast v-else-if="beat && handTool && handTool !== refined" :array-target="arrayTarget" :equipment="equipment" :tool="handTool" :image="toolImage" :phase="beat.phase" :ordinary="!art" :pursuit="art === 'swordRush'" :recovered="art === 'vialStream' && restored > 0" />
     <div v-if="beat && art && !chain" class="combat-art" :class="medium" aria-live="polite">
       <i v-if="!combo && !realmArt && !artifact && !handTool && art !== 'swordRush' &&
         (beat.phase === 'strike' || (beat.phase === 'impact' && (!imageAvailable || (art !== 'springBind' && art !== 'qiWave'))))" />
@@ -411,6 +424,12 @@ defineExpose({ stop });
   transition: transform min(180ms, var(--beat-time, 180ms)) ease-out;
 }
 .combat-field > .realm-cast { z-index:-1; }
+.combat-field[data-art] > .tool-cast { z-index:2; }
+/* The salamander lies along the bottom third of its transparent sprite. */
+[data-low-target] { --cast-drop: 32%; --wave-angle: 14deg; --ray-angle:27deg; --cord-angle:19deg; }
+[data-low-target] :deep([data-break]) { translate:0 var(--cast-drop); }
+[data-low-target] .combat-enemy :deep([data-impact]),
+[data-low-target] .combat-enemy .exchange-contact { top:78%; }
 .combat-player {
   anchor-name: --caster;
   left: 21%;
@@ -463,6 +482,18 @@ defineExpose({ stop });
 }
 @media (prefers-reduced-motion:no-preference) {
   /* Kick the figure only. The anchored text and the impact centre stay still. */
+  [data-slip][data-phase="strike"] .combat-player .character-sprite {
+    animation: vanish var(--beat-time) ease-in both;
+  }
+  [data-slip][data-phase="impact"] .combat-player .character-sprite {
+    animation: reappear var(--beat-time) ease-out both;
+  }
+  @keyframes vanish {
+    to { opacity:.16; translate:14% -4%; filter:drop-shadow(-32px 0 3px #b297ff); }
+  }
+  @keyframes reappear {
+    from { opacity:.16; translate:-23% 3%; filter:drop-shadow(26px 0 4px #c5a7ff); }
+  }
   .player-hit .character-sprite {
     --kick: -7%;
     --tilt: -6deg;
@@ -582,6 +613,12 @@ defineExpose({ stop });
 .battle-speech p {font-size:15px;line-height:1.6;margin:5px 0 0;}
 @media(max-width:900px) {.battle-speech {right:5%;top:4%;width:55%;padding:8px 10px;}.battle-speech p {font-size:12px;}}
 .combat-art { position:absolute; inset:30% 27% 38%; display:grid; grid-template-rows:1fr auto; place-items:center; }
+/* Read the setup first. Leave the centre line clear for the two implements. */
+[data-awakened][data-phase="impact"] > [data-link],
+[data-awakened][data-phase="return"] > [data-link] { visibility:hidden; }
+[data-awakened] .combat-art { bottom:21%; }
+[data-awakened] .combat-art small { display:none; }
+[data-awakened] .combat-art span { padding:1px 24px; font-size:clamp(14px,1.27vw,20px); }
 .combat-art i { width:100%; height:4px; background:#e5f3c6; box-shadow:0 0 18px 8px #b1dbb970; transform:rotate(-16deg); }
 .combat-art span {
   grid-row:2; align-self:end; text-align:center; white-space:nowrap;

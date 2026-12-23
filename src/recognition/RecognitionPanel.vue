@@ -39,10 +39,10 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
     <h3>{{ game.realm >= 2 ? "旧路与行牌" : "亲历与任用 · " + view.title }}</h3>
     <strong v-if="view.status">{{ view.status }}</strong>
     <p>{{ view.next }}</p>
-    <p v-if="game.journey.duties" class="duty-record" aria-label="师门交差记录">交差簿 · 已验收 {{game.journey.duties}} 次师门差事，报酬与贡献均已结清。</p>
-    <details :open="game.realm < 2">
+    <p v-if="game.realm < 2 && game.journey.duties" class="duty-record" aria-label="师门交差记录">交差簿 · 已验收 {{game.journey.duties}} 次师门差事，报酬与贡献均已结清。</p>
+    <details v-if="!view.letter" :open="game.realm < 2 || game.journey.branch === 'none'">
     <summary>{{ game.realm >= 2 ? "重走旧日药路与查阅行牌" : "行牌与委托" }}</summary>
-    <p v-if="game.realm >= 2">旧册所载 · {{ view.title }}</p>
+    <p v-if="game.realm >= 2 && (game.journey.branch !== 'none' || currentOffice(game))">旧册所载 · {{ view.title }}</p>
     <p v-if="view.invitation" class="invitation">
       有人请你担任{{
         officeName(game, eligibleOffice(game))
@@ -84,14 +84,15 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
         }}</small>
       </button>
     </div>
-    <details v-if="game.recognition.last" aria-label="上次任用与交差"><summary>回看上次任用与交差</summary><p>{{ game.recognition.last }}</p></details>
-    <details :open="currentOffice(game) > 0">
-      <summary>可受托的事 · {{ view.realm }}</summary>
+    <details v-if="game.recognition.last" aria-label="上次任用与交差"><summary>{{game.realm >= 2 ? "回看旧路记事" : "回看上次任用与交差"}}</summary><p>{{ game.recognition.last }}</p></details>
+    <details :open="game.realm >= 2 || currentOffice(game) > 0">
+      <summary>{{ game.realm >= 2 ? "山口故道" : "可受托的事" }} · {{ view.realm }}</summary>
       <article v-for="tier in (game.realm >= 2 ? tiers.slice(0, 1) : tiers)" :key="tier">
         <h4>
-          {{ jobName(game, tier) }} · {{ done(tier) ? "旧路已熟" : "初次主持" }}
+          {{ jobName(game, tier) }} · {{ game.realm >= 2 ? "随行一程" : done(tier) ? "旧路已熟" : "初次主持" }}
         </h4>
-        <p v-if="tier === 0 && pressure">逐香灵貂循香拦路。可用威压逼它退开，也可带药走缓路。</p>
+        <p v-if="game.realm >= 2">新领队在前头试风，末车的药童刚架起一口小锅。林子里露出一截貂尾。</p>
+        <p v-else-if="tier === 0 && pressure">逐香灵貂循香拦路。可用威压逼它退开，也可带药走缓路。</p>
         <p v-else>
           {{
             tier === 0
@@ -101,7 +102,7 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
                 : "中期取材炼元、办过筑基药运并受任主事后，可主持远路。"
           }}
         </p>
-        <small v-if="tier === 0 && help">{{help === "bell" ? "末车铃 · 备药已省灵草一株" : "分旗法 · 凭本领护路的报酬已加两块灵石"}}</small>
+        <small v-if="tier === 0 && help">{{help === "bell" ? "末车铃 · 备药已省灵草一株" : game.realm >= 2 ? "旧时的分旗法还在沿用" : "分旗法 · 凭本领护路的报酬已加两块灵石"}}</small>
         <div class="recognition-actions">
           <button
             v-for="method in methods"
@@ -109,24 +110,23 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
             :disabled="blocked(task(tier, method))"
             @click="send(task(tier, method))"
           >
-            {{ method === "supplies" ? "备药稳行" : tier === 0 && pressure ? pressure.action : "凭所学护路"
-            }}{{ done(tier) ? " · 熟路简办" : "" }}
+            {{ method === "supplies" ? game.realm >= 2 ? "教药童煎汤" : "备药稳行" : tier === 0 && pressure ? pressure.action : "凭所学护路"
+            }}{{ game.realm < 2 && done(tier) ? " · 熟路简办" : "" }}
             <small
-              >一月 · {{ method === "supplies" ? `灵草 −${quote(task(tier, method)).herbs}` : "不耗灵草" }} · 灵石 +{{
+              >一月 · {{ method === "supplies" ? `灵草 −${quote(task(tier, method)).herbs}` : "不耗灵草" }}<template v-if="game.realm < 2"> · 灵石 +{{
                 quote(task(tier, method)).stones
               }}{{
                 quote(task(tier, method)).contribution ? " · 贡献 +1" : ""
-              }}</small
+              }}</template></small
             >
             <small>{{
-              quote(task(tier, method)).error || "此行无新增伤势；确认后出发"
+              quote(task(tier, method)).error || (game.realm >= 2 ? "故地重游 · 不收酬谢" : "此行无新增伤势；确认后出发")
             }}</small>
           </button>
         </div>
       </article>
     </details>
-    <p v-if="game.realm >= 2" class="muted">故地重游，按当年的行价结算。旧职可随时交还。</p>
-    <p v-else class="muted">
+    <p v-if="game.realm < 2" class="muted">
       任用可暂缓、可辞去，不影响修行与取材。熟路差事仍耗一月；未亲历的险境须亲自闯过。
     </p>
     </details>

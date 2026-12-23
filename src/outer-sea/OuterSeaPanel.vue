@@ -253,6 +253,10 @@ function selectObject(id: string) {
   speaking.value = id === "ye" ? "ye" : "gu";
   selected.value = id === "ye" ? "friends" : id;
 }
+function inspectTide() {
+  if (!props.busy && o.value.location === "ferry" && tideKnown(props.game)) selectObject("tide-survey");
+}
+defineExpose({ inspectTide });
 const unit = computed(() => combatUnit(props.game.realm));
 const posts = computed(() => quayPosts(props.game));
 const scene = computed(() => field.game.value.outerSea);

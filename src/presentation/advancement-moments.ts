@@ -8,7 +8,7 @@ import { middleArt } from '../qi-cultivation/first-breath';
 // One image per realm, three different experiences on the way to completion.
 const scenes = [
   '/scenes/moon-terrace.png',
-  '/art/foundation-journey/quiet-window-v1.webp',
+  '/art/foundation-journey/inheritance-room.webp',
   '/art/golden-core/cloud-survey-ledge-v1.webp',
   '/art/nascent-journey/spirit-landing.webp',
 ] as const;
@@ -41,17 +41,16 @@ export function practiceValue(s: State) {
 }
 
 function application(before: State, s: State, stage: number) {
-  if (s.realm === 0 && stage >= 2) {
-    const opponent = { realm: s.realm, stage };
+  if (s.realm < 3) {
+    const opponent = { realm: s.realm, stage } as const;
     const prior = realmPressure(before, opponent), current = realmPressure(s, opponent);
     return {
       place: '独自迎战' + opponentRealmName(opponent),
       effect: prior.uncovered > current.uncovered
         ? `境界压制消退，招式威力 ${Math.round(prior.damageFactor * 100)}% → ${Math.round(current.damageFactor * 100)}%。`
-        : '凭自身修为便可抵住威压，无须借助灵器。',
+        : '如今只凭自身修为，便能抵住这一重威压。',
     };
   }
-  if (s.realm !== 3) return;
   if (stage === 1) return { place: '青嶂关', effect: '身留山口分风雪，神念随车护灯。' };
   if (stage === 2) return { place: '接舟岸', effect: '定住脚下一方水，渡工可踏浪上岸。' };
   const plan = s.nascentJourney.works.plan;

@@ -94,7 +94,7 @@ export function oldUseMoves(s:State) {
 }
 export const oldCopy=(s:State,k:OldMove):[string,string]=>{
   const field=parseField(k);
-  if(field)return fieldCopy(...field);
+  if(field)return fieldCopy(s,...field);
   const site=s.nascentJourney.oldSites?.drill;
   if(site && (k==="drillFront" || k==="drillBack")) return drillLessons[site][k==="drillFront"?0:1];
   if (s.nascentJourney.oldSites?.ward && (k==="carryInjured" || k==="shelterLantern"))

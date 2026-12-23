@@ -195,3 +195,25 @@ it("辨药完成的冻结档保留灵草与神识心得，也没有竹签回响"
   );
   expect(back.adventure.road.result).not.toContain("竹签");
 });
+
+it.each([
+  ["partWater", "wakeShard", "scaleDew"],
+  ["freeShoots", "splitCone", "basketPin"],
+  ["nurseRoots", "seedShell", "roots"],
+] as const)("两处亲历合用救回湿药 · %s", (action, first, second) => {
+  const s = structuredClone(saves.commission);
+  s.qiJourney.traces = [first];
+  s.adventure.rescueChoice = "supplies";
+  expect(road(s, action)).toBe(s);
+  if (second === "roots") s.adventure.rescueChoice = second;
+  else s.qiJourney.traces.push(second);
+  const n = road(s, action);
+  expect(n.adventure.road.map).toBe(true);
+  expect(n).toMatchObject({ seed:s.seed, month:s.month, herbs:s.herbs, stones:s.stones });
+  expect(migrateSave(structuredClone(n))).toEqual(n);
+  expect(road(n, action)).toBe(n);
+  expect(road(n, "deliver")).toBe(n);
+  const elsewhere = structuredClone(s);
+  elsewhere.adventure.road.stage = "home";
+  expect(road(elsewhere,action)).toBe(elsewhere);
+});

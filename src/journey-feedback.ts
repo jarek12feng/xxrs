@@ -33,6 +33,9 @@ import { luchiView } from "./characters";
 // On the market stall the actor already speaks in a bubble. The journal
 // retains the full exchange. The inspector only needs the immediate outcome.
 const stallResults = {
+  partWater: "水从叶脉两侧淌尽，药霜一点没少。",
+  freeShoots: "竹签弹开湿篾，四丛药根完好无损。",
+  nurseRoots: "药汁渗进泥里，四丛白须都扎稳了。",
   talk: "郁青将纸角贴到旧图旁，一道墨线恰好接上。",
   accept: "图角搁在药秤旁，等着这一批伤药。",
   deliver: "脚夫挑着伤药出了街口。郁青把图角贴上撕口。",
@@ -145,7 +148,7 @@ export function enrichReceipt(
     const trained = after.journey.known.some(
       (k) => after.growth.training[k] > before.growth.training[k],
     );
-    r.next =
+    r.next = after.realm >= 2 ? (learned ? "藏阁旧本已收入功法，可自行装配。" : "旧卷已归档。") :
       (learned
         ? "新功法已记入功法，现在即可装配。"
         : trained

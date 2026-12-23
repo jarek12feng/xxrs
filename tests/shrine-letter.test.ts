@@ -80,6 +80,7 @@ it('只按实际石刻与谈心经历回应，未看石缝照常赴约', () => {
   expect(eventSpeech(met)?.lines.join("")).toContain("药布");
   expect(met.pending?.kind).toBe('meeting');
   expect(eventSpeech(met)?.lines.join('')).toContain('拓下个「山」');
+  expect(eventSpeech(met)?.lines.join('')).not.toContain('你举灯');
   expect(eventSpeech(settle(practice,3))?.lines.join('')).not.toContain('拓下');
   const tea = settle(choose(met,'promise'),12);
   expect(sound(tea)).toEqual({ music:"crooked-stroke", ambient:"rain-shelter" });

@@ -20,7 +20,7 @@ import CombatGrowth from "./feedback/CombatGrowth.vue";
 import { prizeArt } from "./feedback/item-yield";
 import { computed, watch, ref, onMounted, onUnmounted, nextTick } from "vue";
 import type { ActionReceipt } from "./action-feedback";
-const props = defineProps<{ receipt: ActionReceipt; expanded?: boolean; continueToPractice?: boolean; continueLabel?: string }>();
+const props = defineProps<{ receipt: ActionReceipt; expanded?: boolean; continueToPractice?: boolean; continueLabel?: string; journeyLabel?: string }>();
 const emit = defineEmits<{ close: []; inspect: []; equip: []; wear: []; prove: []; trail: []; sound: [cue: import("./sound-cues").SoundCue]; stopSound: [cue: import("./sound-cues").SoundCue] }>();
 const activeSounds=new Set<import('./sound-cues').SoundCue>();
 function playSound(cue:import('./sound-cues').SoundCue){activeSounds.add(cue);emit('sound',cue);}
@@ -71,8 +71,9 @@ const continueCaption = computed(() => props.continueLabel || (
 ));
 const receiptTime = computed(() => {
   const { months, retreat } = props.receipt;
+  if (!months && props.receipt.dutySettled) return "此行共一月，开始时已计入年月";
   if (!months) return "本次行动不推进月份";
-  const span = retreat && months >= 120 ? formatLifeMonths(months) : `${months} 个月`;
+  const span = (props.receipt.fieldOutcome || (retreat && months >= 120)) ? formatLifeMonths(months) : `${months} 个月`;
   return `本次用时 ${span}`;
 });
 const visibleChanges = computed(() => props.expanded && props.receipt.earned
@@ -243,7 +244,7 @@ const ritualText = {
         <strong v-if="phase === 2 && milestone?.horizon && milestone.horizon.years > 0" class="life-gain">
           寿元上限 +{{ milestone.horizon.years }} 年
         </strong>
-        <p :key="phase" class="ritual-caption">
+        <p v-if="!isAdvancement || !expanded || phase === 2" :key="phase" class="ritual-caption">
           {{
             harvestCaption || (isAdvancement ? [receipt.advancement?.moment.gather, receipt.advancement?.moment.release, receipt.advancement?.use][phase] : null) || (emergence && isRetreat ? stabilizationBeats[phase] : undefined) || receipt.milestone?.beats[phase] || receipt.process?.beats[phase] ||
             ritualText[receipt.ritual || "retreat"][1].split(" · ")[phase]
@@ -273,7 +274,8 @@ const ritualText = {
           <button class="quiet" aria-label="收起行动回执" @click="emit('close')">收起</button>
         </div>
         <template v-else-if="isAdvancement">
-          <p class="receipt-next">{{ receipt.advancement?.moment.realm === 3 ? receipt.advancement.moment.release : receipt.advancement?.use }}</p>
+          <p v-if="receipt.fieldOutcome" class="receipt-note">{{ receipt.fieldOutcome }}</p>
+          <p class="receipt-next">{{ receipt.advancement?.use }}</p>
           <p v-if="receipt.battle && receipt.next !== receipt.advancement?.use" class="receipt-next">{{ receipt.next }}</p>
           <p v-if="receipt.chroniclePouch" class="receipt-note">温蘅递回青线药囊。「摸摸里层，阿禾留下的那道结，我没拆。」</p>
           <p class="receipt-time">{{ receiptTime }}</p>
@@ -414,6 +416,7 @@ const ritualText = {
         <button class="primary full" @click="emit('close')">收功起身 · 继续</button>
         <button v-if="receipt.advancement?.moment.realm === 0 && receipt.advancement.moment.stage === 1"
           class="secondary full" @click="emit('trail')">去山道看历练{{ receipt.advancement.orbitTrial ? ' · 初试小周天' : '' }}</button>
+        <button v-else-if="journeyLabel" class="secondary full" @click="emit('trail')">{{ journeyLabel }}</button>
         <button v-if="receipt.chroniclePouch" class="secondary full" @click="emit('equip')">翻看青线药囊</button>
       </div>
       <button v-else class="primary full" @click="emit('close')">{{ continueCaption }}</button>

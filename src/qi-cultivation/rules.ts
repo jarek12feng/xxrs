@@ -120,7 +120,7 @@ export function cultivationQuote(s: State, a: CultivationAction) {
       if (s.journey.branch === "none") error ||= "师门委托只向正式弟子开放";
       if (k === "herbs") cost.herbs = 2;
       if (k === "copy") cost.stones = 3;
-      if (s.injury >= 3) error ||= "先养伤至2以下再承接差事";
+      if (s.injury >= 3) error ||= s.realm ? "先将伤势养至 2 或以下再主持阵务" : "先养伤至2以下再承接差事";
     }
   } else if (!w && !(k === "withdraw" && s.pending?.kind === "relic"))
     error ||= "眼前没有正在进行的事务";
@@ -294,7 +294,7 @@ export function runCultivation(
     p.work = null;
     if (injury) s.injury = Math.min(6, s.injury + 1);
     return note(
-      `${text} ${injury ? "气息失稳，你及时收手，伤势+1。" : w.kind === "alchemy" ? "丹液失去药性，这一炉未能成丹，投入的主辅药已耗尽。" : "事务未能交付，没有取得报酬。"}已完成的其他历练保留，可休整后再试。`,
+      `${text} ${injury ? "气息失稳，你及时收手，伤势+1。" : w.kind === "alchemy" ? "丹液失去药性，这一炉未能成丹，投入的主辅药已耗尽。" : s.realm ? "阵势暂歇，守阵人已接手。" : "事务未能交付，没有取得报酬。"}已完成的其他历练保留，可休整后再试。`,
     );
   }
   const target = w.kind === "circulation" || w.kind === "relic" ? 6 : w.kind === "herb" ? rootTarget : 3;
@@ -326,7 +326,7 @@ export function runCultivation(
       s.journey.duties++;
       if (w.kind === "herbs") s.foundation = Math.min(24, s.foundation + 1);
       if (w.kind === "copy") s.study = Math.min(4, s.study + 1);
-      text = `${dutyEnd(s.realm, s.month, w.kind)}。灵石+${s.realm ? formatStones(reward) : reward}，贡献+2。`;
+      text = `${s.realm ? text : ""}${dutyEnd(s.realm, s.month, w.kind)}。${s.realm ? "山门拨给" : ""}灵石+${s.realm ? formatStones(reward) : reward}，贡献+2。`;
     }
     p.work = null;
   }

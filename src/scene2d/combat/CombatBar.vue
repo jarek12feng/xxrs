@@ -16,6 +16,7 @@ export interface CombatOption {
   label: string;
   detail?: string;
   brief?: string;
+  nextTell?: string;
   opportunity?: string;
   preview?: string;
   warning?: string;
@@ -97,7 +98,8 @@ const reading = computed(() => {
   if (option?.concealed) return option.preview;
   const turn = projected.value;
   const base = held.value;
-  if (option && turn && base && option.id !== base.id) return compareMoves(option, base);
+  if (option && turn && base && option.id !== base.id) return [compareMoves(option, base), option.nextTell !== base.nextTell && option.nextTell &&
+    `下合「${option.nextTell}」` + (base.nextTell ? ` / 留招「${base.nextTell}」` : "")].filter(Boolean).join(" · ");
   if (base) return `已留「${base.label}」 · 移到另一招比较 · 右键原招取消`;
   if (option && turn) {
     const f = option.forecast!;
@@ -194,7 +196,8 @@ function retreat() {
         @click="choose(option.id, $event)"
       >
         <strong>{{ option.label }}</strong
-        ><small v-if="panel === 'chain' && option.detail">{{ option.detail }}</small>
+        ><small v-if="panel === 'chain' && option.detail">{{ option.detail }}<template v-if="option.nextTell"> · 下合 {{ option.nextTell }}</template></small>
+        <small v-else-if="option.nextTell && !option.disabled" class="brief">下合 · {{ option.nextTell }}<template v-if="option.forecast?.herbs"> · 耗草 {{ option.forecast.herbs }}</template></small>
         <small v-else-if="option.brief && !option.disabled" class="brief">{{ option.brief }}</small>
         <small v-else-if="autoBattle && option.forecast && !option.disabled && option.category === 'art'" class="brief">
           {{ option.forecast.outcome === 'win' ? '抢先制胜' : '伤敌 ' + option.forecast.damage }}<template v-if="option.forecast.herbs"> · 耗草 {{ option.forecast.herbs }}</template><template v-if="option.forecast.healing"> · 回气 {{ option.forecast.healing }}</template>

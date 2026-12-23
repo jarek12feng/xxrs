@@ -1,3 +1,4 @@
+import { tideSource, tideTrace } from "./tide-inheritance";
 import { refinedTool } from "../sect-return/reward";
 import { swordExchange } from "./sword-exchange";
 import type { State } from "../world";
@@ -34,6 +35,8 @@ export const peopleSites = {
   readLuPost: ["ferry"],
   answerLuPost: ["ferry"],
   closeLuPost: ["ferry"],
+  traceRising: ["pass"],
+  traceFalling: ["pass"],
   readYuRuler: ["pass"],
   readJiWatch: ["swordyard"],
   readWenCase: ["orchard", "estate"],
@@ -52,7 +55,8 @@ const queues: Partial<Record<PeopleMove, Witness>> = {
   readJiWatch: "watch",
   readWenCase: "case",
 };
-export const isWitnessRead = (kind: string) => Object.hasOwn(queues, kind);
+export const isWitnessRead = (kind: string) =>
+  Object.hasOwn(queues, kind) || kind === "traceRising" || kind === "traceFalling";
 export const youngSwordMoves: Partial<Record<PeopleMove, Move>> = {
   answerYoungGuard: "guard",
   answerYoungStrike: "strike",
@@ -67,6 +71,9 @@ export function peopleError(s: State, k: PeopleMove): string {
     j.ending.snapshot
   )
     return "此事须到相应的故地。";
+  if (k === "traceRising" || k === "traceFalling")
+    return !p.tide && p.luReply && p.memories?.includes("ruler") && tideSource(s)
+      ? "" : "须将古渡陆家的旧样与掌尺棚的旧签合看。";
   if (k === "answerLuPost" || k === "closeLuPost")
     return !p.memories?.includes("post") || p.luReply
       ? "驿簿尚未阅过，或已有自己的落款。"
@@ -184,6 +191,8 @@ const titles: Record<PeopleMove, string> = {
   readLuPost: "查陆迟末封驿簿",
   answerLuPost: "托信报平安",
   closeLuPost: "只留来访一笔",
+  traceRising: "循尺头，未满先截浪",
+  traceFalling: "循尺尾，潮退再收势",
   readYuRuler: "请掌尺人指认郁家旧签",
   readJiWatch: "翻看剑院的换灯簿",
   readWenCase: "翻看教席的旧药案",
@@ -260,9 +269,28 @@ export function resolvePeople(s: State, k: PeopleMove, art?: CombatArt): string 
     return note;
   }
   switch (k) {
+    case "traceRising":
+    case "traceFalling": {
+      const source = tideSource(s);
+      if (source !== (k === "traceRising" ? "knife" : "stone"))
+        return source === "knife"
+          ? "尺尾浸在水里，怎么也对不上。掌尺人指着刀痕：「您看，这最后一道，还没涨到顶呢。」"
+          : "水一涨，靴印就没了。掌尺人把尺翻过来：「当年他收剑时，石墩已经露出水面了吧？」";
+      p.tide = source;
+      return (source === "knife"
+        ? "刀痕与尺头严丝合缝。掌尺人屈指一弹，水珠从浪尖齐齐落回江心。「灯徒十二式，末一式藏在这儿！」"
+        : "水退到尺尾，掌尺人收步站定，摇晃的长尺忽然稳了。「我师父带船时也这么站。原来是陆家的脚步。」") +
+        (j.oldSites?.lessons?.last || j.growth.cultivation >= 2400
+          ? "你把拓样交给掌尺人。换班的船工在一旁学起了手势。"
+          : "你拓下半招。待古渡现出天门倒影，便可在水中续完。");
+    }
     case "answerLuPost":
     case "closeLuPost": {
       p.luReply = k === "answerLuPost" ? "answered" : "closed";
+      const trace = tideTrace(s);
+      if (trace) return (p.luReply === "answered"
+        ? "你把报平安的信交给掌簿人，只请他转给能收到的人。他从陆家的封套里取出旧样，替你拓了一份。"
+        : "你只在来访栏留名。掌簿人把旧样拓在纸上，轻轻推了过来。") + trace;
       return p.luReply === "answered"
         ? luAtPost(s)
           ? "陆迟读过你写的归程，将两页叠在一起收好：「这回我亲自捎给她。」"

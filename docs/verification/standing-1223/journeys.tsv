@@ -1,0 +1,50 @@
+人物	种子	指令序号（从0计）	累计月数	境界	命令	小境界反馈	结局
+沈行舟	127	60	67	炼气中期	qiJourney/cultivation:circulate	小周天贯通	none
+沈行舟	127	107	170	炼气后期	advance/cultivate	护脉成环	none
+沈行舟	127	164	303	炼气圆满	advance/cultivate	气海圆融	none
+沈行舟	127	186	380	炼气圆满	advance/cultivate	气海圆融	none
+沈行舟	127	187	381	筑基	break		none
+沈行舟	127	249	679	筑基中期	fieldPractice/retreat	灵液成池	none
+沈行舟	127	295	903	筑基后期	advance/cultivate	灵潮贯脉	none
+沈行舟	127	327	995	筑基圆满	advance/cultivate	道基圆满	none
+沈行舟	127	346	1085	金丹	goldenCore/break		none
+沈行舟	127	393	1692	金丹中期	conclave/mid	丹纹初合	none
+沈行舟	127	495	2147	金丹后期	conclave/late	神入丹心	none
+沈行舟	127	543	3441	金丹圆满	nascentSoul/complete	金丹圆融	none
+沈行舟	127	587	4473	元婴	nascentSoul/thunderMove		none
+沈行舟	127	620	4626	元婴中期	nascentJourney/advanceMiddle	分念并行	none
+沈行舟	127	642	5101	元婴后期	nascentJourney/advanceLate	一念定域	none
+沈行舟	127	712	9096	元婴圆满	nascentJourney/gatherUnity	万念归一	none
+沈行舟	127	729	9103	元婴	nascentJourney/receiveSkyReply		ascend
+林知远	277	52	45	炼气中期	qiJourney/cultivation:circulate	小周天贯通	none
+林知远	277	90	160	炼气后期	advance/cultivate	护脉成环	none
+林知远	277	151	463	炼气圆满	advance/cultivate	气海圆融	none
+林知远	277	153	464	筑基	break		none
+林知远	277	214	1016	筑基中期	advance/cultivate	灵液成池	none
+林知远	277	287	1299	筑基后期	advance/cultivate	灵潮贯脉	none
+林知远	277	328	1461	筑基圆满	advance/cultivate	道基圆满	none
+林知远	277	340	1549	金丹	goldenCore/break		none
+林知远	277	390	2134	金丹中期	conclave/mid	丹纹初合	none
+林知远	277	492	2592	金丹后期	conclave/late	神入丹心	none
+林知远	277	549	2832	金丹圆满	nascentSoul/complete	金丹圆融	none
+林知远	277	593	3894	元婴	nascentSoul/thunderMove		none
+林知远	277	627	4042	元婴中期	nascentJourney/advanceMiddle	分念并行	none
+林知远	277	647	4989	元婴后期	nascentJourney/advanceLate	一念定域	none
+林知远	277	711	8816	元婴圆满	nascentJourney/gatherUnity	万念归一	none
+林知远	277	726	8821	元婴	nascentJourney/answerYoungStrike		stay
+江望舒	541	53	65	炼气中期	qiJourney/cultivation:circulate	小周天贯通	none
+江望舒	541	96	170	炼气后期	advance/cultivate	护脉成环	none
+江望舒	541	156	416	炼气圆满	advance/cultivate	气海圆融	none
+江望舒	541	158	417	筑基	break		none
+江望舒	541	220	724	筑基中期	fieldPractice/retreat	灵液成池	none
+江望舒	541	269	1050	筑基后期	advance/cultivate	灵潮贯脉	none
+江望舒	541	312	1310	筑基圆满	advance/cultivate	道基圆满	none
+江望舒	541	323	1398	金丹	goldenCore/break		none
+江望舒	541	372	1983	金丹中期	conclave/mid	丹纹初合	none
+江望舒	541	471	2447	金丹后期	conclave/late	神入丹心	none
+江望舒	541	515	2963	金丹圆满	nascentSoul/complete	金丹圆融	none
+江望舒	541	553	4017	元婴	nascentSoul/thunderMove		none
+江望舒	541	584	4233	元婴中期	nascentJourney/advanceMiddle	分念并行	none
+江望舒	541	603	5018	元婴后期	nascentJourney/advanceLate	一念定域	none
+江望舒	541	669	9629	元婴圆满	nascentJourney/gatherUnity	万念归一	none
+江望舒	541	685	9636	元婴	nascentJourney/seeTeaching		teach

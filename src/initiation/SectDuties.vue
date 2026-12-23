@@ -20,7 +20,7 @@ const duties = computed(() => {
     const extra = duty.id === "copy" && s.study < 4 ? "，心得 +1" : duty.id === "herbs" && s.foundation < 24 ? "，根基 +1" : "";
     return {
       id: duty.id, name: task?.name ?? duty.name,
-      terms: task ? `一月${task.cost}。验收后灵石 +${formatStones(dutyIncome(s, duty.id))}，贡献 +2${extra}。` : duty.terms,
+      terms: task ? `一月${task.cost}。山门拨给灵石 +${formatStones(dutyIncome(s, duty.id))}，贡献 +2${extra}。` : duty.terms,
       error: cultivationQuote(s, `cultivation:${duty.id}`).error,
     };
   });
@@ -29,7 +29,7 @@ const duties = computed(() => {
 <template>
   <section class="scene-controls" aria-label="宗门事务操作区">
     <h3 class="controls-heading">{{ game.realm ? '山门请托' : '宗门差事' }}</h3>
-    <p><template v-if="game.realm < 2">{{ identity(game) }} · {{ officeName(game) }} · </template>贡献 {{ game.journey.contribution }} · 已交差 {{ game.journey.duties }} 次</p>
+    <p><template v-if="game.realm < 2">{{ identity(game) }} · {{ officeName(game) }} · </template>贡献 {{ game.journey.contribution }} · {{ game.realm ? '已参与' : '已交差' }} {{ game.journey.duties }} 次</p>
     <details :open="game.realm >= 2 || !currentOffice(game)">
       <summary>{{ game.realm ? '主持阵务与药堂会诊' : '寻常师门事务' }}</summary>
       <div class="world-actions duty-actions">
@@ -39,7 +39,7 @@ const duties = computed(() => {
           <small v-if="duty.error">{{ duty.error }}</small>
         </article>
       </div>
-      <p v-if="game.realm" class="muted">三处都须亲自查验。中途收手或耗尽余力，已用年月和材料不退，也领不到谢礼。</p>
+      <p v-if="game.realm" class="muted">三处都须亲自查验。中途收手或耗尽余力，已用年月和材料不退，山门暂不拨付灵石。</p>
       <p v-else class="muted">路上碰到麻烦，得由你拿主意。走错一步，可能耽误差事或受伤。交差后领报酬。</p>
     </details>
   </section>

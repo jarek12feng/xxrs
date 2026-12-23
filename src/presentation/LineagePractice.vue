@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { workName } from "../realm-work";
+import { activityName, workName } from "../realm-work";
 import { echoTiming } from "../progression/echo-record";
 import { sharedRoot } from "../progression/root-harvest";
 import { currentPractice } from "../progression/field-practice";
@@ -20,7 +20,7 @@ import {
   watchTerm,
   watchCost,
 } from "../nascent-journey/gate-witness";
-import { opening, refreshedAt } from "../retreat-rift/rules";
+import { opening, refreshedAt, riftReady } from "../retreat-rift/rules";
 
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; inspect: [] }>();
@@ -37,13 +37,20 @@ const text = computed(() => {
   if (!p) return "";
   if (!s.daoLineage) return "补修丹纹";
   if (p.used) return "本阶段已收功";
+  if (p.ready && !p.errors.refine && p.form === "blade")
+    return `剑鸣已起 · 收剑可得${s.realm === 3 ? "婴元" : "修为"} +${p.gain}`;
   if (p.ready)
     return { spring: "药已熟", blade: "剑鸣已起", breath: "阵图已成" }[p.form];
   if (p.form === "spring")
     return p.p?.planted !== undefined
       ? "药熟尚需 " + time(p.months)
       : "灵田待种";
-  if (p.form === "blade") return "可入异象磨剑";
+  if (p.form === "blade") {
+    if (s.injury) return "先养伤再磨剑";
+    if (!riftReady(s)) return "回静室再看异象";
+    if (opening(s)) return "可入异象磨剑";
+    return s.rift?.realm === s.realm && refreshedAt(s) || "剑意未聚";
+  }
   return "阵图还差 " + time(p.need);
 });
 const watchDue = computed(() => {
@@ -142,8 +149,8 @@ watch(
         </template>
         <template v-else-if="!plan.used">
           <p>每个小境界可收功一次，修为至瓶颈为止。</p>
-          <small v-if="plan.root?.withdrawn">活根已在背水道收功时用过。入丹少得 {{ sharedRoot }} 婴元，卖药仍按全价。</small>
-          <small v-else-if="plan.root && !fieldOffer?.expired && !fieldOffer?.p.choice">入丹会先取活根，背水道收功少得 {{ sharedRoot }} 婴元。可改卖药，或追索背水道。</small>
+          <small v-if="plan.root?.withdrawn">活根已在天门回潮收功时用过。入丹少得 {{ sharedRoot }} 婴元，卖药仍按全价。</small>
+          <small v-else-if="plan.root && !fieldOffer?.expired && !fieldOffer?.p.choice">入丹会先取活根，天门回潮收功少得 {{ sharedRoot }} 婴元。可改卖药，或追索天门回潮。</small>
           <small v-if="plan.form === 'breath' && game.nascentJourney.confluence && game.nascentJourney.growth.cultivation < echoTiming.first.until">留图至小试后、婴元 {{ echoTiming.first.at }} 至 {{ echoTiming.first.until - 1 }} 时，可借两岸水声分念。合阵或卖图后便不能再分念。</small>
           <template v-if="plan.form === 'spring' && !plan.ready">
             <p>
@@ -172,7 +179,7 @@ watch(
                   })
                 "
               >
-                采药两月
+                {{ activityName(game.realm,"gather","采药") }}两月
               </button>
             </template>
           </template>
@@ -189,7 +196,7 @@ watch(
             >
               {{ game.injury ? "先养伤" : "入异象磨剑" }}
             </button>
-            <small v-else>{{ refreshedAt(game) }}</small>
+            <small v-else-if="riftReady(game)">{{ refreshedAt(game) }}</small>
           </template>
           <template v-if="plan.form === 'breath' && !plan.ready">
             <p>
@@ -243,7 +250,7 @@ watch(
             {{
               plan.p?.relic ? "本命器已温养。" : "以丹火温养本命器。"
             }}携出战器物叩门，三关可任选一次挽回失手。{{
-              plan.p?.relic ? "" : "温养需十八年工钱。"
+              plan.p?.relic ? "" : "温养所需灵石相当于十八年阵务所得。"
             }}
           </p>
           <button

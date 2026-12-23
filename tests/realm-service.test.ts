@@ -1,3 +1,4 @@
+import { growthAchievements } from "../src/presentation/growth-achievements";
 import { actionReceipt } from "../src/action-feedback";
 import { expect, it } from "vitest";
 import { createGame, dispatch, migrateSave, validState, type Intent, type State } from "../src/core";
@@ -42,6 +43,30 @@ it("从新档走到飞升传名，旧职不挡路，剑鸣不遮住异象所得"
     }
     if (i === 690) {
       const home = run(s, { type: "outerSea", action: { kind: "home" } }, "home");
+      expect(recognitionView(s).letter).toBeTruthy();
+      expect(recognitionView(home).letter).toBeUndefined();
+      const book = structuredClone(home);
+      book.journey.duties = 3;
+      book.journey.contribution = 6;
+      book.journey.rank = 0;
+      book.journey.mentor = false;
+      book.study = 4;
+      const answer = {type:"mentor", answer:"seek"} as const;
+      const written = run(book, answer, "answer");
+      const reply = actionReceipt(book, written, answer);
+      expect(reply).toMatchObject({title:"旧卷留墨",spotlight:true,returnTo:"sect"});
+      expect(reply?.notes.join("")).toMatch(/纸上多了一片海。心得已满/);
+      const signed = run(written, {type:"promote"}, "sign");
+      expect(signed.journey.contribution).toBe(0);
+      expect(signed.journey.rank).toBe(1);
+      expect(growthAchievements(written,signed).unlocks.join("")).not.toMatch(/弟子/);
+      expect(actionReceipt(written,signed,{type:"promote"})?.title).toContain("旧籍");
+      expect(dispatch(signed, {type:"promote",id:"twice"})).toBe(signed);
+      const escort = { type: "recognition", action: { kind: "undertake", tier: 0, method: "skill" } } as const;
+      const escorted = run(home, escort, "old-road");
+      expect([escorted.month, escorted.stones, escorted.journey.contribution]).toEqual([home.month + 1, home.stones, home.journey.contribution]);
+      expect(actionReceipt(home, escorted, escort)?.next).toContain("又把手放下");
+      expect(escorted.recognition.last).not.toMatch(/交差|灵石|领队/);
       for (const duty of ["watch", "copy", "herbs"] as const) {
         let n = run(home, { type: "duty", duty }, duty);
         const task = sectService(3, duty)!;
@@ -95,4 +120,15 @@ it("异象守关者与阵影的试炼按所在境界变化", () => {
   expect(goalsFor("qiu").escort.name).toBe("护送药童");
   expect(goalsFor("gu").escort.name).toBe("护持渡船");
   expect(goalsFor("seal").escort.name).toBe("接引归舟");
+});
+
+it.each(["watch","herbs","copy"] as const)("%s 从杂务到主持大阵，每一处线索与处置均随境界变化，保留旧档解法", duty => {
+  for (const pressure of [0,1,2]) {
+    const cases = [0,1,2,3].map(realm => dutyCase(realm, duty, pressure));
+    expect(new Set(cases.map(c => c.clue)).size).toBe(4);
+    expect(new Set(cases.map(c => c.answer)).size).toBe(1);
+    const choices = [1,2,3].map(realm => sectService(realm,duty)!.options.find(([id]) => id === cases[0]!.answer)?.[1]);
+    expect(choices).not.toContain(undefined);
+    expect(new Set(choices).size).toBe(3);
+  }
 });

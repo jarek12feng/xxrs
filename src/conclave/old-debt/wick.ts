@@ -143,7 +143,11 @@ export function wickArt(s: State, choice = s.conclave.rival?.wick?.choice) {
 }
 export function lighting(s: State) {
   const b = s.nascentSoul.thunder.battle;
-  return b?.kind === "tribulation" && b.wave === 1 && b.turn === 0;
+  if (b?.kind !== "tribulation" || b.wave !== 1) return false;
+  // Reading the false bolt cannot also spend the stake. Only the immediate
+  // counter can use it, and a first-turn strike never gets a second bonus.
+  return b.turn === 0 || (b.ruleset === 3 && b.turn === 1 && b.effect === "discern" &&
+    s.conclave.rival?.wick?.choice === "petition");
 }
 export const counterForce = 3;
 export function wickEffect(s: State, move: Move) {

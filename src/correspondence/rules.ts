@@ -1,3 +1,4 @@
+import { lampLabel } from "../outer-sea/beacon/case";
 import { cartPeriod } from "../arena/cart-banner";
 import { pastStone, stoneLessons } from "../qi-journey/breath-stone";
 import { floodRoad } from "../qi-journey/high-water";
@@ -102,7 +103,7 @@ export function messageStatus(s: State, l: Letter): string {
   if (l.id.startsWith("old-debt:")) return s.conclave.rival?.answer || s.realm!==2 ? "照玄旧信" : s.conclave.depth ? "古渡 · 雷前之约" : "归潮外殿";
   if (l.id.startsWith("snow-case:")) return s.conclave.snowCase?.answer || s.realm!==2 ? "雪院旧信" : "离照港 · 药船";
   if (l.id.startsWith("return-lamp:")) return s.outerSea.lamp?.verdict === "public" ? "渡册已改"
-    : s.outerSea.lamp?.verdict === "family" ? "原件交还闻家" : s.realm === 2 ? "外海古渡 · 药船" : "古渡旧信";
+    : s.outerSea.lamp?.verdict === "family" ? "原件交还闻家" : s.realm === 2 ? "外海古渡 · " + lampLabel(s) : "古渡旧信";
   if (l.id.startsWith("su-agenda:")) return suAgendaStatus(s) || "旧信留存";
   const tournament = tournamentLetterEdition(s, l.id);
   if (tournament) return tournamentLetterStatus(s, tournament);
@@ -153,6 +154,8 @@ export function messageStatus(s: State, l: Letter): string {
     if (s.secretPact.stage === "declined") return "已暂谢绝，日后仍可商议";
     if (s.realm !== 1) return "此阶段不能赴此约";
   }
+  if (l.id === "reunion:invitation" && s.realm !== 2 && s.goldenStory.reunion.stage === "none")
+    return "古渡侧堤旧约，已过相约之时";
   if (l.id === "reunion:invitation")
     return s.goldenStory.reunion.stage === "none"
       ? "可回信相约，现场仍须亲自前往"
@@ -173,8 +176,11 @@ export function messageStatus(s: State, l: Letter): string {
     ["finished", "deferred"].includes(s.sectContest.stage)
   )
     return "本届已有安排，以山门现况为准";
-  if (l.id.startsWith("conclave:") && s.conclave.wins > 0)
-    return "已有赴会战绩，可在现场续行";
+  if (l.id.startsWith("conclave:") && s.conclave.wins > 0) {
+    if (s.conclave.depth === 2) return "归潮两层已探明 · 此为当年入境来信";
+    if (s.conclave.wins >= 2) return "入境胜绩已足，可赴归潮秘境";
+    return "入境考核已胜一场，可回会谷续试";
+  }
   return l.response === "none"
     ? "已送达"
     : l.response === "declined"

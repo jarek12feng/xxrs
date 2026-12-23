@@ -20,6 +20,10 @@ export const ascendants = {
 } as const;
 export type Ascendant = keyof typeof ascendants;
 
+export function atEscapeThreshold(hp: number, maxHp: number) {
+  return maxHp > 0 && hp * 10 <= maxHp * 3;
+}
+
 export function ascendantTrigger(id: Ascendant, previous: string, move: Move): boolean {
   return id === "jade"
     ? move === "guard" && (previous === "strike" || previous === "discern")
@@ -39,7 +43,7 @@ export function ascendantReaction(
 ) {
   if (!id || !ascendantTrigger(id, previous, move)) return;
   const force = Math.floor(Math.max(0, incoming));
-  const low = hp * 10 <= maxHp * 3;
+  const low = atEscapeThreshold(hp, maxHp);
   let blocked = 0;
   if (id === "jade") blocked = Math.min(12, Math.floor(force * 0.6));
   else if (correct) {

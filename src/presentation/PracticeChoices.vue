@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { arrayWork, workName } from "../realm-work";
+import { arrayWork, realmHarvest, activityName } from "../realm-work";
 import { computed } from "vue";
 import { actionError, type Activity, type State } from "../core";
 import { formatStones } from "../economy";
@@ -35,9 +35,9 @@ const options = computed(() => {
     rest: `伤势 ${game.injury} → ${Math.max(0, game.injury - 1)}`,
   };
   const notes: Partial<Record<Activity, string>> = {
-    gather: game.path === "wood" && game.journey.learning.book ? "少时所长 · 识草。即便未学长春诀，也能独自上山采药。" : undefined,
+    gather: realmHarvest(game.realm)?.task ?? (game.path === "wood" && game.journey.learning.book ? "少时所长 · 识草。即便未学长春诀，也能独自上山采药。" : undefined),
     work: arrayWork(game.realm)?.task ?? (rate ? `归元息随劳作运转，领工钱时仍有清修的 ${rate * 10}% 进境。未满一点的修为留至下月。` : undefined),
-    meditate: "神识达 8 可识阵，炼丹省灵石。",
+    meditate: game.realm ? ["","神识探入阵眼，辨清藏在石下的回流。","收拢丹光，听潮声里极细的第二声回响。","凝神内照，让散入山川的杂音一一沉寂。"][game.realm] : "神识达 8 可识阵，炼丹省灵石。",
     study: "悟性达 8 且心得达 2 可解阵，炼丹省灵草。",
     train: guard ? "护身诀免除历练伤势。" : `剑意再涨 ${4 - game.mastery % 4} 重，伤势将加一层。`,
     rest: "静养每月减一层伤势，服药不耗年月。",
@@ -47,7 +47,7 @@ const options = computed(() => {
     const error = actionError(game, id);
     const qi = remaining > 0 ? Math.min(remaining, incidentalPractice({ ...game, age: game.age + 1 }, id).gain) : 0;
     return {
-      id, error, name: id === "work" ? workName(game.realm) : id === "cultivate" ? "吐纳" : practiceOutcomeNames[id],
+      id, error, name: id === "cultivate" ? "吐纳" : activityName(game.realm,id,practiceOutcomeNames[id]),
       summary: error || gains[id] + (qi > 0 ? ` · 修为 +${qi}` : ""),
       note: notes[id],
     };

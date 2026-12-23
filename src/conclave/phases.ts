@@ -1,3 +1,4 @@
+import { techniqueCombatProfile } from "../techniques";
 import { cordWindow } from "./old-debt/return-cord";
 import { tideBeat } from "../field-signs/master-beats";
 import { chengSeal } from "./cheng-seal";
@@ -76,6 +77,40 @@ export function conclavePhase(s: State) {
   }
   if(d.effect==="guard" && s.qiJourney.shadows?.gu?.best)
     next+="还潮劲蓄在掌根，反击可借力。";
-  const guardBeat = d.kind==="contest" && d.index===0 ? tideBeat(d.effect,late):undefined;
-  return {late,title,next,responses,mode,sealed,seal,guardBeat};
+  // Only the opening two moves can be reconstructed exactly from effort.
+  // Later opportunities depend solely on the current rhythm and last stance.
+  let window: { move: Move; damage: number; incoming: number; note: string } | undefined;
+  if (d.tournament && d.combatScale && d.kind === "contest") {
+    if (d.index === 0 && !d.turn) next += "水沿袖口倒卷，在你身后绕了个圈。";
+    if (d.index === 0 && d.turn === 1 && mode === "undertow") next += "倒影中，他的肘尖先动了一下。";
+    if (d.index === 0 && d.turn === 2 && d.effect === "discern" && d.effort?.moves.guard === 1 && !late) {
+      const { main, mainActive } = techniqueCombatProfile(s);
+      if (mainActive && main === "spring") {
+        title = "引潮回春";
+        next = "第一股水劲绕回身前。你稍稍收臂，掌心的青气便沿着水线往回走。";
+        window = { move: "guard", damage: 3, incoming: -12, note: "你收势拢起青气，回潮替你托住了掌劲。" };
+      } else if (mainActive && main === "breath") {
+        title = "循潮照印";
+        next = "第一股水劲绕回身前。水中有两道肘影，只有一道逆着波纹在动。";
+        responses = ["strike", "discern", "guard"];
+        window = { move: "discern", damage: 11, incoming: -7, note: "你看准逆行的肘影，一缕真息透过了护印。" };
+      } else if (mainActive && main === "blade") {
+        title = "借暗潮破印";
+        next = "你守下的第一股水劲恰好回转。倒影中那一点肘尖，正落在浪头上。";
+        window = { move: "strike", damage: 10, incoming: -10, note: "你借回潮托起他的肘尖，护印从内侧裂开。" };
+      }
+    } else if (d.index === 1 && mode === "quick" && d.effect === "discern") {
+      title = "踏影截剑";
+      next = "你盯住的那道影子先越过砖缝。短剑尚在她身后，握剑的手腕却露出来了。";
+      window = { move: "strike", damage: 5, incoming: -14, note: "你踩进剑影里，先一步截住她的手腕。" };
+    } else if (d.index === 3 && mode === "surge" && d.effect === "discern") {
+      title = "分水截掌";
+      next = "你认出的那条干纹还在。两股掌劲将合未合，只容一剑穿过。";
+      responses = ["guard", "strike", "discern"];
+      window = { move: "strike", damage: 9, incoming: 4, note: "你从干纹抢入，截断掌势，肩头仍扫过一缕余潮。" };
+    }
+  }
+  const tide = d.kind==="contest" && d.index===0 ? tideBeat(d.effect,late):undefined;
+  const guardBeat = tide && window ? { ...tide, move: window.move } : tide;
+  return {late,title,next,responses,mode,sealed,seal,guardBeat,window};
 }

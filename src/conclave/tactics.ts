@@ -69,6 +69,7 @@ export function conclaveTactics(s:State,move:Move){
   if(move==='guard')add(-2,-5,'稳守接住潮击。');
   if(move==='strike' && d.effect!=='discern')add(5,4,'迎潮抢攻，以承伤换推进。');
  }
+ if(phase.window?.move === move)add(phase.window.damage,phase.window.incoming,phase.window.note);
  const bell=deepBell(s,move);
  if(bell)add(bell.damage,bell.incoming,bell.note);
  const echo = d.kind === "contest" ? snowTell(s.conclave.snowCase?.art,d) : deepTell(s);

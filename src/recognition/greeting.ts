@@ -14,6 +14,7 @@ export function recognitionGreeting(s: State, recent = recentDutyResponse(s), re
   const r = s.recognition;
   if (recent) return recent;
   if (returned) {
+    if (s.realm >= 2 && branch !== "none") return "行牌收好了。如今领队的是你师弟，来，坐下喝盏茶。";
     if (branch === "dan") return "行牌我收好了。你安心去闭关吧，药炉这边还有我呢。";
     if (branch === "jian") return "行牌我收好了。哪天想再带队，来剑院找我。";
     return s.realm >= 2 ? "行牌我收好了。多谢前辈这些年照应我们。"
@@ -28,8 +29,9 @@ export function recognitionGreeting(s: State, recent = recentDutyResponse(s), re
     if (branch === "jian") return s.realm === 3
       ? "往日是我教你护一辆车。如今要护住两岸的船，该怎么站？来，你走给我看。"
       : "都结丹了，还往后排站？到前头来，让师弟们看看你怎么护住整队人。";
+    if (r.deeds.some(d => d.tier === 0)) return "前辈，山口那段路，后生们如今都能自己走了。您听，又是末车先打铃。";
     return s.realm === 3 ? "前辈，您还认得咱们这条药路啊！来，我给您挪个座。"
-      : "前辈，听说您结丹了，大伙儿都想来给您道喜呢。";
+      : "前辈，山口添了间茶棚。要去坐坐么？";
   }
 
   const deed = [...r.deeds].reverse().find(d => d.affiliation === branch);
@@ -84,6 +86,8 @@ export function recognitionGreeting(s: State, recent = recentDutyResponse(s), re
 /** The returning disciple speaks first. Their cultivation never cancels a teacher's seniority. */
 export function playerSalutation(s: State, recent = recentDutyResponse(s), returned = handedBackOffice(s)): string {
   const branch = s.journey.branch;
+  if (recent && s.realm >= 2 && branch !== "none") return "师父，方才阵势有变。您替我看一眼，这一步换个走法如何？";
+  if (returned && s.realm >= 2 && branch === "none") return "新领队走得稳。那面旧牌，就留在车头吧。";
   if (recent && branch === "none") return "管事，上回那趟没办成。我再核一遍路簿。";
   if (recent) return branch === "dan"
     ? "我……上回的差事没办成。您能陪我再从头理一遍么？"
@@ -99,6 +103,7 @@ export function playerSalutation(s: State, recent = recentDutyResponse(s), retur
     return "管事，这趟大伙儿都辛苦了。还有热茶么？给押尾的也留一壶吧。";
   }
   if (branch === "none") {
+    if (s.realm >= 2 && s.recognition.deeds.some(d => d.tier === 0)) return "管事，刚才听见车铃响了两声。押尾的还是走那条小路么？";
     if (s.realm >= 2) return "管事，别忙着招呼我了。大伙儿近来走山路还顺当么？";
     if (s.realm === 1) return "管事，劳你点点人数。今儿还有谁没到？";
     return hasExperience(s)

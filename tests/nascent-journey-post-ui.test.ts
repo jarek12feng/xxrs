@@ -544,6 +544,7 @@ it("在古渡回过信后，再点同一条托信记录也会当场翻给玩家�
     await click('[data-journey-action="answerLuPost"]');
     expect(host.querySelector('[data-hotspot="lu-post"]')?.getAttribute("aria-description")).toBe("托信已记");
     expect(host.querySelector(".journey-receipt")?.textContent).toContain("只请他转给能收到的人");
+    expect(host.querySelector(".journey-receipt")?.textContent).toContain("青嶂关掌尺棚");
     for (let read = 0; read < 2; read++) {
       await click('[data-hotspot="lu-post"]');
       expect(host.querySelector('[data-journey-action="answerLuPost"]')).toBeNull();

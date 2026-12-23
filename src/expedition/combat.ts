@@ -5,7 +5,7 @@ import type { State } from "../world";
 import { encounters, type Move } from "./content";
 import { chainWindow, gameArts, gameArtContext, readiness, tacticalPreview } from "../combat/game";
 import { hasEquippedRelic } from "../equipment";
-import { arrayApproaches, arrayOpening, canCrossShadows } from "./array-current";
+import { arrayApproaches, arrayOpening, canCrossShadows, swordOverArray } from "./array-current";
 export function expeditionArtContext(s:State) {
   const q=s.expedition,e=encounters[q.cleared];
   if (!q.duel || !e) return null;
@@ -35,6 +35,8 @@ export function cartCounter(s: State) {
 }
 
 export function expeditionTell(s: State) {
+  if (canCrossShadows(s) && swordOverArray(s))
+    return "石影一左一右封住药队。你提剑升空，左影透出石纹，右影却将第三道刻痕踩得粉碎。";
   if (canCrossShadows(s) && s.qiJourney.shadows?.raider?.best)
     return "两具石影同时挥刀。和劫药客踏上车辕那一回一样，只一双脚下的石板陷了下去。你提气离地。";
   if (canCrossShadows(s)) return "两具石影一起抬头。右边草根下，那滴水正沿雾林的旧纹逆行。你提气一试，脚已离地。";
@@ -74,6 +76,10 @@ export function exchangePreview(s: State, move: Move, art?:CombatArt) {
   });
   if (!quote) return null;
   const cargo = cargoResponse(s, move, art, quote.damage);
+  if (crossing && swordOverArray(s)) return {
+    ...quote, cargo, damage: quote.damage + 6 * (q.duel.combatScale ?? 1), incoming: 0,
+    note: "你从刻痕正上方俯冲，一剑钉住石偶的右臂。药担从剑下安然穿过。", crossed: true,
+  };
   if (crossing) return {
     ...quote, cargo, damage: quote.damage + 4 * (q.duel.combatScale ?? 1),
     note: s.qiJourney.shadows?.raider?.best

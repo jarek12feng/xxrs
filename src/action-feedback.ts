@@ -1,4 +1,4 @@
-import { workName } from "./realm-work";
+import { activityName } from "./realm-work";
 import { trainingProgress } from "./qi-journey/progress-feedback";
 import {ended} from "./ties/record";
 import { springHarvestRoute } from "./qi-journey/valley-trial";
@@ -10,6 +10,7 @@ import { medicineName } from "./golden-core/rules";
 import { daoForms } from "./golden-core/lineage";
 import { products } from "./workshop/catalog";
 import { temperInfo } from "./workshop/state";
+import { currentPractice } from "./progression/field-practice";
 import { taskCompletion, type TaskCompletion } from './presentation/task-completion';
 import { growthAchievements } from './presentation/growth-achievements';
 import { chronicleFacts } from './proof-chronicle/content';
@@ -26,7 +27,7 @@ import { senseLimit } from "./spirit";
 import { treasures, treasureIds } from "./treasures/catalog";
 import { pactView } from "./secret-pact/view";
 import { recognitionView, advancementChanges } from "./recognition/view";
-import { escortPassage } from "./recognition/escort-pressure";
+import { escortPassage, oldRoadReflection } from "./recognition/escort-pressure";
 import { foundationGoal } from "./foundation-journey/progression";
 import { foundationBoard } from "./foundation-journey/view";
 import { trialBoard } from "./world-ambition";
@@ -103,6 +104,8 @@ export interface ActionReceipt {
   };
   tone: "success" | "warning" | "neutral";
   months: number;
+  dutySettled?: boolean;
+  fieldOutcome?: string;
   changes: { label: string; before: number; after: number; good: boolean }[];
   notes: string[];
   payoff?: string[];
@@ -296,11 +299,11 @@ function baseActionReceipt(
   const dead = after.status === "dead";
   let title =
     effective.type === "advance"
-      ? `${effective.activity === "work" ? workName(before.realm) : queueActions[effective.activity]}完成`
+      ? `${activityName(before.realm,effective.activity,queueActions[effective.activity])}完成`
       : "行动已完成";
   if (effective.type === "echoPractice") title = "两岸传音";
   if (effective.type === "tideLetter") title = after.tideLetters?.[effective.stage] ? "水路回音" : "途中暂歇";
-  if (effective.type === "fieldPractice") title = effective.choice === "retreat" ? "收功入定" : after.pending ? "追索暂歇" : "携机缘归来";
+  if (effective.type === "fieldPractice" && !dead) title = effective.choice === "retreat" ? "收功入定" : after.pending || after.social.scene ? "追索暂歇" : "携机缘归来";
   if (ritual === "break")
     title =
       after.realm > before.realm
@@ -355,7 +358,8 @@ function baseActionReceipt(
   }
   if (effective.type === "wayfaring" && !dead) title = after.pending ? "行程暂歇" : "御剑与行路";
   if (effective.type === "sectContest" && effective.action.kind === "reward") title = "内比奖赏已领";
-  if (effective.type === "promote") title = "晋升外门 · 师门谢礼";
+  if (effective.type === "promote") title = before.realm >= 2 ? "藏阁旧籍 · 已补录" : "晋升外门 · 师门谢礼";
+  if (effective.type === "mentor" && before.realm >= 2) title = "旧卷留墨";
   if (after.realm > before.realm) {
     const qi = changes.find((c) => c.label === "修为");
     if (qi) {
@@ -456,7 +460,7 @@ function baseActionReceipt(
       title = foreignLedgers[site].label + "已核对";
     else title = "照玄之约";
   }
-  if (effective.type === "recognition" && !dead) title = effective.action.kind === "inner" ? "回山受录" : effective.action.kind === "appoint" ? "受托任职" : effective.action.kind === "resign" ? "交还行牌" : effective.action.kind === "defer" ? "暂缓任用" : "委托归来";
+  if (effective.type === "recognition" && !dead) title = effective.action.kind === "inner" ? "回山受录" : effective.action.kind === "appoint" ? "受托任职" : effective.action.kind === "resign" ? "交还行牌" : effective.action.kind === "defer" ? "暂缓任用" : before.realm >= 2 ? "故道听铃" : "委托归来";
   if (after.social.arena.wins > before.social.arena.wins) {
     title = trialBoard(after).title;
     growthNotes.push(trialBoard(after).response);
@@ -507,6 +511,7 @@ function baseActionReceipt(
         ? after.foundationSetback.note : undefined,
     returnToStory: effective.type === "foundationJourney" && !before.foundationJourney.duel?.id.startsWith("rank"),
     returnTo:
+      effective.type === "mentor" && before.realm >= 2 ? "sect" :
       effective.type === "secretPact" ? "world" : effective.type === "recognition"
         ? before.journey.branch === "none" ? "caravan" : "sect"
         : effective.type === "foundationJourney"
@@ -527,6 +532,7 @@ function baseActionReceipt(
       journeyWin ||
       (effective.type === "secretPact" && !localPactStory) ||
       effective.type === "recognition" ||
+      (effective.type === "mentor" && before.realm >= 2) ||
       effective.type === "promote" ||
       (effective.type === "choose" &&
         (before.pending?.kind === "relic" || !!before.social.scene)) ||
@@ -637,6 +643,7 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     receipt.title='主辅药已入炉 · 请亲手掌火';receipt.ritual=null;receipt.process=undefined;receipt.spotlight=false;receipt.notes=[after.qiJourney.cultivation.last];receipt.next='进入丹炉现场，调节火候、析药、调和与成丹。';
   }
   if(receipt && before.qiJourney.cultivation.work && !after.qiJourney.cultivation.work){
+    receipt.dutySettled = ['herbs','watch','copy'].includes(before.qiJourney.cultivation.work.kind);
     receipt.title=after.crafted>before.crafted?'筑基丹 · 开炉成丹':after.qiJourney.cultivation.relic&&!before.qiJourney.cultivation.relic?'遗府封纹 · 破禁成功':after.qiJourney.cultivation.middle&&!before.qiJourney.cultivation.middle?'炼气中期 · 小周天贯通':after.qiJourney.cultivation.roots>before.qiJourney.cultivation.roots?'玉髓芝已收入药匣':after.journey.duties>before.journey.duties?'师门委托 · 验收完成':'收势退回';
     receipt.spotlight=true;receipt.notes=[after.qiJourney.cultivation.last];
     if (receipt.title === '收势退回') receipt.next='本次未领取成果；可以休整后重新尝试。';
@@ -652,12 +659,12 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       receipt.title='筑基丹 · 这一炉毁了';receipt.tone='warning';receipt.next='丹方仍在。下炉要另备玉髓芝与辅药。';
     }
     if (receipt.title === '收势退回' && ['herbs','watch','copy'].includes(before.qiJourney.cultivation.work.kind) && intent.type==='qiJourney' && intent.action!=='cultivation:withdraw') {
-      receipt.title='师门差事 · 未能交付';receipt.tone='warning';receipt.next='本次没有报酬与贡献；已用年月不退，休整后可以重新领差。';
+      receipt.title=before.realm ? '山门阵务 · 暂歇' : '师门差事 · 未能交付';receipt.tone='warning';receipt.next=before.realm ? '守阵人已经接手。已用年月与材料不退，灵石和贡献暂不结算。' : '本次没有报酬与贡献；已用年月不退，休整后可以重新领差。';
     }
   }
   if(receipt && intent.type==='qiJourney' && before.qiJourney.cultivation.work && after.qiJourney.cultivation.work && ['herbs','watch','copy'].includes(after.qiJourney.cultivation.work.kind)){
     const progressed=after.qiJourney.cultivation.work.progress>before.qiJourney.cultivation.work.progress;
-    receipt.title=progressed?'师门差事 · 办理中':'师门差事 · 判断失误';
+    receipt.title=(before.realm ? '山门阵务' : '师门差事') + (progressed ? ' · 办理中' : ' · 判断失误');
     receipt.tone=progressed?'neutral':'warning';receipt.notes=[after.qiJourney.cultivation.last];
     receipt.next='差事仍未交清；看清现场再应对，也可以收手退回。';
   }
@@ -829,6 +836,23 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     // A milestone keeps its own climax; only task commands may claim task facts.
     if (!receipt.milestone && !receipt.advancement && ['estateLife', 'shortLoop', 'qiJourney', 'duty', 'recognition', 'explore', 'road', 'mist'].includes(intent.type))
       receipt.completion = taskCompletion(before, after);
+    if (intent.type === "mentor" && before.realm >= 2 && after.journey.mentor && !before.journey.mentor) {
+      receipt.next = "新弟子在那行字旁端端正正写下一个「谢」字。";
+      if (after.outerSea.location !== "home") receipt.next = "你把这一页夹在回信里，托人捎回听松。";
+    }
+    if (intent.type === "fieldPractice" && after.status === "alive" && !receipt.milestone) {
+      const field = currentPractice(after);
+      if (field?.p.choice === intent.choice && !currentPractice(before)?.p.choice) {
+        const sought = intent.choice === "seek";
+        const outcome = sought ? field.discovery : "你将这一缕气机收归体内。再睁眼时，旧迹已经散去。";
+        const title = field.path.name + (sought ? " · 追索有成" : " · 收功入定");
+        receipt.fieldOutcome = title;
+        if (!receipt.advancement) {
+          receipt.completion = { title, outcome, next: sought ? field.path.prize : "此处机缘已化入修为。" };
+          receipt.notes = receipt.notes.filter(note => !note.startsWith(field.path.journey) && !note.startsWith(field.path.name));
+        } else if (sought) receipt.fieldOutcome += "。"+field.path.prize;
+      }
+    }
     if (receipt.completion) {
       receipt.spotlight = true;
       receipt.tone = 'success';
@@ -842,10 +866,15 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       );
     }
     if (intent.type === "recognition") {
+      if (before.realm >= 2 && "tier" in intent.action && intent.action.tier === 0 &&
+          after.month === before.month + 1 && !after.pending && !after.social.scene && after.status === "alive") {
+        receipt.next = "";
+        receipt.notes = receipt.notes.filter(note => !note.startsWith("故道重游耗时"));
+      }
       receipt.escortPressure = escortPassage(before, after, intent.action);
       if (receipt.escortPressure) {
         receipt.title = "山口药队 · 灵貂退避";
-        receipt.next = receipt.completion ? "药工收好交接签：“下回几时起行？”往后可循熟路简办。" : "一行人穿过山口，药篓如数交清。";
+        receipt.next = before.realm >= 2 ? oldRoadReflection(before, "skill") : receipt.completion ? "药工收好交接签：“下回几时起行？”往后可循熟路简办。" : "一行人穿过山口，药篓如数交清。";
         receipt.notes = receipt.notes.filter(note => note !== after.recognition.last);
       }
     }

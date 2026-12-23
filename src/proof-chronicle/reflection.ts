@@ -1,6 +1,18 @@
 import type { State } from '../world';
 import { reflectionMoments } from './reflection-lines';
 
+export function pearRecord(s: State) {
+  return s.proofChronicle?.entries.find(e => e.fact === "pearBook" || e.fact === "pearKnot");
+}
+
+export function pearGateMemory(s: State) {
+  const pear = pearRecord(s);
+  if (!pear) return "";
+  return pear.fact === "pearBook"
+    ? "一阵风把族谱翻到阿禾那页。你写下的「一丈二尺」还在。那张夹在后头的白纸，翘起了一个角。"
+    : "药囊贴着掌心。隔着绣歪的「禾」字，你摸到了那道尺结。老梨树，一丈二尺。";
+}
+
 export function heartImages(s: State) {
   const entries = s.proofChronicle?.entries ?? [];
   if (s.proofChronicle?.images) return s.proofChronicle.images.flatMap(fact => entries.filter(entry => entry.fact === fact));

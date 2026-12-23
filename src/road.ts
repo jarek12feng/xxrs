@@ -1,3 +1,4 @@
+import { packetMove, packetMethod, packetWays, type PacketMove } from "./field-signs/wet-medicine";
 import { roadLedgerEntry } from "./road-ledger";
 import { combatSense } from "./spirit";
 import { evaluateEquipment, hasEquippedRelic } from "./equipment";
@@ -90,6 +91,7 @@ export const freshRoad = (): Road => ({
   lastApproach: "direct",
 });
 export type RoadAction =
+  | PacketMove
   | "diagnoseRoots"
   | "markCut"
   | "traceArray"
@@ -105,6 +107,7 @@ export type RoadAction =
   | "preserveMedicine"
   | "pass"
   | "inspect"
+  | "scoutPass"
   | "holdWindTrace"
   | "camp"
   | "art"
@@ -158,9 +161,16 @@ export const roadScenes = {
 } as const;
 export const springMedicineHerbs = 2;
 export function canCompleteMedicine(s: State) {
+  return canSupplyMedicine(s) || packetWays(s).some(move => !roadError(s, move));
+}
+export function canSupplyMedicine(s: State) {
   return !roadError(s, "preserveMedicine") || !roadError(s, "deliver") || !roadError(s, "verify");
 }
 export function medicineRequest(s: State) {
+  if (packetWays(s).length) return {
+    goal: "湿药包底下还有几处是干的。郁青把秤盘递了过来。",
+    speech: "轻点，底下还有好药。你瞧瞧，能救回这一包么？",
+  };
   if (s.realm === 0 && s.journey.main === "spring" && s.herbs >= springMedicineHerbs)
     return {
       goal: "可以用长春诀保全受潮药包，再补两株灵草换取图角。",
@@ -311,8 +321,12 @@ export function roadError(s: State, action: RoadAction): string {
     deliver: ["market"],
     verify: ["market"],
     preserveMedicine: ["market"],
+    partWater: ["market"],
+    freeShoots: ["market"],
+    nurseRoots: ["market"],
     pass: ["market", "camp"],
     inspect: ["pass"],
+    scoutPass: ["camp", "market"],
     holdWindTrace: ["pass"],
     camp: ["pass", "market"],
     art: ["camp"],
@@ -330,6 +344,7 @@ export function roadError(s: State, action: RoadAction): string {
   };
   if (!Object.hasOwn(allowed, action) || !allowed[action].includes(r.stage))
     return "不在对应地点";
+  if (packetMove(action) && !packetWays(s).includes(action)) return "须在图摊接下伤药，凭亲历救回湿药。";
   if (isPassAction(action)) return passActionError(s, action);
   const clue = (Object.keys(roadClues) as RoadClue[]).find(
     (key) => roadClues[key].action === action,
@@ -361,6 +376,12 @@ export function roadError(s: State, action: RoadAction): string {
   if (action === "invite" && r.ally) return "郁青已经答应同行";
   if (action === "inspect" && r.obstacle !== "none")
     return "险情已探明";
+  if (action === "scoutPass") {
+    if (s.realm !== 1 || s.wayfaring.swordFlight === "none") return "先在试剑坡学会起落";
+    if (!r.map || r.passed || !s.expedition.accepted || s.expedition.cleared !== 2)
+      return "须在取签后、重开旧阵前护送药队";
+    if (s.shortLoops.work || s.wayfaring.trip || s.wayfaring.passage) return "先了结手头行程";
+  }
   if (action === "holdWindTrace") {
     if (r.passed) return "归路已通";
     if (s.realm < 1) return "筑基后才能稳住外阶的风。眼下可从内弯辨认刻痕。";
@@ -448,6 +469,14 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
       r.result =
         `郁青把图角搁在药秤旁：“${medicineRequest(s).speech}”`;
       break;
+    case "partWater":
+    case "freeShoots":
+    case "nurseRoots": {
+      const method = packetMethod(action);
+      r.map = true;
+      r.result = method.result + "郁青拿起图角，按在撕口上：“" + method.reply + "”";
+      break;
+    }
     case "deliver":
       s.herbs -= 4;
       r.map = true;
@@ -470,9 +499,16 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
     case "pass":
       r.stage = r.passed ? "beyond" : "pass";
       break;
+    case "scoutPass":
     case "holdWindTrace":
     case "inspect":
       if (r.obstacle === "none") r.obstacle = roll(s) <= 50 ? "mist" : "gale";
+      if (action === "scoutPass") {
+        r.stage = "pass";
+        if (!r.discoveries.includes("marks")) r.discoveries.push("marks");
+        r.result = "你从风口上方掠过，三道刻痕连成一道弯。剑光沿着内弯一折，挑担人循光走到阵外。队尾的脚夫扬起扁担：“最后一担也到了！仙师，前头还有尊石偶！”";
+        break;
+      }
       if (action === "holdWindTrace") {
         const parted = r.obstacle === "mist" ? "雾里的假石阶散了" : "卷来的碎砂落了地";
         r.result = `你以灵元牵住阵痕，${parted}。你踩上外阶的背风处，松手时，身后的风声又紧了。`;
@@ -502,7 +538,7 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
         art: "风一紧，护体灵气就散了。过关前装配一门主修或辅修功法。神识与根基也能帮你站稳。",
         relic: "山瘴贴着石阶往上涌。过关前装配一件灵器，归元灵瓶就能用。",
         friend:
-          "图上有一段背风的石阶，得请郁青带路。风壁还得自己过，须先筑基。",
+          s.realm ? "内弯的路郁青熟。你已筑基，过风口时能替他挡一阵。" : "图上有一段背风的石阶，得请郁青带路。风壁还得自己过，须先筑基。",
       }[action];
       break;
     case "invite":

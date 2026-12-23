@@ -29,8 +29,9 @@ export function expeditionResolution(s: State) {
   }[s.adventure.road.solution];
   return {
     title: "名单上的人，原来还在等归途",
-    growth:
-      "青嶂收起封阵杖：“好，连阵核都叫你破了。我这根杖也该收起来了。往后想从哪儿过关，你自己挑吧。”",
+    growth: s.adventure.road.stage === "pass" && !s.adventure.road.passed && s.adventure.road.solution === "none"
+      ? "扁担一颤，最后一担药越过了阵口。青嶂收起封阵杖：“连阵核都叫你破了。往后这条路怎么走，你来挑。”"
+      : "青嶂收起封阵杖：“好，连阵核都叫你破了。我这根杖也该收起来了。往后想从哪儿过关，你自己挑吧。”",
     discovery,
     evidence,
     response: rescue,

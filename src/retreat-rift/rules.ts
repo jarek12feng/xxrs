@@ -1,3 +1,4 @@
+import { recoveryReads, recoveryInsight } from "../nascent-journey/lesson-effects";
 import { closerWin, validCloseCall, recall, type CloseCall } from "./close-call";
 import { hiddenCache } from "./wonders";
 import { collect } from "../treasures/rare";
@@ -10,7 +11,7 @@ import { foundationCap, goldenCap } from "../progression/caps";
 import { nascentCap, nascentRetreatAvailable } from "../nascent-journey/growth";
 import { harvestMaterials, materialText, materialStock, realmFactor } from "../economy/realm";
 import { formatStones, stoneBalanceLimit } from "../economy/stones";
-import { grounds, replay, turnLimit, type Realm, type Step } from "./encounter";
+import { ferryInsight, ferrySkill, grounds, replay, turnLimit, type Realm, type Run, type Step } from "./encounter";
 
 interface Base {
   realm: Realm;
@@ -56,12 +57,26 @@ export function riftReady(s: State) {
     (s.realm !== 3 || nascentRetreatAvailable(s))
   );
 }
+function nextMark(rift: Base) {
+  return rift.mark + thresholds[rift.realm];
+}
+
+/** A taken site's next threshold is public. Never inspect its next seed or cache. */
+export function riftTarget(s: State) {
+  const r = s.rift;
+  if (!r || r.realm !== s.realm || r.phase !== "taken" || !riftReady(s)) return;
+  const target = nextMark(r);
+  const missing = target - level(s);
+  if (missing <= 0 || target > limit(s)) return;
+  return { target, missing, ground: grounds[r.realm] };
+}
+
 export function opening(s: State) {
   if (!riftReady(s)) return;
   const realm = s.realm as Realm,
     old = s.rift;
   const current = level(s);
-  const gap = old?.realm === realm ? old.mark + thresholds[realm] - current : 0;
+  const gap = old?.realm === realm ? nextMark(old) - current : 0;
   const fresh = !old || old.realm !== realm || gap <= 0;
   if (!fresh && old.phase === "taken") return;
   const seed = fresh ? draw(s.seed).seed : old.seed;
@@ -78,7 +93,7 @@ export function resume(s: State) {
 export function refreshedAt(s: State) {
   const v = s.rift;
   if (!v || v.phase !== "taken") return "";
-  const next = v.mark + thresholds[v.realm];
+  const next = nextMark(v);
   return next > [0, 600, 1200, 2400][v.realm]
     ? v.realm === 3
       ? "劫云已散，此生不再重聚。"
@@ -86,7 +101,7 @@ export function refreshedAt(s: State) {
     : (v.realm === 3 ? "婴元" : "修行") + "达到 " + next + " 时再现异象。";
 }
 // The cache is revealed only after its guardian falls. No roll on inspection or cash-out.
-export function spoils(s: State, realm: Realm, seed: number, layer: number) {
+export function spoils(s: State, realm: Realm, seed: number, layer: number, run?: Pick<Run, "answered" | "clean" | "consecutive" | "layer" | "outcome">) {
   const found = draw((seed ^ 0x735a6d21) >>> 0).seed;
   const spent = s.rift?.phase === "active" && s.rift.path.includes("restore");
   const cache =
@@ -104,7 +119,15 @@ export function spoils(s: State, realm: Realm, seed: number, layer: number) {
         : choices.map((_, i) => choices[(i + found) % 3]).find((k) => !insight[k])
       : undefined;
   const amount = [3, 8, 15][layer] * realm;
-  const gain = Math.max(0, Math.min(amount, limit(s) - level(s)));
+  // A recovery pays only on cashing out. It cannot trigger a skill or
+  // create a reserve during battle. The streak is rebuilt from the path.
+  const skill = realm === 3 && layer > 0 && run?.outcome === "win" && run.layer === layer ? ferrySkill(s) : undefined;
+  const full = run?.answered || run?.clean;
+  const bonus = !skill ? 0 : full ? ferryInsight :
+    run && run.consecutive >= recoveryReads ? recoveryInsight : 0;
+  const source = run?.answered ? skill?.name : run?.clean ? "观劫悟道" : "连破三招";
+  const gain = Math.max(0, Math.min(amount + bonus, limit(s) - level(s)));
+  const credit = skill && gain > amount ? "（含" + source + " " + (gain - amount) + "）" : "";
   const ore = layer > 0 && kind === 0;
   const stones = Math.min(
     stoneBalanceLimit - s.stones,
@@ -132,7 +155,7 @@ export function spoils(s: State, realm: Realm, seed: number, layer: number) {
           ][kind];
   const extra = ["晶砂", "新芽", "药囊"][kind];
   const reward = [
-    gain ? (realm === 3 ? "婴元" : "修行") + " +" + gain : "",
+    gain ? (realm === 3 ? "婴元" : "修行") + " +" + gain + credit : "",
     stones ? "灵石 +" + formatStones(stones) : "",
     stock
       ? materialText(realm, stock) + " 株" + (stock > baseStock + extraStock ? "（含余韵化草 1 株）" : "")
@@ -192,7 +215,7 @@ export function actRift(input: State, a: RiftAction, id: string) {
     return record(s, id, label + " · 你以二十年寿元照穿石壁，隔空摄出" + rareRelics[prize].name + "。身后石门落下，其余所得留在了里面。");
   }
   if (a.step === "take") {
-    const loot = spoils(s, realm, seed, r.layer);
+    const loot = spoils(s, realm, seed, r.layer, r);
     if (loot.cache) s.treasures.rare = collect(s.treasures.rare, loot.cache.prize);
     s.stones += loot.stones;
     s.herbs += loot.herbs;

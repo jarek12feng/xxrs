@@ -1,3 +1,4 @@
+import { pupilAt } from "./pupils";
 import { yuCartMemory } from "../expedition/cart-history";
 import type { State } from "../world";
 import { jiAtWatch, rulerPhase, wenAtCase, yuKeepsRuler } from "./people-history";
@@ -17,6 +18,9 @@ export function rulerSpeech(s: State) {
       ? "你若见着我姐，跟她说一声，往青嶂来的药车都能带信。"
       : "你还记得当年那张缺角的图么？如今药车过水，倒轮到我来量了。";
   }
+  if (s.nascentJourney.people?.tide) return s.nascentJourney.people.luReply === "answered"
+    ? "您既给陆家捎了信，我也捎一张拓样回去。那半招，能教给下一班船工么？"
+    : "陆家那页，您只留了来访一笔。这张拓样，我也替您空着落款吧。";
   if (phase==="undated" && s.foundationJourney.sister==="reunited")return read?"您翻过的那张签，我给您收在旧图里了。":"这只歪篓子是郁青刻的。尺袋里还有张郁晚舟的药签，您瞧，折痕正对得上。";
   if (phase === "decades" && read && yuCartMemory(s))
     return "师父不许我把篓子描正，也不许磨掉旁边那一笔。您等会儿，我拿张纸来，能给我讲讲那一趟车吗？";
@@ -34,6 +38,10 @@ export function watchSpeech(s: State) {
   if (jiAtWatch(s)) return read
     ? "手松些。今夜你跟我站后头，让他们自己把灯送过去。"
     : "还认得这个站法么？当年你送药篓过去，手里还留着一圈绳。今夜轮到他们走了。";
+  const pupil = pupilAt(s);
+  if (pupil?.form === "blade" && pupil.years > 0)
+    return pupil.years >= 80 ? "您也认得阿砚那柄木剑？您看灯钩底下，剑脊上那道槽，托过好几代弟子了。"
+      : "阿砚把木剑翻过来使了。走，咱们去灯钩下头试试。";
   if (s.nascentJourney.oldSites?.readings.lamp?.proved)
     return "前辈接灯那半步，能再走一遍么？这回我站到小师弟那边看。";
   if (read) return "季教习的旧图我照着走了。您从后头瞧瞧，这回灯还晃眼么？";
@@ -47,6 +55,9 @@ export function caseSpeech(s: State) {
   if (wenAtCase(s)) return read
     ? "别急着替他添柴。你坐我这把椅子试试，正好看得见炉膛。"
     : "过来坐。我今日只在旁边听。那孩子讲到收火，比我当年讲得明白。";
+  const pupil = pupilAt(s);
+  if (pupil?.form === "spring" && pupil.years > 0 && s.nascentJourney.location === "orchard")
+    return "梨青那把剪子，听霜比剪枝好使。您往梨树下瞧，枝头系着白线的，都留过冬了。";
   if (read) return s.nascentJourney.location === "estate"
     ? "您再闻闻这盏。照温执事的方子，把寒叶晚下半刻，苦味就淡了。"
     : "风大，劳您替我压个纸角。温执事那句「夜里睡得好么」，我每回出诊都问。";

@@ -2,7 +2,13 @@ import type { CombatArt } from "../combat";
 
 // File effects share these keys with the oscillator fallback.
 export const artifactSoundCues = {
+  "rift-draw": { notes: [294, 587], wave: "triangle", duration: .13, spacing: .08 },
+  "star-pierce": { notes: [1175, 1762], wave: "sine", duration: .22, spacing: .025 },
+  "veil-slip": { notes: [1175, 587], wave: "sine", duration: .18, spacing: .11 },
+  "ink-rise": { notes: [165, 330], wave: "sine", duration: .17, spacing: .07 },
+  "crag-return": { notes: [98, 147], wave: "triangle", duration: .23, spacing: .14 },
   "seal-press": { notes: [146.83, 98, 73.42], wave: "triangle", duration: .42, spacing: .21 },
+  "tide-recall": { notes: [392, 294], wave: "sine", duration: .25, spacing: .21 },
   "tide-blade": { notes: [293.66, 587.33, 440], wave: "triangle", duration: .27, spacing: .29 },
   "pearl-reflect": { notes: [392, 587.33, 1174.66], wave: "sine", duration: .26, spacing: .23 },
   "pearl-ward": { notes: [392, 493.88, 392], wave: "sine", duration: .36, spacing: .15 },

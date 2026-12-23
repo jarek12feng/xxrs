@@ -28,7 +28,10 @@ watch(
     if (!beat || beat.phase !== "approach" || !urls) return;
     const tool = refinedTool(beat.snapshot.technique);
     // Preserve an explicit manual's gesture. A thrown tool needs free hands.
-    const gesture = tool === "tideSeal" ? "breath" : tool === "spiritPearl" ? "spring" : undefined;
+    const gesture = tool === "tideSeal" ? "breath" : tool === "spiritPearl" ? "spring" :
+      props.art === "bellWard" || props.art === "vialStream" ? "spring" :
+      props.art === "tideCut" || props.art === "windSnare" || props.art === "mirrorRay" ? "breath" :
+      beat.relic === "sky" ? "breath" : beat.relic === "jade" ? "spring" : undefined;
     const form = (props.art && heroForm(beat.snapshot.effect, props.art, props.loadout)) ??
       gesture ?? heroForm(beat.snapshot.effect, props.art, props.loadout);
     playing.value =

@@ -160,6 +160,11 @@ function leave() {
 <style scoped>
 .sword-flight-lesson { position: relative; }
 @media (min-width: 1100px) {
+  /* Keep the teacher, wind and blade in view while choosing when to lift. */
+  .sword-flight-lesson:not(.map-flight-lesson) :deep([data-stage="sword-flight-lesson"] > .conversation-dock) {
+    left: auto; right: 2%; bottom: 5%; width: 38%; transform: none; --speaker-tail: none;
+    max-height: 68%;
+  }
   .sword-flight-lesson:not(.map-flight-lesson) { --story-inspector-max-height: max(340px, calc(100dvh - 300px)); }
 }
 .trial-stone { display: block; width: clamp(78px, 11vw, 156px); filter: drop-shadow(0 5px 4px #17171291); }

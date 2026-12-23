@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { activityName, workName } from "../realm-work";
 import { computed, ref, watch } from "vue";
 import { type Intent, type State, actionError, techniques } from "../core";
 import { hasSeal } from "../turning-point/borrow";
@@ -18,6 +19,7 @@ const props = defineProps<{ game: State; busy: boolean; plan?: number }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const hire = ref(false);
 const q = computed(() => currentPractice(props.game, hire.value));
+const gathering = computed(() => activityName(props.game.realm,"gather","采药"));
 const windowText = computed(() => {
   const offer = q.value!;
   const now = props.game.month;
@@ -26,7 +28,7 @@ const windowText = computed(() => {
   if (offer.months) {
     const wait = offer.lastStart - now;
     return (wait ? "最迟 " + time(wait) + " 后开始" : "本月须开始") +
-      ({ spring: "采药", blade: "磨剑", breath: "调息" }[offer.p.form]);
+      ({ spring: gathering.value, blade: "磨剑", breath: "调息" }[offer.p.form]);
   }
   return offer.deadline === now ? "仅此月" : "余 " + time(offer.deadline - now);
 });
@@ -96,10 +98,10 @@ const prepare = computed(() => {
   const s = props.game,
     o = q.value!;
   const title = {
-    gather: "采药培根",
+    gather: gathering.value+"培根",
     train: "历练剑意",
     cultivate: "静坐磨剑",
-    work: "劳作调息",
+    work: workName(s.realm)+"调息",
   }[o.activity];
   const error =
     o.blocked ||
@@ -146,17 +148,19 @@ const prepare = computed(() => {
       </button>
       <small v-if="swordFlow(game)">截流手 · 修为 300 前，听松剑经吐纳增效七成半。开阵加成另计。</small>
       <div v-if="open" class="field-ledger">
+        <p class="field-sign">{{ q.sign }}</p>
+        <p v-if="game.journey.main !== q.p.form" class="warn">这桩机缘认的是{{techniques[q.p.form].name}}。换回原主修可接着准备。</p>
         <p v-if="!game.realm && game.qiJourney.sealUse" class="warn">回流已入借岁阵，仍可追索泉心。</p>
         <p v-else-if="hasSeal(game)" class="warn">收功会耗尽回流，借岁阵随之失效。也可启阵后下泉护脉。</p>
         <p v-if="q.months">
           {{
             q.p.form === "spring"
-              ? "采药满三月，再候 " +
+              ? (q.p.progress ? "已培根 "+q.p.progress+" 月，再"+gathering+" "+q.months+" 月，随后等 " : gathering+"满三月，再候 ") +
                 time(q.path.ripen) +
                 "。其间可修行或外出。"
               : q.p.form === "blade"
-                ? "磨剑后至多留三个月。宜短修，听到剑鸣就收功。"
-                : "劳作与灵阵行功可合计，满六月即能收功。"
+                ? (q.activity==="cultivate" ? "清修或布阵一月便会引动剑鸣。" : "先历练一月引动剑鸣。")+"剑鸣最多留三个月，长关会错过。"
+                : workName(game.realm)+"与灵阵行功可合计，已调息 "+q.p.progress+" 月，还差 "+q.months+" 月。"
           }}
         </p>
         <p v-else-if="q.ready && q.ready > game.month">
@@ -253,7 +257,7 @@ const prepare = computed(() => {
             confirm = false;
           "
         >
-          {{ hire ? "已雇人 · 取消" : "归元调度 · 雇人减半行期" }} ·
+          {{ hire ? "取消协力" : q.help + " · 行期减半" }} ·
           {{ formatStones(q.price) }}灵石{{
             game.stones < q.price ? "（不足）" : ""
           }}
@@ -268,8 +272,8 @@ const prepare = computed(() => {
           <p>
             {{
               hire || q.p.hired
-                ? "雇人分担，行期减半，亲历的潮汛也少些。"
-                : "随渡工走完水路，往后归一更快。"
+                ? "两岸分守，行期减半，亲历的潮汛也少些。"
+                : "观潮传法，往后归一更快。"
             }}估至婴元 2399，已计行期。
           </p>
           <p v-if="!q.p.elapsed">
@@ -277,7 +281,7 @@ const prepare = computed(() => {
             {{ span(tides.retreatArray) }}
           </p>
           <p :class="{ warn: ledger.danger }">
-            传授渡工 · 清修 {{ span(tides.seek) }}，全程开阵
+            观潮传法 · 清修 {{ span(tides.seek) }}，全程开阵
             {{ span(tides.seekArray) }}
           </p>
           <p v-if="tides.seekPrice !== tides.retreatPrice">

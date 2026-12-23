@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatLifeMonths } from "../progression";
-import { workName } from "../realm-work";
+import { activityName } from "../realm-work";
 import { computed } from 'vue';
 import { formatStones } from '../economy';
 import { letterTrace } from './retreat/news';
@@ -21,7 +21,7 @@ const amount=(label:string,n:number)=>label==='灵石'?formatStones(n):String(n)
 </script>
 <template>
   <section class="practice-outcome" aria-label="修行所得" aria-live="polite" aria-atomic="true">
-    <header><div><span>{{outcome.automatic ? '本轮合计' : '本次'}} · 用时{{retreatSpan(outcome.months)}}</span><h3>{{outcome.activity === 'work' ? workName(realm ?? 0) : practiceOutcomeNames[outcome.activity]}}{{running ? ' · 行功中' : '所得'}}</h3></div><button aria-label="收起修行所得" @click="$emit('close')">×</button></header>
+    <header><div><span>{{outcome.automatic ? '本轮合计' : '本次'}} · 用时{{retreatSpan(outcome.months)}}</span><h3>{{activityName(realm ?? 0,outcome.activity,practiceOutcomeNames[outcome.activity])}}{{running ? ' · 行功中' : '所得'}}</h3></div><button aria-label="收起修行所得" @click="$emit('close')">×</button></header>
     <p v-if="age && !outcome.retreat && outcome.months >= 12 && !running" class="mail-trace">
       {{ outcome.activity === 'cultivate' ? '入关' : '起始' }} {{ formatLifeMonths(age-outcome.months).replace('年','岁') }}
       → {{ outcome.activity === 'cultivate' ? '出关' : '如今' }} {{ formatLifeMonths(age).replace('年','岁') }}
@@ -45,6 +45,8 @@ const amount=(label:string,n:number)=>label==='灵石'?formatStones(n):String(n)
 <style scoped>
 .mail-trace { font:15px/1.6 serif; margin:6px 0; color:#e0d5ba; }
 .open-letter{display:grid;align-items:center;text-align:left;grid-template-columns:1fr auto;column-gap:8px;width:100%;margin:9px 0;padding:7px 12px;background:linear-gradient(115deg,#fff2c8,#d5bc85);color:#372516;border:1px solid #dec58f;font:16px/1.45 serif;cursor:pointer}
+:slotted(.field-return){width:100%;padding:8px 10px;margin:8px 0;text-align:left;line-height:1.5;background:#294c40;color:#ffe2a4;font-size:15px;border:1px solid #ae904e;cursor:pointer}
+:slotted(.field-return:hover){background:#376052}
 .open-letter span{font-size:14px}
 .open-letter b{grid-area:1/2/3/3;padding:3px 6px;border:1px solid #8c3926;color:#8c3926}
 .open-letter:is(:hover,:focus-visible){outline:2px solid #fff0b2}

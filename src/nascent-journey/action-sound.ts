@@ -78,6 +78,12 @@ export function nascentJourneySound(before: State, after: State, action: Nascent
   if (!oldLegacy.witnessed && legacy.witnessed) return witnessedSound(to.ending) ?? "closure";
   if (!from.pilgrimage.pass && to.pilgrimage.pass) return "sword-parry";
   if (!from.pilgrimage.monument && to.pilgrimage.monument) return "inheritance";
+  if (action.kind === "learnFromPupil" || action.kind === "teachLesson" || action.kind === "keepLesson" || action.kind === "applyLesson") {
+    const form = action.kind === "applyLesson" ? to.oldSites?.lessons?.last : to.oldSites?.lessons?.first?.form;
+    return form === "blade" ? "gate-edge" : form === "spring" ? "spring-rill" : "ridge-call";
+  }
+  if (action.kind === "listenTide") return to.people?.tide === "knife" ? "gate-edge" : "spring-rill";
+  if (action.kind === "chartFerry") return "route-mark";
   const field = parseField(action.kind);
   if (field) {
     const [site, operation] = field;

@@ -1,0 +1,2912 @@
+{
+  "before": {
+    "runs": [
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 2114,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 2018,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1934,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1994,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1903,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1823,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1970,
+        "v": 2058,
+        "after": 2058
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1730,
+        "v": 2058,
+        "after": 2118
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1646,
+        "v": 2058,
+        "after": 2139
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1893,
+        "v": 2058,
+        "after": 2058
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1667,
+        "v": 2058,
+        "after": 2118
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1587,
+        "v": 2058,
+        "after": 2139
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 2112,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 2016,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1932,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1992,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1901,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1821,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 2064,
+        "v": 2034,
+        "after": 2034
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1824,
+        "v": 2034,
+        "after": 2094
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1740,
+        "v": 2034,
+        "after": 2115
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1982,
+        "v": 2034,
+        "after": 2034
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1755,
+        "v": 2034,
+        "after": 2094
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1676,
+        "v": 2034,
+        "after": 2115
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 2116,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 2020,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1936,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1996,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1905,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1825,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 2092,
+        "v": 2028,
+        "after": 2028
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1852,
+        "v": 2028,
+        "after": 2088
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1768,
+        "v": 2028,
+        "after": 2109
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1985,
+        "v": 2028,
+        "after": 2028
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1758,
+        "v": 2028,
+        "after": 2088
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1679,
+        "v": 2028,
+        "after": 2109
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1995,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1905,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1825,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1786,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1706,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1636,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1859,
+        "v": 2058,
+        "after": 2058
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1633,
+        "v": 2058,
+        "after": 2118
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1554,
+        "v": 2058,
+        "after": 2139
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1703,
+        "v": 2058,
+        "after": 2058
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1504,
+        "v": 2058,
+        "after": 2118
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1434,
+        "v": 2058,
+        "after": 2139
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1993,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1903,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1823,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1784,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1704,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1634,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1948,
+        "v": 2034,
+        "after": 2034
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1721,
+        "v": 2034,
+        "after": 2094
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1642,
+        "v": 2034,
+        "after": 2115
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1781,
+        "v": 2034,
+        "after": 2034
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1581,
+        "v": 2034,
+        "after": 2094
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1511,
+        "v": 2034,
+        "after": 2115
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1997,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1907,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1827,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1788,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1708,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1638,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1975,
+        "v": 2028,
+        "after": 2028
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1748,
+        "v": 2028,
+        "after": 2088
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1669,
+        "v": 2028,
+        "after": 2109
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1781,
+        "v": 2028,
+        "after": 2028
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1581,
+        "v": 2028,
+        "after": 2088
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1511,
+        "v": 2028,
+        "after": 2109
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1479,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1412,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1353,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1300,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1242,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1191,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1378,
+        "v": 2058,
+        "after": 2058
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1210,
+        "v": 2058,
+        "after": 2118
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1152,
+        "v": 2058,
+        "after": 2139
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1249,
+        "v": 2058,
+        "after": 2058
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1104,
+        "v": 2058,
+        "after": 2118
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1053,
+        "v": 2058,
+        "after": 2139
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1477,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1410,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1351,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1298,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1240,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1189,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1443,
+        "v": 2034,
+        "after": 2034
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1275,
+        "v": 2034,
+        "after": 2094
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1217,
+        "v": 2034,
+        "after": 2115
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1305,
+        "v": 2034,
+        "after": 2034
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1160,
+        "v": 2034,
+        "after": 2094
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1109,
+        "v": 2034,
+        "after": 2115
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1481,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1414,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1355,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1302,
+        "v": 2022,
+        "after": 2022
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1244,
+        "v": 2022,
+        "after": 2046
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1193,
+        "v": 2022,
+        "after": 2067
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1464,
+        "v": 2028,
+        "after": 2028
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1296,
+        "v": 2028,
+        "after": 2088
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1238,
+        "v": 2028,
+        "after": 2109
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1299,
+        "v": 2028,
+        "after": 2028
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1154,
+        "v": 2028,
+        "after": 2088
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1104,
+        "v": 2028,
+        "after": 2109
+      }
+    ],
+    "combat": [
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 99283,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "applyLesson",
+        "all": [
+          86,
+          109,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 99342,
+        "cost": 0,
+        "turns": 8.991666666666667
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 110358,
+        "cost": 1.925,
+        "turns": 9
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "applyLesson",
+        "all": [
+          73,
+          97,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 110358,
+        "cost": 1.925,
+        "turns": 9
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 103933,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "applyLesson",
+        "all": [
+          81,
+          108,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 103933,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 108967,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "applyLesson",
+        "all": [
+          86,
+          109,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 108967,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 116867,
+        "cost": 1.925,
+        "turns": 9
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "applyLesson",
+        "all": [
+          73,
+          97,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 116867,
+        "cost": 1.925,
+        "turns": 9
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 111967,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "applyLesson",
+        "all": [
+          81,
+          108,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 111967,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 102967,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "applyLesson",
+        "all": [
+          86,
+          109,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 102967,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 112942,
+        "cost": 1.925,
+        "turns": 9
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "applyLesson",
+        "all": [
+          73,
+          97,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 112942,
+        "cost": 1.925,
+        "turns": 9
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 106933,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "applyLesson",
+        "all": [
+          81,
+          108,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 106933,
+        "cost": 0,
+        "turns": 9
+      }
+    ]
+  },
+  "after": {
+    "runs": [
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1922,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1826,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1742,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1849,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1757,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1678,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1970,
+        "v": 2058,
+        "after": 2058
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1730,
+        "v": 2058,
+        "after": 2118
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1646,
+        "v": 2058,
+        "after": 2139
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1893,
+        "v": 2058,
+        "after": 2058
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1667,
+        "v": 2058,
+        "after": 2118
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1587,
+        "v": 2058,
+        "after": 2139
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1920,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1824,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1740,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1847,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1755,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1676,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1984,
+        "v": 2054,
+        "after": 2054
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1744,
+        "v": 2054,
+        "after": 2114
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1660,
+        "v": 2054,
+        "after": 2135
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1907,
+        "v": 2054,
+        "after": 2054
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1680,
+        "v": 2054,
+        "after": 2114
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1600,
+        "v": 2054,
+        "after": 2135
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1924,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1828,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1744,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1851,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1759,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1680,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 2000,
+        "v": 2051,
+        "after": 2051
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1760,
+        "v": 2051,
+        "after": 2111
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1676,
+        "v": 2051,
+        "after": 2132
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1922,
+        "v": 2051,
+        "after": 2051
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1695,
+        "v": 2051,
+        "after": 2111
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1616,
+        "v": 2051,
+        "after": 2132
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1814,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1723,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1644,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1663,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1583,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1513,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1859,
+        "v": 2058,
+        "after": 2058
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1633,
+        "v": 2058,
+        "after": 2118
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1554,
+        "v": 2058,
+        "after": 2139
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1703,
+        "v": 2058,
+        "after": 2058
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1504,
+        "v": 2058,
+        "after": 2118
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1434,
+        "v": 2058,
+        "after": 2139
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1812,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1721,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1642,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1661,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1581,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1511,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1872,
+        "v": 2054,
+        "after": 2054
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1646,
+        "v": 2054,
+        "after": 2114
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1567,
+        "v": 2054,
+        "after": 2135
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1714,
+        "v": 2054,
+        "after": 2054
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1515,
+        "v": 2054,
+        "after": 2114
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1445,
+        "v": 2054,
+        "after": 2135
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1816,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1725,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1646,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1665,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1585,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1515,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1888,
+        "v": 2051,
+        "after": 2051
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1661,
+        "v": 2051,
+        "after": 2111
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1582,
+        "v": 2051,
+        "after": 2132
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1728,
+        "v": 2051,
+        "after": 2051
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1529,
+        "v": 2051,
+        "after": 2111
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1459,
+        "v": 2051,
+        "after": 2132
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1344,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1277,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1219,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1220,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1162,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1111,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1378,
+        "v": 2058,
+        "after": 2058
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1210,
+        "v": 2058,
+        "after": 2118
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1152,
+        "v": 2058,
+        "after": 2139
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1249,
+        "v": 2058,
+        "after": 2058
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1104,
+        "v": 2058,
+        "after": 2118
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1053,
+        "v": 2058,
+        "after": 2139
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1342,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1275,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1217,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1218,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1160,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1109,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1387,
+        "v": 2054,
+        "after": 2054
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1220,
+        "v": 2054,
+        "after": 2114
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1161,
+        "v": 2054,
+        "after": 2135
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1257,
+        "v": 2054,
+        "after": 2054
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1111,
+        "v": 2054,
+        "after": 2114
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1060,
+        "v": 2054,
+        "after": 2135
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1346,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1279,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1221,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 0,
+        "months": 1222,
+        "v": 2070,
+        "after": 2070
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 2,
+        "months": 1164,
+        "v": 2070,
+        "after": 2094
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "chartFerry",
+        "mode": "array",
+        "depth": 3,
+        "months": 1113,
+        "v": 2070,
+        "after": 2115
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 0,
+        "months": 1400,
+        "v": 2051,
+        "after": 2051
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 2,
+        "months": 1232,
+        "v": 2051,
+        "after": 2111
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "plain",
+        "depth": 3,
+        "months": 1173,
+        "v": 2051,
+        "after": 2132
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 0,
+        "months": 1268,
+        "v": 2051,
+        "after": 2051
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 2,
+        "months": 1122,
+        "v": 2051,
+        "after": 2111
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "applyLesson",
+        "mode": "array",
+        "depth": 3,
+        "months": 1072,
+        "v": 2051,
+        "after": 2132
+      }
+    ],
+    "combat": [
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 99283,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 704,
+        "form": "blade",
+        "job": "applyLesson",
+        "all": [
+          86,
+          109,
+          120
+        ],
+        "paid": [
+          0,
+          120,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 99342,
+        "cost": 0,
+        "turns": 8.991666666666667
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 110358,
+        "cost": 1.925,
+        "turns": 9
+      },
+      {
+        "id": 704,
+        "form": "spring",
+        "job": "applyLesson",
+        "all": [
+          73,
+          97,
+          120
+        ],
+        "paid": [
+          0,
+          120,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 110358,
+        "cost": 1.925,
+        "turns": 9
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 103933,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 704,
+        "form": "breath",
+        "job": "applyLesson",
+        "all": [
+          81,
+          108,
+          120
+        ],
+        "paid": [
+          0,
+          120,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 103933,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 108967,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 1703,
+        "form": "blade",
+        "job": "applyLesson",
+        "all": [
+          86,
+          109,
+          120
+        ],
+        "paid": [
+          0,
+          120,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 108967,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 116867,
+        "cost": 1.925,
+        "turns": 9
+      },
+      {
+        "id": 1703,
+        "form": "spring",
+        "job": "applyLesson",
+        "all": [
+          73,
+          97,
+          120
+        ],
+        "paid": [
+          0,
+          120,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 116867,
+        "cost": 1.925,
+        "turns": 9
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 111967,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 1703,
+        "form": "breath",
+        "job": "applyLesson",
+        "all": [
+          81,
+          108,
+          120
+        ],
+        "paid": [
+          0,
+          120,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 111967,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 102967,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 2662,
+        "form": "blade",
+        "job": "applyLesson",
+        "all": [
+          86,
+          109,
+          120
+        ],
+        "paid": [
+          0,
+          120,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 102967,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 112942,
+        "cost": 1.925,
+        "turns": 9
+      },
+      {
+        "id": 2662,
+        "form": "spring",
+        "job": "applyLesson",
+        "all": [
+          73,
+          97,
+          120
+        ],
+        "paid": [
+          0,
+          120,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 112942,
+        "cost": 1.925,
+        "turns": 9
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "chartFerry",
+        "all": [
+          0,
+          0,
+          0
+        ],
+        "paid": [
+          0,
+          0,
+          0
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 106933,
+        "cost": 0,
+        "turns": 9
+      },
+      {
+        "id": 2662,
+        "form": "breath",
+        "job": "applyLesson",
+        "all": [
+          81,
+          108,
+          120
+        ],
+        "paid": [
+          0,
+          120,
+          120
+        ],
+        "wins": [
+          120,
+          120,
+          120
+        ],
+        "meanHp": 106933,
+        "cost": 0,
+        "turns": 9
+      }
+    ]
+  }
+}

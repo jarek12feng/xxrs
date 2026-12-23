@@ -1,5 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest";
+import WetMedicine from "../src/field-signs/WetMedicine.vue";
+import { departurePause } from "../src/expedition/content";
+import { expeditionSession } from "../tools/expedition-simulation";
 import { createApp, h, nextTick, reactive, type App } from "vue";
 import RoadPanel from "../src/RoadPanel.vue";
 import { mistCheckpoint } from "../tools/mist-checkpoint";
@@ -155,4 +158,44 @@ it('旅亭的路簿可先看后署名', async()=>{
  document.querySelector<HTMLButtonElement>('[data-hotspot="objects"]')!.click();await nextTick();
  const button=Array.from(document.querySelectorAll('button')).find(b=>b.textContent?.includes('将安全的归路记入路簿'))!;
  expect(button).toBeDefined();button.click();expect(act).toHaveBeenCalledWith({type:'road',action:'survey'});
+});
+
+it("翻看三处湿药包，试错只留在对应部位，真正施救才发出行动", async () => {
+  const apply = vi.fn();
+  app = createApp(WetMedicine, { ways: ["partWater", "freeShoots", "nurseRoots"], busy: false, cartOpen: true, onApply: apply });
+  app.mount(document.body.appendChild(document.createElement("div")));
+  const press = async (text: string) => {
+    Array.from(document.querySelectorAll("button")).find(b => b.textContent?.includes(text))!.click();
+    await nextTick();
+  };
+  expect(document.body.textContent).toContain("换图前");
+  await press("压平药纸");
+  await press("篾背");
+  expect(document.body.textContent).not.toContain("瘪了下去");
+  await press("纸角");
+  expect(document.body.textContent).toContain("瘪了下去");
+  expect(apply).not.toHaveBeenCalled();
+  await press("叶下");
+  await press("拢须蘸汁");
+  expect(apply).toHaveBeenCalledExactlyOnceWith("nurseRoots");
+});
+
+it("在营地重接中断的护送，进入交锋即收起营地操作", async () => {
+  const session = expeditionSession();
+  const game = reactive(session.state);
+  game.expedition.accepted = true;
+  game.expedition.last = departurePause.meeting;
+  app = createApp({render: () => h(RoadPanel, { game, busy: false })});
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await nextTick();
+  const resume = Array.from(document.querySelectorAll("button")).find(b => b.textContent?.includes("回药队查看出发准备"));
+  expect(resume).toBeDefined();
+  resume!.click();
+  await nextTick();
+  expect(document.body.textContent).toContain("到图边安排修行");
+  session.send({ type: "expedition", action: "enter" });
+  Object.assign(game, session.state);
+  await nextTick();
+  expect(game.expedition.duel).toBeTruthy();
+  expect(document.body.textContent).not.toContain("到图边安排修行");
 });

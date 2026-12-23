@@ -24,6 +24,18 @@ function afterSurvey(start = migrateSave(lateSave)) {
     "visitGate","traceSideVein","returnFerry");
 }
 
+it("引脉抵阵材，换图余量不能变现或拿来抵下一期", () => {
+  const initial = go(afterSurvey(),"planBeacon");
+  const prepared = go(initial,"surveyWorks");
+  expect(prepared.stones).toBe(initial.stones);
+  const changed = go(migrateSave(prepared),"planLocks");
+  expect(nascentJourneyQuote(changed,"surveyWorks").error).toBeTruthy();
+  const funded = go(changed,"fundWorks");
+  expect(funded.stones).toBe(initial.stones);
+  expect(funded.nascentJourney.fullWorks.surveyMonths).toBe(0);
+  expect(migrateSave({...funded,version:134})).toEqual(funded);
+});
+
 it("按项目只付一期，正常档共闸早发一舟可付一月恢复且不重复扣款", () => {
   let s = afterSurvey();
   const month = s.month;
@@ -65,11 +77,14 @@ it("远照须撤掉原标，让信物沿独立副标切实回到手里", () => {
   expect(s.nascentJourney.works.complete).toBe(true);
   expect(s.stones).toBe(10449+10*20000 - prototypeTerms.beacon.cost);
 });
-it("中断的勘测按实际活着的月份发薪，安装由同一账目接续", () => {
+it("引脉中断按实过月份抵阵材，不发薪，安装由同一账目接续", () => {
   const from = go(afterSurvey(),"planLocks");
   const interrupt = (s:State) => ({...s,month:s.month+1,age:s.age+1,pending:{id:"工地来信",kind:"meeting" as const}});
   let s = runNascentJourney(from,{kind:"surveyWorks"},"partial-pay",interrupt);
-  expect([s.stones,s.nascentJourney.works.surveyMonths]).toEqual([30449,1]);
+  expect([s.stones,s.nascentJourney.works.surveyMonths]).toEqual([10449,1]);
+  expect(nascentJourneyQuote({...s,pending:null},"fundWorks").error).toContain("89,551");
+  const legacy = migrateSave({...s,pending:null,version:134,stones:30449});
+  expect([legacy.stones, legacy.nascentJourney.works.surveyMonths]).toEqual([30449,0]);
   s = go({...s,pending:null},"surveyWorks","fundWorks");
   s = runNascentJourney(s,{kind:"buildWorks"},"partial-build",interrupt);
   expect(s.nascentJourney.works.installed).toBe(1);

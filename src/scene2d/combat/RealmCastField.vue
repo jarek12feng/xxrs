@@ -78,6 +78,10 @@ const dustId = useId();
         </g>
       </svg>
       <svg v-else viewBox="0 0 100 100" preserveAspectRatio="none">
+        <g v-if="art === 'qiWave' && (phase === 'strike' || phase === 'impact')" class="qi-edge">
+          <path fill="#87ffefa8" d="M83 19Q123 54 72 72Q108 51 83 19Z" />
+          <path fill="#fffde2" d="M89 24Q118 54 76 71Q112 53 89 24Z" />
+        </g>
         <g class="wind-front">
           <path
             d="M-47 63 Q11 77 57 43 T151 19 M-32 68Q8 78 58 47T147 24 M-19 34Q29 46 63 22T135 8"
@@ -300,6 +304,17 @@ svg {
     scale: 1.13;
   }
 }
+.qi-edge { filter:drop-shadow(0 0 3px #7fffea); }
+[data-phase="strike"] .qi-edge { animation:blade-flight var(--beat-time) ease-in both; }
+[data-phase="impact"] .qi-edge { animation:cut-through var(--beat-time) ease-out both; }
+@keyframes blade-flight {
+  from { translate:-76% 0; scale:.9; opacity:.2; }
+  to { translate:0 var(--cast-drop,0%); }
+}
+@keyframes cut-through {
+  from { translate:0 var(--cast-drop,0%); }
+  to { translate:12% var(--cast-drop,0%); opacity:0; }
+}
 .wind-front,
 .grove {
   fill: none;
@@ -317,7 +332,7 @@ svg {
 }
 [data-phase="strike"] :is(.grove, .wind-front),
 [data-phase="impact"] :is(.grove, .wind-front) {
-  animation: front 270ms ease-out both;
+  animation: front var(--beat-time,270ms) ease-out both;
 }
 @keyframes front {
   from {

@@ -251,7 +251,7 @@ async function send(action: AscendantAction) {
                 </button>
               </div>
             </template>
-            <template v-else-if="!winding">
+            <template v-else-if="!playing">
               <p v-if="run.outcome === 'loss'">
                 {{ run.battle.hp ? "阵门已合。" : "气势已尽。"
                 }}{{

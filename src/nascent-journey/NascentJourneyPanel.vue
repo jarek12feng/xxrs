@@ -11,6 +11,10 @@ import { useSnowPassCast } from "./use-snow-pass-cast";
 import { snowPassTracks } from "./pilgrimage";
 import { oldSiteRecord } from "./old-site-record";
 import OldSiteField from "./OldSiteField.vue";
+import { lessons } from "./field-lessons";
+import { tideSource } from "./tide-inheritance";
+import { pupilAt } from "./pupils";
+import { lessonLead, returnTrails } from "./lesson-lead";
 import { siteHere, oldPoints } from "./old-site-points";
 import type { OldSite } from "./old-sites";
 import HearingScene from "./hearing/HearingScene.vue";
@@ -42,7 +46,7 @@ import { starExchange, type StarAction, type StarFight } from "./star-recovery";
 import { journeyBattleReceipt } from './battle-aftermath';
 import { nascentLandmark } from "./landmark";
 import { nascentCap } from "./growth";
-import { type NascentJourneyAction, type NascentJourneyMove } from "./rules";
+import { boatLetter, type NascentJourneyAction, type NascentJourneyMove } from "./rules";
 import { forgePoints, orchardBankArt, quayPoints, placeArt, placePoints, starts, terraceArt, withJourneyActor, type JourneyPoint } from "./scene-points";
 import { ferryDispatch, nascentJourneyView } from "./view";
 import { nascentEvidenceCount } from "./growth";
@@ -214,6 +218,15 @@ const remote = computed(() => props.game.outerSea.location !== "ferry");
 const away = computed(() => remote.value ? nascentLandmark(props.game) : undefined);
 const description = computed(() => {
   if (remote.value) return j.value.boat.landed ? "旧缆还在，一摸便有盐霜落下。循熟悉的海路可以回古渡。" : ferryDispatch(j.value);
+  if (studentHere.value) return studentHere.value.text;
+  if (location.value === "home" && lead.value && j.value.growth.cultivation === lead.value.expiry) {
+    const cap = lead.value.site === "ruler";
+    return cap ? "两岸已稳。归一收念前，江中还有一声晚钟。循倒影仍可悟招，婴元已满。" :
+      "婴元已满。蒲团上可合脉收功。" + lead.value.sign + "还在案边，此时赶去还来得及传艺。";
+  }
+  if (location.value === "pass" && j.value.people?.luReply && !j.value.people.tide &&
+      tideSource(props.game) && j.value.boat.landed && !j.value.ending.snapshot)
+    return "掌尺棚里，歪篓旁空着一块。古渡拓来的旧样，长短恰好。";
   return atQuay.value && location.value === "ferry" && !j.value.gate.opened ? voyageDescription(j.value) : view.value.description;
 });
 const image = computed(() => {
@@ -278,7 +291,31 @@ function trialGauge(point: JourneyPoint): JourneyPoint {
   return { ...point, x: far ? (orchard ? 67 : 73) : 14, y: far ? (orchard ? 52 : 54) : 62,
     ...(reading ? { reading: [readings.value.nearText, readings.value.farText].filter(Boolean).join(" "), landmark: true } : {}) };
 }
+const lead = computed(() => lessonLead(props.game));
+const returns = computed(() => returnTrails(props.game));
+const pupilRoad = computed(() => returns.value.find(r => r.site));
+const luRoad = computed(() => returns.value.find(r => !r.site));
+const localTrail = computed(() => pupilRoad.value?.site ?? lead.value?.trail);
+const passbound = computed(() => luRoad.value?.kind === "visitPass");
+const letterSign = computed(() => {
+  const sign = lead.value?.sign;
+  if (lead.value?.kind !== "visitFerry") return sign;
+  const other = pupilRoad.value?.kind === "visitFerry" ? pupilRoad.value : !passbound.value && luRoad.value;
+  return other ? sign + " · " + other.sign : sign;
+});
+const leadSlot = computed(() => lead.value?.kind === "visitSwordyard" ? "prop-swordyard-road" : "prop-dispatch");
+const studentHere = computed(() => {
+  const pupil = pupilAt(props.game);
+  return pupil?.canLearn && lessons[pupil.form].site === siteHere(j.value) ? pupil : undefined;
+});
+const lessonHere = computed(() => {
+  const site = siteHere(j.value);
+  const hint = lead.value;
+  if (studentHere.value) return site;
+  return hint?.ready && (hint.site === site || hint.missing === site) ? site : undefined;
+});
 const landmarks = computed(() => {
+  const hint = lead.value;
   const move = witnessMove(props.game);
   const chance = move && witnesses[move];
   const dispatchPoint = (point: JourneyPoint) => ({ ...point,
@@ -289,7 +326,19 @@ const landmarks = computed(() => {
   if (j.value.travel) return [trail];
   if (atQuay.value && location.value === "ferry") {
     const road = gateRoad(j.value);
-    return surveyMouths([...quayPoints,...oldPoints(j.value),...peoplePoints(props.game)]).map(p => {
+    return surveyMouths([...quayPoints,...oldPoints(j.value, studentHere.value?.sign),...peoplePoints(props.game)]).map(p => {
+      if (p.id === "quay-return" && localTrail.value === "shed")
+        return { ...p, label: "沿岸回归舟 · 断潮山水痕" };
+      if (localTrail.value === "pear" && p.id === "works-road" && road?.moves.includes("visitOrchard"))
+        return { ...p, label: pupilRoad.value?.sign ?? road.label+" · 早梨", labelOnly:true, actions: road.moves, reading: pupilRoad.value?.reading ?? "梨枝从工地上游捎来，石墙外的泥还带着热气。" };
+      if (localTrail.value === "pear" && p.id === "quay-return" && !road?.moves.includes("visitOrchard"))
+        return { ...p, label: j.value.boat.letter || j.value.boat.tree ? "沿岸回归舟 · 旧梨园" : "沿岸回归舟 · 船尾家书" };
+      if (p.id === "quay-return" && passbound.value)
+        return {...p, label:"沿岸回归舟 · 静室转青嶂"};
+      if (p.id === "quay-return" && !j.value.boat.tree) {
+        const clue = j.value.boat.letter ? "循信访梨园" : "船尾露出一角封纸";
+        return { ...p, label: p.label + " · " + clue };
+      }
       if (p.id === "works-road" && road) return {...p, label:road.label, actions:road.moves};
       if (p.id === "su-helm" && j.value.ending.legacy.chart && j.value.ending.legacy.pilot === "none" && atSuWater(props.game)) {
         const speech = "这趟我来掌舵。缆一松，你看好起航那盏灯。";
@@ -304,16 +353,46 @@ const landmarks = computed(() => {
   const f = j.value.furnace;
   const situated = surveyMouths(points).map(trialGauge).map(returnPoint).filter(p => p.id !== "que-forge" || f.turned).map(p => {
     if (p.id === "root" && (canMeasure.value || pear.value)) return {
-      ...p, foot:{x:49,y:80}, label: pear.value ? "老梨树 · 旧尺结" : "老梨树 · 取青线量树",
+      ...p, foot:{x:54,y:83}, label: !pear.value ? "老梨树 · 取青线量树"
+        : pear.value.fact === "pearBook" ? "老梨树 · 谱上墨迹" : "老梨树 · 旧尺结",
       reading: pear.value ? "量树那年，离乡已有" + Math.floor(pear.value.month / 12) + "载。" : "老树靠水的一面，树皮被一代代攀树的孩子磨得发亮。",
     };
+    if (location.value === "home") {
+      const leg = p.id === "ridge" ? "visitPass" : p.id === "swordyard-road" ? "visitSwordyard" : p.id === "dispatch" ? "visitFerry" : undefined;
+      const messages = leg && returns.value.filter(r => r.kind === leg);
+      if (messages?.length) {
+        const common = hint && hint.kind === leg;
+        const label = common ? letterSign.value ?? hint.sign : messages.map(r => r.sign).join(" · ");
+        const reading = common ? hint.reading : messages.map(r => r.reading).join("");
+        return { ...p, label, reading,
+          ...(p.id === "dispatch" && hint?.kind !== "visitSwordyard" ? { x:61, y:42,foot:{x:52,y:76} } : {}) };
+      }
+    }
+    if (hint && location.value === "home") {
+      if ((hint.site === "lamp" ? "swordyard-road" : "dispatch") === p.id)
+        return { ...p, x: 61, y: 42, foot: {x: 52, y: 76}, label: hint.sign, reading: hint.reading };
+      if (hint.missing === "lamp" && p.id === "swordyard-road")
+        return {...p, label:"剑院木料账 · 断桩", reading:"听松寄来一截断桩。背后的纸灯只离剑痕半掌。"};
+    }
     if (p.id === "dispatch") return dispatchPoint(p);
+    if (p.id === "moor" && passbound.value && localTrail.value !== "pear")
+      return {...p, label:"系舟石埠 · 静室转青嶂", labelOnly:true};
+    if (localTrail.value === "shed" && p.id === "valley-flight")
+      return { ...p, label: pupilRoad.value ? "断潮山 · 石生的石片" : "断潮山水痕 · 蛇蜕", labelOnly:true, reading: pupilRoad.value?.reading ?? "蛇蜕里裹着几粒白沙，和山阴泉口的一样。" };
+    if (localTrail.value === "pear" && p.id === "moor" && p.actions.includes("visitOrchard"))
+      return { ...p, label:"系舟石埠 · 旧梨园", labelOnly:true };
     if (p.id === "prow" && j.value.boat.blade && !j.value.boat.lifted)
       return { ...p, reading: "残刃嵌回船骨上的旧痕。近岸与对岸的渡灯都亮着，船工又撑起了篙。" };
     if (p.id === "names" && j.value.boat.inscription)
       return { ...p, reading: "擦去盐霜的地方露着十一枚签押。拓本末行写着「归者一人」，旁边那枚炉印指向回星墟。" };
-    if (p.id === "cabin" && j.value.boat.letter)
-      return { ...p, reading: j.value.boat.tree ? "舱底是收过旧信的木匣。信里问的那棵梨树，你已经见过，旧根上接了新枝。" : "木匣里已没有信了。你收着的家书还有一句：「我走那年种下的梨树，今年还有人摘么？」" };
+    if (p.id === "cabin") {
+      const boat = j.value.boat;
+      if (boat.tree) return { ...p, reading: "舱底是收过旧信的木匣。信里问的那棵梨树，你已经见过，旧根上接了新枝。" };
+      if (boat.letter) return { ...p, label: "船尾舱口 · 药乡水路", actions: ["visitOrchard"],
+        reading: boatLetter };
+      return { ...p, label: "船尾舱口 · 湿透的封纸",
+        reading: "旧木匣的铜锁锈断了。一角封纸粘在匣沿，墨迹洇开，只剩一个「梨」字。" };
+    }
     if (p.id === "beacon-traveler")
       return withJourneyActor({ ...p, speechTurns: ["我抄了半天，一阵风险些把纸刮走。", "道友，碑背那条细线是你刻的么？我想自己走走看。"] },
         "测路人", "/art/characters/hero-female.webp", 57, 81);
@@ -372,7 +451,7 @@ const landmarks = computed(() => {
     if (location.value === "gate" && p.id === "gate-bank") return { ...p, x:j.value.voyage.bank === "ridge" ? 24 : 78, label:chance?.point===p.id ? chance.target : j.value.voyage.bank === "ridge" ? "古渡岸工" : "药乡岸工" };
     return p;
   });
-  situated.push(...oldPoints(j.value),...peoplePoints(props.game));
+  situated.push(...oldPoints(j.value, studentHere.value?.sign),...peoplePoints(props.game));
   if(location.value==="ferry" && ruanAvailable(props.game)&&!j.value.ruan?.end) situated.push(withJourneyActor({id:"ruan",label:"灯下问剑",reading:"她将一盏旧灯放在船侧。",actions:[],x:45,y:43,foot:{x:36,y:56}},"阮芷","/art/shadow-trail/ruan-zhi.webp",45,56));
   if(fourthAvailable(props.game)){
     const quay=location.value==="ferry";
@@ -400,7 +479,30 @@ const landmarks = computed(() => {
 });
 const chosen = computed(() => landmarks.value.find(p => p.id === selected.value));
 const witness = computed(() => landmarks.value.find(p => p.witness));
-const rows = computed(() => view.value.actions.filter(a => chosen.value?.actions.includes(a.kind)));
+const rows = computed(() => {
+  const actions = view.value.actions.filter(a => chosen.value?.actions.includes(a.kind));
+  if (location.value === "ferry") return actions.map(a => {
+    if (passbound.value && a.kind === "returnHome") return {...a, label:"回古渡静室，转青嶂山道"};
+    if (pupilRoad.value?.site === "pear" && a.kind === "visitOrchard")
+      return {...a, label:"到梨园看听霜签", detail:"白线系在石墙外的梨枝上。"};
+    if (pupilRoad.value?.site === "shed" && a.kind === "flyValley")
+      return {...a, label:"到断潮山寻凿痕", detail:"泉口的蛇衣旁，石壁还留着回声。"};
+    return a;
+  });
+  if (location.value === "home" && returns.value.length) return actions.map(a => {
+    const trails = returns.value.filter(r => r.kind === a.kind);
+    if (!trails.length) return a.kind==="visitFerry" && lead.value?.ready && lead.value.site==="ruler" ?
+      {...a, label:"到古渡循天门倒影",detail:"一声钟响，水里的鸟群惊飞了两回。"} : a;
+    const water = a.kind === "visitFerry";
+    const sign = lead.value?.kind === a.kind ? lead.value.sign : "";
+    const label = water && (trails.length > 1 || sign)
+      ? "到古渡 · " + [sign, ...trails.map(r => r.sign)].filter(Boolean).join("、") : trails[0].label;
+    return { ...a, label, detail: water ? "石埠有掌簿人的驿桌，沿岸可回归舟。" : "" };
+  });
+  if (chosen.value?.id !== "dispatch" || !lead.value?.ready) return actions;
+  const label = lead.value.site === "ruler" ? "到古渡循天门倒影" : "到古渡转往" + (lead.value.site === "pear" ? "药乡" : "断潮山");
+  return actions.map(a => a.kind === "visitFerry" ? {...a, label} : a);
+});
 const chartReading = computed(() => {
   if (selected.value === "su-inner" || selected.value === "su-outer") {
     const inside = selected.value === "su-inner";
@@ -453,7 +555,7 @@ function perform(kind:NascentJourneyMove) {
   actor.skip();
   witnessReadout.value = "";
   if (isWitnessRead(kind) || isValleyArt(kind)) submitted = { game: props.game, action: { kind } };
-  if (!isWitnessRead(kind) && selected.value !== "wen-plate" && selected.value !== "shen-boat") selected.value = "";
+  if (kind !== "readLetter" && !isWitnessRead(kind) && selected.value !== "wen-plate" && selected.value !== "shen-boat") selected.value = "";
   emit("act", { type:"nascentJourney", action:{kind} });
 }
 function closeInspector() {
@@ -502,6 +604,31 @@ watch(() => j.value.note, note => {
     :stage-key="'nascent-journey-'+location" :image="image" :title="stageTitle" :body="description"
     :goal="response ? (flag && !casting ? response : '') : description" :hotspots="landmarks" :active="selected" compact-inspector
     @select="choose" @close="closeInspector">
+    <template v-if="lead && location==='home'" #[leadSlot]>
+      <span class="prop-art scene-clue"><img class="lesson-object" src="/art/items/family-letter.webp" alt="">{{letterSign}}</span>
+    </template>
+    <template v-if="lessonHere" #prop-old-landmark>
+      <span class="prop-art scene-clue">
+        <span v-if="lessonHere==='ruler'" class="water-rule" aria-hidden="true"></span>
+        <img v-else class="lesson-object" :src="lessonHere==='lamp'?'/art/items/spirit-lantern.webp':lessonHere==='pear'?'/art/items/medicine-tag.webp':'/art/items/route-map.webp'" alt="">
+        {{ studentHere ? studentHere.sign : lessonHere==='ruler'?'天门倒影':lessonHere==='lamp'?'歪桩后的灯':lessonHere==='pear'?'石墙外的早梨':'蜕皮泉' }}
+      </span>
+    </template>
+    <template #prop-quay-return>
+      <span v-if="localTrail==='shed' || localTrail==='pear' && !gateRoad(j)?.moves.includes('visitOrchard')" class="prop-art scene-clue">
+        <img class="ferry-skiff" src="/art/nascent-journey/empty-skiff.webp" alt="">
+        {{ localTrail==='shed' ? '归舟 · 断潮山水痕' : '归舟 · 药乡水路' }}
+      </span>
+      <span v-else-if="passbound" class="prop-art scene-clue">
+        <img class="ferry-skiff" src="/art/nascent-journey/empty-skiff.webp" alt="">
+        归舟 · 静室转青嶂
+      </span>
+      <img v-else class="prop-art ferry-skiff" src="/art/nascent-journey/empty-skiff.webp" alt="">
+    </template>
+    <template v-if="!j.boat.tree" #prop-cabin>
+      <img v-if="!j.boat.letter" class="prop-art damp-letter" src="/art/items/family-letter.webp" alt="">
+      <span v-else class="prop-art empty-box" aria-hidden="true"></span>
+    </template>
     <template #prop-factions>
       <span v-if="flag" class="sect-flag" :class="{frost:flag.sect==='照霜门',tilt:flag.wounded,sealed:flag.sealed}" aria-hidden="true"><span>{{flag.sect.slice(0,2)}}</span></span>
       <img v-else class="court-token" src="/art/items/route-map.webp" alt="">
@@ -514,13 +641,19 @@ watch(() => j.value.note, note => {
         <WitnessField v-if="witness?.witness" :game="game" :kind="witness.witness" :foot="witness.foot" :attending="chosen === witness"/>
       </JourneyWorld>
       <svg v-if="selected==='root' && thread!=='loose' && !pear" viewBox="0 0 100 100" preserveAspectRatio="none" class="pear-thread" aria-hidden="true">
-        <path :d="thread==='tight' ? 'M53 67 L56 55 Q61 57 64 62 L53 67' : 'M53 67 Q52 62 56 55 Q65 67 64 62 Q61 79 53 67'" />
+        <path :d="thread==='tight' ? 'M56 69 L56 55 Q61 57 64 62 L56 69' : 'M56 69 Q52 62 56 55 Q65 67 64 62 Q61 79 56 69'" />
       </svg>
       <ValleyCurrent v-if="valleyCast.frame.value && location==='valley'" :cast="valleyCast.frame.value"/>
       <div v-if="landmarks.some(p=>p.id==='su-inner')" class="station-mouths" aria-hidden="true">
         <i class="near-mouth" :class="{oily:innerMouth(j)}"/><i class="outer-mouth" :class="{oily:!innerMouth(j)}"/>
       </div>
       <SuReturnBoat v-if="location==='ferry' && j.ending.outcome==='stay' && j.ending.legacy.suAfter && atSuWater(game)" :journey="j"/>
+    </template>
+    <template #foreground>
+      <button v-if="luRoad && witness && !selected && !busy && !casting &&
+          (witness.witness==='post' && luRoad.kind==='visitFerry' || witness.witness==='ruler' && luRoad.kind==='visitPass')"
+        class="heir-mark" :style="{left: (witness.foot.x + (witness.witness==='post'?7:-6.5))+'%',top:(witness.foot.y-13)+'%'}"
+        @click.stop="choose(witness.id)">{{witness.witness==='post'?luRoad.sign:'歪篓旧尺'}}</button>
       <Transition name="receipt">
         <aside v-if="response && !selected && !casting && !flag" :key="response" class="journey-receipt" role="status">{{ response }}</aside>
       </Transition>
@@ -543,8 +676,11 @@ watch(() => j.value.note, note => {
     </template>
     <section v-if="chosen?.id==='root' && (canMeasure || pear)" class="pear-measure">
       <template v-if="pear">
-        <p>{{ pear.fact === 'pearKnot' ? '尺结穿过药囊上绣歪的「禾」字。' : '管谱人翻到阿禾那页，吹了吹新墨。' }}</p>
-        <p>“阿禾，一丈二尺。两个人牵着手，才刚刚够。”</p>
+        <template v-if="thread === 'tight'">
+          <p>{{ pear.fact === 'pearKnot' ? '尺结穿过药囊上绣歪的「禾」字。' : '管谱人翻到阿禾那页，吹了吹新墨。' }}</p>
+          <p>“阿禾，一丈二尺。两个人牵着手，才刚刚够。”</p>
+        </template>
+        <p v-else>{{ pear.fact === 'pearKnot' ? '指尖摸到「禾」字旁的尺结。那年量过，一丈二尺。' : '族谱翻到阿禾那一页。「一丈二尺」四个字，旁边还夹着一条白纸。' }}</p>
       </template>
       <template v-else>
         <p v-if="thread==='loose'">{{ game.qiJourney.narrative.motive === 'world' ? firstAnswer("world", "ferry") : "药囊的青线擦过树皮，恰好勾在当年攀树的凹处。" }}</p>
@@ -603,7 +739,16 @@ watch(() => j.value.note, note => {
 .pear-measure p {line-height:1.55;color:#ebd7a0;margin:.35em 0}
 .pear-measure button {margin:.22em 0}
 .trial-staff {display:block;width:8px;height:36px;border:1px solid #493d2d;border-radius:2px;background:repeating-linear-gradient(to top,#74634b 0 2px,#cfb78a 2px 8px);box-shadow:1px 2px 2px #29332c85;transform:rotate(3deg)}
+.heir-mark {position:absolute;transform:translate(-50%,-100%);z-index:4;pointer-events:auto;color:#ffe8b7;background:#222c23ed;border:1px solid #ac9059;padding:4px 10px;letter-spacing:.08em;box-shadow:0 2px 8px #10170d77}
+.heir-mark:hover,.heir-mark:focus-visible {color:#fff;background:#384f3a;border-color:#ffe2a5}
 .pass-marker {display:block;width:27px;height:42px;box-sizing:border-box;padding:4px 5px 2px;border:2px solid #707369;border-radius:35% 28% 6% 13%;background:linear-gradient(110deg,#c1bfab,#838b7c);box-shadow:2px 3px 3px #191d1b66;color:#474c42;font:13px/1.1 serif;writing-mode:vertical-rl}
+.water-rule{display:block;width:14px;height:clamp(48px,8vh,84px);background:repeating-linear-gradient(0deg,#321913 0 2px,transparent 2px 8px) left/60% 100% no-repeat,linear-gradient(90deg,#977347,#efd395 76%,#5a391e 80%);box-shadow:2px 3px 4px #221913ab;transform:rotate(6deg)}
+.scene-clue {display:grid;justify-items:center;color:#ffedbd;font-size:13px;white-space:nowrap;text-shadow:0 1px 3px #101c19,0 0 4px #101c19;background:linear-gradient(transparent 58%,#142722ec 79%);border-radius:4px;padding:0 7px 3px}
+.nascent-journey-stage :deep(.prop-point:has(.scene-clue) .hotspot-label){display:none}
+.lesson-object{display:block;width:clamp(42px,4vw,72px);filter:drop-shadow(1px 5px 4px #201300aa)}
+.ferry-skiff {width:clamp(90px,10vw,165px);filter:drop-shadow(0 6px 4px #14252ac4)}
+.damp-letter {width:clamp(36px,3.6vw,62px);transform:rotate(-14deg);filter:drop-shadow(2px 5px 3px #1a100a)}
+.empty-box {display:block;width:42px;height:23px;background:#362a20;border:4px ridge #aa8654;transform:skew(-18deg,-9deg);box-shadow:0 7px #593822,1px 10px 4px #181210b5}
 .quay-workbench {display:block;position:relative;width:48px;height:20px;border-top:6px solid #aa8155;border-radius:3px 2px;box-shadow:inset 0 3px #593e29;background:linear-gradient(82deg,transparent 12%,#73533d 13% 19%,transparent 20% 79%,#624632 80% 86%,transparent 87%);filter:drop-shadow(1px 2px 2px #271e15aa)}
 .quay-workbench::before {content:"";position:absolute;top:-11px;left:9px;width:21px;height:5px;transform:rotate(-4deg);border-radius:2px;background:repeating-linear-gradient(90deg,#c9ac7e 0 4px,#966d47 5px 6px)}
 .gate-vial {display:block;width:37px;height:43px;object-fit:contain}
@@ -649,7 +794,7 @@ watch(() => j.value.note, note => {
 .journey-action button small { white-space:nowrap; margin:0; opacity:.9; }
 .journey-action p { font-size:var(--scene-panel-detail, 14px); color:#d8d2bd; }
 .journey-action .action-error { color:#f1c39b; }
-.journey-receipt { position:absolute; left:2.6%; bottom:7.5%; max-width:min(42%,490px); padding:11px 16px; border-left:2px solid #ceb57d; background:linear-gradient(95deg,#112c28f2,#162b27e8); color:#f1e9d3; text-shadow:0 1px 3px #142823; font-size:clamp(13px,1vw,16px); line-height:1.7; }
+.journey-receipt { position:absolute; z-index:2; pointer-events:none; left:2.6%; bottom:7.5%; max-width:min(42%,490px); padding:11px 16px; border-left:2px solid #ceb57d; background:linear-gradient(95deg,#112c28f2,#162b27e8); color:#f1e9d3; text-shadow:0 1px 3px #142823; font-size:clamp(13px,1vw,16px); line-height:1.7; }
 .receipt-enter-active { transition:opacity .3s ease; }
 .receipt-enter-from { opacity:0; }
 @media(min-width:901px) {

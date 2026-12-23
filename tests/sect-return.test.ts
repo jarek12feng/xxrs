@@ -1,3 +1,4 @@
+import { recognitionView } from "../src/recognition/view";
 import { loadoutComparison } from "../src/feedback/loadout-preview";
 import { gearImpact } from "../src/feedback/gear-impact";
 import { swordExchange } from "../src/nascent-journey/sword-exchange";
@@ -221,15 +222,16 @@ it("三宗争地的固定单位首合调兵和次合秘藏分别结算，战报�
   expect(bonus.damage - fight(judge, 1).damage).toBe(9);
 });
 
-it("温蘅遇害后重新受职由掌药人交付，不让故人重现", () => {
+it("温蘅遇害后由掌药人接掌，不让故人重现或要求高阶修士重领旧职", () => {
   const loss = hall(ward, "loseWen");
   const appointed = dispatch(loss, {
     type: "recognition",
     action: { kind: "appoint" },
     id: "late-assign",
   });
-  expect(appointed.recognition.last).toContain("掌药人");
-  expect(appointed.recognition.last).not.toContain("温蘅");
+  expect(appointed).toBe(loss);
+  expect(recognitionView(loss)).toMatchObject({speaker:"掌药人", successor:true, invitation:false});
+  expect(recognitionView(loss).speech).not.toContain("温蘅");
   expect(validState(appointed)).toBe(true);
 });
 

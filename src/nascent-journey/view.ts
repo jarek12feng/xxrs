@@ -1,3 +1,4 @@
+import { isLessonMove,lessonOptions } from "./field-lessons";
 import { peopleActions, queRemaining, peopleCopy, isPeopleMove } from "./old-acquaintances";
 import { afterSites, type AfterMove } from "./su-afterword";
 import { isOldMove, oldCopy, oldUseMoves } from "./old-site-uses";
@@ -97,7 +98,7 @@ export function nascentJourneyGoal(s: State) {
     if (f.reading) return furnaceReading(f);
     return "三层炉盘悬在断桥外。炉脚有一道返识绳，能借阵看清本体窥不到的背面。";
   }
-  if (j.location === "orchard") return j.boat.tree ? "旧梨根与旧桩已有拓记。古渡的舟还在浅滩。" : "家书所问的梨树接过新枝。旧根、年轮和树旁石桩仍有迹可查。";
+  if (j.location === "orchard") return j.boat.tree ? "旧梨根与旧桩已有拓记。古渡的舟还在浅滩。" : "梨树接过新枝。旧根、年轮和树旁石桩仍有迹可查。";
   if (j.location === "pass") return j.pass.cleared ? "最后一车药已过山口。药铺正在卸货，可自旧路返居。" :
     j.pass.sheltered ? "车灯已在神念护持之中，山口还有一股横风。" : "车灯越坡时几乎触地，山口却另有风势。现在可以分处两点照看。";
   if (j.location === "ferry" && j.boat.lifted) return "残刃离鞘，岸灯熄灭。船工收篙候在渡头。";
@@ -175,7 +176,7 @@ function description(s: State) {
     case "ferry": return j.boat.lifted ? "浅滩上残刃离鞘半寸，两岸渡灯皆暗，船工停篙未发。" :
       "远岸灯火沿潮线展开。旧测杆下，船骨里嵌着一柄残刃，舷边结盐的木牌依稀有字。";
     case "orchard": return j.boat.tree ? "几道极窄的年轮与旧桩上的星位同年。晚风掠过青梨，园主在树下接回果筐。" :
-      "坡下苔痕漫过旧桩，粗根上嫁接着新枝。家书所问的梨还挂在枝头。";
+      "坡下苔痕漫过旧桩，粗根上嫁接着新枝。" + (j.boat.letter ? "家书所问的梨还挂在枝头。" : "青梨压弯了枝头。");
     case "furnace": return f.dispersed ? "盘纹碰撞时反震冲开神念，绳仍系在炉脚。散念可以就地拢回，也可撤守。" :
       f.outcome !== "none" ? furnaceOutcome(f) :
       f.turned && queRemaining(s)<=0 ? "三层天光合在炉心。对岸石上压着半幅遗图。" : f.turned ? "三层天光合在炉心。阙行舟压着半张炉图，自己让开一侧的余火。" :
@@ -185,6 +186,16 @@ function description(s: State) {
     case "pass": return j.pass.cleared ? ridgeField(j) :
       j.pass.sheltered ? "车灯在神念中已经安定，本体脚下仍挡着一道卷雪的风口。" : "旧车辙在山口断了。一辆药车在坡下勉力挪动，风雪却从更高处卷来。";
   }
+}
+
+/** Offer only the next legal leg from the same set as the local scene. */
+export function retreatReturn(s: State) {
+  const j = s.nascentJourney;
+  if (s.realm !== 3 || s.status !== "alive" || s.nascentSoul.ability !== "done" || j.travel || j.location === "home" || j.ending.snapshot) return;
+  const kind = actionsAt(j).find(k => k === "returnFerry" || k === "returnHome");
+  if (!kind) return;
+  const { months, error } = nascentJourneyQuote(s, kind);
+  if (!error) return { kind, months };
 }
 
 export function nascentJourneyView(s: State) {
@@ -209,7 +220,13 @@ export function nascentJourneyView(s: State) {
   if (!j.travel && j.location === "furnace" && !j.furnace.bridgeBroken && j.furnace.outcome !== "none") {
     for (const kind of Object.keys(bridgePatterns).filter(isForgePattern)) if (s.journey.relics[bridgePatterns[kind].id]) moves.push(kind);
   }
+  const lessons=lessonOptions(s);
+  moves.push(...lessons.map(o=>o.kind));
   const actions = moves.map(kind => {
+    if (isLessonMove(kind)) {
+      const {label,detail}=lessons.find(o=>o.kind===kind)!;
+      return {kind,label,detail,...nascentJourneyQuote(s,kind)};
+    }
     if (isValleyArt(kind)) {
       const {label,detail}=valleyArts[kind];
       return {kind,label,detail,...nascentJourneyQuote(s,kind)};

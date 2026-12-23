@@ -47,7 +47,7 @@ export function standing(s: State) {
             ? officeName(s)
             : service.seat
               ? service.title
-              : "未领山门职事";
+              : sect ? "未领山门职事" : "";
   const status = [
     sect ? "听松" + school : s.realm >= 2 ? "散修" : "",
     title,

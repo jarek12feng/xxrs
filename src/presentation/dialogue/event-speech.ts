@@ -14,7 +14,7 @@ export function eventSpeech(s: State): EventSpeech | null {
     const wall = s.adventure.step === 'done' && s.qiJourney.traces?.includes('mortar');
     const lines: readonly string[] = kind === 'meeting'
       ? [
-        ...(wall ? ['我又回了趟山祠，在你举灯的地方拓下个「山」字。你瞧，末笔都歪到边上去了。'] : []),
+        ...(wall ? ['我又回了趟山祠，从那幅沉肩的石刻旁拓下个「山」字。你瞧，末笔都歪到边上去了。'] : []),
         luchiLetterRequest(s.adventure.step),
         '哎，别碰信角！我这手腕又渗血了。等我换块药布，还差两行就写完了。',
         '你翻过来瞧瞧。沿这道水走，就到青石遗府了。开府那天咱俩一道去，成么？船我来找。',

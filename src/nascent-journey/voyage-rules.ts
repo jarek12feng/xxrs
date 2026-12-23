@@ -185,7 +185,7 @@ export function resolveVoyage(j: NascentJourney, kind: VoyageMove): string {
     }
     case "advanceLate":
       if (confirmNascentLate(j.growth, t.returned)) j.confluence = true;
-      return "你重演空舟入湾时的两岸水势。神念守住另一端，本体将其间那一小片天地稳稳合住。元婴后期，修为1200；可再赴接舟岸护人定阵。往后要将两岸潮息合一，亲自教渡工辨潮，能把水上所见带回静室。";
+      return "你重演空舟入湾时的两岸水势。神念守住另一端，本体将其间那一小片天地稳稳合住。元婴后期，修为1200；可再赴接舟岸护人定阵。往后要将两岸潮息合一，可观天门回潮，传下引渡之法。";
     case "holdDomain": t.domain=true; return "你把潮眼与落水的渡工一并圈入小域。外面江潮越堤，域内的竹篙却立得笔直；待渡工登岸，你才撤去神通。";
     default: throw new Error("未结算的两岸行动");
   }

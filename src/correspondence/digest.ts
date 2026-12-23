@@ -71,7 +71,7 @@ export function returnCorrespondence(before: State, after: State, arrived = deli
 
 // Delivery, urgency and read state are independent. A newer report supersedes
 // earlier requests in that thread, even if the earlier letter is still sealed.
-function needsAttention(s: State, l: Letter) {
+export function needsAttention(s: State, l: Letter) {
   if (l.response !== 'none' || l.expires !== null && l.expires <= s.month) return false;
   if (l.expires !== null) return l.followed || l.kind === 'request' || l.kind === 'invitation';
   if (l.id === 'pact:invitation') return s.realm === 1 && s.secretPact.stage === 'none';
@@ -82,7 +82,7 @@ function needsAttention(s: State, l: Letter) {
   if (l.id === 'war:open') return s.realm === 3 && !s.nascentJourney.war?.side && !s.nascentJourney.ending.snapshot;
   return false;
 }
-export function activeLetters(s: State) {
-  return messageThreads(s.correspondence.letters).map(g=>g.latest).filter(l=>!l.read && needsAttention(s,l))
+export function activeLetters(s: State, threads = messageThreads(s.correspondence.letters)) {
+  return threads.map(g=>g.latest).filter(l=>!l.read && needsAttention(s,l))
     .sort((a,b)=>(a.expires ?? Infinity)-(b.expires ?? Infinity));
 }

@@ -1,6 +1,6 @@
 import type { State } from "../world";
 import type { NascentJourney } from "./state";
-import { riverSurveyIncome } from "../preparation-rates";
+import { materialsDue, veinSaving } from "./works-state";
 import { worksTerms, type WorksPlan } from "./works-state";
 import { firstLampEnd, lockWindow, surveyNeeded, worksFailureObservation, worksSites, type WorksMove } from "./works-rules";
 
@@ -16,9 +16,9 @@ export function worksGoal(j: NascentJourney) {
   const w = j.works;
   if (!j.gate.solved) return "";
   if (w.complete) return "样图已试过。回静室将婴元修至1799，便可循图稳住归一的第一缕真息。";
-  if (w.plan === "none") return "古渡试航石埠压着三张样图。舟师招手道：「来，看看哪两处用得上。你肯帮着勘河，工钱我出。」";
+  if (w.plan === "none") return "古渡试航石埠压着三张样图。舟师交叠双手，向你一揖。「前辈，您若有朝一日过了天门，这阵还能撑多久？」";
   const t = worksTerms(w.plan);
-  if (!w.paid) return `照《${t.name}》试做一回，首批用料要 ${money(t.cost)} 下品，动工需 ${t.months} 个月。`;
+  if (!w.paid) return `照《${t.name}》试做一回，首期尚需阵材折合 ${money(materialsDue(t.cost,w))} 下品，动工需 ${t.months} 个月。`;
   if (w.installed < t.months) return `《${t.name}》的料已备齐。古渡还要做 ${t.months-w.installed} 个月。`;
   if (w.failed) return worksFailureObservation(j) + "在原处花一个月调准即可。装好的器件不用拆，旧刻度还在，也不用再付料钱。";
   if (w.plan === "lamp") {
@@ -41,19 +41,19 @@ export function worksActions(s: State): {kind:WorksMove; label:string; detail:st
   if (!w.paid) {
     for (const kind of Object.keys(plans) as (keyof typeof plans)[]) {
       const plan = plans[kind], t = worksTerms(plan);
-      if (w.plan !== plan) add(kind, `拟《${t.name}》`, `${purpose[plan]} 先花 ${money(t.cost)} 下品、${t.months} 个月试做。连同这笔在内，总共要 ${money(t.fullCost)} 下品、${t.fullMonths} 个月。付钱前可换图。`);
+      if (w.plan !== plan) add(kind, `拟《${t.name}》`, `${purpose[plan]} 首期尚需 ${money(materialsDue(t.cost,w))} 下品、${t.months} 个月试做。两期未引脉前合计 ${money(t.fullCost)} 下品、${t.fullMonths} 个月。付钱前可换图。`);
     }
     if (w.plan !== "none") {
       const t = worksTerms(w.plan), months = surveyNeeded(s);
-      if (months) add("surveyWorks", `承做沿江测绘`, `舟师需要补齐这批浅滩水线，每月 ${money(riverSurveyIncome(s))} 下品；本次可领 ${money(months * riverSurveyIncome(s))} 下品，足额或遇事即停。`);
-      add("fundWorks", `付《${t.name}》一期料款`, `付清首批料钱 ${money(t.cost)} 下品，就不能再换图了。此后可按月动工，余下的 ${money(t.fullCost-t.cost)} 下品等试成后再付。`);
+      if (months) add("surveyWorks", `引地脉代阵材`, `每月引一脉，省下价值 ${money(veinSaving)} 下品的阵材。仅抵首期，补足所缺或遇事即停。`);
+      add("fundWorks", `定《${t.name}》一期阵基`, `还需灵石 ${money(materialsDue(t.cost,w))} 下品，就不能再换图了。此后可按月动工，余下的 ${money(t.fullCost-t.cost)} 下品等试成后再付。`);
     }
     return actions;
   }
   if (w.plan === "none") return actions;
   const t = worksTerms(w.plan);
   if (w.installed < t.months) {
-    add("buildWorks","到料架前试装",`已装配 ${w.installed} / ${t.months} 月。遇事离开可从已完工处接续。`);
+    add("buildWorks","布下第一重阵眼",`已装配 ${w.installed} / ${t.months} 月。遇事离开可从已完工处接续。`);
     return actions;
   }
   if (w.failed) {
@@ -61,13 +61,13 @@ export function worksActions(s: State): {kind:WorksMove; label:string; detail:st
     return actions;
   }
   if (w.plan === "lamp") {
-    if (!w.phase) add("closeLampValve","落下截流小阀","只截此处的一股细流，看两盏灯哪头先失压。");
+    if (!w.phase) add("closeLampValve","暂封一缕支脉","只截此处的一股细流，看两盏灯哪头先失压。");
     else {
       add("graftNear","接梨园近根","从故乡根床近端续入一缕支流。");
       add("graftFar","接药畦远根","把这一股压差引到远处药畦。");
     }
   } else if (w.plan === "locks") {
-    if (!w.phase) add("launchGaugeBoat","古渡放出首只量潮舟","上游闸工守着第二只，等待下游灯号；你能循原试航路赴接舟岸量尾涡。");
+    if (!w.phase) add("launchGaugeBoat","分念随量潮舟入闸","上游闸工守着第二只，等待下游灯号；你能循原试航路赴接舟岸量尾涡。");
     else {
       add("releaseEarly","隔两格刻漏举灯","首舟入闸时开漏。隔两格从下游给灯，由上游闸工解开第二只舟。");
       add("releaseAfterBell","隔三格刻漏举灯","守住下闸刻漏，多等一格再让上游放第二只舟。");

@@ -1,5 +1,5 @@
 import { dutyMentor } from "./mentors";
-import { cartHelp, forkArrival } from "../arena/cart-banner";
+import { cartHelp } from "../arena/cart-banner";
 import { realmPrice } from "../economy/realm";
 import { quoteSettlement, settleResources } from "../economy";
 import { pactEarnedTrust } from "../secret-pact/rules";
@@ -7,7 +7,7 @@ import type { State } from "../world";
 import { cultivationStageIndex } from "../progression";
 import { workshopLock } from "../workshop/rules";
 import type { DeedTier, Method, Office } from "./state";
-import { escortEcho, escortPressure } from "./escort-pressure";
+import { escortEcho, escortPressure, forkEcho, oldRoadReflection } from "./escort-pressure";
 export type RecognitionAction =
   | { kind: "inner" | "appoint" | "defer" | "resign" }
   | { kind: "undertake" | "routine"; tier: DeedTier; method: Method };
@@ -19,6 +19,7 @@ export const hasOldRoad = (s: State) =>
 export const currentOffice = (s: State): Office =>
   s.recognition.affiliation === s.journey.branch ? s.recognition.office : 0;
 export function eligibleOffice(s: State): Office {
+  if (s.realm >= 2) return 0;
   if (
     s.realm === 1 &&
     s.foundationJourney.cultivation >= 200 &&
@@ -49,6 +50,7 @@ export function identity(s: State) {
         : "记名弟子";
 }
 export function jobName(s: State, tier: DeedTier) {
+  if (s.realm >= 2 && tier === 0) return "故道听铃";
   return {
     none: ["领队过山口", "护商队过旧阵", "合探归路"],
     dan: ["独护一篓药", "主持护脉药会", "主理一季药运"],
@@ -71,6 +73,8 @@ export function recognitionQuote(s: State, a: RecognitionAction) {
     contribution = 0;
   if (!error && s.adventure.step !== "done") error = "先救回药工，再来商议行程";
   if (s.outerSea.location !== "home") error ||= "先回听松，再与药队商议行程";
+  if (s.realm >= 2 && a.kind !== "resign" && !("tier" in a && a.tier === 0))
+    error ||= "山中已有后辈执掌行牌，可随车重游山口";
   if (a.kind === "inner") {
     error ||=
       s.journey.branch === "none"
@@ -110,7 +114,7 @@ export function recognitionQuote(s: State, a: RecognitionAction) {
       };
     const done = s.recognition.deeds.some((d) => d.tier === a.tier);
     error ||=
-      currentOffice(s) < (a.tier === 2 ? 2 : 1) ? "先接受领队或执事任用" : "";
+      s.realm < 2 && currentOffice(s) < (a.tier === 2 ? 2 : 1) ? "先接受领队或执事任用" : "";
     error ||=
       a.tier >= 1 && !hasOldRoad(s) ? "先以筑基之力打通旧阵或踏勘归路" : "";
     error ||=
@@ -157,13 +161,15 @@ export function recognitionQuote(s: State, a: RecognitionAction) {
         : "";
     error ||=
       s.herbs < herbs ? `需灵草 ${herbs}；可采药、购草或另选凭本领行事` : "";
-    stones =
-      (a.kind === "routine" ? [8, 12, 16] : [12, 18, 24])[a.tier]! + allowance * 2;
-    if (help === "fork" && a.method === "skill") stones += 2;
-    contribution = s.journey.branch === "none" ? 0 : 1;
-    if (s.journey.branch === "none") stones += 2;
+    if (s.realm < 2) {
+      stones =
+        (a.kind === "routine" ? [8, 12, 16] : [12, 18, 24])[a.tier]! + allowance * 2;
+      if (help === "fork" && a.method === "skill") stones += 2;
+      contribution = s.journey.branch === "none" ? 0 : 1;
+      if (s.journey.branch === "none") stones += 2;
+    }
   } else error ||= "未知任用事项";
-  if (a.kind === "routine" || a.kind === "undertake") stones = realmPrice(stones, a.tier > 0 ? 1 : 0);
+  if (s.realm < 2 && (a.kind === "routine" || a.kind === "undertake")) stones = realmPrice(stones, a.tier > 0 ? 1 : 0);
   const settlement = { cost: { herbs }, reward: { stones, contribution } };
   error ||= quoteSettlement(s, settlement.cost, settlement.reward).error;
   return { error, months, herbs, stones, contribution, settlement };
@@ -182,7 +188,7 @@ export function runRecognition(
     if (s.status !== "alive" || s.pending || s.social.scene) {
       s.recognition.last =
         s.status === "alive"
-          ? "行前有信，暂缓出发。药材未动，报酬未领。"
+          ? s.realm >= 2 ? "行前有信，山口之行暂缓。药材未动。" : "行前有信，暂缓出发。药材未动，报酬未领。"
           : "寿元已尽，此行未成。";
       return finish();
     }
@@ -230,7 +236,7 @@ export function runRecognition(
   } else if (a.kind === "resign") {
     r.office = 0;
     r.deferred = true;
-    r.last =
+    r.last = s.realm >= 2 ? "你解下旧行牌。新领队把它挂在车头，和自己的那面并排。" :
       "你交还行牌，腾出时间闭关远行。旧日亲历仍记在册中，日后也可再来受职。";
   } else if (a.kind === "undertake" || a.kind === "routine") {
     if (settleResources(s, quote.settlement.cost, quote.settlement.reward).error) return input;
@@ -243,7 +249,7 @@ export function runRecognition(
       });
     let outcome =
       a.method === "supplies"
-        ? `你用灵草 ${quote.herbs} 备好护脉药，带众人沿缓路稳行。`
+        ? s.realm >= 2 ? `你拣出灵草 ${quote.herbs} 株，教药童沿叶脉剖开。草汁滴进滚水，一锅护脉汤分到了末车。` : `你用灵草 ${quote.herbs} 备好护脉药，带众人沿缓路稳行。`
         : a.tier === 0
           ? escortPressure(input)?.outcome ?? (mountainEscortSkill(input) === "breath"
             ? "你以自身灵息托住山口逆流，让背药的人逐个通过。药篓里的灵草一株也没动。"
@@ -251,12 +257,14 @@ export function runRecognition(
           : a.tier === 1
             ? "你展开筑基灵息，稳住曾逼你退回的旧阵。身后的人踏过石阶，药箱一只也未落下。"
             : "你将沉井所学运过回流，逐一稳住沿途险处。药队按你留下的记号换班，归路不断。";
-    if (a.tier === 0 && a.method === "skill") outcome += escortEcho(input);
+    if (a.tier === 0 && a.method === "skill") outcome += escortEcho(input) + forkEcho(input);
     const help = a.tier === 0 ? cartHelp(input) : undefined;
     if (help === "bell" && a.method === "supplies")
       outcome += "车尾铃响，众人一齐收脚。药篓没颠，省下一株灵草。";
-    if (help === "fork" && a.method === "skill")
-      outcome += forkArrival;
+    if (s.realm >= 2) {
+      r.last = outcome + oldRoadReflection(input, a.method);
+      return finish();
+    }
     if (s.journey.branch === "dan" && a.tier === 1)
       outcome =
         a.method === "supplies"

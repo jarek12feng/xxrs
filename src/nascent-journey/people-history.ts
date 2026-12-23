@@ -1,4 +1,5 @@
-import { yuArchive,luPresent,luLife,lifeAt } from "../timeline/cultivators";
+import { isTideArt, tideRuler, tideSource, tideTrace, type TideArt } from "./tide-inheritance";
+import { yuArchive,luPresent,luLife,lifeAt,lives } from "../timeline/cultivators";
 import {wenStory} from "../sect-return/mentor";
 import { validSwordHistory } from "./sword-exchange";
 import { yuCartMemory } from "../expedition/cart-history";
@@ -16,6 +17,7 @@ export interface PeopleRecord {
   memories?: Witness[];
   postDeliveredAt?: number;
   sisterReunitedAt?: number;
+  tide?: TideArt;
   luReply?: "answered" | "closed";
   challenge?: "won" | "yielded";
   duel?: import("./sword-exchange").SwordDuel;
@@ -197,11 +199,11 @@ export function oldWitness(s: State, which: Witness) {
           : s.story.choice === "self"
             ? "分丹那页记着你带丹离府，他先归家陪母亲过冬。"
             : "青石小簿没有你赠丹给他的签字。";
-      return luPostCopy(s).witness + (luAtPost(s) ? "" : duty(s, "post").age) + father + pill;
+      return luPostCopy(s).witness + (luAtPost(s) ? "" : duty(s, "post").age) + father + pill + tideTrace(s);
     }
     case "ruler": {
       const present = yuKeepsRuler(s);
-      const mark = yuCartMemory(s)?.mark ?? "";
+      const mark = tideRuler(s) + (yuCartMemory(s)?.mark ?? "");
       const { phase, age } = duty(s, "ruler");
       if (present && phase === "lastMonth")
         return mark + "郁青把郁晚舟的来签摊在掌心，又按原样折好，塞回尺袋深处。「这张留给接班的，免得把我姐的名字写错。」";
@@ -223,6 +225,7 @@ export function oldWitness(s: State, which: Witness) {
     }
     case "watch":
       return (
+        (s.month >= lives.ji.end ? "弟子把一张拓片铺在雪上。「季师祖冲关伤了丹田，最后那点剑气全用在山道上了。您瞧，步步都在回头。」" : "") +
         (jiAtWatch(s)
           ? "季衡把木剑搁回架上，亲自替值夜弟子压低灯芯，让回身的人不至于花眼。"
           : "值夜弟子把灯挂到第二根柱上，第一根留给回头护队的人。") +
@@ -230,8 +233,12 @@ export function oldWitness(s: State, which: Witness) {
           ? "你当年在季衡的护路绳阵里走过这个脚位。旧簿把持灯人的名字划掉，另换了今夜的弟子。"
           : "季衡在旧图上画了两双脚印。小的那双踩在大的里面，鞋尖只到半掌。")
       );
-    case "case":
+    case "case": {
+      const wen = wenStory(s);
       return (
+        (wen.lost ? "温蘅遇袭那天，药案断了半行。续方的人在下头另署了姓名。" :
+          wen.late ? "针谱末页有两遍小字，头一遍记着凝婴未成，第二遍只写了「火候再减两成」。" :
+          wen.saved ? "后山捎来一封改方，封口的药泥上，针形烙痕清清楚楚。" : "") +
         (wenAtCase(s)
           ? "温蘅将教席让给年轻药工，自己从矮椅底下抽出旧底方，指给你看两味药改煎的缘故。"
           : "掌药人抽出温蘅署名的底方。烈根与寒叶同煎那一行，边上挤满了小字。最末一笔墨还没干：「今夜能睡了。」") +
@@ -241,6 +248,7 @@ export function oldWitness(s: State, which: Witness) {
             ? "山门抄本的缠线与你入门领取的药册相同。"
             : "案前那把矮椅空着，值班牌只写当值人的姓名。")
       );
+    }
   }
 }
 export function validPeople(j: NascentJourney, world?: State) {
@@ -267,7 +275,7 @@ export function validPeople(j: NascentJourney, world?: State) {
           "skiff",
           "receipt",
           "memories",
-          "luReply",
+          "luReply", "tide",
           "postDeliveredAt",
           "sisterReunitedAt",
           "challenge",
@@ -368,6 +376,11 @@ export function validPeople(j: NascentJourney, world?: State) {
       new Set(p.memories).size !== p.memories.length ||
       p.memories.some((k) => !witnessNames.includes(k)))
   )
+    return false;
+  if (Object.hasOwn(p, "tide") &&
+      (!isTideArt(p.tide) || !p.luReply ||
+       !p.memories?.includes("ruler") ||
+       (world && (world.version < 136 || world.realm !== 3 || tideSource(world) !== p.tide))))
     return false;
   if (p.duel !== undefined || p.challenge !== undefined) {
     if (j.ending.outcome !== "stay" || !j.pilgrimage.pass) return false;

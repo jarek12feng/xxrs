@@ -13,7 +13,7 @@ import { useBattleSettlement } from '../scene2d/combat/battle-settlement';
 import { combatExchangeDuration, type CombatSnapshot } from '../scene2d/combat/sequence';
 import { artOptions, selectedArt } from '../scene2d/combat/art-options';
 import { cartCounter, expeditionArtContext, expeditionArts, expeditionRound, expeditionTell } from './combat';
-import { arrayOpening } from './array-current';
+import { arrayOpening, swordOverArray } from './array-current';
 import { hasEquippedRelic } from '../equipment';
 import { heroArt } from '../presentation/art';
 import { useActorPlayback } from '../presentation/actor-action/use-actor-playback';
@@ -94,12 +94,15 @@ const snapshot = computed(() => {
   const current = battleSnapshot(props.game);
   return current && escortMove.value ? { ...current, effect: escortMove.value } : current;
 });
+const diving = ref(false);
 const fieldQuest = computed(() => finalFrame.value?.before.expedition ?? q.value);
 const fieldEncounter = computed(() => encounters[fieldQuest.value.cleared]!);
 watch(() => props.game, (after, before) => {
   arrayPractice.value = before.expedition.cleared === 1 && after.expedition.cleared === 2 && after.qi > before.qi
     ? roadPractice(before, 2) : null;
   const request = submitted?.game === before ? submitted : undefined;
+  diving.value = request?.move === "strike" && !request.art && before.expedition.duel?.turn === 0 &&
+    swordOverArray(before) && (after.expedition.duel?.turn === 1 || after.expedition.cleared === 3);
   submitted = undefined;
   terminal.stop();
   aftermath.value = undefined;
@@ -172,7 +175,7 @@ const combatOptions = computed(() => {
   const base = Object.entries(moves).map(([id, label]) => {
     const forecast = expeditionRound(props.game, id as Move);
     const preview = forecast?.exchange;
-    const purpose = preview && "crossed" in preview ? (props.game.qiJourney.shadows?.raider?.best ? "藏锋 · 腾身抢攻" : "逆水步 · 腾身抢攻")
+    const purpose = preview && "crossed" in preview ? (swordOverArray(props.game) ? "御剑俯冲 · 截臂护队" : props.game.qiJourney.shadows?.raider?.best ? "藏锋 · 腾身抢攻" : "逆水步 · 腾身抢攻")
       : atTail.value
       ? preview?.cargo === "stopped" ? "先制止敌 · 保全药篓"
         : { guard: "贴住车尾 · 保全药篓", strike: "弃篓追击 · 下合强攻", discern: "护郁青 · 弃篓换守势" }[id as Move]
@@ -229,7 +232,7 @@ function combatMove(id: string) {
         <small>{{ style.name }} · 灵草 {{ game.herbs }}</small>
       </header>
       <div class="escort-field">
-        <div class="escort-actors" :data-cargo="fieldQuest.cargo"><CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="lastArt" :healing="healing" :pursuit="lastPursuit" :aftermath="result?.receipt.tone" :hero="heroArt(game)" :hero-name="game.name" :quick-basics="fieldQuest.cleared === 0" @playing="escortPlaying = $event" @skip="terminal.stop" />
+        <div class="escort-actors" :class="{ 'array-dive': diving }" :data-cargo="fieldQuest.cargo"><CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="lastArt" :healing="healing" :pursuit="lastPursuit" :aftermath="result?.receipt.tone" :hero="heroArt(game)" :hero-name="game.name" :quick-basics="fieldQuest.cleared === 0" @playing="escortPlaying = $event" @skip="terminal.stop" />
         <div v-if="fieldQuest.cleared === 0 && fieldQuest.cargo" class="cart-prop" aria-hidden="true">
           <img class="wood-cart" :src="'/art/escort/cart.webp'" alt="" />
           <img class="herbs-kept" src="/art/items/herbs.webp" alt="" />
@@ -576,6 +579,9 @@ small {
 .cargo-vignette img{width:34%;max-height:150px;object-fit:cover;border-radius:4px}
 .cargo-vignette figcaption{line-height:1.65}
 .escort-actors{display:contents}
+@media (prefers-reduced-motion: no-preference) {
+  .array-dive :deep(.combat-field[data-footwork="thrust"] > .combat-player) { --lift:-24%; }
+}
 .cart-prop{position:absolute;left:32%;bottom:4%;width:clamp(125px,29%,320px);pointer-events:none}
 .wood-cart{display:block;width:100%}
 .herbs-kept{position:absolute;right:4%;top:4%;width:20%;transform:rotate(18deg)}

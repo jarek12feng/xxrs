@@ -1,5 +1,5 @@
 import type { State } from "../world";
-import { riverSurveyIncome } from "../preparation-rates";
+import { channelMonths, materialsDue } from "./works-state";
 import type { JourneyPlace, NascentJourney } from "./state";
 import { worksTerms, type WorksPlan } from "./works-state";
 
@@ -38,7 +38,7 @@ export function worksFailureObservation(j: NascentJourney) {
 export function surveyNeeded(s: State) {
   const w = s.nascentJourney.works;
   if (w.plan === "none") return 0;
-  return Math.min(13 - w.surveyMonths, Math.max(0, Math.ceil((worksTerms(w.plan).cost - s.stones) / riverSurveyIncome(s))));
+  return channelMonths(worksTerms(w.plan).cost, w, s.stones);
 }
 export function worksMonths(s: State, kind: WorksMove) {
   const w = s.nascentJourney.works;
@@ -54,9 +54,9 @@ export function worksError(s: State, kind: WorksMove) {
   if (choice) return w.paid ? "首批料钱已付，不能再换图了。" : w.plan === choice ? "案上已铺着此图。" : "";
   if (w.plan === "none") return "先去古渡选一张样图。";
   const t = worksTerms(w.plan);
-  if (kind === "surveyWorks") return w.paid ? "该批料款已经付清。" : s.stones >= t.cost ? "现有灵石已经够付本案首期。" :
+  if (kind === "surveyWorks") return w.paid ? "该批料款已经付清。" : s.stones >= materialsDue(t.cost, j.works) ? "现有灵石已经够付本案首期。" :
     !surveyNeeded(s) ? "这批十三段水路已全部勘完，可回洞府镇守界隙筹余款。" : "";
-  if (kind === "fundWorks") return w.paid ? "已经付过一期料款。" : s.stones < t.cost ? `还差 ${(t.cost-s.stones).toLocaleString("zh-CN")} 下品灵石。` : "";
+  if (kind === "fundWorks") return w.paid ? "已经付过一期料款。" : s.stones < materialsDue(t.cost, j.works) ? `还差 ${(materialsDue(t.cost, w)-s.stones).toLocaleString("zh-CN")} 下品灵石。` : "";
   if (!w.paid) return "先付清首批料钱。";
   if (kind === "buildWorks") return w.installed >= t.months ? "首批器件已经装好。" : "";
   if (w.installed !== t.months) return "首批器件还没装好。";
@@ -83,7 +83,6 @@ export function worksMonth(s: State, kind: WorksMove) {
   if (kind === "buildWorks") w.installed++;
   if (kind === "surveyWorks") {
     w.surveyMonths++;
-    s.stones += riverSurveyIncome(s);
   }
 }
 
@@ -92,16 +91,16 @@ export function resolveWorks(s: State, kind: WorksMove) {
   const choice = selections[kind];
   if (choice) {
     w.plan = choice;
-    return `你把《${worksTerms(choice).name}》样图摊在古渡矮案上。只拟首批用料，尚可换图，脚费与勘资仍在自己账上。`;
+    return `你把《${worksTerms(choice).name}》样图摊在古渡矮案上。只拟首批用料，尚可换图，引来的地脉可转入新阵。`;
   }
   if (w.plan === "none") throw new Error("工程未选型");
   const t = worksTerms(w.plan);
   switch (kind) {
     case "surveyWorks":
-      return `舟师核过你逐段定下的浅滩水线，本期勘过 ${w.surveyMonths} 段。每段实走一个月，领 ${riverSurveyIncome(s).toLocaleString("zh-CN")} 下品；手上现有 ${s.stones.toLocaleString("zh-CN")} 下品。`;
+      return `你引地脉入阵，已有 ${w.surveyMonths} 处阵眼自行吐纳。首期还需阵材折合 ${materialsDue(t.cost,w).toLocaleString("zh-CN")} 下品。`;
     case "fundWorks":
-      s.stones -= t.cost; w.paid = true;
-      return `你付下首批料款 ${t.cost.toLocaleString("zh-CN")} 下品，木牌钉在《${t.name}》的料架上。管事在账上勾去这一笔。「先做一批试试。余下的，等您试成了再付。」`;
+      s.stones -= materialsDue(t.cost, w); w.paid = true;
+      return `首期阵材已齐，实付灵石 ${materialsDue(t.cost, w).toLocaleString("zh-CN")} 下品，木牌钉在《${t.name}》的料架上。管事在账上勾去这一笔。「先做一批试试。余下的，等您试成了再付。」`;
     case "buildWorks":
       return w.plan === "lamp" ? "一对细脉灯与截流阀已经送至梨园；那里的旧根通着故乡和药畦两处断点。"
         : w.plan === "locks" ? "上下游各装了一扇小闸，两只量潮舟压着相同的石块。第一只系在古渡，第二只待下游来信。"
