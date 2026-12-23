@@ -1,5 +1,6 @@
 import { rescueGrowth } from "../../opening-combat/preparation";
 import { flagResult } from "../../arena/escort-flag";
+import { escortGiftLabel } from "../../learning";
 import { computed, inject, type InjectionKey, type Ref } from 'vue';
 import type { ActionReceipt } from '../../action-feedback';
 import { encounters, expeditionHerbReward } from '../../expedition/content';
@@ -52,6 +53,11 @@ export function settlementReceipt(field: SettlementField, receipt: ActionReceipt
   }
   if (field === 'expedition' && before.expedition.cleared === 0 && after.expedition.cleared === 1) {
     const escort = encounters[0]!;
+    if (!after.journey.learning.relic)
+      next = "待领谢礼 · 回药队任选一件：" + escortGiftLabel(after) + "。";
+    const healing = before.growth.medicines.healing;
+    if (after.growth.medicines.healing > healing && !changes.some(row => row.label === "回春散"))
+      changes.push({ label: "回春散", before: healing, after: after.growth.medicines.healing, good: true });
     const used = before.herbs + expeditionHerbReward - after.herbs;
     const stones = resumed || before.expedition.duel ? '' : `补给 −${escort.cost} · `;
     const herbs = used > 0 ? `用草 −${used} · ` : '';

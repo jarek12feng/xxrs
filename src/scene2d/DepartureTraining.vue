@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { State, Intent } from "../core";
-import { tacticalEffects } from "../combat";
+import { herbsForPair, springEscortStock } from "./practice-pair";
 import { encounters } from "../expedition/content";
 import { herbBundle } from "../economy/prices";
 import { growthPreview } from "../growth-preview";
@@ -25,10 +25,11 @@ const plan = computed(() => {
   const needsFare = s.stones < cost.stones + fare;
   const canTrain = !trainingError(s, main);
   const spare = s.herbs - cost.herbs;
-  const needsGrass = spare < 0 || (main === "spring" && spare < tacticalEffects.spring.herbs);
+  const needsGrass = spare < (main === "spring" ? herbsForPair : 0);
   const job = s.shortLoops.work?.def ?? (needsStudy || needsFare ? "ledger" : needsGrass ? "sort" : "");
   return {
     name, main, trained: false as const, needsStudy, needsFare, canTrain, spare,
+    stock: main === "spring" ? springEscortStock(spare) : "",
     buy: needsGrass && !needsStudy && s.stones >= cost.stones + fare + herbBundle.cost.stones,
     job: loopDef(job),
     sample: growthPreview(s, {kind: "training", id: main}).sample,
@@ -45,6 +46,7 @@ const plan = computed(() => {
     <p v-if="plan.needsStudy">还缺 {{ techniqueStudyRequired - game.study }} 点心得，代校药单交差可得 {{ loopDef("ledger")!.bonus!.study }} 点。</p>
     <p v-else-if="plan.needsFare">留出护车补给 {{ fare }} 枚，还差 {{ cost.stones + fare - game.stones }} 枚灵石。</p>
     <p v-else-if="plan.spare < 0">还差 {{ -plan.spare }} 株灵草，可去药铺分拣。</p>
+    <p v-if="plan.stock">研修后{{ plan.stock }}</p>
     <div v-if="plan.buy || plan.job" class="restock">
       <button v-if="plan.buy" class="buy-herbs" :disabled="busy" @click="emit('act', {type:'supplies'})">购灵草 {{ herbBundle.reward.herbs }} · 灵石 −{{ herbBundle.cost.stones }}</button>
       <button v-if="plan.job" class="find-work" :disabled="busy" @click="emit('work', plan.job.id)">

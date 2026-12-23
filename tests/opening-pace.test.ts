@@ -1,12 +1,41 @@
 // @vitest-environment happy-dom
-import { createApp, h, nextTick, shallowRef } from "vue";
+import { createApp, effectScope, h, nextTick, shallowRef } from "vue";
 import { expect, it } from "vitest";
 import { dispatch, nextGoal, validState, type State, type Intent } from "../src/core";
 import { openingRun } from "../tools/opening-pace";
 import RoadPanel from "../src/RoadPanel.vue";
 import { openingGuide } from "../src/opening-guide";
+import { useStoryTravel } from "../src/wayfaring/useStoryTravel";
 
 const run = openingRun("spring", true);
+it("长春研修后只余一草时，先看连招缺口，可分拣也可直接研修", async () => {
+  const ready = run.steps.find(row => row.input.type === "supplies")!.game;
+  const ui = mount({ ...ready, herbs: 3 });
+  try {
+    await ui.click('[data-hotspot="objects"]');
+    const training = ui.host.querySelector(".first-training")!;
+    expect(training.textContent).toContain("回气与缚形只能择一");
+    expect(training.textContent).toContain("分拣潮药");
+    await ui.click(".first-training .train");
+    expect(ui.actions).toEqual([{type:"trainTechnique",technique:"spring"}]);
+  } finally { ui.close(); }
+});
+it("护车已报价且行期无约时直接出发，地图与临近旧约保留确认", () => {
+  const scope = effectScope();
+  const intent = {type:"expedition", action:"enter"} as const;
+  const s = run.steps[run.steps.findIndex(row=>row.game===run.escort)-1]!.game;
+  const sent:Intent[] = [];
+  const travel = (game: State) => scope.run(()=>useStoryTravel(()=>game,()=>false,i=>sent.push(i)))!;
+  try {
+    const atlas = travel(s);
+    atlas.open(intent);
+    expect(atlas.route.value?.months).toBe(1);
+    travel({...s,month:11,memories:{...s.memories,letter:false}}).act(intent);
+    expect(sent).toEqual([]);
+    travel(s).act(intent);
+    expect(sent).toEqual([intent]);
+  } finally { scope.stop(); }
+});
 it("洞府提示随回访、领活与合图而变，约期中断时收起", () => {
   expect(openingGuide(run.practice)?.label).toContain("药工");
   expect(openingGuide(run.commission)?.label).toContain("分拣");

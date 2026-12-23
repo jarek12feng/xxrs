@@ -2,8 +2,28 @@ import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
 import { migrateSave } from "../src/core";
 import { openingRun } from "../tools/opening-pace";
-import { comparison, start, strike } from "../src/first-proof/duel";
+import { comparison, giftTrial, lessonMove, start, strike } from "../src/first-proof/duel";
 import { focuses } from "../src/first-proof/trials";
+it.each(["spring","blade","breath"] as const)("选器时的两合示范与实际试锋一致 · %s", main => {
+  const s = openingRun(main, false).finish;
+  const before=structuredClone(s);
+  for(const tool of ["sword","vial"] as const) {
+    const sample=giftTrial(s,tool)!;
+    expect(sample).toBeTruthy();
+    const equipped={...s,journey:{...s.journey, equipped:tool,relics:{...s.journey.relics,[tool]:1}}};
+    const focus=focuses(equipped).find(f=>f.tool===tool)!;
+    let duel=start(focus);
+    for (const move of sample.moves) {
+      expect(lessonMove(focus,duel)).toBe(move);
+      duel=strike(focus,duel,move);
+    }
+    expect(sample.moves).toHaveLength(2);
+    expect(sample.result).toBe(comparison(duel));
+    expect(lessonMove(focus,duel)).toBeUndefined();
+    expect(giftTrial(equipped,tool)).toBeUndefined();
+  }
+  expect(s).toEqual(before);
+});
 import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
 import { mistCheckpoint } from "../tools/mist-checkpoint";
 import late from "../docs/nascent-journey-20261120/normal-month3853.json";

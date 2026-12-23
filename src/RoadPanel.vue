@@ -149,6 +149,7 @@ function openMarketJobs(job?: string) {
   world.value?.approach("work");
 }
 function openObjective() {
+  if (road.value.stage === "home" && !road.value.thanked) return selectObject("person");
   const stop = openingMarketStop(props.game);
   if (stop?.point === "work") openMarketJobs(props.game.shortLoops.work?.def ?? "sort");
   else if (stop) selectObject(stop.point);

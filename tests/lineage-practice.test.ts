@@ -44,6 +44,15 @@ it.each(["spring", "blade", "breath"] as const)(
         expect(currentPractice(before)?.gain).toBe(book === "blade" ? 162 : 108);
         expect(timing?.seek).toBeGreaterThan(0);
         expect(timing?.retreat).toBeGreaterThan(0);
+        expect(timing!.budget.seek).toBeGreaterThanOrEqual(timing!.seekArray!);
+        expect(timing!.budget.seek).toBeLessThanOrEqual(timing!.seek!);
+        const stones = c.hire ? currentPractice(before, true)!.price : 0;
+        const empty = tideForecast({ ...before, stones }, c.hire)!;
+        expect(empty.budget.seek).toBe(empty.seek);
+        expect(empty.budget.seekMonths).toBe(0);
+        const rich = tideForecast({ ...before, stones: 10 ** 8 }, c.hire)!;
+        expect(rich.budget.seek).toBe(rich.seekArray);
+        expect(rich.budget.retreat).toBe(rich.retreatArray);
         expect(timing?.seekArray).toBeLessThan(timing!.seek!);
         expect(timing?.retreatArray).toBeLessThan(timing!.retreat!);
         expect(tideForecast(after)).toBeUndefined();

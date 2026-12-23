@@ -3,15 +3,14 @@ import WoodenArrow from "../presentation/WoodenArrow.vue";
 import SceneShortcuts from "../presentation/SceneShortcuts.vue";
 import { appointmentNote } from "../player-guidance";
 import AdmissionScene from "../initiation/AdmissionScene.vue";
-import LizhaoPanel from "../lizhao/LizhaoPanel.vue";
-import NascentPanel from "../nascent-soul/NascentPanel.vue";
+import { FoundationPanel, GoldenCorePanel, OuterSeaPanel, ConclavePanel,
+  LizhaoPanel, NascentPanel, NascentJourneyPanel } from "./journey-panels";
 import { sceneOwner } from "../scene-activity";
 import { readStoryPreference, writeStoryPreference } from './story-preference';
 import { qiGoal } from '../qi-journey/rules';
 import StoryTravelMap from "../wayfaring/StoryTravelMap.vue";
 import { useStoryTravel } from "../wayfaring/useStoryTravel";
-import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
-const NascentJourneyPanel = defineAsyncComponent(() => import('../nascent-journey/NascentJourneyPanel.vue'));
+import { computed, nextTick, ref, watch } from 'vue';
 import type { State, Intent } from '../core';
 import type { ActionReceipt } from '../action-feedback';
 import type { CombatFeedback } from '../foundation-journey/feedback';
@@ -22,11 +21,7 @@ import OpeningScene from './OpeningScene.vue';
 import RoadPanel from '../RoadPanel.vue';
 import MistPanel from '../MistPanel.vue';
 import QiJourneyPanel from '../qi-journey/QiJourneyPanel.vue';
-import FoundationPanel from '../foundation-journey/FoundationPanel.vue';
 import SectContestScene from '../sect-contest/SectContestScene.vue';
-import GoldenCorePanel from '../golden-core/GoldenCorePanel.vue';
-import OuterSeaPanel from '../outer-sea/OuterSeaPanel.vue';
-import ConclavePanel from '../conclave/ConclavePanel.vue';
 const props=defineProps<{game:State;busy:boolean;showRoad:boolean;navigationDock?:HTMLElement;entryChapter?:string;receipt?:ActionReceipt|null;combatFeedback?:CombatFeedback|null}>();
 const emit=defineEmits<{conversation:[active:boolean];finishing:[active:boolean];outcomeHold:[active:boolean];sound:[cue:import("../sound-cues").SoundCue];stopSound:[cue:import("../sound-cues").SoundCue];scene:[chapter:StoryChapter];act:[intent:Intent];cultivate:[];practiceMat:[];familyTrail:[];map:[];breakthrough:[];mist:[];road:[];equipment:[];forge:[];board:[];sect:[];inventory:[]}>();
 const travel=useStoryTravel(()=>props.game,()=>props.busy,intent=>emit('act',intent));
@@ -82,8 +77,23 @@ function followGrowth(){ if(props.game.realm) { preferred.value=props.game.realm
 function choose(id:string){if(!encounter.value&&!props.busy)preferred.value=id;}
 const storyLocation = ref<HTMLElement>();
 const foundationPanel = ref<InstanceType<typeof FoundationPanel>>();
+const seaPanel = ref<InstanceType<typeof OuterSeaPanel>>();
+// On first visit the destination may still be loading when the receipt closes.
+const arrival = ref<"flight" | "journey" | "tide">();
+watch([arrival, chapter, foundationPanel, seaPanel], ([request, site, inland, sea]) => {
+  if (!request) return;
+  if (request === "tide" && site === "sea") {
+    if (!sea) return;
+    sea.inspectTide();
+  } else if (request !== "tide" && site === "foundation") {
+    if (!inland) return;
+    if (request === "flight") inland.openFlightLesson();
+    else inland.focusFirstJourney();
+  }
+  arrival.value = undefined;
+}, { flush: "post" });
 function openFoundationFlightLesson() {
-  foundationPanel.value?.openFlightLesson();
+  arrival.value = "flight";
 }
 async function followRidgeRoad() {
   choose("road");
@@ -97,9 +107,15 @@ async function followRidgeRoad() {
 async function returnToFoundation() {
   choose("foundation");
   await nextTick();
-  foundationPanel.value?.focusFirstJourney();
+  arrival.value = "journey";
 }
 const roadPanel = ref<InstanceType<typeof RoadPanel>>();
+async function leaveYard() {
+  choose("road");
+  await nextTick();
+  if (props.game.adventure.road.stage === "home" && !props.game.adventure.road.thanked)
+    roadPanel.value?.openObjective();
+}
 const qiPanel = ref<InstanceType<typeof QiJourneyPanel>>();
 async function inspectQiSite(site:"prepare"|"caravan"|"journey") {
   choose("qi");
@@ -107,8 +123,7 @@ async function inspectQiSite(site:"prepare"|"caravan"|"journey") {
   qiPanel.value?.inspectSite(site);
 }
 const travelMapOpen = computed(() => !!travelRoute.value || !!foundationPanel.value?.mapOpen);
-const seaPanel = ref<InstanceType<typeof OuterSeaPanel>>();
-defineExpose({ inspectTide: () => seaPanel.value?.inspectTide(), inspectQiSite, choose, travelMapOpen, openFoundationFlightLesson, openRoadObjective: () => roadPanel.value?.openObjective() });
+defineExpose({ inspectTide: () => { arrival.value = "tide"; }, inspectQiSite, choose, travelMapOpen, openFoundationFlightLesson, openRoadObjective: () => roadPanel.value?.openObjective() });
 </script>
 <template>
  <div class="story-scenes" :data-chapter="chapter" :class="{'travel-open':!!travelRoute}">
@@ -125,7 +140,7 @@ defineExpose({ inspectTide: () => seaPanel.value?.inspectTide(), inspectQiSite, 
   <aside v-if="!encounter && appointment" class="known-guidance" aria-label="已知约期与行路"><p>{{ appointment }}</p></aside>
   <AdmissionScene v-if="chapter==='admission'" :game="game" :busy="busy" @act="travel.act($event)" />
   <LearningChoices v-else-if="chapter==='rewards'" standalone :game="game" :busy="busy" @act="travel.act($event)" @close="followGrowth" />
-  <FirstPractice v-else-if="chapter==='practice'" standalone :game="game" :busy="busy" @forge="emit('forge')" @close="preferred = 'road'" @cultivate="emit('cultivate')" />
+  <FirstPractice v-else-if="chapter==='practice'" standalone :game="game" :busy="busy" @forge="emit('forge')" @close="leaveYard" @cultivate="emit('cultivate')" />
   <OpeningScene v-else-if="chapter==='opening'" :game="game" :busy="busy"
     @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" @conversation="emit('conversation', $event)"
     @act="travel.act($event)" @cultivate="emit('cultivate')" @finishing="emit('finishing', $event)" />

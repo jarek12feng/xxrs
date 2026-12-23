@@ -1,4 +1,6 @@
 import { pupilAt } from "../src/nascent-journey/pupils";
+import { retreatNews } from "../src/timeline/retreat-years";
+import { acquaintances } from "../src/timeline/people";
 import { tideSource } from "../src/nascent-journey/tide-inheritance";
 import { draw } from "../src/combat";
 import { readFileSync } from "node:fs";
@@ -307,6 +309,7 @@ function checkTeaching(at: State) {
   const legacy = migrateSave({ ...previous, version: 135 });
   expect(legacy).toEqual(previous);
   expect(pupilAt(legacy)).toBeUndefined();
+  expect(retreatNews(legacy, 960).some(row => row.person === pupilAt(at)!.name)).toBe(false);
   expect(() => migrateSave({ ...at, version: 135 })).toThrow();
   const bad = structuredClone(at);
   const record = bad.nascentJourney.oldSites!.lessons!;
@@ -323,6 +326,10 @@ function checkTeaching(at: State) {
   for (const months of [11, 12, 240, 960]) {
     const p = pupilAt({ ...at, month: at.month + months })!;
     expect(p.canLearn).toBe(months >= 12);
+    const later = { ...at, month: at.month + months };
+    expect(retreatNews(later, 1).some(row => row.person === p.name)).toBe(months >= 12);
+    expect(retreatNews({ ...later, month: later.month + 1 }, 1).some(row => row.person === p.name)).toBe(months === 11);
+    expect(acquaintances(later).find(row => row.name === p.name)?.trace).toContain(p.text);
     expect(p.text).toContain(
       months < 12
         ? p.newHand

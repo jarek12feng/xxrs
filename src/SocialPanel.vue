@@ -25,7 +25,7 @@ import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { qiPeople, personReply } from "./qi-journey/people";
 import type { CombatFeedback } from "./foundation-journey/feedback";
 import { opponentRealmName } from "./realm-pressure";
-import FoundationPanel from "./foundation-journey/FoundationPanel.vue";
+import { FoundationPanel } from "./scene2d/journey-panels";
 import { companionPresent } from "./foundation-journey/progression";
 import CompanionshipPanel from "./companionship/CompanionshipPanel.vue";
 import OriginNotes from "./OriginNotes.vue";

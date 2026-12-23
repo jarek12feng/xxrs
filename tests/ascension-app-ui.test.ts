@@ -167,6 +167,7 @@ it('正式末雷胜利交由凝婴演出，不叠加提前报喜的通用回执'
  vi.mocked(load).mockResolvedValue({state:migrateSave(thunderLast)!,recovered:false});
  app=createApp(App).use(createPinia());app.mount(document.body.appendChild(document.createElement('div')));await flush();
  button('继续游戏').click();await flush();
+ await vi.dynamicImportSettled();
  button('破开雷脉').click();await flush();
  expect(vi.mocked(save).mock.calls.at(-1)?.[0].realm).toBe(3);
  expect(document.querySelector('.receipt-dock')).toBeNull();

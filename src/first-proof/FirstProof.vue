@@ -5,7 +5,7 @@ import { heroArt } from "../presentation/art";
 import { usePracticeScore } from "../presentation/practice-score";
 import type { State } from "../world";
 import { formTrial, focuses, type Focus } from "./trials";
-import { start, tell, options, strike, comparison, type Duel, type Choice } from "./duel";
+import { start, tell, options, strike, comparison, lessonMove, type Duel, type Choice } from "./duel";
 
 const props = defineProps<{ game: State; busy: boolean; preferred?: string; auto?: boolean; returnLabel?: string }>();
 const emit = defineEmits<{ array: [] }>();
@@ -21,6 +21,8 @@ const player = computed(() => duel.value?.player);
 const drill = computed(() => picked.value && formTrial(picked.value));
 const choices = computed(() => (picked.value && duel.value ? options(picked.value, duel.value) : []));
 const comparisonLine = computed(() => duel.value && comparison(duel.value));
+const suggestion = computed(() => props.auto && picked.value && duel.value
+  ? lessonMove(picked.value, duel.value) : undefined);
 usePracticeScore(() =>
   player.value?.outcome === "ongoing"
     ? { battle: player.value.battle, practice: true, danger: player.value.battle.turn === 3 }
@@ -133,11 +135,12 @@ function hit(id: Choice) {
               <button
                 v-for="choice in choices"
                 :key="choice.id"
+                :class="{ suggested: choice.id === suggestion }"
                 :title="choice.error || choice.hint"
                 :disabled="playing || busy || !!choice.error"
                 @click="hit(choice.id)"
               >
-                {{ choice.name }}<small v-if="choice.error">{{ choice.error }}</small>
+                <span v-if="choice.id === suggestion">试一招 · </span>{{ choice.name }}<small v-if="choice.error">{{ choice.error }}</small>
               </button>
             </div>
           </template>
@@ -287,6 +290,11 @@ strong {
 .first-proof button:disabled {
   opacity: 0.6;
   cursor: default;
+}
+.first-proof button.suggested {
+  border-color: #f0cd83;
+  background: #48523a;
+  color: #fff1bb;
 }
 .first-proof button:not(:disabled):hover {
   background: #3b574c;

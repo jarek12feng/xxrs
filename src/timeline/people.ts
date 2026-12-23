@@ -1,4 +1,5 @@
 import { kinLead } from "../foundation-journey/narrative";
+import { pupilAt } from "../nascent-journey/pupils";
 import { passedSeat, gateEcho } from "./council";
 import { inkYears, verdictLife } from "./ink-years";
 import { lifeAt, luLife, lives, yuArchive, type Life } from "./cultivators";
@@ -57,6 +58,8 @@ export function acquaintances(s: State) {
     p = j.people;
   const roster = s.month >= firstRosterEnds;
   const worn = s.month >= 20 * 12;
+  const pupil = pupilAt(s);
+  if (pupil) add(pupil.name, pupil.place + " · " + pupil.sign, pupil.text);
   if (s.proofChronicle?.entries.some((e) => e.fact === "pouch")) {
     const home = homeYears(s);
     add(

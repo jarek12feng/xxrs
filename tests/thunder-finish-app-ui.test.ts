@@ -34,7 +34,8 @@ it.each(['practice win', 'practice loss', 'lethal tribulation', 'survived tribul
     vi.useFakeTimers();
     const host = document.body.appendChild(document.createElement('div'));
     const app = createApp(App).use(createPinia());
-    const flush = async () => { for (let i = 0; i < 12; i++) await nextTick(); };
+    const flush = async () => { for (let i = 0; i < 12; i++) await nextTick();
+  await vi.dynamicImportSettled(); };
     const click = async (label: string) => {
       const button = [...host.querySelectorAll('button')].find(b => b.textContent?.trim().startsWith(label));
       expect(button?.disabled, label).toBe(false);

@@ -37,7 +37,7 @@ const names: Record<MessageKind, string> = {
   request: "求助",
   reply: "往来回音",
 };
-const filter = ref<"current" | "people" | "archive" | "all" | "unread" | "read" | "followed" | MessageKind>(props.game.realm ? "current" : "all");
+const filter = ref<"current" | "past" | "people" | "archive" | "all" | "unread" | "read" | "followed" | MessageKind>(props.game.realm ? "current" : "all");
 const page = ref(0);
 const selected = ref("");
 const threadsPerPage = 4;
@@ -55,8 +55,13 @@ function matches(l: Letter) {
   }
 }
 const desk = computed(() => props.inbox ?? letterDesk(props.game));
+const past = computed(() => {
+  const currentIds = new Set(desk.value.current.map(group => group.id));
+  return desk.value.threads.filter(group => !currentIds.has(group.id));
+});
 const filtered = computed(() => {
   if (filter.value === "current") return desk.value.current;
+  if (filter.value === "past") return past.value;
   if (filter.value === "all") return desk.value.threads;
   return desk.value.threads.flatMap(group => {
     const latest = group.letters.filter(matches).at(-1);
@@ -153,6 +158,7 @@ onMounted(() => {
         >查阅
         <select v-model="filter">
           <option v-if="game.realm" value="current">往来 · 隐去过期信</option>
+          <option v-if="game.realm" value="past">过期旧信</option>
           <option value="all">全部往来</option>
           <option value="people">故人来信</option>
           <option value="archive">已回应与过期</option>
@@ -165,7 +171,7 @@ onMounted(() => {
         </select></label
       >
       <span
-        >{{ letters.filter((l) => !l.read).length }} 封未读 ·
+        >{{ filtered.length }} 件往来 · 共 {{ letters.filter((l) => !l.read).length }} 封未读 ·
         {{ letters.length }} 封留存</span
       >
     </div>
@@ -380,7 +386,8 @@ onMounted(() => {
           <button @click="filter='followed'">我关注的</button>
           <button @click="filter='archive'">已回应与过期</button>
         </div>
-        <button v-if="filter==='current' && desk.current.length < desk.threads.length" @click="filter='archive'">翻看过期旧信 · {{ desk.threads.length - desk.current.length }} 件</button>
+        <button v-if="filter==='current' && past.length" @click="filter='past'">翻看过期旧信 · {{ past.length }} 件</button>
+        <button v-else-if="filter==='past'" @click="filter='current'">返回当前往来</button>
         <p class="mail-intro">选一封信查看详情。点「记下此事」后，可在「我关注的」里找回。</p>
       </div>
     </div>

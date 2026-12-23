@@ -10,7 +10,8 @@ const props = defineProps<{ passage: NonNullable<ReturnType<typeof escortPassage
 const hero = actorAppearance(heroArt(props.passage.gender, props.passage.realm), "guard", 1);
 </script>
 <template>
-  <section class="escort-passage" :data-realm="passage.realm" aria-label="山口护药 · 威压退兽">
+  <section class="escort-passage" :data-realm="passage.realm" :class="{ split: passage.split }" aria-label="山口护药 · 威压退兽">
+    <i v-if="passage.realm === 3 && !passage.split" class="breeze" aria-hidden="true" />
     <MountainCart v-if="passage.secondCart" class="rear" />
     <div class="wagon" aria-hidden="true">
       <img src="/art/escort/cart.webp" alt="" />
@@ -27,6 +28,10 @@ const hero = actorAppearance(heroArt(props.passage.gender, props.passage.realm),
 .escort-passage { flex:none; position:relative; isolation:isolate; overflow:hidden; height:clamp(174px,28dvh,255px); background:linear-gradient(#07231c84,transparent 40%,#19221433),url('/art/foundation-journey/journey-fork.webp') center 85% / cover; --aura:#b8ffe4; }
 .escort-passage[data-realm="2"] { --aura:#ffdf7e; }
 .escort-passage[data-realm="3"] { --aura:#cfccff; }
+[data-realm="2"] .ward:not(.distant) { left: 2%; width: 55%; height: 22%; bottom: 6%; }
+.escort-passage.split .rear { left: 67%; bottom: 44%; }
+.split .ward.distant { left: 63%; bottom: 42%; }
+.breeze { position:absolute; width:65%; height:49%; bottom:40%; left:29%; border-radius:50%; transform:rotate(-15deg); border-bottom:2px solid #e3ffffcb; box-shadow:0 7px 4px -6px #bbfaff, 0 15px 3px -14px #edfffe; }
 .escort-passage p { position:absolute; inset:10px 12px auto; margin:0; display:flex; justify-content:space-between; gap:6px; font-size:14px; }
 .escort-passage span:not(.road-marten) { background:#10221dd9; padding:4px 8px; color:#f5eac8; }
 .wagon { position:absolute; width:27%; left:3%; bottom:11%; transform:scaleX(-1); }
@@ -43,7 +48,10 @@ const hero = actorAppearance(heroArt(props.passage.gender, props.passage.realm),
   .rear { animation:pass 2.1s ease-out; }
   [data-realm="2"] .distant { animation-delay:.32s; animation-fill-mode:backwards; }
   .wagon { animation:pass 1.8s ease-out; }
+  .breeze { animation:lift 1.8s ease-out; }
+  .split .ward.distant { animation-delay:.2s; animation-fill-mode:backwards; }
 }
+@keyframes lift { from { transform:translate(-34%,45%) rotate(4deg); opacity:0; } }
 @keyframes spread { 0% { transform:scale(.1); opacity:0; } 55% { transform:scale(1.65); } }
 @keyframes pass { 0%,55% { transform:translateX(-30%) scaleX(-1); } }
 </style>

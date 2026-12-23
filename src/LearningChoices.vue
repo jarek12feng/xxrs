@@ -2,6 +2,7 @@
 import { formReading } from "./field-signs/reading";
 import { actorAppearance, heroArt } from "./presentation/art";
 import { escortRelicPreview } from "./expedition/presentation";
+import { giftTrial } from "./first-proof/duel";
 import { deliveryScene } from "./expedition/cargo";
 import ManualGiftChoices from "./ManualGiftChoices.vue";
 
@@ -11,7 +12,7 @@ import WoodenArrow from "./presentation/WoodenArrow.vue";
 import { relics, type State, type Intent } from "./core";
 import { rescueEcho } from "./adventure";
 import { hasCultivationKit } from './initiation/rules';
-import { learningBlocked } from "./learning";
+import { duplicateRelicStones, learningBlocked } from "./learning";
 const props = withDefaults(
   defineProps<{ game: State; busy: boolean; standalone?: boolean; relicOnly?: boolean }>(),
   { standalone: false },
@@ -34,7 +35,8 @@ const gifts = computed(() => (["sword", "vial"] as const).map(relic => {
   const name = relics[relic].name;
   return {
     relic, name, form: owned ? undefined : formReading(props.game,relic),
-    label: owned ? `${name}已在袋中 · 折领灵石 12` : `收下${name}`,
+    trial: giftTrial(props.game, relic),
+    label: owned ? `${name}已在袋中 · 折领灵石 ${duplicateRelicStones}` : `收下${name}`,
     hint: owned ? "占用本次谢礼，不再得器" : props.game.expedition.cleared === 1
       ? escortRelicPreview(props.game, relic) : relics[relic].hint,
   };
@@ -100,7 +102,8 @@ function inspect(id: string) {
       <div v-for="gift in gifts" :key="gift.relic" class="gift-option">
         <img :src="`/art/items/${gift.relic}.webp`" :alt="gift.name" />
         <div>
-          <p>{{ gift.hint }}</p><p v-if="gift.form">{{ gift.form }}</p>
+          <p>{{ gift.hint }}</p><p v-if="gift.trial">试锋 · {{ gift.trial.line }}</p>
+          <p v-else-if="gift.form">{{ gift.form }}</p>
           <button
             :disabled="busy || learningBlocked(game)"
             @click="emit('act', { type: 'learning', choice: gift.relic })"
@@ -111,7 +114,7 @@ function inspect(id: string) {
       </div>
       <details v-if="game.expedition.cleared === 1" class="relic-gift-details">
         <summary>查看法器的精炼与远行效果</summary>
-        <p v-for="r in ['sword', 'vial'] as const" :key="r">{{ relics[r].name }} · {{ relics[r].hint }}</p>
+        <p v-for="gift in gifts" :key="gift.relic">{{ gift.name }} · {{ relics[gift.relic].hint }} {{ gift.trial && gift.form || '' }}</p>
       </details>
     </template>
     <template v-else
@@ -155,11 +158,11 @@ function inspect(id: string) {
         @click="emit('act', { type: 'learning', choice: gift.relic })"
       >
         <img v-if="relicOnly" :src="`/art/items/${gift.relic}.webp`" alt="" />
-        <span>{{ gift.label }}<small>{{ gift.hint }}</small><small v-if="gift.form">{{ gift.form }}</small></span>
+        <span>{{ gift.label }}<small>{{ gift.hint }}</small><small v-if="gift.trial">试锋 · {{ gift.trial.line }}</small><small v-else-if="gift.form">{{ gift.form }}</small></span>
       </button>
       <details v-if="game.expedition.cleared === 1" class="relic-gift-details">
         <summary>查看法器的精炼与远行效果</summary>
-        <p v-for="r in ['sword', 'vial'] as const" :key="r">{{ relics[r].name }} · {{ relics[r].hint }}</p>
+        <p v-for="gift in gifts" :key="gift.relic">{{ gift.name }} · {{ relics[gift.relic].hint }} {{ gift.trial && gift.form || '' }}</p>
       </details>
     </section>
   </template>

@@ -1,4 +1,5 @@
 import { wenStory } from "../sect-return/mentor";
+import { pupilAt } from "../nascent-journey/pupils";
 import { chairYear, lives, luPresent } from "./cultivators";
 import { watchDeadline } from "../nascent-journey/gate-witness";
 import type { State } from "../world";
@@ -24,6 +25,10 @@ export function retreatNews(s: State, months: number) {
   const crossed = (m: number) => start < m && m <= s.month;
   const notes: { text: string; person?: string }[] = [];
   const add = (text: string, person?: string) => notes.push({ text, person });
+  const pupil = pupilAt(s);
+  const earlier = pupil && pupilAt(s, start);
+  if (pupil && earlier && earlier.stage !== pupil.stage)
+    add(pupil.place + " · " + pupil.text, pupil.name);
   if (
     s.proofChronicle?.entries.some(
       (e) => e.fact === "pouch" && e.month <= start,

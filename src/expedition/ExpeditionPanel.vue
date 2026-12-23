@@ -34,6 +34,7 @@ import ExpeditionResolution from "./ExpeditionResolution.vue";
 import BattleStage from "./BattleStage.vue";
 import ArrayCurrent from "./ArrayCurrent.vue";
 import { roadPractice } from "../qi-cultivation/road-insight";
+import { escortGiftLabel } from "../learning";
 import { expeditionIntermission } from "./progression";
 const props = defineProps<{ game: State; busy: boolean; arrayInspection?: boolean; cartInspection?: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; finishing: [active: boolean]; route: [] }>();
@@ -56,6 +57,7 @@ const firstArray = computed(() => q.value.cleared === 1 && (props.arrayInspectio
 const delivery = computed(() => deliveryScene(q.value.cargo));
 const arrayOptions = computed(() => arrayChoices(props.game));
 const arrayPractice = ref<ReturnType<typeof roadPractice>>(null);
+const firstGain = computed(() => roadPractice(props.game, 1)?.gain);
 const arrayAftermath = computed(() => q.value.cleared === 2 && props.game.realm === 0);
 const departure = computed(() => {
   const action: "enter" | "accept" = q.value.accepted ? "enter" : "accept";
@@ -355,7 +357,7 @@ function combatMove(id: string) {
         </p>
         <p v-if="!q.duel && !unopenedArray">
           行前回山下休整、筹备一月（若遇旧约先赴约），灵石 {{ encounter.cost }}；
-          首次完成奖励灵石 {{ encounter.reward }}、灵草 {{ expeditionHerbReward }}。失败保留已过小关，伤势 +1。
+          <template v-if="q.cleared">首次完成奖励灵石 {{ encounter.reward }}、灵草 {{ expeditionHerbReward }}。</template>失败保留已过小关，伤势 +1。
         </p>
         <p v-if="game.realm === 1" class="muted">
           筑基护体已生效：相同准备下，基础伤害 {{ beforeRealm.damage }} →
@@ -393,6 +395,10 @@ function combatMove(id: string) {
       </component>
       </template>
       <p v-else-if="pausedDeparture(q.last)" role="status">{{ q.last }}</p>
+      <p v-if="!q.cleared && !game.journey.learning.relic" class="escort-prize">
+        <strong>首胜谢礼 · 二选一</strong>　{{ escortGiftLabel(game) }}
+        <small>另得回春散 1 份<template v-if="firstGain"> · 修为 +{{ firstGain }}</template> · 灵石 +{{ encounter.reward }} · 灵草 +{{ expeditionHerbReward }}</small>
+      </p>
       <div class="expedition-actions">
         <button v-if="!unopenedArray" :key="departure.action" :disabled="busy || !!departure.error"
           @click="emit('act', { type: 'expedition', action: departure.action })">
@@ -422,6 +428,9 @@ function combatMove(id: string) {
   </Teleport>
 </template>
 <style scoped>
+.escort-prize { margin: 4px 0; line-height: 1.55; color: #f0e5c5; }
+.escort-prize strong { color: #f8d48d; }
+.escort-prize small { display: block; color: #c4ddce; }
 .expedition-panel {
   padding: 20px;
   border: 1px solid #9b986e;

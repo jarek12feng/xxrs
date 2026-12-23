@@ -108,7 +108,7 @@ it('closing a foundation field victory keeps the player at the scene instead of 
  expect(document.querySelector('[role="dialog"]')).toBeNull();
  expect(document.querySelector('.story-scenes')?.getAttribute('data-chapter')).toBe('foundation');
 });
-async function flush(){for(let i=0;i<12;i++)await nextTick();}
+async function flush(){for(let i=0;i<12;i++)await nextTick(); await vi.dynamicImportSettled();}
 afterEach(()=>{app?.unmount();document.body.innerHTML='';vi.useRealTimers();});
 
 it('shows the deciding foundation strike before the realm advancement report', async () => {
@@ -415,6 +415,7 @@ it.each(['win', 'withdraw'] as const)('炼气山道护送从战中档续战后�
    expect(saved.expedition.cleared).toBe(0);
    expect(document.querySelector('.expedition-panel .combat-field')?.getAttribute('data-phase')).toBe('ready');
    expect(document.querySelector('.expedition-panel .battle-settlement')?.getAttribute('data-tone')).toBe('neutral');
+   expect(document.querySelector('.battle-settlement')?.textContent).not.toContain('待领谢礼');
    expect(document.querySelector('.battle-contribution')).toBeNull();
    expect(document.querySelector('.feedback-layer, .receipt-dock, [aria-label="剧情旅行"]')).toBeNull();
    expect(vi.mocked(save)).toHaveBeenCalledTimes(2);
@@ -425,5 +426,8 @@ it.each(['win', 'withdraw'] as const)('炼气山道护送从战中档续战后�
  expect(document.querySelector('.feedback-layer')).toBeNull();
  await vi.advanceTimersByTimeAsync(1000);
  expect(document.querySelector('.expedition-panel .battle-settlement')?.textContent).toContain('药车抵达青嶂关');
+ expect(document.querySelector('.battle-settlement')?.textContent).toContain('待领谢礼');
+ expect(document.querySelector('.battle-settlement')?.textContent).toContain('回春散 +1');
+ expect(document.querySelector('.battle-settlement')?.textContent).toContain('听松灵剑');
  expect(vi.mocked(save)).toHaveBeenCalledTimes(1);
 });

@@ -1,6 +1,10 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs";
-import { createApp, nextTick } from "vue";
+import { createApp, nextTick, effectScope, shallowRef, h } from "vue";
+import WorldPanel from "../src/WorldPanel.vue";
+import YearsApart from "../src/timeline/YearsApart.vue";
+import { actionReceipt } from "../src/action-feedback";
+import { useStoryTravel } from "../src/wayfaring/useStoryTravel";
 import { beforeAll, expect, it } from "vitest";
 import {
   createGame,
@@ -13,8 +17,14 @@ import CultivationOutlook from "../src/CultivationOutlook.vue";
 import { messageStatus } from "../src/correspondence/rules";
 import { messageLead } from "../src/correspondence/leads";
 import { letterDesk } from "../src/correspondence/desk";
+import CorrespondencePanel from "../src/correspondence/CorrespondencePanel.vue";
+import RecognitionPanel from "../src/recognition/RecognitionPanel.vue";
+import { recognitionQuote } from "../src/recognition/rules";
+import { storyRoute } from "../src/wayfaring/story-routes";
 import { tidePause } from "../src/tide-survey/retreat";
 import { opening, riftTarget } from "../src/retreat-rift/rules";
+import { lastExchange } from "../src/retreat-rift/review";
+import { resume } from "../src/retreat-rift/rules";
 import { retreatReturn } from "../src/nascent-journey/view";
 
 const checkpoints = new Map<number, State>();
@@ -29,13 +39,141 @@ beforeAll(() => {
   for (const [i, line] of tape.slice(0, 700).entries()) {
     const { intent, id } = JSON.parse(line) as { intent: Intent; id: string };
     s = dispatch(s, { ...intent, id });
-    if ([290, 400, 431, 502, 565, 662, 682, 683, 700].includes(i + 1))
+    if ([61, 188, 290, 350, 400, 431, 502, 531, 532, 565, 591, 618, 662, 671, 680, 681, 682, 683, 685, 686, 700].includes(i + 1))
       checkpoints.set(i + 1, s);
   }
 }, 30000);
 function at(n: number) {
   return checkpoints.get(n)!;
 }
+it("追索离照雷痕五十四年，只读这段时间发生的变化", () => {
+  const game = at(532), copy = structuredClone(game);
+  const app = createApp(YearsApart, { game, months: game.month - at(531).month });
+  const el = document.createElement("div");
+  app.mount(el);
+  try {
+    expect(el.textContent).toContain("54年");
+    expect(el.textContent).toContain("250岁");
+    expect(el.querySelector("details")).toBeTruthy();
+    expect(game).toEqual(copy);
+  } finally { app.unmount(); }
+});
+it("劫云复盘只比较已经打过的上一手，读档重算不扣草、不替玩家出招", () => {
+  expect(lastExchange(at(680))).toBeUndefined();
+  expect(lastExchange(at(683))).toBeUndefined();
+  const game = at(682);
+  const copy = structuredClone(game);
+  const review = lastExchange(game)!;
+  expect(review.played).toBe("swordRush");
+  expect(review.compare(review.played)?.line).toBe(resume(game)!.run.line);
+  const alternate = step(at(681), {type:"rift", action:{step:"strike", index:8}});
+  const result = review.compare("strike")!;
+  expect(result.line).toBe(resume(alternate)!.run.line);
+  expect(result.gear?.names.length).toBeGreaterThan(0);
+  expect(review.compare("provoke")).toBeUndefined();
+  expect(game).toEqual(copy);
+});
+it.each([[61,"辨清山口灵流"],[188,"放开筑基灵息"],[350,"以丹元护住全队"],[618,"拂去山口逆风"],[671,"分念照看山口"]] as const)(
+  "同一人的旧药路 · 第 %i 步 · %s",async(index,label)=>{
+    let s=at(index);
+    if (s.realm<2) s=step(s,{type:"recognition",action:{kind:"appoint"}});
+    if (s.outerSea.location!=="home") s=step(s,{type:"outerSea",action:{kind:"home"}});
+    const sent: Intent[]=[];
+    const app=createApp(RecognitionPanel,{game:s,busy:false,onAct:(i:Intent)=>sent.push(i)});
+    const el=document.createElement("div");
+    app.mount(el);
+    try {
+      const road=el.querySelector<HTMLElement>(".old-road")!;
+      expect(road).toBeTruthy();
+      expect(road.dataset.realm).toBe(String(s.realm));
+      const mark=road.querySelector<HTMLButtonElement>(".cart-mark")!;
+      expect(mark).toBeTruthy();
+      mark.click(); await nextTick();
+      expect(road.textContent).toContain("篓绳");
+      expect(sent).toEqual([]);
+      const skill=road.querySelector<HTMLButtonElement>(".road-skill")!;
+      expect(skill.textContent).toContain(label);
+      const action={kind:"undertake",tier:0,method:"skill"} as const;
+      const offer=recognitionQuote(s,action);
+      expect(skill.disabled).toBe(!!offer.error);
+      if (index===618) expect(road.textContent).not.toContain("分念");
+      if (s.realm>=2) expect(skill.textContent).toContain("不收酬谢");
+      skill.click();
+      expect(offer.error).toBe("");
+      expect(sent).toEqual([{type:"recognition",action}]);
+      const next=step(s,sent[0]!);
+      expect(next.month).toBe(s.month+1);
+      expect(next.stones-s.stones).toBe(offer.stones);
+      expect(next.herbs).toBe(s.herbs);
+      if (s.realm === 3) expect(actionReceipt(s, next, sent[0]!)?.escortPressure?.split).toBe(index === 671);
+    } finally {app.unmount();}
+  });
+it("从师门传书回山，药路和山门同屏，仍能下翻看请托", async () => {
+  const game = shallowRef(at(671));
+  const app = createApp(() => h(WorldPanel, { game: game.value, busy: false, running: false, initialTab: "sect" }));
+  const el = document.createElement("div");
+  app.mount(el);
+  try {
+    expect(el.querySelector(".home-route")).toBeTruthy();
+    game.value = step(game.value, {type:"outerSea", action:{kind:"home"}});
+    await nextTick();
+    expect(el.querySelector(".desktop-scene .old-road")).toBeTruthy();
+    expect(el.textContent).toContain("山门请托");
+  } finally { app.unmount(); }
+});
+it("来信只打开行程，未护渡不能从信上回山",()=>{
+  for(const idx of [591,671]){
+    const s=at(idx), routes:Intent[]=[];
+    const app=createApp(RecognitionPanel,{game:s,busy:false,onHome:(i:Intent)=>routes.push(i)});
+    const el=document.createElement("div");
+    app.mount(el);
+    try{
+      expect(el.querySelector(".old-road")).toBeNull();
+      const home=el.querySelector<HTMLButtonElement>(".home-route")!;
+      expect(home).toBeTruthy();
+      home.click();
+      if (idx===591) expect(routes).toEqual([]);
+      else {
+        expect(routes).toEqual([{type:"outerSea",action:{kind:"home"}}]);
+        const route=storyRoute(s,routes[0]!)!;
+        expect(route.months).toBeGreaterThan(0);
+        expect(route.note).not.toContain("金丹护体");
+        expect(home.textContent).toContain("云外石台");
+      }
+    }finally{app.unmount();}
+  }
+});
+it("药路已确认往返，保存成功再交给现场结算",async()=>{
+  const game=shallowRef(step(at(671),{type:"outerSea",action:{kind:"home"}}));
+  const scope=effectScope();
+  const sent:Intent[]=[];
+  const trip=scope.run(()=>useStoryTravel(()=>game.value,()=>false,i=>sent.push(i),true))!;
+  try{
+    trip.act({type:"recognition",action:{kind:"undertake",tier:0,method:"skill"}});
+    expect(trip.route.value?.months).toBe(1);
+    expect(sent).toHaveLength(0);
+    trip.depart();
+    expect(trip.route.value).toBeTruthy();
+    expect(sent).toHaveLength(1);
+    game.value=step(game.value,sent[0]!);
+    await nextTick();
+    expect(trip.route.value).toBeNull();
+  }finally{scope.stop();}
+});
+it("过期旧信只列隐去的32件，已回应仍可单查",async()=>{
+  const el=document.createElement("div");
+  const app=createApp(CorrespondencePanel,{game:at(565),busy:false});
+  app.mount(el);
+  try {
+    const archive=[...el.querySelectorAll("button")].find(b=>b.textContent?.includes("翻看过期旧信"))!;
+    expect(archive.textContent).toContain("32 件");
+    archive.click();
+    await nextTick();
+    expect(el.textContent).toContain("1 / 8");
+    expect(el.textContent).toContain("已回应与过期");
+    expect(el.textContent).toContain("返回当前往来");
+  } finally { app.unmount(); }
+});
 function step(s: State, intent: Intent) {
   const result = dispatch(s, { ...intent, id: "pace-" + s.seen.length });
   expect(result).not.toBe(s);

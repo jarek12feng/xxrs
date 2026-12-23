@@ -470,6 +470,8 @@ it.each(['skip', 'complete'] as const)("first guidance equips earned power and g
   expect(vi.mocked(save).mock.calls).toHaveLength(calls);
   button("结束试招").click();
   await flush();
+  expect(document.querySelector(".road-panel")?.textContent).toContain("替药工按住篓底");
+  expect(vi.mocked(save).mock.calls).toHaveLength(calls);
   expect(document.querySelector('[aria-label="洞府当前目标"]')).toBeNull();
   expect(document.querySelector('[aria-label="走出听松山主线"]')).not.toBeNull();
   button("温蘅").click();
@@ -923,6 +925,8 @@ it("药队谢礼装配落档后，玩家能当场重试旧敌，不另行扣月�
   await mount(openingRun("spring", false).finish);
   document.querySelector<HTMLButtonElement>('.road-panel [data-hotspot="prepare"]')!.click();
   await flush();
+  expect(document.querySelector(".cart-gifts")?.textContent).toContain("井下镇流");
+  expect(document.querySelector(".cart-gifts")?.textContent).toContain("关前截刀");
   button("收下归元灵瓶").click();
   await flush();
   await vi.advanceTimersByTimeAsync(4300);
@@ -934,6 +938,7 @@ it("药队谢礼装配落档后，玩家能当场重试旧敌，不另行扣月�
   await flush();
   const panel = document.querySelector("dialog.first-proof[open]");
   expect(panel?.textContent).toContain("出战 · 归元灵瓶");
+  expect(panel?.querySelector(".strikes .suggested")?.textContent).toContain("凝神辨影");
   const equipped = vi.mocked(save).mock.lastCall![0];
   expect(equipped.journey.equipped).toBe("vial");
   expect(equipped.month).toBe(gift.month);

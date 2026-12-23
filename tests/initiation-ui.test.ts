@@ -179,6 +179,9 @@ it.each(['翻看青线药囊', '去山道看历练'])('贯通小周天后可直�
  await click('整股行气');
  const skip=[...document.querySelectorAll('button')].find(item=>item.textContent?.includes('跳过演出 · 查看结果'));
  if(skip) {skip.click();await flush();}
+ expect(document.querySelector(".advancement-actions")?.textContent).toContain("一根引百草");
+ expect(document.querySelector(".advancement-actions")?.textContent).toContain("初试不耗月与物资");
+ expect(document.querySelector(".advancement-actions")?.textContent).not.toContain("灵草 1");
  await click(choice);
  expect(vi.mocked(save).mock.calls).toHaveLength(1);
  expect(vi.mocked(save).mock.calls[0]?.[0].month).toBe(state.month);

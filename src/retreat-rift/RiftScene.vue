@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, ref, watch, onMounted, shallowRef } from "vue";
 import Underflow from "./Underflow.vue";
+import ExchangeReview from "./ExchangeReview.vue";
 import StormField from "./StormField.vue";
 import { realmSoundKey, stopRealmSoundKey, stormSound } from "../presentation/realm-effects";
 const playImpact = inject(realmSoundKey, undefined);
@@ -264,6 +265,7 @@ async function send(step: RiftAction["step"]) {
         />
         <div v-show="!playing" class="actions" aria-live="polite">
           <p v-if="r.line" class="report">{{ r.line }}<span v-if="gear?.bond && !receipt">　其中{{ gear.bond.name }} · {{ impactText(gear.bond.delta) }}</span></p>
+          <ExchangeReview v-if="field.active && r.battle.turn && !receipt" :key="field.active.path.length" :game="game" />
           <template v-if="receipt">
             <h3>
               {{

@@ -27,6 +27,7 @@ const props = defineProps<{
   tell: string;
   heavy?: boolean;
   takeover?: boolean;
+  direct?: boolean;
   mortal?: string;
   pauseReason?: string;
   objective?: string;
@@ -227,6 +228,7 @@ watch([running, paused, rate, () => props.busy, tempo.playing, () => props.turn,
 onMounted(() => {
   document.addEventListener("visibilitychange", background);
   window.addEventListener("blur", pause);
+  if (props.direct && quick.value) start(1);
 });
 onBeforeUnmount(() => {
   window.removeEventListener("blur", pause);

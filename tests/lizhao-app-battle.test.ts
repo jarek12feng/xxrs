@@ -26,7 +26,8 @@ it.each(["win", "death"] as const)("完整 App 在离照 %s 的最后一招后�
   vi.mocked(save).mockClear().mockResolvedValue();
   const host = document.body.appendChild(document.createElement("div"));
   const app = createApp(App).use(createPinia());
-  const flush = async () => { for (let i = 0; i < 12; i++) await nextTick(); };
+  const flush = async () => { for (let i = 0; i < 12; i++) await nextTick();
+  await vi.dynamicImportSettled(); };
   app.mount(host);
   try {
     await flush();

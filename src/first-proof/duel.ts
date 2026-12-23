@@ -12,7 +12,8 @@ import {
 } from "../combat";
 import { chainWindow, gameArtContext, gameArts, readiness, tacticalPreview } from "../combat/game";
 import type { State } from "../world";
-import { formTrial, trialFor, type Focus } from "./trials";
+import { focuses, formTrial, trialFor, type Focus } from "./trials";
+import { previewEquipment } from "../equipment";
 
 export type Choice = Move | CombatArt;
 export function start(f: Focus, rehearse = false) {
@@ -34,6 +35,39 @@ export function start(f: Focus, rehearse = false) {
   return { drill, performed: false, foe, hp, player: side(s), control: side(f.without), action: "" };
 }
 export type Duel = ReturnType<typeof start>;
+// The gift preview and the actual yard share the same two exchanges.
+// Stop suggesting a sequence as soon as the player takes a different line.
+export function lessonMove(f: Focus, d: Duel): Choice | undefined {
+  if (f.equipped.realm || d.drill || d.player.outcome !== "ongoing" ||
+      (f.tool !== "sword" && f.tool !== "vial")) return;
+  if (!d.player.battle.turn) return "discern";
+  if (d.player.battle.turn !== 1 || d.player.previous !== "discern") return;
+  const art = f.tool === "sword" ? "swordRush" : "vialStream";
+  return options(f, d).some(o => o.id === art && !o.error) ? art : tell(d).expected;
+}
+
+export function giftTrial(s: State, tool: "sword" | "vial") {
+  if (s.realm || s.journey.relics[tool] || s.expedition.cleared !== 1 || s.journey.learning.relic) return;
+  const gear = previewEquipment(s, [{ kind: "acquire", id: tool }, { kind: "equip", id: tool }]);
+  if (gear.error) return;
+  const focus = focuses(gear.next).find(f => f.tool === tool);
+  if (!focus) return;
+  let duel = start(focus);
+  const sequence: Choice[] = [];
+  const names: string[] = [];
+  for (let i = 0; i < 2; i++) {
+    const id = lessonMove(focus, duel);
+    if (!id) break;
+    const next = strike(focus, duel, id);
+    if (next === duel) return;
+    sequence.push(id);
+    names.push(Object.hasOwn(moves, id) ? moves[id as Move] : combatArts[id as CombatArt].name);
+    duel = next;
+  }
+  if (!sequence.length) return;
+  const result = comparison(duel);
+  return { moves: sequence, result, line: duel.foe.title + " · " + names.join(" → ") + " · " + result };
+}
 type Side = Duel["player"];
 export function tell(d: Duel) {
   const expected = d.foe.pattern[Math.min(d.player.battle.turn, d.foe.pattern.length - 1)]!;

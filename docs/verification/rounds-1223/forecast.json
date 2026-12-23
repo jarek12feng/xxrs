@@ -1,0 +1,94 @@
+[
+  {
+    "book": "spring",
+    "hire": false,
+    "month": 5411,
+    "stones": 1548901,
+    "cost": 1800,
+    "fee": 0,
+    "issue": "",
+    "plan": {
+      "budget": {
+        "seekMonths": 302,
+        "retreatMonths": 605,
+        "retreat": 4035,
+        "seek": 3637
+      },
+      "retreatPrice": 2560,
+      "seekPrice": 5120,
+      "retreat": 4229,
+      "seek": 3733,
+      "retreatArray": 3203,
+      "seekArray": 3264
+    }
+  },
+  {
+    "book": "blade",
+    "hire": false,
+    "month": 5236,
+    "stones": 2324674,
+    "cost": 1800,
+    "fee": 0,
+    "issue": "",
+    "plan": {
+      "budget": {
+        "seekMonths": 518,
+        "retreatMonths": 518,
+        "retreat": 4053,
+        "seek": 4072
+      },
+      "retreatPrice": 4480,
+      "seekPrice": 4480,
+      "retreat": 4240,
+      "seek": 4258,
+      "retreatArray": 3122,
+      "seekArray": 3607
+    }
+  },
+  {
+    "book": "breath",
+    "hire": false,
+    "month": 5367,
+    "stones": 1164055,
+    "cost": 1800,
+    "fee": 0,
+    "issue": "",
+    "plan": {
+      "budget": {
+        "seekMonths": 454,
+        "retreatMonths": 454,
+        "retreat": 4434,
+        "seek": 4159
+      },
+      "retreatPrice": 2560,
+      "seekPrice": 2560,
+      "retreat": 4588,
+      "seek": 4313,
+      "retreatArray": 3431,
+      "seekArray": 3674
+    }
+  },
+  {
+    "book": "breath",
+    "hire": true,
+    "month": 5367,
+    "stones": 1164055,
+    "cost": 900,
+    "fee": 1152000,
+    "issue": "",
+    "plan": {
+      "budget": {
+        "seekMonths": 4,
+        "retreatMonths": 454,
+        "retreat": 4434,
+        "seek": 4524
+      },
+      "retreatPrice": 2560,
+      "seekPrice": 2560,
+      "retreat": 4588,
+      "seek": 4526,
+      "retreatArray": 3431,
+      "seekArray": 3602
+    }
+  }
+]

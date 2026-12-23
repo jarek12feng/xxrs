@@ -11,6 +11,7 @@ vi.mock("../src/save", () => ({ load: vi.fn(), save: vi.fn() }));
 let app: VueApp;
 const flush = async () => {
   for (let i = 0; i < 12; i++) await nextTick();
+  await vi.dynamicImportSettled();
 };
 async function click(label: string) {
   const button = [...document.querySelectorAll("button")].find((element) =>
