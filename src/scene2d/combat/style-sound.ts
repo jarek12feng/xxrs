@@ -1,17 +1,19 @@
 import { inject, onBeforeUnmount, watch, type InjectionKey, type Ref } from "vue";
-import type { ArtContext, CombatArt, Move } from "../../combat";
+import type { ArtContext, CombatArt } from "../../combat";
 import type { CombatBeat } from "./sequence";
-import type { styleSoundCues } from "../../presentation/style-sound-cues";
+import type { SoundCue } from "../../sound-cues";
+import { instruments } from "../../presentation/artifact-sound-cues";
+import { refinedTool } from "../../sect-return/reward";
 
 export const styleSoundKey: InjectionKey<{
-  play: (cue: Move | keyof typeof styleSoundCues) => void;
+  play: (cue: SoundCue) => void;
   stop: () => void;
 }> = Symbol("styleSound");
 
 // Only the field's committed phases own these sounds. No second clock on fast-forward.
 export function useStyleSound(
   beat: Ref<CombatBeat | null>, art: () => CombatArt | undefined,
-  contact: () => ArtContext["swordPursuit"], spring: Ref<boolean>,
+  contact: () => ArtContext["swordPursuit"], spring: Ref<boolean>, practice?: () => boolean,
 ) {
   const audio = inject(styleSoundKey, null);
   if (!audio) return;
@@ -26,6 +28,20 @@ export function useStyleSound(
     const { phase, enemyLost } = current;
     const move = art();
     if (phase === "approach") stop();
+    // Local trials have no persisted action to produce the usual command sound.
+    if (phase === "approach" && practice?.() && move !== "qiWave" && move !== "swordRush") {
+      const { effect, technique } = current.snapshot;
+      const tool = refinedTool(technique);
+      if ((move === "sealAnchor" && tool === "tideSeal") || (move === "pearlReflect" && tool === "spiritPearl")) return;
+      const cue = move === "springBind" ? "vine-return"
+        : move === "pearlReflect" ? current.incomingTell === "discern" ? "pearl-reflect" : "pearl-ward"
+        : move && instruments[move];
+      if (cue) audio.play(cue);
+      else if (effect === "strike" || effect === "guard" || effect === "discern") audio.play(effect);
+      else return;
+      playing = true;
+      return;
+    }
     if (move === "swordRush" && phase === "strike") audio.play("blade-pass");
     else if (move === "qiWave" && phase === "approach") audio.play("breath-draw");
     else if (phase === "impact" && spring.value) audio.play("spring-return");

@@ -34,7 +34,7 @@ export interface ActionContext {
   interrupted?: string;
   /** prepared preserves the existing foundation clamp and healing rules. */
   rules?: "standard" | "prepared";
-  imprint?: {name:string; damage:number; block:number;tool?:string|null};
+  imprint?: { name: string; damage: number; block: number; tool?: string | null; reflectEvery?: number };
   adjustments?: readonly CombatAdjustment[];
   arrayDiscernBonus?: number;
 }
@@ -161,10 +161,16 @@ export function previewAction({
   // Add after art multipliers. Retain realm suppression and the normal counter floor.
   // Earned arts follow the player technique, so a multiplier cannot amplify them.
   if (imprint && correct) {
-    damage += imprint.damage;
-    const saved = Math.min(imprint.block, Math.max(0,incoming - (rules==="prepared" ? 0 : 1)));
+    const floor = rules === "prepared" ? 0 : 1;
+    const saved = Math.min(imprint.block, Math.max(0, incoming - floor));
+    // Reflect only unused protection at this step, never healing or later hazards.
+    const reflected = imprint.reflectEvery
+      ? Math.floor((imprint.block - saved) / imprint.reflectEvery)
+      : 0;
     incoming -= saved;
-    note += (imprint.tool?"法宝·":"功诀·") + imprint.name + "，伤害 +" + imprint.damage + (saved ? "、承伤 −" + saved : "") + "。";
+    damage += imprint.damage + reflected;
+    note += (imprint.tool ? "法宝·" : "功诀·") + imprint.name + "，伤害 +" + imprint.damage +
+      (saved ? "、承伤 −" + saved : "") + (reflected ? "、反震伤害 +" + reflected : "") + "。";
   }
   const bonus = activeArt && correct ? profile.artBonus : undefined;
   const baseDamage = damage;

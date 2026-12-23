@@ -1,3 +1,4 @@
+import { earnedName } from "../techniques/earned";
 import type { State } from "../world";
 import {
   executeBattleAction,
@@ -45,20 +46,23 @@ export function swordExchange(
       move,
       adjustments,
       effect: context.previous,
+      fixedRewardPrevious: d.previous,
       useHerbs: !!art,
       art: art ? { id: art, context } : undefined,
     }),
   );
   if (!round) return null;
+  const imprint = earnedName(round.exchange.note);
   const name = art && gameArts(context).find((a) => a.id === art)?.name;
   return {
     ...round,
     battle: { ...round.battle, previous: move },
-    technique: name
+    imprint,
+    technique: (imprint ? "「" + imprint + "」" : "") + (name
       ? name +
         (round.herbs ? "，耗草 " + round.herbs : "") +
         (round.healing ? "，回气 " + round.healing : "") +
         "。"
-      : "",
+      : ""),
   };
 }

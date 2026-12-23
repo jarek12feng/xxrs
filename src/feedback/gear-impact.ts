@@ -1,3 +1,4 @@
+import { vaultPrize } from "../sect-return/reward";
 import { isChainArt, ascendants, combatArts, knownCombatArts, rareRelics, type CombatArt, type TurnExchange } from "../combat";
 import { gameArtContext } from "../combat/game";
 import type { State } from "../world";
@@ -7,6 +8,7 @@ export interface GearImpact {
   names: string[];
   pact?: string;
   total: TurnExchange;
+  reforge?: { name: string; delta: TurnExchange };
   high?: { name: string; delta: TurnExchange };
   bond?: { name: string; delta: TurnExchange };
 }
@@ -59,7 +61,20 @@ export function gearImpact(
     const plain = resolve({ ...before, treasures: { ...before.treasures, ascendant: undefined } }, false);
     if (plain) high = { name: ascendants[active].name, delta: add(high?.delta, actual, plain) };
   }
-  return { names, high, pact: id ? rareRelics[id].name : undefined, total: add(previous?.total, actual, control), bond };
+  // Compare only the confirmed proc, keeping both original artifacts and the same move.
+  let reforge = previous?.reforge;
+  const exchange = "exchange" in actual ? actual.exchange : actual;
+  const note = exchange && typeof exchange === "object" && "note" in exchange ? exchange.note : undefined;
+  if (typeof note === "string" && note.includes("法宝·") && before.proofChronicle) {
+    const prize = vaultPrize(before);
+    if (prize?.tool && note.includes("法宝·" + prize.name)) {
+      const chronicle = before.proofChronicle;
+      const entries = chronicle.entries.filter(e => e.fact !== "vaultSeal" && e.fact !== "vaultPearl");
+      const plain = resolve({ ...before, proofChronicle: { ...chronicle, entries } }, false);
+      if (plain) reforge = { name: prize.name, delta: add(undefined, actual, plain) };
+    }
+  }
+  return { names, high, reforge, pact: id ? rareRelics[id].name : undefined, total: add(previous?.total, actual, control), bond };
 }
 
 export function impactText(d: TurnExchange) {

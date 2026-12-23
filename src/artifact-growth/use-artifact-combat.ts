@@ -1,3 +1,4 @@
+import { earnedName } from "../techniques/earned";
 import { computed, ref, shallowRef, watch } from "vue";
 import type { State } from "../world";
 import type { Move, CombatArt } from "../combat";
@@ -18,6 +19,7 @@ function snapshot(game: State): CombatSnapshot | null {
     playerMax: duel.maxHp, tell: foe.pattern[duel.turn % foe.pattern.length],
     enemyMax: duel.maxEnemy ?? foe.hp, enemyName: foe.name,
     enemyImage: characterArt("golem"), effect: duel.effect,
+    technique: duel.turn ? earnedName(game.itemGrowth.golden.last) : undefined,
   };
 }
 
@@ -50,7 +52,7 @@ export function useArtifactCombat(game: () => State) {
       retained.value = last;
       if (!move || !last) return;
       if (round && round.outcome !== "ongoing") {
-        const ending = { ...last, effect: move, turn: round.battle.turn, player: round.battle.hp, enemy: round.battle.enemy };
+        const ending = { ...last, technique: earnedName(round.exchange.note), effect: move, turn: round.battle.turn, player: round.battle.hp, enemy: round.battle.enemy };
         retained.value = ending;
         const durationMs = combatExchangeDuration(ending, before.realm, cast.value);
         const speed = tempo.rate.value;

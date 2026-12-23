@@ -1,3 +1,4 @@
+import { earnedName } from "../techniques/earned";
 import {
   activeForm,
   ascendants,
@@ -24,6 +25,7 @@ export function start(f: Focus, rehearse = false) {
     herbs: 3,
     outcome: "ongoing" as "ongoing" | "win" | "loss",
     art: undefined as CombatArt | undefined,
+    technique: undefined as string | undefined,
     previous: "none" as string,
     damage: 0,
     incoming: 0,
@@ -84,7 +86,7 @@ function fight(s: State, d: Duel, side: Side, move: Move, art?: CombatArt): Side
   );
   if (!result) return side;
   const { battle, outcome, damage, incoming, healing, remainingHerbs: herbs } = result;
-  return { battle, outcome, damage, incoming, healing, herbs, art: usable, previous: move };
+  return { battle, outcome, damage, incoming, healing, herbs, art: usable, technique: earnedName(result.exchange.note), previous: move };
 }
 
 // Carry each side's own losses, herbs and last move. Never revive a defeated control to count later hits.
@@ -105,7 +107,7 @@ export function strike(f: Focus, d: Duel, id: Choice): Duel {
     performed,
     player,
     control: fight(f.without, d, d.control, move, art),
-    action: choice.name + reaction,
+    action: choice.name + reaction + (player.technique ? " · " + player.technique : ""),
   };
 }
 

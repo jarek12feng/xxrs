@@ -27,6 +27,9 @@ const key = ref<Ascendant>("jade"),
   discovery = ref(false);
 const run = shallowRef<Trial>(),
   report = shallowRef<GearImpact>();
+const winding = ref(false);
+const prior = shallowRef<Trial>();
+const shown = computed(() => winding.value && prior.value ? prior.value : run.value);
 const path: Stroke[] = [];
 const owned = computed(() => props.game.treasures.ascendant?.won.includes(key.value));
 const active = computed(() => props.game.treasures.ascendant?.active);
@@ -49,16 +52,18 @@ const comparison = computed(() => {
 const arts = computed(() => (run.value && run.value.outcome === "ongoing" ? trialArts(props.game, run.value) : []));
 const opponent = computed(() => run.value && incoming(run.value));
 const route = computed(() => (key.value === "jade" ? "反击或辨影后转守" : "守势或辨影后转攻"));
-usePracticeScore(() =>
-  visible.value && run.value?.outcome === "ongoing"
-    ? {
-        battle: run.value.battle,
-        danger: run.value.surge || run.value.battle.enemy < run.value.battle.maxEnemy! / 2,
-      }
-    : undefined,
-);
+usePracticeScore(() => {
+  if (!visible.value || !run.value) return;
+  // The last hit keeps its existing score until recovery or skip.
+  const scene = run.value.outcome === "ongoing" ? shown.value : playing.value ? prior.value : undefined;
+  if (!scene) return;
+  const { battle, surge } = scene;
+  return { battle, danger: surge || battle.enemy < battle.maxEnemy! / 2 };
+});
 
 function inspect(id: Ascendant) {
+  prior.value = undefined;
+  winding.value = false;
   run.value = undefined;
   report.value = undefined;
   discovery.value = false;
@@ -101,6 +106,7 @@ function hit(id: Stroke) {
     (s, basic) => trialTurn(s, before, basic && next.art ? combatArts[next.art].move : id)?.exchange,
     report.value,
   );
+  prior.value = before;
   path.push(id);
   run.value = next;
 }
@@ -176,7 +182,7 @@ async function send(action: AscendantAction) {
           </article>
         </template>
         <template v-else>
-          <CombatField
+          <CombatField practice-sound
             :hero="heroArt(game)"
             :hero-name="game.name"
             :realm="game.realm"
@@ -197,27 +203,31 @@ async function send(action: AscendantAction) {
               enemyImage: '/art/' + shrine.enemy + '.webp',
               tell: opponent,
               effect: run.previous,
+              technique: run.technique,
             }"
             @playing="playing = $event"
+            @winding="winding = $event"
           />
-          <header>
+          <header v-if="shown">
             <div>
-              {{ game.name }}　{{ run.battle.hp }} / {{ run.battle.maxHp
-              }}<meter :value="run.battle.hp" :max="run.battle.maxHp" />
+              {{ game.name }}　{{ shown.battle.hp }} / {{ run.battle.maxHp
+              }}<meter :value="shown.battle.hp" :max="run.battle.maxHp" />
             </div>
             <strong
               >{{ shrine.site
-              }}<small>{{ run.surge ? "余下封纹 " + run.seals : relic.tier + " · 认主" }}</small></strong
+              }}<small>{{ run.surge ? "余下封纹 " + shown.seals : relic.tier + " · 认主" }}</small></strong
             >
             <div>
-              {{ shrine.foe }}　{{ run.battle.enemy }} / {{ run.battle.maxEnemy
-              }}<meter :value="run.battle.enemy" :max="run.battle.maxEnemy" />
+              {{ shrine.foe }}　{{ shown.battle.enemy }} / {{ run.battle.maxEnemy
+              }}<meter :value="shown.battle.enemy" :max="run.battle.maxEnemy" />
             </div>
           </header>
           <div class="round">
-            <strong v-if="run.line">{{ run.line }}</strong>
+            <strong v-if="winding">{{ run.art ? combatArts[run.art].name : run.previous !== 'none' ? moves[run.previous] : '' }}{{ run.technique ? ' · ' + run.technique : '' }}</strong>
+            <strong v-else-if="run.line">{{ run.line }}</strong>
             <template v-if="run.outcome === 'ongoing' && opponent">
-              <p>
+              <p v-if="winding && prior">第 {{ run.battle.turn }} / {{ run.limit }} 合　{{ shrine[incoming(prior)] }}</p>
+              <p v-else>
                 第 {{ run.battle.turn + 1 }} / {{ run.limit }} 合　{{ shrine[opponent] }}　<small
                   >阵中余草 {{ run.herbs }}</small
                 >
@@ -241,7 +251,7 @@ async function send(action: AscendantAction) {
                 </button>
               </div>
             </template>
-            <template v-else>
+            <template v-else-if="!winding">
               <p v-if="run.outcome === 'loss'">
                 {{ run.battle.hp ? "阵门已合。" : "气势已尽。"
                 }}{{

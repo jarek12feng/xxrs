@@ -1,3 +1,7 @@
+import { loadoutComparison } from "../src/feedback/loadout-preview";
+import { gearImpact } from "../src/feedback/gear-impact";
+import { swordExchange } from "../src/nascent-journey/sword-exchange";
+import { enterTrial, trialTurn } from "../src/ascendant-trial/duel";
 import { expect, it } from "vitest";
 import {
   createGame,
@@ -227,4 +231,78 @@ it("温蘅遇害后重新受职由掌药人交付，不让故人重现", () => {
   expect(appointed.recognition.last).toContain("掌药人");
   expect(appointed.recognition.last).not.toContain("温蘅");
   expect(validState(appointed)).toBe(true);
+});
+
+it.each([1, 13000])("秘藏重炼只在换招破势时生效，切磋与灵宝阵各按本场单位结算 %i", (seed) => {
+  const s = cache({ ...judge, seed }, "artifact");
+  const prize = vaultPrize(s)!;
+  const off = dispatch(s, {
+    type: "treasure",
+    action: { kind: "withdraw", item: prize.tool! },
+    id: "withdraw-test",
+  });
+  expect(off).not.toBe(s);
+  expect(loadoutComparison(s, { kind: "withdraw", id: prize.tool! }).reforge).toContain("随宝收回");
+  expect(loadoutComparison(off, { kind: "deploy", id: prize.tool! }).reforge).toContain("随宝出战");
+  const duel = (g: State, previous: Move, move: Move = "guard") =>
+    swordExchange(g, { ...startBattle(readiness(g, 1).hp, 400), turn: 1, previous },
+      { hp: 400, attack: 90, pattern: ["guard"] }, move)!;
+  const plain = duel(judge, "discern");
+  const boosted = duel(s, "discern");
+  expect(boosted.imprint).toBe(prize.name);
+  expect(boosted.technique).toContain(prize.name);
+  expect(boosted.damage - plain.damage).toBe(prize.damage);
+  expect(plain.incoming - boosted.incoming).toBe(prize.block);
+  expect(duel(off, "discern").imprint).toBeUndefined();
+  expect(duel(s, "guard").imprint).toBeUndefined();
+  expect(duel(s, "discern", "strike").imprint).toBeUndefined();
+  for (const item of ["jade", "sky"] as const) {
+    const play = (g: State) => trialTurn(g, trialTurn(g, enterTrial(g, item), "discern")!, "guard")!;
+    const prior = trialTurn(s, enterTrial(s, item), "discern")!;
+    const report = gearImpact(s, play(s).exchange!, undefined, g => trialTurn(g, prior, "guard")?.exchange);
+    expect(report?.reforge?.name).toBe(prize.name);
+    const prevented = (play(judge).exchange!.incoming - play(s).exchange!.incoming) / 1000;
+    const reflected = "reflectEvery" in prize ? Math.floor((prize.block - prevented) / prize.reflectEvery) : 0;
+    const extra = (prize.damage + reflected) * 1000;
+    expect(report?.reforge?.delta.damage).toBe(extra);
+    expect(report?.reforge?.delta.incoming).toBe(play(s).exchange!.incoming - play(judge).exchange!.incoming);
+    expect(play(s).technique).toBe(prize.name);
+    expect(play(s).line).toContain(prize.name);
+    expect(play(off).line).not.toContain(prize.name);
+    expect(play(judge).battle.enemy - play(s).battle.enemy).toBe(extra);
+  }
+});
+
+it("回照只反震未用护力，镇潮印主动守势不重复演算重炼加成", () => {
+  const pearl = cache({ ...judge, seed: 13000 }, "artifact");
+  const seal = cache({ ...judge, seed: 1 }, "artifact");
+  const cast = (g: State, attack: number) =>
+    swordExchange(g, { ...startBattle(readiness(g, 1).hp, 400), turn: 1, previous: "discern" },
+      { hp: 400, attack, pattern: ["guard"] }, "guard", "sealAnchor")!;
+  const results = new Set<number>();
+  for (let attack = 36; attack <= 92; attack++) {
+    const base = cast(judge, attack);
+    const reflected = cast(pearl, attack);
+    const saved = base.incoming - reflected.incoming;
+    const extra = reflected.damage - base.damage;
+    results.add(extra);
+    expect(saved).toBeGreaterThanOrEqual(0);
+    expect(saved).toBeLessThanOrEqual(6);
+    expect(extra).toBe(4 + Math.floor((6 - saved) / 2));
+    expect(reflected.incoming).toBeGreaterThanOrEqual(1);
+    expect(cast(seal, attack).damage - base.damage).toBe(9);
+  }
+  expect([...results].sort()).toEqual([4, 5, 6, 7]);
+});
+
+it("第二合重炼、第三合大比功诀、第四合照墨各只触发一次", () => {
+  const s = structuredClone(cache({ ...judge, seed: 1 }, "artifact"));
+  s.proofChronicle!.entries.push({ fact: "crownBlade", realm: 2, month: s.month });
+  const releases = moves.slice(0, 4).map((move, turn) => {
+    const exchange = swordExchange(s, {
+      ...startBattle(readiness(s, 1).hp, 500), turn, previous: moves[turn - 1],
+    }, { hp: 500, attack: 60, pattern: [move] }, move)!;
+    return exchange.imprint;
+  });
+  expect(releases).toEqual([undefined, "镇潮印·摧山", "惊潮剑诀", "照墨诀"]);
 });

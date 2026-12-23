@@ -1,8 +1,18 @@
 <script setup lang="ts">
-import { treasures } from "../../sect-return/reward";
-import { computed } from "vue";
+import { refinedTool, treasures } from "../../sect-return/reward";
+import { computed, inject, onBeforeUnmount, watch } from "vue";
+import { imprintSoundKey, imprintCue } from "./imprint-sound";
+import RefinedCast from "./RefinedCast.vue";
+import type { CombatPhase } from "./sequence";
 import { earnedArts } from "../../techniques/earned";
-const props = defineProps<{ name: string }>();
+const props = defineProps<{ name: string; phase: CombatPhase }>();
+const tool = computed(() => refinedTool(props.name));
+const sound = inject(imprintSoundKey, null);
+watch(() => props.phase, phase => {
+  const cue = imprintCue(props.name, phase);
+  if (cue) sound?.play(cue);
+}, { immediate: true });
+onBeforeUnmount(() => sound?.stop());
 const shape = computed(() => {
   const vault = Object.values(treasures).find((p) => p.name === props.name);
   if (vault) return vault.shape;
@@ -25,8 +35,9 @@ const shape = computed(() => {
 });
 </script>
 <template>
+  <RefinedCast v-if="tool" :tool="tool" :phase="phase" />
   <svg
-    v-if="shape"
+    v-else-if="shape && (phase === 'strike' || phase === 'impact')"
     :data-imprint="shape"
     viewBox="0 0 800 320"
     preserveAspectRatio="none"

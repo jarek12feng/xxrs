@@ -49,6 +49,7 @@ const moves = {
   discern: "answerYoungDiscern",
 } as const;
 const lastArt = ref<CombatArt>();
+const imprint = ref<string>();
 const healed = ref(0);
 const duel = computed(
   () =>
@@ -71,6 +72,7 @@ const key = computed(() =>
 );
 const battle = computed(() => ({
   id: key.value,
+  technique: imprint.value,
   turn: duel.value.turn,
   player: duel.value.hp,
   playerMax: readiness(props.game, 1).hp,
@@ -114,6 +116,7 @@ function play(id: string) {
   const move = art?.move ?? id as Move;
   const exchange = forecast(move, art?.id);
   if (!exchange) return;
+  imprint.value = exchange.imprint;
   lastArt.value = art?.id;
   healed.value = exchange.healing;
   emit("act", {

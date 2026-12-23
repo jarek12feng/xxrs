@@ -34,10 +34,15 @@ export const treasures = {
     tool: "spiritPearl",
     damage: 4,
     block: 6,
+    reflectEvery: 2,
     shape: "eye",
     art: "items/spirit-lantern",
   },
 } as const;
+export function refinedTool(name?: string) {
+  if (name === treasures.vaultSeal.name) return treasures.vaultSeal.tool;
+  if (name === treasures.vaultPearl.name) return treasures.vaultPearl.tool;
+}
 export type VaultKey = keyof typeof treasures;
 export function vaultPrize(s: State) {
   const fact = s.proofChronicle?.entries.find((e) =>
@@ -49,15 +54,18 @@ export function vaultNote(s: State) {
   const p = vaultPrize(s);
   if (!p) return "";
   const on = !p.tool || s.treasures.artifacts.includes(p.tool);
+  const reflected = "reflectEvery" in p ? Math.floor(p.block / p.reflectEvery) : 0;
   return (
     p.name +
     (p.tool ? (on ? " · 法宝已出战" : " · 须派原法宝出战") : " · 自动习得") +
     "。第二合换招破势，伤害 +" +
     p.damage * 1000 +
     (p.block ? "，最多减伤 " + p.block * 1000 : "") +
-    "。三宗争地按阵中计数，增伤 " +
+    ("reflectEvery" in p ? "。每余 " + p.reflectEvery * 1000 + " 护力，反震再添 1000 伤害，至多 " + reflected * 1000 : "") +
+    "。三宗争地与问剑切磋按阵中计数，增伤 " +
     p.damage +
     (p.block ? "、减伤至多 " + p.block : "") +
+    (reflected ? "、反震至多再添 " + reflected : "") +
     "。"
   );
 }

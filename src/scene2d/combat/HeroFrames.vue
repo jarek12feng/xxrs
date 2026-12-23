@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { refinedTool } from "../../sect-return/reward";
 import LineageImpact from "./LineageImpact.vue";
 import { computed, shallowRef, watch } from "vue";
 import type { CharacterId } from "../../presentation/art";
@@ -25,7 +26,11 @@ watch(
   ([urls, beat], [previous]) => {
     if (!beat || previous !== urls) playing.value = undefined;
     if (!beat || beat.phase !== "approach" || !urls) return;
-    const form = heroForm(beat.snapshot.effect, props.art, props.loadout);
+    const tool = refinedTool(beat.snapshot.technique);
+    // Preserve an explicit manual's gesture. A thrown tool needs free hands.
+    const gesture = tool === "tideSeal" ? "breath" : tool === "spiritPearl" ? "spring" : undefined;
+    const form = (props.art && heroForm(beat.snapshot.effect, props.art, props.loadout)) ??
+      gesture ?? heroForm(beat.snapshot.effect, props.art, props.loadout);
     playing.value =
       form && ready.value.has(urls[form])
         ? { form, src: urls[form] }
@@ -49,6 +54,7 @@ watch(
     aria-hidden="true"
     class="hero-frames"
     :data-hero-form="playing.form"
+    :data-refined-form="refinedTool(beat.snapshot.technique)"
     :data-beat="beat.phase"
     :style="{ '--hero-beat': beat.phaseMs + 'ms' }"
   >
@@ -94,7 +100,11 @@ watch(
   .hero-frames[data-beat="return"] > i {
     background-position: 100% 100%;
   }
-  .hero-frames[data-hero-form="spring"][data-beat="impact"]::after {
+  .hero-frames[data-refined-form][data-beat="strike"] > i {
+    animation:none;
+    background-position:100% 0;
+  }
+  .hero-frames:not([data-refined-form])[data-hero-form="spring"][data-beat="impact"]::after {
     content: "";
     position: absolute;
     left: 87%;
