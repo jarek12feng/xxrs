@@ -3,6 +3,7 @@ import { createApp, h, nextTick, shallowRef } from "vue";
 import { expect, it } from "vitest";
 import { createGame, dispatch, migrateSave, type State } from "../src/core";
 import { acquaintances } from "../src/timeline/people";
+import { retreatNews } from "../src/timeline/retreat-years";
 import PeopleLedger from "../src/timeline/PeopleLedger.vue";
 import { firstRosterEnds } from "../src/timeline/first-roster";
 import { companionPresent } from "../src/friend-journey/presence";
@@ -152,4 +153,28 @@ it("实走断桥失约后可查裴逐风留下的船样，巩砚交旗不会重�
   const late = until(s, s.month + 30);
   expect(row(late, "裴逐风")?.trace).toContain("迟了一步");
   expect(row({ ...late, month: 900 }, "巩砚")?.status).toContain("旗杆");
+});
+
+it("出关看近讯，名录先翻到来信人，郁家的线索随无名渡交班而变", async () => {
+  const s = at(41 * 12);
+  s.proofChronicle = { entries: [{ fact: "pouch", month: 1, realm: 0 }] };
+  expect(retreatNews(s, 1)).toContainEqual({ person: "阿禾", text: expect.stringContaining("父亲已故") });
+  s.realm = 1;
+  s.adventure.road.met = true;
+  s.foundationJourney.sister = "promised";
+  s.foundationJourney.ferry = 4;
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(PeopleLedger, { game: s, recent: ["郁青"] }) });
+  app.mount(host);
+  try {
+    const panel = host.querySelector("details")!;
+    panel.open = true;
+    panel.dispatchEvent(new Event("toggle"));
+    await nextTick();
+    expect(host.querySelector("article")?.textContent).toContain("无名渡侧院");
+    expect(host.querySelector("[aria-pressed=true]")?.textContent).toContain("郁青");
+    expect(row({ ...s, month: 120 * 12 }, "郁青")?.trace).toContain("守案药师");
+  } finally {
+    app.unmount();
+  }
 });

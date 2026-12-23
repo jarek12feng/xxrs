@@ -43,8 +43,8 @@ export const placePoints: Record<JourneyPlace, JourneyPoint[]> = {
   gate: [
     point("back-chart","天门背星图",63,39,55,82,["steerMirror","steerGlare","repairFull","seeTravelerReturn"]),
     point("gate-winch","承闸铜盘",83,70,75,84,["halfOpen","brakeGate","shearCog","endowWatch"]),
-    point("gate-skiff","回汊里的尺艇",71,58,65,83,["hookRidgeSkiff","throwRidgeCrest","liftRidgePilot","readSkiffDial"]),
-    point("gate-boat","门下勘测舟",54,58,48,84,["haulGateBoat","twinSounding"]),
+    point("gate-skiff","回汊里的尺艇",71,58,65,83,["hookRidgeSkiff","throwRidgeCrest","saveDial","saveHull","liftRidgePilot","readSkiffDial","bringBackFloat"]),
+    point("gate-boat","门下勘测舟",54,58,57,84,["haulGateBoat","twinSounding"]),
     point("gate-bank","岸脚悬灯",77,44,62,83,["shieldGateBank","rootCradle"]),
     point("gate-archive","守闸旧录",33,73,37,86,["readGateArchive"]),
     point("gate-vein","三水分汊处",37,59,52,83,["blameDarkBank","blameOpenGate","traceSideVein"]),

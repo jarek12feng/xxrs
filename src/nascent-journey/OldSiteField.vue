@@ -35,6 +35,12 @@ const insight=computed(()=>{
   return lessons[q.form];
 });
 const beyond = computed(() => atReflection(j.value, props.site));
+const fieldGoal = computed(() => {
+  if (pupil.value) return pupil.value.text;
+  if (beyond.value && !j.value.oldSites?.lessons?.last && j.value.growth.cultivation >= 2400)
+    return "两岸的水痕已合在一处。归一时分念尽收，如今水中只余钟声，已不能续招。";
+  return rememberedLesson(j.value, props.site) || data.value.opening;
+});
 const echoHint=computed(()=>{
   const offer=lesson.value;
   if(offer?.site!=="ruler"||!offer.ready||!offer.form)return "";
@@ -103,7 +109,7 @@ const reading=computed(()=>{
  if(selection.value==="old-object"&&r.inspect)return d.inspection[r.side];
  if(selection.value==="old-reference"&&r.measure)return d.measurement[r.side];
  if(selection.value==="old-trial"&&pupil.value)return pupil.value.text;
- if(selection.value==="old-trial"&&r.proved)return rememberedLesson(j.value,props.site)||d.proved;
+ if(selection.value==="old-trial"&&r.proved)return beyond.value && j.value.growth.cultivation >= 2400 ? fieldGoal.value : rememberedLesson(j.value,props.site)||d.proved;
  return d.opening;
 });
 function select(id:string) {
@@ -121,7 +127,7 @@ function perform(a:NascentJourneyAction["kind"]){
 }
 </script>
 <template>
- <NarrativeStage ref="stage" class="old-site-field" :stage-key="'old-'+site" :image="data.image" :title="data.name" :body="data.opening" :goal="receipt ? '' : rememberedLesson(j,site) || data.opening" :hotspots="points" :active="selection" compact-inspector @select="select" @close="selection='';actor.cancel()">
+ <NarrativeStage ref="stage" class="old-site-field" :stage-key="'old-'+site" :image="data.image" :title="data.name" :body="fieldGoal" :goal="receipt ? '' : fieldGoal" :hotspots="points" :active="selection" compact-inspector @select="select" @close="selection='';actor.cancel()">
   <template v-if="shedLeft" #prop-old-object>
     <span class="prop-art drying-line" aria-hidden="true"><i/><i/><i/></span>
   </template>
@@ -158,7 +164,7 @@ function perform(a:NascentJourneyAction["kind"]){
     {{echoHint}} {{tideHint(game)}} 可先收念回古渡，钟声还在。
   </p>
   <div v-if="rows.some(r=>isLessonMove(r.kind))" class="trial-response">
-    <template v-if="j.growth.cultivation===2399">归一收念前仍能悟一招。{{j.people?.tide ? "" : tideHint(game)}}{{echoHint}}</template>
+    <template v-if="j.growth.cultivation===2399">婴元已满，钟声只容一悟。归一收念前仍能悟一招。{{j.people?.tide ? "" : tideHint(game)}}{{echoHint}}</template>
     <template v-else-if="site==='ruler'"><template v-if="j.people?.tide">旧尺的拓痕浮上水面。</template><template v-else>{{tideHint(game)}}</template>{{echoHint}} <template v-if="insight || j.people?.tide">钟声只容一悟。劫云破两重收功，最多另得 {{ferryInsight}} 婴元。</template><template v-else>此刻收念，便不再有参悟本门功法的机会。</template></template>
     <template v-else-if="pupil">若照此改练，劫云中的本门招式也会随之改变。也可保留原式，径往古渡。</template>
     <template v-else-if="j.growth.cultivation===1799">婴元已满。还可传艺，一年后再来看后辈如何用它。</template>

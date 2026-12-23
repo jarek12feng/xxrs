@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { State } from "../world";
+import { ferrySkill } from "./encounter";
 import { opening, refreshedAt } from "./rules";
 defineEmits<{ inspect: [] }>();
 const props = defineProps<{ game: State; busy: boolean; room?: boolean }>();
+const skill = computed(() => ferrySkill(props.game));
 const sign = computed(() => opening(props.game));
 </script>
 <template>
@@ -18,7 +20,7 @@ const sign = computed(() => opening(props.game));
     <span
       >{{ sign.retry ? "再探" : "异象" }} · {{ sign.ground.name
       }}<span class="risk">{{
-        game.injury ? "调养至无伤再入" : sign.ground.sign + " · 败退会受伤"
+        game.injury ? "调养至无伤再入" : (skill ? "试招 · " + skill.name : sign.ground.sign) + " · 败退会受伤"
       }}</span></span
     >
   </button>

@@ -17,7 +17,12 @@ export function halfGateLetters(j: NascentJourney) {
   const letters: {id: string; sender: string; title: string; body: string}[] = [];
   if (j.gate.response !== "none" && j.gate.ridgeSkiff !== "drifting") {
     const [sender,title,body] = witnessLetters[j.gate.response];
-    letters.push({id:"nascent:gate-witness", sender,title,body});
+    const rescued = j.gate.ridgeSkiff;
+    const note = rescued==="hull" && j.gate.response==="bank" ? "掌尺棚的空艇能走浅汊。浮标落水那一刻，我留了两张更签，一并送到古渡灯房了。"
+      : j.gate.response==="boat" && j.oldSites?.needle ? "你把测针护住了。我也留了一份船底的泥印，交给下一班学量水的孩子。"
+      : j.gate.witness==="shearCog" ? "断齿撑住了石叶。旧档末行的字都还在，我已照样抄了，给下一班留着。"
+      : body;
+    letters.push({id:"nascent:gate-witness", sender,title: note===body ? title : "当班人留了副本",body:note});
   }
   if (j.works.complete && j.works.plan !== "none") {
     const [sender,title,body] = fieldLetters[j.works.plan];

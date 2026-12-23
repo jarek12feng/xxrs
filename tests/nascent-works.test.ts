@@ -59,7 +59,9 @@ it("按项目只付一期，正常档共闸早发一舟可付一月恢复且不�
   expect(s.stones).toBe(10449);
 });
 it("断点必须按实测的失水次序续接，错调保住现有原型", () => {
-  const ready = go(afterSurvey(),"planLamp","surveyWorks","fundWorks","buildWorks");
+  const paid = go(afterSurvey(),"planLamp","surveyWorks","fundWorks");
+  expect(nascentJourneyView(paid).actions.some(a => a.label === "赴梨园试接细脉灯")).toBe(false);
+  const ready = go(paid,"buildWorks");
   expect(nascentJourneyView(ready).actions.find(action => action.kind === "visitOrchard")).toMatchObject({
     label: "赴梨园试接细脉灯", months: 2,
   });

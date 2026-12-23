@@ -15,7 +15,9 @@ const purpose: Record<WorksPlan,string> = {
 export function worksGoal(j: NascentJourney) {
   const w = j.works;
   if (!j.gate.solved) return "";
-  if (w.complete) return "样图已试过。回静室将婴元修至1799，便可循图稳住归一的第一缕真息。";
+  if (w.complete) return j.growth.cultivation === 1799
+    ? "样图已试过。回古渡静室，在蒲团上合脉收功。"
+    : "样图已试过。回静室将婴元修至1799，便可循图稳住归一的第一缕真息。";
   if (w.plan === "none") return "古渡试航石埠压着三张样图。舟师交叠双手，向你一揖。「前辈，您若有朝一日过了天门，这阵还能撑多久？」";
   const t = worksTerms(w.plan);
   if (!w.paid) return `照《${t.name}》试做一回，首期尚需阵材折合 ${money(materialsDue(t.cost,w))} 下品，动工需 ${t.months} 个月。`;

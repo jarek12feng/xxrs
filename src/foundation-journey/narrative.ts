@@ -53,6 +53,14 @@ export const sideTrialResult = {
   snow: "你稳住主门，雪潮仍将闸杆压弯；转到西门，缺了阵石的留引却能借绳槽接起。韩肃另发的封门令截断了这条退路。季衡试着拉住绳头，手背青筋绷起：“当夜若有人在这里……”温蘅将原诊页展平，一行行读出未归者的名字，他没有把话说完。",
 };
 
+export function kinLead(s: State) {
+  const q = s.foundationJourney;
+  if (s.realm !== 1 || q.sister !== "promised" || q.ferry < 2) return "";
+  return yuArchive(s)
+    ? "无名渡的守案药师翻出两封郁家旧信。一封在尺袋里，一封从侧院来。"
+    : "无名渡侧院又响起捣药声。渡边的郁青把那张讣帖折了又展开。";
+}
+
 export function sisterNote(s: State): string {
   if(yuArchive(s))return s.foundationJourney.sister==="reunited"?"郁家旧信与药案俱在。讣帖上写的死讯是假的。":s.foundationJourney.sister==="none"?"":"郁青留下的讣帖，可去无名渡侧院核实。";
   if (s.foundationJourney.sister === "reunited")

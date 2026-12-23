@@ -22,7 +22,7 @@ import {
   lessonOptions,
   scaleAt,
 } from "../src/nascent-journey/field-lessons";
-import { lessonLead, returnTrails } from "../src/nascent-journey/lesson-lead";
+import { farewellLead, lessonLead, returnTrails, unfinishedTrail } from "../src/nascent-journey/lesson-lead";
 import { currentPractice } from "../src/progression/field-practice";
 import { fieldReturn } from "../src/presentation/field-return";
 import { retreatPlan } from "../src/retreat";
@@ -423,7 +423,10 @@ function checkInheritance(
     ["applyLesson", 0],
     ["listenTide", 0],
   ]);
+  expect(farewellLead(cap)?.detail).toContain("陆家的半招");
+  expect(farewellLead(cap)?.detail).toContain(pupilAt(cap)!.skill.name);
   const late = walk(cap, "listenTide");
+  expect(farewellLead(late)).toBeUndefined();
   expect([level(late), late.month, late.seed, late.stones]).toEqual([
     2399,
     cap.month,
@@ -433,6 +436,33 @@ function checkInheritance(
   expect(ferrySkill(migrateSave(late))?.move).toBe(knife ? "strike" : "guard");
   expect(lessonOptions(late)).toEqual([]);
   const student = walk(quay, "applyLesson");
+  if (form === "spring") {
+    const room = walk(student, "returnHome");
+    expect(ferrySkill(room)?.name).toBe("听霜辨芽");
+    const wave = (r: NonNullable<ReturnType<typeof replay>>) =>
+      choices(room, r).find(a => a.id === "qiWave");
+    let checked = false;
+    for (let seed = 1; seed <= 60; seed++) {
+      const start = replay(room, 3, seed, [], room.herbs)!;
+      if (tell(start) !== "discern") continue;
+      expect(wave(start)).toBeUndefined();
+      expect(stroke(room, start, "qiWave")).toBeNull();
+      const charged = stroke(room, start, "discern")!;
+      if (charged.outcome !== "ongoing") continue;
+      expect(wave(charged)).toMatchObject({ error: "" });
+      const used = stroke(room, charged, "qiWave")!;
+      expect(used.line).toContain("余息化刃");
+      expect(used.reserve).toBeUndefined();
+      expect(wave(used)).toBeUndefined();
+      expect(replay(room, 3, seed, ["discern", "qiWave"], room.herbs)).toEqual(used);
+      const guarded = stroke(room, charged, "guard")!;
+      if (guarded.outcome !== "ongoing") continue;
+      expect(stroke(room, guarded, "qiWave")!.reserve).toBeUndefined();
+      checked = true;
+      break;
+    }
+    expect(checked).toBe(true);
+  }
   expect(ferrySkill(student)?.move).toBe(
     { blade: "guard", spring: "discern", breath: "strike" }[form],
   );
@@ -523,6 +553,7 @@ it("婴元抵达1799仍能传艺，合脉后不能补传或追领婴元", () => 
   }
   expect(level(s)).toBe(1799);
   expect(lessonLead(s)?.timing).toContain("仍可传艺");
+  expect(farewellLead(s)).toMatchObject({ action: "prepareUnity", leg: "visitSwordyard" });
   const yard = prove(send(s, journey("visitSwordyard")), "lamp");
   expect(lessonOptions(yard).map((q) => [q.kind, q.gain])).toEqual([
     ["teachLesson", 0],
@@ -536,6 +567,8 @@ it("婴元抵达1799仍能传艺，合脉后不能补传或追领婴元", () => 
   );
   expect(level(advanced)).toBe(1800);
   expect(lessonAt(advanced)).toBeUndefined();
+  expect(unfinishedTrail(advanced)?.reading).toContain("1950");
+  expect(farewellLead(advanced)).toBeUndefined();
   const soon = send(advanced, { type: "advance", activity: "work", months: 9 });
   expect(returnTrails(soon)[0].sign).toBe("阿砚的木剑");
   expect(returnTrails(advanced).some((r) => r.site)).toBe(false);

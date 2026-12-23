@@ -1,4 +1,6 @@
 import { recoveryReads, recoveryInsight } from "../nascent-journey/lesson-effects";
+import { isEscort } from "./tactics";
+import { cartOpening } from "../nascent-journey/cart-legacy";
 import { closerWin, validCloseCall, recall, type CloseCall } from "./close-call";
 import { hiddenCache } from "./wonders";
 import { collect } from "../treasures/rare";
@@ -286,6 +288,8 @@ export function validRift(s: State, version:number = s.version) {
     return false;
   const extra = Object.hasOwn(v, "closest") ? 1 : 0;
   if (extra && (!v.closest || !validCloseCall(v.closest, s.month, v.realm))) return false;
+  if (v.closest && isEscort(v.closest.last) &&
+      (version < 137 || v.closest.realm !== 3 || cartOpening(s) !== v.closest.last)) return false;
   if (v.realm === s.realm && !(level(s) >= v.mark)) return false;
   if (v.phase !== "active") return (v.phase === "lost" || v.phase === "taken") && Object.keys(v).length === 5 + extra;
   const marked = Object.hasOwn(v,"rules");

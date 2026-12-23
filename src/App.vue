@@ -30,7 +30,9 @@ import LineagePractice from "./presentation/LineagePractice.vue";
 import { crossroads } from "./progression/foundation-crossroads";
 import ReturnVisit from "./timeline/ReturnVisit.vue";
 import WatchReturn from "./timeline/WatchReturn.vue";
-import { retreatYears } from "./timeline/retreat-years";
+import PeopleLedger from "./timeline/PeopleLedger.vue";
+import { storyChapters } from "./scene2d/story-routing";
+import { retreatNews } from "./timeline/retreat-years";
 import TideLetter from "./presentation/TideLetter.vue";
 import LifeCard from "./life-card/LifeCard.vue";
 import FoundationCrossroads from "./presentation/FoundationCrossroads.vue";
@@ -986,7 +988,20 @@ const ui = useSession();
 const session = useGameSession(toRef(ui, 'busy'), () => {ui.running=false;}, () => {cancelCombatResult(); combatFeedback.value=null;});
 const {game, ready, loadError, notice, persist} = session;
 const departedYears = computed(()=>game.value && practiceResult.value && !ui.running
-  ? retreatYears(game.value,practiceResult.value.months) : []);
+  ? retreatNews(game.value,practiceResult.value.months) : []);
+const breakthroughChapters = computed(() => {
+  const s = game.value;
+  if (!s || !s.realm || cultivationPane.value !== "prepare") return [];
+  return storyChapters(s).filter(({ id }) =>
+    s.realm === 1 ? id === "golden" :
+    s.realm === 2 ? id === "lizhao" || id === "nascent" :
+    id === "sea" && s.outerSea.location === "ferry" && s.nascentJourney.location === "home");
+});
+function visitPreparation(id: string) {
+  if (!breakthroughChapters.value.some(route => route.id === id) || ui.busy || receiptExpanded.value) return;
+  leaveCultivation();
+  storyEntry.value = id;
+}
 const newFoundationLetter = computed(() => {
   const s = game.value, result = practiceResult.value;
   if (s?.realm !== 1 || result?.activity !== "cultivate") return;
@@ -2045,8 +2060,8 @@ onUnmounted(() => {
               <TidePause v-if="game.realm === 2" :game="game" :planned="0" :busy="ui.busy" @shore="inspectTide" />
               <RiftSign v-if="game.realm && practiceResult.activity==='cultivate'" :game="game" :busy="ui.busy" @inspect="riftScene?.show()" />
               <div v-if="departedYears.length">
-                <p v-for="line in departedYears" :key="line">{{line}}</p>
-                <button @click="openPanel('relationship')">看看故人今昔</button>
+                <p v-for="line in departedYears" :key="line.text">{{line.text}}</p>
+                <PeopleLedger :key="game.month" :game="game" :recent="departedYears.flatMap(line => line.person ? [line.person] : [])" />
               </div>
               <ReturnVisit v-if="practiceResult.activity === 'cultivate' && game.realm" :game="game" :months="practiceResult.months" :busy="ui.busy" />
               <p v-if="practiceResult.activity === 'cultivate' && !game.realm && !game.qiJourney.cultivation.middle && !game.pending">{{ breathSign(game, practiceResult.changes.find(c => c.label === '修为')?.before) }}</p>
@@ -2281,7 +2296,8 @@ onUnmounted(() => {
               <section v-if="game.realm > 0" v-show="displayedPane === 'prepare'" aria-label="当前境界筹备">
                 <button :disabled="ui.busy" @click="openPanel('gear')">准备丹药与灵器</button>
                 <button :disabled="ui.busy" @click="openPanel('skills')">研修功法</button>
-                <button :disabled="ui.busy" @click="leaveCultivation">前往{{ game.realm === 1 ? '筑基' : '外海' }}行旅</button>
+                <button v-for="route in breakthroughChapters" :key="route.id" :disabled="ui.busy" @click="visitPreparation(route.id)">{{route.label}}{{game.realm === 3 ? ' · 归山海路' : ''}}</button>
+                <button :disabled="ui.busy" @click="leaveCultivation">前往{{ game.realm === 1 ? '筑基' : game.realm === 3 ? '元婴' : '外海' }}行旅</button>
               </section>
               <p v-if="displayedPane === 'prepare' && game.realm" class="next-goal">{{ nextGoal(game) }}</p>
               <details v-if="game.result" class="last-result"><summary>最近修行经过</summary><p>{{ game.result }}</p></details>

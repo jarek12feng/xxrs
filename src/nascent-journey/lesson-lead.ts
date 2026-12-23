@@ -1,9 +1,63 @@
 import type { State } from "../world";
+import { canReachGate } from "./gate-state";
 import { tideHint } from "./tide-inheritance";
 import { pupilAt } from "./pupils";
 import { lessonAt, lessons, scaleAt } from "./field-lessons";
 import { learned, oldSiteScene } from "./old-sites";
 import { knownOrchard } from "./state";
+
+// Surface the last opportunity at the action that closes it, even when the
+// player has travelled directly from a work site without visiting home.
+export function farewellLead(s: State) {
+  const offer = lessonAt(s);
+  if (!offer?.ready || s.nascentJourney.travel || s.outerSea.location !== "ferry") return;
+  const j = s.nascentJourney;
+  if (offer.site !== "ruler") {
+    if (j.growth.cultivation !== 1799 || !offer.form) return;
+    return {
+      action: "prepareUnity", leg: offer.site === "lamp" ? "visitSwordyard" : "visitFerry",
+      label: "先去看看" + signs[offer.site],
+      detail: offer.clue + (offer.site === "shed" ? "到古渡归舟旁寻断潮山水痕。" :
+        offer.site === "pear" ? (knownOrchard(j) ? "从古渡循水路回梨园。" : "归舟船尾有封家书。") : "") +
+        "合脉收功后，将错过这次传艺。",
+    } as const;
+  }
+  if (j.growth.cultivation !== 2399) return;
+  const pupil = pupilAt(s);
+  const traces = [
+    pupil && pupil.form === offer.form ? pupil.name + (j.oldSites?.lessons?.revisedAt !== undefined ? "的「" + pupil.skill.name + "」" : "留下的招式") :
+      offer.form && learned(j, lessons[offer.form].site) ? lessons[offer.form].name : "",
+    j.people?.tide ? "陆家的半招" : "",
+  ].filter(Boolean);
+  return {
+    action: "gatherUnity", leg: "returnFerry", label: "先回古渡看天门倒影",
+    detail: "古渡捎来一张水签。钟敲了一声，水里却响了两声。" +
+      (traces.length ? traces.join("与") + "映在水里。" : "") +
+      "归一收念后便不能再悟招。此刻回去，只能悟一招，婴元不再增加。",
+  } as const;
+}
+
+// The full works can be started as soon as the prototype has been integrated.
+export function unfinishedTrail(s: State) {
+  const j = s.nascentJourney, v = j.growth.cultivation;
+  if (s.realm !== 3 || s.status !== "alive" || s.outerSea.location !== "ferry" ||
+      j.location !== "home" || j.travel || j.ending.snapshot || !j.works.complete ||
+      v < 1800 || v >= 2399 || j.fullWorks.phase === 3 ||
+      (!j.people?.tide && !j.oldSites?.lessons?.first)) return;
+  return {
+    label: j.fullWorks.revised ? "回古渡接续大阵" : "去古渡看小试底图",
+    reading: "古渡捎来一幅湿拓，钟影分成了两重。两岸能自行运转、婴元达到 " + scaleAt +
+      "，水中才会现出天门。趁婴元未满去悟招，还能增进修行。",
+  };
+}
+
+export function nightWatchLead(s: State) {
+  const j = s.nascentJourney;
+  if (s.realm !== 3 || s.status !== "alive" || j.travel || j.ending.snapshot ||
+      !canReachGate(j) || j.gate.opened || j.oldSites?.ward ||
+      !j.people?.memories?.includes("watch")) return;
+  return "剑院的值夜弟子捎来一截湿绳。「两岸试过船了。趁旧闸还没开，您能回来教我们背人过桩么？」";
+}
 
 const signs = {
   lamp: "剑院断桩",

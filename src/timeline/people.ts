@@ -1,3 +1,4 @@
+import { kinLead } from "../foundation-journey/narrative";
 import { passedSeat, gateEcho } from "./council";
 import { inkYears, verdictLife } from "./ink-years";
 import { lifeAt, luLife, lives, yuArchive, type Life } from "./cultivators";
@@ -207,7 +208,7 @@ export function acquaintances(s: State) {
       (q.sister === "reunited"
         ? "郁晚舟的来签，收在郁青的旧尺袋里。"
         : q.sister === "promised"
-          ? "托话还在，没等到姐弟重逢的回执。"
+          ? kinLead(s) || "托话还在，没等到姐弟重逢的回执。"
           : "药队的旧图上歪着一只药篓。") +
         (passed
           ? "掌尺人把那一笔描到了新尺上。"

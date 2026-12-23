@@ -1,9 +1,12 @@
+import { cartMark } from "./cart-legacy";
+import type { State } from "../world";
 import { confirmUnityPreparation } from "./growth";
 import { canReachGate, surveyComplete } from "./gate-state";
 import type { JourneyPlace, NascentJourney } from "./state";
 
 export const gateSites = {
   visitGate:["ferry"], halfOpen:["gate"], haulGateBoat:["gate"], brakeGate:["gate"], shieldGateBank:["gate"],
+  saveDial:["gate"],saveHull:["gate"],bringBackFloat:["gate"],
   hookRidgeSkiff:["gate"],throwRidgeCrest:["gate"],liftRidgePilot:["gate"],readSkiffDial:["gate"],
   readGateNear:["ferry"], readGateFar:["trialBank"], readGateArchive:["gate"],
   salvageBoatGauge:["trialBank"], rubGateCopy:["steles"], recoverLampLog:["ferry"], soundSideVein:["valley","orchard"],
@@ -29,10 +32,13 @@ const copies:Record<GateMove,[string,string]> = {
   haulGateBoat:["先撤探舟","牵船离开磨盘水，保住舟和船工。放掉手里的刻尺，近岸的测针会碎。"],
   brakeGate:["先将门轴刹住","以身顶住闸牙，留下完整的停闸刻度。骤合的石叶会遮住旧档末行，探舟搁上浅滩。"],
   shieldGateBank:["先定域护住岸民","张开小域护住岸工与灯架。失去神念照应的远岸浮标将被卷走。"],
+  saveDial:["弃艇接盘",""],
+  saveHull:["卸盘回舟",""],
+  bringBackFloat:["请学徒循回汊找浮标","空艇吃水浅，能沿石牙背后的红叶钻进窄汊。"],
   hookRidgeSkiff:["让锚爪顺桩背下沉","等小舟掠过桩侧，把双股锚索抛给掌尺人；缆头一旦吃住，须放手将锚索留给这条舟。"],
   throwRidgeCrest:["向白浪迎头投锚","抢在小舟撞到桩头以前，把锚掷向浪脊，迎流绷紧系绳。"],
   liftRidgePilot:["提学徒离舟","让他扔下铜流盘，伸手抓住你。小艇一轻，便会翻进桩外的碎石滩。"],
-  readSkiffDial:["校读救回的铜流盘","学徒按住舟梁，盘边的乌泥与盘心的红砂仍分着两层。可用它重建折针那一刻的顺序。"],
+  readSkiffDial:["校读救回的铜流盘","盘边的乌泥与盘心的红砂仍分着两层。可用它重建折针那一刻的顺序。"],
   readGateNear:["查看古渡水尺与灯芯","站在起航岸，将闸动那一刻的湿印、灯油与试航时亲签的水位并排比照。"],
   readGateFar:["踏查接舟岸的潮桩","沿原先接回空舟的岸线走到潮桩，取一处没有被浪头涂去的水位。"],
   readGateArchive:["翻开封闸旧档","古档将江面水位和地脉承压分列两栏。旧测者的落笔处压着一道根痕。"],
@@ -46,25 +52,35 @@ const copies:Record<GateMove,[string,string]> = {
   prepareUnity:["归一准备 · 合脉收功","照着试过的样图运气，稳住第一缕真息，便可接着修炼。"],
 };
 
-export function gateActionCopy(j: NascentJourney, kind:GateMove):[string,string] {
+export function gateActionCopy(s: State, kind:GateMove):[string,string] {
+  const j = s.nascentJourney;
+  if (kind === "saveDial" || kind === "saveHull")
+    return [cartMark(s)!.sign + " · " + copies[kind][0],
+      kind === "saveDial" ? "你托人，他拆盘。艇碎。" + (j.gate.response==="boat" && !j.gate.backup ? "铜盘可补折针。" : "") + "劫云起手后接辨影。"
+      : "你分水，他卸盘。盘沉。" + (j.gate.response==="bank" && !j.gate.backup ? "轻舟能追浮标。" : "") + "劫云起手后接守势。"];
   const field = gateScene(j);
   if (kind === "soundSideVein") return ["测"+field.veinName, copies[kind][1]];
   return copies[kind];
 }
 
-export function gateError(j: NascentJourney, kind:GateMove):string {
+export function gateError(s: State, kind:GateMove):string {
+  const j = s.nascentJourney;
   const g = j.gate;
   if (!canReachGate(j)) return "须亲自接回试航空舟，并在静室习得后期定域，才能承住半齿闸门。";
   if (kind === "visitGate") return "";
   if (kind === "prepareUnity") return j.growth.cultivation >= 1800 ? "你已照着样图行过气，稳住了第一缕真息。" :
     !g.solved || !j.works.complete ? "先查清当年为何封闸，再去古渡挑一张样图，亲手试一回。" :
     j.growth.cultivation !== 1799 ? "婴元须积至1799再在静室收功。" : "";
+  if (kind === "saveDial" || kind === "saveHull")
+    return g.ridgeSkiff !== "drifting" || !cartMark(s) ? "须在急流中认出郁青药车留下的旧手势。" : "";
+  if (kind === "bringBackFloat")
+    return g.ridgeSkiff !== "hull" || g.response !== "bank" || g.backup ? "须有卸过铜盘的轻舟，且远岸仍缺失标的记录。" : "";
   if (kind === "hookRidgeSkiff" || kind === "throwRidgeCrest" || kind === "liftRidgePilot") {
     if (g.ridgeSkiff !== "drifting") return "第二艘测流艇眼下没有待接的急索。";
     if (kind !== "liftRidgePilot" && j.voyage.ridgeAnchor !== "kept") return "豁齿铁锚已经留在青嶂接舟的石喉。";
     return "";
   }
-  if (kind === "readSkiffDial") return g.ridgeSkiff!=="moored" || g.response!=="boat" ? "须是折断起航岸测针后，又将载盘测流艇整条系回。" :
+  if (kind === "readSkiffDial") return (g.ridgeSkiff!=="moored" && g.ridgeSkiff!=="dial") || g.response!=="boat" ? "须是折断起航岸测针后，又将铜流盘救回。" :
     g.backup ? "缺失的时序已经补回航册。" : "";
   if (g.ridgeSkiff==="drifting") return "门脚还有一艘失控的测流艇，掌尺学徒正在等绳。";
   if (kind === "readGateArchive") return g.archive ? "记着水位和地脉变化的旧档已收入航册。" : "";
@@ -88,22 +104,32 @@ export function gateError(j: NascentJourney, kind:GateMove):string {
       if (!g.veinRead) return "岸水没有补上这段落差，还须沿支汊查验"+gateScene(j).veinName+"。";
       if (!g.archive) return "还需查验闸内封存的原始记录。";
       if (g.backup) return "";
-      return g.ridgeSkiff==="moored" && g.response==="boat" ? "还缺折针的第二份实物。闸下测流艇的铜盘刚从逆潮里回来，接舟岸的探舟底也留有泥印。" : "应急时遗失的那份记录，尚缺异地的第二来源。";
+      return (g.ridgeSkiff==="moored" || g.ridgeSkiff==="dial") && g.response==="boat" ? "还缺折针的第二份实物。闸下测流艇的铜盘刚从逆潮里回来，接舟岸的探舟底也留有泥印。" : "应急时遗失的那份记录，尚缺异地的第二来源。";
   }
 }
 
-export function gateMoves(j:NascentJourney):GateMove[] {
+export function gateMoves(s:State):GateMove[] {
+  const j = s.nascentJourney;
   if (!canReachGate(j)) return [];
   return (Object.keys(gateSites) as GateMove[]).filter(kind =>
-    (gateSites[kind] as JourneyPlace[]).includes(j.location) && !gateError(j,kind) &&
+    (gateSites[kind] as JourneyPlace[]).includes(j.location) && !gateError(s,kind) &&
     (!j.gate.opened || j.gate.response !== "none" || ["haulGateBoat","brakeGate","shieldGateBank"].includes(kind)));
 }
 
-export function ridgeSkiffTell(j:NascentJourney) {
+export function ridgeSkiffTell(j:NascentJourney, sign?:string) {
+  if (sign) return "学徒举起刻着歪药篓的尺。「前辈，照尺上的样子来！」你认出郁青当年在青嶂记下的「" + sign + "」。桩头白沫直撞石牙，桩背红叶倒卷。" +
+    (j.voyage.ridgeAnchor === "kept" ? "豁齿锚还在腰间。" : "铁锚已留在青嶂。");
   return "外汊又横出一艘细窄的测流艇。掌尺学徒压着铜流盘，桩头一团白沫直撞石牙，桩背却有红叶倒贴回艇尾。" +
     (j.voyage.ridgeAnchor==="kept" ? `那道红叶拐回的弯，像在青嶂${j.voyage.ridgeSurvey?.turn==="middle"?"中":"南"}桩后亲自引车过水的回弯。腰间豁齿铁锚还挂着双股索。` : "腰间的双股索只剩割口，铁锚还咬在青嶂石喉。");
 }
 export function ridgeSkiffRecord(j:NascentJourney) {
+  const g = j.gate;
+  if (g.ridgeSkiff === "dial") return j.location === "trialBank" || j.growth.cultivation >= 1800
+    ? "岸簿里夹着铜盘的拓样。窄艇折在闸下，此后每一只新盘都换了活扣。"
+    : "学徒把抢回的铜流盘搁在石阶上，往水里指了指。水面只剩半截横梁。" + (g.response === "boat" && !g.backup ? "盘盖还没揭，可校读折针时序。" : "");
+  if (g.ridgeSkiff === "hull") return j.location === "trialBank" || j.growth.cultivation >= 1800
+    ? "那年卸盘的窄艇后来专走浅汊。每逢换班，新人都要把空艇划过那排石牙。"
+    : "学徒用篙勾住石阶。舟梁上只剩一只空盘座。" + (g.response === "bank" && !g.backup ? "「前辈，浮标卡在浅汊里！我这船进得去。」" : "");
   if (j.location==="trialBank") {
     const seal="接舟岸的平安簿上，夹着旧闸捎来的掌尺人手印。";
     if (j.gate.ridgeSkiff==="moored") return seal+"水签背面拓着铜流盘的辐纹，旁注记着窄艇仍用那枚豁齿锚系在闸下。";
@@ -122,7 +148,8 @@ export function ridgeSkiffRecord(j:NascentJourney) {
     default:return "";
   }
 }
-export function resolveGate(j:NascentJourney, kind:GateMove):string {
+export function resolveGate(s:State, kind:GateMove):string {
+  const j = s.nascentJourney;
   const g = j.gate, field = gateScene(j);
   const nextFromFar = () => g.nearRead && !g.veinRead && g.backup
     ? `江面没有移低。循灯回古渡石埠，再沿支流去查${field.veinName}。` : "";
@@ -138,6 +165,16 @@ export function resolveGate(j:NascentJourney, kind:GateMove):string {
     case "haulGateBoat": g.response="boat"; return "你松开刻尺，把探舟和两名舟工拉出涡眼。针在门石上折成两截。船工从舟腹抹下一线朱泥：“到了接舟岸，翻过来看便知道水从哪里来。”"+nextSurge;
     case "brakeGate": g.response="brake"; return "你用肩抵死门轴，闸盘在半齿处刻下一道清晰的止痕。探舟搁浅，旧账末行被石叶压住。值闸人抬手拦住来翻书的人：“别往叶底伸手！这一页在外碑也刻过。”"+nextSurge;
     case "shieldGateBank": g.response="bank"; return "小域笼住灯架和惊退的岸工，最后一人顺梯着地。远岸的标旗打了个旋就沉没。最后下梯的岸工扶住灯架：“标旗没了。快送句话到灯房，把两岸的更签都留下！”"+nextSurge;
+    case "saveDial":
+    case "saveHull":
+      g.ridgeSkiff = kind === "saveDial" ? "dial" : "hull";
+      return cartMark(s)!.action + (kind === "saveDial"
+        ? "你以神念托住学徒。盘扣一松，窄艇便在脚下撞碎了。"
+        : "你分开两道逆潮。他一脚蹬掉盘座上的铜盘，船底擦着石牙一跃而过。") + ridgeSkiffRecord(j);
+    case "bringBackFloat":
+      g.skiffProof = "float";
+      g.backup = true;
+      return "窄艇横着钻进石缝。学徒勾回半根浮标，标尾缠着两色灯穗。你拨开湿线，照着绳结补上远岸应灯的次序。";
     case "hookRidgeSkiff":
       g.ridgeSkiff="moored";
       return "锚爪随桩影下沉，背水把船尾送回索边；学徒抓绳绕紧横梁，带着铜流盘靠向内岸。"+ridgeSkiffRecord(j);
@@ -148,13 +185,14 @@ export function resolveGate(j:NascentJourney, kind:GateMove):string {
       g.ridgeSkiff="cutLoose";
       return "学徒松开测盘，把手递给你。神念将他拽上岸，身后的桩牙随即划穿小艇。"+ridgeSkiffRecord(j);
     case "readSkiffDial":
+      if (g.ridgeSkiff === "dial") g.skiffProof = "dial";
       g.backup=true;
       return "学徒揭开盘盖。先到的乌泥沿舟首向尾，后涌的红砂从底孔顶上盘心。你将两层泥痕依次拓下，补齐近岸折针缺掉的时序。两岸的水位仍须实地量。";
-    case "readGateNear": g.nearRead=true; if(j.oldSites?.needle) return field.near+"你将完整测针的泥线同原钉相对，逆潮起落的时序都在。"; return field.near + (g.response === "boat" ? (g.backup ? "石埠原钉留下的湿线，与舟上的泥痕和起航水签合在一起，正好补全折针的刻度。" : "刻尺碎了，只能先录石埠上不会走移的原钉水痕。") : "你取下旧钉旁的湿痕，与放舟时的近岸水签并收。");
+    case "readGateNear": g.nearRead=true; if (g.skiffProof === "dial") return field.near + "你把学徒拆下的铜盘贴上原钉，红砂恰好越过最后一道湿线。"; if(j.oldSites?.needle) return field.near+"你将完整测针的泥线同原钉相对，逆潮起落的时序都在。"; return field.near + (g.response === "boat" ? (g.backup ? "石埠原钉留下的湿线，与舟上的泥痕和起航水签合在一起，正好补全折针的刻度。" : "刻尺碎了，只能先录石埠上不会走移的原钉水痕。") : "你取下旧钉旁的湿痕，与放舟时的近岸水签并收。");
     case "readGateFar": {
       g.farRead = true;
       const reading = g.response === "bank"
-        ? g.backup ? "浮标已失，石桩上的水位与灯房两张更签对得上。" : "浮标已失，石桩仍留下实地水位；彼岸回应的先后还得查更签。"
+        ? g.skiffProof === "float" ? "学徒捞回的半根浮标上，灯穗的湿线正对着桩上的刻度。" : g.backup ? "浮标已失，石桩上的水位与灯房两张更签对得上。" : "浮标已失，石桩仍留下实地水位；彼岸回应的先后还得查更签。"
         : "你蘸下桩边的新泥，与当日接舟所记的刻度完全相合。";
       const next = g.response === "boat" && !g.backup
         ? "还可在接舟缆桩查舟底的朱线与泥痕，补齐折针的刻度。"

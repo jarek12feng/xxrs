@@ -1,3 +1,5 @@
+import { oldWays } from "./old-gate";
+import { canReachGate } from "./gate-state";
 import { pupilAt } from "./pupils";
 import { yuCartMemory } from "../expedition/cart-history";
 import type { State } from "../world";
@@ -42,6 +44,14 @@ export function watchSpeech(s: State) {
   if (pupil?.form === "blade" && pupil.years > 0)
     return pupil.years >= 80 ? "您也认得阿砚那柄木剑？您看灯钩底下，剑脊上那道槽，托过好几代弟子了。"
       : "阿砚把木剑翻过来使了。走，咱们去灯钩下头试试。";
+  const j = s.nascentJourney;
+  if (read && canReachGate(j) && !j.gate.opened) {
+    if (j.oldSites?.ward) return "旧闸回信了。岸工照着咱们的脚印系好了副索。您摸摸，绳上还是湿的。";
+    const lamp = j.oldSites?.readings.lamp;
+    return lamp?.inspect && lamp.measure
+      ? "前辈，小师弟我背得动。可一让灯，就空不出手护他。趁开闸前，陪我走一趟？"
+      : "到偏开的木桩旁来吧。您看看剑痕，再从我肩头量一量灯。师弟，过来搭把手。";
+  }
   if (s.nascentJourney.oldSites?.readings.lamp?.proved)
     return "前辈接灯那半步，能再走一遍么？这回我站到小师弟那边看。";
   if (read) return "季教习的旧图我照着走了。您从后头瞧瞧，这回灯还晃眼么？";
@@ -83,5 +93,9 @@ export function witnessPages(s: State): string[] {
   }
   if (p?.memories?.includes("watch")) pages.push("剑院换灯簿上，一行行名字接下去。季衡画的那一步，仍给身后的人留着。");
   if (p?.memories?.includes("case")) pages.push("温蘅的底方只占了半页。余下的地方，留给后来人记病家睡得好不好。");
+  const { witness, witnessVia, ridgeSkiff: rescue } = s.nascentJourney.gate;
+  if (witness && witnessVia) pages.push(oldWays[witness].memory);
+  if (rescue === "dial") pages.push("闸下捞起的半截旧梁钉在掌尺棚里。后来教人拆盘的老师傅，每回都让徒弟先把一只手留给船外的人。");
+  if (rescue === "hull") pages.push("掌尺棚多了一张浅汊图。画图人落款处刻着一只空盘座，旁边添了郁青的歪药篓。");
   return pages;
 }

@@ -164,7 +164,7 @@ function finish(choice: BloodAction["choice"]) {
           }}</b
         >
         <p>{{ game.name }}　“桑月，腰牌我给你擦干净了。”</p>
-        <small>铜印背面刻着倒松针。元婴中期回听松，以分念循印寻出买帖人。</small>
+        <small>铜印背面刻着倒松针。元婴中期，从古渡循归山海路到听松山问剑台，以分念循印寻出买帖人。</small>
       </template>
       <template v-else-if="stage === 'paper'">
         <p>

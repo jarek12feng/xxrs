@@ -13,6 +13,10 @@ export function nascentJourneySound(before: State, after: State, action: Nascent
   const from = before.nascentJourney, to = after.nascentJourney;
 
   if(isValleyArt(action.kind) && !from.valley.lured && to.valley.lured) return valleyArts[action.kind].sound;
+  if (to.gate.witnessVia && !from.gate.witnessVia)
+    return to.gate.witnessVia === "watch" ? "sword-parry" : to.gate.witnessVia === "case" ? "spring-rill" : "gate-answer";
+  if (from.gate.ridgeSkiff === "drifting" && to.gate.ridgeSkiff === "dial") return "bronze-crack";
+  if (from.gate.ridgeSkiff === "drifting" && to.gate.ridgeSkiff === "hull") return "gate-flow";
   if(action.kind==="endowWatch" && to.gate.watchPaidAt!==from.gate.watchPaidAt) return "ward-bell";
   if(action.kind==="teachLampWatch") return "ward-link";
   if(action.kind==="readJiWatch") return "manuscript-fold";

@@ -1,4 +1,5 @@
 import { gateScene, ridgeSkiffRecord, ridgeSkiffTell } from "./gate";
+import { worksTerms } from "./works-state";
 import type { NascentJourney } from "./state";
 import type { NascentJourneyMove } from "./rules";
 
@@ -16,6 +17,7 @@ export function gateRoad(j: NascentJourney): { label: string; moves: NascentJour
           visitCopy: ["赴断潮山测根泉", "沿支流到药谷，从活根下取得半开闸后的压痕。"] }
       : { label: "药乡支流", moves: ["visitOrchard"],
           visitCopy: ["赴旧梨园测根井", "沿药乡支流进梨园，在老梨树下比对开闸前后的根井压痕。"] };
+  if (w.plan !== "none" && w.installed < worksTerms(w.plan).months) return null;
   if (w.paid && w.plan === "lamp") return {
     label: "药乡灯脉工地", moves: ["visitOrchard"],
     visitCopy: w.complete

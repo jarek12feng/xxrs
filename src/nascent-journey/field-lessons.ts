@@ -203,11 +203,11 @@ export function lessonOptions(s: State) {
         label: pupil.practise,
         scene: pupil.result,
         detail:
-          "天门参悟「" +
+          "归一收念前，在古渡天门倒影中选「" +
           lessons[pupil.form].name +
-          "」时，改悟「" +
+          "」才悟得「" +
           pupil.skill.name +
-          "」 · " +
+          "」 · 静室劫云中" +
           pupil.skill.hint,
         gain: 0,
       },
@@ -342,5 +342,8 @@ export function applyFieldLesson(s: State, kind: LessonMove) {
   const g = j.growth;
   g.cultivation += q.gain;
   if (g.cultivation === nascentCap(g.cultivation)) g.remainder = 0;
-  return q.scene + "　" + q.detail + "。";
+  const next = kind === "applyLesson" || kind === "listenTide"
+    ? "回古渡静室打坐，遇劫云罅隙可试招。"
+    : "";
+  return q.scene + "　" + q.detail + "。" + next;
 }
