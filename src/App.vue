@@ -30,9 +30,8 @@ import LineagePractice from "./presentation/LineagePractice.vue";
 import { crossroads } from "./progression/foundation-crossroads";
 import ReturnVisit from "./timeline/ReturnVisit.vue";
 import WatchReturn from "./timeline/WatchReturn.vue";
-import PeopleLedger from "./timeline/PeopleLedger.vue";
 import { storyChapters } from "./scene2d/story-routing";
-import { retreatNews } from "./timeline/retreat-years";
+import YearsApart from "./timeline/YearsApart.vue";
 import TideLetter from "./presentation/TideLetter.vue";
 import LifeCard from "./life-card/LifeCard.vue";
 import FoundationCrossroads from "./presentation/FoundationCrossroads.vue";
@@ -987,8 +986,6 @@ const useSession = defineStore("session", {
 const ui = useSession();
 const session = useGameSession(toRef(ui, 'busy'), () => {ui.running=false;}, () => {cancelCombatResult(); combatFeedback.value=null;});
 const {game, ready, loadError, notice, persist} = session;
-const departedYears = computed(()=>game.value && practiceResult.value && !ui.running
-  ? retreatNews(game.value,practiceResult.value.months) : []);
 const breakthroughChapters = computed(() => {
   const s = game.value;
   if (!s || !s.realm || cultivationPane.value !== "prepare") return [];
@@ -2059,10 +2056,7 @@ onUnmounted(() => {
               <LessonTrail v-if="game.realm===3 && practiceResult.months>=12" :game="game" :busy="ui.busy || ui.running" receipt @act="cultivationOutlookAct" />
               <TidePause v-if="game.realm === 2" :game="game" :planned="0" :busy="ui.busy" @shore="inspectTide" />
               <RiftSign v-if="game.realm && practiceResult.activity==='cultivate'" :game="game" :busy="ui.busy" @inspect="riftScene?.show()" />
-              <div v-if="departedYears.length">
-                <p v-for="line in departedYears" :key="line.text">{{line.text}}</p>
-                <PeopleLedger :key="game.month" :game="game" :recent="departedYears.flatMap(line => line.person ? [line.person] : [])" />
-              </div>
+              <YearsApart v-if="!ui.running" :game="game" :months="practiceResult.months" inline />
               <ReturnVisit v-if="practiceResult.activity === 'cultivate' && game.realm" :game="game" :months="practiceResult.months" :busy="ui.busy" />
               <p v-if="practiceResult.activity === 'cultivate' && !game.realm && !game.qiJourney.cultivation.middle && !game.pending">{{ breathSign(game, practiceResult.changes.find(c => c.label === '修为')?.before) }}</p>
               <div v-if="practiceResult.activity !== 'cultivate'" class="practice-again">
@@ -2445,7 +2439,10 @@ onUnmounted(() => {
         ? ['去山道看历练','回筑基行旅','回外海行旅','回元婴行旅'][game.realm] : undefined"
       @trail="inspectAfterAdvancement"
       @close="closeReceipt"
-      ><template #combat
+      ><template #years>
+        <YearsApart v-if="game && receipt.months >= 12 && (receipt.fieldOutcome || receipt.retreat || receipt.advancement)"
+          :game="game" :months="receipt.months" />
+      </template><template #combat
         ><CombatFeedbackView
           initial-playback
           v-if="game && combatFeedback"
@@ -2575,7 +2572,7 @@ onUnmounted(() => {
         <div v-else-if="dialog === 'caravan' && game && caravanContact" class="desktop-scene">
           <p v-if="caravanContact.letter" class="notice">药队来信 · {{ caravanContact.speaker }}<br />{{ caravanContact.letter }}</p>
           <MentorCourt v-else :game="game" :speaker="caravanContact.speaker" :speech="caravanContact.speech" :salutation="caravanContact.salutation" />
-          <RecognitionPanel :game="game" :busy="ui.busy || ui.running" @act="worldAct" />
+          <RecognitionPanel :game="game" :busy="ui.busy || ui.running" @act="worldAct" @home="globalTravel.open" />
         </div>
         <SavePanel
           v-else-if="dialog === 'saves'"

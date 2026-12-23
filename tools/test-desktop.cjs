@@ -7,6 +7,8 @@ const { readWindowLayout } = require("../desktop/window-layout.cjs");
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "xxrs-desktop-"));
 const bundle = path.join(temp, "probe.js");
 const args = process.argv.slice(2);
+const measureIndex = args.indexOf("--measure");
+if (measureIndex >= 0) args.splice(measureIndex, 1);
 const repeatIndex = args.indexOf("--repeat");
 const repeat = repeatIndex < 0 ? 1 : Number(args.splice(repeatIndex, 2)[1]);
 if (!Number.isInteger(repeat) || repeat < 1 || repeat > 20)
@@ -31,7 +33,8 @@ try {
           bundle,
           ...(args[0] ? [path.resolve(args[0])] : []),
         ],
-        { stdio: "inherit", timeout: 45000 },
+        { stdio: "inherit", timeout: 45000,
+          env: { ...process.env, XXRS_MEASURE: measureIndex >= 0 ? "1" : "" } },
       );
       if (result.status !== 0)
         throw (

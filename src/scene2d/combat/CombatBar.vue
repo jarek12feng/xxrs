@@ -68,6 +68,11 @@ watch([chains, arts], () => {
     panel.value = "basic";
 });
 const autoOpen = ref(false);
+const direct = ref(false);
+function startAuto(immediate: boolean) {
+  direct.value = immediate;
+  autoOpen.value = true;
+}
 const tempo = useBattleTempo();
 const passed = ref(false);
 watch([() => props.turn, () => props.autoBattle?.key], () => { passed.value = false; });
@@ -158,7 +163,7 @@ function retreat() {
   <EncounterChoice v-if="deciding && opportunity"
     :moment="opportunity" :auto="autoOpen" @pass="passed = true" @choose="emit('decide', $event)" />
   <AutoDuel v-if="autoOpen && autoBattle" v-show="!deciding" :key="autoBattle.key" :herbs="autoBattle.herbs"
-    :takeover="takeover" :units="battle"
+    :takeover="takeover" :units="battle" :direct="direct"
     :mortal="autoBattle.mortal" :pause-reason="autoBattle.pauseReason" :objective="objective"
     :previous="autoBattle.previous" :heavy="autoBattle.heavy" :main="autoBattle.main" :player="player" :enemy="enemy" :turn="turn" :tell="tell"
     :player-max="battle?.maxHp ?? playerMax" :enemy-max="battle?.maxEnemy ?? enemyMax"
@@ -178,7 +183,9 @@ function retreat() {
       <label v-if="autoBattle" class="takeover" title="自动起手后，遇重击、截势断流或背水一斩时停下，等你出招">
         <input v-model="takeover" type="checkbox" :disabled="busy" />重击或反击时接手
       </label>
-      <button v-if="autoBattle" class="auto-toggle" :disabled="busy" @click="autoOpen = true">自动斗法</button>
+      <button v-if="autoBattle" class="auto-toggle" :disabled="busy" @click="startAuto(false)">自动斗法</button>
+      <button v-if="autoBattle && !autoBattle.mortal && !autoBattle.pauseReason && !objective && !fieldLabel && !waiting"
+        class="auto-direct" :disabled="busy" title="沿用自动斗法方案，不耗灵草，遇险停手" @click="startAuto(true)">照招开打</button>
     </div>
     <slot v-if="fieldLabel && fieldOpen" name="preparation" />
     <div class="combat-commands" :class="{ 'field-retreat': fieldLabel && fieldOpen, 'art-commands': panel === 'arts' }">
@@ -335,6 +342,7 @@ function retreat() {
 }
 .combat-commands .lethal-warning { color: #ffceac; font-weight: 700; }
 .combat-tabs .auto-toggle { border-color:#87998b; padding-inline:18px; }
+.combat-tabs .auto-direct { border-color:#b8a476; color:#ffe2a2; background:#3c4938; }
 .takeover { display:flex; align-items:center; gap:5px; margin-left:auto; color:#e1d8ba; font-size:var(--scene-panel-detail,14px); cursor:pointer; }
 .takeover input { width:16px; height:16px; accent-color:#d3b16c; cursor:pointer; }
 .combat-commands .testing-move { border-color:#ffe09c; background:#375945; }

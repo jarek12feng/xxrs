@@ -1,4 +1,6 @@
 import { additionalDomains } from "./additional-story";
+import { earlyRetreatSchedule } from "../early-retreat-schedule";
+import { limitBySchedule } from "../timeline";
 import { completedStoryRoute, isBattleRetreat } from "./completed-routes";
 import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../world";
@@ -64,6 +66,16 @@ export function useStoryTravel(
       send(intent);
       return;
     }
+    // The cart already quotes the fare, delay and injury. Keep the itinerary
+    // when a scheduled interruption could force the player to prepare again.
+    if (intent.type === "expedition" && intent.action === "enter" &&
+        next.domain === "escort" && !next.error && state.expedition.cleared === 0 &&
+        state.realm === 0 && state.story.stage === "waiting" &&
+        state.limit - state.age > next.months &&
+        !limitBySchedule(state.month, next.months, earlyRetreatSchedule(state)).event) {
+      send(intent);
+      return;
+    }
     // The spring shortcut already quotes the full fare on its departure button.
     // Keep map-initiated journeys and first visits on the normal confirmation.
     if (intent.type === "qiJourney" && intent.action.startsWith("enter:brook:") &&
@@ -119,8 +131,10 @@ export function useStoryTravel(
       return;
     }
     if (!next.wayfaring.passage && !next.wayfaring.trip && storyArrived(next, old, plan)) {
-      // The saved encounter presents its own full-screen arrival and turn controls.
-      if ((plan.domain === "escort" && next.expedition.duel) ||
+      // Saved escorts take over with their own combat or homecoming scene.
+      if ((plan.domain === "service" && plan.intent.type === "recognition" &&
+           "tier" in plan.intent.action && plan.intent.action.tier === 0) ||
+          (plan.domain === "escort" && next.expedition.duel) ||
           (plan.intent.type === "qiJourney" && plan.intent.action.startsWith("enter:") && next.qiJourney.node===2))
         clearRoute();
       else arrived.value = true;

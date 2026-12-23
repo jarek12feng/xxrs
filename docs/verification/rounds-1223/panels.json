@@ -1,0 +1,76 @@
+{
+  "panels": [
+    {
+      "step": 188,
+      "month": 381,
+      "scene": "foundation",
+      "title": [],
+      "after": [
+        "FoundationPanel-CDsV3CF5.js",
+        "RevisitPanel-Dh2oyxGb.js"
+      ]
+    },
+    {
+      "step": 330,
+      "month": 997,
+      "scene": "golden",
+      "title": [],
+      "after": [
+        "GoldenCorePanel-C011bA3I.js"
+      ]
+    },
+    {
+      "step": 350,
+      "month": 1086,
+      "scene": "sea",
+      "title": [],
+      "after": [
+        "OuterSeaPanel-CIwvVlP1.js"
+      ]
+    },
+    {
+      "step": 444,
+      "month": 1710,
+      "scene": "conclave",
+      "title": [],
+      "after": [
+        "ConclavePanel-7fZvIKVd.js"
+      ]
+    },
+    {
+      "step": 531,
+      "month": 2188,
+      "scene": "lizhao",
+      "title": [],
+      "after": [
+        "LizhaoPanel-99RvbdVh.js"
+      ]
+    },
+    {
+      "step": 565,
+      "month": 4442,
+      "scene": "nascent",
+      "title": [],
+      "after": [
+        "NascentPanel-Co-8mAbU.js"
+      ]
+    },
+    {
+      "step": 671,
+      "month": 5143,
+      "scene": "nascentJourney",
+      "title": [],
+      "after": [
+        "NascentJourneyPanel-Fq-ugeVj.js"
+      ]
+    }
+  ],
+  "rendererWorkingSetKiB": [
+    172828,
+    173756,
+    176748,
+    164440,
+    162372
+  ],
+  "rendererErrors": []
+}

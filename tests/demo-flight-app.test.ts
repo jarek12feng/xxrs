@@ -20,6 +20,7 @@ vi.mock("../src/scene2d/renderer", () => ({
 let app: VueApp | undefined;
 async function flush() {
   for (let i = 0; i < 15; i++) await nextTick();
+  await vi.dynamicImportSettled();
 }
 async function click(label: string) {
   const button = [...document.querySelectorAll("button")].find(

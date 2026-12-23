@@ -5,14 +5,14 @@ import { growthPower } from '../growth-feedback';
 import { senseLimit } from '../spirit';
 import { advancementChanges } from '../recognition/view';
 import { advancementMoment, newlyAvailable, practiceValue } from './advancement-moments';
-import { orbitPath } from "../qi-journey/orbit-path";
+import { orbitPath, orbitPrice } from "../qi-journey/orbit-path";
 import { heroArt, characterArt } from './art';
 
 export interface AdvancementStat { label: string; before: number; after: number; capacity: boolean }
 export interface AdvancementPresentation {
   from: string; to: string; meditate: string; awaken: string; standing: string;
   moment: ReturnType<typeof advancementMoment>;
-  stats: AdvancementStat[]; use: string; completionScene?: string; orbitTrial?: boolean;
+  stats: AdvancementStat[]; use: string; completionScene?: string; orbitLesson?: string;
 }
 /** Saved transition only: unlocking room to cultivate is not itself a promotion. */
 export function minorAdvancement(before: State, after: State): AdvancementPresentation | undefined {
@@ -41,9 +41,13 @@ export function minorAdvancement(before: State, after: State): AdvancementPresen
     beacon:'/art/nascent-journey/cloud-forge.webp',
   })[project] : undefined;
   const hero = heroArt(after);
+  const path = orbitPath(after);
   return { from: realmStageLabel(before), to: realmStageLabel(after),
     meditate: characterArt(hero, 'meditate'), awaken: characterArt(hero, 'awaken'), standing: characterArt(hero, 'idle'),
-    stats, moment, completionScene, orbitTrial: !!orbitPath(after), use: newlyAvailable(after, advancementChanges(before, after)[1] ?? '收拢灵息，继续向前。') };
+    stats, moment, completionScene,
+    orbitLesson: path && path.name + (after.qiJourney.preparations[0]![path.route]
+      ? " · 施展需一月、" + orbitPrice(path) : " · 初试不耗月与物资"),
+    use: newlyAvailable(after, advancementChanges(before, after)[1] ?? '收拢灵息，继续向前。') };
 }
 
 export const advancementDuration = 3600;

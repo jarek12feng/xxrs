@@ -5,6 +5,12 @@ import { applyEquipmentChange } from "./equipment";
 import type { State } from "./world";
 export type LearningChoice = "spring" | "blade" | "breath" | "vial" | "sword";
 export const freshLearning = () => ({ book: false, relic: false });
+export const duplicateRelicStones = 12;
+export function escortGiftLabel(s: State) {
+  const item = (id: "sword" | "vial", name: string, use: string) =>
+    s.journey.relics[id] ? name + "（已有，折灵石 " + duplicateRelicStones + "）" : name + " " + use;
+  return item("sword", "听松灵剑", "增伤截流") + " 或 " + item("vial", "归元灵瓶", "减伤引流");
+}
 export function validLearning(x: unknown): boolean {
   if (!x || typeof x !== "object") return false;
   const r = x as ReturnType<typeof freshLearning>;
@@ -55,10 +61,10 @@ export function runLearning(
   } else {
     const r = choice as "vial" | "sword";
     if (s.journey.relics[r]) {
-      if (claimResources(s, s.journey.learning.relic, { stones: 12 }).error) return input;
+      if (claimResources(s, s.journey.learning.relic, { stones: duplicateRelicStones }).error) return input;
     } else if (applyEquipmentChange(s, { kind: "acquire", id: r }).error) return input;
     s.journey.learning.relic = true;
-    s.expedition.last = `你选了${r === "sword" ? "听松灵剑" : "归元灵瓶"}作为谢礼；已有同件法器时折为灵石 12。可在储物袋装配。`;
+    s.expedition.last = `你选了${r === "sword" ? "听松灵剑" : "归元灵瓶"}作为谢礼；已有同件法器时折为灵石 ${duplicateRelicStones}。可在储物袋装配。`;
   }
   s.seen = [...input.seen, id].slice(-512);
   return s;

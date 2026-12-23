@@ -32,6 +32,7 @@ export function tideForecast(s: State, hire = false) {
     cost: number,
     extra: number,
     bonus = 0,
+    fundedMonths = Infinity,
   ) => {
     let g = { ...j.growth, cultivation: j.growth.cultivation + extra };
     let elapsed = cost;
@@ -45,14 +46,24 @@ export function tideForecast(s: State, hire = false) {
           age: s.age + elapsed,
           limit: s.limit,
         });
-        g = nascentPracticeMonth(g, rate, efficiency * (1 + bonus / 100));
+        const boost = elapsed - cost <= fundedMonths ? bonus : 0;
+        g = nascentPracticeMonth(g, rate, efficiency * (1 + boost / 100));
       }
       if (cap === 1799) g = { ...g, cultivation: 1800, remainder: 0 };
     }
     return elapsed < left ? elapsed : null;
   };
   const plain = spiritArray(s), full = spiritArray(seek);
+  // Only a new hire takes money now. Resuming must not charge the same fee twice.
+  const fee = hire && !p.hired ? q.price : 0;
+  const seekMonths = Math.max(0, Math.floor((s.stones - fee) / full.cost));
   return {
+    budget: {
+      seekMonths,
+      retreatMonths: plain.affordable,
+      retreat: turns(s, 0, q.gain, plain.bonus, plain.affordable),
+      seek: turns(seek, q.cost, q.gathered, full.bonus, seekMonths),
+    },
     retreatPrice: plain.cost,
     seekPrice: full.cost,
     retreat: turns(s, 0, q.gain),

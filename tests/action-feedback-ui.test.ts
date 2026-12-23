@@ -32,6 +32,8 @@ async function click(label: string) {
   }
   button(label).click();
   await flush();
+  if (label === "继续游戏" || label === "出关 · 去行前居学御剑")
+    await vi.dynamicImportSettled();
 }
 async function finishTravel() {
   const calls = vi.mocked(save).mock.calls.length;

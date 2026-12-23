@@ -19,6 +19,7 @@ const moves = { guard: "守势", strike: "反击", discern: "辨影" };
 
 async function flush() {
   for (let i = 0; i < 12; i++) await nextTick();
+  await vi.dynamicImportSettled();
 }
 
 async function inApp(state: State, verify: (host: HTMLElement, click: (label: string, scope?: ParentNode) => Promise<void>) => Promise<void>) {

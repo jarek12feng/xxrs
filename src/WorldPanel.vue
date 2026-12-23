@@ -95,7 +95,12 @@ function selectFamilySite(place: Place) {
 }
 const familyGoal = computed(() => familyQuestGoal(props.game));
 const recognition = computed(() => recognitionView(props.game));
-const hasOfficeBusiness = computed(() => props.game.realm < 2 && (currentOffice(props.game) > 0 || eligibleOffice(props.game) > 0));
+const returnedForCart = ref(false);
+watch(() => props.game.outerSea.location, (location, from) => {
+  returnedForCart.value = tab.value === "sect" && from === "ferry" && location === "home";
+});
+const showRoadFirst = computed(() => returnedForCart.value ||
+  (props.game.realm < 2 && (currentOffice(props.game) > 0 || eligibleOffice(props.game) > 0)));
 const current = computed(() => currentLandmark(props.game));
 const nodes = computed(() => routeNodes(props.game));
 const currentRouteKey = computed(() => nodes.value.find((n) => n.current)!.key);
@@ -330,11 +335,11 @@ const room = computed(() =>
       <article class="map-card scene-map desktop-scene">
         <p v-if="recognition.letter" class="notice">听松宗传书 · {{ recognition.speaker }}<br />{{ recognition.letter }}</p>
         <MentorCourt v-else :game="game" :successor="recognition.successor" :speaker="recognition.speaker" :speech="recognition.speech" :salutation="recognition.salutation" />
-        <RecognitionPanel v-if="hasOfficeBusiness" :game="game" :busy="locked" @act="storyTravel.act($event)" />
+        <RecognitionPanel v-if="showRoadFirst" :game="game" :busy="locked" @act="storyTravel.act($event)" />
         <SectDuties v-else-if="!recognition.letter" :game="game" :locked="locked" @act="storyTravel.act($event)" />
       </article>
-      <SectDuties v-if="hasOfficeBusiness" :game="game" :locked="locked" @act="storyTravel.act($event)" />
-      <RecognitionPanel v-else :game="game" :busy="locked" @act="storyTravel.act($event)" />
+      <SectDuties v-if="showRoadFirst" :game="game" :locked="locked" @act="storyTravel.act($event)" />
+      <RecognitionPanel v-else :game="game" :busy="locked" @act="storyTravel.act($event)" @home="storyTravel.open" />
       <details class="scene-controls" aria-label="外门晋升" :open="game.realm < 2">
         <summary>{{ game.realm >= 2 ? '旧日师承与外门名册' : '外门晋升' }}</summary>
         <h3 class="controls-heading">{{ game.realm >= 2 ? '旧卷补录' : '外门授业' }}</h3>

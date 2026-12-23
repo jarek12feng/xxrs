@@ -33,6 +33,7 @@ app.whenReady().then(async () => {
         return { title: document.title, text: document.body.innerText, node: typeof require, images: [...document.images].map(i=>({src:i.src, ok:i.complete && i.naturalWidth>0})) };
       })()`,
     );
+    const readyMs = Math.round(process.uptime() * 1000);
     if (app.getName() !== "青玄行记" || ready.title !== "青玄行记")
       throw new Error("Unexpected desktop application or page title");
     if (!ready.text.includes("青玄行记") || ready.node !== "undefined")
@@ -46,9 +47,19 @@ app.whenReady().then(async () => {
     const result = await window.webContents.executeJavaScript(
       `desktopProbe(${JSON.stringify(phase)})`,
     );
+    // The isolated recovery sequence is finished. Test a late-game profile only on request.
+    if (phase === "recovered" && process.env.XXRS_MEASURE === "1") {
+      const commands = fs.readFileSync("docs/verification/single-1223/played.jsonl", "utf8")
+        .trim().split(/\r?\n/).slice(0, 710).map(line => JSON.parse(line));
+      const metrics = await window.webContents.executeJavaScript(
+        `measureLateSave(${JSON.stringify(commands)})`,
+      );
+      console.log(JSON.stringify({ lateSave: metrics }));
+    }
     console.log(
       JSON.stringify({
         phase,
+        readyMs,
         title: ready.title,
         origin: window.webContents.getURL(),
         stateVersion: result.version,

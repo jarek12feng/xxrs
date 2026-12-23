@@ -8,7 +8,8 @@ import { migrateSave } from '../src/core';
 import { load, save } from '../src/save';
 vi.mock('../src/save', () => ({load:vi.fn(),save:vi.fn()}));
 let app: VueApp;
-const flush=async()=>{for(let i=0;i<12;i++)await nextTick();};
+const flush=async()=>{for(let i=0;i<12;i++)await nextTick();
+  await vi.dynamicImportSettled();};
 async function click(label:string){const button=[...document.querySelectorAll('button')].find(b=>b.textContent?.includes(label));expect(button).toBeDefined();button!.click();await flush();}
 afterEach(()=>{app?.unmount();document.body.innerHTML='';vi.clearAllMocks();});
 it('从修行页贯通周天后回到古道现场，不打开默认目的地地图',async()=>{

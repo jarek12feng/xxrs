@@ -193,11 +193,13 @@ it("邀约经古渡对象进入，返回石道保留人物且不发规则命令"
   });
   app.mount(host);
   try {
+      await vi.dynamicImportSettled();
     expect(
       host.querySelector(".story-chapters")?.textContent ?? "",
     ).not.toContain("诸宗会");
     host.querySelector<HTMLButtonElement>("[data-hotspot=letter]")!.click();
     await nextTick();
+    await vi.dynamicImportSettled();
     expect(
       host.querySelector(".story-scenes")?.getAttribute("data-chapter"),
     ).toBe("conclave");

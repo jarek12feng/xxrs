@@ -65,7 +65,8 @@ it.each(['complete','skip','reduced'] as const)('shows the champion report after
  vi.mocked(save).mockResolvedValue();
  const host=document.body.appendChild(document.createElement('div'));
  const app=createApp(App).use(createPinia());
- const flush=async()=>{for(let i=0;i<12;i++)await nextTick();};
+ const flush=async()=>{for(let i=0;i<12;i++)await nextTick();
+  await vi.dynamicImportSettled();};
  app.mount(host);
  try {
   await flush();
@@ -110,7 +111,8 @@ it('shows a rank advancement after the arena finishes and returns to the board',
  vi.mocked(save).mockResolvedValue();
  const host = document.body.appendChild(document.createElement('div'));
  const app = createApp(App).use(createPinia());
- const flush = async () => { for (let i = 0; i < 12; i++) await nextTick(); };
+ const flush = async () => { for (let i = 0; i < 12; i++) await nextTick();
+  await vi.dynamicImportSettled(); };
  const click = async (label: string, scope: ParentNode = host) => {
   const button = [...scope.querySelectorAll('button')].find(b => b.textContent?.trim().startsWith(label));
   expect(button, label).toBeDefined();

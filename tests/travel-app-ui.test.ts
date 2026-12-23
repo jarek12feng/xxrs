@@ -23,6 +23,7 @@ vi.mock("../src/scene2d/renderer", () => ({
 let app: VueApp;
 const flush = async () => {
   for (let i = 0; i < 12; i++) await nextTick();
+  await vi.dynamicImportSettled();
 };
 const button = (label: string) => {
   const found = [
@@ -441,6 +442,8 @@ it("青嶂关护送中途赴约，答复后显示已耗年月、未扣补给和�
   expect(initial.month).toBe(2);
   await mount(initial);
   await click("药车与行装");
+  expect(document.querySelector(".expedition-panel")?.textContent).toContain("首胜谢礼");
+  expect(document.querySelector(".expedition-panel")?.textContent).toContain("归元灵瓶");
   await click("护送药车，动身迎战");
   const map = () => document.querySelector(".story-travel");
   expect(map()?.querySelector("h2")?.textContent).toContain("青嶂关 → 山道护送");

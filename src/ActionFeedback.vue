@@ -279,6 +279,7 @@ const ritualText = {
           <p v-if="receipt.battle && receipt.next !== receipt.advancement?.use" class="receipt-next">{{ receipt.next }}</p>
           <p v-if="receipt.chroniclePouch" class="receipt-note">温蘅递回青线药囊。「摸摸里层，阿禾留下的那道结，我没拆。」</p>
           <p class="receipt-time">{{ receiptTime }}</p>
+          <slot name="years" />
           <details class="advancement-details">
             <summary>查看本次修行收支</summary>
             <p v-for="change in receipt.changes" :key="change.label" class="receipt-note">{{ change.label }}：{{ change.label === '灵石' ? formatStones(change.before) : change.before }} → {{ change.label === '灵石' ? formatStones(change.after) : change.after }}</p>
@@ -327,6 +328,7 @@ const ritualText = {
         <p v-if="expanded || receipt.months" class="receipt-time">
           {{ receiptTime }}
         </p>
+        <slot name="years" />
         <p v-if="expanded && visibleChanges.length && !receipt.escortPressure" class="receipt-cost">
           {{ receipt.cost }}
         </p>
@@ -415,7 +417,7 @@ const ritualText = {
       <div v-else-if="isAdvancement" class="advancement-actions">
         <button class="primary full" @click="emit('close')">收功起身 · 继续</button>
         <button v-if="receipt.advancement?.moment.realm === 0 && receipt.advancement.moment.stage === 1"
-          class="secondary full" @click="emit('trail')">去山道看历练{{ receipt.advancement.orbitTrial ? ' · 初试小周天' : '' }}</button>
+          class="secondary full" @click="emit('trail')">去山道看历练<template v-if="receipt.advancement.orbitLesson"> · {{ receipt.advancement.orbitLesson }}</template></button>
         <button v-else-if="journeyLabel" class="secondary full" @click="emit('trail')">{{ journeyLabel }}</button>
         <button v-if="receipt.chroniclePouch" class="secondary full" @click="emit('equip')">翻看青线药囊</button>
       </div>

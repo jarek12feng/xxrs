@@ -292,6 +292,15 @@ const prepare = computed(() => {
               watchLeft ? "还剩 " + time(watchLeft) : "只余本月"
             }}。若会过约，可先到旧闸续守。
           </p>
+          <details class="array-budget">
+            <summary>按现有灵石估算 · 先开阵，钱尽转清修</summary>
+            <p v-if="!q.p.elapsed">收功可付 {{ time(tides.budget.retreatMonths) }} 阵费，约需 {{ span(tides.budget.retreat) }}。</p>
+            <p>{{ hire ? '先扣协力费，' : '' }}观潮后可付 {{ time(tides.budget.seekMonths) }} 阵费，约需 {{ span(tides.budget.seek) }}。</p>
+            <p v-if="!q.p.elapsed && tides.budget.retreat !== null && tides.budget.seek !== null">
+              同到婴元 2399，观潮{{ tides.budget.seek === tides.budget.retreat ? '与收功同月抵达' :
+                (tides.budget.seek > tides.budget.retreat ? '多用 ' : '少用 ') + time(Math.abs(tides.budget.seek - tides.budget.retreat)) }}，叩门时可借引渡人再试一次。
+            </p>
+          </details>
           <small>筹资、工程、准备与破关另计。另得机缘可提前。</small>
         </div>
         <p v-else :class="{ warn: ledger.danger }">

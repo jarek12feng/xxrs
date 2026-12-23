@@ -53,11 +53,12 @@ export const pupils = {
   },
 } as const;
 
-export function pupilAt(s: State) {
+export function pupilAt(s: State, month = s.month) {
   const p = s.nascentJourney.oldSites?.lessons;
   if (p?.first?.choice !== "teach" || p.taughtAt === undefined) return;
   const pupil = pupils[p.first.form];
-  const years = Math.floor((s.month - p.taughtAt) / 12);
+  if (month < p.taughtAt) return;
+  const years = Math.floor((month - p.taughtAt) / 12);
   const text =
     years >= 80
       ? pupil.heirs
@@ -69,6 +70,7 @@ export function pupilAt(s: State) {
   return {
     ...pupil,
     form: p.first.form,
+    stage: text,
     years,
     text: (years ? "传艺已过" + years + "年。" : "") + text,
     canLearn:

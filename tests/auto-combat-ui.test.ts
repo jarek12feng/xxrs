@@ -7,6 +7,19 @@ import QiJourneyPanel from "../src/qi-journey/QiJourneyPanel.vue";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 
 beforeEach(() => { vi.useFakeTimers(); localStorage.clear(); });
+it("普通交锋可直接依方案开打，不继承用草额度，护送目标保留确认", async () => {
+  const s=scene(0), special=scene(0,true,true);
+  try {
+    expect(special.host.querySelector(".auto-direct")).toBeNull();
+    await s.click("照招开打");
+    await vi.advanceTimersByTimeAsync(300);
+    expect(s.commands).toHaveLength(1);
+    expect(s.game.value.herbs).toBe(s.initial.herbs);
+    await s.click("暂停");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(s.commands).toHaveLength(1);
+  } finally { s.close(); special.close(); }
+});
 afterEach(() => { vi.useRealTimers(); });
 
 function scene(realm: 0 | 1, save = true, special = false, enemy = 34) {
