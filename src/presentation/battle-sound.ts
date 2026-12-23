@@ -1,7 +1,6 @@
 import type { Intent, State } from "../world";
 import type { SoundCue } from "../sound-cues";
 import { mainTraining, techniqueCombatProfile } from "../techniques";
-import type { CombatArt } from "../combat";
 import { rescueContext } from "../opening-combat/rules";
 import { qiArtContext } from "../qi-journey/rules";
 import { qiNarrativeArtContext } from "../qi-journey/narrative";
@@ -11,11 +10,7 @@ import { foundationArtContext } from "../foundation-journey/combat-arts";
 import { seaArtContext } from "../outer-sea/rules";
 import { conclaveResponse } from "../conclave/rules";
 import { artifactExchange } from "../artifact-growth/rules";
-
-const instruments: Partial<Record<CombatArt, SoundCue>> = {
-  sealAnchor: "seal-press", tideCut: "tide-blade", bellWard: "bell-ward",
-  mirrorRay: "mirror-ray", vialStream: "vial-stream", windSnare: "wind-cord",
-};
+import { instruments } from "./artifact-sound-cues";
 
 function reflects(s: State, intent: Intent) {
   switch (intent.type) {

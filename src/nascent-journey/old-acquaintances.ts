@@ -1,3 +1,4 @@
+import { refinedTool } from "../sect-return/reward";
 import { swordExchange } from "./sword-exchange";
 import type { State } from "../world";
 import type { JourneyPlace, NascentJourney } from "./state";
@@ -360,7 +361,11 @@ export function resolvePeople(s: State, k: PeopleMove, art?: CombatArt): string 
   }
   const turn = youngSwordRound(s, youngSwordMoves[k]!, art)!;
   s.herbs = turn.remainingHerbs;
-  const contact = s.journey.equipped === "vial" ? "瓶口一缕灵流搭上木剑"
+  const tool = refinedTool(turn.imprint);
+  const contact = tool === "tideSeal" ? "印影一沉，他双手托住木剑，靴底陷进雪里"
+    : tool === "spiritPearl" ? "珠光贴着剑锋一转，木剑弹回半尺"
+    : art || turn.imprint ? "他横剑接下这一招"
+    : s.journey.equipped === "vial" ? "瓶口一缕灵流搭上木剑"
     : s.journey.equipped === "sword" ? "你以剑背轻搭木剑" : "你以指劲轻触木剑";
   const receipt = turn.technique + `${contact}，你削去他 ${turn.damage} 劲，自己承了 ${turn.incoming} 劲。`;
   if (turn.outcome === "ongoing") {

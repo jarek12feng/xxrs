@@ -16,7 +16,7 @@ const baseline: CombatSnapshot = {
   enemyImage: "/art/qi-people-beasts/redback-badger.webp",
   effect: "none",
 };
-function setup(extra: { realm?: number; art?: import("../src/combat").CombatArt; equipment?: EquipmentContext; healing?: number } = {}, initial = baseline) {
+function setup(extra: { practiceSound?: boolean; realm?: number; art?: import("../src/combat").CombatArt; equipment?: EquipmentContext; healing?: number } = {}, initial = baseline) {
   const snapshot = shallowRef<CombatSnapshot | null>({ ...initial }),
     host = document.createElement("div");
   const app = createApp({
@@ -400,5 +400,40 @@ it.each([
     expect(x.host.querySelector(".incoming-stroke")).toBeNull();
     vi.advanceTimersByTime(520); await nextTick();
     expect(x.host.querySelector("[data-pressure]")).toBeNull();
+  } finally { x.close(); }
+});
+
+it("试器中的同一方印只脱手一次，跳过立刻清场", async () => {
+  vi.useFakeTimers();
+  const x = setup({ realm: 3, art: "sealAnchor", practiceSound: true });
+  try {
+    x.snapshot.value = { ...baseline, turn: 1, effect: "guard", enemy: 50, technique: "镇潮印·摧山" };
+    await nextTick();
+    expect(x.host.querySelectorAll("[data-tool-cast=tideSeal] img")).toHaveLength(1);
+    expect(x.host.querySelector(".artifact-flight, .realm-cast")).toBeNull();
+    expect(x.play).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(x.host.querySelector(".refined.strike")).toBeTruthy();
+    x.host.querySelector<HTMLButtonElement>("[data-combat-skip]")!.click();
+    await nextTick();
+    expect(x.host.querySelector(".refined")).toBeNull();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(x.host.querySelector(".combat-loss")).toBeNull();
+  } finally { x.close(); }
+});
+
+it("灵宝阵中青木缚形与回照分轨，护身后才反震", async () => {
+  vi.useFakeTimers();
+  const x = setup({ realm: 3, art: "springBind", practiceSound: true });
+  try {
+    x.snapshot.value = { ...baseline, turn: 1, effect: "guard", enemy: 39, technique: "定神珠·回照" };
+    await nextTick();
+    expect(x.play.mock.calls).toEqual([["vine-return"]]);
+    expect(x.host.querySelector(".ward")).toBeTruthy();
+    expect(x.host.querySelector(".refined .echo")).toBeNull();
+    await vi.advanceTimersByTimeAsync(410);
+    expect(x.host.querySelector(".refined .echo")).toBeTruthy();
+    await vi.advanceTimersByTimeAsync(450);
+    expect(x.host.querySelector(".combat-enemy .combat-loss")?.textContent).toBe("−37");
   } finally { x.close(); }
 });

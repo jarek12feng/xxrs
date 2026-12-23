@@ -1,3 +1,4 @@
+import { refinedTool } from "../../sect-return/reward";
 import { createPlayback } from "../../presentation/actor-action/playback";
 import type { CombatArt } from "../../combat";
 /** Presentation snapshots must come from successfully saved domain state. */
@@ -44,8 +45,11 @@ export function realmCastArt(realm = 0, art?: CombatArt) {
       art === "qiWave" || art === "springBind" || art === "windSnare")) return art;
 }
 
-function phaseDurations(snapshot: Pick<CombatSnapshot, "player" | "enemy">, wide = false, quick = false): readonly number[] {
+function phaseDurations(snapshot: Pick<CombatSnapshot, "player" | "enemy" | "technique">, wide = false, quick = false): readonly number[] {
   if (snapshot.player > 0 && snapshot.enemy > 0) {
+    const tool = refinedTool(snapshot.technique);
+    if (tool === "tideSeal") return [360, 620, 460, 240];
+    if (tool === "spiritPearl") return [310, 520, 430, 230];
     if (wide) return [260, 280, 520, 260];
     if (quick) return [110, 180, 220, 130];
   }
@@ -53,7 +57,7 @@ function phaseDurations(snapshot: Pick<CombatSnapshot, "player" | "enemy">, wide
 }
 
 /** Keep a committed terminal snapshot visible for the same phases as the field. */
-export function combatExchangeDuration(snapshot: Pick<CombatSnapshot, "player" | "enemy">, realm: number, art?: CombatArt) {
+export function combatExchangeDuration(snapshot: Pick<CombatSnapshot, "player" | "enemy" | "technique">, realm: number, art?: CombatArt) {
   return phaseDurations(snapshot, !!realmCastArt(realm, art)).reduce((total, duration) => total + duration, 0);
 }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ShadowImprint from "./ShadowImprint.vue";
 import RivalFrames from "../scene2d/combat/RivalFrames.vue";
 import ShadowFinish from "../scene2d/combat/ShadowFinish.vue";
 import CombatAccent from "../scene2d/combat/CombatAccent.vue";
@@ -113,6 +114,7 @@ function submit() {
   if (!r.value || props.busy || !improved.value) return;
   emit("act", { type: "shadowDuel", action: { foe: r.value.foe, strokes: [...path], ...(r.value.challenge ? {goal:r.value.challenge.goal, commits:[...commits]} : {}) } });
 }
+const imprint = computed(() => r.value?.technique);
 function hit(id: Stroke) {
   if (!r.value || props.busy) return;
   const before = r.value;
@@ -197,6 +199,7 @@ function hit(id: Stroke) {
             <img :key="r.battle.turn" :src="opponents[r.foe].image" alt="" />
             <RivalFrames v-if="master" :name="master.name" :phase="r.battle.turn ? 'brief' : undefined" :turn="r.battle.turn" :duration="460" />
           </div>
+          <ShadowImprint v-if="imprint" :key="'imprint'+r.battle.turn" :name="imprint" />
           <ShadowFinish v-if="r.outcome === 'win'" :lead="game.realm - (master?.realm ?? 0)" :turn="r.battle.turn" :foe="r.foe" />
           <CombatAccent v-if="r.battle.turn && r.outcome !== 'loss'" :key="'parry'+r.battle.turn"
             :blade="r.previous === 'strike'" :broken="r.answered" landed :clutch="r.reversal" :bond="r.bond" />

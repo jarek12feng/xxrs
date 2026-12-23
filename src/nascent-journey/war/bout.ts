@@ -1,6 +1,5 @@
 import { warden,gateKeeper,warLine } from "../../timeline/council";
 import {earnedName} from "../../techniques/earned";
-import {vaultTurn} from "../../sect-return/reward";
 import { authority } from "../../sect-return/records";
 import { learnedCounter } from "../../field-signs/masters";
 import { flagBearer } from "./flag";
@@ -195,7 +194,7 @@ export function warRound(s: State, move: Move, position = warPosition(s), art?: 
     encounter,
     move,
     // Basic stances retain the original free war exchange.
-    imprint:vaultTurn(s,b.turn,f.previous??"none",move),
+    fixedRewardPrevious: f.previous,
     effect: context?.previous ?? "none",
     useHerbs: !!context,
     art: art && context ? { id: art, context } : undefined,

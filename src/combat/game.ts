@@ -80,6 +80,8 @@ export function readiness(s: State, unit = activeCombatScale(s)) {
 }
 
 export type TacticalContext = Omit<ActionContext, "profile"> & {
+  // Fixed-unit sparring uses its own preceding move, independent of art chains.
+  fixedRewardPrevious?: Move;
   power?: CombatPower;
   useHerbs?: boolean;
   pressure?: ActionContext["profile"]["pressure"];
@@ -87,10 +89,13 @@ export type TacticalContext = Omit<ActionContext, "profile"> & {
 export function tacticalPreview(s: State, context: TacticalContext) {
   const { encounter: e, battle: d, move } = context;
   const correct = correctResponse(e, d.turn, move);
+  const previous = d.combatScale ? context.effect : context.fixedRewardPrevious;
   const seal = d.combatScale && sealExchange(s, d.turn, correct);
   return previewAction({
     ...context,
-    imprint: d.combatScale ? vaultTurn(s,d.turn,context.effect,move) ?? earnedTurn(s,d.turn,context.effect,move,correct) : context.imprint,
+    imprint: correct && previous
+      ? vaultTurn(s, d.turn, previous, move) ?? earnedTurn(s, d.turn, previous, move, correct)
+      : context.imprint,
     adjustments: seal ? [...(context.adjustments ?? []), seal] : context.adjustments,
     counterplay: (!d.combatScale && !context.counterplay?.fixedUnits) || (e.realm !== undefined && e.realm < s.realm) ||
       (d.enemyScale !== undefined && d.combatScale !== undefined && d.enemyScale < d.combatScale)

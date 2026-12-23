@@ -61,7 +61,7 @@ function hit(id: Choice) {
             'linear-gradient(#041a1dd9,transparent 45%,#071717ad),url(/art/' + duel.foe.ground + '.webp)',
         }"
       >
-        <CombatField
+        <CombatField practice-sound
           :key="match"
           :scene-speech="null"
           :hero="heroArt(game)"
@@ -85,6 +85,7 @@ function hit(id: Choice) {
             enemyImage: '/art/' + duel.foe.image,
             tell: tell(duel).expected,
             effect: player.previous,
+            technique: player.technique,
           }"
         />
         <nav>

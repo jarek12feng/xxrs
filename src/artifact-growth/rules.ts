@@ -1,3 +1,4 @@
+import { earnedName } from "../techniques/earned";
 import { startRealmBattle } from "../combat";
 import { combatText, combatUnit } from "../combat/index";
 import { formatStones } from "../economy";
@@ -311,7 +312,7 @@ export function runArtifactGrowth(
         record(
           `${r.exchange.contact}第${d.turn}合：伤敌${r.damage}，承伤${r.incoming}，回气${r.healing}${r.herbs ? "，耗草" + r.herbs : ""}。${r.exchange.note}`,
         );
-        const lastCast = a.art ? p.last : "";
+        const lastCast = a.art || earnedName(r.exchange.note) ? p.last : "";
         if (r.outcome === "win") {
           p.duel = null;
           if (d.kind === "claim") {

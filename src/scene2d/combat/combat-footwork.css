@@ -35,6 +35,9 @@
   }
 
   [data-footwork][data-phase="approach"] > .combat-player,
+  [data-rival][data-refined="tideSeal"]:not([data-advance]) > .combat-enemy {
+    --stride: calc(var(--closing) * -.18);
+  }
   [data-rival][data-phase="approach"] > .combat-enemy {
     animation: gather-step var(--beat-time) ease-out both;
   }

@@ -1,3 +1,4 @@
+import { earnedName } from "../techniques/earned";
 import {
   ascendantTrigger,
   ascendants,
@@ -58,6 +59,7 @@ export function enterTrial(s: State, item: Ascendant, surge = false) {
     attack,
     limit: sky ? 7 : 6,
     battle: startRealmBattle(s, readiness(s).hp, hp),
+    technique: undefined as string | undefined,
     previous: "none" as Move | "none",
     herbs: 3,
     seals: surge ? 2 : 0,
@@ -127,8 +129,10 @@ export function trialTurn(s: State, r: Trial, id: Stroke): Trial | null {
     return quote && seals ? { ...quote, damage: Math.min(quote.damage, r.battle.enemy - 1) } : quote;
   });
   if (!turn) return null;
+  const technique = earnedName(turn.exchange.note);
   const line = [
     art ? combatArts[art].name : moves[move],
+    technique,
     response && active ? ascendants[active].art : "",
     seals < r.seals ? "封纹碎裂" : correct ? "破招" : "失手",
     "削势 " + turn.damage,
@@ -140,6 +144,7 @@ export function trialTurn(s: State, r: Trial, id: Stroke): Trial | null {
   return {
     ...r,
     previous: move,
+    technique,
     herbs: turn.remainingHerbs,
     seals,
     line,

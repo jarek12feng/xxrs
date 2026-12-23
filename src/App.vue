@@ -96,6 +96,7 @@ import { defineStore } from "pinia";
 import { currentLandmark, presences } from "./landmarks";
 import { actionAudio, battleMoveSound, breakthroughMusic } from "./action-sound";
 import { realmEffectFiles, realmSoundKey, stopRealmSoundKey } from "./presentation/realm-effects";
+import { imprintSoundKey } from "./scene2d/combat/imprint-sound";
 import { styleSoundKey } from "./scene2d/combat/style-sound";
 import { milestoneRevealSounds } from "./milestone-feedback";
 import type { SoundCue } from "./sound-cues";
@@ -149,6 +150,10 @@ import { afterAudio } from "./nascent-soul/after-audio";
 const sound = createSoundscape(undefined, createFileEffects());
 provide(stopRealmSoundKey, cue => sound.stopCue(cue));
 provide(realmSoundKey, cue => sound.cue(cue, { channel: "realm-impact" }));
+provide(imprintSoundKey, {
+  play: cue => sound.cue(cue, {channel: "combat-imprint", gain: cue === "pearl-reflect" ? .57 : .78}),
+  stop: () => sound.stopChannel("combat-imprint"),
+});
 provide(styleSoundKey, {
   play: cue => sound.cue(cue, { channel: "combat-style", gain: .86 }),
   stop: () => sound.stopChannel("combat-style"),

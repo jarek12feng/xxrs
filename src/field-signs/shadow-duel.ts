@@ -1,3 +1,4 @@
+import { earnedName } from "../techniques/earned";
 import {
   shadowGoals, goalsFor,
   canCommit,
@@ -88,6 +89,7 @@ export function openShadow(s: State, foe: Shadow, hard: boolean, goal?: ShadowGo
     previous: "none" as string,
     herbs: 3,
     outcome: "ongoing" as "ongoing" | "loss" | "win",
+    technique: undefined as string | undefined,
     exchange: undefined as TurnExchange | undefined,
     line: "",
     miss: "",
@@ -213,6 +215,7 @@ export function shadowStroke(s: State, r: Bout, id: Stroke, commit = false): Bou
   const saved = challenge?.goal === "herbs" ? challenge.count - r.challenge!.count : 0;
   const counter = isMaster(r.foe) && learnedCounter(s, r.foe, r.previous, move, r.battle.turn, correct);
   const high = s.treasures.ascendant?.active;
+  const technique = earnedName(turn.exchange.note);
   const line =
     (counter
       ? "「" + shadowArt(r.foe) + "」"
@@ -223,6 +226,7 @@ export function shadowStroke(s: State, r: Bout, id: Stroke, commit = false): Bou
           : "错失「" + moves[beat.move] + "」时机") +
     " · " +
     choice.name +
+    (technique ? " · " + technique : "") +
     (high && ascendantTrigger(high, r.previous, move) ? " · " + ascendants[high].art : "") +
     "　削势 " +
     turn.damage +
@@ -233,6 +237,7 @@ export function shadowStroke(s: State, r: Bout, id: Stroke, commit = false): Bou
     ...r,
     battle: turn.battle,
     countered: r.countered || facingCounter(r),
+    technique,
     exchange: turn.exchange,
     herbs: turn.remainingHerbs - saved,
     challenge,

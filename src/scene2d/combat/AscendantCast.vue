@@ -3,12 +3,12 @@ import { useId } from "vue";
 import { ascendants, type Ascendant } from "../../combat";
 import type { CombatPhase } from "./sequence";
 
-defineProps<{ id: Ascendant; phase: CombatPhase }>();
+defineProps<{ id: Ascendant; phase: CombatPhase; layered?: boolean }>();
 const glaze = useId();
 </script>
 
 <template>
-  <div class="cast-space ascendant" :data-ascendant="id" :data-phase="phase" aria-hidden="true">
+  <div class="cast-space ascendant" :class="{ layered }" :data-ascendant="id" :data-phase="phase" aria-hidden="true">
     <svg viewBox="0 0 600 300" preserveAspectRatio="none">
       <defs>
         <linearGradient :id="glaze" x1="0" y1="0" x2="0" y2="1">
@@ -68,6 +68,10 @@ strong {
 }
 [data-phase="return"] svg { opacity:.3; }
 @media (prefers-reduced-motion:no-preference) {
+  .layered .peaks { opacity:.58; }
+  .layered[data-phase="strike"] .surge { visibility:hidden; }
+  .layered[data-phase="impact"] .surge { animation-delay:calc(var(--beat-time) * .25); animation-duration:calc(var(--beat-time) * .72); }
+  .layered[data-phase="return"] svg { opacity:0; }
   .peaks { transform-origin:28% 84%; animation:rise var(--beat-time) ease-out both; }
   .rift { transform-origin:0 50%; animation:open var(--beat-time) ease-out both; }
   .surge,.thread { animation:cross var(--beat-time) ease-out both; }

@@ -1,3 +1,5 @@
+import { imprintCue } from "../src/scene2d/combat/imprint-sound";
+import { treasures } from "../src/sect-return/reward";
 import { expect, it } from "vitest";
 import {
   combatExchange,
@@ -148,4 +150,22 @@ it('fieldwork keeps its own animation and supplies the baseline for the next str
   expect(x.queue.size).toBe(0);
   x.player.sync({...next, turn: 2, player: 90});
   expect(x.shown.at(-1)).toMatchObject({phase:'approach', playerLost:4, enemyLost:0});
+});
+
+it.each([
+  [treasures.vaultSeal.name, "strike", "seal-press", "thunder-seal"],
+  [treasures.vaultPearl.name, "strike", "pearl-reflect", undefined],
+] as const)("重炼 %s 蓄势、命中音效跟随同一时钟，跳过不补播", (technique, phase, cue, impact) => {
+  const { player, tick, shown, durations, queue } = setup(false, true);
+  player.sync({ ...next, technique });
+  tick();
+  expect(durations[0]! + durations[1]!).toBeGreaterThan(700);
+  expect(imprintCue(technique, phase)).toBe(cue);
+  expect(imprintCue(technique, "impact")).toBe(impact);
+  expect(imprintCue(technique, "return")).toBeUndefined();
+  player.stop();
+  tick();
+  expect(queue.size).toBe(0);
+  expect(shown.some(b => b?.phase === "impact")).toBe(false);
+  expect(shown.at(-1)).toBeNull();
 });

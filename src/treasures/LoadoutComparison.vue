@@ -35,6 +35,7 @@ const locked = computed(() => swap.value && treasureQuote(props.game, { kind: "w
         <span v-for="turn in preview.turns" :key="turn">{{ turn }}</span>
       </div>
       <small v-if="preview.sequences">{{ preview.sequences }}（已含基础修正）</small>
+      <small v-if="preview.reforge">{{ preview.reforge }}</small>
       <small>按正确应对估算，实战另计境界压制、承伤下限与击倒免反击。</small>
       <template v-if="swap">
         <button :disabled="busy || !!locked" @click="emit('withdraw', swap)">先收回{{ getEquipment(swap).name }}</button>
