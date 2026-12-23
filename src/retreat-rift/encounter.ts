@@ -1,3 +1,7 @@
+import { lessonSkill } from "../nascent-journey/pupils";
+import { isTideArt } from "../nascent-journey/tide-inheritance";
+import { ferrySkills } from "../nascent-journey/lesson-effects";
+export { ferryInsight } from "../nascent-journey/lesson-effects";
 import { earnedName } from "../techniques/earned";
 import { canOpen, isOpening, openings, resolvePlan, type Opening, type Plan } from "./tactics";
 import { ventureTerms } from "./wonders";
@@ -143,7 +147,16 @@ export function approachTrace(s: State, realm: Realm, seed: number, layer: numbe
   const lead = form && Object.hasOwn(senses,form) ? senses[form as keyof typeof senses][opening] : "";
   return { name:foe.name, hint:lead ? lead+"。" : "", tell:foe[opening] };
 }
-function start(s: State, realm: Realm, seed: number, layer: number, remaining?: number) {
+export function ferrySkill(s: State) {
+  if (s.realm !== 3 || archived(s)) return;
+  const form = s.nascentJourney.oldSites?.lessons?.last;
+  if (isTideArt(form))
+    return s.nascentJourney.people?.tide === form ? ferrySkills[form] : undefined;
+  if (form && form !== "ferry" && form === s.journey.main && s.growth.training[form] === 2)
+    return lessonSkill(s, form);
+}
+type FerryCarry = { answered: boolean; clean: boolean; consecutive: number; reserve?: "root" | "breath" };
+function start(s: State, realm: Realm, seed: number, layer: number, remaining?: number, carry?: FerryCarry) {
   const enemy = encounter(realm, seed, layer);
   const battle = startRealmBattle(s, readiness(s).hp, enemy.hp);
   if (remaining !== undefined) battle.hp = remaining;
@@ -155,6 +168,10 @@ function start(s: State, realm: Realm, seed: number, layer: number, remaining?: 
     danger: "",
     undertow: false,
     parried: false,
+    answered: !!carry?.answered,
+    clean: carry?.clean ?? true,
+    consecutive: carry?.consecutive ?? 0,
+    reserve: carry?.reserve,
     plan: undefined as Plan | undefined,
     opener: undefined as Opening | undefined,
     burst: false,
@@ -186,10 +203,19 @@ function context(s: State, r: Run) {
       terrain: r.enemy.image.includes("deer") ? "frost" : r.enemy.kind === "array" ? "plain" : "wet",
     },
   );
+  if (r.reserve === "breath") ctx.storedBreath = true;
   return archived(s) ? {...ctx,discipline:undefined} : ctx;
 }
 export function choices(s: State, r: Run) {
-  return gameArts(context(s, r));
+  const arts = gameArts(context(s, r));
+  if (r.reserve === "breath" && r.previous !== "guard") {
+    const wave = arts.find(a => a.id === "qiWave");
+    if (wave) {
+      wave.name += " · 余息";
+      wave.hint = "借两岸余息直接施术。宜破幻影，遇重压仍会受扰。";
+    }
+  }
+  return arts;
 }
 export function strokeMove(id: Stroke): Move {
   return isOpening(id) ? openings[id].move : Object.hasOwn(combatArts,id) ? combatArts[id as CombatArt].move : id as Move;
@@ -205,7 +231,14 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const tactic = resolvePlan(r, opener, move);
   const hit = tactic?.answer ?? (move === expected);
   const tide = r.undertow && r.parried && hit ? 10 : 0;
-  const protectedMiss = r.tideWard && !hit;
+  const skill = !r.answered && hit && move === expected ? ferrySkill(s) : undefined;
+  const echo = skill?.move === move ? skill : undefined;
+  const protectedMiss = (r.tideWard || r.reserve === "root") && !hit;
+  const releaseBreath = r.reserve === "breath" && art === "qiWave" && r.previous !== "guard";
+  let reserve = r.reserve;
+  if (protectedMiss || releaseBreath) reserve = undefined;
+  if (echo?.move === "guard") reserve = "root";
+  if (echo?.move === "discern") reserve = "breath";
   const stage = cultivationStageIndex(s);
   const ctx = context(s, r);
   const result = executeBattleAction(r.battle, r.herbs, { turnLimit: r.limit, resolution: "journey" }, () =>
@@ -221,7 +254,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
         adjustments: [
           {
             phase: "exchange",
-            damage: (hit ? 6 + stage * 2 + tide : -12) + (tactic?.damage ?? 0),
+            damage: (hit ? 6 + stage * 2 + tide : -12) + (tactic?.damage ?? 0) + (echo?.damage ?? 0),
             incoming: (hit ? -[0, 4, 8, 14][s.realm] - stage - tide : 7 - (protectedMiss ? 23 : 0)) + (tactic?.incoming ?? 0),
             note: "",
           },
@@ -230,13 +263,16 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     ),
   );
   if (!result) return null;
+  const miss = !protectedMiss ? "未破来招" : r.tideWard ? "失手 · 潮衣碎裂" : "失手 · 护根卸力";
   const name = art ? choices(s, r).find((a) => a.id === art)!.name : moves[move];
   const high = s.treasures.ascendant?.active;
   const line = [
     opener ? "" : name,
     tactic?.name,
+    echo?.name,
+    releaseBreath ? "余息化刃" : "",
     high && ascendantTrigger(high, r.previous, move) ? ascendants[high].art : "",
-    tide ? "丹火回潮 · 破招" : hit ? "破招" : protectedMiss ? "失手 · 潮衣碎裂" : "未破来招",
+    tide ? "丹火回潮 · 破招" : hit ? "破招" : miss,
     earnedName(result.exchange.note),
     "削势 " + result.damage,
     "承伤 " + result.incoming,
@@ -249,6 +285,12 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     ...r,
     previous: move,
     parried: hit,
+    answered: r.answered || !!echo,
+    // Only a direct read counts. A protected miss or alternate opening
+    // cannot substitute for a form the enemy never showed.
+    clean: r.clean && hit && move === expected,
+    consecutive: hit && move === expected ? r.consecutive + 1 : 0,
+    reserve,
     plan: tactic?.plan,
     opener,
     burst: !!tactic && "burst" in tactic,
@@ -273,7 +315,7 @@ export function replay(s: State, realm: Realm, seed: number, path: Step[], initi
       if (r.layer !== 0 || r.outcome !== "win") return null;
       const risk = ventureTerms(realm, seed, r.battle.hp, r.battle.maxHp!, r.herbs);
       if (risk.error) return null;
-      r = start({ ...s, herbs: r.herbs - risk.fee }, realm, seed, 1, r.battle.hp - risk.toll);
+      r = start({ ...s, herbs: r.herbs - risk.fee }, realm, seed, 1, r.battle.hp - risk.toll, r);
       r.limit = risk.limit;
       r.enemy = { ...r.enemy, attack: r.enemy.attack + risk.force };
       r.danger = risk.action + " · " + risk.price;
@@ -284,7 +326,7 @@ export function replay(s: State, realm: Realm, seed: number, path: Step[], initi
       if (r.outcome !== "win" || r.layer === 2) return null;
       const gain = id === "restore" ? recoverable(r) : 0;
       if (id === "restore" && (r.layer !== 1 || !gain)) return null;
-      r = start({ ...s, herbs: r.herbs }, realm, seed, r.layer + 1, r.battle.hp + gain);
+      r = start({ ...s, herbs: r.herbs }, realm, seed, r.layer + 1, r.battle.hp + gain, r);
       if (undertow) {
         r.undertow = true;
         r.tideWard = id === "restore";

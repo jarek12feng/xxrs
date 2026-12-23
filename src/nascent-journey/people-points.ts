@@ -1,3 +1,4 @@
+import { tideSource } from "./tide-inheritance";
 import { withJourneyActor, type JourneyPoint } from "./scene-points";
 import { caseSpeech, rulerSpeech, watchSpeech } from "./witness-scenes";
 import { jiAtWatch, luAtPost, luPostCopy, queRemaining, wenAtCase, yuKeepsRuler } from "./people-history";
@@ -40,7 +41,7 @@ const groups: [string, string, number, number, PeopleMove[]][] = [
     57,
     ["readLuPost", "answerLuPost", "closeLuPost"],
   ],
-  ["yu-scale", "药队掌尺棚", 17, 53, ["readYuRuler"]],
+  ["yu-scale", "药队掌尺棚", 17, 53, ["readYuRuler", "traceRising", "traceFalling"]],
   ["ji-watch", "剑院值夜灯", 25, 51, ["readJiWatch"]],
   ["wen-case", "教习药案", 46, 72, ["readWenCase"]],
   [
@@ -137,12 +138,12 @@ export function peoplePoints(s: State): JourneyPoint[] {
           const present = luAtPost(s);
           const post = luPostCopy(s);
           return withJourneyActor({ ...p, label: present ? "陆迟 · 古渡代收席" : "掌簿人 · 古渡代收席",
-            status: post.status, speech: post.speech, witness: "post" },
+            status: post.status ?? (tideSource(s) ? "陆家旧样" : undefined), speech: post.speech, witness: "post" },
             present ? "陆迟" : "掌簿人", present ? "/art/characters/luchi.webp" : "/art/characters/market-steward.webp", 43, 92);
         }
         case "yu-scale": {
           const present = yuKeepsRuler(s);
-          return withJourneyActor({ ...p, speech: rulerSpeech(s), witness: "ruler" },
+          return withJourneyActor({ ...p, ...(available.has("traceRising") ? { status: "旧样合尺" } : {}), speech: rulerSpeech(s), witness: "ruler" },
             present ? "郁青" : "掌尺人", present ? "/art/characters/yuqing.webp" : "/art/foundation-journey/frontier-boatman.webp", x, 80);
         }
         case "ji-watch": {

@@ -1,6 +1,6 @@
 import { refinedTool } from "../../sect-return/reward";
 import { createPlayback } from "../../presentation/actor-action/playback";
-import type { CombatArt } from "../../combat";
+import { ascendantTrigger, type Ascendant, type CombatArt } from "../../combat";
 /** Presentation snapshots must come from successfully saved domain state. */
 export interface CombatSnapshot {
   id: string;
@@ -23,6 +23,8 @@ export interface CombatSnapshot {
   /** Field actions have their own movement but still update the combat baseline. */
   fieldwork?: boolean;
   effect: string;
+  activeRelic?: Ascendant;
+  artMove?: CombatSnapshot["tell"];
 }
 export type CombatPhase = "approach" | "strike" | "impact" | "return";
 export interface CombatBeat {
@@ -32,6 +34,7 @@ export interface CombatBeat {
   impactMs: number;
   phaseMs: number;
   previousPlayer: number;
+  relic?: Ascendant;
   snapshot: CombatSnapshot;
   incomingTell?: CombatSnapshot["tell"];
   incomingDesperate?: boolean;
@@ -45,12 +48,13 @@ export function realmCastArt(realm = 0, art?: CombatArt) {
       art === "qiWave" || art === "springBind" || art === "windSnare")) return art;
 }
 
-function phaseDurations(snapshot: Pick<CombatSnapshot, "player" | "enemy" | "technique">, wide = false, quick = false): readonly number[] {
+function phaseDurations(snapshot: Pick<CombatSnapshot, "player" | "enemy" | "technique">, wide = false, quick = false, relic?: Ascendant): readonly number[] {
   if (snapshot.player > 0 && snapshot.enemy > 0) {
     const tool = refinedTool(snapshot.technique);
     if (tool === "tideSeal") return [360, 620, 460, 240];
     if (tool === "spiritPearl") return [310, 520, 430, 230];
     if (wide) return [260, 280, 520, 260];
+    if (relic) return [185, 295, 405, 195];
     if (quick) return [110, 180, 220, 130];
   }
   return [180, 240, 300, 220];
@@ -72,7 +76,11 @@ export function combatExchange(
     after.turn !== before.turn + 1
   )
     return null;
+  const move = after.artMove ?? after.effect;
+  const relic = after.activeRelic;
   return {
+    relic: relic && (move === "strike" || move === "guard" || move === "discern") &&
+      ascendantTrigger(relic, before.effect, move) ? relic : undefined,
     // Older scenes only provide current vigor. Retain a witnessed opening, never
     // guess the maximum from an intermediate save or carry it across a reset.
     snapshot: { ...after, playerMax: after.playerMax ?? before.playerMax ?? (before.turn === 0 ? before.player : undefined) },
@@ -116,7 +124,7 @@ export function createCombatSequence<T>(options: {
       const phases: readonly CombatPhase[] = ['approach', 'strike', 'impact', 'return'];
       const rate = options.rate?.() ?? 1;
       if (!rate) { stop(); return; }
-      const durations = phaseDurations(exchange.snapshot, options.wideCast?.(), options.quick?.())
+      const durations = phaseDurations(exchange.snapshot, options.wideCast?.(), options.quick?.(), exchange.relic)
         .map(ms => ms / rate);
       player.play(phases.map((phase, index) => ({
         durationMs: durations[index]!, value: { ...exchange, phase, scale: 1 / rate, phaseMs: durations[index]!, impactMs: durations[2]! + durations[3]! },

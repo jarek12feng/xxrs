@@ -251,6 +251,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
     const to =
       a === "market"
         ? "market"
+        : a === "scoutPass" ? "pass"
         : a === "pass"
           ? s.adventure.road.passed
             ? "beyond"
@@ -272,7 +273,8 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       domain: "road",
       from,
       to,
-      title: "听松药路 · 青嶂归途",
+      mode: a === "scoutPass" ? "flight" : "walk",
+      title: a === "scoutPass" ? "青嶂旧路 · 引剑护行" : "听松药路 · 青嶂归途",
       sites: road,
       path,
       distance: lengths

@@ -28,6 +28,7 @@ const rows = computed(() => props.growth.stats.map((stat, i, all) => ({
       </div>
       <div class="earth" />
     </div>
+    <div class="verse" :key="Number(released)">{{ released ? growth.moment.release : growth.moment.gather }}</div>
     <div class="advancement-heading">
       <small>{{ released ? growth.from + ' →' : '凝息守一' }}</small>
       <strong :key="released ? growth.to : growth.from">{{ released ? growth.to : growth.from }}</strong>
@@ -48,7 +49,6 @@ const rows = computed(() => props.growth.stats.map((stat, i, all) => ({
           <b :style="{ width: (100*stat.before / Math.max(stat.before, stat.after, 1))+'%' }" />
         </div>
       </div>
-      <p v-if="!rows.length">{{ growth.moment.release }}</p>
     </div>
   </section>
 </template>
@@ -65,10 +65,11 @@ const rows = computed(() => props.growth.stats.map((stat, i, all) => ({
 .advancement-stage[data-realm="2"] { --light: #ffd477; }
 .advancement-stage[data-realm="3"] { --light: #e8c7ff; }
 .advancement-art { position:absolute; inset:0 54% 0 0; }
-.advancement-actor { position: absolute; inset: 25% 6% 4%; filter: drop-shadow(0 6px 7px #000b); }
+.advancement-actor { position: absolute; inset: 17% 3% 9%; filter: drop-shadow(0 6px 7px #000b); }
 .advancement-actor img { opacity: 0; position: absolute; width:100%; height:100%; object-fit:contain; object-position: center bottom; transition: opacity .24s; }
 .advancement-stage:not(.released) .meditating, .released:not(.standing) .awakening, .standing .standing-figure { opacity: 1; }
-.earth { position:absolute; left:18%; width:64%; bottom:2%; height:8%; border-radius:50%; background: radial-gradient(ellipse, var(--light), transparent 68%); opacity:.34; }
+.earth { position:absolute; left:18%; width:64%; bottom:7%; height:8%; border-radius:50%; background: radial-gradient(ellipse, var(--light), transparent 68%); opacity:.34; }
+.verse { position:absolute; inset:auto 54% 0 0; background:linear-gradient(transparent, #071419e8 42%); padding:28px 14px 12px; text-align:center; font:16px/1.55 serif; text-shadow:0 1px 3px #000; text-wrap:balance; }
 .advancement-heading { position:absolute; inset:0 48% auto 0; display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; padding:18px 0 28px 24px;
   background:radial-gradient(ellipse 100% 100% at top left, #051a1df2 15%, transparent); text-shadow:0 2px 6px #000, 0 1px 2px #000; }
 .advancement-heading small { color:#e0eee7; font-size:14px; width:100%; }
@@ -97,13 +98,14 @@ const rows = computed(() => props.growth.stats.map((stat, i, all) => ({
 .rising { background:#2e4e41ed; }
 .settled { background:#112724eb; }
 @media(prefers-reduced-motion:no-preference) {
-  .released .advancement-heading strong, .gift.revealed, .settled em { animation: rise .42s ease-out; }
+  .released .advancement-heading strong, .verse, .gift.revealed, .settled em { animation: rise .42s ease-out; }
   .advancement-stat { transition: background .24s; }
   @keyframes rise { from { opacity:.3; transform:translateY(6px); text-shadow:0 0 16px var(--light); } }
 }
 @media(prefers-reduced-motion:reduce) { .advancement-actor img { transition:none; } }
 @media(max-width:740px) {
   .advancement-heading { padding-left:10px; }
+  .verse { font-size:13px; padding-inline:5px; }
   .advancement-stats { margin-right:8px; }
   .advancement-stat { grid-template-columns:1fr auto; gap:2px; padding:6px; }
   .advancement-stat>span { grid-column:1/-1; font-size:13px; }

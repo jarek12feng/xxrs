@@ -1,7 +1,7 @@
 /** Public, framework-independent battle interface. No story, storage, clock or global state. */
 export { enemyCounter } from "./counterplay";
 export { chainLabel, chainChoices, isChainArt, type ChainWindow, type ChainArt } from "./chain";
-export { ascendants, ascendantTrigger, ascendantReaction, type Ascendant } from "./ascendant";
+export { ascendants, atEscapeThreshold, ascendantTrigger, ascendantReaction, type Ascendant } from "./ascendant";
 export { rareRelics, resonance, type Rare } from "./rare";
 export { moves } from "./types";
 export type {

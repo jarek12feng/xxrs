@@ -232,6 +232,7 @@ onBeforeUnmount(() => {
     :class="{
       'in-combat': battle,
       inspecting: active || notes,
+      'subject-right': target && (target.foot?.x ?? target.hitArea?.x ?? target.x) > 55,
       conversing: formal && !notes && !directory,
       'compact-inspector': compactInspector,
       'scene-paused': hidden,

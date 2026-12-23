@@ -141,7 +141,7 @@ export function additionalStoryRoute(
     );
     r.title = jobName(s, a.tier);
     r.herbs = q.herbs;
-    r.sites.push({ id: "return", name: "听松山居（交接）", x: r.sites[0]!.x, y: r.sites[0]!.y });
+    r.sites.push({ id: "return", name: s.realm >= 2 ? "听松山居" : "听松山居（交接）", x: r.sites[0]!.x, y: r.sites[0]!.y });
     r.path = ["home", "site", "return"];
     r.to = "return";
     r.roundTripVia = "site";
@@ -149,7 +149,7 @@ export function additionalStoryRoute(
     const pressure = a.tier === 0 && a.method === "skill" ? escortPressure(s) : null;
     const method = pressure ? `${pressure.action}，惊退逐香灵貂，不耗灵草`
       : a.method === "skill" ? "凭所学护路，不耗灵草" : `备药稳行，用灵草 ${q.herbs} 株`;
-    r.note = `${method}。交差领 ${q.stones} 灵石${q.contribution ? `、${q.contribution} 贡献` : ""}。`;
+    r.note = s.realm >= 2 ? (pressure ? `${method}。` : `沿途传授煎药手法，赠灵草 ${q.herbs} 株。`) : `${method}。交差领 ${q.stones} 灵石${q.contribution ? `、${q.contribution} 贡献` : ""}。`;
     return r;
   }
   return null;

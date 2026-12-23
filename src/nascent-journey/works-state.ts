@@ -39,3 +39,13 @@ export function validWorksFacts(j: NascentJourney) {
       w.phase > 0 && w.installed !== terms.months) return false;
   return !w.failed || (w.phase >= 1 && !w.complete && !(w.plan === "beacon" && w.phase === 2));
 }
+
+// Channelling a vein replaces materials in this phase only. Surplus can
+// neither be sold nor carried over into the next phase.
+export const veinSaving = 20_000;
+export function materialsDue(cost: number, phase: { surveyMonths: number }) {
+  return Math.max(0, cost - veinSaving * phase.surveyMonths);
+}
+export function channelMonths(cost: number, phase: { surveyMonths: number }, stones: number) {
+  return Math.max(0, Math.ceil((materialsDue(cost, phase) - stones) / veinSaving));
+}

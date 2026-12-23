@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { workName } from "./realm-work";
+import { activityName, workName } from "./realm-work";
 import SceneShortcuts from "./presentation/SceneShortcuts.vue";
 import { journalText } from "./journal/entry-text";
 import FieldSign from "./field-signs/FieldSign.vue";
@@ -35,6 +35,7 @@ import TideLetter from "./presentation/TideLetter.vue";
 import LifeCard from "./life-card/LifeCard.vue";
 import FoundationCrossroads from "./presentation/FoundationCrossroads.vue";
 import { currentPractice } from "./progression/field-practice";
+import { fieldReturn } from "./presentation/field-return";
 import FieldPractice from "./presentation/FieldPractice.vue";
 import PracticeChoices from "./presentation/PracticeChoices.vue";
 import CultivationScene from "./qi-cultivation/CultivationScene.vue";
@@ -96,7 +97,7 @@ import { defineStore } from "pinia";
 import { currentLandmark, presences } from "./landmarks";
 import { actionAudio, battleMoveSound, breakthroughMusic } from "./action-sound";
 import { realmEffectFiles, realmSoundKey, stopRealmSoundKey } from "./presentation/realm-effects";
-import { imprintSoundKey } from "./scene2d/combat/imprint-sound";
+import { ascendantSoundKey, imprintSoundKey } from "./scene2d/combat/imprint-sound";
 import { styleSoundKey } from "./scene2d/combat/style-sound";
 import { milestoneRevealSounds } from "./milestone-feedback";
 import type { SoundCue } from "./sound-cues";
@@ -154,9 +155,21 @@ provide(imprintSoundKey, {
   play: cue => sound.cue(cue, {channel: "combat-imprint", gain: cue === "pearl-reflect" ? .57 : .78}),
   stop: () => sound.stopChannel("combat-imprint"),
 });
+provide(ascendantSoundKey, {
+  play: (cue, layered) => sound.cue(cue, { channel: "combat-ascendant", gain: layered ? .56 : .88 }),
+  stop: () => sound.stopChannel("combat-ascendant"),
+});
 provide(styleSoundKey, {
-  play: cue => sound.cue(cue, { channel: "combat-style", gain: .86 }),
-  stop: () => sound.stopChannel("combat-style"),
+  stopCommand: cue => sound.stopCue(cue),
+  play: cue => {
+    // Recovery and the returning wave must not cut off the bell or blade on contact.
+    const tail = cue === "spring-return" || cue === "tide-recall";
+    sound.cue(cue, { channel: tail ? "combat-return" : "combat-style", gain: tail ? .54 : .86 });
+  },
+  stop: () => {
+    sound.stopChannel("combat-style");
+    sound.stopChannel("combat-return");
+  },
 });
 let combatResultTimer: ReturnType<typeof setTimeout> | undefined;
 function cancelCombatResult() {
@@ -286,19 +299,30 @@ import {
 import { luchiView } from "./characters";
 import WorldPanel from "./WorldPanel.vue";
 import { qiReturnFeedback } from "./qi-journey/return-feedback";
-import { activeLetters } from "./correspondence/digest";
+import { letterDesk } from "./correspondence/desk";
 const openedLetter = ref<string>();
 function openRetreatLetter(id: string) {
   openPanel("correspondence");
   if (dialog.value === "correspondence") openedLetter.value = id;
 }
-const urgent = computed(() => game.value ? activeLetters(game.value) : []);
+const desk = computed(() => game.value && letterDesk(game.value));
+const urgent = computed(() => desk.value?.urgent ?? []);
 const importantLetters = computed(()=>urgent.value.length);
 import CorrespondencePanel from "./correspondence/CorrespondencePanel.vue";
 import RetreatWarning from "./correspondence/RetreatWarning.vue";
 import { useRetreatWarning } from "./correspondence/use-retreat-warning";
 import { practiceDuration } from "./correspondence/retreat-risks";
-const unreadLetters = computed(() => game.value?.correspondence.letters.filter(l => !l.read).length ?? 0);
+const mailLabel = computed(() => {
+  const s = game.value;
+  if (!s) return "传讯";
+  if (importantLetters.value) return "传讯 · 要事 " + importantLetters.value;
+  if (!s.realm) {
+    const count = s.correspondence.letters.filter(l => !l.read).length;
+    return count ? "传讯 · 未读 " + count : "传讯";
+  }
+  if (desk.value?.leads.length) return "传讯 · 线索 " + desk.value.leads.length;
+  return desk.value?.current.some(g => g.letters.some(l => !l.read)) ? "传讯 · 有未读" : "传讯";
+});
 import SavePanel from "./SavePanel.vue";
 import PanelFoldButton from './presentation/PanelFoldButton.vue';
 import PanelFoldTransition from './presentation/PanelFoldTransition.vue';
@@ -338,6 +362,8 @@ import AscendantHall from "./ascendant-trial/AscendantHall.vue";
 const shrine = ref<InstanceType<typeof AscendantHall>>();
 import InnerSeal from "./secret-pact/InnerSeal.vue";
 import RiftScene from "./retreat-rift/RiftScene.vue";
+import LessonTrail from "./nascent-journey/LessonTrail.vue";
+import TidePause from "./tide-survey/TidePause.vue";
 import RiftSign from "./retreat-rift/RiftSign.vue";
 const riftScene=ref<InstanceType<typeof RiftScene>>();
 import ShadowPractice from "./field-signs/ShadowPractice.vue";
@@ -546,6 +572,12 @@ async function trainAfterStudy(intent: Intent) {
   if (await act(intent) && view.value === "cultivation" && !cultivationPane.value)
     openCultivationPane("practice");
 }
+async function inspectTide() {
+  if (game.value?.realm !== 2 || ui.busy || ui.running || receiptExpanded.value) return;
+  leaveCultivation();
+  await nextTick();
+  storyScenes.value?.inspectTide();
+}
 function leaveCultivation() {
   if (!game.value || ui.busy || receiptExpanded.value) return;
   ui.running = false;
@@ -740,22 +772,28 @@ async function equipFirstRelic(prove = false) {
     }
   }
 }
-async function inspectAfterOrbit() {
+async function inspectAfterAdvancement() {
   if (ui.busy || !receiptExpanded.value || !receipt.value?.advancement || !game.value ||
       game.value.pending || game.value.social.scene || game.value.status !== "alive") return;
+  const { realm, stage } = receipt.value.advancement.moment;
   await closeReceipt();
+  if (realm !== 0 || stage !== 1) return leaveCultivation();
   resumeStory();
   await nextTick();
   await storyScenes.value?.inspectQiSite("prepare");
 }
 const fieldPanel = ref<InstanceType<typeof FieldPractice>>();
+const returningField = computed(() => {
+  const s = game.value, result = practiceResult.value;
+  if (s?.fieldPractice && result && !ui.running) return fieldReturn(s,result);
+});
 const fieldInvitation = computed(() => {
   const s = game.value;
   if (!s?.fieldPractice || cultivationPane.value || practiceResult.value || ui.running) return;
   const offer = currentPractice(s);
   if (!offer || offer.blocked || (!offer.p.elapsed &&
       (s.month > offer.lastStart || (offer.ready ?? 0) > offer.deadline))) return;
-  const verb = { spring: "采药培根", blade: "磨剑听鸣", breath: "调息推阵" }[offer.p.form];
+  const verb = { spring: activityName(s.realm, "gather", "采药") + "培根", blade: "磨剑听鸣", breath: "调息推阵" }[offer.p.form];
   return offer.path.name + " · " + (offer.p.elapsed ? "接续行程" : offer.months ? verb : "查看取舍");
 });
 async function inspectField() {
@@ -964,7 +1002,7 @@ const breakthroughHandoff = computed(() => {
   if (hasCultivationKit(state) && !studyError(state)) return "foundation";
 });
 const caravanContact = computed(() => game.value && dialog.value === "caravan" ? recognitionView(game.value) : null);
-const caravanAvailable = computed(() => game.value?.journey.branch === "none" && (currentOffice(game.value) > 0 || eligibleOffice(game.value) > 0));
+const caravanAvailable = computed(() => game.value?.journey.branch === "none" && (game.value.realm >= 2 || currentOffice(game.value) > 0 || eligibleOffice(game.value) > 0));
 const navigationDock = ref<HTMLElement>();
 const viewDock = ref<HTMLElement>();
 const chapterDock = ref<HTMLElement>();
@@ -1140,7 +1178,8 @@ const openingRetreat = computed(() => {
 const showOpeningRetreat = computed(() => !!openingRetreat.value && !openingRetreatDetails.value);
 const showPracticeDuration = computed(() => displayedPane.value === "chores" ||
   (displayedPane.value === "practice" && !showOpeningRetreat.value &&
-    (ui.running || (game.value && !atFirstGate(game.value)))));
+    (ui.running || (game.value && !atFirstGate(game.value) &&
+      (game.value.realm !== 3 || !actionError(game.value, "cultivate"))))));
 async function act(intent: Intent) {
   if (!game.value || demoLimit.value || ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return false;
   if (view.value === "cultivation" && !dialog.value) {
@@ -1185,7 +1224,7 @@ async function executeAct(intent: Intent) {
         : "本次行动未能成行，自动行动已停下，未有消耗。";
     } else
       notice.value =
-        `本次行动未执行：${rejectedActionReason(old, intent)}。没有新增消耗。`;
+        `本次行动未执行：${rejectedActionReason(old, intent).replace(/。+$/, "")}。没有新增消耗。`;
     return false;
   }
   if (intent.type === "personalNote") return persist(n);
@@ -1403,12 +1442,12 @@ async function advance(months: number) {
   queueMode.value = false;
   await act({ type: "advance", activity: activity.value, months });
 }
-async function resumeFoundationJourney() {
+async function resumeFoundationJourney(chapter: "foundation" | "contest" = "foundation") {
   if (!game.value || game.value.realm !== 1 || ui.busy || receiptExpanded.value) return;
-  storyEntry.value = "foundation";
+  storyEntry.value = chapter;
   resumeStory();
   await nextTick();
-  storyScenes.value?.choose("foundation");
+  storyScenes.value?.choose(chapter);
 }
 function resumeStory() {
   if (dialog.value === "world" && atlasMode.value === "explore") setAtlasMode("story");
@@ -1999,8 +2038,12 @@ onUnmounted(() => {
             <button v-if="practice && practiceResult && !automaticRetreat && !ui.running && !cultivationPane && !modal && !receiptExpanded"
               class="practice-skip" @click="practicePlayback.stop()">查看所得</button>
             <PracticeOutcome :age="game.age" v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :realm="game.realm" :outcome="practiceResult" :running="ui.running" @letter="openRetreatLetter" @close="practiceResult=null; automaticRetreat=null; practicePlayback.stop()">
+              <button v-if="returningField" class="field-return" :disabled="ui.busy || receiptExpanded" @click="inspectField">{{returningField}}</button>
               <WatchReturn v-if="game.realm===3 && (practiceResult.months>=12 || practiceResult.activity==='work')" :game="game" :busy="ui.busy" @act="act" @leave="leaveCultivation" />
               <button v-if="practiceResult.months>=12 && urgent.length" @click="openRetreatLetter(urgent[0]!.id)">先看要事 · {{urgent[0]!.title}}</button>
+              <LessonTrail v-if="game.realm===3 && practiceResult.months>=12" :game="game" :busy="ui.busy || ui.running" receipt @act="cultivationOutlookAct" />
+              <TidePause v-if="game.realm === 2" :game="game" :planned="0" :busy="ui.busy" @shore="inspectTide" />
+              <RiftSign v-if="game.realm && practiceResult.activity==='cultivate'" :game="game" :busy="ui.busy" @inspect="riftScene?.show()" />
               <div v-if="departedYears.length">
                 <p v-for="line in departedYears" :key="line">{{line}}</p>
                 <button @click="openPanel('relationship')">看看故人今昔</button>
@@ -2013,7 +2056,7 @@ onUnmounted(() => {
                   @review="openCultivationPane('practice')" @leave="leaveCultivation" />
                 <button v-if="!actionError(game, practiceResult.activity)" :disabled="ui.busy"
                   @click="act({ type: 'advance', activity: practiceResult.activity, months: 1 })">
-                  再{{ practiceResult.activity === "work" ? workName(game.realm) : practiceOutcomeNames[practiceResult.activity] }}一月
+                  再{{ activityName(game.realm,practiceResult.activity,practiceOutcomeNames[practiceResult.activity]) }}一月
                 </button>
                 <span v-else>{{ actionError(game, practiceResult.activity) }}</span>
                 <TrainAtMat v-if="practiceResult.activity === 'study'" :game="game" :busy="ui.busy" @train="trainAfterStudy" />
@@ -2025,7 +2068,6 @@ onUnmounted(() => {
                 @act="act" @review="openCultivationPane('practice')" @leave="leaveCultivation" />
               <TideLetter v-if="practiceResult.activity==='cultivate' && game.realm>=1" :game="game" :busy="ui.busy||ui.running" receipt @review="openCultivationPane('practice')" />
               <p v-if="newFoundationLetter">洞府来信「{{newFoundationLetter.title}}」。打坐时可拆阅，继续闭关也会留着。</p>
-              <RiftSign v-if="game.realm && practiceResult.activity==='cultivate'" :game="game" :busy="ui.busy" @inspect="riftScene?.show()" />
             </PracticeOutcome>
             <aside v-show="!cultivationPane && !automaticRetreat && !practiceResult" class="cultivation-summary" aria-label="洞府当前目标">
               <h2>{{ currentScene.name }}</h2>
@@ -2060,6 +2102,7 @@ onUnmounted(() => {
             >
               <div class="cultivation-panel-heading"><h3>{{ {practice:'打坐修行',chores:'修行与杂务',prepare:'突破筹备',notes:'修行指引'}[displayedPane] }}</h3><PanelFoldButton aria-label="收起洞府操作" @click="closeCultivationPane()" /></div>
               <div ref="cultivationPanelBody" class="cultivation-panel-body">
+              <LessonTrail v-if="game.realm===3 && displayedPane==='practice'" :game="game" :busy="ui.busy || ui.running" @act="cultivationOutlookAct" />
               <TideLetter v-if="game.realm>=1 && displayedPane==='practice'" :game="game" :busy="ui.busy||ui.running" :maximum="plannedRetreatMonths" @act="act" />
               <FoundationCrossroads v-if="game.realm===1 && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :game="game" :busy="ui.busy || ui.running" @act="act" />
               <FieldPractice ref="fieldPanel" v-if="game.fieldPractice && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :plan="displayedPane === 'practice' ? plannedRetreatMonths ?? regularRetreat?.batchMonths : undefined" :game="game" :busy="ui.busy || ui.running" @act="act" />
@@ -2175,6 +2218,9 @@ onUnmounted(() => {
                     :months="3"
                     automatic
                     :busy="ui.busy || ui.running"
+                    @inspect="riftScene?.show()"
+                    @shore="inspectTide"
+                    @contest="resumeFoundationJourney('contest')"
                     @standing="openPanel('sect')"
                     @plan="plannedRetreatMonths = $event"
                     @long-limit="longRetreatLimit = $event"
@@ -2242,14 +2288,14 @@ onUnmounted(() => {
               </div>
               </div>
           <nav v-show="displayedPane === 'chores'" class="facility-actions" aria-label="山居设施">
-            <button v-if="game.journey.branch !== 'none'" @click="openPanel('sect')">师门与委托</button
+            <button v-if="game.journey.branch !== 'none'" @click="openPanel('sect')">{{ game.realm >= 2 ? '师门与旧事' : '师门与委托' }}</button
             ><button @click="openPanel('gear')">丹药与法器准备</button
             ><button @click="openPanel('arena')">听松擂台</button
             ><button @click="openPanel('queue')">修行安排</button>
           </nav>
               <div v-show="showPracticeDuration" class="cultivation-panel-footer" role="group" aria-label="行动时长">
                 <div class="action-selection">
-                  <strong>已选 · {{ activity === 'cultivate' ? '吐纳' : activity === 'work' ? workName(game.realm) : practiceOutcomeNames[activity] }}</strong>
+                  <strong>已选 · {{ activity === 'cultivate' ? '吐纳' : activityName(game.realm,activity,practiceOutcomeNames[activity]) }}</strong>
                   <span>{{ activity === 'rest' ? '痊愈即停' : '遇要事提前停下' }}</span>
                   <button v-if="displayedPane === 'chores'" :aria-expanded="showChoreDetails"
                     @click="showChoreDetails = !showChoreDetails; cultivationPanelBody?.scrollTo(0, 0)">
@@ -2359,9 +2405,9 @@ onUnmounted(() => {
           <button @click="openPanel('relationship')">人物关系</button>
         </SceneShortcuts>
         <MountainCourt v-if="game.realm>=2 && game.social.gender==='male'" :game="game" :busy="ui.busy || ui.running || receiptExpanded" @act="act" @sound="playSceneSound" />
-        <button v-if="!game.nascentJourney.ending.snapshot" @click="openPanel('correspondence')">传讯{{ importantLetters ? ` · 要事 ${importantLetters}` : unreadLetters ? ` · 未读 ${unreadLetters}` : '' }}</button>
-        <button v-if="game.journey.branch !== 'none'" @click="openPanel('sect')">师门与委托</button>
-        <button v-else-if="caravanAvailable" @click="openPanel('caravan')">药队委托</button>
+        <button v-if="!game.nascentJourney.ending.snapshot" @click="openPanel('correspondence')">{{ mailLabel }}</button>
+        <button v-if="game.journey.branch !== 'none'" @click="openPanel('sect')">{{ game.realm >= 2 ? '师门与旧事' : '师门与委托' }}</button>
+        <button v-else-if="caravanAvailable" @click="openPanel('caravan')">{{ game.realm >= 2 ? "药队旧路" : "药队委托" }}</button>
       </nav>
     </template>
   </div>
@@ -2379,7 +2425,9 @@ onUnmounted(() => {
       @equip="reviewReceiptEquipment"
       @wear="equipFirstRelic()"
       @prove="equipFirstRelic(true)"
-      @trail="inspectAfterOrbit"
+      :journey-label="game && view === 'cultivation' && !game.pending && !game.social.scene && !receipt.returnTo
+        ? ['去山道看历练','回筑基行旅','回外海行旅','回元婴行旅'][game.realm] : undefined"
+      @trail="inspectAfterAdvancement"
       @close="closeReceipt"
       ><template #combat
         ><CombatFeedbackView
@@ -2450,7 +2498,7 @@ onUnmounted(() => {
         "
       >
         <div class="panel-heading">
-          <h2 id="modal-title" tabindex="-1">{{ dialog === 'world' && atlasMode === 'explore' ? '陆迟家书' : dialog === 'inventory' && game?.itemGrowth.ring ? '储物戒' : panelTitles[dialog] }}</h2>
+          <h2 id="modal-title" tabindex="-1">{{ dialog === 'world' && atlasMode === 'explore' ? '陆迟家书' : dialog === 'inventory' && game?.itemGrowth.ring ? '储物戒' : dialog === 'sect' && game && game.realm >= 2 ? '师门与旧事' : dialog === 'caravan' && game && game.realm >= 2 ? '药队旧路' : panelTitles[dialog] }}</h2>
           <button aria-label="关闭面板" :disabled="panelBattleFinishing || !!battleSettlement" @click="closePanel">✕</button>
         </div>
         <CharacterSheet v-if="dialog === 'character' && game"
@@ -2461,8 +2509,9 @@ onUnmounted(() => {
           :risks="expiry.risks" :months="expiry.months" :month="game.month"
           @letter="openRetreatLetter" @practice="inspectField" @cancel="closePanel" @proceed="expiry.continueAction()" />
         <CorrespondencePanel
-          v-else-if="dialog === 'correspondence' && game" :initial-letter="openedLetter"
+          v-else-if="dialog === 'correspondence' && game" :initial-letter="openedLetter" :inbox="desk ?? undefined"
           :game="game" :busy="ui.busy || ui.running" @act="worldAct"
+          @chapter="chapter => { storyEntry = chapter; resumeStory(); storyScenes?.choose(chapter); }"
           @caravan="visitCaravan"
           @navigate="destination => { if (destination === 'story') resumeStory(); else openPanel(destination); }"
         />
@@ -2508,7 +2557,8 @@ onUnmounted(() => {
         />
         <JournalPanel v-else-if="dialog === 'journal' && game" :game="game" :busy="ui.busy" :goal="game.realm >= 1 ? nextGoal(game) : currentGoal" @write="act({type:'personalNote', text:$event, place:journalPlace})" @act="act" @open="openPanel" />
         <div v-else-if="dialog === 'caravan' && game && caravanContact" class="desktop-scene">
-          <MentorCourt :game="game" :speaker="caravanContact.speaker" :speech="caravanContact.speech" :salutation="caravanContact.salutation" />
+          <p v-if="caravanContact.letter" class="notice">药队来信 · {{ caravanContact.speaker }}<br />{{ caravanContact.letter }}</p>
+          <MentorCourt v-else :game="game" :speaker="caravanContact.speaker" :speech="caravanContact.speech" :salutation="caravanContact.salutation" />
           <RecognitionPanel :game="game" :busy="ui.busy || ui.running" @act="worldAct" />
         </div>
         <SavePanel

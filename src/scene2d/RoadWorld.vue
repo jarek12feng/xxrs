@@ -7,6 +7,7 @@ import type {State} from '../core';
 import CharacterSprite from '../presentation/CharacterSprite.vue';
 import PassWind from "./PassWind.vue";
 import PavilionDeskInk from "./PavilionDeskInk.vue";
+import { swordOverArray } from "../expedition/array-current";
 import PassAftermath from "./PassAftermath.vue";
 import WalkingActor from './WalkingActor.vue';
 import {useSceneApproach} from './use-scene-approach';
@@ -28,7 +29,11 @@ function foot(target:string) {
   if(target==='person' && stage!=='pass'){const npc=roadSpeakerFoot(stage);return {x:stage==='market'?54:npc.x-9,y:npc.y};}
   if(target==='objects' && stage==='beyond'){
     const mark = pavilionRoad(props.game.adventure.road.solution).mark;
-    if (mark) return { x: mark.x < 50 ? mark.x + 15 : mark.x - 15, y: 91 };
+    if (mark) {
+      const approach = mark.x < 50 ? mark.x + 15 : mark.x - 15;
+      // Qingzhang stands between the traveller and the medicine cart.
+      return { x: Math.min(approach, roadSpeakerFoot(stage).x - 11), y: 91 };
+    }
   }
   // Reviewed foreground only: pass uses its central stair; cloud-frontier keeps the foreground stair visible.
   const places=stage==='market'
@@ -39,7 +44,7 @@ function foot(target:string) {
     : stage==='beyond'
       ? {entry:[48,90],person:[50,87],objects:[46,85],prepare:[45,91],road:[51,84],forward:[53,81],back:[46,93]}
       : stage==='camp'
-        ? {entry:[14,90],person:[42,88],objects:[campMapPosition.x+15,90],prepare:[18,92],road:[68,91],forward:[72,92],back:[44,93]}
+        ? {entry:[14,90],person:[42,88],objects:[campMapPosition.x+15,90],prepare:[18,92],road:[61,91],forward:[72,92],back:[44,93]}
         : {entry:[31,88],objects:[32,92],road:[34,79],back:[33,72]};
   const point=places[target as keyof typeof places]??places.entry;
   return {x:point[0]!,y:point[1]!};
@@ -90,6 +95,16 @@ defineExpose({skip,approach,showWindTrace,cancel:walk.cancel});
     <span v-if="field.wind && (cue?.windTrace || (windApproach && walk.moving.value))" class="wind-trace" aria-hidden="true" />
     <PavilionDeskInk v-if="game.adventure.road.stage === 'lookout'" :signed="game.adventure.road.surveyed" />
     <img v-if="game.adventure.road.stage === 'lookout'" class="pavilion-keeper" :style="{left:roadSpeakerFoot('lookout').x+'%',bottom:(100-roadSpeakerFoot('lookout').y)+'%'}" src="/art/scene2d/cloud-pavilion-keeper-v1.webp" alt="在案旁等候的守簿人" />
+    <div v-if="field.wind && swordOverArray(game)" class="sealed-road" role="img" aria-label="药队停在石阶前，左边的石影下隐约透出阶纹">
+      <i class="waiting-porter"></i>
+      <img class="load" src="/art/items/herbs.webp" alt="" />
+      <img class="hollow" src="/art/characters/golem.webp" alt="" />
+      <img class="solid" src="/art/characters/golem.webp" alt="" />
+    </div>
+    <div v-else-if="field.wind && game.expedition.cleared === 3 && field.route === 'none'" class="sealed-road beyond-array" role="img" aria-label="石影已散，脚夫将药担挑上了石阶">
+      <i class="waiting-porter"></i>
+      <img class="load" src="/art/items/herbs.webp" alt="" />
+    </div>
     <PassAftermath v-if="field.route !== 'none' && field.route !== 'legacy'" :route="field.route" :stage="game.adventure.road.stage" />
     <CharacterSprite v-if="field.wind && game.adventure.road.ally" class="pass-companion" character="yuqing" label="在药车旁等候的郁青" />
     <WalkingActor :key="sheet" :character="heroArt(game)" :pose="cue?.pose || retreatPose || 'idle'" :label="game.name" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :sheet="sheet" @ready="walkReady=$event" />
@@ -100,6 +115,14 @@ defineExpose({skip,approach,showWindTrace,cancel:walk.cancel});
 <style scoped>
 .road-world[data-stage="home"] {container-type:inline-size}
 .road-world[data-stage="home"] .walking-actor{height:min(32%,25cqw);width:auto;aspect-ratio:3/4}
+.sealed-road > * { position:absolute; transform:translateX(-50%); }
+.sealed-road .waiting-porter { left:21%; bottom:25%; height:21%; aspect-ratio:1; background:url("/art/escort/snow-porter.webp") left bottom/200% 100% no-repeat; }
+.sealed-road .load { left:25%; bottom:24%; width:5%; filter:brightness(.84) drop-shadow(0 3px 2px #1f1717aa); }
+.beyond-array .waiting-porter { left:32%; bottom:48%; height:16%; }
+.beyond-array .load { left:35%; bottom:48%; width:3.5%; }
+.sealed-road :is(.solid,.hollow) { height:26%; bottom:42%; filter:brightness(.8) drop-shadow(0 4px 3px #1c1816cc); }
+.sealed-road .solid { left:61%; bottom:41%; }
+.sealed-road .hollow { left:34%; opacity:.63; filter:sepia(.5) hue-rotate(135deg) brightness(.76) drop-shadow(0 0 6px #c2f9f5); }
 .road-world .pass-companion{position:absolute;left:6%;bottom:13%;height:min(22%,16cqw);width:auto;aspect-ratio:2/3;filter:drop-shadow(0 5px 4px #18140e66)}
 .pavilion-keeper{position:absolute;height:32%;width:auto;transform:translateX(-50%);filter:drop-shadow(0 4px 3px #201c1655)}
 .road-world{position:absolute;inset:0;pointer-events:none}

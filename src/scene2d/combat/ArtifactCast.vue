@@ -36,12 +36,20 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
         />
       </g>
       <g v-else-if="effect.shape === 'sword'">
+        <g v-if="phase === 'impact' && sheltered" class="backwash">
+          <path d="M99 45 Q78 88 17 57 Q66 77 99 45Z" fill="#77eacc96" />
+          <path d="M99 45Q72 84 17 57M88 61Q66 75 37 65" stroke="#dbfff9" stroke-width="2"/>
+          <path d="M18 24Q39 59 9 83Q30 56 18 24" fill="#e0fff8" />
+        </g>
+        <g v-if="phase === 'impact' && !sheltered" class="breakwater" fill="#ddfff8">
+          <path d="M68 49L123 34 99 46ZM84 37L112 32 98 39ZM92 49L111 44 101 49Z"/>
+        </g>
         <path v-if="phase === 'strike' || phase === 'impact'" class="sword-current"
-          :d="sheltered ? 'M16 45Q48 27 95 45Q52 19 16 45Z' : 'M16 45Q53 46 100 37Q54 54 16 45Z'" />
+          :d="sheltered ? 'M16 45Q48 15 95 45Q52 8 16 45Z' : 'M16 45Q53 46 100 37Q54 54 16 45Z'" />
         <path
           v-if="phase === 'strike' || phase === 'impact'"
           class="blade-wake"
-          :d="sheltered ? 'M16 45 Q48 25 95 45' : 'M16 45 Q53 46 100 37'"
+          :d="sheltered ? 'M16 45 Q48 15 95 45' : 'M16 45 Q53 46 100 37'"
         />
         <path
           v-if="!sheltered && phase === 'impact'"
@@ -172,6 +180,20 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
   width: clamp(58px, 24%, 134px);
   /* The tip extends past the image centre by roughly half a blade. */
   --blade-tip-x: 83%;
+  --blade-tip-y:calc(45% + var(--cast-drop, 0%));
+}
+[data-shape="sword"] .relic-wake { transform:skewY(var(--wave-angle,0deg)); transform-origin:16% 45%; }
+[data-shape="sword"].strike .relic { animation: edge var(--beat-time) ease-out both; }
+[data-tide="sheltered"] .relic-position { --blade-mid-y:30%; --blade-back-y:67%; }
+[data-tide="sheltered"].impact .relic { animation: turn-edge var(--beat-time) ease-in-out both; }
+[data-tide="released"].impact .relic { animation: thrust var(--beat-time) ease-out both; }
+.backwash { animation: reveal-from-foe calc(var(--beat-time) * .83) ease-out both; }
+.breakwater { animation: thrust var(--beat-time) ease-out both; }
+@keyframes edge { from { rotate:-12deg; scale:.72; } to { rotate:38deg; scale:1.25; } }
+@keyframes turn-edge { from { rotate:38deg; scale:1.25; } to { rotate:224deg; } }
+@keyframes thrust {
+  from { translate:-6% 0; scale:1.25; }
+  34% { translate:14% -2%; filter:drop-shadow(0 0 6px #afffe5) brightness(1.8); }
 }
 [data-shape="sword"] .relic {
   rotate: 38deg;
@@ -185,7 +207,7 @@ const pearlTargetX = computed(() => props.arrayTarget ? ARRAY_CORE_X : 100);
 }
 [data-tide="released"] .relic-position {
   --blade-tip-x: 88%;
-  --blade-tip-y: 37%;
+  --blade-tip-y: calc(37% + var(--cast-drop, 0%));
   --blade-mid-y: 44%;
   --blade-back-y: 52%;
 }

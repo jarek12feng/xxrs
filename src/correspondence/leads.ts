@@ -7,8 +7,15 @@ import { ferryTravel } from "../outer-sea/ferry-travel";
 import { suAgendaLastMeet } from "../friend-journey/agenda";
 /** Re-evaluates existing rules; a historical report never grants passage or a reward. */
 export function messageLead(s: State, l: Letter): string {
-  if (l.id.startsWith("return-lamp:")) return s.realm === 2 && !s.outerSea.lamp?.learned
-    ? "外海古渡的临海石台下，药船停在引灯旁。" : "";
+  if (l.id.startsWith("return-lamp:")) {
+    if (s.realm !== 2) return "";
+    const lamp = s.outerSea.lamp;
+    if (!lamp) return "古渡临海石台下，顺着引灯往桩脚看。";
+    if (!lamp.verdict) return "蜡封竹筒已捞起，回古渡可接着查验。";
+    if (!lamp.mirror) return "拆下的蚌镜还在渡口，等你拿主意。";
+    if (!lamp.learned) return "潮桩下又响了三声。";
+    return "";
+  }
   if (l.id.startsWith("su-agenda:") && s.suAgenda) {
     const agenda = s.suAgenda;
     if (agenda.result) return s.month === agenda.result.occurredAt

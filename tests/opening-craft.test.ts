@@ -109,6 +109,8 @@ it("渡口揉叶不点火，辨真流后截纹学会伏肩劲，读档不重复�
   const home = act(last,"strike");
   expect(home.adventure.step).toBe("home");
   expect(home.qiJourney.traces).toContain("mortar");
+  expect(home.log.find(line => line.text.includes("伏肩劲"))?.text).toContain("守祠者");
+  expect(home.log.some(line => line.text.includes("灯焰被震"))).toBe(false);
   expect(act(home,"strike")).toBe(home);
   expect(act(gate,"challenge").qiJourney.traces ?? []).not.toContain("mortar");
 });

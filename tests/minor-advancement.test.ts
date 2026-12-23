@@ -102,6 +102,10 @@ it('十二次精进各有境象，当前修为与上限分别取自所在境界'
         expect(growth.moment.application?.effect).toContain('65% → 100%');
         expect(growth.stats.some(row => row.capacity)).toBe(false);
       }
+      expect(growth.moment.application.place).toBeTruthy();
+      expect(growth.moment.application.effect).toBeTruthy();
+      expect(growth.moment.gather).not.toBe(growth.moment.release);
+      expect(growth.moment.scene).not.toContain("quiet-window");
       titles.add(growth.moment.title);
       scenes.add(growth.moment.scene);
       expect(growth.moment).toMatchObject({ realm, stage, value: target });

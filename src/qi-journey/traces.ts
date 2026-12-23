@@ -48,11 +48,11 @@ export function traceError(s: State, trace: Trace) {
   if (trace === "listen") return s.study >= 4 ? "心得已满" : "";
   return quoteSettlement(s, {}, terraceHerbs).error;
 }
-export function takeTrace(s: State, trace: Trace) {
+export function takeTrace(s: State, trace: Trace, account?: string) {
   if (trace === "listen") s.study++;
   if (trace === "gather") settleResources(s, {}, terraceHerbs);
   (s.qiJourney.traces ??= []).push(trace);
-  const text = traces[trace].result + (Object.hasOwn(places,trace) ? readSign(s,trace as Finding) : "");
+  const text = account ?? traces[trace].result + (Object.hasOwn(places,trace) ? readSign(s,trace as Finding) : "");
   s.log.unshift({ month: s.month, kind: "story", text });
   s.log = s.log.slice(0, 180);
   return text;

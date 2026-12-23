@@ -51,8 +51,8 @@ export function rescueTurn(s:State,move:Move,art?:CombatArt){
   if(t.outcome==='win'){
     s.adventure.rescue=null;s.adventure.step='home';
     if (move === "strike" && d.effect === "discern" && !traceError(s, "mortar")) {
-      takeTrace(s,"mortar");
-      s.adventure.result += "灯灰震落，石刻上的人和守祠者同时沉肩。你跟着一沉，断门稳稳停住。你学会了伏肩劲。";
+      s.adventure.result += takeTrace(s, "mortar",
+        "灯灰震落，石刻上的人和守祠者同时沉肩。你跟着一沉，断门稳稳停住。你学会了伏肩劲。");
     }
     s.adventure.result+='你稳住断门，与守祠妖修一同护着药工退到祠外。妖修从腕上解下一截湿绳。你伸手一摸，绳尾也朝里收，和渡口的药篓一个打法。';
   } else if(t.outcome==='loss'){

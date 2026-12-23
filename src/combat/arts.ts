@@ -43,6 +43,7 @@ export interface ArtContext {
   chain?: ChainWindow;
   /** A solid seam left by the last strike can carry briars even through an array. */
   exposedRoots?: boolean;
+  storedBreath?: boolean;
   insight?: Insight;
   rare?: Rare;
   main: string | null;
@@ -83,7 +84,7 @@ export function combatArtError(c: ArtContext, id: CombatArt): string {
   if (isChainArt(id)) return chainChoices(c).includes(id) ? "" : "战势已变，无法接这一招";
   if (!Object.hasOwn(combatArts, id) || !knownCombatArts(c).includes(id))
     return "尚未装配相应功法或出战器物";
-  const setupError = combatArtSetupError(id, c.previous);
+  const setupError = id === "qiWave" && c.storedBreath ? "" : combatArtSetupError(id, c.previous);
   if (setupError) return setupError;
   return combatArtHerbError(id, c.herbs);
 }

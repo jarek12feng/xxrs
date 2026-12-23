@@ -15,7 +15,7 @@ export function growthAchievements(before:State, after:State) {
   const ranks=['入门','熟练','通达'];
   for(const id of techniqueIds) if(after.growth.training[id]>before.growth.training[id])
     unlocks.push(`${techniques[id].name} · ${ranks[before.growth.training[id]]} → ${ranks[after.growth.training[id]]}${after.journey.main===id || after.journey.support===id ? ' · 已装配' : ' · 尚未装配'}`);
-  if(identity(before)!==identity(after))unlocks.push(`身份 · ${identity(before)} → ${identity(after)}`);
+  if(identity(before)!==identity(after))unlocks.push(after.realm >= 2 ? "旧籍已补录 · 雾岭通行令" : `身份 · ${identity(before)} → ${identity(after)}`);
   if(currentOffice(after)>currentOffice(before))unlocks.push(`任职 · ${officeName(before)} → ${officeName(after)}`);
   for(const id of ['sword','vial'] as const) if(before.workshop.temper[id]!==after.workshop.temper[id])
     unlocks.push(`${id==='sword'?'灵剑':'灵瓶'}器纹 · ${temperInfo(before.workshop,id).name} → ${temperInfo(after.workshop,id).name}${after.journey.equipped===id ? ' · 已装备' : ' · 尚未装备'}`);

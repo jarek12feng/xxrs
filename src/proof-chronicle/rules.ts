@@ -10,7 +10,7 @@ import { challengeInk, bloodRecord, type BloodAction } from "../outer-sea/false-
 import { sealHistory, type SealChoice } from "../secret-pact/inner-seal";
 import { activityInterruption, sceneOwner } from '../scene-activity';
 import { choseToTeach } from '../nascent-journey/ending-resolution';
-import { heartImages, proofGate } from './reflection';
+import { heartImages, pearRecord, proofGate } from './reflection';
 import { chronicleFacts, deliberateReturn, vows, type Fact, type Vow } from './content';
 
 export type ChronicleAction =
@@ -34,9 +34,7 @@ export function recordFact(s: State, fact: Fact) {
   (s.proofChronicle ??= { entries: [] }).entries.push({ fact, month: s.month, realm: s.realm });
 }
 
-export function pearRecord(s: State) {
-  return s.proofChronicle?.entries.find(e => e.fact === "pearBook" || e.fact === "pearKnot");
-}
+export { pearRecord };
 
 export function swornVow(s: State) {
   return s.proofChronicle?.entries.find(entry => Object.hasOwn(vows, entry.fact))?.fact as Vow | undefined;

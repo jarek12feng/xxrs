@@ -1,3 +1,4 @@
+import { observations, assistance } from "./field-observations";
 import { rootHarvest, sharedRoot } from "./root-harvest";
 import { lineageStage, swordHarvest } from "./sword-harvest";
 import { thunderShellBenefit } from "../nascent-soul/thunder-shell";
@@ -60,13 +61,13 @@ const paths = {
     prize: "",
   },
   nascent: {
-    name: "旧闸背水道",
+    name: "天门回潮",
     window: 480,
     ripen: 96,
     gain: 360,
     cost: 1800,
-    journey: "教渡工后人辨潮",
-    prize: "引渡人 · 叩门三关任选一次失手，请渡工补救",
+    journey: "坐观天门潮汐，传下引渡之法",
+    prize: "引渡人 · 叩门三关任选一次失手，循传人灯火再试",
   },
 };
 const required = { spring: 3, blade: 1, breath: 6 };
@@ -151,6 +152,9 @@ export function currentPractice(s: State, hire = false) {
   return {
     p,
     path,
+    sign: observations[key][p.form][0],
+    discovery: observations[key][p.form][1],
+    help: assistance[key],
     months,
     activity,
     ready,
@@ -170,7 +174,7 @@ export function currentPractice(s: State, hire = false) {
     seekError:
       error ||
       (hire && (!price || p.elapsed || s.stones < price)
-        ? "雇资不足"
+        ? "协力所需灵石不足"
         : s.limit - s.age <= cost
           ? "余寿不够返程"
           : key === "foundation" &&
@@ -215,7 +219,7 @@ export function settlePractice(old: State, n: State, c: Command, log: Log) {
     log(
       n,
       path.name +
-        "露出端倪。洞府可借此增进修为，或耗时追索。须在" +
+        "露出端倪。" + observations[key][form][0] + "回洞府可收功或追索。须在" +
         path.window / 12 +
         "年内定夺。",
     );
@@ -328,14 +332,14 @@ export function runPractice(
     const extra = q.gathered
       ? "长春诀随行运转，修为 +" + q.gathered + "。"
       : p.hired
-        ? "雇人协力，耗" + formatStones(q.price) + "灵石。"
+        ? q.help + "，耗" + formatStones(q.price) + "灵石。"
         : "";
     log(
       n,
       q.path.journey +
         "，历时" +
         q.path.cost / (p.hired ? 24 : 12) +
-        "年。" +
+        "年。" + q.discovery +
         q.path.prize +
         "。" +
         extra,

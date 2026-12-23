@@ -208,6 +208,9 @@ function complete(s: State) {
     q.last += expeditionIntermission(s);
   }
   if (q.cleared === 3) {
+    // The approach remains in the journal. At the pass, show the new road
+    // choices instead of reporting a guardian that was just defeated.
+    if (s.adventure.road.stage === "pass") s.adventure.road.result = "";
     if (grantTechnique(s, "guard")) {
       q.last += "习得护身诀（可于功法中装配）。";
     } else {

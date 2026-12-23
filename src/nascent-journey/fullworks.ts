@@ -1,6 +1,6 @@
 import { oldBook } from "./old-sites";
 import { convoyReading, convoyWindow, landConvoy } from "./lock-convoy";
-import { riverSurveyIncome } from "../preparation-rates";
+import { channelMonths, materialsDue } from "./works-state";
 import type { State } from "../world";
 import { fullWorksTerms } from "./fullworks-state";
 import type { JourneyPlace, NascentJourney } from "./state";
@@ -21,7 +21,7 @@ export function fullSurveys(s: State) {
   const j = s.nascentJourney;
   if (j.works.plan === "none") return 0;
   const t = fullWorksTerms(j.works.plan);
-  return Math.min(t.surveys - j.fullWorks.surveyMonths, Math.max(0, Math.ceil((t.cost - s.stones) / riverSurveyIncome(s))));
+  return channelMonths(t.cost, j.fullWorks, s.stones);
 }
 export function fullWorksMonths(s: State, kind: FullWorksMove) {
   const j = s.nascentJourney;
@@ -68,8 +68,8 @@ export function fullWorksError(s: State, k: FullWorksMove) {
   if (j.works.plan === "none" || !currentFullMoves(j).includes(k)) return "眼下做不了这一步，先看看样图上的进度。";
   if (k === "repairFull" && j.location !== repairSite(j)) return "须回失准的那一段重校。";
   const t = fullWorksTerms(j.works.plan);
-  if (k === "surveyFull" && fullSurveys(s) <= 0) return s.stones >= t.cost ? "现款已足以付清余料。" : "全线水册已测完，可回洞府镇守界隙筹余款。";
-  if (k === "fundFull" && s.stones < t.cost) return `尚差 ${(t.cost - s.stones).toLocaleString("zh-CN")} 下品灵石。`;
+  if (k === "surveyFull" && fullSurveys(s) <= 0) return s.stones >= materialsDue(t.cost, j.fullWorks) ? "现款已足以付清余料。" : "全线水册已测完，可回洞府镇守界隙筹余款。";
+  if (k === "fundFull" && s.stones < materialsDue(t.cost, j.fullWorks)) return `尚差 ${(materialsDue(t.cost, j.fullWorks) - s.stones).toLocaleString("zh-CN")} 下品灵石。`;
   return "";
 }
 export function fullWorksMonth(s: State, k: FullWorksMove) {
@@ -77,7 +77,6 @@ export function fullWorksMonth(s: State, k: FullWorksMove) {
   if (k === "buildFull") s.nascentJourney.fullWorks.installed++;
   if (k === "surveyFull") {
     s.nascentJourney.fullWorks.surveyMonths++;
-    s.stones += riverSurveyIncome(s);
   }
 }
 export function resolveFullWorks(s: State, k: FullWorksMove): string {
@@ -94,18 +93,18 @@ export function resolveFullWorks(s: State, k: FullWorksMove): string {
     return (p === "lamp" ? "料匠把先失水一端的槽拓宽，另一端留细渠慢渗，两地之间添了分水石。"
       : p === "locks" ? "上闸保留原刻，下闸添一枚能独立挪动的铜齿，旧水签钉在齿旁。"
       : "副标沿银叶的半寸错刻另起一环；撤掉主光，环上依然留着归路。")
-      + `账房把一期划去，余料 ${t.cost.toLocaleString("zh-CN")} 下品，余工 ${t.months} 月。`;
+      + `账房把一期划去，余料 ${materialsDue(t.cost, f).toLocaleString("zh-CN")} 下品，余工 ${t.months} 月。`;
   }
   switch (k) {
-    case "surveyFull": return `山河图上已补齐 ${f.surveyMonths} 段。实走的每一月，舟师各结 ${riverSurveyIncome(s).toLocaleString("zh-CN")} 下品。`;
-    case "fundFull": s.stones -= t.cost; f.paid = true; return `你付清余料 ${t.cost.toLocaleString("zh-CN")} 下品，两期料账一并封存。`;
+    case "surveyFull": return `你将神念铺过群山，已有 ${f.surveyMonths} 段灵脉连成一气。余下阵材折合 ${materialsDue(t.cost,f).toLocaleString("zh-CN")} 下品。`;
+    case "fundFull": s.stones -= materialsDue(t.cost, f); f.paid = true; return `阵材已齐，实付灵石 ${materialsDue(t.cost, f).toLocaleString("zh-CN")} 下品。两期料账一并封存。`;
     case "buildFull": return p === "lamp" ? "山脊间的细渠相继接通。从故乡到药庄，沿线人家各领了一块分水板。梨园旧干还承着最后一股急流。"
       : p === "locks" ? "两岸的铜齿咬住闸轴，古渡排起一列重船。旧水签还挂在下闸边，船工等着接你的上闸手印。"
       : "最后一道星环送入云外。炉沿一线细光越过群山，照到半开天门的内侧；那里挂着反向的星图。";
     case "floodTrunk": f.failed = true; return fullWorksFailureObservation(j) + "你赶在根须裂开前合上总阀。";
     case "cutTrunk": f.phase = 1; return "你亲手斩断最能吞吐灵压的旧干。远望数百里山脊，水光分成小段，院里水缸先满，最后一截还得去药庄接。";
-    case "feedBeds": f.phase = 2; return "你在旧药庄掀开末段分水板。旧渠底露出第一线清泉，畦尾的泥先润，远处故乡的水灯并未变暗。种药人把下一轮换水的时辰写在板上。";
-    case "yieldRoots": f.phase = 3; return "你收回照着分水板的神念。种药人一看日影，便抬手换板。「水到啦！」下村有人应了一声，接着放水进畦。直到天黑，两头的灯都没灭。";
+    case "feedBeds": f.phase = 2; return "你分念百里，牵动梨根下的地脉。药农趁势换板。旧渠底露出第一线清泉，畦尾的泥先润，远处故乡的水灯并未变暗。种药人把下一轮换水的时辰写在板上。";
+    case "yieldRoots": f.phase = 3; return "你收回遍布群山的神念。种药人一看日影，便抬手换板。「水到啦！」下村有人应了一声，接着放水进畦。直到天黑，两头的灯都没灭。你摊开手，掌中最后一线牵着山河的光也淡了。";
     case "handLock":
       f.phase = 1;
       // Capture the departing tide; waiting or reloading at the far bank never rerolls it.
@@ -119,9 +118,9 @@ export function resolveFullWorks(s: State, k: FullWorksMove): string {
         f.failed = true;
         return fullWorksFailureObservation(j) + "闸工及时抛缆，把其余重船靠进了侧汊。";
       }
-      return "你错开下闸一枚铜齿。最后一艘重船带着白浪进喉，正好衔上退潮。远处的上闸已由闸工重新扣紧。" + landConvoy(j,"whole");
+      return "你撤去一重潮压，下闸的铜齿应声错开一格。最后一艘重船带着白浪进喉，正好衔上退潮。远处的上闸已由闸工重新扣紧。" + landConvoy(j,"whole");
     }
-    case "leaveHelm": f.phase = 3; return "你两手离闸。上游发灯，下游等重舟尾浪越过新刻再放下一班。群山间两道水门依次开合，第三班船已在闸外候着。闸工朝对岸打了个手势，船便进了闸。";
+    case "leaveHelm": f.phase = 3; return "你散去罩在两岸的定域。上游发灯，下游等重舟尾浪越过新刻再放下一班。群山间两道水门依次开合，第三班船已在闸外候着。闸工朝对岸打了个手势，船便进了闸。";
     case "enterChart": f.phase = 1; return "炉师留下作见证，你循副标放出银叶，本体赶往天门。云外看到的是炉图背面，副标的半寸偏差到了门外正好反向。";
     case "steerGlare": f.failed = true; return fullWorksFailureObservation(j) + "腕上的护绳止住了偏航。";
     case "steerMirror": f.phase = 2; return "你朝炉图背面的半寸处转针。满天亮星寂下，一点暗光穿过门隙，落到银叶背面，沿途的人都能看见它。";

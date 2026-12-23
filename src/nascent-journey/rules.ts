@@ -1,3 +1,5 @@
+import { atReflection } from "./old-sites";
+import { applyFieldLesson, isLessonMove, lessonOptions, lessonSites, type LessonMove } from "./field-lessons";
 import { heRound } from "./fourth/bout";
 import { exchanges, isTurn } from "./fourth/record";
 import { ruanRound } from "./ruan/bout";
@@ -48,12 +50,13 @@ import { pilotageError, pilotageSites, resolvePilotage, type PilotageMove } from
 const isVoyage = (kind: NascentJourneyMove): kind is VoyageMove => Object.hasOwn(voyageSites, kind);
 const isPilotage = (kind: NascentJourneyMove): kind is PilotageMove => Object.hasOwn(pilotageSites, kind);
 
-export type NascentJourneyMove = "endowWatch" | WitnessMove | WarMove | FourthMove | HearingMove | RuanMove | OldMove | PeopleMove | StarKind | RidgeMove | EndingTrialMove | LegacyMove | WharfMove | ValleyTool | ValleyArt | ForgePattern | GateMove | WorksMove | FullWorksMove | PilgrimageMove | VoyageMove | PilotageMove
+export type NascentJourneyMove = LessonMove | "endowWatch" | WitnessMove | WarMove | FourthMove | HearingMove | RuanMove | OldMove | PeopleMove | StarKind | RidgeMove | EndingTrialMove | LegacyMove | WharfMove | ValleyTool | ValleyArt | ForgePattern | GateMove | WorksMove | FullWorksMove | PilgrimageMove | VoyageMove | PilotageMove
   | "visitFerry" | "examineBlade" | "sheathBlade" | "rubNames" | "readLetter" | "visitOrchard" | "inspectTree"
   | "flyFurnace" | "fixFoot" | "readVein" | "turnSea" | "turnMountain" | "steadyMind"
   | "claimBlade" | "shareFlame" | "traceRune" | "recall" | "returnFerry" | "returnHome"
   | "advanceMiddle" | "visitPass" | "shelterCart" | "partWind" | "continueTravel";
 export type NascentJourneyAction = {kind:NascentJourneyMove; art?:CombatArt} & Omit<StarAction,"kind">;
+export const boatLetter = "封上写着药乡旧梨园。潮湿的纸只剩一句：「我走那年种下的梨树，今年还有人摘么？」";
 const travelTargets: Partial<Record<NascentJourneyMove, JourneyPlace>> = {
   visitSwordyard:"swordyard", visitEstate:"estate", visitGate:"gate", flyValley:"valley", flySteles:"steles", followBoat:"trialBank",
   visitFerry: "ferry", visitOrchard: "orchard", flyFurnace: "furnace",
@@ -65,7 +68,7 @@ export function nascentTravelDestination(j: NascentJourney, kind: NascentJourney
 }
 
 const at: Record<NascentJourneyMove, readonly JourneyPlace[]> = {
-  endowWatch:["gate"], ...witnessSites, ...warSites, ...fourthSites, ...hearingSites, ...ruanSites, ...starSites, drainSteps:["trialBank"], freeTowline:["trialBank"], splitLedge:["valley"], graftSpring:["valley"], forkCall:["valley"], cutFruit:["valley"], divideSpring:["valley"], ...peopleSites, ...oldSitesAt, ...ridgeSites, ...voyageSites, ...pilotageSites, ...gateSites, ...worksSites, ...fullWorksSites, ...pilgrimageSites, ...trialSites, ...legacySites,
+  ...lessonSites, endowWatch:["gate"], ...witnessSites, ...warSites, ...fourthSites, ...hearingSites, ...ruanSites, ...starSites, drainSteps:["trialBank"], freeTowline:["trialBank"], splitLedge:["valley"], graftSpring:["valley"], forkCall:["valley"], cutFruit:["valley"], divideSpring:["valley"], ...peopleSites, ...oldSitesAt, ...ridgeSites, ...voyageSites, ...pilotageSites, ...gateSites, ...worksSites, ...fullWorksSites, ...pilgrimageSites, ...trialSites, ...legacySites,
   visitFerry: ["home"], examineBlade: ["ferry"], sheathBlade: ["ferry"], rubNames: ["ferry"],
   readLetter: ["ferry"], visitOrchard: ["ferry"], inspectTree: ["orchard"], flyFurnace: ["ferry"],
   fixFoot: ["furnace"], readVein: ["furnace"], turnSea: ["furnace"], turnMountain: ["furnace"], steadyMind: ["furnace"],
@@ -109,7 +112,7 @@ function localError(j: NascentJourney, kind: NascentJourneyMove): string {
     case "rubNames": return b.inscription ? "十二行签押的拓本已留存。" : "";
     case "readLetter": return b.letter ? "家书已读，梨园的地址还在封上。" : "";
     case "visitOrchard": return knownOrchard(j) ? "" : "要先知道家书寄往何处。";
-    case "inspectTree": return !b.letter ? "找出家书以前，无从辨认当年那棵梨树。" : b.tree ? "断续的年轮已经拓下。" : "";
+    case "inspectTree": return !b.letter ? "要核对旧根的年轮，还缺古渡船舱那封家书上的年月。" : b.tree ? "断续的年轮已经拓下。" : "";
     case "flyFurnace": return foundFurnace(j) ? "" : "需从残刃、启航印记或旧梨根辨出回星墟的方位。";
     case "fixFoot": return f.fixed || f.turned ? "炉盘已经落定。" : "";
     case "readVein": return f.reading ? "已辨明暗口的朝向。" : "";
@@ -142,6 +145,10 @@ export function nascentJourneyQuote(s: State, kind: NascentJourneyMove) {
     error = "古渡船工捎来了消息。循原航路回到外海古渡，即可登舟。";
   if (!error && nascentJourneyConflict(s, atRetreat)) error = "先结束眼前的行程或试炼，再到古渡查舟。";
   error ||= localError(j, kind);
+  if (!error && isLessonMove(kind)) {
+    const option = lessonOptions(s).find(o => o.kind === kind);
+    if (!option) error = "须在旧地亲自实测，且尚未收功。";
+  }
   if (!error && kind==="endowWatch") error=!mayEndow(s) ? "当班已散、已托付或已立碑。" : s.stones<watchCost(s) ? "灵石不足，仍可在当班期内叩门。" : "";
   if (!error && isWitnessMove(kind)) error=witnessError(s,kind);
   if (!error && isHearing(kind)) error=hearingError(s,kind);
@@ -211,7 +218,7 @@ function arrive(j: NascentJourney, to: JourneyPlace): string {
   }
   const works = j.fullWorks;
   if (to === "estate" && works.phase >= 1) return works.phase === 1
-    ? "你从岭上追着水光落下。梨园来的第一股细水正碰上药庄的末段水板，药农扶着板等你来看畦底。"
+    ? "你沿地脉跨过山岭。药农已经换好了水板，地底最后一段灵脉还隔着一层岩壁。"
     : "末段药渠送来一线清水。庄口的人守着换水板，从田埂就能看到末畦的泥色。";
   if (to === "gate" && j.works.plan === "beacon" && works.phase === 1)
     return "从门内回望，炉台已经隐去。银叶悬在门石上方，石上刻针映着与炉图左右相反的星位。";
@@ -225,6 +232,8 @@ function arrive(j: NascentJourney, to: JourneyPlace): string {
   if (to === "trialBank") return (j.voyage.bank === "ridge" ? "青嶂关在云上，药道下方的背水湾被山影围成一圈。" : "梨树栽在药乡堤内，自古渡望不见的老根如今就在脚边。") + (j.voyage.returned ? "试航空舟已系于接舟桩。" : j.voyage.pair === "rootStele" ? "本体循远标落到下游接桩；途中神念已沿归绳折返，独守古渡上游药引。两端灯色互换，水势从未脱手。" : arrival.trialBank);
   if (to === "pass" && j.pass.cleared) return "药车已经抵达。沿你分开的山口，药铺的伙计把最后一箱药抬下车。";
   if (to === "ferry") {
+    if (atReflection(j,"ruler") && !j.oldSites?.lessons?.last && j.growth.cultivation < 2399)
+      return "古渡的晚钟才响了一声，水里又响了一声。循天门倒影，可分念出游。";
     if (j.voyage.returned) return "你落到古渡试航石埠。空舟已经系在接舟岸，手里的两岸水签仍可核对。";
     if (j.boat.landed) return "你落回测杆旁。归舟仍停在浅滩；船工沿着彼岸的灯火行船。";
     j.boat.landed = true;
@@ -239,6 +248,7 @@ function resolve(s: State, kind: NascentJourneyMove, art?: CombatArt): string {
   if (isFourth(kind))return resolveFourth(s,kind,art);
   if (isRuan(kind))return resolveRuan(s,kind,art);
   if (isPeopleMove(kind)) return resolvePeople(s,kind,art);
+  if (isLessonMove(kind)) return applyFieldLesson(s,kind);
   if (isOldMove(kind)) return resolveOld(s,kind);
   if (isRidgeMove(kind)) return resolveRidgeSurvey(s,kind);
   if (isEndingTrialMove(kind)) return resolveEndingTrial(s,kind);
@@ -272,7 +282,7 @@ function resolve(s: State, kind: NascentJourneyMove, art?: CombatArt): string {
       return "盐霜下是十一枚启航签押。末行迟了三百年，收笔仍与首行同手，只添了「归者一人」。旧炉印的星位指向回星墟。";
     case "readLetter":
       b.letter = true;
-      return "封上写着药乡旧梨园。潮湿的纸只剩一句：「我走那年种下的梨树，今年还有人摘么？」";
+      return boatLetter;
     case "inspectTree":
       b.tree = true;
       return "新梨枝接在数百年前的老根上。你察看几段突然变窄的年轮，树旁旧桩刻着同年的炉星方位。萎缩究竟因何而来，还待亲自实测。";

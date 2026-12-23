@@ -154,7 +154,7 @@ const reason = (id: string) =>
             ? (current ? current.hint + '脉压到5会散功。' : '贯通小周天，脉压达到5便会散功。')
             : kind === 'herb'
               ? rootClue
-              : '完成眼前事务，验收后才有报酬。'
+              : service ? '细察三处异状，再决定如何运转灵力。' : '完成眼前事务，验收后才有报酬。'
     "
     :hotspots="[
       {

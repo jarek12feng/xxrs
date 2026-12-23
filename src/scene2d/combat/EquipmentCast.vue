@@ -13,6 +13,7 @@ defineProps<{
   image?: string;
   phase: CombatPhase;
   ordinary?: boolean;
+  arrayTarget?: boolean;
   pursuit?: boolean;
   recovered?: boolean;
 }>();
@@ -42,6 +43,8 @@ defineProps<{
         :equipment="equipment" :tool="tool" :phase="phase" :pursuit="pursuit"
       />
       <g v-if="tool === 'bell'" :key="phase" class="bell-rings">
+        <path v-if="!ordinary && phase === 'impact'" class="bronze-front"
+          d="M31 6Q71 38 24 88 Q59 42 31 6Z M38 17Q67 37 39 72Q61 38 38 17Z" />
         <ellipse cx="17" cy="49" rx="8" ry="14" />
         <ellipse v-if="!ordinary" cx="17" cy="49" rx="15" ry="23" />
         <path v-if="!ordinary" class="bell-echo" d="M19 23C42 29 42 68 19 75C39 65 39 32 19 23Z"/>
@@ -68,7 +71,11 @@ defineProps<{
       <g v-else-if="tool === 'cord'" class="wind-cord">
         <path pathLength="1" :d="ordinary ? 'M13 53Q30 68 35 51T29 41' : cordPath" />
         <path v-if="!ordinary" class="cord-thread" pathLength="1" :d="cordPath" />
-        <path v-if="!ordinary && phase === 'impact'" class="cord-coil" d="M86 43 Q107 44 99 53 Q94 59 90 52 Q86 46 103 45" />
+        <g v-if="!ordinary && phase === 'impact'" class="cord-coil">
+          <path d="M78 44 C72 60 117 60 115 47 S80 32 78 44 M77 50 C80 64 115 64 117 45" />
+          <path v-if="!arrayTarget" d="M81 57 Q91 37 109 40 L114 53" />
+          <path v-else d="M82 35 L111 61 M111 35 L82 61" />
+        </g>
       </g>
       <g v-else-if="tool === 'tideSeal'" class="held-seal">
         <path d="M2 62Q14 56 26 62m-28 4q16-4 32 0" />
@@ -184,6 +191,42 @@ ellipse {
   vector-effect: non-scaling-stroke;
   stroke-linecap: round;
 }
+.tool-cast:not(.ordinary)[data-tool="bell"]:is([data-beat="strike"],[data-beat="impact"]) {
+  --tool-x:26%;
+  --tool-y:31%;
+  --tool-scale:1.46;
+}
+.tool-cast:not(.ordinary)[data-tool="bell"] .hand-position {
+  transition:left var(--beat-time) ease-out, top var(--beat-time) ease-out;
+}
+.tool-cast:not(.ordinary) .bell-rings { translate:10% -14%; }
+.bronze-front { fill:#ffc86470; stroke:#ffe6a2; }
+.tool-cast:not(.ordinary) .mirror-light {
+  transform:skewY(var(--ray-angle, 8deg)); transform-origin:17% 38%;
+}
+.tool-cast:not(.ordinary)[data-tool="mirror"] { --tool-y:38%; }
+.tool-cast:not(.ordinary) .wind-cord {
+  transform:skewY(var(--cord-angle, 0deg)); transform-origin:14% 51%;
+}
+.tool-cast:not(.ordinary)[data-beat="impact"] .wind-cord > path { stroke-width:3; }
+@media (prefers-reduced-motion:no-preference) {
+  .tool-cast:not(.ordinary)[data-tool="bell"][data-beat="impact"] .hand-tool {
+    animation: toll var(--beat-time) ease-out both;
+  }
+  .tool-cast:not(.ordinary)[data-beat="strike"] .mirror-light {
+    animation: scan var(--beat-time) ease-in-out both;
+  }
+  .tool-cast:not(.ordinary)[data-beat="impact"] .mirror-glint {
+    transform-origin:97% 36%; animation: flash var(--beat-time) ease-out both;
+  }
+  @keyframes toll { 14% { rotate:-16deg; } 44% { rotate:9deg; } 81% { rotate:-4deg; } }
+  @keyframes scan {
+    from { transform:skewY(-11deg); opacity:.17; }
+    to { transform:skewY(var(--ray-angle,8deg)); }
+  }
+  @keyframes flash { 22% { scale:2.1; } to { scale:.28; opacity:0; } }
+  @keyframes bind { from { scale:1.42 1.82; } 44% { scale:.87 .72; } to { scale:1; opacity:.38; } }
+}
 .bell-rings {
   stroke: #ffe4a3;
   stroke-width: 2;
@@ -272,8 +315,10 @@ ellipse {
   stroke-width: 1.7;
 }
 .cord-coil {
-  stroke-width: 2;
-  animation: glint var(--beat-time) ease-out both;
+  stroke: #ffefaf;
+  stroke-width: 2.6;
+  transform-origin: 97% 49%;
+  animation: bind var(--beat-time) ease-out both;
 }
 .held-seal {
   stroke: #d5b978;

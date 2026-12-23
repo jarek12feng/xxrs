@@ -94,7 +94,7 @@ it("余段筹款和施工月中接信后按剩余工程续作，重复凭据不�
   const before = s.stones;
   const interrupt = (v:State) => ({...v,month:v.month+1,age:v.age+1,pending:{id:"工地来信",kind:"meeting" as const}});
   s = runNascentJourney(s,{kind:"surveyFull"},"勘首段",interrupt);
-  expect([s.stones,s.nascentJourney.fullWorks.surveyMonths]).toEqual([before+20000,1]);
+  expect([s.stones,s.nascentJourney.fullWorks.surveyMonths]).toEqual([before,1]);
   s = go({...s,pending:null},"surveyFull","fundFull");
   const paid = s.stones;
   s = runNascentJourney(s,{kind:"buildFull"},"已装首月",interrupt);

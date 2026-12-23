@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import RealmField from "./presentation/RealmField.vue";
 import { daoForms, type LineageForm } from "./golden-core/lineage";
-import { arrayWork } from "./realm-work";
+import { arrayWork, realmHarvest } from "./realm-work";
 import { computed, onMounted, watch, ref } from "vue";
 import { practiceScenes } from "./presentation/practice-scene";
 import { practiceBeats } from "./presentation/practice-activity";
@@ -50,12 +50,14 @@ function syncPlayback() {
 onMounted(syncPlayback);
 watch(() => [props.playing, props.activity, props.serial, props.retreat], syncPlayback);
 const duty = computed(() => props.activity === "work" ? arrayWork(props.realm) : undefined);
+const harvest = computed(() => props.activity === "gather" ? realmHarvest(props.realm) : undefined);
+const channel = computed(() => duty.value ?? harvest.value);
 const sites = [
   { name: "灵田泉眼", image: "/art/realm-actions/vein.webp", outdoor:true, moments:["寻脉","引泉","润田"] },
   { name: "外海航道", image: "/art/realm-actions/tide.webp", outdoor:true, moments:["观潮","定海","护航"] },
-  { name: "云外界关", image: "/art/realm-actions/bind.webp", outdoor:true, moments:["分念","合阵","固界"] },
+  { name: "云外界关", image: "/art/realm-actions/bind.webp", outdoor:true, moments:["探隙","合阵","固界"] },
 ];
-const scene = computed(() => duty.value ? sites[props.realm! - 1]! : practiceScenes[props.activity]);
+const scene = computed(() => harvest.value ? { ...harvest.value, name: harvest.value.site, outdoor: true } : duty.value ? sites[props.realm! - 1]! : practiceScenes[props.activity]);
 const landscapeReady = ref(false);
 watch(() => scene.value.image, () => { landscapeReady.value = false; });
 function revealLandscape(event: Event) {
@@ -68,8 +70,8 @@ watch([() => props.activity, () => props.elapsedMonths], ([, months], [, previou
 });
 const beat = computed(() => actionPlayback.frame.value === null ? (hasPlayed.value ? 2 : 0) : Math.floor(actionPlayback.frame.value / 4));
 const hasDailyAtlas = computed(() => !!practiceAtlas(props.activity, props.gender, props.realm));
-const currentBeat = computed(() => duty.value
-  ? { text: duty.value.beats[beat.value]!, pose: (beat.value === 1 ? "guard" : "idle") as Pose }
+const currentBeat = computed(() => channel.value
+  ? { text: channel.value.beats[beat.value]!, pose: (beat.value === 1 ? "guard" : "idle") as Pose }
   : practiceBeats[props.activity][beat.value]!);
 const labels: Record<Activity, string> = {
   cultivate: "吐纳 · 周天行气",
@@ -81,7 +83,7 @@ const labels: Record<Activity, string> = {
   rest: "养伤 · 静坐调息",
 };
 const pose = computed<Pose>(() =>
-  hasPlayed.value || duty.value ? currentBeat.value.pose : props.activity === "train"
+  hasPlayed.value || channel.value ? currentBeat.value.pose : props.activity === "train"
     ? "attack"
     : ["work", "gather"].includes(props.activity)
       ? "idle"
@@ -98,7 +100,7 @@ const propItem = computed(() =>
   <RetreatStage v-if="retreat && activity === 'cultivate'" :timeline="retreat" :progress="retreatPlayback.frame.value ?? 1" :playing="retreatPlayback.frame.value !== null" />
   <section v-else
     class="practice-stage"
-    :class="[duty ? 'array-duty' : activity, { playing: animating, 'art-paused': !pageVisible }]"
+    :class="[channel ? 'array-duty' : activity, { playing: animating, 'art-paused': !pageVisible }]"
     :data-activity="activity"
     :data-playing="playing"
     :data-beat="beat"
@@ -109,9 +111,9 @@ const propItem = computed(() =>
     <div class="practice-daylight" :class="{ indoor: !scene.outdoor }" aria-hidden="true" />
 
     <div class="practice-caption">
-      <span>{{ scene.name }} · {{ duty ? '阵中所见' : location || '修行日常' }}</span>
-      <h3>{{ duty ? "阵务 · " + duty.name : labels[activity] }}</h3>
-      <div v-if="duty && realm===2 && form" class="dao-mark">{{ daoForms[form].name }}</div>
+      <span>{{ scene.name }} · {{ channel ? '阵中所见' : location || '修行日常' }}</span>
+      <h3>{{ harvest ? harvest.name : duty ? "阵务 · " + duty.name : labels[activity] }}</h3>
+      <div v-if="channel && realm===2 && form" class="dao-mark">{{ daoForms[form].name }}</div>
       <small class="practice-beat" role="status">{{ hasPlayed ? currentBeat.text : "选择修行，不耗年月" }}</small>
       <p v-if="result" class="practice-result">{{ result }}</p>
       <div class="practice-time" aria-live="off">
@@ -124,11 +126,14 @@ const propItem = computed(() =>
     </div>
     <RealmField v-if="duty && realm" :site="realm===1 ? 'vein' : realm===2 ? 'tide' : 'bind'"
       :phase="beat" :playing="animating" :form="form"/>
+    <div v-if="harvest" class="herb-light" :class="'herb-light-'+realm" aria-hidden="true">
+      <i v-for="n in 5" :key="n" :style="{ '--n': n }"></i>
+    </div>
     <div class="practice-figure" :class="{ waiting: !landscapeReady }">
       <PracticeActor
-        :activity="duty ? 'meditate' : activity" :gender="gender" :realm="realm" :age="age"
+        :activity="channel ? 'meditate' : activity" :gender="gender" :realm="realm" :age="age"
         :frame="actionPlayback.frame.value" :settled="hasPlayed"
-        :pose="pose" :label="(duty?.name ?? labels[activity]) + '人物场景'"
+        :pose="pose" :label="(channel?.name ?? labels[activity]) + '人物场景'"
       />
       <div v-if="propItem" class="practice-prop">
         <ItemArt :id="propItem" :size="58" />
@@ -199,6 +204,15 @@ const propItem = computed(() =>
 .qi-ring {
   position:absolute; left:14%; bottom:8%; width:72%; height:10%;
   border-radius:50%; color:#b9edf1; pointer-events:none;
+}
+ .herb-light {position:absolute;inset:0;pointer-events:none;color:#9bf3ac}
+.herb-light-2 {color:#fdd88e}
+.herb-light-3 {color:#ebbcff}
+.herb-light i {position:absolute;top:calc(50% + var(--n) * 4%);left:calc(42% + var(--n) * 8%);width:1%;aspect-ratio:1;transform:rotate(35deg);background:#fff8d7;border-radius:100% 0 100% 0;box-shadow:0 0 8px 3px currentColor,0 0 24px 8px currentColor}
+@media(prefers-reduced-motion:no-preference) {
+ .playing .herb-light i {animation:gather-light 2.8s ease-in-out calc(var(--n) * .12s) both}
+ .art-paused .herb-light i{animation-play-state:paused}
+ @keyframes gather-light {0%{opacity:0}35%{opacity:1;transform:translateY(-4vh) rotate(80deg)}100%{left:30%;top:56%;opacity:0;transform:scale(.4)}}
 }
 .array-duty .practice-daylight { display:none }
 .array-duty .practice-figure { left:25%; bottom:18%; height:43%; filter:drop-shadow(-4px 4px 4px #0006) }

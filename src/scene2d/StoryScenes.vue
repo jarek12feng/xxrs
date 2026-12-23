@@ -107,7 +107,8 @@ async function inspectQiSite(site:"prepare"|"caravan"|"journey") {
   qiPanel.value?.inspectSite(site);
 }
 const travelMapOpen = computed(() => !!travelRoute.value || !!foundationPanel.value?.mapOpen);
-defineExpose({ inspectQiSite, choose, travelMapOpen, openFoundationFlightLesson, openRoadObjective: () => roadPanel.value?.openObjective() });
+const seaPanel = ref<InstanceType<typeof OuterSeaPanel>>();
+defineExpose({ inspectTide: () => seaPanel.value?.inspectTide(), inspectQiSite, choose, travelMapOpen, openFoundationFlightLesson, openRoadObjective: () => roadPanel.value?.openObjective() });
 </script>
 <template>
  <div class="story-scenes" :data-chapter="chapter" :class="{'travel-open':!!travelRoute}">
@@ -137,7 +138,7 @@ defineExpose({ inspectQiSite, choose, travelMapOpen, openFoundationFlightLesson,
   <NascentJourneyPanel @record="emit('act', $event)" v-else-if="chapter==='nascentJourney'" :game="game" :busy="busy" @act="travel.act($event)" @cultivate="emit('practiceMat')" @sea="choose('sea')" @outcome-hold="emit('outcomeHold', $event)" />
   <NascentPanel @conversation="emit('conversation', $event)" @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)" v-else-if="chapter==='nascent'" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
   <GoldenCorePanel v-else-if="chapter==='golden'" :game="game" :busy="busy" @act="actFromChapter" @finishing="emit('finishing', $event)" />
-  <OuterSeaPanel @meeting="preferred='conclave'" v-else-if="chapter==='sea'" :entry-person="shorePerson" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
+  <OuterSeaPanel ref="seaPanel" @meeting="preferred='conclave'" v-else-if="chapter==='sea'" :entry-person="shorePerson" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
   <ConclavePanel :entry-object="game.conclave.location==='away' ? game.outerSea.reminded ? 'letter' : 'chamber' : undefined" @shore="openShore" v-else-if="chapter==='conclave'" :game="game" :busy="busy" @act="travel.act($event)" @finishing="emit('finishing', $event)" />
   </div>
  </div>

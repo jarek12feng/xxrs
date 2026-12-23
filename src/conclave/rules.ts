@@ -11,6 +11,7 @@ import { CONCLAVE_ROUND_MONTHS, conclaveCalendar, conclaveEdition } from './cale
 import { currentConclaveFoe, tournamentFoe, tournamentReward } from './tournament';
 import type { CombatArt } from "../combat";
 import { chainWindow, gameArtContext, gameArtError, gameArts } from "../combat/game";
+import { afterExchange } from "./next-exchange";
 import { conclavePhase } from "./phases";
 import { freshEffort, victoryMemory, conclaveLessons } from "./victories";
 import { conclaveContact, defeatReview } from "./battle-feedback";
@@ -500,11 +501,9 @@ export function runConclave(
     const p = turn.exchange;
     const contact = conclaveContact(s, a.move, p.incoming);
     const review = turn.outcome === "loss" ? defeatReview(s, a.move, p.damage, p.incoming, p.note, turn.battle.turn >= 18 && turn.battle.hp > 0) : "";
-    Object.assign(d, turn.battle);
-    s.herbs = turn.remainingHerbs;
-    if(d.effort){d.effort.moves[a.move]++;d.effort.herbs+=turn.herbs;}
     const swordForm = a.art === "tideCut" ? tideCutForm(d.effect) : "";
-    d.effect = a.move;
+    Object.assign(d, afterExchange(d, a.move, turn));
+    s.herbs = turn.remainingHerbs;
     record(
       `${contact}削去气势 ${p.damage}，承受 ${p.incoming}${p.herbs ? `，耗灵草 ${p.herbs}` : ""}${p.healing ? `，回气 ${p.healing}` : ""}${swordForm ? ` · 潮纹剑${swordForm}` : ""}。${p.note}`,
     );

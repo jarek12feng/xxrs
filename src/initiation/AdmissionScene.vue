@@ -17,7 +17,7 @@ const teacherLines = computed(() => {
     case 'none': return [
        "救人的事，药工同我说了。" + ({
         medicine:"他出门还攥着那片甜叶。你闻闻，药气还在呢。",
-        guide:"陆迟一说起你抛绳的手法，就要拉着我比划。",
+        guide:"陆迟把归绳拿来了。瞧，这绳结上还沾着山祠的灰。",
         ward:"来，让我瞧瞧肩膀。那一扇石门可不轻。",
         none:"你坐下，我也想听你讲讲。",
       })[props.game.adventure.method],

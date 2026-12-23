@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import type { State, Intent } from '../core';
 import { chronicleFacts, type Fact } from './content';
 import { homeMemory, homeYears } from './home-years';
-import { proofGate } from './reflection';
+import { pearGateMemory, proofGate } from './reflection';
 import { reflectionMoments } from './reflection-lines';
 
 const props = defineProps<{ game: State; busy: boolean }>();
@@ -14,7 +14,7 @@ const memory = computed(() => {
   if (!next) return '';
   const scene = homeMemory(props.game, next);
   if (!scene) return chronicleFacts[next.fact][2];
-  return scene.detail + ' ' + homeYears(props.game).now;
+  return scene.detail + ' ' + (pearGateMemory(props.game) || homeYears(props.game).now);
 });
 const heading = ref<HTMLElement>();
 const intention = {

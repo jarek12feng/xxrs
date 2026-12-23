@@ -1,3 +1,5 @@
+import { pupilAt } from "./pupils";
+import { ferrySkills } from "./lesson-effects";
 import { usesReturn } from "./breach";
 import { legacySites, type afterSites, type suSites } from "./legacy-sites";
 export { legacySites } from "./legacy-sites";
@@ -270,6 +272,16 @@ export function endingReview(s:State) {
   const records = [w.object + "。"+w.trace+reading+landingRecord(j)];
   const p=j.people;
   records.push(...witnessPages(s));
+  const pupil = pupilAt(s), lessons = j.oldSites?.lessons;
+  if (pupil) {
+    const learned = lessons?.revisedAt !== undefined;
+    const echo = learned && lessons?.last === pupil.form
+      ? "你回去学的那一式，在天门倒影中成了「" + pupil.skill.name + "」。"
+      : learned ? "你也曾回去学过这一式。" : "";
+    records.push(pupil.place + " · " + pupil.text + echo);
+  }
+  if (p?.tide) records.push((p.tide === "knife" ? "陆迟的断剑磨成了裁信刀。" : "灯塔下，陆迟收势的足印仍刻在石墩上。") +
+    (lessons?.last === p.tide ? "你在天门倒影中续完了「" + ferrySkills[p.tide].name + "」。" : "你在青嶂旧尺旁拓下了半招。"));
   if(p?.que)records.push(({together:"门侧的空药瓶，记着你和阙行舟替凡舟扛住旁闸的那一日。",opposed:"闸牙上一痕旧刀口，是你拦住阙行舟抢开旁闸时留下的。",bequest:"过闸的后来人接回了阙行舟遗案里的返流绳。"} as const)[p.que.result]);
   if(p?.plate==="copied")records.push("衡璇院归还清单留着两枚手印；闸房还存着未删去误数的全尺。");
   if(p?.skiff==="returned")records.push("澄渊的副舟已还给岸班。那次先行的第一班船，载的是两岸凡人。");

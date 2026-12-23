@@ -1,3 +1,4 @@
+import { goldenService, nascentService } from "./high-service";
 import { firstRosterEnds } from "../timeline/first-roster";
 import { dutyCompletions, dutySituations, dutyOptions, type DutyKind } from "./duties";
 
@@ -44,24 +45,35 @@ const service = {
 export const serviceSite = { watch: "ward", herbs: "stove", copy: "tablet" } as const;
 export const serviceCost = { watch: "", herbs: "，灵草 −2", copy: "，拓材费 3 下品" } as const;
 
+function council(realm: number, kind: DutyKind) {
+  return realm === 3 ? nascentService[kind] : realm === 2 ? goldenService[kind] : undefined;
+}
+
 export function sectService(realm: number, kind: DutyKind) {
   if (!realm) return;
   const entry = service[kind];
-  return { ...entry, site: serviceSite[kind], cost: serviceCost[kind], name: entry.names[realm - 1]!, options: dutyOptions[kind].map(([id], i) => [id, entry.labels[i]!]) };
+  const high = council(realm, kind);
+  return { ...entry, ...high, site: serviceSite[kind], cost: serviceCost[kind], name: entry.names[realm - 1]!, options: dutyOptions[kind].map(([id], i) => [id, high ? high.decisions[i]![0] : entry.labels[i]!]) };
 }
 
 export function dutyCase(realm: number, kind: DutyKind, pressure: number) {
   const original = dutySituations[kind][pressure]!;
   if (!realm) return original;
+  const decision = council(realm, kind)?.decisions[pressure];
+  if (decision) {
+    const [, clue, success, mistake] = decision;
+    return { answer: original.answer, clue, success, mistake };
+  }
   const [clue, success, mistake] = cases[kind][pressure]!;
   return { answer: original.answer, clue, success, mistake };
 }
 
 export function dutyEnd(realm: number, month: number, kind: DutyKind) {
-  if (realm) return service[kind].end;
+  if (realm) return council(realm, kind)?.end ?? service[kind].end;
   const line = dutyCompletions[kind];
   return month < firstRosterEnds ? line : line.replace("温蘅", "掌药人").replace("季衡", "守门弟子");
 }
 
-export const serviceOpenings: readonly string[] = Object.values(service).map(d => d.opening);
-export const serviceEndings = Object.values(service).map(d => d.end);
+const records = [...Object.values(service), ...Object.values(goldenService), ...Object.values(nascentService)];
+export const serviceOpenings: readonly string[] = records.map(d => d.opening);
+export const serviceEndings = records.map(d => d.end);

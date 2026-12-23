@@ -42,7 +42,7 @@ export function roadMemories(s: State) {
         pear.fact === "pearKnot"
           ? "药囊翻过来，量梨树的那道结还在。"
           : "药乡族谱里，阿禾名字旁的墨早已干透。后面那条白纸还等着下一笔。",
-      reply: "“阿禾，一丈二尺。我又量了一遍，没错。”",
+      reply: "“阿禾，一丈二尺。过了这么久，我还记得。”",
     });
   const debt = s.proofChronicle?.entries.find(
     (e) => e.fact === "bloodEdge" || e.fact === "bloodInk",

@@ -1,3 +1,4 @@
+import { cartHistory } from "../expedition/cart-history";
 import type { NascentJourney, JourneyPlace } from "./state";
 import type { State } from "../world";
 
@@ -50,8 +51,80 @@ export const discoveries = {
 } as const;
 
 export type OldSite = keyof typeof discoveries;
-export function oldSiteScene(j: NascentJourney, site: OldSite) {
+// The same physical marks can be read from the other side of the gate.
+// Preserve the original left/right pair and any proof earned before this visit.
+export const reflectionAt = 1950;
+export function atReflection(j: NascentJourney, site: OldSite) {
+  return site === "ruler" && j.confluence && j.fullWorks.phase === 3 && j.growth.cultivation >= reflectionAt;
+}
+const reflection = {
+  place: "ferry", name: "天门外 · 一钟双响", landmark: "水中的天门倒影",
+  image: "/art/nascent-journey/sky-breach.webp",
+  opening: "本体留在古渡，分念穿过水里的天门。晚钟一响，两道潮痕迎面而来。哪一道能带你回去？",
+  inspectLabel: "人间的钟声", inspect: "循钟声探回本体",
+  inspection: ["钟槌落下。左边的潮痕先亮，右边迟了一息。","钟槌落下。右边的潮痕先亮，左边迟了一息。"],
+  measureLabel: "界外的回音", measure: "屏去耳识，放开分念",
+  measurement: ["第二声响起时，身影才在右边潮中抬手。左边那道，早已随你收掌。","第二声响起时，身影才在左边潮中抬手。右边那道，早已随你收掌。"],
+  choices: ["循左潮归一","循右潮归一"],
+  miss: "你追上了迟来一息的影子。影子还在抬手，掌心却已空了。再看一回钟槌落下的那一瞬。",
+  gap: {inspect: "两道回音都在应你。先听本体那边的钟声。",measure: "两道潮痕都亮着。还未试过屏去耳识，看看倒影怎样应你。"},
+  proved: "两道潮痕叠作一线。你立在天门之外，脚下是江山万里。古渡的晚钟，余音还未散尽。",
+} as const;
+// The marks on Yu's ruler turn a remembered escort into a physical test.
+// Both observations and the player's choice of current are still required.
+const cartEchoes = {
+  guarded: ["按住歪篓旁的拇指印", "你按住篓绳，恰如当年拦刀。"],
+  scattered: ["将两包药同时放上秤盘", "洒过半篓药的山口，如今每车都备着两只药包。你一手一只，同时放下。"],
+  pursued: ["循旧尺上的两道剑痕出剑", "你重走当年挑开刀背的两剑。"],
+  stopped: ["在歪篓前一步停足", "你踏上当年拦住劫匪的那枚鞋印。"],
+  bend: ["沿三道短线引末车过弯", "你在最短的刻痕旁收缰，等末车转过内弯。"],
+} as const;
+export function oldSiteScene(j: NascentJourney, site: OldSite, s?: State) {
+  if (atReflection(j,site)) {
+    const cargo = s?.adventure.road.met && j.people?.memories?.includes("ruler") && cartHistory(s);
+    if (!cargo) return reflection;
+    const [measure, gesture] = cartEchoes[cargo];
+    return {
+      ...reflection, measure, measureLabel: "郁青尺上的药车印",
+      measurement: [
+        gesture + "左潮与你分毫不差，右潮里的你却等到钟声再响才动。",
+        gesture + "右潮与你分毫不差，左潮里的你却等到钟声再响才动。",
+      ],
+      gap: { ...reflection.gap, measure: "两道潮痕映出同一条药道。拿青嶂的药车印试试，哪一道记得你当年的动作？" },
+    };
+  }
   const data = discoveries[site];
+  if (j.confluence && j.growth.cultivation >= 1200) {
+    if (site === "lamp") return {
+      ...discoveries.lamp,
+      opening: "护山剑阵扫过群峰。演武场上，一个少年偏开半步，背后的纸灯恰从剑光下穿了过去。",
+      inspect: "以神识重观百年剑痕",
+      measure: "敛去剑压，看少年提灯过阵",
+      proved: "剑域朝身后让出半步。横扫山头的剑光里，一点灯火安然穿过。少年想了想，又倒回去走了一遍。",
+    };
+    if (site === "pear") return {
+      ...discoveries.pear,
+      opening: "小姑娘撑着竹竿要敲最后一只梨。梨花落了她一肩。神识沉入地下，百里地脉中，两股寒暖在老根下相逢。",
+      inspect: "循根望气，辨两脉寒暖",
+      measure: "分念入地，照见两渠温签",
+      measureLabel: "两渠的温签",
+      choices: ["暂封西脉，留东脉如故","暂封东脉，留西脉如故"],
+      miss: "冷脉一断，整树的霜都化了。两支温签同时变红。你撤回神念，等热流退尽。",
+      gap: {inspect:"你还未看清梨枝是否同根。先循根望气。",measure:"花影在两道水里摇曳。先照见两支温签，再试封脉。"},
+      proved: "你只封住炽脉一瞬，百里外的泉眼便静了。小姑娘跳下墙头，摸了摸树皮。「今年它总算能歇一歇了。」",
+    };
+    if (site === "shed" && !j.oldSites?.shedLeft) return {
+      ...discoveries.shed,
+      opening:"药工扯着绳子，正往回捞药篓。泉下三条巨蟒同时睁眼，绕山的雾也跟着吐纳了三次。",
+      inspect:"分念探入三层蜕影",
+      measure:"听山中两股泉脉的吐息",
+      measureLabel:"冷暖泉脉交界",
+      measurement:["白沙下热流未散，三道呼吸里，只有黑石下那一道牵动了山雾。","黑石下热流未散，三道呼吸里，只有白沙下那一道牵动了山雾。"],
+      miss:"冷泉里的身影被山雾一卷便散。热流还盘在另一边。你敛住呼吸，等泉水复归澄明。",
+      gap:{inspect:"三道影子盘在一处。先辨清它们身上的缺鳞。",measure:"雾中听来，三息一般无二。先分辨冷暖泉脉。"},
+      proved:"你将分念留在热流里，真身随山雾出入。青蟒绕着暖影睡着了。岸上绳子一松，药工自己捞回了篓子。",
+    };
+  }
   if (site !== "shed" || !j.oldSites?.shedLeft) return data;
   return {
     ...data,
@@ -74,6 +147,7 @@ export type FieldAction = "inspect"|"measure"|"first"|"second";
 export type FieldMove = `old-${OldSite}-${FieldAction}`;
 export interface OldReading { side:0|1; inspect:boolean; measure:boolean; proved:boolean; missed:boolean }
 export interface OldSites {
+  lessons?:import("./field-lessons").FieldLessons;
   readings:Partial<Record<OldSite,OldReading>>;
   arrayNeedle?:true; sampleUsed?:true; ward?:true; bank?:"dark"|"lamp"|"both"; darkLanding?:true; needle?:true;
   control?:true; separated?:true; platform?:true; firstValve?:true;
@@ -94,17 +168,17 @@ export function fieldMoves(j:NascentJourney,site:OldSite) {
   const read=j.oldSites?.readings[site];
   return fieldActions.filter(a=>!read?.proved && !(a==="inspect" && read?.inspect) && !(a==="measure" && read?.measure)).map(a=>fieldMove(site,a));
 }
-export function fieldCopy(site:OldSite,action:FieldAction):[string,string] {
-  const data=discoveries[site];
+export function fieldCopy(s:State,site:OldSite,action:FieldAction):[string,string] {
+  const data=oldSiteScene(s.nascentJourney,site,s);
   if(action==="inspect" || action==="measure") return [data[action],data.opening];
   return [data.choices[action==="first"?0:1],""];
 }
-export function oldSiteTrialReceipt(j: NascentJourney, site: OldSite) {
-  const d = discoveries[site];
+export function oldSiteTrialReceipt(j: NascentJourney, site: OldSite, s?: State) {
+  const d = oldSiteScene(j,site,s);
   return [d.miss, d.gap.inspect, d.gap.measure].some(text => text === j.note) ? j.note : "";
 }
 export function runField(s:State,site:OldSite,action:FieldAction) {
-  const data=discoveries[site],book=oldBook(s.nascentJourney);
+  const data=oldSiteScene(s.nascentJourney,site,s),book=oldBook(s.nascentJourney);
   const read=book.readings[site]??={side:(s.month+oldSiteKeys.indexOf(site))%2 as 0|1,inspect:false,measure:false,proved:false,missed:false};
   if(action==="inspect" || action==="measure") {
     read[action]=true;

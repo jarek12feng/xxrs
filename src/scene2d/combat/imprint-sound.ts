@@ -8,6 +8,11 @@ export const imprintSoundKey: InjectionKey<{
   stop: () => void;
 }> = Symbol("combat-imprint");
 
+export const ascendantSoundKey: InjectionKey<{
+  play: (cue: SoundCue, layered: boolean) => void;
+  stop: () => void;
+}> = Symbol("combat-ascendant");
+
 export function imprintCue(name: string, phase: CombatPhase): SoundCue | undefined {
   const tool = refinedTool(name);
   if (tool === "tideSeal") {

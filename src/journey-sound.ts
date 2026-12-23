@@ -1,3 +1,4 @@
+import { packetMove } from "./field-signs/wet-medicine";
 import { stoneGuardResponse } from "./outer-sea/stone-guard";
 import { seaExpectedMove } from "./outer-sea/rules";
 import { landedThunder } from "./presentation/thunder-contact";
@@ -25,7 +26,7 @@ export function journeySound(
   switch (intent.type) {
     case "road":
       if (intent.action === "holdWindTrace") return "guard";
-      if (intent.action === "preserveMedicine" && !before.adventure.road.map && after.adventure.road.map) return "medicine";
+      if ((intent.action === "preserveMedicine" || packetMove(intent.action)) && !before.adventure.road.map && after.adventure.road.map) return "medicine";
       break;
     case 'recognition':
       if((before.recognition.innerMonth===null && after.recognition.innerMonth!==null) || currentOffice(after)>currentOffice(before))return 'promotion';

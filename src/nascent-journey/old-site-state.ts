@@ -1,3 +1,4 @@
+import { validFieldLessons } from "./field-lessons";
 import type { State } from "../world";
 import type { NascentJourney } from "./state";
 import { canReachGate } from "./gate-state";
@@ -15,6 +16,7 @@ export function validOldSites(j:NascentJourney,world?:State) {
     if(!oldSiteKeys.includes(key as OldSite) || !r || ![0,1].includes(r.side))return false;
     if([r.inspect,r.measure,r.proved,r.missed].some(v=>typeof v!=="boolean") || r.proved&&!(r.inspect&&r.measure))return false;
   }
+  if(!validFieldLessons(j,world))return false;
   if(branchFlags.some(key=>o[key]!==undefined&&o[key]!==true))return false;
   if(o.rehearsed!==undefined) {
     if(!o.rehearsed || typeof o.rehearsed!=="object" || Array.isArray(o.rehearsed))return false;

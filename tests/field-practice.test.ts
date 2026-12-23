@@ -1,3 +1,4 @@
+import { actionReceipt } from "../src/action-feedback";
 import { forecastTrial } from "../tools/nascent-thunder-policy";
 import { legacyLateArrival } from "./legacy-confluence";
 import { it, expect } from "vitest";
@@ -164,6 +165,17 @@ it.each(routes)(
       if (s.journey.main==="breath" && c.type==="nascentJourney" && c.action.kind==="advanceLate")
         s=dispatch(s,{type:"advance",activity:"work",months:180,id:"financing"});
       if (c.type === "fieldPractice") {
+        const offer = currentPractice(before)!;
+        expect(offer.sign.length).toBeGreaterThan(10);
+        const receipt = actionReceipt(before, s, c);
+        expect(receipt?.spotlight).toBe(true);
+        expect(receipt?.fieldOutcome).toContain(offer.path.name);
+        if (!receipt?.advancement && c.choice === "seek") {
+          expect(receipt?.completion?.outcome).toBe(offer.discovery);
+          expect(receipt?.next).toBe(offer.path.prize);
+        }
+        if (c.choice === "seek" && currentPractice(s)?.p.choice === "seek")
+          expect(s.log.some(line => line.text.includes(offer.discovery))).toBe(true);
         used.push(s.realm);
         expect(s).toEqual(dispatch(before, cmd));
         checkChoice(before, s);

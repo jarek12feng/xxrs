@@ -1,5 +1,5 @@
 import { convoyReading, landingRecord } from "./lock-convoy";
-import { riverSurveyIncome } from "../preparation-rates";
+import { materialsDue, veinSaving } from "./works-state";
 import type { State } from "../world";
 import type { NascentJourney } from "./state";
 import { firstLampEnd, lockWindow } from "./works-rules";
@@ -9,10 +9,10 @@ import { canReachEstate, fullWorksTerms } from "./fullworks-state";
 import { currentFullMoves, fullSurveys, fullWorksFailureObservation, fullWorksSites, type FullWorksMove } from "./fullworks";
 
 const names: Record<FullWorksMove,string> = {
-  reviseNear:"拓宽梨园近渠", reviseFar:"拓宽药庄远渠", reviseTwo:"以二格立闸齿", reviseThree:"以三格立闸齿",
-  reviseBright:"以亮星作归刻", reviseOffset:"以暗星错刻另起一环", surveyFull:"循线测绘筹余料", fundFull:"付清余料", buildFull:"接着动工",
-  cutTrunk:"截去吞水旧干", floodTrunk:"开足旧干总阀", feedBeds:"在畦尾接通分水板", yieldRoots:"收念，由种药人接水",
-  soundKeel:"贴着龙骨放测绳", dropSeed:"割种袋，轻船过闸", useWharfGear:"用渡工留下的备具", handLock:"把上闸钥印交给闸工", delayThree:"第三格放重舟", delayFour:"第四格放重舟", leaveHelm:"松开闸柄，看下一班船",
+  reviseNear:"分灵压，先护梨园近脉", reviseFar:"分灵压，先护药庄远脉", reviseTwo:"以二格立闸齿", reviseThree:"以三格立闸齿",
+  reviseBright:"以亮星作归刻", reviseOffset:"以暗星错刻另起一环", surveyFull:"合域引脉代阵材", fundFull:"定下全阵", buildFull:"布阵贯通两岸",
+  cutTrunk:"斩断独吞灵压的旧干", floodTrunk:"以旧干独承百里灵压", feedBeds:"隔山接续最后一段地脉", yieldRoots:"散去神念，等下一轮换水",
+  soundKeel:"定住潮头，示意渡工测深", dropSeed:"割种袋，轻船过闸", useWharfGear:"用渡工留下的备具", handLock:"把上闸钥印交给闸工", delayThree:"第三格放重舟", delayFour:"第四格放重舟", leaveHelm:"撤去定域，看下一班船",
   enterChart:"从炉沿照向天门", steerMirror:"沿镜向错半寸转针", steerGlare:"照原图同向转针", leaveAnchor:"留下自己的归标", repairFull:"重校失准处",
 };
 const trialGoals = {
@@ -27,7 +27,7 @@ function lampTrialGoal(j: NascentJourney): string {
         : "近渠与远渠已经接好。先从古渡的药乡灯脉工地赴旧梨园，看看旧干怎样牵动两条新渠。";
     case 1:
       return j.location === "estate"
-        ? "清水已从旧渠流到药庄，畦尾分水板还没有接通。"
+        ? "山下已换过分水板，畦底地脉却还断着。"
         : j.location === "orchard"
           ? "梨园已经见水。沿下河小径回古渡，再循旧药渠赴晴川药庄查末畦。"
           : "梨园已经见水。从古渡循水上药庄，去看新渠最末一畦。";
@@ -41,7 +41,7 @@ export function lampWorksTravelCopy(j: NascentJourney, move: string): [string, s
   if (move === "visitOrchard" && f.phase === 0)
     return ["赴药乡旧梨园", "循灯脉工地赴旧梨园，到旧干分水口查看上游。"];
   if (move === "returnFerry" && j.location === "orchard" && f.phase === 1)
-    return ["折返古渡转赴药庄", "从古渡循旧药渠赴晴川药庄，到畦尾接末段水。"];
+    return ["折返古渡转赴药庄", "从古渡循旧药渠赴晴川药庄，隔山接续最后一段地脉。"];
   if (move === "visitEstate" && f.phase === 0)
     return ["循药渠赴晴川药庄", "可先去认路。梨园旧干尚未分流，末畦还接不到水。"];
 }
@@ -61,9 +61,9 @@ export function fullWorksGoal(j: NascentJourney): string {
       : "主标熄灭后，银叶只沿错开半寸的暗星归来。";
     return `古渡的样图旁，留着上回的批注。「${reading}」`;
   }
-  if (!f.paid) return `上回试做花了 ${proto.cost.toLocaleString("zh-CN")} 下品、${proto.months} 个月，都已入账。还需料钱 ${t.cost.toLocaleString("zh-CN")} 下品，工期 ${t.months} 个月。`;
+  if (!f.paid) return `首期阵材原价 ${proto.cost.toLocaleString("zh-CN")} 下品、${proto.months} 个月，都已入账。余下阵材折合 ${materialsDue(t.cost,f).toLocaleString("zh-CN")} 下品，工期 ${t.months} 个月。`;
   if (f.installed < t.months) return `料已备齐。回古渡再做 ${t.months-f.installed} 个月就能完工。`;
-  if (p === "locks" && f.phase === 2 && f.landing) return landingRecord(j) + "闸工等你交出闸柄。";
+  if (p === "locks" && f.phase === 2 && f.landing) return landingRecord(j) + "闸工已接过闸柄，试试撤去定域。";
   if (p === "locks" && f.failed) return fullWorksFailureObservation(j) + "侧渡小艇就在船边。";
   if (p === "locks" && f.sounded && f.phase === 1) return convoyReading(j);
   if (f.failed) return fullWorksFailureObservation(j) + "在原处花一个月调准即可。做好的部分不用拆。";
@@ -104,12 +104,12 @@ export function beaconWorksReading(j: NascentJourney, point: string): string | u
 }
 
 const descriptions: Partial<Record<FullWorksMove,string>> = {
-  reviseNear:"给故乡梨根刻一道宽槽，余流分给下游药畦。", reviseFar:"给药庄末畦刻一道宽槽，留下细渠润梨根。",
+  reviseNear:"引灵压先入故乡梨根，余流分给下游药畦。", reviseFar:"引灵压先入药庄末畦，留下细渠润梨根。",
   reviseTwo:"以两格为两舟的基准间隔，给可动铜齿留下槽位。", reviseThree:"以三格为两舟的基准间隔，给可动铜齿留下槽位。",
   reviseBright:"循原图上最亮的星重新定标。", reviseOffset:"将银叶的错刻拓到副架，给它独立的回路。",
   cutTrunk:"让水退出旧干，拦入已接好的分段水渠。", floodTrunk:"打开总阀，让旧干尽量多吞一股灵压。",
-  feedBeds:"把从故乡流来的细水接进末畦。",yieldRoots:"收回守板的神念，等一轮分水时辰。",
-  soundKeel:"把同一根测绳放过两个水窗，比较绳结带回的东西。",dropSeed:"抛下这一船春种，减轻吃水。人和船能过去，种粮收不回来。",
+  feedBeds:"连通百里外的梨根与药庄，试两地能否同时得水。",yieldRoots:"收回守住两地的神念，等一轮分水时辰。",
+  soundKeel:"请闸工把同一根测绳放过两个水窗，比较绳结带回的东西。",dropSeed:"抛下这一船春种，减轻吃水。人和船能过去，种粮收不回来。",
   handLock:"收手离开上闸，让老闸工举灯交班。",delayThree:"等刻漏走到第三格，举灯放行。",delayFour:"等刻漏走到第四格，举灯放行。",
   leaveHelm:"让闸工独自递灯，看另一列船通过。",enterChart:"让银叶穿过门缝，记住炉沿的刻线。",
   steerMirror:"按门石所见，把副架向炉图反侧转半寸。",steerGlare:"沿炉图正面的刻线，同向偏转半寸。",
@@ -128,8 +128,8 @@ export function fullWorksOptions(s: State): {kind:FullWorksMove;label:string;det
     if (kind === "useWharfGear") return j.fullWorks.wharfGear === "tube" ?
       {kind,label:"以旧竹筒排舱水",detail:"把救渡工时留下的竹筒楔进漏口。春种和侧艇都能保住，竹筒取不回来。"} :
       {kind,label:"用旧长索绞回末舟",detail:"用救渡工时留下的长索吃住铜齿。春种和侧艇都能保住，索受力后会断。"};
-    return {kind,label:names[kind],detail:kind === "surveyFull" ? `沿线勘测 ${fullSurveys(s)} 段，每月 ${riverSurveyIncome(s).toLocaleString("zh-CN")} 下品，遇事可停。`
-    : kind === "fundFull" ? `支付余料 ${terms.cost.toLocaleString("zh-CN")} 下品，封存两期料账。`
+    return {kind,label:names[kind],detail:kind === "surveyFull" ? `合域引脉 ${fullSurveys(s)} 月，每月抵去价值 ${veinSaving.toLocaleString("zh-CN")} 下品的阵材，仅抵本期。`
+    : kind === "fundFull" ? `结清阵材，需 ${materialsDue(terms.cost,j.fullWorks).toLocaleString("zh-CN")} 下品。`
     : kind === "buildFull" ? `尚余 ${terms.months - j.fullWorks.installed} 个月工段，按月装配。`
     : descriptions[kind] ?? ""};
   });

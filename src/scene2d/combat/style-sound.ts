@@ -8,11 +8,15 @@ import { refinedTool } from "../../sect-return/reward";
 export const styleSoundKey: InjectionKey<{
   play: (cue: SoundCue) => void;
   stop: () => void;
+  stopCommand?: (cue: SoundCue) => void;
 }> = Symbol("styleSound");
 
 // Only the field's committed phases own these sounds. No second clock on fast-forward.
 export function useStyleSound(
-  beat: Ref<CombatBeat | null>, art: () => CombatArt | undefined,
+  beat: Readonly<Ref<{
+    previousEffect: string; relic?: CombatBeat["relic"]; phase: CombatBeat["phase"]; enemyLost: number; incomingTell?: CombatBeat["incomingTell"];
+    snapshot: Pick<CombatBeat["snapshot"], "technique" | "effect">;
+  } | null>>, art: () => CombatArt | undefined,
   contact: () => ArtContext["swordPursuit"], spring: Ref<boolean>, practice?: () => boolean,
 ) {
   const audio = inject(styleSoundKey, null);
@@ -30,6 +34,7 @@ export function useStyleSound(
     if (phase === "approach") stop();
     // Local trials have no persisted action to produce the usual command sound.
     if (phase === "approach" && practice?.() && move !== "qiWave" && move !== "swordRush") {
+      if (current.relic && !move) return;
       const { effect, technique } = current.snapshot;
       const tool = refinedTool(technique);
       if ((move === "sealAnchor" && tool === "tideSeal") || (move === "pearlReflect" && tool === "spiritPearl")) return;
@@ -42,7 +47,8 @@ export function useStyleSound(
       playing = true;
       return;
     }
-    if (move === "swordRush" && phase === "strike") audio.play("blade-pass");
+    if (move === "tideCut" && current.previousEffect === "guard" && phase === "impact") audio.play("tide-recall");
+    else if (move === "swordRush" && phase === "strike") audio.play("blade-pass");
     else if (move === "qiWave" && phase === "approach") audio.play("breath-draw");
     else if (phase === "impact" && spring.value) audio.play("spring-return");
     else if (phase === "impact" && enemyLost && move === "qiWave") audio.play("breath-cut");
@@ -51,4 +57,12 @@ export function useStyleSound(
     else return;
     playing = true;
   });
+  return () => {
+    const move = art();
+    if (!move || practice?.()) return;
+    const cue = move === "pearlReflect"
+      ? beat.value?.incomingTell === "discern" ? "pearl-reflect" : "pearl-ward"
+      : instruments[move];
+    if (cue) audio.stopCommand?.(cue);
+  };
 }

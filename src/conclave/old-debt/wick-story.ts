@@ -13,6 +13,12 @@ export function wickRule(
 ) {
   const art = wickArt(s, choice);
   if (!art) return "";
+  const battle = s.nascentSoul.thunder.battle;
+  if (choice === "petition" && (battle?.kind !== "tribulation" || battle.ruleset === 3)) {
+    const gain = art.power * (battle?.combatScale ?? unit);
+    if (battle?.turn === 1 && lighting(s)) return `空桩上现出一道白痕。此刻破开雷脉，空桩引雷多削雷 ${gain}。`;
+    return `正式天劫第二重，首合辨势导雷，紧接着破开雷脉，空桩引雷多削雷 ${gain}。首合直攻也能引雷，却会遭虚影反噬。`;
+  }
   if (choice === "teach" && contest)
     return (
       "第二重首合他会用回灯式拆招。辨势可抵消，否则减伤前再加 " +

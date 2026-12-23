@@ -87,6 +87,10 @@ export function openShadow(s: State, foe: Shadow, hard: boolean, goal?: ShadowGo
     hard,
     battle,
     previous: "none" as string,
+    cast: undefined as {
+      art?: CombatArt; high?: keyof typeof ascendants; setup: string;
+      incoming: Move; before: number; damage: number;
+    } | undefined,
     herbs: 3,
     outcome: "ongoing" as "ongoing" | "loss" | "win",
     technique: undefined as string | undefined,
@@ -236,6 +240,11 @@ export function shadowStroke(s: State, r: Bout, id: Stroke, commit = false): Bou
   return {
     ...r,
     battle: turn.battle,
+    cast: {
+      art, setup: r.previous, incoming: beat.move, before: r.battle.hp,
+      damage: r.battle.enemy - turn.battle.enemy,
+      high: high && ascendantTrigger(high, r.previous, move) ? high : undefined,
+    },
     countered: r.countered || facingCounter(r),
     technique,
     exchange: turn.exchange,

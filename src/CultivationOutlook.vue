@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { opening, riftTarget } from "./retreat-rift/rules";
+import TidePause from "./tide-survey/TidePause.vue";
 import { companionHorizon } from "./timeline/retreat-years";
 import { commitmentRetreatLimit } from "./correspondence/retreat-planning";
 import { foundationObjective } from "./growth-continuity/foundation-objective";
@@ -7,6 +9,8 @@ import MeetingObjective from "./growth-continuity/MeetingObjective.vue";
 import PreparationNotes from "./growth-continuity/PreparationNotes.vue";
 import CommitmentTiming from "./correspondence/CommitmentTiming.vue";
 import { remainingWatch } from "./nascent-journey/gate-witness";
+import { lessonAt, scaleAt } from "./nascent-journey/field-lessons";
+import { retreatReturn } from "./nascent-journey/view";
 import { unityOutlook } from "./nascent-journey/unity-outlook";
 import {nascentJourneyQuote} from "./nascent-journey/rules";
 import {nascentBaseGain, nascentBlock, nascentEvidenceCount, nascentGateAction} from "./nascent-journey/growth";
@@ -39,7 +43,7 @@ const props = withDefaults(
   }>(),
   { months: 3, meetingPlan: true, showGoldenRetreat: true },
 );
-const emit = defineEmits<{ act: [intent: Intent]; standing: []; plan: [months: number]; longLimit: [months: number] }>();
+const emit = defineEmits<{ act: [intent: Intent]; standing: []; inspect: []; shore: []; contest: []; plan: [months: number]; longLimit: [months: number] }>();
 const pace = ref<RetreatPace>(props.game.realm === 3 ? "long" : "regular");
 const continueAccumulating = ref(false);
 const stopForCommitments = ref(props.game.realm === 3);
@@ -50,7 +54,19 @@ const meeting = computed(() => meetingObjective(props.game));
 const objective = computed(() => foundationObjective(props.game));
 const foundationPlans = computed(() => props.automatic || props.showFoundationMiddle);
 const lateRetreat = computed(() => foundationPlans.value ? foundationRetreat(props.game, "foundationLate") : null);
-const target = computed(() => props.target ?? lateRetreat.value?.target ?? (objective.value?.canContinue && continueAccumulating.value ? 599 : objective.value?.target));
+const regularTarget = computed(() => props.target ?? lateRetreat.value?.target ?? (objective.value?.canContinue && continueAccumulating.value ? 599 : objective.value?.target));
+const stop = ref<"rift"|"scale"|"">("");
+const awaitScale = computed(() => props.compact && props.automatic && scaleAt < (regularTarget.value ?? Infinity)
+  && lessonAt(props.game)?.ready === false);
+const rift = computed(() => {
+  if (!props.compact || !props.automatic || !props.game.realm || props.game.injury) return;
+  const mark = riftTarget(props.game);
+  return mark && mark.target < (regularTarget.value ?? Infinity) ? mark : undefined;
+});
+const availableRift = computed(() => props.compact && props.game.realm && !props.game.injury ? opening(props.game) : undefined);
+const target = computed(() => stop.value === "scale" && awaitScale.value ? scaleAt
+  : stop.value === "rift" && rift.value ? rift.value.target : regularTarget.value);
+watch(() => props.game.month, () => { stop.value = ""; });
 const durations = computed(() => retreatDurations(props.game));
 const retreat = computed(() =>
   retreatPlan(props.game, pace.value, target.value,
@@ -62,6 +78,7 @@ const middleRetreat = computed(() => foundationPlans.value ? foundationMiddleRet
 const watchLeft = computed(() => remainingWatch(props.game));
 const outlook = computed(() => middleRetreat.value ?? lateRetreat.value ?? cultivationProjection(props.game, target.value));
 const showRetreatPlanner = computed(() => props.automatic && durations.value.length > 0 && (props.game.realm !== 3 || outlook.value.missing > 0));
+const returnLeg = computed(() => props.compact && props.automatic ? retreatReturn(props.game) : undefined);
 const nascentGate = computed(() => props.game.realm === 3 ? nascentGateAction(props.game) : null);
 const unity = computed(() => unityOutlook(props.game));
 const cultivationError = computed(() => actionError(props.game, 'cultivate'));
@@ -75,6 +92,12 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
 </script>
 <template>
   <aside class="cultivation-outlook" aria-label="吐纳耗时与寿元">
+    <section v-if="returnLeg" class="room-return">
+      <strong>{{ returnLeg.kind === 'returnFerry' ? '静室在古渡岸上，先折返古渡，再沿浅滩小路入室。' : '回到静室方可闭关。' }}</strong>
+      <button type="button" :disabled="busy" @click="emit('act', { type: 'nascentJourney', action: { kind: returnLeg.kind } })">
+        {{ returnLeg.kind === 'returnFerry' ? '折返古渡' : '回古渡静室' }} · {{ returnLeg.months ? formatLifeMonths(returnLeg.months) : '不耗月' }}
+      </button>
+    </section>
     <MiddleRetreat v-if="middleRetreat" :game="game" :plan="middleRetreat" :busy="busy" @act="emit('act', $event)" />
     <LatePreparation v-if="foundationPlans && game.realm === 1 && !middleRetreat" :game="game" :plan="lateRetreat" :busy="busy" @act="emit('act', $event)" />
     <GoldenRetreatPlan v-if="automatic && showGoldenRetreat && game.realm === 2 && game.conclave.stage !== 1" :game="game"
@@ -115,6 +138,23 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
       <RetreatOpportunity v-if="(!cultivationError && retreat.batchMonths) || (!game.realm && game.qiJourney.originRoad && !retreat.missing)"
         :game="game" :pace="pace" :plain="retreat" :busy="busy"
         :maximum="stopForCommitments ? appointmentPlan.months : undefined" @act="emit('act', $event)" />
+      <label v-if="awaitScale && !cultivationError" class="rift-stop scale-stop">
+        <input v-model="stop" true-value="scale" false-value="" type="checkbox" :disabled="busy" />
+        <span>天门倒影 · {{ stop==='scale'?'已选':'勾选后' }}修至 {{scaleAt}} 婴元收功<br>
+          <small>一钟双响，可分念入隙。清修与聚灵阵均可，时限先到也会出关。</small>
+        </span>
+      </label>
+      <label v-if="rift && !cultivationError" class="rift-stop">
+        <input v-model="stop" true-value="rift" false-value="" type="checkbox" :disabled="busy" />
+        <span>{{ rift.ground.name }} · 还差 {{ rift.missing }} {{ game.realm === 3 ? "婴元" : "修为" }}<br>
+          <small>{{ stop==='rift' ? '已选' : '勾选后' }} · 本次修到 {{ rift.target }} 即收功。清修、聚灵阵均可，时限先到也会出关。</small>
+        </span>
+      </label>
+      <button v-else-if="availableRift" type="button" class="rift-stop" :disabled="busy" @click="emit('inspect')">
+        {{ availableRift.ground.sign }} · 察看{{ availableRift.ground.name }}（未出招可退出）
+      </button>
+      <TidePause v-if="compact && game.realm === 2" :game="game" :planned="retreat.batchMonths" :busy="busy"
+        @act="emit('act', $event)" @shore="emit('shore')" />
       <div class="retreat-controls">
         <label>
           闭关时长
@@ -154,8 +194,8 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
       <p v-if="retreat.missing && retreat.remainingAfterTarget !== null && retreat.remainingAfterTarget <= 240" class="life-warning">
         清修至 {{ retreat.target }} 后只余 {{ formatLifeMonths(retreat.remainingAfterTarget) }}，尚未计入外出与叩关。余寿不足二十年，吐纳会逐月减慢。
       </p>
-      <p v-if="retreat.batchMonths > 0">
-        出关年龄 {{ formatLifeMonths(retreat.exitAge) }}，剩余寿元 {{ formatLifeMonths(retreat.remainingAtExit) }}。
+      <p v-if="retreat.batchMonths > 0 && !cultivationError">
+        清修出关年龄 {{ formatLifeMonths(retreat.exitAge) }}，剩余寿元 {{ formatLifeMonths(retreat.remainingAtExit) }}。
         {{
           retreat.reachesTarget
             ? "本次预计达到目标。"
@@ -187,7 +227,9 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
       </fieldset>
       <CommitmentTiming v-if="game.realm" :game="game" :months="retreat.batchMonths" />
       <p v-if="cultivationError && (game.realm !== 3 || outlook.missing > 0)" class="life-warning" role="status">
-        {{ cultivationError }}<template v-if="contestReplyDue">。到「当前冒险 → 宗门邀约」赴会，或从下山路选择暂不参加，即可继续修行。</template>
+        {{ cultivationError }}<template v-if="contestReplyDue">。去松间石台赴会，或走下山路选择暂不参加，即可继续修行。
+          <button type="button" :disabled="busy" @click="emit('contest')">查看宗门邀约 · 暂不报名</button>
+        </template>
       </p>
       <p
         v-if="retreat.batchMonths < retreat.duration && !(stopForCommitments && appointmentPlan.count) && !retreat.reachesTarget && !retreat.stopsForMeeting && !retreat.stopsForStory"
@@ -228,7 +270,8 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
       <p>定标已有古渡至{{ unity.returnRoute }}的往返实证，半门两岸与支脉的读数已归档。</p>
       <p>护婴 · {{ unity.ward }}。有效神识 {{ unity.sense }}，根基 {{ unity.foundation }}。</p>
     </details>
-    <p v-if="outlook.missing && !middleRetreat && !lateRetreat">
+    <p v-if="returnLeg" class="fineprint">只安排眼前这段归程，抵达后自行选择闭关时长。</p>
+    <p v-else-if="outlook.missing && !middleRetreat && !lateRetreat">
       {{ meeting ? "若继续修炼至" : "修至" }} {{ outlook.target }} 还差 {{ outlook.missing }}；
       <template v-if="outlook.monthsToTarget !== null"
         >预计需 {{ formatLifeMonths(outlook.monthsToTarget) }}，届时剩余寿元
@@ -283,6 +326,10 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
   </aside>
 </template>
 <style scoped>
+.room-return {display:grid; gap:6px; color:#f5dc9d; line-height:1.55}
+.cultivation-outlook .rift-stop { display:flex; align-items:center; gap:10px; color:#edd199; text-align:left; background:#49452955; border:1px solid #827149; margin:7px 0; padding:6px 10px; cursor:pointer; line-height:1.45 }
+.rift-stop input {width:17px; height:17px; flex:none; accent-color:#c7e4bc}
+.rift-stop small {color:#d6e8d6}
 .cultivation-outlook {
   margin: 8px 0;
   padding: 8px 10px;

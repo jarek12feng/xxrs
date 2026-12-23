@@ -1,3 +1,6 @@
+import { conclaveRound } from "../src/conclave/rules";
+import { nextExchange } from "../src/conclave/next-exchange";
+import { conclavePhase } from "../src/conclave/phases";
 import { draw } from "../src/combat";
 import { crownArt, earnedArts, crownPool } from "../src/techniques/earned";
 import { withoutChronicle } from './legacy-world';
@@ -24,8 +27,8 @@ import {
 import { goldenCombat } from "../src/golden-scene/presentation";
 import { SAVE_VERSION } from "../src/save-version";
 const baseline = conclaveCheckpoint();
-function fixture(edition = 1) {
-  const s = structuredClone(baseline),
+function fixture(edition = 1, start = baseline) {
+  const s = structuredClone(start),
     month = conclaveEdition(s, edition)!.openAt;
   s.age += month - s.month;
   s.month = month;
@@ -315,4 +318,49 @@ it('本届退赛后可直接候至下一届，实扣年月且不补发奖品', (
   expect(n.conclave.tournament.championEdition).toBeNull();
   expect(conclaveCalendar(n).registrationError).toBe('');
   expect(conclaveCalendar(n).waitMeeting).toBeNull();
+});
+
+it("试招能看见暗潮，开局先守再辨才可借潮，重载与结算一致", () => {
+  for (const [main, response, title, feedback] of [
+    ["spring", "guard", "引潮回春", "拢起青气"],
+    ["blade", "strike", "借暗潮破印", "托起"],
+    ["breath", "discern", "循潮照印", "逆行"],
+  ] as const) {
+    let s = act(fixture(1, conclaveCheckpoint(main)), { kind: "tournament" });
+    for (const move of ["guard", "discern"] as const) {
+      const copy = structuredClone(s);
+      const result = conclaveRound(s, move)!;
+      const next = nextExchange(s, move, result);
+      expect(s).toEqual(copy);
+      expect(next).toBe(move === "guard" ? "暗潮" : title);
+      s = migrateSave(act(s, { kind: "move", move }));
+      expect(conclavePhase(s)?.title).toBe(next);
+    }
+    const hit = conclaveRound(s, response)!;
+    expect(hit.exchange.note).toContain(feedback);
+    const after = act(s, { kind: "move", move: response });
+    expect(after.conclave.duel?.enemy).toBe(hit.battle.enemy);
+    expect(conclavePhase(after)?.window).toBeUndefined();
+  }
+  let other = act(fixture(), { kind: "tournament" });
+  for (const move of ["strike", "discern"] as const) other = act(other, { kind: "move", move });
+  expect(conclavePhase(other)?.window).toBeUndefined();
+});
+
+it("霜影与潮掌按时机反制，换势和终局不留旧提示", () => {
+  for (const edition of [2, 3]) {
+    const s = act(fixture(edition), { kind: "tournament" });
+    const d = s.conclave.duel!;
+    d.enemy = 12000;
+    d.turn = 3;
+    d.effect = "discern";
+    d.effort!.moves.discern = 3;
+    const title = edition === 2 ? "分水截掌" : "踏影截剑";
+    expect(conclavePhase(s)?.title).toBe(title);
+    expect(conclaveRound(s, "strike")!.exchange.note).toContain(edition === 2 ? "干纹" : "手腕");
+    d.effect = "guard";
+    expect(conclavePhase(s)?.window).toBeUndefined();
+    d.enemy = 100;
+    expect(nextExchange(s, "strike", conclaveRound(s, "strike")!)).toBeUndefined();
+  }
 });

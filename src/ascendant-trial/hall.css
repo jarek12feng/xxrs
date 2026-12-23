@@ -226,6 +226,13 @@ header small,
     filter: brightness(1.65);
   }
 }
+/* The round already names the committed art during both windup and contact. */
+.shrine :deep(.combat-field[data-awakened] .combat-art span) { display:none; }
+/* Keep the action outside the tallest command panel at 720p. */
+.shrine :deep(.combat-skip) {
+  left: 85%;
+  bottom: 33%;
+}
 .shrine :deep(.combat-field) {
   bottom: 17%;
 }
@@ -332,5 +339,4 @@ meter {
 /* Keep the calligraphy clear of the two seal counters and the bottom command row. */
 .shrine :deep([data-link] strong),
 .shrine :deep([data-reversal] strong) { top: 35%; }
-.shrine :deep(.combat-skip) { bottom: 20%; }
 .shrine :deep(.combat-skip button) { padding: 4px 10px; font-size: 14px; }

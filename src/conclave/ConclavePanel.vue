@@ -49,10 +49,13 @@ import {
 import { goldenCap } from "./state";
 import { conclaveLessons, victoryMemory } from "./victories";
 import { splitExchangeReport } from "../scene2d/combat/exchange-report";
+import { nextExchange } from "./next-exchange";
 import { battleSignal } from "./battle-feedback";
 import { rivals } from "./content";
 import { conclaveCalendar } from "./calendar";
 import { ferryTournamentNotice } from "../outer-sea/ferry-calendar";
+import { activeCombatScale, combatText } from "../combat";
+import { opponentRealmName, realmPressure } from "../realm-pressure";
 import { tournamentFoe } from "./tournament";
 import CultivationOutlook from "../CultivationOutlook.vue";
 const props = defineProps<{
@@ -84,7 +87,8 @@ const lessons = computed(() => conclaveLessons(props.game));
 const calendar = computed(() => conclaveCalendar(props.game));
 const ferryNotice = computed(() => ferryTournamentNotice(props.game.month, calendar.value));
 const edition = computed(() => calendar.value.upcoming);
-const rosterNames = computed(() => edition.value?.roster.map(i => rivals[i]!.name).join('、') ?? '');
+const rosterNames = computed(() => edition.value?.roster.map((i, round) =>
+  rivals[i]!.name + " · " + opponentRealmName(tournamentFoe(edition.value!.edition, round))).join("、") ?? "");
 const c = computed(() => props.game.conclave);
 const arenaRival = computed(() => calendar.value.active
   ? tournamentFoe(c.value.tournament.edition, c.value.tournament.wins)
@@ -335,6 +339,10 @@ const combatOptions = computed(() =>
       detail: row.label.split(" · ").slice(1).join(" · "),
       preview: row.detail,
       forecast: row.forecast,
+      brief: row.forecast?.outcome === "win" ? "本合可胜"
+        : row.forecast?.outcome === "loss" ? "本合力竭" : undefined,
+      nextTell: row.action.kind === "move" && row.forecast
+        ? nextExchange(props.game, row.action.move, row.forecast) : undefined,
       disabled: !row.available,
     })),
 );
@@ -517,6 +525,8 @@ watch(stageKey, () => {
     <div v-if="shown.length" class="conclave-actions"
       :class="{ 'route-choices': talkingToGuest && c.wins >= 2 && c.route === 'none' }">
       <div v-for="row in shown" :key="row.id" class="scene-choice">
+        <strong v-if="row.action.kind === 'tournament' && calendar.active && arenaRival">{{ arenaRival.name }} · {{ combatText(realmPressure(game, arenaRival).description, activeCombatScale(game)) }}</strong>
+        <small v-if="row.action.kind === 'contest' && !calendar.active && arenaRival">入境考核 · {{ opponentRealmName(arenaRival) }}，点到为止。</small>
         <button
           :disabled="busy || !row.available"
           @click="emit('act', { type: 'conclave', action: row.action })"
@@ -578,7 +588,7 @@ watch(stageKey, () => {
       <template v-if="edition">
         <h3>第{{ edition.edition }}届诸宗大比</h3>
         <p>第{{ edition.openAt }}月开场，第{{ edition.closeAt }}月散会。每五十年一届；晚到须等下届。</p>
-        <p>本届来客：{{ rosterNames }}。三轮逐次增强，末轮为金丹圆满强手。</p>
+        <p>本届来客：{{ rosterNames }}。</p>
         <p>魁首奖：{{ edition.reward.name }} · 灵石 {{ formatStones(edition.reward.stones) }}、灵草 {{ edition.reward.herbs }}、养神丹 {{ edition.reward.spirit }} 瓶。</p>
         <p v-if="!c.tournament.championEdition">新魁首另开一匣，随机领悟惊潮剑诀、玄岳镇身诀、照隙真经之一。第三合换招破势时可催动。</p>
       </template>

@@ -2,13 +2,23 @@
 import { computed, inject, ref, watch, onMounted, shallowRef } from "vue";
 import Underflow from "./Underflow.vue";
 import StormField from "./StormField.vue";
-import { realmSoundKey, stormSound } from "../presentation/realm-effects";
+import { realmSoundKey, stopRealmSoundKey, stormSound } from "../presentation/realm-effects";
 const playImpact = inject(realmSoundKey, undefined);
+const stopImpact = inject(stopRealmSoundKey, undefined);
+let stormCue: ReturnType<typeof stormSound> | undefined;
+function contact() {
+  if (stormCue) playImpact?.(stormCue);
+}
+function clearStorm() {
+  if (stormCue) stopImpact?.(stormCue);
+  stormCue = undefined;
+}
 import type { State, Intent } from "../world";
 import { combatArtHerbs, moves } from "../combat";
 import { heroArt } from "../presentation/art";
 import CombatField from "../scene2d/combat/CombatField.vue";
-import { choices, approachTrace, turnLimit, recoverable, tell, stroke, type Stroke } from "./encounter";
+import { recoveryReads, recoveryInsight } from "../nascent-journey/lesson-effects";
+import { ferrySkill, ferryInsight, choices, approachTrace, turnLimit, recoverable, tell, stroke, type Stroke } from "./encounter";
 import StoredEdge from "./StoredEdge.vue";
 import { canOpen, desperate, openings, standoff } from "./tactics";
 import { ventureTerms } from "./wonders";
@@ -38,10 +48,30 @@ const visible = ref(false),
 const current = computed(() => (visible.value ? resume(props.game) : null));
 const final = shallowRef<ReturnType<typeof resume>>();
 const field = computed(() => final.value ?? current.value);
+const skill = computed(() => ferrySkill(props.game));
 const r = computed(() => field.value?.run);
+const winding = ref(false);
+const prior = shallowRef<NonNullable<typeof r.value>["battle"]>();
+const shown = computed(() => winding.value && prior.value ? prior.value : r.value!.battle);
+const ferryHint = computed(() => {
+  const run = r.value, learned = skill.value;
+  if (!run || !learned) return "";
+  if (run.reserve === "root") return "护根尚在，可卸一次失手";
+  if (run.reserve === "breath") return arts.value.some(a => a.id === "qiWave")
+    ? "余息尚在，气刃可免蓄一次，宜破幻影" : "余息尚在，当前运功方式封住了气刃";
+  if (!run.answered && !run.clean)
+    return moves[learned.move] + "可应招。收尾连破 " + recoveryReads + " 招可得 " + recoveryInsight +
+      " 婴元（当前 " + run.consecutive + " 招，失手重计）";
+  return run.answered ? "已应招" : moves[learned.move] + "破招，" + learned.hint;
+});
+// A state change outside this dialog can finish the encounter without a local
+// final frame. Never leave an empty modal over the next scene.
+watch([field, sending], ([site, pending]) => {
+  if (visible.value && !site && !pending) close();
+}, { flush: "post" });
 const loot = computed(() => {
   const f = field.value;
-  if (f?.run.outcome === "win" && !receipt.value) return spoils(props.game, f.realm, f.seed, f.run.layer);
+  if (f?.run.outcome === "win" && !receipt.value) return spoils(props.game, f.realm, f.seed, f.run.layer, f.run);
 });
 const ahead = computed(() => {
   const f=field.value;
@@ -60,9 +90,9 @@ const hidden = computed(()=>venture.value && lifePrize(props.game));
 const prize = computed(() => collected.value ?? loot.value?.cache?.prize);
 usePracticeScore(() => {
   const run = r.value;
-  if (!visible.value || !run || receipt.value || (run.outcome === "win" && run.layer === 2 && !playing.value))
+  if (!visible.value || !run || (!playing.value && (receipt.value || (run.outcome === "win" && run.layer === 2))))
     return;
-  return { battle: run.battle, underwater: field.value?.realm === 2, ruin: field.value?.realm === 1 && run.enemy.kind==='array', storm: field.value?.realm === 3, danger: run.layer === 2 || !!run.danger };
+  return { battle: shown.value, underwater: field.value?.realm === 2, ruin: field.value?.realm === 1 && run.enemy.kind==='array', storm: field.value?.realm === 3, danger: run.layer === 2 || !!run.danger };
 });
 const arts = computed(() => (r.value?.outcome === "ongoing" ? choices(props.game, r.value) : []));
 const blocked = computed(() => props.busy || playing.value || sending.value);
@@ -103,15 +133,15 @@ async function send(step: RiftAction["step"]) {
   const award = step === "take" ? loot.value?.cache?.prize : step==="burn"?hidden.value:undefined;
   burn.value=false;
   error.value = "";
+  prior.value = f.run.battle;
+  stormCue = f.realm === 3 && f.run.outcome === "ongoing" && step !== "leave"
+    ? stormSound(f.run.enemy.image, tell(f.run)) : undefined;
   sending.value = true;
   try {
     const ok = await props.act({ type: "rift", action: step==="burn"?{step,index,confirm:true}:{ step, index } });
     if (!ok) {
       error.value = props.notice || "此招未能落定，请重试。";
       return;
-    }
-    if (f.realm === 3 && f.run.outcome === "ongoing" && step !== "leave") {
-      playImpact?.(stormSound(f.run.enemy.image, tell(f.run)));
     }
     if (props.game.rift?.phase !== "active") {
       const last = step === "take" || step === "burn" || step === "leave" ? f.run : stroke(before, f.run, step as Stroke);
@@ -155,6 +185,9 @@ async function send(step: RiftAction["step"]) {
           :aftermath="r.outcome === 'loss' ? 'warning' : undefined"
           :array-target="r.enemy.kind === 'array'"
           quick-basics
+          :practice-sound="!!r.art"
+          @impact="contact"
+          @skip="clearStorm"
           :snapshot="{
             id: 'rift-' + field.seed + '-' + r.layer,
             turn: r.battle.turn,
@@ -171,6 +204,7 @@ async function send(step: RiftAction["step"]) {
             technique: r.release,
           }"
           @playing="playing = $event"
+          @winding="winding = $event"
         >
           <template #field-effect="{ beat }">
             <Underflow v-if="field.realm !== 3 && beat" :beat="beat" :stone="r.enemy.kind === 'array' || r.enemy.image.includes('deer')" />
@@ -182,15 +216,15 @@ async function send(step: RiftAction["step"]) {
         </CombatField>
         <header>
           <div>
-            {{ game.name }}　{{ r.battle.hp }} / {{ r.battle.maxHp
-            }}<meter :max="r.battle.maxHp" :value="r.battle.hp" />
+            {{ game.name }}　{{ shown.hp }} / {{ shown.maxHp
+            }}<meter :max="shown.maxHp" :value="shown.hp" />
           </div>
           <strong
             >{{ field.ground.name }}<small>第{{ ["一", "二", "三"][r.layer] }}重</small></strong
           >
           <div>
-            {{ r.enemy.name }}　{{ r.battle.enemy }} / {{ r.battle.maxEnemy
-            }}<meter :max="r.battle.maxEnemy" :value="r.battle.enemy" />
+            {{ r.enemy.name }}　{{ shown.enemy }} / {{ shown.maxEnemy
+            }}<meter :max="shown.maxEnemy" :value="shown.enemy" />
           </div>
         </header>
         <RareReveal
@@ -204,7 +238,7 @@ async function send(step: RiftAction["step"]) {
                 : '已入囊 · 装备页可结契'
           "
         />
-        <div class="actions" aria-live="polite">
+        <div v-show="!playing" class="actions" aria-live="polite">
           <p v-if="r.line" class="report">{{ r.line }}<span v-if="gear?.bond && !receipt">　其中{{ gear.bond.name }} · {{ impactText(gear.bond.delta) }}</span></p>
           <template v-if="receipt">
             <h3>
@@ -241,6 +275,9 @@ async function send(step: RiftAction["step"]) {
               }}{{ loot.extraStock ? "灵材另得 " + loot.extraStock + " 株，已计入下方所得。" : "" }}
             </p>
             <p>{{ loot.discovery }}　{{ loot.reward }}</p>
+            <p v-if="r.layer === 0 && r.answered && skill" class="omen">{{ skill.name }}已应招，再胜一重可带回额外婴元。</p>
+            <p v-else-if="r.layer === 0 && r.clean && skill" class="omen">还未遇到本门来招。下一重若仍逐招看准，也能在收功时观劫悟道。</p>
+            <p v-else-if="r.layer===0 && skill" class="omen">下一重仍可用「{{skill.name}}」应招。若未遇合适来招，收功前连破 {{recoveryReads}} 招可多得 {{recoveryInsight}} 婴元。</p>
             <p v-if="ahead" class="omen">{{ahead.name}} · {{ahead.hint}}{{ahead.tell}}</p>
             <p v-if="r.layer < 2" class="warn">
               {{
@@ -273,6 +310,9 @@ async function send(step: RiftAction["step"]) {
           <template v-else>
             <p v-if="r.plan" class="omen">{{ standoff(r) }}{{ r.tideWard ? "潮衣尚在。" : "" }}</p>
             <p v-else-if="r.danger" class="omen">{{ r.danger }}{{ r.tideWard ? "潮衣尚在，失手时可卸力一次。" : "" }}</p>
+            <p v-if="skill" class="omen">
+              {{ skill.name }} · {{ ferryHint }}。破两重后收功，额外婴元至多 {{ ferryInsight }}。
+            </p>
             <p class="tell">第 {{ r.battle.turn + 1 }} / {{ r.limit }} 合　{{ r.enemy[tell(r)] }}</p>
             <p class="warn">
               气势耗尽或{{ r.limit }}合未胜，伤势 +1，失去本趟所得。{{

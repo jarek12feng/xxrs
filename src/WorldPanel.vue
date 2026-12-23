@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { activityName } from "./realm-work";
 import TechniqueShelf from "./techniques/TechniqueShelf.vue";
 
 import { monthlyWorkIncome, monthlyGatherIncome, monthlyStudy } from "./preparation-rates";
@@ -327,23 +328,25 @@ const room = computed(() =>
     </div>
     <div v-else-if="tab === 'sect' && game.journey.branch !== 'none'" style="display: contents">
       <article class="map-card scene-map desktop-scene">
-        <p v-if="game.realm >= 2 && game.outerSea.location !== 'home'" class="notice">听松宗传书 · {{ recognition.speaker }}<br />{{ recognition.speech }}</p>
+        <p v-if="recognition.letter" class="notice">听松宗传书 · {{ recognition.speaker }}<br />{{ recognition.letter }}</p>
         <MentorCourt v-else :game="game" :successor="recognition.successor" :speaker="recognition.speaker" :speech="recognition.speech" :salutation="recognition.salutation" />
         <RecognitionPanel v-if="hasOfficeBusiness" :game="game" :busy="locked" @act="storyTravel.act($event)" />
-        <SectDuties v-else :game="game" :locked="locked" @act="storyTravel.act($event)" />
+        <SectDuties v-else-if="!recognition.letter" :game="game" :locked="locked" @act="storyTravel.act($event)" />
       </article>
       <SectDuties v-if="hasOfficeBusiness" :game="game" :locked="locked" @act="storyTravel.act($event)" />
       <RecognitionPanel v-else :game="game" :busy="locked" @act="storyTravel.act($event)" />
       <details class="scene-controls" aria-label="外门晋升" :open="game.realm < 2">
         <summary>{{ game.realm >= 2 ? '旧日师承与外门名册' : '外门晋升' }}</summary>
-        <h3 class="controls-heading">外门授业</h3>
-        <p>入门传{{ game.journey.branch === 'jian' ? '护身诀' : '辨草录' }}，晋升外门授{{ game.journey.branch === 'jian' ? '听松剑经' : '长春诀' }}。已有该主修则指点至熟练，已熟练者另领研修灵石 12。</p>
+        <h3 class="controls-heading">{{ game.realm >= 2 ? '旧卷补录' : '外门授业' }}</h3>
+        <p v-if="game.realm >= 2">旧籍仍收在藏阁。补录可取{{ game.journey.branch === 'jian' ? '听松剑经' : '长春诀' }}旧本和雾岭通行令。已习者参校至熟练，已熟练则退还研修灵石 12。</p>
+        <p v-else>入门传{{ game.journey.branch === 'jian' ? '护身诀' : '辨草录' }}，晋升外门授{{ game.journey.branch === 'jian' ? '听松剑经' : '长春诀' }}。已有该主修则指点至熟练，已熟练者另领研修灵石 12。</p>
         <div
           v-if="game.journey.duties >= 3 && !game.journey.mentor"
           class="mentor-question"
         >
-          <h3>执事问：你为何修行？</h3>
-          <p>几次事务之后，执事终于放下手中的卷宗，认真等你的答案。</p>
+          <h3>{{ game.realm >= 2 ? '留给后辈的话' : '执事问：你为何修行？' }}</h3>
+          <p v-if="game.realm >= 2">新弟子的字挤在页脚。「前辈当年上山，为的是什么？」旁边留着一行空白。</p>
+          <p v-else>几次事务之后，执事终于放下手中的卷宗，认真等你的答案。</p>
           <button
             :disabled="locked"
             @click="storyTravel.act({ type: 'mentor', answer: 'care' })"
@@ -358,14 +361,14 @@ const room = computed(() =>
         </div>
         <p class="muted">
           {{
-            promotionError(game) || "执事认可了你的亲历与心得，可以晋升外门。"
+            promotionError(game) || (game.realm >= 2 ? "名册上还缺你当年的落款。" : "执事认可了你的亲历与心得，可以晋升外门。")
           }}
         </p>
         <button
           :disabled="locked || !!promotionError(game)"
           @click="storyTravel.act({ type: 'promote' })"
         >
-          晋升外门 · 贡献 −6 / 主修功法 / 雾岭资格
+          {{ game.realm >= 2 ? "补录旧籍" : "晋升外门" }} · 贡献 −6 / 主修功法 / 雾岭资格
         </button>
       </details>
     </div>
@@ -425,7 +428,7 @@ const room = computed(() =>
       </div>
       <ol v-if="game.journey.queue.length">
         <li v-for="(q, i) in game.journey.queue" :key="i">
-          {{ queueActions[q.action] }} · 剩余 {{ q.remaining }} 次，最多 {{ q.remaining * (q.action === 'refine' ? 6 : 1) }} 月
+          {{ activityName(game.realm,q.action,queueActions[q.action]) }} · 剩余 {{ q.remaining }} 次，最多 {{ q.remaining * (q.action === 'refine' ? 6 : 1) }} 月
         </li>
       </ol>
       <p v-if="queueError" class="muted">{{ queueError }}</p>

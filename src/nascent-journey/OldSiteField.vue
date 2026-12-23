@@ -5,23 +5,53 @@ import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
 import { heroArt } from "../presentation/art";
-import { fieldMove, oldSiteScene, oldSiteTrialReceipt, type OldSite } from "./old-sites";
+import { tideHint } from "./tide-inheritance";
+import { pupilAt } from "./pupils";
+import { ferryInsight } from "./lesson-effects";
+import { isLessonMove, lessonAt, lessons, rememberedLesson, scaleAt } from "./field-lessons";
+import { atReflection, fieldMove, oldSiteScene, oldSiteTrialReceipt, type OldSite } from "./old-sites";
 import type { NascentJourneyAction } from "./rules";
 import { nascentJourneyView } from "./view";
 const props=defineProps<{game:State;site:OldSite;busy:boolean}>();
 const emit=defineEmits<{act:[intent:{type:"nascentJourney";action:NascentJourneyAction}];exit:[]}>();
 const j=computed(()=>props.game.nascentJourney);
-const data=computed(()=>oldSiteScene(j.value, props.site));
+const data=computed(()=>oldSiteScene(j.value, props.site, props.game));
 const shedLeft = computed(() => props.site === "shed" && j.value.oldSites?.shedLeft);
 const read=computed(()=>j.value.oldSites?.readings[props.site]);
+const lesson=computed(()=>lessonAt(props.game));
+const pupil = computed(() => {
+ const student = pupilAt(props.game);
+ return student && lessons[student.form].site === props.site ? student : undefined;
+});
 const selection=ref("");
 const stage = ref<InstanceType<typeof NarrativeStage>>();
 onMounted(() => {
   const scene = stage.value?.$el as HTMLElement | undefined;
   scene?.querySelector<HTMLButtonElement>('[data-hotspot="old-object"]')?.focus({ preventScroll: true });
 });
-const receipt=ref(oldSiteTrialReceipt(j.value, props.site));
-const trialReceipt = computed(() => oldSiteTrialReceipt(j.value, props.site));
+const insight=computed(()=>{
+  const q=lesson.value;
+  if(!q?.ready || q.site!=="ruler" || props.site!=="ruler" || !read.value?.proved || !q.form || !j.value.oldSites?.readings[lessons[q.form].site]?.proved)return;
+  return lessons[q.form];
+});
+const beyond = computed(() => atReflection(j.value, props.site));
+const echoHint=computed(()=>{
+  const offer=lesson.value;
+  if(offer?.site!=="ruler"||!offer.ready||!offer.form)return "";
+  const f=offer.form,first=j.value.oldSites?.lessons?.first;
+  if(!j.value.oldSites?.readings[lessons[f].site]?.proved)return lessons[f].clue+" 可先循此线索前去，回来再悟本门功法。";
+  if(first?.choice==="teach" && first.form===f) {
+    const student = pupilAt(props.game);
+    if (student?.canLearn) return student.place+"的后辈另有一式，尚可回去看看。";
+    if (student && j.value.oldSites?.lessons?.revisedAt !== undefined) return student.name+"留下的那一式，在水里重现了。";
+    return lessons[f].answer;
+  }
+  return "";
+});
+const lessonReady=computed(()=>lesson.value?.ready && lesson.value.site===props.site && read.value?.proved);
+const receipt=ref(oldSiteTrialReceipt(j.value, props.site, props.game) ||
+  (lessonReady.value ? data.value.proved : ""));
+const trialReceipt = computed(() => oldSiteTrialReceipt(j.value, props.site, props.game));
 watch(()=>j.value.note, note=>{receipt.value=note;});
 const actor=useSceneApproach({animated:()=>true,initial:{x:shedLeft.value ? 44 : 29,y:86}});
 const {position,moving,frame,facing}=actor;
@@ -29,16 +59,28 @@ const after=computed(()=>props.site==="shed"?["leaveSnakeSkin"]:props.site==="sn
 const watched = computed(() => j.value.people?.memories?.includes("watch"));
 const canSend = computed(() => j.value.voyage.returned && j.value.growth.cultivation >= 1200 && !j.value.gate.opened);
 const bank = computed(() => j.value.oldSites?.bank);
+const trialLabel = computed(() => {
+  if (pupil.value) return pupil.value.sign;
+  if (beyond.value) return j.value.oldSites?.lessons?.last ? "钟声散处" : read.value?.proved ? "静观余音" : "合拢分念";
+  if (shedLeft.value) return "当日借影处";
+  if (j.value.confluence && j.value.growth.cultivation >= 1200) {
+    if (props.site === "pear") return "试封炽脉";
+    if (props.site === "lamp") return "试展剑域";
+  }
+  return {lamp:"移步试桩",shed:"借影过泉",snow:"试落背风坡",pear:"推板分水",ruler:"实船校尺"}[props.site];
+});
 const points=computed(()=>[
+  ...(insight.value?[{id:"insight",label:insight.value.prop,x:60,y:47,actions:["applyLesson","chartFerry","listenTide"]}]:[]),
   ...(props.site === "lamp" ? [{id:"night-watch",label:"值夜弟子",x:87,y:38,actions:watched.value ? ["teachLampWatch"] : ["readJiWatch"]}] : []),
-  {id:"old-object",label:data.value.inspectLabel,x:shedLeft.value ? 12 : 37,y:shedLeft.value ? 58 : 63,actions:[fieldMove(props.site,"inspect")]},
+  {id:"old-object",label:data.value.inspectLabel,x:shedLeft.value ? 12 : props.site==="ruler" ? 27 : 37,y:shedLeft.value ? 58 : props.site==="ruler" ? 54 : 63,actions:[fieldMove(props.site,"inspect")]},
   {id:"old-reference",label:data.value.measureLabel,x:74,y:51,actions:[fieldMove(props.site,"measure")]},
-  {id:"old-trial",label:shedLeft.value ? "当日借影处" : ["移步试桩","借影过泉","试落背风坡","推板分水","实船校尺"][["lamp","shed","snow","pear","ruler"].indexOf(props.site)],x:55,y:72,actions:[fieldMove(props.site,"first"),fieldMove(props.site,"second"),...after.value]},
-  {id:"old-exit",label:"沿原路返回",x:13,y:73,actions:[]}
+  {id:"old-trial",labelOnly:props.site==="lamp",label:trialLabel.value,x:55,y:72,actions:[fieldMove(props.site,"first"),fieldMove(props.site,"second"),...after.value,"learnFromPupil","keepLesson","teachLesson","chartFerry","applyLesson","listenTide"]},
+  {id:"old-exit",labelOnly:props.site==="lamp",label:beyond.value?"收念回古渡":"沿原路返回",x:13,y:73,actions:[]}
 ]);
 const rows=computed(()=>nascentJourneyView(props.game).actions.filter(a=>points.value.find(p=>p.id===selection.value)?.actions.includes(a.kind)));
 const reading=computed(()=>{
  const r=read.value,d=data.value;
+ if((selection.value==="insight" || selection.value==="old-trial") && insight.value)return insight.value.trouble;
  if(selection.value==="night-watch"){
    if(bank.value==="both") return j.value.oldSites?.ward
      ? "弟子把一根湿绳摊在桩头。「岸工捎回来的。您看这块磨白的，担架从这儿过，灯还亮着。」"
@@ -60,7 +102,8 @@ const reading=computed(()=>{
  if(!r)return d.opening;
  if(selection.value==="old-object"&&r.inspect)return d.inspection[r.side];
  if(selection.value==="old-reference"&&r.measure)return d.measurement[r.side];
- if(selection.value==="old-trial"&&r.proved)return d.proved;
+ if(selection.value==="old-trial"&&pupil.value)return pupil.value.text;
+ if(selection.value==="old-trial"&&r.proved)return rememberedLesson(j.value,props.site)||d.proved;
  return d.opening;
 });
 function select(id:string) {
@@ -69,7 +112,7 @@ function select(id:string) {
  if(id==="old-exit"){emit("exit");return;}
  receipt.value="";
  selection.value=id;
- const footX = id === "night-watch" ? 59 : id === "old-object" && shedLeft.value ? 42 : Math.min(75,point.x-3);
+ const footX = props.site === "ruler" && (id === "insight" || id === "old-trial") ? 39 : id === "night-watch" ? 59 : id === "old-object" && shedLeft.value ? 42 : Math.min(75,point.x-3);
  actor.walkTo({x:footX,y:86},undefined,point.x);
 }
 function perform(a:NascentJourneyAction["kind"]){
@@ -78,21 +121,30 @@ function perform(a:NascentJourneyAction["kind"]){
 }
 </script>
 <template>
- <NarrativeStage ref="stage" class="old-site-field" :stage-key="'old-'+site" :image="data.image" :title="data.name" :body="data.opening" :goal="receipt ? '' : data.opening" :hotspots="points" :active="selection" compact-inspector @select="select" @close="selection='';actor.cancel()">
+ <NarrativeStage ref="stage" class="old-site-field" :stage-key="'old-'+site" :image="data.image" :title="data.name" :body="data.opening" :goal="receipt ? '' : rememberedLesson(j,site) || data.opening" :hotspots="points" :active="selection" compact-inspector @select="select" @close="selection='';actor.cancel()">
   <template v-if="shedLeft" #prop-old-object>
     <span class="prop-art drying-line" aria-hidden="true"><i/><i/><i/></span>
   </template>
   <template #world>
    <div class="field-objects" :class="[site,{measured:read?.measure, proved:read?.proved, reverse:read?.side, 'skins-hung':shedLeft, cracked:site==='snow'&&j.oldSites?.platform}]" aria-hidden="true">
-    <i class="left"/><i class="right"/><i class="mark"/><i class="glint"/>
-    <img v-if="site==='ruler'" src="/art/review-fixes/survey-boat.webp" alt=""/>
+    <template v-if="!beyond"><i class="left"/><i class="right"/><i class="mark"/><i class="glint"/></template>
+    <div v-if="beyond" class="echo" :class="{heard:read?.inspect,answered:read?.measure,quiet:j.oldSites?.lessons?.last}">
+      <span/><span/>
+    </div>
+    <div v-else-if="site==='ruler'" class="skiff">
+      <img class="hull" src="/art/review-fixes/survey-boat.webp" alt=""/>
+    </div>
    </div>
    <div v-if="site==='lamp'" class="night-pupil" :class="{showing:watched, blackened:bank==='dark', raised:bank==='both'}">
      <img src="/art/hero-male/foundation-guard.webp" alt="值夜弟子"/>
      <span v-if="read?.measure || bank" class="low-lamp"></span>
    </div>
    <WalkingActor :character="heroArt(game)" label="你" :position="position" :pose="read?.proved?'guard':'idle'" :moving="moving" :frame="frame" :facing="facing"/>
-   <aside v-if="!selection&&receipt" class="field-note" role="status">{{receipt}}</aside>
+  </template>
+  <template #foreground>
+   <aside v-if="!selection&&receipt" class="field-note" role="status">{{receipt}}
+     <button v-if="lessonReady && lesson" class="try-lesson" @click="select(insight?'insight':'old-trial')">{{insight?'凝神看'+insight.prop:'静观 · '+(site==='ruler'?'天门倒影':lesson.form && lessons[lesson.form].name)}}</button>
+   </aside>
   </template>
   <p v-if="selection==='night-watch' && rows.some(row=>row.kind==='teachLampWatch' && !row.error)">合练一月，岸工照图架副索。到时你可先抢救伤员。</p>
   <p v-if="selection!=='old-trial' || (site==='snow' && j.oldSites?.bird) || read?.proved || (!read?.inspect && !read?.measure && !trialReceipt)">{{reading}}</p>
@@ -102,12 +154,23 @@ function perform(a:NascentJourneyAction["kind"]){
     <p v-if="read?.measure">{{data.measurement[read.side]}}</p>
   </template>
   <p v-if="site==='snow'&&j.oldSites?.platform">无人台的雪从旧落脚处一直裂到了背风线外，药圃仍然完整。</p>
+  <p v-if="site==='ruler' && selection==='old-trial' && read?.proved && lesson?.ready && !rows.length" class="trial-response">
+    {{echoHint}} {{tideHint(game)}} 可先收念回古渡，钟声还在。
+  </p>
+  <div v-if="rows.some(r=>isLessonMove(r.kind))" class="trial-response">
+    <template v-if="j.growth.cultivation===2399">归一收念前仍能悟一招。{{j.people?.tide ? "" : tideHint(game)}}{{echoHint}}</template>
+    <template v-else-if="site==='ruler'"><template v-if="j.people?.tide">旧尺的拓痕浮上水面。</template><template v-else>{{tideHint(game)}}</template>{{echoHint}} <template v-if="insight || j.people?.tide">钟声只容一悟。劫云破两重收功，最多另得 {{ferryInsight}} 婴元。</template><template v-else>此刻收念，便不再有参悟本门功法的机会。</template></template>
+    <template v-else-if="pupil">若照此改练，劫云中的本门招式也会随之改变。也可保留原式，径往古渡。</template>
+    <template v-else-if="j.growth.cultivation===1799">婴元已满。还可传艺，一年后再来看后辈如何用它。</template>
+    <template v-else>传艺一年后，重访此处可看后辈改招。归一实测完成、婴元达 {{scaleAt}}，在天门倒影中续招最多另得 60 婴元。</template>
+  </div>
   <div v-if="rows.length" :class="{ 'trial-choices': selection === 'old-trial' && !read?.proved }">
-    <article v-for="row in rows" :key="row.kind"><button :data-journey-action="row.kind" :disabled="busy||!!row.error" @click="perform(row.kind)">{{row.label}}<small v-if="row.months"> · {{row.months}}月</small></button><p v-if="row.error">{{row.error}}</p></article>
+    <article v-for="row in rows" :key="row.kind"><button :data-journey-action="row.kind" :disabled="busy||!!row.error" @click="perform(row.kind)">{{row.label}}<small v-if="isLessonMove(row.kind)" style="display:block">{{row.detail}}</small><small v-if="row.months"> · {{row.months}}月</small></button><p v-if="row.error">{{row.error}}</p></article>
   </div>
  </NarrativeStage>
 </template>
 <style scoped>
+.try-lesson{pointer-events:auto;display:block;margin-top:6px;color:#ffe1a4;background:#294338;border:1px solid #b1a072;padding:7px 15px}
 .night-pupil{position:absolute;right:3%;bottom:18%;width:19%;height:36%;pointer-events:none}
 .night-pupil img{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 6px 5px #152d2d73)}
 .low-lamp,.lamp .right {background:url("/art/items/spirit-lantern.webp") center/contain no-repeat;filter:drop-shadow(0 0 5px #ffba58);transform-origin:45% 0}
@@ -127,7 +190,22 @@ function perform(a:NascentJourneyAction["kind"]){
 .shed .left,.shed .mark{width:11%;height:5%;border:5px dashed #a59d7c;border-radius:50%;transform:rotate(-19deg);opacity:.85}.shed .mark{width:7%;opacity:.7}.shed.measured .right,.pear.measured .right,.pear.measured .left{width:.6%;height:12%;background:linear-gradient(#da765d,#e5d9ab 40%,#6a5736);transform:rotate(9deg)}
 .snow .left,.snow .right{width:24%;height:12%;background:#4353629c;clip-path:polygon(0 79%,58% 20%,71% 69%,100% 83%,49% 79%);transform:rotate(-12deg)}.snow .right{left:51%;transform:scaleX(-1)}.snow.measured .right{filter:brightness(1.65)}.snow.reverse.measured .left{filter:brightness(1.8)}.snow.cracked .mark{width:28%;height:7%;background:#37464c;clip-path:polygon(0 70%,39% 48%,50% 62%,71% 24%,100% 15%,69% 39%,51% 76%,34% 62%)}
 .pear .mark{width:21%;height:4%;border-bottom:4px solid #c0ab74;border-radius:50%;transform:rotate(-12deg)}.pear.measured .left{background:linear-gradient(#c56149,#ae7956 35%,#695836)}.pear.measured .right{background:linear-gradient(#e6e2cc,#968d70 35%,#514d41)}.pear.reverse .right{filter:sepia(.8) saturate(3)}
-.ruler .left,.ruler .right{width:.9%;height:21%;background:repeating-linear-gradient(0deg,#89734e 0 14%,#513b29 15% 17%);transform:rotate(4deg)}.ruler img{width:16%;left:42%;top:56%;transition:transform 1.2s}.ruler.measured img{transform:translateX(28%)}.ruler.proved img{transform:translateX(66%)}
+.ruler .left,.ruler .right{width:.9%;height:21%;background:repeating-linear-gradient(0deg,#89734e 0 14%,#513b29 15% 17%);transform:rotate(4deg)}
+.skiff {position:absolute;width:16%;aspect-ratio:3/2;left:42%;top:56%;transition:transform 1.2s}
+.measured .skiff {transform:translateX(28%)}
+.proved .skiff {transform:translateX(66%)}
+.hull {position:absolute;inset:0;width:100%}
+.echo{position:absolute;inset:0;background:linear-gradient(0deg,#16344080,transparent 50%);color:#fff4b5}
+.echo span{position:absolute;top:39%;width:26%;height:19%;border:2px solid;border-radius:50%;transform:rotate(-12deg);box-shadow:0 0 13px currentColor,inset 0 0 22px currentColor;opacity:.35;transition:all 1s ease}
+.echo span:first-child{left:14%}
+.echo span:last-child{right:13%;transform:rotate(12deg)}
+.echo span::before,.echo span::after{content:"";position:absolute;border:1px solid;border-radius:50%;inset:8%}
+.echo span::after{inset:22%}
+:not(.reverse)>.echo.heard span:first-child,.reverse>.echo.heard span:last-child{opacity:1}
+:not(.reverse)>.echo.answered span:last-child,.reverse>.echo.answered span:first-child{color:#bceaff;opacity:.8}
+.proved .echo span:first-child{left:38%}
+.proved .echo span:last-child{right:36%}
+.proved .echo.quiet span:nth-child(n){opacity:0;transform:scale(1.5)}
 .field-note{z-index:3;position:absolute;bottom:max(9%,64px);left:3%;max-width:min(65%,620px);padding:.55rem .8rem;background:#172426e8;color:#fff4d4;border-left:2px solid #cbb27d;font-size:.88rem;line-height:1.5;pointer-events:none}@keyframes sway{to{transform:rotate(13deg)}}@media(prefers-reduced-motion:reduce){.field-objects *{animation:none!important;transition:none!important}}
 .old-site-field.scene-paused .field-objects *{animation-play-state:paused!important}
 .shed.skins-hung :is(.left,.mark,.glint) {display:none}

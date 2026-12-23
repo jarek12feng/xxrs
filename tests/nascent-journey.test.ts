@@ -1,3 +1,4 @@
+import { pearGateMemory } from "../src/proof-chronicle/reflection";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
@@ -151,11 +152,19 @@ it("百年量梨只落笔一次，旧档不补写约定，也不冒领家书线�
   old.proofChronicle = {entries:[{ fact:"pouch", month:12, realm:0 }]};
   const command = {id:"pear", type:"proofChronicle", action:{kind:"pear", choice:"pearKnot"}} as const;
   expect(dispatch(old, command)).toBe(old);
+  const unlettered = play(old, "visitFerry");
+  unlettered.nascentJourney.location = "orchard";
+  const measured = dispatch(unlettered, command);
+  expect(measured.proofChronicle?.entries.at(-1)?.fact).toBe("pearKnot");
+  expect(nascentJourneyQuote(measured,"inspectTree").error).toContain("年轮");
+  expect(nascentJourneyView(measured).description).not.toContain("家书所问");
   const s = play(old, "visitFerry", "readLetter", "visitOrchard");
   expect(migrateSave({...s,version:131})).toEqual(s);
   for (const choice of ["pearKnot","pearBook"] as const) {
     const n = dispatch(s, {...command, action:{kind:"pear", choice}});
     expect(n.proofChronicle?.entries.at(-1)?.fact).toBe(choice);
+    expect(pearGateMemory(s)).toBe("");
+    expect(pearGateMemory(migrateSave(n))).toContain(choice === "pearBook" ? "白纸" : "尺结");
     expect(n.nascentJourney.boat.tree).toBe(false);
     expect(n.month).toBe(s.month);
     expect(migrateSave(n)).toEqual(n);

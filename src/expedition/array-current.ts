@@ -41,9 +41,14 @@ export function arrayRelicError(s: State, approach: ArrayApproach) {
 }
 
 /** The hidden step lets a foundation cultivator cross the split shadows, once on entry. */
+export function swordOverArray(s: State) {
+  return s.realm === 1 && s.expedition.cleared === 2 && s.wayfaring.swordFlight !== "none" &&
+    s.adventure.road.discoveries.includes("marks");
+}
+
 export function canCrossShadows(s: State) {
   return s.realm === 1 && s.expedition.cleared === 2 && s.expedition.duel?.turn === 0 &&
-    (!!s.qiJourney.shadows?.raider?.best || s.qiJourney.traces?.includes("moss"));
+    (swordOverArray(s) || !!s.qiJourney.shadows?.raider?.best || s.qiJourney.traces?.includes("moss"));
 }
 
 /** The second exchange is the first heavy blow. The persisted turn also restores its cue. */

@@ -91,6 +91,12 @@ const scenery = computed(() => {
     ...props.route, fromName: name(props.route.from), toName: name(props.route.to),
     viaName: roundTripStop.value || props.route.sites.find(site => site.id === "site")?.name,
   });
+  if (props.route.intent.type === "road" && props.route.intent.action === "scoutPass") {
+    base.departureNote = "从前，药篓擦着石壁才过得去。今日，你一提剑便越过了崖头。";
+    base.cruise = "剑光引路";
+    base.verse = "从上方望去，三道石刻恰好连成一弯。你把剑光压低，山下的脚夫跟着拐进背风处。";
+    base.arrivalNote = "最后一担药落了地。石阵里有两道影子，只有一道压住了刻痕。";
+  }
   if (nascentJourney.value?.note) base.arrivalNote = nascentJourney.value.note;
   if (props.arrived && props.route.domain === "lizhao" && base.disembark)
     base.arrivalNote = props.game.lizhao.last;
@@ -99,6 +105,7 @@ const scenery = computed(() => {
   return { ...base, ...familyJourney.value };
 });
 const walkingNote = computed(() => {
+  if (props.route.intent.type === "road" && props.route.intent.action === "scoutPass") return "";
   if (followingChart.value) {
     return props.game.adventure.road.ally
       ? "郁青走在你身旁。到了岔口，他伸手一指，正是图上两峰相夹的地方。"
