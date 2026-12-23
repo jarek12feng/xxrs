@@ -2,7 +2,8 @@
 import { chronicleActionError, pearRecord } from "../proof-chronicle/rules";
 import { firstAnswer } from "../qi-journey/first-answer";
 import { homeYears } from "../proof-chronicle/home-years";
-import { mayEndow, witnesses, witnessMove } from "./gate-witness";
+import { cartMark } from "./cart-legacy";
+import { mayEndow, gateChances } from "./gate-witness";
 import { suAttire } from "../presentation/su-attire";
 import SeasonAir from "../world-revisits/SeasonAir.vue";
 import { estateBackdrop } from "../world-revisits/estate-work";
@@ -14,7 +15,7 @@ import OldSiteField from "./OldSiteField.vue";
 import { lessons } from "./field-lessons";
 import { tideSource } from "./tide-inheritance";
 import { pupilAt } from "./pupils";
-import { lessonLead, returnTrails } from "./lesson-lead";
+import { farewellLead, lessonLead, nightWatchLead, returnTrails } from "./lesson-lead";
 import { siteHere, oldPoints } from "./old-site-points";
 import type { OldSite } from "./old-sites";
 import HearingScene from "./hearing/HearingScene.vue";
@@ -291,6 +292,7 @@ function trialGauge(point: JourneyPoint): JourneyPoint {
   return { ...point, x: far ? (orchard ? 67 : 73) : 14, y: far ? (orchard ? 52 : 54) : 62,
     ...(reading ? { reading: [readings.value.nearText, readings.value.farText].filter(Boolean).join(" "), landmark: true } : {}) };
 }
+const nightWatch = computed(() => nightWatchLead(props.game));
 const lead = computed(() => lessonLead(props.game));
 const returns = computed(() => returnTrails(props.game));
 const pupilRoad = computed(() => returns.value.find(r => r.site));
@@ -316,8 +318,7 @@ const lessonHere = computed(() => {
 });
 const landmarks = computed(() => {
   const hint = lead.value;
-  const move = witnessMove(props.game);
-  const chance = move && witnesses[move];
+  const chances = gateChances(props.game);
   const dispatchPoint = (point: JourneyPoint) => ({ ...point,
     label: j.value.boat.landed ? "古渡旧缆" : point.label,
     reading: ferryDispatch(j.value),
@@ -358,6 +359,8 @@ const landmarks = computed(() => {
       reading: pear.value ? "量树那年，离乡已有" + Math.floor(pear.value.month / 12) + "载。" : "老树靠水的一面，树皮被一代代攀树的孩子磨得发亮。",
     };
     if (location.value === "home") {
+      if (p.id === "swordyard-road" && nightWatch.value)
+        return { ...p, label:"值夜弟子的湿绳", reading:nightWatch.value };
       const leg = p.id === "ridge" ? "visitPass" : p.id === "swordyard-road" ? "visitSwordyard" : p.id === "dispatch" ? "visitFerry" : undefined;
       const messages = leg && returns.value.filter(r => r.kind === leg);
       if (messages?.length) {
@@ -443,10 +446,13 @@ const landmarks = computed(() => {
     }
     if (location.value === "trialBank" && p.id === "downstream" && j.value.voyage.pair === "forgeRoot") return {...p, x: j.value.voyage.bank === "orchard" ? 78 : 31, y:55, label:"水下根须"};
     if (location.value === "gate" && p.id === "gate-skiff" && j.value.gate.ridgeSkiff && j.value.gate.ridgeSkiff!=="drifting") {
+      if (j.value.gate.ridgeSkiff==="dial") return {...p,label:"石阶上的铜流盘",x:37,y:62};
+      if (j.value.gate.ridgeSkiff==="hull") return {...p,label:"卸盘的轻舟",x:40,y:59};
       const moored=j.value.gate.ridgeSkiff==="moored";
       return {...p,label:moored?"系回的测流艇":"闸脚碎艇",x:moored?40:73,y:moored?59:64};
     }
     if (p.id==="gate-winch" && mayEndow(props.game)) return {...p,label:"承闸铜盘 · 续守"};
+    const chance = chances.find(a => a.point === p.id);
     if (chance && p.id === chance.point && p.id !== "gate-bank") return {...p,label:chance.target};
     if (location.value === "gate" && p.id === "gate-bank") return { ...p, x:j.value.voyage.bank === "ridge" ? 24 : 78, label:chance?.point===p.id ? chance.target : j.value.voyage.bank === "ridge" ? "古渡岸工" : "药乡岸工" };
     return p;
@@ -477,10 +483,20 @@ const landmarks = computed(() => {
     .filter(p => p.reading || p.id==="pass-stone" && j.value.pilgrimage.pass || p.id==="old-landmark" || p.id==="gate-skiff" && !!j.value.gate.ridgeSkiff || p.id==="ridge-ford" && !!j.value.voyage.ridgeSurvey || p.id === "ending-desk" || p.id === "approach" || p.id === "mat" || p.id === "bridge" || p.id === "quay-approach" && trialOpen.value
     || view.value.actions.some(a => p.actions.includes(a.kind)));
 });
+const farewell = computed(() => farewellLead(props.game));
 const chosen = computed(() => landmarks.value.find(p => p.id === selected.value));
 const witness = computed(() => landmarks.value.find(p => p.witness));
 const rows = computed(() => {
   const actions = view.value.actions.filter(a => chosen.value?.actions.includes(a.kind));
+  if (nightWatch.value && location.value === "home" && chosen.value?.id === "swordyard-road")
+    return actions.map(a => a.kind === "visitSwordyard" ? { ...a, label:"赴听松旧剑院，看值夜弟子", detail:"换灯簿上的脚位，弟子还没走稳。" } : a);
+  const last = farewell.value;
+  if (last && actions.some(a => a.kind === last.action && !a.error)) {
+    const road = view.value.actions.find(a => a.kind === last.leg && !a.error);
+    if (road) return [{...road, label:last.label, detail:last.detail}, ...actions];
+  }
+  if (last?.action === "gatherUnity" && actions.some(a => a.kind === last.leg))
+    return actions.map(a => a.kind === last.leg ? {...a, label:last.label, detail:last.detail} : a);
   if (location.value === "ferry") return actions.map(a => {
     if (passbound.value && a.kind === "returnHome") return {...a, label:"回古渡静室，转青嶂山道"};
     if (pupilRoad.value?.site === "pear" && a.kind === "visitOrchard")
@@ -700,7 +716,7 @@ watch(() => j.value.note, note => {
       </template>
     </section>
     <p v-if="chosen?.id === 'que-gate'  && chosen.kind === 'person'">{{ chosen.status }}</p>
-    <p v-if="chosen?.id==='gate-skiff'" class="tide-reading">{{j.gate.ridgeSkiff==='drifting' ? ridgeSkiffTell(j) : ridgeSkiffRecord(j)}}</p>
+    <p v-if="chosen?.id==='gate-skiff'" class="tide-reading">{{j.gate.ridgeSkiff==='drifting' ? ridgeSkiffTell(j,cartMark(game)?.sign) : ridgeSkiffRecord(j)}}</p>
     <p v-if="chosen && ['gate-bank','gate-boat','old-evac','old-needle','old-controls','old-hull','old-drill'].includes(chosen.id) && oldSiteRecord(j)" class="tide-reading">{{oldSiteRecord(j)}}</p>
     <p v-if="chosen?.id==='pass-stone'" class="tide-reading">{{snowPassTracks(game.expedition)}}</p>
     <p v-if="chosen?.reading" class="tide-reading">{{chosen.reading}}</p>
@@ -709,6 +725,7 @@ watch(() => j.value.note, note => {
     <p v-if="chosen && ['lamp-valve','near-graft','far-graft','beacon-main','beacon-spare','lock-sluice'].includes(chosen.id)" class="tide-reading">{{worksGoal(j)}}</p>
     <p v-if="chosen?.id === 'full-plan' || chosen?.id === 'works-yard' && j.growth.cultivation >= 1800" class="tide-reading">{{view.description}}</p>
     <p v-if="j.works.plan === 'lamp' && j.fullWorks.phase < 3 && (chosen?.id === 'trunk' || chosen?.id === 'water-board')" class="tide-reading">{{view.description}}</p>
+    <p v-if="nightWatch && (chosen?.id === 'gate-winch' || rows.some(r => r.kind === 'visitGate'))" class="tide-reading">{{nightWatch}} 从古渡静室可赴旧剑院。</p>
     <p v-if="chosen?.id === 'rings' && !j.furnace.turned" class="forge-reading">{{view.description}}</p>
     <template v-if="chosen?.id === 'mat'">
       <p>元婴修为 {{j.growth.cultivation}} / {{nascentCap(j.growth.cultivation)}}<span v-if="j.growth.insight"> · {{ j.growth.cultivation === 2400 ? "行录留存心得" : "待炼心得" }} {{j.growth.insight}}</span></p>

@@ -33,7 +33,7 @@ export const pupils = {
     practise: "贴枝听霜，辨一线生息",
     result: "剪柄轻颤了两下。你循声划开一层枯皮，底下藏着两粒尚未吐青的芽。",
     echo: "满山春光里只有一声极轻的响动。你认出梨青当年听的那根枝，隔着门影，替它拂去一层薄霜。",
-    skill: { ...ferrySkills.breath, name: "听霜辨芽" },
+    skill: { ...ferrySkills.breath, name: "听霜辨芽", hint: "辨影破招后，可免守势借一次归元气刃" },
   },
   breath: {
     name: "石生",

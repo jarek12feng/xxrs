@@ -20,8 +20,11 @@ import CombatField from "../scene2d/combat/CombatField.vue";
 import { recoveryReads, recoveryInsight } from "../nascent-journey/lesson-effects";
 import { ferrySkill, ferryInsight, choices, approachTrace, turnLimit, recoverable, tell, stroke, type Stroke } from "./encounter";
 import StoredEdge from "./StoredEdge.vue";
-import { canOpen, desperate, openings, standoff } from "./tactics";
+import { gateArts } from "../nascent-journey/old-gate";
+import { cartOpening } from "../nascent-journey/cart-legacy";
+import { openings, canOpen, desperate, escortOption, ordinary, standoff } from "./tactics";
 import { ventureTerms } from "./wonders";
+import { nascentCap } from "../nascent-journey/growth";
 import { usePracticeScore } from "../presentation/practice-score";
 import RareReveal from "./RareReveal.vue";
 import { rareRelics, type Rare } from "../combat";
@@ -49,7 +52,28 @@ const current = computed(() => (visible.value ? resume(props.game) : null));
 const final = shallowRef<ReturnType<typeof resume>>();
 const field = computed(() => final.value ?? current.value);
 const skill = computed(() => ferrySkill(props.game));
+const atCap = computed(() => {
+  const v = props.game.nascentJourney.growth.cultivation;
+  return props.game.realm === 3 && v >= nascentCap(v);
+});
 const r = computed(() => field.value?.run);
+const escort = computed(() => {
+  const run = r.value;
+  if (!run) return;
+  const option = escortOption(props.game,run);
+  if (!option) return;
+  const cost = stroke(props.game,run,option.id)?.exchange?.herbs;
+  return { ...option, price: cost ? " · 耗草 " + cost : "" };
+});
+const gateLesson = computed(() => {
+  const via = props.game.nascentJourney.gate.witnessVia;
+  return via && !r.value?.borrowed ? gateArts[via] : undefined;
+});
+const nextOpening = computed(() => {
+  const id = cartOpening(props.game);
+  if (id && !(props.game.rift?.phase === "active" && props.game.rift.rules !== 2) && !r.value?.escorted)
+    return openings[id].name;
+});
 const winding = ref(false);
 const prior = shallowRef<NonNullable<typeof r.value>["battle"]>();
 const shown = computed(() => winding.value && prior.value ? prior.value : r.value!.battle);
@@ -58,7 +82,7 @@ const ferryHint = computed(() => {
   if (!run || !learned) return "";
   if (run.reserve === "root") return "护根尚在，可卸一次失手";
   if (run.reserve === "breath") return arts.value.some(a => a.id === "qiWave")
-    ? "余息尚在，气刃可免蓄一次，宜破幻影" : "余息尚在，当前运功方式封住了气刃";
+    ? "余息可留，遇幻影时免蓄放一次气刃" : "余息尚在，当前运功方式封住了气刃";
   if (!run.answered && !run.clean)
     return moves[learned.move] + "可应招。收尾连破 " + recoveryReads + " 招可得 " + recoveryInsight +
       " 婴元（当前 " + run.consecutive + " 招，失手重计）";
@@ -275,9 +299,12 @@ async function send(step: RiftAction["step"]) {
               }}{{ loot.extraStock ? "灵材另得 " + loot.extraStock + " 株，已计入下方所得。" : "" }}
             </p>
             <p>{{ loot.discovery }}　{{ loot.reward }}</p>
-            <p v-if="r.layer === 0 && r.answered && skill" class="omen">{{ skill.name }}已应招，再胜一重可带回额外婴元。</p>
+            <p v-if="r.layer === 0 && skill && atCap" class="omen">婴元已满。深入仍可试招，余韵化为药草。</p>
+            <p v-else-if="r.layer === 0 && r.answered && skill" class="omen">{{ skill.name }}已应招，再胜一重可带回额外婴元。</p>
             <p v-else-if="r.layer === 0 && r.clean && skill" class="omen">还未遇到本门来招。下一重若仍逐招看准，也能在收功时观劫悟道。</p>
             <p v-else-if="r.layer===0 && skill" class="omen">下一重仍可用「{{skill.name}}」应招。若未遇合适来招，收功前连破 {{recoveryReads}} 招可多得 {{recoveryInsight}} 婴元。</p>
+            <p v-if="ahead && gateLesson" class="omen">{{gateLesson.source}} · {{gateLesson.hint}}。</p>
+            <p v-if="ahead && nextOpening" class="omen">郁青旧图 · 下一重可用「{{ nextOpening }}」起手，每趟一次。</p>
             <p v-if="ahead" class="omen">{{ahead.name}} · {{ahead.hint}}{{ahead.tell}}</p>
             <p v-if="r.layer < 2" class="warn">
               {{
@@ -310,8 +337,10 @@ async function send(step: RiftAction["step"]) {
           <template v-else>
             <p v-if="r.plan" class="omen">{{ standoff(r) }}{{ r.tideWard ? "潮衣尚在。" : "" }}</p>
             <p v-else-if="r.danger" class="omen">{{ r.danger }}{{ r.tideWard ? "潮衣尚在，失手时可卸力一次。" : "" }}</p>
+            <p v-if="r.wake" class="omen">轻舟余劲尚在，抵一次失手的部分伤害。</p>
+            <p v-if="r.knot" class="omen">温蘅护根结尚在，可卸一次失手。</p>
             <p v-if="skill" class="omen">
-              {{ skill.name }} · {{ ferryHint }}。破两重后收功，额外婴元至多 {{ ferryInsight }}。
+              {{ skill.name }} · {{ ferryHint }}。<template v-if="atCap">婴元已满，可试招。</template><template v-else>破两重后收功，额外婴元至多 {{ ferryInsight }}，以瓶颈为限。</template>
             </p>
             <p class="tell">第 {{ r.battle.turn + 1 }} / {{ r.limit }} 合　{{ r.enemy[tell(r)] }}</p>
             <p class="warn">
@@ -334,7 +363,10 @@ async function send(step: RiftAction["step"]) {
               <button v-else class="exit" :disabled="blocked" @click="close">暂不入境</button>
             </div>
             <div class="row" v-if="canOpen(field.realm, r)">
-              <button v-for="(tactic, id) in openings" :key="id" class="tactic" :disabled="blocked" @click="send(id)">
+              <button v-if="escort" class="tactic" :disabled="blocked" @click="send(escort.id)">
+                {{ escort.name }}{{ escort.price }} <small>{{ escort.hint }}</small>
+              </button>
+              <button v-for="(tactic, id) in ordinary" :key="id" class="tactic" :disabled="blocked" @click="send(id)">
                 {{ tactic.name }} <small>{{ tactic.hint }}</small>
               </button>
             </div>

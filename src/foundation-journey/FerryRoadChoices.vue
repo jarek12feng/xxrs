@@ -3,6 +3,7 @@ import { computed } from "vue";
 import type { State } from "../world";
 import { formatLifeMonths } from "../progression";
 import { preferredTravelMode, travelQuote } from "../wayfaring/rules";
+import { kinLead } from "./narrative";
 import { destinations } from "./content";
 import { ferryAfterPassage } from "./ferry-passage";
 import { resourceRoutes, type ResourceRoute } from "./growth-state";
@@ -32,6 +33,7 @@ const roads = computed(() => resourceRoutes.map(id => ({
   <section class="ferry-roads" :class="{ compact }" aria-label="渡口三条去路">
     <div v-if="open" role="status">
       <p>{{ passage?.title || '渡客已离岸' }} · 渡路已通</p>
+      <p v-if="kinLead(game)">{{kinLead(game)}}</p>
       <p v-if="freshBreak" class="ferry-break-feedback">铜线断在石桩下，回水浸坏了原簿。药队把副联压在船板上。</p>
       <p v-if="freshBreak?.recoil" class="ferry-break-recoil">{{ freshBreak.recoil }}</p>
     </div>

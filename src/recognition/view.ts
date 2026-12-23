@@ -148,7 +148,7 @@ export function advancementChanges(before: State, after: State) {
           })[after.nascentJourney.works.plan]
         : after.nascentJourney.growth.cultivation >= 1200
         ? "沿试航旧路回接舟岸。往后再观天门回潮，参悟两岸潮息如何合一。"
-        : returning ? "回听松山问剑台，试着循阵钉追到母印。或去青嶂关，试试能否同时照看两处。"
+        : returning ? "从「外海归路」循古渡归山海路回听松山问剑台，试着循阵钉追到母印。或去青嶂关，试试能否同时照看两处。"
         : "本体与神念可以分处两点。回青嶂关，可同时分开风雪、护住药车。")
       : after.realm >= 3
       ? returning ? "元婴已成。安顿后从古渡乘舟回听松，三峰剑阵等你一念同镇。" : "元婴已成，旧日道途与约定仍在；出关安顿后，可亲自试用新成的神通。"

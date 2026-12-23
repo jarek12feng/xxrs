@@ -1,3 +1,5 @@
+import { nightWatchLead } from "../src/nascent-journey/lesson-lead";
+import { watchSpeech } from "../src/nascent-journey/witness-scenes";
 import { it, expect } from 'vitest';
 import { createGame, dispatch, migrateSave, validState, type Intent, type State } from '../src/core';
 import { roadMemories } from "../src/nascent-journey/road-memories";
@@ -118,11 +120,16 @@ it("从旧剑院传脚谱，先救伤员能保住灯架。没看灯位不能传�
       return n;
     },start);
   }
+  expect(nightWatchLead(s)).toBeUndefined();
   const yard=visit(s,"visitSwordyard","readJiWatch","old-lamp-inspect");
+  expect(nightWatchLead(yard)).toContain("背人过桩");
+  expect(watchSpeech(yard)).toContain("木桩");
   expect(nascentJourneyQuote(yard,"teachLampWatch").error).toContain("肩高");
   const ready=visit(yard,"old-lamp-measure");
   const trained=migrateSave(visit(ready,"teachLampWatch"));
   expect(trained.month).toBe(ready.month+1);
+  expect(nightWatchLead(trained)).toBeUndefined();
+  expect(watchSpeech(trained)).toContain("副索");
   expect(nascentJourneyQuote(trained,"teachLampWatch").error).toBeTruthy();
   const aid=(state:State)=>visit(state,"returnHome","visitFerry","visitGate","halfOpen","carryInjured");
   expect(aid(ready).nascentJourney.oldSites?.bank).toBe("dark");

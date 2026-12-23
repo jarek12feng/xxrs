@@ -99,6 +99,7 @@ export function peoplePoints(s: State): JourneyPoint[] {
   const available = new Set(peopleActions(s));
   const records = charterRecords(s);
   const j = s.nascentJourney;
+  if (j.location === "gate" && (j.gate.ridgeSkiff === "drifting" || j.gate.opened && j.gate.response === "none")) return [];
   const gateMeeting = j.location === "gate" && !j.ending.snapshot ? j.people?.que?.result : undefined;
   const keepingLamp = j.location === "pass" && j.ending.outcome === "stay" && j.pilgrimage.pass && j.people?.challenge === "won";
   return groups
@@ -148,7 +149,7 @@ export function peoplePoints(s: State): JourneyPoint[] {
         }
         case "ji-watch": {
           const present = jiAtWatch(s);
-          return withJourneyActor({ ...p, speech: watchSpeech(s), witness: "watch" },
+          return withJourneyActor({ ...p, actions: [...p.actions, "teachLampWatch"], speech: watchSpeech(s), witness: "watch" },
             present ? "季衡" : "值夜弟子", present ? "/art/initiation/jiheng-standing.webp" : "/art/hero-male/foundation-guard.webp", 32, 80);
         }
         case "wen-case": {

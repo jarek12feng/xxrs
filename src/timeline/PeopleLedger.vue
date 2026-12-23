@@ -1,25 +1,33 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { State } from "../world";
+import { homeMemory } from "../proof-chronicle/home-years";
 import { acquaintances } from "./people";
 
-const props = defineProps<{ game: State }>();
+const props = defineProps<{ game: State; recent?: string[] }>();
+const homeTrace = computed(() => {
+  const entry = props.game.proofChronicle?.entries.find(e => e.fact === "returnHome" || e.fact === "leaveHome");
+  return (entry && homeMemory(props.game, entry)?.detail) || "药囊里层，青线绕开了那个绣歪的「禾」字。";
+});
 const open = ref(false);
 const selection = ref("");
 const people = computed(() => (open.value ? acquaintances(props.game) : []));
 const current = computed(
   () =>
-    people.value.find((row) => row.name === selection.value) ?? people.value[0],
+    people.value.find((row) => row.name === selection.value) ??
+    props.recent?.map(name => people.value.find(row => row.name === name)).find(Boolean) ??
+    people.value[0],
 );
 </script>
 
 <template>
   <details
     class="yearbook"
+    :class="{ paper: recent }"
     @toggle="open = ($event.target as HTMLDetailsElement).open"
   >
     <summary>
-      故人今昔 · 离乡{{
+      {{ recent ? "看看故人今昔" : "故人今昔" }} · 离乡{{
         game.month >= 12
           ? Math.floor(game.month / 12) + "年"
           : game.month + "个月"
@@ -33,12 +41,13 @@ const current = computed(
           :aria-pressed="row === current"
           @click="selection = row.name"
         >
-          {{ row.name }}
+          {{ row.name }}<small v-if="recent?.includes(row.name)"> · 近讯</small>
         </button>
       </div>
       <article v-if="current" aria-live="polite">
         <strong>{{ current.name }} · {{ current.status }}</strong>
-        <p>{{ current.trace }}</p>
+        <p v-if="!recent?.includes(current.name) || current.name !== '阿禾'">{{ current.trace }}</p>
+        <p v-else>{{ homeTrace }}</p>
         <section v-if="current.cultivation" class="records">
           <b>修行录 · {{current.cultivation.label}}</b>
           <p v-for="line in current.cultivation.history" :key="line">{{line}}</p>
@@ -90,4 +99,14 @@ p {
   margin: 4px 0 0;
   line-height: 1.6;
 }
+.yearbook.paper .names button {
+  background: #fcf3dc;
+  border: 1px solid #a88b59;
+  color: #3c3020;
+}
+.yearbook.paper .names button[aria-pressed="true"] {
+  color: #fff9e6;
+  background: #294d43;
+}
+.yearbook.paper .names button small { color: inherit; }
 </style>

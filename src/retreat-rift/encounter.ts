@@ -1,14 +1,15 @@
+import { gateArts } from "../nascent-journey/old-gate";
 import { lessonSkill } from "../nascent-journey/pupils";
 import { isTideArt } from "../nascent-journey/tide-inheritance";
 import { ferrySkills } from "../nascent-journey/lesson-effects";
 export { ferryInsight } from "../nascent-journey/lesson-effects";
 import { earnedName } from "../techniques/earned";
-import { canOpen, isOpening, openings, resolvePlan, type Opening, type Plan } from "./tactics";
+import { escortOption, isEscort, canOpen, isOpening, openings, resolvePlan, type Opening, type Plan } from "./tactics";
 import { ventureTerms } from "./wonders";
 import {
   ascendants, ascendantTrigger,
   draw,
-  combatArts,
+  combatArts, knownCombatArts,
   executeBattleAction,
   moves,
   startRealmBattle,
@@ -155,7 +156,7 @@ export function ferrySkill(s: State) {
   if (form && form !== "ferry" && form === s.journey.main && s.growth.training[form] === 2)
     return lessonSkill(s, form);
 }
-type FerryCarry = { answered: boolean; clean: boolean; consecutive: number; reserve?: "root" | "breath" };
+type FerryCarry = { knot: boolean; borrowed: boolean; wake: boolean; escorted: boolean; answered: boolean; clean: boolean; consecutive: number; reserve?: "root" | "breath" };
 function start(s: State, realm: Realm, seed: number, layer: number, remaining?: number, carry?: FerryCarry) {
   const enemy = encounter(realm, seed, layer);
   const battle = startRealmBattle(s, readiness(s).hp, enemy.hp);
@@ -168,6 +169,10 @@ function start(s: State, realm: Realm, seed: number, layer: number, remaining?: 
     danger: "",
     undertow: false,
     parried: false,
+    knot: !!carry?.knot,
+    borrowed: !!carry?.borrowed,
+    wake: !!carry?.wake,
+    escorted: !!carry?.escorted,
     answered: !!carry?.answered,
     clean: carry?.clean ?? true,
     consecutive: carry?.consecutive ?? 0,
@@ -204,15 +209,35 @@ function context(s: State, r: Run) {
     },
   );
   if (r.reserve === "breath") ctx.storedBreath = true;
-  return archived(s) ? {...ctx,discipline:undefined} : ctx;
+  if (archived(s)) return {...ctx,discipline:undefined};
+  const via = s.nascentJourney?.gate?.witnessVia;
+  if (s.version >= 137 && s.realm === 3 && via && r.layer > 0 && !r.borrowed) {
+    const { art } = gateArts[via];
+    // A sword or stored pupil breath already covers this action. Do not debit both.
+    if (!knownCombatArts(ctx).includes(art)) ctx.borrowed = art;
+  }
+  return ctx;
+}
+// 归元息守后可用自己的蓄息。梨青所授只借出一刃，守后也须耗去余息。
+function usesReserve(s: State, r: Run) {
+  return r.reserve === "breath" && (r.previous !== "guard" || s.journey.main !== "breath");
 }
 export function choices(s: State, r: Run) {
-  const arts = gameArts(context(s, r));
-  if (r.reserve === "breath" && r.previous !== "guard") {
+  const ctx = context(s, r);
+  const arts = gameArts(ctx);
+  if (ctx.borrowed) {
+    const loan = gateArts[s.nascentJourney.gate.witnessVia!];
+    const option = arts.find(a => a.id === ctx.borrowed)!;
+    option.name += " · " + loan.source + "（一次）";
+    if (ctx.borrowed === "swordRush" && ctx.previous === "discern" && ctx.tell === "strike")
+      option.name += " · 回身截隙";
+    option.hint = loan.hint + "。每趟仅一次。" + option.hint;
+  }
+  if (usesReserve(s, r)) {
     const wave = arts.find(a => a.id === "qiWave");
     if (wave) {
       wave.name += " · 余息";
-      wave.hint = "借两岸余息直接施术。宜破幻影，遇重压仍会受扰。";
+      wave.hint = "余息可以留到下一重。宜破幻影，遇重压仍会受扰。";
     }
   }
   return arts;
@@ -225,22 +250,28 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const art = Object.hasOwn(combatArts, id) ? (id as CombatArt) : undefined;
   const opener = isOpening(id) ? id : undefined;
   if (opener && !canOpen(s.realm, r)) return null;
+  if (opener && isEscort(opener) && escortOption(s,r)?.id !== opener) return null;
   if (!opener && !art && !Object.hasOwn(moves, id)) return null;
   const move = strokeMove(id);
   const expected = tell(r);
-  const tactic = resolvePlan(r, opener, move);
+  const tactic = resolvePlan(r, opener, move, s);
   const hit = tactic?.answer ?? (move === expected);
   const tide = r.undertow && r.parried && hit ? 10 : 0;
   const skill = !r.answered && hit && move === expected ? ferrySkill(s) : undefined;
   const echo = skill?.move === move ? skill : undefined;
-  const protectedMiss = (r.tideWard || r.reserve === "root") && !hit;
-  const releaseBreath = r.reserve === "breath" && art === "qiWave" && r.previous !== "guard";
+  // Learnt protection takes precedence. A single miss cannot spend both wards.
+  const spendKnot = r.knot && !hit && r.reserve !== "root";
+  const spendWake = r.wake && !hit && !spendKnot && !r.tideWard && r.reserve !== "root";
+  const protectedMiss = (r.tideWard || r.reserve === "root" || spendWake || spendKnot) && !hit;
+  const releaseBreath = art === "qiWave" && usesReserve(s, r);
   let reserve = r.reserve;
-  if (protectedMiss || releaseBreath) reserve = undefined;
+  if ((protectedMiss && reserve === "root") || releaseBreath) reserve = undefined;
   if (echo?.move === "guard") reserve = "root";
   if (echo?.move === "discern") reserve = "breath";
   const stage = cultivationStageIndex(s);
   const ctx = context(s, r);
+  const borrowing = !!art && ctx.borrowed === art;
+  const tiedRoot = borrowing && art === "springBind" && move === expected;
   const result = executeBattleAction(r.battle, r.herbs, { turnLimit: r.limit, resolution: "journey" }, () =>
     tacticalPreview(
       { ...s, herbs: r.herbs },
@@ -263,13 +294,14 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     ),
   );
   if (!result) return null;
-  const miss = !protectedMiss ? "未破来招" : r.tideWard ? "失手 · 潮衣碎裂" : "失手 · 护根卸力";
+  const miss = !protectedMiss ? "未破来招" : spendWake ? "失手 · 轻舟卸力" : r.tideWard ? "失手 · 潮衣碎裂" : "失手 · 护根卸力";
   const name = art ? choices(s, r).find((a) => a.id === art)!.name : moves[move];
   const high = s.treasures.ascendant?.active;
   const line = [
     opener ? "" : name,
     tactic?.name,
     echo?.name,
+    tiedRoot ? "护根留劲" : "",
     releaseBreath ? "余息化刃" : "",
     high && ascendantTrigger(high, r.previous, move) ? ascendants[high].art : "",
     tide ? "丹火回潮 · 破招" : hit ? "破招" : miss,
@@ -285,6 +317,10 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     ...r,
     previous: move,
     parried: hit,
+    knot: (r.knot && !spendKnot) || tiedRoot,
+    borrowed: r.borrowed || borrowing,
+    wake: (r.wake && !spendWake) || (r.plan === "guard" && move === "guard"),
+    escorted: r.escorted || !!opener && isEscort(opener),
     answered: r.answered || !!echo,
     // Only a direct read counts. A protected miss or alternate opening
     // cannot substitute for a form the enemy never showed.

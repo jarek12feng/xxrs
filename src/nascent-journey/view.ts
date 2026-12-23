@@ -7,7 +7,7 @@ import { suSites, type SuMove } from "./su-return";
 import { legacyCopy, legacyError, isLegacyMove } from "./ending-legacy";
 import { pendingSiege } from "./ending-state";
 import { bridgePatterns, isForgePattern, bridgePatternCopy } from "./forge-tempering";
-import { watchTerm, watchCost, watchLabel, watchNotice, mayEndow, witnessMove, isWitnessMove, witnesses, witnessSource } from "./gate-witness";
+import { watchTerm, watchCost, watchLabel, watchNotice, mayEndow, gateChances, isWitnessMove } from "./gate-witness";
 import { gateMoves, gateActionCopy, isGateMove } from "./gate";
 import { gateFieldDescription, gateGoal, gateRoad } from "./gate-ui";
 import { wharfMove } from "./lock-convoy";
@@ -203,9 +203,9 @@ export function nascentJourneyView(s: State) {
   const projects = j.travel ? [] : [...worksActions(s), ...fullWorksOptions(s)];
   const pilgrimage = pilgrimageView(j);
   const road = j.location === "ferry" ? gateRoad(j) : null;
-  const moves = j.travel ? actionsAt(j) : [...new Set([...actionsAt(j), ...oldUseMoves(s), ...gateMoves(j), ...pilgrimage.moves, ...projects.map(a => a.kind), ...(road?.moves ?? [])])];
-  const witness=witnessMove(s);
-  if(witness)moves.unshift(witness);
+  const moves = j.travel ? actionsAt(j) : [...new Set([...actionsAt(j), ...oldUseMoves(s), ...gateMoves(s), ...pilgrimage.moves, ...projects.map(a => a.kind), ...(road?.moves ?? [])])];
+  const chances = gateChances(s);
+  moves.unshift(...chances.map(a => a.move));
   if(mayEndow(s))moves.push("endowWatch");
   if (!j.travel) moves.push(...(Object.keys(suSites) as SuMove[]).filter(k=>!legacyError(s,k)));
   if (!j.travel && j.location==="ferry" && j.ending.outcome==="stay") moves.push(...(Object.keys(afterSites) as AfterMove[]).filter(k=>!legacyError(s,k)));
@@ -259,11 +259,11 @@ export function nascentJourneyView(s: State) {
     }
     if (kind==="endowWatch")return {kind,label:watchCost(s)?watchLabel:"持灯托付下一班守闸人 · 免资",detail:watchNotice(s)+"续守后接应不限期。",...nascentJourneyQuote(s,kind)};
     if (isWitnessMove(kind)) {
-      const {label,detail}=witnesses[kind], source=witnessSource(s,kind);
+      const {label,detail,source}=chances.find(a => a.move===kind)!;
       return {kind,label,detail:(source ? source+" · " : "")+detail+watchTerm(s.nascentJourney)+"，可出资续守。",...nascentJourneyQuote(s,kind)};
     }
     if (isGateMove(kind)) {
-      const [label, detail] = gateActionCopy(j, kind);
+      const [label, detail] = gateActionCopy(s, kind);
       return { kind, label, detail, ...nascentJourneyQuote(s, kind) };
     }
     if (road?.visitCopy && road.moves.includes(kind)) {

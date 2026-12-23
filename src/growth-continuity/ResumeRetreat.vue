@@ -5,6 +5,7 @@ import RetreatShortcut from "../growth-continuity/RetreatShortcut.vue";
 import { computed } from "vue";
 import type { State, Intent } from "../world";
 import { formatLifeMonths } from "../progression";
+import { lessonAt } from "../nascent-journey/field-lessons";
 import { nascentGateAction } from "../nascent-journey/growth";
 import { nascentJourneyQuote } from "../nascent-journey/rules";
 import { arrayRetreat } from "../retreat";
@@ -53,6 +54,7 @@ const oldFriend = computed(() => companionHorizon(props.game, next.value.plan?.b
     <p v-else-if="next.stop && !gate">{{ next.stop }}</p>
     <ArrayRetreat v-if="next.plan && array" :game="game" pace="long" :target="next.plan.target"
       :continuation="array" :maximum="next.plan.batchMonths" :busy="busy" compact @act="emit('act',$event)" />
+    <p v-if="gate?.kind === 'prepareUnity' && lessonAt(game)">合脉后便错过传艺。{{lessonAt(game)?.clue}}</p>
     <div class="practice-again">
       <button
         v-if="next.plan && !funding"

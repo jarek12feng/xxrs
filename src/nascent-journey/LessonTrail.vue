@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { Intent, State } from "../world";
-import { lessonLead, returnTrails } from "./lesson-lead";
+import { lessonLead, returnTrails, unfinishedTrail } from "./lesson-lead";
 import { nascentJourneyQuote } from "./rules";
 import { nascentRetreatAvailable } from "./growth";
 import { formatLifeMonths } from "../progression/cultivation";
@@ -12,6 +12,12 @@ const letters = computed(() => nascentRetreatAvailable(props.game) ? returnTrail
   const leg = nascentJourneyQuote(props.game, road.kind);
   return leg.error ? [] : [{ ...road, leg }];
 }) : []);
+const works = computed(() => {
+  const clue = unfinishedTrail(props.game);
+  if (!clue || !nascentRetreatAvailable(props.game)) return;
+  const leg = nascentJourneyQuote(props.game, "visitFerry");
+  if (!leg.error) return { ...clue, leg };
+});
 const trail = computed(() => {
   const lead = lessonLead(props.game);
   if (!lead?.ready || !nascentRetreatAvailable(props.game)) return;
@@ -20,12 +26,19 @@ const trail = computed(() => {
 });
 </script>
 <template>
-  <aside v-if="trail || letters.length" class="lesson-trail">
+  <aside v-if="trail || works || letters.length" class="lesson-trail">
     <details v-for="letter in letters" :key="letter.sign">
       <summary>{{letter.sign}} <small>循旧迹</small></summary>
       <p>{{letter.reading}}</p>
       <button type="button" :disabled="busy" @click="emit('act',{type:'nascentJourney',action:{kind:letter.kind}})">
         {{letter.label}} · {{letter.leg.months ? formatLifeMonths(letter.leg.months) : "到古渡不耗月"}}
+      </button>
+    </details>
+    <details v-if="works">
+      <summary>古渡的湿拓 <small>可先修阵，趁婴元未满悟招</small></summary>
+      <p>{{works.reading}}</p>
+      <button type="button" :disabled="busy" @click="emit('act',{type:'nascentJourney',action:{kind:'visitFerry'}})">
+        {{works.label}} · {{works.leg.months ? formatLifeMonths(works.leg.months) : "到古渡不耗月"}}
       </button>
     </details>
     <details v-if="trail" :open="receipt || undefined">

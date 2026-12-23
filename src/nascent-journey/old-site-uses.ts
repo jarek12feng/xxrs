@@ -136,14 +136,14 @@ export function resolveOld(s:State,k:OldMove):string {
       return "你把灯降到弟子肩后。整整一月，演武场的横桩从两边轮着扫过。最后一夜，弟子背着同门走过桩林，灯油一滴未洒。旧闸传来回音：「副索照图系好了。请前辈放心。」";
     case "rigBankLantern":o.ward=true;return "岸工轮过一班，用一月把副索调到伤员肩高，灯座留出抬担架的过道。";
     case "stepGuardLantern":case "carryInjured":case "shelterLantern":{
-      const note=resolveGate(j,"shieldGateBank");
+      const note=resolveGate(s,"shieldGateBank");
       o.bank=move==="stepGuardLantern"||o.ward?"both":move==="carryInjured"?"dark":"lamp";
       const outcome=o.bank==="both"?"灯芯只晃了一下。伤员仍在你的背后，舟工看着亮处把担架抬进正船。":o.bank==="dark"?"你抢到担架，伤员安稳上船，头顶的灯架却被水扭断。舟工在黑暗中互报篙声，船还靠不了岸。":"岸灯保住。低阶的伤员吃过逆潮才被下班担架接走。";
       return (o.ward ? "有人喝道：「低半掌！」副索一绷，整排灯钩从担架上方掠过。" : "")+outcome+"远岸浮标被逆潮卷走。"+(j.gate.ridgeSkiff==="drifting"?note.slice(note.indexOf("外汊")):"");
     }
     case "landByVoice":o.darkLanding=true;return "两岸再过一轮汛，旧灯杆下响起两声竹篙。伤员担架在黑暗中靠岸，断灯架仍横在滩上。";
     case "braceArrayNeedle":case "shedTideShape":{
-      const note=resolveGate(j,"haulGateBoat");
+      const note=resolveGate(s,"haulGateBoat");
       o.needle=true;j.gate.backup=true;
       if(move==="braceArrayNeedle")o.arrayNeedle=true;
       return (o.arrayNeedle?"外阵脚护住测针座，内阵脚带探舟与两名舟工离开急潮。":"潮影追着留在舟尾的假形，你收回真念，一手接回两名舟工，一手托起完好的测针。")+"针尖仍封着潮起次序，无须拆舟补刻。"+(j.gate.ridgeSkiff==="drifting"?note.slice(note.indexOf("外汊")):"");

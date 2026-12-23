@@ -1,3 +1,5 @@
+import { oldWayHint } from "./old-gate";
+import { cartMark, sharedRescue } from "./cart-legacy";
 import { tideSource, tideTrace } from "./tide-inheritance";
 import { refinedTool } from "../sect-return/reward";
 import { swordExchange } from "./sword-exchange";
@@ -239,6 +241,11 @@ export function peopleCopy(s: State, k: PeopleMove): [string, string] {
         : "截住他伸向旁闸的手，先保岸下那班凡舟。",
     ];
   const detail: Partial<Record<PeopleMove, string>> = {
+    answerLuPost: !j.gate.opened && (s.story.choice === "gift" || s.story.choice === "self")
+      ? (s.story.choice === "gift" ? "赠丹那页" : "陆迟归家那页") + "夹着旧闸的船签。回信要装进刻有三道印的木匣。"
+      : "",
+    closeLuPost: !j.gate.opened && (s.story.choice === "gift" || s.story.choice === "self")
+      ? "只在簿上留名，回信匣仍封着。" : "",
     openQueBequest: "门石下面压着半张旧炉图，绳上只系了一个空药瓶。",
     borrowRawPlate: j.boat.inscription
       ? "启航签押的原拓收入公本，读不准的刻线也照录。"
@@ -266,7 +273,10 @@ export function resolvePeople(s: State, k: PeopleMove, art?: CombatArt): string 
     const note = oldWitness(s, w);
     const memories = (p.memories ??= []);
     if (!memories.includes(w)) memories.push(w);
-    return note;
+    const mark = w === "ruler" && cartMark(s);
+    if (mark && !sharedRescue(j.gate.ridgeSkiff)) return note + "尺角刻着「" + mark.sign + "」。你在掌中推了一遍，劫云深处可借此起手，再回身反击。" +
+      (!j.gate.opened ? "刻痕底下还有两行小字：「旧闸掌尺班，见势接绳。」" : "");
+    return note + oldWayHint(s, w);
   }
   switch (k) {
     case "traceRising":
@@ -282,22 +292,23 @@ export function resolvePeople(s: State, k: PeopleMove, art?: CombatArt): string 
         : "水退到尺尾，掌尺人收步站定，摇晃的长尺忽然稳了。「我师父带船时也这么站。原来是陆家的脚步。」") +
         (j.oldSites?.lessons?.last || j.growth.cultivation >= 2400
           ? "你把拓样交给掌尺人。换班的船工在一旁学起了手势。"
-          : "你拓下半招。待古渡现出天门倒影，便可在水中续完。");
+          : "你拓下半招。待两岸能自行运转，归一收念前，到古渡的天门倒影中续完。");
     }
     case "answerLuPost":
     case "closeLuPost": {
       p.luReply = k === "answerLuPost" ? "answered" : "closed";
       const trace = tideTrace(s);
+      const clue = oldWayHint(s, "post");
       if (trace) return (p.luReply === "answered"
         ? "你把报平安的信交给掌簿人，只请他转给能收到的人。他从陆家的封套里取出旧样，替你拓了一份。"
-        : "你只在来访栏留名。掌簿人把旧样拓在纸上，轻轻推了过来。") + trace;
-      return p.luReply === "answered"
+        : "你只在来访栏留名。掌簿人把旧样拓在纸上，轻轻推了过来。") + clue + trace;
+      return (p.luReply === "answered"
         ? luAtPost(s)
           ? "陆迟读过你写的归程，将两页叠在一起收好：「这回我亲自捎给她。」"
           : "你记下这一趟有惊无险的归程，将纸页交回驿手，只请他转给能收到的人。"
         : luAtPost(s)
           ? "你把纸页原样夹回去。陆迟合上半边驿簿，在来访栏写下今日。「这一笔就够了。」"
-          : "你把纸页原样夹回去。驿手在来访栏落了一笔，收起了代寄用的空封套。";
+          : "你把纸页原样夹回去。驿手在来访栏落了一笔，收起了代寄用的空封套。") + clue;
     }
     case "seekMedicineSteps":
       p.trail = "tracks";

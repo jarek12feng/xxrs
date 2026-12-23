@@ -78,14 +78,15 @@ const at: Record<NascentJourneyMove, readonly JourneyPlace[]> = {
   visitPass: ["home"], shelterCart: ["pass"], partWind: ["pass"], continueTravel: [],
 };
 
-function localError(j: NascentJourney, kind: NascentJourneyMove): string {
+function localError(s: State, kind: NascentJourneyMove): string {
+  const j = s.nascentJourney;
   const b = j.boat, f = j.furnace;
   if (j.travel) return kind === "continueTravel" ? "" : "尚在途中，先走完余程。";
   if (kind === "continueTravel") return "当前没有未走完的行程。";
   if (!Object.hasOwn(at, kind) || !at[kind].includes(j.location)) return "此事要到现场才能做。";
   if (j.ending.snapshot && !isEndingTrialMove(kind) && !isLegacyMove(kind)) return "天门已合，只能走完此次叩门及身后交付。";
   if (j.oldSites?.bank==="dark" && !j.oldSites.darkLanding && j.gate.ridgeSkiff!=="drifting" && kind!=="landByVoice") return "灯已折，须在岸边以两岸篙声引回担架。";
-  if (j.gate.ridgeSkiff === "drifting" && !["hookRidgeSkiff","liftRidgePilot","throwRidgeCrest"].includes(kind)) return "第二艘小舟正在落向闸石，先把眼前的人接回来。";
+  if (j.gate.ridgeSkiff === "drifting" && !["hookRidgeSkiff","liftRidgePilot","throwRidgeCrest","saveDial","saveHull"].includes(kind)) return "第二艘小舟正在落向闸石，先把眼前的人接回来。";
   if(j.war?.fight&&!isWar(kind))return "须先走完这一战或撤退。";
   if(j.fourth?.duel&&!isFourth(kind))return "先和贺崇分出胜负或收手。";
   if(j.ruan?.duel&&!isRuan(kind))return "先与阮芷收剑。";
@@ -101,7 +102,7 @@ function localError(j: NascentJourney, kind: NascentJourneyMove): string {
   if (isPilgrimageMove(kind)) return pilgrimageError(j, kind);
   if (j.growth.cultivation === 2400 && (kind === "shelterCart" || kind === "partWind")) return "如今举手可开风雪，在山口用圆满神通即可。";
   if (isFullWorksMove(kind)) return "";
-  if (isGateMove(kind)) return gateError(j, kind);
+  if (isGateMove(kind)) return gateError(s, kind);
   if (isWorksMove(kind)) return ""; // Its funding quote also depends on the world's purse.
   if (isRidgeMove(kind)) return ridgeError(j,kind);
   if (isVoyage(kind)) return voyageError(j, kind);
@@ -144,7 +145,7 @@ export function nascentJourneyQuote(s: State, kind: NascentJourneyMove) {
   if (!error && !atRetreat && s.outerSea.location !== "ferry")
     error = "古渡船工捎来了消息。循原航路回到外海古渡，即可登舟。";
   if (!error && nascentJourneyConflict(s, atRetreat)) error = "先结束眼前的行程或试炼，再到古渡查舟。";
-  error ||= localError(j, kind);
+  error ||= localError(s, kind);
   if (!error && isLessonMove(kind)) {
     const option = lessonOptions(s).find(o => o.kind === kind);
     if (!option) error = "须在旧地亲自实测，且尚未收功。";
@@ -255,7 +256,7 @@ function resolve(s: State, kind: NascentJourneyMove, art?: CombatArt): string {
   if (isLegacyMove(kind)) return resolveLegacy(s,kind);
   if (kind==="endowWatch")return endowWatch(s);
   if (isWitnessMove(kind)) return resolveWitness(s,kind);
-  if (isGateMove(kind)) return afterGateSurge(j,kind,resolveGate(j,kind));
+  if (isGateMove(kind)) return afterGateSurge(j,kind,resolveGate(s,kind));
   if (kind === "drainSteps" || kind === "freeTowline") return rescueWharf(j,kind);
   if (isFullWorksMove(kind)) return resolveFullWorks(s,kind);
   if (isPilgrimageMove(kind)) {

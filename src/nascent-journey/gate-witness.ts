@@ -4,6 +4,7 @@ import { formatStones } from "../economy";
 import { mainTraining } from "../techniques";
 import type { NascentJourney } from "./state";
 import { oldBook } from "./old-sites";
+import { gateArts, oldWays, hasOldWay } from "./old-gate";
 import { ridgeSkiffTell } from "./gate";
 
 export const witnessSites = { rootCradle: ["gate"], shearCog: ["gate"], twinSounding: ["gate"] } as const;
@@ -91,15 +92,43 @@ export function witnessSource(s: State, move: WitnessMove) {
   }
   return mainTraining(s) === 2 ? "主修通达" : "";
 }
+interface GateChance {
+  move: WitnessMove;
+  source: string;
+  via?: import("./old-gate").OldWay;
+  target: string;
+  point: string;
+  label: string;
+  detail: string;
+  event: string;
+  response: typeof witnesses[WitnessMove]["response"];
+}
+export function gateChances(s: State): GateChance[] {
+  const primary = witnessMove(s);
+  const j = s.nascentJourney;
+  if (j.location !== "gate" || j.travel || !j.gate.opened || j.gate.response !== "none") return [];
+  return (Object.keys(witnesses) as WitnessMove[]).flatMap<GateChance>(move => {
+    const action = witnesses[move];
+    const trained = primary === move;
+    const source = trained ? witnessSource(s, move) : "";
+    if (!source && hasOldWay(s,move))
+      return [{ move, ...action, ...oldWays[move], source: "",
+        detail: action.detail + "劫云二、三重" + gateArts[oldWays[move].via].hint + "。" }];
+    return trained ? [{ move, ...action, source, via: undefined }] : [];
+  });
+}
+
 export function witnessError(s: State, move: WitnessMove) {
-  if (move !== witnessMove(s)) return "眼前的潮势或主修已不合。";
-  return witnessSource(s, move) ? "" : witnesses[move].needs;
+  const option = gateChances(s).find(a => a.move === move);
+  if (!option) return "眼前的潮势或主修已不合。";
+  return option.source || option.via ? "" : witnesses[move].needs;
 }
 export function resolveWitness(s: State, move: WitnessMove) {
   const j = s.nascentJourney;
   j.gate.witnessAt = s.month;
   const g = j.gate,
-    action = witnesses[move];
+    action = gateChances(s).find(a => a.move === move)!;
+  if (action.via) g.witnessVia = action.via;
   g.witness = move;
   g.response = action.response;
   if (move === "rootCradle") oldBook(j).bank = "both";
@@ -112,7 +141,10 @@ export function resolveWitness(s: State, move: WitnessMove) {
 }
 
 export function promisedAid(j: NascentJourney) {
-  return j.gate.witness ? witnesses[j.gate.witness] : undefined;
+  const move = j.gate.witness;
+  if (!move) return;
+  const aid = witnesses[move];
+  return j.gate.witnessVia ? { ...aid, ...oldWays[move].aid } : aid;
 }
 
 // A keeper's post lasts a century and a half. The original rescue stands after it closes.
@@ -176,7 +208,7 @@ export function validWitness(s: State, version: number) {
   const j = s.nascentJourney,
     g = j?.gate;
   if (!Object.hasOwn(g ?? {}, "witness"))
-    return !Object.hasOwn(g ?? {}, "witnessAt") && !Object.hasOwn(g ?? {}, "watchPaidAt");
+    return !Object.hasOwn(g ?? {}, "witnessVia") && !Object.hasOwn(g ?? {}, "witnessAt") && !Object.hasOwn(g ?? {}, "watchPaidAt");
   const start = g.witnessAt,
     paid = g.watchPaidAt;
   if (
@@ -206,6 +238,8 @@ export function validWitness(s: State, version: number) {
     g.response !== witnesses[g.witness].response
   )
     return false;
+  if (Object.hasOwn(g, "witnessVia") &&
+      (version < 137 || g.witnessVia !== oldWays[g.witness].via || !hasOldWay(s, g.witness))) return false;
   if (g.witness === "rootCradle") return j.oldSites?.bank === "both";
   return g.backup && (g.witness === "shearCog" || j.oldSites?.needle === true);
 }

@@ -44,6 +44,8 @@ export interface ArtContext {
   /** A solid seam left by the last strike can carry briars even through an array. */
   exposedRoots?: boolean;
   storedBreath?: boolean;
+  /** A single borrowed move never grants the corresponding discipline. */
+  borrowed?: "swordRush" | "springBind" | "qiWave";
   insight?: Insight;
   rare?: Rare;
   main: string | null;
@@ -61,9 +63,9 @@ export function knownCombatArts(c: ArtContext): CombatArt[] {
   const has = (...ids: CombatTool[]) => ids.some((id) => c.tools.includes(id));
   const main = c.mainActive ? c.main : null;
   return [
-    main === "blade" || has("sword") ? mainCombatArt.blade : null,
-    main === "breath" ? mainCombatArt.breath : null,
-    main === "spring" ? mainCombatArt.spring : null,
+    main === "blade" || has("sword") || c.borrowed === "swordRush" ? mainCombatArt.blade : null,
+    main === "breath" || c.storedBreath || c.borrowed === "qiWave" ? mainCombatArt.breath : null,
+    main === "spring" || c.borrowed === "springBind" ? mainCombatArt.spring : null,
     has("cord") ? "windSnare" : null,
     has("bell") ? "bellWard" : null,
     has("mirror") ? "mirrorRay" : null,
@@ -198,7 +200,8 @@ export function applyCombatArt(
         c.tell !== "strike" &&
         c.previous !== "discern";
       const parried = c.opponent === "human" && c.previous === "strike";
-      damage = Math.floor(damage * (blocked || parried ? 0.85 : 1.4));
+      const returning = c.borrowed === id && c.previous === "discern" && c.tell === "strike";
+      damage = Math.floor(damage * (blocked || parried ? 0.85 : returning ? 1.75 : 1.4));
       incoming += parried ? 9 : 5;
       note += blocked
         ? "剑锋撞上闭合阵路。"
@@ -240,7 +243,8 @@ export function applyCombatArt(
             : "风索绕向侧面，牵偏身形，留下辨明的空隙。";
       break;
     case "springBind":
-      damage = Math.floor(damage * 0.65);
+      // The borrowed root knot only retains full force on a real heavy blow.
+      if (c.borrowed !== id || c.tell !== "guard") damage = Math.floor(damage * 0.65);
       incoming -= c.opponent === "beast" ? 12 : c.opponent === "human" ? 8 : 2;
       note +=
         c.opponent === "array"

@@ -16,21 +16,26 @@ import {
 // Surface only changes crossed by this practice. Reading an old receipt never
 // creates a meeting or turns an absent person's whereabouts into a death.
 export function retreatYears(s: State, months: number) {
+  return retreatNews(s, months).map(row => row.text);
+}
+
+export function retreatNews(s: State, months: number) {
   const start = s.month - months;
   const crossed = (m: number) => start < m && m <= s.month;
-  const notes: string[] = [];
+  const notes: { text: string; person?: string }[] = [];
+  const add = (text: string, person?: string) => notes.push({ text, person });
   if (
     s.proofChronicle?.entries.some(
       (e) => e.fact === "pouch" && e.month <= start,
     )
   ) {
     const home = homeYears(s);
-    if (homeYears(s, start).stage !== home.stage) notes.push(home.now);
+    if (homeYears(s, start).stage !== home.stage) add(home.now, "阿禾");
   }
   if (s.adventure.step === "done" && !wenStory(s).lost) {
     for (const [year, realm, note] of lives.wen.steps)
-      if (realm === 2 && crossed(year * 12)) notes.push("后山药庐 · " + note);
-    if (crossed(lives.wen.end)) notes.push("药庐报丧。温蘅寿终，享年五百。");
+      if (realm === 2 && crossed(year * 12)) add("后山药庐 · " + note, "温蘅");
+    if (crossed(lives.wen.end)) add("药庐报丧。温蘅寿终，享年五百。", "温蘅");
   }
   if (s.outerSea.met) {
     for (const [name, life] of [
@@ -44,7 +49,7 @@ export function retreatYears(s: State, months: number) {
           (realm === 3 || (life === lives.ye && year === chairYear)) &&
           crossed(year * 12)
         )
-          notes.push(name + " · " + record);
+          add(name + " · " + record, name);
     }
   }
   const bed = shrineBed(s);
@@ -53,7 +58,7 @@ export function retreatYears(s: State, months: number) {
     s.adventure.step === "done" &&
     shrineBed(s, start)?.era !== bed.era
   )
-    notes.push("山祠药圃 · " + bed.text);
+    add("山祠药圃 · " + bed.text);
   if (
     s.foundationJourney.growth.routes.estate.processed ||
     s.foundationJourney.sides.estate.step
@@ -61,7 +66,7 @@ export function retreatYears(s: State, months: number) {
     const past = estateGeneration(s, start);
     const now = estateGeneration(s);
     if (past && now && past.stage !== now.stage)
-      notes.push("药庄 · " + now.text);
+      add("药庄 · " + now.text, "许芦");
   }
   if (
     s.social.gender === "male" &&
@@ -76,17 +81,17 @@ export function retreatYears(s: State, months: number) {
       crossed(s.month + friend.lifespan - friend.age) &&
       !["missing", "shelter"].includes(s.foundationJourney.whereabouts)
     )
-      notes.push(
-        "苏婉宁的旧图还在。翻到最近的一页，落款已是许多年前，往后再无确讯。",
+      add(
+        "苏婉宁的旧图还在。翻到最近的一页，落款已是许多年前，往后再无确讯。", "苏婉宁",
       );
   }
   if (crossed(firstRosterEnds) && s.adventure.step === "done")
-    notes.push("听松山换了值册。药庐接手的人把温蘅的旧针样夹进新方簿。");
+    add("听松山换了值册。药庐接手的人把温蘅的旧针样夹进新方簿。", "温蘅");
   if (
     crossed(teachingHandover) &&
     s.goldenStory.teachingSources.includes("seat")
   )
-    notes.push("会谷换了讲席。沈观微的讲录还在，课上已有传讲人接问。");
+    add("会谷换了讲席。沈观微的讲录还在，课上已有传讲人接问。", "沈观微");
   const j = s.nascentJourney,
     p = j.people;
   if (
@@ -94,23 +99,23 @@ export function retreatYears(s: State, months: number) {
     luPresent(s) &&
     crossed(luPostDeadline(p.postDeliveredAt) + 1)
   )
-    notes.push("古渡代收席换了人。陆迟经手的那页旧簿已归档。");
+    add("古渡代收席换了人。陆迟经手的那页旧簿已归档。", "陆迟");
   if (
     (p?.que || p?.trail || j.valley.outcome === "shared") &&
     crossed(s.month + queRemaining(s))
   )
-    notes.push("阙行舟寿尽。药谷石阶上，再没添过他的脚印。");
+    add("阙行舟寿尽。药谷石阶上，再没添过他的脚印。", "阙行舟");
   const gate = j.gate;
   if (gate.witness && gate.witnessAt !== undefined) {
     const due = watchDeadline(j);
     if (crossed(due + 1))
-      notes.push(
+      add(
         gate.watchPaidAt === undefined
           ? "旧闸的轮值簿换了新册。原先约好的那一关，已无人接应。"
           : "旧闸换了新册。守闸人的徒孙摊开旧约，把你的名字抄在第一页。叩门时仍可请他接应。",
       );
     else if (j.confluence && crossed(gate.witnessAt + 150 * 12 + 1))
-      notes.push(
+      add(
         gate.watchPaidAt === undefined
           ? "旧闸第一班人卸了差。接应还剩最后一班，立碑前仍可去闸边续守。"
           : "旧闸第一班人卸了差。新来的守闸人照着旧簿，在你名字旁又添了一道朱印。",

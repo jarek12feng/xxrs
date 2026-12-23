@@ -30,6 +30,10 @@ it.each(["roots", "supplies"] as const)("山祠%s沿年月更换旧物，查看�
     expect(host.querySelector(".narrative-inspector")?.textContent).toContain(shrineSeasons(game.value));
     expect(shrineSeasons(game.value)).toContain(choice === "roots" ? "石缝" : "四株");
     expect(shrineSeasons(game.value)).not.toContain("白发药工");
+    const inspect = [...host.querySelectorAll("button")].find(b => b.textContent?.includes(choice === "roots" ? "叶背" : "篱脚"));
+    inspect!.click();
+    await nextTick();
+    expect(host.textContent).toContain(choice === "roots" ? "一线银白" : "第一道篱绳");
     expect(JSON.stringify(game.value)).toBe(before);
     game.value = JSON.parse(before);
     await nextTick();

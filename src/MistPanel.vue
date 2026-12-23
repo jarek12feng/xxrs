@@ -41,6 +41,7 @@ const emit = defineEmits<{ act: [intent: Intent]; cultivate: []; familyTrail: []
 const panel = ref<HTMLElement>();
 const archive=computed(()=>!luPresent(props.game)||yuArchive(props.game));
 const m = computed(() => props.game.adventure.mist);
+const bedInspected = ref(false);
 const bed = computed(() => m.value.stage === "shrine" ? shrineBed(props.game) : null);
 const rootPractice = computed(() => mistRootPractice(props.game));
 const familyTrailNote = computed(() => {
@@ -324,6 +325,7 @@ const mistWorld = ref<InstanceType<typeof MistWorld>>();
 function selectHotspot(id: string) {
   if(locked.value)return;
   if (id === "old-bed") {
+    bedInspected.value = false;
     active.value = id;
     mistWorld.value?.approach({x:52,y:87}, undefined, 64);
     return;
@@ -431,7 +433,12 @@ function invoke(action: MistAction) {
       <template v-if="!readingRecord && !examiningTrace && !openingInspection && m.stage !== 'letter'" #status><span>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} · 伤势 {{ game.injury }}</span></template>
 
       <template v-if="bed" #prop-old-bed><ShrineBed :bed="bed" /></template>
-      <p v-if="active === 'old-bed' && bed">{{ bed.text }}</p>
+      <template v-if="active === 'old-bed' && bed">
+        <p>{{ bed.text }}</p>
+        <button v-if="!bedInspected" @click="bedInspected = true">{{bed.choice === 'roots' ? "翻看墙脚的叶背" : "沿着药圃查看篱脚"}}</button>
+        <p v-else-if="bed.choice === 'roots'">你托起最低的一片叶子。叶背一线银白，顺着叶脉一直走到梗上。{{bed.era ? "墙脚插着半截运苗签，墨迹还辨得出「晴川」二字。" : "露水沿着银线，滴进了墙根的土里。"}}</p>
+        <p v-else>{{bed.era < 2 ? "脚下的泥夯得很实。一道细绳贴地拦着，连野兔都钻不过去。" : "桩脚埋得很深。你拨开湿泥，里头还压着第一道篱绳。"}}</p>
+      </template>
       <MistRecordReading v-if="readingRecord" :mist="m" :old-cut="game.qiJourney.traces?.includes('mortar')" />
       <div v-if="m.revisited && ['shrine','home'].includes(m.stage) && ['object','road'].includes(active)" class="family-trail-turn">
         <p>{{ familyTrailNote }}</p>

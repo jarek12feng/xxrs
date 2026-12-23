@@ -111,7 +111,7 @@ export function validNascentJourney(value: unknown, world?: State): value is Nas
   const b = j.boat, f = j.furnace, p = j.pass, t = j.travel;
   if (Object.hasOwn(j, "confluence") && (j.confluence !== true || !(j.growth?.cultivation >= 1200) || !j.voyage?.returned)) return false;
   if (!validStar(j) || !journeyPlaces.includes(j.location) || typeof j.note !== "string" ||
-      !validNascentGrowth(j.growth) || !b || !f || !p || !validVoyageFacts(j,world?.month) || !validGateFacts(j) || !validWorksFacts(j) || !validFullWorks(j) || !validPilgrimage(j) || !validEnding(j,world) ||
+      !validNascentGrowth(j.growth) || !b || !f || !p || !validVoyageFacts(j,world?.month) || !validGateFacts(j,world) || !validWorksFacts(j) || !validFullWorks(j) || !validPilgrimage(j) || !validEnding(j,world) ||
       (j.growth.cultivation >= 1800 && (!j.works.complete || !j.gate.solved)) ||
       [b.landed, b.inscription, b.blade, b.lifted, b.letter, b.tree, f.fixed, f.reading, f.turned,
         f.dispersed, f.bridgeBroken, f.recalled, p.sheltered, p.cleared].some(x => typeof x !== "boolean") ||

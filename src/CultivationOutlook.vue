@@ -300,6 +300,7 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
       <template v-else-if="game.realm === 2 && outlook.current >= 1200">丹元已积满，可回古渡静室核对备劫准备、安顿旧约，再叩元婴关。</template>
       <template v-else>可继续积累或寻找机缘。</template>
     </p>
+    <p v-if="nascentGate === 'prepareUnity' && lessonAt(game)">合脉后便错过传艺。{{lessonAt(game)?.clue}}</p>
     <button v-if="nascentGate"
       :disabled="busy || !!nascentJourneyQuote(game, nascentGate).error" @click="emit('act', {type:'nascentJourney', action:{kind:nascentGate}})">
       {{ nascentGate === 'prepareUnity' ? "依小试定法 · 进入归一准备" : nascentGate === 'advanceLate' ? "合域收功 · 晋入元婴后期" : "合念收功 · 晋入元婴中期" }}
