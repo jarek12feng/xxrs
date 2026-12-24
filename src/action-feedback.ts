@@ -1,3 +1,4 @@
+import { sites as hiddenSites } from "./progression/hidden-site-content";
 import { gifts } from "./golden-reunion/gifts";
 import { activityName } from "./realm-work";
 import { trainingProgress } from "./qi-journey/progress-feedback";
@@ -302,6 +303,15 @@ function baseActionReceipt(
     effective.type === "advance"
       ? `${activityName(before.realm,effective.activity,queueActions[effective.activity])}完成`
       : "行动已完成";
+  if (effective.type === "seekSite" && !dead) {
+    const site = hiddenSites[effective.site];
+    const result = after.discoveries?.[effective.site];
+    const outcome = result === "attuned" ? "雷纹入火种 · 离照寻蜕可走近路"
+      : result === "keep" ? "留下" + site.gift
+      : result === "drink" ? "炼化" + site.gift
+      : after.pending || after.social.scene ? "行功中断" : "误入虚境";
+    title = site.name + " · " + outcome;
+  }
   if (effective.type === "echoPractice") title = "两岸传音";
   if(effective.type==="resonate") title=effective.person+" · 传影授招";
   if (effective.type === "tideLetter") title = after.tideLetters?.[effective.stage] ? "水路回音" : "途中暂歇";

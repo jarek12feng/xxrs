@@ -51,6 +51,13 @@ const props = withDefaults(
   }>(),
   { busy: false, retreatDisabled: false, retreatLabel: "沿原路撤退" },
 );
+function responseText(option:CombatOption){
+ if(option.category==="art")return;
+ const name=option.forecast?.opportunity??option.forecast?.exchange?.opportunity;
+ if(name==="破围剑")return "破围剑 · 不胜露隙";
+ if(name==="还生根")return option.forecast?.herbs?"还生根 · 自疗耗草 1":"还生根 · 只护自身";
+ if(name==="移星诀")return "移星诀 · 牵劲反送";
+}
 const referenceGroup = useId();
 const panel = ref<"basic" | "arts" | "chain">("basic");
 const arts = computed(() => props.options.filter(o => o.category === "art" && !isChainArt(o.id)));
@@ -206,6 +213,7 @@ function retreat() {
         <strong>{{ option.label }}</strong
         ><small v-if="panel === 'chain' && option.detail">{{ option.detail }}<template v-if="option.nextTell"> · 下合 {{ option.nextTell }}</template></small>
         <small v-else-if="(option.forecast?.counter ?? option.forecast?.exchange?.counter)?.startsWith('旧招被识破')" class="lethal-warning">旧招被识破 · 换式</small>
+        <small v-else-if="responseText(option)" class="brief">{{responseText(option)}}</small>
         <small v-else-if="option.nextTell && !option.disabled" class="brief">下合 · {{ option.nextTell }}<template v-if="option.forecast?.herbs"> · 耗草 {{ option.forecast.herbs }}</template></small>
         <small v-else-if="option.brief && !option.disabled" class="brief">{{ option.brief }}</small>
         <small v-else-if="autoBattle && option.forecast && !option.disabled && option.category === 'art'" class="brief">

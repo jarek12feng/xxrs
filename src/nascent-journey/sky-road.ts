@@ -1,3 +1,4 @@
+import { skyTrial } from "./sky-trial";
 import { challenger, weave } from "./sky-weave";
 import type { State } from "../world";
 import type { NascentJourney } from "./state";
@@ -224,12 +225,13 @@ export function resolveSky(
   trace: number[],
   hidden = false,
   contest?: number,
+  trial=false,
 ) {
   const j = s.nascentJourney,
     a = secrets[k],
     g = j.growth;
   const miss = a.path.findIndex((v, i) => v !== trace[i]);
-  const w = hidden ? weave(s, k, trace) : undefined;
+  const w = trial ? skyTrial(s,k,trace) : hidden ? weave(s, k, trace) : undefined;
   if (w && !w.solved) return w.verb + "未成，灵光散尽。" + w.clue;
   const rival = w && k === "lastStep" ? challenger(s) : undefined;
   if (rival && contest !== rival.win)
@@ -242,7 +244,7 @@ export function resolveSky(
   g.cultivation += gain;
   if (g.cultivation === nascentCap(g.cultivation)) g.remainder = 0;
   return [
-    rival?.reply ?? a.discovery,
+    rival?.reply ?? (trial && k==="headwater" ? "七滴水映出七座山。山影合拢，一滴源水沉入人界阵眼。" : a.discovery),
     w &&
       "得" +
         w.prize +

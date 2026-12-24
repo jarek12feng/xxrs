@@ -1,16 +1,39 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { siteTrial } from "./site-trial";
 import { hiddenSite, type SeekCommand } from "./hidden-sites";
 import type { State } from "../world";
 const props = defineProps<{ game: State; busy: boolean; inline?: boolean }>();
 const emit = defineEmits<{ act: [c: Omit<SeekCommand, "id">] }>();
 const dialog = ref<HTMLDialogElement>();
+const opened = ref(false);
 const points = ref<number[]>([]);
 const q = computed(() => hiddenSite(props.game));
 const seen = ref<number>();
+const trial = ref<number[]>([]);
+const deep = ref(false);
+const task = computed(
+  () => q.value && siteTrial(props.game, q.value.key, trial.value),
+);
+const months = computed(() =>
+  q.value ? q.value.months + (deep.value ? (task.value?.months ?? 0) : 0) : 0,
+);
+const canTake = computed(
+  () =>
+    q.value?.valid(points.value) &&
+    (!deep.value || task.value?.solved) &&
+    props.game.limit - props.game.age > months.value,
+);
+function changeMode() {
+  deep.value = !deep.value;
+  trial.value = [];
+}
 function show() {
+  trial.value = [];
+  deep.value = false;
   points.value = [];
   seen.value = undefined;
+  opened.value = true;
   dialog.value?.showModal();
 }
 function pick(i: number) {
@@ -24,12 +47,13 @@ function pick(i: number) {
 }
 function take(route: SeekCommand["route"]) {
   const a = q.value;
-  if (!a || !a.valid(points.value) || props.busy) return;
+  if (!a || !canTake.value || props.busy) return;
   dialog.value?.close();
   emit("act", {
     type: "seekSite",
     site: a.key,
     points: [...points.value],
+    ...(deep.value ? { trial: [...trial.value] } : {}),
     route,
   });
 }
@@ -44,8 +68,10 @@ function take(route: SeekCommand["route"]) {
   >
     探幽 · {{ q.name
     }}<template v-if="inline"
-      >　{{ q.months }} 月 · {{ game.realm === 2 ? "丹元" : "修为" }}最高 +{{
-        q.gain("drink")
+      >　{{ q.months
+      }}{{ q.challenge ? "–" + (q.months + q.challenge.months) : "" }} 月 ·
+      {{ game.realm === 2 ? "丹元" : "修为" }}最高 +{{
+        q.gain("drink", !!q.challenge)
       }}　›</template
     >
   </button>
@@ -54,32 +80,84 @@ function take(route: SeekCommand["route"]) {
       ref="dialog"
       class="hidden-site"
       aria-label="秘境探幽"
+      @close="opened = false"
       @click.stop
       @keydown.stop
     >
       <section
-        v-if="q"
+        v-if="q && opened"
         :style="{ backgroundImage: 'url(/art/' + q.art + '.webp)' }"
       >
+        <img
+          v-if="q.key === 'furnace' && !deep"
+          class="furnace"
+          src="/art/golden-core/herbal-furnace-v1.webp"
+          alt="冷炉"
+        />
         <header>
-          <button style="float: right" @click="dialog?.close()">
-            收念 · 不耗时</button
+          <button @click="dialog?.close()">收念 · 不耗时</button
           ><b>{{ q.name }}　·　{{ q.technique[0] }}</b>
-          <p>{{ q.clue }}</p>
+          <p>{{ deep && task ? task.clue : q.clue }}</p>
+          <button
+            v-if="task && !deep"
+            class="deeper"
+            :disabled="!q.solved(points)"
+            @click="changeMode"
+          >
+            {{ task.title }} ·
+            {{ q.solved(points) ? "再探 " + task.months + " 月" : "先辨真伪" }}
+          </button>
         </header>
-        <button
-          v-for="(name, i) in q.signs"
-          :key="name"
-          class="mark"
-          :style="{ left: [21, 50, 79][i] + '%', top: [48, 35, 55][i] + '%' }"
-          :aria-pressed="points.includes(i)"
-          @click="pick(i)"
-        >
-          {{ points.includes(i) ? points.indexOf(i) + 1 + " · " : ""
-          }}{{ name }}
-        </button>
+        <div v-if="deep && task" class="ritual">
+          <b>{{ task.title }}</b>
+          <div class="flow">
+            <span v-for="(v, i) in task.marks" :key="i">{{ v }}</span>
+          </div>
+          <strong>{{ task.result }}</strong>
+          <div class="moves">
+            <button
+              v-for="a in task.actions"
+              :key="a.value"
+              class="trial-move"
+              :disabled="
+                task.solved || !siteTrial(game, q.key, [...trial, a.value])
+              "
+              @click="trial.push(a.value)"
+            >
+              {{ a.label }}
+            </button>
+          </div>
+          <button @click="trial.pop()" :disabled="!trial.length">退一步</button>
+          <button @click="changeMode">退出深处 · 另择去留</button>
+        </div>
+        <template v-else>
+          <button
+            v-for="(name, i) in q.signs"
+            :key="name"
+            class="mark"
+            :style="{
+              left:
+                (q.key === 'furnace' ? [50, 26, 79] : [21, 50, 79])[i] + '%',
+              top: (q.key === 'furnace' ? [65, 46, 55] : [48, 35, 55])[i] + '%',
+            }"
+            :aria-pressed="points.includes(i)"
+            @click="pick(i)"
+          >
+            {{ points.includes(i) ? points.indexOf(i) + 1 + " · " : ""
+            }}{{ name }}
+          </button>
+        </template>
         <div class="decision">
-          <p>
+          <p v-if="deep && task">
+            {{
+              q.key === "eye"
+                ? "留下雷纹火种，日后可循纹直入离照寻蜕。"
+                : "成则兼得「" + task.prize + "」，所得不越瓶颈。"
+            }}{{
+              game.limit - game.age <= months ? "余寿不足，请先收手。" : ""
+            }}
+          </p>
+          <p v-else>
             {{
               seen === undefined
                 ? "以神识探查三处。再点同处可撤回。"
@@ -88,25 +166,36 @@ function take(route: SeekCommand["route"]) {
           </p>
           <div class="actions">
             <div>
-              <b>{{ q.technique[1] }}</b>
+              <b>{{
+                deep
+                  ? task?.solved
+                    ? "已成 · 择一收功"
+                    : "尚未走通，可随时收手"
+                  : q.technique[1]
+              }}</b>
               <small
                 >{{ q.previous ? q.previous + "引路 · " : ""
-                }}{{ q.focus ? "定神珠护持 · " : "" }}走通 {{ q.months }} 月 ·
-                误入 1 月</small
+                }}{{ q.focus ? "定神珠护持 · " : "" }}走通 {{ months }} 月{{
+                  deep ? "" : " · 误入 1 月"
+                }}</small
               >
             </div>
-            <button :disabled="busy || !q.valid(points)" @click="take('keep')">
+            <button :disabled="busy || !canTake" @click="take('keep')">
               留下{{ q.gift }} · {{ game.realm === 2 ? "丹元" : "修为" }} +{{
-                q.gain("keep")
+                q.gain("keep", deep)
               }}<small
                 >{{ q.benefit }} ·
                 {{ q.key === "husk" ? "神游省一月" : "探幽省时" }}</small
               >
             </button>
-            <button :disabled="busy || !q.valid(points)" @click="take('drink')">
+            <button :disabled="busy || !canTake" @click="take('drink')">
               当场炼化 · {{ game.realm === 2 ? "丹元" : "修为" }} +{{
-                q.gain("drink")
-              }}<small>不留引路之物</small>
+                q.gain("drink", deep)
+              }}<small>{{
+                q.gain("keep", deep) === q.gain("drink", deep)
+                  ? "已及瓶颈 · 炼化无额外进益"
+                  : "不留引路之物"
+              }}</small>
             </button>
           </div>
         </div>
@@ -169,8 +258,35 @@ header,
   background: linear-gradient(#071c1efd, #081e20bd, transparent);
   text-shadow: 1px 2px 4px black;
 }
+.furnace {
+  position: absolute;
+  left: 50%;
+  bottom: 31%;
+  transform: translateX(-50%);
+  height: 27%;
+  filter: drop-shadow(0 8px 8px #0009);
+}
+.hidden-site header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.35em 1.2em;
+}
+header button,
 header b {
-  font-size: 1.32em;
+  white-space: nowrap;
+}
+header p {
+  grid-row: 2;
+  grid-column: 1/-1;
+  margin: 0;
+  line-height: 1.5;
+}
+header .deeper {
+  justify-self: end;
+}
+header b {
+  font-size: 1.2em;
 }
 p {
   margin: 0.6em 0;
@@ -210,5 +326,46 @@ small {
 button:disabled {
   opacity: 0.68;
   cursor: default;
+}
+.hidden-site .deeper {
+  color: #aaf2df;
+  padding: 0.4em 0.9em;
+}
+.ritual {
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #0b2224f5;
+  border: 1px solid #d9b075;
+  width: min(80%, 37em);
+  padding: 1em;
+  text-align: center;
+}
+.ritual b,
+.ritual strong {
+  display: block;
+  color: #ffe7ab;
+}
+.flow,
+.moves {
+  display: flex;
+  justify-content: center;
+  gap: 0.6em;
+  margin: 0.75em auto;
+}
+.flow span {
+  padding: 0.4em 0.8em;
+  background: #244648;
+  border-radius: 0.3em;
+  color: #e1faff;
+}
+.ritual .trial-move {
+  background: #315445;
+}
+.ritual > button {
+  margin: 0 0.4em;
+  color: #c4dcd1;
+  border-color: #78938e;
 }
 </style>

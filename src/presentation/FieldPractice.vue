@@ -304,7 +304,7 @@ const prepare = computed(() => {
           <small>筹资、工程、准备与破关另计。另得机缘可提前。</small>
         </div>
         <p v-else :class="{ warn: ledger.danger }">
-          返程余寿 {{ time(ledger.remaining) }}，按眼下速度修到圆满约需
+          返程余寿 {{ time(ledger.remaining) }}，若只清修，到圆满约需
           {{ time(ledger.ordinary) }}。{{
             ledger.danger
               ? (ledger.ordinary >= ledger.remaining
@@ -315,7 +315,7 @@ const prepare = computed(() => {
                 "，每月耗" +
                 formatStones(ledger.array.cost) +
                 "灵石，筹资另计。"
-              : "未计历练与破关。"
+              : "另寻秘境可提早，破关另计。"
           }}
         </p>
         <p v-if="ledger.clash" class="warn">{{ ledger.clash }}</p>

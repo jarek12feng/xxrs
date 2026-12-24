@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import type { State } from "../world";
 import { nascentJourneyQuote, type NascentJourneyAction } from "./rules";
+import { skyTrial } from "./sky-trial";
 import { challenger, weave } from "./sky-weave";
 import { nextSky, secretAt, skyGain, skyMaterial } from "./sky-road";
 
@@ -29,8 +30,23 @@ const rival = computed(() =>
     ? challenger(props.game)
     : undefined,
 );
+const trial = computed(
+  () =>
+    site.value &&
+    skyTrial(props.game, site.value, hidden.value ? trace.value : []),
+);
+function unavailable(i: number) {
+  return !!(
+    hidden.value &&
+    trial.value &&
+    site.value &&
+    (trial.value.solved ||
+      !skyTrial(props.game, site.value, [...trace.value, i]))
+  );
+}
 const world = computed(
-  () => site.value && weave(props.game, site.value, trace.value),
+  () =>
+    trial.value ?? (site.value && weave(props.game, site.value, trace.value)),
 );
 const months = computed(
   () => site.value && nascentJourneyQuote(props.game, site.value).months,
@@ -60,6 +76,10 @@ function show() {
 defineExpose({ show });
 function mark(i: number) {
   contest.value = undefined;
+  if (hidden.value && trial.value) {
+    if (!unavailable(i)) trace.value.push(i);
+    return;
+  }
   const at = trace.value.indexOf(i);
   if (at >= 0) trace.value.splice(at, hidden.value ? 1 : trace.value.length);
   else if (
@@ -89,6 +109,7 @@ function enter() {
       ...(hidden.value
         ? {
             weave: true as const,
+            ...(trial.value ? { trial: true as const } : {}),
             ...(rival.value ? { contest: contest.value } : {}),
           }
         : {}),
@@ -148,6 +169,7 @@ function enter() {
           />
         </svg>
         <i
+          v-if="!rival"
           :style="{
             left: (last?.[2] ?? 50) + '%',
             top: (last?.[3] ?? 77) + '%',
@@ -158,12 +180,14 @@ function enter() {
           :key="name"
           class="sign"
           :inert="!!rival"
+          :disabled="unavailable(i)"
           :class="{ lit: hidden && world?.lit(i) }"
           :style="{ left: x + '%', top: y + '%' }"
           :aria-pressed="trace.includes(i)"
           @click="mark(i)"
         >
-          <b
+          <b v-if="hidden && trial">{{ trial.labels[i] }}</b>
+          <b v-else
             >{{
               hidden
                 ? i + 1 + " · " + (world?.lit(i) ? "明" : "暗") + " · "
@@ -172,10 +196,10 @@ function enter() {
                   : ""
             }}{{ name }}</b
           >
-          <span>{{ reading }}</span>
+          <span>{{ hidden && trial ? trial.notes[i] : reading }}</span>
         </button>
         <div class="duel" v-if="rival">
-          <b>人界尽头 · 争渡</b>
+          <b>人界尽头 · 最后一合</b>
           <p>{{ rival.tell }}</p>
           <button
             v-for="(answer, i) in rival.answers"
@@ -185,12 +209,16 @@ function enter() {
           >
             {{ answer }}
           </button>
-          <p>失手耗去本次年月，仍可再来。也可收手，循原路过门。</p>
+          <p>失手耗去本次年月，可再来。也可收手，循原路过门。</p>
         </div>
         <div class="seal">
           <div>
             <b v-if="hidden">{{
-              ready ? "阵纹已合 · 可得" + world?.prize : world?.hint
+              rival
+                ? "胜过青衣人可得归乡锚"
+                : ready
+                  ? "已成 · 可得" + world?.prize
+                  : world?.hint
             }}</b>
             <b v-else>{{
               steps.map((s) => s[0]).join(" → ") ||
@@ -394,11 +422,11 @@ span {
 .duel button {
   margin-right: 0.5em;
 }
-.duel button[aria-pressed="true"] {
+.sky-road .duel button[aria-pressed="true"]:enabled {
   background: #f4d79c;
   color: #102524;
 }
 .sign[inert] {
-  opacity: 0.22;
+  visibility: hidden;
 }
 </style>

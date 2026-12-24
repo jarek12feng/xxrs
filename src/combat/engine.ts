@@ -1,3 +1,4 @@
+import {crossStep} from "./cross-step";
 import { readable } from "./turning-point";
 import { enemyCounter, type Counterplay } from "./counterplay";
 import { ascendantReaction } from "./ascendant";
@@ -204,7 +205,15 @@ export function previewAction({
   const staggered = d.enemy <= damage && !retaliateOnDefeat &&
     ((counterplay?.realm ?? 3) < 2 || d.enemy * 4 <= e.hp);
   let counter: string | undefined;
-  if (counterplay && !staggered && !interrupted && !activeArt?.interruptsCounter) {
+  const cross = counterplay?.canIntercept && !counterplay.message && !activeArt && !interrupted
+    ? crossStep(d.rhythm,move,profile.mainActive?profile.main:null,counterplay.foe,correct,damage,Math.max(0,incoming),d.hp,power.hp,counterplay.realm===0) : undefined;
+  if (cross) {
+    damage=cross.damage;
+    incoming=cross.incoming;
+    note+=cross.text;
+    if(cross.trap)counter="旧招被识破 · "+cross.name;
+  }
+  if (!cross && counterplay && !staggered && !interrupted && !activeArt?.interruptsCounter) {
     const reply = enemyCounter(counterplay,d.turn,effect,move,correct,damage,incoming,profile.mainActive ? profile.main : null);
     if (reply) {
       counter = reply.warning;
@@ -215,7 +224,7 @@ export function previewAction({
   }
   // A patterned foe can cover a missed basic even on the supposed finishing
   // blow. A correct response, an interrupt or a technique still finishes.
-  if(counterplay?.readIntent && !correct && !activeArt && !interrupted && d.turn>=1 &&
+  if(!cross && counterplay?.readIntent && !correct && !activeArt && !interrupted && d.turn>=1 &&
     readable(d,move,counterplay.realm) && counterplay.foe!=="spar" && counterplay.foe!=="mentor" && !counterplay.message){
     const repeated=effect===move;
     const warning=counterplay.foe==="array"?"阵眼移位":counterplay.foe==="beast"?"伏身反扑":counterplay.foe==="tide"?"回浪卸势":"看破来路";
@@ -234,12 +243,13 @@ export function previewAction({
     d.enemy <= damage && !retaliateOnDefeat
       ? 0
       : Math.max(rules === "prepared" ? 0 : 1, incoming);
+  if (cross?.block)incoming=0;
   if (interrupted) {
     incoming = 0;
     note += interrupted;
   }
   const remaining = d.hp - incoming;
-  const healing = activeArt
+  const healing = cross?.healing && profile.herbs>=bonuses.spring.herbs && remaining>0 && d.enemy>damage ? cross.healing : activeArt
     ? (remaining > 0 && d.enemy > damage ? Math.max(0, Math.min(activeArt.healing, power.hp - remaining)) : 0)
     :
     (rules === "prepared" || profile.mainActive) &&
@@ -262,6 +272,7 @@ export function previewAction({
     ...(imprint && correct ? { imprintName: imprint.name } : {}),
     ...(channel ? {spirit:channel.pool}:{}),
     ...(counter ? { counter } : {}),
+    ...(cross && !cross.trap ? {opportunity:cross.name} : {}),
     ...(activeArt?.opportunity ? { opportunity: activeArt.opportunity } : {}),
     correct,
     damage: Math.max(1, Math.round(damage * unit)),

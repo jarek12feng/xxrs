@@ -102,11 +102,16 @@ function dates(p: Practice, path: (typeof paths)[Stage]) {
         : p.prepared + (p.form === "spring" ? path.ripen : 0),
   };
 }
+// The fire seed can only be attuned before the late-stage Li Zhao journey.
+function practicePath(s:State,key:Stage){
+  if(key!=="golden"||s.discoveries?.eye!=="attuned")return paths[key];
+  return {...paths.golden,cost:96,journey:"借玄海火种照出雷纹，直入离照寻蜕"};
+}
 export function currentPractice(s: State, hire = false) {
   const key = stages[s.realm]!;
   const p = s.fieldPractice?.[key];
   if (!p) return;
-  const path = key==="golden" ? {...paths.golden, prize:thunderShellBenefit(s)} : paths[key];
+  const path = key==="golden" ? {...practicePath(s,key), prize:thunderShellBenefit(s)} : paths[key];
   const { ready, deadline } = dates(p, path);
   const months = required[p.form] - p.progress;
   const room = practiceRoom(s);
@@ -394,7 +399,7 @@ export function validFieldPractice(s: State, version: number) {
     )
       return false;
     if (p.prepared !== undefined && !month(p.prepared)) return false;
-    const path = paths[key],
+    const path = practicePath(s,key),
       { ready, deadline } = dates(p, path);
     if (
       !Number.isSafeInteger(p.progress) ||

@@ -89,6 +89,13 @@ export type TacticalContext = Omit<ActionContext, "profile"> & {
   useHerbs?: boolean;
   pressure?: ActionContext["profile"]["pressure"];
 };
+export function canCrossStep(s:State) {
+ if(s.version<145||s.rift?.phase==="active")return false;
+ if(s.realm===0)return s.qi>=120&&!!(s.qiJourney?.duel||s.qiJourney?.narrative?.duel);
+ if(s.realm===1)return !!s.foundationJourney?.duel;
+ const q=s.discoveries;
+ return s.realm===2 && !!(q?.tide||q?.eye||q?.shadow||q?.husk);
+}
 export function tacticalPreview(s: State, context: TacticalContext) {
   const { encounter: e, battle: d, move } = context;
   const correct = correctResponse(e, d.turn, move);
@@ -105,7 +112,7 @@ export function tacticalPreview(s: State, context: TacticalContext) {
     adjustments: gift || mark || seal ? [...(context.adjustments ?? []), ...(gift?[gift]:[]), ...(seal ? [seal] : []), ...(mark ? [mark] : [])] : context.adjustments,
     counterplay: (!d.combatScale && !context.counterplay?.fixedUnits) || (e.realm !== undefined && e.realm < s.realm) ||
       (d.enemyScale !== undefined && d.combatScale !== undefined && d.enemyScale < d.combatScale)
-      ? undefined : context.counterplay && usesTurningPoints(s) && (s.realm>0 || s.qi>=120) ? {...context.counterplay,readIntent:true} : context.counterplay,
+      ? undefined : context.counterplay && usesTurningPoints(s) && (s.realm>0 || s.qi>=120) ? {...context.counterplay,readIntent:true,canIntercept:canCrossStep(s)} : context.counterplay,
     units: { player: context.battle.combatScale ?? 1, enemy: context.battle.enemyScale ?? 1 },
     profile: {
       // Realm battles use explicit units. Fixed-unit replays (including the gate)
@@ -211,7 +218,7 @@ export function usesTurningPoints(s: State) {
 }
 
 export function validRhythms(s:State,version:number){
- return [s.expedition?.duel,s.qiJourney?.duel,s.qiJourney?.narrative?.duel,s.foundationJourney?.duel].every(b=>{
+ return [s.expedition?.duel,s.qiJourney?.duel,s.qiJourney?.narrative?.duel,s.foundationJourney?.duel,s.outerSea?.duel,s.conclave?.duel].every(b=>{
    if(!b || !Object.hasOwn(b,"rhythm"))return true;
    const v=b.rhythm;
    return version>=145 && typeof v==="string" && /^[sgd]{1,5}$/.test(v) && v.length<=b.turn;

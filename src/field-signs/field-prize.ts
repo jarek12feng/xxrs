@@ -35,7 +35,8 @@ export function atStake(s: State) {
 }
 export function fieldObjective(s: State) {
   const id = atStake(s);
-  if (id) return prizes[id][0] + " · 首合取胜或看破末招可保全";
+  const turn=s.realm?s.foundationJourney.duel?.turn:s.qiJourney.duel?.turn;
+  if(id)return prizes[id][0]+(turn?" · 取胜时须看破末招方能保全":" · 首合取胜或看破末招可保全");
 }
 export function settleFieldPrize(
   before: State,

@@ -12,7 +12,8 @@ import { advanceMonths } from "../timeline";
 import { dueDeadlines } from "../timeline";
 import { seaSchedule } from "./calendar";
 import { ruinsPreparationError, type SeaDuel } from "./state";
-import { executeBattleAction } from "../combat";
+import {canCrossStep} from "../combat/game";
+import { recordRhythm, executeBattleAction } from "../combat";
 import {
   passageKey,
   passageError,
@@ -435,6 +436,7 @@ export function runSea(
     Object.assign(d, turn.battle);
     s.herbs = turn.remainingHerbs;
     d.effect = a.move;
+    if(canCrossStep(s))recordRhythm(d,a.move,a.art);
     record(
       `${contact}削去气势 ${p.damage}，承受 ${p.incoming}${p.herbs ? `，耗灵草 ${p.herbs}` : ""}${p.healing ? `，回气 ${p.healing}` : ""}。${p.note}`,
     );

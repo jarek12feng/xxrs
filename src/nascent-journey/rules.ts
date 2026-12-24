@@ -11,6 +11,7 @@ import type { CombatArt } from "../combat";
 import { warArtContext } from "./war/bout";
 import {warSites,isWar,isWarTurn,warTurns,type WarMove} from "./war/record";
 import {resolveWar,warError} from "./war/rules";
+import { skyTrial } from "./sky-trial";
 import {skySaving,validWeave} from "./sky-weave";
 import {isSkySite,resolveSky,secretAt,skyError,skyLocations,validTrace,type SkySite} from "./sky-road";
 import {isStar,starSites,starCommandError,starError,resolveStar,type StarAction,type StarKind} from "./star-recovery";
@@ -57,7 +58,7 @@ export type NascentJourneyMove = SkySite | LessonMove | "endowWatch" | WitnessMo
   | "flyFurnace" | "fixFoot" | "readVein" | "turnSea" | "turnMountain" | "steadyMind"
   | "claimBlade" | "shareFlame" | "traceRune" | "recall" | "returnFerry" | "returnHome"
   | "advanceMiddle" | "visitPass" | "shelterCart" | "partWind" | "continueTravel";
-export type NascentJourneyAction = {kind:NascentJourneyMove; trace?:number[]; weave?:true; contest?:number; art?:CombatArt} & Omit<StarAction,"kind">;
+export type NascentJourneyAction = {kind:NascentJourneyMove; trace?:number[]; weave?:true; trial?:true; contest?:number; art?:CombatArt} & Omit<StarAction,"kind">;
 export const boatLetter = "封上写着药乡旧梨园。潮湿的纸只剩一句：「我走那年种下的梨树，今年还有人摘么？」";
 const travelTargets: Partial<Record<NascentJourneyMove, JourneyPlace>> = {
   visitSwordyard:"swordyard", visitEstate:"estate", visitGate:"gate", flyValley:"valley", flySteles:"steles", followBoat:"trialBank",
@@ -333,7 +334,9 @@ export function runNascentJourney(input: State, a: NascentJourneyAction, id: str
   if(a.weave===true && a.kind==="lastStep"){
     if(!Number.isInteger(a.contest)||a.contest!<0||a.contest!>2)return input;
   } else if(a.contest!==undefined)return input;
-  if(a.weave!==undefined){
+  if(a.trial!==undefined){
+    if(a.trial!==true||a.weave!==true||!isSkySite(a.kind)||!a.trace||!skyTrial(input,a.kind,a.trace)?.solved)return input;
+  } else if(a.weave!==undefined){
     if(a.weave!==true || !isSkySite(a.kind) || !validWeave(input,a.kind,a.trace))return input;
   } else if (isSkySite(a.kind) ? !validTrace(a.kind,a.trace) : a.trace!==undefined) return input;
   if (a.art !== undefined) {
@@ -366,7 +369,7 @@ export function runNascentJourney(input: State, a: NascentJourneyAction, id: str
     j.note = j.travel ? `途中暂歇，已走${j.travel.total - j.travel.remaining}月。处理眼前之事后，余程${j.travel.remaining}月。` :
       (isWorksMove(a.kind) || isFullWorksMove(a.kind)) ? `工程暂歇，已结算${elapsed.elapsed}月。回应眼前之事后可接着做。` : "调息暂止，先回应眼前之事。";
   } else {
-    j.note = to ? arrive(j, to) + arrivalSign(s) : isSkySite(a.kind) ? resolveSky(s,a.kind,a.trace!,a.weave,a.contest) : isStar(a.kind) ? resolveStar(s,a as StarAction) : resolve(s, a.kind, a.art);
+    j.note = to ? arrive(j, to) + arrivalSign(s) : isSkySite(a.kind) ? resolveSky(s,a.kind,a.trace!,a.weave,a.contest,a.trial) : isStar(a.kind) ? resolveStar(s,a as StarAction) : resolve(s, a.kind, a.art);
     if (!to && !isWar(a.kind)) j.note += newTrail(input,s);
   }
   s.log.unshift({ month: s.month, kind: "major", text: j.note });

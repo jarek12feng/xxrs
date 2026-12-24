@@ -20,7 +20,8 @@ import { methodQuote } from "../techniques";
 import { inspectInteraction } from "../story-interactions";
 import { formatStones, settleResources } from "../economy";
 import { advanceMonths } from "../timeline";
-import { executeBattleAction } from "../combat";
+import {canCrossStep} from "../combat/game";
+import { recordRhythm, executeBattleAction } from "../combat";
 import {
   passageKey,
   passageError,
@@ -503,6 +504,7 @@ export function runConclave(
     const review = turn.outcome === "loss" ? defeatReview(s, a.move, p.damage, p.incoming, p.note, turn.battle.turn >= 18 && turn.battle.hp > 0) : "";
     const swordForm = a.art === "tideCut" ? tideCutForm(d.effect) : "";
     Object.assign(d, afterExchange(d, a.move, turn));
+    if(canCrossStep(s))recordRhythm(d,a.move,a.art);
     s.herbs = turn.remainingHerbs;
     record(
       `${contact}削去气势 ${p.damage}，承受 ${p.incoming}${p.herbs ? `，耗灵草 ${p.herbs}` : ""}${p.healing ? `，回气 ${p.healing}` : ""}${swordForm ? ` · 潮纹剑${swordForm}` : ""}。${p.note}`,

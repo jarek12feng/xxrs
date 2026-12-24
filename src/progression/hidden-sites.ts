@@ -3,14 +3,16 @@ import { activityInterruption, sceneOwner } from "../scene-activity";
 import { advanceMonths } from "../timeline";
 import { absorb, practiceRoom } from "./field-practice";
 
+import { siteTrial } from "./site-trial";
 import { keys, sites, type Key } from "./hidden-site-content";
 type Route = "keep" | "drink";
-export type Discoveries = Partial<Record<Key, Route>>;
+export type Discoveries = Partial<Record<Key, Route | "attuned">>;
 export type SeekCommand = {
   id: string;
   type: "seekSite";
   site: Key;
   points: number[];
+  trial?: number[];
   route: Route;
 };
 const arts = {
@@ -20,6 +22,13 @@ const arts = {
 };
 export function hiddenSite(s: State) {
   const main = s.journey.main;
+  const owner = sceneOwner(s);
+  const courtRest =
+    owner === "conclave" &&
+    s.version >= 146 &&
+    s.realm === 2 &&
+    s.conclave.location === "court" &&
+    s.conclave.stage === 1;
   if (
     s.version < 145 ||
     s.realm > 2 ||
@@ -28,7 +37,7 @@ export function hiddenSite(s: State) {
     s.ascension ||
     s.rift?.phase === "active" ||
     activityInterruption(s) ||
-    sceneOwner(s) ||
+    (owner && !courtRest) ||
     (s.realm === 1 &&
       s.foundationJourney.location !== "home" &&
       !(
@@ -47,15 +56,22 @@ export function hiddenSite(s: State) {
   const previous = keys
     .slice(0, keys.indexOf(key))
     .reverse()
-    .find((k) => s.discoveries?.[k] === "keep");
+    .find(
+      (k) => s.discoveries?.[k] === "keep" || s.discoveries?.[k] === "attuned",
+    );
   const focus = s.treasures.artifacts.includes("spiritPearl");
   const months = Math.max(
     1,
     a.months - (previous ? Math.ceil(a.months / 3) : 0) - (focus ? 2 : 0),
   );
   if (s.limit - s.age <= months) return;
-  const gain = (r: Route) =>
-    Math.min(practiceRoom(s), r === "keep" ? Math.ceil(a.gain * 0.75) : a.gain);
+  const challenge = siteTrial(s, key, []);
+  const gain = (r: Route, deep = false) =>
+    Math.min(
+      practiceRoom(s),
+      (r === "keep" ? Math.ceil(a.gain * 0.75) : a.gain) +
+        (deep ? (challenge?.bonus ?? 0) : 0),
+    );
   const benefit =
     main === "blade"
       ? "守后追斩增伤"
@@ -91,6 +107,7 @@ export function hiddenSite(s: State) {
     valid,
     solved,
     count,
+    challenge,
     technique: arts[main as keyof typeof arts],
   };
 }
@@ -110,7 +127,12 @@ export function runSite(
   )
     return s;
   const won = q.solved(c.points);
-  const out = advanceMonths(structuredClone(s), won ? q.months : 1, {
+  const trial =
+    c.trial !== undefined ? siteTrial(s, q.key, c.trial) : undefined;
+  if (c.trial !== undefined && (!won || !trial?.solved)) return s;
+  const duration = q.months + (trial?.months ?? 0);
+  if (s.limit - s.age <= duration) return s;
+  const out = advanceMonths(structuredClone(s), won ? duration : 1, {
     tick,
     interrupt: activityInterruption,
   });
@@ -120,12 +142,15 @@ export function runSite(
     log(n, q.name + " · 行功中断，未取机缘。");
   else if (!won) log(n, q.wrong);
   else {
-    const gain = q.gain(c.route);
+    const gain = q.gain(c.route, !!trial);
     absorb(n, gain);
-    (n.discoveries ??= {})[c.site] = c.route;
+    const attuned = trial && q.key === "eye" && c.route === "keep";
+    (n.discoveries ??= {})[c.site] = attuned ? "attuned" : c.route;
     log(
       n,
       q.reveal +
+        (trial ? trial.prize + "。" : "") +
+        (attuned ? "雷纹已入火种，离照寻蜕可循纹直达。" : "") +
         (c.route === "keep" ? "留下" + q.gift + "。" : "尽炼" + q.gift + "。") +
         (s.realm === 2 ? "丹元 +" : "修为 +") +
         gain,
@@ -163,7 +188,11 @@ export function validDiscoveries(s: State, version: number) {
   return Object.entries(d).every(
     ([k, r]) =>
       keys.includes(k as Key) &&
-      ["keep", "drink"].includes(r) &&
+      (["keep", "drink"].includes(r) ||
+        (r === "attuned" &&
+          k === "eye" &&
+          version >= 146 &&
+          s.conclave?.stage >= 1)) &&
       (sites[k as Key].realm < s.realm ||
         (sites[k as Key].realm === s.realm && level >= minimum[k as Key])),
   );

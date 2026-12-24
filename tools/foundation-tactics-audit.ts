@@ -1,3 +1,4 @@
+import {recordRhythm} from "../src/combat";
 import type { State } from "../src/core";
 import { foundationExchange } from "../src/foundation-journey/combat";
 import { challenges } from "../src/foundation-journey/content";
@@ -13,12 +14,14 @@ export function simulateMove(s: State, move: Move): State | null {
   const enemy = Math.max(0, d.enemy - p.damage);
   const hp = enemy === 0 ? d.hp : Math.max(0, d.hp - p.incoming) + p.healing;
   if (!hp) return null;
+  const duel={...d,hp,enemy,turn:d.turn+1,effect:move};
+  if(s.version>=145)recordRhythm(duel,move);
   return {
     ...s,
     herbs: s.herbs - p.herbs,
     foundationJourney: {
       ...s.foundationJourney,
-      duel: { ...d, hp, enemy, turn: d.turn + 1, effect: move },
+      duel,
     },
   };
 }
@@ -59,7 +62,7 @@ export function findCombatRoute(
     });
     for (const r of next) {
       const d = r.state.foundationJourney.duel!;
-      const key = [d.hp, d.enemy, d.effect, r.state.herbs].join(":");
+      const key = [d.hp, d.enemy, d.effect,d.rhythm, r.state.herbs].join(":");
       if (!unique.has(key)) unique.set(key, r);
       if (unique.size >= beam) break;
     }

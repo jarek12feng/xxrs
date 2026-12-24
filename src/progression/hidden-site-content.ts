@@ -77,13 +77,13 @@ export const sites = {
       s.foundationJourney.cultivation < 400,
   },
   furnace: {
-    name: "无火丹室",
-    art: "foundation-journey/inheritance-room",
+    name: "无火丹院",
+    art: "world-story/lizhao/chamber",
     realm: 1,
     gift: "离火丹纹",
     gain: 108,
     months: 8,
-    clue: "一缕未散的丹香从旧室里透出来。丹炉已冷，香气却随地火起落。",
+    clue: "一缕未散的丹香从院墙下透出来。丹炉已冷，香气却随地火起落。",
     signs: ["冷炉", "灰烬", "地火眼"],
     reads: [
       "炉中只剩一块结死的丹砂。",
@@ -136,7 +136,7 @@ export const sites = {
   },
   shadow: {
     name: "海底照婴",
-    art: "outer-sea/ruins",
+    art: "realm-cinema/chamber",
     realm: 2,
     gift: "照婴玉",
     gain: 174,
@@ -156,7 +156,7 @@ export const sites = {
   },
   husk: {
     name: "空壳遗府",
-    art: "outer-sea/inner",
+    art: "secret-pact/zhaoxuan-chamber",
     realm: 2,
     gift: "化婴真意",
     gain: 186,
@@ -184,7 +184,7 @@ export function discoveryTurn(
   move: string,
 ): import("../combat").CombatAdjustment | undefined {
   if (!turn || turn > 3 || !s.discoveries) return;
-  const k = [...keys].reverse().find((k) => s.discoveries![k] === "keep");
+  const k = [...keys].reverse().find((k) => s.discoveries![k] === "keep" || s.discoveries![k] === "attuned");
   if (!k) return;
   const gift = sites[k].gift;
   const power = [3, 5, 9, 12][s.realm]!;

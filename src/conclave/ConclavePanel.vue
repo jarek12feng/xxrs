@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HiddenSite from "../progression/HiddenSite.vue";
+import {hiddenSite} from "../progression/hidden-sites";
 import { workName } from "../realm-work";
 import BellScene from "./old-debt/BellScene.vue";
 import { bellWarning } from "./old-debt/bell-combat";
@@ -306,7 +308,7 @@ const hotspots = computed(() => {
       x: c.value.location === "court" ? 16 : 45, y: c.value.location === "court" ? 66 : 78 },
     {
       id: "chamber",
-      label: active.value ? "会谷歇脚处" : "临海静修处",
+      label: active.value ? "会谷歇脚处" : "临海静修处",status:hiddenSite(props.game)?.name,
       x: 20,
       y: 57,
     },
@@ -636,6 +638,7 @@ watch(stageKey, () => {
       </details>
     </div>
     <template v-if="safe && selected === 'chamber'">
+      <HiddenSite inline :game="game" :busy="busy" @act="emit('act',$event)" />
       <GoldenRetreatPlan v-if="c.stage === 0" :game="game" :busy="busy" goal="goldenMiddle" @act="emit('act', $event)" />
       <MeetingObjective v-else :game="game" :busy="busy" @act="emit('act', $event)" />
     </template>
