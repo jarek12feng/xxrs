@@ -127,7 +127,9 @@ export function runFoundationJourney(
     const turn = foundationTurn(s, action.move, action.art, action.order);
     if (!turn) return input;
     const p = turn.exchange;
-    const contact = foundationExchangeContact(s, action.move, p.correct, p.incoming);
+    const contact = p.counter === "旧招被识破 · 回劲反噬"
+      ? `旧劲反噬 · 伤敌 ${p.damage}，承伤 ${p.incoming}${p.healing ? "，回春 +" + p.healing : ""}。`
+      : foundationExchangeContact(s, action.move, p.correct, p.incoming);
     const reading = pursuitReading(input, action.move, action.art, turn.outcome === "win");
     const rope = rescueExchangeReading(d, action.move);
     if(d.id==="moon"&&q.moon&&"pulled" in p&&p.pulled)q.moon.pulled=true;

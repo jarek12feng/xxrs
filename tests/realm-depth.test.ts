@@ -1,3 +1,4 @@
+import { readFoundationRows } from "../tools/foundation-route-update";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import {
@@ -87,7 +88,7 @@ for (const [main, name, path, seed, talent] of [
       let s = createGame(name, path, seed, talent, "male");
       let count = 0;
       const sampled = new Set<string>();
-      for (const { intent, id } of getRows(main)) {
+      for (const { intent, id } of readFoundationRows(getRows(main))) {
         const offer = hiddenSite(s);
         if (offer && !sampled.has(offer.key)) {
           const fake = [0, 1, 2].find((i) => !offer.pair.includes(i))!;

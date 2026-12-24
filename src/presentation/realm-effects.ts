@@ -22,7 +22,9 @@ export function stormSound(image: string, incoming: Move) {
   if (incoming === "strike") return "cloud-split";
   return "storm-wyrm";
 }
+export const chimes = ["stone-gong","stone-shang","stone-jue","stone-zhi","stone-yu"] as const;
 export const realmEffects = new Set([
+  ...chimes,
   "edge-flight", "vine-return", "mirror-breath",
   "ridge-call", "spring-rill", "sky-cut", "sky-recoil", "well-guard", "well-cut", "well-fall", "well-dive", "well-wake", "first-vow", "ferry-reprise",
   "false-pivot", "years-return", "lamp-snap", "bamboo-answer", "old-thunder", "leaf-crush", "mist-lift", "linen-knot",

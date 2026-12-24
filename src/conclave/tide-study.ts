@@ -1,3 +1,5 @@
+import { roadOmen, validEchoes } from "./road-omens";
+import { settleResources } from "../economy";
 import { cloudPath } from "./cloud-paths";
 import type { State } from "../world";
 import type { CombatAdjustment, Move } from "../combat";
@@ -8,13 +10,19 @@ import { conclaveEdition } from "./calendar";
 
 type Form = "blade" | "spring" | "breath";
 type Take = "insight" | "core";
-export type TideStudy = { form: Form; lessons: Take[]; wandering?: true };
+export type TideStudy = {
+  form: Form;
+  lessons: Take[];
+  wandering?: true;
+  echoes?: number[];
+};
 export type StudyCommand = {
   type: "tideStudy";
   id: string;
   index: number;
   form: Form;
   mark: number;
+  omen?: number;
   take: Take;
 };
 export const studyForms = {
@@ -81,6 +89,7 @@ export function tideStudy(s: State) {
     );
   return {
     chapter,
+    omen: legacy || s.version < 149 ? undefined : roadOmen(s, index),
     index,
     months,
     open,
@@ -111,6 +120,12 @@ export function runStudy(
       : c.take === "core" && q.gain("core") > 0)
   )
     return s;
+  const omen = c.omen === undefined ? undefined : q.omen;
+  if (
+    c.omen !== undefined &&
+    (!omen || omen.id !== c.omen || omen.error || q.gain(c.take) <= omen.cost)
+  )
+    return s;
   const out = advanceMonths(structuredClone(s), q.months, {
     tick,
     interrupt: activityInterruption,
@@ -120,9 +135,17 @@ export function runStudy(
   if (out.remaining || activityInterruption(n))
     log(n, q.chapter.name + " · 行程中断，尚未收功。");
   else {
-    const gain = Math.min(practiceRoom(n), q.gain(c.take));
+    const gain = Math.min(practiceRoom(n), q.gain(c.take)) - (omen?.cost ?? 0);
+    if (
+      omen &&
+      (gain <= 0 || (omen.reward && settleResources(n, {}, omen.reward).error))
+    )
+      return s;
     absorb(n, gain);
+    const echoes = [...(s.tideStudy?.echoes ?? [])];
+    if (omen && !omen.reward) echoes.push(omen.id);
     n.tideStudy = {
+      ...(echoes.length ? { echoes } : {}),
       form: q.known ? s.tideStudy!.form : q.form,
       ...(q.chapter.favored ? { wandering: true as const } : {}),
       lessons: [...(s.tideStudy?.lessons ?? []), c.take],
@@ -130,6 +153,7 @@ export function runStudy(
     log(
       n,
       q.chapter.end +
+        (omen ? omen.name + " · " + omen.result + omen.benefit + "。" : "") +
         q.style[1] +
         (c.take === "insight"
           ? q.style[2] + " · 第" + (q.rank + 1) + "重。"
@@ -185,6 +209,10 @@ export function validStudy(s: State, version: number) {
     Array.isArray(t.lessons) &&
     t.lessons.length >= 1 &&
     t.lessons.length <= 3 &&
+    (!Object.hasOwn(t, "echoes") ||
+      (version >= 149 &&
+        t.wandering === true &&
+        validEchoes(t.echoes, t.lessons.length))) &&
     Array.from(t.lessons).every((k) => k === "insight" || k === "core")
   );
 }

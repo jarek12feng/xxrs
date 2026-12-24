@@ -1,3 +1,4 @@
+import { readFoundationLines } from "../tools/foundation-route-update";
 import { landedThunder } from "../src/presentation/thunder-contact";
 import { readFormalTrial } from "../tools/nascent-thunder-policy";
 import { legacyLateArrival } from "./legacy-confluence";
@@ -67,7 +68,7 @@ it.each([
     const realms = new Set<number>();
     const route = main === "spring" ? readFormalTrial(steps as Intent[], "sssdsssgdsgdgsgds")
       : main === "breath" ? readFormalTrial(steps as Intent[], "ddsgdgsgds") : steps as Intent[];
-    for (const [i, intent] of route.entries()) {
+    for (const [i, intent] of readFoundationLines(route).entries()) {
       const cmd = { ...intent, id: "p2-" + i };
       const before = s;
       s = dispatch(before, cmd);

@@ -1,3 +1,4 @@
+import { readFoundationRows } from "../tools/foundation-route-update";
 import { readFileSync } from "node:fs";
 import { it, expect } from "vitest";
 import {
@@ -91,7 +92,7 @@ it("云游的起点和线索落在同一份世界种子上，先炼与先悟改�
       expect(cloudPath(seed, [take, "core", "insight"])).toBeUndefined();
     }
   }
-  expect([starts.size, positions.size, second.size]).toEqual([3, 3, 6]);
+  expect([starts.size, positions.size, second.size]).toEqual([6, 3, 12]);
 });
 function solve(q: Vein) {
   const queue = [[q.start]],
@@ -101,7 +102,11 @@ function solve(q: Vein) {
     if (result) solutions[result] = path;
     if (path.length < 5)
       for (let x = 0; x < 9; x++)
-        if (neighbors(path.at(-1)!, x) && !path.includes(x))
+        if (
+          q.rite
+            ? x < q.rite.keys.length
+            : neighbors(path.at(-1)!, x) && !path.includes(x)
+        )
           queue.push([...path, x]);
   }
   return solutions;
@@ -120,13 +125,32 @@ it("十四地每地连续四十次复苏，两条路都有解且不重用同一�
       } as State;
       const q = vein(s, k)!;
       const answers = solve(q);
-      expect(answers.pill, k).toHaveLength(5);
-      if (q.gain) expect(answers.focus, k).toHaveLength(5);
-      expect(q.pill.end).not.toEqual(q.focus.end);
-      expect(q.pill.value).not.toEqual(q.focus.value);
-      layouts.add(JSON.stringify([q.values, q.start, q.focus, q.pill]));
+      for (const take of ["pill", "focus"] as const) {
+        if (take === "focus" && !q.gain) continue;
+        const path = answers[take]!;
+        expect(veinResult(q, path), k).toBe(take);
+        if (q.rite) {
+          expect(path.length).toBeGreaterThanOrEqual(3);
+          expect(path.length).toBeLessThanOrEqual(5);
+          for (const bad of [
+            [q.start, 7],
+            [q.start, -1],
+            path.slice(1, 2),
+            [...path, 5, 5, 5],
+          ])
+            expect(veinResult(q, bad)).toBeUndefined();
+        } else expect(path).toHaveLength(5);
+      }
+      if (q.rite) {
+        expect(q.rite.pill).not.toEqual(q.rite.focus);
+        layouts.add([q.rite.initial, q.rite.left, q.rite.right].join("/"));
+      } else {
+        expect(q.pill.end).not.toEqual(q.focus.end);
+        expect(q.pill.value).not.toEqual(q.focus.value);
+        layouts.add(JSON.stringify([q.values, q.start, q.focus, q.pill]));
+      }
     }
-    expect(layouts.size).toBe(40);
+    expect(layouts.size, k).toBe(40);
   }
 });
 it("从归元旧行程验证两轮奖励、过期点击、读档、候会与满丹取火种", () => {
@@ -140,7 +164,7 @@ it("从归元旧行程验证两轮奖励、过期点击、读档、候会与满�
     .map((x) => JSON.parse(x));
   let visits = 0,
     atCap = false;
-  for (const { intent, id } of lines) {
+  for (const { intent, id } of readFoundationRows(lines)) {
     if (intent.type === "tideStudy") {
       if (intent.index) {
         const q = vein(s, "tide")!;

@@ -1,3 +1,4 @@
+import { readFoundationRows } from "../tools/foundation-route-update";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import {
@@ -20,14 +21,13 @@ function checkpoint(main: "blade" | "breath", count: number) {
     main === "blade"
       ? createGame("沈行舟", "sword", 127, "perceptive", "male")
       : createGame("江望舒", "wood", 541, "insightful", "male");
-  for (const line of readFileSync(
+  for (const {intent,id} of readFoundationRows(readFileSync(
     "docs/verification/five-life-1224/" + main + "/play.jsonl",
     "utf8",
   )
     .trim()
     .split("\n")
-    .slice(0, count)) {
-    const { intent, id } = JSON.parse(line);
+    .slice(0, count).map(line=>JSON.parse(line)))) {
     s = dispatch(s, { ...intent, id });
   }
   expect(validState(s)).toBe(true);

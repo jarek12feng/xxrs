@@ -1,3 +1,4 @@
+import { riteFor, readRite } from "./vein-rites";
 import type { State } from "../world";
 import { settleResources, quoteSettlement, resourceNames } from "../economy";
 import { advanceMonths } from "../timeline";
@@ -140,6 +141,7 @@ export function vein(s: State, k: Site) {
   const [scene, essence] = signs[k];
   return {
     scene,
+    rite: riteFor(k, seed, visit),
     essence,
     visit,
     values,
@@ -158,6 +160,19 @@ export function vein(s: State, k: Site) {
 }
 export type Vein = NonNullable<ReturnType<typeof vein>>;
 export function veinResult(q: Vein, path: number[]) {
+  if (q.rite) {
+    if (
+      !Array.isArray(path) ||
+      path[0] !== q.start ||
+      path.length < 2 ||
+      path.length > 5
+    )
+      return;
+    const value = readRite(q.rite, path);
+    if (value === q.rite.focus && q.gain > 0) return "focus";
+    if (value === q.rite.pill && !q.error) return "pill";
+    return;
+  }
   if (
     !Array.isArray(path) ||
     path.length !== 5 ||

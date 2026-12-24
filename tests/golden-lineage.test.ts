@@ -1,3 +1,4 @@
+import { readFoundationLines } from "../tools/foundation-route-update";
 import { expect, it } from "vitest";
 import {
   createGame,
@@ -54,7 +55,7 @@ function chamber(form: LineageForm) {
     route.aptitude,
     "male",
   );
-  for (const [i, action] of (route.steps as Intent[]).entries()) {
+  for (const [i, action] of readFoundationLines(route.steps as Intent[]).entries()) {
     if (action.type === "goldenCore" && action.action.kind === "break")
       return s;
     const next = dispatch(s, { ...action, id: "chamber-" + i });

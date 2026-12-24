@@ -1,3 +1,4 @@
+import { fieldSound } from "./foundation-journey/field-turn";
 import { strokeMove } from "./retreat-rift/encounter";
 import { nascentJourneySound } from "./nascent-journey/action-sound";
 import { workEffects, serviceEffects } from "./presentation/realm-effects";
@@ -87,6 +88,12 @@ function defaultActionSound(
   if (intent.type === "qiJourney" && intent.action === "markSpring" && after !== before) return "victory";
   if (intent.type === "bridgeHaul" && after !== before) return "discovery";
   if (intent.type === "arenaRace" && intent.move === "loop" && after !== before) return "victory";
+  if (intent.type==="followVein" && after.renewals?.[intent.site]?.visits === intent.visit && before.renewals?.[intent.site]?.visits !== intent.visit) {
+    return after.growth.medicines.spirit>before.growth.medicines.spirit || after.growth.medicines.healing>before.growth.medicines.healing ||
+      after.workshop.ward>before.workshop.ward || after.growth.medicines.clarity>before.growth.medicines.clarity ? "medicine" : "gate-flow";
+  }
+  if(intent.type==="tideStudy" && after.tideStudy?.lessons.length===intent.index+1 && before.tideStudy?.lessons.length!==after.tideStudy.lessons.length)
+    return intent.take==="core" ? "gate-pulse" : ({blade:"edge-flight",spring:"vine-return",breath:"mirror-breath"} as const)[intent.form];
   const journey = journeySound(before, after, intent);
   if (journey) return journey;
   if (intent.type === "ascension") {
@@ -307,6 +314,10 @@ function defaultActionSound(
     if (now.inheritance !== old.inheritance) return "inheritance";
     if (now.location !== old.location && now.location === "ferry")
       return "boat-step";
+    if (intent.action.kind === "move" && old.duel && now.duel && !intent.action.art) {
+      const accent = fieldSound(before, intent.action.move);
+      if (accent) return accent;
+    }
     if (intent.action.kind === "move" && old.duel)
       return now.duel ? intent.action.move : "hurt";
   }

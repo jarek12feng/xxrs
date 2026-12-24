@@ -141,6 +141,7 @@ import { journeyPreparation } from "./preparation";
 import { formatLifeMonths } from "../progression";
 import FrontierCurrent from "./FrontierCurrent.vue";
 import { frontierSurge } from "./frontier-current";
+import { exposedLine } from "./field-turn";
 import { foundationBattleCue, foundationBattleHint, foundationMoveSetup } from "./battle-cues";
 import { lineHeldAtWell, wellEntryClue, wellOpening } from "./well-entry";
 import CultivationOutlook from "../CultivationOutlook.vue";
@@ -898,7 +899,7 @@ function cultivationOutlookAct(intent: Intent) {
           </template>
         </CombatField>
         <FieldPrize v-if="q.duel" :game="game" />
-      <CombatBar :opportunity="opportunity" @decide="decide" :auto-battle="autoBattle" :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" :retreat-label="lineHeldAtWell(game) ? '借归绳撤退 · 补给不退' : '沿原路撤退 · 补给不退'" @move="fieldMove" @retreat="act({kind:'withdraw'})">
+      <CombatBar :field-warning="!!exposedLine(game)?.warning" :opportunity="opportunity" @decide="decide" :auto-battle="autoBattle" :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" :retreat-label="lineHeldAtWell(game) ? '借归绳撤退 · 补给不退' : '沿原路撤退 · 补给不退'" @move="fieldMove" @retreat="act({kind:'withdraw'})">
           <template #preparation>
             <SpiritOrderPicker v-if="q.duel.spirit" v-model="spiritOrder" :pool="q.duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="busy" />
           </template>

@@ -1,3 +1,4 @@
+import { readFoundationLines } from "../tools/foundation-route-update";
 import { surveyAlreadyFunded } from "./legacy-survey";
 import { forecastTrial } from "./nascent-thunder-policy";
 import {
@@ -68,7 +69,7 @@ export function playLineage(
     longestMonths = 0,
     span = 0,
     foundation = 0;
-  for (const [index, c] of forecastTrial(steps, () => s)) {
+  for (const [index, c] of forecastTrial(readFoundationLines(steps), () => s)) {
     if (surveyAlreadyFunded(s, c)) continue;
     const next = dispatch(s, { ...c, id: "route-" + index });
     if (

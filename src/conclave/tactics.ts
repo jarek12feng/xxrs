@@ -1,3 +1,4 @@
+import { roadEcho } from "./road-omens";
 import { studyExchange } from "./tide-study";
 import { learnedCounter } from "../field-signs/masters";
 import type { State } from '../world';
@@ -12,6 +13,8 @@ export function conclaveTactics(s:State,move:Move){
  const add=(damage:number,incoming:number,note:string)=>adjustments.push({phase:'exchange',damage,incoming,note});
  if(s.conclave.preparation==='ward' && move==='guard' && d.effect==='discern')add(0,-5,'守势演练：辨后接守，承伤 −5。');
  if(s.conclave.preparation==='insight' && move==='strike' && d.effect==='discern')add(8,0,'潮阵推演：辨后抢攻，伤害 +8。');
+ const road=roadEcho(s,phase);
+ if(road && road.move===move)add(road.damage,road.incoming,road.note);
  const lesson=studyExchange(s,move);
  if(lesson)adjustments.push(lesson);
  const tide = learnedCounter(s,"gu",d.effect,move,d.turn,false);
@@ -76,5 +79,5 @@ export function conclaveTactics(s:State,move:Move){
  const bell=deepBell(s,move);
  if(bell)add(bell.damage,bell.incoming,bell.note);
  const echo = d.kind === "contest" ? snowTell(s.conclave.snowCase?.art,d) : deepTell(s);
- return {cue:`${phase.title}。${phase.next}${echo}`,adjustments};
+ return {cue:`${phase.title}。${phase.next}${echo}${road?.cue??""}`,adjustments};
 }

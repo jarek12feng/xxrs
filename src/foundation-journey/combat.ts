@@ -1,3 +1,4 @@
+import {exposedLine,channelTurn} from "./field-turn";
 import { estateWard } from "../foundation-journey/estate-ward";
 import { interruption } from "../turning-point/encounter";
 import {moonArt,serpentTurn,rescueFromPool} from "./moon/combat";
@@ -112,8 +113,13 @@ export function foundationExchange(s: State, move: Move, art?: CombatArt, order:
   // legitimate setups, and only repeating a missed move gives the herd time.
   const prepared = (d.id === "well" && move === "discern") ||
     (d.id === "deer" && d.effect !== move);
+  const line = !art && exposedLine(s);
+  const covered = line && line.pair[0] === move[0] && !(responses?.includes(move) ?? (tell === move)) ? line.cue : undefined;
+  const turn = line && channelTurn(s, line.pair, move);
+  if (turn) adjustments.push(turn);
   const quote=tacticalPreview(s, {
-    counterplay: d.ruleset !== 2 || prepared ? undefined : {
+    counterplay: d.ruleset !== 2 || (prepared && !covered) ? undefined : {
+      covered,
       foe: foundationOpponent(d.id), realm: s.realm,
       message: d.id === "deer" ? "鹿群已转过身，霜角封住了旧路。" : undefined,
     },

@@ -1,13 +1,8 @@
+import { readFoundationRows } from "../tools/foundation-route-update";
 import { readFileSync } from "node:fs";
 import { actionReceipt } from "../src/action-feedback";
 import { expect, it } from "vitest";
-import {
-  createGame,
-  dispatch,
-  migrateSave,
-  validState,
-  type Intent,
-} from "../src/core";
+import { createGame, dispatch, migrateSave, validState } from "../src/core";
 import { crossStep } from "../src/combat/cross-step";
 import { hiddenSite } from "../src/progression/hidden-sites";
 import { siteTrial } from "../src/progression/site-trial";
@@ -77,11 +72,9 @@ for (const [m, name, path, seed, talent, technique] of [
       const sites: string[] = [];
       let combo = false,
         sky = 0;
-      for (const line of actions) {
-        const { id, intent: c } = JSON.parse(line) as {
-          id: string;
-          intent: Intent;
-        };
+      for (const { id, intent: c } of readFoundationRows(
+        actions.map((line) => JSON.parse(line)),
+      )) {
         if (
           c.type === "qiJourney" &&
           s.qiJourney.duel &&
@@ -97,7 +90,7 @@ for (const [m, name, path, seed, talent, technique] of [
           }
         }
         const next = dispatch(s, { ...c, id });
-        if (next === s) throw Error(line);
+        if (next === s) throw Error(JSON.stringify({ id, c }));
         if (c.type === "seekSite" && c.trial) {
           sites.push(c.site);
           expect(hiddenSite(s)?.key).toBe(c.site);

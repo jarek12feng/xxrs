@@ -205,7 +205,12 @@ export function previewAction({
   const staggered = d.enemy <= damage && !retaliateOnDefeat &&
     ((counterplay?.realm ?? 3) < 2 || d.enemy * 4 <= e.hp);
   let counter: string | undefined;
-  const cross = counterplay?.canIntercept && !counterplay.message && !activeArt && !interrupted
+  const caught = counterplay?.canIntercept && counterplay.covered && !correct && !activeArt && !interrupted;
+  const cross = caught ? {
+    name: "回劲反噬", trap: true, damage: 1,
+    incoming: Math.max(incoming, Math.ceil(e.attack * 1.55)), healing: 0,
+    text: counterplay.covered + "，旧劲循原路撞回。"
+  } : counterplay?.canIntercept && !counterplay.message && !activeArt && !interrupted
     ? crossStep(d.rhythm,move,profile.mainActive?profile.main:null,counterplay.foe,correct,damage,Math.max(0,incoming),d.hp,power.hp,counterplay.realm===0,e.attack) : undefined;
   if (cross) {
     damage=cross.damage;

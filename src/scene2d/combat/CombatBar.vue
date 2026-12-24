@@ -29,6 +29,7 @@ export interface CombatOption {
 const props = withDefaults(
   defineProps<{
     opportunity?: ReturnType<typeof encounter>;
+    fieldWarning?: boolean;
     turn: number;
     player: number;
     battle?: BattleState;
@@ -177,7 +178,7 @@ function retreat() {
 const qiBattle=useQiBattle();
 const watchBeat=computed(()=> {
  const loop=loopBeat(props.battle?.rhythm);
- if(loop)return "招路已露，失准易遭重击。可用功法变招。";
+ if(loop && !props.fieldWarning)return "招路已露，失准易遭重击。可用功法变招。";
  if(!qiBattle.value)return "";
  const move=coveredBeat(props.battle?.rhythm);
  return !move?"":"对方已盯住你的"+(move==="d"?"探势":move==="s"?"反击":"守势")+"，再出此招若失准，易遭反制。";

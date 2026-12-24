@@ -111,6 +111,93 @@ const alchemy: Trace[] = [
     end: "霜层透亮，简背上现出五个火点。",
   },
 ];
+// Each pair leaves the same physical trace, so an existing traveller
+// can resume mid-route without inventing another object in their save.
+const alternatives: Trace[] = [
+  {
+    name: "云壁试锋",
+    art: "realm-cinema/wall",
+    clue: "一道剑光倒悬云壁。剑风掠过，浮云向两旁退去，只有剑脊下的云纹留在原地。",
+    marks: ["散往西天的云絮", "凝在半空的白线", "落入谷底的云团"],
+    answer: 1,
+    wrong: "剑光从云外穿过，指尖只沾了水。",
+    end: "你按住白线，半道剑痕烙在掌中，剑尖直指海底。",
+  },
+  {
+    name: "废殿闻铎",
+    art: "secret-pact/zhaoxuan-chamber",
+    clue: "残殿无风，三根悬索都在动。尘土只在最重的一根下积成圆环。",
+    marks: ["扫出圆痕的粗索", "垂在空井上的细索", "绞上梁柱的断索"],
+    answer: 0,
+    wrong: "悬索一松，殿内再无动静。",
+    end: "梁上落下一只青铜铃。铃身完好，铃舌却锈在一侧。",
+  },
+  {
+    name: "踏雪寻简",
+    art: "wayfaring/snow-panorama",
+    clue: "雪原上留有三行足印。携简的修士凌空而来，足尖从未触地。",
+    marks: ["深陷的靴印", "露出冻土的长痕", "雪上悬着的霜花"],
+    answer: 2,
+    wrong: "足印尽头，风卷起一地残雪。",
+    end: "霜花落在手心，凝成半面刻着雪纹的玉简。",
+  },
+];
+const otherSecond: Trace[] = [
+  {
+    name: "水下问剑",
+    art: "outer-sea/inner",
+    clue: "水下的剑意直指上游。三道暗流交错，唯有一处鳞片逆水而行。",
+    marks: ["随沙下沉的黑鳞", "贴壁不动的银鳞", "直上泉眼的青鳞"],
+    answer: 2,
+    wrong: "水流把剑意冲散了。",
+    end: "青鳞化为七道剑光，依次没入丹田。",
+  },
+  {
+    name: "隔海应钟",
+    art: "horizon-cinema/archipelago",
+    clue: "铜铃照见三座岛。铃舌不动，远山却先响了，只有一岛的鸟群惊起。",
+    marks: ["群鸟扑出的岛", "沉入雾中的岛", "空滩无人之岛"],
+    answer: 0,
+    wrong: "隔海只有一阵风。",
+    end: "鸟影过尽，哑铃隔着群山回了三声。",
+  },
+  {
+    name: "霜下辨字",
+    art: "realm-cinema/ridge",
+    clue: "简上旧字遇光即散。背阳处的霜纹还在向外延伸。",
+    marks: ["朝日的崖顶", "山阴的石缝", "霞光中的雪坡"],
+    answer: 1,
+    wrong: "霜纹淡去，只剩一片白。",
+    end: "岩影覆上玉简，五个古字映入识海。",
+  },
+  {
+    name: "剑火照海",
+    art: "wayfaring/sea-panorama",
+    clue: "掌上丹火落入海中，剑痕贴着水底延伸。海面有一线水汽，自近而远依次升起。",
+    marks: ["向天散的白雾", "渐次升腾的细烟", "飘回掌中的火星"],
+    answer: 1,
+    wrong: "剑痕偏斜，火光散在浪里。",
+    end: "细烟断开七次，海底剑意随之归窍。",
+  },
+  {
+    name: "地火熔锈",
+    art: "world-story/lizhao/chamber",
+    clue: "铃上旧锈已侵入铜骨。炉壁刻着一行字。色青伤铜，色赤化锈，色白熔金。",
+    marks: ["青焰", "白焰", "赤焰"],
+    answer: 2,
+    wrong: "铃身一颤，你及时收了火。",
+    end: "锈屑落尽，铜铃在掌中连响三回。",
+  },
+  {
+    name: "烛照雪书",
+    art: "realm-cinema/wick",
+    clue: "玉简见火便化，倒影却在烛下露出字迹。",
+    marks: ["把简影投在墙上", "将简送入烛心", "吹熄灯烛"],
+    answer: 0,
+    wrong: "暗处的字迹没了。",
+    end: "五点烛光从简影里浮出，一一点亮丹窍。",
+  },
+];
 const echoes = ["七", "三", "五"];
 const endings = ["云台试法", "悬海问铃", "峰顶合简"];
 const skies = [
@@ -128,9 +215,11 @@ export function cloudPath(seed: number, lessons: Take[], legacy = false) {
   const count = echoes[route]!;
   const trace: Trace =
     i === 0
-      ? openings[route]!
+      ? ((seed ^ (seed >>> 6)) & 4 ? alternatives : openings)[route]!
       : i === 1
-        ? (inwardTurn ? inward : alchemy)[route]!
+        ? (seed ^ (seed >>> 5)) & 8
+          ? otherSecond[route + (inwardTurn ? 0 : 3)]!
+          : (inwardTurn ? inward : alchemy)[route]!
         : {
             name: endings[route]!,
             art: skies[route]!,

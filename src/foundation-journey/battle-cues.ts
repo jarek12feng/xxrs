@@ -1,3 +1,4 @@
+import {exposedLine} from "./field-turn";
 import { starBeat } from "../field-signs/master-beats";
 import { rawEnemy } from "../combat";
 import { activeCombatScale, combatText, tacticalEffects as effects } from "../combat";
@@ -82,6 +83,9 @@ const cues: Record<BattleId, Record<Move, string>> = {
 };
 import { interruption } from "../turning-point/encounter";
 export function foundationBattleCue(s: State) {
+  return [battleTell(s), exposedLine(s)?.warning].filter(Boolean).join(" ");
+}
+function battleTell(s: State) {
   const d = s.foundationJourney.duel;
   if (!d) return "";
   const stopped = interruption(d);

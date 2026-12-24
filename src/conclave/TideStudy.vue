@@ -4,6 +4,9 @@ import type { State, Intent } from "../world";
 import { combatUnit } from "../combat";
 import { tideStudy } from "./tide-study";
 import { formatLifeMonths as time } from "../progression/cultivation";
+import { studyScore } from "./road-omens";
+import { useExplorationSound } from "../presentation/exploration-sound";
+import { useSceneScore } from "../presentation/scene-score";
 import CommitmentTiming from "../correspondence/CommitmentTiming.vue";
 const props = defineProps<{ game: State; busy?: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
@@ -11,15 +14,47 @@ const q = computed(() => tideStudy(props.game));
 const dialog = ref<HTMLDialogElement>();
 const mark = ref<number>();
 const found = computed(() => q.value && mark.value === q.value.chapter.answer);
+const visible = ref(false),
+  join = ref(false);
+const { accent, silence } = useExplorationSound();
+useSceneScore(
+  () =>
+    visible.value && q.value
+      ? {
+          chapter: "practice",
+          music: studyScore(q.value.chapter.art)[0],
+          dialogue: false,
+        }
+      : undefined,
+  "panel",
+);
+function readMark(i: number) {
+  mark.value = i;
+  if (q.value)
+    accent(found.value ? studyScore(q.value.chapter.art)[1] : "false-pivot");
+}
+function stop() {
+  visible.value = false;
+  join.value = false;
+  silence();
+}
+function price(take: "core" | "insight") {
+  const v = q.value;
+  return v
+    ? Math.max(0, v.gain(take) - (join.value ? (v.omen?.cost ?? 0) : 0))
+    : 0;
+}
 function take(take: "core" | "insight") {
   const v = q.value;
   if (!v || !found.value || props.busy) return;
+  if (join.value && !price(take)) return;
   dialog.value?.close();
   emit("act", {
     type: "tideStudy",
     index: v.index,
     form: v.form,
     mark: v.chapter.answer,
+    ...(join.value && v.omen ? { omen: v.omen.id } : {}),
     take,
   });
 }
@@ -31,6 +66,8 @@ function take(take: "core" | "insight") {
     :disabled="busy"
     @click="
       mark = undefined;
+      visible = true;
+      join = false;
       dialog?.showModal();
     "
   >
@@ -41,6 +78,7 @@ function take(take: "core" | "insight") {
       class="tide-study"
       ref="dialog"
       aria-label="候会云游"
+      @close="stop"
       @click.stop
       @keydown.stop
     >
@@ -56,16 +94,49 @@ function take(take: "core" | "insight") {
           >
           <p>{{ q.chapter.clue }}</p>
         </header>
-        <button
-          v-for="(label, i) in q.chapter.marks"
-          :key="label"
-          class="trace"
-          :style="{ left: [22, 50, 78][i] + '%', top: [44, 33, 48][i] + '%' }"
-          :aria-pressed="mark === i"
-          @click="mark = i"
-        >
-          {{ label }}
-        </button>
+        <div class="encounter" v-if="found && q.omen">
+          <b>{{ q.omen.name }}</b>
+          <p>{{ q.omen.sight }}</p>
+          <button
+            class="accept"
+            :aria-pressed="join"
+            :disabled="
+              !!q.omen.error ||
+              Math.max(q.gain('insight'), q.gain('core')) <= q.omen.cost
+            "
+            @click="
+              join = !join;
+              if (join) accent(q.omen.cue);
+              else silence();
+            "
+          >
+            {{ join ? "已选 · " : "" }}{{ q.omen.act }} ·
+            {{ q.omen.benefit }}　{{
+              q.omen.error || "此行少得丹元 " + q.omen.cost
+            }}
+          </button>
+          <button
+            :aria-pressed="!join"
+            @click="
+              join = false;
+              silence();
+            "
+          >
+            径自赶路
+          </button>
+        </div>
+        <template v-else>
+          <button
+            v-for="(label, i) in q.chapter.marks"
+            :key="label"
+            class="trace"
+            :style="{ left: [22, 50, 78][i] + '%', top: [44, 33, 48][i] + '%' }"
+            :aria-pressed="mark === i"
+            @click="readMark(i)"
+          >
+            {{ label }}
+          </button>
+        </template>
         <footer>
           <p role="status">
             {{
@@ -80,8 +151,8 @@ function take(take: "core" | "insight") {
             <span
               ><b v-if="q.chapter.favored">{{
                 q.chapter.favored === "core"
-                  ? "潮火旺 · 利纳丹"
-                  : "潮音清 · 利悟招"
+                  ? "丹火旺 · 利纳丹"
+                  : "灵台清 · 利悟招"
               }}</b>
               <small
                 >此行 {{ time(q.months) }} ·
@@ -93,11 +164,13 @@ function take(take: "core" | "insight") {
               ></span
             >
             <button
-              :disabled="busy || !found || !q.canLearn"
+              :disabled="
+                busy || !found || !q.canLearn || (join && !price('insight'))
+              "
               @click="take('insight')"
             >
               {{ q.style[2] }} · 第{{ q.rank + 1 }}重　丹元 +{{
-                q.gain("insight")
+                price("insight")
               }}<small>{{
                 q.canLearn
                   ? "会谷第 2 " +
@@ -110,12 +183,12 @@ function take(take: "core" | "insight") {
               }}</small>
             </button>
             <button
-              :disabled="busy || !found || !q.gain('core')"
+              :disabled="busy || !found || !price('core')"
               @click="take('core')"
             >
-              纳潮入丹 · 丹元 +{{ q.gain("core")
+              纳潮入丹 · 丹元 +{{ price("core")
               }}<small>{{
-                q.gain("core") ? "舍去本次悟招" : "已至瓶颈"
+                price("core") ? "舍去本次悟招" : join ? "余力不足" : "已至瓶颈"
               }}</small>
             </button>
           </div>
@@ -180,6 +253,36 @@ header button {
 }
 header b {
   font-size: 1.25em;
+}
+.encounter {
+  position: absolute;
+  inset: 39% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: 68%;
+  background: #081f22ed;
+  border-block: 1px solid #c7ae76;
+  padding: 1.2% 2%;
+  text-align: center;
+}
+.encounter b {
+  color: #fad78c;
+  font-size: 1.15em;
+}
+.encounter button {
+  margin: 0 0.3em;
+  padding: 0.45em 0.7em;
+}
+@media (max-width: 1024px), (max-height: 600px) {
+  .encounter {
+    width: 88%;
+    font-size: 12px;
+  }
+  .encounter p {
+    margin: 0.35em 0;
+  }
+  .tide-study {
+    font-size: 12px;
+  }
 }
 .trace {
   position: absolute;

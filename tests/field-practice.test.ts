@@ -1,3 +1,4 @@
+import { readFoundationLines } from "../tools/foundation-route-update";
 import { actionReceipt } from "../src/action-feedback";
 import { forecastTrial } from "../tools/nascent-thunder-policy";
 import { legacyLateArrival } from "./legacy-confluence";
@@ -134,7 +135,7 @@ function checkChoice(s: State, n: State) {
 it.each(routes)(
   "%s 旧档衔接，逐月取舍，四次机缘各用一次，归信时核对寿元",
   (name, path, aptitude, seed, form, original, month, left) => {
-    const steps = original.slice() as Intent[];
+    const steps = readFoundationLines(original as Intent[]);
     const patch = changes[form] as [number, number, Intent[]][];
     for (const [index, count, items] of patch.slice().reverse())
       steps.splice(index, count, ...items);

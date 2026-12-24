@@ -20,7 +20,7 @@ it.each(['snow','rescue'] as const)('%s低盘缠败退后可静养劳作离返�
  expect(foundationSetback(p.state)?.title).toBe('退路还在，可以再作准备');
  expect(p.state.injury).toBe(0);expect(p.state.stones).toBe(initial.stones+40);
  p.act({kind:'battle',battle:run});
- for(const move of (run==='snow'?['guard','discern','strike','guard','strike']:['guard','discern','guard','discern','guard','strike']) as ('guard'|'discern'|'strike')[])p.act({kind:'move',move});
+ for(const move of (run==='snow'?['guard','discern','strike','guard','strike']:['guard','discern','strike','guard','guard','discern']) as ('guard'|'discern'|'strike')[])p.act({kind:'move',move});
  expect(foundationSetback(p.state)).toBeUndefined();
  expect(p.state.foundationJourney.won).toContain(run);expect(p.state.stones).toBe(initial.stones+120);expect(validState(p.state)).toBe(true);
  const r=journeyPlayer(initial);r.act({kind:'battle',battle:run});r.act({kind:'move',move:'guard'});r.act({kind:'withdraw'});

@@ -32,7 +32,7 @@ it.each(['rescue','deer-zero','deer'])('%s公开检查点败退、离返与恢�
  expect(foundationSetback(structuredClone(p.state))?.battle).toBe(battle);
  p.send({type:'advance',activity:'rest',months:2});if(p.state.stones<40)p.send({type:'advance',activity:'work',months:1});
  p.act({kind:'battle',battle});
- const moves=run==='rescue'?['guard','discern','guard','discern','guard','strike']:run==='deer-zero'?['guard','strike','discern','strike','discern']:['discern','strike','guard','strike','discern'];
+ const moves=run==='rescue'?['guard','discern','strike','guard','guard','discern']:run==='deer-zero'?['guard','strike','discern','strike','discern']:['discern','strike','guard','strike','discern'];
  for(const move of moves as ('guard'|'strike'|'discern')[])p.act({kind:'move',move});
  expect(p.state.foundationJourney.won).toContain(battle);expect(foundationSetback(p.state)).toBeUndefined();expect(validState(p.state)).toBe(true);
 });

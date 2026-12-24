@@ -126,3 +126,10 @@ gesture("vine-return", 1.06, [(0, 220, .14, .18), (.08, 293.66, .16, .16), (.238
 gesture("mirror-breath", 1.13, [(0, 659.25, .22, .08), (.075, 329.63, .22, .14),
         (.186, 493.88, .27, .085), (.256, 987.76, .2, .036)],
         [(0, 240, 2200, .064, .155, .077), (.212, 760, 4600, .01, .079, .05)])
+
+# Five short stone chimes, D pentatonic. Hearing is optional in both puzzles.
+rng = np.random.default_rng(122409)
+for tone, pitch in zip(('gong', 'shang', 'jue', 'zhi', 'yu'), (293.66, 329.63, 369.99, 440, 493.88)):
+    gesture('stone-' + tone, .75,
+            [(0, pitch, .21, .36), (.003, pitch*2.68, .06, .042), (.012, pitch*4, .105, .022)],
+            [(0, 780, 3600, .0015, .016, .018)])

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { chimes } from "../presentation/realm-effects";
+import { computed, ref, onBeforeUnmount } from "vue";
 import type { State, Intent } from "../world";
 import {
   neighbors,
@@ -7,6 +8,12 @@ import {
   type Vein,
   type RenewalCommand,
 } from "./renewal";
+import { readRite, playRite } from "./vein-rites";
+import {
+  siteAudio,
+  useExplorationSound,
+} from "../presentation/exploration-sound";
+import { useSceneScore } from "../presentation/scene-score";
 import CommitmentTiming from "../correspondence/CommitmentTiming.vue";
 const props = defineProps<{
   game: State;
@@ -16,6 +23,49 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ finish: [c: Intent]; practice: [] }>();
 const path = ref([props.q.start]);
+const state = computed(() =>
+  props.q.rite ? readRite(props.q.rite, path.value) : undefined,
+);
+const { accent, silence } = useExplorationSound();
+useSceneScore(
+  () => ({
+    chapter: "practice",
+    music: siteAudio[props.site][0],
+    dialogue: false,
+  }),
+  "panel",
+);
+const audible = computed(
+  () => props.q.rite?.kind === "echo" || props.q.rite?.kind === "reply",
+);
+let timer: ReturnType<typeof setTimeout> | undefined;
+function cancelPhrase() {
+  clearTimeout(timer);
+  silence();
+}
+onBeforeUnmount(cancelPhrase);
+function listen(sequence: string) {
+  cancelPhrase();
+  const r = props.q.rite;
+  if (!r || !audible.value) return;
+  function note(i: number) {
+    if (document.hidden) return;
+    accent(chimes[r!.signs.indexOf(sequence[i]!)]!);
+    if (i + 1 < sequence.length) timer = setTimeout(() => note(i + 1), 470);
+  }
+  note(0);
+}
+function choose(i: number) {
+  if (props.busy) return;
+  path.value.push(i);
+  clearTimeout(timer);
+  accent(audible.value ? chimes[i]! : siteAudio[props.site][1]);
+}
+function undo(all = false) {
+  cancelPhrase();
+  if (all) path.value = [props.q.start];
+  else path.value.pop();
+}
 const outcome = computed(() => veinResult(props.q, path.value));
 const short = computed(
   () => props.game.limit - props.game.age <= props.q.months,
@@ -33,22 +83,64 @@ function finish() {
 <template>
   <div class="veins">
     <div class="lore">
-      <b>{{ q.essence }} · 第{{ q.visit }}次复苏</b>
+      <b>{{ q.rite?.title ?? q.essence }} · 第{{ q.visit }}次复苏</b>
       <p>{{ q.scene }}</p>
-      <p>
+      <p v-if="q.rite">{{ q.rite.hint }}</p>
+      <p v-else>
         自「源」走四步，只走相邻的横竖脉点，不可重走。第四步落到印上时，沿途所得须恰好合数。
       </p>
       <div :class="{ met: outcome === 'focus' }">
-        息印 · 合 {{ q.focus.value }}
+        息印 · {{ q.rite ? [...q.rite.left].join(" ") : "合 " + q.focus.value }}
         <strong>{{ q.gain ? q.unit + " +" + q.gain : "已至瓶颈" }}</strong>
       </div>
       <div :class="{ met: outcome === 'pill' }">
-        丹印 · 合 {{ q.pill.value }}
+        丹印 · {{ q.rite ? [...q.rite.right].join(" ") : "合 " + q.pill.value }}
         <strong>{{ q.error || q.medicine + " ×1" }}</strong>
       </div>
+      <template v-if="audible && q.rite">
+        <button @click="listen(q.rite.left)">听息印</button>
+        <button @click="listen(q.rite.right)">听丹印</button>
+      </template>
       <button @click="emit('practice')">试演原局 · 不耗时</button>
     </div>
-    <div class="grid">
+    <div v-if="q.rite" class="altar" :class="q.rite.kind">
+      <div class="seals" aria-live="polite">
+        <span
+          v-for="(v, i) in (state ?? '').padEnd(
+            audible ? 4 : q.rite.signs.length,
+            '·',
+          )"
+          :key="i"
+        >
+          <small v-if="/[0-9开闭]/.test(v)">{{ q.rite.signs[i] }}</small
+          >{{ v }}
+        </span>
+      </div>
+      <div class="hands">
+        <button
+          v-for="(label, i) in q.rite.keys"
+          :key="i"
+          :data-point="i"
+          :disabled="
+            busy ||
+            path.length >= 5 ||
+            playRite(q.rite, state ?? '', i) === undefined
+          "
+          @click="choose(i)"
+        >
+          {{ label }}
+        </button>
+      </div>
+      <p>
+        {{
+          path
+            .slice(1)
+            .map((i) => q.rite?.keys[i])
+            .join(" · ") || "任选一印，四手内合印"
+        }}
+      </p>
+    </div>
+    <div v-else class="grid">
       <svg viewBox="0 0 6 6" aria-hidden="true">
         <path
           d="M1 3H5M3 1V5M1 1H5V5H1Z"
@@ -81,7 +173,7 @@ function finish() {
         :disabled="
           path.length >= 5 || path.includes(i) || !neighbors(path.at(-1)!, i)
         "
-        @click="path.push(i)"
+        @click="choose(i)"
       >
         {{
           i === q.start
@@ -94,7 +186,9 @@ function finish() {
     </div>
     <div class="controls">
       <b role="status"
-        >{{ path.length - 1 }} / 4 步　合 {{ q.sum(path) }}　{{
+        >{{ path.length - 1 }} / 4 步　{{
+          q.rite ? "" : "合 " + q.sum(path)
+        }}　{{
           short
             ? "余寿不足"
             : outcome === "focus"
@@ -106,8 +200,8 @@ function finish() {
                   : "未收功不耗时"
         }}</b
       >
-      <button :disabled="path.length === 1" @click="path.pop()">退一步</button>
-      <button @click="path = [q.start]">重来</button>
+      <button :disabled="path.length === 1" @click="undo()">退一步</button>
+      <button @click="undo(true)">重来</button>
       <button
         class="harvest"
         :disabled="busy || !outcome || short"
@@ -166,6 +260,65 @@ button {
 button:disabled {
   opacity: 0.65;
   cursor: default;
+}
+.altar {
+  justify-self: center;
+  align-self: center;
+  width: 88%;
+  text-align: center;
+  background: radial-gradient(
+    ellipse,
+    #0b272bf5 15%,
+    #0a2326d9 56%,
+    transparent 74%
+  );
+  padding: 5% 0;
+}
+.seals,
+.hands {
+  display: flex;
+  justify-content: center;
+  gap: 4%;
+  margin-bottom: 5%;
+}
+.seals span {
+  display: grid;
+  place-content: center;
+  width: 16%;
+  aspect-ratio: 1;
+  border: 1px solid #d6be83;
+  color: #f8dfa5;
+  font-size: 1.8em;
+  background: #102c2ded;
+  box-shadow:
+    inset 0 0 0.6em #b4ad6c44,
+    0 0.16em 0.4em #091f22aa;
+  border-radius: 50%;
+}
+.seals small {
+  font-size: 0.52em;
+  color: #97e0d7;
+}
+.reverse .seals span,
+.wall .seals span,
+.swap .seals span {
+  border-radius: 4px;
+}
+.fire .seals span,
+.cold .seals span + span,
+.storm .seals span:first-child {
+  background: #592619ee;
+}
+.hands button {
+  min-width: 17%;
+  padding: 0.65em 0.4em;
+}
+.altar.echo .hands,
+.altar.reply .hands {
+  gap: 2%;
+}
+.altar p {
+  text-shadow: 0 2px 4px black;
 }
 .grid {
   position: relative;

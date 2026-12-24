@@ -19,7 +19,10 @@ export function foundationAudioScene(
   const q = s.foundationJourney;
   if (q.duel)
     return {
-      music: battleScore(s, "foundation"),
+      music: q.duel.id === "deer" ? "crossing-blades"
+        : q.duel.id === "application" ? "trade-moves"
+        : q.duel.id === "estate" ? "trial"
+        : battleScore(s, "foundation"),
       ambient:
         q.location === "snow"
           ? "snow-wind"

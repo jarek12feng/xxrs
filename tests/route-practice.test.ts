@@ -1,3 +1,4 @@
+import { readFoundationLines } from "../tools/foundation-route-update";
 import { expect, it } from "vitest";
 import { createGame, dispatch, migrateSave, validState, type Intent, type State } from "../src/core";
 import { currentPractice } from "../src/progression/field-practice";
@@ -26,7 +27,7 @@ function act(s: State, action: Intent) {
 function atSpring(index: 1 | 2) {
   const [, path, aptitude, actions] = paths[index];
   let s = createGame("沈青禾", path, 127, aptitude, "male");
-  for (const cmd of actions as Intent[]) {
+  for (const cmd of readFoundationLines(actions as Intent[])) {
     s = act(s, cmd);
     if (s.qiJourney.originRoad) return s;
   }
@@ -36,7 +37,7 @@ function atSpring(index: 1 | 2) {
 it.each(paths)("%s 的筑基回信、现场取材与后期回报同档相承", (book, path, aptitude, actions, site, choice) => {
   let s = createGame("沈青禾", path, 127, aptitude, "male");
   let visits = 0;
-  for (const cmd of actions as Intent[]) {
+  for (const cmd of readFoundationLines(actions as Intent[])) {
     const next = act(s, cmd);
     if (next === s) throw Error(JSON.stringify(cmd));
     if (cmd.type === "foundationJourney" && cmd.action.kind === "routePrepare" && cmd.action.method === "letter") {
@@ -146,7 +147,7 @@ it.each(paths)("%s 邀约认旧事，独行和撤退不继承协力进度", (boo
   } as const)[book];
   const invite: Intent = { type: "qiJourney", action: `prep:${route}:invite` };
   let s = createGame("沈青禾", path, 127, aptitude, "male");
-  for (const cmd of actions as Intent[]) {
+  for (const cmd of readFoundationLines(actions as Intent[])) {
     if (cmd.type === "qiJourney" && cmd.action === `prep:${route}:trial`) {
       if (s.qiJourney.gates === 1) break;
       expect(act(s, invite)).toBe(s);
