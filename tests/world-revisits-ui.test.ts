@@ -95,7 +95,7 @@ it("涨潮后点船看货，切到旧图不交易，开舱买料原位更新，�
   expect(document.querySelector(".boat-board")?.textContent).toContain("运往别处");
 });
 
-it("药庄在旧工单上可交一次药材，买草不代交单，读档不会重领", async () => {
+it("药庄可镇一次灵涡，买草不代布阵，读档不会重领", async () => {
   const start = estateRevisitCheckpoint("careful");
   start.herbs = 0;
   const game = shallowRef(start);
@@ -119,7 +119,7 @@ it("药庄在旧工单上可交一次药材，买草不代交单，读档不会�
   await click("按药庄旧单补灵草4");
   expect(game.value.month).toBe(start.month);
   expect(order()?.disabled).toBe(false);
-  await click("交给岑霁");
+  await click("镇住根床灵涡");
   expect(sent).toHaveLength(2);
   expect(game.value.month).toBe(start.month + 1);
   expect(game.value.herbs).toBe(2);
@@ -127,7 +127,7 @@ it("药庄在旧工单上可交一次药材，买草不代交单，读档不会�
   game.value = migrateSave(JSON.parse(JSON.stringify(game.value)));
   await nextTick();
   expect(order()).toBeNull();
-  expect(panel().textContent).toContain("这季的药材已经交清");
+  expect(panel().textContent).toContain("灵涡已平");
 });
 
 it("侧廊测记送到后留在古渡，翻看测记可直接对照潮时且不推进世界", async () => {

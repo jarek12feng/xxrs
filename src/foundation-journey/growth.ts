@@ -1,3 +1,4 @@
+import { estateWard } from "../foundation-journey/estate-ward";
 import { letterLesson } from "./letter-practice";
 import { estateLift, liftedRootsResult } from "./estate-lift";
 import { originOffer } from "./origin-encounter";
@@ -157,7 +158,7 @@ export function applyGrowth(s: State,a: GrowthAction) {
       g.refined = true;
       if (s.social.gender === "male" && q.heroine.route === "none") q.heroine.route = a.route;
       if (a.route === "estate" && alreadyRefined) {
-        q.last = "养元药心的烈性已化开。岑霁替你诊过脉，在药册上记下用量。带两份灵草来补全记录，便可交接这季的药材订单。";
+        q.last = "养元药心的烈性已化开。岑霁替你诊过脉，在药册上记下用量。再取两株灵草作阵引，就能稳住根床下的灵涡。";
       } else if (alreadyRefined) {
         q.last = a.route === 'snow'
           ? '寒髓晶的寒性已经化开。先前凝练的灵元依然稳定。药队将这次采髓的绳路记下，盼你再来时领他们过山。'
@@ -170,7 +171,7 @@ export function applyGrowth(s: State,a: GrowthAction) {
     if(a.kind==='routeRevisit'){
       p.revisited=true;
       const reward=cost.settlement.reward.stones!;
-      q.last=a.route==='estate'?`岑霁收下两份灵草补齐药性记录。${p.choice==='careful'?'根床保住了，药工接下下一季的订单。':'当季可采药量减少，药工先留下救急的份额。'}本次药材报酬灵石 +${reward}。`:a.route==='snow'?`你将采髓点的退路留给山下药队，护送报酬灵石 +${reward}。鹿群仍在雪线上，没有人追杀它们。`:`你将阵髓断面的拓印压平。${p.choice==='careful'?'渡工在两个支点旁各画一笔，去路与回路连上了。':'渡工圈起单向裂隙，在回程的一头划了道横杠。'}陶泊收下工单，付你勘路报酬灵石 +${reward}。`;
+      q.last=a.route==='estate'?`你以两株灵草定住阵脚，灵涡沿掌纹退回地底。悟得「${estateWard(s).name}」· ${estateWard(s).effect}。${p.choice==='careful'?'根床保住了，药工接下下一季的订单。':'当季可采药量减少，药工先留下救急的份额。'}护阵谢礼灵石 +${reward}。`:a.route==='snow'?`你将采髓点的退路留给山下药队，护送报酬灵石 +${reward}。鹿群仍在雪线上，没有人追杀它们。`:`你将阵髓断面的拓印压平。${p.choice==='careful'?'渡工在两个支点旁各画一笔，去路与回路连上了。':'渡工圈起单向裂隙，在回程的一头划了道横杠。'}陶泊收下工单，付你勘路报酬灵石 +${reward}。`;
     }
   }
   if(routeCompanionPresent(s) && (a.kind==='routeChoose' || (a.kind==='routePrepare' && a.method!=='backflow')))

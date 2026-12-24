@@ -1,3 +1,4 @@
+import { estateWard } from "../foundation-journey/estate-ward";
 import { yuArchive } from "../timeline/cultivators";
 import { letterLesson, letterConsequence } from "./letter-practice";
 import { gateForms, gatePlan } from "./pass-gate";
@@ -157,7 +158,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
         const quote = growthQuote(s, pharmacy);
         const rate = s.recognition.innerMonth !== null ? "内门用炉" : "用炉";
         add(`借师门丹房处理${info.material} · ${rate}需贡献 ${quote.contribution}、${quote.months} 月`, pharmacy);
-      } else if(!p.revisited)add(`回访${info.name} · ${route === "estate" ? `交灵草 2，药材订单报酬灵石 +${growthQuote(s,{kind:"routeRevisit",route}).settlement.reward.stones}` : `交接行路记录，灵石 +${growthQuote(s,{kind:"routeRevisit",route}).settlement.reward.stones}`}、一月`,{kind:"routeRevisit",route});
+      } else if(!p.revisited)add(`回访${info.name} · ${route === "estate" ? `灵草 2 作阵引镇住灵涡，悟「${estateWard(s).name}」· ${estateWard(s).effect}，灵石 +${growthQuote(s,{kind:"routeRevisit",route}).settlement.reward.stones}` : `交接行路记录，灵石 +${growthQuote(s,{kind:"routeRevisit",route}).settlement.reward.stones}`}、一月`,{kind:"routeRevisit",route});
     }
   }
   if (mode === "relationship") {

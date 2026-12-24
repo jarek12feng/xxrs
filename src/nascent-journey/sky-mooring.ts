@@ -20,7 +20,12 @@ export function rescueMooring(s:State) {
   if (tool==="sword" && f.wharfGear==="rope" && f.landing!=="spentRope") return "spliceSkyRope";
   if (tool==="vial" && f.wharfGear==="tube" && f.landing!=="spentTube" && f.landing!=="lostSeed") return "drawSkyWater";
 }
+export function harvestBell(j:NascentJourney){
+  return j.pilgrimage.second && j.fullWorks.landing && j.fullWorks.landing!=="lostSeed" ? skyWindow(j) : undefined;
+}
 export function skyTell(s:State) {
+  const bell=harvestBell(s.nascentJourney);
+  if(bell)return "两岸稻浪隔着界门应声倒伏。第"+(bell===3?"三":"四")+"声钟响，稻芒齐齐指向归标。此时落标。";
   const third=s.nascentJourney.ending.snapshot?.tideWindow===3;
   switch(mooringTool(s)) {
     case "vial": return third ? "瓶腹随前三声钟逐渐涨满。第三声过后，流转纹托起一缕清水；第四声落下，瓶底已沾黄沙。" :

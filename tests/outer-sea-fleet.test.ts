@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { outerSeaCheckpoint, seaPlayer, observeTide } from "../tools/outer-sea-checkpoint";
 import { fleetPassages, fleetClue } from "../src/outer-sea/fleet";
-import { runSea, seaQuote, type SeaAction } from "../src/outer-sea/rules";
+import { seaExchange, runSea, seaQuote, type SeaAction } from "../src/outer-sea/rules";
 import { realmPrice } from "../src/economy/realm";
 
 function quay(pact: "share" | "private") {
@@ -84,4 +84,19 @@ it("筹备中断不得预扣灵草或提前放船", () => {
   expect(interrupted.stones).toBe(start.stones);
   expect(interrupted.herbs).toBe(start.herbs);
   expect(interrupted.outerSea.last).toContain("行程暂止");
+});
+
+it("压潮选择带进石卫战，常规筹备不附送镇脊，旧存档不得伪造",()=>{
+ let s=press(start);
+ expect(s.outerSea.press).toBe("span");
+ expect(()=>migrateSave({...s,version:140})).toThrow();
+ for(const kind of ["enter","fight"] as const)
+   s=dispatch(s,{id:"tide-form-"+kind,type:"outerSea",action:{kind}});
+ expect(s.outerSea.duel?.turn).toBe(0);
+ const plain=structuredClone(s);
+ delete plain.outerSea.press;
+ const q=seaExchange(s,"strike")!;
+ expect(q.note).toContain("镇脊");
+ expect(q.incoming).toBeLessThan(seaExchange(plain,"strike")!.incoming);
+ expect(validState({...s,outerSea:{...s.outerSea,press:"fake" as "span"}})).toBe(false);
 });

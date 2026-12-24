@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { estateWard } from "../foundation-journey/estate-ward";
 import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../core";
 import { revisitView, type RevisitSite } from "./projection";
@@ -95,11 +96,12 @@ const order = computed(() => {
     <div v-if="order" class="estate-order">
       <button type="button" :disabled="busy || !!order.error"
         @click="emit('act', { type: 'foundationJourney', action: handover })">
-        交给岑霁 {{ order.herbs }} 株灵草 · {{ order.months }} 月 · <span>得灵石 {{ order.pay }}</span>
+        镇住根床灵涡 · {{ order.herbs }} 株灵草作阵引 · {{ order.months }} 月 · <span>得灵石 {{ order.pay }}</span>
       </button>
+      <small>悟「{{estateWard(game).name}}」· {{estateWard(game).effect}}</small>
       <small v-if="order.error">{{ order.error }}</small>
     </div>
-    <p v-else-if="site === 'estate' && game.foundationJourney.growth.routes.estate.revisited">这季的药材已经交清，岑霁在单尾钤了一枚朱印。</p>
+    <p v-else-if="site === 'estate' && game.foundationJourney.growth.routes.estate.revisited">灵涡已平，阵中留下了你的掌纹。{{estateWard(game).name}} · {{estateWard(game).effect}}。</p>
     <details v-if="offers.length">
       <summary>{{ site === "estate" ? "向药庄买草" : "向药船买草、购丹" }} · 不耗年月</summary>
       <small aria-live="polite">现有灵草 {{ game.herbs }}<template v-if="site === 'ferry'"> · 养神丹 {{ game.growth.medicines.spirit }}</template> · 灵石 {{ formatStones(game.stones) }}</small>

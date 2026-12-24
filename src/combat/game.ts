@@ -1,3 +1,4 @@
+import { sealTurn } from "../retreat-rift/tempering";
 import {vaultTurn} from "../sect-return/reward";
 import { earnedTurn } from "../techniques/earned";
 import { sealExchange } from "../secret-pact/inner-seal";
@@ -90,13 +91,15 @@ export function tacticalPreview(s: State, context: TacticalContext) {
   const { encounter: e, battle: d, move } = context;
   const correct = correctResponse(e, d.turn, move);
   const previous = d.combatScale ? context.effect : context.fixedRewardPrevious;
+  const mark = correct && d.combatScale && (e.realm === undefined || e.realm === s.realm) &&
+    (!d.enemyScale || d.enemyScale === d.combatScale) && sealTurn(s,move,d.turn,previous);
   const seal = d.combatScale && sealExchange(s, d.turn, correct);
   return previewAction({
     ...context,
     imprint: correct && previous
       ? vaultTurn(s, d.turn, previous, move) ?? earnedTurn(s, d.turn, previous, move, correct)
       : context.imprint,
-    adjustments: seal ? [...(context.adjustments ?? []), seal] : context.adjustments,
+    adjustments: mark || seal ? [...(context.adjustments ?? []), ...(seal ? [seal] : []), ...(mark ? [mark] : [])] : context.adjustments,
     counterplay: (!d.combatScale && !context.counterplay?.fixedUnits) || (e.realm !== undefined && e.realm < s.realm) ||
       (d.enemyScale !== undefined && d.combatScale !== undefined && d.enemyScale < d.combatScale)
       ? undefined : context.counterplay,

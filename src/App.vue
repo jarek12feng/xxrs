@@ -31,6 +31,7 @@ import { crossroads } from "./progression/foundation-crossroads";
 import ReturnVisit from "./timeline/ReturnVisit.vue";
 import WatchReturn from "./timeline/WatchReturn.vue";
 import { storyChapters } from "./scene2d/story-routing";
+import ResonanceVisit from "./timeline/ResonanceVisit.vue";
 import YearsApart from "./timeline/YearsApart.vue";
 import TideLetter from "./presentation/TideLetter.vue";
 import LifeCard from "./life-card/LifeCard.vue";
@@ -2055,6 +2056,7 @@ onUnmounted(() => {
               <button v-if="practiceResult.months>=12 && urgent.length" @click="openRetreatLetter(urgent[0]!.id)">先看要事 · {{urgent[0]!.title}}</button>
               <LessonTrail v-if="game.realm===3 && practiceResult.months>=12" :game="game" :busy="ui.busy || ui.running" receipt @act="cultivationOutlookAct" />
               <YearsApart v-if="!ui.running" :game="game" :months="practiceResult.months" inline />
+              <ResonanceVisit v-if="game.realm && !ui.running" :game="game" :busy="ui.busy" @act="act" />
               <ReturnVisit v-if="practiceResult.activity === 'cultivate' && game.realm" :game="game" :months="practiceResult.months" :busy="ui.busy" />
               <TidePause v-if="game.realm === 2" :game="game" :planned="0" :busy="ui.busy" @shore="inspectTide" />
               <TideLetter v-if="practiceResult.activity==='cultivate' && game.realm>=1" :game="game" :busy="ui.busy||ui.running" receipt :maximum="plannedRetreatMonths" @act="act" />
@@ -2112,6 +2114,7 @@ onUnmounted(() => {
               <div class="cultivation-panel-heading"><h3>{{ {practice:'打坐修行',chores:'修行与杂务',prepare:'突破筹备',notes:'修行指引'}[displayedPane] }}</h3><PanelFoldButton aria-label="收起洞府操作" @click="closeCultivationPane()" /></div>
               <div ref="cultivationPanelBody" class="cultivation-panel-body">
               <LessonTrail v-if="game.realm===3 && displayedPane==='practice'" :game="game" :busy="ui.busy || ui.running" @act="cultivationOutlookAct" />
+              <ResonanceVisit v-if="game.realm && displayedPane==='practice'" :game="game" :busy="ui.busy||ui.running" @act="act" />
               <TideLetter v-if="game.realm>=1 && displayedPane==='practice'" :game="game" :busy="ui.busy||ui.running" :maximum="plannedRetreatMonths" @act="act" />
               <FoundationCrossroads v-if="game.realm===1 && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :game="game" :busy="ui.busy || ui.running" @act="act" />
               <FieldPractice ref="fieldPanel" v-if="game.fieldPractice && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :plan="displayedPane === 'practice' ? plannedRetreatMonths ?? regularRetreat?.batchMonths : undefined" :game="game" :busy="ui.busy || ui.running" @act="act" />

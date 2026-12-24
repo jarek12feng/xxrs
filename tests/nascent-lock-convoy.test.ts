@@ -1,3 +1,4 @@
+import { harvestBell, skyTell } from "../src/nascent-journey/sky-mooring";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { nascentJourneyQuote, type NascentJourneyMove } from "../src/nascent-journey/rules";
@@ -29,7 +30,7 @@ it.each([[bottle,"drainSteps","freeTowline","tube"],[blade,"freeTowline","drainS
     expect(nascentJourneyQuote(rescued,correct).error).toBeTruthy();
 });
 it.each([[lockBottle,"spentTube"],[lockBlade,"spentRope"]] as const)(
-  "同档准备、抢闸和两种补救都能收念，终局只收一次实际保下的春种", (save,spent) => {
+  "同档准备、抢闸和两种补救都能收念，护下春种后两岸在叩门时应钟", (save,spent) => {
     const start=migrateSave(save);
     const late = spent === "spentRope";
     const failed=play(start,late ? "delayThree" : "delayFour");
@@ -43,7 +44,9 @@ it.each([[lockBottle,"spentTube"],[lockBlade,"spentRope"]] as const)(
       expect(nascentJourneyQuote(end,"dropSeed").error).toBeTruthy();
       const publicBoat=play(end,"leaveHelm","gatherUnity","raiseMonument","returnFerry","handOverGauge","followBoat","receivePublicBoat");
       expect(publicBoat.nascentJourney.growth.cultivation).toBe(2400);
-      expect(publicBoat.herbs).toBe(start.herbs+(outcome === "lostSeed" ? 0 : 4));
+      expect(publicBoat.herbs).toBe(start.herbs);
+      expect(!!harvestBell(publicBoat.nascentJourney)).toBe(outcome!=="lostSeed");
+      expect(skyTell(publicBoat).includes("稻浪")).toBe(outcome!=="lostSeed");
       expect(nascentJourneyQuote(publicBoat,"receivePublicBoat").error).toBeTruthy();
     }
 });

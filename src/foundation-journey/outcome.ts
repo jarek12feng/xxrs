@@ -118,7 +118,7 @@ export function completeChallenge(s: State) {
     q.last += `稳脉已成，后续筑基交锋减伤 ${2 * activeCombatScale(s)}、吐纳基础收益 +1。`;
   if (d.id === "salamander")
     q.last +=
-      "玄鳞螈沿水道退去，你采得一份养元药心。" + (q.growth.refined ? "你的灵元已经凝练。回庄调匀药性，便可找岑霁交接药材订单。" : "回庄调匀药性，再将药力引入经脉，便能凝练灵元。");
+      "玄鳞螈沿水道退去，你采得一份养元药心。" + (q.growth.refined ? "你的灵元已经凝练。回庄调匀药性，便可替岑霁镇住护圃阵下的灵涡。" : "回庄调匀药性，再将药力引入经脉，便能凝练灵元。");
   if (d.id === "deer")
     q.last += "霜角鹿退上雪脊，你取出一份寒髓晶，需先消去寒性再用于灵元凝练。";
   if (d.id === "rescue") {

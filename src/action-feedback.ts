@@ -302,6 +302,7 @@ function baseActionReceipt(
       ? `${activityName(before.realm,effective.activity,queueActions[effective.activity])}完成`
       : "行动已完成";
   if (effective.type === "echoPractice") title = "两岸传音";
+  if(effective.type==="resonate") title=effective.person+" · 传影授招";
   if (effective.type === "tideLetter") title = after.tideLetters?.[effective.stage] ? "水路回音" : "途中暂歇";
   if (effective.type === "fieldPractice" && !dead) title = effective.choice === "retreat" ? "收功入定" : after.pending || after.social.scene ? "追索暂歇" : "携机缘归来";
   if (ritual === "break")

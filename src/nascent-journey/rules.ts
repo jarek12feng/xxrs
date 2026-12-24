@@ -26,7 +26,7 @@ import { isSuMove, suMonths } from "./su-return";
 import { trialSites, isEndingTrialMove, endingTrialError, resolveEndingTrial, type EndingTrialMove } from "./ending-trials";
 import { legacySites } from "./legacy-sites";
 import { isLegacyMove, legacyError, resolveLegacy, type LegacyMove } from "./ending-legacy";
-import { settleResources } from "../economy";
+import { harvestBell } from "./sky-mooring";
 import { rescueWharf, wharfMove, type WharfMove } from "./lock-convoy";
 import { fullWorksSites, fullWorksError, fullWorksMonths, fullWorksMonth, isFullWorksMove, resolveFullWorks, type FullWorksMove } from "./fullworks";
 import { pilgrimageView, pilgrimageSites, isPilgrimageMove, pilgrimageError, resolvePilgrimage, type PilgrimageMove } from "./pilgrimage";
@@ -261,8 +261,8 @@ function resolve(s: State, kind: NascentJourneyMove, art?: CombatArt): string {
   if (isFullWorksMove(kind)) return resolveFullWorks(s,kind);
   if (isPilgrimageMove(kind)) {
     const note = resolvePilgrimage(s,kind);
-    if (kind === "receivePublicBoat" && j.fullWorks.landing && j.fullWorks.landing !== "lostSeed")
-      return note + (settleResources(s,{}, {herbs:4}).error ? "药囊已满，药农把新草留在岸上。" : "那船春种已经收过一茬，药农把四株新灵草递给你。");
+    if (kind === "receivePublicBoat" && harvestBell(j))
+      return note + "那船春种已长成连片稻浪。你把一道归印留在田间，叩天门时，两岸的稻芒会应钟声指明落标时机。";
     return note;
   }
   if (isWorksMove(kind)) { const result=resolveWorks(s,kind); if(kind==="repairWorks" && j.oldSites) delete j.oldSites.firstValve; return result; }

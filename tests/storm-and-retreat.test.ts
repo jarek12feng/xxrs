@@ -34,7 +34,7 @@ function checkpoint(main: "blade" | "breath", count: number) {
   return s;
 }
 
-function play(s: State, ...steps: Step[]) {
+function play(s: State, ...steps: (Step | "take")[]) {
   for (const step of steps) {
     const index = resume(s)!.active?.path.length ?? 0;
     const next = dispatch(s, {
@@ -153,4 +153,86 @@ it("古渡清修可同月迎潮和收讯，续修只列时限内的下一封，�
   });
   expect(retreatNews(last, 84).some((n) => n.person === "陆迟")).toBe(true);
   expect(retreatNews(last, 84).some((n) => n.person === "郁青")).toBe(false);
+});
+
+it("逆炼须看全图，漏窍即败，通窍后收功方能留下分神照劫", () => {
+  const s = play(
+    checkpoint("blade", 643),
+    "guard",
+    "swordRush",
+    "deeper",
+    "strike",
+    "discern",
+    "swordRush",
+  );
+  const at = play(s, "temper");
+  expect(migrateSave(JSON.parse(JSON.stringify(at)))).toEqual(at);
+  const lost = play(at, "discern", "strike", "discern", "strike");
+  expect(lost.rift?.phase).toBe("lost");
+  expect(lost.injury).toBe(s.injury + 1);
+  expect(lost.riftSeals).toBeUndefined();
+  const won = play(at, "sealAnchor", "strike", "discern", "swordRush");
+  expect(run(won).crucible?.opened.length).toBe(3);
+  expect(won.riftSeals).toBeUndefined();
+  const done = play(won, "take");
+  expect(done.riftSeals).toEqual([3]);
+  expect(done.seed).toBe(s.seed);
+  expect(done.month).toBe(s.month);
+  expect(validState({ ...done, riftSeals: [3, 3] })).toBe(false);
+  expect(validState({ ...at, riftSeals: [3] })).toBe(false);
+  expect(migrateSave({ ...s, version: 140 }).riftSeals).toBeUndefined();
+  expect(() => migrateSave({ ...at, version: 140 })).toThrow();
+});
+
+it("隔空论道须逢本人来讯，换式无叠加，首合护脉与连破借锋分别生效", () => {
+  const start = checkpoint("blade", 388);
+  const wait = (s: State, months: number) =>
+    dispatch(s, {
+      type: "advance",
+      activity: "cultivate",
+      months,
+      id: "wait" + months,
+    });
+  const s = wait(start, 106);
+  const cut = {
+    type: "resonate",
+    id: "draw",
+    at: 1440,
+    person: "郁青",
+    choice: "cut",
+  } as const;
+  expect(dispatch(start, cut)).toBe(start);
+  expect(dispatch(s, { ...cut, person: "陆迟" })).toBe(s);
+  const a = dispatch(s, cut),
+    b = dispatch(s, { ...cut, choice: "brace" });
+  expect(a.month).toBe(s.month);
+  expect(b.seed).toBe(s.seed);
+  expect(dispatch(a, { ...cut, id: "repeat", choice: "brace" })).toBe(a);
+  const first = play(a, "discern"),
+    defended = play(b, "discern");
+  expect(run(defended).battle.hp).toBeGreaterThan(run(first).battle.hp);
+  expect(run(play(first, "strike")).line).toContain("郁青·借锋");
+  expect(run(play(defended, "strike")).line).not.toContain("借锋");
+  expect(dispatch(play(s, "discern"), cut).resonance).toBeUndefined();
+  const late = wait(s, 12);
+  expect(dispatch(late, cut)).toBe(late);
+  const other = dispatch(wait(a, 84), {
+    ...cut,
+    id: "lu",
+    at: 1524,
+    person: "陆迟",
+    choice: "brace",
+  });
+  expect(other.resonance).toEqual({
+    at: 1524,
+    person: "陆迟",
+    choice: "brace",
+  });
+  expect(migrateSave(JSON.parse(JSON.stringify(other)))).toEqual(other);
+  expect(
+    validState({
+      ...other,
+      resonance: { ...other.resonance!, person: "郁青" },
+    }),
+  ).toBe(false);
 });

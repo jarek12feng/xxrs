@@ -1,3 +1,4 @@
+import { canTemper, temperBeat, temperExchange, type Crucible } from "./tempering";
 import { counterMove, forkedStorm, liveStorm, waveCut } from "./forked-storm";
 import { thunderEcho, type Imprint } from "./thunder-echo";
 import { gateArts } from "../nascent-journey/old-gate";
@@ -48,7 +49,7 @@ export const grounds = {
 } as const;
 export type Realm = keyof typeof grounds;
 export type Stroke = Move | CombatArt | Opening;
-export type Step = Stroke | "undertow" | "deeper" | "restore" | "venture";
+export type Step = Stroke | "temper" | "undertow" | "deeper" | "restore" | "venture";
 export const turnLimit = 6;
 const enemies = [
   {
@@ -184,6 +185,7 @@ function start(s: State, realm: Realm, seed: number, layer: number, remaining?: 
     danger: "",
     forked: layer === 2 && realm === 3 && liveStorm(s),
     stoneWard: false,
+    crucible: undefined as Crucible | undefined,
     heldBreath: carry?.heldBreath ?? false,
     undertow: false,
     parried: false,
@@ -213,7 +215,7 @@ function start(s: State, realm: Realm, seed: number, layer: number, remaining?: 
 }
 export type Run = ReturnType<typeof start>;
 export function tell(r: Run) {
-  return forkedStorm(r)?.move ?? nextTell(r.enemy, r.battle.turn, r.previous, r.layer);
+  return temperBeat(r)?.direct ?? forkedStorm(r)?.move ?? nextTell(r.enemy, r.battle.turn, r.previous, r.layer);
 }
 function archived(s: State) {
   return s.rift?.phase === "active" && s.rift.rules === undefined;
@@ -274,7 +276,7 @@ export function strokeMove(id: Stroke): Move {
 // A planned follow-through already answers the attack. Keep the stored
 // sword for a later basic counter, even when moving between layers.
 function drawsSword(r: Run, id: Stroke, tactic: ReturnType<typeof resolvePlan>) {
-  return r.reserve === "sword" && id === "strike" && !tactic;
+  return !r.crucible && r.reserve === "sword" && id === "strike" && !tactic;
 }
 export function basicName(s: State, r: Run, move: Move) {
   if (r.reserve === "sword" && drawsSword(r, move, resolvePlan(r, undefined, move, s)))
@@ -294,8 +296,11 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const returnSword = drawsSword(r, id, tactic);
   const releases = r.heldBreath && art === "qiWave";
   const cut = releases && waveCut(r);
-  const hit = tactic?.answer ?? (returnSword || cut || move === expected);
+  const temper = temperExchange(r,move,!!art);
+  const hit = temper?.hit ?? tactic?.answer ?? (returnSword || cut || move === expected);
   const thunder = thunderEcho(s, r.imprint, art, !opener && hit ? move : undefined);
+  const brace = s.resonance?.choice==="brace" && r.battle.turn===0;
+  const cutThrough = s.resonance?.choice==="cut" && r.battle.turn===1 && r.parried && hit;
   const tide = r.undertow && r.parried && hit ? 10 : 0;
   const skill = !r.answered && hit && move === expected ? ferrySkill(s) : undefined;
   const echo = skill?.move === move ? skill : undefined;
@@ -321,6 +326,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const focused = releases && !cut && hit && expected === "discern" && r.imprint !== "qiWave";
   const borrowing = !!art && ctx.borrowed === art;
   const tiedRoot = borrowing && art === "springBind" && move === expected;
+  const cost = temper ? Math.ceil(r.battle.maxHp! * temper.cost / 100) : 0;
   const result = executeBattleAction(r.battle, r.herbs, { turnLimit: r.limit, resolution: "journey" }, () => {
     const quote = tacticalPreview(
       { ...s, herbs: r.herbs },
@@ -329,13 +335,13 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
         battle: r.battle,
         move,
         effect: r.previous,
-        encounter: { attack: r.enemy.attack, hp: r.enemy.hp, pattern: [expected], responses: tactic || returnSword || cut ? [hit ? move : "strike"] : undefined },
+        encounter: { attack: r.enemy.attack, hp: r.enemy.hp, pattern: [expected], responses: temper ? (hit ? [move] : []) : tactic || returnSword || cut ? [hit ? move : "strike"] : undefined },
         art: art ? { id: art, context: ctx } : undefined,
         adjustments: [
           {
             phase: "exchange",
-            damage: (hit ? 6 + stage * 2 + tide : struck ? -40 : -12) + (tactic?.damage ?? 0) + (echo?.damage ?? 0) + (returnSword && move === expected ? returnCut : 0) + carryCut + (thunder?.damage ?? 0) + (focused ? 18 : 0),
-            incoming: (hit ? -[0, 4, 8, 14][s.realm] - stage - tide : struck ? 46 : 7 - (protectedMiss ? 23 : 0)) + (tactic?.incoming ?? 0) + (thunder?.incoming ?? 0),
+            damage: (cutThrough?20:0) + (hit ? 6 + stage * 2 + tide : struck ? -40 : -12) + (tactic?.damage ?? 0) + (echo?.damage ?? 0) + (returnSword && move === expected ? returnCut : 0) + carryCut + (thunder?.damage ?? 0) + (focused ? 18 : 0),
+            incoming: (brace?-12:0) + (hit ? -[0, 4, 8, 14][s.realm] - stage - tide : struck ? 46 : 7 - (protectedMiss ? 23 : 0)) + (tactic?.incoming ?? 0) + (thunder?.incoming ?? 0),
             note: "",
           },
         ],
@@ -345,6 +351,11 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
       const excess = Math.max(0, quote.damage - r.battle.enemy);
       edge = Math.min(echo.damage, Math.floor(excess / (r.battle.combatScale ?? 1)));
     }
+    if (quote && temper) {
+      if (temper.opened.length < 3) quote.damage = Math.min(quote.damage, Math.max(0,r.battle.enemy - Math.ceil(r.battle.maxEnemy! / 5)));
+      if (!hit || cost >= r.battle.hp) quote.damage = Math.min(quote.damage,r.battle.enemy-1);
+      quote.incoming += cost;
+    }
     return quote;
   });
   if (!result) return null;
@@ -353,6 +364,9 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const high = s.treasures.ascendant?.active;
   const line = [
     opener ? "" : name,
+    temper ? (temper.reverse ? art ? "以术逆引" : "舍身逆引" : hit ? "顺势" : "逆脉反冲") + " · 已通 " + temper.opened.length + "/3" : "",
+    result.exchange.note.match(/逆炼·[^，。 ]+/)?.[0],
+    brace || cutThrough ? s.resonance!.person+(brace?"·护脉":"·借锋") : "",
     cut ? "一刃断双雷" : fork && hit ? "破双雷" : "",
     bank ? "守中留息" : focused ? "留息穿影" : releases && !cut ? "用去留息" : "",
     thunder?.effect,
@@ -366,7 +380,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     tide ? "丹火回潮 · 破招" : hit ? "破招" : miss,
     earnedName(result.exchange.note),
     "削势 " + result.damage,
-    "承伤 " + result.incoming,
+    "承伤 " + (result.outcome==="win" ? cost : result.incoming),
     result.healing ? "回气 " + result.healing : "",
     result.herbs ? "耗草 " + result.herbs : "",
   ]
@@ -374,6 +388,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     .join(" · ");
   return {
     ...r,
+    crucible: temper && r.crucible ? { ...r.crucible, opened:temper.opened } : undefined,
     edge,
     imprint: thunder?.next,
     previous: move,
@@ -398,11 +413,11 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     stoneWard: r.stoneWard && !spentStone,
     tideWard: r.tideWard && hit,
     art,
-    battle: result.battle,
+    battle: cost && result.outcome==="win" ? {...result.battle,hp:r.battle.hp-cost} : result.battle,
     outcome: result.outcome,
     herbs: result.remainingHerbs,
     line,
-    exchange: result.exchange,
+    exchange: cost && result.outcome==="win" ? {...result.exchange,incoming:cost} : result.exchange,
     healing: result.healing,
   };
 }
@@ -412,7 +427,13 @@ export function recoverable(r: Run) {
 export function replay(s: State, realm: Realm, seed: number, path: Step[], initial: number, onStroke?: (before: Run, after: Run) => void) {
   let r = start({ ...s, herbs: initial }, realm, seed, 0);
   for (const id of path) {
-    if (id === "venture") {
+    if (id === "temper") {
+      if (!canTemper(s,r) || realm!==s.realm) return null;
+      r = start({ ...s, herbs:r.herbs }, realm,seed,2,r.battle.hp,r);
+      r.forked = false;
+      r.limit = 4;
+      r.crucible = {realm,opened:[]};
+    } else if (id === "venture") {
       if (r.layer !== 0 || r.outcome !== "win") return null;
       const risk = ventureTerms(realm, seed, r.battle.hp, r.battle.maxHp!, r.herbs);
       if (risk.error) return null;

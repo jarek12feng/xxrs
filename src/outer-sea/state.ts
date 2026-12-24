@@ -14,6 +14,7 @@ export interface OuterSea {
   met: boolean;
   pact: "none" | "share" | "private";
   prepared: boolean;
+  press?: import("./fleet").TidePress;
   cleared: number;
   reward: "none" | "seal" | "manual";
   seal: boolean;
@@ -76,6 +77,7 @@ export function validOuterSea(s: State) {
     return false;
   if (s.realm < 2)
     return JSON.stringify(o) === JSON.stringify(freshOuterSea());
+  if (Object.hasOwn(o,"press") && (s.version<141 || !["span","wake","ink"].includes(o.press!) || o.pact==="none" || (!o.prepared&&!o.cleared))) return false;
   if (Object.hasOwn(o, "guildChart") &&
       (o.guildChart !== true || !s.treasures?.goldenKnown || !s.goldenCore?.farShore)) return false;
   if ((o.location !== "home" || o.met) && !s.goldenCore.farShore) return false;

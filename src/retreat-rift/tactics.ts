@@ -58,7 +58,7 @@ export function isOpening(id: string): id is Opening {
 }
 export function canOpen(realm: number, r: Run) {
   return (
-    realm >= 2 && r.layer > 0 && r.battle.turn === 0 && r.outcome === "ongoing"
+    !r.crucible && realm >= 2 && r.layer > 0 && r.battle.turn === 0 && r.outcome === "ongoing"
   );
 }
 export function desperate(r: Run) {

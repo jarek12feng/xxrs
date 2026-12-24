@@ -1,9 +1,14 @@
 import { raceOwner } from "../arena/pei-path";
 import type { State } from "../world";
 
+export const tideForms = {
+ span:"镇脊 · 遗迹前两合卸去八点基础冲击",
+ wake:"逐浪 · 遗迹反击破招再削十点基础气势",
+ ink:"墨潮 · 遗迹辨影破招再削十二点基础气势",
+};
 export type TidePress = "span" | "wake" | "ink";
 
-// The first expedition consumes the one unprepared berth. No new reward or persistent flag.
+// The first expedition consumes the one unprepared berth. Its tide form follows the player into both ruins.
 export function fleetAtQuay(s: State) {
   const o = s.outerSea;
   return s.realm === 2 && o.location === "ferry" && o.pact !== "none" &&
@@ -17,14 +22,14 @@ export function fleetPassages(s: State) {
   const routes = [{
     press: "span" as TidePress,
     label: "压平整道潮脊",
-    trade: "药汁浸缆，船队替你捎来避潮符",
+    trade: "药汁浸缆 · "+tideForms.span,
     stones: -2, herbs: 2,
     result: "白浪从堤脚一直伏到外礁。渡工举着篙愣了半晌，才喊「三条齐走！趁前辈还没收手！」浸药的缆绳一松，三舟并肩过了潮脊。",
   }];
   if (owner) routes.push({
     press: owner === "peer" ? "wake" : "ink",
     label: owner === "peer" ? "循裴逐风的船路分潮" : loop ? "借断桥回缆分潮" : "沿旧图墨线分潮",
-    trade: "灵石定住两侧水墙，船队带回护脉药",
+    trade: "灵石分潮 · "+tideForms[owner==="peer"?"wake":"ink"],
     stones: 1, herbs: -1,
     result: (owner === "peer"
       ? "你顺着裴逐风当年引舟的水路送出丹元。渡工收篙喊道「裴道友留的那条水路，原先只容一条船！」"

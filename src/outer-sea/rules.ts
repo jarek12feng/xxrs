@@ -31,7 +31,7 @@ import { rememberInnerRound } from "./inner-review-record";
 import { seaBattleCues } from "./battle-cues";
 import { stoneGuardAdjustments } from "./stone-guard";
 import { sluiceChoice, sluiceWording, type SluiceChoice } from "./sluice";
-import { fleetPassages, type TidePress } from "./fleet";
+import { tideForms, fleetPassages, type TidePress } from "./fleet";
 export const privateOuterVaultBonus = stoneValue(24, "middle");
 export type SeaAction =
   | {
@@ -245,6 +245,8 @@ export function seaExchange(s: State, move: Move, art?: CombatArt) {
   const d = s.outerSea.duel;
   if (!d || (art && seaArtError(s, move, art))) return null;
   const expected = seaExpectedMove(d);
+  const press = s.outerSea.press;
+  const match = press==="span"? d.turn<2 : press==="wake"? move==="strike" : press==="ink"&&move==="discern";
   const exchange = tacticalPreview(s, {
     move,
     art: art ? { id: art, context: seaArtContext(s)! } : undefined,
@@ -258,6 +260,7 @@ export function seaExchange(s: State, move: Move, art?: CombatArt) {
       { phase: "power", hp: s.outerSea.pact === "share" ? 12 : 0 },
       ...stoneGuardAdjustments(d, expected, move),
       ...seaCounter(s,move),
+      ...(press && match ? [{phase:"exchange" as const,whenCorrect:press!=="span",damage:press==="span"?0:press==="ink"?12:10,incoming:press==="span"?-8:0,note:tideForms[press]+"。"}] : []),
       ...(s.realm===2?moonArt(s,move,d):[]),
     ],
   });
@@ -386,9 +389,10 @@ export function runSea(
   }
   if (a.kind === "prepare") {
     const route = a.press && fleetPassages(input).find(r => r.press === a.press);
+    if(route) o.press=route.press;
     o.prepared = true;
     record(route
-      ? route.result + (route.press === "span" ? "船队回港时，渡工把避潮符塞进你的药囊。" : "船队返航时捎来了护脉药。") + "避潮行装已备。"
+      ? route.result + (route.press === "span" ? "船队回港时，渡工把避潮符塞进你的药囊。" : "船队返航时捎来了护脉药。") + "避潮行装已备。悟得"+tideForms[route.press]+"。"
       : "避潮符与护脉药已备。未打通石卫前撤回，行装保留；胜后此份行装用尽，下次探索需重新筹备。");
   }
   if (a.kind === "enter" || a.kind === "enterByChart" || a.kind === "guildToRuins") {

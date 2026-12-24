@@ -13,6 +13,8 @@ import { validPoolTactic } from "./lizhao/pool-tactic";
 import { validWitness } from "./nascent-journey/gate-witness";
 import { validEncounters } from "./turning-point/validation";
 import { isOpening as isRiftOpening } from "./retreat-rift/tactics";
+import { type Resonance, type ResonanceCommand, respond, validResonance } from "./timeline/resonance";
+import { validSeals } from "./retreat-rift/tempering";
 import { actRift, validRift, type Rift, type RiftAction } from "./retreat-rift/rules";
 import { hasMasterRecord } from "./field-signs/masters";
 import { validShadows } from "./field-signs/shadow-record";
@@ -321,6 +323,8 @@ export interface State extends Omit<chapter.State, "version"> {
   worldDispatch?: WorldDispatch;
   suAgenda?: SuAgenda;
   rift?: Rift;
+  resonance?: Resonance;
+  riftSeals?: (1|2|3)[];
   personalNote?: PersonalNote;
   foundationSetback?: FoundationSetback;
   materials?: ReturnType<typeof freshMaterials>;
@@ -367,6 +371,7 @@ type AdvanceCommand = Extract<chapter.Command, { type: "advance" }> & {
 };
 export type Command =
   | EchoCommand
+  | ResonanceCommand
   | TideCommand
   | CrossroadsCommand
   | LineageCommand
@@ -1049,6 +1054,7 @@ function dispatchCommand(input: State, c: Command): State {
   }
   if (input.social.scene || input.social.arena.duel) return input;
   if (c.type === "echoPractice") return runEcho(input,c,s=>retreatMonth(s,true),log);
+  if (c.type==="resonate") return respond(input,c,log);
   if (c.type === "tideLetter") return runTideLetter(input,c,s=>retreatMonth(s,true),log);
   if (c.type === "crossroads") return runCrossroads(input, c, s => retreatMonth(s, true), log);
   if (c.type === "lineage") return runLineage(input, c, s => retreatMonth(s, true), log);
@@ -1605,7 +1611,7 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: typeof SAVE_VERSION | 139 | 138 | 137 | 136 | 135 | 134 | 133 | 132 | 131 | 130 | 129 | 128 | 127 | 126 | 125 | 124 | 123 | 122 | 121 | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: typeof SAVE_VERSION | 140 | 139 | 138 | 137 | 136 | 135 | 134 | 133 | 132 | 131 | 130 | 129 | 128 | 127 | 126 | 125 | 124 | 123 | 122 | 121 | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
   if (version < 128 && Object.hasOwn((x as State).nascentJourney ?? {}, "confluence")) return false;
@@ -1620,6 +1626,8 @@ function validWorldState(
   if (version < 120 && hasNewTreasuresOrTide(x as State)) return false;
   if (version < 119 && hasWonderFields(x as State)) return false;
   if (version < 118 && hasRiftFields(x as State)) return false;
+  if (!validResonance(x as State,version)) return false;
+  if (!validSeals(x as State,version)) return false;
   if (Object.hasOwn(x,"rift") && !validRift(x as State,version)) return false;
   if (version < 117 && hasMasterRecord(x as State)) return false;
   if (version < 116 && hasNewSigns(x as State)) return false;
@@ -1963,7 +1971,7 @@ function readWorldSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if (x && typeof x==="object" && "version" in x && (x.version===139 || x.version===138 || x.version===137 || x.version===136 || x.version===135 || x.version===134 || x.version===133 || x.version===132 || x.version===131 || x.version===130 || x.version===129 || x.version===128 || x.version===127 || x.version===126 || x.version===125 || x.version===124 || x.version===123 || x.version===122 || x.version===121 || x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
+  if (x && typeof x==="object" && "version" in x && (x.version===140 || x.version===139 || x.version===138 || x.version===137 || x.version===136 || x.version===135 || x.version===134 || x.version===133 || x.version===132 || x.version===131 || x.version===130 || x.version===129 || x.version===128 || x.version===127 || x.version===126 || x.version===125 || x.version===124 || x.version===123 || x.version===122 || x.version===121 || x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
     const next=repairShortLoopSave(structuredClone(x as State));
     if (!validWorldState(next,x.version)) throw new Error("旧存档损坏，原档未修改。");
     next.version=SAVE_VERSION;

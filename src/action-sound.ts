@@ -78,11 +78,11 @@ function defaultActionSound(
     const {step} = intent.action;
     if (step === "take" || step === "burn") return "well-wake";
     if (step === "leave") return "rest";
-    if (step === "restore" || step === "undertow" || step === "deeper" || step === "venture") return "well-dive";
+    if (step === "restore" || step === "temper" || step === "undertow" || step === "deeper" || step === "venture") return "well-dive";
     if (after.rift?.phase === "lost") return "well-fall";
     return { guard:"well-guard", strike:"well-cut", discern:"cloud-glint" }[strokeMove(step)] as SoundCue;
   }
-  if (intent.type === "rift" && before.realm === 3 && intent.action.step === "deeper") return "stone-echo";
+  if (intent.type === "rift" && before.realm === 3 && (intent.action.step === "deeper" || intent.action.step === "temper")) return "stone-echo";
   if (intent.type === "nascentJourney") return nascentJourneySound(before, after, intent.action);
   if (intent.type === "qiJourney" && intent.action === "markSpring" && after !== before) return "victory";
   if (intent.type === "bridgeHaul" && after !== before) return "discovery";

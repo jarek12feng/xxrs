@@ -1,3 +1,4 @@
+import { estateWard } from "../foundation-journey/estate-ward";
 import { interruption } from "../turning-point/encounter";
 import {moonArt,serpentTurn,rescueFromPool} from "./moon/combat";
 import { executeBattleAction, activeCombatScale, orderReason, type SpiritOrder } from "../combat";
@@ -103,6 +104,10 @@ export function foundationExchange(s: State, move: Move, art?: CombatArt, order:
   if(d.id==="culmination")adjustments.push(...moonArt(s,move,d));
   const responses = frontierResponses(s);
   const tell = expectedMove(s);
+  if (s.realm === 1 && q.growth.routes.estate.revisited && d.turn < 2) {
+    const ward=estateWard(s);
+    if (move===ward.move) adjustments.push({phase:"exchange",whenCorrect:true,damage:ward.damage,incoming:ward.incoming,note:ward.name+" · "+ward.effect+"。"});
+  }
   // Snow has its own changing hoofprints. Bracing and tracking are both
   // legitimate setups, and only repeating a missed move gives the herd time.
   const prepared = (d.id === "well" && move === "discern") ||

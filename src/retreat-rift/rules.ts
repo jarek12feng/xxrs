@@ -1,3 +1,4 @@
+import {seals} from "./tempering";
 import { recoveryReads, recoveryInsight } from "../nascent-journey/lesson-effects";
 import { isEscort } from "./tactics";
 import { cartOpening } from "../nascent-journey/cart-legacy";
@@ -103,7 +104,7 @@ export function refreshedAt(s: State) {
     : (v.realm === 3 ? "婴元" : "修行") + "达到 " + next + " 时再现异象。";
 }
 // The cache is revealed only after its guardian falls. No roll on inspection or cash-out.
-export function spoils(s: State, realm: Realm, seed: number, layer: number, run?: Pick<Run, "answered" | "clean" | "consecutive" | "layer" | "outcome">) {
+export function spoils(s: State, realm: Realm, seed: number, layer: number, run?: Pick<Run, "answered" | "clean" | "consecutive" | "layer" | "outcome"> & Partial<Pick<Run,"crucible">>) {
   const found = draw((seed ^ 0x735a6d21) >>> 0).seed;
   const spent = s.rift?.phase === "active" && s.rift.path.includes("restore");
   const cache =
@@ -135,11 +136,11 @@ export function spoils(s: State, realm: Realm, seed: number, layer: number, run?
     stoneBalanceLimit - s.stones,
     realmFactor(realm) * ([2, 6, 12][layer] + (ore ? 6 : 0)),
   );
-  const baseStock = layer + (layer > 0 && kind === 1 ? 3 : 0);
+  const baseStock = layer + (layer > 0 && kind === 1 ? 3 : layer > 0 && kind === 2 && realm >= 2 ? 2 : 0);
   const room = 1e9 - materialStock(s, realm);
   const extraStock = Math.min(cache?.bonus ?? 0, Math.max(0, room - baseStock));
   const stock = Math.min(room, baseStock + extraStock + (gain < amount ? 1 : 0));
-  const herbs = layer > 0 && kind === 2 ? Math.min(4, 1e9 - s.herbs) : 0;
+  const herbs = realm === 1 && layer > 0 && kind === 2 && !run?.crucible ? Math.min(4, 1e9 - s.herbs) : 0;
   const discovery = realm === 3
     ? layer === 0 ? "雷光熄灭，散在云中的灵气凝成一串灵石。"
       : layer === 2 ? sign ? "劫雷在掌心烙下一道灵纹。" : "罅隙合拢前，最后一缕雷光落入你手中。"
@@ -230,6 +231,7 @@ export function actRift(input: State, a: RiftAction, id: string) {
       if (g.cultivation === nascentCap(g.cultivation)) g.remainder = 0;
     }
     if (loot.sign) base.signs.push(loot.sign);
+    if (r.crucible) s.riftSeals = [...(s.riftSeals ?? []), realm];
     const feat = closerWin(base.closest, r, s.month, realm, seed);
     if (feat) base.closest = feat;
     s.rift = { ...base, phase: "taken", mark: level(s) };
@@ -240,7 +242,7 @@ export function actRift(input: State, a: RiftAction, id: string) {
     return record(
       s,
       id,
-      label + " · " + (r.layer === 2 ? "三重尽破" : "收功而返") + "。" + loot.reward + "。" + (form || "") + (feat ? " 记入见闻 · " + recall(feat).line : ""),
+      label + " · " + (r.layer === 2 ? "三重尽破" : "收功而返") + "。" + loot.reward + "。" + (r.crucible ? "逆炼成「"+seals[realm].name+"」。"+seals[realm].effect+"。" : "") + (form || "") + (feat ? " 记入见闻 · " + recall(feat).line : ""),
     );
   }
   if (a.step === "leave" || r.outcome === "loss") {
@@ -253,7 +255,7 @@ export function actRift(input: State, a: RiftAction, id: string) {
       label +
         " · " +
         (lost
-          ? (r.battle.hp ? (r.limit === 4 ? "四合已过，退路合拢" : "六回合已过") : "气势耗尽") +
+          ? (r.crucible && r.crucible.opened.length < 3 ? "三窍未全，须在图示的逆引时机换招。" : "") + (r.battle.hp ? (r.limit === 4 ? "四合已过，退路合拢" : "六回合已过") : "气势耗尽") +
             "，伤势 +1。调养后可再战。"
           : "撤出异象，可整备再战。") +
         "未带出所得。" +
@@ -303,7 +305,7 @@ export function validRift(s: State, version:number = s.version) {
     v.initial < s.herbs ||
     v.initial > 1e9 ||
     !Array.isArray(v.path) ||
-    !v.path.length ||
+    !v.path.length || (version < 141 && v.path.includes("temper")) ||
     v.path.length > turnLimit * 3 + 2 ||
     v.initial - s.herbs > v.path.length + (v.path.includes("venture") ? 1 : 0)
   )

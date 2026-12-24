@@ -2,9 +2,13 @@
 import { computed, inject, ref, watch, onMounted, shallowRef } from "vue";
 import { techniqueCombatProfile } from "../techniques";
 import { forkedStorm, liveStorm, waveCut } from "./forked-storm";
+import { effects } from "../timeline/resonance";
+import { canTemper,seals } from "./tempering";
+import CrucibleField from "./CrucibleField.vue";
 import StormFork from "./StormFork.vue";
 import { canRoot, thunderWarning } from "./thunder-echo";
 import Underflow from "./Underflow.vue";
+import RiftNotes from "./RiftNotes.vue";
 import ExchangeReview from "./ExchangeReview.vue";
 import StormField from "./StormField.vue";
 import { realmSoundKey, stopRealmSoundKey, stormSound } from "../presentation/realm-effects";
@@ -245,6 +249,7 @@ async function send(step: RiftAction["step"]) {
             <Underflow v-if="field.realm !== 3 && beat" :beat="beat" :stone="r.enemy.kind === 'array' || r.enemy.image.includes('deer')" />
             <StormField v-if="field.realm === 3 && (r.enemy.kind === 'array' || r.enemy.image === 'realm-actions/wyrm') && (beat || r.outcome==='ongoing') && !receipt"
               :seal="r.enemy.kind === 'array'" :phase="beat?.phase" :tell="beat?.incomingTell ?? tell(r)" />
+            <CrucibleField v-if="r.crucible && !receipt && r.outcome==='ongoing'" :run="r" />
             <StormFork v-if="!beat && fork && !receipt" :fork="fork" />
             <StoredEdge v-if="!beat && (r.plan || r.reserve === 'sword') && r.outcome === 'ongoing' && !receipt"
               :plan="r.plan ?? 'sword'" :low="desperate(r)" />
@@ -274,9 +279,51 @@ async function send(step: RiftAction["step"]) {
                 : '已入囊 · 装备页可结契'
           "
         />
-        <div v-show="!playing" class="actions" aria-live="polite">
-          <p v-if="r.line" class="report">{{ r.line }}<span v-if="gear?.bond && !receipt">　其中{{ gear.bond.name }} · {{ impactText(gear.bond.delta) }}</span></p>
-          <ExchangeReview v-if="field.active && r.battle.turn && !receipt" :key="field.active.path.length" :game="game" />
+        <aside v-if="!playing && !receipt && !burn" class="tools" :key="field.active?.path.length">
+          <ExchangeReview v-if="field.active && r.battle.turn" :game="game"/>
+          <RiftNotes v-if="loot" :label="r.layer===2?'查看所得':'探查前路'" title="此地所见">
+            <p v-if="r.line">{{r.line}}</p>
+            <p v-if="venture" class="omen">
+              {{ venture.clue }}
+            </p>
+            <p v-if="loot.cache && r.layer === 1" class="omen">
+              {{ loot.cache.found
+              }}{{ loot.extraStock ? "灵材另得 " + loot.extraStock + " 株，已计入所得。" : "" }}
+            </p>
+            <p v-if="r.crucible" class="omen">收功铭刻「{{ seals[field.realm].name }}」 · {{seals[field.realm].effect}}</p>
+            <p>{{ loot.discovery }}</p>
+            <p v-if="r.layer === 0 && skill && atCap" class="omen">婴元已满。深入仍可试招，余韵化为药草。</p>
+            <p v-else-if="r.layer === 0 && r.answered && skill" class="omen">{{ skill.name }}已应招，再胜一重可带回额外婴元。</p>
+            <p v-else-if="r.layer === 0 && r.clean && skill" class="omen">还未遇到本门来招。下一重若仍逐招看准，也能在收功时观劫悟道。</p>
+            <p v-else-if="r.layer===0 && skill" class="omen">下一重仍可用「{{skill.name}}」应招。若未遇合适来招，收功前连破 {{recoveryReads}} 招可多得 {{recoveryInsight}} 婴元。</p>
+            <p v-if="ahead && r.imprint" class="omen">雷痕将跟入下一重。{{ thunderWarning(r.imprint, r.battle.combatScale ?? 1) }}</p>
+            <p v-if="ahead && r.edge" class="omen">刀痕越过雷云。下一重首合用基础招式破招，可接住截潮余锋。</p>
+            <p v-if="ahead && r.reserve === 'sword'" class="omen">剑仍藏在域中，可带入下一重。</p>
+            <p v-if="ahead && gateLesson" class="omen">{{gateLesson.source}} · {{gateLesson.hint}}。</p>
+            <p v-if="ahead && nextOpening" class="omen">郁青旧图 · 下一重可用「{{ nextOpening }}」起手，每趟一次。</p>
+            <p v-if="ahead && r.heldBreath" class="omen">丹田仍有一息。过重后可择机出刃。</p>
+            <p v-if="ahead && splitAhead" class="omen">常规第三重逢双数合，接石缝迸火的一路。逆炼另循窍图。</p>
+            <p v-if="canTemper(game,r)" class="omen">逆炼须以攻、守、辨各通一窍。{{seals[field.realm].effect}}。</p>
+            <p v-if="ahead" class="omen">{{ahead.name}} · {{ahead.hint}}{{ahead.tell}}</p>
+          </RiftNotes>
+          <RiftNotes v-else label="战况与招法" title="战况与招法">
+            <p v-if="gear?.bond">{{gear.bond.name}} · {{impactText(gear.bond.delta)}}</p>
+            <p v-if="game.resonance && !r.battle.turn" class="report">{{game.resonance.person}} · {{effects[game.resonance.choice]}}</p>
+
+            <p v-if="r.crucible">先看四合全图。某一式若只出现一次，须留给顺势，另找机会逆引。前两合逆引耗两成气势，后两合四成。</p>
+            <p v-if="r.plan" class="omen">{{ standoff(r) }}{{ r.tideWard ? "潮衣尚在。" : "" }}</p>
+            <p v-else-if="r.danger" class="omen">{{ r.danger }}{{ r.tideWard ? "潮衣尚在，失手时可卸力一次。" : "" }}</p>
+            <p v-if="r.wake" class="omen">轻舟余劲尚在，抵一次失手的部分伤害。</p>
+            <p v-if="r.knot" class="omen">温蘅护根结尚在，可卸一次失手。</p>
+            <p v-if="skill && !r.crucible" class="omen">
+              {{ skill.name }} · {{ ferryHint }}。<template v-if="atCap">婴元已满，可试招。</template><template v-else>破两重后收功，额外婴元至多 {{ ferryInsight }}，以瓶颈为限。</template>
+            </p>
+            <p v-if="!r.crucible && breathing && r.imprint !== 'qiWave'" class="omen">{{ waveCut(r) ? "留息在身，气刃能截住两路雷。也可循火破招，留下这一息。" : r.heldBreath ? "已留一息，气刃可穿影或截双雷。用后须散雷。" : "用守势接准重压，能留一息到下一重。" }}</p>
+            <p v-if="r.imprint" class="omen">{{ thunderWarning(r.imprint, r.battle.combatScale ?? 1) }}</p>
+            <p>气势耗尽或{{r.limit}}合未胜，伤势 +1。落败或撤离，失去本趟所得，已耗灵草不退。</p>
+          </RiftNotes>
+        </aside>
+        <div v-show="!playing" class="actions" :class="{ tactics: !receipt && !(burn && hidden) }" aria-live="polite">
           <template v-if="receipt">
             <h3>
               {{
@@ -303,34 +350,18 @@ async function send(step: RiftAction["step"]) {
             <button class="risk" :disabled="blocked" @click="send('burn')">确定折寿二十年取宝</button>
           </template>
           <template v-else-if="loot">
-            <h3>{{ r.enemy.name }}已退 · 余势 {{ r.battle.hp }}</h3>
-            <p v-if="venture" class="omen">
-              {{ venture.clue }}
-            </p>
-            <p v-if="loot.cache && r.layer === 1" class="omen">
-              {{ loot.cache.found
-              }}{{ loot.extraStock ? "灵材另得 " + loot.extraStock + " 株，已计入下方所得。" : "" }}
-            </p>
-            <p>{{ loot.discovery }}　{{ loot.reward }}</p>
-            <p v-if="r.layer === 0 && skill && atCap" class="omen">婴元已满。深入仍可试招，余韵化为药草。</p>
-            <p v-else-if="r.layer === 0 && r.answered && skill" class="omen">{{ skill.name }}已应招，再胜一重可带回额外婴元。</p>
-            <p v-else-if="r.layer === 0 && r.clean && skill" class="omen">还未遇到本门来招。下一重若仍逐招看准，也能在收功时观劫悟道。</p>
-            <p v-else-if="r.layer===0 && skill" class="omen">下一重仍可用「{{skill.name}}」应招。若未遇合适来招，收功前连破 {{recoveryReads}} 招可多得 {{recoveryInsight}} 婴元。</p>
-            <p v-if="ahead && r.imprint" class="omen">雷痕将跟入下一重。{{ thunderWarning(r.imprint, r.battle.combatScale ?? 1) }}</p>
-            <p v-if="ahead && r.edge" class="omen">刀痕越过雷云。下一重首合用基础招式破招，可接住截潮余锋。</p>
-            <p v-if="ahead && r.reserve === 'sword'" class="omen">剑仍藏在域中，可带入下一重。</p>
-            <p v-if="ahead && gateLesson" class="omen">{{gateLesson.source}} · {{gateLesson.hint}}。</p>
-            <p v-if="ahead && nextOpening" class="omen">郁青旧图 · 下一重可用「{{ nextOpening }}」起手，每趟一次。</p>
-            <p v-if="ahead && r.heldBreath" class="omen">丹田仍有一息。过重后可择机出刃。</p>
-            <p v-if="ahead && splitAhead" class="omen">第三重每逢双数合，雷分两路。看哪边石缝迸火，只接那一路。接错会受重创。</p>
-            <p v-if="ahead" class="omen">{{ahead.name}} · {{ahead.hint}}{{ahead.tell}}</p>
-            <p v-if="r.layer < 2" class="warn">
-              {{
-                r.layer === 1 && recoverable(r) ? "炼化会用掉刚发现的" + loot.extra + (r.undertow ? "，凝成潮衣，可抵一次失手的部分伤害。" : "。") : "余势带入下一重。"
-              }}撤退或落败将失去{{ prize ? "灵器和本趟其余所得" : "本趟所得" }}。
-            </p>
+            <div class="rift-loot">
+              <strong>第{{ ["一","二","三"][r.layer] }}重已破</strong>
+              <span>{{loot.reward}}</span>
+            </div>
+            <p v-if="r.crucible" class="omen">收功铭刻「{{seals[field.realm].name}}」 · {{seals[field.realm].effect}}</p>
+            <div v-if="r.layer<2" class="decision">
+              <span v-if="splitAhead">第三重 · 双数合接迸火的一路，逆炼另循窍图</span>
+              <span v-else-if="ahead">{{ahead.name}} · {{ahead.tell}}</span>
+              <span class="warn">深入后落败或撤离，失去本趟所得</span>
+            </div>
             <div class="row">
-              <button class="gold" :disabled="blocked" @click="send('take')">收功 · 带走所得</button>
+              <button class="gold" :disabled="blocked" @click="send('take')">收功 · 带走所得<small v-if="r.layer < 2">保留全部所得</small></button>
               <button
                 v-if="venture"
                 :disabled="blocked || !!venture.error"
@@ -342,7 +373,11 @@ async function send(step: RiftAction["step"]) {
               </button>
               <button v-if="hidden" class="risk" :disabled="blocked" @click="burn=true">折寿二十年 · 摄取{{rareRelics[hidden].name}}</button>
               <button v-if="r.layer === 1 && recoverable(r)" :disabled="blocked" @click="send('restore')">
-                炼化{{ loot.extra }} · 回气 {{ recoverable(r) }} 后深入{{ r.undertow ? " · 凝潮衣" : splitAhead ? " · 石衣可挡一次双雷失手" : "" }}
+                炼化{{ loot.extra }} · 回气 {{ recoverable(r) }}
+                <small>{{ r.undertow ? "凝潮衣后深入" : splitAhead ? "带石衣深入 · 挡一次双雷失手" : "用去奇遇所得，继续深入" }}</small>
+              </button>
+              <button v-if="canTemper(game,r)" class="risk" :disabled="blocked" @click="send('temper')">
+                逆炼三窍 · {{seals[field.realm].site}}<small>四合通三窍 · 得「{{seals[field.realm].name}}」</small>
               </button>
               <button v-if="canDrawTide" :disabled="blocked" @click="send('undertow')">
                 丹火引潮 · 深入第二重，连破借力<small>限 {{turnLimit}} 合</small>
@@ -353,26 +388,18 @@ async function send(step: RiftAction["step"]) {
             </div>
           </template>
           <template v-else>
-            <p v-if="r.plan" class="omen">{{ standoff(r) }}{{ r.tideWard ? "潮衣尚在。" : "" }}</p>
-            <p v-else-if="r.danger" class="omen">{{ r.danger }}{{ r.tideWard ? "潮衣尚在，失手时可卸力一次。" : "" }}</p>
-            <p v-if="r.wake" class="omen">轻舟余劲尚在，抵一次失手的部分伤害。</p>
-            <p v-if="r.knot" class="omen">温蘅护根结尚在，可卸一次失手。</p>
-            <p v-if="skill" class="omen">
-              {{ skill.name }} · {{ ferryHint }}。<template v-if="atCap">婴元已满，可试招。</template><template v-else>破两重后收功，额外婴元至多 {{ ferryInsight }}，以瓶颈为限。</template>
-            </p>
-            <p v-if="breathing && r.imprint !== 'qiWave'" class="omen">{{ waveCut(r) ? "留息在身，气刃能截住两路雷。也可循火破招，留下这一息。" : r.heldBreath ? "已留一息，气刃可穿影或截双雷。用后须散雷。" : "用守势接准重压，能留一息到下一重。" }}</p>
-            <p v-if="r.imprint" class="omen">{{ thunderWarning(r.imprint, r.battle.combatScale ?? 1) }}</p>
-            <p v-if="fork" class="tell">第 {{r.battle.turn + 1}} / {{r.limit}} 合　左·{{fork.leftSign}}　右·{{fork.rightSign}}。{{fork.trace}}。{{ r.stoneWard ? "石衣尚在。" : "当心虚雷！" }}</p>
+            <div class="hints" :key="r.battle.turn">
+            <p v-if="r.crucible" class="tell">攻守辨各通一窍，未齐锁敌势两成 · 逆引耗气势上限{{r.battle.turn<2?"两":"四"}}成，对应术法免耗 · 错招反冲五成</p>
+            <p v-else-if="fork" class="tell">第 {{r.battle.turn + 1}} / {{r.limit}} 合　左·{{fork.leftSign}}　右·{{fork.rightSign}}。{{fork.trace}}。{{ r.stoneWard ? "石衣尚在。" : "当心虚雷！" }}</p>
             <p v-else class="tell">第 {{ r.battle.turn + 1 }} / {{ r.limit }} 合　{{ r.enemy[tell(r)] }}</p>
-            <p class="warn">
-              气势耗尽或{{ r.limit }}合未胜，伤势 +1，失去本趟所得。{{
-                r.layer === 0
-                  ? "胜后可收功或深入。"
-                  : r.layer === 2
-                    ? r.forked ? "双数合接迸火的一路，误判可能败退。撤离也会失去所得。" : "此处会反制上手。撤离也会失去所得。"
-                    : "撤离也会失去所得。"
-              }}出招耗草不退 · 余 {{ game.herbs }} 株
-            </p>
+            <div class="decision">
+              <span v-if="r.line" class="report">{{ r.line }}</span>
+              <span v-else-if="r.plan || r.danger" class="omen">{{r.plan?standoff(r):r.danger}}</span>
+              <span v-else-if="game.resonance">{{game.resonance.person}} · {{effects[game.resonance.choice]}}</span>
+              <span v-else-if="skill">{{skill.name}} · {{ferryHint}}</span>
+              <span class="warn">余草 {{game.herbs}} · 败退伤势 +1，失去所得</span>
+            </div>
+            </div>
             <div class="row">
               <button v-for="(_, id) in moves" :key="id" :disabled="blocked" @click="send(id)">
                 {{ basicName(game, r, id) }}{{ id === "guard" && game.journey.main === "spring" && game.herbs ? " · 回气耗草 1" : "" }}
@@ -513,13 +540,23 @@ small {
 .actions {
   bottom: 3%;
   color: #f7eed7;
-  max-height: 43%;
+  max-height: 52%;
   overflow: auto;
   border-block: 1px solid #b59863;
   background: linear-gradient(108deg, #112925f7, #102524ed);
   padding: 12px 20px;
   box-shadow: 0 10px 28px #07161791;
 }
+.tactics { display:flex; flex-direction:column; }
+.tactics > .row { flex:none; }
+.tools {position:absolute;z-index:3;top:12%;right:3%;display:flex;gap:8px}
+.rift-loot,.decision {display:flex;align-items:baseline;gap:6px 18px;flex-wrap:wrap}
+.rift-loot {padding:0 0 10px;margin-bottom:9px;border-bottom:1px solid #cfb77855}
+.rift-loot strong,.tell {color:#ffdf97;font-size:19px}
+.decision {font-size:15px;color:#e1e6d8;margin-bottom:6px}
+.decision .warn {margin-left:auto}
+.hints {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+@media(max-width:740px){.tools{top:14%}.rift-loot strong,.tell{font-size:16px}}
 .actions p,
 .actions h3 {
   margin: 0 0 5px;
@@ -552,11 +589,19 @@ button {
   color: #faeed5;
   min-height: 38px;
   flex: 1 1 130px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  gap:3px;
   padding: 6px 12px;
   font: inherit;
+  line-height:1.25;
   cursor: pointer;
   border-radius: 3px;
 }
+button small { display:block; font-size:14px; line-height:1.25; }
 button.tactic {
   color: #ffda8f;
   background: linear-gradient(110deg,#403423,#1d3330);
@@ -570,6 +615,7 @@ button.art {
 .omen {
   color: #ffe5ac;
 }
+button.risk:enabled:is(:hover, :focus-visible) small { color:inherit }
 button.risk small {display:block;color:#ffe3af;font-size:14px}
 button.risk {
   border-color: #dfa975;
@@ -596,6 +642,8 @@ button:disabled {
   .site :deep(.combat-field) {
     bottom: 20%;
   }
+  .actions p {line-height:1.3}
+  .row button {padding:5px 7px}
   .row {
     margin-top: 5px;
   }
