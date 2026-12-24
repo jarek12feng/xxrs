@@ -1,5 +1,4 @@
 import { roadEcho } from "./road-omens";
-import { studyExchange } from "./tide-study";
 import { learnedCounter } from "../field-signs/masters";
 import type { State } from '../world';
 import type { Move, CombatAdjustment } from '../combat';
@@ -15,8 +14,6 @@ export function conclaveTactics(s:State,move:Move){
  if(s.conclave.preparation==='insight' && move==='strike' && d.effect==='discern')add(8,0,'潮阵推演：辨后抢攻，伤害 +8。');
  const road=roadEcho(s,phase);
  if(road && road.move===move)add(road.damage,road.incoming,road.note);
- const lesson=studyExchange(s,move);
- if(lesson)adjustments.push(lesson);
  const tide = learnedCounter(s,"gu",d.effect,move,d.turn,false);
  if(tide)add(tide.damage,tide.incoming,tide.note);
  if(d.kind==='contest' && d.index===0){

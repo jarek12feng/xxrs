@@ -224,6 +224,14 @@ it("从归元旧行程验证两轮奖励、过期点击、读档、候会与满�
       }
       intent.mark = tideStudy(s)!.chapter.answer;
     }
+    // 回澜息在纪闻霜第五合已分胜负，原记录的第六合不得再结算。
+    if (id === "58eb682c-96d1-487c-ad2c-4d4776cba147") {
+      expect(s.conclave.duel).toBeNull();
+      expect(s.conclave.wins).toBe(2);
+      expect(s.conclave.victories.at(-1)).toMatchObject({kind:"contest",index:1,turns:5});
+      expect(dispatch(s,{...intent,id})).toBe(s);
+      continue;
+    }
     if (intent.type === "seekSite" && intent.site === "eye") {
       expect(hiddenSite(s)?.gain("drink")).toBe(0);
       expect(dispatch(s, { ...intent, route: "drink", id })).toBe(s);

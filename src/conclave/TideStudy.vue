@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { State, Intent } from "../world";
-import { combatUnit } from "../combat";
 import { tideStudy } from "./tide-study";
 import { formatLifeMonths as time } from "../progression/cultivation";
 import { studyScore } from "./road-omens";
@@ -112,7 +111,10 @@ function take(take: "core" | "insight") {
           >
             {{ join ? "已选 · " : "" }}{{ q.omen.act }} ·
             {{ q.omen.benefit }}　{{
-              q.omen.error || "此行少得丹元 " + q.omen.cost
+              q.omen.error ||
+              (q.gain("core") <= q.omen.cost
+                ? "本程丹元不足"
+                : "此行少得丹元 " + q.omen.cost)
             }}
           </button>
           <button
@@ -138,15 +140,27 @@ function take(take: "core" | "insight") {
           </button>
         </template>
         <footer>
-          <p role="status">
-            {{
-              found
-                ? q.chapter.end
-                : mark === undefined
-                  ? "循眼前异象探查。选定修行后才会动身。"
-                  : q.chapter.wrong
-            }}
-          </p>
+          <div class="outlook">
+            <p role="status">
+              {{
+                found
+                  ? q.chapter.end
+                  : mark === undefined
+                    ? "循眼前异象探查。选定修行后才会动身。"
+                    : q.chapter.wrong
+              }}
+            </p>
+            <small
+              >{{
+                q.room
+                  ? "距瓶颈还差 " + q.room + " 丹元"
+                  : "已至瓶颈 · 丹元不再增长"
+              }}<template v-if="q.room && q.vaultGain">
+                · 过归潮秘境还可得至多
+                {{ Math.min(q.room, q.vaultGain) }} 丹元</template
+              ></small
+            >
+          </div>
           <div class="choices">
             <span
               ><b v-if="q.chapter.favored">{{
@@ -169,27 +183,29 @@ function take(take: "core" | "insight") {
               "
               @click="take('insight')"
             >
-              {{ q.style[2] }} · 第{{ q.rank + 1 }}重　丹元 +{{
-                price("insight")
-              }}<small>{{
+              {{ q.style[2] }} · 第{{ q.rank + 1 }}重<template
+                v-if="price('insight')"
+                >　丹元 +{{ price("insight") }}</template
+              ><small>{{
                 q.canLearn
-                  ? "会谷第 2 " +
-                    (q.rank ? "至 " + (q.rank + 2) + " " : "") +
-                    "合 · " +
-                    q.style[3].replace(/\d+/g, (n) =>
-                      String(Number(n) * combatUnit(game.realm)),
-                    )
+                  ? join && !price("insight")
+                    ? "本程丹元不足，须先选径自赶路"
+                    : q.hint
                   : "须换回初次悟招的功法"
               }}</small>
             </button>
             <button
-              :disabled="busy || !found || !price('core')"
+              :disabled="busy || !found || (join && !price('core'))"
               @click="take('core')"
             >
-              纳潮入丹 · 丹元 +{{ price("core")
-              }}<small>{{
-                price("core") ? "舍去本次悟招" : join ? "余力不足" : "已至瓶颈"
-              }}</small>
+              纳潮入丹<template v-if="price('core')">
+                · 丹元 +{{ price("core") }}</template
+              >
+              <small v-if="join && !price('core')">余力不足</small>
+              <small v-else
+                >后期闭关 {{ q.fusion.months }} →
+                {{ q.fusion.next }} 个月</small
+              >
             </button>
           </div>
           <CommitmentTiming :game="game" :months="q.months" />
@@ -208,6 +224,7 @@ function take(take: "core" | "insight") {
   padding: 0.55em 0.9em;
   font: inherit;
   cursor: pointer;
+  transition: none;
 }
 .trip {
   width: 100%;
@@ -306,6 +323,20 @@ footer {
 p {
   margin: 0.65em 0;
   line-height: 1.5;
+}
+.outlook {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+  margin-bottom: 0.65em;
+}
+.outlook small {
+  margin: 0;
+  color: #f2d79d;
+}
+.outlook p {
+  margin: 0;
 }
 .choices {
   display: grid;

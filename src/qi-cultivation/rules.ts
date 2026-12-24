@@ -5,7 +5,8 @@ import { shoulderCurrent } from "./road-insight";
 import { middleArt } from "./first-breath";
 import { tendFurnace } from "./pill-furnace";
 import { crossedSeal, loosenCrossedSeal } from "./relic-seal";
-import { dutyIncome } from "../preparation-rates";
+import { materialError, spendMaterials } from "../economy/realm";
+import { dutyIncome, dutyTerms } from "../preparation-rates";
 import { dutyCase, dutyEnd, sectService } from "./sect-service";
 import { isDuty } from "./duties";
 import type { State } from "../world";
@@ -67,6 +68,8 @@ export function cultivationQuote(s: State, a: CultivationAction) {
   let error = "",
     months = 0;
   const cost: ResourceAmounts = {};
+  const duty = k === "herbs" || k === "copy" || k === "watch" ? dutyTerms(s.realm,k) : undefined;
+  const material = duty?.material;
   if (
     s.conclave.location !== "away" ||
     s.outerSea.location !== "home" ||
@@ -118,8 +121,8 @@ export function cultivationQuote(s: State, a: CultivationAction) {
     } else {
       months = 1;
       if (s.journey.branch === "none") error ||= "师门委托只向正式弟子开放";
-      if (k === "herbs") cost.herbs = 2;
-      if (k === "copy") cost.stones = 3;
+      Object.assign(cost, duty?.cost);
+      if (material) error ||= materialError(s, material.tier, material.count);
       if (s.injury >= 3) error ||= s.realm ? "先将伤势养至 2 或以下再主持阵务" : "先养伤至2以下再承接差事";
     }
   } else if (!w && !(k === "withdraw" && s.pending?.kind === "relic"))
@@ -149,11 +152,9 @@ export function cultivationQuote(s: State, a: CultivationAction) {
   error ||= quoteSettlement(
     s,
     cost,
-    ["herbs", "watch", "copy"].includes(k)
-      ? { stones: dutyIncome(s, k as "herbs" | "watch" | "copy"), contribution: 2 }
-      : {},
+    duty ? { stones: duty.income, contribution: 2 } : {},
   ).error;
-  return { error, months, cost };
+  return { error, months, cost, material };
 }
 export function runCultivation(
   input: State,
@@ -183,6 +184,7 @@ export function runCultivation(
       "行程暂缓：已过年月记入寿元，尚未扣料或领取报酬。先处理眼前之事。",
     );
   if (settleResources(s, q.cost).error) return input;
+  if (q.material) spendMaterials(s, q.material.tier, q.material.count);
   if (["begin", "relic", "herb", "herbs", "watch", "copy"].includes(k)) {
     const kind: Undertaking =
       k === "begin" ? "circulation" : (k as Undertaking);

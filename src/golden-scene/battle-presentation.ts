@@ -39,7 +39,8 @@ export function useGoldenBattlePresentation(
     submitted = undefined;
     const live = domain === "sea" ? after.outerSea.duel : after.conclave.duel;
     art.value = move?.art;
-    const round = !move || (live && before.herbs <= after.herbs) ? null
+    const freeGuard = domain === "conclave" && move?.move === "guard" && before.tideStudy?.form === "spring";
+    const round = !move || (live && before.herbs <= after.herbs && !freeGuard) ? null
       : domain === "sea"
         ? seaRound(before, move.move, move.art)
         : conclaveRound(before, move.move, move.useHerbs, move.art);

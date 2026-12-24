@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatStones } from "../economy/stones";
 import RealmField from "../presentation/RealmField.vue";
 import { daoForms } from "../golden-core/lineage";
 import { escortSeal } from "./escort-seal";
@@ -217,7 +218,7 @@ const reason = (id: string) =>
         }}</span>
       </div>
     </template>
-    <p v-if="service && w && !w.turn" class="last-step">{{ game.qiJourney.cultivation.last }} 已用一月{{ service.cost }}。</p>
+    <p v-if="service && w && !w.turn" class="last-step">{{ game.qiJourney.cultivation.last }} 已用一月，办妥后山门拨给灵石 {{ formatStones(service.income) }}。</p>
     <p v-if="state" class="state" role="status">{{ state }}</p>
     <template v-if="knot && inspecting">
       <ThreadDiagram :left-loose="knot.leftLoose" />

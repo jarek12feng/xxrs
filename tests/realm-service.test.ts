@@ -7,6 +7,7 @@ import route from "../docs/verification/lifetime-1222/blade127.json";
 import { firstRosterEnds } from "../src/timeline/first-roster";
 import { recognitionView } from "../src/recognition/view";
 import { dutyCase, dutyEnd, sectService } from "../src/qi-cultivation/sect-service";
+import { cultivationQuote } from "../src/qi-cultivation/rules";
 import { dutyIncome, monthlyWorkIncome } from "../src/preparation-rates";
 import { workName } from "../src/realm-work";
 import { encounter } from "../src/retreat-rift/encounter";
@@ -70,10 +71,18 @@ it("从新档走到飞升传名，旧职不挡路，剑鸣不遮住异象所得"
       expect(actionReceipt(home, escorted, escort)?.next).toContain("又把手放下");
       expect(escorted.recognition.last).not.toMatch(/交差|灵石|领队/);
       for (const duty of ["watch", "copy", "herbs"] as const) {
-        let n = run(home, { type: "duty", duty }, duty);
+        const start = duty === "herbs"
+          ? run(home,{type:"buyMaterials",tier:3,count:4},"stock")
+          : home;
+        let n = run(start, { type: "duty", duty }, duty);
+        expect(n.herbs).toBe(start.herbs);
+        if (duty === "herbs") expect(n.materials!.nascent).toBe(start.materials!.nascent-4);
         const task = sectService(3, duty)!;
         expect(n.qiJourney.cultivation.last).toBe(task.opening);
-        expect(n.stones).toBe(home.stones - (duty === "copy" ? 3 : 0));
+        expect(n.stones).toBe(start.stones - (duty === "copy" ? 8000 : 0));
+        const withdrawn = run(migrateSave(n), {type:"qiJourney", action:"cultivation:withdraw"}, "leave-"+duty);
+        expect([withdrawn.stones,withdrawn.materials,withdrawn.month,withdrawn.journey.contribution]).toEqual([n.stones,n.materials,home.month+1,home.journey.contribution]);
+        expect(dispatch(n,{type:"duty",duty,id:duty})).toBe(n);
         for (let j = 0; j < 3; j++) {
           const w = n.qiJourney.cultivation.work!;
           const answer = dutyCase(3, duty, w.pressure).answer;
@@ -81,7 +90,7 @@ it("从新档走到飞升传名，旧职不挡路，剑鸣不遮住异象所得"
           n = run(migrateSave(n), { type: "qiJourney", action: `cultivation:${answer}` }, duty + j);
         }
         expect(n.month).toBe(home.month + 1);
-        expect(n.stones - home.stones).toBe(dutyIncome(home, duty) - (duty === "copy" ? 3 : 0));
+        expect(n.stones - home.stones).toBe(({watch:26000,copy:28000,herbs:32000})[duty]);
         expect(n.journey.contribution).toBe(home.journey.contribution + 2);
         expect(n.qiJourney.cultivation.last).toContain(task.end);
         expect(n.qiJourney.cultivation.work).toBeNull();
@@ -91,6 +100,25 @@ it("从新档走到飞升传名，旧职不挡路，剑鸣不遮住异象所得"
   expect(marks).toEqual([381, 1116, 4491]);
   expect([s.status, s.month, s.seed, s.stones]).toEqual(["complete", 9166, 1287482032, 2005365]);
 }, 15000);
+
+it.each([[2,600,3,"凝露灵草",2700,3000],[3,8000,4,"紫蕴灵草",36000,40000]] as const)(
+  "境界 %i 阵材、灵草与报酬按境界报价，缺料可改接巡护",
+  (realm, fee, amount, plant, arrayPay, stovePay) => {
+    const s = fresh();
+    s.realm=realm;
+    s.journey.branch="jian";
+    s.stones=fee-1;
+    s.herbs=200;
+    expect(cultivationQuote(s,"cultivation:copy").error).toBeTruthy();
+    expect(cultivationQuote(s,"cultivation:herbs").error).toContain(plant);
+    expect(sectService(realm,"herbs")!.cost).toContain(plant+" "+amount);
+    expect(cultivationQuote(s,"cultivation:watch").error).toBe("");
+    s.stones=fee;
+    expect(cultivationQuote(s,"cultivation:copy")).toMatchObject({cost:{stones:fee},error:""});
+    expect(dutyIncome(s,"copy")).toBe(arrayPay);
+    expect(dutyIncome(s,"herbs")).toBe(stovePay);
+  }
+);
 
 it("换值以后以当值人接待，师门和散修的称呼分开", () => {
   const s = fresh();

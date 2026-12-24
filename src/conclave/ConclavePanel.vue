@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fusion } from "./study-benefits";
 import HiddenSite from "../progression/HiddenSite.vue";
 import {hiddenSite} from "../progression/hidden-sites";
 import { workName } from "../realm-work";
@@ -145,8 +146,10 @@ const choices = computed(() => {
   } else {
     if (!t.stage && s.outerSea.cleared === 2)
       add("凝炼丹元 · 突破金丹中期", { kind: "mid" });
-    if (t.stage === 1 && t.depth === 2)
-      add("融汇丹元 · 突破金丹后期", { kind: "late" });
+    if (t.stage === 1 && t.depth === 2) {
+      const { saved } = fusion(s);
+      add("融汇丹元 · 突破金丹后期" + (saved ? "，云游纳丹省去 " + saved + " 个月" : ""), { kind: "late" });
+    }
     if (t.location === "away" && s.outerSea.notice !== null && s.month >= s.outerSea.notice + 598 && s.outerSea.location === "ferry")
       add("循道友来信，赴诸宗会谷", { kind: "visit" });
     if (t.location === "court") {
@@ -337,7 +340,7 @@ const combatOptions = computed(() =>
     .map((row) => ({
       id: row.action.kind === "move" ? row.action.art ?? row.action.move : "",
       category: row.action.kind === "move" && row.action.art ? "art" as const : undefined,
-      label: row.label.split(" · ")[0]!,
+      label: row.label.split(" · ")[0]! + (row.forecast?.exchange.study ? " · " + row.forecast.exchange.study.name : ""),
       detail: row.label.split(" · ").slice(1).join(" · "),
       preview: row.detail,
       forecast: row.forecast,

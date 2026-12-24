@@ -32,11 +32,17 @@ for (const first of [true, false]) {
       if (first && old.realm === 1 && s.realm === 2) {
         for (const duty of ["herbs","watch","copy"] as const) {
           const enter = {type:"duty",duty} as const;
-          let job = dispatch(s, {...enter,id:"enter"});
-          expect(actionReceipt(s, job, enter)?.sceneLocal).toBe(true);
+          const ready = duty === "herbs"
+            ? dispatch(s,{type:"advance",activity:"gather",months:1,id:"gather-dew"})
+            : s;
+          if (duty === "herbs") expect(dispatch(s,{...enter,id:"missing-dew"})).toBe(s);
+          let job = dispatch(ready, {...enter,id:"enter"});
+          expect(actionReceipt(ready, job, enter)?.sceneLocal).toBe(true);
+          expect(job.herbs).toBe(ready.herbs);
+          if (duty === "herbs") expect(job.materials!.golden).toBe(ready.materials!.golden-3);
           expect(gameAudioScene(job, "", "", "qi").music).toBe(
             {herbs:"herb-lamplight",watch:"frontier",copy:"mystery"}[duty]);
-          const cues = new Set([actionSound(s,job,enter)]);
+          const cues = new Set([actionSound(ready,job,enter)]);
           for (let turn=0; turn<3; turn++) {
             const pressure = job.qiJourney.cultivation.work!.pressure;
             const answer = dutyCase(job.realm,duty,pressure).answer;
@@ -47,6 +53,7 @@ for (const first of [true, false]) {
             job=next;
           }
           expect(job.journey.duties).toBe(s.journey.duties+1);
+          expect(job.stones-ready.stones).toBe({watch:1800,herbs:3000,copy:2100}[duty]);
           expect(cues.size).toBeGreaterThanOrEqual(3);
           for(const cue of cues)expect(audioUrl(cue)).toContain("/realm-actions-v1/");
         }

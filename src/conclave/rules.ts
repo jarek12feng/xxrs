@@ -1,3 +1,4 @@
+import { applyStudy, fusion, vaultGains } from "./study-benefits";
 import { cordWindow } from "./old-debt/return-cord";
 import { bellLead, openBell } from "./old-debt/bell";
 import { arrival, result as debtResult, yieldClaim } from "./old-debt/record";
@@ -122,7 +123,7 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
     if (c.location === "vault" || months <= 0)
       error ||= "当前没有需要候待的会期或调息期限";
   } else if (a.kind === "mid" || a.kind === "late") {
-    months = a.kind === "mid" ? 12 : 24;
+    months = a.kind === "mid" ? 12 : fusion(s).months;
     stones = a.kind === "mid" ? 18 : 30;
     if (c.location === "vault" || s.injury)
       error ||= "先回安全处养好伤势，再闭关破境";
@@ -308,7 +309,9 @@ export function conclaveExchange(s: State, move: Move, useHerbs = true, art?: Co
       },
     ],
   });
-  return quote && d.kind === "contest" ? snowExchange(c.snowCase?.art,d,move,quote) : quote;
+  if (!quote) return null;
+  const base = d.kind === "contest" ? snowExchange(c.snowCase?.art,d,move,quote) : quote;
+  return applyStudy(s,move,!!art,base);
 }
 export function conclaveGoal(s: State) {
   const c = s.conclave;
@@ -411,12 +414,14 @@ export function runConclave(
     c.stage = a.kind === "mid" ? 1 : 2;
     s.outerSea.cultivation = c.stage * 300;
     s.cultivationRemainder = 0;
+    const saved = a.kind === "late" ? fusion(input).saved : 0;
+    const tide = saved ? `云游时纳入的潮力循周天散开，闭关 ${q.months} 个月，省去 ${saved} 个月。` : "";
     const oldPower = readiness(input), newPower = readiness(s);
     const gain = `气势 +${newPower.hp - oldPower.hp}、基础伤害 +${newPower.damage - oldPower.damage}、基础减伤 +${newPower.armor - oldPower.armor}`;
     record(
       a.kind === "mid"
         ? `镇潮印与澄息法在丹田中相应，丹元凝而不滞。金丹中期：${gain}，修行上限升至 599，能够应对诸宗会的中期修士。`
-        : `定神珠守住识海，你将新法与丹元融成一体。金丹后期：${gain}，修行上限升至 899。凝婴所需化婴丹仍须另行筹备。`,
+        : `${tide}定神珠守住识海，你将新法与丹元融成一体。金丹后期：${gain}，修行上限升至 899。凝婴所需化婴丹仍须另行筹备。`,
     );
   }
   if (a.kind === "visit") {
@@ -507,7 +512,7 @@ export function runConclave(
     if(canCrossStep(s))recordRhythm(d,a.move,a.art);
     s.herbs = turn.remainingHerbs;
     record(
-      `${contact}削去气势 ${p.damage}，承受 ${p.incoming}${p.herbs ? `，耗灵草 ${p.herbs}` : ""}${p.healing ? `，回气 ${p.healing}` : ""}${swordForm ? ` · 潮纹剑${swordForm}` : ""}。${p.note}`,
+      `${p.study ? p.study.result + "。" : ""}${contact}削去气势 ${p.damage}，承受 ${p.incoming}${p.herbs ? `，耗灵草 ${p.herbs}` : ""}${p.healing ? `，回气 ${p.healing}` : ""}${swordForm ? ` · 潮纹剑${swordForm}` : ""}。${p.study?.baseNote ?? p.note}`,
     );
     if (turn.outcome === "win") {
       if(d.effort && !d.tournament)c.victories.push({...structuredClone(d.effort),kind:d.kind,index:d.index,turns:d.turn});
@@ -540,7 +545,7 @@ export function runConclave(
         c.supplies = false;
         const cultivationGain = Math.min(
           goldenCap(s) - s.outerSea.cultivation,
-          c.depth === 1 ? 45 : 60,
+          vaultGains[c.depth - 1]!,
         );
         s.outerSea.cultivation += cultivationGain;
         const cultivationNote = cultivationGain > 0
@@ -568,6 +573,7 @@ export function runConclave(
         (d.tournament ? "本届会册已记下这一场。" : d.kind === "contest" ? "调息半年后可再登考核台。" : "养伤后可重返秘境。") + review,
       );
     }
+    if (p.study && !c.duel) c.last = p.study.result + "。" + c.last;
   }
   if (a.kind === "withdraw") {
     const tournament=!!c.duel?.tournament;

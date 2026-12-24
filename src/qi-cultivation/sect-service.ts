@@ -1,3 +1,6 @@
+import { dutyTerms } from "../preparation-rates";
+import { materialText } from "../economy/realm";
+import { formatStones } from "../economy/stones";
 import { goldenService, nascentService } from "./high-service";
 import { firstRosterEnds } from "../timeline/first-roster";
 import { dutyCompletions, dutySituations, dutyOptions, type DutyKind } from "./duties";
@@ -43,7 +46,6 @@ const service = {
 } as const;
 
 export const serviceSite = { watch: "ward", herbs: "stove", copy: "tablet" } as const;
-export const serviceCost = { watch: "", herbs: "，灵草 −2", copy: "，拓材费 3 下品" } as const;
 
 function council(realm: number, kind: DutyKind) {
   return realm === 3 ? nascentService[kind] : realm === 2 ? goldenService[kind] : undefined;
@@ -53,7 +55,11 @@ export function sectService(realm: number, kind: DutyKind) {
   if (!realm) return;
   const entry = service[kind];
   const high = council(realm, kind);
-  return { ...entry, ...high, site: serviceSite[kind], cost: serviceCost[kind], name: entry.names[realm - 1]!, options: dutyOptions[kind].map(([id], i) => [id, high ? high.decisions[i]![0] : entry.labels[i]!]) };
+  const terms = dutyTerms(realm, kind);
+  const cost = terms.material ? "，药引需" + materialText(terms.material.tier, terms.material.count)
+    : terms.cost.herbs ? "，灵草 −" + terms.cost.herbs
+    : terms.cost.stones ? (high ? "，先付阵材费 " : "，拓材费 ") + formatStones(terms.cost.stones) : "";
+  return { ...entry, ...high, site: serviceSite[kind], cost, income: terms.income, net: terms.net, name: entry.names[realm - 1]!, options: dutyOptions[kind].map(([id], i) => [id, high ? high.decisions[i]![0] : entry.labels[i]!]) };
 }
 
 export function dutyCase(realm: number, kind: DutyKind, pressure: number) {

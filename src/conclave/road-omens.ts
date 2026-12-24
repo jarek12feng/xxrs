@@ -2,7 +2,7 @@ import { conclavePhase } from "./phases";
 import { combatUnit } from "../combat";
 import type { Move } from "../combat";
 import type { State } from "../world";
-import { resourceNames, quoteSettlement } from "../economy";
+import { formatResourceAmount, quoteSettlement } from "../economy";
 import type { RealmEffect } from "../presentation/realm-effects";
 import type { MusicCue } from "../local-music";
 
@@ -11,7 +11,7 @@ type Sign = [
   sight: string,
   act: string,
   result: string,
-  reward: "trace" | "spirit" | "clarity" | "ward",
+  reward: "trace" | "spirit" | "stones",
   cost: number,
   cue: RealmEffect,
 ];
@@ -22,10 +22,10 @@ const signs: Sign[][] = [
     [
       "空舟剑帖",
       "无人驾驭的飞舟擦过云底，剑帖上只缺最后一画。",
-      "补全剑帖",
+      "凝丹光续剑",
       "墨锋一合，剑帖上的起手式印在你掌心。",
       "trace",
-      6,
+      12,
       "edge-flight",
     ],
     [
@@ -40,10 +40,10 @@ const signs: Sign[][] = [
     [
       "云兽蜕角",
       "新蜕的角上还盘着一缕雷丝。",
-      "封雷淬角",
-      "雷丝没入炉底，角髓凝成丹丸。",
-      "ward",
-      8,
+      "丹火炼雷髓",
+      "你以丹火炼去雷煞，角髓收成一丸。",
+      "spirit",
+      18,
       "old-thunder",
     ],
     [
@@ -51,8 +51,8 @@ const signs: Sign[][] = [
       "赤发丹师踏炉而过。「道友，借一缕真火压一压这炉妖气？」",
       "借出真火",
       "炉中一声清啸。丹师屈指弹出一枚丹药。",
-      "clarity",
-      6,
+      "spirit",
+      18,
       "stove-breath",
     ],
   ],
@@ -68,11 +68,11 @@ const signs: Sign[][] = [
     ],
     [
       "悬空丹室",
-      "半座石室浮在崖外，炉前的风轮早已停转。",
-      "催转风轮",
-      "火光在炉中亮了一息，最后一粒丹丸滚出。",
-      "ward",
-      8,
+      "半座丹室悬在罡风里，护炉阵行将溃散。阵底还压着一匣灵石。",
+      "丹光定阵",
+      "丹光托住石室，你撤去残阵，收回阵底灵石。",
+      "stones",
+      12,
       "stone-wheel",
     ],
     [
@@ -81,16 +81,16 @@ const signs: Sign[][] = [
       "神识入局",
       "你拨开他眉间的一缕黑气。他并指一点，将破障之法传入你的识海。",
       "trace",
-      6,
+      12,
       "bamboo-answer",
     ],
     [
       "青鸾遗羽",
       "一支青羽在罡风中逆行，羽尖悬着一点血。",
-      "引羽归巢",
+      "驭罡风送羽",
       "旧巢里满是草药，丹火一过，药香直入识海。",
       "spirit",
-      12,
+      18,
       "mist-lift",
     ],
   ],
@@ -99,9 +99,9 @@ const signs: Sign[][] = [
       "会谷残旗",
       "谷外阵旗只剩半截。旗影却在云里展开，拦住去路。",
       "以丹光补旗",
-      "守阵人隔空回了一礼，一只玉匣落入掌中。",
-      "ward",
-      8,
+      "旗影合拢，守阵人隔空送来一匣灵石。",
+      "stones",
+      12,
       "ward-link",
     ],
     [
@@ -110,7 +110,7 @@ const signs: Sign[][] = [
       "映出丹纹",
       "镜中两道丹纹一合，你的影子先一步避过掌锋。",
       "trace",
-      6,
+      12,
       "mirror-breath",
     ],
     [
@@ -124,11 +124,11 @@ const signs: Sign[][] = [
     ],
     [
       "散劫余火",
-      "前方雷云已经散尽，一颗焦黑的丹丸仍在自行吞火。",
+      "前方雷云已经散尽，散修的护身金环仍在吞火。「道友，替我分走一半劫火，愿奉灵石！」",
       "抽去劫火",
-      "最后一点赤光熄灭，丹衣下的护脉灵纹接成一线。",
-      "ward",
-      8,
+      "你运转金丹，将劫火引入云海。金环落下，那人拱手奉上灵石。",
+      "stones",
+      12,
       "bronze-crack",
     ],
   ],
@@ -155,7 +155,8 @@ export function roadOmen(s: State, index: number) {
       error: "",
       reward: undefined,
     };
-  const reward = { [item]: 1 };
+  const amount = item === "stones" ? 3600 : 1;
+  const reward = { [item]: amount };
   return {
     id,
     name,
@@ -165,7 +166,7 @@ export function roadOmen(s: State, index: number) {
     cost,
     cue,
     reward,
-    benefit: resourceNames[item] + " ×1",
+    benefit: formatResourceAmount(item, amount),
     error: quoteSettlement(s, {}, reward).error,
   };
 }

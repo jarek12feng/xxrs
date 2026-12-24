@@ -18,9 +18,10 @@ const duties = computed(() => {
   return ordered.map(duty => {
     const task = sectService(s.realm, duty.id);
     const extra = duty.id === "copy" && s.study < 4 ? "，心得 +1" : duty.id === "herbs" && s.foundation < 24 ? "，根基 +1" : "";
+    const net = task?.net ? "（" + (duty.id === "herbs" ? "按市价购药后" : "扣阵材后") + "净得 " + formatStones(task.net) + "）" : "";
     return {
       id: duty.id, name: task?.name ?? duty.name,
-      terms: task ? `一月${task.cost}。山门拨给灵石 +${formatStones(dutyIncome(s, duty.id))}，贡献 +2${extra}。` : duty.terms,
+      terms: task ? `一月${task.cost}。山门拨给灵石 +${formatStones(task.income)}${net}，贡献 +2${extra}。` : duty.terms,
       error: cultivationQuote(s, `cultivation:${duty.id}`).error,
     };
   });

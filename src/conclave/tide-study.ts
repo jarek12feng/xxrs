@@ -1,8 +1,10 @@
+import { techniqueCombatProfile } from "../techniques";
 import { roadOmen, validEchoes } from "./road-omens";
 import { settleResources } from "../economy";
 import { cloudPath } from "./cloud-paths";
 import type { State } from "../world";
-import type { CombatAdjustment, Move } from "../combat";
+import { fusion, lessonHint, studyForms, vaultGains } from "./study-benefits";
+export { studyForms, studyExchange } from "./study-benefits";
 import { activityInterruption, sceneOwner } from "../scene-activity";
 import { advanceMonths } from "../timeline";
 import { absorb, practiceRoom } from "../progression/field-practice";
@@ -25,26 +27,6 @@ export type StudyCommand = {
   omen?: number;
   take: Take;
 };
-export const studyForms = {
-  blade: [
-    "以剑听息",
-    "你屈指敲在剑脊上，剑穗随余音逆向一荡。",
-    "逆潮剑",
-    "守后反击，伤害 +10",
-  ],
-  spring: [
-    "以根探脉",
-    "藤梢绕过手腕，细根一寸寸缠住灵脉。",
-    "盘根印",
-    "辨后转守，承伤 −10",
-  ],
-  breath: [
-    "分念探虚",
-    "两缕神念一远一近，遥遥相应。",
-    "回澜息",
-    "攻后辨影，伤害 +5、承伤 −5",
-  ],
-} as const;
 export function tideStudy(s: State) {
   const form = s.journey.main;
   const index = s.tideStudy?.lessons.length ?? 0;
@@ -79,11 +61,11 @@ export function tideStudy(s: State) {
     legacy,
   )!;
   const style = studyForms[form as Form];
-  const known = s.tideStudy?.lessons.includes("insight") ?? false;
+  const room = practiceRoom(s);
   const rank = s.tideStudy?.lessons.filter((k) => k === "insight").length ?? 0;
   const gain = (take: Take) =>
     Math.min(
-      practiceRoom(s),
+      room,
       Math.ceil(months * (take === "core" ? 0.65 : 0.15)) +
         (chapter.favored === take ? Math.ceil(months / 10) : 0),
     );
@@ -98,8 +80,16 @@ export function tideStudy(s: State) {
     form: form as Form,
     gain,
     rank,
-    known,
-    canLearn: !known || s.tideStudy?.form === form,
+    known: rank > 0,
+    room,
+    vaultGain: vaultGains
+      .slice(s.conclave.depth)
+      .reduce((sum: number, n) => sum + n, 0),
+    fusion: fusion(s),
+    hint:
+      (techniqueCombatProfile(s).mainActive ? "" : "主修暂歇，恢复后生效。") +
+      lessonHint(form as Form, rank + 1),
+    canLearn: !rank || s.tideStudy?.form === form,
   };
 }
 export function runStudy(
@@ -115,9 +105,7 @@ export function runStudy(
     c.form !== q.form ||
     c.mark !== q.chapter.answer ||
     s.seen.includes(c.id) ||
-    !(c.take === "insight"
-      ? q.canLearn
-      : c.take === "core" && q.gain("core") > 0)
+    !(c.take === "insight" ? q.canLearn : c.take === "core")
   )
     return s;
   const omen = c.omen === undefined ? undefined : q.omen;
@@ -156,42 +144,17 @@ export function runStudy(
         (omen ? omen.name + " · " + omen.result + omen.benefit + "。" : "") +
         q.style[1] +
         (c.take === "insight"
-          ? q.style[2] + " · 第" + (q.rank + 1) + "重。"
-          : "潮力沉入金丹。") +
+          ? q.style[2] + " · 第" + (q.rank + 1) + "重。" + q.hint + "。"
+          : "潮力沉入金丹。突破金丹后期所需闭关由 " +
+            q.fusion.months +
+            " 个月缩至 " +
+            q.fusion.next +
+            " 个月。") +
         (gain ? "丹元 +" + gain + "。" : "") +
         (q.months === q.remaining ? "会期已至，可循信赴会。" : ""),
     );
   }
   return n;
-}
-export function studyExchange(
-  s: State,
-  move: Move,
-): CombatAdjustment | undefined {
-  const d = s.conclave.duel,
-    t = s.tideStudy;
-  if (
-    !d ||
-    !t ||
-    t.form !== s.journey.main ||
-    !d.turn ||
-    d.turn > t.lessons.filter((k) => k === "insight").length
-  )
-    return;
-  const match =
-    t.form === "blade"
-      ? d.effect === "guard" && move === "strike"
-      : t.form === "spring"
-        ? d.effect === "discern" && move === "guard"
-        : d.effect === "strike" && move === "discern";
-  if (!match) return;
-  const style = studyForms[t.form];
-  return {
-    phase: "exchange",
-    damage: t.form === "blade" ? 10 : t.form === "breath" ? 5 : 0,
-    incoming: t.form === "spring" ? -10 : t.form === "breath" ? -5 : 0,
-    note: style[2] + " · " + style[3] + "。",
-  };
 }
 export function validStudy(s: State, version: number) {
   if (!Object.hasOwn(s, "tideStudy")) return true;
