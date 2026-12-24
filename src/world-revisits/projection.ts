@@ -64,9 +64,9 @@ export function revisitView(s: State, site: RevisitSite): RevisitView | null {
     const shared = s.outerSea.pact === "share",
       r = s.goldenStory.reunion;
     const aftermath = r.sharing === "public"
-      ? "侧堤图台压着你们公开的安全落点。船工照着页边的校图年月重描了一笔。"
+      ? "侧堤图台压着你们公开的安全落点。勘界堂照着页边的校图年月重描了一笔。"
       : r.sharing === "private"
-        ? "侧堤图台只记了你们告知船工的险点。完整底图仍由你们各自收着。"
+        ? "侧堤图台只记了你们告知勘界堂的险点。完整底图仍由你们各自收着。"
         : r.stage === "resolved"
           ? "刚量好的落点并排写在尺绳旁，还等你们议定哪些交给船工。"
           : "侧堤旧图的纸角卷了起来，船工用一块湿石把它压回去。";

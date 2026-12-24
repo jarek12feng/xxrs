@@ -81,7 +81,7 @@ it("寄药限出发前一次且真的扣草药；影响独立结果，重复命�
     alone = advance(ready, 20);
   expect(
     end.correspondence.letters.find((l) => l.id === "friend:su:resting")?.body,
-  ).toContain("测记也保住");
+  ).toContain("阵纹最后一笔也拓下来了");
   expect(
     alone.correspondence.letters.find((l) => l.id === "friend:su:resting")
       ?.body,

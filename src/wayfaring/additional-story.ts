@@ -131,7 +131,7 @@ export function additionalStoryRoute(
       q = recognitionQuote(s, a);
     // The alchemy meeting is explicitly held at the home furnace; it is not a road journey.
     if (s.journey.branch === "dan" && a.tier === 1) return null;
-    const destination = ["山口药站", "青嶂旧阵", "深山药运接驳处"][a.tier]!;
+    const destination = ["山口药站", "青嶂旧阵", "深山灵脉"][a.tier]!;
     const r = route(
       "service",
       ["听松山居", destination],
@@ -148,7 +148,7 @@ export function additionalStoryRoute(
     r.distance *= 2;
     const pressure = a.tier === 0 && a.method === "skill" ? escortPressure(s) : null;
     const method = pressure ? `${pressure.action}，惊退逐香灵貂，不耗灵草`
-      : a.method === "skill" ? "凭所学护路，不耗灵草" : `备药稳行，用灵草 ${q.herbs} 株`;
+      : a.method === "skill" ? "运转主修，不耗灵草" : `服药护脉，用灵草 ${q.herbs} 株`;
     r.note = s.realm >= 2 ? (pressure ? `${method}。` : `沿途传授煎药手法，赠灵草 ${q.herbs} 株。`) : `${method}。交差领 ${q.stones} 灵石${q.contribution ? `、${q.contribution} 贡献` : ""}。`;
     return r;
   }

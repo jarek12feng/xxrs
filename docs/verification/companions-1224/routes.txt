@@ -1,0 +1,26 @@
+blade 收功前敌方余势 13000 补招 strike
+blade 733 complete ascend
+spring 743 complete ascend
+breath 701 complete ascend
+64 brace 气势未满时守势破招，回气 14 strike → sealAnchor
+64 cut 功法破招，削势 +14，承伤 −5 strike → springBind
+120 brace 首合，承伤 −12 strike
+120 cut 前两合连破，削势 +20 strike → guard
+127 brace 失手后再破招，削势 +12，承伤 −12 strike → pearlReflect → discern
+127 cut 守势后转反击，削势 +24 strike → vialStream → strike
+231 brace 首次失手，承伤 −22 strike → pearlReflect
+231 cut 连破且换招路，削势 +18 strike → guard
+259 brace 守势破招，削势 +6，承伤 −14 strike → guard
+259 cut 辨影后转反击，削势 +22 strike → pearlReflect → strike
+350 brace 辨影破招，承伤 −16 vialStream → strike → pearlReflect
+350 cut 破招后接功法，削势 +16，承伤 −6 strike → springBind
+420 brace 首合以守势接招，削势 +5，承伤 −18 guard
+420 cut 守势后辨影破招，削势 +24 strike → vialStream → discern
+510 brace 辨影后转守势，削势 +8，承伤 −16 strike → pearlReflect → guard
+510 cut 反击破招，削势 +16 strike
+600 brace 失手后转守势，承伤 −24 strike → pearlReflect → sealAnchor
+600 cut 反击后换招破势，削势 +21 strike → guard
+690 brace 功法失手，承伤 −24 strike → pearlReflect
+690 cut 基础招连上功法破招，削势 +23 strike → springBind
+760 brace 气势未满时以基础招破招，回气 12 vialStream → pearlReflect → discern
+760 cut 功法后以基础招破招，削势 +20，承伤 −5 strike → vialStream → discern

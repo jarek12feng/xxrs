@@ -51,7 +51,7 @@ function application(before: State, s: State, stage: number) {
         : '如今只凭自身修为，便能抵住这一重威压。',
     };
   }
-  if (stage === 1) return { place: '青嶂关', effect: '身留山口分风雪，神念随车护灯。' };
+  if (stage === 1) return { place: '青嶂关', effect: '神念深入地脉，本体破开雪罡。' };
   if (stage === 2) return { place: '接舟岸', effect: '定住脚下一方水，渡工可踏浪上岸。' };
   const plan = s.nascentJourney.works.plan;
   return { place: plan === 'none' ? '两岸' : monumentNames[plan], effect: '可亲手立碑，留下此生所传。' };

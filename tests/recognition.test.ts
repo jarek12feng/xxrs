@@ -17,6 +17,7 @@ import {
   type RecognitionAction,
   runRecognition,
 } from "../src/recognition/rules";
+import { playerSalutation, recognitionGreeting } from "../src/recognition/greeting";
 import { recognitionView } from "../src/recognition/view";
 import { validRecognition } from "../src/recognition/state";
 import { growthQuote } from "../src/foundation-journey/growth";
@@ -231,4 +232,23 @@ it.each(['stones', 'contribution'] as const)('rejects work before spending time 
   expect(n.stones).toBe(s.stones + quote.stones);
   expect(n.journey.contribution).toBe(s.journey.contribution + 1);
   expect(validState(n)).toBe(true);
+});
+
+it("筑基剑院从受职到回访都认得剑阵，旧日山口只回访一次", () => {
+  const base = mistCheckpoint();
+  base.journey.branch = "jian";
+  base.herbs = 30;
+  const s = send(send(base, {kind: "inner"}), {kind: "appoint"});
+  expect(s.recognition.last).toContain("剑光");
+  const tested = send(s, {kind: "undertake", tier: 1, method: "supplies"});
+  expect(tested.recognition.last).toContain("旧阵试剑");
+  expect(tested.log.slice(0, 2).some(x=>x.text.includes("筑基委托"))).toBe(true);
+  expect(playerSalutation(tested, null)).toContain("最后那道剑光");
+  const visited = send(tested, {kind: "undertake", tier: 0, method: "supplies"});
+  expect(visited.recognition.last).toContain("山口交给后辈");
+  expect(visited.recognition.last).not.toContain("熟路简办");
+  expect(recognitionQuote(visited, {kind: "routine", tier: 0, method: "skill"}).error).toContain("后辈接手");
+  expect(recognitionGreeting(visited, null)).toContain("第三道剑光");
+  expect(recognitionGreeting({...visited, realm: 2}, null)).toContain("丹元");
+  expect(recognitionGreeting({...visited, realm: 3}, null)).toContain("元婴神识");
 });

@@ -76,7 +76,7 @@ it.each([
     expect(n.suAgenda).toBeUndefined();
     expect(dispatch(n, command({ kind: "cross", signal }))).toBe(n);
     const paid = act(n, { kind: "share", sharing: "private" });
-    expect(paid.stones).toBe(s.stones + 8);
+    expect(paid.stones).toBe(s.stones + 800);
     expect(dispatch(paid, command({ kind: "share", sharing: "public" }))).toBe(
       paid,
     );

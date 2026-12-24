@@ -353,7 +353,7 @@ export function endingReview(s:State) {
       : "苏婉宁把亲航那页交给古渡学徒掌印，最险一段仍留着空白：“明春，陪我再去量一趟？”";
   }
   if (l.chart && l.pilot!=="returned" && l.witnessed && atSuWater(s) && e.outcome==="ascend") {
-    const fragment=l.chart.station==="copied" ? "当年在横梁下抄出的逆尺" : l.chart.station==="salvaged" ? "药驳过门时压在系缆石上的水线" : "旧驿尚未合拢的两扇水门";
+    const fragment=l.chart.station==="copied" ? "当年在横梁下抄出的逆尺" : l.chart.station==="salvaged" ? "两位阵师还魂时留下的阵纹" : "旧驿尚未合拢的两扇水门";
     body+="古渡药驿把天外的信送到学舍。苏婉宁把"+fragment+"刻进学舍的第一张教图。";
   }
   const window=e.snapshot?.tideWindow, last=e.rounds[2];

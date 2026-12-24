@@ -130,7 +130,7 @@ export function companionNews(s: State) {
     return {
       id: 6,
       goldenAt: null,
-      text: `苏婉宁在第${goldenAt - 120}月的药路回信中确认伤势已养好。上次失利耗去的药物由她重新护送、取药补齐；这回先重炼药性，再修补静室护持。“静室已经收拾妥当，这回再试一次。”此后尚无出关的消息。`,
+      text: `苏婉宁在第${goldenAt - 120}月的药路回信中确认伤势已养好。她以勘脉所得换齐了下次凝丹的药材；这回先重炼药性，再修补静室护持。“静室已经收拾妥当，这回再试一次。”此后尚无出关的消息。`,
     };
   if (milestone.id === 5 && goldenAt !== null)
     return {
@@ -148,7 +148,7 @@ export function companionNews(s: State) {
     return {
       id: 1,
       goldenAt: null,
-      text: `${name}寄来新旧两版路图：十年复测后，潮湿季节的落点终于接上了。护送所得用来温养本命器物，仍在筑基道路上修行，信末又画了一段准备复测的新路。`,
+      text: `${name}寄来新旧两版路图：十年复测后，潮湿季节的落点终于接上了。勘阵所得用来温养本命器物，仍在筑基道路上修行，信末又画了一段准备复测的新路。`,
     };
   return {
     id: 0,

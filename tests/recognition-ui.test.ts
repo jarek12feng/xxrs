@@ -37,9 +37,11 @@ it("offers appointments, records actual work and lets the player leave the offic
   try {
     await click("回山受录内门");
     expect(host.textContent).toContain("内门弟子");
-    await click("接受护药领队之职");
+    await click("接受丹房掌炉之职");
+    expect(state.value.recognition.last).toContain("凭它开炉");
+    expect(state.value.recognition.last).not.toContain("护住队伍");
     const before = state.value.stones;
-    await click("备药稳行");
+    await click("服药护脉");
     expect(state.value.stones).toBeGreaterThan(before);
     expect(host.textContent).toContain("旧路已熟");
     expect(host.querySelector('[aria-label="上次任用与交差"]')?.textContent).toContain(
@@ -49,7 +51,7 @@ it("offers appointments, records actual work and lets the player leave the offic
     expect(host.textContent).toContain("内门弟子 · 未任职");
     expect(
       [...host.querySelectorAll("button")]
-        .filter((b) => b.textContent?.includes("备药稳行"))
+        .filter((b) => b.textContent?.includes("服药护脉"))
         .every((b) => b.disabled),
     ).toBe(true);
   } finally {

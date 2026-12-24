@@ -54,7 +54,7 @@ const harvest = computed(() => props.activity === "gather" ? realmHarvest(props.
 const channel = computed(() => duty.value ?? harvest.value);
 const sites = [
   { name: "灵田泉眼", image: "/art/realm-actions/vein.webp", outdoor:true, moments:["寻脉","引泉","润田"] },
-  { name: "外海航道", image: "/art/realm-actions/tide.webp", outdoor:true, moments:["观潮","定海","护航"] },
+  { name: "海底灵脉", image: "/art/realm-actions/tide.webp", outdoor:true, moments:["探脉","定海","炼浊"] },
   { name: "云外界关", image: "/art/realm-actions/bind.webp", outdoor:true, moments:["探隙","合阵","固界"] },
 ];
 const scene = computed(() => harvest.value ? { ...harvest.value, name: harvest.value.site, outdoor: true } : duty.value ? sites[props.realm! - 1]! : practiceScenes[props.activity]);

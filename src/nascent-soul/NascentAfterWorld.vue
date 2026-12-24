@@ -36,12 +36,12 @@ const heroPose = computed(() => holding.value ? "guard" : "idle");
 const {frame:crewReply,play:reply}=useActorPlayback<string>();
 watch(()=>[n.value.ability,n.value.crossing.focus,n.value.crossing.position,n.value.crossing.seal] as const, (now,old)=>{
  if(now.every((value,index)=>value===old[index]) || !voyage.value)return;
- const words=n.value.ability==='done' ? '靠岸！先系牢舟，再展开航图。'
- : crossing.value.position==='eddy' && old[2]!=='eddy' ? '已入回水湾，诸位收桨候令。'
+ const words=n.value.ability==='done' ? '看测杆！两岸的刻痕合上了！'
+ : crossing.value.position==='eddy' && old[2]!=='eddy' ? '界锚已入回水湾！'
  : passage.value?.ready ? (passage.value.object === 'current' ? '等一等，瞧我这块木片！' : '看那两缕芦絮，分开了！')
- : crossing.value.focus==='none' && !crossing.value.fixed ? (crossing.value.position==='eddy' ? '舟已泊稳，等道友调息。' : '先在此岸候着，不急着入潮。')
- : crossing.value.focus==='wide' ? '两边的浪一齐落了！后舟，跟上！'
- : crossing.value.shore ? '落脚处稳了，测杆都收好。' : '主潮已低，准备入水道。';
+ : crossing.value.focus==='none' && !crossing.value.fixed ? (crossing.value.position==='eddy' ? '阵眼还亮着，道友放心调息。' : '先在此岸候着，不急着入潮。')
+ : crossing.value.focus==='wide' ? '两边的浪一齐落了！我看到真岸了！'
+ : crossing.value.shore ? '彼岸的阵眼显出来了！' : '主潮已低，阵纹亮了！';
  const frames=[{value:words,durationMs:3200}];reply(frames,frames);
 });
 const guestNames = computed(() => courtGuests(props.game, props.visitingCourt));
@@ -72,14 +72,14 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
           heroPose,
         )
       "
-      :alt="voyage ? n.ability === 'done' ? '你收功望向彼岸' : holding ? '你在岸边护持潮隙' : '你在岸边收势候舟' : '你出关立于礼庭'"
+      :alt="voyage ? n.ability === 'done' ? '你收功望向彼岸' : holding ? '你在岸边护持潮隙' : '你在岸边收势调息' : '你出关立于礼庭'"
     />
     <template v-if="voyage">
       <svg v-if="holding && crossing.focus !== 'none'" class="spirit-paths" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
         <path v-if="crossing.focus !== 'shore'" d="M19 48 Q26 45 35 55"/>
         <path v-if="crossing.focus !== 'main'" d="M19 48 Q34 22 53 44"/>
       </svg>
-      <div v-if="crewReply" class="crew-reply" role="status"><strong>船头测绘员</strong><span>“{{crewReply}}”</span></div>
+      <div v-if="crewReply" class="crew-reply" role="status"><strong>阵舟掌尺使</strong><span>“{{crewReply}}”</span></div>
       <div class="tidal-current main-current" aria-hidden="true">
         <i></i><i></i><i></i>
       </div>
@@ -105,17 +105,9 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
         src="/art/outer-sea/seal.webp"
         alt="镇潮印悬于主潮，独立镇住浪墙"
       />
-      <div v-if="crossing.position === 'eddy'" class="eddy-refuge">回水湾 · 可安全停舟</div>
-      <img
-        class="survey-boat trailing-boat"
-        src="/art/review-fixes/survey-boat.webp"
-        alt="载着测杆的后舟"
-      />
-      <img
-        class="survey-boat"
-        src="/art/review-fixes/survey-boat.webp"
-        :alt="crossing.boat"
-      />
+      <div class="boundary-anchor" role="img" :aria-label="crossing.boat">
+        <i/><b/><span>界</span>
+      </div>
       <img
         v-if="n.ability === 'done'"
         class="shore-marker"
@@ -125,11 +117,11 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
       <div class="after-receipt" role="status">
         <strong>{{ crossing.boat }}</strong>
         <span v-if="n.ability === 'done'"
-          >护渡已成。后舟也系上了岸，测杆在水里立稳了。</span
+          >界锚贯通两岸，元婴已可归窍。</span
         >
         <span v-else
-          ><b v-if="crossing.focus === 'wide'">元婴分念 · </b>{{ crossing.main ? "主潮已稳" : "主潮横截航道" }} ·
-          {{ crossing.shore ? "落脚处已稳" : "侧岸回流仍在"
+          ><b v-if="crossing.focus === 'wide'">元婴分念 · </b>{{ crossing.main ? "主潮已稳" : "主潮遮断阵纹" }} ·
+          {{ crossing.shore ? "真岸已现" : "侧岸回流仍在"
           }}{{ crossing.fixed ? " · 镇潮印独立镇流" : "" }}</span
         >
       </div>
@@ -277,7 +269,7 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
   height: 44%;
   width: 21%;
 }
-.survey-boat {
+.boundary-anchor {
   position: absolute;
   left: 23%;
   bottom: 18%;
@@ -291,7 +283,7 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
     bottom 1.2s,
     transform 1.2s;
 }
-.crossed .survey-boat {
+.crossed .boundary-anchor {
   left: 45%;
   bottom: 45%;
   transform: scale(0.55);
@@ -344,20 +336,31 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
   height: auto;
   filter: drop-shadow(0 2px 2px #2c38294d);
 }
-.at-eddy .survey-boat {
+.at-eddy .boundary-anchor {
   left: 35%;
   bottom: 34%;
   transform: scale(0.87);
 }
-.survey-boat.trailing-boat {
-  margin-left: -7%;
-  margin-bottom: -5%;
-  width: 17%;
+.boundary-anchor {
+  pointer-events:none;
+  display:grid;
+  place-items:center;
+  color:#fff3ce;
+  font:700 clamp(16px,2.1vw,36px) serif;
+  text-shadow:0 1px 4px #102a38;
+  background:radial-gradient(ellipse closest-side,#30646eaa,transparent);
 }
-.crossed .survey-boat.trailing-boat {
-  margin-left: -3%;
-  margin-bottom: -2%;
+.boundary-anchor > * {grid-area:1/1;}
+.boundary-anchor i, .boundary-anchor b {
+  width:2.15em;
+  aspect-ratio:1;
+  border:2px solid #f5dc91;
+  box-shadow:0 0 15px #c1fdff,inset 0 0 13px #9ff8ff;
+  background:#18343388;
+  transform:rotate(45deg);
 }
+.boundary-anchor b {width:3.45em;border:3px double #a9f8ee;border-radius:50%;background:none;}
+.boundary-anchor span {position:relative;}
 .main-current {
   left: 23%;
   bottom: 26%;
@@ -397,17 +400,7 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
   filter: drop-shadow(0 0 18px #d4eab0);
   z-index: 3;
 }
-.eddy-refuge {
-  position: absolute;
-  left: 35%;
-  bottom: 37%;
-  color: #f6ebcd;
-  background: #1c3b35b8;
-  border-radius: 50%;
-  border: 1px dashed #b6d5bb;
-  padding: 24px 12px;
-  font-size: 12px;
-}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
@@ -442,11 +435,11 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
     bottom: 49%;
     height: 30%;
   }
-  .survey-boat {
+  .boundary-anchor {
     bottom: 48%;
     height: 23%;
   }
-  .crossed .survey-boat {
+  .crossed .boundary-anchor {
     bottom: 58%;
   }
   .crossing-ward {

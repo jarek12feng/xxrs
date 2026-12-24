@@ -1,6 +1,6 @@
 import { shortLoopQuote } from "./rules";
 import type { State } from "../world";
-import { loopDef, loopDefs, loopPlaces, loopStepOptions } from "./content";
+import { acceptsMarketJobs, loopDef, loopDefs, loopPlaces, loopStepOptions } from "./content";
 import {
   currentFatigue,
   SHORT_LOOP_FATIGUE_MAX,
@@ -44,7 +44,7 @@ export function shortLoopView(s: State) {
     !work && loopDefs.some(job => last.includes(job.failed));
   return {
     here: loopDefs
-      .filter((d) => loopPlaces[d.place](s) && !d.retired?.(s))
+      .filter((d) => acceptsMarketJobs(s) && loopPlaces[d.place](s) && !d.retired?.(s))
       .map((d) => ({
         id: d.id,
         title: d.title,

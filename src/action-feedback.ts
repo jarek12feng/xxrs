@@ -1,3 +1,4 @@
+import { gifts } from "./golden-reunion/gifts";
 import { activityName } from "./realm-work";
 import { trainingProgress } from "./qi-journey/progress-feedback";
 import {ended} from "./ties/record";
@@ -405,10 +406,11 @@ function baseActionReceipt(
   if (effective.type === "goldenStory" && !dead) {
     title = "外海道途 · 交谈与亲历";
     const reunion = after.goldenStory.reunion;
+    if (effective.action.kind === "reunion" && effective.action.action.kind === "give") title = "侧堤赠礼 · " + gifts[effective.action.action.gift].name;
     if (effective.action.kind === "reunion" && before.goldenStory.reunion.stage !== reunion.stage) {
-      if (reunion.stage === "shared") title = reunion.sharing === "private" ? "险点已告知 · 底图暂留" : "安全落点已交药队";
-      if (reunion.stage === "resolved") title = "侧堤实测已成 · 药路已通";
-      if (reunion.stage === "departed") title = "侧堤作别 · 批注各自留存";
+      if (reunion.stage === "shared") title = reunion.sharing === "private" ? "险点已告知 · 底图暂留" : "安全落点已交勘界堂";
+      if (reunion.stage === "resolved") title = "侧堤实测已成 · 灵脉显形";
+      if (reunion.stage === "departed") title = "侧堤作别 · 归潮结系腕";
     }
     if (effective.action.kind !== "reunion" || !entries.slice(0, 4).some(entry => entry.text === after.goldenStory.last))
       growthNotes.push(after.goldenStory.last);
@@ -418,7 +420,7 @@ function baseActionReceipt(
     if (after.realm > before.realm) title = "元婴已成";
     else if (after.conclave.stage > before.conclave.stage) title = "金丹圆满";
     else if (effective.action.kind === 'step' && before.nascentSoul.attempt && !after.nascentSoul.attempt && !after.nascentSoul.thunder.battle && after.nascentSoul.failures > before.nascentSoul.failures) title = "凝婴行功失稳 · 本丹已耗";
-    else title = isCrossingAction(effective.action.kind) ? "护持测绘舟" : "凝婴道途";
+    else title = isCrossingAction(effective.action.kind) ? "元婴定界" : "凝婴道途";
     growthNotes.push(after.nascentSoul.last);
   }
   if(effective.type === "conclave" && !dead){title=after.conclave.stage>before.conclave.stage?"丹元凝成 · 境界精进":after.conclave.depth>before.conclave.depth?"归潮取宝":"诸宗会谷";growthNotes.push(after.conclave.last);}
@@ -757,7 +759,7 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
         intent.action.action.kind === "cross" && intent.action.action.signal &&
           after.goldenStory.reunion.mistakes > before.goldenStory.reunion.mistakes ||
         (action === 'cross' || action === 'useAbility') && stage === 'resolved' ||
-        action === 'share' && stage === 'shared') receipt.sceneLocal = true;
+        (action === 'share' || action === 'give') && stage === 'shared') receipt.sceneLocal = true;
   }
   if (receipt && intent.type === "goldenStory" &&
       (intent.action.kind === "measure" ||

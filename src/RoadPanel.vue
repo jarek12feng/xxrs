@@ -45,7 +45,7 @@ import { useActorPlayback } from "./presentation/actor-action/use-actor-playback
 import MarketCartCall from "./short-loop/MarketCartCall.vue";
 import { shortLoopQuote } from "./short-loop/rules";
 import CartRoadField from "./short-loop/CartRoadField.vue";
-import { loopDef } from "./short-loop/content";
+import { acceptsMarketJobs, loopDef } from "./short-loop/content";
 import { returnFromRidgeLabel } from "./foundation-journey/first-journey";
 import type { ActionReceipt } from "./action-feedback";
 import {
@@ -228,13 +228,14 @@ const homePoints = computed(() => {
     { id:"road", label:"前路与归途", x:79, y:57 },
   ];
 });
+const showMarketJobs = computed(() => !!props.game.shortLoops.work || acceptsMarketJobs(props.game));
 const marketPoints = computed(() => [
   ...(!auctionLocationError(props.game,"market") ? [{id:"auction",label:"坊市拍卖行",x:51,y:36}] : []),
   { id:"person", kind:"person" as const, label:person.value.name, speech:marketSpeech.value, ...marketPositions.yuqing },
   { id:"objects", label:road.value.map ? "青嶂关行路图" : "摊上的残图", ...marketPositions.chart },
-  { id:"work", kind:marketJobsOpen.value && active.value === "work" ? undefined : "person" as const,
+  ...(showMarketJobs.value ? [{ id:"work", kind:marketJobsOpen.value && active.value === "work" ? undefined : "person" as const,
     speaker:"坊市掌柜", label:marketWorkTitle.value ? `续办${marketWorkTitle.value}` : "坊市里的活计",
-    speech:marketWorkTitle.value ? "上回那桩活还给你留着，账上记着做到哪一步了。" : "药单在这边，潮药还等着拣。你想接哪桩，先看看工钱。", ...marketPositions.steward },
+    speech:marketWorkTitle.value ? "上回那桩活还给你留着，账上记着做到哪一步了。" : "药单在这边，潮药还等着拣。你想接哪桩，先看看工钱。", ...marketPositions.steward }] : []),
   { id:"prepare", label:"随身行装", x:18, y:83 },
   { id:"road", label:road.value.map && !road.value.passed ? "往青嶂关的街口" : "前路与归途", x:88, y:60 },
 ]);
@@ -714,7 +715,7 @@ const person = computed(() =>
       <template v-else-if="road.stage === 'camp'" #prop-prepare><img class="prop-art camp-pouch" :src="ferryPouchArt" alt="" /></template>
       <template v-if="road.stage === 'pass'" #prop-person><CharacterSprite class="prop-art pass-keeper" character="qingzhang" :label="person.name" /></template>
       <template v-else-if="road.stage === 'market' && cartStep === undefined" #prop-person><CharacterSprite class="prop-art" character="yuqing" :label="person.name" /></template>
-      <template v-if="road.stage === 'market' && cartStep === undefined" #prop-work><img class="prop-art market-steward" src="/art/characters/market-steward.webp" alt="坊市掌柜" /></template>
+      <template v-if="road.stage === 'market' && cartStep === undefined && showMarketJobs" #prop-work><img class="prop-art market-steward" src="/art/characters/market-steward.webp" alt="坊市掌柜" /></template>
       <template v-if="atPass" #prop-objects><img class="prop-art pass-stone" src="/art/conclave/spirit-array-stone-v1.webp" alt="" /></template>
       <template v-else-if="road.stage === 'camp' && road.map" #prop-objects><MarketMapFolio class="prop-art camp-map" display="stall" :joined="road.map" :met="road.met" /></template>
       <template v-else-if="road.stage === 'market' && cartStep === undefined" #prop-objects><MarketMapFolio class="prop-art" display="stall" :joined="road.map" :met="road.met" /></template>

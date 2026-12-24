@@ -236,3 +236,19 @@ it("隔空论道须逢本人来讯，换式无叠加，首合护脉与连破借�
     }),
   ).toBe(false);
 });
+
+it("同样的守势，郁青首合护脉，温蘅等气势受损才行针。旧档战中不切换规则",()=>{
+  const s = checkpoint("blade",643);
+  const wen = {...s,resonance:{person:"温蘅",at:64*12,choice:"brace" as const}};
+  const yu = {...s,resonance:{person:"郁青",at:120*12,choice:"brace" as const}};
+  const now = play(wen,"guard");
+  expect(run(now).usedTransmission).toBe(false);
+  expect(run(play(yu,"guard")).line).toContain("郁青·护脉");
+  expect(()=>migrateSave({...now,version:141})).toThrow();
+  const old = structuredClone(now);
+  if(old.rift?.phase!=="active") throw Error("缺少活动异象");
+  delete old.rift.personal;
+  const loaded = migrateSave({...old,version:141});
+  expect(run(loaded).line).toContain("温蘅·护脉");
+  expect(run(migrateSave(structuredClone(loaded)))).toEqual(run(loaded));
+});

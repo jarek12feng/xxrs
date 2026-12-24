@@ -17,7 +17,7 @@ export function visitFriend(s:State):void {
 export function friendVisitText(s:State):string {
   return s.friendJourney.suppliedAt!==null
     ? '苏婉宁把测潮绳绕回卷筒，拿尺比了比图上最窄的一格。几粒细沙从尺缝里落了下来。'
-    : '苏婉宁单手把图推到石台边。两张纸的边角留着水痕，石桩外那一段空着。她用测尺压住了要给药船的那一页。';
+    : '苏婉宁单手把图推到石台边。两张纸的边角留着水痕，石桩外那一段空着。她用测尺压住了拓下阵纹的那一页。';
 }
 /** The first survey has ended, but another trip may already be underway. */
 export function sideDikeNote(s: State): { label: string; text: string; map?: boolean } {
@@ -34,13 +34,13 @@ export function sideDikeNote(s: State): { label: string; text: string; map?: boo
   if (s.suAgenda)
     return { label: '压在测潮绳下的潮讯', text: '测潮绳底下压着新潮讯，退潮那几日被朱笔圈了出来。旁边是苏婉宁的字。「开潮那日，到古渡潮隙口对尺。」' };
   if (s.friendJourney.visitedAt !== null)
-    return { label: '石台上留着当面看过的浅滩测页', map: true, text: '她已收了测潮绳，沿药路回去静修。渡工翻出船上能用的那一页，摊开就是她指给你看的浅滩。回信仍可托旧驿路捎去。' };
+    return { label: '石台上留着当面看过的浅滩测页', map: true, text: '她已收了测潮绳，沿药路回去静修。掌尺人翻出拓有阵纹的那一页，摊开就是她指给你看的浅滩。回信仍可托旧驿路捎去。' };
   return { label: '石台上的去向字条', text: '石台已空。渡工从簿里抽出她留下的去向：已沿药路回去静修，信照旧送。' };
 }
 export function friendSiteText(s:State):string {
   switch(friendPresence(s)){
     case 'preparing':return '堤边放着重新结好的测潮绳。驿使说，她正在备齐行装，动身前可循旧信路联系。';
-    case 'away':return '堤边只留着晾绳的木架。守渡人说，她已经随药船去了侧堤外的浅滩，这会儿不在古渡。';
+    case 'away':return '堤边只留着晾绳的木架。守渡人说，她已经独自去了侧堤外的浅滩，这会儿不在古渡。';
     case 'resting':return s.friendJourney.visitedAt!==null?friendVisitText(s):'苏婉宁站在避风的石台旁，两块石头压着卷边的测记。';
     case 'departed':return sideDikeNote(s).text;
     default:return '旧记号还在。驿使摇了摇头，近来没有她的信。';

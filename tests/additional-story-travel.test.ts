@@ -78,7 +78,7 @@ it("登台直接结算原有月份和费用，认负留在原场", () => {
   expect(s.month).toBe(fighting.month);
   expect(s.stones).toBe(fighting.stones);
 });
-it("service itinerary is a return journey and reward is not shown as a fee, including repeated routines", () => {
+it("service itinerary is a return journey and reward is not shown as a fee, and the old road cannot be farmed after foundation", () => {
   let s = journeyCheckpoint();
   s.recognition.office = 1;
   s.recognition.affiliation = s.journey.branch;
@@ -92,11 +92,9 @@ it("service itinerary is a return journey and reward is not shown as a fee, incl
   expect(r.note).toContain("用灵草 2 株");
   expect(r.stones).toBe(0);
   s = send(s, i);
-  for (let n = 0; n < 2; n++)
-    s = send(s, {
-      type: "recognition",
-      action: { kind: "routine", tier: 0, method: "supplies" },
-    });
+  const repeat = {type:"recognition",action:{kind:"routine",tier:0,method:"supplies"}} as const;
+  expect(storyRoute(s,repeat)?.error).toContain("已有后辈接手");
+  expect(dispatch(s,{...repeat,id:"retired"})).toBe(s);
   s.journey.branch = "dan";
   expect(
     storyRoute(s, {

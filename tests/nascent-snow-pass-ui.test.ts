@@ -41,23 +41,24 @@ function passState() {
   return document.querySelector(".snow-pass-vista")?.getAttribute("data-pass-state");
 }
 
-it("元婴分念先护车退兽，车队仍要等本体亲手分风", async () => {
+it("元婴分念先镇脉眼，雪罡仍要本体亲手破开", async () => {
   const enter = dispatch(migrateSave(middleRealm), { type: "nascentJourney", action: { kind: "visitPass" }, id: "pass" });
   const { state } = mount(enter);
-  const beast = () => document.querySelector(".drug-cart ~ .road-marten");
-  expect(beast()?.getAttribute("data-retreated")).toBe("false");
+  const vein = () => document.querySelector(".vein-eye");
+  expect(document.querySelector(".drug-cart, .road-marten")).toBeNull();
+  expect(vein()?.getAttribute("aria-label")).toContain("翻涌");
   state.value = dispatch(enter, { type: "nascentJourney", action: { kind: "shelterCart" }, id: "shelter" });
   await nextTick();
-  expect(state.value.nascentJourney.note).toContain("逐香灵貂");
-  expect(beast()?.getAttribute("data-retreated")).toBe("true");
+  expect(state.value.nascentJourney.note).toContain("脉眼");
+  expect(vein()?.getAttribute("aria-label")).toContain("稳住");
   expect(state.value.nascentJourney.pass.cleared).toBe(false);
   state.value = dispatch(state.value, { type: "nascentJourney", action: { kind: "partWind" }, id: "open" });
   await nextTick();
   expect(state.value.nascentJourney.pass.cleared).toBe(true);
-  expect(beast()).toBeNull();
+  expect(state.value.nascentJourney.note).toContain("山脉");
 });
 
-it("从留界静室返关，车队只在获准开道后放行，重看关石不会再次发令", async () => {
+it("从留界静室返关，冰焰只在施法后消散，重看关石不会再次发令", async () => {
   vi.useFakeTimers();
   const { state, intents } = mount(migrateSave(stayBeacon));
   await click('[data-hotspot="ridge"]');
@@ -67,7 +68,7 @@ it("从留界静室返关，车队只在获准开道后放行，重看关石不�
   await nextTick();
   expect(state.value.nascentJourney.location).toBe("pass");
   expect(passState()).toBe("waiting");
-  expect(Array.from(document.querySelectorAll(".medicine-wagon"), wagon => wagon.getAttribute("data-road")).sort())
+  expect(Array.from(document.querySelectorAll(".ice-flame"), wagon => wagon.getAttribute("data-road")).sort())
     .toEqual(["gate", "lower", "upper"]);
 
   const month = state.value.month;
@@ -93,7 +94,7 @@ it("从留界静室返关，车队只在获准开道后放行，重看关石不�
   expect(state.value.nascentJourney.pass).toEqual(oldEscort);
 });
 
-it("在青嶂重载既有圆满档直接看见已通雪廊，立碑前仍是原有护车现场", async () => {
+it("在青嶂重载既有圆满档直接看见已通雪廊，立碑前仍是原有脉眼现场", async () => {
   const { state, intents } = mount(migrateSave(openedLamp));
   expect(passState()).toBe("open");
   expect(intents).toEqual([]);
@@ -102,11 +103,11 @@ it("在青嶂重载既有圆满档直接看见已通雪廊，立碑前仍是原�
   });
   await nextTick();
   expect(passState()).toBeUndefined();
-  expect(document.querySelector(".drug-cart")).toBeTruthy();
+  expect(document.querySelector(".vein-eye")).toBeTruthy();
   expect(intents).toEqual([]);
 });
 
-it("减少动态时成功出剑立即显示通路和车队，角色留在关石旁", async () => {
+it("减少动态时成功出剑立即显示通路和冰焰，角色留在关石旁", async () => {
   vi.spyOn(window, "matchMedia").mockReturnValue({
     matches: true, addEventListener() {}, removeEventListener() {},
   } as unknown as MediaQueryList);
@@ -121,7 +122,7 @@ it("减少动态时成功出剑立即显示通路和车队，角色留在关石�
   await nextTick();
   expect(passState()).toBe("open");
   expect(document.querySelector(".journey-actor.airborne")).toBeNull();
-  expect(document.querySelectorAll(".medicine-wagon")).toHaveLength(3);
+  expect(document.querySelectorAll(".ice-flame")).toHaveLength(3);
 });
 
 it("漫水桥可直接回到掌尺棚所在的山口，读档时仍能找到回路", async () => {

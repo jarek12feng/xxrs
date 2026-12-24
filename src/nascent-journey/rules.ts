@@ -127,8 +127,8 @@ function localError(s: State, kind: NascentJourneyMove): string {
     case "advanceMiddle": return j.growth.cultivation >= 600 ? "已能分念两处。" :
       !nascentEvidenceCount(j) ? "尚缺一份亲手取得并安全收回的实证。" : j.growth.cultivation < 599 ? "修为积至599，可在静室收功晋阶。" : "";
     case "visitPass": return j.growth.cultivation < 600 ? "山口风压须由能分处两点的元婴照看。" : "";
-    case "shelterCart": return j.pass.sheltered ? "神念已经认准了药车。" : "";
-    case "partWind": return j.pass.cleared ? "最后一车药已经过关。" : !j.pass.sheltered ? "先将神念系在随车移动的灯上。" : "";
+    case "shelterCart": return j.pass.sheltered ? "神念已入脉眼。" : "";
+    case "partWind": return j.pass.cleared ? "地脉已通。" : !j.pass.sheltered ? "先分念镇住雪下脉眼。" : "";
     default: return "";
   }
 }
@@ -137,7 +137,7 @@ export function nascentJourneyQuote(s: State, kind: NascentJourneyMove) {
   const j = s.nascentJourney;
   let months = 0;
   if (!j || s.realm !== 3 || s.nascentSoul.ability !== "done")
-    return { error: "待亲自护送测绘队抵岸，再来查这艘舟。", months };
+    return { error: "待亲自定住潮隙，再来查这艘舟。", months };
   const atRetreat = kind === "advanceMiddle" || kind === "advanceLate" || kind === "prepareUnity";
   let error = activityInterruption(s, { allowNascentJourney: true });
   if (!error && atRetreat && !nascentRoomLocation(s, true))
@@ -195,7 +195,7 @@ const arrival: Record<JourneyPlace, string> = {
   ferry: "测绘队上次立的杆还在。潮退到杆脚，一艘旧舟却从云里坠下，斜斜搁上了古渡浅滩。",
   orchard: "越过两重山口，旧梨园的石阶还在。新枝从旧根上长出，人已几度换代。",
   furnace: "云海的缺口在身下合拢，外海的帆船只剩一线白点。断桥另一端，三层炉盘悬在回星墟上空。",
-  pass: "风雪刚越过青嶂的山脊，回头那辆药车的灯已经被吹得贴近地面。",
+  pass: "青嶂关的雪直往天上落。山腹深处有东西在吞吐，每一息，山脊便矮一寸。",
 };
 
 function arrive(j: NascentJourney, to: JourneyPlace): string {
@@ -231,7 +231,7 @@ function arrive(j: NascentJourney, to: JourneyPlace): string {
       j.works.installed === prototypeTerms.locks.months && j.works.phase === 0)
     return "接舟岸的刻漏已经装好。首只带白漆水尺的量潮舟仍系在古渡；可循灯回古渡，在空舟系缆处放舟。";
   if (to === "trialBank") return (j.voyage.bank === "ridge" ? "青嶂关在云上，药道下方的背水湾被山影围成一圈。" : "梨树栽在药乡堤内，自古渡望不见的老根如今就在脚边。") + (j.voyage.returned ? "试航空舟已系于接舟桩。" : j.voyage.pair === "rootStele" ? "本体循远标落到下游接桩；途中神念已沿归绳折返，独守古渡上游药引。两端灯色互换，水势从未脱手。" : arrival.trialBank);
-  if (to === "pass" && j.pass.cleared) return "药车已经抵达。沿你分开的山口，药铺的伙计把最后一箱药抬下车。";
+  if (to === "pass" && j.pass.cleared) return "山脉的吐纳已和缓。循着融雪往下看，断桥下露出了三根旧桩。";
   if (to === "ferry") {
     if (atReflection(j,"ruler") && !j.oldSites?.lessons?.last && j.growth.cultivation < 2399)
       return "古渡的晚钟才响了一声，水里又响了一声。循天门倒影，可分念出游。";
@@ -311,14 +311,14 @@ function resolve(s: State, kind: NascentJourneyMove, art?: CombatArt): string {
     case "advanceMiddle":
       confirmNascentMiddle(j.growth, nascentEvidenceCount(j) > 0);
       if (!f.recalled) return "你在静室重演异地收回神念的那一刻。回身以后，第二缕神念依然照住远处的灯。元婴中期，修为600。";
-      return "你在静室再现炉心三层天光。收回第一缕时，第二缕仍稳稳守住另一盏灯。元婴中期，修为600；青嶂山口的风雪里，也能同时照看药车和关口。";
+      return "你在静室再现炉心三层天光。收回第一缕时，第二缕仍稳稳守住另一盏灯。元婴中期，修为600；青嶂地脉在脚下一颤，千里之外的雪罡也在识海里亮起。";
     case "shelterCart":
       j.pass.sheltered = true;
-      return "本体留在山口，神念已随药车越过第一道弯。车灯一亮，逐香灵貂折身跃上雪坡。身旁的关风还没停。";
+      return "一道神念穿过百丈冻土，定住脉眼。山脊不再下沉，本体面前的雪罡却拧成了一柄刀。";
     case "partWind":
       j.pass.cleared = true;
-      return (!f.recalled ? (j.steles.recalled ? "你将神念留在关后返标处，本体将横风从车道两旁引开。" : "你用稳婴法守住滚动的车灯，本体逆着山风开出一线车道。") : f.outcome === "blade" ? "你循炉中斩纹劈开横风。" : f.outcome === "shared" ? "你用与阙行舟分炉的手法，把两道横风引向两侧山壁。" : "你照着亲拓的熔纹将风锋引上空坡。")
-        + "神念仍护在车边。山口积雪向两边退开，赶车人扬鞭，将最后一车药亲自送过青嶂。";
+      return (!f.recalled ? (j.steles.recalled ? "你将神念留在关后返标处，本体引雪罡入空谷。" : "你以稳婴法钉住脉眼，本体迎着刀锋撕开雪罡。") : f.outcome === "blade" ? "你循炉中斩纹劈开横风。" : f.outcome === "shared" ? "你用与阙行舟分炉的手法，把两道横风引向两侧山壁。" : "你照着亲拓的熔纹将风锋引上空坡。")
+        + "神念在地下松开五指。千里山脉吐出一口白气，山脚旧桥下现出三道回流。";
     default: throw new Error("未知元婴现场行动");
   }
 }

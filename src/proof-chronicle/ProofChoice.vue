@@ -44,7 +44,7 @@ const send = (action: ChronicleAction) => emit('act', { type: 'proofChronicle', 
       <h3>结丹前的旧行记</h3>
       <p>油纸边上压着一颗扁贝壳。留在共用路册里的页，以后会有人照着走。</p>
       <div class="proof-options">
-        <button :disabled="busy" @click="send({ kind: 'golden', choice: 'shareCharts' })"><strong>誊出能公开的一页</strong><small>{{ game.foundationJourney.heroine.map !== 'none' ? '共行图由两人署名，私记留底。日后到外海古渡复测，药船会照图先系好外桩的归绳。' : '能供同行查用的记载另誊一页，信件与私记仍由你收着。' }}</small></button>
+        <button :disabled="busy" @click="send({ kind: 'golden', choice: 'shareCharts' })"><strong>誊出能公开的一页</strong><small>{{ game.foundationJourney.heroine.map !== 'none' ? '共行图由两人署名，私记留底。日后到外海古渡复测，可借外桩的阵印布锚，省去一月。' : '能供同行查用的记载另誊一页，信件与私记仍由你收着。' }}</small></button>
         <button :disabled="busy" @click="send({ kind: 'golden', choice: 'sealCharts' })"><strong>将自己的行记封存</strong><small>旧约照原话交接，各人此后的行记各自署名。</small></button>
       </div>
     </template>

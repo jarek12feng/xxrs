@@ -18,7 +18,7 @@ it('广域两段四月；镇潮印与侧岸连续引航两月，无额外实物�
  for(const run of ['near','seal']){const s=escortCheckpoint(run),p=player(s);
  if(run==='near')p.move('wide');else{p.move('seal');p.move('shore');}
  p.move('advance');if(run==='near')p.move('advance');
- expect(p.state.nascentSoul.ability).toBe('done');expect(p.state.month-s.month).toBe(run==='near'?4:2);expect(p.state.stones).toBe(s.stones);expect(crossingQuote(p.state,'advance').error).toContain('不必重做');}
+ expect(p.state.nascentSoul.ability).toBe('done');expect(p.state.month-s.month).toBe(run==='near'?4:2);expect(p.state.stones).toBe(s.stones);expect(crossingQuote(p.state,'advance').error).toContain('无须重做');}
 });
 it('缺镇潮印不能施印，收回器物使原镇流失效，可改分段继续',()=>{
  expect(crossingQuote(escortCheckpoint('near'),'seal').error).toContain('装配镇潮印');

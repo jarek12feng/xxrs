@@ -457,3 +457,18 @@ it("缠绳失手不领剑意，未学不能借招，听风不能预支工钱，�
   expect(shortLoopView(b).active!.options[0]!.benefit).toBe("剑意已满");
   expect(send(b,"step:cart:cut").mastery).toBe(12);
 });
+
+it.each([1,2,3] as const)("已有行路图时境界 %i 不再接坊市杂务，旧委托可以结清或退出", realm => {
+  const s = market();
+  const old = send(s,"accept:ledger");
+  for (const state of [s,old]) {
+    state.realm = realm;
+    state.adventure.road.map = true;
+    expect(shortLoopView(state).here).toEqual([]);
+    for (const id of ids) expect(send(state,`accept:${id}`)).toBe(state);
+  }
+  expect(send(old,"leave").shortLoops.work).toBeNull();
+  expect(send(send(old,"step:ledger:source"),"step:ledger:omit").shortLoops.completed.ledger).toBe(1);
+  s.adventure.road.map = false;
+  expect(shortLoopView(s).here.length).toBeGreaterThan(0);
+});

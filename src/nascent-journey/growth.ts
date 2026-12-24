@@ -125,7 +125,7 @@ export function nascentGateAction(s: NascentPracticeContext) {
 }
 export function nascentBlock(s: NascentPracticeContext) {
   if (s.nascentSoul?.ability !== 'done' || !s.nascentJourney)
-    return '出关后先安排大典，再去勘察潮隙，护船过渡。';
+    return '出关后先安排大典，再去勘察潮隙，锁定真岸。';
   if (!nascentRetreatAvailable(s)) return '可回外海古渡静室或听松行前居安顿，再行闭关。';
   const g = s.nascentJourney.growth;
   if (g.cultivation < nascentCap(g.cultivation)) return '';
@@ -136,7 +136,7 @@ export function nascentBlock(s: NascentPracticeContext) {
     if (nascentEvidenceCount(s.nascentJourney) < 2) return '婴元已满。天炉、药谷、碑林，另挑一处走一趟。凑齐两种实证，再去古渡做两岸试航。';
     return s.nascentJourney.voyage?.returned
       ? '空船已回。回静室对照两岸水痕，便可晋入元婴后期。'
-      : '婴元已满。两岸试航须在水上化解回流，亲手从对岸接回空船。';
+      : '婴元已满。两岸试航须借阵舟穿过潮隙，在彼岸收回分念。';
   }
   if (g.cultivation === 1799) {
     if (!s.nascentJourney.gate?.solved) return '婴元已到后期关口。去旧界闸半开天门，查清灵压落在何处，再到古渡选图试做。';

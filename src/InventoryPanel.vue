@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { gifts, knotEffect } from "./golden-reunion/gifts";
 import FirstProof from "./first-proof/FirstProof.vue";
 import GearPower from "./feedback/GearPower.vue";
 import { loadoutPreview } from "./feedback/loadout-preview";
@@ -147,6 +148,11 @@ const craft = computed(() =>
 </script>
 <template>
   <section class="inventory-panel" aria-label="随身行囊">
+    <details v-if="game.goldenStory.reunion.returnKnot" class="su-knot">
+      <summary>腕间信物 · 苏婉宁的归潮结</summary>
+      <p>双结各留一枚，绳梢还沾着古渡的盐霜。{{ knotEffect }}</p>
+      <p v-if="game.goldenStory.reunion.given">婉宁收下了{{ gifts[game.goldenStory.reunion.given].name }}。{{ gifts[game.goldenStory.reunion.given].use }}</p>
+    </details>
     <SceneResponse
       v-if="receipt && !receipt.scene"
       :text="receipt.notes[0] || receipt.next"

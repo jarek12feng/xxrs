@@ -69,7 +69,7 @@ export function cast(s: State) {
       ...northernVoices(s),
       text:
         time +
-        " 护渡后只等三年，还剩 " +
+        " 定界后只等三年，还剩 " +
         (w.opened! + FEUD_MONTHS - s.month) +
         " 月。逾期他取头筹，澄渊宗先占铸天炉。",
     };

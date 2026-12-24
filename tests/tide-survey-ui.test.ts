@@ -51,7 +51,7 @@ it("侧廊面板展示成本风险，经公共命令行动后禁止本期重复"
     expect(host.querySelector(".tide-survey button")).toBeNull();
     expect(host.textContent).toContain(`下次石道在第${at + 120}月露出`);
     expect(host.textContent).toContain("本次潮隙已经探过");
-    expect(host.textContent).toContain("你在浅廊采得灵草4");
+    expect(host.textContent).toContain("你在浅廊采得凝露灵草4");
   } finally {
     app.unmount();
   }

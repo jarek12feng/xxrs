@@ -114,8 +114,8 @@ export function seaQuote(s: State, a: SeaAction) {
     error = "";
   if (occupied(s)) error = "先处理眼前之事或结束其他交锋";
   else if ((s.realm !== 2 && !(s.realm === 3 && s.nascentSoul.ability === "done" && ["home", "homeBySteps", "sail"].includes(a.kind))) || !s.goldenCore.farShore)
-    error = s.realm === 3 ? "先完成出关护渡；之后可循熟路往返听松与古渡" : "先凝成金丹，越过云壁取得远行视野";
-  if ("press" in a && a.kind !== "prepare") error ||= "只能在筹备避潮行装时为船队压潮";
+    error = s.realm === 3 ? "先完成出关定界；之后可循熟路往返听松与古渡" : "先凝成金丹，越过云壁取得远行视野";
+  if ("press" in a && a.kind !== "prepare") error ||= "只能在筹备避潮行装时探查潮脊";
   if ("art" in a && a.art !== undefined && (a.kind !== "move" || typeof a.art !== "string" || !a.art))
     error ||= "只有交锋出手时才能接招";
   if (o.duel)
@@ -164,7 +164,7 @@ export function seaQuote(s: State, a: SeaAction) {
       error ||= "先在古渡商定分取之约，或行装已经备妥";
     if (a.press !== undefined) {
       const route = fleetPassages(s).find(r => r.press === a.press);
-      if (!route) error ||= "此处没有可循这条水路出港的船队";
+      if (!route) error ||= "眼下无法循这道阵纹分潮";
       else {
         stones += route.stones;
         herbs += route.herbs;
@@ -269,7 +269,7 @@ export function seaExchange(s: State, move: Move, art?: CombatArt) {
 }
 export function seaGoal(s: State) {
   const o = s.outerSea;
-  if (s.realm === 3 && s.nascentSoul.ability === "done") return o.location === "home" ? "可沿熟悉的海路返回古渡，或在内陆旧游中回访山川。" : "护渡已成，可循归山海路探望故人，旧有成果仍在。";
+  if (s.realm === 3 && s.nascentSoul.ability === "done") return o.location === "home" ? "可沿熟悉的海路返回古渡，或在内陆旧游中回访山川。" : "定界已成，可循归山海路探望故人，旧有成果仍在。";
   if (s.conclave.location !== "away") return conclaveGoal(s);
   if (o.duel) return "看清石卫来势再出手；也可撤回古渡，已通之处仍在。";
   if (o.location === "guild") return o.guildChart
@@ -370,13 +370,13 @@ export function runSea(
     record(
       o.met
         ? "你循熟悉的航道重回古渡。顾沧遥仍在查验潮堤，叶问苓把旧记录摊在檐下。"
-        : "你在古渡的石桩边系好船。堤上有人替药船牵缆，另一人按着旧图，拿笔尖去比石上的水痕。",
+        : "你在古渡的石桩边系好船。堤上有人按住一块嗡鸣的阵石，另一人按着旧图，拿笔尖去比石上的水痕。",
     );
   }
   if (a.kind === "meet") {
     o.met = true;
     record(
-      "“澄渊宗，顾沧遥。”修堤人紧了紧药船的缆绳，“涨潮时船回不了岸，我得知道是哪股水顶着船头。”衡璇院的叶问苓把旧图转向你：“内府留有观潮记录。我想先对对堤上的刻度，看看这图还准不准。”",
+      "“澄渊宗，顾沧遥。”修堤人掌下透出丹火，“我守了三夜，堤底的灵脉竟逆流了三次。道友，帮我找找源头。”衡璇院的叶问苓把旧图转向你：“内府留有观潮记录。我想先对对堤上的刻度，看看这图还准不准。”",
     );
   }
   if (a.kind === "pact") {
@@ -392,7 +392,7 @@ export function runSea(
     if(route) o.press=route.press;
     o.prepared = true;
     record(route
-      ? route.result + (route.press === "span" ? "船队回港时，渡工把避潮符塞进你的药囊。" : "船队返航时捎来了护脉药。") + "避潮行装已备。悟得"+tideForms[route.press]+"。"
+      ? route.result + (route.press === "span" ? "你将镇潮余力封进避潮符。" : "你从潮头凝出一滴护脉灵液。") + "避潮行装已备。悟得"+tideForms[route.press]+"。"
       : "避潮符与护脉药已备。未打通石卫前撤回，行装保留；胜后此份行装用尽，下次探索需重新筹备。");
   }
   if (a.kind === "enter" || a.kind === "enterByChart" || a.kind === "guildToRuins") {

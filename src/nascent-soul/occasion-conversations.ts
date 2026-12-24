@@ -82,7 +82,7 @@ export function ceremonyConversation(s: State,name:string, visitingCourt = false
   }
   if (ability === 'done') {
     if (name === '澄渊宗轮值使者') return [
-      { id: 'greeting', label: '回礼，问舟队可都平安', speech: '掌舵的捎话来了。船都系稳了，测杆一根没折。' },
+      { id: 'greeting', label: '回礼，问界锚可还稳固', speech: '掌尺使捎话来了。昨夜又起了逆涌，界锚半寸也没挪。' },
       { id: 'duty', label: '请使者指出靠岸的水线', speech: '劳驾压一下图角。笔尖这道弯，便是回流贴着岸打转的地方。舟过了那段水，掌舵的沿这条水线靠岸，缆绳一抛，岸上便接住了。' },
     ];
     return [
@@ -94,7 +94,7 @@ export function ceremonyConversation(s: State,name:string, visitingCourt = false
   }
   if (name === '澄渊宗轮值使者') return [
     {id:'greeting',label:'回礼致谢',speech:'道友不必多礼。今日先喝这杯贺酒，过了今日，潮路上的事咱们再谈。'},
-    {id:'duty',label:'问起古渡护路的事',speech:'您看这张图。主潮横着截断了航道，彼岸还有一道回流。测绘舟先在中段回水湾下锚，等看清了水势再动。'},
+    {id:'duty',label:'问起古渡护路的事',speech:'您看这张图。主潮下的阵纹断在回水湾。对岸的影子足有上百道。要打入界锚，得先认出真岸。'},
   ];
   return [
     {id:'greeting',label:'回礼致谢',speech:'今日得见道友平安出关，便不虚此行。愿道友根基长固，道途渐宽。'},
@@ -124,7 +124,7 @@ export function ceremonyOpening(s: State, name: string, visitingCourt = false): 
     : '你来啦！我方才还在纸上写贺词。……先别看，末尾那两句，我想悄悄说给你听。';
   if (s.nascentSoul.ability === 'done') {
     if (name === '衡璇院轮值使者') return '道友来得正好。彼岸立的标，已描进这册测绘簿。';
-    if (name === '澄渊宗轮值使者') return '舟队都靠了岸。来，摊开潮图一同看看。';
+    if (name === '澄渊宗轮值使者') return '两岸已经贯通。来，摊开潮图一同看看。';
     if (name === '听松宗当值执事') return '前辈，山门里都盼着护渡的消息呢。您可有话要我捎回去？';
     if (name === '苏婉宁') return '来，坐我这边。我的图摊开了，留了一角空着。';
     if (name === '尹照川') return '你也来了。测绘簿正翻到落脚的那一页，坐下一起看看？';

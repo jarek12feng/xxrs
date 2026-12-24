@@ -19,7 +19,7 @@ const sites = {
   gate: ["half-gate", "旧界闸 · 天门裂隙", "/art/nascent-journey/half-gate.webp"],
   steles: ["nascent-steles", "旧界闸 · 无字碑林", "/art/nascent-journey/star-steles.webp"],
   trialBank: ["trial-bank", "试航接舟岸", "/art/nascent-journey/ridge-bank.webp"],
-  pass: ["pass", "青嶂关 · 风雪药道", "/art/foundation-journey/snow-gates.webp"],
+  pass: ["pass", "青嶂关 · 雪岭地脉", "/art/foundation-journey/snow-gates.webp"],
 } as const;
 
 function bankSite(s: State): readonly [string, string, string] {

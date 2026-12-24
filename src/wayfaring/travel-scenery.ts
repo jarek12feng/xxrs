@@ -198,7 +198,7 @@ function endpoint(domain: string, id: string, name?: string): PlaceScenery {
       if (name === "山口药站")
         return place("/scenes/apothecary.jpg", "settlement");
       if (name === "青嶂旧阵") return station;
-      if (name === "深山药运接驳处") return mountain;
+      if (name === "深山灵脉") return mountain;
     }
   }
   return travelSceneryPlaces[domain as StoryRoute["domain"]]?.[id] ?? forest;

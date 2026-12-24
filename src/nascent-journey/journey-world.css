@@ -58,11 +58,22 @@
 .forge-spirit.dispersed { opacity:.35; filter:brightness(2) blur(2px); }
 .spirit-trail { inset:0; background:linear-gradient(180deg,#8cf1e888,#f7ffc9dd); }
 .spirit-trail.dispersed { opacity:.45; }
-.drug-cart { position:absolute; bottom:22%; left:30%; width:16%; transform:scaleX(-1); transition:left 1.8s ease, bottom 1.8s ease, width 1.8s ease; }
-.drug-cart img:first-child { display:block; width:100%; }
-.drug-cart .load { position:absolute; width:45%; left:14%; bottom:56%; }
-.drug-cart i { position:absolute; top:16%; left:45%; width:8px; height:8px; background:#d4ffd2; box-shadow:0 0 16px 4px #a4fed9; border-radius:50%; }
-[data-clear="true"] .drug-cart { left:60%; bottom:36%; width:9%; }
+.vein-eye {
+  position:absolute; bottom:21%; left:27%; width:18%; aspect-ratio:2.5;
+  transform:rotate(-8deg); pointer-events:none;
+  background:radial-gradient(ellipse,#edffff 0%,#70e7ffff 7%,#468fd2a6 27%,transparent 72%);
+  filter:drop-shadow(0 0 10px #86e9ff);
+}
+.vein-eye span, .vein-eye::after, .vein-eye::before {
+  content:""; position:absolute; inset:21% 7%; border-radius:50%;
+  border:2px solid #cffdff; box-shadow:inset 0 0 12px #b2ebff,0 0 8px #5dcfff;
+}
+.vein-eye::before {inset:10% 0; border-style:dashed;}
+.vein-eye::after {inset:34% 24%; border-color:#fff9ce;}
+.vein-eye i {position:absolute; bottom:52%; left:42%; width:16%; height:170%; background:linear-gradient(transparent,#ffe9ab);filter:blur(6px);}
+[data-clear="true"] .vein-eye {opacity:.42;filter:drop-shadow(0 0 8px #cffada);}
+[data-clear="true"] .vein-eye i {display:none;}
+
 .pass-wind { position:absolute; inset:0; }
 .pass-wind i { position:absolute; left:30%; top:51%; width:45%; height:8%; border-top:3px solid #eef8ffd9; border-radius:50%; transform:skewX(-30deg) rotate(6deg); filter:blur(2px); }
 .pass-wind i+i { left:23%; top:54%; } .pass-wind i:last-child { left:45%; top:60%; }
@@ -82,7 +93,7 @@
   @keyframes murmur { from { opacity:.45; } to { opacity:.95; } }
   @keyframes snow-drift { to { transform:translateX(8%) skewX(-30deg) rotate(-2deg); opacity:.55; } }
 }
-@media(prefers-reduced-motion:reduce) { .drug-cart,.shore-lights i,.blade-water,.steel {transition:none;} }
+@media(prefers-reduced-motion:reduce) { .vein-eye,.shore-lights i,.blade-water,.steel {transition:none;} }
 @media(max-width:650px) { .journey-actor { min-width:9%; } }
 
 [data-place="valley"] .journey-actor,[data-place="steles"] .journey-actor { height:24%; width:11%; }

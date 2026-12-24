@@ -41,9 +41,13 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
     <strong v-if="view.status">{{ view.status }}</strong>
     <p>{{ view.next }}</p>
     <button v-if="home" class="home-route" :disabled="busy || !!home.error" @click="emit('home', home.intent)">
-      查看归山海路 · 山口药队<small>{{ home.error || '乘舟至岬脚，登云外石台 · ' + home.months + ' 月 · 查看后再动身' }}</small>
+      查看归山海路 · 故地重游<small>{{ home.error || '乘舟至岬脚，登云外石台 · ' + home.months + ' 月 · 查看后再动身' }}</small>
     </button>
-    <OldRoad v-if="showRoad" :game="game" :routine="done(0)" :busy="busy" @choose="send" />
+    <OldRoad v-if="showRoad && !game.realm" :game="game" :routine="done(0)" :busy="busy" @choose="send" />
+    <details v-if="showRoad && game.realm && !done(0)">
+      <summary>旧日山口 · 回访一次</summary>
+      <OldRoad :game="game" :routine="false" :busy="busy" @choose="send" />
+    </details>
     <p v-if="game.realm < 2 && game.journey.duties" class="duty-record" aria-label="师门交差记录">交差簿 · 已验收 {{game.journey.duties}} 次师门差事，报酬与贡献均已结清。</p>
     <details v-if="!view.letter" :open="game.realm < 2 || game.journey.branch === 'none'">
     <summary>{{ game.realm >= 2 ? "查阅旧行牌与药路记事" : "行牌与委托" }}</summary>
@@ -92,7 +96,7 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
     <details v-if="game.recognition.last" aria-label="上次任用与交差"><summary>{{game.realm >= 2 ? "回看旧路记事" : "回看上次任用与交差"}}</summary><p>{{ game.recognition.last }}</p></details>
     <details v-if="game.realm < 2" :open="currentOffice(game) > 0">
       <summary>可受托的事 · {{ view.realm }}</summary>
-      <OldRoad v-if="!showRoad" :game="game" :routine="done(0)" :busy="busy" @choose="send" />
+      <OldRoad v-if="!showRoad && !game.realm" :game="game" :routine="done(0)" :busy="busy" @choose="send" />
       <article v-for="tier in tiers" :key="tier">
         <h4>
           {{ jobName(game, tier) }} · {{ done(tier) ? "旧路已熟" : "初次主持" }}
@@ -101,7 +105,7 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
           {{
             tier === 1
                 ? "筑基后亲自走通青嶂旧路；门内弟子须先受录内门。"
-                : "中期取材炼元、办过筑基药运并受任主事后，可主持远路。"
+                : "中期取材炼元、主持过筑基委托并受任主事后，可主持深山修行。"
           }}
         </p>
         <div class="recognition-actions">
@@ -111,7 +115,7 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
             :disabled="blocked(task(tier, method))"
             @click="send(task(tier, method))"
           >
-            {{ method === "supplies" ? "备药稳行" : "凭所学护路"
+            {{ method === "supplies" ? "服药护脉" : "运转主修"
             }}{{ done(tier) ? " · 熟路简办" : "" }}
             <small
               >一月 · {{ method === "supplies" ? `灵草 −${quote(task(tier, method)).herbs}` : "不耗灵草" }} · 灵石 +{{

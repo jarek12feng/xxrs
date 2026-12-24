@@ -1,3 +1,4 @@
+import type { SuGift } from "./gifts";
 import type { State } from "../world";
 export type ReunionApproach = "ward" | "survey" | "edge";
 export type ReunionStage =
@@ -16,6 +17,8 @@ export interface Reunion {
   metAt: number | null;
   departedAt: number | null;
   mistakes: number;
+  given?: SuGift;
+  returnKnot?: true;
   last: string;
 }
 export const freshReunion = (): Reunion => ({
@@ -37,7 +40,7 @@ const stages: ReunionStage[] = [
   "shared",
   "departed",
 ];
-export function validReunion(s: State): boolean {
+export function validReunion(s: State,version:number=s.version): boolean {
   const r = s.goldenStory?.reunion;
   if (
     !r ||
@@ -52,6 +55,9 @@ export function validReunion(s: State): boolean {
   )
     return false;
   const n = stages.indexOf(r.stage);
+  if (Object.hasOwn(r,"given") && (version < 142 || n < 6 || (r.given !== "lamp" && r.given !== "seal"))) return false;
+  if (Object.hasOwn(r,"returnKnot") && (version < 142 || r.stage !== "departed" || r.returnKnot !== true)) return false;
+  if (r.given && r.stage==="departed" && !r.returnKnot) return false;
   const date = (v: unknown) =>
     Number.isSafeInteger(v) && Number(v) >= 0 && Number(v) <= s.month;
   if (n === 0) return JSON.stringify(r) === JSON.stringify(freshReunion());

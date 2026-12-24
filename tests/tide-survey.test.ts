@@ -176,7 +176,8 @@ it("识海创伤影响深入辨纹，下次潮期开放后可再探但不补发�
   const intent = { type: "tideSurvey", action: "careful" } as const;
   expect(actionSound(next, done, intent)).toBe("discovery");
   expect(actionReceipt(next, done, intent)?.title).toContain("浅廊采药");
-  expect(done.herbs).toBe(next.herbs + 2);
+  expect(done.herbs).toBe(next.herbs - 2);
+  expect(done.materials!.golden).toBe((next.materials?.golden ?? 0) + 4);
   expect(done.tideSurvey.edition).toBe(n.tideSurvey.edition + 1);
   expect(
     done.correspondence.letters.filter((l) => /^tide:.*:result$/.test(l.id)),
@@ -201,4 +202,19 @@ it("探潮首月遇到待答旧约，扣行装并保留中断记录，回应后�
   expect(actionReceipt(loaded, done, { type: "choose", instanceId: loaded.pending!.id, option: "stay" })?.person?.relation).toContain("陆迟独自赴约");
   expect(tideQuote(done, "deep").error).toContain("这一趟探潮已中止");
   expect(dispatch(done, { type: "tideSurvey", action: "careful", id: "no-reentry" })).toBe(done);
+});
+
+it("金丹补录和探潮均按境界取材，溢出时不扣物资、不花月份",()=>{
+  const s=ready();
+  s.journey.branch="dan";
+  s.journey.duties=3;
+  s.journey.mentor=false;
+  const cmd={type:"mentor",answer:"care",id:"mentor-plant"} as const;
+  const n=dispatch(s,cmd);
+  expect(n.herbs).toBe(s.herbs);
+  expect(n.materials!.golden).toBe((s.materials?.golden??0)+4);
+  s.materials={foundation:0,golden:1e9-3,nascent:0};
+  expect(dispatch(s,cmd)).toBe(s);
+  expect(tideQuote(s,"careful").error).toContain("上限");
+  expect(dispatch(s,{type:"tideSurvey",action:"careful",id:"full-stock"})).toBe(s);
 });

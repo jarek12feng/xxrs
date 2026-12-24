@@ -20,13 +20,13 @@ export function reunionDialogue(r: Reunion): readonly string[] {
     case 'planned': return [{
       ward: '你帮我稳一稳回流吧，我得腾出手来校水尺。咱们都留点力气，还得原路回去呢。',
       survey: '我撑着侧堤，你替我看看水下那两道影子。看不清就退回绳结这儿，别硬撑。',
-      edge: '我看着下游的船。等这阵潮落，桩下会露出一道缝，你看准了再动剑。',
+      edge: '我把尺悬在你剑锋旁。等这阵潮落，桩下会露出一道缝，你看准了再动剑。',
     }[r.approach ?? 'ward']];
     case 'anchored': return ['等浪再低一尺。到时我看外桩，你沿绳走。'];
-    case 'resolved': return ['这两处能泊船，我都圈好了。把图给船工看，还是先告诉他们哪儿走不得，等咱们复测过再交图？'];
+    case 'resolved': return ['这两处我都用神识试过了。给勘界堂一份图，还是只报险处，等咱们再探一回？'];
     case 'shared': return [r.sharing === 'public'
       ? '后来人照着走，也得知道潮路会变。校图的年月，我添在这里了。'
-      : '可以。没验稳的地方，不能拿别人的药船去试。'];
+      : '可以。没验稳的地方，连我的神识都探不到底。'];
     default: return [];
   }
 }

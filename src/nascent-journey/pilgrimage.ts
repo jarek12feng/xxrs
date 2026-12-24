@@ -24,7 +24,7 @@ const copy = {
   receivePublicBoat:["在侧堤等第二班船","听见上游的钟声，堤脚已有挑担人等船。此番掌舵与接缆都由船工自己来。"],
   lendStarAnchor:["把备用归锚借给测路人","她会带着手抄的星图，独自试过旧闸。"],
   seeTravelerReturn:["在旧闸候归程","旧闸背面的副标亮了一瞬。离开炉台的人正在辨别自己的来路。"],
-  sweepSnowPass:["一剑分开满关风雪","近车停在旧关石边，山腰和关门下也各有一盏车灯。越过关石，剑锋便能照见两条山道。"],
+  sweepSnowPass:["一剑分开满关风雪","山腰、关门与脚下各有一股雪罡。越过关石，剑锋便能照见三处。"],
 } satisfies Record<PilgrimageMove,[string,string]>;
 
 const unityScenes = {
@@ -69,7 +69,7 @@ export function pilgrimageError(j:NascentJourney, kind:PilgrimageMove) {
     case "receivePublicBoat": return plan !== "locks" || !p.first ? "去古渡把第一班船的水尺交给船工，侧堤才有船可接。" : p.second ? "药船与客船均已靠埠。" : "";
     case "lendStarAnchor": return plan !== "beacon" ? "此地尚无可传给旁人的归锚。" : p.first ? "测路人已携锚独行。" : "";
     case "seeTravelerReturn": return plan !== "beacon" || !p.first ? "炉台的测路人尚未携锚出发。" : p.second ? "独行者已凭副标自行归来。" : "";
-    case "sweepSnowPass": return p.pass ? "车队已经出了关，雪廊仍通。" : "";
+    case "sweepSnowPass": return p.pass ? "雪罡已散，地脉畅通。" : "";
   }
 }
 
@@ -77,20 +77,20 @@ function snowPass(s: State) {
   if (s.journey.main === "spring") return {
     label: "以长春诀唤醒雪下草木",
     detail: "旧关石下还压着一截青藤。顺着它探去，两条山道下都有草根相连。",
-    result: "你俯身点醒石下的青藤。两道青意越过层峰，冻土间万千草茎一齐抬头，将厚雪托向道旁。第一辆药车过关时，远山那头也摇起了报平安的灯。",
+    result: "你俯身点醒石下的青藤。两道青意越过层峰，冻土间万千草茎一齐抬头，将厚雪托向道旁。山另一头，三处冻泉同时破冰。",
   };
   if (s.journey.main === "breath") return {
     label: "运归元息引雪归谷",
-    detail: "近车的灯焰向山里偏，远处两盏却迎风往外倒。两股山风正好在关前交汇。",
-    result: "你在关石旁缓缓吐出一息。两山之间的风随之一转，积雪腾空，沿着山谷奔流而下。药车穿过雪幕，三盏灯连晃都没晃。",
+    detail: "脚边的灵焰向山里偏，远处两盏却迎风往外倒。两股山风正好在关前交汇。",
+    result: "你在关石旁缓缓吐出一息。两山之间的风随之一转，积雪腾空，沿着山谷奔流而下。三股冰蓝灵焰一齐沉回地底。",
   };
   if (s.journey.equipped === "sword") return {
     label: copy.sweepSnowPass[0], detail: copy.sweepSnowPass[1],
-    result: "你越过旧关石，凌空一剑。雪浪一路分到远山。近车先从你脚下过，待你收剑，最远那盏药灯也穿过了关门。",
+    result: "你越过旧关石，凌空一剑。雪浪一路分到远山。待你收剑，三股雪罡同时崩散，露出山下的阵纹。",
   };
   return {
-    label: "并指分开满关风雪", detail: "雪埋了两条山道。循三盏车灯定准方向，分念护车。",
-    result: "你并指一划，两道气劲沿山脊分开雪浪。近车从你脚下过时，最远那盏药灯也穿过了关门。",
+    label: "并指分开满关风雪", detail: "循三处冰焰定准方位，分念贯通地脉。",
+    result: "你并指一划，两道气劲沿山脊分开雪浪。三处冰焰随指尖一引，同时散入山中。",
   };
 }
 
@@ -174,7 +174,7 @@ export function pilgrimageView(j:NascentJourney) {
     if (!p.monument) description = j.location === monumentSites[plan]
       ? "最后一缕神念归了位，远处的灯火依旧安稳。收念处的石基还空着，可以亲手立碑。"
       : `最后一缕神念已收回。${monumentNames[plan]}旁还留着空石基，等你回去立碑。`;
-    else if (j.location === "pass") description = p.pass ? "雪廊一直开到关外，两行车辙都通往晴天。" : "横雪堆到近车的轮毂。越过关石望去，山腰和关门下也亮着药车的灯。";
+    else if (j.location === "pass") description = p.pass ? "雪廊一直开到关外，两行车辙都通往晴天。" : "一股冰焰贴着关石跳动。越过关石望去，山腰和关门下也有同样的灵光。";
     else if (plan === "lamp" && j.location === "orchard") description = p.first ? "两道木板轮流开落。老树下的细水沿沟走，挑水的空桶已挪去装梨。" : "梨根边的分水槽有了第二块木板。园里的人也开始自己轮班。";
     else if (plan === "lamp" && j.location === "estate") description = p.second ? "上田收口，末畦来水。药农轮流开板，药畦青到了坡脚。" : "原本总是先干的末畦，还有人守着一小块木板等水。";
     else if (plan === "locks" && j.location === "ferry") description = p.first ? "当值船工带着水尺，下一班船在岸边装药。" : "船工守在新刻的公用潮尺前，等头班晨潮。";

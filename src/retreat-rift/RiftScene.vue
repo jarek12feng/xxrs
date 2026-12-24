@@ -2,7 +2,7 @@
 import { computed, inject, ref, watch, onMounted, shallowRef } from "vue";
 import { techniqueCombatProfile } from "../techniques";
 import { forkedStorm, liveStorm, waveCut } from "./forked-storm";
-import { effects } from "../timeline/resonance";
+import { retainedArt } from "../timeline/transmission-arts";
 import { canTemper,seals } from "./tempering";
 import CrucibleField from "./CrucibleField.vue";
 import StormFork from "./StormFork.vue";
@@ -45,6 +45,7 @@ import GearReport from "../feedback/GearReport.vue";
 import { impactText, type GearImpact } from "../feedback/gear-impact";
 const gear = shallowRef<GearImpact>();
 const emit = defineEmits<{ home: [] }>();
+const taught = computed(() => retainedArt(props.game));
 const props = defineProps<{
   game: State;
   busy: boolean;
@@ -308,12 +309,14 @@ async function send(step: RiftAction["step"]) {
           </SceneNotes>
           <SceneNotes v-else label="战况与招法" title="战况与招法">
             <p v-if="gear?.bond">{{gear.bond.name}} · {{impactText(gear.bond.delta)}}</p>
-            <p v-if="game.resonance && !r.battle.turn" class="report">{{game.resonance.person}} · {{effects[game.resonance.choice]}}</p>
+            <p v-if="game.resonance && taught && !r.battle.turn" class="report">{{game.resonance.person}}·{{taught.name}} · {{taught.hint}}（每重一次，基础值）</p>
 
             <p v-if="r.crucible">先看四合全图。某一式若只出现一次，须留给顺势，另找机会逆引。前两合逆引耗两成气势，后两合四成。</p>
             <p v-if="r.plan" class="omen">{{ standoff(r) }}{{ r.tideWard ? "潮衣尚在。" : "" }}</p>
             <p v-else-if="r.danger" class="omen">{{ r.danger }}{{ r.tideWard ? "潮衣尚在，失手时可卸力一次。" : "" }}</p>
             <p v-if="r.wake" class="omen">轻舟余劲尚在，抵一次失手的部分伤害。</p>
+            <p v-if="r.sealReady" class="omen">镇渊印已蓄势 · 下次功法破招时反震。</p>
+            <p v-if="r.returnKnot && !r.crucible" class="omen">归潮结尚在 · 其余护持用尽后可卸一次失手。</p>
             <p v-if="r.knot" class="omen">温蘅护根结尚在，可卸一次失手。</p>
             <p v-if="skill && !r.crucible" class="omen">
               {{ skill.name }} · {{ ferryHint }}。<template v-if="atCap">婴元已满，可试招。</template><template v-else>破两重后收功，额外婴元至多 {{ ferryInsight }}，以瓶颈为限。</template>
@@ -395,7 +398,7 @@ async function send(step: RiftAction["step"]) {
             <div class="decision">
               <span v-if="r.line" class="report">{{ r.line }}</span>
               <span v-else-if="r.plan || r.danger" class="omen">{{r.plan?standoff(r):r.danger}}</span>
-              <span v-else-if="game.resonance">{{game.resonance.person}} · {{effects[game.resonance.choice]}}</span>
+              <span v-else-if="game.resonance && taught">{{game.resonance.person}}·{{taught.name}} · {{taught.hint}}（每重一次，基础值）</span>
               <span v-else-if="skill">{{skill.name}} · {{ferryHint}}</span>
               <span class="warn">余草 {{game.herbs}} · 败退伤势 +1，失去所得</span>
             </div>

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import SceneNotes from "../presentation/SceneNotes.vue";
+import { gifts, publicThanks, privateThanks, knotEffect, knotVoice, giftVoice, surveyHerbs } from "./gifts";
+import { materialStock } from "../economy/realm";
+import { formatStones } from "../economy/stones";
 import SuChartFigure from "../nascent-journey/SuChartFigure.vue";
 import { suSounding } from "./rope-signal";
 import { suAttire } from "../presentation/su-attire";
@@ -32,6 +36,7 @@ const r = computed(() => props.game.goldenStory.reunion);
 const capability = computed(() => reunionCapability(props.game, r.value.approach));
 const publicChart = computed(() => hasPublicReunionChart(props.game));
 const measurement = ref("");
+const paid = ref("");
 const skill = computed(() => suSounding(props.game));
 const signal = computed(() => r.value.stage === "planned" && r.value.approach === skill.value?.approach ? skill.value : undefined);
 const signalFeedback = ref("");
@@ -40,6 +45,7 @@ const speech = computed(() => {
   if (signal.value) return [signal.value.assignment];
   if (r.value.stage === "resolved" && signalFeedback.value && skill.value)
     return [skill.value.answer, ...reunionDialogue(r.value)];
+  if (r.value.stage === "shared" && r.value.given) return [giftVoice(props.game,gifts[r.value.given].reply),knotVoice(props.game)];
   return reunionDialogue(r.value);
 });
 const fieldTopic = computed(() => reunionTeaching(props.game));
@@ -70,6 +76,7 @@ watch(() => props.game, (game, previous) => {
   if (current.last !== earlier.last) signalFeedback.value = "";
   if (current.mistakes > earlier.mistakes && signal.value) signalFeedback.value = current.last;
   if (stage === before) return;
+  if (stage === 'shared') paid.value = current.sharing === "public" ? publicThanks+" 株" : privateThanks;
   newMeeting.value = before === 'invited' && stage === 'met';
   greeting.value = stage === 'met' ? 'knot' : null;
   if (signal.value && selected.value === 'rope') select('rope');
@@ -118,7 +125,7 @@ function act(action: ReunionAction) {
   if(action.kind==='share' && action.sharing==='public') {
     handoff.arm('su-tide-work',(before,after)=>before.goldenStory.reunion.stage==='resolved' &&
       after.goldenStory.reunion.stage==='shared' && after.goldenStory.reunion.sharing==='public' &&
-      after.herbs===before.herbs+4 && after.seen.at(-1)!==before.seen.at(-1));
+      materialStock(after,2)===materialStock(before,2)+surveyHerbs && after.seen.at(-1)!==before.seen.at(-1));
   } else handoff.cancel();
   emit('act',{type:'goldenStory',action:{kind:'reunion',action}});
 }
@@ -157,17 +164,17 @@ const rows = computed(() => {
       add("托驿使回信 · 约在古渡", { kind: "invite" });
     if (r.value.stage === "invited") add("循新记号相见", { kind: "meet" });
     if (r.value.stage === "resolved") {
-      add("公开安全落点 · 得灵草4，私修批注自留", {
+      add("公开安全落点 · 得"+publicThanks+" 株，私修批注自留", {
         kind: "share",
         sharing: "public",
       });
-      add("暂留完整底图 · 得灵石8，先告知险点", {
+      add("暂留完整底图 · 得"+privateThanks+"，先告知险点", {
         kind: "share",
         sharing: "private",
       });
     }
     if (r.value.stage === "shared")
-      add("互留信路，各赴前程", { kind: "depart" });
+      add("互留信路，各赴前程 · 收下归潮结", { kind: "depart" });
   }
   const focus = selected.value;
   if (r.value.stage === 'met' || (r.value.stage === 'planned' && focus === 'person')) {
@@ -214,7 +221,7 @@ const rows = computed(() => {
         speechTurns: present ? speech : undefined,
         speechAnchor: { x: 43, y: 32 },
         label: present
-          ? (r.stage === 'met' ? '苏婉宁' : '苏婉宁 · 药路新图')
+          ? (r.stage === 'met' ? '苏婉宁' : '苏婉宁 · 潮隙灵脉')
           : r.stage === 'departed'
             ? '留下的共同批注'
             : '绳尺与古渡信路',
@@ -299,7 +306,7 @@ const rows = computed(() => {
         }}</span>
       <strong v-if="measurement" class="reunion-receipt" role="status">{{ measurement }}</strong>
       <strong v-if="r.stage === 'shared'" class="reunion-receipt" role="status">
-        {{ r.sharing === 'public' ? '药队已交酬谢 · 灵草 +4' : '船工已交勘路钱 · 灵石 +8' }}
+        {{ r.given ? '婉宁已收下' + gifts[r.given].name + ' · 灵石 −' + formatStones(gifts[r.given].price) : r.sharing === 'public' ? '勘界堂已交酬谢' : '勘界堂已交勘路钱' }}{{ !r.given && paid ? ' · '+paid : '' }}
       </strong>
     </template>
     <p v-if="signalFeedback" role="status" class="reunion-response">{{ signalFeedback }}</p>
@@ -310,9 +317,9 @@ const rows = computed(() => {
       <p>{{ signal.sign }}</p>
       <small>合测一月，不耗灵草。失手退回石台，可再试。</small>
     </section>
-    <p v-if="selected === 'tide' && r.stage === 'met'">前两处有尺数，侧堤这一栏还空着。两股回流撞在桩下，药船靠不过去。</p>
+    <p v-if="selected === 'tide' && r.stage === 'met'">前两处有尺数，侧堤这一栏还空着。两股回流撞在桩下，神识一触便散。</p>
     <p v-if="selected === 'rope' && r.stage === 'met'">
-      {{ publicChart ? '外桩的白布对着合署图的墨圈。船工已系好头一道绳，可以从里侧量起。' : '外桩下有浪，绳还没系。沿桩往里走，涨潮前得回来。' }}
+      {{ publicChart ? '外桩的白布对着合署图的墨圈。阵印已扣住头一道绳，可以从里侧量起。' : '外桩下有浪，绳还没系。沿桩往里走，涨潮前得回来。' }}
     </p>
     <p v-if="!signal && selected === 'rope' && r.stage === 'planned' && publicChart" class="crew-note">
       头一道归绳已绕在外桩上。旁边的白布条，正对着你们合署图上的墨圈。
@@ -324,8 +331,22 @@ const rows = computed(() => {
       归绳已稳。苏婉宁压着外桩，等你沿绳下去。
     </p>
     <p v-if="publicChart && rows.some(row => row.action.kind === 'plan')">
-      药船先系好了外桩。无论选哪处分工，沿绳布锚都只需一月。
+      外桩已有阵印。无论选哪处分工，沿绳布锚都只需一月。
     </p>
+    <template v-if="selected === 'person' && r.stage === 'shared'">
+      <SceneNotes v-if="!r.given" label="置办修行礼 · 可选一件" title="为苏婉宁置办修行礼">
+        <div class="parting-gifts">
+        <p>古渡器坊有两件镇舟之物。可送一件，或直接道别。现有 {{formatStones(game.stones)}}灵石。</p>
+        <button v-for="(g,key) in gifts" :key="key"
+          :disabled="busy || !!goldenStoryQuote(game,{kind:'reunion',action:{kind:'give',gift:key}}).error"
+          @click="act({kind:'give',gift:key})">
+          <img :src="g.art" alt="" />赠{{ g.name }} · {{ formatStones(g.price) }}灵石
+          <small>{{ g.use }}{{ game.stones < g.price ? ' 还缺'+formatStones(g.price-game.stones)+'灵石。' : '' }}</small>
+        </button>
+      </div>
+      </SceneNotes>
+      <p class="crew-note">归潮结 · {{ knotEffect }}</p>
+    </template>
     <div class="reunion-rows" :class="{paired: signal && selected === 'rope' || r.stage === 'resolved'}">
     <div
       v-for="row in rows"
@@ -346,15 +367,15 @@ const rows = computed(() => {
       <small v-if="row.quote.error">{{ row.quote.error }}</small>
     </div>
     </div>
-    <p v-if="selected === 'person' && r.sharing && fieldTopic">
-      {{ r.sharing === 'private' ? '船工记下了险点，完整底图仍由苏婉宁收着。' : '药队收到了安全落点，修行批注由你们各自留存。' }}
+    <details v-if="selected === 'person' && r.sharing && fieldTopic"><summary>侧堤批注 · {{fieldLesson[fieldTopic]}}</summary><p>
+      {{ r.sharing === 'private' ? '勘界堂记下了险点，完整底图仍由苏婉宁收着。' : '勘界堂收到了安全落点，修行批注由你们各自留存。' }}
       你那份批注记着「{{ approachNames[r.approach!] }}」的经过。{{ game.goldenStory.teachings.includes(fieldTopic) ? '问法席上，这一法已经亲手试成。' : '带去问法席请教' + fieldLesson[fieldTopic] + '，可免去首段核验的一月，直接接着练。' }}
-    </p>
+    </p></details>
     <details v-if="r.last" class="reunion-history"><summary>刚才的经过</summary><p>{{ r.last }}</p></details>
 
     <template #notes
       ><p>{{ r.last }}</p>
-      <p>侧堤的约定只为同测药路。</p></template
+      <p>侧堤的约定只为同探潮隙。</p></template
     >
   </NarrativeStage>
 </template>
@@ -498,4 +519,12 @@ button.reunion-line small { text-align:right; }
     width: min(420px, 30%);
   }
 }
+</style>
+
+<style scoped>
+.parting-gifts {margin:8px 0;color:#f6db95}
+.parting-gifts button:disabled {opacity:.65}
+.parting-gifts button {background:#24453d;color:#ffebbf;border:1px solid #b39963;border-radius:4px;font-size:18px;width:100%;text-align:left;margin-top:6px;padding:8px 10px;line-height:1.45}
+.parting-gifts img {float:left;width:42px;height:42px;object-fit:contain;margin:3px 10px 0 0}
+.parting-gifts small {display:block;overflow:hidden}
 </style>

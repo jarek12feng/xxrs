@@ -12,7 +12,6 @@ import CompletionWorld from "./CompletionWorld.vue";
 import GateWorld from "./GateWorld.vue";
 import WorksWorld from "./WorksWorld.vue";
 import VoyageWorld from "./VoyageWorld.vue";
-import RoadMarten from "../recognition/RoadMarten.vue";
 
 const props = defineProps<{
   game: State; measuring?:boolean; casting?: boolean; airborne?: boolean; nearForge: boolean; atQuay: boolean; position: Point; moving: boolean; frame: number; facing: number;
@@ -76,12 +75,10 @@ const lamps = [{ x: 9.8, y: 49.3 }, { x: 9.2, y: 32.5 }, { x: 14.7, y: 35.3 }, {
     </template>
     <template v-else-if="place === 'pass' && !j.pilgrimage.monument">
       <div class="pass-wind" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="drug-cart">
-        <img src="/art/escort/cart.webp" alt="过青嶂的药车">
-        <img class="load" src="/art/initiation/ferry-herb-pouch.webp" alt="">
-        <i v-if="j.pass.sheltered && !j.pilgrimage.monument" aria-label="神念护住车灯"></i>
+      <div class="vein-eye" role="img" :aria-label="j.pass.sheltered ? '神念已稳住地脉' : '雪下翻涌的脉眼'">
+        <span aria-hidden="true"></span>
+        <i v-if="j.pass.sheltered"></i>
       </div>
-      <RoadMarten v-if="!j.pass.cleared && j.growth.cultivation < 2400" :retreated="j.pass.sheltered" />
     </template>
     <div v-else-if="place === 'home' && game.outerSea.location === 'ferry' && j.growth.cultivation >= 600" class="paired-lights" role="img" aria-label="静室两盏灯分处两侧，同时安稳"><i></i><i></i></div>
     <CompletionWorld v-if="j.growth.cultivation>=1800" :j="j" :near-forge="nearForge" :at-quay="atQuay" :casting="casting"/>

@@ -32,8 +32,10 @@ export function eligibleOffice(s: State): Office {
     : 0;
 }
 export function officeName(s: State, tier: Office = currentOffice(s)) {
+  if (tier === 1 && s.realm)
+    return { none: "勘脉客卿", dan: "丹房掌炉", jian: "剑阵执事" }[s.journey.branch];
   return tier === 2
-    ? { none: "药队客卿", dan: "丹房主事", jian: "护路执事" }[s.journey.branch]
+    ? { none: "勘脉主事", dan: "丹房主事", jian: "剑堂主事" }[s.journey.branch]
     : tier === 1
       ? { none: "受邀领队", dan: "护药领队", jian: "护送领队" }[
           s.journey.branch
@@ -50,11 +52,11 @@ export function identity(s: State) {
         : "记名弟子";
 }
 export function jobName(s: State, tier: DeedTier) {
-  if (s.realm >= 2 && tier === 0) return "故道听铃";
+  if (s.realm && tier === 0) return "故道听铃";
   return {
-    none: ["领队过山口", "护商队过旧阵", "合探归路"],
-    dan: ["独护一篓药", "主持护脉药会", "主理一季药运"],
-    jian: ["独领山口药队", "主持旧阵护送", "统筹深山护路"],
+    none: ["领队过山口", "探查旧阵灵压", "合勘深山灵脉"],
+    dan: ["独护一篓药", "主持护脉药会", "引地火炼制灵丹"],
+    jian: ["独领山口药队", "主持旧阵试剑", "镇压深山剑煞"],
   }[s.journey.branch][tier]!;
 }
 export function mountainEscortSkill(s: State) {
@@ -74,7 +76,7 @@ export function recognitionQuote(s: State, a: RecognitionAction) {
   if (!error && s.adventure.step !== "done") error = "先救回药工，再来商议行程";
   if (s.outerSea.location !== "home") error ||= "先回听松，再与药队商议行程";
   if (s.realm >= 2 && a.kind !== "resign" && !("tier" in a && a.tier === 0))
-    error ||= "山中已有后辈执掌行牌，可随车重游山口";
+    error ||= "山中已有后辈执掌行牌，可回访故道";
   if (a.kind === "inner") {
     error ||=
       s.journey.branch === "none"
@@ -113,8 +115,9 @@ export function recognitionQuote(s: State, a: RecognitionAction) {
         settlement: { cost: {}, reward: {} },
       };
     const done = s.recognition.deeds.some((d) => d.tier === a.tier);
+    if (s.realm && a.tier === 0 && done) error ||= "山口已有后辈接手，旧事已记入行牌";
     error ||=
-      s.realm < 2 && currentOffice(s) < (a.tier === 2 ? 2 : 1) ? "先接受领队或执事任用" : "";
+      s.realm < 2 && currentOffice(s) < (a.tier === 2 ? 2 : 1) ? "先接受相应任用" : "";
     error ||=
       a.tier >= 1 && !hasOldRoad(s) ? "先以筑基之力打通旧阵或踏勘归路" : "";
     error ||=
@@ -127,7 +130,7 @@ export function recognitionQuote(s: State, a: RecognitionAction) {
       a.tier === 2 &&
       (s.foundationJourney.cultivation < 200 ||
         !s.foundationJourney.growth.refined)
-        ? "筑基中期亲自取材炼元后，方可主持远路"
+        ? "筑基中期亲自取材炼元后，方可主持深山修行"
         : "";
     error ||=
       a.kind === "routine"
@@ -202,10 +205,10 @@ export function runRecognition(
       ? "旧阵的回执在这儿。烦您在名册上落个款。"
       : dan
         ? "过旧阵时都能分神护人了，还怕看不住一炉药？这回你来主炉吧，我替你看药。"
-        : "既然你已经走过青嶂旧阵，往后可愿替我领一趟药队？";
+        : "青嶂的剑阵还缺个主阵的人。阵眼那柄剑，你可敢接？";
     r.last = (dan ? speaker + "将你的名字录入内门册" : speaker + "将内门名册摊开") +
       "：“" + words + "”内门已受录，可主持" +
-      (dan ? "护脉药会" : "旧阵护送") + "；借丹房炼化筑基主材，贡献由 8 减为 6。";
+      (dan ? "护脉药会" : "旧阵试剑") + "；借丹房炼化筑基主材，贡献由 8 减为 6。";
   } else if (a.kind === "appoint") {
     r.office = eligibleOffice(s);
     r.affiliation = s.journey.branch;
@@ -222,14 +225,20 @@ export function runRecognition(
       });
     r.last =
       `${officeName(s)}之职已受。` +
-      (successor
+      (s.realm === 1
+        ? speaker + "递来行牌。“" + {
+          dan: "这面刻着火纹，凭它开炉。炉火一转青，你就接手。",
+          jian: "试剑时把行牌嵌进阵眼。剑光一起，我在阵外替你掠阵。",
+          none: "这面行牌能开旧阵。请道友探一探，山下那两股灵压可出自同一条脉？",
+        }[s.journey.branch] + "”"
+        : successor
         ? speaker + "双手奉上行牌：“出行的名册已备好，劳您过目。”"
         : s.journey.branch === "dan"
         ? "温蘅把药册交给你：“用什么药，遇险往哪儿退，你自己拿主意。回来记得跟我说说。”"
         : s.journey.branch === "jian"
           ? "季衡将行牌递来：“这趟你带队。挑好路了，先说给押尾的人听。”"
           : "药队管事将行牌交给你：“听说你亲自闯过险路。这一程，有劳领路。”") +
-      "可先备药稳行，也可凭所学护住队伍；闭关前随时可交还行牌。";
+      (s.realm ? "闭关前随时可交还行牌。" : "可先备药稳行，也可凭所学护住队伍；闭关前随时可交还行牌。");
   } else if (a.kind === "defer") {
     r.deferred = true;
     r.last = "你暂缓任用，先去修行。日后有意，再来商议。";
@@ -255,8 +264,8 @@ export function runRecognition(
             ? "你以自身灵息托住山口逆流，让背药的人逐个通过。药篓里的灵草一株也没动。"
             : "你辨清山口灵流，领众人循着平缓处穿过。药篓里的灵草一株也没动。")
           : a.tier === 1
-            ? "你展开筑基灵息，稳住曾逼你退回的旧阵。身后的人踏过石阶，药箱一只也未落下。"
-            : "你将沉井所学运过回流，逐一稳住沿途险处。药队按你留下的记号换班，归路不断。";
+            ? "你展开筑基灵息，探入曾逼你退回的旧阵。三道灵压循指尖而回，阵图上多出一道暗纹。"
+            : "你将沉井所学运过回流，循着山根勾出两道暗脉。灵光从脚下一直亮到山巅。";
     if (a.tier === 0 && a.method === "skill") outcome += escortEcho(input) + forkEcho(input);
     const help = a.tier === 0 ? cartHelp(input) : undefined;
     if (help === "bell" && a.method === "supplies")
@@ -264,6 +273,15 @@ export function runRecognition(
     if (s.realm >= 2) {
       r.last = outcome + oldRoadReflection(input, a.method);
       return finish();
+    }
+    if (a.tier > 0) {
+      const preparation = a.method === "supplies" ? `你以灵草 ${quote.herbs} 株护住经脉。` : "";
+      if (s.journey.branch === "jian")
+        outcome = preparation + (a.tier === 1 ? "你并指引动旧阵，以本命剑诀接下阵眼吐出的三道剑光。" : "你借沉井回流之势，将散逸的剑煞一道道压回山腹。");
+      else if (s.journey.branch === "dan")
+        outcome = preparation + "你引来一线地火。丹炉三鸣，余火退入地底，炉中凝出一颗青丹。";
+      else if (preparation)
+        outcome = preparation + (a.tier === 1 ? "阵纹反卷，你贴着灵压最薄处落笔，拓出了藏在石下的阵眼。" : "你将药气沉入泉眼，两缕白雾从山腰腾起，标出了灵脉的去向。");
     }
     if (s.journey.branch === "dan" && a.tier === 1)
       outcome =
@@ -273,7 +291,7 @@ export function runRecognition(
     r.last =
       `${jobName(s, a.tier)}：${outcome}` +
       (a.kind === "undertake"
-        ? "归来时，药工问你：“下回几时起行？”此事已记入履历，往后可循熟路简办。"
+        ? a.tier ? "此事已记入履历，往后可循例再办。" : s.realm ? "山口交给后辈，各处已有接应。" : "归来时，药工问你：“下回几时起行？”此事已记入履历，往后可循熟路简办。"
         : "旧路已熟，此番不再逐处停留试探。") +
       `灵石 +${quote.stones}${quote.contribution ? "，贡献 +1" : ""}；耗时一月。`;
   }

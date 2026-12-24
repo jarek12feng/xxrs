@@ -1,3 +1,4 @@
+import { offeredArt } from "./transmission-arts";
 import type { State } from "../world";
 import { activityInterruption, sceneOwner } from "../scene-activity";
 import { roadNews } from "./road-news";
@@ -5,10 +6,6 @@ import { roadNews } from "./road-news";
 export type Reply = "brace" | "cut";
 export type Resonance = { at: number; person: string; choice: Reply };
 export type ResonanceCommand = Resonance & { type: "resonate"; id: string };
-export const effects = {
-  brace: "护脉 · 异象每重首合卸去十二点基础冲击",
-  cut: "借锋 · 异象每重前两合连破，再削二十点基础气势",
-};
 type Call = {
   person: string;
   opening: string;
@@ -160,13 +157,17 @@ export function respond(
   const n = structuredClone(s);
   n.resonance = { at: c.at, person: c.person, choice: c.choice };
   n.seen = [...n.seen, c.id].slice(-512);
+  const art = offeredArt(c.at, c.choice);
   log(
     n,
     call.person +
       "传影 · " +
       call[c.choice][1] +
       "。" +
-      effects[c.choice] +
+      art.name +
+      " · 异象每重一次，" +
+      art.hint +
+      "（基础值）" +
       "。",
   );
   return n;

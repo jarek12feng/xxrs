@@ -18,13 +18,13 @@ const points=[
   {id:"bridge-north",label:"残桩下的桥影",x:25,y:51,actions:["probeRidgeSpan"]},
   {id:"ridge-drift",label:"桩背的浮叶",x:46,y:63,actions:["castRidgeFloats"]},
   {id:"ridge-rule",label:"棚下旧渡尺",x:89,y:41,actions:["alignRidgeRule"]},
-  {id:"ridge-cart",label:"试渡空车",x:26,y:85,actions:["mendRidgeAxle","driveRidgeSpan","driveRidgeMiddle","driveRidgeSouth"]},
+  {id:"ridge-cart",label:"探脉灵梭",x:26,y:85,actions:["mendRidgeAxle","driveRidgeSpan","driveRidgeMiddle","driveRidgeSouth"]},
   {id:"pass-road",label:"通往行前居的山路",x:11,y:63,actions:["returnHome"]},
 ];
 const appeal=computed(()=>ridgeAppeal(props.game));
 const canLift=computed(()=>!ridgeError(j.value,"liftRidgeMiddle"));
 const hotspots=computed(()=>{
-  const visible=points.map(p=>p.id==="ridge-cart" && survey.value.crossed ? {...p,x:81,y:53,label:"南岸卸车棚的空车"} : p);
+  const visible=points.map(p=>p.id==="ridge-cart" && survey.value.crossed ? {...p,x:81,y:53,label:"南岸阵眼"} : p);
   if (canLift.value) visible.push(
     {id:"ford-middle",label:"中桩背水面",x:50,y:51,actions:["liftRidgeMiddle"]},
     {id:"ford-south",label:"南桩背水面",x:74,y:49,actions:["liftRidgeSouth"]},
@@ -55,7 +55,7 @@ const chosen=computed(()=>hotspots.value.find(p=>p.id===selected.value));
 const rows=computed(()=>nascentJourneyView(props.game).actions.filter(row=>chosen.value?.actions.includes(row.kind)));
 const reading=computed(()=>{
   const id=selected.value;
-  if (id==="ford-middle" || id==="ford-south") return ridgeSurveyReading(j.value,"castRidgeFloats") || ridgeSurveyReading(j.value,"alignRidgeRule") || "车夫把湿图摊在膝上。三座残墩外，一串浮叶正贴着桩背打转。";
+  if (id==="ford-middle" || id==="ford-south") return ridgeSurveyReading(j.value,"castRidgeFloats") || ridgeSurveyReading(j.value,"alignRidgeRule") || "水底有灵光明灭。三座残墩外，一串浮叶正贴着桩背打转。";
   if(id==="ridge-cart") return survey.value.crossed ? ridgeField(j.value) : ridgeAxleMark(props.game);
   const kind: RidgeMove | undefined=id==="bridge-north"?"probeRidgeSpan":id==="ridge-drift"?"castRidgeFloats":id==="ridge-rule"?"alignRidgeRule":undefined;
   return kind ? ridgeSurveyReading(j.value,kind) : "";
@@ -85,12 +85,12 @@ const redThread=computed(()=>survey.value.turn==="middle"?"M170 610 Q265 635 434
     <template #prop-ridge-rule><span aria-hidden="true" class="survey-rule prop-art" :class="{aligned:survey.aligned}"></span></template>
     <template #prop-ridge-cart>
       <span v-if="lifting && crossing" class="lift-wheel" aria-hidden="true"/>
-      <img class="ford-cart prop-art" :class="[survey.turn,{crossed:survey.crossed,damaged:survey.axleAt!==null,crossing}]" src="/art/escort/cart.webp"
-        :alt="survey.crossed?'牵过水的空车停在南岸卸货棚':survey.axleAt!==null?'车辕斜搁着，折轴的空车停在北岸':'卸掉药箱的空车停在北岸待渡'">
+      <img class="ford-cart prop-art" :class="[survey.turn,{crossed:survey.crossed,damaged:survey.axleAt!==null,crossing}]" src="/art/treasures/void-shuttle.svg"
+        :alt="survey.crossed?'灵梭悬于南岸阵眼':survey.axleAt!==null?'梭心开裂，灵梭退回北岸':'灵梭悬于北岸'">
     </template>
     <template #world>
       <RidgeCurrent v-if="lifting && crossing" :character="heroArt(game)" :turn="survey.turn"/>
-      <svg v-if="survey.floated || survey.crossed" class="float-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" :aria-label="survey.floated ? ridgeSurveyReading(j,'castRidgeFloats') : '空车在南岸留下过河的轮印'">
+      <svg v-if="survey.floated || survey.crossed" class="float-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" :aria-label="survey.floated ? ridgeSurveyReading(j,'castRidgeFloats') : '三桩阵纹连通南岸'">
         <g v-if="survey.floated" :class="{released}">
           <g v-if="released" class="drift-wood" aria-hidden="true">
             <g><rect x="-6" y="-3" width="13" height="6" rx="2"/><animateMotion dur="2.4s" fill="freeze" path="M170 624 Q490 675 915 685"/></g>

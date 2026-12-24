@@ -35,14 +35,14 @@ describe("青嶂的量水与试车",()=>{
   it("认错桩或把旧桥影当桥面都会磕断轴；待过真实一月，不重复收工期",()=>{
     const base=act(fromHome(),"learnBackwater");
     const broken=act(base,"driveRidgeMiddle","castRidgeFloats");
-    expect(ridgeAxleMark(broken)).toContain('车侧却还顶着急水');
+    expect(ridgeAxleMark(broken)).toContain('急水撞上梭身');
     expect(broken.nascentJourney.voyage.backwater).toBe(false);
     expect(nascentJourneyQuote(broken,"driveRidgeSouth").error).toBeTruthy();
     expect(nascentJourneyQuote(broken,"mendRidgeAxle").months).toBe(1);
     const repaired=act(broken,"mendRidgeAxle","driveRidgeSouth");
     expect(repaired.month).toBe(base.month+1);
     const revisit=act(base,"driveRidgeSpan","returnHome","visitPass");
-    expect(ridgeAxleMark(revisit)).toContain('桥影底下没有横梁');
+    expect(ridgeAxleMark(revisit)).toContain('桥影底下的阵纹早已断裂');
     expect(nascentJourneyQuote(revisit,"mendRidgeAxle").months).toBe(0);
     const done=act(revisit,"mendRidgeAxle","driveRidgeSouth");
     expect(done.month).toBe(revisit.month);

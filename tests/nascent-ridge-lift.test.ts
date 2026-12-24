@@ -46,9 +46,9 @@ it("青嶂断轴，托轮仍得找回水。未探底、未折轴和已量完的�
   blocked(play(first, "probeRidgeSpan"), "liftRidgeSouth");
   const broken = play(first, "driveRidgeSpan");
   blocked(broken, "liftRidgeMiddle");
-  expect(ridgeAppeal(broken)).toContain("探探桥影");
+  expect(ridgeAppeal(broken)).toContain("探桥影");
   const base = play(broken, "probeRidgeSpan");
-  expect(ridgeAppeal(base)).toContain("托着轮");
+  expect(ridgeAppeal(base)).toContain("一缕分念");
   const miss = play(base, "liftRidgeMiddle");
   expect(miss.nascentJourney.note).toContain("退回原岸");
   expect(miss.nascentJourney.voyage).toEqual(base.nascentJourney.voyage);

@@ -8,10 +8,12 @@ import {
   heroArt,
   sceneSpeakerArt,
 } from "../presentation/art";
-import { transmission, effects, type Reply } from "./resonance";
+import { transmission, type Reply } from "./resonance";
+import { offeredArt, retainedArt } from "./transmission-arts";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [action: Intent] }>();
 const call = computed(() => transmission(props.game));
+const retained = computed(() => retainedArt(props.game));
 const open = ref(false),
   pick = ref<Reply>();
 const replies: Reply[] = ["brace", "cut"];
@@ -65,9 +67,7 @@ function confirm() {
       :busy="busy"
       :opening="
         (game.resonance?.person === call.person
-          ? '上回那手' +
-            (game.resonance.choice === 'brace' ? '护脉' : '借锋') +
-            '，可还记得？'
+          ? '上回那手' + retained?.name + '，可还记得？'
           : '') + call.opening
       "
       :choices="[]"
@@ -75,12 +75,9 @@ function confirm() {
     >
       <template #objects="{ choose }">
         <div class="terms">
-          传影不耗月 · 只留一式{{
+          不耗月 · 异象每重一次（基础值）{{
             game.resonance
-              ? "，将替换" +
-                game.resonance.person +
-                "的" +
-                effects[game.resonance.choice].slice(0, 2)
+              ? "，将替换" + game.resonance.person + "的" + retained?.name
               : ""
           }}
         </div>
@@ -100,7 +97,10 @@ function confirm() {
           <img :src="'/art/' + call[key][0] + '.webp'" alt="" /><b>{{
             call[key][1]
           }}</b
-          ><small>{{ effects[key] }}</small>
+          ><small
+            >{{ offeredArt(call.at, key).name }} ·
+            {{ offeredArt(call.at, key).hint }}</small
+          >
         </button>
       </template>
       <template #actions
@@ -111,7 +111,7 @@ function confirm() {
           :disabled="busy"
           @click="confirm"
         >
-          记下{{ effects[pick].slice(0, 2) }}一式
+          记下{{ offeredArt(call.at, pick).name }}一式
         </button></template
       >
     </OccasionScene>

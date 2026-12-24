@@ -5,6 +5,8 @@ import { combatArts, tacticalEffects } from "../combat";
 import { techniqueCombatProfile, type Technique } from "../techniques";
 
 /** Where a loop can be picked up and worked. Rules stay generic; only this table knows geography. */
+// Keep the map tutorial available to an older save that has yet to reach the pass.
+export const acceptsMarketJobs = (s: State) => !s.realm || !s.adventure.road.map;
 export type LoopPlace = "market";
 export const loopPlaces: Record<LoopPlace, (s: Pick<State, "adventure">) => boolean> = {
   market: (s) => s.adventure.road.stage === "market",

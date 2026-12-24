@@ -23,7 +23,7 @@ interface Base {
   signs: Sign[];
   closest?: CloseCall;
 }
-export type Rift = Base & ({ phase: "taken" | "lost" } | { phase: "active"; rules?: 2 | 3 | 4 | 5; path: Step[]; initial: number });
+export type Rift = Base & ({ phase: "taken" | "lost" } | { phase: "active"; personal?: true; rules?: 2 | 3 | 4 | 5; path: Step[]; initial: number });
 export type RiftAction =
   | { step: Step | "leave" | "take"; index: number }
   | { step: "burn"; index: number; confirm: true };
@@ -264,7 +264,8 @@ export function actRift(input: State, a: RiftAction, id: string) {
   }
   // Never switch an active expedition's replay rules during a save upgrade.
   const rules = active ? active.rules : realm === 3 ? 5 : 2;
-  s.rift = { ...base, phase: "active", ...(rules ? { rules } : {}), initial, path: steps };
+  const personal = active ? active.personal : input.version >= 142 && !!input.resonance;
+  s.rift = { ...base, phase: "active", ...(personal ? { personal } : {}), ...(rules ? { rules } : {}), initial, path: steps };
   return record(s, id, "");
 }
 export function validRift(s: State, version:number = s.version) {
@@ -295,10 +296,12 @@ export function validRift(s: State, version:number = s.version) {
       (version < 137 || v.closest.realm !== 3 || cartOpening(s) !== v.closest.last)) return false;
   if (v.realm === s.realm && !(level(s) >= v.mark)) return false;
   if (v.phase !== "active") return (v.phase === "lost" || v.phase === "taken") && Object.keys(v).length === 5 + extra;
+  const personal = Object.hasOwn(v,"personal");
+  if (personal && (v.personal !== true || !s.resonance || version < 142)) return false;
   const marked = Object.hasOwn(v,"rules");
   if (
     (marked && !(v.rules === 2 && version >= 131 || v.rules === 3 && version >= 138 && v.realm === 3 || v.rules === 4 && version >= 139 && v.realm === 3 || v.rules === 5 && version >= 140 && v.realm === 3)) ||
-    Object.keys(v).length !== 7 + extra + Number(marked) ||
+    Object.keys(v).length !== 7 + extra + Number(marked) + Number(personal) ||
     s.realm !== v.realm ||
     s.injury !== 0 ||
     !Number.isSafeInteger(v.initial) ||

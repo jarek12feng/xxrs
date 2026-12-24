@@ -22,10 +22,10 @@ it('古渡展示本领路线耗草，点击后立即生成实测与可保存的�
  await click('绳尺与古渡信路');await click('托驿使回信');await click('循新记号相见');await click('水尺');await click('辨清双影');
  expect(document.body.textContent).toContain('灵草 2');
  const herbs=game.value.herbs,month=game.value.month;
- await click('分神照见双影');
+ await click('神识辨影');
  expect(game.value.herbs).toBe(herbs-2);expect(game.value.month).toBe(month+1);
  expect(game.value.goldenStory.reunion.stage).toBe('resolved');
- expect(document.body.textContent).toContain('药船');
+ expect(document.body.textContent).toContain('灵脉');
  expect(migrateSave(JSON.parse(JSON.stringify(game.value)))).toEqual(game.value);
 });
 it('旧丹室添药只退潮，随后分念收药完成，试炉图随保存状态改变',async()=>{

@@ -20,10 +20,10 @@ it('Gu guards the return route while Ye speaks from measurements, without invent
   const tide = createCultivator('回舟', 'wood', 42).goldenStory;
   tide.tideComplete = true;
   tide.duty = 'ward';
-  expect(outerSeaDialogue(sea, 'gu', tide)[0]).toContain('手心');
+  expect(outerSeaDialogue(sea, 'gu', tide)[0]).toContain('丹元托着阵石');
   expect(outerSeaDialogue(sea, 'ye', tide)[1]).toContain('缓流');
   tide.duty = 'survey';
-  expect(outerSeaDialogue(sea, 'gu', tide)[0]).toContain('篓药');
+  expect(outerSeaDialogue(sea, 'gu', tide)[0]).toContain('潮隙合拢前');
   sea.pact = 'share';
   expect(outerSeaDialogue(sea, 'gu', tide)[0]).toContain('等你');
   sea.pact = 'private';

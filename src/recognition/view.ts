@@ -26,6 +26,7 @@ export function recognitionView(s: State) {
     next = hasExperience(s)
       ? "已有亲历，可以受托领队。熟悉的山口，这次由你拿主意。"
       : "你已能持续护住灵息，去完成一次护送或成长路线实战，再来受托领队。";
+  if (s.realm === 1) next = "青嶂旧阵灵压有变。可受任后回山探阵。";
   if (currentOffice(s))
     next = s.realm
       ? "重返旧阵、踏勘青嶂归路后，可主持筑基委托。"
@@ -35,22 +36,22 @@ export function recognitionView(s: State) {
   if (hasOldRoad(s))
     next =
       s.journey.branch !== "none" && r.innerMonth === null
-        ? "青嶂旧路已通，回师门受录内门，再主持一次药运。"
-        : "旧阵再挡不住你的脚步，可以主持一次药运；办成后开放熟路差事。";
+        ? "青嶂旧路已通，回师门受录内门，再主持一次筑基委托。"
+        : "旧阵再挡不住你的脚步，可以主持一次筑基委托；办成后开放熟路差事。";
   if (r.deeds.some((d) => d.tier === 1) || pactEarnedTrust(s))
     next =
       eligibleOffice(s) === 2
-        ? pactEarnedTrust(s) ? "照玄府一行，你守住了分取之约；取材炼元也已办成，可受更高任用。" : "已有主持药运的实绩，又亲自取材炼元，可接受更高任用。"
-        : "筑基中期亲自取材炼元后，可受托主持远路。";
+        ? pactEarnedTrust(s) ? "照玄府一行，你守住了分取之约；取材炼元也已办成，可受更高任用。" : "已有主持筑基委托的实绩，又亲自取材炼元，可接受更高任用。"
+        : "筑基中期亲自取材炼元后，可受托主持深山修行。";
   if (currentOffice(s) === 2)
-    next = "可主持远路、循熟路办差，也可交还行牌，专心闭关。";
+    next = "可主持深山修行、循熟路办差，也可交还行牌，专心闭关。";
   if (s.realm >= 2) {
     next = s.outerSea.location !== "home"
       ? "山口的车铃仍有人传。日后若回听松，可去旧路看看。"
       : s.journey.branch === "none"
         ? r.deeds.some(d => d.tier === 0)
           ? "石阶磨浅了，车辙却比从前深了几寸。"
-          : "山下仍走旧日的药路。若想故地重游，可随车队走上一程。"
+          : "山下仍走旧日的药路。后辈已能独自行走。"
         : "山门请你主持阵务。旧日的行牌和师承仍记在册，不必先领职。";
   }
   if (s.social.gender==="male"&&s.journey.branch!=="none"&&s.realm>=2&&s.nascentJourney.ending.outcome==="none") {
@@ -103,7 +104,7 @@ export function advancementPromise(s: State) {
     if (cultivation >= 1800) return "元婴后期，已进入归一准备。静室中能依小试读数再修，并核对叩门底子。";
     if (cultivation >= 1200) return s.nascentJourney.works.complete ? "工程小试已有实测。婴元积至1799，可在静室定下归一之法。" :
       s.nascentJourney.gate.solved ? "已查清活地脉承压，可选一项工程做小试。" : "后期已能定域。试航空舟已回，可循古渡云路去旧闸，亲看开门时两岸的变化。";
-    if (cultivation >= 600) return "元婴中期可分念守两处。在两岸试航中合用两份所得，接回空船，再于静室叩后期关。";
+    if (cultivation >= 600) return "元婴中期可分念守两处。在两岸试航中合用两份所得，寄念穿过潮隙，再于静室叩后期关。";
     return "在天炉、药谷或碑林带回一份亲证，修到瓶颈时可合念入中期，让本体与神念各守一处。";
   }
   if (s.realm >= 3) return "元婴初成：安顿出关、与故人相见，再以新成的神通亲自探路。";
@@ -115,14 +116,14 @@ export function advancementPromise(s: State) {
         ? "下一境 · 炼气后期：已受托的山口护送可凭灵力完成，不再必需护脉药。内府也将向你开放。"
         : cultivationStageIndex(s) === 2
           ? "下一境 · 炼气圆满：修为将抵炼气尽头，可着手筑基药物、心法与旧阵行前整备。"
-          : "下一境 · 筑基：重返青嶂旧阵，受录内门或以散修身份主持药运，研修通达功法与二阶灵器。";
+          : "下一境 · 筑基：重返青嶂旧阵，受录内门或以散修身份主持筑基委托，研修通达功法与二阶灵器。";
   return s.foundationJourney.cultivation < 200
-    ? `下一境 · 筑基中期，可往药庄、雪线、古道择路取材。主持药运并炼元后，可受任${officeName(s, 2)}。`
+    ? `下一境 · 筑基中期，可往药庄、雪线、古道择路取材。主持筑基委托并炼元后，可受任${officeName(s, 2)}。`
     : s.foundationJourney.cultivation < 400
       ? "下一境 · 筑基后期：可学稳脉、深入古道接应，逐步贯通周天。"
       : s.foundationJourney.cultivation < 600
         ? "下一境 · 筑基圆满：先贯通周天、闯过长风归流，再积累至圆满，归山与故人相见。可通过内比或凝露药圃争取主药，为结丹准备。"
-        : "筑基圆满：可访友、主持远路或交还职务，继续同一段人生。可通过内比或凝露药圃争取主药，为结丹准备。";
+        : "筑基圆满：可访友、主持深山修行或交还职务，继续同一段人生。可通过内比或凝露药圃争取主药，为结丹准备。";
 }
 export function advancementChanges(before: State, after: State) {
   if (
@@ -149,13 +150,13 @@ export function advancementChanges(before: State, after: State) {
         : after.nascentJourney.growth.cultivation >= 1200
         ? "沿试航旧路回接舟岸。往后再观天门回潮，参悟两岸潮息如何合一。"
         : returning ? "回古渡静室，在左上「切换行旅」选「外海归路」，循归山海路回听松山问剑台，试着循阵钉追到母印。或去青嶂关，试试能否同时照看两处。"
-        : "本体与神念可以分处两点。回青嶂关，可同时分开风雪、护住药车。")
+        : "本体与神念可以分处两点。回青嶂关，可分念镇地脉，本体破雪罡。")
       : after.realm >= 3
       ? returning ? "元婴已成。安顿后从古渡乘舟回听松，三峰剑阵等你一念同镇。" : "元婴已成，旧日道途与约定仍在；出关安顿后，可亲自试用新成的神通。"
       : after.realm === 2
       ? (before.realm < 2 ? "金丹已成，可以丹元护体越过云壁，独自前往外海。" + (returning ? "听松金钟响了，先去山门看看。" : "") : (after.conclave.stage === 1 ? goldenMiddleUse : after.conclave.stage === 3 ? "圆满试炼已过。可先核对续篇、试雷和闭关安排，再筹备正式叩关。" : "护神宝物与凝婴法门已融入丹元。去离照洞天，寻圆满试炼的线索。"))
       : after.realm === 1 && before.realm === 0
-      ? "从前须避开的旧阵，如今可亲自重返。完成青嶂归路后，师门可受录内门，散修可主持药运。"
+      ? "从前须避开的旧阵，如今可亲自重返。完成青嶂归路后，师门可受录内门，散修可主持筑基委托。"
       : !after.realm && cultivationStageIndex(after) === 1
         ? "已能独自持续护住灵息。三路历练已可前往；亲历之后，可在师门与委托中受托领队。"
         : !after.realm && cultivationStageIndex(after) === 2
@@ -163,7 +164,7 @@ export function advancementChanges(before: State, after: State) {
           : !after.realm
             ? "炼气已至圆满。备齐筑基所需，重返青嶂寻找机缘。"
             : after.foundationJourney.cultivation < 400
-              ? `药庄、雪线、古道已可择路取材。主持过药运、亲自炼元后，可受任${officeName(after, 2)}。`
+              ? `药庄、雪线、古道已可择路取材。主持过筑基委托、亲自炼元后，可受任${officeName(after, 2)}。`
               : after.foundationJourney.cultivation < 600
                 ? "可研习稳脉之法，深入古道接应，筹备周天贯流。"
                 : "修为已至筑基圆满，长风归流已过。回听松行前居归山叙旧，也可完成尚未尽兴的行旅与试剑。",

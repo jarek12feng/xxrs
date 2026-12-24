@@ -125,14 +125,14 @@ export function nascentInteractions(s: State) {
         for (const line of passage.lines)
           add(passage.object, line.label, { kind: "crossing", move: "advance", line: line.id });
       }
-      add("current", "集中护住主潮 · 舟队先到回水湾", {kind:"crossing",move:"main"});
-      add("current", "镇潮印固定潮头 · 腾出护持照看彼岸", {kind:"crossing",move:"seal"});
-      add("landing", "将护持转到侧岸 · 分开登岸回流", {kind:"crossing",move:"shore"});
+      add("current", "元婴镇主潮 · 显出水下阵纹", {kind:"crossing",move:"main"});
+      add("current", "镇潮印固定潮头 · 腾出神识探彼岸", {kind:"crossing",move:"seal"});
+      add("landing", "神识转向侧岸 · 分开虚实两岸", {kind:"crossing",move:"shore"});
       for(const object of ["current","landing","gate"] as const){
-        add(object, pilotHelp(s)?pilotHelp(s)+" · 铺开护持每段一月":"铺开护持 · 同照两处，每段缓行两月", {kind:"crossing",move:"wide"});
-        add(object, v.position==='near' && v.fixed && v.focus==='shore' ? "连续引航两段 · 舟队直抵彼岸" :
-          v.position==='near' ? "引舟越过主潮 · 前往回水湾" : "引舟靠岸 · 卸下测杆、立起路标", {kind:"crossing",move:"advance"});
-        add(object, "收势等候 · 舟队安全系泊，已过之程仍在", {kind:"crossing",move:"release"});
+        add(object, pilotHelp(s)?pilotHelp(s)+" · 分念同镇每段一月":"分念同镇 · 每段两月", {kind:"crossing",move:"wide"});
+        add(object, v.position==='near' && v.fixed && v.focus==='shore' ? "印随念转 · 界锚直入彼岸" :
+          v.position==='near' ? "祭出界锚 · 穿透主潮至回水湾" : "锁定真岸 · 界锚贯通两岸", {kind:"crossing",move:"advance"});
+        add(object, "收回神识 · 界锚留在原处", {kind:"crossing",move:"release"});
       }
     }
   } else {

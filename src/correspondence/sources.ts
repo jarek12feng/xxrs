@@ -101,7 +101,7 @@ export function messageSources(s: State, before?: State): MessageDraft[] {
     for (const l of halfGateLetters(s.nascentJourney)) add(l.id, "news", l.sender, l.title, l.body, "story");
     if (!s.nascentJourney.boat.landed && s.outerSea.location === "home")
       add("nascent:quay-news", "news", "古渡船工", "旧测杆边的动静",
-        "你亲手护舟时立下的测杆还在。近日杆底缆绳带着盐霜浮起，潮明明在退，天上却有舟影。你若从听松回来，到旧杆旁看一看。", "story");
+        "你在潮隙定界时立下的测杆还在。近日杆底缆绳带着盐霜浮起，潮明明在退，天上却有舟影。你若从听松回来，到旧杆旁看一看。", "story");
     if (s.nascentJourney.boat.landed) {
       add("nascent:valley-order", "news", "断潮山采药人", "当年的药单少写了一座山",
         "上次交药，朱笔记的是七峰。今年送药走了两趟，只数出六座。山阴旧渠还湿着，渠头的根尖却干了。你若从古渡向断潮山飞，烦替我看一眼高处的水究竟往哪里走。", "story");
@@ -183,7 +183,7 @@ export function messageSources(s: State, before?: State): MessageDraft[] {
       "invitation",
       "苏婉宁",
       "古渡侧堤之约",
-      "我正要去古渡旁再测一回药船侧堤。你若得闲，托驿使捎句话来，我们约在那里见面。不急着赶路——这些年你练成了什么新本事，我可等着瞧。",
+      "古渡侧堤下，竟有一条逆着潮水走的灵脉。我想再去探一回。你若得闲，托驿使捎句话来，我们约在那里见面。不急着赶路——这些年你练成了什么新本事，我可等着瞧。",
       "story",
     );
   if (s.goldenStory.reunion.stage === "departed")

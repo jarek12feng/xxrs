@@ -22,31 +22,31 @@ export function fleetPassages(s: State) {
   const routes = [{
     press: "span" as TidePress,
     label: "压平整道潮脊",
-    trade: "药汁浸缆 · "+tideForms.span,
+    trade: "药液炼符 · "+tideForms.span,
     stones: -2, herbs: 2,
-    result: "白浪从堤脚一直伏到外礁。渡工举着篙愣了半晌，才喊「三条齐走！趁前辈还没收手！」浸药的缆绳一松，三舟并肩过了潮脊。",
+    result: "你将丹元一层层压入浪底。三舟并肩，舟下的镇纹自潮脊浮起。你屈指一抹，把这道劲收进符纸。",
   }];
   if (owner) routes.push({
     press: owner === "peer" ? "wake" : "ink",
-    label: owner === "peer" ? "循裴逐风的船路分潮" : loop ? "借断桥回缆分潮" : "沿旧图墨线分潮",
+    label: owner === "peer" ? "循裴逐风的旧痕分潮" : loop ? "借断桥回缆分潮" : "沿旧图墨线分潮",
     trade: "灵石分潮 · "+tideForms[owner==="peer"?"wake":"ink"],
     stones: 1, herbs: -1,
     result: (owner === "peer"
-      ? "你顺着裴逐风当年引舟的水路送出丹元。渡工收篙喊道「裴道友留的那条水路，原先只容一条船！」"
-      : loop ? "当年你得拿一根缆绳去探的回水，如今随丹元绕过整条潮脊。渡工望着手里没解开的绳结，连忙挥手放船。"
-      : "当年落在纸上的一线墨痕，如今随你掌中丹元推向两岸。渡工赶忙把旧图从膝头捞起来「还有两条船，都跟上！」") +
-      "两侧的浪头凝成水墙，三舟鱼贯而出。",
+      ? "你循裴逐风旧日留下的水路送出丹元，第二道回流竟绕过了阵壁。"
+      : loop ? "断桥底下用缆绳探出的回水，如今随丹元绕过整条潮脊。"
+      : "你沿旧图上的墨痕催动丹元。主潮退去，藏在水下的第二道纹路才显出真形。") +
+      "你收回丹元，掌心还留着一道潮纹。",
   });
   return routes;
 }
 
 export function fleetClue(s: State) {
   const owner = raceOwner(s, "ford");
-  if (owner === "peer") return "渡工摊开一张旧摹图。「裴逐风拿行舟图换了条船。这一笔，倒叫我们沿用到今日。」";
+  if (owner === "peer") return "裴逐风当年的行舟图上，有一道水痕穿过了阵壁。试着以丹元循迹。";
   if (owner === "player" && s.social.arena.races?.ford?.move === "loop")
-    return "渡工解下一圈湿缆。「前辈当年用断桥底下的回水，送过一条药船。这回有三条。」";
-  if (owner === "player") return "渡工把旧摹图转了个面。药船当年走过的那道浅滩上，还有你画的墨线。";
+    return "阵舟下的灵流折回了半圈。断桥底下也曾有过这样的回水。";
+  if (owner === "player") return "翻过旧图，你画的墨线恰好穿过潮脊上的一处阵眼。";
   return s.goldenStory.duty === "survey"
-    ? "渡工照你校过的潮尺放船。头船才过，第二条船又让浪推了回来。"
-    : "顾沧遥把三根缆绳并在一处。堤后缓流托得住一条船，外头两条还在浪里打转。";
+    ? "按你校过的潮尺看，此时潮脊该已沉入海底。三艘阵舟下却各有一道灵光。"
+    : "顾沧遥点了点外礁。「你在堤后接过的那一股劲，到了这里，分成了三道。」";
 }

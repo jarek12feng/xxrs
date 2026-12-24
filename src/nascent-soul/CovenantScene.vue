@@ -96,7 +96,7 @@ const speech = computed(() => {
    if (su && props.game.goldenStory.reunion.stage === "departed") {
      if (emerged) return "那晚雷响，侧堤的绳结都震松了。今日见你亲自过来，我就把那封问安的信收起来了。";
      return props.game.goldenStory.reunion.sharing === "public"
-       ? "还记得咱们标的那个落脚处么？药船昨日又走了一趟。这回掌舵的是个新手。"
+       ? "还记得咱们标的那个落脚处么？昨日又有两人循着那张图，在潮隙底下找到了灵脉。"
        : "你看，侧堤那页图，我还夹在这本旧册里。潮水又往东挪了半尺。";
    }
    return su ? '来，坐这边吧。沿途的水路还好走么？' : '路上还顺当么？我正想问你渡口那几盏灯亮不亮。';

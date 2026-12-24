@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { materialNames, materialStock, type MaterialTier } from "./economy/realm";
 import { activityName } from "./realm-work";
 import TechniqueShelf from "./techniques/TechniqueShelf.vue";
 
@@ -353,15 +354,15 @@ const room = computed(() =>
           <p v-if="game.realm >= 2">新弟子的字挤在页脚。「前辈当年上山，为的是什么？」旁边留着一行空白。</p>
           <p v-else>几次事务之后，执事终于放下手中的卷宗，认真等你的答案。</p>
           <button
-            :disabled="locked"
+            :disabled="locked || (game.realm >= 2 && materialStock(game,game.realm as MaterialTier) > 1e9 - 4)"
             @click="storyTravel.act({ type: 'mentor', answer: 'care' })"
           >
-            为护住身边的人</button
+            为护住身边的人 · {{ game.realm >= 2 ? materialNames[game.realm] : "灵草" }} 4 株</button
           ><button
             :disabled="locked"
             @click="storyTravel.act({ type: 'mentor', answer: 'seek' })"
           >
-            为亲眼看看山外
+            为亲眼看看山外 · {{game.study >= 4 ? "心得已满" : "心得 +1"}}
           </button>
         </div>
         <p class="muted">

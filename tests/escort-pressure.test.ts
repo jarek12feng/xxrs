@@ -43,7 +43,8 @@ it.each([["筑基", foundation, "灵息"], ["金丹", golden, "丹元"]] as cons
     const repeat = { ...skill, action: { ...skill.action, kind: "routine" } } as const;
     const again = dispatch(n, { ...repeat, id: "repeat" });
     expect(again.recognition.deeds).toHaveLength(1);
-    expect(actionReceipt(n, again, repeat)?.escortPressure).toEqual(scene);
+    expect(again).toBe(n);
+    expect(actionReceipt(n, again, repeat)?.escortPressure).toBeUndefined();
     const ready = { ...s, herbs: 4 };
     const steady = dispatch(ready, { ...supplies, id: "steady" });
     expect(steady.herbs).toBe(2);

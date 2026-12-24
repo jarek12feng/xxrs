@@ -1,10 +1,11 @@
+import { harvestMaterials, materialStock } from "../economy/realm";
 import { spiritReadiness } from "../spirit/profile";
 import type { State } from "../world";
 import { activityInterruption } from "../scene-activity";
 import { quoteSettlement, settleResources } from "../economy";
 import { advanceMonths } from "../timeline";
 import { tidePeriod, tideWindow, tideSchedule, tideSurveyMonths } from "./calendar";
-import { readBank, type TideBank } from "./reading";
+import { readBank, readingPower, type TideBank } from "./reading";
 import { resultText } from "./outcomes";
 export { tidePeriod, tideWindow, tideNotice, tideEdition, tideSchedule, tideSurveyMonths } from "./calendar";
 export interface TideSurvey {
@@ -80,16 +81,23 @@ export function tideQuote(s: State, a: TideSurveyAction, bank?: TideBank) {
     reading.change += mirrorSense;
     reading.text += `掌镜映出水底细纹，辨潮神识另加${mirrorSense}。`;
   }
+  const bond = s.goldenStory.reunion;
+  const gift = bond.returnKnot ? bond.given : undefined;
+  if (gift === "lamp" && reading.change > 0) {
+    reading.change += readingPower;
+    reading.text += "归潮结映出照虚灯的双星，你的神识穿过了第二重水影。";
+  }
+  if (gift === "seal" && reading.change < 0) {
+    reading.change = 0;
+    reading.text += "镇渊印的纹路从归潮结上浮起，替你稳住丹息。";
+  }
   const effectiveSense = spiritReadiness(s).effectiveSense + reading.change;
   const success = a === "careful" || effectiveSense >= deepSenseRequired;
-  const reward =
-    a === "careful"
-      ? { herbs: 4 }
-      : success
-        ? { herbs: 6, iron: 2 }
-        : { herbs: 2 };
+  const materials = success ? (a === "careful" ? 4 : 6) : 0;
+  const reward = { herbs: success ? 0 : 2, iron: success && a === "deep" ? 2 : 0 };
+  if (materials && materialStock(s,2) > 1e9 - materials) error ||= "凝露灵草已近上限，先腾出位置";
   error ||= quoteSettlement(s, cost, reward).error;
-  return { ...schedule, months, cost, reward, effectiveSense, reading, error, success };
+  return { ...schedule, months, cost, reward, materials, gift, effectiveSense, reading, error, success };
 }
 /** Atomic expedition with real outward/survey/return months; interruptions spend the visit, never grant loot. */
 export function runTideSurvey(
@@ -122,17 +130,14 @@ export function runTideSurvey(
   ) {
     s.tideSurvey.outcome = q.success ? a : "retreated";
     if (settleResources(s, {}, q.reward).error) return input;
+    if (q.materials) harvestMaterials(s, q.materials);
     if (!q.success) s.injury = Math.min(6, s.injury + 1);
   }
   s.tideSurvey.finished = s.month;
   const text =
     s.tideSurvey.outcome === "interrupted"
       ? `探潮途中行了${elapsed.elapsed}个月，行装已耗，未能取材。这一潮期的行程到此为止。`
-      : s.tideSurvey.outcome === "careful"
-        ? "你循旧潮路到侧廊，只采近壁灵草便循绳返渡，带回灵草4。"
-        : s.tideSurvey.outcome === "deep"
-          ? "你以神识辨明回潮纹路，深入侧廊取回灵草6、玄铁料2，随后沿旧路返渡。"
-          : resultText.retreated;
+      : resultText[s.tideSurvey.outcome];
   s.outerSea.last = s.tideSurvey.outcome === "interrupted" ? text : q.reading.text + text;
   s.log.unshift({ month: s.month, kind: "major", text: s.outerSea.last });
   s.log = s.log.slice(0, 180);

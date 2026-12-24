@@ -63,14 +63,14 @@ it.each([
   expect(actionReceipt(ready, done, sail(right))?.sceneLocal).toBeFalsy();
   expect(done.nascentSoul).toMatchObject({ability:"done",crossing:{position:"shore",focus:"none",seal:false}});
   expect(done.nascentSoul.last).toContain(sign);
-  expect(done.nascentSoul.last).toContain("设标");
+  expect(done.nascentSoul.last).toContain("真岸");
   expect(validState(done)).toBe(true);
   expect(dispatch(done,sail(miss))).toBe(done);
 
   const eddy = migrateSave(structuredClone(dispatch(ready,sail(miss))));
   expect(eddy.nascentSoul.crossing).toMatchObject({position:"eddy",focus});
   expect(eddy.nascentSoul.last).toContain("回水湾");
-  expect(eddy.nascentSoul.last).not.toContain("设标");
+  expect(eddy.nascentSoul.last).not.toContain("真岸");
   expect(offered(eddy)).toEqual([]);
   expect(dispatch(eddy,sail(right))).toBe(eddy);
   const resume = focus === "main" ? dispatch(eddy,command("shore")) : eddy;

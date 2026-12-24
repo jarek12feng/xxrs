@@ -626,8 +626,8 @@ watch(sceneHotspots, (objects) => {
     </template>
     <p v-if="o.location === 'home' && selected === 'path'">{{ offshoreView }}</p>
     <template v-if="selected === 'friends' && o.location === 'ferry'">
-      <p v-if="!o.met">药船的缆绳绕在修堤人腕上。案边的阵修按住一张卷角的图，目光还留在水面。</p>
-      <p v-else-if="o.pact === 'none' && !game.goldenStory.tideComplete">药船还在堤外。先核对潮尺和回流，等船靠稳再分潮图。</p>
+      <p v-if="!o.met">修堤人腕上跳动着一缕丹火。案边的阵修按住一张卷角的图，目光还留在水面。</p>
+      <p v-else-if="o.pact === 'none' && !game.goldenStory.tideComplete">堤下灵脉逆流。先核对潮尺和回流，查明潮隙再分潮图。</p>
       <button v-if="o.met && o.pact === 'none' && !game.goldenStory.tideComplete" @click="storyOpen = true">随两人到堤边观潮</button>
       <p v-else-if="o.cleared === 2">{{ o.pact === 'share' ? '潮图上多了内府测出的两道刻线，岸上的旧堤已经补齐。' : '叶问苓合上装有内府原卷的木匣。你的支路图仍叠在自己手中。' }}</p>
       <p v-else-if="o.notice !== null">{{ o.pact === 'share' ? '共用副图的卷角压在潮尺下，顾沧遥抄好的靠岸水线搁在一旁。' : '退回衡璇院的旧卷已封签。你新勘的支路图仍收在自己的行囊里。' }}</p>
@@ -640,7 +640,7 @@ watch(sceneHotspots, (objects) => {
       <button v-if="!sounding" type="button" :disabled="busy" @click="sounding = true">
         试放金丹之力，探一探港外潮头
       </button>
-      <p v-else>三条船同时稳住。渡工收篙道「前辈，送我们过了潮脊，回程给您带行装！」</p>
+      <p v-else>三艘阵舟下亮起同一道阵纹。丹元循纹而回，与你在遗迹外感到的灵压一模一样。</p>
     </template>
     <p v-if="selected === 'path' && o.location === 'ferry' && o.prepared && !o.cleared">
       避潮符和护脉药已经扎成一束。

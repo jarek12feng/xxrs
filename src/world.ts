@@ -34,7 +34,7 @@ import { lifeEfficiency } from "./progression/cultivation";
 import { recordFoundationSetback, validFoundationSetback, type FoundationSetback } from "./progression/foundation-setback";
 import { validSpringAppointments } from "./foundation-journey/spring-appointments";
 import { validCombatScales, combatValidationState } from "./combat";
-import { buyMaterials, harvestMaterials, materialText, freshMaterials, validMaterials, type MaterialTier } from "./economy/realm";
+import { buyMaterials, harvestMaterials, materialText, materialNames, materialStock, freshMaterials, validMaterials, type MaterialTier } from "./economy/realm";
 import { monthlyGatherIncome } from "./preparation-rates";
 import { workshopLock } from "./workshop/rules";
 import { freshTournament } from './conclave/tournament';
@@ -934,7 +934,7 @@ function dispatchCommand(input: State, c: Command): State {
   if (c.type === "revisit") return runRevisit(input,c.action,c.id);
   if (c.type === "lizhao") return runLizhao(input,c.action,c.id,workshopMonth);
   if (c.type === "nascentJourney") return runNascentJourney(input, c.action, c.id, s => workshopMonth(s, "踏虚访古"));
-  if (c.type === "nascentSoul") return runNascent(input,c.action,c.id,s => workshopMonth(s, isCrossingAction(c.action.kind) ? "护持测绘舟" : "此番行事"));
+  if (c.type === "nascentSoul") return runNascent(input,c.action,c.id,s => workshopMonth(s, isCrossingAction(c.action.kind) ? "元婴定界" : "此番行事"));
   if (lizhaoActivity(input) && !["choose","advance","queue","queueTick","equipRelic","treasure","learning","supplies","buyMaterials"].includes(c.type) && !(c.type === "wayfaring" && c.action.kind === "cancel")) return input;
   if (c.type === "wayfaring") {
     return runWayfaring(input, c.action, c.id, s =>
@@ -967,7 +967,7 @@ function dispatchCommand(input: State, c: Command): State {
   if (c.type === "learning") return runLearning(input, c.choice, c.id, c.equip);
   if (c.type === "secretPact") return runPact(input,c.action,c.id,(s) => normalize(lift(chapter.travelMonth(base(s),"秘境赴约"),structuredClone(s.journey),structuredClone(s.social),structuredClone(s.adventure)),s));
   if (c.type === "recognition") return runRecognition(input, c.action, c.id, (s) =>
-    normalize(lift(chapter.travelMonth(base(s), s.realm >= 2 ? "故道重游" : "领队行程"), structuredClone(s.journey), structuredClone(s.social), structuredClone(s.adventure)), s));
+    normalize(lift(chapter.travelMonth(base(s), s.realm === 0 ? "领队行程" : "tier" in c.action && c.action.tier === 0 ? "故道重游" : "筑基委托"), structuredClone(s.journey), structuredClone(s.social), structuredClone(s.adventure)), s));
   if (c.type === "qiJourney")
     return runQiJourney(input, c.action, c.id, (s) =>
       normalize(
@@ -1418,10 +1418,13 @@ function dispatchCommand(input: State, c: Command): State {
         return input;
       s.journey.mentor = true;
       if (c.answer === "care") {
-        s.herbs += 4;
+        if (s.realm >= 2) {
+          if (materialStock(s,s.realm as MaterialTier) > 1e9 - 4) return input;
+          harvestMaterials(s,4);
+        } else s.herbs += 4;
         log(
           s,
-          s.realm >= 2 ? "你写下「为护住身边的人」。墨迹干透，才看清纸背还夹着四株压平的灵草，根须一条也没折断。" : "你说修行是为了护住身边的人。执事把四株灵草放到你手中：“记住今天的话。雾岭里，也有人在等救援。”",
+          s.realm >= 2 ? `你写下「为护住身边的人」。卷末的封印应声而开，四株${materialNames[s.realm]}还沾着晨露。` : "你说修行是为了护住身边的人。执事把四株灵草放到你手中：“记住今天的话。雾岭里，也有人在等救援。”",
         );
       } else {
         s.study = Math.min(4, s.study + 1);
@@ -1611,7 +1614,7 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: typeof SAVE_VERSION | 140 | 139 | 138 | 137 | 136 | 135 | 134 | 133 | 132 | 131 | 130 | 129 | 128 | 127 | 126 | 125 | 124 | 123 | 122 | 121 | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: typeof SAVE_VERSION | 141 | 140 | 139 | 138 | 137 | 136 | 135 | 134 | 133 | 132 | 131 | 130 | 129 | 128 | 127 | 126 | 125 | 124 | 123 | 122 | 121 | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
   if (version < 128 && Object.hasOwn((x as State).nascentJourney ?? {}, "confluence")) return false;
@@ -1702,7 +1705,7 @@ function validWorldState(
     (version >= 54 && !validCrossing(s.nascentSoul?.crossing, s.nascentSoul?.ability)) ||
     (version >= 52 && !validFriendJourney(s, version < 53)) ||
     (version >= 50 && !validTideSurvey(s)) ||
-    (version >= 49 && !validReunion(s)) ||
+    (version >= 49 && !validReunion(s, version)) ||
     (version >= 48 && !validAssay(s.lizhao?.assay, !!s.lizhao?.cleared, !!s.lizhao?.recipeVerified, version < 51)) ||
     (version >= 47 && !validCorrespondence(s.correspondence, s.month)) ||
     (version >= 44 && !validItemGrowth(s)) ||
@@ -1971,7 +1974,7 @@ function readWorldSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if (x && typeof x==="object" && "version" in x && (x.version===140 || x.version===139 || x.version===138 || x.version===137 || x.version===136 || x.version===135 || x.version===134 || x.version===133 || x.version===132 || x.version===131 || x.version===130 || x.version===129 || x.version===128 || x.version===127 || x.version===126 || x.version===125 || x.version===124 || x.version===123 || x.version===122 || x.version===121 || x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
+  if (x && typeof x==="object" && "version" in x && (x.version===141 || x.version===140 || x.version===139 || x.version===138 || x.version===137 || x.version===136 || x.version===135 || x.version===134 || x.version===133 || x.version===132 || x.version===131 || x.version===130 || x.version===129 || x.version===128 || x.version===127 || x.version===126 || x.version===125 || x.version===124 || x.version===123 || x.version===122 || x.version===121 || x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
     const next=repairShortLoopSave(structuredClone(x as State));
     if (!validWorldState(next,x.version)) throw new Error("旧存档损坏，原档未修改。");
     next.version=SAVE_VERSION;

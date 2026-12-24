@@ -18,12 +18,12 @@ function act(s:State,...moves:NascentJourneyMove[]) {
   }
   return s;
 }
-it.each(["ridge","orchard"] as const)("两岸水门与灯位随%s航向改变。误判后留在浅湾，花一月解浅",bank=>{
+it.each(["ridge","orchard"] as const)("两岸水门与灯位随%s航向改变。误判后水门闭合，花一月重开",bank=>{
   const ridge=bank==="ridge";
   let s=act(migrateSave(vial),"divideSpring","lureRidge","tendSeed","returnFerry","pairForgeRoot",ridge?"chooseRidge":"chooseOrchard","readNear","inspectSuStation");
   const missed=act(s,ridge?"suPostOuter":"suPostInner");
   expect(missed.nascentJourney.ending.legacy.chart?.grounded).toBe(true);
-  expect(suStationReading(missed)).toContain("测舟搁浅");
+  expect(suStationReading(missed)).toContain("水门重叠");
   expect(nascentJourneyQuote(missed,"suCopyBearing").error).toBeTruthy();
   s=act(missed,"suRefloat");
   expect(s.month-missed.month).toBe(1);
@@ -32,17 +32,17 @@ it.each(["ridge","orchard"] as const)("两岸水门与灯位随%s航向改变。
   expect(nascentJourneyQuote(s,"crewSuPilot").error).toBeTruthy();
   s=act(s,"escortSuPilot","launchBoat","followBoat","readFar",ridge?"suHighLamp":"meetSuPilot");
   expect(s.nascentJourney.ending.legacy.pilot).toBe("sailed");
-  expect(suReturnReading(s)).toContain("测舟搁在浅湾");
+  expect(suReturnReading(s)).toContain("水门已经闭合");
   s=act(s,"suRefloat",ridge?"meetSuPilot":"suHighLamp");
   expect(s.nascentJourney.ending.legacy.pilot).toBe("returned");
   const wrong=act(s,ridge?"suTeachTwo":"suTeachOne");
   expect(wrong.nascentJourney.ending.legacy.chart?.handoff).toBe("missed");
-  expect(suWatchReading(wrong)).toContain("药船刮过浅礁");
+  expect(suWatchReading(wrong)).toContain("落诀偏了一拍");
   expect(nascentJourneyQuote(wrong,ridge?"suTeachOne":"suTeachTwo").error).toBeTruthy();
   s=act(wrong,"suRetryWatch",ridge?"suTeachOne":"suTeachTwo");
   expect(s.month-wrong.month).toBe(1);
   expect(s.nascentJourney.ending.legacy.chart?.handoff).toBe("ready");
-  expect(suWatchReading(s)).toContain("学徒独自接回药船");
+  expect(suWatchReading(s)).toContain("学徒独自合拢水门");
   expect(()=>migrateSave({...s,version:77})).toThrow();
 });
 
@@ -66,13 +66,36 @@ it("同一个药乡圆满档：她先决定谁能接班，再提出留信或同�
     s=act(s,"receiveSkyReply");
     expect(s.nascentSoul.ceremony).toBe("solitary");
     expect(endingReview(s).records.join("")).toContain("药乡零格");
-    expect(endingReview(s).records.join("")).toContain("随她独航的那班渡工");
+    expect(endingReview(s).records.join("")).toContain("两位阵师守住的外阵");
     expect(endingReview(s).body).toContain(together?"回声津":"古渡药驿");
     const broken=structuredClone(s);
     broken.nascentJourney.ending.legacy.chart!.handoff=together?"none":"ready";
     expect(validState(broken)).toBe(false);
   }
 });
+it.each(["lamp","seal"] as const)("金丹所赠 %s 在沉江旧驿仅替对应的失误免去候潮",given=>{
+  const start=migrateSave(completed);
+  const at=start.goldenStory.companionConfirmedAt!;
+  start.goldenStory.reunion={
+    ...start.goldenStory.reunion,stage:"departed",approach:"ward",sharing:"private",
+    metAt:at,departedAt:at,given,returnKnot:true,
+  };
+  expect(validState(start)).toBe(true);
+  let s=act(start,"returnFerry","inspectSuStation");
+  const retry=(wrong:NascentJourneyMove,right:NascentJourneyMove,covered:boolean,wait:NascentJourneyMove)=>{
+    const missed=act(s,wrong);
+    expect(!nascentJourneyQuote(missed,right).error).toBe(covered);
+    const ready=covered?missed:act(missed,wait);
+    expect(ready.month-s.month).toBe(covered?0:1);
+    return act(ready,right);
+  };
+  s=retry("suPostInner","suPostOuter",given==="seal","suRefloat");
+  s=act(s,"suSavePilot","crewSuPilot","followBoat");
+  s=retry("meetSuPilot","suHighLamp",given==="lamp","suRefloat");
+  s=retry("suTeachOne","suTeachTwo",given==="seal","suRetryWatch");
+  expect(s.nascentJourney.ending.legacy.chart?.handoff).toBe("ready");
+});
+
 it("无可靠在世近况时，旧图不能让人在现场出现",()=>{
   const s=migrateSave(completed);
   s.goldenStory.companionConfirmedAt=null;s.nascentJourney.location="ferry";

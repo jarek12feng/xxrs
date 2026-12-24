@@ -1,3 +1,10 @@
+import {actionReceipt} from "../src/action-feedback";
+import {gifts} from "../src/golden-reunion/gifts";
+import {tideBanks} from "../src/tide-survey/reading";
+import {tideQuote} from "../src/tide-survey";
+import {resume} from "../src/retreat-rift/rules";
+import {tell} from "../src/retreat-rift/encounter";
+import { materialStock } from "../src/economy/realm";
 import { withoutChronicle } from './legacy-world';
 import { beforeAll, describe, expect, it } from "vitest";
 import {
@@ -125,13 +132,15 @@ describe("金丹重逢与同行", () => {
       expect(s.month - month).toBe(q.months + 2);
       expect(revisitView(s, "ferry")?.change).toContain("还等你们议定");
       const sharing = approach === "survey" ? "private" : "public";
+      const stock = materialStock(s,2);
       const stones = s.stones,
         herbs = s.herbs;
       s = act(s, { kind: "share", sharing });
       const posted = revisitView(s, "ferry")?.change;
-      expect(posted).toContain(sharing === "public" ? "公开的安全落点" : "船工的险点");
-      expect(s.stones).toBe(stones + (sharing === "private" ? 8 : 0));
-      expect(s.herbs).toBe(herbs + (sharing === "public" ? 4 : 0));
+      expect(posted).toContain(sharing === "public" ? "公开的安全落点" : "勘界堂的险点");
+      expect(s.stones).toBe(stones + (sharing === "private" ? 800 : 0));
+      expect(s.herbs).toBe(herbs);
+      expect(materialStock(s,2)).toBe(stock + (sharing === "public" ? 4 : 0));
       expect(
         dispatch(s, {
           type: "goldenStory",
@@ -144,7 +153,7 @@ describe("金丹重逢与同行", () => {
       expect(s.social).toEqual(relation);
       expect(
         s.correspondence.letters.find((l) => l.id === "reunion:followup")?.body,
-      ).toContain(sharing === "public" ? "照新图备航" : "整图且不急着刻");
+      ).toContain(sharing === "public" ? "新图拓入玉简" : "整图且不急着刻");
     },
   );
   it("无特定宝物仍可行，已掌握的法门或出战宝物节约布锚时间", () => {
@@ -163,7 +172,7 @@ describe("金丹重逢与同行", () => {
     reunionQuote(s, { kind: "anchor" });
     expect(s).toEqual(snapshot);
   });
-  it("合署的公图让药船先系好外桩，普通布锚少一月；独自抄录与封存沿用原价", () => {
+  it("合署的公图让外桩先有阵印，普通布锚少一月；独自抄录与封存沿用原价", () => {
     const sealed = structuredClone(base);
     expect(sealed.foundationJourney.heroine.map).not.toBe("none");
     sealed.treasures.artifacts = sealed.treasures.artifacts.filter(id => id !== "tideBlade");
@@ -179,7 +188,7 @@ describe("金丹重逢与同行", () => {
     expect(reunionQuote(first, { kind: "useAbility" }).error).toContain("尚无");
     const next = act(first, { kind: "anchor" });
     expect(next.month - first.month).toBe(1);
-    expect(next.goldenStory.reunion.last).toContain("药船上的人");
+    expect(next.goldenStory.reunion.last).toContain("苏婉宁自阵外");
     expect(next.herbs).toBe(first.herbs);
     expect(act(next, { kind: "cross" }).goldenStory.reunion.stage).toBe("resolved");
     const solo = structuredClone(first);
@@ -211,11 +220,11 @@ describe("金丹重逢与同行", () => {
       ).error,
     ).toBeTruthy();
     s = act(act(s, { kind: "anchor" }), { kind: "cross" });
-    s.herbs = 1e9;
+    s.materials = {...s.materials!, golden:1e9};
     expect(
       reunionQuote(s, { kind: "share", sharing: "public" }).error,
     ).toContain("腾出四株的位置");
-    expect(reunionQuote({ ...s, stones: 1e9 }, { kind: "share", sharing: "private" }).error).toContain("腾出八枚的位置");
+    expect(reunionQuote({ ...s, stones: 1e9 }, { kind: "share", sharing: "private" }).error).toContain("腾出八枚中品灵石的位置");
     expect(
       dispatch(s, {
         type: "goldenStory",
@@ -243,4 +252,62 @@ describe("金丹重逢与同行", () => {
     expect(() => migrateSave({ ...base, version: SAVE_VERSION + 1 })).toThrow();
     expect(validState(createGame("初行", "wood", 1))).toBe(true);
   });
+});
+
+function surveyDone() {
+  let s = act(act(base, {kind:"invite"}), {kind:"meet"});
+  s = act(s, {kind:"plan", approach:"ward"});
+  return act(act(s, {kind:"anchor"}), {kind:"cross"});
+}
+
+it.each(["seal","lamp"] as const)("互赠 %s 只付一次，离堤后归潮结与两人术法均可兑现", gift => {
+  const shared = act(surveyDone(), {kind:"share",sharing:"private"});
+  const paid = act(shared,{kind:"give",gift});
+  expect(actionReceipt(shared,paid,{type:"goldenStory",action:{kind:"reunion",action:{kind:"give",gift}}}))
+    .toMatchObject({sceneLocal:true,title:"侧堤赠礼 · "+gifts[gift].name});
+  expect(paid.month).toBe(shared.month);
+  expect(paid.stones).toBe(shared.stones - gifts[gift].price);
+  expect(reunionQuote(paid,{kind:"give",gift:gift==="seal"?"lamp":"seal"}).error).toBeTruthy();
+  expect(() => migrateSave({...paid,version:141})).toThrow();
+  const leave = act(paid,{kind:"depart"});
+  expect(leave.goldenStory.reunion.returnKnot).toBe(true);
+  expect(leave.correspondence.letters.find(l=>l.id==="reunion:followup")?.body).toContain(gifts[gift].name);
+  const s = {...leave,seed:gift==="lamp"?1:23};
+  const step = (from:State, move:"guard"|"strike"|"discern"|"pearlReflect",index:number) => {
+    const cmd = {type:"rift",action:{step:move,index},id:"gift-combat-"+index} as const;
+    const next = dispatch(from,cmd);
+    expect(next).not.toBe(from);
+    expect(dispatch(migrateSave(structuredClone(from)),cmd)).toEqual(next);
+    expect(validState(next)).toBe(true);
+    return next;
+  };
+  const before = step(s,gift==="lamp"?"discern":"guard",0);
+  if(gift==="lamp")expect(tell(resume(before)!.run)).toBe("guard");
+  else expect(resume(before)!.run.sealReady).toBe(true);
+  const next = step(before,gift==="lamp"?"strike":"pearlReflect",1);
+  const r = resume(next)!.run;
+  expect(r.line).toContain(gifts[gift].name);
+  expect(r).toMatchObject({usedLink:true,sealReady:false,returnKnot:true,parried:true});
+  const banks = tideBanks(leave.month);
+  const bank = banks.find(b=>b.calm===(gift==="lamp"))!.bank;
+  const quote = tideQuote(leave,"deep",bank);
+  const bare = tideQuote(act(shared,{kind:"depart"}),"deep",bank);
+  expect(quote.effectiveSense-bare.effectiveSense).toBe(4);
+  expect(quote.reading.text).toContain(gifts[gift].name);
+});
+
+it("酬谢超限不吞奖励，赠礼可跳过，已作别的旧档不补发",()=>{
+  const done=surveyDone();
+  const full={...done,materials:{...done.materials!,golden:1e9-3}};
+  expect(reunionQuote(full,{kind:"share",sharing:"public"}).error).toContain("上限");
+  const shared=act(done,{kind:"share",sharing:"public"});
+  expect(reunionQuote({...shared,stones:0},{kind:"give",gift:"seal"}).error).toBeTruthy();
+  const left=act(shared,{kind:"depart"});
+  expect(left.goldenStory.reunion.given).toBeUndefined();
+  const turn=dispatch(left,{type:"rift",action:{step:"guard",index:0},id:"knot"});
+  expect(resume(turn)!.run.line).toContain("归潮结");
+  expect(resume(turn)!.run.returnKnot).toBe(false);
+  const old = structuredClone(left);
+  delete old.goldenStory.reunion.returnKnot;
+  expect(migrateSave({...old,version:141}).goldenStory.reunion.returnKnot).toBeUndefined();
 });

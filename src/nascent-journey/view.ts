@@ -27,7 +27,7 @@ import { voyageActionCopy, voyageCopy, voyageDescription, voyageMoves } from "./
 
 const titles: Record<JourneyPlace, string> = {
   swordyard:"听松 · 旧剑院", estate:"药庄 · 山泉梯田", gate:"旧界闸 · 天门石台", valley: "断潮山 · 无春药谷", steles: "旧界闸 · 无字碑林", trialBank: "试航接舟岸",
-  home: "古渡静室", ferry: "古渡归舟", orchard: "药乡旧梨园", furnace: "云外铸天炉", pass: "青嶂药道",
+  home: "古渡静室", ferry: "古渡归舟", orchard: "药乡旧梨园", furnace: "云外铸天炉", pass: "青嶂雪岭",
 };
 const details: Partial<Record<NascentJourneyMove, [string, string]>> = {
   ...voyageCopy,
@@ -57,9 +57,9 @@ const details: Partial<Record<NascentJourneyMove, [string, string]>> = {
   returnFerry: ["折返古渡", "可先退回古渡，保留已经读出的纹理与实证。"],
   returnHome: ["回古渡静室", "安顿、闭关或整备。若要回听松山，可在静室左上切换行旅，选「外海归路」循归山海路返山。"],
   advanceMiddle: ["合念突破中期", "以599修为重现自己亲证的本领，同时照住两点。"],
-  visitPass: ["赴青嶂山口", "让新得分念护住山口与行进中的药车。"],
-  shelterCart: ["分念照住车灯", "逐香灵貂伏在车辙里。神念随车护药，本体留在迎风处。"],
-  partWind: ["本体分开关风", "药车仍在神念护持中，亲手放车过关。"],
+  visitPass: ["赴青嶂山口", "分念镇住山腹的地脉，本体应对雪罡。"],
+  shelterCart: ["分念入地 · 镇住脉眼", "山脊还在下沉。神念穿过冻土，本体留在迎风处。"],
+  partWind: ["本体破开雪罡", "脉眼已定，趁山脉吐息的一瞬破罡。"],
   continueTravel: ["续行余程", "沿原路线继续前往目的地。"],
 };
 
@@ -75,7 +75,7 @@ export function ferryDispatch(j: NascentJourney) {
 
 export function nascentJourneyGoal(s: State) {
   const j = s.nascentJourney;
-  if (!j || s.nascentSoul.ability !== "done") return "亲自护送测绘舟到岸。";
+  if (!j || s.nascentSoul.ability !== "done") return "以元婴神识贯通两岸。";
   if (j.travel) return `前往${titles[j.travel.to]}的行程尚余${j.travel.remaining}月。`;
   if (j.pilgrimage.monument && j.ending.outcome === "none") {
     if (j.location === "gate" && pendingSiege(j.war))
@@ -99,14 +99,14 @@ export function nascentJourneyGoal(s: State) {
     return "三层炉盘悬在断桥外。炉脚有一道返识绳，能借阵看清本体窥不到的背面。";
   }
   if (j.location === "orchard") return j.boat.tree ? "旧梨根与旧桩已有拓记。古渡的舟还在浅滩。" : "梨树接过新枝。旧根、年轮和树旁石桩仍有迹可查。";
-  if (j.location === "pass") return j.pass.cleared ? "最后一车药已过山口。药铺正在卸货，可自旧路返居。" :
-    j.pass.sheltered ? "车灯已在神念护持之中，山口还有一股横风。" : "车灯越坡时几乎触地，山口却另有风势。现在可以分处两点照看。";
+  if (j.location === "pass") return j.pass.cleared ? "雪罡已散。可循地脉查探旧桥，或沿旧路返居。" :
+    j.pass.sheltered ? "神念已定脉眼，本体面前还有一道雪罡。" : "地脉在地下翻涌，罡风却从头顶劈落。试试一心二用。";
   if (j.location === "ferry" && j.boat.lifted) return "残刃离鞘，岸灯熄灭。船工收篙候在渡头。";
   if (j.location === "valley" || j.location === "steles" || j.location === "trialBank") return voyageDescription(j);
   if (j.growth.cultivation >= 1200) return j.voyage.domain ? "两岸试航的渡工已从定域下过阶，元婴后期仍可静修。" : "你已能定住一小片空间。回试航接舟岸，渡工还在等候踏过水阶。";
-  if (j.voyage.returned) return j.growth.cultivation >= 1199 ? "两岸潮尺与归舟俱在，静室里可以定域晋入后期。" : "空舟已经接回，潮尺记下两岸的落差。静室积至1199婴元，可再现定域。";
+  if (j.voyage.returned) return j.growth.cultivation >= 1199 ? "两岸潮尺与归舟俱在，静室里可以定域晋入后期。" : "分念已经归窍，两岸方位已印入识海。静室积至1199婴元，可再现定域。";
   if (j.voyage.launched) return voyageDescription(j);
-  if (j.growth.cultivation >= 600) return nascentEvidenceCount(j) >= 2 ? "两处亲证已经在手。古渡归舟旁的试航石埠，停着一只等水的空舟。" :
+  if (j.growth.cultivation >= 600) return nascentEvidenceCount(j) >= 2 ? "两处亲证已经在手。去古渡试航石埠，借阵舟将分念送入潮隙，试着合两岸为一域。" :
     "一处亲证尚难独渡逆潮。古渡上可望见断潮山的枯水线，也能循星位找到旧闸碑林。";
   if (nascentEvidenceCount(j)) {
     const proof = j.furnace.recalled ? "天炉" : j.steles.recalled ? "碑林" : "药谷";
@@ -184,7 +184,7 @@ function description(s: State) {
       f.fixed ? "炉脚已经垫平，靠帆影的铜唇比先前高了半寸。返识绳还通着盘背。" :
       "炉身歪向桥下的一线白帆，另一头抵着岩壁。盘背被遮住了，返识绳从外盘底下穿过。";
     case "pass": return j.pass.cleared ? ridgeField(j) :
-      j.pass.sheltered ? "车灯在神念中已经安定，本体脚下仍挡着一道卷雪的风口。" : "旧车辙在山口断了。一辆药车在坡下勉力挪动，风雪却从更高处卷来。";
+      j.pass.sheltered ? "地底的神念纹丝不动，雪罡卷到了本体跟前。" : "关石沉入雪中，山脊还在下陷。神识探到地下百丈，脉眼正吞吐寒气。";
   }
 }
 

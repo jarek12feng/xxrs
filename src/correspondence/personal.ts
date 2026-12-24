@@ -144,7 +144,7 @@ function yeReply(s: State, topic: string) {
 function suReply(s: State, topic: string) {
   const close = companionIntimacy(s);
   if (topic === "inquiry") return suInquiry(s);
-  if (topic === "invite") return "好呀，古渡见！你到了找那根尺绳，认准咱们的旧记号，别跟着药船走远了。";
+  if (topic === "invite") return "好呀，古渡见！你到了找那根尺绳，认准咱们的旧记号，我在侧堤等你。";
   if (topic === "later") return "那就等你忙完再约吧。趁这工夫，我正好去补图上空着的那一角。";
   if (close === "spouse") return "夫君，平安两个字我看见啦。可你就不能再多写两行么？哪怕说说路上吃了什么也好呀。";
   if (close === "beloved") return "拆信前我还想，知道你平安就够了。可读到落款，又把纸翻了个面……下回多写几句，好不好？";
@@ -177,7 +177,7 @@ function suInquiry(s: State): string {
   if (["met", "planned", "anchored", "resolved", "shared"].includes(r.stage))
     return "侧堤那几处水尺，还是照说好的来。纸上说不清潮势，等到堤边，我指给你看。";
   if (s.goldenStory.companionLetters.includes(4))
-    return "结丹后，我又惦记起药船走的那段潮路。从前看不清的水下暗流，如今总算能试着探一探。你若有意，我们约在古渡见面？";
+    return "结丹后，我又惦记起侧堤下的潮隙。从前看不清的水下灵脉，如今总算能试着探一探。你若有意，我们约在古渡见面？";
   if (s.foundationJourney.rescue === 4 && s.foundationJourney.target === "companion" && s.foundationJourney.whereabouts === "rescued")
     return "古道那回，你在外头接应，我才敢往回走。那几个回讯的记号，可别忘了。近来我也该静下心修行，待有进境，再写信给你。";
   if (s.foundationJourney.whereabouts === "away")

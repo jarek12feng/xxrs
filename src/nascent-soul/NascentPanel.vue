@@ -105,13 +105,14 @@ const reading = computed(() => passage.value?.ready && selected.value === passag
 const choiceGroups = computed(() => {
   const visible = displayRows.value;
   if (crossingControls.value) {
-    const ordinary = visible.filter(row => !(row.action.kind === "crossing" && row.action.line));
+    const ordinary = visible.filter(({action}) => action.kind !== "crossing" ||
+      (!action.line && action.move !== crossing.value.focus && !(action.move === "seal" && crossing.value.fixed)));
     const departure = ordinary.find(row => row.action.kind === "crossing" && row.action.move === "advance" && !row.error);
     const choices = { rows: departure ? [departure, ...ordinary.filter(row => row !== departure)] : ordinary, summary: "" };
     if (!reading.value) return [choices];
     return [
       { rows: visible.filter(row => row.action.kind === "crossing" && row.action.line), summary: "" },
-      { ...choices, summary: "照常护渡与收势" },
+      { ...choices, summary: "分段定界与收势" },
     ];
   }
   if (!compactChoices.value) return [{ rows: visible, summary: "" }];
@@ -152,7 +153,7 @@ const hotspots = computed(() => {
       {
         id: "landing",
         label:
-          n.value.ability === "done" ? "彼岸路标与测绘地" : "侧岸 · 回流落脚处",
+          n.value.ability === "done" ? "真岸界锚" : "侧岸 · 虚实重影",
         x: 52,
         y: 42,
       },
@@ -185,7 +186,7 @@ const hotspots = computed(() => {
   };
   if (visitingCourt.value)
     return [courtGate,
-      { id: "water", label: "回潮隙看舟队", x: 7, y: 69 }];
+      { id: "water", label: "回潮隙看界锚", x: 7, y: 69 }];
   return (
     props.game.realm === 3
       ? nascentHotspots.filter(
@@ -317,7 +318,7 @@ const sceneImage = computed(() =>
           : '近岸渡劫台 · 天雷叩关'
         : game.realm === 3
           ? onWater
-            ? '古渡潮隙 · 护持测绘舟'
+            ? '古渡潮隙 · 元婴定界'
             : '元婴初成 · 出关礼庭'
           : '古渡静室 · 圆满与凝婴'
     "
@@ -374,7 +375,7 @@ const sceneImage = computed(() =>
       <strong>{{setback.title}}</strong><p v-if="setback.cause">{{setback.cause}}</p><p>{{setback.history}}</p><p>{{setback.preparation}}</p><p>{{setback.recovery}}</p>
       <p v-for="line in setback.supply" :key="line">{{line}}</p>
     </aside>
-    <p v-if="passage && reading" class="tide-reading">{{ passage.reading }}<br>若赶不上这趟潮，舟队会在回水湾系泊。</p>
+    <p v-if="passage && reading" class="tide-reading">{{ passage.reading }}<br>若错过真流，界锚会落在回水湾。</p>
     <p
       v-else-if="
         onWater &&
@@ -385,12 +386,12 @@ const sceneImage = computed(() =>
         selected === "current"
           ? crossing.currentReading
           : n.ability === "done"
-            ? "测绘队已在彼岸展开航图，路标与通行记录保留，无须再次护渡。"
+            ? "界锚稳在彼岸，阵纹横跨潮隙。"
             : selected === "landing"
               ? crossing.shore
-                ? "侧岸回流已被护持分开，可以引舟靠岸。"
+                ? "侧岸回流已分开，界锚可入真岸。"
                 : "侧岸回流须由你护住。"
-              : "可在安全处停舟等候。引航所需年月见操作，观察与调整不耗月。"
+              : "界锚可停在原处。推进耗月，观察与调整不耗月。"
       }}
       <span v-if="crossing.seal && !crossing.fixed"
         >镇潮印已离开装配，原镇流失效；可重新装配或改用自身护持。</span
@@ -473,8 +474,8 @@ const sceneImage = computed(() =>
       <ThunderPreparation :game="game" :busy="busy" @inspect="artifactOpen = true" />
     </template>
     <details v-if="onWater && ['surveyed','sheltered'].includes(n.ability) && ['gate','current','landing'].includes(selected)" class="optional-guidance">
-      <summary>查看护渡提示（可选）</summary>
-      <p>集中护持可分段带队，铺开护持则覆盖主潮与侧岸。{{pilotHelp(game)?pilotHelp(game)+"，每段一月。":"铺开护持每段更慢。"}}镇潮印可固定主潮，让你腾出手护岸；所需年月见各项操作。</p>
+      <summary>查看定界提示（可选）</summary>
+      <p>分段镇压时先主潮后侧岸。分念可同时镇住两处。{{pilotHelp(game)?pilotHelp(game)+"，每段一月。":"分念同镇每段两月。"}}镇潮印可固定主潮，让你腾出神识探查侧岸；所需年月见各项操作。</p>
     </details>
     <template v-if="selected === 'chamber' && preparing">
       <details v-if="missingGround && game.outerSea.cultivation < 1200" class="retreat-entry">
@@ -511,7 +512,7 @@ const sceneImage = computed(() =>
     <template #notes>
       <details v-if="n.last" class="past-response"><summary>最近经过</summary><p>{{ n.last }}</p></details>
       <p v-if="onWater">{{ crossing.boat }}。{{ crossing.hint }}</p>
-      <p v-else-if="game.realm === 3">{{ n.emerged ? n.ability === 'done' ? '测绘舟已系在彼岸，护渡的事可以同来客当面相叙。' : '庭前可以清茶相叙，也可寄信报个平安。护路的托付，须由你亲口应下。' : '末雷已散。再用半年稳住婴形，就能出关报平安。' }}</p>
+      <p v-else-if="game.realm === 3">{{ n.emerged ? n.ability === 'done' ? '两岸已定，潮隙的事可以同来客当面相叙。' : '庭前可以清茶相叙，也可寄信报个平安。定界的托付，须由你亲口应下。' : '末雷已散。再用半年稳住婴形，就能出关报平安。' }}</p>
       <p v-else>定神珠能映出回声里的暗印。空手也能等到火退纹开，六轮内须拆尽六印。长关之前，可先安顿家书与旧约。</p>
       <p v-if="!onWater && n.guests.length">来客：{{ n.guests.join("、") }}</p>
     </template>

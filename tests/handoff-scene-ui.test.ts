@@ -6,6 +6,7 @@ import { dispatch, type State, type Intent } from '../src/core';
 import { createCultivator } from '../tools/cultivator-fixture';
 import { goldenLateCheckpoint } from '../tools/golden-completion-checkpoint';
 import QiJourneyPanel from '../src/qi-journey/QiJourneyPanel.vue';
+import { materialStock } from '../src/economy/realm';
 import ReunionScene from '../src/golden-reunion/ReunionScene.vue';
 let dispose = () => {};
 afterEach(() => { dispose(); document.body.innerHTML = ''; vi.useRealTimers(); });
@@ -95,7 +96,7 @@ it('Su transfers public herb reward only, faces the hero, and skipping never rep
   expect(document.querySelector('.spoken-dialogue')).toBeTruthy();
   expect(document.querySelector('.handoff-actor')?.getAttribute('data-facing')).toBe('-1');
   expect(document.querySelector('.handoff-actor')?.getAttribute('data-phase')).toBe('prepare');
-  expect(game.value.herbs).toBe(initial.herbs + 4);
+  expect(materialStock(game.value, 2)).toBe(materialStock(initial, 2) + 4);
   expect(document.querySelector('.handoff-receiver')?.getAttribute('data-phase')).toBe('prepare');
   expect(document.querySelector('.handoff-receiver')?.getAttribute('data-facing')).toBe('1');
   vi.advanceTimersByTime(900); await nextTick();

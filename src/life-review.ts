@@ -48,7 +48,7 @@ export function lifeReview(s: State) {
   const r = s.recognition;
   if (r.innerMonth !== null) records.push(`修行第 ${r.innerMonth} 月，凭青嶂亲历受录内门。`);
   for (const a of r.appointments) records.push(`修行第 ${a.month} 月，受任${a.tier === 1 ? '领队' : a.affiliation === 'dan' ? '丹房主事' : a.affiliation === 'jian' ? '护路执事' : '药队客卿'}。`);
-  for (const d of r.deeds) records.push(`修行第 ${d.month} 月，${['首次独领山口药队','首次主持筑基药运','首次统筹深山归路'][d.tier]}，${d.method === 'supplies' ? '以药护脉，稳行归来' : '凭亲习功法护住同行者'}。`);
+  for (const d of r.deeds) records.push(`修行第 ${d.month} 月，${['首次独领山口药队','首次主持筑基委托','首次主持深山修行'][d.tier]}，${d.method === 'supplies' ? '以药护脉，稳行归来' : '运转亲习功法'}。`);
   const unfinished: string[] = [];
   if (s.adventure.rescueChoice === "roots")
     records.push(
@@ -141,7 +141,7 @@ export function lifeReview(s: State) {
   if (n.brews) records.push(`你曾炼成化婴丹 ${n.brews} 炉，为叩问天关备下丹药。`);
   if (s.realm >= 3) records.push(n.thunder.cleared ? '三重天关已过，金丹化婴；你曾真正站上新的境界。' : '你已成就元婴，走过的修行仍留在今生的履历里。');
   else if (n.thunder.practiced || n.brews) unfinished.push('凝婴的准备已留下痕迹，元婴天关却未跨过。');
-  if (n.ability === 'done') records.push('元婴初成后，你亲自护渡并完成彼岸测绘，让新能力落在了实处。');
+  if (n.ability === 'done') records.push('元婴初成后，你以神识勘破层层岸影，将界锚钉入真岸。');
   if (s.nascentJourney.furnace.recalled) records.push('你曾登上云外铸天炉，把盘背所见的炉纹和自己的神念一并带回。');
   if (s.nascentJourney.growth.cultivation >= 600) records.push('元婴中期，已能让本体与神念各守一处。');
   if (s.nascentJourney.valley.outcome !== "none") records.push('你到过断潮山，在无春药谷测清了活根所依的水脉。');
@@ -168,7 +168,7 @@ ${tide.farText}`);
   if (pilgrimage.monument) records.push('两岸的人把这一世留下的工程刻上了碑。');
   if (pilgrimage.first && pilgrimage.second) records.push('立碑后，你重访两处旧地，亲眼看过工程交给当地人以后的日子。');
   if (s.nascentJourney.growth.cultivation >= 1800) records.push('元婴后期，你依此生小试所见立下归一之法。');
-  if (s.nascentJourney.pass.cleared) records.push('青嶂山口风雪最急的那一日，你守住车灯，让最后一车药平安过关。');
+  if (s.nascentJourney.pass.cleared) records.push('青嶂山口风雪最急的那一日，你一念定住地脉，本体迎风破罡。');
   if (['married', 'renewed'].includes(n.ceremony)) records.push('你们依彼此的选择完成结契礼，留下今生的约定。');
   if (q.whereabouts === 'away' && s.social.met) unfinished.push('故人仍在自己的远行途中，你们尚未再次相见。');
   if (s.status === 'dead' && s.realm < 3 && !unfinished.some(x => x.includes('天关'))) unfinished.unshift(`${['筑基', '凝丹', '凝婴'][s.realm]}之愿尚未实现，此生的修行止在这里。`);

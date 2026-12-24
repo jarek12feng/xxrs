@@ -289,7 +289,7 @@ it.each(["share", "private"] as const)("外海 %s 从相识到探险、潮图交
     expect(host.querySelectorAll(".narrative-stage")).toHaveLength(1);
     expect(host.querySelector(".outer-sea")).toBeTruthy();
     await hotspot("friends");
-    expect(host.textContent).toContain("一直等船靠了岸，你才肯松手。手心磨破了吧？");
+    expect(host.textContent).toContain("你松手以后，竟然还有一股丹元托着阵石。");
     await click(pact === "share" ? "共享潮图" : "独自勘路");
     expect(host.querySelector('[aria-label="现场操作"]')).toBeNull();
     await hotspot("friends");

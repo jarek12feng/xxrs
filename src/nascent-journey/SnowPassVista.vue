@@ -4,25 +4,20 @@ import { computed } from "vue";
 const props = defineProps<{ opened: boolean; casting: boolean }>();
 const state = computed(() => props.casting ? "casting" : props.opened ? "open" : "waiting");
 const descriptions = {
-  waiting: "旧关石旁一辆药车被横雪堵住，上道和远处关门下的药工也握着车辕候行。",
-  casting: "你凌空出剑。雪浪由脚下分向远山，近处药工先牵车起步，上道与远关的药车随即过关。",
-  open: "雪廊从旧关石一直通到远山。两道车辙穿过雪脊，末辆药车已经驶过关门。",
+  waiting: "关石、山腰、远关三处皆有冰焰，雪罡倒卷。",
+  casting: "劲气沿山脊散开，三道冰焰相继消散。",
+  open: "雪廊一路通往远山，地脉重归平静。",
 };
 const roads = ["gate", "upper", "lower"] as const;
 </script>
 
 <template>
   <div class="snow-pass-vista" :data-pass-state="state" role="img" :aria-label="descriptions[state]">
-    <div class="wheel-ruts" aria-hidden="true"><i/><i/></div>
+    <div class="vein-traces" aria-hidden="true"><i/><i/></div>
     <div class="snow-drift drift-upper" aria-hidden="true"><i/><b/></div>
     <div class="snow-drift drift-lower" aria-hidden="true"><i/><b/></div>
-    <div v-for="road in roads" :key="road" class="medicine-wagon" :data-road="road" aria-hidden="true">
-      <div class="wagon-bed">
-        <img class="wood-cart" src="/art/escort/cart.webp" alt="">
-        <img class="herb-load" src="/art/items/herbs.webp" alt="">
-        <i class="cart-lamp"/>
-      </div>
-      <div class="wagon-porter"/>
+    <div v-for="road in roads" :key="road" class="ice-flame" :data-road="road" aria-hidden="true">
+      <i/>
     </div>
     <template v-if="casting">
       <div class="sword-wake" aria-hidden="true"></div>
@@ -38,12 +33,12 @@ const roads = ["gate", "upper", "lower"] as const;
   overflow: hidden;
   pointer-events: none;
 }
-.wheel-ruts {
+.vein-traces {
   position: absolute;
   inset: 0;
   opacity: 0;
 }
-.wheel-ruts i {
+.vein-traces i {
   position: absolute;
   left: 30%;
   top: 74%;
@@ -54,7 +49,7 @@ const roads = ["gate", "upper", "lower"] as const;
   box-shadow: 0 2px 1px #f0f6ff93, 0 4px 1px -1px #6877877a;
   transform: rotate(4deg);
 }
-.wheel-ruts i + i {
+.vein-traces i + i {
   left: 39%;
   top: 55%;
   width: 27%;
@@ -91,7 +86,7 @@ const roads = ["gate", "upper", "lower"] as const;
   transform: scaleY(-.8);
   opacity: .85;
 }
-.medicine-wagon {
+.ice-flame {
   position: absolute;
   left: var(--start-x);
   bottom: var(--start-y);
@@ -99,49 +94,23 @@ const roads = ["gate", "upper", "lower"] as const;
   transform: translateX(-50%);
   transform-origin: center bottom;
 }
-.medicine-wagon[data-road="lower"] {
+.ice-flame[data-road="lower"] {
   --start-x: 36%; --start-y: 19%; --end-x: 111%; --end-y: 13%;
   --size: 16%; --end-scale: 1.12; --wait: 1.5s; --travel: 2.65s;
 }
-.medicine-wagon[data-road="upper"] {
+.ice-flame[data-road="upper"] {
   --start-x: 43%; --start-y: 31%; --end-x: 60%; --end-y: 42%;
   --size: 8.5%; --end-scale: .49; --wait: 2.15s; --travel: 2.35s;
 }
-.medicine-wagon[data-road="gate"] {
+.ice-flame[data-road="gate"] {
   --start-x: 60%; --start-y: 38%; --end-x: 64%; --end-y: 47%;
   --size: 5%; --end-scale: .50; --wait: 2.75s; --travel: 2s;
 }
-.wagon-bed {
-  position: relative;
-  transform: scaleX(-1);
-  filter: drop-shadow(0 2px 1px #25344070);
-}
-.wagon-porter {
-  position: absolute;
-  left: 74%;
-  bottom: 0;
-  width: 65%;
-  aspect-ratio: 1;
-  background: left center / 200% 100% no-repeat url("/art/escort/snow-porter.webp");
-  filter: drop-shadow(0 1px 1px #28344066);
-}
-[data-pass-state="casting"] .wagon-porter {
-  animation: porter-stride .54s var(--wait) steps(1, end) 5;
-}
-@keyframes porter-stride {
-  50% { background-position: right center; }
-}
-.wood-cart { display: block; width: 100%; }
-.herb-load { position: absolute; right: 11%; top: -5%; width: 23%; }
-.cart-lamp {
-  position: absolute;
-  left: 46%;
-  bottom: 15%;
-  width: 5%;
-  height: 24%;
-  border-radius: 42%;
-  background: linear-gradient(#68502e 0 16%, #f2b35f 18% 80%, #7b4423 84%);
-  box-shadow: 0 0 5px #ffe3a8;
+.ice-flame i {
+  display:block; margin:auto; width:35%; aspect-ratio:1;
+  border-radius:80% 0 80% 50%; transform:rotate(-30deg);
+  background:radial-gradient(ellipse at 40% 65%,#fff,#84eaffaa 42%,#3087bc66);
+  box-shadow:0 0 24px #5aceff,inset 0 0 9px white;
 }
 .sword-wake {
   position: absolute;
@@ -171,23 +140,23 @@ const roads = ["gate", "upper", "lower"] as const;
   transform-origin: 47% 65%;
   animation: lift-spindrift 1.15s 1.06s ease-out both;
 }
-[data-pass-state="open"] .medicine-wagon {
+[data-pass-state="open"] .ice-flame {
   opacity: 0;
   left: var(--end-x);
   bottom: var(--end-y);
   transform: translateX(-50%) scale(var(--end-scale));
 }
-[data-pass-state="open"] .wheel-ruts { opacity: .85; }
+[data-pass-state="open"] .vein-traces { opacity: .85; }
 [data-pass-state="open"] .snow-drift i { opacity: .62; transform: translateY(-36%) scaleY(.55); }
 [data-pass-state="open"] .snow-drift b { opacity: .65; transform: translateY(34%) scaleY(.52); }
-[data-pass-state="casting"] .medicine-wagon {
-  animation: move-wagon var(--travel) var(--wait) cubic-bezier(.4,.04,.4,1) both;
+[data-pass-state="casting"] .ice-flame {
+  animation: lift-flame var(--travel) var(--wait) cubic-bezier(.4,.04,.4,1) both;
 }
-[data-pass-state="casting"] .wheel-ruts { animation: show-ruts 2s 1.4s both; }
+[data-pass-state="casting"] .vein-traces { animation: show-ruts 2s 1.4s both; }
 [data-pass-state="casting"] .snow-drift i { animation: part-upper 1.15s .58s both; }
 [data-pass-state="casting"] .snow-drift b { animation: part-lower 1.15s .58s both; }
 [data-pass-state="casting"] .drift-upper i, [data-pass-state="casting"] .drift-upper b { animation-delay: .96s; }
-@keyframes move-wagon {
+@keyframes lift-flame {
   0%, 83% { opacity: 1; }
   to { opacity: 0; left: var(--end-x); bottom: var(--end-y); transform: translateX(-50%) scale(var(--end-scale)); }
 }

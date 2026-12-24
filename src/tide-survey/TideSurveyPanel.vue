@@ -18,7 +18,7 @@ const deep = computed(() => tideQuote(props.game, "deep"));
 const lastReading = computed(() => {
   const { finished, outcome } = props.game.tideSurvey;
   const entry = props.game.log.find(line => line.month === finished && line.kind === "major" &&
-    /^(左岸苔阶|右岸石梁)/.test(line.text));
+    /^(左岸苔阶|右岸石梁|你在浅廊采得|你辨清深处潮纹|你循旧潮路到侧廊|你以神识辨明回潮)/.test(line.text));
   return entry?.text ?? resultText[outcome];
 });
 const alreadyExplored = computed(() => props.game.tideSurvey.edition === shallow.value.edition);
@@ -61,11 +61,11 @@ const solo = computed(() => !together.value && encounter.value === "waiting" && 
         <small v-if="deep.error && !sharedError">{{ deep.error }}</small>
       </div>
       <TideReading v-if="!deep.error" :key="game.month" :month="game.month" :sense="deep.effectiveSense"
-        :mirror="finishedMirror(game) === 'glass' ? mirrorSense : 0" :threshold="deepSenseRequired" :months="deep.months" :busy="busy" :together="together"
+        :gift="deep.gift" :mirror="finishedMirror(game) === 'glass' ? mirrorSense : 0" :threshold="deepSenseRequired" :months="deep.months" :busy="busy" :together="together"
         @travel="emit('act', { type: 'tideSurvey', action: 'deep', bank: $event })" />
       <details v-if="!sharedError" class="survey-estimate">
         <summary>查看神识与采获估算</summary>
-        <small>不借潮力时，深廊神识{{ deepSenseRequired }}，现有{{ deep.effectiveSense }}。浅廊可采灵草{{ shallow.reward.herbs }}；{{ deep.success ? `深廊可采灵草${deep.reward.herbs}、玄铁料${deep.reward.iron}。` : `以现有神识走深廊会折返，只能带回灵草${deep.reward.herbs}。` }}</small>
+        <small>不借潮力时，深廊神识{{ deepSenseRequired }}，现有{{ deep.effectiveSense }}。浅廊可采凝露灵草{{ shallow.materials }}；{{ deep.success ? `深廊可采凝露灵草${deep.materials}、玄铁料${deep.reward.iron}。` : `以现有神识走深廊会折返，只能带回灵草${deep.reward.herbs}。` }}</small>
       </details>
     </template>
     <details v-if="chart && alreadyExplored" class="survey-estimate">

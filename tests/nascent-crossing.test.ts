@@ -66,11 +66,11 @@ it("基础元婴护持无需法宝：主潮到回水湾，换护侧岸后登岸�
   expect(
     nascentQuote(s, { kind: "crossing", move: "advance" }).error,
   ).toBeTruthy();
-  expect(s.nascentSoul.last).toContain("路标");
-  expect(s.nascentSoul.last).toContain("最后一条船");
+  expect(s.nascentSoul.last).toContain("两岸");
+  expect(s.nascentSoul.last).toContain("钉入真岸");
   expect(s.nascentSoul.last).not.toContain("旧日只能");
 });
-it("铺开护持可一路分批缓渡，无需猜换势顺序；用时与集中护持不同", () => {
+it("分念同镇可一路分批缓渡，无需猜换势顺序；用时与集中护持不同", () => {
   let s = move(start(), "wide");
   const before = s.month;
   expect(crossingView(s)).toMatchObject({ main: true, shore: true });
@@ -189,9 +189,9 @@ it("连续引航按真实月结暂停，等旧约处理后再从原舟位出发"
   expect(stalled.pending?.kind).toBe("departure");
   expect(stalled.month).toBe(s.month + 1);
   expect(stalled.nascentSoul.crossing).toEqual(s.nascentSoul.crossing);
-  expect(stalled.nascentSoul.last).toContain("舟队在此岸候行");
+  expect(stalled.nascentSoul.last).toContain("界锚在此岸");
   expect(nascentQuote(stalled, {kind: "crossing", move: "advance"}).error).toContain("约定");
-  expect(crossingView(stalled).hint).toContain("连续引航");
+  expect(crossingView(stalled).hint).toContain("一举贯通");
   const resumed = dispatch(stalled, {type: "choose", instanceId: stalled.pending!.id, option: "stay", id: "decline-appointment"});
   expect(resumed.pending).toBeNull();
   expect(move(resumed, "advance").nascentSoul.ability).toBe("done");

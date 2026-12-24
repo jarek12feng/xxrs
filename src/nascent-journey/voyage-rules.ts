@@ -66,12 +66,12 @@ export function voyageError(j: NascentJourney, kind: VoyageMove): string {
     case "recoverBoat": return t.adrift ? "" : "空舟仍在可见的水路上。";
     case "takeShadowReach":
       case "receiveBoat":
-      if (kind === "takeShadowReach" && (t.ridgeAnchor !== "aboard" || !t.ridgeSurvey?.crossed)) return "须带着舟上的铁锚，并曾在青嶂用空车亲证三桩回路。";
+      if (kind === "takeShadowReach" && (t.ridgeAnchor !== "aboard" || !t.ridgeSurvey?.crossed)) return "须带着舟上的铁锚，并曾在青嶂以灵梭打通三桩阵脉。";
       return t.returned ? "空舟已经由你亲手接回。" : !t.fused ? "舟仍隔着回流；先让两门真功共同护它进湾。" : "";
     case "holdDomain": return t.domain ? "接舟岸的阵眼已牢靠，渡工已经登岸。" :
       j.growth.cultivation < 1200 ? "同时护住渡工与阵眼须有后期定域之能。" : "";
     case "advanceLate": return j.growth.cultivation >= 1200 ? "定域已成。" :
-      !t.returned ? "须亲自记录两岸水位，使空舟越过回流并在彼岸接回。" :
+      !t.returned ? "须在两岸试航中将分念寄入阵舟，从彼岸收回，方可定域。" :
       j.growth.cultivation !== 1199 ? "婴元积至1199，再于静室重演两岸定域。" : "";
   }
   if (kind === "workCurrent" || kind === "divertVein" || kind === "cutReturn") {
@@ -140,7 +140,7 @@ export function resolveVoyage(j: NascentJourney, kind: VoyageMove): string {
     case "launchBoat":
       t.launched=true;
       if (t.bank === "ridge") t.ridgeAnchor="aboard";
-      return "你松开缆绳。空舟从古渡越过第一道潮脊，身后岸灯渐成一点，对岸仍隔着群山。" + (t.ridgeAnchor ? "青嶂入湾最窄处还有一股侧冲。船头的豁齿铁锚连着双股索，到了再择处落锚。" : "");
+      return "你将一缕分念留在阵舟上。舟首没入潮隙，本体尚在古渡，眼前却已浮起千里外的山影。" + (t.ridgeAnchor ? "青嶂入湾最窄处还有一股侧冲。船头的豁齿铁锚连着双股索，到了再择处落锚。" : "");
     case "readFar": t.farRead=true; return trialReadings(j).farText + trialReadings(j).nearText + (t.pair === "forgeRoot" ? towlineReading(j) : "") + "两端水头相差两格，空船顺风而来，侧流却在把船尾拉向回汊。";
     case "braceStone": case "guardReach":
       if (t.pair === "forgeRoot") {
@@ -179,9 +179,9 @@ export function resolveVoyage(j: NascentJourney, kind: VoyageMove): string {
       let approach="";
       if (t.ridgeAnchor === "aboard") {
         t.ridgeAnchor=kind === "takeShadowReach" ? "kept" : "set";
-        approach=t.ridgeAnchor === "kept" ? "你认出三桩之间折返的叶脉，照当年空车过水的弯折拨正船首。白浪在外侧扑空，豁齿铁锚和双股索一并收上岸。" : "你将豁齿铁锚从船头垂入石喉。双股索一紧，船尾稳稳转过侧浪；锚爪卡死在桩下，割索以后仍留在那里。";
+        approach=t.ridgeAnchor === "kept" ? "你认出三桩之间折返的叶脉，照当年灵梭过水的弯折拨正船首。白浪在外侧扑空，豁齿铁锚和双股索一并收上岸。" : "你将豁齿铁锚从船头垂入石喉。双股索一紧，船尾稳稳转过侧浪；锚爪卡死在桩下，割索以后仍留在那里。";
       }
-      return approach+"舟底擦上湿石。你亲手接缆，取回出发时留下的古渡水签，与此岸的水位合缀成册。两岸试航至此完成，回静室积至1199可定域叩关。";
+      return approach+"你自阵舟收回分念，将两岸潮尺轻轻一合。群山陡然缩入掌心，古渡和彼岸只隔一指。两岸试航已成，回静室积至1199可定域叩关。";
     }
     case "advanceLate":
       if (confirmNascentLate(j.growth, t.returned)) j.confluence = true;

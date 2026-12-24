@@ -203,7 +203,7 @@ it.each([
 
 it.each([
   ["远测私图", privateReturn, "她亲自走回的线", false],
-  ["药驿公图", publicReturn, "学徒独自接回药船", true],
+  ["药驿公图", publicReturn, "学徒独自合拢水门", true],
 ] as const)("留界回舟后的%s可从古渡现场复读", async (title, save, reading, apprentice) => {
   const game = migrateSave(save);
   const host = document.body.appendChild(document.createElement("div"));
@@ -362,11 +362,11 @@ it("接班完成后续档仍可查轮值簿和归程图，不重复试掌", asyn
     expect(host.querySelector('[data-hotspot="su-watch"] .hotspot-mark')).toBeNull();
     host.querySelector<HTMLButtonElement>('[data-hotspot="su-watch"]')!.click();
     await nextTick();
-    expect(host.querySelector(".tide-reading")?.textContent).toContain("学徒独自接回药船");
+    expect(host.querySelector(".tide-reading")?.textContent).toContain("学徒独自合拢水门");
     expect(host.querySelector("[data-journey-action]")).toBeNull();
     host.querySelector<HTMLButtonElement>('[data-hotspot="su-signal"]')!.click();
     await nextTick();
-    expect(host.querySelector(".npc-speech")?.textContent).toContain("钟一响我差点又去拿篙");
+    expect(host.querySelector(".npc-speech")?.textContent).toContain("钟一响我差点又去掐诀");
     expect(host.querySelector(".tide-reading")?.textContent).toContain("青嶂一格");
     expect(intents).toEqual([]);
   } finally {

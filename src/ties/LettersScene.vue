@@ -121,7 +121,7 @@ function take(a: TieAction) {
       <div class="note">{{ text }}</div>
       <small
         v-if="t?.voyage?.route && game.realm === 2 && !l && !standoff && !mind"
-        >船队留下了水尺。日后护渡时铺开护持，每段只需一月。</small
+        >船队留下了水尺。日后定界时铺开护持，每段只需一月。</small
       >
       <small
         v-if="trained(game) && !game.nascentSoul.trialWon && !l && !standoff"

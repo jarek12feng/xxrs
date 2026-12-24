@@ -2084,7 +2084,7 @@ onUnmounted(() => {
               <h2>{{ currentScene.name }}</h2>
               <strong v-if="game.realm < 3">{{ realmStageLabel(game) }} · {{ game.realm === 0 ? game.qi : game.realm === 1 ? game.foundationJourney.cultivation : game.outerSea.cultivation }} 修行</strong>
               <strong v-else-if="game.nascentSoul.ability === 'done'">{{ realmStageLabel(game) }} · 婴元 {{ game.nascentJourney.growth.cultivation }} / {{ nascentCap(game.nascentJourney.growth.cultivation) }}</strong>
-              <strong v-else>元婴初成 · 出关与护渡</strong>
+              <strong v-else>元婴初成 · 出关与定界</strong>
               <p>{{ nextGoal(game) }}</p>
               <button v-if="materialToRefine || earlyPractice" class="opening-outing" :disabled="ui.busy || ui.running || receiptExpanded" @click="inspectOuting">{{ materialToRefine ? "去山下炼化" + materialToRefine : earlyPractice }}</button>
               <button v-if="fieldInvitation" class="opening-outing" :disabled="ui.busy || receiptExpanded" @click="inspectField">{{ fieldInvitation }}</button>
@@ -2195,7 +2195,7 @@ onUnmounted(() => {
                 >
                 <strong v-else-if="game.realm === 2">金丹修行 {{ game.outerSea.cultivation }} / {{goldenCap(game)}}</strong>
                 <strong v-else-if="game.nascentSoul.ability === 'done'">{{ realmStageLabel(game) }} · 婴元 {{ game.nascentJourney.growth.cultivation }} / {{ nascentCap(game.nascentJourney.growth.cultivation) }}</strong>
-              <strong v-else>元婴初成 · 出关与护渡</strong>
+              <strong v-else>元婴初成 · 出关与定界</strong>
               </div>
               <div v-if="game.realm === 0" class="qi-track">
                 <i :style="{ width: (game.qi / MAX_QI) * 100 + '%' }"></i>
@@ -2420,7 +2420,7 @@ onUnmounted(() => {
         <MountainCourt v-if="game.realm>=2 && game.social.gender==='male'" :game="game" :busy="ui.busy || ui.running || receiptExpanded" @act="act" @sound="playSceneSound" />
         <button v-if="!game.nascentJourney.ending.snapshot" @click="openPanel('correspondence')">{{ mailLabel }}</button>
         <button v-if="game.journey.branch !== 'none'" @click="openPanel('sect')">{{ game.realm >= 2 ? '师门与旧事' : '师门与委托' }}</button>
-        <button v-else-if="caravanAvailable" @click="openPanel('caravan')">{{ game.realm >= 2 ? "药队旧路" : "药队委托" }}</button>
+        <button v-else-if="caravanAvailable" @click="openPanel('caravan')">{{ game.realm >= 2 ? "故人旧事" : game.realm === 1 ? "青嶂委托" : "药队委托" }}</button>
       </nav>
     </template>
   </div>
@@ -2514,7 +2514,7 @@ onUnmounted(() => {
         "
       >
         <div class="panel-heading">
-          <h2 id="modal-title" tabindex="-1">{{ dialog === 'world' && atlasMode === 'explore' ? '陆迟家书' : dialog === 'inventory' && game?.itemGrowth.ring ? '储物戒' : dialog === 'sect' && game && game.realm >= 2 ? '师门与旧事' : dialog === 'caravan' && game && game.realm >= 2 ? '药队旧路' : panelTitles[dialog] }}</h2>
+          <h2 id="modal-title" tabindex="-1">{{ dialog === 'world' && atlasMode === 'explore' ? '陆迟家书' : dialog === 'inventory' && game?.itemGrowth.ring ? '储物戒' : dialog === 'sect' && game && game.realm >= 2 ? '师门与旧事' : dialog === 'caravan' && game && game.realm ? (game.realm >= 2 ? '故人旧事' : '青嶂委托') : panelTitles[dialog] }}</h2>
           <button aria-label="关闭面板" :disabled="panelBattleFinishing || !!battleSettlement" @click="closePanel">✕</button>
         </div>
         <CharacterSheet v-if="dialog === 'character' && game"

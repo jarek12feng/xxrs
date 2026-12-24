@@ -1,3 +1,4 @@
+import { retainedArt } from "../timeline/transmission-arts";
 import { canTemper, temperBeat, temperExchange, type Crucible } from "./tempering";
 import { counterMove, forkedStorm, liveStorm, waveCut } from "./forked-storm";
 import { thunderEcho, type Imprint } from "./thunder-echo";
@@ -172,7 +173,7 @@ export function needsSwordRules(s: State) {
   const skill = ferrySkill(s);
   return skill === ferrySkills.blade || skill === ferrySkills.knife;
 }
-type FerryCarry = { heldBreath: boolean; imprint?: Imprint; edge: number; knot: boolean; borrowed: boolean; wake: boolean; escorted: boolean; answered: boolean; clean: boolean; consecutive: number; reserve?: "root" | "breath" | "sword" };
+type FerryCarry = { returnKnot: boolean; heldBreath: boolean; imprint?: Imprint; edge: number; knot: boolean; borrowed: boolean; wake: boolean; escorted: boolean; answered: boolean; clean: boolean; consecutive: number; reserve?: "root" | "breath" | "sword" };
 function start(s: State, realm: Realm, seed: number, layer: number, remaining?: number, carry?: FerryCarry) {
   const enemy = encounter(realm, seed, layer);
   const battle = startRealmBattle(s, readiness(s).hp, enemy.hp);
@@ -189,6 +190,10 @@ function start(s: State, realm: Realm, seed: number, layer: number, remaining?: 
     heldBreath: carry?.heldBreath ?? false,
     undertow: false,
     parried: false,
+    usedTransmission: false,
+    usedLink: false,
+    sealReady: false,
+    returnKnot: carry?.returnKnot ?? !!s.goldenStory?.reunion?.returnKnot,
     imprint: carry?.imprint,
     edge: carry?.edge ?? 0,
     knot: !!carry?.knot,
@@ -278,9 +283,17 @@ export function strokeMove(id: Stroke): Move {
 function drawsSword(r: Run, id: Stroke, tactic: ReturnType<typeof resolvePlan>) {
   return !r.crucible && r.reserve === "sword" && id === "strike" && !tactic;
 }
+function linkedGift(s: State, r: Run) {
+  const bond = s.goldenStory?.reunion;
+  return !r.usedLink && !r.crucible && bond?.returnKnot ? bond.given : undefined;
+}
+function lampStrike(s: State, r: Run, id: Stroke) {
+  return id === "strike" && r.previous === "discern" && r.parried && linkedGift(s,r) === "lamp" && !forkedStorm(r);
+}
 export function basicName(s: State, r: Run, move: Move) {
   if (r.reserve === "sword" && drawsSword(r, move, resolvePlan(r, undefined, move, s)))
     return moves[move] + " · 回剑截招";
+  if (lampStrike(s,r,move) && !resolvePlan(r, undefined, move, s)) return moves[move] + " · 双照破妄";
   return moves[move];
 }
 export function stroke(s: State, r: Run, id: Stroke): Run | null {
@@ -297,10 +310,17 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const releases = r.heldBreath && art === "qiWave";
   const cut = releases && waveCut(r);
   const temper = temperExchange(r,move,!!art);
-  const hit = temper?.hit ?? tactic?.answer ?? (returnSword || cut || move === expected);
+  const lamp = !tactic && !returnSword && lampStrike(s,r,id);
+  const hit = temper?.hit ?? tactic?.answer ?? (lamp || returnSword || cut || move === expected);
+  const seal = r.sealReady && !!art && hit && linkedGift(s,r) === "seal";
   const thunder = thunderEcho(s, r.imprint, art, !opener && hit ? move : undefined);
-  const brace = s.resonance?.choice==="brace" && r.battle.turn===0;
-  const cutThrough = s.resonance?.choice==="cut" && r.battle.turn===1 && r.parried && hit;
+  const taught = r.usedTransmission ? undefined : retainedArt(s);
+  const gift = taught?.applies({
+    turn: r.battle.turn, previous: r.previous, previousArt: !!r.art,
+    previousBasic: !!r.battle.turn && !r.art && !r.opener,
+    move, hit, parried: r.parried, art: !!art, basic: !art && !opener,
+    wounded: r.battle.hp < r.battle.maxHp!,
+  }) ? taught : undefined;
   const tide = r.undertow && r.parried && hit ? 10 : 0;
   const skill = !r.answered && hit && move === expected ? ferrySkill(s) : undefined;
   const echo = skill?.move === move ? skill : undefined;
@@ -309,7 +329,9 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const spendWake = r.wake && !hit && !spendKnot && !r.tideWard && r.reserve !== "root";
   const fork = forkedStorm(r);
   const spentStone = !!fork && !hit && r.stoneWard && !spendWake && !spendKnot && r.reserve !== "root";
-  const protectedMiss = (spentStone || r.tideWard || r.reserve === "root" || spendWake || spendKnot) && !hit;
+  const covered = spentStone || r.tideWard || r.reserve === "root" || spendWake || spendKnot;
+  const spendReturn = r.returnKnot && !hit && !covered && !temper;
+  const protectedMiss = spendReturn || (covered && !hit);
   const struck = !!fork && !hit && !protectedMiss;
   const releaseBreath = art === "qiWave" && usesReserve(s, r);
   let reserve = r.reserve;
@@ -327,6 +349,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const borrowing = !!art && ctx.borrowed === art;
   const tiedRoot = borrowing && art === "springBind" && move === expected;
   const cost = temper ? Math.ceil(r.battle.maxHp! * temper.cost / 100) : 0;
+  let mended = 0;
   const result = executeBattleAction(r.battle, r.herbs, { turnLimit: r.limit, resolution: "journey" }, () => {
     const quote = tacticalPreview(
       { ...s, herbs: r.herbs },
@@ -335,13 +358,13 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
         battle: r.battle,
         move,
         effect: r.previous,
-        encounter: { attack: r.enemy.attack, hp: r.enemy.hp, pattern: [expected], responses: temper ? (hit ? [move] : []) : tactic || returnSword || cut ? [hit ? move : "strike"] : undefined },
+        encounter: { attack: r.enemy.attack, hp: r.enemy.hp, pattern: [expected], responses: temper ? (hit ? [move] : []) : tactic || returnSword || lamp || cut ? [hit ? move : "strike"] : undefined },
         art: art ? { id: art, context: ctx } : undefined,
         adjustments: [
           {
             phase: "exchange",
-            damage: (cutThrough?20:0) + (hit ? 6 + stage * 2 + tide : struck ? -40 : -12) + (tactic?.damage ?? 0) + (echo?.damage ?? 0) + (returnSword && move === expected ? returnCut : 0) + carryCut + (thunder?.damage ?? 0) + (focused ? 18 : 0),
-            incoming: (brace?-12:0) + (hit ? -[0, 4, 8, 14][s.realm] - stage - tide : struck ? 46 : 7 - (protectedMiss ? 23 : 0)) + (tactic?.incoming ?? 0) + (thunder?.incoming ?? 0),
+            damage: (lamp ? 12 : seal ? 24 : 0) + (gift?.damage ?? 0) + (hit ? 6 + stage * 2 + tide : struck ? -40 : -12) + (tactic?.damage ?? 0) + (echo?.damage ?? 0) + (returnSword && move === expected ? returnCut : 0) + carryCut + (thunder?.damage ?? 0) + (focused ? 18 : 0),
+            incoming: (seal ? -12 : 0) - (gift?.ward ?? 0) + (hit ? -[0, 4, 8, 14][s.realm] - stage - tide : struck ? 46 : 7 - (protectedMiss ? 23 : 0)) + (tactic?.incoming ?? 0) + (thunder?.incoming ?? 0),
             note: "",
           },
         ],
@@ -356,17 +379,25 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
       if (!hit || cost >= r.battle.hp) quote.damage = Math.min(quote.damage,r.battle.enemy-1);
       quote.incoming += cost;
     }
+    // Mend only an existing wound. Never undo a lethal exchange or refund a sacrifice.
+    if (quote && gift?.heal && quote.incoming < r.battle.hp && quote.damage < r.battle.enemy) {
+      const missing = r.battle.maxHp! - r.battle.hp - quote.healing;
+      mended = Math.min(gift.heal * (r.battle.combatScale ?? 1), Math.max(0, missing));
+      quote.healing += mended;
+    }
     return quote;
   });
   if (!result) return null;
-  const miss = struck ? "误接虚雷" : spentStone ? "失手 · 石衣挡雷" : !protectedMiss ? "未破来招" : spendWake ? "失手 · 轻舟卸力" : r.tideWard ? "失手 · 潮衣碎裂" : "失手 · 护根卸力";
+  const applied = gift && (!gift.heal || mended > 0) && (gift.damage || result.outcome !== "win");
+  const miss = spendReturn ? "归潮结 · 婉宁卸力" : struck ? "误接虚雷" : spentStone ? "失手 · 石衣挡雷" : !protectedMiss ? "未破来招" : spendWake ? "失手 · 轻舟卸力" : r.tideWard ? "失手 · 潮衣碎裂" : "失手 · 护根卸力";
   const name = art ? choices(s, r, false).find((a) => a.id === art)!.name : moves[move];
   const high = s.treasures.ascendant?.active;
   const line = [
     opener ? "" : name,
     temper ? (temper.reverse ? art ? "以术逆引" : "舍身逆引" : hit ? "顺势" : "逆脉反冲") + " · 已通 " + temper.opened.length + "/3" : "",
     result.exchange.note.match(/逆炼·[^，。 ]+/)?.[0],
-    brace || cutThrough ? s.resonance!.person+(brace?"·护脉":"·借锋") : "",
+    lamp ? "照虚灯·双照破妄" : seal ? "镇渊印·借潮反震" : "",
+    applied ? s.resonance!.person + "·" + gift.name : "",
     cut ? "一刃断双雷" : fork && hit ? "破双雷" : "",
     bank ? "守中留息" : focused ? "留息穿影" : releases && !cut ? "用去留息" : "",
     thunder?.effect,
@@ -393,6 +424,10 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     imprint: thunder?.next,
     previous: move,
     parried: hit,
+    usedLink: r.usedLink || lamp || seal,
+    sealReady: !seal && (r.sealReady || (linkedGift(s,r) === "seal" && hit && move === "guard")),
+    usedTransmission: r.usedTransmission || !!applied,
+    returnKnot: r.returnKnot && !spendReturn,
     knot: (r.knot && !spendKnot) || tiedRoot,
     borrowed: r.borrowed || borrowing,
     wake: (r.wake && !spendWake) || (r.plan === "guard" && move === "guard"),

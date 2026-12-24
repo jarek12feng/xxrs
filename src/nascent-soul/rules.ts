@@ -142,7 +142,7 @@ export function nascentQuote(s: State, a: NascentAction) {
       herbs,
       settlement: { cost: {}, reward: {} },
     };
-  if (s.pending && isCrossingAction(a.kind)) error = "先处理眼前的约定，再回来护舟。";
+  if (s.pending && isCrossingAction(a.kind)) error = "先处理眼前的约定，再回来定界。";
   else if (occupied(s)) error = "先结束眼前之事、旅行或其他险境；离照行程请先回古渡";
   if (s.outerSea.location !== "ferry" || s.conclave.location !== "away")
     error ||= "先回外海古渡，在已开静室安排此事";
@@ -515,12 +515,12 @@ export function nascentGoal(s: State) {
   if (n.attempt) return nascentStepPreview(s, "")!.hint;
   if (Number(s.realm) === 3)
     return n.ability === "done"
-      ? "测绘队已沿你护住的潮路渡过险段，彼岸的路标亮了起来。"
+      ? "界锚已定，两岸贯通。测杆之上浮起一道天光。"
       : !n.emerged
         ? "稳固境界，出关报平安。"
         : n.celebration === "none"
           ? "自行决定庆贺规模与是否承担新职责。"
-          : n.ability !== "none" ? crossingView(s).hint : "前往古渡潮隙，以新能力护持测绘队渡过潮隙乱流。";
+          : n.ability !== "none" ? crossingView(s).hint : "古渡潮隙吞没了彼岸。探明主潮，以元婴神识重定两岸。";
   if (!n.trialWon)
     return "当前目标是通过试丹禁室，融汇金丹所学。入室需离照取药成果与修行899。";
   if (Number(s.conclave.stage) < 3) return "禁室已通，融汇丹元抵达金丹圆满。";
@@ -570,7 +570,7 @@ export function runNascent(
     }
     record(
       isCrossingAction(a.kind) && s.status === "alive"
-        ? `护渡暂歇，已过${elapsed.elapsed}月。${crossingView(s).boat}，还未设下彼岸路标。料理眼前之事后，可回原处引舟。`
+        ? `定界暂歇，已过${elapsed.elapsed}月。${crossingView(s).boat}，还未贯通两岸。料理眼前之事后，可回原处续阵。`
         : s.status === "alive"
           ? `已过${elapsed.elapsed}月。事情还没办完，钱物都没动。先处理眼前的事，再回来继续。`
           : "此事未竟，钱物尚未动用。",
@@ -887,7 +887,7 @@ export function runNascent(
         const rite = a.choice === "formal" ? "你安排正式观礼。" : "你备下清茶，行了简礼。";
         const attendance = n.guests.length ? `到场：${n.guests.join("、")}。` : "";
         const news = n.ability === "none" ? "席散后，古渡送来潮隙复起的消息，测绘队盼你前去看看。"
-          : n.ability === "done" ? "席间谈起古渡，那支测绘队已平安靠岸。" : "席散后，舟队仍在原先的泊处等你。";
+          : n.ability === "done" ? "席间谈起古渡，界锚仍定在真岸。" : "席散后，界锚还在原处。";
         record(rite + attendance + office + news + seals);
       }
       break;
@@ -895,7 +895,7 @@ export function runNascent(
     case "survey":
       n.ability = "surveyed";
       record(
-        "你以元婴神识探入潮隙：主潮横截航道，彼岸回流冲击落脚处，中段却有可安全停舟的回水湾。测绘队在此岸装好测杆，等你决定如何护送；旧日金丹只能独自择隙通过。",
+        "你以元婴神识探入潮隙。主潮下竟叠着百十道岸影，回水湾里只有一道。你将界锚从阵舟上拔起，侧岸的回流立刻倒卷而来。",
       );
       break;
     case "shelter":

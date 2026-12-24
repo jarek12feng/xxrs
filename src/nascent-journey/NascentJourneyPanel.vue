@@ -342,7 +342,7 @@ const landmarks = computed(() => {
       }
       if (p.id === "works-road" && road) return {...p, label:road.label, actions:road.moves};
       if (p.id === "su-helm" && j.value.ending.legacy.chart && j.value.ending.legacy.pilot === "none" && atSuWater(props.game)) {
-        const speech = "这趟我来掌舵。缆一松，你看好起航那盏灯。";
+        const speech = "这回我试着让神识穿过水门。那头的归标，你替我看一眼。";
         if (j.value.fullWorks.phase >= 3) return withJourneyActor({ ...p, speech }, "苏婉宁", suAttire.tide, 58, 90);
         return { ...p, speech, label: "苏婉宁 · 测舟", speaker: "苏婉宁", kind: "person" as const, hitArea: { x: 58, y: 76.5, width: 9, height: 27 } };
       }
@@ -428,9 +428,9 @@ const landmarks = computed(() => {
         const record = { ...p, reading, label: "归程图", x: 59, y: 82, foot: { x: 65, y: 91 } };
         if (!atSuWater(props.game) || j.value.voyage.domain || j.value.fullWorks.phase >= 3) return { ...record, landmark: true };
         const speech = pact === "none" && chart?.handoff === "ready"
-          ? "头一回交班，钟一响我差点又去拿篙。想起这一班归他，才又坐下。"
+          ? "钟一响我差点又去掐诀。手才抬起来，水门已经合上了。"
           : pact === "none" && chart?.handoff === "missed"
-            ? "上一班我替他接回了船。舷板补好以后，再让他试一趟。"
+            ? "刚才那道逆潮我封住了。下月水门重开，让他再试一回。"
             : "来，替我按住图角。我给你指指回汊里最窄的一段。";
         return { ...record, speech, label: "苏婉宁 · 归程图", speaker: "苏婉宁", kind: "person" as const, hitArea: { x: 58, y: 67.5, width: 9, height: 27 } };
       }
@@ -438,9 +438,9 @@ const landmarks = computed(() => {
     if (p.id === "su-watch") {
       const handoff = j.value.ending.legacy.chart?.handoff;
       const reading = suWatchReading(props.game);
-      if (handoff === "ready") return { ...p, reading, label: "药船轮值簿", x: 73, y: 85, foot: { x: 66, y: 92 }, labelOnly: true, landmark: true };
-      const speech = handoff === "missed" ? "船一响，我手都僵了。等把舷板补好，下回也让我自己看看船尾。"
-        : "苏师傅说这班让我自己接。前辈，您在岸上替我看着点儿，好么？";
+      if (handoff === "ready") return { ...p, reading, label: "水门阵图", x: 73, y: 85, foot: { x: 66, y: 92 }, labelOnly: true, landmark: true };
+      const speech = handoff === "missed" ? "钟一响，我手都僵了。下回得看清阵眼再落诀。"
+        : "师父让我自己合阵。前辈，哪一声钟响时落诀才好？";
       return withJourneyActor({ ...p, speech, ...(reading ? { reading } : {}) },
         "掌舟学徒", "/art/nascent-journey/stay-apprentice-wait.webp", 42, 83);
     }

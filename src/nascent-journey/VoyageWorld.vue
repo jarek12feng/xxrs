@@ -39,7 +39,7 @@ const boatPhase = computed(() => far.value
       <img src="/art/nascent-journey/empty-skiff.webp" alt=""><i></i><b v-if="t.pair === 'forgeRoot' && !t.fused" class="forge-blank" aria-label="舟侧缆绳吊着一枚器胎"></b>
     </div>
     <div v-if="afloat" class="pilot-skiff" :class="{approaching:far,grounded:legacy.chart?.grounded}" role="img"
-      :aria-label="legacy.chart?.grounded ? '测舟停在浅湾，苏婉宁已经收舵' : '苏婉宁独自掌舵，循两岸水尺寻找回汊'">
+      :aria-label="legacy.chart?.grounded ? '幻岸未散，苏婉宁收回神识' : '苏婉宁独自掌舵，循两岸水尺寻找回汊'">
       <img class="pilot-hull" src="/art/nascent-journey/empty-skiff.webp" alt="">
       <SuChartFigure pose="close" label="苏婉宁立在舟尾" class="aboard"/>
     </div>

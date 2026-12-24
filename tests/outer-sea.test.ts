@@ -373,7 +373,7 @@ describe("外海开篇", () => {
       p.send({ type: "outerSea", action: { kind: "enter" } });
       win(p);
       expect(p.state.outerSea.cleared).toBe(2);
-      expect(outerSeaDialogue(p.state.outerSea, "gu")[0]).toContain(pact === "share" ? "旧堤补齐" : "药船还是往旧桩上系");
+      expect(outerSeaDialogue(p.state.outerSea, "gu")[0]).toContain(pact === "share" ? "旧堤补齐" : "阵眼还在旧桩下");
       expect(outerSeaDialogue(p.state.outerSea, "ye")[0]).toContain(pact === "share" ? "两宗往来册" : "我叫他当面问你");
       expect(p.state.outerSea.seal && p.state.outerSea.manual).toBe(true);
       expect(validState(p.state)).toBe(true);

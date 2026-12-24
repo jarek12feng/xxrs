@@ -193,7 +193,7 @@ describe("金丹圆满和凝婴真实领域命令", () => {
         s = act(s, { kind });
       s = act(s, {kind:"crossing",move:"shore"});
       s = act(s, {kind:"cross"});
-      expect(nascentGoal(s)).toContain("路标");
+      expect(nascentGoal(s)).toContain("两岸");
       expect(nascentInteractions(s).some(r => r.action.kind === "celebrate" && r.action.choice === "formal")).toBe(true);
       expect(runNascent(s, { kind: "cross" }, "again", tick)).toBe(s);
     },

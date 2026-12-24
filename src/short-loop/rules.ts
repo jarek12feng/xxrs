@@ -7,6 +7,7 @@ import {
 } from "../economy";
 import { activityInterruption } from "../scene-activity";
 import {
+  acceptsMarketJobs,
   loopDef,
   loopStepOptions,
   loopPlaces,
@@ -55,6 +56,7 @@ export function shortLoopQuote(s: State, action: ShortLoopAction): ShortLoopQuot
   if (action.startsWith("accept:")) {
     const def = loopDef(action.slice(7));
     if (!def) return { ...out, error: out.error || "没有这桩活计" };
+    if (!acceptsMarketJobs(s)) out.error ||= "坊市杂务已交给炼气弟子";
     out.def = def;
     out.months = def.acceptMonths;
     out.cost = { ...(def.acceptCost ?? {}) };

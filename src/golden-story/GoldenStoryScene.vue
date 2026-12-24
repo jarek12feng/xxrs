@@ -66,9 +66,9 @@ const stageGoal = computed(() => {
       ? "出门的来路已经记下。窗下还留着当初问路的凭据。"
       : "引荐已备。出门到云壁前，试试新成的丹元。";
   }
-  if (tideHandoff.value) return "药船已按复测的水势靠岸。回古渡找顾沧遥和叶问苓商议是否公开潮图。";
-  if (firstAtDike.value) return "一人在替药船牵缆，一人在用旧图比对水痕。";
-  if (tide.value) return "核实潮堤的水势，留下可供药船通行的实测记录。";
+  if (tideHandoff.value) return "潮隙下的灵脉已经显形。回古渡找顾沧遥和叶问苓商议是否公开潮图。";
+  if (firstAtDike.value) return "一人在以丹元镇住阵石，一人在用旧图比对水痕。";
+  if (tide.value) return "查清灵脉为何逆流，找出潮隙的入口。";
   return "";
 });
 const teachingPoint = computed(() => {
@@ -81,10 +81,10 @@ const teachingPoint = computed(() => {
 const dikeWorkers = computed(() => [
   { id:"gu", label:firstAtDike.value ? "修堤者" : "顾沧遥", kind:"person" as const, actor:"/art/conclave/gu-cangyao-v1.webp", x:52, y:66, foot:{x:52,y:82},
     speechTurns: firstAtDike.value ? outerSeaDialogue(props.game.outerSea, "gu") : undefined,
-    speech: tideHandoff.value ? "最后那条药船也靠稳了。我还怕船老大又要骂我。你听，他这回只喊了收绳。" : g.value.observations.includes("flow") ? "回流的深浅有数了。等潮再涨一回，看这道水线还靠不靠得住。" : "系船的桩还在颤。你到阵石背水那面，帮我看一眼水往哪里回。" },
+    speech: tideHandoff.value ? "你松手试试。阵石下还在响，灵脉已经接上了。" : g.value.observations.includes("flow") ? "回流的深浅有数了。等潮再涨一回，看这道水线还靠不靠得住。" : "系船的桩还在颤。你到阵石背水那面，帮我看一眼水往哪里回。" },
   { id:"ye", label:firstAtDike.value ? "观潮阵修" : "叶问苓", kind:"person" as const, actor:"/art/conclave/ye-wenling-v1.webp", x:38, y:66, foot:{x:38,y:82},
     speechTurns: firstAtDike.value ? outerSeaDialogue(props.game.outerSea, "ye") : undefined,
-    speech: tideHandoff.value ? "我把刚才靠船的位置画下来了。喘匀了再走，我等你。" : g.value.observations.includes("gauge") ? "新刻的这一线我记下了。再看一回潮，要是对得上，才好往旧图上落笔。" : "看潮尺。旧痕上头还有一道湿线。待浪头退了，把今日那一线刻出来。" },
+    speech: tideHandoff.value ? "我把灵脉显形的那一刻记下来了。喘匀了再走，我等你。" : g.value.observations.includes("gauge") ? "新刻的这一线我记下了。再看一回潮，要是对得上，才好往旧图上落笔。" : "看潮尺。旧痕上头还有一道湿线。待浪头退了，把今日那一线刻出来。" },
 ]);
 const withWorker = computed(() => tideScene.value && (selected.value === "gu" || selected.value === "ye"));
 const discussingDuty = computed(() => tide.value && (selected.value === "duty" ||
@@ -279,7 +279,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
     </p>
     <p v-if="discussingDuty && !firstAtDike">
       {{ g.duty === "none"
-        ? "复测时要有人护船，也要有人校图。你来选一项，另两人会接手余下的活。"
+        ? "复测时要有人稳阵，也要有人校图。你来选一项，另两人会接手余下的活。"
         : g.duty === "ward"
           ? "你与顾沧遥照看堤线，叶问苓核对潮尺。可按分工复测，或改领另一项。"
           : "你与叶问苓校图，顾沧遥照看堤线。可按分工复测，或改领另一项。" }}
