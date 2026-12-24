@@ -2,7 +2,7 @@ import { chair,passedSeat,warden,gateKeeper,gateEcho } from "../../timeline/coun
 import { flagBearer } from "./flag";
 import type { State } from "../../world";
 import { knowsChannel, traces } from "./discoveries";
-import { northernVoices, guardVoice } from "./dialogue";
+import { northernFavor, northernVoices, guardVoice } from "./dialogue";
 import { fieldSign } from "./omens";
 import { foe, rounds, masterArt } from "./bout";
 import { prize, payment } from "./rules";
@@ -21,20 +21,24 @@ import {
 export function councilTitle(s: State) {
   const j = s.nascentJourney,
     w = j.war;
-  if (pendingHe(w) && j.location === "ferry") return "北台 · 最后一战";
+  if (pendingHe(w) && j.location === "ferry")
+    return northernFavor(s) ? "北台 · 贺崇的战帖" : "北台 · 最后一战";
   if (j.location === "gate" && j.pilgrimage.monument && spoils(w).length)
     return "天门石台 · 三宗争渡";
   const k = frontAt(j.location);
   return k ? "三宗争渡 · " + fronts[k].name : "三宗争渡 · 归舟议席";
 }
-export const warLabel = (s: State, k: WarMove) =>
-  k === "recoverSite"
+export function warLabel(s: State, k: WarMove) {
+  if (k === "challengeHe" && northernFavor(s)) return "接下贺兄的生死帖";
+  if (k === "banishHe" && northernFavor(s)) return "让出头筹，送贺兄渡海";
+  return k === "recoverSite"
     ? traces[frontAt(s.nascentJourney.location)!].action
     : k === "house" && s.journey.branch === "none"
       ? "受听松山太上长老印"
       : k === "banishHe"
         ? "让出头筹，永不相见"
         : warMoves[k];
+}
 
 export function cast(s: State) {
   const j = s.nascentJourney,
@@ -183,7 +187,9 @@ export function terms(s: State, k: WarMove) {
   }
   const details: Partial<Record<WarMove, string>> = {
     hearCouncil: "从今日起，五处封山期限按月计算。早前的年月不追算。",
-    banishHe: "贺崇取头筹后渡海，双方恩怨到此为止。澄渊宗立即占铸天炉。",
+    banishHe: northernFavor(s)
+      ? "收剑送行。贺崇此去不返。澄渊宗立即占铸天炉。"
+      : "贺崇取头筹后渡海，双方恩怨到此为止。澄渊宗立即占铸天炉。",
     house: "门下弟子助守，每次守势少受 9 点冲击。可调弟子接管一处敌营。",
     league:
       "敌阵初始气势减 10。首合多削 18 气势，少受 12 点冲击。夺得两处后，备至多四株灵草可请七家共开侧门。",

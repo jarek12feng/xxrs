@@ -25,6 +25,8 @@ export interface QiJourney {
   narrative: QiNarrative;
   people: QiPeople;
   preparations: PreparationProgress[];
+  /** Only a paid crossing can prepare the first trial on that road. */
+  orbitSetups?: PreparationRoute[];
   trial: PreparationRoute | null;
   trialProgress: number;
   gates: number;
@@ -105,6 +107,11 @@ export function validQiJourney(
             (k) => !Number.isInteger(p[k]) || p[k] < 0 || p[k] > 3,
           ),
       ) ||
+      (Object.hasOwn(q, "orbitSetups") && (
+        !Array.isArray(q.orbitSetups) || !q.orbitSetups.length ||
+        new Set(q.orbitSetups).size !== q.orbitSetups.length ||
+        q.orbitSetups.some(key => !preparationIds.includes(key) || q.preparations[0]![key] !== 2)
+      )) ||
       !(q.trial === null || preparationIds.includes(q.trial)) ||
       (q.trial !== null &&
         (q.node !== 1 ||

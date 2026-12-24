@@ -14,6 +14,13 @@ import {
   type WarMove,
 } from "./record";
 
+// A favour does not erase a broken pact or replace the scene with Su.
+export function northernFavor(s: State) {
+  if (s.social.gender !== "male" || married(s) || s.secretPact.aggressor !== "none") return;
+  if (s.foundationJourney.cliff?.turns?.includes("he")) return "rope";
+  if (s.secretPact.outcome === "yield") return "jade";
+}
+
 export function northernVoices(s: State) {
   const pact = s.secretPact;
   if (married(s))
@@ -56,7 +63,9 @@ export function northernGesture(s: State, choice?: WarMove) {
   if (choice === "banishHe")
     return {
       pose: "turn",
-      voice: s.secretPact.outcome === "yield"
+      voice: northernFavor(s) === "rope"
+        ? "还是这根缆。那年你拉我上崖，今日又要替我解船……松手吧，我自己来。"
+        : s.secretPact.outcome === "yield"
         ? "你都让过我一卷玉简了，怎么连船也让？……罢了，我替你把那杯酒也喝了吧。"
         : "好，我收回战帖。出了这片水，再碰上也不必打招呼了。",
     };
@@ -69,7 +78,7 @@ export function northernGesture(s: State, choice?: WarMove) {
     return {
       pose: "ready",
       voice: art === "wind"
-        ? "断碑驿那两盏纸灯，还在风里晃呢。我这只手，早就不用端着碗练了。"
+        ? "我在断碑驿练回风扣，右手托着一碗水。你瞧，这只手还抖么？"
         : art === "cord"
           ? "从前练这一手，一夜磨断三根绳。你瞧这根，连毛边都没有。"
           : s.secretPact.aggressor === "rival" ? "我看着你呢。那一剑欠了这么久，该还了。"
@@ -187,7 +196,11 @@ export function reply(s: State, choice?: WarMove): string {
       ambushHe: former(s)
         ? "婉宁，你别过来！我不撤阵，你再往前走就要伤着了！"
         : "苏道友，退到石阶外去！别再劝我交出阵盘了。",
-      banishHe: married(s)
+      banishHe: northernFavor(s) === "rope"
+        ? "贺兄，缆绳给我。今日我送你这一程。"
+        : northernFavor(s) === "jade"
+        ? "贺兄，玉简你收了，今日这杯送行酒，你总得陪我喝。"
+        : married(s)
         ? "贺崇，你拿了头筹就跟她回去吧。往后咱们不必再见了。"
         : "贺崇，今日我让你先渡。出了这片水，咱们就此别过。",
       house: "请把印泥递给我吧。门下若有人受伤，先报到我这里。",

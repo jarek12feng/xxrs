@@ -21,7 +21,7 @@ import { autoBattleContext } from "../../scene2d/combat/auto-battle";
 import { placeArt } from "../scene-points";
 import { nascentJourneyQuote } from "../rules";
 import { opponentFlip } from "../../scene2d/combat/facing";
-import { reply, battleLine, northernGesture } from "./dialogue";
+import { northernFavor, reply, battleLine, northernGesture } from "./dialogue";
 import { cast, councilTitle, terms, warLabel } from "./story";
 import { warChoices } from "./rules";
 import { foe, moves, rounds, warRound, warTell, warPosition, warArtContext } from "./bout";
@@ -290,7 +290,7 @@ function ownership(k: Front) {
   >
     <header>
       <strong>{{
-        receipt && w?.feud && !w.side ? "北台 · 恩怨已了" : councilTitle(game)
+        receipt && w?.feud && !w.side ? (northernFavor(game) ? "北台 · 曲终人散" : "北台 · 恩怨已了") : councilTitle(game)
       }}</strong
       ><button
         v-if="w?.opened && !receipt"
@@ -400,7 +400,7 @@ function ownership(k: Front) {
       <template v-else>
         <b>{{
           pendingHe(w)
-            ? "旧债 · 最后一帖"
+            ? (northernFavor(game) ? "旧交 · 一纸生死帖" : "旧债 · 最后一帖")
             : slot === "gate" &&
                 j.pilgrimage.monument &&
                 w &&

@@ -1,3 +1,4 @@
+import { pendingSuNews } from "../golden-story/companion";
 import type { State } from '../world';
 import type { Letter } from './state';
 import { commitments, lastDepartureMonth, messageThreads, type Commitment } from './view';
@@ -74,6 +75,7 @@ export function returnCorrespondence(before: State, after: State, arrived = deli
 export function needsAttention(s: State, l: Letter) {
   if (l.response !== 'none' || l.expires !== null && l.expires <= s.month) return false;
   if (l.expires !== null) return l.followed || l.kind === 'request' || l.kind === 'invitation';
+  if (l.id === 'companion:4') return pendingSuNews(s);
   if (l.id === 'pact:invitation') return s.realm === 1 && s.secretPact.stage === 'none';
   if (l.id === 'rescue:request') return s.realm === 1 && s.foundationJourney.rescue < 4;
   if (l.id === 'reunion:invitation') return s.realm === 2 && s.goldenStory.reunion.stage === 'none';

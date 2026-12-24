@@ -1,14 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { State } from "../world";
-import { homeMemory } from "../proof-chronicle/home-years";
+import { keepsake } from "./keepsakes";
 import { acquaintances } from "./people";
 
 const props = defineProps<{ game: State; recent?: string[] }>();
-const homeTrace = computed(() => {
-  const entry = props.game.proofChronicle?.entries.find(e => e.fact === "returnHome" || e.fact === "leaveHome");
-  return (entry && homeMemory(props.game, entry)?.detail) || "药囊里层，青线绕开了那个绣歪的「禾」字。";
-});
 const open = ref(false);
 const selection = ref("");
 const people = computed(() => (open.value ? acquaintances(props.game) : []));
@@ -18,6 +14,7 @@ const current = computed(
     props.recent?.map(name => people.value.find(row => row.name === name)).find(Boolean) ??
     people.value[0],
 );
+const object = computed(() => current.value && keepsake(props.game, current.value.name));
 </script>
 
 <template>
@@ -46,8 +43,12 @@ const current = computed(
       </div>
       <article v-if="current" aria-live="polite">
         <strong>{{ current.name }} · {{ current.status }}</strong>
-        <p v-if="!recent?.includes(current.name) || current.name !== '阿禾'">{{ current.trace }}</p>
-        <p v-else>{{ homeTrace }}</p>
+        <p v-if="current.name !== '阿禾' || !recent?.includes(current.name)">{{ current.trace }}</p>
+        <p v-else-if="!object">药囊里层，青线绕开了那个绣歪的「禾」字。</p>
+        <details v-if="object" :key="current.name" class="keepsake">
+          <summary>{{ object.label }}</summary>
+          <p><img :src="'/art/items/' + object.image + '.webp'" alt="" />{{ object.text }}</p>
+        </details>
         <section v-if="current.cultivation" class="records">
           <b>修行录 · {{current.cultivation.label}}</b>
           <p v-for="line in current.cultivation.history" :key="line">{{line}}</p>
@@ -58,6 +59,9 @@ const current = computed(
   </details>
 </template>
 <style scoped>
+.keepsake img { width: 54px; height: 54px; object-fit: contain; }
+.keepsake p { display:flex; align-items:center; gap:12px; }
+
 .records {margin-top:.7em;border-top:1px solid #b49d605e;padding-top:.65em;line-height:1.65}
 .records b {color:#fad899}
 .records p {margin:.25em 0}

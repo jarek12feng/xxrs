@@ -86,3 +86,32 @@ it("归元息勘路只提示当前可用的听隙法，备药和勘路分开结�
   s.growth.training.breath = 0;
   expect(prepare().qiJourney.last).not.toContain("归元息");
 });
+
+it("过涧用过的草根留到护药首合，撤退重试仍在，老档不凭空补招", () => {
+  let s = firstOrbit();
+  s = dispatch(s,{type:"supplies",id:"pack"});
+  for (const action of ["person:scout","prep:medicine:prepare"] as const)
+    s = dispatch(s,{type:"qiJourney", action, id:action});
+  const free = dispatch(s,{type:"qiJourney", action:"prep:medicine:origin",id:"free"});
+  const paid = dispatch(s,{type:"qiJourney", action:"prep:medicine:orbit",id:"paid"});
+  expect(free.qiJourney.orbitSetups).toBeUndefined();
+  expect(paid.qiJourney.orbitSetups).toEqual(["medicine"]);
+  expect(() => migrateSave({...paid,version:138})).toThrow();
+  const old = migrateSave({...free,version:138});
+  expect(old.qiJourney.orbitSetups).toBeUndefined();
+  for (const orbitSetups of [["medicine","medicine"],["sect"], [], null])
+    expect(validState({...paid,qiJourney:{...paid.qiJourney,orbitSetups}})).toBe(false);
+  const enter = (state:State,id:string)=>dispatch(state,{type:"qiJourney",action:"prep:medicine:trial",id});
+  const started = enter(migrateSave(JSON.parse(JSON.stringify(paid))),"trial");
+  expect(started.qiJourney.trialProgress).toBe(1);
+  const left = dispatch(started,{type:"qiJourney",action:"withdraw",id:"back"});
+  const again = enter(left,"again");
+  expect(again.qiJourney.trialProgress).toBe(1);
+  const see = (x:State)=>dispatch(x,{type:"qiJourney",action:"discern",id:"read"});
+  const protectedTurn=see(again), normal=see(enter(old,"trial"));
+  expect(protectedTurn.qiJourney.duel!.hp).toBeGreaterThan(normal.qiJourney.duel!.hp);
+  const won=dispatch(protectedTurn,{type:"qiJourney",action:"guard",id:"guard"});
+  expect(won.qiJourney.preparations[0]!.medicine).toBe(3);
+  expect(won.qiJourney.orbitSetups).toBeUndefined();
+  expect(validState(won)).toBe(true);
+});

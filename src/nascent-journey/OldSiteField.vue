@@ -55,6 +55,7 @@ const echoHint=computed(()=>{
   return "";
 });
 const lessonReady=computed(()=>lesson.value?.ready && lesson.value.site===props.site && read.value?.proved);
+const teaching = computed(() => lessonReady.value && props.site !== "ruler");
 const receipt=ref(oldSiteTrialReceipt(j.value, props.site, props.game) ||
   (lessonReady.value ? data.value.proved : ""));
 const trialReceipt = computed(() => oldSiteTrialReceipt(j.value, props.site, props.game));
@@ -67,6 +68,7 @@ const canSend = computed(() => j.value.voyage.returned && j.value.growth.cultiva
 const bank = computed(() => j.value.oldSites?.bank);
 const trialLabel = computed(() => {
   if (pupil.value) return pupil.value.sign;
+  if (teaching.value) return props.site === "lamp" ? "桩前传剑" : props.site === "pear" ? "梨下传艺" : "泉边传息";
   if (beyond.value) return j.value.oldSites?.lessons?.last ? "钟声散处" : read.value?.proved ? "静观余音" : "合拢分念";
   if (shedLeft.value) return "当日借影处";
   if (j.value.confluence && j.value.growth.cultivation >= 1200) {
@@ -88,6 +90,9 @@ const reading=computed(()=>{
  const r=read.value,d=data.value;
  if((selection.value==="insight" || selection.value==="old-trial") && insight.value)return insight.value.trouble;
  if(selection.value==="night-watch"){
+   if(teaching.value) return j.value.oldSites?.ward
+     ? "弟子把副索挂回灯钩。「背人过桩，师弟们都会了。前辈，您能在桩上留半道剑痕，让我们自己接下去么？」"
+     : "弟子用木剑在歪桩上比画。「前辈，这一剑到灯下，余下半道让我自己走，成么？」";
    if(bank.value==="both") return j.value.oldSites?.ward
      ? "弟子把一根湿绳摊在桩头。「岸工捎回来的。您看这块磨白的，担架从这儿过，灯还亮着。」"
      : "弟子背着同门，侧身让过灯钩。「前辈，旧闸上您一步就护住了人和灯。我走到这儿，怎么还得换一回脚？」";
@@ -149,11 +154,12 @@ function perform(a:NascentJourneyAction["kind"]){
   </template>
   <template #foreground>
    <aside v-if="!selection&&receipt" class="field-note" role="status">{{receipt}}
-     <button v-if="lessonReady && lesson" class="try-lesson" @click="select(insight?'insight':'old-trial')">{{insight?'凝神看'+insight.prop:'静观 · '+(site==='ruler'?'天门倒影':lesson.form && lessons[lesson.form].name)}}</button>
+     <button v-if="lessonReady && lesson" class="try-lesson" @click="select(insight?'insight':'old-trial')">{{teaching ? trialLabel : insight ? '凝神看'+insight.prop : '静观 · 天门倒影'}}</button>
    </aside>
   </template>
   <p v-if="selection==='night-watch' && rows.some(row=>row.kind==='teachLampWatch' && !row.error)">合练一月，岸工照图架副索。到时你可先抢救伤员。</p>
   <p v-if="selection!=='old-trial' || (site==='snow' && j.oldSites?.bird) || read?.proved || (!read?.inspect && !read?.measure && !trialReceipt)">{{reading}}</p>
+  <button v-if="teaching && ['night-watch','old-object','old-reference'].includes(selection)" class="try-lesson" @click="select('old-trial')">{{trialLabel}}</button>
   <template v-if="selection==='old-trial' && !read?.proved">
     <p v-if="trialReceipt" class="trial-response" role="status">{{trialReceipt}}</p>
     <p v-if="read?.inspect">{{data.inspection[read.side]}}</p>

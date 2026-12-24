@@ -243,7 +243,7 @@ function closePortrait(event: KeyboardEvent) {
 .event-dialogue.conversation-dock {
   display: flex;
   flex-direction: column;
-  --bubble-content-height: 13dvh;
+  --bubble-content-height: clamp(116px, 16dvh, 200px);
   --speaker-x: 30%;
 }
 .event-dialogue > .event-speech { flex: none; }

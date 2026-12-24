@@ -2,11 +2,12 @@ import { moves, type BattleOutcome, type CombatArt, type Move, type TurnExchange
 
 export type ResolvedExchange = TurnExchange & {
   battle?: { hp: number };
-  exchange?: { correct?: boolean } & Partial<TurnExchange>;
+  exchange?: { correct?: boolean; sourceArt?: string; imprintName?: string } & Partial<TurnExchange>;
   outcome?: BattleOutcome;
 };
 
 interface Reading extends TurnExchange {
+  source?: string;
   remaining?: number;
   answered?: boolean;
   outcome?: BattleOutcome;
@@ -19,7 +20,8 @@ export interface ReviewedTurn extends Reading {
 
 function read(round: ResolvedExchange): Reading {
   const { damage, incoming, healing, herbs } = round;
-  return { damage, incoming, healing, herbs, remaining: round.battle?.hp,
+  const source = [round.exchange?.sourceArt, round.exchange?.imprintName].filter(Boolean).join("、");
+  return { damage, incoming, healing, herbs, ...(source ? { source } : {}), remaining: round.battle?.hp,
     answered: round.exchange?.correct, outcome: round.outcome };
 }
 

@@ -1,7 +1,7 @@
 import { pupilAt } from "../src/nascent-journey/pupils";
 import { retreatNews } from "../src/timeline/retreat-years";
 import { acquaintances } from "../src/timeline/people";
-import { tideSource } from "../src/nascent-journey/tide-inheritance";
+import { tideHint, tideSource } from "../src/nascent-journey/tide-inheritance";
 import { draw } from "../src/combat";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
@@ -36,6 +36,7 @@ import {
   stroke,
   tell,
 } from "../src/retreat-rift/encounter";
+import { lastExchange } from "../src/retreat-rift/review";
 import { resume, spoils } from "../src/retreat-rift/rules";
 import { readSpring, readBreath } from "./read-thunder-routes";
 
@@ -219,6 +220,7 @@ for (const { form, start, tape, a, b, trip, gain } of routes)
       expect(level(send(cap, journey("applyLesson")))).toBe(2399);
       s = send(result, journey("returnHome"));
       const skill = ferrySkill(s)!;
+      if (form === "blade") checkSwordDomain(s);
       // A full two-layer victory may never roll the school's signature tell.
       // Observe actual seeded battles, including the transition between layers.
       let observed = false;
@@ -299,6 +301,90 @@ for (const { form, start, tape, a, b, trip, gain } of routes)
     },
     30000,
   );
+
+function checkSwordDomain(home: State) {
+  const act = (s: State, step: Step | "leave") => send(s, {
+    type: "rift", action: { step, index: resume(s)!.active?.path.length ?? 0 },
+  });
+  // A direct guard followed by a false image. Reload with the sword stored.
+  const base = { ...home, seed: 23 };
+  delete base.rift;
+  expect(tell(resume(base)!.run)).toBe("guard");
+  const armed = act(base, "guard");
+  expect(armed.rift).toMatchObject({ rules: 4 });
+  expect(() => migrateSave({ ...armed, version: 138 })).toThrow();
+  const older = migrateSave({ ...armed, version: 138, rift: { ...armed.rift, rules: 3 } });
+  expect(resume(older)!.run.reserve).toBe("sword");
+  const saved = JSON.parse(JSON.stringify(armed));
+  const loaded = migrateSave(saved);
+  const held = resume(loaded)!.run;
+  expect(held.reserve).toBe("sword");
+  expect(tell(held)).toBe("discern");
+  const cut = act(loaded, "strike");
+  const after = resume(cut)!.run;
+  expect(after).toMatchObject({ parried: true, reserve: undefined, clean: false, consecutive: 0 });
+  expect(after.line).toContain("截断来招");
+  expect(cut.seed).toBe(armed.seed);
+  const review = lastExchange(cut)!;
+  expect(review.options.find(o => o.id === "strike")?.name).toContain("回剑");
+  expect(review.compare("strike")?.line).toBe(after.line);
+  expect(review.compare("discern")?.line).not.toContain("回剑");
+  expect(resume(loaded)!.run).toEqual(held);
+  expect(resume(act(loaded, "leave"))!.run.reserve).toBeUndefined();
+
+  // The disambiguating marker must never enter pre-v138 saves. Preserve the
+  // original first-strike effect throughout a migrated, unfinished encounter.
+  expect(() => migrateSave({ ...saved, version: 137 })).toThrow();
+  const legacy = migrateSave({ ...saved, version: 137, rift: { ...saved.rift, rules: 2 } });
+  expect(resume(legacy)!.run.reserve).toBeUndefined();
+  expect(ferrySkill(legacy)?.move).toBe("strike");
+  const missed = act(legacy, "strike");
+  expect(missed.rift).toMatchObject({ rules: 2 });
+  expect(resume(missed)!.run.parried).toBe(false);
+  expect(ferrySkill(act(legacy, "leave"))?.move).toBe("guard");
+
+  const open = replay(home, 3, draw(9).seed, [], home.herbs)!;
+  const guard = stroke(home, open, "guard")!;
+  expect(tell(guard)).toBe("strike");
+  expect(stroke(home, guard, "strike")!.line).toContain("乘隙加锋");
+  expect(stroke(home, guard, "swordRush")!.reserve).toBe("sword");
+  const next = replay(home, 3, draw(9).seed, ["guard", "swordRush", "deeper"], home.herbs)!;
+  expect(next.reserve).toBe("sword");
+  const whet = stroke(home, next, "whet")!;
+  expect(stroke(home, whet, "strike")!.reserve).toBe("sword");
+  const used = stroke(home, next, "strike")!;
+  expect(stroke(home, used, "guard")!.reserve).toBeUndefined();
+}
+
+function checkTideCut(home: State) {
+  const base = { ...home, seed: 9 };
+  delete base.rift;
+  const attack = (s: State, step: Step) => send(s, {
+    type: "rift", action: { step, index: resume(s)!.active?.path.length ?? 0 },
+  });
+  const guard = attack(base, "guard");
+  expect(resume(guard)!.run.reserve).toBeUndefined();
+  const kill = attack(guard, "swordRush");
+  expect(resume(kill)!.run).toMatchObject({ outcome: "win", edge: 12 });
+  const next = migrateSave(JSON.parse(JSON.stringify(attack(kill, "deeper"))));
+  const r = resume(next)!.run;
+  const move = tell(r);
+  const direct = attack(next, move);
+  const hit = resume(direct)!.run;
+  expect(hit.edge).toBe(0);
+  expect(hit.line).toContain("截潮余锋");
+  const old = migrateSave({ ...next, version: 137, rift: { ...next.rift, rules: 2 } });
+  expect(resume(old)!.run.edge).toBe(0);
+  expect(ferrySkill(old)?.hint).not.toContain("余锋");
+  expect(hit.exchange!.damage - resume(attack(old, move))!.run.exchange!.damage).toBe(12000);
+  for (const id of ["whet", "swordRush", move === "guard" ? "discern" : "guard"] as const) {
+    const miss = stroke(next, r, id)!;
+    expect(miss.edge).toBe(0);
+    expect(miss.line).toContain("余锋散去");
+  }
+  const open = replay(base, 3, draw(3).seed, [], base.herbs)!;
+  expect(stroke(base, open, "strike")).toMatchObject({ answered: true, edge: 0 });
+}
 
 function checkTeaching(at: State) {
   expect(pupilAt(at)?.years).toBe(0);
@@ -394,6 +480,7 @@ function checkInheritance(
     level(read),
   ]);
   expect(solved.nascentJourney.people?.tide).toBe(knife ? "knife" : "stone");
+  expect(tideHint(solved)).toContain(knife ? "灯徒十二式" : "石墩");
   const forged = structuredClone(solved);
   forged.nascentJourney.people!.tide = knife ? "stone" : "knife";
   expect(validState(forged)).toBe(false);
@@ -430,6 +517,9 @@ function checkInheritance(
     ["applyLesson", 0],
     ["listenTide", 0],
   ]);
+  const tide = lessonOptions(cap).find(row => row.kind === "listenTide")!;
+  expect(tide.detail).toContain(knife ? "破绽反击" : "守势破招");
+  expect(tide.label.includes("灯徒十二式")).toBe(knife);
   expect(farewellLead(cap)?.detail).toContain("陆家的半招");
   expect(farewellLead(cap)?.detail).toContain(pupilAt(cap)!.skill.name);
   const late = walk(cap, "listenTide");
@@ -443,6 +533,13 @@ function checkInheritance(
   expect(ferrySkill(migrateSave(late))?.move).toBe(knife ? "strike" : "guard");
   expect(lessonOptions(late)).toEqual([]);
   const student = walk(quay, "applyLesson");
+  if (form === "blade") {
+    expect(ferrySkill(student)).toMatchObject({ name: "横剑承灯", reserve: "root" });
+    expect(ferrySkill(late)).toMatchObject({ name: "半寸截潮", move: "strike", damage: 12 });
+    checkTideCut(walk(quay, "listenTide", "returnHome"));
+  }
+  if (form === "breath")
+    expect(ferrySkill(student)).toMatchObject({ name: "叠响破岩", move: "strike", damage: 12 });
   if (form === "spring") {
     const room = walk(student, "returnHome");
     expect(ferrySkill(room)?.name).toBe("听霜辨芽");

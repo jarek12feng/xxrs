@@ -2,6 +2,7 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { describe, it, expect } from "vitest";
 import { dispatch, validState, migrateSave } from "../src/core";
 import {
+  pendingSuNews,
   companionChronology,
   companionNews,
 } from "../src/golden-story/companion";
@@ -41,6 +42,9 @@ describe("伙伴独立凝丹来信", () => {
     const before = JSON.stringify(s);
     const news = companionNews(s)!;
     expect(news.id).toBe(4);
+    expect(pendingSuNews(s)).toBe(true);
+    expect(pendingSuNews({ ...s, month: 1099 })).toBe(false);
+    expect(pendingSuNews({ ...s, month: 6100 })).toBe(false);
     expect(news.text).toContain("第一炉没成");
     expect(news.text).toContain("第1100月");
     expect(news.text).not.toMatch(/核验|近况回执/);
@@ -48,6 +52,7 @@ describe("伙伴独立凝丹来信", () => {
     expect(companionContact(s).confirmedGolden).toBe(false);
     expect(companionContact(s).reliable).toBe(false);
     const n = runGoldenStory(s, { kind: "companion" }, "news", (x) => x);
+    expect(pendingSuNews(n)).toBe(false);
     expect(n.goldenStory.companionGoldenAt).toBe(1100);
     expect(n.goldenStory.companionConfirmedAt).toBe(3700);
     expect(validGoldenStory(n)).toBe(true);

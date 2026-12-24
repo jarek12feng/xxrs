@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Plan } from "./tactics";
-defineProps<{ plan: Plan; low: boolean }>();
+defineProps<{ plan: Plan | "sword"; low: boolean }>();
 </script>
 
 <template>
@@ -33,7 +33,7 @@ defineProps<{ plan: Plan; low: boolean }>();
           stroke-width="2"
         />
         <g
-          v-for="angle in plan === 'charged'
+          v-for="angle in plan === 'sword' ? [-32] : plan === 'charged'
             ? [-52, -27, 5, 34, 58]
             : [-34, 34]"
           :key="angle"
@@ -52,6 +52,9 @@ defineProps<{ plan: Plan; low: boolean }>();
 <style scoped>
 .edge {
   color: #87ffe0;
+}
+[data-plan="sword"] {
+  color: #c4e3ff;
 }
 [data-plan="charged"] {
   color: #ffda71;

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, ref, watch, onMounted, shallowRef } from "vue";
+import { canRoot, thunderWarning } from "./thunder-echo";
 import Underflow from "./Underflow.vue";
 import ExchangeReview from "./ExchangeReview.vue";
 import StormField from "./StormField.vue";
@@ -19,7 +20,7 @@ import { combatArtHerbs, moves } from "../combat";
 import { heroArt } from "../presentation/art";
 import CombatField from "../scene2d/combat/CombatField.vue";
 import { recoveryReads, recoveryInsight } from "../nascent-journey/lesson-effects";
-import { ferrySkill, ferryInsight, choices, approachTrace, turnLimit, recoverable, tell, stroke, type Stroke } from "./encounter";
+import { basicName, ferrySkill, ferryInsight, choices, approachTrace, turnLimit, recoverable, tell, stroke, type Stroke } from "./encounter";
 import StoredEdge from "./StoredEdge.vue";
 import { gateArts } from "../nascent-journey/old-gate";
 import { cartOpening } from "../nascent-journey/cart-legacy";
@@ -72,7 +73,7 @@ const gateLesson = computed(() => {
 });
 const nextOpening = computed(() => {
   const id = cartOpening(props.game);
-  if (id && !(props.game.rift?.phase === "active" && props.game.rift.rules !== 2) && !r.value?.escorted)
+  if (id && !(props.game.rift?.phase === "active" && props.game.rift.rules === undefined) && !r.value?.escorted)
     return openings[id].name;
 });
 const winding = ref(false);
@@ -81,13 +82,16 @@ const shown = computed(() => winding.value && prior.value ? prior.value : r.valu
 const ferryHint = computed(() => {
   const run = r.value, learned = skill.value;
   if (!run || !learned) return "";
+  if (run.edge) return "余锋尚在。首合用基础招式破招，削势最多再加 " + run.edge * (run.battle.combatScale ?? 1) + "。用术法或特殊起手则散";
+  if (run.reserve === "sword") return "回剑可截任意来招，正中破绽则略增伤。改用术法或接续连招可留剑";
+  if (run.answered && "reserve" in learned && learned.reserve === "sword") return "已回剑，本趟剑域已散";
   if (run.reserve === "root") return "护根尚在，可卸一次失手";
   if (run.reserve === "breath") return arts.value.some(a => a.id === "qiWave")
     ? "余息可留，遇幻影时免蓄放一次气刃" : "余息尚在，当前运功方式封住了气刃";
   if (!run.answered && !run.clean)
     return moves[learned.move] + "可应招。收尾连破 " + recoveryReads + " 招可得 " + recoveryInsight +
       " 婴元（当前 " + run.consecutive + " 招，失手重计）";
-  return run.answered ? "已应招" : moves[learned.move] + "破招，" + learned.hint;
+  return run.answered ? "已应招" : learned.hint;
 });
 // A state change outside this dialog can finish the encounter without a local
 // final frame. Never leave an empty modal over the next scene.
@@ -235,8 +239,8 @@ async function send(step: RiftAction["step"]) {
             <Underflow v-if="field.realm !== 3 && beat" :beat="beat" :stone="r.enemy.kind === 'array' || r.enemy.image.includes('deer')" />
             <StormField v-if="field.realm === 3 && (r.enemy.kind === 'array' || r.enemy.image === 'realm-actions/wyrm') && (beat || r.outcome==='ongoing') && !receipt"
               :seal="r.enemy.kind === 'array'" :phase="beat?.phase" :tell="beat?.incomingTell ?? tell(r)" />
-            <StoredEdge v-if="!beat && r.plan && r.outcome === 'ongoing' && !receipt"
-              :plan="r.plan" :low="desperate(r)" />
+            <StoredEdge v-if="!beat && (r.plan || r.reserve === 'sword') && r.outcome === 'ongoing' && !receipt"
+              :plan="r.plan ?? 'sword'" :low="desperate(r)" />
           </template>
         </CombatField>
         <header>
@@ -305,6 +309,9 @@ async function send(step: RiftAction["step"]) {
             <p v-else-if="r.layer === 0 && r.answered && skill" class="omen">{{ skill.name }}已应招，再胜一重可带回额外婴元。</p>
             <p v-else-if="r.layer === 0 && r.clean && skill" class="omen">还未遇到本门来招。下一重若仍逐招看准，也能在收功时观劫悟道。</p>
             <p v-else-if="r.layer===0 && skill" class="omen">下一重仍可用「{{skill.name}}」应招。若未遇合适来招，收功前连破 {{recoveryReads}} 招可多得 {{recoveryInsight}} 婴元。</p>
+            <p v-if="ahead && r.imprint" class="omen">雷痕将跟入下一重。{{ thunderWarning(r.imprint, r.battle.combatScale ?? 1) }}</p>
+            <p v-if="ahead && r.edge" class="omen">刀痕越过雷云。下一重首合用基础招式破招，可接住截潮余锋。</p>
+            <p v-if="ahead && r.reserve === 'sword'" class="omen">剑仍藏在域中，可带入下一重。</p>
             <p v-if="ahead && gateLesson" class="omen">{{gateLesson.source}} · {{gateLesson.hint}}。</p>
             <p v-if="ahead && nextOpening" class="omen">郁青旧图 · 下一重可用「{{ nextOpening }}」起手，每趟一次。</p>
             <p v-if="ahead" class="omen">{{ahead.name}} · {{ahead.hint}}{{ahead.tell}}</p>
@@ -344,6 +351,7 @@ async function send(step: RiftAction["step"]) {
             <p v-if="skill" class="omen">
               {{ skill.name }} · {{ ferryHint }}。<template v-if="atCap">婴元已满，可试招。</template><template v-else>破两重后收功，额外婴元至多 {{ ferryInsight }}，以瓶颈为限。</template>
             </p>
+            <p v-if="r.imprint" class="omen">{{ thunderWarning(r.imprint, r.battle.combatScale ?? 1) }}</p>
             <p class="tell">第 {{ r.battle.turn + 1 }} / {{ r.limit }} 合　{{ r.enemy[tell(r)] }}</p>
             <p class="warn">
               气势耗尽或{{ r.limit }}合未胜，伤势 +1，失去本趟所得。{{
@@ -355,9 +363,8 @@ async function send(step: RiftAction["step"]) {
               }}出招耗草不退 · 余 {{ game.herbs }} 株
             </p>
             <div class="row">
-              <button v-for="(label, id) in moves" :key="id" :disabled="blocked" @click="send(id)">
-                {{ label
-                }}{{ id === "guard" && game.journey.main === "spring" && game.herbs ? " · 回气耗草 1" : "" }}
+              <button v-for="(_, id) in moves" :key="id" :disabled="blocked" @click="send(id)">
+                {{ basicName(game, r, id) }}{{ id === "guard" && game.journey.main === "spring" && game.herbs ? " · 回气耗草 1" : "" }}
               </button>
               <button v-if="field.active" class="exit" :disabled="blocked" @click="send('leave')">
                 舍弃所得 · 撤离
@@ -382,7 +389,7 @@ async function send(step: RiftAction["step"]) {
                 :disabled="blocked || !!art.error"
                 @click="send(art.id)"
               >
-                {{ art.name }}{{ combatArtHerbs(art.id) ? " · 耗草 1" : ""
+                {{ art.name }}{{ r.imprint === art.id ? ' · 反噬' : art.id === 'springBind' && canRoot(game) ? ' · 破招接雷' : '' }}{{ combatArtHerbs(art.id) ? " · 耗草 1" : ""
                 }}<small v-if="art.error">{{ art.error }}</small>
               </button>
             </div>

@@ -1,6 +1,6 @@
 import { returnInvitation } from "./invitation";
 import { shrinePractice } from "../opening-combat/early-craft";
-import { orbitPath } from "./orbit-path";
+import { orbitPath, orbitAmbush, orbitTerms } from "./orbit-path";
 import { originPractice } from "../origin";
 import { springBeats } from "./valley-trial";
 import { herbMarten, herbMartenPattern, herbMartenTells } from './herb-marten';
@@ -202,7 +202,9 @@ export function settlePreparation(s: State, a: PreparationAction) {
     q.last = originPractice(s)!.result;
     p[route] = 2;
   } else if (step === "orbit") {
-    q.last = orbitPath(s)!.outcome;
+    const path = orbitPath(s)!;
+    q.last = path.outcome + orbitTerms(path, shrinePractice(s)?.route === route);
+    (q.orbitSetups ??= []).push(route);
     p[route] = 2;
   } else if (step === "careful" || step === "bold") {
     if ((route === "sect" || route === "wander") && step === "bold")
@@ -228,7 +230,8 @@ export function settlePreparation(s: State, a: PreparationAction) {
       ? { observed: invitation ? 1 : 0, lured: !!invitation } : null;
     q.trial = route;
     const lesson = shrinePractice(s);
-    q.trialProgress = invitation?.progress ?? (lesson?.route === route ? 1 : 0);
+    const ambush = orbitAmbush(s, route);
+    q.trialProgress = invitation?.progress ?? (lesson?.route === route || ambush ? 1 : 0);
     q.route =
       route === "medicine"
         ? "medicine"
@@ -238,7 +241,7 @@ export function settlePreparation(s: State, a: PreparationAction) {
             ? "sword"
             : "medicine";
     q.node = 1;
-    q.last = invitation?.arrival ?? (lesson?.route === route ? lesson.opening : `${preparationRoutes[route].name}：最后一场须由你独自应对。失败可恢复后重试，不必重做已完成的准备。`);
+    q.last = ambush ? (lesson?.route === route ? lesson.opening : "") + ambush.name + " · " + orbitTerms(ambush, lesson?.route === route) : invitation?.arrival ?? (lesson?.route === route ? lesson.opening : `${preparationRoutes[route].name}：最后一场须由你独自应对。失败可恢复后重试，不必重做已完成的准备。`);
   }
   return true;
 }
@@ -281,6 +284,10 @@ export function preparationTrialStep(s: State, route: PreparationRoute) {
 export function completePreparation(s: State) {
   const q = s.qiJourney,
     r = q.trial!;
+  if (!q.gates && q.orbitSetups?.includes(r)) {
+    q.orbitSetups = q.orbitSetups.filter(route => route !== r);
+    if (!q.orbitSetups.length) delete q.orbitSetups;
+  }
   q.preparations[q.gates]![r] = 3;
   if (r === "medicine") {
     s.herbs += 4;

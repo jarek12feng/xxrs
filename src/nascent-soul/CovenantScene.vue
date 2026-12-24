@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { pendingSuNews } from "../golden-story/companion";
+import { goldenStoryQuote } from "../golden-story/rules";
 import { companionIntimacy } from "../companion-voice";
 import { withdrew } from "../nascent-journey/fourth/consequence";
 import { suAttire } from "../presentation/su-attire";
@@ -40,6 +42,12 @@ const partner=computed(()=>partnerName(props.game));
 const contact=computed(()=>companionContact(props.game));
 const present=computed(()=>contact.value.availableForMeeting && contact.value.reliable && (contact.value.present || contact.value.invitationCurrent));
 const lover=computed(()=>props.game.social.bonded||props.game.foundationJourney.bond==='promised'||props.game.foundationJourney.bond==='covenant');
+const suLetter = computed(() => pendingSuNews(props.game) && !goldenStoryQuote(props.game, { kind: "companion" }).error);
+const friend = computed(() => props.game.social.gender === "male" && !lover.value);
+const readHere = ref("");
+watch(() => props.game.goldenStory.companionConfirmedAt, (at, before) => {
+ if (before === null && at !== null) readHere.value = props.game.goldenStory.last;
+});
 const renewing=computed(()=>props.game.foundationJourney.bond==='covenant' && ['none','deferred','solitary'].includes(n.value.ceremony));
 const phase=computed(()=>n.value.ceremony==='witnessed'?'礼成 · 灯下共餐':n.value.ceremony==='married'||n.value.ceremony==='renewed'?'旧约新灯':n.value.ceremony==='discussed'?'同心之约 · 筹备':'古渡小院 · 重逢');
 const preparing = computed(() => present.value && lover.value && n.value.ceremony === 'discussed');
@@ -85,6 +93,12 @@ const speech = computed(() => {
      return su ? '你来啦！我方才还在想，见了你，头一句该怎么说呢。'
        : '我听见脚步声，便出来了。还好这回没认错。';
    }
+   if (su && props.game.goldenStory.reunion.stage === "departed") {
+     if (emerged) return "那晚雷响，侧堤的绳结都震松了。今日见你亲自过来，我就把那封问安的信收起来了。";
+     return props.game.goldenStory.reunion.sharing === "public"
+       ? "还记得咱们标的那个落脚处么？药船昨日又走了一趟。这回掌舵的是个新手。"
+       : "你看，侧堤那页图，我还夹在这本旧册里。潮水又往东挪了半尺。";
+   }
    return su ? '来，坐这边吧。沿途的水路还好走么？' : '路上还顺当么？我正想问你渡口那几盏灯亮不亮。';
  }
 });
@@ -117,7 +131,7 @@ const rows=computed(()=>{
  const rows:{label:string;action:NascentAction}[]=[];
  const add=(label:string,action:NascentAction)=>rows.push({label,action});
  const stage=n.value.ceremony;
- if(!present.value) add('沿信路约见，等候回音',{kind:'contact'});
+ if(!present.value && !suLetter.value) add('沿信路约见，等候回音',{kind:'contact'});
  if(present.value&&lover.value){
  if(['none','deferred','solitary'].includes(stage)){
   if(renewing.value) {
@@ -144,7 +158,7 @@ const rows=computed(()=>{
  }
  if(stage==='witnessed')add('收好约书，与对方坐下来吃饭',{kind:'ceremony',choice:'meal'});
  }
- if(['none','discussed'].includes(stage))add('这一回先不行礼',{kind:'ceremony',choice:lover.value?'defer':'solitary'});
+ if(['none','discussed'].includes(stage))add(friend.value ? '独自立愿，留下行踪' : '这一回先不行礼',{kind:'ceremony',choice:lover.value?'defer':'solitary'});
  return rows.map(r=>({...r,quote:nascentQuote(props.game,r.action)}));
 });
 const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。相见须有双方约定。':n.value.ceremony==='discussed'?'一同筹备你们愿意的礼式，往后的约定由彼此商议。':n.value.ceremony==='witnessed'?'礼已成，饭桌摆在檐下。':'');
@@ -168,7 +182,11 @@ const goal=computed(()=>!present.value?'对方尚未到场，旧信路仍通。�
   <p v-if="renewalReceipt" class="covenant-dialogue" role="status">{{renewalReceipt}}</p>
   <details v-else-if="n.last && (c.meeting!=='none' || n.ceremony!=='none')" class="covenant-dialogue"><summary>方才说过的话</summary><p>{{n.last}}</p></details>
   <button v-if="meal" :disabled="busy" @click="justMarried=false;mealOpen=true">在灯下坐一会儿</button>
-  <div class="covenant-actions"><button v-for="r in rows" :key="JSON.stringify(r.action)" :disabled="busy||!!r.quote.error" @click="emit('act',{type:'nascentSoul',action:r.action})">{{r.label}}<small v-if="r.quote.months">{{r.quote.months}}月 · 灵石 {{formatStones(r.quote.stones)}}</small><small v-if="r.quote.error">{{r.quote.error}}</small></button></div>
+  <p v-if="readHere" class="covenant-dialogue" role="status">{{readHere}}</p>
+  <p v-if="game.realm===2 && game.social.gender==='male' && game.goldenStory.companionLetters.includes(4) && game.goldenStory.reunion.stage==='none' && contact.reliable" class="covenant-prologue">信纸背面画着古渡侧堤。可在传讯里回信相约，再去外海古渡赴约。</p>
+  <div class="covenant-actions">
+   <button v-if="suLetter" :disabled="busy" @click="emit('act',{type:'goldenStory',action:{kind:'companion'}})">拆阅并核验苏婉宁的报喜信</button>
+   <button v-for="r in rows" :key="JSON.stringify(r.action)" :disabled="busy||!!r.quote.error" @click="emit('act',{type:'nascentSoul',action:r.action})">{{r.label}}<small v-if="r.quote.months">{{r.quote.months}}月 · 灵石 {{formatStones(r.quote.stones)}}</small><small v-if="r.quote.error">{{r.quote.error}}</small></button></div>
   <template #notes><p>{{covenantMemory(game)}}</p><p v-if="c.witnesses.length">这一夜到场的旧识：{{c.witnesses.join('、')}}。</p><p v-if="c.promise!=='none'">{{c.promise==='return'?'你们约定，长关后先寄平安，再赴家常饭。':'你们约定，远行前互留新的信路。'}}</p></template>
  </NarrativeStage>
 </template>

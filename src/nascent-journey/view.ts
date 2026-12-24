@@ -55,7 +55,7 @@ const details: Partial<Record<NascentJourneyMove, [string, string]>> = {
   traceRune: ["让锋拓下熔纹", "保留炉刃，潜读底层纹路，取得引锋符拓。"],
   recall: ["循绳收回神念", "将所得完整带回本体，首次实证参悟180。"],
   returnFerry: ["折返古渡", "可先退回古渡，保留已经读出的纹理与实证。"],
-  returnHome: ["回古渡静室", "安顿、闭关或整备。"],
+  returnHome: ["回古渡静室", "安顿、闭关或整备。若要回听松山，可在静室左上切换行旅，选「外海归路」循归山海路返山。"],
   advanceMiddle: ["合念突破中期", "以599修为重现自己亲证的本领，同时照住两点。"],
   visitPass: ["赴青嶂山口", "让新得分念护住山口与行进中的药车。"],
   shelterCart: ["分念照住车灯", "逐香灵貂伏在车辙里。神念随车护药，本体留在迎风处。"],
@@ -260,7 +260,7 @@ export function nascentJourneyView(s: State) {
     if (kind==="endowWatch")return {kind,label:watchCost(s)?watchLabel:"持灯托付下一班守闸人 · 免资",detail:watchNotice(s)+"续守后接应不限期。",...nascentJourneyQuote(s,kind)};
     if (isWitnessMove(kind)) {
       const {label,detail,source}=chances.find(a => a.move===kind)!;
-      return {kind,label,detail:(source ? source+" · " : "")+detail+watchTerm(s.nascentJourney)+"，可出资续守。",...nascentJourneyQuote(s,kind)};
+      return {kind,label,detail:(source ? source+" · " : "")+detail+watchTerm(j)+(watchCost(s) ? "，可出资续守。" : "，当年留下的铜灯可免资续守。"),...nascentJourneyQuote(s,kind)};
     }
     if (isGateMove(kind)) {
       const [label, detail] = gateActionCopy(s, kind);

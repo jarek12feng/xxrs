@@ -60,6 +60,16 @@ it.each(paths)("%s 的筑基回信、现场取材与后期回报同档相承", (
       expect(letterFulfilled(s, book)).toBe(true);
       expect(letterFollowUp(s)?.text).toContain("已炼化");
       expect(letterFollowUp(next)).toBeUndefined();
+      const away = structuredClone(s);
+      away.foundationJourney.location = "frontier";
+      expect(letterFollowUp(away)?.text).toContain("回听松行前居或无名渡");
+      expect(crossroads(away)).toEqual([]);
+      if (book !== "spring") {
+        const full = structuredClone(away);
+        full.foundationJourney.cultivation = 600;
+        expect(letterFollowUp(full)?.text).toContain("修为已满");
+        expect(letterFollowUp(full)?.text).not.toMatch(/最多 36|至多 48/);
+      }
       const changed = structuredClone(s);
       changed.journey.main = book === "spring" ? "blade" : "spring";
       expect(letterFollowUp(changed)?.text).toContain("换回");

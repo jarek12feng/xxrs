@@ -1,22 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import type { State, Intent } from "../core";
-import { actorAppearance, heroArt } from "../presentation/art";
+import type { State } from "../core";
+import { actorAppearance, heroArt, sceneSpeakerArt } from "../presentation/art";
 import MountainCart from "../short-loop/MountainCart.vue";
-import { orbitPath, orbitPrice } from "./orbit-path";
+import { orbitPath } from "./orbit-path";
 import { preparationRoutes, type PreparationRoute } from "./preparation";
-import { qiError } from "./rules";
 
 const props = defineProps<{ game: State; route: PreparationRoute; busy: boolean; landed: boolean }>();
-const emit = defineEmits<{ act: [intent: Intent] }>();
 const step = computed(() => props.game.qiJourney.preparations[0]![props.route]);
 const path = computed(() => orbitPath(props.game));
 const practice = ref(0);
 const active = computed(() => props.landed || !!practice.value);
 const actor = computed(() => actorAppearance(heroArt(props.game),
   !active.value ? "idle" : props.route === "sect" ? "attack" : "guard", 1));
-const action = computed(() => `prep:${props.route}:orbit` as const);
-const error = computed(() => qiError(props.game, action.value));
 const scene = computed(() => ({
   medicine: { object:"捻动草尖", clue:"脚边两簇草，相隔数尺，叶脉却一同发亮。", result:"指尖一松，远处那簇草也跟着低了头。" },
   sect: { object:"以剑气轻托车轮", clue:"车轮陷进了浅辙，轮底只容得下一线剑气。", result:"剑气去而复返。车轮轻轻抬起，越过了那道浅辙。" },
@@ -30,20 +26,25 @@ const scene = computed(() => ({
       <img class="hero" :class="{ flip: actor.flipX }" :src="actor.src" alt="" />
       <MountainCart v-if="route === 'sect'" class="cart" />
       <template v-else-if="route === 'medicine'">
-        <img v-for="n in 3" :key="n" class="herb" :style="{'--i':n}" src="/art/qi-progression/dew-herb.webp" alt="" />
+        <img v-for="n in 2" :key="n" class="herb" :style="{'--i':n}" src="/art/qi-progression/dew-herb.webp" alt="" />
       </template>
       <div v-else class="wind">
         <i v-for="n in 9" :key="n" :style="{'--i':n}" />
       </div>
       <i v-if="active" class="pulse" />
     </div>
+    <div v-if="route === 'medicine' && step < 2" class="scout">
+      <img :src="sceneSpeakerArt.许照岚" alt="许照岚" />
+      <p aria-live="polite"><b>许照岚</b>
+        {{ !game.qiJourney.people.scout ? '嘘，别踩。瞧，泥里这几道爪印还带着水呢。我叫许照岚，也来采药。' :
+          step ? '我在对岸接你。过了涧，药篓可得自己护好了。' :
+          '这页借你。灵貂爱绕到下风口，草尖往哪儿偏，你就往哪儿听。' }}
+      </p>
+    </div>
     <div v-if="path?.route === route" class="reading">
       <p aria-live="polite">{{ step ? path.discovery : practice ? scene.result : scene.clue }}</p>
       <button v-if="!step" :disabled="busy" @click="practice++">
         {{ scene.object }}<small>{{ practice ? '再试一次' : '初试小周天' }} · 不耗月与物资</small>
-      </button>
-      <button v-else :disabled="busy || !!error" @click="emit('act',{type:'qiJourney', action})">
-        {{ path.name }}<small>{{ error || '耗' + orbitPrice(path) + ' · 一月' }}</small>
       </button>
     </div>
     <p v-else-if="landed" class="reading" role="status">{{ game.qiJourney.last }}</p>
@@ -62,6 +63,11 @@ const scene = computed(() => ({
 .reading button:hover:enabled,.reading button:focus-visible { background:#38604a; border-color:#ffda89; }
 .reading button:disabled { opacity:.72; cursor:default; }
 .reading small { display:block; color:#e7d7b6; }
+.scout{position:absolute;left:42%;bottom:12%;height:32%;width:12%}
+.scout img{transform:scaleX(-1);width:100%;height:100%;object-fit:contain;object-position:bottom}
+.scout p{position:absolute;bottom:100%;right:-4%;width:clamp(190px,21vw,335px);padding:7px 12px;line-height:1.5;margin:0;background:#11251eeb;color:#fff4da;border-radius:6px}
+.scout b{color:#ffda87;margin-right:6px}
+.medicine:has(.scout) .reading{bottom:48%;left:11%;width:20%}
 .hero { position:absolute; left:17%; height:32%; bottom:12%; filter:drop-shadow(0 5px 4px #18181088); }
 .flip { transform:scaleX(-1); }
 .cart { width:19%; left:36%; bottom:14%; transform:rotate(7deg); }

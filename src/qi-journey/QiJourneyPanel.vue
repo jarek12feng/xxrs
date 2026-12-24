@@ -124,6 +124,7 @@ const herbTrialFeedback = computed(() => {
   if (!herbTrial.value || !duel) return '';
   return duel.turn && duel.effect !== 'none'
     ? herbMartenResponse(duel.turn - 1, duel.effect, 'ongoing')
+    : q.value.trialProgress ? '再护住药篓两次便能脱身，也可直接击退它。'
     : '看灵貂的来势。护住药篓三次便能脱身，也可直接击退它。';
 });
 const herbReceipt = ref('');
@@ -316,7 +317,7 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
       <FieldSign v-if="!active && !battleResult && !fieldRoute" scene="valley" :game="game" :busy="busy" @act="emit('act',$event)" />
     </template>
     <template #world>
-      <PreparationField v-if="fieldRoute" :key="fieldRoute + q.preparations[0]![fieldRoute]" :game="game" :busy="busy" :route="fieldRoute" :landed="landed" @act="prepare" />
+      <PreparationField v-if="fieldRoute" :key="fieldRoute + q.preparations[0]![fieldRoute]" :game="game" :busy="busy" :route="fieldRoute" :landed="landed" />
       <template v-else>
       <HandoffActor v-if="!visibleQ.node" class="market-steward" profile="merchant" :frame="handoffFrame" fallback="/art/characters/market-steward.webp" label="坊市掌柜" :facing="1" :fallback-facing="1" /><QiWorld :material-selected="active === 'journey'" @inspect-material="select('journey')" :harvest-disabled="locked('valley:harvest')" @harvest="act('valley:harvest')" :art="lastArt" :healing="battleHealing" ref="world" :game="game" :closing="closingBattle" :battle-field="battleField" @skip="battle.skip" @performed="active = ''" />
       <PaintedSceneTargets v-if="!q.duel && !battleResult && !q.essence" ref="paintedRoute" :points="[q.node ? crossing : mountainRoad]"

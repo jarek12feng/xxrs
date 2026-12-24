@@ -1,3 +1,4 @@
+import { lessonAt } from "./field-lessons";
 import { oldWays } from "./old-gate";
 import { canReachGate } from "./gate-state";
 import { pupilAt } from "./pupils";
@@ -52,6 +53,8 @@ export function watchSpeech(s: State) {
       ? "前辈，小师弟我背得动。可一让灯，就空不出手护他。趁开闸前，陪我走一趟？"
       : "到偏开的木桩旁来吧。您看看剑痕，再从我肩头量一量灯。师弟，过来搭把手。";
   }
+  if (j.oldSites?.readings.lamp?.proved && lessonAt(s)?.site === "lamp")
+    return "前辈，歪桩前还有人等您传剑。您留半道，让他自己走完，成么？";
   if (s.nascentJourney.oldSites?.readings.lamp?.proved)
     return "前辈接灯那半步，能再走一遍么？这回我站到小师弟那边看。";
   if (read) return "季教习的旧图我照着走了。您从后头瞧瞧，这回灯还晃眼么？";

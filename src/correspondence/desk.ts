@@ -45,6 +45,10 @@ function route(s: State, l: Letter): Route | undefined {
         return { chapter: "foundation", place: "云外古道 · 沉月台" };
     }
   }
+  if (id === "companion:4" && needsAttention(s, l) && s.realm === 2)
+    return s.goldenCore.farShore
+      ? { chapter: "sea", place: "古渡潮堤 · 旧友来信" }
+      : { chapter: "golden", place: "行前居 · 旧友来信" };
   if (s.realm === 2) {
     if (id === "old-debt:shore" && atPlatform(s) && !s.conclave.rival?.answer)
       return { chapter: "nascent", place: "古渡静室 · 雷台外桩" };

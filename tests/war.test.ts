@@ -10,7 +10,7 @@ import {
   nascentJourneyQuote,
   type NascentJourneyMove,
 } from "../src/nascent-journey/rules";
-import { cast } from "../src/nascent-journey/war/story";
+import { cast, terms, warLabel } from "../src/nascent-journey/war/story";
 import { battleLine, reply, northernGesture } from "../src/nascent-journey/war/dialogue";
 import { passageRumor, pennant } from "../src/nascent-journey/war/omens";
 import { nascentJourneyView } from "../src/nascent-journey/view";
@@ -54,6 +54,18 @@ describe("金丹后期普通角色，渡劫至五地争夺", () => {
     expect(nascentJourneyQuote(valley, "shareRemedy").error).toContain("阙行舟");
     expect(nascentJourneyQuote(valley, "tendSeed").error).toBe("");
   }, 60000);
+  it("照玄让简可以送行，背约仍问旧怨，生死代价不变", () => {
+    const s = structuredClone(boat);
+    s.secretPact.aggressor = "none";
+    s.secretPact.outcome = "yield";
+    expect(warLabel(s, "challengeHe")).toContain("生死帖");
+    expect(terms(s, "challengeHe")).toContain("胜则贺崇身亡");
+    expect(warLabel(s, "banishHe")).toContain("渡海");
+    expect(terms(s, "banishHe")).toContain("铸天炉");
+    s.secretPact.aggressor = "player";
+    expect(warLabel(s, "challengeHe")).toContain("旧怨");
+    expect(reply(s, "challengeHe")).toContain("毁了约");
+  });
   it("北台的试探不提前结算，收回话头仍见他扎腕", () => {
     const before = structuredClone(boat);
     expect(northernGesture(home)).toBeUndefined();

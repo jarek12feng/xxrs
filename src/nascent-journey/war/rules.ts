@@ -1,4 +1,5 @@
 import { warden,gateKeeper,gateEcho,chair } from "../../timeline/council";
+import { northernFavor } from "./dialogue";
 import { flagBearer } from "./flag";
 import type { State } from "../../world";
 import { former, married } from "../../ties/record";
@@ -143,6 +144,12 @@ export function feudText(s: State) {
     case "defeated":
       return "贺崇击断你的阵旗，取走头筹。最后一道裂纹爬过他的丹田。他交还长老印，终身封关。澄渊宗的先遣船已经开向铸天炉。";
     case "exile":
+      if (northernFavor(s)) {
+        const goodbye = northernFavor(s) === "rope"
+          ? "贺崇用右手解开缆结。船过北台，他忽然举起那截旧绳，隔水朝你一扬。"
+          : "贺崇把酒分作两盏。一盏递过来，一盏端上了船。";
+        return goodbye + "末班船带走了头筹。此后你们再没见过。澄渊宗已先占铸天炉。";
+      }
       return "贺崇带着头筹渡海。守岸人烧了末班船契，北台从此除名。澄渊宗已先占铸天炉。";
     default:
       return "";
