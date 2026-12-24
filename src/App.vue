@@ -2113,12 +2113,9 @@ onUnmounted(() => {
             >
               <div class="cultivation-panel-heading"><h3>{{ {practice:'打坐修行',chores:'修行与杂务',prepare:'突破筹备',notes:'修行指引'}[displayedPane] }}</h3><PanelFoldButton aria-label="收起洞府操作" @click="closeCultivationPane()" /></div>
               <div ref="cultivationPanelBody" class="cultivation-panel-body">
-              <LessonTrail v-if="game.realm===3 && displayedPane==='practice'" :game="game" :busy="ui.busy || ui.running" @act="cultivationOutlookAct" />
               <ResonanceVisit v-if="game.realm && displayedPane==='practice'" :game="game" :busy="ui.busy||ui.running" @act="act" />
               <TideLetter v-if="game.realm>=1 && displayedPane==='practice'" :game="game" :busy="ui.busy||ui.running" :maximum="plannedRetreatMonths" @act="act" />
-              <FoundationCrossroads v-if="game.realm===1 && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :game="game" :busy="ui.busy || ui.running" @act="act" />
               <FieldPractice ref="fieldPanel" v-if="game.fieldPractice && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :plan="displayedPane === 'practice' ? plannedRetreatMonths ?? regularRetreat?.batchMonths : undefined" :game="game" :busy="ui.busy || ui.running" @act="act" />
-              <LineagePractice v-if="game.realm >= 2 && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :game="game" :busy="ui.busy || ui.running" @act="act" @inspect="riftScene?.show()" />
               <div class="chores-main">
                 <PracticeChoices v-show="displayedPane === 'chores' && !showChoreDetails" v-model="activity" :game="game" :disabled="ui.busy || ui.running" :plan="regularRetreat" />
                 <InjuryImpact v-if="displayedPane === 'chores' && !showChoreDetails && game.injury" compact :game="game" :busy="ui.busy || ui.running" @act="act" />
@@ -2299,6 +2296,9 @@ onUnmounted(() => {
               <p v-if="displayedPane === 'prepare' && game.realm" class="next-goal">{{ nextGoal(game) }}</p>
               <details v-if="game.result" class="last-result"><summary>最近修行经过</summary><p>{{ game.result }}</p></details>
               </div>
+              <LessonTrail v-if="game.realm===3 && displayedPane==='practice'" :game="game" :busy="ui.busy || ui.running" @act="cultivationOutlookAct" />
+              <FoundationCrossroads v-if="game.realm===1 && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :game="game" :busy="ui.busy || ui.running" @act="act" />
+              <LineagePractice v-if="game.realm >= 2 && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :game="game" :busy="ui.busy || ui.running" @act="act" @inspect="riftScene?.show()" />
               </div>
           <nav v-show="displayedPane === 'chores'" class="facility-actions" aria-label="山居设施">
             <button v-if="game.journey.branch !== 'none'" @click="openPanel('sect')">{{ game.realm >= 2 ? '师门与旧事' : '师门与委托' }}</button

@@ -16,7 +16,7 @@
     }
     & .combat-bar {
       padding: 7px 16px;
-      max-height: 40%;
+      max-height: max(40%, min(260px, 52%));
     }
     & .combat-tell, & .combat-tabs { margin: 4px 0; }
     & .combat-vitals { margin-bottom: 4px; }

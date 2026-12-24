@@ -500,7 +500,14 @@ small {
   .secret-pact .narrative-stage.crossing.compact-inspector :deep(.narrative-inspector.battle-inspector){
     top:auto;
     bottom:22px;
-    max-height:60%;
+    max-height:calc(100% - 108px);
+  }
+  .crossing .pact-actions button {display:grid;align-content:center;gap:3px}
+  .crossing .pact-actions small {margin:0;line-height:1.35}
+  @media(max-height:680px){
+    .crossing .pact-actions {gap:5px}
+    .crossing .pact-actions button {padding:5px 9px}
+    .crossing :deep(.inspector-status p) {margin-block:5px}
   }
 }
 </style>

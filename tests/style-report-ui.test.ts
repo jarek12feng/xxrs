@@ -22,18 +22,30 @@ it.each([
   const receipt = {title:"试招",ritual:null,notes:[],changes:[],months:0,tone:"success",next:"",cost:"",contribution} satisfies ActionReceipt & {contribution:typeof contribution};
   const root = document.createElement("div");
   const app = createApp({render: () => h(BattleSettlement,{receipt,nextLabel:"继续"})});
+  document.body.appendChild(root);
   app.mount(root);
   try {
     const summary = root.querySelector(".battle-contribution summary")!.textContent!;
     expect(summary).toContain("续战 2 合");
-    expect(summary).toContain(feature);
+    const disclosure = root.querySelector<HTMLDetailsElement>(".battle-contribution")!;
+    const sheet = disclosure.querySelector("dialog")!;
+    expect(sheet.open).toBe(false);
+    disclosure.open = true;
+    disclosure.dispatchEvent(new Event("toggle"));
+    expect(sheet.open).toBe(true);
+    const report = sheet.textContent!;
+    expect(summary).not.toContain(feature);
+    expect(report).toContain(feature);
     expect(root.querySelector(".gear-report summary")?.textContent).toContain("比徒手");
-    if (main==="blade") expect(summary).toContain("连剑最高削势 "+last.damage);
-    if (main==="spring") expect(summary).toContain("回气 "+(guard.healing+last.healing));
+    if (main==="blade") expect(report).toContain("连剑最高削势 "+last.damage);
+    if (main==="spring") expect(report).toContain("回气 "+(guard.healing+last.healing));
     const steps = root.querySelectorAll("[aria-label=实际出招顺序] li");
     expect(steps).toHaveLength(2);
     expect(steps[0]!.textContent).toContain("守势化劲");
     expect(steps[1]!.textContent).toContain(contribution.entries[contribution.entries.length-1]!.name);
     expect(first.turns).toBe(1);
-  } finally { app.unmount(); }
+    sheet.querySelector("button")!.click();
+    expect(sheet.open).toBe(false);
+    expect(disclosure.open).toBe(false);
+  } finally { app.unmount(); root.remove(); }
 });

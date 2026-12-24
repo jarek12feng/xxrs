@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import RiftNotes from "./RiftNotes.vue";
+import SceneNotes from "../presentation/SceneNotes.vue";
 import { computed, ref } from "vue";
 import { impactText } from "../feedback/gear-impact";
 import type { State } from "../world";
@@ -16,7 +16,7 @@ const result = computed(() => {
 });
 </script>
 <template>
-  <RiftNotes label="复盘上一合" title="复盘上一合 · 换招与法宝">
+  <SceneNotes label="复盘上一合" title="复盘上一合 · 换招与法宝">
     <template v-if="review">
       <label
         >同一来势
@@ -58,7 +58,7 @@ const result = computed(() => {
         </template>
       </template>
     </template>
-  </RiftNotes>
+  </SceneNotes>
 </template>
 <style scoped>
 select {

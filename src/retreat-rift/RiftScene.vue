@@ -8,7 +8,7 @@ import CrucibleField from "./CrucibleField.vue";
 import StormFork from "./StormFork.vue";
 import { canRoot, thunderWarning } from "./thunder-echo";
 import Underflow from "./Underflow.vue";
-import RiftNotes from "./RiftNotes.vue";
+import SceneNotes from "../presentation/SceneNotes.vue";
 import ExchangeReview from "./ExchangeReview.vue";
 import StormField from "./StormField.vue";
 import { realmSoundKey, stopRealmSoundKey, stormSound } from "../presentation/realm-effects";
@@ -281,7 +281,7 @@ async function send(step: RiftAction["step"]) {
         />
         <aside v-if="!playing && !receipt && !burn" class="tools" :key="field.active?.path.length">
           <ExchangeReview v-if="field.active && r.battle.turn" :game="game"/>
-          <RiftNotes v-if="loot" :label="r.layer===2?'查看所得':'探查前路'" title="此地所见">
+          <SceneNotes v-if="loot" :label="r.layer===2?'查看所得':'探查前路'" title="此地所见">
             <p v-if="r.line">{{r.line}}</p>
             <p v-if="venture" class="omen">
               {{ venture.clue }}
@@ -305,8 +305,8 @@ async function send(step: RiftAction["step"]) {
             <p v-if="ahead && splitAhead" class="omen">常规第三重逢双数合，接石缝迸火的一路。逆炼另循窍图。</p>
             <p v-if="canTemper(game,r)" class="omen">逆炼须以攻、守、辨各通一窍。{{seals[field.realm].effect}}。</p>
             <p v-if="ahead" class="omen">{{ahead.name}} · {{ahead.hint}}{{ahead.tell}}</p>
-          </RiftNotes>
-          <RiftNotes v-else label="战况与招法" title="战况与招法">
+          </SceneNotes>
+          <SceneNotes v-else label="战况与招法" title="战况与招法">
             <p v-if="gear?.bond">{{gear.bond.name}} · {{impactText(gear.bond.delta)}}</p>
             <p v-if="game.resonance && !r.battle.turn" class="report">{{game.resonance.person}} · {{effects[game.resonance.choice]}}</p>
 
@@ -321,7 +321,7 @@ async function send(step: RiftAction["step"]) {
             <p v-if="!r.crucible && breathing && r.imprint !== 'qiWave'" class="omen">{{ waveCut(r) ? "留息在身，气刃能截住两路雷。也可循火破招，留下这一息。" : r.heldBreath ? "已留一息，气刃可穿影或截双雷。用后须散雷。" : "用守势接准重压，能留一息到下一重。" }}</p>
             <p v-if="r.imprint" class="omen">{{ thunderWarning(r.imprint, r.battle.combatScale ?? 1) }}</p>
             <p>气势耗尽或{{r.limit}}合未胜，伤势 +1。落败或撤离，失去本趟所得，已耗灵草不退。</p>
-          </RiftNotes>
+          </SceneNotes>
         </aside>
         <div v-show="!playing" class="actions" :class="{ tactics: !receipt && !(burn && hidden) }" aria-live="polite">
           <template v-if="receipt">

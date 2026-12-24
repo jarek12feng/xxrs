@@ -244,9 +244,24 @@ function closePortrait(event: KeyboardEvent) {
   display: flex;
   flex-direction: column;
   --bubble-content-height: clamp(116px, 16dvh, 200px);
+  max-height: 56%;
+  overflow: visible;
   --speaker-x: 30%;
 }
-.event-dialogue > .event-speech { flex: none; }
+.event-dialogue > .event-speech { flex: 0 1 auto; min-height:0; display:flex; flex-direction:column; }
+.event-speech :deep(.spoken-dialogue) { min-height:0; display:flex; flex-direction:column; }
+.event-speech :deep(.spoken-controls) { flex:none; }
+.event-speech :deep(.speech-content) { min-height: 2em; overscroll-behavior:contain; scrollbar-width:thin; }
+.event-dialogue.conversation-dock > .event-actions { flex:0 0 auto; max-height: min(23dvh, 220px); }
+@media (min-width: 960px) and (max-height: 780px) {
+  .event-dialogue.conversation-dock { width:min(1180px,96%); max-height:61%; }
+  .event-dialogue.conversation-dock > .event-actions { max-height:34dvh; gap:6px; }
+  .event-dialogue .event-actions :deep(.choice) { padding:5px 10px; }
+  .event-dialogue .event-actions :deep(.choice-copy),
+  .event-dialogue .event-actions :deep(.choice small) {line-height:1.3}
+  .event-dialogue .event-speech :deep(.spoken-line) {line-height:1.45}
+  .event-dialogue.conversation-dock > .event-speech {padding-block:6px;}
+}
 .event-dialogue.conversation-dock > .event-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

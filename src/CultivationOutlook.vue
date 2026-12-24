@@ -98,26 +98,6 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
         {{ returnLeg.kind === 'returnFerry' ? '折返古渡' : '回古渡静室' }} · {{ returnLeg.months ? formatLifeMonths(returnLeg.months) : '不耗月' }}
       </button>
     </section>
-    <MiddleRetreat v-if="middleRetreat" :game="game" :plan="middleRetreat" :busy="busy" @act="emit('act', $event)" />
-    <LatePreparation v-if="foundationPlans && game.realm === 1 && !middleRetreat" :game="game" :plan="lateRetreat" :busy="busy" @act="emit('act', $event)" />
-    <GoldenRetreatPlan v-if="automatic && showGoldenRetreat && game.realm === 2 && game.conclave.stage !== 1" :game="game"
-      :goal="game.conclave.stage === 0 ? 'goldenMiddle' : 'nascentPreparation'"
-      :busy="busy" @act="emit('act', $event)" />
-    <section v-if="objective && !lateRetreat" aria-label="此番修行的用途" class="growth-objective">
-      <strong>{{ objective.title }}</strong>
-      <details v-if="compact && showRetreatPlanner && !objective.next">
-        <summary>查看修行用途</summary>
-        <p>{{ objective.purpose }}</p>
-      </details>
-      <p v-else>{{ objective.purpose }}</p>
-      <template v-if="objective.next">
-        <button :disabled="busy || !!objective.next.error" @click="emit('act', objective.next.intent)">{{ objective.next.label }}</button>
-        <p v-if="objective.next.error">{{ objective.next.error }}</p>
-      </template>
-      <label v-if="objective.canContinue && target !== undefined && props.target === undefined">
-        <input v-model="continueAccumulating" type="checkbox" :disabled="busy" />先继续积累，再去试运（最多至 599）
-      </label>
-    </section>
     <section v-if="showRetreatPlanner" aria-label="安排闭关">
       <div class="retreat-forecast" aria-label="闭关进境" role="group" aria-live="polite">
         <div>
@@ -133,28 +113,14 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
         {{ meeting ? "自选修炼目标：积累修为至" : "目标：积累修为至" }}
         {{ retreat.target }}；达到目标即出关，突破条件仍需另外完成。
       </p>
-      <p class="retreat-terms">清修不消耗灵石、丹药，也不赚灵石。已度过的年月不能撤回。</p>
-      <CommitmentTiming v-if="!game.realm" :game="game" :months="retreat.batchMonths" />
-      <RetreatOpportunity v-if="(!cultivationError && retreat.batchMonths) || (!game.realm && game.qiJourney.originRoad && !retreat.missing)"
-        :game="game" :pace="pace" :plain="retreat" :busy="busy"
-        :maximum="stopForCommitments ? appointmentPlan.months : undefined" @act="emit('act', $event)" />
-      <label v-if="awaitScale && !cultivationError" class="rift-stop scale-stop">
-        <input v-model="stop" true-value="scale" false-value="" type="checkbox" :disabled="busy" />
-        <span>天门倒影 · {{ stop==='scale'?'已选':'勾选后' }}修至 {{scaleAt}} 婴元收功<br>
-          <small>一钟双响，可分念入隙。清修与聚灵阵均可，时限先到也会出关。</small>
-        </span>
-      </label>
-      <label v-if="rift && !cultivationError" class="rift-stop">
-        <input v-model="stop" true-value="rift" false-value="" type="checkbox" :disabled="busy" />
-        <span>{{ rift.ground.name }} · 还差 {{ rift.missing }} {{ game.realm === 3 ? "婴元" : "修为" }}<br>
-          <small>{{ stop==='rift' ? '已选' : '勾选后' }} · 本次修到 {{ rift.target }} 即收功。清修、聚灵阵均可，时限先到也会出关。</small>
-        </span>
-      </label>
-      <button v-else-if="availableRift" type="button" class="rift-stop" :disabled="busy" @click="emit('inspect')">
-        {{ availableRift.ground.sign }} · 察看{{ availableRift.ground.name }}（未出招可退出）
-      </button>
-      <RetreatPause v-if="compact" :game="game" :months="retreat.batchMonths" :busy="busy"
-        :shore="game.realm === 2" :blocked="!!cultivationError" @act="emit('act', $event)" @shore="emit('shore')" />
+      <p v-if="oldFriend" class="life-warning">{{ oldFriend }}</p>
+      <p v-if="watchLeft !== undefined && retreat.batchMonths > watchLeft" class="life-warning">
+        旧闸接应{{ watchLeft ? "还剩 " + formatLifeMonths(watchLeft) : "只余本月" }}，这次闭关会错过。可缩短闭关，或先去旧闸续守。
+      </p>
+      <p v-if="retreat.missing && retreat.remainingAfterTarget !== null && retreat.remainingAfterTarget <= 240" class="life-warning">
+        清修至 {{ retreat.target }} 后只余 {{ formatLifeMonths(retreat.remainingAfterTarget) }}，尚未计入外出与叩关。余寿不足二十年，吐纳会逐月减慢。
+      </p>
+      <CommitmentTiming :game="game" :months="retreat.batchMonths" />
       <div class="retreat-controls">
         <label>
           闭关时长
@@ -179,21 +145,35 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
             })
           "
         >
-          <template v-if="retreat.batchMonths > 0">开始闭关 {{ formatLifeMonths(retreat.batchMonths) }} · {{ retreat.batchGain ? (game.realm === 3 ? "预计婴元 +" : "预计修为 +") + retreat.batchGain : "积累未满一点" }}</template>
+          <template v-if="retreat.batchMonths > 0"><span>开始闭关 {{ formatLifeMonths(retreat.batchMonths) }}</span> <span>{{ retreat.batchGain ? (game.realm === 3 ? "预计婴元 +" : "预计修为 +") + retreat.batchGain : "积累未满一点" }}</span></template>
           <template v-else>{{ stopForCommitments && appointmentPlan.count ? (plansForTide ? '先核对探潮行程或调整整备余量' : '先安排赴会或调整整备余量') : '当前无可安排的修行年月' }}</template>
         </button>
       </div>
-      <p v-if="oldFriend" class="life-warning">{{ oldFriend }}</p>
-      <p v-if="watchLeft !== undefined && retreat.batchMonths > watchLeft" class="life-warning">
-        旧闸接应{{ watchLeft ? "还剩 " + formatLifeMonths(watchLeft) : "只余本月" }}，这次闭关会错过。可缩短闭关，或先去旧闸续守。
-      </p>
+      <p class="retreat-terms">清修不消耗灵石、丹药，也不赚灵石。已度过的年月不能撤回。</p>
+      <RetreatOpportunity v-if="(!cultivationError && retreat.batchMonths) || (!game.realm && game.qiJourney.originRoad && !retreat.missing)"
+        :game="game" :pace="pace" :plain="retreat" :busy="busy"
+        :maximum="stopForCommitments ? appointmentPlan.months : undefined" @act="emit('act', $event)" />
+      <label v-if="awaitScale && !cultivationError" class="rift-stop scale-stop">
+        <input v-model="stop" true-value="scale" false-value="" type="checkbox" :disabled="busy" />
+        <span>天门倒影 · {{ stop==='scale'?'已选':'勾选后' }}修至 {{scaleAt}} 婴元收功<br>
+          <small>一钟双响，可分念入隙。清修与聚灵阵均可，时限先到也会出关。</small>
+        </span>
+      </label>
+      <label v-if="rift && !cultivationError" class="rift-stop">
+        <input v-model="stop" true-value="rift" false-value="" type="checkbox" :disabled="busy" />
+        <span>{{ rift.ground.name }} · 还差 {{ rift.missing }} {{ game.realm === 3 ? "婴元" : "修为" }}<br>
+          <small>{{ stop==='rift' ? '已选' : '勾选后' }} · 本次修到 {{ rift.target }} 即收功。清修、聚灵阵均可，时限先到也会出关。</small>
+        </span>
+      </label>
+      <button v-else-if="availableRift" type="button" class="rift-stop" :disabled="busy" @click="emit('inspect')">
+        {{ availableRift.ground.sign }} · 察看{{ availableRift.ground.name }}（未出招可退出）
+      </button>
+      <RetreatPause v-if="compact" :game="game" :months="retreat.batchMonths" :busy="busy"
+        :shore="game.realm === 2" :blocked="!!cultivationError" @act="emit('act', $event)" @shore="emit('shore')" />
       <ArrayRetreat v-if="!cultivationError && retreat.batchMonths && (game.realm || game.qiJourney.cultivation.middle)"
         :game="game" :pace="pace" :target="target" :busy="busy"
         :maximum="stopForCommitments ? appointmentPlan.months : undefined" @act="emit('act', $event)" />
       <p v-if="game.foundationSetback && !game.realm && game.qi >= 240 && retreat.missing">旧脉已通，此番补回修为比初修快。</p>
-      <p v-if="retreat.missing && retreat.remainingAfterTarget !== null && retreat.remainingAfterTarget <= 240" class="life-warning">
-        清修至 {{ retreat.target }} 后只余 {{ formatLifeMonths(retreat.remainingAfterTarget) }}，尚未计入外出与叩关。余寿不足二十年，吐纳会逐月减慢。
-      </p>
       <p v-if="retreat.batchMonths > 0 && !cultivationError">
         清修出关年龄 {{ formatLifeMonths(retreat.exitAge) }}，剩余寿元 {{ formatLifeMonths(retreat.remainingAtExit) }}。
         {{
@@ -225,7 +205,6 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
         <small v-if="plansForTide">仅安排本次闭关，返渡后请在古渡现场选择探查方式。</small>
         <small v-else>仅安排本次闭关，不自动报名或赴会；下次打开修行页时重新选择。</small>
       </fieldset>
-      <CommitmentTiming v-if="game.realm" :game="game" :months="retreat.batchMonths" />
       <p v-if="cultivationError && (game.realm !== 3 || outlook.missing > 0)" class="life-warning" role="status">
         {{ cultivationError }}<template v-if="contestReplyDue">。去松间石台赴会，或走下山路选择暂不参加，即可继续修行。
           <button type="button" :disabled="busy" @click="emit('contest')">查看宗门邀约 · 暂不报名</button>
@@ -238,6 +217,26 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
       >
         余寿不足，已缩短至寿尽前一月；按当前修行效率仍无法达到目标。
       </p>
+    </section>
+    <MiddleRetreat v-if="middleRetreat" :game="game" :plan="middleRetreat" :busy="busy" @act="emit('act', $event)" />
+    <LatePreparation v-if="foundationPlans && game.realm === 1 && !middleRetreat" :game="game" :plan="lateRetreat" :busy="busy" @act="emit('act', $event)" />
+    <GoldenRetreatPlan v-if="automatic && showGoldenRetreat && game.realm === 2 && game.conclave.stage !== 1" :game="game"
+      :goal="game.conclave.stage === 0 ? 'goldenMiddle' : 'nascentPreparation'"
+      :busy="busy" @act="emit('act', $event)" />
+    <section v-if="objective && !lateRetreat" aria-label="此番修行的用途" class="growth-objective">
+      <strong>{{ objective.title }}</strong>
+      <details v-if="compact && showRetreatPlanner && !objective.next">
+        <summary>查看修行用途</summary>
+        <p>{{ objective.purpose }}</p>
+      </details>
+      <p v-else>{{ objective.purpose }}</p>
+      <template v-if="objective.next">
+        <button :disabled="busy || !!objective.next.error" @click="emit('act', objective.next.intent)">{{ objective.next.label }}</button>
+        <p v-if="objective.next.error">{{ objective.next.error }}</p>
+      </template>
+      <label v-if="objective.canContinue && target !== undefined && props.target === undefined">
+        <input v-model="continueAccumulating" type="checkbox" :disabled="busy" />先继续积累，再去试运（最多至 599）
+      </label>
     </section>
     <MeetingObjective v-if="meetingPlan" :game="game" :busy="busy" @act="emit('act', $event)" />
     <p v-if="!compact" class="realm-promise">
@@ -374,7 +373,8 @@ select {
   gap: 6px 10px;
 }
 .retreat-controls label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.retreat-controls .retreat-start { flex: 1 1 10rem; white-space: normal; margin: 0; padding: 8px 6px; }
+.retreat-controls .retreat-start span { display:inline-block; }
+.retreat-controls .retreat-start { display:flex; flex-wrap:wrap; align-content:center; justify-content:center; align-items:center; gap:1px 10px; flex: 1 1 10rem; white-space: normal; margin: 0; padding: 8px 6px; }
 @media (min-width: 1100px) {
   :global(.cultivation-exploring .cultivation-panel.scene-controls:has(.cultivation-preparation .conditions):not(.opening-retreat-card)) {
     top: max(82px, 10dvh);

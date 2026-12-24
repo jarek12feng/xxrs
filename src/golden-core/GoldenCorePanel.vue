@@ -17,7 +17,9 @@ import { cloudRescue } from "../secret-pact/cloud-rescue";
 import CloudCrossing from "./CloudCrossing.vue";
 import { cloudLedgeImage, surveyMark, offshoreSail, surveyMemory, offshoreView, cloudStepsMemory } from "./cloud-ledge";
 import { projectInteractions } from "../story-interactions";
-import { computed, ref, watch } from "vue";
+import { computed, ref, useId, watch } from "vue";
+import SceneNotes from "../presentation/SceneNotes.vue";
+const gardenReports = useId();
 import { goldenObject } from "../scene2d/golden-objects";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
@@ -410,13 +412,13 @@ watch(hotspots, (objects) => {
     </div>
     <template v-if="g.duel">
       <button v-if="autoBattle" class="auto-toggle" :disabled="busy" @click="autoOpen = true">自动斗法</button>
-      <details v-if="gardenReport?.rest" class="past-response"><summary>上一合</summary><p>{{ gardenReport.rest }}</p></details>
-      <details class="past-response"><summary>本合推演</summary>
+      <SceneNotes v-if="gardenReport?.rest" class="past-response" :group="gardenReports" label="上一合"><p>{{ gardenReport.rest }}</p></SceneNotes>
+      <SceneNotes class="past-response" :group="gardenReports" label="本合推演">
         <p v-for="{ id, label, forecast, detail } in gardenMoves" :key="id">
           {{ label }}<template v-if="forecast"> · 破阵 {{ forecast.damage }} / 承伤 {{ forecast.incoming }}<template v-if="forecast.healing"> / 回气 {{ forecast.healing }}</template></template>
           <small v-if="detail">{{ detail }}</small>
         </p>
-      </details>
+      </SceneNotes>
     </template>
     <p v-if="selected === 'path' && gardenDefeatRecovery(game)">{{ goal }}</p>
     <template v-if="selected === 'chamber' && game.realm === 1 && !g.duel">
@@ -468,6 +470,14 @@ watch(hotspots, (objects) => {
 </template>
 <style scoped>
 .golden-core.in-combat { --story-inspector-max-height: max(240px, 64dvh); }
+@media (min-width:901px) and (max-height:680px) {
+  .golden-core.in-combat {
+    --story-aside-width: 40%;
+    --story-inspector-max-height: calc(100dvh - 174px);
+  }
+  .golden-core.in-combat :deep(.battle-inspector .inspector-actions) {gap:5px 8px}
+  .golden-core.in-combat :deep(.battle-inspector .scene-choice button) {padding:4px 8px}
+}
 .furnace-props {
   position: relative;
   display: block;
@@ -517,10 +527,11 @@ watch(hotspots, (objects) => {
     margin: 0;
     line-height: 1.35;
     min-height: 36px;
+    text-align: center;
     text-wrap: balance;
   }
   .golden-core :deep(.battle-inspector .inspector-actions) > .auto-toggle,
-  .golden-core :deep(.battle-inspector .inspector-actions) > .past-response:not([open]) {
+  .golden-core :deep(.battle-inspector .inspector-actions) > .past-response {
     grid-column: auto;
     align-self: start;
     margin: 0;

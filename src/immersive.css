@@ -1006,6 +1006,13 @@
  .story-exploring:not(.scene-first) .narrative-heading { top:210px; }
  .story-exploring:not(.scene-first) .narrative-goal { top:110px; }
  .story-exploring:not(.scene-first) .narrative-stage:not(.practice-stage, .thunder-stage) .narrative-inspector:not(.conversation-dock) { top:220px; bottom:88px; }
+ /* A battle inspector has no overview above its commands. */
+ .story-exploring:not(.scene-first) .narrative-stage:not(.practice-stage, .thunder-stage) > .narrative-inspector.battle-inspector:not(.conversation-dock) {
+   top:clamp(76px,14dvh,160px);
+   bottom:clamp(20px,5dvh,64px);
+   height:fit-content;
+   max-height:calc(100% - clamp(76px,14dvh,160px) - clamp(20px,5dvh,64px));
+ }
  .story-exploring:not(.scene-first) .narrative-stage.compact-inspector:not(.practice-stage) .narrative-inspector:not(.conversation-dock):not(.conversation-actions):not(.battle-inspector) { top:110px; }
  .story-exploring:not(.scene-first, .later-story) .narrative-stage:not(.practice-stage, .thunder-stage)
    > .narrative-inspector:not(.narrative-notes, .battle-inspector, .conversation-dock) {

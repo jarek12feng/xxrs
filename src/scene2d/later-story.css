@@ -84,6 +84,22 @@
     max-height: var(--story-inspector-max-height, max(240px, 48dvh));
     overflow: auto;
   }
+  /* Before chapter controls move into the HUD, the trial needs the full column. */
+  @media (min-width: 901px) and (max-width: 1099px) {
+    &:is(.ending-stage:has(.ending-options), .nascent-journey-stage.quiet-markers):has(> .narrative-inspector:not(.conversation-dock,.conversation-actions)):not(:has(> .speech-bubble)) {
+      --story-aside-width: 43%;
+      --story-field-min-height: calc(100dvh - 252px);
+      --story-inspector-max-height: calc(100dvh - 259px);
+      > .narrative-overview { grid-column: 1; justify-self: start; }
+      > .narrative-inspector {
+        grid-row: 1 / -1;
+        align-self: center;
+        padding: 8px 16px 12px;
+        margin-block: 4px;
+        > .narrative-inspector-heading { margin-block: 0 4px; padding-block: 0 4px; }
+      }
+    }
+  }
   /* The frame and title stay clear of the scrollable replies. */
   > .conversation-actions {
     display: flex;

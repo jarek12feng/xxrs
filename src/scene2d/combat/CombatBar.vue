@@ -7,6 +7,7 @@ import EncounterChoice from "../../turning-point/EncounterChoice.vue";
 import type { encounter, Choice } from "../../turning-point/encounter";
 import { useBattleTempo } from "./battle-tempo";
 import AutoDuel from "./AutoDuel.vue";
+import SceneNotes from "../../presentation/SceneNotes.vue";
 import DuelVitals from "./DuelVitals.vue";
 import { blockRepeatedCommand, useCombatCommandFocus } from "./command-focus";
 type SpellPreview = TurnExchange & { opportunity?: string; counter?: string };
@@ -113,7 +114,7 @@ const reading = computed(() => {
       turnResult(turn.outcome) || f.exchange?.counter || f.counter || (chains.value.length && nextChain(option, props.battle?.maxHp ?? props.playerMax, props.turn))].filter(Boolean).join(" · ");
   }
   return visibleOptions.value.some(o => visibleTurn(o))
-    ? "悬停试招 · 右键或 P 留招对比 · ← → 换招"
+    ? "悬停试招 · 右键或 P 留招"
     : "悬停看招式取舍";
 });
 watch([() => props.turn, () => props.autoBattle?.key, autoOpen], () => {
@@ -218,22 +219,20 @@ function retreat() {
       </button>
     </div>
     <div v-if="lastExchange || help || forecasts.length" class="combat-reference">
-      <details v-if="lastExchange" class="combat-help" :name="referenceGroup"><summary>上一合</summary><p>{{ lastExchange }}</p></details>
-      <details v-if="help" :key="enemyName" class="combat-help" :name="referenceGroup">
-        <summary>应对提示</summary>
-        <p>{{ help }}</p>
-      </details>
-      <details v-if="forecasts.length" :key="`${enemyName}-forecast`" class="combat-help" :name="referenceGroup">
-        <summary>本合推演</summary>
+      <SceneNotes class="combat-help" v-if="lastExchange" label="上一合" :group="referenceGroup"><p>{{ lastExchange }}</p></SceneNotes>
+      <SceneNotes class="combat-help" v-if="help" :key="enemyName" label="应对提示" :group="referenceGroup"><p>{{ help }}</p></SceneNotes>
+      <SceneNotes class="combat-help" v-if="forecasts.length" :key="`${enemyName}-forecast`" label="本合推演" :group="referenceGroup">
         <slot name="forecast" />
-        <p v-for="option in forecasts" :key="option.id">{{ option.label }}：<template v-if="autoBattle && option.category === 'art' && option.detail && !option.disabled">{{ option.detail }} · </template>{{ option.preview }}</p>
-      </details>
+        <p v-for="option in forecasts" :key="option.id"><strong>{{ option.label }}</strong>：<template v-if="autoBattle && option.category === 'art' && option.detail && !option.disabled">{{ option.detail }} · </template>{{ option.preview }}</p>
+        <p v-if="hasPreview" class="key-guide">悬停试招 · ← → 换招 · 右键或 P 留招，再按一次取消</p>
+      </SceneNotes>
       <small v-if="hasPreview" class="move-reading" :class="{ comparing: held, danger: projected?.outcome === 'loss' }" aria-live="polite">{{ reading }}</small>
     </div>
   </section>
 </template>
 <style scoped>
 .combat-bar {
+  container: combat / inline-size;
   position: absolute;
   left: 4%;
   right: 4%;
@@ -272,7 +271,7 @@ function retreat() {
   scrollbar-width: thin;
 }
 .combat-help { margin: 6px 0; font-size: var(--scene-panel-detail, 14px); }
-.combat-help summary { cursor: pointer; color: #e0d2ab; }
+.key-guide {color:#d8c8a7;font-size:var(--scene-panel-detail,14px)}
 .combat-help p { margin: 6px 0; line-height: 1.5; }
 .combat-tabs {display:flex;flex-wrap:wrap;gap:8px;margin:7px 0;}
 .combat-tabs button.school-ready {color:#fff0b2;border-color:#b69b55;background:linear-gradient(100deg,#88632b4d,#263c2c);text-shadow:0 1px 3px #0a1614}
@@ -288,14 +287,15 @@ function retreat() {
 .combat-commands button {
   display: grid;
   gap: 4px;
-  align-content: start;
+  align-content: center;
   min-height: 52px;
   padding: 8px 12px;
   cursor: pointer;
   border: 1px solid #ae9969;
   background: #294839;
   color: #f4e7cd;
-  text-align: left;
+  text-align: center;
+  overflow-wrap:anywhere;
 }
 .combat-commands button:disabled {
   opacity: 1;
@@ -361,35 +361,44 @@ function retreat() {
 @media (min-width: 901px) {
   .combat-bar.dual-mode { padding-block:8px; }
   .dual-mode .combat-commands button { padding-block:5px; }
-  .dual-mode .combat-commands:not(.art-commands) { grid-template-columns:repeat(3,minmax(0,1fr)) minmax(140px,.7fr); }
-  .dual-mode .combat-commands:not(.art-commands) .combat-retreat {
-    grid-column:auto; justify-self:stretch; align-content:center; white-space:normal;
+}
+/* The same fight can occupy a full stage or a narrow side panel. */
+@container combat (min-width: 670px) {
+  .combat-bar .combat-commands:not(.field-retreat):has(> .combat-retreat:nth-child(4)) {
+    grid-template-columns: repeat(3,minmax(0,1fr)) minmax(150px,.8fr);
   }
-  /* Use the full row even when the previous move opens just one counter. */
-  .dual-mode .combat-commands:not(.field-retreat):has(> .combat-retreat:nth-child(2)) {
-    grid-template-columns: 1fr minmax(140px,18%);
+  .combat-bar .combat-commands:not(.field-retreat):has(> .combat-retreat:nth-child(2)) {
+    grid-template-columns: minmax(0,1fr) minmax(160px,24%);
   }
-  .dual-mode .combat-commands:has(> .combat-retreat:nth-child(3)) {
-    grid-template-columns: repeat(2,minmax(0,1fr)) minmax(140px,.5fr);
-    & .combat-retreat {
-      grid-column: -2; justify-self: stretch; align-content: center; white-space: normal;
-    }
+  .combat-bar .combat-commands:not(.field-retreat):has(> .combat-retreat:nth-child(-n+4)) .combat-retreat {
+    grid-column: auto;
+    justify-self: stretch;
+    white-space: normal;
   }
 }
-/* Keep all summaries reachable while a long exchange scrolls underneath. */
-@supports selector(details::details-content) {
-  .combat-reference { align-content:flex-start; }
-  .combat-help { display:contents; }
-  .combat-help summary { padding:4px 0; }
-  .combat-help[open] summary { color:#ffdc83; }
-  .combat-help::details-content {
-    order:1;
-    flex:1 0 100%;
-    min-width:0;
-    max-height:min(82px,11dvh);
-    overflow-y:auto;
-    scrollbar-width:thin;
+@container combat (max-width: 669px) {
+  .combat-bar .combat-commands:not(.field-retreat):not(:has(> .combat-retreat:only-child)) {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap:5px;
   }
+  .combat-bar .combat-commands:not(.field-retreat) .combat-retreat {
+    grid-column:auto;
+    justify-self:stretch;
+    white-space:normal;
+  }
+  .combat-bar .combat-commands:not(.field-retreat) .combat-retreat:nth-child(odd) {grid-column:1/-1}
+  .combat-bar .combat-tabs { gap:4px; }
+  .combat-bar .combat-tabs button { padding:4px 7px;white-space:normal; }
+  .combat-bar .combat-commands button { padding:4px 6px;gap:1px;min-height:38px; }
+  .combat-bar .combat-reference {gap:4px 12px}
+  .move-reading { text-wrap:pretty; }
+}
+@media (max-height: 680px) and (min-width:901px) {
+  .combat-bar.dual-mode { padding:5px 10px; max-height:61%; }
+  .combat-bar.dual-mode .combat-tabs { gap:4px;margin-block:3px }
+  .combat-bar.dual-mode .combat-tabs button {padding:3px 8px}
+  .combat-bar.dual-mode .combat-commands button {min-height:38px;gap:1px;padding:4px 8px;line-height:1.3}
+  .combat-bar.dual-mode .combat-commands small {line-height:1.3}
 }
 </style>
 <style scoped>

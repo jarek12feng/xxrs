@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SceneNotes from "../../presentation/SceneNotes.vue";
 import GearReport from "../../feedback/GearReport.vue";
 import { computed, onMounted, ref, useId } from 'vue';
 import type { ActionReceipt } from '../../action-feedback';
@@ -12,6 +13,7 @@ const props = defineProps<{ receipt: ActionReceipt & { gainsLabel?: string; brea
 const emit = defineEmits<{ continue: [] }>();
 const continueButton = ref<HTMLButtonElement>();
 const titleId = useId();
+const reports = useId();
 const gear = computed(() => props.receipt.contribution?.gear);
 const highlight = computed(() => props.receipt.contribution?.highlight);
 const sources = computed(() => [...new Set(props.receipt.contribution?.sequence?.map(step => step.source).filter(Boolean))].join("、"));
@@ -29,12 +31,7 @@ const details = computed(() => [...new Set([
 const changes = computed(() => props.receipt.changes.filter(change => change.before !== change.after));
 function revealTurns(event: Event) {
   const section = event.currentTarget as HTMLDetailsElement;
-  const reading = section.parentElement;
-  if (!section.open || !reading) return;
-  // Only scroll the report. The scene and the continue button stay put.
-  const turns = section.querySelector<HTMLElement>(".turn-review");
-  if (turns && turns.getBoundingClientRect().bottom > reading.getBoundingClientRect().bottom)
-    reading.scrollTop += section.getBoundingClientRect().top - reading.getBoundingClientRect().top;
+  if (!section.open) return;
   const strip = section.querySelector<HTMLElement>(".turn-order");
   const selected = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
   if (strip && selected)
@@ -62,6 +59,18 @@ onMounted(() => {
     <h3 :id="titleId">{{ receipt.title }}</h3>
     <div class="settlement-reading">
       <p v-if="summary" class="battle-summary">{{ summary }}</p>
+      <div class="battle-gains">
+        <strong>{{ receipt.gainsLabel || '本场得失' }}</strong>
+        <ul v-if="changes.length || receipt.months || receipt.unlocks?.length">
+          <li v-for="change in changes" :key="change.label" :data-good="change.good">
+            {{ change.label }} {{ amount(change.label, change.after - change.before) }}
+          </li>
+          <li v-if="receipt.months">经过 {{ receipt.months }} 月</li>
+          <li v-for="unlock in receipt.unlocks" :key="unlock" class="battle-unlock">{{ unlock }}</li>
+        </ul>
+        <span v-else>无新增收支或伤势。</span>
+      </div>
+      <p v-if="receipt.next" class="battle-next">{{ receipt.next }}</p>
       <p v-if="final" class="battle-final-vitals">终局气势　你 {{ final.player }} · {{ final.enemyName }} {{ final.enemy }}</p>
       <div v-if="highlight" class="battle-highlight" aria-label="关键一合">
         <strong>{{ receipt.contribution?.resumed ? "续战" : "" }}第 {{ highlight.turn }} 合 · {{ highlight.name }}</strong>
@@ -78,21 +87,14 @@ onMounted(() => {
         </template>
       </div>
       <p v-if="receipt.breakdown" class="battle-final-vitals">{{ receipt.breakdown }}</p>
-      <div class="battle-gains">
-        <strong>{{ receipt.gainsLabel || '本场得失' }}</strong>
-        <ul v-if="changes.length || receipt.months || receipt.unlocks?.length">
-          <li v-for="change in changes" :key="change.label" :data-good="change.good">
-            {{ change.label }} {{ amount(change.label, change.after - change.before) }}
-          </li>
-          <li v-if="receipt.months">经过 {{ receipt.months }} 月</li>
-          <li v-for="unlock in receipt.unlocks" :key="unlock" class="battle-unlock">{{ unlock }}</li>
-        </ul>
-        <span v-else>无新增收支或伤势。</span>
-      </div>
-      <p v-if="receipt.next" class="battle-next">{{ receipt.next }}</p>
+    </div>
+    <div class="settlement-actions">
+      <button ref="continueButton" :aria-describedby="titleId" @keydown="blockRepeatedCommand" @click="emit('continue')">{{ nextLabel }}</button>
       <GearReport v-if="gear" :gear="gear" :label="receipt.contribution?.resumed ? '续战器物战果' : '器物战果'" />
-      <details v-if="receipt.contribution" class="battle-contribution" @toggle="revealTurns">
-        <summary>{{ receipt.contribution.sequence?.length ? '逐合复盘' : '招式贡献' }} · {{ receipt.contribution.resumed ? '续战 ' : '' }}{{ receipt.contribution.turns }} 合 · 削势 {{ receipt.contribution.damage }}<span v-if="feature"> · {{ feature }}</span><span v-if="sources"> · {{ sources }}</span></summary>
+      <SceneNotes v-if="receipt.contribution" class="battle-contribution" :group="reports"
+        :label="(receipt.contribution.sequence?.length ? '逐合复盘' : '招式贡献') + ' · ' + (receipt.contribution.resumed ? '续战 ' : '') + receipt.contribution.turns + ' 合'"
+        @toggle="revealTurns">
+        <p>削势 {{ receipt.contribution.damage }}<span v-if="feature"> · {{ feature }}</span><span v-if="sources"> · {{ sources }}</span></p>
         <TurnReview v-if="receipt.contribution.sequence?.length" :steps="receipt.contribution.sequence"
           :resumed="receipt.contribution.resumed" :highlight="highlight?.turn" />
         <p v-if="highlight?.healing">
@@ -104,11 +106,10 @@ onMounted(() => {
           <span v-if="entry.herbs"> · 耗草 {{ entry.herbs }}</span>
           <span v-if="entry.saved"> · 比同合基础招式少承伤 {{ entry.saved }}</span>
         </p>
-      </details>
-      <details v-if="details.length"><summary>查看战报</summary><p v-for="(note, index) in details" :key="index">{{ note }}</p></details>
-    </div>
-    <div class="settlement-actions">
-      <button ref="continueButton" :aria-describedby="titleId" @keydown="blockRepeatedCommand" @click="emit('continue')">{{ nextLabel }}</button>
+      </SceneNotes>
+      <SceneNotes v-if="details.length" label="查看战报" :group="reports">
+        <p v-for="(note,index) in details" :key="index">{{note}}</p>
+      </SceneNotes>
     </div>
   </section>
 </template>
@@ -129,7 +130,7 @@ onMounted(() => {
   animation:settlement-fade .3s ease-out both;
 }
 @media (min-width: 960px) {
-  .battle-settlement { width: min(760px, 48vw, 94%); }
+  .battle-settlement { width: min(820px, 64vw, 94%); }
 }
 .battle-settlement[data-tone="neutral"] { border-top-color:#96a9a5; }
 .battle-highlight { display:flex; flex-wrap:wrap; gap:2px 12px; align-items:baseline; padding:6px 9px; font-size:14px; color:#9be5bf; background:linear-gradient(95deg,#43655160,transparent); font-variant-numeric:tabular-nums }
@@ -151,7 +152,13 @@ onMounted(() => {
   background:linear-gradient(90deg,#d78c77,transparent);
 }
 .battle-settlement p { margin:6px 0; color:inherit; line-height:1.45; }
-.settlement-reading { min-height:0; overflow:auto; overflow-wrap:anywhere; }
+.settlement-reading { min-height:0; overflow:auto; overflow-wrap:anywhere; scrollbar-width:thin; overscroll-behavior:contain; }
+.settlement-reading .battle-next {color:#f7dda3}
+.battle-settlement .battle-final-vitals {color:#c6d5cb}
+.battle-settlement .battle-gains {margin-block:9px; padding-block:7px; border-block:1px solid #c9b87d55}
+
+.settlement-actions button {min-height:38px;line-height:1.4}
+@media (max-height:680px) { .battle-settlement {max-height:72%;padding:9px 14px} }
 .battle-final-vitals { font-size:.9em; font-variant-numeric:tabular-nums; }
 .battle-gains, .battle-gains ul { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; }
 .battle-gains ul { margin:0; padding:0; list-style:none; }
@@ -159,11 +166,11 @@ onMounted(() => {
 .battle-gains [data-good="true"] { color:#c5e5bd; }
 .battle-gains [data-good="false"] { color:#ffc2ac; }
 .battle-gains .battle-unlock { color:#f4deb0; font-weight:600; }
-.settlement-actions { margin-top:8px; }
+.settlement-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px 18px; margin-top:8px; font-size:var(--scene-panel-detail,14px); }
+.settlement-actions > button { margin-inline-end:auto; font-size:var(--scene-panel-text,16px); }
 .settlement-actions button { width:auto; padding:6px 15px; background:#d5bd85; color:#13241f; border:1px solid #e1cc9d; border-radius:4px; }
 .settlement-actions button:hover, .settlement-actions button:focus-visible { background:#edd5a0; color:#13241f; }
-.settlement-reading summary { cursor:pointer; color:#e1c992; }
-.battle-contribution > summary { padding-block: 4px; }
+
 @keyframes settlement-arrive { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
 @keyframes settlement-fade { from { opacity:0; } to { opacity:1; } }
 @keyframes result-line { from { transform:scaleX(0); } to { transform:scaleX(1); } }
