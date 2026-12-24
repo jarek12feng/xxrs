@@ -33,7 +33,7 @@ const mark = computed(() => {
     <strong>{{ mark }}</strong>
     <template v-if="work">
       <p v-if="work.kind === 'medicine'">湿气 {{ work.progress }} / 4 · 余热 {{ work.strain }} / 4</p>
-      <p v-else>已送 {{ work.progress }} 篓 · 篓架损耗 {{ work.strain }} / 4</p>
+      <p v-else>已合 {{ work.progress }} 印 · 灵印损耗 {{ work.strain }} / 4</p>
       <template v-if="work.kind === 'medicine' && work.progress">
         <button :disabled="busy || !!lay.error" @click="emit('take','separate')">
           {{ life.packing ? '给徒弟示范分层 · 不耗草' : '垫干草隔湿 · 灵草 1 株' }}
@@ -42,12 +42,12 @@ const mark = computed(() => {
       </template>
       <template v-if="payments.length">
         <button v-for="{action,quote} in payments" :key="action" :disabled="busy" @click="emit('take', action)">
-          交清 · 领{{ action === 'herbs' ? '灵草 ' + quote.reward.herbs : '灵石 ' + quote.reward.stones }}
+          交清 · 领{{ action === 'herbs' ? '灵蕴草 ' + quote.materials : '灵石 ' + quote.reward.stones }}
           {{ quote.months ? ' · ' + quote.months + ' 月' : '' }}
         </button>
       </template>
       <template v-else>
-        <button :disabled="busy" @click="emit('bench')">{{ work.kind === 'medicine' ? '去药案看火候与交药' : '接过护运签，去选路' }}</button>
+        <button :disabled="busy" @click="emit('bench')">{{ work.kind === 'medicine' ? '去药案看火候与交药' : '接过药签，去验印' }}</button>
         <p role="status">{{ life.last }}</p>
       </template>
     </template>
@@ -55,7 +55,7 @@ const mark = computed(() => {
       <p v-if="life.packing">你将油纸折成两层。{{ worker }}把垫底的干草抽走，徒弟照着折了一张。</p>
       <template v-else-if="canStudy">
         <button :disabled="busy || !!study.error" @click="emit('take','learn')">拿交接签向岑霁学分层封药 · 1 月</button>
-        <small>{{ study.error || '隔湿不耗草，走短坡篓架损耗减半。' }}</small>
+        <small>{{ study.error || '隔湿不耗草，真元照印损耗减半。' }}</small>
       </template>
       <div class="baskets">
         <button :disabled="busy" :aria-pressed="pick==='medicine'" @click="pick='medicine'">
@@ -66,9 +66,9 @@ const mark = computed(() => {
         </button>
       </div>
       <template v-if="pick && offer">
-        <p role="status">{{ pick==='medicine' ? '油纸内侧凝了一层水珠。徒弟把篓子搬回阴凉处，掀开纸等你。' : '三道签都干透了。' + worker + '把篓绳递给你，绳上还留着手温。' }}</p>
+        <p role="status">{{ pick==='medicine' ? '油纸内侧凝了一层水珠。徒弟把篓子搬回阴凉处，掀开纸等你。' : '印纹在纸上逆行。' + worker + '将药签浸入灵泉。' }}</p>
         <small v-if="offer.error">{{ offer.error }}</small>
-        <button v-else :disabled="busy" @click="emit('take', pick)">{{ pick==='medicine' ? '接下潮药 · 灵草 2 株、1 月' : '接下三批护运 · 逐批计时' }}</button>
+        <button v-else :disabled="busy" @click="emit('take', pick)">{{ pick==='medicine' ? '接下潮药 · 灵草 2 株、1 月' : '接下验印 · 逐印计时' }}</button>
       </template>
     </template>
   </section>

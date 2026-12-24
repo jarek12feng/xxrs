@@ -156,9 +156,9 @@ export function nascentBlock(s: NascentPracticeContext) {
       const clue = plan === 'lamp' ? '两盏灯熄灭的先后' : plan === 'locks' ? '样舟尾浪退尽的时辰' : '银叶归来时的星位';
       return `婴元止于2399。回古渡，照着上回记下的${clue}改好样图。`;
     }
-    if (plan === 'lamp') return '婴元止于2399。接通梨园和药庄的水渠，等种药人能自己分水，再去收念。';
-    if (plan === 'locks') return '婴元止于2399。送重舟过闸，再把闸柄交还闸工，看两岸如何接应下一班船。';
-    return '婴元止于2399。让银叶从旧闸寻路归来，再看云外炉台的学徒能否独自认星。';
+    if (plan === 'lamp') return '婴元止于2399。撤去笼罩药乡的神念，待两地灵脉自行分流，再去收念。';
+    if (plan === 'locks') return '婴元止于2399。撤去定域，以重舟试阵。确认两岸灵压自行平复。';
+    return '婴元止于2399。收回天外星标，试试阵中银叶能否从旧闸自行归来。';
   }
   return `婴元止于2399。两岸已稳，去${site}收回最后一念。`;
 }

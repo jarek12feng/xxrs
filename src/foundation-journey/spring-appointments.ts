@@ -1,3 +1,4 @@
+import { harvestMaterials, materialStock } from "../economy/realm";
 import { estateChangedHands } from "./estate-shift";
 import { activityInterruption } from "../scene-activity";
 import type { State } from "../world";
@@ -18,34 +19,34 @@ const middleCultivation = 200;
 const supplyLimit = 1e9;
 export const springAppointmentDetails = {
   estate: {
-    name: "药庄春分药",
-    title: "赴约 · 随许芦分药",
-    supplies: "灵草 6 株",
-    settled: "你与许芦沿水渠分清湿草与干料，把一季急用的药先送给等药的人。末了，许芦依约分给你六株灵草。",
-    missed: "分药案旁的签换了姓名。许芦领着轮值药工分完了药，留给急用人家的药包记在案头。",
+    name: "春泉醒脉",
+    title: "赴约 · 与许芦引泉醒脉",
+    supplies: "灵蕴草 5 株",
+    settled: "许芦捧着泉水，一直等到你指下的寒气散尽。青芽沿灵脉次第破土，她挑了五株灵蕴草给你。",
+    missed: "泉边换了签。许芦领着弟子引了一夜地火，阵中已有新芽。",
   },
   snow: {
-    name: "雪线试归绳",
-    title: "赴约 · 随季衡试归绳",
-    supplies: "护脉丹 1 瓶",
-    settled: "你在风转之前随季衡前后各走一趟，试出背药人能拉住的绳距。季衡把一瓶护脉丹交到你手里。",
-    missed: "西门外绳头多了两道新结。季衡和轮值药工试完了归路，把背药人能握住的绳距留在木签上。",
+    name: "雪线定风",
+    title: "赴约 · 与季衡定风眼",
+    supplies: "护脉丹 1 瓶、灵蕴草 4 株",
+    settled: "你放开神识，逆风点出三处气眼。季衡趁隙布下归阵，雪雾里终于亮起三点青光。他递来一瓶护脉丹和四株灵蕴草。",
+    missed: "季衡带弟子重排了定风阵。雪线下新亮起三点青光。",
   },
 } as const;
 
 export function springDuty(site: AppointmentSite, month: number, game: State) {
   if (site === "estate" && estateChangedHands(game, month)) return {
     ...springAppointmentDetails.estate,
-    title: "赴约 · 随许家药工分药",
-    settled: "许家药工把花篮搁到你面前。你们分出湿叶，先送走救急的药。她在旧册上添了你的名字，又数给你六株灵草。",
-    missed: "分药案旁的签换了姓名。许家药工领着轮值药工分完了药，旧册后又续上一页。",
+    title: "赴约 · 指点许家弟子引泉",
+    settled: "你把灵元收去一半，许家弟子稳稳接住泉脉。她照旧册留出五株灵蕴草，双手奉上。",
+    missed: "许家弟子循着旧册引泉醒脉，又添了一页新图。",
   };
   if (site !== "snow" || month < firstRosterEnds) return springAppointmentDetails[site];
   return {
     ...springAppointmentDetails.snow,
-    title: "赴约 · 随守门弟子试归绳",
-    settled: "你和守门弟子背着药篓来回试了两趟，照旧值簿记下绳距。弟子取出一瓶护脉丹交给你。",
-    missed: "西门外绳头多了两道新结。木签换了落款，守门弟子把试过的绳距记在下面。",
+    title: "赴约 · 指点守门弟子定风",
+    settled: "你以神识钉住风眼。弟子们各守一处，直到归阵亮起。领头的奉上一瓶护脉丹和四株灵蕴草。",
+    missed: "守门弟子已重定风眼，阵图换了落款。",
   };
 }
 
@@ -112,7 +113,7 @@ export function springAppointmentQuote(s: State, site: AppointmentSite, month: n
     : month !== s.month || month !== nextSpringAppointment(calendar, month) ? "须在告示所列的当月赴约"
     : q.location !== site || s.secretPact.site !== "away" ? "请到当地春约告示前赴约"
     : activityInterruption(s) || (s.age + 1 >= s.limit ? "余寿不足以完成一月春约"
-      : (site === "estate" ? s.herbs + 6 : s.workshop.ward + 1) > supplyLimit ? "行囊已满，无法收下谢礼" : "");
+      : materialStock(s, 1) + (site === "estate" ? 5 : 4) > supplyLimit || (site === "snow" && s.workshop.ward >= supplyLimit) ? "行囊已满，无法收下谢礼" : "");
   return { error, cultivation };
 }
 
@@ -120,8 +121,8 @@ export function completeSpringAppointment(s: State, site: AppointmentSite, month
   const q = s.foundationJourney;
   const calendar = q.springAppointments ??= { firstMonth: month, attended: { estate: null, snow: null } };
   calendar.attended[site] = month;
-  if (site === "estate") s.herbs += 6;
-  else s.workshop.ward++;
+  harvestMaterials(s, site === "estate" ? 5 : 4);
+  if (site === "snow") s.workshop.ward++;
   q.cultivation += cultivation;
   q.last = springDuty(site, month, s).settled + (cultivation ? `顺势行功，筑基修为 +${cultivation}。` : "");
 }

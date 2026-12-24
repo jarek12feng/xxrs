@@ -1,15 +1,30 @@
 <script setup lang="ts">
+import { twinBeat, thunderNames } from "./twin-thunder";
 import { computed } from "vue";
 import type { Run } from "./encounter";
 import { seals, temperBeat } from "./tempering";
 const props = defineProps<{ run: Run }>();
 const names = { guard: "守", strike: "攻", discern: "辨" };
+const twin = computed(()=>twinBeat(props.run));
 const beats = computed(() =>
   [0, 1, 2, 3].map((i) => temperBeat(props.run, i)!),
 );
 </script>
 <template>
-  <section v-if="run.crucible" class="crucible" aria-label="逆炼三窍">
+  <section v-if="twin && run.crucible?.twin" class="crucible" aria-label="逆炼双雷">
+    <strong>{{twin.way.name}} · 四合平双雷</strong>
+    <div class="tracks">
+      <span v-for="(color,i) in twin.order" :key="i" :class="{now:i===run.battle.turn,past:i<run.battle.turn}">
+        {{i+1}} · {{thunderNames[i===run.battle.turn?twin.lane:Number(color)]}}
+      </span>
+    </div>
+    <div class="tracks">
+      <span v-for="(pair,i) in twin.way.pairs" :key="i" :class="{now:i===twin.lane}">
+        {{thunderNames[i]}} · {{names[pair[0]]}} → {{names[pair[1]]}} · {{twin.way.marks[run.crucible.twin.depth[i]!]}}
+      </span>
+    </div>
+  </section>
+  <section v-else-if="run.crucible" class="crucible" aria-label="逆炼三窍">
     <strong>{{ seals[run.crucible.realm].site }}</strong>
     <div class="tracks">
       <span

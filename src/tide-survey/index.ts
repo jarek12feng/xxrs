@@ -6,11 +6,12 @@ import { quoteSettlement, settleResources } from "../economy";
 import { advanceMonths } from "../timeline";
 import { tidePeriod, tideWindow, tideSchedule, tideSurveyMonths } from "./calendar";
 import { readBank, readingPower, type TideBank } from "./reading";
-import { resultText } from "./outcomes";
+import { surveyReport } from "./outcomes";
 export { tidePeriod, tideWindow, tideNotice, tideEdition, tideSchedule, tideSurveyMonths } from "./calendar";
 export interface TideSurvey {
   edition: number;
   finished: number;
+  finding?: "pattern" | "eye";
   outcome: "none" | "careful" | "deep" | "retreated" | "interrupted";
 }
 export const freshTideSurvey = (): TideSurvey => ({
@@ -33,6 +34,8 @@ export function validTideSurvey(s: State) {
     !["none", "careful", "deep", "retreated", "interrupted"].includes(t.outcome)
   )
     return false;
+  if (Object.hasOwn(t,"finding") && (s.version < 143 || t.outcome !== "deep" ||
+      (t.finding !== "pattern" && t.finding !== "eye"))) return false;
   if (t.edition === 0) return t.finished === 0 && t.outcome === "none";
   return (
     tideKnown(s) &&
@@ -48,7 +51,9 @@ export function tideDepartureDeadline(closes: number, action: TideSurveyAction) 
 export function tideQuote(s: State, a: TideSurveyAction, bank?: TideBank) {
   const schedule = tideSchedule(s.month),
     months = a === "careful" ? tideSurveyMonths.careful : tideSurveyMonths.deep;
-  const cost = { stones: 6, herbs: 2 };
+  const j = s.friendJourney;
+  const chart = bank !== undefined && j?.visitedAt != null && j.carried;
+  const cost = { stones: bank === undefined ? 6 : chart ? 300 : 600, herbs: 2 };
   let error = activityInterruption(s);
   if (!["careful", "deep"].includes(a)) error ||= "未知探查方式";
   if (!tideKnown(s)) error ||= "先走通退潮遗迹的两层旧府，认清旧潮路";
@@ -77,6 +82,12 @@ export function tideQuote(s: State, a: TideSurveyAction, bank?: TideBank) {
   const reading = readBank(s.month, bank);
   if (bank !== undefined && a !== "deep") error ||= "浅廊只能沿绳行走";
   error ||= reading.error;
+  if (chart) reading.text += chart === "lamp" ? "照着婉宁拓下的莲纹，省去半座照水阵。" : "循着婉宁量出的暗槽，省去半座照水阵。";
+  const smooth = bank !== undefined && reading.change > 0;
+  if (smooth && s.tideSurvey.finding === "eye") {
+    cost.stones -= 200;
+    reading.text += "你引泉眼入阵，又省了两枚中品灵石。";
+  }
   if (reading.change > 0 && finishedMirror(s) === "glass") {
     reading.change += mirrorSense;
     reading.text += `掌镜映出水底细纹，辨潮神识另加${mirrorSense}。`;
@@ -91,13 +102,23 @@ export function tideQuote(s: State, a: TideSurveyAction, bank?: TideBank) {
     reading.change = 0;
     reading.text += "镇渊印的纹路从归潮结上浮起，替你稳住丹息。";
   }
+  if (bank && !smooth && s.tideSurvey.finding === "pattern") {
+    reading.change += 6;
+    reading.text += "叠上上回拓下的潮纹，逆水的走向清晰了，辨潮神识加6。";
+  }
   const effectiveSense = spiritReadiness(s).effectiveSense + reading.change;
-  const success = a === "careful" || effectiveSense >= deepSenseRequired;
-  const materials = success ? (a === "careful" ? 4 : 6) : 0;
-  const reward = { herbs: success ? 0 : 2, iron: success && a === "deep" ? 2 : 0 };
+  const threshold = deepSenseRequired - (smooth ? 2 : 0);
+  const success = a === "careful" || effectiveSense >= threshold;
+  const cache = success && a === "deep" && bank !== undefined;
+  if (cache) reading.text += smooth
+    ? "顺流托起一只旧丹匣。"
+    : "你逆流潜入泉底。";
+  const materials = success ? (a === "careful" ? 4 : (cache && !smooth ? 30 : 6)) : 0;
+  const reward = { herbs: success ? 0 : 2, iron: success && a === "deep" ? 2 : 0, ...(cache && smooth ? { spirit: 1 } : {}) };
   if (materials && materialStock(s,2) > 1e9 - materials) error ||= "凝露灵草已近上限，先腾出位置";
   error ||= quoteSettlement(s, cost, reward).error;
-  return { ...schedule, months, cost, reward, materials, gift, effectiveSense, reading, error, success };
+  const finding: TideSurvey["finding"] = cache ? (smooth ? "pattern" : "eye") : undefined;
+  return { ...schedule, months, cost, reward, materials, gift, effectiveSense, threshold, reading, error, success, finding };
 }
 /** Atomic expedition with real outward/survey/return months; interruptions spend the visit, never grant loot. */
 export function runTideSurvey(
@@ -130,6 +151,7 @@ export function runTideSurvey(
   ) {
     s.tideSurvey.outcome = q.success ? a : "retreated";
     if (settleResources(s, {}, q.reward).error) return input;
+    if (q.finding) s.tideSurvey.finding = q.finding;
     if (q.materials) harvestMaterials(s, q.materials);
     if (!q.success) s.injury = Math.min(6, s.injury + 1);
   }
@@ -137,7 +159,7 @@ export function runTideSurvey(
   const text =
     s.tideSurvey.outcome === "interrupted"
       ? `探潮途中行了${elapsed.elapsed}个月，行装已耗，未能取材。这一潮期的行程到此为止。`
-      : resultText[s.tideSurvey.outcome];
+      : surveyReport(s.tideSurvey);
   s.outerSea.last = s.tideSurvey.outcome === "interrupted" ? text : q.reading.text + text;
   s.log.unshift({ month: s.month, kind: "major", text: s.outerSea.last });
   s.log = s.log.slice(0, 180);

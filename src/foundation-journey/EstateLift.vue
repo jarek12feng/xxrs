@@ -27,7 +27,7 @@ onBeforeUnmount(()=>{if(stage.value !== "still")emit("stopSound","furrow-water")
     <template v-if="lesson && action">
       <template v-if="stage === 'still'">
         <p>篓里压着半截断楔。闸后传来扁担的吱呀声，一个药工探头喊你。</p>
-        <p>「根床歪了！道友，能不能帮我托一把？底下的水还在冲。」</p>
+        <p>「灵泉冲断了阵楔！道友，能托住老根，替我分一分水势么？」</p>
         <button :disabled="busy" @click="listen">探入筑基灵元，听架底的动静</button>
       </template>
       <template v-else-if="stage === 'held'">
@@ -50,7 +50,7 @@ onBeforeUnmount(()=>{if(stage.value !== "still")emit("stopSound","furrow-water")
     </template>
     <template v-else-if="game.foundationJourney.growth.routes.estate.choice === 'careful'">
       <p role="status">守满一月，根床保全。省下了三株灵草。</p>
-      <p>药工扶正药篓。「好了。你也歇口气。」</p>
+      <p>药工松开阵楔。「你瞧，灵泉又绕着老根走了。」</p>
       <button :disabled="busy" @click="emit('ordinary')">回到药圃</button>
     </template>
   </section>

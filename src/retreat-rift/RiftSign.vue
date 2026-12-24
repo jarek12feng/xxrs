@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { State } from "../world";
-import { seals } from "./tempering";
+import { seals, sealEffect } from "./tempering";
 import { ferrySkill } from "./encounter";
 import { opening, refreshedAt } from "./rules";
 defineEmits<{ inspect: [] }>();
@@ -28,7 +28,7 @@ const sign = computed(() => opening(props.game));
   <small v-else-if="!room && game.rift?.realm === game.realm && game.rift?.phase === 'taken'">{{
     refreshedAt(game)
   }}</small>
-  <small v-if="!room && game.realm && game.riftSeals?.includes(game.realm)">逆炼 · {{seals[game.realm].name}} · {{seals[game.realm].effect}}</small>
+  <small v-if="!room && game.realm && game.riftSeals?.includes(game.realm)">逆炼 · {{seals[game.realm].name}} · {{sealEffect(game.realm,game.thunderSeal)}}</small>
 </template>
 <style scoped>
 button.omen {

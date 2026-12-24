@@ -56,7 +56,8 @@ it("两种制药方式消耗有别，报价一致、固定重放、存读与奖�
   });
   const ready = migrateSave(JSON.parse(JSON.stringify(cooked)));
   const n = act(ready, "herbs");
-  expect(n.herbs).toBe(start.herbs + 4);
+  expect(n.herbs).toBe(start.herbs - 2);
+  expect(n.materials!.foundation).toBe((start.materials?.foundation ?? 0) + 20);
   expect(n.month).toBe(start.month + 5);
   expect(n.foundationJourney.growth).toEqual(start.foundationJourney.growth);
   expect(estateQuote(n, "medicine").error).toContain("下一批");
@@ -66,7 +67,7 @@ it("两种制药方式消耗有别，报价一致、固定重放、存读与奖�
   ).toBe(n);
   const divided = act(medicine(start, true), "stones");
   expect(divided.herbs).toBe(start.herbs - 6);
-  expect(divided.stones).toBe(start.stones + 12);
+  expect(divided.stones).toBe(start.stones + 400);
   expect(divided.month).toBe(n.month - 2);
   expect(n.seed).toBe(start.seed);
 });
@@ -74,8 +75,8 @@ it("首趟护运按所走的路发现重签，整修读档后仍可查明去处�
   const start = act(base, "escort");
   const ridge = act(start, "ridge");
   const canal = act(start, "canal");
-  expect(ridge.estateLife.last).toContain("坡顶");
-  expect(canal.estateLife.last).toContain("渡口");
+  expect(ridge.estateLife.last).toContain("真元透过纸背");
+  expect(canal.estateLife.last).toContain("泉心浮起");
   for (const first of [ridge, canal]) {
     expect(first.estateLife.last).toContain("两张");
     const restored = migrateSave(JSON.parse(JSON.stringify(first)));
@@ -85,22 +86,26 @@ it("首趟护运按所走的路发现重签，整修读档后仍可查明去处�
     expect(third.estateLife.last).toContain("药童");
     const paid = act(third, "herbs");
     expect(paid.estateLife.last).toContain("岑霁");
-    expect(paid.herbs).toBe(base.herbs + 6);
+    expect(paid.materials!.foundation).toBe((base.materials?.foundation ?? 0) + 24);
     const later = structuredClone(paid);
     later.month += 12;
     later.age += 12;
-    expect(act(act(later, "escort"), "ridge").estateLife.last).not.toContain("两张");
+    const renewal = act(later, "escort");
+    expect(renewal.estateLife.work?.progress).toBe(2);
+    const verified = act(renewal, "ridge");
+    expect(verified.estateLife.last).not.toContain("两张");
+    expect(act(verified, "stones").stones).toBe(later.stones + 160);
   }
 });
 it("三批护运可混合短坡与沿渠，磨损须恢复；求教在制药及护运都有用途", () => {
   let s = act(base, "escort");
   s = act(s, "ridge");
   s = act(s, "ridge");
-  expect(estateQuote(s, "ridge").error).toContain("篓架");
+  expect(estateQuote(s, "ridge").error).toContain("裂纹");
   s = act(s, "canal");
   s = act(s, "stones");
   expect(s.month).toBe(base.month + 4);
-  expect(s.stones).toBe(base.stones + 12);
+  expect(s.stones).toBe(base.stones + 480);
   s = act(s, "learn");
   expect(s.estateLife.packing).toBe(true);
   expect(estateQuote(s, "learn").error).toContain("已学");
@@ -111,9 +116,7 @@ it("三批护运可混合短坡与沿渠，磨损须恢复；求教在制药及�
   next.age += next.month - s.month;
   next = act(next, "escort");
   next = act(next, "ridge");
-  next = act(next, "ridge");
-  next = act(next, "ridge");
-  expect(next.estateLife.work?.strain).toBe(3);
+  expect(next.estateLife.work?.strain).toBe(1);
   expect(estateQuote(next, "herbs").error).toBe("");
   let repair = act(base, "escort");
   for (const a of ["ridge", "ridge", "repair", "ridge"] as EstateAction[])
@@ -158,7 +161,7 @@ it("错误操作、资源不足、容量、战斗/死亡/旅途锁定不发生�
   const hot = act(act(w, "dry"), "dry");
   expect(estateQuote(hot, "dry").error).toBeTruthy();
   const ready = medicine(base);
-  ready.herbs = 1e9;
+  ready.materials = {foundation:1e9,golden:0,nascent:0};
   expect(estateQuote(ready, "herbs").error).toContain("上限");
   expect(
     dispatch(ready, { type: "estateLife", action: "herbs", id: "full" }),

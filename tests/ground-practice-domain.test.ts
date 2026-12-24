@@ -27,7 +27,7 @@ describe('护阵实物处理',()=>{
  });
  it('失手后晾干不撤销布置，读档继续完成',()=>{
   const failed=run(['ground-outer','ground-test']);expect(failed.failed).toBe(true);
-  expect(failed.note).toContain('回潮漫过外沿的架脚');
+  expect(failed.note).toContain('回潮漫过外沿的阵石');
   const inner=run(['ground-gather','ground-outer','ground-test']);
   expect(inner.note).toContain('内圈却没有起光');
   const restored=JSON.parse(JSON.stringify(failed.next));

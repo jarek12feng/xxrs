@@ -19,12 +19,12 @@ export function taskCompletion(before: State, after: State): TaskCompletion | un
   const a = before.estateLife, b = after.estateLife;
   for (const kind of ['medicine', 'escort'] as const) {
     if (b.completed[kind] > a.completed[kind]) return result(
-      kind === 'medicine' ? '潮药交清 · 药庄验收' : '三批护运 · 平安交接',
+      kind === 'medicine' ? '潮药交清 · 药庄验收' : '三印合一 · 药脉已清',
       b.last,
       b.packing ? '报酬已收入行囊，可用于备药与下一程行装。' : '这份合作记录已得到认可，可以携记录向岑霁求教分层封药，也可以先去准备自己的行程。',
     );
   }
-  if (!a.packing && b.packing) return result('分层封药 · 所学有用', b.last, '再制潮药、护运短坡或自行处理寒髓晶时，这门手法都会生效。');
+  if (!a.packing && b.packing) return result('分层封药 · 所学有用', b.last, '再制潮药、以真元照印或自行处理寒髓晶时，这门手法都会生效。');
   const p = before.qiJourney.people, q = after.qiJourney.people;
   if (p.scoutReward === 'none' && q.scoutReward !== 'none') return result('蟒蜕交付 · 药路有了护持', after.qiJourney.last, q.scoutReward === 'medicine' ? '回春散与灵草已入囊，可用于养伤和行前备药。' : '药钱已收入行囊，可用于温养经脉或补给。');
   if (p.smithReward === 'none' && q.smithReward !== 'none') return result('阵枢交付 · 旧物有了新用', after.qiJourney.last, q.smithReward === 'training' ? '护身诀已通达，在功法中装配为辅修后，下一场交锋即可减伤。' : '工钱已结清，可用于凝元准备或修整法器。');

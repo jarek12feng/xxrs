@@ -15,6 +15,8 @@ export function visitFriend(s:State):void {
   }
 }
 export function friendVisitText(s:State):string {
+  if (s.friendJourney.carried === "lamp") return "苏婉宁举灯照向纸背，两张残纹合成一朵莲。";
+  if (s.friendJourney.carried === "seal") return "苏婉宁把镇渊印按在纸边，指甲沿一条细线轻轻划过潮口。";
   return s.friendJourney.suppliedAt!==null
     ? '苏婉宁把测潮绳绕回卷筒，拿尺比了比图上最窄的一格。几粒细沙从尺缝里落了下来。'
     : '苏婉宁单手把图推到石台边。两张纸的边角留着水痕，石桩外那一段空着。她用测尺压住了拓下阵纹的那一页。';

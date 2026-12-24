@@ -38,7 +38,7 @@ export function worksFailureObservation(j: NascentJourney) {
 export function surveyNeeded(s: State) {
   const w = s.nascentJourney.works;
   if (w.plan === "none") return 0;
-  return channelMonths(worksTerms(w.plan).cost, w, s.stones);
+  return channelMonths(worksTerms(w.plan).cost, w, s.stones, s.nascentJourney.skyRoad?.includes("skyWall"));
 }
 export function worksMonths(s: State, kind: WorksMove) {
   const w = s.nascentJourney.works;
@@ -54,9 +54,9 @@ export function worksError(s: State, kind: WorksMove) {
   if (choice) return w.paid ? "首批料钱已付，不能再换图了。" : w.plan === choice ? "案上已铺着此图。" : "";
   if (w.plan === "none") return "先去古渡选一张样图。";
   const t = worksTerms(w.plan);
-  if (kind === "surveyWorks") return w.paid ? "该批料款已经付清。" : s.stones >= materialsDue(t.cost, j.works) ? "现有灵石已经够付本案首期。" :
+  if (kind === "surveyWorks") return w.paid ? "该批料款已经付清。" : s.stones >= materialsDue(t.cost, j.works, j.skyRoad?.includes("skyWall")) ? "现有灵石已经够付本案首期。" :
     !surveyNeeded(s) ? "这批十三段水路已全部勘完，可回洞府镇守界隙筹余款。" : "";
-  if (kind === "fundWorks") return w.paid ? "已经付过一期料款。" : s.stones < materialsDue(t.cost, j.works) ? `还差 ${(materialsDue(t.cost, w)-s.stones).toLocaleString("zh-CN")} 下品灵石。` : "";
+  if (kind === "fundWorks") return w.paid ? "已经付过一期料款。" : s.stones < materialsDue(t.cost, j.works, j.skyRoad?.includes("skyWall")) ? `还差 ${(materialsDue(t.cost, w, j.skyRoad?.includes("skyWall"))-s.stones).toLocaleString("zh-CN")} 下品灵石。` : "";
   if (!w.paid) return "先付清首批料钱。";
   if (kind === "buildWorks") return w.installed >= t.months ? "首批器件已经装好。" : "";
   if (w.installed !== t.months) return "首批器件还没装好。";
@@ -97,10 +97,11 @@ export function resolveWorks(s: State, kind: WorksMove) {
   const t = worksTerms(w.plan);
   switch (kind) {
     case "surveyWorks":
-      return `你引地脉入阵，已有 ${w.surveyMonths} 处阵眼自行吐纳。首期还需阵材折合 ${materialsDue(t.cost,w).toLocaleString("zh-CN")} 下品。`;
+      return `你引地脉入阵，已有 ${w.surveyMonths} 处阵眼自行吐纳。首期还需阵材折合 ${materialsDue(t.cost, w, j.skyRoad?.includes("skyWall")).toLocaleString("zh-CN")} 下品。`;
     case "fundWorks":
-      s.stones -= materialsDue(t.cost, w); w.paid = true;
-      return `首期阵材已齐，实付灵石 ${materialsDue(t.cost, w).toLocaleString("zh-CN")} 下品，木牌钉在《${t.name}》的料架上。管事在账上勾去这一笔。「先做一批试试。余下的，等您试成了再付。」`;
+      s.stones -= materialsDue(t.cost, w, j.skyRoad?.includes("skyWall")); w.paid = true;
+      if (j.skyRoad?.includes("skyWall")) return "界骨沉入阵眼，群山与它一道呼吸。首期阵材已齐，未动用灵石。";
+      return `首期阵材已齐，实付灵石 ${materialsDue(t.cost, w, j.skyRoad?.includes("skyWall")).toLocaleString("zh-CN")} 下品，木牌钉在《${t.name}》的料架上。管事在账上勾去这一笔。「先做一批试试。余下的，等您试成了再付。」`;
     case "buildWorks":
       return w.plan === "lamp" ? "一对细脉灯与截流阀已经送至梨园；那里的旧根通着故乡和药畦两处断点。"
         : w.plan === "locks" ? "上下游各装了一扇小闸，两只量潮舟压着相同的石块。第一只系在古渡，第二只待下游来信。"

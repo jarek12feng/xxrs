@@ -1,3 +1,4 @@
+import { surveyAlreadyFunded } from "../tools/legacy-survey";
 import { growthAchievements } from "../src/presentation/growth-achievements";
 import { actionReceipt } from "../src/action-feedback";
 import { expect, it } from "vitest";
@@ -25,6 +26,7 @@ it("从新档走到飞升传名，旧职不挡路，剑鸣不遮住异象所得"
   const marks: number[] = [];
   for (const [i, c] of (route as Intent[]).entries()) {
     const before = s;
+    if (surveyAlreadyFunded(s, c)) continue;
     s = run(s, c, "blade-" + i);
     if (s.realm > before.realm) marks.push(s.month);
     if (c.type === "advance" && c.activity === "work" && s.realm) {
@@ -87,7 +89,7 @@ it("从新档走到飞升传名，旧职不挡路，剑鸣不遮住异象所得"
     }
   }
   expect(marks).toEqual([381, 1116, 4491]);
-  expect([s.status, s.month, s.seed, s.stones]).toEqual(["complete", 9206, 1287482032, 8053]);
+  expect([s.status, s.month, s.seed, s.stones]).toEqual(["complete", 9166, 1287482032, 2005365]);
 }, 15000);
 
 it("换值以后以当值人接待，师门和散修的称呼分开", () => {

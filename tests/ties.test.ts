@@ -950,8 +950,9 @@ it("第四舟只认结婴旧信，旧档不补写，旧情可祝福、直言或�
   const a = leave(bless),
     b = leave(regret),
     c = leave(letter);
-  expect(b.herbs).toBe(a.herbs - 2);
-  expect(c.herbs).toBe(b.herbs);
+  expect(b.herbs).toBe(a.herbs);
+  expect(b.stones).toBe(a.stones - 16000);
+  expect(c.stones).toBe(b.stones);
   expect(elder(b).hp - elder(a).hp).toBe(18);
   expect(afterword(b.nascentJourney.fourth!)).toContain("裂杯");
   expect(afterword(c.nascentJourney.fourth!)).toContain("没说话");
@@ -972,7 +973,7 @@ it("争简受潮心与所传回灯式影响，守约可免战，独占或失约�
   weak.treasures.artifacts = [];
   expect(canHoldBoth(weak)).toBe(false);
   const both = trip(oath, "saveBoth", "copyTogether");
-  expect(both.herbs).toBe(oath.herbs - 2);
+  expect(both.herbs).toBe(oath.herbs);
   expect(fourthRelation(both.nascentJourney.fourth!)).toBe("ally");
   const seize = trip(oath, "takeHeart"),
     hold = trip(word, "holdBoat");
@@ -1015,7 +1016,8 @@ it("争简受潮心与所传回灯式影响，守约可免战，独占或失约�
   expect(nascentBaseGain(keep, 1200)).toBe(nascentBaseGain(start, 1200));
   const yielded = trip(first, "heStop");
   deniedAtDock(yielded, "takeOriginal", "startContest", "heStrike");
-  expect(trip(yielded, "copyTogether").herbs).toBe(first.herbs - 2);
+  expect(trip(yielded, "copyTogether").stones).toBe(first.stones - 16000);
+  deniedAtDock({...yielded,stones:15999}, "copyTogether");
   let lost = trip(hold, "startContest");
   for (let n = 0; n < 6 && lost.nascentJourney.fourth?.duel; n++)
     lost = trip(lost, "heStrike");

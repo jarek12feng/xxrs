@@ -23,7 +23,9 @@ export const journeyPlaces = ["home", "ferry", "orchard", "furnace", "pass", "va
 export type JourneyPlace = typeof journeyPlaces[number];
 export type FurnaceSeam = "none" | "sea" | "mountain";
 export type FurnaceOutcome = "none" | "blade" | "shared" | "rubbing";
+import {validSkyRoad, type SkySite} from "./sky-road";
 export interface NascentJourney {
+  skyRoad?:SkySite[];
   starRecovery?:StarRecovery;
   people?: PeopleRecord;
   ruan?:RuanRecord;
@@ -117,7 +119,7 @@ export function validNascentJourney(value: unknown, world?: State): value is Nas
         f.dispersed, f.bridgeBroken, f.recalled, p.sheltered, p.cleared].some(x => typeof x !== "boolean") ||
       !["none", "sea", "mountain"].includes(f.seam) ||
       !["none", "blade", "shared", "rubbing"].includes(f.outcome)) return false;
-  if (!validWar(j,world)||!validPeople(j,world)||!validRuan(j,world)||!validFourth(j,world)||!validHearing(j,world,foundFurnace(j))) return false;
+  if (!validSkyRoad(j,world) || !validWar(j,world)||!validPeople(j,world)||!validRuan(j,world)||!validFourth(j,world)||!validHearing(j,world,foundFurnace(j))) return false;
   if (!validOldSites(j,world)) return false;
   if (t !== null && (!t || !journeyPlaces.includes(t.to) || !Number.isSafeInteger(t.total) || t.total < 1 ||
       journeyMonths(j.location, t.to, f.bridgeBroken) !== t.total || !Number.isSafeInteger(t.remaining) ||

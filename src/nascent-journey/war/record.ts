@@ -113,7 +113,7 @@ export const warMoves = {
   tendScout: "先替执旗弟子裹伤",
   takeSite: "趁封山前取走",
   raidSite: "迎战守阵长老",
-  tradeSite: "以药换契",
+  tradeSite: "出资换契",
   secretSite: "循古图绕阵",
   aidSite: "调宗门人手接应",
   fightSiege: "迎战封门老祖",

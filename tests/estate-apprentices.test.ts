@@ -63,7 +63,8 @@ it.each([
   const ready = n;
   n = dispatch(n, finish);
   expect(actionReceipt(ready, n, finish)?.sceneLocal).toBe(true);
-  expect(n.herbs).toBe(6);
+  expect(n.herbs).toBe(0);
+  expect(n.materials!.foundation).toBe((s.materials?.foundation ?? 0) + 20);
   expect(n.estateLife.completed.medicine).toBe(1);
   expect(estateQuote(n, action).error).toContain("下一批");
   expect(estateQuote(n, "medicine").error).toContain("下一批");

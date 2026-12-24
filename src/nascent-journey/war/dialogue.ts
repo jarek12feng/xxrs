@@ -107,8 +107,8 @@ export function guardVoice(s: State, k: Front) {
       }[k];
     if (method === "barter")
       return ice
-        ? "这几株还有须根。先拿湿布盖好，路上别晒着。"
-        : "药数对了。给道友让条路，别再收第二遍钱。";
+        ? "把阵石收好，照新契立阵。旧契交给道友。"
+        : "阵资齐了。给道友让条路，别再收第二遍钱。";
     if (method === "pledge")
       return "你门下那几个后生，连换岗的时辰都摸清了。领头的叫什么？";
     if (method === "claim")
@@ -218,7 +218,7 @@ export function reply(s: State, choice?: WarMove): string {
             gate: "闸齿退一寸就够。下面有人，别砸。",
           }[k]
         : "",
-      tradeSite: "你先验药。把压在契底下的那一页也翻出来。",
+      tradeSite: "你先点清阵资。把压在契底下的那一页也翻出来。",
       secretSite: "这股水能绕到岗哨后头去。把灯吹了。",
       recoverSite: k
         ? {

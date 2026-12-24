@@ -1,3 +1,5 @@
+import { contract } from "./contract";
+import { formatStones } from "../../economy/stones";
 import { warden,gateKeeper,gateEcho,chair } from "../../timeline/council";
 import { northernFavor } from "./dialogue";
 import { flagBearer } from "./flag";
@@ -81,11 +83,8 @@ export function warChoices(s: State): WarMove[] {
   return out;
 }
 export function payment(s: State, k: WarMove) {
-  const w = s.nascentJourney.war;
-  if (k === "takeSite" || k === "tendScout") return 2;
-  if (k === "tradeSite") return w?.side === "wander" ? 4 : 8;
+  if (k === "tendScout") return 2;
   if (k === "secretSite") return knowsChannel(s) ? 0 : 1;
-  if (k === "shareSiege") return w?.scout !== undefined ? 3 : 4;
   return 0;
 }
 export function prize(w: War) {
@@ -108,6 +107,8 @@ export function warError(s: State, k: WarMove) {
     s.sense < 38
   )
     return "须习得分念诀或神识达 38。";
+  const missing = contract(s, k).stones - s.stones;
+  if (missing > 0) return "尚缺" + formatStones(missing) + "灵石，可回静室镇守界隙筹资。";
   const cost = payment(s, k);
   if (s.herbs < cost) return "灵草还差 " + (cost - s.herbs) + " 株。";
   return "";
@@ -207,7 +208,7 @@ function siege(s: State, k: "ceded" | "broke" | "shared") {
   if (k === "shared" && w.scout !== undefined)
     return (
       flagBearer(w, s.month)!.name +
-      "把一株灵草压在你带来的三株上。最后一面旗还差半尺，一个孩子咬住布头，单手就把结打牢了。七声铃响，侧门开了。"
+      "将青旗钉进阵眼，替你分去一半灵压。最后一面旗还差半尺，一个孩子咬住布头，单手就把结打牢了。七声铃响，侧门开了。"
     );
   if (k === "shared")
     return "最后一面旗迟迟不落。你回头去找，才看见那孩子踮着脚，够不着绳扣。你托了他一把。七声铃响，侧门开了。"+gateKeeper(s)+"还在正门点人。";
@@ -261,6 +262,9 @@ export function resolveWar(s: State, k: WarMove, art?: CombatArt) {
     s.injury = Math.min(6, s.injury + 1);
     return note + fronts[f.field].sect + "封了山口。经脉受损，可养伤再来。";
   }
+  const spent = contract(s, k).stones;
+  s.stones -= spent;
+  const receipt = spent ? "阵资已付 " + formatStones(spent) + "灵石。" : "";
   s.herbs -= payment(s, k);
   if (k === "challengeHe" || k === "honorHe" || k === "ambushHe")
     return clash(s, "he", k === "challengeHe" ? undefined : k === "honorHe");
@@ -279,7 +283,7 @@ export function resolveWar(s: State, k: WarMove, art?: CombatArt) {
           "你在印背摸到几道细刻。门下弟子压低了嗓音。「师祖，原先守这五处的师兄，名字都在上头了。」",
         league: chair(s)+"把纸翻过去。七个名字挨个落在纸背，末了还多出个小手印。",
         force: "你把三张帖子折在桌上。渡工悄悄收了茶盏，给你让出一条路。",
-        wander: "行商把客牌在袖口擦了擦。「往后您来换契，药钱我给您算一半。」",
+        wander: "行商把客牌在袖口擦了擦。「往后您来换契，各宗的阵资由我担一半。」",
       }[k]
     );
   }
@@ -289,11 +293,11 @@ export function resolveWar(s: State, k: WarMove, art?: CombatArt) {
   }
   if (k === "fightSiege") return clash(s, "siege");
   if (k === "shareSiege" || k === "cedeSiege")
-    return siege(s, k === "shareSiege" ? "shared" : "ceded");
+    return receipt + siege(s, k === "shareSiege" ? "shared" : "ceded");
   const site = frontAt(j.location)!;
   if (k === "recoverSite") return capture(s, site, "trace");
   if (k === "raidSite") return clash(s, site);
-  return capture(
+  return receipt + capture(
     s,
     site,
     k === "secretSite"

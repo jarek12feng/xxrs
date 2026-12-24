@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import SnowSupplyPanel from "./SnowSupplyPanel.vue";
 import type { State, Intent } from "../world";
 import {
-  estateQuote,
+    estateQuote, estatePay,
   estateRelationship,
   jobName,
   type BenchAction,
@@ -37,34 +37,34 @@ const refined = computed(() => props.game.realm === 1 && props.game.foundationJo
 const relation = computed(() => estateRelationship(props.game));
 const labels: Record<BenchAction, string> = {
   buy: "直接购药",
-  medicine: "接潮药处理",
-  escort: "接三批护运",
-  dry: "药炉缓烘",
-  cool: "摊开散热",
+  medicine: "真火炼潮药",
+  escort: "查药签上的逆印",
+  dry: "真火缓烘",
+  cool: "引诀散热",
   separate: "分层隔湿",
-  ridge: "走短坡护送一批",
-  canal: "沿水渠护送一批",
-  repair: "重编篓架并试载",
-  herbs: "交接 · 领取灵草6",
-  stones: "交接 · 领取灵石12",
+  ridge: "真元照印",
+  canal: "循水脉回溯",
+  repair: "温养灵印",
+  herbs: "交接 · 领取灵蕴草",
+  stones: "交接 · 领取灵石",
   learn: "携记录向岑霁求教",
   cancel: "交还未完合作",
 };
 const hints = computed<Record<BenchAction, string>>(() => ({
   buy: "按需购药",
-  medicine: "备辅药一月、封存两月；缓烘另计月。完成得灵草6或灵石12。",
-  escort: "每批短坡一月或沿渠两月，均含回庄。三批齐得灵草6或灵石12。",
+  medicine: `备药一月、封存两月，缓烘另计。得${estatePay(life.value,"medicine").choice}。`,
+  escort: `${life.value.completed.escort ? "弟子已验两印，只需镇住末印" : "合齐三印，查明药气去向"}。得${estatePay(life.value,"escort").choice}。`,
   dry: "省辅药、耗一月：湿气−2、余热+2；余热不可超过4。",
   cool: "余热−2，不耗灵草。",
   separate: life.value.packing
     ? "用已学封药手法，湿气−1、余热−1，不耗灵草。"
-    : "以干灵草隔湿，湿气−1、余热−1。",
-  ridge: `篓架损耗+${life.value.packing ? 1 : 2}，不可超过4。已包含返庄路程。`,
-  canal: "绕开颠簸路，不增加篓架损耗。已包含返庄路程。",
-  repair: "损耗−2；不扣灵草，但需一月整修试载。",
-  herbs: "可用于自炼、战中用药或下一程整备。",
+    : "耗一株灵草引水，湿气−1、余热−1。",
+  ridge: `灵印损耗+${life.value.packing ? 1 : 2}，不可超过4。`,
+  canal: refined.value && work.value?.progress === 1 ? "凝练灵元映出第二印，省一月，无损。" : "水脉行缓，灵印无损。",
+  repair: "引泉温养，损耗−2。",
+  herbs: "可用于筑基丹方。",
   stones: "可用于购药、工坊或旅行准备。",
-  learn: `完成任一合作后可学分层封药：制药隔湿免耗草，护运短坡损耗降低；自行处理寒髓晶省辅草${PACKING_HERB_SAVING}。`,
+  learn: `完成任一合作后可学分层封药：制药隔湿免耗草，真元照印损耗降低；自行处理寒髓晶省辅草${PACKING_HERB_SAVING}。`,
   cancel: "无报酬；已耗物资、年月不退。以后可重新接下。",
 }));
 const actions = computed(() =>
@@ -72,15 +72,16 @@ const actions = computed(() =>
     ? [
         ...(work.value.kind === "medicine"
           ? ["dry", "cool", "separate"]
-          : ["ridge", "canal", "repair"]),
-        "herbs",
-        "stones",
+          : work.value.progress < 3 ? ["ridge", "canal", ...(work.value.strain ? ["repair"] : [])] : []),
+        ...(work.value.kind === "medicine" || work.value.progress === 3 ? ["herbs", "stones"] : []),
         "cancel",
       ]
     : ["medicine", "escort", ...(!life.value.packing ? ["learn"] : [])]
   ).map((a) => ({
     id: a as BenchAction,
-    label: labels[a as BenchAction],
+    label: a === "escort" && life.value.completed.escort ? "为弟子镇住末印"
+      : labels[a as BenchAction] + (a === "herbs" || a === "stones"
+        ? " " + estatePay(life.value, work.value!.kind)[a === "herbs" ? "materials" : "stones"] : ""),
     hint: hints.value[a as BenchAction],
     quote: estateQuote(props.game, a as BenchAction),
   })),
@@ -109,18 +110,18 @@ function buy() {
     </section>
     <p v-if="work?.kind === 'medicine' && life.last" class="receipt" role="status">{{ life.last }}</p>
     <p v-else>
-      <span v-if="refined" class="estate-refinement">你接过空药篓，凝练的灵元收放从容。篓底落案未晃，岑霁点头递来系绳。</span>
+      <span v-if="refined" class="estate-refinement">你抬手拂过泉面，第二重印纹清晰可辨。</span>
       <template v-if="!refined || hasCompletedWork">{{ relation }}</template>
     </p>
     <div v-if="!work && hasCompletedWork" class="settled-shelf" aria-label="药庄交接记录">
       <span v-if="life.completed.medicine">封存药签 · 潮药已验收 {{life.completed.medicine}} 批</span>
-      <span v-if="life.completed.escort">护运签 · 三批护运已交清 {{life.completed.escort}} 次</span>
+      <span v-if="life.completed.escort">灵印谱 · 已合印 {{life.completed.escort}} 次</span>
     </div>
     <p v-if="!work">
       两类合作各在交清十二月后补货，也可按需购药。
     </p>
     <p v-if="life.packing" class="learned">
-      已领悟 · 分层封药：隔湿免耗草，短坡损耗减半；自行处理寒髓晶省辅草{{ PACKING_HERB_SAVING }}。
+      已领悟 · 分层封药：隔湿免耗草，照印损耗减半；自行处理寒髓晶省辅草{{ PACKING_HERB_SAVING }}。
     </p>
     <div v-if="work" class="workbench" :class="work.kind" aria-live="polite">
       <strong>{{ jobName(work.kind) }}</strong>
@@ -137,16 +138,16 @@ function buy() {
             v-for="n in 3"
             :key="n"
             :class="{ delivered: n <= work.progress }"
-            >{{ n <= work.progress ? "已交" : "待运" }}</i
+            >{{ n <= work.progress ? "已合" : "待验" }}</i
           >
         </div>
-        <p>已交 {{ work.progress }} / 3 批 · 篓架损耗 {{ work.strain }} / 4</p>
+        <p>已合 {{ work.progress }} / 3 印 · 灵印损耗 {{ work.strain }} / 4</p>
         <template v-if="clue">
           <p v-if="life.last && work.progress" class="receipt" role="status">{{ life.last }}</p>
           <p class="escort-clue">{{ clue }}</p>
           <WestBankSign :game="game" :busy="busy" @act="emit('act', $event)" />
         </template>
-        <p v-else>篓架松了可整修或绕行。每批均回到药庄。</p>
+        <p v-else>弟子已验过前两印，末印由你主持。</p>
       </template>
     </div>
     <div class="choices">

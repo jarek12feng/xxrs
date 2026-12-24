@@ -70,7 +70,7 @@ for (const first of [true, false]) {
       expect(s.nascentJourney.people).toMatchObject({ trail:"exchanged", challenge:"won" });
       expect(s.nascentJourney.ending.outcome).toBe("stay");
       expect(s.log[0]!.text).toContain("瓶口");
-      expect(s.month).toBe(8821);
+      expect(s.month).toBe(8786);
     } else {
       expect(marks).toEqual([417,1398,4017]);
       expect(s.nascentJourney.people?.skiff).toBe("returned");

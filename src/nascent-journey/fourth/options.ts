@@ -35,7 +35,6 @@ export function canHoldBoth(s: State) {
 }
 export function cost(s: State, k: FourthMove) {
   const f = s.nascentJourney.fourth;
-  if (k === "saveBoth") return 2;
   if (
     k === "copyTogether" &&
     f?.result &&
@@ -43,7 +42,7 @@ export function cost(s: State, k: FourthMove) {
     f.invitation !== "oath" &&
     f.reply !== "bless"
   )
-    return 2;
+    return 16000;
   return 0;
 }
 export function fourthError(s: State, k: FourthMove) {
@@ -53,7 +52,7 @@ export function fourthError(s: State, k: FourthMove) {
     return (
       "须习得分念诀，神识达 " + splitNeed(s) + "，并能驭使镇潮印或定神珠。"
     );
-  return s.herbs < cost(s, k)
-    ? "灵草还缺 " + (cost(s, k) - s.herbs) + " 株。"
+  return s.stones < cost(s, k)
+    ? "同拓真解须备灵玉，折灵石 1 上品 60 中品。可各自离去。"
     : "";
 }

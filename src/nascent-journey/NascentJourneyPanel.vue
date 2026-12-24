@@ -33,6 +33,9 @@ import {available as ruanAvailable,isExchange,turns} from "./ruan/record";
 import {ruanRound} from "./ruan/bout";
 import YoungSwordBout from "./YoungSwordBout.vue";
 import { peoplePoints } from "./people-points";
+import SkyRoad from "./SkyRoad.vue";
+import {nextSky,secretAt} from "./sky-road";
+import {nascentJourneyQuote} from "./rules";
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import type { State } from "../world";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -69,6 +72,7 @@ import JourneyWorld from "./JourneyWorld.vue";
 import WitnessField from "./WitnessField.vue";
 
 const props = withDefaults(defineProps<{ game: State; busy?: boolean }>(), { busy: false });
+const skyRoad = ref<InstanceType<typeof SkyRoad>>();
 const emit = defineEmits<{ act: [intent: {type:"nascentJourney"; action:NascentJourneyAction}]; record: [intent: {type:"proofChronicle"; action:{kind:"pear"; choice:"pearKnot"|"pearBook"}}]; cultivate: []; sea: []; outcomeHold: [active: boolean] }>();
 const j = computed(() => props.game.nascentJourney);
 const view = computed(() => nascentJourneyView(props.game));
@@ -478,6 +482,8 @@ const landmarks = computed(() => {
     const x=location.value==="gate"?71:18,y=18;
     situated.push({id:"factions",label:councilTitle(props.game),reading:"三枚封印压在同一张地契上。",actions:[],landmark:true,x,y,foot:{x,y:65},hitArea:{x,y,width:12,height:12}});
   }
+  const site = location.value==="home" && nextSky(j.value);
+  if(site && !nascentJourneyQuote(props.game,site).error) situated.push({id:"sky-road",label:"元婴出窍 · "+secretAt(site).name,reading:"一缕清光从界外落来。",actions:[],landmark:true,x:24,y:37,foot:{x:31,y:59}});
   if (hasDesk.value) situated.push(endingDesk.value);
   return situated.filter(p => !casting.value || !["young-sword", "pass-stone", "ridge-ford"].includes(p.id))
     .filter(p => p.reading || p.id==="pass-stone" && j.value.pilgrimage.pass || p.id==="old-landmark" || p.id==="gate-skiff" && !!j.value.gate.ridgeSkiff || p.id==="ridge-ford" && !!j.value.voyage.ridgeSurvey || p.id === "ending-desk" || p.id === "approach" || p.id === "mat" || p.id === "bridge" || p.id === "quay-approach" && trialOpen.value
@@ -540,6 +546,7 @@ function choose(id:string) {
   actor.cancel();
   response.value = "";
   witnessReadout.value = "";
+  if(id==="sky-road"){selected.value="";skyRoad.value?.show();return;}
   if(id==="factions"){selected.value="";warOpen.value=true;return;}
   if (id==="fourth"){selected.value="";fourthOpen.value=true;return;}
   if (id==="hearing") { selected.value=""; hearingOpen.value=true; return; }
@@ -607,6 +614,7 @@ watch(() => j.value.note, note => {
 </script>
 
 <template>
+  <SkyRoad v-if="location==='home'" ref="skyRoad" :game="game" :busy="busy" @act="emit('act',$event)" />
   <EndingStage v-if="endingOpen || mustFinishEnding" :game="game" :busy="busy" @act="emit('act',$event)" @close="leaveEndingDesk" @outcome-hold="gateHold = $event"/>
   <StarBridge v-else-if="j.starRecovery?.fight || closingStar" :game="game" :busy="busy" :finish="closingStar" :outcome="visibleOutcome" @act="fightAction" @continue="continueFromBattle"/>
   <YoungSwordBout v-else-if="j.people?.duel || j.ruan?.duel || j.fourth?.duel || closingSword" :fourth="!!(j.fourth?.duel||closingSword?.fourth)" :ruan="!!(j.ruan?.duel||closingSword?.ruan)" :game="game" :busy="busy" :finish="closingSword" :outcome="visibleOutcome" @act="fightAction" @skip="closing.stop" @continue="continueFromBattle"/>
@@ -778,7 +786,7 @@ watch(() => j.value.note, note => {
   }
 }
 .nascent-journey-stage :deep(.narrative-inspector:not(.conversation-dock)) { padding:15px 18px; }
-.nascent-journey-stage :deep(.prop-point:is([data-hotspot="factions"],[data-hotspot="hearing"],[data-hotspot="fourth"]) .hotspot-label){visibility:visible;opacity:1;top:95%}
+.nascent-journey-stage :deep(.prop-point:is([data-hotspot="factions"],[data-hotspot="hearing"],[data-hotspot="fourth"]) .hotspot-label){visibility:visible;opacity:1;top:95%;pointer-events:auto}
 .sect-flag{display:inline-block;position:relative;width:5px;height:94%;border-radius:50% 50% 0 0;background:linear-gradient(90deg,#54361b,#ffdeb0,#6c4327);filter:drop-shadow(1px 2px 2px #101621);transform:rotate(-5deg)}
 .sect-flag.tilt{transform:rotate(-26deg)}
 .sect-flag span{position:absolute;left:4px;top:5%;height:78%;width:1.8em;display:grid;place-content:center;color:#f9ddaf;background:linear-gradient(90deg,#153540,#275863 48%,#152e40);border-block:2px solid #d8b27b;clip-path:polygon(0 0,100% 0,100% 100%,50% 85%,0 100%);writing-mode:vertical-rl;font:bold clamp(12px,1vw,17px)/1 serif;padding-bottom:.55em;box-sizing:border-box}

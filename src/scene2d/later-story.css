@@ -170,7 +170,7 @@
       margin: 18px 24px;
       pointer-events: none;
       z-index: 2;
-      > .narrative-heading { pointer-events: auto; }
+      > .narrative-heading { pointer-events: none; }
       > .narrative-goal { width: min(32%,390px); pointer-events: auto; }
     }
   }

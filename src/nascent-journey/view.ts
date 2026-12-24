@@ -1,3 +1,4 @@
+import {nextSky,secretAt} from "./sky-road";
 import { isLessonMove,lessonOptions } from "./field-lessons";
 import { peopleActions, queRemaining, peopleCopy, isPeopleMove } from "./old-acquaintances";
 import { afterSites, type AfterMove } from "./su-afterword";
@@ -84,6 +85,8 @@ export function nascentJourneyGoal(s: State) {
     const next = j.location === "home" ? "归卷书案上摆着此生的实证，可以衡量去留。" : j.location === "gate" ? "门前勘尺能试出三关的深浅。" : "回古渡静室可看去留案，也可到旧界闸观门。";
     return place + next;
   }
+  const site = j.location==="home" && nextSky(j);
+  if (site) return `元婴离窍，神游「${secretAt(site).name}」。循界外异象寻访灵界，参悟此境可壮大婴元。`;
   if (j.growth.cultivation >= 1800) return pilgrimageView(j).description || fullWorksGoal(j);
   if (j.gate.solved) return gateGoal(j) || worksGoal(j);
   const underway = gateGoal(j);
@@ -103,7 +106,7 @@ export function nascentJourneyGoal(s: State) {
     j.pass.sheltered ? "神念已定脉眼，本体面前还有一道雪罡。" : "地脉在地下翻涌，罡风却从头顶劈落。试试一心二用。";
   if (j.location === "ferry" && j.boat.lifted) return "残刃离鞘，岸灯熄灭。船工收篙候在渡头。";
   if (j.location === "valley" || j.location === "steles" || j.location === "trialBank") return voyageDescription(j);
-  if (j.growth.cultivation >= 1200) return j.voyage.domain ? "两岸试航的渡工已从定域下过阶，元婴后期仍可静修。" : "你已能定住一小片空间。回试航接舟岸，渡工还在等候踏过水阶。";
+  if (j.growth.cultivation >= 1200) return j.voyage.domain ? "定域已成。去旧界闸试开天门，听一听人界之外的风声。" : "你已能定住一小片空间。回试航接舟岸，渡工还在等候踏过水阶。";
   if (j.voyage.returned) return j.growth.cultivation >= 1199 ? "两岸潮尺与归舟俱在，静室里可以定域晋入后期。" : "分念已经归窍，两岸方位已印入识海。静室积至1199婴元，可再现定域。";
   if (j.voyage.launched) return voyageDescription(j);
   if (j.growth.cultivation >= 600) return nascentEvidenceCount(j) >= 2 ? "两处亲证已经在手。去古渡试航石埠，借阵舟将分念送入潮隙，试着合两岸为一域。" :

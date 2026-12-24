@@ -15,7 +15,7 @@ import { scene, terms } from "./story";
 export function resolveFourth(s: State, k: FourthMove, art?: CombatArt) {
   const j = s.nascentJourney;
   const price = cost(s, k);
-  s.herbs -= price;
+  s.stones -= price;
   if (k === "openLetter" || k === "signTogether" || k === "raceAlone") {
     j.fourth = {
       tie: bond(s),
@@ -61,7 +61,7 @@ export function resolveFourth(s: State, k: FourthMove, art?: CombatArt) {
   }
   const page = scene(s);
   return (
-    (price ? "灵草 −" + price + "。" : "") +
+    (price ? "灵石 −" + price + "。" : "") +
     page.action +
     " " +
     (j.fourth?.end ? terms(s, k) : page.he)

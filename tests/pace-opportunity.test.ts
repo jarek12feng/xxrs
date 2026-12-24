@@ -283,7 +283,7 @@ it("劫云收功后自选停点，清修与布阵都能停在同一婴元，取�
     for (const [i, c] of commands.slice(0, 2).entries()) {
       const after = step(game, c);
       expect(after.nascentJourney.growth.cultivation).toBe(1353);
-      expect(game.stones - after.stones).toBe(i ? 1590400 : 0);
+      expect(game.stones - after.stones).toBe(i ? 1272320 : 0);
       expect(opening(after)?.fresh).toBe(true);
       expect(riftTarget(after)).toBeUndefined();
     }

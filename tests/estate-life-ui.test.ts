@@ -39,28 +39,28 @@ it("场内进入只读；护运、奖励、求教持久命令驱动，忙碌阻�
   const before = structuredClone(game.value);
   // The foreground desk owns the hit area, independently of either worker's sprite.
   const desk = document.querySelector<HTMLButtonElement>('[data-hotspot="estate-life"]')!;
-  expect(desk.getAttribute("aria-label")).toBe("药案与护运");
+  expect(desk.getAttribute("aria-label")).toBe("炼药与验印");
   expect(desk.querySelector(".field-desk img")).toBeTruthy();
   expect(desk.closest(".world-figures")).toBeNull();
-  await click("药案与护运");
+  await click("炼药与验印");
   expect(game.value).toEqual(before);
   expect(document.querySelector(".estate-refinement")?.textContent ?? "").toContain(
-    "凝练的灵元收放从容",
+    "第二重印纹清晰可辨",
   );
   expect(document.querySelectorAll(".narrative-stage")).toHaveLength(1);
-  expect(document.body.textContent).toContain("灵草6或灵石12");
-  await click("接三批护运");
-  await click("走短坡护送一批");
-  await click("走短坡护送一批");
+  expect(document.body.textContent).toContain("灵蕴草 24 株或灵石 480");
+  await click("查药签上的逆印");
+  await click("真元照印");
+  await click("真元照印");
   const short = Array.from(document.querySelectorAll("button")).find((b) =>
-    b.textContent?.includes("走短坡"),
+    b.textContent?.includes("真元照印"),
   )!;
   expect(short.disabled).toBe(true);
-  await click("沿水渠护送一批");
-  await click("领取灵石12");
+  await click("循水脉回溯");
+  await click("领取灵石 480");
   await click("携记录向岑霁求教");
   expect(game.value.estateLife.packing).toBe(true);
-  expect(game.value.stones).toBe(before.stones + 12);
+  expect(game.value.stones).toBe(before.stones + 480);
   expect(game.value.month).toBe(before.month + 5);
   expect(document.body.textContent).toContain("已领悟");
   busy.value = true;
@@ -97,7 +97,7 @@ it("药庄补给入口沿用工坊命令，缺料禁用，买齐后可自炼；�
       }),
   });
   app.mount(document.body.appendChild(document.createElement("div")));
-  await click("药案与护运");
+  await click("炼药与验印");
   expect(document.querySelector(".estate-refinement")).toBeNull();
   const help = document.querySelector(".snow-supply") as HTMLDetailsElement;
   expect(help.open).toBe(false);
@@ -136,17 +136,17 @@ it("自行在雪线凝练后返庄，岑霁认出收劲的变化，求教仍凭�
   });
   app.mount(document.body.appendChild(document.createElement("div")));
 
-  await click("药案与护运");
+  await click("炼药与验印");
 
   const panel = document.querySelector(".estate-life")!;
-  expect(panel.querySelector(".estate-refinement")?.textContent ?? "").toContain("岑霁点头递来系绳");
+  expect(panel.querySelector(".estate-refinement")?.textContent ?? "").toContain("第二重印纹清晰可辨");
   expect(panel.querySelector(".settled-shelf")).toBeNull();
   expect(panel.querySelector(".learned")).toBeNull();
   const teach = [...panel.querySelectorAll("button")].find(
     (button) => button.textContent?.includes("携记录向岑霁求教"),
   );
   expect(teach?.disabled).toBe(true);
-  await click("接三批护运");
+  await click("查药签上的逆印");
   expect(intents).toEqual([{ type: "estateLife", action: "escort" }]);
   expect(game).toEqual(before);
 });

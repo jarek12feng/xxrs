@@ -20,7 +20,7 @@ it('真实护运完成才展开奖励与用途，接取、途中、取消、重�
       expect(receipt.tone).toBe('success');
     } else expect(receipt.completion).toBeUndefined();
     if (action === 'stones') {
-      expect(receipt.changes).toContainEqual({ label:'灵石', before:s.stones, after:s.stones+12, good:true });
+      expect(receipt.changes).toContainEqual({ label:'灵石', before:s.stones, after:s.stones+480, good:true });
       const duplicate = dispatch(after, { ...intent, id:'duplicate-reward' });
       expect(actionReceipt(after, duplicate, intent)).toBeNull();
     }

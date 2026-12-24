@@ -37,7 +37,7 @@ watch(pass, () => {
       </button>
       <small>{{
         quote.error ||
-        "留下旧篓架，往返交清三批 · 报酬改领" + crossingPay(quote.reward)
+        "借旧缘合印 · 报酬改领" + crossingPay(quote.reward)
       }}</small>
     </template>
   </div>

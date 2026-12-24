@@ -4,7 +4,7 @@ import { pastStone, stoneLessons } from "../qi-journey/breath-stone";
 import { floodRoad } from "../qi-journey/high-water";
 import { raceStatus } from "../arena/race-mail";
 import { friendVisitQuote, visitFriend } from "../friend-journey/visit";
-import { supplyQuote, friendConfirmQuote, confirmFriend } from "../friend-journey";
+import { supplyStones, supplyQuote, friendConfirmQuote, confirmFriend } from "../friend-journey";
 import { answerSuAgenda, suAgendaReplyError, suAgendaStatus } from "../friend-journey/agenda";
 import type { State } from "../world";
 import { activityInterruption } from "../scene-activity";
@@ -242,7 +242,7 @@ export function runCorrespondence(
   let s: State;
   if(a.kind === "visitFriend") {s=structuredClone(input);visitFriend(s);s.seen=[...s.seen,id].slice(-100);return s;}
   if(a.kind === "supplyFriend") {
-    s=structuredClone(input);s.herbs-=2;s.friendJourney.suppliedAt=s.month;
+    s=structuredClone(input);s.herbs-=2;s.stones-=supplyStones(s);s.friendJourney.suppliedAt=s.month;
     s.seen=[...s.seen,id].slice(-100);return s;
   }
   if (a.kind === "write") {

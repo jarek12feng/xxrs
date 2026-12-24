@@ -2,7 +2,7 @@ import { estateWard } from "../foundation-journey/estate-ward";
 import { letterLesson } from "./letter-practice";
 import { estateLift, liftedRootsResult } from "./estate-lift";
 import { originOffer } from "./origin-encounter";
-import { realmPrice } from "../economy/realm";
+import { realmPrice, harvestMaterials, materialStock } from "../economy/realm";
 import { activeCombatScale } from "../combat";
 import { combatText } from "../combat/index";
 import { backflowMonths, backflowResult, canReadBackflow, frontierChoices } from "./frontier-anchor";
@@ -14,6 +14,7 @@ import { hasEquippedRelic, inspectEquipment } from "../equipment";
 import type { State } from '../world';
 import type { JourneyAction, BattleId } from './state';
 import { resourceRoutes, type ResourceRoute, hasSteady } from './growth-state';
+export const rankMedicineStock = 8;
 export const routeInfo = {
   estate: {name:'药庄养元',material:'养元药心',foe:'salamander',intro:'岑霁正在核对药性：成熟药心仍在药床深处，护圃阵旁盘踞着药泽玄鳞螈。',careful:'保全根床 · 灵草 3；后续药量保留',swift:'取成熟药心 · 不额外耗材；当季订单减量'},
   snow: {name:'雪线淬元',material:'寒髓晶',foe:'deer',intro:'霜角鹿守着采髓点。备好护寒物资，辨清蹄声与霜纹，逼退它后取晶。',careful:'绕行缓坡 · 多一月；交锋承伤 −2',swift:'抢过风口 · 节省一月；交锋承伤 +2'},
@@ -42,6 +43,7 @@ export function growthQuote(s: State, a: GrowthAction) {
   if (a.kind==='rankGift') {
     months=0;
     if (!['medicine','supplies'].includes(a.reward) || q.board.wins.length<3 || g.rankGift) error='入围前八后可择一领取一次补给';
+    if (a.reward==='medicine' && materialStock(s,1)>1e9-rankMedicineStock) error ||= '灵蕴草超过可保存上限';
   } else if (a.kind==='steadyStudy') {
     if (!['medicine','practice'].includes(a.method) || q.cultivation<400 || !g.refined || hasSteady(q) || g.steadyStudy!=='none') error='灵元凝练、筑基后期后选择一种稳脉方法';
     else if (q.location !== (a.method==='medicine'?'estate':'frontier')) error='药庄可行功疗程，古道可独立调息';
@@ -123,7 +125,7 @@ export function applyGrowth(s: State,a: GrowthAction) {
   if (cost.error || settleResources(s, cost.settlement.cost, cost.settlement.reward).error) return false;
   if(a.kind==='rankGift') {
     g.rankGift=true;
-    if(a.reward==='medicine'){q.last='记名执事把两瓶护脉丹装进药囊，再在前八补给签上盖了领讫印。';}
+    if(a.reward==='medicine'){harvestMaterials(s,rankMedicineStock);q.last='记名执事把灵蕴草 '+rankMedicineStock+' 株和两瓶护脉丹装进药囊，再在前八补给签上盖了领讫印。';}
     else {q.last='记名执事数过灵石 160，又把灵草 4 扎成一束交给你，在前八补给签上盖了领讫印。';}
   } else if(a.kind==='steadyStudy') {
     g.steadyStudy=a.method;
@@ -175,7 +177,7 @@ export function applyGrowth(s: State,a: GrowthAction) {
     }
   }
   if(routeCompanionPresent(s) && (a.kind==='routeChoose' || (a.kind==='routePrepare' && a.method!=='backflow')))
-    q.last += {estate:'苏婉宁在药床边复核背篓可走的窄路，把住户的井口暂留在未公开的草图上。',snow:'苏婉宁先试绳距，再与你核对风口落点：“我们过得去，还得看背粮的人能不能过。”',frontier:a.kind==='routeChoose' && 'choice' in a
+    q.last += {estate:'苏婉宁循着药床复核灵泉的暗支，把住户的井口暂留在未公开的草图上。',snow:'苏婉宁先布下归阵，再与你核对风眼：“你收一收神识，看看这三道光还在不在。”',frontier:a.kind==='routeChoose' && 'choice' in a
       ? a.choice==='careful' ? '苏婉宁折回支点，照着来路再走一趟：“回去这头也接得住，我把两头都标上。”' : '苏婉宁在裂隙旁补上止步记号：“这条不能画成来回都通。”'
       : '苏婉宁将归绳留在岩壁稳处，等你试过阵流，再记退路。'}[a.route];
   const paid = Object.entries(cost.settlement.cost).filter(([, amount]) => amount > 0);

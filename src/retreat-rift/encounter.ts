@@ -1,4 +1,5 @@
 import { retainedArt } from "../timeline/transmission-arts";
+import { twinBeat } from "./twin-thunder";
 import { canTemper, temperBeat, temperExchange, type Crucible } from "./tempering";
 import { counterMove, forkedStorm, liveStorm, waveCut } from "./forked-storm";
 import { thunderEcho, type Imprint } from "./thunder-echo";
@@ -167,7 +168,7 @@ export function ferrySkill(s: State) {
   }
 }
 function usesNewSwordRules(s: State) {
-  return s.version >= 138 && (s.rift?.phase !== "active" || s.rift.rules === 3 || s.rift.rules === 4 || s.rift.rules === 5);
+  return s.version >= 138 && (s.rift?.phase !== "active" || s.rift.rules === 3 || s.rift.rules === 4 || s.rift.rules === 5 || s.rift.rules === 6 || s.rift.rules === 7);
 }
 export function needsSwordRules(s: State) {
   const skill = ferrySkill(s);
@@ -220,7 +221,7 @@ function start(s: State, realm: Realm, seed: number, layer: number, remaining?: 
 }
 export type Run = ReturnType<typeof start>;
 export function tell(r: Run) {
-  return temperBeat(r)?.direct ?? forkedStorm(r)?.move ?? nextTell(r.enemy, r.battle.turn, r.previous, r.layer);
+  return twinBeat(r)?.direct ?? temperBeat(r)?.direct ?? forkedStorm(r)?.move ?? nextTell(r.enemy, r.battle.turn, r.previous, r.layer);
 }
 function archived(s: State) {
   return s.rift?.phase === "active" && s.rift.rules === undefined;
@@ -358,7 +359,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
         battle: r.battle,
         move,
         effect: r.previous,
-        encounter: { attack: r.enemy.attack, hp: r.enemy.hp, pattern: [expected], responses: temper ? (hit ? [move] : []) : tactic || returnSword || lamp || cut ? [hit ? move : "strike"] : undefined },
+        encounter: { attack: r.enemy.attack, hp: r.enemy.hp, pattern: [expected], responses: temper ? (hit ? [move] : [expected]) : tactic || returnSword || lamp || cut ? [hit ? move : "strike"] : undefined },
         art: art ? { id: art, context: ctx } : undefined,
         adjustments: [
           {
@@ -375,7 +376,11 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
       edge = Math.min(echo.damage, Math.floor(excess / (r.battle.combatScale ?? 1)));
     }
     if (quote && temper) {
-      if (temper.opened.length < 3) quote.damage = Math.min(quote.damage, Math.max(0,r.battle.enemy - Math.ceil(r.battle.maxEnemy! / 5)));
+      if (temper.depth) {
+        // A final linked strike dispels the remaining storm, even on a defensive move.
+        if (temper.depth.every(n=>n===2)) quote.damage = r.battle.enemy;
+        else quote.damage = Math.min(quote.damage, Math.max(0,r.battle.enemy - Math.ceil(r.battle.maxEnemy! / 5)));
+      } else if (temper.opened.length < 3) quote.damage = Math.min(quote.damage, Math.max(0,r.battle.enemy - Math.ceil(r.battle.maxEnemy! / 5)));
       if (!hit || cost >= r.battle.hp) quote.damage = Math.min(quote.damage,r.battle.enemy-1);
       quote.incoming += cost;
     }
@@ -394,7 +399,8 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const high = s.treasures.ascendant?.active;
   const line = [
     opener ? "" : name,
-    temper ? (temper.reverse ? art ? "以术逆引" : "舍身逆引" : hit ? "顺势" : "逆脉反冲") + " · 已通 " + temper.opened.length + "/3" : "",
+    temper?.echo ?? "",
+    temper?.depth ? "双雷 · "+(temper.depth[0]+temper.depth[1])+"/4" : temper ? (temper.reverse ? art ? "以术逆引" : temper.cost ? "舍身逆引" : "借根逆引" : hit ? "顺势" : "逆脉反冲") + " · 已通 " + temper.opened.length + "/3" : "",
     result.exchange.note.match(/逆炼·[^，。 ]+/)?.[0],
     lamp ? "照虚灯·双照破妄" : seal ? "镇渊印·借潮反震" : "",
     applied ? s.resonance!.person + "·" + gift.name : "",
@@ -419,7 +425,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     .join(" · ");
   return {
     ...r,
-    crucible: temper && r.crucible ? { ...r.crucible, opened:temper.opened } : undefined,
+    crucible: temper && r.crucible ? { ...r.crucible, opened:temper.opened, ...(temper.depth && r.crucible.twin ? {twin:{...r.crucible.twin,depth:temper.depth}} : {}) } : undefined,
     edge,
     imprint: thunder?.next,
     previous: move,
@@ -467,7 +473,12 @@ export function replay(s: State, realm: Realm, seed: number, path: Step[], initi
       r = start({ ...s, herbs:r.herbs }, realm,seed,2,r.battle.hp,r);
       r.forked = false;
       r.limit = 4;
-      r.crucible = {realm,opened:[]};
+      const main = s.journey.main;
+      const current = s.version >= 143 && (s.rift?.phase !== "active" || s.rift.rules === 6 || s.rift.rules === 7);
+      const form = current && (main === "blade" || main === "spring" || main === "breath") ? main : undefined;
+      r.crucible = {realm,opened:[], ...(form ? {form} : {})};
+      if (realm===3 && form && s.version>=144 && (s.rift?.phase!=="active" || s.rift.rules===7))
+        r.crucible.twin={form,depth:[0,0]};
     } else if (id === "venture") {
       if (r.layer !== 0 || r.outcome !== "win") return null;
       const risk = ventureTerms(realm, seed, r.battle.hp, r.battle.maxHp!, r.herbs);

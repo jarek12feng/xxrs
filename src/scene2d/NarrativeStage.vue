@@ -481,6 +481,7 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 .narrative-heading {
+  pointer-events: none;
   position: absolute;
   top: 24px;
   left: 28px;
@@ -506,6 +507,8 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 6px;
 }
+.narrative-heading-actions > *,
+.narrative-heading-actions :slotted(*) { pointer-events:auto; }
 .narrative-heading-actions button,
 .narrative-heading-actions :slotted(button) {
   padding: 7px 12px;

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { finishedMirror, mirrorSense } from "../outer-sea/beacon/record";
 import TideReading from "./TideReading.vue";
-import { resultText } from "./outcomes";
+import { surveyReport } from "./outcomes";
 import { formatStones } from "../economy";
 import { computed } from "vue";
 import type { State, Intent } from "../world";
@@ -16,10 +16,10 @@ const emit = defineEmits<{ act: [intent: Intent]; chart: [] }>();
 const shallow = computed(() => tideQuote(props.game, "careful"));
 const deep = computed(() => tideQuote(props.game, "deep"));
 const lastReading = computed(() => {
-  const { finished, outcome } = props.game.tideSurvey;
+  const { finished } = props.game.tideSurvey;
   const entry = props.game.log.find(line => line.month === finished && line.kind === "major" &&
     /^(左岸苔阶|右岸石梁|你在浅廊采得|你辨清深处潮纹|你循旧潮路到侧廊|你以神识辨明回潮)/.test(line.text));
-  return entry?.text ?? resultText[outcome];
+  return entry?.text ?? surveyReport(props.game.tideSurvey);
 });
 const alreadyExplored = computed(() => props.game.tideSurvey.edition === shallow.value.edition);
 const sharedError = computed(() => shallow.value.error === deep.value.error ? shallow.value.error : "");
@@ -43,9 +43,12 @@ const solo = computed(() => !together.value && encounter.value === "waiting" && 
     <ShoreChart v-else-if="chart" :key="game.month" :chart="chart" :busy="busy" />
     <p v-else-if="game.suAgenda && !game.suAgenda.result">{{ surveyStatus }}。</p>
     <button v-if="chartAvailable && (encounter === 'returned' || alreadyExplored)" type="button" :disabled="busy" @click="emit('chart')">到图台查看测记</button>
+    <p v-if="game.tideSurvey.finding" class="survey-risk">{{ game.tideSurvey.finding === "pattern"
+      ? "匣底潮纹 · 下次探潮若走逆流，辨潮神识另加 6。"
+      : "泉底阵眼 · 下次探潮若走顺流，照水再省 2 中品。" }}</p>
     <p v-if="sharedError && !(chart && alreadyExplored)" class="availability">{{ sharedError }}</p>
     <template v-if="!alreadyExplored">
-      <small>第{{ shallow.opens }}月退潮，第{{ shallow.closes }}月前返渡。<br />每趟耗灵石{{ formatStones(shallow.cost.stones) }}、灵草{{ shallow.cost.herbs }}。</small>
+      <small>第{{ shallow.opens }}月退潮，第{{ shallow.closes }}月前返渡。<br />循绳或直接深入耗灵石{{ formatStones(shallow.cost.stones) }}、灵草{{ shallow.cost.herbs }}。</small>
       <p v-if="!sharedError && !encounter">绳钉顺着近壁的石阶排下去。过了深廊折角，两道水痕都往暗处收拢。</p>
       <div class="survey-choice">
         <button :disabled="busy || !!shallow.error" @click="emit('act', { type: 'tideSurvey', action: 'careful' })">
@@ -60,7 +63,7 @@ const solo = computed(() => !together.value && encounter.value === "waiting" && 
         <small class="survey-risk">辨不清深处回潮须折返，伤势 +1。</small>
         <small v-if="deep.error && !sharedError">{{ deep.error }}</small>
       </div>
-      <TideReading v-if="!deep.error" :key="game.month" :month="game.month" :sense="deep.effectiveSense"
+      <TideReading v-if="!deep.error" :key="game.month" :game="game" :month="game.month" :sense="deep.effectiveSense"
         :gift="deep.gift" :mirror="finishedMirror(game) === 'glass' ? mirrorSense : 0" :threshold="deepSenseRequired" :months="deep.months" :busy="busy" :together="together"
         @travel="emit('act', { type: 'tideSurvey', action: 'deep', bank: $event })" />
       <details v-if="!sharedError" class="survey-estimate">

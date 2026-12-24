@@ -17,10 +17,11 @@ export function worksGoal(j: NascentJourney) {
   if (!j.gate.solved) return "";
   if (w.complete) return j.growth.cultivation === 1799
     ? "样图已试过。回古渡静室，在蒲团上合脉收功。"
-    : "样图已试过。回静室将婴元修至1799，便可循图稳住归一的第一缕真息。";
+    : "初阵已成。回静室神游界外，婴元至1799，便可合脉归一。";
   if (w.plan === "none") return "古渡试航石埠压着三张样图。舟师交叠双手，向你一揖。「前辈，您若有朝一日过了天门，这阵还能撑多久？」";
   const t = worksTerms(w.plan);
-  if (!w.paid) return `照《${t.name}》试做一回，首期尚需阵材折合 ${money(materialsDue(t.cost,w))} 下品，动工需 ${t.months} 个月。`;
+  if (!w.paid && j.skyRoad?.includes("skyWall")) return `以界骨定《${t.name}》阵基，无须灵石。试阵需 ${t.months} 个月。`;
+  if (!w.paid) return `照《${t.name}》试做一回，首期尚需阵材折合 ${money(materialsDue(t.cost, w, j.skyRoad?.includes("skyWall")))} 下品，动工需 ${t.months} 个月。`;
   if (w.installed < t.months) return `《${t.name}》的料已备齐。古渡还要做 ${t.months-w.installed} 个月。`;
   if (w.failed) return worksFailureObservation(j) + "在原处花一个月调准即可。装好的器件不用拆，旧刻度还在，也不用再付料钱。";
   if (w.plan === "lamp") {
@@ -43,12 +44,12 @@ export function worksActions(s: State): {kind:WorksMove; label:string; detail:st
   if (!w.paid) {
     for (const kind of Object.keys(plans) as (keyof typeof plans)[]) {
       const plan = plans[kind], t = worksTerms(plan);
-      if (w.plan !== plan) add(kind, `拟《${t.name}》`, `${purpose[plan]} 首期尚需 ${money(materialsDue(t.cost,w))} 下品、${t.months} 个月试做。两期未引脉前合计 ${money(t.fullCost)} 下品、${t.fullMonths} 个月。付钱前可换图。`);
+      if (w.plan !== plan) add(kind, `拟《${t.name}》`, `${purpose[plan]} ${j.skyRoad?.includes("skyWall")?"界骨可定阵":"回静室取界骨或备齐"+money(materialsDue(t.cost,w))+"下品阵材"}，试阵 ${t.months} 个月。归一后可往逆流天河取源水代替余料。定阵前可换图。`);
     }
     if (w.plan !== "none") {
       const t = worksTerms(w.plan), months = surveyNeeded(s);
       if (months) add("surveyWorks", `引地脉代阵材`, `每月引一脉，省下价值 ${money(veinSaving)} 下品的阵材。仅抵首期，补足所缺或遇事即停。`);
-      add("fundWorks", `定《${t.name}》一期阵基`, `还需灵石 ${money(materialsDue(t.cost,w))} 下品，就不能再换图了。此后可按月动工，余下的 ${money(t.fullCost-t.cost)} 下品等试成后再付。`);
+      add("fundWorks", `定《${t.name}》一期阵基`, j.skyRoad?.includes("skyWall") ? "埋下界骨，首期无须灵石。定阵后不可换图。" : `首期需 ${money(materialsDue(t.cost,w))} 下品。也可回静室神游天外断层，取界骨代阵材。定阵后不可换图。`);
     }
     return actions;
   }

@@ -51,7 +51,7 @@ export function fullWorksGoal(j: NascentJourney): string {
   if (f.phase === 3) {
     const site = monumentNames[p];
     const retreat = j.location === "home" ? "在静室" : "回古渡静室";
-    return j.growth.cultivation < 2399 ? `两岸已稳。${retreat}将婴元修至2399，再到${site}旁归一收念。`
+    return j.growth.cultivation < 2399 ? `大阵已能自转。${retreat}神游人界尽头，婴元至2399，再到${site}旁归一收念。`
       : `婴元已至2399。到${site}旁收回最后一缕神念。`;
   }
   const t = fullWorksTerms(p), proto = worksTerms(p);
@@ -61,7 +61,8 @@ export function fullWorksGoal(j: NascentJourney): string {
       : "主标熄灭后，银叶只沿错开半寸的暗星归来。";
     return `古渡的样图旁，留着上回的批注。「${reading}」`;
   }
-  if (!f.paid) return `首期阵材原价 ${proto.cost.toLocaleString("zh-CN")} 下品、${proto.months} 个月，都已入账。余下阵材折合 ${materialsDue(t.cost,f).toLocaleString("zh-CN")} 下品，工期 ${t.months} 个月。`;
+  if (!f.paid && j.skyRoad?.includes("headwater")) return `将源水引入阵中，无须灵石。还需 ${t.months} 个月就能让大阵自行运转。`;
+  if (!f.paid) return `首期阵材原价 ${proto.cost.toLocaleString("zh-CN")} 下品、${proto.months} 个月，都已入账。余下阵材折合 ${materialsDue(t.cost, f, j.skyRoad?.includes("headwater")).toLocaleString("zh-CN")} 下品，工期 ${t.months} 个月。`;
   if (f.installed < t.months) return `料已备齐。回古渡再做 ${t.months-f.installed} 个月就能完工。`;
   if (p === "locks" && f.phase === 2 && f.landing) return landingRecord(j) + "闸工已接过闸柄，试试撤去定域。";
   if (p === "locks" && f.failed) return fullWorksFailureObservation(j) + "侧渡小艇就在船边。";
@@ -129,7 +130,7 @@ export function fullWorksOptions(s: State): {kind:FullWorksMove;label:string;det
       {kind,label:"以旧竹筒排舱水",detail:"把救渡工时留下的竹筒楔进漏口。春种和侧艇都能保住，竹筒取不回来。"} :
       {kind,label:"用旧长索绞回末舟",detail:"用救渡工时留下的长索吃住铜齿。春种和侧艇都能保住，索受力后会断。"};
     return {kind,label:names[kind],detail:kind === "surveyFull" ? `合域引脉 ${fullSurveys(s)} 月，每月抵去价值 ${veinSaving.toLocaleString("zh-CN")} 下品的阵材，仅抵本期。`
-    : kind === "fundFull" ? `结清阵材，需 ${materialsDue(terms.cost,j.fullWorks).toLocaleString("zh-CN")} 下品。`
+    : kind === "fundFull" ? j.skyRoad?.includes("headwater") ? "引源水贯通山河，无须灵石。" : `备齐阵材需 ${materialsDue(terms.cost,j.fullWorks).toLocaleString("zh-CN")} 下品。也可回静室神游逆流天河，取源水代阵材。`
     : kind === "buildFull" ? `尚余 ${terms.months - j.fullWorks.installed} 个月工段，按月装配。`
     : descriptions[kind] ?? ""};
   });

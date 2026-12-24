@@ -5,6 +5,7 @@ import { knowsChannel, traces } from "./discoveries";
 import { northernFavor, northernVoices, guardVoice } from "./dialogue";
 import { fieldSign } from "./omens";
 import { foe, rounds, masterArt } from "./bout";
+import { contract } from "./contract";
 import { prize, payment } from "./rules";
 import {
   frontAt,
@@ -192,14 +193,14 @@ export function terms(s: State, k: WarMove) {
       : "贺崇取头筹后渡海，双方恩怨到此为止。澄渊宗立即占铸天炉。",
     house: "门下弟子助守，每次守势少受 9 点冲击。可调弟子接管一处敌营。",
     league:
-      "敌阵初始气势减 10。首合多削 18 气势，少受 12 点冲击。夺得两处后，备至多四株灵草可请七家共开侧门。",
-    wander: "行商认客牌。敌宗开价八株灵草，你只需四株。",
-    force: "每合多削 8、自身多受 3。敌阵初始气势减 20，不能再以药换契。",
+      "敌阵初始气势减 10。首合多削 18 气势，少受 12 点冲击。夺得两处后，可出阵资请七家共开侧门。每多一地，少备一阵。",
+    wander: "行商认客牌。五地换契时，行商替你出一半阵资。",
+    force: "每合多削 8、自身多受 3。敌阵初始气势减 20，不能再出资换契。",
     recoverSite: "循旧地留下的线索取宝。无需交药，也不会惊动守阵人。",
     tendScout:
       "救下旗手，顾沧遥会撤去一班岗。此地守阵气势减 24，界源晶仍须另取。",
     takeSite: "须先完成本地实证，可免战领走此宝。",
-    tradeSite: "交药即收回地契，不伤门人。",
+    tradeSite: "凭阵契取宝，不伤门人。",
     secretSite: knowsChannel(s)
       ? "将沧澜会馆潮图与太虚古图重合，借退潮遗迹旧道潜入，不耗灵草。仅够穿过一处敌营。"
       : "须有分念诀或神识 38。图中密道只够潜入一处。",
@@ -209,8 +210,8 @@ export function terms(s: State, k: WarMove) {
         ? "交出" + fronts[prize(w)].name + "，失去其加成。其余所得随你入门。"
         : "",
     shareSiege:
-      (w?.scout !== undefined ? "青旗下的执旗人另备一株。" : "") +
+
       "七宗共守侧门。你保留全部宝物，放弃老祖的三印。",
   };
-  return cost + (details[k] ?? "");
+  return cost + contract(s,k).text + (details[k] ?? "");
 }

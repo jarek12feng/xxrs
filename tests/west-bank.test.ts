@@ -47,7 +47,7 @@ it.each(["roots", "supplies"] as const)(
     const action = roots ? "rootFord" : "poleFerry";
     const pass = westBank(s)!;
     expect(pass.action).toBe(action);
-    expect(estateQuote(s, "ridge").error).toContain("松");
+    expect(estateQuote(s, "ridge").error).toContain("裂纹");
     expect(estateQuote(s, "canal")).toMatchObject({ error: "", months: 2 });
     expect(estateQuote(s, action)).toMatchObject({ error: "", months: 1 });
     const sent: Intent[] = [];
@@ -84,12 +84,12 @@ it.each(["roots", "supplies"] as const)(
     expect(next.estateLife.work).toBeNull();
     expect(next.estateLife.availableAt.escort).toBe(next.month + 12);
     expect(next.month).toBe(s.month + 1);
-    expect(next.stones - s.stones).toBe(roots ? 0 : 8);
+    expect(next.stones - s.stones).toBe(480);
     expect(next.workshop.ward - s.workshop.ward).toBe(roots ? 1 : 0);
     expect(next.growth.medicines.healing - s.growth.medicines.healing).toBe(
       roots ? 0 : 1,
     );
-    expect(next.log[0].text).toContain(roots ? "浅汊" : "药船");
+    expect(next.log[0].text).toContain(roots ? "同根苗" : "药船");
     expect(estateQuote(next, "learn").error).toBe("");
     expect(dispatch(next, cmd)).toBe(next);
     expect(dispatch(next, { ...cmd, id: "repeat" })).toBe(next);

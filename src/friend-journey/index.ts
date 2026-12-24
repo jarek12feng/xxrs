@@ -13,6 +13,8 @@ export interface JourneyFact {
 export interface FriendJourney {
   startedAt: number | null;
   suppliedAt: number | null;
+  // Snapshot when the trip is announced. Never reinterpret an older letter after migration.
+  carried?: "lamp" | "seal";
   visitedAt: number | null;
   facts: JourneyFact[];
 }
@@ -39,16 +41,26 @@ const titles = [
 ];
 function body(s: State, i: number): string {
   const supplied = s.friendJourney.suppliedAt !== null;
+  if (s.friendJourney.carried) {
+    const lamp = s.friendJourney.carried === "lamp";
+    const gift = lamp ? "照虚灯" : "镇渊印";
+    if (i === 0) return `我带着你赠的${gift}再探浅滩，第${s.friendJourney.startedAt! + 3}月动身。若方便，捎两株灵草给我敷手。上回握尺太久，虎口磨红了。`;
+    if (i === 3) return (lamp
+      ? "我把照虚灯沉到桩下，第二道水影果然是假的。底下那半道阵纹，终于让我拓全了！"
+      : "你给的镇渊印压住了横流。我站在石桩上等到潮落，又量出一条能避开风口的暗槽。") +
+      (supplied ? "灵草捣碎敷上，虎口已经不疼了。" : "握尺的手还有些酸，明日再誊图。");
+    if (i === 4) return lamp ? "你看，灯下拓的两张阵纹，合起来正是一朵莲。我给你留了原拓。" : "潮口的深浅都记下了，连同镇渊印下量出的那道暗槽。我先回去静修啦。";
+  }
   if (phases[i] === "resting" && s.friendJourney.visitedAt !== null)
     return supplied
       ? "石台上我指给你看的那一格，你还记得吗？今早将它覆在旧图上，恰好补全了阵纹。你捎来的两株灵草，正够我调过一息。"
       : "石台上那两页纸晒干了。有人催着要拓本。石桩外头那道阵纹还缺半笔，我没给。胳膊好些了，今日已能自己卷图。";
   return [
-    `侧堤外的浅滩下似乎还藏着一条灵脉。我打算再入潮隙一探，定在第${s.friendJourney.startedAt! + 3}月动身。你安心料理自己的事；若手头宽裕，动身前捎两份灵草给我便好。`,
+    `侧堤外的浅滩下似乎还藏着一条灵脉。我打算再入潮隙一探，定在第${s.friendJourney.startedAt! + 3}月动身。你安心料理自己的事；若手头宽裕，动身前替我备一枚护潮符、两株灵草。`,
     "古渡的掌尺人看见苏婉宁并指划出两道尺线，踏着退潮往侧堤外去了。",
     "有人在古渡看见一位带测潮绳的女修返航，说像是苏婉宁。是否平安，还须等她本人报信。",
     supplied
-      ? "我回来啦！那道横流竟能撕开护体丹光。亏得你寄的灵草够我再调一息，阵纹最后一笔也拓下来了。这几日留在古渡整理路图，歇一歇再走。"
+      ? "我回来啦！那道横流竟能撕开护体丹光。幸好你捎来的行装替我争到一息，阵纹最后一笔也拓下来了。这几日留在古渡整理路图，歇一歇再走。"
       : "我已回到古渡。潮隙中一道罡风撕开了丹光，臂上也擦破了，便从石桩后折回。已经拓下的阵纹我留了一份，空着那几处，我等下次落潮。这几日我在侧堤晒图，你不必赶来。",
     supplied
       ? "休整完了。我将浅滩下的阵纹摹进了玉简。你的灵草帮了忙，多谢。以后若再走这条潮路，我们再对一对旧记号。"
@@ -73,6 +85,8 @@ export function settleFriendJourney(before: State, after: State): void {
       return;
     // New saves begin prospectively, never backdate a migrated character's history.
     j.startedAt = before.month + 1;
+    const gift = before.goldenStory.reunion.given;
+    if (before.version >= 143 && gift) j.carried = gift;
   }
   for (let i = 0; i < phases.length; i++) {
     const occurredAt = j.startedAt + offsets[i]!;
@@ -115,6 +129,7 @@ export function settleFriendJourney(before: State, after: State): void {
     });
   }
 }
+export const supplyStones = (s: State) => s.friendJourney.carried ? 0 : 600;
 export function supplyQuote(s: State): string {
   const j = s.friendJourney;
   if (
@@ -125,6 +140,7 @@ export function supplyQuote(s: State): string {
   if (j.suppliedAt !== null) return "灵草已经捎去";
   if (s.month >= j.startedAt + 3) return "她已经动身，行装不再追加";
   if (s.herbs < 2) return "需灵草2";
+  if (s.stones < supplyStones(s)) return "备一枚护潮符需灵石 6 中品";
   return "";
 }
 export function friendConfirmQuote(s: State, id: string): string {
@@ -156,6 +172,8 @@ export function validFriendJourney(s: State, legacy = false): boolean {
   if (!j || !Array.isArray(j.facts) || j.facts.length > 5) return false;
   const date = (v: unknown): v is number =>
     Number.isSafeInteger(v) && Number(v) >= 0 && Number(v) <= s.month;
+  if (Object.hasOwn(j, "carried") && (s.version < 143 || j.startedAt === null ||
+      (j.carried !== "lamp" && j.carried !== "seal") || j.carried !== s.goldenStory?.reunion?.given)) return false;
   if (j.startedAt === null)
     return j.suppliedAt === null && (legacy || j.visitedAt === null) && j.facts.length === 0;
   if (

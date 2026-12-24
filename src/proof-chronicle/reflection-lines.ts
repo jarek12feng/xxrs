@@ -61,7 +61,7 @@ export const reflectionMoments: Partial<Record<Fact, ReflectionMoment>> = {
   },
   suAlone: {
     weight: 65, commitment: 'teach',
-    keep: '教后来人辨出图上的空白', entrust: '尚未测出的地方照旧留白',
+    keep: '教后来人认清实测的水线', entrust: '把原图留在古渡',
   },
   shareCharts: {
     weight: 75, commitment: 'teach',

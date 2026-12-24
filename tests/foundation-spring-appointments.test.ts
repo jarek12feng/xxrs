@@ -58,7 +58,7 @@ it.each(["estate", "snow"] as const)("from the same departure can choose %s, tra
   expect(p.state.month).toBe(appointmentMonth + 1);
   expect(p.state.seed).toBe(before.seed);
   expect(p.state.stones).toBe(before.stones);
-  expect(p.state.herbs - before.herbs).toBe(site === "estate" ? 6 : 0);
+  expect(p.state.materials!.foundation - (before.materials?.foundation ?? 0)).toBe(site === "estate" ? 5 : 4);
   expect(p.state.workshop.ward - before.workshop.ward).toBe(site === "snow" ? 1 : 0);
   expect(p.state.foundationJourney.cultivation - before.foundationJourney.cultivation).toBe(16);
   expect(p.state.foundationJourney.springAppointments?.attended).toEqual({ [site]: appointmentMonth, [other]: null });
@@ -66,7 +66,7 @@ it.each(["estate", "snow"] as const)("from the same departure can choose %s, tra
   const save = migrateSave(JSON.parse(JSON.stringify(p.state)));
   expect(save).toEqual(p.state);
   expect(dispatch(save, { type: "foundationJourney", action: { ...action, site: other }, id: "same-spring" })).toBe(save);
-  expect(springAppointmentTrace(save, other)).toContain(other === "estate" ? "分药案旁的签换了姓名" : "西门外绳头多了两道新结");
+  expect(springAppointmentTrace(save, other)).toContain(other === "estate" ? "泉边换了签" : "定风");
   expect(springAppointmentTrace(save, site)).toContain("春约已做完");
 
   p.act({ kind: "travel", destination: other });
@@ -82,10 +82,10 @@ it("a missed spring never blocks cultivation, ordinary trial rewards or a later 
   p.cultivate(136);
   p.act({ kind: "springAppointmentWatch" });
   waitAt(p, springAppointments(p.state)!.firstMonth + 1);
-  expect(springAppointmentTrace(p.state, "estate")).toContain("轮值药工");
+  expect(springAppointmentTrace(p.state, "estate")).toContain("弟子");
   const missed = springAppointmentTrace(p.state, "snow");
-  expect(missed).toContain("西门外绳头多了两道新结");
-  expect(missed).toContain(springAppointments(p.state)!.firstMonth < firstRosterEnds ? "季衡和轮值药工" : "守门弟子");
+  expect(missed).toContain("定风");
+  expect(missed).toContain(springAppointments(p.state)!.firstMonth < firstRosterEnds ? "季衡带弟子" : "守门弟子");
   for (const site of ["estate", "snow"] as const) {
     p.act({ kind: "travel", destination: site });
     p.act({ kind: "sideInvestigate", side: site });

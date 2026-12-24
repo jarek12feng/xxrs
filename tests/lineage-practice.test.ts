@@ -153,7 +153,7 @@ it.each(["spring", "blade", "breath"] as const)(
       { spring: "root", blade: "blade", breath: "star" }[book],
     );
     expect(s.limit - s.age).toBe(
-      { spring: 2172, blade: 2655, breath: 1849 }[book],
+      { spring: 2210, blade: 2695, breath: 1849 }[book],
     );
     expect(Object.keys(s.foundationCrossroads!)).toEqual(["200", "400"]);
   },

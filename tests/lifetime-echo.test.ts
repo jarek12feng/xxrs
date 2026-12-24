@@ -89,9 +89,9 @@ for (const [initial, tape, art, ending, ceiling] of paths) {
       s = dispatch(s,{...c,id:"lifetime-"+i});
       if (art === "graftSpring" && i === 704) {
         watch = returnToWatch(s);
-        expect(watch).toMatchObject({trip:4,work:180,left:1070});
-        const paid = dispatch(s,{type:"advance",activity:"work",months:180,id:"fund"});
-        expect(returnToWatch(paid)).toMatchObject({work:0,left:890});
+        expect(watch).toMatchObject({trip:4,work:160,left:1105});
+        const paid = dispatch(s,{type:"advance",activity:"work",months:160,id:"fund"});
+        expect(returnToWatch(paid)).toMatchObject({work:0,left:945});
       }
     }
     expect(inner).toBe(0);

@@ -21,7 +21,7 @@ export function fullSurveys(s: State) {
   const j = s.nascentJourney;
   if (j.works.plan === "none") return 0;
   const t = fullWorksTerms(j.works.plan);
-  return channelMonths(t.cost, j.fullWorks, s.stones);
+  return channelMonths(t.cost, j.fullWorks, s.stones, j.skyRoad?.includes("headwater"));
 }
 export function fullWorksMonths(s: State, kind: FullWorksMove) {
   const j = s.nascentJourney;
@@ -68,8 +68,8 @@ export function fullWorksError(s: State, k: FullWorksMove) {
   if (j.works.plan === "none" || !currentFullMoves(j).includes(k)) return "眼下做不了这一步，先看看样图上的进度。";
   if (k === "repairFull" && j.location !== repairSite(j)) return "须回失准的那一段重校。";
   const t = fullWorksTerms(j.works.plan);
-  if (k === "surveyFull" && fullSurveys(s) <= 0) return s.stones >= materialsDue(t.cost, j.fullWorks) ? "现款已足以付清余料。" : "全线水册已测完，可回洞府镇守界隙筹余款。";
-  if (k === "fundFull" && s.stones < materialsDue(t.cost, j.fullWorks)) return `尚差 ${(materialsDue(t.cost, j.fullWorks) - s.stones).toLocaleString("zh-CN")} 下品灵石。`;
+  if (k === "surveyFull" && fullSurveys(s) <= 0) return s.stones >= materialsDue(t.cost, j.fullWorks, j.skyRoad?.includes("headwater")) ? "现款已足以付清余料。" : "全线水册已测完，可回洞府镇守界隙筹余款。";
+  if (k === "fundFull" && s.stones < materialsDue(t.cost, j.fullWorks, j.skyRoad?.includes("headwater"))) return `尚差 ${(materialsDue(t.cost, j.fullWorks, j.skyRoad?.includes("headwater")) - s.stones).toLocaleString("zh-CN")} 下品灵石。`;
   return "";
 }
 export function fullWorksMonth(s: State, k: FullWorksMove) {
@@ -93,11 +93,11 @@ export function resolveFullWorks(s: State, k: FullWorksMove): string {
     return (p === "lamp" ? "料匠把先失水一端的槽拓宽，另一端留细渠慢渗，两地之间添了分水石。"
       : p === "locks" ? "上闸保留原刻，下闸添一枚能独立挪动的铜齿，旧水签钉在齿旁。"
       : "副标沿银叶的半寸错刻另起一环；撤掉主光，环上依然留着归路。")
-      + `账房把一期划去，余料 ${materialsDue(t.cost, f).toLocaleString("zh-CN")} 下品，余工 ${t.months} 月。`;
+      + `账房把一期划去，余料 ${materialsDue(t.cost, f, j.skyRoad?.includes("headwater")).toLocaleString("zh-CN")} 下品，余工 ${t.months} 月。`;
   }
   switch (k) {
-    case "surveyFull": return `你将神念铺过群山，已有 ${f.surveyMonths} 段灵脉连成一气。余下阵材折合 ${materialsDue(t.cost,f).toLocaleString("zh-CN")} 下品。`;
-    case "fundFull": s.stones -= materialsDue(t.cost, f); f.paid = true; return `阵材已齐，实付灵石 ${materialsDue(t.cost, f).toLocaleString("zh-CN")} 下品。两期料账一并封存。`;
+    case "surveyFull": return `你将神念铺过群山，已有 ${f.surveyMonths} 段灵脉连成一气。余下阵材折合 ${materialsDue(t.cost, f, j.skyRoad?.includes("headwater")).toLocaleString("zh-CN")} 下品。`;
+    case "fundFull": s.stones -= materialsDue(t.cost, f, j.skyRoad?.includes("headwater")); f.paid = true; return j.skyRoad?.includes("headwater") ? "源水分作千万缕，循地脉铺开。余阵已得灵源，未动用灵石。" : `阵材已齐，实付灵石 ${materialsDue(t.cost, f, j.skyRoad?.includes("headwater")).toLocaleString("zh-CN")} 下品。两期料账一并封存。`;
     case "buildFull": return p === "lamp" ? "山脊间的细渠相继接通。从故乡到药庄，沿线人家各领了一块分水板。梨园旧干还承着最后一股急流。"
       : p === "locks" ? "两岸的铜齿咬住闸轴，古渡排起一列重船。旧水签还挂在下闸边，船工等着接你的上闸手印。"
       : "最后一道星环送入云外。炉沿一线细光越过群山，照到半开天门的内侧；那里挂着反向的星图。";

@@ -1,3 +1,4 @@
+import { rankMedicineStock } from "./growth";
 import { estateWard } from "../foundation-journey/estate-ward";
 import { yuArchive } from "../timeline/cultivators";
 import { letterLesson, letterConsequence } from "./letter-practice";
@@ -61,7 +62,7 @@ export function boardGiftChoices(s: State) {
   return (["medicine", "supplies"] as const).map(reward => {
     const action = {kind: "rankGift", reward} as const;
     const amounts = growthQuote(s, action).settlement.reward;
-    const label = reward === "medicine" ? `护脉丹 ${amounts.ward} 瓶` : `灵石 ${amounts.stones}、灵草 ${amounts.herbs}`;
+    const label = reward === "medicine" ? `护脉丹 ${amounts.ward} 瓶、灵蕴草 ${rankMedicineStock}` : `灵石 ${amounts.stones}、灵草 ${amounts.herbs}`;
     return {action, label, error: journeyActionError(s, action)};
   });
 }

@@ -11,6 +11,7 @@ import type { CombatArt } from "../combat";
 import { warArtContext } from "./war/bout";
 import {warSites,isWar,isWarTurn,warTurns,type WarMove} from "./war/record";
 import {resolveWar,warError} from "./war/rules";
+import {isSkySite,resolveSky,secretAt,skyError,skyLocations,validTrace,type SkySite} from "./sky-road";
 import {isStar,starSites,starCommandError,starError,resolveStar,type StarAction,type StarKind} from "./star-recovery";
 import { hearingSites, isHearing, type HearingMove } from "./hearing/record";
 import { hearingError, months as hearingMonths, resolveHearing } from "./hearing/rules";
@@ -50,12 +51,12 @@ import { pilotageError, pilotageSites, resolvePilotage, type PilotageMove } from
 const isVoyage = (kind: NascentJourneyMove): kind is VoyageMove => Object.hasOwn(voyageSites, kind);
 const isPilotage = (kind: NascentJourneyMove): kind is PilotageMove => Object.hasOwn(pilotageSites, kind);
 
-export type NascentJourneyMove = LessonMove | "endowWatch" | WitnessMove | WarMove | FourthMove | HearingMove | RuanMove | OldMove | PeopleMove | StarKind | RidgeMove | EndingTrialMove | LegacyMove | WharfMove | ValleyTool | ValleyArt | ForgePattern | GateMove | WorksMove | FullWorksMove | PilgrimageMove | VoyageMove | PilotageMove
+export type NascentJourneyMove = SkySite | LessonMove | "endowWatch" | WitnessMove | WarMove | FourthMove | HearingMove | RuanMove | OldMove | PeopleMove | StarKind | RidgeMove | EndingTrialMove | LegacyMove | WharfMove | ValleyTool | ValleyArt | ForgePattern | GateMove | WorksMove | FullWorksMove | PilgrimageMove | VoyageMove | PilotageMove
   | "visitFerry" | "examineBlade" | "sheathBlade" | "rubNames" | "readLetter" | "visitOrchard" | "inspectTree"
   | "flyFurnace" | "fixFoot" | "readVein" | "turnSea" | "turnMountain" | "steadyMind"
   | "claimBlade" | "shareFlame" | "traceRune" | "recall" | "returnFerry" | "returnHome"
   | "advanceMiddle" | "visitPass" | "shelterCart" | "partWind" | "continueTravel";
-export type NascentJourneyAction = {kind:NascentJourneyMove; art?:CombatArt} & Omit<StarAction,"kind">;
+export type NascentJourneyAction = {kind:NascentJourneyMove; trace?:number[]; art?:CombatArt} & Omit<StarAction,"kind">;
 export const boatLetter = "封上写着药乡旧梨园。潮湿的纸只剩一句：「我走那年种下的梨树，今年还有人摘么？」";
 const travelTargets: Partial<Record<NascentJourneyMove, JourneyPlace>> = {
   visitSwordyard:"swordyard", visitEstate:"estate", visitGate:"gate", flyValley:"valley", flySteles:"steles", followBoat:"trialBank",
@@ -75,7 +76,7 @@ const at: Record<NascentJourneyMove, readonly JourneyPlace[]> = {
   forgeKeen:["furnace"], forgeArray:["furnace"], forgeShell:["furnace"], forgeFlow:["furnace"],
   claimBlade: ["furnace"], shareFlame: ["furnace"], traceRune: ["furnace"], recall: ["furnace"],
   returnFerry: ["orchard", "furnace", "valley", "steles", "trialBank", "gate", "estate"], returnHome: ["ferry", "pass","swordyard"], advanceMiddle: ["home"],
-  visitPass: ["home"], shelterCart: ["pass"], partWind: ["pass"], continueTravel: [],
+  ...skyLocations, visitPass: ["home"], shelterCart: ["pass"], partWind: ["pass"], continueTravel: [],
 };
 
 function localError(s: State, kind: NascentJourneyMove): string {
@@ -91,6 +92,7 @@ function localError(s: State, kind: NascentJourneyMove): string {
   if(j.fourth?.duel&&!isFourth(kind))return "先和贺崇分出胜负或收手。";
   if(j.ruan?.duel&&!isRuan(kind))return "先与阮芷收剑。";
   if (j.starRecovery?.fight && !isStar(kind)) return "先循回星绳收念再离开。";
+  if (isSkySite(kind)) return skyError(j,kind);
   if (isStar(kind)) return starError(j,kind);
   if (isEndingTrialMove(kind) || isLegacyMove(kind)) return "";
   if (j.ending.legacy.chart && (!j.ending.legacy.chart.earlyMouth || j.ending.legacy.pilot!=="none") && ["pairForgeRoot","pairRootStele","pairSteleForge","chooseRidge","chooseOrchard"].includes(kind)) return "旧驿测记已照这趟实航的两岸与船具定向。";
@@ -138,7 +140,7 @@ export function nascentJourneyQuote(s: State, kind: NascentJourneyMove) {
   let months = 0;
   if (!j || s.realm !== 3 || s.nascentSoul.ability !== "done")
     return { error: "待亲自定住潮隙，再来查这艘舟。", months };
-  const atRetreat = kind === "advanceMiddle" || kind === "advanceLate" || kind === "prepareUnity";
+  const atRetreat = isSkySite(kind) || kind === "advanceMiddle" || kind === "advanceLate" || kind === "prepareUnity";
   let error = activityInterruption(s, { allowNascentJourney: true });
   if (!error && atRetreat && !nascentRoomLocation(s, true))
     error = "合念须在外海古渡静室或听松行前居进行。";
@@ -170,6 +172,7 @@ export function nascentJourneyQuote(s: State, kind: NascentJourneyMove) {
   if (!error) {
     const to = travelTargets[kind];
     if (kind === "continueTravel") months = j.travel!.remaining;
+    else if (isSkySite(kind)) months=secretAt(kind).months;
     else if (kind==="teachLampWatch" || kind==="rigBankLantern" || kind==="landByVoice" || kind==="bleedLastValve") months=1;
     else if (isHearing(kind)) months=hearingMonths(s,kind);
     else if (isRidgeMove(kind)) months=ridgeMonths(s,kind);
@@ -326,6 +329,7 @@ function resolve(s: State, kind: NascentJourneyMove, art?: CombatArt): string {
 export function runNascentJourney(input: State, a: NascentJourneyAction, id: string, tick: (s: State) => State): State {
   const q = nascentJourneyQuote(input, a.kind);
   if (q.error || isStar(a.kind) && starCommandError(input,a as StarAction) || input.seen.includes(id)) return input;
+  if (isSkySite(a.kind) ? !validTrace(a.kind,a.trace) : a.trace!==undefined) return input;
   if (a.art !== undefined) {
     if (!a.art || typeof a.art !== "string") return input;
     const k = a.kind;
@@ -356,7 +360,7 @@ export function runNascentJourney(input: State, a: NascentJourneyAction, id: str
     j.note = j.travel ? `途中暂歇，已走${j.travel.total - j.travel.remaining}月。处理眼前之事后，余程${j.travel.remaining}月。` :
       (isWorksMove(a.kind) || isFullWorksMove(a.kind)) ? `工程暂歇，已结算${elapsed.elapsed}月。回应眼前之事后可接着做。` : "调息暂止，先回应眼前之事。";
   } else {
-    j.note = to ? arrive(j, to) + arrivalSign(s) : isStar(a.kind) ? resolveStar(s,a as StarAction) : resolve(s, a.kind, a.art);
+    j.note = to ? arrive(j, to) + arrivalSign(s) : isSkySite(a.kind) ? resolveSky(s,a.kind,a.trace!) : isStar(a.kind) ? resolveStar(s,a as StarAction) : resolve(s, a.kind, a.art);
     if (!to && !isWar(a.kind)) j.note += newTrail(input,s);
   }
   s.log.unshift({ month: s.month, kind: "major", text: j.note });

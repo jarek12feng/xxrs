@@ -366,6 +366,7 @@ import InnerSeal from "./secret-pact/InnerSeal.vue";
 import RiftScene from "./retreat-rift/RiftScene.vue";
 import LessonTrail from "./nascent-journey/LessonTrail.vue";
 import TidePause from "./tide-survey/TidePause.vue";
+import SkyRoad from "./nascent-journey/SkyRoad.vue";
 import RiftSign from "./retreat-rift/RiftSign.vue";
 const riftScene=ref<InstanceType<typeof RiftScene>>();
 import ShadowPractice from "./field-signs/ShadowPractice.vue";
@@ -2044,6 +2045,7 @@ onUnmounted(() => {
               :activity="practiceResult?.activity ?? practice ?? activity"
               :playing="!!practice && !modal"
             />
+            <SkyRoad v-if="game.realm===3 && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" room :game="game" :busy="ui.busy" @act="act" />
             <RiftSign v-if="game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" room :game="game" :busy="ui.busy" @inspect="riftScene?.show()" />
             <FieldSign v-if="!game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" scene="mat" :activity="activity" :game="game" :busy="ui.busy" @act="act" />
             <TerraceDew v-if="!game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" :game="game" :busy="ui.busy" @act="act" />

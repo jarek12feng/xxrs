@@ -91,7 +91,7 @@ export function retreatReturn(before: State, after: State, arrived?: Letter[]): 
     after.month >= after.estateLife.availableAt.escort
   )
     notes.push(
-      "翻看旧护运签，上一批早已交清。药庄已有下一批可接，也可带着记录去请教岑霁，不必只守着蒲团。",
+      "翻看旧印谱，上一回的逆流已经平复。药庄已有下一批可接，也可带着记录去请教岑霁，不必只守着蒲团。",
     );
   else if (q.heroine.map !== "none")
     notes.push(

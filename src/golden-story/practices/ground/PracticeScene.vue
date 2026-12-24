@@ -9,7 +9,7 @@ const selected=ref<'rack'|'guard'|'outlet'|'path'|'tide'>('guard');
 const practice=computed(()=>props.game.goldenStory.practice);
 const local=computed(()=>valid(practice.value?.material)?practice.value.material:fresh(0));
 const display=computed(()=>view({step:practice.value?.step??0,material:local.value}));
-const objects={rack:'药架',guard:'护阵石',outlet:'回流口',path:'搬运通道',tide:'试潮闸'};
+const objects={rack:'灵药阵眼',guard:'护阵石',outlet:'回流口',path:'移阵通道',tide:'试潮闸'};
 const moves={rack:['ground-gather','ground-transfer','ground-dry'],guard:['ground-inner','ground-outer','ground-divide'],outlet:['ground-open','ground-close'],path:['ground-clear'],tide:['ground-test']};
 const actions=computed(()=>choices.filter(c=>moves[selected.value].includes(c.move)).map(c=>({...c,q:quote(props.game,c.move)})));
 const rackX=computed(()=>local.value.rack==='inner'?26:local.value.rack==='high'?85:49);
@@ -30,7 +30,7 @@ const rackX=computed(()=>local.value.rack==='inner'?26:local.value.rack==='high'
       </svg>
       <span class="inner-label">内圈</span><span class="high-label">高台</span>
       <span class="water-label">{{local.outlet?'回潮 → 外渠':'回潮 → 外场'}}</span>
-      <button class="object rack" :style="{left:rackX+'%'}" :aria-pressed="selected==='rack'" @click="selected='rack'">▥ 药架<small>{{local.soaked?'待晾干':'干燥'}}</small></button>
+      <button class="object rack" :style="{left:rackX+'%'}" :aria-pressed="selected==='rack'" @click="selected='rack'">▥ 灵药阵眼<small>{{local.soaked?'待真火烘干':'干燥'}}</small></button>
       <button class="object guard" :aria-pressed="selected==='guard'" @click="selected='guard'">护阵石</button>
       <button class="object outlet" :aria-pressed="selected==='outlet'" @click="selected='outlet'">回流口 · {{local.outlet?'开':'闭'}}</button>
       <button class="object aisle" :aria-pressed="selected==='path'" @click="selected='path'">通道 · {{local.debris?'浮木':'畅通'}}</button>

@@ -1,3 +1,4 @@
+import { harvestMaterials, materialPrice, materialStock } from "../economy/realm";
 import type { State } from "../world";
 import { activityInterruption } from "../scene-activity";
 import { revisitView } from "../world-revisits/projection";
@@ -46,13 +47,20 @@ export const estateActions: EstateAction[] = [
   "cancel",
   "buy",
 ];
+export function estatePay(life: State["estateLife"], job: EstateJob) {
+  const materials = job === "medicine" ? 20 : life.completed.escort ? 8 : 24;
+  const stones = materials * materialPrice(1);
+  return { materials, stones, choice: `灵蕴草 ${materials} 株或灵石 ${stones}` };
+}
+
 export function estateQuote(s: State, a: EstateAction) {
   const inherited = a === "cuttings" || a === "packets";
   const order = inherited ? apprenticeOrder(s) : null;
   const life = s.estateLife,
     w = life.work;
   let error = activityInterruption(s),
-    months = 0;
+    months = 0, materials = 0;
+  const echo = w?.kind === "escort" && w.progress === 1 && s.foundationJourney.growth.refined;
   let cost: ResourceAmounts = {},
     reward: ResourceAmounts = {};
   if (!estateActions.includes(a)) error ||= "未知药庄操作";
@@ -67,13 +75,13 @@ export function estateQuote(s: State, a: EstateAction) {
     if (inherited && order?.action !== a) error ||= "庄里还没有传下这门配药手艺";
     if (w) error ||= "手头已有一份合作，可先完成或交还";
     if (s.month < life.availableAt[job])
-      error ||= `下一批${job === "medicine" ? "潮药" : "护运"}在第${life.availableAt[job]}月备齐；可做别事或按需买药`;
+      error ||= `下一批${job === "medicine" ? "潮药" : "验印"}在第${life.availableAt[job]}月备齐；可做别事或按需买药`;
     if (
       job === "medicine" &&
       !s.journey.known.some((k) => k === "spring" || k === "herb")
     )
       error ||= "需先学长春诀或辨草录，才能辨认待制药材";
-    if (a === "escort" && s.injury > 1) error ||= "护运前先静养至伤势不超过1";
+    if (a === "escort" && s.injury > 1) error ||= "照印前先静养至伤势不超过1";
     const herbs = job === "medicine" ? order?.herbs ?? 2 : 0;
     cost = herbs ? { herbs } : {};
     months = job === "medicine" ? 1 : 0;
@@ -81,13 +89,13 @@ export function estateQuote(s: State, a: EstateAction) {
     const pass = westBank(s);
     if (!pass || pass.action !== a) error ||= "这批药没有相应的河西接引";
     else reward = pass.reward;
-    if (s.injury > 1) error ||= "先静养至伤势不超过1，再搬运药篓";
+    if (s.injury > 1) error ||= "先静养至伤势不超过1，再运转真元";
     months = 1;
   } else if (a === "learn") {
     if (w) error ||= "先交清手头合作，再用完整记录求教";
     if (life.packing) error ||= "已学会分层封药";
     if (!life.completed.medicine && !life.completed.escort)
-      error ||= "岑霁想先看一份亲手完成的制药或护运记录";
+      error ||= "岑霁想先看一份亲手完成的制药或验印记录";
     months = 1;
   } else {
     if (!w) error ||= "尚未接下合作";
@@ -105,15 +113,15 @@ export function estateQuote(s: State, a: EstateAction) {
       }
     }
     if (["ridge", "canal", "repair"].includes(a)) {
-      if (w?.kind !== "escort") error ||= "需先接下分批护运";
-      if (s.injury > 1) error ||= "先静养至伤势不超过1，再搬运药篓";
+      if (w?.kind !== "escort") error ||= "需先接下溯源验印";
+      if (s.injury > 1) error ||= "先静养至伤势不超过1，再运转真元";
       if (a !== "repair" && w && w.progress >= 3)
-        error ||= "三批药篓均已交到，回案领取报酬";
+        error ||= "三处灵印已合，回案领取报酬";
       const wear = life.packing ? 1 : 2;
       if (a === "ridge" && w && w.strain + wear > 4)
-        error ||= "篓架已松，再走短坡会散药；可整修或走水渠长路";
-      if (a === "repair" && w?.strain === 0) error ||= "篓架完好，无需整修";
-      months = a === "canal" ? 2 : 1;
+        error ||= "灵印已有裂纹，先温养或循水脉回溯";
+      if (a === "repair" && w?.strain === 0) error ||= "灵印完好，无需温养";
+      months = a === "canal" && !echo ? 2 : 1;
     }
     if (a === "herbs" || a === "stones") {
       if (
@@ -125,13 +133,18 @@ export function estateQuote(s: State, a: EstateAction) {
         error ||=
           w.kind === "medicine"
             ? "湿气须尽、余热不超过1，才能封存交药"
-            : "先护送完三批药篓";
+            : "先合齐三处灵印";
       months = w?.kind === "medicine" ? 2 : 0;
-      reward = a === "herbs" ? { herbs: 6 } : { stones: 12 };
+      const pay = estatePay(life, w?.kind ?? "medicine");
+      if (a === "stones") reward = { stones: pay.stones };
+      else {
+        materials = pay.materials;
+        if (materialStock(s, 1) + materials > 1e9) error ||= "灵蕴草超过可保存上限";
+      }
     }
   }
   error ||= quoteSettlement(s, cost, reward).error;
-  return { error, months, cost, reward, order };
+  return { error, months, cost, reward, order, materials, echo };
 }
 export function runEstateLife(
   input: State,
@@ -161,60 +174,61 @@ export function runEstateLife(
     l.work = { kind: "medicine", progress: q.order.wet, strain: 0 };
     text = q.order.receipt + `潮药已上案，湿气 ${q.order.wet}，余热 0。`;
   } else if (a === "medicine" || a === "escort") {
-    l.work = { kind: a, progress: a === "medicine" ? 4 : 0, strain: 0 };
+    l.work = { kind: a, progress: a === "medicine" ? 4 : l.completed.escort ? 2 : 0, strain: 0 };
     text =
       a === "medicine"
         ? "岑霁把潮药铺在案上。你已备好辅药，药叶湿气4、余热0，待你自行安排处理。"
-        : "药工把三批药篓的交接签交给你。每送一批都回庄交签；短坡颠簸，沿渠路远，可以分批安排。";
+        : l.completed.escort ? "弟子已验过两印。岑霁把末印递来。“劳你镇住这道逆流。”" : "岑霁将药签放入灵泉。三重印纹浮起，最底下一重竟在逆流。";
   } else if (a === "learn") {
     l.packing = true;
     text =
-      `你带着实际合作记录，与岑霁亲试分层封药：制潮药时分层不再耗灵草，护运短坡的篓架损耗由2降为1。日后自行处理寒髓晶时，分层隔寒还能省下辅草${PACKING_HERB_SAVING}。`;
+      `你带着实际合作记录，与岑霁亲试分层封药：制潮药时分层不再耗灵草，真元照印的损耗由2降为1。日后自行处理寒髓晶时，分层隔寒还能省下辅草${PACKING_HERB_SAVING}。`;
   } else if (a === "cancel") {
     l.work = null;
     text =
-      "你将未完的药案或护运签交还药庄。已耗物资与年月保留，没有报酬；以后仍可重新合作。";
+      "你将未完的药案或灵印交还药庄。已耗物资与年月保留，没有报酬；以后仍可重新合作。";
   } else if (a === "herbs" || a === "stones" || isCrossing(a)) {
     if (settleResources(s, {}, q.reward).error) return input;
     const kind = l.work!.kind;
     l.completed[kind] = Math.min(1e9, l.completed[kind] + 1);
     l.availableAt[kind] = s.month + 12;
     l.work = null;
-    const reward = a === "herbs" ? "灵草6" : "灵石12";
+    if (q.materials) harvestMaterials(s, q.materials);
+    const reward = q.materials ? `灵蕴草 ${q.materials} 株` : `灵石 ${q.reward.stones}`;
     text = isCrossing(a)
-      ? westBank(input)!.receipt + "　三批交清 · " + crossingPay(q.reward)
+      ? westBank(input)!.receipt + "　三印相合 · " + crossingPay(q.reward)
       : kind === "escort" && l.completed.escort === 1
       ? `岑霁把两张签钉在账上。“掌柜的，你欠河西的那份，今日当着我的面补。”秤杆一平，药童才松开手。你收下${reward}。`
-      : `${kind === "medicine" ? "潮药封存复核通过，岑霁收下你的药性记录" : "三批药篓完好交接，药工在护运签上记下你的名字"}。你选择领取${reward}，可用于下一程备药。下一批同类合作在十二月后备齐，无需留庄等候。`;
+      : `${kind === "medicine" ? "潮药封存复核通过，岑霁收下你的药性记录" : "逆流平复，弟子将你的手诀拓入印谱"}。你选择领取${reward}，可用于下一程备药。下一批同类合作在十二月后备齐，无需留庄等候。`;
   } else {
     const w = l.work!;
     if (a === "dry") {
       w.progress = Math.max(0, w.progress - 2);
       w.strain += 2;
-      text = "你用一个月缓烘药叶，湿气降低2、余热增加2。";
+      text = "你以真火隔炉温养一月，湿气降低2、余热增加2。";
     }
     if (a === "cool") {
       w.strain = Math.max(0, w.strain - 2);
-      text = "你把药叶摊开，余热散去2。";
+      text = "你运诀引走炉火，余热散去2。";
     }
     if (a === "separate") {
       w.progress--;
       w.strain = Math.max(0, w.strain - 1);
       text = l.packing
         ? "你依分层封药手法隔开湿叶，不耗辅药，湿气与余热各减1。"
-        : "你以一份干灵草隔开湿叶，湿气与余热各减1。";
+        : "你耗一株灵草作引，抽出叶中水气，湿气与余热各减1。";
     }
     if (a === "ridge" || a === "canal") {
       w.progress++;
       if (a === "ridge") w.strain += l.packing ? 1 : 2;
       const delivery = l.completed.escort
-        ? `第${w.progress}批药篓已交到，你回庄交签。`
+        ? `第${w.progress}道印纹已定。`
         : firstEscortDelivery(w.progress, a);
-      text = delivery + (a === "ridge" ? `短坡往返一月，篓架损耗增加${l.packing ? 1 : 2}。` : "沿渠往返两月，药篓未增加损耗。");
+      text = delivery + (a === "ridge" ? `真元照印一月，灵印损耗增加${l.packing ? 1 : 2}。` : q.echo ? "凝练灵元映出倒影，一月便溯至源头。" : "沿水脉回溯两月，灵印无损。");
     }
     if (a === "repair") {
       w.strain = Math.max(0, w.strain - 2);
-      text = "你用一个月重编篓架并试载，损耗降低2。";
+      text = "你引泉温养灵印一月，损耗降低2。";
     }
   }
   l.last = text;
@@ -235,8 +249,8 @@ export function estateRelationship(s: State) {
   if (l.completed.medicine)
     return "岑霁把验过的药包码入封存架：“湿气散净，药性也没烘坏。记录留下了，若想学分层封药，随时来找我。”";
   if (l.completed.escort)
-    return "药工翻出记着你名字的护运签：“三批都齐，篓架也交清了。”岑霁留着记录，愿意与你复盘途中药性的变化。";
-  return "药庄按交接验药，不问宗门出身。岑霁正在整理潮药记录，药工也缺能护送药篓的人手。";
+    return "岑霁指了指灵泉边的印谱。“上回你留下的三道印，我又拓了一份。来看看？”";
+  return "岑霁指尖拈起一缕逆流。“道友，帮我看看。药签上的灵印怎么会倒着走？”";
 }
 export const jobName = (kind: EstateJob) =>
-  kind === "medicine" ? "潮药处理" : "分批护运";
+  kind === "medicine" ? "真火炼潮药" : "溯源验印";

@@ -1,4 +1,4 @@
-import {seals} from "./tempering";
+import {sealEffect,seals} from "./tempering";
 import { recoveryReads, recoveryInsight } from "../nascent-journey/lesson-effects";
 import { isEscort } from "./tactics";
 import { cartOpening } from "../nascent-journey/cart-legacy";
@@ -23,7 +23,7 @@ interface Base {
   signs: Sign[];
   closest?: CloseCall;
 }
-export type Rift = Base & ({ phase: "taken" | "lost" } | { phase: "active"; personal?: true; rules?: 2 | 3 | 4 | 5; path: Step[]; initial: number });
+export type Rift = Base & ({ phase: "taken" | "lost" } | { phase: "active"; personal?: true; rules?: 2 | 3 | 4 | 5 | 6 | 7; path: Step[]; initial: number });
 export type RiftAction =
   | { step: Step | "leave" | "take"; index: number }
   | { step: "burn"; index: number; confirm: true };
@@ -231,6 +231,7 @@ export function actRift(input: State, a: RiftAction, id: string) {
       if (g.cultivation === nascentCap(g.cultivation)) g.remainder = 0;
     }
     if (loot.sign) base.signs.push(loot.sign);
+    if (r.crucible?.twin) s.thunderSeal=r.crucible.twin.form;
     if (r.crucible) s.riftSeals = [...(s.riftSeals ?? []), realm];
     const feat = closerWin(base.closest, r, s.month, realm, seed);
     if (feat) base.closest = feat;
@@ -242,7 +243,7 @@ export function actRift(input: State, a: RiftAction, id: string) {
     return record(
       s,
       id,
-      label + " · " + (r.layer === 2 ? "三重尽破" : "收功而返") + "。" + loot.reward + "。" + (r.crucible ? "逆炼成「"+seals[realm].name+"」。"+seals[realm].effect+"。" : "") + (form || "") + (feat ? " 记入见闻 · " + recall(feat).line : ""),
+      label + " · " + (r.layer === 2 ? "三重尽破" : "收功而返") + "。" + loot.reward + "。" + (r.crucible ? "逆炼成「"+seals[realm].name+"」。"+sealEffect(realm,s.thunderSeal)+"。" : "") + (form || "") + (feat ? " 记入见闻 · " + recall(feat).line : ""),
     );
   }
   if (a.step === "leave" || r.outcome === "loss") {
@@ -255,7 +256,7 @@ export function actRift(input: State, a: RiftAction, id: string) {
       label +
         " · " +
         (lost
-          ? (r.crucible && r.crucible.opened.length < 3 ? "三窍未全，须在图示的逆引时机换招。" : "") + (r.battle.hp ? (r.limit === 4 ? "四合已过，退路合拢" : "六回合已过") : "气势耗尽") +
+          ? (r.crucible?.twin ? "双雷未尽。趁两路同式，以术法同时接引。" : r.crucible && r.crucible.opened.length < 3 ? "三窍未全，须在图示的逆引时机换招。" : "") + (r.battle.hp ? (r.limit === 4 ? "四合已过，退路合拢" : "六回合已过") : "气势耗尽") +
             "，伤势 +1。调养后可再战。"
           : "撤出异象，可整备再战。") +
         "未带出所得。" +
@@ -263,7 +264,7 @@ export function actRift(input: State, a: RiftAction, id: string) {
     );
   }
   // Never switch an active expedition's replay rules during a save upgrade.
-  const rules = active ? active.rules : realm === 3 ? 5 : 2;
+  const rules = active ? active.rules : input.version >= 144 && realm===3 ? 7 : input.version >= 143 ? 6 : realm === 3 ? 5 : 2;
   const personal = active ? active.personal : input.version >= 142 && !!input.resonance;
   s.rift = { ...base, phase: "active", ...(personal ? { personal } : {}), ...(rules ? { rules } : {}), initial, path: steps };
   return record(s, id, "");
@@ -300,7 +301,7 @@ export function validRift(s: State, version:number = s.version) {
   if (personal && (v.personal !== true || !s.resonance || version < 142)) return false;
   const marked = Object.hasOwn(v,"rules");
   if (
-    (marked && !(v.rules === 2 && version >= 131 || v.rules === 3 && version >= 138 && v.realm === 3 || v.rules === 4 && version >= 139 && v.realm === 3 || v.rules === 5 && version >= 140 && v.realm === 3)) ||
+    (marked && !(v.rules === 7 && version >= 144 && v.realm===3 || v.rules === 6 && version >= 143 || v.rules === 2 && version >= 131 || v.rules === 3 && version >= 138 && v.realm === 3 || v.rules === 4 && version >= 139 && v.realm === 3 || v.rules === 5 && version >= 140 && v.realm === 3)) ||
     Object.keys(v).length !== 7 + extra + Number(marked) + Number(personal) ||
     s.realm !== v.realm ||
     s.injury !== 0 ||

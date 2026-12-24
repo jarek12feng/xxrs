@@ -311,3 +311,32 @@ it("酬谢超限不吞奖励，赠礼可跳过，已作别的旧档不补发",()
   delete old.goldenStory.reunion.returnKnot;
   expect(migrateSave({...old,version:141}).goldenStory.reunion.returnKnot).toBeUndefined();
 });
+
+it.each(["lamp","seal"] as const)("再勘时携带 %s，寄草只敷手，当面确认测图后方可抵阵资", gift => {
+  const shared = act(surveyDone(), {kind:"share",sharing:"private"});
+  const leave = act(act(shared,{kind:"give",gift}), {kind:"depart"});
+  const tick = (s:State, months:number) => {
+    for (let i=0;i<months;i++) s=dispatch(s,{type:"advance",activity:"work",months:1,id:"gift-trip-"+s.month});
+    return s;
+  };
+  const start = tick(leave, 2);
+  expect(start.friendJourney.carried).toBe(gift);
+  expect(()=>migrateSave({...start,version:142})).toThrow();
+  const old = structuredClone(start);
+  delete old.friendJourney.carried;
+  expect(migrateSave({...old,version:142}).friendJourney.carried).toBeUndefined();
+  for (const assist of [true,false]) {
+    const packed = assist ? dispatch(start,{type:"correspondence",action:{kind:"supplyFriend"},id:"wrap"}) : start;
+    expect(packed.stones).toBe(start.stones);
+    expect(packed.herbs).toBe(start.herbs - (assist ? 2 : 0));
+    const back = tick(packed,12);
+    const letters = back.correspondence.letters.map(l=>l.body).join("");
+    expect(letters).toContain(gift==="lamp" ? "终于让我拓全" : "能避开风口的暗槽");
+    expect(letters).toContain(assist ? "虎口已经不疼" : "握尺的手还有些酸");
+    expect(tideQuote(back,"deep","right").cost.stones).toBe(600);
+    const met = dispatch(back,{type:"correspondence",action:{kind:"visitFriend"},id:"chart"});
+    expect(met.friendJourney.visitedAt).toBe(back.month);
+    expect(tideQuote(migrateSave(met),"deep","right").cost.stones).toBe(300);
+    expect(tideQuote(met,"careful").cost.stones).toBe(6);
+  }
+});

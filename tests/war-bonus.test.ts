@@ -80,7 +80,7 @@ it("天门石台只报当地动静，五桩尽取后不再说有余桩供阵", (
   delete w.claims.gate;
   expect(cast(s).text).toContain("还有 1 处为他供阵");
   expect(cast(s).text).toContain("定界神石");
-  expect(terms(s, "league")).toContain("四株灵草");
+  expect(terms(s, "league")).toContain("出阵资");
   w.siege = "shared";
   expect(nascentJourneyGoal(s)).toContain("侧门");
   expect(nascentJourneyGoal(s)).not.toContain("解围");
@@ -203,6 +203,7 @@ it("上古灵脉的额外修为计入按月累计，灵脉让出后即止", () =
 
 it("从旧行卷实取晶石与灵脉，七宗共开和割石旁渡分别冻结", () => {
   let s = step(migrateSave(lamp), "returnHome");
+  s = dispatch(s, {type: "advance", activity: "work", months: 6, id: "war-array-funds"});
   for (let n = 0; n < 8 && s.herbs < 10; n++) {
     if (s.stones < 8)
       s = dispatch(s, {
@@ -252,12 +253,13 @@ it("从旧行卷实取晶石与灵脉，七宗共开和割石旁渡分别冻结"
     "takeSite",
   );
   expect(cast(s).text).toContain("打了结");
-  expect(terms(s, "shareSiege")).toContain("灵草 −3");
-  expect(terms(gateState, "shareSiege")).toContain("灵草 −4");
+  expect(terms(s, "shareSiege")).toContain("阵资减半");
+  expect(terms(gateState, "shareSiege")).toContain("阵资 ");
   const atGate = s;
   const herbs = s.herbs;
   send("shareSiege");
-  expect(s.herbs).toBe(herbs - 3);
+  expect(s.herbs).toBe(herbs);
+  expect(atGate.stones-s.stones).toBe(32000);
   expect(s.nascentJourney.note).toContain("阿砚");
   expect(nascentJourneyQuote(s, "shareSiege").error).toBeTruthy();
   s = atGate;

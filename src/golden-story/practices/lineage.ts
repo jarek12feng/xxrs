@@ -65,14 +65,14 @@ export function lineageCast(s: State, field: Tray | Bank | Cups) {
   };
   if (form === "spring") return {
     move, form, label:bottle ? "长春 · 灵瓶催藤护药" : "长春 · 耗一株灵草结藤",
-    error:b.rack!=="edge" ? "药架已离岸" : !["inner","divided"].includes(b.guard) ? "藤根要攀住内圈阵石" : !bottle && !s.herbs ? "缺灵草" : "",
+    error:b.rack!=="edge" ? "灵药阵眼已离岸" : !["inner","divided"].includes(b.guard) ? "藤根要攀住内圈阵石" : !bottle && !s.herbs ? "缺灵草" : "",
     next:{...b, rack:"inner" as const, soaked:false}, herbs:bottle ? 0 : 1,
-    note:"藤梢卷起低处的药架，湿叶上的水沿根须渗入石缝。药架已稳在阵中。",
+    note:"藤梢卷起低处的灵药阵眼，湿叶上的水沿根须渗入石缝。灵药阵眼已稳在阵中。",
   };
   return {
     move, form, label:s.outerSea.attuned ? "归元 · 借镇潮印送架" : "归元 · 引回潮退木",
-    error:!b.outlet ? "回潮无路可退" : b.rack!=="edge" || !b.debris ? "架下已无浮木可借" : "",
+    error:!b.outlet ? "回潮无路可退" : b.rack!=="edge" || !b.debris ? "阵下已无浮木可借" : "",
     next:{...b, debris:false, rack:s.outerSea.attuned ? "high" as const : "inner" as const}, herbs:0,
-    note:s.outerSea.attuned ? "镇潮印一沉一浮，回水托起浮木，药架沿浪脊滑上高台。" : "你倒引回潮，浮木退入外渠，药架却滑到了内圈石边。潮头又要到了。",
+    note:s.outerSea.attuned ? "镇潮印一沉一浮，回水托起浮木，灵药阵眼沿浪脊滑上高台。" : "你倒引回潮，浮木退入外渠，灵药阵眼却滑到了内圈石边。潮头又要到了。",
   };
 }

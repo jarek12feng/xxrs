@@ -71,6 +71,9 @@ it("寄药限出发前一次且真的扣草药；影响独立结果，重复命�
   ready.herbs = 10;
   const supplied = command(ready, { kind: "supplyFriend" }, "supply");
   expect(supplied.herbs).toBe(8);
+  expect(supplied.stones).toBe(ready.stones - 600);
+  const poor = {...ready, stones:599};
+  expect(command(poor, {kind:"supplyFriend"}, "short")).toBe(poor);
   expect(command(supplied, { kind: "supplyFriend" }, "supply")).toBe(supplied);
   expect(command(supplied, { kind: "supplyFriend" }, "supply-again")).toBe(
     supplied,

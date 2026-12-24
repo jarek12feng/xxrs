@@ -67,6 +67,7 @@ const oldFriend = computed(() => !props.compact && companionHorizon(props.game, 
   <details :open="compact || undefined" class="array-plan" :class="{compact}" @toggle="toggle">
     <summary v-show="!compact">聚灵阵 · 吐纳加快 {{ terms.bonus }}% · 每月 {{ formatStones(terms.cost) }} 灵石</summary>
     <div v-if="expanded" class="array-terms">
+      <p v-if="quote.relief">{{ quote.support.join("、") }} · 阵费减 {{ quote.relief }}%，每月省 {{ formatStones(quote.rawCost - quote.cost) }} 灵石。</p>
       <p v-if="!compact && horizon" class="array-horizon">
         <strong>修至 {{ resource }} {{ quote.full.target }}</strong> · 清修 {{ horizon.plain === null ? "余寿不足" : formatLifeMonths(horizon.plain) }}<br>
         <template v-if="horizon.array">
@@ -126,7 +127,7 @@ const oldFriend = computed(() => !props.compact && companionHorizon(props.game, 
         <template v-if="quote.irrigation">两岸活根同受阵力，阵费已计入灌养之用。清修无此耗费。</template>
         <template v-if="game.path === 'sword'">听风 · 每四重剑意加快 {{ quote.edgeFactor }}%，当前加快 {{ quote.edge * quote.edgeFactor }}%。<template v-if="game.realm===2 || game.nascentJourney.confluence">剑意越强，阵耗越高。</template></template>
         <template v-else-if="!game.realm">识草 · 每六点根基加快 4%，当前加快 {{ quote.thrift * 4 }}%。</template>
-        <template v-else>识草 · 每六点根基可减阵费，当前每月省 {{ formatStones(Math.ceil(quote.wage * quote.fee / 100) - quote.cost) }} 灵石。</template>
+        <template v-else>识草 · 每六点根基可减阵费，当前每月省 {{ formatStones(Math.ceil(quote.wage * quote.fee / 100) - quote.rawCost) }} 灵石。</template>
       </p></details>
       <p>现有 {{ formatStones(game.stones) }} 灵石。只收实际行功的月份，出关即撤阵。</p>
       </template>

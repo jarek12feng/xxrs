@@ -32,7 +32,7 @@ export function teachingGreeting(s: State, source: TeachingSource, finished?: Te
       method: finished.errors ? '方才那股回水可急得很。你再瞧，环上还有一圈水印。' : '听，玉环还在响。两股水接上了。' ,
       spirit: finished.errors ? '方才潮声盖过来时，你是从哪一声里听出回音的？' : '潮歇了。方才那两声回响，你都听见了。' ,
       pill: finished.errors ? '瓶口这回干净了。拿近些，照着光再看一眼。' : '先别盖上。瞧，青金两线，到了瓶底还分得清。' ,
-      ground: finished.errors ? '再看那道水痕。若迟上半步，药架就得挨这一下了。' : '药架稳了。你给岸上留的那条路，涨潮时也走得通。' ,
+      ground: finished.errors ? '再看那道水痕。若迟上半步，灵药阵眼就得挨这一下了。' : '灵药阵眼稳了。你给岸上留的那条路，涨潮时也走得通。' ,
     }[finished.topic];
     return [present ? line : '且慢，容我添一笔。' + line];
   }

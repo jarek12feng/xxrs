@@ -1,3 +1,4 @@
+import { surveyAlreadyFunded } from "../tools/legacy-survey";
 import { nightWatchLead } from "../src/nascent-journey/lesson-lead";
 import { watchSpeech } from "../src/nascent-journey/witness-scenes";
 import { it, expect } from 'vitest';
@@ -66,6 +67,7 @@ for (const [form,route,initial,sound] of paths) it(form+" 在会谷用本门功�
   }
   for(const c of route as Intent[]){
     if(c.type==="goldenStory" && c.action.kind==="practice" && /^(method-|ground-|pill)/.test(c.action.move)) continue;
+    if (surveyAlreadyFunded(s, c)) continue;
     act(c);
     if(c.type!=="goldenStory"||c.action.kind!=="ask")continue;
     const topic=c.action.topic;

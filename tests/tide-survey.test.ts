@@ -27,9 +27,10 @@ function ready() {
   expect(validState(s)).toBe(true);
   return s;
 }
-it("丹光辨潮按当月落叶判读，选岸只影响深探把握，行程与耗用不变", () => {
+it("丹光辨潮按当月落叶判读，顺逆两岸的门槛、取材与阵资均可复验", () => {
   const s = ready();
-  s.sense = 22;
+  s.stones = Math.max(600, s.stones);
+  s.sense = 18;
   s.treasures.artifacts = [];
   s.treasures.equipped = [];
   s.spirit.trauma = 0;
@@ -42,13 +43,20 @@ it("丹光辨潮按当月落叶判读，选岸只影响深探把握，行程与�
     const cmd = { type: "tideSurvey", action: "deep", bank, id: "bank-" + bank } as const;
     expect(tideQuote(s, "careful", bank).error).toBeTruthy();
     expect(dispatch(s, { ...cmd, action: "careful" })).toBe(s);
-    expect(tideQuote(s, "deep", bank)).toMatchObject({ success: calm, cost: normal.cost, months: normal.months });
+    expect(tideQuote(s, "deep", bank)).toMatchObject({ success: calm, cost: { stones: 600, herbs: 2 }, months: normal.months });
     const n = dispatch(s, cmd);
     expect(n.month).toBe(s.month + normal.months);
-    expect(n.stones).toBe(s.stones - normal.cost.stones);
+    expect(n.stones).toBe(s.stones - 600);
     expect(n.tideSurvey.outcome).toBe(calm ? "deep" : "retreated");
     expect(n.injury).toBe(calm ? 0 : 1);
     expect(n.outerSea.last).toContain(name);
+    expect(n.growth.medicines.spirit).toBe(s.growth.medicines.spirit + Number(calm));
+    const strong = {...s, sense:36};
+    const paid = dispatch(strong, cmd);
+    expect(paid.materials!.golden).toBe((s.materials?.golden ?? 0) + (calm ? 6 : 30));
+    const poor = {...s, stones:599};
+    expect(dispatch(poor, cmd)).toBe(poor);
+    expect(tideQuote(poor,"careful").error).toBe("");
     expect(dispatch(migrateSave(s), cmd)).toEqual(n);
     expect(dispatch(n, { ...cmd, id: "again" })).toBe(n);
     expect(validState(n)).toBe(true);
@@ -217,4 +225,31 @@ it("金丹补录和探潮均按境界取材，溢出时不扣物资、不花月�
   expect(dispatch(s,cmd)).toBe(s);
   expect(tideQuote(s,"careful").error).toContain("上限");
   expect(dispatch(s,{type:"tideSurvey",action:"careful",id:"full-stock"})).toBe(s);
+});
+
+it("潮纹与阵眼各管下一趟，存读保留，旧档不补发",()=>{
+  const s=ready();
+  s.sense=36;
+  s.stones=3000;
+  const side=(state:State, calm:boolean)=>tideBanks(state.month).find(b=>b.calm===calm)!.bank;
+  const enter=(state:State,calm:boolean)=>dispatch(state,{type:"tideSurvey",action:"deep",bank:side(state,calm),id:"chart-"+state.month});
+  const wait=(n:State)=>{
+    const dt=tideSchedule(n.month).opens+120-n.month;
+    return migrateSave({...n,month:n.month+dt,age:n.age+dt});
+  };
+  const pattern=enter(s,true);
+  expect(pattern.tideSurvey.finding).toBe("pattern");
+  expect(()=>migrateSave({...pattern,version:142})).toThrow();
+  const next=wait(pattern);
+  const plain={...next,tideSurvey:{...next.tideSurvey}};
+  delete plain.tideSurvey.finding;
+  expect(migrateSave({...plain,version:142}).tideSurvey.finding).toBeUndefined();
+  const bank=side(next,false);
+  expect(tideQuote(next,"deep",bank).effectiveSense-tideQuote(plain,"deep",bank).effectiveSense).toBe(6);
+  const eye=wait(enter(next,false));
+  expect(eye.tideSurvey.finding).toBe("eye");
+  expect(tideQuote(eye,"deep",side(eye,false)).cost.stones).toBe(600);
+  const returned=enter(eye,true);
+  expect(eye.stones-returned.stones).toBe(400);
+  expect(returned.tideSurvey.finding).toBe("pattern");
 });

@@ -3,7 +3,8 @@ import { computed, inject, ref, watch, onMounted, shallowRef } from "vue";
 import { techniqueCombatProfile } from "../techniques";
 import { forkedStorm, liveStorm, waveCut } from "./forked-storm";
 import { retainedArt } from "../timeline/transmission-arts";
-import { canTemper,seals } from "./tempering";
+import { twinBeat } from "./twin-thunder";
+import { canTemper,seals,sealEffect,temperStyles } from "./tempering";
 import CrucibleField from "./CrucibleField.vue";
 import StormFork from "./StormFork.vue";
 import { canRoot, thunderWarning } from "./thunder-echo";
@@ -291,7 +292,7 @@ async function send(step: RiftAction["step"]) {
               {{ loot.cache.found
               }}{{ loot.extraStock ? "灵材另得 " + loot.extraStock + " 株，已计入所得。" : "" }}
             </p>
-            <p v-if="r.crucible" class="omen">收功铭刻「{{ seals[field.realm].name }}」 · {{seals[field.realm].effect}}</p>
+            <p v-if="r.crucible" class="omen">收功铭刻「{{ seals[field.realm].name }}」 · {{sealEffect(field.realm,r.crucible?.twin?.form ?? (field.active?.rules===7 ? game.journey.main : game.thunderSeal))}}</p>
             <p>{{ loot.discovery }}</p>
             <p v-if="r.layer === 0 && skill && atCap" class="omen">婴元已满。深入仍可试招，余韵化为药草。</p>
             <p v-else-if="r.layer === 0 && r.answered && skill" class="omen">{{ skill.name }}已应招，再胜一重可带回额外婴元。</p>
@@ -304,14 +305,15 @@ async function send(step: RiftAction["step"]) {
             <p v-if="ahead && nextOpening" class="omen">郁青旧图 · 下一重可用「{{ nextOpening }}」起手，每趟一次。</p>
             <p v-if="ahead && r.heldBreath" class="omen">丹田仍有一息。过重后可择机出刃。</p>
             <p v-if="ahead && splitAhead" class="omen">常规第三重逢双数合，接石缝迸火的一路。逆炼另循窍图。</p>
-            <p v-if="canTemper(game,r)" class="omen">逆炼须以攻、守、辨各通一窍。{{seals[field.realm].effect}}。</p>
+            <p v-if="canTemper(game,r)" class="omen">{{field.active?.rules===7?"金雷与青雷各走两式，同式可用术法并引。":"逆炼须以攻、守、辨各通一窍。"}}{{sealEffect(field.realm,r.crucible?.twin?.form ?? (field.active?.rules===7 ? game.journey.main : game.thunderSeal))}}。</p>
             <p v-if="ahead" class="omen">{{ahead.name}} · {{ahead.hint}}{{ahead.tell}}</p>
           </SceneNotes>
           <SceneNotes v-else label="战况与招法" title="战况与招法">
             <p v-if="gear?.bond">{{gear.bond.name}} · {{impactText(gear.bond.delta)}}</p>
             <p v-if="game.resonance && taught && !r.battle.turn" class="report">{{game.resonance.person}}·{{taught.name}} · {{taught.hint}}（每重一次，基础值）</p>
 
-            <p v-if="r.crucible">先看四合全图。某一式若只出现一次，须留给顺势，另找机会逆引。前两合逆引耗两成气势，后两合四成。</p>
+            <p v-if="r.crucible?.twin">金青两雷各接两式，分别记招。一路已平，余雷全归另一路。四合内未平双雷即败。</p>
+            <p v-else-if="r.crucible">先看四合全图。某一式若只出现一次，须留给顺势，另找机会逆引。前两合逆引耗两成气势，后两合四成。</p>
             <p v-if="r.plan" class="omen">{{ standoff(r) }}{{ r.tideWard ? "潮衣尚在。" : "" }}</p>
             <p v-else-if="r.danger" class="omen">{{ r.danger }}{{ r.tideWard ? "潮衣尚在，失手时可卸力一次。" : "" }}</p>
             <p v-if="r.wake" class="omen">轻舟余劲尚在，抵一次失手的部分伤害。</p>
@@ -357,7 +359,7 @@ async function send(step: RiftAction["step"]) {
               <strong>第{{ ["一","二","三"][r.layer] }}重已破</strong>
               <span>{{loot.reward}}</span>
             </div>
-            <p v-if="r.crucible" class="omen">收功铭刻「{{seals[field.realm].name}}」 · {{seals[field.realm].effect}}</p>
+            <p v-if="r.crucible" class="omen">收功铭刻「{{seals[field.realm].name}}」 · {{sealEffect(field.realm,r.crucible?.twin?.form ?? (field.active?.rules===7 ? game.journey.main : game.thunderSeal))}}</p>
             <div v-if="r.layer<2" class="decision">
               <span v-if="splitAhead">第三重 · 双数合接迸火的一路，逆炼另循窍图</span>
               <span v-else-if="ahead">{{ahead.name}} · {{ahead.tell}}</span>
@@ -380,7 +382,7 @@ async function send(step: RiftAction["step"]) {
                 <small>{{ r.undertow ? "凝潮衣后深入" : splitAhead ? "带石衣深入 · 挡一次双雷失手" : "用去奇遇所得，继续深入" }}</small>
               </button>
               <button v-if="canTemper(game,r)" class="risk" :disabled="blocked" @click="send('temper')">
-                逆炼三窍 · {{seals[field.realm].site}}<small>四合通三窍 · 得「{{seals[field.realm].name}}」</small>
+                逆炼三窍 · {{seals[field.realm].site}}<small>{{field.realm===3 && field.active?.rules===7 ? "四合平双雷" : "四合通三窍"}} · 得「{{seals[field.realm].name}}」</small>
               </button>
               <button v-if="canDrawTide" :disabled="blocked" @click="send('undertow')">
                 丹火引潮 · 深入第二重，连破借力<small>限 {{turnLimit}} 合</small>
@@ -392,7 +394,8 @@ async function send(step: RiftAction["step"]) {
           </template>
           <template v-else>
             <div class="hints" :key="r.battle.turn">
-            <p v-if="r.crucible" class="tell">攻守辨各通一窍，未齐锁敌势两成 · 逆引耗气势上限{{r.battle.turn<2?"两":"四"}}成，对应术法免耗 · 错招反冲五成</p>
+            <p v-if="r.crucible?.twin" class="tell">{{twinBeat(r)?.way.link}} · {{twinBeat(r)?.link?"此合可并引":"逐路接招"}} · 错招反冲三成半</p>
+            <p v-else-if="r.crucible" class="tell">{{r.crucible.form ? temperStyles[r.crucible.form] : "三窍未齐锁敌势两成"}} · 逆引{{r.crucible.form === "spring" && r.crucible.opened.includes("guard") ? "免耗" : r.battle.turn<2?"耗两成":"耗四成"}}，对应术法免耗 · 错招反冲五成</p>
             <p v-else-if="fork" class="tell">第 {{r.battle.turn + 1}} / {{r.limit}} 合　左·{{fork.leftSign}}　右·{{fork.rightSign}}。{{fork.trace}}。{{ r.stoneWard ? "石衣尚在。" : "当心虚雷！" }}</p>
             <p v-else class="tell">第 {{ r.battle.turn + 1 }} / {{ r.limit }} 合　{{ r.enemy[tell(r)] }}</p>
             <div class="decision">
@@ -430,7 +433,7 @@ async function send(step: RiftAction["step"]) {
                 :disabled="blocked || !!art.error"
                 @click="send(art.id)"
               >
-                {{ art.name }}{{ r.imprint === art.id ? ' · 反噬' : art.id === 'springBind' && canRoot(game) ? ' · 破招接雷' : '' }}{{ combatArtHerbs(art.id) ? " · 耗草 1" : ""
+                {{ art.name }}{{ twinBeat(r)?.link && !art.error && art.move===twinBeat(r)?.direct ? ' · 并引' : '' }}{{ r.imprint === art.id ? ' · 反噬' : art.id === 'springBind' && canRoot(game) ? ' · 破招接雷' : '' }}{{ combatArtHerbs(art.id) ? " · 耗草 1" : ""
                 }}<small v-if="art.error">{{ art.error }}</small>
               </button>
             </div>

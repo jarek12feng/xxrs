@@ -10,10 +10,10 @@ export function visitPose(phase: 'idle' | 'unfold' | 'trace' | 'acknowledge', jo
   if (journey.facts.at(-1)?.id === 'resting') {
     if (visited) return selected ? 'close' : 'greet';
     if (selected) return 'greet';
-    return journey.suppliedAt === null ? 'unfold' : 'trace';
+    return !journey.carried && journey.suppliedAt === null ? 'unfold' : 'trace';
   }
   if (visited) return 'close';
-  return journey.suppliedAt === null ? 'injured' : 'greet';
+  return !journey.carried && journey.suppliedAt === null ? 'injured' : 'greet';
 }
 export const visitPoseFrames: Record<VisitPose, { x: number; label: string }> = {
   greet: { x: 0, label: '苏婉宁抬头迎你，手中收着测记' },

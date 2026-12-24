@@ -1,3 +1,4 @@
+import { surveyAlreadyFunded } from "./legacy-survey";
 import { forecastTrial } from "./nascent-thunder-policy";
 import {
   createGame,
@@ -68,6 +69,7 @@ export function playLineage(
     span = 0,
     foundation = 0;
   for (const [index, c] of forecastTrial(steps, () => s)) {
+    if (surveyAlreadyFunded(s, c)) continue;
     const next = dispatch(s, { ...c, id: "route-" + index });
     if (
       next === s ||

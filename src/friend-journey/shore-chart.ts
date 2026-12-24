@@ -3,6 +3,8 @@ import { shoreWork } from "./agenda-calendar";
 import { suAgendaShoreText, type SuAgenda } from "./agenda";
 
 function oldSurvey(j: FriendJourney) {
+  if (j.carried === "lamp") return "「上回照虚灯下拓全的莲纹，我也带来了。这两瓣刚好压在近壁上。」";
+  if (j.carried === "seal") return "「上回镇渊印下那道暗槽，还记得么？最深处就在这儿。」";
   if (j.visitedAt !== null)
     return j.suppliedAt !== null
       ? "「还记得侧堤上我指给你看的窄口么？这回我把它单画了一张，船上再颠也看得清。」"

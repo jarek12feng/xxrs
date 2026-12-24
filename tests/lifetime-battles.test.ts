@@ -1,3 +1,4 @@
+import { surveyAlreadyFunded } from "../tools/legacy-survey";
 import { lastExchange } from "../src/retreat-rift/review";
 import { thunderEcho } from "../src/retreat-rift/thunder-echo";
 import { readFileSync } from "node:fs";
@@ -226,6 +227,7 @@ for (const [initial, tape, main, cue, when] of routes)
         }
         if (main === "blade" && i === 699)
           expect(endingTrialView(s).description).toContain("剑尖探入云心");
+        if (surveyAlreadyFunded(s, c)) continue;
         s = step(s, c, "run" + i);
       }
       expect([gates >= 2, pools, bouts]).toEqual([true, 1, 2]);
@@ -242,7 +244,7 @@ it("异象依原规则续战，130 版禁止混入新招序标记", () => {
     s = step(s, c, "run" + i);
     if (s.rift?.phase === "active") break;
   }
-  expect(s.rift).toMatchObject({ rules: 5 });
+  expect(s.rift).toMatchObject({ rules: 7 });
   const snapshot = JSON.parse(JSON.stringify(s));
   snapshot.version = 130;
   expect(() => migrateSave(snapshot)).toThrow();

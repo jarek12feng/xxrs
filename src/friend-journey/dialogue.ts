@@ -3,6 +3,12 @@ import type { State } from '../world';
 export function friendDialogue(game: State, present: boolean): readonly string[] {
   if (!present) return [];
   const journey = game.friendJourney;
+  if (journey.carried) {
+    if (journey.visitedAt === null) return [journey.carried === "lamp" ? "帮我挡一挡日头。灯光一透，这两页就合上了。" : "你来试试，把印往图上这么一压。看这条细线！"];
+    return journey.carried === "lamp"
+      ? ["照虚灯映出两道水影，只有底下那道跟着我动。", "我把阵纹拓全啦。这一页你收着。下回去侧廊，照着它能省一半阵资。"]
+      : ["横流撞在镇渊印上，水底一下就露出来了。", "我在这里画了道暗槽。下回照水从这里起阵，能省一半阵资。"];
+  }
   if (journey.visitedAt !== null && journey.visitedAt < game.month)
     return journey.suppliedAt !== null
       ? ['还记得上回那道窄口么？我把这段单拎出来，画大了些。', '这一笔若是连错了，灵脉就成了死脉。']

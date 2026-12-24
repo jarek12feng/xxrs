@@ -219,7 +219,11 @@ describe("金丹后期普通角色，渡劫至五地争夺", () => {
       "shareRemedy",
     );
     expect(warChoices(valley)).toEqual(["raidSite", "tradeSite"]);
-    expect(step(valley, "tradeSite").herbs).toBe(valley.herbs - 4);
+    const traded = step(valley, "tradeSite");
+    expect(traded.herbs).toBe(valley.herbs);
+    expect(valley.stones - traded.stones).toBe(64000);
+    expect(nascentJourneyQuote({...valley,stones:63999},"tradeSite").error).toContain("尚缺");
+    expect(nascentJourneyQuote(traded,"tradeSite").error).toBeTruthy();
     const clue = step(valley, "old-shed-inspect", "old-shed-measure");
     const learned = step(
       clue,
@@ -292,7 +296,7 @@ describe("金丹后期普通角色，渡劫至五地争夺", () => {
     expect(pennant(arrived)).toMatchObject({ wounded: false, sealed: true });
     expect(warChoices(arrived)).not.toContain("tendScout");
     expect(arrived.nascentJourney.note).toContain("矿筐");
-    expect(cast(step(arrived, "tradeSite")).voice).toContain("药数");
+    expect(cast(step(arrived, "tradeSite")).voice).toContain("阵资齐了");
   });
   it("北台败退失去头筹，本门一次接管，强攻不能交易，战败可再夺", () => {
     const lost = step(boat, "challengeHe", "warRetreat");

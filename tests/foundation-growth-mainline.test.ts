@@ -132,7 +132,11 @@ it.each(['medicine', 'supplies'] as const)('does not consume the one-time rank g
  const s=journeyCheckpoint('female',true);
  s.foundationJourney.board.wins=['rank1','rank2','rank3'];
  s.foundationJourney.growth.rankGift=false;
- if(reward==='medicine')s.workshop.ward=1e9-1;
+ if(reward==='medicine'){
+   const full = {...s,materials:{foundation:1e9-7,golden:0,nascent:0}};
+   expect(dispatch(full,{type:'foundationJourney',action:{kind:'rankGift',reward},id:'stock-cap'})).toBe(full);
+   s.workshop.ward=1e9-1;
+ }
  else s.herbs=1e9-3;
  const action={kind:'rankGift',reward} as const;
  expect(journeyOptions(s,'journey').find(x=>x.action.kind==='rankGift' && x.action.reward===reward)?.error).toBe('资源超过可保存上限');

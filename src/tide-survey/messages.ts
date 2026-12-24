@@ -1,7 +1,7 @@
 import type { State } from "../world";
 import type { MessageDraft } from "../correspondence/sources";
 import { tideKnown, tideSchedule, tideSurveyMonths } from "./index";
-import { resultText } from "./outcomes";
+import { surveyReport } from "./outcomes";
 
 export function tideNoticeMessage(
   edition: number,
@@ -33,7 +33,7 @@ export function tideMessages(s: State): MessageDraft[] {
       sender: "侧廊行旅记录",
       title: "本次潮隙之行已有结果",
       body:
-        resultText[t.outcome] + "再探侧廊，得等下次退潮。",
+        surveyReport(t) + "再探侧廊，得等下次退潮。",
       destination: "world",
       reliability: "personal",
       expires: null,

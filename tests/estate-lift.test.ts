@@ -69,11 +69,11 @@ it("听架底、试错、托住和离开都不提交，明确守床才提交一�
   };
   try{
     app.mount(host);
-    await click("翻倒的药篓");await click("探入筑基");await click("随水涨");
+    await click("失稳的灵根床");await click("探入筑基");await click("随水涨");
     expect(host.textContent).toContain("木架一滑");
     await click("等水退");await click("另议用草");
     expect(host.textContent).toContain("取成熟药心");
-    await click("去看翻倒");await click("探入筑基");await click("等水退");
+    await click("去看失稳");await click("探入筑基");await click("等水退");
     expect(act).not.toHaveBeenCalled();
     await click("合力扶正");
     expect(act).toHaveBeenCalledExactlyOnceWith({type:"foundationJourney",action:liftRoots("ebb")});

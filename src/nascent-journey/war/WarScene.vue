@@ -23,6 +23,7 @@ import { nascentJourneyQuote } from "../rules";
 import { opponentFlip } from "../../scene2d/combat/facing";
 import { northernFavor, reply, battleLine, northernGesture } from "./dialogue";
 import { cast, councilTitle, terms, warLabel } from "./story";
+import { formatStones } from "../../economy/stones";
 import { warChoices } from "./rules";
 import { foe, moves, rounds, warRound, warTell, warPosition, warArtContext } from "./bout";
 import {
@@ -431,7 +432,7 @@ function ownership(k: Front) {
               {{ warLabel(game, k) }}
             </button>
           </div>
-          <small>灵草 {{ game.herbs }} 株　·　点选可查看代价</small></template
+          <small>灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} 株　·　点选可查看代价</small></template
         >
         <button v-else-if="w?.opened && !w.siege" @click="showList = true">
           查看各地归属

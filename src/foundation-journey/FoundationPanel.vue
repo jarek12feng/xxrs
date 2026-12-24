@@ -622,7 +622,7 @@ const hotspots = computed(() => [
     actor:challenges.rank2.image, foot:{x:70,y:87}}] : []),
   ...(worker.value ? [worker.value] : []),
   ...(liftAvailable.value || (atEstate.value && active.value==="estate-lift")
-    ? [{id:"estate-lift",label:!liftAvailable.value ? "扶正的药篓" : liftStage.value==="held" ? "回水处的药篓" : "翻倒的药篓",x:77,y:79}] : []),
+    ? [{id:"estate-lift",label:!liftAvailable.value ? "稳住的根床" : liftStage.value==="held" ? "托起的根床" : "失稳的灵根床",x:77,y:79}] : []),
   ...(atEstate.value && q.value.sides.estate.step >= 1 ? [nurseryGate.value] : []),
   ...(appointmentLocation.value ? [{ id:"spring-appointment", label: appointmentLocation.value === "inn" ? "两地春约告示" : "春约告示",
     x: appointmentLocation.value === "estate" ? 29 : appointmentLocation.value === "snow" ? 89 : 44, y: appointmentLocation.value === "snow" ? 49 : 67 }] : []),
@@ -631,7 +631,7 @@ const hotspots = computed(() => [
   ...(oldFriends.value ? [oldFriendAt(props.game,"smith",28),apprentice.value?.spot ?? oldFriendAt(props.game,"scout",70)] : []),
   ...(closure.value ? [{id:'closure',label:closure.value.title,x:closure.value.side==='inn' && closure.value.outcome==='leave' ? innWaymarkX : 27,y:closure.value.side==='estate'?52:58,kind:'person' as const,speaker:closure.value.speaker,speech:closure.value.speech,
     actorControl:closureWithHost.value, actor:closure.value.side==='snow' ? snowClosureArt(props.game, closure.value.outcome, closure.value.done) : closure.value.side==='inn' ? '/art/foundation-journey/inn-elder.webp' : closure.value.portrait, foot:closureWithHost.value ? (estateHost.value?.foot ?? foundationSpeakerFoot) : estateDay.value ? {x:47,y:88} : {x:27,y:88}}] : []),
-  ...(props.mode==='journey' && revisitLocation(props.game,'estate') ? [{id:'estate-life',label:'药案与护运',x:55,y:88}] : []),
+  ...(props.mode==='journey' && revisitLocation(props.game,'estate') ? [{id:'estate-life',label:'炼药与验印',x:55,y:88}] : []),
   ...(props.mode==='journey' && revisit.value ? [{id:'revisit',label:revisit.value.title,actorControl:!!estateHands.value,x:72,y:52}] : []),
   ...(props.mode === "journey" && !auctionLocationError(props.game,"foundation") ? [{id:"auction",label:"晴川交易院 · 拍卖行",x:68,y:35}] : []),
   ...(atWellEntrance.value ? [wellRim] : []),
@@ -1191,7 +1191,7 @@ function cultivationOutlookAct(intent: Intent) {
           <EstateLift v-if="atEstate && active==='estate-lift'" v-model="liftStage" :game="game" :busy="busy"
             @sound="emit('sound',$event)" @stop-sound="emit('stopSound',$event)" @lift="act" @ordinary="liftAvailable ? selectObject('encounter',true) : closeObject()" />
           <button v-if="liftAvailable && (active==='prepare' || active==='encounter' || active==='estate-worker')"
-            :disabled="busy" @click="selectObject('estate-lift',true)">药工在水边招手 · 去看翻倒的药篓</button>
+            :disabled="busy" @click="selectObject('estate-lift',true)">药工在水边招手 · 去看失稳的灵根床</button>
           <EstateShift v-if="onShift && active === 'estate-worker'" :game="game" :busy="busy"
             @take="emit('act',{ type:'estateLife',action:$event })" @bench="selectObject('estate-life')" />
           <EstateOldAccounts v-else-if="atEstate && active === 'estate-worker' && q.sides.estate.step !== 2" :game="game" />

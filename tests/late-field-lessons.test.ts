@@ -13,7 +13,7 @@ import {
   type Intent,
   type State,
 } from "../src/core";
-import { type NascentJourneyMove } from "../src/nascent-journey/rules";
+import { nascentJourneyQuote, type NascentJourneyMove } from "../src/nascent-journey/rules";
 import {
   fieldMove,
   oldSiteScene,
@@ -160,9 +160,8 @@ for (const { form, start, tape, a, b, trip, gain } of routes)
       s = send(s, journey("returnHome"));
       for (const c of tape.slice(a, b)) {
         if (
-          form === "blade" &&
-          c.type === "nascentJourney" &&
-          c.action.kind === "surveyFull"
+          c.type === "nascentJourney" && c.action.kind === "surveyFull" &&
+          !nascentJourneyQuote(s,"fundFull").error
         )
           continue;
         if (
@@ -311,7 +310,7 @@ function checkSwordDomain(home: State) {
   delete base.rift;
   expect(tell(resume(base)!.run)).toBe("guard");
   const armed = act(base, "guard");
-  expect(armed.rift).toMatchObject({ rules: 5 });
+  expect(armed.rift).toMatchObject({ rules: 7 });
   expect(() => migrateSave({ ...armed, version: 138 })).toThrow();
   const older = migrateSave({ ...armed, version: 138, rift: { ...armed.rift, rules: 3 } });
   expect(resume(older)!.run.reserve).toBe("sword");

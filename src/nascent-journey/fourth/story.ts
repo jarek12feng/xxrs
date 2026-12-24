@@ -197,7 +197,7 @@ export function terms(s: State, k: FourthMove) {
     case "confideLove":
       return "说出你仍有牵挂。她已有道侣。炉下若交锋，贺崇会再提 18 点气势。";
     case "blessPair":
-      return "补一杯迟来的喜酒。若原简归贺崇，他愿替你出两株灵草的拓料。";
+      return "补一杯迟来的喜酒。若原简归贺崇，他愿替你备好承载真解的灵玉。";
     case "openLetter":
       return "听她把信念完，贺崇先占头潮。信背水线降低分念门槛，第二合辨影能借力。旧约不因此改写。";
     case "signTogether":
@@ -217,7 +217,7 @@ export function terms(s: State, k: FourthMove) {
           : "")
       );
     case "saveBoth":
-      return "消耗灵草 2 株，以分念诀和法宝托舟取心。你每合多削 7 点、少受 2 点冲击。";
+      return "分念诀一心二用，以法宝托舟、真身取心。你每合多削 7 点、少受 2 点冲击。";
     case "startContest":
       return "六合定归属，可手动或自动。不耗草，不留伤。败北或中途收手，原简归贺崇，不可重赛。";
     case "giveWay":
@@ -233,8 +233,8 @@ export function terms(s: State, k: FourthMove) {
   return (
     (cost(s, k)
       ? f.end
-        ? "已付两株灵草作拓料。"
-        : "付两株灵草作拓料。"
+        ? "已付灵石 1 上品 60 中品备齐灵玉。"
+        : "付灵石 1 上品 60 中品备齐灵玉。"
       : "") +
     (end === "apart"
       ? "你不留功法。"

@@ -162,10 +162,13 @@ function suInquiry(s: State): string {
       case "preparing": return "我在翻侧堤的旧图。浅滩最窄的地方，三张图竟画了三种宽窄，非得亲自量一回才行。";
       case "traveling":
       case "returned": return "你问的那段浅滩，我还欠你一张准图。船上传话，一人一个说法，等我亲笔把水深写给你吧。";
-      case "resting": return s.friendJourney.suppliedAt !== null
+      case "resting":
+        if (s.friendJourney.carried === "lamp") return "灯下的莲纹已经拓全了。我把原拓放在图夹里，等你来取。";
+        if (s.friendJourney.carried === "seal") return "镇渊印压住的那道横流，底下竟有条暗槽。你来看图时我指给你看。";
+        return s.friendJourney.suppliedAt !== null
         ? "你寄的灵草派上用场啦。浅滩的图也保住了，等墨干透，我再抄一份给船家。"
         : "胳膊擦破了点皮，卷图时还有些疼。倒是那两页纸，晒干了也看不清了，真叫人心疼。";
-      case "complete": return s.friendJourney.suppliedAt !== null
+      case "complete": return s.friendJourney.carried || s.friendJourney.suppliedAt !== null
         ? "我把浅滩图抄好啦。下回见面，你来扮一回掌舵的，看我画得够不够明白？"
         : "手臂早好啦。石桩外头我仍空着，等再有机会，我要亲手把那一格补满。";
     }

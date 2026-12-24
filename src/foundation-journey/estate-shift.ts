@@ -21,7 +21,7 @@ export function fieldGreeting(s: State) {
   if (life.work?.kind === "medicine") return life.work.progress
     ? "小徒弟把湿叶摊开了。你捏捏背面，还有几层没干？" : "叶子干了。伸手摸摸，热气散透了没有？";
   if (life.work?.kind === "escort") return life.work.progress === 3
-    ? "三道签都回来了。拿去给掌案过目，别把工钱忘了。" : "这批托你送了。出门前记得试试篓底，短坡上颠得厉害。";
+    ? "三印相合。请道友把印谱交给掌案，收下阵资。" : "灵泉还有逆流。道友要是见到印上有裂纹，可先引泉温养。";
   if (life.packing) return old
     ? "旧册上记着你会分层封药。我带的这个徒弟一折纸，四角就漏。借你的手给她瞧瞧？"
     : "小徒弟问，篓里一株干草也没垫，湿叶怎么就隔开了？你来，我腾张案子给你。";
@@ -34,9 +34,9 @@ export function fieldGreeting(s: State) {
   if (hands && hands.months >= 40 * 12)
     return "小的们嫌我走得慢，水闸都抢着开。来，坐我旁边，帮我看看他们拣的药。";
   if (hands?.stage === "teach") return spring && spring.elapsed >= 12
-    ? "你当年分湿草用的那张案子还在。我把药架挪到另一边了。瞧这孩子，惯用左手。"
+    ? "你当年引泉时摆阵的案子还在。我把药架挪到另一边了。瞧这孩子，惯用左手。"
     : "轮到我这垄了。别急着开闸，先看我徒弟拣的这两篓。都裹了油纸，哪一篓能送出门？";
-  if (hands?.stage === "measure") return "轮到我这垄了。帮我卸一下背篓吧。走了趟山阴，这一层叶子全返了潮。";
+  if (hands?.stage === "measure") return "轮到我这垄了。请你试试这道阴气，怎么过了山阴，叶上的封诀就散了？";
   return "那边收完水，就轮到我这垄。你摸摸土，还潮着，今早用不着跟人抢了。";
 }
 
@@ -72,7 +72,7 @@ export function inheritedClosure(outcome: string) {
   const line = outcome === "heir"
     ? { before: "祖宅还押着。这批药得开筐验过，你来帮我掌一回秤？", after: "今日谁验的药，谁点的工钱，都照旧写在同一行。" }
     : outcome === "shared"
-    ? { before: "渠水先过哪一畦？两家各拿了一把签，请你帮着移一回苗。", after: "到了放水的时辰，就把签传下去。许家那姑娘已经拣好两篓药，在田边等着验呢。" }
+    ? { before: "渠水先过哪一畦？两家各拿了一把签，请你重排一次护圃阵。", after: "到了放水的时辰，就把签传下去。许家那姑娘已经拣好两篓药，在田边等着验呢。" }
     : { before: "还差一箱，劳你帮我抬到新站。", after: "新站还亮着灯。换班的药工自己排了时辰，没来问我。" };
   return { speaker: nextEstate.keeper, ...line };
 }
@@ -84,7 +84,7 @@ export function inheritedHandover(outcome: string) {
       result: "你从筐底捡出两株旧根，掌柜补上新药。验药的木牌又添了一行，灵石 +8。",
     };
     case "shared": return {
-      scene: "几株新苗挤在一起，细渠里的水都漫过了田埂。许家药工把分水签递到隔壁，自己卷起裤脚，等你来搭把手。",
+      scene: "几株新苗挤在一起，细渠里的水都漫过了田埂。许家药工把分水签递到隔壁，守住阵眼，等你引动泉脉。",
       result: "你们把新苗移开，清水顺着细渠流进另一畦。两边各分了些新叶给你，灵草 +4。",
     };
     case "split": return {

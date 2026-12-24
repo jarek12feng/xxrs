@@ -112,12 +112,13 @@ it.each(["medicine", "supplies"] as const)("筑基试剑榜的补给签按原报
     host.querySelector<HTMLButtonElement>('[data-hotspot="rank-gift"]')!.click();
     await nextTick();
     const choices = host.querySelectorAll<HTMLButtonElement>(".rank-register button");
-    expect([...choices].map(button => button.textContent)).toEqual(["护脉丹 2 瓶","灵石 160、灵草 4"]);
+    expect([...choices].map(button => button.textContent)).toEqual(["护脉丹 2 瓶、灵蕴草 8","灵石 160、灵草 4"]);
     choices[reward === "medicine" ? 0 : 1]!.click();
     await nextTick();
     expect(validState(state.value)).toBe(true);
     expect(state.value.foundationJourney.growth.rankGift).toBe(true);
     expect(state.value.month).toBe(s.month);
+    expect((state.value.materials?.foundation ?? 0) - (s.materials?.foundation ?? 0)).toBe(reward==="medicine" ? 8 : 0);
     expect(state.value.workshop.ward - s.workshop.ward).toBe(reward === "medicine" ? 2 : 0);
     expect(state.value.herbs - s.herbs).toBe(reward === "supplies" ? 4 : 0);
     expect(state.value.stones - s.stones).toBe(reward === "supplies" ? 160 : 0);

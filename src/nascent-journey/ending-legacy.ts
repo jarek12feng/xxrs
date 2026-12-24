@@ -112,7 +112,7 @@ function companionPage(s:State):CompanionPage {
   if (legacy.pact === "together") return outcome === "ascend" ? "joined" : "waiting";
   if (legacy.pact === "later") return outcome === "ascend" ? "followed" : "waiting";
   if (legacy.pilot === "returned") return "ownChart";
-  if (s.social.gender === "male" && s.friendJourney.suppliedAt !== null && s.friendJourney.facts.some(f => f.id === "complete" && f.confirmedAt !== null)) return "shoalChart";
+  if (s.social.gender === "male" && (s.friendJourney.carried || s.friendJourney.suppliedAt !== null) && s.friendJourney.facts.some(f => f.id === "complete" && f.confirmedAt !== null)) return "shoalChart";
   if (s.social.gender === "male" && s.foundationJourney.heroine.map === "public") return "publicMap";
   if (s.social.gender === "male" && s.foundationJourney.heroine.map === "detour") return "detour";
   if (s.nascentSoul.covenant.promise !== "none" && ["married","renewed"].includes(s.nascentSoul.ceremony)) return "promiseLetter";
@@ -233,7 +233,7 @@ const copy = {
   teachEstate:["把批注交给晴川药庄","把手稿缝入行药袋，交给亲自过水的采药人。"],
   teachArchive:["让藏院公开这页手稿","把原卷交给抄书人，后来的修士都能按原样查阅。"],
   seeTeaching:["翻到后辈用过的一页","看多年后的收卷人如何照这行批注护住同行的人。"],
-  landBeyond:["踏上天外江岸","跨过门槛，在一处无人认得你的渡头踩下第一个脚印。"],
+  landBeyond:["踏上天外江岸","踏出人界。灵界江岸的石碑上，刻着化神修士留下的问道偈。"],
   sendBlade:["斩开浮山航道 · 寄回舟楔","用亲自施展过的剑法给天舟开路，取一截留痕的石楔封入信匣。"],
   sendRoot:["救出瘴潮病舟 · 寄回药囊","用药谷带回的活根脉序救人，留下曾裹住药根的一只药囊。"],
   sendStar:["接引迷途天舟 · 寄回双标","用亲证的返标从错位星路接船，寄回船上用过的一对铜标。"],
@@ -408,8 +408,9 @@ export function resolveLegacy(s:State, kind:LegacyMove) {
   }
   if (kind === "landBeyond") {
     l.landed=true;
-    if(l.pact==="together" && atSuWater(s)) return "你将半图按在岸石，苏婉宁独驾小舟从第一股逆潮量回来。她拿归尺在石上轻轻一叩。「听，隔着这么宽的江，还能听见你那头应一声。」她提笔题下「回声津」三字。两张半图一拼，回潮的水线正好接上。";
-    return "脚底踩到潮湿的砂石，头顶是认不出的星群。你把自己的名字写在江岸空白的渡簿上。";}
+    const beyond = j.skyRoad?.includes("lastStep") ? "又是那缕青木香。巨树下的道人向你招手。「人界来的道友，可愿上山一听化神之法？」" : "";
+    if(l.pact==="together" && atSuWater(s)) return beyond+"你将半图按在岸石，苏婉宁独驾小舟从第一股逆潮量回来。她拿归尺在石上轻轻一叩。「听，隔着这么宽的江，还能听见你那头应一声。」她提笔题下「回声津」三字。两张半图一拼，回潮的水线正好接上。";
+    return beyond+"脚底踩到潮湿的砂石，头顶是认不出的星群。你把自己的名字写在江岸空白的渡簿上。";}
   if (isSending(kind)) {
     l.gift=arts[kind];
     const mail=l.pact==="together" && atSuWater(s) ? "她把刚校过的回潮画在封纸上，你们分别署名，她转舵把信匣送入通往药乡的那股水。" : "";

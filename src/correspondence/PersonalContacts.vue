@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { knownFriendJourney, supplyQuote } from "../friend-journey";
+import { knownFriendJourney, supplyStones, supplyQuote } from "../friend-journey";
 import { playerLetter } from "./player-letter";
 import { computed } from "vue";
 import type { Intent, State } from "../world";
@@ -48,7 +48,7 @@ const contacts = computed(() =>
             })
           "
         >
-          寄灵草2，助她整备
+          寄灵草2{{ supplyStones(game) ? "、护潮符 · 灵石 6 中品" : "，给她敷手" }}
         </button>
         <small>{{ supplyQuote(game) }}</small>
       </template>

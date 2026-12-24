@@ -165,7 +165,7 @@ it("逆炼须看全图，漏窍即败，通窍后收功方能留下分神照劫"
     "discern",
     "swordRush",
   );
-  const at = play(s, "temper");
+  const at = play(migrateSave({...s,version:143,rift:{...s.rift,rules:6}}), "temper");
   expect(migrateSave(JSON.parse(JSON.stringify(at)))).toEqual(at);
   const lost = play(at, "discern", "strike", "discern", "strike");
   expect(lost.rift?.phase).toBe("lost");
@@ -180,8 +180,8 @@ it("逆炼须看全图，漏窍即败，通窍后收功方能留下分神照劫"
   expect(done.month).toBe(s.month);
   expect(validState({ ...done, riftSeals: [3, 3] })).toBe(false);
   expect(validState({ ...at, riftSeals: [3] })).toBe(false);
-  expect(migrateSave({ ...s, version: 140 }).riftSeals).toBeUndefined();
-  expect(() => migrateSave({ ...at, version: 140 })).toThrow();
+  expect(migrateSave({ ...s, rift:{...s.rift,rules:5}, version: 140 }).riftSeals).toBeUndefined();
+  expect(() => migrateSave({ ...at, rift:{...at.rift,rules:5}, version: 140 })).toThrow();
 });
 
 it("隔空论道须逢本人来讯，换式无叠加，首合护脉与连破借锋分别生效", () => {
@@ -242,13 +242,33 @@ it("同样的守势，郁青首合护脉，温蘅等气势受损才行针。旧�
   const wen = {...s,resonance:{person:"温蘅",at:64*12,choice:"brace" as const}};
   const yu = {...s,resonance:{person:"郁青",at:120*12,choice:"brace" as const}};
   const now = play(wen,"guard");
+  expect(()=>migrateSave({...now,version:142})).toThrow();
   expect(run(now).usedTransmission).toBe(false);
   expect(run(play(yu,"guard")).line).toContain("郁青·护脉");
   expect(()=>migrateSave({...now,version:141})).toThrow();
   const old = structuredClone(now);
   if(old.rift?.phase!=="active") throw Error("缺少活动异象");
+  old.rift.rules = 5;
   delete old.rift.personal;
   const loaded = migrateSave({...old,version:141});
   expect(run(loaded).line).toContain("温蘅·护脉");
   expect(run(migrateSave(structuredClone(loaded)))).toEqual(run(loaded));
+});
+
+it("逆炼三门手法各有时机，旧阵中途载入仍按旧法", async () => {
+  const { temperBeat, temperExchange } = await import("../src/retreat-rift/tempering");
+  const ready = play(checkpoint("blade",643),"guard","swordRush","deeper","strike","discern","swordRush");
+  const legacy = migrateSave({...ready,version:142,rift:{...ready.rift,rules:5}});
+  const current = run(play(migrateSave({...ready,version:143,rift:{...ready.rift,rules:6}}), "temper"));
+  expect(current.crucible?.form).toBe("blade");
+  expect(run(play(legacy,"temper")).crucible?.form).toBeUndefined();
+  const r = structuredClone(current);
+  r.enemy.shift = 0;
+  expect(temperBeat(r)).toMatchObject({direct:"strike",hidden:"discern",open:true});
+  expect(temperExchange(r,"discern",false)).toMatchObject({opened:["discern","strike"],cost:20});
+  r.crucible = {realm:3,opened:["guard"],form:"spring"};
+  expect(temperExchange(r,"discern",false)).toMatchObject({opened:["guard","discern"],cost:0});
+  expect(temperBeat(r,1)?.open).toBe(false);
+  r.crucible = {realm:3,opened:["discern"],form:"breath"};
+  expect(temperBeat(r,1)?.open).toBe(true);
 });

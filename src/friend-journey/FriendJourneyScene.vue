@@ -28,7 +28,7 @@ const atlasReady=ref(false);
 const atlasFailed=ref(false);
 const poseClipId=useId();
 
-const caption=computed(()=>phase.value==='unfold'?'她将卷起的测记展开。':phase.value==='trace'?(props.game.friendJourney.suppliedAt!==null?'她指尖划过浅滩，停在最窄的一格。':'她翻过两页，指了指墨线断开的地方。'):phase.value==='acknowledge'?'你点头记下，她将测记收拢。':'');
+const caption=computed(()=>phase.value==='unfold'?'她将卷起的测记展开。':phase.value==='trace'?(props.game.friendJourney.carried==='lamp'?'两页阵纹在灯下合拢。':props.game.friendJourney.carried==='seal'?'指尖沿暗槽穿过潮口。':props.game.friendJourney.suppliedAt!==null?'她指尖划过浅滩，停在最窄的一格。':'她翻过两页，指了指墨线断开的地方。'):phase.value==='acknowledge'?'你点头记下，她将测记收拢。':'');
 function select(id:string){
  if(id==='exit'){approach.cancel();performance.skip();emit('close');return;}
  if(id!=='friend')return;
@@ -55,7 +55,7 @@ const hotspots = computed(() => [
 <template>
  <NarrativeStage class="friend-journey-scene" image="/art/world-story/golden/tide-dike-council.webp" title="古渡侧堤 · 勘潮归处" stage-key="friend-journey" :goal="goal" :active="selected" :hotspots="hotspots" @select="select" @close="selected='';approach.cancel();performance.skip()">
   <template #world>
-   <div class="friend-actors" :data-phase="phase" :class="{'visit-saved':game.friendJourney.visitedAt!==null,'has-loss':game.friendJourney.suppliedAt===null}">
+   <div class="friend-actors" :data-phase="phase" :class="{'visit-saved':game.friendJourney.visitedAt!==null,'has-loss':!game.friendJourney.carried && game.friendJourney.suppliedAt===null}">
 <WalkingActor class="visit-hero" :character="heroArt(game)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" @ready="walkReady=$event" />
     <div v-if="present" class="visit-partner" :data-pose="pose">
      <img v-if="!atlasReady || atlasFailed" class="pose-fallback" :src="suAttire.tide" alt="苏婉宁在石台旁整理测记" />
