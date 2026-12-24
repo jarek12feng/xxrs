@@ -366,6 +366,8 @@ import InnerSeal from "./secret-pact/InnerSeal.vue";
 import RiftScene from "./retreat-rift/RiftScene.vue";
 import LessonTrail from "./nascent-journey/LessonTrail.vue";
 import TidePause from "./tide-survey/TidePause.vue";
+import { destinations as foundationPlaces } from "./foundation-journey/content";
+import HiddenSite from "./progression/HiddenSite.vue";
 import SkyRoad from "./nascent-journey/SkyRoad.vue";
 import RiftSign from "./retreat-rift/RiftSign.vue";
 const riftScene=ref<InstanceType<typeof RiftScene>>();
@@ -664,6 +666,10 @@ const worldTab = computed(() => worldTabs.find((t) => t === dialog.value));
 const atContest = computed(() => !!game.value && ["entered", "finished"].includes(game.value.sectContest.stage) && game.value.foundationJourney.location === "home");
 const currentScene = computed(() => {
   const g = game.value;
+  if (g?.realm===1 && !titleScreen.value && view.value==="cultivation" && g.foundationJourney.location!=="home") {
+    const place=foundationPlaces[g.foundationJourney.location];
+    return {image:"/art/foundation-journey/"+place.image+".webp",name:place.name};
+  }
   if (!g || titleScreen.value || (view.value === "cultivation" && g.outerSea.location === "home" && g.realm < 3))
     return { image: "/scenes/moon-terrace.png", name: "听松山居" };
   if(g.lizhao.location!=="away") return {image:"/art/world-story/lizhao/chamber.webp",name:g.lizhao.location==="bay"?"伏潮湾":"离照洞天"};
@@ -2045,6 +2051,7 @@ onUnmounted(() => {
               :activity="practiceResult?.activity ?? practice ?? activity"
               :playing="!!practice && !modal"
             />
+            <HiddenSite v-if="game.realm<3 && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" :game="game" :busy="ui.busy" @act="act" />
             <SkyRoad v-if="game.realm===3 && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" room :game="game" :busy="ui.busy" @act="act" />
             <RiftSign v-if="game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" room :game="game" :busy="ui.busy" @inspect="riftScene?.show()" />
             <FieldSign v-if="!game.realm && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" scene="mat" :activity="activity" :game="game" :busy="ui.busy" @act="act" />
@@ -2058,6 +2065,7 @@ onUnmounted(() => {
               <button v-if="practiceResult.months>=12 && urgent.length" @click="openRetreatLetter(urgent[0]!.id)">先看要事 · {{urgent[0]!.title}}</button>
               <LessonTrail v-if="game.realm===3 && practiceResult.months>=12" :game="game" :busy="ui.busy || ui.running" receipt @act="cultivationOutlookAct" />
               <YearsApart v-if="!ui.running" :game="game" :months="practiceResult.months" inline />
+              <HiddenSite v-if="game.realm<3 && displayedPane==='practice'" inline :game="game" :busy="ui.busy||ui.running" @act="act" />
               <ResonanceVisit v-if="game.realm && !ui.running" :game="game" :busy="ui.busy" @act="act" />
               <ReturnVisit v-if="practiceResult.activity === 'cultivate' && game.realm" :game="game" :months="practiceResult.months" :busy="ui.busy" />
               <TidePause v-if="game.realm === 2" :game="game" :planned="0" :busy="ui.busy" @shore="inspectTide" />
@@ -2115,6 +2123,7 @@ onUnmounted(() => {
             >
               <div class="cultivation-panel-heading"><h3>{{ {practice:'打坐修行',chores:'修行与杂务',prepare:'突破筹备',notes:'修行指引'}[displayedPane] }}</h3><PanelFoldButton aria-label="收起洞府操作" @click="closeCultivationPane()" /></div>
               <div ref="cultivationPanelBody" class="cultivation-panel-body">
+              <HiddenSite v-if="game.realm<3 && displayedPane==='practice'" inline :game="game" :busy="ui.busy||ui.running" @act="act" />
               <ResonanceVisit v-if="game.realm && displayedPane==='practice'" :game="game" :busy="ui.busy||ui.running" @act="act" />
               <TideLetter v-if="game.realm>=1 && displayedPane==='practice'" :game="game" :busy="ui.busy||ui.running" :maximum="plannedRetreatMonths" @act="act" />
               <FieldPractice ref="fieldPanel" v-if="game.fieldPractice && (displayedPane === 'practice' || (displayedPane === 'chores' && !showChoreDetails))" :plan="displayedPane === 'practice' ? plannedRetreatMonths ?? regularRetreat?.batchMonths : undefined" :game="game" :busy="ui.busy || ui.running" @act="act" />

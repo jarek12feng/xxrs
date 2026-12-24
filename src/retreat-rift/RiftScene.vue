@@ -292,7 +292,7 @@ async function send(step: RiftAction["step"]) {
               {{ loot.cache.found
               }}{{ loot.extraStock ? "灵材另得 " + loot.extraStock + " 株，已计入所得。" : "" }}
             </p>
-            <p v-if="r.crucible" class="omen">收功铭刻「{{ seals[field.realm].name }}」 · {{sealEffect(field.realm,r.crucible?.twin?.form ?? (field.active?.rules===7 ? game.journey.main : game.thunderSeal))}}</p>
+            <p v-if="r.crucible" class="omen">收功铭刻「{{ seals[field.realm].name }}」 · {{sealEffect(field.realm,r.crucible?.twin?.form ?? ((field.realm===3 && (field.active?.rules===7 || field.active?.rules===8)) ? game.journey.main : game.thunderSeal))}}</p>
             <p>{{ loot.discovery }}</p>
             <p v-if="r.layer === 0 && skill && atCap" class="omen">婴元已满。深入仍可试招，余韵化为药草。</p>
             <p v-else-if="r.layer === 0 && r.answered && skill" class="omen">{{ skill.name }}已应招，再胜一重可带回额外婴元。</p>
@@ -305,7 +305,7 @@ async function send(step: RiftAction["step"]) {
             <p v-if="ahead && nextOpening" class="omen">郁青旧图 · 下一重可用「{{ nextOpening }}」起手，每趟一次。</p>
             <p v-if="ahead && r.heldBreath" class="omen">丹田仍有一息。过重后可择机出刃。</p>
             <p v-if="ahead && splitAhead" class="omen">常规第三重逢双数合，接石缝迸火的一路。逆炼另循窍图。</p>
-            <p v-if="canTemper(game,r)" class="omen">{{field.active?.rules===7?"金雷与青雷各走两式，同式可用术法并引。":"逆炼须以攻、守、辨各通一窍。"}}{{sealEffect(field.realm,r.crucible?.twin?.form ?? (field.active?.rules===7 ? game.journey.main : game.thunderSeal))}}。</p>
+            <p v-if="canTemper(game,r)" class="omen">{{(field.realm===3 && (field.active?.rules===7 || field.active?.rules===8))?"金雷与青雷各走两式，同式可用术法并引。":"逆炼须以攻、守、辨各通一窍。"}}{{sealEffect(field.realm,r.crucible?.twin?.form ?? ((field.realm===3 && (field.active?.rules===7 || field.active?.rules===8)) ? game.journey.main : game.thunderSeal))}}。</p>
             <p v-if="ahead" class="omen">{{ahead.name}} · {{ahead.hint}}{{ahead.tell}}</p>
           </SceneNotes>
           <SceneNotes v-else label="战况与招法" title="战况与招法">
@@ -359,7 +359,7 @@ async function send(step: RiftAction["step"]) {
               <strong>第{{ ["一","二","三"][r.layer] }}重已破</strong>
               <span>{{loot.reward}}</span>
             </div>
-            <p v-if="r.crucible" class="omen">收功铭刻「{{seals[field.realm].name}}」 · {{sealEffect(field.realm,r.crucible?.twin?.form ?? (field.active?.rules===7 ? game.journey.main : game.thunderSeal))}}</p>
+            <p v-if="r.crucible" class="omen">收功铭刻「{{seals[field.realm].name}}」 · {{sealEffect(field.realm,r.crucible?.twin?.form ?? ((field.realm===3 && (field.active?.rules===7 || field.active?.rules===8)) ? game.journey.main : game.thunderSeal))}}</p>
             <div v-if="r.layer<2" class="decision">
               <span v-if="splitAhead">第三重 · 双数合接迸火的一路，逆炼另循窍图</span>
               <span v-else-if="ahead">{{ahead.name}} · {{ahead.tell}}</span>
@@ -382,7 +382,7 @@ async function send(step: RiftAction["step"]) {
                 <small>{{ r.undertow ? "凝潮衣后深入" : splitAhead ? "带石衣深入 · 挡一次双雷失手" : "用去奇遇所得，继续深入" }}</small>
               </button>
               <button v-if="canTemper(game,r)" class="risk" :disabled="blocked" @click="send('temper')">
-                逆炼三窍 · {{seals[field.realm].site}}<small>{{field.realm===3 && field.active?.rules===7 ? "四合平双雷" : "四合通三窍"}} · 得「{{seals[field.realm].name}}」</small>
+                逆炼三窍 · {{seals[field.realm].site}}<small>{{field.realm===3 && (field.realm===3 && (field.active?.rules===7 || field.active?.rules===8)) ? "四合平双雷" : "四合通三窍"}} · 得「{{seals[field.realm].name}}」</small>
               </button>
               <button v-if="canDrawTide" :disabled="blocked" @click="send('undertow')">
                 丹火引潮 · 深入第二重，连破借力<small>限 {{turnLimit}} 合</small>

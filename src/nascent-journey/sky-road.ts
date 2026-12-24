@@ -1,3 +1,4 @@
+import { challenger, weave } from "./sky-weave";
 import type { State } from "../world";
 import type { NascentJourney } from "./state";
 import { nascentCap, nascentEvidenceCount } from "./growth";
@@ -140,6 +141,23 @@ export const skyLocations = Object.fromEntries(
 ) as Record<SkySite, ["home"]>;
 
 export function validSkyRoad(j: NascentJourney, world?: State) {
+  if (Object.hasOwn(j, "skyFinds")) {
+    const finds = j.skyFinds;
+    if (
+      (world && world.version < 145) ||
+      !Array.isArray(finds) ||
+      !finds.length ||
+      !Array.isArray(j.skyRoad) ||
+      new Set(finds).size !== finds.length ||
+      !Array.from(finds).every(
+        (k, i) =>
+          isSkySite(k) &&
+          j.skyRoad!.includes(k) &&
+          (!i || j.skyRoad!.indexOf(k) > j.skyRoad!.indexOf(finds[i - 1]!)),
+      )
+    )
+      return false;
+  }
   if (!Object.hasOwn(j, "skyRoad")) return true;
   const sites = j.skyRoad;
   return (
@@ -188,7 +206,7 @@ export function validTrace(k: SkySite, trace?: number[]) {
     Array.isArray(trace) &&
     trace.length === secrets[k].path.length &&
     new Set(trace).size === trace.length &&
-    trace.every(
+    Array.from(trace).every(
       (i) => Number.isInteger(i) && i >= 0 && i < secrets[k].signs.length,
     )
   );
@@ -200,18 +218,43 @@ export function skyMaterial(j: NascentJourney, k: SkySite) {
       ? "源水可代余下全部阵材"
       : "";
 }
-export function resolveSky(s: State, k: SkySite, trace: number[]) {
+export function resolveSky(
+  s: State,
+  k: SkySite,
+  trace: number[],
+  hidden = false,
+  contest?: number,
+) {
   const j = s.nascentJourney,
     a = secrets[k],
     g = j.growth;
   const miss = a.path.findIndex((v, i) => v !== trace[i]);
-  if (miss !== -1)
+  const w = hidden ? weave(s, k, trace) : undefined;
+  if (w && !w.solved) return w.verb + "未成，灵光散尽。" + w.clue;
+  const rival = w && k === "lastStep" ? challenger(s) : undefined;
+  if (rival && contest !== rival.win)
+    return "门槛从脚下滑走。青衣人已在云外。「下一次，看清我借了你什么。」";
+  if (w) (j.skyFinds ??= []).push(k);
+  if (!w && miss !== -1)
     return `踏到${a.signs[trace[miss]!]![0]}，元婴被弹回窍中。婴元未损。${a.hint}`;
   (j.skyRoad ??= []).push(k);
   const gain = skyGain(j, k);
   g.cultivation += gain;
   if (g.cultivation === nascentCap(g.cultivation)) g.remainder = 0;
-  return [a.discovery, gain ? `婴元 +${gain}` : "", skyMaterial(j, k)]
+  return [
+    rival?.reply ?? a.discovery,
+    w &&
+      "得" +
+        w.prize +
+        "。" +
+        (k === "lastStep"
+          ? "可在叩门时稳住归路。"
+          : j.skyFinds!.length <= 3
+            ? "此后神游再省一月。"
+            : "可在天门前助阵。"),
+    gain ? `婴元 +${gain}` : "",
+    skyMaterial(j, k),
+  ]
     .filter(Boolean)
     .join("  ");
 }

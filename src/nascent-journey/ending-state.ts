@@ -1,3 +1,4 @@
+import {skyRescue} from "./sky-weave";
 import { activeAid, watchDeadline, promisedAid } from "./gate-witness";
 import { passesKnock, choseToTeach, crossedGate } from "./ending-resolution";
 export { passesKnock, choseToTeach, crossedGate } from "./ending-resolution";
@@ -45,6 +46,7 @@ export interface TrialRound {
   aidMonth?: number;
   pilotAid?: true;
   relicAid?: true;
+  skyAid?: true;
   lifeAid?: AnchorChoice; // The missed signal before paying for a second attempt.
 }
 export interface EndingState {
@@ -105,7 +107,7 @@ function lastChance(j: NascentJourney, world?: State) {
 export function canBurnGateLife(s: State) {
   const e = s.nascentJourney.ending;
   return e.outcome === "none" && e.misstep && !!e.missedBeat && e.rounds.length === 2 &&
-    s.limit - s.age > gateLifeCost && lastChance(s.nascentJourney, s);
+    !skyRescue(s,2) && s.limit - s.age > gateLifeCost && lastChance(s.nascentJourney, s);
 }
 
 const weights = [[45,20,0,15,20],[0,35,25,15,25],[20,0,40,20,20]] as const;
@@ -226,6 +228,12 @@ export function validEnding(j:NascentJourney,world?:State) {
   const e = j.ending;
   if (!e || typeof e.testedLine!=="boolean" || (e.testedLine && !j.pilgrimage.monument) || !["none","stay","teach","ascend"].includes(e.outcome) || typeof e.misstep!=="boolean" ||
       !Array.isArray(e.rounds) || e.rounds.length>3 || !validLegacy(j,world)) return false;
+  const help=e.rounds.filter(r=>r&&Object.hasOwn(r,"skyAid"));
+  if(help.length>1)return false;
+  if(help.length&&world){
+    const at=e.rounds.indexOf(help[0]!);
+    if(!skyRescue({...world,nascentJourney:{...j,ending:{...e,rounds:e.rounds.slice(0,at)}}},at))return false;
+  }
   const relics=e.rounds.filter(r=>r && Object.hasOwn(r,"relicAid")).length;
   if (relics && (relics>1 || !e.snapshot?.relic)) return false;
   const pilot = world?.fieldPractice?.nascent;
@@ -257,14 +265,14 @@ export function validEnding(j:NascentJourney,world?:State) {
   for (const [index,r] of e.rounds.entries()) {
     if (!r || !(trialChoices[index] as readonly string[]).includes(r.choice)) return false;
     const op=trialOperation(e.snapshot,index,r.choice,e.rounds[0]);
-    const rescue = ["lifeAid","relicAid","pilotAid"].filter(key=>Object.hasOwn(r,key));
+    const rescue = ["lifeAid","relicAid","pilotAid","skyAid"].filter(key=>Object.hasOwn(r,key));
     if (rescue.length) {
       if (rescue.length!==1 || Object.hasOwn(r,"aidMonth") || r.operation!==op ||
           r.choice!==guidedMove(e.snapshot,index,e.rounds[0])) return false;
       if (rescue[0]==="lifeAid") {
         if (index!==2 || !r.lifeAid || !trialChoices[2].includes(r.lifeAid) ||
             trialOperation(e.snapshot,2,r.lifeAid)!==null || !lastChance(j,world)) return false;
-      } else if ((rescue[0]==="relicAid" ? r.relicAid : r.pilotAid)!==true) return false;
+      } else if(rescue[0]==="skyAid"){if(r.skyAid!==true)return false;} else if ((rescue[0]==="relicAid" ? r.relicAid : r.pilotAid)!==true) return false;
     }
     if(Object.hasOwn(r,"aidMonth")) {
       const date=r.aidMonth;

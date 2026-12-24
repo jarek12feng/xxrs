@@ -5,6 +5,7 @@ export const moves = {
 } as const;
 export type Move = keyof typeof moves;
 export interface BattleState {
+  rhythm?: string;
   combatScale?: number;
   enemyScale?: number;
   maxHp?: number;

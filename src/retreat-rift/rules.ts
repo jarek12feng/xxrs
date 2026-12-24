@@ -23,7 +23,7 @@ interface Base {
   signs: Sign[];
   closest?: CloseCall;
 }
-export type Rift = Base & ({ phase: "taken" | "lost" } | { phase: "active"; personal?: true; rules?: 2 | 3 | 4 | 5 | 6 | 7; path: Step[]; initial: number });
+export type Rift = Base & ({ phase: "taken" | "lost" } | { phase: "active"; personal?: true; rules?: 2 | 3 | 4 | 5 | 6 | 7 | 8; path: Step[]; initial: number });
 export type RiftAction =
   | { step: Step | "leave" | "take"; index: number }
   | { step: "burn"; index: number; confirm: true };
@@ -264,7 +264,7 @@ export function actRift(input: State, a: RiftAction, id: string) {
     );
   }
   // Never switch an active expedition's replay rules during a save upgrade.
-  const rules = active ? active.rules : input.version >= 144 && realm===3 ? 7 : input.version >= 143 ? 6 : realm === 3 ? 5 : 2;
+  const rules = active ? active.rules : input.version >= 145 ? 8 : input.version >= 144 && realm===3 ? 7 : input.version >= 143 ? 6 : realm === 3 ? 5 : 2;
   const personal = active ? active.personal : input.version >= 142 && !!input.resonance;
   s.rift = { ...base, phase: "active", ...(personal ? { personal } : {}), ...(rules ? { rules } : {}), initial, path: steps };
   return record(s, id, "");
@@ -301,7 +301,7 @@ export function validRift(s: State, version:number = s.version) {
   if (personal && (v.personal !== true || !s.resonance || version < 142)) return false;
   const marked = Object.hasOwn(v,"rules");
   if (
-    (marked && !(v.rules === 7 && version >= 144 && v.realm===3 || v.rules === 6 && version >= 143 || v.rules === 2 && version >= 131 || v.rules === 3 && version >= 138 && v.realm === 3 || v.rules === 4 && version >= 139 && v.realm === 3 || v.rules === 5 && version >= 140 && v.realm === 3)) ||
+    (marked && !(v.rules===8 && version>=145 || v.rules === 7 && version >= 144 && v.realm===3 || v.rules === 6 && version >= 143 || v.rules === 2 && version >= 131 || v.rules === 3 && version >= 138 && v.realm === 3 || v.rules === 4 && version >= 139 && v.realm === 3 || v.rules === 5 && version >= 140 && v.realm === 3)) ||
     Object.keys(v).length !== 7 + extra + Number(marked) + Number(personal) ||
     s.realm !== v.realm ||
     s.injury !== 0 ||

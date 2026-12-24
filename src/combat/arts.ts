@@ -1,3 +1,4 @@
+import {turnForce,turningPoint} from "./turning-point";
 import { turnTechnique } from "./lineage-turn";
 import { chainArts, chainChoices, chainHints, chainHit, isChainArt, type ChainWindow } from "./chain";
 import { rareRelics, resonance, type Rare } from "./rare";
@@ -39,6 +40,7 @@ export type CombatTool =
   | "tideSeal"
   | "spiritPearl";
 export interface ArtContext {
+  readIntent?: boolean;
   discipline?: { realm: number; rank: number };
   chain?: ChainWindow;
   /** A solid seam left by the last strike can carry briars even through an array. */
@@ -86,7 +88,7 @@ export function combatArtError(c: ArtContext, id: CombatArt): string {
   if (isChainArt(id)) return chainChoices(c).includes(id) ? "" : "战势已变，无法接这一招";
   if (!Object.hasOwn(combatArts, id) || !knownCombatArts(c).includes(id))
     return "尚未装配相应功法或出战器物";
-  const setupError = id === "qiWave" && c.storedBreath ? "" : combatArtSetupError(id, c.previous);
+  const setupError = turningPoint(c,id) ? "" : id === "qiWave" && c.storedBreath ? "" : combatArtSetupError(id, c.previous);
   if (setupError) return setupError;
   return combatArtHerbError(id, c.herbs);
 }
@@ -299,6 +301,12 @@ export function applyCombatArt(
     ({damage,incoming,healing} = turn);
     note += turn.note;
   }
+  const turnBack=turningPoint(c,id);
+  if(turnBack){
+    const out=turnForce(turnBack.form,damage,incoming,vigor);
+    ({damage,incoming,healing}=out);
+    note+="「"+turnBack.name+"」"+out.note;
+  }
   const rare = resonance(c, combatArts[id].move);
   if (rare) {
     if (rare === "lamp") healing += 8;
@@ -314,8 +322,8 @@ export function applyCombatArt(
     note += "「" + rareRelics[rare].name + "」" + rareRelics[rare].hint;
   }
   return {
-    opportunity: turn?.name,
-    interruptsCounter: id === "swordRush" && c.swordPursuit === "intercept",
+    opportunity: turnBack?.name ?? turn?.name,
+    interruptsCounter: !!turnBack || id === "swordRush" && c.swordPursuit === "intercept",
     damage: Math.max(1, damage),
     incoming: Math.max(0, incoming),
     herbs: combatArtHerbs(id),

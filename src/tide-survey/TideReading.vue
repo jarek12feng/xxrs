@@ -26,7 +26,7 @@ async function reveal() {
     </div>
     <small>神识 {{ sense }}，顺流须 {{ threshold - 2 }}，逆流须 {{ threshold }}。顺流 +{{ readingPower }}<template v-if="mirror">，掌镜另加 {{ mirror }}</template><template v-if="gift === 'lamp'">，照虚灯另加 {{ readingPower }}</template>，<template v-if="gift === 'seal'">镇渊印抵消逆流减益</template><template v-else>撞上回流 −{{ readingPower }}</template>。不足会折返，伤势 +1。</small>
     <small>顺流可取养神丹 1 瓶，逆流可多采凝露灵草 24 株。折返无额外收获。</small>
-    <small>{{ game.friendJourney?.carried && game.friendJourney.visitedAt != null ? "婉宁测图抵半。" : "" }}<template v-if="choice">照水阵资合计 {{ quote.cost.stones / 100 }} 中品、灵草 {{ quote.cost.herbs }} 株。{{ quote.error }}</template><template v-else>选岸后查看照水阵资。</template></small>
+    <small>{{ game.friendJourney?.carried && game.friendJourney.visitedAt != null ? "婉宁测图抵半。" : "" }}<template v-if="choice">照水阵资合计 {{ quote.cost.stones / 100 }} 中品、灵草 {{ quote.cost.herbs }} 株。{{ quote.gain ? "走通丹元 +"+quote.gain+"。" : "" }}{{ quote.error }}</template><template v-else>选岸后查看照水阵资。</template></small>
     <button :disabled="!choice || busy || !!quote.error" @click="choice && emit('travel',choice)">
       <template v-if="choice">{{ together ? "与苏婉宁" : "" }}沿{{ choice === "left" ? "左岸" : "右岸" }}入深廊</template>
       <template v-else>择岸入深廊</template> · {{ months }}月

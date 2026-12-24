@@ -205,6 +205,7 @@ function retreat() {
       >
         <strong>{{ option.label }}</strong
         ><small v-if="panel === 'chain' && option.detail">{{ option.detail }}<template v-if="option.nextTell"> · 下合 {{ option.nextTell }}</template></small>
+        <small v-else-if="(option.forecast?.counter ?? option.forecast?.exchange?.counter)?.startsWith('旧招被识破')" class="lethal-warning">旧招被识破 · 换式</small>
         <small v-else-if="option.nextTell && !option.disabled" class="brief">下合 · {{ option.nextTell }}<template v-if="option.forecast?.herbs"> · 耗草 {{ option.forecast.herbs }}</template></small>
         <small v-else-if="option.brief && !option.disabled" class="brief">{{ option.brief }}</small>
         <small v-else-if="autoBattle && option.forecast && !option.disabled && option.category === 'art'" class="brief">

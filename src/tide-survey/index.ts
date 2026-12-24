@@ -1,3 +1,4 @@
+import {goldenCap} from "../progression/caps";
 import { harvestMaterials, materialStock } from "../economy/realm";
 import { spiritReadiness } from "../spirit/profile";
 import type { State } from "../world";
@@ -118,7 +119,8 @@ export function tideQuote(s: State, a: TideSurveyAction, bank?: TideBank) {
   if (materials && materialStock(s,2) > 1e9 - materials) error ||= "凝露灵草已近上限，先腾出位置";
   error ||= quoteSettlement(s, cost, reward).error;
   const finding: TideSurvey["finding"] = cache ? (smooth ? "pattern" : "eye") : undefined;
-  return { ...schedule, months, cost, reward, materials, gift, effectiveSense, threshold, reading, error, success, finding };
+  const gain=s.version>=145&&cache&&s.realm===2?Math.max(0,Math.min(goldenCap(s)-s.outerSea.cultivation,smooth?54:84)):0;
+  return { ...schedule,gain, months, cost, reward, materials, gift, effectiveSense, threshold, reading, error, success, finding };
 }
 /** Atomic expedition with real outward/survey/return months; interruptions spend the visit, never grant loot. */
 export function runTideSurvey(
@@ -152,6 +154,10 @@ export function runTideSurvey(
     s.tideSurvey.outcome = q.success ? a : "retreated";
     if (settleResources(s, {}, q.reward).error) return input;
     if (q.finding) s.tideSurvey.finding = q.finding;
+    if(q.gain){
+      s.outerSea.cultivation+=q.gain;
+      q.reading.text+=(q.finding==="eye"?"泉眼逆冲，重炼丹壁。":"循水纹行功。")+"丹元 +"+q.gain+"。";
+    }
     if (q.materials) harvestMaterials(s, q.materials);
     if (!q.success) s.injury = Math.min(6, s.injury + 1);
   }

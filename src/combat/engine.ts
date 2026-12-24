@@ -1,3 +1,4 @@
+import { readable } from "./turning-point";
 import { enemyCounter, type Counterplay } from "./counterplay";
 import { ascendantReaction } from "./ascendant";
 import { spiritExchange, spiritOrders, type SpiritOrder, type SpiritPool } from "./spirit-order";
@@ -211,6 +212,17 @@ export function previewAction({
       incoming = reply.incoming;
       note += reply.note;
     }
+  }
+  // A patterned foe can cover a missed basic even on the supposed finishing
+  // blow. A correct response, an interrupt or a technique still finishes.
+  if(counterplay?.readIntent && !correct && !activeArt && !interrupted && d.turn>=1 &&
+    readable(d,move,counterplay.realm) && counterplay.foe!=="spar" && counterplay.foe!=="mentor" && !counterplay.message){
+    const repeated=effect===move;
+    const warning=counterplay.foe==="array"?"阵眼移位":counterplay.foe==="beast"?"伏身反扑":counterplay.foe==="tide"?"回浪卸势":"看破来路";
+    counter="旧招被识破 · "+warning;
+    damage=1;
+    incoming=Math.max(incoming,(counterplay.realm>=2?42:13)+(repeated?6:0));
+    note+=warning+"，"+(repeated?"旧招落空。":"空门已合。");
   }
   const channel=spirit ? spiritExchange(spirit.pool,spirit.order,move,correct) : undefined;
   if (channel && spirit) {

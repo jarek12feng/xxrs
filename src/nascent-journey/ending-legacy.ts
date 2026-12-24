@@ -42,8 +42,8 @@ const companionPages = {
   promiseLetter:"卷末夹着结契时约定的信驿地址。一封平安札留在这个驿格，封口仍用当年的结法。",
   shoalChart:"苏婉宁寄回的浅滩测记已经抄进药船航册。翻到她自己量的那道横流，页边仍留着休整后补上的水深。",
   ownChart:"苏婉宁独自回航时描出的背水线，后来钉在两岸的值船亭。船工每年重测一次，把新线画在她的旧线上。",
-  joined:"苏婉宁循自己的归航标与你同渡。灵界渡口的第一张逆潮图由她署名，寄回人间的航记上，两人的方位相互校过。",
-  followed:"你与苏婉宁约好先后过门。她还要在人间领完一班船。",
+  joined:"「收了你的标。看我这边。」苏婉宁抬起手，另一道光先落在灵界渡口。灵界渡口的第一张逆潮图由她署名，寄回人间的航记上，两人的方位相互校过。",
+  followed:"你与苏婉宁约好先后过门。苏婉宁将半张新图叠好，塞进你袖中。「这边我领完最后一班。你把那头画好，等我来合。」",
   waiting:"她收起同你约过的案纸，把此番门隙合拢的位置补进公图。后来出渡的人认得她署名的双岸刻线。",
   mapsAtHome:"古渡的值班牌上还挂着苏婉宁的名字。她把归航图交给药铺和渡工，年轻掌舟人能在她的旧尺旁自行标出下一笔。",
   oldRoad:"卷袋里还夹着同行时用过的路签。旧友当年量过的落脚处，至今容得一担药通过。",
@@ -292,6 +292,9 @@ export function endingReview(s:State) {
     const labels:Record<string,string>={splitSeam:"沿裂隙开门",splitBrace:"撑稳门沿",splitRush:"硬推裂界",guardRecall:"收念护婴",guardDraught:"借药护婴",guardPress:"顶住罡风",anchorReverse:"按背刻定标",anchorWait:"候双标应答",anchorGlare:"追主标亮影"};
     const names=["裂界","护婴","定标"];
     if(e.rounds[2]?.lifeAid) records.push("定标时无人接应。你折寿百年，以腕上一线血光钉住真岸。门石的裂缝里还留着一道红痕。");
+    const sky=e.rounds.findIndex(r=>r.skyAid);
+    if(sky>=0)records.push(names[sky]+"将失的那一瞬，旧日留在界外的分神替你走回了原路。");
+    if(j.skyFinds?.includes("lastStep")&&e.outcome==="ascend")records.push("青衣人在灵界留下半幅图。循墨痕可往"+(e.snapshot?.main==="blade"?"洗剑池赴约。":e.snapshot?.main==="spring"?"万木原问春。":"空明谷听第九声。"));
     const saved=e.rounds.findIndex(r=>r.relicAid);
     if(saved>=0)records.push(names[saved]+"一关，本命器上的旧纹接住了你。余温散尽，器身还留着一道细痕。");
     const guided = e.rounds.findIndex(r => r.pilotAid);
@@ -320,7 +323,7 @@ export function endingReview(s:State) {
     records.push("苏婉宁在案纸边上添了一行：「我照自己的潮期去量。哪日看清了归向，先给你寄图。」");
   } else if (l.companion === "followed" && l.suAfter === "moored") {
     records.push("苏婉宁把最后一班船交给学徒。她的测舟从候舟石背面的水道靠岸。");
-  } else if (l.companion !== "none") records.push(companionPages[l.companion]);
+  } else if (l.companion !== "none") records.push(l.companion==="joined" && s.social.gender==="male" && s.social.bonded?companionPages.joined.replace("「收了","「夫君，收了"):companionPages[l.companion]);
   let body = "";
   if (l.witnessed) {
     if (e.outcome === "stay") body = w.stay;

@@ -1,4 +1,6 @@
 import { retainedArt } from "../timeline/transmission-arts";
+import {usesTurningPoints} from "../combat/game";
+import {recordRhythm} from "../combat";
 import { twinBeat } from "./twin-thunder";
 import { canTemper, temperBeat, temperExchange, type Crucible } from "./tempering";
 import { counterMove, forkedStorm, liveStorm, waveCut } from "./forked-storm";
@@ -168,7 +170,7 @@ export function ferrySkill(s: State) {
   }
 }
 function usesNewSwordRules(s: State) {
-  return s.version >= 138 && (s.rift?.phase !== "active" || s.rift.rules === 3 || s.rift.rules === 4 || s.rift.rules === 5 || s.rift.rules === 6 || s.rift.rules === 7);
+  return s.version >= 138 && (s.rift?.phase !== "active" || s.rift.rules === 3 || s.rift.rules === 4 || s.rift.rules === 5 || s.rift.rules === 6 || s.rift.rules === 7 || s.rift.rules === 8);
 }
 export function needsSwordRules(s: State) {
   const skill = ferrySkill(s);
@@ -395,6 +397,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   if (!result) return null;
   const applied = gift && (!gift.heal || mended > 0) && (gift.damage || result.outcome !== "win");
   const miss = spendReturn ? "归潮结 · 婉宁卸力" : struck ? "误接虚雷" : spentStone ? "失手 · 石衣挡雷" : !protectedMiss ? "未破来招" : spendWake ? "失手 · 轻舟卸力" : r.tideWard ? "失手 · 潮衣碎裂" : "失手 · 护根卸力";
+  if(usesTurningPoints(s) && !temper) recordRhythm(result.battle,move,art || opener);
   const name = art ? choices(s, r, false).find((a) => a.id === art)!.name : moves[move];
   const high = s.treasures.ascendant?.active;
   const line = [
@@ -474,10 +477,10 @@ export function replay(s: State, realm: Realm, seed: number, path: Step[], initi
       r.forked = false;
       r.limit = 4;
       const main = s.journey.main;
-      const current = s.version >= 143 && (s.rift?.phase !== "active" || s.rift.rules === 6 || s.rift.rules === 7);
+      const current = s.version >= 143 && (s.rift?.phase !== "active" || s.rift.rules === 6 || s.rift.rules === 7 || s.rift.rules === 8);
       const form = current && (main === "blade" || main === "spring" || main === "breath") ? main : undefined;
       r.crucible = {realm,opened:[], ...(form ? {form} : {})};
-      if (realm===3 && form && s.version>=144 && (s.rift?.phase!=="active" || s.rift.rules===7))
+      if (realm===3 && form && s.version>=144 && (s.rift?.phase!=="active" || s.rift.rules===7 || s.rift.rules===8))
         r.crucible.twin={form,depth:[0,0]};
     } else if (id === "venture") {
       if (r.layer !== 0 || r.outcome !== "win") return null;

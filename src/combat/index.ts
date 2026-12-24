@@ -51,3 +51,5 @@ export { freshSpirit, orderReason, spiritExchange, spiritOrders, validSpirit, ty
 export { draw } from "./random";
 export { activeForm, learnedForm, signNames, type Sign, type Insight } from "./field-forms";
 export { rivalUnderPressure, rivalResponses } from "./rival-pressure";
+
+export {recordRhythm} from "./turning-point";

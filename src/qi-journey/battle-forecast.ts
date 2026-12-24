@@ -1,4 +1,4 @@
-import { resolveTurn, tacticalEffects, type CombatArt, type Move } from '../combat';
+import { recordRhythm, resolveTurn, tacticalEffects, type CombatArt, type Move } from '../combat';
 import { attributeDamage } from '../combat/game';
 import { evaluateEquipment } from '../equipment';
 import { passageDuel, qiPreview } from './rules';
@@ -11,6 +11,7 @@ export function qiBattleForecast(s: State, move: Move, art?: CombatArt) {
   const quote = qiPreview(s, move, art);
   if (!battle || !quote) return null;
   const turn = resolveTurn(battle, quote, { resolution: 'journey', turnLimit: 16 });
+  if(s.version>=145 && (s.realm>0 || s.qi>=120))recordRhythm(turn.battle,move,art);
   return { ...turn, counter:quote.counter, opportunity:quote.opportunity, battle: { ...turn.battle, effect: move }, potential: quote.damage, counterRisk: quote.counterRisk };
 }
 

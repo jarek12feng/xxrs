@@ -1,3 +1,4 @@
+import {recordRhythm} from "../combat";
 import { escortRoute } from "./escort-route";
 import { rememberWin } from "../field-signs/shadow-record";
 import { roadPractice } from "../qi-cultivation/road-insight";
@@ -152,6 +153,7 @@ export function runExpedition(
     const escortResponse = !follow && q.cleared === 0 && !art && (correct || incoming > 0)
       ? escortResponses[encounters[0].pattern[d.turn % encounters[0].pattern.length]!] : undefined;
     Object.assign(d, turn.battle);
+    if(s.version>=145 && (s.realm>0 || s.qi>=120)) recordRhythm(d,a,art);
     s.herbs = turn.remainingHerbs;
     // A landed hit and the stance we committed are independent. Even a missed strike leaves pursuit to shed.
     q.effect = a as Move;

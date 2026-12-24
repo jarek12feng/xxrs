@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import type { State } from "../world";
 import { nascentJourneyQuote, type NascentJourneyAction } from "./rules";
+import { challenger, weave } from "./sky-weave";
 import { nextSky, secretAt, skyGain, skyMaterial } from "./sky-road";
 
 const props = defineProps<{ game: State; busy: boolean; room?: boolean }>();
@@ -21,6 +22,29 @@ watch(
   },
 );
 const trace = ref<number[]>([]);
+const hidden = ref(false);
+const contest = ref<number>();
+const rival = computed(() =>
+  hidden.value && site.value === "lastStep" && world.value?.solved
+    ? challenger(props.game)
+    : undefined,
+);
+const world = computed(
+  () => site.value && weave(props.game, site.value, trace.value),
+);
+const months = computed(
+  () => site.value && nascentJourneyQuote(props.game, site.value).months,
+);
+const ready = computed(() =>
+  hidden.value
+    ? !!world.value?.solved
+    : trace.value.length === scene.value?.path.length,
+);
+function switchPath() {
+  contest.value = undefined;
+  hidden.value = !hidden.value;
+  trace.value = [];
+}
 const dialog = ref<HTMLDialogElement>();
 const visible = computed(
   () => site.value && !nascentJourneyQuote(props.game, site.value).error,
@@ -29,13 +53,19 @@ function show() {
   if (!visible.value || props.busy) return;
   receipt.value = "";
   trace.value = [];
+  contest.value = undefined;
+  hidden.value = false;
   dialog.value?.showModal();
 }
 defineExpose({ show });
 function mark(i: number) {
+  contest.value = undefined;
   const at = trace.value.indexOf(i);
-  if (at >= 0) trace.value.splice(at);
-  else if (scene.value && trace.value.length < scene.value.path.length)
+  if (at >= 0) trace.value.splice(at, hidden.value ? 1 : trace.value.length);
+  else if (
+    hidden.value ||
+    (scene.value && trace.value.length < scene.value.path.length)
+  )
     trace.value.push(i);
 }
 const steps = computed(() => trace.value.map((i) => scene.value!.signs[i]!));
@@ -45,14 +75,24 @@ function enter() {
     !site.value ||
     !visible.value ||
     props.busy ||
-    trace.value.length !== scene.value?.path.length
+    (rival.value && contest.value === undefined) ||
+    !ready.value
   )
     return;
   awaiting.value = !!props.room;
   dialog.value?.close();
   emit("act", {
     type: "nascentJourney",
-    action: { kind: site.value, trace: [...trace.value] },
+    action: {
+      kind: site.value,
+      trace: [...trace.value],
+      ...(hidden.value
+        ? {
+            weave: true as const,
+            ...(rival.value ? { contest: contest.value } : {}),
+          }
+        : {}),
+    },
   });
 }
 </script>
@@ -88,9 +128,13 @@ function enter() {
         <div class="omen">
           <b>神游界外　·　{{ scene.name }}</b>
           <button @click="dialog?.close()">收念归窍</button>
-          <p>{{ scene.clue }}</p>
+          <button v-if="world" class="branch" @click="switchPath">
+            {{ hidden ? "循原路" : world.name + " · " + world.verb }}
+          </button>
+          <p>{{ hidden ? world?.clue : scene.clue }}</p>
         </div>
         <svg
+          v-if="!hidden"
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           aria-hidden="true"
@@ -113,19 +157,42 @@ function enter() {
           v-for="([name, reading, x, y], i) in scene.signs"
           :key="name"
           class="sign"
+          :inert="!!rival"
+          :class="{ lit: hidden && world?.lit(i) }"
           :style="{ left: x + '%', top: y + '%' }"
           :aria-pressed="trace.includes(i)"
           @click="mark(i)"
         >
           <b
-            >{{ trace.includes(i) ? trace.indexOf(i) + 1 + " · " : ""
+            >{{
+              hidden
+                ? i + 1 + " · " + (world?.lit(i) ? "明" : "暗") + " · "
+                : trace.includes(i)
+                  ? trace.indexOf(i) + 1 + " · "
+                  : ""
             }}{{ name }}</b
           >
           <span>{{ reading }}</span>
         </button>
+        <div class="duel" v-if="rival">
+          <b>人界尽头 · 争渡</b>
+          <p>{{ rival.tell }}</p>
+          <button
+            v-for="(answer, i) in rival.answers"
+            :key="answer"
+            :aria-pressed="contest === i"
+            @click="contest = i"
+          >
+            {{ answer }}
+          </button>
+          <p>失手耗去本次年月，仍可再来。也可收手，循原路过门。</p>
+        </div>
         <div class="seal">
           <div>
-            <b>{{
+            <b v-if="hidden">{{
+              ready ? "阵纹已合 · 可得" + world?.prize : world?.hint
+            }}</b>
+            <b v-else>{{
               steps.map((s) => s[0]).join(" → ") ||
               "循异象点选" + scene.path.length + "处落脚点"
             }}</b>
@@ -134,16 +201,29 @@ function enter() {
                 skyGain(j, site)
                   ? "走通可得婴元 +" + skyGain(j, site)
                   : "婴元已满"
-              }}　{{ skyMaterial(j, site) }}　迷途亦耗
-              {{ scene.months }} 月</span
-            >
+              }}　{{ skyMaterial(j, site) }}　{{
+                hidden
+                  ? site === "lastStep" || (j.skyFinds?.length ?? 0) >= 3
+                    ? "助力叩门"
+                    : "后续神游省一月"
+                  : "迷途亦耗 " + months + " 月"
+              }}
+            </span>
           </div>
-          <button :disabled="!steps.length" @click="trace.pop()">退一步</button>
           <button
-            :disabled="busy || trace.length !== scene.path.length"
+            :disabled="!steps.length"
+            @click="
+              contest = undefined;
+              trace.pop();
+            "
+          >
+            退一步
+          </button>
+          <button
+            :disabled="busy || (!!rival && contest === undefined) || !ready"
             @click="enter"
           >
-            循迹破界 · {{ scene.months }} 月
+            循迹破界 · {{ months }} 月
           </button>
         </div>
       </section>
@@ -287,5 +367,38 @@ span {
   .seal {
     padding: 1%;
   }
+}
+.sky-road .sign.lit {
+  box-shadow: 0 0 25px #ffcb67;
+  background: #634310e6;
+  border: 2px solid #ffe49a;
+}
+.omen .branch {
+  margin-right: 1em;
+  color: #a9f6d2;
+}
+.duel {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(80%, 34em);
+  background: #0a2325f7;
+  padding: 1.25em;
+  border: 1px solid #cbaa68;
+  line-height: 1.55;
+}
+.duel p {
+  margin: 0.6em 0;
+}
+.duel button {
+  margin-right: 0.5em;
+}
+.duel button[aria-pressed="true"] {
+  background: #f4d79c;
+  color: #102524;
+}
+.sign[inert] {
+  opacity: 0.22;
 }
 </style>

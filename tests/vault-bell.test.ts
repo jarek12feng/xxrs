@@ -208,7 +208,7 @@ it("反扑只随实出招式变化，并保留败退预警和辨影后的细算"
     qiCombatOptions(hit).find((o) => o.id === "strike")?.warning,
   ).toContain("败退");
 });
-it("同一关不能一路抢攻，长春守势能以草换气，剑修守后再接连剑可胜", () => {
+it("同一关不能一路抢攻，长春和归元须变招，剑修守后再接连剑可胜", () => {
   for (const [school, route] of [
     ["blade", "bell:edge"],
     ["spring", "bell:root"],
@@ -232,13 +232,17 @@ it("同一关不能一路抢攻，长春守势能以草换气，剑修守后再�
       expect(
         finish(["strike", "guard", "strike", "guard"], true).qiJourney.essence,
       ).toBe(true);
-    if (school === "breath")
-      expect(finish(["discern"]).qiJourney.essence).toBe(true);
+    if (school === "breath") {
+      expect(finish(["discern"]).qiJourney.essence).toBe(false);
+      expect(finish(["discern", "guard", "discern"]).qiJourney.essence).toBe(
+        true,
+      );
+    }
     if (school === "spring") {
       const attrition = finish(["guard"]);
       const mixed = finish(["guard", "discern", "strike", "guard"]);
-      expect(attrition.qiJourney.essence && mixed.qiJourney.essence).toBe(true);
-      expect(attrition.herbs).toBeLessThan(mixed.herbs);
+      expect(attrition.qiJourney.essence).toBe(false);
+      expect(mixed.qiJourney.essence).toBe(true);
     }
   }
 });
@@ -301,7 +305,14 @@ it("守台过招后才识侧道，原价回到残钟，不继承敌伤，不重�
     }),
   ).toBeNull();
   let win = blocked;
-  for (let i = 0; i < 3; i++) win = act(win, "strike");
+  for (const move of [
+    "strike",
+    "guard",
+    "strike",
+    "discern",
+    "strike",
+  ] as const)
+    if (win.qiJourney.duel) win = act(win, move);
   expect(win.qiJourney.essence).toBe(true);
   expect(win.qiJourney.vaultTrail).toBeUndefined();
   expect(dispatch(win, { ...retry, id: "again" })).toBe(win);
@@ -408,20 +419,27 @@ it.each([
   ["medicine", "findSpring", "guard"],
   ["sect", "escortRush", "strike"],
   ["wander", "followCircuit", "discern"],
-] as const)("走通两次%s后，内府逆流可带入专属起手，换路不冒领", (route, action, effect) => {
-  const s = structuredClone(banks.breath);
-  const [first, second] = s.qiJourney.preparations;
-  first![route] = 2;
-  second![route] = 3;
-  expect(qiQuote(s, action).error).toContain("两次历练");
-  expect(dispatch(s, { type: "qiJourney", action, id: "not-earned" })).toBe(s);
-  first![route] = 3;
-  s.qiJourney.vigor = 9;
-  const fight = act(s, action);
-  const d = fight.qiJourney.duel!;
-  expect(d.effect).toBe(effect);
-  expect(d.hp).toBe(route === "medicine" ? qiPower(s).hp : route === "wander" ? 25 : 9);
-  expect(d.maxEnemy! - d.enemy).toBe(route === "sect" ? 18 : 0);
-  expect(fight.month).toBe(s.month);
-  expect(fight).toEqual(migrateSave(JSON.parse(JSON.stringify(fight))));
-});
+] as const)(
+  "走通两次%s后，内府逆流可带入专属起手，换路不冒领",
+  (route, action, effect) => {
+    const s = structuredClone(banks.breath);
+    const [first, second] = s.qiJourney.preparations;
+    first![route] = 2;
+    second![route] = 3;
+    expect(qiQuote(s, action).error).toContain("两次历练");
+    expect(dispatch(s, { type: "qiJourney", action, id: "not-earned" })).toBe(
+      s,
+    );
+    first![route] = 3;
+    s.qiJourney.vigor = 9;
+    const fight = act(s, action);
+    const d = fight.qiJourney.duel!;
+    expect(d.effect).toBe(effect);
+    expect(d.hp).toBe(
+      route === "medicine" ? qiPower(s).hp : route === "wander" ? 25 : 9,
+    );
+    expect(d.maxEnemy! - d.enemy).toBe(route === "sect" ? 18 : 0);
+    expect(fight.month).toBe(s.month);
+    expect(fight).toEqual(migrateSave(JSON.parse(JSON.stringify(fight))));
+  },
+);

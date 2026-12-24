@@ -244,7 +244,7 @@ it("异象依原规则续战，130 版禁止混入新招序标记", () => {
     s = step(s, c, "run" + i);
     if (s.rift?.phase === "active") break;
   }
-  expect(s.rift).toMatchObject({ rules: 7 });
+  expect(s.rift).toMatchObject({ rules: 8 });
   const snapshot = JSON.parse(JSON.stringify(s));
   snapshot.version = 130;
   expect(() => migrateSave(snapshot)).toThrow();

@@ -7,6 +7,7 @@ export interface Counterplay {
   message?: string;
   fixedUnits?: boolean;
   exposedArray?: boolean;
+  readIntent?: boolean;
 }
 const miss = {
   human: [

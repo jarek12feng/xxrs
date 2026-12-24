@@ -25,6 +25,7 @@ export type FurnaceSeam = "none" | "sea" | "mountain";
 export type FurnaceOutcome = "none" | "blade" | "shared" | "rubbing";
 import {validSkyRoad, type SkySite} from "./sky-road";
 export interface NascentJourney {
+  skyFinds?: SkySite[];
   skyRoad?:SkySite[];
   starRecovery?:StarRecovery;
   people?: PeopleRecord;

@@ -1,0 +1,170 @@
+import type { State } from "../world";
+import { activityInterruption, sceneOwner } from "../scene-activity";
+import { advanceMonths } from "../timeline";
+import { absorb, practiceRoom } from "./field-practice";
+
+import { keys, sites, type Key } from "./hidden-site-content";
+type Route = "keep" | "drink";
+export type Discoveries = Partial<Record<Key, Route>>;
+export type SeekCommand = {
+  id: string;
+  type: "seekSite";
+  site: Key;
+  points: number[];
+  route: Route;
+};
+const arts = {
+  blade: ["引剑开隙", "斩去一处虚象，留下两处真形。"],
+  spring: ["以木接脉", "择两处生机，以一根青藤接通。"],
+  breath: ["逆息还真", "先听尽三处回音，把空响留在最后。"],
+};
+export function hiddenSite(s: State) {
+  const main = s.journey.main;
+  if (
+    s.version < 145 ||
+    s.realm > 2 ||
+    !main ||
+    !Object.hasOwn(arts, main) ||
+    s.ascension ||
+    s.rift?.phase === "active" ||
+    activityInterruption(s) ||
+    sceneOwner(s) ||
+    (s.realm === 1 &&
+      s.foundationJourney.location !== "home" &&
+      !(
+        s.foundationJourney.location === "ferry" &&
+        s.foundationJourney.cultivation < 200
+      )) ||
+    (s.realm === 2 && !["home", "ferry"].includes(s.outerSea.location))
+  )
+    return;
+  const key = keys.find(
+    (k) =>
+      s.realm === sites[k].realm && sites[k].eligible(s) && !s.discoveries?.[k],
+  );
+  if (!key || practiceRoom(s) <= 0) return;
+  const a = sites[key];
+  const previous = keys
+    .slice(0, keys.indexOf(key))
+    .reverse()
+    .find((k) => s.discoveries?.[k] === "keep");
+  const focus = s.treasures.artifacts.includes("spiritPearl");
+  const months = Math.max(
+    1,
+    a.months - (previous ? Math.ceil(a.months / 3) : 0) - (focus ? 2 : 0),
+  );
+  if (s.limit - s.age <= months) return;
+  const gain = (r: Route) =>
+    Math.min(practiceRoom(s), r === "keep" ? Math.ceil(a.gain * 0.75) : a.gain);
+  const benefit =
+    main === "blade"
+      ? "守后追斩增伤"
+      : main === "spring"
+        ? "辨后回护减伤"
+        : "辨后反击卸力";
+  const count = main === "blade" ? 1 : main === "spring" ? 2 : 3;
+  function valid(points: number[]) {
+    return (
+      Array.isArray(points) &&
+      points.length === count &&
+      new Set(points).size === count &&
+      Array.from(points).every((i) => Number.isInteger(i) && i >= 0 && i < 3)
+    );
+  }
+  function solved(points: number[]) {
+    return (
+      valid(points) &&
+      (count === 2
+        ? Array.from(points).every((i) => a.pair.includes(i))
+        : !a.pair.includes(points[count - 1]!))
+    );
+  }
+  return {
+    ...a,
+    key,
+    benefit,
+    main,
+    focus,
+    months,
+    previous: previous && sites[previous].gift,
+    gain,
+    valid,
+    solved,
+    count,
+    technique: arts[main as keyof typeof arts],
+  };
+}
+export function runSite(
+  s: State,
+  c: SeekCommand,
+  tick: (s: State) => State,
+  log: (s: State, text: string) => void,
+) {
+  const q = hiddenSite(s);
+  if (
+    !q ||
+    q.key !== c.site ||
+    !q.valid(c.points) ||
+    !["keep", "drink"].includes(c.route) ||
+    s.seen.includes(c.id)
+  )
+    return s;
+  const won = q.solved(c.points);
+  const out = advanceMonths(structuredClone(s), won ? q.months : 1, {
+    tick,
+    interrupt: activityInterruption,
+  });
+  const n = out.state;
+  n.seen = [...s.seen, c.id].slice(-512);
+  if (out.remaining || n.status !== "alive" || n.pending || n.social.scene)
+    log(n, q.name + " · 行功中断，未取机缘。");
+  else if (!won) log(n, q.wrong);
+  else {
+    const gain = q.gain(c.route);
+    absorb(n, gain);
+    (n.discoveries ??= {})[c.site] = c.route;
+    log(
+      n,
+      q.reveal +
+        (c.route === "keep" ? "留下" + q.gift + "。" : "尽炼" + q.gift + "。") +
+        (s.realm === 2 ? "丹元 +" : "修为 +") +
+        gain,
+    );
+  }
+  return n;
+}
+export function validDiscoveries(s: State, version: number) {
+  if (!Object.hasOwn(s, "discoveries")) return true;
+  const d = s.discoveries;
+  if (
+    !d ||
+    version < 145 ||
+    typeof d !== "object" ||
+    Array.isArray(d) ||
+    !Object.keys(d).length
+  )
+    return false;
+  const minimum = {
+    dew: 120,
+    vein: 0,
+    chamber: 200,
+    furnace: 400,
+    tide: 0,
+    eye: 300,
+    shadow: 600,
+    husk: 900,
+  };
+  const level =
+    s.realm === 0
+      ? s.qi
+      : s.realm === 1
+        ? s.foundationJourney?.cultivation
+        : s.outerSea?.cultivation;
+  return Object.entries(d).every(
+    ([k, r]) =>
+      keys.includes(k as Key) &&
+      ["keep", "drink"].includes(r) &&
+      (sites[k as Key].realm < s.realm ||
+        (sites[k as Key].realm === s.realm && level >= minimum[k as Key])),
+  );
+}

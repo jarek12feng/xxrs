@@ -1,3 +1,4 @@
+import {skyRescue} from "./sky-weave";
 import { formatLifeMonths, remainingLifeMonths } from "../progression/cultivation";
 import { activeAid, promisedAid } from "./gate-witness";
 import { proofGate } from "../proof-chronicle/reflection";
@@ -13,7 +14,7 @@ import { knockTraits, trialCombatPower } from "./ending-combat";
 import { gateLifeCost, canBurnGateLife, anchorRecoveryError, pilotReady, relicReady, gateLineage, lineageBonus, verifiedReturn,wardAvailable,trialChoices, guidedMove, trialOperation, trialScore, trialBonus, gateBonus, pendingSiege, crossedGate, type KnockSnapshot, type TrialChoice, type Operation } from "./ending-state";
 
 export const trialSites = {
-  burnGateLife:["gate"], invokeRelic:["gate"], callPilot:["gate"], callWitness:["gate"], startKnock:["gate"], proveReturnLine:["gate"], splitSeam:["gate"], splitBrace:["gate"], splitRush:["gate"],
+  invokeSky:["gate"], burnGateLife:["gate"], invokeRelic:["gate"], callPilot:["gate"], callWitness:["gate"], startKnock:["gate"], proveReturnLine:["gate"], splitSeam:["gate"], splitBrace:["gate"], splitRush:["gate"],
   guardRecall:["gate"], guardDraught:["gate"], guardPress:["gate"], anchorReverse:["gate"], anchorWait:["gate"], anchorGlare:["gate"],
   spillNursery:["gate"], pinSurveyMap:["gate"], drawSkyWater:["gate"], spliceSkyRope:["gate"], recoverTrace:["gate"], abandonTrace:["gate"],
 } as const;
@@ -55,6 +56,7 @@ export function endingTrialPreview(s:State) {
 }
 const labels:Record<EndingTrialMove,[string,string]> = {
   burnGateLife:["燃百年寿元，重定归标",""],
+  invokeSky:["召回界外分神","循旧日探明的灵路重过此关。三关共此一次。"],
   invokeRelic:["引本命器接应","耗尽器中温养，循器纹重过此关。器物仍在，三关共此一次。"],
   callPilot:["唤背水道的引渡人","循舟讯重过此关。三关共此一次。"],
   callWitness:["接住旧闸的应援",""],
@@ -130,6 +132,11 @@ export function endingTrialView(s:State) {
       else moves.push(...trialChoices[i]!);
     }
   }
+  const rescue=skyRescue(s,i);
+  if(moves.length&&rescue&&e.snapshot){
+    if(e.misstep)moves.unshift("invokeSky");
+    else description+="「"+rescue+"」尚有一道分神可召。";
+  }
   if (moves.length && e.misstep && relicReady(e)) moves.unshift("invokeRelic");
   if (moves.length && e.snapshot && pilotReady(s)) {
     if (e.misstep) moves.unshift("callPilot");
@@ -159,6 +166,7 @@ export function endingTrialView(s:State) {
     moves.unshift("burnGateLife");
   }
   return {title,description,moves:moves.map(kind=>{
+    if(kind==="invokeSky")return {kind,label:"召回界外分神",detail:"借「"+rescue+"」重过此关，三关共此一次。"};
     if(kind==="burnGateLife") return {kind,label:labels[kind][0],detail:gateLifeNotice(s)};
     if(kind==="abandonTrace" && e.snapshot?.knockRules===2 && i<2)
       return {kind,label:i===0?"舍去裂隙 · 留在人间":"带伤收婴 · 留在人间",
@@ -217,6 +225,7 @@ export function endingTrialError(s:State,kind:EndingTrialMove) {
   }
   if(!e.snapshot || e.rounds.length>=3) return "尚未进入此关。";
   if(kind==="burnGateLife")return canBurnGateLife(s) ? "" : "唯有定标失手、再无接应，且余寿超过百年，才可燃寿挽回飞升。";
+  if(kind==="invokeSky")return e.misstep&&skyRescue(s,e.rounds.length)?"":"此关没有可召回的界外分神。";
   if(kind==="invokeRelic")return e.misstep && relicReady(e) ? "" : "须在失手时引出随身器物里的温养，三关共此一次。";
   if(kind==="callPilot")return e.misstep && pilotReady(s) ? "" : "失手时可唤背水道的引渡人，三关共此一次。";
   if(kind==="callWitness")return e.misstep && activeAid(s)?.round===e.rounds.length ? "" : "此关没有可接的旧闸应援。";
@@ -247,7 +256,7 @@ export function resolveEndingTrial(s:State,kind:EndingTrialMove):string {
     return address+"你从人界最后一方门石跨出。"+splitTell(e.snapshot);
   }
   const i=e.rounds.length, snapshot=e.snapshot!;
-  if(kind==="callWitness" || kind==="callPilot" || kind==="invokeRelic" || kind==="burnGateLife") {
+  if(kind==="invokeSky" || kind==="callWitness" || kind==="callPilot" || kind==="invokeRelic" || kind==="burnGateLife") {
     // Re-enter the normal resolution with a legal physical move. Never spend a pill
     // or invent an operation score, and keep the actual equipment and final vow.
     const move=guidedMove(snapshot,i,e.rounds[0]);
@@ -261,6 +270,11 @@ export function resolveEndingTrial(s:State,kind:EndingTrialMove):string {
       e.rounds[i]!.lifeAid=missedBeat!;
       s.limit-=gateLifeCost;
       return "你用指甲划开腕上那一点光。鬓发一寸寸白下去，血色细线越过虚灯，钉进真岸的石缝。折寿百年，余寿 "+formatLifeMonths(remainingLifeMonths(s))+"。"+result;
+    }
+    if(kind==="invokeSky") {
+      const source=skyRescue(s,i);
+      e.rounds[i]!.skyAid=true;
+      return source+"亮起。"+["山根一沉，云壁从旧痕间裂开。","门外的分神迎面走入眉心。","迟来的潮声盖过虚灯，故土仍在脚下。"][i]+result;
     }
     if(kind==="invokeRelic") {
       e.rounds[i]!.relicAid=true;

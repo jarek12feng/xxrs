@@ -1,3 +1,4 @@
+import {recordRhythm} from "../combat";
 import { settleFieldPrize } from "../field-signs/field-prize";
 import { gatePlan, passGate } from "./pass-gate";
 import { commitChoice } from "../turning-point/encounter";
@@ -131,6 +132,7 @@ export function runFoundationJourney(
     const rope = rescueExchangeReading(d, action.move);
     if(d.id==="moon"&&q.moon&&"pulled" in p&&p.pulled)q.moon.pulled=true;
     Object.assign(d, turn.battle);
+    if(s.version>=145 && (s.realm>0 || s.qi>=120)) recordRhythm(d,action.move,action.art);
     if(p.spirit)d.spirit=p.spirit;
     s.herbs = turn.remainingHerbs;
     q.last = `${contact}第 ${d.turn} 合：伤敌 ${p.damage}，承伤 ${p.incoming}${p.herbs ? `，耗草 ${p.herbs}` : ""}${p.healing ? `，回复 ${p.healing}` : ""}。${reading}${rope}${p.note}`;

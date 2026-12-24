@@ -1,3 +1,4 @@
+import {recordRhythm} from "../combat";
 import { orbitAmbush, openingGuard } from "./orbit-path";
 import { settleFieldPrize } from "../field-signs/field-prize";
 import { isQiChoice, offerAt, commitChoice, interruption, secureFind } from "../turning-point/encounter";
@@ -463,6 +464,7 @@ export function runQiJourney(
     const damage = turn.damage;
     if (fieldAction) applyValleyAction(s, a);
     Object.assign(d, turn.battle);
+    if(s.version>=145 && (s.realm>0 || s.qi>=120)) recordRhythm(d,a,art);
     s.herbs = turn.remainingHerbs;
     q.last = fieldAction ? p.note ?? '' : `${art ? (qiArts(input).find(option => option.id === art)?.name ?? combatArts[art].name) + '，' : ''}${qiEnemy(s)!.name}气势 −${damage}。`;
     if (a === 'valley:harvest' && turn.outcome === 'loss') {

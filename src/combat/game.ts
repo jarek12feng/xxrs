@@ -1,3 +1,5 @@
+import {discoveryTurn} from "../progression/hidden-site-content";
+import {turningPoint} from "./turning-point";
 import { sealTurn } from "../retreat-rift/tempering";
 import {vaultTurn} from "../sect-return/reward";
 import { earnedTurn } from "../techniques/earned";
@@ -93,16 +95,17 @@ export function tacticalPreview(s: State, context: TacticalContext) {
   const previous = d.combatScale ? context.effect : context.fixedRewardPrevious;
   const mark = correct && d.combatScale && (e.realm === undefined || e.realm === s.realm) &&
     (!d.enemyScale || d.enemyScale === d.combatScale) && sealTurn(s,move,d.turn,previous);
+  const gift = correct && usesTurningPoints(s) && d.combatScale && (e.realm===undefined||e.realm===s.realm) && discoveryTurn(s,d.turn,previous,move);
   const seal = d.combatScale && sealExchange(s, d.turn, correct);
   return previewAction({
     ...context,
     imprint: correct && previous
       ? vaultTurn(s, d.turn, previous, move) ?? earnedTurn(s, d.turn, previous, move, correct)
       : context.imprint,
-    adjustments: mark || seal ? [...(context.adjustments ?? []), ...(seal ? [seal] : []), ...(mark ? [mark] : [])] : context.adjustments,
+    adjustments: gift || mark || seal ? [...(context.adjustments ?? []), ...(gift?[gift]:[]), ...(seal ? [seal] : []), ...(mark ? [mark] : [])] : context.adjustments,
     counterplay: (!d.combatScale && !context.counterplay?.fixedUnits) || (e.realm !== undefined && e.realm < s.realm) ||
       (d.enemyScale !== undefined && d.combatScale !== undefined && d.enemyScale < d.combatScale)
-      ? undefined : context.counterplay,
+      ? undefined : context.counterplay && usesTurningPoints(s) && (s.realm>0 || s.qi>=120) ? {...context.counterplay,readIntent:true} : context.counterplay,
     units: { player: context.battle.combatScale ?? 1, enemy: context.battle.enemyScale ?? 1 },
     profile: {
       // Realm battles use explicit units. Fixed-unit replays (including the gate)
@@ -181,7 +184,7 @@ export { combatStyle } from "./style";
 export function gameArtContext(s: State, scene: Pick<ArtContext,'previous'|'opponent'|'tell'|'terrain'|'chain'>, useHerbs = true): ArtContext {
   const rank = s.growth ? mainTraining(s) : 0;
   const discipline = rank > 0 ? { realm:s.realm, rank } : undefined;
-  return {discipline, ...techniqueCombatProfile(s), support:s.journey.support, insight:insightOf(s), rare:s.treasures?.rare?.bonded ?? undefined, tools:combatTools(s), herbs:useHerbs ? s.herbs : 0, ...scene};
+  return {readIntent:usesTurningPoints(s),discipline, ...techniqueCombatProfile(s), support:s.journey.support, insight:insightOf(s), rare:s.treasures?.rare?.bonded ?? undefined, tools:combatTools(s), herbs:useHerbs ? s.herbs : 0, ...scene};
 }
 export function gameArtError(context: ArtContext | null, move: Move, art?: CombatArt) {
   if (!art) return '';
@@ -194,9 +197,23 @@ export function gameArts(context: ArtContext | null) {
     const art = combatArts[id];
     const form = activeForm(context, id);
     const rare = resonance(context, art.move);
-    const turn = lineageTurn(context,id);
+    const turn = turningPoint(context,id) ?? lineageTurn(context,id);
     return { id, ...art, opportunity:turn?.name, name: [art.name, turn?.name, form?.name, rare && rareRelics[rare].name].filter(Boolean).join(" · "),
       hint: turn?.hint ?? (isChainArt(id) ? chainHint(context, id) : form?.hint ?? combatArtHint(id,context.previous)) + (rare ? " " + rareRelics[rare].hint : ""),
       error:combatArtError(context,id) };
   });
+}
+
+// Active rifts reconstruct every exchange from the path. Never switch formula
+// halfway through a saved run, including when the player has since upgraded.
+export function usesTurningPoints(s: State) {
+  return s.version >= 145 && (s.rift?.phase !== "active" || s.rift.rules === 8);
+}
+
+export function validRhythms(s:State,version:number){
+ return [s.expedition?.duel,s.qiJourney?.duel,s.qiJourney?.narrative?.duel,s.foundationJourney?.duel].every(b=>{
+   if(!b || !Object.hasOwn(b,"rhythm"))return true;
+   const v=b.rhythm;
+   return version>=145 && typeof v==="string" && /^[sgd]{1,5}$/.test(v) && v.length<=b.turn;
+ })
 }

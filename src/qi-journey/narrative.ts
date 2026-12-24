@@ -1,3 +1,4 @@
+import {recordRhythm} from "../combat";
 import { firstAnswer } from "./first-answer";
 import { startRealmBattle } from "../combat";
 import type { State } from "../world";
@@ -458,6 +459,7 @@ export function runQiNarrative(
     const incoming = opponent.pattern[n.duel!.turn % opponent.pattern.length]!;
     const miss = p.correct ? "" : narrativeCombatCue(n.location === "cave", incoming).miss;
     n.duel = { ...turn.battle, effect: move };
+    if(s.version>=145 && (s.realm>0 || s.qi>=120)) recordRhythm(n.duel,move,art);
     s.herbs = turn.remainingHerbs;
     n.last = `${miss}${opponent.name}气势 −${turn.damage}，自身气势 −${turn.incoming}${turn.healing ? `、回气 +${turn.healing}` : ""}。${p.note}`;
     if (turn.outcome === "win") {

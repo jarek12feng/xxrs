@@ -6,7 +6,7 @@ export function withoutOriginRoad<S extends Partial<State>>(s:S): S {
     const { given, returnKnot, ...reunion } = s.goldenStory.reunion;
     s = { ...s, goldenStory: { ...s.goldenStory, reunion } };
   }
-  if (s.rift?.phase === "active" && (s.rift.rules === 2 || s.rift.rules === 6 || s.rift.rules === 7)) {
+  if (s.rift?.phase === "active" && (s.rift.rules === 2 || s.rift.rules === 6 || s.rift.rules === 7 || s.rift.rules === 8)) {
     const { rules: _, ...rift } = s.rift;
     s = { ...s, rift };
   }
