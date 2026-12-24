@@ -99,10 +99,34 @@ export function challenger(s: State) {
     ? rivals[k as keyof typeof rivals]
     : undefined;
 }
+const pairs: SkySite[][] = [
+  ["starSea", "skyWall"],
+  ["hangingStone", "thunderWell"],
+  ["headwater", "lastStep"],
+];
+export function anchorGate(k: SkySite) {
+  return pairs.findIndex((group) => group.includes(k));
+}
+export function extraAnchor(s: State, i: number) {
+  return pairs[i]?.find((k) => s.revisited?.[k] === "imprint");
+}
 export function skyRescue(s: State, i: number) {
   if (s.version < 145 || i < 0 || i > 2) return;
   const j = s.nascentJourney;
-  if (j.ending.rounds.some((r) => r?.skyAid)) return;
+  const spent = j.ending.rounds.filter((r) => r?.skyAid).length;
+  if (spent >= 2) return;
+  const extra = extraAnchor(s, i);
+  // Spend a matching return first, even at the first gate, so the
+  // original rescue remains available for a later gate.
+  if (extra) return patterns[extra][3] + "回响";
+  if (
+    spent &&
+    !extraAnchor(
+      s,
+      j.ending.rounds.findIndex((r) => r?.skyAid),
+    )
+  )
+    return;
   if (s.thunderSeal && ["blade", "spring", "breath"][i] === s.thunderSeal)
     return "分神照劫";
   const found = j.skyFinds?.find(
@@ -112,5 +136,5 @@ export function skyRescue(s: State, i: number) {
         i
       ]!.includes(k),
   );
-  return found && patterns[found][3];
+  return found ? patterns[found][3] : undefined;
 }

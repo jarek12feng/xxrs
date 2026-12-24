@@ -107,6 +107,8 @@ const hotspots = computed(() => t.value.duel ? [] : [
   ]),
   road,
 ]);
+import {useTraining} from "../scene2d/combat/training";
+const training=useTraining();
 </script>
 <template>
   <section v-if="visible" class="contest-scene" aria-label="同门的邀约与内比">
@@ -260,7 +262,7 @@ const hotspots = computed(() => t.value.duel ? [] : [
             </div>
             <p v-if="lastContact" class="contest-miss" role="status">{{ lastContact }}</p>
             <div :key="t.duel.turn" class="contest-reference">
-              <details :name="referenceGroup">
+              <details v-if="training" :name="referenceGroup">
                 <summary>本合推演</summary>
                 <p v-for="o in options" :key="o.id">
                   {{ o.label }} · <template v-if="o.detail">{{ o.detail }}<template v-if="o.forecast"> · </template></template>

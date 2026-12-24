@@ -243,6 +243,8 @@ watch(hotspots, (objects) => {
   if (selected.value && !objects.some((o) => o.id === selected.value))
     selected.value = "";
 });
+import {useTraining} from "../scene2d/combat/training";
+const training=useTraining();
 </script>
 <template>
   <GoldenStoryScene
@@ -413,7 +415,7 @@ watch(hotspots, (objects) => {
     <template v-if="g.duel">
       <button v-if="autoBattle" class="auto-toggle" :disabled="busy" @click="autoOpen = true">自动斗法</button>
       <SceneNotes v-if="gardenReport?.rest" class="past-response" :group="gardenReports" label="上一合"><p>{{ gardenReport.rest }}</p></SceneNotes>
-      <SceneNotes class="past-response" :group="gardenReports" label="本合推演">
+      <SceneNotes v-if="training" class="past-response" :group="gardenReports" label="本合推演">
         <p v-for="{ id, label, forecast, detail } in gardenMoves" :key="id">
           {{ label }}<template v-if="forecast"> · 破阵 {{ forecast.damage }} / 承伤 {{ forecast.incoming }}<template v-if="forecast.healing"> / 回气 {{ forecast.healing }}</template></template>
           <small v-if="detail">{{ detail }}</small>

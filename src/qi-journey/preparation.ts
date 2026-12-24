@@ -29,7 +29,7 @@ export const preparationRoutes = {
   sect: {
     name: "宗门试炼",
     steps: ["领护送差事", "安置药队", "护送考校"],
-    purpose: "季衡把药队交给你。先备齐护送所需，再守住山口。",
+    purpose: "季衡掀起车帘。玉匣上贴着封灵符，里头的筑基灵药正往外抽芽。「药气压不住了。你守山口。」",
     cost: "须入门、贡献 2；为药队包扎耗灵草 2，或凭剑意 4 开路并受伤 1。",
     benefit: "基础护甲 +1",
     reward: "完成得灵石 8、贡献 2；练成护送护甲，永久护甲 +1。",
@@ -255,7 +255,7 @@ export function preparationEnemy(s: State) {
     : {...herbMarten,trait:'顺着来势护篓三次便能脱身，也可直接击退灵貂。',pattern:herbMartenPattern,tells:herbMartenTells};
   const definitions={
     medicine,
-    sect:{name:q.gates?'断路刀客':'劫道散修',identity:'escort-raider',kind:'人族',image:'/art/characters/raider.webp',trait:'护送目标：正确化解四次阻截，药车便能离开险路；也可抢先击退拦路者。',pattern:['guard','discern','strike','guard'] as Move[],tells:['刀客忽然矮身，贴着你身侧冲向车辕。','林中两道人影同时举刀，只有一侧的树枝往下沉了沉。','拦路者挥刀落空，空门露出。','重击对准车轴落下。']},
+    sect:{name:q.gates?'断路刀客':'劫道散修',identity:'escort-raider',kind:'人族',image:'/art/characters/raider.webp',trait:'封灵符下又钻出一根嫩芽。化解四次阻截，灵药便能送入山门。也可抢先击退劫药的散修。',pattern:['guard','discern','strike','guard'] as Move[],tells:['刀客忽然矮身，刀气贴地直奔车辕。','林中两道人影同时举刀，只有一侧的树枝往下沉了沉。','拦路者挥刀落空，空门露出。','刀背符光大盛，一记重击直落车轴。']},
     wander:{name:'古阵铜卫',identity:'outer-bronze-guard',kind:'傀儡',image:'/art/characters/golem.webp',trait:'破阵目标：正确辨影三次，拆除三个枢点；也可击碎铜卫使阵势停转。',pattern:['discern','guard','discern','strike'] as Move[],tells:['左侧阵线闪过假光，真枢点藏在铜臂下。','铜卫举臂横扫。','脚下阵线重新接合，可辨出另一处枢点。','铜甲张开散热，露出内核。']},
   };
   return {...definitions[route],hp:q.gates?90:60,attack:q.gates?16:13,realm:0 as const,stage:q.gates?2:1};

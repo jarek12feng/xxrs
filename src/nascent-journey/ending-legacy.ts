@@ -292,8 +292,7 @@ export function endingReview(s:State) {
     const labels:Record<string,string>={splitSeam:"沿裂隙开门",splitBrace:"撑稳门沿",splitRush:"硬推裂界",guardRecall:"收念护婴",guardDraught:"借药护婴",guardPress:"顶住罡风",anchorReverse:"按背刻定标",anchorWait:"候双标应答",anchorGlare:"追主标亮影"};
     const names=["裂界","护婴","定标"];
     if(e.rounds[2]?.lifeAid) records.push("定标时无人接应。你折寿百年，以腕上一线血光钉住真岸。门石的裂缝里还留着一道红痕。");
-    const sky=e.rounds.findIndex(r=>r.skyAid);
-    if(sky>=0)records.push(names[sky]+"将失的那一瞬，旧日留在界外的分神替你走回了原路。");
+    e.rounds.forEach((r,sky)=>{if(r.skyAid)records.push(names[sky]+"将失的那一瞬，旧日留在界外的分神替你走回了原路。")});
     if(j.skyFinds?.includes("lastStep")&&e.outcome==="ascend")records.push("青衣人在灵界留下半幅图。循墨痕可往"+(e.snapshot?.main==="blade"?"洗剑池赴约。":e.snapshot?.main==="spring"?"万木原问春。":"空明谷听第九声。"));
     const saved=e.rounds.findIndex(r=>r.relicAid);
     if(saved>=0)records.push(names[saved]+"一关，本命器上的旧纹接住了你。余温散尽，器身还留着一道细痕。");

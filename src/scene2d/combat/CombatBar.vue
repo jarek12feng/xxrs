@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { chainLabel, isChainArt, type BattleState, type BattleOutcome, type TurnExchange } from "../../combat";
+import { useTraining, useQiBattle } from "./training";
+import { coveredBeat, chainLabel, isChainArt, type BattleState, type BattleOutcome, type TurnExchange } from "../../combat";
 import { computed, nextTick, ref, useId, watch } from "vue";
 import { compareMoves, nextChain, turnResult, visibleTurn } from "./manual-preview";
 import { keyFollowUp, lastStand } from "./auto-response";
@@ -51,6 +52,13 @@ const props = withDefaults(
   }>(),
   { busy: false, retreatDisabled: false, retreatLabel: "沿原路撤退" },
 );
+const training = useTraining();
+const purpose:Record<string,string>={guard:"卸力护身",strike:"抢攻破绽",discern:"辨虚实，探来势"};
+function fieldPurpose(o:CombatOption){
+ const hint=purpose[o.id] || (o.category==="art"?o.detail:undefined) || "因势出招";
+ const herbs=o.forecast?.herbs;
+ return herbs&&!hint.includes("耗草")?hint+" · 耗草 "+herbs:hint;
+}
 function responseText(option:CombatOption){
  if(option.category==="art")return;
  const name=option.forecast?.opportunity??option.forecast?.exchange?.opportunity;
@@ -99,12 +107,12 @@ const trackKeyboardCommand = useCombatCommandFocus(() => controls.value, () => p
 const fieldOpen = ref(!!props.fieldLabel);
 const visibleOptions = computed(() => panel.value === "chain" ? chains.value :
   panel.value === "arts" ? arts.value : props.options.filter(o => o.category !== "art"));
-const forecasts = computed(() => visibleOptions.value.filter(option => option.preview));
+const forecasts = computed(() => training.value ? visibleOptions.value.filter(option => option.preview):[]);
 const inspecting = ref("");
 const pinned = ref("");
-const hasPreview = computed(() => !props.busy && !fieldOpen.value && visibleOptions.value.some(o => o.preview && !o.disabled && o.forecast?.battle));
+const hasPreview = computed(() => training.value && !props.busy && !fieldOpen.value && visibleOptions.value.some(o => o.preview && !o.disabled && o.forecast?.battle));
 const active = computed(() => hasPreview.value ? visibleOptions.value.find(o => o.id === inspecting.value && !o.disabled) : undefined);
-const held = computed(() => pinned.value ? props.options.find(o => o.id === pinned.value && visibleTurn(o)) : undefined);
+const held = computed(() => training.value && pinned.value ? props.options.find(o => o.id === pinned.value && visibleTurn(o)) : undefined);
 const projected = computed(() => visibleTurn(active.value));
 const reading = computed(() => {
   const option = active.value;
@@ -129,7 +137,7 @@ watch([() => props.turn, () => props.autoBattle?.key, autoOpen], () => {
 }, { flush: "sync" });
 watch([panel, fieldOpen], () => { inspecting.value = ""; }, { flush: "sync" });
 function pin(option: CombatOption, event: Event) {
-  if (props.busy || !visibleTurn(option)) return;
+  if (!training.value || props.busy || !visibleTurn(option)) return;
   event.preventDefault();
   inspecting.value = option.id;
   pinned.value = pinned.value === option.id ? "" : option.id;
@@ -145,7 +153,7 @@ function cycle(event: KeyboardEvent) {
 }
 async function returnToField(reason?: "heavy" | "chain") {
   autoOpen.value = false;
-  const finish = !props.busy && !props.autoBattle?.pauseReason && lastStand(props.options, props.player);
+  const finish = training.value && !props.busy && !props.autoBattle?.pauseReason && lastStand(props.options, props.player);
   if (!reason && !finish) return;
   fieldOpen.value = false;
   const follow = finish || chains.value.find(keyFollowUp);
@@ -166,6 +174,12 @@ function choose(id: string, event: MouseEvent) {
 function retreat() {
   if (!props.busy && !props.retreatDisabled) emit("retreat");
 }
+const qiBattle=useQiBattle();
+const watchBeat=computed(()=> {
+ if(!qiBattle.value)return "";
+ const move=coveredBeat(props.battle?.rhythm);
+ return !move?"":"对方已盯住你的"+(move==="d"?"探势":move==="s"?"反击":"守势")+"，再出此招若失准，易遭反制。";
+});
 </script>
 <template>
   <EncounterChoice v-if="deciding && opportunity"
@@ -178,7 +192,7 @@ function retreat() {
     :options="options" :busy="busy || waiting" :enemy-name="enemyName"
     @move="emit('move', $event)" @manual="returnToField" />
   <section v-else v-show="!deciding" ref="controls" class="combat-bar" :class="{ 'dual-mode': autoBattle }" aria-label="战场招式与来势" @keydown="blockRepeatedCommand">
-    <p class="combat-tell" aria-live="polite"><b>第 {{ turn + 1 }} 合</b><b v-if="handoff">{{ handoff }}</b> {{ tell }}</p>
+    <p class="combat-tell" aria-live="polite"><b>第 {{ turn + 1 }} 合</b><b v-if="handoff">{{ handoff }}</b> {{ tell }} <span v-if="watchBeat">{{watchBeat}}</span></p>
     <DuelVitals :player="player" :player-max="battle?.maxHp ?? playerMax"
       :enemy="enemy" :enemy-max="battle?.maxEnemy ?? enemyMax" :enemy-name="enemyName" :objective="objective" :projected="projected" />
     <slot name="result" />
@@ -192,7 +206,7 @@ function retreat() {
         <input v-model="takeover" type="checkbox" :disabled="busy" />重击或反击时接手
       </label>
       <button v-if="autoBattle" class="auto-toggle" :disabled="busy" @click="startAuto(false)">自动斗法</button>
-      <button v-if="autoBattle && !autoBattle.mortal && !autoBattle.pauseReason && !objective && !fieldLabel && !waiting"
+      <button v-if="training && autoBattle && !autoBattle.mortal && !autoBattle.pauseReason && !objective && !fieldLabel && !waiting"
         class="auto-direct" :disabled="busy" title="沿用自动斗法方案，不耗灵草，遇险停手" @click="startAuto(true)">照招开打</button>
     </div>
     <slot v-if="fieldLabel && fieldOpen" name="preparation" />
@@ -211,7 +225,8 @@ function retreat() {
         @click="choose(option.id, $event)"
       >
         <strong>{{ option.label }}</strong
-        ><small v-if="panel === 'chain' && option.detail">{{ option.detail }}<template v-if="option.nextTell"> · 下合 {{ option.nextTell }}</template></small>
+        ><small v-if="!training && option.forecast" class="brief">{{ fieldPurpose(option) }}</small>
+        <small v-else-if="panel === 'chain' && option.detail">{{ option.detail }}<template v-if="training && option.nextTell"> · 下合 {{ option.nextTell }}</template></small>
         <small v-else-if="(option.forecast?.counter ?? option.forecast?.exchange?.counter)?.startsWith('旧招被识破')" class="lethal-warning">旧招被识破 · 换式</small>
         <small v-else-if="responseText(option)" class="brief">{{responseText(option)}}</small>
         <small v-else-if="option.nextTell && !option.disabled" class="brief">下合 · {{ option.nextTell }}<template v-if="option.forecast?.herbs"> · 耗草 {{ option.forecast.herbs }}</template></small>
@@ -227,9 +242,9 @@ function retreat() {
         {{ retreatLabel }}
       </button>
     </div>
-    <div v-if="lastExchange || help || forecasts.length" class="combat-reference">
+    <div v-if="lastExchange || (training && help) || forecasts.length" class="combat-reference">
       <SceneNotes class="combat-help" v-if="lastExchange" label="上一合" :group="referenceGroup"><p>{{ lastExchange }}</p></SceneNotes>
-      <SceneNotes class="combat-help" v-if="help" :key="enemyName" label="应对提示" :group="referenceGroup"><p>{{ help }}</p></SceneNotes>
+      <SceneNotes class="combat-help" v-if="training && help" :key="enemyName" label="应对提示" :group="referenceGroup"><p>{{ help }}</p></SceneNotes>
       <SceneNotes class="combat-help" v-if="forecasts.length" :key="`${enemyName}-forecast`" label="本合推演" :group="referenceGroup">
         <slot name="forecast" />
         <p v-for="option in forecasts" :key="option.id"><strong>{{ option.label }}</strong>：<template v-if="autoBattle && option.category === 'art' && option.detail && !option.disabled">{{ option.detail }} · </template>{{ option.preview }}</p>

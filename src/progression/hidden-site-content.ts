@@ -176,6 +176,12 @@ export const sites = {
 } satisfies Record<string, Site>;
 export type Key = keyof typeof sites;
 export const keys = Object.keys(sites) as Key[];
+export function activeImprints(s: State) {
+  return keys.filter(
+    (k) =>
+      s.revisited?.[k] === "imprint" && sites[k].realm === Math.min(2, s.realm),
+  );
+}
 // A kept discovery affects only a deliberate response, never every exchange.
 export function discoveryTurn(
   s: State,
@@ -183,11 +189,20 @@ export function discoveryTurn(
   previous: unknown,
   move: string,
 ): import("../combat").CombatAdjustment | undefined {
-  if (!turn || turn > 3 || !s.discoveries) return;
-  const k = [...keys].reverse().find((k) => s.discoveries![k] === "keep" || s.discoveries![k] === "attuned");
+  if (!turn || turn > 7 || !s.discoveries) return;
+  const imprints = activeImprints(s);
+  if (turn > 3 + imprints.length) return;
+  const imprint = imprints.at(-1);
+  const k =
+    imprint ??
+    [...keys]
+      .reverse()
+      .find(
+        (k) => s.discoveries![k] === "keep" || s.discoveries![k] === "attuned",
+      );
   if (!k) return;
   const gift = sites[k].gift;
-  const power = [3, 5, 9, 12][s.realm]!;
+  const power = Math.ceil([3, 5, 9, 12][s.realm]! * (imprint ? 1.5 : 1));
   const main = s.journey.main;
   if (main === "blade" && previous === "guard" && move === "strike")
     return {

@@ -229,9 +229,9 @@ export function validEnding(j:NascentJourney,world?:State) {
   if (!e || typeof e.testedLine!=="boolean" || (e.testedLine && !j.pilgrimage.monument) || !["none","stay","teach","ascend"].includes(e.outcome) || typeof e.misstep!=="boolean" ||
       !Array.isArray(e.rounds) || e.rounds.length>3 || !validLegacy(j,world)) return false;
   const help=e.rounds.filter(r=>r&&Object.hasOwn(r,"skyAid"));
-  if(help.length>1)return false;
-  if(help.length&&world){
-    const at=e.rounds.indexOf(help[0]!);
+  if(help.length>2 || (!world&&help.length>1))return false;
+  if(world)for(const aid of help){
+    const at=e.rounds.indexOf(aid);
     if(!skyRescue({...world,nascentJourney:{...j,ending:{...e,rounds:e.rounds.slice(0,at)}}},at))return false;
   }
   const relics=e.rounds.filter(r=>r && Object.hasOwn(r,"relicAid")).length;

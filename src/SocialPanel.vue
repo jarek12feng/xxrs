@@ -254,6 +254,8 @@ const intentText: Record<Stance, string> = {
   endure: "对手气息上扬，剑尖逼近，连攻后的换气很短。",
   discern: "对手脚下阵纹游走，身形与影子错开了半步。",
 };
+import {useTraining} from "./scene2d/combat/training";
+const training=useTraining();
 </script>
 <template>
   <LettersScene v-if="mode==='relationship' && lettersOpen && eligible(game)" :game="game" :busy="busy||running" @act="emit('act',$event)" @close="lettersOpen=false"/>
@@ -601,8 +603,8 @@ const intentText: Record<Stance, string> = {
                 <button v-if="arts.length" :aria-pressed="arenaPanel === 'arts'" @click="arenaPanel='arts'">功法与御器 · {{arts.length}}</button>
                 <button v-if="chains.length" class="chain-tab" :aria-pressed="arenaPanel === 'chain'" @click="arenaPanel='chain'">接招 · {{ chainLabel(chains) }}</button>
               </template>
-              <button v-if="!obscured" :aria-pressed="forecastOpen" @click="forecastOpen = !forecastOpen">{{ forecastOpen ? '收起推演' : '推演伤害' }}</button>
-              <small v-else class="reading" role="status">识阵可推演下合</small>
+              <button v-if="training && !obscured" :aria-pressed="forecastOpen" @click="forecastOpen = !forecastOpen">{{ forecastOpen ? '收起推演' : '推演伤害' }}</button>
+              <small v-else-if="training" class="reading" role="status">识阵可推演下合</small>
               <button v-if="autoArena" class="auto-toggle" :disabled="locked || resolving"
                 @click="autoOpen = true">自动斗法</button>
             </div>
@@ -611,8 +613,8 @@ const intentText: Record<Stance, string> = {
                 <strong>{{a.name}}</strong>
                 <small v-if="a.error">{{a.error}}</small>
                 <small v-else-if="arenaPanel === 'chain'">{{ a.hint }}</small>
-                <small v-else-if="!forecastOpen || obscured">{{ a.id === "springBind" ? "牵制来势" : stanceUse[artStance(a.move)] }}</small>
-                <ArenaForecast v-if="a.preview" :preview="a.preview" :numbers="forecastOpen && !obscured" />
+                <small v-else-if="!training || !forecastOpen || obscured">{{ a.id === "springBind" ? "牵制来势" : stanceUse[artStance(a.move)] }}</small>
+                <ArenaForecast v-if="a.preview" :preview="a.preview" :numbers="training && forecastOpen && !obscured" />
               </button>
             </div>
             <div v-else class="stance-options">
@@ -624,8 +626,8 @@ const intentText: Record<Stance, string> = {
                 @click="arenaMove($event, stance)"
               >
                 <strong>{{ label }}</strong>
-                <small v-if="!forecastOpen || obscured">{{ stanceUse[stance] }}</small>
-                <ArenaForecast v-if="preview" :preview="preview" :numbers="forecastOpen && !obscured" />
+                <small v-if="!training || !forecastOpen || obscured">{{ stanceUse[stance] }}</small>
+                <ArenaForecast v-if="preview" :preview="preview" :numbers="training && forecastOpen && !obscured" />
               </button>
             </div>
             <button

@@ -1,6 +1,16 @@
 import type { Move } from "./types";
 import type { Adversary } from "./counterplay";
 
+// The opponent can read a return after two beats. Timing a response
+// to the enemy's actual tell always takes priority.
+export function coveredBeat(history?: string) {
+  if (!history) return;
+  if (history.length === 1) return history;
+  const tail = history.slice(-3);
+  if (tail.length === 2) return tail[0];
+  if (tail[0] === tail[2]) return tail[1];
+}
+
 // After two distinct basics an opponent covers the return to the first.
 // Finishing with the third can instead open a school-specific response.
 export function crossStep(
@@ -27,6 +37,18 @@ export function crossStep(
           ? "discern"
           : undefined;
   const pair = history.slice(-2);
+  if (!correct && exposedOpening && coveredBeat(history) === move[0]) {
+    const name =
+      foe === "array" ? "石甲合缝" : foe === "beast" ? "侧身伏击" : "封住来路";
+    return {
+      name,
+      trap: true,
+      damage: 1,
+      incoming: Math.max(24, incoming),
+      healing: 0,
+      text: name + "，旧招失准，落进埋伏。",
+    };
+  }
   if (
     !correct &&
     ((history.length === 1 &&

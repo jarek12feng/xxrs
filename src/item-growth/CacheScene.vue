@@ -113,6 +113,8 @@ function select(id: string) {
   showReceipt.value = false;
   if (id === "cache" && !p.value.discovered) act({ kind: "inspect" });
 }
+import {useTraining} from "../scene2d/combat/training";
+const training=useTraining();
 </script>
 <template>
   <NarrativeStage
@@ -225,7 +227,7 @@ function select(id: string) {
         <summary>器髓能重铸什么？</summary>
         <p>二阶听松灵剑或归元灵瓶各需器髓一块、玄铁料{{ reforge.iron }}、灵石{{ reforge.stones }}、{{ reforge.months }}月，保留原精炼和器纹。井中器髓共两块，取尽便无。</p>
       </details>
-      <details v-if="p.trial">
+      <details v-if="p.trial && training">
         <summary>本段推演</summary>
         <p v-for="row in rows.filter(row => row.forecast)" :key="row.label">{{ row.label }} · {{ row.forecast }}</p>
       </details>

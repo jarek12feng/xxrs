@@ -66,6 +66,8 @@ function missing(action: Passage, plan: ReturnType<typeof passagePlan>) {
   if (action === 'relic') return '入谷前须装配一阶以上归元灵瓶。';
   return plan.error;
 }
+import {useTraining} from "../scene2d/combat/training";
+const training=useTraining();
 </script>
 
 <template>
@@ -96,7 +98,7 @@ function missing(action: Passage, plan: ReturnType<typeof passagePlan>) {
       <strong>撤回山下</strong>
       <small>撤回不添伤，也不再耗月。已用补给不退。再入谷需一月、灵石 {{ site.fee }}。{{ springRetryText(game) }}</small>
     </button>
-    <details class="crossing-preview">
+    <details v-if="training" class="crossing-preview">
       <summary>过水后的首合推演</summary>
       <ul>
         <li v-for="option in available" :key="option.action">

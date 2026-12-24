@@ -367,6 +367,7 @@ import RiftScene from "./retreat-rift/RiftScene.vue";
 import LessonTrail from "./nascent-journey/LessonTrail.vue";
 import TidePause from "./tide-survey/TidePause.vue";
 import { destinations as foundationPlaces } from "./foundation-journey/content";
+import RevisitScene from "./progression/RevisitScene.vue";
 import HiddenSite from "./progression/HiddenSite.vue";
 import SkyRoad from "./nascent-journey/SkyRoad.vue";
 import RiftSign from "./retreat-rift/RiftSign.vue";
@@ -650,7 +651,7 @@ const panelTitles: Record<string, string> = {
   help: "修行要略",
   saves: "保存与读取",
   backup: "备份与迁移",
-  settings: "画面与声音",
+  settings: "系统设置",
   new: "开始新的旅程",
 };
 const worldTabs = [
@@ -993,7 +994,10 @@ const useSession = defineStore("session", {
 });
 const ui = useSession();
 const session = useGameSession(toRef(ui, 'busy'), () => {ui.running=false;}, () => {cancelCombatResult(); combatFeedback.value=null;});
+import {provideTraining} from "./scene2d/combat/training";
+import BattleHelp from "./scene2d/combat/BattleHelp.vue";
 const {game, ready, loadError, notice, persist} = session;
+const {enabled:trainingEnabled,eligible:trainingEligible,notice:trainingNotice,toggle:toggleTraining}=provideTraining(game);
 const breakthroughChapters = computed(() => {
   const s = game.value;
   if (!s || !s.realm || cultivationPane.value !== "prepare") return [];
@@ -2123,6 +2127,7 @@ onUnmounted(() => {
             >
               <div class="cultivation-panel-heading"><h3>{{ {practice:'打坐修行',chores:'修行与杂务',prepare:'突破筹备',notes:'修行指引'}[displayedPane] }}</h3><PanelFoldButton aria-label="收起洞府操作" @click="closeCultivationPane()" /></div>
               <div ref="cultivationPanelBody" class="cultivation-panel-body">
+              <RevisitScene v-if="displayedPane==='practice'" :game="game" :busy="ui.busy||ui.running" @act="act"/>
               <HiddenSite v-if="game.realm<3 && displayedPane==='practice'" inline :game="game" :busy="ui.busy||ui.running" @act="act" />
               <ResonanceVisit v-if="game.realm && displayedPane==='practice'" :game="game" :busy="ui.busy||ui.running" @act="act" />
               <TideLetter v-if="game.realm>=1 && displayedPane==='practice'" :game="game" :busy="ui.busy||ui.running" :maximum="plannedRetreatMonths" @act="act" />
@@ -2617,6 +2622,7 @@ onUnmounted(() => {
             <button :aria-pressed="largeReading" @click="setTextSize(true)">大字</button>
           </div>
           <p v-if="readingNotice" role="status">{{ readingNotice }}</p>
+          <BattleHelp :enabled="trainingEnabled" :eligible="trainingEligible" :playing="!!game" :notice="trainingNotice" @toggle="toggleTraining"/>
           <DialogueSettings />
           <p>行动回执的演出可按 Esc 跳过。减少动态效果跟随系统设置。</p>
           <h3>山间声音</h3>
@@ -2684,7 +2690,7 @@ onUnmounted(() => {
           ><button v-else @click="dialog = 'saves'">读取进度</button
           ><button v-if="desktopGame" :disabled="ui.busy" @click="quitGame">
             退出游戏</button
-          ><button @click="dialog = 'settings'">画面与声音</button
+          ><button @click="dialog = 'settings'">画面与声音 · 战斗帮助</button
           ><button @click="dialog = 'help'">修行要略</button
           ><button @click="dialog = 'backup'">备份与迁移</button
           ><button

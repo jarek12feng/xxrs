@@ -141,6 +141,8 @@ function body(move: Move, art?: CombatArt) {
     ...(needsEye(fight.value) ? { target: target.value } : {}),
   });
 }
+import {useTraining} from "../scene2d/combat/training";
+const training=useTraining();
 </script>
 <template>
   <section class="star-bridge" :class="{sparring:fight.mode === 'spar', reading:needsEye(fight)}" :data-exchange="displayedMove" aria-label="回星墟回收试验">
@@ -273,11 +275,12 @@ function body(move: Move, art?: CombatArt) {
         <button v-for="option in artOptions" :key="option.id" :class="{ linked: option.label.includes(' · ') }" :title="option.detail"
           :disabled="busy || option.disabled" @click="selectMove(option.id)">
           <span v-if="isChainArt(option.id)" class="chain">接招 · </span>{{ option.label }}
-          <small v-if="option.forecast">
+          <small v-if="training && option.forecast">
             削势 {{ option.forecast.damage }} · 受冲 {{ option.forecast.incoming }}
             <template v-if="option.forecast.herbs"> · 耗草 {{ option.forecast.herbs }}</template>
             <template v-if="option.forecast.healing"> · 回气 {{ option.forecast.healing }}</template>
           </small>
+          <small v-else-if="!training && option.forecast?.herbs">耗草 {{option.forecast.herbs}}</small>
           <small v-else>{{ option.detail }}</small>
         </button>
       </div>

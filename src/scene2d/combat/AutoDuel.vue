@@ -235,6 +235,8 @@ onBeforeUnmount(() => {
   document.removeEventListener("visibilitychange", background);
   tempo.rate.value = 1;
 });
+import {useTraining} from "./training";
+const training=useTraining();
 </script>
 
 <template>
@@ -254,7 +256,7 @@ onBeforeUnmount(() => {
           <b>{{ usingStyle ? '本场随' + strategyLabel : strategy === 'style' ? '随' + strategyLabel : strategyLabel }}</b>
           <span v-if="!skipSequence && hasOpening">按招序{{ repeatFrom !== null ? '循环' : '起手' }}</span>
           <span v-if="!usingStyle && ruleCount">{{ ruleCount }} 项应变</span>
-          <span v-if="firstChoice" class="first-choice">先出{{ firstChoice.label }} · {{ firstChoice.forecast?.herbs ? '耗草 ' + firstChoice.forecast.herbs + ' 株' : '不耗草' }}</span>
+          <span v-if="training && firstChoice" class="first-choice">先出{{ firstChoice.label }} · {{ firstChoice.forecast?.herbs ? '耗草 ' + firstChoice.forecast.herbs + ' 株' : '不耗草' }}</span>
         </div>
         <button v-if="school && customized" type="button" @click="toggleRecommendation">{{ usingStyle ? '恢复原方案' : '本场用主修推荐' }}</button>
         <label>本场最多用草
@@ -271,7 +273,7 @@ onBeforeUnmount(() => {
       <details v-if="!usingStyle" class="advanced">
         <summary>高级编排<span>{{ plan.name || '方案 ' + (book.active + 1) }} · 招序与应变</span></summary>
         <DuelPlans v-model="book" :saved="saved" :heavy="heavy" />
-        <StyleOpening v-if="!improvise" :main="school ?? null" :previous="previous" :options="playable" :herbs="herbs"
+        <StyleOpening v-if="training && !improvise" :main="school ?? null" :previous="previous" :options="playable" :herbs="herbs"
           :limit="limit" :readonly="hasOpening" :following="strategy === 'style'" @apply="fillOpening" />
         <DuelSequence v-if="!improvise" v-model="book.slots[book.active]" :choices="choices" :missing="missing" />
         <div class="line">

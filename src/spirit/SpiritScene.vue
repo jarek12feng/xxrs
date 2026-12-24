@@ -60,6 +60,8 @@ const rows=computed(()=>{
  }
  return list.map(row=>({...row,quote:spiritQuote(props.game,row.action)}));
 });
+import {useTraining} from "../scene2d/combat/training";
+const training=useTraining();
 </script>
 <template>
  <NarrativeStage :class="{ 'well-array': source==='well' && trial }" :compact-inspector="true" :image="source==='well'?'/art/foundation-journey/well-echo-chamber.webp':'/art/nascent-crossing/tidal-channel-v1.webp'" :title="source==='well'?'沉井内室 · 回声取法':'古渡潮隙 · 澄神玉髓'" :stage-key="`spirit-${source}`" :goal="goal" :hotspots="trial?[]:[{id:'array',label:source==='well'?'回声石壁':'拓本与潮隙',x:source==='tide'?32:55,y:source==='tide'?61:49},{id:'rest',label:'调息石台',x:source==='tide'?18:30,y:source==='tide'?74:70},{id:'exit',label:'返回现场',x:82,y:66}]" :active="selected" :battle="!!trial" activity-title="识海探阵" @select="id=>id==='exit'?emit('close'):selected=id" @close="selected=''">
@@ -94,7 +96,7 @@ const rows=computed(()=>{
     <small v-if="row.quote.error">{{row.quote.error}}</small>
    </button>
   </div>
-  <details v-if="trial" class="spirit-help"><summary>本轮推演</summary><p v-for="row in rows.filter(row => row.forecast)" :key="row.label">{{row.label}} · {{row.forecast}}</p></details>
+  <details v-if="trial && training" class="spirit-help"><summary>本轮推演</summary><p v-for="row in rows.filter(row => row.forecast)" :key="row.label">{{row.label}} · {{row.forecast}}</p></details>
   <details v-if="exchangeReport?.rest" class="spirit-help"><summary>上一轮</summary><p>{{exchangeReport.rest}}</p></details>
   <p v-if="!trial && rows.length">失手会留下识海创伤，可花三月调息。中途收念能全身而退。</p>
   <details v-if="!trial && rows.length" :key="source ?? 'none'" class="spirit-help"><summary>查看探阵提示（可选）</summary><p>回声叠影时辨读较稳；逆潮会冲击心神，守神可恢复念力；阵隙暂开时深入取纹较稳。可比较各动作的念力、心神与纹路变化。</p></details>

@@ -17,6 +17,8 @@ const observed = computed(() => arena.value.scouted.includes(arena.value.wins));
 const ranking = computed(() => trialBoard(props.game));
 const race = computed(() => flagRace(props.game));
 const blocked = computed(() => arenaError(props.game));
+import {useTraining} from "../scene2d/combat/training";
+const training=useTraining();
 </script>
 
 <template>
@@ -43,7 +45,7 @@ const blocked = computed(() => arenaError(props.game));
     <details v-if="observed">
       <summary>再看一遍身法</summary>
       <p>{{ practiceClue(arena.wins) }}</p>
-      <small v-if="arena.wins">观摩后可推演首合。识阵后能看清下一合的伤害，攻守之后仍能判断败险。</small>
+      <small v-if="arena.wins && training">观摩后可推演首合。识阵后能看清下一合的伤害，攻守之后仍能判断败险。</small>
     </details>
   </article>
   <p v-else>{{ ranking.response }} {{ ranking.requirement }}</p>

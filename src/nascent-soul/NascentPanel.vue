@@ -294,6 +294,8 @@ const sceneImage = computed(() =>
         : "/art/world-story/golden/dao-discussion-terrace.webp"
       : "/art/foundation-growth/meridian-retreat.webp",
 );
+import {useTraining} from "../scene2d/combat/training";
+const training=useTraining();
 </script>
 <template>
   <ArtifactScene v-if="artifactOpen || game.itemGrowth.golden.duel" :game="game" :busy="busy" @act="emit('act', $event)" @close="artifactOpen = false" />
@@ -403,7 +405,7 @@ const sceneImage = computed(() =>
       <summary>查看接雷提示（可选）</summary>
       <p>{{ thunderSignal(n.thunder.battle).hint }}</p>
       <p v-for="{id, label, exchange, detail} in thunderNotes" :key="id">
-        {{ label }}<template v-if="exchange">　削雷{{ exchange.damage }} / 承伤{{ exchange.incoming }}<template v-if="exchange.healing"> / 回气{{ exchange.healing }}</template>。{{ exchange.note }}</template>
+        {{ label }}<template v-if="training && exchange">　削雷{{ exchange.damage }} / 承伤{{ exchange.incoming }}<template v-if="exchange.healing"> / 回气{{ exchange.healing }}</template>。{{ exchange.note }}</template>
         <template v-else>　{{ detail }}</template>
       </p>
     </details>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TideStudy from "../conclave/TideStudy.vue";
 import { computed } from 'vue';
 import type { State, Intent } from '../world';
 import { formatLifeMonths } from '../progression';
@@ -15,6 +16,7 @@ const plan = computed(()=>meetingObjective(props.game));
     <strong>争取归潮入境资格</strong>
     <template v-if="plan.remaining">
       <p>会谷第 {{ game.month + plan.remaining }} 月开场，距今 {{ formatLifeMonths(plan.remaining) }}。当前修为 {{ game.outerSea.cultivation }} / 599。</p>
+      <TideStudy :game="game" :busy="busy" @act="$emit('act',$event)"/>
       <GoldenRetreatPlan :game="game" :busy="busy" goal="conclaveMeeting" nested @act="$emit('act', $event)" />
       <details>
         <summary>只候会</summary>

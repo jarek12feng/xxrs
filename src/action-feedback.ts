@@ -1,3 +1,5 @@
+import {returnName} from "./progression/revisit";
+import {studyForms} from "./conclave/tide-study";
 import { sites as hiddenSites } from "./progression/hidden-site-content";
 import { gifts } from "./golden-reunion/gifts";
 import { activityName } from "./realm-work";
@@ -303,6 +305,12 @@ function baseActionReceipt(
     effective.type === "advance"
       ? `${activityName(before.realm,effective.activity,queueActions[effective.activity])}完成`
       : "行动已完成";
+  if (effective.type==="returnSite"&&!dead)title=returnName(effective.site)+(after.revisited?.[effective.site]?(effective.choice==="imprint"?" · 留印":" · 炼化余韵"):" · 途中暂歇");
+  if (effective.type === "tideStudy" && !dead) {
+    title = after.tideStudy?.lessons.length === effective.index+1
+      ? effective.take==="core"?"候会云游 · 纳潮入丹":"候会云游 · "+studyForms[effective.form][2]+"精进"
+      : "候会云游 · 行程中断";
+  }
   if (effective.type === "seekSite" && !dead) {
     const site = hiddenSites[effective.site];
     const result = after.discoveries?.[effective.site];
@@ -647,6 +655,16 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
   )) {
     // Each discovery is shown at the scene's hotspot.
     receipt.sceneLocal = true;
+  }
+  if(receipt?.next === ordinaryNext && after.status==="alive") {
+    const live = after.qiJourney.duel ?? after.qiJourney.narrative.duel ??
+      after.expedition.duel ?? after.foundationJourney.duel ?? after.goldenCore.duel ??
+      after.outerSea.duel ?? after.conclave.duel ?? after.lizhao.duel ??
+      after.sectContest.duel ?? after.nascentJourney.people?.duel;
+    if(live && live.turn>0) {
+      if(receipt.title==="行动已完成") receipt.title="第 "+live.turn+" 合 · 交锋结果";
+      receipt.next="交锋未结束。回到战场，留意对手下一合的起势。";
+    }
   }
   // 采根时现场已逐步显示结果。结束、受伤及收手仍由结算回执交代。
   if (receipt && intent.type === "qiJourney" && before.qiJourney.cultivation.work?.kind === "herb" &&

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {tideStudy} from "../conclave/tide-study";
 import {lifeAt,lives} from "../timeline/cultivators";
 import {inkYears} from "../timeline/ink-years";
 import FalseLetter from "./FalseLetter.vue";
@@ -336,7 +337,7 @@ const hotspots = computed(() => {
     // Both companions change posts. Keep the pouch below either actor's hit area.
     { id: "treasure", label: "随身法宝与功法", x: 51,
       y: o.value.location === "home" ? 79 : o.value.location === "ferry" ? 91 : 76 },
-    { id: "chamber", label: "临海静修处", status: hiddenSite(props.game)?.name ?? (canReview.value ? "可重练一合" : undefined),
+    { id: "chamber", label: "临海静修处", status: tideStudy(props.game)?.chapter.name ?? hiddenSite(props.game)?.name ?? (canReview.value ? "可重练一合" : undefined),
       ...(o.value.location === "home" ? { x: 39, y: 76 } : { x: 22, y: 47 }) },
     {
       id: "exit",

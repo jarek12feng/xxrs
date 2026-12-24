@@ -56,7 +56,7 @@ export function endingTrialPreview(s:State) {
 }
 const labels:Record<EndingTrialMove,[string,string]> = {
   burnGateLife:["燃百年寿元，重定归标",""],
-  invokeSky:["召回界外分神","循旧日探明的灵路重过此关。三关共此一次。"],
+  invokeSky:["召回界外分神","循旧日探明的灵路重过此关。"],
   invokeRelic:["引本命器接应","耗尽器中温养，循器纹重过此关。器物仍在，三关共此一次。"],
   callPilot:["唤背水道的引渡人","循舟讯重过此关。三关共此一次。"],
   callWitness:["接住旧闸的应援",""],
@@ -166,7 +166,7 @@ export function endingTrialView(s:State) {
     moves.unshift("burnGateLife");
   }
   return {title,description,moves:moves.map(kind=>{
-    if(kind==="invokeSky")return {kind,label:"召回界外分神",detail:"借「"+rescue+"」重过此关，三关共此一次。"};
+    if(kind==="invokeSky")return {kind,label:"召回界外分神",detail:"借「"+rescue+"」重过此关。"+(e.rounds.some(r=>r.skyAid)?"这是最后一次。":"三关最多召回两次，其中一次须借重探留印。")};
     if(kind==="burnGateLife") return {kind,label:labels[kind][0],detail:gateLifeNotice(s)};
     if(kind==="abandonTrace" && e.snapshot?.knockRules===2 && i<2)
       return {kind,label:i===0?"舍去裂隙 · 留在人间":"带伤收婴 · 留在人间",
