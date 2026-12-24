@@ -28,7 +28,7 @@ export function journeyBattleReceipt(
     : field === 'sword'
     ? tone === 'success' ? '木剑试成 · 灯仍稳悬' : tone === 'neutral' ? '收手止试' : '木剑试招受挫'
     : field === 'spar'
-      ? tone === 'success' ? '石卫收槊' : tone === 'neutral' ? '桥栏止试' : '石卫停槊 · 收势整备'
+      ? tone === 'success' ? '云鹤收槊' : tone === 'neutral' ? '桥栏止试' : '云鹤停槊 · 收势整备'
       : tone === 'success' ? '回星墟 · 归索收妥' : tone === 'neutral' ? '沿归索撤回' : '归索失守 · 退回北桥';
   const next = field === 'fourth' ? "回到第四舟，处置真解和旧约。"
     : field === 'ruan' ? after.nascentJourney.ruan?.trace?"回到灯前，听她怎么说。":"还可用药泥验灯。"

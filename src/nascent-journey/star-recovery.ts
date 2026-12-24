@@ -166,9 +166,9 @@ const beats: { tell: string; move: Move; success: string; miss: string }[] = [
 export function starTell(f: StarFight, s?: State, catchLine = false) {
   if (f.mode === "spar")
     return [
-      "无面石卫反举铜槊，肋下露出空门。",
+      "云鹤张翼反举铜槊，翼根露出金枢。",
       "两道槊影并列，只有一道在水上留痕。",
-      "石卫压低双肩，槊锋将从脚边扫过。",
+      "云鹤收翼俯身，槊锋将从脚边扫过。",
     ][f.turn % 3]!;
   if (needsEye(f)) {
     const turned = s && returnBeat(s, f, catchLine);
@@ -232,7 +232,7 @@ export function starCommandError(s: State, a: StarAction) {
   if (!f || typeof a.move !== "string" || !Object.hasOwn(moves, a.move))
     return "本合还须选定本体动作。";
   if (a.art !== undefined) {
-    if (f.mode !== "spar") return "收念途中须照管归索，不能向石卫出手。";
+    if (f.mode !== "spar") return "收念途中须照管归索，不能向云鹤出手。";
     if (!a.art || typeof a.art !== "string") return "未识得这一招。";
     const error = gameArtError(starArtContext(s, f), a.move, a.art);
     if (error) return error;
@@ -335,7 +335,7 @@ export function resolveStar(s: State, a: StarAction) {
   if (a.kind === "sparStar" || a.kind === "enterStar") {
     r.fight = start(s, a.kind === "sparStar" ? "spar" : "recovery");
     return a.kind === "sparStar"
-      ? "石卫立起，没有阵眼牵扯。隔着桥栏，可随时叫停。"
+      ? "云鹤自桥栏振翼而起，足下没有阵眼牵扯。隔着桥栏，可随时叫停。"
       : (closedBridge(j.fourth)?"北桥悬了澄渊宗的封牌。要取侧盘，须绕过外礁。":supportLimit(j.fourth)? "贺崇在北桥接住前三道缆。":j.ruan?.end === "ally" ? "阮芷在北桥系上灯，握住归索的前三道绳结。" : "") + "炉台以下三重云海分开。你把本体留在稳定的北桥，把神念送入第一重逆流。";
   }
   const f = r.fight!;
@@ -375,11 +375,11 @@ export function resolveStar(s: State, a: StarAction) {
       delete r.fight;
       return (
         (f.hp <= 0
-          ? "守桥人托住本体，石卫停槊。"
-          : "石卫收槊朝你一揖；这一合的攻守已经分明。") + report
+          ? "守桥人托住本体，云鹤停槊。"
+          : "云鹤收槊朝你一揖；这一合的攻守已经分明。") + report
       );
     }
-    return `石卫气势 −${damage}。` + report;
+    return `云鹤气势 −${damage}。` + report;
   }
   const beat = turned ?? beats[f.step]!;
   const shellBreak = f.step === 0 && move === "strike" && f.shell === 0;

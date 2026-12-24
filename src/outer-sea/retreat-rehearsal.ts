@@ -7,7 +7,7 @@ import { seaBattleCues } from "./battle-cues";
 
 export function seaBattleTell(duel: NonNullable<State["outerSea"]["duel"]>) {
   const expected = seaExpectedMove(duel);
-  return seaBattleCues[expected].tell + (stoneGuardResponse(duel, expected)?.hint ?? "");
+  return seaBattleCues(duel.depth)[expected].tell + (stoneGuardResponse(duel, expected)?.hint ?? "");
 }
 
 /** The rehearsal uses this character's real opening and a hypothetical low-vigor turn. */

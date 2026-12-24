@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import VeinScene from "./VeinScene.vue";
+import { nextVein, vein } from "./renewal";
 import { computed, ref } from "vue";
 import type { State, Intent } from "../world";
 import {
@@ -21,6 +23,25 @@ const site = computed(() =>
     ? selected.value
     : undefined,
 );
+const free = ref(false);
+const ready = computed(() =>
+  sites.value.find((k) => nextVein(props.game, k) === 0),
+);
+const current = computed(() =>
+  site.value ? vein(props.game, site.value) : undefined,
+);
+function status(k: ReturnCommand["site"]) {
+  const delay = nextVein(props.game, k);
+  return delay === undefined
+    ? ""
+    : delay
+      ? " · " + delay + "月后"
+      : " · 已复苏";
+}
+function settle(c: Intent) {
+  dialog.value?.close();
+  emit("act", c);
+}
 const claimed = computed(
   () => site.value && props.game.revisited?.[site.value],
 );
@@ -34,13 +55,16 @@ const short = computed(
   () => q.value && props.game.limit - props.game.age <= q.value.months,
 );
 function choose(k: ReturnCommand["site"]) {
+  free.value = false;
   selected.value = k;
   steps.value = [];
   practice.value = props.game.revisited?.[k] ? 1 : 0;
 }
 function open() {
   const k =
-    sites.value.find((x) => !props.game.revisited?.[x]) ?? sites.value[0];
+    sites.value.find((x) => !props.game.revisited?.[x]) ??
+    ready.value ??
+    sites.value[0];
   if (k) {
     choose(k);
     dialog.value?.showModal();
@@ -69,7 +93,11 @@ function finish(choice: ReturnCommand["choice"]) {
 <template>
   <button v-if="sites.length" class="call" @click="open" :disabled="busy">
     重探旧境 · {{ sites.length }} 处　<small>{{
-      sites.some((k) => !game.revisited?.[k]) ? "尚有余韵" : "可反复试演"
+      sites.some((k) => !game.revisited?.[k])
+        ? "尚有余韵"
+        : ready
+          ? "灵脉已复苏"
+          : "可试演 · 等候复苏"
     }}</small>
   </button>
   <Teleport to="body">
@@ -93,88 +121,102 @@ function finish(choice: ReturnCommand["choice"]) {
             :data-site="k"
             @click="choose(k)"
           >
-            {{ returnName(k) }}{{ game.revisited?.[k] ? " · 试演" : "" }}
+            {{ returnName(k) }}{{ status(k) }}
           </button>
           <button @click="dialog?.close()">收念</button>
         </div>
-        <div class="omens">
-          <b>{{ puzzle.title }}</b>
-          <p>{{ puzzle.scene }} {{ puzzle.clue }}</p>
-        </div>
-        <button
-          v-for="(label, i) in puzzle.labels"
-          :key="i"
-          class="gesture"
-          :style="{ left: [22, 50, 78][i] + '%', top: [50, 39, 50][i] + '%' }"
-          :disabled="
-            puzzle.solved || !returnPuzzle(game, site, [...steps, i], practice)
-          "
-          @click="steps.push(i)"
-        >
-          {{ label }}
-        </button>
-        <div class="outcome">
-          <div class="row">
-            <b role="status"
-              >{{ puzzle.status }}　{{
-                puzzle.solved
-                  ? "已成"
-                  : steps.length === 8
-                    ? "已尽八步，退回重试"
-                    : steps.length + " / 8 步"
-              }}</b
-            >
-            <button :disabled="!steps.length" @click="steps.pop()">
-              退一步</button
-            ><button @click="steps = []">重来</button>
+        <VeinScene
+          v-if="current && !free"
+          :key="site + current.visit"
+          :game="game"
+          :q="current"
+          :busy="busy"
+          :site="site"
+          @finish="settle"
+          @practice="free = true"
+        />
+        <template v-else>
+          <div class="omens">
+            <b>{{ puzzle.title }}</b>
+            <p>{{ puzzle.scene }} {{ puzzle.clue }}</p>
           </div>
-          <div class="row" v-if="claimed">
-            <span
-              >已{{ claimed === "imprint" ? "留印" : "炼化" }} ·
-              试演不耗年月，不再取物</span
-            ><button
-              @click="
-                practice++;
-                steps = [];
-              "
-            >
-              换一局
-            </button>
-          </div>
-          <template v-else>
+          <button
+            v-for="(label, i) in puzzle.labels"
+            :key="i"
+            class="gesture"
+            :style="{ left: [22, 50, 78][i] + '%', top: [50, 39, 50][i] + '%' }"
+            :disabled="
+              puzzle.solved ||
+              !returnPuzzle(game, site, [...steps, i], practice)
+            "
+            @click="steps.push(i)"
+          >
+            {{ label }}
+          </button>
+          <div class="outcome">
             <div class="row">
+              <b role="status"
+                >{{ puzzle.status }}　{{
+                  puzzle.solved
+                    ? "已成"
+                    : steps.length === 8
+                      ? "已尽八步，退回重试"
+                      : steps.length + " / 8 步"
+                }}</b
+              >
+              <button :disabled="!steps.length" @click="steps.pop()">
+                退一步</button
+              ><button @click="steps = []">重来</button>
+            </div>
+            <div class="row" v-if="claimed">
               <span
-                >{{ short ? "余寿不足" : "收功耗 " + q.months + " 月"
-                }}<small>余韵只能收取一次</small></span
+                >已{{ claimed === "imprint" ? "留印" : "炼化" }} ·
+                试演不耗年月，不再取物</span
+              ><button v-if="current" @click="free = false">寻复苏灵脉</button
+              ><button
+                @click="
+                  practice++;
+                  steps = [];
+                "
               >
-              <button
-                :disabled="busy || short || !puzzle.solved || !q.available"
-                class="imprint"
-                @click="finish('imprint')"
-              >
-                留印 · {{ q.gift }}<small>{{ q.benefit }}</small>
-              </button>
-              <button
-                :disabled="busy || short || !puzzle.solved || !q.gain"
-                class="refine"
-                @click="finish('refine')"
-              >
-                炼化余韵<small>{{
-                  q.gain
-                    ? (game.realm === 3
-                        ? "婴元"
-                        : game.realm === 2
-                          ? "丹元"
-                          : "修为") +
-                      " +" +
-                      q.gain
-                    : "已至瓶颈"
-                }}</small>
+                换一局
               </button>
             </div>
-            <CommitmentTiming :game="game" :months="q.months" />
-          </template>
-        </div>
+            <template v-else>
+              <div class="row">
+                <span
+                  >{{ short ? "余寿不足" : "收功耗 " + q.months + " 月"
+                  }}<small>余韵只能收取一次</small></span
+                >
+                <button
+                  :disabled="busy || short || !puzzle.solved || !q.available"
+                  class="imprint"
+                  @click="finish('imprint')"
+                >
+                  留印 · {{ q.gift }}<small>{{ q.benefit }}</small>
+                </button>
+                <button
+                  :disabled="busy || short || !puzzle.solved || !q.gain"
+                  class="refine"
+                  @click="finish('refine')"
+                >
+                  炼化余韵<small>{{
+                    q.gain
+                      ? (game.realm === 3
+                          ? "婴元"
+                          : game.realm === 2
+                            ? "丹元"
+                            : "修为") +
+                        " +" +
+                        q.gain
+                      : "已至瓶颈"
+                  }}</small>
+                </button>
+              </div>
+              <CommitmentTiming :game="game" :months="q.months" />
+            </template>
+          </div>
+        </template>
       </section>
     </dialog>
   </Teleport>

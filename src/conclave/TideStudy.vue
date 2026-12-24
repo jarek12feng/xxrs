@@ -46,7 +46,8 @@ function take(take: "core" | "insight") {
     >
       <section
         v-if="q"
-        :style="{ backgroundImage: 'url(/art/' + q.chapter.art + '.webp)' }"
+        :class="{ furnace: q.chapter.art === 'golden-core/herbal-furnace-v1' }"
+        :style="{ '--place': 'url(/art/' + q.chapter.art + '.webp)' }"
       >
         <header>
           <button @click="dialog?.close()">收念 · 不耗时</button>
@@ -77,12 +78,19 @@ function take(take: "core" | "insight") {
           </p>
           <div class="choices">
             <span
-              >此行 {{ time(q.months)
-              }}<small>{{
-                q.remaining === q.months
-                  ? "归来恰逢会期"
-                  : "归来距开场 " + time(q.remaining - q.months)
-              }}</small></span
+              ><b v-if="q.chapter.favored">{{
+                q.chapter.favored === "core"
+                  ? "潮火旺 · 利纳丹"
+                  : "潮音清 · 利悟招"
+              }}</b>
+              <small
+                >此行 {{ time(q.months) }} ·
+                {{
+                  q.remaining === q.months
+                    ? "归来恰逢会期"
+                    : "归来距开场 " + time(q.remaining - q.months)
+                }}</small
+              ></span
             >
             <button
               :disabled="busy || !found || !q.canLearn"
@@ -147,7 +155,13 @@ function take(take: "core" | "insight") {
 section {
   position: absolute;
   inset: 0;
-  background: center/cover;
+  background: var(--place) center/cover;
+}
+section.furnace {
+  background:
+    var(--place) center 55% / auto 48% no-repeat,
+    linear-gradient(#10212088, #10212077),
+    url(/art/outer-sea/ferry.webp) center/cover;
 }
 header,
 footer {

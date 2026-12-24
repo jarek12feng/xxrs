@@ -11,7 +11,7 @@ defineEmits<{ enter: [choice: SluiceChoice] }>();
 <template>
   <div class="sluice-reading">
     <p>{{ reading.clue }}</p>
-    <small>试水便与镇潮石卫交锋。看走眼仍可照常迎战。</small>
+    <small>试水便与镇潮铜蟹交锋。看走眼仍可照常迎战。</small>
     <button v-for="choice in reading.choices" :key="choice.id" type="button"
       :disabled="busy || !!error" @click="$emit('enter', choice.id)">{{ choice.label }}</button>
     <small>{{ error || outerVaultRisk }}</small>

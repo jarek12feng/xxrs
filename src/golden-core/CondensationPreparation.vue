@@ -9,7 +9,7 @@ const source = computed(() => {
   const g = props.core;
   if (g.contestMedicine && g.gathered) return "药簿上有师门内比的发药印，也记着从凝露药圃采回的芝心。";
   if (g.contestMedicine) return "药签上盖着师门内比的印。两胜之后，执事在你名下记了一份凝露芝心。";
-  if (g.gathered) return "药簿里记着你在凝露药圃采下的芝心。那处药床，是你过了守药石偶才走到的。";
+  if (g.gathered) return "药簿里记着你在凝露药圃采下的芝心。那处药床，是你过了护圃木鹿才走到的。";
   return "";
 });
 const chamber = {

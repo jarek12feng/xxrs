@@ -51,7 +51,7 @@ export function hiddenSite(s: State) {
     (k) =>
       s.realm === sites[k].realm && sites[k].eligible(s) && !s.discoveries?.[k],
   );
-  if (!key || practiceRoom(s) <= 0) return;
+  if (!key || (s.version < 148 && practiceRoom(s) <= 0)) return;
   const a = sites[key];
   const previous = keys
     .slice(0, keys.indexOf(key))
@@ -122,6 +122,7 @@ export function runSite(
     !q ||
     q.key !== c.site ||
     !q.valid(c.points) ||
+    (c.route === "drink" && !q.gain("drink")) ||
     !["keep", "drink"].includes(c.route) ||
     s.seen.includes(c.id)
   )
@@ -152,8 +153,9 @@ export function runSite(
         (trial ? trial.prize + "。" : "") +
         (attuned ? "雷纹已入火种，离照寻蜕可循纹直达。" : "") +
         (c.route === "keep" ? "留下" + q.gift + "。" : "尽炼" + q.gift + "。") +
-        (s.realm === 2 ? "丹元 +" : "修为 +") +
-        gain,
+        (gain
+          ? (s.realm === 2 ? "丹元 +" : "修为 +") + gain
+          : "已至瓶颈，机缘仍可带走。"),
     );
   }
   return n;

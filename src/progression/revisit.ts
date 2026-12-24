@@ -135,9 +135,10 @@ export function returnSites(s: State) {
         s.nascentJourney.ending.outcome !== "none"))
   )
     return [];
-  return all.filter(
-    (k) => (isSkySite(k) ? 3 : sites[k].realm) === s.realm && found(s, k),
-  );
+  return all.filter((k) => siteRealm(k) === s.realm && found(s, k));
+}
+export function siteRealm(k: Site) {
+  return isSkySite(k) ? 3 : sites[k].realm;
 }
 export function returnName(k: Site) {
   return isSkySite(k) ? secretAt(k).name : sites[k].name;
@@ -165,7 +166,7 @@ export function validReturns(s: State, version: number) {
       (v === "imprint" || v === "refine"),
   );
 }
-// One material return per site. Additional practice rotates the local puzzle
+// The first return claims the imprint. Free practice rotates the local puzzle
 // without commands, random draws, or changes to the calendar.
 export function returnPuzzle(s: State, k: Site, steps: number[], practice = 0) {
   if (
@@ -387,6 +388,8 @@ export function runReturn(
   if (out.remaining || activityInterruption(n)) log(n, "途中生变，未竟此行。");
   else {
     (n.revisited ??= {})[c.site] = c.choice;
+    if (n.version >= 148)
+      (n.renewals ??= {})[c.site] = { last: n.month, visits: 0 };
     const gain = c.choice === "refine" ? Math.min(q.gain, practiceRoom(n)) : 0;
     if (gain) absorb(n, gain);
     log(

@@ -305,14 +305,13 @@ it("守台过招后才识侧道，原价回到残钟，不继承敌伤，不重�
     }),
   ).toBeNull();
   let win = blocked;
-  for (const move of [
-    "strike",
-    "guard",
-    "strike",
-    "discern",
-    "strike",
-  ] as const)
-    if (win.qiJourney.duel) win = act(win, move);
+  for (let turn = 0; turn < 5 && win.qiJourney.duel; turn++) {
+    const response = (["discern", "guard", "strike"] as const).find(
+      (move) => qiPreview(win, move)?.correct,
+    );
+    expect(response).toBeDefined();
+    win = act(win, response!);
+  }
   expect(win.qiJourney.essence).toBe(true);
   expect(win.qiJourney.vaultTrail).toBeUndefined();
   expect(dispatch(win, { ...retry, id: "again" })).toBe(win);

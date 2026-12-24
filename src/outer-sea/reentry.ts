@@ -9,5 +9,5 @@ export function innerVaultReentry(s: State) {
   }
   const enter = seaQuote(s, { kind: 'enter' });
   if (enter.error) return enter.error;
-  return `行装仍在。沿退潮石道行${enter.months}月重返内府，可直接再战守枢石卫。`;
+  return `行装仍在。沿退潮石道行${enter.months}月重返内府，可直接再战守枢鳞蛟。`;
 }

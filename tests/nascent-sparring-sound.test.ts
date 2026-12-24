@@ -43,7 +43,7 @@ it("桥头陪练最后一槊按真实攻守判定；同合气尽由守桥人托�
   const last = structuredClone(start.after);
   last.nascentJourney.starRecovery!.fight!.shell = 1;
   const win = play(last, {kind:"starTurn",move:"strike"});
-  expect(win.after.nascentJourney.note).toContain("石卫收槊");
+  expect(win.after.nascentJourney.note).toContain("云鹤收槊");
   expect(win.cue).toBe("victory");
   last.nascentJourney.starRecovery!.fight!.hp = 1;
   const loss = play(last, {kind:"starTurn",move:"strike"});

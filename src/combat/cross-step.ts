@@ -11,6 +11,15 @@ export function coveredBeat(history?: string) {
   if (tail[0] === tail[2]) return tail[1];
 }
 
+// Only the most recent uninterrupted sequence of basics is visible.
+// A technique clears it. A mixed sequence must become regular again.
+export function loopBeat(history?: string) {
+  if (!history || history.length < 3) return;
+  for (let i = 2; i < history.length; i++)
+    if (history[i] !== history[i - 2]) return;
+  return history.at(-2);
+}
+
 // After two distinct basics an opponent covers the return to the first.
 // Finishing with the third can instead open a school-specific response.
 export function crossStep(
@@ -24,6 +33,7 @@ export function crossStep(
   hp: number,
   max: number,
   exposedOpening = false,
+  attack = 0,
 ) {
   if (!history || foe === "mentor" || foe === "spar") return;
   // Qi opponents anticipate a disciple's signature follow-up. A tell
@@ -37,6 +47,40 @@ export function crossStep(
           ? "discern"
           : undefined;
   const pair = history.slice(-2);
+  const loop = loopBeat(history) === move[0];
+  // Guarding while tracing a formation is a legitimate non-attacking setup.
+
+  if (
+    !correct &&
+    loop &&
+    !(
+      foe === "array" &&
+      pair.includes("d") &&
+      pair.includes("g") &&
+      !exposedOpening
+    )
+  ) {
+    const name =
+      foe === "array"
+        ? "阵枢逆转"
+        : foe === "beast"
+          ? "侧身伏击"
+          : foe === "tide"
+            ? "回潮截路"
+            : "封住来路";
+    return {
+      name,
+      trap: true,
+      damage: 1,
+      incoming: Math.max(
+        incoming,
+        Math.ceil(attack * 1.95),
+        exposedOpening ? 24 : 13,
+      ),
+      healing: 0,
+      text: name + "，你连走旧路，被截在半途。",
+    };
+  }
   if (!correct && exposedOpening && coveredBeat(history) === move[0]) {
     const name =
       foe === "array" ? "石甲合缝" : foe === "beast" ? "侧身伏击" : "封住来路";

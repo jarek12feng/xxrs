@@ -341,9 +341,9 @@ it("守关者只在当前未通关的秘境现场出现，离境、战斗、通�
   expect(goldenGuardian(checkpoint(), "conclave")).toBeNull();
   s.outerSea.location = "ruins";
   s.outerSea.cleared = 0;
-  expect(goldenGuardian(s, "sea")?.name).toBe("镇潮石卫");
+  expect(goldenGuardian(s, "sea")?.name).toBe("镇潮铜蟹");
   s.outerSea.cleared = 1;
-  expect(goldenGuardian(s, "sea")?.name).toBe("内府守枢石卫");
+  expect(goldenGuardian(s, "sea")?.name).toBe("内府守枢鳞蛟");
 });
 it("转修合卷后仍展示已得功法，分段收势后清理，演出不提交命令或推进年月", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

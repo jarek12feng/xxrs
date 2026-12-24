@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTraining, useQiBattle } from "./training";
-import { coveredBeat, chainLabel, isChainArt, type BattleState, type BattleOutcome, type TurnExchange } from "../../combat";
+import { loopBeat, coveredBeat, chainLabel, isChainArt, type BattleState, type BattleOutcome, type TurnExchange } from "../../combat";
 import { computed, nextTick, ref, useId, watch } from "vue";
 import { compareMoves, nextChain, turnResult, visibleTurn } from "./manual-preview";
 import { keyFollowUp, lastStand } from "./auto-response";
@@ -176,6 +176,8 @@ function retreat() {
 }
 const qiBattle=useQiBattle();
 const watchBeat=computed(()=> {
+ const loop=loopBeat(props.battle?.rhythm);
+ if(loop)return "招路已露，失准易遭重击。可用功法变招。";
  if(!qiBattle.value)return "";
  const move=coveredBeat(props.battle?.rhythm);
  return !move?"":"对方已盯住你的"+(move==="d"?"探势":move==="s"?"反击":"守势")+"，再出此招若失准，易遭反制。";

@@ -106,7 +106,9 @@ export function goldenExchange(s: State, move: Move, art?: CombatArt) {
         battle: s.goldenCore.duel,
         effect: s.goldenCore.duel.effect,
         arrayCore: true,
-        adjustments:moonArt(s,move,s.goldenCore.duel),
+        adjustments:[...moonArt(s,move,s.goldenCore.duel),
+          ...(move==="discern" && s.goldenCore.duel.effect==="guard" && s.goldenCore.duel.turn%3===1
+            ? [{phase:"exchange" as const,damage:0,incoming:-5,note:"稳住身形，循蹄印避开伏根，承伤 −5。"}]:[])],
         power: foundationPower(s),
       })
     : null;
@@ -190,7 +192,7 @@ export function goldenQuote(s: State, a: GoldenAction) {
     if (g.expedition === "idle") error ||= "当前未在药圃";
   } else if (a.kind === "take") {
     months = 1;
-    if (g.expedition !== "won") error ||= "先破开守药石偶的禁制";
+    if (g.expedition !== "won") error ||= "先破开护圃木鹿的禁制";
   } else if (a.kind === "brew") {
     ({ months, stones, benefit } = breakthroughBrew(s, 1, a.method));
     herbs = a.method === "self" ? 8 : 2;
@@ -269,7 +271,7 @@ export function gardenDefeatRecovery(s: State) {
   const quote = goldenQuote(s, {kind: "prepare"});
   const condition = s.injury > 2 ? "先到凝丹静室静养，伤势降至2或以下即可再战。" :
     s.injury ? "可以先到凝丹静室静养，也可带伤再赴药圃。" : "伤势已平，可以重新上路。";
-  return `守药石偶仍守着药床，上次未取到芝心，原有修行保留。当前伤势${s.injury}。上次行装已耗，再备行装需${quote.months}月、灵石${quote.stones}、灵草${quote.herbs}。${condition}`;
+  return `护圃木鹿仍守着药床，上次未取到芝心，原有修行保留。当前伤势${s.injury}。上次行装已耗，再备行装需${quote.months}月、灵石${quote.stones}、灵草${quote.herbs}。${condition}`;
 }
 export function goldenGoal(s: State) {
   const g = s.goldenCore;
@@ -278,11 +280,11 @@ export function goldenGoal(s: State) {
       ? "身后是翻涌的云壁，脚下石台见了日光。顺着岬角间的帆影，可前往外海古渡。"
       : s.goldenStory.direction === "none" ? "山门两边云涌如潮。临行前，先去行前居问明外海的去向。" : "问来的海路到了山门便断了。风从石门间压过来，试试你的丹元能否护住周身。";
   if (g.duel)
-    return "凝露药圃交锋中：看清石偶阵眼，也可撤回，保留此前修行成果。";
+    return "凝露药圃交锋中：看清木鹿阵眼，也可撤回，保留此前修行成果。";
   if (g.expedition === "prepared")
     return "行装已备：在行前居查看药圃路线与柳知微来信，决定结伴分药或独行，再动身。";
   if (g.expedition === "path")
-    return "已抵凝露药圃：前往药床应对守药石偶，也可沿原路撤回。";
+    return "已抵凝露药圃：前往药床应对护圃木鹿，也可沿原路撤回。";
   if (g.expedition === "won")
     return "守药禁制已破：采下凝露芝心，归山筹备炼丹。";
   const recovery = gardenDefeatRecovery(s);
@@ -345,14 +347,14 @@ export function runGolden(
     g.expedition = "path";
     record(
       a.route === "share"
-        ? "你与柳知微约好各取一份主药。她牵制外阵，你应对石偶；额外药材留给她。"
+        ? "你与柳知微约好各取一份主药。她牵制外阵，你应对木鹿；额外药材留给她。"
         : "你另寻一处药床，自行面对完整禁制。柳知微记下边界，双方不争同一株灵药。首通可额外取得灵石 240、清心丹 1。",
     );
   }
   if (a.kind === "fight") {
     const f = goldenFoe(s);
     g.duel = { ...startRealmBattle(s, foundationPower(s).hp, f.hp, 1), effect: "" };
-    record("守药石偶抬起双臂。最多十六合；败退伤势 +1，主动撤回不加伤。");
+    record("护圃木鹿踏碎露珠，角上玉兰齐放。最多十六合，败退伤势 +1，主动撤回不加伤。");
   }
   if (a.kind === "move") {
     const d = g.duel!;
@@ -369,7 +371,7 @@ export function runGolden(
     if (turn.outcome === "win") {
       g.duel = null;
       g.expedition = "won";
-      record("石偶停止追击，药床显露。凝露芝心就在眼前，取药归山后可炼丹。");
+      record("木鹿停止追击，药床显露。凝露芝心就在眼前，取药归山后可炼丹。");
     } else if (turn.outcome === "loss") {
       g.duel = null;
       g.expedition = "idle";

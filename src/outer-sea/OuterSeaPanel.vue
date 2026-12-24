@@ -205,7 +205,7 @@ const options = computed(() => {
     homeward();
   }
   if (t.location === "ruins") {
-    add(t.cleared ? "应对内府守枢石卫 · 金丹前期" : "应对镇潮石卫 · 金丹前期", {
+    add(t.cleared ? "应对内府守枢鳞蛟 · 金丹前期" : "应对镇潮铜蟹 · 金丹前期", {
       kind: "fight",
     });
     add("沿石道退回古渡", { kind: "return" });
@@ -592,6 +592,7 @@ watch(sceneHotspots, (objects) => {
         :auto-battle="autoBattle"
         v-if="combat && o.duel"
         :turn="combat.turn"
+        :battle="o.duel ?? undefined"
         :player="combat.player"
         :player-max="combat.playerMax"
         :enemy="combat.enemy"
@@ -653,7 +654,7 @@ watch(sceneHotspots, (objects) => {
       <p>{{ innerVaultReentry(game) }}</p>
       <button v-if="canReview" type="button" @click="selectObject('chamber')">去临海静修处重练一合</button>
     </template>
-    <p v-if="selected === 'path' && o.location === 'ruins' && !o.cleared">石阶尽头就是外府门。镇潮石卫垂臂挡在门前，每回收势，阵眼才从石缝间透出光来。</p>
+    <p v-if="selected === 'path' && o.location === 'ruins' && !o.cleared">石阶尽头就是外府门。镇潮铜蟹横螯拦路。每逢双螯错开，甲下才透出金光。</p>
     <SluiceReading v-if="selected === 'sluice' && sluice" :reading="sluice" :busy="busy"
       :error="seaQuote(game, { kind: 'fight' }).error" @enter="send({ kind: 'fight', sluice: $event })" />
     <template v-if="selected === 'path' && o.location === 'ruins' && o.cleared === 1 && !o.duel">

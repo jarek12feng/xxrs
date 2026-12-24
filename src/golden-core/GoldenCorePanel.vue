@@ -83,17 +83,17 @@ const options = computed(() => {
     add("撤回归山 · 不新增伤势", { kind: "withdraw" });
   } else if (t.expedition !== "idle") {
     if (t.expedition === "prepared") {
-      add("与柳知微合力 · 各取一份主药，石偶较易应对", {
+      add("与柳知微合力 · 各取一份主药，木鹿较易应对", {
         kind: "route",
         route: "share",
       });
-      add("另寻药床独行 · 石偶更强，首通另得灵石 240、清心丹 1", {
+      add("另寻药床独行 · 木鹿更强，首通另得灵石 240、清心丹 1", {
         kind: "route",
         route: "alone",
       });
     }
     if (t.expedition === "path")
-      add("应对守药石偶 · 看清来势再动手", { kind: "fight" });
+      add("应对护圃木鹿 · 看清来势再动手", { kind: "fight" });
     if (t.expedition === "won") add("采下凝露芝心，归山炼丹", { kind: "take" });
     add(t.expedition === "prepared" ? "取消取药行程 · 行装不退还" : "沿原路撤回 · 行装不退还", { kind: "withdraw" });
   } else {
@@ -212,7 +212,7 @@ const hotspots = computed(() => {
         gameScene.value === "garden"
             ? g.value.expedition === "won"
               ? "凝露芝心"
-              : "守药石偶"
+              : "护圃木鹿"
             : g.value.expedition === "prepared" ? "药圃路线与柳知微来信" : "凝露药圃山路",
       x: g.value.expedition === "won" ? 60 : 54,
       y: g.value.expedition === "won" ? 71 : 43,
@@ -284,7 +284,7 @@ const training=useTraining();
     :active="selected"
     :battle="!!g.duel || resolvingGarden"
     :battle-inspector="!resolvingGarden && !autoOpen"
-    activity-title="守药石偶"
+    activity-title="护圃木鹿"
     @select="
       $event === 'golden-story' ? (storyOpen = true) : (selected = $event)
     "
@@ -309,7 +309,7 @@ const training=useTraining();
       <AutoDuel v-if="autoOpen && g.duel && autoBattle" v-bind="autoBattle" :units="g.duel"
         :turn="g.duel.turn" :player="g.duel.hp" :enemy="g.duel.enemy"
         :player-max="g.duel.maxHp ?? foundationPower(game).hp" :enemy-max="g.duel.maxEnemy ?? goldenFoe(game).hp"
-        enemy-name="守药石偶" :tell="goldenGardenCue(game).tell" objective="十六合内破阵，败退伤势 +1。取药须亲自决定。"
+        enemy-name="护圃木鹿" :tell="goldenGardenCue(game).tell" objective="十六合内破阵，败退伤势 +1。取药须亲自决定。"
         :options="gardenMoves" :busy="busy || resolvingGarden" @manual="autoOpen = false" @move="autoMove" />
       <CloudCrossing v-if="game.realm === 2" :game="game" :parted="cloudsParted" />
     </template>
@@ -336,7 +336,7 @@ const training=useTraining();
     </template>
     <p v-if="g.duel" role="status">
       第 {{ g.duel.turn + 1 }} 合 / 最多 16 合 · 你的气势 {{ g.duel.hp }} ·
-      石偶气势 {{ g.duel.enemy }} · 灵草 {{ game.herbs }} · 败退伤势 +1 · 出招不耗年月<br />{{ goldenGardenCue(game).tell }}
+      木鹿气势 {{ g.duel.enemy }} · 灵草 {{ game.herbs }} · 败退伤势 +1 · 出招不耗年月<br />{{ goldenGardenCue(game).tell }}
       <template v-if="g.duel.effect === 'strike' && game.journey.main === 'spring'">石缝里露出一丛活根。</template>
     </p>
     <p v-if="gardenReport?.lead" class="garden-contact" role="status">{{ gardenReport.lead }}</p>
@@ -347,8 +347,8 @@ const training=useTraining();
         g.expedition === "won"
           ? "守药禁制已破。取药归山后即可开炉炼丹。"
           : g.expedition === "prepared"
-            ? "行装已备。取药须过守药石偶，可沿原路撤回。"
-            : "已抵凝露药圃。可迎战守药石偶，也可沿原路撤回。"
+            ? "行装已备。取药须过护圃木鹿，可沿原路撤回。"
+            : "已抵凝露药圃。可迎战护圃木鹿，也可沿原路撤回。"
       }}
     </p>
     <CondensationPreparation v-if="game.realm === 1 && g.expedition === 'idle' && selected === 'chamber' && !g.temper && !confirmingTemper" place="chamber" :core="g" />

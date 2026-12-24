@@ -11,12 +11,12 @@ export function sluiceWording(s: State, text: string) {
 const readings = {
   listen: {
     label: "石槽里的回声",
-    clue: "你像当年在蒲团边听檐水那样，慢慢放长呼吸。浪拍石阶，石臂纹丝不动。等槽底那一声闷响传来，石卫才屈肘。每一回都如此。",
+    clue: "你像当年在蒲团边听檐水那样，慢慢放长呼吸。浪拍石阶，铜螯纹丝不动。等槽底那一声闷响传来，铜蟹才屈螯。每一回都如此。",
     choices: [
       { id: "wave", label: "浪拍石阶时沉气", effect: "",
-        result: "你一口气已吐尽，石臂才抬起来。只得重新起势。" },
+        result: "你一口气已吐尽，铜螯才抬起来。只得重新起势。" },
       { id: "echo", label: "槽底响时沉气", effect: "guard",
-        result: "石臂才抬，你的气息已沉到脚底。掌中蓄足了守势。" },
+        result: "铜螯才抬，你的气息已沉到脚底。掌中蓄足了守势。" },
     ],
   },
   gather: {
@@ -26,14 +26,14 @@ const readings = {
       { id: "root", label: "沿根须探入门下", effect: "discern",
         result: "你循着根下的水脉，摸到了阵眼的背面。阵路已明，首合攻守皆有余地。" },
       { id: "leaf", label: "沿叶尖探向海口", effect: "",
-        result: "叶尖下只有退潮的浅水。门里石臂抬起，你收手迎战。" },
+        result: "叶尖下只有退潮的浅水。门里铜螯抬起，你收手迎战。" },
     ],
   },
 } as const;
 
 const split = {
   id: "split", label: "分雨 · 以丹气分潮", effect: "guard",
-  result: "你照着当年分开蟒尾水墙的手势一拂，两股潮水在石门前分开。石臂还未抬起，守势已足。",
+  result: "你照着当年分开蟒尾水墙的手势一拂，两股潮水在石门前分开。铜螯还未抬起，守势已足。",
 } as const;
 
 export type SluiceChoice = "split" | (typeof readings)[keyof typeof readings]["choices"][number]["id"];

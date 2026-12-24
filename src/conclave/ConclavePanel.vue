@@ -486,6 +486,7 @@ watch(stageKey, () => {
         :auto-battle="autoBattle"
         v-if="combat && c.duel"
         :turn="combat.turn"
+        :battle="c.duel ?? undefined"
         :player="combat.player"
         :player-max="combat.playerMax"
         :enemy="combat.enemy"

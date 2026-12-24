@@ -64,7 +64,7 @@ export function seaRound(s: State, move: Move, art?: CombatArt) {
 export const seaFoe = (depth: number) =>
   depth === 1
     ? {
-        name: "镇潮石卫",
+        name: "镇潮铜蟹",
         realm: 2 as const,
         stage: 0,
         hp: 185,
@@ -72,7 +72,7 @@ export const seaFoe = (depth: number) =>
         pattern: ["discern", "guard", "strike"] as const,
       }
     : {
-        name: "内府守枢石卫",
+        name: "内府守枢鳞蛟",
         realm: 2 as const,
         stage: 0,
         hp: 285,
@@ -129,7 +129,7 @@ export function seaQuote(s: State, a: SeaAction) {
         (a.kind === "withdraw" ||
         (a.kind === "move" && ["guard", "strike", "discern"].includes(a.move))
           ? a.kind === "move" ? seaArtError(s, a.move, a.art) : ""
-          : "先结束石卫交锋或撤出遗迹"),
+          : "先结束傀儡交锋或撤出遗迹"),
     };
   if (a.kind === "auctionNews") {
     if (o.location !== "ferry") error ||= "先抵达外海古渡，再到商盟泊船问路";
@@ -272,12 +272,12 @@ export function seaGoal(s: State) {
   const o = s.outerSea;
   if (s.realm === 3 && s.nascentSoul.ability === "done") return o.location === "home" ? "可沿熟悉的海路返回古渡，或在内陆旧游中回访山川。" : "定界已成，可循归山海路探望故人，旧有成果仍在。";
   if (s.conclave.location !== "away") return conclaveGoal(s);
-  if (o.duel) return "看清石卫来势再出手；也可撤回古渡，已通之处仍在。";
+  if (o.duel) return "看清傀儡来势再出手；也可撤回古渡，已通之处仍在。";
   if (o.location === "guild") return o.guildChart
     ? "潮图已记下。可在拍卖厅查会期，或从泊岸接着出海。"
     : "拍卖厅可问会期。潮图桌有退潮遗迹的水尺旧记，平日也能查阅。";
   if (o.location === "ruins")
-    return "应对眼前石卫，取得封存机缘；退路仍然畅通。";
+    return "应对眼前傀儡，取得封存机缘；退路仍然畅通。";
   return !s.goldenCore.farShore
     ? "先以丹元护体越过云壁，再循海路远行。"
     : !o.met
@@ -394,7 +394,7 @@ export function runSea(
     o.prepared = true;
     record(route
       ? route.result + (route.press === "span" ? "你将镇潮余力封进避潮符。" : "你从潮头凝出一滴护脉灵液。") + "避潮行装已备。悟得"+tideForms[route.press]+"。"
-      : "避潮符与护脉药已备。未打通石卫前撤回，行装保留；胜后此份行装用尽，下次探索需重新筹备。");
+      : "避潮符与护脉药已备。未破开傀儡前撤回，行装保留；胜后此份行装用尽，下次探索需重新筹备。");
   }
   if (a.kind === "enter" || a.kind === "enterByChart" || a.kind === "guildToRuins") {
     o.location = "ruins";
@@ -403,8 +403,8 @@ export function runSea(
         : "潮水退到石阶以下，你循石道抵达遗迹。";
     record(
       arrival + (o.cleared
-        ? "走过通开的外府，便是断桥。守枢石卫在桥后起身，半浸的石臂带起一线齐肩的白沫。"
-        : "镇潮石卫缓缓抬臂。水从门前几道石槽退去，只有靠墙那道还在往阵眼里流。"),
+        ? "走过通开的外府，便是断桥。守枢鳞蛟沿桥柱盘起，尾鳍一摆，白沫高过桥栏。"
+        : "镇潮铜蟹一螯护着金轮，一螯探入水底。水从门前几道石槽退去，只有靠墙那道还在往阵眼里流。"),
     );
   }
   if (a.kind === "fight") {
@@ -423,7 +423,7 @@ export function runSea(
     const turn = seaRound(s, a.move, a.art);
     if (!turn) return input;
     const p = turn.exchange;
-    const contact = !p.correct && p.incoming > 0 ? seaBattleCues[seaExpectedMove(d)].miss : "";
+    const contact = !p.correct && p.incoming > 0 ? seaBattleCues(d.depth)[seaExpectedMove(d)].miss : "";
     if (d.depth === 2 && turn.battle.hp > 0 && turn.outcome !== "win") {
       rememberInnerRound(o, d, {
         move: a.move,
@@ -459,7 +459,7 @@ export function runSea(
       if (o.cleared === 1) {
         if (o.pact === "private") s.stones += privateOuterVaultBonus;
         record(
-          `外府石卫归位，你带着镇潮印与《澄息篇》退回古渡。${cultivation}按约先选一件参悟，另一件须取回内府记录才能解封。` +
+          `外府铜蟹归位，你带着镇潮印与《澄息篇》退回古渡。${cultivation}按约先选一件参悟，另一件须取回内府记录才能解封。` +
             (o.pact === "private" ? `你独自勘出的支路另得灵石 ${formatStones(privateOuterVaultBonus)}。` : ""),
         );
       } else {

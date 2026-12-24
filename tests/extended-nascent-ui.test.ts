@@ -59,10 +59,10 @@ function lizhao() {
   return dispatch(s, { type: "lizhao", action: { kind: "fight" }, id: "fight" });
 }
 
-it.each(["雪廊约剑", "回星石卫", "引雷验法", "离照外层"])("%s 从手动切换到自动后只提交本章真实招式", async name => {
+it.each(["雪廊约剑", "回星云鹤", "引雷验法", "离照外层"])("%s 从手动切换到自动后只提交本章真实招式", async name => {
   let s: State;
   if (name === "雪廊约剑") s = migrateSave(snow);
-  else if (name === "回星石卫") s = star("sparStar");
+  else if (name === "回星云鹤") s = star("sparStar");
   else if (name === "引雷验法") {
     s = migrateSave(thunder);
     startThunder(s, "practice");
@@ -81,7 +81,7 @@ it.each(["雪廊约剑", "回星石卫", "引雷验法", "离照外层"])("%s �
   expect(game.value).not.toBe(s);
   expect(game.value.month).toBe(s.month);
   expect(game.value.herbs).toBe(s.herbs);
-  if (name === "雪廊约剑" || name === "回星石卫") expect(validState(game.value)).toBe(true);
+  if (name === "雪廊约剑" || name === "回星云鹤") expect(validState(game.value)).toBe(true);
 });
 
 it("回星正式择盘不代选", () => {

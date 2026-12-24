@@ -73,14 +73,14 @@ it('退潮内府逐招标出致命与十六合伤退，战中撤回保留行装�
   expect(restarted.outerSea.duel).toMatchObject({ depth: 2, turn: 0 });
 });
 
-it('石卫错招续档后先显示潮头从哪里撞来，精确数值可展开', () => {
+it('鳞蛟错招续档后先显示潮头从哪里撞来，精确数值可展开', () => {
   const s = seaFight();
   s.outerSea.duel!.turn = 0;
   s.outerSea.duel!.effect = '';
   const next = dispatch(s, { type: 'outerSea', action: { kind: 'move', move: 'strike' }, id: 'read-stone-arm' });
   expect(next.outerSea.duel?.turn).toBe(1);
   inspect(OuterSeaPanel, migrateSave(JSON.parse(JSON.stringify(next))), host => {
-    expect(host.querySelector('.sea-contact')?.textContent).toContain('压在臂前的潮头');
+    expect(host.querySelector('.sea-contact')?.textContent).toContain('压在鳍前的潮头');
     expect(host.querySelector('.combat-commands')?.textContent).not.toContain('承伤');
     const report = host.querySelector<HTMLDetailsElement>('.combat-reference details');
     expect(report?.open).toBe(false);
@@ -147,7 +147,7 @@ it('断桥外可演练首合致命征兆和撤回，却不发送命令或锁住�
     expect(rehearsal.textContent).toContain('2月重返内府');
     expect(actions).toEqual([]);
     expect(shown.value).toEqual(snapshot);
-    await clickSceneAction(host, '应对内府守枢石卫');
+    await clickSceneAction(host, '应对内府守枢鳞蛟');
     expect(actions).toEqual(['fight']);
     expect(host.querySelector('.combat-tell')?.textContent).toContain(preview.tell);
 

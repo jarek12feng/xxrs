@@ -24,7 +24,7 @@ export const masters = {
     hard: 338,
     force: 44,
     art: "还潮",
-    reward: "诸宗会与外海石卫战中，守后反击可借掌劲卸力。",
+    reward: "诸宗会与外海傀儡战中，守后反击可借掌劲卸力。",
     lesson: "先看他腕上的印，再看他的掌根。连守时，暗劲会绕到背后。",
   },
   seal: {

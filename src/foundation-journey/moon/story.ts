@@ -20,7 +20,7 @@ export const arts: Record<Prize, string> = {
   bloom: "首合辨影，次合守势，承伤最多减 90。",
   echo: "首合守势，次合辨影，伤害 +40、承伤最多减 40。",
 };
-export const use = "长风归流、凝丹药圃及金丹近海石卫可用。此处为筑基威力。";
+export const use = "长风归流、凝丹药圃及金丹近海傀儡可用。此处为筑基威力。";
 export const labels: Record<MoonMove, string> = {
   reply: "敲两下石壁，回她的信",
   mirror: "拂净铜镜",

@@ -114,7 +114,8 @@ it("旧行程改走候会云游，重探留印先救裂界，分神仍能再救�
         phase: "exchange",
         damage: 14,
       });
-      for (const [index, mark] of [1, 2, 0].entries()) {
+      for (let index = 0; index < 3; index++) {
+        const mark = tideStudy(s)!.chapter.answer;
         const cmd = {
           type: "tideStudy",
           form: "blade",

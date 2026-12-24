@@ -38,7 +38,7 @@ export function reportWorldFact(f: WorldFact): MessageDraft {
     ],
     "outer-cleared": [
       "外府归途的记载",
-      "外府石卫已过，第一次分取机缘尚未办妥。回古渡商议镇潮印与澄息篇的取舍，再考虑内府，不必急着返身入阵。",
+      "外府铜蟹已过，第一次分取机缘尚未办妥。回古渡商议镇潮印与澄息篇的取舍，再考虑内府，不必急着返身入阵。",
     ],
     "outer-reward": [
       "内府尚待再探",

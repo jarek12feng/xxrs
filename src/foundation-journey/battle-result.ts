@@ -10,7 +10,7 @@ import { resourceRouteGoal } from "./route-goal";
 export function foundationBattleNext(before: State, after: State, outcome: "win" | "loss" | "withdraw") {
   if (before.goldenCore.duel) {
     return outcome === "win"
-      ? "石偶已经停手。到药床采下凝露芝心，再归山炼丹。"
+      ? "木鹿垂首让开药垄。到药床采下凝露芝心，再归山炼丹。"
       : "查看归途回到听松行前居。可先静养或补给，再从山路整备行装，重赴药圃。";
   }
   if (before.sectContest.duel) {

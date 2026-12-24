@@ -305,6 +305,7 @@ function baseActionReceipt(
     effective.type === "advance"
       ? `${activityName(before.realm,effective.activity,queueActions[effective.activity])}完成`
       : "行动已完成";
+  if(effective.type==="followVein"&&!dead)title=returnName(effective.site)+(after.renewals?.[effective.site]?.visits===effective.visit?" · 灵脉归流":" · 途中暂歇");
   if (effective.type==="returnSite"&&!dead)title=returnName(effective.site)+(after.revisited?.[effective.site]?(effective.choice==="imprint"?" · 留印":" · 炼化余韵"):" · 途中暂歇");
   if (effective.type === "tideStudy" && !dead) {
     title = after.tideStudy?.lessons.length === effective.index+1

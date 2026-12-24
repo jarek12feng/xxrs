@@ -198,7 +198,7 @@ describe("外海开篇", () => {
     }
     expect(inner.state.outerSea.cleared).toBe(2);
   });
-  it("石卫读招、预览和实际结算一致", () => {
+  it("鳞蛟读招、预览和实际结算一致", () => {
     const outer = trip("share");
     outer.send({ type: "outerSea", action: { kind: "fight" } });
     for (const p of [outer, approachInnerVault()]) {
@@ -206,7 +206,7 @@ describe("外海开篇", () => {
       const move = inner ? "guard" : "discern";
       p.send({ type: "outerSea", action: { kind: "move", move } });
       const d = p.state.outerSea.duel!;
-      expect(seaBattleTell(d)).toContain(inner ? "反击" : "换招");
+      expect(seaBattleTell(d)).toContain(inner ? "第二重暗潮" : "换招");
       const again = seaRound(p.state, move)!;
       const reply = inner ? "strike" : "guard";
       const counter = seaRound(p.state, reply)!;
@@ -239,7 +239,7 @@ describe("外海开篇", () => {
     expect(p.state.outerSea.prepared).toBe(true);
     const cold = migrateSave(JSON.parse(JSON.stringify(p.state)));
     const review = innerVaultReview(cold)!;
-    expect(review.tell).toContain("石臂挟潮横扫");
+    expect(review.tell).toContain("蛟尾挟潮横扫");
     expect(review.actual).toMatchObject({
       round: 1, label: "反击", matched: false, incoming: original.exchange.incoming,
       remaining: original.battle.hp,

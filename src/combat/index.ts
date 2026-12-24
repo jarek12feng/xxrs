@@ -53,4 +53,4 @@ export { activeForm, learnedForm, signNames, type Sign, type Insight } from "./f
 export { rivalUnderPressure, rivalResponses } from "./rival-pressure";
 
 export {recordRhythm} from "./turning-point";
-export { coveredBeat } from "./cross-step";
+export { coveredBeat, loopBeat } from "./cross-step";

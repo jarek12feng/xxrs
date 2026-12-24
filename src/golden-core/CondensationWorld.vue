@@ -27,7 +27,7 @@ watch(() => props.game, (now, before) => {
   const {battle, outcome} = result;
   if (outcome === 'ongoing' || now.goldenCore.expedition !== (outcome === 'win' ? 'won' : 'idle')) return;
   emit('finishing', true);
-  finish.value = {id:'condensation-garden',turn:battle.turn,player:battle.hp,enemy:battle.enemy,enemyMax:d.maxEnemy,playerMax:d.maxHp,enemyName:'守药石偶',enemyImage:'/art/characters/golem.webp',effect:props.lastMove};
+  finish.value = {id:'condensation-garden',turn:battle.turn,player:battle.hp,enemy:battle.enemy,enemyMax:d.maxEnemy,playerMax:d.maxHp,enemyName:'护圃木鹿',enemyImage:'/art/puppets/orchid-stag.webp',effect:props.lastMove};
   timer = setTimeout(clearFinish, 960 / speed);
 });
 onMounted(() => { environment = observeActionEnvironment(clearFinish); });
@@ -35,7 +35,7 @@ onBeforeUnmount(() => { clearFinish(); environment?.dispose(); });
 const garden = computed(() => props.atGarden || ['path', 'won'].includes(props.game.goldenCore.expedition));
 const snapshot = computed(() => {
   const d = props.game.goldenCore.duel;
-  return d ? {id:'condensation-garden',turn:d.turn,player:d.hp,enemy:d.enemy,enemyMax:d.maxEnemy,playerMax:d.maxHp,enemyName:'守药石偶',enemyImage:'/art/characters/golem.webp',effect:d.effect} : finish.value;
+  return d ? {id:'condensation-garden',turn:d.turn,player:d.hp,enemy:d.enemy,enemyMax:d.maxEnemy,playerMax:d.maxHp,enemyName:'护圃木鹿',enemyImage:'/art/puppets/orchid-stag.webp',effect:d.effect} : finish.value;
 });
 </script>
 <template>
@@ -43,7 +43,7 @@ const snapshot = computed(() => {
     <CombatField array-target :art="lastArt" :equipment="game" :realm="game.realm" v-if="snapshot" @skip="clearFinish" :snapshot="snapshot" :hero="heroArt(game)" :hero-name="game.name" />
     <template v-else>
       <CharacterSprite class="preparation-hero" :character="heroArt(game)" :facing="atFurnace ? -1 : 1" :label="game.name" />
-      <img v-if="garden && game.goldenCore.expedition === 'path'" class="garden-guardian" src="/art/characters/golem.webp" alt="守药石偶挡在药床前" />
+      <img v-if="garden && game.goldenCore.expedition === 'path'" class="garden-guardian" src="/art/puppets/orchid-stag.webp" alt="护圃木鹿挡在药床前" />
     </template>
   </div>
 </template>
@@ -51,7 +51,7 @@ const snapshot = computed(() => {
 .condensation-world {position:absolute;inset:0 50% 0 0;pointer-events:none;}
 .preparation-hero {position:absolute;left:78%;bottom:13%;height:38%;width:28%;}
 .in-garden .preparation-hero {left:40%;}
-.garden-guardian {position:absolute;right:2%;bottom:13%;height:38%;width:28%;object-fit:contain;transform:scaleX(-1);filter:drop-shadow(0 12px 8px #0007);}
+.garden-guardian {position:absolute;right:2%;bottom:13%;height:38%;width:28%;object-fit:contain;filter:drop-shadow(0 12px 8px #0007);}
 .condensation-world :deep(.combat-field) {--combat-reach:40px;}
 .condensation-world :deep(.combat-player),.condensation-world :deep(.combat-enemy) {bottom:13%;height:38%;width:28%;}
 .condensation-world :deep(.combat-player) {left:40%;}

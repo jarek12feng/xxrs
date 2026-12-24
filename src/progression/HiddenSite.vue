@@ -70,8 +70,12 @@ function take(route: SeekCommand["route"]) {
     }}<template v-if="inline"
       >　{{ q.months
       }}{{ q.challenge ? "–" + (q.months + q.challenge.months) : "" }} 月 ·
-      {{ game.realm === 2 ? "丹元" : "修为" }}最高 +{{
-        q.gain("drink", !!q.challenge)
+      {{
+        q.gain("drink")
+          ? (game.realm === 2 ? "丹元" : "修为") +
+            "最高 +" +
+            q.gain("drink", !!q.challenge)
+          : "可取" + q.gift
       }}　›</template
     >
   </button>
@@ -181,16 +185,30 @@ function take(route: SeekCommand["route"]) {
               >
             </div>
             <button :disabled="busy || !canTake" @click="take('keep')">
-              留下{{ q.gift }} · {{ game.realm === 2 ? "丹元" : "修为" }} +{{
+              留下{{ q.gift
+              }}{{
                 q.gain("keep", deep)
+                  ? " · " +
+                    (game.realm === 2 ? "丹元" : "修为") +
+                    " +" +
+                    q.gain("keep", deep)
+                  : ""
               }}<small
                 >{{ q.benefit }} ·
                 {{ q.key === "husk" ? "神游省一月" : "探幽省时" }}</small
               >
             </button>
-            <button :disabled="busy || !canTake" @click="take('drink')">
-              当场炼化 · {{ game.realm === 2 ? "丹元" : "修为" }} +{{
+            <button
+              :disabled="busy || !canTake || !q.gain('drink')"
+              @click="take('drink')"
+            >
+              {{
                 q.gain("drink", deep)
+                  ? "当场炼化 · " +
+                    (game.realm === 2 ? "丹元" : "修为") +
+                    " +" +
+                    q.gain("drink", deep)
+                  : "无法炼化"
               }}<small>{{
                 q.gain("keep", deep) === q.gain("drink", deep)
                   ? "已及瓶颈 · 炼化无额外进益"

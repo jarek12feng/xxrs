@@ -123,7 +123,7 @@ export function combatArtHint(id: CombatArt, previous = ""): string {
     ...chainHints,
     tideCut: "水属 · 守后蓄潮侧重护身，辨后破罡侧重攻势；须先守或辨，不能连放",
     sealAnchor: "水属 · 镇住阵流，重压时最稳；对有形敌人较弱，守后须转攻或辨势再用",
-    pearlReflect: "遇虚招反照其力；遇重击只能护识，不能挡住石臂；辨后须转攻或守势再用",
+    pearlReflect: "遇虚招反照其力；遇重击只能护识，挡不住正面冲击；辨后须转攻或守势再用",
     swordRush: "连剑抢入，放弃部分护势；人族会截住连续追剑，闭合禁制不宜硬撞",
     qiWave: "守后蓄息放术；重压会扰乱施法，照夜辅修能定住落点",
     windSnare:

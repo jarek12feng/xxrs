@@ -86,7 +86,7 @@ it("筹备中断不得预扣灵草或提前放船", () => {
   expect(interrupted.outerSea.last).toContain("行程暂止");
 });
 
-it("压潮选择带进石卫战，常规筹备不附送镇脊，旧存档不得伪造",()=>{
+it("压潮选择带进傀儡战，常规筹备不附送镇脊，旧存档不得伪造",()=>{
  let s=press(start);
  expect(s.outerSea.press).toBe("span");
  expect(()=>migrateSave({...s,version:140})).toThrow();

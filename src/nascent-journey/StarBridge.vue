@@ -100,7 +100,7 @@ const report = computed(() => {
 });
 const phase = computed(() =>
   fight.value.mode === "spar"
-    ? "守桥石卫"
+    ? "守桥云鹤"
     : step.value < 3
       ? "入墟 · 东桥回流"
       : step.value < 6
@@ -172,7 +172,7 @@ const training=useTraining();
       }}
       {{ fight.carried ? " · 侧盘随身" : "" }}
     </p>
-    <p class="condition" v-else-if="!finish">石卫气势 {{ fight.shell }} / 145</p>
+    <p class="condition" v-else-if="!finish">云鹤气势 {{ fight.shell }} / 145</p>
     <img
       class="bridge-body"
       :src="characterArt(actor, pose)"
@@ -188,11 +188,8 @@ const training=useTraining();
       alt="分出的神念移向观测盘"
     />
     <div v-else class="bridge-warden" :data-exchange="displayedMove" :style="{ '--thrust-ms': exchangeMs+'ms' }">
-      <img src="/art/scene2d/platform-guardian-v1.png" alt="石卫在断桥上举槊" />
-      <svg class="bronze-lance" viewBox="0 0 140 70" aria-hidden="true">
-        <path d="M14 43 129 22" fill="none" stroke="#493c2b" stroke-width="4"/>
-        <path d="M2 46 17 37 28 39 18 43Z" fill="#ae9b67" stroke="#655a3c"/>
-      </svg>
+      <img src="/art/puppets/star-crane.webp" alt="云鹤在断桥上举槊" />
+
     </div>
     <EquipmentCast
       v-if="implement"
@@ -205,7 +202,7 @@ const training=useTraining();
     />
     <AutoDuel v-if="autoOpen && autoBattle && !finish" v-bind="autoBattle" :options="autoOptions"
       :player="fight.hp" :player-max="fight.maxHp" :turn="fight.turn" :enemy="fight.shell" :enemy-max="145"
-      enemy-name="守桥石卫" :tell="starTell(fight)" :busy="busy"
+      enemy-name="守桥云鹤" :tell="starTell(fight)" :busy="busy"
       @move="selectMove" @manual="autoOpen = false" />
     <aside v-else-if="!finish">
       <p class="tell">{{ starTell(fight, game, catchLine) }}</p>
@@ -506,8 +503,8 @@ const training=useTraining();
   height: 32%;
 }
 .bridge-warden img { width:100%; height:100%; object-fit:contain; }
-.bronze-lance { position:absolute; width:128%; left:-42%; top:40%; transform-origin:66% 45%; }
-.bridge-warden[data-exchange] .bronze-lance {animation:bridge-thrust var(--thrust-ms,560ms) ease-out both;}
+
+.bridge-warden[data-exchange] img {animation:bridge-thrust var(--thrust-ms,560ms) ease-out both;}
 .bridge-implement { --cast-left:20.5%; --cast-right:27.5%; --cast-top:37%; --cast-bottom:36%; z-index:-1; }
 @keyframes bridge-thrust {35%{transform:translateX(-12%) rotate(-6deg);} 72%{transform:rotate(3deg);}}
 .old-line { display:flex; align-items:center; gap:10px; color:#e7d8ae; font-size:14px; }
@@ -524,7 +521,7 @@ const training=useTraining();
 }
 @media (prefers-reduced-motion: reduce) {
   .bridge-implement { display:none; }
-  .bridge-warden[data-exchange] .bronze-lance { animation: none !important; }
+  .bridge-warden[data-exchange] img { animation: none !important; }
   .bridge-soul {
     transition: none;
   }

@@ -1,3 +1,4 @@
+import { cloudPath } from "./cloud-paths";
 import type { State } from "../world";
 import type { CombatAdjustment, Move } from "../combat";
 import { activityInterruption, sceneOwner } from "../scene-activity";
@@ -7,7 +8,7 @@ import { conclaveEdition } from "./calendar";
 
 type Form = "blade" | "spring" | "breath";
 type Take = "insight" | "core";
-export type TideStudy = { form: Form; lessons: Take[] };
+export type TideStudy = { form: Form; lessons: Take[]; wandering?: true };
 export type StudyCommand = {
   type: "tideStudy";
   id: string;
@@ -18,62 +19,33 @@ export type StudyCommand = {
 };
 export const studyForms = {
   blade: [
-    "以剑听潮",
-    "剑背贴上水面，逆行的潮音震得剑穗一颤。",
+    "以剑听息",
+    "你屈指敲在剑脊上，剑穗随余音逆向一荡。",
     "逆潮剑",
     "守后反击，伤害 +10",
   ],
   spring: [
     "以根探脉",
-    "藤梢在盐水里舒开，细根一寸寸缠住潮脉。",
+    "藤梢绕过手腕，细根一寸寸缠住灵脉。",
     "盘根印",
     "辨后转守，承伤 −10",
   ],
   breath: [
-    "分念入海",
-    "两缕神念穿过水幕，隔着数里礁群相互应和。",
+    "分念探虚",
+    "两缕神念一远一近，遥遥相应。",
     "回澜息",
     "攻后辨影，伤害 +5、承伤 −5",
   ],
 } as const;
-const chapters = [
-  {
-    name: "访沉剑礁",
-    art: "wayfaring/sea-panorama",
-    clue: "叶问苓将三片竹叶抛入潮中。「我师父留下的剑痕，只在退潮时向海里送水。」",
-    marks: ["回岸的竹叶", "逆浪离岸的竹叶", "打转的竹叶"],
-    answer: 1,
-    wrong: "叶片贴在湿沙上，剑痕里没有水声。",
-    end: "礁底拔起一线白浪，竟在岸上刻出半道剑痕。",
-  },
-  {
-    name: "寻海底生门",
-    art: "outer-sea/ruins",
-    clue: "旧剑痕在海床上断了。三扇门中，两处水草朝外倒伏。只有活着的阵眼还在吸水。",
-    marks: ["枯草伏向外海", "碎藻漂回岸边", "细叶探入门内"],
-    answer: 2,
-    wrong: "水将神念送回原处。再看叶尖朝向。",
-    end: "长草尽头，一颗石心隔了七息才跳一下。",
-  },
-  {
-    name: "赴云台试法",
-    art: "golden-core/cloud-survey-ledge-v1",
-    clue: "顾沧遥在云上覆掌。「海底石心跳得慢。哪一重浪是它送来的？」",
-    marks: ["七息一浪", "三息两浪", "连绵白沫"],
-    answer: 0,
-    wrong: "浪影一触便碎，掌下的潮声还在。",
-    end: "掌印落空。顾沧遥收起衣袖。「这一合，留到会谷再分高下。」",
-  },
-] as const;
 export function tideStudy(s: State) {
   const form = s.journey.main;
   const index = s.tideStudy?.lessons.length ?? 0;
-  const chapter = chapters[index];
+
   if (
     s.version < 147 ||
     s.realm !== 2 ||
     s.conclave.stage !== 1 ||
-    !chapter ||
+    index >= 3 ||
     !form ||
     !Object.hasOwn(studyForms, form) ||
     s.conclave.location !== "away" ||
@@ -92,13 +64,20 @@ export function tideStudy(s: State) {
     Math.max(12, Math.floor(remaining / (3 - index))),
   );
   if (s.limit - s.age <= months) return;
+  const legacy = s.version < 148 || !!(s.tideStudy && !s.tideStudy.wandering);
+  const chapter = cloudPath(
+    s.birthSeed ?? 1,
+    s.tideStudy?.lessons ?? [],
+    legacy,
+  )!;
   const style = studyForms[form as Form];
   const known = s.tideStudy?.lessons.includes("insight") ?? false;
   const rank = s.tideStudy?.lessons.filter((k) => k === "insight").length ?? 0;
   const gain = (take: Take) =>
     Math.min(
       practiceRoom(s),
-      Math.ceil(months * (take === "core" ? 0.65 : 0.15)),
+      Math.ceil(months * (take === "core" ? 0.65 : 0.15)) +
+        (chapter.favored === take ? Math.ceil(months / 10) : 0),
     );
   return {
     chapter,
@@ -145,6 +124,7 @@ export function runStudy(
     absorb(n, gain);
     n.tideStudy = {
       form: q.known ? s.tideStudy!.form : q.form,
+      ...(q.chapter.favored ? { wandering: true as const } : {}),
       lessons: [...(s.tideStudy?.lessons ?? []), c.take],
     };
     log(
@@ -195,6 +175,8 @@ export function validStudy(s: State, version: number) {
   return (
     version >= 147 &&
     !!t &&
+    (!Object.hasOwn(t, "wandering") ||
+      (version >= 148 && t.wandering === true)) &&
     s.realm >= 2 &&
     s.conclave?.stage >= 1 &&
     s.outerSea?.notice != null &&

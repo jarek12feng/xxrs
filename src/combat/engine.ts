@@ -206,7 +206,7 @@ export function previewAction({
     ((counterplay?.realm ?? 3) < 2 || d.enemy * 4 <= e.hp);
   let counter: string | undefined;
   const cross = counterplay?.canIntercept && !counterplay.message && !activeArt && !interrupted
-    ? crossStep(d.rhythm,move,profile.mainActive?profile.main:null,counterplay.foe,correct,damage,Math.max(0,incoming),d.hp,power.hp,counterplay.realm===0) : undefined;
+    ? crossStep(d.rhythm,move,profile.mainActive?profile.main:null,counterplay.foe,correct,damage,Math.max(0,incoming),d.hp,power.hp,counterplay.realm===0,e.attack) : undefined;
   if (cross) {
     damage=cross.damage;
     incoming=cross.incoming;

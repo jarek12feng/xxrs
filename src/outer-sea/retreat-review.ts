@@ -30,7 +30,7 @@ export function innerVaultReview(s: State) {
   });
   const openingNote = review.kind === "opening" && review.rounds > 0
     ? `上次交锋的旧记止于第 ${review.rounds} 合，可用眼下行装试试入内府时的第一招。`
-    : "你在石卫落招前撤回。可用眼下行装试试入内府时的第一招。";
+    : "你在鳞蛟落招前撤回。可用眼下行装试试入内府时的第一招。";
   return {
     actual: actual ? {
       round: actual.frame.turn + 1,

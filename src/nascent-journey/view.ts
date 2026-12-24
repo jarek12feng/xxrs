@@ -33,7 +33,7 @@ const titles: Record<JourneyPlace, string> = {
 const details: Partial<Record<NascentJourneyMove, [string, string]>> = {
   ...voyageCopy,
   enterStar:["循返识绳下墟","三重星潮中仍有古人的观测盘。带着炉纹完成回收，也能将熔纹带回本体。留标换眼，自己决定是否探侧天；返标熄灭或气势耗尽会伤退。"],
-  sparStar:["叩醒守桥石卫","本体可与石卫试招，一合可辅以一条神念副令；可在桥栏叫停。"],
+  sparStar:["叩醒守桥云鹤","本体可与云鹤试招，一合可辅以一条神念副令；可在桥栏叫停。"],
   drainSteps:["定住水阶，倾瓶倒引积水","倒灌的排水筒在阶下翻滚。借流转纹吸水，渡工能沿干阶把筒带回来。"],
   freeTowline:["定住断桩，出剑解索","木楔咬住了救生索。定住人和断桩，剑锋可以贴着索身只削木楔。"],
   divideSpring:["倾瓶分泉","顺着瓶上的流转纹分水护根，还能安抚受惊的守兽。"],

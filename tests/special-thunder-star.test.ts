@@ -29,7 +29,7 @@ it.each([
   ["spring", "vial", ["discern"], "vialStream", "枯荣", 1],
   ["breath", "sword", ["guard"], "qiWave", "分雨斩", 0],
   ["breath", "vial", ["discern", "guard"], "qiWave", "纳川", 0],
-] as const)("%s 配 %s 在试雷、天劫、石卫切磋按真实前招触发联动", (main, tool, setup, art, name, cost) => {
+] as const)("%s 配 %s 在试雷、天劫、云鹤切磋按真实前招触发联动", (main, tool, setup, art, name, cost) => {
   const move = combatArts[art].move;
   for (const mode of ["practice", "tribulation", "spar"]) {
     let s = prepare(migrateSave(mode === "spar" ? forge : thunder), main, tool);

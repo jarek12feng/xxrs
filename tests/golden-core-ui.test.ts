@@ -133,7 +133,7 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
     expect(host.textContent).toContain("已抵凝露药圃");
     expect(host.querySelector('.preparation-hero')).not.toBeNull();
     expect(host.querySelector('.garden-guardian')).not.toBeNull();
-    await click("应对守药石偶");
+    await click("应对护圃木鹿");
     expect(host.querySelector('.combat-player')).not.toBeNull();
     expect(host.querySelector('.combat-enemy')).not.toBeNull();
     while (state.value.goldenCore.duel) {
@@ -141,7 +141,7 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
         ["守势", "辨影", "反击"][state.value.goldenCore.duel.turn % 3]!,
       );
     }
-    expect(host.querySelector(".combat-enemy img")?.getAttribute("alt")).toBe("守药石偶");
+    expect(host.querySelector(".combat-enemy img")?.getAttribute("alt")).toBe("护圃木鹿");
     expect(host.querySelector("[data-hotspot=path]")).toBeNull();
     host.querySelector<HTMLButtonElement>(".combat-skip button")!.click();
     await nextTick();

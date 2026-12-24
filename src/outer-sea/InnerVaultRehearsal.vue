@@ -39,9 +39,9 @@ async function tryChoice(next: "guard" | "strike" | "withdraw") {
       </div>
       <div ref="feedback" aria-live="polite">
         <p v-if="choice === 'withdraw'">
-          你趁石臂还未落下沿石道撤回。战中撤回{{ rehearsal.retreatMonths ? `耗时 ${rehearsal.retreatMonths} 月` : "不耗年月" }}、不加伤，外府通路和剩余物资保留。已用路程和物资照算。{{ rehearsal.reentry }}
+          你趁蛟尾还未落下沿石道撤回。战中撤回{{ rehearsal.retreatMonths ? `耗时 ${rehearsal.retreatMonths} 月` : "不耗年月" }}、不加伤，外府通路和剩余物资保留。已用路程和物资照算。{{ rehearsal.reentry }}
         </p>
-        <p v-else-if="chosenMove?.risk">{{ chosenMove.risk }}。这一招一旦出手，便来不及撤。可重选，试着在石臂落下来前退回。</p>
+        <p v-else-if="chosenMove?.risk">{{ chosenMove.risk }}。这一招一旦出手，便来不及撤。可重选，试着在蛟尾落下来前退回。</p>
         <p v-else-if="chosenMove">
           这招过后还剩 {{ chosenMove.remaining }} 气势。留得住气势，下一合还能依来势决定出招或撤回。
         </p>

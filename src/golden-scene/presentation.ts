@@ -5,6 +5,7 @@ import { foundationPower } from "../foundation-journey/combat";
 import { conclaveFoe, conclaveResponse } from "../conclave/rules";
 import { seaFoe } from "../outer-sea/rules";
 export type GoldenDomain = "sea" | "conclave";
+function seaImage(depth:number){return depth===1 ? "/art/puppets/tide-crab.webp":"/art/puppets/pearl-dragon.webp"}
 export const rivalImages = [
   "/art/conclave/gu-cangyao-v1.webp",
   "/art/conclave/ji-wenshuang-v1.webp",
@@ -34,7 +35,7 @@ export function goldenCombat(s: State, domain: GoldenDomain) {
       ? rivalImages[s.conclave.duel!.index]
       : array
         ? undefined
-        : "/art/characters/golem.webp",
+        : domain==="sea" ? seaImage(s.outerSea.duel!.depth) : "/art/characters/golem.webp",
     effect: d.effect,
     ...(d.turn ? {technique: earnedName(domain==="sea" ? s.outerSea.last : s.conclave.last)} : {}),
     enemyMax: battleLimits(d, foundationPower(s).hp, foe.hp).enemy,
@@ -115,8 +116,8 @@ export function goldenCue(
   if (before.place !== after.place) {
     if (after.place === "ruins")
       return after.depth
-        ? "循旧路入内府，石卫仍守着阵眼"
-        : "踏入退潮外府，先看清石卫来势";
+        ? "循旧路入内府，鳞蛟仍盘在断桥后"
+        : "踏入退潮外府，先看清铜蟹来势";
     if (after.place === "vault")
       return after.depth
         ? "重返归潮深处，定神珠护住识海"
@@ -192,12 +193,12 @@ export function goldenGuardian(s: State, domain: GoldenDomain) {
     s.outerSea.location === "ruins" &&
     s.outerSea.cleared < 2
   )
-    return { name: seaFoe(s.outerSea.cleared + 1).name, array: false };
+    return { name: seaFoe(s.outerSea.cleared + 1).name, array: false, image:seaImage(s.outerSea.cleared+1) };
   if (
     domain === "conclave" &&
     s.conclave.location === "vault" &&
     s.conclave.depth < 2
   )
-    return { name: conclaveFoe(s).name, array: s.conclave.depth === 1 };
+    return { name: conclaveFoe(s).name, array: s.conclave.depth === 1, image:s.conclave.depth===1?undefined:"/art/characters/golem.webp" };
   return null;
 }
