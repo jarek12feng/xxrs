@@ -81,6 +81,12 @@ export function companionMilestone(s: State) {
   if (elapsed >= 120) return { id: 1, month: met + 120, goldenAt: null };
   return { id: 0, month: met, goldenAt: null };
 }
+// This is the current letter only. A historical breakthrough cannot promise a meeting.
+export function pendingSuNews(s: State) {
+  return s.social.gender === "male" && (s.realm === 2 || (s.realm === 3 && s.nascentSoul.emerged)) &&
+    !s.goldenStory.companionLetters.includes(4) && companionMilestone(s)?.id === 4;
+}
+
 export function companionNews(s: State) {
   const milestone = companionMilestone(s);
   const time = companionChronology(s);

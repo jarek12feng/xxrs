@@ -1,6 +1,6 @@
 import { moves, type Move } from "../combat";
 import type { State } from "../world";
-import { choices, replay, stroke, type Stroke } from "./encounter";
+import { basicName, choices, replay, stroke, type Stroke } from "./encounter";
 import { strokeImpact } from "./gear-report";
 import { canOpen, escortOption, ordinary } from "./tactics";
 
@@ -14,7 +14,7 @@ export function lastExchange(s: State) {
   if (!prior) return;
   const before = { ...s, herbs: prior.herbs };
   const options: { id: Stroke; name: string }[] = (Object.keys(moves) as Move[])
-    .map(id => ({ id, name: moves[id] }));
+    .map(id => ({ id, name: basicName(before, prior, id) }));
   options.push(...choices(before, prior).filter(art => !art.error));
   if (canOpen(a.realm, prior)) {
     for (const id of Object.keys(ordinary) as (keyof typeof ordinary)[])

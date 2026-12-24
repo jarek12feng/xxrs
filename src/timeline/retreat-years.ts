@@ -1,6 +1,6 @@
 import { wenStory } from "../sect-return/mentor";
 import { pupilAt } from "../nascent-journey/pupils";
-import { chairYear, lives, luPresent } from "./cultivators";
+import { chairYear, lives, luPresent, luLife } from "./cultivators";
 import { watchDeadline } from "../nascent-journey/gate-witness";
 import type { State } from "../world";
 import { homeYears } from "../proof-chronicle/home-years";
@@ -26,9 +26,14 @@ export function retreatNews(s: State, months: number) {
   const notes: { text: string; person?: string }[] = [];
   const add = (text: string, person?: string) => notes.push({ text, person });
   const pupil = pupilAt(s);
-  const earlier = pupil && pupilAt(s, start);
-  if (pupil && earlier && earlier.stage !== pupil.stage)
-    add(pupil.place + " · " + pupil.text, pupil.name);
+  const taught = s.nascentJourney.oldSites?.lessons?.taughtAt;
+  if (pupil && taught !== undefined && taught <= start) {
+    // Keep earlier hands visible even if a single retreat spans three generations.
+    for (const years of [80, 20, 1]) {
+      const at = taught + years * 12;
+      if (crossed(at)) add(pupil.place + " · " + pupilAt(s, at)!.text, pupil.name);
+    }
+  }
   if (
     s.proofChronicle?.entries.some(
       (e) => e.fact === "pouch" && e.month <= start,
@@ -55,6 +60,19 @@ export function retreatNews(s: State, months: number) {
           crossed(year * 12)
         )
           add(name + " · " + record, name);
+    }
+  }
+  const initiation = s.qiJourney.narrative.initiation;
+  const familiar = [
+    ["郁青", lives.yu, s.adventure.road.met],
+    ["季衡", lives.ji, initiation.practice !== "none" || initiation.kit !== "none"],
+    ["陆迟", luLife(s), s.story.stage !== "unmet" && s.story.luchi !== "distant"],
+  ] as const;
+  for (const [name, life, known] of familiar) {
+    if (!known) continue;
+    for (const [year, , event] of life.steps) {
+      if (year > 0 && crossed(year * 12))
+        add("离乡" + year + "年 · " + (event.startsWith(name) ? event : name + "　" + event), name);
     }
   }
   const bed = shrineBed(s);

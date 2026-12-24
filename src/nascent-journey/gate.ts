@@ -1,4 +1,4 @@
-import { cartMark } from "./cart-legacy";
+import { cartMark, escort, returns } from "./cart-legacy";
 import type { State } from "../world";
 import { confirmUnityPreparation } from "./growth";
 import { canReachGate, surveyComplete } from "./gate-state";
@@ -54,10 +54,17 @@ const copies:Record<GateMove,[string,string]> = {
 
 export function gateActionCopy(s: State, kind:GateMove):[string,string] {
   const j = s.nascentJourney;
-  if (kind === "saveDial" || kind === "saveHull")
-    return [cartMark(s)!.sign + " · " + copies[kind][0],
-      kind === "saveDial" ? "你托人，他拆盘。艇碎。" + (j.gate.response==="boat" && !j.gate.backup ? "铜盘可补折针。" : "") + "劫云起手后接辨影。"
-      : "你分水，他卸盘。盘沉。" + (j.gate.response==="bank" && !j.gate.backup ? "轻舟能追浮标。" : "") + "劫云起手后接守势。"];
+  if (kind === "saveDial" || kind === "saveHull") {
+    const mark = cartMark(s)!;
+    const dial = kind === "saveDial";
+    const finish = dial ? returns.discern : returns.guard;
+    const rescue = dial
+      ? "你托人，他拆盘。艇碎。" + (j.gate.response === "boat" && !j.gate.backup ? "铜盘可补折针。" : "")
+      : "你分水，他卸盘。盘沉。" + (j.gate.response === "bank" && !j.gate.backup ? "轻舟能追浮标。" : "");
+    const prior = j.people?.memories?.includes("ruler") ? "改接" : "可接";
+    return [mark.sign + " · " + copies[kind][0],
+      rescue + "劫云「" + escort[mark.opening].name + "」下合" + prior + "「" + finish.name + "」，" + finish.hint + "。"];
+  }
   const field = gateScene(j);
   if (kind === "soundSideVein") return ["测"+field.veinName, copies[kind][1]];
   return copies[kind];

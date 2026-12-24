@@ -1,3 +1,4 @@
+import { names } from "./story";
 import type { State } from "../../world";
 import type { Move } from "../../combat";
 import { bankFor, grateful, late } from "./record";
@@ -69,5 +70,5 @@ export function moonArt(
         : prize === "echo" && d.effect === "guard" && move === "discern"
           ? { damage: 4, incoming: -4, note: "对影式分流，伤害 +4、承伤 −4。" }
           : undefined;
-  return bonus ? [{ phase: "exchange" as const, ...bonus }] : [];
+  return bonus ? [{ phase: "exchange" as const, sourceArt: names[prize], ...bonus }] : [];
 }

@@ -12,7 +12,7 @@ const age = (m: number) => retreatSpan(m).replace("年", "岁");
 </script>
 <template>
   <section v-if="game.status === 'alive' && !game.pending && !game.social.scene &&
-      (news.length || (!inline && months >= 120))" class="years-apart" :class="{ paper: !inline }" aria-label="岁月与故人">
+      (news.length || months >= 120)" class="years-apart" :class="{ paper: !inline }" aria-label="岁月与故人">
     <strong v-if="!inline">相隔{{ retreatSpan(months) }} · {{ age(game.age - months) }} → {{ age(game.age) }}</strong>
     <p v-if="news.length">{{ news[0]!.text }}</p>
     <details v-if="news.length > 1">

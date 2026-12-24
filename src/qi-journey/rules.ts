@@ -1,3 +1,4 @@
+import { orbitAmbush, openingGuard } from "./orbit-path";
 import { settleFieldPrize } from "../field-signs/field-prize";
 import { isQiChoice, offerAt, commitChoice, interruption, secureFind } from "../turning-point/encounter";
 import { isSealUse, sealError, sealPrice, openSeal } from "../turning-point/borrow";
@@ -267,6 +268,8 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
     adjustments.push({ phase: "power", damage: 5, armor: 3, note: "山祠伏肩劲借扑势反震，伤害 +5，承伤 −3。" });
   }
   const beat = qiBeat(s, e.identity, e.pattern);
+  const setup = q.trial && !q.duel.turn && orbitAmbush(s, q.trial);
+  if (setup) adjustments.push({ phase: "power", armor: openingGuard, note: setup.name + " · 首合护甲 +" + openingGuard });
   const response = beat?.adjustments?.[move];
   if (response) adjustments.push(response);
   if (move === "guard" && learnedSign(s))

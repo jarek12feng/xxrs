@@ -291,9 +291,11 @@ function inspect(id: string) {
     gap: 8px;
   }
   .gift-option p { margin: 5px 0; line-height: 1.45; }
-  .learning-scene:has(:deep(.manual-gifts)) {
-    --story-aside-width: clamp(490px, 43%, 650px);
-    --story-inspector-max-height: calc(100dvh - 156px);
+  .learning-scene :deep(.narrative-inspector:has(.manual-gifts)) {
+    width: min(660px, 50%);
+    top: clamp(14px, 5vh, 80px);
+    padding: 12px 16px;
+    max-height: calc(100% - 32px);
   }
 }
 .learning-scene button {

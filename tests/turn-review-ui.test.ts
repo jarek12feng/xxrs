@@ -12,6 +12,19 @@ import { moves, type Move } from "../src/combat";
 import { reviewStart, reviewTurn } from "../src/scene2d/combat/turn-review";
 import BattleSettlement from "../src/scene2d/combat/BattleSettlement.vue";
 
+it("旧招只记在实际触发的回合，试算不混入实战", () => {
+  const round = { damage: 8500, incoming: 1700, healing: 0, herbs: 0 };
+  const moon = reviewTurn("破绽反击", undefined, { ...round, exchange: { sourceArt: "照月锋" } });
+  const ink = reviewTurn("凝神辨影", undefined, { ...round, exchange: { imprintName: "照墨诀" } });
+  expect(moon.source).toBe("照月锋");
+  expect(ink.source).toBe("照墨诀");
+  expect(reviewTurn("守势化劲", undefined, round).source).toBeUndefined();
+  const trial = reviewTurn("追风连剑", "swordRush", round,
+    { ...round, exchange: { sourceArt: "照月锋" } }, "破绽反击");
+  expect(trial.source).toBeUndefined();
+  expect(trial.alternative?.source).toBe("照月锋");
+});
+
 it("章节结算与战斗回执重复时只显示一次，保留不同的后续提示", () => {
   const message = "追风连剑，护泉青鳞蟒气势 −47。取得凝露草。";
   const receipt = { title: "战斗胜利", ritual: null, notes: ["青蟒退入深潭。", "本场交锋：" + message],

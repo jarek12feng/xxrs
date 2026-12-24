@@ -2,6 +2,22 @@ import { deliveredCargo } from "../expedition/cart-history";
 import type { State } from "../world";
 import type { GateSurvey } from "./gate-state";
 
+export const escort = {
+  holdCord: { move: "guard", name: "压绳定势", hint: "守起，先卸劲" },
+  splitLoad: { move: "discern", name: "分篓照影", hint: "辨起，分引两劲" },
+  turnBlade: { move: "strike", name: "截车回锋", hint: "攻起，抢先手，多承伤" },
+} as const;
+export const returns = {
+  strike: { name: "回车斩", hint: "反击增伤", damage: 19, incoming: 0 },
+  discern: { name: "铜盘辨流", hint: "辨影增伤卸力", damage: 13, incoming: -6 },
+  guard: {
+    name: "轻舟卸浪",
+    hint: "守势留劲，减轻下次失手",
+    damage: 0,
+    incoming: -5,
+  },
+} as const;
+
 // The short ferry escort has its own mark, but nobody there saw the knife at the pass.
 const marks = {
   guarded: {

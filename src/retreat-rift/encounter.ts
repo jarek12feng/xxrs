@@ -1,7 +1,8 @@
+import { thunderEcho, type Imprint } from "./thunder-echo";
 import { gateArts } from "../nascent-journey/old-gate";
 import { lessonSkill } from "../nascent-journey/pupils";
 import { isTideArt } from "../nascent-journey/tide-inheritance";
-import { ferrySkills } from "../nascent-journey/lesson-effects";
+import { ferrySkills, oldBlade, returnCut } from "../nascent-journey/lesson-effects";
 export { ferryInsight } from "../nascent-journey/lesson-effects";
 import { earnedName } from "../techniques/earned";
 import { escortOption, isEscort, canOpen, isOpening, openings, resolvePlan, type Opening, type Plan } from "./tactics";
@@ -151,12 +152,25 @@ export function approachTrace(s: State, realm: Realm, seed: number, layer: numbe
 export function ferrySkill(s: State) {
   if (s.realm !== 3 || archived(s)) return;
   const form = s.nascentJourney.oldSites?.lessons?.last;
-  if (isTideArt(form))
-    return s.nascentJourney.people?.tide === form ? ferrySkills[form] : undefined;
-  if (form && form !== "ferry" && form === s.journey.main && s.growth.training[form] === 2)
-    return lessonSkill(s, form);
+  if (isTideArt(form)) {
+    if (s.nascentJourney.people?.tide !== form) return;
+    if (form === "knife" && !usesNewSwordRules(s))
+      return { ...ferrySkills.knife, hint: oldBlade.hint };
+    return ferrySkills[form];
+  }
+  if (form && form !== "ferry" && form === s.journey.main && s.growth.training[form] === 2) {
+    const skill = lessonSkill(s, form);
+    return !usesNewSwordRules(s) && skill === ferrySkills.blade ? oldBlade : skill;
+  }
 }
-type FerryCarry = { knot: boolean; borrowed: boolean; wake: boolean; escorted: boolean; answered: boolean; clean: boolean; consecutive: number; reserve?: "root" | "breath" };
+function usesNewSwordRules(s: State) {
+  return s.version >= 138 && (s.rift?.phase !== "active" || s.rift.rules === 3 || s.rift.rules === 4);
+}
+export function needsSwordRules(s: State) {
+  const skill = ferrySkill(s);
+  return skill === ferrySkills.blade || skill === ferrySkills.knife;
+}
+type FerryCarry = { imprint?: Imprint; edge: number; knot: boolean; borrowed: boolean; wake: boolean; escorted: boolean; answered: boolean; clean: boolean; consecutive: number; reserve?: "root" | "breath" | "sword" };
 function start(s: State, realm: Realm, seed: number, layer: number, remaining?: number, carry?: FerryCarry) {
   const enemy = encounter(realm, seed, layer);
   const battle = startRealmBattle(s, readiness(s).hp, enemy.hp);
@@ -169,6 +183,8 @@ function start(s: State, realm: Realm, seed: number, layer: number, remaining?: 
     danger: "",
     undertow: false,
     parried: false,
+    imprint: carry?.imprint,
+    edge: carry?.edge ?? 0,
     knot: !!carry?.knot,
     borrowed: !!carry?.borrowed,
     wake: !!carry?.wake,
@@ -196,7 +212,7 @@ export function tell(r: Run) {
   return nextTell(r.enemy, r.battle.turn, r.previous, r.layer);
 }
 function archived(s: State) {
-  return s.rift?.phase === "active" && s.rift.rules !== 2;
+  return s.rift?.phase === "active" && s.rift.rules === undefined;
 }
 function context(s: State, r: Run) {
   const ctx = gameArtContext(
@@ -245,6 +261,16 @@ export function choices(s: State, r: Run) {
 export function strokeMove(id: Stroke): Move {
   return isOpening(id) ? openings[id].move : Object.hasOwn(combatArts,id) ? combatArts[id as CombatArt].move : id as Move;
 }
+// A planned follow-through already answers the attack. Keep the stored
+// sword for a later basic counter, even when moving between layers.
+function drawsSword(r: Run, id: Stroke, tactic: ReturnType<typeof resolvePlan>) {
+  return r.reserve === "sword" && id === "strike" && !tactic;
+}
+export function basicName(s: State, r: Run, move: Move) {
+  if (r.reserve === "sword" && drawsSword(r, move, resolvePlan(r, undefined, move, s)))
+    return moves[move] + " · 回剑截招";
+  return moves[move];
+}
 export function stroke(s: State, r: Run, id: Stroke): Run | null {
   if (r.outcome !== "ongoing" || typeof id !== "string") return null;
   const art = Object.hasOwn(combatArts, id) ? (id as CombatArt) : undefined;
@@ -255,7 +281,9 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const move = strokeMove(id);
   const expected = tell(r);
   const tactic = resolvePlan(r, opener, move, s);
-  const hit = tactic?.answer ?? (move === expected);
+  const returnSword = drawsSword(r, id, tactic);
+  const hit = tactic?.answer ?? (returnSword || move === expected);
+  const thunder = thunderEcho(s, r.imprint, art, !opener && hit ? move : undefined);
   const tide = r.undertow && r.parried && hit ? 10 : 0;
   const skill = !r.answered && hit && move === expected ? ferrySkill(s) : undefined;
   const echo = skill?.move === move ? skill : undefined;
@@ -265,42 +293,53 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const protectedMiss = (r.tideWard || r.reserve === "root" || spendWake || spendKnot) && !hit;
   const releaseBreath = art === "qiWave" && usesReserve(s, r);
   let reserve = r.reserve;
-  if ((protectedMiss && reserve === "root") || releaseBreath) reserve = undefined;
-  if (echo?.move === "guard") reserve = "root";
-  if (echo?.move === "discern") reserve = "breath";
+  if ((protectedMiss && reserve === "root") || releaseBreath || returnSword) reserve = undefined;
+  if (echo && "reserve" in echo) reserve = echo.reserve;
+  // Only the first basic, direct read can carry the unspent cut. Adding it
+  // to a second art would multiply the same edge twice.
+  const carryCut = !art && !opener && hit && move === expected ? r.edge : 0;
+  let edge = 0;
   const stage = cultivationStageIndex(s);
   const ctx = context(s, r);
   const borrowing = !!art && ctx.borrowed === art;
   const tiedRoot = borrowing && art === "springBind" && move === expected;
-  const result = executeBattleAction(r.battle, r.herbs, { turnLimit: r.limit, resolution: "journey" }, () =>
-    tacticalPreview(
+  const result = executeBattleAction(r.battle, r.herbs, { turnLimit: r.limit, resolution: "journey" }, () => {
+    const quote = tacticalPreview(
       { ...s, herbs: r.herbs },
       {
         counterplay: archived(s) || protectedMiss || tactic ? undefined : { foe: r.enemy.kind, realm: s.realm },
         battle: r.battle,
         move,
         effect: r.previous,
-        encounter: { attack: r.enemy.attack, hp: r.enemy.hp, pattern: [expected], responses: tactic ? [hit ? move : "strike"] : undefined },
+        encounter: { attack: r.enemy.attack, hp: r.enemy.hp, pattern: [expected], responses: tactic || returnSword ? [hit ? move : "strike"] : undefined },
         art: art ? { id: art, context: ctx } : undefined,
         adjustments: [
           {
             phase: "exchange",
-            damage: (hit ? 6 + stage * 2 + tide : -12) + (tactic?.damage ?? 0) + (echo?.damage ?? 0),
-            incoming: (hit ? -[0, 4, 8, 14][s.realm] - stage - tide : 7 - (protectedMiss ? 23 : 0)) + (tactic?.incoming ?? 0),
+            damage: (hit ? 6 + stage * 2 + tide : -12) + (tactic?.damage ?? 0) + (echo?.damage ?? 0) + (returnSword && move === expected ? returnCut : 0) + carryCut + (thunder?.damage ?? 0),
+            incoming: (hit ? -[0, 4, 8, 14][s.realm] - stage - tide : 7 - (protectedMiss ? 23 : 0)) + (tactic?.incoming ?? 0) + (thunder?.incoming ?? 0),
             note: "",
           },
         ],
       },
-    ),
-  );
+    );
+    if (quote && echo === ferrySkills.knife && r.layer < 2 && usesNewSwordRules(s)) {
+      const excess = Math.max(0, quote.damage - r.battle.enemy);
+      edge = Math.min(echo.damage, Math.floor(excess / (r.battle.combatScale ?? 1)));
+    }
+    return quote;
+  });
   if (!result) return null;
   const miss = !protectedMiss ? "未破来招" : spendWake ? "失手 · 轻舟卸力" : r.tideWard ? "失手 · 潮衣碎裂" : "失手 · 护根卸力";
   const name = art ? choices(s, r).find((a) => a.id === art)!.name : moves[move];
   const high = s.treasures.ascendant?.active;
   const line = [
     opener ? "" : name,
+    thunder?.effect,
     tactic?.name,
-    echo?.name,
+    echo === ferrySkills.blade ? echo.name + " · 藏剑" : echo?.name,
+    returnSword ? (move === expected ? "回剑 · 乘隙加锋" : "回剑 · 截断来招") : "",
+    carryCut ? "截潮余锋" : r.edge ? "余锋散去" : "",
     tiedRoot ? "护根留劲" : "",
     releaseBreath ? "余息化刃" : "",
     high && ascendantTrigger(high, r.previous, move) ? ascendants[high].art : "",
@@ -315,6 +354,8 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     .join(" · ");
   return {
     ...r,
+    edge,
+    imprint: thunder?.next,
     previous: move,
     parried: hit,
     knot: (r.knot && !spendKnot) || tiedRoot,
@@ -330,7 +371,9 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     plan: tactic?.plan,
     opener,
     burst: !!tactic && "burst" in tactic,
-    release: earnedName(result.exchange.note) ?? (r.plan === "charged" && move === "strike" ? tactic?.name ?? "" : ""),
+    release: returnSword ? "半步剑域 · 回剑" : carryCut ? "截潮余锋" :
+      echo === ferrySkills.blade || echo === ferrySkills.knife ? echo.name :
+      earnedName(result.exchange.note) ?? (r.plan === "charged" && move === "strike" ? tactic?.name ?? "" : ""),
     tideWard: r.tideWard && hit,
     art,
     battle: result.battle,

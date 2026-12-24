@@ -114,7 +114,11 @@ export function gateChances(s: State): GateChance[] {
     if (!source && hasOldWay(s,move))
       return [{ move, ...action, ...oldWays[move], source: "",
         detail: action.detail + "劫云二、三重" + gateArts[oldWays[move].via].hint + "。" }];
-    return trained ? [{ move, ...action, source, via: undefined }] : [];
+    if (!trained) return [];
+    // Same technique, one rescue. Keep the memory visible without granting a second art.
+    const trace = source && hasOldWay(s, move) ? gateArts[oldWays[move].via].source : "";
+    return [{ move, ...action, source, via: undefined,
+      detail: trace ? trace + "与本门同路。" + action.detail : action.detail }];
   });
 }
 

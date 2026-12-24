@@ -14,6 +14,7 @@ const continueButton = ref<HTMLButtonElement>();
 const titleId = useId();
 const gear = computed(() => props.receipt.contribution?.gear);
 const highlight = computed(() => props.receipt.contribution?.highlight);
+const sources = computed(() => [...new Set(props.receipt.contribution?.sequence?.map(step => step.source).filter(Boolean))].join("、"));
 const feature = computed(() => styleResult(props.receipt.contribution));
 const notes = computed(() => props.receipt.notes.flatMap(note => note.split('本场交锋：')).filter(Boolean));
 const summary = computed(() => {
@@ -91,7 +92,7 @@ onMounted(() => {
       <p v-if="receipt.next" class="battle-next">{{ receipt.next }}</p>
       <GearReport v-if="gear" :gear="gear" :label="receipt.contribution?.resumed ? '续战器物战果' : '器物战果'" />
       <details v-if="receipt.contribution" class="battle-contribution" @toggle="revealTurns">
-        <summary>{{ receipt.contribution.sequence?.length ? '逐合复盘' : '招式贡献' }} · {{ receipt.contribution.resumed ? '续战 ' : '' }}{{ receipt.contribution.turns }} 合 · 削势 {{ receipt.contribution.damage }}<span v-if="feature"> · {{ feature }}</span></summary>
+        <summary>{{ receipt.contribution.sequence?.length ? '逐合复盘' : '招式贡献' }} · {{ receipt.contribution.resumed ? '续战 ' : '' }}{{ receipt.contribution.turns }} 合 · 削势 {{ receipt.contribution.damage }}<span v-if="feature"> · {{ feature }}</span><span v-if="sources"> · {{ sources }}</span></summary>
         <TurnReview v-if="receipt.contribution.sequence?.length" :steps="receipt.contribution.sequence"
           :resumed="receipt.contribution.resumed" :highlight="highlight?.turn" />
         <p v-if="highlight?.healing">

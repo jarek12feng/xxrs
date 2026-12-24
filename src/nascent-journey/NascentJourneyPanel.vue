@@ -716,6 +716,7 @@ watch(() => j.value.note, note => {
       </template>
     </section>
     <p v-if="chosen?.id === 'que-gate'  && chosen.kind === 'person'">{{ chosen.status }}</p>
+    <p v-if="j.gate.opened && j.gate.response==='none' && chosen && ['gate-winch','gate-boat','gate-bank','old-evac','old-needle'].includes(chosen.id)" class="tide-reading">闸齿只悬一息。铜盘、探舟、岸灯只能先顾一处。可先看清各处，再出手。</p>
     <p v-if="chosen?.id==='gate-skiff'" class="tide-reading">{{j.gate.ridgeSkiff==='drifting' ? ridgeSkiffTell(j,cartMark(game)?.sign) : ridgeSkiffRecord(j)}}</p>
     <p v-if="chosen && ['gate-bank','gate-boat','old-evac','old-needle','old-controls','old-hull','old-drill'].includes(chosen.id) && oldSiteRecord(j)" class="tide-reading">{{oldSiteRecord(j)}}</p>
     <p v-if="chosen?.id==='pass-stone'" class="tide-reading">{{snowPassTracks(game.expedition)}}</p>

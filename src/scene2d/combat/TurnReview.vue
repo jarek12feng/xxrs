@@ -18,7 +18,7 @@ const rows = computed(() => {
     <ol v-if="steps.length > 1" aria-label="实际出招顺序" class="turn-order">
       <li v-for="(step, i) in steps" :key="i">
         <button type="button" :aria-pressed="i === index" @click="picked = i">
-          {{ i + 1 }} · {{ step.name }}
+          {{ i + 1 }} · {{ step.name }}{{ step.source ? " · " + step.source : "" }}
         </button>
       </li>
     </ol>
@@ -28,7 +28,7 @@ const rows = computed(() => {
       <span v-else-if="active.answered"> · 应对得当</span>
       <span v-else-if="active.answered === false"> · 未破来招</span>
       <div v-for="(row, i) in rows" :key="i" class="turn-line" :class="{ alternate: i }">
-        <span class="turn-name">{{ i ? '若用' : '实战' }}「{{ row.name }}」</span>
+        <span class="turn-name">{{ i ? '若用' : '实战' }}「{{ row.name }}」{{ row.source ? " · " + row.source : "" }}</span>
         <span>削势 {{ row.damage }}</span><span>承伤 {{ row.incoming }}</span>
         <span v-if="row.healing">回气 {{ row.healing }}</span>
         <span v-if="row.herbs">耗草 {{ row.herbs }}</span>

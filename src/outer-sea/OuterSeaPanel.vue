@@ -49,6 +49,7 @@ import ArtifactScene from "../artifact-growth/ArtifactScene.vue";
 import SpiritScene from "../spirit/SpiritScene.vue";
 import { spiritSite } from "../spirit/rules";
 const spiritOpen=ref(false);
+import { pendingSuNews } from "../golden-story/companion";
 import GoldenStoryScene from "../golden-story/GoldenStoryScene.vue";
 const storyOpen = ref(false);
 import { projectInteractions } from "../story-interactions";
@@ -446,7 +447,7 @@ const sceneHotspots = computed(() => {
     const label = game.spirit.jade === "refined" ? "潮隙 · 玉髓已炼化" : game.spirit.jade === "found" ? "调息石台 · 玉髓待炼" : "归潮拓本 · 潮隙取髓";
     points.push({ id: "spirit", label, x: 71, y: 36 });
   }
-  points.push({ id: "golden-story", label: "潮堤与公开问法", x: 82, y: 58 });
+  points.push({ id: "golden-story", label: pendingSuNews(game) ? "潮堤与公开问法 · 旧友来信" : "潮堤与公开问法", x: 82, y: 58 });
   return points;
 });
 const focusId = computed(() => selected.value === "friends" && speaking.value === "ye" ? "ye" : selected.value);

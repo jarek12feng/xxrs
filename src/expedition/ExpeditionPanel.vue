@@ -15,7 +15,7 @@ import { artOptions, selectedArt } from '../scene2d/combat/art-options';
 import { cartCounter, expeditionArtContext, expeditionArts, expeditionRound, expeditionTell } from './combat';
 import { arrayOpening, swordOverArray } from './array-current';
 import { hasEquippedRelic } from '../equipment';
-import { heroArt } from '../presentation/art';
+import { heroArt, sceneSpeakerArt } from '../presentation/art';
 import { useActorPlayback } from '../presentation/actor-action/use-actor-playback';
 import { realmPressure, opponentRealmName } from "../realm-pressure";
 import SceneResponse from "../SceneResponse.vue";
@@ -235,6 +235,11 @@ function combatMove(id: string) {
       </header>
       <div class="escort-field">
         <div class="escort-actors" :class="{ 'array-dive': diving }" :data-cargo="fieldQuest.cargo"><CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="lastArt" :healing="healing" :pursuit="lastPursuit" :aftermath="result?.receipt.tone" :hero="heroArt(game)" :hero-name="game.name" :quick-basics="fieldQuest.cleared === 0" @playing="escortPlaying = $event" @skip="terminal.stop" />
+        <div v-if="fieldQuest.cleared === 0 && fieldQuest.cargo" class="cart-companion">
+          <img :src="sceneSpeakerArt.郁青" alt="郁青" />
+          <span v-if="fieldQuest.cargo === 'tied'">郁青</span>
+          <span v-else-if="fieldQuest.duel?.turn === 1">{{ fieldQuest.cargo === 'scattered' ? '账页在我这儿！' : '绳子还牢，别回头！' }}</span>
+        </div>
         <div v-if="fieldQuest.cleared === 0 && fieldQuest.cargo" class="cart-prop" aria-hidden="true">
           <img class="wood-cart" :src="'/art/escort/cart.webp'" alt="" />
           <img class="herbs-kept" src="/art/items/herbs.webp" alt="" />
@@ -591,6 +596,12 @@ small {
 @media (prefers-reduced-motion: no-preference) {
   .array-dive :deep(.combat-field[data-footwork="thrust"] > .combat-player) { --lift:-24%; }
 }
+.cart-companion{position:absolute;left:47%;height:65%;bottom:16%;translate:-50% 0;pointer-events:none;transition:left .35s ease-out}
+.cart-companion img{height:100%;display:block;filter:drop-shadow(0 4px 4px #17251d88)}
+.cart-companion span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:3px 9px;color:#ffedba;background:#112921e6;border-radius:4px;font-size:14px}
+[data-cargo="scattered"] .cart-companion{left:41%}
+[data-cargo="guarded"] .cart-companion{left:51%}
+@media(prefers-reduced-motion:reduce){.cart-companion{transition:none}}
 .cart-prop{position:absolute;left:32%;bottom:4%;width:clamp(125px,29%,320px);pointer-events:none}
 .wood-cart{display:block;width:100%}
 .herbs-kept{position:absolute;right:4%;top:4%;width:20%;transform:rotate(18deg)}

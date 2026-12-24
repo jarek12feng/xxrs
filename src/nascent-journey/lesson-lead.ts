@@ -93,7 +93,7 @@ export function lessonLead(s: State) {
   const clue = learned(j, site)
     ? ruler
       ? "当年两岸的尺差，又出现在天门倒影里。循旧痕即可分念入隙。"
-      : oldSiteScene(j, site).landmark + "还留着当年的印记。可回去静观。"
+      : oldSiteScene(j, site).landmark + "还留着当年的印记。可回去传艺，一年后再看后辈如何改招。"
     : offer.clue;
   const expiry = ruler ? 2399 : 1799;
   const deadline = ruler ? "归一收念前" : "合脉收功前";

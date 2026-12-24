@@ -19,7 +19,8 @@ export function tideHint(s: State) {
     !tideSource(s)
   )
     return "";
-  if (j.people?.tide) return "青嶂尺上的半招，可在水中续完。";
+  if (j.people?.tide === "knife") return "青嶂尺上那半招灯徒十二式，循陆迟的刀痕可在水中续完。";
+  if (j.people?.tide === "stone") return "青嶂尺尾拓下的半招，循石墩上的足迹可在水中续完。";
   if (j.people?.luReply) return "陆家旧样上印着青嶂关掌尺棚的戳记。";
   return "古渡掌簿人收着半招听潮剑，封套上写着陆迟的名字。";
 }
@@ -41,9 +42,9 @@ export function tideRuler(s: State) {
 }
 export const tideLessons = {
   knife: {
-    use: "照陆迟刀痕，在满潮前截浪",
+    use: "照陆迟刀痕，在满潮前截浪 · 灯徒十二式末式",
     result:
-      "你照着刀鞘上的短痕，提早半寸出剑。门影裂开，漏下一线天光。渡船过得干干净净，连船头那封信也没沾湿。",
+      "刀鞘短痕合上尺头。你提早半寸出剑，补全了灯徒十二式。门影裂开，漏下一线天光。渡船过得干干净净，连船头那封信也没沾湿。",
   },
   stone: {
     use: "循石墩足迹，候水退时收势",

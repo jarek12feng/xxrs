@@ -95,6 +95,7 @@ export function previewAction({
     power.armor += adjustment.armor ?? 0;
     powerNote += adjustment.note ?? "";
   }
+  let sourceArt: string | undefined;
   const effects: CombatEffect[] = [];
   if (!["guard", "strike", "discern"].includes(move)) return null;
   if (art && (combatArtError(art.context, art.id) || combatArts[art.id].move !== move)) return null;
@@ -146,6 +147,7 @@ export function previewAction({
     damage = Math.max(1, damage + adjustment.damage);
     incoming = Math.max(0, incoming + adjustment.incoming);
     note += adjustment.note;
+    if (adjustment.sourceArt) sourceArt = adjustment.sourceArt;
     effects.push(...(adjustment.effects ?? []));
   }
   const activeArt = art ? applyCombatArt(art.context, art.id, damage, incoming, { hp:d.hp, max:power.hp }) : null;
@@ -244,6 +246,8 @@ export function previewAction({
     note += adjustment.note ?? "";
   }
   return {
+    ...(sourceArt ? { sourceArt } : {}),
+    ...(imprint && correct ? { imprintName: imprint.name } : {}),
     ...(channel ? {spirit:channel.pool}:{}),
     ...(counter ? { counter } : {}),
     ...(activeArt?.opportunity ? { opportunity: activeArt.opportunity } : {}),

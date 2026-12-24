@@ -1,3 +1,4 @@
+import { foundationCap } from "../progression/caps";
 import type { ResourceRoute } from "./growth-state";
 import type { State } from "../world";
 import { isLineageForm, type LineageForm } from "../golden-core/lineage";
@@ -94,6 +95,24 @@ export function letterPayoff(s: State, form: LineageForm) {
   return `选「${lesson.late}」，${lesson.benefit}`;
 }
 
+export function atLetterStop(s: State) {
+  const place = s.foundationJourney.location;
+  return place === "home" || place === "ferry";
+}
+
+export function lateBladeBase(s: State) {
+  return 56 + (s.secretPact.trial === "complete" ? 20 : 0);
+}
+
+// Only the space beyond the ordinary reply can benefit from the old promise.
+export function replyExtra(s: State, form: LineageForm) {
+  const room = foundationCap(s) - s.foundationJourney.cultivation;
+  if (form === "spring" || !letterFulfilled(s, form)) return 0;
+  return form === "blade"
+    ? Math.max(0, Math.min(36, room - lateBladeBase(s)))
+    : Math.max(0, Math.min(48, room));
+}
+
 export function letterFollowUp(s: State) {
   const form = s.foundationCrossroads?.[200]?.form;
   if (
@@ -113,6 +132,17 @@ export function letterFollowUp(s: State) {
   const unlock =
     s.foundationJourney.ferry < 4 || s.foundationJourney.cultivation < 200;
   const step = change ? "需换回此主修。" : "";
+  if (field.processed && !change && s.foundationJourney.cultivation >= 399) {
+    const room = foundationCap(s) - s.foundationJourney.cultivation;
+    const where = atLetterStop(s) ? "在此拆信" : "回听松行前居或无名渡，在洞府拆信";
+    const extra = replyExtra(s, form);
+    const advice = form === "spring" ? letterPayoff(s, form)
+      : s.foundationJourney.cultivation === 600 ? "修为已满，仍可回信，修为不再增加"
+      : room <= 0 ? "冲破瓶颈再回信，才有余地增进修为"
+      : extra ? "趁闭关前选「" + l.late + "」，旧约可多得 " + extra + " 修为"
+      : "「" + l.late + "」已可修至瓶颈，旧约不再额外增加修为";
+    return { missed: false, form, text: errand.text + "。" + where + "。" + advice + "。" };
+  }
   const text =
     (unlock && !field.prepared ? "离渡且修为满 200 后，" : "") +
     errand.text +

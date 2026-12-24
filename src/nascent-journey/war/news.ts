@@ -1,4 +1,5 @@
 import { gateEcho } from "../../timeline/council";
+import { northernFavor } from "./dialogue";
 import { flagBearer } from "./flag";
 import type { State } from "../../world";
 import type { MessageDraft } from "../../correspondence/sources";
@@ -52,7 +53,10 @@ export function warMail(s: State, before?: State): MessageDraft[] {
       send(
         "open",
         "北台 · 三年生死帖",
-        "归舟北台，立帖为凭。三年为限，过期我取头筹，澄渊宗的船先入铸天炉。你我此生再不相见。",
+        northernFavor(s)
+          ? (northernFavor(s) === "rope" ? "断潮崖那截缆绳，我一直带着。" : "照玄那卷玉简，我翻得快散了。") +
+            "北台争头筹，落剑便分生死。你若肯来，别再让了。三年后我随澄渊的头船去铸天炉，这一去，就不回来了。"
+          : "归舟北台，立帖为凭。三年为限，过期我取头筹，澄渊宗的船先入铸天炉。你我此生再不相见。",
         "贺崇",
       );
     else

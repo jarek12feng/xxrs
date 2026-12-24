@@ -88,7 +88,8 @@ function gainText(
         <template v-if="view.active.injuryOnFail">；失手不发工钱，还会受伤</template>
         <template v-else>；失手不发工钱</template>
       </p>
-      <details v-if="view.feedback && view.active.id === 'cart' && !view.feedback.startsWith('活计被眼前的事打断')" class="cart-previous">
+      <p v-if="view.active.id === 'cart' && view.active.step === 1 && latest?.months && view.feedback && !view.feedback.startsWith('活计被眼前的事打断')" class="loop-prompt" role="status">{{ view.feedback }}</p>
+      <details v-else-if="view.feedback && view.active.id === 'cart' && !view.feedback.startsWith('活计被眼前的事打断')" class="cart-previous">
         <summary>车轮已稳 · 回看下坡经过</summary>
         <p class="loop-prompt">{{ view.feedback }}</p>
       </details>

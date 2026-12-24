@@ -144,7 +144,9 @@ export function covenantCeremonyText(s:State,choice:string, reply?: CovenantRene
  case 'defer': return su
    ? "苏婉宁把空着的帖子扣在桌上。“嗯……那就再等等吧。你可别连信也不写了啊。”你们仍照原先的信路往来。"
    : "尹照川将笔洗净，搁回架上。“慢慢想吧。回去那段路黑，等我把灯取下来，送你一程。”你们仍照原先的信路往来。";
- default:return '你在灯前整理行囊，把长关的去向写清，交给渡口信驿。';
+ default:return su && s.realm === 3
+   ? '你把往后收信的渡口记在薄笺上，折好交给信驿。'
+   : '你在灯前整理行囊，把长关的去向写清，交给渡口信驿。';
  }
 }
 export function covenantReturnText(s:State) {

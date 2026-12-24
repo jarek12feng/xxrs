@@ -38,7 +38,7 @@ export function mirrorTurn(s: State, move: Move) {
     return [{ phase: "exchange" as const, damage, incoming, note }];
   }
   if (owner === "player" && d.effect === "guard" && move === "strike")
-    return hit(flash, 0, "照月锋穿透石甲，伤害 +" + flash + "。");
+    return [{ phase: "exchange" as const, sourceArt: "照月锋", damage: flash, incoming: 0, note: "照月锋穿透石甲，伤害 +" + flash + "。" }];
   if (owner !== "he") return [];
   if (reflected(s))
     return hit(

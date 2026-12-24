@@ -74,6 +74,7 @@ export type CombatAdjustment =
       damage: number;
       incoming: number;
       note: string;
+      sourceArt?: string;
       effects?: readonly CombatEffect[];
       whenCorrect?: boolean;
     }

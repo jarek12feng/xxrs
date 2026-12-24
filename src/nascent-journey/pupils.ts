@@ -1,6 +1,6 @@
 import type { State } from "../world";
 import type { LessonForm } from "./field-lessons";
-import { ferrySkills } from "./lesson-effects";
+import { ferrySkills, oldBlade } from "./lesson-effects";
 
 export const pupils = {
   blade: {
@@ -49,7 +49,7 @@ export const pupils = {
     practise: "借回声落凿，合两息为一击",
     result: "你在回声抵达时屈指一叩。石壁里应了一声，掌心大的薄片滑进了泉里。",
     echo: "第二声回答刚到，你并指一叩。两道回音合在一处，门影应声剥落，只剩自己的呼吸。",
-    skill: { ...ferrySkills.blade, name: "叠响破岩", hint: "反击时两息并发" },
+    skill: { ...oldBlade, name: "叠响破岩", hint: "破绽反击破招时两息并发" },
   },
 } as const;
 

@@ -1,6 +1,8 @@
 import { moves, type Move } from "../combat";
 import type { State } from "../world";
 import {
+  escort,
+  returns,
   cartMark,
   cartOpening,
   cartResponse,
@@ -19,31 +21,16 @@ export const ordinary = {
     hint: "抢攻，若未击倒则多承伤。下合留势三成内可反扑。",
   },
 } as const;
-const escort = {
-  holdCord: { move: "guard", name: "压绳定势", hint: "守起，先卸劲" },
-  splitLoad: { move: "discern", name: "分篓照影", hint: "辨起，分引两劲" },
-  turnBlade: { move: "strike", name: "截车回锋", hint: "攻起，抢先手，多承伤" },
-} as const;
 export const openings = { ...ordinary, ...escort };
 export function isEscort(k: string): k is keyof typeof escort {
   return Object.hasOwn(escort, k);
 }
 
-const returns = {
-  strike: { name: "回车斩", hint: "反击增伤", damage: 19, incoming: 0 },
-  discern: { name: "铜盘辨流", hint: "辨影增伤卸力", damage: 13, incoming: -6 },
-  guard: {
-    name: "轻舟卸浪",
-    hint: "守势留劲，减轻下次失手",
-    damage: 0,
-    incoming: -5,
-  },
-} as const;
 export function escortOption(s: State, r: Run) {
   if (
     r.escorted ||
     !canOpen(s.realm, r) ||
-    (s.rift?.phase === "active" && s.rift.rules !== 2)
+    (s.rift?.phase === "active" && s.rift.rules === undefined)
   )
     return;
   const id = cartOpening(s);

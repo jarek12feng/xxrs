@@ -1,4 +1,7 @@
 import {
+  atLetterStop,
+  lateBladeBase,
+  replyExtra,
   fieldErrand,
   letterFollowUp,
   letterFulfilled,
@@ -35,8 +38,7 @@ export type CrossroadsCommand = Decision & {
 function canRead(s: State) {
   return (
     s.realm === 1 &&
-    (s.foundationJourney.location === "home" ||
-      s.foundationJourney.location === "ferry") &&
+    atLetterStop(s) &&
     !s.ascension &&
     s.rift?.phase !== "active" &&
     !s.shortLoops.work &&
@@ -92,7 +94,7 @@ function opportunity(s: State, form: LineageForm, stage: Stage) {
       keep: late ? "逆流磨剑" : "闭门拆剑",
       months: 3,
       cost: {},
-      gain: (late ? 56 : 40) + (tested ? 20 : 0),
+      gain: late ? lateBladeBase(s) : 40 + (tested ? 20 : 0),
       extra: {},
       share: late ? "授渡工破浪剑" : "给弟子讲剑",
       pay: 36,
@@ -140,11 +142,9 @@ function offer(
     !s.goldenCore.guard &&
     (!keep || (fulfilled && form === "spring"));
   const extra =
-    fulfilled && keep && form === "blade"
-      ? 36
-      : fulfilled && !keep && form === "breath"
-        ? 48
-        : 0;
+    stage === 400 && ((keep && form === "blade") || (!keep && form === "breath"))
+      ? replyExtra(s, form)
+      : 0;
   const gain = Math.min(room, (keep ? route.gain : route.combined) + extra);
   const cost: ResourceAmounts = keep ? route.cost : {};
   const reward: ResourceAmounts = keep
@@ -246,6 +246,7 @@ export function crossroads(s: State) {
     )
     .map((stage) => {
       const route = opportunity(s, form, stage);
+      const extra = stage === 400 ? replyExtra(s, form) : 0;
       return {
         stage,
         form,
@@ -267,8 +268,8 @@ export function crossroads(s: State) {
           stage === 400 && letterFulfilled(s, form)
             ? {
                 spring: "药庄根床尚在，留根也有凝丹护持，已有护持不叠加。",
-                blade: "闯过风口，磨剑额外修为已计入上方，最多 36。",
-                breath: "古道支点已通，交图兼得至多 48 修为，已计入上方。",
+                blade: extra ? "合剑破风，磨剑所得含旧约修为 +" + extra + "。" : "已到瓶颈或磨剑即可修满，旧约不再额外增加修为。",
+                breath: extra ? "古道支点已通，交图所得含旧约修为 +" + extra + "。" : "修为已至瓶颈，交图不再增加修为。",
               }[form]
             : route.bonus,
         options: [

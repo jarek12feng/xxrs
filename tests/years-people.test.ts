@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { keepsake } from "../src/timeline/keepsakes";
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { expect, it } from "vitest";
 import { createGame, dispatch, migrateSave, type State } from "../src/core";
@@ -177,4 +178,21 @@ it("出关看近讯，名录先翻到来信人，郁家的线索随无名渡交�
   } finally {
     app.unmount();
   }
+});
+
+it("只在交班时收到渡尺近讯，旧图要有本人护车经历才可比对", () => {
+  const s=createGame("柳同","wood",517,"sturdy","male");
+  s.month=120*12;
+  expect(retreatNews(s,12).some(r=>r.person==="郁青")).toBe(false);
+  s.adventure.road.met=true;
+  expect(retreatNews(s,12).find(r=>r.person==="郁青")?.text).toContain("渡尺");
+  expect(keepsake(s,"郁青")).toBeUndefined();
+  s.expedition.cleared=1;
+  s.expedition.cargo="scattered";
+  expect(keepsake({...s,month:s.month-1},"郁青")).toBeUndefined();
+  expect(keepsake(s,"郁青")?.text).toContain("小药包");
+  s.expedition.cargo="guarded";
+  expect(keepsake(s,"郁青")?.text).toContain("拇指");
+  s.month++;
+  expect(retreatNews(s,1).some(r=>r.person==="郁青")).toBe(false);
 });

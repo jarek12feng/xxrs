@@ -1,3 +1,6 @@
+import { lastExchange } from "../src/retreat-rift/review";
+import { thunderEcho } from "../src/retreat-rift/thunder-echo";
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import {
   createGame,
@@ -239,7 +242,7 @@ it("异象依原规则续战，130 版禁止混入新招序标记", () => {
     s = step(s, c, "run" + i);
     if (s.rift?.phase === "active") break;
   }
-  expect(s.rift).toMatchObject({ rules: 2 });
+  expect(s.rift).toMatchObject({ rules: 4 });
   const snapshot = JSON.parse(JSON.stringify(s));
   snapshot.version = 130;
   expect(() => migrateSave(snapshot)).toThrow();
@@ -257,3 +260,47 @@ it("异象依原规则续战，130 版禁止混入新招序标记", () => {
   expect(migrateSave(JSON.parse(JSON.stringify(next)))).toEqual(next);
   expect(validState({ ...s, rift: { ...s.rift!, rules: 3 } })).toBe(false);
 }, 30000);
+
+it.each([["swordRush","strike"], ["springBind","guard"], ["qiWave","discern"]] as const)(
+  "劫雷记住%s，失手不能散雷，基础招和重施各结算一次", (art, move) => {
+    const game = {...routes[0][0], realm:3} as State;
+    expect(thunderEcho(game,undefined,art,undefined)?.next).toBe(art);
+    expect(thunderEcho(game,art,undefined,undefined)?.next).toBe(art);
+    expect(thunderEcho(game,art,art,undefined)).toMatchObject({next:undefined,damage:-44,incoming:24});
+    expect(thunderEcho(game,art,undefined,move)).toMatchObject({next:undefined,damage:art==="springBind"?54:12,incoming:-6});
+    expect(thunderEcho({...game,realm:2},art,art,undefined)).toBeUndefined();
+  }
+);
+
+it("沈行舟过重前追剑，读档仍有雷痕，换招复盘同实战，138 战中不追加反噬", () => {
+  let s = createGame("沈行舟","sword",127,"perceptive","male");
+  const tape = readFileSync("docs/verification/single-1223/played.jsonl","utf8").trim().split("\n");
+  for (const row of tape.slice(0,674)) {
+    const {intent,id}=JSON.parse(row);
+    s=step(s,intent,id);
+  }
+  const play = (x:State, move:"swordRush"|"strike"|"deeper")=>step(x,{type:"rift",action:{step:move,index:resume(x)!.active!.path.length}},move+":"+resume(x)!.active!.path.length);
+  const advance = (x:State)=>play(play(x,"swordRush"),"deeper");
+  const saved=migrateSave(JSON.parse(JSON.stringify(advance(s))));
+  const legacy=advance(migrateSave({...s,version:138,rift:{...s.rift,rules:2}}));
+  expect(resume(legacy)!.run.imprint).toBeUndefined();
+  expect(resume(saved)!.run.imprint).toBe("swordRush");
+  const fired=play(saved,"swordRush"), held=play(saved,"strike");
+  expect(resume(fired)!.run.line).toContain("反噬");
+  expect(resume(held)!.run.line).toContain("收剑断雷");
+  expect(resume(held)!.run.battle.hp).toBeGreaterThan(resume(fired)!.run.battle.hp);
+  expect(lastExchange(fired)!.compare("strike")?.battle).toEqual(resume(held)!.run.battle);
+  expect(held.seed).toBe(fired.seed);
+  expect(held.month).toBe(fired.month);
+});
+
+it("主修长春诀须迎准重压才能接雷，借术和连续重施不能再得此劲", () => {
+  const s = createGame("林知远", "wood", 277, "sturdy", "male");
+  s.realm = 3;
+  s.journey.main = "spring";
+  expect(thunderEcho(s, undefined, "springBind", "guard")).toMatchObject({ damage: 48, effect: "青根接雷" });
+  expect(thunderEcho(s, undefined, "springBind", undefined)?.damage).toBe(0);
+  expect(thunderEcho(s, "springBind", "springBind", "guard")?.damage).toBe(-44);
+  s.journey.main = "blade";
+  expect(thunderEcho(s, undefined, "springBind", "guard")?.damage).toBe(0);
+});

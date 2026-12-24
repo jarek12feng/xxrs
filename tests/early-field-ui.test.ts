@@ -67,8 +67,12 @@ it.each([
   equipped.qiJourney.preparations[0]![route] = 1;
   state.value = equipped;
   await nextTick();
-  expect(button().textContent).toContain("一月");
-  button().click();
+  expect(button()).toBeNull();
+  const choices = [...host.querySelectorAll<HTMLButtonElement>(".preparation details[open] .choices button.orbit")]
+    .filter(b => b.textContent?.includes("首合护甲"));
+  expect(choices).toHaveLength(1);
+  expect(choices[0]!.textContent).toContain("一月");
+  choices[0]!.click();
   await nextTick();
   expect(act).toHaveBeenCalledTimes(1);
   expect(state.value[material]).toBe(s[material] - cost);

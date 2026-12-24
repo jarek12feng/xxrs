@@ -16,7 +16,7 @@ import { returnInvitation } from "./invitation";
 import { formatResourceAmount } from "../economy";
 import { qiError } from "./rules";
 import { computed } from "vue";
-import { orbitPath, orbitPrice } from "./orbit-path";
+import { orbitPath, orbitPrice, orbitTerms } from "./orbit-path";
 import { shrinePractice } from "../opening-combat/early-craft";
 import { originPractice } from "../origin";
 
@@ -166,6 +166,7 @@ function routeStatus(g: State, route: PreparationRoute) {
           :disabled="busy || !!qiError(game, action(key, 'orbit'))"
           @click="emit('act', { type: 'qiJourney', action: action(key, 'orbit') })">
           {{ path.name }} · 耗{{ orbitPrice(path) }} · 一月
+          <small>{{ orbitTerms(path, shrine?.route === key) }}</small>
           <small v-if="qiError(game, action(key, 'orbit'))">{{ qiError(game, action(key, 'orbit')) }}</small>
         </button>
         <button

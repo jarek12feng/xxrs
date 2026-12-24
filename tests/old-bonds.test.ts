@@ -11,6 +11,7 @@ import {
   type NascentJourneyMove,
   nascentJourneyQuote,
 } from "../src/nascent-journey/rules";
+import { gateActionCopy } from "../src/nascent-journey/gate";
 import { activeAid, gateChances } from "../src/nascent-journey/gate-witness";
 import { witnessPages } from "../src/nascent-journey/witness-scenes";
 import {
@@ -83,6 +84,8 @@ beforeAll(() => {
 
 it("护车和学徒合力只能救一样，找回铜盘或轻舟仍须亲自补证", () => {
   const at = act(spring, "halfOpen", "haulGateBoat");
+  expect(gateActionCopy(at, "saveHull")[1]).toContain("轻舟卸浪");
+  expect(gateActionCopy(at, "saveDial")[1]).toContain("铜盘辨流");
   const noMark = structuredClone(at);
   delete noMark.expedition.cargo;
   invalid(noMark, "saveHull", "saveDial");
@@ -149,6 +152,14 @@ it("旧簿和早年亲历合证，主修以外的应援仍三选一，合闸后�
       .map((c) => c.move)
       .sort(),
   ).toEqual(["rootCradle", "shearCog", "twinSounding"]);
+  const sword = structuredClone(s);
+  sword.journey.main = "blade";
+  sword.mastery = 6;
+  const same = gateChances(sword).filter(c => c.move === "shearCog");
+  expect(same).toHaveLength(1);
+  expect(same[0]!.detail).toContain("季衡回身步");
+  expect(same[0]!.via).toBeUndefined();
+  expect(same[0]!.detail).not.toContain("借一次");
   const ji = act(s, "shearCog", "saveDial");
   expect(ji.nascentJourney.gate.witnessVia).toBe("watch");
   expect(activeAid(ji)?.round).toBe(0);
