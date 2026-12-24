@@ -14,6 +14,7 @@ const props = defineProps<{
   hero?: string;
   heroFacing?: number;
   actorTop?: string;
+  sceneClass?: string;
   partner?: string;
   partnerFacing?: number;
   busy?: boolean;
@@ -21,6 +22,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   close: [];
+  choose: [id: string];
   sound: [cue: SoundCue];
   stopSound: [cue: SoundCue];
 }>();
@@ -37,6 +39,7 @@ const { frame, play, stop } = useActorPlayback<"greeting" | "reply">({
 function choose(choice: OccasionChoice) {
   if (props.busy) return;
   stop();
+  emit("choose", choice.id);
   speech.value = choice.speech;
   replay();
   if (!props.courtesy) return;
@@ -100,6 +103,7 @@ function keyboard(event: KeyboardEvent) {
 function trap(event: KeyboardEvent) {
   if (event.key !== "Tab") return;
   const buttons = [
+    ...root.value!.querySelectorAll<HTMLElement>(".occasion-objects button:not(:disabled)"),
     ...root.value!.querySelectorAll<HTMLElement>(".occasion-options button:not(:disabled)"),
     ...root.value!.querySelectorAll<HTMLElement>(".occasion-speech button:not(:disabled), .occasion-speech [tabindex='0']"),
   ];
@@ -115,7 +119,7 @@ function trap(event: KeyboardEvent) {
     <section
       ref="root"
       tabindex="-1"
-      class="occasion-scene"
+      class="occasion-scene" :class="sceneClass"
       role="dialog"
       aria-modal="true"
       :aria-label="title"
@@ -151,6 +155,9 @@ function trap(event: KeyboardEvent) {
         <img v-else-if="greeting && frame === 'reply' && courtesy?.partnerReply" :src="courtesy.partnerReply" :alt="`${speaker}捧简还礼`" />
         <img v-else :src="partner" :alt="speaker" />
       </div>
+      <div v-if="$slots.objects" class="occasion-objects">
+        <slot name="objects" :choose="choose" />
+      </div>
       <div class="conversation-dock">
         <DialoguePanel ref="dialogue" :key="speaker + title" :content="speech" class="occasion-speech">
           <strong class="conversation-name">{{ speaker }}</strong>
@@ -166,6 +173,7 @@ function trap(event: KeyboardEvent) {
           >
             {{ choice.label }}
           </button>
+          <slot name="actions" />
           <button v-if="dialogue && !dialogue.open" type="button" @click="replay">重听{{ speaker }}的话</button>
           <button type="button" @click="emit('close')">回到现场 · Esc</button>
         </div>

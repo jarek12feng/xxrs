@@ -3,15 +3,15 @@ import { computed } from "vue";
 import { formatLifeMonths } from "../progression";
 import type { State, Intent } from "../world";
 import { tidePause } from "./retreat";
-const props = defineProps<{ game: State; planned: number; busy: boolean }>();
+const props = defineProps<{ game: State; planned: number; busy: boolean; also?: string }>();
 const emit = defineEmits<{ act: [intent: Intent]; shore: [] }>();
 const offer = computed(() => tidePause(props.game, props.planned));
 </script>
 
 <template>
-  <section class="tide-pause" v-if="offer" aria-label="潮尺与出关">
+  <section class="tide-pause" :class="{ paper: !planned }" v-if="offer" aria-label="潮尺与出关">
     <template v-if="offer.kind === 'wait'">
-      <strong>古渡潮尺 · {{ formatLifeMonths(offer.months) }}后露出石道</strong>
+      <strong>古渡潮尺 · {{ formatLifeMonths(offer.months) }}后露出石道{{ also ? " · 同收" + also + "近讯" : "" }}</strong>
       <span v-if="offer.misses">按下方清修时长，出关就赶不上这一潮了。</span>
       <button
         type="button"
@@ -74,4 +74,5 @@ const offer = computed(() => tidePause(props.game, props.planned));
 .tide-pause small {
   font-size: 13px;
 }
+.tide-pause.paper, .tide-pause.paper strong { color:#42351a; }
 </style>

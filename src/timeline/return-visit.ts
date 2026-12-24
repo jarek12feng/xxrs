@@ -57,6 +57,15 @@ export function returnVisit(s: State, months: number) {
         : "我往水里扔了两截枯枝，一截先到，一截绕了半圈才回来。上回咱们踩过的浅滩，底下还通着一条水道。";
   return {
     opening,
+    refill: {
+      id: "refill",
+      label: "给她添茶",
+      speech: bond === "spouse"
+        ? "夫君，慢些倒。……你袖口还沾着茶叶呢，手伸过来。"
+        : bond === "beloved"
+          ? "这回倒得正好。下回你出关，换我替你沏。"
+          : "你问船家收了几文？一文也没收。那白鹅叼了我的糕，扭头就跳进水里了。",
+    },
     choices: [
       {
         id: "map",

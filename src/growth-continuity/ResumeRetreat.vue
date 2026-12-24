@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RetreatPause from "../timeline/RetreatPause.vue";
 import { companionHorizon } from "../timeline/retreat-years";
 import ArrayRetreat from "../progression/ArrayRetreat.vue";
 import RetreatShortcut from "../growth-continuity/RetreatShortcut.vue";
@@ -46,6 +47,7 @@ const oldFriend = computed(() => companionHorizon(props.game, next.value.plan?.b
 <template>
   <div class="resume-retreat">
       <p v-if="oldFriend" class="life-warning">{{ oldFriend }}</p>
+    <RetreatPause v-if="next.plan && !funding" :game="game" :months="next.plan.batchMonths" :busy="busy" @act="emit('act',$event)" />
     <p v-if="next.plan">
       若再修 {{ formatLifeMonths(next.plan.batchMonths) }}，届时约 {{ formatLifeMonths(next.plan.exitAge).replace("年","岁") }}，余寿 {{ formatLifeMonths(next.plan.remainingAtExit) }}。{{
         next.reason

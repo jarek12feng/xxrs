@@ -10,10 +10,12 @@ it("出关重逢须同处家中，称呼依结契，路上、失联与短修不�
   s.foundationJourney.location = "home";
   expect(returnVisit(s, 11)).toBeUndefined();
   expect(returnVisit(s, 12)?.opening).toContain("道友");
+  expect(returnVisit(s, 12)?.refill.speech).toContain("白鹅");
   s.foundationJourney.bond = "covenant";
   const before = structuredClone(s);
   const visit = returnVisit(s, 120)!;
   expect(visit.opening).toContain("夫君");
+  expect(visit.refill.speech).toContain("夫君");
   expect(visit.choices[0]!.label).toContain("婉宁");
   expect(s).toEqual(before);
   s.foundationJourney.whereabouts = "away";

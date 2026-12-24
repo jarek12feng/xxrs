@@ -1,3 +1,4 @@
+import { practiceDuration } from "../src/correspondence/retreat-risks";
 import { describe, it, expect } from "vitest";
 import {
   createGame,
@@ -60,6 +61,8 @@ describe.each(["spring", "blade", "breath"] as const)("%s 两地旧约", (book) 
       const r = tideLetter(before)!;
       expect(r.ready).toBe(true);
       const opt = r.options.find((x) => x.choice === c.choice)!;
+      expect(practiceDuration(before, c)).toBe(opt.months);
+      expect(after.log[0]!.text).not.toContain("。。");
       expect(after.month - before.month).toBe(opt.months);
       expect(after.seed).toBe(before.seed);
       expect(after.tideLetters?.[c.stage]?.choice).toBe(c.choice);

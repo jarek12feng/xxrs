@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import RetreatPause from "./timeline/RetreatPause.vue";
 import { opening, riftTarget } from "./retreat-rift/rules";
-import TidePause from "./tide-survey/TidePause.vue";
 import { companionHorizon } from "./timeline/retreat-years";
 import { commitmentRetreatLimit } from "./correspondence/retreat-planning";
 import { foundationObjective } from "./growth-continuity/foundation-objective";
@@ -153,8 +153,8 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
       <button v-else-if="availableRift" type="button" class="rift-stop" :disabled="busy" @click="emit('inspect')">
         {{ availableRift.ground.sign }} · 察看{{ availableRift.ground.name }}（未出招可退出）
       </button>
-      <TidePause v-if="compact && game.realm === 2" :game="game" :planned="retreat.batchMonths" :busy="busy"
-        @act="emit('act', $event)" @shore="emit('shore')" />
+      <RetreatPause v-if="compact" :game="game" :months="retreat.batchMonths" :busy="busy"
+        :shore="game.realm === 2" :blocked="!!cultivationError" @act="emit('act', $event)" @shore="emit('shore')" />
       <div class="retreat-controls">
         <label>
           闭关时长
@@ -179,7 +179,7 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
             })
           "
         >
-          <template v-if="retreat.batchMonths > 0">开始闭关 {{ formatLifeMonths(retreat.batchMonths) }} · {{ retreat.batchGain ? "预计修为 +" + retreat.batchGain : "积累未满一点" }}</template>
+          <template v-if="retreat.batchMonths > 0">开始闭关 {{ formatLifeMonths(retreat.batchMonths) }} · {{ retreat.batchGain ? (game.realm === 3 ? "预计婴元 +" : "预计修为 +") + retreat.batchGain : "积累未满一点" }}</template>
           <template v-else>{{ stopForCommitments && appointmentPlan.count ? (plansForTide ? '先核对探潮行程或调整整备余量' : '先安排赴会或调整整备余量') : '当前无可安排的修行年月' }}</template>
         </button>
       </div>

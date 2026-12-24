@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import TideVisit from "./TideVisit.vue";
 import { echoTiming } from "../progression/echo-record";
 import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../world";
 import { echoPractice } from "../progression/echo-practice";
 import { tideLetter } from "../progression/tide-letters";
 import { formatLifeMonths } from "../progression/cultivation";
+import { nextRetreat } from "../growth-continuity/next-retreat";
 import { retreatPlan } from "../retreat";
 import { actionError } from "../world";
 const props = defineProps<{
@@ -13,7 +15,7 @@ const props = defineProps<{
   receipt?: boolean;
   maximum?: number | null;
 }>();
-const emit = defineEmits<{ act: [action: Intent]; review: [] }>();
+const emit = defineEmits<{ act: [action: Intent] }>();
 const row = computed(() => {
   const s = props.game;
   if (s.realm === 3) {
@@ -31,22 +33,16 @@ const row = computed(() => {
   }
   const q = tideLetter(s);
   if (!q) return;
-  return {
-    ...q,
-    echo: false as const,
-    options: q.options.map((o) => ({
-      ...o,
-      act: {
-        type: "tideLetter",
-        stage: q.stage,
-        form: q.form,
-        choice: o.choice,
-      } as const,
-    })),
-  };
+  return { ...q, echo: false as const };
 });
 const open = ref(false);
 const confirmWork = ref(false);
+function accept(intent: Intent) {
+  // Leave the visit before a competing appointment can request confirmation.
+  if (props.busy || !open.value) return;
+  open.value = false;
+  emit("act", intent);
+}
 watch(
   () => props.game,
   () => {
@@ -54,11 +50,23 @@ watch(
     confirmWork.value = false;
   },
 );
+const closing = computed(() => {
+  const r = row.value;
+  if (!r?.ready || !r.until || !props.maximum) return false;
+  const plan = nextRetreat(props.game, props.maximum).plan;
+  return plan && plan.current + plan.batchGain >= r.until;
+});
 const ahead = computed(() => {
   const r = row.value,
     s = props.game;
-  if (!r || r.ready || props.receipt || actionError(s, "cultivate")) return;
-  const plan = retreatPlan(s, "long", r.at, props.maximum ?? undefined);
+  if (!r || r.ready || actionError(s, "cultivate")) return;
+  const limit = props.receipt
+    ? nextRetreat(s, props.maximum ?? null).plan?.batchMonths
+    : props.maximum;
+  if (props.receipt && !limit) return;
+  const plan = retreatPlan(s, "long", r.at, limit ?? undefined);
+  if (props.receipt && (!plan.reachesTarget || plan.batchMonths >= limit!))
+    return;
   if (plan.target === r.at && plan.batchMonths > 0) return plan;
 });
 </script>
@@ -73,11 +81,12 @@ const ahead = computed(() => {
       class="tide-open"
       :disabled="busy"
       :aria-expanded="open"
-      @click="receipt ? emit('review') : (open = !open)"
+      @click="open = !open"
     >
       {{ row.title }} ·
-      {{ receipt ? "回静室查看" : open ? "收起" : "看渡口来讯"
-      }}<small v-if="row.years">距上次 {{ row.years }} 年</small>
+      {{ open ? "收起" : row.echo ? "听两岸传音" : "看渡口来讯"
+      }}<small v-if="closing">照原计划清修将错过</small
+      ><small v-else-if="row.years">距上次 {{ row.years }} 年</small>
     </button>
     <button
       v-else-if="ahead"
@@ -97,7 +106,15 @@ const ahead = computed(() => {
         }}{{ ahead.reachesTarget ? " 至来讯" : " · 先修一段" }}</small
       >
     </button>
-    <div v-if="open && row.ready">
+    <TideVisit
+      v-if="open && row.ready && !row.echo"
+      :game="game"
+      :visit="row"
+      :busy="busy"
+      @close="open = false"
+      @act="accept"
+    />
+    <div v-else-if="open && row.ready && row.echo">
       <p>{{ row.scene }}</p>
       <button
         v-for="o in row.options"
@@ -109,38 +126,37 @@ const ahead = computed(() => {
         {{ o.label
         }}<small>{{ o.detail }}{{ o.error ? " · " + o.error : "" }}</small>
       </button>
-      <template v-if="row.echo">
-        <button
-          v-if="row.work"
-          class="echo-work"
-          :disabled="
-            busy ||
-            game.limit - game.age <= row.work + row.months ||
-            !!actionError(game, 'work')
-          "
-          @click="
-            confirmWork
-              ? emit('act', {
-                  type: 'advance',
-                  activity: 'work',
-                  months: row.work,
-                })
-              : (confirmWork = true)
-          "
-        >
-          {{ confirmWork ? "确认承接阵务" : "筹温养灵石" }} ·
-          {{ formatLifeMonths(row.work) }} <small>只筹资，仍需再选温养</small>
-        </button>
-        <p v-if="row.clash">旧闸约期不足，若要保留接应，请先去续守。</p>
-      </template>
+
+      <button
+        v-if="row.work"
+        class="echo-work"
+        :disabled="
+          busy ||
+          game.limit - game.age <= row.work + row.months ||
+          !!actionError(game, 'work')
+        "
+        @click="
+          confirmWork
+            ? emit('act', {
+                type: 'advance',
+                activity: 'work',
+                months: row.work,
+              })
+            : (confirmWork = true)
+        "
+      >
+        {{ confirmWork ? "确认承接阵务" : "筹温养灵石" }} ·
+        {{ formatLifeMonths(row.work) }} <small>只筹资，仍需再选温养</small>
+      </button>
+      <p v-if="row.clash">旧闸约期不足，若要保留接应，请先去续守。</p>
       <small
-        ><template v-if="row.echo && !row.prior"
+        ><template v-if="!row.prior"
           >用去本阶段阵图，不能再卖图或合阵。归一后须做完全域工程，在婴元
           {{ echoTiming.reply.at }} 至
           {{ echoTiming.reply.until - 1 }} 时听回音。</template
         >只能择一。{{
           row.until
-            ? (row.echo ? "婴元到 " : "修为到 ") + row.until + " 前可应下。"
+            ? "婴元到 " + row.until + " 前可应下。"
             : "破境后便不能回头。"
         }}
         行程占用年月，约期照常计算。</small

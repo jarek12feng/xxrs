@@ -2049,15 +2049,16 @@ onUnmounted(() => {
             <RoadLetter v-if="!game.realm && game.qiJourney.originRoad && !cultivationPane && !practiceResult && !automaticRetreat && !ui.running && !modal && !receiptExpanded" :game="game" :busy="ui.busy" @act="act" />
             <button v-if="practice && practiceResult && !automaticRetreat && !ui.running && !cultivationPane && !modal && !receiptExpanded"
               class="practice-skip" @click="practicePlayback.stop()">查看所得</button>
-            <PracticeOutcome :age="game.age" v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :realm="game.realm" :outcome="practiceResult" :running="ui.running" @letter="openRetreatLetter" @close="practiceResult=null; automaticRetreat=null; practicePlayback.stop()">
+            <PracticeOutcome :key="game.month" :age="game.age" v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :realm="game.realm" :outcome="practiceResult" :running="ui.running" @letter="openRetreatLetter" @close="practiceResult=null; automaticRetreat=null; practicePlayback.stop()">
               <button v-if="returningField" class="field-return" :disabled="ui.busy || receiptExpanded" @click="inspectField">{{returningField}}</button>
               <WatchReturn v-if="game.realm===3 && (practiceResult.months>=12 || practiceResult.activity==='work')" :game="game" :busy="ui.busy" @act="act" @leave="leaveCultivation" />
               <button v-if="practiceResult.months>=12 && urgent.length" @click="openRetreatLetter(urgent[0]!.id)">先看要事 · {{urgent[0]!.title}}</button>
               <LessonTrail v-if="game.realm===3 && practiceResult.months>=12" :game="game" :busy="ui.busy || ui.running" receipt @act="cultivationOutlookAct" />
-              <TidePause v-if="game.realm === 2" :game="game" :planned="0" :busy="ui.busy" @shore="inspectTide" />
-              <RiftSign v-if="game.realm && practiceResult.activity==='cultivate'" :game="game" :busy="ui.busy" @inspect="riftScene?.show()" />
               <YearsApart v-if="!ui.running" :game="game" :months="practiceResult.months" inline />
               <ReturnVisit v-if="practiceResult.activity === 'cultivate' && game.realm" :game="game" :months="practiceResult.months" :busy="ui.busy" />
+              <TidePause v-if="game.realm === 2" :game="game" :planned="0" :busy="ui.busy" @shore="inspectTide" />
+              <TideLetter v-if="practiceResult.activity==='cultivate' && game.realm>=1" :game="game" :busy="ui.busy||ui.running" receipt :maximum="plannedRetreatMonths" @act="act" />
+              <RiftSign v-if="game.realm && practiceResult.activity==='cultivate'" :game="game" :busy="ui.busy" @inspect="riftScene?.show()" />
               <p v-if="practiceResult.activity === 'cultivate' && !game.realm && !game.qiJourney.cultivation.middle && !game.pending">{{ breathSign(game, practiceResult.changes.find(c => c.label === '修为')?.before) }}</p>
               <div v-if="practiceResult.activity !== 'cultivate'" class="practice-again">
                 <ResumeRetreat v-if="practiceResult.activity==='work' && game.realm>=2 && plannedRetreatMonths"
@@ -2075,7 +2076,6 @@ onUnmounted(() => {
               <ResumeBreath v-else-if="!game.realm" :game="game" :shown-letter="practiceResult.retreat?.letter?.id" :busy="ui.busy" @act="act" @review="openCultivationPane('practice')" @letter="openRetreatLetter" @practice="inspectField" />
               <ResumeRetreat v-else :game="game" :planned="plannedRetreatMonths" :long-limit="longRetreatLimit" :busy="ui.busy"
                 @act="act" @review="openCultivationPane('practice')" @leave="leaveCultivation" />
-              <TideLetter v-if="practiceResult.activity==='cultivate' && game.realm>=1" :game="game" :busy="ui.busy||ui.running" receipt @review="openCultivationPane('practice')" />
               <p v-if="newFoundationLetter">洞府来信「{{newFoundationLetter.title}}」。打坐时可拆阅，继续闭关也会留着。</p>
             </PracticeOutcome>
             <aside v-show="!cultivationPane && !automaticRetreat && !practiceResult" class="cultivation-summary" aria-label="洞府当前目标">

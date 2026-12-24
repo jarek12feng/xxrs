@@ -1,3 +1,5 @@
+import { tideLetter } from "../progression/tide-letters";
+import { echoPractice } from "../progression/echo-practice";
 import type { State, Intent } from "../world";
 import { commitments, lastDepartureMonth } from "./view";
 import { floodError } from "../qi-journey/high-water";
@@ -76,6 +78,15 @@ export function riskTiming(month: number, last: number, practice?: string) {
 /** The long-retreat and array controls already quote their own batch sizes.
  * The one/three-month shortcuts and auto clock can stop earlier. */
 export function practiceDuration(s: State, intent: Intent) {
+  if (intent.type === "tideLetter") {
+    const visit = tideLetter(s);
+    if (!visit?.ready || visit.stage !== intent.stage || visit.form !== intent.form) return 0;
+    return visit.options.find(o => o.choice === intent.choice && !o.error)?.months ?? 0;
+  }
+  if (intent.type === "echoPractice") {
+    const echo = echoPractice(s);
+    return echo?.ready && echo.options.some(o => o.choice === intent.choice && !o.error) ? echo.months : 0;
+  }
   if (intent.type === "queueTick") {
     const task = s.journey.queue[0];
     if (!task) return 0;

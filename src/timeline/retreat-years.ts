@@ -1,6 +1,7 @@
 import { wenStory } from "../sect-return/mentor";
 import { pupilAt } from "../nascent-journey/pupils";
-import { chairYear, lives, luPresent, luLife } from "./cultivators";
+import { roadNews, pupilYears } from "./retreat-pauses";
+import { lives, luPresent } from "./cultivators";
 import { watchDeadline } from "../nascent-journey/gate-witness";
 import type { State } from "../world";
 import { homeYears } from "../proof-chronicle/home-years";
@@ -29,7 +30,7 @@ export function retreatNews(s: State, months: number) {
   const taught = s.nascentJourney.oldSites?.lessons?.taughtAt;
   if (pupil && taught !== undefined && taught <= start) {
     // Keep earlier hands visible even if a single retreat spans three generations.
-    for (const years of [80, 20, 1]) {
+    for (const years of [...pupilYears].reverse()) {
       const at = taught + years * 12;
       if (crossed(at)) add(pupil.place + " · " + pupilAt(s, at)!.text, pupil.name);
     }
@@ -42,39 +43,11 @@ export function retreatNews(s: State, months: number) {
     const home = homeYears(s);
     if (homeYears(s, start).stage !== home.stage) add(home.now, "阿禾");
   }
-  if (s.adventure.step === "done" && !wenStory(s).lost) {
-    for (const [year, realm, note] of lives.wen.steps)
-      if (realm === 2 && crossed(year * 12)) add("后山药庐 · " + note, "温蘅");
-    if (crossed(lives.wen.end)) add("药庐报丧。温蘅寿终，享年五百。", "温蘅");
+  for (const event of roadNews(s)) {
+    if (crossed(event.at)) add(event.text, event.person);
   }
-  if (s.outerSea.met) {
-    for (const [name, life] of [
-      ["顾沧遥", lives.gu],
-      ["叶问苓", lives.ye],
-      ["纪闻霜", lives.frost],
-    ] as const) {
-      if (life === lives.frost && !s.conclave.introduced) continue;
-      for (const [year, realm, record] of life.steps)
-        if (
-          (realm === 3 || (life === lives.ye && year === chairYear)) &&
-          crossed(year * 12)
-        )
-          add(name + " · " + record, name);
-    }
-  }
-  const initiation = s.qiJourney.narrative.initiation;
-  const familiar = [
-    ["郁青", lives.yu, s.adventure.road.met],
-    ["季衡", lives.ji, initiation.practice !== "none" || initiation.kit !== "none"],
-    ["陆迟", luLife(s), s.story.stage !== "unmet" && s.story.luchi !== "distant"],
-  ] as const;
-  for (const [name, life, known] of familiar) {
-    if (!known) continue;
-    for (const [year, , event] of life.steps) {
-      if (year > 0 && crossed(year * 12))
-        add("离乡" + year + "年 · " + (event.startsWith(name) ? event : name + "　" + event), name);
-    }
-  }
+  if (s.adventure.step === "done" && !wenStory(s).lost && crossed(lives.wen.end))
+    add("药庐报丧。温蘅寿终，享年五百。", "温蘅");
   const bed = shrineBed(s);
   if (
     bed &&

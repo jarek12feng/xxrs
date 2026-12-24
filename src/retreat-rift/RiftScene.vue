@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, inject, ref, watch, onMounted, shallowRef } from "vue";
+import { techniqueCombatProfile } from "../techniques";
+import { forkedStorm, liveStorm, waveCut } from "./forked-storm";
+import StormFork from "./StormFork.vue";
 import { canRoot, thunderWarning } from "./thunder-echo";
 import Underflow from "./Underflow.vue";
 import ExchangeReview from "./ExchangeReview.vue";
@@ -59,6 +62,9 @@ const atCap = computed(() => {
   return props.game.realm === 3 && v >= nascentCap(v);
 });
 const r = computed(() => field.value?.run);
+const fork = computed(() => r.value && forkedStorm(r.value));
+const breathing = computed(() => liveStorm(props.game) && props.game.journey.main === "breath" && techniqueCombatProfile(props.game).mainActive);
+const splitAhead = computed(() => liveStorm(props.game) && r.value?.layer === 1);
 const escort = computed(() => {
   const run = r.value;
   if (!run) return;
@@ -239,6 +245,7 @@ async function send(step: RiftAction["step"]) {
             <Underflow v-if="field.realm !== 3 && beat" :beat="beat" :stone="r.enemy.kind === 'array' || r.enemy.image.includes('deer')" />
             <StormField v-if="field.realm === 3 && (r.enemy.kind === 'array' || r.enemy.image === 'realm-actions/wyrm') && (beat || r.outcome==='ongoing') && !receipt"
               :seal="r.enemy.kind === 'array'" :phase="beat?.phase" :tell="beat?.incomingTell ?? tell(r)" />
+            <StormFork v-if="!beat && fork && !receipt" :fork="fork" />
             <StoredEdge v-if="!beat && (r.plan || r.reserve === 'sword') && r.outcome === 'ongoing' && !receipt"
               :plan="r.plan ?? 'sword'" :low="desperate(r)" />
           </template>
@@ -314,6 +321,8 @@ async function send(step: RiftAction["step"]) {
             <p v-if="ahead && r.reserve === 'sword'" class="omen">剑仍藏在域中，可带入下一重。</p>
             <p v-if="ahead && gateLesson" class="omen">{{gateLesson.source}} · {{gateLesson.hint}}。</p>
             <p v-if="ahead && nextOpening" class="omen">郁青旧图 · 下一重可用「{{ nextOpening }}」起手，每趟一次。</p>
+            <p v-if="ahead && r.heldBreath" class="omen">丹田仍有一息。过重后可择机出刃。</p>
+            <p v-if="ahead && splitAhead" class="omen">第三重每逢双数合，雷分两路。看哪边石缝迸火，只接那一路。接错会受重创。</p>
             <p v-if="ahead" class="omen">{{ahead.name}} · {{ahead.hint}}{{ahead.tell}}</p>
             <p v-if="r.layer < 2" class="warn">
               {{
@@ -333,7 +342,7 @@ async function send(step: RiftAction["step"]) {
               </button>
               <button v-if="hidden" class="risk" :disabled="blocked" @click="burn=true">折寿二十年 · 摄取{{rareRelics[hidden].name}}</button>
               <button v-if="r.layer === 1 && recoverable(r)" :disabled="blocked" @click="send('restore')">
-                炼化{{ loot.extra }} · 回气 {{ recoverable(r) }} 后深入{{ r.undertow ? " · 凝潮衣" : "" }}
+                炼化{{ loot.extra }} · 回气 {{ recoverable(r) }} 后深入{{ r.undertow ? " · 凝潮衣" : splitAhead ? " · 石衣可挡一次双雷失手" : "" }}
               </button>
               <button v-if="canDrawTide" :disabled="blocked" @click="send('undertow')">
                 丹火引潮 · 深入第二重，连破借力<small>限 {{turnLimit}} 合</small>
@@ -351,14 +360,16 @@ async function send(step: RiftAction["step"]) {
             <p v-if="skill" class="omen">
               {{ skill.name }} · {{ ferryHint }}。<template v-if="atCap">婴元已满，可试招。</template><template v-else>破两重后收功，额外婴元至多 {{ ferryInsight }}，以瓶颈为限。</template>
             </p>
+            <p v-if="breathing && r.imprint !== 'qiWave'" class="omen">{{ waveCut(r) ? "留息在身，气刃能截住两路雷。也可循火破招，留下这一息。" : r.heldBreath ? "已留一息，气刃可穿影或截双雷。用后须散雷。" : "用守势接准重压，能留一息到下一重。" }}</p>
             <p v-if="r.imprint" class="omen">{{ thunderWarning(r.imprint, r.battle.combatScale ?? 1) }}</p>
-            <p class="tell">第 {{ r.battle.turn + 1 }} / {{ r.limit }} 合　{{ r.enemy[tell(r)] }}</p>
+            <p v-if="fork" class="tell">第 {{r.battle.turn + 1}} / {{r.limit}} 合　左·{{fork.leftSign}}　右·{{fork.rightSign}}。{{fork.trace}}。{{ r.stoneWard ? "石衣尚在。" : "当心虚雷！" }}</p>
+            <p v-else class="tell">第 {{ r.battle.turn + 1 }} / {{ r.limit }} 合　{{ r.enemy[tell(r)] }}</p>
             <p class="warn">
               气势耗尽或{{ r.limit }}合未胜，伤势 +1，失去本趟所得。{{
                 r.layer === 0
                   ? "胜后可收功或深入。"
                   : r.layer === 2
-                    ? "此处会反制上手。撤离也会失去所得。"
+                    ? r.forked ? "双数合接迸火的一路，误判可能败退。撤离也会失去所得。" : "此处会反制上手。撤离也会失去所得。"
                     : "撤离也会失去所得。"
               }}出招耗草不退 · 余 {{ game.herbs }} 株
             </p>

@@ -1,3 +1,4 @@
+import { practiceDuration } from "../src/correspondence/retreat-risks";
 import { expect, it } from "vitest";
 import {
   dispatch,
@@ -106,6 +107,7 @@ it.each(["211", "997", "89"] as const)(
         const q = echoPractice(s)!;
         expect(q.ready).toBe(true);
         const o = q.options.find((o) => o.choice === c.choice)!;
+        expect(practiceDuration(s, c)).toBe(q.months);
         expect(n.month - s.month).toBe(q.months);
         expect(n.stones - s.stones).toBe(o.stones);
         expect(

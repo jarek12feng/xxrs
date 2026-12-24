@@ -266,7 +266,7 @@ export function runTideLetter(
       : o.choice === "chart"
         ? "潮水没过石壁。墨迹已干。"
         : "";
-  log(n, row.title + " · " + o.label + "。" + result + o.detail + "。");
+  log(n, row.title + " · " + o.label + "。" + result + o.detail.replace(/。$/, "") + "。");
   return n;
 }
 export function validTideLetters(s: State, version: number) {
