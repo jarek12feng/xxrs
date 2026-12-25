@@ -22,7 +22,7 @@ import { nascentJourneyQuote } from "./nascent-journey/rules";
 import { nascentQuote } from "./nascent-soul/rules";
 import { ascensionError, ascensionOptions } from "./ascension/rules";
 import { quoteSettlement } from "./economy";
-import { herbBundle } from "./economy/prices";
+import { herbOrder } from "./economy/prices";
 import { arenaError, arenaPrize } from "./social";
 import { actionError, preparationError, type State, type Intent } from "./core";
 import { activityInterruption } from "./scene-activity";
@@ -71,9 +71,11 @@ export function rejectedActionReason(s: State, intent: Intent): string {
     case "nascentJourney": error=nascentJourneyQuote(s,intent.action.kind).error; break;
     case "nascentSoul": error=nascentQuote(s,intent.action).error; break;
     case "buyMaterials": error = workshopLock(s) || buyMaterialError(s,intent.tier,intent.count); break;
-    case "supplies":
-      error = quoteSettlement(s, herbBundle.cost, herbBundle.reward).error;
+    case "supplies": {
+      const order = herbOrder(intent.bundles);
+      error = order ? quoteSettlement(s, order.cost, order.reward).error : "灵草每次可购一至五捆";
       break;
+    }
     case "arenaStart":
       error = arenaError(s);
       break;

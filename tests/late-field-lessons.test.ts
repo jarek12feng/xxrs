@@ -1,3 +1,4 @@
+import { varyRecordedMoves } from "../tools/foundation-route-update";
 import { pupilAt } from "../src/nascent-journey/pupils";
 import { retreatNews } from "../src/timeline/retreat-years";
 import { acquaintances } from "../src/timeline/people";
@@ -40,13 +41,13 @@ import { lastExchange } from "../src/retreat-rift/review";
 import { resume, spoils } from "../src/retreat-rift/rules";
 import { readSpring, readBreath } from "./read-thunder-routes";
 
-const sword: Intent[] = readFileSync(
+const sword: Intent[] = varyRecordedMoves(readFileSync(
   "docs/verification/single-1223/played.jsonl",
   "utf8",
 )
   .trim()
   .split("\n")
-  .map((line) => JSON.parse(line).intent);
+  .map((line) => JSON.parse(line).intent));
 const routes = [
   {
     form: "blade",
@@ -310,7 +311,7 @@ function checkSwordDomain(home: State) {
   delete base.rift;
   expect(tell(resume(base)!.run)).toBe("guard");
   const armed = act(base, "guard");
-  expect(armed.rift).toMatchObject({ rules: 8 });
+  expect(armed.rift).toMatchObject({ rules: 11 });
   expect(() => migrateSave({ ...armed, version: 138 })).toThrow();
   const older = migrateSave({ ...armed, version: 138, rift: { ...armed.rift, rules: 3 } });
   expect(resume(older)!.run.reserve).toBe("sword");
@@ -631,7 +632,7 @@ function checkRecovery(home: State) {
       expect(resume(left)?.run.consecutive).toBe(0);
     }
     const step =
-      run.outcome === "win" ? "deeper" : index === 1 ? "strike" : tell(run);
+      run.outcome === "win" ? "deeper" : index === 1 ? "discern" : tell(run);
     s = migrateSave(
       JSON.parse(
         JSON.stringify(send(s, { type: "rift", action: { index, step } })),

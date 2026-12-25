@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import {replyTell} from "../combat";
+import { readWarning } from "../combat";
+import HerbLot from "../economy/HerbLot.vue";
+import { herbBundle } from "../economy/prices";
+import { methodSense } from "../techniques";
+import { travelSeals } from "./road-omens";
 import { fusion } from "./study-benefits";
 import HiddenSite from "../progression/HiddenSite.vue";
 import {hiddenSite} from "../progression/hidden-sites";
@@ -93,6 +99,7 @@ const edition = computed(() => calendar.value.upcoming);
 const rosterNames = computed(() => edition.value?.roster.map((i, round) =>
   rivals[i]!.name + " · " + opponentRealmName(tournamentFoe(edition.value!.edition, round))).join("、") ?? "");
 const c = computed(() => props.game.conclave);
+const stillPractice = computed(() => Math.min(12, methodSense.still - props.game.sense));
 const arenaRival = computed(() => calendar.value.active
   ? tournamentFoe(c.value.tournament.edition, c.value.tournament.wins)
   : c.value.wins < 2 ? rivals[c.value.wins] : undefined);
@@ -194,6 +201,9 @@ const choices = computed(() => {
             add(t.supplies ? "循已知路线入归潮秘境" + fightWarning(s, t.rival?.arrived ?? s.month + conclaveQuote(s, { kind:"enter" }).months) : "筹备归潮行装", {
               kind: t.supplies ? "enter" : "prepare",
             });
+          if(t.route!=="none" && t.depth<2 && !t.supplies)
+            for(const seal of travelSeals(s))
+              add("化去"+seal.name+"印 · 代本层行装，省一月。此后失去"+seal.effect,{kind:"prepare",seal:seal.id});
         }
       }
       add("离会回古渡 · 胜绩保留", { kind: "leave" });
@@ -209,7 +219,7 @@ const choices = computed(() => {
           method: "inherit",
         });
       if (t.method !== "still")
-        add(`转修抱元守神法 · 护体 +${6 * unit.value}，暂收旧法招式`, {
+        add(`转修抱元守神法 · 金丹，神识 ${s.sense}/${methodSense.still} · 护体 +${6 * unit.value}，暂收旧法招式`, {
           kind: "method",
           method: "still",
         });
@@ -343,6 +353,7 @@ const combatOptions = computed(() =>
       label: row.label.split(" · ")[0]! + (row.forecast?.exchange.study ? " · " + row.forecast.exchange.study.name : ""),
       detail: row.label.split(" · ").slice(1).join(" · "),
       preview: row.detail,
+      warning: row.action.kind === "move" ? readWarning(c.value.duel,row.action.move,row.action.art) : "",
       forecast: row.forecast,
       brief: row.forecast?.outcome === "win" ? "本合可胜"
         : row.forecast?.outcome === "loss" ? "本合力竭" : undefined,
@@ -381,6 +392,8 @@ watch(
 watch(stageKey, () => {
   selected.value = defeat.value ? "chamber" : "";
 });
+const bundles = ref(1);
+watch([active, () => props.game.herbs], () => { bundles.value = 1; });
 </script>
 <template>
   <OccasionScene v-if="championOpen && championTalk" v-bind="championTalk" :busy="busy" @close="championOpen=false"/>
@@ -495,7 +508,7 @@ watch(stageKey, () => {
         :enemy="combat.enemy"
         :enemy-max="combat.enemyMax"
         :enemy-name="combat.enemyName"
-        :tell="(chengBattle ? '' : signal?.cue ?? '') + conclaveArtTell(game)"
+        :tell="replyTell(c.duel,c.duel?.kind==='contest'?'duel':'vault') + (chengBattle ? '' : signal?.cue ?? '') + conclaveArtTell(game)"
         :last-exchange="exchangeReport?.rest"
         :options="combatOptions"
         :busy="busy"
@@ -549,9 +562,7 @@ watch(stageKey, () => {
             row.quote.herbs ||
             row.quote.error
           "
-          >{{ row.quote.months }} 月 · 灵石 {{ formatStones(row.quote.stones) }} · 灵草
-          {{ row.quote.herbs
-          }}<template v-if="row.quote.error">
+          >{{ row.quote.months ? row.quote.months + " 月" : "不耗年月" }}<template v-if="row.quote.stones"> · 灵石 {{ formatStones(row.quote.stones) }}</template><template v-if="row.quote.herbs"> · 灵草 {{ row.quote.herbs }}</template><template v-if="row.quote.error">
             · {{ row.quote.error }}</template
           ></small
         >
@@ -662,6 +673,11 @@ watch(stageKey, () => {
       }}。抱元守神法与旧法招式不叠加；旧功法与研修保留。
     </p>
 
+    <button v-if="safe && selected==='treasure' && c.depth===2 && c.method!=='still' && stillPractice>0"
+      :disabled="busy || !!actionError(game,'meditate') || game.age+stillPractice>=game.limit"
+      @click="emit('act',{type:'advance',activity:'meditate',months:stillPractice})">
+      为守神法凝神 {{stillPractice}} 个月 · 神识至 {{game.sense+stillPractice}}，遇事停下
+    </button>
     <FieldLoadout
       v-if="safe && (selected === 'chamber' || selected === 'treasure')"
       :focus="selected === 'treasure' && c.attuned ? 'spiritPearl' : undefined"
@@ -695,13 +711,13 @@ watch(stageKey, () => {
       >
         {{ workName(game.realm) }}半年筹资
       </button>
-      <button
-        v-if="active"
-        :disabled="busy || game.stones < 8"
-        @click="emit('act', { type: 'supplies' })"
-      >
-        购置灵草 · 灵石 8
-      </button>
+      <template v-if="active">
+        <HerbLot v-model="bundles" :disabled="busy" />
+        <button :disabled="busy || game.stones < herbBundle.cost.stones * bundles"
+          @click="emit('act', { type: 'supplies', bundles })">
+          购置灵草 · 现有 {{ game.herbs }} 株
+        </button>
+      </template>
       <button
         v-if="!due && game.outerSea.notice !== null && c.stage !== 1"
         :disabled="busy || !!conclaveQuote(game, { kind: 'wait' }).error"

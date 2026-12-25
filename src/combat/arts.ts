@@ -1,3 +1,4 @@
+import {readPattern} from "./read-back";
 import {turnForce,turningPoint} from "./turning-point";
 import { turnTechnique } from "./lineage-turn";
 import { chainArts, chainChoices, chainHints, chainHit, isChainArt, type ChainWindow } from "./chain";
@@ -40,6 +41,8 @@ export type CombatTool =
   | "tideSeal"
   | "spiritPearl";
 export interface ArtContext {
+  cadence?: string;
+  flow?: "open" | "primed";
   readIntent?: boolean;
   discipline?: { realm: number; rank: number };
   chain?: ChainWindow;
@@ -85,6 +88,7 @@ export function combatArtHerbError(id: CombatArt, available: number): string {
   return herbs && available < herbs ? `需要灵草 ${herbs}` : "";
 }
 export function combatArtError(c: ArtContext, id: CombatArt): string {
+  if (!c.flow && readPattern(c.cadence) === id) return "此招已被看破，换一招再使";
   if (isChainArt(id)) return chainChoices(c).includes(id) ? "" : "战势已变，无法接这一招";
   if (!Object.hasOwn(combatArts, id) || !knownCombatArts(c).includes(id))
     return "尚未装配相应功法或出战器物";

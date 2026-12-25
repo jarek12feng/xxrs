@@ -207,7 +207,7 @@ it('伏潮湾十八合预示调息，主动撤回后先重约或绕行，到了�
 it('正式天劫分开显示陨落与伤退，已备新丹时指向静养后再叩关', () => {
   const s = structuredClone(stages['thunder-start']!);
   const b = s.nascentSoul.thunder.battle!;
-  Object.assign(b, { turn: 11, hp: 1 });
+  Object.assign(b, { turn: 11, hp: 1, effect:"strike", cadence:"guard.strike.discern.guard.strike" });
   s.herbs = 0;
   s.nascentSoul.pills = 1;
   inspect(NascentPanel, s, host => {

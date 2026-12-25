@@ -95,7 +95,7 @@ const alchemy: Trace[] = [
   {
     name: "炉底开铃",
     art: "golden-core/herbal-furnace-v1",
-    clue: "丹火卷住哑铃。炉外有风，内壁有盐。要让铃舌脱锈，先找出哪一股火不受海风牵引。",
+    clue: "丹火卷住锈铃。炉外有风，内壁有盐。要让铃舌脱锈，先找出哪一股火不受海风牵引。",
     marks: ["向下垂的青焰", "贴壁斜飞的红焰", "随风摇的白焰"],
     answer: 0,
     wrong: "盐花炸开，铜锈又厚了一层。",
@@ -159,7 +159,7 @@ const otherSecond: Trace[] = [
     marks: ["以铃舌接引", "以丹田强纳", "封闭六识"],
     answer: 0,
     wrong: "隔海只有一阵风。",
-    end: "你将神念束成一线，哑铃隔着群山回了三声。",
+    end: "你将神念束成一线，古铃隔着群山回了三声。",
   },
   {
     name: "霜下辨字",
@@ -198,7 +198,7 @@ const otherSecond: Trace[] = [
     end: "五点烛光从简影里浮出，一一点亮丹窍。",
   },
 ];
-const echoes = ["七", "三", "五"];
+
 const endings = ["云台试法", "悬海问铃", "峰顶合简"];
 const skies = [
   "golden-core/cloud-survey-ledge-v1",
@@ -212,7 +212,7 @@ export function cloudPath(seed: number, lessons: Take[], legacy = false) {
   const route = ((seed ^ (seed >>> 3)) >>> 0) % 3;
   const inwardTurn = lessons[0] === "insight";
   const core = lessons[1] === "core";
-  const count = echoes[route]!;
+
   const trace: Trace =
     i === 0
       ? ((seed ^ (seed >>> 6)) & 4 ? alternatives : openings)[route]!
@@ -224,12 +224,8 @@ export function cloudPath(seed: number, lessons: Take[], legacy = false) {
             name: endings[route]!,
             art: skies[route]!,
             clue: core
-              ? "你循上程留下的节律，依次点亮" +
-                count +
-                "处灵窍。风入丹田，一息走一窍。走完这一周天便收火。"
-              : "顾沧遥在云上覆掌。你记起上次留下的数目「" +
-                count +
-                "」。他的掌力一息一转，转足此数时，云影才与真身相合。",
+              ? "丹火循上程的节律而行，一息走一窍。末窍一亮，便要收火。"
+              : "顾沧遥在云上覆掌。他的掌力一息一转，恰与上程的节律相合。最后一转，真身才会现形。",
             marks: ["七", "三", "五"].map((n) =>
               core ? "第" + n + "息收火" : "第" + n + "息出手",
             ),
@@ -252,8 +248,15 @@ export function cloudPath(seed: number, lessons: Take[], legacy = false) {
     (seed + route + i + (core ? 1 : 0)) % 2 === 0 ? "insight" : "core";
   return {
     ...trace,
+
     marks: [...trace.marks.slice(shift), ...trace.marks.slice(0, shift)],
     answer: (trace.answer + 3 - shift) % 3,
     favored,
   };
+}
+
+export function cloudRecollection(seed: number, lessons: Take[]) {
+  return lessons.length === 2
+    ? cloudPath(seed, lessons.slice(0, 1))?.end
+    : undefined;
 }

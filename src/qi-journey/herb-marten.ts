@@ -14,9 +14,9 @@ const beats = [
 export const herbMartenPattern: Move[] = beats.map(beat => beat.move);
 export const herbMartenTells = beats.map(beat => beat.tell);
 
-export function herbMartenResponse(turn: number, move: string, outcome: 'ongoing' | 'secured' | 'repelled' | 'loss') {
+export function herbMartenResponse(turn: number, move: string, outcome: 'ongoing' | 'secured' | 'repelled' | 'loss', expected?: Move) {
   if (outcome === 'loss') return '你已无力守住药篓，只得退回山下。';
-  const beat = beats[turn % beats.length]!;
+  const beat = expected ? beats.find(b=>b.move===expected)! : beats[turn % beats.length]!;
   if (move === beat.move) {
     return outcome === 'ongoing'
       ? `${beat.response}，护持推进一次。`

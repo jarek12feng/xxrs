@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {replyTell} from "../combat";
 import { computed, inject, ref, watch, onMounted, shallowRef } from "vue";
 import { techniqueCombatProfile } from "../techniques";
 import { forkedStorm, liveStorm, waveCut } from "./forked-storm";
@@ -24,7 +25,7 @@ function clearStorm() {
   stormCue = undefined;
 }
 import type { State, Intent } from "../world";
-import { combatArtHerbs, moves } from "../combat";
+import { combatArtHerbs, combatArts, moves } from "../combat";
 import { heroArt } from "../presentation/art";
 import CombatField from "../scene2d/combat/CombatField.vue";
 import { recoveryReads, recoveryInsight } from "../nascent-journey/lesson-effects";
@@ -33,11 +34,12 @@ import StoredEdge from "./StoredEdge.vue";
 import { gateArts } from "../nascent-journey/old-gate";
 import { cartOpening } from "../nascent-journey/cart-legacy";
 import { openings, canOpen, desperate, escortOption, ordinary, standoff } from "./tactics";
+import { passages } from "./passages";
 import { ventureTerms } from "./wonders";
 import { nascentCap } from "../nascent-journey/growth";
 import { usePracticeScore } from "../presentation/practice-score";
 import RareReveal from "./RareReveal.vue";
-import { rareRelics, type Rare } from "../combat";
+import { anticipated, rareRelics, type Rare } from "../combat";
 import FirstProof from "../first-proof/FirstProof.vue";
 import { formatLifeMonths } from "../progression/cultivation";
 import { riftReport, lifePrize, riftLife, resume, refreshedAt, spoils, type RiftAction } from "./rules";
@@ -122,11 +124,13 @@ const venture = computed(() => {
   const f = field.value;
   if (!f || !loot.value || f.run.layer !== 0) return;
   const { battle, herbs } = f.run;
-  return ventureTerms(f.realm, f.seed, battle.hp, battle.maxHp!, herbs);
+  return ventureTerms(f.realm, f.seed, battle.hp, battle.maxHp!, herbs, f.active?.rules);
 });
 const canDrawTide = computed(() => field.value?.realm === 2 && r.value?.layer === 0);
 const collected = ref<Rare>();
 const burn = ref(false);
+const byway = ref(false);
+const forks = computed(()=>r.value && loot.value ? passages(props.game,r.value) : []);
 const hidden = computed(()=>venture.value && lifePrize(props.game));
 const prize = computed(() => collected.value ?? loot.value?.cache?.prize);
 usePracticeScore(() => {
@@ -173,6 +177,7 @@ async function send(step: RiftAction["step"]) {
   if(step==="burn" && !burn.value)return;
   const award = step === "take" ? loot.value?.cache?.prize : step==="burn"?hidden.value:undefined;
   burn.value=false;
+  byway.value=false;
   error.value = "";
   prior.value = f.run.battle;
   stormCue = f.realm === 3 && f.run.outcome === "ongoing" && step !== "leave"
@@ -292,7 +297,7 @@ async function send(step: RiftAction["step"]) {
               {{ loot.cache.found
               }}{{ loot.extraStock ? "灵材另得 " + loot.extraStock + " 株，已计入所得。" : "" }}
             </p>
-            <p v-if="r.crucible" class="omen">收功铭刻「{{ seals[field.realm].name }}」 · {{sealEffect(field.realm,r.crucible?.twin?.form ?? ((field.realm===3 && (field.active?.rules===7 || field.active?.rules===8)) ? game.journey.main : game.thunderSeal))}}</p>
+            <p v-if="r.crucible" class="omen">收功铭刻「{{ seals[field.realm].name }}」 · {{sealEffect(field.realm,r.crucible?.twin?.form ?? ((field.realm===3 && (field.active?.rules ?? 0) >= 7) ? game.journey.main : game.thunderSeal))}}</p>
             <p>{{ loot.discovery }}</p>
             <p v-if="r.layer === 0 && skill && atCap" class="omen">婴元已满。深入仍可试招，余韵化为药草。</p>
             <p v-else-if="r.layer === 0 && r.answered && skill" class="omen">{{ skill.name }}已应招，再胜一重可带回额外婴元。</p>
@@ -305,13 +310,15 @@ async function send(step: RiftAction["step"]) {
             <p v-if="ahead && nextOpening" class="omen">郁青旧图 · 下一重可用「{{ nextOpening }}」起手，每趟一次。</p>
             <p v-if="ahead && r.heldBreath" class="omen">丹田仍有一息。过重后可择机出刃。</p>
             <p v-if="ahead && splitAhead" class="omen">常规第三重逢双数合，接石缝迸火的一路。逆炼另循窍图。</p>
-            <p v-if="canTemper(game,r)" class="omen">{{(field.realm===3 && (field.active?.rules===7 || field.active?.rules===8))?"金雷与青雷各走两式，同式可用术法并引。":"逆炼须以攻、守、辨各通一窍。"}}{{sealEffect(field.realm,r.crucible?.twin?.form ?? ((field.realm===3 && (field.active?.rules===7 || field.active?.rules===8)) ? game.journey.main : game.thunderSeal))}}。</p>
+            <p v-if="canTemper(game,r)" class="omen">{{(field.realm===3 && (field.active?.rules ?? 0) >= 7)?"金雷与青雷各走两式，同式可用术法并引。":"逆炼须以攻、守、辨各通一窍。"}}{{sealEffect(field.realm,r.crucible?.twin?.form ?? ((field.realm===3 && (field.active?.rules ?? 0) >= 7) ? game.journey.main : game.thunderSeal))}}。</p>
             <p v-if="ahead" class="omen">{{ahead.name}} · {{ahead.hint}}{{ahead.tell}}</p>
           </SceneNotes>
           <SceneNotes v-else label="战况与招法" title="战况与招法">
             <p v-if="gear?.bond">{{gear.bond.name}} · {{impactText(gear.bond.delta)}}</p>
             <p v-if="game.resonance && taught && !r.battle.turn" class="report">{{game.resonance.person}}·{{taught.name}} · {{taught.hint}}（每重一次，基础值）</p>
 
+            <p v-if="r.battle.flow">首合以基础招式破招，或接连用两种不同的基础招式，下一合可借主修催动法宝。前两合未破招，浮雷会卸去七成劲力。</p>
+            <p v-else-if="r.battle.cadence!==undefined">连用两种不同的基础招式，下一合可借主修催动出战法宝。原样连用两轮会被识破。</p>
             <p v-if="r.crucible?.twin">金青两雷各接两式，分别记招。一路已平，余雷全归另一路。四合内未平双雷即败。</p>
             <p v-else-if="r.crucible">先看四合全图。某一式若只出现一次，须留给顺势，另找机会逆引。前两合逆引耗两成气势，后两合四成。</p>
             <p v-if="r.plan" class="omen">{{ standoff(r) }}{{ r.tideWard ? "潮衣尚在。" : "" }}</p>
@@ -354,15 +361,28 @@ async function send(step: RiftAction["step"]) {
             <button :disabled="blocked" @click="burn=false">保留寿元</button>
             <button class="risk" :disabled="blocked" @click="send('burn')">确定折寿二十年取宝</button>
           </template>
+          <template v-else-if="byway && forks.length">
+            <strong>{{forks[0].approach}} · 第二重 {{ahead?.name}}</strong>
+            <p class="warn">落败或撤离将失去本趟所得。修为受瓶颈限制。炼化奇遇回气会用掉岔路所得。</p>
+            <div class="row">
+              <button v-for="way in forks" :key="way.key" :disabled="blocked || way.blocked" @click="send(way.key)">
+                {{way.name}} · {{way.turns}}合
+                <small>{{way.risk}} · {{way.blocked ? '气势不足' : way.prize}}</small>
+              </button>
+              <button :disabled="blocked" @click="byway=false">回到岔口</button>
+            </div>
+          </template>
           <template v-else-if="loot">
             <div class="rift-loot">
               <strong>第{{ ["一","二","三"][r.layer] }}重已破</strong>
               <span>{{loot.reward}}</span>
             </div>
-            <p v-if="r.crucible" class="omen">收功铭刻「{{seals[field.realm].name}}」 · {{sealEffect(field.realm,r.crucible?.twin?.form ?? ((field.realm===3 && (field.active?.rules===7 || field.active?.rules===8)) ? game.journey.main : game.thunderSeal))}}</p>
+            <p v-if="r.crucible" class="omen">收功铭刻「{{seals[field.realm].name}}」 · {{sealEffect(field.realm,r.crucible?.twin?.form ?? ((field.realm===3 && (field.active?.rules ?? 0) >= 7) ? game.journey.main : game.thunderSeal))}}</p>
             <div v-if="r.layer<2" class="decision">
               <span v-if="splitAhead">第三重 · 双数合接迸火的一路，逆炼另循窍图</span>
               <span v-else-if="ahead">{{ahead.name}} · {{ahead.tell}}</span>
+              <span v-if="r.imprint" class="omen">{{ r.release ? r.release + " · " : "" }}雷痕随行，重施原招会反噬。用{{ moves[combatArts[r.imprint].move] }}破招散雷</span>
+              <span v-if="r.storedThunder==='bolt' && ahead" class="omen">法宝藏雷，带往下一重。破招时可借雷追击或护身。</span>
               <span class="warn">深入后落败或撤离，失去本趟所得</span>
             </div>
             <div class="row">
@@ -374,15 +394,16 @@ async function send(step: RiftAction["step"]) {
                 @click="send('venture')"
               >
                 {{ venture.action }} · 涉险入第二重
-                <small>{{ venture.price }}{{ venture.error ? " · "+venture.error : game.treasures.rare?.found.length === 3 ? " · 另有灵材" : " · 或有灵器" }}</small>
+                <small>{{ venture.price }}{{ venture.error ? " · "+venture.error : game.treasures.rare?.found.length === 3 ? " · 另有灵材" : " · 灵材或契器" }}</small>
               </button>
+              <button v-if="forks.length" :disabled="blocked" @click="byway=true">御器探岔路<small>{{forks.map(x=>x.name.split(" · ")[0]).join("、")}}</small></button>
               <button v-if="hidden" class="risk" :disabled="blocked" @click="burn=true">折寿二十年 · 摄取{{rareRelics[hidden].name}}</button>
               <button v-if="r.layer === 1 && recoverable(r)" :disabled="blocked" @click="send('restore')">
                 炼化{{ loot.extra }} · 回气 {{ recoverable(r) }}
                 <small>{{ r.undertow ? "凝潮衣后深入" : splitAhead ? "带石衣深入 · 挡一次双雷失手" : "用去奇遇所得，继续深入" }}</small>
               </button>
               <button v-if="canTemper(game,r)" class="risk" :disabled="blocked" @click="send('temper')">
-                逆炼三窍 · {{seals[field.realm].site}}<small>{{field.realm===3 && (field.realm===3 && (field.active?.rules===7 || field.active?.rules===8)) ? "四合平双雷" : "四合通三窍"}} · 得「{{seals[field.realm].name}}」</small>
+                逆炼三窍 · {{seals[field.realm].site}}<small>{{field.realm===3 && (field.realm===3 && (field.active?.rules ?? 0) >= 7) ? "四合平双雷" : "四合通三窍"}} · 得「{{seals[field.realm].name}}」</small>
               </button>
               <button v-if="canDrawTide" :disabled="blocked" @click="send('undertow')">
                 丹火引潮 · 深入第二重，连破借力<small>限 {{turnLimit}} 合</small>
@@ -397,18 +418,23 @@ async function send(step: RiftAction["step"]) {
             <p v-if="r.crucible?.twin" class="tell">{{twinBeat(r)?.way.link}} · {{twinBeat(r)?.link?"此合可并引":"逐路接招"}} · 错招反冲三成半</p>
             <p v-else-if="r.crucible" class="tell">{{r.crucible.form ? temperStyles[r.crucible.form] : "三窍未齐锁敌势两成"}} · 逆引{{r.crucible.form === "spring" && r.crucible.opened.includes("guard") ? "免耗" : r.battle.turn<2?"耗两成":"耗四成"}}，对应术法免耗 · 错招反冲五成</p>
             <p v-else-if="fork" class="tell">第 {{r.battle.turn + 1}} / {{r.limit}} 合　左·{{fork.leftSign}}　右·{{fork.rightSign}}。{{fork.trace}}。{{ r.stoneWard ? "石衣尚在。" : "当心虚雷！" }}</p>
-            <p v-else class="tell">第 {{ r.battle.turn + 1 }} / {{ r.limit }} 合　{{ r.enemy[tell(r)] }}</p>
+            <p v-else class="tell">第 {{ r.battle.turn + 1 }} / {{ r.limit }} 合　{{ r.enemy[tell(r)] }}<span v-if="r.heart">　护心雷 · 失手后防空门，末段须破招或借护持</span></p>
             <div class="decision">
-              <span v-if="r.line" class="report">{{ r.line }}</span>
+              <span v-if="replyTell(r.battle,'rift')" class="omen">{{replyTell(r.battle,'rift')}}</span>
+              <span v-else-if="r.line" class="report">{{ r.line }}</span>
               <span v-else-if="r.plan || r.danger" class="omen">{{r.plan?standoff(r):r.danger}}</span>
               <span v-else-if="game.resonance && taught">{{game.resonance.person}}·{{taught.name}} · {{taught.hint}}（每重一次，基础值）</span>
               <span v-else-if="skill">{{skill.name}} · {{ferryHint}}</span>
+              <span v-if="r.storedThunder==='bolt'" class="omen">{{ r.layer ? "蓄雷 · 基础破招追击 "+20*(r.battle.combatScale??1)+"，术法破招可结雷衣" : "已蓄雷，深入可用" }}</span>
+              <span v-if="r.storedThunder==='ward'" class="omen">雷衣可护一次失手，不能代付逆引代价</span>
+              <span v-if="r.sap" class="omen">余息护体 {{r.sap}}</span>
               <span class="warn">余草 {{game.herbs}} · 败退伤势 +1，失去所得</span>
             </div>
             </div>
             <div class="row">
-              <button v-for="(_, id) in moves" :key="id" :disabled="blocked" @click="send(id)">
-                {{ basicName(game, r, id) }}{{ id === "guard" && game.journey.main === "spring" && game.herbs ? " · 回气耗草 1" : "" }}
+              <button v-for="(_, id) in moves" :key="id" :disabled="blocked || id===anticipated(r.battle)" @click="send(id)">
+                {{id===anticipated(r.battle) ? "已被封 · " : ""}}
+                {{ basicName(game, r, id) }}{{ id === "guard" && game.journey.main === "spring" && game.herbs ? " · 实际回气才耗草 1" : "" }}
               </button>
               <button v-if="field.active" class="exit" :disabled="blocked" @click="send('leave')">
                 舍弃所得 · 撤离
@@ -428,13 +454,13 @@ async function send(step: RiftAction["step"]) {
                 v-for="art in arts"
                 :key="art.id"
                 class="art"
-                :class="{ linked: art.name.includes(' · ') }"
+                :class="{ linked: !!art.accordHint || art.name.includes(' · ') }"
                 :title="art.error || art.hint"
                 :disabled="blocked || !!art.error"
                 @click="send(art.id)"
               >
                 {{ art.name }}{{ twinBeat(r)?.link && !art.error && art.move===twinBeat(r)?.direct ? ' · 并引' : '' }}{{ r.imprint === art.id ? ' · 反噬' : art.id === 'springBind' && canRoot(game) ? ' · 破招接雷' : '' }}{{ combatArtHerbs(art.id) ? " · 耗草 1" : ""
-                }}<small v-if="art.error">{{ art.error }}</small>
+                }}<small v-if="art.error || art.accordHint">{{ art.error || art.accordHint }}</small>
               </button>
             </div>
           </template>

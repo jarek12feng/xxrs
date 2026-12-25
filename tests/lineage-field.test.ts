@@ -1,3 +1,4 @@
+import { varyRecordedMoves } from "../tools/foundation-route-update";
 import { surveyAlreadyFunded } from "../tools/legacy-survey";
 import { nightWatchLead } from "../src/nascent-journey/lesson-lead";
 import { watchSpeech } from "../src/nascent-journey/witness-scenes";
@@ -7,7 +8,8 @@ import { roadMemories } from "../src/nascent-journey/road-memories";
 import { actionReceipt } from "../src/action-feedback";
 import { teachingGreeting } from "../src/golden-story/teaching";
 import { actionSound } from '../src/action-sound';
-import sword from '../docs/verification/lifetime-1222/blade127.json';
+import rawBlade from '../docs/verification/lifetime-1222/blade127.json';
+const sword=varyRecordedMoves(rawBlade as Intent[]);
 import { readSpring as spring, readBreath as breath } from "./read-thunder-routes";
 import type { TeachingMove } from '../src/golden-story/teaching';
 

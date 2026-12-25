@@ -14,7 +14,7 @@ const block = 6;
 export type Imprint = keyof typeof imprints;
 
 function remembers(s: State) {
-  return s.realm === 3 && s.version >= 139 && (s.rift?.phase !== "active" || s.rift.rules === 4 || s.rift.rules === 5 || s.rift.rules === 6 || s.rift.rules === 7 || s.rift.rules === 8);
+  return s.realm === 3 && s.version >= 139 && (s.rift?.phase !== "active" || (s.rift.rules ?? 0) >= 4);
 }
 
 export function canRoot(s: State) {

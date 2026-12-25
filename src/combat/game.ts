@@ -1,7 +1,9 @@
+import {accord} from "./accord";
 import {discoveryTurn} from "../progression/hidden-site-content";
 import {turningPoint} from "./turning-point";
 import { sealTurn } from "../retreat-rift/tempering";
 import {vaultTurn} from "../sect-return/reward";
+import { inheritedTurn } from "../techniques/continuity";
 import { earnedTurn } from "../techniques/earned";
 import { sealExchange } from "../secret-pact/inner-seal";
 import { lineageTurn } from "./lineage-turn";
@@ -96,6 +98,16 @@ export function canCrossStep(s:State) {
  const q=s.discoveries;
  return s.realm===2 && !!(q?.tide||q?.eye||q?.shadow||q?.husk);
 }
+// Preview the setup, never reveal whether the current enemy tell is answered.
+export function pendingImprint(s: State, d: { turn: number; effect: string; combatScale?: number } | null, move: Move, art: CombatArt) {
+  if (d?.combatScale && d.turn) return artImprint(s,d.turn,d.effect,move,art)?.name;
+}
+
+function artImprint(s: State, turn: number, previous: string, move: Move, art?: CombatArt) {
+  return vaultTurn(s,turn,previous,move) ?? earnedTurn(s,turn,previous,move,true)
+    ?? (turn && art ? inheritedTurn(s,previous,move,art) : undefined);
+}
+
 export function tacticalPreview(s: State, context: TacticalContext) {
   const { encounter: e, battle: d, move } = context;
   const correct = correctResponse(e, d.turn, move);
@@ -107,7 +119,7 @@ export function tacticalPreview(s: State, context: TacticalContext) {
   return previewAction({
     ...context,
     imprint: correct && previous
-      ? vaultTurn(s, d.turn, previous, move) ?? earnedTurn(s, d.turn, previous, move, correct)
+      ? artImprint(s, d.turn, previous, move, context.art?.id)
       : context.imprint,
     adjustments: gift || mark || seal ? [...(context.adjustments ?? []), ...(gift?[gift]:[]), ...(seal ? [seal] : []), ...(mark ? [mark] : [])] : context.adjustments,
     counterplay: (!d.combatScale && !context.counterplay?.fixedUnits) || (e.realm !== undefined && e.realm < s.realm) ||
@@ -188,10 +200,11 @@ export function arenaContext(
 export { combatStyle } from "./style";
 
 /** Shared state adapter; each chapter supplies its own current telegraph and target. */
-export function gameArtContext(s: State, scene: Pick<ArtContext,'previous'|'opponent'|'tell'|'terrain'|'chain'>, useHerbs = true): ArtContext {
+export function gameArtContext(s: State, scene: Pick<ArtContext,'flow'|'cadence'|'previous'|'opponent'|'tell'|'terrain'|'chain'>, useHerbs = true): ArtContext {
   const rank = s.growth ? mainTraining(s) : 0;
   const discipline = rank > 0 ? { realm:s.realm, rank } : undefined;
-  return {readIntent:usesTurningPoints(s),discipline, ...techniqueCombatProfile(s), support:s.journey.support, insight:insightOf(s), rare:s.treasures?.rare?.bonded ?? undefined, tools:combatTools(s), herbs:useHerbs ? s.herbs : 0, ...scene};
+  const battle=s.outerSea?.duel ?? s.conclave?.duel ?? s.lizhao?.duel ?? s.nascentSoul?.thunder?.battle;
+  return {cadence:battle?.cadence,flow:battle?.flow,readIntent:usesTurningPoints(s),discipline, ...techniqueCombatProfile(s), support:s.journey.support, insight:insightOf(s), rare:s.treasures?.rare?.bonded ?? undefined, tools:combatTools(s), herbs:useHerbs ? s.herbs : 0, ...scene};
 }
 export function gameArtError(context: ArtContext | null, move: Move, art?: CombatArt) {
   if (!art) return '';
@@ -205,8 +218,9 @@ export function gameArts(context: ArtContext | null) {
     const form = activeForm(context, id);
     const rare = resonance(context, art.move);
     const turn = turningPoint(context,id) ?? lineageTurn(context,id);
-    return { id, ...art, opportunity:turn?.name, name: [art.name, turn?.name, form?.name, rare && rareRelics[rare].name].filter(Boolean).join(" · "),
-      hint: turn?.hint ?? (isChainArt(id) ? chainHint(context, id) : form?.hint ?? combatArtHint(id,context.previous)) + (rare ? " " + rareRelics[rare].hint : ""),
+    const link = accord(context,id);
+    return { id, ...art, accordHint:link?.hint, opportunity:link?.name ?? turn?.name, name: [link ? art.name+"·"+link.name : art.name, turn?.name, form?.name, rare && rareRelics[rare].name].filter(Boolean).join(" · "),
+      hint: (link ? link.hint+"。" : "") + (turn?.hint ?? (isChainArt(id) ? chainHint(context, id) : form?.hint ?? combatArtHint(id,context.previous))) + (rare ? " " + rareRelics[rare].hint : ""),
       error:combatArtError(context,id) };
   });
 }
@@ -214,11 +228,32 @@ export function gameArts(context: ArtContext | null) {
 // Active rifts reconstruct every exchange from the path. Never switch formula
 // halfway through a saved run, including when the player has since upgraded.
 export function usesTurningPoints(s: State) {
-  return s.version >= 145 && (s.rift?.phase !== "active" || s.rift.rules === 8);
+  return s.version >= 145 && (s.rift?.phase !== "active" || (s.rift.rules ?? 0) >= 8);
 }
 
 export function validRhythms(s:State,version:number){
- return [s.expedition?.duel,s.qiJourney?.duel,s.qiJourney?.narrative?.duel,s.foundationJourney?.duel,s.outerSea?.duel,s.conclave?.duel].every(b=>{
+ const pool = s.lizhao?.duel;
+ const trial=s.nascentSoul?.trial;
+ if(trial && Object.hasOwn(trial,"anchors") && (version<152 || !Number.isInteger(trial.anchors) ||
+   ![0,1,2,3].includes(trial.anchors!) || (!trial.turn && trial.anchors!==0) || (trial.turn===1 && trial.anchors===3)))return false;
+ for(const b of [s.outerSea?.duel,s.conclave?.duel,pool,s.nascentSoul?.thunder?.battle]){
+   if(!b)continue;
+   if(Object.hasOwn(b,"flow") && (version<153 || !Object.hasOwn(b,"cadence") ||
+     (b.flow!=="open" && !(b.flow==="primed" && ["guard","strike","discern"].includes(b.cadence!)))))return false;
+   if(!Object.hasOwn(b,"cadence"))continue;
+   const c=b.cadence;
+   if(version<152 || b.combatScale!==100 || typeof c!=="string" || c.length>90 || (b===pool && pool.kind==="han"))return false;
+   const actions=c ? c.split(".") : [];
+   const laterWave=b===s.nascentSoul?.thunder?.battle && b.wave>0;
+   if (actions.length>5 || (laterWave ? actions.length<Math.min(b.turn,5) : actions.length!==Math.min(b.turn,5))) return false;
+   const moves=actions.map(id=>Object.hasOwn(combatArts,id)?combatArts[id as CombatArt].move:id);
+   if (moves.some(move=>!["strike","guard","discern"].includes(move)) || (c && moves.at(-1)!==b.effect))return false;
+ }
+ if (pool && Object.hasOwn(pool,"sluice")) {
+   if (version < 151 || pool.sluice !== true || pool.kind !== "outer" || pool.combatScale !== 100) return false;
+   if (pool.rhythm && (typeof pool.rhythm !== "string" || pool.rhythm.at(-1) !== pool.effect?.[0])) return false;
+ } else if (pool && Object.hasOwn(pool,"rhythm")) return false;
+ return [pool,s.expedition?.duel,s.qiJourney?.duel,s.qiJourney?.narrative?.duel,s.foundationJourney?.duel,s.outerSea?.duel,s.conclave?.duel].every(b=>{
    if(!b || !Object.hasOwn(b,"rhythm"))return true;
    const v=b.rhythm;
    return version>=145 && typeof v==="string" && /^[sgd]{1,5}$/.test(v) && v.length<=b.turn;

@@ -1,6 +1,7 @@
+import { isPassage, passages, type Passage } from "./passages";
 import { retainedArt } from "../timeline/transmission-arts";
 import {usesTurningPoints} from "../combat/game";
-import {recordRhythm} from "../combat";
+import {accord, recordRhythm, anticipated} from "../combat";
 import { twinBeat } from "./twin-thunder";
 import { canTemper, temperBeat, temperExchange, type Crucible } from "./tempering";
 import { counterMove, forkedStorm, liveStorm, waveCut } from "./forked-storm";
@@ -10,6 +11,7 @@ import { lessonSkill } from "../nascent-journey/pupils";
 import { isTideArt } from "../nascent-journey/tide-inheritance";
 import { ferrySkills, oldBlade, returnCut } from "../nascent-journey/lesson-effects";
 export { ferryInsight } from "../nascent-journey/lesson-effects";
+import { flowingRift } from "../techniques/continuity";
 import { earnedName } from "../techniques/earned";
 import { escortOption, isEscort, canOpen, isOpening, openings, resolvePlan, type Opening, type Plan } from "./tactics";
 import { ventureTerms } from "./wonders";
@@ -24,7 +26,7 @@ import {
   type Move,
   type CombatArt,
 } from "../combat";
-import { gameArtContext, gameArts, readiness, tacticalPreview } from "../combat/game";
+import { gameArtContext, gameArts, pendingImprint, readiness, tacticalPreview } from "../combat/game";
 import { cultivationStageIndex } from "../progression";
 import type { State } from "../world";
 
@@ -53,7 +55,7 @@ export const grounds = {
 } as const;
 export type Realm = keyof typeof grounds;
 export type Stroke = Move | CombatArt | Opening;
-export type Step = Stroke | "temper" | "undertow" | "deeper" | "restore" | "venture";
+export type Step = Stroke | Passage | "temper" | "undertow" | "deeper" | "restore" | "venture";
 export const turnLimit = 6;
 const enemies = [
   {
@@ -170,19 +172,22 @@ export function ferrySkill(s: State) {
   }
 }
 function usesNewSwordRules(s: State) {
-  return s.version >= 138 && (s.rift?.phase !== "active" || s.rift.rules === 3 || s.rift.rules === 4 || s.rift.rules === 5 || s.rift.rules === 6 || s.rift.rules === 7 || s.rift.rules === 8);
+  return s.version >= 138 && (s.rift?.phase !== "active" || (s.rift.rules ?? 0) >= 3);
 }
 export function needsSwordRules(s: State) {
   const skill = ferrySkill(s);
   return skill === ferrySkills.blade || skill === ferrySkills.knife;
 }
-type FerryCarry = { returnKnot: boolean; heldBreath: boolean; imprint?: Imprint; edge: number; knot: boolean; borrowed: boolean; wake: boolean; escorted: boolean; answered: boolean; clean: boolean; consecutive: number; reserve?: "root" | "breath" | "sword" };
+type FerryCarry = { storedThunder?: "bolt" | "ward"; returnKnot: boolean; heldBreath: boolean; imprint?: Imprint; edge: number; knot: boolean; borrowed: boolean; wake: boolean; escorted: boolean; answered: boolean; clean: boolean; consecutive: number; reserve?: "root" | "breath" | "sword" };
 function start(s: State, realm: Realm, seed: number, layer: number, remaining?: number, carry?: FerryCarry) {
   const enemy = encounter(realm, seed, layer);
   const battle = startRealmBattle(s, readiness(s).hp, enemy.hp);
+  if(realm>=2 && (s.rift?.phase==="active" ? (s.rift.rules??0)>=10 : s.version>=152)) battle.cadence="";
+  if (realm>=2 && (s.rift?.phase==="active" ? s.rift.rules===11 : s.version>=153)) battle.flow="open";
   if (remaining !== undefined) battle.hp = remaining;
   return {
     enemy,
+    heart: realm === 3 && layer < 2 && flowingRift(s),
     battle,
     layer,
     limit: turnLimit as number,
@@ -199,6 +204,7 @@ function start(s: State, realm: Realm, seed: number, layer: number, remaining?: 
     returnKnot: carry?.returnKnot ?? !!s.goldenStory?.reunion?.returnKnot,
     imprint: carry?.imprint,
     edge: carry?.edge ?? 0,
+    storedThunder: carry?.storedThunder,
     knot: !!carry?.knot,
     borrowed: !!carry?.borrowed,
     wake: !!carry?.wake,
@@ -212,6 +218,7 @@ function start(s: State, realm: Realm, seed: number, layer: number, remaining?: 
     burst: false,
     release: "",
     tideWard: false,
+    sap:0,
     previous: "none" as string,
     herbs: s.herbs,
     outcome: "ongoing" as "win" | "loss" | "ongoing",
@@ -223,7 +230,14 @@ function start(s: State, realm: Realm, seed: number, layer: number, remaining?: 
 }
 export type Run = ReturnType<typeof start>;
 export function tell(r: Run) {
-  return twinBeat(r)?.direct ?? temperBeat(r)?.direct ?? forkedStorm(r)?.move ?? nextTell(r.enemy, r.battle.turn, r.previous, r.layer);
+  const natural = nextTell(r.enemy, r.battle.turn, r.previous, r.layer);
+  if (!r.heart) return twinBeat(r)?.direct ?? temperBeat(r)?.direct ?? forkedStorm(r)?.move ?? natural;
+  // After a miss the exposed flank is the one left unguarded by the last two
+  // stances. The enemy shows this change before the next choice.
+  const pair = r.battle.rhythm?.slice(-2);
+  if (!r.parried && pair?.length === 2 && pair[0] !== pair[1])
+    return !pair.includes("s") ? "strike" : !pair.includes("g") ? "guard" : "discern";
+  return pair && natural === r.previous ? counterMove(natural) : natural;
 }
 function archived(s: State) {
   return s.rift?.phase === "active" && s.rift.rules === undefined;
@@ -233,6 +247,8 @@ function context(s: State, r: Run) {
     { ...s, herbs: r.herbs },
     {
       previous: r.previous,
+      cadence: r.battle.cadence,
+      flow:r.battle.flow,
       opponent: r.enemy.kind,
       tell: tell(r),
       terrain: r.enemy.image.includes("deer") ? "frost" : r.enemy.kind === "array" ? "plain" : "wet",
@@ -251,6 +267,14 @@ function context(s: State, r: Run) {
 // 归元息守后可用自己的蓄息。梨青所授只借出一刃，守后也须耗去余息。
 function usesReserve(s: State, r: Run) {
   return !r.heldBreath && r.reserve === "breath" && (r.previous !== "guard" || s.journey.main !== "breath");
+}
+// A first-layer opening exposes a particular part of the storm. It is
+// separate from the deeper fork, crucible and transmission challenges.
+function exposedCore(r:Run, ctx:ReturnType<typeof context>, id:CombatArt) {
+  if (r.layer || !r.heart || ctx.flow!=="primed" || !accord(ctx,id)) return;
+  if (r.previous==="discern" && ctx.tell==="strike" && id==="sealAnchor") return "以印钉住雷眼";
+  if (r.previous==="strike" && ctx.tell==="guard" && id==="pearlReflect") return "借珠折回碎雷";
+  if (r.previous==="guard" && ctx.tell==="discern" && id==="tideCut") return "引剑劈开虚雷";
 }
 export function choices(s: State, r: Run, annotate = true) {
   const ctx = context(s, r);
@@ -274,6 +298,20 @@ export function choices(s: State, r: Run, annotate = true) {
     if (wave) {
       wave.name += " · 余息";
       wave.hint = "余息可以留到下一重。宜破幻影，遇重压仍会受扰。";
+    }
+  }
+  if (annotate && r.battle.turn) {
+    const previous = { ...r.battle, effect: r.previous };
+    for (const a of arts) {
+      const target=!a.error && exposedCore(r,ctx,a.id);
+      if(target) {
+        a.accordHint=target+" · 破招蓄雷，带往下一重";
+        a.hint=target+"，借浮雷追击。"+a.hint;
+      } else if (a.accordHint && !a.error && r.heart && r.layer===0 && a.move!==ctx.tell) {
+        a.accordHint="未对准雷眼 · "+a.accordHint;
+      }
+      const name = !a.error && pendingImprint(s, previous, a.move, a.id);
+      if (name) a.name += " · 破招接" + name;
     }
   }
   return arts;
@@ -307,6 +345,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   if (opener && isEscort(opener) && escortOption(s,r)?.id !== opener) return null;
   if (!opener && !art && !Object.hasOwn(moves, id)) return null;
   const move = strokeMove(id);
+  if (!art && !opener && id===anticipated(r.battle)) return null;
   const expected = tell(r);
   const tactic = resolvePlan(r, opener, move, s);
   const returnSword = drawsSword(r, id, tactic);
@@ -314,7 +353,12 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const cut = releases && waveCut(r);
   const temper = temperExchange(r,move,!!art);
   const lamp = !tactic && !returnSword && lampStrike(s,r,id);
-  const hit = temper?.hit ?? tactic?.answer ?? (lamp || returnSword || cut || move === expected);
+  const ctx = context(s,r);
+  const target=art && exposedCore(r,ctx,art);
+  const hit = temper?.hit ?? tactic?.answer ?? (!!target || lamp || returnSword || cut || move === expected);
+  // Carry only an actual first-layer capture. A direct read converts
+  // it to damage, a named art to protection. Misses leave it stored.
+  const discharge = r.layer>0 && r.storedThunder==="bolt" && hit && !opener;
   const seal = r.sealReady && !!art && hit && linkedGift(s,r) === "seal";
   const thunder = thunderEcho(s, r.imprint, art, !opener && hit ? move : undefined);
   const taught = r.usedTransmission ? undefined : retainedArt(s);
@@ -334,7 +378,11 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const spentStone = !!fork && !hit && r.stoneWard && !spendWake && !spendKnot && r.reserve !== "root";
   const covered = spentStone || r.tideWard || r.reserve === "root" || spendWake || spendKnot;
   const spendReturn = r.returnKnot && !hit && !covered && !temper;
-  const protectedMiss = spendReturn || (covered && !hit);
+  // Do not waste a second ward or erase a deliberate tempering cost.
+  const spendThunder = r.storedThunder==="ward" && !hit && !covered && !spendReturn && !temper;
+  const protectedMiss = spendThunder || spendReturn || (covered && !hit);
+  // The outer two layers keep a thunder heart. A ward can cover a missed finish.
+  const shielded = r.heart && !hit && !protectedMiss && !temper;
   const struck = !!fork && !hit && !protectedMiss;
   const releaseBreath = art === "qiWave" && usesReserve(s, r);
   let reserve = r.reserve;
@@ -345,34 +393,44 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const carryCut = !art && !opener && hit && move === expected ? r.edge : 0;
   let edge = 0;
   const stage = cultivationStageIndex(s);
-  const ctx = context(s, r);
   const bank = liveStorm(s) && ctx.mainActive && ctx.main === "breath" &&
     id === "guard" && move === expected && hit && !r.heldBreath;
   const focused = releases && !cut && hit && expected === "discern" && r.imprint !== "qiWave";
   const borrowing = !!art && ctx.borrowed === art;
   const tiedRoot = borrowing && art === "springBind" && move === expected;
   const cost = temper ? Math.ceil(r.battle.maxHp! * temper.cost / 100) : 0;
-  let mended = 0;
+  let mended = 0, absorbed = 0;
   const result = executeBattleAction(r.battle, r.herbs, { turnLimit: r.limit, resolution: "journey" }, () => {
     const quote = tacticalPreview(
       { ...s, herbs: r.herbs },
       {
+        responseField:"rift",
         counterplay: archived(s) || protectedMiss || tactic ? undefined : { foe: r.enemy.kind, realm: s.realm },
         battle: r.battle,
+        protectedTarget: shielded,
         move,
         effect: r.previous,
-        encounter: { attack: r.enemy.attack, hp: r.enemy.hp, pattern: [expected], responses: temper ? (hit ? [move] : [expected]) : tactic || returnSword || lamp || cut ? [hit ? move : "strike"] : undefined },
+        encounter: { attack: r.enemy.attack, hp: r.enemy.hp, pattern: [expected], responses: temper ? (hit ? [move] : [expected]) : target || tactic || returnSword || lamp || cut ? [hit ? move : "strike"] : undefined },
         art: art ? { id: art, context: ctx } : undefined,
         adjustments: [
           {
             phase: "exchange",
-            damage: (lamp ? 12 : seal ? 24 : 0) + (gift?.damage ?? 0) + (hit ? 6 + stage * 2 + tide : struck ? -40 : -12) + (tactic?.damage ?? 0) + (echo?.damage ?? 0) + (returnSword && move === expected ? returnCut : 0) + carryCut + (thunder?.damage ?? 0) + (focused ? 18 : 0),
+            damage: (discharge && !art ? 20 : 0) + (lamp ? 12 : seal ? 24 : 0) + (gift?.damage ?? 0) + (hit ? 6 + stage * 2 + tide : struck ? -40 : -12) + (tactic?.damage ?? 0) + (echo?.damage ?? 0) + (returnSword && move === expected ? returnCut : 0) + carryCut + (thunder?.damage ?? 0) + (focused ? 18 : 0),
             incoming: (seal ? -12 : 0) - (gift?.ward ?? 0) + (hit ? -[0, 4, 8, 14][s.realm] - stage - tide : struck ? 46 : 7 - (protectedMiss ? 23 : 0)) + (tactic?.incoming ?? 0) + (thunder?.incoming ?? 0),
             note: "",
           },
         ],
       },
     );
+    if (quote && target) {
+      quote.damage += 28 * (r.battle.combatScale ?? 1);
+      quote.note += target+"，雷光倒卷。";
+    }
+    if (quote && shielded) {
+      const floor = Math.ceil(r.battle.maxEnemy! / 4);
+      quote.damage = Math.min(Math.floor(quote.damage / 3), Math.max(0, r.battle.enemy - floor));
+      quote.note += "护心雷未散，错招至多透入三分之一劲力，最后四分之一须破招或借护持。";
+    }
     if (quote && echo === ferrySkills.knife && r.layer < 2 && usesNewSwordRules(s)) {
       const excess = Math.max(0, quote.damage - r.battle.enemy);
       edge = Math.min(echo.damage, Math.floor(excess / (r.battle.combatScale ?? 1)));
@@ -386,6 +444,12 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
       if (!hit || cost >= r.battle.hp) quote.damage = Math.min(quote.damage,r.battle.enemy-1);
       quote.incoming += cost;
     }
+    if (quote && r.sap && quote.damage < r.battle.enemy) {
+      absorbed=Math.min(quote.incoming,r.sap);
+      quote.incoming-=absorbed;
+      quote.healing=Math.min(quote.healing,r.battle.maxHp!-r.battle.hp+quote.incoming);
+      if(!art && !quote.healing) quote.herbs=0;
+    }
     // Mend only an existing wound. Never undo a lethal exchange or refund a sacrifice.
     if (quote && gift?.heal && quote.incoming < r.battle.hp && quote.damage < r.battle.enemy) {
       const missing = r.battle.maxHp! - r.battle.hp - quote.healing;
@@ -393,15 +457,17 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
       quote.healing += mended;
     }
     return quote;
-  });
+  }, {move, art:art || opener});
   if (!result) return null;
   const applied = gift && (!gift.heal || mended > 0) && (gift.damage || result.outcome !== "win");
-  const miss = spendReturn ? "归潮结 · 婉宁卸力" : struck ? "误接虚雷" : spentStone ? "失手 · 石衣挡雷" : !protectedMiss ? "未破来招" : spendWake ? "失手 · 轻舟卸力" : r.tideWard ? "失手 · 潮衣碎裂" : "失手 · 护根卸力";
+  const miss = spendThunder ? "雷衣碎裂 · 护住失手" : spendReturn ? "归潮结 · 婉宁卸力" : struck ? "误接虚雷" : spentStone ? "失手 · 石衣挡雷" : !protectedMiss ? "未破来招" : spendWake ? "失手 · 轻舟卸力" : r.tideWard ? "失手 · 潮衣碎裂" : "失手 · 护根卸力";
   if(usesTurningPoints(s) && !temper) recordRhythm(result.battle,move,art || opener);
   const name = art ? choices(s, r, false).find((a) => a.id === art)!.name : moves[move];
   const high = s.treasures.ascendant?.active;
   const line = [
     opener ? "" : name,
+    target ? target+" · 蓄雷" : discharge ? art ? "引雷护身" : "引雷追击" : "",
+    absorbed ? "长春余息卸力 "+absorbed : "",
     temper?.echo ?? "",
     temper?.depth ? "双雷 · "+(temper.depth[0]+temper.depth[1])+"/4" : temper ? (temper.reverse ? art ? "以术逆引" : temper.cost ? "舍身逆引" : "借根逆引" : hit ? "顺势" : "逆脉反冲") + " · 已通 " + temper.opened.length + "/3" : "",
     result.exchange.note.match(/逆炼·[^，。 ]+/)?.[0],
@@ -417,7 +483,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     tiedRoot ? "护根留劲" : "",
     releaseBreath ? "余息化刃" : "",
     high && ascendantTrigger(high, r.previous, move) ? ascendants[high].art : "",
-    tide ? "丹火回潮 · 破招" : hit ? "破招" : miss,
+    shielded ? "护心雷挡招" : tide ? "丹火回潮 · 破招" : hit ? "破招" : miss,
     earnedName(result.exchange.note),
     "削势 " + result.damage,
     "承伤 " + (result.outcome==="win" ? cost : result.incoming),
@@ -430,6 +496,8 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     ...r,
     crucible: temper && r.crucible ? { ...r.crucible, opened:temper.opened, ...(temper.depth && r.crucible.twin ? {twin:{...r.crucible.twin,depth:temper.depth}} : {}) } : undefined,
     edge,
+    storedThunder: target ? "bolt" : discharge ? (art ? "ward" : undefined)
+      : spendThunder ? undefined : r.storedThunder,
     imprint: thunder?.next,
     previous: move,
     parried: hit,
@@ -456,6 +524,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     heldBreath: bank || (r.heldBreath && !releases),
     stoneWard: r.stoneWard && !spentStone,
     tideWard: r.tideWard && hit,
+    sap:r.sap-absorbed,
     art,
     battle: cost && result.outcome==="win" ? {...result.battle,hp:r.battle.hp-cost} : result.battle,
     outcome: result.outcome,
@@ -477,14 +546,23 @@ export function replay(s: State, realm: Realm, seed: number, path: Step[], initi
       r.forked = false;
       r.limit = 4;
       const main = s.journey.main;
-      const current = s.version >= 143 && (s.rift?.phase !== "active" || s.rift.rules === 6 || s.rift.rules === 7 || s.rift.rules === 8);
+      const current = s.version >= 143 && (s.rift?.phase !== "active" || (s.rift.rules ?? 0) >= 6);
       const form = current && (main === "blade" || main === "spring" || main === "breath") ? main : undefined;
       r.crucible = {realm,opened:[], ...(form ? {form} : {})};
-      if (realm===3 && form && s.version>=144 && (s.rift?.phase!=="active" || s.rift.rules===7 || s.rift.rules===8))
+      if (realm===3 && form && s.version>=144 && (s.rift?.phase!=="active" || (s.rift.rules ?? 0) >= 7))
         r.crucible.twin={form,depth:[0,0]};
+    } else if (isPassage(id)) {
+      const way = passages(s,r).find(option=>option.key===id);
+      if (!way || way.blocked) return null;
+      r = start({...s,herbs:r.herbs},realm,seed,1,r.battle.hp+way.heal-way.toll,r);
+      r.limit=way.turns;
+      r.sap=way.sap;
+      r.battle.enemy-=Math.floor(r.battle.enemy*way.cut/10);
+      r.tideWard=id==="stillPool";
+      r.danger=way.name+" · "+(way.sap ? "长春续脉":way.approach)+" · 限"+way.turns+"合";
     } else if (id === "venture") {
       if (r.layer !== 0 || r.outcome !== "win") return null;
-      const risk = ventureTerms(realm, seed, r.battle.hp, r.battle.maxHp!, r.herbs);
+      const risk = ventureTerms(realm, seed, r.battle.hp, r.battle.maxHp!, r.herbs, s.rift?.phase === "active" ? s.rift.rules : s.version >= 151 ? 9 : undefined);
       if (risk.error) return null;
       r = start({ ...s, herbs: r.herbs - risk.fee }, realm, seed, 1, r.battle.hp - risk.toll, r);
       r.limit = risk.limit;

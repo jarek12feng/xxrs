@@ -19,7 +19,7 @@ import { spiritChoices, spiritPracticeView } from "./spirit-practice";
 import MethodPracticeScene from './practices/method/PracticeScene.vue';
 import PillPracticeScene from './practices/pill/PracticeScene.vue';
 import GroundPracticeScene from './practices/ground/PracticeScene.vue';
-import { teachingGreeting, teachingSpeaker, type TeachingMove, type TeachingResult } from "./teaching";
+import { teachingProof, teachingGreeting, teachingSpeaker, type TeachingMove, type TeachingResult } from "./teaching";
 const props = defineProps<{
   game: State;
   busy: boolean;
@@ -130,7 +130,7 @@ watch(hotspots, objects => {
   if (selected.value && !objects.some(object => object.id === selected.value)) selected.value = "";
 });
 const rows = computed(() => {
-  const list: { label: string; action: GoldenStoryAction }[] = [];
+  const list: { label: string; action: GoldenStoryAction; proof?: string }[] = [];
   if (selected.value === "direction" && g.value.direction === "none")
     list.push(
       {
@@ -172,7 +172,11 @@ const rows = computed(() => {
     });
   if (selected.value === "teaching" && practice.value?.topic === 'spirit')
     for (const choice of spiritChoices)
-      list.push({label: choice.label, action:{kind:"practice",move:choice.move}});
+      list.push({
+        label: choice.move === "close" && !practice.value.spirit?.echoes
+          ? "收念稳心 · 清除识压与线索" : choice.label,
+        action:{kind:"practice",move:choice.move},
+      });
   if (selected.value === "teaching" && !g.value.practice)
     for (const [topic, label] of [
       ["method", "演示旧法滞涩，问接续之法"],
@@ -180,15 +184,12 @@ const rows = computed(() => {
       ["pill", "摊开药性记录，问成丹缺口"],
       ["ground", "画出灵流缺口，问灵地与护持"],
     ] as const)
-      if (!g.value.teachings.includes(topic))
-        list.push({
-          label,
-          action: {
-            kind: "ask",
-            topic,
-            source: source.value,
-          },
-        });
+      if (!g.value.teachings.includes(topic)) {
+        const action = { kind: "ask", topic, source: source.value } as const;
+        const proof = teachingProof(props.game, topic);
+        const ready = proof && !goldenStoryQuote(props.game, { ...action, demonstrate: true }).error;
+        list.push({ label, action, proof: ready ? proof.name : undefined });
+      }
   if (selected.value === "rubbings" && g.value.rubbings.length < 2)
     for (const [recipient, label] of [
       ["chengyuan", "交澄渊维护拓本 · 换护持批注"],
@@ -316,6 +317,10 @@ const cooperation = computed(() => goldenCooperation(props.game));
       >
         {{ row.label }}</button
       >
+      <button v-if="row.proof && row.action.kind === 'ask'" class="demonstrate" :disabled="busy"
+        @click="emit('act', { type: 'goldenStory', action: { ...row.action, demonstrate: true } })">
+        凭{{ row.proof }} · 直试变招
+      </button>
       <small v-if="row.quote.months || row.quote.stones || row.quote.herbs">
         {{ row.quote.months }} 月<template v-if="row.quote.stones"> · 灵石 {{ formatStones(row.quote.stones) }}</template><template v-if="row.quote.herbs"> · 灵草 {{ row.quote.herbs }}</template>
       </small>
@@ -371,6 +376,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
   border-radius: 5px;
   text-align: left;
 }
+.story-choice button.demonstrate { margin-top: 4px; padding: 6px 12px; color: #ffe09c; background: #1b302c; }
 .story-choice button:disabled {
   opacity: 0.55;
 }

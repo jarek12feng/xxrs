@@ -1,3 +1,4 @@
+import { varyRecordedMoves } from "../tools/foundation-route-update";
 import { expect, it } from "vitest";
 import { createGame, dispatch, migrateSave, validState, type Intent, type State } from "../src/core";
 import { actionSound } from "../src/action-sound";
@@ -6,7 +7,8 @@ import { returnToWatch } from "../src/timeline/after-retreat";
 import { firstAnswer, lastAnswer } from "../src/qi-journey/first-answer";
 import { roadMemories } from "../src/nascent-journey/road-memories";
 import { valleyArt } from "../src/nascent-journey/valley-mastery";
-import sword from "../docs/verification/lifetime-1222/blade127.json";
+import rawBlade from "../docs/verification/lifetime-1222/blade127.json";
+const sword=varyRecordedMoves(rawBlade as Intent[]);
 import { readSpring, readBreath } from "./read-thunder-routes";
 
 const paths = [

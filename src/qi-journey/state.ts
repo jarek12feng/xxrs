@@ -35,7 +35,7 @@ export interface QiJourney {
   essence: boolean;
   vigor: number;
   commissions: string[];
-  duel: import("../combat").BattleState & { effect: string; choice?: import("../turning-point/encounter").QiChoice; stoneEntry?: true } | null;
+  duel: import("../combat").BattleState & { effect: string; choice?: import("../turning-point/encounter").QiChoice; stoneEntry?: true; readStep?: true } | null;
   last: string;
 }
 export const freshQiJourney = (): QiJourney => ({

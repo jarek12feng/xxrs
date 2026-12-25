@@ -56,7 +56,9 @@ const props = withDefaults(
 const training = useTraining();
 const purpose:Record<string,string>={guard:"卸力护身",strike:"抢攻破绽",discern:"辨虚实，探来势"};
 function fieldPurpose(o:CombatOption){
- const hint=purpose[o.id] || (o.category==="art"?o.detail:undefined) || "因势出招";
+ const link=o.forecast?.exchange?.opportunity??o.forecast?.opportunity;
+ const linked=o.category==="art" && link && o.label.includes("·"+link);
+ const hint=linked ? (o.forecast?.outcome==="win"?"合招 · 可制胜":"合招 · "+(o.id==="sealAnchor"?"定流卸力":o.id==="pearlReflect"?"护识反照":"借势出剑")) : purpose[o.id] || (o.category==="art"?o.detail:undefined) || "因势出招";
  const herbs=o.forecast?.herbs;
  return herbs&&!hint.includes("耗草")?hint+" · 耗草 "+herbs:hint;
 }

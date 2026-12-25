@@ -11,7 +11,6 @@ import { describe, it, expect } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import {
   conclaveCheckpoint,
-  chooseConclaveMove,
 } from "../tools/conclave-checkpoint";
 import { conclaveCalendar, conclaveEdition } from "../src/conclave/calendar";
 import {
@@ -71,7 +70,7 @@ function act(s: State, action: ConclaveAction) {
 }
 function fight(s: State) {
   while (s.conclave.duel)
-    s = act(s, { kind: "move", move: chooseConclaveMove(s) });
+    s = act(s, tournamentMove(s));
   return s;
 }
 describe("循环诸宗大比", () => {

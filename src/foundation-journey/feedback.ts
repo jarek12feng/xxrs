@@ -16,6 +16,7 @@ export interface CombatFeedback {
   incoming: number;
   healing: number;
   herbs: number;
+  technique?: string;
   effects: string[];
   pursuit?: string;
   swordContact?: ReturnType<typeof swordPursuit>;
@@ -54,6 +55,7 @@ export function combatFeedback(
     next?.hp ?? (won ? d.hp : Math.max(0, d.hp - incoming) + healing);
   const effects: string[] = [];
   if (intent.action.art) effects.push(combatArts[intent.action.art].name);
+  if (p.imprintName) effects.push(p.imprintName);
   if (p.effects.includes("blade-counter")) effects.push("循隙反击");
   if (p.effects.includes("spring-guard") && !won) effects.push("固护减伤");
   if (p.effects.includes("array-discern")) effects.push("辨影破核");
@@ -63,6 +65,7 @@ export function combatFeedback(
   if (wellOpeningWindow(before) && intent.action.move === "strike") effects.push(wellOpening.result);
   if (healing) effects.push(`回春 +${healing}`);
   return {
+    technique:p.imprintName,
     swordContact: intent.action.art === "swordRush" ? swordPursuit(before) : undefined,
     pursuit: pursuitReading(before, intent.action.move, intent.action.art, won),
     art: intent.action.art,

@@ -1,3 +1,5 @@
+import {counterTurn} from "./reply";
+import {accord, accordExchange} from "./accord";
 import {crossStep} from "./cross-step";
 import { readable } from "./turning-point";
 import { enemyCounter, type Counterplay } from "./counterplay";
@@ -19,6 +21,7 @@ import type {
 } from "./types";
 
 export interface ActionContext {
+  responseField?: Parameters<typeof counterTurn>[1];
   counterplay?: Counterplay;
   units?: { player: number; enemy: number };
   move: Move;
@@ -33,6 +36,8 @@ export interface ActionContext {
   arrayCore?: boolean;
   /** An already falling hazard still lands even when its source is dispersed. */
   retaliateOnDefeat?: boolean;
+  /** A scene ward absorbs the finishing blow after calculation. Keep counters and on-hit healing live. */
+  protectedTarget?: boolean;
   interrupted?: string;
   /** prepared preserves the existing foundation clamp and healing rules. */
   rules?: "standard" | "prepared";
@@ -47,6 +52,7 @@ function underPressure(amount: number, pressure: CombatProfile["pressure"]) {
 
 /** Pure calculation. Does not mutate inputs, spend resources or consume RNG. */
 export function previewAction({
+  responseField,
   move,
   spirit,
   art,
@@ -58,6 +64,7 @@ export function previewAction({
   effect,
   ascendantPrevious = effect,
   arrayCore = false,
+  protectedTarget = false,
   retaliateOnDefeat = false,
   interrupted,
   rules = "standard",
@@ -68,6 +75,7 @@ export function previewAction({
   battle(originalBattle);
   const unit = units?.player ?? 1, enemyUnit = units?.enemy ?? 1;
   if (![1,10,100,1000].includes(unit) || ![1,10,100,1000].includes(enemyUnit)) throw new RangeError('Invalid combat units');
+  const mustCounter = protectedTarget || retaliateOnDefeat;
   const d = {...originalBattle, hp: originalBattle.hp / unit, enemy: originalBattle.enemy / unit};
   const e = {...originalEncounter, hp: originalEncounter.hp * enemyUnit / unit, attack: originalEncounter.attack * enemyUnit / unit};
   const profile = {...originalProfile, power: {hp:originalProfile.power.hp/unit, damage:originalProfile.power.damage/unit, armor:originalProfile.power.armor/unit}};
@@ -156,6 +164,18 @@ export function previewAction({
   if (activeArt) {
     damage = activeArt.damage; incoming = activeArt.incoming; note += activeArt.note;
   }
+  const link = art && activeArt && d.cadence !== undefined && d.cadence === art.context.cadence && accord(art.context,art.id);
+  let linked: string | undefined;
+  if (link && activeArt) {
+    const result = accordExchange(link, correct, d.hp, power.hp, d.enemy, e.hp, damage, incoming);
+    if (result) {
+      damage = result.damage;
+      incoming = result.incoming;
+      linked=link.name;
+      activeArt.healing += result.heal;
+      note += result.note;
+    }
+  }
   const reaction = ascendantReaction(profile.ascendant, ascendantPrevious, move, correct, incoming, d.hp, power.hp);
   if (reaction) {
     damage += reaction.damage;
@@ -193,7 +213,7 @@ export function previewAction({
       damage += extra;
       note += `${bonus.source}助招，伤害 +${extra}。`;
     }
-    if (d.enemy > damage || retaliateOnDefeat) {
+    if (d.enemy > damage || mustCounter) {
       const blocked = Math.min(bonus.protection, Math.max(0, Math.floor(incoming) - (rules === "prepared" ? 0 : 1)));
       if (blocked) {
         incoming -= blocked;
@@ -202,21 +222,21 @@ export function previewAction({
     }
   }
   // A finishing blow against a staggered foe leaves no time for a new counter.
-  const staggered = d.enemy <= damage && !retaliateOnDefeat &&
+  const staggered = d.enemy <= damage && !mustCounter &&
     ((counterplay?.realm ?? 3) < 2 || d.enemy * 4 <= e.hp);
   let counter: string | undefined;
-  const caught = counterplay?.canIntercept && counterplay.covered && !correct && !activeArt && !interrupted;
+  const caught = counterplay?.canIntercept && (counterplay.covered || counterplay.feint) && !correct && !activeArt && !interrupted;
   const cross = caught ? {
     name: "回劲反噬", trap: true, damage: 1,
     incoming: Math.max(incoming, Math.ceil(e.attack * 1.55)), healing: 0,
-    text: counterplay.covered + "，旧劲循原路撞回。"
+    text: counterplay.feint ? counterplay.feint + "，你只擦过一道虚影。" : counterplay.covered + "，旧劲循原路撞回。"
   } : counterplay?.canIntercept && !counterplay.message && !activeArt && !interrupted
     ? crossStep(d.rhythm,move,profile.mainActive?profile.main:null,counterplay.foe,correct,damage,Math.max(0,incoming),d.hp,power.hp,counterplay.realm===0,e.attack) : undefined;
   if (cross) {
     damage=cross.damage;
     incoming=cross.incoming;
     note+=cross.text;
-    if(cross.trap)counter="旧招被识破 · "+cross.name;
+    if(cross.trap)counter=counterplay?.feint ?? "旧招被识破 · "+cross.name;
   }
   if (!cross && counterplay && !staggered && !interrupted && !activeArt?.interruptsCounter) {
     const reply = enemyCounter(counterplay,d.turn,effect,move,correct,damage,incoming,profile.mainActive ? profile.main : null);
@@ -238,6 +258,12 @@ export function previewAction({
     incoming=Math.max(incoming,(counterplay.realm>=2?42:13)+(repeated?6:0));
     note+=warning+"，"+(repeated?"旧招落空。":"空门已合。");
   }
+  const response=counterTurn(d,responseField,move,art?.id,correct,damage,incoming);
+  if(response){
+    damage=response.damage;
+    incoming=response.incoming;
+    note+=response.note;
+  }
   const channel=spirit ? spiritExchange(spirit.pool,spirit.order,move,correct) : undefined;
   if (channel && spirit) {
     damage*=channel.counter;
@@ -245,7 +271,7 @@ export function previewAction({
     note+=`${spiritOrders[spirit.order]}，神念余${channel.pool.points}。`;
   }
   incoming =
-    d.enemy <= damage && !retaliateOnDefeat
+    d.enemy <= damage && !mustCounter
       ? 0
       : Math.max(rules === "prepared" ? 0 : 1, incoming);
   if (cross?.block)incoming=0;
@@ -254,8 +280,9 @@ export function previewAction({
     note += interrupted;
   }
   const remaining = d.hp - incoming;
-  const healing = cross?.healing && profile.herbs>=bonuses.spring.herbs && remaining>0 && d.enemy>damage ? cross.healing : activeArt
-    ? (remaining > 0 && d.enemy > damage ? Math.max(0, Math.min(activeArt.healing, power.hp - remaining)) : 0)
+  const survives = protectedTarget || d.enemy > damage;
+  const healing = cross?.healing && profile.herbs>=bonuses.spring.herbs && remaining>0 && survives ? cross.healing : activeArt
+    ? (remaining > 0 && survives ? Math.max(0, Math.min(activeArt.healing, power.hp - remaining)) : 0)
     :
     (rules === "prepared" || profile.mainActive) &&
     profile.main === "spring" &&
@@ -279,6 +306,7 @@ export function previewAction({
     ...(counter ? { counter } : {}),
     ...(cross && !cross.trap ? {opportunity:cross.name} : {}),
     ...(activeArt?.opportunity ? { opportunity: activeArt.opportunity } : {}),
+    ...(linked ? {opportunity:linked}:{}),
     correct,
     damage: Math.max(1, Math.round(damage * unit)),
     incoming: Math.max(0, Math.round(incoming * unit)),

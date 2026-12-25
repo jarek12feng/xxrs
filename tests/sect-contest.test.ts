@@ -209,7 +209,7 @@ describe("剧情中的十年内比之约", () => {
     s.month = s.sectContest.starts + 12;
     s.age += 132;
     // An actual sect duty is a new encounter, not a menu that refreshes the date.
-    s.herbs += 2;
+    s.materials = { foundation: 2, golden: 0, nascent: 0 };
     s = dispatch(s, { id: "return-duty", type: "duty", duty: "herbs" });
     expect(s.sectContest.edition).toBe(2);
     expect(s.sectContest.last).toContain("由我领头");

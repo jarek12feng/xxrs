@@ -1,3 +1,4 @@
+import { varyRecordedMoves } from "../tools/foundation-route-update";
 import { expect, it } from "vitest";
 import {
   createGame,
@@ -11,7 +12,12 @@ import { startRealmBattle, type Move } from "../src/combat";
 import { tacticalPreview, readiness } from "../src/combat/game";
 import { challengeInk, type BloodAction } from "../src/outer-sea/false-letter";
 import { earnedTurn, earnedArts, earnedName } from "../src/techniques/earned";
-import tape from "../docs/verification/lifetime-1222/blade127.json";
+import rawBlade from "../docs/verification/lifetime-1222/blade127.json";
+const tape=varyRecordedMoves(rawBlade as Intent[]);
+// Against 纪闻霜 use 追风连剑 to turn the third exchange, then test
+// the very same guard-to-strike finish with and without 折锋诀.
+tape.splice(431,5,...(["discern","strike","strike","guard","strike"] as const)
+  .map((move,i):Intent=>({type:"conclave",action:{kind:"move",move,...(i===2?{art:"swordRush" as const}:{})}})));
 import { readSpring } from "./read-thunder-routes";
 
 function ferry(s: State, actions: Intent[]) {

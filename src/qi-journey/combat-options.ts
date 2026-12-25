@@ -1,3 +1,4 @@
+import { lessonUse } from "./second-beat";
 import { learnedSign, familiarGuard } from "./vault-trail";
 import { combatArts, isChainArt, moves, type CombatArt, type Move } from "../combat";
 import { movePurpose } from "../player-guidance";
@@ -60,7 +61,8 @@ export function qiCombatOptions(game: State, busy = false): CombatOption[] {
   const familiar = !!learnedSign(game);
   const basic = Object.entries(moves).map(([id, label]) => {
     const forecast = qiBattleForecast(game, id as Move);
-    const purpose = id === "strike" && opening === "cutWater" ? "横剑拦扑 · 本合免伤"
+    const lesson = lessonUse(game,id as Move);
+    const purpose = lesson ? lesson.name + " · 免伤不耗草" : id === "strike" && opening === "cutWater" ? "横剑拦扑 · 本合免伤"
       : id === "guard" && opening === "drawRoots" ? "牵根挡袭 · 免伤不耗草"
       : id === "guard" && familiar ? `借旧痕卸力 · 护甲 +${familiarGuard.armor}`
       : trappedTail(game) && id === "strike" ? "借回劲近身 · 伤害 +4、护甲 +5"

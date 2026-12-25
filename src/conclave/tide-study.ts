@@ -1,7 +1,8 @@
+import { mainCombatArt, combatArts } from "../combat";
 import { techniqueCombatProfile } from "../techniques";
 import { roadOmen, validEchoes } from "./road-omens";
 import { settleResources } from "../economy";
-import { cloudPath } from "./cloud-paths";
+import { cloudPath, cloudRecollection } from "./cloud-paths";
 import type { State } from "../world";
 import { fusion, lessonHint, studyForms, vaultGains } from "./study-benefits";
 export { studyForms, studyExchange } from "./study-benefits";
@@ -63,6 +64,13 @@ export function tideStudy(s: State) {
   const style = studyForms[form as Form];
   const room = practiceRoom(s);
   const rank = s.tideStudy?.lessons.filter((k) => k === "insight").length ?? 0;
+  const requiredSense = 12 + 3 * rank;
+  const studyError =
+    rank && s.tideStudy?.form !== form
+      ? "须换回初次悟招的功法"
+      : s.sense < requiredSense
+        ? `金丹悟招需神识 ${requiredSense}，尚差 ${requiredSense - s.sense}，可回洞府凝神。`
+        : "";
   const gain = (take: Take) =>
     Math.min(
       room,
@@ -71,6 +79,13 @@ export function tideStudy(s: State) {
     );
   return {
     chapter,
+    memory: legacy
+      ? undefined
+      : cloudRecollection(s.birthSeed ?? 1, s.tideStudy?.lessons ?? []),
+    next: (take: Take) =>
+      legacy || index !== 0
+        ? undefined
+        : cloudPath(s.birthSeed ?? 1, [take])?.name,
     omen: legacy || s.version < 149 ? undefined : roadOmen(s, index),
     index,
     months,
@@ -89,7 +104,13 @@ export function tideStudy(s: State) {
     hint:
       (techniqueCombatProfile(s).mainActive ? "" : "主修暂歇，恢复后生效。") +
       lessonHint(form as Form, rank + 1),
-    canLearn: !rank || s.tideStudy?.form === form,
+    requiredSense,
+    studyError,
+    canLearn: !studyError,
+    lasting:
+      "换势以" +
+      combatArts[mainCombatArt[form as Form]].name +
+      "破招，可用至飞升",
   };
 }
 export function runStudy(
@@ -144,7 +165,14 @@ export function runStudy(
         (omen ? omen.name + " · " + omen.result + omen.benefit + "。" : "") +
         q.style[1] +
         (c.take === "insight"
-          ? q.style[2] + " · 第" + (q.rank + 1) + "重。" + q.hint + "。"
+          ? q.style[2] +
+            " · 第" +
+            (q.rank + 1) +
+            "重。" +
+            q.hint +
+            "。另可" +
+            q.lasting +
+            "。"
           : "潮力沉入金丹。突破金丹后期所需闭关由 " +
             q.fusion.months +
             " 个月缩至 " +

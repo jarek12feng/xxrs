@@ -1,3 +1,4 @@
+import { varyRecordedRows, varyRecordedMoves } from "../tools/foundation-route-update";
 import { surveyAlreadyFunded } from "../tools/legacy-survey";
 import { lastExchange } from "../src/retreat-rift/review";
 import { thunderEcho } from "../src/retreat-rift/thunder-echo";
@@ -26,7 +27,8 @@ import { resume } from "../src/retreat-rift/rules";
 import { endingTrialView } from "../src/nascent-journey/ending-trials";
 import { battleScore } from "../src/presentation/battle-score";
 import { readSpring, readBreath } from "./read-thunder-routes";
-import blade from "../docs/verification/lifetime-1222/blade127.json";
+import rawBlade from "../docs/verification/lifetime-1222/blade127.json";
+const blade=varyRecordedMoves(rawBlade as Intent[]);
 
 for (const realm of [0, 1, 2, 3]) {
   it("三门同一境界的追击、回根和借力都以实招与修习为准 " + realm, () => {
@@ -244,7 +246,7 @@ it("异象依原规则续战，130 版禁止混入新招序标记", () => {
     s = step(s, c, "run" + i);
     if (s.rift?.phase === "active") break;
   }
-  expect(s.rift).toMatchObject({ rules: 8 });
+  expect(s.rift).toMatchObject({ rules: 11 });
   const snapshot = JSON.parse(JSON.stringify(s));
   snapshot.version = 130;
   expect(() => migrateSave(snapshot)).toThrow();
@@ -276,9 +278,9 @@ it.each([["swordRush","strike"], ["springBind","guard"], ["qiWave","discern"]] a
 
 it("沈行舟过重前追剑，读档仍有雷痕，换招复盘同实战，138 战中不追加反噬", () => {
   let s = createGame("沈行舟","sword",127,"perceptive","male");
-  const tape = readFileSync("docs/verification/single-1223/played.jsonl","utf8").trim().split("\n");
+  const tape = varyRecordedRows(readFileSync("docs/verification/single-1223/played.jsonl","utf8").trim().split("\n").map(row=>JSON.parse(row)));
   for (const row of tape.slice(0,674)) {
-    const {intent,id}=JSON.parse(row);
+    const {intent,id}=row;
     s=step(s,intent,id);
   }
   const play = (x:State, move:"swordRush"|"strike"|"deeper")=>step(x,{type:"rift",action:{step:move,index:resume(x)!.active!.path.length}},move+":"+resume(x)!.active!.path.length);

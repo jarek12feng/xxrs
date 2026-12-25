@@ -10,6 +10,7 @@ export interface ThunderBattle extends importBattleState {
   /** Absent on saves already fighting under the original thunder rules. */
   ruleset?: 2 | 3;
   rootSpent?: true;
+  seam?: "intact" | "split";
   wave: number;
   hp: number;
   maxHp: number;
@@ -108,6 +109,8 @@ export function validThunderPath(s: State, n: ThunderPath) {
     !n.legacyCompleted &&
     ["practice", "tribulation"].includes(b.kind) &&
     (b.ruleset === undefined || ([2, 3].includes(b.ruleset!) && b.kind === "tribulation")) &&
+    (!Object.hasOwn(b, "seam") || (s.version >= 151 && b.ruleset === 3 &&
+      (b.seam === "intact" || (b.seam === "split" && b.wave === 2)))) &&
     int(b.wave, b.kind === "practice" ? 0 : 2) &&
     int(b.hp, maxThunderVigor(b.combatScale)) &&
     b.hp > 0 &&

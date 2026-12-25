@@ -22,6 +22,7 @@ export interface NascentSoul {
     mind: number;
     power: number;
     seals: number;
+    anchors?: number;
   } | null;
   commitments: {
     duty: "none" | "handover" | "decline";

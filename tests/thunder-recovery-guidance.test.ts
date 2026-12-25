@@ -66,6 +66,7 @@ it('末重第十二合区分带伤退关、破雷与陨落，回静室按现有�
   expect(nascentGoal(after)).toContain('圆满修为与试雷所得仍在');
   const loaded = migrateSave(JSON.parse(JSON.stringify(after)));
   expect(nascentSetbackFeedback(loaded)).toMatchObject({ title: '雷势未散，伤退静室', months: 30 });
+  b.seam = "split";
   b.enemy = 1;
   expect(guard().label).not.toContain('削雷');
   expect(thunderRound(s, 'guard')!.damage).toBe(1);

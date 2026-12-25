@@ -3,7 +3,7 @@ import { realmPrice } from "../economy/realm";
 import { freshMaterialPractice, materialPracticeQuote } from './material-practice';
 import {reunionQuote, reunionTeaching, applyReunion, reunionAvailable, type ReunionAction} from '../golden-reunion';
 import { freshSpiritPractice, spiritPracticeQuote } from "./spirit-practice";
-import { teachingIntroduction, type TeachingMove } from "./teaching";
+import { teachingProof, teachingSpeaker, teachingIntroduction, type TeachingMove } from "./teaching";
 export { teachingSolution } from "./teaching";
 import { companionNews } from "./companion";
 export { companionNews } from "./companion";
@@ -19,7 +19,7 @@ export type GoldenStoryAction =
   | { kind: "duty"; duty: "ward" | "survey" }
   | { kind: "measure" | "oldRecord" | "companion" }
   | { kind: "practice"; move: TeachingMove }
-  | { kind: "ask"; topic: TeachingTopic; source: "seat" | "public" }
+  | { kind: "ask"; topic: TeachingTopic; source: "seat" | "public"; demonstrate?: true }
   | { kind: "rubbing"; recipient: RubbingRecipient };
 export const goldenStoryActive = (_s: State) => false;
 export const goldenTeaching = (s: State) =>
@@ -112,6 +112,9 @@ export function goldenStoryQuote(s: State, a: GoldenStoryAction) {
         error ||= "先在会谷与各宗来客相识";
       if (a.source === "public" && (!atSea(s) || !s.outerSea.met))
         error ||= "先在古渡与顾沧遥、叶问苓相识，再到公开问法席";
+      if (a.demonstrate !== undefined &&
+          (a.demonstrate !== true || fieldTopic === a.topic || !teachingProof(s, a.topic)))
+        error ||= "眼下无法凭这门本领直接试变招";
       if (g.teachings.includes(a.topic)) error ||= "这项问法已有实测批注";
       if (g.practice) error ||= "石案上的试法尚未收束，先辨清这一处";
       break;
@@ -229,9 +232,11 @@ export function runGoldenStory(
       break;
     case "ask": {
       const fieldProof = reunionTeaching(s) === a.topic;
+      const proof = a.demonstrate && teachingProof(input, a.topic);
       g.practice = {
-        topic: a.topic, source: a.source, step: fieldProof ? 1 : 0, errors: 0,
-        feedback: teachingIntroduction(s, a.topic, a.source, fieldProof),
+        topic: a.topic, source: a.source, step: fieldProof || proof ? 1 : 0, errors: 0,
+        feedback: proof ? proof.act + teachingSpeaker(s, a.source).name + "道：“前一手已见过了。这一下，你怎么接？”"
+          : teachingIntroduction(s, a.topic, a.source, fieldProof),
       };
       if(a.topic==='spirit') g.practice.spirit=freshSpiritPractice(g.practice.step);
       else g.practice.material=freshMaterialPractice(a.topic,g.practice.step);

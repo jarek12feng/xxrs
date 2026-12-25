@@ -14,6 +14,9 @@ export const controlCosts: Record<EquipmentId, number> = {
 };
 export const artifactIds = ["tideSeal", "spiritPearl", "tideBlade"] as const;
 
+// Permanent sense governs new deployments. Trauma cannot eject an equipped artifact.
+export const artifactSense = { tideSeal: 12, spiritPearl: 18, tideBlade: 24 } as const;
+
 // Replace only the artifact selection. Main and auxiliary tools still occupy capacity.
 export function artifactPairs(s: EquipmentContext) {
   const { used, capacity } = equipmentControl(s);

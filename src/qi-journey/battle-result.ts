@@ -1,3 +1,4 @@
+import { fieldLessons } from "./second-beat";
 import { lastSign } from "./vault-trail";
 import type { State } from '../world';
 import { moves } from '../combat';
@@ -74,6 +75,8 @@ export function qiBattleNext(before: State, after: State, outcome: 'win' | 'loss
     return previous.trial ? `${recover}回到山下的「山道与历练」，可沿用原准备再试最后一场。` :
       `${recover}回到山下整顿补给，再进入${site.name}。`;
   }
+  if (!previous.gates && previous.trial && previous.duel.readStep)
+    return (previous.trial === "medicine" ? "药谷守势已计入入谷气势，识兽护身可卸力。" : "") + fieldLessons[previous.trial];
   if (previous.gates === 0 && previous.trial === 'medicine')
     return `回到山下点「${site.name}」。药谷守势已计入入谷气势，遇到妖兽还可用识兽护身卸力。`;
   if (previous.trial) return `回到山下的「${site.name}」查看入场条件，准备好即可前往晋升秘境。`;

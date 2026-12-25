@@ -25,7 +25,7 @@ it.each(['practice win', 'practice loss', 'lethal tribulation', 'survived tribul
     expect(battle.kind).toBe(practice ? 'practice' : 'tribulation');
     expect(battle.turn).toBe(0);
     if (outcome === 'practice win') battle.enemy = 1;
-    else if (survived) battle.turn = 11;
+    else if (survived) Object.assign(battle,{turn:11,effect:"strike",cadence:"guard.strike.discern.guard.strike"});
     else battle.hp = 1;
     expect(validState(state)).toBe(true);
 

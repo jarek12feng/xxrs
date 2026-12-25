@@ -12,6 +12,7 @@ const emit = defineEmits<{ act: [intent: Intent] }>();
 const q = computed(() => tideStudy(props.game));
 const dialog = ref<HTMLDialogElement>();
 const mark = ref<number>();
+const recall = ref(false);
 const found = computed(() => q.value && mark.value === q.value.chapter.answer);
 const visible = ref(false),
   join = ref(false);
@@ -65,6 +66,7 @@ function take(take: "core" | "insight") {
     :disabled="busy"
     @click="
       mark = undefined;
+      recall = false;
       visible = true;
       join = false;
       dialog?.showModal();
@@ -92,6 +94,7 @@ function take(take: "core" | "insight") {
             >{{ q.index + 1 }} / 3　{{ q.chapter.name }}　·　{{ q.style[0] }}</b
           >
           <p>{{ q.chapter.clue }}</p>
+          <button v-if="q.memory && !found" class="recall" :aria-pressed="recall" @click="recall=!recall">{{recall?q.memory:"凝神回想上一程"}}</button>
         </header>
         <div class="encounter" v-if="found && q.omen">
           <b>{{ q.omen.name }}</b>
@@ -191,8 +194,8 @@ function take(take: "core" | "insight") {
                   ? join && !price("insight")
                     ? "本程丹元不足，须先选径自赶路"
                     : q.hint
-                  : "须换回初次悟招的功法"
-              }}</small>
+                  : q.studyError
+              }}<template v-if="q.canLearn"> · 神识 {{q.requiredSense}} 起，{{q.lasting}}</template><template v-if="q.next('insight')"> · 接往{{q.next('insight')}}</template></small>
             </button>
             <button
               :disabled="busy || !found || (join && !price('core'))"
@@ -204,7 +207,7 @@ function take(take: "core" | "insight") {
               <small v-if="join && !price('core')">余力不足</small>
               <small v-else
                 >后期闭关 {{ q.fusion.months }} →
-                {{ q.fusion.next }} 个月</small
+                {{ q.fusion.next }} 个月<template v-if="q.next('core')"> · 接往{{q.next('core')}}</template></small
               >
             </button>
           </div>
@@ -268,6 +271,7 @@ footer {
 header button {
   float: right;
 }
+header button.recall {float:none;padding:.3em .6em;font-size:.9em}
 header b {
   font-size: 1.25em;
 }

@@ -1,3 +1,4 @@
+import { readWarning } from "../combat";
 import { sealPlan, sealStrike } from "./seal-art";
 import { staleReading } from "./thunder-phases";
 import { combatUnit, isChainArt, thunderMoves } from "../combat";
@@ -52,7 +53,7 @@ export function nascentInteractions(s: State) {
         label: (id && isChainArt(id) ? "接招·" : "") + name.replaceAll(" · ", "·") + (move==="discern" && staleReading(battle) ? "·旧痕减效" : "") + (shell ? "·碎蜕 · " + shellName(s) : round?.exchange.lifeWard ? "·燃契" : "") + (round?.herbs ? " · 耗灵草" + round.herbs : ""),
         action: { kind: "thunderMove", move, useHerbs: true, ...(id ? { art: id } : {}) },
         hint: shell ? [hint, thunderShellBenefit(s)].filter(Boolean).join(" ") : hint,
-        warning, forecast: round,
+        warning: warning || (sealStrike(s,move) ? "" : readWarning(battle,move,id)), forecast: round,
       });
     }
     add(

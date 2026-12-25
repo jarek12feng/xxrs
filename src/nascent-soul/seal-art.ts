@@ -1,3 +1,4 @@
+import {anticipated,prediction} from "../combat";
 import { spiritReadiness } from "../spirit/profile";
 import type { State } from "../world";
 import type { Move, TurnExchange } from "../combat";
@@ -13,7 +14,7 @@ const forms = {
   blade: {
     label: "截火炼剑印",
     clue: "第一轮迎火破纹，让火痕留在剑上，再守神、破印。",
-    tell: "合劫首合护体，次合破开雷脉，一剑断劫。",
+    tell: "合劫首合护体，次合破开雷脉，一剑断劫。护体若被封，剑印不亮。",
     bind: "你把剑上灼痕压入裂隙。石印挨次落在刃背，剑锋里藏了一声闷雷。",
     trigger: "剑背上的火痕骤亮。你贴着护光斩进云心，最后一重雷脉从中断开。",
   },
@@ -99,7 +100,10 @@ function readySeal(s: State) {
       if (!b.rootSpent && b.hp * 2 <= b.maxHp) return sealArt;
       break;
     case "blade":
-      if (b.wave === 2 && b.turn === 1 && b.effect === "guard") return sealArt;
+      // Four actions only reveal the next move. A fifth alternating action
+      // means the guard itself has already been read and intercepted.
+      if (b.wave === 2 && b.turn === 1 && b.effect === "guard" &&
+          !(b.cadence?.split(".").length === 5 && (anticipated(b)??prediction(b,"storm")) === "strike")) return sealArt;
       break;
     case "breath":
       if (b.wave === 1 && b.turn === 0) return sealArt;

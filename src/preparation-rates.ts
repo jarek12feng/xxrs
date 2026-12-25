@@ -13,10 +13,10 @@ export const monthlyWorkIncome = (s: { realm: number }) =>
  * the stake plus the net amount quoted at market prices. */
 export function dutyTerms(realm: number, duty: DutyKind) {
   const cost: ResourceAmounts = {};
-  if ((realm === 2 || realm === 3) && duty !== "watch") {
+  if ((realm >= 1 && realm <= 3) && duty !== "watch") {
     const monthly = monthlyWorkIncome({ realm });
-    const count = realm === 2 ? 3 : 4;
-    const material = duty === "herbs" ? { tier: realm as 2 | 3, count } : undefined;
+    const count = realm + 1;
+    const material = duty === "herbs" ? { tier: realm as 1 | 2 | 3, count } : undefined;
     const stake = material ? materialPrice(material.tier) * count : monthly / 2;
     if (duty === "copy") cost.stones = stake;
     const net = duty === "herbs" ? monthly * 2 : monthly * 7 / 4;

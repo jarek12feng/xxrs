@@ -126,6 +126,7 @@ it("十六合耗尽而双方仍有气势时，青木缚形完整播完收手", a
   // Keep a valid near-timeout boundary with vigor on both sides.
   state.outerSea.duel!.turn = 15;
   state.outerSea.duel!.effect = "guard";
+  state.outerSea.duel!.cadence="guard.strike.discern.strike.guard";
   expect(validState(state)).toBe(true);
   const art = "springBind";
   const exchange = seaExchange(state, "guard", art)!;

@@ -12,6 +12,13 @@ const q = computed(() => hiddenSite(props.game));
 const seen = ref<number>();
 const trial = ref<number[]>([]);
 const deep = ref(false);
+const seal = ref<number>();
+const exploring = ref(false);
+const openedSeal = computed(()=>exploring.value && seal.value===q.value?.trail.answer);
+function explore(active:boolean) {
+  exploring.value=active;
+  seal.value=undefined;
+}
 const task = computed(
   () => q.value && siteTrial(props.game, q.value.key, trial.value),
 );
@@ -31,6 +38,7 @@ function changeMode() {
 function show() {
   trial.value = [];
   deep.value = false;
+  explore(false);
   points.value = [];
   seen.value = undefined;
   opened.value = true;
@@ -48,12 +56,14 @@ function pick(i: number) {
 function take(route: SeekCommand["route"]) {
   const a = q.value;
   if (!a || !canTake.value || props.busy) return;
+  if(route==="cache" && (!openedSeal.value || !a.trail.ready || a.trail.error)) return;
   dialog.value?.close();
   emit("act", {
     type: "seekSite",
     site: a.key,
     points: [...points.value],
     ...(deep.value ? { trial: [...trial.value] } : {}),
+    ...(route==="cache"?{seal:seal.value}:{}),
     route,
   });
 }
@@ -101,7 +111,7 @@ function take(route: SeekCommand["route"]) {
         <header>
           <button @click="dialog?.close()">收念 · 不耗时</button
           ><b>{{ q.name }}　·　{{ q.technique[0] }}</b>
-          <p>{{ deep && task ? task.clue : q.clue }}</p>
+          <p>{{ exploring ? q.trail.lead + q.trail.clue : deep && task ? task.clue : q.clue }}</p>
           <button
             v-if="task && !deep"
             class="deeper"
@@ -112,7 +122,12 @@ function take(route: SeekCommand["route"]) {
             {{ q.solved(points) ? "再探 " + task.months + " 月" : "先辨真伪" }}
           </button>
         </header>
-        <div v-if="deep && task" class="ritual">
+        <template v-if="exploring">
+          <button v-for="(name,i) in q.signs" :key="name" class="mark"
+            :style="{left:[22,50,78][i]+'%',top:[47,37,50][i]+'%'}"
+            :aria-pressed="seal===i" @click="seal=i">{{ name }}</button>
+        </template>
+        <div v-else-if="deep && task" class="ritual">
           <b>{{ task.title }}</b>
           <div class="flow">
             <span v-for="(v, i) in task.marks" :key="i">{{ v }}</span>
@@ -131,6 +146,7 @@ function take(route: SeekCommand["route"]) {
               {{ a.label }}
             </button>
           </div>
+          <button v-if="task.solved && q.trail.ready && game.version>=150" class="cache" @click="explore(true)">循迹寻藏</button>
           <button @click="trial.pop()" :disabled="!trial.length">退一步</button>
           <button @click="changeMode">退出深处 · 另择去留</button>
         </div>
@@ -152,7 +168,9 @@ function take(route: SeekCommand["route"]) {
           </button>
         </template>
         <div class="decision">
-          <p v-if="deep && task">
+          <p v-if="exploring" role="status">{{ openedSeal ? "锁眼亮起。启藏须耗尽"+q.gift+"，本次不再增长"+(game.realm===2?"丹元":"修为")+"。" : seal===undefined?"循异象找出藏物处，探查不耗月。":"掌下空空，换一处再试。" }}</p>
+          <p v-else-if="deep && task && task.solved">{{ q.trail.ready?"另可舍去本次所得，循迹取"+q.trail.text+"。":q.trail.lead }}{{ q.key==="eye"?"留下雷纹可循纹直入离照寻蜕。":"" }}</p>
+          <p v-else-if="deep && task">
             {{
               q.key === "eye"
                 ? "留下雷纹火种，日后可循纹直入离照寻蜕。"
@@ -164,11 +182,15 @@ function take(route: SeekCommand["route"]) {
           <p v-else>
             {{
               seen === undefined
-                ? "以神识探查三处。再点同处可撤回。"
+                ? "以神识探查三处。"+(task && q.trail.ready?q.trail.lead+"深处还有一座封藏。":"再点同处可撤回。")
                 : q.reads[seen]
             }}
           </p>
-          <div class="actions">
+          <div v-if="exploring" class="actions">
+            <button @click="explore(false)">折回 · 仍可留物或炼化</button>
+            <button :disabled="busy||!canTake||!openedSeal||!!q.trail.error" @click="take('cache')">以{{q.gift}}启藏 · {{months}} 月<small>{{q.trail.error || q.trail.text}}</small></button>
+          </div>
+          <div v-else class="actions">
             <div>
               <b>{{
                 deep
@@ -216,6 +238,7 @@ function take(route: SeekCommand["route"]) {
               }}</small>
             </button>
           </div>
+          <small v-if="!exploring && q.solved(points)" class="next-trail">留下{{q.gift}} · {{q.trail.hint}}</small>
         </div>
       </section>
     </dialog></Teleport
@@ -378,6 +401,8 @@ button:disabled {
   border-radius: 0.3em;
   color: #e1faff;
 }
+.next-trail {color:#aadfcf;margin-top:.65em}
+.ritual .cache {color:#ffe4a1;background:#493a25}
 .ritual .trial-move {
   background: #315445;
 }

@@ -1,3 +1,5 @@
+import {mixedSequence, prediction, replyTell} from "../combat";
+import { anticipated, readBack } from "../combat";
 import { pullLine } from "./aman/pilot";
 import { outerEcho } from "../conclave/old-debt/bell-combat";
 import { snowExchange, snowTell } from "../conclave/shadow-trail/combat";
@@ -5,7 +7,7 @@ import { surgePower } from "../outer-sea/beacon/record";
 import { lizhaoRelicResponse } from "./relic-response";
 import { furnaceCurrent, furnaceTell, turnFurnace } from "./furnace";
 import type { State } from "../world";
-import { executeBattleAction, type ArtContext, type Move, type CombatArt, type CombatEncounter } from "../combat";
+import { recordRhythm, executeBattleAction, type ArtContext, type Move, type CombatArt, type CombatEncounter } from "../combat";
 import { hanPattern, hanVigor, hanCurrent, hanUndertow, hanArtContext, hanArts, hanContact, hanLastTell, hanLastExchange } from "./han-current";
 import { chainWindow, gameArtContext, gameArtError, gameArts, tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/power";
@@ -40,13 +42,33 @@ export function lizhaoFoe(
           pattern: ["guard", "strike", "discern"],
         };
 }
-/** Derived only from saved turn/effect/toxin: no new save fields or private power formula. */
+// The two leaves echo alternating basic stances. A named art breaks the rhythm.
+function mirroredGate(d: NonNullable<State["lizhao"]["duel"]>) {
+  // A second circuit of all three outer channels opens a reverse current.
+  // A named art can still go through without reflecting the hit.
+  if (d.sluice && d.cadence) {
+    const [a,b,c,next,follow] = d.cadence.split(".");
+    if (a===next && b===follow && a!==b && b!==c && c!==a &&
+        [a,b,c].every(k=>["strike","guard","discern"].includes(k))) {
+      return {blocked:c as Move,free:a as Move,reverse:true};
+    }
+  }
+  if (!d.sluice || !d.rhythm || d.rhythm.length < 3) return;
+  const [first, next, last] = d.rhythm.slice(-3);
+  if (first !== last || first === next) return;
+  const blocked = next === "s" ? "strike" : next === "g" ? "guard" : "discern";
+  const free = !d.rhythm.slice(-2).includes("s") ? "strike"
+    : !d.rhythm.slice(-2).includes("g") ? "guard" : "discern";
+  return { blocked, free, reverse:false } as const;
+}
 export function lizhaoWindow(s: State) {
   const d = s.lizhao.duel;
   if (!d || d.kind === "han") return null;
   const current = furnaceCurrent(d);
-  const tide = current ? furnaceTell(current).tide : lizhaoFoe(d.kind).pattern[d.turn % 3]!;
-  const opening =
+  const mirror = d.flow && mixedSequence(d) && prediction(d,"furnace") ? undefined : mirroredGate(d);
+  const natural = current ? furnaceTell(current).tide : lizhaoFoe(d.kind).pattern[d.turn % 3]!;
+  const tide = mirror?.free ?? natural;
+  const opening = natural === "strike" ||
     tide === "strike" ||
     d.effect === "discern" ||
     (d.effect === "guard" && tide !== "guard");
@@ -56,9 +78,11 @@ export function lizhaoWindow(s: State) {
       : d.tactic === "breath" && current === "draw" ? "breath" as const
       : undefined,
     current,
+    mirror,
+    natural,
     tide,
     opening,
-    source:
+    source: mirror ? opening ? "exposed" : "closed" :
       d.effect === "discern"
         ? "probe"
         : d.effect === "guard" && tide !== "guard"
@@ -89,7 +113,7 @@ function blackCrest(s:State) {
 }
 function againstFlow(s: State, w: NonNullable<ReturnType<typeof lizhaoWindow>>) {
   const d = s.lizhao.duel;
-  return !!d?.combatScale && d.effect === "strike" && w.tide !== "discern";
+  return !w.mirror && !!d?.combatScale && d.effect === "strike" && w.tide !== "discern";
 }
 export function lizhaoTell(s: State) {
   const d = s.lizhao.duel;
@@ -103,6 +127,13 @@ export function lizhaoTell(s: State) {
     return cue + snowTell(s.conclave.snowCase?.art,d);
   }
   const w = lizhaoWindow(s)!;
+  const read=d.kind==="inner" && anticipated(d);
+  if(read) return "石臂抢先封住了"+({guard:"守势",strike:"反击",discern:"辨影"})[read]+"的去路。可换势或用招式错开石臂。"+(read==="guard"?"从石臂下辨影，可引走两股黑沫。":"");
+  if (w.mirror) {
+    const names = { strike: "反击", guard: "守势", discern: "辨影" };
+    const cue = w.mirror.reverse ? "三道水痕首尾相接，石瓣倒转。" : "石瓣跟着你一开一合。";
+    return `${cue}再用基础${names[w.mirror.blocked]}，黑沫倒灌。换${names[w.mirror.free]}可引潮撞枢、消毒，施展招式也能打乱节拍。`;
+  }
   const tide = {
     guard: "黑沫贴着石槽朝你涌来。",
     discern: "两股水交错，一股青光沿石瓣背面掠过。",
@@ -114,11 +145,13 @@ export function lizhaoTell(s: State) {
   const echo=outerEcho(s,"strike");
   const line = pullLine(s,"strike");
   const cue = line ? (line.bonus ? "阿满已松开活结，缆头正指向石枢。" : "阿满绷紧了缆，黑沫往岸边倒卷。") : "";
-  const scene = (w.current ? furnaceTell(w.current).tell : tide + seam) +
+  const scene = (d.kind==="inner" || (d.kind==="outer" && mixedSequence(d))?replyTell(d,"furnace"):"") + (w.current ? furnaceTell(w.current).tell : tide + seam) +
     (blackCrest(s) ? "黑沫已漫过腰际，须先护丹。强行破枢或排毒会遭回浪。" : "") +
     (againstFlow(s, w) ? d.toxin >= 40 ? "毒已聚成一股，强排得出，却要硬受回浪。守后再排可避开回浪。" : "腕上黑沫还在逆卷，此时排毒反会灌入经脉。先守住，或等青光交错。" : "");
   const roots = d.effect === "strike" && s.journey.main === "spring" ? "石瓣缝里有药根随水摇动。" : "";
   if (w.tactic === "spring") return scene + "母株已缠上手腕，此合守势护丹可回满气势、排尽潮毒。";
+  if (w.tactic === "blade" && prediction(d,"furnace")==="strike") return scene+"炉链藏在石臂后，须另觅一剑断链的机会。";
+  if (w.tactic === "breath" && prediction(d,"furnace")==="discern") return scene+"药根已被黑沫盖住。此合可用辨势的术法取药。";
   if (w.tactic === "blade") return scene + "炉链正绷得笔直，此合破枢反击便能一剑斩断。";
   if (w.tactic === "breath") return scene + "此合辨影可留傀取药、学会药理，石臂仍会压下。";
   if (d.tactic === "breath" && d.toxin >= 40) return scene + "潮毒已聚，守势护丹可引炉轮抽潮。";
@@ -139,7 +172,7 @@ export function lizhaoArtContext(s: State): ArtContext | null {
     ...gameArtContext(s, {
       chain: chainWindow(d, d.maxHp ?? foundationPower(s).hp),
       previous: d.effect, opponent: "array", terrain: "wet",
-      tell: lizhaoWindow(s)!.tide,
+      tell: lizhaoWindow(s)!.natural,
     }),
     exposedRoots: d.effect === "strike",
   };
@@ -175,27 +208,37 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
             : []),
           ...(w!.opening ? ["strike" as const] : []),
         ];
+  const reflected = !art && move === w?.mirror?.blocked;
+  const diverted = move === w?.mirror?.free;
+  if (w?.mirror) {
+    if (!responses.includes(w.tide)) responses.push(w.tide);
+    if (reflected) responses.splice(0, responses.length, w.tide);
+  }
   if (blackCrest(s)) responses.splice(0,responses.length,"guard");
   if (slip) responses.push("discern");
-  const against = move === "discern" && w && againstFlow(s,w);
+  const drain = d.kind==="inner" && !art && move === "discern" && (anticipated(d)??prediction(d,"furnace"))==="guard";
+  const against = move === "discern" && w && !drain && againstFlow(s,w);
   const backwash = against && d.toxin < 40;
   if (against) responses.splice(0, responses.length, ...responses.filter(m => m !== "discern"));
   const lastCut = current?.desperate ? hanLastExchange(current, move, responses.includes(move)) : undefined;
   // Natural exposure always supplies at least strike; other tides always allow guard.
   const relicResponse=lizhaoRelicResponse(s,move,responses.includes(move));
+  const responds=d.kind==="inner" || (d.kind==="outer" && mixedSequence(d));
+  const caught = responds && prediction(d,"furnace")===(art??move);
   const rawToxin =
     d.kind === "han"
       ? 0
       : Math.max(
           0,
-          d.toxin +
-            (move === "strike" ? 29 : move === "guard" ? 13 : backwash ? 32 : -24) -
+          d.toxin + (caught?24:0) +
+            (reflected ? 52 : diverted ? -32 : move === "strike" ? 29 : move === "guard" ? 13 : drain ? -56 : backwash ? 32 : -24) -
             (l.preparation === "purify" ? 10 : 0) + relicResponse.toxin,
         );
   const line = pullLine(s, move);
   const toxin = Math.max(0, rawToxin - (line?.drain ?? 0));
   const p = tacticalPreview(s, {
     move,
+    responseField:responds?"furnace":undefined,
     // Let the player deliberately take poison to draw the furnace. Guarding a
     // closed seam and draining it are already priced by the local toxin rules.
     counterplay: !against && ((w && !blackCrest(s)) || slip) ? undefined :
@@ -238,7 +281,7 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
         phase: "exchange" as const, damage: -18, incoming: -16,
         note: "横渡回流，收去一截攻势，避开大半浪头。",
       }] : []),
-      ...(w
+      ...(w && !w.mirror
         ? [
             {
               phase: "exchange" as const,
@@ -270,6 +313,7 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
     ],
   });
   if (!p) return null;
+  if(d.kind==="inner" && !art && anticipated(d)===move) return {...readBack(d,move,art,p), toxin:Math.max(d.toxin,toxin),contact:"石臂先一步抵住你的来路。"};
   if (!w) {
     let intervention = "";
     if (l.response === "company") intervention = "同行修士横桨挡开刀背，替你卸去一截来势。";
@@ -297,11 +341,11 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
   const echo = outerEcho(s, move);
   const turned = turnFurnace(w.current, move, d.toxin, toxin, scale);
   const roots = w.tactic === "spring" && move === "guard";
-  const cut = w.tactic === "blade" && move === "strike";
-  const harvest = w.tactic === "breath" && move === "discern";
-  const damage = cut ? d.enemy : harvest ? 0
+  const cut = w.tactic === "blade" && move === "strike" && !caught;
+  const harvest = w.tactic === "breath" && move === "discern" && !caught;
+  const damage = reflected ? 0 : cut ? d.enemy : harvest ? 0
     : Math.max(1, Math.floor(p.damage / scale * factor)) * scale +
-      returned + (echo?.bonus ?? 0) + (line?.bonus ?? 0) + (turned?.damage ?? 0);
+      (diverted ? 32 * scale : 0) + returned + (echo?.bonus ?? 0) + (line?.bonus ?? 0) + (turned?.damage ?? 0);
   const won = damage >= d.enemy;
   // 常规长春回气只在受击时耗草。护根另由母株补满，不触发常规耗草。
   const hit = !won && !turned?.deflected && !roots;
@@ -315,16 +359,20 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
     // Explicit arts consume their catalyst even if the stone arm is deflected.
     herbs: art || hit ? p.herbs : 0,
     toxin: roots ? 0 : toxin,
-    contact: roots ? "根须裹住手腕，黑沫尽散，丹元复盈。"
+    contact: drain ? "石臂一收，你反手引走两股黑沫。" : reflected ? "石瓣先你一步合上，黑沫沿原路灌进经脉。"
+      : diverted ? "你错开半拍，回流直撞石枢，腕上的黑沫随水剥落。"
+      : roots ? "根须裹住手腕，黑沫尽散，丹元复盈。"
       : cut ? "你迎着退潮一剑斩断炉链。"
       : harvest ? "你顺着青光探手入水，指尖已经触到药枝。"
       : turned?.contact || (line ? line.bonus ? `阿满一松活结，借潮破枢，伤害 +${line.bonus}。` : `阿满收缆引去黑沫，排毒 ${rawToxin-toxin}。` : "") || (move === "strike" && !w.opening && !won
       ? "劲力碰上扣紧的石瓣，槽里的黑沫顺着反冲扑回你腕间。"
       : ""),
-    note: harvest ? "你听出炉轮一急一缓的空隙，收回攻势，等它排尽药槽里的黑沫。"
+    note: reflected ? "旧招被封，未伤阵枢，潮毒加五十二，净药囊可抵十点。"
+      : harvest ? "你听出炉轮一急一缓的空隙，收回攻势，等它排尽药槽里的黑沫。"
       : cut ? "炉链一断，石臂已无力落下。"
       : roots ? "长春诀顺着根须送回一线生气。"
       : p.note + relicResponse.note + (echo?.note ?? "") + (turned?.note ?? "") +
+      (diverted ? `借潮撞枢，额外伤害 +${32 * scale}。` : "") +
       (returned ? `回澜劲借初潮反震，额外伤害 +${returned}。` : "") +
       `此招能将${Math.round(factor * 100)}%的劲力打入阵枢。`,
   };
@@ -334,9 +382,10 @@ export function lizhaoRound(s: State, move: Move, art?: CombatArt) {
   const duel = s.lizhao.duel;
   const round = duel && executeBattleAction(duel, s.herbs, {
     turnLimit: 18, resolution: "simultaneous",
-  }, () => lizhaoExchange(s, move, art));
+  }, () => lizhaoExchange(s, move, art), {move,art});
+  if (round && duel?.sluice) recordRhythm(round.battle, move, art);
   // 先承受本合的反震。听潮取药成功时仍保留炉傀的实际气势。
-  if (round && duel?.tactic === "breath" && move === "discern" && furnaceCurrent(duel) === "draw" &&
+  if (round && duel?.tactic === "breath" && (art || anticipated(duel)!==move) && prediction(duel,"furnace")!==(art??move) && move === "discern" && furnaceCurrent(duel) === "draw" &&
       round.battle.hp > 0 && round.exchange.toxin < 100)
     return { ...round, outcome: "win" as const };
   return round;

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
+import HerbLot from "../economy/HerbLot.vue";
+import { herbOrder } from "../economy/prices";
 import type { State, Intent } from "../core";
 import { formatStones, quoteSettlement } from "../economy";
 import { materialNames, materialPrice, materialStock, buyMaterialError, validPurchaseCount, type MaterialTier } from "../economy/realm";
@@ -149,20 +151,23 @@ const completedRelicOrder = computed(() => {
   if (chosen.order.product !== relic.value) return "";
   return chosen.outcome ? "精炼已完成。" : "已取得法器。";
 });
+const bundles = ref(1);
+const order = computed(() => herbOrder(bundles.value)!);
 const materialCount = ref(1);
 const stock = computed(() => typeof current.value.id === "number" ? materialStock(props.game,current.value.id) : 0);
+watch([item, () => props.game.herbs], () => { bundles.value = 1; });
 watch([item, stock], () => { materialCount.value = 1; });
 const materialError = computed(() => {
   if (lock.value) return lock.value;
   const id = current.value.id;
   if (typeof id === "number") return buyMaterialError(props.game, id, materialCount.value);
-  return id === "herbs" ? quoteSettlement(props.game, { stones: 8 }, { herbs: 4 }).error : "";
+  return id === "herbs" ? quoteSettlement(props.game, order.value.cost, order.value.reward).error : "";
 });
 const supplyShortfall = computed(() => {
   const id = current.value.id;
   if (lock.value || !materialError.value) return 0;
   if (typeof id === "number" && !validPurchaseCount(materialCount.value)) return 0;
-  const cost = typeof id === "number" ? materialPrice(id) * materialCount.value : id === "herbs" ? 8 : 0;
+  const cost = typeof id === "number" ? materialPrice(id) * materialCount.value : id === "herbs" ? order.value.cost.stones : 0;
   return Math.max(0, cost - props.game.stones);
 });
 const supplyFunding = computed(() => supplyShortfall.value ? workshopFundingStep(props.game, supplyShortfall.value) : null);
@@ -251,11 +256,11 @@ const supplyFunding = computed(() => supplyShortfall.value ? workshopFundingStep
         </section>
 
         <div v-if="current.id === 'herbs' || typeof current.id === 'number'" class="workshop-supply">
-          <p v-if="current.id === 'herbs'">获得 4 株 · 花费 8 下品灵石 · 不耗月份</p>
+          <HerbLot v-if="current.id === 'herbs'" v-model="bundles" :disabled="busy || !!lock" />
           <PurchaseCount v-else-if="typeof current.id === 'number'" v-model="materialCount"
             unit="株" :price="materialPrice(current.id)" :stock="stock" :disabled="busy || !!lock" />
           <button v-if="current.id === 'herbs'" :disabled="busy || !!materialError"
-            @click="emit('act', {type:'supplies'})">购买灵草</button>
+            @click="emit('act', {type:'supplies', bundles})">购买灵草</button>
           <button v-else-if="typeof current.id === 'number'" :disabled="busy || !!materialError"
             @click="emit('act', {type:'buyMaterials', tier:current.id, count:materialCount})">购买{{ current.name }}</button>
           <div v-if="supplyFunding" class="workshop-supply-funding">

@@ -234,7 +234,7 @@ describe("金丹圆满和凝婴真实领域命令", () => {
       "body",
       "break",
       "body",
-      "body",
+      "mind",
       "break",
     ] as const)
       s = act(s, { kind: "trialMove", move });

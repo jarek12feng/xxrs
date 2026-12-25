@@ -1,3 +1,4 @@
+import { exposedFeint, fieldLessons, lessonUse } from "./second-beat";
 import {recordRhythm} from "../combat";
 import { orbitAmbush, openingGuard } from "./orbit-path";
 import { settleFieldPrize } from "../field-signs/field-prize";
@@ -319,14 +320,15 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
   if (tactic) adjustments.push(tactic.adjustment);
   const context=art ? qiArtContext(s) : null;
   const stopped = interruption(q.duel);
-  const intercepted = springIntercept(s, move, art);
+  const appliedLesson = art ? undefined : lessonUse(s, move);
+  const intercepted = appliedLesson?.text || springIntercept(s, move, art);
   const preview = tacticalPreview(s, {
     interrupted: stopped || intercepted,
     move: move,
     useHerbs: !art && (intercepted || tactic?.reserveHerbs) ? false : undefined,
     art: art && context ? {id:art,context} : undefined,
     encounter: { ...e, responses, coreOpen: beat?.coreOpen },
-    counterplay: { exposedArray: !art && !q.trial && q.node === 3, foe: e.kind === "妖兽" ? "beast" : e.kind === "傀儡" ? "array" : "human", realm: s.realm },
+    counterplay: { feint: exposedFeint(s, e.identity), exposedArray: !art && !q.trial && q.node === 3, foe: e.kind === "妖兽" ? "beast" : e.kind === "傀儡" ? "array" : "human", realm: s.realm },
     battle: q.duel,
     effect: q.duel.effect,
     arrayCore: e.kind === "傀儡",
@@ -335,7 +337,7 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
   });
   if (!preview) return null;
   if (stopped) return { ...preview, counterRisk: false, tactic: "截流手" };
-  return { ...preview, counterRisk: counter > 0 && !tactic?.interrupted, tactic: tactic?.name };
+  return { ...preview, ...(appliedLesson ? { opportunity: appliedLesson.name } : {}), counterRisk: counter > 0 && !tactic?.interrupted, tactic: tactic?.name };
 }
 export function qiEnemyTell(s: State) {
   const e = qiEnemy(s),
@@ -355,7 +357,8 @@ export function qiEnemyTell(s: State) {
   const cue = medicineOpening(s, e.identity)
     ? qiTacticalCue(s, e.identity)
     : qiBeat(s, e.identity, e.pattern)?.tell ?? e.tells[d.turn % e.pattern.length];
-  return held ? held + "，须取胜带回。" + cue : cue;
+  const feint = exposedFeint(s, e.identity);
+  return (held ? held + "，须取胜带回。" : "") + cue + (feint ? "失手提防" + feint + "。" : "");
 }
 export function qiRound(s: State, action: Move | ValleyAction, art?: CombatArt) {
   const duel = s.qiJourney.duel;
@@ -426,6 +429,7 @@ export function runQiJourney(
     if (s.qiJourney.trial)
       s.qiJourney.duel = {
         ...startRealmBattle(s, qiPower(s).hp, qiEnemy(s)!.hp, 0),
+        ...(!q.gates || q.trial !== "medicine" ? {readStep: true as const} : {}),
         effect: "none",
       };
   } else if (a === "markSpring") {
@@ -450,6 +454,7 @@ export function runQiJourney(
     q.node = 1;
     q.duel = {
       ...startRealmBattle(s, qiPower(s).hp, qiEnemy(s)!.hp, 0),
+      ...(!q.gates ? {readStep:true as const} : {}),
       effect: "none",
     };
     q.last = qiSites[q.gates]!.intro;
@@ -462,6 +467,7 @@ export function runQiJourney(
     if (!turn) return input;
     const p = turn.exchange;
     const damage = turn.damage;
+    const usedLesson = !fieldAction && !art && lessonUse(input,a as Move);
     if (fieldAction) applyValleyAction(s, a);
     Object.assign(d, turn.battle);
     if(s.version>=145 && (s.realm>0 || s.qi>=120)) recordRhythm(d,a,art);
@@ -472,12 +478,13 @@ export function runQiJourney(
     }
     if (glancing?.note) q.last = glancing.note + q.last;
     if (!fieldAction && q.valleyTrial?.lured) q.valleyTrial.lured = false;
-    if(q.trial && !q.valleyTrial && a===expected && (q.trial!=="wander" || a==="discern"))q.trialProgress++;
+    const answered = d.readStep && "correct" in p ? p.correct : a === expected;
+    if (q.trial && !q.valleyTrial && answered && (q.trial !== "wander" || a === "discern")) q.trialProgress++;
     const objective=q.valleyTrial ? a === "valley:harvest" : q.trial && q.trialProgress>=qiTrialTarget(s);
     const herbMarten = q.gates === 0 && q.trial === 'medicine' && !fieldAction;
     if (herbMarten) {
       const result = turn.outcome === 'loss' ? 'loss' : objective ? 'secured' : turn.outcome === 'win' ? 'repelled' : 'ongoing';
-      q.last = herbMartenResponse(d.turn - 1, a, result) + q.last;
+      q.last = herbMartenResponse(d.turn - 1, a, result, expected) + q.last;
     }
     if (turn.outcome === "win" || (turn.outcome!=="loss" && objective)) {
       // Read the starting vigor before any branch clears the route or the duel.
@@ -487,9 +494,12 @@ export function runQiJourney(
       if (q.trial) {
         if (!herbMarten)
           q.last += q.valleyTrial ? (objective ? "" : "青蟒退入深潭，你趁泉口平静取下药草。") : objective ? "此行所护之物已安全，无须追击。" : "阻拦者已被击退。";
+        const skill = d.readStep && !q.gates ? fieldLessons[q.trial] : "";
         completePreparation(s);
+        q.last += skill;
         q.last += grantMarginReward(s, d, marginMax, 16);
       } else if (q.node === 1) {
+        if (usedLesson) q.last += usedLesson.text;
         q.vigor = d.hp;
         q.node = 2;
         q.duel = null;

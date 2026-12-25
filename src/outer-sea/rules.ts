@@ -1,3 +1,5 @@
+import {openingFlow} from "../combat";
+import { anticipated, readBack } from "../combat";
 import { learnedCounter } from "../field-signs/masters";
 import { startRealmBattle, activeCombatScale } from "../combat";
 import { realmPrice } from "../economy/realm";
@@ -30,7 +32,7 @@ import { tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/power";
 import { rememberInnerRound } from "./inner-review-record";
 import { seaBattleCues } from "./battle-cues";
-import { stoneGuardAdjustments } from "./stone-guard";
+import { pinnedScale, seaCanRead, stoneGuardAdjustments } from "./stone-guard";
 import { sluiceChoice, sluiceWording, type SluiceChoice } from "./sluice";
 import { tideForms, fleetPassages, type TidePress } from "./fleet";
 export const privateOuterVaultBonus = stoneValue(24, "middle");
@@ -58,7 +60,7 @@ export type SeaAction =
 
 export function seaRound(s: State, move: Move, art?: CombatArt) {
   const duel = s.outerSea.duel;
-  return duel && executeBattleAction(duel, s.herbs, { turnLimit: 16, resolution: "simultaneous" }, () => seaExchange(s, move, art));
+  return duel && executeBattleAction(duel, s.herbs, { turnLimit: 16, resolution: "simultaneous" }, () => seaExchange(s, move, art), {move,art});
 }
 
 export const seaFoe = (depth: number) =>
@@ -89,6 +91,7 @@ function seaMaxHp(s: State) {
 export function seaOpeningDuel(s: State, depth: 1 | 2): NonNullable<State["outerSea"]["duel"]> {
   return {
     depth,
+    ...(s.version>=152 ? {cadence:"", ...openingFlow(s.version)} : {}),
     ...startRealmBattle(s,
       seaMaxHp(s),
       seaFoe(depth).hp, 2,
@@ -204,7 +207,7 @@ export function seaQuote(s: State, a: SeaAction) {
     if (!o.seal || o.attuned || o.location === "ruins")
       error ||= "需已取得镇潮印，且在安全处首次温养";
   } else if (a.kind === "method") {
-    const method = methodQuote("sea", o.method, a.method, o.manual, o.location !== "ruins");
+    const method = methodQuote(s, "sea", o.method, a.method, o.manual, o.location !== "ruins");
     months = method.months;
     error ||= method.error;
   } else if (a.kind === "report") {
@@ -246,27 +249,31 @@ export function seaExchange(s: State, move: Move, art?: CombatArt) {
   const d = s.outerSea.duel;
   if (!d || (art && seaArtError(s, move, art))) return null;
   const expected = seaExpectedMove(d);
+  const pin = pinnedScale(d,expected) && move==="strike" && !art;
   const press = s.outerSea.press;
   const match = press==="span"? d.turn<2 : press==="wake"? move==="strike" : press==="ink"&&move==="discern";
   const exchange = tacticalPreview(s, {
     move,
     art: art ? { id: art, context: seaArtContext(s)! } : undefined,
-    encounter: { ...seaFoe(d.depth), coreOpen: expected === "strike" },
+    encounter: { ...seaFoe(d.depth), coreOpen: pin || expected === "strike", ...(pin ? {responses:[move]} : {}) },
     counterplay: d.depth === 2 ? undefined : { foe: "array", realm: s.realm },
     battle: d,
+    responseField:seaCanRead(d,expected) ? "sea" : undefined,
+    protectedTarget: !art && anticipated(d)===move,
     effect: d.effect,
     arrayCore: true,
     power: foundationPower(s),
     adjustments: [
       { phase: "power", hp: s.outerSea.pact === "share" ? 12 : 0 },
-      ...stoneGuardAdjustments(d, expected, move),
+      ...(pin ? [{phase:"exchange" as const,damage:24,incoming:14,
+        note:"印底压住逆鳞，你穿过水幕抢攻，伤害 +24、承伤 +14。"}] : stoneGuardAdjustments(d, expected, move)),
       ...seaCounter(s,move),
       ...(press && match ? [{phase:"exchange" as const,whenCorrect:press!=="span",damage:press==="span"?0:press==="ink"?12:10,incoming:press==="span"?-8:0,note:tideForms[press]+"。"}] : []),
       ...(s.realm===2?moonArt(s,move,d):[]),
     ],
   });
   if (exchange) exchange.note = sluiceWording(s, exchange.note);
-  return exchange;
+  return exchange && readBack(d,move,art,exchange);
 }
 export function seaGoal(s: State) {
   const o = s.outerSea;

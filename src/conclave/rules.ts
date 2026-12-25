@@ -1,3 +1,6 @@
+import {openingFlow,prediction} from "../combat";
+import { anticipated, readBack } from "../combat";
+import { travelSeals } from "./road-omens";
 import { applyStudy, fusion, vaultGains } from "./study-benefits";
 import { cordWindow } from "./old-debt/return-cord";
 import { bellLead, openBell } from "./old-debt/bell";
@@ -47,12 +50,12 @@ export type ConclaveAction =
         | "contest"
         | "tournament"
         | "retire"
-        | "prepare"
         | "enter"
         | "fight"
         | "withdraw"
         | "attune";
     }
+  | { kind: "prepare"; seal?: number }
   | { kind: "wait"; until?: "meeting" }
   | { kind: "training"; style: "none" | "ward" | "insight" }
   | { kind: "route"; route: "shelter" | "current" }
@@ -61,7 +64,7 @@ export type ConclaveAction =
 
 export function conclaveRound(s: State, move: Move, useHerbs?: boolean, art?: CombatArt) {
   const duel = s.conclave.duel;
-  return duel && executeBattleAction(duel, s.herbs, { turnLimit: 18, resolution: "simultaneous" }, () => conclaveExchange(s, move, useHerbs, art));
+  return duel && executeBattleAction(duel, s.herbs, { turnLimit: 18, resolution: "simultaneous" }, () => conclaveExchange(s, move, useHerbs, art), {move,art});
 }
 
 export const conclaveActive = (s: State) => s.conclave.location !== "away";
@@ -191,9 +194,14 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
     )
       error ||= "取得两场胜绩后，与叶问苓商定入境路线";
   } else if (a.kind === "prepare") {
-    months = 2;
-    stones = c.route === "shelter" ? 10 : 6;
-    herbs = (c.route === "shelter" ? 2 : 4) - conclaveLessons(s).herbsSaved;
+    if(a.seal !== undefined) {
+      if(!s.tideStudy?.echoes?.includes(a.seal)) error ||= "没有这道云游印痕";
+      months = 1;
+    } else {
+      months = 2;
+      stones = c.route === "shelter" ? 10 : 6;
+      herbs = (c.route === "shelter" ? 2 : 4) - conclaveLessons(s).herbsSaved;
+    }
     if (
       c.location !== "court" ||
       c.route === "none" ||
@@ -219,7 +227,7 @@ export function conclaveQuote(s: State, a: ConclaveAction) {
     if (c.location === "vault" || c.depth < 1 || c.attuned)
       error ||= "取得定神珠后，在安全处温养";
   } else if (a.kind === "method") {
-    const method = methodQuote("conclave", c.method, a.method, c.depth === 2, c.location !== "vault");
+    const method = methodQuote(s, "conclave", c.method, a.method, c.depth === 2, c.location !== "vault");
     months = method.months;
     error ||= method.error;
   } else error ||= "未知诸宗会操作";
@@ -287,6 +295,8 @@ export function conclaveExchange(s: State, move: Move, useHerbs = true, art?: Co
     encounter: {...conclaveFoe(s), responses:conclavePhase(s)!.responses, coreOpen:conclavePhase(s)!.mode === "surge"},
     useHerbs,
     battle: d,
+    responseField:d.kind==="contest"?"duel":"vault",
+    protectedTarget: !art && anticipated(d)===move,
     effect: d.effect,
     arrayCore: d.kind === "vault",
     power,
@@ -311,7 +321,10 @@ export function conclaveExchange(s: State, move: Move, useHerbs = true, art?: Co
   });
   if (!quote) return null;
   const base = d.kind === "contest" ? snowExchange(c.snowCase?.art,d,move,quote) : quote;
-  return applyStudy(s,move,!!art,base);
+  // When the opponent is waiting for this move there is no second
+  // opening for a study follow-up. The stance itself still resolves.
+  if (prediction(d)===(art??move)) return {...base,study:undefined};
+  return applyStudy(s,move,!!art,readBack(d,move,art,base));
 }
 export function conclaveGoal(s: State) {
   const c = s.conclave;
@@ -464,7 +477,14 @@ export function runConclave(
   }
   if (a.kind === "prepare") {
     c.supplies = true;
-    record(
+    if(a.seal !== undefined) {
+      const seal=travelSeals(s).find(x=>x.id===a.seal);
+      if(!seal || !s.tideStudy?.echoes) return input;
+      const left=s.tideStudy.echoes.filter(x=>x!==seal.id);
+      if(left.length)s.tideStudy.echoes=left;
+      else delete s.tideStudy.echoes;
+      record("你将「"+seal.name+"」印痕化入潮图，图上的水分向两侧。本层行装已备，未耗灵石和灵草。往后比试不再借此印应招。");
+    } else record(
       "行装已备。撤退或败退不丢失行装，每通一层才用尽；已探明的路不会要求重打。" + (conclaveLessons(s).herbsSaved ? "叶问苓按你辨影拆招的记录修订潮图，本次少耗灵草 1。" : ""),
     );
   }
@@ -480,7 +500,7 @@ export function runConclave(
     const cal=conclaveCalendar(input);
     if(!cal.active)c.tournament={edition:cal.current!.edition,wins:0,result:'active',championEdition:null};
     const foe=tournamentFoe(c.tournament.edition,c.tournament.wins);
-    c.duel={kind:'contest',tournament:true,index:foe.index,...startRealmBattle(s, foundationPower(s).hp,foe.hp,2),effect:'',effort:freshEffort()};
+    c.duel={kind:'contest',tournament:true,index:foe.index,...(s.version>=152?{cadence:'', ...openingFlow(s.version)}:{}),...startRealmBattle(s, foundationPower(s).hp,foe.hp,2),effect:'',effort:freshEffort()};
     record(`第${c.tournament.edition}届大比第${c.tournament.wins+1}轮，${foe.name}登台。败退或主动撤离即结束本届参赛；已有入境胜绩与资格进度不受影响。`);
   }
   if (a.kind === "contest" || a.kind === "fight") {
@@ -489,6 +509,7 @@ export function runConclave(
     c.duel = {
       kind,
       index,
+      ...(s.version>=152 ? {cadence:"", ...openingFlow(s.version)} : {}),
       ...startRealmBattle(s,
         conclaveMaxHp(s, kind),
         (kind === "contest" ? rivals : wardens)[index]!.hp, 2,

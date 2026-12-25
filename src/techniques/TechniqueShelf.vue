@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {vaultNote,vaultPrize} from "../sect-return/reward";
+import { inheritedNotes } from "./continuity";
 import { prizeArts, prizeHint } from "./earned";
 import { combatUnit } from "../combat";
 import { computed, ref } from "vue";
@@ -13,6 +14,7 @@ import TechniqueCard from "./TechniqueCard.vue";
 const props = defineProps<{ game: State; locked: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const selected = ref<Technique | undefined>(props.game.companionship.stage === "trial" ? "guard" : undefined);
+const legacy = computed(() => inheritedNotes(props.game,combatUnit(props.game.realm)));
 const earned = computed(() => prizeArts(props.game));
 const slots = computed(() => (["main", "support"] as const).map(slot => ({
   label: slot === "main" ? "主修" : "辅修",
@@ -33,6 +35,10 @@ const current = computed(() => selected.value ?? known.value[0]?.id ?? unlearned
 <template>
   <section class="manuals">
     <p v-if="vaultPrize(game)">缄山秘藏 · {{ vaultNote(game) }}</p>
+    <details v-if="legacy.length"><summary>随身本领 · {{legacy.map(n=>n.split(" · ")[0]).join("、")}}</summary>
+      <p>第二合起，换势用招并看破敌招时生效。与秘藏、实战功诀同合时，优先施展后两者。裂隙中不触发，切磋按场内尺度折算。</p>
+      <p v-for="note in legacy" :key="note">{{note}}</p>
+    </details>
     <details v-if="earned.length"><summary>实战功诀 · {{ earned.map(a=>a.name).join('、') }}</summary>
       <p>已融入招式，不占主辅修位。以下为本境界战的加成，仍受威压与招式下限影响。</p>
       <p v-for="art in earned" :key="art.name">{{prizeHint(art,combatUnit(game.realm))}}</p>

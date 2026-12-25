@@ -179,7 +179,7 @@ export function returnPuzzle(s: State, k: Site, steps: number[], practice = 0) {
   const [title, scene, a, mode] = echoes[k];
   const kept = isSkySite(k)
     ? s.nascentJourney.skyFinds?.includes(k)
-    : s.discoveries?.[k] !== "drink";
+    : s.discoveries?.[k] !== "drink" && s.discoveries?.[k] !== "cache";
   const seed = s.birthSeed ?? 1;
   const v =
     (((seed ^ (seed >>> 3)) >>> 0) +

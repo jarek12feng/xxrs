@@ -1,3 +1,4 @@
+import { isPassage } from "./retreat-rift/passages";
 import { fieldSound } from "./foundation-journey/field-turn";
 import { strokeMove } from "./retreat-rift/encounter";
 import { nascentJourneySound } from "./nascent-journey/action-sound";
@@ -79,11 +80,11 @@ function defaultActionSound(
     const {step} = intent.action;
     if (step === "take" || step === "burn") return "well-wake";
     if (step === "leave") return "rest";
-    if (step === "restore" || step === "temper" || step === "undertow" || step === "deeper" || step === "venture") return "well-dive";
+    if (isPassage(step) || step === "restore" || step === "temper" || step === "undertow" || step === "deeper" || step === "venture") return "well-dive";
     if (after.rift?.phase === "lost") return "well-fall";
     return { guard:"well-guard", strike:"well-cut", discern:"cloud-glint" }[strokeMove(step)] as SoundCue;
   }
-  if (intent.type === "rift" && before.realm === 3 && (intent.action.step === "deeper" || intent.action.step === "temper")) return "stone-echo";
+  if (intent.type === "rift" && before.realm === 3 && (isPassage(intent.action.step) || intent.action.step === "deeper" || intent.action.step === "temper")) return "stone-echo";
   if (intent.type === "nascentJourney") return nascentJourneySound(before, after, intent.action);
   if (intent.type === "qiJourney" && intent.action === "markSpring" && after !== before) return "victory";
   if (intent.type === "bridgeHaul" && after !== before) return "discovery";

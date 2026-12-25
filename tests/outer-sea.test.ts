@@ -138,7 +138,7 @@ describe("外海开篇", () => {
       const p = trip("share");
       p.send({ type: "outerSea", action: { kind: "fight" } });
       const d = p.state.outerSea.duel!;
-      if (timeout) { d.turn = 15; d.effect = "discern"; }
+      if (timeout) { d.turn = 15; d.effect = "discern"; d.cadence="strike.discern.guard.strike.discern"; }
       else d.hp = 1;
       expect(validState(p.state)).toBe(true);
       const before = p.state;

@@ -1,14 +1,15 @@
+import { varyRecordedRows } from "../tools/foundation-route-update";
 import { surveyAlreadyFunded } from "../tools/legacy-survey";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { createGame, dispatch, validState, type Intent } from "../src/core";
 
 it("沈行舟从渡口到天外寄药囊，护送暂缓、大比退赛和虚雷反震后仍可飞升", () => {
-  const lines = readFileSync("docs/verification/single-1223/played.jsonl", "utf8").trim().split("\n");
+  const lines = varyRecordedRows(readFileSync("docs/verification/single-1223/played.jsonl", "utf8").trim().split("\n").map(row=>JSON.parse(row)));
   let state = createGame("沈行舟", "sword", 127, "perceptive", "male");
   const months = [];
   for (const [i, line] of lines.entries()) {
-    const {intent, id, month, seed} = JSON.parse(line) as {intent: Intent; id: string; month: number; seed: number};
+    const {intent, id, month, seed} = line as {intent: Intent; id: string; month: number; seed: number};
     if (surveyAlreadyFunded(state, intent)) continue;
     const next = dispatch(state, { ...intent, id });
     if (next === state || !validState(next) || next.month !== month - (i > 693 ? 24 : 0) || next.seed !== seed)

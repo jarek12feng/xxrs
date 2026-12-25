@@ -16,3 +16,12 @@ export const herbBundle = {
   cost: { stones: retailPrices.herbs * bundleSize },
   reward: { herbs: bundleSize },
 } as const;
+
+export const herbLots = [1, 2, 3, 4, 5] as const;
+export function herbOrder(bundles = 1) {
+  if (!Number.isSafeInteger(bundles) || bundles < 1 || bundles > herbLots.length) return;
+  return {
+    cost: { stones: herbBundle.cost.stones * bundles },
+    reward: { herbs: herbBundle.reward.herbs * bundles },
+  };
+}

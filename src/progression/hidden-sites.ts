@@ -1,3 +1,5 @@
+import { cacheTrail, hasSource } from "./hidden-cache";
+import { settleResources } from "../economy";
 import type { State } from "../world";
 import { activityInterruption, sceneOwner } from "../scene-activity";
 import { advanceMonths } from "../timeline";
@@ -5,7 +7,7 @@ import { absorb, practiceRoom } from "./field-practice";
 
 import { siteTrial } from "./site-trial";
 import { keys, sites, type Key } from "./hidden-site-content";
-type Route = "keep" | "drink";
+type Route = "keep" | "drink" | "cache";
 export type Discoveries = Partial<Record<Key, Route | "attuned">>;
 export type SeekCommand = {
   id: string;
@@ -13,6 +15,7 @@ export type SeekCommand = {
   site: Key;
   points: number[];
   trial?: number[];
+  seal?: number;
   route: Route;
 };
 const arts = {
@@ -66,7 +69,7 @@ export function hiddenSite(s: State) {
   );
   if (s.limit - s.age <= months) return;
   const challenge = siteTrial(s, key, []);
-  const gain = (r: Route, deep = false) =>
+  const gain = (r: Exclude<Route, "cache">, deep = false) =>
     Math.min(
       practiceRoom(s),
       (r === "keep" ? Math.ceil(a.gain * 0.75) : a.gain) +
@@ -108,6 +111,7 @@ export function hiddenSite(s: State) {
     solved,
     count,
     challenge,
+    trail: cacheTrail(s, key),
     technique: arts[main as keyof typeof arts],
   };
 }
@@ -123,7 +127,7 @@ export function runSite(
     q.key !== c.site ||
     !q.valid(c.points) ||
     (c.route === "drink" && !q.gain("drink")) ||
-    !["keep", "drink"].includes(c.route) ||
+    !["keep", "drink", "cache"].includes(c.route) ||
     s.seen.includes(c.id)
   )
     return s;
@@ -131,6 +135,16 @@ export function runSite(
   const trial =
     c.trial !== undefined ? siteTrial(s, q.key, c.trial) : undefined;
   if (c.trial !== undefined && (!won || !trial?.solved)) return s;
+  if (
+    c.route === "cache"
+      ? s.version < 150 ||
+        !trial ||
+        !q.trail.ready ||
+        q.trail.error ||
+        c.seal !== q.trail.answer
+      : c.seal !== undefined
+  )
+    return s;
   const duration = q.months + (trial?.months ?? 0);
   if (s.limit - s.age <= duration) return s;
   const out = advanceMonths(structuredClone(s), won ? duration : 1, {
@@ -143,6 +157,12 @@ export function runSite(
     log(n, q.name + " · 行功中断，未取机缘。");
   else if (!won) log(n, q.wrong);
   else {
+    if (c.route === "cache") {
+      if (settleResources(n, {}, q.trail.reward).error) return s;
+      (n.discoveries ??= {})[c.site] = "cache";
+      log(n, q.trail.result + "得" + q.trail.text + "。" + q.gift + "已耗尽。");
+      return n;
+    }
     const gain = q.gain(c.route, !!trial);
     absorb(n, gain);
     const attuned = trial && q.key === "eye" && c.route === "keep";
@@ -155,7 +175,8 @@ export function runSite(
         (c.route === "keep" ? "留下" + q.gift + "。" : "尽炼" + q.gift + "。") +
         (gain
           ? (s.realm === 2 ? "丹元 +" : "修为 +") + gain
-          : "已至瓶颈，机缘仍可带走。"),
+          : "已至瓶颈，机缘仍可带走。") +
+        (c.route === "keep" ? q.trail.hint : ""),
     );
   }
   return n;
@@ -191,6 +212,13 @@ export function validDiscoveries(s: State, version: number) {
     ([k, r]) =>
       keys.includes(k as Key) &&
       (["keep", "drink"].includes(r) ||
+        (r === "cache" &&
+          version >= 150 &&
+          hasSource(s, k as Key) &&
+          (k !== "tide" || s.outerSea?.cleared >= 1) &&
+          (k !== "eye" || s.conclave?.stage >= 1) &&
+          (k !== "shadow" || s.conclave?.stage >= 2) &&
+          (k !== "husk" || s.conclave?.stage >= 3)) ||
         (r === "attuned" &&
           k === "eye" &&
           version >= 146 &&

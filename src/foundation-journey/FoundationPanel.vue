@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pendingImprint } from "../combat/game";
 import {useSceneScore} from "../presentation/scene-score";
 import {yuArchive} from "../timeline/cultivators";
 import FieldPrize from "../scene2d/combat/FieldPrize.vue";
@@ -225,6 +226,8 @@ const artOptions = computed(() => foundationArts(props.game));
 const fieldOptions = computed(() => [...moveOptions.value, ...artOptions.value.map(a => {
   const turn = a.error ? null : foundationTurn(props.game, a.move, a.id, spiritOrder.value);
   const info = turnDetails(turn, a.error || a.hint);
+  const imprint = turn && pendingImprint(props.game,q.value.duel,a.move,a.id);
+  if (imprint) info.detail = "破招可接" + imprint + " · " + info.detail;
   return {
     id: a.id, category: "art" as const, label: a.name, disabled: !!a.error, forecast: turn ?? undefined, ...info,
     preview: turn ? [info.preview, turn.outcome === "ongoing" ? turn.exchange.note : a.hint].filter(Boolean).join(" · ") : a.error,

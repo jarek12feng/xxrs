@@ -1,3 +1,5 @@
+import { realmFactor } from "../economy/realm";
+import { formatStones } from "../economy/stones";
 import { gameArtContext } from "../combat/game";
 import { combatArts, knownCombatArts, draw, rareRelics, type Rare } from "../combat";
 import type { State } from "../world";
@@ -40,14 +42,22 @@ export function wonder(realm: Realm, seed: number) {
   const risk = risks[Math.floor(roll / 3) % risks.length];
   return { action, clue, found, risk };
 }
-export function ventureTerms(realm: Realm, seed: number, hp: number, max: number, herbs: number) {
+// Wager the first layer's unclaimed stones, never the player's wallet.
+// The path already records the choice, including through a third layer or reload.
+export function ventureStake(realm: Realm, risk: ReturnType<typeof wonder>["risk"], rules?: number) {
+  return (rules ?? 0) >= 9 && realm >= 2 && risk === "herbs" ? 2 * realmFactor(realm) : 0;
+}
+export function ventureTerms(realm: Realm, seed: number, hp: number, max: number, herbs: number, rules?: number) {
   const event = wonder(realm, seed);
   const { risk } = event;
   const toll = risk === "toll" ? Math.ceil(max / 8) : 0;
-  const fee = risk === "herbs" ? 2 : 0;
+  const stake = ventureStake(realm, risk, rules);
+  const fee = risk === "herbs" && !stake ? 2 : 0;
   const limit = risk === "rush" ? 4 : 6;
   const force = risk === "fury" ? 6 : 0;
-  const price = toll
+  const price = stake
+    ? "以首重灵石护路，收功少得 " + formatStones(stake)
+    : toll
     ? "渡过裂隙，损失气势 " + toll
     : fee
       ? realm === 3 ? "耗灵草 2 株引走余雷" : "耗灵草 2 株压住毒雾"

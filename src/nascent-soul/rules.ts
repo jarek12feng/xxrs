@@ -642,6 +642,7 @@ export function runNascent(
         mind: spiritReadiness(s).trialMind,
         power: 12,
         seals: 0,
+        ...(s.version>=152 ? {anchors:0} : {}),
       };
       record(
         "禁室合门。六枚石印围在身前，阵火将在第六轮后熄灭。",
@@ -663,6 +664,7 @@ export function runNascent(
       t.mind = Math.max(0, t.mind - p.mindLoss);
       const enough = t.power >= p.powerCost;
       if (enough) {
+        if(t.anchors!==undefined)t.anchors |= a.move==="body"?1:a.move==="mind"?2:0;
         t.power = Math.min(12, t.power - p.powerCost + p.recover);
         t.seals = Math.min(6, t.seals + p.seals);
       } else {

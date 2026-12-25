@@ -1,4 +1,7 @@
 import { materialSolution, type MaterialPractice } from './material-practice';
+import { combatTools } from "../equipment/effects";
+import { techniqueCombatProfile } from "../techniques";
+import { studyForms } from "../techniques/continuity";
 import type { State } from '../world';
 import type { TeachingTopic } from './state';
 import type { SpiritPractice } from './spirit-practice';
@@ -24,7 +27,17 @@ export function teachingSpeaker(s: State, source: TeachingSource) {
 
 export function teachingGreeting(s: State, source: TeachingSource, finished?: TeachingResult): string[] {
   const { present } = teachingSpeaker(s, source);
-  if (s.goldenStory.practice?.source === source) return present
+  const trial = s.goldenStory.practice;
+  if (trial?.source === source && trial.step === 1 && !trial.errors) {
+    const line = {
+      method: "这回水从左面来。你瞧，两股水挤在哪儿了？",
+      spirit: "先别忙着听。石心那点光还稳得住么？",
+      pill: "且慢，盏边还有一缕。你凑近看看。",
+      ground: "堤外的水也起来了。岸上可还有路？",
+    }[trial.topic];
+    return [present ? line : "这一页旁边，沈前辈还添了一句。" + line];
+  }
+  if (trial?.source === source) return present
     ? ['我在这儿。方才哪处没看清？']
     : ['道友的试具还在。原册就摊在这一页，慢慢来。'];
   if (finished) {
@@ -58,4 +71,29 @@ export function teachingIntroduction(s: State, topic: TeachingTopic, source: Tea
   return show + setup + (present
     ? '“我瞧见了。你再做一遍，我在旁边看。”'
     : '“巧了，沈前辈也在这里画过一个圈！我把册子摊开，咱们一处处对着看。”');
+}
+
+// A demonstration replaces only the introductory exercise. Travel, teacher
+// availability, fee and the second, changing exercise stay with the same ask.
+export function teachingProof(s: State, topic: TeachingTopic) {
+  switch (topic) {
+    case "method": {
+      const t = s.tideStudy;
+      if (!t || t.form !== s.journey.main || !techniqueCombatProfile(s).mainActive ||
+          t.lessons.filter(k => k === "insight").length < 2) return;
+      const [, act, name] = studyForms[t.form];
+      return { name, act: act + "石案上两股灵流一前一后，忽然在左脉撞到一处。" };
+    }
+    case "spirit":
+      if (s.spirit.manual === "learned" && s.sense >= 18)
+        return { name: "分念诀", act: "你分出两缕神念，石案两侧同时响了一声。案底随即涌起一股横潮。" };
+      return;
+    case "ground":
+      if (combatTools(s).includes("tideSeal"))
+        return { name: "镇潮印", act: "印底一沉，内圈的水纹平了。外圈却漫过了堤岸，淹住半条退路。" };
+      return;
+    case "pill":
+      if (s.journey.support === "herb" || s.goldenStory.rubbings.includes("retain"))
+        return { name: s.journey.support === "herb" ? "辨草录" : "药息拓本", act: "你从药气里拈出一丝浮毒。第二盏才揭盖，盏底那缕青烟便要随热气一同散去。" };
+  }
 }

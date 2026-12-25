@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { readWarning } from "../combat";
+import { methodSense } from "../techniques";
 import {tideStudy} from "../conclave/tide-study";
 import {lifeAt,lives} from "../timeline/cultivators";
 import {inkYears} from "../timeline/ink-years";
@@ -218,7 +220,7 @@ const options = computed(() => {
           method: "continue",
         });
       if (t.method !== "clear")
-        add(`改运澄息法 · 护体 +${4 * combatUnit(s.realm)}，暂收原主修招式`, {
+        add(`改运澄息法 · 金丹，神识 ${s.sense}/${methodSense.clear} · 护体 +${4 * combatUnit(s.realm)}，暂收原主修招式`, {
           kind: "method",
           method: "clear",
         });
@@ -388,7 +390,7 @@ const combatOptions = computed(() => {
       label: choice.label,
       detail: [ 'hint' in choice ? choice.hint : '', p?.herbs ? `耗草 ${p.herbs}` : '' ].filter(Boolean).join(' · '),
       preview: p ? `伤害 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 回气 ${p.healing}` : ''}` : '',
-      warning: inner && round ? mortalCombatRisk(round, { timeout: `十六合未破阵，将伤退（${injuryCost(s.injury, 2)}）` }) : '',
+      warning: (inner && round ? mortalCombatRisk(round, { timeout: `十六合未破阵，将伤退（${injuryCost(s.injury, 2)}）` }) : '') || readWarning(s.outerSea.duel,choice.move,art),
       disabled: !!seaQuote(s, action).error,
     };
   });

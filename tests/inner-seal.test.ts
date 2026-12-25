@@ -1,3 +1,4 @@
+import { varyRecordedMoves } from "../tools/foundation-route-update";
 import { expect, it } from "vitest";
 import {
   createGame,
@@ -9,7 +10,8 @@ import {
 } from "../src/core";
 import { seaExchange } from "../src/outer-sea/rules";
 import { sealExchange, type SealChoice } from "../src/secret-pact/inner-seal";
-import tape from "../docs/verification/lifetime-1222/blade127.json";
+import rawBlade from "../docs/verification/lifetime-1222/blade127.json";
+const tape=varyRecordedMoves(rawBlade as Intent[]);
 
 const use = (s: State, choice: SealChoice) =>
   dispatch(s, {

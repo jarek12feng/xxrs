@@ -1,3 +1,4 @@
+import { varyRecordedRows } from "../tools/foundation-route-update";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import {
@@ -17,13 +18,13 @@ import { sealTurn } from "../src/retreat-rift/tempering";
 import { resume } from "../src/retreat-rift/rules";
 import { tell, stroke } from "../src/retreat-rift/encounter";
 
-const old = readFileSync(
+const old = varyRecordedRows(readFileSync(
   "docs/verification/four-realms-1224/blade/play.jsonl",
   "utf8",
 )
   .trim()
   .split("\n")
-  .map((x) => JSON.parse(x));
+  .map((x) => JSON.parse(x)));
 function play(s: State, lo: number, hi: number) {
   for (const { intent, id } of old.slice(lo, hi)) {
     if (lo >= 644 && ["surveyFull", "endowWatch"].includes(intent.action?.kind))

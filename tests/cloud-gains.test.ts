@@ -1,3 +1,4 @@
+import { varyRecordedRows } from "../tools/foundation-route-update";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import {
@@ -23,8 +24,7 @@ function* journey(form: keyof typeof starts) {
     "docs/verification/diversity-1224/" + form + "/play.jsonl",
     "utf8",
   );
-  for (const line of lines.trim().split("\n")) {
-    const { intent, id } = JSON.parse(line);
+  for (const {intent,id} of varyRecordedRows(lines.trim().split("\n").map(row=>JSON.parse(row)))) {
     const c: Command = { ...intent, id };
     yield { s, c };
     const n = dispatch(s, c);

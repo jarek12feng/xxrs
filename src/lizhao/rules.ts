@@ -1,3 +1,4 @@
+import {openingFlow} from "../combat";
 import { canUsePoolTactic, poolTactics, type PoolTactic } from "./pool-tactic";
 import { availableLines, lines, pilotHere, type Line } from "./aman/pilot";
 import { allocationReply, tied } from "./aman/story";
@@ -424,6 +425,8 @@ export function runLizhao(
         ),
         effect: "",
         toxin: 0,
+        ...(kind !== "han" && s.version >= 152 ? {cadence:"", ...openingFlow(s.version)} : {}),
+        ...(kind === "outer" && s.version >= 151 ? { sluice: true } : {}),
         ...(a.tactic ? { tactic: a.tactic } : {}),
       };
       record(
@@ -438,6 +441,7 @@ export function runLizhao(
       if (!r) return input;
       const p = r.exchange;
       Object.assign(d, r.battle);
+      if (d.sluice && !r.battle.rhythm) delete d.rhythm;
       d.effect = a.move;
       d.toxin = p.toxin;
       s.herbs = r.remainingHerbs;

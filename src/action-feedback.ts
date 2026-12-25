@@ -317,6 +317,7 @@ function baseActionReceipt(
     const result = after.discoveries?.[effective.site];
     const outcome = result === "attuned" ? "雷纹入火种 · 离照寻蜕可走近路"
       : result === "keep" ? "留下" + site.gift
+      : result === "cache" ? "以" + site.gift + "启藏"
       : result === "drink" ? "炼化" + site.gift
       : after.pending || after.social.scene ? "行功中断" : "误入虚境";
     title = site.name + " · " + outcome;

@@ -1,9 +1,11 @@
+import { varyRecordedMoves } from "../tools/foundation-route-update";
 import { surveyAlreadyFunded } from "../tools/legacy-survey";
 import { growthAchievements } from "../src/presentation/growth-achievements";
 import { actionReceipt } from "../src/action-feedback";
 import { expect, it } from "vitest";
 import { createGame, dispatch, migrateSave, validState, type Intent, type State } from "../src/core";
-import route from "../docs/verification/lifetime-1222/blade127.json";
+import rawBlade from "../docs/verification/lifetime-1222/blade127.json";
+const route=varyRecordedMoves(rawBlade as Intent[]);
 import { firstRosterEnds } from "../src/timeline/first-roster";
 import { recognitionView } from "../src/recognition/view";
 import { dutyCase, dutyEnd, sectService } from "../src/qi-cultivation/sect-service";

@@ -1,6 +1,7 @@
 import { followVein,validRenewals,type Renewals,type RenewalCommand } from "./progression/renewal";
 import {runReturn,validReturns,type Revisited,type ReturnCommand} from "./progression/revisit";
 import {runStudy,validStudy,type StudyCommand,type TideStudy} from "./conclave/tide-study";
+import { validReadStep } from "./qi-journey/second-beat";
 import {runSite,validDiscoveries,type SeekCommand,type Discoveries} from "./progression/hidden-sites";
 import { luPresent } from "./timeline/cultivators";
 import { activityName } from "./realm-work";
@@ -112,7 +113,7 @@ import { qiNarrativeActive } from "./qi-journey/narrative";
 import { runAscension, type AscensionAction } from "./ascension/rules";
 import { validAscension, type Ascension } from "./ascension/state";
 import { settleResources } from "./economy";
-import { herbBundle } from "./economy/prices";
+import { herbOrder } from "./economy/prices";
 import { previewEncounter, resolveEncounter } from "./combat";
 import { evaluateEquipment, applyEquipmentChange } from "./equipment";
 import { combatSense } from "./spirit";
@@ -437,7 +438,7 @@ export type Command =
   | { id: string; type: "join"; branch: Exclude<Branch, "none"> }
   | { id: string; type: "duty"; duty: "herbs" | "watch" | "copy" }
   | { id: string; type: "promote" }
-  | { id: string; type: "supplies" }
+  | { id: string; type: "supplies"; bundles?: number }
   | { id: string; type: "buyMaterials"; tier: MaterialTier; count: number }
   | { id: string; type: "forge" | "equipRelic"; relic: Relic }
   | { id: string; type: "aid"; place: TrialPlace; helper: "mentor" | "luchi" }
@@ -1296,10 +1297,13 @@ function dispatchCommand(input: State, c: Command): State {
       if (workshopLock(s) || s.itemGrowth.golden.duel || s.nascentSoul.thunder.battle || s.nascentSoul.attempt || s.nascentSoul.trial || !buyMaterials(s, c.tier, c.count)) return input;
       log(s, "所购灵材已收入行囊，可按丹方或器谱使用。");
       return accept();
-    case "supplies":
-      if (settleResources(s, herbBundle.cost, herbBundle.reward).error) return input;
-      log(s, "坊市购得灵草四株，可用于灵器炼制、炼丹或与守境妖修交涉。");
+    case "supplies": {
+      const order = herbOrder(c.bundles);
+      if (!order || settleResources(s, order.cost, order.reward).error) return input;
+      log(s, order.reward.herbs === 4 ? "坊市购得灵草四株，可用于灵器炼制、炼丹或与守境妖修交涉。"
+        : `购得灵草 ${order.reward.herbs} 株，支出下品灵石 ${order.cost.stones}，现有 ${s.herbs} 株。`);
       return accept();
+    }
     case "equipRelic": {
       const { error } = applyEquipmentChange(s, { kind: "equip", id: c.relic });
       // Preserve the existing command receipt for re-equipping the same item.
@@ -1632,7 +1636,7 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: typeof SAVE_VERSION | 148 | 147 | 146 | 145 | 144 | 143 | 142 | 141 | 140 | 139 | 138 | 137 | 136 | 135 | 134 | 133 | 132 | 131 | 130 | 129 | 128 | 127 | 126 | 125 | 124 | 123 | 122 | 121 | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: typeof SAVE_VERSION | 152 | 151 | 150 | 149 | 148 | 147 | 146 | 145 | 144 | 143 | 142 | 141 | 140 | 139 | 138 | 137 | 136 | 135 | 134 | 133 | 132 | 131 | 130 | 129 | 128 | 127 | 126 | 125 | 124 | 123 | 122 | 121 | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
   if (version < 128 && Object.hasOwn((x as State).nascentJourney ?? {}, "confluence")) return false;
@@ -1652,6 +1656,7 @@ function validWorldState(
   if (!validReturns(x as State,version))return false;
   if (!validStudy(x as State,version))return false;
   if (!validDiscoveries(x as State,version))return false;
+  if (!validReadStep(x as State,version)) return false;
   if (!validRhythms(x as State,version)) return false;
   if (!validSeals(x as State,version)) return false;
   if (Object.hasOwn(x,"rift") && !validRift(x as State,version)) return false;
@@ -1735,6 +1740,7 @@ function validWorldState(
     (version < 65 && (!!s.adventure?.rescue || s.social?.arena?.duel?.previous !== undefined)) ||
     (s.adventure?.rescue && (s.status !== "alive" || s.pending || s.social?.scene || s.social?.arena?.duel || s.expedition?.duel || s.qiJourney?.node || s.qiJourney?.narrative?.duel || s.foundationJourney?.duel || s.wayfaring?.trip || s.wayfaring?.passage || s.ascension)) ||
     (version < 64 && s.nascentSoul?.thunder?.battle?.ruleset !== undefined) ||
+    (version < 151 && s.nascentSoul?.thunder?.battle?.seam !== undefined) ||
     (version < 66 && s.nascentSoul?.thunder?.battle?.ruleset === 3) ||
     (version < 63 && s.itemGrowth?.golden?.duel && !["claim", "proof"].includes(s.itemGrowth.golden.duel.kind)) ||
     (version >= 45 && !validArtifactGrowth(s.itemGrowth?.golden)) ||
@@ -1997,7 +2003,7 @@ function readWorldSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if (x && typeof x==="object" && "version" in x && (x.version===148 || x.version===147 || x.version===146 || x.version===145 || x.version===144 || x.version===143 || x.version===142 || x.version===141 || x.version===140 || x.version===139 || x.version===138 || x.version===137 || x.version===136 || x.version===135 || x.version===134 || x.version===133 || x.version===132 || x.version===131 || x.version===130 || x.version===129 || x.version===128 || x.version===127 || x.version===126 || x.version===125 || x.version===124 || x.version===123 || x.version===122 || x.version===121 || x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
+  if (x && typeof x==="object" && "version" in x && (x.version===152 || x.version===151 || x.version===150 || x.version===149 || x.version===148 || x.version===147 || x.version===146 || x.version===145 || x.version===144 || x.version===143 || x.version===142 || x.version===141 || x.version===140 || x.version===139 || x.version===138 || x.version===137 || x.version===136 || x.version===135 || x.version===134 || x.version===133 || x.version===132 || x.version===131 || x.version===130 || x.version===129 || x.version===128 || x.version===127 || x.version===126 || x.version===125 || x.version===124 || x.version===123 || x.version===122 || x.version===121 || x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
     const next=repairShortLoopSave(structuredClone(x as State));
     if (!validWorldState(next,x.version)) throw new Error("旧存档损坏，原档未修改。");
     next.version=SAVE_VERSION;

@@ -1,3 +1,4 @@
+import { isPassage } from "./passages";
 import { moves, type Move } from "../combat";
 import type { State } from "../world";
 import { basicName, choices, replay, stroke, type Stroke } from "./encounter";
@@ -9,7 +10,7 @@ export function lastExchange(s: State) {
   const a = s.rift;
   if (a?.phase !== "active") return;
   const played = a.path.at(-1);
-  if (!played || played === "temper" || played === "deeper" || played === "venture" || played === "restore" || played === "undertow") return;
+  if (!played || isPassage(played) || played === "temper" || played === "deeper" || played === "venture" || played === "restore" || played === "undertow") return;
   const prior = replay(s, a.realm, a.seed, a.path.slice(0, -1), a.initial);
   if (!prior) return;
   const before = { ...s, herbs: prior.herbs };

@@ -74,6 +74,7 @@ it("正式天劫追风连剑按报价扣减，重载重放一致", () => {
   const battle = s.nascentSoul.thunder.battle!;
   battle.turn = 1;
   battle.effect = "guard";
+  battle.cadence = "guard";
   const quote = thunderExchange(s, "strike", true, "swordRush")!;
   expect(quote.note).toContain("剑意助招，伤害 +100");
   const command = { id: "试剑", type: "nascentSoul", action: { kind: "thunderMove", move: "strike", art: "swordRush" } } as const;

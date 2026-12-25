@@ -1,4 +1,4 @@
-import { equipmentControl, artifactReady } from "./control";
+import { artifactSense, equipmentControl, artifactReady } from "./control";
 import {
   equipmentCatalog,
   tempers,
@@ -61,7 +61,14 @@ export function equipmentChangeError(
     if (item.active) return "已装配";
     const next = equipmentDraft(s);
     changeLoadout(next, change.id, true);
-    return equipmentControl(next).error;
+    const capacity = equipmentControl(next).error;
+    const id = change.id;
+    if (id === "tideSeal" || id === "spiritPearl" || id === "tideBlade") {
+      const required = artifactSense[id];
+      if (s.sense < required)
+        return `驾驭${item.definition.name}需金丹、神识 ${required}，尚差 ${required - s.sense}。回洞府凝神可提升神识。` + capacity;
+    }
+    return capacity;
   }
   if (change.kind === "unequip")
     return !["primary", "auxiliary"].includes(change.slot)

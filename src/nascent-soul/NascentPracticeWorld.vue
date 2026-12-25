@@ -127,6 +127,7 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
           >护体 {{ n.trial.body }} · 心神 {{ n.trial.mind }} · 丹元
           {{ n.trial.power }}</span
         ><span>{{ field?.pressure }} 已破 {{ seals }} / 6 印</span>
+        <span v-if="n.trial.anchors !== undefined">直破末印须先稳住两处 · 护体{{n.trial.anchors & 1 ? '已稳' : '未稳'}} · 守神{{n.trial.anchors & 2 ? '已稳' : '未稳'}}</span>
         <span v-if="plan && n.trial.turn < (plan.form === 'breath' ? 2 : 3)">{{ plan.source }} · {{ plan.clue }}</span></template
       >
       <template v-else-if="n.attempt"

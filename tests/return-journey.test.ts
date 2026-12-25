@@ -1,3 +1,4 @@
+import { varyRecordedRows } from "../tools/foundation-route-update";
 import { readFileSync } from "node:fs";
 import { it, expect } from "vitest";
 import {
@@ -63,13 +64,13 @@ it("十四处各三局有解且起局不同，试演不写入存档", () => {
   expect(s).toEqual(copy);
 });
 it("旧行程改走候会云游，重探留印先救裂界，分神仍能再救护婴", () => {
-  const lines = readFileSync(
+  const lines = varyRecordedRows(readFileSync(
     "docs/verification/three-roads-1224/blade/play.jsonl",
     "utf8",
   )
     .trim()
     .split("\n")
-    .map((line) => JSON.parse(line));
+    .map((line) => JSON.parse(line)));
   let ongoing = 0;
   let s = start(),
     visits = 0,

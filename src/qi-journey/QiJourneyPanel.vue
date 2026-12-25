@@ -49,7 +49,6 @@ import QiSpringRefinement from "./QiSpringRefinement.vue";
 import QiSpringRetry from "./QiSpringRetry.vue";
 import VaultBell from "./VaultBell.vue";
 import QiVaultEntry from "./QiVaultEntry.vue";
-import { herbMartenResponse } from "./herb-marten";
 import { computed, ref, watch } from "vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import type { State, Intent } from "../core";
@@ -123,7 +122,7 @@ const herbTrialFeedback = computed(() => {
   const duel = q.value.duel;
   if (!herbTrial.value || !duel) return '';
   return duel.turn && duel.effect !== 'none'
-    ? herbMartenResponse(duel.turn - 1, duel.effect, 'ongoing')
+    ? q.value.last.split('。')[0] + '。'
     : q.value.trialProgress ? '再护住药篓两次便能脱身，也可直接击退它。'
     : '看灵貂的来势。护住药篓三次便能脱身，也可直接击退它。';
 });

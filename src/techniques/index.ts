@@ -204,7 +204,9 @@ export function techniquePower(s: TechniqueEffectsContext) {
         : 0),
   };
 }
+export const methodSense = { clear: 12, still: 24 } as const;
 export function methodQuote(
+  s: { realm: number; sense: number },
   book: "sea" | "conclave",
   current: string,
   next: string,
@@ -212,6 +214,7 @@ export function methodQuote(
   safe: boolean,
 ) {
   const sea = book === "sea";
+  const required = next === "clear" || next === "still" ? methodSense[next] : 0;
   return {
     months: current === "none" ? (sea ? 12 : 24) : sea ? 3 : 6,
     error:
@@ -222,6 +225,8 @@ export function methodQuote(
         ? sea
           ? "需澄息篇，在安全处选择未启用的运功方式"
           : "取回抱元凝神录后，在安全处参悟或转修"
-        : "",
+        : s.realm < 2 || s.sense < required
+          ? `需金丹${required ? "、神识 " + required : ""}。当前神识 ${s.sense}，可回洞府凝神。`
+          : "",
   };
 }

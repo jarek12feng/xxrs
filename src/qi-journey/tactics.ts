@@ -1,3 +1,4 @@
+import { secondBeat } from "./second-beat";
 import type { State } from "../world";
 import type { CombatArt, Move } from "../combat";
 import { vaultBeat } from "./vault-bell";
@@ -151,7 +152,7 @@ export function qiTacticalCue(s: State, identity: string) {
     : "青蟒循水游动。可以追着鳞缝抢攻，也可辨清倒影，保留气势应对下一扑。";
 }
 export function qiBeat(s: State, identity: string, pattern: readonly Move[]) {
-  return vaultBeat(s, identity) ?? springBeat(s, identity, pattern);
+  return secondBeat(s, identity) ?? vaultBeat(s, identity) ?? springBeat(s, identity, pattern);
 }
 export function qiExpectedMove(s: State, identity: string, pattern: readonly Move[]) {
   return medicineOpening(s, identity) ? "strike"

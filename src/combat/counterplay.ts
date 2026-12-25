@@ -10,6 +10,7 @@ export interface Counterplay {
   readIntent?: boolean;
   canIntercept?: boolean;
   covered?: string;
+  feint?: string;
 }
 const miss = {
   human: [

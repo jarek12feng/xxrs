@@ -1,14 +1,10 @@
-import { tacticalEffects } from "../combat/technique-effects";
-import { combatUnit, type Move, type TurnExchange } from "../combat";
+import { tacticalEffects, combatUnit, type Move, type TurnExchange } from "../combat";
 import { techniqueCombatProfile } from "../techniques";
 import type { State } from "../world";
 import { conclavePhase } from "./phases";
 
-export const studyForms = {
-  blade: ["以剑听息", "你屈指敲在剑脊上，剑穗随余音逆向一荡。", "逆潮剑"],
-  spring: ["以根探脉", "藤梢绕过手腕，细根一寸寸缠住灵脉。", "盘根印"],
-  breath: ["分念探虚", "两缕神念一远一近，遥遥相应。", "回澜息"],
-} as const;
+import { studyForms } from "../techniques/continuity";
+export { studyForms };
 type Form = keyof typeof studyForms;
 const baseMonths = 24;
 const savedPerLeg = 6;

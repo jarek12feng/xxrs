@@ -53,7 +53,10 @@ export function sealSituation(s: State) {
 export function nascentTrialPreview(s: State, move: SealMove) {
   const field = sealSituation(s);
   if (!field) return null;
-  const remaining = 6 - s.nascentSoul.trial!.seals;
+  const t=s.nascentSoul.trial!;
+  const anchors=t.anchors;
+  const held=anchors!==undefined && (anchors | (move==="body"?1:move==="mind"?2:0))!==3;
+  const remaining = Math.max(0,(held?5:6)-t.seals);
   const { phase, pearl } = field;
   const first = s.nascentSoul.trial!.turn===0;
   const alone = first && trained(s) && move==="break";
@@ -81,7 +84,8 @@ export function nascentTrialPreview(s: State, move: SealMove) {
         : 1,
     powerCost: cut ? 2 : move === "break" ? 3 : 1,
     recover: apart?3:move === "body" ? 2 : move === "mind" ? 1 : 0,
-    result: alone?"你以两分心神压下火浪，闭印现出一道缝，你顺势破开一印。":joined?"门外传来两声轻叩。你护住经脉，苏婉宁借回声震开一印。":apart?"两支笔落在同一行。你循旧图定神，暗印又开一枚，丹元回流。":
+    result: held && move==="break" && field.exposed>=6-t.seals ? "末印下还有两道暗扣。以护体、守神各稳一次，方可破尽。"
+      : alone?"你以两分心神压下火浪，闭印现出一道缝，你顺势破开一印。":joined?"门外传来两声轻叩。你护住经脉，苏婉宁借回声震开一印。":apart?"两支笔落在同一行。你循旧图定神，暗印又开一枚，丹元回流。":
       move === "break"
         ? seals
           ? `丹元透进亮缝，${seals}枚禁印应声裂开。`

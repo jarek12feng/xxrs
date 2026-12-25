@@ -1,3 +1,4 @@
+import { varyRecordedRows } from "../tools/foundation-route-update";
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs";
 import { createApp, nextTick, effectScope, shallowRef, h } from "vue";
@@ -29,15 +30,15 @@ import { retreatReturn } from "../src/nascent-journey/view";
 
 const checkpoints = new Map<number, State>();
 beforeAll(() => {
-  const tape = readFileSync(
+  const tape = varyRecordedRows(readFileSync(
     "docs/verification/single-1223/played.jsonl",
     "utf8",
   )
     .trim()
-    .split("\n");
+    .split("\n").map(row=>JSON.parse(row)));
   let s = createGame("沈行舟", "sword", 127, "perceptive", "male");
   for (const [i, line] of tape.slice(0, 700).entries()) {
-    const { intent, id } = JSON.parse(line) as { intent: Intent; id: string };
+    const { intent, id } = line as { intent: Intent; id: string };
     s = dispatch(s, { ...intent, id });
     if ([61, 188, 290, 350, 400, 431, 502, 531, 532, 565, 591, 618, 662, 671, 680, 681, 682, 683, 685, 686, 700].includes(i + 1))
       checkpoints.set(i + 1, s);

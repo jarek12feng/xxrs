@@ -1,3 +1,5 @@
+import {openingFlow} from "../combat";
+import { anticipated, readBack } from "../combat";
 import { activeLifeWard, hasThunderShell, rescueWithShell, thunderShellBenefit, type ShellEffect } from "./thunder-shell";
 export { hasThunderShell } from "./thunder-shell";
 import { releaseSeal, sealStrike } from "./seal-art";
@@ -54,7 +56,13 @@ function residualBolt(b: ThunderBattle) {
 export function thunderSignal(b: ThunderBattle) {
   const bolt=residualBolt(b);
   if(bolt) return { name:"残雷循迹",tell:bolt.tell,hint:bolt.hint,responses:[bolt.answer] as Move[] };
-  if (phasedThunder(b)) return phaseSignal(b);
+  if (phasedThunder(b)) {
+    const phase = phaseSignal(b);
+    return b.wave === 2 && b.seam === "intact"
+      ? { ...phase, hint: "雷心未裂。反击或招式破招，可破最后两成雷壁。" +
+          (b.rootSpent ? "青根已入地，辨后护体破招也能引雷。" : "") + phase.hint }
+      : phase;
+  }
   const stage = (b.turn + b.wave) % 3;
   return [
     {
@@ -124,7 +132,13 @@ type ThunderExchange = NonNullable<ReturnType<typeof thunderStance>> & ShellEffe
 export function thunderExchange(s: State, move: Move, useHerbs = true, art?: CombatArt): ThunderExchange | null {
   const exchange = thunderStance(s, move, useHerbs, art);
   const b = s.nascentSoul.thunder.battle;
-  return exchange && b ? rescueWithShell(s, b, exchange) : null;
+  if (!exchange || !b) return null;
+  const charged = !art && sealStrike(s,move);
+  return rescueWithShell(s,b,charged ? exchange : readBack(b,move,art,exchange));
+}
+
+function splitsHeart(b: ThunderBattle, move: Move, art?: CombatArt) {
+  return move === "strike" || !!art || (b.rootSpent && b.effect === "discern" && move === "guard");
 }
 
 function thunderStance(s: State, move: Move, useHerbs = true, art?: CombatArt) {
@@ -172,7 +186,7 @@ function thunderStance(s: State, move: Move, useHerbs = true, art?: CombatArt) {
     ],
   };
   const active = art && setup ? { id: art, context: setup } : undefined;
-  if (b.ruleset !== 3) return tacticalPreview(s, { ...context, art: active });
+  if (b.ruleset !== 3) return tacticalPreview(s, { ...context, responseField:"storm", art: active });
   // Compute the wave correction on the stance first. Applying it to an already
   // amplified exchange would scale that correction twice on the final pass.
   const result = tacticalPreview(s, context);
@@ -180,12 +194,24 @@ function thunderStance(s: State, move: Move, useHerbs = true, art?: CombatArt) {
   const balanced = balanceThunderExchange(b, move, s.treasures.artifacts.includes("tideBlade") && artifactReady(s,"tideBlade"), result);
   // Feed the bounded correction back through the engine before healing. This
   // keeps actual herb consumption and lethal checks aligned with the quote.
-  const exchange = tacticalPreview(s, { ...context, art: active, adjustments: [...context.adjustments!, ...wickEffect(s,move), {
+  const exchange = tacticalPreview(s, { ...context, responseField:"storm", art: active, adjustments: [...context.adjustments!, ...wickEffect(s,move), {
     phase: "exchange", damage: (balanced.damage - result.damage) / (b.combatScale ?? 1),
     incoming: (balanced.incoming - result.incoming) / (b.combatScale ?? 1),
     note: balanced.note.slice(result.note.length),
   }] });
-  return exchange && !art ? releaseSeal(s, move, exchange) : exchange;
+  if (!exchange) return null;
+  // A seal or a lifesaving shell keeps its authored effect. Resolve the heart
+  // before either, without multiplying the damage of a named art a second time.
+  if (b.wave === 2 && b.seam === "intact" && (art || anticipated(b)!==move)) {
+    const limit = Math.max(0, b.enemy - Math.ceil((b.maxEnemy ?? b.enemy) / 5));
+    if (exchange.correct && splitsHeart(b, move, art))
+      exchange.note += !art && move === "guard" ? "青根接住雷光，雷心从底下裂开了。" : "雷心裂开，护壁已散。";
+    else if (exchange.damage > limit) {
+      exchange.damage = limit;
+      exchange.note += "雷心仍在，雷壁余下两成纹丝不动。";
+    }
+  }
+  return art ? exchange : releaseSeal(s, move, exchange);
 }
 export function startThunder(
   s: State,
@@ -201,6 +227,8 @@ export function startThunder(
     maxEnemy: (kind === "practice" ? 220 : thunderWaves[0].hp) * combatUnit(2),
     kind,
     ...(kind === "tribulation" ? { ruleset: 3 as const } : {}),
+    ...(s.version>=152 ? {cadence:"", ...openingFlow(s.version)} : {}),
+    ...(kind === "tribulation" && s.version >= 151 ? { seam: "intact" as const } : {}),
     wave: 0,
     hp: maxHp,
     maxHp,
@@ -250,6 +278,7 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true, art?: Co
     }
   } else if (stage === "wave") {
     b.wave++;
+    // The same storm remembers the previous wave.
     b.turn = 0;
     b.enemy = thunderWaves[b.wave]!.hp * (b.enemyScale ?? 1);
     b.maxEnemy = b.enemy;
@@ -286,13 +315,15 @@ export function thunderRound(s: State, move: Move, useHerbs = true, art?: Combat
   if (!quote) return null;
   const round = executeBattleAction(battle, s.herbs,
     // A redirected last strike reopens the wave instead of timing it out.
-    { turnLimit: quote.restart ? 13 : 12, resolution: 'simultaneous' }, () => quote)!;
+    { turnLimit: quote.restart ? 13 : 12, resolution: 'simultaneous' }, () => quote, {move,art})!;
   const seal = art ? undefined : sealStrike(s, move);
   const next = {
     ...round.battle,
+    ...(battle.wave === 2 && battle.seam === "intact" && quote.correct && splitsHeart(battle, move, art)
+      ? { seam: "split" as const } : {}),
     ...(seal === "spring" ? { rootSpent: true as const } : {}),
     ...(quote.newMaxHp ? { maxHp: quote.newMaxHp } : {}),
-    ...(quote.restart ? { turn: 0 } : {}),
+    ...(quote.restart ? { turn: 0, ...(battle.cadence!==undefined?{cadence:"",...(battle.flow?{flow:"open" as const}:{})}:{}) } : {}),
   };
   return { ...round, battle: next, seal, outcome: next.hp <= 0 ? "loss" as const : round.outcome };
 }

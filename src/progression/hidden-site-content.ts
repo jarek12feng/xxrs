@@ -201,7 +201,8 @@ export function discoveryTurn(
         (k) => s.discoveries![k] === "keep" || s.discoveries![k] === "attuned",
       );
   if (!k) return;
-  const gift = sites[k].gift;
+  const gift = imprint && (s.discoveries[k] === "cache" || s.discoveries[k] === "drink")
+    ? sites[k].name + "的旧境回响" : sites[k].gift;
   const power = Math.ceil([3, 5, 9, 12][s.realm]! * (imprint ? 1.5 : 1));
   const main = s.journey.main;
   if (main === "blade" && previous === "guard" && move === "strike")

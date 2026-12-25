@@ -151,7 +151,7 @@ export function roadOmen(s: State, index: number) {
       result,
       cost,
       cue,
-      benefit: echoText(id),
+      benefit: echoText(id) + "；也可在归潮入口化印代一层行装",
       error: "",
       reward: undefined,
     };
@@ -191,6 +191,11 @@ function echoText(id: number) {
     (attack ? " 伤害 +" + attack * combatUnit(2) : "") +
     (defense ? " 承伤 −" + -defense * combatUnit(2) : "")
   );
+}
+export function travelSeals(s: State) {
+  return (s.tideStudy?.echoes ?? []).map(id=>({
+    id,name:signs[Math.floor(id/4)]![id%4]![0],effect:echoText(id),
+  }));
 }
 export function validEchoes(value: unknown, count: number) {
   return (

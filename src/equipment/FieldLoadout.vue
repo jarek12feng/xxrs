@@ -1,20 +1,25 @@
 <script setup lang="ts">
+import { accordRecipe } from "../combat";
+import { techniqueCombatProfile } from "../techniques";
 import { pearlPlan } from "./pearl-plan";
 import { loadoutPreview } from "../feedback/loadout-preview";
 import { formReading } from "../field-signs/reading";
 import { computed } from 'vue';
 import type { State, Intent } from '../core';
-import { controlDescription, controlCosts, inspectEquipment, listEquipment, type EquipmentId } from './index';
+import { artifactSense, controlDescription, controlCosts, inspectEquipment, listEquipment, type EquipmentId } from './index';
 import { treasureQuote } from '../treasures/rules';
 const props = defineProps<{ game: State; busy: boolean; focus?: EquipmentId }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();
 const plan = computed(() => props.focus === "spiritPearl" ? pearlPlan(props.game) : undefined);
 const items = computed(() => {
+  const {main,mainActive}=techniqueCombatProfile(props.game);
   const available = listEquipment().map(id => {
     const item = inspectEquipment(props.game, id);
     const action = { kind: item.active ? 'withdraw' as const : 'deploy' as const, item: id };
     const error = treasureQuote(props.game, action).error;
-    return { id, ...item, action, error, form: formReading(props.game, id), preview: error ? "" : loadoutPreview(props.game, { kind: action.kind, id }) };
+    const sense = id === "tideSeal" || id === "spiritPearl" || id === "tideBlade" ? artifactSense[id] : undefined;
+    const link = mainActive && (id==="tideBlade" || id==="tideSeal" || id==="spiritPearl") ? accordRecipe(main,id) : undefined;
+    return { id, link, sense, ...item, action, error, form: formReading(props.game, id), preview: error ? "" : loadoutPreview(props.game, { kind: action.kind, id }) };
   }).filter(item => item.rank);
   if (props.focus) {
     const priority = (item: typeof available[number]) => {
@@ -34,6 +39,7 @@ function showChoices(event: Event) {
   <details class="field-loadout" @toggle="showChoices" :class="{ 'field-loadout--focused': focus }">
     <summary>整理随身器物 · {{ controlDescription(game) }}</summary>
     <p v-if="!focus">在此调整出战组合，不耗年月。温养完成的法宝仍需自行出战。</p>
+    <p v-if="items.some(item=>item.link)">外海、会谷、离照阵中、渡劫及修行异象里，首合用基础招式破招，或连用两种不同的基础招式，下一合可借主修催动法宝。招路反复，须防对手借力。</p>
     <section v-if="plan" :key="game.sense" class="pearl-plan" aria-label="定神珠出战安排">
       <p>只借珠护识海，留在行囊就能抵御深处阵压。</p>
       <template v-if="plan.months">
@@ -53,7 +59,8 @@ function showChoices(event: Event) {
       </div>
     </section>
     <div v-for="item in items" :key="item.id" class="field-item">
-      <span>{{ item.definition.name }} · 容量 {{ controlCosts[item.id] }} · {{ item.active ? '已出战' : '在行囊中' }}</span>
+      <span>{{ item.definition.name }}<template v-if="item.sense"> · 金丹起，神识 {{game.sense}}/{{item.sense}}</template> · 容量 {{ controlCosts[item.id] }} · {{ item.active ? '已出战' : '在行囊中' }}</span>
+      <p v-if="item.link" class="form-info">{{item.link.name}} · {{item.link.hint}}</p>
       <p v-if="item.form" class="form-info">{{ item.form }}</p>
       <p v-if="item.preview && !focus">{{ item.preview }}</p>
       <button :disabled="busy || !!item.error" @click="emit('act', { type: 'treasure', action: item.action })">

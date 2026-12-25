@@ -35,7 +35,7 @@ it('只有已温养且出战的剑可截雷，蓄势与正确应对仍是前提'
 });
 it('v65进行中旧雷劫迁移保留报价；不追改已开战规则，不接受伪造新规则旧档', () => {
  for(const rule of [undefined,2] as const){
-  const s=combatValidationState(balanceFixture('blade','sword','continuity'));s.nascentSoul.thunder.battle!.ruleset=rule;
+  const s=combatValidationState(balanceFixture('blade','sword','continuity'));s.nascentSoul.thunder.battle!.ruleset=rule;delete s.nascentSoul.thunder.battle!.seam;{delete s.nascentSoul.thunder.battle!.flow; delete s.nascentSoul.thunder.battle!.cadence;}
   s.nascentSoul.thunder.battle!.turn=1;s.nascentSoul.thunder.battle!.effect='guard';
   const old={...s,version:65};const before=structuredClone(old);
   const next=migrateSave(old);expect(old).toEqual(before);expect(validState(next)).toBe(true);
@@ -46,7 +46,7 @@ it('v65进行中旧雷劫迁移保留报价；不追改已开战规则，不接�
 });
 it('修正后的报价、草药扣除、濒死判定与命令重放一致', () => {
  const s=balanceFixture('spring','sword','continuity'),b=s.nascentSoul.thunder.battle!;
- b.hp=25 * (b.combatScale ?? 1);b.turn=1;b.effect='guard';
+ b.hp=25 * (b.combatScale ?? 1);b.turn=1;b.effect='guard';b.cadence='guard';
  const q=thunderExchange(s,'strike')!,cmd={type:'nascentSoul',id:'balanced-strike',action:{kind:'thunderMove',move:'strike'}} as const;
  const next=dispatch(s,cmd);expect(next).toEqual(dispatch(s,cmd));expect(validState(next)).toBe(true);
  expect(next.nascentSoul.thunder.battle!.hp).toBe(b.hp-q.incoming+q.healing);

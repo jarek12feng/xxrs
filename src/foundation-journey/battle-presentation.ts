@@ -43,7 +43,7 @@ export function useFoundationBattleField(game: () => State, receipt: () => Comba
       : receipt();
     if (!r?.move || r.outcome === "ongoing" ||
         r.turn !== previous.turn + 1 || r.foe !== previous.enemyName) return;
-    const snapshot = {...previous, turn:r.turn, player:r.player.after, enemy:r.enemy.after, effect:r.move};
+    const snapshot = {...previous, technique:r.technique, turn:r.turn, player:r.player.after, enemy:r.enemy.after, effect:r.move};
     const speed = rate();
     if (speed) ending.play([{value:{game:before, snapshot, image:backdrop}, durationMs:960 / speed}]);
   });

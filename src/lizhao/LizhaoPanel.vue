@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { readWarning } from "../combat";
+import FieldLoadout from "../equipment/FieldLoadout.vue";
+import { pendingImprint } from "../combat/game";
 import RivalFrames from "../scene2d/combat/RivalFrames.vue";
 import HeroFrames from "../scene2d/combat/HeroFrames.vue";
 import { rivalStance } from "../scene2d/combat/rival-poses";
@@ -79,6 +82,7 @@ const visibleOpponent = computed(() => shown.value?.kind ?? l.value.duel?.kind);
 const discerned = ref(false);
 const toxinChange = ref(0);
 const allocationResult = ref<ReturnType<typeof lizhaoAllocationResult>>();
+const lastTechnique = ref<string>();
 const lastArt = ref<CombatArt>();
 let submitted: { state: State; move: Move; art?: CombatArt } | undefined;
 const hanAnswered = ref<boolean>();
@@ -88,6 +92,7 @@ function battleSnapshot(game: State): CombatSnapshot | null {
   const foe = lizhaoFoe(duel.kind);
   const han = hanCurrent(game);
   return {
+    technique: lastTechnique.value,
     id: `lizhao-${duel.kind}`, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
     enemyName: foe.name, tell: lizhaoWindow(game)?.tide ?? han?.tell ?? foe.pattern[duel.turn % foe.pattern.length], effect: duel.effect,
     desperate: han?.desperate, answered: han ? hanAnswered.value : undefined,
@@ -105,6 +110,7 @@ watch(() => props.game, (after, before) => {
   hanAnswered.value = previous?.kind === "han" && round
     ? round.exchange.correct && request?.move === hanCurrent(before)?.tell
     : undefined;
+  lastTechnique.value = round?.exchange.imprintName;
   lastArt.value = round ? request?.art : undefined;
   discerned.value = request?.move === "discern" && !!round?.exchange.correct;
   const current = after.lizhao.duel;
@@ -119,7 +125,7 @@ watch(() => props.game, (after, before) => {
   const { move } = request;
   if (!round) return;
   const { turn, hp, enemy } = round.battle;
-  const ending = { ...close, snapshot: { ...snapshot, turn, player: hp, enemy, effect: move } };
+  const ending = { ...close, snapshot: { ...snapshot, technique:lastTechnique.value, turn, player: hp, enemy, effect: move } };
   retained.value = ending;
   if (tempo.rate.value) terminal.play([{ value: ending, durationMs: 960 / tempo.rate.value }]);
 });
@@ -309,13 +315,15 @@ const combatOptions = computed(() => {
     const round = lizhaoRound(props.game, move, art?.id);
     const p = round?.exchange;
     const han = duel?.kind === 'han';
+    const imprint = round && art && pendingImprint(props.game,duel,move,art.id);
+    const lead = imprint ? "破招可接" + imprint + " · " : "";
     return {
       id: art?.id ?? move,
       category: art ? "art" : undefined,
-      brief: art ? (p?.herbs ? `耗草 ${p.herbs} · ` : "") + art.hint.replace(/耗草1，?/, "").split(/[，；。]/).slice(0,2).join("，") : undefined,
+      brief: art ? lead + (p?.herbs ? `耗草 ${p.herbs} · ` : "") + art.hint.replace(/耗草1，?/, "").split(/[，；。]/).slice(0,2).join("，") : undefined,
       forecast: round ? { ...round, outcome: round.exchange.toxin >= 100 || round.battle.hp <= 0 ? "loss" : round.outcome } : undefined,
       label: art?.name ?? lizhaoMovesByFoe[han ? 'han' : 'pool'][move],
-      detail: art ? art.error || art.hint : p?.herbs ? `耗草 ${p.herbs}` : "",
+      detail: art ? art.error || lead + art.hint : p?.herbs ? `耗草 ${p.herbs}` : "",
       preview: p && han
         ? (p.herbs ? `耗草 ${p.herbs} · ` : "") + hanTrade[move]
         : p && tideWindow.value?.tactic === "breath" && move === "discern"
@@ -327,12 +335,15 @@ const combatOptions = computed(() => {
         : p
         ? `伤害 ${p.damage} / 承伤 ${p.incoming}${p.healing ? ` / 回气 ${p.healing}` : ''} / 积毒 ${p.toxin}${p.herbs ? ' / 耗草 ' + p.herbs : ''}`
         : "",
-      warning: duel?.tactic === "spring" && round && round.battle.hp > 0 && round.exchange.toxin >= 100
+      warning: (duel?.kind === "outer" && round && round.exchange.toxin >= 100
+        ? "潮毒满百，伤退回港，伤势 +2，须排毒三个月"
+        : !art && move === tideWindow.value?.mirror?.blocked ? "石瓣封招，潮毒倒灌"
+        : duel?.tactic === "spring" && round && round.battle.hp > 0 && round.exchange.toxin >= 100
         ? "母株送你伤退回港，伤势 +2，须排毒"
         : duel && duel.kind !== 'outer' && round ? mortalCombatRisk(round, {
         toxin: round.exchange.toxin >= 100,
         timeout: `十八合未决，将伤退（${injuryCost(props.game.injury, 2)}），须回港调息`,
-      }) : '',
+      }) : '') || (duel?.kind==='inner' ? readWarning(duel,move,art) : ''),
       disabled: !!lizhaoQuote(props.game, { kind: "move", move, art: art?.id }).error,
     };
   }
@@ -534,6 +545,8 @@ const hero = computed(() =>
       <RevisitPanel v-if="l.location==='harbor' && selected==='revisit'" :game="game" site="lizhao" :busy="busy" @act="emit('act',$event)"/>
       <p v-if="selected==='waiting'">阿满膝上摊着一张白纸，纸角压着药签。一支笔搁在右手边。</p>
       <p v-if="selected==='path' && l.pilot && !l.cleared">阿满牵缆 · 药池{{lineRule(l.pilot)}}</p>
+      <FieldLoadout v-if="selected === 'path' || selected === 'opponent' || (l.location === 'harbor' && selected === 'supplies')"
+        :game="game" :busy="busy" @act="emit('act', $event)" />
       <AssayPanel v-if="atFurnace" :assay="l.assay" :verified="l.recipeVerified" :result="furnaceResult" />
       <p v-if="selected === 'exit' && exitPath">{{ exitPath.detail }}</p>
       <component v-for="group in actionGroups" :key="group.label" :is="group.label ? 'details' : 'div'">

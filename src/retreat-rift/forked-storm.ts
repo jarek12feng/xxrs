@@ -5,7 +5,7 @@ export function liveStorm(s: State) {
   return (
     s.realm === 3 &&
     s.version >= 140 &&
-    (s.rift?.phase !== "active" || s.rift.rules === 5 || s.rift.rules === 6 || s.rift.rules === 7 || s.rift.rules === 8)
+    (s.rift?.phase !== "active" || (s.rift.rules ?? 0) >= 5)
   );
 }
 

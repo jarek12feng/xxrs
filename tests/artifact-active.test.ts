@@ -79,3 +79,18 @@ it('explains stance recovery without inventing a separate artifact cooldown', ()
   expect(combatArtError(context,'sealAnchor')).toContain('上一合守势');
   expect(combatArtError({...context,previous:'strike'},'sealAnchor')).toBe('');
 });
+
+it("镇潮印压住逆鳞后，辨影仍能破招，抢攻多削势也多受反震",()=>{
+  let s=seaState();
+  s=dispatch(s,{type:"outerSea",action:{kind:"move",move:"guard",art:"sealAnchor"},id:"pin"});
+  s=dispatch(s,{type:"outerSea",action:{kind:"move",move:"strike"},id:"cut"});
+  const saved=migrateSave(JSON.parse(JSON.stringify(s)));
+  const safe=seaExchange(saved,"discern")!;
+  const rush=seaExchange(saved,"strike")!;
+  expect(safe.correct && rush.correct).toBe(true);
+  expect(rush.note).toContain("压住逆鳞");
+  expect(rush.damage).toBeGreaterThan(safe.damage);
+  expect(rush.incoming).toBeGreaterThan(safe.incoming);
+  delete s.outerSea.duel!.flow;
+  expect(seaExchange(migrateSave({...s,version:152}),"strike")!.correct).toBe(false);
+});

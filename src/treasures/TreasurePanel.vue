@@ -10,6 +10,7 @@ import {
   equipmentControl,
   artifactIds as artifacts,
   artifactPairs,
+  artifactSense,
   controlCosts,
   controlDescription,
   focusedControlDescription,
@@ -124,7 +125,7 @@ function act(action: TreasureAction) {
             <h4>{{ getEquipment(id).name }}</h4>
             <p v-if="vaultPrize(game)?.tool===id">{{vaultNote(game)}}</p>
             <p>
-              法宝 · 占用容量 {{ controlCosts[id] }} · 器物原值（境界加成前）伤害 +{{
+              金丹起 · 神识 {{ game.sense }} / {{ artifactSense[id] }} · 温养后可出战至飞升。占用容量 {{ controlCosts[id] }} · 器物原值（境界加成前）伤害 +{{
                 getEquipment(id).damage * unit
               }}、护体 +{{ getEquipment(id).armor * unit }}
             </p>

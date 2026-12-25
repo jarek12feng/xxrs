@@ -103,14 +103,14 @@ it.each([
           if (main === "spring") {
             expect(ordinary.nascentSoul.thunder.battle?.hp).toBe(1900);
             expect(continueThunder(ordinary, "discernGuard")).toEqual([2, "dead"]);
-            expect(continueThunder(s, "discernGuard")).toEqual([3, "alive"]);
+            expect(continueThunder(s, "discernGuard")).toEqual([2, "dead"]);
           } else if (main === "blade") {
             expect(ordinary.nascentSoul.thunder.battle?.enemy).toBe(15600);
             expect(continueThunder(ordinary, "strike")).toEqual([2, "dead"]);
           } else {
             expect(ordinary.nascentSoul.thunder.battle?.enemy).toBe(24500);
             expect(continueThunder(ordinary, "guardStrike")).toEqual([2, "dead"]);
-            expect(continueThunder(s, "guardStrike")).toEqual([3, "alive"]);
+            expect(continueThunder(s, "guardStrike")).toEqual([2, "dead"]);
           }
           control = undefined;
         } else {
@@ -125,7 +125,8 @@ it.each([
       if (a.kind === "trial") {
         control = conventionalTrial(s);
         expect(bind(s)).toBe(s);
-        const { fieldPractice, ...beforeFieldPractice } = s;
+        const { fieldPractice, ...beforeFieldPractice } = structuredClone(s);
+        delete beforeFieldPractice.nascentSoul.trial!.anchors;
         expect(migrateSave({ ...beforeFieldPractice, version: 124 })).toEqual(beforeFieldPractice);
         let wrong = s;
         for (let j = 0; j < 3; j++)
