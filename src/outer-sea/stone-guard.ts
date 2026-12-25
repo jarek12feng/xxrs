@@ -1,12 +1,16 @@
-import { combatArts, prediction, type CombatArt, type CombatAdjustment, type Move } from "../combat";
+import { combatArts, flank, prediction, type CombatArt, type CombatAdjustment, type Move } from "../combat";
 import type { SeaDuel } from "./state";
 
 // A prescribed response remains sound even after the dragon learns it.
 // Keep this decision identical in previews, live exchanges and rehearsals.
 export function seaCanRead(d:SeaDuel, expected:Move) {
-  if (d.depth!==2) return true;
+  if (d.depth!==2 || flank(d,"sea")) return true;
   const key=prediction(d,"sea");
   return !!key && (combatArts[key as CombatArt]?.move ?? key)!==expected;
+}
+
+export function takesSeaOpening(d: SeaDuel, move: Move, art?: CombatArt) {
+  return !art && flank(d, "sea")?.gap === move;
 }
 
 export function pinnedScale(d:SeaDuel, expected:Move) {

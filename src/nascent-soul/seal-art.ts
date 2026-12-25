@@ -156,6 +156,11 @@ export function releaseSeal<T extends TurnExchange & { note: string }>(
   const b = s.nascentSoul.thunder.battle!;
   return {
     ...exchange,
+    // The awakened seal supersedes the price shown for an ordinary stance.
+    ...(b.flanks === "watch" ? {
+      plan: art === "spring" ? "应印 · 挡雷回满气势" : "应印 · 截断雷脉",
+      counter: undefined,
+    } : {}),
     incoming: 0,
     herbs: 0,
     correct: true,

@@ -1,4 +1,5 @@
-import {mixedSequence, prediction, replyTell} from "../combat";
+import {fieldTell} from "../field-signs/battle-read";
+import {flank,mixedSequence, prediction} from "../combat";
 import { anticipated, readBack } from "../combat";
 import { pullLine } from "./aman/pilot";
 import { outerEcho } from "../conclave/old-debt/bell-combat";
@@ -103,6 +104,13 @@ const hanCues = {
   strike: { tell: "韩砺舟举刀过顶，刀锋还没落下，侧肩先空了一息。", miss: "韩砺舟侧肩露了半息，手上那口气随即接上，刀口重新横在胸前。" },
 };
 
+export function channelTrade(scale:number) {
+  const damage=36*scale, recoil=12*scale;
+  return { damage, recoil, text: `多削势 ${damage}，另受反震 ${recoil}` };
+}
+function channelOpen(d: NonNullable<State["lizhao"]["duel"]>) {
+  return d.soloChannel && d.turn===1 && d.effect==="discern";
+}
 function blackCrest(s:State) {
   const d = s.lizhao.duel;
   // Reading the channel first keeps the bypass open. A furnace current
@@ -134,6 +142,7 @@ export function lizhaoTell(s: State) {
     const cue = w.mirror.reverse ? "三道水痕首尾相接，石瓣倒转。" : "石瓣跟着你一开一合。";
     return `${cue}再用基础${names[w.mirror.blocked]}，黑沫倒灌。换${names[w.mirror.free]}可引潮撞枢、消毒，施展招式也能打乱节拍。`;
   }
+  if(channelOpen(d)) return "上一合辨出的暗槽露了出来。"+(w.tide==="guard"?"守势可避浪。":"石枢已露。")+"基础反击可穿槽，"+channelTrade(d.combatScale??1).text+"。";
   const tide = {
     guard: "黑沫贴着石槽朝你涌来。",
     discern: "两股水交错，一股青光沿石瓣背面掠过。",
@@ -145,7 +154,8 @@ export function lizhaoTell(s: State) {
   const echo=outerEcho(s,"strike");
   const line = pullLine(s,"strike");
   const cue = line ? (line.bonus ? "阿满已松开活结，缆头正指向石枢。" : "阿满绷紧了缆，黑沫往岸边倒卷。") : "";
-  const scene = (d.kind==="inner" || (d.kind==="outer" && mixedSequence(d))?replyTell(d,"furnace"):"") + (w.current ? furnaceTell(w.current).tell : tide + seam) +
+  const clue=d.soloChannel && !d.turn ? "青光在暗槽里一闪。此合辨影可寻出一条抢攻的路。" : "";
+  const scene = clue+(d.kind==="inner" || (d.kind==="outer" && mixedSequence(d))?fieldTell(s,d,"furnace"):"") + (w.current ? furnaceTell(w.current).tell : tide + seam) +
     (blackCrest(s) ? "黑沫已漫过腰际，须先护丹。强行破枢或排毒会遭回浪。" : "") +
     (againstFlow(s, w) ? d.toxin >= 40 ? "毒已聚成一股，强排得出，却要硬受回浪。守后再排可避开回浪。" : "腕上黑沫还在逆卷，此时排毒反会灌入经脉。先守住，或等青光交错。" : "");
   const roots = d.effect === "strike" && s.journey.main === "spring" ? "石瓣缝里有药根随水摇动。" : "";
@@ -215,6 +225,8 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
     if (reflected) responses.splice(0, responses.length, w.tide);
   }
   if (blackCrest(s)) responses.splice(0,responses.length,"guard");
+  const raid = channelOpen(d) && !art && move==="strike" ? channelTrade(d.combatScale??1) : undefined;
+  if(raid && !responses.includes("strike"))responses.push("strike");
   if (slip) responses.push("discern");
   const drain = d.kind==="inner" && !art && move === "discern" && (anticipated(d)??prediction(d,"furnace"))==="guard";
   const against = move === "discern" && w && !drain && againstFlow(s,w);
@@ -323,7 +335,8 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
   }
   // Domain-specific allocation of the shared combat output. Supporting a ritual is
   // not a full attack; all main-technique/equipment power still comes from the adapter.
-  const factor =
+  const side = responds && !art && flank(d,"furnace")?.gap===move;
+  const factor = side ? 0.85 :
     move === "discern"
       ? 0.12
       : move === "guard"
@@ -345,21 +358,21 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
   const harvest = w.tactic === "breath" && move === "discern" && !caught;
   const damage = reflected ? 0 : cut ? d.enemy : harvest ? 0
     : Math.max(1, Math.floor(p.damage / scale * factor)) * scale +
-      (diverted ? 32 * scale : 0) + returned + (echo?.bonus ?? 0) + (line?.bonus ?? 0) + (turned?.damage ?? 0);
+      (raid?.damage ?? 0) + (diverted ? 32 * scale : 0) + returned + (echo?.bonus ?? 0) + (line?.bonus ?? 0) + (turned?.damage ?? 0);
   const won = damage >= d.enemy;
   // 常规长春回气只在受击时耗草。护根另由母株补满，不触发常规耗草。
   const hit = !won && !turned?.deflected && !roots;
   return {
     ...p,
     damage,
-    incoming: hit ? p.incoming : 0,
+    incoming: (hit ? p.incoming : 0) + (raid?.recoil ?? 0),
     healing: roots ? Math.max(0, (d.maxHp ?? foundationPower(s).hp) - d.hp) : hit ? p.healing : !won && art && p.healing
       ? Math.min(p.healing, Math.max(0, (d.maxHp ?? foundationPower(s).hp) - d.hp))
       : 0,
     // Explicit arts consume their catalyst even if the stone arm is deflected.
     herbs: art || hit ? p.herbs : 0,
     toxin: roots ? 0 : toxin,
-    contact: drain ? "石臂一收，你反手引走两股黑沫。" : reflected ? "石瓣先你一步合上，黑沫沿原路灌进经脉。"
+    contact: side ? "黑沫从你身侧掠过。" : raid ? "你贴着暗槽破枢，反震透过护体灵光。" : drain ? "石臂一收，你反手引走两股黑沫。" : reflected ? "石瓣先你一步合上，黑沫沿原路灌进经脉。"
       : diverted ? "你错开半拍，回流直撞石枢，腕上的黑沫随水剥落。"
       : roots ? "根须裹住手腕，黑沫尽散，丹元复盈。"
       : cut ? "你迎着退潮一剑斩断炉链。"
@@ -367,7 +380,7 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
       : turned?.contact || (line ? line.bonus ? `阿满一松活结，借潮破枢，伤害 +${line.bonus}。` : `阿满收缆引去黑沫，排毒 ${rawToxin-toxin}。` : "") || (move === "strike" && !w.opening && !won
       ? "劲力碰上扣紧的石瓣，槽里的黑沫顺着反冲扑回你腕间。"
       : ""),
-    note: reflected ? "旧招被封，未伤阵枢，潮毒加五十二，净药囊可抵十点。"
+    note: raid ? p.note+"暗槽抢攻，"+raid.text+"。" : reflected ? "旧招被封，未伤阵枢，潮毒加五十二，净药囊可抵十点。"
       : harvest ? "你听出炉轮一急一缓的空隙，收回攻势，等它排尽药槽里的黑沫。"
       : cut ? "炉链一断，石臂已无力落下。"
       : roots ? "长春诀顺着根须送回一线生气。"

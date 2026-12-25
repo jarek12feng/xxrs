@@ -1,0 +1,22 @@
+blade [ { main: 'blade', tool: 'spiritPearl', origin: 'vault' } ]
+swordRush 回锋穿隙 19500 200 0 0 true
+1 pearlReflect true 100 3800 13100 undefined
+2 swordRush true 900 24200 12200 undefined
+3 pearlReflect true 100 6700 12100 undefined
+4 swordRush true 1200 25800 10900 undefined
+5 pearlReflect true 3900 500 7000 undefined
+6 swordRush false 0 36000 7000 true
+天劫双招 true 已耗避雷蜕 true
+blade [ 'stillPool', 'traceEcho', 'channel' ]
+blade [ 'channel', 'pearlReflect', 'discern', 'guard', 'take' ] 劫云罅隙 · 第2重 · 收功而返。两道水痕相接，清光连着药露落进掌心 · 婴元 +54 · 灵石 +60 中品 · 紫蕴灵草 3 株。
+blade 2375 complete ascend
+spring [ { main: 'spring', tool: 'spiritPearl', origin: 'vault' } ]
+springBind 借木还春 1100 100 100 1 true
+spring [ 'stillPool', 'traceEcho', 'channel' ]
+spring [ 'channel', 'pearlReflect', 'strike', 'discern', 'guard', 'take' ] 劫云罅隙 · 第2重 · 收功而返。两道水痕相接，清光连着药露落进掌心 · 婴元 +54 · 灵石 +60 中品 · 紫蕴灵草 3 株。
+spring 2774 complete ascend
+breath [ { main: 'breath', tool: 'spiritPearl', origin: 'vault' } ]
+qiWave 器中藏息 100 2400 0 0 false
+breath [ 'stillPool', 'traceEcho', 'channel' ]
+breath [ 'channel', 'pearlReflect', 'guard', 'strike', 'take' ] 劫云罅隙 · 第2重 · 收功而返。两道水痕相接，清光连着药露落进掌心 · 婴元 +54 · 灵石 +60 中品 · 紫蕴灵草 3 株。
+breath 2471 complete ascend

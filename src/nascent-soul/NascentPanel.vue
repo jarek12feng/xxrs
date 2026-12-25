@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {replyTell} from "../combat";
+import {fieldTell} from "../field-signs/battle-read";
 import { sealPlan, sealTell } from "./seal-art";
 import { formatStones } from "../economy";
 import { materialText } from "../economy/realm";
@@ -245,7 +245,7 @@ const autoThunder = computed(() => {
   return {
     ...auto, pauseReason, units: b, turn: completedTurns.value + b.turn, player: b.hp, playerMax: b.maxHp,
     roundLabel: b.kind === "tribulation" ? `第${b.wave + 1}重 · 第${b.turn + 1}合` : undefined,
-    enemy: b.enemy, enemyMax: b.maxEnemy ?? foe.hp, enemyName: foe.name, tell: replyTell(b,"storm")+sealTell(props.game)+signal.tell+wickTell(props.game),
+    enemy: b.enemy, enemyMax: b.maxEnemy ?? foe.hp, enemyName: foe.name, tell: fieldTell(props.game,b,"storm")+sealTell(props.game)+signal.tell+wickTell(props.game),
     mortal: b.kind === "tribulation"
       ? thunderRisk(props.game) + "。每重限十二合，气势与耗草延续。"
       : undefined,

@@ -1,3 +1,4 @@
+import { learnVictoryArt } from "../equipment/victory-arts";
 import {openingFlow} from "../combat";
 import { anticipated, readBack } from "../combat";
 import { learnedCounter } from "../field-signs/masters";
@@ -32,7 +33,7 @@ import { tacticalPreview } from "../combat/game";
 import { foundationPower } from "../foundation-journey/power";
 import { rememberInnerRound } from "./inner-review-record";
 import { seaBattleCues } from "./battle-cues";
-import { pinnedScale, seaCanRead, stoneGuardAdjustments } from "./stone-guard";
+import { pinnedScale, seaCanRead, stoneGuardAdjustments, takesSeaOpening } from "./stone-guard";
 import { sluiceChoice, sluiceWording, type SluiceChoice } from "./sluice";
 import { tideForms, fleetPassages, type TidePress } from "./fleet";
 export const privateOuterVaultBonus = stoneValue(24, "middle");
@@ -250,6 +251,7 @@ export function seaExchange(s: State, move: Move, art?: CombatArt) {
   if (!d || (art && seaArtError(s, move, art))) return null;
   const expected = seaExpectedMove(d);
   const pin = pinnedScale(d,expected) && move==="strike" && !art;
+  const side = takesSeaOpening(d, move, art);
   const press = s.outerSea.press;
   const match = press==="span"? d.turn<2 : press==="wake"? move==="strike" : press==="ink"&&move==="discern";
   const exchange = tacticalPreview(s, {
@@ -266,7 +268,7 @@ export function seaExchange(s: State, move: Move, art?: CombatArt) {
     adjustments: [
       { phase: "power", hp: s.outerSea.pact === "share" ? 12 : 0 },
       ...(pin ? [{phase:"exchange" as const,damage:24,incoming:14,
-        note:"印底压住逆鳞，你穿过水幕抢攻，伤害 +24、承伤 +14。"}] : stoneGuardAdjustments(d, expected, move)),
+        note:"印底压住逆鳞，你穿过水幕抢攻，伤害 +24、承伤 +14。"}] : side ? [] : stoneGuardAdjustments(d, expected, move)),
       ...seaCounter(s,move),
       ...(press && match ? [{phase:"exchange" as const,whenCorrect:press!=="span",damage:press==="span"?0:press==="ink"?12:10,incoming:press==="span"?-8:0,note:tideForms[press]+"。"}] : []),
       ...(s.realm===2?moonArt(s,move,d):[]),
@@ -455,6 +457,7 @@ export function runSea(
       return s;
     }
     if (turn.outcome === "win") {
+      learnVictoryArt(s,d,"sea");
       o.cleared = d.depth;
       o.duel = null;
       delete o.innerReview;

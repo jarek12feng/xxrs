@@ -1,3 +1,4 @@
+import { newVictoryText } from "../../equipment/victory-arts";
 import { rescueGrowth } from "../../opening-combat/preparation";
 import { flagResult } from "../../arena/escort-flag";
 import { escortGiftLabel } from "../../learning";
@@ -63,6 +64,8 @@ export function settlementReceipt(field: SettlementField, receipt: ActionReceipt
     const herbs = used > 0 ? `用草 −${used} · ` : '';
     breakdown = `灵石　${stones}报酬 +${escort.reward}　／　灵草　${herbs}报酬 +${expeditionHerbReward}`;
   }
+  const earned=newVictoryText(before,after);
+  if(earned)unlocks=[earned,...(unlocks??[])];
   return { ...receipt, title, next, unlocks, changes, breakdown, contribution, months: after.month - before.month,
     gainsLabel: (resumed ? '本场得失 · 续战后' : '本场得失') + (breakdown ? ' · 净收支' : '') };
 }

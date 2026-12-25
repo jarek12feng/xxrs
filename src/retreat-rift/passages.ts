@@ -1,3 +1,11 @@
+import {
+  oldRoad,
+  roadInfo,
+  roadReward,
+  isOldRoad,
+  type OldRoad,
+} from "./old-roads";
+import { practicedTools } from "../equipment/victory-arts";
 import { formatStones } from "../economy/stones";
 import { realmFactor } from "../economy/realm";
 import { combatTools } from "../equipment";
@@ -25,13 +33,13 @@ const routes = {
     prize: "药囊添两株本境灵材",
   },
 } as const;
-export type Passage = keyof typeof routes;
+export type Passage = keyof typeof routes | OldRoad;
 export function isPassage(step: string): step is Passage {
-  return Object.hasOwn(routes, step);
+  return Object.hasOwn(routes, step) || isOldRoad(step);
 }
 export function passageKind(path: string[]) {
   const key = path.find(isPassage);
-  return key && routes[key].kind;
+  return key && !isOldRoad(key) ? routes[key].kind : undefined;
 }
 export function passages(s: State, r: Run) {
   if (
@@ -39,13 +47,13 @@ export function passages(s: State, r: Run) {
     r.layer ||
     r.outcome !== "win" ||
     s.rift?.phase !== "active" ||
-    (s.rift.rules??0) < 10
+    (s.rift.rules ?? 0) < 10
   )
     return [];
   const { main, mainActive } = techniqueCombatProfile(s);
   if (!mainActive || !main) return [];
   const tools = combatTools(s);
-  return (Object.keys(routes) as Passage[])
+  const ordinary = (Object.keys(routes) as (keyof typeof routes)[])
     .filter((key) => tools.includes(routes[key].tool))
     .map((key) => {
       const route = routes[key];
@@ -78,8 +86,9 @@ export function passages(s: State, r: Run) {
               " " +
               4 * s.realm;
       return {
-        key,
-        name: route.name,
+        key: key as Passage,
+        history: "",
+        name: route.name as string,
         heal,
         sap,
         toll,
@@ -95,4 +104,29 @@ export function passages(s: State, r: Run) {
         blocked: r.battle.hp + heal <= toll,
       };
     });
+  const known = practicedTools(s);
+  const extra: typeof ordinary = [];
+  if (known?.length)
+    for (const base of ordinary) {
+      if (isOldRoad(base.key)) continue;
+      const tool = routes[base.key].tool;
+      if (!known.includes(tool)) continue;
+      const key = oldRoad(s, tool);
+      if (!key) continue;
+      const quest = roadInfo(key);
+      const toll = Math.ceil((r.battle.maxHp! * quest.cost) / 100);
+      extra.push({
+        ...base,
+        key,
+        name: quest.name,
+        history: quest.scene,
+        toll,
+        cut: main === "blade" ? 1 : 0,
+        turns: quest.turns + (main === "breath" ? 1 : 0),
+        risk: "耗气 " + toll + " · " + quest.goal,
+        prize: roadReward(key, s.realm).prize,
+        blocked: r.battle.hp + base.heal <= toll,
+      });
+    }
+  return [...ordinary, ...extra];
 }

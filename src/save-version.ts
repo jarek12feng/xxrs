@@ -1,2 +1,2 @@
 /** Shared by state validation, migrations and storage's future-version protection. */
-export const SAVE_VERSION = 153 as const;
+export const SAVE_VERSION = 156 as const;

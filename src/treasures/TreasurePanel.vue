@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fieldHistory } from "../equipment/field-history";
 import {vaultNote,vaultPrize} from "../sect-return/reward";
 import { loadoutPreview } from "../feedback/loadout-preview";
 import { activeCombatScale } from "../combat";
@@ -142,6 +143,7 @@ function act(action: TreasureAction) {
                 拓本续炼：正确辨影承伤−{{ 3 * unit }}，已计入行动预览。
               </p>
               <p>{{ artifactStatus(id) }}</p>
+              <p v-for="mark in fieldHistory(game, id)" :key="mark">{{ mark }}</p>
             </div>
             <LoadoutComparison v-if="!inspectEquipment(game, id).error" :item="id"
               :game="game" :busy="busy" @withdraw="act({ kind: 'withdraw', item: $event })">

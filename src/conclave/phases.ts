@@ -2,7 +2,7 @@ import { techniqueCombatProfile } from "../techniques";
 import { cordWindow } from "./old-debt/return-cord";
 import { tideBeat } from "../field-signs/master-beats";
 import { chengSeal } from "./cheng-seal";
-import { rawEnemy } from "../combat";
+import { flank, rawEnemy } from "../combat";
 import { currentConclaveFoe } from './tournament';
 import type { State } from '../world';
 import type { Move } from '../combat';
@@ -60,7 +60,12 @@ export function conclavePhase(s: State) {
   if (d.combatScale && d.kind === "vault" && mode === "surge" && d.effect !== "guard") {
     if (!cordWindow(s) && (d.index === 0 || d.effect !== "discern")) {
       responses=["guard"];
-      next += d.index ? "暗纹已没入石底，护住眉心。" : "横潮封住两侧，先卸正面这一下。";
+      const opening = flank(d,"vault");
+      if (opening && opening.gap !== "guard") {
+        next += d.index ? "正面阵压未消，斜后方的石枢却露了出来。" : "横潮封住正面，傀儡身后的阵枢却露了出来。";
+      } else {
+        next += d.index ? "暗纹已没入石底，护住眉心。" : "横潮封住两侧，先卸正面这一下。";
+      }
     }
   }
   if (d.combatScale && !d.tournament && d.kind === "contest") {

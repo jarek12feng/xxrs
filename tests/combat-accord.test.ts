@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
+import { seaBattleTell } from "../src/outer-sea/retreat-rehearsal";
 import {
+  flank,
   accordRecipe,
   anticipated,
   prediction,
@@ -136,4 +138,77 @@ it("石瓣认得夹入的具体术法，不把同势的不同御器混为一招"
     prediction({ ...b, cadence: "strike.guard.discern.strike.guard" }, "sea"),
   ).toBeUndefined();
   expect(prediction({ ...b, flow: undefined }, "furnace")).toBeUndefined();
+});
+
+import { accord } from "../src/combat";
+for (const main of ["blade", "spring", "breath"] as const)
+  for (const tool of Object.keys(arts) as (keyof typeof arts)[]) {
+    it(main + " × " + tool + " 战果绑定出战组合，留一手仍可接本门招", () => {
+      const c: ArtContext = {
+        main,
+        mainActive: true,
+        practiced: [tool],
+        tools: [tool],
+        cadence: "",
+        flow: "open",
+        opponent: "beast",
+        previous: "",
+        tell: "strike",
+        herbs: 1,
+      };
+      const id = arts[tool];
+      expect(combatArtError(c, id)).toBe("");
+      expect(accord(c, id)).toEqual(accordRecipe(main, tool));
+      for (const inactive of [
+        { tools: [] },
+        { practiced: [] },
+        { mainActive: false },
+        { flow: undefined },
+      ]) {
+        expect(accord({ ...c, ...inactive }, id)).toBeUndefined();
+      }
+      const follow =
+        main === "blade"
+          ? "swordRush"
+          : main === "spring"
+            ? "springBind"
+            : "qiWave";
+      const chain = { ...c, previous: "discern", cadence: id + ".discern" };
+      expect(combatArtError(chain, follow)).toBe("");
+      if (main === "spring")
+        expect(combatArtError({ ...chain, herbs: 0 }, follow)).toContain(
+          "需要灵草",
+        );
+      if (main === "breath")
+        expect(
+          combatArtError({ ...chain, cadence: id + ".guard.discern" }, follow),
+        ).toContain("守势");
+    });
+  }
+
+it("对手认实际招名，随场地露出破绽，潮序、异象与未露头的战斗沿用原有解法", () => {
+  const b = {
+    flanks: true,
+    depth: 2,
+    flow: "open",
+    turn: 4,
+    cadence: "guard.strike.sealAnchor.guard",
+    hp: 72,
+    enemy: 110,
+    maxEnemy: 240,
+  } as const;
+  expect(flank(b, "sea")?.gap).toBe("guard");
+  const tell = seaBattleTell({ ...b, effect: "guard" });
+  expect(tell).toContain("借潮撞鳃");
+  expect(tell).not.toMatch(/第二重暗潮|连守会遭叠潮|逆鳞张开/);
+  expect(flank(b, "vault")?.gap).toBe("discern");
+  expect(flank(b, "rift")).toBeUndefined();
+  expect(flank({ ...b, enemy: 20 }, "sea")).toBeUndefined();
+  expect(
+    flank({ ...b, cadence: "guard.strike.discern.guard" }, "sea"),
+  ).toBeUndefined();
+  expect(
+    flank({ ...b, cadence: "sealAnchor.strike.discern.guard" }, "sea"),
+  ).toBeUndefined();
+  expect(flank({ ...b, flanks: undefined }, "vault")).toBeUndefined();
 });

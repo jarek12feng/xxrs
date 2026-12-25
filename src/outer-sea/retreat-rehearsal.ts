@@ -2,7 +2,7 @@ import type { State } from "../world";
 import { mortalCombatRisk } from "../mortality";
 import { innerVaultReentry } from "./reentry";
 import { seaExpectedMove, seaOpeningDuel, seaQuote, seaRound } from "./rules";
-import {replyTell} from "../combat";
+import {flank, replyTell} from "../combat";
 import { pinnedScale, seaCanRead, stoneGuardResponse } from "./stone-guard";
 import { seaBattleCues } from "./battle-cues";
 
@@ -10,6 +10,9 @@ export function seaBattleTell(duel: NonNullable<State["outerSea"]["duel"]>) {
   const expected = seaExpectedMove(duel);
   const read=seaCanRead(duel,expected)?replyTell(duel,"sea"):"";
   const pin=pinnedScale(duel,expected)?"印下的逆鳞还未合拢。可照常辨影，也可用基础反击迎浪抢攻，未能斩杀会多受反震。":"";
+  // The exposed side bypasses the usual tide and its repeat penalty.
+  const side = flank(duel, "sea");
+  if (side) return read + (side.waiting === "strike" ? "" : pin);
   return read + seaBattleCues(duel.depth)[expected].tell + (stoneGuardResponse(duel, expected)?.hint ?? "") + pin;
 }
 

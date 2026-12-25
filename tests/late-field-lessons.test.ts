@@ -311,7 +311,7 @@ function checkSwordDomain(home: State) {
   delete base.rift;
   expect(tell(resume(base)!.run)).toBe("guard");
   const armed = act(base, "guard");
-  expect(armed.rift).toMatchObject({ rules: 11 });
+  expect(armed.rift).toMatchObject({ rules: 12 });
   expect(() => migrateSave({ ...armed, version: 138 })).toThrow();
   const older = migrateSave({ ...armed, version: 138, rift: { ...armed.rift, rules: 3 } });
   expect(resume(older)!.run.reserve).toBe("sword");

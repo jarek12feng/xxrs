@@ -54,6 +54,8 @@ export { rivalUnderPressure, rivalResponses } from "./rival-pressure";
 
 export {recordRhythm} from "./turning-point";
 export { coveredBeat, loopBeat } from "./cross-step";
-export { accord, accordRecipe } from "./accord";
+export { accord, accordTool, accordRecipe, type AccordTool } from "./accord";
 export { readBack, readWarning, anticipated } from "./read-back";
+export { flank, type Field as BattleField } from "./flank";
+export { schools as pursuitSchools, type Pursuit } from "./pursuit";
 export {openingFlow, prediction, replyTell, mixedSequence} from "./reply";

@@ -413,8 +413,8 @@ it("在伏潮湾直接点持刀者，打开韩砺舟的处置", async () => {
   } finally {app.unmount();}
 });
 it.each([
-  ["cooperate", "上回走到的那块石头标在图上"],
-  ["independent", "道友自己走，那张图我便收了"],
+  ["cooperate", "绳头我系在岸上了"],
+  ["independent", "暗槽露头不过一瞬"],
 ] as const)("离照港药船修士按 %s 分支开口，附近入口使用短标签", async (route, line) => {
   const s = lizhaoFixture();
   s.lizhao.location = "harbor";

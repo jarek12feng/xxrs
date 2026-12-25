@@ -1,3 +1,4 @@
+import {isOldRoad,roadInfo,followRoad,type Crossing} from "./old-roads";
 import { isPassage, passages, type Passage } from "./passages";
 import { retainedArt } from "../timeline/transmission-arts";
 import {usesTurningPoints} from "../combat/game";
@@ -178,15 +179,17 @@ export function needsSwordRules(s: State) {
   const skill = ferrySkill(s);
   return skill === ferrySkills.blade || skill === ferrySkills.knife;
 }
-type FerryCarry = { storedThunder?: "bolt" | "ward"; returnKnot: boolean; heldBreath: boolean; imprint?: Imprint; edge: number; knot: boolean; borrowed: boolean; wake: boolean; escorted: boolean; answered: boolean; clean: boolean; consecutive: number; reserve?: "root" | "breath" | "sword" };
+type FerryCarry = {crossing?: Crossing;battle: import("../combat").BattleState; storedThunder?: "bolt" | "ward"; returnKnot: boolean; heldBreath: boolean; imprint?: Imprint; edge: number; knot: boolean; borrowed: boolean; wake: boolean; escorted: boolean; answered: boolean; clean: boolean; consecutive: number; reserve?: "root" | "breath" | "sword" };
 function start(s: State, realm: Realm, seed: number, layer: number, remaining?: number, carry?: FerryCarry) {
   const enemy = encounter(realm, seed, layer);
   const battle = startRealmBattle(s, readiness(s).hp, enemy.hp);
   if(realm>=2 && (s.rift?.phase==="active" ? (s.rift.rules??0)>=10 : s.version>=152)) battle.cadence="";
-  if (realm>=2 && (s.rift?.phase==="active" ? s.rift.rules===11 : s.version>=153)) battle.flow="open";
+  if (realm>=2 && (s.rift?.phase==="active" ? (s.rift.rules??0)>=11 : s.version>=153)) battle.flow="open";
+  if(carry?.battle.inscription)battle.inscription=carry.battle.inscription;
   if (remaining !== undefined) battle.hp = remaining;
   return {
     enemy,
+    crossing: carry?.crossing,
     heart: realm === 3 && layer < 2 && flowingRift(s),
     battle,
     layer,
@@ -230,6 +233,10 @@ function start(s: State, realm: Realm, seed: number, layer: number, remaining?: 
 }
 export type Run = ReturnType<typeof start>;
 export function tell(r: Run) {
+  if (r.layer === 1 && r.crossing) {
+    if (!r.battle.turn) return roadInfo(r.crossing.key).tell;
+    if (r.crossing.key === "receipt" && r.battle.turn === 1) return "strike";
+  }
   const natural = nextTell(r.enemy, r.battle.turn, r.previous, r.layer);
   if (!r.heart) return twinBeat(r)?.direct ?? temperBeat(r)?.direct ?? forkedStorm(r)?.move ?? natural;
   // After a miss the exposed flank is the one left unguarded by the last two
@@ -496,6 +503,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     ...r,
     crucible: temper && r.crucible ? { ...r.crucible, opened:temper.opened, ...(temper.depth && r.crucible.twin ? {twin:{...r.crucible.twin,depth:temper.depth}} : {}) } : undefined,
     edge,
+    crossing:r.layer===1 && r.crossing ? followRoad(r.crossing,result.battle.turn,id,hit,result.outcome==="win") : r.crossing,
     storedThunder: target ? "bolt" : discharge ? (art ? "ward" : undefined)
       : spendThunder ? undefined : r.storedThunder,
     imprint: thunder?.next,
@@ -535,6 +543,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   };
 }
 export function recoverable(r: Run) {
+  if(r.crossing && !r.crossing.met)return 0;
   return Math.min(r.battle.maxHp! - r.battle.hp, Math.floor(r.battle.maxHp! * 0.4));
 }
 export function replay(s: State, realm: Realm, seed: number, path: Step[], initial: number, onStroke?: (before: Run, after: Run) => void) {
@@ -555,6 +564,7 @@ export function replay(s: State, realm: Realm, seed: number, path: Step[], initi
       const way = passages(s,r).find(option=>option.key===id);
       if (!way || way.blocked) return null;
       r = start({...s,herbs:r.herbs},realm,seed,1,r.battle.hp+way.heal-way.toll,r);
+      if(isOldRoad(id))r.crossing={key:id,met:false};
       r.limit=way.turns;
       r.sap=way.sap;
       r.battle.enemy-=Math.floor(r.battle.enemy*way.cut/10);

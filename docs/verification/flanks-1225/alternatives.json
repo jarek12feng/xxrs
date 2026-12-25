@@ -1,0 +1,110 @@
+{
+  "blade/6/conclave/vault0": [
+    "discern",
+    "offerBlood",
+    "shedForce",
+    "discern",
+    "discern",
+    "guard"
+  ],
+  "blade/7/conclave/vault1": [
+    "guard",
+    "strike",
+    "sealAnchor",
+    "guard",
+    "discern",
+    "sealAnchor",
+    "swordRush"
+  ],
+  "blade/8/lizhao/outer": [
+    "discern",
+    "offerBlood",
+    "swordRush",
+    "discern",
+    "guard",
+    "releaseEdge"
+  ],
+  "blade/12/tribulation": [
+    "discern",
+    "offerBlood",
+    "guard",
+    "discern",
+    "discern",
+    "discern",
+    "guard",
+    "pearlReflect",
+    "guard",
+    "strike"
+  ],
+  "spring/1/outerSea/1": [
+    "guard",
+    "springBind",
+    "releaseEdge",
+    "guard",
+    "strike"
+  ],
+  "spring/2/outerSea/2": [
+    "guard",
+    "strike",
+    "sealAnchor",
+    "guard",
+    "guard",
+    "discern",
+    "sealAnchor",
+    "strike"
+  ],
+  "spring/3/conclave/contest0": [
+    "guard",
+    "strike",
+    "discern",
+    "guard",
+    "guard",
+    "strike"
+  ],
+  "spring/10/practice": [
+    "strike",
+    "pearlReflect",
+    "sealAnchor",
+    "strike",
+    "guard",
+    "strike"
+  ],
+  "breath/1/outerSea/1": [
+    "discern",
+    "vialStream",
+    "qiWave",
+    "discern",
+    "strike"
+  ],
+  "breath/2/outerSea/2": [
+    "guard",
+    "strike",
+    "sealAnchor",
+    "guard",
+    "guard",
+    "qiWave"
+  ],
+  "breath/4/conclave/contest1": [
+    "offerBlood",
+    "vialStream",
+    "qiWave",
+    "offerBlood",
+    "guard"
+  ],
+  "breath/5/conclave/vault0": [
+    "discern",
+    "offerBlood",
+    "shedForce",
+    "discern",
+    "discern",
+    "guard"
+  ],
+  "breath/6/conclave/vault1": [
+    "discern",
+    "offerBlood",
+    "guard",
+    "discern",
+    "discern",
+    "guard"
+  ]
+}

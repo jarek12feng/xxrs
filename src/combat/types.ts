@@ -7,6 +7,8 @@ export type Move = keyof typeof moves;
 export interface BattleState {
   rhythm?: string;
   cadence?: string;
+  flanks?: true | "watch";
+  inscription?: import("./accord").AccordTool;
   flow?: "open" | "primed";
   combatScale?: number;
   enemyScale?: number;

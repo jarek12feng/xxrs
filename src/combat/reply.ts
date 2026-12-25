@@ -1,14 +1,21 @@
 import { combatArts, type CombatArt } from "./arts";
+import { flank, flankTell, flankTurn, type Field } from "./flank";
 import { readPattern } from "./read-back";
 import type { BattleState, Move } from "./types";
 
 export function openingFlow(version: number) {
+  if (version >= 156) return { flow: "open" as const, flanks: "watch" as const };
+  if (version >= 155) return { flow: "open" as const, flanks: true as const };
   return version >= 153 ? { flow: "open" as const } : {};
 }
 
 // The same defence can answer the same stance twice. Only an exact
 // sequence of actions (including named arts) gives away the next attack.
 export function prediction(b?: BattleState | null, field?: Field) {
+  const trap = b && field && flank(b, field);
+  return trap?.waiting ?? readCadence(b, field);
+}
+function readCadence(b?: BattleState | null, field?: Field) {
   if (!b?.flow || !b.cadence) return;
   const known = readPattern(b.cadence);
   if (known) {
@@ -38,7 +45,6 @@ export function mixedSequence(b: BattleState) {
   return b.cadence?.split(".").some((id) => Object.hasOwn(combatArts, id));
 }
 
-type Field = "sea" | "duel" | "vault" | "furnace" | "storm" | "rift";
 const states = {
   sea: "潮声循你先前的脚步折回",
   duel: "对方脚尖一转，已抢在你习惯的落点上",
@@ -53,7 +59,8 @@ function cue(b: BattleState, field: Field) {
     : states[field];
 }
 export function replyTell(b: BattleState | null | undefined, field: Field) {
-  const key = prediction(b, field);
+  const trap = b && flank(b, field);
+  const key = trap?.waiting ?? readCadence(b, field);
   if (!key) {
     if (
       b?.flow &&
@@ -74,6 +81,7 @@ export function replyTell(b: BattleState | null | undefined, field: Field) {
           ? "辨影"
           : combatArts[key as CombatArt]?.name;
   if (!name) return "";
+  if (trap) return flankTell(trap, name, b?.flanks === "watch");
   const risk =
     field === "furnace"
       ? "会沾上黑沫"
@@ -95,7 +103,10 @@ export function counterTurn(
   incoming: number,
 ) {
   if (!field) return;
-  const key = prediction(b, field);
+  const trap = flank(b, field);
+  if (trap)
+    return flankTurn(trap, b.enemy, move, art, correct, damage, incoming);
+  const key = readCadence(b, field);
   if (!key) {
     if (
       b.flow &&
@@ -112,6 +123,7 @@ export function counterTurn(
     }
     return;
   }
+
   if (key !== (art ?? move)) {
     if (!correct) return;
     return {

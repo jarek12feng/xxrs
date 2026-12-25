@@ -7,7 +7,7 @@ import type { BattleState, TurnExchange, Move } from "./types";
  * The result is a complete, immutable-by-convention transaction; only the command owner
  * commits it. No clocks, RNG, rewards, story callbacks or persistence live here.
  */
-export function executeBattleAction<P extends TurnExchange>(
+export function executeBattleAction<P extends TurnExchange & Pick<BattleState,"inscription">>(
   battle: Readonly<BattleState>,
   herbs: number,
   policy: TurnPolicy,
@@ -26,6 +26,7 @@ export function executeBattleAction<P extends TurnExchange>(
   const resolved = resolveTurn(battle, quote, policy);
   if (played && battle.cadence !== undefined) resolved.battle.cadence=nextCadence(battle,played.move,played.art);
   if (played && battle.flow) {
+    if (quote.inscription && !battle.inscription) resolved.battle.inscription=quote.inscription;
     resolved.battle.flow = !battle.cadence && !played.art && "correct" in quote && quote.correct ? "primed" : "open";
   }
   return {

@@ -329,6 +329,7 @@ it("分潮石瓣在出手前示警，破招排毒。旧档不添镜门，战中�
   const old = at(493);
   delete old.lizhao.duel!.sluice;
   {
+    delete old.lizhao.duel!.flanks;
     delete old.lizhao.duel!.flow;
     delete old.lizhao.duel!.cadence;
   }
@@ -537,6 +538,7 @@ it("劫云先兆、旧档回放与悟招，雷心能借本命招式或反击破�
   expect(thunderRound(storm, "strike")!.outcome).toBe("win");
   delete b.seam;
   {
+    delete b.flanks;
     delete b.flow;
     delete b.cadence;
   }
@@ -651,7 +653,7 @@ it("法宝岔路在第二重按出战器物和生效主修开放，落败无预�
   }
   const start = at(606);
   const first = step(step(start, "discern"), "strike");
-  expect(first.rift).toMatchObject({ rules: 11 });
+  expect(first.rift).toMatchObject({ rules: 12 });
   expect(step(first, "cutVein")).toBe(first);
   const old = migrateSave({
     ...first,
@@ -730,6 +732,7 @@ it("出手记忆只随有效命令推进，v151 在途旧战沿用旧招法，�
     expect(validState(broken)).toBe(false);
   }
   {
+    delete s.lizhao.duel!.flanks;
     delete s.lizhao.duel!.flow;
     delete s.lizhao.duel!.cadence;
   }
@@ -741,6 +744,7 @@ it("离照外阵三道水痕倒转，有预兆，可改道，v151 旧战仍照�
   const s = at(493);
   const old = at(493);
   {
+    delete old.lizhao.duel!.flanks;
     delete old.lizhao.duel!.flow;
     delete old.lizhao.duel!.cadence;
   }
@@ -789,6 +793,7 @@ it("照神阵枢识破第三势仍可硬接，也能同势御印，或再用珠�
     "win",
   );
   expect(() => migrateSave({ ...s, version: 152 })).toThrow();
+  delete d.flanks;
   delete d.flow;
   const loaded = migrateSave({ ...s, version: 152 });
   expect(loaded.conclave.duel!.flow).toBeUndefined();

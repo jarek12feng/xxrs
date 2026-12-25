@@ -1,3 +1,4 @@
+import { learnVictoryArt } from "../equipment/victory-arts";
 import {openingFlow} from "../combat";
 import { canUsePoolTactic, poolTactics, type PoolTactic } from "./pool-tactic";
 import { availableLines, lines, pilotHere, type Line } from "./aman/pilot";
@@ -366,8 +367,8 @@ export function runLizhao(
       l.route = a.route;
       record(
         a.route === "cooperate"
-          ? `药船修士在图上添了一笔：“你我各量一头，到池边再合图。先封好你炼丹那份，剩下的等回来再分。”两人分摊行装钱，交锋伤害 +${3 * activeCombatScale(s)}。`
-          : "你把路费数给船家。药船修士收起图：“道友自去便是。你采的药归你，架上挂了签的，劳烦给人留着。”",
+          ? `药船修士在图上添了一笔：“你我各量一头，到池边再合图。先封好你炼丹那份，剩下的等回来再分。”两人分摊行装钱，初始气势 +${16 * activeCombatScale(s)}，交锋伤害 +${3 * activeCombatScale(s)}。`
+          : "药船修士收起图：“道友自去便是。前头岔口有条暗槽，青光一闪就能看清。架上挂了签的，劳烦给人留着。”",
       );
       break;
     case "prepare":
@@ -426,6 +427,7 @@ export function runLizhao(
         effect: "",
         toxin: 0,
         ...(kind !== "han" && s.version >= 152 ? {cadence:"", ...openingFlow(s.version)} : {}),
+        ...(kind!=="han" && l.route==="independent" && s.version>=154 ? {soloChannel:true as const} : {}),
         ...(kind === "outer" && s.version >= 151 ? { sluice: true } : {}),
         ...(a.tactic ? { tactic: a.tactic } : {}),
       };
@@ -477,6 +479,7 @@ export function runLizhao(
             : `你循退路回港，伤势 +2，需排出残毒。${p.contact}已通道路、主药、辅药、法门都保留；治伤后可再作选择。`,
         );
       } else if (r.outcome === "win") {
+        if(d.kind!=="han")learnVictoryArt(s,d,"pool");
         l.duel = null;
         if (d.kind === "outer") {
           l.outerCleared = true;

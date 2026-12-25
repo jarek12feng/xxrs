@@ -1,8 +1,57 @@
 import type { ArtContext, CombatArt } from "./arts";
 
+export type AccordTool = "tideBlade" | "tideSeal" | "spiritPearl";
+export function accordTool(id: string): AccordTool | undefined {
+  return id === "sealAnchor"
+    ? "tideSeal"
+    : id === "pearlReflect"
+      ? "spiritPearl"
+      : id === "tideCut"
+        ? "tideBlade"
+        : undefined;
+}
+export function practicedOpening(c: ArtContext, id: CombatArt) {
+  const tool = accordTool(id);
+  return !!(
+    c.mainActive &&
+    c.flow === "open" &&
+    c.cadence === "" &&
+    tool &&
+    c.tools.includes(tool) &&
+    c.practiced?.includes(tool)
+  );
+}
+export function followThrough(c: ArtContext, id: CombatArt) {
+  // Only one intervening basic stance can hold the opening.
+  const steps = c.cadence?.split(".");
+  if (
+    !steps ||
+    steps.length > 2 ||
+    (steps.length === 2 && !["guard", "strike", "discern"].includes(steps[1]!))
+  )
+    return;
+  const tool = accordTool(steps[0]!);
+  if (
+    !c.mainActive ||
+    !c.flow ||
+    !tool ||
+    !c.tools.includes(tool) ||
+    !c.practiced?.includes(tool)
+  )
+    return;
+  if (c.main === "blade" && id === "swordRush")
+    return { name: "回锋穿隙", hint: "借器势追剑，破招再进一剑，失手多受反震" };
+  if (c.main === "spring" && id === "springBind")
+    return { name: "借木还春", hint: "耗草一株，破招时以根须回气，余力缚敌" };
+  if (c.main === "breath" && id === "qiWave")
+    return { name: "器中藏息", hint: "借器中余息直接出刃，失手时收刃，攻势与来劲减半" };
+}
+
 // A correctly read first basic can link immediately. Later links need
 // two different basics. An art consumes the preparation even on a miss.
 export function accord(c: ArtContext, id: CombatArt) {
+  const tool = accordTool(id);
+  if (tool && practicedOpening(c, id)) return accordRecipe(c.main, tool);
   const early = c.flow === "primed";
   const pair = c.cadence?.split(".").slice(-2);
   if (
@@ -12,14 +61,6 @@ export function accord(c: ArtContext, id: CombatArt) {
     !pair.every((id) => ["strike", "guard", "discern"].includes(id))
   )
     return;
-  const tool =
-    id === "sealAnchor"
-      ? "tideSeal"
-      : id === "pearlReflect"
-        ? "spiritPearl"
-        : id === "tideCut"
-          ? "tideBlade"
-          : null;
   if (!tool || !c.tools.includes(tool)) return;
   return accordRecipe(c.main, tool);
 }

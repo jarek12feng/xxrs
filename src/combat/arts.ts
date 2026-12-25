@@ -1,3 +1,4 @@
+import {followThrough,practicedOpening,type AccordTool} from "./accord";
 import {readPattern} from "./read-back";
 import {turnForce,turningPoint} from "./turning-point";
 import { turnTechnique } from "./lineage-turn";
@@ -41,6 +42,7 @@ export type CombatTool =
   | "tideSeal"
   | "spiritPearl";
 export interface ArtContext {
+  practiced?: AccordTool[];
   cadence?: string;
   flow?: "open" | "primed";
   readIntent?: boolean;
@@ -92,7 +94,7 @@ export function combatArtError(c: ArtContext, id: CombatArt): string {
   if (isChainArt(id)) return chainChoices(c).includes(id) ? "" : "战势已变，无法接这一招";
   if (!Object.hasOwn(combatArts, id) || !knownCombatArts(c).includes(id))
     return "尚未装配相应功法或出战器物";
-  const setupError = turningPoint(c,id) ? "" : id === "qiWave" && c.storedBreath ? "" : combatArtSetupError(id, c.previous);
+  const setupError = practicedOpening(c,id) || followThrough(c,id) || turningPoint(c,id) ? "" : id === "qiWave" && c.storedBreath ? "" : combatArtSetupError(id, c.previous);
   if (setupError) return setupError;
   return combatArtHerbError(id, c.herbs);
 }
@@ -162,7 +164,7 @@ export function applyCombatArt(
       incoming += sheltered ? -6 : 6;
       note += sheltered
         ? "守后积下的潮势随剑回环，水幕护住收势。"
-        : "循辨明的空隙尽放潮锋，破罡后护身空门显露。";
+        : practicedOpening(c,id) ? "旧时剑意引潮而起，剑锋过处护身空门显露。" : "循辨明的空隙尽放潮锋，破罡后护身空门显露。";
       break;
     }
     case "sealAnchor": {

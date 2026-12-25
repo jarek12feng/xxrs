@@ -11,7 +11,7 @@ import AutoDuel from "./AutoDuel.vue";
 import SceneNotes from "../../presentation/SceneNotes.vue";
 import DuelVitals from "./DuelVitals.vue";
 import { blockRepeatedCommand, useCombatCommandFocus } from "./command-focus";
-type SpellPreview = TurnExchange & { opportunity?: string; counter?: string };
+type SpellPreview = TurnExchange & { plan?: string; opportunity?: string; counter?: string };
 export interface CombatOption {
   id: string;
   category?: "art";
@@ -54,11 +54,12 @@ const props = withDefaults(
   { busy: false, retreatDisabled: false, retreatLabel: "沿原路撤退" },
 );
 const training = useTraining();
-const purpose:Record<string,string>={guard:"卸力护身",strike:"抢攻破绽",discern:"辨虚实，探来势"};
+const purpose:Record<string,string>={guard:"卸力护身",strike:"迎击 · 力求速决",discern:"辨虚实，探来势"};
 function fieldPurpose(o:CombatOption){
  const link=o.forecast?.exchange?.opportunity??o.forecast?.opportunity;
  const linked=o.category==="art" && link && o.label.includes("·"+link);
- const hint=linked ? (o.forecast?.outcome==="win"?"合招 · 可制胜":"合招 · "+(o.id==="sealAnchor"?"定流卸力":o.id==="pearlReflect"?"护识反照":"借势出剑")) : purpose[o.id] || (o.category==="art"?o.detail:undefined) || "因势出招";
+ const continuation=link==="回锋穿隙"?"破招追剑，失手受反震":link==="借木还春"?"破招回气，余力缚敌":link==="器中藏息"?"免蓄息，失手化刃卸力":"";
+ const hint=o.forecast?.exchange?.plan || o.forecast?.plan || continuation || (linked ? (o.forecast?.outcome==="win"?"合招 · 可制胜":"合招 · "+(o.id==="sealAnchor"?"定流卸力":o.id==="pearlReflect"?"护识反照":"借势出剑")) : purpose[o.id] || (o.category==="art"?o.detail:undefined) || "因势出招");
  const herbs=o.forecast?.herbs;
  return herbs&&!hint.includes("耗草")?hint+" · 耗草 "+herbs:hint;
 }

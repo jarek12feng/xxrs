@@ -1,5 +1,6 @@
-import {counterTurn} from "./reply";
-import {accord, accordExchange} from "./accord";
+import { pursue, type Pursuit } from "./pursuit";
+import {counterTurn, prediction} from "./reply";
+import {accord, accordExchange, accordTool, followThrough} from "./accord";
 import {crossStep} from "./cross-step";
 import { readable } from "./turning-point";
 import { enemyCounter, type Counterplay } from "./counterplay";
@@ -21,6 +22,7 @@ import type {
 } from "./types";
 
 export interface ActionContext {
+  pursuit?: Pursuit;
   responseField?: Parameters<typeof counterTurn>[1];
   counterplay?: Counterplay;
   units?: { player: number; enemy: number };
@@ -53,6 +55,7 @@ function underPressure(amount: number, pressure: CombatProfile["pressure"]) {
 /** Pure calculation. Does not mutate inputs, spend resources or consume RNG. */
 export function previewAction({
   responseField,
+  pursuit,
   move,
   spirit,
   art,
@@ -76,7 +79,7 @@ export function previewAction({
   const unit = units?.player ?? 1, enemyUnit = units?.enemy ?? 1;
   if (![1,10,100,1000].includes(unit) || ![1,10,100,1000].includes(enemyUnit)) throw new RangeError('Invalid combat units');
   const mustCounter = protectedTarget || retaliateOnDefeat;
-  const d = {...originalBattle, hp: originalBattle.hp / unit, enemy: originalBattle.enemy / unit};
+  const d = {...originalBattle, maxEnemy: originalBattle.maxEnemy === undefined ? undefined : originalBattle.maxEnemy/unit, hp: originalBattle.hp / unit, enemy: originalBattle.enemy / unit};
   const e = {...originalEncounter, hp: originalEncounter.hp * enemyUnit / unit, attack: originalEncounter.attack * enemyUnit / unit};
   const profile = {...originalProfile, power: {hp:originalProfile.power.hp/unit, damage:originalProfile.power.damage/unit, armor:originalProfile.power.armor/unit}};
   pattern(e.pattern, ["guard", "strike", "discern"]);
@@ -176,6 +179,22 @@ export function previewAction({
       note += result.note;
     }
   }
+  const tool=art && accordTool(art.id);
+  const inscription=link && correct && tool && art?.context.practiced && !art.context.practiced.includes(tool) && !d.inscription ? tool : undefined;
+  const follow=art && activeArt && d.cadence===art.context.cadence && followThrough(art.context,art.id);
+  if (follow && activeArt && art) {
+    linked=follow.name;
+    if(art.id==="swordRush"){
+      if(correct)damage+=26;else incoming+=14;
+    }else if(art.id==="springBind" && correct){
+      const restored=Math.min(20,Math.max(0,power.hp-d.hp));
+      activeArt.healing+=restored;
+      damage+=20-restored;
+    }else if(art.id==="qiWave" && !correct){
+      damage=Math.ceil(damage/2);
+    }
+    note+=follow.name+"。";
+  }
   const reaction = ascendantReaction(profile.ascendant, ascendantPrevious, move, correct, incoming, d.hp, power.hp);
   if (reaction) {
     damage += reaction.damage;
@@ -264,6 +283,18 @@ export function previewAction({
     incoming=response.incoming;
     note+=response.note;
   }
+  const read = pursuit && prediction(d,responseField) !== (art?.id ?? move)
+    ? pursue(pursuit,move,art?.id,damage,incoming,d.enemy,correct) : undefined;
+  if (read) {
+    damage=read.damage;
+    incoming=read.incoming;
+    note+=read.note;
+  }
+  // Guard the actual counter, including a closed array's minimum backlash.
+  if (follow && art?.id === "qiWave" && !correct) {
+    incoming = Math.ceil(incoming / 2);
+    note += "余息收回，卸去一半来劲。";
+  }
   const channel=spirit ? spiritExchange(spirit.pool,spirit.order,move,correct) : undefined;
   if (channel && spirit) {
     damage*=channel.counter;
@@ -303,10 +334,12 @@ export function previewAction({
     ...(sourceArt ? { sourceArt } : {}),
     ...(imprint && correct ? { imprintName: imprint.name } : {}),
     ...(channel ? {spirit:channel.pool}:{}),
+    ...(read ? {plan:read.plan} : response && "plan" in response && response.plan ? {plan:response.plan} : {}),
     ...(counter ? { counter } : {}),
     ...(cross && !cross.trap ? {opportunity:cross.name} : {}),
     ...(activeArt?.opportunity ? { opportunity: activeArt.opportunity } : {}),
     ...(linked ? {opportunity:linked}:{}),
+    ...(inscription ? {inscription}:{}),
     correct,
     damage: Math.max(1, Math.round(damage * unit)),
     incoming: Math.max(0, Math.round(incoming * unit)),

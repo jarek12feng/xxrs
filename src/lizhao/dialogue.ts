@@ -1,3 +1,4 @@
+import { practicedTools } from "../equipment/victory-arts";
 import type { Lizhao, Pursuit } from './state';
 
 interface HarborAftermath {
@@ -43,7 +44,7 @@ export function pursuitAftermath(l: Lizhao) {
   return l.allocation === 'seize' ? harborAftermath[l.pursuit] : undefined;
 }
 
-export function lizhaoDialogue(l: Lizhao): readonly string[] {
+export function lizhaoDialogue(l: Lizhao,s?:import("../world").State): readonly string[] {
   const aftermath = pursuitAftermath(l);
   if (aftermath) return aftermath.speech;
   if (l.pursuit === 'warned') return ['邵荃雇了韩砺舟。旧航道从伏潮湾走，他就在湾里等你。'];
@@ -56,8 +57,15 @@ export function lizhaoDialogue(l: Lizhao): readonly string[] {
   if (l.cleared) return l.route === 'cooperate'
     ? ['回来啦？先坐，凳子我擦过了。', '药瓶还封着就好。到了丹室，咱们再开。']
     : ['道友回来了。先把药瓶放稳，歇一歇再走。', '带潮的药见了风容易坏，封口到丹室再开。'];
+  if (l.route==="cooperate" && !l.outerCleared) return ["绳头我系在岸上了。道友顾着阵眼，浪头一起，我在这头替你分潮。"];
+  if (l.route==="independent" && !l.outerCleared) return ["暗槽露头不过一瞬。先找青光，再往石枢上递招，莫叫浪头追了来。"];
   if (l.route === 'cooperate') return ['你来了。我把上回走到的那块石头标在图上了。', '路若不对，咱们回来再对图。药还没影，别先把人折在里头。'];
   if (l.route === 'independent') return ['道友自己走，那张图我便收了。', '我这条船不挪。若是累了，照原路回就成。'];
+  if (s?.realm===2 && s.conclave.depth===2 && (s.conclave.route==="current" || s.conclave.route==="shelter")) {
+    const chart=s.conclave.route==="current"?"衡璇院新添的水线，我的船照着走过两回。":"叶道友标过的那片暗礁，我已绕开了。";
+    const mark=practicedTools(s)?.includes("tideSeal") && s.treasures.artifacts.includes("tideSeal");
+    return [chart,mark?"道友若使镇潮印，石瓣合拢时先守一手。待水退，印上的余劲还在。":"药池里的定性辅药，你那一份我不碰。合图分潮，还是各走一边？"];
+  }
   return ['道友也是来寻药的？这包样草刚从水里捞上来，涩得很。', '外头有一段路我走过。你肯同去，我把图摊开给你看。'];
 }
 

@@ -180,7 +180,7 @@ const points = computed(() => {
             ? { path: [53, 48], furnace: [67, 49], exit: [15, 65] }
             : { path: [58, 46], exit: [15, 70] };
   return [
-    { id: "friends", kind: "person" as const, label: "药船修士", actor: "/art/scene-people/lizhao-apothecary-v1.webp", foot: {x:48,y:81}, speechTurns: setback.value?.speech ?? lizhaoDialogue(l.value), x: 46, y: 70 },
+    { id: "friends", kind: "person" as const, label: "药船修士", actor: "/art/scene-people/lizhao-apothecary-v1.webp", foot: {x:48,y:81}, speechTurns: setback.value?.speech ?? lizhaoDialogue(l.value,props.game), x: 46, y: 70 },
     { id: "supplies", label: "药囊与静养处", labelOnly: true, x: 26, y: 67 },
     { id: "path", label: "前方道路", labelOnly: l.value.location === 'harbor', x: 58, y: 46 },
     { id: "furnace", label: "分药槽与旧丹炉", x: 64, y: 55 },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {replyTell} from "../combat";
+import {fieldTell} from "../field-signs/battle-read";
 import { shellName } from "./thunder-shell";
 import { sealTell } from "./seal-art";
 import { computed, ref, watch } from "vue";
@@ -79,7 +79,7 @@ const scene = computed<TribulationPresentation>(() => {
           form: phasedThunder(b) ? (["body", "mind", "unity"] as const)[b.wave] : undefined,
           turn: b.turn + 1,
           signal: thunderSignal(b).name,
-          tell: replyTell(b,"storm")+sealTell(props.game)+thunderSignal(b).tell+wickTell(props.game)
+          tell: fieldTell(props.game,b,"storm")+sealTell(props.game)+thunderSignal(b).tell+wickTell(props.game)
             +(staleReading(b) ? "雷路已明。可循痕护体，或趁隙破雷。" : ""),
           hp: b.hp,
           maxHp: b.maxHp,

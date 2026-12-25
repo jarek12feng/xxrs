@@ -1,3 +1,5 @@
+import {roadInfo,roadReward} from "./old-roads";
+import { learnVictoryArt,newVictoryText } from "../equipment/victory-arts";
 import { passageKind } from "./passages";
 import {sealEffect,seals} from "./tempering";
 import { recoveryReads, recoveryInsight } from "../nascent-journey/lesson-effects";
@@ -24,7 +26,7 @@ interface Base {
   signs: Sign[];
   closest?: CloseCall;
 }
-export type Rift = Base & ({ phase: "taken" | "lost" } | { phase: "active"; personal?: true; rules?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11; path: Step[]; initial: number });
+export type Rift = Base & ({ phase: "taken" | "lost" } | { phase: "active"; personal?: true; rules?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12; path: Step[]; initial: number });
 export type RiftAction =
   | { step: Step | "leave" | "take"; index: number }
   | { step: "burn"; index: number; confirm: true };
@@ -105,7 +107,7 @@ export function refreshedAt(s: State) {
     : (v.realm === 3 ? "婴元" : "修行") + "达到 " + next + " 时再现异象。";
 }
 // The cache is revealed only after its guardian falls. No roll on inspection or cash-out.
-export function spoils(s: State, realm: Realm, seed: number, layer: number, run?: Pick<Run, "answered" | "clean" | "consecutive" | "layer" | "outcome"> & Partial<Pick<Run,"crucible">>) {
+export function spoils(s: State, realm: Realm, seed: number, layer: number, run?: Pick<Run, "answered" | "clean" | "consecutive" | "layer" | "outcome"> & Partial<Pick<Run,"crucible"|"crossing">>) {
   const found = draw((seed ^ 0x735a6d21) >>> 0).seed;
   const spent = s.rift?.phase === "active" && s.rift.path.includes("restore");
   const cache =
@@ -113,7 +115,9 @@ export function spoils(s: State, realm: Realm, seed: number, layer: number, run?
       ? hiddenCache(s, realm, seed)
       : undefined;
   const passage=layer>0 && s.rift?.phase==="active" ? passageKind(s.rift.path) : undefined;
-  const kind = spent ? -1 : passage ?? found % 3;
+  const crossing=layer>0 && run?.outcome==="win" && run.layer===layer ? run.crossing:undefined;
+  const prize=crossing?.met && !spent ? roadReward(crossing.key,realm):undefined;
+  const kind = spent || crossing ? -1 : passage ?? found % 3;
   const choices: Sign[] = ["edge", "rain", "root"];
   const insight = insightOf(s);
   const wanted = learnedForm(s.journey.main, s.journey.equipped ?? "", { edge: 1, rain: 1, root: 1 })?.sign;
@@ -123,7 +127,7 @@ export function spoils(s: State, realm: Realm, seed: number, layer: number, run?
         ? wanted
         : choices.map((_, i) => choices[(i + found) % 3]).find((k) => !insight[k])
       : undefined;
-  const amount = ([3, 8, 15][layer] + (kind===2 && passage===2 ? 4 : 0)) * realm;
+  const amount = ([3, 8, 15][layer] + (kind===2 && passage===2 ? 4 : 0)) * realm + (prize?.cultivation??0);
   // A recovery pays only on cashing out. It cannot trigger a skill or
   // create a reserve during battle. The streak is rebuilt from the path.
   const skill = realm === 3 && layer > 0 && run?.outcome === "win" && run.layer === layer ? ferrySkill(s) : undefined;
@@ -137,14 +141,15 @@ export function spoils(s: State, realm: Realm, seed: number, layer: number, run?
   const stake = cache && s.rift?.phase === "active" ? ventureStake(realm, cache.risk, s.rift.rules) : 0;
   const stones = Math.min(
     stoneBalanceLimit - s.stones,
-    realmFactor(realm) * ([2, 6, 12][layer] + (ore ? 6 : 0)) - stake,
+    realmFactor(realm) * ([2, 6, 12][layer] + (ore ? 6 : 0)) - stake + (prize?.stones??0),
   );
-  const baseStock = layer + (layer > 0 && kind === 1 ? 3 : layer > 0 && kind === 2 && realm >= 2 ? 2 : 0);
+  const baseStock = layer + (prize?.stock??0) + (layer > 0 && kind === 1 ? 3 : layer > 0 && kind === 2 && realm >= 2 ? 2 : 0);
   const room = 1e9 - materialStock(s, realm);
   const extraStock = Math.min(cache?.bonus ?? 0, Math.max(0, room - baseStock));
   const stock = Math.min(room, baseStock + extraStock + (gain < amount ? 1 : 0));
   const herbs = realm === 1 && layer > 0 && kind === 2 && !run?.crucible ? Math.min(4, 1e9 - s.herbs) : 0;
-  const discovery = realm === 3
+  const finding=crossing && !spent ? roadInfo(crossing.key)[crossing.met?"success":"miss"] : "";
+  const discovery = finding || (realm === 3
     ? layer === 0 ? "雷光熄灭，散在云中的灵气凝成一串灵石。"
       : layer === 2 ? sign ? "劫雷在掌心烙下一道灵纹。" : "罅隙合拢前，最后一缕雷光落入你手中。"
       : ["雷珠碎开，一捧晶砂悬在云中。", "焦木裂开，紫蕴灵草在雷火里舒开叶片。", "劫云里浮出一只封着避雷符的药囊。"][kind]
@@ -158,9 +163,10 @@ export function spoils(s: State, realm: Realm, seed: number, layer: number, run?
             "石壳裂开，里头还裹着一窝晶砂。",
             "枯根下竟有新芽，药香顺袖而上。",
             "一只旧药囊浮出，封口的蜡还在。",
-          ][kind];
-  const extra = ["晶砂", "新芽", "药囊"][kind];
+          ][kind]);
+  const extra = crossing && !spent && crossing.met ? roadInfo(crossing.key).name : ["晶砂", "新芽", "药囊"][kind];
   const reward = [
+    finding.replace(/。$/, ""),
     gain ? (realm === 3 ? "婴元" : "修行") + " +" + gain + credit : "",
     stones ? "灵石 +" + formatStones(stones) + (stake ? "（已扣护路 " + formatStones(stake) + "）" : "") : "",
     stock
@@ -222,6 +228,7 @@ export function actRift(input: State, a: RiftAction, id: string) {
   }
   if (a.step === "take") {
     const loot = spoils(s, realm, seed, r.layer, r);
+    learnVictoryArt(s,r.battle,"rift");
     if (loot.cache) s.treasures.rare = collect(s.treasures.rare, loot.cache.prize);
     s.stones += loot.stones;
     s.herbs += loot.herbs;
@@ -246,7 +253,7 @@ export function actRift(input: State, a: RiftAction, id: string) {
     return record(
       s,
       id,
-      label + " · " + (r.layer === 2 ? "三重尽破" : "收功而返") + "。" + loot.reward + "。" + (r.crucible ? "逆炼成「"+seals[realm].name+"」。"+sealEffect(realm,s.thunderSeal)+"。" : "") + (form || "") + (feat ? " 记入见闻 · " + recall(feat).line : ""),
+      label + " · " + (r.layer === 2 ? "三重尽破" : "收功而返") + "。" + loot.reward + "。" + (r.crucible ? "逆炼成「"+seals[realm].name+"」。"+sealEffect(realm,s.thunderSeal)+"。" : "") + newVictoryText(input,s) + (form || "") + (feat ? " 记入见闻 · " + recall(feat).line : ""),
     );
   }
   if (a.step === "leave" || r.outcome === "loss") {
@@ -267,7 +274,7 @@ export function actRift(input: State, a: RiftAction, id: string) {
     );
   }
   // Never switch an active expedition's replay rules during a save upgrade.
-  const rules = active ? active.rules : input.version>=153 && realm>=2 ? 11 : input.version >= 152 && realm >= 2 ? 10 : input.version >= 151 ? 9 : input.version >= 145 ? 8 : input.version >= 144 && realm===3 ? 7 : input.version >= 143 ? 6 : realm === 3 ? 5 : 2;
+  const rules = active ? active.rules : input.version>=154 && realm>=2 ? 12 : input.version>=153 && realm>=2 ? 11 : input.version >= 152 && realm >= 2 ? 10 : input.version >= 151 ? 9 : input.version >= 145 ? 8 : input.version >= 144 && realm===3 ? 7 : input.version >= 143 ? 6 : realm === 3 ? 5 : 2;
   const personal = active ? active.personal : input.version >= 142 && !!input.resonance;
   s.rift = { ...base, phase: "active", ...(personal ? { personal } : {}), ...(rules ? { rules } : {}), initial, path: steps };
   return record(s, id, "");
@@ -304,7 +311,7 @@ export function validRift(s: State, version:number = s.version) {
   if (personal && (v.personal !== true || !s.resonance || version < 142)) return false;
   const marked = Object.hasOwn(v,"rules");
   if (
-    (marked && !(v.rules===11 && version>=153 && v.realm>=2 || v.rules === 10 && version>=152 && v.realm>=2 || v.rules === 9 && version >= 151 || v.rules===8 && version>=145 || v.rules === 7 && version >= 144 && v.realm===3 || v.rules === 6 && version >= 143 || v.rules === 2 && version >= 131 || v.rules === 3 && version >= 138 && v.realm === 3 || v.rules === 4 && version >= 139 && v.realm === 3 || v.rules === 5 && version >= 140 && v.realm === 3)) ||
+    (marked && !(v.rules===12 && version>=154 && v.realm>=2 || v.rules===11 && version>=153 && v.realm>=2 || v.rules === 10 && version>=152 && v.realm>=2 || v.rules === 9 && version >= 151 || v.rules===8 && version>=145 || v.rules === 7 && version >= 144 && v.realm===3 || v.rules === 6 && version >= 143 || v.rules === 2 && version >= 131 || v.rules === 3 && version >= 138 && v.realm === 3 || v.rules === 4 && version >= 139 && v.realm === 3 || v.rules === 5 && version >= 140 && v.realm === 3)) ||
     Object.keys(v).length !== 7 + extra + Number(marked) + Number(personal) ||
     s.realm !== v.realm ||
     s.injury !== 0 ||

@@ -1,0 +1,228 @@
+opening blade/1/outerSea/1 0 9 89
+cycles blade/1/outerSea/1 9 0 0
+arts blade/1/outerSea/1 4 0
+triples blade/1/outerSea/1 dgs4
+blade/1/outerSea/1 2 sg4
+opening blade/2/outerSea/2 0 0 84
+cycles blade/2/outerSea/2 0 0 0
+arts blade/2/outerSea/2 1 0
+triples blade/2/outerSea/2 gsd5
+blade/2/outerSea/2 2
+opening blade/3/conclave/contest0 0 0 157
+cycles blade/3/conclave/contest0 0 0 0
+arts blade/3/conclave/contest0 2 0
+triples blade/3/conclave/contest0 gsd5
+blade/3/conclave/contest0 2
+opening blade/4/conclave/contest1 0 0 95
+cycles blade/4/conclave/contest1 0 0 0
+arts blade/4/conclave/contest1 0 0
+triples blade/4/conclave/contest1
+blade/4/conclave/contest1 2
+opening blade/5/conclave/contest1 0 0 144
+cycles blade/5/conclave/contest1 0 0 0
+arts blade/5/conclave/contest1 4 0
+triples blade/5/conclave/contest1
+blade/5/conclave/contest1 2
+contrast blade/6/conclave/vault0 1 0 6 discern:offerBlood:shedForce:discern:discern:guard
+opening blade/6/conclave/vault0 0 0 161
+cycles blade/6/conclave/vault0 0 0 0
+arts blade/6/conclave/vault0 1 0
+triples blade/6/conclave/vault0 sdg5,gsd5
+blade/6/conclave/vault0 2
+contrast blade/7/conclave/vault1 5 0 7 guard:strike:sealAnchor:guard:discern:sealAnchor:swordRush
+opening blade/7/conclave/vault1 0 0 236
+cycles blade/7/conclave/vault1 0 0 0
+arts blade/7/conclave/vault1 0 0
+triples blade/7/conclave/vault1
+blade/7/conclave/vault1 2
+contrast blade/8/lizhao/outer 4 0 6 discern:offerBlood:swordRush:discern:guard:releaseEdge
+opening blade/8/lizhao/outer 0 0 265
+cycles blade/8/lizhao/outer 0 0 0
+arts blade/8/lizhao/outer 0 0
+triples blade/8/lizhao/outer
+blade/8/lizhao/outer 2
+opening blade/9/lizhao/inner 6 0 235
+cycles blade/9/lizhao/inner 0 0 0
+arts blade/9/lizhao/inner 8 0
+triples blade/9/lizhao/inner gsd2
+blade/9/lizhao/inner 2 gs2
+triples blade/10/seals gds6,dgs6
+blade/10/seals 2
+opening blade/11/practice 2 59 221
+cycles blade/11/practice 59 0 0
+arts blade/11/practice 16 0
+triples blade/11/practice sdg5,gsd3,gds3,dsg3,dgs4
+blade/11/practice 2 gs3,sg4,gd3,sd4
+contrast blade/12/tribulation 6 0 10 discern:offerBlood:guard:discern:discern:discern:guard:pearlReflect:guard:strike
+opening blade/12/tribulation 0 0 267
+cycles blade/12/tribulation 0 0 0
+arts blade/12/tribulation 1 1 discern:swordRush:7
+triples blade/12/tribulation
+blade/12/tribulation 2
+opening blade/13/rift/0/霜角雷灵 6 11 80
+cycles blade/13/rift/0/霜角雷灵 11 0 0
+arts blade/13/rift/0/霜角雷灵 8 0
+triples blade/13/rift/0/霜角雷灵 sgd3,gsd4,gds5,dsg2,dgs3
+blade/13/rift/0/霜角雷灵 3 gs3,ds2
+opening blade/14/rift/1/镇劫天印 1 0 100
+six blade/14/rift/1/镇劫天印 strike:sealAnchor:guard:6
+cycles blade/14/rift/1/镇劫天印 0 1 0
+arts blade/14/rift/1/镇劫天印 4 0
+triples blade/14/rift/1/镇劫天印 sdg4,gsd5,gds4,dsg5
+blade/14/rift/1/镇劫天印 3 gd3
+opening blade/15/rift/2/劫海雷蛟 0 0 62
+cycles blade/15/rift/2/劫海雷蛟 0 0 0
+arts blade/15/rift/2/劫海雷蛟 0 0
+triples blade/15/rift/2/劫海雷蛟
+blade/15/rift/2/劫海雷蛟 3
+blade 2375 complete ascend
+contrast spring/1/outerSea/1 4 0 5 guard:springBind:releaseEdge:guard:strike
+opening spring/1/outerSea/1 0 0 156
+six spring/1/outerSea/1 discern:vialStream:releaseEdge:6
+cycles spring/1/outerSea/1 0 1 0
+arts spring/1/outerSea/1 0 0
+triples spring/1/outerSea/1 dgs5
+spring/1/outerSea/1 2
+contrast spring/2/outerSea/2 11 0 8 guard:strike:sealAnchor:guard:guard:discern:sealAnchor:strike
+opening spring/2/outerSea/2 0 0 180
+six spring/2/outerSea/2 guard:strike:discern:6
+cycles spring/2/outerSea/2 0 1 0
+arts spring/2/outerSea/2 0 0
+triples spring/2/outerSea/2 gsd6
+spring/2/outerSea/2 2
+contrast spring/3/conclave/contest0 1 0 6 guard:strike:discern:guard:guard:strike
+opening spring/3/conclave/contest0 0 0 219
+cycles spring/3/conclave/contest0 0 0 0
+arts spring/3/conclave/contest0 0 0
+triples spring/3/conclave/contest0
+spring/3/conclave/contest0 2
+opening spring/4/conclave/contest1 0 0 203
+cycles spring/4/conclave/contest1 0 0 0
+arts spring/4/conclave/contest1 0 0
+triples spring/4/conclave/contest1
+spring/4/conclave/contest1 2
+opening spring/5/conclave/vault0 0 0 208
+cycles spring/5/conclave/vault0 0 0 0
+arts spring/5/conclave/vault0 0 0
+triples spring/5/conclave/vault0
+spring/5/conclave/vault0 2
+opening spring/6/conclave/vault1 0 0 340
+cycles spring/6/conclave/vault1 0 0 0
+arts spring/6/conclave/vault1 0 0
+triples spring/6/conclave/vault1
+spring/6/conclave/vault1 2
+opening spring/7/lizhao/outer 0 0 345
+cycles spring/7/lizhao/outer 0 0 0
+arts spring/7/lizhao/outer 0 0
+triples spring/7/lizhao/outer
+spring/7/lizhao/outer 2
+opening spring/8/lizhao/inner 0 0 345
+cycles spring/8/lizhao/inner 0 0 0
+arts spring/8/lizhao/inner 0 0
+triples spring/8/lizhao/inner
+spring/8/lizhao/inner 2
+triples spring/9/seals gds6,dgs6
+spring/9/seals 2
+contrast spring/10/practice 5 0 6 strike:pearlReflect:sealAnchor:strike:guard:strike
+opening spring/10/practice 0 8 319
+cycles spring/10/practice 8 0 0
+arts spring/10/practice 9 0
+triples spring/10/practice sdg5,gsd4,gds4,dsg4,dgs4
+spring/10/practice 2 gs3,gd4,sd4
+opening spring/11/tribulation 0 0 345
+cycles spring/11/tribulation 0 0 0
+arts spring/11/tribulation 0 0
+triples spring/11/tribulation
+spring/11/tribulation 2
+opening spring/12/rift/0/镇劫天印 2 16 138
+cycles spring/12/rift/0/镇劫天印 16 0 0
+arts spring/12/rift/0/镇劫天印 4 0
+triples spring/12/rift/0/镇劫天印 sgd2,sdg3,gsd5,gds3,dsg5,dgs4
+spring/12/rift/0/镇劫天印 3 sg2,dg3
+opening spring/13/rift/1/劫海雷蛟 0 2 144
+six spring/13/rift/1/劫海雷蛟 strike:guard:pearlReflect:6,guard:discern:strike:6,guard:springBind:discern:6
+cycles spring/13/rift/1/劫海雷蛟 2 3 0
+arts spring/13/rift/1/劫海雷蛟 1 0
+triples spring/13/rift/1/劫海雷蛟 sgd5,gsd4,gds6,dsg4,dgs5
+spring/13/rift/1/劫海雷蛟 3 ds3
+opening spring/14/rift/2/霜角雷灵 0 6 63
+cycles spring/14/rift/2/霜角雷灵 6 0 0
+arts spring/14/rift/2/霜角雷灵 0 0
+triples spring/14/rift/2/霜角雷灵
+spring/14/rift/2/霜角雷灵 3
+spring 2774 complete ascend
+contrast breath/1/outerSea/1 2 0 5 discern:vialStream:qiWave:discern:strike
+opening breath/1/outerSea/1 0 0 114
+cycles breath/1/outerSea/1 0 0 0
+arts breath/1/outerSea/1 1 0
+triples breath/1/outerSea/1 dgs4
+breath/1/outerSea/1 2
+contrast breath/2/outerSea/2 4 0 6 guard:strike:sealAnchor:guard:guard:qiWave
+opening breath/2/outerSea/2 0 0 136
+six breath/2/outerSea/2 guard:strike:discern:6
+cycles breath/2/outerSea/2 0 1 0
+arts breath/2/outerSea/2 0 0
+triples breath/2/outerSea/2 gsd6
+breath/2/outerSea/2 2
+opening breath/3/conclave/contest0 0 0 192
+cycles breath/3/conclave/contest0 0 0 0
+arts breath/3/conclave/contest0 0 0
+triples breath/3/conclave/contest0 sdg5,gsd5,gds5,dsg5
+breath/3/conclave/contest0 2
+contrast breath/4/conclave/contest1 1 0 5 offerBlood:vialStream:qiWave:offerBlood:guard
+opening breath/4/conclave/contest1 0 0 144
+cycles breath/4/conclave/contest1 0 0 0
+arts breath/4/conclave/contest1 1 0
+triples breath/4/conclave/contest1
+breath/4/conclave/contest1 2
+contrast breath/5/conclave/vault0 3 0 6 discern:offerBlood:shedForce:discern:discern:guard
+opening breath/5/conclave/vault0 0 0 170
+cycles breath/5/conclave/vault0 0 0 0
+arts breath/5/conclave/vault0 0 0
+triples breath/5/conclave/vault0
+breath/5/conclave/vault0 2
+contrast breath/6/conclave/vault1 3 0 6 discern:offerBlood:guard:discern:discern:guard
+opening breath/6/conclave/vault1 0 0 256
+cycles breath/6/conclave/vault1 0 0 0
+arts breath/6/conclave/vault1 0 0
+triples breath/6/conclave/vault1
+breath/6/conclave/vault1 2
+opening breath/7/lizhao/outer 0 0 284
+cycles breath/7/lizhao/outer 0 0 0
+arts breath/7/lizhao/outer 0 0
+triples breath/7/lizhao/outer
+breath/7/lizhao/outer 2
+opening breath/8/lizhao/inner 0 0 292
+cycles breath/8/lizhao/inner 0 0 0
+arts breath/8/lizhao/inner 0 0
+triples breath/8/lizhao/inner
+breath/8/lizhao/inner 2
+triples breath/9/seals gds6,dgs6
+breath/9/seals 2
+opening breath/10/practice 1 38 232
+cycles breath/10/practice 38 0 0
+arts breath/10/practice 13 0
+triples breath/10/practice sdg5,gsd4,gds3,dsg3,dgs4
+breath/10/practice 2 gs3,gd3,sd4
+opening breath/11/tribulation 0 0 292
+cycles breath/11/tribulation 0 0 0
+arts breath/11/tribulation 0 0
+triples breath/11/tribulation
+breath/11/tribulation 2
+opening breath/12/rift/0/劫海雷蛟 1 13 111
+cycles breath/12/rift/0/劫海雷蛟 13 0 0
+arts breath/12/rift/0/劫海雷蛟 3 0
+triples breath/12/rift/0/劫海雷蛟 sgd3,sdg5,gsd4,gds5,dsg2,dgs3
+breath/12/rift/0/劫海雷蛟 3 gs3,ds2
+opening breath/13/rift/1/霜角雷灵 0 1 113
+six breath/13/rift/1/霜角雷灵 discern:sealAnchor:strike:6
+cycles breath/13/rift/1/霜角雷灵 1 1 0
+arts breath/13/rift/1/霜角雷灵 3 0
+triples breath/13/rift/1/霜角雷灵 sgd4,sdg5,gds5,dgs4
+breath/13/rift/1/霜角雷灵 3 sg3
+opening breath/14/rift/2/镇劫天印 0 6 118
+cycles breath/14/rift/2/镇劫天印 6 0 0
+arts breath/14/rift/2/镇劫天印 0 0
+triples breath/14/rift/2/镇劫天印
+breath/14/rift/2/镇劫天印 3
+breath 2471 complete ascend

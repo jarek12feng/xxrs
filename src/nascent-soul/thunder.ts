@@ -1,3 +1,4 @@
+import { learnVictoryArt } from "../equipment/victory-arts";
 import {openingFlow} from "../combat";
 import { anticipated, readBack } from "../combat";
 import { activeLifeWard, hasThunderShell, rescueWithShell, thunderShellBenefit, type ShellEffect } from "./thunder-shell";
@@ -284,6 +285,7 @@ export function applyThunderTurn(s: State, move: Move, useHerbs = true, art?: Co
     b.maxEnemy = b.enemy;
   } else if (stage === "win") {
     t.battle = null;
+    learnVictoryArt(s,b,b.kind==="practice"?"practice":"storm");
     if (b.kind === "practice") t.practiced = true;
     else {
       t.cleared = true;

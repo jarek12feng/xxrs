@@ -4,14 +4,14 @@ import type { State } from '../src/core';
 export function withoutOriginRoad<S extends Partial<State>>(s:S): S {
   if (s.outerSea?.duel || s.conclave?.duel || s.lizhao?.duel || s.nascentSoul?.thunder?.battle || s.nascentSoul?.trial) {
     s = structuredClone(s);
-    for (const d of [s.outerSea?.duel,s.conclave?.duel,s.lizhao?.duel,s.nascentSoul?.thunder?.battle]) if (d) {delete d.flow; delete d.cadence;}
+    for (const d of [s.outerSea?.duel,s.conclave?.duel,s.lizhao?.duel,s.nascentSoul?.thunder?.battle]) if (d) {delete d.flanks; delete d.flow; delete d.cadence;}
     if (s.nascentSoul?.trial) delete s.nascentSoul.trial.anchors;
   }
   if (s.goldenStory?.reunion?.returnKnot || s.goldenStory?.reunion?.given) {
     const { given, returnKnot, ...reunion } = s.goldenStory.reunion;
     s = { ...s, goldenStory: { ...s.goldenStory, reunion } };
   }
-  if (s.rift?.phase === "active" && (s.rift.rules === 2 || s.rift.rules === 6 || s.rift.rules === 7 || s.rift.rules === 8 || s.rift.rules === 9 || s.rift.rules === 10 || s.rift.rules === 11)) {
+  if (s.rift?.phase === "active" && (s.rift.rules === 2 || s.rift.rules === 6 || s.rift.rules === 7 || s.rift.rules === 8 || s.rift.rules === 9 || s.rift.rules === 10 || s.rift.rules === 11 || s.rift.rules === 12)) {
     const { rules: _, ...rift } = s.rift;
     s = { ...s, rift };
   }

@@ -1,4 +1,7 @@
-import {accord} from "./accord";
+import {fieldRead} from "../field-signs/battle-read";
+import {flank} from "./flank";
+import {practicedTools} from "../equipment/victory-arts";
+import {accord,followThrough,practicedOpening} from "./accord";
 import {discoveryTurn} from "../progression/hidden-site-content";
 import {turningPoint} from "./turning-point";
 import { sealTurn } from "../retreat-rift/tempering";
@@ -109,7 +112,9 @@ function artImprint(s: State, turn: number, previous: string, move: Move, art?: 
 }
 
 export function tacticalPreview(s: State, context: TacticalContext) {
-  const { encounter: e, battle: d, move } = context;
+  const { encounter, battle: d, move, responseField } = context;
+  const side = !context.art && responseField && flank(d,responseField)?.gap===move;
+  const e = side ? {...encounter,responses:[move],coreOpen:true}:encounter;
   const correct = correctResponse(e, d.turn, move);
   const previous = d.combatScale ? context.effect : context.fixedRewardPrevious;
   const mark = correct && d.combatScale && (e.realm === undefined || e.realm === s.realm) &&
@@ -117,7 +122,8 @@ export function tacticalPreview(s: State, context: TacticalContext) {
   const gift = correct && usesTurningPoints(s) && d.combatScale && (e.realm===undefined||e.realm===s.realm) && discoveryTurn(s,d.turn,previous,move);
   const seal = d.combatScale && sealExchange(s, d.turn, correct);
   return previewAction({
-    ...context,
+    ...context, encounter:e,
+    pursuit: responseField && fieldRead(s,d,responseField),
     imprint: correct && previous
       ? artImprint(s, d.turn, previous, move, context.art?.id)
       : context.imprint,
@@ -204,7 +210,7 @@ export function gameArtContext(s: State, scene: Pick<ArtContext,'flow'|'cadence'
   const rank = s.growth ? mainTraining(s) : 0;
   const discipline = rank > 0 ? { realm:s.realm, rank } : undefined;
   const battle=s.outerSea?.duel ?? s.conclave?.duel ?? s.lizhao?.duel ?? s.nascentSoul?.thunder?.battle;
-  return {cadence:battle?.cadence,flow:battle?.flow,readIntent:usesTurningPoints(s),discipline, ...techniqueCombatProfile(s), support:s.journey.support, insight:insightOf(s), rare:s.treasures?.rare?.bonded ?? undefined, tools:combatTools(s), herbs:useHerbs ? s.herbs : 0, ...scene};
+  return {practiced:practicedTools(s),cadence:battle?.cadence,flow:battle?.flow,readIntent:usesTurningPoints(s),discipline, ...techniqueCombatProfile(s), support:s.journey.support, insight:insightOf(s), rare:s.treasures?.rare?.bonded ?? undefined, tools:combatTools(s), herbs:useHerbs ? s.herbs : 0, ...scene};
 }
 export function gameArtError(context: ArtContext | null, move: Move, art?: CombatArt) {
   if (!art) return '';
@@ -218,9 +224,11 @@ export function gameArts(context: ArtContext | null) {
     const form = activeForm(context, id);
     const rare = resonance(context, art.move);
     const turn = turningPoint(context,id) ?? lineageTurn(context,id);
-    const link = accord(context,id);
-    return { id, ...art, accordHint:link?.hint, opportunity:link?.name ?? turn?.name, name: [link ? art.name+"·"+link.name : art.name, turn?.name, form?.name, rare && rareRelics[rare].name].filter(Boolean).join(" · "),
-      hint: (link ? link.hint+"。" : "") + (turn?.hint ?? (isChainArt(id) ? chainHint(context, id) : form?.hint ?? combatArtHint(id,context.previous))) + (rare ? " " + rareRelics[rare].hint : ""),
+    const follow = followThrough(context,id);
+    const link = follow ?? accord(context,id);
+    const lead=practicedOpening(context,id)?"首合御器，本门招可紧接或隔一式基础招。":"";
+    return { id, ...art, accordHint:link ? lead+link.hint:undefined, opportunity:link?.name ?? turn?.name, name: [link ? art.name+"·"+link.name : art.name, turn?.name, form?.name, rare && rareRelics[rare].name].filter(Boolean).join(" · "),
+      hint: lead+(link ? link.hint+"。" : "") + (turn?.hint ?? (follow || lead ? "" : isChainArt(id) ? chainHint(context, id) : form?.hint ?? combatArtHint(id,context.previous))) + (rare ? " " + rareRelics[rare].hint : ""),
       error:combatArtError(context,id) };
   });
 }
@@ -238,6 +246,7 @@ export function validRhythms(s:State,version:number){
    ![0,1,2,3].includes(trial.anchors!) || (!trial.turn && trial.anchors!==0) || (trial.turn===1 && trial.anchors===3)))return false;
  for(const b of [s.outerSea?.duel,s.conclave?.duel,pool,s.nascentSoul?.thunder?.battle]){
    if(!b)continue;
+   if (Object.hasOwn(b,"flanks") && (version < 155 || (b.flanks !== true && (version < 156 || b.flanks !== "watch")) || !b.flow)) return false;
    if(Object.hasOwn(b,"flow") && (version<153 || !Object.hasOwn(b,"cadence") ||
      (b.flow!=="open" && !(b.flow==="primed" && ["guard","strike","discern"].includes(b.cadence!)))))return false;
    if(!Object.hasOwn(b,"cadence"))continue;

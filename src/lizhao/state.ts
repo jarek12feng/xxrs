@@ -38,6 +38,7 @@ export interface Lizhao {
     turn: number;
     effect: string;
     toxin: number;
+    soloChannel?: true;
     sluice?: true;
     tactic?: import("./pool-tactic").PoolTactic;
   };
@@ -137,6 +138,8 @@ export function validLizhao(s: State) {
   const d = l.duel;
   if (d === null) return true;
   if (!d) return false;
+  if(Object.hasOwn(d,"soloChannel") && (s.version<154 || d.soloChannel!==true || !d.flow ||
+    l.route!=="independent" || d.kind==="han"))return false;
   return (
     s.status === "alive" &&
     !s.pending &&

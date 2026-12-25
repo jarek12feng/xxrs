@@ -33,6 +33,7 @@ it("定神珠出战、收回和重新出战时同步刷新元婴护体及古鉴�
 
 it("收回默认选中的定神珠后仍可原位出战，详情不跳到镇潮印", async () => {
   const game = shallowRef(migrateSave(late));
+  game.value.victoryArts = [{ main: "blade", tool: "spiritPearl", origin: "vault" }];
   const root = document.createElement("div");
   const app = createApp({
     render: () => h(TreasurePanel, {
@@ -46,11 +47,14 @@ it("收回默认选中的定神珠后仍可原位出战，详情不跳到镇潮�
   try {
     const selected = () => root.querySelector(".collection-grid [aria-pressed=true]")!.textContent!;
     expect(selected()).toContain("定神珠");
+    expect(root.textContent).toContain("珠光点穴」 · 可首合引动");
+    expect(root.textContent).toContain("背潮寻穴");
     const take = [...root.querySelectorAll("button")].find(b => b.textContent?.includes("收回此宝"));
     take!.click();
     await nextTick();
     expect(selected()).toContain("定神珠");
     expect(selected()).not.toContain("出战");
+    expect(root.textContent).toContain("珠光点穴」 · 待换回此搭配");
   } finally {
     app.unmount();
   }

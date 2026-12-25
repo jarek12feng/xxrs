@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import {replyTell} from "../combat";
+import {roadStatus} from "./old-roads";
+import {accordRecipe,replyTell} from "../combat";
 import { computed, inject, ref, watch, onMounted, shallowRef } from "vue";
 import { techniqueCombatProfile } from "../techniques";
 import { forkedStorm, liveStorm, waveCut } from "./forked-storm";
@@ -363,10 +364,11 @@ async function send(step: RiftAction["step"]) {
           </template>
           <template v-else-if="byway && forks.length">
             <strong>{{forks[0].approach}} · 第二重 {{ahead?.name}}</strong>
-            <p class="warn">落败或撤离将失去本趟所得。修为受瓶颈限制。炼化奇遇回气会用掉岔路所得。</p>
+            <p class="warn">旧路须达成所示条件才有额外收获。落败或撤离失去本趟所得，炼化回气会用去岔路收获。修为受瓶颈限制。</p>
             <div class="row">
-              <button v-for="way in forks" :key="way.key" :disabled="blocked || way.blocked" @click="send(way.key)">
+              <button v-for="way in forks" :key="way.key" :class="{recalled:!!way.history}" :disabled="blocked || way.blocked" @click="send(way.key)">
                 {{way.name}} · {{way.turns}}合
+                <small v-if="way.history">{{way.history}}</small>
                 <small>{{way.risk}} · {{way.blocked ? '气势不足' : way.prize}}</small>
               </button>
               <button :disabled="blocked" @click="byway=false">回到岔口</button>
@@ -376,6 +378,7 @@ async function send(step: RiftAction["step"]) {
             <div class="rift-loot">
               <strong>第{{ ["一","二","三"][r.layer] }}重已破</strong>
               <span>{{loot.reward}}</span>
+              <span v-if="r.battle.inscription" class="omen">收功可练成「{{accordRecipe(game.journey.main,r.battle.inscription)?.name}}」</span>
             </div>
             <p v-if="r.crucible" class="omen">收功铭刻「{{seals[field.realm].name}}」 · {{sealEffect(field.realm,r.crucible?.twin?.form ?? ((field.realm===3 && (field.active?.rules ?? 0) >= 7) ? game.journey.main : game.thunderSeal))}}</p>
             <div v-if="r.layer<2" class="decision">
@@ -425,6 +428,7 @@ async function send(step: RiftAction["step"]) {
               <span v-else-if="r.plan || r.danger" class="omen">{{r.plan?standoff(r):r.danger}}</span>
               <span v-else-if="game.resonance && taught">{{game.resonance.person}}·{{taught.name}} · {{taught.hint}}（每重一次，基础值）</span>
               <span v-else-if="skill">{{skill.name}} · {{ferryHint}}</span>
+              <span v-if="r.layer===1 && r.crossing" class="omen">{{roadStatus(r.crossing,r.battle.turn)}}</span>
               <span v-if="r.storedThunder==='bolt'" class="omen">{{ r.layer ? "蓄雷 · 基础破招追击 "+20*(r.battle.combatScale??1)+"，术法破招可结雷衣" : "已蓄雷，深入可用" }}</span>
               <span v-if="r.storedThunder==='ward'" class="omen">雷衣可护一次失手，不能代付逆引代价</span>
               <span v-if="r.sap" class="omen">余息护体 {{r.sap}}</span>
@@ -658,6 +662,7 @@ button.exit {
   background: #322d25;
 }
 button.gold,
+button.recalled,
 button.linked,
 button:enabled:is(:hover, :focus-visible) {
   background: #f0d59a;

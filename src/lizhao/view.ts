@@ -1,3 +1,4 @@
+import {channelTrade} from "./combat";
 import { canUsePoolTactic, poolTactics } from "./pool-tactic";
 import { vowRecoilText } from "../proof-chronicle/content";
 import { hasFact, vowRecoil, vowRecoilQuote } from "../proof-chronicle/rules";
@@ -35,11 +36,11 @@ export function lizhaoOptions(s: State) {
   if (l.location === "away") add("path", "循海路赴离照", { kind: "visit" });
   if (l.location === "harbor") {
     if (l.route === "none") {
-      add("friends", `与药船修士合作探路 · 行装较省、伤害 +${3 * combatUnit(s.realm)}`, {
+      add("friends", `与药船修士合作探路 · 行装省 ${formatStones(realmPrice(6,2))}，气势 +${16*combatUnit(s.realm)}、伤害 +${3 * combatUnit(s.realm)}`, {
         kind: "route",
         route: "cooperate",
       });
-      add("friends", "独立勘探 · 自筹行装，保留自己的成果", {
+      add("friends", `独立勘探 · 自筹行装，两阵首合辨影，次合可用基础反击穿槽，${channelTrade(combatUnit(s.realm)).text}`, {
         kind: "route",
         route: "independent",
       });

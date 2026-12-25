@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { dispatch, migrateSave, validState } from '../src/core';
-import { combatArts, combatArtError, knownCombatArts, type ArtContext } from '../src/combat';
+import { combatArts, combatArtError, flank, knownCombatArts, type ArtContext } from '../src/combat';
 import { applyCombatArt, combatArtHint } from '../src/combat/arts';
 import { seaArts, seaExchange } from '../src/outer-sea/rules';
 
@@ -64,8 +64,9 @@ it('can finish the inner sea with active seal and basic moves, with valid state 
   let s = seaState(); const month = s.month;
   for(let turn=0;turn<16 && s.outerSea.duel;turn++) {
     const d=s.outerSea.duel;
-    const move = (['guard','strike','discern'] as const)[d.turn%3]!;
-    const art = move==='guard' && d.effect!=='guard' ? 'sealAnchor' as const : undefined;
+    const gap = flank(d,"sea")?.gap;
+    const move = gap ?? (['guard','strike','discern'] as const)[d.turn%3]!;
+    const art = !gap && move==='guard' && d.effect!=='guard' ? 'sealAnchor' as const : undefined;
     s=dispatch(s,{type:'outerSea',action:{kind:'move',move,art},id:`sea-${turn}`});
     expect(validState(s)).toBe(true);
     s=JSON.parse(JSON.stringify(s));
@@ -91,6 +92,6 @@ it("镇潮印压住逆鳞后，辨影仍能破招，抢攻多削势也多受反�
   expect(rush.note).toContain("压住逆鳞");
   expect(rush.damage).toBeGreaterThan(safe.damage);
   expect(rush.incoming).toBeGreaterThan(safe.incoming);
-  delete s.outerSea.duel!.flow;
+  delete s.outerSea.duel!.flanks; delete s.outerSea.duel!.flow;
   expect(seaExchange(migrateSave({...s,version:152}),"strike")!.correct).toBe(false);
 });

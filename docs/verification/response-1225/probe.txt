@@ -1,0 +1,3 @@
+blade {"starts":5,"windows":273,"lures":57,"old":110,"current":136,"lureOld":20,"lureCurrent":46}
+spring {"starts":9,"windows":743,"lures":164,"old":115,"current":190,"lureOld":22,"lureCurrent":97}
+breath {"starts":13,"windows":1090,"lures":256,"old":253,"current":357,"lureOld":67,"lureCurrent":180}

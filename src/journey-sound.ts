@@ -1,5 +1,5 @@
 import { packetMove } from "./field-signs/wet-medicine";
-import { stoneGuardResponse } from "./outer-sea/stone-guard";
+import { stoneGuardResponse, takesSeaOpening } from "./outer-sea/stone-guard";
 import { seaExpectedMove } from "./outer-sea/rules";
 import { landedThunder } from "./presentation/thunder-contact";
 import { isDuty } from "./qi-cultivation/duties";
@@ -170,6 +170,7 @@ export function journeySound(
       if (!a.guildChart && b.guildChart) return "discovery";
       if (b.cleared > a.cleared) return "victory";
       if (a.duel?.depth===2 && b.duel && intent.action.kind==="move" && intent.action.move==="discern" &&
+        !takesSeaOpening(a.duel, intent.action.move, intent.action.art) &&
         stoneGuardResponse(a.duel,seaExpectedMove(a.duel))?.blocked==="discern") return "false-pivot";
       if ((b.seal && !a.seal) || (b.manual && !a.manual)) return "inheritance";
       if ((b.attuned && !a.attuned) || b.method !== a.method) return "upgrade";

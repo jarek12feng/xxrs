@@ -27,6 +27,13 @@ for (const [form,route,initial,sound] of paths) it(form+" 在会谷用本门功�
       const first=press(s,1), second=press(first,2);
       expect(second.outerSea.duel).toBeTruthy();
       expect(actionSound(first,second,{type:"outerSea",action:{kind:"move",move:"discern"}})).toBe("false-pivot");
+      const bait = structuredClone(first);
+      Object.assign(bait.outerSea.duel!, {
+        flanks: true, flow: "open", cadence: "discern.guard.sealAnchor.discern", turn: 4,
+      });
+      const sidestep = press(bait, 3);
+      expect(sidestep).not.toBe(bait);
+      expect(actionSound(bait,sidestep,{type:"outerSea",action:{kind:"move",move:"discern"}})).not.toBe("false-pivot");
       const safe=dispatch(second,{type:"outerSea",action:{kind:"withdraw"},id:"escape"});
       expect(safe.outerSea).toMatchObject({location:"ferry",cleared:1,prepared:true,duel:null});
       expect(safe.injury).toBe(s.injury);

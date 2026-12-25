@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {replyTell} from "../combat";
+import {fieldTell} from "../field-signs/battle-read";
 import { readWarning } from "../combat";
 import HerbLot from "../economy/HerbLot.vue";
 import { herbBundle } from "../economy/prices";
@@ -508,7 +508,7 @@ watch([active, () => props.game.herbs], () => { bundles.value = 1; });
         :enemy="combat.enemy"
         :enemy-max="combat.enemyMax"
         :enemy-name="combat.enemyName"
-        :tell="replyTell(c.duel,c.duel?.kind==='contest'?'duel':'vault') + (chengBattle ? '' : signal?.cue ?? '') + conclaveArtTell(game)"
+        :tell="fieldTell(game,c.duel,c.duel?.kind==='contest'?'duel':'vault') + (chengBattle ? '' : signal?.cue ?? '') + conclaveArtTell(game)"
         :last-exchange="exchangeReport?.rest"
         :options="combatOptions"
         :busy="busy"

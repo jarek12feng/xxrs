@@ -1,3 +1,4 @@
+import { learnVictoryArt } from "../equipment/victory-arts";
 import {openingFlow,prediction} from "../combat";
 import { anticipated, readBack } from "../combat";
 import { travelSeals } from "./road-omens";
@@ -323,7 +324,7 @@ export function conclaveExchange(s: State, move: Move, useHerbs = true, art?: Co
   const base = d.kind === "contest" ? snowExchange(c.snowCase?.art,d,move,quote) : quote;
   // When the opponent is waiting for this move there is no second
   // opening for a study follow-up. The stance itself still resolves.
-  if (prediction(d)===(art??move)) return {...base,study:undefined};
+  if (prediction(d,d.kind==="contest"?"duel":"vault")===(art??move)) return {...base,study:undefined};
   return applyStudy(s,move,!!art,readBack(d,move,art,base));
 }
 export function conclaveGoal(s: State) {
@@ -536,6 +537,7 @@ export function runConclave(
       `${p.study ? p.study.result + "。" : ""}${contact}削去气势 ${p.damage}，承受 ${p.incoming}${p.herbs ? `，耗灵草 ${p.herbs}` : ""}${p.healing ? `，回气 ${p.healing}` : ""}${swordForm ? ` · 潮纹剑${swordForm}` : ""}。${p.study?.baseNote ?? p.note}`,
     );
     if (turn.outcome === "win") {
+      learnVictoryArt(s,d,d.kind);
       if(d.effort && !d.tournament)c.victories.push({...structuredClone(d.effort),kind:d.kind,index:d.index,turns:d.turn});
       c.duel = null;
       if(d.tournament) {

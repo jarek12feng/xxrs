@@ -101,7 +101,14 @@ it.each([
           expect(control.month).toBe(before.month);
           const ordinary = dispatch(control, cmd);
           if (main === "spring") {
-            expect(ordinary.nascentSoul.thunder.battle?.hp).toBe(1900);
+            // In the same wave the legacy guard heals through the old floor.
+            // A new formation catches the habitual guard, but not the awakened seal.
+            const prior = structuredClone(control);
+            prior.nascentSoul.thunder.battle!.flanks = true;
+            expect(dispatch(prior, cmd).nascentSoul.thunder.battle?.hp).toBe(1900);
+            expect(ordinary.nascentSoul.thunder.battle?.hp).toBe(1800);
+            expect(thunderRound(control, intent.action.move)!.exchange.plan).toContain("反震");
+            expect(thunderRound(before, intent.action.move)!.exchange.plan).toContain("挡雷回满");
             expect(continueThunder(ordinary, "discernGuard")).toEqual([2, "dead"]);
             expect(continueThunder(s, "discernGuard")).toEqual([2, "dead"]);
           } else if (main === "blade") {
