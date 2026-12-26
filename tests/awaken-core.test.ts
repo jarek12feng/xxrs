@@ -65,7 +65,7 @@ it("裴铸现场能试拨、撤手、再按实齿；仅最终交付发命令",as
   await click("裴铸");await click("催动阵枢");await click("发亮的铜齿");
   expect(document.body.textContent).toContain("空响");
   await click("带磨痕的铜齿");await click("暂不交付");
-  expect(document.body.textContent).toContain("保留至筑基后交付");
+  expect(document.body.textContent).toContain("交付阵枢 · 护身诀通达");
   await click("催动阵枢");await click("带磨痕的铜齿");
   expect(submit).not.toHaveBeenCalled();
   await click("同拆 · 护身诀通达");

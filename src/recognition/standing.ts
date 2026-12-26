@@ -53,7 +53,7 @@ export function standing(s: State) {
     title,
     office,
     side && service.seat && !elder ? service.title : "",
-    s.nascentSoul.office === "accepted" ? "古渡护路" : "",
+    s.nascentSoul.office === "accepted" ? "古渡镇界使" : "",
   ]
     .filter(Boolean)
     .join(" · ");

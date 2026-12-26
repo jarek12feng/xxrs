@@ -1,6 +1,7 @@
 import type { State } from '../world';
 import type { Move } from '../combat';
 import { conclavePhase } from './phases';
+import { currentConclaveFoe } from './tournament';
 import { conclaveTactics } from './tactics';
 
 /** Only saved battle facts; shared by field signals and the final exchange record. */
@@ -24,12 +25,12 @@ export function conclaveContact(s: State, move: Move, incoming: number) {
   if (d.index === 0 && !phase.late && d.effect === "guard")
     return move==="guard" ? "潮头从身后反卷，两臂护错了方向。" : "";
   if (d.index === 0 && move === 'strike') {
-    if (!phase.late && d.effect !== 'discern') return '印光还贴在顾沧遥两臂之间。你的劲力撞上去，沿着印边散成了两股。';
-    if (phase.late && d.effect !== 'guard') return '你的劲力已进到顾沧遥身前，他的掌根也同时压到了你肩头。';
+    if (!phase.late && d.effect !== 'discern') return `印光还贴在${currentConclaveFoe(s).name}两臂之间。你的劲力撞上去，沿着印边散成了两股。`;
+    if (phase.late && d.effect !== 'guard') return `你的劲力已进到${currentConclaveFoe(s).name}身前，他的掌根也同时压到了你肩头。`;
   }
   if (d.index === 1) {
     if (phase.mode === 'release' && !phase.responses.includes(move)) return '你还盯着石砖上的霜线，正对肩头的那道剑光已经落下。';
-    if (phase.mode === 'feint' && move === 'strike') return '你扫散了面前的霜影。纪闻霜的脚仍立在原处，真正的剑尖从霜后穿了过来。';
+    if (phase.mode === 'feint' && move === 'strike') return `你扫散了面前的霜影。${currentConclaveFoe(s).name}的脚仍立在原处，真正的剑尖从霜后穿了过来。`;
   }
   if (d.index === 3 && phase.mode === 'surge' && move !== 'guard' && d.effect !== 'discern')
     return '你迎着盘面出手，掌风却沿露珠滚进的那道槽横了过来。';

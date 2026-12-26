@@ -5,7 +5,7 @@ import { boatmanReply, foreignLedgers, hasFreightPapers, type LedgerSite } from 
 import { pactCompensation, flowMistakeDamage, yeHoldsExitLine } from "./values";
 import type { State } from "../world";
 import type { SecretPact } from "./state";
-import { pactActivity } from "./state";
+import { pactActivity, pactTrialComplete } from "./state";
 import { pactSparAtInn, pactSparCue, pactSparResponse, pactSparUnlocked } from "./sparring";
 export type PactRevisionAction =
   | typeof flowMoves[number]
@@ -360,14 +360,18 @@ export function applyRevision(s: State, a: PactRevisionAction) {
   }
   if (a === "identityAccept" || a === "identityDecline") {
     p.story.identity = a === "identityAccept" ? "accept" : "decline";
-    p.last =
-      (s.journey.branch !== "none"
-        ? "温蘅不再把你排进新弟子的轮值，邀请你日后带队护药。"
-        : "温蘅以听松宗名义邀你合作护药，明确散修仍无宗籍。") +
-      (a === "identityAccept"
-        ? "你答应在方便时接应药队，不许下随叫随到的承诺。"
-        : "你说明仍要远行，婉拒固定职责；求教与合作的门仍开着。") +
-      "师长提醒：中期取材之后，还须在照玄的持续逆流中检验灵元，才能稳步迈向后期。";
+    const accept = a === "identityAccept";
+    if (s.journey.branch === "none") {
+      p.last = accept
+        ? "你应下同路时护送药队。温蘅把你的名字写在散修一栏，宗籍册仍合着。"
+        : "你婉拒了邀约。温蘅收起散修名册。「无妨，路过山门，记得来喝茶。」";
+    } else {
+      p.last = accept
+        ? "你答应得空时带队护药。温蘅在你名下添了一行小字。「先问归期，再派人送信。」"
+        : "你婉拒了固定职责。温蘅把护药册合上。「你安心修行，山下的事我另找人。」";
+    }
+    if (s.realm === 1 && !pactTrialComplete(p) && q.cultivation < 400)
+      p.last += "温蘅叮嘱道：「到了中期，取材凝练灵元，还得过照玄那道逆流。」";
     return;
   }
   if (a === "observeScale") {

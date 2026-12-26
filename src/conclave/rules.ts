@@ -500,7 +500,7 @@ export function runConclave(
   if(a.kind === "tournament") {
     const cal=conclaveCalendar(input);
     if(!cal.active)c.tournament={edition:cal.current!.edition,wins:0,result:'active',championEdition:null};
-    const foe=tournamentFoe(c.tournament.edition,c.tournament.wins);
+    const foe=tournamentFoe(s,c.tournament.edition,c.tournament.wins);
     c.duel={kind:'contest',tournament:true,index:foe.index,...(s.version>=152?{cadence:'', ...openingFlow(s.version)}:{}),...startRealmBattle(s, foundationPower(s).hp,foe.hp,2),effect:'',effort:freshEffort()};
     record(`第${c.tournament.edition}届大比第${c.tournament.wins+1}轮，${foe.name}登台。败退或主动撤离即结束本届参赛；已有入境胜绩与资格进度不受影响。`);
   }
@@ -551,7 +551,7 @@ export function runConclave(
           s.herbs+=reward.herbs;
           s.growth.medicines.spirit+=reward.spirit;
           record(`三轮全胜，你夺得第${c.tournament.edition}届诸宗大比第一名！${reward.name}：灵石 ${reward.stones}、灵草 ${reward.herbs}、养神丹 ${reward.spirit} 瓶已入袋。各宗将你的名字留在魁首册，此后永久不再参赛。入境资格与凝婴机缘仍可继续。`);
-        }else record(`${rivals[d.index]!.name}收势认负。第${c.tournament.edition}届已胜${c.tournament.wins}/3轮；${c.wins>=2?'归潮入境资格已记下。':'入境考核计入一胜。'}须在本届散会前继续登台，逾期不补冠。`);
+        }else record(`${currentConclaveFoe(input).name}收势认负。第${c.tournament.edition}届已胜${c.tournament.wins}/3轮；${c.wins>=2?'归潮入境资格已记下。':'入境考核计入一胜。'}须在本届散会前继续登台，逾期不补冠。`);
       } else if (d.kind === "contest") {
         c.wins++;
         s.stones += realmPrice(c.wins === 3 ? 32 : 18, 2);

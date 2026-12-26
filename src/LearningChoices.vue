@@ -12,6 +12,7 @@ import WoodenArrow from "./presentation/WoodenArrow.vue";
 import { relics, type State, type Intent } from "./core";
 import { rescueEcho } from "./adventure";
 import { hasCultivationKit } from './initiation/rules';
+import { teacherAt } from './initiation/teacher';
 import { duplicateRelicStones, learningBlocked } from "./learning";
 const props = withDefaults(
   defineProps<{ game: State; busy: boolean; standalone?: boolean; relicOnly?: boolean }>(),
@@ -19,6 +20,7 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const selected = ref("");
+const guide = computed(() => teacherAt(props.game, 'jian'));
 
 const bookAvailable = computed(
   () =>
@@ -46,8 +48,8 @@ const hotspots = computed(() => [
   ...(bookAvailable.value
     ? [
         { id: "book", label: "入道功法木匣", x: 27, y: 70 },
-        { id: "guide", kind: "person" as const, label: "季衡", x: 15, y: 61,
-          actor: "/art/initiation/jiheng-standing.webp", foot: { x: 15, y: 76 } },
+        { id: "guide", kind: "person" as const, label: guide.value.speaker, x: 15, y: 61,
+          actor: guide.value.actor, foot: { x: 15, y: 76 } },
       ]
     : []),
   ...(relicAvailable.value
@@ -66,12 +68,13 @@ function inspect(id: string) {
     class="learning-choices learning-scene"
     aria-label="挑选谢礼"
     stage-key="learning-gifts"
+    :compact-inspector="selected === 'book'"
     :focus-scene="bookAvailable && selected === 'book'"
     :image="bookAvailable ? '/art/initiation/tingsong-admission-court.webp' : delivery ? '/scenes/mist-path.jpg' : '/scenes/shrine-relit.jpg'"
     :title="bookAvailable ? '听松药坪 · 入门抄本' : delivery ? '青嶂关 · 药车抵达' : '山祠归途 · 药队谢礼'"
     :goal="
       bookAvailable
-        ? '季衡揭开木匣，三册抄本一字排开。挑一册，去坪上试招。'
+        ? guide.speaker + '揭开木匣，三册抄本一字排开。挑一册，去坪上试招。'
         : relicAvailable
           ? '药队把剑和灵瓶放在木匣里，请你挑一件。'
           : '谢礼已收妥，可以继续上路了。'
@@ -295,7 +298,7 @@ function inspect(id: string) {
     width: min(660px, 50%);
     top: clamp(14px, 5vh, 80px);
     padding: 12px 16px;
-    max-height: calc(100% - 32px);
+    max-height: var(--story-inspector-limit, calc(100% - 32px));
   }
 }
 .learning-scene button {

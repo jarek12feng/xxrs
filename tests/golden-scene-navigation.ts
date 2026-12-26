@@ -19,8 +19,34 @@ export async function clickSceneAction(host: HTMLElement, label: string) {
     ].find((button) => button.textContent?.includes(label.split(" · ")[0]!));
   let button = find();
   if (!button) {
+    for (const actor of host.querySelectorAll<HTMLButtonElement>(".world-figures [data-hotspot], .person-point")) {
+      actor.click();
+      await nextTick();
+      button = find();
+      if (button) break;
+    }
+  }
+  if (!button) {
+    // Open the location list before trying individual puzzle props.
+    // Selecting a physical clue first can take us out of the scene entirely.
+    const menu = () => host.querySelector<HTMLButtonElement>('.narrative-heading [aria-label="人物与去处"]');
+    if (menu()) {
+      const destinations = [...host.querySelectorAll<HTMLButtonElement>('nav [data-destination]')].map(node=>node.dataset.destination!);
+      for (const id of destinations) {
+        const list = menu();
+        if (!list) break;
+        if (list.getAttribute('aria-expanded') !== 'true') list.click();
+        await nextTick();
+        host.querySelector<HTMLButtonElement>(`.scene-directory [data-destination="${id}"]`)?.click();
+        await nextTick();
+        button = find();
+        if (button) break;
+      }
+    }
+  }
+  if (!button) {
     const points = [
-      ...host.querySelectorAll<HTMLButtonElement>("[data-hotspot]"),
+      ...host.querySelectorAll<HTMLButtonElement>(".narrative-hotspot:not(.person-point), .scene-task"),
     ];
     for (const point of points) {
       point.click();

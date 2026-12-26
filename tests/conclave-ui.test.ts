@@ -77,7 +77,8 @@ it("来信赴会、两胜入境、温养与深处取法均通过真实按钮提�
     await click("登台争取");
     await fight();
     expect(host.querySelector('[data-hotspot="arena"] .hotspot-mark')).toBeNull();
-    expect(host.querySelector('[data-hotspot="arena"]')?.getAttribute('style')).not.toContain('left: 71%');
+    expect(host.querySelector('nav [data-hotspot="arena"]')).toBeTruthy();
+    expect(host.querySelector('.narrative-world [data-hotspot="arena"]')).toBeNull();
     host.querySelector<HTMLButtonElement>("[data-hotspot=waiting-rival]")!.click();
     await nextTick();
     expect(host.querySelector('.npc-speech')?.textContent).toContain("两道霜痕");

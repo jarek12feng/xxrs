@@ -45,7 +45,8 @@ it('温养台平时是器物，器室败退后可直接点药船修士',async()=
  const app = createApp({render:()=>h(ArtifactScene,{game:game.value,busy:false})});
  app.mount(host);
  try {
-  expect(host.querySelector('[data-hotspot="forge"] .hotspot-mark')).not.toBeNull();
+  expect(host.querySelector('.narrative-overview [data-hotspot="forge"], nav [data-hotspot="forge"]')).toBeTruthy();
+  expect(host.querySelector('.hotspot-mark')).toBeNull();
   const setback = structuredClone(game.value);
   setback.itemGrowth.golden.last = '器室阵势将你逼退';
   game.value = setback;

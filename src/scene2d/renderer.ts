@@ -2,8 +2,7 @@ import Phaser from "phaser";
 import { openingWeather } from "./opening-weather";
 import { breathDuration, drawFirstBreath } from "./first-breath";
 import { approachFerry, type FerryPhase } from "./ferry-entrance";
-import { ferryArrivalFoot, pouchLiftFrame } from "../initiation/arrival-presentation";
-import { youthDailyAtlas } from "../presentation/practice-motion";
+import { ferryArrivalFoot, ferryCarryArt, pouchLiftFrame } from "../initiation/arrival-presentation";
 import type { SwordGaze } from "../field-signs/sword-flight";
 import { bellPosition, drawBellResonance } from "./apothecary-bell";
 import { createActorMotion } from "../presentation/actor-action/motion";
@@ -24,6 +23,7 @@ const cordFolds = [
 
 interface StageState { firstBreath?: boolean; prepared: boolean; rescued: boolean; method?: Adventure["method"]; hideSceneProps?: boolean; basketSearched?: boolean }
 export interface StageConfig {
+  pouchOnLanding?: boolean;
   firstBreath?: boolean;
   method?: Adventure["method"];
   image: string;
@@ -242,7 +242,7 @@ export function mountStage(
         this.load.spritesheet("luchi-walk", "/art/scene2d/luchi-walk.png", { frameWidth:384, frameHeight:512 });
       if (config.sceneKey === "ferry" && config.hideSceneProps && config.heroCharacter === "hero-male-youth" && !config.reduced) {
         this.load.image("look-up", characterArt(config.heroCharacter, "awaken"));
-        this.load.spritesheet("pouch-reach", youthDailyAtlas, { frameWidth:512, frameHeight:512 });
+        if (config.pouchOnLanding) this.load.spritesheet("pouch-carry", ferryCarryArt, { frameWidth:512, frameHeight:512 });
       }
       if(config.sceneKey === "apothecary")this.load.image("wenheng", "/art/characters/wenheng.webp");
       if(config.sceneKey === "apothecary" || config.sceneKey === "shrine") this.load.spritesheet("opening-people", "/art/scene2d/opening-people-v1.png", {frameWidth:627,frameHeight:1254});
@@ -449,32 +449,39 @@ export function mountStage(
     },
     walkTo,
     liftPouch(show) {
-      if (!actor || !current?.textures.exists("pouch-reach") || environment?.reduced() || document.hidden) return;
-      const foot = ferryArrivalFoot();
-      // A fast click from across the bank must not pull the bundle towards a distant actor.
-      if (Math.abs(position.x / width * 100 - foot.x) > 1 || Math.abs(position.y / height * 100 - foot.y) > 1) return;
+      const end = ferryArrivalFoot(false);
+      const settleParcel = () => motion.approach({
+        path: [{ x: end.x * width / 100, y: end.y * height / 100 }],
+        faceX: width, instant: true,
+      });
+      const foot = ferryArrivalFoot(true);
+      if (!actor || !current?.textures.exists("pouch-carry") || environment?.reduced() || document.hidden ||
+          Math.abs(position.x / width * 100 - foot.x) > 1 || Math.abs(position.y / height * 100 - foot.y) > 1) {
+        settleParcel();
+        return;
+      }
       const hero = actor;
-      const size = hero.displayHeight;
-      // The third daily pose reaches to the ground. Exclude the gathering basket
-      // on the right of its cell and pivot at the planted foot.
-      const kneel = current.add.image(position.x, position.y, "pouch-reach", 2)
-        .setOrigin(.425, .969).setCrop(0, 0, 352, 512)
-        .setScale(size / 461).setDepth(hero.depth);
+      hero.stop().setFlipX(false);
       let elapsed = 0;
+      let previousPose = -1;
       lift = delta => {
         elapsed += delta;
         const frame = pouchLiftFrame(elapsed);
         if (frame.done) {
           lift = undefined;
-          kneel.destroy();
-          hero.setAlpha(1);
+          settleParcel();
           show();
           return;
         }
-        hero.setAlpha(1 - frame.reach);
-        kneel.setAlpha(frame.reach).setAngle(-9 * frame.lift)
-          .setPosition(position.x + size * (.055 * frame.carry - .015), position.y);
-        show(frame);
+        position.x = frame.x * width / 100;
+        position.y = frame.y * height / 100;
+        if (previousPose !== frame.pose) {
+          previousPose = frame.pose;
+          hero.setTexture("pouch-carry", frame.pose);
+          show(frame);
+        }
+        placeActor();
+        hero.setOrigin(frame.footX / 512, frame.footY / 512).setScale(hero.scaleX * .92);
       };
       lift(0);
     },

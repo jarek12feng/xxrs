@@ -112,13 +112,14 @@ function take(take: "core" | "insight") {
               else silence();
             "
           >
-            {{ join ? "已选 · " : "" }}{{ q.omen.act }} ·
-            {{ q.omen.benefit }}　{{
+            <strong>{{ join ? "已选 · " : "" }}{{ q.omen.act }}</strong>
+            <span>{{ q.omen.benefit }}</span>
+            <span class="cost">{{
               q.omen.error ||
               (q.gain("core") <= q.omen.cost
                 ? "本程丹元不足"
                 : "此行少得丹元 " + q.omen.cost)
-            }}
+            }}</span>
           </button>
           <button
             :aria-pressed="!join"
@@ -277,9 +278,14 @@ header b {
 }
 .encounter {
   position: absolute;
-  inset: 39% auto auto 50%;
+  inset: 41% auto auto 50%;
   transform: translate(-50%, -50%);
-  width: 68%;
+  width: 70%;
+  max-height: 40%;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .5em .9em;
   background: #081f22ed;
   border-block: 1px solid #c7ae76;
   padding: 1.2% 2%;
@@ -289,8 +295,27 @@ header b {
   color: #fad78c;
   font-size: 1.15em;
 }
+.encounter > :is(b, p) { grid-column: 1 / -1; margin: 0; }
+.tide-study .encounter .accept {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .2em .9em;
+  text-align: left;
+}
+.encounter .accept > * { color: inherit; text-wrap: balance; }
+.encounter .cost {
+  grid-area: 1 / 2 / 3;
+  border-inline-start: 1px solid currentColor;
+  padding-inline-start: .9em;
+}
+@media (max-width: 800px) {
+  .tide-study .encounter .accept { grid-template-columns: 1fr; }
+  .encounter .cost { grid-area: auto; border: 0; padding: 0; }
+}
 .encounter button {
-  margin: 0 0.3em;
+  margin: 0;
+  line-height: 1.65;
   padding: 0.45em 0.7em;
 }
 @media (max-width: 1024px), (max-height: 600px) {
@@ -326,7 +351,7 @@ footer {
 }
 p {
   margin: 0.65em 0;
-  line-height: 1.5;
+  line-height: 1.75;
 }
 .outlook {
   display: flex;
@@ -347,6 +372,7 @@ p {
   align-items: center;
   gap: 1em;
   grid-template-columns: 1fr 2fr 1.25fr;
+  line-height: 1.55;
 }
 small {
   display: block;

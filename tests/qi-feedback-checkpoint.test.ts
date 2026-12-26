@@ -21,11 +21,19 @@ it('交付四种分支的实际资源、持久回应和重复拒绝保持一致'
   if(action==='reward:scales-money'){expect(n.stones-s.stones).toBe(24);expect(personReply(n,who)).toContain('够裁两双护袖');}
   if(action==='reward:scales-medicine'){expect(n.herbs-s.herbs).toBe(4);expect(n.growth.medicines.healing-s.growth.medicines.healing).toBe(2);expect(personReply(n,who)).toContain('双结就是药');}
   if(action==='reward:core-money'){expect(n.stones-s.stones).toBe(32);expect(personReply(n,who)).toContain('还有一圈好纹');}
-  if(action==='reward:core-training'){expect(n.growth.training.guard).toBe(2);expect(n.journey.known).toContain('guard');expect(personReply(n,who)).toContain('卸力');}
+  if(action==='reward:core-training'){
+   expect(n.growth.training.guard).toBe(2);expect(n.journey.known).toContain('guard');expect(personReply(n,who)).toContain('卸力');
+   expect(n.qiJourney.last).not.toContain('装配为辅修后');
+   n.journey.support='guard';
+   expect(taskCompletion(s,n)?.next).toContain('已作辅修');
+   n.journey.support=null;
+   expect(taskCompletion(s,n)?.next).toContain('装配为辅修');
+  }
  }
 });
 
 import {peopleSceneReply} from '../src/qi-journey/people';
+import {taskCompletion} from '../src/presentation/task-completion';
 it('现场对白跟随各自交付而变化，存档重载不回退泛泛招呼，两人交清都保留',()=>{
  for(const [stage,who,action,text] of [
   ['scales','scout','reward:scales-money','够裁两双护袖'],

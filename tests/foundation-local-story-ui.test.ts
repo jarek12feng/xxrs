@@ -4,11 +4,12 @@ import { expect, it } from 'vitest';
 import FoundationPanel from '../src/foundation-journey/FoundationPanel.vue';
 import { dispatch, migrateSave, validState, type Intent } from '../src/core';
 import { actionReceipt } from '../src/action-feedback';
+import { formationPreparation } from '../src/golden-core/preparation';
 import beforeExit from '../docs/agency-review-20261118/application-start.json';
 import { localStoryCheckpoint } from '../docs/narrative-implementation/foundation/local-story-checkpoint';
 
 it.each([
-  ['home','sect-handover','师门交接','婉拒固定职责','婉拒'],
+  ['home','sect-handover','听松邀约','婉拒固定职责','婉拒'],
   ['ferry','well-marks','沉井旧刻','核对沉井旧刻度','旧测法'],
   ['snow','foreign-ledger','修阵副簿','核对修阵副簿','照霜'],
   ['ending','home-letter','归山家书','收好家乡旧信','旧信'],
@@ -32,6 +33,68 @@ it.each([
     expect(commands).toHaveLength(1);expect(panel.textContent).toContain(result);
     expect([...panel.querySelectorAll('button')].some(b=>b.textContent?.includes(action))).toBe(false);
     expect(host.querySelector(`[data-hotspot="${id}"]`)).toBeTruthy();
+  } finally {app.unmount();}
+});
+
+it('凝丹提示跟随内比资格、主药和实际伤势，领过的一次性奖药不能再取', () => {
+  const s = localStoryCheckpoint('ending');
+  expect(formationPreparation(s)).toContain('凝露药圃');
+  expect(formationPreparation(s)).not.toContain('内比');
+  s.journey.branch = 'jian';
+  s.sectContest.stage = 'invited';
+  expect(formationPreparation(s)).toContain('内比两胜');
+  s.sectContest.stage = 'finished';
+  s.sectContest.best = 2;
+  expect(formationPreparation(s)).toContain('领取凝露芝心');
+  s.sectContest.claimed = 2;
+  expect(formationPreparation(s)).not.toContain('内比');
+  s.goldenCore.medicine = 1;
+  expect(formationPreparation(s)).toContain('委托丹师');
+  s.goldenCore.medicine = 0;
+  s.goldenCore.pills = 1;
+  s.goldenCore.site = 'rented';
+  s.injury = 1;
+  expect(formationPreparation(s)).toContain('静养');
+  expect(formationPreparation(s)).not.toContain('可叩关');
+});
+
+it('交接只回应该次邀约，照玄旧事不会盖过已圆满的现况', async () => {
+  const s = localStoryCheckpoint('ending');
+  const intent = {type:'secretPact', action:'identityAccept'} as const;
+  const next = dispatch(s, {...intent, id:'handover-after-return'});
+  expect(next.secretPact.last).toContain('散修');
+  expect(next.secretPact.last).not.toContain('迈向后期');
+  const receipt = actionReceipt(s, next, intent)!;
+  expect(receipt.title).toContain('护药');
+  expect(receipt.next).not.toContain('照玄');
+  expect(next.month).toBe(s.month);
+  expect(validState(next)).toBe(true);
+
+  s.journey.branch = 'jian';
+  s.goldenCore.pills = 1;
+  s.goldenCore.site = 'rented';
+  s.goldenCore.guard = true;
+  s.injury = 0;
+  const host = document.createElement('div');
+  const app = createApp({render:()=>h(FoundationPanel,{game:s,busy:false})});
+  app.mount(host);
+  async function open(id:string) {
+    host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!.click();
+    await nextTick();
+  }
+  try {
+    await open('sect-handover');
+    const options = host.querySelector('.narrative-inspector [aria-label="师门交接"]')!;
+    expect(options.textContent).toContain('带队护药');
+    expect(options.textContent).not.toContain('散修');
+    await open('prepare');
+    const plan = host.querySelector('[aria-label="凝丹筹备"]')!;
+    expect(plan.textContent).toContain('可叩关');
+    expect(plan.textContent).not.toMatch(/争取主药|静养|内比/);
+    await open('encounter');
+    expect(host.querySelector('details[aria-label="筑基篇尾声"]')?.hasAttribute('open')).toBe(false);
+    expect(host.textContent).toContain('到窗边歇脚');
+    expect(host.textContent).not.toContain('今夜不赶路');
   } finally {app.unmount();}
 });
 

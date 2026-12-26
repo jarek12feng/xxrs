@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { pendingImprint } from "../combat/game";
+import { teachingPost } from "../recognition/mentors";
 import {useSceneScore} from "../presentation/scene-score";
 import {yuArchive} from "../timeline/cultivators";
 import FieldPrize from "../scene2d/combat/FieldPrize.vue";
@@ -93,6 +94,7 @@ import FoundationWorld from "./FoundationWorld.vue";
 import FieldWritingTable from "../scene2d/FieldWritingTable.vue";
 import SecretPactPanel from "../secret-pact/SecretPactPanel.vue";
 import { foundationCap, foundationBlock } from "./growth-state";
+import { formationPreparation } from "../golden-core/preparation";
 import CombatField from "../scene2d/combat/CombatField.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import { splitExchangeReport } from "../scene2d/combat/exchange-report";
@@ -167,6 +169,8 @@ const preparation = computed(() =>
 );
 const middlePreparation = computed(() => props.mode === "journey" && canPlanFoundationMiddle(props.game));
 const ending = computed(() => homecoming(props.game));
+const formation = computed(() => props.game.realm === 1 && props.game.foundationJourney.cultivation === 600
+  ? formationPreparation(props.game) : "");
 const q = computed(() => props.game.foundationJourney);
 import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import { expectedMove } from "./tactics";
@@ -469,7 +473,7 @@ const showFlightLesson = computed(() => props.mode === 'journey' && props.game.s
 const firstJourney = computed(() => props.mode === "journey" ? firstFoundationJourney(props.game) : null);
 const canStudyFlight = computed(() => showFlightLesson.value && !studyError(props.game));
 const firstJourneyGoal = computed(() => firstJourney.value && (canStudyFlight.value
-  ? "季衡在崖边系了条红绳，一柄练习剑横在石上。"
+  ? `${teachingPost(props.game, 'jian').speaker}在崖边系了条红绳，一柄练习剑横在石上。`
   : firstJourney.value.clue));
 const oldFriendsLabel = computed(() => props.game.qiJourney.people.core ? "回行前居 · 请裴铸看阵枢" : "回行前居 · 去见山下故人");
 
@@ -928,7 +932,7 @@ function cultivationOutlookAct(intent: Intent) {
           {{ cultivationStage(game) }} · 修行 {{ q.cultivation }}/600 ·
           当前可积累至 {{ foundationCap(game) }}
         </p>
-        <p>{{ foundationBlock(game) }}</p>
+        <p v-if="game.realm === 1">{{ formation || foundationBlock(game) }}</p>
         <details v-if="q.last && mode !== 'board'"><summary>刚才经过</summary><p>{{q.last}}</p></details>
       </template>
       <template #status>
@@ -942,7 +946,7 @@ function cultivationOutlookAct(intent: Intent) {
           <button :disabled="busy" data-first-journey @click="goFromFirstJourney(firstJourney.kind)">{{ firstJourney.label }}</button>
           <button v-if="!showFlightLesson" :disabled="busy" @click="goFromFirstJourney('friends')">{{ game.qiJourney.people.core ? '请裴铸看阵枢' : '去见山下故人' }}</button>
         </div>
-        <span v-else-if="!active && canStudyFlight">崖边红绳在风里作响，季衡已经备好了练习剑。</span>
+        <span v-else-if="!active && canStudyFlight">{{ teachingPost(game, 'jian').speaker }}已在试剑坡备好练习剑。</span>
         <small v-if="mode === 'board' && !q.duel && combatFeedback && combatFeedback.outcome !== 'ongoing'" class="board-settlement" role="status">
           {{ combatFeedback.foe }} · 第 {{ combatFeedback.turn }} 合{{ combatFeedback.outcome === 'win' ? '获胜' : '败退' }} ·
           伤敌 {{ combatFeedback.damage }}，承伤 {{ combatFeedback.incoming }}<template v-if="combatFeedback.healing">，回气 {{ combatFeedback.healing }}</template>
@@ -989,7 +993,7 @@ function cultivationOutlookAct(intent: Intent) {
         <button v-else :disabled="busy || !!pactQuote(game, 'askBoatman').error"
           @click="emit('act', { type:'secretPact', action:'askBoatman' })">问陶泊：“青篷七那趟回船，怎么报了损？”</button>
       </section>
-      <section v-if="storyObject && !q.duel" :aria-label="storyObject.label">
+      <section v-if="storyObject && !q.duel" class="local-story" :aria-label="storyObject.label">
         <p v-if="storyReceipt" role="status">{{ storyReceipt }}</p>
         <p v-else>{{ storyObject.body }}</p>
         <button v-for="option in storyActions" :key="option.action"
@@ -1076,7 +1080,8 @@ function cultivationOutlookAct(intent: Intent) {
           劳作一月 · 灵石 +{{ monthlyWorkIncome(game) }}
         </button>
       </aside>
-      <article
+      <button v-if="active === 'encounter' && quietAvailable && !q.duel" ref="quietEntry" :disabled="busy" @click="quietOpen = true">到窗边歇脚 · 看图聊聊</button>
+      <details
         v-if="
           active === 'encounter' &&
           q.epilogue &&
@@ -1087,7 +1092,7 @@ function cultivationOutlookAct(intent: Intent) {
         class="chapter-ending"
         aria-label="筑基篇尾声"
       >
-        <h2>{{ ending.title }}</h2>
+        <summary>回想{{ ending.title }}</summary>
         <p>{{ ending.circulation }}</p>
         <p>{{ ending.inheritance }}</p>
         <details class="return-recollections">
@@ -1099,10 +1104,7 @@ function cultivationOutlookAct(intent: Intent) {
           <p>{{ ending.council }}</p>
         </details>
         <p>{{ ending.closing }}</p>
-        <p class="ending-scope">
-          可在凝丹筹备中争取主药、炼丹并叩关。
-        </p>
-      </article>
+      </details>
 
       <template v-else-if="zhouAtBoard && !lossRound && active === 'zhou-practice'">
         <p>按眼下功法和行装复练，点到为止。练习随离场结束，不计年月、耗材、伤势与榜单奖赏。</p>
@@ -1210,17 +1212,11 @@ function cultivationOutlookAct(intent: Intent) {
               {{ cultivationStage(game) }} · 修行 {{ q.cultivation }}/600 ·
               当前可积累至 {{ foundationCap(game) }}
             </p>
-            <p>{{ foundationBlock(game) }}</p>
-
-            <aside v-if="q.cultivation === 600" aria-label="凝丹筹备">
-              <h4>凝丹筹备 · 两路争取主药</h4>
-              <p>
-                圆满积累与归流成果已成。内比两胜或凝露药圃可得主药，炼成凝丹丹药、备好灵地后可叩关。
-              </p>
-              <p>
-                护脉辅药可在工坊自炼或购置；伤势 {{ game.injury }}，先静养调息。
-              </p>
+            <aside v-if="formation" aria-label="凝丹筹备">
+              <h4>凝丹筹备</h4>
+              <p>{{ formation }}</p>
             </aside>
+            <p v-else-if="game.realm === 1">{{ foundationBlock(game) }}</p>
           </template>
           <template v-if="active === 'road'">
             <template v-if="atInn">
@@ -1255,7 +1251,6 @@ function cultivationOutlookAct(intent: Intent) {
           <template v-if="active === 'encounter'">
             <SnowGateRecords v-if="q.location === 'snow' && q.sides.snow.step < 3" :step="q.sides.snow.step" :later="snowHandedOver(game)" />
             <SnowFieldNotes v-if="q.location === 'snow' && q.cultivation >= 200 && q.ferry >= 4" :game="game" />
-            <button v-if="quietAvailable" ref="quietEntry" :disabled="busy" @click="quietOpen = true">到窗边歇脚 · 看图聊聊</button>
             <img
               v-if="presentation.portrait && !presentation.speaker"
               class="encounter-portrait"
@@ -1400,6 +1395,19 @@ function cultivationOutlookAct(intent: Intent) {
   </section>
 </template>
 <style scoped>
+@media (prefers-reduced-motion: no-preference) {
+  .foundation-panel :deep(:is(.field-reading, .quiet-observation, .journey-result > p,
+    .journey-result details[open] > p, .bench, .bench .choices, .performance-caption,
+    .scene-recent, .cliff-scene .speech [role="status"], .moon-scene .words p)) {
+    animation: journey-note 240ms ease-out backwards;
+  }
+  @keyframes journey-note { from { opacity: 0; } }
+}
+.foundation-panel :deep(:is(.quiet-observation, .journey-result p,
+  .cliff-scene .speech p, .moon-scene .words p)) {
+  line-height: 1.75;
+  text-wrap: pretty;
+}
 .infirmary-sign { position:relative; display:block; width:clamp(48px,6vw,70px); }
 .infirmary-sign img { display:block; width:100%; }
 .infirmary-sign b { position:absolute; inset:9% 0 auto; text-align:center; color:#f3e1b5; font:600 12px/1.3 serif; }
@@ -1445,12 +1453,9 @@ function cultivationOutlookAct(intent: Intent) {
 .return-recollections { border-block-start: 1px solid #84795688; padding: .55em 0; }
 .return-recollections summary { color: #e8d4a7; cursor: pointer; }
 .inn-people-note { padding-inline-start: 10px; border-inline-start: 2px solid #b8a777; }
-.chapter-ending h2 {
+.chapter-ending > summary {
   color: #ffe5a5;
-}
-.ending-scope {
-  border-top: 1px solid #788676;
-  padding-top: 12px;
+  cursor: pointer;
 }
 .foundation-preparation {
   padding: 12px;
@@ -1573,13 +1578,6 @@ function cultivationOutlookAct(intent: Intent) {
   border-radius: 12px;
   background: #20382e;
 }
-.chapter-ending h2 {
-  color: #ffe5a5;
-}
-.ending-scope {
-  border-top: 1px solid #788676;
-  padding-top: 12px;
-}
 .foundation-preparation {
   padding: 12px;
   border: 1px solid #788676;
@@ -1596,8 +1594,13 @@ function cultivationOutlookAct(intent: Intent) {
   border-radius: 6px;
   padding: 8px 12px;
 }
+.foundation-panel .local-story {
+  display: grid;
+  gap: 12px;
+}
 .foundation-panel button small {
-  color: #385244;
+  color: inherit;
+  line-height: 1.7;
 }
 </style>
 

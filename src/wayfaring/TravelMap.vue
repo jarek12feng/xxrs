@@ -254,7 +254,7 @@ async function closeLesson() {
               :disabled="busy || !!studyError(game)"
               @click="studying = true"
             >
-              去行前居试剑坡 · 跟季衡学御剑
+              去行前居试剑坡 · 学御剑
             </button><small v-if="studyError(game)">{{ studyError(game) }}</small>
           </div>
           <details

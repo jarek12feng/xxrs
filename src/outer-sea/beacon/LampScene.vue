@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSceneBackdrop } from "../../presentation/scene-backdrop";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import { computed, ref } from "vue";
 import type { Intent, State } from "../../world";
@@ -21,6 +22,8 @@ const current = computed(() => flash.value ?? lines.value[page.value] ?? lines.v
 const speaking = computed(() => ["闻苇", "苏婉宁", "顾沧遥", "叶问苓"].includes(current.value[0]));
 const more = computed(() => !!flash.value || page.value < lines.value.length - 1);
 const below = computed(() => !!r.value?.heard && !r.value.hearing && (!r.value.evidence || page.value < 2));
+const backdrop = computed(() => below.value ? "/art/return-lamp/station.webp" : ferryLandscape(props.game));
+useSceneBackdrop(() => backdrop.value);
 const su = computed(
   () =>
     below.value &&
@@ -64,7 +67,7 @@ function begin(where: "gate" | "practice") {
   <section
     class="narrative-stage inspecting lamp-scene"
     :class="{ below, danger }"
-    :style="{ '--place': 'url(' + (below ? '/art/return-lamp/station.webp' : ferryLandscape(game)) + ')' }"
+    :style="{ '--place': 'url(' + backdrop + ')' }"
     aria-label="洄灯驿旧案"
   >
     <header>

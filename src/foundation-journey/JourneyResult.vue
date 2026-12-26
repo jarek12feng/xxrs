@@ -13,7 +13,7 @@ const split = computed(() => {
 </script>
 <template>
   <div class="journey-result">
-    <p role="status">{{ split.brief }}</p>
+    <p :key="'brief-' + text" role="status">{{ split.brief }}</p>
     <details v-if="split.rest" :key="text" :open="expanded">
       <summary>{{ label || "查看完整经过" }}</summary>
       <p>{{ split.rest }}</p>

@@ -25,11 +25,12 @@ it('筑基行前居能交阵枢亲习，读档回访保留回应与通达，不�
  await who('裴铸');
  expect(document.querySelector('[aria-label="山下故人与成长委托"]')?.textContent).not.toContain('许照岚');
  if(!game.value.qiJourney.people.smith)await click('认识裴铸');
- await click('保留至筑基后交付');
+ expect(document.body.textContent).not.toMatch(/保留至筑基后|保留到筑基后/);
+ await click('交付阵枢 · 护身诀通达');
  expect(game.value.growth.training.guard).toBe(2);expect(game.value.qiJourney.people.core).toBe(false);
  expect(document.body.textContent).toContain('卸力');
  expect(document.body.textContent).not.toContain('药谷、宗门、散修，择一路');
  const before=JSON.stringify(game.value);app.unmount();document.body.innerHTML='';game.value=JSON.parse(before);mount();
  await who('裴铸');expect(JSON.stringify(game.value)).toBe(before);expect(document.body.textContent).toContain('卸力');
- const reward=[...document.querySelectorAll('button')].find(b=>b.textContent?.includes('保留至筑基后交付'));expect(!reward||reward.disabled).toBe(true);
+ const reward=[...document.querySelectorAll('button')].find(b=>b.textContent?.includes('交付阵枢 · 护身诀通达'));expect(!reward||reward.disabled).toBe(true);
 });

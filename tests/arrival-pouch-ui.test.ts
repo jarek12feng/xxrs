@@ -10,16 +10,21 @@ const stage = vi.hoisted(() => ({
 }));
 vi.mock("../src/scene2d/renderer", () => ({ mountStage: () => stage }));
 
-it("药包等少年俯身后才离地，放稳才收手", () => {
-  const from = ferryPouchPoint(true), to = ferryPouchPoint(false);
-  expect(pouchLiftFrame(0)).toMatchObject({ ...from, reach: 0 });
-  expect(pouchLiftFrame(220)).toMatchObject({ ...from, reach: 1 });
-  const raised = pouchLiftFrame(510);
-  expect(raised.y).toBeLessThan(Math.min(from.y, to.y));
-  expect(raised.x).toBeGreaterThan(from.x);
-  expect(raised.x).toBeLessThan(to.x);
-  expect(pouchLiftFrame(840)).toMatchObject({ ...to, reach: 1, lift: 0 });
-  expect(pouchLiftFrame(Infinity)).toMatchObject({ ...to, reach: 0, done: true });
+it("双手接住后走出积水，落稳才松手，跳过也停在干处", () => {
+  const from = ferryArrivalFoot(true), to = ferryArrivalFoot(false);
+  expect(ferryPouchPoint(false).x - ferryPouchPoint(true).x).toBeGreaterThan(15);
+  expect(pouchLiftFrame(0)).toMatchObject({ ...from, pose: 0, holding: false });
+  expect(pouchLiftFrame(220)).toMatchObject({ ...from, pose: 1, holding: true });
+  const steps = [580, 780, 980, 1180].map(pouchLiftFrame);
+  expect(steps.map(frame => frame.pose)).toEqual([4, 3, 4, 5]);
+  steps.forEach((step, i) => {
+    expect(step.holding).toBe(true);
+    expect(step.x).toBeGreaterThan(i ? steps[i-1]!.x : from.x);
+    expect(step.x).toBeLessThan(to.x);
+  });
+  expect(pouchLiftFrame(1600)).toMatchObject({ ...to, pose: 1, holding: true });
+  expect(pouchLiftFrame(1800)).toMatchObject({ ...to, pose: 0, holding: false });
+  expect(pouchLiftFrame(Infinity)).toMatchObject({ ...to, done: true });
 });
 
 it("挪药包不触发走路，放稳后才出剑光，重读已搬好的进度不重演", async () => {
@@ -45,10 +50,12 @@ it("挪药包不触发走路，放稳后才出剑光，重读已搬好的进度�
     expect(stage.walkTo).not.toHaveBeenCalled();
     expect(host.querySelector(".passing")).toBeNull();
     expect(host.querySelector(".pouch-label")).toBeNull();
+    expect(host.querySelector(".arrival-pouch img")).toBeNull();
     stage.liftPouch.mock.calls[0]![0]();
     await nextTick();
     expect(host.querySelector(".passing")).toBeTruthy();
     expect(host.querySelector(".arrival-pouch")?.getAttribute("aria-label")).toBe("展开引荐纸");
+    expect(host.querySelector(".arrival-pouch img")).toBeTruthy();
     app.unmount();
     app = mount();
     await nextTick();

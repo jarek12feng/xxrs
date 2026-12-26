@@ -80,6 +80,7 @@ export function createLoopPlayer<Cue extends string>(
     playId: number;
   };
   const voices = new Set<Voice>();
+  let sceneLevel: (() => number) | undefined;
   let selected: Cue = initial,
     enabled = false,
     hidden = false,
@@ -216,8 +217,10 @@ export function createLoopPlayer<Cue extends string>(
     for (const v of voices) {
       // A loading/resuming voice must not bank gain while its play promise is pending.
       if (v.pending) { v.gain = 0; v.audio.volume = 0; continue; }
+      // Sample the shot's envelope on the mixer clock, without publishing each frame to Vue.
+      const level = v.cue === selected && sceneLevel ? Math.min(1, Math.max(0, sceneLevel())) : 1;
       const target =
-        v.cue === selected || !ready ? volume * v.level * (ducked ? 0.3 : 1) : 0;
+        v.cue === selected || !ready ? volume * level * v.level * (ducked ? 0.3 : 1) : 0;
       // Smooth dialogue attenuation (0.3 s), gentle restoration and crossfades (~2 s).
       const tau = quickFade(selected) || quickFade(v.cue) ? .18
         : ducked && v.cue === selected ? 0.3 : 0.65;
@@ -233,7 +236,8 @@ export function createLoopPlayer<Cue extends string>(
       for (const voice of voices)
         if (voice.cue === cue) return voice.audio.currentTime;
     },
-    scene(cue: Cue, restart = false) {
+    scene(cue: Cue, restart = false, level?: () => number) {
+      sceneLevel = level;
       if (cue !== selected || restart || stopped === "cut") {
         // A superseded load has no audible tail. Its late play() completion could
         // otherwise replace the now-playing label after a rapid skip back.

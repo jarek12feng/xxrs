@@ -58,7 +58,7 @@ it('元婴续篇与出关任职有反馈，接雷法门不虚报常规战力',()
  expect(growthAchievements(s,a).unlocks[0]).toContain('已研习，用于接雷');
  expect(growthPower(s)).toEqual(growthPower(a));
  a.nascentSoul.office='accepted';
- expect(growthAchievements(s,a).unlocks).toContain('出关任职 · 已接受职责');
+ expect(growthAchievements(s,a).unlocks).toContain('应邀镇界 · 古渡镇界使');
 });
 it('研习被实际剧情打断时不以命令名宣称破限成功',()=>{
  const s=fresh();s.realm=1;s.spirit.manual='found';s.stones=100;s.herbs=20;s.study=4;

@@ -31,7 +31,44 @@ async function click(label: string) {
 afterEach(() => {
   app?.unmount();
   document.body.innerHTML = "";
+  vi.unstubAllGlobals();
   vi.clearAllMocks();
+});
+it("桌面菜单可直接返回开始界面并继续，退出到桌面必须另行确认", async () => {
+  const quit = vi.fn();
+  vi.stubGlobal("xxrsGame", { quit });
+  const s = createGame("归舟", "wood", 42);
+  vi.mocked(load).mockResolvedValue({ state: s, recovered: false });
+  app = createApp(App).use(createPinia());
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await flush();
+  await click("继续游戏");
+  await click("案头 Esc");
+  const options = () => [...document.querySelectorAll(".system-options button")]
+    .map(b => b.textContent?.trim());
+  expect(options()).toContain("返回开始界面");
+  expect(options().at(-1)).toBe("退出到桌面");
+  await click("返回开始界面");
+  expect(document.querySelector(".title-screen")?.textContent).toContain(s.name);
+  await click("继续游戏");
+  expect(document.querySelector(".title-screen")).toBeNull();
+  await click("案头 Esc");
+  await click("退出到桌面");
+  expect(options()).toContain("确认退出到桌面");
+  await click("取消");
+  await click("退出到桌面");
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  await flush();
+  expect(options()).toContain("返回开始界面");
+  await click("退出到桌面");
+  await click("返回开始界面");
+  await click("案头诸事");
+  expect(options()).not.toContain("返回开始界面");
+  await click("退出到桌面");
+  expect(quit).not.toHaveBeenCalled();
+  expect(save).not.toHaveBeenCalled();
+  await click("确认退出到桌面");
+  expect(quit).toHaveBeenCalledTimes(1);
 });
 it.each([true, false])(
   "a concluded life can open a fresh character only after archival succeeds: %s",
@@ -131,7 +168,7 @@ it.each(["洞府修行", "人生卷宗"])(
     await click("继续游戏");
     await click(screen);
     await click("案头");
-    await click("返回标题");
+    await click("返回开始界面");
     await click("新的旅程");
     await click("保留旧旅程");
     await click("踏入仙途");

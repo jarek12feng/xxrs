@@ -88,11 +88,14 @@ it('礼仪先选职责，切换不结算，确认才发出组合命令', async (
   const app=createApp({render:()=>h(NascentPanel,{game:s,busy:false,onAct:(i:unknown)=>intents.push(i)})});
   app.mount(host);
   try {
-    host.querySelector<HTMLButtonElement>('[data-hotspot="gate"]')!.click(); await nextTick();
+    expect(host.querySelector('.narrative-world [data-hotspot="gate"],.hotspot-mark')).toBeNull();
+    host.querySelector<HTMLButtonElement>('.narrative-overview [data-hotspot="gate"]')!.click(); await nextTick();
     expect(host.querySelectorAll('.choices article')).toHaveLength(3);
     const radio=host.querySelector<HTMLInputElement>('input[value="accepted"]')!;
     radio.click(); await nextTick(); expect(intents).toEqual([]);
-    const button=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('暂缓大典，承担有限护路职责'))!;
+    const button=host.querySelector<HTMLButtonElement>('button[aria-label^="暂缓大典，应邀镇界"]')!;
+    expect(button.textContent).toContain('不耗年月');
+    expect(button.textContent).not.toContain('应邀镇界');
     button.click(); await nextTick();
     expect(intents).toEqual([{type:'nascentSoul',action:{kind:'celebrate',choice:'deferred',office:'accepted'}}]);
   } finally {app.unmount();host.remove();}
@@ -153,6 +156,11 @@ it('化婴丹已备时先展示正式叩关与费用风险，换法整备仍可�
     expect(state.value.nascentSoul.attempt?.phase).toBe(0);
     expect(host.querySelector('.narrative-inspector')).not.toBe(inspector);
     expect(button('直释丹元')).toBeTruthy();
+    const panel = host.querySelector('.narrative-inspector')!;
+    expect(panel.textContent?.match(/每次行功需 6 个月/g)).toHaveLength(1);
+    expect(panel.textContent).toContain('丹元 −4 · 心神 +1 · 稳定不变');
+    expect(panel.textContent).not.toContain('稳定损0');
+    expect(button('中止叩关').closest('article')?.textContent).toContain('不耗年月');
   } finally { app.unmount(); host.remove(); }
 });
 

@@ -29,7 +29,8 @@ it("实际归来存档的人物对白回应交图、联络与重逢，不回退�
   s.foundationJourney.reunion = true;
   expect(journeyPresentation(s).speech).toContain("旧图");
   s.foundationJourney.epilogue = true;
-  expect(journeyPresentation(s).speech).toContain("今夜不赶路");
+  expect(journeyPresentation(s).speech).toContain("窗边那张图");
+  expect(journeyPresentation(s).body).not.toContain("今夜");
   expect(journeyPresentation(s).body).toContain("长风归流阵归来");
 });
 it("真实一年闭关回执承接已学手法，确定性重放且不伪造来信奖励", () => {

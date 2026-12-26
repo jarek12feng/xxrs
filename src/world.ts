@@ -93,7 +93,8 @@ import { freshArtifactGrowth, validArtifactGrowth } from "./artifact-growth/stat
 import { runArtifactGrowth, validArtifactState, type ArtifactAction } from "./artifact-growth/rules";
 import { freshItemGrowth, type ItemGrowth } from "./item-growth/state";
 import { runItemGrowth, validItemGrowth, type ItemGrowthAction } from "./item-growth/rules";
-import { joinError, hasCultivationKit, grantKit, isInitiationAction } from './initiation/rules';
+import { joinError, hasCultivationKit, grantKit, isInitiationAction, hallTeaching, duplicateTeachingStones, teachingReward } from './initiation/rules';
+import { teachingPost } from './recognition/mentors';
 import { freshInitiation, validInitiation } from './initiation/state';
 import { freshCovenant } from './nascent-soul/covenant';
 import { freshSpirit, senseLimit, type SpiritState } from "./spirit";
@@ -640,8 +641,8 @@ function learn(s: State, t: Technique) {
   if (grantTechnique(s, t)) {
     log(s, `领悟「${techniques[t].name}」。可在功法栏装配。`);
   } else {
-    s.stones += 12;
-    log(s, `已掌握「${techniques[t].name}」，本次谢礼改为研修灵石 +12。`);
+    s.stones += duplicateTeachingStones;
+    log(s, `已掌握「${techniques[t].name}」，本次谢礼改为研修灵石 +${duplicateTeachingStones}。`);
   }
 }
 function roll(s: State) {
@@ -1469,15 +1470,19 @@ function dispatchCommand(input: State, c: Command): State {
         return input;
       grantKit(s,'sect');
       s.journey.branch = c.branch;
-      learn(s, c.branch === "dan" ? "herb" : "guard");
+      learn(s, hallTeaching[c.branch]);
       log(
         s,
-        c.branch === "dan"
+        teachingPost(input, c.branch).successor
+          ? c.branch === "dan"
+            ? "执事在丹堂名册上添了一行：“温蘅一脉，今日添一位同门。”掌药人将药印盖在你的名字下。"
+            : "执事在剑院名册上添了一行：“季衡一脉，今日添一位同门。”守门弟子侧身，引你上前向剑院行礼。"
+          : c.branch === "dan"
           ? "丹堂执事温蘅收你为记名弟子：“来，先闻闻这味药。怎么，苦得直皱眉？往后开方子，可得记着吃药的人也怕苦呀。”"
           : "剑院执事季衡收你为记名弟子：“握剑的手抬稳。等你愿意跟队，来找我领灯，走一趟夜路。”",
       );
       s.qiJourney.narrative.initiation.last = hasCultivationKit(input)
-        ? '你在门册上署了名。先前随药队领的行装仍在身边，今日只领师门传授。'
+        ? `你在门册上署了名。先前随药队领的行装不再重发。此番所得：${teachingReward(input, c.branch)}。`
         : '你在门册上落名行礼。执事发下一只粗制储物袋和十二枚下品灵石，药队另奉十二枚酬谢。木匣里还有一册基础功法可由你挑选。';
       log(s,s.qiJourney.narrative.initiation.last);
       if (s.story.luchi !== "distant")

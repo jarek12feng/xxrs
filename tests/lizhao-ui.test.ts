@@ -429,7 +429,7 @@ it.each([
     expect(person?.querySelector('img')).not.toBeNull();
     expect(person?.querySelector('.hotspot-mark')).toBeNull();
     for (const id of ['supplies', 'path']) {
-      expect(host.querySelector(`[data-hotspot="${id}"].label-point`)).not.toBeNull();
+      expect(host.querySelector(`[data-hotspot="${id}"]`)?.closest('nav, .narrative-overview')).toBeTruthy();
       expect(host.querySelector(`[data-hotspot="${id}"] .hotspot-mark`)).toBeNull();
     }
     person!.click();

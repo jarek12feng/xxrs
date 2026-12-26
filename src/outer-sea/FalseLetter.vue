@@ -4,6 +4,7 @@ import { computed, inject, ref, watch, onBeforeUnmount } from "vue";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { heroArt, characterArt } from "../presentation/art";
 import { useSceneScore } from "../presentation/scene-score";
+import { useSceneBackdrop } from "../presentation/scene-backdrop";
 import { styleSoundKey } from "../scene2d/combat/style-sound";
 import CombatField from "../scene2d/combat/CombatField.vue";
 import {
@@ -16,6 +17,7 @@ import { moves, type Move } from "../combat";
 import type { State, Intent } from "../world";
 import { earnedArts, prizeHint } from "../techniques/earned";
 const props = defineProps<{ game: State; busy: boolean }>();
+useSceneBackdrop(() => "/art/outer-sea/ferry.webp");
 const emit = defineEmits<{ act: [Intent]; close: [] }>();
 const years=computed(()=>inkYears(props.game));
 const enemy=computed(()=>years.value.bladeEcho?"俞枭刀意":"俞枭");
@@ -136,7 +138,7 @@ function finish(choice: BloodAction["choice"]) {
         />{{ record ? "桑月" : stage === "seal" ? "印在折缝外" : "揭开血印" }}
       </button>
     </template>
-    <article aria-live="polite">
+    <article :key="frame || record || stage" aria-live="polite">
       <p v-if="frame">
         {{
           frame === "attack"
@@ -318,17 +320,25 @@ article {
   bottom: 4%;
   left: 7%;
   width: 86%;
-  max-height: 35%;
+  max-height: 40%;
   overflow: auto;
   padding: 12px 22px;
   box-sizing: border-box;
   border-block: 1px solid #ddc790;
-  line-height: 1.55;
+  line-height: 1.8;
+  text-wrap: pretty;
+  scrollbar-width: thin;
 }
 article p {
-  margin: 0.3em 0;
+  margin: 0 0 .5em;
 }
 @media (prefers-reduced-motion: no-preference) {
+  article {
+    animation: read-letter .26s ease-out backwards;
+  }
+  @keyframes read-letter {
+    from { opacity: 0; translate: 0 6px; }
+  }
   .letter {
     animation: unfold 0.4s ease-out;
   }

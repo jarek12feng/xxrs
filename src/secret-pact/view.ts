@@ -188,8 +188,12 @@ export function pactView(s: State) {
   if (!p.hazard && p.trial !== "division") {
     const ledger = q.location === "estate" || q.location === "frontier" || q.location === "snow" ? foreignLedgers[q.location] : null;
     const story: [PactRevisionAction, string, string][] = [
-      ["identityAccept", "接下护药合作", "可在方便时协助，不强加固定任职。"],
-      ["identityDecline", "婉拒固定职责", "保留求教与同行渠道；散修不添宗籍。"],
+      ["identityAccept", "接下护药合作", s.journey.branch === "none"
+        ? "同路时护送药队，仍为散修，不入宗籍。"
+        : "得空时带队护药，不排固定轮值。"],
+      ["identityDecline", "婉拒固定职责", s.journey.branch === "none"
+        ? "暂不接下邀约，日后仍可来往。"
+        : "暂不领队，仍可回山求教、与同门同行。"],
       [
         "observeScale",
         "核对沉井旧刻度",

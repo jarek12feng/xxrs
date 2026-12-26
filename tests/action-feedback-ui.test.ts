@@ -718,9 +718,10 @@ it("从人物页和 E 都能直达装备，B 仍从全部物品打开", async ()
 it("opens character and inventory overlays without advancing the world", async () => {
   await mount();
   const before = vi.mocked(save).mock.calls.length;
-  document
-    .querySelector<HTMLButtonElement>('[aria-label="人物属性 C"]')!
-    .click();
+  const profile = document.querySelector<HTMLButtonElement>('[aria-label="人物属性"]')!;
+  expect(profile.querySelector(".profile-key")?.textContent).toBe("属性");
+  expect(profile.getAttribute("aria-keyshortcuts")).toBe("C");
+  profile.click();
   await flush();
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
     "年岁 / 寿元",

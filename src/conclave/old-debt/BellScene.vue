@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
+import { useSceneBackdrop } from "../../presentation/scene-backdrop";
 import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../../core";
 import { keeper, type BellMove } from "./bell";
@@ -8,6 +9,8 @@ import { bellRule } from "./bell-combat";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const b = computed(() => props.game.conclave.bell!);
+const backdrop = computed(() => b.value.trace ? "/art/bell-grotto/landing.webp" : "/art/conclave/vault.webp");
+useSceneBackdrop(() => backdrop.value);
 const k = computed(() => keeper(props.game));
 const lines = computed(() => bellLines(props.game));
 const page = ref(0);
@@ -51,6 +54,7 @@ function next() {
   <section
     class="narrative-stage inspecting bell-scene"
     :class="{ cave: b.trace }"
+    :style="{ '--place': 'url(' + backdrop + ')' }"
     aria-label="归潮传承"
   >
     <h3>{{ b.trace ? "沉钟洞府　·　第四舟" : "归潮深殿　·　传法石龛" }}</h3>
@@ -166,10 +170,6 @@ function next() {
   isolation: isolate;
   color: #fff5d8;
   font-size: clamp(16px, 1.29vw, 21px);
-  --place: url(/art/conclave/vault.webp);
-}
-.cave {
-  --place: url(/art/bell-grotto/landing.webp);
 }
 .bell-scene::before {
   content: "";

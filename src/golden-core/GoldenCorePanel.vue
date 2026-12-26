@@ -341,6 +341,7 @@ const training=useTraining();
     </p>
     <p v-if="gardenReport?.lead" class="garden-contact" role="status">{{ gardenReport.lead }}</p>
     <CondensationPreparation v-if="furnacePresent && selected === 'furnace'" place="furnace" :core="g" />
+    <p v-if="furnacePresent && selected === 'furnace' && !g.pills && !g.medicine">{{ goal }}</p>
     <button v-if="selected === 'furnace' && g.pills" @click="selected = 'chamber'">带药去静室</button>
     <p v-if="selected === 'path' && g.expedition !== 'idle' && !g.duel">
       {{
@@ -457,10 +458,7 @@ const training=useTraining();
         <p v-else>筑基时，灵气一触山口的横风就散。可在石门前敛住丹元，看看横风下的路。{{ game.goldenStory.direction === 'none' ? '行前居留着传承目录，也有人能引荐外海同道。' : '外海的去向已经问明。' }}</p>
       </template>
       <template v-else>
-      <p v-if="furnacePresent && (g.medicine || g.pills || gardenDefeatRecovery(game))">{{ goal }}</p>
-      <p>
-        宗门内比两胜固定授一份主药；散修、失利或错过会期者，可在筑基后期赴药圃。主药用途相同，也可先参赛再转路。
-      </p>
+      <p v-if="furnacePresent">{{ goal }}</p>
       <p>
         重复取药不再发首通额外物资。修复灵穴较慢但便宜，可用额外护持补足把握。
       </p>

@@ -36,7 +36,7 @@ function mount() {
 }
 async function click(text: string) {
   const b = [...document.querySelectorAll("button")].find((x) =>
-    x.textContent?.includes(text),
+      x.textContent?.includes(text) || x.getAttribute('aria-label')?.includes(text),
   );
   expect(b, text).toBeTruthy();
   expect(b!.disabled, text).toBe(false);
@@ -229,7 +229,8 @@ it('舟边专心引航，暂缓的礼仪可回庭再议，往返保留泊处与�
   const accept = document.querySelector<HTMLInputElement>('.office-choice input[value="accepted"]')!;
   accept.click();
   await nextTick();
-  await click('行简礼，承担有限护路职责');
+  expect(document.querySelector('.office-choice input:checked')).toBe(accept);
+  await click('行简礼');
   expect(s.value.nascentSoul.celebration).toBe('simple');
   expect(s.value.nascentSoul.office).toBe('accepted');
   expect(s.value.nascentSoul.last).toContain('界锚仍定在真岸');

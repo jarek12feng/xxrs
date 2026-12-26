@@ -472,10 +472,12 @@ function baseActionReceipt(
     title = "归一之法已定";
     growthNotes.push("元婴后期 · 归一准备。小试读数已收入修行案，静室可继续修炼至2399。");
   }
-  const localPactStory = effective.type === "secretPact" && ["observeScale", "replyHome", "keepHome", "foreignNews", "askBoatman"].includes(effective.action);
+  const localPactStory = effective.type === "secretPact" && ["identityAccept", "identityDecline", "observeScale", "replyHome", "keepHome", "foreignNews", "askBoatman"].includes(effective.action);
   if (effective.type === "secretPact" && !dead) {
     const site = after.foundationJourney.location;
-    if (effective.action === "observeScale") title = "沉井旧刻已拓下";
+    if (effective.action === "identityAccept") title = "应下护药之约";
+    else if (effective.action === "identityDecline") title = "婉拒护药之请";
+    else if (effective.action === "observeScale") title = "沉井旧刻已拓下";
     else if (effective.action === "replyHome") title = "回信已托付药队";
     else if (effective.action === "keepHome") title = "家乡旧信已收好";
     else if (effective.action === "askBoatman") title = "陶泊说起回船货损";

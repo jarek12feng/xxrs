@@ -35,12 +35,12 @@ import NascentAfterWorld from "./NascentAfterWorld.vue";
 import { thunderShellBenefit } from "./thunder-shell";
 import { hasThunderShell, thunderRisk, thunderSignal, thunderEncounter, thunderMethodNames } from "./thunder";
 import { crossingView } from "./crossing";
-import { channelingSituation } from "./channeling";
+import { channelingMonths, channelingSituation } from "./channeling";
 import { spiritReadiness } from "../spirit";
 import { nascentGoal, nascentActive, nascentPromises } from "./rules";
 import {
   nascentHotspots,
-  nascentInteractions,
+  nascentInteractions, dutyOptions,
 } from "./view";
 const props = defineProps<{ game: State; busy: boolean; experimentalFilm?: boolean }>();
 const artifactOpen = ref(!!props.game.itemGrowth.golden.duel);
@@ -142,6 +142,11 @@ const choiceGroups = computed(() => {
 });
 
 const hasCelebration = computed(() => rows.value.some(row => row.action.kind === 'celebrate'));
+const duties = computed(() => dutyOptions(n.value.office));
+function riteCost(row: ReturnType<typeof nascentInteractions>[number]) {
+  const time = row.months ? `${row.months} 个月` : '不耗年月';
+  return row.quote.stones ? `${time} · ${formatStones(row.quote.stones)}` : `${time} · 不耗灵石`;
+}
 const hotspots = computed(() => {
   if (props.game.realm === 3 && onWater.value)
     return [
@@ -161,6 +166,11 @@ const hotspots = computed(() => {
       {
         id: "gate",
         label: crossing.value.boat,
+        hitArea: crossing.value.position === "near"
+          ? { x: 33, y: 69.5, width: 18, height: 21 }
+          : crossing.value.position === "eddy"
+            ? { x: 45, y: 55, width: 16, height: 20 }
+            : { x: 55, y: 48, width: 11, height: 14 },
         x:
           crossing.value.position === "near"
             ? 41
@@ -181,6 +191,7 @@ const hotspots = computed(() => {
   const headingToWater = !visitingCourt.value && n.value.ability === "none" && n.value.celebration !== "none";
   const courtGate = {
     id: "gate",
+    menuLabel: headingToWater && teaSet ? "古渡潮隙" : "庭前礼案",
     label: headingToWater ? teaSet ? "通往古渡潮隙" : "庭前礼案与通往潮隙的路" : "庭前礼案与来客",
     x: teaSet ? 37 : 48,
     y: teaSet ? 76 : 67,
@@ -200,6 +211,7 @@ const hotspots = computed(() => {
   ).map((p) => {
     if (p.id==="companion"&&props.game.ties?.loss) return {...p,label:"苏婉宁 · 北台旧印"};
     if (p.id==="companion"&&unbound(props.game)) return {...p,label:"两封旧信 · 各修其道"};
+    if (props.game.realm === 3 && p.id === "companion") return {...p,menuLabel:"来信与约见"};
     if (props.game.realm === 3 && p.id === "gate")
       return courtGate;
     if (p.id === "furnace") return { ...p, x: 15, y: 65 };
@@ -438,21 +450,33 @@ const training=useTraining();
     />
     <p v-if="n.attempt" class="current-situation">
       {{ channelingSituation(game) }}
+      <span class="step-time">每次行功需 {{ channelingMonths }} 个月</span>
     </p>
     <p v-if="selected === 'companion'">
       结契自愿，不增加凝婴成功率；已结契者保留旧约，单身同样可完成叩关。
     </p>
-    <fieldset v-if="hasCelebration" class="office-choice"><legend>是否接任护路职责</legend>
-      <label><input v-model="officeChoice" type="radio" value="declined" />谢绝新职务</label>
-      <label><input v-model="officeChoice" type="radio" value="accepted" />承担有限护路职责</label>
-      <small>选定礼仪并确认后生效。</small>
+    <fieldset v-if="hasCelebration" class="office-choice"><legend>古渡镇界 · {{ n.office === 'accepted' ? '已受聘' : n.office === 'declined' ? '此前已辞谢' : '请真君定夺' }}</legend>
+      <small>弟子自会巡渡。唯有界锚动摇，才请真君分神镇界。</small>
+      <div class="duty-options">
+        <label v-for="(label, value) in duties" :key="value">
+          <input v-model="officeChoice" name="court-duty" type="radio" :value="value" />
+          <span>{{ label }}</span>
+        </label>
+      </div>
+      <small>选定礼仪时一并答复。</small>
     </fieldset>
     <component v-for="group in choiceGroups" :key="group.summary" :is="group.summary ? 'details' : 'div'" class="choice-group">
       <summary v-if="group.summary">{{ group.summary }}</summary>
       <div class="choices" :class="{ 'seal-choices': !!n.trial, 'prep-choices': compactChoices || crossingControls || !!n.thunder.battle || !!n.trial }">
         <article v-for="(row, index) in group.rows" :key="row.id"
           :class="{ 'wide-choice': ['bindSeal', 'withdraw', 'begin', 'lifeWard', 'recover', 'claimMarrow', 'renewMarrow', 'review', 'discoverMethod', 'practiceThunder'].includes(row.action.kind) || (row.action.kind === 'crossing' && row.action.move === 'advance' && !row.action.line) }">
-          <template v-if="row.action.kind === 'lifeWard'">
+          <button v-if="row.action.kind === 'celebrate'" class="rite-choice"
+            :disabled="busy || performing || climaxPerforming || !!row.error"
+            :aria-label="row.label + '，' + riteCost(row)"
+            @click="emit('act', { type: 'nascentSoul', action: row.action })">
+            <span>{{ row.label.split('，')[0] }}</span><span>{{ riteCost(row) }}</span>
+          </button>
+          <template v-else-if="row.action.kind === 'lifeWard'">
             <button v-if="!confirmingWard" :disabled="busy || !!row.error" @click="confirmingWard = true">{{ row.label.split(' · ')[0] }}</button>
             <template v-else>
               <button @click="confirmingWard = false">暂不立契</button>
@@ -463,7 +487,7 @@ const training=useTraining();
           <button v-else :class="{ linked: row.linked }" :title="row.hint" :aria-describedby="row.warning ? `thunder-risk-${index}` : undefined" :disabled="busy || performing || climaxPerforming || !!row.error" @click="emit('act', { type: 'nascentSoul', action: row.action })">{{ row.label.split(' · ')[0] }}</button>
           <small v-if="row.label.includes(' · ')" class="action-detail">{{ row.label.split(' · ').slice(1).join(' · ') }}</small>
           <small v-if="row.warning" :id="`thunder-risk-${index}`" class="lethal-warning">{{ row.warning }}</small>
-          <small v-if="!n.thunder.battle && !n.trial" class="action-cost">{{ [row.months ? `${row.action.kind === 'begin' ? '入关准备 ' : ''}${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${formatStones(row.quote.stones)}` : '', row.quote.materialCount ? materialText(2, row.quote.materialCount) : row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>
+          <small v-if="!n.thunder.battle && !n.trial && row.action.kind !== 'celebrate' && row.action.kind !== 'step'" class="action-cost">{{ [row.months ? `${row.action.kind === 'begin' ? '入关准备 ' : ''}${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${formatStones(row.quote.stones)}` : '', row.quote.materialCount ? materialText(2, row.quote.materialCount) : row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>
           <small v-if="row.quote.benefit" class="action-detail">{{ row.quote.benefit }}</small>
           <small v-if="row.error" class="action-error">{{ row.error }}</small>
           <small v-else-if="['brew', 'land', 'protection', 'review', 'renewMarrow'].includes(row.action.kind) && game.limit - game.age - row.months <= nascentRiteMonths" class="action-error">
@@ -560,8 +584,23 @@ const training=useTraining();
 .channeling-forecast li {
   margin-bottom: 8px;
 }
-.office-choice { margin: 10px 0; border: 1px solid #897c56; padding: 10px; }
-.office-choice label, .office-choice small { display: block; margin: 6px 0; }
+.step-time { display:block; color:#f0d49d; margin-top:6px; font-size:14px; }
+.office-choice { margin: 6px 0 12px; border: 1px solid #897c56; padding: 6px 10px 8px; }
+.duty-options { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; }
+.duty-options label { position:relative; cursor:pointer; }
+.duty-options input { position:absolute; inset:0; opacity:0; width:100%; height:100%; margin:0; cursor:pointer; }
+.duty-options span { display:block; padding:5px; text-align:center; line-height:1.4; border:1px solid #928664; color:#eee4cc; }
+.duty-options label:hover span { border-color:#f1d798; }
+.duty-options input:checked + span { background:#e9d39d; border-color:#fff0c0; color:#172f26; font-weight:700; }
+.duty-options input:focus-visible + span { outline:2px solid #fff0c0; outline-offset:2px; }
+.office-choice small { display: block; margin-top: 4px; color: #e0d9c1; }
+.choices .rite-choice { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; }
+.rite-choice span:first-child { flex-shrink:0; }
+.rite-choice span:last-child { font-size:14px; text-align:right; }
+@media(min-width:901px) {
+  .nascent-stage:has(.office-choice) { --story-aside-width: clamp(430px, 36%, 495px); --story-inspector-max-height: calc(100dvh - 270px); }
+  .office-choice ~ .choice-group .rite-choice { min-height:40px; padding-block:5px; }
+}
 .choices {
   display: grid;
   gap: 9px;

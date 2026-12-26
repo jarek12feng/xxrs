@@ -1,5 +1,41 @@
 import type { GoldenStory } from '../golden-story/state';
 import type { OuterSea } from './state';
+import { chairYear, lifeAt, lives } from '../timeline/cultivators';
+import type { State } from '../world';
+
+export function ferryPeople(month: number) {
+  return (["gu", "ye"] as const).filter(person => month < lives[person].end);
+}
+
+export function ferryReturn(s: State, person: "gu" | "ye") {
+  const shared = s.outerSea.pact === "share";
+  if (person === "gu") {
+    const ascended = lifeAt(lives.gu, s.month).stage === "元婴";
+    return {
+      scene: ascended ? "顾沧遥抬掌，堤前两道逆浪分向左右。" : "顾沧遥从桩上跃下，拱手见礼。",
+      speech: [
+        ascended
+          ? "道友，咱们如今都凝了婴。隔着这层石堤，你听得见海底那股回潮么？"
+          : "远远瞧见一道婴光，我还当是哪位前辈过海。走近一看，原来是老朋友！",
+        shared
+          ? "还记得你在图上标的那道水线么？潮头一涨，船家就照着它往低桩上系缆。"
+          : "你那条支路，我一直没往堤图上添。老泊处还给你留着呢。",
+      ],
+    };
+  }
+  const retired = s.month >= chairYear * 12;
+  return {
+    scene: retired ? "叶问苓搁下潮尺，身旁只铺了一张古渡水图。" : "叶问苓刚收了阵盘，指尖还沾着一滴水。",
+    speech: [
+      retired
+        ? "归舟议席的阵盘交给弟子了。我又回古渡量水，还是这里的暗流最难算。"
+        : "我这阵盘只能探到第三重暗流。你如今凝了婴，神识往下一沉，还能听见几道潮声？",
+      shared
+        ? "你看，两宗共用的潮图已经重描了好几回。你当年画的那个小圈，我可一笔也没改。"
+        : "原卷始终封在衡璇院。有人问起那条支路，我还是那句话，得去问你。",
+    ],
+  };
+}
 
 /** Spoken turns authored for the two people at the ferry, never rule receipts. */
 export function outerSeaDialogue(sea: OuterSea, speaker: 'gu' | 'ye', tide?: GoldenStory): readonly string[] {

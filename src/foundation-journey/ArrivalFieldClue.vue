@@ -41,7 +41,7 @@ onBeforeUnmount(() => {
         <button type="button" :disabled="busy" :aria-pressed="wind === 'lee'" @click="pull('lee')">拉西坡绳</button>
         <button type="button" :disabled="busy" :aria-pressed="wind === 'pass'" @click="pull('pass')">拉风口绳</button>
       </div>
-      <p v-if="wind" class="field-reading" role="status">{{ wind === 'lee'
+      <p v-if="wind" :key="wind" class="field-reading" role="status">{{ wind === 'lee'
         ? '你手上只一沉，绳子便贴住坡石。这里绕得远，交锋时脚下却稳。'
         : '绳猛地一震，撞响了身后的石桩。直穿这里能省下路程，迎风遭遇时却更难护身。' }}</p>
       <div v-if="!snowPrepared" class="wind-checks">

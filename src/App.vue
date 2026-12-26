@@ -59,6 +59,7 @@ import { additionalStoryRoute } from "./wayfaring/additional-story";
 import { familyQuestPlace } from "./expedition/progression";
 import { forgetFamilySearch, readFamilySearch, rememberFamilySearch } from "./exploration/family-search-resume";
 import StoryScenes from "./scene2d/StoryScenes.vue";
+import SceneVeil from "./presentation/SceneVeil.vue";
 import { advanceStoryPreference, writeStoryPreference } from './scene2d/story-preference';
 import { eventSpeech } from "./presentation/dialogue/event-speech";
 import EventScene from "./scene2d/EventScene.vue";
@@ -648,6 +649,7 @@ const panelTitles: Record<string, string> = {
   correspondence: "传讯与旧信",
   expiry: "将错过的约定",
   system: "案头诸事",
+  quit: "退出到桌面？",
   help: "修行要略",
   saves: "保存与读取",
   backup: "备份与迁移",
@@ -863,7 +865,7 @@ function openFamilyTrail() {
 }
 const cartBoard = ref(false);
 const fieldBoard = ref(false);
-const systemPanels = ["system", "saves", "settings", "backup", "help", "new"];
+const systemPanels = ["system", "saves", "settings", "backup", "help", "new", "quit"];
 function openPanel(target: string) {
   const id = target === "equipment" ? "inventory" : target === "fieldBoard" || target === "cartBoard" ? "arena" : target;
   if (id === "sect" && game.value?.journey.branch === "none") return;
@@ -888,6 +890,10 @@ function openPanel(target: string) {
 }
 function closePanel() {
   if (panelBattleFinishing.value || battleSettlement.value) return;
+  if (dialog.value === "quit") {
+    dialog.value = "system";
+    return;
+  }
   if (dialog.value === "npc" && dossierFromFamilySearch) {
     dossierFromFamilySearch = false;
     dialog.value = "world";
@@ -1160,7 +1166,7 @@ function chooseEventOption(option: string) {
 const systemOverlay = computed(() => systemPanels.includes(dialog.value));
 const desktopGame = (window as Window & { xxrsGame?: { quit(): void } }).xxrsGame;
 function quitGame() {
-  if (!ui.busy) desktopGame?.quit();
+  if (dialog.value === "quit" && !ui.busy) desktopGame?.quit();
 }
 let settlingIntent: Intent | undefined;
 const globalTravel = useStoryTravel(()=>titleScreen.value ? null : game.value,()=>ui.busy, intent=>{void executeAct(intent);}, true, () => !!settlingIntent, () => settlingIntent);
@@ -1583,6 +1589,11 @@ function keyboard(e: KeyboardEvent) {
     return;
   }
   const target = e.target instanceof Element ? e.target : null;
+  if (e.key === "Escape" && dialog.value === "quit") {
+    e.preventDefault();
+    closePanel();
+    return;
+  }
   if (
     e.key === "Escape" &&
     !receiptExpanded.value &&
@@ -1726,7 +1737,7 @@ onMounted(async () => {
           sound.scene(mood as SoundMood, ambient, cue);
           musicTitle.value = musicNames[cue];
           const id = !score && travel?.score ? travel.id : undefined;
-          music?.scene(cue, id !== undefined && id !== travelScore);
+          music?.scene(cue, id !== undefined && id !== travelScore, id ? travel?.scoreLevel : undefined);
           travelScore = id;
           syncMusicPause(!!travel?.paused);
         },
@@ -1806,8 +1817,17 @@ onUnmounted(() => {
   document.removeEventListener("visibilitychange", hidden);
   document.removeEventListener("keydown", keyboard);
 });
+const visiblePlace = computed(() => {
+  if (creating.value) return "create";
+  if (titleScreen.value) return "title";
+  if (ui.history) return "history";
+  if (view.value === "story") return `story/${audioChapter.value}`;
+  return `cultivation/${currentScene.value.image}`;
+});
 </script>
 <template>
+  <SceneVeil v-if="ready" :scene="visiblePlace" :backdrop="storyScenes?.backdrop" :seed="game?.seed ?? 0"
+    :covered="!!(activeFilm || arrivalInscription || sceneCombat || globalTravelRoute || storyScenes?.travelRoute || activeAscension || demoEnding || showPanelModal)" />
   <DemoEnding v-if="game && demoEnding" :game="game" :outcome="demoEnding"
     :notice="notice" @revisit="restoreGame($event, { before: game, flight: 'return' })"
     @download="download(game, '-试玩存档')" @title="returnToTitle" />
@@ -1842,7 +1862,7 @@ onUnmounted(() => {
       <button
         v-if="game && !titleScreen"
         class="avatar-entry"
-        aria-label="人物属性 C" title="查看人物属性与调养伤势（C）"
+        aria-label="人物属性" aria-keyshortcuts="C" title="查看人物属性与调养伤势"
         @click="openPanel('character')"
       >
         <HeroPortrait class="avatar-seal" :gender="game.social.gender" :realm="game.realm" :age="game.age" />
@@ -1854,7 +1874,7 @@ onUnmounted(() => {
             >余寿 {{ formatLifeMonths(remainingLifeMonths(game)) }}</small
           ></span>
         </span>
-        <span class="profile-key">属性<kbd>C</kbd></span>
+        <span class="profile-key">属性</span>
       </button>
       <span v-else class="brand">青玄行记</span>
       <div ref="navigationDock" v-show="dockNavigation" class="scene-navigation-dock">
@@ -2503,7 +2523,7 @@ onUnmounted(() => {
     :data-mood="heart ? eventMood : 'day'"
   >
     <section
-      :key="game ? activeEventId(game) || game.status : 'loading'"
+      :key="dialog || (game ? activeEventId(game) || game.status : 'loading')"
       class="modal"
       :data-panel="dialog"
       :class="{
@@ -2682,25 +2702,26 @@ onUnmounted(() => {
           <p v-if="soundNotice" role="status">{{ soundNotice }}</p></template
         >
         <GameHelp v-else-if="dialog === 'help'" :game="game" />
+        <div v-else-if="dialog === 'quit'" class="system-options">
+          <p>退出将关闭《青玄行记》。<template v-if="!titleScreen">返回开始界面后，可选择「继续游戏」回到当前进度。</template></p>
+          <button @click="closePanel">取消</button>
+          <button v-if="!titleScreen" :disabled="ui.busy" @click="returnToTitle">返回开始界面</button>
+          <button class="quit-desktop" :disabled="ui.busy" @click="quitGame">确认退出到桌面</button>
+        </div>
         <div v-else class="system-options">
           <p>{{ playableScope }}</p>
           <small>版本 {{ build.version }} · {{ build.id }}</small>
+          <button @click="closePanel">
+            {{ creating ? "返回创建角色" : titleScreen ? "关闭菜单" : "返回游戏" }}
+          </button>
+          <button v-if="!titleScreen" :disabled="ui.busy" @click="returnToTitle">返回开始界面</button>
           <button v-if="game" @click="dialog = 'saves'">
             保存游戏 / 读取进度</button
           ><button v-else @click="dialog = 'saves'">读取进度</button
-          ><button v-if="desktopGame" :disabled="ui.busy" @click="quitGame">
-            退出游戏</button
           ><button @click="dialog = 'settings'">画面与声音 · 战斗帮助</button
           ><button @click="dialog = 'help'">修行要略</button
-          ><button @click="dialog = 'backup'">备份与迁移</button
-          ><button
-            v-if="!titleScreen"
-            @click="returnToTitle"
-          >
-            返回标题</button
-          ><button @click="closePanel">
-            {{ creating ? "返回创建角色" : titleScreen ? "关闭菜单" : "返回游戏" }}
-          </button>
+          ><button @click="dialog = 'backup'">备份与迁移</button>
+          <button v-if="desktopGame" class="quit-desktop" :disabled="ui.busy" @click="dialog = 'quit'">退出到桌面</button>
         </div>
       </template>
       <template v-else-if="event && game && !titleScreen">

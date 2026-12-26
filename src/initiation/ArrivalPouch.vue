@@ -5,8 +5,8 @@ import { ferryPouchArt, ferryPouchPoint, type pouchLiftFrame } from "./arrival-p
 const props = defineProps<{ landed: boolean; label: string; selected: boolean; disabled: boolean; lift?: ReturnType<typeof pouchLiftFrame> }>();
 const emit = defineEmits<{ inspect: [] }>();
 const position = computed(() => {
-  const { x, y } = props.lift ?? ferryPouchPoint(props.landed);
-  return { left: `${x}%`, top: `${y}%`, "--lift": props.lift?.lift ?? 0 };
+  const { x, y } = ferryPouchPoint(props.lift ? !props.lift.placed : props.landed);
+  return { left: `${x}%`, top: `${y}%` };
 });
 </script>
 
@@ -15,14 +15,14 @@ const position = computed(() => {
     type="button"
     class="arrival-pouch"
     data-object="origin"
-    :data-pouch-state="landed ? 'landed' : 'placed'"
+    :data-pouch-state="lift ? 'moving' : landed ? 'landed' : 'placed'"
     :style="position"
     :aria-label="label"
     :aria-pressed="selected"
     :disabled="disabled"
     @click="emit('inspect')"
   >
-    <img :src="ferryPouchArt" width="384" height="223" alt="" draggable="false" />
+    <img v-if="!lift?.holding" :src="ferryPouchArt" width="384" height="223" alt="" draggable="false" />
     <span v-if="!selected && !lift" class="pouch-label">{{ label }}</span>
   </button>
 </template>
@@ -32,7 +32,7 @@ const position = computed(() => {
   position: absolute;
   display: grid;
   align-items: end;
-  width: clamp(58px, 6.4vw, 96px);
+  width: clamp(48px, min(6.4vw, 10.8vh), 165px);
   min-height: 44px;
   transform: translate(-50%, -100%);
   padding: 0;
@@ -44,12 +44,11 @@ const position = computed(() => {
   display: block;
   width: 100%;
   height: auto;
-  transform-origin: 50% 28%;
-  transform: rotate(calc(var(--lift) * -5deg));
   filter: drop-shadow(0 4px 3px #142019ba);
   pointer-events: none;
 }
 .arrival-pouch:disabled { opacity: 1; }
+.arrival-pouch[data-pouch-state="moving"] { outline: none; pointer-events: none; }
 @media (prefers-reduced-motion:no-preference) {
   .arrival-pouch[data-pouch-state="landed"][aria-pressed="false"]::before {
     content:""; position:absolute; inset:auto 68% 8% auto; width:58%; height:18%;

@@ -1,4 +1,5 @@
 import { qiNarrativeActive } from "../qi-journey/narrative";
+import { teachingPost } from "../recognition/mentors";
 import { advanceJourney } from './engine';
 import { travelProfile } from './profile';
 import type { State } from "../world";
@@ -124,7 +125,7 @@ export function runWayfaring(
   return accept(
     s,
     id,
-    "你在听松行前居向季衡请教御剑，练了一月，终于踏剑越过山风，落稳在对崖石台。如今出行可选御剑，亲自驾剑抵达一程便能熟习。",
+    `${teachingPost(input, "jian").successor ? "守门弟子引你到听松行前居试剑坡" : "你在听松行前居向季衡请教御剑"}，练了一月，终于踏剑越过山风，落稳在对崖石台。如今出行可选御剑，亲自驾剑抵达一程便能熟习。`,
   );
 }
 export function runTravel(

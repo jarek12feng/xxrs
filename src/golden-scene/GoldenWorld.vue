@@ -5,6 +5,7 @@ import WorkPose from "../scene2d/WorkPose.vue";
 import { quayPosts } from "../world-revisits/landscapes";
 import { conclaveCalendar } from "../conclave/calendar";
 import { tournamentFoe } from "../conclave/tournament";
+import { ferryPeople } from "../outer-sea/dialogue";
 import { rivals } from "../conclave/content";
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
 import { computed, ref, watch, onMounted } from "vue";
@@ -26,7 +27,7 @@ import {
   goldenSnapshot,
   goldenPerformance,
   goldenGuardian,
-  rivalImages,
+  rivalImage,
   type GoldenDomain,
 } from "./presentation";
 const props = defineProps<{
@@ -51,7 +52,7 @@ const shore = computed(
 );
 const arenaGuest = computed(() => {
   const c=props.game.conclave;
-  if(conclaveCalendar(props.game).active)return tournamentFoe(c.tournament.edition,c.tournament.wins);
+  if(conclaveCalendar(props.game).active)return tournamentFoe(props.game,c.tournament.edition,c.tournament.wins);
   return c.wins>0 && c.wins<2 ? {...rivals[c.wins]!,index:c.wins} : null;
 });
 const court = computed(
@@ -105,6 +106,9 @@ watch(
 );
 const posts = computed(() => quayPosts(props.game));
 const friends = computed(() => !combat.value && (shore.value || court.value));
+const shorePeople = computed(() => ferryPeople(props.game.month).map(person => person === "gu"
+  ? { id: "gu-cangyao", key: props.domain === "sea" ? "friends" : "gu", name: props.game.outerSea.met ? "顾沧遥" : "修堤者" }
+  : { id: "ye-wenling", key: "ye", name: props.game.outerSea.met ? "叶问苓" : "观潮阵修" }));
 const playback=useActorPlayback<{result:NonNullable<ReturnType<typeof goldenPerformance>>;phase:'gather'|'settle'|'rest'}>({onEnd:()=>walk.cancel()});
 const performance=computed(()=>playback.frame.value?.result ?? null);
 const cue = computed(() => performance.value?.label ?? "");
@@ -256,7 +260,7 @@ const guardPhase=computed(()=>conclavePhase(props.game)?.guardBeat);
       </button>
     </div>
     <div v-else-if="friends" class="shore-people">
-      <button v-for="person in [{ id: 'gu-cangyao', key:domain === 'sea' ? 'friends' : 'gu', name: game.outerSea.met ? '顾沧遥' : '修堤者' }, { id: 'ye-wenling', key:'ye', name: game.outerSea.met ? '叶问苓' : '观潮阵修' }]"
+      <button v-for="person in shorePeople"
         :key="person.id" class="court-person" :class="person.id"
         :data-hotspot="person.key" :aria-pressed="focus === person.key"
         :aria-label="'与' + person.name + '交谈'" :disabled="busy"
@@ -273,11 +277,11 @@ const guardPhase=computed(()=>conclavePhase(props.game)?.guardBeat);
       <span class="person-name">{{ postMatch.speaker }}</span>
     </button>
     <button
-      v-else-if="court && !combat && game.conclave.introduced && arenaGuest && arenaGuest.index !== 0 && arenaGuest.index !== 3"
+      v-else-if="court && !combat && game.conclave.introduced && arenaGuest && arenaGuest.name !== '顾沧遥' && arenaGuest.name !== '叶问苓'"
       class="court-person waiting-rival" data-hotspot="waiting-rival" :disabled="busy"
       :aria-label="`与${arenaGuest!.name}交谈`"
       :aria-pressed="focus === 'waiting-rival'" @click.stop="emit('select', 'waiting-rival')">
-      <img :src="rivalImages[arenaGuest!.index]"
+      <img :src="rivalImage(arenaGuest!.name)"
         :alt="arenaGuest!.name + '候场'" />
     </button>
     <div

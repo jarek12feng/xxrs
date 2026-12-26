@@ -13,6 +13,7 @@ import { heroineGoal, isHeroineAction, heroineError, maleMainline, sharedJourney
 import { foundationBlock, hasSteady } from "./growth-state";
 import { isGrowthAction, growthQuote, routeForBattle } from "./growth";
 import { realmStageLabel } from "../progression";
+import { formationPreparation } from "../golden-core/preparation";
 import type { State } from "../world";
 import { challenges, rankIds, sideChoices } from "./content";
 import type { BattleId, JourneyAction } from "./state";
@@ -63,7 +64,7 @@ export function foundationGoal(s: State) {
   if (!q.epilogue) return q.location === "home"
     ? "已回听松行前居。到窗下卸下行囊，收束这段筑基行旅。"
     : "长风归流已成，回行前居整理行装，便可筹备凝丹。";
-  return "筑基篇已完成。可以继续原角色，回访故人或挑战尚未完成的榜单。也可筹备凝丹主药、丹药与灵地，叩关金丹。";
+  return formationPreparation(s);
 }
 import {cliffFightAvailable, exhausted} from "./tide-cliff/record";
 function exitError(s: State) {

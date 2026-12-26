@@ -15,6 +15,11 @@ export function jiTitle(s: State) {
 export function dutyMentor(s: State) {
   const branch = s.journey.branch;
   if (branch === "none") return { successor: false, speaker: "药队管事" };
+  return teachingPost(s, branch);
+}
+
+// 药坪引荐和试剑坡授课按各堂当月值册，不要求来者已经入门。
+export function teachingPost(s: State, branch: "dan" | "jian") {
   const dan = branch === "dan";
   const successor =
     s.month >= firstRosterEnds || (dan && s.realm >= 2 && wenStory(s).gone);

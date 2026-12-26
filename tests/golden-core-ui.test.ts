@@ -122,7 +122,8 @@ it("实际按钮走通分药、炼丹、灵地、护持、凝丹和初行，重�
     expect(host.querySelector('.narrative-inspector')?.textContent).not.toContain("自行合药");
     await close();
     await openSceneNotes(host);
-    expect(host.textContent).toContain("两胜固定授一份主药");
+    expect(host.textContent).toContain("凝露药圃取凝露芝心");
+    expect(host.textContent).not.toContain("内比两胜");
     await inspect("furnace");
     await click("整备行装");
     expect(furnaceArt()).toBeNull();

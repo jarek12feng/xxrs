@@ -5,6 +5,8 @@ import { createApp, h, nextTick, shallowRef } from "vue";
 import { migrateSave } from "../src/core";
 import OuterSeaPanel from "../src/outer-sea/OuterSeaPanel.vue";
 import ConclavePanel from "../src/conclave/ConclavePanel.vue";
+import { ferryPeople, ferryReturn } from "../src/outer-sea/dialogue";
+import { lives } from "../src/timeline/cultivators";
 
 const saved = migrateSave(
   JSON.parse(
@@ -41,6 +43,21 @@ it("路过古渡可直接看见潮隙和大会状态，查看会谷来信沿用�
   try {
     expect(status("tide-survey")).toContain("第3000月退潮");
     expect(status("letter")).toContain("第3098月开场");
+    const notes = Array.from(host.querySelectorAll("button")).find(b => b.textContent?.includes("此地见闻"))!;
+    notes.click();
+    await nextTick();
+    const current = () => host.querySelector(".narrative-notes")!.textContent;
+    expect(current()).toContain("第3届诸宗大比");
+    expect(current()).toContain("第3098月开场");
+    await month(3098);
+    expect(current()).toContain("本届报名中");
+    await month(3119);
+    expect(current()).toContain("本届报名已截止");
+    await month(3122);
+    expect(current()).toContain("第4届诸宗大比");
+    expect(current()).toContain("第3698月开场");
+    notes.click();
+    await month(2988);
     expect(marker("letter").getAttribute("aria-label")).toBe("会谷来信");
     marker("letter").click();
     expect(opened).toBe(true);
@@ -84,6 +101,52 @@ it("路过古渡可直接看见潮隙和大会状态，查看会谷来信沿用�
   } finally {
     app.unmount();
   }
+});
+
+it("元婴重返古渡，见闻与两位旧识均按如今的境界显示", async () => {
+  const game = structuredClone(saved);
+  game.realm = 3;
+  game.nascentSoul.ability = "done";
+  game.nascentJourney.growth.cultivation = 117;
+  const host = document.createElement("div");
+  const app = createApp({render: () => h(OuterSeaPanel, { game, busy: false })});
+  app.mount(host);
+  try {
+    const notes = Array.from(host.querySelectorAll("button")).find(b => b.textContent?.includes("此地见闻"))!;
+    notes.click();
+    await nextTick();
+    const current = host.querySelector(".narrative-notes")!.textContent;
+    expect(current).toContain("婴元 117 / 599");
+    expect(current).toContain("你已凝婴，不再登台");
+    expect(current).not.toContain("最晚第");
+    notes.click();
+    await nextTick();
+    for (const [id, name] of [["friends", "顾沧遥"], ["ye", "叶问苓"]]) {
+      host.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)!.click();
+      await nextTick();
+      const dock = host.querySelector(".conversation-dock");
+      expect(dock?.textContent).toContain(name);
+      expect(dock?.textContent).not.toContain("旧器谱");
+      host.querySelector<HTMLButtonElement>('[aria-label="收起现场操作"]')!.click();
+      await nextTick();
+    }
+  } finally {
+    app.unmount();
+  }
+});
+
+it("古渡旧识的口吻随凝婴、交席、分图之约而变，寿尽者不再登场", () => {
+  const game = structuredClone(saved);
+  game.month = 200 * 12;
+  game.outerSea.pact = "private";
+  expect(ferryReturn(game, "gu").speech.join("")).toContain("老朋友");
+  expect(ferryReturn(game, "ye").speech.join("")).toContain("支路");
+  game.month = 350 * 12;
+  game.outerSea.pact = "share";
+  expect(ferryReturn(game, "gu").speech.join("")).toContain("都凝了婴");
+  expect(ferryReturn(game, "ye").speech.join("")).toContain("阵盘交给弟子");
+  expect(ferryPeople(lives.ye.end)).toEqual(["gu"]);
+  expect(ferryPeople(lives.gu.end)).toEqual([]);
 });
 
 it("古渡会谷来信现场列出正式大比窗口与最晚报名月", () => {

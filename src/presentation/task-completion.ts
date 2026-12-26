@@ -27,7 +27,13 @@ export function taskCompletion(before: State, after: State): TaskCompletion | un
   if (!a.packing && b.packing) return result('分层封药 · 所学有用', b.last, '再制潮药、以真元照印或自行处理寒髓晶时，这门手法都会生效。');
   const p = before.qiJourney.people, q = after.qiJourney.people;
   if (p.scoutReward === 'none' && q.scoutReward !== 'none') return result('蟒蜕交付 · 药路有了护持', after.qiJourney.last, q.scoutReward === 'medicine' ? '回春散与灵草已入囊，可用于养伤和行前备药。' : '药钱已收入行囊，可用于温养经脉或补给。');
-  if (p.smithReward === 'none' && q.smithReward !== 'none') return result('阵枢交付 · 旧物有了新用', after.qiJourney.last, q.smithReward === 'training' ? '护身诀已通达，在功法中装配为辅修后，下一场交锋即可减伤。' : '工钱已结清，可用于凝元准备或修整法器。');
+  if (p.smithReward === 'none' && q.smithReward !== 'none') {
+    const training = after.journey.support === 'guard'
+      ? '护身诀已作辅修，下一场交锋便能用上卸力之法。'
+      : '在功法中将护身诀装配为辅修，下一场交锋即可减伤。';
+    const money = after.realm ? '工钱已结清，可用于行前补给或修整法器。' : '工钱已结清，可用于凝元准备或修整法器。';
+    return result('阵枢交付 · 旧物有了新用', after.qiJourney.last, q.smithReward === 'training' ? training : money);
+  }
   if (!p.beastLesson && q.beastLesson) return result('识兽护身 · 亲习已成', after.qiJourney.last,
     after.qiJourney.gates || after.qiJourney.essence
       ? '识兽护身已记入所学。' : '看准妖兽起手再守。到淬脉泉回水处，还可用两株灵草引蛇撞石。');

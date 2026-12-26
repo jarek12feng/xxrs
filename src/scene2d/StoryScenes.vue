@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import WoodenArrow from "../presentation/WoodenArrow.vue";
+import { provideSceneBackdrop } from "../presentation/scene-backdrop";
 import SceneShortcuts from "../presentation/SceneShortcuts.vue";
 import { appointmentNote } from "../player-guidance";
 import AdmissionScene from "../initiation/AdmissionScene.vue";
@@ -123,7 +124,8 @@ async function inspectQiSite(site:"prepare"|"caravan"|"journey") {
   qiPanel.value?.inspectSite(site);
 }
 const travelMapOpen = computed(() => !!travelRoute.value || !!foundationPanel.value?.mapOpen);
-defineExpose({ inspectTide: () => { arrival.value = "tide"; }, inspectQiSite, choose, travelMapOpen, openFoundationFlightLesson, openRoadObjective: () => roadPanel.value?.openObjective() });
+const backdrop = provideSceneBackdrop();
+defineExpose({ backdrop, travelRoute, inspectTide: () => { arrival.value = "tide"; }, inspectQiSite, choose, travelMapOpen, openFoundationFlightLesson, openRoadObjective: () => roadPanel.value?.openObjective() });
 </script>
 <template>
  <div class="story-scenes" :data-chapter="chapter" :class="{'travel-open':!!travelRoute}">

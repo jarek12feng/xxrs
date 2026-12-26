@@ -42,7 +42,7 @@ const tide: Record<string, MasterBeat> = {
   open: {
     move: "strike",
     title: "回腕",
-    tell: "顾沧遥提腕补印，肘下一线空隙还没合拢。",
+    tell: "对手提腕补印，肘下一线空隙还没合拢。",
     risk: "掌心一合，印隙消失了。",
   },
   palm: {

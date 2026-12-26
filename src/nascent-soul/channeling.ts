@@ -1,4 +1,10 @@
 import type { State } from '../world';
+export const channelingMonths = 6;
+
+export function channelingChange({flow, spirit, loss}: {flow:number; spirit:number; loss:number}) {
+ const change = (cost:number) => cost > 0 ? ' −' + cost : cost < 0 ? ' +' + Math.abs(cost) : '不变';
+ return `丹元${change(flow)} · 心神${change(spirit)} · 稳定${change(loss)}`;
+}
 export const channelingMoves = [['release','channel'],['anchor','observe'],['unite','circulate']] as const;
 /** Read-only forecasts; all inputs are locked while an attempt is running. */
 export function channelingSituation(s: State, phase = s.nascentSoul.attempt?.phase ?? 0) {

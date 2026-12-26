@@ -2,6 +2,7 @@
 import { pausedDeparture } from "../expedition/content";
 import { pavilionRoad } from "../scene2d/pavilion-road";
 import TravelJourneyScene from "./TravelJourneyScene.vue";
+import TingsongGate from "../initiation/TingsongGate.vue";
 import { travelScenery } from "./travel-scenery";
 import { useMapWalkingAudio } from "./travel-audio";
 import AuctionDestination from "../auction/AuctionDestination.vue";
@@ -115,6 +116,8 @@ const walkingNote = computed(() => {
   if (familyJourney.value) return familyJourney.value.verse;
   return scenery.value.scenicWalk ? scenery.value.verse : "";
 });
+const firstAscent = computed(() => props.arrived && props.route.domain === "opening" &&
+  props.route.from === "ferry" && props.route.to === "apothecary");
 const scenic = computed(() => scenery.value.mode !== "walk");
 const showCinema = useCinema();
 const wallShown = ref(false);
@@ -130,7 +133,7 @@ watch(() => props.arrived, arrived => {
 }, { immediate: true });
 const landingHandoff = computed(() => scenic.value && (props.route.firstSwordFlight || !!scenery.value.sound ||
   props.route.domain === "lizhao" && !!scenery.value.disembark));
-useMapWalkingAudio(() => props.arrived && !scenic.value && !wallShown.value, () => scenery.value.terrain);
+useMapWalkingAudio(() => props.arrived && !firstAscent.value && !scenic.value && !wallShown.value, () => scenery.value.terrain);
 // A scheduled event can take over at the last month before the field trial.
 const interrupted = ref(false);
 watch(() => props.game.pending, pending => {
@@ -173,7 +176,8 @@ function pause() {
     aria-label="地区旅行地图"
     @keydown="keyboard"
   >
-    <TravelJourneyScene v-if="arrived && scenic" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="wallShown ? 1 : route.startProgress" :first-sword-flight="route.firstSwordFlight" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" :via-name="roundTripStop || undefined" :close-label="landingHandoff ? '跳过演出 · 查看抵达' : undefined" @finished="complete" @close="emit('close')">
+    <TingsongGate v-if="firstAscent" @enter="emit('close')" />
+    <TravelJourneyScene v-else-if="arrived && scenic" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="wallShown ? 1 : route.startProgress" :first-sword-flight="route.firstSwordFlight" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" :via-name="roundTripStop || undefined" :close-label="landingHandoff ? '跳过演出 · 查看抵达' : undefined" @finished="complete" @close="emit('close')">
       <template v-if="landingHandoff" #arrival-actions><button @click="emit('close')">步入{{ name(route.to) }}</button></template>
     </TravelJourneyScene>
     <template v-else>

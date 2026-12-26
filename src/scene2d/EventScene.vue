@@ -222,7 +222,8 @@ function closePortrait(event: KeyboardEvent) {
   padding: 12px 16px;
   background: #102720ed;
   color: #f5ead4;
-  line-height: 1.7;
+  line-height: 1.85;
+  text-wrap: pretty;
   white-space: pre-wrap;
 }
 .event-read,
@@ -258,8 +259,8 @@ function closePortrait(event: KeyboardEvent) {
   .event-dialogue.conversation-dock > .event-actions { max-height:34dvh; gap:6px; }
   .event-dialogue .event-actions :deep(.choice) { padding:5px 10px; }
   .event-dialogue .event-actions :deep(.choice-copy),
-  .event-dialogue .event-actions :deep(.choice small) {line-height:1.3}
-  .event-dialogue .event-speech :deep(.spoken-line) {line-height:1.45}
+  .event-dialogue .event-actions :deep(.choice small) {line-height:1.55}
+  .event-dialogue .event-speech :deep(.spoken-line) {line-height:1.65}
   .event-dialogue.conversation-dock > .event-speech {padding-block:6px;}
 }
 .event-dialogue.conversation-dock > .event-actions {
@@ -318,12 +319,18 @@ function closePortrait(event: KeyboardEvent) {
 .event-actions :deep(.choice small) {
   display: block;
   font-size: var(--scene-panel-detail, 14px);
-  line-height: 1.45;
-  margin-top: 2px;
+  line-height: 1.65;
+  margin-top: .3em;
   color: #e0d5bd;
 }
 /* The retreat and five ways through the stone gate share two rows. */
 @media (min-width: 960px) {
+  .event-scene.with-dialogue:not(.letter-visit) .event-standing {
+    top: auto;
+    bottom: 33%;
+    height: 53%;
+    object-position: center bottom;
+  }
   .letter-visit .event-dialogue { --speaker-x: 40%; }
   .event-dialogue:has(.event-exit) { --speaker-x: 35%; }
   .letter-visit .event-standing {

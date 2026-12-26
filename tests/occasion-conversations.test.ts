@@ -146,11 +146,11 @@ it('听松执事带回各院近况，衡璇使者记得席间已答复的职责'
  expect(ceremonyConversation(s,guest,true)[0]?.speech).toContain('药坪有过渡的药工');
 });
 
-it('舟队靠岸后仅回礼庭才谈回执，衡璇院记得玩家应下的护路职责', () => {
+it('舟队靠岸后仅回礼庭才谈回执，衡璇院记得玩家应下的镇界之约', () => {
   const s = base(), guest = '衡璇院轮值使者';
   s.realm = 3;
   Object.assign(s.nascentSoul, { emerged: true, celebration: 'formal', ability: 'done', office: 'accepted', guests: [guest] });
   expect(ceremonyConversation(s, guest)).toEqual([]);
   expect(ceremonyOpening(s, guest)).toBe('');
-  expect(ceremonyConversation(s, guest, true).find(choice => choice.id === 'duty')?.speech).toContain('席间应下的职事');
+  expect(ceremonyConversation(s, guest, true).find(choice => choice.id === 'duty')?.speech).toContain('席间应下的镇界之约');
 });

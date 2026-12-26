@@ -8,7 +8,7 @@ import { isCrossingAction, crossingQuote, crossingView, type CrossingMove } from
 import type { PassageLine } from "./array-passage";
 import { nascentPromises, unsettledNascentPromises } from './promises';
 export { nascentPromises } from './promises';
-import { channelingPreview, channelingSituation } from './channeling';
+import { channelingMonths, channelingPreview, channelingSituation } from './channeling';
 import { covenantReady, covenantChoiceText, covenantCeremonyText, covenantReturnText, type CovenantChoice, type CovenantRenewal } from './covenant';
 import { preparationRates } from "../preparation-rates";
 import { spiritReadiness, injureSpirit } from "../spirit";
@@ -428,7 +428,7 @@ export function nascentQuote(s: State, a: NascentAction) {
       need(s.injury > 0, "先养好伤势再正式叩关");
       break;
     case "step":
-      months = 6;
+      months = channelingMonths;
       need(!n.attempt, "尚未开始凝婴");
       need(
         ![
@@ -519,7 +519,7 @@ export function nascentGoal(s: State) {
       : !n.emerged
         ? "稳固境界，出关报平安。"
         : n.celebration === "none"
-          ? "自行决定庆贺规模与是否承担新职责。"
+          ? "选定出关礼仪，答复古渡诸宗的镇界之邀。"
           : n.ability !== "none" ? crossingView(s).hint : "古渡潮隙吞没了彼岸。探明主潮，以元婴神识重定两岸。";
   if (!n.trialWon)
     return "当前目标是通过试丹禁室，融汇金丹所学。入室需离照取药成果与修行899。";
@@ -877,18 +877,29 @@ export function runNascent(
       break;
     case "celebrate": {
       const seals = s.nascentJourney.war && n.celebration === "none" ? "三张贺帖送到案头，每张都压着一道封山令。" : "";
+      const office = {
+        none: {
+          accepted: "你接过镇界符。古渡诸宗约定，唯有界锚动摇，才燃符请你镇界。",
+          declined: "你婉谢古渡诸宗的镇界之邀。",
+        },
+        accepted: {
+          accepted: "两岸使者在旧约上续了一印，仍由你镇界。",
+          declined: "你交还镇界符。两岸使者当席收回符契，另请真君镇界。",
+        },
+        declined: {
+          accepted: "这回你接过镇界符，与两岸诸宗约定，界锚动摇时分神镇界。",
+          declined: "两岸使者再呈镇界符，你仍不受聘。",
+        },
+      }[n.office][a.office];
       n.celebration = a.choice;
       n.office = a.office;
       n.guests = a.choice === "deferred" ? [] : nascentGuests(s);
-      const office = a.office === "accepted"
-        ? "你应下有限的护路职责，约好与古渡管事商议护路的范围。"
-        : "你谢绝了新职务。";
       if (a.choice === "deferred") {
         record(`你将庆贺留待日后，先托信驿送出平安信。${office}古渡那边已有回音，想办时再来商议。${seals}`);
       } else {
         const rite = a.choice === "formal" ? "你安排正式观礼。" : "你备下清茶，行了简礼。";
         const attendance = n.guests.length ? `到场：${n.guests.join("、")}。` : "";
-        const news = n.ability === "none" ? "席散后，古渡送来潮隙复起的消息，测绘队盼你前去看看。"
+        const news = n.ability === "none" ? "席散时，古渡传来一幅潮图。图上百岸重叠，唯有元婴神识能辨出真岸。"
           : n.ability === "done" ? "席间谈起古渡，界锚仍定在真岸。" : "席散后，界锚还在原处。";
         record(rite + attendance + office + news + seals);
       }
@@ -897,6 +908,7 @@ export function runNascent(
     case "survey":
       n.ability = "surveyed";
       record(
+        (n.office === "accepted" ? "镇界符骤然发烫，两岸阵师齐撤禁制，交由你执掌界锚。" : "你自请入阵试法，两岸阵师为你撤开禁制。") +
         "你以元婴神识探入潮隙。主潮下竟叠着百十道岸影，回水湾里只有一道。你将界锚从阵舟上拔起，侧岸的回流立刻倒卷而来。",
       );
       break;

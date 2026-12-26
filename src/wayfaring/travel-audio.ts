@@ -5,6 +5,7 @@ import type { TravelScenery, TravelTerrain } from "./travel-scenery";
 
 interface TravelSound {
   music?: MusicCue;
+  scoreLevel?: () => number;
   ambient?: AmbientCue;
   quietAmbience?: boolean;
   start?: TravelEffect;
@@ -55,6 +56,7 @@ type TravelPhase = "waiting" | "playing" | "paused" | "landing";
 type TravelStage = TravelBed & {
   id: symbol;
   score: boolean;
+  scoreLevel?: () => number;
   paused: boolean;
   landing: boolean;
   quietAmbience: boolean;
@@ -88,6 +90,7 @@ export function provideTravelAudio(cue: TravelAudio["cue"], stop: TravelAudio["s
         const score = started && !!sound.music;
         stages.set(id, {
           ...(started ? travel : origin), id, score,
+          scoreLevel: score ? sound.scoreLevel : undefined,
           paused: score && value === "paused",
           landing: score && value === "landing",
           quietAmbience: started && !!sound.quietAmbience,

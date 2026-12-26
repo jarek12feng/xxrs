@@ -1,6 +1,6 @@
 import type { State } from "../world";
-import { tournamentRoster, tournamentReward } from "./tournament";
-export const CONCLAVE_PERIOD = 600;
+import { CONCLAVE_PERIOD, tournamentOpening, tournamentRoster, tournamentReward } from "./tournament";
+export { CONCLAVE_PERIOD };
 export const CONCLAVE_DURATION = 24;
 const noticeMonths = 24;
 export const CONCLAVE_ROUND_MONTHS = 1;
@@ -12,7 +12,7 @@ export function conclaveEdition(s: Pick<State, "outerSea">, edition: number) {
     edition < 1
   )
     return null;
-  const openAt = s.outerSea.notice + 600 + (edition - 1) * CONCLAVE_PERIOD;
+  const openAt = tournamentOpening(s.outerSea.notice, edition);
   const closeAt = openAt + CONCLAVE_DURATION;
   return {
     edition,
@@ -29,7 +29,7 @@ export type ConclaveEdition = NonNullable<ReturnType<typeof conclaveEdition>>;
 
 export function conclaveAnnouncements(s: State, until: number): ConclaveEdition[] {
   if (s.outerSea.notice === null) return [];
-  const firstAnnouncement = s.outerSea.notice + 600 - noticeMonths;
+  const firstAnnouncement = tournamentOpening(s.outerSea.notice, 1) - noticeMonths;
   const first = Math.max(1, 2 + Math.floor((s.month - firstAnnouncement) / CONCLAVE_PERIOD));
   const last = 1 + Math.floor((until - firstAnnouncement) / CONCLAVE_PERIOD);
   const editions: ConclaveEdition[] = [];

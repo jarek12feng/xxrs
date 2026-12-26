@@ -161,7 +161,7 @@ export function settlePerson(s: State, a: PersonAction) {
     grantTechnique(s, "guard");
     s.growth.training.guard = 2;
     q.last =
-      "裴铸与你拆解阵枢，将古傀卸力之法化入护身诀。护身诀已通达；装配为辅修后，可在接下来的交锋中减伤。";
+      "裴铸与你拆解阵枢，将古傀卸力之法化入护身诀。护身诀已通达。";
   }
   return true;
 }

@@ -416,7 +416,7 @@ export function journeyPresentation(s: State, relationship = false) {
         : "。那张一起修好的桌子仍放在窗边，盐罐摆在灶旁顺手的位置。";
   if (!relationship && q.location === "home" && q.epilogue)
     body =
-      "窗下的行囊还带着山风的气息。你已从长风归流阵归来，今夜可以安心歇一歇，明日再去看看故人。";
+      "自长风归流阵归来，窗边那张旧图上又多了几道墨线。行囊搁在桌下，搭扣已经磨得发亮。";
   if(!relationship && q.location === "home" && maleMainline(s) && !["away","missing","shelter"].includes(q.whereabouts)) {
     speaker=q.heroine.meeting === "none" ? "青嶂勘路人" : "苏婉宁";
     portrait=q.reunion ? "shentinglan-reunion" : "shentinglan-growth";

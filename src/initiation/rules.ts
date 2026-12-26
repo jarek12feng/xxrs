@@ -3,6 +3,8 @@ import { isTraceAction, traceError, takeTrace, type TraceAction, type Trace } fr
 import { quoteSettlement, settleResources } from '../economy';
 import type { State } from '../world';
 import type { Initiation } from './state';
+import { teachingPost } from "../recognition/mentors";
+import { techniques } from "../techniques/catalog";
 export type InitiationAction = TraceAction | `entry:${'unload'|'steady'|'force'|'seek'|'review'|'terms'|'defer'|'careful'|'rush'|'contract'}`;
 const actions = new Set<string>(['entry:unload','entry:steady','entry:force','entry:seek','entry:review','entry:terms','entry:defer','entry:careful','entry:rush','entry:contract']);
 export const isInitiationAction = (a:string): a is InitiationAction => actions.has(a) || isTraceAction(a);
@@ -11,6 +13,15 @@ export function arrivalActive(s: State) {
     && (s.qiJourney.narrative.initiation.arrival !== 'sensed' || s.qiJourney.narrative.motive === 'unspoken');
 }
 export const hasCultivationKit = (s:State) => s.qiJourney.narrative.initiation.kit !== 'none';
+export const duplicateTeachingStones = 12;
+export const hallTeaching = { dan: 'herb', jian: 'guard' } as const;
+export function teachingReward(s: State, hall: keyof typeof hallTeaching) {
+  const id = hallTeaching[hall];
+  const name = techniques[id].name;
+  return s.journey.known.includes(id)
+    ? `已学《${name}》· 下品灵石 +${duplicateTeachingStones}`
+    : `习得辅修《${name}》`;
+}
 export const starterReward = (s:State) => ({stones:24,herbs:s.adventure.rescueChoice === 'supplies' ? 4 : 0});
 export function kitError(s:State) {
   return hasCultivationKit(s) ? '' : quoteSettlement(s,{},starterReward(s)).error;
@@ -74,15 +85,28 @@ export function runInitiation(input:State,a:InitiationAction,id:string):State {
     case 'entry:unload': n.arrival='unloaded'; n.last='药包搁稳了。阿禾绣的旧药囊里露出一角纸，是温蘅留的引荐纸。';break;
     case 'entry:force': n.last='你把气往里一压，喉头呛了一下。上回运药遇险，老药师让你数到三再换气。手还搭在药包上，可以再试。';break;
     case 'entry:steady': n.arrival='sensed'; n.last=s.social.gender === 'male' ? ferryCraft[s.path].sensed : '数到第三息，指尖一凉。隔着厚布，你摸准了灵草的位置。';break;
-    case 'entry:seek': n.admission='seeking'; n.last=n.practice === 'passed' ? '温蘅把你让进药棚：“那天你把归绳留在手里，我还记得。今天若想入门，就把救人的经过说给执事听，我替你作证。”' : '温蘅认出你带来的引荐纸：“先说说那日你是怎么救人的。”季衡把那只旧药篓挂回横木，挪开石桩旁的一张矮凳，给你腾出地方。';break;
+    case 'entry:seek':
+      n.admission='seeking';
+      n.last=teachingPost(s, 'dan').successor
+        ? '掌药人翻出药坪旧簿：“找到了，这里记着一回绳阵。请往里坐，我去请执事。”'
+        : n.practice === 'passed' ? '温蘅把你让进药棚：“那天你把归绳留在手里，我还记得。今天若想入门，就把救人的经过说给执事听，我替你作证。”' : '温蘅认出你带来的引荐纸：“先说说那日你是怎么救人的。”季衡把那只旧药篓挂回横木，挪开石桩旁的一张矮凳，给你腾出地方。';
+      break;
     case 'entry:rush':n.practice='retry';n.last='右绳刚绕上石桩，脚边的绳圈便收了个干净。空篓依旧往左一歪，左绳在横木上勒出一道白印。季衡托住篓底，把绳头递回你手里。没有损失物资。';break;
     case 'entry:careful':n.practice='passed';n.last='左绳绕上石桩，篓底正了过来。你示意季衡慢慢收力，空篓平稳滑过横木，右手还捏着一圈松绳。温蘅接住药篓，朝你手里望了一眼：“篓子过来了，手里还留着绳。哪天对岸有人滑下去，这根绳就能拉他一把。”';break;
     case 'entry:contract':grantKit(s,'independent');n.last='药工与药队把营救、辨药和试阵的酬劳合为下品灵石二十四枚，另交一只修补过的粗制储物袋。温蘅准你从可外传的基础抄本中选一册，药队日后有差事另行商议；此契不立宗籍，也不强迫你接下所有委托。袋中不能装活物，眼下只够收纳随身物资。你接过契纸，正式开始自筹修行。';break;
-    case 'entry:review': n.admission='recommended';n.witness=admissionWitness(s);n.last=`${{rescue:'温蘅核过药工生还与药坪试阵的经过，季衡也见你留下了退路',escort:'季衡核过药车平安抵达的回执',valley:'温蘅听过许照岚带回的护药经过',ruins:'执事核对你勘路破阵的亲历'}[n.witness as 'rescue'|'escort'|'valley'|'ruins']}：“遇险肯先看退路，动手也有分寸。我愿替你引荐。只是入门以后该守什么规矩、担什么差事，你须先听明白。”`;break;
+    case 'entry:review': {
+      n.admission='recommended';
+      n.witness=admissionWitness(s);
+      const record = {rescue:'药工获救与药坪试阵的记录',escort:'药车平安抵达的回执',valley:'药谷护药的记录',ruins:'勘路破阵的记录',none:''}[n.witness];
+      n.last=teachingPost(s, 'dan').successor || teachingPost(s, 'jian').successor
+        ? `执事核过${record}，起身一揖：“旧簿有据，我愿替您引荐。请再看一看两堂的门规。”`
+        : `${{rescue:'温蘅核过药工生还与药坪试阵的经过，季衡也见你留下了退路',escort:'季衡核过药车平安抵达的回执',valley:'温蘅听过许照岚带回的护药经过',ruins:'执事核对你勘路破阵的亲历',none:''}[n.witness]}：“遇险肯先看退路，动手也有分寸。我愿替你引荐。只是入门以后该守什么规矩、担什么差事，你须先听明白。”`;
+      break;
+    }
     case 'entry:terms': n.admission='pledged';n.last='执事翻开门册，指给你看护路的旧约：“山下人靠这条路吃饭。入门以后得护送药队，更不能伸手拿人家的药钱。办成差事，自会记下你的功劳。”丹堂习药理，剑院重护送，两处的功法可以兼学。笔就搁在册边，等你拿主意。';break;
     case 'entry:defer':n.admission='deferred';
       n.last=hasCultivationKit(s)
-        ? '你把门册推回桌上。温蘅替你收好笔：“那就照旧，往后路过药坪，进来喝碗茶。”'
+        ? `你把门册推回桌上。${teachingPost(s, 'dan').speaker}收好笔：“那就照旧，往后路过药坪，进来喝碗茶。”`
         : n.practice === 'passed'
           ? '温蘅收起门册。药工把契纸铺在空篓上：“绳阵你已经走过了。若愿意同我们立约，这趟的酬劳和一册抄本都归你，往后接哪趟差由你自己定。”'
           : '你收好引荐纸：“我想先自己走走。”温蘅从架下取来空篓：“那就试试护路的绳阵。篓子送稳了，你便能同药队立约。酬劳和一册抄本归你，往后接哪趟差由你自己定。”';break;

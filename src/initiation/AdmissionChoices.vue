@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { State, Intent } from '../core';
-import { initiationError, joinError, hasCultivationKit, starterReward, type InitiationAction } from './rules';
+import { initiationError, joinError, hasCultivationKit, starterReward, teachingReward, type InitiationAction } from './rules';
+import { teachingPost } from '../recognition/mentors';
 const props=defineProps<{game:State;busy:boolean}>();
 const emit=defineEmits<{act:[intent:Intent]}>();
 const n=computed(()=>props.game.qiJourney.narrative.initiation);
@@ -26,9 +27,9 @@ const contractError = computed(() => initiationError(props.game, 'entry:contract
       <p v-if="n.practice === 'retry'" role="status">{{ n.last }}</p>
       <p v-else>空篓刚离地，左绳就在横木上磨出一声轻响。右绳垂在石桩脚边，季衡用指尖一拨，绳圈晃了两晃。</p>
     </template>
-    <p v-if="n.admission === 'pledged'">入门后须护送药队，不得私取药钱。差事办成，记入功劳簿。</p>
+    <p v-if="n.admission === 'pledged'">入门后须守护药路，不得私取药钱。差事办成，记入功劳簿。</p>
     <p v-if="contract || n.admission === 'pledged'" class="kept-herbs">
-      <template v-if="hasCultivationKit(game)">先前已领过入道行装，此次只在门册上署名。</template>
+      <template v-if="hasCultivationKit(game)">入道行装已领，此次择一堂记名。</template>
       <template v-else>{{ contract ? '立约后不立宗籍，可领' : '拜师后可领' }}粗制储物袋、下品灵石{{ reward.stones }}枚，另选一册基础功法。<template v-if="reward.herbs">温蘅代存的灵草 {{ reward.herbs }} 株一并交还。</template></template>
     </p>
     <small v-if="game.social.gender==='male' && (contract || n.admission==='pledged') && !hasCultivationKit(game)">引荐纸角有一行蝇头小字。『温执事的印要朝里折，别蹭花了。我替你重磨了三回墨呢。——桑月』</small>
@@ -38,8 +39,14 @@ const contractError = computed(() => initiationError(props.game, 'entry:contract
         <button :disabled="busy" @click="emit('act',{type:'qiJourney',action:'entry:rush'})">把右绳绕过石桩</button>
       </template>
       <template v-if="n.admission === 'pledged'">
-        <button :disabled="busy || !!blocked" @click="emit('act',{type:'join',branch:'dan'})">向温蘅行礼，拜入丹堂</button>
-        <button :disabled="busy || !!blocked" @click="emit('act',{type:'join',branch:'jian'})">向季衡行礼，拜入剑院</button>
+        <button :disabled="busy || !!blocked" @click="emit('act',{type:'join',branch:'dan'})">
+          {{ teachingPost(game, 'dan').successor ? '拜入丹堂 · 名册署名' : '向温蘅行礼，拜入丹堂' }}
+          <small v-if="hasCultivationKit(game)">{{ teachingReward(game, 'dan') }}</small>
+        </button>
+        <button :disabled="busy || !!blocked" @click="emit('act',{type:'join',branch:'jian'})">
+          {{ teachingPost(game, 'jian').successor ? '拜入剑院 · 名册署名' : '向季衡行礼，拜入剑院' }}
+          <small v-if="hasCultivationKit(game)">{{ teachingReward(game, 'jian') }}</small>
+        </button>
       </template>
       <template v-else>
         <button v-if="contract" :disabled="busy || !!contractError" @click="emit('act',{type:'qiJourney',action:'entry:contract'})">与药队立约，领取散修入道行装<small v-if="contractError">{{ contractError }}</small></button>

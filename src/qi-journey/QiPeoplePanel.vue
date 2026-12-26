@@ -22,7 +22,7 @@ const actions = {
     ["person:smith", "认识裴铸"],
     ["lesson:smith", "试阵练习"],
     ["reward:core-money", "交付阵枢"],
-    ["reward:core-training", "保留至筑基后交付 · 护身诀通达"],
+    ["reward:core-training", "交付阵枢 · 护身诀通达"],
   ],
 } as const;
 const people = computed(() => props.game.qiJourney.people);
@@ -39,9 +39,12 @@ const options = computed(() => {
   const remaining = actions[props.who].filter(([action]) => {
     if (action.startsWith("person:")) return !people.value[props.who];
     if (action.startsWith("lesson:")) return !trained.value;
+    if (action === "reward:core-training" && props.game.realm > 1) return false;
     return reward.value === "none" && !(props.who === "smith" && props.game.qiJourney.sealUse === "seal:stones");
   });
-  return projectInteractions(props.game, remaining.map(([action, label]) => ({ action, label })), qiQuote)
+  return projectInteractions(props.game, remaining.map(([action, label]) => ({
+    action, label: action === "reward:core-training" && !props.game.realm ? "保留至筑基后交付 · 护身诀通达" : label,
+  })), qiQuote)
     .map(option => {
       const { cost, reward } = option;
       const terms = [
@@ -66,7 +69,9 @@ const options = computed(() => {
         携带：完整蟒蜕 1。两种报酬只能选择一种，交付会消耗蟒蜕。
       </p>
       <p v-if="who === 'smith' && game.qiJourney.people.core">
-        携带：失灵阵枢 1。可换灵石，也可保留到筑基后研修。
+        携带：失灵阵枢 1。<template v-if="!game.realm">可换灵石，也可保留到筑基后研修。</template>
+        <template v-else-if="game.realm === 1 && game.growth.training.guard < 2">{{ people.smith ? "" : "先与裴铸交谈。" }}可换灵石，也可与裴铸同拆，研修护身诀。</template>
+        <template v-else>可换灵石。</template>
         <strong v-if="canKeepSeal(game)">交出后，借岁阵只能用寿元发动。</strong>
       </p>
       <div v-if="options.length" class="person-actions">

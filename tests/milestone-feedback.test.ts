@@ -60,6 +60,13 @@ it('keeps deferred ceremonies quiet and uses distinct envoys only from actual at
  expect(milestoneFeedback(formal,structuredClone(formal))).toBeUndefined();
  formal.nascentSoul.guests.push('苏婉宁');
  expect(milestoneFeedback(after,formal)?.guests?.find(g=>g.name==='苏婉宁')?.art).toContain('shentinglan-jade');
+ after.nascentSoul.office='accepted';
+ formal.nascentSoul.office='declined';
+ formal.nascentSoul.ability='done';
+ const closing=milestoneFeedback(after,formal)?.beats.at(-1);
+ expect(closing).toContain('交还镇界符');
+ expect(closing).toContain('界锚已定');
+ expect(closing).not.toContain('复起');
 });
 it('breakthroughs retain old realm robes during channeling, celebrations use current realm',()=>{
  const before=createCultivator('衣冠','wood',42);before.social.gender='male';before.realm=1;

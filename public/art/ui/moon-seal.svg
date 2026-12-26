@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-128 -128 256 256">
+  <defs>
+    <linearGradient id="gold" x2=".35" y2="1">
+      <stop stop-color="#9e7542"/><stop offset=".4" stop-color="#f7e1a4"/>
+      <stop offset=".68" stop-color="#c8a35f"/><stop offset="1" stop-color="#92602b"/>
+    </linearGradient>
+    <clipPath id="disc"><circle r="93"/></clipPath>
+    <path id="fret" d="M-19-107v-7h12v5h-6m12-5h20v7H7v-3h6M-20-103H20"/>
+  </defs>
+  <g stroke="url(#gold)" fill="none">
+    <circle r="121" fill="#0b2828" stroke-width="4"/>
+    <circle r="117"/><circle r="99"/><circle r="94" stroke-width="2"/>
+    <g id="quarter" stroke-width="1.5">
+      <use href="#fret"/><use href="#fret" transform="rotate(22.5)"/>
+      <use href="#fret" transform="rotate(45)"/><use href="#fret" transform="rotate(67.5)"/>
+    </g>
+    <use href="#quarter" transform="rotate(90)"/><use href="#quarter" transform="rotate(180)"/>
+    <use href="#quarter" transform="rotate(270)"/>
+    <g clip-path="url(#disc)">
+      <circle cx="21" cy="-37" r="33" fill="url(#gold)"/>
+      <path d="M-96 5H-5q7-2 0-4h-43q-7-2 0-4h37m48-14h45M-72-24h25m53 34h93"/>
+      <path d="M-97 44l32-21 9 2 27-42 13 23 7-4 22 31 15-10 6 3 19-26 49 44v60h-199z" fill="#1c4340" stroke-width="2"/>
+      <path d="M-29-17l-4 26-14 16 6-14-19 28M53 0l-4 22-12 9M-14 9l-5 10 10 11"/>
+      <path d="M-102 31q43-2 66 10t65-2 77-13v80h-208z" fill="#102c2c"/>
+      <path d="M-44 52h97m-31 5h-42m12 5h42m-16 6h-29m8 6H8"/>
+    </g>
+  </g>
+  <path fill="#143430" d="M-12-44q12-1 18 4 6-10 22-12-15 5-21 17-7-7-19-9m41-14q6 0 10 2 5-5 14-6-9 3-13 9-6-4-11-5"/>
+</svg>

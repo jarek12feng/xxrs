@@ -23,7 +23,7 @@ export function growthAchievements(before:State, after:State) {
     unlocks.push(after.wayfaring.swordFlight==='learned'?'御剑熟习 · 已亲自安全抵达':'御剑初试 · 已可选择御剑行路');
   if(before.spirit.manual!=='learned' && after.spirit.manual==='learned')unlocks.push('分念诀已通 · 神识上限拓展，仍须继续凝神');
   if(before.spirit.jade!=='refined' && after.spirit.jade==='refined')unlocks.push('玉髓炼化 · 神识上限拓展，仍须继续凝神');
-  if(before.nascentSoul.office!=='accepted' && after.nascentSoul.office==='accepted')unlocks.push('出关任职 · 已接受职责');
+  if(before.nascentSoul.office!=='accepted' && after.nascentSoul.office==='accepted')unlocks.push('应邀镇界 · 古渡镇界使');
   const method=after.nascentSoul.thunder.method;
   if(method!=='none' && method!==before.nascentSoul.thunder.method)unlocks.push(`${thunderMethodNames[method]} · 已研习，用于接雷`);
   const add=(label:string,a:number,b:number)=>{if(b>a)changes.push({label,before:a,after:b,good:true});};

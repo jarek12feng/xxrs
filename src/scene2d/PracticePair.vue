@@ -3,8 +3,10 @@ import { computed, ref, watch } from "vue";
 import type { State } from "../world";
 import type { Move } from "../combat";
 import { practiceLooseCart, type practicePair } from "./practice-pair";
+import { teachingPost } from "../recognition/mentors";
 
 const props = defineProps<{ game: State; pair: NonNullable<ReturnType<typeof practicePair>>; busy: boolean; guardStart: boolean }>();
+const guide = computed(() => teachingPost(props.game, 'jian').speaker);
 const emit = defineEmits<{ pose: [move: Move]; disperse: [gone: boolean]; scatter: [fallen: boolean]; close: [] }>();
 const step = ref<"ready" | "held" | "follow" | "ordinary">(props.guardStart ? "held" : "ready");
 const scattered = ref(false);
@@ -28,14 +30,14 @@ function finish(choice: "follow" | "ordinary") {
 <template>
   <section class="pair" aria-label="药坪连招">
     <template v-if="step === 'ready'">
-      <p>季衡把药篓系在车尾。阵影伸手去夺他的账页，后脚一拧，肩头却已越过车轮。</p>
+      <p>{{ guide }}把药篓系在车尾。阵影伸手去夺他的账页，后脚一拧，肩头却已越过车轮。</p>
       <button :disabled="busy" @click="start('guard')">守住车尾</button>
       <button v-if="loose" :disabled="busy" @click="start('discern')">辨影，盯住夺账的手</button>
     </template>
     <template v-else>
       <p>{{ scattered ? "你看清了虚招，篓绳却被他扯脱，半篓药滑落。" : "首合挡住来势，药篓稳住了。" }}
         伤敌 {{ trial.first.damage }} · 承伤 {{ trial.first.incoming }}<template v-if="trial.first.healing"> · 回气 {{ trial.first.healing }}</template></p>
-      <p v-if="!result">{{ scattered ? "阵影又向季衡探手，目光落在账页的朱印上。那只手已伸过书脊。" : trial.counter.tell }}</p>
+      <p v-if="!result">{{ scattered ? "阵影又向" + guide + "探手，目光落在账页的朱印上。那只手已伸过书脊。" : trial.counter.tell }}</p>
       <div v-else role="status">
         <strong>{{ step === 'follow' ? trial.art.name : '破绽反击' }} · 伤敌 {{ result.damage }} · 承伤 {{ result.incoming }}<template v-if="result.healing"> · 回气 {{ result.healing }}</template></strong>
         <p>{{ step === 'follow' ? trial.counter.note : '你趁他露空，反手还了一招。' }}{{ result.battle.enemy ? '阵影还余 ' + result.battle.enemy + ' 气势。' : '阵影散了。' }}</p>

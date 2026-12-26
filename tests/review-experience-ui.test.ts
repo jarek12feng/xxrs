@@ -104,7 +104,8 @@ it("正式礼只显示保存来客，护渡按两处险段更换现场与舟、�
   await nextTick();
   await click("渡劫台 · 收功出关");
   await click("稳固半年");
-  await click("正式观礼，谢绝新职务");
+  expect(host.querySelector('button[aria-label^="正式观礼，婉谢邀约"]')).toBeTruthy();
+  await click("正式观礼");
   expect(host.querySelectorAll(".ceremony-guest")).toHaveLength(
     state.value.nascentSoul.guests.length,
   );

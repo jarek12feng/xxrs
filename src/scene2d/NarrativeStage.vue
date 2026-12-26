@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useSlots, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, useTemplateRef, watch } from "vue";
 import WorkPose, { type WorkMotion } from "./WorkPose.vue";
+import { useSceneBackdrop } from "../presentation/scene-backdrop";
 import { useHotspotCaptions } from "./hotspot-captions";
 import { useConversationFraming } from "./conversation-framing";
 import { useSpeechBubble } from "./speech-bubble";
@@ -34,6 +35,7 @@ export interface SceneHotspot {
   labelOnly?: boolean;
   id: string;
   label: string;
+  menuLabel?: string;
   status?: string;
   x: number;
   y: number;
@@ -75,8 +77,14 @@ const root = ref<HTMLElement>();
 const inspector = ref<HTMLElement>();
 const dialogue = ref<InstanceType<typeof DialoguePanel>>();
 const world = ref<HTMLElement>();
-const fieldPoints = computed(() => props.hotspots.filter(p => !p.actorControl && (props.battle || !(p.kind === "person" && p.actor && p.foot))));
-const dense = computed(() => !props.battle && props.hotspots.length >= 5);
+const slots = useSlots();
+// Only visible actors, props and authored hit areas belong on the landscape.
+function isTask(p: SceneHotspot) {
+  return !props.battle && !p.actorControl && p.kind !== 'person' && !p.hitArea && !slots[`prop-${p.id}`];
+}
+const tasks = computed(() => props.hotspots.filter(isTask));
+const fieldPoints = computed(() => props.hotspots.filter(p => !isTask(p) && !p.actorControl && (props.battle || !(p.kind === "person" && p.actor && p.foot))));
+const dense = computed(() => !props.battle && (props.hotspots.length >= 5 || tasks.value.length > 2));
 const directory = ref(false);
 const directoryButton = ref<HTMLButtonElement>();
 watch(dense, enabled => { if (!enabled) directory.value = false; });
@@ -88,7 +96,6 @@ const speaker = computed(() => {
   if (point?.speechFrom) return props.hotspots.find(person => person.id === point.speechFrom && person.kind === "person");
   return point?.kind === "person" ? point : undefined;
 });
-const slots = useSlots();
 const words = computed(() => {
   const point = target.value;
   if (point?.speechTurns?.length) return point.speechTurns;
@@ -128,7 +135,8 @@ function visibility() {
   hidden.value = document.hidden;
 }
 function navigate(event: KeyboardEvent) {
-  const id = (event.target as HTMLElement).closest<HTMLElement>("[data-hotspot]")?.dataset.hotspot;
+  const button = (event.target as HTMLElement).closest<HTMLElement>("[data-hotspot],[data-destination]");
+  const id = button?.dataset.hotspot ?? button?.dataset.destination;
   if (!id) return;
   const direction =
     event.key === "ArrowRight" || event.key === "ArrowDown"
@@ -143,15 +151,20 @@ function navigate(event: KeyboardEvent) {
     props.hotspots[
       (index + direction + props.hotspots.length) % props.hotspots.length
     ];
-  root.value
-    ?.querySelector<HTMLButtonElement>(`[data-hotspot="${next.id}"]`)
-    ?.focus({ preventScroll: true });
+  if (dense.value && (directory.value || isTask(next))) {
+    directory.value = true;
+    notes.value = false;
+    nextTick(() => root.value?.querySelector<HTMLButtonElement>(`[data-destination="${next.id}"]`)?.focus());
+  } else {
+    root.value?.querySelector<HTMLButtonElement>(`[data-hotspot="${next.id}"]`)?.focus({ preventScroll: true });
+  }
 }
 const backdrop = computed(() =>
   props.image === "/scenes/apothecary.jpg"
     ? "/art/scene2d/apothecary-floor-v1.png"
     : props.image,
 );
+useSceneBackdrop(() => backdrop.value);
 /** Goals often carry two separate obligations; each sentence gets its own line. */
 const goalLines = computed(() => sentences(props.goal));
 const notesGoalLines = computed(() => {
@@ -185,6 +198,10 @@ function close() {
   const id = props.active;
   notes.value = false;
   emit("close");
+  if (dense.value && tasks.value.some(p => p.id === id)) {
+    directoryButton.value?.focus({ preventScroll: true });
+    return;
+  }
   root.value
     ?.querySelector<HTMLButtonElement>(`[data-hotspot="${id}"]`)
     ?.focus({ preventScroll: true });
@@ -271,7 +288,7 @@ onBeforeUnmount(() => {
         v-for="point in fieldPoints"
         :key="point.id"
         class="narrative-hotspot"
-        :class="{ 'person-point': point.kind === 'person', speaking: speaking && speaker?.id === point.id, 'body-point': !!point.hitArea || !!$slots[`prop-${point.id}`], 'prop-point': !!$slots[`prop-${point.id}`], 'label-point': point.labelOnly,
+        :class="{ 'person-point': point.kind === 'person', speaking: speaking && speaker?.id === point.id, 'body-point': !!point.hitArea || !!$slots[`prop-${point.id}`], 'prop-point': !!$slots[`prop-${point.id}`], 'label-point': (point.labelOnly || battle) && !point.hitArea && !$slots[`prop-${point.id}`],
           landmark: point.landmark || point.id === 'exit' || point.id === 'path' }"
         :data-hotspot="point.id"
         :style="point.hitArea ? { left: point.hitArea.x + '%', top: point.hitArea.y + '%', width: point.hitArea.width + '%', height: point.hitArea.height + '%' } : { left: point.x + '%', top: point.y + '%' }"
@@ -281,7 +298,6 @@ onBeforeUnmount(() => {
         @click="choose(point.id)"
       >
         <slot v-if="$slots[`prop-${point.id}`]" :name="`prop-${point.id}`" />
-        <span v-else-if="point.kind !== 'person' && !point.labelOnly && !point.hitArea" class="hotspot-mark" aria-hidden="true"></span>
         <strong class="hotspot-label">{{ point.label }}<small v-if="point.status" class="hotspot-status">{{ point.status }}</small></strong>
       </button>
       <slot v-if="!notes && !directory && !battle" name="foreground" />
@@ -290,7 +306,7 @@ onBeforeUnmount(() => {
       <header class="narrative-heading">
         <small v-if="eyebrow">{{ eyebrow }}</small>
         <h2 :id="headingId" :tabindex="headingId ? -1 : undefined">{{ title }}</h2>
-        <div class="narrative-heading-actions">
+        <div class="narrative-heading-actions" @keydown="navigate">
           <button
             :disabled="battle"
             :aria-expanded="notes"
@@ -300,6 +316,13 @@ onBeforeUnmount(() => {
           </button>
           <button v-if="dense" ref="directoryButton" type="button" aria-label="人物与去处" :aria-expanded="directory"
             @click="directory = !directory; notes = false">人物与去处</button>
+          <template v-else>
+            <button v-for="point in tasks" :key="point.id" type="button" class="scene-task"
+              :data-hotspot="point.id" :aria-label="point.label" :aria-description="point.status"
+              :aria-pressed="active === point.id" @click="choose(point.id)">
+              {{ point.menuLabel || point.label }}<small v-if="point.status" class="hotspot-status">{{ point.status }}</small>
+            </button>
+          </template>
           <slot name="heading-actions" :choose="choose" />
         </div>
       </header>
@@ -308,10 +331,11 @@ onBeforeUnmount(() => {
         <slot name="status" />
       </aside>
     </div>
-    <nav v-if="dense && directory" class="narrative-inspector scene-directory" aria-label="人物与去处">
-      <button v-for="point in hotspots" :key="point.id" type="button" :data-destination="point.id"
+    <nav v-if="dense" v-show="directory" :class="{ 'narrative-inspector scene-directory': directory }" aria-label="人物与去处" @keydown="navigate">
+      <button v-for="point in (directory ? hotspots : tasks)" :key="point.id" type="button" :data-destination="point.id" :data-hotspot="isTask(point) ? point.id : undefined"
+        :aria-label="point.label" :aria-description="point.status"
         @click="choose(point.id); directoryButton?.focus({ preventScroll: true })">
-        {{ point.label }}<small v-if="point.status">{{ point.status }}</small>
+        {{ point.label }}<small v-if="point.status" class="hotspot-status">{{ point.status }}</small>
       </button>
     </nav>
     <section
@@ -433,21 +457,6 @@ onBeforeUnmount(() => {
 .narrative-hotspot {
   transition: opacity 180ms ease;
 }
-.narrative-hotspot[aria-pressed="true"] .hotspot-mark {
-  animation: point-response 600ms ease-out;
-}
-@keyframes point-response {
-  from {
-    transform: scale(1.7);
-    box-shadow:
-      0 0 0 3px #0b221ccc,
-      0 0 0 4px #f0d79d,
-      0 0 22px 9px #ffe3a4;
-  }
-  to {
-    transform: scale(1);
-  }
-}
 .scene-paused * {
   animation-play-state: paused !important;
 }
@@ -457,9 +466,6 @@ onBeforeUnmount(() => {
   .place-leave-active,
   .narrative-hotspot {
     transition: none;
-  }
-  .narrative-hotspot[aria-pressed="true"] .hotspot-mark {
-    animation: none;
   }
 }
 
@@ -507,6 +513,12 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 6px;
 }
+.narrative-heading-actions .scene-task[aria-pressed="true"] {
+  background: #375448;
+  border-color: #d7be80;
+  color: #fff0c5;
+}
+.narrative-heading-actions .scene-task small { display:block; letter-spacing:normal; }
 .narrative-heading-actions > *,
 .narrative-heading-actions :slotted(*) { pointer-events:auto; }
 .narrative-heading-actions button,
@@ -567,28 +579,6 @@ onBeforeUnmount(() => {
   cursor: pointer;
   text-shadow: 0 2px 6px #000;
 }
-/* A jade-light point marks the exact spot; the caption hangs below it, never shifts it. */
-.hotspot-mark {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 36% 30%,
-    #fffdf2 0 16%,
-    #f2dea6 46%,
-    #c9a45c 100%
-  );
-  box-shadow:
-    0 0 0 3px #0b221ccc,
-    0 0 0 4px #dcc186aa,
-    0 0 12px 4px #e8cd8388;
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease;
-}
-.narrative-hotspot:is(:hover, :focus-visible) .hotspot-mark {
-  transform: scale(1.3);
-}
 .hotspot-label {
   position: absolute;
   top: calc(100% - 4px);
@@ -607,13 +597,6 @@ onBeforeUnmount(() => {
   color: #e3d2a6;
   font-size: inherit;
   line-height: 1.3;
-}
-.narrative-hotspot[aria-pressed="true"] .hotspot-mark {
-  background: #fffdf2;
-  box-shadow:
-    0 0 0 3px #0b221ccc,
-    0 0 0 4px #f0d79d,
-    0 0 18px 7px #ffe9adcc;
 }
 .narrative-hotspot:focus-visible,
 .narrative-stage button:focus-visible {
@@ -859,10 +842,6 @@ onBeforeUnmount(() => {
 .label-point .hotspot-label { position:static; transform:none; }
 .label-point:is(:hover,:focus-visible,[aria-pressed="true"]) .hotspot-label { background:#25443d; }
 .quiet-markers .world-figures, .quiet-markers .person-point { z-index:1; }
-.quiet-markers .narrative-hotspot:not(.person-point,.label-point) .hotspot-label,
-.quiet-markers .narrative-hotspot:not(.person-point,.landmark) .hotspot-mark { opacity:0; pointer-events:none; }
-.quiet-markers .narrative-hotspot:not(.person-point):is(:hover,:focus-visible) :is(.hotspot-label,.hotspot-mark) { opacity:1; }
-.quiet-markers .landmark .hotspot-mark { width:8px; height:8px; box-shadow:0 0 0 2px #203527,0 0 0 3px #dabf81; }
 .scene-directory { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr)); align-content:start; gap:4px; }
 .scene-directory button { text-align:left; text-wrap:balance; }
 .scene-directory button small { display:block; color:#ddc99c; }

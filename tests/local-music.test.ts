@@ -54,6 +54,24 @@ function setup(deferred = false) {
   }, report, playback);
   return { player, audios, pending, report, playback };
 }
+it("山门渐强跟随镜头，受玩家音量约束并在离开时解除", async () => {
+  const { player, audios } = setup();
+  let gain = .2;
+  try {
+    player.scene("grand-mountains", true, () => gain);
+    player.settings(true, .4);
+    player.unlock();
+    await vi.advanceTimersByTimeAsync(3500);
+    expect(audios[0].volume).toBeCloseTo(.08, 2);
+    gain = .7;
+    await vi.advanceTimersByTimeAsync(3500);
+    expect(audios[0].volume).toBeCloseTo(.28, 2);
+    expect(audios[0].play).toHaveBeenCalledOnce();
+    player.scene("herb-lamplight");
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(audios[1].volume).toBeCloseTo(.4, 2);
+  } finally { player.dispose(); }
+});
 it.each(["cinema-grand-well", "sealed-depths"] as const)(
   "从 %s 快速返回遗迹时，正在播放恢复为仍在继续的原曲",
   async interruption => {

@@ -6,12 +6,17 @@ import { conclaveFoe, conclaveResponse } from "../conclave/rules";
 import { seaFoe } from "../outer-sea/rules";
 export type GoldenDomain = "sea" | "conclave";
 function seaImage(depth:number){return depth===1 ? "/art/puppets/tide-crab.webp":"/art/puppets/pearl-dragon.webp"}
-export const rivalImages = [
-  "/art/conclave/gu-cangyao-v1.webp",
-  "/art/conclave/ji-wenshuang-v1.webp",
-  "/art/conclave/cheng-yanzhou-v1.webp",
-  "/art/conclave/ye-wenling-v1.webp",
-];
+const rivalImages: Record<string, string> = {
+  顾沧遥: "/art/conclave/gu-cangyao-v1.webp",
+  纪闻霜: "/art/conclave/ji-wenshuang-v1.webp",
+  程砚舟: "/art/conclave/cheng-yanzhou-v1.webp",
+  叶问苓: "/art/conclave/ye-wenling-v1.webp",
+  章行川: "/art/review-fixes/chengyuan-envoy-v1.webp",
+  陆寒松: "/art/review-fixes/duty-envoy.webp",
+};
+export function rivalImage(name: string) {
+  return rivalImages[name]!;
+}
 import { earnedName } from "../techniques/earned";
 export function goldenCombat(s: State, domain: GoldenDomain) {
   const d = domain === "sea" ? s.outerSea.duel : s.conclave.duel;
@@ -32,7 +37,7 @@ export function goldenCombat(s: State, domain: GoldenDomain) {
     enemy: d.enemy,
     enemyName: foe.name,
     enemyImage: contest
-      ? rivalImages[s.conclave.duel!.index]
+      ? rivalImage(foe.name)
       : array
         ? undefined
         : domain==="sea" ? seaImage(s.outerSea.duel!.depth) : "/art/characters/golem.webp",

@@ -82,7 +82,7 @@ it("the actual panel offers a bounded preparation command and a single homecomin
     await nextTick();
     expect(host.querySelectorAll('[aria-label="筑基篇尾声"]')).toHaveLength(1);
     expect(host.textContent?.split("你独自走完归流阵")).toHaveLength(2);
-    expect(host.textContent).toContain("可在凝丹筹备中争取主药、炼丹并叩关");
+    expect(host.querySelector('details[aria-label="筑基篇尾声"] summary')?.textContent).toContain('长风归山');
     expect(intents).toEqual([]);
   } finally {
     app.unmount();

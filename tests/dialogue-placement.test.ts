@@ -129,17 +129,15 @@ it('aligns the tail in a split field, clears the speaker and exposes long choice
  } finally { app.unmount(); host.remove(); vi.restoreAllMocks(); }
 });
 
-it('places the scene mark on its authored point and hangs the caption below', async () => {
+it('没有实物的去向只在面板显示，场景中不留圆点和悬浮字', async () => {
  const host=document.createElement('div');
  const selected: string[] = [];
  const app=createApp({render:()=>h(NarrativeStage,{image:'',title:'现场',stageKey:'marks',hotspots:[{id:'herbs',label:'祠边药圃',x:77,y:66}],onSelect:id=>selected.push(id)})});
  app.mount(host); await nextTick();
  try {
   const button=host.querySelector<HTMLElement>('[data-hotspot="herbs"]')!;
-  expect(button.style.left).toBe('77%');
-  expect(button.style.top).toBe('66%');
-  expect(button.querySelector('.hotspot-mark')).not.toBeNull();
-  expect(button.querySelector('.hotspot-label')?.textContent).toBe('祠边药圃');
+  expect(button.closest('.narrative-overview')).toBeTruthy();
+  expect(host.querySelector('.narrative-world [data-hotspot], .hotspot-mark')).toBeNull();
   expect(button.textContent?.trim()).toBe('祠边药圃');
   expect(host.querySelector('.narrative-hint')).toBeNull();
   button.click();

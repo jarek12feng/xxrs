@@ -4,6 +4,7 @@ import { staleReading } from "./thunder-phases";
 import { combatUnit, isChainArt, thunderMoves } from "../combat";
 import { injuryCost, mortalCombatRisk } from "../mortality";
 import { crossingView } from "./crossing";
+import { channelingChange } from "./channeling";
 import { nascentPromises } from './promises';
 import { covenantRenewalChoices } from "./covenant";
 import { spiritReadiness } from "../spirit";
@@ -22,6 +23,11 @@ import {
 } from "./rules";
 export type NascentObject =
   "method" | "trial" | "letters" | "companion" | "furnace" | "chamber" | "gate" | "current" | "landing";
+export function dutyOptions(office: State["nascentSoul"]["office"]) {
+  if (office === "accepted") return { declined: "交还镇界符", accepted: "续守界锚" };
+  if (office === "declined") return { declined: "仍不受聘", accepted: "应邀镇界" };
+  return { declined: "婉谢邀约", accepted: "应邀镇界" };
+}
 export function nascentInteractions(s: State) {
   const n = s.nascentSoul;
   const rows: {
@@ -93,7 +99,7 @@ export function nascentInteractions(s: State) {
       if (!p.allowed) continue;
       add(
         "chamber",
-        `${label} · 丹元${p.flow >= 0 ? "耗" : "回"}${Math.abs(p.flow)} / 心神${p.spirit >= 0 ? "耗" : "回"}${Math.abs(p.spirit)} / 稳定损${p.loss}`,
+        `${label} · ${channelingChange(p)}`,
         { kind: "step", move },
         p.warning,
       );
@@ -107,11 +113,8 @@ export function nascentInteractions(s: State) {
         ["formal", "正式观礼"],
         ["deferred", "暂缓大典"],
       ] as const)
-        for (const [office, job] of [
-          ["declined", "谢绝新职务"],
-          ["accepted", "承担有限护路职责"],
-        ] as const)
-          if (!(choice === "deferred" && n.celebration === "deferred")) add("gate", `${label}，${job}`, {
+        for (const office of ["declined", "accepted"] as const)
+          if (!(choice === "deferred" && n.celebration === "deferred")) add("gate", `${label}，${dutyOptions(n.office)[office]}`, {
             kind: "celebrate",
             choice,
             office,

@@ -1,6 +1,8 @@
 import { conclaveRound } from "../src/conclave/rules";
 import { nextExchange } from "../src/conclave/next-exchange";
 import { conclavePhase } from "../src/conclave/phases";
+import { conclaveContact } from "../src/conclave/battle-feedback";
+import { championConversation } from "../src/conclave/champion-conversation";
 import { draw } from "../src/combat";
 import { crownArt, earnedArts, crownPool } from "../src/techniques/earned";
 import { withoutChronicle } from './legacy-world';
@@ -74,6 +76,30 @@ function fight(s: State) {
   return s;
 }
 describe("循环诸宗大比", () => {
+  it("正式大比按开场年月换上同门金丹，重载与战报沿用同一位对手", () => {
+    const first = fixture();
+    expect(tournamentFoe(first, 1, 0).name).toBe("顾沧遥");
+    expect(tournamentFoe(first, 1, 1).name).toBe("纪闻霜");
+    let s = act(fixture(5, veteran()), {kind: "tournament"});
+    expect(conclaveFoe(s).name).toBe("章行川");
+    expect(goldenCombat(s, "conclave")?.enemyImage).toContain("chengyuan-envoy");
+    expect(conclavePhase(s)?.next).toContain("章行川");
+    expect(conclaveContact(s, "strike", 1)).toContain("章行川");
+    s = fight(migrateSave(JSON.parse(JSON.stringify(s))));
+    expect(s.conclave.last).toContain("章行川收势认负");
+    s = act(s, {kind: "tournament"});
+    expect(conclaveFoe(s).name).toBe("陆寒松");
+    expect(goldenCombat(s, "conclave")?.enemyImage).toContain("duty-envoy");
+    expect(conclavePhase(s)?.next).toContain("陆寒松");
+    expect(fight(s).conclave.last).toContain("陆寒松收势认负");
+  });
+  it("夺魁后与本届末轮的照霜门金丹相谈", () => {
+    let s = fixture(6, veteran());
+    s.conclave.preparation = "ward";
+    for (let round = 0; round < 3; round++) s = fight(act(s, {kind: "tournament"}));
+    expect(championConversation(s)?.speaker).toBe("陆寒松");
+    expect(championConversation(s)?.partner).toContain("duty-envoy");
+  });
   it("只读日程、每届名单和奖单稳定，名单与人物图、招式对应", () => {
     const s = fixture(),
       copy = structuredClone(s);
@@ -144,7 +170,7 @@ describe("循环诸宗大比", () => {
     for (let round = 0; round < 3; round++) {
       s = act(s, { kind: "tournament" });
       moves.push({ kind: "tournament" });
-      expect(conclaveFoe(s).hp).toBe(tournamentFoe(3, round).hp);
+      expect(conclaveFoe(s).hp).toBe(tournamentFoe(s, 3, round).hp);
       while (s.conclave.duel) {
         const action = tournamentMove(s);
         moves.push(action);

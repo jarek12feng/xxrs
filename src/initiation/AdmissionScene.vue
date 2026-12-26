@@ -7,12 +7,23 @@ import AdmissionChoices from './AdmissionChoices.vue';
 import {heroArt} from '../presentation/art';
 import CharacterSprite from '../presentation/CharacterSprite.vue';
 import {hasCultivationKit} from './rules';
+import {teacherAt} from './teacher';
 const props=defineProps<{game:State;busy:boolean}>();
 const emit=defineEmits<{act:[intent:Intent];close:[]}>();
 const active=ref('teacher');
 const trial = computed(() => props.game.qiJourney.narrative.initiation);
+const teacher = computed(() => teacherAt(props.game, 'dan'));
+const swordsman = computed(() => teacherAt(props.game, 'jian'));
 const teacherLines = computed(() => {
   const { admission, practice } = props.game.qiJourney.narrative.initiation;
+  if (teacher.value.successor) {
+    switch (admission) {
+      case 'seeking': return ['这里记着您当年试过的绳阵。请稍候，我去请执事核对旧簿。'];
+      case 'recommended': return ['执事已在引荐纸上落印。请过目，这是两堂共守的护路旧约。'];
+      case 'pledged': return ['丹堂习药理，剑院传剑术。您今日在哪一堂记名，两处的功法都能学。'];
+      default: return ['药坪的旧簿都收在这里。您今日是来听松入门的么？'];
+    }
+  }
   switch (admission) {
     case 'none': return [
        "救人的事，药工同我说了。" + ({
@@ -38,15 +49,15 @@ const teacherLines = computed(() => {
 </script>
 <template>
   <NarrativeStage stage-key="admission" title="听松山下 · 药坪求学" image="/art/initiation/tingsong-admission-court.webp" eyebrow="我的入道之路" goal="在药坪求学。你可拜入听松，也可与药队立约。" :hotspots="[
-    {id:'teacher',label:'温蘅 · 药坪求学',speaker:'温蘅',kind:'person',speechTurns:teacherLines,x:24,y:82},
-    {id:'swordsman',label:'季衡 · 护路绳阵',kind:'person',speaker:'季衡',speech:game.qiJourney.narrative.initiation.practice === 'passed' ? '这回送得稳。押车过石梁，也给后队留一圈松绳。' : '站横木这边。篓一离地，先别使劲，听听哪根绳在响。',x:37,y:54}
+    {id:'teacher',label:teacher.speaker+' · 药坪求学',speaker:teacher.speaker,kind:'person',speechTurns:teacherLines,x:24,y:82},
+    {id:'swordsman',label:swordsman.speaker+' · 护路绳阵',kind:'person',speaker:swordsman.speaker,speech:hasCultivationKit(game) ? '绳阵还在老地方。听松的护路簿上，至今还画着当年的绳结。' : trial.practice === 'passed' ? '这回送得稳。押车过石梁，也给后队留一圈松绳。' : '站横木这边。篓一离地，先别使劲，听听哪根绳在响。',x:37,y:54}
   ]" before-choice :active="active" @select="active=$event" @close="active=''">
     <template #world>
       <RopeTrial v-if="['seeking','deferred'].includes(trial.admission) && !hasCultivationKit(game)" :practice="trial.practice" :busy="busy" @act="emit('act',$event)" />
       <CharacterSprite class="seeker" :character="heroArt(game)" :facing="1" :label="game.name" />
     </template>
-    <template #prop-teacher><img class="teacher prop-art" src="/art/characters/wenheng.webp" alt="温蘅" /></template>
-    <template #prop-swordsman><img class="prop-art" src="/art/initiation/jiheng-standing.webp" alt="季衡" /></template>
+    <template #prop-teacher><img class="teacher prop-art" :src="teacher.actor" :alt="teacher.speaker" /></template>
+    <template #prop-swordsman><img class="prop-art" :src="swordsman.actor" :alt="swordsman.speaker" /></template>
     <AdmissionChoices :game="game" :busy="busy" @act="emit('act',$event)" />
     <template #notes><p>药乡供给草药，听松宗护路、炼药与传法。凡俗生计与修行彼此相连；丹堂和剑院同属听松，入门以后仍可兼修。</p></template>
   </NarrativeStage>

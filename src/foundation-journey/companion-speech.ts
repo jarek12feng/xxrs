@@ -31,8 +31,8 @@ export function companionSpeech(s: State): string {
     return q.cliff?.token==="thread"?"夫君，你怎么还跟那年一样呀？我轻轻一牵绳子，你就回头了。":"夫君，过来瞧瞧我新画的路。最险的那段还空着，等你得了空，咱们一起去，好么？";
   if(q.location==="home" && s.social.answers.pledge==="friends")return "那条山道还缺个认路的。我说有位老友眼力好，你哪日有空？";
   if (q.location === "home" && companionIntimacy(s) === "beloved")
-    return q.whereabouts === "rescued" && q.target === "companion" ? "过来些，让我瞧瞧你的手。救我出来的时候，绳子勒得疼不疼？" : "方才听见脚步声，我就猜是你。还站那么远做什么呀？";
-  if (q.epilogue) return "人回来了就好。行囊先搁下，今夜不赶路。";
+    return !q.epilogue && q.whereabouts === "rescued" && q.target === "companion" ? "过来些，让我瞧瞧你的手。救我出来的时候，绳子勒得疼不疼？" : "方才听见脚步声，我就猜是你。还站那么远做什么呀？";
+  if (q.epilogue && q.location === "home") return "窗边那张图，我又添了两笔。你来看看，这条路眼熟么？";
   if (!q.moon && poolHere(s)) return "别急着收绳。我在石阶下找到一处地方。等你敲两下，我来开水门。";
   if (q.whereabouts === "rescued" && q.target === "companion")
     return "你也坐下歇会儿吧。这回要是没听见你那头的动静，我还真有些怕了。";

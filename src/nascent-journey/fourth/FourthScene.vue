@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSceneBackdrop } from "../../presentation/scene-backdrop";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
 import { fourthReply } from "./player";
@@ -19,6 +20,7 @@ const emit = defineEmits<{
 const j = computed(() => props.game.nascentJourney);
 const f = computed(() => j.value.fourth);
 const dock = computed(() => j.value.location === "ferry");
+useSceneBackdrop(() => dock.value ? "/art/nascent-journey/trial-quay.webp" : "/art/nascent-journey/forge-terrace.webp");
 const page = computed(() => scene(props.game));
 const moves = computed(() => choices(props.game));
 const selected = ref<FourthMove>();

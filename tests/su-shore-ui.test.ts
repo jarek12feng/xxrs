@@ -126,6 +126,8 @@ it("古渡岸上先对尺，独行时只留副图夹，返渡理页，离开后�
     expect(shore()?.querySelector("svg image")).toBeNull();
     expect(shore()?.querySelector("button")).toBeNull();
     expect(marker().classList.contains("narrative-hotspot")).toBe(true);
+      expect(marker().classList.contains("body-point")).toBe(true);
+      expect(marker().querySelector('.hotspot-mark')).toBeNull();
     expect(host.textContent).toContain("她已沿近壁下去");
     const returned = work(missed, 4);
     await show(returned);

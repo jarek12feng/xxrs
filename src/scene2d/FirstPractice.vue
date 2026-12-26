@@ -9,6 +9,7 @@ import { combatStyle } from "../combat/game";
 import { practiceComparison, practiceLesson } from "./practice-comparison";
 import { workshopQuote } from "../workshop/rules";
 import { practicePair } from "./practice-pair";
+import { teacherAt } from "../initiation/teacher";
 import PracticePair from "./PracticePair.vue";
 import PracticeComparison from "./PracticeComparison.vue";
 import { actorAppearance, heroArt } from "../presentation/art";
@@ -16,7 +17,7 @@ import type { Move } from "../expedition/content";
 // The yard projects a training silhouette, independent of the player's equipment.
 const targetArt = actorAppearance('hero-male-qi', 'attack', -1);
 const yardPoints = computed<SceneHotspot[]>(() => [
-  { id: "guide", kind: "person", label: "季衡", speaker: "季衡", actorControl: true, x: 9, y: 65,
+  { id: "guide", kind: "person", label: guide.value.speaker, speaker: guide.value.speaker, actorControl: true, x: 9, y: 65,
     speech: lesson.value ? {
       guard: "站稳。剑锋扫到脚边，先架住这一剑，再借草气。押车时，身后可没地方退。",
       strike: "看它的后脚。等这一剑扫空，抢进半步。剑尖抵到胸前就收住。",
@@ -30,6 +31,7 @@ const props = withDefaults(
   { standalone: false },
 );
 const emit = defineEmits<{ close: []; cultivate: []; forge: [] }>();
+const guide = computed(() => teacherAt(props.game, 'jian'));
 const stroke = ref(0);
 const paired = ref(false);
 const dispersed = ref(false);
@@ -121,7 +123,7 @@ const swordOffer = computed(() => {
     stage-key="first-practice"
     image="/art/initiation/tingsong-admission-court.webp"
     :title="`${techniques[main].name} · 药坪试招`"
-    goal="季衡在坪边候着，点他听指点，点阵影挑一招。"
+    :goal="guide.speaker + '在坪边候着，点他听指点，点阵影挑一招。'"
     :hotspots="yardPoints"
     :active="selected"
     @select="selected = $event"
@@ -135,9 +137,9 @@ const swordOffer = computed(() => {
     >
     <template #world="{ choose }">
       <div class="practice-actors" :data-pair="paired ? main : undefined" :class="[playback.frame.value, { 'borrowed-herb': borrowedHerb && move === 'guard' }]">
-        <button type="button" class="yard-point practice-guide" data-hotspot="guide" aria-label="季衡" :aria-pressed="selected === 'guide'" @click="choose('guide')">
-          <img src="/art/initiation/jiheng-standing.webp" alt="季衡" />
-          <span>季衡</span>
+        <button type="button" class="yard-point practice-guide" data-hotspot="guide" :aria-label="guide.speaker" :aria-pressed="selected === 'guide'" @click="choose('guide')">
+          <img :src="guide.actor" :alt="guide.speaker" />
+          <span>{{ guide.speaker }}</span>
         </button>
         <img
           :key="`stroke-${stroke}`" :src="appearance.src" :style="{transform:`scaleX(${appearance.flipX ? -1 : 1})`}"
@@ -153,7 +155,7 @@ const swordOffer = computed(() => {
       </div>
     </template>
     <div v-if="selected === 'guide'" class="conversation-actions">
-      <button type="button" :disabled="busy" @click="selected = 'target'">照季衡的指点试一招</button>
+      <button type="button" :disabled="busy" @click="selected = 'target'">照{{ guide.speaker }}的指点试一招</button>
     </div>
     <div v-else class="practice-console">
       <PracticePair v-if="paired && pair" :pair="pair" :game="game" :guard-start="guardStart" @scatter="scattered = $event" @disperse="dispersed = $event" :busy="busy" @pose="practice($event, false)" @close="paired = false; move = null" />

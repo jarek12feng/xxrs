@@ -1,5 +1,5 @@
 import type { State } from "../core";
-import { rivalImages } from "../golden-scene/presentation";
+import { rivalImage } from "../golden-scene/presentation";
 import { characterArt, characterFlip, heroArt } from "../presentation/art";
 import type { OccasionChoice } from "../presentation/occasion";
 import { conclaveEdition } from "./calendar";
@@ -29,6 +29,15 @@ const exchanges: Record<string, {
     respect: "受教了。容我拭剑还礼。",
     farewell: "承你吉言。给师门的信我写了一半，今夜把会谷这一场也写进去。",
   },
+  陆寒松: {
+    opening: "等一等。方才两道霜影贴在一处，你是怎么认出剑尖的？",
+    exchange: {
+      label: "指给他看砖缝里的霜痕",
+      speech: "原来如此。剑影虽分，寒气却只凝在一处。明日晨课，我再试试隔空凝霜。",
+    },
+    respect: "多谢指教。改日上雪岭，容我再讨一剑。",
+    farewell: "后会有期。我得赶在山门落锁前，把这场剑谱带回去。",
+  },
   程砚舟: {
     opening: "别动，阵钉还在。劳驾，就站在你那道脚印上。打那儿看，哪一处照不进灯火？",
     exchange: {
@@ -54,14 +63,14 @@ export function championConversation(s: State) {
   if (edition == null || s.status !== "alive" || s.pending || s.realm !== 2 || s.conclave.location !== "court" || s.conclave.duel) return null;
   const meeting = conclaveEdition(s, edition);
   if (!meeting || s.month < meeting.openAt || s.month >= meeting.closeAt) return null;
-  const foe = tournamentFoe(edition, 2);
+  const foe = tournamentFoe(s, edition, 2);
   const conversation = exchanges[foe.name];
   if (!conversation) return null;
   return {
     title: "诸宗大比 · 赛后相谈",
     background: "/art/conclave/court-empty-v1.webp",
     speaker: foe.name,
-    partner: rivalImages[foe.index],
+    partner: rivalImage(foe.name),
     hero: characterArt(heroArt(s)),
     heroFacing: characterFlip(heroArt(s), "idle", 1),
     opening: conversation.opening,

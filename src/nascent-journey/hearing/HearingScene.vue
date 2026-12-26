@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSceneBackdrop } from "../../presentation/scene-backdrop";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
 import { courtReply } from "./player";
@@ -20,6 +21,7 @@ const selected = ref<HearingMove>(),
 const j = computed(() => props.game.nascentJourney);
 const h = computed(() => j.value.hearing);
 const vault = computed(() => j.value.location === "furnace");
+useSceneBackdrop(() => vault.value ? "/art/bell-grotto/landing.webp" : "/art/conclave/court-empty-v1.webp");
 const options = computed(() => choices(props.game));
 const su = computed(() => !!h.value?.su || options.value.includes("callSu"));
 const archive = computed(() => su.value && archival(props.game));

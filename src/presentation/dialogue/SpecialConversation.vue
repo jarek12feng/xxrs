@@ -23,7 +23,7 @@ function reopen() {
 
 <template>
   <aside class="conversation-dock" :style="{ '--speaker-x': current.speakerX == null ? undefined : current.speakerX + '%' }">
-    <div v-if="title" role="status">
+    <div v-if="title" :key="title" role="status">
       <strong class="conversation-name">{{ title }}</strong>
       <p>{{ speech }}</p>
     </div>
@@ -49,7 +49,11 @@ function reopen() {
   background: #102722eb;
   border-radius: 6px;
 }
-.conversation-dock p { margin: 4px 0; line-height: 1.5; }
+.conversation-dock p, .conversation-context :slotted(p) {
+  margin: .45em 0;
+  line-height: 1.75;
+  text-wrap: pretty;
+}
 .replay {
   color: #ffe6a6;
   border: 1px solid #a59369;

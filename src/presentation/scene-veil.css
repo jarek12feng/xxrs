@@ -1,0 +1,142 @@
+.scene-veil {
+  --duration: 820ms;
+  --ease: cubic-bezier(.52, .04, .17, .99);
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  animation: unveil var(--duration) linear both;
+}
+.scene-veil > * { position: absolute; inset: 0; }
+@keyframes unveil {
+  0% { opacity: .38; }
+  12%, 60% { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* Two sliding banks use the same small, static noise field. */
+.scene-veil[data-effect="mist"] {
+  --duration: 980ms;
+  background: linear-gradient(#30484f88,#d0dbcf88,#50686966);
+  animation-name: clear-sky;
+}
+@keyframes clear-sky {
+  from { opacity: .55; }
+  15% { opacity: 1; }
+  to { opacity: 0; }
+}
+.scene-veil .cloud {
+  inset: -40% -18% -10%;
+  background: url("/art/ui/cloud-bank.svg") center / 100% 100%;
+  animation: drift var(--duration) ease-out both;
+}
+.scene-veil .near {
+  inset: -10% -18% -40%;
+  rotate: 180deg;
+  animation-timing-function: ease-in-out;
+}
+@keyframes drift {
+  from { transform: translate3d(-10%, 0, 0); }
+  to { transform: translate3d(12%, -35%, 0); }
+}
+
+/* The painted slats move as one piece, led by a bound roller. */
+.blind {
+  background:
+    repeating-linear-gradient(90deg, #392418bf 0 2px, #f4d69385 2px 3px, transparent 3px 5px, #39241899 5px 6px, transparent 6px 10vw) 5vw 0,
+    repeating-linear-gradient(#ffedb34d 0 1px, transparent 2px 4px, #29160a80 6px 7px),
+    linear-gradient(90deg, #70451777, #f3dfa755 35% 65%, #70451777),
+    url("/art/scene2d/creation-cloud-gate.webp") center / cover #c6a875;
+  background-blend-mode: normal, normal, multiply, luminosity;
+  box-shadow: inset 0 0 10vmin #4725088c, 0 15px 35px #0009;
+  animation: lift var(--duration) var(--ease) both;
+}
+.roller {
+  position: absolute;
+  inset: auto 0 -5px;
+  height: 3vmin;
+  border-block: 1px solid #3c2517;
+  background: linear-gradient(#361b11, #d8ad63 24%, #714625 48%, #30190f 90%);
+  box-shadow: 0 -5px 10px #25150688;
+}
+.roller::before, .roller::after {
+  content: "";
+  position: absolute;
+  inset: -2px 4% -2px auto;
+  width: 2%;
+  background: linear-gradient(#8c5d32, #fff5c6 29%, #ba8337 62%, #59391f);
+  border-inline: 3px double #47301d;
+}
+.roller::after { left: 4%; }
+@keyframes lift {
+  0%, 9% { transform: translateY(0); }
+  to { transform: translateY(-105%); }
+}
+
+/* One circular seal split between two lacquered leaves. */
+.scene-veil .door {
+  width: 50%;
+  overflow: hidden;
+  border-right: 5px double #b29963;
+  background:
+    linear-gradient(90deg, #07191699, transparent 80%, #030f11aa),
+    repeating-linear-gradient(90deg, #0003 0 1px, transparent 2px 7px),
+    repeating-linear-gradient(45deg, #bd9d601c 0 1px, transparent 1px 4vmin),
+    repeating-linear-gradient(-45deg, #bd9d601c 0 1px, transparent 1px 4vmin),
+    radial-gradient(ellipse at 85% 45%, #28514b, #0e2827 72%);
+  box-shadow: inset 0 0 30px #041415, 5px 0 24px #0009;
+  animation: open-door var(--duration) var(--ease) both;
+}
+.scene-veil .door.right { left: 50%; scale: -1 1; }
+.door::before, .door::after { content: ""; position: absolute; }
+.door::before {
+  inset: 4vmin;
+  border: 4px double #b49b62a6;
+  outline: 1px solid #b49b6255;
+  outline-offset: 7px;
+}
+.door::after {
+  width: 31vmin;
+  height: 31vmin;
+  right: calc(-15.5vmin - 5px);
+  top: calc(50% - 15.5vmin);
+  background: url("/art/ui/moon-seal.svg") center / contain no-repeat;
+}
+.right::after { scale: -1 1; }
+@keyframes open-door {
+  0%, 12% { transform: translateX(0); }
+  to { transform: translateX(-104%); }
+}
+
+/* Water opens from the centre. Only the transforms and opacity change. */
+.scene-veil .pool {
+  background: radial-gradient(circle, transparent 0 12vmin, #cce5db9e 16vmin, #375957e8 21vmin, #102829 70%);
+  animation: swell var(--duration) ease-in both;
+}
+@keyframes swell {
+  from { transform: scale(1); }
+  to { transform: scale(5); }
+}
+.scene-veil .ripple {
+  inset: 0;
+  margin: auto;
+  width: 32vmin;
+  height: 32vmin;
+  border: 2px solid #fff7c2aa;
+  border-radius: 50%;
+  outline: 1px solid #fff5b966;
+  outline-offset: 1.2vmin;
+  box-shadow: inset 0 0 4vmin #ffffd6bb, 0 0 3vmin #c4eadd;
+  animation: ripple var(--duration) ease-out both;
+}
+.scene-veil .echo { animation-delay: 130ms; }
+@keyframes ripple {
+  from { transform: scale(.15); opacity: 0; }
+  22% { opacity: 1; }
+  to { transform: scale(5); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-veil { display: none; animation: none; }
+}

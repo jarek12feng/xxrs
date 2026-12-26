@@ -10,14 +10,14 @@ import { wardens } from './content';
 export function conclavePhase(s: State) {
   const d=s.conclave.duel;
   if(!d)return null;
-  const late=rawEnemy(d) <= (d.kind==='contest'?currentConclaveFoe(s):wardens[d.index]!).hp/2;
+  const foe = d.kind === 'contest' ? currentConclaveFoe(s) : wardens[d.index]!, late = rawEnemy(d) <= foe.hp / 2;
   const seal = d.kind === 'contest' && d.index === 2 ? chengSeal(d, late) : undefined;
   let title='',next='',responses:Move[]=['guard','discern'],mode='',sealed='';
   if(d.kind==='contest' && d.index===0){
     mode=late?'palm':d.effect==='guard'?'undertow':'seal';
     const open=d.effect===(late?'guard':'discern');
     title=late?(open?'掌势已接住':'散印推掌'):(open?'印隙已明':'护势未散');
-    next=late?(open?'方才接住的掌风从你两肩分开，他收掌时肘下露了一线。':'护印散落在台面，顾沧遥的掌根却已经压到身前。'):(open?'护印缝里透出了一线天光，顾沧遥提腕仍未补上。':'顾沧遥抬腕，印光一层层合拢，贴在两臂之间。');
+    next=late?(open?'方才接住的掌风从你两肩分开，他收掌时肘下露了一线。':`护印散落在台面，${foe.name}的掌根却已经压到身前。`):(open?`护印缝里透出了一线天光，${foe.name}提腕仍未补上。`:`${foe.name}抬腕，印光一层层合拢，贴在两臂之间。`);
     responses=open?['strike','guard']:late?['guard','strike']:['guard','discern'];
     if (!late && d.effect==='guard') {
       const undertow=tideBeat(d.effect,late);
@@ -26,14 +26,14 @@ export function conclavePhase(s: State) {
       responses=['discern','strike'];
     }
     if(d.turn===0 && s.foundationJourney.board.wins.includes("rank5"))
-      next="顾沧遥拱手。「筑基榜首，今日也来移我的阵脚？」"+next;
+      next=`${foe.name}拱手。「筑基榜首，今日也来移我的阵脚？」`+next;
   }else if(d.kind==='contest' && d.index===1){
     mode=late?(['quick','recover','feint'][d.turn%3]!):(d.turn%2===0?'windup':'release');
     const rows:Record<string,[string,string,Move[]]>={
-      windup:['霜剑蓄势','纪闻霜的剑尖还低着，霜线从石砖上往剑脊收。',['strike','discern']],
+      windup:['霜剑蓄势',`${foe.name}的剑尖还低着，霜线从石砖上往剑脊收。`,['strike','discern']],
       release:['剑光落下',d.effect==='strike'?'剑脊上的霜不及聚齐，落到半途已有一段散开。':d.effect==='discern'?'几道剑光一齐落下，只有你刚认出的那一道在砖上留了影。':'霜线在剑脊连成一股，照亮正对你肩头的石砖。',d.effect==='discern'?['strike','guard']:['guard']],
-      quick:['短剑近身','霜还没染上剑尖，纪闻霜已带着短剑跨进半步。',['guard','strike']],
-      recover:['回剑调息','纪闻霜将剑收至腰间，肩头随着换气放低了一寸。',['strike','discern']],
+      quick:['短剑近身',`霜还没染上剑尖，${foe.name}已带着短剑跨进半步。`,['guard','strike']],
+      recover:['回剑调息',`${foe.name}将剑收至腰间，肩头随着换气放低了一寸。`,['strike','discern']],
       feint:['霜影试探','一缕霜影飘到你面前，两脚间的尘却还没被剑势带起来。',['discern','guard']],
     };[title,next,responses]=rows[mode]!;
   }else if(d.kind==='contest' && d.index===3){

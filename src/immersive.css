@@ -318,14 +318,12 @@
   margin-inline-end: auto;
 }
 .quick-dock .dock-cultivation[aria-pressed="true"] { border-color: #d4b578; background: #365448; }
-.quick-dock kbd, .profile-key kbd {
+.quick-dock kbd {
   color: #e1c58c;
   font: 600 12px/1.2 system-ui, sans-serif;
 }
 .profile-key {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
+  align-self: center;
   padding-left: 8px;
   border-left: 1px solid #bca57566;
   color: #ead4a6;
@@ -355,6 +353,7 @@
   padding: 24px 30px;
 }
 .modal[data-panel="system"],
+.modal[data-panel="quit"],
 .modal[data-panel="new"],
 .modal[data-panel="settings"],
 .modal[data-panel="backup"] {
@@ -429,10 +428,14 @@
   display: grid;
   gap: 10px;
 }
+.modal[data-panel="system"] .system-options > :is(button, p) {
+  margin: 0;
+}
 .modal[data-panel="new"] button.primary {
   background: #cfb276;
   color: #142b24;
 }
+.modal[data-panel] .system-options button.quit-desktop,
 .modal[data-panel="saves"] button.delete-slot {
   color: #ffcbba;
   border-color: #b57462;

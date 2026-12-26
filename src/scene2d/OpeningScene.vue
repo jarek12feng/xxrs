@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PassingSword from "../field-signs/PassingSword.vue";
+import { useSceneBackdrop } from "../presentation/scene-backdrop";
 import type { SwordGaze } from "../field-signs/sword-flight";
 import FieldSign from "../field-signs/FieldSign.vue";
 import ForestClueLayer from "./ForestClueLayer.vue";
@@ -121,6 +122,7 @@ const scene = computed(() => {
   });
   return { ...scene, title:"初到听松", objects };
 });
+useSceneBackdrop(() => scene.value.image);
 const locked = computed(
   () =>
     props.busy || rescueVisible.value ||
@@ -181,11 +183,8 @@ const speechOnly = computed(() => !conversation.value && target.value?.kind === 
 const ferryDialogue = computed(() => scene.value.key === "ferry" &&
   (conversation.value || ["call", "answer", "notice"].includes(ferryPhase.value)));
 watch(ferryDialogue, active => emit("conversation", active));
-watch(ferryPhase, (phase, previous) => {
-  if (previous === "path") emit("stopSound", "quay-steps");
-  if (document.hidden) return;
-  if (phase === "path") emit("sound", "quay-steps");
-  if (phase === "notice") emit("sound", "water-drop");
+watch(ferryPhase, phase => {
+  if (phase === "notice" && !document.hidden) emit("sound", "water-drop");
 });
 const interactionStyle = computed(() => {
   if (target.value?.id === "origin") return pouchAnchor.value;
@@ -271,7 +270,8 @@ async function boot(preservePosition = false) {
       host.value,
       {
         sceneKey: s.key,
-        entry: retainedPosition ?? entry ?? (arriving.value ? ferryArrivalFoot() : undefined),
+        entry: retainedPosition ?? entry ?? (arriving.value ? ferryArrivalFoot(pouchOnLanding.value) : undefined),
+        pouchOnLanding: pouchOnLanding.value,
         prepared: props.game.adventure.ready,
         method: props.game.adventure.method,
         rescued: props.game.adventure.step === "home",
@@ -392,7 +392,7 @@ watch(arrivalPhase, async (phase, before) => {
     }
   } else if (before === "landed" && phase === "unloaded") {
     swordPassed.value = !document.hidden;
-    if (swordPassed.value) stage?.liftPouch?.(frame => { liftingPouch.value = frame; });
+    stage?.liftPouch?.(frame => { liftingPouch.value = frame; });
   }
   await nextTick();
   const next = firstBreath.value ? "uphill" : "origin";
@@ -508,7 +508,6 @@ function sceneKeydown(event: KeyboardEvent) {
 onBeforeUnmount(() => {
   if (ferryDialogue.value) emit("conversation", false);
   finishSword();
-  if (ferryPhase.value === "path") emit("stopSound", "quay-steps");
   window.removeEventListener("keydown", sceneKeydown, true);
   resizeObserver?.disconnect();
   clearTimeout(resizeTimer);
@@ -566,7 +565,7 @@ function approachSelected() {
   stage?.focus?.(o.id);
   if (o.id === "uphill") return;
   if (o.id === "origin") {
-    const foot = ferryArrivalFoot();
+    const foot = ferryArrivalFoot(pouchOnLanding.value);
     stage?.walkTo?.(foot.x, foot.y, ferryPouchPoint(pouchOnLanding.value).x);
   } else if (o.id === "ward" && bellLayout.value) stage?.move(bellLayout.value.xPercent, o.y);
   else if (o.id === "gate" && host.value?.clientWidth) {
@@ -600,7 +599,7 @@ function act(action: AdventureAction) {
         v-if="(arriving || askingBoatman) && !ready"
         class="arrival-standin"
         :src="heroImage"
-        :style="{ left: ferryArrivalFoot().x + '%', top: ferryArrivalFoot().y + '%' }"
+        :style="{ left: ferryArrivalFoot(pouchOnLanding).x + '%', top: ferryArrivalFoot(pouchOnLanding).y + '%' }"
         alt=""
         draggable="false"
       />

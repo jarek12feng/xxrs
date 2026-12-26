@@ -190,7 +190,7 @@ it('少年循剑光惊叹，选定志向才响铃，陆迟走到岸边再开口�
     const report = enter.mock.calls[0][0];
     report('path');
     await nextTick();
-    expect(sound).toHaveBeenCalledWith('quay-steps');
+    expect(sound).not.toHaveBeenCalledWith('quay-steps');
     expect(host.querySelector('[data-object="basket"]')).toBeNull();
     report('call');
     await nextTick();

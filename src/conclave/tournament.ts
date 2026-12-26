@@ -1,5 +1,10 @@
 import type { State } from "../world";
+import { lives } from "../timeline/cultivators";
 import { rivals } from "./content";
+export const CONCLAVE_PERIOD = 600;
+export function tournamentOpening(notice: number, edition: number) {
+  return notice + edition * CONCLAVE_PERIOD;
+}
 export interface Tournament {
   edition: number;
   wins: number;
@@ -29,9 +34,27 @@ export function tournamentReward(edition: number) {
     { name: "衡璇院修器厚礼", stones: 22000, herbs: 16, spirit: 2 },
   ][(edition - 1) % 3]!;
 }
-export function tournamentFoe(edition: number, round: number) {
-  const index = tournamentRoster(edition)[round]!;
+// The saved index identifies the school's fighting style. Fix the person at
+// opening so a birthday between rounds, or a reload, cannot change the draw.
+function entrant(index: number, opening: number) {
   const base = rivals[index]!;
+  const life = index === 0 ? lives.gu : index === 1 ? lives.frost : null;
+  if (!life?.steps.some(([year, realm]) => realm === 3 && year * 12 <= opening)) return base;
+  return index === 0 ? {
+    ...base,
+    name: "章行川",
+    aim: "章行川将澄渊宗的名帖交给执事，双掌相叠。每换一道护印，肘下便露出一线空隙。",
+    challenge: "顾前辈凝婴后，澄渊宗这方掌印便交给了我。请道友试印！",
+  } : {
+    ...base,
+    name: "陆寒松",
+    aim: "陆寒松以剑尖轻敲台砖。霜影一分为二，砖上却只响了一声。",
+    challenge: "纪前辈凝婴那年，曾以双影试我的剑。今日换我出剑，道友请。",
+  };
+}
+export function tournamentFoe(s: Pick<State, "outerSea">, edition: number, round: number) {
+  const index = tournamentRoster(edition)[round]!;
+  const base = entrant(index, tournamentOpening(s.outerSea.notice!, edition));
   return {
     ...base,
     index,
@@ -44,6 +67,6 @@ export function tournamentFoe(edition: number, round: number) {
 export function currentConclaveFoe(s: State) {
   const d = s.conclave.duel;
   return d?.tournament
-    ? tournamentFoe(s.conclave.tournament.edition, s.conclave.tournament.wins)
+    ? tournamentFoe(s, s.conclave.tournament.edition, s.conclave.tournament.wins)
     : rivals[d?.index ?? Math.min(s.conclave.wins, 2)]!;
 }

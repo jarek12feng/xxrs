@@ -4,6 +4,7 @@ import { nascentInteractions } from '../src/nascent-soul/view';
 import { nascentQuote, nascentPromises, nascentStepPreview } from '../src/nascent-soul/rules';
 import { migrateSave, validState, type State } from '../src/core';
 import { channelingMoves } from '../src/nascent-soul/channeling';
+import { ceremonyConversation } from '../src/nascent-soul/occasion-conversations';
 let ready: State, emerged: State, discussed: State;
 beforeAll(()=>{const done=finishGoldenCompletion(goldenLateCheckpoint(),'self');ready=done.checkpoints['nascent-ready']!;emerged=done.checkpoints.nascent!;discussed=finishGoldenCompletion(goldenLateCheckpoint(),'self','marry').checkpoints['covenant-prepared']!;},120000);
 it('暂缓大典后仍可在古渡办理，正式礼仅结算一次',()=>{
@@ -11,6 +12,26 @@ it('暂缓大典后仍可在古渡办理，正式礼仅结算一次',()=>{
  expect(nascentQuote(p.state,{kind:'celebrate',choice:'formal',office:'declined'}).error).toBe('');
  p.nascent({kind:'celebrate',choice:'formal',office:'declined'});
  expect(nascentQuote(p.state,{kind:'celebrate',choice:'simple',office:'accepted'}).error).not.toBe('');
+});
+it.each([
+ ['accepted', 'declined', '交还镇界符'],
+ ['accepted', 'accepted', '仍由你镇界'],
+ ['declined', 'accepted', '接过镇界符'],
+ ['declined', 'declined', '仍不受聘'],
+] as const)('补办简礼时交代护路职务变动 %s → %s',(before,after,line)=>{
+ const p=goldenCompletionPlayer({...emerged, stones: 24000});
+ p.nascent({kind:'emerge'});
+ p.nascent({kind:'celebrate',choice:'deferred',office:before});
+ p.nascent({kind:'celebrate',choice:'simple',office:after});
+ expect(p.state.nascentSoul.last).toContain(line);
+ expect(p.state.nascentSoul.office).toBe(after);
+ expect(validState(p.state)).toBe(true);
+});
+it.each([['simple','以茶代酒'],['formal','贺酒']] as const)('使者依照 %s 礼仪回礼',(choice,line)=>{
+ const p=goldenCompletionPlayer({...emerged, stones: 24000});
+ p.nascent({kind:'emerge'});
+ p.nascent({kind:'celebrate',choice,office:'declined'});
+ expect(ceremonyConversation(p.state,'澄渊宗轮值使者').find(c=>c.id==='greeting')?.speech).toContain(line);
 });
 it('未许寻人承诺不出现旧约必办入口',()=>{
  expect(ready.foundationJourney.sister).toBe('none');

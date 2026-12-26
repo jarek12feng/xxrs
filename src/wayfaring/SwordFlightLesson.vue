@@ -6,6 +6,7 @@ import NarrativeStage from '../scene2d/NarrativeStage.vue';
 import TravelJourneyScene from './TravelJourneyScene.vue';
 import LessonCrossing from './LessonCrossing.vue';
 import { studyError } from './rules';
+import { teacherAt } from '../initiation/teacher';
 import ShadowPractice from '../field-signs/ShadowPractice.vue';
 import { moves, type Move } from '../combat';
 import { slopeTrial } from './slope-trial';
@@ -22,7 +23,7 @@ const root = ref<HTMLElement>();
 const error = computed(() => studyError(props.game));
 const hero = computed(() => actorAppearance(heroArt(props.game), 'idle', -1));
 const slope = '/art/foundation-journey/journey-fork.webp';
-const teacher = '/art/initiation/jiheng-standing.webp';
+const teacher = computed(() => teacherAt(props.game, 'jian'));
 const scenery = computed<TravelScenery>(() => ({
   departure: slope,
   destination: slope,
@@ -40,9 +41,14 @@ const scenery = computed<TravelScenery>(() => ({
   landing: { x: 70, y: 86 },
 }));
 const points = computed(() => [{
-  id: 'mentor', label: '季衡', speaker: '季衡', kind: 'person' as const,
-  actor: teacher, x: 24, y: 53, foot: { x: 24, y: 86 },
-  speechTurns: {
+  id: 'mentor', label: teacher.value.speaker, speaker: teacher.value.speaker, kind: 'person' as const,
+  actor: teacher.value.actor, x: 24, y: 53, foot: { x: 24, y: 86 },
+  speechTurns: teacher.value.successor ? {
+    watch: ['练习剑给您备好了。请看崖边的红绳。', '绳子还绷着，等横风过去再托剑。'],
+    tilted: ['绳子还绷着，横风没过去。再等一等。'],
+    steady: ['剑身已稳，请踏剑。', '我在坡上替您看风。'],
+    flight: [],
+  }[phase.value] : {
     watch: ['来，站我这边，石上干些。', '你看崖边那根红绳。风还没过去，咱们等一等。'],
     tilted: ['方才那一下震着手了吧？缓一口气。', '绳还绷着，横风没过去。'],
     steady: ['这回剑没颤。好，脚先踩实。', '我在坡上看着你落地。'],
@@ -91,11 +97,11 @@ function leave() {
 </script>
 
 <template>
-  <section ref="root" class="sword-flight-lesson" aria-label="季衡教御剑" :data-lesson-phase="phase">
+  <section ref="root" class="sword-flight-lesson" :aria-label="teacher.speaker + '引导试剑'" :data-lesson-phase="phase">
     <TravelJourneyScene v-if="phase === 'flight'" :game="game" :scenery="scenery" sword-practice
       from-name="试剑坡" to-name="对崖石台" close-label="跳过演出 · 收剑落地" @finished="land">
       <template #roadside="{ progress }">
-        <LessonCrossing v-if="progress < 1" :progress="progress" :mentor="teacher" />
+        <LessonCrossing v-if="progress < 1" :progress="progress" :mentor="teacher.actor" />
       </template>
       <template #arrival-actions>
         <slot name="arrival-actions">
@@ -140,7 +146,7 @@ function leave() {
           <button v-for="(label, move) in moves" :key="move" :disabled="busy" :aria-pressed="response === move" @click="tryMove(move)" :aria-label="response === move ? '再试一招 · ' + label : label">{{ label }}</button>
         </div>
         <ShadowPractice :game="game" :busy="busy" entry-label="同境问招 · 邱星罗阵影" @act="emit('act', $event)" />
-        <button :disabled="busy" @click="selectPoint('mentor')">跟季衡学御剑</button>
+        <button :disabled="busy" @click="selectPoint('mentor')">{{ teacher.successor ? '回到崖边试御剑' : '跟季衡学御剑' }}</button>
       </template>
       <template v-else-if="phase === 'steady'">
         <p>红绳垂下来，剑身离开石面，悬在你脚边。</p>
@@ -148,7 +154,7 @@ function leave() {
         <p>{{ error || '借用练习剑，不费灵石或灵草。遇到待处理的事会暂停研习。' }}</p>
       </template>
       <template v-else>
-        <p role="status">{{ phase === 'tilted' ? '横风掀起剑尖，剑脊磕回了石面。红绳仍绷在风里。' : '季衡搁下一柄练习剑。崖边的红绳被横风扯得笔直。' }}</p>
+        <p role="status">{{ phase === 'tilted' ? '横风掀起剑尖，剑脊磕回了石面。红绳仍绷在风里。' : teacher.speaker + '搁下一柄练习剑。崖边的红绳被横风扯得笔直。' }}</p>
         <button v-if="phase === 'watch' && points.length > 1" :disabled="busy" @click="tryMove('guard')">试剑石 · 接山道一刀</button>
         <button v-if="phase === 'watch'" :disabled="busy" @click="balance(false)">趁风托剑</button>
         <button class="balance-slow" :disabled="busy" @click="balance(true)">等绳落下，缓缓托剑</button>

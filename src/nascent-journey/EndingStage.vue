@@ -143,7 +143,10 @@ const hotspots = computed<SceneHotspot[]>(()=>{
     ? afterPage(j.value)?.focus ?? scene.value.focus : scene.value.focus;
   const points: SceneHotspot[] = [teachingHandoff.value
     ? {id:"ending-focus",label:focus,labelOnly:true,x:56,y:68}
-    : {id:"ending-focus",label:focus,x:scene.value.x,y:scene.value.y}];
+    : {id:"ending-focus",label:focus,x:scene.value.x,y:scene.value.y,
+       hitArea: (scene.value.prop && !stay.value) || (shore.value && ending.value.legacy.gift === "none")
+         ? {x:scene.value.x, y:scene.value.y+8, width:9, height:12}
+         : undefined}];
   if (suAtDesk.value) points.push({id:"su-desk",kind:"person",label:"苏婉宁",speech:suAtDesk.value,x:64.5,y:81,hitArea:{x:64.5,y:68.5,width:11,height:25}});
   return points;
 });
@@ -300,7 +303,7 @@ watch(key,()=>{close();actor.reset(entrance.value);});
       <RoadMemories v-if="stay" :key="stayReplay" :game="game" />
       <button v-if="stay" @click="close(); stayReplay++">重看少年这一幕</button>
       <component v-if="sceneRows.length" :is="preview && !reflecting && selected!=='su-desk' ? EndingPreview : 'div'" v-bind="preview && !reflecting && selected!=='su-desk' ? { game } : undefined">
-        <div class="ending-options" :class="{ 'knock-options': preview && !atHome, 'trial-options': !preview && ending.outcome==='none', 'recipient-options': choosingRecipient, 'pact-replies': selected==='su-desk' }">
+        <div class="ending-options" :class="{ 'gift-options': shore && ending.legacy.gift==='none', 'knock-options': preview && !atHome, 'trial-options': !preview && ending.outcome==='none', 'recipient-options': choosingRecipient, 'pact-replies': selected==='su-desk' }">
           <article v-for="row in sceneRows" :key="row.kind">
             <button :data-journey-action="row.kind" :disabled="busy || !!row.error" @click="perform(row.kind)">{{selected==='su-desk' && !publicChartsOnly(game) ? pactReplies[row.kind] : row.label}}<small v-if="row.months"> · {{row.months}}月</small></button>
             <p v-if="row.detail && selected!=='su-desk'">{{row.detail}}</p><p v-if="row.error" class="blocked">{{row.error}}</p>

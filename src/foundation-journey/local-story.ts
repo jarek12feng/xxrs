@@ -10,12 +10,14 @@ export interface FoundationStoryObject {
 export function foundationStoryObjects(s: State): FoundationStoryObject[] {
   const q = s.foundationJourney, p = s.secretPact, result: FoundationStoryObject[] = [];
   if (p.site !== 'away') return result;
+  const independent = s.journey.branch === 'none';
   if (q.location === 'home' && s.adventure.road.surveyed) result.push({
-    id: 'sect-handover', label: '师门交接', x: 58, y: 58,
+    id: 'sect-handover', label: independent ? '听松邀约' : '师门交接', x: 58, y: 58,
     actions: ['identityAccept', 'identityDecline'],
     body: p.story.identity === 'accept' ? '你已答应方便时协助护药，未承担固定任职。'
       : p.story.identity === 'decline' ? '你已婉拒固定职责，仍可与听松往来。'
-      : '行路记录放在案上，师长等你商议今后的护药合作。是否承担职责，由你决定。',
+      : independent ? '温蘅递来药队的行程单。「道友，往后若是同路，可愿替我们护送一程？」'
+      : '温蘅在护药册上空出一行。「下回你若得空，可愿领几个新弟子走一趟？」',
   });
   if (q.location === 'ferry' && q.ferry >= 2) result.push({
     id: 'well-marks', label: '沉井旧刻', x: 79, y: 54,

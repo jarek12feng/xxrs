@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSceneBackdrop } from "../../presentation/scene-backdrop";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import { computed, ref } from "vue";
 import { suAttire } from "../../presentation/su-attire";
@@ -74,9 +75,11 @@ function check(a: "mirror" | "lamp") {
   read.value = a;
   if (!m.value?.[a]) take(a);
 }
+const backdrop = "/art/moon-pool/terrace.webp";
+useSceneBackdrop(() => backdrop);
 </script>
 <template>
-  <section class="narrative-stage inspecting moon-scene" aria-label="沉月台">
+  <section class="narrative-stage inspecting moon-scene" aria-label="沉月台" :style="{ '--moon-place': 'url(' + backdrop + ')' }">
     <header>
       <div>
         <h3>沉月台 <span>· 倒月潭</span></h3>
@@ -198,7 +201,7 @@ function check(a: "mirror" | "lamp") {
   z-index: -1;
   background:
     linear-gradient(#04151de8, transparent 32%, transparent 61%, #061a26ba),
-    url(/art/moon-pool/terrace.webp) center/100% 100% no-repeat;
+    var(--moon-place) center/100% 100% no-repeat;
 }
 header {
   position: absolute;

@@ -51,7 +51,8 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
     state.value = contestCheckpoint(true);
     await nextTick();
     expect(host.querySelector(".opponent-talk")).toBeNull();
-    expect(host.querySelector('[data-hotspot="host"].label-point')).not.toBeNull();
+    expect(host.querySelector('.narrative-world [data-hotspot="host"].prop-point')).toBeTruthy();
+    expect(host.querySelector('[data-hotspot="host"] .hotspot-mark')).toBeNull();
     await click("同门口信");
     await click("前往松间石台");
     for (let i = 0; i < 3; i++) {

@@ -6,7 +6,7 @@ const furnace = {
     image: "/art/items/medicine-tag.webp",
     hint: "合药炉旁只留着一张药签，上面记着凝露芝心的来处。",
     heading: "炉边药签 · 凝露芝心",
-    observation: "药纱是空的。先取一份凝露芝心，可赴凝露药圃，也可由师门内比两胜获授。",
+    observation: "药纱是空的。先取一份凝露芝心。",
   },
   medicine: {
     label: "合药炉 · 芝心已备",

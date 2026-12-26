@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSceneBackdrop } from "../../presentation/scene-backdrop";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
 import { cliffReply } from "./player";
@@ -43,6 +44,7 @@ const background = computed(() => {
   // The quiet-visit artwork already includes a seated Su. These scenes use a separate actor.
   return "/art/golden-core/wayfarer-study.webp";
 });
+useSceneBackdrop(() => background.value);
 const selected = ref<CliffMove>();
 const read = ref<CliffMove>();
 let submitted: CliffMove | undefined;

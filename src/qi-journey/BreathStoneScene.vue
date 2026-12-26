@@ -108,6 +108,7 @@ const points = computed<SceneHotspot[]>(() => {
           {
             id: "pool",
             label: wet.value ? "柳根下的水线" : "苔间的落叶",
+            hitArea: { x: 31, y: 45, width: 10, height: 12 },
             x: 31,
             y: 45,
           },

@@ -5,6 +5,7 @@ import { learningBlocked } from "./learning";
 import { springMedicineHerbs } from "./road";
 import { mainMoveCost } from "./techniques";
 import { rescueWitness } from "./opening-combat/early-craft";
+import { teachingPost } from "./recognition/mentors";
 import { techniqueHint } from "./techniques/catalog";
 
 const props = defineProps<{ game: State; busy: boolean }>();
@@ -29,7 +30,7 @@ const manuals = [
 
 <template>
   <div class="manual-gifts">
-    <p v-if="witness" class="teacher">季衡　“{{ witness.teacher }}”</p>
+    <p v-if="witness && !teachingPost(game, 'jian').successor" class="teacher">季衡　“{{ witness.teacher }}”</p>
     <p class="terms">谢礼只选一册，无需灵石。可在药坪试招，日后可换主修。</p>
     <p v-if="game.journey.main" class="terms">现主修{{ techniques[game.journey.main].name }}，改选别册仍保留原功法。</p>
     <div v-for="manual in manuals" :key="manual.id" class="gift-option">
@@ -95,7 +96,7 @@ const manuals = [
 .heading strong { color: #f5e4bb; font-size: 17px; }
 .heading > span { color: #f1d18e; font-size: 14px; }
 .heading small { color: #bdd9c0; font-size: 13px; }
-.manual-gifts .use { display: block; font-size: 14px; line-height: 1.5; }
+.manual-gifts .use { display: block; margin-top: .25em; font-size: 14px; line-height: 1.75; text-wrap: pretty; }
 .use em { font-style: normal; color: #f2d29d; }
 .effects { color: #ddcdaa; font-size: 13px; }
 .effects summary { cursor: pointer; }

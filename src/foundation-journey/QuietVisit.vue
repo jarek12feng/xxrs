@@ -4,6 +4,7 @@ import type { State } from "../world";
 import { quietVisit } from "./quiet-visit";
 import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
 import DialoguePanel from '../presentation/dialogue/DialoguePanel.vue';
+import { useSceneBackdrop } from "../presentation/scene-backdrop";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ speech: [text: string]; close: [] }>();
 const visit = computed(() => quietVisit(props.game));
@@ -16,6 +17,8 @@ const chosen = ref("");
 const speechPanel = ref<InstanceType<typeof DialoguePanel>>();
 const conversationTurn = ref(0);
 const closed = ref(false);
+const backdrop = "/art/foundation-journey/quiet-window-v1.webp";
+useSceneBackdrop(() => visit.value && !closed.value ? backdrop : "");
 const reply = computed(() =>
   visit.value?.choices.find((c) => c.id === chosen.value),
 );
@@ -64,7 +67,7 @@ function leave() {
   >
     <img
       class="quiet-backdrop"
-      src="/art/foundation-journey/quiet-window-v1.webp"
+      :src="backdrop"
       alt="苏婉宁坐在木窗边，手中拢着尺绳；桌上铺着路图，放着茶杯与茶壶，窗外是松山。"
     />
     <button class="window-companion" type="button" aria-label="苏婉宁" :disabled="busy" @click="speechPanel?.reopen()"></button>
@@ -79,7 +82,7 @@ function leave() {
       </DialoguePanel>
       <button v-if="speechPanel && !speechPanel.open" :disabled="busy" @click="speechPanel.reopen()">重听 · 苏婉宁</button>
       <div class="quiet-topics">
-        <p class="quiet-observation" role="status">
+        <p class="quiet-observation" :key="conversationTurn" role="status">
           {{ reply?.body || visit.intro }}
         </p>
         <nav class="conversation-actions" aria-label="窗边闲谈">
@@ -183,6 +186,14 @@ small {
   margin-top: 5px;
   color: #ccc3ab;
   font-size: 11px;
+}
+@media (min-width: 1100px) {
+  .later-story .quiet-visit-scene {
+    margin: 0;
+    width: 100%;
+    height: var(--story-field-min-height, 70dvh);
+    aspect-ratio: auto;
+  }
 }
 @media (max-width: 700px) {
   .quiet-visit-scene {

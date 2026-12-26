@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSceneBackdrop } from "../../presentation/scene-backdrop";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
 import { answerRuan } from "./player";
@@ -23,6 +24,7 @@ function take() {
   emit("act", { type: "nascentJourney", action: { kind } });
   selected.value = undefined;
 }
+useSceneBackdrop(() => "/art/nascent-journey/returned-ship.webp");
 </script>
 <template>
   <section class="narrative-stage inspecting ruan" aria-label="古渡灯下问剑">

@@ -96,15 +96,17 @@ const lessons = computed(() => conclaveLessons(props.game));
 const calendar = computed(() => conclaveCalendar(props.game));
 const ferryNotice = computed(() => ferryTournamentNotice(props.game.month, calendar.value));
 const edition = computed(() => calendar.value.upcoming);
-const rosterNames = computed(() => edition.value?.roster.map((i, round) =>
-  rivals[i]!.name + " · " + opponentRealmName(tournamentFoe(edition.value!.edition, round))).join("、") ?? "");
+const entrants = computed(() => edition.value?.roster.map((_, round) =>
+  tournamentFoe(props.game, edition.value!.edition, round)) ?? []);
+const rosterNames = computed(() => entrants.value.map(foe =>
+  foe.name + " · " + opponentRealmName(foe)).join("、"));
 const c = computed(() => props.game.conclave);
 const stillPractice = computed(() => Math.min(12, methodSense.still - props.game.sense));
 const arenaRival = computed(() => calendar.value.active
-  ? tournamentFoe(c.value.tournament.edition, c.value.tournament.wins)
+  ? tournamentFoe(props.game,c.value.tournament.edition, c.value.tournament.wins)
   : c.value.wins < 2 ? rivals[c.value.wins] : undefined);
 const waitingRival = computed(() => c.value.location === "court" && c.value.introduced && !championTalk.value &&
-  (arenaRival.value?.name === "纪闻霜" || arenaRival.value?.name === "程砚舟") ? arenaRival.value : null);
+  arenaRival.value && arenaRival.value.name !== "顾沧遥" && arenaRival.value.name !== "叶问苓" ? arenaRival.value : null);
 const scene = computed(() => field.game.value.conclave);
 const receipt = ref("");
 const exchangeReport = computed(() => c.value.duel?.turn ? splitExchangeReport(c.value.last, "削去气势 ") : null);
@@ -307,7 +309,7 @@ const hotspots = computed(() => {
         c.value.location === "vault"
           ? conclaveFoe(props.game).name
           : championTalk.value ? "斗法台 · 本届会册"
-          : calendar.value.active ? tournamentFoe(c.value.tournament.edition,c.value.tournament.wins).name + " · 大比斗法台"
+          : calendar.value.active ? tournamentFoe(props.game,c.value.tournament.edition,c.value.tournament.wins).name + " · 大比斗法台"
           : c.value.wins < 2
             ? rivals[c.value.wins]!.name + " · 入境考核台"
             : "斗法台",
@@ -599,7 +601,7 @@ watch([active, () => props.game.herbs], () => { bundles.value = 1; });
     <section v-if="selected === 'arena' && c.location === 'court' && !c.duel" aria-label="诸宗大比会册">
       <button v-if="championTalk" :disabled="busy" @click="championOpen=true">走到台边，与{{championTalk.speaker}}相谈</button>
       <p v-if="c.tournament.championEdition !== null">你已夺得第{{ c.tournament.championEdition }}届第一名，永久不再参赛。</p>
-      <p v-else-if="calendar.active">本届已胜 {{ c.tournament.wins }}/3 轮。下一位：{{ tournamentFoe(c.tournament.edition,c.tournament.wins).name }}。</p>
+      <p v-else-if="calendar.active">本届已胜 {{ c.tournament.wins }}/3 轮。下一位：{{ tournamentFoe(game,c.tournament.edition,c.tournament.wins).name }}。</p>
       <p v-else-if="c.tournament.edition">上次参赛：第{{ c.tournament.edition }}届，{{ c.tournament.wins }}胜，{{ c.tournament.result === 'lost' ? '败退' : c.tournament.result === 'retired' ? '主动退赛' : '已逾会期' }}。</p>
       <p v-if="c.introduced && !championTalk && arenaRival"><strong>{{ arenaRival.name }} · {{ arenaRival.sect }}</strong>「{{ arenaRival.challenge }}」</p>
       <template v-if="edition">
@@ -748,7 +750,8 @@ watch([active, () => props.game.herbs], () => { bundles.value = 1; });
         {{ Math.floor((game.outerSea.notice + 600 - game.month) / 12) }} 年
         {{ (game.outerSea.notice + 600 - game.month) % 12 }} 月。
       </p>
-      <p v-for="r in c.introduced ? rivals : []" :key="r.name">
+      <p v-if="c.introduced && edition">第{{ edition.edition }}届诸宗大比 · 登台修士</p>
+      <p v-for="r in c.introduced ? entrants : []" :key="r.name">
         <strong>{{ r.name }} · {{ r.sect }}</strong
         ><br />{{ r.aim }}
       </p>

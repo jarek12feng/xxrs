@@ -20,7 +20,7 @@ import { useSceneScore } from "../presentation/scene-score";
 import { ferryLandscape, quayPosts } from "../world-revisits/landscapes";
 import { cloudLedgeImage, surveyMark, offshoreSail, surveyMemory, offshoreView, cloudStepsMemory } from '../golden-core/cloud-ledge';
 import { goldenQuote } from "../golden-core/rules";
-import { outerSeaDialogue } from "./dialogue";
+import { ferryPeople, ferryReturn, outerSeaDialogue } from "./dialogue";
 import { combatUnit } from "../combat";
 import { injuryCost, mortalCombatRisk } from "../mortality";
 import { formatStones } from "../economy";
@@ -65,6 +65,7 @@ import { goldenCombat } from "../golden-scene/presentation";
 import { useGoldenBattlePresentation } from "../golden-scene/battle-presentation";
 
 import { goldenCap } from "../conclave/state";
+import { nascentCap } from "../nascent-journey/growth";
 import { conclaveCalendar } from "../conclave/calendar";
 import { ferryTideStatus, ferryTournamentNotice } from "./ferry-calendar";
 import { realmStageLabel } from "../progression";
@@ -101,6 +102,9 @@ watch(() => props.game.spirit.trial, trial => { if(trial?.source === "tide") spi
 const revisit = computed(()=>revisitView(props.game,'ferry'));
 const ferryChartPoint = { x: 81, y: 89 };
 const o = computed(() => props.game.outerSea);
+const meetingNotice = computed(() => props.game.realm === 2
+  ? ferryTournamentNotice(props.game.month, conclaveCalendar(props.game))
+  : null);
 const boats = computed(() => o.value.location === "ferry" ? tideBoats(props.game) : undefined);
 const agendaEncounter = computed(() => suAgendaEncounter(props.game));
 // The survey party uses this patch of water while present.
@@ -291,7 +295,9 @@ const hotspots = computed(() => {
   const ids = new Set<string>(
     options.value.map((row) => seaObject(row.action.kind)),
   );
-  if (props.game.realm === 2 && o.value.location === "ferry") { ids.add("friends"); ids.add("ye"); }
+  if (o.value.location === "ferry") {
+    for (const person of ferryPeople(props.game.month)) ids.add(person === "gu" ? "friends" : "ye");
+  }
   if (props.game.realm === 2 && o.value.location === "ferry" && (o.value.seal || o.value.manual)) ids.add("treasure");
   if (props.game.realm === 2 && o.value.met && o.value.location !== "ruins") ids.add("chamber");
   if (
@@ -304,7 +310,7 @@ const hotspots = computed(() => {
       id: "letter",
       label: o.value.reminded ? "会谷来信" : "道友之约",
       status: o.value.location === "ferry" && props.game.realm === 2
-        ? ferryTournamentNotice(props.game.month, conclaveCalendar(props.game))?.status
+        ? meetingNotice.value?.status
         : undefined,
       x: o.value.location === "ferry" && o.value.cleared === 2 ? 75 : 68,
       y: 48,
@@ -314,7 +320,8 @@ const hotspots = computed(() => {
       label: o.value.met ? (person === "gu" ? "顾沧遥" : "叶问苓") : (person === "gu" ? "修堤者 · 退潮遗迹" : "观潮阵修"),
       speaker: o.value.met ? (person === "gu" ? "顾沧遥" : "叶问苓") : (person === "gu" ? "修堤者" : "观潮阵修"),
       speechAnchor: { x: posts.value[person], y: 53 },
-      speechTurns: [...(lampReply(props.game, person) ?? []), ...(ferrySurveyReply(props.game, person) ?? outerSeaDialogue(o.value, person, props.game.goldenStory))],
+      speechTurns: props.game.realm === 3 ? ferryReturn(props.game, person).speech
+        : [...(lampReply(props.game, person) ?? []), ...(ferrySurveyReply(props.game, person) ?? outerSeaDialogue(o.value, person, props.game.goldenStory))],
       x: posts.value[person], y: 70,
     })),
     {
@@ -434,6 +441,7 @@ const sceneHotspots = computed(() => {
   if (tideKnown(game)) points.push({
     id: "tide-survey", label: agendaHere.value ? "潮隙口 · 苏婉宁" : "潮隙侧廊 · 周期退潮",
     ...(agendaHere.value ? { kind: "person", actorControl: true } as const : {}),
+    ...(agendaEncounter.value === "away" ? { hitArea: { x: 91, y: 89, width: 8, height: 9 } } : {}),
     status: agendaHere.value ? agendaStatus.value : ferryTideStatus(game),
     x: agendaEncounter.value === "away" ? 91 : 81, y: agendaEncounter.value === "away" ? 91 : 76,
   });
@@ -441,6 +449,7 @@ const sceneHotspots = computed(() => {
     id: "revisit", label: revisit.value.title,
     status: revisit.value.trace?.postedAt === game.month ? "新抄测页" : boats.value?.mark,
     landmark: true, ...(skiff.value ? { x: 90, y: 69 } : ferryChartPoint),
+    ...(!skiff.value && revisit.value.trace ? { hitArea: { ...ferryChartPoint, width: 6, height: 10 } } : {}),
   });
   if (reunionKnown(game)) {
     const label = game.friendJourney.startedAt !== null
@@ -632,9 +641,12 @@ watch(sceneHotspots, (objects) => {
     </template>
     <p v-if="o.location === 'home' && selected === 'path'">{{ offshoreView }}</p>
     <template v-if="selected === 'friends' && o.location === 'ferry'">
-      <p v-if="!o.met">修堤人腕上跳动着一缕丹火。案边的阵修按住一张卷角的图，目光还留在水面。</p>
-      <p v-else-if="o.pact === 'none' && !game.goldenStory.tideComplete">堤下灵脉逆流。先核对潮尺和回流，查明潮隙再分潮图。</p>
-      <button v-if="o.met && o.pact === 'none' && !game.goldenStory.tideComplete" @click="storyOpen = true">随两人到堤边观潮</button>
+      <p v-if="game.realm === 3">{{ ferryReturn(game, speaking).scene }}</p>
+      <p v-else-if="!o.met">修堤人腕上跳动着一缕丹火。案边的阵修按住一张卷角的图，目光还留在水面。</p>
+      <template v-else-if="o.pact === 'none' && !game.goldenStory.tideComplete">
+        <p>堤下灵脉逆流。先核对潮尺和回流，查明潮隙再分潮图。</p>
+        <button @click="storyOpen = true">随两人到堤边观潮</button>
+      </template>
       <p v-else-if="o.cleared === 2">{{ o.pact === 'share' ? '潮图上多了内府测出的两道刻线，岸上的旧堤已经补齐。' : '叶问苓合上装有内府原卷的木匣。你的支路图仍叠在自己手中。' }}</p>
       <p v-else-if="o.notice !== null">{{ o.pact === 'share' ? '共用副图的卷角压在潮尺下，顾沧遥抄好的靠岸水线搁在一旁。' : '退回衡璇院的旧卷已封签。你新勘的支路图仍收在自己的行囊里。' }}</p>
       <p v-else-if="o.cleared === 1">{{ o.pact === 'share' ? '叶问苓在旧图旁铺开一张纸，预备与两宗一同对读水线。' : '案上只摊着待交还的旧录，你的支路图仍在衣襟里。' }}</p>
@@ -717,7 +729,7 @@ watch(sceneHotspots, (objects) => {
     <p v-if="selected === 'merchant' && game.treasures.goldenKnown">
       {{ o.cleared === 2 ? "会馆潮图桌平日开放，可查商船的旧航路。" : o.guildChart ? "商盟可由会馆直送遗迹。启程前可在古渡备好避潮行装。" : "会馆潮图桌平日开放，可勘明去退潮遗迹的近路。" }}
     </p>
-    <button v-if="selected === 'friends' && o.met && o.location === 'ferry'" @click="artifactOpen=true">旧器谱与法宝温养 · 潮纹剑的线索</button>
+    <button v-if="game.realm === 2 && selected === 'friends' && o.met && o.location === 'ferry'" @click="artifactOpen=true">旧器谱与法宝温养 · 潮纹剑的线索</button>
     <template
       v-if="
         selected === 'chamber' && o.met && o.location !== 'ruins' && !o.duel
@@ -773,8 +785,10 @@ watch(sceneHotspots, (objects) => {
         </p>
       </details>
       <p v-if="o.met">
-        {{ realmStageLabel(game) }}修为 {{ o.cultivation }} /
-        {{ goldenCap(game) }} · 遗迹已通 {{ o.cleared }} / 2 层
+        {{ realmStageLabel(game) }} ·
+        <template v-if="game.realm === 3">婴元 {{ game.nascentJourney.growth.cultivation }} / {{ nascentCap(game.nascentJourney.growth.cultivation) }}</template>
+        <template v-else>修为 {{ o.cultivation }} / {{ goldenCap(game) }}</template>
+        · 遗迹已通 {{ o.cleared }} / 2 层
       </p>
       <p v-if="o.seal || o.manual">
         镇潮印：{{
@@ -793,16 +807,17 @@ watch(sceneHotspots, (objects) => {
                 : "尚未取得"
         }}。两种运功不叠加，旧功法与研修不丢失。
       </p>
-      <p v-if="o.notice !== null">
-        诸宗会：修行 {{ Math.floor((o.notice + 600) / 12) }} 年
-        {{ (o.notice + 600) % 12 }} 月 ·
-        {{
-          o.reminded
-            ? "会期已至"
-            : `尚余 ${Math.max(0, o.notice + 600 - game.month)} 月`
-        }}。消息来自交接时的约定，未替你报名；会期到来可循道友来信赴会。
+      <p v-if="meetingNotice">
+        第{{ meetingNotice.edition }}届诸宗大比 · {{ meetingNotice.status }}。
+        <template v-if="meetingNotice.openAt > game.month">距开场尚余 {{ meetingNotice.openAt - game.month }} 月。</template>
+        第{{ meetingNotice.closeAt }}月散会。
+        <template v-if="game.conclave.tournament.championEdition !== null">你已夺魁，不再参赛。</template>
+        <template v-else-if="game.conclave.tournament.edition === meetingNotice.edition">
+          {{ game.conclave.tournament.result === 'active' ? '你已报名，回会谷可继续登台。' : '你已离场，须等下届。' }}
+        </template>
+        <template v-else-if="game.month <= meetingNotice.lastRegistration">最晚第{{ meetingNotice.lastRegistration }}月报名。</template>
       </p>
-      <p v-if="o.last">{{ o.last }}</p>
+      <p v-else-if="game.realm === 3 && o.notice !== null">诸宗大比只收金丹修士。你已凝婴，不再登台。</p>
     </template>
   </NarrativeStage>
   </template>

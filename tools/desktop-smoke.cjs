@@ -44,6 +44,28 @@ app.whenReady().then(async () => {
     if (ready.images.some((i) => !i.ok))
       throw new Error("Missing scene asset: " + JSON.stringify(ready.images));
     await window.webContents.executeJavaScript(fs.readFileSync(bundle, "utf8"));
+    if (phase === "read") {
+      await window.webContents.executeJavaScript(`(async () => {
+        const click = async (selector, label) => {
+          const button = [...document.querySelectorAll(selector)]
+            .find(b => b.textContent.trim().startsWith(label));
+          if (!button || button.disabled) throw new Error("Unavailable: " + label);
+          button.click();
+          await new Promise(resolve => setTimeout(resolve, 100));
+        };
+        for (const choice of ["返回开始界面", "退出到桌面"]) {
+          await click(".title-screen button", "继续游戏");
+          await click(".system-entry", "☰ 菜单");
+          if (choice === "退出到桌面") {
+            await click(".system-options button", choice);
+            await click(".system-options button", "取消");
+          }
+          await click(".system-options button", "返回开始界面");
+          if (!document.querySelector(".title-screen")?.textContent.includes("桌面存档验收"))
+            throw new Error("Return to title lost current game");
+        }
+      })()`);
+    }
     const result = await window.webContents.executeJavaScript(
       `desktopProbe(${JSON.stringify(phase)})`,
     );
@@ -75,9 +97,14 @@ app.whenReady().then(async () => {
         menu.click();
         await Promise.resolve();
         const quit = [...document.querySelectorAll(".system-options button")]
-          .find(button => button.textContent.trim() === "退出游戏");
+          .find(button => button.textContent.trim() === "退出到桌面");
         if (!quit || quit.disabled) return false;
-        setTimeout(() => quit.click(), 0);
+        quit.click();
+        await Promise.resolve();
+        const confirm = [...document.querySelectorAll(".system-options button")]
+          .find(button => button.textContent.trim() === "确认退出到桌面");
+        if (!confirm || confirm.disabled) return false;
+        setTimeout(() => confirm.click(), 0);
         return true;
       })()`);
       if (!canQuit) throw new Error("Game quit button was unavailable");
