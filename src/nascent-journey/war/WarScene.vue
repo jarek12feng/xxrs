@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { suAbsentAtDuel } from "./record";
 import { earnedName } from "../../techniques/earned";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import RivalField from "../../field-signs/RivalField.vue";
@@ -343,7 +344,7 @@ function ownership(k: Front) {
       <img
         v-if="
           page.su ||
-          (receipt && ['ambush', 'honor'].includes(w?.feud ?? '') && !w?.side)
+          (receipt && !suAbsentAtDuel(game) && ['ambush', 'honor'].includes(w?.feud ?? '') && !w?.side)
         "
         :src="
           '/art/companionship/shentinglan-' +

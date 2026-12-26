@@ -1,5 +1,6 @@
 import type { State } from "../world";
 import { deliveredCargo } from "./cart-history";
+import { roadGuide } from "./road-guide";
 
 // An intact rope can carry a root ball. If it was torn, the people helped
 // at the ferry can still lend a hand. Neither method records a relic imprint.
@@ -10,7 +11,7 @@ export function escortRoute(s: State) {
   if (rescue === "roots" && cargo !== "scattered") return {
     label: "借篓绳 · 护根取签",
     hint: "满篓交药留下整绳。用山祠的护根结托签，不耗草，不取拓纸。",
-    result: "车把式抛来护下的篓绳。你照守祠者教的护根结，把草根连泥兜起。郁青从根下抽出了药签。",
+    result: `车把式抛来护下的篓绳。你照守祠者教的护根结，把草根连泥兜起。${roadGuide(s)}从根下抽出了药签。`,
   };
   if (rescue === "supplies") return {
     label: "渡口援手 · 双人捞签",

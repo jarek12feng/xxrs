@@ -1,5 +1,5 @@
 import { isTideArt, tideRuler, tideSource, tideTrace, type TideArt } from "./tide-inheritance";
-import { yuArchive,luPresent,luLife,lifeAt,lives } from "../timeline/cultivators";
+import { rulerHandover, yuArchive,luPresent,luLife,lifeAt,lives } from "../timeline/cultivators";
 import {wenStory} from "../sect-return/mentor";
 import { validSwordHistory } from "./sword-exchange";
 import { yuCartMemory } from "../expedition/cart-history";
@@ -51,9 +51,9 @@ export const luPostDeadline = (deliveredAt: number) => deliveredAt + 12;
 function duty(s: State, which: "post" | "ruler") {
   const p = s.nascentJourney.people;
   const start = which === "post" ? p?.postDeliveredAt : p?.sisterReunitedAt;
-  if (which === "post" ? !luPresent(s) : yuArchive(s) && yuArchive({month:start??0})) return {phase:"undated",age:""} as const;
+  if (which === "post" ? !luPresent(s) || s.story.luchi === "distant" : yuArchive({month:start??0})) return {phase:"undated",age:""} as const;
   if (start === undefined || s.month < start) return { phase: "undated", age: "" } as const;
-  const since = s.month - (which === "post" ? luPostDeadline(start) : start + 24);
+  const since = s.month - (which === "post" ? luPostDeadline(start) : Math.min(start + 24, rulerHandover - 1));
   if (since < 0) return { phase: "onDuty", age: "" } as const;
   if (since === 0) return { phase: "lastMonth", age: "" } as const;
   const years = Math.floor(since / 12);
@@ -71,7 +71,7 @@ export function luAtPost(s: State) {
   const phase = postPhase(s);
   return luPresent(s) && (
     phase === "onDuty" || phase === "lastMonth" ||
-    (s.month < firstRosterEnds &&
+    (phase === "undated" && s.month < firstRosterEnds &&
       ["companion", "foundation"].includes(s.story.luchi))
   );
 }
@@ -81,6 +81,13 @@ export function postPage(s: State) {
 }
 export function luPostCopy(s: State): { action: [string, string]; witness: string; speech: string; status?: string } {
   const stage = postPage(s);
+  if (s.story.luchi === "distant" && (stage === "first" || stage === "read")) {
+    return {
+      action: [stage === "first" ? "请掌簿人查找陆家的寄处" : "请掌簿人再翻一回转寄簿", ""],
+      speech: stage === "first" ? "前辈要找陆迟？渡口那一页还在，他后来去了哪儿，簿上没写。" : "我又替您找了一回。陆家那页还夹在这儿，没添过新字。",
+      witness: "掌簿人摊开转寄簿，纸缝里掉出半张旧船票。",
+    };
+  }
   if(!luPresent(s) && (stage==="first"||stage==="read")){
     const life=lifeAt(luLife(s),s.month);
     return {
@@ -179,7 +186,7 @@ export function yuKeepsRuler(s: State) {
   return !yuArchive(s) && (
     s.adventure.road.map &&
     s.adventure.road.surveyed &&
-    (s.month < firstRosterEnds || phase === "onDuty" || phase === "lastMonth")
+    ((phase === "undated" && s.month < firstRosterEnds) || phase === "onDuty" || phase === "lastMonth")
   );
 }
 export function oldWitness(s: State, which: Witness) {
@@ -196,6 +203,8 @@ export function oldWitness(s: State, which: Witness) {
       const pill =
         s.story.choice === "gift"
           ? "封底还记着你赠丹的日子。"
+          : s.story.choice === "self" && s.story.luchi === "distant"
+            ? "取丹那页只写着你一个人的名字。"
           : s.story.choice === "self"
             ? "分丹那页记着你带丹离府，他先归家陪母亲过冬。"
             : "青石小簿没有你赠丹给他的签字。";
@@ -205,6 +214,8 @@ export function oldWitness(s: State, which: Witness) {
       const present = yuKeepsRuler(s);
       const mark = tideRuler(s) + (yuCartMemory(s)?.mark ?? "");
       const { phase, age } = duty(s, "ruler");
+      if (present && phase === "lastMonth" && yuArchive({month:s.month + 1}))
+        return mark + "郁青把旧尺袋递给弟子，嘱咐他留好郁晚舟的来签。离开时，他又回身摸了摸尺尾那只歪药篓。";
       if (present && phase === "lastMonth")
         return mark + "郁青把郁晚舟的来签摊在掌心，又按原样折好，塞回尺袋深处。「这张留给接班的，免得把我姐的名字写错。」";
       if (!present && phase === "decades")
@@ -241,7 +252,7 @@ export function oldWitness(s: State, which: Witness) {
           wen.saved ? "后山捎来一封改方，封口的药泥上，针形烙痕清清楚楚。" : "") +
         (wenAtCase(s)
           ? "温蘅将教席让给年轻药工，自己从矮椅底下抽出旧底方，指给你看两味药改煎的缘故。"
-          : "掌药人抽出温蘅署名的底方。烈根与寒叶同煎那一行，边上挤满了小字。最末一笔墨还没干：「今夜能睡了。」") +
+          : "掌药人抽出温蘅署名的底方。烈根与寒叶同煎那一行，边上挤满了小字。今夜值班的弟子又添了一句：「病人睡着了。」") +
         (s.qiJourney.narrative.initiation.kit === "independent"
           ? "你当年的药队契纸与药案押着同一枚印；她准你外修的抄方仍夹在案底。"
           : s.qiJourney.narrative.initiation.kit === "sect"

@@ -10,7 +10,7 @@ export function nextRetreat(s: State, planned: number | null) {
   const contest = s.sectContest;
   const beforeContest = s.realm === 1 && ["invited", "preparing"].includes(contest.stage);
   if (beforeContest && contest.reminded && s.month < contest.starts + 12)
-    return { stop: "听松内比已开场，先决定是否赴会。" };
+    return { stop: "青岳宗内比已开场，先决定是否赴会。" };
   // Pause on the invitation itself. Choosing to meditate again later leaves the shortcut available.
   if (
     s.realm === 2 &&

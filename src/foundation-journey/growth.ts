@@ -7,6 +7,7 @@ import { activeCombatScale } from "../combat";
 import { combatText } from "../combat/index";
 import { backflowMonths, backflowResult, canReadBackflow, frontierChoices } from "./frontier-anchor";
 import { routeCompanionPresent } from "./presence";
+import { pactTrialComplete } from "../secret-pact/state";
 import { snowHerbSaving, originFieldcraft } from "./fieldcraft";
 import { packingMaterialSaving } from "../estate-life/benefits";
 import { formatResourceAmount, formatStones, quoteSettlement, resourceNames, settleResources, type Resource, type ResourceAmounts } from "../economy";
@@ -165,9 +166,20 @@ export function applyGrowth(s: State,a: GrowthAction) {
         q.last = a.route === 'snow'
           ? '寒髓晶的寒性已经化开。先前凝练的灵元依然稳定。药队将这次采髓的绳路记下，盼你再来时领他们过山。'
           : '你把阵髓处理前拓下的断纹折好，夹进行路簿。先前凝练的灵元依然稳定，回头还可找陶泊交接勘路报酬。';
-      } else if (a.route === "estate") {
-        q.last = combatText("药心的热意沿经脉散开，灵元凝练已成。岑霁诊过脉才松手。赴照玄之约可检验这股灵元能否承住逆流，完成后可修至 400 入后期。此后在古道外缘与接应交锋，前两合承伤 −3。", activeCombatScale(s));
-      } else q.last=combatText(`${info.material}经处理融入灵元。${a.route==='snow' && a.method==='self' && s.estateLife.packing?`你用药庄学来的分层封药隔开寒性，辅草由${SELF_PROCESS_HERBS}减为${SELF_PROCESS_HERBS-packingMaterialSaving(s.estateLife)}；这门手法已用在自己的修行上。`:''}灵元凝练已成。叶照留下照玄会合图：持续逆流能检验中期灵元是否接得住后期运转；须完成共同行险、分宝与离府实战，才可修至 400 入后期。药庄、雪线和古道三路都可直接赴约，不必再取另一份主材。后期前往古道时，凝练灵元可抵住外缘与接应交锋的前两合冲击，承伤 −3；不必另找主材。`, activeCombatScale(s));}
+      } else {
+        const impression = {
+          estate: "药心的热意沿经脉散开。岑霁诊过脉才松手。",
+          snow: "寒髓晶融入灵元，指尖的寒意渐渐退尽。",
+          frontier: "归元阵髓融入灵元，腕间的灵息随回流转了一圈，又稳稳落回掌心。",
+        }[a.route];
+        const packing = a.route === "snow" && a.method === "self" && s.estateLife.packing
+          ? `你用药庄学来的分层封药隔开寒性，辅草由${SELF_PROCESS_HERBS}减为${SELF_PROCESS_HERBS-packingMaterialSaving(s.estateLife)}。` : "";
+        const next = pactTrialComplete(s.secretPact)
+          ? "照玄逆流已过，修至 400 即可入后期。"
+          : "再走通照玄旧府的逆流，便可修至 400 入后期。";
+        q.last = combatText(packing + impression + "灵元凝练已成。" + next + "古道外缘与接应交锋，前两合承伤 −3。", activeCombatScale(s));
+      }
+    }
     if (a.kind === 'routeProcess' && a.route === 'estate' && a.method === 'sect')
       q.last = '你凭门籍借了丹房，守着药炉慢慢收汁，再将这盏药液带回庄里。' + q.last;
     if(a.kind==='routeRevisit'){

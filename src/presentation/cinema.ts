@@ -4,6 +4,11 @@ import type { SoundCue } from "../sound-cues";
 import { gateGlimpse } from "../proof-chronicle/content";
 
 export const films = {
+  halfGate: {
+    title: "旧界闸半开", seconds: 9, music: "cinema-sluice",
+    description: "掌心金光映上闸门，两扇石叶缓缓分开。一岸灯色骤变，逆潮将探舟甩横。",
+    cues: [[3.04, "old-thunder"], [5.85, "gate-shut"], [6.55, "furrow-water"]],
+  },
   gate: {
     title: "天门重现", seconds: 20, music: "cinema-grand-gate",
     description: "江面药舟穿过雾气，镜头沿石阶向上，昔日仰望天门的人已站在门前。",
@@ -71,8 +76,8 @@ export const films = {
   },
   cloudWall: {
     title: "穿越云壁", seconds: 15, music: "cinema-grand-ocean",
-    description: "丹光护住周身，穿过云壁，雾外已能望见海岛与远舟。",
-    cues: [[2.2, "guard"], [6, "cloud-touchdown"], [9, "ring-awaken"], [12, "boat-cast-off"]],
+    description: "丹光护住周身，穿过云壁。金光沿海面铺向天际，群岛间白瀑入海，一叶帆从岬外驶来。",
+    cues: [[2.2, "guard"], [6, "cloud-touchdown"]],
   },
   nascent: {
     title: "雷尽婴成", seconds: 25, music: "cinema-grand-nascent",
@@ -82,7 +87,7 @@ export const films = {
 } as const satisfies Record<string, { title: string; seconds: number; music: string; suMusic?: string; description: string; cues: readonly (readonly [number, SoundCue])[] }>;
 export type CinemaKind = keyof typeof films;
 export type CinemaMusic = typeof films[CinemaKind]["music"] | typeof films.farewell.suMusic;
-export type Screening = { kind: CinemaKind; partner?: "su" | "yin"; bySteps?: boolean; years?: number; beforeSeated?: string; vowAttire?: "golden" | "nascent"; variant?: "cord" | "map" | "letter" | "dike"; promise?: "return" | "letters" };
+export type Screening = { kind: CinemaKind; nearDark?: boolean; partner?: "su" | "yin"; bySteps?: boolean; years?: number; beforeSeated?: string; vowAttire?: "golden" | "nascent"; variant?: "cord" | "map" | "letter" | "dike"; promise?: "return" | "letters" };
 export function filmMusic(film: Screening): CinemaMusic {
   return film.kind === "farewell" && (film.partner === "su" || film.variant === "dike")
     ? films.farewell.suMusic : films[film.kind].music;
@@ -128,6 +133,8 @@ export function provideCinema(stop: (score: CinemaMusic) => void, clock?: FilmCl
 // Close-up foley is mixed below the melodic line, especially in the quiet
 // space after crossing the gate. Other uses of the same files keep their level.
 const filmGains: Partial<Record<SoundCue, number>> = {
+  "old-thunder": .72,
+  "furrow-water": .375,
   "shore-footfall": .38,
   "water-drop": .32,
   "map-brush": .35,

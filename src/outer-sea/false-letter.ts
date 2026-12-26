@@ -9,12 +9,12 @@ export type BloodAction = {
 };
 export const bloodLimit = 6;
 const attack = [
-  ["discern", "灯下三人同时拔刀，只有一人的靴底在滴水。"],
+  ["discern", "灯下人影一分为三，只有一双靴子在滴水。"],
   ["guard", "刀刃贴着石阶上撩，身后就是墙。"],
-  ["strike", "袖弩落在地上，他伸手去捞，肋下空了。"],
+  ["strike", "刀锋擦过石阶，火星迸开。他抬肘收刀，肋下空了。"],
   ["discern", "他将刀光印在水上。三道寒光，两道没有影子。"],
   ["guard", "连环刀从两肋兜了回来，退路已断。"],
-  ["strike", "绳扣扯住刀柄，俞枭空门大开。"],
+  ["strike", "末一刀去势已尽，刀尖拖在石阶上，胸前空门大开。"],
 ] as const;
 
 export function bloodRecord(s: State) {

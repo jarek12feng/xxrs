@@ -1,7 +1,7 @@
 import { parting } from "./foundation-journey/tide-cliff/record";
-import { married, former, unbound } from "./ties/record";
+import { married, former } from "./ties/record";
 import { withdrew } from "./nascent-journey/fourth/consequence";
-import { companionIntimacy } from "./companion-voice";
+import { companionIntimacy, suPromiseGreeting, surveyTerms } from "./companion-voice";
 import { companionContact } from "./nascent-soul/contact";
 import type { State } from "./world";
 import { companionPresent } from "./friend-journey/presence";
@@ -22,7 +22,9 @@ export function socialConversation(s: State): readonly string[] {
   if (married(s)) return ["我跟贺崇一人量了一岸。道友，劳你看看，两张图上的浅滩可对得上？"];
   if (parting(s)) return ["道友把量好的那段搁在桌上吧。我校完公图就走。"];
   if (former(s)) return ["劳你帮我看看这段山路吧。你从前总能挑出我画错的地方。"];
-  if (unbound(s)) return ["快让我看看你。说好各自去修行，我可没说不想你呀。"];
+  if (su && surveyTerms(s) === "unsettled") return ["断潮崖的事还没说清。把你手里的副图也拿来，好么？"];
+  const promise = suPromiseGreeting(s);
+  if (promise) return [promise];
 
   const intimacy = companionIntimacy(s);
   if (su) {
@@ -44,7 +46,7 @@ export function socialConversation(s: State): readonly string[] {
     return [s.realm >= 2 ? "娘子，回来得正好。我刚把阵盘收了，陪我出去走走吧？" : "娘子，回来了？快来坐，我给你倒茶。"];
   }
   if (intimacy === "beloved") {
-    if (q.bond === "promised") return [su ? "我已经落了名。你若还想坐一会儿，我陪你呀。" : "墨还没干呢。你再想想也成，我陪着你。"];
+    if (q.bond === "promised") return ["墨还没干呢。你再想想也成，我陪着你。"];
     if (s.realm === 3 && s.nascentSoul.emerged) return su
       ? ["你倒好，结了婴，脚下连个响儿也没有。", "再走近些。让我好好瞧瞧你。"]
       : ["回来就好。门前的灯，我还给你留着呢。", "怎么，结了婴，便不肯牵我的手了？"];
@@ -55,6 +57,8 @@ export function socialConversation(s: State): readonly string[] {
 
   const familiar = q.reunion || r.memories.length > 0 || r.answers.pledge === "friends";
   if (su) {
+    if (s.realm === 1 && r.answers.pledge === "later") return ["那晚我说的话，你慢慢想。今日还跟从前一样，一块儿看看图吧。"];
+    if (s.realm === 1 && !r.answers.pledge && q.cliff?.end === "reprint") return ["新印的图干了。先前说好要从头讲的，今日有空么？"];
     if (s.realm === 3 && s.nascentSoul.emerged && familiar) return ["苏婉宁见过……哎，你还真等着我行礼呀？", "老朋友，替我瞧瞧对岸。那片浅滩过了白石没有？"];
     if (s.realm === 2 && companionContact(s).confirmedGolden) return ["咱俩如今都是金丹修士了。下次量水，一人站一岸，看看谁先量准，怎么样？"];
     if (!familiar && s.realm >= 2) return ["前辈，能劳您看看这张图么？我有几处水线拿不准。"];

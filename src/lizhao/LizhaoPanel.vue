@@ -260,7 +260,7 @@ const hotspots = computed(() =>
     ? []
     : [...points.value.filter((p) => (p.id === 'friends' && apothecaryPresent.value) || (p.id === 'furnace' && l.value.location === 'chamber') || rows.value.some((r) => r.object === p.id)), ...(waiting.value ? [{
       id:"waiting", kind:"person" as const, actor:pilotArt, label:"阿满",foot:{x:82,y:80},x:82,y:64,
-      speechTurns:["我在这儿等就好。上回替他取药，他隔着门，愣说不认得我。", "这回我带了笔。药他不收，就请他写张退帖。"]
+      speechTurns:["我在这儿等就好。上回替贺叔取药，他隔着门，愣说不认得我。", "这回我带了笔。药他不收，就请他写张退帖。"]
     }] : []), ...(pilotHere(props.game)?[{id:"pilot",label:l.value.pilot?"阿满 · 已系缆":"红缆边的阿满",x:71,y:63}]:[]), ...(atMedicineBoat(props.game)?[{id:"snow-case",label:"药船边的阮芷",x:75,y:69}]:[]), ...(revisit.value?[{id:'revisit',label:revisit.value.title,x:55,y:66}]:[])],
 );
 const visible = computed(() =>
@@ -394,7 +394,7 @@ const hero = computed(() =>
   <NarrativeStage v-else
     class="lizhao-stage"
     :style="beat ? { '--beat-time': beat.phaseMs+'ms', '--impact-time': beat.impactMs+'ms', '--duel-scale': beat.scale } : undefined"
-    :class="{ 'outer-battle': visibleOpponent === 'outer', 'pool-battle': visibleOpponent === 'inner', 'furnace-inspection': atFurnace, 'pursuit-decision': decidingPursuit, 'exit-inspection': selected === 'exit' && exitPath }"
+    :class="{ 'outer-battle': visibleOpponent === 'outer', 'pool-battle': visibleOpponent === 'inner', 'furnace-inspection': atFurnace, 'pursuit-decision': decidingPursuit, 'allocation-decision': allocating, 'exit-inspection': selected === 'exit' && exitPath }"
     compact-inspector
     :image="image"
     :title="title"
@@ -535,7 +535,7 @@ const hero = computed(() =>
     >
     <template #notes
       ><p>
-        离照洞天用于分离潮毒、稳定药性。药瓶中的辅药用于化婴丹；首通后的港口轮取每次仍需年月、工钱与排毒药。
+        药池里的定性辅药能稳住凝婴灵髓，合炼化婴丹。验过药理后，可在港口轮取辅药。每回都要等潮，备好工钱和排毒药。
       </p></template
     >
     <p v-if="l.duel">{{ l.last }}</p>
@@ -545,7 +545,7 @@ const hero = computed(() =>
       <RevisitPanel v-if="l.location==='harbor' && selected==='revisit'" :game="game" site="lizhao" :busy="busy" @act="emit('act',$event)"/>
       <p v-if="selected==='waiting'">阿满膝上摊着一张白纸，纸角压着药签。一支笔搁在右手边。</p>
       <p v-if="selected==='path' && l.pilot && !l.cleared">阿满牵缆 · 药池{{lineRule(l.pilot)}}</p>
-      <FieldLoadout v-if="selected === 'path' || selected === 'opponent' || (l.location === 'harbor' && selected === 'supplies')"
+      <FieldLoadout v-if="selected === 'path' || (selected === 'opponent' && !decidingPursuit) || (l.location === 'harbor' && selected === 'supplies')"
         :game="game" :busy="busy" @act="emit('act', $event)" />
       <AssayPanel v-if="atFurnace" :assay="l.assay" :verified="l.recipeVerified" :result="furnaceResult" />
       <p v-if="selected === 'exit' && exitPath">{{ exitPath.detail }}</p>
@@ -806,7 +806,13 @@ const hero = computed(() =>
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
+  .lizhao-stage:is(.pursuit-decision, .allocation-decision) :deep(.narrative-inspector.conversation-dock) {
+    max-height: max(290px, 54%);
+  }
+  .pursuit-decision .lizhao-choice { align-content: start; }
+  .pursuit-decision .lizhao-choice button,
   .allocation-choices .lizhao-choice button { padding-block: 5px; min-height: 36px; }
+  .pursuit-decision .lizhao-choice small { line-height: 1.35; }
   .compact-choices .lizhao-choice { gap: 2px; margin-bottom: 0; }
   .compact-choices .lizhao-choice:only-child { grid-column: 1 / -1; }
   :is(.allocation-choices, .pursuit-choices) .lizhao-choice:last-child:nth-child(3) { grid-column: 1 / -1; }

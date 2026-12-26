@@ -1,9 +1,10 @@
+import { guestName } from "./guest-name";
 import { suAttire } from "../presentation/su-attire";
 
 // Use the persisted attendance list, never infer attendance from cultivation rank.
 export function ceremonyGuests(names: readonly string[]) {
   return names.map((name) => ({
-    name,
+    name: guestName(name),
     facing: name === "苏婉宁" || name === "澄渊宗轮值使者" ? 1 : -1,
     replyColumn:
       name === "衡璇院轮值使者" ? 1 : name === "澄渊宗轮值使者" ? 2 : undefined,

@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { legacyView } from '../src/nascent-journey/ending-legacy';
+import { endingScene } from '../src/nascent-journey/ending-scene';
 import { restoreOldForecast } from './legacy-knock';
 import { SAVE_VERSION } from '../src/save-version';
 import { createGame, dispatch, migrateSave, validState, type Intent, type State } from '../src/core';
@@ -109,6 +111,8 @@ it.each([
   expect(s.nascentJourney.ending.outcome).toBe(target);
   expect(migrateSave(s)).toEqual(s);
   if (target === 'teach') {
+    expect(legacyView(s).description).toContain('归索图');
+    expect(endingScene(s).focus).not.toContain('未竟');
     expect(chronicleView(migrateSave(s)).find(entry => entry.fact === 'teach')?.detail).toContain('门背的刻线');
     let failed = gateCheckpoint();
     for (const fact of ['leaveHome', 'witness', 'ferryOpen'] as const) {
@@ -116,6 +120,8 @@ it.each([
     }
     failed = go(failed, 'startKnock', 'splitRush', 'abandonTrace', 'guardRecall', 'abandonTrace', 'anchorGlare', 'abandonTrace');
     expect(failed.nascentJourney.ending.outcome).toBe('teach');
+    expect(legacyView(failed).description).toContain('补法');
+    expect(endingScene(failed).focus).toContain('未竟');
     expect(chronicleView(migrateSave(failed)).find(entry => entry.fact === 'teach')?.detail).toContain('哪一步还来得及退');
   }
   const forged = structuredClone(s);

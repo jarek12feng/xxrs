@@ -323,7 +323,7 @@ describe("金丹圆满和凝婴真实领域命令", () => {
     s = act(s, { kind: "emerge" });
     s = act(s, { kind: "celebrate", choice: "simple", office: "declined" });
     expect(s.nascentSoul.guests).not.toContain("苏婉宁");
-    expect(s.nascentSoul.guests).not.toContain("听松宗当值执事");
+    expect(s.nascentSoul.guests).not.toContain("青岳宗当值执事");
     expect(s.foundationJourney.bond).toBe("promised");
     expect(
       runNascent(

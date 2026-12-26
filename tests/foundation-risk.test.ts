@@ -43,6 +43,23 @@ it.each([36, 120])("渡口再逢与闭关期限都按本档第 %i 月显示", de
   expect(luchiView(s).scene).toBe("/art/initiation/herb-ferry-arrival.webp");
 });
 
+it("只替陆迟收信不听身世，坐下续茶或追问进山才听到寻亲的打算", () => {
+  const s = waiting(12);
+  s.memories.letter = s.memories.visit = false;
+  s.wisdom = 8;
+  s.pending = { id: "1:12:letter", kind: "letter" };
+  const reply = (option: string) => {
+    const intent = choose(s, option);
+    const next = send(s, intent);
+    expect(next.memories.confided).toBe(option !== "leave");
+    return actionReceipt(s, next, intent)?.person?.response;
+  };
+  expect(reply("leave")).not.toMatch(/雾岭|我爹/);
+  expect(reply("listen")).toContain("我爹进山");
+  expect(reply("read")).toContain("雾岭找我爹");
+  s.realm = 1;
+  expect(reply("read")).toContain("你走在我前头");
+});
 function crossing(solo = false) {
   const s = waiting(36);
   s.story.stage = "crossing";
@@ -53,6 +70,34 @@ function crossing(solo = false) {
   s.pending = { id: "1:36:crossing", kind: "crossing" };
   return s;
 }
+it("渡口辞行、阵前退回和误期分开，独自取丹不托付寻亲", () => {
+  const s = waiting(36);
+  s.pending = { id: "1:36:departure", kind: "departure" };
+  const stay = choose(s, "stay");
+  const left = send(s, stay);
+  expect(actionReceipt(s, left, stay)?.title).toContain("渡口辞行");
+  const atGate = send(s, choose(s, "go"));
+  const withdraw = choose(atGate, "withdraw");
+  const retreat = send(atGate, withdraw);
+  expect(actionReceipt(atGate, retreat, withdraw)?.title).toContain("阵前分别");
+  expect(retreat.log[0].text).toContain("退出石阵");
+  expect(retreat.log[0].text).not.toContain("渡口");
+  const back = send(retreat, {type:"revisitRelic"});
+  const atCase = send(back, choose(back, "sense"));
+  const solo = send(atCase, choose(atCase, "self"));
+  expect(solo.story.luchi).toBe("distant");
+  expect(luchiView(solo).history).toContain("独自取回");
+  expect(luchiView(solo).history).not.toContain("托你");
+});
+it.each([0, 1, 4] as const)("信任 %i 过阵后预告赠丹所达信任，与分丹结果一致", trust => {
+  const s = crossing();
+  s.story.trust = trust;
+  const gate = send(s, choose(s, "sense"));
+  const after = send(gate, choose(gate, "gift"));
+  const hint = eventView(gate)!.options.find(o => o.id === "gift")!.hint;
+  expect(hint).toContain("赠丹后信任 " + after.story.trust);
+  expect(hint).toContain(trust === 0 ? "+10%" : "+15%");
+});
 it("赴约前显示实际修为门槛和退出后果，筑基不套用炼气门槛", () => {
   const s = waiting(36);
   s.qi = 166;

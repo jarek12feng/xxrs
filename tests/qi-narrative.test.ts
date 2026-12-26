@@ -6,12 +6,14 @@ import { runQiJourney, qiError, qiPower } from "../src/qi-journey/rules";
 import {
   qiCaveComplete,
   qiNarrativeNext,
+  qiNarrativeGoal,
   qiNarrativeQuote,
   qiNarrativeEnemy,
   type QiNarrativeAction,
 } from "../src/qi-journey/narrative";
 import { validQiNarrative } from "../src/qi-journey/narrative-state";
 import { foundationStep } from "../tools/foundation-playthrough";
+import { firstRosterEnds } from "../src/timeline/first-roster";
 const tick = (s: State) => ({ ...s, month: s.month + 1, age: s.age + 1 });
 function fixture(main: "spring" | "blade" | "breath" = "spring") {
   const s = createGame("石涧试行", "wood", 42);
@@ -41,6 +43,36 @@ function send(s: State, a: QiNarrativeAction) {
   ).toBe(true);
   return next;
 }
+it.each(["none", "dan", "jian"] as const)("药坪 %s 的问路和交信按当月值册", branch => {
+  for (const month of [firstRosterEnds - 1, firstRosterEnds, firstRosterEnds + 1]) {
+    const s = fixture();
+    s.age += month - s.month;
+    s.month = month;
+    s.journey.branch = branch;
+    s.qiJourney.gates = 0;
+    const name = month < firstRosterEnds ? "温蘅" : "掌药人";
+    expect(qiNarrativeGoal(s)).toContain(name);
+    const counsel = send(s, "origin:sect").qiJourney.narrative.last;
+    expect(counsel).toContain(name);
+    if (month >= firstRosterEnds) expect(counsel).not.toMatch(/温蘅|季师兄/);
+    s.qiJourney.gates = 2;
+    expect(send(s, "origin:letter").qiJourney.narrative.last).toContain(name);
+  }
+});
+
+it.each([
+  [30 * 12 - 1, "阿禾"], [30 * 12, "阿禾"], [55 * 12 - 1, "阿禾"], [55 * 12, "阿禾"],
+  [82 * 12 - 1, "阿禾"], [82 * 12, "阿禾的外孙"], [82 * 12 + 1, "阿禾的外孙"],
+] as const)("凝元后第 %i 个生月写信和传话都托给仍在药乡的家人", (age, sender) => {
+  const s = fixture();
+  s.month += age - s.age;
+  s.age = age;
+  s.qiJourney.gates = 2;
+  const letter = send(s, "origin:letter").qiJourney.narrative.last;
+  expect(letter).toContain(sender + "收");
+  if (age >= 82 * 12) expect(letter).not.toContain("家中晒架");
+  expect(send(s, "origin:entrust").qiJourney.narrative.last).toContain(sender + "捎一句平安");
+});
 function enter(
   s: State,
   method: "medicine" | "body" | "array",
@@ -72,6 +104,19 @@ function finish(s: State) {
   return s;
 }
 describe("石涧核心历练", () => {
+  it.each(["alone", "together"] as const)("重入药窟沿用%s之约，练成护脉法前不把札记算作即时增伤", company => {
+    let s = send(enter(fixture(), "array", company), "cave:return");
+    s = send(s, "cave:depart");
+    expect(s.qiJourney.narrative.last).toContain(company === "alone" ? "独自" : "还照咱们说好的");
+    expect(s.qiJourney.narrative.last).not.toContain("要我替你");
+    s = fight(send(s, "cave:challenge"));
+    s = send(s, "cave:notes:claim");
+    expect(s.qiJourney.narrative.last).toContain("练成护脉法后");
+    s = send(send(s, "cave:return"), "ambush:depart");
+    s = send(s, "ambush:yield");
+    expect(s.qiJourney.narrative.last).not.toContain("少了 2");
+    expect(send(s, "cave:depart").qiJourney.narrative.last).toContain("旧阵已经平息");
+  });
   it.each(["spring", "blade", "breath"] as const)(
     "三主修 %s 的三解法均可完成，成果用于凝元内府",
     (main) => {
@@ -242,6 +287,7 @@ it("入道动机、宗门/散修与家书不赠资源、不改变分丹", () => 
   s.qiJourney.gates = 2;
   const choice = s.story.choice;
   s = send(s, "origin:entrust");
+  expect(qiNarrativeGoal(s)).toContain("口信已托付");
   expect(s.story.choice).toBe(choice);
   expect(s.qiJourney.narrative.homeReply).toBe("entrust");
 });

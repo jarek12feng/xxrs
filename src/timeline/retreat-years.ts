@@ -92,7 +92,8 @@ export function retreatNews(s: State, months: number) {
     p = j.people;
   if (
     p?.postDeliveredAt !== undefined &&
-    luPresent(s) &&
+    s.story.luchi !== "distant" &&
+    luPresent({ story: s.story, month: luPostDeadline(p.postDeliveredAt) + 1 }) &&
     crossed(luPostDeadline(p.postDeliveredAt) + 1)
   )
     add("古渡代收席换了人。陆迟经手的那页旧簿已归档。", "陆迟");

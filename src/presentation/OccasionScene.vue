@@ -31,6 +31,8 @@ const reply = ref(0);
 function replay() {
   dialogue.value?.reopen();
   reply.value++;
+  const dock = root.value?.querySelector(".conversation-dock");
+  if (dock) dock.scrollTop = 0;
   nextTick(() => root.value?.querySelector<HTMLElement>(".speech-content")?.focus({ preventScroll: true }));
 }
 const { frame, play, stop } = useActorPlayback<"greeting" | "reply">({
@@ -61,7 +63,7 @@ const speech = ref(props.opening),
 let previous: HTMLElement | null = null;
 let backgroundElements: { element: HTMLElement; inert: boolean }[] = [];
 watch(
-  () => [props.opening, props.title, props.speaker],
+  [() => props.opening, () => props.title, () => props.speaker],
   () => {
     stop();
     speech.value = props.opening;
@@ -191,6 +193,11 @@ function trap(event: KeyboardEvent) {
   color: #f5e9cc;
   outline: none;
   isolation: isolate;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .occasion-scene { animation: arrive 240ms ease-out backwards; }
+  .occasion-scene > .conversation-dock { animation: none; }
+  @keyframes arrive { from { opacity: 0; } }
 }
 .occasion-scene:after {
   content: "";

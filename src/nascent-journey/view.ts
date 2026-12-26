@@ -27,7 +27,7 @@ import { valleyTool } from "./voyage-equipment";
 import { voyageActionCopy, voyageCopy, voyageDescription, voyageMoves } from "./voyage-view";
 
 const titles: Record<JourneyPlace, string> = {
-  swordyard:"听松 · 旧剑院", estate:"药庄 · 山泉梯田", gate:"旧界闸 · 天门石台", valley: "断潮山 · 无春药谷", steles: "旧界闸 · 无字碑林", trialBank: "试航接舟岸",
+  swordyard:"青岳宗 · 旧剑院", estate:"药庄 · 山泉梯田", gate:"旧界闸 · 天门石台", valley: "断潮山 · 无春药谷", steles: "旧界闸 · 无字碑林", trialBank: "试航接舟岸",
   home: "古渡静室", ferry: "古渡归舟", orchard: "药乡旧梨园", furnace: "云外铸天炉", pass: "青嶂雪岭",
 };
 const details: Partial<Record<NascentJourneyMove, [string, string]>> = {

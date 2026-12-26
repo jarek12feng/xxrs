@@ -211,6 +211,10 @@ describe("离照实战、取药与有限追索", () => {
       else expect(route.path).toEqual(["bay", "harbor"]);
       expect(storyArrived(before, before, route)).toBe(false);
       p.act(action);
+      if (end === "bypass") {
+        expect(p.state.month - before.month).toBe(6);
+        expect(p.state.lizhao.last).toContain("往返已过半年");
+      }
       expect(storyArrived(p.state, before, route)).toBe(true);
       expect(p.state.lizhao.location).toBe("harbor");
       expect(p.state.lizhao.reagent).toBe(3);

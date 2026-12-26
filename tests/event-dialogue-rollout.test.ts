@@ -73,6 +73,10 @@ it('event speech reveals priced choices only after the last turn and preserves t
   expect(dock?.querySelector('.event-prose')).toBeNull();
   document.querySelector<HTMLButtonElement>('.spoken-line')!.click(); await nextTick();
   expect(document.querySelector('.spoken-visible')?.textContent).toBe('我娘还在等他。');
+  event.value={...event.value, speechTurns:[...event.value.speechTurns]};
+  await nextTick();
+  expect(document.querySelector('.conversation-dock')).toBe(dock);
+  expect(document.querySelector('.spoken-visible')?.textContent).toBe('我娘还在等他。');
   document.body.dispatchEvent(new KeyboardEvent('keydown', { key:' ', bubbles:true, cancelable:true }));
   await nextTick();
   expect(document.querySelector('.choice')).toBeNull();

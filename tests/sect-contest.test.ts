@@ -143,6 +143,8 @@ describe("剧情中的十年内比之约", () => {
     s = compete(s);
     s = compete(s, false);
     expect(s.sectContest.results).toEqual(["win", "loss"]);
+    expect(s.sectContest.last).toContain("收招认输");
+    expect(s.sectContest.last).not.toContain("你刚才的换招");
     s = action(s, { kind: "leave" });
     expect(s.sectContest.results).toEqual(["win", "loss", "loss"]);
     expect(s.sectContest.best).toBe(1);

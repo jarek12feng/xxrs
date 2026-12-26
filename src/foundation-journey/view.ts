@@ -10,6 +10,7 @@ import { sideClosure } from './side-closure';
 import { activeCombatScale } from "../combat";
 import { combatText } from "../combat/index";
 import { foundationCompanionArt } from "./companion-art";
+import { companionPresent, suNewsPastLimit } from "../friend-journey/presence";
 import { reunionCompanionPresent } from "./presence";
 import { companionSpeech, yinGreeting } from "./companion-speech";
 import { foundationCap, resourceRoutes, hasSteady } from "./growth-state";
@@ -165,7 +166,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
   if (mode === "relationship") {
     if (q.contact === "none") {
       add("约定药队递信", { kind: "contact", contact: "letters" });
-      add("约定出关在旅亭碰面", { kind: "contact", contact: "station" });
+      add(maleMainline(s) ? "约定在旅亭留信" : "约定出关在旅亭碰面", { kind: "contact", contact: "station" });
     }
   }
   if (mode === "relationship" || (s.realm===1 && maleMainline(s) && q.location==="home" && q.reunion && s.social.bonded)) {
@@ -176,7 +177,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       add("一起吃顿晚饭，聊聊各自的远路", { kind: "sharedMoment" });
   }
   if (mode === "relationship") {
-    add("共同准备 · 灵草 2 / 下次筑基挑战减伤 2", { kind: "prepareTogether" });
+    add(`共备护脉药 · 灵草 2，下次筑基挑战每合减伤 ${2 * activeCombatScale(s)}`, { kind: "prepareTogether" });
     if (!q.reunion && q.whereabouts === "home")
       add("各自远行 · 三月后重逢", { kind: "depart" });
     if (q.whereabouts === "away")
@@ -291,9 +292,12 @@ export const whereaboutsText = {
   shelter: "已确认在内部避险处，能共同接应",
   rescued: "已与你一同撤回，可在听松相聚",
 };
+function quietFrontier(q: State["foundationJourney"]) {
+  return q.won.includes("culmination") && (q.rescue === 0 || q.rescue === 4);
+}
 function frontierSpeech(s: State) {
   const q = s.foundationJourney;
-  if (q.won.includes("culmination")) return q.rescue >= 2
+  if (quietFrontier(q)) return q.rescue >= 2
     ? "旗角不抖了。你在这儿歇口气吧，我还要等末一班船。"
     : "回来了？石阶上都是水。等我把船拢近些，你踏船头下来。";
   if (q.rescue === 4) {
@@ -303,7 +307,7 @@ function frontierSpeech(s: State) {
   }
   if (q.rescue === 3) return "上一道回灯我也看见了，人在里头等着。你进去了，外头这截绳还在我手里。";
   if (q.rescue === 2) {
-    if (q.heroine.supplied && hasSteady(q)) return "里面把药收了，还有力气回来两下灯。你握一会儿绳，我看看这阵逆流到你手上是怎么走的。";
+    if (q.heroine.supplied && hasSteady(q)) return "药包送到了，里头连回了两次灯。你握一会儿绳，我看看这阵逆流到你手上是怎么走的。";
     if (q.heroine.supplied) return "绳头轻了，药包到他们手里了。把手摊开，别叫这股逆流一直顶着腕子。";
     if (q.won.includes("frontier")) return "脚步声停了，里头没停灯。药包要是系得太厚，过不了那道石缝。";
     return "刚才那两闪，我也看见了。人还在里头。你听，绳这头有东西在走，那脚步重得不像人。";
@@ -341,12 +345,17 @@ export function journeyPresentation(s: State, relationship = false) {
         : q.reunion
           ? "reunion-courtyard"
           : "journey-fork";
-    if (["home", "returned", "rescued"].includes(q.whereabouts)) {
+    if (["home", "returned", "rescued"].includes(q.whereabouts) &&
+        (!maleMainline(s) || companionPresent(s))) {
       speaker = s.social.gender === "male" ? "苏婉宁" : "尹照川";
       const id = s.social.gender === "male" ? "shentinglan" : "yinzhaochuan";
       portrait = `${id}-${q.bond === "covenant" ? "vow" : q.reunion ? "reunion" : "growth"}`;
     }
-    body = whereaboutsText[q.whereabouts];
+    body = suNewsPastLimit(s)
+      ? "旧图仍在窗边，驿簿上却找不到苏婉宁的近信。"
+      : !speaker && maleMainline(s) && ["home", "returned", "rescued"].includes(q.whereabouts)
+        ? "苏婉宁不在这里。桌上还压着当年的勘路图。"
+        : whereaboutsText[q.whereabouts];
   } else if (q.location === "home") {
     body = homeScene(s);
   } else if (q.location === "ferry") {
@@ -379,7 +388,7 @@ export function journeyPresentation(s: State, relationship = false) {
     ][q.rescue]!;
     speaker = q.rescue >= 2 ? "程砚" : "陶泊";
     portrait = q.rescue >= 2 ? "frontier-mentor" : "frontier-boatman";
-    body = q.won.includes("culmination")
+    body = quietFrontier(q)
       ? q.rescue >= 2
         ? "谷口的灵流已平息，程砚正在卷起护阵旗。末一班船还没到。"
         : "谷口的灵流已平息。陶泊用船钩把小舟拢到岸边，给你留了半步下石阶的地方。"
@@ -407,6 +416,7 @@ export function journeyPresentation(s: State, relationship = false) {
   }
   if (
     relationship &&
+    speaker &&
     q.sharedMoment &&
     ["home", "returned", "rescued"].includes(q.whereabouts)
   )
@@ -423,14 +433,16 @@ export function journeyPresentation(s: State, relationship = false) {
     if(q.heroine.meeting === "none" && !s.adventure.road.surveyed)body="一位女修正在校对青嶂路图。她指向山门：云栈旅亭还缺一份青嶂归路的实测。没有可靠归路，石梁勘测的队伍便难以往返。";
     else if(q.heroine.meeting === "none")body="女修把尺绳放在路图上，指给你看青嶂石梁左侧的裂隙。她已探过梁底，还缺一个人从上方稳住落脚的石块，才能量出背粮人可走的路。";
     else if(q.growth.refined && q.heroine.map === "none")body="苏婉宁带回试印图，药舍住户却指着图上的井口与果树，问她能否不公开住处。她停下刻刀，和你重新商量：保留干道，由药工引路；或撤下刻样，另探一条替代路。";
-    else if(!q.epilogue && q.reunion && !q.heroine.expedition)body="苏婉宁带回独立测完的图，修正了曾轻信的旧里程。闻岑小队邀她复核古道深处，临行前，她想与你再试一遍备用路标。";
+    else if(!q.epilogue && q.reunion && !q.heroine.expedition)body=q.cultivation >= 400
+      ? "闻岑的邀帖压在古道图上。苏婉宁从行囊里取出两截短绳，在图上比出一条退路。"
+      : "苏婉宁把新量的里程写在旧数旁，又腾出半张桌子，等你也把图摊开。";
   }
   if (!relationship && q.location === "home" && maleMainline(s) && q.heroine.map !== "none" && !q.reunion && q.whereabouts === "home")
-    body = q.contact === "none"
-      ? "交好的路图已收进筒中，案上只留着一份副本。苏婉宁把尺绳卷好，留出地方，等你商量各自远行时怎样互通消息。"
+    body = (q.heroine.map === "public" ? "交好的路图已收进筒中。" : "旧刻样已撤下，案上的新图绕开了药舍。") + (q.contact === "none"
+      ? "苏婉宁把尺绳卷好，在副图边角留了块空白，等你商量往后如何递信。"
       : q.contact === "letters"
-        ? "交好的路图已收进筒中。苏婉宁将药队收信的落脚处抄在纸上，折好递给你，又把自己的那份收进行囊。联络已有着落，只待临行道别。"
-        : "交好的路图已收进筒中。苏婉宁把旅亭留信的记号画在副本边角，与你各留一份。联络已有着落，只待临行道别。";
+        ? "苏婉宁将药队收信的落脚处抄在纸上，折好递给你，又把自己的那份收进行囊。"
+        : "苏婉宁在两张图背各画了个旅亭留信的记号，又在行前居的位置点了个圈。");
   if (!relationship && reunionCompanionPresent(s)) {
     speaker = "苏婉宁"; portrait = "shentinglan-reunion";
     body = "苏婉宁已带着复测的路图回来，尺绳搁在桌边。见你进门，她挪开图筒，给你的行囊腾出一块地方。";

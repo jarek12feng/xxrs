@@ -8,7 +8,7 @@ const emit=defineEmits<{act:[intent:Intent]}>();
 const n=computed(()=>props.game.qiJourney.narrative.initiation);
 const action=computed<InitiationAction>(()=>({none:'entry:seek',deferred:'entry:seek',seeking:'entry:review',recommended:'entry:terms',pledged:'entry:terms'})[n.value.admission] as InitiationAction);
 const label=computed(()=>({none:'拿出引荐纸，说明求学之意',deferred:'再来求学，重议拜师',seeking:'请执事评议亲历',recommended:'听取门规与弟子职责',pledged:''})[n.value.admission]);
-const rehearsing = computed(() => ['seeking','deferred'].includes(n.value.admission) && n.value.practice !== 'passed');
+const rehearsing = computed(() => !hasCultivationKit(props.game) && ['seeking','deferred'].includes(n.value.admission) && n.value.practice !== 'passed');
 const contract = computed(() => n.value.admission === 'deferred' && n.value.practice === 'passed' && !hasCultivationKit(props.game));
 const reward = computed(() => starterReward(props.game));
 const blocked = computed(() => n.value.admission === 'pledged' ? joinError(props.game) : initiationError(props.game, action.value));
@@ -50,11 +50,11 @@ const contractError = computed(() => initiationError(props.game, 'entry:contract
       </template>
       <template v-else>
         <button v-if="contract" :disabled="busy || !!contractError" @click="emit('act',{type:'qiJourney',action:'entry:contract'})">与药队立约，领取散修入道行装<small v-if="contractError">{{ contractError }}</small></button>
-        <button :disabled="busy || !!blocked" @click="emit('act',{type:'qiJourney',action})">{{ label }}</button>
+        <button v-if="!rehearsing" :disabled="busy || !!blocked" @click="emit('act',{type:'qiJourney',action})">{{ label }}</button>
       </template>
       <button v-if="n.admission !== 'deferred'" :disabled="busy || !!initiationError(game,'entry:defer')" @click="emit('act',{type:'qiJourney',action:'entry:defer'})">暂不拜师，以散修身份行走</button>
     </div>
-    <small v-if="blocked">{{ blocked }}</small>
+    <small v-if="blocked && !rehearsing">{{ blocked }}</small>
     <details v-if="n.last && n.admission !== 'none' && n.practice !== 'retry'" :key="n.last"><summary>回看药坪经过</summary><p>{{ n.last }}</p></details>
   </section>
   <p v-else role="status">你已正式拜入{{ game.journey.branch === 'dan' ? '丹堂' : '剑院' }}。药路上的来往有了师门之谊，师门与委托现可查看；此后的功法仍可兼修。</p>

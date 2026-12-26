@@ -66,7 +66,7 @@ afterEach(() => {
 it.each([
   { label: "雇伴同行", action: { kind: "respond", response: "company" }, destination: "伏潮湾", outcome: "同船作证" },
   { label: "先赴浅礁设伏", action: { kind: "respond", response: "ambush" }, destination: "伏潮湾", outcome: "回潮礁位" },
-  { label: "绕北侧旧航道", action: { kind: "bypass" }, destination: "离照港", outcome: "此次截药就此落空" },
+  { label: "绕北侧旧航道", action: { kind: "bypass" }, destination: "离照港", outcome: "韩砺舟在伏潮湾扑了个空" },
 ] satisfies { label: string; action: LizhaoAction; destination: string; outcome: string }[])("$label按原报价保存后播放行舟并保留落地反馈", async ({ label, action, destination, outcome }) => {
   const s = innerFeedbackCheckpoint("han");
   const quote = lizhaoQuote(s, action);

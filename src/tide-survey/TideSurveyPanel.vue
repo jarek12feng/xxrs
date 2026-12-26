@@ -4,6 +4,7 @@ import TideReading from "./TideReading.vue";
 import { surveyReport } from "./outcomes";
 import { formatStones } from "../economy";
 import { computed } from "vue";
+import { companionIntimacy } from "../companion-voice";
 import type { State, Intent } from "../world";
 import { deepSenseRequired, tideKnown, tideQuote } from "./index";
 import { canJoinSuSurvey, suAgendaEncounter, suAgendaStatus } from "../friend-journey/agenda";
@@ -25,6 +26,11 @@ const alreadyExplored = computed(() => props.game.tideSurvey.edition === shallow
 const sharedError = computed(() => shallow.value.error === deep.value.error ? shallow.value.error : "");
 const encounter = computed(() => suAgendaEncounter(props.game));
 const together = computed(() => canJoinSuSurvey(props.game));
+const invitation = computed(() => ({
+  spouse: "夫君，绳结还牢么？我量水线，你来辨潮，咱们走到哪儿算哪儿。",
+  beloved: "绳头给你，我就放心往下量了。浅处贴壁，到了深处，得靠你辨潮纹。",
+  ordinary: "我量水线，你定走多远。浅处贴壁，深处靠你辨潮纹。",
+})[companionIntimacy(props.game)]);
 const surveyStatus = computed(() => suAgendaStatus(props.game));
 const chart = computed(() => encounter.value === "returned" && props.game.suAgenda
   ? shoreChart(props.game.suAgenda, props.game.friendJourney, props.game.month) : undefined);
@@ -32,7 +38,7 @@ const solo = computed(() => !together.value && encounter.value === "waiting" && 
 </script>
 <template>
   <section v-if="tideKnown(game)" aria-label="潮隙侧廊" class="tide-survey">
-    <p v-if="together">苏婉宁将潮尺探入石缝：「我量水线，你定走多远。浅处贴壁，深处靠你辨潮纹。」</p>
+    <p v-if="together">苏婉宁将潮尺探入石缝：「{{ invitation }}」</p>
     <template v-else-if="encounter === 'waiting' && game.suAgenda">
       <p v-if="game.suAgenda.interruptedAt !== undefined">苏婉宁抚平湿页上的折痕：「上回量到这儿。余下那截，我再走一趟。」</p>
       <p v-else-if="game.suAgenda.reply?.answer === 'declined'">苏婉宁将绳头系回腰间：「信收到了。你忙你的，近壁这几笔我自己量。」</p>

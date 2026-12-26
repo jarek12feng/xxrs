@@ -5,6 +5,7 @@ import { heChongArt } from "../../secret-pact/practice";
 import { hasMirror } from "../../conclave/old-debt/mirror";
 import {
   FEUD_MONTHS,
+  suAbsentAtDuel,
   canTend,
   occupied,
   pendingHe,
@@ -23,6 +24,8 @@ export function northernFavor(s: State) {
 
 export function northernVoices(s: State) {
   const pact = s.secretPact;
+  if (married(s) && suAbsentAtDuel(s))
+    return { voice: "我把阵盘搁在石阶上了。你的呢？交给守渡人，还是带上台来？", su: "" };
   if (married(s))
     return {
       voice: "婉宁，替我扎紧些。……不，扎右边。我今天想用右手。",
@@ -70,9 +73,9 @@ export function northernGesture(s: State, choice?: WarMove) {
         : "好，我收回战帖。出了这片水，再碰上也不必打招呼了。",
     };
   if (choice === "honorHe")
-    return { pose: "ready", voice: "婉宁，两只盘都收好。等我叫你再过来。" };
+    return { pose: "ready", voice: suAbsentAtDuel(s) ? "两只盘交给守渡人。请了。" : "婉宁，两只盘都收好。等我叫你再过来。" };
   if (choice === "ambushHe")
-    return { pose: "ready", voice: "婉宁，退后！对面还压着阵。" };
+    return { pose: "ready", voice: suAbsentAtDuel(s) ? "潮阵还在？好，叫岸边的人都退后！" : "婉宁，退后！对面还压着阵。" };
   if (choice === "challengeHe") {
     const art = heChongArt(s);
     return {
@@ -133,6 +136,8 @@ export function guardVoice(s: State, k: Front) {
       return w.feud === "slain"
         ? "贺崇的印我还没交回去。你又救了阿砚……这叫我回山怎么跟师父说。"
         : "阿砚的手保住了。我欠你这一回。炉口还得守，得罪了。";
+    if (w.feud === "ambush" && suAbsentAtDuel(s)) return "守桥的，往后退！北台那枚阵钉还在我袖子里。";
+    if (w.feud === "honor" && suAbsentAtDuel(s)) return "守渡人验过两只空盘。可他那身衣裳，是我替他换的。";
     if (w.feud === "ambush")
       return "守桥的，往后退。苏道友说过，那座潮阵就埋在脚底下。";
     if (w.feud === "honor")
@@ -190,17 +195,17 @@ export function reply(s: State, choice?: WarMove): string {
             : s.secretPact.outcome === "yield"
               ? "那卷玉简我让过你，今日可不会再让了。贺兄，请吧。"
               : "贺崇，先把手上的伤裹好吧。我等你。",
-      honorHe: former(s)
+      honorHe: suAbsentAtDuel(s) ? "阵盘在这里。劳守渡人验过，替我们收好。" : former(s)
         ? "好，婉宁。我把阵盘交给你。你也答应我，待会儿别往台上跑。"
         : "苏道友，我信你。就请你替我们两个保管阵盘吧。",
-      ambushHe: former(s)
+      ambushHe: suAbsentAtDuel(s) ? "阵是我布的。我不撤，贺崇，你看清了再上台。" : former(s)
         ? "婉宁，你别过来！我不撤阵，你再往前走就要伤着了！"
         : "苏道友，退到石阶外去！别再劝我交出阵盘了。",
       banishHe: northernFavor(s) === "rope"
         ? "贺兄，缆绳给我。今日我送你这一程。"
         : northernFavor(s) === "jade"
         ? "贺兄，玉简你收了，今日这杯送行酒，你总得陪我喝。"
-        : married(s)
+        : married(s) && !suAbsentAtDuel(s)
         ? "贺崇，你拿了头筹就跟她回去吧。往后咱们不必再见了。"
         : "贺崇，今日我让你先渡。出了这片水，咱们就此别过。",
       house: "请把印泥递给我吧。门下若有人受伤，先报到我这里。",
@@ -252,6 +257,7 @@ export function reply(s: State, choice?: WarMove): string {
   if (pendingHe(w))
     return k
       ? "潮声都追到这儿来了。北台那封帖，我还揣着。"
+      : married(s) && suAbsentAtDuel(s) ? "你把盘交出来了？好，容我看一眼。"
       : married(s)
         ? former(s) ? "婉宁……你怎么也来了？" : "苏道友也来了。贺崇，你当真要她看着咱们动手？"
         : s.foundationJourney.cliff?.turns?.includes("he")
@@ -284,7 +290,7 @@ export function battleLine(s: State) {
     switch (f.field) {
       case "he":
         return f.fair === true
-          ? { speaker: "贺崇", text: "婉宁，别看。" }
+          ? { speaker: "贺崇", text: suAbsentAtDuel(s) ? "盘已经交了。接招！" : "婉宁，别看。" }
           : f.fair === false
             ? null
             : { speaker: "贺崇", text: "看着。还是那只手。" };
@@ -319,7 +325,7 @@ export function battleLine(s: State) {
             : "那时候，一条绳只吊得起半袋沙。",
       };
     return f.fair === false
-      ? { speaker: "贺崇", text: "你敢当着她的面……好，好！" }
+      ? { speaker: "贺崇", text: suAbsentAtDuel(s) ? "好一座潮阵！" : "你敢当着她的面……好，好！" }
       : s.secretPact.outcome === "yield"
         ? { speaker: "贺崇", text: "当年我要是接得住这一招……" }
         : { speaker: "贺崇", text: "手还没废。再来！" };

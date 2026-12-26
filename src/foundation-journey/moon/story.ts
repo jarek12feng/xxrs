@@ -9,12 +9,16 @@ import {
   type MoonMove,
   type Prize,
 } from "./record";
-import { parting } from "../tide-cliff/record";
+import { surveyTerms } from "../../companion-voice";
+import { adultAgeMonths } from "../../hero-age";
 export const names: Record<Prize, string> = {
   edge: "照月锋",
   bloom: "白莲息",
   echo: "对影式",
 };
+function byChart(s: State) {
+  return s.age < adultAgeMonths || surveyTerms(s) !== "familiar" || s.social.answers.pledge === "friends";
+}
 export const arts: Record<Prize, string> = {
   edge: "首合守势，次合反击，伤害 +90。",
   bloom: "首合辨影，次合守势，承伤最多减 90。",
@@ -76,11 +80,11 @@ export function rivalNews(s: State, before?: State) {
       "宗里试潮，贺崇最后一个下水，第一个把铜牌送回来。今日护潮房把领船的印交给了他。他借走的第一张图，正是你们量过水的那一带。",
     );
   if (!poolChapter(s)) return out;
-  if (before.foundationJourney.rescue !== 4)
+  if (before.foundationJourney.rescue !== 4 && !q.won.includes("culmination"))
     post(
       "invite",
       "苏婉宁",
-      "我在月亮下面等你",
+      byChart(s) ? "古道石阶下的水门" : "我在月亮下面等你",
       "我去捡落水的路标，捞到一瓣白莲。花根在水中，天上却没有月亮。古道石阶边有道窄缝，我留了绳。你来就敲两下，我从这头接。贺崇的船在外滩，等我开水门才进得来。",
     );
   if (!m || before.foundationJourney.won.includes("culmination")) return out;
@@ -126,7 +130,9 @@ export function rivalNews(s: State, before?: State) {
 export function invitation(s: State) {
   const c = s.foundationJourney.cliff;
   return (
-    (c?.token === "thread"
+    (byChart(s)
+      ? "石缝外的引路绳绷紧了。"
+      : c?.token === "thread"
       ? "腕上的细绳动了两下。"
       : c?.token === "print"
         ? "折好的纸船上，压着你们合刻的小印。"
@@ -148,7 +154,7 @@ export function aftermath(s: State) {
         : "你趁镜光未散，按下拓纸。贺崇回头看见你手里的半面镜痕。「记得挺快。下次再见，我换只手。」";
   return (
     line +
-    (parting(s) || s.social.answers.pledge === "friends"
+    (byChart(s)
       ? "苏婉宁递回路图。「下回我先走，你殿后。」"
       : m.pulled
         ? "苏婉宁抚过掌心的绳痕。「拉住你那一下，我连怎么换气都忘了。」"
@@ -179,7 +185,8 @@ export function observation(s: State, a: MoonMove) {
         ? "石阶没有动。你和苏婉宁一前一后落在虺背上，抢到先手。"
         : "脚底一空，鳞片擦着靴底掠过。苏婉宁伏在石上，先把绳套抛了下来。";
     case "dive":
-      return "苏婉宁忽然按住你的手。「别摘花。捧水。」你掬起水，白莲竟在掌中开了。花瓣上密密一圈吐纳的小人。";
+      return (byChart(s) ? "苏婉宁指了指花根。" : "苏婉宁忽然按住你的手。") +
+        "「别摘花。捧水。」你掬起水，白莲竟在掌中开了。花瓣上密密一圈吐纳的小人。";
     case "edge":
     case "bloom":
     case "echo":

@@ -2,7 +2,7 @@ import { afterSites } from "./legacy-sites";
 export { afterSites } from "./legacy-sites";
 import { choseToTeach } from "./ending-resolution";
 import type { State } from "../world";
-import { atSuWater } from "./su-return";
+import { atSuWater, suPublicExchange } from "./su-return";
 import type { NascentJourney } from "./state";
 
 export type SuAfter = "watch" | "missed" | "moored";
@@ -23,11 +23,25 @@ const scenes = {
   fleet:{focus:"返界船队的领航灯",title:"接首支返界船队",tell:"焦边的行功次序已交到收卷人手上。苏婉宁用亲航全图重走坠回的险段，领来第一支返界船队。头船把未装订的校本吊在篙尾。",finish:"末舟也过了。她将全队实见的回水覆在你的失手批注上，两人各署一行名。首支返界船队把校本带回古渡，后来的掌舵人可以翻到坠回的那一页。"},
   school:{focus:"测潮学舍的试水尺",title:"在学舍翻开第二卷",tell:"半图的尽头还留着白。苏婉宁把舟系回古渡，在岸边开了测潮学舍。十年后，弟子把一只样舟放进院里的双渠，要重演当年坠回的潮。",finish:"样舟沿着水痕转进标线。她摊开焦边半图，请量尺的弟子在第二卷上署名：“他走到了这里，才给你们留了往下画的地方。”"},
 } as const;
+function voyagePage(j:NascentJourney, route: Voyage) {
+  if (choseToTeach(j.ending)) {
+    if (route === "fleet") return { ...scenes.fleet,
+      tell: "手稿刚交到收卷人手上。苏婉宁沿亲航全图找到了你返界时的泊点，领来的头船把未装订的校本吊在篙尾。",
+      finish: "末舟也过了。她把全队实见的回水画在门背归索那页的空处，两人各署一行名。船队把校本带回古渡。",
+    };
+    if (route === "school") return { ...scenes.school,
+      tell: "苏婉宁在古渡开了测潮学舍。十年后，弟子把样舟放进双渠，照你留下的归索图试着自行返航。",
+      finish: "样舟绕过暗礁，循着归索回到岸边。苏婉宁把笔递给量尺的弟子。「他画的是过门那一程。你们今日怎么回来的，画在第二卷上。」",
+    };
+  }
+  return scenes[route];
+}
 export function afterPage(j:NascentJourney) {
   const route=voyage(j);
+  if (!route) return;
+  const page = voyagePage(j, route);
   const feud=j.war?.feud;
-  if (route && (feud==="honor" || feud==="ambush")) {
-    const page=scenes[route];
+  if (feud==="honor" || feud==="ambush") {
     const handoff=feud==="honor"
       ? "她向你还了一礼，提着那盏旧领船灯，独自走下石阶。"
       : "渡工把两份簿子分开送还。你回到栈桥时，苏婉宁的船已经开远了。";
@@ -37,14 +51,7 @@ export function afterPage(j:NascentJourney) {
     if(route==="school")return {...page,finish:"样舟转进标线，苏婉宁把第二卷交给了量尺的弟子。"+handoff};
     return {...page,finish:"最后一班船靠了岸。学徒在公图上描全了险段。"+handoff};
   }
-  if (route === 'fleet' && choseToTeach(j.ending)) return { ...scenes.fleet,
-    tell: '手稿刚交到收卷人手上。苏婉宁沿亲航全图找到了你返界时的泊点，领来的头船把未装订的校本吊在篙尾。',
-    finish: '末舟也过了。她把全队实见的回水画在门背归索那页的空处，两人各署一行名。船队把校本带回古渡。',
-  };
-  if (route === 'school' && choseToTeach(j.ending)) return { ...scenes.school,
-    tell: '半图的尽头还留着白。她在古渡开了测潮学舍。十年后，弟子把样舟放进双渠，照你留下的归索图试着自行返航。',
-  };
-  return route && scenes[route];
+  return page;
 }
 export function validSuAfter(j:NascentJourney) {
   const a=j.ending.legacy.suAfter;
@@ -64,18 +71,25 @@ export function afterCopy(s:State,k:AfterMove):[string,string] {
   if (k==="suReadReturn") return [page.title,page.tell];
   if (k==="suRelight") return ["重新取位，看下一轮实水","保留刚才量错的痕迹，重新测一次。"];
   const route=voyage(s.nascentJourney);
-  if (route==="school") return [k==="suCatchLow" ? "沿焦痕抄旧深度" : "让弟子遮灯重测",""];
+  if (route==="school") return [k==="suCatchLow" ? "照旧图抄下水深" : "让弟子遮灯重测",""];
   if (route==="fleet") return [k==="suCatchLow" ? "依头舟的吃水解后缆" : "量过末舟的尾浪再解缆",""];
   return [k==="suCatchLow" ? "把引灯贴水放低" : "将引灯举过高标",""];
 }
-export function afterReading(j:NascentJourney) {
+export function afterReading(s: State) {
+  const j = s.nascentJourney;
   const a=j.ending.legacy.suAfter, page=afterPage(j);
   if (!page) return "";
-  if (a==="moored") return page.finish;
   const route=voyage(j);
+  if (a==="moored") {
+    if (suPublicExchange(s) && j.war?.feud !== "honor" && j.war?.feud !== "ambush") {
+      if (route === "survey" || route === "chart") return "测舟靠岸，学徒在公图上盖下接班印。苏婉宁把水尺交给渡工。你在下一班的名册上看见了学徒的名字。";
+      if (route === "later") return "测舟泊在候舟石旁。苏婉宁把来路的水深写进渡簿，隔着船舷向你一揖。";
+    }
+    return page.finish;
+  }
   if (route==="school" && a==="watch") return "拓纸的折痕正好吞掉了一格。样舟贴着水尺走时，灯影把两道刻痕叠在一起；弟子刚用衣袖遮住一盏，湿线便显出高低。";
   if (route==="fleet" && a==="watch") return "头舟的篙只沉三尺，最后一船却压着两套绞盘，横梁几乎擦着倒浪。船尾的白绳迟迟没有露出水面。";
-  if (route==="school" && a==="missed") return "弟子照着旧数报水深，样舟擦在尺底的石坎上。她把残页推回，让弟子自己重开一轮。";
+  if (route==="school" && a==="missed") return "弟子照着旧数报水深，样舟擦在尺底的石坎上。她把旧图推回，让弟子自己重开一轮。";
   if (route==="fleet" && a==="missed") return "轻舟过了，重舟的篙却顶在浪里。苏婉宁挥旗令末舟复泊，留下它刚才压出的那道湿痕。";
   if (a==="missed") return "你一动灯，两点光便一起摇。掌舟人没有进汊，舟尾的水纹仍停在远处。";
   if (a==="watch") return j.voyage.bank==="ridge"
@@ -91,5 +105,5 @@ export function resolveAfter(s:State,k:AfterMove) {
     const low=route!=="school" && route!=="fleet" && j.voyage.bank==="ridge";
     l.suAfter=(k==="suCatchLow")===low ? "moored" : "missed";
   }
-  return afterReading(j);
+  return afterReading(s);
 }

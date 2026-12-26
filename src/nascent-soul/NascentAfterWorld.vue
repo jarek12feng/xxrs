@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dutyEnvoy } from "./guest-name";
 import OccasionScene from "../presentation/OccasionScene.vue";
 import { useSceneScore } from "../presentation/scene-score";
 import {ceremonyConversation, ceremonyOpening, courtGuests} from "./occasion-conversations";
@@ -19,7 +20,7 @@ const selectedGuest=computed(()=>ceremonyGuests([guestName.value])[0]);
 const guestCourtesy = computed(() => ({
   hero: props.game.social.gender !== "female" && props.game.realm === 3,
   partnerColumn: selectedGuest.value?.replyColumn,
-  partnerReply: guestName.value === "听松宗当值执事" && props.game.journey.branch === "jian"
+  partnerReply: guestName.value === dutyEnvoy && props.game.journey.branch === "jian"
     ? "/art/nascent-crossing/sword-clerk-reply.webp"
     : undefined,
 }));
@@ -39,7 +40,7 @@ watch(()=>[n.value.ability,n.value.crossing.focus,n.value.crossing.position,n.va
  const words=n.value.ability==='done' ? '看测杆！两岸的刻痕合上了！'
  : crossing.value.position==='eddy' && old[2]!=='eddy' ? '界锚已入回水湾！'
  : passage.value?.ready ? (passage.value.object === 'current' ? '等一等，瞧我这块木片！' : '看那两缕芦絮，分开了！')
- : crossing.value.focus==='none' && !crossing.value.fixed ? (crossing.value.position==='eddy' ? '阵眼还亮着，道友放心调息。' : '先在此岸候着，不急着入潮。')
+ : crossing.value.focus==='none' && !crossing.value.fixed ? (crossing.value.position==='eddy' ? '阵眼还亮着，真君放心调息。' : '先在此岸候着，不急着入潮。')
  : crossing.value.focus==='wide' ? '两边的浪一齐落了！我看到真岸了！'
  : crossing.value.shore ? '彼岸的阵眼显出来了！' : '主潮已低，阵纹亮了！';
  const frames=[{value:words,durationMs:3200}];reply(frames,frames);
@@ -117,7 +118,7 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
       <div class="after-receipt" role="status">
         <strong>{{ crossing.boat }}</strong>
         <span v-if="n.ability === 'done'"
-          >界锚贯通两岸，元婴已可归窍。</span
+          >界锚已定，元婴归窍。两岸的测杆都看得清了。</span
         >
         <span v-else
           ><b v-if="crossing.focus === 'wide'">元婴分念 · </b>{{ crossing.main ? "主潮已稳" : "主潮遮断阵纹" }} ·

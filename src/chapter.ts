@@ -284,7 +284,7 @@ export function nextGoal(s: State) {
   if (s.status !== "alive")
     return "此篇已落笔，可回看履历、读取存档或新建角色。";
   if (s.pending) return "完成眼前的选择，时间已暂停。";
-  if (s.story.stage === "unmet") return "第三个月，去渡口认识同行之人。";
+  if (s.story.stage === "unmet") return "第三个月，去听松渡口看看。";
   if (s.story.stage === "waiting" && !s.memories.letter && s.month < 12)
     return `再过 ${12 - s.month} 个月，陆迟邀你煮茶。你们约好第 ${s.story.deadline} 月去青石遗府。`;
   if (s.story.stage === "waiting" && !s.memories.visit && s.month < 24)
@@ -343,7 +343,7 @@ export function eventView(s: State): EventView | null {
         title: "未寄出的家书",
         body: "茶凉了两回，陆迟总算写完了那两行字。他吹干墨迹，把信推到你手边。",
         options: [
-          o("listen", "陪他把这盏茶喝完", "信任 +1 · 记下他的心愿，不消耗月份"),
+          o("listen", "陪他把这盏茶喝完", "信任 +1 · 听他讲家里的事，不另耗时"),
           o(
             "read",
             "问他打算几时进山",
@@ -378,7 +378,7 @@ export function eventView(s: State): EventView | null {
     case "departure":
       return {
         title: "青石之约",
-        body: "陆迟站在渡口，见你到了，便解开渡船的缆绳。",
+        body: "渡船贴着石阶轻轻一碰。陆迟抬起头，手里还握着缆绳。",
         options: [
           o(
             "go",
@@ -389,7 +389,7 @@ export function eventView(s: State): EventView | null {
           ),
           o(
             "stay",
-            "留在洞府，专心修行",
+            "向陆迟辞行，回洞府修行",
             s.realm >= 1
               ? "失约 · 陆迟独行，之后可独自重返遗府取丹"
               : "失约 · 陆迟独行，无护法；之后可独自重返遗府取丹",
@@ -430,8 +430,8 @@ export function eventView(s: State): EventView | null {
               "self",
               "取丹，拓下丹方",
               s.realm >= 1
-                ? "筑基丹 +1 · 解锁丹方；旧约不恢复"
-                : "筑基丹 +1 · 解锁丹方 · 一次护脉丹纹；旧约不恢复",
+                ? "筑基丹 +1 · 拓下丹方，渡口旧约已过"
+                : "筑基丹 +1 · 拓下丹方和一次护脉丹纹，渡口旧约已过",
             ),
           ],
         };
@@ -449,15 +449,15 @@ export function eventView(s: State): EventView | null {
             "self",
             "留下筑基丹",
             s.realm >= 1
-              ? "筑基丹 +1 · 解锁丹方"
-              : "筑基丹 +1 · 解锁丹方 · 一次护脉丹纹（失败保留九成、不减寿） · 无陆迟护法",
+              ? "筑基丹 +1 · 拓下丹方"
+              : "得丹和丹方，陆迟不护法。护脉丹纹一次，失手不减寿、留九成修为",
           ),
           o(
             "gift",
             "将丹药交给陆迟",
             s.realm >= 1
-              ? "陆迟收下成丹 · 解锁丹方"
-              : "解锁丹方，可购草补炼 · 陆迟筑基后护法 +10%（信任达 4 则 +15%）",
+              ? "陆迟收下成丹，你拓下丹方"
+              : (s.pills > 0 ? "自备的丹药仍在，另得丹方" : "拓下丹方，循图寻玉髓芝补炼") + ` · 赠丹后信任 ${trustAfterGift(s)}，陆迟护法 +${trustAfterGift(s) >= 4 ? 15 : 10}%`,
           ),
         ],
       };
@@ -482,14 +482,21 @@ function finish(s: State, dead = false) {
 function maybeFinish(s: State) {
   if (s.realm >= 1 && s.story.stage === "resolved") finish(s);
 }
-function missed(s: State) {
+function trustAfterGift(s: State) {
+  return Math.min(6, s.story.trust + 2);
+}
+function missed(s: State, reason: "late" | "farewell" | "withdraw" = "late") {
   s.story.stage = "resolved";
   s.story.choice = "missed";
   s.story.luchi = "distant";
   s.pending = null;
   record(
     s,
-    "约期已过，陆迟独自离开渡口。同行的约定已经错过；你仍可准备好后独自重返青石遗府取丹。",
+    ({
+      late: "等你出关，渡口的船早就开了。陆迟已独自去了青石遗府。",
+      farewell: "你在渡口向陆迟辞行。他解开缆绳，独自撑船离岸。",
+      withdraw: "你退出石阵。陆迟朝你摆了摆手，独自往石门里走去。",
+    })[reason] + "此后没有陆迟护法，仍可独自重返青石遗府取丹。",
     "warning",
   );
 }
@@ -648,7 +655,7 @@ export function dispatch(input: State, c: Command, learnedAccess = false): State
       if (c.option === "read") s.study = Math.min(4, s.study + 1);
       record(
         s,
-        `未寄出的家书：${option.label}。${s.memories.confided ? "陆迟说起父亲失踪的那天。茶凉了，他又添了一壶水。" : "陆迟把信角的折痕抹平，递到你手上。"}`,
+        `未寄出的家书：${option.label}。${s.memories.confided ? "陆迟说起父亲失踪的那天，又在桌上蘸水画出雾岭的山势。水痕干了，他才把信封好。" : "陆迟把信角的折痕抹平，递到你手上。"}`,
         "major",
       );
       hooks(s);
@@ -667,13 +674,13 @@ export function dispatch(input: State, c: Command, learnedAccess = false): State
       }
       record(
         s,
-        `陆迟冒雪来访：${option.label}，${option.hint}。这次换他照顾你。`,
+        `陆迟冒雪来访：${option.label}。${option.hint}。`,
         "major",
       );
       hooks(s);
     } else if (kind === "departure") {
       if (c.option === "stay") {
-        missed(s);
+        missed(s, "farewell");
         maybeFinish(s);
       } else {
         s.story.stage = "crossing";
@@ -682,15 +689,10 @@ export function dispatch(input: State, c: Command, learnedAccess = false): State
       }
     } else if (kind === "crossing") {
       if (c.option === "withdraw") {
-        const alone = s.story.choice === "missed";
-        if (alone) s.story.stage = "resolved";
-        else missed(s);
-        record(
-          s,
-          alone
-            ? "你独自退出石阵。丹药尚未取得，准备好后仍可再来。"
-            : "你暂退石阵，陆迟先行。丹药尚未取得；准备好后可独自再来，旧约不会恢复。",
-        );
+        if (s.story.choice === "missed") {
+          s.story.stage = "resolved";
+          record(s, "你独自退出石阵。丹药尚未取得，准备好后仍可再来。");
+        } else missed(s, "withdraw");
         return accept();
       }
       const cost = passageCosts(s);
@@ -714,7 +716,7 @@ export function dispatch(input: State, c: Command, learnedAccess = false): State
       s.story.stage = "resolved";
       if (c.option === "gift") {
         s.story.luchi = "foundation";
-        s.story.trust = Math.min(6, s.story.trust + 2);
+        s.story.trust = trustAfterGift(s);
         const handoff = s.pills > 0
           ? `你将遗府所得的筑基丹交给陆迟，行囊中自备的 ${s.pills} 枚丹药仍留给自己。`
           : "你将遗府中唯一的筑基丹交给陆迟。";

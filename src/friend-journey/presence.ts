@@ -12,6 +12,7 @@ export function friendPresence(s: State): 'none'|'preparing'|'away'|'resting'|'d
 }
 export function friendOnJourney(s: State): boolean {
   if (s.ties?.voyage && !s.ties.voyage.route) return true;
+  if (s.social.gender === "male" && s.nascentJourney?.ending.legacy.pilot === "sailed") return true;
   const agenda = s.suAgenda;
   const outSurveying = agenda && s.month >= suAgendaFirstMeet(agenda.edition) &&
     (agenda.result ? s.month <= suAgendaLeaveShore(agenda.result.occurredAt) : s.month < suAgendaAloneReturns(agenda.edition));

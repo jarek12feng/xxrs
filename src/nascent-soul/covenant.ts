@@ -1,4 +1,6 @@
+import { guestName } from "./guest-name";
 import type { State } from '../world';
+import { companionContact } from './contact';
 export interface Covenant {
   meeting: 'none'|'remember'|'listen';
   form: 'none'|'quiet'|'friends';
@@ -57,7 +59,7 @@ export function covenantChoiceText(s: State, a: CovenantChoice): string {
       ? "苏婉宁拿手指在桌上画了个圈。“你看，咱俩绕了这么远，末了还是坐在一张桌前。你再往我这边挪挪呀。”"
       : "尹照川拨亮灯芯。“从前夜里点灯，总得等人回个信号才敢歇。如今一抬头就能瞧见你了。”");
     return su
-      ? "你问苏婉宁下一程想往哪儿去。她从行囊里摸出卷图，摊了半张桌子。“先说好啊，结了契我也还要出门量水的。”你把茶盏挪开。“好。哪一段想让我陪你走？”"
+      ? "你问苏婉宁这些年过得如何。她展开一卷水图，指着一处密密麻麻的墨点。“有一年守在这儿，潮落一回，我就画一笔。你瞧，快把纸戳穿了。”你把茶盏挪开。“下回带我去看看？”"
       : "你问尹照川下一程的打算。他把袖里的修单摊开，挨个点给你看。“我还想去看看这些旧阵。你若也有想去的地方，咱们对一对，兴许有一段顺路呢。”";
   }
   if (a.topic === "form") {
@@ -100,7 +102,7 @@ export function covenantCeremonyText(s:State,choice:string, reply?: CovenantRene
  }
  case 'witness': {
   const audience = c.form === "friends"
-    ? c.witnesses.length ? c.witnesses.join("、") + "在案旁落座。" : "你们将旧友的回帖收好，仍在灯前行礼。"
+    ? c.witnesses.length ? c.witnesses.map(guestName).join("、") + "在案旁落座。" : "你们将旧友的回帖收好，仍在灯前行礼。"
     : "院门轻掩，潮声贴着墙根过去。";
   const vow = s.social.gender === "female"
     ? c.promise === "return"
@@ -111,7 +113,7 @@ export function covenantCeremonyText(s:State,choice:string, reply?: CovenantRene
     : "“我换了落脚处，先给你寄新地址。你改了路，也记得把信路划给我看。”";
   return `${audience}${name}和你交换了${token}，将约书上先前商定的那一行指给你看。${vow}你接过笔，在那一行下面落了名。${name}也在你名字旁落了款。`;
  }
- case 'meal': return `你们收好${token}和约书，挨着坐下来吃饭。${c.promise==='letters'?'席间又对了一遍两处信驿的名字。':''}`;
+ case 'meal': return `你们收好${token}和约书，挨着坐下来吃饭。两双筷子一同落下，结契礼成。${c.promise==='letters'?'席间又对了一遍两处信驿的名字。':''}`;
  case 'renew': {
   const opening = `${name}把${token}放在案上，将两人的旧约摊开。`;
   if (reply === "listen") {
@@ -141,9 +143,16 @@ export function covenantCeremonyText(s:State,choice:string, reply?: CovenantRene
             : "你顺着旧纸上的两行地名读下去。尹照川把灯移近些。“我那一行还得添个渡口。你呢，还是老地方么？”";
   return `${opening}${answer}你们将约书折好，各自拿回信物。`;
  }
- case 'defer': return su
-   ? "苏婉宁把空着的帖子扣在桌上。“嗯……那就再等等吧。你可别连信也不写了啊。”你们仍照原先的信路往来。"
-   : "尹照川将笔洗净，搁回架上。“慢慢想吧。回去那段路黑，等我把灯取下来，送你一程。”你们仍照原先的信路往来。";
+ case 'defer': {
+   if (!su) return "尹照川将笔洗净，搁回架上。“慢慢想吧。回去那段路黑，等我把灯取下来，送你一程。”你们仍照原先的信路往来。";
+   const contact = companionContact(s);
+   if (!contact.reliable || !contact.availableForMeeting || !(contact.present || contact.invitationCurrent))
+     return "你收起案上的纸笔。等下回见了苏婉宁，再当面商量。";
+   if (s.foundationJourney.bond === 'covenant') return "苏婉宁把旧约收回匣里。“夫君，这两行字我都能背了。咱们改日慢慢看。”";
+   if (c.form !== 'none' || c.token !== 'none' || c.promise !== 'none')
+     return "苏婉宁把商量好的几样一一记下，搁下笔。“今儿就说到这儿吧。下回接着这一行写，可别叫我从头抄呀。”";
+   return "苏婉宁把纸扣在桌上。“嗯……那就再等等吧。你可别连信也不写了啊。”";
+ }
  default:return su && s.realm === 3
    ? '你把往后收信的渡口记在薄笺上，折好交给信驿。'
    : '你在灯前整理行囊，把长关的去向写清，交给渡口信驿。';

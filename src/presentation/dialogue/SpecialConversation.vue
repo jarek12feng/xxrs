@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import DialoguePanel from "./DialoguePanel.vue";
 import SpokenDialogue from "./SpokenDialogue.vue";
 
@@ -12,28 +12,36 @@ const props = defineProps<{
 }>();
 const listeningToSecond = ref(false);
 const current = computed(() => listeningToSecond.value && props.second ? props.second : props);
-watch([() => props.speaker, () => props.speech, () => props.second?.speech], () => {
+const primaryText = computed(() => typeof props.speech === "string" ? props.speech : props.speech?.join("\n"));
+watch([() => props.speaker, primaryText, () => props.second?.speaker, () => props.second?.speech, () => props.title], () => {
   listeningToSecond.value = false;
 });
 const panel = ref<InstanceType<typeof DialoguePanel>>();
-function reopen() {
-  panel.value?.reopen();
+const dock = ref<HTMLElement>();
+function listen(switchSpeaker = false) {
+  if (switchSpeaker) listeningToSecond.value = !listeningToSecond.value;
+  else panel.value?.reopen();
+  nextTick(() => {
+    if (!dock.value) return;
+    dock.value.scrollTop = 0;
+    dock.value.querySelector<HTMLElement>(".speech-content")?.focus({ preventScroll: true });
+  });
 }
 </script>
 
 <template>
-  <aside class="conversation-dock" :style="{ '--speaker-x': current.speakerX == null ? undefined : current.speakerX + '%' }">
+  <aside ref="dock" class="conversation-dock" :style="{ '--speaker-x': current.speakerX == null ? undefined : current.speakerX + '%' }">
     <div v-if="title" :key="title" role="status">
       <strong class="conversation-name">{{ title }}</strong>
-      <p>{{ speech }}</p>
+      <p v-for="(line, index) in typeof speech === 'string' ? [speech] : speech" :key="index">{{ line }}</p>
     </div>
     <template v-else-if="current.speaker && current.speech">
       <DialoguePanel ref="panel" class="voice" :key="current.speaker" :content="current.speech" :aria-label="current.speaker + '的对白'">
         <strong class="conversation-name">{{ current.speaker }}</strong>
         <SpokenDialogue tone="dark" :lines="typeof current.speech === 'string' ? [current.speech] : current.speech" />
       </DialoguePanel>
-      <button v-if="panel && !panel.open" class="replay" type="button" @click="reopen">重听 · {{ current.speaker }}</button>
-      <button v-if="second" class="replay" type="button" @click="listeningToSecond = !listeningToSecond">
+      <button v-if="panel && !panel.open" class="replay" type="button" @click="listen()">重听 · {{ current.speaker }}</button>
+      <button v-if="second" class="replay" type="button" @click="listen(true)">
         听{{ listeningToSecond ? speaker : second.speaker }}说
       </button>
     </template>

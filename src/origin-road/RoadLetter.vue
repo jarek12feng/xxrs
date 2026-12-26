@@ -35,7 +35,7 @@ function commit(move: RoadAction) {
     <button type="button" class="road-token" :class="{ fading: !chance }" :disabled="busy" @click="inspect">
       <img src="/art/items/route-map.webp" alt="">
       <span>案上路引 · {{ clue.subject }}
-        <small v-if="chance">{{ game.qi >= chance.target ? '可启程' : '修为需达 ' + chance.target }} · {{ remaining ? '还剩 ' + formatLifeMonths(remaining) : '本月末班船' }}</small>
+        <small v-if="chance">{{ game.qi >= chance.target ? '可启程' : '修为需达 ' + chance.target }} · {{ remaining ? '还剩 ' + formatLifeMonths(remaining) : '本月须动身' }}</small>
         <small v-else>{{ decision === 'cash' ? '行商留下的收条' : decision ? '故人信物' : '行期已过' }}</small>
       </span>
     </button>

@@ -22,7 +22,8 @@ import SceneResponse from "../SceneResponse.vue";
 import LearningChoices from "../LearningChoices.vue";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import type { State, Intent } from "../core";
-import { pausedDeparture, arrayTagRecognition, encounters, expeditionHerbReward, moves, type Move } from "./content";
+import { pausedDeparture, readArrayTag, escortStory, encounters, expeditionHerbReward, moves, type Move } from "./content";
+import { roadGuide, guideActor } from "./road-guide";
 import { expeditionError } from "./rules";
 import { readiness } from "../combat/game";
 import { arrayChoices, awaitingArrayOpening, preparationAdvice, battleMeters } from "./presentation";
@@ -155,7 +156,7 @@ const autoBattle = computed(() => {
   if (!duel || !snapshot.value) return;
   const context = autoBattleContext(props.game, snapshot.value.id, effect, snapshot.value.tell === 'guard');
   return context && atTail.value
-    ? { ...context, pauseReason: "首合关乎郁青与药篓，请先手动出招，下一合可自动斗法。" }
+    ? { ...context, pauseReason: `首合关乎${roadGuide(props.game)}与药篓，请先手动出招，下一合可自动斗法。` }
     : context;
 });
 const cargoExchange = computed(() => q.value.cargo && q.value.cargo !== "tied" && q.value.duel?.turn === 1
@@ -180,7 +181,7 @@ const combatOptions = computed(() => {
     const purpose = preview && "crossed" in preview ? (swordOverArray(props.game) ? "御剑俯冲 · 截臂护队" : props.game.qiJourney.shadows?.raider?.best ? "藏锋 · 腾身抢攻" : "逆水步 · 腾身抢攻")
       : atTail.value
       ? preview?.cargo === "stopped" ? "先制止敌 · 保全药篓"
-        : { guard: "贴住车尾 · 保全药篓", strike: "弃篓追击 · 下合强攻", discern: "护郁青 · 弃篓换守势" }[id as Move]
+        : { guard: "贴住车尾 · 保全药篓", strike: "弃篓追击 · 下合强攻", discern: `护${roadGuide(props.game)} · 弃篓换守势` }[id as Move]
       : follow?.move === id ? follow.label : movePurpose[id];
     return {
       id, label, detail: purpose + (preview?.herbs ? " · 耗草 " + preview.herbs : ""),
@@ -236,8 +237,8 @@ function combatMove(id: string) {
       <div class="escort-field">
         <div class="escort-actors" :class="{ 'array-dive': diving }" :data-cargo="fieldQuest.cargo"><CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="lastArt" :healing="healing" :pursuit="lastPursuit" :aftermath="result?.receipt.tone" :hero="heroArt(game)" :hero-name="game.name" :quick-basics="fieldQuest.cleared === 0" @playing="escortPlaying = $event" @skip="terminal.stop" />
         <div v-if="fieldQuest.cleared === 0 && fieldQuest.cargo" class="cart-companion">
-          <img :src="sceneSpeakerArt.郁青" alt="郁青" />
-          <span v-if="fieldQuest.cargo === 'tied'">郁青</span>
+          <img :src="guideActor(game) ?? sceneSpeakerArt.郁青" :alt="roadGuide(game)" />
+          <span v-if="fieldQuest.cargo === 'tied'">{{ roadGuide(game) }}</span>
           <span v-else-if="fieldQuest.duel?.turn === 1">{{ fieldQuest.cargo === 'scattered' ? '账页在我这儿！' : '绳子还牢，别回头！' }}</span>
         </div>
         <div v-if="fieldQuest.cleared === 0 && fieldQuest.cargo" class="cart-prop" aria-hidden="true">
@@ -245,7 +246,7 @@ function combatMove(id: string) {
           <img class="herbs-kept" src="/art/items/herbs.webp" alt="" />
           <img class="cart-herbs" src="/art/items/herbs.webp" alt="" />
         </div>
-        </div><p v-if="q.duel?.turn === 0" class="escort-report">{{ encounter.story }}</p>
+        </div><p v-if="q.duel?.turn === 0" class="escort-report">{{ escortStory(game, q.cleared) }}</p>
         <CombatBar :auto-battle="autoBattle" v-if="q.duel" :battle="q.duel" :turn="q.duel.turn" :player="q.duel.hp" :player-max="meters.playerMax" :enemy="q.duel.enemy" :enemy-max="meters.enemyMax" :enemy-name="encounter.foe" :tell="atTail ? cargoTell : expeditionTell(game)" :last-exchange="exchangeReport?.rest" retreat-label="撤回整备 · 已用补给不退" :options="combatOptions" :busy="combatBusy" @move="combatMove" @retreat="withdraw">
           <template #result><p v-if="exchangeReport?.lead" class="cargo-exchange" role="status">{{ exchangeReport.lead }} <strong v-if="recovery" class="escort-recovery">{{ recovery }}</strong></p></template>
         </CombatBar>
@@ -256,7 +257,7 @@ function combatMove(id: string) {
       <ArrayCurrent v-if="firstArray || q.arrayApproach" :approach="q.arrayApproach" />
       <h3 v-else>药签已取出</h3>
       <p v-if="arrayPractice" class="array-cost" role="status">{{ arrayPractice.sign }} 修为 +{{ arrayPractice.gain }}</p>
-      <p v-if="arrayAftermath" class="array-cost">{{ arrayTagRecognition }} 青嶂封住了阵口，待你筑基再一同回来。</p>
+      <p v-if="arrayAftermath" class="array-cost">{{ readArrayTag(game) }} 青嶂封住了阵口，{{ game.realm ? "等你备齐行装再来破阵。" : "待你筑基再一同回来。" }}</p>
       <p v-else class="array-cost">取签需一月、灵石 {{ encounter.cost }}。若遇旧约，先停下处理。</p>
       <div class="expedition-actions array-actions">
         <button
@@ -319,7 +320,7 @@ function combatMove(id: string) {
           {{ q.effect === "loss" ? "请青嶂再开阵 · 再入守阵交锋" : "请青嶂开阵 · 开始交锋" }}<small v-if="arrayOpeningError">{{ arrayOpeningError }}</small>
         </button>
         <p>首胜 · 灵石 {{ encounter.reward }}、灵草 {{ expeditionHerbReward }}</p>
-        <p v-if="q.effect === 'win'">郁青翻开补过的旧图。「{{ q.cargo === "scattered"
+        <p v-if="q.effect === 'win'">{{ roadGuide(game) }}翻开补过的旧图。「{{ q.cargo === "scattered"
           ? "那回半篓药分了两包，我沿着领药的两户找过去，又认出一枚旧印。"
           : "我拿着药签挨家去问，你猜怎么着？这几户认得的都是同一枚印！" }}等拿到转运册，咱们一块儿对对吧。」</p>
       </div>
@@ -338,8 +339,8 @@ function combatMove(id: string) {
       </figure>
       <p v-if="!q.accepted">
         {{ game.adventure.road.ally
-          ? "郁青把一路摊在膝上的航图卷起来，拍了拍身旁的车板：“坐这儿，替我看着药篓。”"
-          : "后头赶来一辆药车。郁青从篷下探出头，手里还攥着坊市那本旧账：“你脚程倒快。搭把手？”" }}
+          ? roadGuide(game) + "把一路摊在膝上的航图卷起来，拍了拍身旁的车板：“坐这儿，替我看着药篓。”"
+          : "后头赶来一辆药车。" + roadGuide(game) + "从篷下探出头，手里还攥着坊市那本旧账：“你脚程倒快。搭把手？”" }}
       </p>
       <template v-if="!cartInspection || preparing">
       <p v-if="unopenedArray && pausedDeparture(q.last)" role="status">{{ q.last }}</p>
@@ -357,7 +358,7 @@ function combatMove(id: string) {
         </p>
         <p v-if="!unopenedArray || q.effect === 'loss'">
           {{
-            q.cleared === 0 ? "车还停在关前，行李都在车板上。" : expeditionIntermission(game) || encounter.story
+            q.cleared === 0 ? "车还停在关前，行李都在车板上。" : expeditionIntermission(game) || escortStory(game, q.cleared)
           }}
         </p>
         <p v-if="!q.duel && !unopenedArray">

@@ -21,6 +21,7 @@ import {
   type ConclaveAction,
 } from "../src/conclave/rules";
 import {
+  examinationFoe,
   freshTournament,
   tournamentFoe,
   tournamentReward,
@@ -76,6 +77,27 @@ function fight(s: State) {
   return s;
 }
 describe("循环诸宗大比", () => {
+  it("常设考核在前辈结婴后由同门金丹接手，候场、战中读档与战报一致", () => {
+    let s = fixture();
+    const at = (month: number) => {
+      s.age += month - s.month;
+      s.month = month;
+    };
+    for (const [year, prior, next] of [[231, "顾沧遥", "章行川"], [259, "纪闻霜", "陆寒松"]] as const) {
+      at(year * 12 - 2);
+      const early = examinationFoe(s);
+      expect(early.name).toBe(prior);
+      at(year * 12 - 1);
+      const preview = examinationFoe(s);
+      expect(preview).toMatchObject({name: next, hp:early.hp, attack:early.attack, stage:early.stage, pattern:early.pattern});
+      s = act(s, {kind: "contest"});
+      expect(conclaveFoe(s).name).toBe(next);
+      expect(goldenCombat(s, "conclave")?.enemyName).toBe(next);
+      s = fight(migrateSave(JSON.parse(JSON.stringify(s))));
+      expect(s.conclave.last).toContain(next);
+      expect(s.conclave.last).toContain("18 中品");
+    }
+  });
   it("正式大比按开场年月换上同门金丹，重载与战报沿用同一位对手", () => {
     const first = fixture();
     expect(tournamentFoe(first, 1, 0).name).toBe("顾沧遥");

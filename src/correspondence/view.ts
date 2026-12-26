@@ -218,8 +218,8 @@ export function commitments(s: State): Commitment[] {
   )
     result.push({
       id: `contest:${t.edition}`,
-      title: "听松内比",
-      place: "听松山门",
+      title: "青岳宗内比",
+      place: "青岳宗山门",
       deadline: t.starts + 12,
       travelMonths:
         s.foundationJourney.location === "home" &&

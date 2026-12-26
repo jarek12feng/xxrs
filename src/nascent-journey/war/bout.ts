@@ -9,7 +9,7 @@ import { activeForm, combatArts, executeBattleAction, type Move, type CombatArt 
 import { result } from "../../conclave/old-debt/record";
 import { hasMirror } from "../../conclave/old-debt/mirror";
 import { pressure, answerPressure } from "./pressure";
-import { fronts, occupied, spoils, type Field } from "./record";
+import { fronts, occupied, spoils, suAbsentAtDuel, type Field } from "./record";
 
 export const masterArt = "characters/market-steward";
 export const moves = {
@@ -114,7 +114,7 @@ export function warTell(s: State, position = warPosition(s)) {
 
   return (
     (t === 0 && f.fair === false
-      ? "苏婉宁「贺崇，脚下！」"
+      ? suAbsentAtDuel(s) ? "守渡人「贺长老，脚下！」" : "苏婉宁「贺崇，脚下！」"
       : flag
         ? flag.name + "「" + flag.call + "」"
         : "") +
@@ -158,7 +158,7 @@ export function warRound(s: State, move: Move, position = warPosition(s), art?: 
     if (hasMirror(s) && move === "discern")
       shift(8, -4, "你看见了镜背的暗线。");
   } else {
-    if (b.turn===0 && authority(s).defender) shift(0,-5,"听松弟子封住逆向灵脉。");
+    if (b.turn===0 && authority(s).defender) shift(0,-5,"青岳宗弟子封住逆向灵脉。");
     if (b.turn===0 && authority(s).raider) shift(7,0,"剑院夺下的印版映出阵隙。");
     if (field === "siege" && w.scout !== undefined && b.turn === 0)
       shift(0, -12, "青旗拨开了第一股暗潮。");

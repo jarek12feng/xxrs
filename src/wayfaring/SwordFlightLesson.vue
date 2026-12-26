@@ -189,12 +189,19 @@ function leave() {
 @keyframes trial-hit { from { transform: translateY(80%) scale(1.5); opacity: .5; } }
 @keyframes trial-ripple { from { transform: translate(-50%,-50%) scale(.1); opacity: 1; } to { transform: translate(-50%,-50%) scale(1.5); } }
 .sword-flight-lesson :deep(.flight-ridge) { display: none; }
+/* Both people stand on the same stretch of path, including when the guard takes over. */
+.sword-flight-lesson { --lesson-figure: min(34dvh, 20vw, 340px); }
+.sword-flight-lesson .student,
+.sword-flight-lesson :deep(.scene-actor[data-hotspot="mentor"]) {
+  height: var(--lesson-figure);
+  width: calc(var(--lesson-figure) * .8);
+}
 .sword-flight-lesson :deep(.scene-actor[data-hotspot="mentor"]) { grid-template-rows: 100%; }
 .sword-flight-lesson :deep(.scene-actor[data-hotspot="mentor"] .hotspot-actor) { width: 100%; }
 .sword-flight-lesson :deep(.flight-caption) { max-width: min(31em, 48%); line-height: 1.55; }
 .sword-flight-lesson :deep(.flight-return) { background: #1d3735; color: #f4ead3; border-color: #b6af8e; }
 .student, .practice-sword, .wind-ribbon { position: absolute; pointer-events: none; }
-.student { left: 37%; bottom: 13%; width: 15%; height: 36%; object-fit: contain; object-position: center bottom; }
+.student { left: 44%; bottom: 14%; translate: -50% 0; object-fit: contain; object-position: center bottom; }
 .practice-sword { left: 47%; bottom: 11%; width: clamp(48px, 8vw, 128px); transform: rotate(42deg); transition: bottom 650ms ease, transform 500ms ease; }
 [data-lesson-phase='steady'] .practice-sword { bottom: 21%; transform: rotate(42deg) translateX(8%); filter: drop-shadow(0 0 9px #b5ebdf); }
 [data-lesson-phase='tilted'] .practice-sword { transform: rotate(15deg); }

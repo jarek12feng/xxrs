@@ -64,9 +64,16 @@ export function tournamentFoe(s: Pick<State, "outerSea">, edition: number, round
     aim: base.aim + " 正式大比一败离席，须留意半程换势。",
   };
 }
+// The standing examination takes one month to arrange. Preview the same
+// instructor who will meet the player when that month has elapsed.
+export function examinationFoe(s: State) {
+  const { duel, wins } = s.conclave;
+  const fighting = duel?.kind === "contest" && !duel.tournament;
+  return entrant(fighting ? duel.index : Math.min(wins, 2), s.month + (fighting ? 0 : 1));
+}
 export function currentConclaveFoe(s: State) {
   const d = s.conclave.duel;
   return d?.tournament
     ? tournamentFoe(s, s.conclave.tournament.edition, s.conclave.tournament.wins)
-    : rivals[d?.index ?? Math.min(s.conclave.wins, 2)]!;
+    : examinationFoe(s);
 }

@@ -305,12 +305,12 @@ it.each([1, 123456])(
     expect(document.querySelector('.sword-flight-lesson .river-flight[data-phase="arrived"]')).not.toBeNull();
     expect(save).toHaveBeenCalledTimes(7);
     expect(document.activeElement?.textContent).toContain("接着走青嶂旧路");
-    expect(button("回行前居 · 去见山下故人").disabled).toBe(false);
+    expect(button("回行前居 · 拜访药谷和器坊").disabled).toBe(false);
     if (seed === 1) {
       await click("接着走青嶂旧路");
       expect(document.querySelector('.story-scenes')?.getAttribute('data-chapter')).toBe('road');
     } else {
-      await click("回行前居 · 去见山下故人");
+      await click("回行前居 · 拜访药谷和器坊");
       expect(document.querySelector('[aria-label="山下故人与成长委托"]')).not.toBeNull();
       expect(document.querySelector('.river-flight')).toBeNull();
     }

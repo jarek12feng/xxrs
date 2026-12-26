@@ -1,6 +1,6 @@
 import type { State } from "../world";
 import { cultivationStageIndex } from "../progression";
-import { currentOffice, hasExperience } from "./rules";
+import { currentOffice, hasExperience, hasOldRoad } from "./rules";
 import { recentDutyResponse } from "./duty-response";
 
 export function handedBackOffice(s: State) {
@@ -78,18 +78,22 @@ export function recognitionGreeting(s: State, recent = recentDutyResponse(s), re
       : "筑基了？快坐下，让我搭个脉。跟你头一回来药坪时比，脉息可稳多了。";
     if (branch === "jian") return r.innerMonth !== null
       ? "旧阵里的三道剑光，我在最后一道里藏了个变招。你去试试。"
-      : "筑基以后，连脚步都轻了。青嶂的剑阵，可还记得？";
+      : hasOldRoad(s) ? "青嶂那段路，你已走通了。进来吧，把你的名字添在内门册上。"
+      : "筑基以后，连脚步都轻了。再去一趟青嶂吧。这回，留心脚下的阵纹。";
     return office ? "道友，青嶂的旧阵图我带来了。近来山根下又生了道暗纹。" : "道友，山中灵压有变。能请您入阵一探么？";
   }
-  if (s.journey.duties && branch !== "none")
+  if (s.journey.duties && branch !== "none" && !office && !r.deferred)
     return branch === "dan" ? "差事办妥了，报酬与贡献也结清了。过来让我瞧瞧，你这两日是不是又没睡好？"
       : "差事办妥了，报酬与贡献也结清了。先把剑放下，歇口气吧。";
+  if (branch === "dan" && office) return "药单你收好。路上若有药性相冲的，分两篓装。回头我来验药。";
+  if (branch === "dan" && experienced && r.deferred) return "好，行牌先放我这儿。哪天想试试独自护药了，再来找我。";
   if (branch === "dan") return experienced
     ? "这趟试试自己护药吧。若是药气冲得手心发烫，可别硬撑。"
     : "来，把手搁在药篓上。先调匀了气，再告诉我，哪一味药最先暖起来？";
   if (branch === "jian") return "山口有我守着。你回头瞧瞧，方才那一步，身后的人跟得上么？";
   if (office) return "领队，车都套好了。您看几时动身？";
-  return hasExperience(s) ? "听说你走过那条险路。下次能不能带大伙儿走一趟？"
+  if (experienced && r.deferred) return "不急，我另找人领队。哪天得空了，来车马行喝碗茶。";
+  return experienced ? "听说你走过那条险路。下次能不能带大伙儿走一趟？"
     : "小道友，先跟着大伙儿走一趟吧。山里起了雾，头一辆车就看不见后头了。";
 }
 
@@ -129,6 +133,16 @@ export function playerSalutation(s: State, recent = recentDutyResponse(s), retur
     if (branch === "jian") return "师父，人都回来了。您看，下趟要不要在山口多留个人接应？";
     return "管事，这趟大伙儿都辛苦了。还有热茶么？给押尾的也留一壶吧。";
   }
+  if (!s.realm && currentOffice(s)) return {
+    dan: "师父，这趟要护送哪几味药？我先对一遍药单。",
+    jian: "师父，弟子领了行牌，来问问这趟带哪些人过山口。",
+    none: "管事，车马备齐了么？我来领这一程。",
+  }[branch];
+  if (!s.realm && s.recognition.deferred && hasExperience(s)) return {
+    dan: "师父，弟子还想再练练，这趟先不领队了。",
+    jian: "师父，弟子想把这几步走稳了，再领人上路。",
+    none: "管事，劳您另请一位领队吧。我还得回山修行。",
+  }[branch];
   if (branch === "none") {
     if (s.realm >= 2 && s.recognition.deeds.some(d => d.tier === 0)) return "管事，刚才听见车铃响了两声。押尾的还是走那条小路么？";
     if (s.realm >= 2) return "管事，别忙着招呼我了。大伙儿近来走山路还顺当么？";
@@ -140,11 +154,14 @@ export function playerSalutation(s: State, recent = recentDutyResponse(s), retur
   if (branch === "dan") {
     if (s.realm === 3) return "师父，您还记得我头一回学调息么？这趟结婴，倒又想起您当年教我的法子了。";
     if (s.realm === 2) return "师父，我结丹了！还没进门就想告诉您。来，您再替我搭一回脉吧。";
-    if (s.realm === 1) return "师父，弟子回来了。您瞧，我现在运气，手腕一点儿也不抖了。";
+    if (s.realm === 1) return s.recognition.innerMonth !== null ? "师父，弟子来试炉。您替我看一回火候？"
+      : "师父，弟子回来了。您瞧，我现在运气，手腕一点儿也不抖了。";
     return "师父，弟子来给您搭把手。今儿从哪一味药学起？";
   }
   if (s.realm === 3) return "师父，弟子回来了。您这剑还没出鞘，院里的风怎么先停了？";
   if (s.realm === 2) return "师父，我回来了。站惯了队尾，一进院门，脚下还往老地方走。";
-  if (s.realm === 1) return "师父，弟子筑基了。您再瞧瞧我的步子，还有哪儿不稳？";
+  if (s.realm === 1) return s.recognition.innerMonth !== null ? "师父，弟子想试试主阵。还是上回那三道剑光么？"
+    : hasOldRoad(s) ? "师父，青嶂旧路已经走通，弟子回来复命。"
+    : "师父，弟子筑基了。您再瞧瞧我的步子，还有哪儿不稳？";
   return "师父，劳您看看弟子的步子，是不是迈得急了些？";
 }

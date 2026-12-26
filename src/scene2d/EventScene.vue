@@ -48,7 +48,7 @@ watch(actions, (list, _, cleanup) => {
 const revision = ref(0);
 const brief = computed(() => readingLead(props.body, Infinity, 2).lead);
 watch(
-  () => [props.title, props.body, props.speaker, props.image, props.speechTurns, props.quote],
+  [() => props.title, () => props.body, () => props.speaker, () => props.image, () => spoken.value.join("\n")],
   async () => {
     const restoreFocus = scene.value?.contains(document.activeElement);
     expanded.value = false;

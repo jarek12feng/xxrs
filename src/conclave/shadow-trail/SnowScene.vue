@@ -114,7 +114,7 @@ const footprint = (i: number, deep: boolean) => ({
         </template>
       </div>
       <small v-if="r?.witnessed && !r.art && !study && !more"
-        >会谷人族交锋及伏潮湾韩砺舟适用。悟成一式，另一段影像便会消散。</small
+        >在会谷与人切磋，或在伏潮湾迎战韩砺舟时都能用。悟成一式，另一段影像便会消散。</small
       >
     </SpecialConversation>
   </section>

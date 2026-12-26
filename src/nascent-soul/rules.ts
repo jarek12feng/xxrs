@@ -1,5 +1,6 @@
+import { dutyEnvoy } from "./guest-name";
 import { sealPlan } from "./seal-art";
-import { bereaved } from "../ties/record";
+import { bereaved, formalSuExchange } from "../ties/record";
 import {rivalFate} from "../conclave/old-debt/fate";
 import { nascentTrialPreview } from "./seal-trial";
 export { nascentTrialPreview } from "./seal-trial";
@@ -208,7 +209,7 @@ export function nascentQuote(s: State, a: NascentAction) {
           : "未知应雷招式";
       break;
     case "contact":
-      need(!companionContact(s).availableForMeeting, "她尚在勘潮与休养，等此行结束再约仪式");
+      need(!companionContact(s).availableForMeeting, "她另有行程，待她回来再约见。");
       months = 6;
       stones = 6;
       need(
@@ -493,14 +494,14 @@ export function nascentQuote(s: State, a: NascentAction) {
 export const nascentStepPreview = channelingPreview;
 export function nascentGuests(s: State) {
   const guests: string[] = [];
+  const contact = companionContact(s);
   if (
-    !bereaved(s) && companionContact(s).reliable &&
-    (companionContact(s).present ||
-      companionContact(s).invitationCurrent)
+    !bereaved(s) && contact.reliable && contact.availableForMeeting &&
+    (contact.present || contact.invitationCurrent)
   )
     guests.push(s.social.gender === "male" ? "苏婉宁" : "尹照川");
   if (s.conclave.introduced) guests.push("衡璇院轮值使者", "澄渊宗轮值使者");
-  if (s.journey.branch !== "none") guests.push("听松宗当值执事");
+  if (s.journey.branch !== "none") guests.push(dutyEnvoy);
   return guests;
 }
 export function nascentGoal(s: State) {
@@ -522,7 +523,7 @@ export function nascentGoal(s: State) {
           ? "选定出关礼仪，答复古渡诸宗的镇界之邀。"
           : n.ability !== "none" ? crossingView(s).hint : "古渡潮隙吞没了彼岸。探明主潮，以元婴神识重定两岸。";
   if (!n.trialWon)
-    return "当前目标是通过试丹禁室，融汇金丹所学。入室需离照取药成果与修行899。";
+    return "到试丹禁室破开六印，融汇金丹所学。入室前须在离照取药、验明药理，修行积至899。";
   if (Number(s.conclave.stage) < 3) return "禁室已通，融汇丹元抵达金丹圆满。";
   if (n.failures && s.outerSea.cultivation >= 1200 && n.thunder.practiced) {
     const { error } = nascentRetryTiming(s);
@@ -632,7 +633,11 @@ export function runNascent(
     case "contact":
       n.contactedAt = s.month;
       record(
-        "你循近期来信约定古渡见面，支付往返信使与落脚费用。对方安排好自己的行程，答应在近十年内前来商议；约见不改变其修为。",
+        s.social.gender === "male"
+          ? formalSuExchange(s)
+            ? "半年后，古渡渡房捎来苏婉宁落过印的回帖。“道友若要核图，往后十年，拿这张帖子来渡房便是。”"
+            : "半年后，你循回信上的记号推开古渡小院的门。苏婉宁已在灯下铺开水图。往后十年，你们约好在此碰面。"
+          : "你循近期来信约定古渡见面，支付往返信使与落脚费用。对方安排好自己的行程，答应在近十年内前来商议；约见不改变其修为。",
       );
       break;
     case "trial":

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useSceneBackdrop } from "../../presentation/scene-backdrop";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
-import { computed, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import { suAttire } from "../../presentation/su-attire";
 import type { State, Intent } from "../../world";
 import { journeyActionError } from "../progression";
@@ -25,6 +25,23 @@ const won = computed(() => m.value?.wonAt !== undefined);
 const rival = computed(() => m.value && late(m.value, props.game.month));
 const other = computed(() => (rival.value ? "echo" : "edge"));
 const selected = ref<Prize>();
+const scene = ref<HTMLElement>();
+const cancel = ref<HTMLButtonElement>();
+onMounted(() => scene.value?.focus({ preventScroll: true }));
+async function preview(prize: Prize) {
+  if (props.busy) return;
+  selected.value = prize;
+  await nextTick();
+  cancel.value?.focus();
+}
+async function back() {
+  if (props.busy) return;
+  const previous = selected.value;
+  if (!previous) return emit("close");
+  selected.value = undefined;
+  await nextTick();
+  scene.value?.querySelector<HTMLButtonElement>(`[data-prize="${previous}"]`)?.focus();
+}
 const read = ref<"mirror" | "lamp">();
 const action = { kind: "battle", battle: "moon" } as const;
 const blocked = computed(() => journeyActionError(props.game, action));
@@ -59,27 +76,31 @@ const line = computed(() => {
         ? " 归索已断，这回须自己避浪。"
         : " 苏婉宁扣紧归索。")
     );
+  if (read.value && x[read.value])
+    return observation(s, read.value) + (x.measured ? observation(s, "measure") : "");
   if (x.measured) return observation(s, "measure");
   if (x.lamp && x.mirror)
     return observation(s, "mirror") + observation(s, "lamp");
-  if (x.lamp || x.mirror)
-    return observation(s, read.value ?? (x.lamp ? "lamp" : "mirror"));
+  if (x.lamp || x.mirror) return observation(s, x.lamp ? "lamp" : "mirror");
   return observation(s, "reply");
 });
 function take(a: MoonMove) {
   if (props.busy || poolError(props.game, a)) return;
+  read.value = undefined;
+  scene.value?.focus({ preventScroll: true });
   emit("act", { type: "moonPool", action: a });
   selected.value = undefined;
 }
 function check(a: "mirror" | "lamp") {
-  read.value = a;
-  if (!m.value?.[a]) take(a);
+  if (m.value?.[a]) read.value = read.value === a ? undefined : a;
+  else take(a);
 }
 const backdrop = "/art/moon-pool/terrace.webp";
 useSceneBackdrop(() => backdrop);
 </script>
 <template>
-  <section class="narrative-stage inspecting moon-scene" aria-label="沉月台" :style="{ '--moon-place': 'url(' + backdrop + ')' }">
+  <section ref="scene" tabindex="-1" @keydown.esc.stop.prevent="back"
+    class="narrative-stage inspecting moon-scene" aria-label="沉月台" :style="{ '--moon-place': 'url(' + backdrop + ')' }">
     <header>
       <div>
         <h3>沉月台 <span>· 倒月潭</span></h3>
@@ -99,6 +120,7 @@ useSceneBackdrop(() => backdrop);
         v-for="a in ['mirror', 'lamp'] as const"
         :key="a"
         :class="['spot', a]"
+        :aria-pressed="read === a"
         :disabled="busy"
         @click="check(a)"
       >
@@ -126,7 +148,7 @@ useSceneBackdrop(() => backdrop);
       </template>
     </template>
     <template v-if="won && !m?.prize && !selected">
-      <button class="spot mirror" :disabled="busy" @click="selected = other">
+      <button class="spot mirror" :data-prize="other" :disabled="busy" @click="preview(other)">
         {{ labels[other] }}
       </button>
       <button
@@ -141,7 +163,8 @@ useSceneBackdrop(() => backdrop);
         v-else
         class="spot center"
         :disabled="busy"
-        @click="selected = 'bloom'"
+        data-prize="bloom"
+        @click="preview('bloom')"
       >
         {{ labels.bloom }}
       </button>
@@ -160,7 +183,7 @@ useSceneBackdrop(() => backdrop);
         <small
           >只能留一式{{ poolCost(game, selected) ? " · 灵草 −3" : "" }}</small
         >
-        <button :disabled="busy" @click="selected = undefined">再看看</button>
+        <button ref="cancel" :disabled="busy" @click="back">再看看</button>
         <button
           :disabled="busy || !!poolError(game, selected)"
           @click="take(selected)"

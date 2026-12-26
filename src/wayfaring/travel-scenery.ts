@@ -22,6 +22,7 @@ export interface TravelScenery {
   duration: number;
   scenicWalk?: boolean;
   pavilionRoute?: boolean;
+  firstLandfall?: boolean;
   sound?: ReturnType<typeof coastalTravelSound>;
   departureNote?: string;
   boatDeparture?: { x: number; y: number };
@@ -32,6 +33,7 @@ export interface TravelScenery {
   landing?: { x: number; y: number };
 }
 export interface TravelSceneryRequest {
+  firstLandfall?: boolean;
   domain: string;
   from: string;
   to: string;
@@ -335,6 +337,7 @@ function coastalScenery(input: TravelSceneryRequest, sound: TravelScenery["sound
     arrivalNote: "船已泊在岬脚。你沿石阶登上云外石台，台后的旧路通往听松行前居。",
   };
   if (sound === "coast") return {
+    firstLandfall: input.firstLandfall,
     departure: groundPanorama.sea,
     departureNote: "从石台下的泊点登舟，渡工松开了系在岬边的缆绳。",
     disembark: { x: 37, y: 66 },

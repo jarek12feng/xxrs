@@ -2,9 +2,9 @@ import type { GoldenStory } from "./state";
 
 export const directionPapers = {
   sect: {
-    title: "听松缺页目录",
+    title: "青岳宗缺页目录",
     entry: "凝丹一卷齐全。凝婴一卷，存目，缺正文。",
-    signature: "听松旧藏",
+    signature: "青岳宗旧藏",
     receipt: "你照着原册抄下缺页的卷次。陆怀真的批注停在凝婴篇首，往后只留了几格空白。管书人替你夹好书签：“过了云壁，把这几行给外海论法席的人看。他们认得卷名。”",
   },
   independent: {

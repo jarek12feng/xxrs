@@ -4,9 +4,8 @@ import "./battle-layout.css";
 import WorkPose from "../scene2d/WorkPose.vue";
 import { quayPosts } from "../world-revisits/landscapes";
 import { conclaveCalendar } from "../conclave/calendar";
-import { tournamentFoe } from "../conclave/tournament";
+import { examinationFoe, tournamentFoe } from "../conclave/tournament";
 import { ferryPeople } from "../outer-sea/dialogue";
-import { rivals } from "../conclave/content";
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
 import { computed, ref, watch, onMounted } from "vue";
 import type { State } from "../core";
@@ -53,7 +52,7 @@ const shore = computed(
 const arenaGuest = computed(() => {
   const c=props.game.conclave;
   if(conclaveCalendar(props.game).active)return tournamentFoe(props.game,c.tournament.edition,c.tournament.wins);
-  return c.wins>0 && c.wins<2 ? {...rivals[c.wins]!,index:c.wins} : null;
+  return c.wins<2 ? examinationFoe(props.game) : null;
 });
 const court = computed(
   () => props.domain === "conclave" && props.game.conclave.location === "court",

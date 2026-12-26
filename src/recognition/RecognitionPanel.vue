@@ -48,12 +48,12 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
       <summary>旧日山口 · 回访一次</summary>
       <OldRoad :game="game" :routine="false" :busy="busy" @choose="send" />
     </details>
-    <p v-if="game.realm < 2 && game.journey.duties" class="duty-record" aria-label="师门交差记录">交差簿 · 已验收 {{game.journey.duties}} 次师门差事，报酬与贡献均已结清。</p>
+    <p v-if="game.realm < 2 && game.journey.duties" class="duty-record" aria-label="师门交差记录">交差簿 · 已办妥 {{game.journey.duties}} 次师门差事，报酬与贡献均已结清。</p>
     <details v-if="!view.letter" :open="game.realm < 2 || game.journey.branch === 'none'">
     <summary>{{ game.realm >= 2 ? "查阅旧行牌与药路记事" : "行牌与委托" }}</summary>
     <p v-if="game.realm >= 2 && (game.journey.branch !== 'none' || currentOffice(game))">旧册所载 · {{ view.title }}</p>
     <p v-if="view.invitation" class="invitation">
-      有人请你担任{{
+      {{ view.speaker }}请你担任{{
         officeName(game, eligibleOffice(game))
       }}，可受任，也可暂缓。
     </p>

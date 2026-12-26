@@ -12,7 +12,7 @@ import { useHandoffFeedback } from '../presentation/handoff/use-handoff-feedback
 import { handoffContent } from '../presentation/handoff/content';
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import { useSceneApproach } from "../scene2d/use-scene-approach";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import type { State, Intent } from "../core";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import { heroArt } from "../presentation/art";
@@ -62,7 +62,15 @@ useSceneScore(() => newMeeting.value && greeting.value && present.value
   ? { chapter: "sea", music: "long-reunion", dialogue: true }
   : undefined);
 const greetingButton = ref<HTMLButtonElement>();
-const rulerLine = ref<HTMLElement>();
+const rulerLine = ref<HTMLButtonElement>();
+const stage = ref<InstanceType<typeof NarrativeStage>>();
+onMounted(() => greetingButton.value?.focus({ preventScroll: true }));
+async function receiveRuler() {
+  select('person');
+  await nextTick();
+  const scene = stage.value?.$el as HTMLElement | undefined;
+  scene?.querySelector<HTMLElement>('.speech-content')?.focus({ preventScroll: true });
+}
 async function loosenKnot() {
   greeting.value = 'ruler';
   await nextTick();
@@ -205,7 +213,7 @@ const rows = computed(() => {
 </script>
 <template>
   <NarrativeStage
-    class="reunion-scene"
+    ref="stage" class="reunion-scene"
     compact-inspector
     image="/art/world-story/golden/tide-dike-council.webp"
     title="古渡侧堤 · 故人重逢"
@@ -244,10 +252,11 @@ const rows = computed(() => {
         <button v-if="greeting === 'knot'" ref="greetingButton" class="reunion-line" type="button" @click="loosenKnot">
           <span>{{ reunionGreeting(game, !!skill) }}</span><small>下一句</small>
         </button>
-        <div v-else ref="rulerLine" class="reunion-line" tabindex="-1">
+        <button v-else ref="rulerLine" class="reunion-line" type="button" @click="receiveRuler">
           <small>{{ skill ? skill.elapsed + skill.gesture : "她按住尺身，抽出绳头，把尺递到你面前。" }}</small>
-          <p>{{ reunionRuler }}</p>
-        </div>
+          <span>{{ reunionRuler }}</span>
+          <small>接过水尺，商量分工</small>
+        </button>
       </div>
 <HandoffReceiver class="reunion-hero" profile="su-tide-work" :character="heroArt(game)" :label="game.name" :position="approach.position.value" :facing="approach.facing.value" :frame="handoffFrame" v-slot="{active}">
   <WalkingActor v-show="!active" :character="heroArt(game)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" @ready="walkReady=$event" />
@@ -347,7 +356,7 @@ const rows = computed(() => {
       </SceneNotes>
       <p class="crew-note">归潮结 · {{ knotEffect }}</p>
     </template>
-    <div class="reunion-rows" :class="{paired: signal && selected === 'rope' || r.stage === 'resolved'}">
+    <div class="reunion-rows" :class="{paired: signal && selected === 'rope' || r.stage === 'resolved', planning: r.stage === 'met' && selected === 'person'}">
     <div
       v-for="row in rows"
       :key="row.label"
@@ -388,6 +397,10 @@ const rows = computed(() => {
 .reunion-rows { display:grid; gap:7px; }
 .reunion-rows.paired { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .reunion-rows .wide {grid-column: 1/-1;}
+@media (min-width: 1000px) {
+  .reunion-rows.planning { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .reunion-rows.planning .reunion-choice button { width: 100%; min-height: 48px; white-space: normal; }
+}
 .reunion-scene :deep(.inspector-actions) { gap:6px; }
 .reunion-scene :deep(.inspector-status) { padding-bottom:5px; }
 .reunion-scene { --story-inspector-max-height:max(290px,calc(100dvh - 270px)); }
@@ -397,19 +410,25 @@ const rows = computed(() => {
 .rope-reading small,.reunion-response {color:#efdaa6}
 .reunion-chart-copy {position:absolute;left:35%;bottom:23%;width:7%;transform:rotate(-9deg) scaleY(.58);pointer-events:none}
 .reunion-opening {
-  position:absolute; left:42%; top:24%; width:min(315px,44%); z-index:3;
+  position:absolute; left:42%; top:24%; width:min(420px,44%); z-index:3;
   color:#fff0d0; background:#102720f5; border-left:2px solid #cba971; pointer-events:auto;
 }
 .reunion-line {
   display:block; width:100%; padding:10px 14px; background:none; border:0;
   font:inherit; color:inherit; text-align:left; line-height:1.65;
 }
-.reunion-line p { margin:4px 0 0; }
+.reunion-opening .reunion-line { font-size: clamp(16px, 1.1vw, 19px); }
+:global(.large-reading .reunion-opening .reunion-line) { font-size: 20px; }
+.reunion-line span { display:block; margin:4px 0 0; }
 .reunion-line:focus-visible { outline:2px solid #f2d291; outline-offset:2px; }
 .reunion-line small { display:block; color:#e5cca1; }
 button.reunion-line { cursor:pointer; }
 button.reunion-line:hover { background:#284438; }
-button.reunion-line small { text-align:right; }
+button.reunion-line small:last-child { text-align:right; }
+@media(prefers-reduced-motion:no-preference) {
+  .reunion-opening, .unbound .reunion-line { animation:reunion-enter .22s ease-out; }
+}
+@keyframes reunion-enter { from { opacity:0; } to { opacity:1; } }
 .ruler-detail {
   position:relative; width:110px; height:13px; margin:13px auto 0;
   border:1px solid #997146; border-radius:2px; transform:rotate(-7deg);

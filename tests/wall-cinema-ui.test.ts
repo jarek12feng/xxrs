@@ -7,6 +7,20 @@ import { provideCinema } from "../src/presentation/cinema";
 import { storyRoute } from "../src/wayfaring/story-routes";
 import StoryTravelMap from "../src/wayfaring/StoryTravelMap.vue";
 
+it("外海初航单独取景，尚未问候渡口修士就折返也不重播", () => {
+  const ready = dispatch(migrateSave(gate), {
+    id: "ask", type: "goldenStory", action: { kind: "direction", choice: "independent" },
+  });
+  const ledge = dispatch(ready, { type: "goldenCore", action: { kind: "farShore" }, id: "over" });
+  const sail = { type: "outerSea", action: { kind: "sail" } } as const;
+  expect(storyRoute(ledge, sail)).toMatchObject({ firstLandfall: true, months: 6 });
+  const ferry = dispatch(ledge, { ...sail, id: "sea" });
+  expect(ferry.outerSea.location).toBe("ferry");
+  const home = dispatch(ferry, { type: "outerSea", action: { kind: "home" }, id: "back" });
+  expect(home.outerSea.met).toBe(false);
+  expect(storyRoute(home, sail)).toMatchObject({ firstLandfall: false });
+});
+
 it.each(["farShore", "farShoreBySteps"] as const)("云壁 %s 只在抵达后演出，跳过停在抵达操作", async kind => {
   const ready = dispatch(migrateSave(gate), {
     id: "inquire", type: "goldenStory", action: { kind: "direction", choice: "independent" },

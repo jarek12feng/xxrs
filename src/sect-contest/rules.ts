@@ -206,7 +206,10 @@ export function runContest(
     t.stage = "deferred";
     record(
       s,
-      "你在山门留了口信：“这一届赶不上了。遇见许砚舟，替我问声好。”",
+      s.month >= t.starts + 12 ? "石台上只剩几道浅浅的剑痕。你收好旧帖，沿石阶下山。"
+        : t.announced === s.month && s.foundationJourney.location === "home"
+          ? "你向许砚舟拱手辞谢。他把赛帖收回袖里：“成，哪天在药道上碰见，再比两招。”"
+          : "你给山门捎了口信：“这一届赶不上了。遇见许砚舟，替我问声好。”",
     );
   }
   if (a.kind === "enter") {
@@ -280,7 +283,9 @@ export function runContest(
     if (hurt) s.injury = Math.min(6, s.injury + 1);
     record(
       s,
-      `${miss}${foe.name}一场${result === "win" ? "由你取胜" : "你暂居下风"}。${hurt ? "伤势 +1，可在场间免费静养。" : ""}${foe.after}`,
+      result === "win" ? `${miss}与${foe.name}一场，由你取胜。${foe.after}`
+        : hurt ? `${miss}${foe.name}收势，向你还了一礼。这场你落败，伤势 +1。${t.results.length < 3 ? "可在场间免费静养。" : ""}`
+        : `你收招认输。${foe.name}停在石台中央，向你还了一礼。这一场记负，未添伤势。`,
     );
     if (t.results.length === 3) {
       t.stage = "finished";

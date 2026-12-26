@@ -3,7 +3,7 @@ import { luchiLetterRequest } from "../../characters";
 import { winterPact } from "../../winter-pact";
 import {chartNight,chartLines} from "../../ties/record";
 import type { State } from '../../world';
-import { rainMemory } from '../../companion-scenes';
+import { cliffPledge, rainMemory } from '../../companion-scenes';
 
 export type EventSpeech = { speaker: string; lines: readonly string[] };
 /** Authored turns, never inferred from prose, profile slogans, or remembered records. */
@@ -21,10 +21,10 @@ export function eventSpeech(s: State): EventSpeech | null {
       ]
       : kind === 'letter' ? [
         ...(wall ? ['我把爹的旧信翻了个遍。他写的「山」也往右歪。小时候我跟他学写字，先生连我那一竖也圈了。'] : []),
-        '我爹进山采药那天，说天黑前就回。如今一到傍晚，我娘还提着灯往渡口走。',
+        '我娘来信，问我几时回去。我写了句平安，后头那句……',
         s.realm >= 1
-          ? '我也想跟你一样，早些筑基，好去雾岭深处找他。嘘，这事信里可没写。'
-          : '雾岭深处我还没找过。得过了筑基这一关，才敢往里走。信里……我只写了句平安。',
+          ? '你已筑基，进山倒方便。我还早呢。要进山的事，先别跟我娘说。'
+          : '算了，进山还得过了筑基这一关。先别跟我娘提了。',
       ]
       : kind === 'visit' ? [
         wall && s.memories.confided
@@ -43,7 +43,7 @@ export function eventSpeech(s: State): EventSpeech | null {
           ? '还记得咱们喝凉茶那回么？我说要去雾岭找我爹。你已筑基，这枚丹……能让给我么？'
           : '你已筑基，我还差这一步。能把这枚丹让给我么？我想进雾岭找我爹。']
         : s.pills > 0
-          ? ['你那一枚筑基丹还在身上吧？', '那……这枚能给我么？等我筑了基，就回来给你护法。']
+          ? [s.pills === 1 ? '你那一枚筑基丹还在身上吧？' : '你备的那几枚筑基丹，还在身上吧？', '那……这枚能给我么？等我筑了基，就回来给你护法。']
           : ['我还指望着靠这枚丹筑基，好进雾岭找我爹。可你也得用啊。', '要不你先拿着？方子给我抄一份，我再想想法子。']
       : [];
     return lines.length ? { speaker: '陆迟', lines } : null;
@@ -71,7 +71,8 @@ export function eventSpeech(s: State): EventSpeech | null {
     ? ['我家开了间小刻印铺。我小时候帮着裁纸，一看见山水图就舍不得下刀。后来有位行脚的修士教我吐纳，还带我去认山路。', '家里劝我多画些好卖的图。可你说，老照着别人的图画，那些空白的地方，谁去看呀？', '路费倒能靠卖图慢慢攒。再去走险路，我得先把护身的本事练好，省得家里人惦记。']
     : ['我家在渡口撑船，小时候听水声、认灯号。后来去修阵作坊做学徒，白天干活，晚上跟着学些行气的法子。', '我也想去看远方的古阵。只是这里的灯，不能等我回来才修。', '哎，差点又伸手了。让他自己瞧瞧这盏灯坏在哪儿吧。', '饭都凉了……这个倒是没人能替我吃。'] };
   if (scene === 'pledge') {
-    if(su && s.foundationJourney.cliff?.end) return { speaker, lines: [s.foundationJourney.cliff.end==='reprint'?'你按手印那一晚，我在窗外坐到了天亮。':'贺师兄那两张船票，我都还回去了。',s.foundationJourney.cliff.token==='thread'?'我轻轻牵你那一下，你还记得么？':'图上我留了一处空白，没让铺子刻。','我心悦你。原以为到了海那边就能说出口，今日不想再等了。'] };
+    const cliff = cliffPledge(s);
+    if (cliff) return { speaker, lines: cliff.lines };
     if (su && s.foundationJourney.heroine.map !== 'none' && s.foundationJourney.reunion && !s.social.answers.night)
       return { speaker, lines: ['你上次按约回来了。', '往后出关，也先来见我，好不好？'] };
     const promised = s.social.answers.night === 'promise';

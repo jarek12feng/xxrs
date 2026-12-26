@@ -229,7 +229,7 @@ export function messageSources(s: State, before?: State): MessageDraft[] {
     add(
       `contest:${t.edition}`,
       "notice",
-      "听松内比执事",
+      "青岳宗内比执事",
       "内比会讯",
       `本届内比定于第${t.starts}月开始。有意比试者，请到山门报备、整顿行装。不愿登台者，自便。`,
       "story",

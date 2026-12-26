@@ -1,4 +1,5 @@
 import { adultAgeMonths } from "../hero-age";
+import { withinPeerYears } from "./peer-dates";
 import { peiExchange } from "./flag-rivals";
 import type { State } from "../world";
 import type { Stance, rivals } from "../social";
@@ -38,6 +39,10 @@ export function flagStep(s: State) {
 }
 
 export function flagResult(s: State) {
+  if (!withinPeerYears(s)) {
+    if (flagStep(s) === "brace") return "药队旧簿上，头旗旁记着你的名字。药谷与内府可用磐石步。";
+    if (flagStep(s) === "wheel") return "旧簿记着巩砚领过头旗。看清留影绕车辙的半步，药谷与内府可用横辙步。";
+  }
   switch (flagStep(s)) {
     case "brace": return "巩砚把头旗按进你手里。「头车交给你。脚跟抵住这道辙，水再急也冲不动。」药谷与内府可用磐石步。";
     case "wheel": return "巩砚解开绑腿，指了指两道浅印。「那趟我领了头旗。你刚才绕过我的这半步，过水也使得。」药谷与内府可用横辙步。";
@@ -94,7 +99,10 @@ export function flagOwner(s: State) {
 
 export function flagNotice(s: State) {
   const race = flagRace(s);
-  if (!race) return canTakeFlag(s) ? "巩砚在试剑台挂了一面药车头旗。" : "";
+  if (race?.missed && !withinPeerYears(s)) return "已错过头旗。试剑石上还留着巩砚当年的回车换影。";
+  if (!race) return !canTakeFlag(s) ? "" : withinPeerYears(s)
+    ? "巩砚在试剑台挂了一面药车头旗。"
+    : "试剑石旁挂着一面药车头旗。石上还留着巩砚当年的步法。";
   if (race.missed) return "头旗已归巩砚。他押车归来，练成了回车换影。";
   if (s.social.arena.duel) return "药车头旗 · 本场争旗";
   if (race.remaining === 1) return "最后一次登台争旗的机会，赴擂用一月。";

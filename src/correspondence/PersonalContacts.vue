@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { knownFriendJourney, supplyStones, supplyQuote } from "../friend-journey";
+import { suNewsPastLimit } from "../friend-journey/presence";
 import { playerLetter } from "./player-letter";
 import { computed } from "vue";
 import type { Intent, State } from "../world";
@@ -19,11 +20,17 @@ const contacts = computed(() =>
     choices: (Object.entries(personalTopics) as [PersonalTopic, string][]).map(
       ([topic, label]) => {
         const action = { kind: "write" as const, recipient: contact.id, topic };
-        return {
-          label,
-          action,
-          error: correspondenceQuote(props.game, action),
-        };
+        const error = correspondenceQuote(props.game, action);
+        if (error && contact.id === "ye" && props.game.realm > 1 && (topic === "invite" || topic === "later")) {
+          return { label, action, error: props.game.secretPact.stage === "resolved" ? "照玄府旧约已了，仍可托驿使捎信。" : "照玄府的旧帖已过了应约的时候。" };
+        }
+        if (error && topic === "invite" && contact.id === "su" && suNewsPastLimit(props.game)) {
+          return { label, action, error: "驿簿上没有她的近讯，暂时约不到人。" };
+        }
+        if (error && topic === "invite" && contact.id === "su" && props.game.realm !== 2) {
+          return { label, action, error: props.game.realm < 2 ? "结丹后，收到她从古渡寄来的信再约。" : "要与她见面，去出关礼庭查看来信与约见。" };
+        }
+        return { label, action, error };
       },
     ),
   })),
@@ -48,7 +55,7 @@ const contacts = computed(() =>
             })
           "
         >
-          寄灵草2{{ supplyStones(game) ? "、护潮符 · 灵石 6 中品" : "，给她敷手" }}
+          寄灵草2株{{ supplyStones(game) ? "、护潮符 · 灵石 6 中品" : "，给她敷手" }}
         </button>
         <small>{{ supplyQuote(game) }}</small>
       </template>

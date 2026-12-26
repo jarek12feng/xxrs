@@ -1,8 +1,25 @@
 import type { State } from "../world";
+import { yuArchive } from "../timeline/cultivators";
 // Read-only consequences from choices already stored. Older cleared saves can reread;
 // no invented decision, extra rewards or new persistence fields.
 export function expeditionResolution(s: State) {
   if (s.expedition.cleared !== 3) return null;
+  if (yuArchive(s)) return {
+    title: "渡尺旧簿 · 转运册上的名字",
+    growth: "阵核下的转运册摊在案上。渡尺传人把郁家的旧信压在册边，替你移近了灯。",
+    discovery: "药签和转运册的缺角拼在一起，朱印上“雾海废驿·阵引”六个字终于齐了。",
+    evidence: "渡尺传人指着字下的横线：“郁晚舟留下的暗记，三点是救治，这一横才是扣留。那一车人都被送去了雾海。”",
+    response: "郁青写在尺匣底下的小字还在：“若能把两本簿子对起来，烦给等消息的人家捎个信。”",
+    route: {
+      none: "青嶂让出阵眼：“旧阵已破。你打算怎么让下一队人过关？”",
+      legacy: "旧路旁，药队收好抄本，照着名册逐户送信。",
+      sword: "药车沿着新路过关。石刻已毁，渡尺传人把还能辨出的名字誊上车板。",
+      medicine: "药站的求医簿留着郁晚舟的名字。翻了几页，后面又添了几家托问的落款。",
+      array: "渡尺传人在开关时刻旁添了一栏。有人还没赶到，就把名字记在下一班里。",
+    }[s.adventure.road.solution],
+    next: s.adventure.mist.station ? "废驿的交接簿已核过，郁家旧信与药签可放在一处对读。"
+      : "沿雾海来信里的水路去废驿，对一对交接簿上押送药工的车号。",
+  };
   const discovery =
     "傀儡阵核裂开，一卷转运册滚到脚边。你把药签往缺角上一贴，朱印恰好合成“雾海废驿·阵引”六个字。郁青逐行念出药工的名字，念到末尾，声音低了下去：“被扣作阵引……这一车，全送去了雾海。”";
   const evidence =
@@ -42,6 +59,9 @@ export function expeditionResolution(s: State) {
 
 export function expeditionMistEcho(s: State, action: string) {
   if (s.expedition.cleared !== 3) return "";
+  if (yuArchive(s) && action === "share")
+    return s.adventure.mist.station ? "你把交接簿上“随队救治”那一栏抄下，连同转运册交给掌簿人。两页上的车号对上了。"
+      : "掌簿人收起转运册：“交接簿还没核过，郁晚舟这一栏先留着。”";
   if (action === "accept")
     return "你把青嶂关的转运册与来信放在一起。两份纸上都有雾海废驿的朱印；这一趟还要替郁青核对被扣药工的交接记录。";
   if (action === "decode")

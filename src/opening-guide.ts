@@ -70,7 +70,7 @@ export function openingGuide(s: State) {
       label: "查看并装配首件灵器",
     };
   if(s.journey.branch === 'none' && s.qiJourney.narrative.initiation.admission === 'none') return {
-    title:'在听松求学', body:'你已选好功法。到山下药坪拿出引荐纸，听听温蘅愿教你什么；可以争取拜师，也可以选择以散修身份继续。', action:'initiation' as const, label:'到药坪求教',
+    title:'在青岳宗求学', body:'你已选好功法。到山下药坪拿出引荐纸，听听温蘅愿教你什么；可以争取拜师，也可以选择以散修身份继续。', action:'initiation' as const, label:'到药坪求教',
   };
   const r = s.adventure.road,
     q = s.expedition;
@@ -129,7 +129,7 @@ export function openingGuide(s: State) {
   if (s.journey.branch === "none" && s.journey.known.length === 0)
     return {
       title: "择师求道",
-      body: "到听松山下药坪，向温蘅说明求学之意。丹堂与剑院同属听松宗，须有历练引荐才可拜师；也可以保持散修，在坊市求教。",
+      body: "到听松山下药坪，向温蘅说明求学之意。丹堂与剑院同属青岳宗，须有历练引荐才可拜师；也可以保持散修，在坊市求教。",
       action: "road" as const,
       label: "回到山下求学",
     };

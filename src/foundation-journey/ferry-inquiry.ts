@@ -30,7 +30,15 @@ export function ferryKin(s: State, atQuay: boolean): SceneHotspot {
   const x = q.ferry === 1 && !reunited ? 18 : 33;
   if(yuArchive(s))return {
     id:"ferry-kin",label:reunited?"侧院 · 郁家旧信":"郁家旧信",kind:"person",speaker:"守案药师",
-    speech:reunited?"初三报丧，初七还在行医。您看这两封信，谁也没送出去。":"您找郁家的信？尺袋里一封，侧院还有一封。您对对日子。",
+    speech: q.consent
+      ? q.ferryOutcome === "open"
+        ? "两堂收下的都是副页。您看，连住处也遮严了。原页还封在这儿。"
+        : "封签上的字我认得。郁药师准用她的名字，病家的姓名和住处得遮严了。"
+      : reunited
+        ? "初三报丧，初七还在行医。您看，同一年的药案，郁药师的印还在呢。"
+        : q.evidence.includes("paper")
+          ? "存根的纸纹对上了？再看看侧院的药案，上头有郁药师亲手写的日子。"
+          : "您找郁家的信？尺袋里一封，侧院还有一封。您对对日子。",
     actor:atQuay?"/art/scene-people/lizhao-apothecary-v1.webp":undefined,x,y:53,foot:{x,y:86}
   };
   const speaker = reunited ? "郁晚舟" : "郁青";

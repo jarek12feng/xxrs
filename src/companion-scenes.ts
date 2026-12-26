@@ -1,5 +1,23 @@
 import type { State } from "./world";
 
+export function cliffPledge(s: State) {
+  const cliff = s.foundationJourney.cliff;
+  if (s.social.gender !== "male" || !cliff?.end) return;
+  if (s.social.answers.pledge === "later") {
+    const lines = ["上回你说还要再想想。今日来，可是有话要告诉我？"];
+    return { lines, body: "苏婉宁把写着船期的纸条放到一旁，抬头看你。“" + lines[0] + "”" };
+  }
+  const lines = [
+    cliff.end === "reprint" ? "你按手印那一晚，我在窗外坐到了天亮。" : "贺师兄那两张船票，我都还回去了。",
+    cliff.token === "thread" ? "我轻轻牵你那一下，你还记得么？"
+      : cliff.token === "print" ? "咱们合刻的那方小印，我一直带在身上。"
+      : "图上我留了一处空白，没让铺子刻。",
+    "我心悦你。这回再有人问我在渡口等谁，我就说，等我心上的人。你呢？",
+  ];
+  return { lines, body: "苏婉宁把写着船期的纸条铺在灯下。“" + lines[0] +
+    "”她抬起头。“" + lines.slice(1).join("") + "”" };
+}
+
 /** The spoken turn and the written account recall the same choice, if recorded. */
 export function rainMemory(s: State) {
   const su = s.social.gender === "male";
@@ -44,8 +62,8 @@ export function companionScene(
     return shen
       ? "苏婉宁在台阶下递来一块凉帕，另一只手藏着一张草图。你伸手去看，她先笑了：“别抢呀！本想画你出招的样子，你一转身，我差点把你画成了三条腿。”她往旁边挪了一点，给你留出坐的位置。"
       : "尹照川把茶搁在台阶上，等你缓过气才挨着坐下。袖口露出他方才在台下记的几笔。";
-  if(shen && s.foundationJourney.cliff?.end)
-    return "苏婉宁把两张新船票叠在一起。“上回出海，我站在码头，眼巴巴地往来路上瞧。船家问我等谁，我竟不好意思说。”她捏着票角，抬眼看你。“这回若有人问，我就说，等我心上的人。你呢？”";
+  const pledge = cliffPledge(s);
+  if (pledge) return pledge.body;
   if(shen && s.foundationJourney.heroine.map !== "none" && s.foundationJourney.reunion && !s.social.answers.night)
     return "苏婉宁拿来一张折得很小的归途图，图角留着你们曾一起改过的路标。“你上次按约回来了。”她用指尖压住折痕，“往后出关，也先来见我，好不好？”她捏着图角，抬眼望着你。";
   const promised = s.social.answers.night === "promise";

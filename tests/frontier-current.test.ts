@@ -78,6 +78,9 @@ it("修桩可减回震，裂隙有更高伤害与风险；裴铸亲授卸力只�
   expect(foundationBattleCue(repaired)).toContain("铜楔");
   expect(foundationBattleCue(slit)).toContain("止步刻痕");
   expect(foundationBattleHint(trained)).toContain("裴铸");
+  const later = { ...trained, age: 120 * 12 };
+  expect(foundationBattleHint(later)).toContain("器坊");
+  expect(foundationTurn(later, "strike")?.exchange.note).not.toContain("裴铸");
   expect(foundationBattleHint(slit)).not.toContain("裴铸");
   expect(b.damage-a.damage).toBe(4*activeCombatScale(spring));
   expect(b.incoming).toBeGreaterThan(a.incoming);

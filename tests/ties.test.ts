@@ -2,7 +2,7 @@
 import { withoutOriginRoad, withoutShadows } from "./legacy-world";
 import "./rival-policy";
 import { socialConversation } from "../src/social-conversation";
-import { reading } from "../src/ties/story";
+import { reading, receipt, tieBenefit } from "../src/ties/story";
 import { legacyError, skyLetterReply } from "../src/nascent-journey/ending-legacy";
 import { stationGreeting, suCopy, suError } from "../src/nascent-journey/su-return";
 import { ruanRound } from "../src/nascent-journey/ruan/bout";
@@ -55,7 +55,7 @@ import { nascentTrialPreview, nascentQuote } from "../src/nascent-soul/rules";
 import { crossingQuote } from "../src/nascent-soul/crossing";
 import { thunderExchange } from "../src/nascent-soul/thunder";
 import { result, trueBank, release } from "../src/conclave/old-debt/record";
-import { heartEvent, dispatchSocial } from "../src/social";
+import { heartEvent, dispatchSocial, relationship, relationshipGoal } from "../src/social";
 import { eventSpeech } from "../src/presentation/dialogue/event-speech";
 import Scene from "../src/ties/LettersScene.vue";
 
@@ -122,13 +122,43 @@ beforeAll(async () => {
   ready = c["nascent-ready"]!;
   trial = c["completion-trial"]!;
 }, 30000);
+it("早年暂缓结契，重议婚事后各处称谓跟随议礼、落款与合席", () => {
+  const s = structuredClone(act(love, "wait"));
+  s.realm = 2;
+  s.nascentSoul.ceremony = "discussed";
+  expect(relationship(s)).toContain("议礼");
+  expect(socialConversation(s).join("")).toContain("哪件事没说定");
+  expect(reading(s)).toContain("商量过");
+  s.nascentSoul.ceremony = "witnessed";
+  expect(relationship(s)).toContain("待合席");
+  expect(socialConversation(s).join("")).toContain("饭菜");
+  expect(reading(s)).not.toContain("夫君");
+  s.nascentSoul.ceremony = "married";
+  s.foundationJourney.bond = "covenant";
+  expect(relationship(s)).toBe("道侣");
+  expect(socialConversation(s).join("")).toContain("夫君");
+  expect(reading(s)).toContain("夫君");
+});
 it("约书可暂缓后结契，相许独行和归还约书均不再结契，保留曾经定情", () => {
   expect(love.foundationJourney.bond).toBe("promised");
+  expect(reading(love)).toContain("另一行");
+  expect(relationship(love)).toContain("待落款");
+  expect(receipt(single, "release")).not.toContain("腕绳");
+  expect(socialConversation(act(love, "apart")).join("")).toContain("各自去修行");
   expect(tieMoves(love)).toEqual(["wait", "apart", "release"]);
   const wait = journeyPlayer(act(love, "wait"));
+  expect(socialConversation(wait.state).join("")).toContain("收好");
+  expect(relationshipGoal(wait.state)).toContain("收好");
   wait.send({ type: "advance", activity: "meditate", months: 12 });
   wait.act({ kind: "covenant" });
   expect(wait.state.foundationJourney.bond).toBe("covenant");
+  expect(relationship(wait.state)).toBe("道侣");
+  expect(reading(wait.state)).toContain("夫君");
+  expect(tieBenefit(wait.state)).toContain("六印");
+  const after = structuredClone(wait.state);
+  after.nascentSoul.trialWon = true;
+  expect(tieBenefit(after)).toBe("");
+  expect(reading(after)).not.toContain("禁室");
   reject(wait.state, "release");
   for (const choice of ["apart", "release"] as const) {
     const s = act(love, choice);
@@ -351,6 +381,7 @@ it("v101 原样迁移，不接受跨版本私带、提前婚约、伪造死讯�
       false,
     );
   const a = act(embark, "sendMap");
+  expect(relationshipGoal(a)).toContain("原图已托驿使");
   reject(a, "sendBoat");
   expect(
     dispatch(a, { type: "ties", action: "listen", id: a.seen.at(-1)! }),
@@ -358,7 +389,7 @@ it("v101 原样迁移，不接受跨版本私带、提前婚约、伪造死讯�
 });
 it("旧信二次确认可取消，未确认不写档，确认后才能独修", async () => {
   const state = shallowRef(love),
-    host = document.createElement("div");
+    host = document.body.appendChild(document.createElement("div"));
   const app = createApp({
     render: () =>
       h(Scene, {
@@ -377,10 +408,17 @@ it("旧信二次确认可取消，未确认不写档，确认后才能独修", a
     expect(b).toBeDefined();
     b!.click();
     await nextTick();
+    await nextTick();
   };
   try {
     await click("归还约书");
+    expect(document.activeElement?.textContent).toContain("再想一想");
+    document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await nextTick();
+    await nextTick();
+    expect(document.activeElement).toBe(host.querySelector('[data-reply="release"]'));
     expect(state.value).toBe(love);
+    await click("归还约书");
     await click("再想一想");
     expect(state.value).toBe(love);
     await click("归还约书");
@@ -389,6 +427,7 @@ it("旧信二次确认可取消，未确认不写档，确认后才能独修", a
     expect(host.textContent).toContain("独坐听潮");
   } finally {
     app.unmount();
+    host.remove();
   }
 });
 

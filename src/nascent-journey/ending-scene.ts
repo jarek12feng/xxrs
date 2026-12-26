@@ -1,4 +1,5 @@
 import type { State } from "../world";
+import { choseToTeach } from "./ending-resolution";
 import { afterPage } from "./su-afterword";
 import { atSuWater } from "./su-return";
 import { monumentSites } from "./pilgrimage-state";
@@ -19,7 +20,7 @@ export function endingScene(s:State) {
   }
   if (e.outcome === "stay") return still(projectArt,"碑下行录",68,66,projectProp);
   if (e.outcome === "teach") {
-    if (e.legacy.recipient === "none") return still("/art/foundation-journey/recovery-stop.webp","未竟的手稿",68,62,"/art/items/manual-breath.webp");
+    if (e.legacy.recipient === "none") return still("/art/foundation-journey/recovery-stop.webp",choseToTeach(e) ? "从门背带回的归索图" : "未竟的手稿",68,62,"/art/items/manual-breath.webp");
     const heirSite = e.legacy.recipient === "estate" ? placeArt.estate : e.legacy.recipient === "archive" ? "/art/foundation-journey/inheritance-room.webp" : placeArt.trialBank;
     return still(heirSite,"传下去的批注",69,57,"/art/items/manual-breath.webp");
   }

@@ -1,4 +1,4 @@
-import { personError, settlePerson } from "../qi-journey/people";
+import { personError, settlePerson, shopKeeper } from "../qi-journey/people";
 import type { State } from "../world";
 
 export type WakeCore = {kind:"wakeCore"; tooth:0|1|2; reward:"training"|"money"};
@@ -18,7 +18,7 @@ export function bearingTooth(s: State):WakeCore["tooth"] {
 }
 
 export function wakeCoreError(s: State, a: WakeCore) {
-  if (!coreAtBench(s)) return "筑基后带上失灵阵枢，到行前居找裴铸。";
+  if (!coreAtBench(s)) return `筑基后带上失灵阵枢，到行前居找${shopKeeper(s, "smith")}。`;
   if (a.tooth !== bearingTooth(s)) return "只拨到虚齿，外环没动。";
   if (a.reward !== "training" && a.reward !== "money") return "同一枚阵枢，只能交付一次。";
   return personError(s, `reward:core-${a.reward}`);
@@ -27,6 +27,6 @@ export function wakeCoreError(s: State, a: WakeCore) {
 export function wakeCore(s: State, a: WakeCore) {
   if (!settlePerson(s, `reward:core-${a.reward}`)) return false;
   s.foundationJourney.last = s.qiJourney.last =
-    "你以筑基灵元带动外环。裴铸屈指一弹，三齿齐鸣。“省了整整一月！”" + s.qiJourney.last;
+    `你以筑基灵元带动外环。${shopKeeper(s, "smith")}屈指一弹，三齿齐鸣。“省了整整一月！”` + s.qiJourney.last;
   return true;
 }

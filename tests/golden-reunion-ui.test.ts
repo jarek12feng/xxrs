@@ -73,6 +73,10 @@ it("古渡主场景进入重逢、布锚读档续做、分别撤下人物且可�
   expect(document.querySelector<HTMLElement>(".reunion-partner")?.style.display).not.toBe("none");
   expect(document.querySelector(".reunion-opening.unbound")?.textContent).toContain("来，替我拿一下尺");
   expect(document.querySelector(".reunion-opening")?.textContent).not.toContain("回流");
+  await click("接过水尺，商量分工");
+  expect(document.activeElement).toBe(document.querySelector(".reunion-scene .speech-content"));
+  expect(document.querySelector(".reunion-opening")).toBeNull();
+  expect(document.querySelector(".reunion-rows")?.textContent).toContain("辨清双影");
   expect(game.value).toBe(met);
   await click("水尺");
   expect(music()).toBe("survey");

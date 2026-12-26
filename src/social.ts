@@ -1,12 +1,13 @@
 import { adultAgeMonths } from "./hero-age";
-import { companionIntroduction, meetReply } from "./companion-voice";
+import { companionIntimacy, companionIntroduction, meetReply, surveyTerms } from "./companion-voice";
 import { teachCart, training, validCartLesson, type CartCommand, type CartLesson } from "./arena/cart-banner";
 import { bridgeResult, haulBridge, validEddy, type BridgeLesson, type BridgeCommand } from "./arena/bridge-eddy";
 import { resolveRace, validRaces, raceMemories, type RaceRecord, type RaceCommand } from "./arena/peer-race";
 import { formationPattern } from "./arena/formation";
+import { withinPeerYears } from "./arena/peer-dates";
 import { arenaOpponent, canTakeFlag, flagResult, validFlag, type EscortFlag } from "./arena/escort-flag";
-import {companionPresent} from "./friend-journey/presence";
-import {bereaved,chartLines,chartNight,ended,former,married,tieTitle,unbound} from "./ties/record";
+import { companionPresent, suNewsPastLimit } from "./friend-journey/presence";
+import { chartLines, chartNight, ended, former, married, tieTitle, unbound } from "./ties/record";
 import { parting, romanceDelay } from "./foundation-journey/tide-cliff/record";
 import { quoteSettlement, settleResources } from "./economy";
 import { grantTechnique, techniques } from "./techniques";
@@ -196,6 +197,12 @@ export function relationship(s: State) {
   if(title)return title;
   const r = s.social;
   if (r.answers.pledge==="friends" || parting(s)) return "同道故友";
+  if (r.gender === "male") {
+    if (companionIntimacy(s) === "spouse") return "道侣";
+    if (s.nascentSoul.ceremony === "witnessed") return "已见证 · 待合席";
+    if (s.nascentSoul.ceremony === "discussed") return "相许 · 议礼";
+    if (s.foundationJourney.bond === "promised") return "相许 · 待落款";
+  }
   if (hasMainlineMeeting(s) && !r.bonded)
     return s.foundationJourney.reunion
       ? "相知"
@@ -213,16 +220,30 @@ export function relationship(s: State) {
           : "尚未相识";
 }
 export function relationshipGoal(s: State) {
+  if (suNewsPastLimit(s)) return "驿中已经许久没有苏婉宁的近信。旧日往来仍可翻看。";
   if (s.ties?.loss?.heard === undefined && s.ties?.loss) return "腰牌还在你手里。打开「两封旧信」，可亲自去下游报丧。";
   if (married(s) && s.nascentJourney?.war?.north && !s.nascentJourney.war.feud)
     return "贺崇在外海古渡等你应战。苏婉宁请你撤去潮阵。";
-  if(s.ties?.voyage&&!s.ties.voyage.route)return "药船尚未返航。回信前还能托人捎东西过去。";
+  if (s.ties?.voyage && !s.ties.voyage.route)
+    return s.ties.voyage.gift
+      ? (s.ties.voyage.gift === "sendBoat" ? "药船已经出发。" : "原图已托驿使送去。") + "等苏婉宁的回信吧。"
+      : "药船尚未返航。回信前还能托人捎东西过去。";
   if(unbound(s)||former(s)||s.ties?.voyage)return "旧约和她捎来的消息，都收在「两封旧信」里。";
   if (!s.social.gender) return "请先于人物处择定角色性别，再去山门外相识。";
   if (s.social.gender === "male" && !s.social.met)
     return "筑基后重返青嶂，与苏婉宁合力开路。";
-  if(hasMainlineMeeting(s)&&s.social.bonded)
-    return s.foundationJourney.bond==="covenant"?"你与苏婉宁已结为道侣。":s.realm===1?"两心相许。回听松行前居，和苏婉宁商议结契。":"两心相许。待彼此得空，再商议结契。";
+  if (hasMainlineMeeting(s) && s.social.bonded) {
+    const q = s.foundationJourney;
+    if (companionIntimacy(s) === "spouse") return "你与苏婉宁已结为道侣。";
+    if (s.nascentSoul.ceremony === "witnessed") return "两人已在约书上落款。回去与苏婉宁吃过这顿饭，礼便成了。";
+    if (s.nascentSoul.ceremony === "discussed") return "你们正在商量行礼的事。见证人、信物和远行的约定，还得两人一起定。";
+    if (s.ties?.choice === "wait" || s.nascentSoul.ceremony === "deferred") return "约书已经收好。等你们都愿意了，再续旧约。";
+    if (s.realm !== 1) return "两心相许。待彼此得空，再商议结契。";
+    const place = q.location === "home" ? "在听松行前居" : "回听松行前居";
+    return q.bond === "promised"
+      ? `苏婉宁已在约书上落名。${place}可与她结契，也可留待日后。`
+      : `两心相许。${place}，和苏婉宁商议结契。`;
+  }
   if (hasMainlineMeeting(s) && romanceDelay(s)) return romanceDelay(s);
   if (hasMainlineMeeting(s))
     return mainlineRomanceReady(s)
@@ -315,7 +336,9 @@ export function heartEvent(s: State): EventView | null {
       options: [
         {
           id: "care",
-          label: s.social.gender === "male" ? "婉宁，抓稳了！我先给那位大哥上药" : "照川，快接阵纹！我去给药工上药",
+          label: s.social.gender === "male"
+            ? (surveyTerms(s) === "familiar" ? "婉宁" : "苏道友") + "，抓稳了！我先给那位大哥上药"
+            : "照川，快接阵纹！我去给药工上药",
           hint: "灵草 −4",
           disabled: s.herbs < 4 ? "需灵草 4" : undefined,
         },
@@ -377,7 +400,7 @@ export function heartEvent(s: State): EventView | null {
       ],
     };
   return {
-    title: s.social.gender === "female" ? "月下赠符" : "月下 · 两心相许",
+    title: s.social.gender === "female" ? "月下赠符" : "月下 · 问心",
     body: companionScene(s, "pledge"),
     options: [
       {
@@ -437,7 +460,10 @@ export function arenaError(s: State) {
   return quoteSettlement(s, {stones:4}, arenaPrize(s)).error;
 }
 export function currentRival(s: State, index = Math.min(s.social.arena.wins, rivals.length - 1)) {
-  const opponent = arenaOpponent(s, rivals[index]!);
+  const original = arenaOpponent(s, rivals[index]!);
+  const opponent = withinPeerYears(s) ? original : {
+    ...original, opening: rivals[index]!.opening, story: "试剑石上映出当年的一幕。" + original.story,
+  };
   return index === 2 ? { ...opponent, pattern: formationPattern(opponent.pattern, s.social.arena.duel) } : opponent;
 }
 export function duelIntent(s: State): Stance | null {
@@ -480,12 +506,13 @@ function finishDuel(s: State, win: boolean, withdrawal = false) {
   const a = s.social.arena,
     d = a.duel!;
   const present = s.social.met && companionPresent(s);
+  const foe = rivals[d.opponent].name + (withinPeerYears(s) ? "" : "的留影");
   if (win) {
     const prize = arenaPrizeText(s, d.opponent);
     if (settleResources(s, {}, arenaPrize(s, d.opponent)).error) return false;
     grantTechnique(s, rivals[d.opponent].prize.technique);
     a.wins++;
-    a.last = `击败${rivals[d.opponent].name}：${prize}。`;
+    a.last = `击败${foe}：${prize}。`;
     if (d.opponent === 0 && a.flag) {
       a.flag.won = s.month;
       a.last += flagResult(s);
@@ -500,11 +527,13 @@ function finishDuel(s: State, win: boolean, withdrawal = false) {
   } else {
     a.losses++;
     if (!withdrawal) s.injury = Math.min(6, s.injury + 1);
-    a.last = `${withdrawal ? "主动认负" : "本场落败"}：${rivals[d.opponent].name}守住了擂台。${withdrawal ? "没有新增伤势。下回可直接报名，无须再观摩。" : "伤势 +1。"}`;
+    a.last = `${withdrawal ? "主动认负" : "本场落败"}：${foe}守住了擂台。${withdrawal ? "没有新增伤势。下回可直接报名，无须再观摩。" : "伤势 +1。"}`;
     if (present)
       note(
         s,
-        `${companion(s)!.name}递来热茶：“手还抖呢，茶碗给我。哪一招没接住？你慢慢说。”`,
+        s.social.gender === "male" && surveyTerms(s) !== "familiar"
+          ? "苏婉宁在纸上点出两处足印：“道友，方才换步时，这儿空了半尺。”"
+          : `${companion(s)!.name}递来热茶：“手还抖呢，茶碗给我。哪一招没接住？你慢慢说。”`,
       );
   }
   if (!win && !withdrawal) {
@@ -533,7 +562,7 @@ export function dispatchSocial(
   elapse: (s: State) => State,
 ): State {
   if (input.status !== "alive" || input.pending) return input;
-  if(bereaved(input)&&["outing","background","confess"].includes(c.type))return input;
+  if (!companionPresent(input) && ["outing", "background", "confess"].includes(c.type)) return input;
   if (input.social.scene && c.type !== "choose") return input;
   if (
     input.social.arena.duel &&
@@ -585,6 +614,10 @@ export function dispatchSocial(
       )
         return input;
       if (!travel()) return accept();
+      if (suNewsPastLimit(s)) {
+        note(s, "你沿路寻到旧驿。驿簿上的住处早已换了几茬人，驿使也说不出苏婉宁如今在何处。");
+        return accept();
+      }
       open(s, c.outing);
       return accept();
     case "confess":
@@ -627,12 +660,13 @@ export function dispatchSocial(
           s,
           s.social.gender === "female"
             ? "你接过引路木符。尹照川低头笑了一下，才问你：「那我明日就来，好不好？」"
-            : `你与${companion(s)!.name}两心相许，珍藏${companion(s)!.keepsake}。临别时，你又回头看了一眼，对方仍站在灯下。`,
+            : "你与苏婉宁两心相许。临别时，她把亲手画的归途小图塞进你掌心。你又回头看了一眼，她还站在灯下。",
         );
       }
       if (kind==="pledge" && c.option==="friends")
-        note(s,s.foundationJourney.cliff?.end ? "苏婉宁低头把两张船票分开。过了好一会儿，她递了一张给你。「那就说定了。下回碰到难走的路，可别跟我客气。」你们约定，此生只作同道。"
-          : "苏婉宁把归途图折回去，手在折痕上停了一停。「好。往后碰见难走的路，照旧叫我。」你们约定，此生只作同道。");
+        note(s, s.foundationJourney.cliff?.end
+          ? "苏婉宁把船期的纸条折起来，过了好一会儿，才朝你点点头。你们约定，此生只作同道。"
+          : "苏婉宁把归途图折回去，手在折痕上停了一停。你们约定，此生只作同道。");
       s.social.answers[kind] = c.option;
       s.social.scene = null;
       if (kind === "background")
@@ -668,7 +702,9 @@ export function dispatchSocial(
         const a = s.social.arena;
         if (!a.scouted.includes(0)) a.scouted.push(0);
         a.flag = { opened: s.month, won: null };
-        note(s, "巩砚在石台上划了两道车辙。「咱们以这场试剑定头旗，十二个月为限。」");
+        note(s, withinPeerYears(s)
+          ? "巩砚在石台上划了两道车辙。「咱们以这场试剑定头旗，十二个月为限。」"
+          : "药队执事把你的名字写进争旗册。「十二个月内胜过巩砚的留影，头旗就归你。」");
         return accept();
       }
       if (
@@ -679,7 +715,7 @@ export function dispatchSocial(
       s.social.arena.scouted.push(s.social.arena.wins);
       note(
         s,
-        `你观摩了${rivals[s.social.arena.wins].name}的招式。比赛中先看对手意图，再选择破势、守息或识阵。`,
+        `你${withinPeerYears(s) ? "" : "在试剑石前"}观摩了${rivals[s.social.arena.wins].name}的招式。比赛中先看对手意图，再选择破势、守息或识阵。`,
       );
       return accept();
     case "arenaStart": {

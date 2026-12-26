@@ -9,7 +9,7 @@ export function winterPact(s: History) {
   switch (s.memories.support) {
     case "herbs": return {
       route: "medicine",
-      departure: "那年雪夜，我带了两包药。你拿走鲜草，散剂留在我这儿。喏，油纸包着，没受潮。",
+      departure: "还记得那年雪夜分的药么？你拿了鲜草，我留了散剂。喏，油纸包着，没受潮。上船吧，到了遗府正好用得上。",
       crossing: "你若用草解瘴，取三株就成。等风一转，我来撒药粉。",
     } as const;
     case "heal": return {
@@ -19,7 +19,7 @@ export function winterPact(s: History) {
     } as const;
     case "lesson": return {
       route: "decipher",
-      departure: "我把那晚读的残诀带来了。你瞧，这儿还有个炭火烫的窟窿。",
+      departure: "上船吧。我把那晚读的残诀带来了。你瞧，这儿还有个炭火烫的窟窿。",
       crossing: "这前半句，咱们在炉边拆过。后半句刻得浅，你瞧瞧？",
     } as const;
   }

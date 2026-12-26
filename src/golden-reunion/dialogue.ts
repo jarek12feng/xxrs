@@ -16,7 +16,7 @@ export const reunionRuler = '来，替我拿一下尺。';
 /** Reviewed direct speech, separate from narration, quotes and reward receipts. */
 export function reunionDialogue(r: Reunion): readonly string[] {
   switch (r.stage) {
-    case 'met': return [reunionRuler];
+    case 'met': return ['尺上这道旧痕，离水面足有一掌。咱俩分个工吧，你想从哪儿下手？'];
     case 'planned': return [{
       ward: '你帮我稳一稳回流吧，我得腾出手来校水尺。咱们都留点力气，还得原路回去呢。',
       survey: '我撑着侧堤，你替我看看水下那两道影子。看不清就退回绳结这儿，别硬撑。',

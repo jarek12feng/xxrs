@@ -55,7 +55,7 @@ export function foundationBattleNext(before: State, after: State, outcome: "win"
     case "frontier": return journey.rescue === 2
       ? foundationGoal(after)
       : "外缘石偶已停。回古道取材处处理归元阵髓，再安排后续历练。";
-    case "rescue": return poolHere(after) ? "苏婉宁把一根细绳塞进你手里。「我找到一朵白莲。去沉月台看看？」" : "队员已在落脚点安顿。可去看归绳和众人的近况，再继续贯通周天。";
+    case "rescue": return poolHere(after) ? "苏婉宁把一根细绳塞进你手里。「我找到一朵白莲。去沉月台看看？」" : "队员已在落脚点安顿。可去看看归绳和众人的近况。" + foundationGoal(after);
     case "steady": return journey.cultivation >= 500
       ? "稳脉已学成。现在可到云外古道贯通周天。"
       : "稳脉已学成。继续积累修行至 500，便可在云外古道贯通周天。";

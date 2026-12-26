@@ -42,7 +42,7 @@ import CliffScene from "./foundation-journey/tide-cliff/CliffScene.vue";
 import {cliffPlace} from "./foundation-journey/tide-cliff/rules";
 import { romanceDelay } from "./foundation-journey/tide-cliff/record";
 import { mainlineRomanceReady } from "./foundation-journey/heroine";
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { socialConversation } from "./social-conversation";
 import PeopleLedger from "./timeline/PeopleLedger.vue";
 import { firstRosterEnds } from "./timeline/first-roster";
@@ -99,7 +99,16 @@ const stanceChoices = computed(() =>
 const stanceUse = { break:"攻其中路", endure:"稳步卸力", discern:"辨明虚实" };
 const forecastOpen = ref(false);
 const conversation = computed(() => socialConversation(props.game));
-const lettersOpen=ref(false);
+const lettersOpen = ref(false);
+const lettersButton = ref<HTMLButtonElement>();
+const mapButton = ref<HTMLButtonElement>();
+async function closeRelationshipScene() {
+  const opener = lettersOpen.value ? lettersButton : mapButton;
+  lettersOpen.value = false;
+  cliffOpen.value = false;
+  await nextTick();
+  opener.value?.focus();
+}
 const outOfTouch = computed(() => suNewsPastLimit(props.game));
 const atHome = computed(() => !bereaved(props.game) && companionPresent(props.game));
 const outSurveying = computed(() => props.game.social.gender === 'male' && props.game.realm >= 2 && friendOnJourney(props.game));
@@ -258,9 +267,9 @@ import {useTraining} from "./scene2d/combat/training";
 const training=useTraining();
 </script>
 <template>
-  <LettersScene v-if="mode==='relationship' && lettersOpen && eligible(game)" :game="game" :busy="busy||running" @act="emit('act',$event)" @close="lettersOpen=false"/>
-  <CliffScene v-else-if="mode==='relationship' && cliffOpen && cliffPlace(game)==='return' && !duel" :game="game" :busy="busy" @act="emit('act',$event)" @close="cliffOpen=false" />
-  <div v-else class="social-content desktop-scene" data-combat-focus-scope :data-mood="mood" :class="{'public-only':mode==='relationship' && bereaved(game)}">
+  <LettersScene v-if="mode==='relationship' && lettersOpen && eligible(game)" :game="game" :busy="busy||running" @act="emit('act',$event)" @close="closeRelationshipScene"/>
+  <CliffScene v-else-if="mode==='relationship' && cliffOpen && cliffPlace(game)==='return' && !duel" :game="game" :busy="busy" @act="emit('act',$event)" @close="closeRelationshipScene" />
+  <div v-else class="social-content desktop-scene" data-combat-focus-scope :data-mood="mood" :class="{'records-only':mode==='relationship' && !atHome}">
     <nav v-if="mode === 'arena' && !arenaSnapshot" aria-label="试剑榜境界分组">
       <button :aria-pressed="!cartOpen && !raceOpen && boardRealm === 'qi'" @click="showBoard('qi')">
         炼气组</button
@@ -362,7 +371,7 @@ const training=useTraining();
         </h3>
         <template v-if="mode === 'relationship'">
           <PeopleLedger :game="game" />
-          <button v-if="eligible(game)&&(game.social.bonded||ended(game))" data-ties :disabled="locked || !!duel" @click="lettersOpen=true">两封旧信 · {{tieTitle(game)||(game.foundationJourney.bond==='covenant'?'道侣近况':'往后如何同行')}}</button>
+          <button v-if="eligible(game)&&(game.social.bonded||ended(game))" ref="lettersButton" data-ties :disabled="locked || !!duel" @click="lettersOpen=true">两封旧信 · {{ outOfTouch ? '旧日往来' : tieTitle(game) || (game.foundationJourney.bond === 'covenant' ? '道侣近况' : '往后如何同行') }}</button>
           <template v-for="(npc, key) in qiPeople" :key="key">
             <details v-if="game.qiJourney.people[key]" class="qi-contact">
               <summary>{{ npc.name }} · {{ game.month >= firstRosterEnds ? "旧时留影" : npc.role }}</summary>
@@ -383,6 +392,7 @@ const training=useTraining();
             </details>
           </template>
           <p v-if="outOfTouch && !bereaved(game)" class="next-goal">旧信还在，驿簿上已没有苏婉宁的近讯。</p>
+          <p v-else-if="outSurveying && game.nascentJourney.ending.legacy.pilot === 'sailed' && !bereaved(game)" class="next-goal">苏婉宁领舟出了渡口。等测舟靠岸，再去寻她。</p>
           <p v-else-if="outSurveying && !bereaved(game)" class="next-goal">山居的门掩着。给苏婉宁的信，还可托驿路捎去。</p>
           <FoundationPanel
             :combat-feedback="combatFeedback"
@@ -432,7 +442,7 @@ const training=useTraining();
                 >{{ relationship(game) }}<template v-if="game.social.met&&!ended(game)"> · 好感 {{ game.social.affection }} / 100</template></strong
               >
               <p v-if="ended(game)" class="muted">{{former(game)?"旧约已还，曾经的定情留在两人的记忆里。":""}}{{contactBoundary(game)||"你们各有去处。相处和送礼都不会改变已经说定的事。"}}</p>
-              <p v-else-if="!outOfTouch" class="muted">
+              <p v-else-if="!outOfTouch && (game.social.gender !== 'male' || !game.social.bonded)" class="muted">
                 <template v-if="game.social.met">共同历险与相处可增进好感，同一段经历只增加一次。</template>相处与结契都随你心意，独修也能突破。
               </p>
             </article>
@@ -472,7 +482,7 @@ const training=useTraining();
                 </button>
               </article>
               <button
-                v-if="!ended(game)" class="pledge-button"
+                v-if="!ended(game) && (game.social.gender !== 'male' || !game.social.bonded)" class="pledge-button"
                 :disabled="
                   locked ||
                   !!duel ||
@@ -489,19 +499,25 @@ const training=useTraining();
                     : game.social.gender === "male" ? "表明心意" : "月下表明心意"
                 }}
               </button>
-              <button v-if="cliffPlace(game)==='return' && !game.foundationJourney.cliff?.end" :disabled="locked || !!duel" @click="cliffOpen=true">归还副图</button>
+              <button ref="mapButton" v-if="cliffPlace(game)==='return' && !game.foundationJourney.cliff?.end" :disabled="locked || !!duel" @click="cliffOpen=true">归还副图</button>
               <small v-if="!game.social.bonded&&!ended(game)">{{ locked || duel ? '先处理眼前的事情，再来交谈。' : game.age < adultAgeMonths ? '成年后可表明心意。' : game.social.gender === 'male' && !mainlineRomanceReady(game) ? (romanceDelay(game)||'共同历险并重逢后，可再谈心意。') : game.social.gender !== 'male' && (game.social.memories.length !== 3 || game.social.affection < 50) ? '需三段共同经历、好感 50。' : '不耗月份或物资；交谈后仍可选择暂不定情。' }}</small>
             </div>
-            <div v-if="game.social.bonded" class="keepsake">
-              <h3>珍藏：{{ who.keepsake }}</h3>
-              <p>{{ game.social.gender === "male" ? "“下次出关，记得先来找我。”" : "“夜里回来也无妨，灯给你留着。”" }}</p>
+            <div v-if="game.social.bonded" class="relationship-keepsake">
+              <h3>珍藏 · {{ who.keepsake }}</h3>
+              <template v-if="game.social.gender === 'male'">
+                <p v-if="unbound(game)">两心相许，约好各自修行。</p>
+                <p v-else-if="!atHome && !outOfTouch && !outSurveying && !ended(game)" class="muted">{{ relationshipGoal(game) }}</p>
+              </template>
+              <template v-else>
+              <p>“夜里回来也无妨，灯给你留着。”</p>
               <p class="muted">
                 {{
                   game.foundationJourney.bond === "covenant"
                     ? "已结为道侣。"
-                    : unbound(game)?"两心相许，约好各自修行。": "已定情；同行历险、约好联络后，可再商议结契。"
+                    : "已定情；同行历险、约好联络后，可再商议结契。"
                 }}
               </p>
+              </template>
             </div>
             <details v-if="game.social.met" class="memory-review">
               <summary>回看共同记忆</summary>
@@ -529,7 +545,8 @@ const training=useTraining();
                 你们记得灯下那一晚，桌上摊着{{ game.social.gender === "male" ? "一张路图" : "一册经书" }}。
               </p>
               <p v-if="game.social.answers.watch">
-                胜负之外：你愿让对方看到认真准备、也会失误的自己。
+                <template v-if="game.social.gender === 'male'">赛后，苏婉宁把在台下画的那张出招图摊给你看。</template>
+                <template v-else>胜负之外：你愿让对方看到认真准备、也会失误的自己。</template>
               </p>
             </details>
           </template>
@@ -858,7 +875,7 @@ const training=useTraining();
 </style>
 
 <style scoped>
-.social-content.public-only > .scene-controls { grid-column:1 / -1; width:100%; max-width:none; }
+.social-content.records-only > .scene-controls { grid-column:1 / -1; width:100%; max-width:none; }
 .social-content > nav,
 .social-content > .foundation-panel {
   grid-column: 1 / -1;
@@ -996,6 +1013,14 @@ const training=useTraining();
 }
 .relationship-status { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-block: 8px; }
 .relationship-status p { flex-basis: 100%; margin: 0; }
+.relationship-keepsake {
+  margin-block: 10px;
+  padding: 8px 12px;
+  background: #102720;
+  border-inline-start: 2px solid #cfaf73;
+}
+.relationship-keepsake h3 { margin: 0; color: #f6d18f; font-size: 1em; }
+.relationship-keepsake p { margin: 4px 0 0; color: #f6edd7; }
 .modal[data-panel="relationship"] .scene-controls > .controls-heading { margin: 0 0 8px; }
 .modal[data-panel="relationship"] .scene-controls > .next-goal { margin-block: 6px; padding: 6px 10px; }
 .modal[data-panel="relationship"] .relationship-steps > button { margin: 4px 0; padding: 7px 12px; }

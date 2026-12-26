@@ -9,7 +9,7 @@ import { peiPath } from "../src/arena/pei-path";
 import { ringsideRumour } from "../src/arena/rumours";
 import { result, release, trueBank, type DebtMove } from "../src/conclave/old-debt/record";
 import { debtScene } from "../src/conclave/old-debt/story";
-import { tidePartner } from "../src/conclave/old-debt/paired-tide";
+import { presentTidePartner, tidePartner } from "../src/conclave/old-debt/paired-tide";
 import { keeper } from "../src/conclave/old-debt/bell";
 import { conclaveRound } from "../src/conclave/rules";
 import Panel from "../src/conclave/ConclavePanel.vue";
@@ -95,6 +95,31 @@ it.each([false,true])("断桥拓本的归属决定两人在哪一手合力，单
     expect(keeper(won)).toBe("player");
   }
 });
+
+it.each([["hold",false],["wait",false],["hold",true],["wait",true]] as const)(
+  "断桥 %s、双灯 %s，裴逐风寿尽时仍可循旧结辨清铜符", (move,later) => {
+    const original = enter(move,later);
+    const end = (500-18)*12;
+    const bank = trueBank(original), opening = release(original);
+    for (const month of [end-1,end,end+1]) {
+      const s = { ...structuredClone(original), month };
+      expect(tidePartner(s)).toBe(tidePartner(original));
+      expect(presentTidePartner(s)).toBe(month < end ? tidePartner(original) : undefined);
+      expect(trueBank(s)).toBe(bank);
+      expect(release(s)).toBe(opening);
+      if (month < end) continue;
+      expect(debtScene(s).trace).toContain("当年打的旧结");
+      expect(debtScene(s).trace).toContain(bank === "lamp" ? "绷得笔直" : "逆流而上");
+      s.conclave.rival!.bank = bank;
+      expect(debtScene(s).trace).toContain(opening === "lift" ? "上沿露出" : "下方的石槽");
+      for (const claim of [opening,"split","pass"] as const) {
+        s.conclave.rival!.claim = claim;
+        expect(result(s)).toBe(claim === "split" ? "shared" : claim === "pass" ? "passed" : "won");
+        expect(debtScene(s).trace + debtScene(s).say).not.toContain("逐风");
+      }
+    }
+  },
+);
 
 it("独取、分拓、失手或直接迎战分别决定实战承伤和深殿符权",()=>{
   const s=enter("hold");

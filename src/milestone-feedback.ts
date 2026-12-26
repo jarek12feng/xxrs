@@ -1,3 +1,4 @@
+import { guestName } from "./nascent-soul/guest-name";
 import { crownArt, prizeHint } from "./techniques/earned";
 import { suAttire } from './presentation/su-attire';
 import { arrayGiftHint } from './expedition/array-current';
@@ -86,7 +87,7 @@ export function milestoneFeedback(before: State, after: State): MilestoneFeedbac
       ...actor, kind:'ceremony', formal,
       title:formal ? '元婴观礼 · 宾主相见' : '旧识简礼 · 一盏清茶',
       background:'/art/world-story/golden/dao-discussion-terrace.webp', guests:ceremonyGuests(guests),
-      beats:['庭前礼案已设，书函依次陈放。', guests.length ? '到场者：'+guests.join('、')+'。' : '庭中没有来客，你将平安书函收妥。', reply + tide],
+      beats:['庭前礼案已设，书函依次陈放。', guests.length ? '到场者：'+guests.map(guestName).join('、')+'。' : '庭中没有来客，你将平安书函收妥。', reply + tide],
     };
   }
   const oldReunion=before.goldenStory.reunion.stage, newReunion=after.goldenStory.reunion.stage;

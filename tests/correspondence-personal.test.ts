@@ -89,11 +89,28 @@ it("主动邀约复用古渡流程，不传送；真实测读耗月送信，见�
     expect(validState(s)).toBe(true);
   }
   expect(s.month).toBeGreaterThan(base.month);
-  expect(
-    s.correspondence.letters.some((l) => l.id.startsWith("answer:su:invite:")),
-  ).toBe(true);
+  const reply = s.correspondence.letters.find(l => l.id.startsWith("answer:su:invite:"));
+  expect(reply?.body).toContain("两行脚印");
+  expect(reply?.body).not.toContain("侧堤等你");
   expect(migrateSave(JSON.parse(JSON.stringify(s)))).toEqual(s);
 });
+it("归还约书后只约核图，信到之前已见面则按实际行程回话", () => {
+  const s = structuredClone(base);
+  s.ties = { choice: "release", decided: s.month };
+  const letter = (topic: WriteAction["topic"]) => {
+    const withLetter = send(s, { ...greeting, topic });
+    expect(withLetter.correspondence.letters.at(-1)?.body).toContain("苏道友");
+    const later = { ...withLetter, month: s.month + 1 };
+    deliverMessages(later);
+    if (topic === "greeting") expect(reunionLetterEcho(later)).toContain("核一核水线");
+    return later.correspondence.letters.find(l => l.id.startsWith("answer:su:" + topic))?.body;
+  };
+  expect(letter("inquiry")).toContain("渡房");
+  expect(letter("greeting")).toContain("托渡房");
+  expect(letter("invite")).toContain("道友");
+  expect(letter("later")).toContain("船期");
+});
+
 it("失联只给驿使回执，不擅自确认人物境界、生死或亲口答复", () => {
   const s = send(base);
   s.month += 1;

@@ -12,10 +12,10 @@ export function foundationStoryObjects(s: State): FoundationStoryObject[] {
   if (p.site !== 'away') return result;
   const independent = s.journey.branch === 'none';
   if (q.location === 'home' && s.adventure.road.surveyed) result.push({
-    id: 'sect-handover', label: independent ? '听松邀约' : '师门交接', x: 58, y: 58,
+    id: 'sect-handover', label: independent ? '青岳宗邀约' : '师门交接', x: 58, y: 58,
     actions: ['identityAccept', 'identityDecline'],
     body: p.story.identity === 'accept' ? '你已答应方便时协助护药，未承担固定任职。'
-      : p.story.identity === 'decline' ? '你已婉拒固定职责，仍可与听松往来。'
+      : p.story.identity === 'decline' ? '你已婉拒固定职责，仍可与青岳宗往来。'
       : independent ? '温蘅递来药队的行程单。「道友，往后若是同路，可愿替我们护送一程？」'
       : '温蘅在护药册上空出一行。「下回你若得空，可愿领几个新弟子走一趟？」',
   });

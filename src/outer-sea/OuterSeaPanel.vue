@@ -2,7 +2,6 @@
 import { readWarning } from "../combat";
 import { methodSense } from "../techniques";
 import {tideStudy} from "../conclave/tide-study";
-import {lifeAt,lives} from "../timeline/cultivators";
 import {inkYears} from "../timeline/ink-years";
 import FalseLetter from "./FalseLetter.vue";
 import { bloodRecord } from "./false-letter";
@@ -20,7 +19,7 @@ import { useSceneScore } from "../presentation/scene-score";
 import { ferryLandscape, quayPosts } from "../world-revisits/landscapes";
 import { cloudLedgeImage, surveyMark, offshoreSail, surveyMemory, offshoreView, cloudStepsMemory } from '../golden-core/cloud-ledge';
 import { goldenQuote } from "../golden-core/rules";
-import { ferryPeople, ferryReturn, outerSeaDialogue } from "./dialogue";
+import { ferryPeople, ferryRegister, ferryReturn, outerSeaDialogue } from "./dialogue";
 import { combatUnit } from "../combat";
 import { injuryCost, mortalCombatRisk } from "../mortality";
 import { formatStones } from "../economy";
@@ -239,7 +238,8 @@ function send(action: SeaAction) {
 }
 
 // The selected object is presentation state; opening it never dispatches a command.
-const selected = ref(o.value.location === "ferry" && props.entryPerson ? "friends" : "");
+const presentAtFerry = computed(() => ferryPeople(props.game.month));
+const selected = ref(o.value.location === "ferry" && props.entryPerson && presentAtFerry.value.includes(props.entryPerson) ? "friends" : "");
 useSceneScore(() => {
   if (storyOpen.value || reunionOpen.value || o.value.duel || selected.value==="blood") return;
   // The saved preparation releases the berth before the last boat crosses.
@@ -254,6 +254,9 @@ useSceneScore(() => {
   };
 });
 const speaking = ref<"gu" | "ye">(props.entryPerson ?? "gu");
+watch(presentAtFerry, people => {
+  if (selected.value === "friends" && !people.includes(speaking.value)) selected.value = "";
+});
 watch([selected, speaking], () => {
   sounding.value = false;
   receipt.value = "";
@@ -296,7 +299,7 @@ const hotspots = computed(() => {
     options.value.map((row) => seaObject(row.action.kind)),
   );
   if (o.value.location === "ferry") {
-    for (const person of ferryPeople(props.game.month)) ids.add(person === "gu" ? "friends" : "ye");
+    for (const person of presentAtFerry.value) ids.add(person === "gu" ? "friends" : "ye");
   }
   if (props.game.realm === 2 && o.value.location === "ferry" && (o.value.seal || o.value.manual)) ids.add("treasure");
   if (props.game.realm === 2 && o.value.met && o.value.location !== "ruins") ids.add("chamber");
@@ -315,13 +318,13 @@ const hotspots = computed(() => {
       x: o.value.location === "ferry" && o.value.cleared === 2 ? 75 : 68,
       y: 48,
     },
-    ...(["gu", "ye"] as const).map(person => ({
+    ...presentAtFerry.value.map(person => ({
       id: person === "gu" ? "friends" : "ye", kind: "person" as const, actorControl: true,
       label: o.value.met ? (person === "gu" ? "顾沧遥" : "叶问苓") : (person === "gu" ? "修堤者 · 退潮遗迹" : "观潮阵修"),
       speaker: o.value.met ? (person === "gu" ? "顾沧遥" : "叶问苓") : (person === "gu" ? "修堤者" : "观潮阵修"),
       speechAnchor: { x: posts.value[person], y: 53 },
       speechTurns: props.game.realm === 3 ? ferryReturn(props.game, person).speech
-        : [...(lampReply(props.game, person) ?? []), ...(ferrySurveyReply(props.game, person) ?? outerSeaDialogue(o.value, person, props.game.goldenStory))],
+        : ferrySurveyReply(props.game, person) ?? lampReply(props.game, person) ?? outerSeaDialogue(o.value, person, props.game.goldenStory, props.game.month),
       x: posts.value[person], y: 70,
     })),
     {
@@ -770,10 +773,7 @@ watch(sceneHotspots, (objects) => {
       <details v-if="o.last"><summary>最近经过</summary><p>{{ o.last }}</p></details>
       <details v-if="o.met">
         <summary>同行者与分取之约</summary>
-        <p>
-          顾沧遥 · 澄渊宗{{ lifeAt(lives.gu,game.month).stage }}修士，修复古渡潮堤。叶问苓 ·
-          衡璇院{{ lifeAt(lives.ye,game.month).stage }}阵修，校勘宗门观潮阵图。
-        </p>
+        <p>{{ ferryRegister(game.month) }}</p>
         <p>
           {{
             o.pact === "share"

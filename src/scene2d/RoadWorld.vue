@@ -5,6 +5,7 @@ import {pavilionRoad} from './pavilion-road';
 import {computed,ref,watch} from 'vue';
 import type {State} from '../core';
 import CharacterSprite from '../presentation/CharacterSprite.vue';
+import { guideActor, roadGuide } from "../expedition/road-guide";
 import PassWind from "./PassWind.vue";
 import PavilionDeskInk from "./PavilionDeskInk.vue";
 import { swordOverArray } from "../expedition/array-current";
@@ -106,9 +107,11 @@ defineExpose({skip,approach,showWindTrace,cancel:walk.cancel});
       <img class="load" src="/art/items/herbs.webp" alt="" />
     </div>
     <PassAftermath v-if="field.route !== 'none' && field.route !== 'legacy'" :route="field.route" :stage="game.adventure.road.stage" />
-    <CharacterSprite v-if="field.wind && game.adventure.road.ally" class="pass-companion" character="yuqing" label="在药车旁等候的郁青" />
+    <img v-if="field.wind && game.adventure.road.ally && guideActor(game)" class="pass-companion" :src="guideActor(game)" :alt="roadGuide(game)" />
+    <CharacterSprite v-else-if="field.wind && game.adventure.road.ally" class="pass-companion" character="yuqing" label="在药车旁等候的郁青" />
     <WalkingActor :key="sheet" :character="heroArt(game)" :pose="cue?.pose || retreatPose || 'idle'" :label="game.name" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :sheet="sheet" @ready="walkReady=$event" />
-    <CharacterSprite v-if="field.person && !['pass','market'].includes(game.adventure.road.stage)" class="road-npc" :style="{left:roadSpeakerFoot(game.adventure.road.stage).x+'%',bottom:(100-roadSpeakerFoot(game.adventure.road.stage).y)+'%'}" :character="field.person" :label="field.person==='yuqing'?'郁青':'青嶂'" />
+    <img v-if="field.person === 'yuqing' && game.adventure.road.stage === 'camp' && guideActor(game)" class="road-npc" :style="{left:roadSpeakerFoot('camp').x+'%',bottom:(100-roadSpeakerFoot('camp').y)+'%'}" :src="guideActor(game)" :alt="roadGuide(game)" />
+    <CharacterSprite v-else-if="field.person && !['pass','market'].includes(game.adventure.road.stage)" class="road-npc" :style="{left:roadSpeakerFoot(game.adventure.road.stage).x+'%',bottom:(100-roadSpeakerFoot(game.adventure.road.stage).y)+'%'}" :character="field.person" :label="field.person==='yuqing'?'郁青':'青嶂'" />
     <div v-if="cue?.label" class="road-cue" role="status"><span>{{cue.label}}</span><button @click.stop="skip">跳过演出</button></div>
   </div>
 </template>

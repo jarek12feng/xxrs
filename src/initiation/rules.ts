@@ -44,6 +44,24 @@ export function admissionWitness(s:State): Initiation['witness'] {
   if(s.adventure.step === 'done' && s.adventure.rescueChoice !== 'legacy' && s.qiJourney.narrative.initiation.practice === 'passed')return 'rescue';
   return 'none';
 }
+const witnessRecord = {
+  rescue: '药工获救与药坪试阵的记录',
+  escort: '药车平安抵达的回执',
+  valley: '药谷护药的记录',
+  ruins: '勘路破阵的记录',
+  none: '',
+};
+export function admissionReferral(s: State) {
+  const witness = admissionWitness(s);
+  if (teachingPost(s, 'dan').successor)
+    return witness === 'none' ? '请稍候，我去请执事查一查护路簿。'
+      : `这里有一份${witnessRecord[witness]}。请往里坐，我去请执事。`;
+  if (witness === 'rescue') return hasCultivationKit(s)
+    ? '你来试阵那天，篓子到了我手里，你那头还留着一圈归绳。我替你作证。'
+    : '篓子送稳了，手里还留着一圈归绳。去吧，把救人的事讲给执事听，我替你作证。';
+  if (witness !== 'none') return `${witnessRecord[witness]}就在这儿。走，带上它，咱们去见执事。`;
+  return '护路簿上还没记下你的名字。随药队走一趟，带回执来，我再替你引荐。';
+}
 export function initiationError(s:State, a:InitiationAction):string {
   const blocked = localError(s); if(blocked) return blocked;
   const n=s.qiJourney.narrative.initiation;
@@ -52,7 +70,7 @@ export function initiationError(s:State, a:InitiationAction):string {
   if(a === 'entry:steady' || a === 'entry:force') return s.adventure.step === 'ferry' && n.arrival === 'unloaded' ? '' : '先将家乡的药包搬上渡口';
   if(s.adventure.step !== 'done') return '先把受困药工带回山下，再谈求学';
   if(s.journey.branch !== 'none') return '你已有师承';
-  if(a === 'entry:seek') return ['none','deferred'].includes(n.admission) ? '' : '已在听松求学，先完成历练';
+  if(a === 'entry:seek') return ['none','deferred'].includes(n.admission) ? '' : '已在青岳宗求学，先完成历练';
   if(a === 'entry:defer') return n.admission === 'deferred' ? '你已决定暂作散修' : '';
   if(a === 'entry:careful' || a === 'entry:rush') return !['seeking','deferred'].includes(n.admission) ? '先说明求学或散修立约之意，再试药坪上的护路绳阵' : n.practice === 'passed' ? '你已稳住绳阵，无须重试' : '';
   if(a === 'entry:contract') {
@@ -63,15 +81,17 @@ export function initiationError(s:State, a:InitiationAction):string {
   }
   if(a === 'entry:review') {
     if(n.admission !== 'seeking') return '先向执事说明求学之意';
-    return admissionWitness(s) === 'none' ? '药篓还没送过绳阵，执事在石桩旁等你' : '';
+    if (admissionWitness(s) !== 'none') return '';
+    return hasCultivationKit(s) ? '护路簿上还缺一笔。完成一次药车护送、药谷护药或古阵勘路，再来请执事引荐。'
+      : '药篓还没送过绳阵，执事在石桩旁等你';
   }
   return n.admission === 'recommended' ? '' : '先带着亲历成果，请执事引荐';
 }
 export function joinError(s:State):string {
   const blocked=localError(s); if(blocked)return blocked;
   if(s.journey.branch !== 'none')return '你已有师承';
-  if(s.adventure.step !== 'done')return '先救回药工，在听松求学';
-  return s.qiJourney.narrative.initiation.admission === 'pledged' ? kitError(s) : '须经求学、历练引荐，并了解门规后，才能拜入听松宗';
+  if(s.adventure.step !== 'done')return '先救回药工，在青岳宗求学';
+  return s.qiJourney.narrative.initiation.admission === 'pledged' ? kitError(s) : '须经求学、历练引荐，并了解门规后，才能拜入青岳宗';
 }
 export function runInitiation(input:State,a:InitiationAction,id:string):State {
   if(!id || input.seen.includes(id) || initiationError(input,a))return input;
@@ -87,20 +107,20 @@ export function runInitiation(input:State,a:InitiationAction,id:string):State {
     case 'entry:steady': n.arrival='sensed'; n.last=s.social.gender === 'male' ? ferryCraft[s.path].sensed : '数到第三息，指尖一凉。隔着厚布，你摸准了灵草的位置。';break;
     case 'entry:seek':
       n.admission='seeking';
-      n.last=teachingPost(s, 'dan').successor
-        ? '掌药人翻出药坪旧簿：“找到了，这里记着一回绳阵。请往里坐，我去请执事。”'
-        : n.practice === 'passed' ? '温蘅把你让进药棚：“那天你把归绳留在手里，我还记得。今天若想入门，就把救人的经过说给执事听，我替你作证。”' : '温蘅认出你带来的引荐纸：“先说说那日你是怎么救人的。”季衡把那只旧药篓挂回横木，挪开石桩旁的一张矮凳，给你腾出地方。';
+      n.last=hasCultivationKit(s)
+        ? `${teachingPost(s, 'dan').speaker}翻开护路簿：“${admissionReferral(s)}”`
+        : '温蘅认出你带来的引荐纸：“先说说那日你是怎么救人的。”季衡把那只旧药篓挂回横木，挪开石桩旁的一张矮凳，给你腾出地方。';
       break;
     case 'entry:rush':n.practice='retry';n.last='右绳刚绕上石桩，脚边的绳圈便收了个干净。空篓依旧往左一歪，左绳在横木上勒出一道白印。季衡托住篓底，把绳头递回你手里。没有损失物资。';break;
     case 'entry:careful':n.practice='passed';n.last='左绳绕上石桩，篓底正了过来。你示意季衡慢慢收力，空篓平稳滑过横木，右手还捏着一圈松绳。温蘅接住药篓，朝你手里望了一眼：“篓子过来了，手里还留着绳。哪天对岸有人滑下去，这根绳就能拉他一把。”';break;
-    case 'entry:contract':grantKit(s,'independent');n.last='药工与药队把营救、辨药和试阵的酬劳合为下品灵石二十四枚，另交一只修补过的粗制储物袋。温蘅准你从可外传的基础抄本中选一册，药队日后有差事另行商议；此契不立宗籍，也不强迫你接下所有委托。袋中不能装活物，眼下只够收纳随身物资。你接过契纸，正式开始自筹修行。';break;
+    case 'entry:contract':grantKit(s,'independent');n.last='药工数出二十四枚下品灵石，连同补过的粗制储物袋一起交给你：“救人、辨药、试阵的酬劳，都在这儿了。往后哪趟差事愿意接，你自己挑。”温蘅把几册抄本推到你面前：“这几册都能外传。挑一册吧。袋子收得进随身物件，可别往里塞活物。”';break;
     case 'entry:review': {
       n.admission='recommended';
       n.witness=admissionWitness(s);
-      const record = {rescue:'药工获救与药坪试阵的记录',escort:'药车平安抵达的回执',valley:'药谷护药的记录',ruins:'勘路破阵的记录',none:''}[n.witness];
+      const record = witnessRecord[n.witness];
       n.last=teachingPost(s, 'dan').successor || teachingPost(s, 'jian').successor
         ? `执事核过${record}，起身一揖：“旧簿有据，我愿替您引荐。请再看一看两堂的门规。”`
-        : `${{rescue:'温蘅核过药工生还与药坪试阵的经过，季衡也见你留下了退路',escort:'季衡核过药车平安抵达的回执',valley:'温蘅听过许照岚带回的护药经过',ruins:'执事核对你勘路破阵的亲历',none:''}[n.witness]}：“遇险肯先看退路，动手也有分寸。我愿替你引荐。只是入门以后该守什么规矩、担什么差事，你须先听明白。”`;
+        : `执事核过${record}，在你名下落了一印：“这趟差事办得稳。我愿替你引荐。入门以后该守什么规矩、担什么差事，你须先听明白。”`;
       break;
     }
     case 'entry:terms': n.admission='pledged';n.last='执事翻开门册，指给你看护路的旧约：“山下人靠这条路吃饭。入门以后得护送药队，更不能伸手拿人家的药钱。办成差事，自会记下你的功劳。”丹堂习药理，剑院重护送，两处的功法可以兼学。笔就搁在册边，等你拿主意。';break;

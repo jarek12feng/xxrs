@@ -56,6 +56,8 @@ const motherReply = "你给他写，家里的门没换。等换了班，叫他�
 export function familyDelivery(s: State): string {
   if (s.month >= firstRosterEnds)
     return "陆家门上的旧号只剩半边。收信人捧来一匣旧笺，逐字对过落款，把亲笔信放进写着「转交母亲」的那一格。";
+  if (s.story.luchi === "distant")
+    return "陆迟来开的门。隔着门槛，他看了你一会儿，才接过亲笔信。屋里有人问是谁。他回过头：“娘，是听松渡口那位。带了爹的信来。”他把门开大了些，给你让出路。";
   if (s.month >= 30 * 12)
     return (s.journey.encounters.sea?.aid === "luchi" ? "陆迟捧着信凑到灯下。「娘，是爹亲手交给我的。」" : "") + "陆迟母亲眯眼认了半晌，才把油灯移近些。她扶着灯盏，白发落在信纸上。「阿迟，念慢些。你爹写的这行，再念一遍。」";
 
@@ -94,6 +96,7 @@ export function explorationClosure(s: State, place: Place) {
   return {
     title: "家书已到，家门仍在", speaker: s.month >= firstRosterEnds ? "陆家旧信匣" : "陆迟母亲留下的话",
     body: s.month >= firstRosterEnds ? "陆家的旧门牌换过了。信匣里收着守灯人的亲笔，末页写着那年他还不能离塔。旁边的收转簿已经换过几种笔迹。" :
+      s.story.luchi === "distant" ? "自青石之约分别后，你又在陆家门前见到了陆迟。他接过你带来的信，读到落款，忙进屋替母亲点了灯。" :
       j.encounters.sea?.aid === "luchi" ? "陆迟在灯塔亲手接过父亲的信，又亲手递给母亲。信纸上说海里还有船，父亲得留下守灯。"
       : j.encounters.sea?.aid === "mentor" ? "执事守住灯塔的阵眼，让你把守灯人的亲笔信带回陆家。母亲认得封上的字，叫陆迟取了回信纸。"
       : "守灯人的亲笔信已经送到了陆家。母亲读到他仍须留守，陆迟已替她铺开回信纸。",
@@ -101,7 +104,7 @@ export function explorationClosure(s: State, place: Place) {
     kept: "送信谢礼 20 灵石已领。",
     next: post?.luReply === "answered" ? "古渡驿簿已记下你托出去的回话。陆家的寄处和署名可在代收席重看。"
       : post?.luReply === "closed" ? "古渡驿簿留着你到访的那一笔。陆家的寄处和署名可在代收席重看。"
-      : !luPresent(s) ? "古渡掌簿人替陆家存着回函，可去翻阅旧簿。"
+      : !luPresent(s) || s.story.luchi === "distant" ? "古渡掌簿人替陆家存着回函，可去翻阅旧簿。"
       : postDeadline === undefined ? "陆家的寄信旧事，可在人物档案中重看。"
       : s.month <= postDeadline ? `最晚第 ${postDeadline} 月，可去外海古渡找陆迟一起拆回函。`
       : "代收的约期已过，仍可去外海古渡请掌簿人查陆家的信。",

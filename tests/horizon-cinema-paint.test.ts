@@ -78,6 +78,27 @@ it.each([
   },
 );
 
+it.each([true, false])("穿云后先留出整片海天，末段才入帆，石阶=%s", async steps => {
+  const { canvas, draws } = studio();
+  const paint = await prepareHorizon(canvas, "cloudWall", "male", steps);
+  const take = (at: number) => {
+    paint(at);
+    return draws.splice(0);
+  };
+  const sea = "/art/horizon-cinema/archipelago.webp";
+  const ship = "/art/horizon-cinema/ship.webp";
+  expect(take(8.4).some(([src]) => src === sea)).toBe(false);
+  const reveal = take(9.3), wide = take(11.5);
+  expect(reveal.find(([src]) => src === sea)![3]).toBeGreaterThan(
+    Number(wide.find(([src]) => src === sea)![3]) * 1.5,
+  );
+  for (const [src] of [...reveal, ...wide])
+    expect(src).not.toMatch(/ship|heroes|steps|golden-flight/);
+  const sail = take(13.6);
+  expect(sail.some(([src]) => src === ship)).toBe(true);
+  expect(take(9.3)).toEqual(reveal);
+});
+
 it.each(["male", "female"] as const)(
   "劫后分镜在雷光、裂丹、元婴与山河之间切换 %s",
   async (gender) => {

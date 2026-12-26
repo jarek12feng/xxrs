@@ -4,7 +4,7 @@ import type { State } from "../world";
 import { encounters } from "./content";
 
 export type EscortCargo = "tied" | "guarded" | "pursued" | "scattered" | "stopped";
-export const cargoTell = "刀尖冲着郁青，靴底却贴着车辙一拧。那人的肩已经越过车轮，篓绳就在他手边。";
+export const cargoTell = "刀尖冲着护账的人，靴底却贴着车辙一拧。那人的肩已经越过车轮，篓绳就在他手边。";
 export const cargoDelivery = {
   guarded: "车把式摸到你挡刀时按下的那截篓绳，解开结，把满篓药递给等在山门的药童。",
   pursued: "车把式解开篓绳，把满篓药递给药童。“我手还没够着绳，你的剑就把刀挑开了。”",
@@ -40,7 +40,7 @@ export const cargoBeat = {
   guarded: "你贴住车尾架刀。车把式趁这一息把药篓拖回车板。",
   pursued: "你踏进车辙，两道剑光一先一后。实剑挑开刀背，那人退离车尾，刀没沾身。",
   stopped: "劫药客还没够到篓绳便已倒下。",
-  scattered: "郁青侧身避开刀尖，那人顺着车辙抢到车尾。他一把扯脱篓绳，半篓药洒进泥里。",
+  scattered: "护账的人侧身避开刀尖，劫药客顺着车辙抢到车尾。他一把扯脱篓绳，半篓药洒进泥里。",
 };
 export function cargoResponse(s: State, move: Move, art: CombatArt | undefined, damage: number): Exclude<EscortCargo, "tied"> | undefined {
   const q = s.expedition;
@@ -56,7 +56,7 @@ const openings = {
     label: "追身截击", damage: 16, incoming: 2, note: "你抢进车轴一侧，截住他的去路。",
   },
   discern: {
-    tell: "他又向郁青探手，目光却落在账页的朱印上。护住书脊可借力反推，也能抢攻。",
+    tell: "他又向车上探手，目光却落在账页的朱印上。护住书脊可借力反推，也能抢攻。",
     label: "护页反推", damage: 3, incoming: -2, note: "你合掌压住账页，借他探手之力将他推回车外。",
   },
 };

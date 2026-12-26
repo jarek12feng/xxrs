@@ -25,7 +25,7 @@ export function recognitionView(s: State) {
   if (s.realm || stage >= 1)
     next = hasExperience(s)
       ? "已有亲历，可以受托领队。熟悉的山口，这次由你拿主意。"
-      : "你已能持续护住灵息，去完成一次护送或成长路线实战，再来受托领队。";
+      : "你已能持续护住灵息。走一趟护送，或在药谷、宗门、古阵中任选一处通过试炼，就能回来领队。";
   if (s.realm === 1) next = "青嶂旧阵灵压有变。可受任后回山探阵。";
   if (currentOffice(s))
     next = s.realm
@@ -154,11 +154,11 @@ export function advancementChanges(before: State, after: State) {
       : after.realm >= 3
       ? returning ? "元婴已成。安顿后从古渡乘舟回听松，三峰剑阵等你一念同镇。" : "元婴已成，旧日道途与约定仍在；出关安顿后，可亲自试用新成的神通。"
       : after.realm === 2
-      ? (before.realm < 2 ? "金丹已成，可以丹元护体越过云壁，独自前往外海。" + (returning ? "听松金钟响了，先去山门看看。" : "") : (after.conclave.stage === 1 ? goldenMiddleUse : after.conclave.stage === 3 ? "圆满试炼已过。可先核对续篇、试雷和闭关安排，再筹备正式叩关。" : "护神宝物与凝婴法门已融入丹元。去离照洞天，寻圆满试炼的线索。"))
+      ? (before.realm < 2 ? "金丹已成，可以丹元护体越过云壁，独自前往外海。" + (returning ? "青岳宗金钟响了，先去山门看看。" : "") : (after.conclave.stage === 1 ? goldenMiddleUse : after.conclave.stage === 3 ? "圆满试炼已过。可先核对续篇、试雷和闭关安排，再筹备正式叩关。" : "护神宝物与凝婴法门已融入丹元。去离照洞天，寻圆满试炼的线索。"))
       : after.realm === 1 && before.realm === 0
       ? "从前须避开的旧阵，如今可亲自重返。完成青嶂归路后，师门可受录内门，散修可主持筑基委托。"
       : !after.realm && cultivationStageIndex(after) === 1
-        ? "已能独自持续护住灵息。三路历练已可前往；亲历之后，可在师门与委托中受托领队。"
+        ? "已能独自持续护住灵息。走通一条历练路线后，可在「" + (after.journey.branch === "none" ? "药队委托" : "师门与委托") + "」中受邀领队。"
         : !after.realm && cultivationStageIndex(after) === 2
           ? "护体灵息已稳。山口护送可凭本领护队，省下护脉草药。遇上内府逆流，也可行气穿过，无须耗用丹草。"
           : !after.realm

@@ -18,7 +18,7 @@ import {
   runRecognition,
 } from "../src/recognition/rules";
 import { playerSalutation, recognitionGreeting } from "../src/recognition/greeting";
-import { recognitionView } from "../src/recognition/view";
+import { advancementChanges, recognitionView } from "../src/recognition/view";
 import { validRecognition } from "../src/recognition/state";
 import { growthQuote } from "../src/foundation-journey/growth";
 const send = (
@@ -69,6 +69,19 @@ it("requires cultivation and real experience, while appointment is optional and 
   });
   expect(eligibleOffice(noDeed)).toBe(0);
 });
+it.each(["none", "dan", "jian"] as const)(
+  "%s 暂缓领队、领牌后各有应答，旧差事不盖过新选择",
+  branch => {
+    const s = mid();
+    s.journey.branch = branch;
+    if (branch !== "none") s.journey.duties = 1;
+    const deferred = send(s, { kind: "defer" });
+    expect(recognitionView(deferred).speech).toMatch(/另找人|行牌先放|不催你/);
+    const active = recognitionView(send(deferred, { kind: "appoint" }));
+    expect(active.salutation).toMatch(/药单|领了行牌|车马/);
+    expect(active.speech).toMatch(/药单|行牌已经|车都套好/);
+  },
+);
 it.each(["none", "dan", "jian"] as const)(
   "%s has paid work with finite first rewards and repeatable earned work",
   (branch) => {
@@ -185,6 +198,10 @@ it("saves preserve earned history; v23 migration creates no fictitious appointme
 
 it("minor breakthroughs report the actual newly usable ability", () => {
   const before = mid();
+  const early = structuredClone(before);
+  early.qi = 119;
+  early.qiJourney.cultivation.middle = false;
+  expect(advancementChanges(early, before).join("")).toContain("药队委托");
   before.qi = 239;
   const after = structuredClone(before);
   after.qi = 240;
@@ -238,7 +255,9 @@ it("筑基剑院从受职到回访都认得剑阵，旧日山口只回访一次"
   const base = mistCheckpoint();
   base.journey.branch = "jian";
   base.herbs = 30;
+  expect(playerSalutation(base, null)).toContain("旧路已经走通");
   const s = send(send(base, {kind: "inner"}), {kind: "appoint"});
+  expect(playerSalutation(s, null)).toContain("主阵");
   expect(s.recognition.last).toContain("剑光");
   const tested = send(s, {kind: "undertake", tier: 1, method: "supplies"});
   expect(tested.recognition.last).toContain("旧阵试剑");

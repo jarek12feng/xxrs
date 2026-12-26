@@ -14,6 +14,7 @@ import { formatStones, settleResources, stoneValue } from "../economy";
 import { advanceMonths } from "../timeline";
 import { dueDeadlines } from "../timeline";
 import { seaSchedule } from "./calendar";
+import { ferryPeople } from "./dialogue";
 import { ruinsPreparationError, type SeaDuel } from "./state";
 import {canCrossStep} from "../combat/game";
 import { recordRhythm, executeBattleAction } from "../combat";
@@ -377,16 +378,17 @@ export function runSea(
   if(a.kind === 'guildReturn') {o.location='ferry';record('你沿商盟航路回到外海古渡，已知目录与竞得宝物随身保留。');}
   if (a.kind === "sail") {
     o.location = "ferry";
-    record(
-      o.met
-        ? "你循熟悉的航道重回古渡。顾沧遥仍在查验潮堤，叶问苓把旧记录摊在檐下。"
-        : "你在古渡的石桩边系好船。堤上有人按住一块嗡鸣的阵石，另一人按着旧图，拿笔尖去比石上的水痕。",
-    );
+    const people = ferryPeople(s.month);
+    record(!o.met
+      ? "你在古渡的石桩边系好船。堤上有人按住一块嗡鸣的阵石，另一人按着旧图，拿笔尖去比石上的水痕。"
+      : "你循熟悉的航道重回古渡。" +
+        (people.includes("gu") ? "顾沧遥仍在查验潮堤。" : "一排新桩沿着旧堤伸进水里。") +
+        (people.includes("ye") ? "叶问苓把旧记录摊在檐下。" : "檐下的潮图又添了几道新痕。"));
   }
   if (a.kind === "meet") {
     o.met = true;
     record(
-      "“澄渊宗，顾沧遥。”修堤人掌下透出丹火，“我守了三夜，堤底的灵脉竟逆流了三次。道友，帮我找找源头。”衡璇院的叶问苓把旧图转向你：“内府留有观潮记录。我想先对对堤上的刻度，看看这图还准不准。”",
+      "“澄渊宗，顾沧遥。”修堤人拱手见礼。“我守了三夜，堤底的灵脉竟逆流了三次。劳驾，帮我找找源头。”衡璇院的叶问苓把旧图转向你：“内府留有观潮记录。我想先对对堤上的刻度，看看这图还准不准。”",
     );
   }
   if (a.kind === "pact") {

@@ -1,4 +1,5 @@
 import { adultAgeMonths } from "../hero-age";
+import { companionPresent, suNewsPastLimit } from "../friend-journey/presence";
 import { grantTechnique } from "../techniques";
 import { plans } from "./content";
 import type { State } from "../world";
@@ -22,6 +23,8 @@ export function companionshipError(s: State) {
   if (s.status !== "alive") return "这段修行已经结束";
   if (s.pending || s.social.scene || s.social.arena.duel || s.expedition.duel)
     return "先处理眼前之事或结束交锋";
+  if (suNewsPastLimit(s)) return "驿中已无苏婉宁的近信，只能翻看当年的路簿。";
+  if (s.social.gender === "male" && !companionPresent(s)) return "苏婉宁不在，等她回来再商议行程。";
   if (s.social.gender === "male" && Number(s.version) >= 22) return "请到听松行前居，与苏婉宁商议行程";
   if (s.realm < 1) return "筑基后才能承受这段险路的灵流";
   if (s.age < adultAgeMonths) return "成年后再与同行者相约";
@@ -188,9 +191,11 @@ const pastRevisitClosing = "你路过时，新接手的人正照着路簿做事�
 
 function companionRevisitText(s: State) {
   const plan = s.companionship.plan;
+  if (plan === "public") return "岔路上立着一块新木牌，只画了干道。轮值的药工放下路簿，领着背粮人往前走。";
+  if (plan === "detour") return "新路比旧路多绕了两道弯。路边有人正在扫落石，最后一担粮食从药舍外的缓坡上稳稳过去了。";
   if (plan === "relay") return "渡工在灯房交班，一人擦灯罩，一人翻灯谱。尹照川来巡过阵，值夜簿上只记着他巡查的时辰。";
   if (plan === "backup") return "夜班的船已经进了备用泊点。渡工收了灯，余下几条药船还系在岸边，等天明。";
-  return plan ? plans[plan].result + pastRevisitClosing : "";
+  return "";
 }
 
 export function hasCompanionRevisited(s: State) {

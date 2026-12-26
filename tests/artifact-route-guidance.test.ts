@@ -14,7 +14,7 @@ it("已通石道的取剑者区分尚未抵港与尚未破阵，并预告温养�
   expect(artifactProgress(s).text).toContain("有效神识24");
   s = dispatch(s, { id: "blade-guide-leave", type: "lizhao", action: { kind: "leave" } });
   expect(artifactQuote(s, claim).error).toContain("循海路前往离照港");
-  expect(lizhaoGoal(s)).toContain("已开的药池不必重打");
+  expect(lizhaoGoal(s)).toContain("取剑走侧路，无须再闯药池");
   s = dispatch(s, { id: "blade-guide-return", type: "lizhao", action: { kind: "visit" } });
   expect(s.lizhao.last).toContain("药池那一路不用重走");
   expect(validState(s)).toBe(true);

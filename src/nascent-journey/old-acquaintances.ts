@@ -242,7 +242,7 @@ export function peopleCopy(s: State, k: PeopleMove): [string, string] {
     ];
   const detail: Partial<Record<PeopleMove, string>> = {
     answerLuPost: !j.gate.opened && (s.story.choice === "gift" || s.story.choice === "self")
-      ? (s.story.choice === "gift" ? "赠丹那页" : "陆迟归家那页") + "夹着旧闸的船签。回信要装进刻有三道印的木匣。"
+      ? (s.story.choice === "gift" ? "赠丹那页" : s.story.luchi === "distant" ? "独自取丹那页" : "陆迟归家那页") + "夹着旧闸的船签。回信要装进刻有三道印的木匣。"
       : "",
     closeLuPost: !j.gate.opened && (s.story.choice === "gift" || s.story.choice === "self")
       ? "只在簿上留名，回信匣仍封着。" : "",
@@ -304,7 +304,7 @@ export function resolvePeople(s: State, k: PeopleMove, art?: CombatArt): string 
         : "你只在来访栏留名。掌簿人把旧样拓在纸上，轻轻推了过来。") + clue + trace;
       return (p.luReply === "answered"
         ? luAtPost(s)
-          ? "陆迟读过你写的归程，将两页叠在一起收好：「这回我亲自捎给她。」"
+          ? "陆迟读过你写的归程，将两页叠在一起收好：「这回我亲自带回家，和旧信搁一处。」"
           : "你记下这一趟有惊无险的归程，将纸页交回驿手，只请他转给能收到的人。"
         : luAtPost(s)
           ? "你把纸页原样夹回去。陆迟合上半边驿簿，在来访栏写下今日。「这一笔就够了。」"

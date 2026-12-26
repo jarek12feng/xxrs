@@ -5,7 +5,7 @@ import { renderToString } from "vue/server-renderer";
 import { createGame, dispatch } from "../src/core";
 import AdmissionChoices from "../src/initiation/AdmissionChoices.vue";
 import GameHelp from "../src/feedback/GameHelp.vue";
-import { runInitiation } from "../src/initiation/rules";
+import { admissionReferral, runInitiation } from "../src/initiation/rules";
 import { teacherAt } from "../src/initiation/teacher";
 import { jiTitle } from "../src/recognition/mentors";
 import { lives } from "../src/timeline/cultivators";
@@ -44,6 +44,8 @@ it("换值前后分清当值引路人和旧师承，试剑以起课时的教席�
 it("故去后凭旧簿引荐，剑院只记名；两堂预告与实领相同且不重发入道行装", async () => {
   const s = returning(lives.ji.end + 24);
   const seeking = runInitiation(s, "entry:seek", "seek");
+  expect(admissionReferral(seeking)).toContain("药车平安抵达的回执");
+  expect(seeking.qiJourney.last).not.toContain("绳阵");
   const review = runInitiation(seeking, "entry:review", "review");
   expect(review.qiJourney.last).toContain("药车平安抵达的回执");
   expect(review.qiJourney.last).not.toContain("季衡");
@@ -60,6 +62,17 @@ it("故去后凭旧簿引荐，剑院只记名；两堂预告与实领相同且�
   expect(herb.journey.known).toContain("herb");
   expect(herb.stones).toBe(s.stones);
   expect(herb.month).toBe(s.month);
+});
+
+it("旧档已有护送回执，回药坪直接请执事评议，不重演少年试阵", async () => {
+  const s = returning(120);
+  Object.assign(s.qiJourney.narrative.initiation, { arrival: "legacy", practice: "none", kit: "legacy" });
+  const game = runInitiation(s, "entry:seek", "seek");
+  expect(admissionReferral(game)).toContain("药车平安抵达的回执");
+  const html = await renderToString(h(AdmissionChoices, { game, busy: false }));
+  expect(html).toContain("请执事评议");
+  expect(html).not.toMatch(/左绳|右绳|一圈归绳/);
+  expect(runInitiation(game, "entry:review", "review").qiJourney.narrative.initiation.witness).toBe("escort");
 });
 
 it("修行要略写明根基与养伤的硬门槛，离开炼气后不再催去青嶂旧阵", async () => {

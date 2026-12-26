@@ -5,7 +5,8 @@ import { createApp, h, nextTick, shallowRef } from "vue";
 import { migrateSave } from "../src/core";
 import OuterSeaPanel from "../src/outer-sea/OuterSeaPanel.vue";
 import ConclavePanel from "../src/conclave/ConclavePanel.vue";
-import { ferryPeople, ferryReturn } from "../src/outer-sea/dialogue";
+import { ferryPeople, ferryRegister, ferryReturn } from "../src/outer-sea/dialogue";
+import { teachingGreeting, teachingHandover, teachingSpeaker } from "../src/golden-story/teaching";
 import { lives } from "../src/timeline/cultivators";
 
 const saved = migrateSave(
@@ -147,6 +148,51 @@ it("古渡旧识的口吻随凝婴、交席、分图之约而变，寿尽者不�
   expect(ferryReturn(game, "ye").speech.join("")).toContain("阵盘交给弟子");
   expect(ferryPeople(lives.ye.end)).toEqual(["gu"]);
   expect(ferryPeople(lives.gu.end)).toEqual([]);
+});
+
+it.each([["gu","顾沧遥","friends"],["ye","叶问苓","ye"]] as const)("%s 寿限前后，交谈、入口、旧档直达与同行记录一致", async (who, name, id) => {
+  const state = structuredClone(saved);
+  state.realm = 3;
+  state.nascentSoul.ability = "done";
+  state.month = lives[who].end - 1;
+  const game = shallowRef(state);
+  const host = document.createElement("div");
+  const mount = () => createApp({render:()=>h(OuterSeaPanel, { game:game.value, entryPerson:who, busy:false })});
+  const living = mount();
+  living.mount(host);
+  try {
+    expect(host.querySelector(`[data-hotspot="${id}"]`)).toBeTruthy();
+    expect(host.querySelector(".conversation-dock")?.textContent).toContain(name);
+    expect(ferryRegister(state.month)).not.toContain(name + "已寿尽");
+    game.value = { ...state, month:state.month + 1 };
+    await nextTick();
+    expect(host.querySelector(`[data-hotspot="${id}"]`)).toBeNull();
+    expect(host.querySelector(".npc-speech")).toBeNull();
+    for (const month of [state.month+1,state.month+2]) {
+      expect(ferryRegister(month)).toContain(name + "已寿尽");
+      expect(ferryReturn({...state,month},who)).toEqual({scene:"",speech:[]});
+    }
+  } finally { living.unmount(); }
+  const revisit = mount();
+  revisit.mount(host);
+  try {
+    expect(host.querySelector(".conversation-dock")).toBeNull();
+  } finally { revisit.unmount(); }
+});
+
+it.each(["seat","public"] as const)("%s 问法席交班前后，传讲人按卷宗续问", source => {
+  const game = structuredClone(saved);
+  game.conclave.introduced = true;
+  game.conclave.location = source === "seat" ? "court" : "away";
+  for (const month of [teachingHandover-1,teachingHandover,teachingHandover+1]) {
+    game.month = month;
+    const teacher = source === "seat" && month < teachingHandover;
+    expect(teachingSpeaker(game,source).name).toBe(teacher ? "沈观微" : "当值传讲人");
+    game.goldenStory.teachingSources = [];
+    expect(teachingGreeting(game,source).join("")).toContain(teacher ? "避风" : "沈前辈");
+    game.goldenStory.teachingSources = [source];
+    expect(teachingGreeting(game,source).join("")).toContain(teacher ? "你又来了" : "簿里还夹着");
+  }
 });
 
 it("古渡会谷来信现场列出正式大比窗口与最晚报名月", () => {

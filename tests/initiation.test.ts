@@ -21,7 +21,7 @@ export function seekingCheckpoint(supplies=false){
   return send(s,{type:'qiJourney',action:'entry:seek'});
 }
 const score=(s:State,tab:string)=>gameAudioScene(s,'','',storyChapter(s,tab)).music;
-describe('药乡入道与听松引荐',()=>{
+describe('药乡入道与青岳宗引荐',()=>{
   it('starts with no currency, bag or formal manuals; breathing and a personal motive award no stats',()=>{
     let s=createGame('问道','wood',42);
     expect(arrivalActive(s)).toBe(true);expect(s.stones).toBe(0);expect(s.journey.known).toEqual([]);expect(hasCultivationKit(s)).toBe(false);

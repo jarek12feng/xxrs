@@ -21,6 +21,8 @@ import { pavilionKeeperLine } from "./road-ledger";
 import PavilionLedger from "./scene2d/PavilionLedger.vue";
 import RoadHomeMap from "./scene2d/RoadHomeMap.vue";
 import RoadHomeField from "./scene2d/RoadHomeField.vue";
+import { roadGuide, guideActor } from "./expedition/road-guide";
+import { teacherAt } from "./initiation/teacher";
 import { packetWays } from "./field-signs/wet-medicine";
 import { swordOverArray } from "./expedition/array-current";
 import WetMedicine from "./field-signs/WetMedicine.vue";
@@ -105,7 +107,7 @@ watch(() => props.game.adventure.road, (now, before) => {
     marketReply.value = "";
   } else if (now.met !== before.met || now.commission !== before.commission ||
              now.map !== before.map || now.ally !== before.ally) {
-    marketReply.value = dialogueLead(now.result, "郁青");
+    marketReply.value = dialogueLead(now.result, roadGuide(props.game));
   }
 });
 watch(active, () => { personResult.value = ""; });
@@ -215,13 +217,18 @@ const takingLeave = computed(() => road.value.stage === "beyond" && ["person", "
 const talkingAtPass = computed(() => atPass.value && active.value === "person");
 const inspectingMarketMap = computed(() => road.value.stage === "market" && active.value === "objects");
 const inPavilion = computed(() => road.value.stage === "lookout");
+const keeper = computed(() => teacherAt(props.game, "dan"));
+const guide = computed(() => roadGuide(props.game));
 const homePoints = computed(() => {
   const { thanked, result } = road.value;
-  const reply = thanked && dialogueLead(result, "药工");
-  const workerLine = thanked ? "山下坊市里，你找郁青。把图展开给他看，他认得我的印。" : "这篓底裂了三次，每次都是她替我补的。来，帮我按一下，我自个儿把最后一扣系上。";
+  const reply = thanked && !keeper.value.successor && dialogueLead(result, "药工");
+  const workerLine = keeper.value.successor
+    ? thanked ? "您把图带去山下坊市，图摊的人认得药队的旧印。" : "您就是当年救过药工的那位？旧簿里还夹着那张图呢。劳您按一下篓底，我这就腾手去取。"
+    : thanked ? `山下坊市里，你找${guide.value}。把图展开给他看，他认得我的印。` : "这篓底裂了三次，每次都是她替我补的。来，帮我按一下，我自个儿把最后一扣系上。";
   return [
-    { id:"healer", actorControl:true, kind:"person" as const, label:"温蘅", x:roadHomePositions.healer.x, y:60,
-      speech:thanked ? "把图沿着旧折痕叠好，路上别叫雨打湿了。" : "瞧，他把竹篾都劈好了，就差篓底这一扣。" },
+    { id:"healer", actorControl:true, kind:"person" as const, label:keeper.value.speaker, x:roadHomePositions.healer.x, y:60,
+      speech:keeper.value.successor ? thanked ? "您带上这张油纸。老图经不起雨了。" : "药队的旧簿在补篓的药工手边。您瞧，那页露出来的就是。"
+        : thanked ? "把图沿着旧折痕叠好，路上别叫雨打湿了。" : "瞧，他把竹篾都劈好了，就差篓底这一扣。" },
     { id:"person", actorControl:true, kind:"person" as const, label:"药工", x:roadSpeakerFoot("home").x, y:62, speechTurns:reply ? reply.split("\n") : [workerLine] },
     { id:"basket", actorControl:true, label:"药工手里的药篓", x:roadHomePositions.worker.x, y:64 },
     { id:"objects", actorControl:true, label:"缺角航图", ...roadHomePositions.chart },
@@ -376,7 +383,7 @@ const sceneGoal = computed(() => {
     : "青嶂去守退路，等你叫他开阵。阵核由你来对付。";
   if (resumeEscort.value && !active.value) return "药车还在等你。上回只用了筹备的一月，补给灵石还在囊中。";
   if (scout.value && road.value.stage === "camp" && !active.value)
-    return road.value.ally ? "山下的扁担吱呀作响。郁青仰头望了望崖顶，把手里的绳子递给脚夫。"
+    return road.value.ally ? `山下的扁担吱呀作响。${guide.value}仰头望了望崖顶，把手里的绳子递给脚夫。`
       : "药队停在山腰的窄道上。队尾的脚夫单手托着药担，另一只手攀住了石壁。";
   if (road.value.stage === "camp" && road.value.map)
     return active.value ? "" : "布药囊搁在脚边，青嶂关的航图摊在另一头的石面上。";
@@ -393,13 +400,17 @@ const sceneGoal = computed(() => {
   if (road.value.stage === "market" && !road.value.met)
     return "石阶尽头就是坊市。茶棚边有人摊开了一张图。";
   if (road.value.stage === "market" && !road.value.passed)
-    return road.value.map ? "摊上的航图已合，墨线从街口通往青嶂关。" : road.value.commission ? "图角压在药秤边，郁青等着这包伤药。" : "秤边露着半角旧纸，郁青就在图摊旁。";
+    return road.value.map ? "摊上的航图已合，墨线从街口通往青嶂关。" : road.value.commission ? `图角压在药秤边，${guide.value}等着这包伤药。` : `秤边露着半角旧纸，${guide.value}就在图摊旁。`;
   if (inPavilion.value && !road.value.surveyed) return "灯下的路簿摊着，刚过的那段山路还空着一笔。";
   return roadGoal(props.game);
 });
 const scene = computed(() => {
   const r = road.value,
     base = roadScenes[r.stage];
+  if (r.stage === "market" && guideActor(props.game) && !r.map)
+    return { ...base, body: "街口茶棚下，渡尺传人从尺匣里取出半张旧图。纸角的印记与药队旧簿上一模一样。" };
+  if (r.stage === "home" && keeper.value.successor)
+    return { ...base, body: "掌药人拨了拨炉灰。药工低头补着一只旧篓，矮凳上的护路簿翻开了一角。" };
   if (atSealedArray.value)
     return { ...base, body: "药签上的旧印与石阶阵纹相合。转运册还压在阵里。" };
   const intermission = expeditionIntermission(props.game);
@@ -415,8 +426,8 @@ const scene = computed(() => {
     return {
       ...base,
       body: r.surveyed
-        ? "药队顺着你画下的归路回来了。郁青在茶摊替你留了位子，摊上的航图多出一段熟悉的线。茶碗底下压着药队捎回来的字条。"
-        : "送往山口的伤药已经装车。郁青收好图夹，在茶摊替你留着热茶。你手中的航图不再残缺，青嶂关的道路就在眼前。",
+        ? `药队顺着你画下的归路回来了。${guide.value}在茶摊替你留了位子，摊上的航图多出一段熟悉的线。茶碗底下压着药队捎回来的字条。`
+        : `送往山口的伤药已经装车。${guide.value}收好图夹，在茶摊替你留着热茶。你手中的航图不再残缺，青嶂关的道路就在眼前。`,
     };
   if (r.stage === "lookout" && r.surveyed)
     return {
@@ -448,15 +459,15 @@ const choices = computed<{ action: RoadAction; label: string }[]>(
         { action: "market", label: "带上缺角航图，前往坊市" },
       ],
       market: [
-        { action: "talk", label: "把旧图摊给郁青看" },
+        { action: "talk", label: `把旧图摊给${guide.value}看` },
         { action: "accept", label: "替脚夫备一包伤药" },
         { action: "preserveMedicine", label: `用长春诀续养湿药，拼合航图 · 补灵草 ${springMedicineHerbs}` },
         { action: "verify", label: "帮忙辨药，拼合航图 · 神识 6 / 心得 2" },
         { action: "deliver", label: "交付灵草 4，换取图角并拼合航图" },
-        { action: "invite", label: "邀请郁青一起探路" },
+        { action: "invite", label: `邀请${guide.value}一起探路` },
         {
           action: "pass",
-          label: road.value.passed ? "重访云外长路 · 免费" : road.value.ally ? "与郁青循图前往青嶂关" : "收起航图，独自前往青嶂关",
+          label: road.value.passed ? "重访云外长路 · 免费" : road.value.ally ? `与${guide.value}循图前往青嶂关` : "收起航图，独自前往青嶂关",
         },
       ],
       pass: [
@@ -473,7 +484,7 @@ const choices = computed<{ action: RoadAction; label: string }[]>(
           label: `循避风路过关 · 把握 ${roadDetails(props.game, "sheltered").chance}% · 灵石 6 / 失败安全撤回`,
         },
         { action: "camp", label: "退回行营，制定准备计划" },
-        { action: "market", label: "回坊市找郁青" },
+        { action: "market", label: `回坊市找${guide.value}` },
       ],
       camp: [
         { action: "art", label: "以功法稳住护体" },
@@ -489,7 +500,7 @@ const choices = computed<{ action: RoadAction; label: string }[]>(
       ],
       beyond: [{ action: "lookout", label: "辞别青嶂，沿石道去云栈旅亭" }],
       lookout: [
-        { action: "market", label: "回坊市告诉郁青旅亭的消息" },
+        { action: "market", label: `回坊市告诉${guide.value}旅亭的消息` },
         { action: "back", label: "沿归路返回行营" },
       ],
     })[road.value.stage] as { action: RoadAction; label: string }[],
@@ -523,7 +534,7 @@ const growth = computed(() => [
   },
   {
     label: "修炼至下一段进展 · 最多十二月",
-    hint: `修为 ${props.game.qi}/360；遇剧情立即停下，不替你做选择`,
+    hint: `修为 ${props.game.qi}/360；遇要事即出关，等你亲自答复`,
     intent: { type: "advance", activity: "cultivate", months: 12 } as Intent,
     error: actionError(props.game, "cultivate"),
   },
@@ -635,7 +646,7 @@ const jobReturn = computed(() => {
   if (road.value.stage !== "market" || road.value.passed || props.game.shortLoops.work) return;
   if (road.value.map) return { point: "objects", label: "回航图旁 · 整备或前往青嶂关" };
   if (road.value.commission && canCompleteMedicine(props.game))
-    return { point: "person", label: "回郁青的图摊 · 选交药方式" };
+    return { point: "person", label: `回${guide.value}的图摊 · 选交药方式` };
 });
 const bend = computed(() => firstBend(props.game));
 const cartFromCommission = computed(() => marketConversation.value && road.value.commission && !road.value.map &&
@@ -675,12 +686,13 @@ const person = computed(() =>
             name:
               road.value.stage === "market" ||
               (road.value.stage === "camp" && road.value.ally)
-                ? "郁青"
+                ? guide.value
                 : "郁青留下的话",
-            image: "/characters/yuqing.jpg",
+            image: guideActor(props.game) ?? "/characters/yuqing.jpg",
             line:
               road.value.stage === "market" && !road.value.met
-                ? "慢些收图。你纸上这道墨痕，我在药工的案头见过。"
+                ? guideActor(props.game) ? "前辈，请慢些收图。郁师傅传下这把渡尺时，尺匣里也夹着半张。您看，是不是正好合得上？"
+                  : "慢些收图。你纸上这道墨痕，我在药工的案头见过。"
                 : road.value.discoveries.includes("names") &&
               road.value.stage === "market"
                 ? "原来这些年，是他替我们守着回来的路。"
@@ -714,11 +726,14 @@ const person = computed(() =>
       </span></template>
       <template v-else-if="road.stage === 'camp'" #prop-prepare><img class="prop-art camp-pouch" :src="ferryPouchArt" alt="" /></template>
       <template v-if="road.stage === 'pass'" #prop-person><CharacterSprite class="prop-art pass-keeper" character="qingzhang" :label="person.name" /></template>
-      <template v-else-if="road.stage === 'market' && cartStep === undefined" #prop-person><CharacterSprite class="prop-art" character="yuqing" :label="person.name" /></template>
+      <template v-else-if="road.stage === 'market' && cartStep === undefined" #prop-person>
+        <img v-if="guideActor(game)" :src="guideActor(game)" :alt="person.name" class="prop-art" />
+        <CharacterSprite v-else class="prop-art" character="yuqing" :label="person.name" />
+      </template>
       <template v-if="road.stage === 'market' && cartStep === undefined && showMarketJobs" #prop-work><img class="prop-art market-steward" src="/art/characters/market-steward.webp" alt="坊市掌柜" /></template>
       <template v-if="atPass" #prop-objects><img class="prop-art pass-stone" src="/art/conclave/spirit-array-stone-v1.webp" alt="" /></template>
-      <template v-else-if="road.stage === 'camp' && road.map" #prop-objects><MarketMapFolio class="prop-art camp-map" display="stall" :joined="road.map" :met="road.met" /></template>
-      <template v-else-if="road.stage === 'market' && cartStep === undefined" #prop-objects><MarketMapFolio class="prop-art" display="stall" :joined="road.map" :met="road.met" /></template>
+      <template v-else-if="road.stage === 'camp' && road.map" #prop-objects><MarketMapFolio :guide="guide" class="prop-art camp-map" display="stall" :joined="road.map" :met="road.met" /></template>
+      <template v-else-if="road.stage === 'market' && cartStep === undefined" #prop-objects><MarketMapFolio :guide="guide" class="prop-art" display="stall" :joined="road.map" :met="road.met" /></template>
       <template v-if="['home', 'market', 'pass'].includes(road.stage)" #prop-road><WoodenArrow signpost class="prop-art" /></template>
       <template #foreground>
         <FieldSign v-if="!active && !expeditionFinishing && !expeditionSettlement" scene="road" :game="game" :busy="locked" @act="emit('act',$event)" />
@@ -728,7 +743,7 @@ const person = computed(() =>
         <CartRoadField v-if="cartStep !== undefined" :step="cartStep" :action="cartAction" :gender="game.social.gender" :age="game.age" :realm="game.realm" />
         <ArrayField v-else-if="arrayField" :game="game" />
         <RoadWorld v-else v-show="!game.expedition.duel" ref="world" :game="game" @performed="!marketDeparture && (active = '')" />
-        <RoadHomeField v-if="road.stage === 'home' && !game.expedition.duel && !expeditionFinishing && !expeditionSettlement" :active="active" @select="choose" />
+        <RoadHomeField v-if="road.stage === 'home' && !game.expedition.duel && !expeditionFinishing && !expeditionSettlement" :active="active" :keeper="keeper" @select="choose" />
       </template>
         <template #heading-actions="{ choose }">
           <button v-if="waitingCart && cartOnSite && !active" :disabled="locked" @click="choose('driver')">
@@ -782,7 +797,7 @@ const person = computed(() =>
         <template v-if="!expeditionOnStage">
           <p v-if="inspectingEscort && active === 'prepare'" class="cart-observation">{{ cartReading.observation }}</p>
           <p v-if="!arrayField && road.stage === 'camp' && active === 'prepare'">铺石上搁着一只布囊，红绳绕了两匝，打着活结。</p>
-          <MarketMapFolio v-if="atCampMap" display="detail" :joined="road.map" :met="road.met" />
+          <MarketMapFolio :guide="guide" v-if="atCampMap" display="detail" :joined="road.map" :met="road.met" />
           <button v-if="!arrayField && road.stage === 'camp' && road.map && active === 'prepare'" @click="selectObject('objects')">到图边安排修行<WoodenArrow /></button>
           <p v-if="road.stage === 'beyond' && active === 'objects'">{{ pavilionRoad(road.solution).verse }}</p>
           <button v-if="inspectingEscort && active === 'driver' && game.expedition.cleared === 1" @click="selectObject('prepare')">到车边看看<WoodenArrow /></button>
@@ -791,8 +806,8 @@ const person = computed(() =>
             <span v-if="!game.realm && !game.expedition.accepted" class="escort-invite">航图已合。到青嶂关找车把式接护送。<template v-if="game.journey.main === 'spring'">{{ springEscortStock(game.herbs) }}</template></span>
             <span v-else>航图已合，能沿关前药道前行。</span>
             <div class="chart-travel">
-              <button :disabled="locked || !!roadError(game, 'pass')" @click="invoke('pass')">{{ road.ally ? '与郁青循图前往青嶂关' : '循图走上青嶂药道' }}<WoodenArrow /></button>
-              <button v-if="!road.ally" :disabled="locked || !!roadError(game, 'invite')" @click="invoke('invite')">邀请郁青一起探路</button>
+              <button :disabled="locked || !!roadError(game, 'pass')" @click="invoke('pass')">{{ road.ally ? '与' + guide + '循图前往青嶂关' : '循图走上青嶂药道' }}<WoodenArrow /></button>
+              <button v-if="!road.ally" :disabled="locked || !!roadError(game, 'invite')" @click="invoke('invite')">邀请{{ guide }}一起探路</button>
             </div>
             <DepartureTraining :game="game" :busy="locked" @work="openMarketJobs" @act="emit('act', $event)" />
             <details v-if="marketConversation && personResult">
@@ -800,7 +815,7 @@ const person = computed(() =>
               <SceneResponse label="刚才的经过" :text="road.result" :receipt="receipt?.scene?.chapter === 'road' ? receipt : null" />
             </details>
           </div>
-          <MarketMapFolio v-if="active === 'objects' && road.stage === 'market'" display="detail" :joined="road.map" :met="road.met" />
+          <MarketMapFolio :guide="guide" v-if="active === 'objects' && road.stage === 'market'" display="detail" :joined="road.map" :met="road.met" />
         </template>
         <ExpeditionPanel
           v-if="
@@ -836,7 +851,7 @@ const person = computed(() =>
           <button v-else-if="!atSealedArray" :disabled="locked" @click="selectObject('objects')">走到裂石旁，看石阶上的痕迹<WoodenArrow /></button>
         </template>
         <button v-if="active === 'objects' && atPass && game.injury >= 3 && road.attempts && road.roll > road.chance" :disabled="locked || !!roadError(game,'camp')" @click="invoke('camp')">回行营养伤<WoodenArrow /></button>
-        <RoadHomeMap v-if="road.stage === 'home' && active === 'objects'" :thanked="road.thanked" />
+        <RoadHomeMap :guide="guide" v-if="road.stage === 'home' && active === 'objects'" :thanked="road.thanked" />
         <p v-if="road.stage === 'home' && active === 'basket'">{{ road.thanked ? '篓底的竹篾已扣紧，余下的篾头也压进了缝里。' : '篓底横着两道旧裂，药工的拇指抵着新穿的竹篾，最后一扣还松着。' }}</p>
         <div v-if="cartCrossing && !(atGuardArray && cartCrossingError)" class="road-plan">
           <p>外侧草梢伏低，内弯的砂砾纹丝不动。和渡口药道的风势一样。</p>
@@ -1032,7 +1047,7 @@ const person = computed(() =>
                 friend: "同行辨路",
               }[road.route]
             }}
-            · {{ road.ally ? "郁青已应约" : "尚未邀请同行" }}
+            · {{ road.ally ? guide + "已应约" : "尚未邀请同行" }}
           </p>
           <p>
             {{ game.realm ? "当前过关把握" : "筑基后按当前准备估计" }}：<strong
@@ -1147,7 +1162,7 @@ const person = computed(() =>
               :disabled="locked || !!roadError(game, 'invite')"
               @click="invoke('invite')"
             >
-              请郁青同行<small>{{
+              请{{ guide }}同行<small>{{
                 roadError(game, "invite") || "朋友辨路，你仍需自己筑基"
               }}</small>
             </button>
@@ -1199,7 +1214,7 @@ const person = computed(() =>
             }}<small v-if="game.realm === 1"
               >三种解法不必都备齐，择一条路补足条件即可。</small
             ><small v-else-if="game.qi < 360"
-              >修为 {{ game.qi }}/360；先修炼至 360，遇到剧情先处理。</small
+              >修为 {{ game.qi }}/360；先修炼至 360，若有要事，先出关照应。</small
             ><small v-else
               >备齐必需筑基丹后的把握
               {{

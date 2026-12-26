@@ -498,3 +498,16 @@ it("outer-sea guidance follows outstanding tide work, supplies and loot", () => 
   s.outerSea.cleared = 1;
   expect(seaGoal(s)).toContain('查看随身法宝与功法');
 });
+it("古渡交谈认准已勘过的两处，五十年之约到期后不再预告初会", () => {
+  const s = outerSeaCheckpoint();
+  const sea = s.outerSea;
+  sea.met = true;
+  s.goldenStory.observations = ["flow", "gauge"];
+  for (const person of ["gu", "ye"] as const)
+    expect(outerSeaDialogue(sea, person, s.goldenStory).join("")).toContain("图台");
+  sea.pact = "share";
+  sea.cleared = 1;
+  sea.notice = 1200;
+  sea.reminded = true;
+  expect(outerSeaDialogue(sea, "gu").join("")).toContain("会谷来信了");
+});

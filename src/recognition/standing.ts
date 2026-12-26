@@ -36,7 +36,7 @@ export function standing(s: State) {
                     ? "师兄"
                     : "师弟";
   const office = elder
-    ? "听松太上长老"
+    ? "青岳宗太上长老"
     : side === "league"
       ? "七宗盟约"
       : side === "wander"
@@ -49,7 +49,7 @@ export function standing(s: State) {
               ? service.title
               : sect ? "未领山门职事" : "";
   const status = [
-    sect ? "听松" + school : s.realm >= 2 ? "散修" : "",
+    sect ? "青岳宗" + school : s.realm >= 2 ? "散修" : "",
     title,
     office,
     side && service.seat && !elder ? service.title : "",

@@ -3,7 +3,7 @@ import { useSceneBackdrop } from "../../presentation/scene-backdrop";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
 import { cliffReply } from "./player";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { suAttire } from "../../presentation/su-attire";
 import { foundationCompanionArt } from "../companion-art";
 import type { State, Intent } from "../../world";
@@ -46,6 +46,17 @@ const background = computed(() => {
 });
 useSceneBackdrop(() => background.value);
 const selected = ref<CliffMove>();
+const scene = ref<HTMLElement>();
+const cancel = ref<HTMLButtonElement>();
+onMounted(() => scene.value?.focus({ preventScroll: true }));
+async function back() {
+  if (props.busy) return;
+  const previous = selected.value;
+  if (!previous) return emit("close");
+  selected.value = undefined;
+  await nextTick();
+  scene.value?.querySelector<HTMLButtonElement>(`[data-move="${previous}"]`)?.focus();
+}
 const read = ref<CliffMove>();
 let submitted: CliffMove | undefined;
 watch(
@@ -100,7 +111,7 @@ const messages = computed<{ scene: string; speech?: string }[]>(() => {
             {scene: props.game.foundationJourney.location === "ferry"
               ? "苏婉宁将你的袖口挽高半寸。湿绳冰凉，她的指尖却是热的。摆渡人在石阶上喊了两遍，她都没松手。"
               : "灯油快尽了。苏婉宁又剪了一截灯芯，把第二张凳子往身边挪了挪。"},
-            {scene: "她拿出一方空白的小印。", speech: "上回石梁一塌，我还没看清你的脸，先记住了你的手。往后你走到哪儿，总得给我留个记号吧？"},
+            {scene: "她拿出一方空白的小印。", speech: "上回在石梁底下，我仰头只瞧见你这只手。要不要留个记号？下回见了你的图，我一眼就能认出来。"},
           ];
     case "window":
       return t.word
@@ -113,7 +124,7 @@ const messages = computed<{ scene: string; speech?: string }[]>(() => {
                 : "她把两人的旧图在窗下拼好。") +
               "旁边搁着一面青玉盘。盘底刻着澄渊宗的云篆，背后是一个小小的「贺」字。"},
             {scene: "她伸手扶正玉盘。", speech: "我在潮阵里困了三天。第四天，贺崇举着这面盘来接我，出来时已没力气走了。后来山道塌了，他那只手……医馆换了三回药，我都在。"},
-            {scene: "她低头转了转手里的银簪。窗外有人催船。她把归绳的一头压在你掌下。", speech: "他请我一起去外海。那天我在镜前试了两支簪子。你要是早回来一天就好了。"},
+            {scene: "她低头转了转手里的银簪，把归绳的一头压在你掌下。", speech: "他请我一起去外海。那天我在镜前试了两支簪子。临出门，还是把船票搁下了。你呢，下一程打算往哪儿走？"},
           ];
     case "trace":
       return [
@@ -179,7 +190,7 @@ const warning = computed<Partial<Record<CliffMove, string>>>(() => ({
   wait: "若守诺，接应首合护身更有力。若先做别的，她会记得这次失约。",
   race: "各自开路。潮来时，你们各自决定先救谁。",
   pass: "走暗渠将错过药泉合闸的机会。入道后不能换路。",
-  tamper: "连她的私印也会被剪坏。此后难以取信于她，不能再换路。",
+  tamper: "剪下落款也会剪坏她的校图印。此后难以取信于她，不能再换路。",
   amendSeal: c.value.spring
     ? "泉水已抹上分水盘，可入内试闸。"
     : "未找到药泉，入内后便无法再试闸。仍要走吗？",
@@ -192,8 +203,9 @@ const warning = computed<Partial<Record<CliffMove, string>>>(() => ({
     (!c.value.turns ? "先取卷会在接应首合多承受伤害。" : ""),
   silence: "烧去底稿，此生再不能与苏婉宁定情。同行和修行照旧。",
   reprint: estranged(c.value)
-    ? "可以还清药资。她已收回私印，往后只作朋友。"
-    : "自付药资，重印两张图，和她说清旧事。照玄旧约仍须另行了结。",
+    ? "自付药资，重印两张图。她已把船票分开，往后只作同道。"
+    : "自付药资，重印两张图，和她说清旧事。" +
+      (props.game.secretPact.aggressor !== "none" && !props.game.secretPact.settled ? "照玄旧约仍须另行了结。" : ""),
 }));
 const preview = computed(() => {
   const a = choice.value,
@@ -211,13 +223,16 @@ const preview = computed(() => {
     (estranged(next) ? "再失她的信，此生将无缘结契。" : "她会记住这次失信。")
   );
 });
-function act(a: CliffMove) {
+async function act(a: CliffMove) {
   if (props.busy || cliffError(props.game, a)) return;
   if (warning.value[a] && choice.value !== a) {
     selected.value = a;
+    await nextTick();
+    cancel.value?.focus();
     return;
   }
   selected.value = undefined;
+  scene.value?.focus({ preventScroll: true });
   submitted = a;
   emit("act", { type: "tideCliff", action: a });
 }
@@ -232,6 +247,9 @@ function fight() {
 
 <template>
   <section
+    ref="scene"
+    tabindex="-1"
+    @keydown.esc.stop.prevent="back"
     class="narrative-stage inspecting cliff-scene"
     :style="{ '--place': 'url(' + background + ')' }"
     :aria-label="cliffLabel(game)"
@@ -260,6 +278,7 @@ function fight() {
     <button
       v-for="a in points"
       :key="a"
+      :data-move="a"
       class="spot"
       :class="{ marked: a === choice }"
       :style="{ left: objects[a]![0] + '%', top: objects[a]![1] + '%' }"
@@ -292,7 +311,7 @@ function fight() {
               herbsFor(game, choice) ? " · 灵草 " + herbsFor(game, choice) : ""
             }}
           </button>
-          <button @click="selected = undefined">再想想</button>
+          <button ref="cancel" :disabled="busy" @click="back">再想想</button>
         </template>
         <button v-else-if="more" :disabled="busy" @click="page++">
           {{ early ? "等她说下去" : page === 0 ? "问起青玉盘" : "听她说完" }}
@@ -301,6 +320,7 @@ function fight() {
           <button
             v-for="a in options"
             :key="a"
+            :data-move="a"
             :disabled="busy || !!cliffError(game, a)"
             @click="act(a)"
           >

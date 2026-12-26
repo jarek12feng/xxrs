@@ -16,6 +16,7 @@ import {
   spoils,
   sides,
   warMoves,
+  suAbsentAtDuel,
   type WarMove,
 } from "./record";
 
@@ -30,12 +31,13 @@ export function councilTitle(s: State) {
   return k ? "三宗争渡 · " + fronts[k].name : "三宗争渡 · 归舟议席";
 }
 export function warLabel(s: State, k: WarMove) {
+  if (k === "honorHe" && suAbsentAtDuel(s)) return "交盘撤阵，登台决斗";
   if (k === "challengeHe" && northernFavor(s)) return "接下贺兄的生死帖";
   if (k === "banishHe" && northernFavor(s)) return "让出头筹，送贺兄渡海";
   return k === "recoverSite"
     ? traces[frontAt(s.nascentJourney.location)!].action
     : k === "house" && s.journey.branch === "none"
-      ? "受听松山太上长老印"
+      ? "受青岳宗太上长老印"
       : k === "banishHe"
         ? "让出头筹，永不相见"
         : warMoves[k];
@@ -167,9 +169,9 @@ export function terms(s: State, k: WarMove) {
     const stakes =
       field === "he"
         ? (k === "honorHe"
-            ? "双方撤阵。胜则贺崇身亡，苏婉宁往后只与你交接渡务。"
+            ? suAbsentAtDuel(s) ? "双方撤阵。胜则贺崇身亡，守渡人收存阵盘。" : "双方撤阵。胜则贺崇身亡，苏婉宁往后只与你交接渡务。"
             : k === "ambushHe"
-              ? "抢攻首合多削 62 气势，少受 16 点冲击。胜则贺崇身亡，苏婉宁与你断绝私交。"
+              ? "抢攻首合多削 62 气势，少受 16 点冲击。胜则贺崇身亡，" + (suAbsentAtDuel(s) ? "北台留下借阵的案卷。" : "苏婉宁与你断绝私交。")
               : "胜则贺崇身亡。") +
           "败退则他取头筹封关，铸天炉先归澄渊宗。此战不可重来。"
         : field === "siege"

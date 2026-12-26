@@ -2,6 +2,7 @@ import { adultAgeMonths } from "./hero-age";
 import { foundationGoal } from "./foundation-journey/progression";
 import type { State } from "./world";
 import { arenaError, rivals } from "./social";
+import { withinPeerYears } from "./arena/peer-dates";
 
 // Local, current-life achievements projected from existing progress; never grants rewards.
 export function trialBoard(s: State) {
@@ -13,7 +14,9 @@ export function trialBoard(s: State) {
     requirement: next
       ? arenaError(s) || "已可登台；本场一月、灵石 4。"
       : "本届三场已完成。名次留在当前旅程，不重复发奖。",
-    response: [
+    response: !withinPeerYears(s)
+      ? next ? `试剑石存着旧榜招式。下一道留影来自${next.name}。` : "试剑石前，三道留影已经散去。你的名字仍在旧榜首行。"
+      : [
       s.age < adultAgeMonths
         ? "巩砚把名册压在石镇下：“十八岁再来报名。眼下先走山路，护好自己和同行的人。”"
         : "巩砚翻开名册：“先看看我的招式。准备好了，就来台上报你的名字。”",

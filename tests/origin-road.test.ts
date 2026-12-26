@@ -4,7 +4,7 @@ import { createGame, dispatch, migrateSave, validState, type State } from "../sr
 import { foundationStep } from "../tools/foundation-playthrough";
 import { qiQuote } from "../src/qi-journey/rules";
 import { originWindow } from "../src/origin-road/window";
-import type { RoadAction } from "../src/origin-road/rules";
+import { roadClue, type RoadAction } from "../src/origin-road/rules";
 
 function passage(path: State["path"]) {
   let s = createGame("行舟", path, 42, "insightful", "male");
@@ -57,6 +57,9 @@ describe.each(["wood", "sword"] as const)("%s 的路引", path => {
     expect(act(s, other)).toBe(s);
     const limit = originWindow(s)!.deadline;
     const last = { ...s, month: limit, age: s.age + limit - s.month, qi: 320, stones: 96 };
+    const inherited = roadClue({ ...last, age: 56 * 12 });
+    expect(inherited.line).toContain(inherited.rescued);
+    expect(inherited.line).not.toMatch(/明日|下趟/);
     expect(act(last, other)).toBe(last);
     const q = qiQuote(last, own);
     expect(q.error).toBe("");

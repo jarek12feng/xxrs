@@ -1,5 +1,6 @@
 import type { State } from "../../world";
 import { reunionAvailable } from "../../golden-reunion";
+import { companionIntimacy } from "../../companion-voice";
 import { discoveries, lampPartner } from "./case";
 import { reliefReady, finishedMirror, surgePower } from "./record";
 import { combatUnit } from "../../combat";
@@ -78,16 +79,21 @@ export function scenes(s: State, gate: boolean, practice: boolean): Beat[] {
               ? "我在底下敲第三下，手已经抬不起来了。你竟听见了。"
               : "你再往回拽一寸，往后我就只能用左手给你画图了。",
           ],
-          ["苏婉宁", "手给我。……你也一直在抖啊。"],
+          ["苏婉宁", {
+            spouse: "夫君，松手吧，我上来了。……绳子给闻苇，让我看看你的手。",
+            beloved: "手给我。……你也一直在抖啊。",
+            ordinary: "绳子先搁下吧。你看，咱俩的手抖成这样，谁也解不开这道结。",
+          }[companionIntimacy(s)]],
         );
       else lines.push(["潮尺旁的留字", "「你的手要是还抖，记得拿热水浸一浸。婉宁。」"]);
     }
     lines.push(
+      ["闸缝", "侧链带出一片褪了色的旧布。闻苇顺着袖口的红线摸过去，一连数了七个结。"],
       [
         "闻苇",
         r.rescue === "haul"
-          ? "方才那一拽，闸就往下咬。爹的袖子也卡在这儿……谁在岸上拽过他？"
-          : "这半截袖子，是爹的。有人从岸上收紧了绳子。",
+          ? "方才你一拽，闸就往下咬。爹的袖子也卡在这儿……当年，谁在岸上拽绳？"
+          : "是爹的袖子。方才你一松手，人就出来了。那天岸上的人……没松手么？",
       ],
       ["闻苇", "底联上的墨都泡没了。那面蚌镜照过来的时候，我瞧见纸上有个「顾」字。"],
     );
@@ -110,9 +116,9 @@ export function scenes(s: State, gate: boolean, practice: boolean): Beat[] {
       ],
       ["顾沧遥", "我妹妹在第七条船上。回水一来，她那船就要翻。我听见你爹敲了三下……还是把绳收了。"],
       ["闻苇", "那后来呢？我娘在渡口跪了一夜，连抚恤的米都没领到。谁写的「弃舟」？"],
-      ["顾沧遥", "我写的。宗里来查，我舍不得这方印。"],
+      ["顾沧遥", "我写的。宗里来查，我把底联藏进印匣，只交了那本渡册。"],
       ["闻苇", "我头一回写自己的名字，还是你握着我的手教的。师父，你现在写。写我爹的名字。"],
-      ["闻苇", "要是把底联留给我娘，册上就还写着「弃舟」。你说，咱们去渡堂改册，还是先拿回家给她看？那六户人家，我得挨家去一趟。"],
+      ["闻苇", "渡堂改册，得收走底联。可我娘等了这么久……你说，咱们拿去改册，还是把原件留给我娘，写六封手书送到那六家去？"],
     ];
   if (practice)
     return [["古渡 · 潮桩", "你把活结套上腕骨。两声闷响后，潮头撞来。第三声落下，木桩背后翻起一线白沫。"]];
@@ -122,9 +128,8 @@ export function scenes(s: State, gate: boolean, practice: boolean): Beat[] {
       ["闻家旧账", discoveries[r.verdict]],
       [
         "闻苇",
-        r.hearing === "question"
-          ? "那就让他明早来摇桨吧。说好了，得听我掌舵。"
-          : "我自己撑船。他要跟来，叫他走堤上去。",
+        (r.verdict === "public" ? "这回册上写的是「留闸」。我得赶紧带拓本回去给娘看。" : "这六封信，我得当着他们的面，一封封念。") +
+          (r.hearing === "question" ? "师父，你来摇桨吧。这趟我掌舵。" : "我自己撑船。他要跟来，叫他走堤上去。"),
       ],
       [
         "叶问苓",

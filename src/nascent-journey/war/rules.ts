@@ -11,6 +11,7 @@ import { knowsChannel, siteProof, canRecover, traces } from "./discoveries";
 import { foe, warRound } from "./bout";
 import {
   canTend,
+  suAbsentAtDuel,
   warTurns,
   isWarTurn,
   sides,
@@ -125,6 +126,8 @@ function clash(s: State, field: Field, fair?: boolean) {
 }
 export function feudText(s: State) {
   const w = s.nascentJourney.war;
+  if (w?.feud === "honor" && suAbsentAtDuel(s)) return "潮退了，贺崇的剑还插在石缝里。守渡人把两只空盘并排摆好，在北台簿上写下他的名字。";
+  if (w?.feud === "ambush" && suAbsentAtDuel(s)) return "贺崇倒在阵里。守渡人从石阶下起出一枚烧黑的阵钉，封进了北台的案卷。";
   switch (w?.feud) {
     case "honor":
       return (

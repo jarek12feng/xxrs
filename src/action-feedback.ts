@@ -593,7 +593,7 @@ function baseActionReceipt(
         : dead
           ? "确认后回看修行履历，可读取存档或另启新程。"
           : after.pending || after.social.scene
-            ? "有新的剧情在等你，确认后继续回应。"
+            ? "眼前还有一桩事，收起此页便可回应。"
             : ritual === "break"
               ? after.realm
                 ? `境界已从炼气晋升筑基，炼气修为已转化为新境界（归零并非损失）。${expeditionGoal(after) || "功法通达与灵器精炼已开放，回到当前行路查看后续目标。"}`

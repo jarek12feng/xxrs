@@ -14,6 +14,10 @@ afterEach(() => { dispose(); document.body.innerHTML = ''; vi.useRealTimers(); }
 
 it('Gu guards the return route while Ye speaks from measurements, without inventing a prior pact', () => {
   const sea = freshOuterSea();
+  expect(outerSeaDialogue(sea, 'gu', undefined, 45*12).join('')).toContain('前辈');
+  expect(outerSeaDialogue(sea, 'gu', undefined, 46*12).join('')).toContain('道友');
+  expect(outerSeaDialogue(sea, 'ye', undefined, 74*12).join('')).toContain('晚辈');
+  expect(outerSeaDialogue(sea, 'ye', undefined, 75*12).join('')).toContain('道友');
   expect(outerSeaDialogue(sea, 'gu').join('')).toContain('石基');
   expect(outerSeaDialogue(sea, 'ye').join('')).toContain('湿痕');
   sea.met = true;
@@ -44,6 +48,23 @@ it('harbor dialogue respects seized supplies and the rival never speaks after de
   l.pursuit = 'settled'; expect(lizhaoDialogue(l).join('')).toContain('原订户收了你的赔款');
   l.pursuit = 'defeated'; expect(hanDialogue(l).join('')).toContain('我认栽');
 });
+it('伏潮湾照同行和设伏分别开口，见过订签才点名贺崇', () => {
+  const l = freshLizhao();
+  l.allocation = 'seize';
+  l.pursuit = 'confront';
+  l.response = 'company';
+  expect(hanDialogue(l)[0]).toContain('船上的诸位');
+  expect(hanDialogue(l)[1]).not.toContain('贺崇');
+  l.response = 'ambush';
+  l.pilot = 'knot';
+  expect(hanDialogue(l)[0]).toContain('浅礁');
+  expect(hanDialogue(l)[1]).toContain('贺崇');
+  l.pursuit = 'none';
+  for (const allocation of ['private', 'share'] as const) {
+    l.allocation = allocation;
+    expect(lizhaoDialogue(l)[0]).toMatch(/阿满.*贺崇|贺崇.*阿满/);
+  }
+});
 it('the visit never speaks for an absent friend and only recalls delivered herbs after a recorded visit', () => {
   const game = createCultivator('对白', 'wood', 42);
   const before = JSON.stringify(game);
@@ -55,6 +76,16 @@ it('the visit never speaks for an absent friend and only recalls delivered herbs
   expect(friendDialogue(game, true).join('')).toContain('捎来的灵草');
   game.friendJourney.suppliedAt = null;
   expect(friendDialogue(game, true).join('')).toContain('擦伤');
+  game.social.gender = 'male';
+  game.friendJourney.visitedAt = null;
+  game.foundationJourney.bond = 'covenant';
+  expect(friendDialogue(game, true).join('')).toContain('夫君');
+  game.foundationJourney.bond = 'none';
+  game.ties = { choice:'release', decided:game.month };
+  expect(friendDialogue(game, true).join('')).toContain('道友');
+  game.friendJourney.visitedAt = game.month;
+  game.friendJourney.carried = 'lamp';
+  expect(friendDialogue(game, true).join('')).toContain('原拓归道友');
 });
 it('auction speech can be dismissed without dispatching or delaying the catalog action', async () => {
   vi.useFakeTimers();

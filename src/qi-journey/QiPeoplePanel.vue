@@ -3,7 +3,7 @@ import { canKeepSeal } from "../turning-point/borrow";
 import { computed } from "vue";
 import { projectInteractions } from "../story-interactions";
 import type { State, Intent } from "../core";
-import { qiPeople, type PersonAction } from "./people";
+import { qiPeople, shopKeeper, shopPassedOn, type PersonAction } from "./people";
 import { qiQuote } from "./rules";
 const props = defineProps<{ game: State; who: keyof typeof qiPeople; busy: boolean; inlineTools?: boolean }>();
 const emit = defineEmits<{
@@ -26,10 +26,12 @@ const actions = {
   ],
 } as const;
 const people = computed(() => props.game.qiJourney.people);
+const keeper = computed(() => shopKeeper(props.game, props.who));
 const trained = computed(() => props.who === "scout" ? people.value.beastLesson : people.value.constructLesson);
 const reward = computed(() => props.who === "scout" ? people.value.scoutReward : people.value.smithReward);
 const record = computed(() => [
-  people.value[props.who] ? "已相识" : "尚未相识",
+  shopPassedOn(props.game) ? (people.value[props.who] ? "旧簿有名" : "尚未留名")
+    : people.value[props.who] ? "已相识" : "尚未相识",
   trained.value && (props.who === "scout" ? "已学识兽护身" : "已学辨枢手法"),
   reward.value === "money" && (props.who === "scout" ? "蟒蜕已换灵石" : "阵枢已换灵石"),
   reward.value === "medicine" && "蟒蜕已换回春散和灵草",
@@ -43,7 +45,8 @@ const options = computed(() => {
     return reward.value === "none" && !(props.who === "smith" && props.game.qiJourney.sealUse === "seal:stones");
   });
   return projectInteractions(props.game, remaining.map(([action, label]) => ({
-    action, label: action === "reward:core-training" && !props.game.realm ? "保留至筑基后交付 · 护身诀通达" : label,
+    action, label: action.startsWith("person:") ? "认识" + keeper.value
+      : action === "reward:core-training" && !props.game.realm ? "保留至筑基后交付 · 护身诀通达" : label,
   })), qiQuote)
     .map(option => {
       const { cost, reward } = option;
@@ -70,7 +73,7 @@ const options = computed(() => {
       </p>
       <p v-if="who === 'smith' && game.qiJourney.people.core">
         携带：失灵阵枢 1。<template v-if="!game.realm">可换灵石，也可保留到筑基后研修。</template>
-        <template v-else-if="game.realm === 1 && game.growth.training.guard < 2">{{ people.smith ? "" : "先与裴铸交谈。" }}可换灵石，也可与裴铸同拆，研修护身诀。</template>
+        <template v-else-if="game.realm === 1 && game.growth.training.guard < 2">{{ people.smith ? "" : "先与" + keeper + "交谈。" }}可换灵石，也可与{{ keeper }}同拆，研修护身诀。</template>
         <template v-else>可换灵石。</template>
         <strong v-if="canKeepSeal(game)">交出后，借岁阵只能用寿元发动。</strong>
       </p>

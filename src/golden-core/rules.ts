@@ -380,7 +380,7 @@ export function runGolden(
       g.route = "none";
       s.injury = Math.min(6, s.injury + 1);
       record(
-        `你退出阵风，伤势 +1。${contact}药圃位置已知，静养后可重新备齐行装；未失去修行与主线成果。`,
+        `你退出阵风，伤势 +1。${contact}药圃的位置还记在图上，修为也无损。养好伤，重新备齐行装便可再来。`,
       );
     }
   }

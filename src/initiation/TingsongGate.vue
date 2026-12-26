@@ -77,15 +77,15 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <section class="tingsong-gate" aria-label="初见听松宗" :class="{ distant, playing, manual }">
+  <section class="tingsong-gate" aria-label="初见青岳宗" :class="{ distant, playing, manual }">
     <div v-if="!failed" class="gate-view">
       <div v-if="playing" ref="mist" class="gate-mist" aria-hidden="true" />
       <img ref="peaks" class="gate-peaks" src="/art/initiation/tingsong-peaks.webp"
         alt="云桥横跨山谷，远处群峰间殿宇层层，崖下垂着一道飞瀑。" draggable="false" @load="sync" @error="fallback" />
       <img ref="front" class="gate-front" src="/art/initiation/tingsong-ascent.webp"
-        alt="雨后石阶尽头，松枝低垂，听松宗的金字匾额高悬。" draggable="false" @load="sync" @error="fallback" />
+        alt="雨后石阶尽头，松枝低垂，青岳宗的金字匾额高悬。" draggable="false" @load="sync" @error="fallback" />
     </div>
-    <img v-else class="gate-still" src="/art/initiation/tingsong-gate.webp" alt="听松宗山门与云海诸峰" />
+    <img v-else class="gate-still" src="/art/initiation/tingsong-gate.webp" alt="青岳宗山门与云海诸峰" />
     <div class="gate-caption">
       <div v-if="!playing" aria-live="polite">
         <p v-if="distant"><b>陆迟</b>「瞧见云里那座桥了么？剑院弟子一路护药到桥头，丹堂的人在那儿接。我爹常在桥边歇脚。」</p>
@@ -143,14 +143,14 @@ onScopeDispose(() => {
     72.1% 49.1%,71.6% 49.5%,71.6% 50.6%,28.3% 50.6%,28.3% 49.5%,
     27.9% 49.1%,28.45% 23.1%,29.25% 22.7%,30% 21.7%,30.1% 20.5%);
 }
-.playing .gate-front { transform: translate3d(-50%, -73.3%, 185px); }
-.playing .gate-peaks { opacity: 0; }
+.tingsong-gate.playing .gate-front { transform: translate3d(-50%, -73.3%, 185px); }
+.tingsong-gate.playing .gate-peaks { opacity: 0; }
 .distant .gate-front { transform: translate3d(-50%, -35.6%, 639px); }
 .distant .gate-peaks { transform: scale(1.045); }
 .distant .gate-still { transform: scale(1.83); transform-origin: 52% 54%; }
-.playing .gate-caption { justify-content: end; background: none; }
-.playing .gate-actions { opacity: .7; }
-.playing .gate-actions:is(:hover, :focus-within) { opacity: 1; }
+.tingsong-gate.playing .gate-caption { justify-content: end; background: none; }
+.tingsong-gate.playing .gate-actions { opacity: .7; }
+.tingsong-gate.playing .gate-actions:is(:hover, :focus-within) { opacity: 1; }
 .gate-caption {
   position: absolute;
   inset: auto 0 0;

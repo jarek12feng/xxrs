@@ -13,6 +13,7 @@ it.each([0, 1, 3])(
     const view = eventView(s)!;
     expect(view.title).toBe(pills ? "丹药有余，归途同行" : "一丹，两条仙途");
     if (pills) expect(view.body).toContain(`已有 ${pills} 枚筑基丹`);
+    expect(view.options.find(o => o.id === "gift")?.hint).toContain(pills ? "自备的丹药仍在" : "循图寻玉髓芝补炼");
     const gifted = dispatch(s, {
       type: "choose",
       id: "give",

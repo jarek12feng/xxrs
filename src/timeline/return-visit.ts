@@ -25,7 +25,6 @@ export function returnVisit(s: State, months: number) {
     s.wayfaring.passage ||
     s.ties?.loss ||
     (s.ties?.choice === "wait" && q.bond !== "covenant") ||
-    s.nascentJourney.ending.legacy.pilot === "sailed" ||
     married(s) ||
     former(s) ||
     parting(s) ||
@@ -54,7 +53,7 @@ export function returnVisit(s: State, months: number) {
       ? "郁青替他姐姐留的那条路，我用朱砂点过了。你瞧，两头终于接上了。"
       : s.expedition.cargo === "guarded"
         ? "你护住药车的那个弯，我在图上点了两点。下回走到这里，先听听对面有没有车铃。"
-        : "我往水里扔了两截枯枝，一截先到，一截绕了半圈才回来。上回咱们踩过的浅滩，底下还通着一条水道。";
+        : "我往水里扔了两截枯枝，一截先到，一截绕了半圈才回来。桥下那片浅滩，还藏着一条水道。";
   return {
     opening,
     refill: {
@@ -64,7 +63,7 @@ export function returnVisit(s: State, months: number) {
         ? "夫君，慢些倒。……你袖口还沾着茶叶呢，手伸过来。"
         : bond === "beloved"
           ? "这回倒得正好。下回你出关，换我替你沏。"
-          : "你问船家收了几文？一文也没收。那白鹅叼了我的糕，扭头就跳进水里了。",
+          : "多谢。说到那只白鹅，我刚掏出船钱，它倒叼了我的糕，扑通一声跳进水里了。",
     },
     choices: [
       {

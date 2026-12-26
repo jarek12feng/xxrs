@@ -61,6 +61,7 @@ it('courtyard objects preview locally; only successful commands settle a vow',as
  const host=document.body.appendChild(document.createElement('div'));
  const app=createApp({render:()=>h(CovenantScene,{game:state.value,busy:false,onAct:act})});app.mount(host);clean=()=>{app.unmount();host.remove();};
  const old=structuredClone(state.value);
+ expect(host.querySelector('.covenant-dialogue')).toBeNull();
  const attire=()=>host.querySelector('.covenant-partner')?.getAttribute('src');
  expect(attire()).toContain('shentinglan-tide');
  expect(host.querySelector('.covenant-scene .hotspot-mark')).toBeNull();
@@ -69,10 +70,11 @@ it('courtyard objects preview locally; only successful commands settle a vow',as
  expect(state.value).toEqual(old);expect(host.querySelector('.covenant-partner')).not.toBeNull();
  const choose=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('只留两盏灯'))!;choose.click();await nextTick();
  expect(state.value.nascentSoul.covenant.form).toBe('quiet');expect(validState(state.value)).toBe(true);
- expect(host.textContent).toContain('今晚就咱们俩吧');
+ expect(host.querySelector('.covenant-dialogue[role=status]')?.textContent).toContain('今晚就咱们俩吧');
  const partner = () => host.querySelector<HTMLButtonElement>('[data-hotspot="companion"]')!;
  partner().click();
  await nextTick();
+ expect(host.querySelector('.covenant-dialogue')).toBeNull();
  expect(host.querySelector('.npc-speech')?.textContent).toContain('我该往哪儿寄信');
  expect(host.querySelector('.npc-speech')?.textContent).not.toContain('夫君');
  state.value=checkpoints['covenant-prepared']!;
@@ -88,14 +90,33 @@ it('courtyard objects preview locally; only successful commands settle a vow',as
  state.value=checkpoints['covenant-witnessed']!;
  await nextTick();
  expect(host.querySelector('.npc-speech')?.textContent).toContain('来，坐我身边');
+ expect(host.textContent).not.toMatch(/礼已成|礼成/);
  expect(attire()).toContain('shentinglan-ceremony');
  expect(host.querySelector('.covenant-keepsake')).toBeNull();
- const celebrate = [...host.querySelectorAll('button')].find(b=>b.textContent?.includes('与对方坐下来吃饭'))!;
+ const celebrate = [...host.querySelectorAll('button')].find(b=>b.textContent?.includes('与苏婉宁坐下来吃饭'))!;
  celebrate.click();
  await nextTick();
  expect(state.value.nascentSoul.ceremony).toBe('married');
+ expect(state.value.nascentSoul.last).toContain('结契礼成');
  expect(host.querySelector('.npc-speech')?.textContent).toContain('夫君，我今日真高兴');
  expect(document.querySelector<HTMLElement>('.occasion-scene')?.style.backgroundImage).toContain('meal-vow');
+});
+it('旧约暂缓时不让失联者在场说话，也不把先前行功当作本次交谈',async()=>{
+ const s=structuredClone(checkpoints['covenant-prepared']!);
+ s.foundationJourney.whereabouts='missing';
+ s.nascentSoul.last='上次试雷的结算';
+ const state=shallowRef(s);
+ const host=document.body.appendChild(document.createElement('div'));
+ const onAct=(intent:Intent)=>{state.value=dispatch(state.value,{...intent,id:'absent-defer'});};
+ const app=createApp({render:()=>h(CovenantScene,{game:state.value,busy:false,onAct})});
+ app.mount(host);clean=()=>{app.unmount();host.remove();};
+ expect(host.querySelector('.covenant-partner')).toBeNull();
+ expect(host.textContent).not.toMatch(/旧信路仍通|上次试雷|方才说过的话/);
+ [...host.querySelectorAll('button')].find(b=>b.textContent?.includes('这一回先不行礼'))!.click();
+ await nextTick();
+ expect(state.value.nascentSoul.ceremony).toBe('deferred');
+ expect(host.querySelector('.covenant-dialogue')?.textContent).toContain('等下回见了苏婉宁');
+ expect(host.querySelector('[aria-label="人物对白"]')).toBeNull();
 });
 it('旧约可听伴侣讲下一程，也可循原来约好的旅亭续话',async()=>{
  const old=structuredClone(checkpoints['covenant-married']!);

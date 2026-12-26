@@ -227,8 +227,18 @@ describe("broken stele and ordinary foundation scenes", () => {
     expect(s.secretPact.story.letter).toBe("none");
     const ending = chapterEnding(s).join("\n");
     expect(ending).toContain("掌门陆怀真");
+    s.month = 900;
+    expect(chapterEnding(s).join("")).toContain("掌药人接过路簿");
     expect(ending).toContain("凝丹主药");
-    expect(ending).toContain("不要求两边都做");
+    expect(ending).toContain("凝露药圃");
+    expect(ending).not.toContain("内比");
+    s.journey.branch = "jian";
+    s.sectContest.stage = "invited";
+    expect(chapterEnding(s).join("")).toContain("内比两胜");
+    s.goldenCore.medicine = 1;
+    expect(chapterEnding(s).join("")).toContain("托丹师");
+    s.goldenCore.pills = 1;
+    expect(chapterEnding(s).join("")).not.toMatch(/内比|托丹师|凝露药圃/);
   });
   it.each([
     ["mentor", "程砚卷起护阵旗"], ["medicine", "岑霁教过你"], ["practice", "你在古道练了三个月"], ["none", "解开腕上的绑带"],

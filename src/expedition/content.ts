@@ -1,7 +1,17 @@
 import type { Move } from "../combat";
 import { arrayCues } from "./array-cues";
+import { yuArchive } from "../timeline/cultivators";
 export { moves, type Move } from "../combat";
 export const arrayTagRecognition = "郁青握紧了图夹：“这是我姐姐的字。她失踪前，让我别再跟着药队。”";
+export const readArrayTag = (s: {month: number}) => yuArchive(s)
+  ? "渡尺传人取出压在尺匣底下的旧信：“字迹对得上。郁师傅找了那么多年，这张药签是他姐姐写的。”"
+  : arrayTagRecognition;
+export function escortStory(s: {month: number}, index: number) {
+  if (!yuArchive(s)) return encounters[index]!.story;
+  if (index === 0) return "渡尺传人伸手去扶倾斜的药箱。蒙面人越过钱袋，刀尖直取箱底的旧账：“名单不能进山。”";
+  if (index === 1) return "阵眼下压着一枚旧药签。" + readArrayTag(s);
+  return "青嶂指着吞噬草根的石偶：“有人把守路之物改成了杀人之物。”渡尺传人收好药签，退到阵外。";
+}
 export const escortResponses: Record<Move, { met: string; missed: string }> = {
   guard: { met: "你架开砸向肩头的刀背。", missed: "刀背抢在你前头落了下来。" },
   strike: { met: "他一刀落空，你趁胸前露空抢了一招。", missed: "他胸前只露了一瞬空当，再出手时刀已收回。" },

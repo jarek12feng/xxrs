@@ -5,10 +5,25 @@ import { dispatch, migrateSave, validState } from '../src/core';
 import { explorationReviewCheckpoint } from '../docs/feedback-exploration-review-20261118/checkpoint';
 import { explorationClosure } from '../src/exploration/closure';
 import { familySearchView } from '../src/exploration/family-search-view';
+import { familyQuestGoal } from '../src/expedition/progression';
+import { luchiView } from '../src/characters';
 import { lifeReview } from '../src/life-review';
 import WorldPanel from '../src/WorldPanel.vue';
 let app:App|undefined;
 afterEach(()=>{app?.unmount();document.body.innerHTML='';});
+it('失约后独自寻亲，陆迟在家门口接信，不在雾海与玩家并肩', () => {
+  const before = explorationReviewCheckpoint('sea');
+  before.story.luchi = 'distant';
+  before.story.choice = 'self';
+  before.journey.encounters.sea!.aid = 'none';
+  expect(luchiView(before).known).toContain('亲笔信');
+  expect(luchiView(before).quote).not.toContain('“');
+  expect(familyQuestGoal(before)).toContain('送回陆家');
+  const after = dispatch(before, {type:'explore', place:'sea', id:'分道后再见'});
+  expect(explorationClosure(after, 'sea')?.body).toContain('陆家门前');
+  expect(luchiView(after).quote).toContain('没能一道走完');
+  expect(after.story.luchi).toBe('distant');
+});
 it('三个真实收尾完成后持久显示回应和去向，重看不再留下继续追寻按钮或重复奖励',async()=>{
  for(const place of ['valley','peak','sea'] as const){
   const before=explorationReviewCheckpoint(place);

@@ -46,6 +46,25 @@ it("两人同场只播放一人的对白，换话题先听主讲人，收起后�
   }
 });
 
+it("同场换人后，同内容刷新不打断第二人，空格可继续读", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const speech = ref(["风起了。", "先把船靠岸。"]);
+  const app = createApp({ render: () => h(SpecialConversation, {
+    speaker: "贺崇", speech: speech.value, second: { speaker: "苏婉宁", speech: "把缆绳给我。" },
+  }) });
+  try {
+    app.mount(host);
+    await click(host, "听苏婉宁说");
+    expect(document.activeElement).toBe(host.querySelector(".speech-content"));
+    speech.value = [...speech.value];
+    await nextTick();
+    expect(host.querySelector(".conversation-name")?.textContent).toBe("苏婉宁");
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+    await nextTick();
+    expect(host.querySelector(".spoken-visible")?.textContent).toBe("把缆绳给我。");
+  } finally { app.unmount(); host.remove(); }
+});
+
 it("雪院由阮芷开口，察看箱扣时不把现场动作读成她的台词", async () => {
   const game = createGame("问药", "wood", 42);
   const act = vi.fn();

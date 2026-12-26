@@ -4,7 +4,7 @@
 
 ## 1. 设计入口和最新决定
 
-- [世界、宗门与入道](narrative/09-world-and-sects.md)：听松宗地位、四宗关系、主角出身、人界秘密与知识边界。
+- [世界、宗门与入道](narrative/09-world-and-sects.md)：青岳宗地位、四宗关系、主角出身、人界秘密与知识边界。
 - [现有炼气/筑基/金丹逐章改编](narrative/10-existing-realms-revision.md)：Q/F/G 场次、夺宝与仇杀、分支后果。
 - [圆满至元婴及灵界](narrative/11-nascent-soul-and-beyond.md)：问心、重点结契、凝婴、大典、道侣机缘与跨界。
 - [首批素材交接](narrative-art-brief-20261104.md)：6 张背景候选，人物和远期资源后置。

@@ -262,7 +262,7 @@ const room = computed(() =>
         </button>
       </nav>
       <p v-if="atlasMode === 'story'" class="atlas-objective">
-        主线现场 · {{ inlandViewAvailable(game) ? sites[travelLocation(game)].name : landmarkLabel(current.title) }}<br />
+        此刻所在 · {{ inlandViewAvailable(game) ? sites[travelLocation(game)].name : landmarkLabel(current.title) }}<br />
         <small>{{ inlandViewAvailable(game) ? foundationGoal(game) : current.goal }}</small>
       </p>
       <TravelMap v-if="inlandViewAvailable(game) && atlasMode === 'story'" :game="game" :busy="locked" @act="storyTravel.act($event)" @close="emit('resumeStory')">
@@ -334,7 +334,7 @@ const room = computed(() =>
     </div>
     <div v-else-if="tab === 'sect' && game.journey.branch !== 'none'" style="display: contents">
       <article class="map-card scene-map desktop-scene">
-        <p v-if="recognition.letter" class="notice">听松宗传书 · {{ recognition.speaker }}<br />{{ recognition.letter }}</p>
+        <p v-if="recognition.letter" class="notice">青岳宗传书 · {{ recognition.speaker }}<br />{{ recognition.letter }}</p>
         <MentorCourt v-else :game="game" :successor="recognition.successor" :speaker="recognition.speaker" :speech="recognition.speech" :salutation="recognition.salutation" />
         <RecognitionPanel v-if="showRoadFirst" :game="game" :busy="locked" @act="storyTravel.act($event)" />
         <SectDuties v-else-if="!recognition.letter" :game="game" :locked="locked" @act="storyTravel.act($event)" />

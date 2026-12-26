@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import RoadMapPaper from './RoadMapPaper.vue';
-defineProps<{ joined:boolean; met:boolean; display:'stall'|'detail' }>();
+defineProps<{ guide: string; joined:boolean; met:boolean; display:'stall'|'detail' }>();
 </script>
 
 <template>
@@ -8,7 +8,7 @@ defineProps<{ joined:boolean; met:boolean; display:'stall'|'detail' }>();
     <RoadMapPaper :joined="joined" :met="met" />
     <figcaption v-if="display === 'detail'">
       <strong>{{ joined ? '青嶂关行路图' : '药工的缺角航图' }}</strong>
-      <p>{{ joined ? '纸边合拢。青嶂风壁之下，墨线从关前药道通到药队的驻脚处。' : met ? '郁青把图角搁在秤边。青嶂关下，半截药道穿过了纸的撕口。' : '你把旧图摊平。关前还有一截药道，古阵的位置却断在纸边。' }}</p>
+      <p>{{ joined ? '纸边合拢。青嶂风壁之下，墨线从关前药道通到药队的驻脚处。' : met ? guide + '把图角搁在秤边。青嶂关下，半截药道穿过了纸的撕口。' : '你把旧图摊平。关前还有一截药道，古阵的位置却断在纸边。' }}</p>
     </figcaption>
   </figure>
 </template>

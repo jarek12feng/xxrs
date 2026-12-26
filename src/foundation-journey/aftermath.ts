@@ -1,5 +1,6 @@
 import { estateChangedHands, inheritedHandover, nextEstate } from "./estate-shift";
 import { homeCouncil, pactHomecoming, sharedRouteRecall } from "./continuity";
+import { surveyTerms } from "../companion-voice";
 import { combatText } from "../combat/index";
 import { combatUnit } from "../combat/index";
 import type { State } from "../world";
@@ -130,12 +131,14 @@ export function homecoming(s: State) {
     recollections: [
       q.target === "companion" && q.rescue === 4
         ? s.social.gender === "male"
-          ? "苏婉宁把新图摊在你膝前，指着尚未画完的一角。今夜先不赶路，你替她压住被风掀起的纸。"
+          ? surveyTerms(s) === "familiar"
+            ? "苏婉宁在桌上摊开新图，指着尚未画完的一角。你替她压住被风掀起的纸。"
+            : "苏婉宁递来一卷公图。古道那一页，两道退路都标得清清楚楚。"
           : "尹照川把备用阵盘留在门外，进屋时两手空空。他问你茶放在哪里，这回没有急着回去值夜。"
         : q.rescue === 4 ? "闻岑托人送来一根磨得发亮的绳扣。他已带小队换了条稳妥些的路，信末画着一只歪歪扭扭的小船。" : "古道落脚处有人在整理行装，陶泊撑起船篙，向归山的你挥了挥手。",
       q.board.wins.length === 5
         ? "山门榜前有人认出本届魁首，侧身为你让路。"
-        : "听松山门仍有新弟子在练剑，你从他们身旁走过，想起自己初来时的脚步。",
+        : "青岳宗山门仍有新弟子在练剑，你从他们身旁走过，想起自己初来时的脚步。",
       pactHomecoming(s),
       ...(!["away", "missing", "shelter"].includes(q.whereabouts) ? [sharedRouteRecall(s)] : []),
     ].filter(Boolean),

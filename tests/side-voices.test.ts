@@ -134,7 +134,11 @@ it("再议、暂缓和续约各自接得上两个人的习惯", () => {
   const yin = createCultivator("柳舟", "wood", 42, "insightful", "female");
   expect(covenantCeremonyText(su, "discuss")).toContain("别翻");
   expect(covenantCeremonyText(yin, "discuss")).toContain("修阵");
-  expect(covenantCeremonyText(su, "defer")).toContain("帖子");
+  expect(covenantCeremonyText(su, "defer")).toContain("等下回见了苏婉宁");
+  su.social.met = true;
+  su.social.metMonth = su.month;
+  su.foundationJourney.whereabouts = "home";
+  expect(covenantCeremonyText(su, "defer")).toContain("再等等");
   expect(covenantCeremonyText(yin, "defer")).toContain("送你一程");
   for (const s of [su, yin]) {
     s.realm = 3;

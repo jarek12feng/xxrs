@@ -1,4 +1,5 @@
 import { luPresent,yuArchive } from "./timeline/cultivators";
+import { roadGuide } from "./expedition/road-guide";
 import { companionReply } from "./companion-replies";
 import {chartNight} from "./ties/record";
 import { techniqueHint } from "./techniques/catalog";
@@ -43,7 +44,14 @@ const stallResults = {
   verify: "你从灵草里挑出了毒叶。郁青指了指图角上那枚药队的印记。",
   invite: "郁青卷起旧图，把茶钱压在碗底。",
 };
-function stallResult(action: keyof typeof stallResults, adventure: State["adventure"]) {
+function stallResult(action: keyof typeof stallResults, s: State) {
+  const adventure = s.adventure;
+  if (yuArchive(s)) {
+    if (action === "talk") return "渡尺传人把尺匣里的图角贴上旧纸，断开的墨线接上了。";
+    if (action === "deliver" || action === "verify" || action === "preserveMedicine")
+      return "伤药已经装车。渡尺传人沿旧图压平了最后一条折痕。";
+    if (action === "invite") return "渡尺传人合上尺匣，背起行囊，在街口等你。";
+  }
   if (action === "preserveMedicine" && adventure.rescueChoice === "roots")
     return "你补上两株灵草，照山祠学来的护根手法拢住细根。郁青低头看了看，点点头，照你的绳结也扎了一包。";
   return stallResults[action];
@@ -238,7 +246,7 @@ export function enrichReceipt(
       "入山营救完成 · 青嶂行路已开启",
     );
     unlocked(a.road.map, b.road.map, "航图补全 · 青嶂关已开放");
-    unlocked(a.road.ally, b.road.ally, "郁青已答应同行");
+    unlocked(a.road.ally, b.road.ally, roadGuide(after) + "已答应同行");
     unlocked(a.road.passed, b.road.passed, "青嶂关归路已通");
     if (
       a.road.solution !== b.road.solution &&
@@ -281,7 +289,7 @@ export function enrichReceipt(
         ? b.result
         : intent.type === "road"
           ? b.road.stage === "market" && Object.hasOwn(stallResults, intent.action)
-            ? stallResult(intent.action as keyof typeof stallResults, b)
+            ? stallResult(intent.action as keyof typeof stallResults, after)
             : b.road.result
           : b.mist.result;
     r.scene = { from, to, body, unlocks, chapter: intent.type };
@@ -320,8 +328,8 @@ export function enrichReceipt(
           ? intent.option === "leave"
             ? "多谢你肯捎这封信。再坐会儿吧，茶还有呢。"
             : intent.option === "read"
-              ? before.realm ? "我一筑基就去。你走在我前头了，到时候可得教教我。" : "等筑了基就去。再拖下去，我怕我娘等不起。"
-              : "每年过节，娘都给我爹多摆一副碗筷。……茶凉了吧？我给你添点热的。"
+              ? before.realm ? "等我筑基就去雾岭找我爹。你走在我前头了，到时候可得教教我。" : "等我筑基就去雾岭找我爹。再拖下去，我怕我娘等不起。"
+              : "我爹进山那天，说天黑前就回。如今一到傍晚，娘还提着灯往渡口走。……等我筑了基，想去雾岭深处找找他。"
           : kind === "visit"
             ? intent.option === "lesson"
               ? "当心，炭星子！……烧掉一个字。你念上半句，我试试下半句。"
@@ -340,18 +348,27 @@ export function enrichReceipt(
                   ? before.realm >= 1
                     ? "等我也过了关，咱们一道去雾岭。船还是我来找。"
                     : "你真舍得给我啊？……好。等你闭关，我就在洞口守着，直到你出来。"
-                  : "我先回家看看娘。往后你若经过雾岭，替我打听打听我爹。";
+                  : before.pills || before.realm
+                    ? "……好。借我把方子抄完。你若往雾岭去，替我打听打听我爹。"
+                    : "你先拿去过关吧。我回家看看娘。往后你若经过雾岭，替我打听打听我爹。";
     r.person = {
       name: "陆迟",
       portrait: luchiView(after).portrait,
       response,
       relation: after.story.choice === "missed"
-        ? "陆迟独自赴约，此行不再同行"
+        ? kind === "crossing" ? "阵前分别 · 陆迟独行" : "渡口辞行 · 陆迟独行"
         : before.story.trust === after.story.trust
           ? `道友信任 ${after.story.trust}`
           : `道友信任 ${before.story.trust} → ${after.story.trust}`,
     };
-    r.title = "陆迟记住了你的选择";
+    r.title = {
+      meeting: "渡口定约",
+      letter: intent.option === "leave" ? "收好家书" : "茶凉又续",
+      visit: "风雪夜话",
+      departure: intent.option === "stay" ? "渡口辞行" : "同舟赴约",
+      crossing: intent.option === "withdraw" ? "阵前分别" : "合力过阵",
+      relic: "遗府分丹",
+    }[kind];
     if (kind === "relic") {
       // The journal already has both exchanges, newest first. At the crossing
       // show one reply and the outcome of the handoff in chronological order.

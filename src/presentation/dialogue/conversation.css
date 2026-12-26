@@ -97,9 +97,24 @@
 .conversation-dock :is(button,summary):focus-visible { outline: 2px solid #f5d493; outline-offset: 2px; }
 /* Keep the line at the same height when the typing hint disappears. */
 @media (min-width: 801px) {
+  .conversation-dock > .dialogue-panel:has(> .conversation-name):not(.npc-speech, .greeting) {
+    container-type: inline-size;
+  }
+  @container (min-width: 550px) {
+    .conversation-dock > .dialogue-panel:not(.npc-speech) > .conversation-name {
+      margin-inline-end: 210px;
+    }
+    .conversation-dock > .dialogue-panel:not(.npc-speech) .spoken-controls:not(:has(.read-all)) {
+      position: absolute;
+      top: 12px;
+      right: calc(var(--dialogue-close-width) + var(--dialogue-close-inset) + 12px);
+      margin: 0;
+      pointer-events: none;
+    }
+  }
   :is(.opening-stage, .narrative-stage) > .conversation-dock :is(.conversation-bubble, .npc-speech) .spoken-controls:not(:has(.read-all)) {
     position: absolute;
-    inset: 12px 158px auto auto;
+    inset: 12px var(--dialogue-hint-inset, 158px) auto auto;
     margin: 0;
     pointer-events: none;
   }
@@ -129,7 +144,10 @@
   .opening-stage .stage-interaction.has-target, .scene-speaker {
     animation: dialogue-appear 210ms ease-out;
   }
-  .spoken-visible { animation: dialogue-appear 140ms ease-out; }
+  .spoken-visible { animation: dialogue-appear 160ms ease-out backwards; }
+  .conversation-dock :is(.replay, .recall-speaker, .event-recall, .player-line) {
+    animation: dialogue-appear 200ms ease-out backwards;
+  }
   @keyframes dialogue-appear { from { opacity: 0; } to { opacity: 1; } }
 }
 @media (max-width: 600px) {

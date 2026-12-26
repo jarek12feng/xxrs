@@ -7,12 +7,43 @@ import { dispatch, migrateSave, validState, type Intent } from "../src/core";
 import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import Panel from "../src/outer-sea/OuterSeaPanel.vue";
+import FalseLetter from "../src/outer-sea/FalseLetter.vue";
+import { lives } from "../src/timeline/cultivators";
+import { recordFact } from "../src/proof-chronicle/rules";
 import { provideSceneScore } from "../src/presentation/scene-score";
 import { actionSound } from "../src/action-sound";
 import { auctionQuote } from "../src/auction";
 import { seaQuote } from "../src/outer-sea/rules";
 import oldCloudGate from "../docs/zhaoxuan-crossing-20261120/golden-core.json";
 import oldClearedVault from "../docs/returning-tide-continuation-20261113/normal-save-month1922.json";
+
+it.each([90*12, 91*12, lives.xiao.end])("第 %i 月查伪帖，旧案和印中刀意分清在场人与故人", async month => {
+  const game = { ...migrateSave(oldClearedVault), month };
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(FalseLetter, { game, busy:false }) });
+  app.mount(host);
+  try {
+    const story = () => host.querySelector("article")!;
+    const advance = async () => { story().querySelector("button")!.click(); await nextTick(); };
+    expect(story().textContent).toContain(month > 90*12 ? "卷底" : "渡头");
+    await advance();
+    expect(story().textContent).toContain(month >= lives.xiao.end ? "印中刀意" : "截住佩刀人");
+    await advance();
+    expect(story().textContent).toMatch(/桑月.*把账册给我.*今日我来取/);
+    expect(story().textContent).toContain(month >= lives.xiao.end ? "刀影迎面" : "他猛地抽刀");
+  } finally { app.unmount(); }
+});
+
+it.each(["bloodInk", "bloodEdge"] as const)("重读 %s 时腰牌与案底和处置一致", fact => {
+  const game = migrateSave(oldClearedVault);
+  recordFact(game, fact);
+  const host = document.createElement("div");
+  const app = createApp({ render: () => h(FalseLetter, { game, busy:false }) });
+  app.mount(host);
+  try {
+    expect(host.querySelector("article")?.textContent).toContain(fact === "bloodInk" ? "改过的判牍" : "罪榜");
+  } finally { app.unmount(); }
+});
 
 it("初到外海可凭金丹身份先访会馆，返渡后仍可首次结识勘潮修士", async () => {
   const atGate = dispatch(migrateSave(oldCloudGate), { type: "goldenStory", action: { kind: "direction", choice: "independent" }, id: "first-guild-direction" });

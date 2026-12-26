@@ -3,7 +3,7 @@ import { northernFavor } from "./dialogue";
 import { flagBearer } from "./flag";
 import type { State } from "../../world";
 import type { MessageDraft } from "../../correspondence/sources";
-import { fronts, places, pendingHe, spoils, sides } from "./record";
+import { fronts, places, pendingHe, spoils, sides, suAbsentAtDuel } from "./record";
 import { traces } from "./discoveries";
 
 export function warMail(s: State, before?: State): MessageDraft[] {
@@ -75,9 +75,9 @@ export function warMail(s: State, before?: State): MessageDraft[] {
         : w.feud === "defeated"
           ? "贺长老交还令印，自封洞府。持头筹的船已在天炉落锚。"
           : w.feud === "honor"
-            ? "守渡人来问，那日有没有人动过阵盘。我照实说了。两只盘都在我手里。船上的事，往后烦请到公岸交接。"
+            ? suAbsentAtDuel(s) ? "北台所收阵盘两只，盘中俱无阵钉。贺长老遗剑已由澄渊宗领回。" : "守渡人来问，那日有没有人动过阵盘。我照实说了。两只盘都在我手里。船上的事，往后烦请到公岸交接。"
             : "贺崇的长老印已送回澄渊宗。山门三日不开。",
-      w.feud === "honor" ? "苏婉宁" : "北台守渡人",
+      w.feud === "honor" && !suAbsentAtDuel(s) ? "苏婉宁" : "北台守渡人",
       w.closed,
     );
   if (w.scout !== undefined && before.month <= w.scout && s.month > w.scout)
@@ -132,8 +132,8 @@ export function warReview(s: State) {
         " 月，北台撤印。" +
         {
           slain: "贺崇死在我手里。",
-          honor: "我应苏婉宁所请，撤阵一决。贺崇战死，她收走了两只阵盘。",
-          ambush: "我未撤潮阵，贺崇战死。此后苏婉宁只托渡工传话。",
+          honor: suAbsentAtDuel(s) ? "我与贺崇交盘一决。贺崇战死，双盘留在北台。" : "我应苏婉宁所请，撤阵一决。贺崇战死，她收走了两只阵盘。",
+          ambush: suAbsentAtDuel(s) ? "我未撤潮阵，贺崇战死。北台收了那枚阵钉。" : "我未撤潮阵，贺崇战死。此后苏婉宁只托渡工传话。",
           defeated: "我败下阵来。贺崇取了头筹，从此封关。",
           exile: "贺崇得了头筹，渡海不归。",
         }[w.feud],

@@ -2,6 +2,10 @@ import type { Gender } from "../social";
 import type { Screening } from "./cinema";
 
 export async function prepareFilm(canvas: HTMLCanvasElement, film: Screening, gender: Gender) {
+  if (film.kind === "halfGate") {
+    const { prepareHalfGate } = await import("../gate-cinema/half-gate");
+    return prepareHalfGate(canvas, !!film.nearDark);
+  }
   if (film.kind === "gate" || film.kind === "stay" || film.kind === "teach" || film.kind === "ascend") {
     const { prepareGate } = await import("../gate-cinema/paint");
     return prepareGate(canvas, film.kind, gender);

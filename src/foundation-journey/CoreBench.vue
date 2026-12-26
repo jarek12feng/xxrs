@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { personQuote } from "../qi-journey/people";
+import { personQuote, shopKeeper } from "../qi-journey/people";
 import type { State } from "../world";
 import { bearingTooth, coreAtBench, type WakeCore } from "./old-core";
 const props = defineProps<{ game: State; smith: boolean; busy: boolean }>();
@@ -33,7 +33,7 @@ function deliver(reward:WakeCore["reward"]) {
     <slot v-else/>
   </template>
   <section v-else aria-label="守台古傀的阵枢" class="bench" :class="{offer:turning}">
-    <p role="status" v-if="turning">喀哒，外环倒转。裴铸松了钳子。“这就能拆了！两样报酬，你挑一样。”</p>
+    <p role="status" v-if="turning">喀哒，外环倒转。{{ shopKeeper(game, "smith") }}松了钳子。“这就能拆了！{{ choices.every(c => !c.error) ? "两样报酬，您挑一样。" : "先看看账上能兑什么吧。" }}”</p>
     <div class="trial">
       <div class="ring" :class="{turning}">
         <i v-for="(label,n) in teeth" :key="label" :class="{bearing:n===bearing}" :style="{'--a': n*120+'deg'}"/>

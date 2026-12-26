@@ -1,5 +1,7 @@
+import { roadGuide } from "./expedition/road-guide";
 import { packetMove, packetMethod, packetWays, type PacketMove } from "./field-signs/wet-medicine";
 import { roadLedgerEntry } from "./road-ledger";
+import { teachingPost } from "./recognition/mentors";
 import { combatSense } from "./spirit";
 import { evaluateEquipment, hasEquippedRelic } from "./equipment";
 import { expeditionGoal } from "./expedition/progression";
@@ -41,6 +43,8 @@ export const roadClues = {
   },
 } as const;
 export function roadClueText(s: State, clue: RoadClue): string {
+  if (clue === "ledger" && roadGuide(s) === "渡尺传人")
+    return "渡尺传人指向旧簿上空着的一行：“郁师傅从前吃过山风的亏。您瞧，这以后每一趟，他都要亲手记下归队的人数。”";
   if (clue === "marks" && s.shortLoops.completed.cart)
     return "石阶上也刻着三道短线。你认出渡口车把式教你的记号：等风把最外侧的草压低，就贴着内弯过。青嶂侧身让你看清那条背风路。";
   if (clue === "marks")
@@ -168,7 +172,7 @@ export function canSupplyMedicine(s: State) {
 }
 export function medicineRequest(s: State) {
   if (packetWays(s).length) return {
-    goal: "湿药包底下还有几处是干的。郁青把秤盘递了过来。",
+    goal: `湿药包底下还有几处是干的。${roadGuide(s)}把秤盘递了过来。`,
     speech: "轻点，底下还有好药。你瞧瞧，能救回这一包么？",
   };
   if (s.realm === 0 && s.journey.main === "spring" && s.herbs >= springMedicineHerbs)
@@ -177,11 +181,11 @@ export function medicineRequest(s: State) {
       speech: "叶子一碰就烂，可你瞧，根尖还冒着白须。这些根要是能活，再补两株就够了。",
     };
   if (s.herbs >= 4) return {
-    goal: "伤药已齐，可以交给郁青换图角。",
+    goal: `伤药已齐，可以交给${roadGuide(s)}换图角。`,
     speech: "你带来的灵草正好用得上。给我四株，我包好伤药就把图角给你。",
   };
   if (s.sense >= 6 && s.study >= 2) return {
-    goal: "你已能替郁青辨药，留下自己的灵草。",
+    goal: `你已能替${roadGuide(s)}辨药，留下自己的灵草。`,
     speech: "你辨得出毒叶，来替我过一遍这筐药，图角就交给你。",
   };
   const spring = s.realm === 0 && s.journey.main === "spring";
@@ -191,7 +195,7 @@ export function medicineRequest(s: State) {
     speech: `你会长春诀？这几株根还活着。替我护住它们，再添 ${missing} 株就够了。街口帮忙分拣能得四株，也能花八枚灵石买一包。`,
   };
   return {
-    goal: `给郁青配伤药还缺 ${missing} 株灵草，街口药铺收人分拣潮药。`,
+    goal: `给${roadGuide(s)}配伤药还缺 ${missing} 株灵草，街口药铺收人分拣潮药。`,
     speech: `还缺 ${missing} 株灵草。街口药铺有几筐潮药要分拣，掌柜肯拿四株好草抵工钱。也能花八枚灵石买一包。`,
   };
 }
@@ -201,24 +205,24 @@ export function roadGoal(s: State): string {
   if (quest) return quest;
   if (r.stage === "home")
     return r.thanked
-      ? "带上缺角航图，去山下坊市寻找郁青。"
-      : "回访药工与温蘅，问清航图缺角的去向。";
+      ? `带上缺角航图，去山下坊市寻找${roadGuide(s)}。`
+      : `回访药工与${teachingPost(s, "dan").speaker}，问清航图缺角的去向。`;
   if (r.passed && r.stage === "market")
     return r.surveyed
-      ? "听听郁青的回应；归路已通，可重访旅亭，或展开山河见闻。"
+      ? `听听${roadGuide(s)}的回应；归路已通，可重访旅亭，或展开山河见闻。`
       : "山口已经打通，去云栈旅亭留下归路，往返不再消耗补给。";
   if (r.passed && r.stage === "camp")
     return "归路已经打通。可以在此休整，也可免费重访云栈旅亭。";
   if (r.stage === "market")
     return !r.met
-      ? "图角画着青嶂关前未封的药道。去图摊问问郁青。"
+      ? `图角画着青嶂关前未封的药道。去图摊问问${roadGuide(s)}。`
       : !r.commission
-        ? "决定是否帮郁青备齐山口伤药，换取图角。"
+        ? `决定是否帮${roadGuide(s)}备齐山口伤药，换取图角。`
         : !r.map
           ? medicineRequest(s).goal
           : r.ally
-            ? "郁青已经收好了行囊，在街口等你一起去青嶂关。"
-            : "航图补全了。可以邀郁青同行，去青嶂关看看。";
+            ? `${roadGuide(s)}已经收好了行囊，在街口等你一起去青嶂关。`
+            : `航图补全了。可以邀${roadGuide(s)}同行，去青嶂关看看。`;
   if (r.stage === "beyond")
     return r.surveyed
       ? "沿熟悉的归路重访旅亭，或展开山河见闻，继续追寻未完的故事。"
@@ -351,15 +355,15 @@ export function roadError(s: State, action: RoadAction): string {
   );
   if (clue) {
     if (r.discoveries.includes(clue)) return "已记入行路手记";
-    if (clue === "ledger" && !r.met) return "先认识摊主郁青，再询问他的账册";
+    if (clue === "ledger" && !r.met) return `先认识摊主${roadGuide(s)}，再询问他的账册`;
     if (clue === "marks" && r.obstacle === "none")
       return "先观察山风，辨清眼前的危险";
   }
   if (action === "thanks" && r.thanked) return "已经回访";
   if (action === "market" && !r.thanked) return "先听药工说完";
-  if (action === "talk" && r.met) return "已经认识郁青";
+  if (action === "talk" && r.met) return `已经认识${roadGuide(s)}`;
   if (action === "accept" && (!r.met || r.commission))
-    return r.commission ? "已接下委托" : "先与郁青交谈";
+    return r.commission ? "已接下委托" : `先与${roadGuide(s)}交谈`;
   if (action === "deliver" || action === "verify" || action === "preserveMedicine") {
     if (!r.commission || r.map) return r.map ? "已拿到图角" : "先接下委托";
     if (action === "deliver" && s.herbs < 4)
@@ -373,7 +377,7 @@ export function roadError(s: State, action: RoadAction): string {
   }
   if (["pass", "camp", "invite"].includes(action) && !r.map)
     return "先补全航图";
-  if (action === "invite" && r.ally) return "郁青已经答应同行";
+  if (action === "invite" && r.ally) return `${roadGuide(s)}已经答应同行`;
   if (action === "inspect" && r.obstacle !== "none")
     return "险情已探明";
   if (action === "scoutPass") {
@@ -400,7 +404,7 @@ export function roadError(s: State, action: RoadAction): string {
       return "先学会并装配一本功法";
     if (r.route === "relic" && !hasEquippedRelic(s))
       return "先炼制并装配一件灵器";
-    if (r.route === "friend" && !r.ally) return "先邀请郁青同行";
+    if (r.route === "friend" && !r.ally) return `先邀请${roadGuide(s)}同行`;
     if (action === "shelteredChallenge" && !hasShelteredRoute(s))
       return "需查山口刻痕，再以坊市药队账册或护车经历认出避风路";
     const cost = action === "shelteredChallenge" ? 6 : 4;
@@ -433,6 +437,10 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
   switch (action) {
     case "thanks":
       r.thanked = true;
+      if (teachingPost(s, "dan").successor) {
+        r.result = "掌药人递来半张油纸。药工从旧簿中抽出航图：“您当年救人的事，老药工在这页记得清清楚楚。这张缺角的图，劳您带去山下坊市。图摊的人认得药队的旧印。”";
+        break;
+      }
       r.result = ({
         medicine: "温蘅把你配药用过的小秤挂回柜边。",
         guide: "陆迟留下的那段红绳，就系在药篓提手上。",
@@ -443,50 +451,52 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
         : s.adventure.rescueChoice === "supplies"
           ? "药工抬起手腕，给你看指节上淡下去的青痕：“那日渡口敷过药的几个人，今早已经能下地了。”"
           : "药工把篓绳绕回掌心：“在山里盼了那么久，如今连这根磨手的绳子都舍不得换。”") +
-        " 药工用指甲在旧航图上划过一道折痕：“下山找郁青。他跟着药队走过这段路，缺的图角在他手里。”";
+        ` 药工用指甲在旧航图上划过一道折痕：“下山找${roadGuide(s)}。他跟着药队走过这段路，缺的图角在他手里。”`;
       break;
     case "market":
       r.stage = "market";
       r.result = r.surveyed
-        ? "郁青已经收到旅亭捎来的消息：“现在那条归路上，也有你的名字了。”"
+        ? `${roadGuide(s)}已经收到旅亭捎来的消息：“现在那条归路上，也有你的名字了。”`
         : r.map
-          ? "郁青替你留着茶，问你山口的风是否还大。"
+          ? `${roadGuide(s)}替你留着茶，问你山口的风是否还大。`
           : "你循着药工的介绍来到坊市。";
       if (r.discoveries.includes("names"))
         r.result =
-          "你把路簿中的旧名字交代清楚。郁青沉默许久，收起了往日的笑：“下回送药，我要去山口好好谢他。”他将那几个名字抄进了账册封底。";
+          `你把路簿中的旧名字交代清楚。${roadGuide(s)}沉默许久，收起了往日的笑：“下回送药，我要去山口好好谢他。”他将那几个名字抄进了账册封底。`;
       if (r.map && s.shortLoops.completed.cart)
         r.result +=
-          " 郁青瞥见你腰间那片渡口竹签：“车把式还念叨你，说那趟车多亏有人搭手。”";
+          ` ${roadGuide(s)}瞥见你腰间那片渡口竹签：“车把式还念叨你，说那趟车多亏有人搭手。”`;
       break;
     case "talk":
       r.met = true;
       r.result =
-        "郁青把纸角贴到图旁：“这是青嶂关前还走得通的药道。那边还等着伤药。你帮我把药备齐，这半张图就归你。”";
+        roadGuide(s) === "渡尺传人"
+          ? "渡尺传人把旧纸角贴到图旁：“郁师傅跑的那条药道还通着。前辈，山口正缺伤药，劳您帮我配齐药包，我就把图角交给您。”"
+          : "郁青把纸角贴到图旁：“这是青嶂关前还走得通的药道。那边还等着伤药。你帮我把药备齐，这半张图就归你。”";
       break;
     case "accept":
       r.commission = true;
       r.result =
-        `郁青把图角搁在药秤旁：“${medicineRequest(s).speech}”`;
+        `${roadGuide(s)}把图角搁在药秤旁：“${medicineRequest(s).speech}”`;
       break;
     case "partWater":
     case "freeShoots":
     case "nurseRoots": {
       const method = packetMethod(action);
       r.map = true;
-      r.result = method.result + "郁青拿起图角，按在撕口上：“" + method.reply + "”";
+      r.result = method.result + `${roadGuide(s)}拿起图角，按在撕口上：“` + method.reply + "”";
       break;
     }
     case "deliver":
       s.herbs -= 4;
       r.map = true;
       r.result =
-        "脚夫接过包好的伤药，挑担出了街口。郁青把纸角贴上撕口：“看，这几点墨连起来，就是去青嶂关的路。”";
+        `脚夫接过包好的伤药，挑担出了街口。${roadGuide(s)}把纸角贴上撕口：“看，这几点墨连起来，就是去青嶂关的路。”`;
       break;
     case "verify":
       r.map = true;
       r.result =
-        "你挑出混在灵草里的毒叶，保住了这批伤药。郁青把图角贴上撕口，指给你看山口旁的小印：“这枚印记是我们药队用的。路上找不到落脚处，拿给驿亭的人看。”";
+        `你挑出混在灵草里的毒叶，保住了这批伤药。${roadGuide(s)}把图角贴上撕口，指给你看山口旁的小印：“这枚印记是我们药队用的。路上找不到落脚处，拿给驿亭的人看。”`;
       break;
     case "preserveMedicine":
       s.herbs -= springMedicineHerbs;
@@ -494,7 +504,7 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
       r.result =
         "你以长春诀续住湿药根中的灵息，剔去烂叶，再补上两株灵草。" +
         (s.adventure.rescueChoice === "roots" ? "你照守祠者教的手法，把细根拢在绳结里。" : "") +
-        "脚夫拎起药包，郁青把图角嵌进撕口：“瞧，白须又长了一截。跟着药包走，这道墨线直通青嶂关。”";
+        `脚夫拎起药包，${roadGuide(s)}把图角嵌进撕口：“瞧，白须又长了一截。跟着药包走，这道墨线直通青嶂关。”`;
       break;
     case "pass":
       r.stage = r.passed ? "beyond" : "pass";
@@ -517,7 +527,7 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
           r.result += "脚边三道短线都朝着内弯。" + (s.shortLoops.completed.cart
             ? "这是渡口车把式说的记号，草梢伏低时，贴着内弯走。"
             : r.discoveries.includes("ledger")
-              ? "你记起郁青账册里的歇脚时刻，辨出了背风路。"
+              ? `你记起${roadGuide(s)}账册里的歇脚时刻，辨出了背风路。`
               : "药队何时歇脚，还得找走过这里的人问问。");
         }
         break;
@@ -538,13 +548,13 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
         art: "风一紧，护体灵气就散了。过关前装配一门主修或辅修功法。神识与根基也能帮你站稳。",
         relic: "山瘴贴着石阶往上涌。过关前装配一件灵器，归元灵瓶就能用。",
         friend:
-          s.realm ? "内弯的路郁青熟。你已筑基，过风口时能替他挡一阵。" : "图上有一段背风的石阶，得请郁青带路。风壁还得自己过，须先筑基。",
+          s.realm ? `内弯的路${roadGuide(s)}熟。你已筑基，过风口时能替他挡一阵。` : `图上有一段背风的石阶，得请${roadGuide(s)}带路。风壁还得自己过，须先筑基。`,
       }[action];
       break;
     case "invite":
       r.ally = true;
       r.result =
-        "郁青答应与你同行：“等我把摊子一收，咱们一道走。两峰夹着的那条小路，我认得。”";
+        `${roadGuide(s)}答应与你同行：“等我把摊子一收，咱们一道走。两峰夹着的那条小路，我认得。”`;
       break;
     case "shelteredChallenge":
     case "challenge": {
@@ -564,7 +574,7 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
             art: "你让功法的运转贴着山风的节奏，稳稳穿过风壁。",
             relic: "灵器替你挡住最凌厉的一阵风，你沿着航图走出了迷雾。",
             friend:
-              "郁青找出背风的石阶，你稳住灵气，与他一起越过山口。他随后回去接应药队，托你继续探访旅亭。",
+              `${roadGuide(s)}找出背风的石阶，你稳住灵气，与他一起越过山口。他随后回去接应药队，托你继续探访旅亭。`,
             none: "",
           }[r.route] + " 青嶂让出道路，你第一次看见云层那边的世界。";
         if (sheltered)

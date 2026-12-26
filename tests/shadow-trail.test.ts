@@ -65,6 +65,30 @@ it("逆着脚印追错可回头，两种查验顺序等效，选定一式后旧�
     expect(validState({ ...base, conclave: { ...base.conclave, snowCase } })).toBe(false);
   }
 });
+it.each([
+  ["player",true,"止争约"],["player",false,"你先伸的手"],
+  ["rival",true,"他先毁的约"],["rival",false,"先动的手"],
+] as const)("阮芷首次会面表明师承，旧约由 %s 先毁，止争 %s", (aggressor,settled,words) => {
+  const s = { ...base, secretPact:{ ...base.secretPact,aggressor,settled } };
+  expect(greeting(s)).toContain("贺崇");
+  expect(greeting(s)).toContain(words);
+});
+it.each([["trail","sign"],["trail","silent"],["pulse","sign"],["pulse","silent"]] as const)(
+  "方砚旧案 %s、%s 在赔罪当月与次月再见时分别回应", (art,answer) => {
+    const s = learn(base,art);
+    const lines = () => snowLines(s,true).flat().join("");
+    s.month += 12;
+    expect(lines()).not.toContain("相隔");
+    s.month += 12;
+    expect(lines()).toContain("相隔2年");
+    expect(lines()).not.toMatch(/接过一双|肯来听我念/);
+    Object.assign(s.conclave.snowCase!,{answer,answered:s.month});
+    expect(lines()).toContain(answer === "sign" ? "我也誊进船簿" : "我一个人的名字");
+    s.month++;
+    expect(lines()).toContain(answer === "sign" ? "跟我出船" : "旧鞋");
+    expect(snowLetters(s).at(-1)?.body).toContain(answer === "sign" ? "同我出一趟船" : "旧鞋");
+  },
+);
 it("阮芷记得照玄旧约，玩家先毁约需在作证时一并面对旧事", () => {
   const p = base.secretPact;
   const prior = (mods: Partial<State["secretPact"]>) => ({ ...base, secretPact: { ...p, ...mods } });

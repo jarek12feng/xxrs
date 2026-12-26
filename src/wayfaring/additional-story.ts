@@ -44,7 +44,7 @@ export function additionalStoryRoute(
       stones: 0,
       herbs: 0,
       error,
-      note: "沿用剧情原有整备与往返耗时，不重复扣月。",
+      note: "整备与往返所需的时日已算在行程内。",
       startProgress: 0,
       mode: "walk",
     };

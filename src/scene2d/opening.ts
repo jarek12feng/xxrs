@@ -113,7 +113,7 @@ export function openingScene(a: Adventure, path?: State["path"], game?: State) {
           55,
           a.method === "medicine"
             ? a.ready
-              ? "封口扎紧些，别叫药气散了。遇上守卫，先让它闻一闻。"
+              ? "封口扎紧些，别叫药气散了。若有妖修守着阵门，先让它闻一闻。"
               : "别凑到炉口去。来，闻闻这三味药，认得几样？火我看着呢。"
             : "先洗手，别揉眼睛。这青瘴粉里还混着旧阵的灵尘。还记得那回怎么辨出灵草的么？来，跟我配一包避瘴药。",
           [
@@ -128,7 +128,7 @@ export function openingScene(a: Adventure, path?: State["path"], game?: State) {
           79,
           a.method === "guide"
             ? a.ready ? "两下就退。你只管往回走，我在阵门口接你。" : "隔着雾，喊破喉咙也未必听得见。你轻轻扯两下，试试？"
-            : "我爹进雾林，总把绳头留一截给岸上的人。今儿你拿这头，我跟你去。",
+            : "我爹进雾林，总把绳头留一截给后头的人。你拿这头，我跟你去。",
           [
             "guide",
             ...(a.method === "guide" && !a.ready ? ["prepare" as const] : []),
@@ -263,7 +263,7 @@ export function openingScene(a: Adventure, path?: State["path"], game?: State) {
     key: a.step === "home" ? "shrine" : a.step,
     objective: ({
       invitation: "听松渡口", ferry: "追查铃声", apothecary: "入林前的准备",
-      forest: "辨认山路", shrine: a.ready || special ? "救出药工" : "重整行装", home: "药圃的去留", done: "在听松求学",
+      forest: "辨认山路", shrine: a.ready || special ? "救出药工" : "重整行装", home: "药圃的去留", done: "在青岳宗求学",
     })[a.step],
     title: a.step === "home" ? "山祠药圃" : adventureScenes[a.step].name,
     image,

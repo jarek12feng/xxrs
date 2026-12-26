@@ -47,6 +47,7 @@ const reason = (a: AuctionAction) => auctionQuote(props.game, a).error;
 const currentCatalog = computed(
   () => auction.value?.number === notice.value.number,
 );
+const pastSession = computed(() => !!auction.value && props.game.month >= auction.value.closes);
 const catalogError = computed(() =>
   currentCatalog.value && selected.value
     ? ""
@@ -79,6 +80,7 @@ const stewardX = computed(() => live.value ? platform.value.auctioneer : platfor
 const exhibit = computed(() => lot.value && (live.value || currentCatalog.value) ? lot.value : null);
 const hint = computed(() => {
   if (live.value && lot.value) return `台上正拍${lotInfo(lot.value.item).name}，可先近看再决定是否叫价。`;
+  if (pastSession.value) return `第 ${auction.value!.number} 届会期已过，管事处可问下届会期。`;
   if (auction.value?.closed) return "拍槌已经搁下，本届拍品的去向都记在台前的拍单上。";
   if (auction.value && !currentCatalog.value) return "这届已过入场时辰，管事处可问下届会期。";
   if (exhibit.value) return `首拍的${lotInfo(exhibit.value.item).name}已列在目录上，可到拍台前细看。`;
@@ -87,12 +89,12 @@ const hint = computed(() => {
 const mark = computed(() => exhibit.value ? lotMark(props.game, exhibit.value.item) : "");
 const rostrumLabel = computed(() => live.value && lot.value && auction.value
   ? `第 ${auction.value.index + 1} / ${auction.value.lots.length} 拍 · ${lotInfo(lot.value.item).name}`
-  : auction.value?.closed ? "拍台 · 本届去向" : "拍台 · 查看拍品");
+  : auction.value?.closed ? (pastSession.value ? "拍台 · 旧拍单" : "拍台 · 本届去向") : "拍台 · 查看拍品");
 const hotspots = computed(() => [
   {
     id: "desk", kind: "person" as const, actorControl: true,
     label: live.value ? "司拍 · 拍卖管事" : "拍卖管事", speaker: live.value ? "司拍" : "拍卖管事",
-    speech: live.value ? auctionRostrumSpeech(props.venue, auction.value, props.game.month) : auctionDeskSpeech(props.venue, notice.value.announced, props.game.month >= notice.value.opens),
+    speech: live.value ? auctionRostrumSpeech(props.venue, auction.value, props.game.month) : auctionDeskSpeech(props.venue, notice.value.announced, props.game.month >= notice.value.opens, currentCatalog.value && !auction.value?.closed),
     x: stewardX.value, y: 58, speechAnchor: { x: stewardX.value, y: props.venue === "market" ? 59 : 46 },
   },
   {
@@ -218,18 +220,19 @@ const hotspots = computed(() => [
             <small v-if="!live">起价 {{ formatStones(exhibit.opening) }}灵石 · 每口加 {{ formatStones(exhibit.step) }}灵石</small>
           </div>
         </div>
-        <h3 v-if="auction?.closed">本届已散场</h3>
+        <h3 v-if="auction?.closed">{{ pastSession ? `第 ${auction.number} 届旧拍单` : "本届已散场" }}</h3>
         <p v-if="auction?.closed" class="auction-receipt" role="status">
-          {{ wonLots.length ? `竞得 ${wonLots.length} 拍，共付 ${formatStones(totalPaid)}灵石。` : "本届三拍均已让过，未付灵石。" }}
+          {{ wonLots.length ? `竞得 ${wonLots.length} 拍，共付 ${formatStones(totalPaid)}灵石。` : (pastSession ? "该届" : "本届") + "三拍均已让过，未付灵石。" }}
         </p>
-        <ul v-if="auction?.closed" class="settled-lots" aria-label="本届拍品去向">
+        <ul v-if="auction?.closed" class="settled-lots" :aria-label="pastSession ? '旧拍单去向' : '本届拍品去向'">
           <li v-for="(entry, index) in auction.lots" :key="index">
             {{ lotInfo(entry.item).name }} · {{ entry.result === 'won' ? '竞得，实付 ' + formatStones(entry.paid) + '灵石' : '已让过' }}
             <small v-if="entry.item === 'cultivationNotes' && entry.result === 'won'">心得 +2 已记下，可在功法页研修。</small>
             <small v-if="traces?.[index]" class="seat-trace">{{ traces[index] }}</small>
           </li>
         </ul>
-        <p v-if="!auction || !selected">先到管事处领取或展开本届目录。</p>
+        <p v-if="pastSession">这份拍单已过会期，管事处可问下届会期。</p>
+        <p v-else-if="!auction || !selected">先到管事处领取或展开本届目录。</p>
         <template v-else-if="!auction.closed">
           <button
             v-if="!live"
@@ -287,19 +290,19 @@ const hotspots = computed(() => [
         <p v-if="live">
           暂离无妨，出价仍为你留着；若正式退出，本届余下的拍品便都让过。
         </p>
+        <p v-else-if="pastSession">第 {{ auction?.number }} 届会期已过，可向管事打听下届会期。</p>
         <p v-else-if="auction?.closed">
           {{ wonLots.length ? "本届已散场，已得拍品保留。" : "本届已散场，三拍均未付款。" }}下一届按会期开放。
         </p>
-        <p v-else-if="auction && game.month >= auction.closes">这份目录已过入场时限，可向管事打听下届会期。</p>
         <p v-else>开场前可离开筹资。再次来访，本届目录不变。</p>
         <button
-          v-if="auction && !auction.closed && selected"
+          v-if="auction && !auction.closed && selected && !pastSession"
           :disabled="busy || !!reason({ kind: 'leave' })"
           @click="act({ kind: 'leave' })"
         >
           正式退出本届 · {{ wonLots.length ? "保留已得拍品" : "让过余下拍品" }}
         </button>
-        <p v-if="auction && !auction.closed && selected && reason({ kind: 'leave' })">{{ reason({ kind: 'leave' }) }}</p>
+        <p v-if="auction && !auction.closed && selected && !pastSession && reason({ kind: 'leave' })">{{ reason({ kind: 'leave' }) }}</p>
         <button :disabled="busy" @click="live ? (active = '') : emit('close')">
           {{ live ? "暂离席位" : "返回当地场景" }}
         </button>

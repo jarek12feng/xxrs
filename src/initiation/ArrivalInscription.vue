@@ -4,7 +4,7 @@ import { onBeforeUnmount, onMounted, ref } from "vue";
 defineProps<{ audible: boolean }>();
 const emit = defineEmits<{ finish: []; toggleSound: [] }>();
 const verses = [
-  ["你生在江畔的药乡。", "家里晒的药，年年送往听松山。", "听松宗的修士沿江护船。"],
+  ["你生在江畔的药乡。", "家里晒的药，年年送往听松山。", "青岳宗的修士沿江护船。"],
   ["十四岁这年，你又上了药船。", "这回，怀里多了一封引荐信。", "温蘅邀你上山学道。"],
 ];
 const page = ref(0);

@@ -6,13 +6,13 @@ import { foundationStep } from "../tools/foundation-playthrough";
 import { scoutReturn } from "../src/foundation-journey/scout-return";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 
-function oldRoad(route: "medicine" | "wander") {
-  let s = createGame("陆青萝", "wood", 42, "insightful", "female");
+function oldRoad(route: "medicine" | "wander", years = 20, male = false) {
+  let s = createGame(male ? "顾衡" : "陆青萝", "wood", 42, "insightful", male ? "male" : "female");
   for (let n = 0; !s.realm && n < 700; n++) {
     s = dispatch(s, { ...foundationStep(s, true, route), id: "journey-" + n });
   }
   expect(s.realm).toBe(1);
-  for (let n = 0; n < 20; n++) {
+  for (let n = 0; n < years; n++) {
     s = dispatch(s, {
       type: "advance",
       activity: "work",
@@ -83,12 +83,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("领队核册、指路、接篓都不扣年月；仍能亲自找许照岚交蜕", async () => {
+it.each([
+  ["许照岚", road, "带上蟒蜕", "xu-zhaolan", "檐下"],
+  ["阿荇", oldRoad("medicine", 40, true), "请阿荇验看蟒蜕", "stay-apprentice-write", "小徒弟"],
+] as const)("领队核册、指路、接篓都不扣年月，交蜕由%s受理", async (keeper, game, trade, actor, note) => {
   vi.useFakeTimers();
   const submit = vi.fn();
   app = createApp({
     render: () =>
-      h(FoundationPanel, { game: road, busy: false, onAct: submit }),
+      h(FoundationPanel, { game, busy: false, onAct: submit }),
   });
   app.mount(document.body.appendChild(document.createElement("div")));
   const pose = () =>
@@ -108,19 +111,28 @@ it("领队核册、指路、接篓都不扣年月；仍能亲自找许照岚交�
   expect(pose()).toContain("wait.webp");
   await click("阿荇");
   expect(pose()).toContain("write.webp");
-  expect(document.body.textContent).toContain(road.name);
+  expect(document.body.textContent).toContain(game.name);
+  expect(document.body.textContent).toContain(note);
   await click("沿旧墨");
   expect(pose()).toContain("wait.webp");
   expect(document.body.textContent).toContain("七个人");
   await click("药篓 · 把药篓");
   expect(pose()).toContain("reach.webp");
   expect(document.body.textContent).toContain("岩獾");
-  await click("带上蟒蜕");
-  expect(pose()).toContain("xu-zhaolan");
+  await click(trade);
+  expect(pose()).toContain(actor);
   expect(submit).not.toHaveBeenCalled();
   await click("交付蟒蜕 · 灵石");
   expect(submit).toHaveBeenCalledExactlyOnceWith({
     type: "qiJourney",
     action: "reward:scales-money",
   });
+  for (const reward of ["money", "medicine"] as const) {
+    const result = dispatch(game, { type: "qiJourney", action: `reward:scales-${reward}`, id: "late-"+reward });
+    expect(validState(result)).toBe(true);
+    expect(result.qiJourney.last).toContain(keeper);
+    expect(result.month).toBe(game.month + 1);
+    if (keeper === "阿荇")
+      expect(scoutReturn(result, true, "pack")?.spot.speech).not.toContain("师父");
+  }
 });

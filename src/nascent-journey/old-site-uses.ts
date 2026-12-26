@@ -24,7 +24,7 @@ export const isOldMove=(k:string):k is OldMove=>Object.hasOwn(oldSitesAt,k);
 const replay:Partial<Record<UseMove,OldSite>>={replayLamp:"lamp",replayShed:"shed",replaySnow:"snow",replayPear:"pear",replayRuler:"ruler"};
 const rows:Record<UseMove,[string,string]>={
   teachLampWatch:["传半步托灯，送副索去旧闸","与值夜弟子合练一月。旧闸岸工照脚谱架起副索，浪来时能腾手先救人。"],
-  visitSwordyard:["赴听松旧剑院","听松送来的木料账上，一百零八根练剑桩，数十年里竟只换过一根。"],
+  visitSwordyard:["赴青岳宗旧剑院","青岳宗送来的木料账上，一百零八根练剑桩，数十年里竟只换过一根。"],
   leaveSnakeSkin:["留蜕给药工","保留泉口的三张原蜕供药工研究。你已亲身试过假形。"],
   rescueSnowBird:["沿背风线接下一只伤禽","石阶下面，带伤的白翎鸟又被上升气流吹回崖边。"],
   restOnPlatform:["在避风台卸帆歇脚","让身后运药的小船沿逆风标落台歇脚；同一阵上升气流即将散尽。"],

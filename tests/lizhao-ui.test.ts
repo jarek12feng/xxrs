@@ -95,7 +95,7 @@ it.each([0, 6])("扣药后在原地交代接应、加价与实际伤势，初始
     const returned = structuredClone(game.value);
     returned.lizhao.location = "harbor";
     returned.itemGrowth.golden.heard = true;
-    expect(lizhaoGoal(returned)).toContain("到分药台找药船管事");
+    expect(lizhaoGoal(returned)).toContain("去问药船修士");
     const rumor = { type: "lizhao", action: { kind: "rumor" }, id: "lizhao-harbor-rumor" } as const;
     const warned = dispatch(returned, rumor);
     expect(lizhaoGoal(warned)).toContain("北侧旧航道");
@@ -408,6 +408,10 @@ it("在伏潮湾直接点持刀者，打开韩砺舟的处置", async () => {
       const option = lizhaoOptions(s).find(row => row.action.kind === kind)!;
       expect(rows[index]?.textContent).toContain(`${rate} 中品灵石`);
       const settled = runLizhao(s, option.action, `bay-price-${kind}`, lizhaoTick);
+      if (kind === "negotiate") {
+        expect(settled.lizhao.last).toContain("18 中品灵石");
+        expect(settled.lizhao.last).not.toContain("1800");
+      }
       expect(lizhaoQuote(settled, { kind:'resupply' }).stones).toBe(rate * 100);
     }
   } finally {app.unmount();}

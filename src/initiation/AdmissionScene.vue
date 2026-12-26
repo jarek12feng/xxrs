@@ -6,7 +6,7 @@ import RopeTrial from "./RopeTrial.vue";
 import AdmissionChoices from './AdmissionChoices.vue';
 import {heroArt} from '../presentation/art';
 import CharacterSprite from '../presentation/CharacterSprite.vue';
-import {hasCultivationKit} from './rules';
+import {admissionReferral, hasCultivationKit} from './rules';
 import {teacherAt} from './teacher';
 const props=defineProps<{game:State;busy:boolean}>();
 const emit=defineEmits<{act:[intent:Intent];close:[]}>();
@@ -18,10 +18,10 @@ const teacherLines = computed(() => {
   const { admission, practice } = props.game.qiJourney.narrative.initiation;
   if (teacher.value.successor) {
     switch (admission) {
-      case 'seeking': return ['这里记着您当年试过的绳阵。请稍候，我去请执事核对旧簿。'];
+      case 'seeking': return [admissionReferral(props.game)];
       case 'recommended': return ['执事已在引荐纸上落印。请过目，这是两堂共守的护路旧约。'];
       case 'pledged': return ['丹堂习药理，剑院传剑术。您今日在哪一堂记名，两处的功法都能学。'];
-      default: return ['药坪的旧簿都收在这里。您今日是来听松入门的么？'];
+      default: return ['药坪的旧簿都收在这里。您今日是来青岳宗入门的么？'];
     }
   }
   switch (admission) {
@@ -32,7 +32,7 @@ const teacherLines = computed(() => {
         ward:"来，让我瞧瞧肩膀。那一扇石门可不轻。",
         none:"你坐下，我也想听你讲讲。",
       })[props.game.adventure.method],
-      '风壁横在青嶂关。关前那段药道，炼气便能走。你若想看看墨线断在哪里，先到坊市找郁青补图。',
+      '药工给你的图，摊开让我瞧瞧。关前那段药道，炼气便能走。再往里就是青嶂关的风壁了。要看清这截断线，去坊市找郁青补图。',
     ];
     case 'recommended': return ['执事把门册拿来了。你先听听，入门以后要担哪些差事。'];
     case 'pledged': return ['丹堂习药理，剑院重护送。拜在哪一堂，两处的功法都能学。你想好了么？'];
@@ -41,16 +41,16 @@ const teacherLines = computed(() => {
       if (practice === 'passed') return ['药队的契纸就在篓边。接哪一趟差，往后由你自己定。'];
       break;
     case 'seeking':
-      if (practice === 'passed') return ['你手里还留着一圈归绳。去吧，把救人的事讲给执事听，我替你作证。'];
+      if (practice === 'passed' || hasCultivationKit(props.game)) return [admissionReferral(props.game)];
       break;
   }
   return [practice === 'retry' ? '且慢。篓底往哪边歪了？再瞧瞧横木上的印子。' : '我在这头接着。你同季衡试试，怎样把空篓稳稳送过来？'];
 });
 </script>
 <template>
-  <NarrativeStage stage-key="admission" title="听松山下 · 药坪求学" image="/art/initiation/tingsong-admission-court.webp" eyebrow="我的入道之路" goal="在药坪求学。你可拜入听松，也可与药队立约。" :hotspots="[
+  <NarrativeStage stage-key="admission" title="听松山下 · 药坪求学" image="/art/initiation/tingsong-admission-court.webp" eyebrow="我的入道之路" goal="在药坪求学。你可拜入青岳宗，也可与药队立约。" :hotspots="[
     {id:'teacher',label:teacher.speaker+' · 药坪求学',speaker:teacher.speaker,kind:'person',speechTurns:teacherLines,x:24,y:82},
-    {id:'swordsman',label:swordsman.speaker+' · 护路绳阵',kind:'person',speaker:swordsman.speaker,speech:hasCultivationKit(game) ? '绳阵还在老地方。听松的护路簿上，至今还画着当年的绳结。' : trial.practice === 'passed' ? '这回送得稳。押车过石梁，也给后队留一圈松绳。' : '站横木这边。篓一离地，先别使劲，听听哪根绳在响。',x:37,y:54}
+    {id:'swordsman',label:swordsman.speaker+' · 护路绳阵',kind:'person',speaker:swordsman.speaker,speech:hasCultivationKit(game) ? '绳阵还在老地方。青岳宗的护路簿上，至今还画着当年的绳结。' : trial.practice === 'passed' ? '这回送得稳。押车过石梁，也给后队留一圈松绳。' : '站横木这边。篓一离地，先别使劲，听听哪根绳在响。',x:37,y:54}
   ]" before-choice :active="active" @select="active=$event" @close="active=''">
     <template #world>
       <RopeTrial v-if="['seeking','deferred'].includes(trial.admission) && !hasCultivationKit(game)" :practice="trial.practice" :busy="busy" @act="emit('act',$event)" />
@@ -59,7 +59,7 @@ const teacherLines = computed(() => {
     <template #prop-teacher><img class="teacher prop-art" :src="teacher.actor" :alt="teacher.speaker" /></template>
     <template #prop-swordsman><img class="prop-art" :src="swordsman.actor" :alt="swordsman.speaker" /></template>
     <AdmissionChoices :game="game" :busy="busy" @act="emit('act',$event)" />
-    <template #notes><p>药乡供给草药，听松宗护路、炼药与传法。凡俗生计与修行彼此相连；丹堂和剑院同属听松，入门以后仍可兼修。</p></template>
+    <template #notes><p>棚下叠着几只药篓，篓底还烙着家乡的字号。旁边一张护路簿上，丹堂签了收药的日子，剑院签了押车人的名字。</p></template>
   </NarrativeStage>
 </template>
 <style scoped>

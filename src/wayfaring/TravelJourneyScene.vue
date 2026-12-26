@@ -17,6 +17,8 @@ import { journeySound, useTravelAudio } from "./travel-audio";
 import WalkingActor from "../scene2d/WalkingActor.vue";
 import FerryPassageProps from "../foundation-journey/FerryPassageProps.vue";
 import JourneyInset from './JourneyInset.vue';
+import FirstLandfall, { landfallArt } from "./FirstLandfall.vue";
+import { ease } from "../horizon-cinema/layers";
 import GoldenFlightActor from './GoldenFlightActor.vue';
 import FlightSpriteWarp from './FlightSpriteWarp.vue';
 import swordBalanceField from './sword-balance-field.svg?inline';
@@ -46,11 +48,15 @@ const progress = ref(initialProgress),
   reduced = ref(false);
 const frame = computed(() => flightFrame(progress.value, props.scenery.landing));
 const mode = computed(() => props.scenery.mode);
+const landfall = props.scenery.firstLandfall && initialProgress < .75;
+const atBow = computed(() => landfall && progress.value < .89);
 const airborne = computed(() => mode.value === "flight");
 if (airborne.value) holdForFlightPresentation();
 const travelAudio = useTravelAudio();
 const sound = journeySound(props.scenery, props.game.realm, !!props.firstSwordFlight && !props.startProgress, !!props.swordPractice);
-const audioStage = travelAudio?.enter(sound);
+const audioStage = travelAudio?.enter(landfall ? {
+  ...sound, scoreLevel: () => 1 - .65 * ease(progress.value, .53, .88),
+} : sound);
 let startPlayed = false;
 let landingStarted = false;
 const heroId = computed(() =>
@@ -201,6 +207,7 @@ onMounted(() => {
     ...(airborne.value && flight.value.strideSheet ? [flight.value.strideSheet] : []),
     ...(sheet.value ? [sheet.value] : []),
     ...(mode.value === "sail" ? ["/art/wayfaring/travel-boat.webp"] : []),
+    ...(landfall ? Object.values(landfallArt) : []),
   ];
   const loaded = () => {
     if (!disposed) {
@@ -267,7 +274,7 @@ onUnmounted(() => {
 <template>
   <section
     class="river-flight"
-    :class="{ 'is-moving': moving, 'scenic-walk': scenery.scenicWalk, 'pavilion-route': scenery.pavilionRoute }"
+    :class="{ 'is-moving': moving, 'scenic-walk': scenery.scenicWalk, 'pavilion-route': scenery.pavilionRoute, 'at-bow': atBow }"
     :data-phase="frame.phase"
     :data-flight-kind="airborne ? flight.kind : undefined"
     :data-mode="mode"
@@ -303,6 +310,7 @@ onUnmounted(() => {
         }"
       ><FerryPassageProps v-if="scenery.leavingFerry" :outcome="scenery.leavingFerry" :game="game" /></div>
       <div
+        v-if="!atBow"
         class="flight-destination"
         :style="{
           backgroundImage: `url(${scenery.destination})`,
@@ -319,6 +327,7 @@ onUnmounted(() => {
         }"
       ></div>
       <slot name="roadside" :progress="progress" />
+      <FirstLandfall v-if="atBow" :progress="progress" :shore="scenery.destination" />
       <div
         class="flight-rider"
         :style="{
@@ -396,9 +405,9 @@ onUnmounted(() => {
           <span class="walker-shadow"></span>
         </template>
         <div
-          v-if="mode === 'sail'"
+          v-if="mode === 'sail' && (!landfall || progress < .33)"
           class="journey-vessel"
-          :style="{ opacity: 1 - (scenery.boatLeavesOnApproach ? frame.destination : frame.landed) }"
+          :style="{ opacity: landfall ? 1 - ease(progress, .285, .33) : 1 - (scenery.boatLeavesOnApproach ? frame.destination : frame.landed) }"
         >
           <img
             class="vessel-hull"
@@ -499,6 +508,9 @@ onUnmounted(() => {
 .flight-world {
   overflow: clip;
 }
+.at-bow .flight-heading, .at-bow .flight-caption, .at-bow .flight-route,
+.at-bow :deep(.journey-inset) { visibility: hidden; }
+.river-flight.at-bow > footer.flight-controls { border: 0; border-image: none; background: none; box-shadow: none; }
 .flight-panorama {
   inset: -5% -35%;
   will-change: transform;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import RoadMapPaper from "./RoadMapPaper.vue";
-defineProps<{ thanked: boolean }>();
+defineProps<{ guide: string; thanked: boolean }>();
 </script>
 
 <template>
@@ -8,7 +8,7 @@ defineProps<{ thanked: boolean }>();
     <RoadMapPaper />
     <figcaption>
       <strong>听松山旧航图</strong>
-      <p>{{ thanked ? '沿折痕往下，是药工指给你的坊市。关前药道的终点藏在图角里，得问郁青。' : '纸上还黏着一点药末。沿河的墨线到了青嶂关脚下，断在古阵的小记号旁。' }}</p>
+      <p>{{ thanked ? '沿折痕往下，是药工指给你的坊市。关前药道的终点藏在图角里，得问' + guide + '。' : '纸上还黏着一点药末。沿河的墨线到了青嶂关脚下，断在古阵的小记号旁。' }}</p>
     </figcaption>
   </figure>
 </template>

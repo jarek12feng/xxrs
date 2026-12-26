@@ -1,4 +1,6 @@
 import { foundationGoal } from "../foundation";
+import { firstRosterEnds } from "../timeline/first-roster";
+import { yuArchive } from "../timeline/cultivators";
 import type { Place, State } from "../world";
 
 // One read-only objective for the cave, route and expedition. Existing checkpoints
@@ -30,6 +32,8 @@ export function expeditionIntermission(s: State): string | null {
     return null;
   if (s.expedition.effect === "loss")
     return "你和药队已撤到阵外。阵核尚未打破，备好补给后还可再入阵。";
+  if (yuArchive(s))
+    return "渡尺传人把郁家旧信和药签放在一处。青嶂已守住退路，待你备齐行装，便可取出阵里的转运册。";
   return s.realm === 0
     ? "药车和伤者已经送回坊市。青嶂封住阵口，暂止灵息外泄；郁青带药签下山核对旧账。你们约定：待你筑基能承受阵核反噬，再以药队传信重返此地。这段休整里，各自修行、查证，救援线索不会遗失。"
     : "你筑基后的消息已由药队送到坊市。郁青携药签与你重新会合，青嶂准备解开封阵；这一次，可以一起取出旧阵里的转运册。";
@@ -43,10 +47,13 @@ export function familyQuestPlace(s: State): Place {
 
 export function familyQuestGoal(s: State): string {
   if (s.journey.maps.sea === 3)
-    return "道友寻亲已完成：父亲仍在守灯，亲笔信已送回家中。可回看人物档案。";
+    return "道友寻亲已完成。陆父的亲笔信已送回家中，可在陆迟的人物档案里回看经过。";
+  if (s.journey.maps.sea === 2)
+    return "道友寻亲 · 灯塔的信已取到。把亲笔信送回陆家。";
   if (s.journey.maps.peak < 3)
     return s.journey.maps.valley < 3
       ? "道友寻亲：在回春谷查旧营地与刻痕，找父亲近况的线索。"
-      : "道友寻亲：在雾岭查航图与守灯人的去向；需筑基，并有外门资格或神识 8、心得 2。";
-  return "道友寻亲：到雾海孤灯核实父亲近况，将亲笔信送回家中。";
+      : "道友寻亲 · 去雾岭找航图。筑基后，凭内门或外门身份通行，也可凭神识 8、心得 2 自行识路。";
+  return s.month >= firstRosterEnds ? "道友寻亲 · 去雾海孤灯，翻查陆父当年的值簿。"
+    : "道友寻亲 · 去雾海孤灯，向守灯人打听陆父的下落。";
 }

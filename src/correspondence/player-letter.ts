@@ -1,9 +1,7 @@
 import type { State } from "../world";
 import type { WriteAction } from "./personal";
 import { companionIntimacy } from "../companion-voice";
-import { parting } from "../foundation-journey/tide-cliff/record";
-import { former, married } from "../ties/record";
-import { withdrew } from "../nascent-journey/fourth/consequence";
+import { formalSuExchange } from "../ties/record";
 
 export function playerLetter(s: State, a: WriteAction): string {
   if (a.recipient === "ye") {
@@ -14,6 +12,10 @@ export function playerLetter(s: State, a: WriteAction): string {
       (a.topic === "greeting" || a.topic === "inquiry")
     ) {
       const greeting = a.topic === "greeting";
+      if (s.secretPact.settled && aggressor !== "none")
+        return greeting
+          ? "叶道友，我一路平安。多谢你替我们保管旧约，止争那一页我也收好了。"
+          : "叶道友，照玄府的旧事已了。你那边的阵图可补全了？";
       if (aggressor === "player")
         return greeting
           ? "叶道友，我平安出来了。那天是我先伸手夺简的。你在旧约上记的那一笔，我认。"
@@ -22,6 +24,10 @@ export function playerLetter(s: State, a: WriteAction): string {
         return greeting
           ? "叶照，我平安无事。贺崇拔剑那会儿，多亏你还替我守着退路。"
           : "叶照，你近来可好？那日贺崇忽然拔剑，隔着那道回风，我都没来得及问你伤着没有。";
+      if (s.secretPact.outcome === "left")
+        return greeting
+          ? "叶道友，我已平安出府。那日我先退了出来，多谢你替我收起旧约。"
+          : "叶道友，自石台一别，近来可好？旧阵的回风还厉害么？";
       return greeting
         ? "叶照，我一路平安。前些天解绳结，忽然想起咱们一块儿进照玄府的光景了。"
         : "叶照，近来又在琢磨什么阵法？哪日得闲，带上阵盘来坐坐吧，我备好茶等你。";
@@ -42,9 +48,15 @@ export function playerLetter(s: State, a: WriteAction): string {
     }
   }
 
-  const distant =
-    married(s) || former(s) || parting(s) || withdrew(s.nascentJourney.fourth);
-  if (distant) {
+  const formal = formalSuExchange(s);
+  if (formal && s.realm === 1) {
+    switch (a.topic) {
+      case "greeting": return "苏道友，我已平安归来。愿山路无恙，药队往来顺遂。";
+      case "inquiry": return "苏道友，雨后山路可还好走？若有改过的路标，烦请托药队带张副图来。";
+      case "later": return "苏道友，我还定不下动身的日子。下回勘路，请照原定的日子走，不必等我。";
+    }
+  }
+  if (formal) {
     switch (a.topic) {
       case "invite":
         return "苏道友，我想同你当面核对几处水线。若得空，咱们在古渡见。";
@@ -67,10 +79,14 @@ export function playerLetter(s: State, a: WriteAction): string {
         return "婉宁，我平安得很。方才提笔想了半天，还是最想问你，咱们什么时候能见上一面呀？";
       if (s.realm === 3)
         return "婉宁，我已结婴，一切平安。下次见面，你可别学旁人喊我前辈啊。";
+      if (s.realm === 2 && s.goldenStory.reunion.metAt !== null)
+        return "婉宁，我一路平安。侧堤上那几道水线，你记在图上，我倒记在了靴子上，洗了两遍也没洗掉。";
       return s.realm === 2
         ? "婉宁，我结丹了，一切平安！如今从云上看下去，才知道你画一条河得走多少路。"
         : "婉宁，我这边平安。你呢？最近又把哪条岔路添进图里了？";
     case "inquiry":
+      if (s.realm === 1 && [1, 2, 3].includes(s.foundationJourney.rescue) && s.foundationJourney.target === "companion")
+        return "婉宁，若有人把这张纸递到你手里，烦在背面画个路标。我在古道外等信。";
       if (marriedToPlayer)
         return "婉宁，近来修行还顺当么？我试着听潮调息，气息总比浪头快半拍。下回咱俩一起试试？";
       if (dear)

@@ -7,12 +7,33 @@ import { goldenAuctionFixture } from "../tools/golden-auction-checkpoint";
 import { actionReceipt } from "../src/action-feedback";
 import AuctionScene from "../src/auction/AuctionScene.vue";
 import { lotInfo } from "../src/auction/catalog";
-import { auctionRostrumSpeech } from "../src/auction/dialogue";
+import { auctionDeskSpeech, auctionRostrumSpeech } from "../src/auction/dialogue";
+import { auctionVenues } from "../src/auction/venues";
 import { bidderSeat, settledBidder } from "../src/auction/bidder";
 import { formatStones } from "../src/economy";
 import TreasurePanel from "../src/treasures/TreasurePanel.vue";
 import RoadPanel from "../src/RoadPanel.vue";
 import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
+it.each([["market","姚七娘"],["foundation","罗船主"],["golden","温师傅"]] as const)(
+  "%s 拍台和竞价人区分未领单、已领单、开席、让拍和过期再访", (venue,name) => {
+    const { period:opens, window } = auctionVenues[venue];
+    const closes = opens + window;
+    const initial = dispatch(auctionFixture("market",12), {type:"treasure", action:{kind:"catalog",venue:"market"},id:"auction-dialogue"});
+    const auction = { ...initial.treasures.auction!, venue, opens, closes };
+    expect(auctionRostrumSpeech(venue,null,opens)).toContain("领目录");
+    expect(auctionDeskSpeech(venue,true,false,true)).toContain("还作数");
+    expect(auctionDeskSpeech(venue,true,true,true)).toContain("开席");
+    expect(auctionRostrumSpeech(venue,auction,opens-1)).toContain("还没到");
+    expect(auctionRostrumSpeech(venue,auction,opens)).not.toContain("还没到");
+    expect(auctionRostrumSpeech(venue,auction,closes)).toContain("过了入场时辰");
+    expect(bidderSeat(auction)).toBeUndefined();
+    auction.entered = true;
+    expect(bidderSeat(auction)?.name).toBe(name);
+    auction.closed = true;
+    expect(bidderSeat(auction)).toBeUndefined();
+    expect(auctionRostrumSpeech(venue,auction,closes-1)).toContain("本届");
+    expect(auctionRostrumSpeech(venue,auction,closes)).toContain("第1届");
+  });
 it.each(["market", "foundation"] as const)(
   "实际%s会场按钮、预算、落槌、关闭重开与读档保持",
   async (venue) => {

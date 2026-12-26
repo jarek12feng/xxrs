@@ -72,6 +72,7 @@ it.each([
   ["golden", "cinema-grand-elixir", "golden-breakthrough"],
   ["nascent", "cinema-grand-nascent", "nascent-breakthrough"],
   ["cloudWall", "cinema-grand-ocean", "cloud-touchdown"],
+  ["halfGate", "cinema-sluice", "gate-shut"],
   ["well", "cinema-grand-well", "sluice-knock"],
   ["gate", "cinema-grand-gate", "stone-echo"],
   ["ascend", "cinema-grand-ascend", "water-drop"],

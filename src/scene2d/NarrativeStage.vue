@@ -900,7 +900,7 @@ onBeforeUnmount(() => {
   border-radius: 6px;
 }
 .conversation-dock:has(.page-actions) .conversation-name { margin-right: 220px; }
-.conversation-dock:has(.page-actions) .npc-speech :deep(.spoken-controls) { right: 242px; }
+.conversation-dock:has(.page-actions) { --dialogue-hint-inset: 254px; }
 .conversation-dock:has(.recall-speaker) > button:is(.leave-conversation,.page-actions) { top: 16px; }
 @media (max-width: 600px) {
   .conversation-dock:has(.page-actions) .conversation-name { margin-right: 136px; }

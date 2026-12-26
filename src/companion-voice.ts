@@ -1,5 +1,24 @@
 import type { State } from "./world";
-import { ended, married, unbound } from "./ties/record";
+import { ended, formalSuExchange, married, unbound } from "./ties/record";
+import { cliffDebt, trialPending } from "./foundation-journey/tide-cliff/record";
+
+export function surveyTerms(s: State) {
+  if (formalSuExchange(s)) return "formal";
+  if (s.foundationJourney.rescue === 4 && trialPending(s) && cliffDebt(s)) return "unsettled";
+  return "familiar";
+}
+
+/** A promise to wait remains in the record even after the couple has married. */
+export function suPromiseGreeting(s: State) {
+  if (s.social.gender !== "male" || companionIntimacy(s) !== "beloved") return;
+  const ceremony = s.nascentSoul.ceremony;
+  if (ceremony === "witnessed") return "两个人都落了名。走，饭菜还热着，咱们把这顿饭吃完。";
+  if (ceremony === "discussed") return "约书还摊着呢。你过来看看，咱们还有哪件事没说定？";
+  if (unbound(s)) return "快让我看看你。说好各自去修行，我可没说不想你呀。";
+  if (s.ties?.choice === "wait" || ceremony === "deferred")
+    return "约书我收好了。今日若只想坐坐，就陪我喝杯茶吧。";
+  if (s.foundationJourney.bond === "promised") return "我已经落了名。你若还想坐一会儿，我陪你呀。";
+}
 
 // 苏婉宁与贺崇的婚约、玩家的定情和双方结契是三件不同的事。
 export function companionIntimacy(s: State) {

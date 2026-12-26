@@ -73,11 +73,16 @@ function play(id: string) {
   if (art) send({ kind: "move", move: art.move, art: art.id });
   else if (Object.hasOwn(moves, id)) send({ kind: "move", move: id as Move });
 }
-const years = computed(() =>
-  Math.floor(
-    (props.game.age + Math.max(0, t.value.starts - props.game.month)) / 12,
-  ),
-);
+const monthsToStart = computed(() => t.value.starts - props.game.month);
+const expired = computed(() => monthsToStart.value <= -12);
+const schedule = computed(() => {
+  const opening = contestDate(t.value.starts);
+  const wait = monthsToStart.value;
+  if (wait > 0) return `定于${opening} · 届时约 ${Math.floor((props.game.age + wait) / 12)} 岁 · ${wait} 月后 · 会期一年`;
+  if (t.value.stage === "entered" || t.value.stage === "finished") return `本届开场于${opening}。`;
+  if (expired.value) return "本届已散场。下次归山或向师门交差，可再问同门下一届的日子。";
+  return `内比已开场，尚有 ${wait + 12} 个月可以报名。`;
+});
 const active = ref("");
 const stageKey = computed(
   () => `${t.value.stage}:${t.value.results.length}:${!!t.value.duel}`,
@@ -121,7 +126,8 @@ const training=useTraining();
           ? (t.best > t.claimed ? '赛签已收，执事案上备好了这一届的补给。' : '赛签已收，石台可以离开了。')
           : t.stage === 'entered'
             ? (foe && 'sight' in foe ? foe.sight : '留意对手招法，逐场应战。')
-            : inviting ? '许砚舟在台下等你。' : '台下留着一封听松内比的口信。'
+            : expired ? '石台的赛签已收走了。循下山路离开。'
+            : inviting ? '许砚舟在台下等你。' : '台下留着一封青岳宗内比的口信。'
       "
       :stage-key="stageKey"
       :hotspots="t.duel || finishing ? [] : hotspots"
@@ -151,10 +157,7 @@ const training=useTraining();
       </template>
       <template #notes
         ><p>{{ t.last }}</p>
-        <p>
-          定于{{ contestDate(t.starts) }} · 届时约 {{ years }} 岁 ·
-          {{ Math.max(0, t.starts - game.month) }} 月后 · 会期一年
-        </p></template
+        <p>{{ schedule }}</p></template
       >
       <template v-if="!t.duel" #status
         ><span
@@ -170,13 +173,10 @@ const training=useTraining();
         "
       >
         <h3>
-          {{ inviting ? '同门闲谈' : t.reminded ? '山门的开场口信' : '同门留下的口信' }}
+          {{ expired ? '内比旧帖' : inviting ? '同门闲谈' : t.reminded ? '山门的开场口信' : '同门留下的口信' }}
         </h3>
-        <p>
-          定于{{ contestDate(t.starts) }} · 届时约 {{ years }} 岁 ·
-          {{ Math.max(0, t.starts - game.month) }} 月后 · 会期一年
-        </p>
-        <p>
+        <p>{{ schedule }}</p>
+        <p v-if="!expired">
           一胜得灵石 240、护脉丹
           1；两胜固定授结丹主药凝露芝心；三胜另选凝丹灵地或一次护持。各档只授一次，另有成绩补给。主药也可在筑基后期的凝露药圃取得，不必夺魁；长闭关到开场时会停下。
         </p>
@@ -185,9 +185,9 @@ const training=useTraining();
           :disabled="busy || !!err({ kind: 'prepare' })"
           @click="send({ kind: 'prepare' })"
         >
-          应下十年之约，先去修行
+          {{ monthsToStart === 120 ? "应下十年之约，先去修行" : "应下邀约，先去修行" }}
         </button>
-        <template v-if="t.reminded && active !== 'road'">
+        <template v-if="t.reminded && active !== 'road' && !expired">
           <button
             v-if="game.foundationJourney.location !== 'home'"
             :disabled="busy"
@@ -209,11 +209,11 @@ const training=useTraining();
           <p v-if="err({ kind: 'enter' })">{{ err({ kind: "enter" }) }}</p>
         </template>
         <button
-          v-if="active === 'road'"
+          v-if="active === 'road' || expired"
           :disabled="busy || !!err({ kind: 'defer' })"
           @click="send({ kind: 'defer' })"
         >
-          暂不参加，继续自己的道途
+          {{ expired ? "收好旧帖，离开石台" : "暂不参加，继续自己的道途" }}
         </button>
       </template>
       <template v-else-if="t.stage === 'entered' || t.stage === 'finished'">

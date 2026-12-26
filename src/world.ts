@@ -833,7 +833,7 @@ function normalize(n: State, old: State) {
     } else {
       log(
         n,
-        "筑基篇已记入修行履历，你的道途仍在继续。山外的雾岭与孤灯，正等你探访。",
+        "你收功起身，檐外的风声忽然清了。远处一声剑鸣，隔着几重山也听得分明。",
       );
     }
     n.status = "alive";
@@ -1623,7 +1623,7 @@ function dispatchCommand(input: State, c: Command): State {
           s.stones += 20;
           log(
             s,
-            familyDelivery(s) + "家书已送达。灵石 +20。"+(s.nascentJourney.people?.postDeliveredAt===s.month? !luPresent(s)?"古渡掌簿人已收下副联，回函仍寄陆家。":"陆迟接下下一年的古渡代收席，约你顺路时来一起拆回函。":""),
+            familyDelivery(s) + "家书已送达。灵石 +20。"+(s.nascentJourney.people?.postDeliveredAt===s.month? s.story.luchi === "distant" || !luPresent(s)?"古渡掌簿人已收下副联，回函仍寄陆家。":"陆迟接下下一年的古渡代收席，约你顺路时来一起拆回函。":""),
           );
         }
       }

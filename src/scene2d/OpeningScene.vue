@@ -196,7 +196,7 @@ const spokenLines = computed(() => {
   if (!target.value?.speech) return [];
   if (meetingOpen.value) return [{
     name: target.value.speech,
-    father: "不认得。我爹进山采药那天，渡口也响了三声铃。人到如今还没回来。背这篓子的，兴许见过他。",
+    father: "不认得。我爹进山采药那天，渡口也响了三声铃。我等到天亮，他也没回来。背这篓子的人，兴许见过他。",
     invite: props.game.adventure.ready && craft.value ? craft.value.reply(props.game) : "温药师？采药人常往她那儿去。我认得路。咱们一道走？",
   }[meetingTurn.value]];
   if (firstMeeting.value) return firstMeetingLines.value;
@@ -753,7 +753,7 @@ function act(action: AdventureAction) {
             </button>
             <button :disabled="locked" @click="replyToLu">
               <span v-if="meetingTurn === 'name'">“我叫{{ game.name }}。{{ craft?.question ?? "布上沾的像是青瘴粉。" }}你认得这药篓？”</span>
-              <span v-else-if="meetingTurn === 'father'">“我正要上山找温蘅。带上这块布，请她瞧瞧？”</span>
+              <span v-else-if="meetingTurn === 'father'">“我正要上山找温蘅前辈。带上这块布，请她瞧瞧？”</span>
               <span v-else>“好，劳烦你带路。” <span class="reply-action">· 一同上山</span></span>
             </button>
             <button v-if="meetingTurn === 'invite'" :disabled="locked" @click="select('basket')">“稍等，我再看看药篓。”</button>
@@ -1424,7 +1424,7 @@ button:disabled {
   .opening-stage > .scene-objective,
   .opening-stage > .scene-notes,
   .opening-stage .arrival-lead,
-  .opening-stage :deep(.ferry-exchange p) {
+  .opening-stage :deep(.ferry-exchange :is(p,button)) {
     animation:bank-reveal .46s cubic-bezier(.37,0,.28,1) both;
   }
   .opening-stage > .stage-interaction.has-target > div {

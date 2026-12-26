@@ -20,14 +20,18 @@ it("留界后到约好的药驿还能接远测舟；低灯认错，人和舟不�
   expect(s.nascentJourney.ending.legacy.suAfter).toBe("missed");
   expect(nascentJourneyQuote(s,"suCatchHigh").error).toBeTruthy();
   go("suRelight");go("suCatchHigh");
-  expect(afterReading(s.nascentJourney)).toContain("私图");
+  expect(afterReading(s)).toContain("私图");
+  const apart = structuredClone(s);
+  apart.nascentJourney.fourth = { accepted: 0, tie: "captain", invitation: "race", tide: "seize" };
+  expect(afterReading(apart)).toContain("公图");
+  expect(afterReading(apart)).not.toMatch(/邀你|约你|明春同去/);
   expect(nascentJourneyQuote(s,"suReadReturn").error).toBeTruthy();
   expect(()=>migrateSave({...s,version:81})).toThrow();
 });
 it("读档能区分全法领船与半图办学，也不能挪用结局签名",()=>{
   const full=migrateSave(fleet), half=migrateSave(school);
-  expect(afterReading(full.nascentJourney)).toContain("返界船队");
-  expect(afterReading(half.nascentJourney)).toContain("第二卷");
+  expect(afterReading(full)).toContain("返界船队");
+  expect(afterReading(half)).toContain("第二卷");
   delete half.nascentJourney.ending.legacy.chart;
   expect(validState(half)).toBe(false);
   const early=migrateSave(missed);

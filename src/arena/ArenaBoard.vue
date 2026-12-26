@@ -7,6 +7,7 @@ import { arenaError, arenaPrizeText, currentRival, rivals } from '../social';
 import { opponentRealmName, realmPressure } from '../realm-pressure';
 import { practiceClue } from './formation';
 import { trialBoard } from '../world-ambition';
+import { withinPeerYears } from "./peer-dates";
 import { canTakeFlag, flagMonths, flagNotice, flagRace, flagResult } from './escort-flag';
 
 const props = defineProps<{ game: State; locked: boolean }>();
@@ -27,8 +28,8 @@ const training=useTraining();
     <span>胜 {{ arena.wins }}/3　负 {{ arena.losses }}</span>
   </div>
   <article v-if="rival" class="rival-current">
-    <h3>{{ rival.name }} · {{ opponentRealmName(rival) }} · {{ rival.style }}</h3>
-    <p v-if="canTakeFlag(game)" class="pledge">可另争药车头旗。接约后 {{ flagMonths }} 个月内胜出，学磐石步。逾期巩砚掌旗，之后胜他仍可学横辙步。两招都能过药谷与内府的逆流。</p>
+    <h3>{{ rival.name }}{{ withinPeerYears(game) ? '' : '留影' }} · {{ opponentRealmName(rival) }} · {{ rival.style }}</h3>
+    <p v-if="canTakeFlag(game)" class="pledge">可另争药车头旗。接约后 {{ flagMonths }} 个月内胜出，学磐石步。{{ withinPeerYears(game) ? '逾期巩砚掌旗，之后胜他仍可学横辙步。' : '逾期错过头旗，胜过留影仍可学横辙步。' }}两招都能过药谷与内府的逆流。</p>
     <p v-else-if="race" class="pledge" role="status">
       {{ flagNotice(game) }}{{ race.missed ? '胜他可学横辙步。' : ' · 胜者掌旗，习磐石步。' }}
     </p>

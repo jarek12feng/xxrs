@@ -207,7 +207,7 @@ it("探潮首月遇到待答旧约，扣行装并保留中断记录，回应后�
   const loaded = migrateSave(n);
   const done = dispatch(loaded, { type: "choose", instanceId: loaded.pending!.id, option: "stay", id: "answer-at-sea" });
   expect(done.pending).toBeNull();
-  expect(actionReceipt(loaded, done, { type: "choose", instanceId: loaded.pending!.id, option: "stay" })?.person?.relation).toContain("陆迟独自赴约");
+  expect(actionReceipt(loaded, done, { type: "choose", instanceId: loaded.pending!.id, option: "stay" })?.person?.relation).toContain("渡口辞行 · 陆迟独行");
   expect(tideQuote(done, "deep").error).toContain("这一趟探潮已中止");
   expect(dispatch(done, { type: "tideSurvey", action: "careful", id: "no-reentry" })).toBe(done);
 });

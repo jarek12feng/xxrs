@@ -76,7 +76,7 @@ it("preserves pending story after alchemy and points to its continuation", () =>
   const c = { type: "prepare", kind: "refine" } as const,
     n = send(s, c);
   expect(n.pending?.kind).toBe("letter");
-  expect(actionReceipt(s, n, c)?.next).toContain("剧情");
+  expect(actionReceipt(s, n, c)?.next).toContain("回应");
 });
 it("displays true seeded breakthrough successes and failures without changing states", () => {
   const outcomes = new Set<string>();

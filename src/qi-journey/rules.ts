@@ -423,7 +423,7 @@ export function runQiJourney(
   } else if (isFloodAction(a)) {
     q.last = mendRoad(s, a);
   } else if (isPersonAction(a)) {
-    if (!settlePerson(s, a)) return input;
+    if (!settlePerson(s, a, input)) return input;
   } else if (isPreparationAction(a)) {
     if (!settlePreparation(s, a)) return input;
     if (s.qiJourney.trial)

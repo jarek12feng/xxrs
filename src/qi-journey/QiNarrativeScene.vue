@@ -9,6 +9,8 @@ import { combatExchangeDuration, type CombatSnapshot } from "../scene2d/combat/s
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { movePurpose } from "../player-guidance";
 import AdmissionChoices from "../initiation/AdmissionChoices.vue";
+import { admissionReferral } from "../initiation/rules";
+import { teacherAt } from "../initiation/teacher";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { State, Intent } from "../core";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
@@ -82,19 +84,38 @@ const notesReading = computed(() => {
     default: return "石台旁压着一本薄册，页边写满了阵槽的深浅。";
   }
 });
+const teacher = computed(() => teacherAt(props.game, "dan"));
 const teacherSpeech = computed(() => {
   const { game } = props;
+  const initiation = n.value.initiation;
+  if (teacher.value.successor) {
+    if (game.journey.branch === "none") {
+      if (initiation.admission === "seeking") return admissionReferral(game);
+      if (initiation.admission === "recommended") return "引荐印已经落下了。道友，请听我念一遍门规。";
+      if (initiation.admission === "pledged") return "两堂都在这本册子上。道友想把名字写在哪一页？";
+      return "道友，药队在棚下歇脚。您是来问路，还是要托人捎信？";
+    }
+    return game.journey.branch === "dan"
+      ? "温执事留下的针谱就在案上。您看，末页这几行，是这几年试出来的新法子。"
+      : "剑院送来的药篓都在这儿。劳您帮我看一眼，这根护绳还结实么？";
+  }
+  if (game.journey.branch === "none") {
+    if (initiation.admission === "seeking") return admissionReferral(game);
+    if (initiation.admission === "recommended") return "执事已经落了印。你先听听，入门以后要担哪些差事。";
+    if (initiation.admission === "pledged") return "门册在案上。拜在哪一堂，两处的功法都能学。想好了么？";
+  }
   if (n.value.phase === "applied") return "回来啦？把手伸过来，让我搭一搭脉。回来的路上，石涧那股药气还往上翻么？";
   if (game.journey.branch === "dan") return "药册带了么？哪味没认过，指给我。我这篓里兴许有。";
   if (game.journey.branch === "jian") return "你在剑院练得怎样？手若让剑磨破了，来我这儿上药。";
-  const initiation = n.value.initiation;
   if (initiation.kit === "independent") return "又来药坪了？抄本若有认不出的字，拿来我瞧瞧。";
-  if (initiation.admission === "pledged") return "门册在案上。你若还有话想问，先别急着落笔。";
   if (initiation.practice === "passed") return "篓子送稳了。来，手张开，绳勒疼了没有？";
   return "过来，坐这边。药案上都是碎叶，别把袖子搁上去。";
 });
 const caveCompanionSpeech = computed(() => {
   const cave = n.value;
+  if (cave.pursuit === "yielded") return "交给段厉了？……早知道，哪怕只让我抄一页呢。药液还在，先把你的经脉护好。";
+  if (cave.pursuit === "escorted") return "说好互守退路，我自然陪你走。可那一页阵槽图，你还是不肯让我抄么？";
+  if (cave.pursuit === "captured" || cave.pursuit === "escaped") return "段厉没把札记抢去吧？那本书你收好。我只问一句，第三道阵槽画在哪儿？";
   if (cave.notes === "shared") return "就差晾干了。你看我抄的这道阵槽，跟原本上画的一样吧？";
   if (cave.notes === "left") return "札记我收下了。你方才怎么从药气里走出来的？我照着试试。";
   if (cave.notes === "claimed") return cave.company === "together"
@@ -112,7 +133,7 @@ const points = computed(() =>
     ? []
     : n.value.location === "home"
       ? [
-          { id: "teacher", kind: "person" as const, label: "药队与温蘅", speaker: "温蘅", actor: "/art/characters/wenheng.webp", foot: {x:17,y:84}, speech: teacherSpeech.value, x: 17, y: 55 },
+          { id: "teacher", kind: "person" as const, label: "药队与" + teacher.value.speaker, speaker: teacher.value.speaker, actor: teacher.value.actor, foot: {x:17,y:84}, speech: teacherSpeech.value, x: 17, y: 55 },
           { id: "home", label: "家中药囊与家书", x: 40, y: 85 },
           { id: "road", label: "石涧与青嶂支路", labelOnly: true, x: 32, y: 71 },
         ]
@@ -163,7 +184,7 @@ function act(action: QiNarrativeAction, art?:CombatArt) {
   emit("act", { type: "qiJourney", action, ...(art ? {art} : {}) });
 }
 const labels: Partial<Record<QiNarrativeAction, string>> = {
-  "origin:sect": "问药队与听松宗",
+  "origin:sect": "问药队与青岳宗",
   "origin:letter": "写信告知凝元经过",
   "origin:entrust": "请药队传话",
   "cave:depart": "沿药路前往石涧 · 120里",
@@ -183,7 +204,7 @@ const labels: Partial<Record<QiNarrativeAction, string>> = {
   "cave:notes:claim": "独占额外札记 · 段厉会拦路",
   "ambush:depart": "去青嶂支路会段厉 · 90里",
   "ambush:return": "带着札记折回山下",
-  "ambush:yield": "交出额外札记 · 失去伤害加成",
+  "ambush:yield": "交出额外札记，让他放行",
   "ambush:escort": "依守退路之约，结伴走正路",
   "ambush:fight": "设伏迎战 · 可败退 / 伤势+1",
   "ambush:capture": "擒送护路执事",
@@ -194,17 +215,19 @@ const preparedMethod = computed(() => {
   if (n.value.method === "body") return "已备好护体灵石。";
   return "阵路已刻在石片上。";
 });
+const caveClosed = computed(() => props.game.qiJourney.gates >= 2 || (n.value.phase === "applied" && n.value.notes !== "undecided"));
 const available = computed<QiNarrativeAction[]>(() => {
   if (battleResult.value) return [];
   switch (active.value) {
     case "teacher":
       return n.value.sectBriefed ? [] : ["origin:sect"];
     case "home":
-      return ["origin:letter", "origin:entrust"];
+      return n.value.homeReply === "none" ? ["origin:letter", "origin:entrust"] : [];
     case "road":
-      return n.value.pursuit === "warned"
-        ? ["cave:depart", "ambush:depart"]
-        : ["cave:depart"];
+      return [
+        ...(!caveClosed.value ? ["cave:depart" as const] : []),
+        ...(n.value.pursuit === "warned" ? ["ambush:depart" as const] : []),
+      ];
     case "companion":
       return n.value.company === "none" ? ["cave:together", "cave:alone"] : [];
     case "bed":
@@ -271,8 +294,9 @@ watch(() => props.game, (after, before) => {
   const left = before.qiJourney.narrative;
   if (request && entered.location === "cave" && left.location === "cave" &&
       !left.duel && !entered.duel && left.last !== entered.last) sceneResponse.value = entered.last;
-  if (request && entered.location === "home" && entered.sectBriefed && !left.sectBriefed) {
-    sceneResponse.value = entered.last;
+  if (entered.location === "home" && left.location === "home") {
+    sceneResponse.value = request && (entered.sectBriefed !== left.sectBriefed || entered.homeReply !== left.homeReply)
+      ? entered.last : "";
   }
   const round = request?.move && (!entered.duel || before.herbs > after.herbs)
     ? qiNarrativeRound(before, request.move, request.art) : null;
@@ -336,11 +360,7 @@ watch(
     :stage-key="`qi-narrative-${shownLocation}`"
     :image="place.image"
     :title="place.name"
-    :goal="
-      battleField ? '' : n.location === 'home'
-        ? '问清山门与药路，再为自己的凝元前路做准备。'
-        : qiNarrativeGoal(game)
-    "
+    :goal="battleField ? '' : qiNarrativeGoal(game)"
     :hotspots="points"
     :active="active"
     :battle="battleResult"
@@ -430,23 +450,30 @@ watch(
       @act="emit('act', $event)"
     />
     <p v-if="sceneResponse" role="status" class="cave-response">{{ sceneResponse }}</p>
+    <p v-else-if="active === 'home' && n.homeReply !== 'none'">{{ n.homeReply === "letter" ? "凝元的家书已经交给船工。" : "押船人已答应替你捎一句平安。" }}</p>
     <AdmissionChoices v-if="active === 'teacher' && game.journey.branch === 'none'" :game="game" :busy="busy" @act="emit('act',$event)" />
-    <p v-if="active === 'rival' && n.pursuit !== 'defeated'">段厉 · 炼气后期。交出札记会失去凝元内府的伤害加成。{{ n.phase === "applied" ? "已练成的护脉法保留。" : "回石涧还能接着练护脉法。" }}现在折返，他还会守在这里。</p>
+    <p v-if="active === 'rival' && n.pursuit !== 'defeated'">段厉 · 炼气后期。<template v-if="game.qiJourney.gates >= 2">你已凝元，交出札记也无碍。</template><template v-else>交出札记便不能再借它增伤。{{ n.phase === "applied" ? "已练成的护脉法保留。" : "回石涧还能接着练护脉法。" }}</template>现在折返，他还会守在这里。</p>
     <p v-if="!sceneResponse && active === 'notes'">{{ notesReading }}</p>
     <p v-if="!sceneResponse && active === 'notes' && n.notes === 'undecided'">
-      {{ n.phase === "applied" ? "护脉法已经练成。" : "分完札记也能去药性处置台练护脉法。" }}凝元内府中，分抄札记可让伤害 +1，独占整本则 +2，但段厉会在青嶂支路拦路索要。
-      <template v-if="n.company === 'together'">卢雁回应了你守退路的事，动起手来还得靠你自己。</template>
+      {{ n.phase === "applied" ? "护脉法已经练成。" : "分完札记也能去药性处置台练护脉法。练成后，札记才能派上用场。" }}凝元内府中，分抄札记可让伤害 +1，独占整本则 +2，但段厉会在青嶂支路拦路索要。
+      <template v-if="n.company === 'together'">你与卢雁回约好互守退路，遇上段厉时可结伴绕行。</template>
     </p>
     <template v-if="active === 'bed'">
       <p v-if="n.method && !sceneResponse">{{ preparedMethod }}</p>
       <p v-if="n.method && !n.retreatMarked">去右侧干地系好绳，再回来试阵。</p>
       <p v-else>逆流如炼气后期。气势耗尽会受伤一层；主动撤回可保留整备。</p>
     </template>
-    <p v-if="active === 'road'">石涧旧药床还有逆流。稳住旧阵，再用药液护脉，进内府时便能多一层护甲。札记可另带回。</p>
-    <p v-if="active === 'road' || active === 'bed'">
-      <template v-if="active === 'road'">调息一月，须留两株灵草。若配药诱引，行前另用两株。</template>
+    <p v-if="active === 'road'">
+      <template v-if="n.pursuit === 'warned'">段厉守在青嶂支路，点名要你手里的札记。</template>
+      <template v-if="game.qiJourney.gates >= 2">你已凝元，无须再去石涧试药。</template>
+      <template v-else-if="n.phase === 'applied'">护脉法已练成。{{ n.notes === 'undecided' ? '石台上还有一本试药札记。' : '药窟一行已了。' }}</template>
+      <template v-else-if="bedSettled">旧阵已稳，回药性处置台{{ n.phase === 'won' ? '调药' : '试药' }}即可。</template>
+      <template v-else>石涧旧药床还有逆流。稳住旧阵，再用药液护脉，进内府时便能多一层护甲。札记可另带回。</template>
+    </p>
+    <p v-if="(active === 'road' && !caveClosed && n.phase !== 'applied') || active === 'bed'">
+      <template v-if="active === 'road'">调息一月，须留两株灵草。<template v-if="!n.method">若配药诱引，行前另用两株。</template></template>
       <template v-else>试药须留两株灵草。</template>
-      <template v-if="game.journey.main === 'spring'">长春诀守势回气也会耗草。</template>
+      <template v-if="!bedSettled && game.journey.main === 'spring'">长春诀守势回气也会耗草。</template>
       <template v-if="active === 'road'">缺草可回山采药，已做的准备仍在。</template>
       <template v-else>打完缺草可回山再采。</template>
     </p>
@@ -500,12 +527,16 @@ watch(
 }
 .paper-weight { display:block; margin:auto; width:42%; height:27%; border-radius:65% 40% 35% 30%; background:linear-gradient(155deg,#a29e89,#615e51 58%,#44433a); box-shadow:1px 2px 2px #2b281c88; }
 @media (min-width: 901px) {
+  .cave-stage[data-place="home"] :deep(.narrative-heading) {
+    top: 84px;
+  }
   .cave-stage[data-place="cave"] :deep(.narrative-inspector:not(.narrative-notes, .battle-inspector, .conversation-dock)) {
     width: min(360px, 29%);
   }
 }
 .cave-actions {
   display: grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));
   gap: 8px;
 }
 .cave-actions button {

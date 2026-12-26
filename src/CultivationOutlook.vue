@@ -182,7 +182,7 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
             : retreat.stopsForMeeting
               ? "会期来信时出关，可从古渡赴约。"
               : retreat.stopsForStory
-                ? (toAppointment ? "出关即赴渡口，届时可决定是否与陆迟同行。" : "遇剧情要事即出关。")
+                ? (toAppointment ? "出关即赴渡口，届时可决定是否与陆迟同行。" : "遇要事即出关。")
               : meeting
                 ? "本次结束后可整备赴会，也可继续修炼。"
                 : "出关后可继续修行。"
@@ -200,7 +200,7 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
         <p v-else-if="stopForCommitments && appointmentPlan.next">
           为{{ appointmentPlan.next.commitment.title }}最晚在第{{ appointmentPlan.next.month }}月出关，
           留出{{ appointmentPlan.next.commitment.travelMonths }}月行程、{{ preparationMonths }}月整备<template v-if="appointmentPlan.next.commitment.window">和{{ appointmentPlan.next.commitment.window.months }}月{{ appointmentPlan.next.commitment.window.kind === "tide" ? "探查及返渡" : "交锋" }}</template>。
-          目标、剧情或瓶颈可能使你更早出关。
+          达成所愿、遇到要事或功行受阻时，会提前出关。
         </p>
         <small v-if="plansForTide">仅安排本次闭关，返渡后请在古渡现场选择探查方式。</small>
         <small v-else>仅安排本次闭关，不自动报名或赴会；下次打开修行页时重新选择。</small>
@@ -248,7 +248,7 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
     <p v-if="!showRetreatPlanner || !retreat.batchMonths">剩余寿元 {{ formatLifeMonths(outlook.remainingMonths) }}。</p>
     <details>
       <summary>{{ compact ? '修行成效与逐月明细' : '逐月修行明细' }}</summary>
-      <p>山中第 {{Math.floor(game.month/12)+1}} 年 · {{["春","夏","秋","冬"][Math.floor(game.month%12/3)]}}，如今 {{Math.floor(game.age/12)}} 岁。遇剧情或瓶颈提前出关。{{ game.realm === 3 ? "根骨、当前主修与本境首次实证计入婴元增益。" : "功法与已装备法器的修行效果已计入预估。" }}</p>
+      <p>山中第 {{Math.floor(game.month/12)+1}} 年 · {{["春","夏","秋","冬"][Math.floor(game.month%12/3)]}}，如今 {{Math.floor(game.age/12)}} 岁。遇要事或瓶颈提前出关。{{ game.realm === 3 ? "根骨、当前主修与本境首次实证计入婴元增益。" : "功法与已装备法器的修行效果已计入预估。" }}</p>
       <p v-if="compact" class="realm-promise">{{ advancementPromise(game) }}<button v-if="game.realm < 2 && game.journey.branch !== 'none'" :disabled="busy" @click="$emit('standing')">查看亲历与任用</button></p>
       <p>
         剩余寿元 {{ formatLifeMonths(outlook.remainingMonths) }}。下月吐纳实际
@@ -311,7 +311,7 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
         {{ months }} 月以内；自动行动会逐月推进，可随时停下。</template
       >
       <template v-else>本次最长 {{ formatLifeMonths(months) }}。</template>
-      遇剧情或寿尽立即停下。估算逐月计入寿元衰减，未计入途中机缘或剧情耗时。
+      遇要事或寿尽即止。预估已逐月计入寿元衰减，途中另有机缘或耽搁，所需时日会有变化。
     </p>
     <PreparationNotes :game="game" :busy="busy" @act="emit('act', $event)" />
     <CommitmentTiming v-if="!showRetreatPlanner" :game="game" :months="automatic ? retreat.batchMonths : months" />

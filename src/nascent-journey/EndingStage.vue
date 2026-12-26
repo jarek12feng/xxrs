@@ -14,7 +14,7 @@ import { choseToTeach } from "./ending-resolution";
 import { endingTrialView, gateLifeNotice, trialPoints } from "./ending-trials";
 import { lineageBonus, trialBonus, type EndingState } from "./ending-state";
 import { legacyView, legacyCopy } from "./ending-legacy";
-import { atSuWater } from "./su-return";
+import { atSuWater, suPublicExchange } from "./su-return";
 import { pulseInBody } from "./guard-pulse";
 import { mooringTool } from "./sky-mooring";
 import { endingScene } from "./ending-scene";
@@ -118,6 +118,14 @@ const suAtDesk = computed(() => {
   const l = ending.value.legacy;
   if (!suPresent.value || !preview.value || !atHome.value || !l.chart || l.pilot !== "returned") return "";
   if (publicChartsOnly(props.game)) return l.pact === "map" ? "公印已落，往后的图交给轮值的渡工。" : "过门的事，各走各的。图上还缺个收件的公印，古渡药驿可好？";
+  if (suPublicExchange(props.game)) {
+    if (l.pact === "map") return "收图的公印已盖好。下趟船到，渡工自会来取。";
+    if (l.pact === "together") return "两舟各守一道水。到岸后，请把水深记在公簿上。";
+    if (l.pact === "later") return "你先过门。我交完班，循渡标走。";
+    return l.chart.handoff === "ready"
+      ? "学徒接得了班了。你我各领一舟，同潮起行，还是前后分开走？"
+      : "这班船我还得带。天外量得的水深，请交古渡药驿。";
+  }
   if (l.pact === "map") return "记得把信寄到古渡药驿啊。等你见着那边的潮，也画一段给我看看。";
   if (l.pact === "together") return "好，一人掌一舟。等都靠了岸，咱们再把图摊到一起。";
   if (l.pact === "later") return "我领完这班船就去。你先找个能靠岸的地方，给我留个记号。";
@@ -255,7 +263,7 @@ watch(key,()=>{close();actor.reset(entrance.value);});
         <SuReturnBoat v-if="suPresent && ending.legacy.suAfter && !ending.legacy.witnessed && ending.legacy.gift==='none'" :journey="j"/>
         <SuChartFigure v-if="suScene" class="su-ending-figure" :class="suScene"
           pose="trace"
-          :label="suScene==='desk' ? '苏婉宁带着亲航图来商议去留' : '苏婉宁独立校准天外归向'"/>
+          :label="suScene==='desk' ? '苏婉宁摊开航图' : '苏婉宁独立校准天外归向'"/>
         <i v-if="!gateAftermath && ending.outcome==='teach' && !returnedOnMount && ending.legacy.recipient==='none'" class="closing-seam" aria-hidden="true"></i>
         <StayEndingMoment v-if="stay" :plan="j.works.plan" :key="stayReplay" :play="(!openedOnStay && !filmedStay) || stayReplay > 0"/>
         <TeachEndingMoment v-if="teachingHandoff" :journey="j" :animate="!receivedOnMount"/>
@@ -296,7 +304,7 @@ watch(key,()=>{close();actor.reset(entrance.value);});
     </template>
     <template v-else>
       <HeartImages v-if="preview && selected!=='su-desk'" :game="game" :busy="busy" @act="emit('act', $event)" />
-      <button v-if="selected!=='su-desk' && suAtDesk && !(reflecting && proof.next)" @click="choose('su-desk')">{{ publicChartsOnly(game) ? "与苏婉宁交接公图" : "与苏婉宁商量去留" }}</button>
+      <button v-if="selected!=='su-desk' && suAtDesk && !(reflecting && proof.next)" @click="choose('su-desk')">{{ suPublicExchange(game) ? "与苏婉宁交接公图" : "与苏婉宁商量去留" }}</button>
       <button v-if="selected==='su-desk' && !sceneRows.length" @click="choose('ending-focus')">回到书案</button>
       <p v-if="!preview && ending.outcome==='none'" class="field-tell">{{trial.description}}</p>
       <p v-if="ending.outcome!=='none'" class="field-tell">{{legacy.description}}</p>

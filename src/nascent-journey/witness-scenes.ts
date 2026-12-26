@@ -1,3 +1,4 @@
+import { yuArchive } from "../timeline/cultivators";
 import { lessonAt } from "./field-lessons";
 import { oldWays } from "./old-gate";
 import { canReachGate } from "./gate-state";
@@ -10,6 +11,8 @@ export function rulerSpeech(s: State) {
   const phase = rulerPhase(s);
   const read = s.nascentJourney.people?.memories?.includes("ruler");
   if (yuKeepsRuler(s)) {
+    if (phase === "lastMonth" && yuArchive({month:s.month + 1}))
+      return "下个月起，这把尺就交给我徒弟了。阿姐也要收炉回山，我得趁她动身前再去一趟侧院。";
     if (phase === "lastMonth")
       return "说好掌两年尺，这就到头了。下回你来，认准尺袋上那只药篓。给我姐的信，谁当班都能捎。";
     if (read && yuCartMemory(s) && s.foundationJourney.sister === "reunited")
@@ -24,6 +27,7 @@ export function rulerSpeech(s: State) {
   if (s.nascentJourney.people?.tide) return s.nascentJourney.people.luReply === "answered"
     ? "您既给陆家捎了信，我也捎一张拓样回去。那半招，能教给下一班船工么？"
     : "陆家那页，您只留了来访一笔。这张拓样，我也替您空着落款吧。";
+  if (phase === "handedOver" && yuArchive(s)) return "郁青交了尺，郁晚舟也把炉钥留下了。您要看旧药签，我这就去取。";
   if (phase==="undated" && s.foundationJourney.sister==="reunited")return read?"您翻过的那张签，我给您收在旧图里了。":"这只歪篓子是郁青刻的。尺袋里还有张郁晚舟的药签，您瞧，折痕正对得上。";
   if (phase === "decades" && read && yuCartMemory(s))
     return "师父不许我把篓子描正，也不许磨掉旁边那一笔。您等会儿，我拿张纸来，能给我讲讲那一趟车吗？";

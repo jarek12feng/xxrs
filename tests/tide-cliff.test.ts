@@ -39,6 +39,9 @@ import { journeyOptions } from "../src/foundation-journey/view";
 import { tacticalAdjustment } from "../src/foundation-journey/tactics";
 import { ascensionOptions } from "../src/ascension/rules";
 import { heartEvent } from "../src/social";
+import { eventSpeech } from "../src/presentation/dialogue/event-speech";
+import { cliffReply } from "../src/foundation-journey/tide-cliff/player";
+import { invitation, rivalNews } from "../src/foundation-journey/moon/story";
 import Panel from "../src/foundation-journey/FoundationPanel.vue";
 import Scene from "../src/foundation-journey/tide-cliff/CliffScene.vue";
 
@@ -224,6 +227,13 @@ it("争来的第三息可兼得传承；失手时只有两息。接应与归流�
 });
 it("一次毁约可赔药重印、互诉心意、结契。再失信则只能同行，不能靠灵草改口", () => {
   expect(home.secretPact.aggressor).toBe("player");
+  expect(cliffReply(home, "reprint")).toContain("先伸手夺简");
+  expect(cliffReply(home, "reprint")).not.toContain("落款");
+  const altered = structuredClone(home);
+  altered.foundationJourney.cliff!.rival = "fair";
+  altered.foundationJourney.cliff!.entry = "tamper";
+  expect(cliffReply(altered, "reprint")).toContain("落款");
+  expect(cliffReply(altered, "reprint")).not.toContain("夺简");
   expect(mainlineRomanceReady(home)).toBe(false);
   const restored = play(home, "reprint");
   expect(restored.herbs).toBe(home.herbs - 4);
@@ -253,18 +263,30 @@ it("一次毁约可赔药重印、互诉心意、结契。再失信则只能同�
   const q = journeyPlayer(play(flood, "scroll", "rope"));
   q.fight("rescue");
   expect(breaches(q.state.foundationJourney.cliff!)).toHaveLength(2);
+  expect(cliffReply(q.state, "reprint")).toContain("迟了一步");
   if (q.state.herbs < 4) q.send({ type: "supplies" });
   const broken = play(q.state, "reprint");
+  expect(invitation(broken)).not.toContain("腕");
   expect(mainlineRomanceReady(broken)).toBe(false);
   expect(dispatch(broken, { type: "confess", id: "too-late" })).toBe(broken);
   reject(broken, "returnMap");
   expect(mainlineRomanceReady(play(home, "silence"))).toBe(false);
+});
+it("失信未修复先谈水门，归流阵合后不再邀人去月潭", () => {
+  expect(rivalNews(home, done).find((m) => m.kind === "invitation")?.title).toContain("水门");
+  expect(invitation(home)).not.toContain("腕");
+  expect(invitation(play(home, "reprint"))).toContain("腕");
+  const late = structuredClone(home);
+  late.foundationJourney.won.push("culmination");
+  expect(rivalNews(late, done).some((m) => m.kind === "invitation")).toBe(false);
 });
 it("可以暂缓后再答应，也能明确选择只作同道，读档与高好感都不改口", () => {
   const start = play(home, "reprint");
   const p = journeyPlayer(start);
   p.send({ type: "confess" });
   expect(heartEvent(p.state)?.body).toContain("心上的人");
+  expect(eventSpeech(p.state)?.lines[0]).toContain("手印");
+  for (const line of eventSpeech(p.state)!.lines) expect(heartEvent(p.state)?.body).toContain(line);
   expect(heartEvent(p.state)?.body).not.toContain("道侣");
   p.send({
     type: "choose",
@@ -273,6 +295,7 @@ it("可以暂缓后再答应，也能明确选择只作同道，读档与高好�
   });
   expect(mainlineRomanceReady(p.state)).toBe(true);
   p.send({ type: "confess" });
+  expect(heartEvent(p.state)?.body).toContain("再想想");
   expect(
     heartEvent(p.state)?.options.find((o) => o.id === "friends")?.confirm,
   ).toContain("只作同道");
@@ -282,6 +305,8 @@ it("可以暂缓后再答应，也能明确选择只作同道，读档与高好�
     option: "friends",
   });
   expect(friends.social.answers.pledge).toBe("friends");
+  expect(invitation(friends)).not.toContain("腕");
+  expect(friends.log[0]?.text).not.toContain("船票");
   const saved = migrateSave(JSON.parse(JSON.stringify(friends)));
   saved.social.affection = 100;
   expect(dispatch(saved, { type: "confess", id: "again" })).toBe(saved);
@@ -343,6 +368,14 @@ it("石傀能选自动或手动，救援待命时不抢读尚未写回的绳位"
     await click("手动斗法");
     state.value = flood;
     await nextTick();
+    await click("接苏婉宁");
+    await nextTick();
+    expect(document.activeElement?.textContent).toBe("再想想");
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await nextTick();
+    await nextTick();
+    expect(document.activeElement).toBe(host.querySelector('[data-move="rope"]'));
+    expect(host.textContent).not.toContain("确认 · 接苏婉宁");
     await click("接苏婉宁");
     await click("确认");
     expect(sent).toEqual({ type: "tideCliff", action: "rope" });

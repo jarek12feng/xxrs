@@ -1,7 +1,7 @@
 import { suSites } from "./legacy-sites";
 export { suSites } from "./legacy-sites";
 import { reunionAvailable } from "../golden-reunion";
-import {bereaved,privateEscort,publicChartsOnly} from "../ties/record";
+import {bereaved,privateEscort,formalSuExchange,publicChartsOnly} from "../ties/record";
 import { oathBroken, suGrief } from "./war/record";
 import type { State } from "../world";
 import type { NascentJourney } from "./state";
@@ -18,6 +18,8 @@ export interface SuChart {
 
 export type SuMove = keyof typeof suSites;
 export const isSuMove = (k:string):k is SuMove=>Object.hasOwn(suSites,k);
+// At the old station and in the closing letters, a public handoff stays public.
+export const suPublicExchange = formalSuExchange;
 export const atSuWater = (s:State) => reunionAvailable(s) && s.foundationJourney.whereabouts!=="missing";
 
 export function validSuChart(j:NascentJourney,world?:State) {
@@ -45,6 +47,7 @@ export function stationGreeting(s: State) {
     if(fourth.end&&fourth.tie==="former")return "贺崇去试北岸的水了。你托起末舟的地方，我留了道白标。瞧见了么？";
     if(fourth.tie==="beloved")return "你在桥头回身那一下，我在船上都看见了。今日还是我掌舵，岸上交给你。";
   }
+  if (!bereaved(s) && formalSuExchange(s)) return "道友，请替渡房镇住回水的那一眼。我去量尺，量完将图交给值守的船工。";
   if (!bereaved(s)) return "你瞧，两扇水门都在冒泡，哪边才是回水呢？替我镇住一扇，我下去看尺。";
   const end = s.nascentJourney.ruan?.end;
   const loss = s.ties!.loss!;
@@ -55,7 +58,7 @@ export function stationGreeting(s: State) {
   if (hearing?.su && hearing.decision && loss.cause==="pact") return "我拿回家书了。两宗既已销案，我没别的话说。往后咱们还是分开走吧。";
   if (end === "admit") return "阮芷带来的供词，我见过了。堂上的话，留到开堂再说。水尺交给渡工。";
   if (end === "ally" && loss.cause === "pact") return "阮芷把新谱给我看了。她愿替你守桥，是她的事。请在岸上等渡工。";
-  if (end === "ally" && loss.cause === "storm") return "她昨夜来过，给他看了你们补的半招。今日水急，劳你在岸上守标。";
+  if (end === "ally" && loss.cause === "storm") return "阮芷昨夜来过，在他灵前演了一遍你们补的半招。今日水急，劳你在岸上守标。";
   if (privateEscort(s)) return "上回你送的那一船人，都到驿了。今日我下去看尺，岸上仍托给你。";
   return "今日只测水。你在岸上镇住水门，测完把尺交给渡工。";
 }
@@ -127,7 +130,7 @@ export function suReturnReading(s: State): string {
 export function suCopy(s:State,k:SuMove):[string,string] {
   const c=s.nascentJourney.ending.legacy.chart;
   switch(k) {
-    case "inspectSuStation":return bereaved(s)||!privateEscort(s)?["循公图勘沉江旧驿","沿系绳到驿口，先看两扇水门。"]:["随苏婉宁勘沉江旧驿", "沿系绳到驿口，先看两扇水门。"];
+    case "inspectSuStation":return suPublicExchange(s)?["循公图勘沉江旧驿","沿系绳到驿口，先看两扇水门。"]:["随苏婉宁勘沉江旧驿", "沿系绳到驿口，先看两扇水门。"];
     case "suPostInner":return ["镇住内眼",""];
     case "suPostOuter":return ["镇住外口",""];
     case "suSavePilot":return ["撑开水门 · 先引生魂","她先引两道生魂归窍，再下沉驿取法。获救阵师可替她守阵。"];
@@ -155,7 +158,7 @@ export function resolveSu(s:State,k:SuMove) {
     const source=s.goldenStory.reunion.sharing ?? (s.foundationJourney.heroine.map==="public" ? "public" : "sound");
     l.chart={...(!j.voyage.nearRead ? {earlyMouth:s.month%2===0 ? "inner" as const : "outer" as const} : {}),origin:source,station:"sounding",grounded:false,role:null,handoff:"none"};
     const origin={private:"她摊开侧堤私留的底图，原笔下有一滴旧灯油。",public:"看公图的老渡工领你们到被芦丛盖住的旧桩。",sound:"无人认得旧桩，你们一尺一尺从现岸量回水下。"}[source];
-    if (bereaved(s)||!privateEscort(s)) {
+    if (suPublicExchange(s)) {
       const approach = source === "private" ? "渡工照着侧堤旧图找到水下的桩。" : origin;
       return approach + "苏婉宁用篙尖拨开水面的黑渍。「驿里的油瓮还在梁下。看哪一眼往外吐灯油。」渡工把公簿摊在岸边，等你记下水门的方位。";
     }
@@ -186,7 +189,7 @@ export function resolveSu(s:State,k:SuMove) {
     if (suGrief(s))return oathBroken(s)
       ? "你交出引魂灯，学徒在公簿上勾去了这一班。船头的帘子始终垂着。"
       : "苏婉宁点过船上的人，隔水向你一揖。渡工收了旗，她的船便离岸了。";
-    if(bereaved(s)||!privateEscort(s))return privateEscort(s)?"她把桨交给学徒，向你还了一礼。「这一程，多谢。」":"苏婉宁靠岸后，把实测的水深交给了轮值弟子。你在公簿上看见了她的字。";
+    if(suPublicExchange(s))return privateEscort(s)?"她把桨交给学徒，向你还了一礼。「这一程，多谢。」":"苏婉宁靠岸后，把实测的水深交给了轮值弟子。你在公簿上看见了她的字。";
     return "灯影错开，苏婉宁的神识穿透了最后一道幻岸。她睁开眼，朝你一笑。「回来了。你猜我从水底看见了什么？整座天炉，倒着悬在咱们头顶上。」";
   }
   if (k==="suRetryWatch") {c.handoff="none";delete c.waitSince;return "水门重开，苏婉宁让弟子再试一回。";}

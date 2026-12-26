@@ -118,12 +118,12 @@ export function battleError(s: State, id: BattleId, wellApproach?: unknown) {
   if (id === "frontier")
     return q.location === "frontier" && q.rescue === 2
       ? ""
-      : "先核实信号并完成首次补给";
+      : "先向陶泊问清消息，再辨认石室里的回讯";
   return q.location === "frontier" &&
     q.rescue === 3 &&
     q.won.includes("frontier")
     ? ""
-    : "先完成外缘挑战并向程砚学稳脉";
+    : "先打通外缘、送入补给，再与程砚商量接应";
 }
 export function journeyActionError(s: State, a: JourneyAction): string {
   const q = s.foundationJourney;
@@ -170,7 +170,7 @@ export function journeyActionError(s: State, a: JourneyAction): string {
     if (a.destination !== "home" && !s.adventure.road.surveyed)
       return "先走通青嶂关并记录归路";
     if (!["home", "ferry"].includes(a.destination) && q.ferry < 4)
-      return "先完成无名渡主干，打通药路出口";
+      return "先到无名渡的离渡石阶，为渡客打通药路出口";
     return "";
   }
   if (a.kind === "inherit")
@@ -273,7 +273,7 @@ export function journeyActionError(s: State, a: JourneyAction): string {
         q.departedAt !== null &&
         s.month >= q.departedAt + 3
         ? ""
-        : "分别后至少修行三个月，再回听松行前居按约见面；没有现实倒计时";
+        : "分别三个月后，回听松行前居按约见面";
     if (!companionPresent(s) || q.location !== "home")
       return "对方不在听松行前居；可查看已知去向";
     if (a.kind === "contact")

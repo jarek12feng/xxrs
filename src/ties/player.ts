@@ -1,5 +1,5 @@
 import type { State } from "../world";
-import { former, type TieAction } from "./record";
+import type { TieAction } from "./record";
 
 export function tieReply(s: State, action: TieAction) {
   const loss = s.ties?.loss;
@@ -27,9 +27,7 @@ export function tieReply(s: State, action: TieAction) {
     case "deliver":
       return loss?.cause === "betray"
         ? "苏道友，贺崇交了印，我还是引了雷。他死在我手里。"
-        : former(s)
-          ? "婉宁……贺崇没能下台。我把他的腰牌带回来了。"
-          : "苏道友，贺崇没能活着下台。这是他的腰牌。";
+        : "苏道友，贺崇没能活着下台。我把他的腰牌带回来了。";
     case "record":
       return "请你亲自过目吧。从落印到最后一道雷，时辰都记在上头。";
     case "testify":

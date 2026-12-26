@@ -1,4 +1,5 @@
-import { oathBroken, suGrief } from "../nascent-journey/war/record";
+import { oathBroken, suGrief, suAbsentAtDuel } from "../nascent-journey/war/record";
+import { companionPresent, suNewsPastLimit } from "../friend-journey/presence";
 import { rivalFate } from "../conclave/old-debt/fate";
 import type { State } from "../world";
 import type { MessageDraft } from "../correspondence/sources";
@@ -17,15 +18,15 @@ import {
 export const actions: Record<TieAction, [string, string]> = {
   wait: [
     "留着约书，等我回来",
-    "保留心意与议约资格。无论闭关多久，她都不会因等待另许他人。",
+    "先收好约书。无论闭关多久，出关后都能再议婚事。",
   ],
   apart: [
     "两心相许，各修其道",
-    "两人仍相爱，今生不再结契。金丹六印次轮凝神多破一印，多回丹元 2，不能再办道侣仪式。",
+    "仍是彼此心上人，今生不再结契。",
   ],
   release: [
     "归还约书，就此作别",
-    "保留曾经的定情与信物，今生不再相恋或结契。她可以另择伴侣。若想独修，须自己过问心关。",
+    "往后只作同道，今生不再相恋或结契。她也可以另结良缘。",
   ],
   sendMap: [
     "送去署名的原图",
@@ -37,7 +38,7 @@ export const actions: Record<TieAction, [string, string]> = {
   ],
   listen: [
     "独坐听潮",
-    "试把两道潮声分开。神识满 18 无需药引，未满可用灵草 1。",
+    "试把两道潮声分开。神识满 18 无需药引。",
   ],
   steady: ["按住前浪，等回声落下", ""],
   follow: ["随第二声迈出石阶", ""],
@@ -156,9 +157,14 @@ export function receipt(s: State, a: TieAction): string {
     case "wait":
       return "苏婉宁把约书卷进竹筒。「出关再谈。纸发黄了，咱们就换一张。」";
     case "apart":
-      return "她拿走两枚契环，换回两支笔。「我也舍不得你。往后各走一程，回来交换路图。」";
+      return "她把约书收进匣底，拿来两支笔。「我也舍不得你。往后各走一程，回来交换路图。」";
     case "release":
-      return "她把你的那半张约书还给你。「我说过我心悦你。到今天，我也还这样想。」她解下腕绳，在桌边放好。";
+      return "她把你的那半张约书还给你。「我说过我心悦你。到今天，我也还这样想。」" +
+        (s.foundationJourney.cliff?.token === "thread"
+          ? "她解下腕绳，在桌边放好。"
+          : s.foundationJourney.cliff?.token === "print"
+            ? "她擦净小印上的朱砂，把印收进匣中。"
+            : "她把自己的那半张纸折了两回，收进袖里。");
     case "sendMap":
       return "驿使带走原图，图角一行小字还没干。勘潮人，苏婉宁。";
     case "sendBoat":
@@ -192,6 +198,7 @@ export function receipt(s: State, a: TieAction): string {
 export function reading(s: State) {
   const t = s.ties;
   if (t?.loss) return inquiry(s);
+  if (married(s) && suAbsentAtDuel(s)) return "旧信里夹着两人的船契。翻到末页，仍是当年那两行落款。";
   if (suGrief(s)) return oathBroken(s)
     ? "她把一枚烧黑的阵钉压在你寄回的旧图上。「我求你撤阵的时候，他就站在我身后。他听见你的答话了。」图和护航牌一道退了回来。"
     : "她将两只契环穿在同一根绳上。「你撤了阵。我在岸上看得清楚。」她捏着绳头，试了几次才系好。「船上的事，照旧上公簿。别再给我写信了。」";
@@ -203,7 +210,22 @@ export function reading(s: State) {
   if (soloCrew(s))
     return "换班时，渡工把原来两人共用的勘尺交给苏婉宁。她提笔在领舟一栏签下自己的名字。";
   if(s.nascentJourney?.fourth&&contactBoundary(s))return contactBoundary(s);
-  if (s.realm === 3 && married(s))
+  if (s.social.bonded && !companionPresent(s)) {
+    if (suNewsPastLimit(s))
+      return (s.foundationJourney.bond === "covenant"
+        ? "你把道契摊平，沿着两个人的名字慢慢抚过。"
+        : t?.choice === "apart" ? "当年交换的两张路图还在，纸边已磨起了毛。"
+        : "你把那张旧约书展开，又顺着折痕收好。") +
+        "驿簿换了许多本，仍查不到苏婉宁的近信。";
+    return s.nascentJourney?.ending.legacy.pilot === "sailed"
+      ? "当年一同勘过的那张图还在，最后一道墨线通向海上。苏婉宁已经随船远去。"
+      : "案上放着你们往来的旧信。苏婉宁眼下不在，等她回来再当面谈吧。";
+  }
+  if (suNewsPastLimit(s) && !t?.voyage && ended(s))
+    return t?.choice === "release"
+      ? "退回的那半张约书仍压在匣底。驿簿上再没添过苏婉宁的近信。"
+      : "信封里还夹着当年的勘路图。你翻遍了驿簿，也没找到苏婉宁的近信。";
+  if (s.realm === 3 && married(s) && companionPresent(s))
     return (
       (rivalFate(s)?.line ?? "") + " 苏婉宁递来一张新图，两处泊位都写上了名字。"
     );
@@ -218,17 +240,30 @@ export function reading(s: State) {
     return date + voyageText(s);
   }
   if (s.foundationJourney.bond === "covenant")
-    return "她把两人的契环碰了一碰。「入禁室那天，我守在门外。」金丹六印首轮护体可多开一印。";
-  if (t?.choice)
-    return (
-      receipt(s, t.choice) +
-      (t.choice === "apart" ? " 金丹六印次轮守神多破一印，多回丹元 2。" : "")
-    );
+    return s.nascentSoul.trialWon
+      ? "苏婉宁在旧图背面添了两道折痕。「夫君，你的行囊还装得下么？这回我把来回的路都画在一张纸上了。」"
+      : "她把约书叠好，与你一人收起一份。「夫君，你进禁室那天，我在门外替你守着。」";
+  if (s.nascentSoul.ceremony === "witnessed") return "约书上并排落着你们两人的名字。苏婉宁拉住你的袖口。「走吧，饭快凉了。」";
+  if (s.nascentSoul.ceremony === "discussed") return "苏婉宁把约书摊在灯下。「咱们商量过的几件事，都记在这儿了。你再看看？」";
+  if (t?.choice === "apart") return "苏婉宁把两张新图并在一处。「这回你走得远些。快跟我讲讲，山那头是什么样子？」";
+  if (t?.choice === "release") return "匣底还压着退回的那半张约书。新送来的公图上，苏婉宁只在勘路一栏落了款。";
+  if (t?.choice === "wait" || s.nascentSoul.ceremony === "deferred")
+    return "旧约还收在竹筒里。苏婉宁把它搁在案边。「今日咱们是续约，还是先喝杯茶？」";
   if (ended(s))
     return "苏婉宁合起两张路图。「我还要去海上看看。你的那程路，也好好走。」";
+  if (s.foundationJourney.bond === "promised") return "纸上已落了苏婉宁的名字。她把笔递给你。「另一行我给你留着。你想好了再写。」";
   if (s.social.bonded)
-    return "她把写好名字的约书放在桌上。「我想过许多次，一起走到最后。可真到了这里，我还是想听你自己说。」";
+    return "她把一张空白的约书放在桌上。「我想过许多次，一起走到最后。可真到了这里，我还是想听你自己说。」";
   return "桌上搁着两封未封口的信。窗边的尺绳上，仍留着两个人量过的刻痕。";
+}
+export function tieBenefit(s: State, action?: TieAction) {
+  if (s.nascentSoul.trialWon) return "";
+  if (action === "apart" || (!action && s.ties?.choice === "apart"))
+    return "金丹六印次轮守神可多破一印，多回丹元 2。";
+  if (action === "release") return "日后可独坐听潮，悟得定潮心。";
+  if (!action && s.foundationJourney.bond === "covenant")
+    return "金丹六印首轮护体可多开一印。";
+  return "";
 }
 export function tieLetters(s: State, before?: State) {
   const out: MessageDraft[] = [];

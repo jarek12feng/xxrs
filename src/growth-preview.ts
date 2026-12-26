@@ -113,7 +113,7 @@ export function growthPreview(s: State, request: GrowthPreviewRequest): GrowthPr
   } else {
     const healed = Math.min(s.injury, request.kind === "rest" ? 1 : 2);
     title = request.kind === "rest" ? "静养一月后" : "服回春散后";
-    note = `伤势 ${s.injury} → ${s.injury - healed}；${request.kind === "rest" ? "不耗灵石，耗时一月；这里只比较疗伤效果，剧情可能打断行动。" : "消耗回春散 1，不推进月份。"}不恢复正在交锋中的气势。`;
+    note = `伤势 ${s.injury} → ${s.injury - healed}；${request.kind === "rest" ? "不耗灵石，耗时一月；这里只比较疗伤效果，遇要事会中断休养。" : "消耗回春散 1，不推进月份。"}不恢复正在交锋中的气势。`;
     next = { ...s, injury: s.injury - healed };
   }
   const lines = growthComparison(s, next);

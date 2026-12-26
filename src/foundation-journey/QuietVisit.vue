@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted } from "vue";
+import { computed, nextTick, ref, watch, onMounted } from "vue";
 import type { State } from "../world";
 import { quietVisit } from "./quiet-visit";
 import SpokenDialogue from '../presentation/dialogue/SpokenDialogue.vue';
@@ -10,22 +10,19 @@ const emit = defineEmits<{ speech: [text: string]; close: [] }>();
 const visit = computed(() => quietVisit(props.game));
 const scene = ref<HTMLElement>();
 onMounted(() => scene.value?.focus());
-const greeting = computed(() => props.game.foundationJourney.reunion
-  ? "回来了？这边，茶还是热的。"
-  : "来了？坐近些，窗边还有地方。");
 const chosen = ref("");
 const speechPanel = ref<InstanceType<typeof DialoguePanel>>();
-const conversationTurn = ref(0);
 const closed = ref(false);
 const backdrop = "/art/foundation-journey/quiet-window-v1.webp";
 useSceneBackdrop(() => visit.value && !closed.value ? backdrop : "");
 const reply = computed(() =>
   visit.value?.choices.find((c) => c.id === chosen.value),
 );
+const lines = computed(() => reply.value?.speechTurns ?? [visit.value?.greeting ?? ""]);
 watch(
-  () => [
-    props.game.foundationJourney.whereabouts,
-    props.game.foundationJourney.location,
+  [
+    () => props.game.foundationJourney.whereabouts,
+    () => props.game.foundationJourney.location,
   ],
   () => {
     chosen.value = "";
@@ -42,11 +39,16 @@ watch(
     }
   },
 );
+async function listen() {
+  speechPanel.value?.reopen();
+  await nextTick();
+  scene.value?.querySelector<HTMLElement>(".speech-content")?.focus({ preventScroll: true });
+}
 function choose(id: string) {
   if (props.busy || !visit.value) return;
-  if (chosen.value === id) { speechPanel.value?.reopen(); return; }
+  if (chosen.value === id) return listen();
   chosen.value = id;
-  conversationTurn.value++;
+  void listen();
   emit("speech", reply.value?.speech ?? "");
 }
 function leave() {
@@ -70,19 +72,19 @@ function leave() {
       :src="backdrop"
       alt="苏婉宁坐在木窗边，手中拢着尺绳；桌上铺着路图，放着茶杯与茶壶，窗外是松山。"
     />
-    <button class="window-companion" type="button" aria-label="苏婉宁" :disabled="busy" @click="speechPanel?.reopen()"></button>
+    <button class="window-companion" type="button" aria-label="苏婉宁" :disabled="busy" @click="listen"></button>
     <header>
       <span>听松行前居</span>
       <h2>归来，先歇歇脚</h2>
     </header>
-    <footer class="conversation-dock" style="--speaker-x: 32%">
-      <DialoguePanel ref="speechPanel" as="aside" :key="conversationTurn" :content="reply?.speechTurns || reply?.speech || ''" class="quiet-speech" aria-label="苏婉宁的对白">
+    <div class="conversation-dock" style="--speaker-x: 32%">
+      <DialoguePanel ref="speechPanel" as="aside" :content="lines" class="quiet-speech" aria-label="苏婉宁的对白">
         <strong class="conversation-name">苏婉宁</strong>
-        <SpokenDialogue tone="dark" :lines="reply?.speechTurns || [reply?.speech || greeting]" />
+        <SpokenDialogue tone="dark" :lines="lines" />
       </DialoguePanel>
-      <button v-if="speechPanel && !speechPanel.open" :disabled="busy" @click="speechPanel.reopen()">重听 · 苏婉宁</button>
+      <button v-if="speechPanel && !speechPanel.open" :disabled="busy" @click="listen">重听 · 苏婉宁</button>
       <div class="quiet-topics">
-        <p class="quiet-observation" :key="conversationTurn" role="status">
+        <p :key="chosen" class="quiet-observation" role="status">
           {{ reply?.body || visit.intro }}
         </p>
         <nav class="conversation-actions" aria-label="窗边闲谈">
@@ -99,7 +101,7 @@ function leave() {
         </nav>
         <small>闲谈不耗月份 · Esc 返回行前居</small>
       </div>
-    </footer>
+    </div>
   </section>
 </template>
 <style scoped>
@@ -150,6 +152,10 @@ h2 {
   padding: 7px 12px;
   background: #102722ed;
   border-radius: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quiet-observation { animation: show-note 180ms ease-out backwards; }
+  @keyframes show-note { from { opacity: 0; } }
 }
 .quiet-observation {
   margin: 0 0 8px;

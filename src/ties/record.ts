@@ -1,6 +1,6 @@
 import { adultAgeMonths } from "../hero-age";
 import { withdrew } from "../nascent-journey/fourth/consequence";
-import { oathBroken, suGrief } from "../nascent-journey/war/record";
+import { oathBroken, suGrief, suAbsentAtDuel } from "../nascent-journey/war/record";
 import type { State } from "../world";
 import { parting } from "../foundation-journey/tide-cliff/record";
 
@@ -112,6 +112,7 @@ export function soloCrew(s: State) {
     (!!properCause(s) || (w?.origin === "thunder" && (!w.north || !!w.feud)));
 }
 export function tieTitle(s: State) {
+  if (suGrief(s) && suAbsentAtDuel(s)) return "苏婉宁 · 近讯未至";
   if (suGrief(s)) return oathBroken(s) ? "苏婉宁 · 古渡绝交" : "苏婉宁 · 丧夫，公渡交班";
   const t = s.ties,
     l = t?.loss;
@@ -133,7 +134,9 @@ export function tieTitle(s: State) {
   if (t?.voyage) return "苏婉宁 · 出海勘路";
   if (former(s)) return "旧情已别";
   if (unbound(s)) return "相许 · 各修其道";
-  if (t?.choice === "wait" && s.foundationJourney.bond !== "covenant")
+  if (s.social.gender === "male" && s.foundationJourney.bond !== "covenant" &&
+      (s.nascentSoul.ceremony === "deferred" ||
+        (t?.choice === "wait" && ["none", "solitary"].includes(s.nascentSoul.ceremony))))
     return "相许 · 暂缓结契";
   return "";
 }
@@ -145,6 +148,7 @@ export function properCause(s: State): Cause | undefined {
 }
 
 export function contactBoundary(s: State) {
+  if (suGrief(s) && suAbsentAtDuel(s)) return "贺崇战死在北台。渡房只存着当年的双舟图，未收到苏婉宁的回信。";
   if (suGrief(s))
     return oathBroken(s)
       ? "古渡阵起，贺崇身亡。她退回了你的护航牌。往后只经渡工交接。"
@@ -171,6 +175,10 @@ export function contactBoundary(s: State) {
   return l.deed === "escort"
     ? "她托你护送公船，允许在旧驿协作。私人约定不再恢复。"
     : "公簿证实贺崇先越界。她愿意听证词，尚不愿再同舟。";
+}
+/** Only an explicit parting or a public handoff changes how they address each other. */
+export function formalSuExchange(s: State) {
+  return former(s) || parting(s) || married(s) || bereaved(s) || withdrew(s.nascentJourney?.fourth);
 }
 export function privateEscort(s: State) {
   const f=s.nascentJourney?.fourth;

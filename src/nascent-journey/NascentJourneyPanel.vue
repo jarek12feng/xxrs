@@ -259,9 +259,9 @@ function returnPoint(point: JourneyPoint): JourneyPoint {
   const bank = { ...point, label: page.focus, foot: { x: 59, y: 93 } };
   if (suAfter === "moored") return {
     ...bank, x: 58, y: 91, label: chart?.handoff === "ready" ? "远测私图" : "药驿公图",
-    reading: afterReading(j.value), landmark: true,
+    reading: afterReading(props.game), landmark: true,
   };
-  if (suAfter && atSuWater(props.game)) return { ...bank, reading: afterReading(j.value), landmark: true };
+  if (suAfter && atSuWater(props.game)) return { ...bank, reading: afterReading(props.game), landmark: true };
   return bank;
 }
 
@@ -379,7 +379,7 @@ const landmarks = computed(() => {
       if ((hint.site === "lamp" ? "swordyard-road" : "dispatch") === p.id)
         return { ...p, x: 61, y: 42, foot: {x: 52, y: 76}, label: hint.sign, reading: hint.reading };
       if (hint.missing === "lamp" && p.id === "swordyard-road")
-        return {...p, label:"剑院木料账 · 断桩", reading:"听松寄来一截断桩。背后的纸灯只离剑痕半掌。"};
+        return {...p, label:"剑院木料账 · 断桩", reading:"青岳宗寄来一截断桩。背后的纸灯只离剑痕半掌。"};
     }
     if (p.id === "dispatch") return dispatchPoint(p);
     if (p.id === "moor" && passbound.value && localTrail.value !== "pear")
@@ -495,7 +495,7 @@ const witness = computed(() => landmarks.value.find(p => p.witness));
 const rows = computed(() => {
   const actions = view.value.actions.filter(a => chosen.value?.actions.includes(a.kind));
   if (nightWatch.value && location.value === "home" && chosen.value?.id === "swordyard-road")
-    return actions.map(a => a.kind === "visitSwordyard" ? { ...a, label:"赴听松旧剑院，看值夜弟子", detail:"换灯簿上的脚位，弟子还没走稳。" } : a);
+    return actions.map(a => a.kind === "visitSwordyard" ? { ...a, label:"赴青岳宗旧剑院，看值夜弟子", detail:"换灯簿上的脚位，弟子还没走稳。" } : a);
   const last = farewell.value;
   if (last && actions.some(a => a.kind === last.action && !a.error)) {
     const road = view.value.actions.find(a => a.kind === last.leg && !a.error);

@@ -196,7 +196,7 @@ export const challenges: Record<BattleId, Challenge> = {
     500,
     ["discern", "guard", "strike", "discern"],
     "/art/characters/qiuxingluo.webp",
-    "邱星罗认真展开完整阵步。台下旧识都在看这一场，他先向你拱手，才落下第一枚阵石。",
+    "邱星罗展开阵图。台下的人都往前挪了半步。他先向你拱手，才落下第一枚阵石。",
     true,
   ),
 };

@@ -118,7 +118,11 @@ export function aftermath(s: State) {
 }
 export function account(s: State) {
   const c = s.foundationJourney.cliff!;
-  if (c.end) return receipt(s, c.end);
+  if (c.end) {
+    const recalled = s.social.bonded || s.social.answers.pledge === "friends" ||
+      s.ties?.choice === "release" || s.realm > 1;
+    return (recalled ? "翻到断潮崖那一页，你又想起当时的情景。" : "") + receipt(s, c.end);
+  }
   if (estranged(c))
     return (
       "她一件一件数给你听。「" +

@@ -3,9 +3,37 @@ import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { reunionReceipt, departureReceipt } from "../src/foundation-journey/reunion";
 import { foundationMapCheckpoint } from "../tools/foundation-sites-checkpoint";
 import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
+import { journeyPresentation } from "../src/foundation-journey/view";
 
 let home: State;
 beforeAll(() => { home = foundationMapCheckpoint(); }, 30000);
+
+it("旅亭只留信，重逢地点从约定到道别都是行前居", () => {
+  const p = journeyPlayer(home);
+  p.act({kind:"mapPlan", plan:"public"});
+  p.act({kind:"contact", contact:"station"});
+  expect(p.state.foundationJourney.last).toMatch(/云栈旅亭.*行前居碰头/);
+  p.act({kind:"depart"});
+  expect(p.state.foundationJourney.last).toContain("三个月后，咱们在行前居碰头");
+});
+
+it("先通长风再救援，灯号、补给与既学的稳脉法仍按现场经历交代", () => {
+  const s = structuredClone(home), q = s.foundationJourney;
+  q.location = "frontier";
+  q.won.push("culmination");
+  q.heroine.expedition = true;
+  expect(journeyPresentation(s).speech).toContain("把船拢近些");
+  q.rescue = 1;
+  expect(journeyPresentation(s).speech).toContain("几声");
+  q.rescue = 2;
+  q.won.push("frontier");
+  expect(journeyPresentation(s).body).toContain("还等着补给");
+  q.heroine.supplied = true;
+  q.growth.steady = "medicine";
+  expect(journeyPresentation(s).speech).toContain("连回了两次灯");
+  q.rescue = 3;
+  expect(journeyPresentation(s).speech).toContain("还在我手里");
+});
 
 it("公共命令的分别重逢承接雪线与地图选择，保持约期、奖励、存读及重复拒绝", () => {
   const p = journeyPlayer(home);

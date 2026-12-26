@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { roadHomePositions } from "./actor-anchors";
 
-defineProps<{ active: string }>();
+defineProps<{ active: string; keeper: { speaker: string; actor: string } }>();
 const emit = defineEmits<{ select: [id: string] }>();
 const { worker, healer } = roadHomePositions;
 </script>
 
 <template>
   <div class="visit-field">
-    <button class="healer" data-hotspot="healer" aria-label="温蘅" :style="{left:healer.x+'%',top:healer.y+'%'}" :aria-pressed="active === 'healer'" @click="emit('select', 'healer')">
-      <img src="/art/characters/wenheng.webp" alt="" /><span class="caption">温蘅</span>
+    <button class="healer" data-hotspot="healer" :aria-label="keeper.speaker" :style="{left:healer.x+'%',top:healer.y+'%'}" :aria-pressed="active === 'healer'" @click="emit('select', 'healer')">
+      <img :src="keeper.actor" alt="" /><span class="caption">{{ keeper.speaker }}</span>
     </button>
     <div class="worker" :style="{left:worker.x+'%',top:worker.y+'%'}">
       <button class="worker-body" data-hotspot="person" aria-label="药工" :aria-pressed="active === 'person'" @click="emit('select', 'person')">

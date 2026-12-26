@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useSpokenDialogue } from './use-spoken-dialogue';
 const props = defineProps<{ lines: readonly string[]; tone?: 'paper' | 'dark'; beforeChoice?: boolean }>();
 const emit = defineEmits<{ revealed: [] }>();
@@ -7,7 +7,23 @@ const { turn, lines, skipped, complete, more, full, visible, advance, skip } = u
 const content = ref<HTMLElement>();
 watch(full, () => { if (content.value) content.value.scrollTop = 0; });
 watch([() => props.beforeChoice, full, skipped, complete, more], () => {
-  if (props.beforeChoice && (skipped.value || (complete.value && !more.value))) emit('revealed');
+  if (!props.beforeChoice || !(skipped.value || (complete.value && !more.value))) return;
+  // The anchored panel grows upwards when replies become available. Keep
+  // the line in place for the first frame, then uncover the replies below it.
+  const dock = content.value?.closest<HTMLElement>('.conversation-dock');
+  const top = dock?.offsetTop;
+  emit('revealed');
+  if (!dock || top === undefined || !dock.animate || document.hidden ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  nextTick(() => {
+    if (!dock.isConnected || !dock.contains(content.value ?? null)) return;
+    const rise = top - dock.offsetTop;
+    if (rise <= 1 || rise >= dock.offsetHeight) return;
+    dock.animate([
+      { translate: '0 ' + rise + 'px', clipPath: 'inset(-12px -12px ' + rise + 'px)' },
+      { translate: '0 0', clipPath: 'inset(-12px -12px 0)' },
+    ], { duration: 210, easing: 'ease-out' });
+  });
 }, { immediate: true });
 function readAll() {
   content.value?.focus({ preventScroll: true });

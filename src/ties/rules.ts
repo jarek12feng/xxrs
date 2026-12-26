@@ -1,6 +1,7 @@
 import type { State } from "../world";
 import { freshCovenant } from "../nascent-soul/covenant";
 import { activityInterruption } from "../scene-activity";
+import { companionPresent } from "../friend-journey/presence";
 import { atPlatform } from "../conclave/old-debt/record";
 import {
   earlyTide,
@@ -27,6 +28,7 @@ export function tieMoves(s: State): TieAction[] {
   const out: TieAction[] = [];
   if (
     s.social.bonded &&
+    companionPresent(s) &&
     !unbound(s) &&
     s.foundationJourney.bond !== "covenant" &&
     ["none", "solitary", "deferred"].includes(n.ceremony)

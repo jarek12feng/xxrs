@@ -9,7 +9,7 @@ import { nascentJourneyGoal } from "./view";
 import { orchardBankArt } from "./scene-points";
 
 const sites = {
-  swordyard:["swordyard","听松 · 旧剑院","/art/sect-contest/tingsong-empty-v1.webp"],
+  swordyard:["swordyard","青岳宗 · 旧剑院","/art/sect-contest/tingsong-empty-v1.webp"],
   estate: ["inland-estate", "晴川药庄", "/art/foundation-journey/herb-estate.webp"],
   home: ["outer-ferry", "古渡静室", "/art/foundation-growth/meridian-retreat.webp"],
   ferry: ["returned-ship", "古渡 · 天外归舟", "/art/nascent-journey/returned-ship.webp"],

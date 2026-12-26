@@ -15,7 +15,7 @@ import CordOnBank from "./old-debt/CordOnBank.vue";
 import DebtScene from "./old-debt/DebtScene.vue";
 import { fightWarning } from "./old-debt/combat";
 import { result as debtResult } from "./old-debt/record";
-import { tidePartner } from "./old-debt/paired-tide";
+import { presentTidePartner } from "./old-debt/paired-tide";
 import PeerSprite from "../arena/PeerSprite.vue";
 import SnowScene from "./shadow-trail/SnowScene.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
@@ -60,12 +60,11 @@ import { conclaveLessons, victoryMemory } from "./victories";
 import { splitExchangeReport } from "../scene2d/combat/exchange-report";
 import { nextExchange } from "./next-exchange";
 import { battleSignal } from "./battle-feedback";
-import { rivals } from "./content";
 import { conclaveCalendar } from "./calendar";
 import { ferryTournamentNotice } from "../outer-sea/ferry-calendar";
 import { activeCombatScale, combatText } from "../combat";
 import { opponentRealmName, realmPressure } from "../realm-pressure";
-import { tournamentFoe } from "./tournament";
+import { examinationFoe, tournamentFoe } from "./tournament";
 import CultivationOutlook from "../CultivationOutlook.vue";
 const props = defineProps<{
   game: State;
@@ -104,7 +103,7 @@ const c = computed(() => props.game.conclave);
 const stillPractice = computed(() => Math.min(12, methodSense.still - props.game.sense));
 const arenaRival = computed(() => calendar.value.active
   ? tournamentFoe(props.game,c.value.tournament.edition, c.value.tournament.wins)
-  : c.value.wins < 2 ? rivals[c.value.wins] : undefined);
+  : c.value.wins < 2 ? examinationFoe(props.game) : undefined);
 const waitingRival = computed(() => c.value.location === "court" && c.value.introduced && !championTalk.value &&
   arenaRival.value && arenaRival.value.name !== "顾沧遥" && arenaRival.value.name !== "叶问苓" ? arenaRival.value : null);
 const scene = computed(() => field.game.value.conclave);
@@ -183,7 +182,7 @@ const choices = computed(() => {
           });
         if (t.wins < 2)
           add(
-            `登台争取入境资格 · ${rivals[t.wins]!.name}`,
+            `登台争取入境资格 · ${examinationFoe(s).name}`,
             { kind: "contest" },
           );
         if (t.wins >= 2) {
@@ -251,14 +250,17 @@ useSceneScore(() => {
 });
 const guestName = computed(() => selected.value === "gu" ? "顾沧遥" : "叶问苓");
 function guestSpeech(person: "gu" | "ye") {
-  if (setback.value) return [setback.value[person]];
   const gu = person === "gu";
+  if (setback.value) return [setback.value[person]];
   if (!c.value.introduced) return [gu
     ? "给你留了个位子。来，我带你认认同去归潮的几位。"
     : "过来坐，图先搁在这儿。回头若在潮道里走散，得知道该喊谁的名字。"];
   if (c.value.wins >= 2 && c.value.route === "none") return [gu
     ? "走背潮面，我替你压住绳头。要抢主流也成，可别等我收了绳才说。"
     : "手指按住这条浅线，绕石过去能避开潮头。要赶主流，就从这里切进去。你选哪一道？"];
+  if (c.value.depth === 2) return [gu
+    ? "你把定神珠收好。咱们在这儿练手，尽管放开些，我替你看着台边。"
+    : "照神阵枢底下那股回水，竟和我在谷里量到的反着走。来，咱们在图上推一遍。"];
   if (c.value.depth > 0) return [gu
     ? "回来了？先把脚底的泥蹭掉。台上那几位还当你在谷里歇着呢。"
     : "珠台下的回水往哪儿去？我在岸上量到的，画进殿里就对不上了。"];
@@ -311,7 +313,7 @@ const hotspots = computed(() => {
           : championTalk.value ? "斗法台 · 本届会册"
           : calendar.value.active ? tournamentFoe(props.game,c.value.tournament.edition,c.value.tournament.wins).name + " · 大比斗法台"
           : c.value.wins < 2
-            ? rivals[c.value.wins]!.name + " · 入境考核台"
+            ? examinationFoe(props.game).name + " · 入境考核台"
             : "斗法台",
       labelOnly: c.value.location === "court",
       actorControl: c.value.location === "vault" && !!goldenGuardian(props.game, "conclave"),
@@ -335,7 +337,7 @@ const hotspots = computed(() => {
       y: 77,
     },
     { id: "bell", label:c.value.bell?.trace?"沉钟洞府":"传法石龛", x:38, y:52 },
-    { id: "old-debt", label:tidePartner(props.game) ? "贺崇与分潮符 · 裴逐风" : "贺崇与分潮符", x:38, y:45 },
+    { id: "old-debt", label:presentTidePartner(props.game) ? "贺崇与分潮符 · 裴逐风" : "贺崇与分潮符", x:38, y:45 },
     { id: "snow-case", label:c.value.snowCase?.art ? "雪院旧影" : "阮芷与空药箱", x:37,y:60 },
   ].filter((row) => ids.has(row.id));
 });
@@ -466,7 +468,7 @@ watch([active, () => props.game.herbs], () => { bundles.value = 1; });
       <img class="prop-art case-art jade" src="/art/outer-sea/manual.webp" alt=""/>
     </template>
     <template #prop-old-debt>
-      <span v-if="tidePartner(game)" class="prop-art case-art partners">
+      <span v-if="presentTidePartner(game)" class="prop-art case-art partners">
         <PeerSprite peer="peizhufeng" stage="golden" pose="step" name="裴逐风" />
         <img src="/art/secret-pact/he-chong-field-v1.webp" alt="贺崇" />
       </span>
@@ -584,7 +586,7 @@ watch([active, () => props.game.herbs], () => { bundles.value = 1; });
       class="preparation-tradeoffs"
     >
       <summary>比较两种演练</summary>
-      <p>演练择一，不叠加，也不要求购买；切换不会返还此前耗费。</p>
+      <p>两种演练只能选一种。改练别的招式，先前花的灵石不退。</p>
       <p>
         自行备战：零费用，依靠已有功法与器物。守势演练：半年、灵石
         {{ formatStones(conclaveQuote(game, {kind: "training", style: "ward"}).stones) }}，护体与辨后守势减伤。潮阵推演：半年、灵石 {{ formatStones(conclaveQuote(game, {kind: "training", style: "insight"}).stones) }}，辨影与辨后抢攻增伤。
@@ -620,7 +622,7 @@ watch([active, () => props.game.herbs], () => { bundles.value = 1; });
         selected === 'arena' && c.location === 'court' && !c.duel && c.wins < 2 && !calendar.active
       "
     >
-      <p>{{ rivals[c.wins]!.sect }} · {{ rivals[c.wins]!.aim }}</p>
+      <p v-if="arenaRival">{{ arenaRival.sect }} · {{ arenaRival.aim }}</p>
       <p>
         入境考核两胜即可入境，不授正式冠军。考核失利伤势
         +2，半年后可再试；主动撤回不加伤。

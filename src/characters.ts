@@ -1,6 +1,7 @@
 import { luPresent } from "./timeline/cultivators";
 import type { State } from "./chapter";
 import { firstRosterEnds } from "./timeline/first-roster";
+import { luPostDeadline } from "./nascent-journey/people-history";
 
 // Leaving the ferry establishes an introduction. The later pact and rescue are separate.
 const firstJourney: Partial<Record<string, string>> = {
@@ -34,7 +35,12 @@ export function luchiView(
     m?.partner === "luchi" && !["dormant", "letter"].includes(m.stage);
   const metOnRoad = s.adventure?.step === "done";
   const firstPlace = firstJourney[s.adventure?.step ?? ""];
-  const history = s.story.stage !== "unmet"
+  const history = s.story.luchi === "distant"
+    ? s.story.choice === "self" ? "你们在渡口有过同行之约。后来各走一程，你独自取回了筑基丹。"
+      : "你们原约好同探青石遗府，后来各走一程。"
+    : s.story.choice === "gift" ? "青石遗府里，你把筑基丹让给了陆迟。三个月后，你们带着丹方一同归山。"
+    : s.story.choice === "self" ? "青石遗府里，你留下了筑基丹。陆迟临行前托你打听父亲的消息。"
+    : s.story.stage !== "unmet"
     ? `你们在渡口相识，约在第 ${s.story.deadline} 月会合。`
     : firstPlace
       ? "你们在渡口的药篓旁互通姓名，带着湿布一同上山找温蘅。"
@@ -67,12 +73,12 @@ export function luchiView(
           ? firstPlace ?? "听松山下 · 渡口未逢"
           : s.story.luchi === "foundation"
             ? s.realm
-              ? "听松山 · 出关相叙后整理行装"
-              : "听松山 · 守在你的洞府外"
+              ? "听松山 · 旧日同道"
+              : "听松山 · 已应下护法之约"
             : s.story.luchi === "distant"
               ? "山外 · 去向不明"
               : s.story.choice === "self"
-                ? "归乡途中 · 陪母亲过冬"
+                ? "故乡 · 探望母亲"
                 : s.story.stage === "crossing" || s.story.stage === "relic"
                   ? "青石遗府 · 与你同行"
                   : s.month >= 24
@@ -80,31 +86,58 @@ export function luchiView(
                     : "山下集市 · 为赴约奔走";
   const delivered = s.journey?.maps.sea === 3;
   const post = s.nascentJourney?.people;
-  const deadline = post?.postDeliveredAt === undefined ? undefined : post.postDeliveredAt + 12;
-  const old = !kind && s.month >= firstRosterEnds && (!luPresent(s) || !together || m?.settled);
-  if (old && (firstPlace || s.story.stage !== "unmet" || delivered)) {
-    const present = luPresent(s) && deadline !== undefined && s.month <= deadline;
+  const deliveredAt = post?.postDeliveredAt;
+  const alive = luPresent(s);
+  if (!kind && deliveredAt !== undefined && deliveredAt <= s.month) {
+    const deadline = luPostDeadline(deliveredAt);
+    const present = alive && s.story.luchi !== "distant" && s.month <= deadline;
+    const reply = post?.luReply;
     return {
       portrait: "/characters/luchi-" + portrait + ".png",
       scene,
       history,
-      whereabouts: present ? "古渡 · 陆迟当值" : delivered ? "故乡旧址 · 陆家寄信簿" :
-        s.story.luchi === "distant" ? "渡口失约 · 去向不明" : "旧渡口 · 当年留影",
+      whereabouts: present ? s.month === deadline ? "古渡 · 陆迟当值末月" : "古渡 · 陆迟当值"
+        : alive && s.story.luchi !== "distant" ? "故乡旧址 · 陆迟已交班" : "故乡旧址 · 陆家寄信簿",
+      known: "陆家收过父亲的亲笔来信。写信那年，他还在雾海守着引航阵。" +
+        (present ? `陆迟在古渡代收家信，值到第 ${deadline} 月。`
+          : alive ? "古渡的回函如今由掌簿人代收。" : "陆迟已故，旧簿还留着他当年的笔迹。"),
+      quote: present
+        ? reply === "answered" ? "“这页回话我收好了。换班时，我把它捎回家。”"
+          : reply === "closed" ? "“好，簿子先搁我这儿。你路上当心。”"
+          : s.month === deadline ? "“我这班船就要开了。来，趁这会儿一起拆回函。”"
+          : "“回函到了。等送走这班船，咱们一道拆。”"
+        : reply === "answered" ? "掌簿人翻开陆家那一页。你托出去的回话还在。"
+          : "陆家的回函压在旧簿里，转寄那一栏已经换了笔迹。",
+    };
+  }
+  const old = !kind && s.month >= firstRosterEnds && (!luPresent(s) || !together || m?.settled);
+  if (old && (firstPlace || s.story.stage !== "unmet" || delivered)) {
+    return {
+      portrait: "/characters/luchi-" + portrait + ".png",
+      scene,
+      history,
+      whereabouts: delivered ? "故乡旧址 · 陆家寄信簿" :
+        s.story.luchi === "distant" ? "渡口旧约 · 去向不明" : "旧渡口 · 当年留影",
       known: delivered ? "陆家收过父亲的亲笔来信。写信那年，他还在雾海守着引航阵。寄信簿上没写他何时归家。" :
+        s.journey?.maps.sea === 2 ? "陆父当年留下的亲笔信已经取到，还得送回陆家。" :
         s.memories.confided ? "陆迟说起过，父亲进山采药后失踪。那时他母亲还在渡口点灯。" : "旧剑上那三道刻痕，你还认得。",
-      quote: present ? "“这封信我替你收好。等送走这班船，再跟你叙旧。”" :
-        post?.luReply === "answered" ? "掌簿人翻开陆家那一页。你托出去的回话还在。" :
+      quote: post?.luReply === "answered" ? "掌簿人翻开陆家那一页。你托出去的回话还在。" :
         delivered ? "这封信折了三折。灯油渍还压在纸边，转寄的那一栏已经换了笔迹。" :
         "老渡口又换了一面旗，石阶下只剩水声。",
     };
   }
   const known = delivered
-    ? "父亲的亲笔来信已经送到陆家。他仍在雾海守着引航阵，母亲已让陆迟铺纸写回信。"
+    ? "父亲的亲笔来信已经送到陆家。信里写着，雾海的引航阵还得由他看守。"
+    : s.journey?.maps.sea === 2
+      ? s.month >= firstRosterEnds ? "陆父当年留下的亲笔信已经取到，还得送回陆家。"
+        : "守灯人就是陆迟的父亲。亲笔信已封好，还得送到陆家。"
     : s.memories.confided
       ? "父亲进山采药后失踪。母亲还在渡口点灯。陆迟说，他要往雾岭深处找一趟。"
       : s.story.stage === "unmet"
         ? firstPlace ? "陆迟在找进山采药后未归的父亲。" : "你还不知道渡口那名散修的故事。"
-        : "寡言，记人恩情。旧剑上有三道刻痕，他从不肯换。";
+        : firstPlace || s.memories.letter || s.story.choice === "gift" || (s.story.choice === "self" && s.story.luchi !== "distant")
+          ? "陆迟在找进山采药后未归的父亲。他那柄旧剑上，刻着三道痕。"
+          : "陆迟的旧剑上有三道刻痕。提起那封家书时，他的拇指总按着剑柄。";
   const quote =
     s.story.luchi === "stranger"
       ? kind === "meeting"
@@ -119,7 +152,7 @@ export function luchiView(
               : "“可算等到你出关了！走，陪我喝碗茶去。”"
           : "“你安心闭关吧，这回我来给你守门。”"
         : s.story.luchi === "distant"
-          ? "渡口旧约已经错过，他的去向只剩山下传来的消息。"
+          ? "渡口的船已经离岸。自那以后，你没再收到陆迟的音信。"
           : s.story.choice === "self"
             ? "“我得回去陪陪我娘。你要是去了雾岭，帮我打听打听我爹，好么？”"
             : kind === "visit"
@@ -140,13 +173,20 @@ export function luchiView(
     known,
     history,
     quote: delivered
-      ? s.journey?.encounters?.sea?.aid === "luchi"
+      ? s.story.luchi === "distant"
+        ? "“那年咱们没能一道走完。你还肯替我跑这一趟……多谢。”"
+        : s.journey?.encounters?.sea?.aid === "luchi"
         ? "“我爹把信塞给我时，灯油都沾在纸边上了。我娘说留着，别擦。”"
         : "“这封信我替娘回。写到家门那句，她叫我把字写大些。”"
       : together
         ? "“我也想听听他们还记得些什么。一起去吧。”"
+        : s.story.luchi === "distant" ? quote
+        : s.journey?.maps.sea === 2
+          ? s.journey.encounters?.sea?.aid === "luchi"
+            ? "“我娘还在等。走，咱们把信带回去。”"
+            : "信封上写着陆家的门址，封泥边沾了一点灯油。"
         : s.journey?.maps.peak === 3
-          ? "“海那么大，好在如今知道该往哪一盏灯去找了。”"
+          ? "雾岭的航图上，一条细线穿过暗礁，指向海上的孤灯。"
           : quote,
   };
 }

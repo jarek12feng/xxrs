@@ -1,5 +1,7 @@
 import {recordRhythm} from "../combat";
 import { firstAnswer } from "./first-answer";
+import { teachingPost } from "../recognition/mentors";
+import { homeYears } from "../proof-chronicle/home-years";
 import { startRealmBattle } from "../combat";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
@@ -135,6 +137,15 @@ export const motiveText = {
 };
 export function qiNarrativeGoal(s: State) {
   const n = s.qiJourney.narrative;
+  if (n.location === "home") {
+    if (n.pursuit === "warned") return "段厉在青嶂支路等你。去路口看一看，或先留在山下。";
+    if (s.qiJourney.gates >= 2) return n.homeReply === "none"
+      ? "药船就要离岸了。去旧药囊旁写封家书，或托船工捎句话。"
+      : (n.homeReply === "letter" ? "家书已交给船工。" : "口信已托付妥当。") + "回山下街口，继续筹备筑基。";
+    if (!s.qiJourney.gates) return `药队在棚下歇脚。可找${teachingPost(s, "dan").speaker}说话，淬脉后再去石涧。`;
+    if (n.phase === "applied" && n.notes !== "undecided") return "石涧之行已了。回山下街口，继续筹备凝元。";
+    return "石涧的药窟里有护脉之法。可沿药路去看看，也可回街口筹备凝元。";
+  }
   if (n.location === "branch")
     return n.pursuit === "defeated"
       ? "段厉退到路边，刀掉在石径上。"
@@ -386,25 +397,37 @@ export function runQiNarrative(
   if (a.startsWith("origin:")) {
     if (a === "origin:sect") {
       n.sectBriefed = true;
-      const counsel = s.journey.branch === "jian"
-        ? "你在剑院护送过一趟，就知道丹堂为何天天等这辆车。"
+      const { speaker, successor } = teachingPost(s, "dan");
+      const counsel = successor
+        ? "听见末车打铃，便是药队到齐了。你若有事要托人，趁这会儿去找领队。"
+        : s.journey.branch === "jian"
+        ? "下回跟季师兄押车，留神看着篓底。磕坏了根，入炉就差一味药。"
         : s.journey.branch === "dan"
           ? "车要是误了时候，丹堂也得等药。碰见护车的人，记得打声招呼。"
-          : "你若还想在山下走走，药队照样有差托你。路上碰见听松的人，有不懂的也只管问。";
-      n.last = `温蘅替送往丹堂的药篓盖上布：“这几篓归丹堂，路上由剑院的人照看。${counsel}至于凝丹，本门陆怀真掌门教得，他是金丹后期。元婴之法，眼下宗里没人传得。”`;
+          : "你若还想在山下走走，药队照样有差托你。路上碰见青岳宗的人，有不懂的也只管问。";
+      n.last = `${speaker}替药篓盖上布：“这几篓归丹堂，路上由剑院的人照看。${counsel}”你问起青岳宗的传承。${speaker}掸了掸手上的药屑：“掌门陆怀真已是金丹后期，能传凝丹之法。再往上，宗里还没人能教。”`;
     } else if (a === "origin:letter" || a === "origin:entrust") {
       n.homeReply = a === "origin:letter" ? "letter" : "entrust";
+      const home = homeYears(s);
+      const recipient = home.sender;
+      const inquiry = home.stage === "grey" ? "问起父亲刻过身高的老晒架"
+        : home.stage === "heirs" || home.stage === "register" ? "问起旧宅的近况" : "问家中晒架";
       n.last = a === "origin:letter"
-        ? "你写完凝元的事，又添了一行问家中晒架。封口还湿，船工已伸手来接。温蘅递过一张干油纸：“包一层。江心起雾，别让字洇了。”"
-        : "你把家中渡头的位置指给押船人，只托他捎一句平安。他念了一遍地名，从腰间取出路单，把药乡添在下游。";
+        ? `你写完凝元的事，又添了一行${inquiry}。封上写着“药乡，${recipient}收”。${teachingPost(s, "dan").speaker}递过一张干油纸：“包一层。江心起雾，别让字洇了。”`
+        : `你把药乡渡头的位置指给押船人，托他向${recipient}捎一句平安。他念了一遍地名，从腰间取出路单，把药乡添在下游。`;
     } else {
       n.motive = a.slice(7) as "world" | "life" | "kin" | "quiet";
       n.last = s.social.gender === "male" ? firstAnswer(n.motive, "ferry") : "你把引荐纸收进怀里，抬眼望向山门。";
     }
   } else if (a === "cave:depart") {
     n.location = "cave";
-    n.last =
-      "沿听松药路走入石涧。卢雁回指了指废药床：“瞧见那股浊气了么？下去前先想好怎么过阵，绳子系牢。要我替你看着绳头么？”";
+    n.last = n.company === "none"
+      ? "沿听松药路走入石涧。卢雁回指了指废药床：“瞧见那股浊气了么？要我替你看着绳头么？”"
+      : n.phase === "applied" ? "沿药路重回石涧。压在石台上的札记还没动过。"
+      : n.phase === "processed" ? "你重回石涧，取下处置台上的药液。瓶口还封得严严实实。"
+      : n.phase === "won" ? "你重回石涧。旧阵已经平息，处置台上的药液还混着两股杂气。"
+      : n.company === "together" ? "你重回石涧。卢雁回朝你扬了扬绳头：“还照咱们说好的，我守在这头。”"
+      : "你独自沿干地走回药床旁。卢雁回留在洞口，朝你点了点头。";
   } else if (a === "ambush:depart") {
     n.location = "branch";
     n.last =
@@ -417,7 +440,9 @@ export function runQiNarrative(
     n.duel = null;
     n.last =
       a === "cave:return"
-        ? "你沿石涧回到山下。下回进窟，接着上次的工夫做就行。用掉的补给得另备。"
+        ? "你沿石涧回到山下。" + (n.pursuit === "warned" ? "通往青嶂的岔口，有人横刀坐在石墩上。"
+          : n.phase === "applied" && n.notes !== "undecided" ? "走过最后一道水弯，腕上的脉息仍稳稳的。"
+          : "凝元前还可回去接着做。用掉的补给得另备。")
         : n.pursuit === "warned"
           ? "你趁段厉没动手，带着札记折回山下。他还守在青嶂支路上。"
           : "你带着札记绕过山坳。段厉没再追来。";
@@ -506,11 +531,12 @@ export function runQiNarrative(
     if (n.notes === "claimed") {
       n.pursuit = "warned";
       n.last =
-        "你收起整本札记。卢雁回伸手要抄，见你合上了行囊，便把手收回去。段厉在出口瞧见了，丢下一句「青嶂路上见」。完整札记使凝元内府伤害 +2。";
+        "你收起整本札记。卢雁回刚摊开纸，见你合上了行囊，又把纸折了回去。段厉在出口瞧见了，丢下一句「青嶂路上见」。"
+        + (n.phase === "applied" ? "" : "练成护脉法后，") + "完整札记使凝元内府伤害 +2。";
     } else
       n.last =
         n.notes === "shared"
-          ? "你与卢雁回各抄一份，核过阵槽走向才收本。分抄的阵路使凝元内府伤害 +1。"
+          ? "你与卢雁回各抄一份，核过阵槽走向才收本。" + (n.phase === "applied" ? "" : "练成护脉法后，") + "分抄的阵路使凝元内府伤害 +1。"
           : "你把札记递给卢雁回。她拂去纸上的药渣，拿油布仔细包了两层。";
   } else {
     n.pursuit = (
@@ -525,7 +551,9 @@ export function runQiNarrative(
     n.last = (
       {
         "ambush:yield":
-          "段厉翻到末页，侧身让开山道：“齐了。你走吧。”交出札记后，凝元内府伤害少了 2。" + (n.phase === "applied" ? "护脉法仍在。" : "回石涧还能接着练护脉法。"),
+          "段厉翻到末页，侧身让开山道：“齐了。你走吧。”" + (s.qiJourney.gates >= 2
+            ? "你已凝元，交出札记也无碍。"
+            : n.phase === "applied" ? "札记带来的凝元内府伤害加成已失去，护脉法仍在。" : "回石涧还能接着练护脉法，但再无札记相助。"),
         "ambush:escort":
           "卢雁回按守退路的约定陪你走正路，药队见证段厉截路。直到护路执事接过路引，段厉才退回山影里。卢雁回替你解下引路绳，提也没提札记。",
         "ambush:capture":

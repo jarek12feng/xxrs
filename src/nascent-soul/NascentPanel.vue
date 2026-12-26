@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { courtGuests } from "./occasion-conversations";
 import {fieldTell} from "../field-signs/battle-read";
 import { sealPlan, sealTell } from "./seal-art";
 import { formatStones } from "../economy";
@@ -75,6 +76,7 @@ watch([selected, () => n.value.last], ([place, last], [previousPlace, previousLa
 });
 const setback = computed(() => nascentSetbackFeedback(props.game));
 const visitingCourt = ref(false);
+const presentGuests = computed(() => courtGuests(props.game, visitingCourt.value));
 const onWater = computed(() => n.value.ability !== 'none' && !visitingCourt.value);
 watch(() => props.game.realm, () => {
   selected.value = '';
@@ -152,7 +154,7 @@ const hotspots = computed(() => {
     return [
       ...(n.value.celebration === "deferred"
         ? [{ id: "court", label: "回礼庭再议观礼", x: 22, y: 45 }]
-        : n.value.ability === "done" && n.value.guests.length
+        : n.value.ability === "done" && courtGuests(props.game, true).length
           ? [{ id: "court", label: "回礼庭见来客", x: 22, y: 45 }]
           : []),
       { id: "current", label: "主潮 · " + crossing.value.currentLabel, x: 34, y: 53 },
@@ -541,7 +543,7 @@ const training=useTraining();
       <p v-if="onWater">{{ crossing.boat }}。{{ crossing.hint }}</p>
       <p v-else-if="game.realm === 3">{{ n.emerged ? n.ability === 'done' ? '两岸已定，潮隙的事可以同来客当面相叙。' : '庭前可以清茶相叙，也可寄信报个平安。定界的托付，须由你亲口应下。' : '末雷已散。再用半年稳住婴形，就能出关报平安。' }}</p>
       <p v-else>定神珠能映出回声里的暗印。空手也能等到火退纹开，六轮内须拆尽六印。长关之前，可先安顿家书与旧约。</p>
-      <p v-if="!onWater && n.guests.length">来客：{{ n.guests.join("、") }}</p>
+      <p v-if="!onWater && presentGuests.length">来客：{{ presentGuests.join("、") }}</p>
     </template>
   </NarrativeStage>
 </template>

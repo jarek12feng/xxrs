@@ -68,7 +68,7 @@ watch(
     <button v-if="!checked" class="casket" @click="checked = true">
       <img src="/art/items/family-letter.webp" alt="" />翻开旧引荐帖
     </button>
-    <div class="words">
+    <div class="words" :key="frame ?? String(checked)" aria-live="polite">
       <template v-if="frame"
         ><b>{{
           frame === "save"
@@ -84,7 +84,7 @@ watch(
           {{
             tale.gone
               ? "“她把这张底稿留给您。说您当年手小，两只手才接得住。”"
-              : "“还站在门口做什么？进来。你当年那封信的底稿，替我看看，少了什么？”"
+              : "“还站在门口做什么？进来。那年请你来青岳宗的引荐帖，我这儿还留着底稿。认得这行字么？”"
           }}
         </p>
       </template>
@@ -120,7 +120,8 @@ watch(
               ? "我结婴了。山下人都叫我" +
                 (game.journey.branch === "none" ? "真君" : "老祖") +
                 "，只有您还要替我搭脉。"
-              : "火灭了，我守在这儿。您把这一针缝完吧。"
+              : tale.saved?.month === game.month ? "火灭了，我守在这儿。您把这一针缝完吧。"
+                : "那年火符缠上的地方，阴雨天还疼么？"
           }}”
         </p>
         <p>

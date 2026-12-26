@@ -1,4 +1,5 @@
 import { adultAgeMonths } from "../../hero-age";
+import { companionPresent, suNewsPastLimit } from "../../friend-journey/presence";
 import type { State } from "../../world";
 import { activityInterruption } from "../../scene-activity";
 import {
@@ -18,6 +19,7 @@ export function cliffPlace(s: State) {
   if (
     s.social.gender !== "male" ||
     s.age < adultAgeMonths ||
+    suNewsPastLimit(s) ||
     !s.social.met ||
     !q.heroine ||
     q.heroine.meeting === "none" ||
@@ -28,7 +30,7 @@ export function cliffPlace(s: State) {
   )
     return;
   if (
-    q.rescue === 4 &&
+    q.rescue === 4 && companionPresent(s) &&
     (c?.word || c?.entry) &&
     ["frontier", "home"].includes(q.location)
   )

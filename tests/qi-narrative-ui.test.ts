@@ -49,7 +49,7 @@ it("真实命令检查点可通过热点完成药窟，再返回原历练界面"
   expect(document.querySelector('[data-stage="qi-narrative-home"] .hotspot-mark')).toBeNull();
   expect(document.querySelector(".npc-speech")?.textContent).not.toContain("搭一搭脉");
   const beforeBriefing = game.value;
-  await click("问药队与听松宗");
+  await click("问药队与青岳宗");
   expect(document.querySelector(".cave-response")?.textContent).toContain("陆怀真");
   expect(actionReceipt(beforeBriefing, game.value, { type: "qiJourney", action: "origin:sect" })?.sceneLocal).toBe(true);
   await click("石涧与青嶂支路");
@@ -101,6 +101,11 @@ it("真实命令检查点可通过热点完成药窟，再返回原历练界面"
   expect(actions.textContent).toContain("沿退路回山下");
   expect(actions.textContent).not.toContain("独占额外札记");
   await click("沿退路回山下");
+  expect(game.value.qiJourney.narrative.last).not.toContain("下回进窟");
+  await click("石涧与青嶂支路");
+  const road = document.querySelector('[aria-label="现场操作"]')!;
+  expect(road.textContent).toContain("护脉法已练成");
+  expect(road.textContent).not.toMatch(/沿药路前往石涧|另用两株|还有逆流/);
   await click("药队与温蘅");
   expect(document.querySelector(".npc-speech")?.textContent).toContain("搭一搭脉");
   expect(document.querySelector('.narrative-heading-actions')?.textContent).toContain('回到山下街口');

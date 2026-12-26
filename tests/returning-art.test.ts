@@ -41,6 +41,8 @@ it("按练成信到初抵归潮的年月换招，途中撤回、分拓、无凭�
   const practice = letter(s);
   practice.received = first.month - 240;
   expect(returnCord(s)?.say).toContain("20年前");
+  expect(returnCord({...s,month:s.month+120})?.say).toContain("30年前");
+  expect(returnCord({...s,month:s.month+120})?.art).toBe("cord");
   practice.received++;
   s.month += 120;
   expect(returnCord(s)?.art).toBeUndefined();

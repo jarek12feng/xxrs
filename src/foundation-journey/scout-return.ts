@@ -1,4 +1,5 @@
 import type { State } from "../world";
+import { scoutRoadYears, shopKeeper } from "../qi-journey/people";
 
 export type ScoutGesture = "trace" | "pack" | "master";
 
@@ -24,34 +25,26 @@ const packMemories = {
   },
 };
 
-// 只用炼气期已经走完的药路作凭据。交蜕、请教本身在筑基后也能做，不能用来倒推相识年份。
 export function scoutReturn(
   s: State,
   selected: boolean,
   gesture?: ScoutGesture,
 ) {
-  const { people, preparations } = s.qiJourney;
-  if (
-    gesture === "master" ||
-    s.realm !== 1 ||
-    s.foundationJourney.location !== "home" ||
-    !people.scout ||
-    !people.beastLesson ||
-    !preparations.some((route) => route.medicine === 3)
-  )
-    return;
-  const foundation = s.proofChronicle?.entries.find(
-    (entry) => entry.fact === "foundation",
-  );
-  if (!foundation) return;
-  const years = Math.floor((s.month - foundation.month) / 12);
+  if (gesture === "master" || s.foundationJourney.location !== "home") return;
+  const { people } = s.qiJourney;
+  const years = scoutRoadYears(s);
   if (years < 20) return;
 
   const pack = packMemories[people.scoutReward];
   const trace = gesture === "trace";
   const pose =
     gesture === "pack" ? "reach" : selected && !trace ? "write" : "wait";
-  const teaching = years >= 40;
+  const teaching = shopKeeper(s, "scout") === "阿荇";
+  const packWords = teaching && people.scoutReward === "money"
+    ? "旧账上的二十四块灵石，换了整张好蜕。您看这副护袖，鳞片顺着肘弯叠，攀石也不碍事。"
+    : teaching && people.scoutReward === "medicine"
+      ? "双结是药，单结是草。如今我也叫徒弟们摸黑试过，分得清才许下谷。"
+      : pack.words;
   const road = teaching
     ? "这道水痕我教过七个人。最小的那个，如今也能自己领队了。这是他送来的新图，您看，连枯水时的浅滩也标了。"
     : "正是这道水痕！师父当年画到这里就停了。往下那段是我添的。头一趟带了七个人下谷，七个人都走着回来了。";
@@ -61,17 +54,19 @@ export function scoutReturn(
   const speech = trace
     ? road
     : gesture === "pack"
-      ? pack.words
+      ? packWords
       : teaching
         ? `${s.name}。师父在旧册里写的这个名字，我抄过好些回了。来，您也替我看看晚辈们画的图。`
         : `……${s.name}？师父那页兽迹旁边，写的就是这几个字。我叫阿荇，许照岚是我师父。如今泉谷这趟归我领。`;
   return {
     years,
+    note: teaching ? "旧册旁摊着新图，图角并排签了几个小徒弟的名字。" : "旧册又缝了两道线。檐下，许照岚正收拾药篓。",
+    trade: teaching ? "请阿荇验看蟒蜕" : "带上蟒蜕，到檐下找许照岚",
     action: pack.action,
     result: trace ? ink : pack.result,
     spot: {
       id: "scout",
-      label: "阿荇 · 许照岚的徒弟",
+      label: teaching ? "阿荇 · 泉谷领队" : "阿荇 · 许照岚的徒弟",
       speaker: "阿荇",
       kind: "person" as const,
       x: 70,

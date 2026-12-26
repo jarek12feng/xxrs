@@ -1,9 +1,17 @@
 import { flagStep } from "./escort-flag";
+import { withinPeerYears } from "./peer-dates";
 import type { State } from "../world";
 
 // Capture the result at delivery. Looking back at an old rumour must never
 // reveal a later bout, even after all three opponents have left the board.
 export function ringsideRumour(s: State) {
+  if (!withinPeerYears(s)) {
+    const last = ["巩砚", "裴逐风", "邱星罗"][s.social.arena.wins - 1];
+    return {
+      title: s.social.arena.wins === 3 ? "试剑石前，新添魁首" : "旧榜又添一笔",
+      body: `「看清了么？${s.name}破了${last}那道留影。」「石上留的旧招，还真有人接得住！」`,
+    };
+  }
   const step = flagStep(s);
   if (s.social.arena.wins === 1) {
     if (step === "brace") return {

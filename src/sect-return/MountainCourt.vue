@@ -112,13 +112,13 @@ function breakWard(right: boolean) {
 </script>
 <template>
   <button v-if="here" :disabled="busy" @click="show">
-    {{ defended ? "听松山门" : soul ? "万剑迎归" : "山门金钟" }}
+    {{ defended ? "青岳宗山门" : soul ? "万剑迎归" : "山门金钟" }}
   </button>
   <Teleport to="body">
     <dialog
       ref="box"
       class="mountain-court"
-      aria-label="听松山门"
+      aria-label="青岳宗山门"
       @cancel.prevent="close"
       @keydown.stop
     >
@@ -189,7 +189,7 @@ function breakWard(right: boolean) {
                 : '/art/review-fixes/duty-envoy.webp'
             "
             :style="{ scale: soul ? '1' : '-1 1' }"
-            alt="听松掌门"
+            alt="青岳宗掌门"
           />
           <img
             v-for="(pic, i) in [
@@ -202,7 +202,7 @@ function breakWard(right: boolean) {
             class="junior"
             :src="'/art/foundation-journey/' + pic + '.webp'"
             :style="{ right: i * 8 - 1 + '%', height: 31 + (i % 2) * 3 + '%' }"
-            alt="听松弟子"
+            alt="青岳宗弟子"
           />
           <img
             v-if="scene === 'office'"
@@ -237,7 +237,7 @@ function breakWard(right: boolean) {
               />
             </g>
           </svg>
-          <div class="words" aria-live="polite">
+          <div :key="scene" class="words" aria-live="polite">
             <template v-if="scene === 'office'">
               <template v-if="!office.command">
                 <b
@@ -298,13 +298,14 @@ function breakWard(right: boolean) {
             <template v-else-if="scene === 'arrival'">
               <strong
                 >门下弟子　“恭迎{{ rank.address
-                }}{{ member ? "回山" : "莅临听松" }}！”</strong
+                }}{{ member ? "回山" : "莅临青岳宗" }}！”</strong
               >
               <p>
                 掌门　“{{
                   soul
-                    ? "听松开山以来，三峰的剑从未一同出鞘。今日这第一礼，由我来行。"
-                    : "先前你站在阶下等人唱名。今日这口钟，为你一人而鸣。"
+                    ? "青岳宗开山以来，三峰的剑从未一同出鞘。今日这第一礼，由我来行。"
+                    : member ? "先前你站在阶下等人唱名。今日这口钟，为你一人而鸣。"
+                    : "道友，别在石阶下候着了。今日青岳宗鸣钟，迎的是你这位山外客。"
                 }}”
               </p>
               <button
@@ -519,6 +520,13 @@ header button {
   fill: #ffa83b66;
 }
 @media (prefers-reduced-motion: no-preference) {
+  :deep(.words) {
+    animation: court-words .28s ease-out both;
+  }
+  @keyframes court-words {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
   [data-frame="bow"] .junior,
   [data-frame="bow"] .head {
     animation: bow 1.7s both;

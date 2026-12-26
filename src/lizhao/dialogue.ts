@@ -21,7 +21,7 @@ const harborAftermath: Partial<Record<Pursuit, HarborAftermath>> = {
   repelled: {
     prop: '/art/items/medicine-tag.webp',
     marker: '伏潮湾护送签已撤，公船仍候潮',
-    speech: ['你放他走后，韩砺舟带着伤离了湾。没人再追你的药瓶。', '他不再给你护船，公船照样有位，只是这笔护送工钱还得另计。'],
+    speech: ['你放他走后，韩砺舟带着伤离了湾。没人再追你的药瓶。', '邵家没把接应签挂回来。公船照样有位，只是护送工钱还得另计。'],
   },
   killed: {
     prop: '/art/items/family-letter.webp',
@@ -31,7 +31,7 @@ const harborAftermath: Partial<Record<Pursuit, HarborAftermath>> = {
   bypassed: {
     prop: '/art/items/route-map.webp',
     marker: '药船航牌已换作北侧旧航道',
-    speech: ['这趟药从北边交了船。韩砺舟守着旧路，等不到你那几瓶药了。', '邵荃的私船仍不接你。下回取药走公船，柜上另计护送工钱。'],
+    speech: ['这趟药从北边交了船。韩砺舟在伏潮湾守了个空。', '邵荃的私船仍不接你。下回取药走公船，柜上另计护送工钱。'],
   },
   evaded: {
     prop: '/art/items/route-map.webp',
@@ -50,8 +50,12 @@ export function lizhaoDialogue(l: Lizhao,s?:import("../world").State): readonly 
   if (l.pursuit === 'warned') return ['邵荃雇了韩砺舟。旧航道从伏潮湾走，他就在湾里等你。'];
   if (l.pursuit === 'rumor' && l.location === 'harbor') return ['这一路有人在打听你船上的药。先别开船，我跟你说清楚。'];
   if (l.allocation === 'seize') return ['邵荃的订签还挂着。来取药的人问这格，我拿什么给他？', '他家的私船撤了你的签。要坐公船，护送钱得另添一笔。'];
-  if (l.allocation === 'share') return ['排潮那一页我抄在炉边了。下一班守火的进来就能照着开槽。', '两瓶都封好了。下回照旧价，拿你那张签来。'];
-  if (l.allocation === 'private') return ['这两瓶归你。架上挂签的我照单留着，等订户自己来领。', '药匣封紧些，别沾上海雾。'];
+  if (l.allocation === 'share') return [l.pilot
+    ? '阿满把贺崇那瓶领走了。你留下的排潮方，我也让守火的抄了一份。'
+    : '排潮那一页我抄在炉边了。下一班守火的进来就能照着开槽。', '往后你要补药，拿签来就成。照你的法子，四个月就能取一回。'];
+  if (l.allocation === 'private') return [l.pilot
+    ? '贺崇那瓶，阿满已经替他领走了。柜上还留着那张订签。'
+    : '架上挂签的我照单留给订户了。你那一份，咱们也早已交清了。', '下回补药，照着旧簿就能查到。那笔代查的工钱就免了。'];
   if (l.recipeVerified && l.pilot) return ['你把邵家的订签翻过来看看。认得么？写的是贺崇。', '你那份早封好了。他等的是架上这一份。'];
   if (l.recipeVerified) return ['摸摸瓶底。嗯，总算凉透了。', '架上那份有邵家的订签。你先看一眼，咱们再分。'];
   if (l.cleared) return l.route === 'cooperate'
@@ -71,7 +75,13 @@ export function lizhaoDialogue(l: Lizhao,s?:import("../world").State): readonly 
 
 export function hanDialogue(l: Lizhao): readonly string[] {
   if (['killed', 'bypassed', 'evaded', 'repelled', 'settled', 'exposed'].includes(l.pursuit)) return [];
-  return l.pursuit === 'defeated'
-    ? ['我认栽。雇契在怀里，你自己拿吧。邵荃出了钱，我点了头，没人逼我。']
-    : ['留下邵荃订的那几瓶药，我就给你让道。你也别为难我，我已经收了他的钱。'];
+  if (l.pursuit === 'defeated') return ['我认栽。雇契就在这儿。邵荃出了钱，我点了头，没人逼我。'];
+  return [
+    l.response === 'company'
+      ? '船上的诸位听清了。我韩砺舟只取邵家订下的那一份，旁的药一瓶也不碰。'
+      : '好眼力，选了这么块浅礁等我。道友，把邵家订的那一份留下，咱俩都省点力气。',
+    l.pilot
+      ? '贺崇的名字还在订签上。你若不肯还药，便照契上写的，赔他这笔灵石。'
+      : '邵荃雇我来取药。你若肯照契赔给原订户，我这就收刀，跟你回港销契。',
+  ];
 }

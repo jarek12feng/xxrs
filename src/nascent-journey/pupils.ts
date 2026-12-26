@@ -5,7 +5,7 @@ import { ferrySkills, oldBlade } from "./lesson-effects";
 export const pupils = {
   blade: {
     name: "阿砚",
-    place: "听松剑院",
+    place: "青岳宗剑院",
     sign: "灯钩下的新剑痕",
     newHand: "阿砚用木剑比着那一寸空处，替师弟在地上描了两个脚印。",
     practising:

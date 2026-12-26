@@ -10,8 +10,14 @@ export function tidePartner(s: State) {
   if (path?.stage === "golden") return path.bridge;
 }
 
-export function pairedReceipt(s: State, outcome: "won" | "shared" | "passed" | "lost" | undefined) {
+// The old arrangement of the ropes survives the man who laid them.
+export function presentTidePartner(s: State) {
   const bridge = tidePartner(s);
+  return bridge && peiPath(s)?.stage === "golden" ? bridge : undefined;
+}
+
+export function pairedReceipt(s: State, outcome: "won" | "shared" | "passed" | "lost" | undefined) {
+  const bridge = presentTidePartner(s);
   if (!bridge) return;
   switch (outcome) {
     case "won":

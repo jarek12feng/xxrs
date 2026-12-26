@@ -12,7 +12,8 @@ export function returningArt(s: State) {
     (l) => l.id === "he-chong:practice:" + art,
   );
   if (!letter || rival.arrived - letter.received < 20 * 12) return;
-  const years = Math.floor((rival.arrived - letter.received) / 12);
+  // The technique is fixed on entry. He is speaking on the player's return.
+  const years = Math.floor((s.month - letter.received) / 12);
   const knot =
     s.secretPact.preparation === "anchor"
       ? "照玄那枚阵钉"

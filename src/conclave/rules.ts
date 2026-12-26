@@ -6,7 +6,7 @@ import { applyStudy, fusion, vaultGains } from "./study-benefits";
 import { cordWindow } from "./old-debt/return-cord";
 import { bellLead, openBell } from "./old-debt/bell";
 import { arrival, result as debtResult, yieldClaim } from "./old-debt/record";
-import { tidePartner } from "./old-debt/paired-tide";
+import { presentTidePartner } from "./old-debt/paired-tide";
 import {mirrorTurn,mirrorTell} from "./old-debt/mirror";
 import { tideEffect } from "./old-debt/combat";
 import { snowExchange } from "./shadow-trail/combat";
@@ -331,11 +331,11 @@ export function conclaveGoal(s: State) {
   const c = s.conclave;
   if (c.duel)
     return `${conclaveFoe(s).name}正在换势；留意来招。${c.duel.tournament ? "主动撤离即退出本届大比，已有入境胜绩与资格进度保留。" : "也可撤出保留此前胜绩。"}`;
-  if(conclaveCalendar(s).active && c.location==='court')return `第${c.tournament.edition}届大比已胜${c.tournament.wins}/3轮；散会前可继续登台，也可主动退赛。主线入境只需两胜。`;
+  if(conclaveCalendar(s).active && c.location==='court')return `第${c.tournament.edition}届大比已胜${c.tournament.wins}/3轮。散会前可继续登台，也可主动退赛。${c.wins >= 2 ? "归潮入境资格已记在会册上。" : "两胜即可入归潮秘境。"}`;
   if (c.location === "vault")
     return c.depth
       ? bellLead(s) || "以定神珠护住识海，争取抱元凝神录。"
-      : c.rival && !debtResult(s) ? tidePartner(s)
+      : c.rival && !debtResult(s) ? presentTidePartner(s)
         ? "贺崇按住分潮符，裴逐风踩住另一端。守珠傀儡已醒。"
         : "贺崇先到了。分潮符还在他手边，守珠傀儡已经醒了。"
       : "探明外殿，争取凝婴所需的定神珠。";
@@ -399,7 +399,7 @@ export function runConclave(
     s = result.state;
     if (result.stopped) {
       record(
-        `航程暂止，尚余 ${s.wayfaring.passage!.remaining} 月；处理眼前消息后继续，不重复扣除已耗年月。行装尚未扣除。`,
+        `船在岸边暂泊，余程 ${s.wayfaring.passage!.remaining} 月。待你看过消息，再从这里起程。行装仍在。`,
       );
       return finish();
     }
@@ -486,7 +486,7 @@ export function runConclave(
       else delete s.tideStudy.echoes;
       record("你将「"+seal.name+"」印痕化入潮图，图上的水分向两侧。本层行装已备，未耗灵石和灵草。往后比试不再借此印应招。");
     } else record(
-      "行装已备。撤退或败退不丢失行装，每通一层才用尽；已探明的路不会要求重打。" + (conclaveLessons(s).herbsSaved ? "叶问苓按你辨影拆招的记录修订潮图，本次少耗灵草 1。" : ""),
+      "行装已备，走通一层才会用尽。中途退回，仍可带上这份行装沿旧路再去。" + (conclaveLessons(s).herbsSaved ? "叶问苓按你辨影拆招的记录修订潮图，本次少耗灵草 1。" : ""),
     );
   }
   if (a.kind === "enter") {
@@ -554,12 +554,14 @@ export function runConclave(
         }else record(`${currentConclaveFoe(input).name}收势认负。第${c.tournament.edition}届已胜${c.tournament.wins}/3轮；${c.wins>=2?'归潮入境资格已记下。':'入境考核计入一胜。'}须在本届散会前继续登台，逾期不补冠。`);
       } else if (d.kind === "contest") {
         c.wins++;
-        s.stones += realmPrice(c.wins === 3 ? 32 : 18, 2);
+        const reward = realmPrice(c.wins === 3 ? 32 : 18, 2);
+        s.stones += reward;
+        const examiner = currentConclaveFoe(input).name;
         record(
           c.wins === 1
-            ? "顾沧遥收印认负，将你的首场胜绩记入会册。获得灵石 1800，尚需一胜取得入境资格。"
+            ? `${examiner}收印认负，将你的首场胜绩记入会册。获得灵石 ${formatStones(reward)}，再胜一场便可入境。`
             : c.wins === 2
-              ? "纪闻霜收剑。两场胜绩已录，归潮秘境的入境资格归你。获得灵石 1800；可以直接与叶问苓商议入境，无须再争优。"
+              ? `${examiner}收剑。两场胜绩已录，归潮秘境的入境资格归你。获得灵石 ${formatStones(reward)}。可与叶问苓商议入境路线。`
               : "你拆开程砚舟的阵势，得到诸宗争优嘉许与灵石 3200。他将破阵记录带回衡璇院；这份荣誉不额外垄断凝婴机缘。",
         );
       } else {

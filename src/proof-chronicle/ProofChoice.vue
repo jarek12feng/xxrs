@@ -10,6 +10,15 @@ const emit = defineEmits<{ act: [intent: Intent] }>();
 const section = computed(() => props.context === 'ritual' ? proofAtRitual(props.game) :
   chronicleActionError(props.game, { kind: 'vow', choice: 'shelter' }) ? null : 'vow');
 const home = computed(() => homeVisit(props.game));
+function revealVows(event: Event) {
+  const details = event.currentTarget;
+  if (!(details instanceof HTMLDetailsElement) || !details.open) return;
+  const list = details.closest<HTMLElement>('.scene-observation');
+  if (list) list.scrollTo({
+    top: list.scrollTop + details.getBoundingClientRect().top - list.getBoundingClientRect().top,
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+  });
+}
 const vowOptions = Object.keys(vows) as Vow[];
 const send = (action: ChronicleAction) => emit('act', { type: 'proofChronicle', action });
 </script>
@@ -31,15 +40,16 @@ const send = (action: ChronicleAction) => emit('act', { type: 'proofChronicle', 
       <p v-else>先晒的白芷已收进筐。晒架空了半边，檐下还剩几篓。</p>
       <button :disabled="busy" @click="send({ kind: 'waitHome' })">照看晒架 · 余 {{ awayMonths(game) }} 月</button>
     </template>
-    <template v-else-if="section === 'vow'">
-      <h3>筑基道誓</h3>
+    <component v-else-if="section === 'vow'" :is="context === 'home' ? 'details' : 'div'" @toggle="revealVows">
+      <summary v-if="context === 'home'">到案灯前想一想 · 筑基道誓</summary>
+      <h3 v-else>筑基道誓</h3>
       <p>案脚垫着一张折过四次的旧药单。你按住腕脉，对案灯留一句往后也认的话。</p>
       <div class="proof-options">
         <button v-for="key in vowOptions" :key="key" :disabled="busy" @click="send({ kind: 'vow', choice: key })">
           <strong>{{ vows[key].title }} · {{ vows[key].words }}</strong><small>{{ vows[key].cost }}</small>
         </button>
       </div>
-    </template>
+    </component>
     <template v-else>
       <h3>结丹前的旧行记</h3>
       <p>油纸边上压着一颗扁贝壳。留在共用路册里的页，以后会有人照着走。</p>
@@ -54,6 +64,11 @@ const send = (action: ChronicleAction) => emit('act', { type: 'proofChronicle', 
 <style scoped>
 .proof-choice { display:block; padding:0 0 12px; border:0; border-bottom:1px solid #a48e5c66; }
 h3 { margin:0 0 8px; }
+summary { cursor:pointer; padding:6px 0; color:#f2cf89; }
+@media (prefers-reduced-motion: no-preference) {
+  details[open] > :not(summary) { animation: show-vows 200ms ease-out backwards; }
+  @keyframes show-vows { from { opacity: 0; } }
+}
 p { margin:0 0 12px; }
 .proof-options { display:grid; gap:8px; }
 button { width:100%; text-align:left; white-space:normal; line-height:1.5; padding:8px 12px; color:inherit; background:#304e40; border:1px solid #bba36b; }

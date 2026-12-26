@@ -1,6 +1,9 @@
 import {expect,it} from 'vitest';
+import {nascentGuests} from '../src/nascent-soul/rules';
+import {acquaintances} from '../src/timeline/people';
+import {stationGreeting} from '../src/nascent-journey/su-return';
 import {createCultivator} from '../tools/cultivator-fixture';
-import {covenantMeal,ceremonyConversation,ceremonyOpening} from '../src/nascent-soul/occasion-conversations';
+import {covenantMeal,ceremonyConversation,ceremonyOpening,courtGuests} from '../src/nascent-soul/occasion-conversations';
 import {championConversation} from '../src/conclave/champion-conversation';
 import {conclaveEdition} from '../src/conclave/calendar';
 function base(){const s=createCultivator('相见','wood',42);s.social.gender='male';s.pending=null;s.realm=2;s.month=606;s.social.met=true;s.social.metMonth=500;s.foundationJourney.whereabouts='returned';s.nascentSoul.ceremony='married';return s;}
@@ -60,6 +63,38 @@ it('夺魁后只在本届会期内现场交谈，取真实末轮对手，无奖�
  s.month=624;expect(championConversation(s)).toBeNull();s.month=606;s.conclave.location='vault';expect(championConversation(s)).toBeNull();
 });
 
+it('另有出海行程时，旧邀约不能让本人赶回礼庭', () => {
+ const s = base();
+ s.nascentSoul.contactedAt = s.month;
+ expect(nascentGuests(s)).toContain('苏婉宁');
+ s.ties = { voyage: {start: s.month} };
+ expect(nascentGuests(s)).not.toContain('苏婉宁');
+ const row = acquaintances(s).find(r => r.name === '苏婉宁');
+ expect(row?.status).toContain('已出行');
+ expect(row?.trace).not.toContain('约期还没过');
+});
+it('相许、各修、暂缓与归还约书在人物簿、贺礼、护渡后再见时各有交代', () => {
+ const s = base();
+ s.realm = 3;
+ s.social.bonded = true;
+ Object.assign(s.nascentSoul,{ceremony:'none',emerged:true,celebration:'simple',guests:['苏婉宁']});
+ const status = () => acquaintances(s).find(r => r.name === '苏婉宁')?.status;
+ expect(status()).toContain('两心相许');
+ s.ties = {choice:'apart',decided:s.month};
+ expect(status()).toContain('各修其道');
+ expect(ceremonyConversation(s,'苏婉宁')[1]?.speech).toContain('各自去修行');
+ s.ties.choice = 'wait';
+ expect(status()).toContain('暂缓');
+ expect(ceremonyConversation(s,'苏婉宁')[1]?.speech).toContain('都点头');
+ s.ties.choice = 'release';
+ s.social.bonded = false;
+ expect(status()).toContain('旧约已还');
+ expect(ceremonyOpening(s,'苏婉宁')).toContain('道友');
+ expect(ceremonyConversation(s,'苏婉宁')[1]?.speech).not.toContain('一起走');
+ s.nascentSoul.ability = 'done';
+ expect(ceremonyConversation(s,'苏婉宁',true)[0]?.label).toBe('交接公图');
+ expect(stationGreeting(s)).toContain('道友');
+});
 it('礼庭重访分清道侣和贺崇之妻，北台丧夫后不沿旧宾簿再邀私谈',()=>{
  const s=base();
  s.realm=3;
@@ -121,14 +156,27 @@ it('礼庭开场与回礼不同，两宗使者各有自己的护路回应',()=>{
  const saved=JSON.stringify(s);
  for(const guest of s.nascentSoul.guests) expect(ceremonyOpening(s,guest)).not.toBe(ceremonyConversation(s,guest)[0]!.speech);
  expect(ceremonyConversation(s,s.nascentSoul.guests[0]!)[1]!.speech).not.toBe(ceremonyConversation(s,s.nascentSoul.guests[1]!)[1]!.speech);
+ for (const guest of s.nascentSoul.guests) {
+   expect(ceremonyOpening(s, guest)).toContain('真君');
+   expect(ceremonyConversation(s, guest)[0]!.speech).not.toMatch(/道友|明日再谈/);
+ }
  expect(ceremonyOpening(s,'未到场者')).toBe('');
  expect(JSON.stringify(s)).toBe(saved);
 });
 
-it('听松执事带回各院近况，衡璇使者记得席间已答复的职责',()=>{
+it('旧档名册保留原文，礼庭显示青岳宗执事并能交谈',()=>{
+ const s=base();s.realm=3;s.journey.branch='jian';s.nascentSoul.emerged=true;s.nascentSoul.celebration='formal';
+ s.nascentSoul.guests=['听松宗当值执事'];
+ expect(nascentGuests(s)).toContain('青岳宗当值执事');
+ expect(courtGuests(s)).toEqual(['青岳宗当值执事']);
+ expect(ceremonyConversation(s,'青岳宗当值执事')[0]?.speech).toContain('替剑院收下');
+ expect(ceremonyOpening(s,'听松宗当值执事')).toContain('门中');
+ expect(s.nascentSoul.guests).toEqual(['听松宗当值执事']);
+});
+it('青岳宗执事带回各院近况，衡璇使者记得席间已答复的职责',()=>{
  const s=base();s.realm=3;s.nascentSoul.emerged=true;s.nascentSoul.celebration='formal';
- s.nascentSoul.guests=['听松宗当值执事','衡璇院轮值使者'];
- const guest='听松宗当值执事';
+ s.nascentSoul.guests=['青岳宗当值执事','衡璇院轮值使者'];
+ const guest='青岳宗当值执事';
  expect(ceremonyOpening(s,guest)).toContain('门中');
  s.journey.branch='dan';expect(ceremonyConversation(s,guest)[1]!.speech).toContain('药坪');
  const danReply=ceremonyConversation(s,guest)[0]!;
@@ -143,7 +191,7 @@ it('听松执事带回各院近况，衡璇使者记得席间已答复的职责'
  s.nascentSoul.ability='done';
  expect(ceremonyConversation(s,guest,true)[0]?.speech).toContain('带回剑院');
  s.journey.branch='dan';
- expect(ceremonyConversation(s,guest,true)[0]?.speech).toContain('药坪有过渡的药工');
+ expect(ceremonyConversation(s,guest,true)[0]?.speech).toContain('药坪有几位要过渡的药工');
 });
 
 it('舟队靠岸后仅回礼庭才谈回执，衡璇院记得玩家应下的镇界之约', () => {

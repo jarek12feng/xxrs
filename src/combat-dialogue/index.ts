@@ -20,7 +20,7 @@ const voices: Record<string, BattleVoice> = {
   '周雁回 · 回风剑': {speaker:'周雁回',opening:'你猜这阵风回来的时候，我的剑在哪儿？',pressured:'追得好。可别以为风只转这一回。',discern:'竟没被剑影带走。',artifact:'器光再亮，也遮不住你脚下那一步。',repeat:'你又追来了。',exchange:['哟，这回倒叫你赶上了。','别眨眼，我还没收剑。']},
   '孟照野 · 照石阵': {speaker:'孟照野',opening:'劳驾，挑块石头落脚吧。挑好了可别后悔。',pressured:'阵石移了……我再补一处。',discern:'找得到阵眼，也得走得到。',artifact:'器能破石，你能看见石下那条线么？',repeat:'脚步又落在这里了。',exchange:['怪了，这块石头怎么裂了？','阵还在，你我都别急。']},
   '江问荷 · 长息诀': {speaker:'江问荷',opening:'先把气喘匀了吧。无妨，我等得起。',pressured:'这口气接得好。我也该换一换了。',discern:'你听见我的换息了。',artifact:'器物出手，总还要你自己收回。',repeat:'不肯换气么？我可以等。',exchange:['我还撑得住。道友呢？','嗯，这一口收得真稳。']},
-  '邱星罗 · 重整阵步': {speaker:'邱星罗',opening:'我把旧阵拆了重排了一遍。道友，再来走走看？',pressured:'还是让你找到了……这次我不退那一步。',discern:'你果然还记得旧阵的路。',artifact:'好，那我便连这道器势一并接住。',repeat:'同样的步子，这一回可行不通。',exchange:['当着这么多人的面，你可别给我留面子。','好，这一合我认输。再来！']},
+  '邱星罗 · 重整阵步': {speaker:'邱星罗',opening:'我把旧阵拆了重排了一遍。道友，来走几步？',pressured:'阵脚叫你找着了……好，看我换一步。',discern:'眼力不错。那两颗阵星，哪颗先亮的？',artifact:'好，那我便连这道器势一并接住。',repeat:'同样的步子，这一回可行不通。',exchange:['当着这么多人的面，你可别给我留面子。','这一合你占了先。接着来！']},
   '霜角鹿': {speaker:'霜角鹿',delivery:'传念',opening:'止步。幼鹿还在你身后的雪坡上。',pressured:'你要的是石中寒髓……别再追我的族群。',discern:'你看得见雪下的蹄印。',artifact:'收住那道器光，别照向幼鹿。',repeat:'又是这股气息。离它们远些。',exchange:['我不离开这道雪线。','你身上的气息，惊醒了它们。']},
 };
 export interface SpeechBattle { id:string; turn:number; player:number; enemy:number; enemyMax?:number; enemyName:string; effect:string }

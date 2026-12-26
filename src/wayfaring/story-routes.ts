@@ -87,6 +87,7 @@ export interface StoryRoute {
   startProgress: number;
   mode: "walk" | "flight" | "sail";
   firstSwordFlight?: boolean;
+  firstLandfall?: boolean;
   roundTripVia?: string;
 }
 export function storyLocation(s: State, domain: StoryRoute["domain"]) {
@@ -139,7 +140,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
     names: [string, string], distance: number, quote: {error:string;months?:number;stones?:number;herbs?:number}, mode: StoryRoute["mode"] = "walk"): StoryRoute => ({
     ...base, ...quote, mode, domain, title, from, to, distance, path: [from,to],
     sites: [{id:from,name:names[0],x:160,y:380},{id:to,name:names[1],x:780,y:190}],
-    note: "沿用本次剧情的整备与通行费用，不另加赶路月份；抵达后继续现场行动。",
+    note: "整备和通行所需已列在此处，赶路不另计时。",
   });
   if (intent.type==='explore' && s.journey.maps[intent.place]===0) {
     return pair(intent.place==='sea'?'oldSea':intent.place,'旧事探访 · '+places[intent.place].name,'home','site',
@@ -168,7 +169,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
   }
   if (intent.type === 'sectContest' && (intent.action.kind==='enter' || (intent.action.kind==='leave' && s.sectContest.stage==='finished'))) {
     const back=intent.action.kind==='leave';
-    return pair('contest','听松山门 · 宗门内比',back?'court':'home',back?'home':'court',
+    return pair('contest','青岳宗山门 · 宗门内比',back?'court':'home',back?'home':'court',
       back?['松间石台','听松行前居']:['听松行前居','松间石台'],15,{error:contestError(s,intent.action)});
   }
   if (intent.type==='expedition' && ['enter','withdraw'].includes(intent.action)) {
@@ -415,6 +416,9 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       domain: "sea",
       from,
       to,
+      // Capture this before settlement writes the ferry record. A voyage interrupted
+      // en route already has a travel report, but has not made landfall yet.
+      firstLandfall: outbound && !s.outerSea.met && (!s.outerSea.last || s.wayfaring.passage?.route === "sea:sail"),
       title: stepReturn ? "青玄外海 · 云阶近道" : shortStoneway ? "青玄外海 · 低水石槽"
         : guildDirect ? "青玄外海 · 外礁航线" : onFoot ? "青玄外海 · 退潮石道" : "青玄外海 · 潮路",
       sites: coast.filter(

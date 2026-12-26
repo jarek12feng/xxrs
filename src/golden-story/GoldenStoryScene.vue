@@ -80,10 +80,13 @@ const teachingPoint = computed(() => {
 });
 const dikeWorkers = computed(() => [
   { id:"gu", label:firstAtDike.value ? "修堤者" : "顾沧遥", kind:"person" as const, actor:"/art/conclave/gu-cangyao-v1.webp", x:52, y:66, foot:{x:52,y:82},
-    speechTurns: firstAtDike.value ? outerSeaDialogue(props.game.outerSea, "gu") : undefined,
-    speech: tideHandoff.value ? "你松手试试。阵石下还在响，灵脉已经接上了。" : g.value.observations.includes("flow") ? "回流的深浅有数了。等潮再涨一回，看这道水线还靠不靠得住。" : "系船的桩还在颤。你到阵石背水那面，帮我看一眼水往哪里回。" },
+    speechTurns: firstAtDike.value ? outerSeaDialogue(props.game.outerSea, "gu", props.game.goldenStory, props.game.month) : undefined,
+    speech: tideHandoff.value ? g.value.duty === "survey"
+      ? "你报的时辰分毫不差！我这头刚挪开阵石，潮隙就开了。"
+      : "你松手试试。阵石下还在响，灵脉已经接上了。"
+      : g.value.observations.includes("flow") ? "回流的深浅有数了。等潮再涨一回，看这道水线还靠不靠得住。" : "系船的桩还在颤。你到阵石背水那面，帮我看一眼水往哪里回。" },
   { id:"ye", label:firstAtDike.value ? "观潮阵修" : "叶问苓", kind:"person" as const, actor:"/art/conclave/ye-wenling-v1.webp", x:38, y:66, foot:{x:38,y:82},
-    speechTurns: firstAtDike.value ? outerSeaDialogue(props.game.outerSea, "ye") : undefined,
+    speechTurns: firstAtDike.value ? outerSeaDialogue(props.game.outerSea, "ye", props.game.goldenStory, props.game.month) : undefined,
     speech: tideHandoff.value ? "我把灵脉显形的那一刻记下来了。喘匀了再走，我等你。" : g.value.observations.includes("gauge") ? "新刻的这一线我记下了。再看一回潮，要是对得上，才好往旧图上落笔。" : "看潮尺。旧痕上头还有一道湿线。待浪头退了，把今日那一线刻出来。" },
 ]);
 const withWorker = computed(() => tideScene.value && (selected.value === "gu" || selected.value === "ye"));
@@ -134,7 +137,7 @@ const rows = computed(() => {
   if (selected.value === "direction" && g.value.direction === "none")
     list.push(
       {
-        label: "向听松求教后篇目录",
+        label: "向青岳宗求教后篇目录",
         action: { kind: "direction", choice: "sect" },
       },
       {
@@ -265,7 +268,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
       <article v-if="paper" ref="paperElement" class="direction-paper" :class="g.direction" :aria-label="paper.title">
         <h3>{{ paper.title }}</h3><p>{{ paper.entry }}</p><small>{{ paper.signature }}</small>
       </article>
-      <p v-else>书页边上写着一个“缺”字。你可以照着听松的目录抄下卷次，也可以把想问的事托药路上的熟人带到古渡。</p>
+      <p v-else>书页边上写着一个“缺”字。你可以照着青岳宗的目录抄下卷次，也可以把想问的事托药路上的熟人带到古渡。</p>
     </template>
     <template v-if="withWorker && tideHandoff">
       <button :disabled="busy" @click="emit('close')">回古渡商议潮图</button>
@@ -294,7 +297,7 @@ const cooperation = computed(() => goldenCooperation(props.game));
     <template v-if="selected === 'teaching' && practice?.topic === 'spirit'">
       <p>{{ exercise?.clue }}</p>
       <p role="status">{{ practice.feedback }}</p>
-      <small>石案操作不推进年月。灵草操作按实际需要消耗2株，其余操作不耗物资。</small>
+      <small>试阵不耗年月。若借灵草稳住心神，需用两株。</small>
     </template>
     <p v-if="selected === 'rubbings'">
       原页灵纹每拓一次便消退一层，只能留下两份完整印痕；抄字留不住其中药息与潮势。每方至多一份，分出后不追回。自留药息拓本可在问成丹缺口时省一月核验，仍须亲手试过药性。原有宝物、法门与灵髓由你收好。

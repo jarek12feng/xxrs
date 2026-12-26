@@ -54,6 +54,8 @@ it("actual scene buttons announce, defer, attend, duel, reward and disappear; no
     expect(host.querySelector('.narrative-world [data-hotspot="host"].prop-point')).toBeTruthy();
     expect(host.querySelector('[data-hotspot="host"] .hotspot-mark')).toBeNull();
     await click("同门口信");
+    expect(host.textContent).toContain("尚有 12 个月可以报名");
+    expect(host.textContent).not.toContain("0 月后");
     await click("前往松间石台");
     for (let i = 0; i < 3; i++) {
       expect(host.querySelector('[data-hotspot="host"] img')?.getAttribute("alt")).toBe(contestFoes[i]!.name);

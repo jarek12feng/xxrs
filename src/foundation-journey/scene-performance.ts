@@ -2,6 +2,7 @@ import { routeCompanionPresent, reunionCompanionPresent } from "./presence";
 import type { State } from '../world';
 import type { Pose } from '../presentation/art';
 import { ferryCompanionPresent } from './heroine';
+import { companionPresent } from "../friend-journey/presence";
 export type FoundationPerformance = 'meeting' | 'map' | 'inherit' | 'refine' | 'supply' | 'rescue' | 'estatePulse' | 'estateFlow' | 'snowLine' | 'wellOpen' | 'circulation';
 export function foundationSceneSnapshot(s: State) {
   const q = s.foundationJourney;
@@ -48,7 +49,7 @@ export function foundationCompanionPresent(s: State, mode: string) {
   if (mode==='journey' && q.location==='frontier' && q.rescue===4)
     return q.target==='companion' && q.whereabouts==='rescued';
   if (s.social.gender!=='male') return false;
-  if (mode==='relationship') return ['home','returned','rescued'].includes(q.whereabouts);
+  if (mode==='relationship') return companionPresent(s) && ['home','returned','rescued'].includes(q.whereabouts);
   return reunionCompanionPresent(s) || routeCompanionPresent(s) || (q.location==='home' && !['away','missing','shelter'].includes(q.whereabouts)) || ferryCompanionPresent(s);
 }
 

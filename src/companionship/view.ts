@@ -1,4 +1,5 @@
 import { plans } from "./content";
+import { companionPresent } from "../friend-journey/presence";
 import type { State } from "../world";
 import {
   availablePlans,
@@ -80,7 +81,7 @@ export function companionshipView(s: State) {
       disabled:
         blocked || (s.injury > 2 ? "先免费静养，将伤势降至 2 或以下" : ""),
     });
-  if (q.stage === "done")
+  if (q.stage === "done" && (!shen || !hasCompanionRevisited(s)))
     options.push({
       action: "revisit",
       label: "回访这条归路",
@@ -110,12 +111,16 @@ export function companionshipView(s: State) {
     image: `/art/companionship/${shen ? (q.stage === "done" ? "print-workshop" : "survey-shelter") : "lamp-room"}.webp`,
     portrait: `/art/companionship/${shen ? "shentinglan" : "yinzhaochuan"}-${q.stage === "dispute" ? "disagree" : q.stage === "prepare" ? "travel" : "work"}.webp`,
     name: shen ? "苏婉宁" : "尹照川",
-    speechTurns: shen ? {
+    speechTurns: shen ? !companionPresent(s) ? [] : {
       unstarted: ['我想再量量石梁底下那道坡。你能帮我稳住上面几块松石么？我下去看一眼就回来。'],
       prepare: ['尺绳在这里。你看哪一边能站稳，我从另一边下去量。'],
       dispute: ['我没写他们的名字……可井口和果树都在，谁都能照着图找过去。', '刻坊催得急，也不能就这样交出去。你陪我想想，这张图该怎么改？'],
       trial: ['新图先别急着送。咱们自己走一趟，看看背粮的人能不能踩稳。'],
-      done: ['这条归路总算能走了。下回再出门，我也能少惦记一处。'],
+      done: hasCompanionRevisited(s)
+        ? [q.plan === "public"
+          ? "你瞧，轮值的人换了，路簿也跟着交了班。问路的人再不用挨家敲门了。"
+          : "绕上两道弯，粮担也挑得过去。来，我把今早扫过落石的地方指给你看。"]
+        : ['这条归路总算能走了。下回再出门，我也能少惦记一处。'],
     }[q.stage] : {
       unstarted: ['上游风标又偏了半格。我守着主灯，你肯去替我看一眼么？'],
       prepare: ['看见我的灯再动。风大时喊话听不清，咱们照灯讯来。'],

@@ -16,7 +16,7 @@ async function mount(
   mode: "walk" | "flight" | "sail",
   startProgress = 0,
   reduced = false,
-  route = { domain: "inland", from: "estate", to: "snow" },
+  route: { domain: string; from: string; to: string; firstLandfall?: boolean } = { domain: "inland", from: "estate", to: "snow" },
   options: { realm?: typeof game.realm; failStride?: boolean; firstSwordFlight?: boolean; swordPractice?: boolean } = {},
 ) {
   let serial = 0,
@@ -209,8 +209,29 @@ it("金丹穿云壁由配乐和轻风贯穿起落", async () => {
   expect(ordinary.onStage.value?.music).toBe("cloud-road");
 });
 
+it("初航船头绕礁，暂停不漂移，近岸收乐，登岸后移除前景", async () => {
+  const s = await mount("sail", 0, false, { domain: "sea", from: "home", to: "ferry", firstLandfall: true });
+  await s.tick(800);
+  const reef = s.host.querySelector<HTMLElement>(".first-landfall .reef")!;
+  const level = s.onStage.value?.scoreLevel!;
+  expect(level()).toBe(1);
+  const before = reef.style.transform;
+  await s.click("暂停");
+  await s.tick(1200);
+  expect(reef.style.transform).toBe(before);
+  await s.click("继续行旅");
+  await s.tick(2000);
+  expect(reef.style.transform).not.toBe(before);
+  expect(level()).toBeLessThan(.5);
+  await s.tick(2450);
+  expect(s.host.querySelector(".first-landfall")).toBeNull();
+  expect(s.host.querySelector(".voyage-landing")).not.toBeNull();
+  expect(s.cue.mock.calls).toEqual([["boat-cast-off"], ["boat-dock"]]);
+});
+
 it("外海船先靠岸再下船，最终落点贴合古渡入口", async () => {
   const s = await mount("sail", 0, false, {domain: "sea", from: "home", to: "ferry"});
+  expect(s.host.querySelector(".first-landfall")).toBeNull();
   expect(s.onStage.value).toMatchObject({ music: travelSounds.coast.music, ambient: "open-sea", quietAmbience: false });
   expect(s.cue.mock.calls).toEqual([["boat-cast-off"]]);
   expect(s.host.querySelector(".voyage-landing")).toBeNull();

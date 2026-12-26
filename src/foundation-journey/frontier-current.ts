@@ -1,5 +1,6 @@
 import type { State } from "../world";
 import type { Move } from "../combat";
+import { shopPassedOn } from "../qi-journey/people";
 
 // Only the first surge reaches the loose foothold. The following rounds keep
 // the ordinary array pattern. Previous move and turn survive loading mid-fight.
@@ -50,7 +51,8 @@ export function frontierHint(s: State) {
   switch (frontierSurge(s)) {
     case "fork": return "循纹可知下一掌从哪面来。压住活石也能顶偏它的脚，只怕这一下打不深，进身又要迎着回流。";
     case "lift": return "越过回流能抢到足枢，也会挨一记反震。" +
-      (s.qiJourney.people.smithReward === "training" ? "裴铸与你拆过的阵枢，也有这股反劲。" : "") +
+      (s.qiJourney.people.smithReward === "training"
+        ? (shopPassedOn(s) ? "你在器坊拆过的阵枢" : "裴铸与你拆过的阵枢") + "，也有这股反劲。" : "") +
       (s.qiJourney.people.constructLesson ? "你学过辨枢，顺着空转的铜齿也能卸劲。" : "");
     case "press": return "两壁都是它的支点。若能接住这一掌，它就得松开一边。";
     case "fold": return "缝隙还容得一击，逼近要吃回震。两道倒影里，只有一道连着实地。";
@@ -63,7 +65,7 @@ export function frontierAdjustment(s: State, move: Move) {
     const { damage, incoming, mark } = bank(s);
     const trained = s.qiJourney.people.smithReward === "training";
     const recoil = trained ? Math.max(0, incoming - 3) : incoming;
-    const unload = trained ? "，你用裴铸所授的古傀卸力法化开反震" : "";
+    const unload = trained ? "，你用器坊传下的古傀卸力法化开反震" : "";
     const cost = recoil ? `、承伤 +${recoil}` : "，反震已卸尽";
     return { damage, incoming: recoil, note: `抢入足枢，${mark}${unload}。伤害 +${damage}${cost}。` };
   }
@@ -83,7 +85,7 @@ export function frontierContact(s: State, move: Move) {
       break;
     case "lift":
       if (move === "strike") return s.qiJourney.people.smithReward === "training"
-        ? "你击入足枢，用裴铸教的卸力法顺势撤腕。" : "你抢入足枢。" + bank(s).mark + "。";
+        ? "你击入足枢，照拆阵枢时学的手法卸力撤腕。" : "你抢入足枢。" + bank(s).mark + "。";
       if (move === "discern" && s.qiJourney.people.constructLesson) return "你用辨枢手法拨偏铜齿，反震贴着手背滑开。";
       return "这一息过去了，石偶的脚又沉回石槽。";
     case "fold":

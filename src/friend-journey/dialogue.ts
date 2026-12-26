@@ -1,8 +1,23 @@
 import type { State } from '../world';
+import { formalSuExchange } from '../ties/record';
+import { companionIntimacy } from '../companion-voice';
 
 export function friendDialogue(game: State, present: boolean): readonly string[] {
   if (!present) return [];
   const journey = game.friendJourney;
+  if (formalSuExchange(game)) {
+    if (journey.visitedAt === null) return ["道友来得巧。劳你压一压图角，我把新量的几处指给你看。"];
+    if (journey.carried === "lamp") return ["照虚灯下，两页残纹合成了一朵莲。", "原拓归道友，副本留在渡房。"];
+    if (journey.carried === "seal") return ["镇渊印压住了横流。", "道友看，这一道是新量出来的暗槽。"];
+    return journey.suppliedAt !== null
+      ? ["多谢道友捎来的灵草。浅滩下的阵纹已经拓全了。", "我把窄口另画一页，劳你交给掌尺人。"]
+      : ["臂上只擦伤了一点。石桩外头那段没量完。", "图上先空着，免得有人照着走。"];
+  }
+  if (journey.visitedAt === null && companionIntimacy(game) === "spouse")
+    return [journey.carried === "lamp" ? "夫君，替我挡一挡日头。你瞧，灯光一透，两页就合上了。"
+      : journey.carried === "seal" ? "夫君，手借我一下。咱们把印按在这儿，你看这道细线。"
+      : journey.suppliedAt !== null ? "夫君，过来帮我压住图角。这道窄口，我来回量了三遍。"
+      : "夫君，我在这儿。别急着翻，石桩后头这半行都洇开了。"];
   if (journey.carried) {
     if (journey.visitedAt === null) return [journey.carried === "lamp" ? "帮我挡一挡日头。灯光一透，这两页就合上了。" : "你来试试，把印往图上这么一压。看这条细线！"];
     return journey.carried === "lamp"

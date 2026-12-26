@@ -1,17 +1,30 @@
 <script setup lang="ts">
 import PlayerLine from "../presentation/dialogue/PlayerLine.vue";
 import { tieReply } from "./player";
-import { computed, ref } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import type { State, Intent } from "../world";
 import { journeyActionError } from "../foundation-journey/progression";
 import { suAttire } from "../presentation/su-attire";
+import { companionPresent, suNewsPastLimit } from "../friend-journey/presence";
 import { bereaved, tieTitle, trained, former, married, type TieAction } from "./record";
 import { tieMoves, tieError, tieCost } from "./rules";
-import { actions, reading, receipt } from "./story";
+import { actions, reading, receipt, tieBenefit } from "./story";
 
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const selected = ref<TieAction>();
+const scene = ref<HTMLElement>();
+const paper = ref<HTMLElement>();
+const cancel = ref<HTMLButtonElement>();
+onMounted(() => scene.value?.focus({ preventScroll: true }));
+async function back() {
+  if (props.busy) return;
+  const previous = selected.value;
+  if (!previous) return emit("close");
+  selected.value = undefined;
+  await nextTick();
+  paper.value?.querySelector<HTMLButtonElement>(`[data-reply="${previous}"]`)?.focus();
+}
 const promise = computed(() =>
   props.game.foundationJourney.bond === "promised"
     ? { kind: "covenant" as const }
@@ -56,19 +69,35 @@ const text = computed(() => {
     return s.log[0].text;
   return reading(s);
 });
-function choose(a: TieAction) {
+const benefit = computed(() => tieBenefit(props.game, selected.value));
+watch(text, () => {
+  if (paper.value) paper.value.scrollTop = 0;
+}, { flush: "post" });
+async function choose(a: TieAction) {
+  if (props.busy) return;
   if (!actions[a][1]) return take(a);
   selected.value = a;
+  await nextTick();
+  cancel.value?.focus();
 }
 function take(a: TieAction) {
   if (props.busy || tieError(props.game, a)) return;
   last.value = { move: a, month: props.game.month };
   selected.value = undefined;
+  scene.value?.focus({ preventScroll: true });
   emit("act", { type: "ties", action: a });
+}
+function sign() {
+  if (props.busy || !canSign.value) return;
+  scene.value?.focus({ preventScroll: true });
+  emit("act", { type: "foundationJourney", action: promise.value });
 }
 </script>
 <template>
   <section
+    ref="scene"
+    tabindex="-1"
+    @keydown.esc.stop.prevent="back"
     class="narrative-stage inspecting ties-scene"
     :style="{ '--bg': 'url(' + background + ')' }"
     aria-label="两封旧信"
@@ -103,6 +132,8 @@ function take(a: TieAction) {
       v-if="
         !mind &&
         !standoff &&
+        !suNewsPastLimit(game) &&
+        (!game.social.bonded || companionPresent(game)) &&
         (!l || l.heard !== undefined) &&
         (!t?.voyage || t.voyage.route)
       "
@@ -117,7 +148,7 @@ function take(a: TieAction) {
       src="/art/secret-pact/he-chong-field-v1.webp"
       alt="贺崇"
     />
-    <div class="paper" aria-live="polite">
+    <div ref="paper" class="paper" aria-live="polite">
       <div class="note">{{ text }}</div>
       <small
         v-if="t?.voyage?.route && game.realm === 2 && !l && !standoff && !mind"
@@ -127,19 +158,19 @@ function take(a: TieAction) {
         v-if="trained(game) && !game.nascentSoul.trialWon && !l && !standoff"
         >定潮心 · 金丹六印首轮破印可多耗心神 2，免火伤并破一印。</small
       >
-      <small v-if="former(game) && !l && !mind && !standoff"
+      <small v-if="benefit && !selected">{{ benefit }}</small>
+      <small v-if="former(game) && !l && !mind && !standoff && !t?.voyage?.route"
         >旧约已还 · 你们曾经两心相许</small
       >
       <template v-if="selected && options.includes(selected)">
         <PlayerLine :name="game.name" :line="tieReply(game, selected)" />
         <p class="cost">
-          {{ actions[selected][1]
-          }}<span v-if="tieCost(game, selected)"
+          {{ actions[selected][1] }}{{ benefit }}<span v-if="tieCost(game, selected)"
             >　灵草 −{{ tieCost(game, selected) }}</span
           >
         </p>
         <div class="choices">
-          <button :disabled="busy" @click="selected = undefined">
+          <button ref="cancel" :disabled="busy" @click="back">
             再想一想
           </button>
           <button
@@ -154,7 +185,7 @@ function take(a: TieAction) {
         <button
           v-if="canSign"
           :disabled="busy"
-          @click="emit('act', { type: 'foundationJourney', action: promise })"
+          @click="sign"
         >
           {{
             promise.kind === "covenant" ? "明确答应，结为道侣" : "商议结为道侣"
@@ -165,6 +196,7 @@ function take(a: TieAction) {
             (x) => !mind || ['steady', 'follow', 'withdrawMind'].includes(x),
           )"
           :key="a"
+          :data-reply="a"
           :disabled="busy"
           @click="choose(a)"
         >
@@ -184,6 +216,7 @@ function take(a: TieAction) {
   overflow: hidden;
   color: #fff1cf;
   background: #10242b;
+  outline: none;
 }
 .ties-scene::before {
   content: "";
@@ -254,6 +287,7 @@ img {
   bottom: 8%;
   max-height: 68%;
   overflow: auto;
+  overscroll-behavior: contain;
   box-sizing: border-box;
   padding: clamp(14px, 1.5vw, 26px);
   background: linear-gradient(122deg, #0c2c32f5, #091e24f7);
@@ -261,6 +295,12 @@ img {
   box-shadow: 0 12px 35px #02161675;
   border-radius: 5px;
   font-size: clamp(14px, 1.05vw, 18px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .paper, .paper .player-line, .paper .cost {
+    animation: letter-appear 200ms ease-out;
+  }
+  @keyframes letter-appear { from { opacity: 0; } to { opacity: 1; } }
 }
 .note {
   line-height: 1.85;

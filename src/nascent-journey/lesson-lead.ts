@@ -82,7 +82,7 @@ export function lessonLead(s: State) {
   const orchard = knownOrchard(j);
   const next =
     site === "lamp"
-      ? "听松旧剑院"
+      ? "青岳宗旧剑院"
       : site === "pear"
         ? orchard
           ? "古渡转往旧梨园"
@@ -103,7 +103,7 @@ export function lessonLead(s: State) {
       : "婴元未满 " + expiry + " 时前往，还可增进修行。";
   const direction =
     trail === "lamp"
-      ? "听松旧剑院"
+      ? "青岳宗旧剑院"
       : trail === "pear"
         ? orchard
           ? "药乡旧梨园"

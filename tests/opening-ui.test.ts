@@ -364,7 +364,7 @@ it.each(["键盘", "按钮", "资源超时"])("云门一瞥只在建角落盘后
   if (method === "资源超时") await vi.advanceTimersByTimeAsync(5000);
   await flush();
   expect(document.querySelector(".cloud-prologue, [role=dialog]")).toBeNull();
-  expect(document.querySelector(".arrival-verse")?.textContent).toContain("听松宗");
+  expect(document.querySelector(".arrival-verse")?.textContent).toContain("听松山。青岳宗的修士");
   expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(true);
   if (method === "按钮") {
     button("药乡").click();
@@ -544,6 +544,7 @@ it("travels from the map only after a successful save and exposes local scenery"
   await flush();
   expect(vi.mocked(save).mock.lastCall?.[0].adventure.step).toBe("apothecary");
   const gate = document.querySelector(".tingsong-gate")!;
+  expect(gate.getAttribute("aria-label")).toBe("初见青岳宗");
   expect(gate.querySelector(".gate-front")?.getAttribute("src")).toContain("tingsong-ascent.webp");
   expect(gate.querySelector(".gate-peaks")?.getAttribute("src")).toContain("tingsong-peaks.webp");
   expect(document.querySelector(".story-travel .path-traveler")).toBeNull();
@@ -552,10 +553,14 @@ it("travels from the map only after a successful save and exposes local scenery"
   const saved = vi.mocked(save).mock.calls.length;
   button("跳过演出").click();
   await flush();
+  expect(gate.classList.contains("playing")).toBe(false);
+  expect(gate.classList.contains("distant")).toBe(true);
   expect(gate.textContent).toContain("丹堂");
   expect(gate.textContent).toContain("剑院");
   button("回望山门").click();
   await flush();
+  expect(gate.classList.contains("distant")).toBe(false);
+  expect(gate.querySelector(".gate-front")?.getAttribute("style")).toBeNull();
   button("遥望诸峰").click();
   await flush();
   expect(audio.scene).toHaveBeenCalledTimes(audioCalls);

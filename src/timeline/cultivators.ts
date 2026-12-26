@@ -167,4 +167,5 @@ type Lu = { story: { luchi: string }; month: number };
 export const luLife = (s: Lu) =>
   s.story.luchi === "foundation" ? lives.luFoundation : lives.lu;
 export const luPresent = (s: Lu) => s.month < luLife(s).end;
-export const yuArchive = (s: { month: number }) => s.month >= rulerYear * 12;
+export const rulerHandover = rulerYear * 12;
+export const yuArchive = (s: { month: number }) => s.month >= rulerHandover;

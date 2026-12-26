@@ -8,6 +8,9 @@ import type { State } from "../world";
 import { firstRosterEnds } from "./first-roster";
 import { companionContact } from "../nascent-soul/contact";
 import { friendOnJourney } from "../friend-journey/presence";
+import { companionIntimacy } from "../companion-voice";
+import { parting } from "../foundation-journey/tide-cliff/record";
+import { withdrew } from "../nascent-journey/fourth/consequence";
 import { bereaved, former, married } from "../ties/record";
 import { cartScene } from "../arena/cart-banner";
 import { peiChronology, peiPath } from "../arena/pei-path";
@@ -73,45 +76,47 @@ export function acquaintances(s: State) {
   if (s.social.gender === "male" && s.social.met) {
     const c = companionContact(s);
     const apart = !c.reliable;
+    const bond = companionIntimacy(s);
+    const onTrip = friendOnJourney(s);
+    const relationship = married(s) ? "已与贺崇结契"
+      : former(s) ? "旧约已还"
+      : bond === "spouse" ? "道侣"
+      : s.ties?.choice === "apart" ? "相许，各修其道"
+      : s.ties?.choice === "wait" || s.nascentSoul.ceremony === "deferred" ? "相许，暂缓结契"
+      : bond === "beloved" ? "两心相许" : "同道";
     const voyage = j.ending.legacy;
-    const title = bereaved(s)
+    const title = apart ? "近讯未至" : bereaved(s)
       ? "故人服丧"
       : voyage.pilot === "returned"
         ? "已返航"
         : voyage.pilot === "sailed"
           ? "已领舟出航"
-          : apart
-            ? "近讯未至"
-            : friendOnJourney(s) || q.whereabouts === "away"
-              ? "已出行"
-              : married(s)
-                ? "已与贺崇结契"
-                : former(s)
-                  ? "旧约已还"
-                  : q.bond === "covenant"
-                    ? "道侣"
-                    : "同道";
+          : onTrip || q.whereabouts === "away"
+            ? "已出行"
+            : relationship;
     const met = c.known ? "相识那年她二十四岁。" : "";
     const history = c.confirmedGolden
       ? "报喜信上的落款还在，她已结成金丹。"
       : "";
-    const now = bereaved(s)
+    const now = apart ? "旧图还能展开，纸上那行小字却再没添过一笔。" : bereaved(s)
       ? "渡房把公图和旧信分开收了。此后只谈公事。"
       : voyage.pilot === "returned"
         ? "测舟已经回航，古渡的簿页上又多了一道水线。"
         : voyage.pilot === "sailed"
           ? "她领舟出了渡口，渡房只留了一张潮图。"
-          : apart
-            ? "旧图还能展开，纸上那行小字却再没添过一笔。"
-            : c.invitationCurrent
-              ? "会面的约期还没过。"
-              : s.nascentSoul.contactedAt !== null
-                ? "上回约的日子已过，旧信上压着半道褪了色的潮线。"
-                : friendOnJourney(s)
-                  ? "图匣不在案上，驿路还可捎信。"
-                  : q.reunion
-                    ? "重逢后改过的水线，墨色比底下那道深些。"
-                    : "山路图边还留着她的笔迹。";
+          : withdrew(j.fourth)
+              ? "护航牌已经交还，往后由渡房交接公图。"
+              : onTrip
+                ? "图匣不在案上，驿路还可捎信。"
+                : c.invitationCurrent
+                  ? "会面的约期还没过。"
+                  : s.nascentSoul.contactedAt !== null && s.month - s.nascentSoul.contactedAt > 120
+                    ? "上回约的日子已过，旧信上压着半道褪了色的潮线。"
+                    : parting(s)
+                      ? "那张副图的事已经了结。再遇见时，只以同道相称。"
+                      : q.reunion
+                        ? "重逢后改过的水线，墨色比底下那道深些。"
+                        : "山路图边还留着她的笔迹。";
     add(
       "苏婉宁",
       title + (!apart && !bereaved(s) ? " · " + years(c.age) + "岁" : ""),
@@ -121,7 +126,7 @@ export function acquaintances(s: State) {
   if (s.story.stage !== "unmet" || s.adventure.step !== "ferry") {
     const at = p?.postDeliveredAt,
       phase = postPhase(s);
-    const old = roster && !luAtPost(s);
+    const old = (roster || phase === "handedOver" || phase === "decades") && !luAtPost(s);
     const signed =
       p?.luReply === "answered"
         ? "你捎的回话已落款。"
@@ -130,7 +135,7 @@ export function acquaintances(s: State) {
           : "";
     const route =
       s.story.luchi === "distant"
-        ? "渡口旧约没能赶上，山外再没留下转寄处。"
+        ? s.story.choice === "self" ? "青石遗府一行，你独自取了丹。山外没留下陆迟的转寄处。" : "渡口一别，各走一程。山外没留下陆迟的转寄处。"
         : s.story.choice === "gift"
           ? "青石小簿上有你赠丹的那一笔。"
           : s.story.choice === "self"
@@ -142,10 +147,10 @@ export function acquaintances(s: State) {
         ? "古渡当值末月"
         : phase === "onDuty"
           ? "古渡代收席"
-          : old
-            ? "古渡掌簿人接手"
-            : s.story.luchi === "distant"
-              ? "错过渡约"
+          : s.story.luchi === "distant"
+            ? "渡口一别 · 去向不明"
+            : old
+              ? "古渡掌簿人接手"
               : s.story.luchi === "foundation"
                 ? "已筑基"
                 : "渡口旧识",
@@ -198,7 +203,7 @@ export function acquaintances(s: State) {
     );
   if (s.adventure.road.met) {
     const phase = rulerPhase(s);
-    const passed = roster && !yuKeepsRuler(s);
+    const passed = (roster || phase === "handedOver" || phase === "decades") && !yuKeepsRuler(s);
     add(
       "郁青",
       passed

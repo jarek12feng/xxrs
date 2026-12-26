@@ -5,6 +5,7 @@ import { hasFact } from "../proof-chronicle/rules";
 import { reunionLetterEcho } from "../correspondence/history";
 import type { State } from "../world";
 import { companionChronology } from "../golden-story/companion";
+import { companionIntimacy } from "../companion-voice";
 import { artifactReady } from "../equipment";
 import { quoteSettlement, type ResourceAmounts } from "../economy";
 import type { ReunionApproach } from "./state";
@@ -141,7 +142,7 @@ export function applyReunion(s: State, a: ReunionAction): string {
     case "invite":
       r.stage = "invited";
       r.last =
-        "你托药路驿使回信，约在外海古渡见面。苏婉宁回了新记号：“我往古渡再测一回侧堤。你忙完再来，到了找尺绳上的旧记号。”";
+        "你托药路驿使回信，约在外海古渡见面。苏婉宁在回笺上画了个绳结：“我往古渡再测一回侧堤。你忙完再来，认准旧结旁边新接的那截线。”";
       break;
     case "meet":
       r.stage = "met";
@@ -210,7 +211,9 @@ export function applyReunion(s: State, a: ReunionAction): string {
       r.stage = "departed";
       r.departedAt = s.month;
       r.last =
-        "苏婉宁把归潮结系在你腕上。「" + knotVoice(s) + "」" + knotEffect + "她将古渡的信路写在你掌心。「下回见面，也让我见识见识你的新本事。」";
+        "苏婉宁把归潮结系在你腕上。「" + knotVoice(s) + "」" +
+        (companionIntimacy(s) === "ordinary" ? "她把古渡的信路添在图角。" : "她将古渡的信路写在你掌心。") +
+        "「下回见面，也让我见识见识你的新本事。」" + knotEffect;
       break;
   }
   return r.last;

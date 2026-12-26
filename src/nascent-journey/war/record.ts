@@ -1,3 +1,4 @@
+import { companionYears } from "../../friend-journey/years";
 import type { State } from "../../world";
 import type { BattleState, Move } from "../../combat";
 import type { JourneyPlace } from "../state";
@@ -78,6 +79,12 @@ export interface War {
 }
 export const isFront = (k: string): k is Front => Object.hasOwn(fronts, k);
 export const pendingHe = (w?: War) => !!w?.north && !w.feud;
+// Reopening the register years later must not change who was at the duel.
+export function suAbsentAtDuel(s: State) {
+  const when = s.nascentJourney?.war?.closed ?? s.month;
+  const { known, age, lifespan } = companionYears(s);
+  return s.social.gender === "male" && known && age - (s.month - when) >= lifespan;
+}
 export const suGrief = (s: State) =>
   ["honor", "ambush"].includes(s.nascentJourney?.war?.feud ?? "");
 export const oathBroken = (s: State) =>

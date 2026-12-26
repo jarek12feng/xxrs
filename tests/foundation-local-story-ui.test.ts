@@ -9,7 +9,7 @@ import beforeExit from '../docs/agency-review-20261118/application-start.json';
 import { localStoryCheckpoint } from '../docs/narrative-implementation/foundation/local-story-checkpoint';
 
 it.each([
-  ['home','sect-handover','听松邀约','婉拒固定职责','婉拒'],
+  ['home','sect-handover','青岳宗邀约','婉拒固定职责','婉拒'],
   ['ferry','well-marks','沉井旧刻','核对沉井旧刻度','旧测法'],
   ['snow','foreign-ledger','修阵副簿','核对修阵副簿','照霜'],
   ['ending','home-letter','归山家书','收好家乡旧信','旧信'],

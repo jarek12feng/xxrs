@@ -7,7 +7,8 @@ import { grantTechnique } from "../techniques";
 import type { CombatArt } from "../combat";
 import type { State } from "../world";
 import { expeditionIntermission } from "./progression";
-import { departurePause, arrayTagRecognition, expeditionHerbReward, encounters, escortResponses, type Move } from "./content";
+import { departurePause, readArrayTag, escortStory, expeditionHerbReward, encounters, escortResponses, type Move } from "./content";
+import { roadGuide } from "./road-guide";
 import { expeditionArtContext, expeditionRound } from "./combat";
 import { arrayCues } from "./array-cues";
 import { gameArtError, readiness } from "../combat/game";
@@ -136,7 +137,7 @@ export function runExpedition(
       } else {
         q.duel = { ...startRealmBattle(s, readiness(s).hp, e.hp, e.realm) };
         if (q.cleared === 0) q.cargo = "tied";
-        q.last = q.cleared === 0 ? "车把式刚勒住车。蒙面人越过钱袋，刀尖点向郁青怀里的账册。" : e.story;
+        q.last = q.cleared === 0 ? `车把式刚勒住车。蒙面人越过钱袋，刀尖点向${roadGuide(s)}怀里的账册。` : escortStory(s, q.cleared);
       }
     }
   } else {
@@ -205,8 +206,8 @@ function complete(s: State) {
   }
   if (q.cleared === 2) {
     if (q.arrayApproach) {
-      q.last = arrayApproaches[q.arrayApproach].result + " " + q.last + arrayTagRecognition;
-    } else q.last += e.story;
+      q.last = arrayApproaches[q.arrayApproach].result + " " + q.last + readArrayTag(s);
+    } else q.last += escortStory(s, 1);
     q.last += expeditionIntermission(s);
   }
   if (q.cleared === 3) {

@@ -142,12 +142,12 @@ function finish(choice: BloodAction["choice"]) {
       <p v-if="frame">
         {{
           frame === "attack"
-            ? "剑光横过石阶，半枚铜印坠入水中。"
-            : "袖风卷走火符，刀背一沉，寸寸碎裂。"
+            ? "一声金铁交击，断刀落在石阶上。铜印在火光里滚了两圈。"
+            : "袖风掠过，火星尽灭。你一掌按住账册。"
         }}
       </p>
       <template v-else-if="record">
-        <p v-if="years.bladeEcho">{{record==="bloodEdge"?"你一剑劈碎印中刀意，抽出断刀里的绢谱。火符烧尽了暗账。":"刀影散去。你抢下账册，执事对着封印里的口供，当堂勾销了桑月的罪名。"}}</p>
+        <p v-if="years.bladeEcho">{{record==="bloodEdge"?"印中刀意已散。你从断刀里抽出一幅绢谱，账册却烧得只剩一截线头。":"刀影散去。执事对过账册和印中口供，提笔勾销了桑月的罪名。你拂去纸灰，水印里显出一篇小字。"}}</p>
         <p v-else>
           {{
             record === "bloodEdge"
@@ -165,14 +165,14 @@ function finish(choice: BloodAction["choice"]) {
             )
           }}</b
         >
-        <p>{{ game.name }}　“桑月，腰牌我给你擦干净了。”</p>
-        <small>铜印背面刻着倒松针。元婴中期，从古渡循归山海路到听松山问剑台，以分念循印寻出买帖人。</small>
+        <p>{{ record === "bloodEdge" ? "你领回桑月的腰牌，擦净牌上的积灰。堂前罪榜上，她的名字还在。" : "执事把桑月的腰牌交还给你。你将改过的判牍折好，和腰牌收在一处。" }}</p>
+        <small>{{ record === "bloodEdge" ? "断刀背上还留着半个字。" : "账册上有七笔入山钱。" }}元婴中期，可从古渡循归山海路回听松山问剑台，以分念循阵钉追查幕后之人。</small>
       </template>
       <template v-else-if="stage === 'paper'">
         <p>
-          {{years.archived?"案房启封。验状落款距你离乡整九十年，卷底压着一张海捕文书。":"渡头张着海捕文书。"}}{{
+          {{years.archived?"案卷上的年款是你离乡后的第九十年。卷底的海捕文书早已泛黄。":"渡头张着海捕文书。"}}{{
             relation
-          }}，罪名是私卖温蘅署名的引荐帖。凭帖能过外院的第一道门，入门还须执事评议。文书下压着半张血纸。
+          }}，罪名是私卖温蘅署名的引荐帖。文书下压着半张染血的伪帖，背面是桑月的字。
         </p>
         <p>
           「{{
@@ -192,9 +192,11 @@ function finish(choice: BloodAction["choice"]) {
         <button @click="stage = 'witness'">{{years.bladeEcho?"循断刀，唤出印中刀意":"截住佩刀人，合拢两枚残印"}}</button>
       </template>
       <template v-else-if="stage === 'witness'">
-        <p>{{years.bladeEcho?"铜印里传来俞枭的声音":"俞枭"}}　“我刻温蘅的假印，每张收十块灵石。买帖的只问剑阵几时换岗。桑月偏要掰断我的印……让她认个罪，她也不肯。”</p>
-        <p>{{ game.name }}　“她拿不到了。我替她拿。”</p>
-        <button @click="stage = 'fight'">以神念锁住他的刀势</button
+        <p>两半铜印严丝合缝。印里响起一段旧日的争执。</p>
+        <p>桑月　“俞枭！凭帖只能过外院头一道门。那些人买了你的假帖，又打听剑阵几时换岗……把账册给我！”</p>
+        <p>俞枭　“十块灵石一张，钱货两清。他们问什么，关我什么事？松手！再不松手，我连人带账一块儿烧了！”</p>
+        <p>{{years.bladeEcho?"断刀的刀镡弹开，露出一本缠着火符的薄册。刀影迎面劈来。":"俞枭按住刀镡，缝里露出裹着火符的账册一角。他猛地抽刀。"}}{{ game.name }}　“桑月要的这本账，今日我来取。”</p>
+        <button @click="stage = 'fight'">以神念锁住刀势</button
         >　六合内破势。神念交锋不耗灵草，失手可重试。
       </template>
       <template v-else-if="run">
@@ -223,10 +225,10 @@ function finish(choice: BloodAction["choice"]) {
             {{years.bladeEcho?"印中刀意扑向账册，封皮上的火符亮了。":"俞枭跪倒，袖里火符已经点着了账册。"}}{{years.bladeEcho?"":"“你要我的命，还是要替她翻案？”"}}
           </p>
           <button :disabled="busy || playing" @click="finish('bloodEdge')">
-            {{years.bladeEcho?"斩刀意":"斩俞枭"}}，取断刀 · 守转攻增伤
+            {{years.bladeEcho?"斩刀意":"斩俞枭"}}，取断刀，任账册烧尽 · 守转攻增伤
           </button>
           <button :disabled="busy || playing" @click="finish('bloodInk')">
-            灭火夺账，{{years.bladeEcho?"留下口供":"废其刀脉"}} · 攻转辨护身
+            灭火夺账，{{years.bladeEcho?"留口供":"废其刀脉"}}，替桑月翻案 · 攻转辨护身
           </button>
         </template>
       </template>
@@ -320,7 +322,7 @@ article {
   bottom: 4%;
   left: 7%;
   width: 86%;
-  max-height: 40%;
+  max-height: 48%;
   overflow: auto;
   padding: 12px 22px;
   box-sizing: border-box;
@@ -331,6 +333,20 @@ article {
 }
 article p {
   margin: 0 0 .5em;
+}
+@media (max-width: 960px) {
+  .meters {
+    top: 14%;
+    left: 4%;
+    width: 92%;
+    box-sizing: border-box;
+  }
+  article {
+    left: 3%;
+    width: 94%;
+    padding: 10px 14px;
+    line-height: 1.55;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   article {

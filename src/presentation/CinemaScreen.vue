@@ -22,6 +22,9 @@ const revealed = ref(false);
 const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 let frame = 0, elapsed = 0, previous = 0, lastDraw = -1, cueIndex = 0;
 let starting = true, waited = 0;
+const followsScore = props.film.kind === "cloudWall" || props.film.kind === "halfGate";
+const fadeSeconds = props.film.kind === "halfGate" ? .45 : 1.4;
+let lastScorePosition = 0;
 let loading: ReturnType<typeof setTimeout>;
 let closed = false, paused = document.hidden;
 let draw: ((seconds: number) => void) | undefined;
@@ -42,6 +45,14 @@ function play(now: number) {
     starting = false;
     elapsed = position && position < .55 ? position : dt;
   } else elapsed += dt;
+  // Follow the recorded swells without stalling a muted or interrupted screening.
+  if (followsScore && musicPosition) {
+    const beat = musicPosition(music);
+    if (beat && beat > lastScorePosition && Math.abs(beat - elapsed) < .55) {
+      elapsed += Math.max(-dt * .25, Math.min(dt * .25, beat - elapsed));
+      lastScorePosition = beat;
+    }
+  }
   if (elapsed >= info.seconds) return finish();
   if (elapsed - lastDraw >= 1 / 30 - 0.001) {
     try { draw(elapsed); } catch { return finish(); }
@@ -49,7 +60,7 @@ function play(now: number) {
     const left = info.seconds - elapsed;
     if (answer) speaking.value = elapsed >= Math.min(2, info.seconds / 4) && left > 1.7 && elapsed < 6.6;
     if (left < 4) revealed.value = true;
-    if (left < 1.4 && curtain.value) curtain.value.style.opacity = String(left / 1.4);
+    if (left < fadeSeconds && curtain.value) curtain.value.style.opacity = String(left / fadeSeconds);
     while (cueIndex < sounds.length && elapsed >= sounds[cueIndex][0]) {
       emit("cue", sounds[cueIndex++][1]);
     }

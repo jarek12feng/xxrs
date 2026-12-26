@@ -128,7 +128,7 @@ it("古渡热点正常命令完成观潮、保存重挂载并返回单一主场�
   expect(document.querySelector(".outer-sea")).toBeTruthy();
 });
 it.each([
-  ["none", "sect", "向听松求教", "听松缺页目录"],
+  ["none", "sect", "向青岳宗求教", "青岳宗缺页目录"],
   ["jian", "independent", "托药路引荐人", "药路引荐短札"],
 ] as const)("凝丹问路保留%s宗籍与%s凭据", async (branch, choice, label, title) => {
   const game = shallowRef(fixture());

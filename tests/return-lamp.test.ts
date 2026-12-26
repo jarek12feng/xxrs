@@ -6,6 +6,7 @@ import { chooseLizhaoMove } from "../tools/lizhao-fixture";
 import { lampPartner, mooring, type LampAction } from "../src/outer-sea/beacon/case";
 import { firstLampLetter, reliefReady } from "../src/outer-sea/beacon/record";
 import { lampLetters, lampReply } from "../src/outer-sea/beacon/letters";
+import { scenes } from "../src/outer-sea/beacon/story";
 import { revisitQuote } from "../src/world-revisits/rules";
 import { tideQuote } from "../src/tide-survey";
 import { tideBanks } from "../src/tide-survey/reading";
@@ -37,10 +38,12 @@ it("岛上未重逢也可自己悟招，月后夜航交货，供词与渡册各�
     base.social,
   ]);
   expect(lampReply(s, "gu")?.join("")).toContain("肯听");
+  expect(lampReply(s, "gu")?.join("")).not.toContain("六家都去过了");
   const herbs = (state: State) => revisitQuote(state, { site: "ferry", offer: "herbs" });
   expect(herbs(s)).toEqual(herbs(base));
   const p = goldenCompletionPlayer(s);
   p.send({ type: "advance", activity: "work", months: 1 });
+  expect(lampReply(p.state, "gu")?.join("")).toContain("六家都去过了");
   expect(herbs(p.state)?.reward.herbs).toBe(5);
   expect(herbs(p.state)?.cost).toEqual(herbs(base)?.cost);
   expect(
@@ -55,6 +58,17 @@ it("重逢以后苏婉宁亲自下闸，掌镜只补正确的深廊借潮", () =
   const s = enter(p.state);
   expect(lampPartner(s)).toBe("su");
   const rescued = play(s, "slack");
+  const after = (ties: State["ties"]) => scenes({ ...rescued, ties }, false, false)
+    .filter(([person]) => person === "苏婉宁").map(([,line]) => line).join("");
+  expect(after({ choice:"apart" })).toContain("手给我");
+  for (const ties of [{ choice:"release" }, { voyage:{ start:s.month, route:"married" } }] as const)
+    expect(after(ties)).not.toMatch(/夫君|手给我/);
+  const hearing = play(rescued, "develop", "charge");
+  for (const verdict of ["public", "family"] as const) {
+    const lines = scenes(play(hearing, verdict), false, false).flat().join("");
+    expect(lines).toContain(verdict === "public" ? "拓本" : "六封信");
+    expect(lines).toContain("走堤上去");
+  }
   expect(rescued.outerSea.lamp?.partner).toBe("su");
   expect(rescued.outerSea.lamp?.learned).toBeUndefined();
   const filed = play(rescued, "develop", "charge", "public", "glass", "learn");

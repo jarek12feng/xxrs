@@ -23,24 +23,28 @@ const greetings = {
   },
 } as const;
 
-export function auctionDeskSpeech(venue: Venue, announced: boolean, open = false): string {
+export function auctionDeskSpeech(venue: Venue, announced: boolean, open = false, catalog = false): string {
+  if (catalog) return open
+    ? (venue === "golden" ? "白玉台前已开席。" : "拍台前已开席。") + "您那份目录还在，拿它去入座便好。"
+    : "上回领的目录还作数。您要在这儿候会，还是先把拍品再看一遍？";
   if (open && venue === "golden") return "白玉台前已开席。道友看过目录，便可到台前入席。";
+  if (open) return venue === "market" ? "木牌上的东西都摆出来了。您拿张拍单，瞧准了再叫价。" : "护物阵已经开了。领了目录，便可到隔席验看封签。";
   const greeting = greetings[venue];
   return announced ? greeting.announced : greeting.early;
 }
 
 export function auctionRostrumSpeech(venue: Venue, auction: Auction | null, month: number): string {
   if (auction?.closed) {
+    if (month >= auction.closes) return `第${auction.number}届的拍单还在这儿。您先翻着，新一届的消息到管事处问。`;
     const final = auction.lots.at(-1);
     if (final?.result === "won")
       return `${lotInfo(final.item).name}归道友。诸位，本届到此，封簿。`;
     return "本届已经收槌。道友要看拍单？来，这边有。";
   }
-  if (!auction?.entered) {
-    return auction && month >= auction.closes
-      ? "这一届已过入场时辰。道友要赴下届，可到管事处看会期。"
-      : greetings[venue].rostrum;
-  }
+  if (!auction) return "还没领目录吧？先到管事那儿问问会期，领张拍单再来。";
+  if (!auction.entered && month >= auction.closes) return "这张拍单已经过了入场时辰。道友要赴下届，可到管事处看会期。";
+  if (month < auction.opens) return "还没到开槌的时辰。您可以先看目录，想候会就到管事那儿坐坐。";
+  if (!auction.entered) return greetings[venue].rostrum;
 
   const current = auction.lots[auction.index];
   if (!current) return greetings[venue].rostrum;

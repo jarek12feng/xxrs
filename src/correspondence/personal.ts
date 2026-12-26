@@ -1,10 +1,9 @@
 import { playerLetter } from "./player-letter";
-import { bereaved } from "../ties/record";
+import { bereaved, formalSuExchange } from "../ties/record";
+import { companionContact } from "../nascent-soul/contact";
 import { companionIntimacy } from "../companion-voice";
-import { parting } from "../foundation-journey/tide-cliff/record";
 import type { State } from "../world";
 import { goldenStoryQuote } from "../golden-story/rules";
-import { companionChronology } from "../golden-story/companion";
 import { reunionFollowup, reunionAvailable } from "../golden-reunion";
 import { pactQuote } from "../secret-pact/rules";
 import { LETTER_LIMIT, type Letter } from "./state";
@@ -90,6 +89,18 @@ export function outgoingLetter(s: State, a: WriteAction): Letter {
     expires: null,
   };
 }
+function canReplyByPost(s: State) {
+  if (bereaved(s) || s.ties?.loss || s.foundationJourney.contact === "none") return false;
+  const contact = companionContact(s);
+  if (!contact.reliable) return false;
+  if (s.realm === 1) return ![1, 2, 3].includes(s.foundationJourney.rescue);
+  if (s.realm === 2) return reunionAvailable(s);
+  // A letter sent before the breakthrough may still be on the road. Only
+  // resume correspondence once the player has emerged with a current address.
+  return s.realm === 3 && s.nascentSoul.emerged &&
+    contact.availableForMeeting && (contact.present || contact.invitationCurrent);
+}
+
 /** The courier follows game time, never wall time; replies grant no knowledge or rewards. */
 export function personalReplies(s: State): MessageDraft[] {
   const ids = new Set(s.correspondence.letters.map((l) => l.id));
@@ -104,13 +115,7 @@ export function personalReplies(s: State): MessageDraft[] {
       const [, who, topic = ""] = l.id.split(":");
       const su = who === "su";
       const reachable = su
-        ? (s.realm === 1 &&
-            (companionChronology(s)?.age ?? 2400) < 2400 &&
-            ![1, 2, 3].includes(s.foundationJourney.rescue) &&
-            !["missing", "shelter"].includes(
-              s.foundationJourney.whereabouts,
-            )) ||
-          (s.realm === 2 && reunionAvailable(s))
+        ? canReplyByPost(s)
         : s.realm === 1 &&
           ["none", "declined", "promised"].includes(s.secretPact.stage);
       const body = !reachable
@@ -143,12 +148,38 @@ function yeReply(s: State, topic: string) {
 
 function suReply(s: State, topic: string) {
   const close = companionIntimacy(s);
+  const stage = s.goldenStory.reunion.stage;
+  // A reply can arrive after both parties have already reached the dike.
+  if (topic === "invite" && stage !== "none" && stage !== "invited") {
+    if (stage === "departed") return "你的约帖绕了一圈才到。侧堤的事已经办完，往后有新水线，我再托渡房给你捎图。";
+    return "咱们倒比驿船快。信刚送到侧堤，送信人问我约的那位道友来了没有。我指了指岸上两行脚印。";
+  }
+  if (formalSuExchange(s)) {
+    if (topic === "invite") return "约帖收到了。请道友到古渡侧堤，循尺绳上的记号来。我带图过去。";
+    if (topic === "later" && s.realm === 1) return "知道了。我随药队走，量过的几段会留在山下。";
+    if (topic === "later") return "知道了。我照原定的船期走，若改了水道，渡房自会留图。";
+    if (topic === "inquiry") return s.realm === 1
+      ? "劳道友挂念。山路上改过的几处，我都留了副图，托药队带去。"
+      : "劳道友挂念。险滩的图要核过才好交给船家。等落了印，请到渡房取一份。";
+    return s.realm === 1
+      ? "信收到了。道友平安便好。药队在山口换了路标，再走这条路，认准新记号。"
+      : "信收到了。你一路平安就好。往后若有水路的消息，托渡房转交便是。";
+  }
+  if (s.realm === 3 && (topic === "greeting" || topic === "inquiry")) {
+    if (topic === "inquiry") return close === "spouse"
+      ? "夫君，今早我带徒弟们去量水。回来一看，他们竟把我当年标错的一处也找出来了。等你回来，我指给你看。"
+      : close === "beloved"
+        ? "方才在渡口听见有人喊你的名字，我竟回头找了好一阵。河上的风还是那么大，过几日我再去量水。"
+        : "你问我近来忙什么？我把旧图翻出来了。河道换了好几回，有些地方连船家都认不出了。";
+    if (close === "ordinary") return "好，不叫前辈。你也别光写平安两个字呀。那道雷落下来时，你可看清了云上的光景？";
+  }
   if (topic === "inquiry") return suInquiry(s);
   if (topic === "invite") return "好呀，古渡见！你到了找那根尺绳，认准咱们的旧记号，我在侧堤等你。";
   if (topic === "later") return "那就等你忙完再约吧。趁这工夫，我正好去补图上空着的那一角。";
   if (close === "spouse") return "夫君，平安两个字我看见啦。可你就不能再多写两行么？哪怕说说路上吃了什么也好呀。";
   if (close === "beloved") return "拆信前我还想，知道你平安就够了。可读到落款，又把纸翻了个面……下回多写几句，好不好？";
-  if (parting(s) || s.ties?.choice === "release") return "信收到了。你一路平安就好。往后若有水路的消息，托渡房转交便是。";
+  if (s.realm === 2 && s.goldenStory.reunion.metAt !== null)
+    return "平安就好。侧堤上那道水痕还在，退潮时我拿它校了两回尺。";
   return s.realm === 2
     ? "听说你结丹了，我还惦记一件事。从云上往下看，那条河究竟拐了几道弯？下回画给我瞧瞧吧。"
     : "平安就好！你这一路可碰见过哪张旧图画错了？替我记下来，回头咱俩去瞧瞧。";

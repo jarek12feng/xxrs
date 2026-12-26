@@ -23,7 +23,7 @@ import {
 import { tideCost, wardRule, wardBonus, solo, shared as half } from "./combat";
 import { combatUnit } from "../../combat";
 import { returnCord } from "./return-cord";
-import { pairedReceipt, pairedTrace, tidePartner } from "./paired-tide";
+import { pairedReceipt, pairedTrace, presentTidePartner, tidePartner } from "./paired-tide";
 
 export function debtReceipt(s: State) {
   const r = s.conclave.rival!;
@@ -69,7 +69,7 @@ export function debtReceipt(s: State) {
       );
     case "lost":
       return r.bank !== trueBank(s)
-        ? (doubled(s)
+        ? (trueBank(s) === "lamp"
             ? "水纹一碰就散。"
             : "红缆落回水里，末端只系着一盏空灯。") +
             "贺崇已收走铜符，一道回浪从背后拍来。"
@@ -175,9 +175,9 @@ export function debtScene(s: State) {
     say = player
       ? "那年叶照连分取簿都没摊开，你的手就伸了过来。今日这道符，你还要抢？"
       : "照玄那回我先动的手。今日两家各凭本事，别把那笔账算到撑船的弟子头上。";
-    trace = doubled(s)
-      ? "石阶上又亮起一盏灯。水纹随风倒走，灯下那根红缆却绷得笔直，铜屑正往下落。"
-      : "灯下的红缆随风飘起。水面另有一线逆流而上，细密的铜屑沿着它往回滚。";
+    trace = (doubled(s) ? "石阶上又亮起一盏灯。" : "") + (trueBank(s) === "lamp"
+      ? "水纹随风倒走，灯下那根红缆却绷得笔直，铜屑正往下落。"
+      : "灯下的红缆随风飘起。水面另有一线逆流而上，细密的铜屑沿着它往回滚。");
     choices.push(
       { action: "lamp", label: "扣住灯下的红缆" },
       { action: "wake", label: "探向水中的细纹" },
@@ -187,15 +187,17 @@ export function debtScene(s: State) {
     say = "你也看清了？左边是你的船，右边是我的。你到底肯不肯松手？还是想连我这条船也一块儿管了？";
     trace =
       release(s) === "sink"
-        ? "主流托着铜符往上冲，符背贴住上沿。下方的石槽恰好空出一线。"
-        : "背潮石道水位骤降，铜符卡在槽底。上沿露出一道能容铜符滑出的缺口。";
+        ? "水流托着铜符往上冲，符背贴住上沿。下方的石槽恰好空出一线。"
+        : "铜环猛地一沉，铜符卡在槽底。上沿露出一道能容铜符滑出的缺口。";
     choices.push(
       { action: "lift", label: "提缆出槽" },
       { action: "sink", label: "压缆入水" },
       { action: "split", label: "各拓半道符纹" },
     );
   }
-  const partner = !shore && tidePartner(s);
+  const partner = !shore && presentTidePartner(s);
+  if (!shore && !partner && !close && tidePartner(s))
+    trace = "外桩上只剩裴逐风当年打的旧结。贺崇独自绷紧了缆绳。" + trace;
   if (partner && close && !say)
     say = shared ? "阳纹归你，阴纹归我。说好了，一人一半。"
       : result(s) === "won" ? "好，分潮符归你。逐风，收缆。"

@@ -26,7 +26,7 @@ import { monthlyWorkIncome } from "../preparation-rates";
 import { scoutReturn, type ScoutGesture } from "./scout-return";
 import CoreBench from "./CoreBench.vue";
 import QiPeoplePanel from '../qi-journey/QiPeoplePanel.vue';
-import {oldFriendAt} from '../qi-journey/people';
+import {oldFriendAt, shopKeeper, shopPassedOn} from '../qi-journey/people';
 import { sideClosure } from './side-closure';
 import { innMedicineNote, innScene, innSnowNote, innWaymarkX } from "./inn-scene";
 import { backflowAction, canReadBackflow, frontierAnchor } from "./frontier-anchor";
@@ -475,7 +475,10 @@ const canStudyFlight = computed(() => showFlightLesson.value && !studyError(prop
 const firstJourneyGoal = computed(() => firstJourney.value && (canStudyFlight.value
   ? `${teachingPost(props.game, 'jian').speaker}在崖边系了条红绳，一柄练习剑横在石上。`
   : firstJourney.value.clue));
-const oldFriendsLabel = computed(() => props.game.qiJourney.people.core ? "回行前居 · 请裴铸看阵枢" : "回行前居 · 去见山下故人");
+const friendsVisit = computed(() => props.game.qiJourney.people.core ? `请${shopKeeper(props.game,"smith")}看阵枢`
+  : shopPassedOn(props.game) ? "去看药谷和器坊的旧簿"
+  : props.game.qiJourney.people.scout || props.game.qiJourney.people.smith ? "去见山下故人" : "拜访药谷和器坊");
+const oldFriendsLabel = computed(() => "回行前居 · " + friendsVisit.value);
 
 function openFlightLesson() {
   if (props.busy || !canStudyFlight.value) return;
@@ -944,7 +947,7 @@ function cultivationOutlookAct(intent: Intent) {
         <div v-else-if="!active && firstJourney" class="first-journey-actions">
           <button v-if="canStudyFlight" :disabled="busy" @click="openFlightLesson">去试剑坡学御剑</button>
           <button :disabled="busy" data-first-journey @click="goFromFirstJourney(firstJourney.kind)">{{ firstJourney.label }}</button>
-          <button v-if="!showFlightLesson" :disabled="busy" @click="goFromFirstJourney('friends')">{{ game.qiJourney.people.core ? '请裴铸看阵枢' : '去见山下故人' }}</button>
+          <button v-if="!showFlightLesson" :disabled="busy" @click="goFromFirstJourney('friends')">{{ friendsVisit }}</button>
         </div>
         <span v-else-if="!active && canStudyFlight">{{ teachingPost(game, 'jian').speaker }}已在试剑坡备好练习剑。</span>
         <small v-if="mode === 'board' && !q.duel && combatFeedback && combatFeedback.outcome !== 'ongoing'" class="board-settlement" role="status">
@@ -978,11 +981,11 @@ function cultivationOutlookAct(intent: Intent) {
       <SetbackFeedback v-if="setback && (active === 'encounter' || active === 'prepare')" :feedback="setback" />
       <p v-if="campWitness && active === 'camp-witness'" class="camp-scene">{{ campWitness.scene }}</p>
       <section v-if="apprentice && active === 'scout'" aria-label="泉谷的兽迹册" class="scout-return">
-        <p v-if="!scoutGesture">筑基 {{ apprentice.years }} 载。旧册又缝了两道线。</p>
+        <p v-if="!scoutGesture">筑基 {{ apprentice.years }} 载。{{ apprentice.note }}</p>
         <p v-if="scoutGesture" role="status">{{ apprentice.result }}</p>
         <button v-if="scoutGesture !== 'trace'" :disabled="busy" @click="scoutGesture='trace'">沿旧墨描出青蟒的水痕</button>
         <button v-if="scoutGesture !== 'pack'" :disabled="busy" @click="scoutGesture='pack'">{{ apprentice.action }}</button>
-        <button v-if="game.qiJourney.people.scales" :disabled="busy" @click="scoutGesture='master'">带上蟒蜕，到檐下找许照岚</button>
+        <button v-if="game.qiJourney.people.scales" :disabled="busy" @click="scoutGesture='master'">{{ apprentice.trade }}</button>
       </section>
       <CoreBench v-else-if="oldFriends && (active==='scout' || active==='smith') && !q.duel"
         :key="active" :game="game" :smith="active==='smith'" :busy="busy" @act="act">
@@ -1023,7 +1026,7 @@ function cultivationOutlookAct(intent: Intent) {
           {{ preparation.target }}，还差 {{ preparation.missing }}。{{
             preparation.optionalBattle ? "也可凭机缘直接越阶挑战。" : ""
           }}下方常规闭关最多
-          {{ formatLifeMonths(preparation.months) }}，剧情出现时会停下。
+          {{ formatLifeMonths(preparation.months) }}，途中若遇要事，会先停下。
         </p>
         <CultivationOutlook
           v-if="preparation.missing"

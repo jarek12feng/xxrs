@@ -6,6 +6,8 @@ import { foundationMapCheckpoint } from "../tools/foundation-sites-checkpoint";
 import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
 import { quietVisit } from "../src/foundation-journey/quiet-visit";
 import QuietVisit from "../src/foundation-journey/QuietVisit.vue";
+import { journeyPresentation } from "../src/foundation-journey/view";
+import { homecoming } from "../src/foundation-journey/aftermath";
 let home: State, app: App;
 beforeAll(() => {
   const p = journeyPlayer(foundationMapCheckpoint());
@@ -40,6 +42,28 @@ it("回忆按真实路线和选择呈现，缺失处理事实时不补造雪线�
   expect(quietVisit(s)?.choices[1]?.speech).not.toMatch(/雪|风口|缓坡/);
   s.foundationJourney.heroine.map = "detour";
   expect(quietVisit(s)?.choices[0]?.speech).toContain("绕开住户");
+  expect(quietVisit(s)?.choices[0]?.speech).toContain("试过的路标");
+  expect(journeyPresentation(s).speech).not.toContain("图总算交出去了");
+  expect(quietVisit(home)?.choices[0]?.speech).toContain("都刮去了");
+});
+it("断潮崖的旧账、归还约书和结契分别落在招呼、闲谈和归山里", () => {
+  const s = structuredClone(home), q = s.foundationJourney;
+  Object.assign(q, { reunion: true, rescue: 4, target: "companion", whereabouts: "rescued" });
+  q.cliff = { word: "wait", turns: ["he", "scroll"] };
+  expect(journeyPresentation(s).speech).toContain("断潮崖");
+  expect(quietVisit(s)?.greeting).toContain("副图");
+  q.cliff.end = "silence";
+  expect(quietVisit(s)?.greeting).toContain("道友");
+  expect(quietVisit(s)?.choices[1]?.body).not.toContain("碰了");
+  expect(homecoming(s).recollections[0]).toContain("公图");
+  delete q.cliff;
+  s.ties = { choice: "release" };
+  expect(journeyPresentation(s).speech).toContain("道友");
+  delete s.ties;
+  s.social.bonded = true;
+  expect(quietVisit(s)?.greeting).not.toContain("夫君");
+  q.bond = "covenant";
+  expect(quietVisit(s)?.greeting).toContain("夫君");
 });
 it("闲谈只发人物气泡，不变月份、好感或存档；忙碌和离场清理对话", async () => {
   const game = shallowRef(home),
@@ -56,12 +80,18 @@ it("闲谈只发人物气泡，不变月份、好感或存档；忙碌和离场�
   app.mount(document.body.appendChild(document.createElement("div")));
   const before = JSON.stringify(game.value);
   const buttons = () => Array.from(document.querySelectorAll<HTMLButtonElement>('nav[aria-label="窗边闲谈"] button'));
+  const panel = document.querySelector(".quiet-speech");
   buttons()[0]!.click();
   await nextTick();
   expect(speech).toContain("干道");
+  expect(document.activeElement).toBe(panel?.querySelector(".speech-content"));
+  game.value = structuredClone(home);
+  await nextTick();
+  expect(buttons()[0]?.getAttribute("aria-pressed")).toBe("true");
   buttons()[1]!.click();
   await nextTick();
   expect(speech).toContain("缓坡");
+  expect(document.querySelector(".quiet-speech")).toBe(panel);
   expect(JSON.stringify(game.value)).toBe(before);
   busy.value = true;
   await nextTick();

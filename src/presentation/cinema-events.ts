@@ -1,5 +1,6 @@
 import { adultAgeMonths } from "../hero-age";
 import { nascentStage } from "../nascent-journey/growth";
+import { gateScene } from "../nascent-journey/gate";
 import type { Intent, State } from "../core";
 import type { MilestoneFeedback } from "../milestone-feedback";
 import type { Screening } from "./cinema";
@@ -27,6 +28,9 @@ export function commandFilm(before: State, after: State, intent: Intent): Screen
       after.month > before.month && before.age < adultAgeMonths && after.age >= adultAgeMonths)
     return { kind: "comingOfAge" };
   if (intent.type === "nascentJourney") {
+    if (intent.action.kind === "halfOpen" && before.life === after.life && after.status === "alive" &&
+        after.social.gender === "male" && !before.nascentJourney.gate.opened && after.nascentJourney.gate.opened)
+      return { kind: "halfGate", nearDark: gateScene(after.nascentJourney).nearDark };
     const kind = journeyFilm(before, after);
     if (kind) return { kind };
   }
