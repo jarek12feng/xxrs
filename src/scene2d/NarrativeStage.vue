@@ -814,9 +814,10 @@ onBeforeUnmount(() => {
 </style>
 
 <style scoped>
-.scene-actor { position:absolute; width:190px; height:270px; transform:translate(-50%,-100%); display:grid; place-items:end center;
+/* Natural image dimensions must never stretch the grid past the specified feet. */
+.scene-actor { grid-template-rows:100%; position:absolute; width:190px; height:270px; transform:translate(-50%,-100%); display:grid; place-items:end center;
   border:0; padding:0; margin:0; background:none; cursor:pointer; pointer-events:none; color:#fff0c7; }
-.hotspot-actor { height:100%; width:auto; max-width:100%; object-fit:contain; object-position:bottom; pointer-events:auto; filter:drop-shadow(0 6px 5px #0007); }
+.hotspot-actor { min-height:0; height:100%; width:auto; max-width:100%; object-fit:contain; object-position:bottom; pointer-events:auto; filter:drop-shadow(0 6px 5px #0007); }
 .scene-actor:has(.actor-frame) { width:min(19%,180px); grid-template-rows:100%; }
 .scene-actor .actor-frame { width:100%; overflow:hidden; }
 .scene-actor .work-pose[data-motion="xu-roots"] { height:67%; }

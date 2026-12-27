@@ -152,7 +152,7 @@ const image = computed(
       away: ferryLandscape(props.game),
       harbor: "/art/world-story/golden/tide-dike-council.webp",
       outer: "/art/outer-sea/ruins.webp",
-      inner: "/art/outer-sea/inner.webp",
+      inner: "/art/lizhao/lotus-pool.webp",
       chamber: "/art/world-story/lizhao/chamber.webp",
       bay: "/art/review-fixes/fuchao-bay.webp",
     })[visibleLocation.value],
@@ -260,9 +260,9 @@ const apothecaryPresent = computed(() => l.value.location === 'harbor' || (l.val
 const waiting = computed(() => l.value.pilot && l.value.recipeVerified && l.value.allocation==="none" && l.value.location==="chamber");
 const lotus = computed(() => l.value.location === "inner" && !visibleOpponent.value ? l.value.lotus : undefined);
 const bloom = computed(() => !lotus.value ? [] : [{
-  id: "lotus", label: lotus.value.su ? "苏婉宁 · 还神莲" : "还神莲", x: 48, y: 75,
+  id: "lotus", label: lotus.value.su ? "苏婉宁 · 还神莲" : "还神莲", x: 36.6, y: 79,
   ...(lotus.value.su ? {
-    kind: "person" as const, actor: suAttire.tide, foot: { x: 49, y: 85 },
+    kind: "person" as const, actor: suAttire.tide, foot: { x: 54, y: 81 },
     speaker: "苏婉宁", nearbySpeech: true, speech: lotusSpeech(props.game),
   } : {}),
 }]);
@@ -406,7 +406,7 @@ const hero = computed(() =>
   <NarrativeStage v-else
     class="lizhao-stage"
     :style="beat ? { '--beat-time': beat.phaseMs+'ms', '--impact-time': beat.impactMs+'ms', '--duel-scale': beat.scale } : undefined"
-    :class="{ 'outer-battle': visibleOpponent === 'outer', 'pool-battle': visibleOpponent === 'inner', 'furnace-inspection': atFurnace, 'pursuit-decision': decidingPursuit, 'allocation-decision': allocating, 'exit-inspection': selected === 'exit' && exitPath, 'lotus-decision': selected === 'lotus' }"
+    :class="{ 'pool-terrace':visibleLocation==='inner', 'outer-battle': visibleOpponent === 'outer', 'pool-battle': visibleOpponent === 'inner', 'furnace-inspection': atFurnace, 'pursuit-decision': decidingPursuit, 'allocation-decision': allocating, 'exit-inspection': selected === 'exit' && exitPath, 'lotus-decision': selected === 'lotus' }"
     compact-inspector
     :image="image"
     :title="title"
@@ -592,9 +592,18 @@ const hero = computed(() =>
   </NarrativeStage>
 </template>
 <style scoped>
-.lotus-bank { position:absolute; left:32%; bottom:13%; width:8%; padding:0; background:none; border:none; cursor:pointer; pointer-events:auto; }
+/* Anchor cover cropping to the pool itself, including when the inspector opens. */
+.pool-terrace {--landscape-position:36.6% 79%}
+.lotus-bank { position:absolute; left:36.6%; top:79%; transform:translate(-50%,-78%); width:8%; display:flex;justify-content:center; padding:0; background:none; border:none; cursor:pointer; pointer-events:auto; }
 .lizhao-stage :deep(.scene-actor[data-hotspot="lotus"]) { height:43%; width:18%; grid-template-rows:100%; }
-.lizhao-stage:has(.lotus-bank) .lizhao-hero { left:13%; }
+/* In split view cover scales the painted rim with the field height, not its width. */
+.pool-terrace:not(.in-combat) :deep(.world-figures) { container: lotus-ground / size; }
+.lizhao-stage.pool-terrace:not(.in-combat) .lizhao-hero {
+  left:clamp(1%,calc(27.1% - 30cqh),10%); bottom:19%;
+}
+.pool-terrace :deep(.scene-actor[data-hotspot="lotus"]) {
+  margin-left:clamp(0px,calc(30cqh - 17.4%),26%);
+}
 .lizhao-stage :deep(.scene-actor[data-hotspot="lotus"] .hotspot-actor) { width:100%; }
 .lotus-exchange p { margin:5px 0; }
 @media (prefers-reduced-motion: no-preference) {

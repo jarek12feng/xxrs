@@ -636,7 +636,7 @@ const hotspots = computed(() => [
   ...(letters.value.length ? [{id:"peer-posts",label:"诸宗战帖",x:45,y:34}] : []),
   ...(zhouAtBoard.value ? [{id:"zhou-practice", label:"周雁回 · 松下试剑", x:70,y:49, kind:"person" as const,
     speaker:"周雁回", speech:lossRound.value ? "握这么紧，手不酸呀？歇一歇，我再走一遍。这回你只看我的脚。" : "我还惦记着你赢我那一招呢。得空来松下，再陪我过两剑吧？",
-    actor:challenges.rank2.image, foot:{x:70,y:87}}] : []),
+    actor:challenges.rank2.image, foot:{x:55,y:68}}] : []),
   ...(worker.value ? [worker.value] : []),
   ...(liftAvailable.value || (atEstate.value && active.value==="estate-lift")
     ? [{id:"estate-lift",label:!liftAvailable.value ? "稳住的根床" : liftStage.value==="held" ? "托起的根床" : "失稳的灵根床",x:77,y:79}] : []),
@@ -808,8 +808,8 @@ function cultivationOutlookAct(intent: Intent) {
           : '筑基行旅'
     "
   >
-    <PeerChallenge class="side-duel" v-if="opponent" :opponent="opponent" :game="game" :busy="busy" @act="emit('act',$event)" @close="opponent=undefined"/>
-    <ZhouSparring class="side-duel" v-else-if="sparring && zhouAtBoard" :round="lossRound" :game="game" :busy="busy" @close="sparring=false"/>
+    <PeerChallenge class="stone-ring" v-if="opponent" :opponent="opponent" :game="game" :busy="busy" @act="emit('act',$event)" @close="opponent=undefined"/>
+    <ZhouSparring class="stone-ring" v-else-if="sparring && zhouAtBoard" :round="lossRound" :game="game" :busy="busy" @close="sparring=false"/>
     <SwordFlightLesson v-else-if="flightLessonOpen" :game="game" :busy="busy" :landing-clue="firstJourney?.clue" @act="emit('act', $event)" @close="closeFlightLesson">
       <template v-if="firstJourney" #arrival-actions>
         <button :disabled="busy" aria-describedby="trial-flight-landing" @click="goFromFirstJourney(firstJourney.kind)">{{ firstJourney.label }}</button>
@@ -838,7 +838,7 @@ function cultivationOutlookAct(intent: Intent) {
       </SecretPactPanel>
     </template>
     <NarrativeStage compact-inspector
-      :class="{'estate-yard': !!estateDay && !sceneBattle, 'estate-order-open': atEstate && active === 'revisit', 'well-fight': sceneBattle === 'well', 'low-field': (sceneBattle?.startsWith('rank') && sceneBattle !== 'rank2') || sceneBattle === 'well' || sceneBattle === 'culmination' || sceneBattle === 'snow' || sceneBattle === 'estate', 'ferry-shore-field': atFerryShore, 'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || sceneBattle === 'sluice' || sceneBattle === 'moon' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'well-trial': sceneBattle === 'application', 'well-entry-stage': atWellEntrance && active === 'well-entry', 'ferry-settlement-stage': atFerryShore && q.ferry === 3, 'journey-object-open': atNursery || (carriesPack && active === 'prepare')}"
+      :class="{'trial-board':mode==='board', 'frontier-bank':scene.endsWith('/frontier-valley.webp'), 'estate-yard': !!estateDay && !sceneBattle, 'estate-order-open': atEstate && active === 'revisit', 'well-fight': sceneBattle === 'well', 'low-field': (sceneBattle?.startsWith('rank') && sceneBattle !== 'rank2') || sceneBattle === 'well' || sceneBattle === 'culmination' || sceneBattle === 'snow' || sceneBattle === 'estate', 'ferry-shore-field': atFerryShore, 'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || sceneBattle === 'sluice' || sceneBattle === 'moon' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'well-trial': sceneBattle === 'application', 'well-entry-stage': atWellEntrance && active === 'well-entry', 'ferry-settlement-stage': atFerryShore && q.ferry === 3, 'journey-object-open': atNursery || (carriesPack && active === 'prepare')}"
       v-else
       :image="sceneBattle === 'moon' ? '/art/moon-pool/terrace.webp' : sceneBattle === 'sluice' ? '/art/tide-cliff/cliff.webp' : field.image.value"
       :title="
@@ -1782,6 +1782,22 @@ function cultivationOutlookAct(intent: Intent) {
   .low-field :deep(.battle-array) { top: 31%; }
   .low-field :deep(.longwind) { top: 25%; }
   .low-field :deep(.combat-art) { inset: 16% 27% 40%; }
+}
+/* Keep feet inside the painted circle and reserve the stairs for controls. */
+.frontier-bank { --landscape-position:center bottom; }
+.trial-board:not(.in-combat) :deep(.foundation-player) {left:34% !important;top:68% !important;height:40%}
+.stone-ring :deep(.combat-field){inset:0;--combat-reach:38px}
+.stone-ring :deep(.combat-player),.stone-ring :deep(.combat-enemy){bottom:34%;height:40%;width:23%}
+.stone-ring :deep(.combat-player){left:24%}
+.stone-ring :deep(.combat-enemy){right:24%}
+.stone-ring :deep(.combat-bar){left:10%;right:10%;bottom:2.5%;padding:10px 18px;max-height:30%}
+.stone-ring :deep(.combat-tell){margin:0 0 6px}
+.stone-ring :deep(.combat-commands){grid-template-columns:repeat(4,minmax(0,1fr))}
+.stone-ring :deep(.combat-commands .combat-retreat){grid-column:auto}
+.stone-ring :deep(.combat-skip){left:82%}
+@media(max-width:800px){
+  .stone-ring :deep(.combat-bar){left:2%;right:2%;bottom:1%;padding:6px 10px}
+  .stone-ring :deep(.combat-commands){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 .side-duel :deep(.combat-field:has([data-current="lift"]) .combat-enemy img){
   translate: 5% -2%;

@@ -340,8 +340,8 @@ const hotspots = computed(() => {
     },
     {
       id: "merchant", kind: "person" as const, label: "商盟行船的商旅", speaker: "商旅",
-      actor: "/art/foundation-journey/frontier-boatman.webp", foot: { x: 72, y: 81 },
-      x: 72, y: 66, speechAnchor: { x: 72, y: 53 },
+      actor: "/art/foundation-journey/frontier-boatman.webp", foot: { x: 72, y: 91 },
+      x: 72, y: 76, speechAnchor: { x: 72, y: 61 },
       speech: props.game.treasures.goldenKnown
         ? "认准船头的青灯，从这儿到沧澜会馆是两个月的水路。道友可要搭船？"
         : "道友丹元已成，过得了潮脊。若想去沧澜会馆查潮图和会期，我给你指泊位。",
@@ -527,6 +527,7 @@ watch(sceneHotspots, (objects) => {
     class="outer-sea"
     :style="pose"
     :class="{
+      'ferry-bank': scene.location === 'ferry',
       'fleet-view': selected === 'path' && fleetAtQuay(game),
       'fleet-cast': pose,
       'compact-inspector': (selected === 'path' && fleetAtQuay(game)) || selected === 'sluice' || selected === 'tide-survey' || (selected === 'chamber' && canReview),
@@ -851,6 +852,7 @@ watch(sceneHotspots, (objects) => {
 .outer-sea :deep(.prop-point:hover) :is(.ledge-mat,.ledge-pouch) {
   filter: drop-shadow(0 0 4px #f6dd9c);
 }
+.outer-sea.ferry-bank { --landscape-position: center bottom; }
 .outer-sea :deep(.scene-actor[data-hotspot="merchant"]) { width: 14%; height: 30%; }
 .outer-sea :deep(.scene-actor[data-hotspot="merchant"]:focus-visible),
 .guild-quay :deep(.prop-point[data-hotspot="guild-chart"]:focus-visible) { outline: none; }

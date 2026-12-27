@@ -53,8 +53,8 @@ function hang() {
   </NarrativeStage>
 </template>
 <style scoped>
-.side-duel :deep(.combat-field .combat-enemy[data-defeated] > img) { opacity:1; translate:5% 0; }
-.peer-end {position:absolute;z-index:10;bottom:4%;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(92%,38em);text-align:center;color:#f5dfae;background:#122e2bf5;border:1px solid #c4aa73;padding:12px;pointer-events:auto;}
+.stone-ring :deep(.combat-field .combat-enemy[data-defeated] > img) { opacity:1; translate:5% 0; }
+.peer-end {position:absolute;z-index:10;bottom:4%;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(92%,38em);max-height:29%;overflow:auto;text-align:center;color:#f5dfae;background:#122e2bf5;border:1px solid #c4aa73;padding:12px;pointer-events:auto;}
 .peer-end p,.peer-note{margin:4px auto;line-height:1.5}
 .peer-end button{margin:4px;padding:8px 16px}
 @media(prefers-reduced-motion:no-preference){.peer-end,.peer-note{animation:peer-note .26s ease-out backwards}@keyframes peer-note{from{opacity:0}}}

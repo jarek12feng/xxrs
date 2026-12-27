@@ -40,8 +40,23 @@ const snapshot=computed(()=>{
     enemyName:opponent.value,enemyImage:page.value==="shadow"?"/art/qin-zhaowan/ambush.png":"/art/qin-zhaowan/saber.png",
     effect:path.value.at(-1)??"none",tell:match.value?.tell}:null;
 });
-const art=computed(()=>page.value==="late"?"/art/nascent-journey/stay-apprentice-wait.webp":
-  ["blades","shadow","grudge"].includes(page.value!)?"/art/qin-zhaowan/saber.png":"/art/qin-zhaowan/forge.png");
+const pose=computed(()=>{
+  switch(page.value){
+    case "late":return "apprentice";
+    case "blades":case "shadow":case "grudge":return "saber";
+    case "forge":return line.value<4 ? "inspect":"forge";
+    case "question":return result.value==="qinReturn" ? "inspect":"forge";
+    case "fire":return line.value>0 || result.value ? "hurt":"forge";
+    case "sunset":return result.value==="qinFriends" ? "saber":"cup";
+    case "farewell":return more.value ? "forge":"farewell";
+    default:return "forge";
+  }
+});
+const art=computed(()=>{
+  if(pose.value==="apprentice")return "/art/nascent-journey/stay-apprentice-wait.webp";
+  const ext=pose.value==="saber" || pose.value==="forge" ? "png":"webp";
+  return "/art/qin-zhaowan/"+pose.value+"."+ext;
+});
 const options=Object.entries(moves).map(([id,label])=>({id,label}));
 const left=computed(()=>page.value==="tea"?"苏婉宁":props.game.name);
 const leftArt=computed(()=>page.value==="tea"?suAttire.jade:characterArt(heroArt(props.game)));
@@ -142,7 +157,7 @@ function keydown(e:KeyboardEvent){
         <template v-else>
           <img class="actor left" :class="{flip:page==='tea'}" :src="leftArt" :alt="left"/>
           <img v-if="page==='forge'" class="actor center" :src="characterArt('raider')" alt="俞枭"/>
-          <img v-if="page!=='parcel' && (!result || !['qinLeave','qinPart','qinFar','qinSlay','qinKilled','qinTea'].includes(result))" class="actor right" :src="art" :alt="page==='late'?'炉前学徒':'秦照晚'"/>
+          <img v-if="page!=='parcel' && (!result || !['qinLeave','qinPart','qinFar','qinSlay','qinKilled','qinTea'].includes(result))" class="actor right" :data-pose="pose" :key="pose" :src="art" :alt="page==='late'?'炉前学徒':'秦照晚'"/>
           <img v-if="page==='parcel'" class="parcel" src="/art/workshop/spirit-iron.webp" alt="匣中玄铁"/>
           <div v-if="page==='fire' && !result" class="fire" aria-hidden="true"></div>
           <button v-if="phrase?.[0] && !result" :disabled="!more" :key="line" :data-side="actor" class="blade-words" @click="advance">

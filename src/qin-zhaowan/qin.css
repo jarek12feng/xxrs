@@ -16,6 +16,11 @@ button:disabled {opacity:.65;cursor:default}
 .actor {position:absolute;left:18%;bottom:19%;width:25%;height:44%;object-fit:contain;object-position:center bottom;transform:translateX(-50%);filter:drop-shadow(0 10px 7px #1119)}
 .flip {transform:translateX(-50%) scaleX(-1)}
 .right {left:48%;height:40%}
+.right[data-pose=inspect]{height:39%}
+.right[data-pose=hurt]{height:37%}
+.right[data-pose=cup]{height:24%;bottom:18%}
+.right[data-pose=farewell]{transform:translateX(-50%) scaleX(-1)}
+[data-page=sunset] .blade-words[data-side=right]{bottom:46%}
 .center {left:34%;bottom:19%;height:39%;width:17%}
 [data-page=forge] .left {left:13%}
 [data-page=forge] .right {left:53%}
@@ -58,6 +63,10 @@ strong {color:#ffcf93}
   .actor {bottom:41%;height:30%;width:34%}
   .center {bottom:42%;height:27%;left:48%}
   .right,[data-page=forge] .right {height:28%;left:76%}
+  .right[data-pose=inspect]{height:27%}
+  .right[data-pose=hurt]{height:26%}
+  .right[data-pose=cup]{height:17%;bottom:41%}
+  [data-page=sunset] .blade-words[data-side=right]{bottom:62%}
   .blade-words {bottom:71%;left:37%;width:60%;max-height:19%;padding:8px 12px;font-size:14px}
   .blade-actions,.verdict,.blade-yard :deep(.combat-bar) {width:auto;left:3%;right:3%;bottom:2%;max-height:38%}
   .blade-yard :deep(.combat-field) {right:0;bottom:30%}

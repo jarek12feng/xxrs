@@ -624,7 +624,7 @@ watch(() => j.value.note, note => {
   <RuanScene v-else-if="ruanOpen&&ruanAvailable(game)" :game="game" :busy="busy" @act="fightAction" @close="ruanOpen=false;response=''" />
   <OldSiteField v-else-if="field && !j.travel" :site="field" :game="game" :busy="busy" @act="emit('act',$event)" @exit="leaveOldSite"/>
   <RidgeFord v-else-if="!remote && location==='pass' && j.voyage.ridgeSurvey && !atSnowPass && !j.travel" :game="game" :busy="busy" @act="emit('act',$event)" @exit="returnToSnowPass"/>
-  <NarrativeStage v-else ref="journeyStage" class="nascent-journey-stage" :class="{ 'forge-field': location === 'furnace' }"
+  <NarrativeStage v-else ref="journeyStage" class="nascent-journey-stage" :class="{ 'forge-field': location === 'furnace', 'trial-quay':atQuay && location==='ferry' }"
     :stage-key="'nascent-journey-'+location" :image="image" :title="stageTitle" :body="description"
     :goal="response ? (flag && !casting ? response : '') : description" :hotspots="landmarks" :active="selected" compact-inspector
     @select="choose" @close="closeInspector">
@@ -793,6 +793,7 @@ watch(() => j.value.note, note => {
 .sect-flag.frost span{color:#182a42;background:linear-gradient(90deg,#b2c1d5,#f9f4e6,#99b3c6)}
 .sect-flag.sealed::before{content:"";position:absolute;background:#9a2f24;border:1px solid #edbc87;width:2.2em;height:.4em;left:0;top:41%;transform:rotate(-35deg);z-index:1}
 .court-token {width:82%;height:82%;object-fit:contain;filter:drop-shadow(0 2px 5px #120e03) drop-shadow(0 0 6px #ffe59599);}
+.nascent-journey-stage.trial-quay {--landscape-position:center bottom}
 .nascent-journey-stage :deep(.scene-actor:has(.hotspot-actor)) { height: 25%; width: 12%; }
 .nascent-journey-stage :deep(.scene-actor[data-hotspot="fourth"] .actor-name){visibility:visible}
 .nascent-journey-stage :deep(.scene-actor:is([data-hotspot="fourth"],[data-hotspot="ruan"]):has(.hotspot-actor)) { height: 19%; width: 9%; }
