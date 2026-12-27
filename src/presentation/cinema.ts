@@ -4,6 +4,11 @@ import type { SoundCue } from "../sound-cues";
 import { gateGlimpse } from "../proof-chronicle/content";
 
 export const films = {
+  conclave: {
+    title: "诸宗赴会", seconds: 15, music: "cinema-conclave",
+    description: "从舟头仰望群剑穿峡，飞舟越过云海，诸宗旌旗沿石阶排开。斗法台上掌风与剑光相撞。",
+    cues: [[1.77, "sword-passing"], [8.68, "cloth-lift"], [10.54, "blade-pass"], [10.82, "blade-ring"]],
+  },
   halfGate: {
     title: "旧界闸半开", seconds: 9, music: "cinema-sluice",
     description: "掌心金光映上闸门，两扇石叶缓缓分开。一岸灯色骤变，逆潮将探舟甩横。",
@@ -133,6 +138,10 @@ export function provideCinema(stop: (score: CinemaMusic) => void, clock?: FilmCl
 // Close-up foley is mixed below the melodic line, especially in the quiet
 // space after crossing the gate. Other uses of the same files keep their level.
 const filmGains: Partial<Record<SoundCue, number>> = {
+  "sword-passing": .23,
+  "cloth-lift": .31,
+  "blade-pass": .29,
+  "blade-ring": .42,
   "old-thunder": .72,
   "furrow-water": .375,
   "shore-footfall": .38,

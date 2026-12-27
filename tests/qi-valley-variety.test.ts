@@ -39,7 +39,7 @@ it("the second valley objective is framed around the spring, not the herb basket
   expect(preparationTrialStep(first, "medicine")).toBe("护药实战");
   expect(preparationTrialStep(second, "medicine")).toBe("辨泉实战");
   // Unchanged routes keep their original labels.
-  expect(qiTrialObjective({ ...second, qiJourney: { ...second.qiJourney, trial: "sect" } })).toBe("药车通过");
+  expect(qiTrialObjective({ ...second, qiJourney: { ...second.qiJourney, trial: "sect" } })).toBe("破招鸣铃");
   expect(qiTrialObjective({ ...second, qiJourney: { ...second.qiJourney, trial: "wander" } })).toBe("拆解枢点");
 });
 

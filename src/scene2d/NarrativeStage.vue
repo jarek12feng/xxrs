@@ -17,6 +17,7 @@ export interface SceneHotspot {
   speech?: string;
   /** Explicit, reviewed spoken turns; used when a conversation has multiple turns. */
   speechTurns?: readonly string[];
+  nearbySpeech?: boolean;
   speechAnchor?: { x: number; y: number };
   speaker?: string;
   /** An object may be explained by a person standing elsewhere in the same scene. */
@@ -105,7 +106,9 @@ const words = computed(() => {
 });
 const speaking = computed(() => !props.battle && !!speaker.value && words.value.length > 0);
 const hasActions = computed(() => props.showInspector && !!props.active && !!(slots.default || slots.status || slots["inspector-footer"]));
-const formal = computed(() => speaking.value &&
+const nearby = computed(() => speaking.value && speaker.value?.nearbySpeech && width.value > 900 &&
+  words.value.length === 1 && words.value[0]!.length <= 76);
+const formal = computed(() => speaking.value && !nearby.value &&
   (hasActions.value || words.value.length > 1 || words.value[0]!.length > 76));
 const { waiting, revealReplies } = useReplyGate(() =>
   props.beforeChoice && formal.value && hasActions.value ? words.value : undefined,
@@ -348,17 +351,17 @@ onBeforeUnmount(() => {
       <slot name="notes" />
     </section>
     <DialoguePanel v-if="!directory && !notes && speaking && !formal && speaker"
-      ref="dialogue" as="aside" :key="speaker.id" :content="words"
+      ref="dialogue" as="aside" :key="speaker.id + words[0]" :content="words"
       class="speech-bubble npc-speech" :style="bubbleStyle" :data-tail-side="bubbleStyle?.['--bubble-side']" :data-speaker="speaker.id" aria-label="人物对白">
       <strong>{{ speaker.speaker || speaker.label }}</strong>
       <SpokenDialogue :lines="words" />
     </DialoguePanel>
     <section
-      v-if="!directory && !notes && (battle ? battleInspector : formal || (!speaking && showInspector && active))"
+      v-if="!directory && !notes && (battle ? battleInspector : formal || ((!speaking || nearby) && showInspector && active))"
       ref="inspector"
       :key="inspectorKey ?? (active || stageKey)"
       class="narrative-inspector"
-      :class="{ 'battle-inspector': battle, 'conversation-dock': formal,
+      :class="{ 'beside-speaker': nearby, 'battle-inspector': battle, 'conversation-dock': formal,
         'conversation-actions': !formal && !battle && target?.kind === 'person',
         'panel-left': !formal && target?.kind === 'person' && (target.foot?.x ?? target.hitArea?.x ?? target.x) > 50 }"
       :aria-label="formal ? '交谈' : '现场操作'"
@@ -926,6 +929,11 @@ onBeforeUnmount(() => {
   }
 }
 .narrative-stage.inspecting .narrative-heading > small{display:none}
+.narrative-stage .narrative-inspector.beside-speaker { width:min(35%,450px); padding:14px; }
+@media(prefers-reduced-motion:no-preference) {
+  .speech-bubble.npc-speech, .beside-speaker .inspector-actions {animation:nearby-in 240ms ease-out backwards}
+  @keyframes nearby-in {from{opacity:0}}
+}
 .narrative-inspector.conversation-actions{top:auto;bottom:16px;max-height:min(var(--story-inspector-limit,66%),580px);height:auto;width:min(720px,50%)}
 @media(min-width:901px){.conversation-actions.panel-left{left:22px;right:auto}}
 @media(max-width:900px){.narrative-inspector.conversation-actions{left:16px;right:16px;bottom:16px;width:auto;max-height:46%}}

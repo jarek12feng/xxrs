@@ -1,4 +1,5 @@
 import { validPilot, type Line } from "./aman/pilot";
+import { validLotus, type Lotus } from "./lotus";
 import { freshAssay, type AssayState } from "./assay";
 import type { State } from "../world";
 import type { Move } from "../combat";
@@ -17,6 +18,7 @@ export type Pursuit =
 const harborReturns = ['poison', 'timeout', 'unknown', 'withdrawInner', 'withdrawOuter', 'withdrawHan'] as const;
 export type HarborReturn = typeof harborReturns[number];
 export interface Lizhao {
+  lotus?: Lotus;
   pilot?: Line;
   harborReturn?: HarborReturn;
   location: "away" | "harbor" | "outer" | "inner" | "chamber" | "bay";
@@ -66,7 +68,7 @@ export function validLizhao(s: State) {
   const int = (v: unknown, max: number) =>
     Number.isSafeInteger(v) && Number(v) >= 0 && Number(v) <= max;
   if (
-    !l || !validPilot(s) ||
+    !l || !validPilot(s) || !validLotus(s) ||
     (l.harborReturn !== undefined && (
       !harborReturns.includes(l.harborReturn) || l.duel ||
       (!['away', 'harbor'].includes(l.location) && !(l.recovery && l.location === 'chamber')) ||

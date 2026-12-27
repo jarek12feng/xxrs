@@ -1,5 +1,6 @@
 import { chair,passedSeat,warden,gateKeeper,gateEcho } from "../../timeline/council";
 import { flagBearer } from "./flag";
+import { invitationChoices, invitationTerms, keeperMove } from "./invitations";
 import type { State } from "../../world";
 import { knowsChannel, traces } from "./discoveries";
 import { northernFavor, northernVoices, guardVoice } from "./dialogue";
@@ -9,6 +10,7 @@ import { contract } from "./contract";
 import { prize, payment } from "./rules";
 import {
   frontAt,
+  isGuest,
   fronts,
   occupied,
   pendingHe,
@@ -23,12 +25,14 @@ import {
 export function councilTitle(s: State) {
   const j = s.nascentJourney,
     w = j.war;
+  if (w?.fight && isGuest(w.fight.field)) return j.location === "gate" ? "五桩问法" : "古渡问剑";
+  if (j.location === "gate" && invitationChoices(s).length) return "问化神 · 界闸";
   if (pendingHe(w) && j.location === "ferry")
     return northernFavor(s) ? "北台 · 贺崇的战帖" : "北台 · 最后一战";
   if (j.location === "gate" && j.pilgrimage.monument && spoils(w).length)
     return "天门石台 · 三宗争渡";
   const k = frontAt(j.location);
-  return k ? "三宗争渡 · " + fronts[k].name : "三宗争渡 · 归舟议席";
+  return k ? "三宗争渡 · " + fronts[k].name : "古渡约战 · 归舟议席";
 }
 export function warLabel(s: State, k: WarMove) {
   if (k === "honorHe" && suAbsentAtDuel(s)) return "交盘撤阵，登台决斗";
@@ -139,6 +143,8 @@ export function cast(s: State) {
   };
 }
 export function terms(s: State, k: WarMove) {
+  if (isGuest(k) || keeperMove(k)) return invitationTerms(s,k);
+  if (k === "reconcileHe") return "两人收剑，撤销生死帖。贺崇保留长老印，澄渊宗不抢先封炉。此后不能再约这场决斗。";
   const j = s.nascentJourney,
     w = j.war,
     price = payment(s, k);
@@ -148,7 +154,7 @@ export function terms(s: State, k: WarMove) {
       ? frontAt(j.location)
       : k === "fightSiege"
         ? "siege"
-        : ["challengeHe", "ambushHe", "honorHe"].includes(k)
+        : ["challengeHe", "ambushHe", "honorHe","borrowHe"].includes(k)
           ? "he"
           : undefined;
   if (field && w) {
@@ -172,6 +178,7 @@ export function terms(s: State, k: WarMove) {
             ? suAbsentAtDuel(s) ? "双方撤阵。胜则贺崇身亡，守渡人收存阵盘。" : "双方撤阵。胜则贺崇身亡，苏婉宁往后只与你交接渡务。"
             : k === "ambushHe"
               ? "抢攻首合多削 62 气势，少受 16 点冲击。胜则贺崇身亡，" + (suAbsentAtDuel(s) ? "北台留下借阵的案卷。" : "苏婉宁与你断绝私交。")
+              : k === "borrowHe" ? "借阵首合多削 62，少受 16。胜则贺崇身亡，阵钉留案。"
               : "胜则贺崇身亡。") +
           "败退则他取头筹封关，铸天炉先归澄渊宗。此战不可重来。"
         : field === "siege"

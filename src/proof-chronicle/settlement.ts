@@ -29,6 +29,12 @@ function goldenRelations(s: State) {
   }
   if (s.journey.branch !== 'none') voices.push('温蘅从听松寄来一道空白药单：「结了丹也别嫌我烦。哪天我开炉，地火要是压不住，还得借你一道丹元呀。」');
   else voices.push('药队把旧契从墙上取下，换了根线：「这纸仍挂在这儿。你过渡时，照旧自己挑活。」');
+  if (s.social.gender === 'male') {
+    const welcome = s.journey.branch !== 'none'
+      ? '群峰钟鸣。石阶两侧，青岳弟子齐齐躬身。「恭迎真人出关！」'
+      : '钟声越过松林。守在洞外的散修收剑起身，向你长揖。「恭贺真人结丹！」';
+    voices[0] = welcome + voices[0];
+  }
   return voices;
 }
 
@@ -59,6 +65,9 @@ export function captureChronicle(before: State, after: State) {
     after.log = [{ month: after.month, text: '青线药囊已收入储物袋。温蘅说，临上船那天，阿禾托她把里层的线脚也缝牢。', kind: 'story' }, ...after.log].slice(0, 180);
   }
   const q = after.foundationJourney;
+  if (after.version >= 157 && after.social.gender === "male" && after.realm === 1 &&
+      hasFact(before,"unbound") && before.goldenCore.route === "alone" && after.goldenCore.gathered > before.goldenCore.gathered)
+    record("soloGarden");
   if (q.ferryOutcome !== 'none' && q.ferryOutcome !== before.foundationJourney.ferryOutcome)
     record(ferryFacts[q.ferryOutcome], text => { q.last += ' ' + text; });
   if (after.secretPact.aggressor === 'player' && before.secretPact.aggressor !== 'player')
@@ -85,6 +94,8 @@ export function captureChronicle(before: State, after: State) {
 }
 
 const echoes = {
+  qinMend: {sender:"炉前学徒",title:"匣底没落款",body:"师父包了一块玄铁，吩咐走下一趟船。她说只等两个月，到了就请您亲拆。",rumor:"铸刀铺那块压了好些年的玄铁，叫人包起来了。"},
+  qinFar: {sender:"北岭散修",title:"雪山刀鸣",body:"一位红衣刀客独上雪岭，一刀斩开冰瀑。她朝南望了一阵。有人问她师承，她只说，早年打铁的。",rumor:"雪岭那道冰瀑，竟叫人一刀斩开了。"},
   foundation: { sender: '药队', title: '药船给新筑基的回话', body: '你洞府的药灯换了芯。以前得等你走完陆路；倘能御剑，见雾深就从渡边下来，别往药篓上落。', rumor: '听松山昨夜换了洞灯。船工说，当年从药乡来的人，也能在风上站住了。' },
   ferryBreak: { sender: '渡工', title: '旧闸下清出的铜线', body: '闸是开了。我们在石缝里清出半截铜线，那本簿子已经接不回去。往后问旧账，来找还记得的人。', rumor: '无名渡赶在涨水前开了闸。听说原簿叫破阵的人一并震散了。' },
   ferryOpen: { sender: '渡工', title: '换过姓名栏的副簿', body: '名字让人裁掉了，账还能逐项查。末班船的人昨晚也摁了印，说这下敢拿给家里看。', rumor: '无名渡的账传开了。船娘说，摊开能看清谁拿过药钱，找不出一个病人的名。' },

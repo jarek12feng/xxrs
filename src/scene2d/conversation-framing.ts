@@ -42,7 +42,8 @@ export function useConversationFraming(
       const head = person.top - stage.top + field.offsetTop;
       const shoulder = head + Math.min(82, person.height * .32);
       const overActor = center > box.left - 22 && center < box.right + 22;
-      const shift = overActor ? Math.min(stage.height * .32, shoulder + 16 - dock.offsetTop) : 0;
+      const aboveHead = dock.offsetHeight > 0 && dock.offsetTop + dock.offsetHeight <= head;
+      const shift = overActor && !aboveHead ? Math.min(stage.height * .32, shoulder + 16 - dock.offsetTop) : 0;
       field.style.setProperty("--dialogue-pan", `${-Math.max(0, Math.round(shift))}px`);
     }
     place();

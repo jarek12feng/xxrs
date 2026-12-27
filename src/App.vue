@@ -331,6 +331,7 @@ import PanelFoldButton from './presentation/PanelFoldButton.vue';
 import PanelFoldTransition from './presentation/PanelFoldTransition.vue';
 import MentorCourt from "./initiation/MentorCourt.vue";
 import MountainCourt from "./sect-return/MountainCourt.vue";
+import QinStory from "./qin-zhaowan/QinStory.vue";
 import { recognitionView } from "./recognition/view";
 import RecognitionPanel from "./recognition/RecognitionPanel.vue";
 import { currentOffice, eligibleOffice } from "./recognition/rules";
@@ -448,6 +449,8 @@ async function closeReceipt() {
   combatFeedback.value = null;
   const practiceHandoff = receiptExpanded.value && view.value === 'story' && receipt.value?.practiceHandoff;
   const foundationHandoff = breakthroughHandoff.value;
+  const milestone = receiptExpanded.value && game.value?.social.gender === "male"
+    ? receipt.value?.milestone?.kind : undefined;
   const championship = receiptExpanded.value ? receipt.value?.milestone?.championship : undefined;
   const returnPanel = receipt.value?.returnTo;
   const returnToStory = receipt.value?.returnToStory;
@@ -456,6 +459,13 @@ async function closeReceipt() {
   receiptWaitingFor.value = null;
   receipt.value = null;
   clearTimeout(receiptTimer);
+  if (milestone === "foundation" || milestone === "golden" || milestone === "emergence") {
+    const life = game.value?.life;
+    arrivalInscription.value = milestone;
+    sound.cue(milestone === "foundation" ? "map-brush" : "ward-bell", {gain:.4});
+    await new Promise<void>(resolve => { volumeFinished = resolve; });
+    if (game.value?.life !== life || titleScreen.value) return;
+  }
   if (foundationHandoff === "road") {
     storyEntry.value = "road";
     resumeStory();
@@ -620,10 +630,14 @@ const cinema = provideCinema(score => {
   music?.cut(score);
 }, score => music?.position?.(score));
 const activeFilm = cinema.active;
-const arrivalInscription = ref(false);
+const arrivalInscription = ref<false | "qi" | "foundation" | "golden" | "emergence">(false);
+let volumeFinished: (()=>void) | undefined;
 function finishInscription() {
+  const opening = arrivalInscription.value === "qi";
   arrivalInscription.value = false;
-  nextTick(() => document.querySelector<HTMLButtonElement>(".arrival-pouch")?.focus({ preventScroll: true }));
+  volumeFinished?.();
+  volumeFinished = undefined;
+  if (opening) nextTick(() => document.querySelector<HTMLButtonElement>(".arrival-pouch")?.focus({ preventScroll: true }));
 }
 watch(activeFilm, (current, previous) => {
   if (previous?.kind === "comingOfAge" && !current && receipt.value && !receipt.value.scene &&
@@ -1464,7 +1478,7 @@ async function start() {
       )
     ) {
       resetJourneyView();
-      const arrive = () => { arrivalInscription.value = true; };
+      const arrive = () => { arrivalInscription.value = "qi"; };
       if (!cinema.show({ kind: "opening" }, arrive)) arrive();
     }
 }
@@ -1838,14 +1852,14 @@ const visiblePlace = computed(() => {
   <PlaytestRecorder v-if="playtestEnabled" :game="game" />
   <CinemaScreen v-if="activeFilm" :motive="game?.qiJourney.narrative.motive" :film="activeFilm" :gender="game?.social.gender ?? 'male'"
     @ready="cinema.ready" @finish="cinema.finish" @cue="sound.cue($event, filmEffect($event))" />
-  <ArrivalInscription v-if="arrivalInscription" :audible="soundPrefs.enabled"
+  <ArrivalInscription v-if="arrivalInscription" :volume="arrivalInscription" :lost-notes="game?.qiJourney.narrative.pursuit === 'yielded'" :male="game?.social.gender === 'male'" :audible="soundPrefs.enabled"
     @toggle-sound="toggleSound" @finish="finishInscription" />
   <div v-if="ui.busy" class="saving-pulse" role="status">正在保存……</div>
   <SessionNotice v-if="notice && !activeAscension && !showPanelModal" :message="notice" @dismiss="notice = ''" />
   <div
     class="shell immersive-shell"
     :class="{ playing: game && !titleScreen, 'scene-combat': sceneCombat, 'cultivation-exploring': game && !titleScreen && !ui.history && view === 'cultivation', 'later-story': game && game.realm >= 1 && !titleScreen && !ui.history && view === 'story', 'story-exploring': game && !titleScreen && !ui.history && view === 'story', 'scene-first': game && !titleScreen && game.realm < 2 && !['alchemy', 'herb'].includes(game.qiJourney.cultivation.work?.kind ?? '') && game.adventure.step !== 'done' && game.goldenCore.expedition === 'idle' && !atContest && !ui.history && view === 'story' && (showRoad || game.adventure.mist.stage === 'dormant') }"
-    :inert="arrivalInscription || !!activeFilm || !!modal || visibleBattleSettlement?.field === 'story'"
+    :inert="!!arrivalInscription || !!activeFilm || !!modal || visibleBattleSettlement?.field === 'story'"
   >
     <div
       class="world-wallpaper"
@@ -2453,6 +2467,7 @@ const visiblePlace = computed(() => {
           <button @click="openPanel('journal')" title="回看行程与往事（J）">见闻 <kbd>J</kbd></button>
           <button @click="openPanel('relationship')">人物关系</button>
         </SceneShortcuts>
+        <QinStory v-if="game.realm>0 && game.social.gender==='male'" :game="game" :busy="ui.busy || ui.running || receiptExpanded" @act="act" @sound="playSceneSound" />
         <MountainCourt v-if="game.realm>=2 && game.social.gender==='male'" :game="game" :busy="ui.busy || ui.running || receiptExpanded" @act="act" @sound="playSceneSound" />
         <button v-if="!game.nascentJourney.ending.snapshot" @click="openPanel('correspondence')">{{ mailLabel }}</button>
         <button v-if="game.journey.branch !== 'none'" @click="openPanel('sect')">{{ game.realm >= 2 ? '师门与旧事' : '师门与委托' }}</button>

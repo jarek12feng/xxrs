@@ -6,7 +6,7 @@ import { answerRuan } from "./player";
 import { computed, ref } from "vue";
 import type { State } from "../../world";
 import { nascentJourneyQuote } from "../rules";
-import { actions, choices, inherited, type RuanMove } from "./record";
+import { actions, choices, inherited, duelDeath, type RuanMove } from "./record";
 import { terms, suReply, traceLine, response } from "./story";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{
@@ -37,7 +37,7 @@ useSceneBackdrop(() => "/art/nascent-journey/returned-ship.webp");
       <p class="paper">
         {{
           traceLine(game) ||
-          (inherited(game)
+          (duelDeath(game) ? "阮芷解下剑穗，将两枚灯印贴在缺了一角的剑尖旁。" : inherited(game)
             ? "她解开灯罩上的红线，露出两页叠得很齐的回灯谱。纸背还留着当年你调的药汁。"
             : "阮芷把两枚灯印摆在船边，铜面上各留着半道焦痕。")
         }}
@@ -51,7 +51,7 @@ useSceneBackdrop(() => "/art/nascent-journey/returned-ship.webp");
           <div class="row conversation-actions">
             <button @click="selected = undefined">再想一想</button
             ><button :disabled="busy || !!error" @click="take">
-              确认 · {{ actions[selected] }}
+              确认 · {{ selected === "ruanAdmit" && duelDeath(game) ? "在剑谱上认下借阵" : actions[selected] }}
             </button>
           </div>
         </template>
@@ -63,7 +63,7 @@ useSceneBackdrop(() => "/art/nascent-journey/returned-ship.webp");
               :disabled="busy"
               @click="selected = a"
             >
-              {{ actions[a] }}
+              {{ a === "ruanAdmit" && duelDeath(game) ? "在剑谱上认下借阵" : actions[a] }}
             </button>
           </div>
           <small>可先查看代价。离开归舟仍可回来。</small>
@@ -84,7 +84,7 @@ useSceneBackdrop(() => "/art/nascent-journey/returned-ship.webp");
             )
           }}
         </p>
-        <small>归舟上送来一卷青封。两宗在古渡开堂，等你举证。</small>
+        <small v-if="!duelDeath(game)">归舟上送来一卷青封。两宗在古渡开堂，等你举证。</small>
         <button @click="emit('close')">收起灯印</button></template
       >
     </SpecialConversation>

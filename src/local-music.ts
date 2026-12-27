@@ -13,6 +13,7 @@ export const musicNames = {
   "cinema-nascent": "听涛 · 雷尽婴成",
   "cinema-gate": "天门重现 · 回望药舟",
   "cinema-sluice": "一掌举江 · 旧界闸半开",
+  "cinema-conclave": "万剑赴会 · 诸宗会谷",
   "cinema-ascend": "门前泥印 · 飞升",
   "cinema-well": "井底回音 · 遗府",
   "cinema-vow": "灯下之约 · 结契",

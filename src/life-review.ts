@@ -153,7 +153,7 @@ ${tide.nearText}
 ${tide.farText}`);
   }
   if (s.nascentJourney.growth.cultivation >= 1200) records.push('你用两岸水势在静室重定一域，自此跻身元婴后期。');
-  if (s.nascentJourney.gate.solved) records.push('你亲验半门两岸及支脉水压，用旧档查明当年的封门缘由。');
+  if (s.nascentJourney.gate.solved) records.push(s.nascentJourney.gate.veinRead ? '你亲验半门两岸及支脉水压，用旧档查明当年的封门缘由。' : '你在半开的天门前收住余压，查清当年封门的缘由。');
   const works = s.nascentJourney.works;
   if (works.complete && works.plan !== "none") records.push(`你主持了${worksTerms(works.plan).name}小试，在人界留下了一份能复验的读数。`);
   const { pilgrimage, fullWorks } = s.nascentJourney;

@@ -1,6 +1,9 @@
+import { validQin } from "../qin-zhaowan/history";
+import {adultAgeMonths} from "../hero-age";
+import { peerFacts } from "../foundation-journey/peer-facts";
 import {validHall} from "../sect-return/records";
 import type { State } from '../world';
-import { chronicleFacts, type Fact } from './content';
+import { ambitions, vows, chronicleFacts, type Fact } from './content';
 import { reflectionMoments } from './reflection-lines';
 
 export interface ChronicleEntry {
@@ -27,9 +30,23 @@ export function validChronicle(record: unknown, s: State): record is ProofChroni
     if (!entry || !Object.hasOwn(chronicleFacts, entry.fact) || seen.has(entry.fact) ||
         !Number.isSafeInteger(entry.month) || entry.month < (entries[i - 1]?.month ?? 0) || entry.month > s.month ||
         ![0, 1, 2, 3].includes(entry.realm) || entry.realm < (entries[i - 1]?.realm ?? 0) || entry.realm > s.realm) return false;
+    if (entry.fact === "sangCopy" && (s.version < 157 || entry.realm || s.social.gender !== "male" ||
+        !["unloaded","sensed"].includes(s.qiJourney?.narrative?.initiation?.arrival))) return false;
+    if (Object.hasOwn(peerFacts,entry.fact)) {
+      if (s.version < 157 || s.social.gender !== "male" || entry.realm !== 1 || s.age-s.month+entry.month < adultAgeMonths) return false;
+      if (entry.fact === "suStone" && (s.foundationJourney?.heroine?.meeting === "none" || !(s.foundationJourney?.ferry>=4))) return false;
+      if ((entry.fact === "heStone" || entry.fact === "yeStone") && s.secretPact?.trial !== "complete") return false;
+      if ((entry.fact === "peerWard" || entry.fact === "peerHerbs") &&
+        (s.foundationJourney?.board?.wins?.length!==5 || seen.has("peerWard") || seen.has("peerHerbs") ||
+          (!seen.has("heStone") && !seen.has("suStone") && !seen.has("yeStone")))) return false;
+    }
+    if (entry.fact === "soloGarden" && (s.version < 157 || s.social.gender !== "male" ||
+        entry.realm !== 1 || !seen.has("unbound") || !s.goldenCore?.gathered)) return false;
+    if (Object.hasOwn(ambitions, entry.fact) &&
+        (s.version < 157 || s.social.gender !== 'male' || entry.realm !== 1 || !seen.has('foundation'))) return false;
     seen.add(entry.fact);
   }
-  if(!validHall(s,entries))return false;
+  if(!validHall(s,entries) || !validQin(s,entries))return false;
   const crowns = entries.filter(e=>["crownBlade","crownWard","crownSense"].includes(e.fact));
   if (crowns.length && (s.version < 132 || crowns.length > 1 || crowns[0]!.realm !== 2 || !s.conclave?.tournament?.championEdition)) return false;
   const debts = entries.filter(e=>e.fact==="bloodEdge" || e.fact==="bloodInk");
@@ -43,7 +60,7 @@ export function validChronicle(record: unknown, s: State): record is ProofChroni
       pear[0]!.month < 1200 || s.social.gender !== "male" ||
       !entries.some(e => e.fact === "pouch" && e.month <= pear[0]!.month))) return false;
   const exclusive = (group: Fact[]) => group.filter(fact => seen.has(fact)).length <= 1;
-  if (!exclusive(['leaveHome', 'returnHome']) || !exclusive(['shelter', 'witness', 'keeping']) ||
+  if (!exclusive(['leaveHome', 'returnHome']) || !exclusive(Object.keys(vows) as Fact[]) ||
       !exclusive(['shareCharts', 'sealCharts']) || !exclusive(['suSupplied', 'suAlone']) || !exclusive(['stay', 'teach', 'ascend'])) return false;
   const home = entries.find(entry => entry.fact === 'returnHome');
   if (home ? homeReturnAt !== home.month + 3 : homeReturnAt !== undefined) return false;

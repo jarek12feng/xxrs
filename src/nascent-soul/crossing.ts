@@ -4,7 +4,7 @@ import { artifactReady } from "../equipment";
 import { arrayPassage, type PassageLine } from "./array-passage";
 export type CrossingFocus = "none" | "main" | "shore" | "wide";
 export type CrossingMove =
-  "main" | "shore" | "wide" | "seal" | "release" | "advance";
+  "main" | "shore" | "wide" | "seal" | "release" | "advance" | "thread" | "cleave";
 export function isCrossingAction(kind: string) {
   return kind === "crossing" || kind === "shelter" || kind === "cross";
 }
@@ -46,6 +46,21 @@ export function validCrossing(
     return c.position === "near" && c.focus === "none" && !c.seal;
   return true;
 }
+export function splitRescue(s: State) {
+  const n=s.nascentSoul,c=n.crossing;
+  if (s.social.gender!=="male" || s.realm!==3 || n.ability!=="sheltered" || c.focus!=="wide" || c.position!=="near") return;
+  const main=s.journey.main;
+  return {
+    answer:main==="blade"?"thread":"cleave",
+    sight:main==="blade"
+      ? "岸上少年一脚踩空。石傀胸印已灭，背后那根银丝却还在牵着它的右臂。"
+      : "岸上少年一脚踩空。石傀的银丝早断了，胸口的残印却还在催动铁掌。",
+    technique:main==="blade"?"剑分两道，一道斩丝，一道托住少年的衣领。"
+      :main==="spring"?"一缕青气封住残印，另一缕护住少年心脉。"
+      :"你一念缚住残印，一念将少年摄回岸上。",
+  };
+}
+
 export function crossingView(s: State) {
   const c = s.nascentSoul.crossing;
   const sealReady =
@@ -63,11 +78,11 @@ export function crossingView(s: State) {
     main: !done && main,
     shore: !done && shore,
     currentLabel: done ? "两岸已定" : fixed ? "印下浪平" : main ? "浪头已低" : c.position === "eddy" ? "界锚已过" : "阵纹隐没",
-    currentReading: done ? "界锚贯通两岸。收回神识后，彼岸仍在原处。" :
+    currentReading: splitRescue(s)?.sight ?? (done ? "界锚贯通两岸。收回神识后，彼岸仍在原处。" :
       fixed ? "镇潮印独镇潮眼，印下显出半道断裂的阵纹。" :
       main ? "浪墙低垂，一道阵纹直指回水湾。" :
       c.position === "eddy" ? "主潮再起，界锚已钉入回水湾的阵眼。" :
-      "神识方入浪墙便从背后折返。主潮扭曲了两岸的方位。",
+      "神识方入浪墙便从背后折返。主潮扭曲了两岸的方位。"),
     boat:
       c.position === "near"
         ? "界锚在此岸"
@@ -139,6 +154,22 @@ export function crossingQuote(s: State, move: CrossingMove, line?: PassageLine) 
           ? "你收回神识与法宝。界锚留在回水湾，阵纹仍亮着。"
           : "你收回神识与法宝。界锚仍在此岸。";
       break;
+    case "thread":
+    case "cleave": {
+      const rescue=splitRescue(s);
+      if(!rescue) {error ||= "须在此岸分念同镇，才能看清石傀的动作";break;}
+      months=1;
+      if(move===rescue.answer) {
+        next.position="shore";
+        next.focus="none";
+        next.seal=false;
+        note=rescue.technique+"石傀的铁掌砸进浪底，阵眼现形。你借这一击把界锚送入真岸。少年低头看了看自己，连靴尖都没湿。";
+      } else {
+        next.position="eddy";
+        note="你先救下少年。石傀那只手竟又抬了起来，你回身震碎铁掌，界锚却只送到了回水湾。";
+      }
+      break;
+    }
     case "advance":
       if (route) {
         months = 1;
@@ -162,6 +193,7 @@ export function crossingQuote(s: State, move: CrossingMove, line?: PassageLine) 
               (v.shore ? "侧岸阵眼也已显现。" : "侧岸倒影未散，须再分开回流。")
             : "你循着神识一引，界锚自回水湾拔起，越过重重岸影，钉入真岸。";
       }
+      if (splitRescue(s)) note = "掌尺使抛索将少年拽回舟里。" + note;
       if(help&&next.focus==="wide")note=help+"。"+note;
       if (next.position === "shore") {
         next.focus = "none";

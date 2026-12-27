@@ -67,10 +67,14 @@ export function validQiJourney(
   },
   legacy = false,
   narrativeRequired = false,
+  version: number = 157,
 ) {
   const q = s.qiJourney;
   if (narrativeRequired || q?.narrative !== undefined) {
     if (!validQiNarrative(q?.narrative)) return false;
+    const recovered = q.narrative.pursuit === "reclaimed" || q.narrative.pursuit === "returned";
+    if (version < 157 && (recovered || q.narrative.motive === "peak")) return false;
+    if (recovered && (s.realm < 1 || q.gates !== 2 || q.narrative.location !== "home")) return false;
     if(q.narrative.phase!=="unknown" && q.gates<1) return false;
     if (q.narrative.location !== "home" && (s.realm !== 0 || s.status !== "alive" || s.pending || s.social.scene || s.social.arena.duel || s.expedition.duel || s.foundationJourney.duel || q.node || q.duel)) return false;
   }

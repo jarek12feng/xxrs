@@ -1,4 +1,4 @@
-import {isWar,isWarTurn,warTurns} from "./war/record";
+import {isGuest,isWar,isWarTurn,warTurns} from "./war/record";
 import {isTurn,exchanges} from "./fourth/record";
 import { valleyArts, isValleyArt } from "./valley-mastery";
 import { witnessedSound } from "./ending-sound-cues";
@@ -28,11 +28,12 @@ export function nascentJourneySound(before: State, after: State, action: Nascent
       if (to.war?.fight) return warTurns[action.kind];
       const field = from.war?.fight?.field;
       if (field === "he") return to.war?.feud === "defeated" ? "failure" : "closure";
-      const won = field === "siege" ? to.war?.siege === "broke"
+      const won = field && isGuest(field) ? to.war?.invitations?.[field]?.answer === "won"
+        : field === "siege" ? to.war?.siege === "broke"
         : field && to.war?.claims[field]?.method === "win";
       return won ? "victory" : "failure";
     }
-    if (action.kind === "recoverSite" || action.kind === "secretSite") return "discovery";
+    if (action.kind === "recoverSite" || action.kind === "secretSite" || action.kind === "proveShen" || action.kind === "learnShen") return "discovery";
     return to.war?.fight?"sword-parry":action.kind==="warRetreat"?"rest":"closure";
   }
   if(action.kind==="startContest")return "sword-parry";

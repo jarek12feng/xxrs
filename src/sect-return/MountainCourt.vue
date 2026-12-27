@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {inkYears} from "../timeline/ink-years";
-import { authority } from "./records";
+import { authority, settledInk } from "./records";
+import { mountainLetters } from "./homecoming";
 import InkVault from "./InkVault.vue";
 import WenCourt from "./WenCourt.vue";
 import { wenStory } from "./mentor";
@@ -23,10 +24,9 @@ const rank = computed(() => standing(props.game));
 const defended = computed(() => holds(props.game, wardKey(props.game)));
 const fighting = ref(false);
 const office = computed(() => authority(props.game));
-const solved = computed(
-  () => holds(props.game, "judgeInk") || holds(props.game, "cutInk"),
-);
-const scene = ref<"arrival" | "ward" | "court" | "mentor" | "vault" | "office">(
+const solved = computed(() => settledInk(props.game));
+const letters = computed(() => mountainLetters(props.game));
+const scene = ref<"arrival" | "ward" | "court" | "mentor" | "vault" | "office" | "letters">(
   "arrival",
 );
 const hint = ref("");
@@ -80,9 +80,9 @@ function close() {
 watch(here, (ok) => {
   if (!ok) close();
 });
-function take(choice: HallKey) {
+function take(choice: HallKey, useWard?: boolean) {
   if (!props.busy)
-    emit("act", { type: "proofChronicle", action: { kind: "hall", choice } });
+    emit("act", { type: "proofChronicle", action: { kind: "hall", choice, useWard } });
 }
 watch(defended, (yes) => {
   if (!open.value || !yes) return;
@@ -112,7 +112,7 @@ function breakWard(right: boolean) {
 </script>
 <template>
   <button v-if="here" :disabled="busy" @click="show">
-    {{ defended ? "青岳宗山门" : soul ? "万剑迎归" : "山门金钟" }}
+    {{ defended ? "青岳宗山门" : soul ? "万剑迎归" : "归山 · 听松金钟" }}
   </button>
   <Teleport to="body">
     <dialog
@@ -142,6 +142,7 @@ function breakWard(right: boolean) {
           :game="game"
           :busy="busy"
           @take="take"
+          @sound="emit('sound', $event)"
           @back="scene = 'court'"
         />
         <template v-else>
@@ -153,6 +154,7 @@ function breakWard(right: boolean) {
                   ? "护山剑阵"
                   : scene === "office"
                     ? "掌令台"
+                    : scene === "letters" ? "山门信架"
                     : "问剑台"
               }}</b
             ><small>{{ rank.status }}</small
@@ -201,7 +203,7 @@ function breakWard(right: boolean) {
             :key="pic"
             class="junior"
             :src="'/art/foundation-journey/' + pic + '.webp'"
-            :style="{ right: i * 8 - 1 + '%', height: 31 + (i % 2) * 3 + '%' }"
+            :style="{ right: i * 9 + '%', height: 31 + (i % 2) * 2 + '%' }"
             alt="青岳宗弟子"
           />
           <img
@@ -221,7 +223,7 @@ function breakWard(right: boolean) {
             class="array"
           >
             <g
-              v-for="(x, i) in soul ? [116, 375, 835] : [400]"
+              v-for="(x, i) in soul ? [116, 369, 835] : [368]"
               :key="i"
               :transform="
                 'translate(' + x + ' ' + (i === 1 ? 128 : 144) + ') scale(.66)'
@@ -237,8 +239,14 @@ function breakWard(right: boolean) {
               />
             </g>
           </svg>
-          <div :key="scene" class="words" aria-live="polite">
-            <template v-if="scene === 'office'">
+          <div :key="[scene, hint, office.command, office.head, office.defender, office.raider].join('-')" class="words" aria-live="polite">
+            <template v-if="scene === 'letters'">
+              <b>药乡旧信　{{ letters.home }}</b>
+              <p>{{ letters.ji }}</p>
+              <p>{{ letters.lu }}</p>
+              <button @click="scene = 'court'">收好旧信，回问剑台</button>
+            </template>
+            <template v-else-if="scene === 'office'">
               <template v-if="!office.command">
                 <b
                   >掌门　“山下再递新帖，谁来查验，谁来守阵？这枚印，请您收下。”</b
@@ -256,7 +264,8 @@ function breakWard(right: boolean) {
                     solved ? "山门新印已换好" : "两院弟子听令"
                   }}。”</b
                 >
-                <p v-if="solved">
+                <p v-if="holds(game, 'inkGrave')">三峰阵钉已经拔净。乔砚墓前，断钉埋进了土里。</p>
+                <p v-else-if="solved">
                   缄山会已破。门内换了印信，新入门的弟子须亲至药坪验帖。
                 </p>
                 <p v-else-if="office.defender">
@@ -296,6 +305,7 @@ function breakWard(right: boolean) {
               </button>
             </template>
             <template v-else-if="scene === 'arrival'">
+              <p v-if="!soul">{{ letters.shop }}守门执事从案后起身，让开正中的石阶。</p>
               <strong
                 >门下弟子　“恭迎{{ rank.address
                 }}{{ member ? "回山" : "莅临青岳宗" }}！”</strong
@@ -349,7 +359,8 @@ function breakWard(right: boolean) {
                     : "七符化灰，护山阵反转"
                   : "掌门"
               }}</strong>
-              <p v-if="solved">
+              <p v-if="holds(game, 'inkGrave')">掌门收起旧图。“断钉就留在那里吧。今后新帖，由我亲验。”</p>
+              <p v-else-if="solved">
                 执剑弟子将七枚新印放在案上。“按您的吩咐，旧印都收回了。山下来的孩子，见过掌药人才能进外院。”
               </p>
               <p v-else>
@@ -359,6 +370,7 @@ function breakWard(right: boolean) {
                     : "执剑弟子从灰里拾起七枚铜屑。掌门捻起一片。“倒刻的松针……有人拿到了内山的阵图。”"
                 }}
               </p>
+              <button @click="stop(); scene = 'letters'; emit('sound', 'map-brush')">翻看山门旧信</button>
               <button
                 @click="
                   stop();
@@ -384,14 +396,14 @@ function breakWard(right: boolean) {
                   scene = 'vault';
                 "
               >
-                {{ solved ? "后山断印" : "缄山会 · 追查幕后主使" }}
+                {{ holds(game, 'inkGrave') ? '乔砚墓前' : solved ? "后山断印" : "缄山会 · 追查幕后主使" }}
               </button>
               <small v-else>{{
                 soul
                   ? "元婴中期可分念循钉追凶。"
-                  : holds(game, "bloodEdge") || holds(game, "bloodInk")
+                  : holds(game, "bloodEdge") || holds(game, "bloodInk") || holds(game, "bloodHand")
                     ? "元婴中期回听松，循母印追查买帖人。"
-                    : inkYears(game).archived?"外海古渡案房还封着桑月留下的血帖。":"去外海古渡找桑月，她在查假帖。"
+                    : inkYears(game).archived?"外海古渡案房还封着桑月留下的血帖。":"外海古渡传来消息，有人冒用温蘅的印信。"
               }}</small>
               <button @click="close">离开问剑台</button>
             </template>
@@ -454,6 +466,7 @@ header button {
   background: #092824f2;
   border-block: 1px solid #d7bf83;
   max-height: 34%;
+  box-sizing: border-box;
   overflow: auto;
 }
 :deep(p) {
@@ -473,32 +486,44 @@ header button {
 }
 .grounds > img {
   position: absolute;
-  bottom: 30%;
+  bottom: 37%;
   object-fit: contain;
   object-position: bottom;
   width: 20%;
   filter: drop-shadow(0 6px 4px #0c1416ad);
 }
 .grounds > .edict {
-  left: 36%;
+  left: 35%;
   bottom: 41%;
   height: 14%;
   width: 10%;
   filter: drop-shadow(0 0 16px gold);
 }
-.player {
-  left: 14%;
-  height: 54%;
+.grounds > .player {
+  left: 12%;
+  width: 24%;
+  height: 45%;
   z-index: 3;
 }
 .head {
-  left: 43%;
-  height: 48%;
+  left: 40%;
+  height: 44%;
 }
-.junior {
-  height: 35%;
-  width: 14% !important;
+.grounds > .junior {
+  bottom: 45%;
+  height: 32%;
+  width: 10% !important;
   transform-origin: 50% 84%;
+}
+@media (max-width: 900px) {
+  .mountain-court {
+    height: min(93dvh, 115vw);
+    font-size: 14px;
+  }
+  header { gap: .4em; }
+  header b { font-size: 1.05em; }
+  header small { display: none; }
+  :deep(.words) { line-height: 1.35; }
 }
 .grounds > .echo {
   height: 47%;
@@ -530,7 +555,7 @@ header button {
   [data-frame="bow"] .junior,
   [data-frame="bow"] .head {
     animation: bow 1.7s both;
-    transform-origin: 50% 85%;
+    transform-origin: 50% 98%;
   }
   [data-frame="cut"] .player {
     animation: step 1.7s both;

@@ -2,7 +2,7 @@ import { freshInitiation, type Initiation } from '../initiation/state';
 export type CaveMethod = "medicine" | "body" | "array";
 export interface QiNarrative {
   initiation: Initiation;
-  motive: "unspoken" | "world" | "life" | "kin" | "quiet";
+  motive: "unspoken" | "world" | "life" | "kin" | "quiet" | "peak";
   sectBriefed: boolean;
   homeReply: "none" | "letter" | "entrust";
   location: "home" | "cave" | "branch";
@@ -17,6 +17,8 @@ export interface QiNarrative {
     | "warned"
     | "fighting"
     | "yielded"
+    | "reclaimed"
+    | "returned"
     | "escorted"
     | "defeated"
     | "captured"
@@ -44,7 +46,7 @@ export function validQiNarrative(value: unknown): value is QiNarrative {
   if (!value || typeof value !== "object") return false;
   const n = value as QiNarrative;
   if (
-    !["unspoken", "world", "life", "kin", "quiet"].includes(n.motive) ||
+    !["unspoken", "world", "life", "kin", "quiet", "peak"].includes(n.motive) ||
     typeof n.sectBriefed !== "boolean" ||
     !["none", "letter", "entrust"].includes(n.homeReply) ||
     !["home", "cave", "branch"].includes(n.location) ||
@@ -66,6 +68,8 @@ export function validQiNarrative(value: unknown): value is QiNarrative {
       "warned",
       "fighting",
       "yielded",
+      "reclaimed",
+      "returned",
       "escorted",
       "defeated",
       "captured",

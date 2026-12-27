@@ -28,11 +28,11 @@ export const preparationRoutes = {
   },
   sect: {
     name: "宗门试炼",
-    steps: ["领护送差事", "安置药队", "护送考校"],
-    purpose: "季衡掀起车帘。玉匣上贴着封灵符，里头的筑基灵药正往外抽芽。「药气压不住了。你守山口。」",
-    cost: "须入门、贡献 2；为药队包扎耗灵草 2，或凭剑意 4 开路并受伤 1。",
+    steps: ["领试刀帖", "练卸力", "山场试刀"],
+    purpose: "山场上悬着四枚铜铃。执事递来试刀帖。「破他一招，响一声。四响取帖。能当场缴刀，也算你赢。」",
+    cost: "须入门、贡献 2；以灵草 2 敷腕试刀，或凭剑意 4 硬接并受伤 1。",
     benefit: "基础护甲 +1",
-    reward: "完成得灵石 8、贡献 2；练成护送护甲，永久护甲 +1。",
+    reward: "完成得灵石 8、贡献 2；练成卸力诀，永久护甲 +1。",
   },
   wander: {
     name: "散修探索",
@@ -83,7 +83,7 @@ export function familiarPractice(s: State) {
 
 export const repeatedPractice = {
   medicine: "辨泉养脉，回满气势，缠住石臂",
-  sect: "借护送步抢进，先削势 18，不回气",
+  sect: "借试刀步抢进，先削势 18，不回气",
   wander: "循阵眼看清石像首合，回气 16",
 } as const;
 
@@ -144,10 +144,10 @@ function preparationRequirementError(s: State, a: PreparationAction) {
     if (route === "sect")
       return step === "careful"
         ? s.herbs < 2
-          ? "为药队包扎需要灵草 2"
+          ? "敷腕需要灵草 2"
           : ""
         : s.mastery < 4
-          ? "开路需要剑意 4，伤势将增加 1"
+          ? "硬接需要剑意 4，伤势将增加 1"
           : "";
     return step === "careful"
       ? s.sense < 8
@@ -192,7 +192,7 @@ export function settlePreparation(s: State, a: PreparationAction) {
           ? "许照岚拈起一片揉破的药叶：“上回药篓翻了，青蟒压根没追我，倒跟着这叶子游了半里。”她把剩下的护身药包好。"
           : "你与许照岚备好护身药。下一程要穿过兽径采药，再独自护药归来。"
         : route === "sect"
-          ? "你领下护送差事，贡献 −2。药队中有人脚伤未愈，先决定怎样过山口。"
+          ? "你以两点贡献换了试刀帖。刀客将厚木桩往身前一立。「四只铃，师弟想先听哪一只？」"
           : "你花灵石 4 整备行装。阵风卷起石屑，打得石门劈啪作响。";
     const path = orbitPath(s);
     if (path?.route === route) q.last += path.discovery;
@@ -217,8 +217,8 @@ export function settlePreparation(s: State, a: PreparationAction) {
           : "你辨清新旧足迹，从下风处采药归来。"
         : route === "sect"
           ? step === "careful"
-            ? "你替伤者包扎，药队重新跟上。"
-            : "你以剑开路，伤势 +1，药队通过狭道。"
+            ? "你用药泥敷腕，贴着桩面一转。刀背打在木头上，震得一串松针落地。"
+            : "你以剑硬接，虎口裂开一道口子。伤势 +1。刀势尽处，握刀的手露在桩外。"
           : step === "careful"
             ? "你辨明灵流方向，破去外围禁制。"
             : "你耗灵石 8 强破禁制，伤势 +1。";
@@ -255,7 +255,7 @@ export function preparationEnemy(s: State) {
     : {...herbMarten,trait:'顺着来势护篓三次便能脱身，也可直接击退灵貂。',pattern:herbMartenPattern,tells:herbMartenTells};
   const definitions={
     medicine,
-    sect:{name:q.gates?'断路刀客':'劫道散修',identity:'escort-raider',kind:'人族',image:'/art/characters/raider.webp',trait:'封灵符下又钻出一根嫩芽。化解四次阻截，灵药便能送入山门。也可抢先击退劫药的散修。',pattern:['guard','discern','strike','guard'] as Move[],tells:['刀客忽然矮身，刀气贴地直奔车辕。','林中两道人影同时举刀，只有一侧的树枝往下沉了沉。','拦路者挥刀落空，空门露出。','刀背符光大盛，一记重击直落车轴。']},
+    sect:{name:q.gates?'守帖刀客':'试招刀客',identity:'escort-raider',kind:'人族',image:'/art/characters/raider.webp',trait:'他横刀挡在试帖前。破招四次，或先将他击退，即可取帖。',pattern:['guard','discern','strike','guard'] as Move[],tells:['刀客忽然矮身，刀气贴地直奔脚踝。','桩旁两道人影同时举刀，只有一侧的树枝往下沉了沉。','刀客挥刀落空，空门露出。','刀背符光大盛，一记重击直落肩头。']},
     wander:{name:'古阵铜卫',identity:'outer-bronze-guard',kind:'傀儡',image:'/art/characters/golem.webp',trait:'破阵目标：正确辨影三次，拆除三个枢点；也可击碎铜卫使阵势停转。',pattern:['discern','guard','discern','strike'] as Move[],tells:['左侧阵线闪过假光，真枢点藏在铜臂下。','铜卫举臂横扫。','脚下阵线重新接合，可辨出另一处枢点。','铜甲张开散热，露出内核。']},
   };
   return {...definitions[route],hp:q.gates?90:60,attack:q.gates?16:13,realm:0 as const,stage:q.gates?2:1};
@@ -268,7 +268,7 @@ export function qiTrialTarget(s: State) {
 export function qiTrialObjective(s: State) {
   const q = s.qiJourney;
   return q.trial === 'sect'
-    ? '药车通过'
+    ? '破招鸣铃'
     : q.trial === 'medicine'
       ? q.gates
         ? '辨明泉眼'
@@ -276,6 +276,7 @@ export function qiTrialObjective(s: State) {
       : '拆解枢点';
 }
 export function preparationTrialStep(s: State, route: PreparationRoute) {
+  if (route === 'sect' && s.qiJourney.gates > 0) return '夺取内府试帖';
   if (route === 'wander' && s.qiJourney.gates > 0) return '破解古阵';
   return route === 'medicine' && s.qiJourney.gates > 0
     ? '辨泉实战'

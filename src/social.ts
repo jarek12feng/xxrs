@@ -551,6 +551,11 @@ function finishDuel(s: State, win: boolean, withdrawal = false) {
         ? "储物袋有回春散，可立即恢复伤势；也可免费静养一月。"
         : "免费静养可恢复伤势，劳作可筹措下次修缮费。";
   }
+  if (d.opponent === 1 && withinPeerYears(s) && s.social.gender === "male")
+    a.last += win
+      ? "裴逐风低头看了看袖口的裂缝。“第三剑也接下了。下回换我登门讨教。”"
+      : withdrawal ? "裴逐风收剑抱拳。“下次再会。”"
+      : "裴逐风没走。他把第三剑慢慢递了一遍。“看我的肩。肩一沉，剑就要往回走。”";
   a.last += `本场交锋：${d.log.join(" ")}`;
   note(s, a.last);
   a.duel = null;

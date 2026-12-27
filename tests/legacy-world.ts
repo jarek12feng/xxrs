@@ -2,6 +2,10 @@ import type { State } from '../src/core';
 
 /** Historical snapshots cannot carry an invitation issued by v122. */
 export function withoutOriginRoad<S extends Partial<State>>(s:S): S {
+  if (s.lizhao?.lotus) {
+    const {lotus: _, ...lizhao} = s.lizhao;
+    s = {...s,lizhao};
+  }
   if (s.outerSea?.duel || s.conclave?.duel || s.lizhao?.duel || s.nascentSoul?.thunder?.battle || s.nascentSoul?.trial) {
     s = structuredClone(s);
     for (const d of [s.outerSea?.duel,s.conclave?.duel,s.lizhao?.duel,s.nascentSoul?.thunder?.battle]) if (d) {delete d.flanks; delete d.flow; delete d.cadence;}

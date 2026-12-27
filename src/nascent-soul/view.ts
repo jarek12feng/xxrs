@@ -1,9 +1,11 @@
 import { readWarning } from "../combat";
+import { heartAt } from "./heart";
+import { lotusLeaf, lotusWard } from "../lizhao/lotus";
 import { sealPlan, sealStrike } from "./seal-art";
 import { staleReading } from "./thunder-phases";
 import { combatUnit, isChainArt, thunderMoves } from "../combat";
 import { injuryCost, mortalCombatRisk } from "../mortality";
-import { crossingView } from "./crossing";
+import { crossingView, splitRescue } from "./crossing";
 import { channelingChange } from "./channeling";
 import { nascentPromises } from './promises';
 import { covenantRenewalChoices } from "./covenant";
@@ -87,6 +89,12 @@ export function nascentInteractions(s: State) {
     }
     add("trial", "撤出禁室", { kind: "withdraw" });
   } else if (n.attempt) {
+    const heart = heartAt(s);
+    if (heart) {
+      const p = nascentStepPreview(s, heart.move)!;
+      add("chamber", heart.label + " · " + channelingChange(p), {kind:"step", move:heart.move},
+        p.loss >= n.attempt.stability ? p.warning + "稳定将耗尽，叩关中止，丹药已耗，伤势 +3。" : p.warning);
+    }
     for (const [move, label] of [
       ["release", "直释丹元"],
       ["channel", "循脉导出"],
@@ -121,7 +129,7 @@ export function nascentInteractions(s: State) {
           });
     }
     if (n.emerged && n.celebration !== "none" && n.ability === "none")
-      add("gate", "赴古渡潮隙，探明潮隙乱流", { kind: "survey" });
+      add("gate", s.social.gender==="male" && n.office==="declined" ? "独赴古渡潮隙，寻天外星光" : "赴古渡潮隙，探明潮隙乱流", { kind: "survey" });
     else if (["surveyed", "sheltered"].includes(n.ability)) {
       const v=crossingView(s);
       const passage = v.passage;
@@ -129,10 +137,15 @@ export function nascentInteractions(s: State) {
         for (const line of passage.lines)
           add(passage.object, line.label, { kind: "crossing", move: "advance", line: line.id });
       }
+      const rescue = splitRescue(s);
       add("current", "元婴镇主潮 · 显出水下阵纹", {kind:"crossing",move:"main"});
       add("current", "镇潮印固定潮头 · 腾出神识探彼岸", {kind:"crossing",move:"seal"});
       add("landing", "神识转向侧岸 · 分开虚实两岸", {kind:"crossing",move:"shore"});
       for(const object of ["current","landing","gate"] as const){
+        if (rescue) {
+          add(object, "一念救人，一念断银丝", {kind:"crossing", move:"thread"});
+          add(object, "一念救人，一念碎残印", {kind:"crossing", move:"cleave"});
+        }
         add(object, pilotHelp(s)?pilotHelp(s)+" · 分念同镇每段一月":"分念同镇 · 每段两月", {kind:"crossing",move:"wide"});
         add(object, v.position==='near' && v.fixed && v.focus==='shore' ? "印随念转 · 界锚直入彼岸" :
           v.position==='near' ? "祭出界锚 · 穿透主潮至回水湾" : "锁定真岸 · 界锚贯通两岸", {kind:"crossing",move:"advance"});
@@ -220,7 +233,7 @@ export function nascentInteractions(s: State) {
     if (s.injury) add("chamber", "免费静养一月 · 伤势减1", { kind: "recover" });
     add(
       "chamber",
-      `服一枚化婴丹 · 全程30月，预计${Math.floor((s.age + 30) / 12)}岁${(s.age + 30) % 12}月迎劫；${thunderRisk(s)}，可逐合散功退劫`,
+      `服一枚化婴丹 · ${lotusWard(s) ? "还神莲露护丹，稳定 +" + lotusWard(s) + "。" : ""}${lotusLeaf(s) ? "初雷首合守势可引雷。" : ""}全程30月，预计${Math.floor((s.age + 30) / 12)}岁${(s.age + 30) % 12}月迎劫，${thunderRisk(s)}，可逐合散功退劫`,
       { kind: "begin" },
     );
     if (!n.thunder.lifeWard && !nascentQuote(s, { kind: "begin" }).error)

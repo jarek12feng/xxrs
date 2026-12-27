@@ -15,12 +15,14 @@ function usedRope(s: State) {
 }
 
 export function windLead(s: State) {
+  if (s.qiJourney.narrative.pursuit === "returned") return "卢雁回赠的绳结一动，你听出了风口。";
   if (s.social.gender !== "male" || s.path !== "sword") return "";
   if (usedRope(s)) return "山祠救人时，归绳也是这样颤了两下。";
-  return qiRouteCount(s, "sect") ? "和护送药车时一样，风声里藏了一拍。" : "";
+  return qiRouteCount(s, "sect") ? "和山场试刀时一样，风声里藏了一拍。" : "";
 }
 
 function gateLead(s: State) {
+  if (s.qiJourney.narrative.pursuit === "reclaimed") return "从段厉手中讨回的札记，末页圈出的正是这道暗槽。";
   if (s.social.gender !== "male" || s.aptitude !== "perceptive") return "";
   if (usedRope(s) && s.qiJourney.traces?.includes("splitCone")) return "和山祠断门一样，明劲过后还有一道暗劲。";
   return qiRouteCount(s, "wander") ? "古阵里见过这种双影，真门落在暗处。" : "";
@@ -63,7 +65,7 @@ export function flowArt(s: State) {
     if (lead)
       return {
         action: "exposeGate" as const,
-        label: "灵台清明 · 勘破重门",
+        label: s.qiJourney.narrative.pursuit === "reclaimed" ? "石涧札记 · 勘破重门" : "灵台清明 · 勘破重门",
         detail: lead + (entering ? "绕过假门，带两人直抵内室。" : "循暗劲踏出阵门，走完余下归路。"),
         advance: 3 - h.progress,
         damage: 0,

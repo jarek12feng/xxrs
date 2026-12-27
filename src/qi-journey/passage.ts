@@ -30,7 +30,7 @@ export function passagePlan(s: State, action: Passage, maxVigor: number) {
   });
   const options = {
     findSpring: practiced("medicine", "药谷 · 引泉缠臂", maxVigor),
-    escortRush: practiced("sect", "护送 · 抢步破甲", 0, 18),
+    escortRush: practiced("sect", "试刀 · 抢步破甲", 0, 18),
     followCircuit: practiced("wander", "勘阵 · 循回声", 16),
     stoneBreath: {
       label: stone?.label ?? "听息行气", cost: stone?.cost ?? "",

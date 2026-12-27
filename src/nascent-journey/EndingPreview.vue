@@ -5,6 +5,7 @@ import type { State } from "../world";
 import { endingTrialPreview, pilotReady } from "./ending-trials";
 import { pendingSiege } from "./ending-state";
 import { fronts, spoils } from "./war/record";
+import { learnedAtGate } from "./war/invitations";
 import { canLeaveSeamMark } from "./breach";
 import { daoForms } from "../golden-core/lineage";
 import { techniques } from "../techniques/catalog";
@@ -58,7 +59,7 @@ const dimensions = ["战力","根基","神识","准备"];
       <div v-for="(score,index) in preview.conservative" :key="index" :class="{weak:index===weak}"><small>{{names[index]}}</small><b>{{score.toFixed(1)}}</b><i :style="{width:score+'%'}"/></div>
     </div>
     <p v-if="pendingSiege(war)">天门石台 · 三宗争渡尚未落定。此处暂按保住现有宝物推演。</p>
-    <p v-if="frontGains">已计争渡所得　<b>{{frontGains}}</b></p>
+    <p v-if="frontGains">{{ learnedAtGate(war?.invitations?.inviteShen?.answer) ? "已计问法与争渡所得" : "已计争渡所得" }}　<b>{{frontGains}}</b></p>
     <p v-if="base.lineage">{{daoForms[base.lineage].name}}与主修同脉，稳守时已计 <b>{{gains(preview.lineage)}}</b>。</p>
     <p v-else-if="game.daoLineage">换回{{techniques[game.daoLineage.form].name}}可借{{daoForms[game.daoLineage.form].name}}过关。</p>
     <p v-if="base.knockRules===2">三关都须守住。失手后若放弃补救，该关分数减半，此生将退回人间传法。</p>

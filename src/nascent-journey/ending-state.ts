@@ -116,7 +116,7 @@ export function pendingSiege(war?: War) {
 }
 // Keep old knocks byte-for-byte compatible when the traveller has no relics.
 export function gateBonus(war?: War) {
-  if (!war?.side) return;
+  if (!war?.side && !war?.invitations?.inviteShen) return;
   const points = benefits(war);
   return points.some(Boolean) ? points : undefined;
 }

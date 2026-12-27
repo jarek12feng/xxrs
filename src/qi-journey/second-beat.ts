@@ -75,10 +75,10 @@ export function secondBeat(s: State, identity: string): BattleBeat | undefined {
       phase: "exchange",
       damage: -18,
       incoming: 0,
-      note: "隔着车辕，木头卸去了大半劲力，伤害 −18。",
+      note: "隔着木桩，桩身卸去了大半劲力，伤害 −18。",
     } as const;
     return {
-      tell: "刀客藏在车辕后，刀气贴地扫向车轴。隔着厚木，剑锋够不到他。",
+      tell: "刀客藏在木桩后，刀气贴地扫向脚踝。隔着厚木，剑锋够不到他。",
       responses: ["guard"],
       adjustments: { strike: cover, discern: cover },
     };
@@ -103,7 +103,7 @@ export function secondBeat(s: State, identity: string): BattleBeat | undefined {
     /^[sd]gd$/.test(d.rhythm)
   )
     return {
-      tell: "车轴下的一抹刀光是倒影。你已绕到刀客背后，他的后心全露。",
+      tell: "桩下水洼里的一抹刀光是倒影。你已绕到刀客背后，他的后心全露。",
       responses: ["strike"],
     };
   if (d.turn === 1) {
@@ -127,7 +127,7 @@ export function secondBeat(s: State, identity: string): BattleBeat | undefined {
     }
     if (identity === "escort-raider" && d.effect === "discern")
       return {
-        tell: "刀锋挑断辕绳，刀客弯腰去夺药匣，一侧肋下全露。",
+        tell: "刀锋挑断铃绳，刀客弯腰去接铜铃，一侧肋下全露。",
         responses: ["strike"],
       };
     if (identity === "outer-bronze-guard" && d.effect !== "discern")
@@ -144,11 +144,11 @@ export function secondBeat(s: State, identity: string): BattleBeat | undefined {
     ) {
       if (d.effect === "guard")
         return {
-          tell: "木屑扑面，刀光从车底和林间同时闪过。哪一道照亮了车轴？",
+          tell: "木屑扑面，刀光从桩后和林间同时闪过。哪一道照亮了铜铃？",
           responses: ["discern"],
         };
       return {
-        tell: "车轴上的裂纹仍在，刀客回身又是一刀。这回刀背正对裂口。",
+        tell: "木桩上的裂纹仍在，刀客回身又是一刀。这回刀背正对裂口。",
         responses: ["guard"],
       };
     }

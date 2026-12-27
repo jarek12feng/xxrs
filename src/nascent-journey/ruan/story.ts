@@ -1,16 +1,18 @@
 import type { State } from "../../world";
 import type { Cause } from "../../ties/record";
 import type { MessageDraft } from "../../correspondence/sources";
-import { cause, inherited, waxCost, type RuanMove } from "./record";
+import { cause, duelDeath, usedArray, inherited, waxCost, type RuanMove } from "./record";
 
-export const opening: Record<Cause, string> = {
+export const opening: Record<Cause | "duel", string> = {
+  duel: "我替师父收剑时，剑尖上只有石粉。前辈，最后那一息，您当真收不住么？",
   pact: "帖是他自己签的。我只想知道，末雷散的时候，你们谁还能收手？",
   defend:
     "我在公簿上写了师父先越界。写完这行，护潮房就要把他的牌位搬出去。请前辈再走一回那招。",
   betray: "他交了印，手里连半张符也没有。你引雷时，可曾看见我站在他身后？",
   storm: "雷后只剩半块盘。执事说他带错了徒弟。前辈，您能把盘里这半招走完么？",
 };
-const evidence: Record<Cause, string> = {
+const evidence: Record<Cause | "duel", string> = {
+  duel: "剑痕弯了半圈，第二道印记才落下。阮芷在两道痕迹之间压下小指，留出一线空隙。",
   pact: "两道符纹咬合在一处。第三重雷响之前，阳符就已封死退路。阮芷试着松手，指腹被符纸割开一道细口。",
   defend:
     "北台先有焦痕，护光迟了半拍。阮芷把尺压在界绳上，尺尾还留着一寸空白。",
@@ -38,6 +40,11 @@ export function suReply(s: State) {
 }
 export function finalLine(s: State) {
   const e = s.nascentJourney.ruan?.end;
+  if (duelDeath(s)) {
+    if (e === "ally") return "我替你系三道归索。你把收剑的法子写下来，让下一对上台的人学。";
+    if (e === "admit") return "借阵二字，我要写在师父的剑谱首页。再过十年，我会来讨这一剑。";
+    return "古渡的石阶我会年年来扫。哪日这柄剑不再发抖，我再来找你。";
+  }
   const byPact = s.ties?.loss?.cause === "pact";
   if (e === "ally")
     return byPact
@@ -56,6 +63,9 @@ export function finalLine(s: State) {
 export function response(s: State) {
   const r = s.nascentJourney.ruan;
   if (r?.end) return finalLine(s);
+  if (duelDeath(s) && usedArray(s)) return r?.trace
+    ? "师父的剑先垂下，阵钉才亮。你肯把这句话写下来么？"
+    : "我从台下捡来一枚阵钉。你按下它的时候，我师父的剑还举着么？";
   if (r?.trace && cause(s) === "storm")
     return "原来那道雷没走我的弟子印。师父在盘上还留了半招，前辈可愿同我补完？";
   if (r?.trace && cause(s) === "defend")
@@ -110,6 +120,7 @@ export function terms(s: State, a: RuanMove) {
           : "已过元婴初期，无法再获初期打坐增益。") + "此后阮芷不再赴约或护持。"
       );
     case "ruanAdmit":
+      if (duelDeath(s)) return "在阮芷的剑谱上亲笔认下借阵之事。此后她不再护索，亦不再约剑。";
       return "留下亲笔供词，阮芷会把它交给两宗。旧案不撤，双方不再约剑。";
     case "ruanPart":
       return "就此结束问剑，不再取证、结盟或独修此招。";
@@ -127,7 +138,8 @@ export function notices(s: State, before?: State): MessageDraft[] {
     return [];
   const r = s.nascentJourney.ruan;
   const invite =
-    before.nascentSoul.ability !== "done" && s.nascentSoul.ability === "done";
+    before.nascentSoul.ability !== "done" && s.nascentSoul.ability === "done" ||
+    duelDeath(s) && !duelDeath(before);
   if (!invite && (!r?.end || before.nascentJourney.ruan?.end)) return [];
   const c = cause(s);
   if (!c) return [];
@@ -136,7 +148,7 @@ export function notices(s: State, before?: State): MessageDraft[] {
     : r?.end === "ally"
       ? "可收的一招"
       : r?.end === "admit"
-        ? "两宗收讫"
+        ? c === "duel" ? "剑谱留名" : "两宗收讫"
         : "退还的剑帖";
   return [
     {
@@ -145,10 +157,10 @@ export function notices(s: State, before?: State): MessageDraft[] {
       title,
       received: s.month,
       body: invite
-        ? opening[c] +
+        ? (c === "duel" ? response(s) : opening[c]) +
           " 我带了北台两枚灯印，在古渡归舟旁等你。" +
           (inherited(s) ? "师父教过我回灯式，到时也请你看看。" : "")
-        : r?.end === "admit"
+        : c === "duel" ? finalLine(s) : r?.end === "admit"
           ? "两宗各收了一份。执事要把「已撤印」三个字刮掉，我让他重新誊了一遍。开堂那日，我会带着原件来。"
           : r?.end === "ally"
             ? "新谱已经抄了三本。你我各一，余下一本，留在北台。下回星墟时看桥边的灯，前三道绳结归我。"

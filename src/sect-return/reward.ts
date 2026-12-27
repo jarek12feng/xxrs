@@ -4,6 +4,11 @@ export const vaultPool = {
   book: ["vaultFang", "vaultVeil"],
   artifact: ["vaultSeal", "vaultPearl"],
 } as const;
+export function vaultOptions(s: State, box: keyof typeof vaultPool) {
+  const pair = vaultPool[box];
+  const verdict = s.proofChronicle?.entries.find(e => e.fact === "inkMaster" || e.fact === "inkSpare");
+  return verdict ? [pair[verdict.fact === "inkMaster" ? 0 : 1]] : pair;
+}
 export const treasures = {
   vaultFang: {
     name: "追印剑诀",

@@ -3,8 +3,10 @@ import type { State } from "../../world";
 import { former, married } from "../../ties/record";
 import { heChongArt } from "../../secret-pact/practice";
 import { hasMirror } from "../../conclave/old-debt/mirror";
+import { guestCast } from "./invitations";
 import {
   FEUD_MONTHS,
+  isGuest,
   suAbsentAtDuel,
   canTend,
   occupied,
@@ -24,15 +26,19 @@ export function northernFavor(s: State) {
 
 export function northernVoices(s: State) {
   const pact = s.secretPact;
+  const sword = pact.aggressor === "player" ? "照玄府里，我信了你，连剑都没拔。今日你再先出手试试。"
+    : pact.aggressor === "rival" ? "照玄府那一剑，你记了多少年？再来一回，我照样会抢。"
+    : pact.outcome === "yield" ? "那枚玉简，多谢。今日这一剑，可不许再让。" : "";
   if (married(s) && suAbsentAtDuel(s))
-    return { voice: "我把阵盘搁在石阶上了。你的呢？交给守渡人，还是带上台来？", su: "" };
+    return { voice: sword || "我把阵盘搁在石阶上了。你的呢？交给守渡人，还是带上台来？", su: "" };
   if (married(s))
     return {
-      voice: "婉宁，替我扎紧些。……不，扎右边。我今天想用右手。",
+      voice: sword || "婉宁，替我扎紧些。……不，扎右边。我今天想用右手。",
       su: former(s)
         ? "我原不该再来求你。可你们俩……你把阵撤了，好不好？我去拆他的。"
         : "我已经收了我夫君的阵盘。道友，能不能把你的也交给我？",
     };
+  if (sword) return {voice:sword,su:""};
   if (s.foundationJourney.cliff?.turns?.includes("he"))
     return {
       voice: "还记得断潮崖么？那回多亏你拉我一把。今日我要是再掉下去，你可别伸手了。",
@@ -40,29 +46,15 @@ export function northernVoices(s: State) {
     };
   if (hasMirror(s))
     return { voice: "别盯着我这只手了。沉月台的镜心，早长进肉里了。", su: "" };
-  if (pact.aggressor === "player")
-    return {
-      voice: "当年你点个头，我就真信了你，连剑都没拔。怎么，今天还等我先松手？",
-      su: "",
-    };
-  if (pact.aggressor === "rival")
-    return {
-      voice: "你还在等我为照玄府那一剑赔罪？我那时就快握不住剑了。再来一回，我照样会抢。",
-      su: "",
-    };
-  return {
-    voice:
-      pact.outcome === "yield"
-        ? "当年多谢你肯让出那卷玉简。今儿可别再让了，我还想试试这只手到底能不能赢你。"
-        : "我在台下试了三次，总算能握稳了。你呢，旧招还使得出来么？",
-    su: "",
-  };
+  return {voice:"我在台下试了三次，总算能握稳了。你呢，旧招还使得出来么？",su:""};
 }
 
 // A reply is a preview. Putting the decision aside restores the greeting.
 export function northernGesture(s: State, choice?: WarMove) {
   const { war, location } = s.nascentJourney;
   if (location !== "ferry" || !pendingHe(war) || war?.fight) return;
+  if (choice === "reconcileHe") return { pose:"wrist", voice:"把帖给我。你若撕一半，我就撕另一半。" };
+  if (choice === "borrowHe") return { pose:"ready", voice:"阵还在？好。升旗！" };
   if (choice === "banishHe")
     return {
       pose: "turn",
@@ -187,6 +179,8 @@ export function reply(s: State, choice?: WarMove): string {
   if (!w || w.siege) return "";
   if (choice) {
     const lines: Partial<Record<WarMove, string>> = {
+      reconcileHe:"我带了酒来。贺兄，今日咱们只分酒。",
+      borrowHe:"北台的阵，我留着。你若肯上台，我便接帖。",
       challengeHe:
         s.secretPact.aggressor === "rival"
           ? "这回你看着我。照玄府那天，你连头都没敢回。"
@@ -287,6 +281,10 @@ export function battleLine(s: State) {
     f = w.fight!,
     t = f.battle.turn;
   if (t === 0) {
+    if (isGuest(f.field)) {
+      const guest = guestCast(s,f.field);
+      return { speaker: guest.name, text: guest.voice };
+    }
     switch (f.field) {
       case "he":
         return f.fair === true
@@ -325,7 +323,7 @@ export function battleLine(s: State) {
             : "那时候，一条绳只吊得起半袋沙。",
       };
     return f.fair === false
-      ? { speaker: "贺崇", text: suAbsentAtDuel(s) ? "好一座潮阵！" : "你敢当着她的面……好，好！" }
+      ? { speaker: "贺崇", text: !married(s) || suAbsentAtDuel(s) ? "好一座潮阵！" : "你敢当着她的面……好，好！" }
       : s.secretPact.outcome === "yield"
         ? { speaker: "贺崇", text: "当年我要是接得住这一招……" }
         : { speaker: "贺崇", text: "手还没废。再来！" };

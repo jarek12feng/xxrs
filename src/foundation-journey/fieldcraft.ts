@@ -29,7 +29,7 @@ export function inheritedFieldcraft(s: State) {
     ...(power.medicine
       ? [`药谷护药实战：交锋气势上限 +${power.hp * unit}；自备雪线护寒辅草 2→1。`]
       : []),
-    ...(power.sect ? [`宗门护送实战：交锋基础护甲 +${power.armor * unit}。`] : []),
+    ...(power.sect ? [`宗门试刀：交锋基础护甲 +${power.armor * unit}。`] : []),
     ...(power.wander ? [`散修勘阵实战：交锋基础伤害 +${power.damage * unit}。`] : []),
   ];
 }

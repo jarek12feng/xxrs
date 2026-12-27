@@ -150,8 +150,9 @@ const points = computed(() =>
               kind: "person" as const,
               speaker: "段厉",
               actor: "/art/characters/raider.webp",
-              foot: { x: 58, y: n.value.pursuit === "defeated" ? 72 : 86 },
-              speechAnchor: n.value.pursuit === "defeated" ? { x:58, y:57 } : undefined,
+              foot: { x: 62, y: 86 },
+              nearbySpeech: true,
+              speechAnchor: {x:62,y:43},
               speech: n.value.pursuit === "defeated" ? "刀在地上，你还怕我跑了不成？要叫执事就去叫吧。" : "站住！我只要药床旁那本札记。你把它搁下，我就让路。",
               label:
                 n.value.pursuit === "defeated" ? "弃刀的段厉" : "截路的段厉",
@@ -206,6 +207,7 @@ const labels: Partial<Record<QiNarrativeAction, string>> = {
   "ambush:return": "带着札记折回山下",
   "ambush:yield": "交出额外札记，让他放行",
   "ambush:escort": "依守退路之约，结伴走正路",
+  "ambush:feint": "假意递书，扬药抢攻 · 灵草 −1，段厉气势 −20，败则伤势 +1",
   "ambush:fight": "设伏迎战 · 可败退 / 伤势+1",
   "ambush:capture": "擒送护路执事",
   "ambush:release": "收下止争回执，放其离开",
@@ -251,7 +253,7 @@ const available = computed<QiNarrativeAction[]>(() => {
     case "rival":
       return n.value.pursuit === "defeated"
         ? ["ambush:capture", "ambush:release"]
-        : ["ambush:yield", "ambush:escort", "ambush:fight"];
+        : ["ambush:yield", "ambush:escort", "ambush:feint", "ambush:fight"];
     default:
       return [];
   }
@@ -576,27 +578,9 @@ watch(
   color: #f6e8c9;
   border: 1px solid #b5a16d;
 }
-.cave-stage:not(.disarmed-rival) :deep(.scene-actor[data-hotspot="rival"] .hotspot-actor) {
-  transform:scaleX(-1);
-}
-.disarmed-rival :deep(.scene-actor[data-hotspot="rival"]) {
-  width:clamp(70px,7vw,104px);
-  height:clamp(80px,8vw,118px);
-  overflow:hidden;
-  border:2px solid #aa9466;
-  border-radius:5px;
-  background:linear-gradient(145deg,#5e5646,#252a23);
-  box-shadow:0 2px 6px #14181199;
-  pointer-events:auto;
-}
-.disarmed-rival :deep(.scene-actor[data-hotspot="rival"] .hotspot-actor) {
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  object-position:center top;
-  transform:scale(2.15);
-  transform-origin:52% top;
+.cave-stage :deep(.scene-actor[data-hotspot="rival"] .hotspot-actor) { transform:scaleX(-1); }
+.cave-stage :deep(.scene-actor[data-hotspot="rival"]) { grid-template-rows:100%; }
+@media(max-width:700px) {
+  .cave-stage :deep(.scene-actor[data-hotspot="rival"]) {height:42%; width:19%;}
 }
 </style>

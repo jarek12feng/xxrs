@@ -1,3 +1,4 @@
+import { firstRosterEnds } from "../timeline/first-roster";
 import type { State } from "../core";
 import { activityInterruption } from "../scene-activity";
 import { travelLocation, travelQuote } from "../wayfaring/rules";
@@ -10,14 +11,16 @@ export function firstFoundationJourney(s: State) {
     kind: "ridge" as const,
     label: "接着走青嶂旧路",
     clue: s.adventure.road.passed
-      ? "关已经过了，云栈旅亭的路簿还空着一行。"
-      : "山口的药车还等着一条能走通的路。",
+      ? "云栈旅亭有一页旧图，画着无名渡水下的丹室。"
+      : s.qiJourney.narrative.pursuit === "yielded" && s.month < firstRosterEnds && !s.adventure.road.passed
+        ? "有人在青嶂山口见过段厉。他腰间还挂着那本札记。"
+        : "青嶂云壁背后，时有一道金光落入江心。",
   };
 
   if (maleMainline(s) && s.foundationJourney.heroine.meeting === "none") return {
     kind: "survey" as const,
     label: "找勘路人看石梁",
-    clue: "归路已记。勘路人还在量石梁，等人搭把手。",
+    clue: "一名女修带来半张古图，石梁下刻着另一半。",
   };
 
   const land = travelQuote(s, "ferry", "land");

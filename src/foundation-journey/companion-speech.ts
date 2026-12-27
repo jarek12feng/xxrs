@@ -22,7 +22,7 @@ export function yinGreeting(s: State) {
 export function companionSpeech(s: State): string {
   const q = s.foundationJourney;
   if (ferryCompanionPresent(s)) return q.heroine.purpose === "none"
-    ? "水底还有一级。你若下去，我给你看绳。井里有什么值得你走这一趟？"
+    ? "师父说，筑基就能走遍人间。可这一路，我去不得的地方也太多了。我想结丹。你呢？"
     : ferryPurposeReplies[q.heroine.purpose]+(s.age>=adultAgeMonths&&!s.social.bonded&&!q.cliff?.token?" 手伸过来，给我量一量。":"");
   const terms = surveyTerms(s);
   if (terms === "formal") return "公图我会照常校的。劳道友把量好的那段放在桌上吧。";

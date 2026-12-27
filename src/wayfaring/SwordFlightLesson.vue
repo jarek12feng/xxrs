@@ -97,7 +97,7 @@ function leave() {
 </script>
 
 <template>
-  <section ref="root" class="sword-flight-lesson" :aria-label="teacher.speaker + '引导试剑'" :data-lesson-phase="phase">
+  <section ref="root" class="sword-flight-lesson" :class="{'ji-teaches':!teacher.successor}" :aria-label="teacher.speaker + '引导试剑'" :data-lesson-phase="phase" :data-listening="selected === 'mentor'">
     <TravelJourneyScene v-if="phase === 'flight'" :game="game" :scenery="scenery" sword-practice
       from-name="试剑坡" to-name="对崖石台" close-label="跳过演出 · 收剑落地" @finished="land">
       <template #roadside="{ progress }">
@@ -191,6 +191,12 @@ function leave() {
 .sword-flight-lesson :deep(.flight-ridge) { display: none; }
 /* Both people stand on the same stretch of path, including when the guard takes over. */
 .sword-flight-lesson { --lesson-figure: min(34dvh, 20vw, 340px); }
+@media (min-width: 1050px) and (min-height: 680px) {
+  .sword-flight-lesson[data-listening="true"] :deep(.narrative-stage > .conversation-dock:not(:has(.scene-observation))) {
+    inset: 9% auto auto 5%; max-height: 31%; width: min(38%, 31rem);
+  }
+}
+.sword-flight-lesson.ji-teaches :deep(.scene-actor[data-hotspot="mentor"] .hotspot-actor){transform:scaleX(-1)}
 .sword-flight-lesson .student,
 .sword-flight-lesson :deep(.scene-actor[data-hotspot="mentor"]) {
   height: var(--lesson-figure);

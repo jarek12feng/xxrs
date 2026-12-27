@@ -1,4 +1,5 @@
 import { gateEcho } from "../../timeline/council";
+import { guests, guestProfile, standing } from "./invitations";
 import { northernFavor } from "./dialogue";
 import { flagBearer } from "./flag";
 import type { State } from "../../world";
@@ -70,7 +71,8 @@ export function warMail(s: State, before?: State): MessageDraft[] {
     send(
       "north",
       "北台撤印",
-      w.feud === "exile"
+      w.feud === "truce" ? "生死帖各收一半，贺长老的印原样交还。双方不再追问旧约。"
+        : w.feud === "exile"
         ? "末班船已过海，贺崇再不回北台。澄渊宗的旗插上了铸天炉。"
         : w.feud === "defeated"
           ? "贺长老交还令印，自封洞府。持头筹的船已在天炉落锚。"
@@ -125,6 +127,14 @@ export function warReview(s: State) {
   const w = s.nascentJourney.war,
     out: string[] = [];
   if (!w) return out;
+  if (w.invitations) {
+    for (const k of guests) {
+      const row = w.invitations[k];
+      if (row) out.push("修行第 " + row.at + " 月，与" + guestProfile(s,k,row.at).name +
+        ({won:"交锋得胜。",left:"交手，中途收招。",lost:"比试落败。",proof:"合证余压之法。",legacy:"分掌五桩，受了分压诀。"}[row.answer]));
+    }
+    out.push(standing(s));
+  }
   if (w.feud)
     out.push(
       "修行第 " +
@@ -132,6 +142,7 @@ export function warReview(s: State) {
         " 月，北台撤印。" +
         {
           slain: "贺崇死在我手里。",
+          truce: "我和贺崇各留半张生死帖，饮尽杯中酒。",
           honor: suAbsentAtDuel(s) ? "我与贺崇交盘一决。贺崇战死，双盘留在北台。" : "我应苏婉宁所请，撤阵一决。贺崇战死，她收走了两只阵盘。",
           ambush: suAbsentAtDuel(s) ? "我未撤潮阵，贺崇战死。北台收了那枚阵钉。" : "我未撤潮阵，贺崇战死。此后苏婉宁只托渡工传话。",
           defeated: "我败下阵来。贺崇取了头筹，从此封关。",

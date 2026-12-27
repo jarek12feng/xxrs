@@ -43,7 +43,7 @@ const rescueWays = {
     result: "你照苔下水珠的走法倒踩三步，落在阵流背面。药工腰间的药囊还在，你取了片叶子揉开，捂住他的口鼻，扶他原路退回。",
   },
   perceptive: {
-    route: "sect", benefit: "护送可先过一关", opening: "你听出枝叶背后的刀风，轻扯归绳，领头的车已拐过第一道弯。",
+    route: "sect", benefit: "试刀可先破一招", opening: "你听出木桩背后的刀风，贴地一转，第一枚铜铃响了。",
     trace: "splitCone", method: "guide", name: "灵台清明",
     lead: "风歇了，地上的两截松枝还在相碰。",
     label: "辨出暗劲，以归绳截阵",
@@ -102,7 +102,7 @@ export function rescueWitness(s: State) {
         ? "陆迟把你们隔门救人的事讲给我听了。来，把这道绳结也教给新来的弟子。"
         : s.qiJourney.narrative.initiation.kit === "independent"
           ? "陆迟说，隔着石门他也认得你那一扯。下回药队出山，愿不愿再帮他们看一程？"
-          : "陆迟说你们隔着门也能合力救人。入了门，来我这儿领一趟护送差事。",
+          : "陆迟说你们隔着门也能合力救人。入了门，来我这儿领一张试刀帖。",
     },
     medicine: {
       friend: "你扶他出来的时候，我闻见一股药香。那味药，你教我认一认成么？",

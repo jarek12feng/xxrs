@@ -19,6 +19,26 @@ export const reflectionMoments: Partial<Record<Fact, ReflectionMoment>> = {
     weight: 100, commitment: 'stay',
     keep: '往后我去帮药乡守晒场', entrust: '晒药的事交给家里人照看',
   },
+  longLife: {
+    weight: 80, commitment: 'stay',
+    keep: '我留下再看一轮百年明月', entrust: '把望月的竹椅留在江边',
+  },
+  summit: {
+    weight: 80, commitment: 'teach',
+    keep: '接下后来人递来的战帖', entrust: '将试剑台留给下一辈',
+  },
+  unbound: {
+    weight: 80, commitment: 'stay',
+    keep: '独自再走一趟旧路', entrust: '把行囊送给将远行的人',
+  },
+  devotion: {
+    weight: 80, commitment: 'stay',
+    keep: '去赴一场旧约', entrust: '把相约的地方记在信里',
+  },
+  inquiry: {
+    weight: 80, commitment: 'teach',
+    keep: '再授一回分念的法门', entrust: '将分念心得留在藏书阁',
+  },
   shelter: {
     weight: 80, commitment: 'stay',
     keep: '往后仍由我亲手留退路', entrust: '把认归路的记号留在岸上',

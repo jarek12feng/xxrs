@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { sealPlan } from "./seal-art";
+import { heartAt } from "./heart";
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
 import { computed, watch } from "vue";
 import { sealSituation } from "./seal-trial";
@@ -29,6 +30,7 @@ watch(() => props.game, (next, before) => {
 });
 const field = computed(() => sealSituation(props.game));
 const phase = computed(() => n.value.attempt?.phase ?? -1);
+const echo = computed(() => heartAt(props.game)?.move);
 const seals = computed(
   () => n.value.trial?.seals ?? (n.value.trialWon ? 6 : 0),
 );
@@ -104,6 +106,20 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
     >
       <i></i><i></i><i></i><b></b>
     </div>
+    <svg v-if="echo" :key="echo" class="heart-echo" :data-heart="echo"
+      viewBox="0 0 128 108" role="img" :aria-label="({box:'青石丹匣',ferry:'失约的渡口',blade:'照玄剑影',needle:'温蘅的针匣',leaf:'离照莲脉'})[echo]">
+      <ellipse cx="64" cy="89" rx="55" ry="8" opacity=".4" />
+      <g v-if="echo === 'ferry'">
+        <path d="M12 61h90l11-6-17 17H26L12 61Zm18 0q8-41 31-9v9m-13-20h26q13 0 14 20M16 78h24m22 3h42M20 25v56M8 45l23-4" />
+      </g>
+      <path v-else-if="echo === 'blade'" d="m32 74 67-56 14-4-7 15-67 54Zm-8-10 21 29M14 96l17-17M9 91l10 10M50 71l45-43" />
+      <path v-else-if="echo === 'leaf'" d="M64 89V45m0 33Q28 82 11 32q38 2 53 46Q82 30 117 32 99 81 64 78Zm-9-17Q40 44 64 11q24 35 9 50M30 48l28 25m40-25L70 73" />
+      <g v-else>
+        <path d="M16 60h95v26H16zm0 0 8-30h79l8 30M57 60v8h14v-8M20 54h88" />
+        <path v-if="echo === 'needle'" stroke="#98e0ba" d="M40 45l6-10m5 10 5-10m6 10 5-10M83 39Q106 9 80 13T64 22" />
+        <path v-else d="M50 59v-6l8-5V34h12v14l8 5v6M54 34h20" />
+      </g>
+    </svg>
     <div class="preparation-objects" aria-label="静室药匣">
       <figure v-if="n.marrow">
         <img src="/art/items/vial.webp" alt="封存归潮灵髓的药瓶" />
@@ -193,6 +209,16 @@ const marks = Array.from({ length: 6 }, (_, i) => ({
   object-position: bottom;
   filter: drop-shadow(0 12px 10px #0008);
 }
+.heart-echo {
+  position:absolute; left:12%; top:33%; width:11%;
+  fill:none; stroke:#fae9b8; stroke-width:2; stroke-linecap:round;
+  filter:drop-shadow(0 2px 3px #131526) drop-shadow(0 0 8px #ffe590);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .heart-echo { animation:memory-arrives .6s ease-out both }
+  @keyframes memory-arrives { from {opacity:0; transform:translateY(6px)} }
+}
+@media (max-width:900px) { .heart-echo {display:none} }
 .seal-pearl {
   position: absolute;
   left: calc(var(--seat-x) + var(--room-width) * .06);

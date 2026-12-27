@@ -139,6 +139,13 @@ it("药根可重新辨认，私印、药资和门路不能重复使用，旧档�
   expect(migrateSave({ ...withoutShadows(early), version: 99 })).toEqual(withoutShadows(early));
   expect(() => migrateSave({ ...withoutShadows(duel), version: 99 })).toThrow();
   expect(migrateSave(JSON.parse(JSON.stringify(duel)))).toEqual(duel);
+  const trained = {...trace, herbs:4, sense:22, spirit:{...trace.spirit, manual:"learned" as const}};
+  const probe = play(trained,"probe");
+  expect(probe.herbs).toBe(2);
+  expect(probe.foundationJourney.cliff).toMatchObject({ledger:true,rubbing:true,spring:true});
+  expect(cliffMoves(probe)).toContain("amendSeal");
+  reject(probe,"probe");
+  reject({...trained,herbs:1},"probe");
   reject(trace, "amendSeal");
   reject({ ...trace, status: "dead" }, "ledger");
   const a = play(trace, "ledger", "lower");

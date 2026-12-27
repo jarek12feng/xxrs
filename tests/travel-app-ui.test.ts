@@ -9,6 +9,7 @@ import { foundationMapCheckpoint } from "../tools/foundation-sites-checkpoint";
 import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
 import { condensationCheckpoint } from "../tools/golden-core-checkpoint";
 import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
+import { assemblyArrival } from "../src/conclave/arrival";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import { contestCheckpoint } from "../tools/sect-contest-checkpoint";
 import { innerFeedbackCheckpoint } from "../docs/late-inner-feedback-20261118/checkpoint";
@@ -267,8 +268,12 @@ it("备妥归潮行装后打开航图，紧凑回执不再盖住动身按钮", a
   });
 });
 
-it("洞府修行的诸宗会赴约入口按海路结算并播放行舟", async () => {
-  const s = conclaveCheckpoint();
+it.each(["首赴","重访"])("减弱动态下从洞府赴诸宗会，%s只结算一次海路并落地", async visit => {
+  const s = structuredClone(conclaveCheckpoint());
+  if (visit === "重访") {
+    s.log.unshift({kind:"major",month:s.month,text:assemblyArrival});
+    s.log=s.log.slice(0,180);
+  }
   s.month = s.outerSea.notice! + 600;
   s.outerSea.reminded = true;
   expect(validState(s)).toBe(true);
@@ -284,8 +289,16 @@ it("洞府修行的诸宗会赴约入口按海路结算并播放行舟", async (
   const saved = vi.mocked(save).mock.calls[0]![0];
   expect(saved.conclave.location).toBe("court");
   expect(saved.month - s.month).toBe(2);
-  expect(document.querySelectorAll('.river-flight[data-mode="sail"]')).toHaveLength(1);
-  await click("步入诸宗会谷");
+  if (visit === "首赴") {
+    expect(document.querySelector('.river-flight')).toBeNull();
+    // 减弱动态效果下首赴直接落地，既不放专场也不再补一次行舟。
+    expect(saved.log.some(entry=>entry.text===assemblyArrival)).toBe(true);
+    expect(document.querySelector('[data-cinema]')).toBeNull();
+  } else {
+    expect(document.querySelector('[data-cinema]')).toBeNull();
+    expect(document.querySelectorAll('.river-flight[data-mode="sail"]')).toHaveLength(1);
+    await click("步入诸宗会谷");
+  }
   expect(document.querySelector(".story-travel")).toBeNull();
   expect(document.querySelector(".story-scenes")?.getAttribute("data-chapter")).toBe("conclave");
   expect(save).toHaveBeenCalledOnce();

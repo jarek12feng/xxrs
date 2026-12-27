@@ -364,13 +364,14 @@ it.each(["键盘", "按钮", "资源超时"])("云门一瞥只在建角落盘后
   if (method === "资源超时") await vi.advanceTimersByTimeAsync(5000);
   await flush();
   expect(document.querySelector(".cloud-prologue, [role=dialog]")).toBeNull();
-  expect(document.querySelector(".arrival-verse")?.textContent).toContain("听松山。青岳宗的修士");
+  expect(document.querySelector(".arrival-verse .place")?.textContent).toContain("少年初入仙门");
+  expect(document.querySelector(".arrival-verse .lines")?.textContent).toContain("药乡");
   expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(true);
   if (method === "按钮") {
     button("药乡").click();
     await flush();
-    expect(document.querySelector(".arrival-verse")?.textContent).toContain("十四岁");
-    button("十四岁").click();
+    expect(document.querySelector(".arrival-verse")?.textContent).toContain("一拂袖");
+    button("一拂袖").click();
   } else if (method === "键盘") {
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   } else await vi.advanceTimersByTimeAsync(15000);

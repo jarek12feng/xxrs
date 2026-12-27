@@ -38,8 +38,17 @@ export interface RuanRecord {
   end?: "ally" | "solo" | "admit" | "part";
   decided?: number;
 }
-export function cause(s: State): Cause | undefined {
+export function duelDeath(s: State) {
+  const w = s.nascentJourney?.war;
+  return s.social.gender === "male" && !!w && (w.feud === "slain" || w.feud === "honor" || w.feud === "ambush");
+}
+export function usedArray(s: State) {
+  const w = s.nascentJourney?.war;
+  return w?.feud === "ambush" || w?.borrowed === true;
+}
+export function cause(s: State): Cause | "duel" | undefined {
   if (s.realm !== 3 || !s.nascentSoul?.thunder?.cleared) return;
+  if (duelDeath(s)) return "duel";
   const known = s.ties?.loss;
   if (known) return known.cause;
   const letters = s.correspondence?.letters;
@@ -88,7 +97,7 @@ export function choices(s: State): RuanMove[] {
   const out: RuanMove[] = [];
   if (!r?.trace) out.push("ruanTrace");
   if (r?.bout !== "won") out.push("ruanBout");
-  if (r?.trace) out.push(cause(s) === "betray" ? "ruanAdmit" : "ruanAlly");
+  if (r?.trace) out.push(cause(s) === "betray" || usedArray(s) ? "ruanAdmit" : "ruanAlly");
   if (r?.bout === "won") out.push("ruanSolo");
   return [...out, "ruanPart"];
 }

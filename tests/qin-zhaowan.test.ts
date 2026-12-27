@@ -1,0 +1,127 @@
+import { expect, it } from "vitest";
+import { createGame, dispatch, migrateSave, validState, type State, type Intent } from "../src/core";
+import { readSpring } from "./read-thunder-routes";
+import { qinOffer, type QinAction } from "../src/qin-zhaowan/rules";
+import { qinFight } from "../src/qin-zhaowan/fight";
+import type { Move } from "../src/combat";
+import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
+import type { HallKey } from "../src/sect-return/records";
+import { nextPage, qinLife } from "../src/qin-zhaowan/history";
+
+function play(s: State, a: Intent, id: string) {
+  const n = dispatch(s, {...a,id});
+  if (n === s) throw Error("Blocked " + id);
+  expect(validState(n), id).toBe(true);
+  return n;
+}
+const choose = (s:State,choice:QinAction["choice"],moves?:Move[]) =>
+  play(s,{type:"proofChronicle",action:{kind:"qin",choice,moves}}, "qin-"+choice);
+const route = (s:State, start:number, end:number) => (readSpring as Intent[]).slice(start,end)
+  .reduce((g,a,i) => play(g,a,"r"+(start+i)),s);
+const ferry = () => route(createGame("林知远","wood",277,"sturdy","male"),0,360);
+const blood = (s:State,choice:"bloodEdge"|"bloodHand"|"bloodInk") => play(s,
+  {type:"proofChronicle",action:{kind:"blood",choice,moves:choice==="bloodHand"?[]:["discern","guard","strike","discern","guard","strike"]}},choice);
+function respond(s: State) {
+  const moves:Move[]=[];
+  const fight=qinOffer(s)!.fight!;
+  for(let i=0;i<6;i++) {
+    const r=qinFight(s,fight,moves)!;
+    if(r.outcome!=="ongoing")break;
+    moves.push(r.tell!);
+  }
+  expect(qinFight(s,fight,moves)!.outcome).toBe("win");
+  return moves;
+}
+it("炉边认识俞枭，不能重领或污染旧版",()=>{
+  const s=journeyCheckpoint();
+  const n=choose(s,"qinOre");
+  expect(n.workshop.iron).toBe(s.workshop.iron+1);
+  expect(qinOffer(n)).toBeUndefined();
+  expect(migrateSave({...s,version:157})).toEqual(s);
+  expect(()=>migrateSave({...n,version:157})).toThrow();
+  expect(dispatch(n,{type:"proofChronicle",action:{kind:"qin",choice:"qinOre"},id:"again"})).toBe(n);
+  expect(qinOffer(journeyCheckpoint("female"))).toBeUndefined();
+});
+it("交托和留供均不得写成杀人，斩刀意也不引来寻仇",()=>{
+  const s=ferry();
+  for(const key of ["bloodInk","bloodHand","bloodEdge"] as const){
+    const n=blood(s,key);
+    expect(qinOffer(n)).toBeUndefined();
+    const later={...n,month:n.month+4,age:n.age+4};
+    expect(qinOffer(later)?.page).toBe(key==="bloodEdge"?"question":key==="bloodInk"?"testimony":"search");
+  }
+});
+
+function hall(s:State,choice:HallKey) {
+  return play(s,{type:"proofChronicle",action:{kind:"hall",choice,
+    moves:choice==="judgeInk"?["discern","guard","strike","discern","guard","strike"]:undefined}}, "hall-"+choice);
+}
+function cross(s:State,kind:"home"|"sail"){
+  return play(s,{type:"outerSea",action:{kind}},kind+s.month);
+}
+const ties=(s:State)=>[s.social,s.ties,s.foundationJourney.bond,s.nascentSoul.covenant,s.nascentSoul.ceremony];
+it("从古渡到北岭，结契才有茶，拒谈才发战帖，刀下生死可以读档",()=>{
+  let s=route(createGame("林知远","wood",277,"sturdy","male"),0,341);
+  s=hall(hall(hall(s,"goldWard"),"saveWen"),"takeSeat");
+  s=blood(route(s,341,360),"bloodEdge");
+  let index=360;
+  const visit=(page:string)=>{
+    while(!qinOffer(s) && index<420) {
+      s=route(s,index,index+1);
+      index++;
+    }
+    expect(qinOffer(s)?.page).toBe(page);
+  };
+  visit("question");
+  s=choose(s,"qinWords");
+  const lost=choose(s,"qinLost",["strike","strike"]);
+  expect(lost.injury).toBe(Math.min(6,s.injury+1));
+  expect(dispatch(s,{type:"proofChronicle",action:{kind:"qin",choice:"qinStop",moves:["strike"]},id:"cheat"})).toBe(s);
+  const won=respond(s);
+  expect(qinOffer(choose(s,"qinKilled",won))).toBeUndefined();
+  s=choose(s,"qinStop",won);
+  visit("fire");
+  const scar=choose(s,"qinScar");
+  expect(qinLife(scar.proofChronicle!.entries,3000).stage).toBe("金丹");
+  expect(nextPage(scar.proofChronicle!.entries,6000,3)).toBe("late");
+  const both=choose({...s,workshop:{...s.workshop,ward:1},journey:{...s.journey,equipped:null}},"qinBoth");
+  expect(both.workshop.ward).toBe(0);
+  s=choose(s,"qinSave");
+  visit("shadow");
+  s=choose(s,"qinPaid",respond(s));
+  visit("repair");
+  s=choose(s,"qinMend");
+  visit("parcel");
+  s=choose(s,"qinGift");
+  visit("sunset");
+  expect(qinOffer(choose(s,"qinPart"))).toBeUndefined();
+  expect(ties(choose(s,"qinFriends"))).toEqual(ties(s));
+  s=choose(s,"qinSunset");
+  // 折锋诀让离照一役提前一招结束，原路线的第 529 手已无对手。
+  s=route(s,index,528);
+  expect(s.log[0]?.text).toContain("离照雷痕");
+  s=hall(hall(cross(route(s,529,625),"home"),"soulWard"),"wenReunion");
+  expect(qinOffer(s)).toBeUndefined();
+  const pair=structuredClone(s);
+  pair.foundationJourney.bond="covenant";
+  pair.social.bonded=true;
+  pair.social.answers!.pledge="yes";
+  expect(validState(pair)).toBe(true);
+  expect(qinOffer(pair)?.page).toBe("tea");
+  const tea=choose(pair,"qinTea");
+  expect(ties(tea)).toEqual(ties(pair));
+  expect(qinOffer(tea)).toBeUndefined();
+  expect(validState({...s,proofChronicle:tea.proofChronicle})).toBe(false);
+  pair.foundationJourney.whereabouts="away";
+  expect(qinOffer(pair)).toBeUndefined();
+  s=hall(hall(hall(cross(route(cross(s,"sail"),625,676),"home"),"wenIncense"),"sendGuard"),"judgeInk");
+  const end=choose(choose(s,"qinAdmit"),"qinFar");
+  expect(ties(end)).toEqual(ties(s));
+  expect(qinOffer(migrateSave(end))).toBeUndefined();
+  const duel=choose(s,"qinRefuse");
+  expect(qinOffer(duel)?.fight).toBe("grudge");
+  expect(choose(duel,"qinSpare",respond(duel)).status).toBe("alive");
+  const death=choose(duel,"qinFall",["strike","strike","strike","strike"]);
+  expect(migrateSave(death).death?.cause).toBe("listeningSnow");
+  expect(qinOffer(death)).toBeUndefined();
+},60000);

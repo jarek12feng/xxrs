@@ -33,7 +33,19 @@ for (const main of ["spring", "blade", "breath"] as const)
       expect(layer ? s.lizhao.cleared : s.lizhao.outerCleared).toBe(true);
       if (!layer) act({ kind: "deeper" });
     }
+    expect(s.lizhao.lotus?.phase).toBe("pool");
+    if (main === "blade") {
+      act({kind:"lotus", move:"contest"});
+      act({kind:"lotus", move:"strike"});
+      expect(s.lizhao.lotus?.phase).toBe("taken");
+    } else if (main === "breath") {
+      act({kind:"lotus", move:"dive"});
+      act({kind:"lotus", move:"discern"});
+      act({kind:"lotus", move:"brace"});
+      expect(s.lizhao.lotus?.phase).toBe("both");
+    }
     act({ kind: "chamber" });
+    if (main === "spring") expect(s.lizhao.lotus).toBeUndefined();
     act({ kind: "verify" });
     act({kind:"assay",move:"drain"});
     act({kind:"assay",move:"bind"});

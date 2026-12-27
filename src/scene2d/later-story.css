@@ -84,6 +84,24 @@
     max-height: var(--story-inspector-max-height, max(240px, 48dvh));
     overflow: auto;
   }
+  @media (min-width: 1100px) and (min-height: 650px) {
+    &.lotus-decision > .speech-bubble[data-speaker="lotus"] {
+      grid-area: 1 / 1 / -1 / -1;
+      position: absolute;
+      inset: auto auto 61% 49%;
+      transform: translateX(-50%);
+      width: min(30%, 26rem);
+      margin: 0;
+    }
+    &.lotus-decision > .speech-bubble[data-speaker="lotus"]::after {
+      content: '';
+      inset: auto auto -9px 50%;
+      transform: rotate(45deg);
+    }
+    &.lotus-decision > .narrative-inspector.beside-speaker {
+      max-height: calc(var(--story-field-min-height, 70dvh) - 156px);
+    }
+  }
   /* Before chapter controls move into the HUD, the trial needs the full column. */
   @media (min-width: 901px) and (max-width: 1099px) {
     &:is(.ending-stage:has(.ending-options), .nascent-journey-stage.quiet-markers):has(> .narrative-inspector:not(.conversation-dock,.conversation-actions)):not(:has(> .speech-bubble)) {

@@ -29,7 +29,7 @@ const action = (r: PreparationRoute, s: string) =>
   `prep:${r}:${s}` as PreparationAction;
 const choices = {
   medicine: ["沿水路 · 灵草 −2", "辨兽踪 · 神识 8"],
-  sect: ["包扎随队伤者 · 灵草 −2", "以剑开路 · 剑意 4、伤势 +1"],
+  sect: ["敷腕试刀 · 灵草 −2", "以剑硬接 · 剑意 4、伤势 +1"],
   wander: ["辨阵绕行 · 神识 8", "强破禁制 · 灵石 −8、伤势 +1"],
 } as const;
 const current = (g: State) => g.qiJourney.preparations[g.qiJourney.gates]!;
@@ -58,7 +58,7 @@ const specialties = (g: State) => {
   const p = qiRoutePower(g);
   const out = [
     p.medicine ? `药谷守势 ×${p.medicine}：气势上限 +${p.hp}` : "",
-    p.sect ? `宗门护送 ×${p.sect}：护甲 +${p.sect}` : "",
+    p.sect ? `宗门试刀 ×${p.sect}：护甲 +${p.sect}` : "",
     p.wander ? `散修破阵 ×${p.wander}：伤害 +${p.wander}` : "",
   ].filter(Boolean);
   return out.length
@@ -198,7 +198,7 @@ function routeStatus(g: State, route: PreparationRoute) {
       <details v-if="game.qiJourney.gates || key !== 'medicine'" class="route-reward">
         <summary>此行所得<template v-if="game.qiJourney.gates && game.qiJourney.preparations[0]?.[key] === 3"> · 内府熟路</template></summary>
         <p>{{ key === 'medicine' ? '完成得灵草 4，气势上限永久 +6。' : r.reward }}</p>
-        <p v-if="key === 'sect' && game.social.gender === 'male'">通过一次护送考校，内府再学截流手，主修并研修听松剑经可在凝元后借剑势加快吐纳。</p>
+        <p v-if="key === 'sect' && game.social.gender === 'male'">通过一次山场试刀，内府再学截流手，主修并研修听松剑经可在凝元后借剑势加快吐纳。</p>
         <p v-if="game.qiJourney.gates && game.qiJourney.preparations[0]?.[key] === 3">再走此路 · {{ repeatedPractice[key] }}{{ key === 'wander' && game.social.gender === 'male' ? '，可叩暗门拓下借岁阵图' : '' }}</p>
       </details>
     </details>

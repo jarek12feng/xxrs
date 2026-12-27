@@ -93,7 +93,7 @@ it("保存失败回滚两档，未配对的导入档不猜出发点，陆路及�
 it("回顾按存档年龄、选择和实际用时书写，不替旧档补写", () => {
   const story = retrospect(finish,start);
   expect(story.main).toBe("听松剑经");
-  expect(story.rows.some(row => row.text.includes("药队"))).toBe(true);
+  expect(story.rows.some(row => row.text.includes("刀客"))).toBe(true);
   expect(retrospect(demoJourney("spring").finish, null).rows.some(row => row.text.includes("护泉青蟒"))).toBe(true);
   expect(retrospect(demoJourney("breath").finish, null).rows.some(row => row.text.includes("铜卫"))).toBe(true);
   expect(story.rows[0]!.text).toContain("想看看百年后的天地");

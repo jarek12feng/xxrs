@@ -3,9 +3,11 @@ import type { NascentJourney } from "../state";
 import { readiness } from "../../combat/game";
 import { married } from "../../ties/record";
 import { northState } from "./north";
+import { gateProof, learnedAtGate, qualifies } from "./invitations";
 import { opponent, rounds } from "./bout";
 import {
   FEUD_MONTHS,
+  isGuest,
   fronts,
   occupied,
   places,
@@ -19,6 +21,11 @@ import { prize } from "./rules";
 
 export const hasScout = (s: State) =>
   Object.hasOwn(s.nascentJourney?.war ?? {}, "scout");
+export function hasInvitations(s: State) {
+  const w = s.nascentJourney?.war;
+  return !!w && (Object.hasOwn(w, "invitations") || Object.hasOwn(w,"borrowed") || w.feud === "truce" ||
+    !!w.fight && (isGuest(w.fight.field) || w.fight.field === "he" && w.fight.fair === false && !married(s)));
+}
 export function hasWar(s: State) {
   return (
     Object.hasOwn(s.nascentJourney ?? {}, "war") ||
@@ -36,12 +43,15 @@ export function validWar(j: NascentJourney, s?: State) {
   const w = j.war;
   if (
     !s ||
+    ((s.version < 157 || s.social.gender !== "male") && hasInvitations(s)) ||
     !w ||
     s.realm !== 3 ||
     (!s.nascentSoul?.thunder?.cleared &&
       !(w.origin === "legacy" && s.nascentSoul?.thunder?.legacyCompleted)) ||
     !shape(w, [
       "origin",
+      "invitations",
+      "borrowed",
       "at",
       "opened",
       "north",
@@ -91,6 +101,20 @@ function validate(s: State, j: NascentJourney, w: War) {
       !Object.keys(w.losses).length
     );
   if (!date(w.opened, w.at) || s.nascentSoul.ability !== "done") return false;
+  if (w.borrowed !== undefined && (w.borrowed !== true || w.feud !== "slain")) return false;
+  if (w.invitations !== undefined) {
+    const records = w.invitations;
+    if (!records || typeof records !== "object" || Array.isArray(records) ||
+      !j.boat.landed || !Object.keys(records).length) return false;
+    for (const [key, entry] of Object.entries(records)) {
+      if (!isGuest(key) || !shape(entry, ["at", "answer"]) ||
+          !date(entry.at, w.opened) || entry.at > (w.finale ?? s.month) ||
+          !qualifies(s,key,entry.at)) return false;
+      if (key === "inviteShen" && learnedAtGate(entry.answer)) {
+        if (!j.gate.solved || entry.answer === "proof" && gateProof(s).length < 2) return false;
+      } else if (!["won","left","lost"].includes(entry.answer)) return false;
+    }
+  }
   if (w.feud !== undefined) {
     if (
       !w.north ||
@@ -98,6 +122,7 @@ function validate(s: State, j: NascentJourney, w: War) {
       w.closed > w.opened + FEUD_MONTHS ||
       ![
         "defeated",
+        "truce",
         "exile",
         ...(married(s) ? ["honor", "ambush"] : ["slain"]),
       ].includes(w.feud)
@@ -214,9 +239,13 @@ function validate(s: State, j: NascentJourney, w: War) {
     if (
       !pendingHe(w) ||
       j.location !== "ferry" ||
-      (married(s) ? typeof f.fair !== "boolean" : f.fair !== undefined)
+      (married(s) ? typeof f.fair !== "boolean" : f.fair !== undefined && f.fair !== false)
     )
       return false;
+  } else if (isGuest(f.field)) {
+    if (f.fair !== undefined || !j.boat.landed || !qualifies(s,f.field) ||
+        j.location !== (f.field === "inviteShen" ? "gate" : "ferry") ||
+        learnedAtGate(w.invitations?.[f.field]?.answer)) return false;
   } else if (
     f.fair !== undefined ||
     !w.side ||

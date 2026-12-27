@@ -1,4 +1,6 @@
 import { dutyEnvoy } from "./guest-name";
+import { heartAt, type HeartMove } from "./heart";
+import { lotusWard } from "../lizhao/lotus";
 import { sealPlan } from "./seal-art";
 import { bereaved, formalSuExchange } from "../ties/record";
 import {rivalFate} from "../conclave/old-debt/fate";
@@ -68,7 +70,7 @@ export type NascentAction =
   | {
       kind: "step";
       move:
-        "release" | "channel" | "anchor" | "observe" | "unite" | "circulate";
+        "release" | "channel" | "anchor" | "observe" | "unite" | "circulate" | HeartMove;
     }
   | {
       kind: "celebrate";
@@ -439,7 +441,7 @@ export function nascentQuote(s: State, a: NascentAction) {
           "observe",
           "unite",
           "circulate",
-        ].includes(a.move),
+        ].includes(a.move) && (!a.move || heartAt(s)?.move !== a.move),
         "未知行功方法",
       );
       break;
@@ -777,7 +779,7 @@ export function runNascent(
     case "review":
       n.reviewed = true;
       record(
-        "你把离照的炉录迎着灯一照，才看清末行的小字：“潮沫尽去，省草二株。”往后每炉只需4株凝露灵草，稳火必成丹。凝婴时起手的稳定从6升至7。",
+        `你把离照的炉录迎着灯一照，才看清末行的小字：“潮沫尽去，省草二株。”往后每炉只需4株凝露灵草，稳火必成丹。凝婴时起手的稳定从${6 + lotusWard(s)}升至${7 + lotusWard(s)}。`,
       );
       break;
     case "brew":
@@ -839,10 +841,10 @@ export function runNascent(
           (n.strategy === "spirit" ? 9 : n.strategy === "flow" ? 5 : 7) +
             spiritReadiness(s).breakthroughBonus,
         ),
-        stability: n.reviewed ? 7 : 6,
+        stability: (n.reviewed ? 7 : 6) + lotusWard(s),
       };
       record(
-        `化婴丹已服下。${channelingSituation(s)}往后两段都要动用丹元和心神，记得留些余力。若气息失稳，丹药就白费了，还得养伤。`,
+        `化婴丹已服下。${lotusWard(s) ? "离照莲露护住丹核，稳定 +" + lotusWard(s) + "。" : ""}${channelingSituation(s)}往后两段都要动用丹元和心神，记得留些余力。若气息失稳，丹药就白费了，还得养伤。`,
       );
       break;
     case "step": {
@@ -867,7 +869,7 @@ export function runNascent(
         n.attempt = null;
         startThunder(s, "tribulation", d.flow + d.spirit);
         record(
-          `身神相合，未稳的婴形引动天地雷机。你从静室踏上相连的近岸渡劫台，护持者守住外围退路；三重天劫必须亲自承受。此刻仍是金丹，${thunderRisk(s)}（同归于尽亦然）；每合出招前可主动散功退劫。渡过最后一重且保住自身气势才会真正结婴。行功留存的丹元与心神已化为额外气势。`,
+          `${p.cue}身神相合，未稳的婴形引动天地雷机。你从静室踏上相连的近岸渡劫台，护持者守住外围退路。三重天劫必须亲自承受。此刻仍是金丹，${thunderRisk(s)}（同归于尽亦然）。每合出招前可主动散功退劫。渡过最后一重且保住自身气势才会真正结婴。行功留存的丹元与心神已化为额外气势。`,
         );
       }
       break;
@@ -906,7 +908,12 @@ export function runNascent(
         const attendance = n.guests.length ? `到场：${n.guests.join("、")}。` : "";
         const news = n.ability === "none" ? "席散时，古渡传来一幅潮图。图上百岸重叠，唯有元婴神识能辨出真岸。"
           : n.ability === "done" ? "席间谈起古渡，界锚仍定在真岸。" : "席散后，界锚还在原处。";
-        record(rite + attendance + office + news + seals);
+        const petition = s.social.gender!=="male" ? "" :
+          (a.choice==="formal" && s.journey.branch!=="none"
+            ? "青岳执事托着太上长老印，恭请你归山议事。" : "") +
+          (a.choice==="formal" && s.conclave.introduced ? "外海使者也奉上了盟书。" : "") +
+          "门外有个求师的少年，举着一柄木剑。“真君，我学了三年，救人时一分神，剑还是要掉。您能教我么？”";
+        record(rite + attendance + petition + office + news + seals);
       }
       break;
     }
@@ -914,7 +921,8 @@ export function runNascent(
       n.ability = "surveyed";
       record(
         (n.office === "accepted" ? "镇界符骤然发烫，两岸阵师齐撤禁制，交由你执掌界锚。" : "你自请入阵试法，两岸阵师为你撤开禁制。") +
-        "你以元婴神识探入潮隙。主潮下竟叠着百十道岸影，回水湾里只有一道。你将界锚从阵舟上拔起，侧岸的回流立刻倒卷而来。",
+        "你以元婴神识探入潮隙。主潮下竟叠着百十道岸影，回水湾里只有一道。你将界锚从阵舟上拔起，侧岸的回流立刻倒卷而来。" +
+        (s.social.gender==="male" ? "重影尽处，一线星光自天外照了进来。岸边一尊石傀动了一下。分念同镇，或可看清它的来路。" : ""),
       );
       break;
     case "shelter":

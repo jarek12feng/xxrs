@@ -1,4 +1,5 @@
 import { adultAgeMonths } from "../hero-age";
+import { firstAssembly } from "../conclave/arrival";
 import { nascentStage } from "../nascent-journey/growth";
 import { gateScene } from "../nascent-journey/gate";
 import type { Intent, State } from "../core";
@@ -21,6 +22,7 @@ export function journeyFilm(before: State, after: State) {
 }
 
 export function commandFilm(before: State, after: State, intent: Intent): Screening | undefined {
+  if (firstAssembly(before, after, intent)) return { kind: "conclave" };
   // Only an elapsed month in this life can cross the threshold. Restores,
   // starting a new life and breakthroughs have their own presentation.
   if (before.life === after.life && before.status === "alive" && after.status === "alive" &&

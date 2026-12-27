@@ -108,7 +108,7 @@ const location = computed(() => {
     return { name: "听松山道", image: "/scenes/mist-path.jpg" };
   if (route) return {
     medicine: { name: "药谷采药径", image: qiSites[0]!.image },
-    sect: { name: "护送山口", image: "/scenes/mist-path.jpg" },
+    sect: { name: "听松试刀场", image: "/scenes/mist-path.jpg" },
     wander: { name: "古阵外围", image: qiSites[1]!.image },
   }[route];
   return visibleQ.value.node ? site.value : { name: "听松山下", image: "/scenes/mountain-market.jpg" };
@@ -385,7 +385,7 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
     <div v-if="active === 'prepare' && (game.qi < preparationThreshold || q.gates === 2)" class="qi-actions">
       <p v-if="q.gates === 2">淬脉、凝元已成。回洞府查看筑基筹备。</p>
       <p v-else-if="q.gates === 1">修为 {{ game.qi }} / {{ preparationThreshold }}。再修 {{ preparationThreshold - game.qi }} 点，便可挑一条凝元历练。</p>
-      <p v-else>修为 {{ game.qi }} / {{ preparationThreshold }}。先在洞府积累灵息、贯通小周天，再从药谷、护送和古阵中择一条路。</p>
+      <p v-else>修为 {{ game.qi }} / {{ preparationThreshold }}。先在洞府积累灵息、贯通小周天，再从药谷、试刀和古阵中择一条路。</p>
       <button :disabled="busy" @click="emit('facilities')">回洞府修行</button>
     </div>
     <QiPreparationPanel v-if="(active === 'prepare' && game.qi >= preparationThreshold) || choosingFirstPreparation"

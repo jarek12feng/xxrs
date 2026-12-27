@@ -36,7 +36,8 @@ const pilotReply = [
 ];
 function makeSnapshot(s:State):KnockSnapshot {
   const j=s.nascentJourney, spirit=spiritReadiness(s);
-  const pressure=j.gate.solved && j.gate.veinRead, returnProof=j.voyage.returned;
+  // The keeper's five seals demonstrate the same pressure without inventing a root sample.
+  const pressure=j.gate.solved, returnProof=j.voyage.returned;
   const ward=wardAvailable(s);
   const backup=hasVerifiedReturn(s);
   const mark=projectAnchor(j);

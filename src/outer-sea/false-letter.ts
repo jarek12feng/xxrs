@@ -4,7 +4,7 @@ import type { State } from "../world";
 
 export type BloodAction = {
   kind: "blood";
-  choice: "bloodEdge" | "bloodInk";
+  choice: "bloodEdge" | "bloodInk" | "bloodHand";
   moves: Move[];
 };
 export const bloodLimit = 6;
@@ -19,8 +19,19 @@ const attack = [
 
 export function bloodRecord(s: State) {
   return s.proofChronicle?.entries.find(
-    (e) => e.fact === "bloodEdge" || e.fact === "bloodInk",
+    (e) => e.fact === "bloodEdge" || e.fact === "bloodInk" || e.fact === "bloodHand",
   )?.fact;
+}
+
+export function bloodError(s: State, a: BloodAction) {
+  if (a.choice === "bloodHand")
+    return s.version >= 157 && Array.isArray(a.moves) && a.moves.length === 0
+      ? ""
+      : "交锋前可将验印手书交托案房";
+  return (a.choice === "bloodInk" || a.choice === "bloodEdge") &&
+    challengeInk(s, a.moves)?.outcome === "win"
+    ? ""
+    : "须先破俞枭刀势";
 }
 
 // An exchange of intent before blades touch. Only commit the winning sequence

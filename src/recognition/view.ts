@@ -55,7 +55,7 @@ export function recognitionView(s: State) {
         : "山门请你主持阵务。旧日的行牌和师承仍记在册，不必先领职。";
   }
   if (s.social.gender==="male"&&s.journey.branch!=="none"&&s.realm>=2&&s.nascentJourney.ending.outcome==="none") {
-    const lead = s.realm===3 && s.nascentJourney.growth.cultivation>=600 && !holds(s,"judgeInk")&&!holds(s,"cutInk");
+    const lead = s.realm===3 && s.nascentJourney.growth.cultivation>=600 && !holds(s,"judgeInk")&&!holds(s,"cutInk")&&!holds(s,"inkGrave");
     if(lead) next = "回听松山问剑台，分念循钉，追查盗印的幕后主使。";
     else if(authority(s).command) next = "山门印信已交到你手里。可回听松山问剑台查看调令。";
   }

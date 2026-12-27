@@ -2,7 +2,7 @@ import { validSwordHistory } from "../sword-exchange";
 import type { State } from "../../world";
 import type { NascentJourney } from "../state";
 import { readiness } from "../../combat/game";
-import { cause, opponent } from "./record";
+import { cause, opponent, usedArray } from "./record";
 import { fateLetterId } from "../../conclave/old-debt/fate";
 export function hasRuan(s: State) {
   return Object.hasOwn(s.nascentJourney ?? {}, "ruan");
@@ -31,9 +31,10 @@ export function validRuan(j: NascentJourney, s?: State) {
   if (!Array.isArray(letters)) return false;
   const invite = letters.find((l) => l?.id === "ruan:invite");
   const since =
-    s.ties?.loss?.at ?? letters.find((l) => l?.id === fateLetterId)?.received;
+    c === "duel" ? j.war?.closed : s.ties?.loss?.at ?? letters.find((l) => l?.id === fateLetterId)?.received;
   if (
     !c ||
+    (c === "duel" && (s.version < 157 || j.hearing !== undefined)) ||
     since === undefined ||
     !Number.isSafeInteger(r.opened) ||
     r.opened < since ||
@@ -89,8 +90,8 @@ export function validRuan(j: NascentJourney, s?: State) {
     return false;
   return (
     r.end === "part" ||
-    (r.end === "ally" && !!r.trace && c !== "betray") ||
-    (r.end === "admit" && !!r.trace && c === "betray") ||
+    (r.end === "ally" && !!r.trace && c !== "betray" && !usedArray(s)) ||
+    (r.end === "admit" && !!r.trace && (c === "betray" || usedArray(s))) ||
     (r.end === "solo" && r.bout === "won")
   );
 }

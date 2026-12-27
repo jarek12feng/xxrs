@@ -8,6 +8,7 @@ export type CliffMove =
   | "print"
   | "wait"
   | "race"
+  | "probe"
   | "ledger"
   | "rubbing"
   | "upper"

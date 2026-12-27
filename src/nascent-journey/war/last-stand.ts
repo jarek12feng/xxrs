@@ -1,6 +1,6 @@
 import { rivalResponses } from "../../combat";
 import type { Move } from "../../combat";
-import { fronts, type Field } from "./record";
+import { fronts, isFront, type Field } from "./record";
 
 // Each opponent turns the last committed stance into a different opening.
 interface Reversal {
@@ -43,8 +43,8 @@ const reversals = {
 } satisfies Record<string, Reversal>;
 
 export function lastStand(field: Field, previous: Move | undefined, usual: Move) {
-  const key = field === "he" ? "he" : field === "siege" ? "shen"
-    : fronts[field].sect === "照霜门" ? "ji" : "gu";
+  const key = field === "he" ? "he" : field === "siege" || field === "inviteShen" ? "shen"
+    : field === "inviteJi" || isFront(field) && fronts[field].sect === "照霜门" ? "ji" : "gu";
   const foe = reversals[key];
   const response = previous ? foe.after[previous] : usual;
   const [sign, broken] = foe.signs[response];

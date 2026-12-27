@@ -1,4 +1,5 @@
 import { learnVictoryArt } from "../equipment/victory-arts";
+import { lotusLeaf } from "../lizhao/lotus";
 import {openingFlow} from "../combat";
 import { anticipated, readBack } from "../combat";
 import { activeLifeWard, hasThunderShell, rescueWithShell, thunderShellBenefit, type ShellEffect } from "./thunder-shell";
@@ -128,6 +129,10 @@ export function thunderRisk(s: State) {
     (ward ? (shell ? "再遇致命雷击，" : "正式天劫气势耗尽时，") + "寿契保命伤退一次，" : "") +
     "此后气势耗尽会陨落";
 }
+export function leafOpening(s: State) {
+  const b = s.nascentSoul.thunder.battle;
+  return b?.kind === "tribulation" && b.wave === 0 && b.turn === 0 && lotusLeaf(s);
+}
 
 type ThunderExchange = NonNullable<ReturnType<typeof thunderStance>> & ShellEffect;
 export function thunderExchange(s: State, move: Move, useHerbs = true, art?: CombatArt): ThunderExchange | null {
@@ -163,6 +168,10 @@ function thunderStance(s: State, move: Move, useHerbs = true, art?: CombatArt) {
     power: { ...p, hp: b.maxHp },
     adjustments: [
       ...phaseAdjustments(b, move),
+      ...(leafOpening(s) && move === "guard" ? [{
+        phase: "exchange" as const, incoming: -6, damage: 8,
+        note: "离照莲脉引雷入地，雷根反折。"
+      }] : []),
       ...(bolt && !absorb && move !== bolt.answer ? [{
         phase:"exchange" as const, damage:-42, incoming:53, note:"余雷与新雷合流，伤害 −42，承伤 +53。"
       }] : []),

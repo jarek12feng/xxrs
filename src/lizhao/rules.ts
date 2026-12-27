@@ -3,6 +3,7 @@ import {openingFlow} from "../combat";
 import { canUsePoolTactic, poolTactics, type PoolTactic } from "./pool-tactic";
 import { availableLines, lines, pilotHere, type Line } from "./aman/pilot";
 import { allocationReply, tied } from "./aman/story";
+import { lotusActive, lotusChoices, openLotus, type LotusMove } from "./lotus";
 import { startRealmBattle, activeCombatScale } from "../combat";
 import { realmPrice } from "../economy/realm";
 import { endLife } from '../mortality';
@@ -44,6 +45,7 @@ export type LizhaoAction =
     }
   | { kind: "fight"; tactic?: PoolTactic }
   | { kind: "pilot"; line: Line }
+  | { kind: "lotus"; move: LotusMove }
   | { kind: "withdraw"; route?: "shoal" }
   | { kind: "assay"; move: AssayMove }
   | { kind: "route"; route: "cooperate" | "independent" }
@@ -109,6 +111,17 @@ export function lizhaoQuote(s: State, a: LizhaoAction) {
     };
   const at = (...places: (typeof l.location)[]) => places.includes(l.location);
   switch (a.kind) {
+    case "lotus": {
+      const option = lotusChoices(s).find(o => o.move === a.move);
+      if (!option) error ||= "这处莲心已不能再取";
+      else {
+        months = option.months ?? 0;
+        stones = option.stones ?? 0;
+        herbs = option.herbs ?? 0;
+        if (option.move === "trade" && !l.reagent) error ||= "尚缺一瓶定性辅药";
+      }
+      break;
+    }
     case "visit":
       months = 6;
       if (!at("away")) error ||= "已经抵达离照";
@@ -267,6 +280,7 @@ export function lizhaoQuote(s: State, a: LizhaoAction) {
 }
 export function lizhaoGoal(s: State) {
   const l = s.lizhao;
+  if (lotusActive(l.lotus)) return "只余一份护神药引。可争莲、换药、合炼或潜取第二朵。离池即放弃，仍可凭两瓶辅药凝婴。";
   if (l.duel?.tactic) return poolTactics[l.duel.tactic].hint;
   if (l.duel)
     return l.duel.kind === "han"
@@ -322,6 +336,7 @@ export function runLizhao(
   const q = lizhaoQuote(input, a);
   if (q.error) return input;
   let s = structuredClone(input);
+  let passed = false;
   const passage = passageKey("lizhao", a.kind);
   if (passage) {
     const result = advancePassage(input, passage, tick, (n) => occupied(n));
@@ -348,7 +363,20 @@ export function runLizhao(
   if (settleResources(s, { stones: q.stones, herbs: q.herbs }).error)
     return input;
   const l = s.lizhao;
+  passed = (a.kind === "chamber" || a.kind === "return") && lotusActive(l.lotus);
+  // Leaving without touching the flower has no persistent effect. The cleared pool
+  // cannot be harvested again. Preserve a deliberate retreat after engaging.
+  if (passed && l.lotus!.phase==="pool") delete l.lotus;
+  else if (passed) l.lotus!.phase = "left";
   switch (a.kind) {
+    case "lotus": {
+      const option = lotusChoices(input).find(o => o.move === a.move)!;
+      l.lotus!.phase = option.next;
+      if (option.move === "trade") l.reagent--;
+      if (option.injury) s.injury = Math.min(6, s.injury + option.injury);
+      record(option.reply);
+      break;
+    }
     case "visit":
       l.location = "harbor";
       record(
@@ -489,10 +517,11 @@ export function runLizhao(
         } else if (d.kind === "inner") {
           l.cleared = true;
           l.reagent += 2;
+          const lotus = openLotus(s);
           if (r.battle.enemy > 0) {
             l.recipeVerified = true;
             l.assay = { ...freshAssay(), phase: "stable", separation: 2 };
-            record("你顺潮接走两份定性辅药。石臂收回，炉轮将两股药液分开，又在黑沫褪尽时合槽。你随它的吐纳演过一遍，掌握了化婴丹药理。免去试炉，可直接去旧丹室分药。");
+            record("你顺潮接走两份定性辅药。石臂收回，炉轮将两股药液分开，又在黑沫褪尽时合槽。你随它的吐纳演过一遍，掌握了化婴丹药理。免去试炉，可直接去旧丹室分药。" + lotus);
             break;
           }
           const reversal = a.move === "discern" && furnaceCurrent(input.lizhao.duel) === "draw";
@@ -502,7 +531,7 @@ export function runLizhao(
               : reversal
               ? "潮毒倒灌，傀儡胸前的炉轮迸裂，你趁石臂垂落封好两份定性辅药。"
               : "你稳住药性，将两份定性辅药逐一封入药瓶，并把来时的药路记在图上。") +
-            "日后缺药，可回港商议轮采的时节与费用。前方旧丹室留有试炉旧录，可带药前去互验。",
+            "日后缺药，可回港商议轮采的时节与费用。前方旧丹室留有试炉旧录，可带药前去互验。" + lotus,
           );
         } else {
           l.pursuit = "defeated";
@@ -533,7 +562,7 @@ export function runLizhao(
       } else
         record(
           a.allocation === "share"
-            ? "你把排潮那一页递到炉边，药工叫来下一班守火的人抄录。众人按出力分药，仍按原价供药。你先封好的两份辅药都在匣里。"
+            ? "你把排潮那一页递到炉边，药工叫来下一班守火的人抄录。众人按出力分药，仍按原价供药。" + (l.reagent === 2 ? "你先封好的两份辅药都在匣里。" : `药匣中还有${l.reagent}份辅药。`)
             : "你合上自己的药匣。药工把带订签的药株一束束放回架上，等订户来领。各方按约交清，此后无人为这笔药追索。",
         );
       break;
@@ -641,6 +670,7 @@ export function runLizhao(
   }
   return finish();
   function record(text: string) {
+    if (passed) text += "你离开药池。还神莲已归旁人，封存的两瓶辅药仍在。";
     if (a.kind === "allocate" && s.lizhao.allocation !== "none") text += allocationReply(s);
     s.lizhao.last = text;
     s.log.unshift({ month: s.month, kind: "major", text });

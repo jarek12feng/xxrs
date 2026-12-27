@@ -1,4 +1,5 @@
 import { contract } from "./contract";
+import { invitationChoices, invitationResult } from "./invitations";
 import { formatStones } from "../../economy/stones";
 import { warden,gateKeeper,gateEcho,chair } from "../../timeline/council";
 import { northernFavor } from "./dialogue";
@@ -11,6 +12,7 @@ import { knowsChannel, siteProof, canRecover, traces } from "./discoveries";
 import { foe, warRound } from "./bout";
 import {
   canTend,
+  isGuest,
   suAbsentAtDuel,
   warTurns,
   isWarTurn,
@@ -88,6 +90,11 @@ export function payment(s: State, k: WarMove) {
   if (k === "secretSite") return knowsChannel(s) ? 0 : 1;
   return 0;
 }
+export function northOffers(s: State): WarMove[] {
+  const j = s.nascentJourney;
+  if (s.social.gender !== "male" || !tower(s) || j.location !== "ferry" || !pendingHe(j.war) || j.war?.fight) return [];
+  return married(s) ? ["reconcileHe"] : ["borrowHe", "reconcileHe"];
+}
 export function prize(w: War) {
   return (["gate", "furnace", "trialBank", "steles", "valley"] as const).find(
     (k) => w.claims[k],
@@ -95,7 +102,8 @@ export function prize(w: War) {
 }
 export function warError(s: State, k: WarMove) {
   const j = s.nascentJourney;
-  if (!warChoices(s).includes(k)) return "这一局已变，不能再如此落子。";
+  if (!warChoices(s).includes(k) && !northOffers(s).includes(k) &&
+      !(tower(s) && invitationChoices(s).includes(k))) return "这一局已变，不能再如此落子。";
   if (j.boat.lifted) return "先将船首的残刃放回鞘中。";
   if (k === "takeSite") {
     if (!siteProof(j, frontAt(j.location)!))
@@ -129,6 +137,9 @@ export function feudText(s: State) {
   if (w?.feud === "honor" && suAbsentAtDuel(s)) return "潮退了，贺崇的剑还插在石缝里。守渡人把两只空盘并排摆好，在北台簿上写下他的名字。";
   if (w?.feud === "ambush" && suAbsentAtDuel(s)) return "贺崇倒在阵里。守渡人从石阶下起出一枚烧黑的阵钉，封进了北台的案卷。";
   switch (w?.feud) {
+    case "truce":
+      return "你把生死帖从中撕开。贺崇取走有你名字的半张，把另一半压在杯底。「照玄那一剑，到这里了。」" +
+        (married(s) && !suAbsentAtDuel(s) ? "苏婉宁从袖里取出两只阵盘，轻轻搁在桌上。「这杯，我来斟。」" : "两盏酒尽，北台收去红旗。");
     case "honor":
       return (
         "贺崇倒下时，苏婉宁手里的两只空盘碰了一声。你伸手去扶她。" +
@@ -144,6 +155,7 @@ export function feudText(s: State) {
           : "苏婉宁拨开潮水，摸出一截阵钉。「我还替你跟他说，肯的，他一定肯的。」她把阵钉放在你脚边，抱起贺崇下了台。")
       );
     case "slain":
+      if (w.borrowed) return "贺崇的剑尖在石上划出半圈。潮阵压下最后半寸，北台命灯灭了。阮芷从台阶下拔出一枚阵钉。";
       return "贺崇最后一招仍是照玄府的起手式。潮退时，北台的命灯灭了。"+warden(s,false).name+"收走他的长老印，没接你递来的名帖。";
     case "defeated":
       return "贺崇击断你的阵旗，取走头筹。最后一道裂纹爬过他的丹田。他交还长老印，终身封关。澄渊宗的先遣船已经开向铸天炉。";
@@ -219,7 +231,7 @@ function siege(s: State, k: "ceded" | "broke" | "shared") {
 }
 export function resolveWar(s: State, k: WarMove, art?: CombatArt) {
   const j = s.nascentJourney;
-  if (k === "hearCouncil") {
+  if (k === "hearCouncil" || !j.war) {
     j.war = {
       at: s.month,
       origin: "legacy",
@@ -227,9 +239,16 @@ export function resolveWar(s: State, k: WarMove, art?: CombatArt) {
       losses: {},
       claims: {},
     };
-    return "三宗将旧界闸的地契铺开。";
+    if (k === "hearCouncil") return "三宗将旧界闸的地契铺开。";
   }
   const w = j.war!;
+  if (isGuest(k)) return clash(s,k);
+  if (k === "proveShen" || k === "learnShen") return invitationResult(s,"inviteShen",k === "proveShen" ? "proof" : "legacy");
+  if (k === "reconcileHe") {
+    closeFeud(w, s.month, "truce");
+    return feudText(s);
+  }
+  if (k === "borrowHe") return clash(s,"he",false);
   if (isWarTurn(k) || k === "warRetreat") {
     const f = w.fight!;
     const r = isWarTurn(k) ? warRound(s, warTurns[k], undefined, art) : null;
@@ -245,7 +264,9 @@ export function resolveWar(s: State, k: WarMove, art?: CombatArt) {
     }
     delete w.fight;
     const win = r?.outcome === "win";
+    if (isGuest(f.field)) return note + invitationResult(s,f.field,win ? "won" : r ? "lost" : "left");
     if (f.field === "he") {
+      if (win && f.fair === false && !married(s)) w.borrowed = true;
       closeFeud(
         w,
         s.month,
@@ -253,7 +274,7 @@ export function resolveWar(s: State, k: WarMove, art?: CombatArt) {
           ? "defeated"
           : f.fair === true
             ? "honor"
-            : f.fair === false
+            : f.fair === false && married(s)
               ? "ambush"
               : "slain",
       );

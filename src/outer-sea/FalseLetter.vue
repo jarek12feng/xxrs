@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import {inkYears} from "../timeline/ink-years";
+import { inkYears } from "../timeline/ink-years";
+import { lives, lifeAt } from "../timeline/cultivators";
+import { holds } from "../sect-return/records";
 import { computed, inject, ref, watch, onBeforeUnmount } from "vue";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { heroArt, characterArt } from "../presentation/art";
@@ -21,21 +23,28 @@ useSceneBackdrop(() => "/art/outer-sea/ferry.webp");
 const emit = defineEmits<{ act: [Intent]; close: [] }>();
 const years=computed(()=>inkYears(props.game));
 const enemy=computed(()=>years.value.bladeEcho?"俞枭刀意":"俞枭");
+const copied = computed(() => holds(props.game, "sangCopy"));
+const blade = computed(() => lifeAt(lives.xiao, props.game.month));
 const record = computed(() => bloodRecord(props.game));
 const { frame, play } = useActorPlayback<"attack" | "guard">();
 watch(record, (won) => {
-  if (!won) return;
+  if (!won || won === "bloodHand") return;
   const strike = won === "bloodEdge";
-  sound?.play(strike ? "blade-pass" : "breath-cut");
   play([{ value: strike ? "attack" : "guard", durationMs: 1050 }]);
 });
 const stage = ref<"paper" | "seal" | "witness" | "fight">("paper");
 const actions = ref<Move[]>([]);
 const playing = ref(false);
 const sound = inject(styleSoundKey, null);
-onBeforeUnmount(() => {
-  if (actions.value.length) sound?.stop();
-});
+onBeforeUnmount(() => { if (stage.value !== "paper") sound?.stop(); });
+function overlay() {
+  stage.value = "seal";
+  sound?.play("map-brush");
+}
+function match() {
+  stage.value = "witness";
+  sound?.play("vault-bronze");
+}
 const run = computed(() =>
   stage.value === "fight" && !record.value
     ? challengeInk(props.game, actions.value)
@@ -45,10 +54,7 @@ const foe = computed(
   () => stage.value === "witness" || stage.value === "fight",
 );
 const relation = computed(() =>
-  props.game.journey.branch === "none" ? "当年替散修抄路引的桑月" : "同门桑月",
-);
-const name = computed(() =>
-  props.game.journey.branch === "none" ? "道友" : "师兄",
+  copied.value ? "当年替你抄帖的桑月" : "青岳宗抄帖人桑月",
 );
 useSceneScore(() => ({
   chapter: "sea",
@@ -58,7 +64,6 @@ useSceneScore(() => ({
 function hit(m: Move) {
   if (playing.value || props.busy || run.value?.outcome !== "ongoing") return;
   actions.value = [...actions.value, m];
-  sound?.play(m);
 }
 function finish(choice: BloodAction["choice"]) {
   if (!props.busy && !playing.value && run.value?.outcome === "win")
@@ -79,6 +84,7 @@ function finish(choice: BloodAction["choice"]) {
     <template v-if="run">
       <CombatField
         class="case-field"
+        practice-sound
         :scene-speech="null"
         :hero="heroArt(game)"
         :hero-name="game.name"
@@ -122,11 +128,15 @@ function finish(choice: BloodAction["choice"]) {
         :src="characterArt('raider', frame ? 'hurt' : undefined)"
         :alt="enemy" :style="years.bladeEcho?{opacity:.68}:{}"
       />
+      <div v-else-if="!record && stage === 'seal'" class="overlay" aria-label="原帖与伪帖迎光相叠">
+        <span>原帖 <i>印</i> 折缝内</span>
+        <span>伪帖 <i>印</i> 折缝外</span>
+      </div>
       <button
         v-else
         class="letter"
-        :disabled="!!record || stage === 'seal'"
-        @click="stage = 'seal'"
+        :disabled="!!record"
+        @click="overlay"
       >
         <img
           :src="
@@ -135,7 +145,7 @@ function finish(choice: BloodAction["choice"]) {
               : '/art/items/family-letter.webp'
           "
           alt=""
-        />{{ record ? "桑月" : stage === "seal" ? "印在折缝外" : "揭开血印" }}
+        />{{ record ? "桑月" : "揭开血印" }}
       </button>
     </template>
     <article :key="frame || record || stage" aria-live="polite">
@@ -146,12 +156,17 @@ function finish(choice: BloodAction["choice"]) {
             : "袖风掠过，火星尽灭。你一掌按住账册。"
         }}
       </p>
+      <template v-else-if="record === 'bloodHand'">
+        <b>案房收讫 · 桑月的腰牌</b>
+        <p>执事将你验过的两张帖拓成一副，留一副印样送往听松。你接过腰牌，桑月的名字还在罪榜上。</p>
+        <small>没有绢谱与暗账。元婴中期回听松山，可凭拓片削弱母印，在三宗会审时翻案。</small>
+      </template>
       <template v-else-if="record">
         <p v-if="years.bladeEcho">{{record==="bloodEdge"?"印中刀意已散。你从断刀里抽出一幅绢谱，账册却烧得只剩一截线头。":"刀影散去。执事对过账册和印中口供，提笔勾销了桑月的罪名。你拂去纸灰，水印里显出一篇小字。"}}</p>
         <p v-else>
           {{
             record === "bloodEdge"
-              ? "短刀落地，俞枭倒在石阶上。火舌舔过暗账，买帖人的姓名卷成了灰。你从断刀夹层抽出半幅绢谱。"
+              ? "俞枭的手伸向断刀，指尖离刀柄还差半寸。「这回……怕是修不好了。」火舌舔过暗账，买帖人的姓名卷成了灰。你从断刀夹层抽出半幅绢谱。"
               : "你反折刀背，震断俞枭的刀脉，押他在堂前落了手印。执事用朱笔划掉桑月名下的罪状。血印遇水，浮起一行行细字。"
           }}
         </p>
@@ -174,12 +189,8 @@ function finish(choice: BloodAction["choice"]) {
             relation
           }}，罪名是私卖温蘅署名的引荐帖。文书下压着半张染血的伪帖，背面是桑月的字。
         </p>
-        <p>
-          「{{
-            name
-          }}，还记得温执事折纸的手法么？你那一张，我替她磨的墨。带上原帖，来古渡认我。」
-        </p>
-        <button @click="stage = 'seal'">取出囊底旧帖，对一对折痕</button>
+        <p>{{ copied ? "「你那张帖是我抄的。还记得温执事把印藏在哪儿么？把两张纸迎着光，叠起来。」" : "「请持温执事亲授的原帖，迎着光，对一对两张纸的折痕。」" }}</p>
+        <button @click="overlay">取出旧帖，迎光重叠</button>
       </template>
       <template v-else-if="stage === 'seal'">
         <p>
@@ -189,10 +200,13 @@ function finish(choice: BloodAction["choice"]) {
         <p v-else>
           仵作揭开白布。桑月手里还攥着半枚铜印。石阶上有人往袖中缩手，另一半铜印磕在刀镡上。
         </p>
-        <button @click="stage = 'witness'">{{years.bladeEcho?"循断刀，唤出印中刀意":"截住佩刀人，合拢两枚残印"}}</button>
+        <button @click="match">{{years.bladeEcho?"循断刀，唤出印中刀意":"截住佩刀人，合拢两枚残印"}}</button>
+        <button :disabled="busy" @click="emit('act',{ type: 'proofChronicle', action: {kind:'blood',choice:'bloodHand',moves:[]} })">
+          转交案房 · 放弃亲审与功诀，留待三宗翻案
+        </button>
       </template>
       <template v-else-if="stage === 'witness'">
-        <p>两半铜印严丝合缝。印里响起一段旧日的争执。</p>
+        <p>两半铜印严丝合缝。{{ years.bladeEcho ? "刀意从印中醒来。" : "俞枭 · " + blade.label + "。" }}<template v-if="holds(game,'qinOre') || holds(game,'qinLesson')">刀镡下的「晚」字，和那年炉边见过的一样。</template>印里响起一段旧日的争执。</p>
         <p>桑月　“俞枭！凭帖只能过外院头一道门。那些人买了你的假帖，又打听剑阵几时换岗……把账册给我！”</p>
         <p>俞枭　“十块灵石一张，钱货两清。他们问什么，关我什么事？松手！再不松手，我连人带账一块儿烧了！”</p>
         <p>{{years.bladeEcho?"断刀的刀镡弹开，露出一本缠着火符的薄册。刀影迎面劈来。":"俞枭按住刀镡，缝里露出裹着火符的账册一角。他猛地抽刀。"}}{{ game.name }}　“桑月要的这本账，今日我来取。”</p>
@@ -232,6 +246,7 @@ function finish(choice: BloodAction["choice"]) {
           </button>
         </template>
       </template>
+      <small v-if="record && !frame && game.social.gender==='male' && game.month+3<lives.qin.end && game.proofChronicle?.entries.some(e=>e.fact===record && e.month===game.month)">渡口有人留话，三个月后，有位红衣刀客来问旧刀的下落。</small>
     </article>
   </section>
 </template>
@@ -269,9 +284,9 @@ h2 {
   font: 24px serif;
 }
 .meters {
-  top: 3%;
-  left: 30%;
-  width: 40%;
+  top: 12%;
+  left: 25%;
+  width: 50%;
   text-align: center;
   background: #091b1ba6;
   padding: 0.35em;
@@ -279,10 +294,11 @@ h2 {
 .hero,
 .thief {
   position: absolute;
-  bottom: 28%;
-  height: 56%;
+  bottom: 40%;
+  height: 44%;
   width: 28%;
   object-fit: contain;
+  object-position: bottom;
   filter: drop-shadow(0 9px 6px #021314a6);
 }
 .hero {
@@ -291,6 +307,36 @@ h2 {
 .thief {
   right: 16%;
 }
+.writ > .case-field { bottom: 18%; }
+.overlay {
+  position: absolute;
+  top: 21%;
+  right: 12%;
+  width: 39%;
+  height: 30%;
+  display: grid;
+  align-content: center;
+  color: #442b1a;
+  background: #ebdfbaa8;
+  box-shadow: 0 0 25px #ffdf96a1;
+  font: clamp(14px, 1.35vw, 24px) serif;
+}
+.overlay span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .7em 6%;
+  border-block: 1px solid #63491a88;
+  background: linear-gradient(90deg,#f6e6bc 49.6%, #88653d 50%,#e6d2a3 50.4%);
+}
+.overlay i {
+  color: #a42116;
+  border: 3px double currentColor;
+  padding: .15em;
+  font-style: normal;
+  transform: rotate(-8deg);
+}
+.overlay span + span i { transform: translateX(175%) rotate(5deg); }
 .writ button {
   font: inherit;
   background: #1a4039;
@@ -309,25 +355,27 @@ h2 {
 .writ .letter {
   position: absolute;
   left: 57%;
-  top: 27%;
+  top: 20%;
   background: #162827cf;
   transform: rotate(-6deg);
 }
 .letter img {
   display: block;
-  width: clamp(100px, 11vw, 190px);
+  width: clamp(78px, min(11vw, 21vh), 190px);
+  max-height: 19vh;
+  object-fit: contain;
 }
 article {
   background: #0c2825f5;
   bottom: 4%;
   left: 7%;
   width: 86%;
-  max-height: 48%;
+  max-height: 36%;
   overflow: auto;
   padding: 12px 22px;
   box-sizing: border-box;
   border-block: 1px solid #ddc790;
-  line-height: 1.8;
+  line-height: 1.5;
   text-wrap: pretty;
   scrollbar-width: thin;
 }
@@ -357,6 +405,10 @@ article p {
   }
   .letter {
     animation: unfold 0.4s ease-out;
+  }
+  .overlay span + span { animation: align-seal .55s ease-out both; }
+  @keyframes align-seal {
+    from { opacity: .45; transform: translate(12%, -25%) rotate(7deg); }
   }
   [data-verdict] .hero {
     animation: close-in 1.05s ease-out both;

@@ -96,7 +96,10 @@ const reveal = async () => {
 onMounted(reveal);
 watch(() => props.game.adventure.road.stage, reveal);
 // Keep the same inspector through the last exchange, including after loading mid-battle.
+import { duanAtPass } from "./qi-journey/duan-return";
+const meetDuan = computed(() => duanAtPass(props.game));
 const active = ref(props.game.expedition.duel ? "prepare" : "");
+watch(meetDuan, present => { if(!present && active.value === "duan") active.value = ""; });
 const justJoinedMap = ref(false);
 const expeditionFinishing = ref(false);
 const { result: expeditionSettlement } = useBattleSettlement('expedition');
@@ -131,6 +134,7 @@ function selectObject(id:string){
     return;
   }
   marketJobsOpen.value = false;
+  if(id==='duan'){world.value?.cancel();active.value=id;return;}
   if(id==='auction'){auctionOpen.value=true;return;}
   if ((road.value.stage === 'market' && ['work','objects'].includes(id)) || road.value.stage === 'home' || (id === 'person' && person.value.name !== '郁青留下的话') ||
       (id === 'objects' && (atPass.value || ['camp','beyond'].includes(road.value.stage))) || (id === 'prepare' && road.value.stage === 'camp') ||
@@ -267,6 +271,7 @@ const hotspots = computed(() => cartStep.value !== undefined ? [
     speech:spokenReply.value || person.value.line, ...passPositions.qingzhang,
   } : { id: "person", labelOnly: person.value.name === "郁青留下的话", hitArea: person.value.name === "郁青留下的话" ? undefined : {x:roadSpeakerFoot(road.value.stage).x,y:roadSpeakerFoot(road.value.stage).y-20,width:11,height:37}, kind: person.value.name === "郁青留下的话" ? undefined : "person" as const, label: person.value.name, speech: person.value.name === "郁青留下的话" ? undefined : road.value.stage === "beyond" ? person.value.line : spokenReply.value || person.value.line, x: roadSpeakerFoot(road.value.stage).x, y: road.value.stage === "beyond" ? 62 : 52 },
   ...roadObjects.value,
+  ...(meetDuan.value ? [{id:"duan", actor:"/art/characters/raider.webp", kind:"person" as const, label:"段厉", x:69,y:60,foot:{x:69,y:89},nearbySpeech:true,speechAnchor:{x:69,y:47},speech:"前辈……当年石涧那本札记还在。我这就放下刀。"}] : []),
   ...(cartOnSite.value ? [{ id:"driver", kind:"person" as const, label:"车把式", speech:cartReading.value.speech, ...passPositions.cartGrip }] : []),
   ...(road.value.stage === "beyond" ? [] : [{ id: "prepare", label: cartOnSite.value ? "药车与行装" : road.value.stage === "camp" ? "行营药囊" : "药队与行装",
     ...(cartOnSite.value ? passPositions.cartGrip : road.value.stage === "camp" ? campPouchPosition : {x:22,y:76}) }]),
@@ -762,6 +767,11 @@ const person = computed(() =>
           <details v-if="road.result"><summary>回看上次行路的经过</summary><p>{{ road.result }}</p></details>
           <OriginNotes :game="game" :busy="busy" @act="emit('act', $event)" />
         </template>
+        <template v-if="active === 'duan' && meetDuan">
+          <p>他握着刀柄的手紧了紧。怀里露出一角油纸，还是当年的折痕。</p>
+          <button :disabled="locked" @click="invoke('reclaimNotes')">一招卸刀，取回札记 · 研读重门阵</button>
+          <button :disabled="locked" @click="invoke('returnNotes')">将札记还给卢雁回 · 换听风落钉图</button>
+        </template>
         <RoadEpilogue v-if="active === 'road' && showEpilogue" :game="game" :locked="locked" @return="epilogueDismissed = true" @continue="continueMist">
           <template v-if="pavilionFoundation" #foundation-action>
             <button class="primary" :disabled="locked" @click="emit('foundation')">{{ pavilionFoundation }}<WoodenArrow /></button>
@@ -1246,6 +1256,9 @@ const person = computed(() =>
   height:min(24%,23cqw); width:auto; aspect-ratio:2/3; transform:translate(-50%,-100%);
 }
 .road-panel :deep([data-stage="road-market"] .prop-point[data-hotspot="work"]) { height:min(21%,22cqw); }
+.road-panel :deep([data-stage="road-pass"] .scene-actor[data-hotspot="duan"]) {
+  height:min(31%,23cqw); width:auto; aspect-ratio:2/3; grid-template-rows:100%;
+}
 .road-panel :deep([data-stage="road-pass"] .prop-point[data-hotspot="person"]) { width:auto; height:min(30%,24cqw); aspect-ratio:2/3; transform:translate(-50%,-100%); }
 .pass-keeper { transform:scaleX(-1); }
 .road-panel :deep([data-stage="road-pass"] .prop-point[data-hotspot="objects"]) { width:clamp(54px,7cqw,98px); }

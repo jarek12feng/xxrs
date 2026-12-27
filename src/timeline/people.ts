@@ -2,6 +2,7 @@ import { kinLead } from "../foundation-journey/narrative";
 import { pupilAt } from "../nascent-journey/pupils";
 import { passedSeat, gateEcho } from "./council";
 import { inkYears, verdictLife } from "./ink-years";
+import { returnFacts } from "../sect-return/facts";
 import { lifeAt, luLife, lives, yuArchive, type Life } from "./cultivators";
 import { homeYears } from "../proof-chronicle/home-years";
 import type { State } from "../world";
@@ -40,6 +41,9 @@ const years = (m: number) => Math.floor(m / 12);
 const elapsed = (m: number) => (years(m) ? years(m) + "年" : m + "个月");
 
 // Duty changes never establish a death. An undated meeting or handover has no invented date.
+import { isQin, qinFacts } from "../qin-zhaowan/facts";
+import { qinLife, qinLead } from "../qin-zhaowan/history";
+
 export function acquaintances(s: State) {
   const rows: Acquaintance[] = [];
   const add = (
@@ -56,6 +60,12 @@ export function acquaintances(s: State) {
         ? { cultivation: "steps" in life ? lifeAt(life, s.month) : life }
         : {}),
     });
+  const qin=s.proofChronicle?.entries.slice().reverse().find(e=>isQin(e.fact));
+  if(qin && isQin(qin.fact)){
+    const life=qinLife(s.proofChronicle!.entries,s.month);
+    const hint=life.gone?"":qinLead(s,qin.fact,s.month-qin.month);
+    add("秦照晚",qinFacts[qin.fact][0],qinFacts[qin.fact][1].replace("{name}",s.name)+hint,life);
+  }
   const q = s.foundationJourney,
     j = s.nascentJourney,
     p = j.people;
@@ -235,16 +245,23 @@ export function acquaintances(s: State) {
   }
   if (s.social.gender === "male") {
     const c = inkYears(s);
+    const copied = s.proofChronicle?.entries.some(e => e.fact === "sangCopy");
+    if (copied && !c.blood) {
+      add("桑月", c.archived ? "抄帖人 · 音讯已断" : "青岳宗抄帖人",
+        "你那张引荐帖是她抄的。纸角往里一折，只露出半截松针。",
+        c.archived ? undefined : lives.sang);
+    }
     if (c.blood) {
       add(
         "桑月",
         c.blood.fact === "bloodInk" || c.vault?.fact === "judgeInk"
           ? "沉冤已雪"
           : "血帖旧案",
-        "她用指甲在血印下刻出「俞枭」二字。",
+        (copied ? "她当年替你抄过一张引荐帖。" : "") +
+          (c.blood.fact === "bloodHand" ? "案房收下了你验印的手书。" : "她用指甲在血印下刻出「俞枭」二字。"),
         lifeAt(lives.sang, s.month, { month: c.incident, cause: "遇害" }),
       );
-      add(
+      if (c.blood.fact !== "bloodHand") add(
         "俞枭",
         c.bladeEcho
           ? "铜印留影"
@@ -266,8 +283,9 @@ export function acquaintances(s: State) {
     if (c.vault)
       add(
         "乔砚",
-        c.vault.fact === "cutInk" ? "母印已毁" : "三宗会审",
-        c.sealEcho
+        c.vault.fact === "inkGrave" ? "墓前折钉" : c.vault.fact === "cutInk" ? "母印已毁" : "三宗会审",
+        c.vault.fact === "inkGrave" ? returnFacts.inkGrave[2] :
+        c.verdict === "inkSpare" || c.verdict === "inkMaster" ? returnFacts[c.verdict][2] : c.sealEcho
           ? "会主早已寿尽。七道暗门靠母印中的神念支撑。"
           : "七处暗门一齐开了。",
         c.sealEcho
@@ -294,7 +312,7 @@ export function acquaintances(s: State) {
     add("纪闻霜", "照霜门", "残卷末页，只有「抱元」二字。", lives.frost);
   const war = j.war;
   if (
-    war?.siege ||
+    war?.siege || war?.invitations?.inviteShen ||
     (war && j.pilgrimage.monument && Object.keys(war.claims).length)
   ) {
     const killed =
@@ -400,6 +418,8 @@ export function acquaintances(s: State) {
       fate = rivalFate(s);
     if (feud === "slain" || feud === "honor" || feud === "ambush")
       add("贺崇", "已陨于交锋", "旧战帖夹在卷中，北台再没有他的回帖。");
+    else if (feud === "truce")
+      add("贺崇", "古渡和解", "两人各留半张生死帖。");
     else if (feud === "defeated")
       add("贺崇", "终身封关", "他交还了长老印，澄渊宗的先遣船已开走。");
     else if (feud === "exile")

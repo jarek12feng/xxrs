@@ -13,6 +13,18 @@ import { deliverChronicleEchoes, marketEcho } from '../src/proof-chronicle/settl
 import { nascentJourneyQuote, type NascentJourneyMove } from '../src/nascent-journey/rules';
 import lamp from '../docs/nascent-completion-20261120/normal-lamp-complete.json';
 
+it.each(["longLife","summit","unbound","devotion","inquiry"] as const)("筑基道誓 %s 可选一次，不追罚旧事",choice=>{
+  const player=journeyPlayer(journeyCheckpoint());
+  const before=player.state;
+  player.send({type:"proofChronicle",action:{kind:"vow",choice}});
+  const s=player.state;
+  expect(hasFact(s,choice)).toBe(true);
+  expect([s.injury,s.month,s.stones]).toEqual([before.injury,before.month,before.stones]);
+  expect(migrateSave(JSON.parse(JSON.stringify(s)))).toEqual(s);
+  expect(()=>migrateSave({...s,version:156})).toThrow();
+  expect(dispatch(s,{type:"proofChronicle",action:{kind:"vow",choice:"keeping"},id:"second-vow"})).toBe(s);
+});
+
 let serial = 0;
 function send(s: State, intent: Intent) {
   const next = dispatch(s, { ...intent, id: `proof-test-${++serial}-${intent.type}` });

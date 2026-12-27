@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import type { State, Intent } from '../core';
 import { homeVisit } from './home-years';
-import { vows, type Vow } from './content';
+import { ambitions, vows, type Vow } from './content';
 import { awayMonths, chronicleActionError, proofAtRitual, type ChronicleAction } from './rules';
 
 const props = defineProps<{ game: State; busy?: boolean; context: 'ritual' | 'home' }>();
@@ -19,7 +19,8 @@ function revealVows(event: Event) {
     behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
   });
 }
-const vowOptions = Object.keys(vows) as Vow[];
+const vowOptions = computed(() => (Object.keys(vows) as Vow[]).filter(key =>
+  props.game.social.gender === "male" || !Object.hasOwn(ambitions,key)));
 const send = (action: ChronicleAction) => emit('act', { type: 'proofChronicle', action });
 </script>
 
@@ -43,8 +44,8 @@ const send = (action: ChronicleAction) => emit('act', { type: 'proofChronicle', 
     <component v-else-if="section === 'vow'" :is="context === 'home' ? 'details' : 'div'" @toggle="revealVows">
       <summary v-if="context === 'home'">到案灯前想一想 · 筑基道誓</summary>
       <h3 v-else>筑基道誓</h3>
-      <p>案脚垫着一张折过四次的旧药单。你按住腕脉，对案灯留一句往后也认的话。</p>
-      <div class="proof-options">
+      <p>案脚垫着一张折过四次的旧药单。你按住腕脉，对案灯留一句往后也认的话。<template v-if="game.social.gender === 'male'">只立一誓，旧事不追。<span v-if="game.ascension?.step === 3">此番已过第二段行功。</span></template></p>
+      <div class="proof-options vow-list" tabindex="0">
         <button v-for="key in vowOptions" :key="key" :disabled="busy" @click="send({ kind: 'vow', choice: key })">
           <strong>{{ vows[key].title }} · {{ vows[key].words }}</strong><small>{{ vows[key].cost }}</small>
         </button>
@@ -70,6 +71,7 @@ summary { cursor:pointer; padding:6px 0; color:#f2cf89; }
   @keyframes show-vows { from { opacity: 0; } }
 }
 p { margin:0 0 12px; }
+.vow-list { max-height:min(47dvh,32rem); overflow-y:auto; overscroll-behavior:contain; padding:3px 6px 3px 3px; grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr)); }
 .proof-options { display:grid; gap:8px; }
 button { width:100%; text-align:left; white-space:normal; line-height:1.5; padding:8px 12px; color:inherit; background:#304e40; border:1px solid #bba36b; }
 small { display:block; font-size:.88em; color:#e4ce9f; }

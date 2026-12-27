@@ -1,9 +1,32 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
 
-defineProps<{ audible: boolean }>();
+const props = defineProps<{ audible: boolean; male?: boolean; volume?: "qi" | "foundation" | "golden" | "emergence"; lostNotes?: boolean }>();
 const emit = defineEmits<{ finish: []; toggleSound: [] }>();
-const verses = [
+const chapters = {
+  qi: ["第一卷","少年初入仙门","炼气","上岸"],
+  foundation: ["第二卷","初露锋芒","筑基","踏剑出山"],
+  golden: ["第三卷","恩怨未了","金丹","推门出关"],
+  emergence: ["第四卷","人间绝顶","元婴","步入礼庭"],
+} as const;
+const volume = props.volume ?? "qi";
+const [number,title,realm,enter] = chapters[volume];
+const verses = volume === "emergence" ? [[
+  "劫云散尽，满座衣冠皆起。",
+  "阶前万剑低垂，独有一剑未归鞘。",
+  "我抬眼望去，是天门外的星光。",
+]] : volume === "golden" ? [[
+  "丹成之夜，群峰一齐鸣钟。",
+  "故乡寄来的旧帖，纸已泛黄。",
+  "折缝里，还藏着半枚朱印。",
+]] : volume === "foundation" ? [[
+  "出关时，山下才响第一声钟。",
+  "剑光落在峰头，钟声还未歇。",
+  props.lostNotes ? "云开处，正是当年失书的山口。" : "山外千峰，谁肯来试我这一剑？",
+]] : props.male ? [
+  ["你生在江畔的药乡。", "十四岁这年，随船送药去听松山。", "怀里揣着温蘅写的引荐信。"],
+  ["渡头二人争一株草，剑气掀翻药篓。", "青岳宗来人一拂袖，满江风浪俱平。", "那两人还在躬身，剑光已过千峰。"],
+] : [
   ["你生在江畔的药乡。", "家里晒的药，年年送往听松山。", "青岳宗的修士沿江护船。"],
   ["十四岁这年，你又上了药船。", "这回，怀里多了一封引荐信。", "温蘅邀你上山学道。"],
 ];
@@ -46,18 +69,20 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="arrival-verse" :class="{ paused, still: reduced, last: page === 1 }" aria-label="药乡来客">
+  <section class="arrival-verse" :class="{ paused, still: reduced, last: page === 1, volume: male }" :data-volume="volume" :aria-label="male ? number + ' · ' + realm + '篇 · ' + title : '药乡来客'">
     <button ref="panel" class="verse-page" type="button" @click="advance"
       @keydown.space.prevent="!$event.repeat && advance()" @keydown.enter.prevent="!$event.repeat && advance()">
       <span class="inscription">
-        <span class="place"><small>青玄界</small><i></i>听松渡<span class="seal" aria-hidden="true">听松</span></span>
+        <span v-if="male" class="place"><small>{{number}}</small><i></i>{{title}}<span class="seal">{{realm}}</span></span>
+        <span v-else class="place"><small>青玄界</small><i></i>听松渡<span class="seal" aria-hidden="true">听松</span></span>
         <span :key="page" class="lines" aria-live="polite">
           <span v-for="(line, i) in reduced ? verses.flat() : verses[page]" :key="line"
-            :style="{ animationDelay: (.18 + i * .88) + 's' }">{{ line }}</span>
+            :style="male ? { animationDelay: (.22 + i * 1.52) + 's', '--glyphs': line.length } : { animationDelay: (.18 + i * .88) + 's' }">{{ line }}</span>
         </span>
       </span>
-      <span class="turn">{{ !reduced && !page ? '继续' : '上岸' }} <i></i></span>
+      <span class="turn">{{ !reduced && page < verses.length-1 ? '继续' : enter }} <i></i></span>
     </button>
+    <button v-if="male && !reduced && !page" class="skip-volume" type="button" @click="emit('finish')">跳过序幕 <kbd>Esc</kbd></button>
     <button type="button" class="verse-sound" :aria-pressed="audible" @click="emit('toggleSound')">
       <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
         <path d="M3 9h4l5-4v14l-5-4H3z" />
@@ -95,6 +120,15 @@ onBeforeUnmount(() => {
   background:linear-gradient(90deg,#06181728,transparent 32%,#091c2044 50%,#062022d9 83%,#071b1ee8),
     linear-gradient(#08191877,transparent 22% 76%,#06161294);
 }
+.arrival-verse[data-volume="emergence"] {
+  background:linear-gradient(90deg,#12172640,#161932ed 87%),url("/art/world-story/golden/dao-discussion-terrace.webp") center/cover #171d2b;
+}
+.arrival-verse[data-volume="golden"] {
+  background:linear-gradient(90deg,#26150220,#281a0ee8 87%),url("/scenes/cloud-frontier.jpg") center/cover #26190a;
+}
+.arrival-verse[data-volume="foundation"] {
+  background:linear-gradient(90deg,#061a2640,#081f26ed 87%),url("/art/foundation-journey/journey-fork.webp") center/cover #0c2229;
+}
 .arrival-verse button {
   background:transparent; border:none; border-radius:0; box-shadow:none; color:inherit;
   font:inherit; padding:0; margin:0;
@@ -123,6 +157,17 @@ onBeforeUnmount(() => {
   color:#fff6db; white-space:nowrap; animation:leave 6.6s ease-in both;
 }
 .lines > span { animation:write 1.12s ease-out both; }
+.volume .lines > span { animation:ink-column 1.45s steps(var(--glyphs)) both; }
+@keyframes ink-column { from { clip-path:inset(0 0 100%); } to { clip-path:inset(0); } }
+.volume:not([data-volume="qi"]) .lines { font-size:min(3.1vh,1.92vw); }
+.volume .place { gap:.46em; }
+.volume .lines { align-items:start; }
+.volume .lines > span { align-self:flex-start; }
+.volume .skip-volume {
+  position:absolute; bottom:5%; left:4%; padding:0 12px; min-height:44px;
+  color:#fff1cf; font-size:15px; text-shadow:0 1px 5px #000,0 1px 2px #000;
+}
+.skip-volume kbd { font:inherit; margin-left:.4em; border:1px solid #ebcd9188; padding:.12em .3em; }
 .lines > span:nth-child(2) { padding-inline-start:1.1em; }
 .lines > span:nth-child(3) { padding-inline-start:2.1em; }
 @keyframes write { from { opacity:0; transform:translateY(-.3em); filter:blur(4px) } to { opacity:1; transform:none; filter:none } }
@@ -134,6 +179,12 @@ onBeforeUnmount(() => {
 }
 .paused,.paused .lines,.paused .lines > span { animation-play-state:paused; }
 .still .lines,.still .lines > span { animation:none; }
+.volume.still .lines { gap:.82em; }
+@media(max-aspect-ratio: 1/1) {
+  .volume .lines { font-size:min(3.15vh,4vw); }
+  .volume.still .lines { gap:.45em; font-size:min(3.1vh,5vw); }
+  .volume .place { font-size:min(5vh,7vw); }
+}
 .turn,.arrival-verse .verse-sound {
   position:absolute; display:flex; align-items:center; justify-content:center; gap:.7em;
   color:#f8eacb; font:15px/1.5 "SimSun",serif; letter-spacing:.12em; text-shadow:0 1px 4px #000;

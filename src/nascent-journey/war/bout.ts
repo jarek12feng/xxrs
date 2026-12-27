@@ -9,7 +9,9 @@ import { activeForm, combatArts, executeBattleAction, type Move, type CombatArt 
 import { result } from "../../conclave/old-debt/record";
 import { hasMirror } from "../../conclave/old-debt/mirror";
 import { pressure, answerPressure } from "./pressure";
-import { fronts, occupied, spoils, suAbsentAtDuel, type Field } from "./record";
+import { guestProfile } from "./invitations";
+import { married } from "../../ties/record";
+import { isGuest, fronts, occupied, spoils, suAbsentAtDuel, type Field } from "./record";
 
 export const masterArt = "characters/market-steward";
 export const moves = {
@@ -17,7 +19,7 @@ export const moves = {
   strike: "warStrike",
   discern: "warRead",
 } as const;
-export const rounds = (field: Field) => (field === "siege" ? 8 : 6);
+export const rounds = (field: Field) => (field === "siege" || field === "inviteShen" ? 8 : 6);
 const tide = ["guard", "discern", "strike"] as const;
 const frost = ["discern", "strike", "guard"] as const;
 const master = [
@@ -29,6 +31,7 @@ const master = [
   "discern",
 ] as const;
 export function opponent(s: State, field: Field) {
+  if (isGuest(field)) return guestProfile(s,field);
   const w = s.nascentJourney.war!;
   const base = { realm: 3 as const, stage: 0 };
   if (field === "he") {
@@ -100,7 +103,7 @@ export function warPosition(s: State) {
   return { power, enemy: foe(s, f.field, power) };
 }
 function metAtCourt(s:State, field:Field) {
-  return field!=="siege" && field!=="he" && fronts[field].sect==="澄渊宗" &&
+  return field!=="siege" && field!=="he" && !isGuest(field) && fronts[field].sect==="澄渊宗" &&
     s.conclave.victories.some(v=>v.kind==="contest" && v.index===0);
 }
 export function warTell(s: State, position = warPosition(s)) {
@@ -114,7 +117,7 @@ export function warTell(s: State, position = warPosition(s)) {
 
   return (
     (t === 0 && f.fair === false
-      ? suAbsentAtDuel(s) ? "守渡人「贺长老，脚下！」" : "苏婉宁「贺崇，脚下！」"
+      ? !married(s) || suAbsentAtDuel(s) ? "守渡人「贺长老，脚下！」" : "苏婉宁「贺崇，脚下！」"
       : flag
         ? flag.name + "「" + flag.call + "」"
         : "") +
@@ -134,7 +137,7 @@ export function warArtContext(s: State, position = warPosition(s)) {
     chain: { hp: f.battle.hp, maxHp: position.power.hp, turn: f.battle.turn },
     opponent: "human",
     tell: position.enemy.pressure!.response,
-    terrain: f.field === "valley" || f.field === "trialBank" ? "frost" : "plain",
+    terrain: f.field === "valley" || f.field === "trialBank" || f.field === "inviteJi" ? "frost" : "plain",
   });
 }
 export function warRound(s: State, move: Move, position = warPosition(s), art?: CombatArt) {
@@ -151,7 +154,27 @@ export function warRound(s: State, move: Move, position = warPosition(s), art?: 
   }[] = [];
   const shift = (damage: number, incoming: number, note: string) =>
     adjustments.push({ phase: "exchange", damage, incoming, note });
-  if (field === "he") {
+  let lesson = "";
+  if (isGuest(field)) {
+    const apply = (damage:number, incoming:number, note:string) => {
+      shift(damage,incoming,note);
+      lesson += note;
+    };
+    const exact = position.enemy.pressure!.response === move;
+    if (field === "inviteJi" && move === "strike" && exact && f.previous === "discern")
+      apply(26,0,"剑影刚分，你已截住真剑。");
+    if (field === "inviteGu" && move === "strike" && exact && f.previous === "guard")
+      apply(30,0,"你按回掌潮，直取空门。");
+    if (field === "inviteQue" && f.previous === move)
+      apply(0,16,"这一手阙行舟已经见过了。");
+    if (field === "inviteShen") {
+      const learned = w.invitations;
+      if (learned?.inviteJi?.answer === "won" && move === "strike") apply(12,0,"截霜剑意透印。");
+      if (learned?.inviteGu?.answer === "won" && move === "guard") apply(0,-14,"卸潮掌卸去印力。");
+      if (learned?.inviteQue?.answer === "won" && move === "discern") apply(14,0,"藏锋破虚印。");
+      if (learned?.inviteRiser?.answer === "won" && !b.turn) apply(16,0,"覆浪步抢到桩前。");
+    }
+  } else if (field === "he") {
     if (f.fair === false && b.turn === 0) shift(62, -16, "你抢先发动潮阵。");
     if (result(s) === "won" && b.turn === 0 && f.fair !== true)
       shift(20, -6, "归潮铜符截住余波。");
@@ -204,6 +227,6 @@ export function warRound(s: State, move: Move, position = warPosition(s), art?: 
   const technique = art && context ? "「" + (round.exchange.opportunity ?? activeForm(context, art)?.name ?? combatArts[art].name) + "」" : "";
   const finish = round.outcome === "win" && move !== current!.response;
   const imprint=earnedName(round.exchange.note);
-  const order=b.turn===0&&field!=="he"?(authority(s).defender?"弟子封脉。":authority(s).raider?"剑院破阵。":""):"";
+  const order=isGuest(field)?lesson:b.turn===0&&field!=="he"?(authority(s).defender?"弟子封脉。":authority(s).raider?"剑院破阵。":""):"";
   return { ...round, move, reaction: warLine(s,order+(imprint?"「"+imprint+"」":"")+technique + (finish ? "" : oldSeal + (reaction?.note ?? "") + (split?.note ?? ""))) };
 }

@@ -1,3 +1,4 @@
+import { duanAtPass, settleDuan, type DuanChoice } from "./qi-journey/duan-return";
 import { roadGuide } from "./expedition/road-guide";
 import { packetMove, packetMethod, packetWays, type PacketMove } from "./field-signs/wet-medicine";
 import { roadLedgerEntry } from "./road-ledger";
@@ -95,6 +96,7 @@ export const freshRoad = (): Road => ({
   lastApproach: "direct",
 });
 export type RoadAction =
+  | DuanChoice
   | PacketMove
   | "diagnoseRoots"
   | "markCut"
@@ -312,6 +314,8 @@ export function roadError(s: State, action: RoadAction): string {
   )
     return "先处理眼前的事情";
   const allowed: Record<RoadAction, RoadStage[]> = {
+    reclaimNotes: ["pass"],
+    returnNotes: ["pass"],
     diagnoseRoots: ["pass"],
     markCut: ["pass"],
     traceArray: ["pass"],
@@ -348,6 +352,7 @@ export function roadError(s: State, action: RoadAction): string {
   };
   if (!Object.hasOwn(allowed, action) || !allowed[action].includes(r.stage))
     return "不在对应地点";
+  if (action === "reclaimNotes" || action === "returnNotes") return duanAtPass(s) ? "" : "青嶂关前没有未了的札记旧债";
   if (packetMove(action) && !packetWays(s).includes(action)) return "须在图摊接下伤药，凭亲历救回湿药。";
   if (isPassAction(action)) return passActionError(s, action);
   const clue = (Object.keys(roadClues) as RoadClue[]).find(
@@ -435,6 +440,10 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
   }
   if (isPassAction(action)) applyPassAction(s, action);
   switch (action) {
+    case "reclaimNotes":
+    case "returnNotes":
+      settleDuan(s, action);
+      break;
     case "thanks":
       r.thanked = true;
       if (teachingPost(s, "dan").successor) {

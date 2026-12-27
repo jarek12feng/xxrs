@@ -1,9 +1,19 @@
+import { peerFacts } from "../foundation-journey/peer-facts";
+import { returnFacts } from "../sect-return/facts";
 export const gateGlimpse = '药船过了江心，雾才裂开。云里有一道门，门前那人把鞋底的泥在石阶上蹭了两下，回头看了一眼。你顺着他的目光望去，只见下游一户人家刚点起火。再抬头时，石阶上只剩两道泥印。';
 
 export const pouchName = '青线药囊';
 export const pouchDescription = '温蘅用青线补住磨破的囊口，绕开了阿禾绣歪的名字。指甲从「禾」字那一撇划过去，还能摸到一道旧线结。';
 
+export const ambitions = {
+  longLife: { title: '长生', words: '我还要亲眼看看，百年后江上的月亮。', cost: '亲自炼成凝丹丹药，凝丹第二段可凭道心平复两点紊乱。' },
+  summit: { title: '争峰', words: '天下最高处那一剑，我也要领教。', cost: '打进听松筑基榜前八，凝丹第二段可凭道心平复两点紊乱。' },
+  unbound: { title: '自在', words: '去留由我，哪怕只有一人一剑。', cost: '立誓后独自走入药圃夺药，凝丹第二段可凭道心平复两点紊乱。' },
+  devotion: { title: '重情', words: '只要我还站得住，就再伸一次手。', cost: '在断潮崖接住苏婉宁和贺崇，凝丹第二段可凭道心平复两点紊乱。' },
+  inquiry: { title: '求道', words: '前人停笔的地方，我要亲手往下写。', cost: '习成分念诀，凝丹第二段可凭道心平复两点紊乱。' },
+} as const;
 export const vows = {
+  ...ambitions,
   shelter: { title: '护归', words: '我修这一身气，为叫身后的人还能走原路回来。', cost: '若在无名渡丢下渡客、强破阵闸，经脉会添一处伤。' },
   witness: { title: '留证', words: '我过得去，便给后来的人留一份查得清的凭据。', cost: '若强破无名渡阵闸损毁原簿，或在离照港扣别人的订药，经脉会添一处伤。' },
   keeping: { title: '守契', words: '两人说定的份额，到了我能一剑取尽的时候，也照旧分。', cost: '若在照玄强夺玉简，或在离照港扣别人的订药，经脉会添一处伤。' },
@@ -13,7 +23,14 @@ export function vowRecoilText(injuryAdded: boolean) {
   return '立誓时按住过的腕脉骤紧。' + (injuryAdded ? '违誓反噬，伤势 +1。' : '违誓反噬，伤势已达上限。');
 }
 
+import { qinFacts } from "../qin-zhaowan/facts";
+
 export const chronicleFacts = {
+  ...qinFacts,
+  ...peerFacts,
+  ...returnFacts,
+  sangCopy:["药船 · 引荐帖","桑月为{name}抄好引荐帖。","她将纸折起，印在折缝里，只露出松针尖。"],
+  soloGarden: ['一人入药圃', '{name}独闯药圃，亲手采回凝丹主药。', '阵中只留下一行脚印。'],
   vaultFang:["缄山秘藏 · 追印剑诀","{name}从石匣中取得一篇剑诀。","看准前招留下的缺口，次合换式追击。"],
   vaultVeil:["缄山秘藏 · 藏峰真诀","{name}从石匣中取得藏峰真诀。","次合换招破势，藏锋卸力。"],
   vaultSeal:["缄山秘藏 · 摧山印心","{name}将摧山印心嵌入镇潮印。","仍用旧印御使，次合换招可开山。"],
@@ -44,6 +61,11 @@ export const chronicleFacts = {
   leaveHome: ['药乡回信', '{name}留在山中，把药乡的船票托人退了回去。', '药船载走了退票。此后药乡没再捎来私人回信。'],
   returnHome: ['药乡回信', '{name}应下三个月药乡的晒药活。', '梨树后留着几副空晒架。收进筐的白芷晒足了日头。'],
   foundation: ['筑基', '{name}筑基。案上的药灯烧到了天明。', '药灯还亮着。门槛上有两道炼气时沾进来的泥印，一深一浅。'],
+  longLife: ['道誓·长生', '{name}向案灯许下长生之愿。', vows.longLife.words],
+  summit: ['道誓·争峰', '{name}向案灯许下争峰之愿。', vows.summit.words],
+  unbound: ['道誓·自在', '{name}向案灯许下自在之愿。', vows.unbound.words],
+  devotion: ['道誓·重情', '{name}向案灯许下重情之愿。', vows.devotion.words],
+  inquiry: ['道誓·求道', '{name}向案灯许下求道之愿。', vows.inquiry.words],
   shelter: ['道誓·护归', '{name}在案前立誓，替同行者留退路。', vows.shelter.words],
   witness: ['道誓·留证', '{name}在案前立誓，给后来的人留凭据。', vows.witness.words],
   keeping: ['道誓·守契', '{name}在案前立誓，照约分配所得。', vows.keeping.words],

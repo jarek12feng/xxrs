@@ -31,7 +31,7 @@ export function retrospect(game: State, departure: State | null) {
   const later = records.filter(({ fact }) => ["ferryEscort", "ferryBreak", "ferryOpen", "suMap", "suRescue", "pactSeize"].includes(fact)).at(-1);
   const trial = game.qiJourney.preparations[1];
   const memory = trial?.medicine === 3 ? "护泉青蟒伏在水下。你从泉边带回了四株灵草。"
-    : trial?.sect === 3 ? "刀客拦住山路。你守着车辕，送药队过了险道。"
+    : trial?.sect === 3 ? "你在听松山场破了刀客的招，取走试帖。"
     : trial?.wander === 3 ? "你独自入阵。阵光熄灭，铜卫的手臂垂了下来。"
     : "";
   for (const entry of records) {

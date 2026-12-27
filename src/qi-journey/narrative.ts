@@ -13,7 +13,7 @@ import { preparationReady } from "./preparation";
 import type { CaveMethod } from "./narrative-state";
 import { narrativeCombatCue } from "./narrative-combat-cues";
 export type QiNarrativeAction =
-  | `origin:${"world" | "life" | "kin" | "quiet"}`
+  | `origin:${"world" | "life" | "kin" | "quiet" | "peak"}`
   | "origin:sect"
   | "origin:letter"
   | "origin:entrust"
@@ -31,12 +31,14 @@ export type QiNarrativeAction =
   | "ambush:return"
   | "ambush:yield"
   | "ambush:escort"
+  | "ambush:feint"
   | "ambush:fight"
   | "ambush:capture"
   | "ambush:release"
   | `narrative:${Move}`;
 const actions = new Set<string>([
   "origin:world",
+  "origin:peak",
   "origin:life",
   "origin:kin",
   "origin:quiet",
@@ -62,6 +64,7 @@ const actions = new Set<string>([
   "ambush:return",
   "ambush:yield",
   "ambush:escort",
+  "ambush:feint",
   "ambush:fight",
   "ambush:capture",
   "ambush:release",
@@ -133,6 +136,7 @@ export const motiveText = {
   world: "想看看百年后的天地",
   life: "不愿受困于衰老",
   kin: "想有能力护住牵挂的人",
+  peak: "我想争天下第一",
   quiet: "还没有想好怎样说",
 };
 export function qiNarrativeGoal(s: State) {
@@ -199,6 +203,7 @@ function requirement(s: State, a: QiNarrativeAction) {
         : n.homeReply !== "none"
           ? "家书已经交托"
           : "";
+    if (a === "origin:peak" && s.social.gender !== "male") return "此番心意不可选";
     return n.motive !== "unspoken" ? "此番心意已经记下" : "";
   }
   if (a === "cave:depart")
@@ -222,7 +227,8 @@ function requirement(s: State, a: QiNarrativeAction) {
     if (n.pursuit !== "warned") return "段厉已经不再拦路了";
     if (a === "ambush:escort" && n.company !== "together")
       return "此前未与卢雁回结伴，可交出额外札记或自行应战";
-    if (a === "ambush:fight" && s.injury >= 3) return "先把伤势降到 2 或更低再战";
+    if (a === "ambush:feint" && (s.sense < 8 || s.study < 2)) return "看清他换手的空当，须神识 8、研习 2";
+    if ((a === "ambush:fight" || a === "ambush:feint") && s.injury >= 3) return "先把伤势降到 2 或更低再战";
     return "";
   }
   if (n.location !== "cave") return "先沿药路抵达石涧";
@@ -269,6 +275,7 @@ export function qiNarrativeQuote(s: State, a: QiNarrativeAction) {
   const cost: ResourceAmounts = {};
   if (a === "cave:prepare:medicine") cost.herbs = 2;
   if (a === "cave:prepare:body") cost.stones = 4;
+  if (a === "ambush:feint") cost.herbs = 1;
   if (a === "cave:apply") cost.herbs = 2;
   const months = ["cave:depart", "ambush:depart", "cave:apply"].includes(a)
     ? 1
@@ -399,13 +406,13 @@ export function runQiNarrative(
       n.sectBriefed = true;
       const { speaker, successor } = teachingPost(s, "dan");
       const counsel = successor
-        ? "听见末车打铃，便是药队到齐了。你若有事要托人，趁这会儿去找领队。"
+        ? "这山上的人换了几茬，丹堂的火可没断过。你想问哪一代的事？"
         : s.journey.branch === "jian"
-        ? "下回跟季师兄押车，留神看着篓底。磕坏了根，入炉就差一味药。"
+        ? "你若在台上输了一场，别忙着下山。去问问季师兄，方才那一剑，换了他怎么接？"
         : s.journey.branch === "dan"
-          ? "车要是误了时候，丹堂也得等药。碰见护车的人，记得打声招呼。"
+          ? "看见这几株断了根的么？洗净了还能入药。下回开炉前，先辨清哪一截留得住药性。"
           : "你若还想在山下走走，药队照样有差托你。路上碰见青岳宗的人，有不懂的也只管问。";
-      n.last = `${speaker}替药篓盖上布：“这几篓归丹堂，路上由剑院的人照看。${counsel}”你问起青岳宗的传承。${speaker}掸了掸手上的药屑：“掌门陆怀真已是金丹后期，能传凝丹之法。再往上，宗里还没人能教。”`;
+      n.last = `${speaker}替药篓盖上布：“这几篓归丹堂。${counsel}”你问起青岳宗的传承。${speaker}掸了掸手上的药屑：“掌门陆怀真已是金丹后期，能传凝丹之法。再往上，宗里还没人能教。”`;
     } else if (a === "origin:letter" || a === "origin:entrust") {
       n.homeReply = a === "origin:letter" ? "letter" : "entrust";
       const home = homeYears(s);
@@ -416,7 +423,7 @@ export function runQiNarrative(
         ? `你写完凝元的事，又添了一行${inquiry}。封上写着“药乡，${recipient}收”。${teachingPost(s, "dan").speaker}递过一张干油纸：“包一层。江心起雾，别让字洇了。”`
         : `你把药乡渡头的位置指给押船人，托他向${recipient}捎一句平安。他念了一遍地名，从腰间取出路单，把药乡添在下游。`;
     } else {
-      n.motive = a.slice(7) as "world" | "life" | "kin" | "quiet";
+      n.motive = a.slice(7) as keyof typeof motiveText;
       n.last = s.social.gender === "male" ? firstAnswer(n.motive, "ferry") : "你把引荐纸收进怀里，抬眼望向山门。";
     }
   } else if (a === "cave:depart") {
@@ -464,15 +471,17 @@ export function runQiNarrative(
       body: "你以四枚灵石稳住护体阵脚，准备迎住逆流，逐步越过旧阵。",
       array: "你将灵流的真假回路逐一刻在石片上，准备在变阵时解除节点。",
     }[n.method];
-  } else if (a === "cave:challenge" || a === "ambush:fight") {
+  } else if (a === "cave:challenge" || a === "ambush:fight" || a === "ambush:feint") {
     if (a === "cave:challenge") n.phase = "challenge";
     else n.pursuit = "fighting";
     n.duel = {
       ...startRealmBattle(s, readiness(s).hp, qiNarrativeEnemy(s).hp, 0),
       effect: "none",
     };
-    n.last =
-      a === "cave:challenge"
+    if (a === "ambush:feint") n.duel.enemy -= 20;
+    n.last = a === "ambush:feint"
+      ? "你把札记递出半尺。段厉换手来接，一把辛草末正扑在他面门。你抢先进了一招，他抹开眼角，反手一刀。"
+      : a === "cave:challenge"
         ? "你踏上药床干地，旧阵的杂气开始冲击经脉。三种来势须亲自应对。"
         : "段厉堵住侧径，持刀来夺札记。你已留好退路，可以击退、擒送或撤离。";
   } else if (a.startsWith("narrative:")) {
@@ -551,7 +560,7 @@ export function runQiNarrative(
     n.last = (
       {
         "ambush:yield":
-          "段厉翻到末页，侧身让开山道：“齐了。你走吧。”" + (s.qiJourney.gates >= 2
+          "段厉翻到末页，侧身让开山道：“齐了。你走吧。”他拿刀鞘往远处一指。“哪天想拿回去，上青嶂关找我。”" + (s.qiJourney.gates >= 2
             ? "你已凝元，交出札记也无碍。"
             : n.phase === "applied" ? "札记带来的凝元内府伤害加成已失去，护脉法仍在。" : "回石涧还能接着练护脉法，但再无札记相助。"),
         "ambush:escort":

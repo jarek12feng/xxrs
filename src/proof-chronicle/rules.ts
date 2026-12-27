@@ -1,21 +1,26 @@
+import { qinError, settleQin, type QinAction } from "../qin-zhaowan/rules";
+import {peerAward, peerError, type PeerAction} from "../foundation-journey/peer-invitations";
 import {draw} from "../combat";
-import {vaultPool,vaultPrize} from "../sect-return/reward";
+import {vaultPool,vaultPrize,vaultOptions} from "../sect-return/reward";
 import {atHall} from "../sect-return/rules";
 import { hallError, type HallAction } from "../sect-return/rules";
 import { homeMemory, homeVisit } from './home-years';
 import type { State } from '../world';
 import { breakthroughError } from '../foundation';
 import { goldenBreakthroughError } from '../progression/breakthrough';
-import { challengeInk, bloodRecord, type BloodAction } from "../outer-sea/false-letter";
+import { bloodError, bloodRecord, type BloodAction } from "../outer-sea/false-letter";
 import { sealHistory, type SealChoice } from "../secret-pact/inner-seal";
 import { activityInterruption, sceneOwner } from '../scene-activity';
 import { choseToTeach } from '../nascent-journey/ending-resolution';
 import { heartImages, pearRecord, proofGate } from './reflection';
-import { chronicleFacts, deliberateReturn, vows, type Fact, type Vow } from './content';
+import { chronicleFacts, deliberateReturn, ambitions, vows, type Fact, type Vow } from './content';
 
 export type ChronicleAction =
   | {kind:"cache";box:keyof typeof vaultPool}
   | HallAction
+  | PeerAction
+  | QinAction
+  | {kind:"readCopy"; choice:"sangCopy"}
   | BloodAction
   | { kind: "seal"; choice: SealChoice }
   | { kind: "pear"; choice: "pearKnot" | "pearBook" }
@@ -67,6 +72,12 @@ export function proofRitualError(s: State) {
 
 export function chronicleActionError(s: State, a: ChronicleAction) {
   if (s.status !== 'alive' || s.pending || s.social.scene) return '先料理眼前之事';
+  if(a.kind==="qin")return qinError(s,a);
+  if(a.kind==="readCopy") return a.choice==="sangCopy" && s.version>=157 &&
+    s.realm===0 && s.social.gender==="male" && s.adventure.step==="ferry" &&
+    s.qiJourney.narrative.initiation.arrival==="unloaded" && !hasFact(s,"sangCopy")
+    ? "" : "引荐帖已收妥";
+  if(a.kind==="peer" || a.kind==="laurel") return peerError(s,a);
   if(a.kind==="cache"){
     if(!atHall(s)||s.realm!==3||(!hasFact(s,"judgeInk")&&!hasFact(s,"cutInk"))||vaultPrize(s))return "后山石匣尚未开启或已取宝";
     return a.box==="book"||a.box==="artifact"&&s.outerSea.attuned&&s.conclave.attuned?"":"须先温养镇潮印和定神珠";
@@ -76,7 +87,7 @@ export function chronicleActionError(s: State, a: ChronicleAction) {
     if(s.realm!==2 || s.social.gender!=="male" || !s.outerSea.met || s.outerSea.location!=="ferry" ||
       s.ascension || s.rift?.phase==="active" || s.shortLoops.work || sceneOwner(s) || activityInterruption(s) || bloodRecord(s))
       return "须在外海古渡查清伪帖";
-    return (a.choice==="bloodEdge"||a.choice==="bloodInk") && challengeInk(s,a.moves)?.outcome==="win" ? "" : "须先破俞枭刀势";
+    return bloodError(s,a);
   }
   if (a.kind === "seal") {
     if (s.realm < 2 || s.social.gender !== "male" || s.secretPact.trial !== "complete" ||
@@ -102,6 +113,7 @@ export function chronicleActionError(s: State, a: ChronicleAction) {
   }
   const rite = s.ascension?.step === 3;
   if (a.kind === 'vow') {
+    if (Object.hasOwn(ambitions,a.choice) && (s.version < 157 || s.social.gender !== "male")) return "此处无此誓";
     const quietHome = s.foundationJourney.location === 'home' && !activityInterruption(s);
     return s.realm === 1 && hasFact(s, 'foundation') && !swornVow(s) && (rite || quietHome) && Object.hasOwn(vows, a.choice) ? '' : '筑基后须在行前居立誓';
   }
@@ -117,7 +129,7 @@ export function runChronicle(input: State, a: ChronicleAction, id: string, month
   let next = structuredClone(input);
   if (a.kind==="cache"){
     const roll=draw(input.seed);
-    const pool=vaultPool[a.box];
+    const pool=vaultOptions(input,a.box);
     next.seed=roll.seed;
     recordFact(next,pool[Math.floor(roll.value*pool.length)]!);
   } else if (a.kind === 'waitHome') {
@@ -132,6 +144,10 @@ export function runChronicle(input: State, a: ChronicleAction, id: string, month
     (record.reflections ??= {})[a.fact] = a.keep;
   } else {
     recordFact(next, a.choice);
+    if (a.kind === "qin") settleQin(next,a);
+    if (a.kind === "peer" || a.kind === "laurel") peerAward(next,a);
+    if (a.kind === "hall" && a.verdict) recordFact(next,a.verdict);
+    if (a.kind === "hall" && a.choice === "wenSeal" && a.useWard) next.workshop.ward--;
     if (a.choice === 'returnHome') next.proofChronicle!.homeReturnAt = next.month + 3;
   }
   next.seen = [...input.seen, id].slice(-512);

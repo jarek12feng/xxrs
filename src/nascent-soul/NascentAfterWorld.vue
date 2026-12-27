@@ -7,7 +7,7 @@ import { computed, ref, watch, onBeforeUnmount } from "vue";
 import type { State } from "../world";
 import { ceremonyGuests } from "./guest-art";
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
-import { crossingView } from "./crossing";
+import { crossingView, splitRescue } from "./crossing";
 import TideTrace from "./TideTrace.vue";
 import { characterArt, characterFlip, heroArt } from "../presentation/art";
 const props = defineProps<{ game: State; visitingCourt?: boolean }>();
@@ -25,6 +25,7 @@ const guestCourtesy = computed(() => ({
     : undefined,
 }));
 const n = computed(() => props.game.nascentSoul);
+const rescue = computed(() => splitRescue(props.game));
 const crossing = computed(() => crossingView(props.game));
 const passage = computed(() => crossing.value.passage);
 const voyage = computed(() => n.value.ability !== "none" && !props.visitingCourt);
@@ -37,7 +38,9 @@ const heroPose = computed(() => holding.value ? "guard" : "idle");
 const {frame:crewReply,play:reply}=useActorPlayback<string>();
 watch(()=>[n.value.ability,n.value.crossing.focus,n.value.crossing.position,n.value.crossing.seal] as const, (now,old)=>{
  if(now.every((value,index)=>value===old[index]) || !voyage.value)return;
- const words=n.value.ability==='done' ? '看测杆！两岸的刻痕合上了！'
+ const words=rescue.value ? '真君，石傀下头还有个孩子！'
+ : old[1]==='wide' && old[2]==='near' && n.value.last.includes("少年") ? '接住了！孩子没伤着！'
+ : n.value.ability==='done' ? '看测杆！两岸的刻痕合上了！'
  : crossing.value.position==='eddy' && old[2]!=='eddy' ? '界锚已入回水湾！'
  : passage.value?.ready ? (passage.value.object === 'current' ? '等一等，瞧我这块木片！' : '看那两缕芦絮，分开了！')
  : crossing.value.focus==='none' && !crossing.value.fixed ? (crossing.value.position==='eddy' ? '阵眼还亮着，真君放心调息。' : '先在此岸候着，不急着入潮。')
@@ -76,6 +79,10 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
       :alt="voyage ? n.ability === 'done' ? '你收功望向彼岸' : holding ? '你在岸边护持潮隙' : '你在岸边收势调息' : '你出关立于礼庭'"
     />
     <template v-if="voyage">
+      <div v-if="rescue" class="bank-danger">
+        <img src="/art/nascent-journey/stay-apprentice-reach.webp" alt="少年在岸边失足" />
+        <img src="/art/characters/golem-attack.webp" alt="石傀举掌向少年拍落" />
+      </div>
       <svg v-if="holding && crossing.focus !== 'none'" class="spirit-paths" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
         <path v-if="crossing.focus !== 'shore'" d="M19 48 Q26 45 35 55"/>
         <path v-if="crossing.focus !== 'main'" d="M19 48 Q34 22 53 44"/>
@@ -169,6 +176,13 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
   </div>
 </template>
 <style scoped>
+.bank-danger { position:absolute; inset:0; z-index:3; pointer-events:none; }
+.bank-danger img { position:absolute; bottom:51%; height:19%; width:auto; left:48%; transform:translateX(-50%); }
+.bank-danger img + img { left:56%; height:23%; }
+@media (prefers-reduced-motion:no-preference) {
+  .bank-danger, .crew-reply { animation: bank-reveal .26s ease-out; }
+  @keyframes bank-reveal { from {opacity:0} to {opacity:1} }
+}
 .crew-reply{position:absolute;left:29%;top:12%;max-width:290px;display:grid;gap:4px;padding:10px 14px;background:#142e28ed;border-left:2px solid #d5bb7e;color:#f4e5c8;z-index:5;font-size:14px}.crew-reply strong{color:#e9d3a0}
 .guest-talk{pointer-events:auto;background:transparent;border:0;padding:0;width:100%;height:100%;cursor:pointer}.guest-talk:focus-visible{outline:2px solid #edda99}.guest-talk:disabled{pointer-events:none}
 

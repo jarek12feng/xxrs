@@ -133,6 +133,6 @@ it("没有用归绳救人，凭炼气探索实绩分别解锁", () => {
   expect(pactView(first).actions.find((a) => a.action === "exposeGate")?.detail).toContain("古阵");
   expect(act(first, "exposeGate").secretPact.trial).toBe("division");
   const escort = act(arrive(false, "sect"), "enterLight");
-  expect(pactView(escort).actions.find((a) => a.action === "windLine")?.detail).toContain("护送");
+  expect(pactView(escort).actions.find((a) => a.action === "windLine")?.detail).toContain("试刀");
   expect(act(escort, "windLine").secretPact.preparation).toBe("anchor");
 });

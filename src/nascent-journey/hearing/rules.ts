@@ -45,6 +45,7 @@ export function mayAttend(s: State) {
   return (
     s.status === "alive" &&
     !!j.ruan?.end &&
+    cause(s) !== "duel" &&
     !j.travel &&
     !j.ending.snapshot &&
     s.nascentSoul.ability === "done"

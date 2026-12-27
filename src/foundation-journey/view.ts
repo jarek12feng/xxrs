@@ -96,7 +96,7 @@ export function journeyOptions(s: State, mode: "journey" | "relationship") {
       if(q.location === "home" && h.meeting === "none") {
         add("青嶂同路 · 剑意稳住石梁（一月）",{kind:"meetHeroine",method:"strength"});
         add("青嶂同路 · 辨清石梁承力处（一月）",{kind:"meetHeroine",method:"insight"});
-        add("青嶂同路 · 灵草 4 护根开路（一月）",{kind:"meetHeroine",method:"supplies"});
+        add("青嶂同路 · 灵草 4 护住梁下古藤（一月）",{kind:"meetHeroine",method:"supplies"});
       }
       if(ferryCompanionPresent(s) && h.purpose === "none") {
         add("我想多活些年，去看看百年后的山河。",{kind:"journeyPurpose",purpose:"longevity"});
@@ -430,8 +430,8 @@ export function journeyPresentation(s: State, relationship = false) {
   if(!relationship && q.location === "home" && maleMainline(s) && !["away","missing","shelter"].includes(q.whereabouts)) {
     speaker=q.heroine.meeting === "none" ? "青嶂勘路人" : "苏婉宁";
     portrait=q.reunion ? "shentinglan-reunion" : "shentinglan-growth";
-    if(q.heroine.meeting === "none" && !s.adventure.road.surveyed)body="一位女修正在校对青嶂路图。她指向山门：云栈旅亭还缺一份青嶂归路的实测。没有可靠归路，石梁勘测的队伍便难以往返。";
-    else if(q.heroine.meeting === "none")body="女修把尺绳放在路图上，指给你看青嶂石梁左侧的裂隙。她已探过梁底，还缺一个人从上方稳住落脚的石块，才能量出背粮人可走的路。";
+    if(q.heroine.meeting === "none" && !s.adventure.road.surveyed)body="一位女修把古图摊在窗下。图上有人御剑穿过青嶂，山后画着一口井。井底两个小字，像是「金丹」。";
+    else if(q.heroine.meeting === "none")body="女修指着图上一处断笔。青嶂石梁底下也有这样半道水纹。她将尺绳往腰间一系，递给你另一头。";
     else if(q.growth.refined && q.heroine.map === "none")body="苏婉宁带回试印图，药舍住户却指着图上的井口与果树，问她能否不公开住处。她停下刻刀，和你重新商量：保留干道，由药工引路；或撤下刻样，另探一条替代路。";
     else if(!q.epilogue && q.reunion && !q.heroine.expedition)body=q.cultivation >= 400
       ? "闻岑的邀帖压在古道图上。苏婉宁从行囊里取出两截短绳，在图上比出一条退路。"

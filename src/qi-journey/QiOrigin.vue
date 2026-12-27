@@ -12,13 +12,14 @@ const motive = computed(
 <template>
   <section aria-label="药乡来物与入道心意">
     <p>
-      旧药囊的缝边还夹着晒药的草屑。阿禾把「禾」字的一撇绣得太斜，指腹一碰就能认出来。引荐纸压在囊底，是温蘅亲手折的。
+      旧药囊的缝边还夹着晒药的草屑。阿禾把「禾」字的一撇绣得太斜，指腹一碰就能认出来。引荐纸压在囊底，折缝里还看得清温蘅的朱印。
     </p>
     <template v-if="motive === 'unspoken'"
       ><p>这一趟，你想求什么？</p>
       <div class="origin-choices">
         <button
           v-for="(label, key) in motiveText"
+          v-show="key !== 'peak' || game.social.gender === 'male'"
           :key="key"
           :disabled="busy || !!qiError(game, `origin:${key}`)"
           @click="emit('act', { type: 'qiJourney', action: `origin:${key}` })"

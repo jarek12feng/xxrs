@@ -35,7 +35,7 @@ import NascentPracticeWorld from "./NascentPracticeWorld.vue";
 import NascentAfterWorld from "./NascentAfterWorld.vue";
 import { thunderShellBenefit } from "./thunder-shell";
 import { hasThunderShell, thunderRisk, thunderSignal, thunderEncounter, thunderMethodNames } from "./thunder";
-import { crossingView } from "./crossing";
+import { crossingView, splitRescue } from "./crossing";
 import { channelingMonths, channelingSituation } from "./channeling";
 import { spiritReadiness } from "../spirit";
 import { nascentGoal, nascentActive, nascentPromises } from "./rules";
@@ -103,6 +103,7 @@ const compactChoices = computed(() => props.game.realm === 2 && !nascentActive(p
   (selected.value === "chamber" || selected.value === "furnace" || selected.value === "method"));
 const crossingControls = computed(() => onWater.value && n.value.ability !== "done");
 const crossing = computed(() => crossingView(props.game));
+const rescue = computed(() => crossingControls.value && splitRescue(props.game));
 const passage = computed(() => crossingControls.value ? crossing.value.passage : undefined);
 const reading = computed(() => passage.value?.ready && selected.value === passage.value.object);
 const choiceGroups = computed(() => {
@@ -110,6 +111,15 @@ const choiceGroups = computed(() => {
   if (crossingControls.value) {
     const ordinary = visible.filter(({action}) => action.kind !== "crossing" ||
       (!action.line && action.move !== crossing.value.focus && !(action.move === "seal" && crossing.value.fixed)));
+    if (rescue.value) {
+      const urgent = ordinary.filter(({ action }) => action.kind === "crossing" &&
+        (action.move === "thread" || action.move === "cleave"));
+      return [
+        { rows: urgent, summary: "" },
+        { rows: visible.filter(row => !urgent.includes(row) &&
+          (ordinary.includes(row) || (row.action.kind === "crossing" && row.action.line))), summary: "交由掌尺使救人，另行定界" },
+      ];
+    }
     const departure = ordinary.find(row => row.action.kind === "crossing" && row.action.move === "advance" && !row.error);
     const choices = { rows: departure ? [departure, ...ordinary.filter(row => row !== departure)] : ordinary, summary: "" };
     if (!reading.value) return [choices];
@@ -392,7 +402,8 @@ const training=useTraining();
       <strong>{{setback.title}}</strong><p v-if="setback.cause">{{setback.cause}}</p><p>{{setback.history}}</p><p>{{setback.preparation}}</p><p>{{setback.recovery}}</p>
       <p v-for="line in setback.supply" :key="line">{{line}}</p>
     </aside>
-    <p v-if="passage && reading" class="tide-reading">{{ passage.reading }}<br>若错过真流，界锚会落在回水湾。</p>
+    <p v-if="rescue" class="tide-reading">{{ rescue.sight }}<br>破去要害可直抵真岸。失手仍能救人，界锚只到回水湾。</p>
+    <p v-else-if="passage && reading" class="tide-reading">{{ passage.reading }}<br>若错过真流，界锚会落在回水湾。</p>
     <p
       v-else-if="
         onWater &&

@@ -98,7 +98,7 @@ export function hearingMail(s: State, before?: State): MessageDraft[] {
   const j = s.nascentJourney,
     prev = before.nascentJourney,
     h = j.hearing;
-  const invite = j.ruan?.end && !prev.ruan?.end;
+  const invite = j.ruan?.end && !prev.ruan?.end && cause(s) !== "duel";
   const decided = h?.decision && !prev.hearing?.decision;
   const restored = h?.served && !prev.hearing?.served;
   if (!invite && !decided && !restored) return [];

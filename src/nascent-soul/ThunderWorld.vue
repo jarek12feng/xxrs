@@ -10,7 +10,7 @@ import type { TribulationPresentation } from "../scene2d/tribulation/presentatio
 import { landedThunder } from "../presentation/thunder-contact";
 import { phasedThunder, staleReading } from "./thunder-phases";
 import {wickTell} from "../conclave/old-debt/wick-story";
-import { thunderArtName, thunderSignal, thunderWaves } from "./thunder";
+import { leafOpening, thunderArtName, thunderSignal, thunderWaves } from "./thunder";
 import { artImplement } from "../scene2d/combat/artifact-effects";
 import { battleImplement, battleImplementImage } from "../scene2d/combat/battle-implement";
 const props = defineProps<{ game: State }>();
@@ -80,6 +80,7 @@ const scene = computed<TribulationPresentation>(() => {
           turn: b.turn + 1,
           signal: thunderSignal(b).name,
           tell: fieldTell(props.game,b,"storm")+sealTell(props.game)+thunderSignal(b).tell+wickTell(props.game)
+            +(leafOpening(props.game) ? "离照莲脉亮起，此合护体可引雷入地。" : "")
             +(staleReading(b) ? "雷路已明。可循痕护体，或趁隙破雷。" : ""),
           hp: b.hp,
           maxHp: b.maxHp,

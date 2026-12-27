@@ -220,6 +220,18 @@ describe("石涧核心历练", () => {
   });
 });
 describe("有限截夺", () => {
+  it("识破刀路后可假交札记，耗一株灵草抢先一击，仍须亲自应战", () => {
+    let s = finish(enter(fixture(), "array"));
+    for(const a of ["cave:notes:claim","cave:return","ambush:depart"] as const) s = send(s,a);
+    expect(qiError({...s, herbs:0},"ambush:feint")).toBeTruthy();
+    expect(qiError({...s, sense:1},"ambush:feint")).toBeTruthy();
+    const next = send(s,"ambush:feint");
+    expect(next.herbs).toBe(s.herbs-1);
+    expect(next.qiJourney.narrative.duel?.enemy).toBe(80);
+    expect(next.qiJourney.narrative.pursuit).toBe("fighting");
+    expect(qiError(next,"ambush:feint")).toBeTruthy();
+    expect(validQiNarrative(JSON.parse(JSON.stringify(next.qiJourney.narrative)))).toBe(true);
+  });
   it("青嶂支路交手前折返仍会被拦，交手后撤回则脱身", () => {
     let s = finish(enter(fixture(), "array"));
     s = send(s, "cave:notes:claim");

@@ -73,6 +73,7 @@ it.each([
   ["nascent", "cinema-grand-nascent", "nascent-breakthrough"],
   ["cloudWall", "cinema-grand-ocean", "cloud-touchdown"],
   ["halfGate", "cinema-sluice", "gate-shut"],
+  ["conclave", "cinema-conclave", "blade-ring"],
   ["well", "cinema-grand-well", "sluice-knock"],
   ["gate", "cinema-grand-gate", "stone-echo"],
   ["ascend", "cinema-grand-ascend", "water-drop"],

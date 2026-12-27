@@ -7,6 +7,9 @@ import { motiveText } from '../qi-journey/narrative';
 const props=defineProps<{game:State;busy:boolean;uphill:boolean}>();
 const emit=defineEmits<{act:[intent:Intent]}>();
 const n=computed(()=>props.game.qiJourney.narrative.initiation);
+const copied = computed(()=>props.game.proofChronicle?.entries.some(e=>e.fact==="sangCopy"));
+const answers = computed(() => Object.entries(motiveText).filter(([key]) =>
+  key !== "peak" || props.game.social.gender === "male") as [keyof typeof motiveText, string][]);
 const choices=ref<HTMLElement>();
 watch(()=>n.value.arrival, async () => {
   await nextTick();
@@ -23,6 +26,9 @@ function act(action:InitiationAction){emit('act',{type:'qiJourney',action});}
     </template>
     <template v-else-if="!uphill">
       <p>阿禾绣的旧药囊里，压着一张引荐纸。</p>
+      <button v-if="game.social.gender==='male' && !copied && n.arrival==='unloaded'" class="read-letter" :disabled="busy"
+        @click="emit('act',{type:'proofChronicle',action:{kind:'readCopy',choice:'sangCopy'}})">展开引荐帖，看看折缝里的朱印</button>
+      <p v-if="copied" class="folded-note">临行那日，替你抄帖的桑月捏住一角，等墨干透才折好。她指给你看。“瞧，温执事的印藏在折缝里，外头只露个松针尖。”</p>
       <p>上回运药，温蘅把一株灵草藏进药堆。你照老药师教的法子数了三息，便指了出来。</p>
       <blockquote aria-label="温蘅当时的话">
         <span>“隔着两层布，你也能觉出灵气？”</span>
@@ -33,8 +39,8 @@ function act(action:InitiationAction){emit('act',{type:'qiJourney',action});}
       </div>
     </template>
     <template v-else>
-      <div class="arrival-actions motive-choices conversation-actions">
-        <button v-for="(label,key) in motiveText" :key="key" :disabled="busy" @click="emit('act',{type:'qiJourney',action:`origin:${key}`})">{{ label }}</button>
+      <div class="arrival-actions motive-choices conversation-actions" :style="{'--answers':answers.length}">
+        <button v-for="[key,label] in answers" :key="key" :disabled="busy" @click="emit('act',{type:'qiJourney',action:`origin:${key}`})">{{ label }}</button>
       </div>
     </template>
   </section>
@@ -54,8 +60,13 @@ blockquote span { display:block; }
 .arrival-actions button:only-child { text-wrap:balance; line-break:strict; }
 .arrival-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,186px),1fr)); gap:8px; }
 .arrival-actions button { min-block-size:44px; padding:8px 12px; color:#f5ead3; background:#29453c; border:1px solid #b6a16c; border-radius:4px; text-align:left; line-height:1.4; white-space:normal; }
+.read-letter {background:transparent;color:#ffe4a4;border:1px solid #b6965a;padding:.33em .85em;}
+@media(prefers-reduced-motion:no-preference) {
+  .read-letter,.folded-note,.motive-choices {animation: ink-appear 260ms ease-out backwards}
+  @keyframes ink-appear{from{opacity:0}}
+}
 .arrival-actions button:focus-visible { outline:2px solid #ffe5ac; outline-offset:2px; }
-.arrival-actions.motive-choices { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+.arrival-actions.motive-choices { display:grid; grid-template-columns:repeat(var(--answers),minmax(0,1fr)); gap:7px; }
 .arrival-actions.motive-choices button {
   padding:6px 8px; min-height:40px; text-align:center;
   background:#17362fe8; border-color:#d0bd8f8c; border-radius:12px;

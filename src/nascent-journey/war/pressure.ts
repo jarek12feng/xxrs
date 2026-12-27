@@ -1,4 +1,4 @@
-import { rivalUnderPressure } from "../../combat";
+import { rivalResponses, rivalUnderPressure } from "../../combat";
 import { gateBeat, breakSeal, type MasterBeat } from "../../field-signs/master-beats";
 import type { BattleState, Move } from "../../combat";
 import type { State } from "../../world";
@@ -42,8 +42,20 @@ export function pressure(
   usual: Move,
   previous?: Move,
 ): Pressure {
-  const ice = field === "valley" || field === "trialBank";
-  const siege = field === "siege";
+  if (field === "inviteQue" || field === "inviteRiser") {
+    const que = field === "inviteQue";
+    const response = !que && previous ? rivalResponses.draw[previous] : usual;
+    const sign = que ? {
+      strike:"刀尚在鞘，阙行舟用拇指去挑绳结，胸口空了半尺。",
+      discern:"鞘里连响两声，只有后一道刀风卷起了水珠。",
+      guard:"刀背贴着潮头压来，整座石台猛然一沉。",
+    } : tide;
+    return {response,sign:(que && previous ? "莫重招。" : "") + sign[response]};
+  }
+  if (field === "he" && b.turn === 1 && s.conclave.rival?.wick?.choice === "teach")
+    return {response:"discern",sign:"回灯式。贺崇左手托住剑影，灯焰只在右边颤了一下。"};
+  const ice = field === "valley" || field === "trialBank" || field === "inviteJi";
+  const siege = field === "siege" || field === "inviteShen";
   const signs = siege ? seal : ice ? frost : tide;
   if(siege && b.turn % 3 === 2){
     const window=gateBeat(b.turn,b.enemy*2<=enemy);
@@ -85,7 +97,7 @@ export function pressure(
     return lastStand(field, previous, usual);
 
   let response = usual;
-  if (b.turn === 1 && b.hp * 100 <= hp * 78) {
+  if (b.turn === 1 && b.hp * 100 <= hp * 78 && field !== "inviteJi" && field !== "inviteGu") {
     // The opponent presses an early advantage instead of resetting.
     response = ice ? "discern" : siege ? "strike" : "guard";
     return { response, sign: "对方紧跟一步。" + signs[response] };

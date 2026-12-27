@@ -11,6 +11,7 @@ import {
   type Cliff,
   type CliffMove,
 } from "./record";
+import { gateSkill } from "./preparation";
 import { receipt } from "./story";
 
 export function cliffPlace(s: State) {
@@ -73,7 +74,7 @@ export function cliffLabel(s: State) {
 }
 export const jointCost = (c: Cliff) => (c.held ? 0 : c.token ? 3 : 4);
 export function herbsFor(s: State, a: CliffMove) {
-  if (a === "pass") return 2;
+  if (a === "pass" || a === "probe") return 2;
   if (a === "reprint") return 4;
   const c = s.foundationJourney.cliff;
   if (
@@ -94,6 +95,7 @@ export function cliffMoves(s: State): CliffMove[] {
     case "trace": {
       if (c.entry) return [];
       const out: CliffMove[] = [];
+      if (!c.ledger && !c.rubbing && (gateSkill(s) || s.foundationJourney.won.includes("moon"))) out.push("probe");
       if (!c.rubbing) out.push("rubbing");
       if (!c.ledger) out.push("ledger");
       else if (!c.spring) out.push("upper", "lower");
@@ -142,6 +144,10 @@ export function runCliff(input: State, a: CliffMove, id: string) {
     case "wait":
     case "race":
       c.word = a;
+      break;
+    case "probe":
+      c.rival = dispute(s);
+      c.ledger = c.rubbing = c.spring = true;
       break;
     case "ledger":
     case "rubbing":

@@ -1,4 +1,5 @@
 import {channelTrade} from "./combat";
+import { lotusActive, lotusChoices } from "./lotus";
 import { canUsePoolTactic, poolTactics } from "./pool-tactic";
 import { vowRecoilText } from "../proof-chronicle/content";
 import { hasFact, vowRecoil, vowRecoilQuote } from "../proof-chronicle/rules";
@@ -33,6 +34,8 @@ export function lizhaoOptions(s: State) {
   const add = (object: string, label: string, action: LizhaoAction) =>
     rows.push({ object, label, action });
   if (l.duel) return [];
+  for (const { move, label } of lotusChoices(s))
+    add(move === "replace" ? "supplies" : "lotus", label, { kind: "lotus", move });
   if (l.location === "away") add("path", "循海路赴离照", { kind: "visit" });
   if (l.location === "harbor") {
     if (l.route === "none") {
@@ -88,7 +91,8 @@ export function lizhaoOptions(s: State) {
     add("exit", "沿石道回港", { kind: "return" });
   }
   if (l.location === "inner") {
-    add("path", l.recipeVerified ? "前往旧丹室分药" : l.cleared ? "进入旧丹室" : "应对守炉傀儡、亲自取药 · 气势耗尽或积毒100会陨落", {
+    const passing = lotusActive(l.lotus) ? " · 离池即放弃还神莲，不损失辅药" : "";
+    add("path", l.recipeVerified ? "前往旧丹室分药" + passing : l.cleared ? "进入旧丹室" + passing : "应对守炉傀儡、亲自取药 · 气势耗尽或积毒100会陨落", {
       kind: l.cleared ? "chamber" : "fight",
     });
     const tactic = s.journey.main;
@@ -96,7 +100,7 @@ export function lizhaoOptions(s: State) {
       const { name, hint } = poolTactics[tactic];
       add("path", name + " · " + hint + "撤离不退灵石。", { kind: "fight", tactic });
     }
-    add("exit", "沿石道回港", { kind: "return" });
+    add("exit", "沿石道回港" + passing, { kind: "return" });
   }
   if (l.location === "chamber") {
     if (!l.recipeVerified) {

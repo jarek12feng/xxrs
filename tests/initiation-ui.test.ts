@@ -53,8 +53,9 @@ it('shows identity and motivation before rescue, with no bag, manuals, sect or c
  expect(document.querySelector('.arrival-lead strong')?.textContent).toBe('望向山门');
  await click('望向山门');
  expect(document.querySelector('.conversation-dock .conversation-name')?.textContent).toContain('阿禾');
- expect(await readDialogue()).toBe('这一趟上山，你想求什么？');
- expect(document.querySelectorAll('.conversation-dock .motive-choices button')).toHaveLength(4);
+ expect(await readDialogue()).toBe('你将来也能飞得这么高么？这一趟上山，你想求什么？');
+ expect(document.querySelectorAll('.conversation-dock .motive-choices button')).toHaveLength(5);
+ expect(button('争天下第一').disabled).toBe(false);
  await click('想有能力护住牵挂的人');
  expect(document.querySelector('.first-breath')).toBeNull();
  await vi.waitFor(()=>expect(document.querySelector('.ferry-call')?.textContent).toContain('我爹'));

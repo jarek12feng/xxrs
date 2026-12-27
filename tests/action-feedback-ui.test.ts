@@ -32,7 +32,7 @@ async function click(label: string) {
   }
   button(label).click();
   await flush();
-  if (label === "继续游戏" || label === "出关 · 去行前居学御剑")
+  if (label === "继续游戏" || label === "踏剑出山")
     await vi.dynamicImportSettled();
 }
 async function finishTravel() {
@@ -44,8 +44,8 @@ async function finishTravel() {
   expect(document.querySelector(".river-flight")).toBeNull();
   expect(save).toHaveBeenCalledTimes(calls);
 }
-function state() {
-  const initial = createGame("验丹", "wood", 42);
+function state(male = false) {
+  const initial = createGame("验丹", "wood", 42, undefined, male ? "male" : null);
   initial.journey.known = ["herb"]; // Alchemy fixture has learned gathering.
   let s = dispatch(initial, {
     type: "advance",
@@ -97,6 +97,11 @@ it("渡劫后稳固半年先盘坐行功，再出现在礼庭", async () => {
   expect(feedback().textContent).toContain("6 个月");
   expect(vi.mocked(save)).toHaveBeenCalledTimes(1);
   expect(vi.mocked(save).mock.lastCall![0].month).toBe(before.month + 6);
+  await click("知晓结果");
+  expect(document.querySelector(".arrival-verse")?.textContent).toContain("第四卷");
+  await click("步入礼庭");
+  expect(document.querySelector(".arrival-verse")).toBeNull();
+  expect(vi.mocked(save)).toHaveBeenCalledTimes(1);
 });
 beforeEach(() => {
   vi.useFakeTimers();
@@ -219,7 +224,7 @@ it("shows the foundation reflection only after a failed attempt is saved and let
 it.each([1, 123456])(
   "makes seed %s breakthrough outcome visible after confirmation closes",
   async (seed) => {
-    const s = state();
+    const s = state(true);
     s.seed = seed;
     s.qi = 360;
     s.qiJourney.gates = 2;
@@ -248,6 +253,9 @@ it.each([1, 123456])(
     }
     expect(document.querySelector('.receipt-confirmation')?.textContent).toContain("去行前居学御剑");
     await click("出关 · 去行前居学御剑");
+    expect(document.querySelector(".arrival-verse")?.textContent).toContain("第二卷");
+    expect(document.querySelector(".sword-flight-lesson")).toBeNull();
+    await click("踏剑出山");
     expect(document.activeElement?.textContent).toContain("试剑坡");
     expect(text()).not.toContain("等绳落下，缓缓托剑");
     const lesson = document.querySelector(".sword-flight-lesson")!;

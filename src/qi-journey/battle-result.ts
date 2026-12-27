@@ -15,7 +15,7 @@ export function qiPreparationResult(before: State, after: State) {
   const current = qiRoutePower(after);
   const benefit = {
     medicine: `药谷守势 · 气势上限 +${current.hp - prior.hp}`,
-    sect: `护送护甲 · 基础护甲 +${current.armor - prior.armor}`,
+    sect: `卸力诀 · 基础护甲 +${current.armor - prior.armor}`,
     wander: `内府辨影 · 基础伤害 +${current.damage - prior.damage}`,
   }[trial];
   return { title: `${preparationTrialStep(before, trial)} · 已通过`, unlock: benefit };
@@ -89,6 +89,6 @@ export function qiBattleNext(before: State, after: State, outcome: 'win' | 'loss
   }
   if (current.node === 2) return `上前查看「${qiCrossingLabels[1]}」，再决定怎么过阵。`;
   if (current.essence && current.vaultFind === "readSeal") return "已从暗室带出借岁阵图。灵石启阵须留好失灵阵枢。炼化晶髓后，打开洞府案上的阵图。";
-  if (current.essence && current.vaultFind === "cutPin") return "习得截流手。遇上需要守绳的同伴，预先钉牢阵脚便能隔空截剑。回山炼化凝元晶髓。通过宗门护送考校并主修、研修听松剑经，修为 300 前吐纳增效七成半。";
+  if (current.essence && current.vaultFind === "cutPin") return "习得截流手。遇上需要守绳的同伴，预先钉牢阵脚便能隔空截剑。回山炼化凝元晶髓。通过山场试刀并主修、研修听松剑经，修为 300 前吐纳增效七成半。";
   if (current.essence) return `回到山下的「晋升灵材」，查看炼化${site.material}的条件。`;
 }

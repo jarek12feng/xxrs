@@ -7,6 +7,30 @@ import { channelingMoves } from '../src/nascent-soul/channeling';
 import { ceremonyConversation } from '../src/nascent-soul/occasion-conversations';
 let ready: State, emerged: State, discussed: State;
 beforeAll(()=>{const done=finishGoldenCompletion(goldenLateCheckpoint(),'self');ready=done.checkpoints['nascent-ready']!;emerged=done.checkpoints.nascent!;discussed=finishGoldenCompletion(goldenLateCheckpoint(),'self','marry').checkpoints['covenant-prepared']!;},120000);
+it.each(["accepted","declined"] as const)("真君可不受聘，分念制傀救人，%s 不重领",office=>{
+ const p=goldenCompletionPlayer({...emerged, stones:24000});
+ p.nascent({kind:"emerge"});
+ p.nascent({kind:"celebrate",choice:"formal",office});
+ expect(p.state.nascentSoul.last).toContain("求师");
+ p.nascent({kind:"survey"});
+ expect(nascentQuote(p.state,{kind:"crossing",move:"cleave"}).error).toBeTruthy();
+ p.nascent({kind:"crossing",move:"wide"});
+ const s=p.state;
+ const right=s.journey.main==="blade"?"thread":"cleave";
+ expect(nascentInteractions(s).some(a=>a.action.kind==="crossing" && a.action.move===right)).toBe(true);
+ p.nascent({kind:"crossing",move:right});
+ expect(p.state.nascentSoul.ability).toBe("done");
+ expect(p.state.nascentSoul.last).toContain("少年");
+ expect(p.state.month).toBe(s.month+1);
+ expect(p.state.nascentSoul.office).toBe(office);
+ expect(nascentQuote(p.state,{kind:"crossing",move:right}).error).toBeTruthy();
+ expect(migrateSave(JSON.parse(JSON.stringify(p.state)))).toEqual(p.state);
+ const miss=goldenCompletionPlayer(s);
+ miss.nascent({kind:"crossing",move:right==="cleave"?"thread":"cleave"});
+ expect(miss.state.nascentSoul.crossing.position).toBe("eddy");
+ expect(miss.state.nascentSoul.last).toContain("救");
+});
+
 it('暂缓大典后仍可在古渡办理，正式礼仅结算一次',()=>{
  const p=goldenCompletionPlayer({...emerged, stones: 24000});p.nascent({kind:'emerge'});p.nascent({kind:'celebrate',choice:'deferred',office:'declined'});
  expect(nascentQuote(p.state,{kind:'celebrate',choice:'formal',office:'declined'}).error).toBe('');

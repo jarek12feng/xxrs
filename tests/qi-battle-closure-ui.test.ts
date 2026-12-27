@@ -135,7 +135,7 @@ it.each([
       }
       if (key === '1:1:sect') {
         expect(cue.mock.calls.map(([sound]) => sound).filter(sound => sound === 'victory')).toHaveLength(1);
-        expect(host.querySelector('.battle-settlement h3')?.textContent).toContain('护送考校 · 已通过');
+        expect(host.querySelector('.battle-settlement h3')?.textContent).toContain('夺取内府试帖 · 已通过');
         expect(host.querySelector('.battle-unlock')?.textContent).toContain('基础护甲 +1');
       }
       await vi.advanceTimersByTimeAsync(7000);

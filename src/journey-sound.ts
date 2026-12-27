@@ -1,3 +1,4 @@
+import {lotusSound} from "./lizhao/lotus";
 import { packetMove } from "./field-signs/wet-medicine";
 import { stoneGuardResponse, takesSeaOpening } from "./outer-sea/stone-guard";
 import { seaExpectedMove } from "./outer-sea/rules";
@@ -239,6 +240,7 @@ export function journeySound(
     case "lizhao": {
       const a = before.lizhao,
         b = after.lizhao;
+      if (intent.action.kind === "lotus" && a.lotus?.phase !== b.lotus?.phase) return lotusSound(intent.action.move,b.lotus?.phase);
       if (
         (b.outerCleared && !a.outerCleared) ||
         (b.cleared && !a.cleared) ||
@@ -326,7 +328,9 @@ export function journeySound(
               ? "discern"
               : "guard";
       if (intent.action.kind === "crossing" && b.last !== a.last)
-        return intent.action.move === "advance" ? "boat-step" : intent.action.move === "release" ? "rest" : "guard";
+        return intent.action.move === "cleave" || intent.action.move === "thread"
+          ? b.ability==="done" ? "sky-cut" : "guard"
+          : intent.action.move === "advance" ? "boat-step" : intent.action.move === "release" ? "rest" : "guard";
       if (intent.action.kind === "step" && b.last !== a.last)
         return "cultivate";
       if (

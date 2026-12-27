@@ -12,9 +12,9 @@ import FoundationWorld from '../src/foundation-journey/FoundationWorld.vue';
 import { foundationCompanionPresent, foundationSceneSnapshot, foundationSceneTransition } from '../src/foundation-journey/scene-performance';
 afterEach(()=>vi.useRealTimers());
 it.each([
- ['longevity', '我想多活些年', '我在尺绳上打个结'],
- ['strength', '上回一道旧阵', '先踩没长苔的那一级'],
- ['private', '我的事往后再说', '先量北桩到下阶'],
+ ['longevity', '我想多活些年', '百年之后'],
+ ['strength', '上回一道旧阵', '各凭本事'],
+ ['private', '我的事往后再说', '咱们井底见'],
 ] as const)('Su answers %s on the shore and stays outside the well',async(purpose, choice, reply)=>{
  const s=journeyCheckpoint('male',false);s.foundationJourney.heroine.purpose='none';
  const arrived=dispatch(s,{id:'arrive',type:'foundationJourney',action:{kind:'travel',destination:'ferry'}});
@@ -29,7 +29,7 @@ it.each([
  try {
   host.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')!.click();
   await nextTick();
-  expect(host.querySelector('.speech-content')?.textContent).toContain('井里有什么值得你走这一趟');
+  expect(host.querySelector('.speech-content')?.textContent).toContain('我想结丹。你呢');
   [...host.querySelectorAll('button')].find(button=>button.textContent?.includes(choice))!.click();
   await nextTick();
   const spoken=state.value;

@@ -25,9 +25,9 @@ export const sharedJourneyDone = (s: State) => maleMainline(s) ? !!s.foundationJ
 export const mainlineRomanceReady = (s: State) => hasMainlineMeeting(s) && sharedJourneyDone(s) && s.foundationJourney.reunion && !romanceDelay(s);
 export type HeroineAction = Extract<JourneyAction,{kind:'meetHeroine'|'journeyPurpose'|'mapPlan'|'expeditionPlan'}>;
 export const ferryPurposeReplies = {
-  longevity: '这块渡石上，百年前的水痕还在。我在尺绳上打个结，留给后来量水的人。',
-  strength: '井沿有道旧阵纹，水一涨就看不见了。先踩没长苔的那一级。绳子一紧，我就在这儿。',
-  private: '先量北桩到下阶这一段。你若下井，贴着石栏走。尺绳入水那一级窄，只容半只脚。',
+  longevity: '百年之后？好呀。到时候咱们把今日这张图拿出来，比比看江水改了几回道。',
+  strength: '那便各凭本事。谁先破开井下那道阵，谁先看丹室里的东西，如何？',
+  private: '好，我不打听。你走石阶，我从水下潜进去。咱们井底见。',
 } satisfies Record<Extract<HeroineAction, { kind: 'journeyPurpose' }>['purpose'], string>;
 export const isHeroineAction = (a: JourneyAction): a is HeroineAction => ['meetHeroine','journeyPurpose','mapPlan','expeditionPlan'].includes(a.kind);
 export function heroineError(s: State,a: HeroineAction) {
@@ -53,7 +53,7 @@ export function applyHeroine(s: State,a: HeroineAction) {
     if(a.method==='supplies')s.herbs-=4;
     grantTechnique(s, 'guard');
     s.social.met=true;s.social.metMonth=s.month;s.social.affection=Math.max(8,s.social.affection);s.social.answers.meet='bridge';
-    q.last=({strength:'你卸去松石的力道，稳住石梁。',insight:'你循灵流辨出承力处，避开空壳石。',supplies:'你用灵草 4 护住根系，让石梁不再下沉。'}[a.method])+'崖下的女修收紧尺绳，测出能背粮通行的落脚处。“多谢道友！我叫苏婉宁。”她将新标记画给你看，“昨夜潮低了半尺，驿簿上还记着旧数呢。我得去无名渡量量回水，你也顺路么？”'+(knewGuard?'你以已学的护身诀稳住灵流，与她核对了护根的手法。':'你记下护住周身灵流的方法，习得护身诀。')+(s.social.origins.includes('route-map')?'你认出了药庐旧图上同样的改线。她听你提起，笑着将错过的浅滩也补了上去。':'');
+    q.last=({strength:'你卸去松石的力道，稳住石梁。',insight:'你循灵流辨出承力处，避开空壳石。',supplies:'你用灵草 4 护住根系，让石梁不再下沉。'}[a.method])+'女修一扯尺绳，翻身落在梁上，递来一张湿漉漉的拓片。“我叫苏婉宁。这是无名渡的沉井。你瞧，底下还有一间丹室。”她把古图压在拓片上，两道水纹严丝合缝。“我想进去瞧瞧。道友呢？”'+(knewGuard?'你以已学的护身诀稳住灵流，与她核对了护根的手法。':'你记下护住周身灵流的方法，习得护身诀。')+(s.social.origins.includes('route-map')?'你认出了药庐旧图上同样的改线。她听你提起，笑着将错过的浅滩也补了上去。':'');
   } else if(a.kind==='journeyPurpose') {
     h.purpose=a.purpose;
     s.social.affection=Math.min(100,s.social.affection+4);
@@ -73,7 +73,7 @@ export function heroineGoal(s: State): string {
   if(!maleMainline(s))return '';
   const q=s.foundationJourney,h=q.heroine;
   if(!s.adventure.road.surveyed)return '';
-  if(h.meeting==='none')return '回听松行前居，商议青嶂石梁的勘路之事。';
+  if(h.meeting==='none')return '回听松行前居，与女修合拓青嶂石梁下的古图。';
   if(q.growth.refined && h.map==='none')return '主材已炼化，回行前居与苏婉宁修订路图，避开沿途人家的住处。';
   if(h.map!=='none' && !q.reunion) {
     if(q.whereabouts==='away') {

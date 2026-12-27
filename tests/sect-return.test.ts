@@ -19,7 +19,13 @@ import { foe, warRound } from "../src/nascent-journey/war/bout";
 import { startBattle, startRealmBattle, type Move } from "../src/combat";
 import { vaultPrize, vaultTurn } from "../src/sect-return/reward";
 import { pursue, pursuitLead } from "../src/sect-return/pursuit";
-import { wenStory } from "../src/sect-return/mentor";
+import { lastWinter, wenRescue, wenStory } from "../src/sect-return/mentor";
+import { mountainLetters } from "../src/sect-return/homecoming";
+import { acquaintances } from "../src/timeline/people";
+import { lives } from "../src/timeline/cultivators";
+import { actionSound } from "../src/action-sound";
+import type { HallAction } from "../src/sect-return/rules";
+import { bloodRecord } from "../src/outer-sea/false-letter";
 import { wenTitle } from "../src/recognition/mentors";
 import { holds, type HallKey } from "../src/sect-return/records";
 import { roadMemories } from "../src/nascent-journey/road-memories";
@@ -97,6 +103,102 @@ it("金丹从师门到领职，山门与传讯分开，记名弟子仍称师父"
   expect(hall(early, "wenReunion")).toBe(early);
   expect(migrateSave({ ...gold, version: 132 })).toEqual(gold);
   expect(() => migrateSave({ ...ward, version: 132 })).toThrow();
+});
+function issue(s: State, a: Omit<HallAction,"kind">) {
+  return dispatch(s, { type:"proofChronicle", action:{ kind:"hall", ...a }, id:"ink-" + a.choice });
+}
+it("三门功法各靠所学与实装抢出一息，旧档不反推兼救", () => {
+  for (const [main, tool, move] of [
+    ["blade", "sword", "御剑分击"], ["breath", "vial", "归元分念"], ["spring", "vial", "长春真气"],
+  ] as const) {
+    const g = structuredClone(ward);
+    g.journey.main = main;
+    g.growth.training[main] = 1;
+    g.journey.equipped = tool;
+    g.journey.relics[tool] = 1;
+    g.spirit.manual = "learned";
+    expect(wenRescue(g).tactic).toContain(move);
+    const both = hall(g, "wenSeal");
+    expect(wenStory(both)).toMatchObject({seal:true, saved:{fact:"wenSeal"}, gone:false});
+    expect(pursuitLead(both)).toMatchObject({hp:424, power:57});
+    expect(both.month).toBe(g.month);
+    expect(both.seed).toBe(g.seed);
+    expect(hall(both, "loseWen")).toBe(both);
+    expect(hall(both, "saveWen")).toBe(both);
+    g.journey.equipped = null;
+    g.treasures.artifacts = [];
+    expect(hall(g, "wenSeal")).toBe(g);
+  }
+  expect(wenStory(migrateSave(saved)).seal).toBe(false);
+});
+it("护脉丹须明确选择才会消耗，旧事、伪造命令、迟归均不得扣丹或救人", () => {
+  const g = structuredClone(ward);
+  g.workshop.ward = 1;
+  const action = { choice:"wenSeal", useWard:true } as const;
+  const both = issue(g, action);
+  expect(both.workshop.ward).toBe(0);
+  expect(issue(g, action)).toEqual(both);
+  expect(migrateSave(both)).toEqual(both);
+  expect(actionSound(g, both, {type:"proofChronicle", action:{kind:"hall", ...action}})).toBe("ward-bell");
+  expect(hall(both,"wenSeal")).toBe(both);
+  expect(issue(g, {choice:"saveWen",useWard:true})).toBe(g);
+  const late = {...g, month:lastWinter};
+  expect(issue(late, action)).toBe(late);
+  expect(hall(late,"loseWen")).toBe(late);
+  expect(wenStory(late).trace).toContain("雪夜");
+  g.workshop.ward = 0;
+  expect(issue(g, action)).toBe(g);
+  const forged = structuredClone(saved);
+  forged.proofChronicle!.entries.push({fact:"wenSeal",month:saved.month,realm:2});
+  expect(validState(forged)).toBe(false);
+});
+it("不亲审俞枭也能托案，失去功诀，拓印仍能削弱母印", () => {
+  const hand = (g: State, path: Move[]) => dispatch(g, { type:"proofChronicle", id:"hand-over", action:{ kind:"blood",choice:"bloodHand",moves:path } });
+  expect(hand(ferry, moves)).toBe(ferry);
+  const receipt = hand(ferry, []);
+  expect(bloodRecord(receipt)).toBe("bloodHand");
+  expect(acquaintances(receipt).find(row=>row.name==="桑月")?.status).toBe("血帖旧案");
+  expect(acquaintances(receipt).find(row=>row.name==="俞枭")).toBeUndefined();
+  expect(migrateSave(receipt)).toEqual(receipt);
+  expect(pursuitLead(receipt).hp).toBe(pursuitLead(ferry).hp - 8);
+  expect(dispatch(receipt, { type:"proofChronicle", id:"repeat", action:{kind:"blood",choice:"bloodInk",moves} })).toBe(receipt);
+  const forged = structuredClone(receipt);
+  forged.proofChronicle!.entries.push({fact:"bloodEdge",month:ferry.month,realm:2});
+  expect(validState(forged)).toBe(false);
+});
+it("会审可追买主或释学徒，两路秘藏、存档与证据各自相符", () => {
+  const judgeWith = (s:State, verdict:HallAction["verdict"]) => issue(s, {choice:"judgeInk", moves, verdict});
+  const chase = judgeWith(guard, "inkMaster");
+  const spare = judgeWith(guard, "inkSpare");
+  expect(acquaintances(chase).find(row=>row.name==="乔砚")?.trace).toContain("针经");
+  expect(acquaintances(spare).find(row=>row.name==="乔砚")?.trace).toContain("药锄");
+  for (const seed of [1,13000]) {
+    expect(holds(cache({...chase, seed},"book"), "vaultFang")).toBe(true);
+    expect(holds(cache({...spare, seed},"book"), "vaultVeil")).toBe(true);
+    expect(holds(cache({...chase, seed},"artifact"), "vaultSeal")).toBe(true);
+    expect(holds(cache({...spare, seed},"artifact"), "vaultPearl")).toBe(true);
+  }
+  expect(validState(cache(chase,"book"))).toBe(true);
+  expect(migrateSave(cache(spare,"artifact"))).toEqual(cache(spare,"artifact"));
+  expect(issue(guard,{choice:"cutInk",moves,verdict:"inkSpare"})).toBe(guard);
+  const noProof = structuredClone(guard);
+  noProof.proofChronicle!.entries = noProof.proofChronicle!.entries.filter(e=>e.fact!=="bloodInk");
+  expect(judgeWith(noProof,"inkMaster")).toBe(noProof);
+  const wrong = cache(chase, "book");
+  wrong.proofChronicle!.entries.at(-1)!.fact = "vaultVeil";
+  expect(validState(wrong)).toBe(false);
+});
+it("故人去向和寿数随各自年表，墓前折钉后不重判或领取秘藏", () => {
+  expect(mountainLetters({...gold, month:lives.ji.end}).ji).toContain("寿终");
+  expect(mountainLetters({...gold, story:{...gold.story,luchi:"distant"}}).lu).toContain("没有陆迟");
+  const live = {...guard, month:lives.qiao.end - 1};
+  expect(hall(live,"inkGrave")).toBe(live);
+  const late = {...guard, month:Math.max(guard.month,lives.qiao.end)};
+  const grave = hall(late,"inkGrave");
+  expect(holds(grave, "inkGrave")).toBe(true);
+  expect(hall(grave,"cutInk",moves)).toBe(grave);
+  expect(cache(grave,"book")).toBe(grave);
+  expect(hall(judge,"inkGrave")).toBe(judge);
 });
 it("药庐救人与追印互斥，早逝不可重逢，未逝不能拈香", () => {
   const loss = hall(ward, "loseWen");

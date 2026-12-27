@@ -130,7 +130,7 @@ const messages = computed<{ scene: string; speech?: string }[]>(() => {
       return [
         t.entry
           ? {scene: receipt(props.game, t.entry)}
-          : {scene: "陶泊将船篙抵进石缝。", speech: "走这条水道，能赶到苏姑娘前头。可头船一走，药引就空了。且慢，把你那张图给我瞧瞧……这条线，谁动过？"},
+          : {scene: "陶泊将船篙抵进石缝。", speech: "看见那边两点光了么？苏姑娘已到崖下了。贺道友也刚过去。咦，你这图上怎么有两层墨？"},
       ];
     case "flood":
       return [
@@ -187,6 +187,7 @@ const clue = computed(() => {
   return "";
 });
 const warning = computed<Partial<Record<CliffMove, string>>>(() => ({
+  probe: "用两株灵草引出药泉，省去翻篓、揭图和寻根。入阵前仍可选路。",
   wait: "若守诺，接应首合护身更有力。若先做别的，她会记得这次失约。",
   race: "各自开路。潮来时，你们各自决定先救谁。",
   pass: "走暗渠将错过药泉合闸的机会。入道后不能换路。",

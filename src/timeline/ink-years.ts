@@ -6,16 +6,17 @@ import { lifeAt, lives, type Life } from "./cultivators";
 export function inkYears(s: State) {
   const entries = s.proofChronicle?.entries;
   const blood = entries?.find(
-    (e) => e.fact === "bloodEdge" || e.fact === "bloodInk",
+    (e) => e.fact === "bloodEdge" || e.fact === "bloodInk" || e.fact === "bloodHand",
   );
   const vault = entries?.find(
-    (e) => e.fact === "judgeInk" || e.fact === "cutInk",
+    (e) => e.fact === "judgeInk" || e.fact === "cutInk" || e.fact === "inkGrave",
   );
   const when = blood?.month ?? s.month;
   const incident = Math.min(when, 90 * 12);
   return {
     blood,
     vault,
+    verdict: entries?.find(e => e.fact === "inkMaster" || e.fact === "inkSpare")?.fact,
     incident,
     archived: when > incident,
     bladeEcho: when >= lives.xiao.end,

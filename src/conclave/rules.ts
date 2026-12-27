@@ -6,6 +6,7 @@ import { applyStudy, fusion, vaultGains } from "./study-benefits";
 import { cordWindow } from "./old-debt/return-cord";
 import { bellLead, openBell } from "./old-debt/bell";
 import { arrival, result as debtResult, yieldClaim } from "./old-debt/record";
+import { assemblyArrival } from "./arrival";
 import { presentTidePartner } from "./old-debt/paired-tide";
 import {mirrorTurn,mirrorTell} from "./old-debt/mirror";
 import { tideEffect } from "./old-debt/combat";
@@ -443,7 +444,7 @@ export function runConclave(
     record(
       conclaveSupplement(s)
         ? "正会已散，各宗留下轮值修士主持入境补试。旧胜绩照录，仍以两场实战验明护身与破阵之能，无须再等五十年。"
-        : "你随古渡来船抵达会谷。三宗旗帜分列石台，顾沧遥从同行来客中认出你，领你去看归潮秘境的残图。",
+        : assemblyArrival,
     );
   }
   if (a.kind === "meet") {

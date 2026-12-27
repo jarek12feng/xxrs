@@ -1,4 +1,5 @@
 import { cartMark, sharedRescue } from "./cart-legacy";
+import { learnedAtGate } from "./war/invitations";
 import type { State } from "../world";
 import type { NascentJourney } from "./state";
 
@@ -58,5 +59,5 @@ export function validGateFacts(j: NascentJourney, world?: State) {
     } else if (g.skiffProof !== "dial" || g.ridgeSkiff !== "dial" || g.response !== "boat" || j.oldSites?.needle) return false;
   }
   if ((g.nearRead || g.farRead || g.veinRead || g.backup) && g.response === "none") return false;
-  return !g.solved || surveyComplete(g);
+  return !g.solved || surveyComplete(g) || learnedAtGate(j.war?.invitations?.inviteShen?.answer);
 }

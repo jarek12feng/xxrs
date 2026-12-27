@@ -13,6 +13,42 @@ import { dispatch, type Intent } from "../src/core";
 import { actionReceipt } from "../src/action-feedback";
 import { recordFact } from "../src/proof-chronicle/rules";
 import { lizhaoOptions } from "../src/lizhao/view";
+import { openLotus } from "../src/lizhao/lotus";
+
+it.each([false,true])("池边争莲 · 有无苏婉宁都能亲手下潜、封药和离池 %s", async su => {
+  const s = lizhaoFixture("spring");
+  Object.assign(s.lizhao,{location:"inner",route:"cooperate",preparation:"ward",outerCleared:true,cleared:true,reagent:2});
+  if (su) {
+    Object.assign(s.social,{met:true,metMonth:5});
+    Object.assign(s.goldenStory,{companionGoldenAt:1100,companionConfirmedAt:1101});
+  }
+  openLotus(s);
+  const game = shallowRef(s);
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp({render:()=>h(LizhaoPanel,{game:game.value,busy:false,onAct:(intent:Intent)=>{
+    if(intent.type==="lizhao") game.value=runLizhao(game.value,intent.action,"step"+game.value.lizhao.lotus?.phase,lizhaoTick);
+  }})});
+  app.mount(host);
+  try {
+    expect(!!host.querySelector('.scene-actor[data-hotspot="lotus"]')).toBe(su);
+    host.querySelector<HTMLButtonElement>('[data-hotspot="lotus"]')!.click();
+    await nextTick();
+    expect(host.textContent).toContain("一莲两途");
+    if (su) expect(host.querySelector('[data-speaker="lotus"]')).toBeTruthy();
+    for(const label of ["潜取第二朵","护潮符贴壁避潮","长春诀托住莲根"]) {
+      const button = [...host.querySelectorAll("button")].find(b=>b.textContent?.includes(label));
+      expect(button,label).toBeTruthy();
+      button!.click();
+      await nextTick();
+    }
+    expect(host.querySelector(".lotus-exchange")?.textContent).toContain("各取一朵");
+    expect(game.value.lizhao.lotus?.phase).toBe("both");
+    expect(game.value.month).toBe(s.month);
+    host.querySelector<HTMLButtonElement>('[data-hotspot="path"]')!.click();
+    await nextTick();
+    expect(host.textContent).toContain("进入旧丹室");
+  } finally { app.unmount(); host.remove(); }
+});
 
 it.each([
   ["harbor", "外海古渡航路", "返回外海古渡", "6月", "away"],

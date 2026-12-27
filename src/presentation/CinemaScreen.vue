@@ -22,7 +22,7 @@ const revealed = ref(false);
 const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 let frame = 0, elapsed = 0, previous = 0, lastDraw = -1, cueIndex = 0;
 let starting = true, waited = 0;
-const followsScore = props.film.kind === "cloudWall" || props.film.kind === "halfGate";
+const followsScore = props.film.kind === "cloudWall" || props.film.kind === "halfGate" || props.film.kind === "conclave";
 const fadeSeconds = props.film.kind === "halfGate" ? .45 : 1.4;
 let lastScorePosition = 0;
 let loading: ReturnType<typeof setTimeout>;

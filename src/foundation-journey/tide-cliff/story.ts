@@ -16,6 +16,7 @@ export const labels: Record<CliffMove, string> = {
   print: "与你合刻一枚私印",
   wait: "双点一亮，我先牵你的绳",
   race: "我也想看外海。各走一程，再比脚力",
+  probe: "以药气探泉，同时辨出两层墨迹",
   ledger: "查空药篓",
   rubbing: "揭开封图",
   upper: "循上游霜痕",
@@ -43,6 +44,11 @@ export function receipt(s: State, a: CliffMove) {
       return "「你还记得双点。」她握笔的手停了一停。「那我就在第一道回水等你。你也记着，绳上还有别人。」";
     case "race":
       return "「好。谁先到，谁给后头的人留一盏灯。」她将自己的半张图推给你，「外海那么大，我想自己挑条路走。」";
+    case "probe":
+      return (s.foundationJourney.won.includes("moon") ? "倒月潭下那股回流，又在脚边一闪。" : "你循暗流送入两缕药气。")
+        + "泉水涌进空篓，浸透封图，旧墨透过新印浮了出来。"
+        + (c.rival === "fair" ? "贺崇留了半行小字：「药泉能开侧门。看谁先到。」" : "贺崇的私押压在你的名字上。底下写着「照玄旧债」。")
+        + "你蘸了泉水，抹上分水盘。";
     case "ledger":
       return (
         (c.rival === "fair"
@@ -55,7 +61,7 @@ export function receipt(s: State, a: CliffMove) {
     case "rubbing":
       return c.rival === "fair"
         ? "两张图都盖了澄渊宗的印。正路给头船，副图写着「后船可循药泉入」。"
-        : "新图上，你的船号被挪到了枯水道。揭开一角，旧墨下的退水口还在。贺崇的私押横跨两层纸。";
+        : "有人把你的名字挪到了枯水道。揭开一角，旧墨下的退水口还在。贺崇的私押横跨两层纸。";
     case "upper":
     case "lower":
       return c.spring

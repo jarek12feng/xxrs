@@ -17,6 +17,7 @@ export function answerRuan(s: State, move: RuanMove) {
         ? "我接你的帖。你想问哪一剑，尽管使出来。"
         : "就从你师父停手的地方起吧。慢些，我陪你把这一招走完。";
     case "ruanAdmit":
+      if (why === "duel") return "阵是我布的。给我笔，这一行我来写。";
       return "能收手。是我没收。把笔给我吧，这句话我亲自写给两宗。";
     case "ruanAlly":
       return why === "pact"

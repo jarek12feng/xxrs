@@ -1,4 +1,5 @@
 import type { ResourceAmounts } from "../economy";
+import { teacherAt } from "../initiation/teacher";
 import type { State } from "../world";
 import type { PreparationRoute } from "./preparation";
 
@@ -52,15 +53,15 @@ export function returnInvitation(
     )
       return;
     return {
-      name: "双车引路",
-      speaker: "季衡",
+      name: "拆刀听铃",
+      speaker: teacherAt(s,"jian").speaker,
       speech: sever
-        ? "青嶂关断涌那两剑，第二剑收得好。这趟添辆空车，我引开前哨，你护真车。"
-        : "山祠那回，你和陆迟隔着门也能听准绳响。这趟我带空车先走，你听我扯绳再放行。",
+        ? "青嶂关断涌那两剑，第二剑收得好。拿那一剑绕过木桩。前两招，我陪你拆。"
+        : "山祠那回，你和陆迟隔着门也能听准绳响。今天也别盯着刀看，闭眼听铃。",
       cost: { stones: 8 },
-      advantage: "药车先过两关，还需化解两次阻截",
+      advantage: "先破两招，还需响两铃",
       progress: 2,
-      arrival: "空车拐上北坡，前哨追着车铃去了。季衡一扯绳，两道关口已在车后。",
+      arrival: teacherAt(s,"jian").speaker + "替你拆开头两招。你循着铃声抢进，刀客才刚转身。",
     };
   }
   const echo = q.springFind === "traceEcho";

@@ -192,7 +192,7 @@ const interactionStyle = computed(() => {
   return { "--speaker-x": (target.value.foot?.x ?? target.value.x) + "%" };
 });
 const spokenLines = computed(() => {
-  if (target.value?.id === "uphill") return ["这一趟上山，你想求什么？"];
+  if (target.value?.id === "uphill") return [props.game.social.gender === "male" ? "你将来也能飞得这么高么？这一趟上山，你想求什么？" : "这一趟上山，你想求什么？"];
   if (!target.value?.speech) return [];
   if (meetingOpen.value) return [{
     name: target.value.speech,

@@ -94,7 +94,7 @@ it('keeps multi-turn speech in the dock even with no actions, and lets the playe
  } finally {app.unmount();host.remove();}
 });
 
-it('aligns the tail in a split field, clears the speaker and exposes long choices without committing one', async () => {
+it.each([false, true])('aligns the tail and only pans for an overlapping panel (above speaker %s)', async (above) => {
  const host = document.body.appendChild(document.createElement('div'));
  const action = vi.fn();
  const app = createApp({ render: () => h(NarrativeStage, {
@@ -106,7 +106,10 @@ it('aligns the tail in a split field, clears the speaker and exposes long choice
  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function(this: Element) {
    if(this.matches('.narrative-world')) return box(0,50,880,500);
    if(this.matches('[data-hotspot]')) return box(390,320,100,160);
-   if(this.matches('.conversation-dock')) return box(220,280,840,250);
+   if(this.matches('.conversation-dock')) {
+     if (above) Object.defineProperty(this, 'offsetHeight', {value: 110, configurable:true});
+     return above ? box(220,50,840,110) : box(220,280,840,250);
+   }
    return box(0,0,0,0);
  });
  try {
@@ -115,7 +118,8 @@ it('aligns the tail in a split field, clears the speaker and exposes long choice
    const dock = host.querySelector<HTMLElement>('.conversation-dock')!;
    const choices = dock.querySelector<HTMLElement>('.scene-observation')!;
    expect(dock.style.getPropertyValue('--speaker-x')).toBe('216px');
-   expect(parseFloat(field.style.getPropertyValue('--dialogue-pan'))).toBeLessThan(0);
+   if (above) expect(parseFloat(field.style.getPropertyValue('--dialogue-pan'))).toBe(0);
+   else expect(parseFloat(field.style.getPropertyValue('--dialogue-pan'))).toBeLessThan(0);
    Object.defineProperties(choices, { clientHeight:{value:110}, scrollHeight:{value:280} });
    choices.dispatchEvent(new Event('scroll')); await nextTick();
    const more = dock.querySelector<HTMLButtonElement>('.page-actions')!;

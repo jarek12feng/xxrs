@@ -1,0 +1,68 @@
+.qin-entry {color:#ffe3b8; border-color:#db9f73;}
+.old-blade {
+  width:min(1600px,96vw,168dvh); height:min(94dvh,60vw); max-width:none; max-height:none;
+  box-sizing:border-box; padding:0; border:1px solid #ad9062; color:#fff4dc; overflow:hidden;
+  background:#112925; box-shadow:0 18px 48px #0009;
+}
+.old-blade::backdrop {background:#061716da;backdrop-filter:blur(4px)}
+.blade-yard {position:relative;isolation:isolate;width:100%;height:100%;background:center/cover;}
+header {padding:0;min-height:0;border:none;display:flex;align-items:center;justify-content:space-between;position:absolute;inset:3% 3% auto;z-index:4;pointer-events:none}
+h2 {font:600 clamp(20px,1.7vw,31px) serif;letter-spacing:.12em;margin:0;text-shadow:0 2px 6px black;}
+h2 small {font-size:.63em; color:#fbd19a; margin-right:1em}
+button {background:#132f2dee;border:1px solid #b19869;color:#fff0d3;padding:9px 16px;line-height:1.45;cursor:pointer;pointer-events:auto}
+button:hover:not(:disabled),button:focus-visible {background:#3c5341;border-color:#ffe7b7}
+button:disabled {opacity:.65;cursor:default}
+.blade-words:disabled {opacity:1;cursor:default}
+.actor {position:absolute;left:18%;bottom:19%;width:25%;height:44%;object-fit:contain;object-position:center bottom;transform:translateX(-50%);filter:drop-shadow(0 10px 7px #1119)}
+.flip {transform:translateX(-50%) scaleX(-1)}
+.right {left:48%;height:40%}
+.center {left:34%;bottom:19%;height:39%;width:17%}
+[data-page=forge] .left {left:13%}
+[data-page=forge] .right {left:53%}
+@media(min-width:901px){
+  [data-page=fire] .actor,[data-page=forge] .actor,[data-page=repair] .actor,
+  [data-page=late] .actor,[data-page=parcel] .actor {bottom:16%}
+  [data-page=shadow] .actor,[data-page=shadow] :deep(.combat-enemy),[data-page=shadow] :deep(.combat-player){bottom:15%}
+}
+.parcel {position:absolute;bottom:18%;left:39%;width:11%}
+.fire {position:absolute;bottom:13%;left:35%;width:26%;height:30%;background:radial-gradient(ellipse at 52% 74%,#ffdf77e0, #cf41008a 28%,transparent 62%);mix-blend-mode:plus-lighter}
+[data-page="fire"]::before {content:"";position:absolute;inset:0;background:linear-gradient(#40150055,#84270022 50%,#381400aa);pointer-events:none}
+[data-page="sunset"]::before {content:"";position:absolute;inset:0;background:linear-gradient(#79290055,#f59b3744 50%,#38140022);pointer-events:none}
+.blade-words,.blade-actions,.verdict {position:absolute;z-index:5;padding:clamp(12px,1.25vw,24px);font-size:clamp(15px,1.15vw,20px);line-height:1.7;
+  border:1px solid #bba477ad;border-radius:6px;box-shadow:0 6px 26px #04141166;background:#0d2927f2;text-align:left;
+  overflow-y:auto;box-sizing:border-box;overscroll-behavior:contain;scrollbar-width:thin}
+.blade-words {bottom:62%;width:31%;left:32%;max-height:27%;cursor:pointer}
+.blade-words[data-side=left] {left:3%}
+.blade-words[data-side=center] {left:18%}
+.blade-words strong {display:block;font-size:.92em;margin-bottom:.15em}
+.blade-actions,.verdict {right:2.5%;bottom:7%;width:32%;max-height:78%;display:grid;gap:10px}
+.blade-actions p,.verdict p,.contact {margin:0;text-wrap:pretty}
+.blade-actions small,.verdict small {line-height:1.5;color:#e5d4ad}
+strong {color:#ffcf93}
+.blade-actions button,.verdict button {text-align:left;background:#29463d}
+.blade-yard :deep(.combat-field) {right:37%;--combat-reach:40px}
+.blade-yard :deep(.combat-player),.blade-yard :deep(.combat-enemy) {bottom:19%;width:40%;height:44%}
+.blade-yard :deep(.combat-player){left:9%}
+.blade-yard :deep(.combat-enemy){right:4%;height:40%}
+.blade-yard :deep(.combat-bar) {left:63%;right:2%;bottom:7%;max-height:77%}
+.blade-yard :deep(.combat-commands) {grid-template-columns:repeat(2,minmax(0,1fr))}
+.blade-yard :deep(.combat-enemy[data-defeated] > img) {opacity:1;translate:none}
+@media(prefers-reduced-motion:no-preference){
+  .blade-words,.blade-actions,.verdict,.contact,.actor,.parcel {animation:appear .26s ease-out both}
+  .fire {animation:embers 1.4s ease-in-out infinite alternate}
+  @keyframes appear {from {opacity:0}}
+  @keyframes embers {to {opacity:.64;transform:scaleY(1.2)}}
+}
+@media(max-width:900px){
+  .old-blade {width:100vw;height:97dvh}
+  .actor {bottom:41%;height:30%;width:34%}
+  .center {bottom:42%;height:27%;left:48%}
+  .right,[data-page=forge] .right {height:28%;left:76%}
+  .blade-words {bottom:71%;left:37%;width:60%;max-height:19%;padding:8px 12px;font-size:14px}
+  .blade-actions,.verdict,.blade-yard :deep(.combat-bar) {width:auto;left:3%;right:3%;bottom:2%;max-height:38%}
+  .blade-yard :deep(.combat-field) {right:0;bottom:30%}
+  .fire,.parcel {left:61%;bottom:40%}
+  .blade-actions,.verdict {gap:5px;padding:8px}
+  .blade-actions button,.verdict button {padding:6px 10px}
+  .blade-words[data-side=center]{left:18%}
+}

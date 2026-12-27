@@ -25,10 +25,12 @@ import { opponentFlip } from "../../scene2d/combat/facing";
 import { northernFavor, reply, battleLine, northernGesture } from "./dialogue";
 import { cast, councilTitle, terms, warLabel } from "./story";
 import { formatStones } from "../../economy/stones";
-import { warChoices } from "./rules";
+import { northOffers, warChoices } from "./rules";
+import { guestCast, invitationChoices, keeperCast, standing } from "./invitations";
 import { foe, moves, rounds, warRound, warTell, warPosition, warArtContext } from "./bout";
 import {
   fronts,
+  isGuest,
   places,
   occupied,
   pendingHe,
@@ -52,8 +54,17 @@ const fight = computed(() => (finish.value?.before ?? props.game).nascentJourney
 const b = computed(() => finish.value?.turn.battle ?? fight.value?.battle);
 const position = computed(() => warPosition(finish.value?.before ?? props.game));
 const enemy = computed(() => position.value?.enemy);
-const page = computed(() => cast(props.game));
 const selected = ref<WarMove>();
+const offers = computed(() => invitationChoices(props.game));
+const ask = ref(j.value.location === "gate" && offers.value.length > 0 && !j.value.gate.solved);
+const asking = computed(() => ask.value && offers.value.length > 0);
+const page = computed(() => {
+  if (!asking.value) return cast(props.game);
+  if (j.value.location === "gate") return keeperCast(props.game);
+  if (selected.value && isGuest(selected.value)) return guestCast(props.game,selected.value);
+  return { name:"执榜人",art:"foundation-journey/ferry-guard",voice:"帖上有名的，今日都在。道友想约哪一位？",su:"",
+    text:standing(props.game) + " 不争榜也可径去问道。" };
+});
 const error = computed(() =>
   selected.value ? nascentJourneyQuote(props.game, selected.value).error : "",
 );
@@ -64,7 +75,7 @@ const scene = computed(() =>
       ? "/art/nascent-journey/forge-terrace.webp"
       : placeArt[j.value.location],
 );
-const actions = computed(() => warChoices(props.game));
+const actions = computed(() => asking.value ? offers.value : [...warChoices(props.game), ...northOffers(props.game)]);
 let submitted: { state: State; move: Move; art?: CombatArt } | undefined;
 const technique=ref<string>();
 const lastArt = ref<CombatArt>();
@@ -83,12 +94,12 @@ const flag = computed(() =>
     ? flagBearer(w.value, props.game.month)
     : undefined,
 );
-const he = computed(() => northernGesture(props.game, selected.value));
+const he = computed(() => asking.value ? undefined : northernGesture(props.game, selected.value));
 const speaker = computed(() =>
   inspecting.value && flag.value ? flag.value : page.value,
 );
 const heroLine = computed(() =>
-  inspecting.value && flag.value
+  asking.value ? "" : inspecting.value && flag.value
     ? flag.value.reply
     : reply(props.game, selected.value),
 );
@@ -97,6 +108,7 @@ watch(flag, (value) => {
 });
 useSceneScore(() => {
   if (fight.value) return;
+  if (asking.value) return {chapter:"nascentJourney",music:slot.value==="gate" ? "mystery" : "one-brush",dialogue:true};
   if (inspecting.value && flag.value)
     return { chapter: "nascentJourney", music: "lamps", dialogue: true };
   if (j.value.location !== "ferry") return;
@@ -182,7 +194,7 @@ watch(
           "　" +
           result.battle.turn +
           " 合"
-        : "撤阵";
+        : "收招";
       receipt.value = j.value.note;
     } else if (
       !fight.value &&
@@ -190,9 +202,10 @@ watch(
     ) {
       receipt.value = j.value.note;
       summary.value =
-        now.nascentJourney.war?.scout !== prev.nascentJourney.war?.scout
+        now.nascentJourney.war?.feud === "truce" && !prev.nascentJourney.war?.feud ? "北台 · 旧约已解"
+        : now.nascentJourney.war?.scout !== prev.nascentJourney.war?.scout
           ? "炉脚 · 换岗"
-          : "落印";
+          : now.nascentJourney.war?.invitations?.inviteShen?.answer !== prev.nascentJourney.war?.invitations?.inviteShen?.answer ? "问法" : "落印";
     }
   },
 );
@@ -267,7 +280,7 @@ function ownership(k: Front) {
             : '限 ' + rounds(fight.field) + ' 合')
         "
         :retreat-label="
-          fight.field === 'he'
+          isGuest(fight.field) ? '收招 · 可再约' : fight.field === 'he'
             ? '退场 · 永失头筹'
             : fight.field === 'siege'
               ? '撤退 · 割让重宝'
@@ -292,9 +305,12 @@ function ownership(k: Front) {
   >
     <header>
       <strong>{{
-        receipt && w?.feud && !w.side ? (northernFavor(game) ? "北台 · 曲终人散" : "北台 · 恩怨已了") : councilTitle(game)
-      }}</strong
-      ><button
+        asking ? (slot==='gate' ? "天门 · 问化神" : "古渡 · 天下第一") : councilTitle(game)
+      }}</strong>
+      <button v-if="!receipt && offers.length" @click="ask = !asking; selected = undefined; showList = false">
+        {{ asking ? "回到议席" : slot==='gate' ? "问化神" : "主动约战" }}
+      </button>
+      <button
         v-if="w?.opened && !receipt"
         @click="
           showList = !showList;
@@ -364,7 +380,7 @@ function ownership(k: Front) {
       :open="inspecting"
       @inspect="inspecting = !inspecting"
     />
-    <SpecialConversation :speaker-x="page.su ? 36 : 63"
+    <SpecialConversation :key="receipt || selected || page.name" :speaker-x="page.su ? 36 : 63"
       :speaker="!receipt && !w?.siege && !showList ? speaker.name : undefined"
       :speech="he?.voice ?? speaker.voice"
       :second="page.su && !selected ? { speaker: '苏婉宁', speech: page.su, speakerX: 64 } : undefined"
@@ -400,7 +416,8 @@ function ownership(k: Front) {
         ></template
       >
       <template v-else>
-        <b>{{
+        <b v-if="asking">{{ slot === 'gate' ? '半闸 · 守门人' : '古渡 · 问剑榜' }}</b>
+        <b v-else>{{
           pendingHe(w)
             ? (northernFavor(game) ? "旧交 · 一纸生死帖" : "旧债 · 最后一帖")
             : slot === "gate" &&
@@ -412,13 +429,13 @@ function ownership(k: Front) {
                 ? fronts[slot].name
                 : "古渡 · 三方来帖"
         }}</b>
-        <p v-if="!selected">{{ page.text }}</p>
+        <p v-if="!selected" :key="page.text" class="entry-note">{{ page.text }}</p>
         <p v-if="heroLine" class="my-words">
           <b>{{ game.name }}</b
           >　{{ heroLine }}
         </p>
         <template v-if="selected"
-          ><p class="terms">{{ terms(game, selected) }}</p>
+          ><p class="terms entry-note" :key="selected">{{ terms(game, selected) }}</p>
           <p v-if="error" class="warn">{{ error }}</p>
           <div class="actions conversation-actions">
             <button @click="selected = undefined">再想一想</button
@@ -491,14 +508,27 @@ button {
   box-shadow: 0 0.35em 1em #030b1638;
 }
 .war-stage p { margin: 0.25em 0; }
+.entry-note, .war-stage :deep(.conversation-context > b) {animation: enter-note .2s ease-out}
+@keyframes enter-note {from {opacity:0} to {opacity:1}}
+@media (prefers-reduced-motion: reduce) {
+  .entry-note, .war-stage :deep(.conversation-context > b) {animation:none}
+}
+@media (max-width: 760px) {
+  header {flex-wrap:wrap;gap:.3em;font-size:13px}
+  header strong {width:100%;text-align:center}
+}
 .portraits {
   position: absolute;
   left: 25%;
-  bottom: 31%;
+  bottom: 51%;
   width: 50%;
-  height: 48%;
+  height: 35%;
   display: flex;
   justify-content: space-evenly;
+}
+.war-stage :deep(.conversation-dock) {max-height:45%}
+@media (max-width:760px) {
+  .portraits {left:12%;width:76%;height:29%}
 }
 .portraits.north { display:grid;grid-template-columns:1fr 1fr;grid-template-rows:100%;justify-items:center }
 .portraits.north img { width:100%;max-width:100%;min-width:0 }

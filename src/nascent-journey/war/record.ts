@@ -57,14 +57,27 @@ export const sides = {
   force: "以力夺关",
 } as const;
 export type Side = keyof typeof sides;
-export type Field = Front | "he" | "siege";
+export const challenges = {
+  inviteJi: "请纪闻霜试剑",
+  inviteGu: "请顾沧遥出掌",
+  inviteQue: "与阙行舟赌一刀",
+  inviteRiser: "接古渡新魁的战帖",
+  inviteShen: "以一身修为接五桩",
+} as const;
+export type Guest = keyof typeof challenges;
+export const isGuest = (k: string): k is Guest => Object.hasOwn(challenges, k);
+export type Field = Front | "he" | "siege" | Guest;
+export type Answer = "won" | "lost" | "left" | "proof" | "legacy";
+export type Invitations = Partial<Record<Guest, { at: number; answer: Answer }>>;
 export type Method = "win" | "barter" | "map" | "claim" | "pledge" | "trace";
 export interface War {
   origin: "thunder" | "legacy";
   at: number;
   opened?: number;
   north?: "first" | "same" | "late";
-  feud?: "slain" | "honor" | "ambush" | "defeated" | "exile";
+  feud?: "slain" | "honor" | "ambush" | "defeated" | "exile" | "truce";
+  invitations?: Invitations;
+  borrowed?: true;
   closed?: number;
   side?: Side;
   signed?: number;
@@ -97,16 +110,22 @@ export function benefits(w?: War) {
   const has = (k: Front) => w?.ceded !== k && !!c?.[k];
   if (!c) return [0, 0, 0];
   const final = w.siege === "broke" ? 2 : 0;
+  const shen = w?.invitations?.inviteShen?.answer;
   return [
-    (has("furnace") ? 5 : 0) + final,
-    (has("trialBank") ? 6 : 0) + final,
-    (has("gate") ? 4 : 0) + (has("steles") ? 3 : 0) + final,
+    (has("furnace") ? 5 : 0) + final + (shen === "won" ? 3 : 0),
+    (has("trialBank") ? 6 : 0) + final + (shen === "legacy" ? 3 : 0),
+    (has("gate") ? 4 : 0) + (has("steles") ? 3 : 0) + final + (shen === "proof" ? 3 : 0),
   ];
 }
 export const spoils = (w?: War) => (w ? places.filter((k) => w.claims[k]) : []);
 export const canTend = (w: War, month: number) =>
   w.scout === undefined && !w.claims.furnace && !occupied(w, "furnace", month);
 export const warMoves = {
+  ...challenges,
+  proveShen: "合用遗迹所悟，截住余波",
+  learnShen: "接下守闸人的分压诀",
+  reconcileHe: "撕去生死帖，与贺崇和解",
+  borrowHe: "留阵抢攻，签生死帖",
   hearCouncil: "拆开三宗来帖",
   challengeHe: "了结北台旧怨",
   honorHe: "应她所请，撤阵决斗",

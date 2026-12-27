@@ -137,6 +137,8 @@ import {
 import { foundationBoard, journeyOptions, journeyPresentation } from "./view";
 import { readingLead } from "../reading";
 import JourneyResult from "./JourneyResult.vue";
+import PeerChallenge from "./PeerChallenge.vue";
+import { peerLetters, peerWon, earnedLaurel, type Peer } from "./peer-invitations";
 import ZhouSparring from "./ZhouSparring.vue";
 import { canSparWithZhou, zhouLossRound } from "./zhou-sparring";
 import { homecoming } from "./aftermath";
@@ -450,6 +452,9 @@ const rescueLine = computed(() => {
 });
 const flowOpponent = computed(() => sceneBattle.value === "rescue" || sceneBattle.value === "steady");
 const sparring = ref(false);
+const opponent=ref<Peer>();
+const letters=computed(()=>props.mode==="board" ? peerLetters(props.game) : []);
+watch(letters, available=>{if(!available.some(l=>l.choice===opponent.value))opponent.value=undefined;});
 const zhouAtBoard = computed(() => props.mode === "board" && canSparWithZhou(props.game));
 const lossRound = computed(() => zhouAtBoard.value ? zhouLossRound(props.game) : undefined);
 const retryZhou = { kind: "battle", battle: "rank2" } as const;
@@ -628,6 +633,7 @@ const hotspots = computed(() => [
   ...(snowPayoffAvailable.value ? [{ id: "snow-marrow", label: "雪线采髓处", x: 81, y: 32 }] : []),
   ...(props.mode === "journey" ? snowWitnesses(props.game, snowPull.value, active.value === "snow-jiheng") : []),
   ...(props.mode === "board" && q.value.board.wins.length >= 3 ? [{ id: "rank-gift", label: q.value.growth.rankGift ? "补给签 · 已领讫" : "前八补给签", x: 29, y: 48 }] : []),
+  ...(letters.value.length ? [{id:"peer-posts",label:"诸宗战帖",x:45,y:34}] : []),
   ...(zhouAtBoard.value ? [{id:"zhou-practice", label:"周雁回 · 松下试剑", x:70,y:49, kind:"person" as const,
     speaker:"周雁回", speech:lossRound.value ? "握这么紧，手不酸呀？歇一歇，我再走一遍。这回你只看我的脚。" : "我还惦记着你赢我那一招呢。得空来松下，再陪我过两剑吧？",
     actor:challenges.rank2.image, foot:{x:70,y:87}}] : []),
@@ -651,6 +657,8 @@ const hotspots = computed(() => [
     kind: props.mode !== 'board' && presentation.value.speaker ? "person" as const : undefined,
     labelOnly: atInn.value && q.value.sides.inn.step === 3,
     speech: props.mode === 'board' ? undefined : presentation.value.speaker === '陶泊' ? freightReply.value ?? presentation.value.speech : presentation.value.speech,
+    nearbySpeech: atWellEntrance.value && companionIsSpeaker.value,
+    speechAnchor: atWellEntrance.value && companionIsSpeaker.value ? {x:75,y:44} : undefined,
     speaker: presentation.value.speaker,
     actorControl: companionIsSpeaker.value || inWellRoom.value,
     actor: props.mode !== 'board' && !companionIsSpeaker.value ? presentation.value.portrait : undefined,
@@ -791,7 +799,7 @@ function cultivationOutlookAct(intent: Intent) {
 <template>
   <section ref="foundationScene"
     class="foundation-panel"
-    :class="{'field-battle':!!sceneBattle || sparring}"
+    :class="{'field-battle':!!sceneBattle || sparring || !!opponent}"
     :aria-label="
       mode === 'board'
         ? '听松筑基试剑榜'
@@ -800,7 +808,8 @@ function cultivationOutlookAct(intent: Intent) {
           : '筑基行旅'
     "
   >
-    <ZhouSparring class="side-duel" v-if="sparring && zhouAtBoard" :round="lossRound" :game="game" :busy="busy" @close="sparring=false"/>
+    <PeerChallenge class="side-duel" v-if="opponent" :opponent="opponent" :game="game" :busy="busy" @act="emit('act',$event)" @close="opponent=undefined"/>
+    <ZhouSparring class="side-duel" v-else-if="sparring && zhouAtBoard" :round="lossRound" :game="game" :busy="busy" @close="sparring=false"/>
     <SwordFlightLesson v-else-if="flightLessonOpen" :game="game" :busy="busy" :landing-clue="firstJourney?.clue" @act="emit('act', $event)" @close="closeFlightLesson">
       <template v-if="firstJourney" #arrival-actions>
         <button :disabled="busy" aria-describedby="trial-flight-landing" @click="goFromFirstJourney(firstJourney.kind)">{{ firstJourney.label }}</button>
@@ -853,7 +862,10 @@ function cultivationOutlookAct(intent: Intent) {
       @select="selectObject"
       @close="closeObject"
     >
-      <template v-if="game.wayfaring.trip" #heading-actions>
+      <template v-if="mode === 'board' && letters.length && !sceneBattle" #heading-actions>
+        <button :disabled="busy" @click="selectObject('peer-posts')">诸宗战帖</button>
+      </template>
+      <template v-else-if="game.wayfaring.trip" #heading-actions>
         <button @click="openTravel(game.wayfaring.trip.to)">展开途中路图</button>
       </template>
       <template v-else-if="canEnterWellRoom && !sceneBattle" #heading-actions>
@@ -1112,6 +1124,20 @@ function cultivationOutlookAct(intent: Intent) {
       <template v-else-if="zhouAtBoard && !lossRound && active === 'zhou-practice'">
         <p>按眼下功法和行装复练，点到为止。练习随离场结束，不计年月、耗材、伤势与榜单奖赏。</p>
         <button :disabled="busy" @click="sparring=true">与周雁回复练</button>
+      </template>
+      <template v-else-if="mode==='board' && active==='peer-posts'">
+        <p>凭所学拆招，点到为止。不耗年月、灵草，不添伤势。石上剑影限三合，同境论剑限五合。</p>
+        <template v-for="letter in letters" :key="letter.choice">
+          <p>{{letter.line}}</p>
+          <button :disabled="busy || peerWon(game,letter.choice)" @click="opponent=letter.choice">{{letter.name}} · {{peerWon(game,letter.choice) ? '已破招' : letter.choice==='peiStone' ? '试剑石上接三剑' : '应帖一战'}}</button>
+        </template>
+        <template v-if="earnedLaurel(game)">
+          <p>执事捧着两只匣子上台。“请魁首先挑一份，余下的留给后面的道友。”</p>
+          <button :disabled="busy" @click="emit('act',{type:'proofChronicle',action:{kind:'laurel',choice:'peerWard'}})">备护阵 · 护脉丹一瓶、灵石 16</button>
+          <button :disabled="busy" @click="emit('act',{type:'proofChronicle',action:{kind:'laurel',choice:'peerHerbs'}})">备炉火 · 灵草 10</button>
+        </template>
+        <p v-else-if="peerWon(game,'peerWard') || peerWon(game,'peerHerbs')">魁首已择礼。</p>
+        <p v-else>听松夺魁，再有一张筑基同辈的胜帖，可先择凝丹资粮。裴逐风的炼气剑影不计入内。</p>
       </template>
       <BoardGiftSlip v-else-if="mode === 'board' && active === 'rank-gift'" :game="game" :busy="busy" :rank="board.title" @claim="act" />
       <template v-else-if="mode === 'board' && active === 'encounter'">

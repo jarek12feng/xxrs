@@ -120,7 +120,7 @@ it('十二次精进各有境象，当前修为与上限分别取自所在境界'
 
 it.each([
   ['spring', 'medicine', '牵动整片草根', '岸边草根'],
-  ['blade', 'sect', '托起一侧车轮', '先伤'],
+  ['blade', 'sect', '敲响桩后的铜铃', '先伤'],
   ['breath', 'wander', '阵风之间的停顿', '气刃'],
 ] as const)(
   '炼气中期先展示已研修的 %s 在山道上的用法，对应路段走过才提示渡水', (main, route, immediate, benefit) => {

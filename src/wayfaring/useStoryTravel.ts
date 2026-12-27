@@ -1,4 +1,5 @@
 import { additionalDomains } from "./additional-story";
+import { firstAssembly } from "../conclave/arrival";
 import { earlyRetreatSchedule } from "../early-retreat-schedule";
 import { limitBySchedule } from "../timeline";
 import { completedStoryRoute, isBattleRetreat } from "./completed-routes";
@@ -131,8 +132,9 @@ export function useStoryTravel(
       return;
     }
     if (!next.wayfaring.passage && !next.wayfaring.trip && storyArrived(next, old, plan)) {
-      // Saved escorts take over with their own combat or homecoming scene.
-      if ((plan.domain === "service" && plan.intent.type === "recognition" &&
+      // A dedicated arrival scene takes over the last leg, including on skip.
+      if (firstAssembly(old, next, plan.intent) ||
+          (plan.domain === "service" && plan.intent.type === "recognition" &&
            "tier" in plan.intent.action && plan.intent.action.tier === 0) ||
           (plan.domain === "escort" && next.expedition.duel) ||
           (plan.intent.type === "qiJourney" && plan.intent.action.startsWith("enter:") && next.qiJourney.node===2))

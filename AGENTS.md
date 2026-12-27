@@ -6,6 +6,8 @@
 
 先读 [项目最新情况](docs/project-status.md)、[主线总纲](docs/mainline.md)、[成长循环统一约束](docs/progression-loop-contract.md)、[二维场景与修行时间统一约束](docs/scene-and-time-contract.md) 与 [实施边界](docs/implementation.md)，再按任务阅读对应专题记录。
 
+涉及剧情、场景、战斗、任务奖惩或视听演出时，开工前必读[玩家体验九项清单](docs/player-experience-checklist.md)，交付前按本次涉及的项目逐项验收。
+
 ## 产品方向
 
 - 当前优先开发男主角路线。除非用户明确恢复女主角路线，暂不安排女主角及尹照川线的专属剧情、对白、美术、配乐和演出调整。保留已有分支与存档兼容，共用功能仍可正常维护。

@@ -32,7 +32,7 @@ it.each(["blade", "breath", "spring", "ropes"])("药车响应已落定的 %s，�
 });
 
 it.each([
-  ["blade", "sect", "stones", 2, "车轮"],
+  ["blade", "sect", "stones", 2, "铜铃"],
   ["breath", "wander", "herbs", 1, "风"],
   ["spring", "medicine", "herbs", 1, "草尖"],
 ] as const)("%s 试招不改变存档，整备后现场施术按原价结算，读档不重演", async (main, route, material, cost, clue) => {

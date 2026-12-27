@@ -52,6 +52,23 @@ function defaultActionSound(
       return nascentJourneySound(before, after, intent.action);
     return "closure";
   }
+  if(before!==after && intent.type==="proofChronicle") {
+    if (intent.action.kind==="qin") {
+      switch (intent.action.choice) {
+        case "qinStop":case "qinPaid":case "qinSpare": return "sword-parry";
+        case "qinKilled":case "qinSlay": return "sky-cut";
+        case "qinLost":case "qinCover":case "qinFall": return "hurt";
+        case "qinMend":case "qinOre":case "qinGift": return "vault-bronze";
+        case "qinSave":case "qinBoth": return "ward-bell";
+        case "qinSunset":case "qinFar":case "qinAlly": return "jade-chime";
+        default: return "map-brush";
+      }
+    }
+    if (intent.action.kind==="readCopy") return "map-brush";
+    if (intent.action.kind==="vow") return "first-vow";
+    if (intent.action.kind==="peer") return "victory";
+    if (intent.action.kind==="laurel") return "ward-bell";
+  }
   if (before !== after && intent.type === "proofChronicle" && intent.action.kind === "cache") return "ring-awaken";
   if (before !== after && intent.type === "proofChronicle" && intent.action.kind === "hall") {
     switch (intent.action.choice) {
@@ -59,8 +76,8 @@ function defaultActionSound(
       case "sendGuard": case "sendSword": return "blade-pass";
       case "cutInk": case "goldWard": return "sky-cut";
       case "soulWard": return "old-thunder";
-      case "loseWen": return "stone-echo";
-      case "saveWen": return "ward-bell";
+      case "inkGrave": case "loseWen": return "stone-echo";
+      case "wenSeal": case "saveWen": return "ward-bell";
       case "wenReunion": return "water-drop";
       default: return "map-brush";
     }
@@ -71,6 +88,8 @@ function defaultActionSound(
     return intent.action.choice === "sealHeart" ? "old-thunder" : intent.action.choice === "sealEdge" ? "sky-cut" : "ward-bell";
   if (before !== after && intent.type === "proofChronicle" && intent.action.kind === "pear")
     return intent.action.choice === "pearBook" ? "map-brush" : "linen-knot";
+  if (before !== after && intent.type === "road" && intent.action === "reclaimNotes") return "blade-pass";
+  if (before !== after && intent.type === "road" && intent.action === "returnNotes") return "linen-knot";
   if (before !== after && intent.type === "join") return "apothecary-bell";
   if (before !== after && intent.type === "learning" && !before.journey.learning.book && after.journey.learning.book) return "ring-awaken";
   if (before.status === 'alive' && after.status === 'alive' && before.realm === after.realm && cultivationStageIndex(after) > cultivationStageIndex(before)) return 'upgrade';

@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { readWarning } from "../combat";
+import { lotusActive, lotusSituation, lotusSpeech } from "./lotus";
+import { suAttire } from "../presentation/su-attire";
+import LotusBloom from "./LotusBloom.vue";
 import FieldLoadout from "../equipment/FieldLoadout.vue";
 import { pendingImprint } from "../combat/game";
 import RivalFrames from "../scene2d/combat/RivalFrames.vue";
@@ -255,10 +258,18 @@ const foeArt = computed(() =>
 const revisit = computed(()=>l.value.location==='harbor' ? revisitView(props.game,'lizhao') : null);
 const apothecaryPresent = computed(() => l.value.location === 'harbor' || (l.value.location === 'chamber' && l.value.recipeVerified));
 const waiting = computed(() => l.value.pilot && l.value.recipeVerified && l.value.allocation==="none" && l.value.location==="chamber");
+const lotus = computed(() => l.value.location === "inner" && !visibleOpponent.value ? l.value.lotus : undefined);
+const bloom = computed(() => !lotus.value ? [] : [{
+  id: "lotus", label: lotus.value.su ? "苏婉宁 · 还神莲" : "还神莲", x: 48, y: 75,
+  ...(lotus.value.su ? {
+    kind: "person" as const, actor: suAttire.tide, foot: { x: 49, y: 85 },
+    speaker: "苏婉宁", nearbySpeech: true, speech: lotusSpeech(props.game),
+  } : {}),
+}]);
 const hotspots = computed(() =>
   visibleOpponent.value
     ? []
-    : [...points.value.filter((p) => (p.id === 'friends' && apothecaryPresent.value) || (p.id === 'furnace' && l.value.location === 'chamber') || rows.value.some((r) => r.object === p.id)), ...(waiting.value ? [{
+    : [...bloom.value, ...points.value.filter((p) => (p.id === 'friends' && apothecaryPresent.value) || (p.id === 'furnace' && l.value.location === 'chamber') || rows.value.some((r) => r.object === p.id)), ...(waiting.value ? [{
       id:"waiting", kind:"person" as const, actor:pilotArt, label:"阿满",foot:{x:82,y:80},x:82,y:64,
       speechTurns:["我在这儿等就好。上回替贺叔取药，他隔着门，愣说不认得我。", "这回我带了笔。药他不收，就请他写张退帖。"]
     }] : []), ...(pilotHere(props.game)?[{id:"pilot",label:l.value.pilot?"阿满 · 已系缆":"红缆边的阿满",x:71,y:63}]:[]), ...(atMedicineBoat(props.game)?[{id:"snow-case",label:"药船边的阮芷",x:75,y:69}]:[]), ...(revisit.value?[{id:'revisit',label:revisit.value.title,x:55,y:66}]:[])],
@@ -294,7 +305,8 @@ watch(
 watch(
   () => rows.value.map((r) => r.object).join(","),
   () => {
-    const sceneObject = selected.value === 'waiting' && waiting.value ||
+    const sceneObject = selected.value === 'lotus' && lotus.value ||
+      selected.value === 'waiting' && waiting.value ||
       selected.value === 'pilot' && pilotHere(props.game) ||
       selected.value === 'friends' && apothecaryPresent.value ||
       selected.value === 'furnace' && l.value.location === 'chamber';
@@ -394,12 +406,13 @@ const hero = computed(() =>
   <NarrativeStage v-else
     class="lizhao-stage"
     :style="beat ? { '--beat-time': beat.phaseMs+'ms', '--impact-time': beat.impactMs+'ms', '--duel-scale': beat.scale } : undefined"
-    :class="{ 'outer-battle': visibleOpponent === 'outer', 'pool-battle': visibleOpponent === 'inner', 'furnace-inspection': atFurnace, 'pursuit-decision': decidingPursuit, 'allocation-decision': allocating, 'exit-inspection': selected === 'exit' && exitPath }"
+    :class="{ 'outer-battle': visibleOpponent === 'outer', 'pool-battle': visibleOpponent === 'inner', 'furnace-inspection': atFurnace, 'pursuit-decision': decidingPursuit, 'allocation-decision': allocating, 'exit-inspection': selected === 'exit' && exitPath, 'lotus-decision': selected === 'lotus' }"
     compact-inspector
     :image="image"
     :title="title"
     :goal="held ? '' : lizhaoGoal(game)"
     :stage-key="`lizhao-${visibleLocation}`"
+    :inspector-key="selected === 'lotus' ? lotus?.phase : undefined"
     :hotspots="hotspots"
     :active="selected"
     :battle="!!visibleOpponent"
@@ -407,6 +420,9 @@ const hero = computed(() =>
     @select="selected = $event"
     @close="selected = ''"
   >
+    <template #prop-lotus>
+      <LotusBloom v-if="lotus" :phase="lotus.phase" />
+    </template>
     <template #prop-pilot>
       <img class="prop-art ruan-art" :src="pilotArt" alt=""/>
     </template>
@@ -414,6 +430,9 @@ const hero = computed(() =>
       <img class="prop-art ruan-art" src="/art/shadow-trail/ruan-zhi.webp" alt=""/>
     </template>
     <template #world="{ choose }">
+      <button v-if="lotus?.su" class="lotus-bank" aria-label="池边的还神莲" @click="choose('lotus')">
+        <LotusBloom :phase="lotus.phase" />
+      </button>
       <TideArray
         v-if="visibleOpponent === 'outer' && tideWindow"
         :tide="tideWindow.tide"
@@ -485,7 +504,7 @@ const hero = computed(() =>
       <span v-if="!held && l.outerCleared && l.location === 'outer'" class="settled-cue"
         >分潮石道已开</span
       >
-      <span v-if="!held && l.cleared && l.location === 'inner'" class="settled-cue"
+      <span v-if="!held && l.cleared && l.location === 'inner' && !lotusActive(lotus) && selected !== 'lotus'" class="settled-cue"
         >药株已封瓶 · 旧丹室可通行</span
       >
       <span
@@ -524,7 +543,7 @@ const hero = computed(() =>
         </template>
       </CombatBar>
     </template>
-    <template v-if="selected !== 'exit' || !exitPath" #status
+    <template v-if="selected !== 'lotus' && (selected !== 'exit' || !exitPath)" #status
       ><div v-if="allocationResult && !selected" class="allocation-result" role="status" aria-label="分药结果">
         <p>{{ allocationResult.text }}{{ allocationReply(game) }}</p>
         <p v-if="allocationResult.recoil">{{ allocationResult.recoil }}</p>
@@ -541,6 +560,12 @@ const hero = computed(() =>
     <p v-if="l.duel">{{ l.last }}</p>
     <template v-else-if="!held"
       >
+      <section v-if="selected === 'lotus' && lotus" :key="lotus.phase" class="lotus-exchange" aria-live="polite">
+        <strong>{{ lotus.phase === 'pool' ? '一莲两途' : lotusActive(lotus) ? '离照 · 黑水争莲' : '莲心归处' }}</strong>
+        <p v-if="lotusActive(lotus) && lotus.phase !== 'pool'">{{ l.last }}</p>
+        <p>{{ lotusSituation(game) }}</p>
+        <small v-if="lotusActive(lotus)">辅药 {{ l.reagent }} 份 · 此刻出手不耗年月，失手可在验方后另订。</small>
+      </section>
       <aside v-if="setback && l.location==='harbor' && (selected==='friends'||selected==='supplies')" aria-label="离照返港恢复" class="setback-note"><strong>{{setback.title}}</strong><p>{{setback.detail}}</p></aside>
       <RevisitPanel v-if="l.location==='harbor' && selected==='revisit'" :game="game" site="lizhao" :busy="busy" @act="emit('act',$event)"/>
       <p v-if="selected==='waiting'">阿满膝上摊着一张白纸，纸角压着药签。一支笔搁在右手边。</p>
@@ -551,11 +576,11 @@ const hero = computed(() =>
       <p v-if="selected === 'exit' && exitPath">{{ exitPath.detail }}</p>
       <component v-for="group in actionGroups" :key="group.label" :is="group.label ? 'details' : 'div'">
         <summary v-if="group.label">{{ group.label }}</summary>
-        <div class="lizhao-choice-list" :class="{ 'compact-choices': atFurnace || planningApproach || allocating || planningPursuit || decidingPursuit, 'allocation-choices': allocating, 'pursuit-choices': planningPursuit }">
+        <div class="lizhao-choice-list" :class="{ 'compact-choices': selected === 'lotus' || atFurnace || planningApproach || allocating || planningPursuit || decidingPursuit, 'allocation-choices': allocating, 'pursuit-choices': planningPursuit }">
           <div v-for="row in group.rows" :key="row.id" class="lizhao-choice">
             <button :disabled="busy || !row.available" @click="send(row.action)">{{ row.label.split(" · ")[0] }}</button>
             <small v-if="row.label.includes(' · ')" class="action-detail">{{ row.label.split(' · ').slice(1).join(' · ') }}</small>
-            <small v-if="row.action.kind !== 'allocate' && (!decidingPursuit || row.quote.stones)" class="action-cost">{{ [row.months ? `${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${formatStones(row.quote.stones)}` : '', row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>
+            <small v-if="(selected !== 'lotus' || row.months || row.quote.herbs || row.quote.stones) && row.action.kind !== 'allocate' && (!decidingPursuit || row.quote.stones)" class="action-cost">{{ [row.months ? `${row.months}月` : '不耗年月', row.quote.stones ? `灵石 ${formatStones(row.quote.stones)}` : '', row.quote.herbs ? `灵草 ${row.quote.herbs}` : ''].filter(Boolean).join(' · ') }}</small>
             <p v-if="row.error">{{ row.error }}</p>
           </div>
         </div>
@@ -567,6 +592,15 @@ const hero = computed(() =>
   </NarrativeStage>
 </template>
 <style scoped>
+.lotus-bank { position:absolute; left:32%; bottom:13%; width:8%; padding:0; background:none; border:none; cursor:pointer; pointer-events:auto; }
+.lizhao-stage :deep(.scene-actor[data-hotspot="lotus"]) { height:43%; width:18%; grid-template-rows:100%; }
+.lizhao-stage:has(.lotus-bank) .lizhao-hero { left:13%; }
+.lizhao-stage :deep(.scene-actor[data-hotspot="lotus"] .hotspot-actor) { width:100%; }
+.lotus-exchange p { margin:5px 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .lotus-exchange { animation:lotus-in .24s ease-out both }
+  @keyframes lotus-in { from {opacity:0} }
+}
 .ruan-art{height:clamp(150px,32vh,342px);display:block;width:auto;filter:drop-shadow(0 4px 4px #14221e77)}
 .ruan-art:hover{filter:brightness(1.16) drop-shadow(0 0 4px #ffd689)}
 .lizhao-stage { anchor-scope: --caster, --foe; }
@@ -727,6 +761,11 @@ const hero = computed(() =>
 }
 .lizhao-stage:has(.hero-frames) :deep(.combat-bar) { visibility: hidden; }
 @media (min-width: 901px) {
+  .lizhao-stage.lotus-decision { --story-aside-width: clamp(328px, 35%, 502px); }
+  .lizhao-stage.lotus-decision .lotus-exchange p { font-size: 15px; line-height: 1.55; }
+  .lizhao-stage.lotus-decision .lizhao-choice-list { gap: 6px 10px; }
+  .lizhao-stage.lotus-decision .lizhao-choice button { padding: 9px 7px; line-height: 1.45; }
+  .lizhao-stage.lotus-decision .action-detail { line-height: 1.45; }
   /* Keep the optional shoal exit on the same line as the three moves. */
   .lizhao-stage :deep(.combat-bar.dual-mode .combat-commands:not(.art-commands):has([data-combat-command="escape-shoal"])) {
     grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(165px, 1.22fr) minmax(140px, .85fr);
