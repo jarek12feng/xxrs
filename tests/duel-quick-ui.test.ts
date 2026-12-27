@@ -61,8 +61,19 @@ function quote(id:string, label:string, incoming:number, herbs=0): CombatOption 
   return {id, label, forecast:{incoming,herbs,damage:5,healing:0}};
 }
 
-it("零用草时预告并使用当合引锋，不把接招写进固定招序", async () => {
+it("未辨清獾势且零用草时先辨影，预告和实出一致", async () => {
   const s = mount(rock());
+  try {
+    expect(s.host.textContent).toContain("来势未明");
+    expect(s.host.querySelector(".first-choice")?.textContent).toContain("凝神辨影 · 不耗草");
+    await s.click("开始斗法");
+    await vi.advanceTimersByTimeAsync(210);
+    expect(s.onMove).toHaveBeenCalledWith("discern");
+  } finally { s.close(); }
+});
+
+it("同组报价公开后能预告并使用当合引锋，不把接招写进固定招序", async () => {
+  const s = mount(rock().map(option => ({ ...option, concealed: false })));
   try {
     expect(s.host.querySelector(".first-choice")?.textContent).toContain("引锋入鞘 · 不耗草");
     expect(s.host.textContent).toContain("本场最多用草");

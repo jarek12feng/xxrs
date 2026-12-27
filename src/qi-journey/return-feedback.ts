@@ -2,9 +2,10 @@ import { herbBundle } from "../economy/prices";
 import { canGather } from "../techniques";
 import type { State } from '../world';
 import { oldSpringReturn, springReturn } from './valley-trial';
-import { firstSpringWithdrawal, qiEntryMaxInjury, qiRoutes, qiSites } from './content';
+import { firstSpringWithdrawal, qiEntryMaxInjury, qiRoutes, qiSites, surveyStones } from './content';
 import { springBankArrival, springRetryText, qiEntryMedicineHerbs, qiEntryRouteError } from './entry';
 import { passageHerbs } from './passage';
+import { springSurvey } from './spring-survey';
 
 export interface SpringRetry {
   title: string;
@@ -94,9 +95,13 @@ export function qiReturnFeedback(s:State){
  const cost=`再进${site.name}耗时一月、灵石${site.fee}${firstSpring ? `。若选「药理护身」需灵草 ${qiEntryMedicineHerbs}` : herbs?'；沿药理护身还需灵草4':''}。`;
  const missingStones=Math.max(0,site.fee-s.stones),missingHerbs=Math.max(0,herbs-s.herbs);
  const purchaseGap=missingHerbs?Math.max(0,site.fee+8-s.stones):0;
+ const survey=(missingStones || purchaseGap) && springSurvey(s);
+ const funding=survey && s.herbs >= survey.herbs
+  ? `可去「山下委托」找郁青踏勘补图，得灵石 ${surveyStones}，不耗月，仅此一次。`
+  : '可先劳作筹齐费用。';
  const supplyHint=missingHerbs
-  ? purchaseGap ? `可自行采药；若买一份灵草4需8灵石，连同入山费用还差灵石${purchaseGap}，可劳作筹齐。` : '可自行采药，或在坊市花8灵石买灵草4；现有灵石够购药并再次入山。'
-  : missingStones ? '可先劳作筹齐入山费用。' : '';
+  ? purchaseGap ? `可自行采药；若买一份灵草4需8灵石，连同入山费用还差灵石${purchaseGap}。${funding}` : '可自行采药，或在坊市花8灵石买灵草4；现有灵石够购药并再次入山。'
+  : missingStones ? funding : '';
  const spring = firstSpring ? {
    title: `${opponent ? `败于${opponent}` : '主动撤回 · 未添伤势'} · 当前伤势 ${s.injury}`,
    ...firstSpringNext(s),

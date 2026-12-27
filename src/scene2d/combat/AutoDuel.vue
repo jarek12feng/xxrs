@@ -250,6 +250,7 @@ const training=useTraining();
       <span>{{ enemyName }} <span class="count">{{ enemy }} / {{ enemyMax }}</span></span>
     </div>
     <small v-if="objective" class="goal">{{ objective }}</small>
+    <small v-if="!running && playable.some(o => o.concealed)" class="goal">来势未明，按招序和习惯出招。辨清后才能推演伤势。</small>
     <template v-if="!running">
       <div class="overview">
         <div class="opening">

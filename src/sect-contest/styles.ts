@@ -1,5 +1,6 @@
 import type { DuelSkill, DuelStyle } from "../combat/duel";
 import type { Move } from "../combat/types";
+import { lineageArts } from "../combat/lineage-arts";
 
 function form(response: Move, name: string, power = 0): DuelSkill {
   return { name, response, power, cost: 1, score: (v) => (v.preferred === response ? 10 : 1) };
@@ -15,7 +16,7 @@ const rest = (["guard", "discern", "strike"] as const).map((response): DuelSkill
 }));
 export const contestStyles: readonly DuelStyle[] = [
   {
-    technique: "镇岳掌经",
+    technique: "镇岳掌经", school: "body", color: "#ffcf84",
     armor: 3,
     mana: 5,
     focus: 0,
@@ -37,7 +38,7 @@ export const contestStyles: readonly DuelStyle[] = [
     ],
   },
   {
-    technique: "双流养息诀",
+    technique: "双流养息诀", school: "renew", color: "#92ffbb",
     armor: 1,
     mana: 4,
     focus: 0,
@@ -49,7 +50,7 @@ export const contestStyles: readonly DuelStyle[] = [
       hint: "续炉息时开瓶补灵，趁他换气抢攻可断。",
     },
     skills: [
-      form("discern", "双流交织"),
+      { ...form("discern", "双流交织"), form: { gesture: "inscribe", effect: "current" } },
       form("guard", "合袖震"),
       form("strike", "转息"),
       {
@@ -65,7 +66,8 @@ export const contestStyles: readonly DuelStyle[] = [
         miss: "瓶中青烟没入袖口，两股灵流重新接上。",
       },
       {
-        name: "双流合璧",
+        name: lineageArts.hallFlow.name,
+        form: lineageArts.hallFlow.form,
         response: "guard",
         cost: 2,
         power: 4,
@@ -77,7 +79,7 @@ export const contestStyles: readonly DuelStyle[] = [
     ],
   },
   {
-    technique: "太白剑经",
+    technique: "太白剑经", school: "blade", color: "#a2ecff",
     armor: 2,
     mana: 6,
     focus: 2,
@@ -95,7 +97,8 @@ export const contestStyles: readonly DuelStyle[] = [
         gain: 1,
       })),
       {
-        name: "剑气归一",
+        name: lineageArts.hallSword.name,
+        form: lineageArts.hallSword.form,
         response: "strike",
         power: 7,
         cost: 3,

@@ -81,6 +81,24 @@
   [data-rival][data-phase="approach"] .combat-enemy > img { rotate:4deg; scale:1 .95; }
   [data-rival][data-phase="strike"] .combat-enemy > img { rotate:-6deg; translate:0; }
 
+  /* Planted ranged gestures for actors without a dedicated sheet. Leave the
+     feet, close combat, damaged poses and companion choreography alone. */
+  .combat-player[data-gesture] { --cast-direction: 1; }
+  .combat-enemy[data-gesture] { --cast-direction: -1; }
+  [data-gesture="thrust"] { --draw: -4deg; --send: 6deg; }
+  [data-gesture="push"] { --draw: -3deg; --send: 5deg; }
+  [data-gesture="release"] { --draw: -2deg; --send: 3deg; }
+  [data-gesture="gather"] { --draw: 4deg; --send: -2deg; }
+  [data-gesture="focus"] { --draw: 2deg; --send: 0deg; }
+  [data-gesture="inscribe"] { --draw: -3deg; --send: 2deg; }
+  [data-phase="approach"] > [data-gesture] { --pivot: var(--draw,0deg); }
+  [data-phase="strike"] > [data-gesture] { --pivot: var(--send,0deg); }
+  .combat-field:is([data-phase="approach"],[data-phase="strike"]):not([data-footwork],[data-pressure])
+    > [data-gesture]:not([data-guest-pose],:has(.rival-frames,.hero-frames))
+    > :is(img,.character-sprite) {
+    rotate: calc(var(--cast-direction) * var(--pivot));
+  }
+
   /* Clear the weapon hands as they cross. Restore names on disengagement. */
   [data-rival]:is([data-phase="strike"],[data-phase="impact"]) .combat-name {
     opacity:0;

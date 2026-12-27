@@ -19,6 +19,9 @@ import SnowScene from "../conclave/shadow-trail/SnowScene.vue";
 import { atMedicineBoat } from "../conclave/shadow-trail/record";
 import { lizhaoDialogue, hanDialogue, pursuitAftermath } from "./dialogue";
 import { lizhaoSetbackFeedback } from './setback-feedback';
+import ManualFlight from "../scene2d/combat/ManualFlight.vue";
+import TechniqueTrace from "../scene2d/combat/TechniqueTrace.vue";
+import { heroCast } from "../scene2d/combat/hero-forms";
 import { useCombatPresentation } from "../scene2d/combat/use-combat-presentation";
 import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
@@ -198,7 +201,9 @@ const points = computed(() => {
 const tempo = provideBattleTempo();
 const field = computed(() => artifactOpen.value || props.game.itemGrowth.golden.duel
   ? null : shown.value?.snapshot ?? battleSnapshot(props.game));
-const combat = useCombatPresentation(() => field.value, undefined, undefined, tempo);
+const combat = useCombatPresentation(() => field.value && ({
+  ...field.value, playerCast: heroCast(field.value.effect, lastArt.value, props.game),
+}), undefined, undefined, tempo);
 const beat = combat.beat;
 const winningMove = computed(() => {
   const b = beat.value;
@@ -435,6 +440,7 @@ const hero = computed(() =>
       />
       <div class="lizhao-hero" :class="{ hit: impact && impact.self < 0 }">
         <img decoding="sync" :src="hero" :style="{ transform: `scaleX(${characterFlip(heroArt(game), combat.pose.value, 1)})` }" :alt="game.name" />
+        <TechniqueTrace v-if="beat?.snapshot.playerCast" side="player" :cast="beat.snapshot.playerCast" :phase="beat.phase" :key="beat.snapshot.turn" />
         <HeroFrames v-if="field" :actor="heroArt(game)" :beat="beat" :art="lastArt" :loadout="game" />
       </div>
       <figure
@@ -447,6 +453,7 @@ const hero = computed(() =>
           :style="{ transform: `scaleX(${opponentFlip(foeArt)})` }"
           :alt="visibleOpponent ? lizhaoFoe(visibleOpponent).name : awaitingDecision ? '韩砺舟停手，站在礁边' : '韩砺舟持刀守在礁前'"
         />
+        <TechniqueTrace v-if="beat?.incomingCast" side="enemy" :cast="beat.incomingCast" :phase="beat.phase" :key="beat.snapshot.turn" />
         <RivalFrames v-if="visibleOpponent === 'han'" name="韩砺舟" :phase="beat?.phase"
           :duration="beat?.phaseMs" :turn="field?.turn" :stance="rivalStance(field, beat)" />
         <button v-if="!visibleOpponent && hotspots.some(p => p.id === 'opponent')"
@@ -456,6 +463,7 @@ const hero = computed(() =>
           {{ visibleOpponent ? lizhaoFoe(visibleOpponent).name : awaitingDecision ? "韩砺舟 · 已停手" : "韩砺舟" }}
         </figcaption>
       </figure>
+      <ManualFlight v-if="beat" :beat="beat" :healing="Math.max(0,impact?.self ?? 0)" />
       <svg v-if="backwash && !beat && !held" class="han-wave" viewBox="0 0 420 95" aria-hidden="true">
         <path d="M418 18 Q360 95 207 59 T2 65 M358 53 Q299 93 153 57 T16 73" />
         <path d="M401 21 Q356 83 185 52 Q41 21 46 62 Q50 78 88 69" />

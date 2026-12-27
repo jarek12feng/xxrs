@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { craneIntent } from "./star-recovery";
+import { duelCast } from "../combat/duel";
+import { heroCast } from "../scene2d/combat/hero-forms";
+import TechniqueTrace from "../scene2d/combat/TechniqueTrace.vue";
 import { cordCost } from "./hearing/record";
 import { returnBeat, returnLine } from "./star-return";
 import StarTide from "./StarTide.vue";
@@ -89,6 +92,8 @@ watch(exchange.frame, value => { tempo.playing.value = !!value; });
 let chosen: Move | undefined;
 const casting = ref<CombatArt>();
 const displayedMove = computed(() => props.outcome ? undefined : props.finish?.move ?? exchange.frame.value ?? undefined);
+const bodyCast = computed(() => fight.value.mode === "spar" && displayedMove.value
+  ? heroCast(displayedMove.value, props.finish?.art ?? casting.value, props.game) : undefined);
 const implement = computed(() => {
   if (fight.value.mode !== "spar" || !displayedMove.value) return;
   const art = props.finish?.art ?? casting.value;
@@ -179,6 +184,9 @@ const training=useTraining();
     <p class="condition" v-else-if="!finish">云鹤气势 {{ fight.shell }} / 145
       <span v-if="crane"> · 枢能 {{ crane.pools.mana }}/{{ crane.style.mana }} · 阵纹 {{ crane.pools.focus }}/{{ crane.style.focus }} · 灵力 {{ crane.pools.playerMana }}</span>
     </p>
+    <div v-if="bodyCast" :key="fight.turn" class="bridge-body" :style="{ '--beat-time': exchangeMs+'ms' }">
+      <TechniqueTrace side="player" :cast="bodyCast" phase="single" />
+    </div>
     <img
       class="bridge-body"
       :src="characterArt(actor, pose)"
@@ -198,6 +206,8 @@ const training=useTraining();
         <b>{{ committed.skill.name }}</b>
       </div>
       <img src="/art/puppets/star-crane.webp" alt="云鹤在断桥上举槊" />
+      <TechniqueTrace v-if="displayedMove && committed" :key="'trace-' + fight.turn" side="enemy"
+        :cast="duelCast(committed)" phase="single" :style="{ '--beat-time': exchangeMs+'ms' }" />
 
     </div>
     <EquipmentCast

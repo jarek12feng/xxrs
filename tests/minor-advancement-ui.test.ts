@@ -159,7 +159,9 @@ it.each([0, 1])('炼气灵材第 %i 关先说明可达境界，保留上限和�
   app.mount(document.body.appendChild(document.createElement('div')));
   await nextTick();
   const result = document.querySelector('.qi-limit')!;
-  expect(result.querySelector('strong')?.textContent).toBe(gate ? '已可修至炼气圆满' : '已可修至炼气后期');
+  expect(result.querySelector('strong')?.textContent).toBe(gate ? '仍是炼气后期 · 修为 250' : '仍是炼气中期 · 修为 130');
+  expect(result.textContent).toContain(gate ? '距圆满还差 110 修为' : '距后期还差 110 修为');
+  expect(result.textContent).toContain('回洞府吐纳');
   expect(result.textContent).toContain(gate ? '359 → 360' : '239 → 359');
   expect(result.textContent?.includes('距圆满还差 110 修为')).toBe(!!gate);
 });

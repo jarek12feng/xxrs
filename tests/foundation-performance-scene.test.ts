@@ -93,14 +93,14 @@ function mount(s=initial()){
  const app=createApp({render:()=>h(FoundationWorld,{game:state.value,mode:'journey'})});app.mount(host);
  return {state,host,close(){app.unmount();host.remove();}};
 }
-it('initial saves do not replay; saved changes change poses and skip leaves state intact',async()=>{
+it('saved changes animate once and leave state intact when the caption clears',async()=>{
  vi.useFakeTimers();const s=initial();s.foundationJourney.heroine.meeting='strength';const view=mount(s);
  try {expect(view.host.querySelector('[role=status]')).toBeNull();
  const next=structuredClone(s);next.foundationJourney.heroine.map='public';const before=structuredClone(next);view.state.value=next;await nextTick();
  expect(view.host.textContent).toContain('撤下旧刻样');expect(view.host.querySelector('.performance-prop img')).not.toBeNull();
  vi.advanceTimersByTime(850);await nextTick();expect(view.host.textContent).toContain('重订路图');
  vi.advanceTimersByTime(850);await nextTick();expect(view.host.textContent).toContain('收好副图');
- view.host.querySelector<HTMLButtonElement>('button')!.click();await nextTick();expect(view.host.querySelector('[role=status]')).toBeNull();
+ expect(view.host.querySelector('.performance-caption button')).toBeNull();vi.advanceTimersByTime(2550);await nextTick();expect(view.host.querySelector('[role=status]')).toBeNull();
  vi.runAllTimers();await nextTick();expect(view.state.value).toEqual(before);expect(vi.getTimerCount()).toBe(0);
  }finally{view.close();}
 });
@@ -132,7 +132,7 @@ it.each([
  ['estate','estateFlow','.estate-channel','老根下的细渠露出'],
  ['ferry','wellOpen','.well-opening','石偶垂下手臂'],
  ['frontier','circulation','.settled-circulation','三股乱流归于一息'],
-] as const)('saved %s victory leaves persistent scenery after skipping and reloading',async(location,kind,selector,label)=>{
+] as const)('saved %s victory leaves persistent scenery after playback and reloading',async(location,kind,selector,label)=>{
  vi.useFakeTimers();const s=initial();s.foundationJourney.location=location;
  const view=mount(s);
  const completed=structuredClone(s);
@@ -143,7 +143,7 @@ it.each([
  expect(view.host.querySelector(selector)).toBeNull();
  expect(foundationSceneTransition(foundationSceneSnapshot(s),foundationSceneSnapshot(completed))).toBe(kind);
  view.state.value=completed;await nextTick();expect(view.host.textContent).toContain(label);expect(view.host.querySelector(selector)).not.toBeNull();
- view.host.querySelector<HTMLButtonElement>('button')!.click();await nextTick();expect(vi.getTimerCount()).toBe(0);expect(view.host.querySelector(selector)).not.toBeNull();
+ expect(view.host.querySelector('.performance-caption button')).toBeNull();vi.advanceTimersByTime(2550);await nextTick();expect(vi.getTimerCount()).toBe(0);expect(view.host.querySelector(selector)).not.toBeNull();
  const moved=structuredClone(completed);moved.foundationJourney.location='home';view.state.value=moved;await nextTick();expect(view.host.querySelector(selector)).toBeNull();
  view.state.value=completed;await nextTick();expect(view.host.querySelector(selector)).not.toBeNull();expect(view.host.querySelector('[role=status]')).toBeNull();
  }finally{view.close();}

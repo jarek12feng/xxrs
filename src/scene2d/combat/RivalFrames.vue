@@ -6,6 +6,7 @@ import { rivalSheet, techniqueSheets, type rivalStance } from "./rival-poses";
 
 const props = defineProps<{
   name: string;
+  release?: import("../../combat/technique-move").TechniqueForm["effect"];
   phase?: CombatPhase | "brief";
   duration?: number;
   turn?: number;
@@ -65,6 +66,7 @@ const contact = computed(
     aria-hidden="true"
     class="rival-frames"
     :data-swing="phase ?? 'ready'"
+    :data-release="release"
     :data-form="stance?.title"
     :data-desperate="stance?.desperate || undefined"
     :data-feint="stance?.tell === 'discern' || undefined"
@@ -101,7 +103,8 @@ const contact = computed(
   display: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.combat-enemy, .duelist):has(> .rival-frames) > :is(img, svg) {
+  /* Only replace the idle portrait. The same anchor also owns cast and hit SVGs. */
+  :is(.combat-enemy, .duelist):has(> .rival-frames) > img {
     opacity: 0;
   }
   .rival-frames {

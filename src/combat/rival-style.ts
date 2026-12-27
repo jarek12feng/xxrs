@@ -1,9 +1,13 @@
 import type { DuelSkill, DuelStyle } from "./duel";
+import { supportSkill } from "./manual-rivals";
+import { lineageFinisher, type RivalForm } from "./lineage-arts";
+import { duelMana } from "./duel";
+import type { SupportForm } from "./manual-arts";
 import type { Move } from "./types";
 export type Temper = "bold" | "patient" | "careful" | "fierce";
-type School = "blade" | "body" | "array" | "spell" | "spirit" | "renew" | "beast" | "blood";
+type School = keyof typeof schools;
 type Tactic =
-  "probe" | "build" | "finish" | "pierce" | "counter" | "disrupt" | "shelter" | "desperate" | "rest";
+  "probe" | "build" | "finish" | "pierce" | "counter" | "disrupt" | "shelter" | "desperate" | "rest" | "support";
 export type Choice = DuelSkill & { tactic: Tactic };
 const schools = {
   beast: { focus: "合围", pierce: "灵爪撕罡", counter: "召兽回护", disrupt: "啸声截咒", rest: "收兽调息" },
@@ -16,6 +20,9 @@ const schools = {
   renew: { focus: "生息", pierce: "缠脉", counter: "化劲还元", disrupt: "封窍", rest: "长息" },
 } as const;
 interface RivalProfile {
+  finisherForm?: RivalForm;
+  support?: SupportForm;
+  attack?: number;
   technique: string;
   treasure: string;
   motion: string;
@@ -151,11 +158,14 @@ export function style(data: RivalProfile) {
   ];
   const chosen = skills.find((s) => s.tactic === invoke)!;
   chosen.invoke = true;
+  if (data.support) skills.push(supportSkill(data.support, data.attack ?? 20));
+  if (data.finisherForm)
+    skills.push(lineageFinisher(data.finisherForm, focus, data.attack ?? 20, duelMana.cost));
   const artifact: DuelStyle["artifact"] = {
     name: treasure,
     uses: patient ? 2 : 1,
     trigger: "intent",
-    hint: chosen.name + "时发动",
+    hint: chosen.name + (data.support === "herb" ? "或引香截脉" : "") + "时发动",
     block: guarding ? 3 : patient ? 2 : 0,
     power: guarding ? 0 : 2,
     restore: restore ? 2 : 0,

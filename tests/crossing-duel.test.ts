@@ -23,6 +23,16 @@ function duel(main: "blade" | "spring" | "breath" | null = null) {
 }
 
 describe("闯阵逐合交锋", () => {
+  it("上合的敌招和主修演出与下一合的预兆分离", () => {
+    const run = duel("spring");
+    expect(run([])?.played).toBeUndefined();
+    const before = run([])!;
+    const after = run(["springBind"])!;
+    expect(after.played?.enemy.name).toBe(before.plan.skill.name);
+    expect(after.played?.player).toMatchObject({name:"青木缚形",effect:"vine"});
+    expect(after.last).toContain(after.played!.enemy.name);
+    expect(run(["springBind"])?.played).toEqual(after.played);
+  });
   it("同一开局，连续抢攻落败，因势变招获胜，终局后不能再出手", () => {
     const run = duel();
     const win = run(["guard", "guard", "guard", "strike"], 60)!;

@@ -99,7 +99,7 @@ it("取宝、温养、转修和突破只响应成功增加，撤离与跨角色�
   expect(goldenCue(before, { ...before, alive: false, depth: 1 })).toBeNull();
   expect(goldenCue(before, { ...before, pending: true, depth: 1 })).toBeNull();
 });
-it("读档不播旧结果；温养后收面板仍能看反馈，跳过和卸载清理", async () => {
+it("读档不播旧结果；温养后收面板仍能看反馈，自然结束和卸载清理", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const state = shallowRef(conclaveCheckpoint());
   state.value.conclave.depth = 1;
@@ -135,7 +135,8 @@ it("读档不播旧结果；温养后收面板仍能看反馈，跳过和卸载�
     await nextTick();
     expect(performed).toBe(1);
     expect(host.querySelector(".golden-caption")).not.toBeNull();
-    host.querySelector<HTMLButtonElement>(".golden-caption button")?.click();
+    expect(host.querySelector(".golden-caption button")).toBeNull();
+    await vi.advanceTimersByTimeAsync(2050);
     await nextTick();
     expect(host.querySelector(".golden-caption")).toBeNull();
   } finally {

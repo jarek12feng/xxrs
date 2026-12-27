@@ -1,3 +1,4 @@
+import { techniqueCast, techniqueContact, type TechniqueMove, type TechniqueSchool } from "./technique-move";
 import type { BattleState, Move, TurnExchange } from "./types";
 import { integer } from "./validation";
 import { isChainArt } from "./chain";
@@ -20,19 +21,15 @@ export interface DuelView {
   primed?: boolean;
   pools: Readonly<DuelPools>;
 }
-export interface DuelSkill {
-  name: string;
+export interface DuelSkill extends TechniqueMove {
+  reflect?: (incoming: number) => number;
   response: Move;
-  cost: number;
-  power: number;
-  block?: number;
   invoke?: boolean;
   disrupt?: boolean;
   score: (view: DuelView) => number;
   gain?: number;
   spend?: number;
   restore?: number;
-  heal?: number;
   bloodCost?: number;
   siphon?: number;
   scatter?: boolean;
@@ -41,6 +38,8 @@ export interface DuelSkill {
   miss?: string;
 }
 export interface DuelStyle {
+  school: TechniqueSchool;
+  color?: string;
   energy?:string;
   armor: number;
   mana: number;
@@ -84,6 +83,13 @@ export interface DuelPlan {
   style: DuelStyle;
   skill: DuelSkill;
   pools: Readonly<DuelPools>;
+}
+export function duelCast({style, skill}: Pick<DuelPlan, "style" | "skill">) {
+  // Reserve the big release for a spent focus pool. An ordinary manual also costs two mana.
+  const intensity = skill.spend ? "burst" : skill.cost ? "full" : "light";
+  const cast = techniqueCast(skill.source ?? style, skill, intensity);
+  if (!skill.form && !skill.cost && skill.restore) cast.gesture = "gather";
+  return cast;
 }
 export type DuelImpact = "ward" | "heal" | "break" | "burst" | "charge" | "recover";
 /** This boundary deliberately has no access to the proposed command or the player's inventory. */
@@ -131,10 +137,15 @@ export function duelExchange<T extends TurnExchange & { note: string }>(
         : gear.trigger === "channel"
           ? !!skill.restore && skill.cost > 0
           : !!skill.spend);
-  const armor =
-    (play.answered ? 0 : style.armor) + (cut ? 0 : (skill.block ?? 0)) + (used ? (gear.block ?? 0) : 0);
-  const power = skill.power + (used ? (gear.power ?? 0) : 0);
-  const result = calculate({ power, armor, interrupted: cut ? `你打断了${skill.name}。` : undefined });
+  const { power, block } = techniqueContact(skill, cut, used ? gear : undefined);
+  const armor = (play.answered ? 0 : style.armor) + block;
+  // Only an uninterrupted counter needs the unreflected hit. Both quotes
+  // are pure. Settle mana, artifact use, survival and recovery exactly once.
+  const unit = battle.enemyScale ?? 1;
+  const hit = calculate({ power, armor, interrupted: cut ? `你打断了${skill.name}。` : undefined });
+  if (!hit) return null;
+  const reflected = !cut && skill.reflect ? skill.reflect(hit.damage / unit) : 0;
+  const result = reflected ? calculate({ power: power + reflected, armor: armor + reflected }) : hit;
   if (!result) return null;
   const recovery = cut && skill.interruptible ? 0 : (skill.restore ?? 0) + (used ? (gear.restore ?? 0) : 0);
   const next: DuelPools = {
@@ -151,7 +162,6 @@ export function duelExchange<T extends TurnExchange & { note: string }>(
   const disrupted = !cut && !play.answered && skill.disrupt && next.playerMana > 0;
   if (disrupted) next.playerMana--;
   // Use actual contact, before herbs. Neither side can supply more vigor than it lost.
-  const unit = battle.enemyScale ?? 1;
   const restoration = skill.siphon
     ? Math.min(skill.siphon * unit, result.incoming, battle.hp)
     : (skill.heal ?? 0) * unit;
@@ -175,6 +185,7 @@ export function duelExchange<T extends TurnExchange & { note: string }>(
               : undefined;
   const resultText = [
     cut ? "打断" + skill.name : skill.name,
+    reflected ? "返震 " + reflected * unit : "",
     disrupted ? "扰乱施法 · 灵力 −1" : "",
     used ? gear.name + (cut ? "耗尽" : "发动") : "",
     recoveryText,

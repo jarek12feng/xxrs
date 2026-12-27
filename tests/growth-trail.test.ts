@@ -60,13 +60,17 @@ beforeAll(() => {
     )
       saved.set(i, s);
     const n = dispatch(s, { ...intent, id });
+    // 以老录像的逐步账目为基准。两处散石各少 8、10。先做十一月短工再买药，
+    // 入府前的半年劳作改为一月送药，合计多挣 19，结余比旧录像多 1。
+    const earlyWork = i === 108 ? 11 : i > 108 && i < 132 ? 5 : 0;
+    const balance = i < 105 ? 0 : i < 108 ? -8 : i === 108 ? 55 : i < 132 ? 17 : i < 144 ? 11 : 1;
     if (
       n === s ||
       !validState(n) ||
-      n.month !== month ||
+      n.month !== month + earlyWork ||
       n.seed !== seed ||
-      n.stones !== stones ||
-      n.herbs !== herbs ||
+      n.stones !== stones + balance ||
+      n.herbs !== herbs - (i === 108 ? 4 : 0) ||
       n.status !== status ||
       n.realm !== realm
     )

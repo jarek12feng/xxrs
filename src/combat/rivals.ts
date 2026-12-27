@@ -1,4 +1,4 @@
-import { duelMana, planDuel, startDuelPools, validDuelPools, type DuelPools, type DuelView } from "./duel";
+import { duelCast, duelMana, planDuel, startDuelPools, validDuelPools, type DuelPools, type DuelView } from "./duel";
 import {creatureOf, type SparOpponent} from "./creatures";
 import { arenaStyles } from "./arena-styles";
 import { storyStyles } from "./story-styles";
@@ -19,6 +19,7 @@ export interface RivalMemory {
 export const rivalStyles = {
   ...guestStyles,
   罗砺: style({
+    support: "guard",
     technique: "护舟刀诀",
     treasure: "压舷铁环",
     motion: "cleave",
@@ -63,6 +64,7 @@ export const rivalStyles = {
     preferred: "discern",
   }),
   江问荷: style({
+    support: "herb",
     technique: "长息诀",
     treasure: "玉荷盏",
     motion: "lotus",
@@ -106,6 +108,7 @@ export const rivalStyles = {
     close: true,
   }),
   顾沧遥: style({
+    finisherForm: "orbit",
     technique: "卸潮掌法",
     treasure: "镇堤山印",
     motion: "mountain",
@@ -120,6 +123,7 @@ export const rivalStyles = {
     preferred: "guard",
   }),
   纪闻霜: style({
+    finisherForm: "frost", attack: 48,
     technique: "截霜剑意",
     treasure: "照雪剑",
     motion: "frost",
@@ -134,6 +138,7 @@ export const rivalStyles = {
     preferred: "strike",
   }),
   程砚舟: style({
+    finisherForm: "axis",
     technique: "墨枢锁步阵",
     treasure: "量地墨笔",
     motion: "ink",
@@ -148,6 +153,7 @@ export const rivalStyles = {
     preferred: "discern",
   }),
   叶问苓: style({
+    finisherForm: "lotus",
     technique: "引潮诀",
     treasure: "凝露盘",
     motion: "dew",
@@ -246,6 +252,7 @@ export const rivalStyles = {
     preferred: "guard",
   }),
   沈渡虚: style({
+    support: "lantern",
     technique: "裂界真诀",
     treasure: "五桩界印",
     motion: "gate",
@@ -401,6 +408,7 @@ export function rivalCast(d: Readonly<BattleState>, name: string, maximum: numbe
     tactic,
     melee,
     invoke,
+    cast: duelCast(plan),
     skill: { name: skill.name, interruptible: skill.interruptible },
     temper: plan.ordinary?.temper,
     style: {

@@ -1,4 +1,5 @@
 import type { Intent } from "../src/core";
+import { adaptQiRecordings } from "./qi-route-update";
 
 // Adapt recorded battles at their original positions, before playing them.
 // No turn is skipped or inserted, and historical recordings stay immutable.
@@ -137,6 +138,7 @@ export function varyRecordedMoves(steps: Intent[]) {
         } as Intent;
     });
   }
+  adaptQiRecordings(steps, updated);
   adaptRivalExchanges(steps, updated);
   return updated;
 }

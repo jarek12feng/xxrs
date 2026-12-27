@@ -26,6 +26,7 @@ export interface CombatOption {
   warning?: string;
   forecast?: SpellPreview & { exchange?: SpellPreview; outcome?: BattleOutcome; battle?: Pick<BattleState, "hp" | "enemy"> };
   concealed?: boolean;
+  practicedResponse?: boolean;
   disabled?: boolean;
 }
 const props = withDefaults(

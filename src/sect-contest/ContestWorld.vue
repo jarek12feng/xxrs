@@ -14,7 +14,7 @@ import { contestPeer } from "./peers";
 import { contestPressure } from "./last-stand";
 import { contestRound } from "./rules";
 import DuelCast from "./DuelCast.vue";
-import type { DuelImpact } from "../combat/duel";
+import { duelCast, type DuelImpact } from "../combat/duel";
 const props = defineProps<{
   game: State;
   guest?: ReturnType<typeof contestPeer>;
@@ -53,6 +53,7 @@ function live(s: State, correct?: boolean): CombatSnapshot | null {
         enemyImage: f.art,
         effect: d.effect,
         tell: pressure.response,
+        enemyCast: pressure.plan && duelCast(pressure.plan),
         desperate: pressure.desperate,
         answered: correct,
       }

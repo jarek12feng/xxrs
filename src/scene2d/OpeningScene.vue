@@ -668,11 +668,10 @@ function act(action: AdventureAction) {
     <div v-if="leafCue" class="leaf-craft" :data-cut="leafCue">
       <div class="leaf-shot" :key="leafCue" aria-hidden="true"><i/><i/><i/></div>
       <span role="status">{{ performance }}</span>
-      <button @click="stage?.skipPerformance?.()">跳过演出</button>
     </div>
     <MedicineStove v-else-if="preparingMedicine" :step="performance" />
     <div v-else-if="performance && target?.id === 'ward' && game.adventure.method === 'ward'" class="bell-caption" role="status" :style="bellLayout?.caption">{{ performance }}</div>
-    <div v-else-if="performance" class="performance-caption" role="status"><span>{{performance}}</span><button @click="stage?.skipPerformance?.()">跳过演出</button></div>
+    <div v-else-if="performance" class="performance-caption" role="status"><span>{{performance}}</span></div>
     <header v-if="!rescueVisible" class="scene-heading">
       <span v-if="!arriving">听松山</span>
       <h2>{{ rescueStep >= 0 ? "废弃山祠" : scene.title }}</h2>
@@ -739,7 +738,7 @@ function act(action: AdventureAction) {
         <div :class="{ 'conversation-bubble': conversation }">
           <div class="interaction-title">
             <h3 :class="{ 'conversation-name': conversation }">
-              {{ target.id === 'uphill' ? '阿禾 · 临上船时' : arriving ? (pouchOnLanding ? '药包' : '温蘅的引荐纸') : target.speaker || target.name }}
+              {{ target.id === 'uphill' ? '忆起岸边送行的阿禾' : arriving ? (pouchOnLanding ? '药包' : '温蘅的引荐纸') : target.speaker || target.name }}
             </h3>
             <template v-if="conversation">
               <button v-if="speechFolded" class="recall-speaker" @click="replaySpeech">重听</button>
@@ -891,7 +890,6 @@ function act(action: AdventureAction) {
   pointer-events: none;
 }
 .performance-caption {position:absolute;z-index:9;bottom:110px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:24px;background:#102b25e8;border:1px solid #ad9768;padding:10px 20px;color:#efdfb9;}
-.performance-caption button {color:inherit;background:transparent;border:1px solid #ad9768;padding:8px;}
 .opening-stage:focus {outline:none;}
 .opening-stage:focus-visible {box-shadow:inset 0 0 0 2px #c9b779;}
 .opening-stage {
@@ -1450,7 +1448,6 @@ button:disabled {
 
 <style scoped>
 .leaf-craft {position:absolute;z-index:20;bottom:10%;left:7%;right:7%;color:#ffefbf;background:#101e1df5;border-block:1px solid #ae9264;box-shadow:0 6px 35px #090f13a3;text-align:center;line-height:3;letter-spacing:.15em}
-.leaf-craft button {position:absolute;bottom:5px;right:10px;border:1px solid #ac986f;color:#e8dfc6;background:transparent;padding:6px 12px;line-height:1.4}
 .remember { color:#ffedbe; animation:recall .55s ease-out both }
 @keyframes recall {from{opacity:0;transform:translateY(4px)}}
 @media(prefers-reduced-motion:reduce){.remember{animation:none}}

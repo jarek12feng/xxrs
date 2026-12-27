@@ -12,6 +12,7 @@ export const qiSites = [
     stage: 1,
     qi: 120,
     fee: 6,
+    looseStones: 4,
     image: "/art/qi-progression/medicine-valley-spring.webp",
     intro:
       "温蘅指向山谷：凝露草只在淬脉泉旁结露。先看住泉口妖兽，再取一株温养经脉。",
@@ -36,7 +37,7 @@ export const qiSites = [
         identity: "spring-python",
         kind: "妖兽",
         image: "/art/qi-people-beasts/spring-python.webp",
-        trait: "借水藏身：倒影起手时若未辨影，承伤增加 3。",
+        trait: "青鳞卸劲。盯住水下真身，守住扫尾再攻鳞缝。错认倒影会被蛇尾拖入深水。",
         hp: 100,
         attack: 18,
         pattern: ["discern", "guard", "strike", "guard"] as Move[],
@@ -55,6 +56,7 @@ export const qiSites = [
     stage: 2,
     qi: 240,
     fee: 10,
+    looseStones: 6,
     image: "/art/qi-progression/qingshi-inner-platform.webp",
     intro:
       "青石遗府的丹方旁藏有内府图，须先探府取得。成丹能助筑基，但要让经脉承受药力，还需取出石台中的凝元晶髓。",
@@ -79,7 +81,7 @@ export const qiSites = [
         identity: "platform-guardian",
         kind: "傀儡",
         image: "/art/qi-people-beasts/platform-guardian.webp",
-        trait: "石甲合拢时，剑锋容易被弹开。守稳能蓄力，辨清阵路后能看清下一合。",
+        trait: "躲过重砸、辨清假眼，再趁石甲张开攻入阵核。打错阵眼会引起反震。",
         hp: 150,
         attack: 20,
         pattern: ["guard", "discern", "strike", "guard"] as Move[],
@@ -137,6 +139,7 @@ export type QiAction =
   | "commission:healing"
   | "markSpring"
   | "commission:survey";
+export const surveyStones = 20;
 export const commissions = {
   herbs: {
     name: "温蘅：药庐补货",
@@ -153,7 +156,7 @@ export const commissions = {
   survey: {
     name: "郁青：内府行路图",
     need: "完成淬脉，心得 2、神识 8",
-    reward: "灵石 20；为凝元内府筹措补给",
+    reward: `灵石 ${surveyStones}；为凝元内府筹措补给`,
     text: "郁青照着你的泉谷记录补齐图角，付下图资：“内府的石台还在运转。若要进去，先备好退路。”",
   },
 } as const;

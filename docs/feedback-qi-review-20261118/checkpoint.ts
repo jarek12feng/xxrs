@@ -35,7 +35,7 @@ export function qiComparisonCheckpoint(kind:'beast'|'construct',learned:boolean)
 export function qiFailureCheckpoint(){
  let s=qiReviewCheckpoint('construct');
  // Stored medicine cannot heal battle vigor. Buy one bundle for the four-herb entry.
- for(let i=0;i<4;i++){
+ for(let i=0;i<5;i++){
   const n=dispatch(s,{type:'workshop',order:{product:'healing',method:'craft'},id:`qi-failure-brew-${i}`});
   if(n===s||!validState(n))throw Error('Cannot prepare low-supply review');
   s=n;

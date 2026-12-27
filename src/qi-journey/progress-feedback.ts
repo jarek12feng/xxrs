@@ -1,6 +1,6 @@
 import { roadKeeper } from "../origin-road/keepers";
 import type { State } from "../world";
-import { qiCap } from "../progression";
+import { qiCap, realmStageLabel } from "../progression";
 import { orbitPath } from "./orbit-path";
 import { originPractice } from "../origin";
 import { preparationIds, preparationRoutes } from "./preparation";
@@ -18,7 +18,9 @@ export function trainingProgress(before: State, after: State, action: string) {
       title: to.gates === 1 ? "凝露入脉 · 淬脉已成" : "晶髓入海 · 凝元已成",
       limit: {
         before: qiCap(before), after: qiCap(after),
-        ...(to.gates === 2 ? { toCompletion: Math.max(0, qiCap(after) - after.qi) } : {}),
+        current: after.qi, stage: realmStageLabel(after),
+        target: to.gates === 1 ? "后期" : "圆满",
+        remaining: Math.max(0, qiCap(before) + 1 - after.qi),
       },
     };
   }

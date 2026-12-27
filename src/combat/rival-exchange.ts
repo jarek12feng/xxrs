@@ -35,7 +35,7 @@ export function rivalExchange(s: State, name: string, context: TacticalContext, 
         adjustments: armor
           ? [
               ...(context.adjustments ?? []),
-              { phase: "exchange", damage: -armor, incoming: 0, note: "对手卸去了部分劲力。" },
+              { phase: "exchange", damage: -armor, incoming: 0, note: armor > 0 ? "对手卸去了部分劲力。" : "对手收招露隙。" },
             ]
           : context.adjustments,
       });

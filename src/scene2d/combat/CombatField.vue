@@ -6,7 +6,10 @@ import GuestCast from "./GuestCast.vue";
 import RivalCast from "./RivalCast.vue";
 import RivalFrames from "./RivalFrames.vue";
 import HeroFrames from "./HeroFrames.vue";
-import { heroForm } from "./hero-forms";
+import ManualFlight from "./ManualFlight.vue";
+import { isLineageEffect, isManualRelease } from "../../combat/technique-move";
+import TechniqueTrace from "./TechniqueTrace.vue";
+import { heroCast, heroForm } from "./hero-forms";
 import { rivalClearance, rivalStance } from "./rival-poses";
 import SpokenDialogue from "../../presentation/dialogue/SpokenDialogue.vue";
 import DialoguePanel from "../../presentation/dialogue/DialoguePanel.vue";
@@ -77,14 +80,18 @@ watch(() => props.snapshot, now => {
   speech.value = props.sceneSpeech === undefined ? battleSpeech(now, spokenSnapshot, props.art) : props.sceneSpeech;
   spokenSnapshot = now ? {...now} : null;
 }, {immediate:true,deep:true});
-const artifact = computed(() => props.art ? artifactEffects[props.art] : undefined);
-const realmArt = computed(() => realmCastArt(props.realm, props.art));
-const chain = computed(() => props.art && isChainArt(props.art) ? combatArts[props.art].name : undefined);
-const medium = computed(() => props.art ? combatArts[props.art].medium : "basic");
 const {beat,pose,stop}=useCombatPresentation(() => props.snapshot && ({
   ...props.snapshot, activeRelic: props.equipment?.treasures.ascendant?.active ?? undefined,
+  playedArt: props.art,
   artMove: props.art && combatArts[props.art].move,
-}), () => !!realmArt.value, () => !!props.quickBasics && !props.art);
+  playerCast: heroCast(props.snapshot.effect, props.art, props.equipment),
+}), () => !!realmCastArt(props.realm, props.art), () => !!props.quickBasics && !props.art);
+// A new selection must not replace the committed label, footwork, sound or impact mid-swing.
+const art = computed(() => beat.value ? beat.value.snapshot.playedArt : props.art);
+const artifact = computed(() => art.value ? artifactEffects[art.value] : undefined);
+const realmArt = computed(() => realmCastArt(props.realm, art.value));
+const chain = computed(() => art.value && isChainArt(art.value) ? combatArts[art.value].name : undefined);
+const medium = computed(() => art.value ? combatArts[art.value].medium : "basic");
 watch(() => beat.value?.phase === "approach" || beat.value?.phase === "strike",
   active => emit("winding", active));
 watch(() => beat.value?.phase, phase => { if (phase === "impact") emit("impact"); });
@@ -94,7 +101,7 @@ onBeforeUnmount(() => {
   emit("playing", false);
 });
 const move = computed(() => {
-  if (props.art) return combatArts[props.art].move;
+  if (art.value) return combatArts[art.value].move;
   const effect = beat.value?.snapshot.effect;
   if (effect === "strike" || effect === "guard" || effect === "discern") return effect;
 });
@@ -107,17 +114,17 @@ const slipping = computed(() => {
 const refined = computed(() => refinedTool(beat.value?.snapshot.technique));
 const handTool = computed(() => {
   if (!beat.value || artifact.value) return;
-  if (props.art === "swordRush") {
+  if (art.value === "swordRush") {
     return battleImplement(props.equipment, "strike") === "sword" ? "sword" : undefined;
   }
-  return props.art ? handTools[props.art] :
+  return art.value ? handTools[art.value] :
     battleImplement(props.equipment, move.value, beat.value.incomingTell === "discern");
 });
 const toolImage = computed(() => handTool.value && battleImplementImage(handTool.value, props.equipment));
 const guest = computed(() => beat.value ? guestMotion(beat.value) : undefined);
 const guestSheets = useGuestSheets(() => beat.value ? beat.value.incomingRival : props.snapshot?.rival, () => beat.value);
 const ranged = computed(()=>!!beat.value?.incomingRival && (!beat.value.incomingRival.melee || (props.realm??0)>=2));
-const footwork = computed(() => beat.value && !ranged.value ? combatFootwork(move.value, props.art, handTool.value === "tideBlade") : undefined);
+const footwork = computed(() => beat.value && !ranged.value ? combatFootwork(move.value, art.value, handTool.value === "tideBlade") : undefined);
 const advances = computed(() => footwork.value === "thrust");
 const rival = computed(() => !!footwork.value && !props.arrayTarget && !failed.value &&
   stepsIntoDuel(beat.value?.snapshot.enemyImage));
@@ -127,16 +134,16 @@ const closing = ref(0);
 watch(beat, current => {
   if (current?.phase !== "approach" || !rival.value || !playerMark.value || !enemyMark.value) return;
   const reach = props.warded ? 1 : rivalClearance(props.poseActor ?? current.snapshot.enemyName, current.incomingTell);
-  const blade = !!maleHeroOutfit(props.hero) && heroForm(current.snapshot.effect, props.art, props.equipment) === "blade";
+  const blade = !!maleHeroOutfit(props.hero) && heroForm(current.snapshot.effect, art.value, props.equipment) === "blade";
   closing.value = closingDistance(playerMark.value, enemyMark.value, blade ? Math.max(.74, reach ?? 0) : reach);
 });
-const combo = computed(() => beat.value ? comboFor(beat.value, props.art, props.pursuit) : undefined);
+const combo = computed(() => beat.value ? comboFor(beat.value, art.value, props.pursuit) : undefined);
 const reversal = computed(() => !!beat.value && lastStand(beat.value));
-const basicTrail = computed(() => !combo.value && !props.art && advances.value &&
+const basicTrail = computed(() => !combo.value && !art.value && advances.value &&
   (!handTool.value || handTool.value === "sword"));
 const contact = computed(() => {
   const exchange = beat.value;
-  if ((props.art && !chain.value) || exchange?.phase !== "impact") return;
+  if ((art.value && !chain.value) || exchange?.phase !== "impact") return;
   if (move.value === "guard") {
     if (exchange.playerLost || exchange.snapshot.enemy > 0) return "guard";
   } else if (exchange.enemyLost) return move.value;
@@ -148,38 +155,38 @@ const landing = computed(() => {
 });
 // Show the two actual flows independently. A gain after healing is not a hit of zero plus the whole heal.
 const restored = computed(() => beat.value && beat.value.snapshot.player > 0 &&
-  (props.art || move.value === "guard")
+  (art.value || move.value === "guard")
   ? Math.max(0, props.healing ?? 0) : 0);
-const springRecovery = computed(() => !props.art && restored.value > 0);
-const training = computed(() => castTraining(props.equipment, props.art, springRecovery.value));
-const bond = computed(() => props.art && beat.value && resonance({
+const springRecovery = computed(() => (!art.value || art.value === "springBloom") && restored.value > 0);
+const training = computed(() => castTraining(props.equipment, art.value, springRecovery.value));
+const bond = computed(() => art.value && beat.value && resonance({
   rare: props.equipment?.treasures.rare?.bonded ?? undefined,
   previous: beat.value.previousEffect,
   swordPursuit: props.pursuit,
-}, combatArts[props.art].move));
-const burst = computed(() => !!beat.value && (beat.value.snapshot.burst || props.art === "backlash"));
+}, combatArts[art.value].move));
+const burst = computed(() => !!beat.value && (beat.value.snapshot.burst || art.value === "backlash"));
 const broken = computed(() => {
   const b = landing.value;
   return !!b?.enemyLost && b.snapshot.player > 0 &&
     (b.snapshot.answered ?? (!!b.incomingTell && b.incomingTell === move.value));
 });
 const artSource = computed(() => {
-  if (!props.art) return;
-  const stance = { strike: "攻", guard: "守", discern: "辨" }[combatArts[props.art].move];
-  const tool = artImplement(props.art) ?? handTool.value;
+  if (!art.value) return;
+  const stance = { strike: "攻", guard: "守", discern: "辨" }[combatArts[art.value].move];
+  const tool = artImplement(art.value) ?? handTool.value;
   const item = tool && props.equipment && inspectEquipment(props.equipment, tool);
   const grade = item?.active && item.rank === 2 ? "二阶" : "";
   const mastery = training.value;
   const label = mastery?.main === "blade" && tool ? "剑经" + mastery.label : mastery?.label;
-  return [stance, tool && grade + getEquipment(tool).name, label, bond.value && rareRelics[bond.value].name].filter(Boolean).join(" · ");
+  return [stance, isManualRelease(beat.value?.snapshot.playerCast?.effect) && beat.value?.snapshot.playerCast?.technique, tool && grade + getEquipment(tool).name, label, bond.value && rareRelics[bond.value].name].filter(Boolean).join(" · ");
 });
-const echo = computed(() => beat.value && (props.art || (landing.value && springRecovery.value)) &&
+const echo = computed(() => beat.value && (art.value || (landing.value && springRecovery.value)) &&
   (training.value || (props.realm ?? 0) > 0));
 const aura = computed(() => {
   if (landing.value && springRecovery.value) return "spring";
-  if (beat.value && !landing.value && props.art === "qiWave") return "breath";
+  if (beat.value && !landing.value && art.value === "qiWave") return "breath";
 });
-const stopCommandSound = useStyleSound(beat, () => props.art, () => props.pursuit, springRecovery, () => !!props.practiceSound);
+const stopCommandSound = useStyleSound(beat, () => art.value, () => props.pursuit, springRecovery, () => !!props.practiceSound, restored);
 const suffered = computed(() => beat.value && restored.value
   ? Math.max(0, beat.value.previousPlayer + restored.value - beat.value.snapshot.player)
   : beat.value?.playerLost ?? 0);
@@ -200,12 +207,12 @@ const battlePose = computed(() => {
   if (!beat.value) return pose.value;
   const { phase, snapshot } = beat.value;
   if (snapshot.player === 0 && (phase === "impact" || phase === "return")) return "hurt";
-  if (refined.value && phase !== "return" && (!props.art || artifact.value))
+  if (refined.value && phase !== "return" && (!art.value || artifact.value))
     return phase === "impact" && refined.value === "tideSeal" ? "attack" : "guard";
-  if (phase === "impact" && props.art === "qiWave" && broken.value) return "guard";
-  if (props.art && handTool.value && phase !== "return") return phase === "impact" && props.art === "windSnare" ? "attack" : "guard";
-  if ((ascendantCast.value === "sky" || props.art === "tideCut") && phase !== "return") return phase === "approach" ? "guard" : "attack";
-  if (suffered.value && phase === "impact" && move.value !== "guard" && props.art !== "pearlReflect") return "hurt";
+  if (phase === "impact" && art.value === "qiWave" && broken.value) return "guard";
+  if (art.value && handTool.value && phase !== "return") return phase === "impact" && art.value === "windSnare" ? "attack" : "guard";
+  if ((ascendantCast.value === "sky" || art.value === "tideCut") && phase !== "return") return phase === "approach" ? "guard" : "attack";
+  if (suffered.value && phase === "impact" && move.value !== "guard" && art.value !== "pearlReflect") return "hurt";
   if (artifact.value) return artifact.value.poses[phase];
   if (phase === "approach" && footwork.value) return "guard";
   if (phase === "impact" && advances.value) return "attack";
@@ -238,8 +245,8 @@ const imageAvailable = computed(() => !!enemyImage.value && !failed.value);
 const enemyRecoil = computed(() => {
   const exchange = beat.value;
   if (!exchange?.enemyLost || !imageAvailable.value) return;
-  if (props.art === "tideCut" && (exchange.phase === "impact" || exchange.phase === "return")) return "tide";
-  if (exchange.phase === "impact") return props.art ? "art" : move.value;
+  if (art.value === "tideCut" && (exchange.phase === "impact" || exchange.phase === "return")) return "tide";
+  if (exchange.phase === "impact") return art.value ? "art" : move.value;
 });
 const pressure = computed(() => {
   const b = beat.value;
@@ -262,6 +269,8 @@ defineExpose({ stop });
     :data-rival="rival || undefined"
     :data-pressure="pressure"
     :data-medium="medium"
+    :data-release="beat?.snapshot.playerCast?.effect"
+    :data-lineage="isLineageEffect(beat?.snapshot.playerCast?.effect) || isLineageEffect(beat?.incomingCast?.effect) || undefined"
     :data-art="art"
     :data-move="beat ? move ?? beat.snapshot.effect : undefined"
     :data-advance="beat && advances ? '' : undefined"
@@ -276,12 +285,13 @@ defineExpose({ stop });
     :data-aftermath="aftermath"
     :class="{ 'enemy-felled': aftermath === 'success' && snapshot.enemy === 0, 'enemy-hit': beat?.phase === 'impact' && beat.enemyLost, 'player-hit': beat?.phase === 'impact' && suffered, 'opponent-presses': !!pressure }"
   >
-    <div ref="playerMark" class="combat-player">
+    <div ref="playerMark" class="combat-player" :data-gesture="beat?.snapshot.playerCast?.gesture">
       <CultivationEcho v-if="echo && beat" :key="beat.snapshot.turn" :realm="realm ?? 0" :training="training"
         :landing="!!landing" :recovery="springRecovery" />
       <CharacterSprite :character="hero" :pose="battlePose === 'idle' ? restingPose ?? 'idle' : battlePose" :facing="1" :label="heroName">
         <HeroFrames :actor="hero" :beat="beat" :art="art" :loadout="equipment" />
       </CharacterSprite>
+      <TechniqueTrace v-if="beat?.snapshot.playerCast" side="player" :cast="beat.snapshot.playerCast" :phase="beat.phase" :key="beat.snapshot.turn" />
       <ImpactPulse v-if="heroImpact" :kind="heroImpact" />
       <StyleAura v-if="aura && beat" :kind="aura" :phase="beat.phase" />
       <i v-if="contact === 'guard'" class="exchange-contact" data-contact="guard" aria-hidden="true" />
@@ -292,7 +302,7 @@ defineExpose({ stop });
       <b v-if="landing && suffered" class="combat-loss">−{{ suffered }}</b>
       <b v-if="landing && restored" class="combat-healing">回气 +{{ restored }}</b>
     </div>
-    <div ref="enemyMark" class="combat-enemy" :data-guest-pose="guest?.pose" :data-defeated="!beat && snapshot.enemy === 0 && snapshot.player > 0 ? '' : undefined" :data-recoil="enemyRecoil">
+    <div ref="enemyMark" class="combat-enemy" :data-gesture="beat?.incomingCast?.gesture" :data-guest-pose="guest?.pose" :data-defeated="!beat && snapshot.enemy === 0 && snapshot.player > 0 ? '' : undefined" :data-recoil="enemyRecoil">
       <img
         v-if="imageAvailable"
         :src="enemyImage"
@@ -303,8 +313,9 @@ defineExpose({ stop });
       <i v-if="guest && guestSheets[0]" aria-hidden="true" class="guest-frame"
         :style="{backgroundImage: 'url(' + guestSheets[0] + ')',backgroundPosition:guest.casterFrame}" />
       <RivalFrames v-else-if="imageAvailable && !arrayTarget" :name="poseActor ?? snapshot.enemyName"
-        :stance="rivalStance(snapshot, beat)"
+        :release="beat?.incomingCast?.effect" :stance="rivalStance(snapshot, beat)"
         :phase="beat?.phase" :duration="beat?.phaseMs" :turn="snapshot.turn" />
+      <TechniqueTrace v-if="beat?.incomingCast" side="enemy" :cast="beat.incomingCast" :phase="beat.phase" :key="beat.snapshot.turn" />
       <CombatFinish v-if="foeImpact === 'finish' && beat" :key="beat.snapshot.turn" :beat="beat" :array-target="arrayTarget" :realm-lead="beat.snapshot.realmLead" />
       <slot v-if="!beat" name="enemy-cue" />
       <slot v-else name="enemy-cast" :beat="beat" />
@@ -335,6 +346,7 @@ defineExpose({ stop });
       <GuestCast :intent="snapshot.rival" />
     </div>
     <RivalCast v-if="beat?.incomingRival" :guest="guest" :pet-sheet="guestSheets[1]" :key="beat.snapshot.turn" :intent="beat.incomingRival" :close="rival" :beat="beat" :basic="!art" />
+    <ManualFlight v-if="beat && (isManualRelease(beat.snapshot.playerCast?.effect) || isManualRelease(beat.incomingCast?.effect))" :beat="beat" :healing="restored" />
     <slot name="field-effect" :phase="beat?.phase" :beat="beat" />
     <i v-if="beat?.phase === 'strike' && basicTrail && imageAvailable" class="exchange-trail" aria-hidden="true" />
     <PursuitBlades v-if="beat && art === 'swordRush'" :contact="pursuit" :phase="beat.phase" />
@@ -348,7 +360,7 @@ defineExpose({ stop });
     <ArtifactCast v-if="beat && artifact && !(refined && art && artImplement(art) === refined)" :effect="artifact" :phase="beat.phase" :reflected="beat.incomingTell === 'discern'" :sheltered="beat.previousEffect === 'guard'" :array-target="arrayTarget" />
     <EquipmentCast v-else-if="beat && handTool && handTool !== refined" :array-target="arrayTarget" :equipment="equipment" :tool="handTool" :image="toolImage" :phase="beat.phase" :ordinary="!art" :pursuit="art === 'swordRush'" :recovered="art === 'vialStream' && restored > 0" />
     <div v-if="beat && art && !chain" class="combat-art" :class="medium" aria-live="polite">
-      <i v-if="!combo && !realmArt && !artifact && !handTool && art !== 'swordRush' &&
+      <i v-if="!isManualRelease(beat.snapshot.playerCast?.effect) && !combo && !realmArt && !artifact && !handTool && art !== 'swordRush' &&
         (beat.phase === 'strike' || (beat.phase === 'impact' && (!imageAvailable || (art !== 'springBind' && art !== 'qiWave'))))" />
       <span><small>{{ artSource }}</small>{{ combatArts[art].name }}</span>
     </div>
@@ -679,6 +691,14 @@ defineExpose({ stop });
 .battle-speech strong {font-size:13px;color:#586249;}
 .battle-speech p {font-size:15px;line-height:1.6;margin:5px 0 0;}
 @media(max-width:900px) {.battle-speech {right:5%;top:4%;width:55%;padding:8px 10px;}.battle-speech p {font-size:12px;}}
+[data-release="bloom"] .combat-art { bottom:22%; z-index:6; }
+[data-lineage] .combat-art { bottom:26%; z-index:6; }
+[data-lineage] :deep(.rival-cast b) {
+  z-index: 2;
+  padding: 2px 12px;
+  background: linear-gradient(90deg, transparent, #10241ff5 10% 90%, transparent);
+}
+[data-release="needles"] .combat-art, [data-release="rebound"] .combat-art { bottom:30%; z-index:6; }
 .combat-art { position:absolute; inset:30% 27% 38%; display:grid; grid-template-rows:1fr auto; place-items:center; }
 /* Read the setup first. Leave the centre line clear for the two implements. */
 [data-awakened][data-phase="impact"] > [data-link],

@@ -102,7 +102,7 @@ export function runInitiation(input:State,a:InitiationAction,id:string):State {
     return s;
   }
   switch(a) {
-    case 'entry:unload': n.arrival='unloaded'; n.last='药包搁稳了。阿禾绣的旧药囊里露出一角纸，是温蘅留的引荐纸。';break;
+    case 'entry:unload': n.arrival='unloaded'; n.last='药包搁稳了。临上船时，阿禾在岸上替你系好的旧药囊里，露出温蘅的引荐纸一角。';break;
     case 'entry:force': n.last='你把气往里一压，喉头呛了一下。上回运药遇险，老药师让你数到三再换气。手还搭在药包上，可以再试。';break;
     case 'entry:steady': n.arrival='sensed'; n.last=s.social.gender === 'male' ? ferryCraft[s.path].sensed : '数到第三息，指尖一凉。隔着厚布，你摸准了灵草的位置。';break;
     case 'entry:seek':

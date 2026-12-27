@@ -18,6 +18,7 @@ import {
 } from "../src/progression/foundation-crossroads";
 import Panel from "../src/presentation/FoundationCrossroads.vue";
 import spring from "../docs/verification/turning-point-p2/spring.json";
+import { readFoundationLines } from "../tools/foundation-route-update";
 import blade from "../docs/verification/turning-point-p2/blade.json";
 import breath from "../docs/verification/turning-point-p2/breath.json";
 
@@ -49,7 +50,7 @@ const routes = [
 function play(route: (typeof routes)[number]) {
   let s = createGame("林青", route.path, route.seed, route.aptitude, "male");
   let middle: State | undefined;
-  for (const [i, action] of (route.steps as Intent[]).entries()) {
+  for (const [i, action] of readFoundationLines(route.steps as Intent[]).entries()) {
     const next = dispatch(s, { ...action, id: "travel-" + i });
     if (next === s) throw Error("行旅中断 " + i);
     s = next;

@@ -475,7 +475,12 @@ export function currentRival(s: State, index = Math.min(s.social.arena.wins, riv
   const opponent = withinPeerYears(s) ? original : {
     ...original, opening: rivals[index]!.opening, story: "试剑石上映出当年的一幕。" + original.story,
   };
-  return index === 2 ? { ...opponent, pattern: formationPattern(opponent.pattern, s.social.arena.duel) } : opponent;
+  const match = index === 2 ? { ...opponent, pattern: formationPattern(opponent.pattern, s.social.arena.duel) } : opponent;
+  if (s.realm || !index || (s.social.arena.duel && !s.social.arena.duel.rival)) return match;
+  const advice = index === 1
+    ? "一招接错，他就会追补一剑。"
+    : "前两合各有一重星幕卸劲。看准脚印，踩错阵星会遭反震。";
+  return { ...match, story: match.story + advice };
 }
 export function duelIntent(s: State): Stance | null {
   const d = s.social.arena.duel;

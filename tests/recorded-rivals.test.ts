@@ -10,6 +10,30 @@ function route(main: string): { intent: Intent; id: string }[] {
     .map((line) => JSON.parse(line));
 }
 
+it.each(["turning-point-p2/blade", "turning-point-p2/spring", "turning-point-p2/breath",
+  "two-paths-1222/spring277", "two-paths-1222/breath541", "lifetime-1222/blade127", "route-p1-1221/blade"])(
+  "%s 炼气旧录像保留指令数和日程，适配一次后可原样重放", (file) => {
+    const steps: Intent[] = JSON.parse(readFileSync("docs/verification/" + file + ".json", "utf8")).slice(0, 145);
+    const old = structuredClone(steps);
+    const months = (xs: Intent[]) => xs.reduce((n,c) => n + (c.type === "advance" ? c.months :
+      c.type === "qiJourney" && c.action === "commission:healing" ? 1 : 0), 0);
+    const next = readFoundationLines(steps);
+    expect(steps).toEqual(old);
+    expect(next).not.toEqual(steps);
+    expect(next).toHaveLength(steps.length);
+    expect(months(next)).toBe(months(steps));
+    expect(readFoundationLines(next)).toEqual(next);
+  },
+);
+
+it("炼气旧录像遇到玩家自选招式或只录到半途时不替换该段", () => {
+  const steps: Intent[] = JSON.parse(readFileSync("docs/verification/turning-point-p2/spring.json", "utf8"));
+  const segment = steps.slice(123, 140);
+  expect(readFoundationLines(segment.slice(0,-1))).toEqual(segment.slice(0,-1));
+  segment[2] = { type: "qiJourney", action: "strike", art: "offerBlood" };
+  expect(readFoundationLines(segment)).toEqual(segment);
+});
+
 for (const [main, start, end, changes] of [
   ["blade", 272, 281, [[279, "strike"]]],
   ["spring", 415, 470, [[418, "strike", "offerBlood"], [468, "strike"]]],

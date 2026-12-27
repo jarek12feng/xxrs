@@ -5,6 +5,9 @@ import { combatArts, type CombatArt } from "../combat/arts";
 import { chainWindow } from "../combat/chain";
 import { rivalExchange } from "../combat/rival-exchange";
 import { openRival, rivalIntent } from "../combat/rivals";
+import { duelCast } from "../combat/duel";
+import { manualCast } from "../combat/manual-arts";
+import type { TechniqueCast } from "../combat/technique-move";
 import { draw } from "../combat/random";
 import { moves, type BattleState, type Move, type BattleOutcome } from "../combat/types";
 
@@ -48,6 +51,7 @@ export function crossingView(s: State, site: Site, preparation: number, path: Pl
   let previous = "none",
     last = "";
   const history: Play[] = [];
+  let played: { enemy: TechniqueCast; player?: TechniqueCast } | undefined;
   for (;;) {
     const plan = rivalIntent(battle, name, maxEnemy);
     if (!plan) return null;
@@ -62,7 +66,7 @@ export function crossingView(s: State, site: Site, preparation: number, path: Pl
     });
     if (outcome !== "ongoing" || (!auto && battle.turn === path.length)) {
       if (battle.turn < path.length) return null;
-      return { battle, plan, context, name, last, outcome, history, herbs };
+      return { battle, plan, context, name, last, outcome, history, herbs, played };
     }
     // Auto plays the same legal basic actions. Gusts obscure alternate tells.
     const manual = battle.turn < path.length;
@@ -84,6 +88,12 @@ export function crossingView(s: State, site: Site, preparation: number, path: Pl
     if (!quote) return null;
     const turn = executeBattleAction(battle, herbs, { resolution: "journey", turnLimit: limit }, () => quote);
     if (!turn) return null;
+    if (!auto && battle.turn + 1 === path.length) {
+      played = {
+        enemy: duelCast(plan),
+        player: manualCast(context.mainActive ? context.main : null, move, art),
+      };
+    }
     herbs = turn.remainingHerbs;
     history.push(choice);
     previous = move;

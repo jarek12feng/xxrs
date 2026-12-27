@@ -144,7 +144,7 @@ it("来信只打开行程，未护渡不能从信上回山",()=>{
     }finally{app.unmount();}
   }
 });
-it("药路已确认往返，保存成功再交给现场结算",async()=>{
+it("药路已确认往返，保存成功后保留行走画面，走完再交差",async()=>{
   const game=shallowRef(step(at(671),{type:"outerSea",action:{kind:"home"}}));
   const scope=effectScope();
   const sent:Intent[]=[];
@@ -158,7 +158,11 @@ it("药路已确认往返，保存成功再交给现场结算",async()=>{
     expect(sent).toHaveLength(1);
     game.value=step(game.value,sent[0]!);
     await nextTick();
+    expect(trip.arrived.value).toBe(true);
+    expect(trip.route.value?.path).toEqual(["home", "site", "return"]);
+    trip.close();
     expect(trip.route.value).toBeNull();
+    expect(sent).toHaveLength(1);
   }finally{scope.stop();}
 });
 it("过期旧信只列隐去的32件，已回应仍可单查",async()=>{

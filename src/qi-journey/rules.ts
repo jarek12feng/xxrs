@@ -53,7 +53,7 @@ import type { State } from "../world";
 import { hasFoundationRecipe } from "../foundation";
 import { chainWindow, gameArtContext, gameArtError, gameArts, readiness } from "../combat/game";
 import type { Move } from "../expedition/content";
-import { qiSites, commissions, firstSpringWithdrawal, qiEntryMaxInjury, type QiAction } from "./content";
+import { qiSites, commissions, surveyStones, firstSpringWithdrawal, qiEntryMaxInjury, type QiAction } from "./content";
 import { springBankArrival, entryRoute, knowsSpringBank, qiEntryMedicineHerbs, qiEntryRouteError } from './entry';
 import { herbMartenResponse } from './herb-marten';
 import { vaultPreparation } from './vault-preparation';
@@ -91,7 +91,7 @@ export function qiGoal(s: State) {
         ? `凝元历练已成。先回洞府修行，赴约取图后再进凝元内府（还差 ${vault.qiMissing} 修为）。`
         : '凝元历练已成。到约期与陆迟取图，再入凝元内府。';
     const next = vault.qiMissing
-      ? `凝元还差 ${vault.qiMissing} 修为。到内府路标可查看入府条件。`
+      ? `距炼气后期还差 ${vault.qiMissing} 修为。回洞府吐纳，修至后期再看内府路标。`
       : !vault.hasMap ? vault.mapHint
       : !vault.trained ? '去山道择一条凝元历练。走通后可入内府取凝元晶髓。'
       : '凝元历练和内府图已齐。去内府路标选入府办法，取凝元晶髓。';
@@ -214,7 +214,7 @@ export function qiQuote(s: State, a: QiAction): { error: string; months: number;
     settlement.reward.stones = 24;
     if (s.journey.branch !== "none") settlement.reward.contribution = 2;
   }
-  if (a === "markSpring" || a === "commission:survey") settlement.reward.stones = 20;
+  if (a === "markSpring" || a === "commission:survey") settlement.reward.stones = surveyStones;
   if (a === "markSpring" && springSurvey(s)?.herbs) settlement.cost.herbs = 1;
   return {
     error: error || quoteSettlement(s, settlement.cost, settlement.reward).error,
@@ -293,6 +293,22 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
   const responses: readonly [Move, ...Move[]] = !q.duel.turn && medicineOpening(s, e.identity)
     ? ["strike", "discern"] : beat?.responses ?? [expected];
   const correct = responses.includes(move);
+  if (q.node === 3 && !q.trial && q.duel.rival) {
+    // Openings created by a route, a field action or a successful read are
+    // worth more than forcing the same attack through scales or stone.
+    if (e.identity === "spring-python" && !(correct && move === "strike")) {
+      adjustments.push({
+        phase: "exchange", damage: -3, incoming: correct ? 0 : 3,
+        note: correct ? "青鳞卸劲，伤害−3。" : "蛇尾卷住脚踝，伤害−3、承伤+3。",
+      });
+    }
+    if (e.identity === "platform-guardian" && !(correct && (move === "strike" || beat?.coreOpen))) {
+      adjustments.push({
+        phase: "exchange", damage: -5, incoming: correct ? 0 : 5,
+        note: correct ? "石甲卸劲，伤害−5。" : "误触阵纹，伤害−5、承伤+5。",
+      });
+    }
+  }
   if (
     e.identity === "redback-badger" &&
     move === "strike" &&
@@ -444,7 +460,7 @@ export function runQiJourney(
       };
   } else if (a === "markSpring") {
     q.commissions.push("survey");
-    q.last = springSurvey(input)!.response + "郁青把白桩钉在你标的水线上。「我这篓药，头一回没洒出一片叶子。」行路图交清，收下图资 20 灵石。";
+    q.last = springSurvey(input)!.response + `郁青把白桩钉在你标的水线上。「我这篓药，头一回没洒出一片叶子。」行路图交清，收下图资 ${surveyStones} 灵石。`;
   } else if (a.startsWith("commission:")) {
     const k = a.slice(11) as keyof typeof commissions;
     q.commissions.push(k);
@@ -533,12 +549,14 @@ export function runQiJourney(
           s.foundation += gain;
           q.last += "取得凝露草。叶尖一滴露落在腕上，一线清凉沿着臂弯游入肩井。";
           if (gain) q.last += `根基 +${gain}。`;
-          if (q.people.scales) q.last += "石缝里还有一张完整蟒蜕，可交给许照岚。";
+          if (q.people.scales) q.last += "石缝里还有一张完整蟒蜕，可交给许照岚换灵石或药材。";
         } else {
           if (q.people.smithReward === "none") q.people.core = true;
-          q.last += "取得凝元晶髓，并带回失灵阵枢，可交给裴铸。";
+          q.last += "取得凝元晶髓，并带回失灵阵枢，可交给裴铸换灵石，也可留待筑基后研修。";
         }
-        s.stones += q.gates ? 16 : 12;
+        const stones = qiSites[q.gates]!.looseStones;
+        s.stones += stones;
+        q.last += `拾得散落灵石 ${stones} 枚。`;
         q.last += secureFind(s, d.choice);
         q.last = settleFieldPrize(input, s, "correct" in p && p.correct === true) + q.last;
         q.last += "可携材料回山炼化。";

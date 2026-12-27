@@ -3,6 +3,8 @@ import { createPlayback } from "../../presentation/actor-action/playback";
 import { ascendantTrigger, type Ascendant, type CombatArt } from "../../combat";
 /** Presentation snapshots must come from successfully saved domain state. */
 export interface CombatSnapshot {
+  playerCast?: import("../../combat/technique-move").TechniqueCast;
+  enemyCast?: import("../../combat/technique-move").TechniqueCast;
   rival?: import("../../combat/rivals").RivalCastData;
   id: string;
   turn: number;
@@ -25,6 +27,7 @@ export interface CombatSnapshot {
   fieldwork?: boolean;
   effect: string;
   activeRelic?: Ascendant;
+  playedArt?: CombatArt;
   artMove?: CombatSnapshot["tell"];
 }
 export type CombatPhase = "approach" | "strike" | "impact" | "return";
@@ -37,6 +40,7 @@ export interface CombatBeat {
   previousPlayer: number;
   relic?: Ascendant;
   snapshot: CombatSnapshot;
+  incomingCast?: CombatSnapshot["enemyCast"];
   incomingRival?: CombatSnapshot["rival"];
   incomingTell?: CombatSnapshot["tell"];
   incomingDesperate?: boolean;
@@ -86,6 +90,7 @@ export function combatExchange(
     // Older scenes only provide current vigor. Retain a witnessed opening, never
     // guess the maximum from an intermediate save or carry it across a reset.
     snapshot: { ...after, playerMax: after.playerMax ?? before.playerMax ?? (before.turn === 0 ? before.player : undefined) },
+    incomingCast: before.enemyCast ?? before.rival?.cast,
     incomingRival: before.rival,
     incomingTell: before.tell,
     incomingDesperate: before.desperate,

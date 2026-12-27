@@ -51,6 +51,9 @@ it.each([
       [["guard", "strike", "discern"].indexOf(move)]!.click();
     await nextTick();
     const settled = structuredClone(game.value);
+    const cast = host.querySelector<SVGElement>('[data-technique-cast="enemy"]');
+    expect(cast?.dataset.skill).toBe(contestPressure(bouts[i]!.sectContest)!.plan!.skill.name);
+    expect(cast?.dataset.effect).toBe(["palm","vine","unite"][i]);
     expect(host.querySelector("[data-duel-impact]")).toBeNull();
     await vi.advanceTimersByTimeAsync(300);
     const bell = host.querySelector(".combat-enemy .guard-bell");

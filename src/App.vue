@@ -112,6 +112,7 @@ import { createMusicPlayer, musicNames } from "./local-music";
 import FoundationJourney from "./FoundationJourney.vue";
 import { breakthroughError, foundationRetreatQuote } from "./foundation";
 import { workshopQuote } from "./workshop/rules";
+import FoundationOdds from "./presentation/FoundationOdds.vue";
 import PreparationValues from "./PreparationValues.vue";
 import SealedEndingScene from "./nascent-journey/SealedEndingScene.vue";
 import LifeReview from "./LifeReview.vue";
@@ -387,8 +388,10 @@ import BreathRetreat from "./qi-cultivation/BreathRetreat.vue";
 import ResumeRetreat from "./growth-continuity/ResumeRetreat.vue";
 import ResumeBreath from "./qi-cultivation/ResumeBreath.vue";
 import { atFirstGate, breathSign, canReviewMain } from "./qi-cultivation/first-breath";
+import BirthdayMoment from "./presentation/BirthdayMoment.vue";
 import PracticeOutcome from './presentation/PracticeOutcome.vue';
 import { practiceOutcome, practiceOutcomeNames, type PracticeOutcome as PracticeOutcomeData } from './presentation/practice-outcome';
+const birthdayPending = ref(false);
 const practiceResult=shallowRef<PracticeOutcomeData|null>(null);
 const receipt = shallowRef<ActionReceipt | null>(null);
 const receiptExpanded = ref(false);
@@ -577,6 +580,7 @@ const storyEntry = ref("");
 const storyViewRevision = ref(0);
 let arenaReturnChapter: string | undefined;
 function remountStoryForLoadedSave() {
+  birthdayPending.value = false;
   arenaReturnChapter = undefined;
   storyEntry.value = "";
   showRoad.value = false;
@@ -945,6 +949,7 @@ function setPreparationSelection(selection: PreparationSelection | null) {
   preparationSelection.value = selection;
 }
 function resetJourneyView() {
+  birthdayPending.value = false;
   arenaReturnChapter = undefined;
   hasShownRetreat = false;
   practiceResult.value=null;
@@ -1303,14 +1308,17 @@ async function executeAct(intent: Intent) {
     ? gameAudioScene(old, dialog.value, currentScene.value.name, audioChapter.value) : null;
   settlingIntent = settlementField ? intent : undefined;
   const film = commandFilm(old, n, intent);
+  const birthdayInRetreat = film?.kind === "comingOfAge" && view.value === "cultivation" && !ui.history;
   // Reserve the screen after saving but before the new scene starts its own short animation.
-  const ok = await persist(n, beforeKnock ?? flightArchive(old, n), film ? () => { cinema.show(film); } : undefined);
+  const ok = await persist(n, beforeKnock ?? flightArchive(old, n), film && !birthdayInRetreat ? () => { cinema.show(film); } : undefined);
   settlingIntent = undefined;
   if (!ok) {
     freshSeal.value = null;
     pendingBattleField.value = null;
   }
   if (ok) {
+    if (birthdayInRetreat) birthdayPending.value = true;
+    else if (n.realm || n.status !== "alive") birthdayPending.value = false;
     if (intent.type === "workshop" && dialog.value === "gear" && n.pending && !old.pending) {
       preparationSelection.value = interruptedPreparation(n, intent.order);
       rememberInterruptedPreparation(n, intent.order, localStorage);
@@ -2110,6 +2118,7 @@ const visiblePlace = computed(() => {
             <button v-if="practice && practiceResult && !automaticRetreat && !ui.running && !cultivationPane && !modal && !receiptExpanded"
               class="practice-skip" @click="practicePlayback.stop()">查看所得</button>
             <PracticeOutcome :key="game.month" :age="game.age" v-if="practiceResult && !ui.running && (automaticRetreat || !practice)" v-show="!cultivationPane && !modal && !receiptExpanded" :realm="game.realm" :outcome="practiceResult" :running="ui.running" @letter="openRetreatLetter" @close="practiceResult=null; automaticRetreat=null; practicePlayback.stop()">
+              <BirthdayMoment v-if="birthdayPending" :reduced="practicePlayback.reduced.value" @close="birthdayPending = false" />
               <button v-if="returningField" class="field-return" :disabled="ui.busy || receiptExpanded" @click="inspectField">{{returningField}}</button>
               <WatchReturn v-if="game.realm===3 && (practiceResult.months>=12 || practiceResult.activity==='work')" :game="game" :busy="ui.busy" @act="act" @leave="leaveCultivation" />
               <button v-if="practiceResult.months>=12 && urgent.length" @click="openRetreatLetter(urgent[0]!.id)">先看要事 · {{urgent[0]!.title}}</button>
@@ -2141,6 +2150,7 @@ const visiblePlace = computed(() => {
               <p v-if="newFoundationLetter">洞府来信「{{newFoundationLetter.title}}」。打坐时可拆阅，继续闭关也会留着。</p>
             </PracticeOutcome>
             <aside v-show="!cultivationPane && !automaticRetreat && !practiceResult" class="cultivation-summary" aria-label="洞府当前目标">
+              <BirthdayMoment v-if="birthdayPending && !practiceResult && !ui.running && !practice" :reduced="practicePlayback.reduced.value" @close="birthdayPending = false" />
               <h2>{{ currentScene.name }}</h2>
               <strong v-if="game.realm < 3">{{ realmStageLabel(game) }} · {{ game.realm === 0 ? game.qi : game.realm === 1 ? game.foundationJourney.cultivation : game.outerSea.cultivation }} 修行</strong>
               <strong v-else-if="game.nascentSoul.ability === 'done'">{{ realmStageLabel(game) }} · 婴元 {{ game.nascentJourney.growth.cultivation }} / {{ nascentCap(game.nascentJourney.growth.cultivation) }}</strong>
@@ -2864,20 +2874,7 @@ const visiblePlace = computed(() => {
           <p v-else class="muted">
             筑基后开放功法通达与灵器精炼，可继续已有的行路与探索。
           </p>
-          <div class="probability">{{ details?.chance }}<small>%</small></div>
-          <p class="muted">
-            当前准备的基础把握；三段行功零紊乱保留当前把握，稳脉失手或强推留下的紊乱会降低最终成功率。
-          </p>
-          <details><summary>查看把握来源</summary><div class="break-details">
-            <span v-for="p in details?.parts" :key="p.label"
-              >{{ p.label }} {{ p.value > 0 ? "+" : "" }}{{ p.value }}%</span
-            >
-          </div>
-          </details>
-          <p class="pill-option">
-            筑基必需一枚筑基丹（持有
-            {{ game.pills }} 枚）。成败皆会耗去一枚；此处所书的把握已计入丹药之力。
-          </p>
+          <FoundationOdds v-if="details" :odds="details" :pills="game.pills" />
           <details><summary>查看筑基筹备与补丹</summary>
           <FoundationJourney
             :game="game"
@@ -2885,7 +2882,7 @@ const visiblePlace = computed(() => {
             @command="foundationCommand"
           />
           </details>
-          <PreparationValues :game="game" :pill="true" />
+          <PreparationValues v-if="details" :game="game" :maximum="details.maximum" />
           <GrowthPreview :game="game" :request="{ kind: 'break' }" compact />
           <p class="warning-text">
             本次突破耗时一月，剩余寿元
@@ -2967,7 +2964,7 @@ const visiblePlace = computed(() => {
 
 <style scoped>
 .journey:has(.auction-world) > .auction-return { display: none; }
-.breakthrough-controls .break-details{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px}.breakthrough-controls .break-details span{white-space:nowrap}.breakthrough-controls summary{cursor:pointer;line-height:1.6}.breakthrough-controls>button{display:block;width:100%;margin-top:10px;line-height:1.5}
+.breakthrough-controls summary{cursor:pointer;line-height:1.6}.breakthrough-controls>button{display:block;width:100%;margin-top:10px;line-height:1.5}
 @media (min-width: 1000px) {
   .modal[data-panel="break"] {
     display: grid;
@@ -2983,8 +2980,7 @@ const visiblePlace = computed(() => {
     column-gap: 12px;
   }
   .breakthrough-controls > :not(button) { grid-column: 1 / -1; }
-  .breakthrough-controls > .probability { margin-top: 8px; font-size: 52px; }
-  .breakthrough-controls > :is(.warning-text, .pill-option, .muted) { font-size: 14px; }
+  .breakthrough-controls > :is(.warning-text, .muted) { font-size: 14px; }
   .breakthrough-controls > .warning-text { margin: 8px 0 12px; }
   .modal .breakthrough-controls > button { margin: 0; font-size: 15px; }
 }

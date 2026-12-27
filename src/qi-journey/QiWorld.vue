@@ -113,7 +113,7 @@ defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset})
       <img :src="material" alt="" />
       <span>{{ materialLabel }}</span>
     </component>
-    <div v-if="cue" class="field-caption" role="status"><span>{{beat?.label}}</span><button v-if="cue.kind !== 'exchange' && cue.kind !== 'retreat'" @click.stop="stop">跳过演出</button></div>
+    <div v-if="cue" class="field-caption" role="status"><span>{{beat?.label}}</span></div>
   </div>
 </template>
 <style scoped>
@@ -128,7 +128,6 @@ button.field-material:focus-visible span { text-decoration:underline; }
 .field-material img{width:100px;height:100px;object-fit:contain;filter:drop-shadow(0 0 16px #acdabd88)}
 .material-arrives{animation:qi-material 1.2s ease-out}
 .field-caption{position:absolute;bottom:7%;left:38%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:10px 16px;background:#102b24ee;border:1px solid #bca26b99;color:#f4ead3;white-space:nowrap}
-.field-caption button{pointer-events:auto;background:transparent;color:inherit;border:1px solid #bca26b;padding:7px 12px;cursor:pointer}
 @keyframes qi-breathe{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
 @keyframes qi-material{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
 .qi-paused *{animation-play-state:paused!important}

@@ -1,3 +1,4 @@
+import { manualDuelist } from "./manual-rivals";
 import { style, type Temper } from "./rival-style";
 import type { Move } from "./types";
 
@@ -59,6 +60,14 @@ export function ordinary(origin: Origin) {
   const attack = rank.attack + Math.round(rank.force * stage) + Number(frost) + Number(temper === "bold");
   const close = realm < 2 && (school === "blade" || body);
   const base = style({
+    finisherForm: realm < 2 || origin.weapon ? undefined
+      : frost && school === "blade" ? "frost"
+      : tide && school === "body" ? "orbit"
+      : star && school === "array" ? "axis"
+      : star && school === "renew" ? "lotus" : undefined,
+    support: origin.weapon ? undefined : school === "body" ? "guard" : school === "spirit" ? "lantern"
+      : school === "renew" && sect !== "散修" ? "herb" : undefined,
+    attack,
     school,
     temper,
     technique: prefix + (saber ? "断浪刀诀" : spear ? "铁衣功" : manual),
@@ -144,15 +153,19 @@ export function ordinary(origin: Origin) {
   }
   const artifact = {
     ...base.artifact,
-    hint: base.skills.find((skill) => skill.invoke)!.name + "时发动",
+    hint: base.skills.filter(skill => skill.invoke).map(skill => skill.name).join("或") + "时发动",
     block: (base.artifact.block ?? 0) + Number(tide),
     power: (base.artifact.power ?? 0) + realm + Number(frost),
     restore: (base.artifact.restore ?? 0) + Number(star),
   };
+  const main = !origin.weapon && sect === "散修"
+    ? school === "blade" ? "blade" : school === "renew" ? "spring" : school === "spell" ? "breath" : undefined
+    : undefined;
   return {
     ...base,
     focusName,
     artifact,
+    ...(main ? manualDuelist({...base, artifact},main,attack) : {}),
     armor: base.armor + Number(tide) + Math.floor(realm / 2),
     hp,
     attack,
