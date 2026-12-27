@@ -27,7 +27,9 @@ import {
   type Move,
   type CombatArt,
 } from "../combat";
-import { gameArtContext, gameArts, pendingImprint, readiness, tacticalPreview } from "../combat/game";
+import { gameArtContext, gameArts, pendingImprint, readiness } from "../combat/game";
+import { openRival } from "../combat/rivals";
+import { rivalExchange } from "../combat/rival-exchange";
 import { cultivationStageIndex } from "../progression";
 import type { State } from "../world";
 
@@ -35,21 +37,21 @@ export const grounds = {
   1: {
     name: "井底回声",
     sign: "井绳自己绷紧了",
-    art: "foundation-journey/well-echo-chamber",
+    art: "secret-realms/echo-well",
     hp: [64, 98, 136],
     force: [18, 22, 25],
   },
   2: {
     name: "倒灌潮眼",
     sign: "盏中海水逆流",
-    art: "outer-sea/inner",
+    art: "secret-realms/tide-eye",
     hp: [99, 150, 201],
     force: [35, 40, 44],
   },
   3: {
     name: "劫云罅隙",
     sign: "窗外有无声的雷",
-    art: "realm-actions/tempest",
+    art: "secret-realms/thunder-cleft",
     hp: [170, 233, 306],
     force: [54, 61, 66],
   },
@@ -180,9 +182,11 @@ export function needsSwordRules(s: State) {
   return skill === ferrySkills.blade || skill === ferrySkills.knife;
 }
 type FerryCarry = {crossing?: Crossing;battle: import("../combat").BattleState; storedThunder?: "bolt" | "ward"; returnKnot: boolean; heldBreath: boolean; imprint?: Imprint; edge: number; knot: boolean; borrowed: boolean; wake: boolean; escorted: boolean; answered: boolean; clean: boolean; consecutive: number; reserve?: "root" | "breath" | "sword" };
-function start(s: State, realm: Realm, seed: number, layer: number, remaining?: number, carry?: FerryCarry) {
+function start(s: State, realm: Realm, seed: number, layer: number, remaining?: number, carry?: FerryCarry, ritual = false) {
   const enemy = encounter(realm, seed, layer);
   const battle = startRealmBattle(s, readiness(s).hp, enemy.hp);
+  if (!ritual && (s.rift?.phase !== "active" || (s.rift.rules ?? 0) >= 13))
+    Object.assign(battle, openRival(s.version, enemy.name));
   if(realm>=2 && (s.rift?.phase==="active" ? (s.rift.rules??0)>=10 : s.version>=152)) battle.cadence="";
   if (realm>=2 && (s.rift?.phase==="active" ? (s.rift.rules??0)>=11 : s.version>=153)) battle.flow="open";
   if(carry?.battle.inscription)battle.inscription=carry.battle.inscription;
@@ -254,6 +258,7 @@ function context(s: State, r: Run) {
     { ...s, herbs: r.herbs },
     {
       previous: r.previous,
+      dueling: r.battle.rival?.pools,
       cadence: r.battle.cadence,
       flow:r.battle.flow,
       opponent: r.enemy.kind,
@@ -408,8 +413,9 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
   const cost = temper ? Math.ceil(r.battle.maxHp! * temper.cost / 100) : 0;
   let mended = 0, absorbed = 0;
   const result = executeBattleAction(r.battle, r.herbs, { turnLimit: r.limit, resolution: "journey" }, () => {
-    const quote = tacticalPreview(
+    const quote = rivalExchange(
       { ...s, herbs: r.herbs },
+      r.enemy.name,
       {
         responseField:"rift",
         counterplay: archived(s) || protectedMiss || tactic ? undefined : { foe: r.enemy.kind, realm: s.realm },
@@ -492,6 +498,7 @@ export function stroke(s: State, r: Run, id: Stroke): Run | null {
     high && ascendantTrigger(high, r.previous, move) ? ascendants[high].art : "",
     shielded ? "护心雷挡招" : tide ? "丹火回潮 · 破招" : hit ? "破招" : miss,
     earnedName(result.exchange.note),
+    result.exchange.resultText,
     "削势 " + result.damage,
     "承伤 " + (result.outcome==="win" ? cost : result.incoming),
     result.healing ? "回气 " + result.healing : "",
@@ -551,7 +558,8 @@ export function replay(s: State, realm: Realm, seed: number, path: Step[], initi
   for (const id of path) {
     if (id === "temper") {
       if (!canTemper(s,r) || realm!==s.realm) return null;
-      r = start({ ...s, herbs:r.herbs }, realm,seed,2,r.battle.hp,r);
+      // The apertures and paired lightning use the guardian's terrain but have no opponent.
+      r = start({ ...s, herbs:r.herbs }, realm,seed,2,r.battle.hp,r,true);
       r.forked = false;
       r.limit = 4;
       const main = s.journey.main;

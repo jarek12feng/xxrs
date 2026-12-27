@@ -7,7 +7,7 @@ export interface DeathRecord { cause: DeathCause; month: number; age: number; re
 export const deathScenes = {
   lifespan: { title: '灯尽山中', place: '寿元耗尽', image: '/scenes/moon-terrace.png', music: 'last-lamp', text: '最后一息灵气散入夜色。天关未再开启，这段人生停在了此处。' },
   sea: { title: '潮深未归', place: '外海内府', image: '/art/outer-sea/inner.webp', music: 'lost-tide', text: '内府潮压击碎护体灵光。尚未解开的机缘留在潮下，你没能走回那段石道。' },
-  lizhao: { title: '药香隔岸', place: '离照内层药池', image: '/art/outer-sea/inner.webp', music: 'lost-tide', text: '药池中的最后一道护持散去。你为凝婴而来的路，终止在离照药池深处。' },
+  lizhao: { title: '药香隔岸', place: '离照内层药池', image: '/art/lizhao/lotus-pool.webp', music: 'lost-tide', text: '药池中的最后一道护持散去。你为凝婴而来的路，终止在离照药池深处。' },
   listeningSnow: { title: '雪山埋剑', place: '雪岭 · 听雪刀', image: '/art/foundation-journey/snow-gates.webp', music: 'silent-thunder', text: '听雪从肩侧回转。你迟了一息。雪地里那行脚印，只剩下去时的一半。' },
   duel: { title: '归舟不至', place: '伏潮湾夺药交锋', image: '/art/review-fixes/fuchao-bay.webp', music: 'lost-tide', text: '夺药者的最后一击击穿护体。海湾仍有归舟，这一次却没能载你回港。' },
   tribulation: { title: '雷散人未归', place: '凝婴渡劫台', image: '/art/nascent-tribulation/tribulation-platform-v1.webp', music: 'silent-thunder', text: '劫雷击散未稳的婴形，最后的生机随雷光熄灭。你曾走到天关之前，却未能跨过。' },

@@ -122,12 +122,13 @@ export function warError(s: State, k: WarMove) {
   if (s.herbs < cost) return "灵草还差 " + (cost - s.herbs) + " 株。";
   return "";
 }
+import {openRival} from "../../combat/rivals";
 function clash(s: State, field: Field, fair?: boolean) {
   const w = s.nascentJourney.war!,
     enemy = foe(s, field);
   w.fight = {
     field,
-    battle: startBattle(readiness(s, 1).hp, enemy.hp),
+    battle: {...startBattle(readiness(s, 1).hp, enemy.hp),...openRival(s.version,enemy.name)},
     ...(fair === undefined ? {} : { fair }),
   };
   return enemy.name + "已入阵。";

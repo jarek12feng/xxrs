@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {rivalCast} from "../combat/rivals";
 import { usePracticeScore } from "../presentation/practice-score";
 import { computed, ref, shallowRef } from "vue";
 import type { CombatArt, Move } from "../combat";
@@ -28,6 +29,7 @@ const recovered = ref(0);
 const contact = ref<ReturnType<typeof swordPursuit>>();
 const arts = computed(() => foundationArts(view.value));
 const snapshot = computed(() => ({
+  rival:rivalCast(duel.value,challenges.rank2.foe,duel.value.maxEnemy!),
   id: "rank2", turn: duel.value.turn, player: duel.value.hp, enemy: duel.value.enemy,
   enemyMax: duel.value.maxEnemy, enemyName: challenges.rank2.foe, enemyImage: challenges.rank2.image,
   effect: duel.value.effect, tell: expectedMove(view.value),
@@ -44,8 +46,9 @@ function play(id: string) {
   const turn = practiceExchange(view.value, move, technique?.id);
   if (!turn) return;
   const reading = pursuitReading(view.value, move, technique?.id, turn.outcome === "win");
-  const { damage, incoming, healing, herbs } = turn.exchange;
-  result.value = `第${turn.battle.turn}合 · ${reading} 伤敌 ${damage}，承伤 ${incoming}` +
+  const { damage, incoming, healing, herbs, resultText } = turn.exchange;
+  const response = resultText ? resultText + "。" : "";
+  result.value = `第${turn.battle.turn}合 · ${response}${reading} 伤敌 ${damage}，承伤 ${incoming}` +
     (healing ? `，回气 ${healing}` : "") + (herbs ? `，演练耗草 ${herbs}` : "") + "。";
   contact.value = technique?.id === "swordRush" ? swordPursuit(view.value) : undefined;
   art.value = technique?.id;

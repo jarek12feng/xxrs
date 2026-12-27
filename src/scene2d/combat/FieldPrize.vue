@@ -42,6 +42,22 @@ span {
   border-radius: 0.3em;
   text-align: center;
 }
+@media (max-width: 900px) {
+  .prize { bottom: 46%; max-width: 26%; font-size: 12px; }
+  .prize img { width: 30px; }
+}
+/* Keep the bottle on the snow, with its hint outside the antlers and the command panel. */
+@media (min-width: 901px) {
+  .prize[data-site="deer"] {
+    bottom: 3%;
+    left: 31%;
+    display: flex;
+    max-width: 45%;
+    gap: 6px;
+  }
+  .prize[data-site="deer"] img { width: clamp(30px, 3vw, 54px); }
+}
+:global(.narrative-stage:has(.combat-field:not([data-phase="ready"])) .prize[data-site]) { visibility: hidden; }
 @keyframes shiver {
   40%,
   50% {

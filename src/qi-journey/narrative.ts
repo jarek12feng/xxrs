@@ -8,7 +8,10 @@ import type { Move } from "../expedition/content";
 import type { ResourceAmounts } from "../economy";
 import { quoteSettlement, settleResources } from "../economy";
 import { executeBattleAction, type CombatArt } from "../combat";
-import { chainWindow, gameArtContext, gameArtError, gameArts, readiness, tacticalPreview } from "../combat/game";
+import {roles} from "../combat/ordinary";
+import {openRival,rivalIntent} from "../combat/rivals";
+import {rivalExchange} from "../combat/rival-exchange";
+import { chainWindow, gameArtContext, gameArtError, gameArts, readiness } from "../combat/game";
 import { preparationReady } from "./preparation";
 import type { CaveMethod } from "./narrative-state";
 import { narrativeCombatCue } from "./narrative-combat-cues";
@@ -92,7 +95,7 @@ export const qiNarrativeDestinations = {
     id: "qi-medicine-court",
     name: "山门药坪",
     region: "听松山下",
-    image: "/art/world-story/qi/sect-medicine-court.webp",
+    image: "/art/initiation/tingsong-admission-court.webp",
   },
   cave: {
     id: "qi-stone-ravine",
@@ -290,13 +293,15 @@ export function qiNarrativeQuote(s: State, a: QiNarrativeAction) {
 export function qiNarrativeEnemy(s: State) {
   const n = s.qiJourney.narrative;
   const ambush = n.pursuit === "fighting";
+  const d=n.duel;
+  const plan=ambush && d?.rival ? rivalIntent(d,"段厉",d.maxEnemy??roles.段厉.hp) : undefined;
   return {
     name: ambush ? "段厉 · 炼气后期" : "药床逆流阵 · 炼气后期",
-    hp: ambush ? 100 : 90,
-    attack: ambush ? 17 : 16,
+    hp: ambush ? roles.段厉.hp : 90,
+    attack: ambush ? roles.段厉.attack : 16,
     realm: 0 as const,
     stage: 2,
-    pattern: (ambush
+    pattern: plan ? [plan.skill.response] : (ambush
       ? ["guard", "discern", "strike"]
       : n.method === "medicine"
         ? ["guard", "strike", "discern"]
@@ -310,6 +315,7 @@ export function qiNarrativeArtContext(s: State) {
   if (!d) return null;
   const e = qiNarrativeEnemy(s);
   return gameArtContext(s, {
+    dueling:d.rival?.pools,
     previous: d.effect,
     chain: chainWindow(d, d.maxHp ?? readiness(s).hp),
     opponent: location === "cave" ? "array" : "human",
@@ -324,7 +330,7 @@ export function qiNarrativePreview(s: State, move: Move, art?: CombatArt) {
     expected = e.pattern[n.duel.turn % e.pattern.length];
   const methodMove = n.method === "array" ? "discern" : "guard";
   const context=art ? qiNarrativeArtContext(s) : null;
-  return tacticalPreview(s, {
+  return rivalExchange(s,e.name, {
     move,
     art: art && context ? {id:art,context} : undefined,
     encounter: e,
@@ -476,6 +482,7 @@ export function runQiNarrative(
     else n.pursuit = "fighting";
     n.duel = {
       ...startRealmBattle(s, readiness(s).hp, qiNarrativeEnemy(s).hp, 0),
+      ...openRival(s.version,qiNarrativeEnemy(s).name),
       effect: "none",
     };
     if (a === "ambush:feint") n.duel.enemy -= 20;

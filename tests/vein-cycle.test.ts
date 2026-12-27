@@ -8,6 +8,7 @@ import {
   migrateSave,
   type State,
 } from "../src/core";
+import { beforeCrossing } from "./legacy-world";
 import { loopBeat, crossStep } from "../src/combat/cross-step";
 import { cloudPath } from "../src/conclave/cloud-paths";
 import { tideStudy } from "../src/conclave/tide-study";
@@ -211,7 +212,7 @@ it("从归元旧行程验证两轮奖励、过期点击、读档、候会与满�
         s = n;
         visits++;
       } else {
-        const old = { ...s, version: 147 };
+        const old = { ...beforeCrossing(s), version: 147 };
         delete old.renewals;
         const loaded = migrateSave(old);
         expect(loaded.revisited).toEqual(s.revisited);

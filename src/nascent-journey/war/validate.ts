@@ -38,6 +38,7 @@ const shape = (v: unknown, keys: readonly string[]) =>
   typeof v === "object" &&
   !Array.isArray(v) &&
   Object.entries(v).every(([k, x]) => keys.includes(k) && x !== undefined);
+import {validRival} from "../../combat/rivals";
 export function validWar(j: NascentJourney, s?: State) {
   if (!Object.hasOwn(j, "war")) return true;
   const w = j.war;
@@ -220,7 +221,7 @@ function validate(s: State, j: NascentJourney, w: War) {
   if (!f) return true;
   if (
     !shape(f, ["field", "battle", "fair", "previous"]) ||
-    !shape(f.battle, ["turn", "hp", "enemy"]) ||
+    !shape(f.battle, ["turn", "hp", "enemy","rival"]) ||
     w.siege ||
     j.travel ||
     s.pending ||
@@ -258,7 +259,8 @@ function validate(s: State, j: NascentJourney, w: War) {
     return false;
   const d = f.battle,
     max = readiness(s, 1).hp,
-    other = opponent(s, f.field).hp;
+    enemy = opponent(s, f.field), other=enemy.hp;
+  if(!validRival(s.version,d,enemy.name,f.previous))return false;
   return (
     [d.hp, d.turn, d.enemy].every(Number.isSafeInteger) &&
     d.hp > 0 &&

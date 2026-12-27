@@ -6,6 +6,7 @@ import {
   validState,
   type State,
 } from "../src/core";
+import { beforeCrossing } from "./legacy-world";
 import { readSpring, readBreath } from "./read-thunder-routes";
 import {
   type NascentJourneyMove,
@@ -113,7 +114,7 @@ it("护车和学徒合力只能救一样，找回铜盘或轻舟仍须亲自补�
   invalid(hull, "bringBackFloat");
   expect(witnessPages(hull).join("")).toContain("浅汊图");
   expect(witnessPages(dial).join("")).toContain("旧梁");
-  expect(migrateSave({ ...at, version: 136 })).toEqual(at);
+  expect(migrateSave({ ...beforeCrossing(at), version: 136 })).toEqual(beforeCrossing(at));
   expect(() => migrateSave({ ...dial, version: 136 })).toThrow();
   const bad = structuredClone(hull);
   delete bad.expedition.cargo;

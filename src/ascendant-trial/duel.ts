@@ -11,14 +11,16 @@ import {
   type Move,
   type TurnExchange,
 } from "../combat";
-import { chainWindow, gameArtContext, gameArts, readiness, tacticalPreview } from "../combat/game";
+import { chainWindow, gameArtContext, gameArts, readiness } from "../combat/game";
+import { openRival } from "../combat/rivals";
+import { rivalExchange } from "../combat/rival-exchange";
 import type { State } from "../world";
 
 export type Stroke = Move | CombatArt;
 export const shrines = {
   jade: {
     art: "mountain-ink",
-    scene: "foundation-journey/well-echo-chamber",
+    scene: "secret-realms/ink-pool",
     enemy: "foundation-growth/darkscale-salamander-field",
     foe: "守砚墨螈",
     site: "沉江砚池",
@@ -32,7 +34,7 @@ export const shrines = {
   },
   sky: {
     art: "void-shuttle",
-    scene: "nascent-journey/half-gate",
+    scene: "secret-realms/shuttle",
     enemy: "conclave/spirit-array-stone-v1",
     foe: "锁天阵枢",
     site: "天外梭门",
@@ -58,7 +60,7 @@ export function enterTrial(s: State, item: Ascendant, surge = false) {
     hp,
     attack,
     limit: sky ? 7 : 6,
-    battle: startRealmBattle(s, readiness(s).hp, hp),
+    battle: { ...startRealmBattle(s, readiness(s).hp, hp), ...openRival(s.version, shrines[item].foe) },
     technique: undefined as string | undefined,
     previous: "none" as Move | "none",
     herbs: 3,
@@ -91,6 +93,7 @@ function context(s: State, r: Trial) {
     { ...s, herbs: r.herbs },
     {
       chain: chainWindow(r.battle),
+      dueling: r.battle.rival?.pools,
       previous: r.previous,
       opponent: shrines[r.item].kind,
       tell: incoming(r),
@@ -112,8 +115,9 @@ export function trialTurn(s: State, r: Trial, id: Stroke): Trial | null {
   const response = active && ascendantTrigger(active, r.previous, move);
   const seals = r.seals - (r.seals && correct && response && active === r.item ? 1 : 0);
   const turn = executeBattleAction(r.battle, r.herbs, { turnLimit: r.limit, resolution: "journey" }, () => {
-    const quote = tacticalPreview(
+    const quote = rivalExchange(
       { ...s, herbs: r.herbs },
+      shrines[r.item].foe,
       {
         counterplay: { foe: shrines[r.item].kind, realm: s.realm },
         battle: r.battle,
@@ -135,6 +139,7 @@ export function trialTurn(s: State, r: Trial, id: Stroke): Trial | null {
     technique,
     response && active ? ascendants[active].art : "",
     seals < r.seals ? "封纹碎裂" : correct ? "破招" : "失手",
+    turn.exchange.resultText,
     "削势 " + turn.damage,
     "承伤 " + turn.incoming,
     turn.healing ? "回气 " + turn.healing : "",

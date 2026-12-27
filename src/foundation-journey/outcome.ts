@@ -10,7 +10,7 @@ import { resolvePactBattle } from "../secret-pact/rules";
 import { foundationCap } from "./growth-state";
 import { sideTrialResult } from "./narrative";
 import { laterGate, snowHandedOver } from "./snow-reunion";
-import { challenges, rankIds, rankPrizeStep } from "./content";
+import { isGuestBout, challenges, rankIds, rankPrizeStep } from "./content";
 import { foundationPower } from "./combat";
 import { grantMarginReward } from "../battle-margin";
 import { firstTrialCultivation } from "./spring-appointments";
@@ -51,10 +51,12 @@ export function completeChallenge(s: State) {
   if (d.id === "steady")
     q.growth.steady =
       q.growth.steadyStudy === "medicine" ? "medicine" : "practice";
-  const gain = d.id === "application" || d.id === "steady" ? 0 : sideGain ?? firstTrialCultivation(s, d.id);
+  const gain = d.id === "application" || d.id === "steady" || isGuestBout(d.id) ? 0 : sideGain ?? firstTrialCultivation(s, d.id);
   q.cultivation += gain;
   const rewards = [e.prize > 0 ? `首胜灵石 +${e.prize}` : '', gain > 0 ? `筑基修行 +${gain}` : ''].filter(Boolean);
   let result = d.id === "steady" ? "你将最后一股逆流引回周天" : `击败${e.foe}`;
+  if (d.id === "rankBlood") result = "殷烬拢掌熄了灯，向你一揖。榜外战帖已销，名次不变";
+  if (d.id === "rankBeast") result = "桑岫一招手，灵貂衔着战帖落回他肩头。此战不计名次";
   if (d.id === "rescue") {
     const name = q.target === "party" ? "闻岑" : s.social.gender === "male" ? "苏婉宁" : "尹照川";
     result = `出口的禁制松开，${name}和队员们都回到了渡口`;
@@ -70,7 +72,9 @@ export function completeChallenge(s: State) {
       q.board.wins.length - 1
     ];
     s.stones += q.board.wins.length * rankPrizeStep;
-    const onBoard = d.id === "rank3" ? "孟照野把最后一枚阵石拾起，给你的榜签让了位置。"
+    const onBoard = d.enemy>0 && d.id==="rank3" ? "孟照野攥住最后一枚阵钉，退过白线。「这局我认输。」"
+      : d.enemy>0 && d.id==="rank4" ? "江问荷把玉盏扣在掌心，收剑一揖。「我认输。第三名的榜签归你。」"
+      : d.id === "rank3" ? "孟照野把最后一枚阵石拾起，给你的榜签让了位置。"
       : d.id === "rank4" ? "江问荷松开剑诀，等你把这口长息吐尽，才将第三名的榜签递到你手里。"
       : `${e.foe}认下这一场，记名执事当面更换榜签。`;
     q.last = `听松试剑榜 · 筑基组：${old} → ${rank}。${onBoard}${d.turn} 合获胜，首胜灵石 +${e.prize + q.board.wins.length * rankPrizeStep}、筑基修行 +${gain}（当前上限 ${foundationCap(s)}）。`;

@@ -177,7 +177,7 @@ it.each(["spring", "blade", "breath"] as const)(
 it("长春诀在正式大比的两种险胜招序，固定同一招序拿掉所学便少撑一合", () => {
   const moves = {
     trail: ["discern", "strike", "guard", "strike", "guard", "strike"],
-    pulse: ["guard", "discern", "strike", "guard", "strike", "strike"],
+    pulse: ["guard", "discern", "strike", "guard", "guard", "guard", "strike"],
   } as const;
   for (const art of ["trail", "pulse"] as const) {
     const fight = (s: State) => {
@@ -192,8 +192,8 @@ it("长春诀在正式大比的两种险胜招序，固定同一招序拿掉所�
       expect(p.state.conclave.duel).toBeFalsy();
       return [p.state.conclave.tournament.wins, turns];
     };
-    expect(fight(base)).toEqual([0, 5]);
-    expect(fight(learn(base, art))).toEqual([1, 6]);
+    expect(fight(base)).toEqual([0, moves[art].length - 1]);
+    expect(fight(learn(base, art))).toEqual([1, moves[art].length]);
   }
 });
 it("续脉不能复活、不超上限、末合击倒不回气，未应对成功或错过回合都不奖励", () => {

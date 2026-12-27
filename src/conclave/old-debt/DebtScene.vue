@@ -171,7 +171,7 @@ const reach = computed(
   width: 100%;
   height: 100%;
   min-height: 480px;
-  --place: url(/art/conclave/vault.webp);
+  --place: url(/art/secret-realms/pearl.webp);
   color: #fff3d5;
   font-size: clamp(16px, 1.28vw, 22px);
 }

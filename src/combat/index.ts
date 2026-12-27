@@ -36,6 +36,8 @@ export {
 } from "./encounter";
 
 export { executeBattleAction } from "./action";
+export { planDuel, duelExchange, startDuelPools, validDuelPools, duelMana, duelManaError, duelArtCost,
+  type DuelStyle, type DuelSkill, type DuelPlan, type DuelPools, type DuelView, type DuelImpact } from "./duel";
 export { rescueMoves, thunderMoves, lizhaoMovesByFoe } from "./move-labels";
 export { maxSequence, type AutoSituation, type AutoRules, type AutoStrategy, autoDecision, availableStyle, openingProblem, reservedHerbs, sequenceIndex } from "./auto-plan";
 export { styleOpening } from "./style-opening";

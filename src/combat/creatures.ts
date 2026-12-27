@@ -1,0 +1,336 @@
+import type { DuelStyle } from "./duel";
+import type { Choice } from "./rival-style";
+import type { Ordinary } from "./ordinary";
+
+export type Species = "wild" | "construct" | "corpse";
+export interface Creature extends DuelStyle {
+  school: Species;
+  motion: string;
+  color: string;
+  close: false;
+  energy: string;
+  focusName: string;
+  skills: Choice[];
+}
+const colors = {
+  claw: "#ffb668",
+  coil: "#85e4bd",
+  horn: "#b2eaff",
+  venom: "#c3eb70",
+  surge: "#abdcff",
+  stone: "#ffc676",
+  bronze: "#ffb082",
+  wood: "#caf78a",
+  seal: "#93f6db",
+};
+export function wild(
+  motion: "claw" | "coil" | "horn" | "venom" | "surge",
+  opening: string,
+  finish: string,
+  instinct: string,
+): Creature {
+  const venom = motion === "venom",
+    slippery = motion === "coil" || motion === "surge";
+  return {
+    school: "wild",
+    motion,
+    color: colors[motion],
+    close: false,
+    energy: "体力",
+    focusName: "凶性",
+    focus: 2,
+    mana: 5,
+    armor: 0,
+    technique: slippery ? "潜形伺隙" : venom ? "毒息侵脉" : "伏身蓄劲",
+    artifact: { name: instinct, trigger: "intent", uses: 1, power: 2, hint: "气势不足三成时奋力反扑" },
+    skills: [
+      {
+        tactic: "rest",
+        name: "伏地喘息",
+        sign: "气息未平，来势减弱。",
+        response: "strike",
+        cost: 0,
+        power: -2,
+        restore: 3,
+        score: (v) => (v.pools.mana < 2 ? 130 : -1),
+      },
+      {
+        tactic: "desperate",
+        name: finish,
+        sign: "退路已窄，正要拼力反扑。",
+        response: "guard",
+        cost: 2,
+        power: 4,
+        invoke: true,
+        score: (v) => (v.remaining < 0.3 && v.pools.uses ? 120 : -1),
+      },
+      {
+        tactic: "pierce",
+        name: slippery ? "绕背绞缠" : "低掠破守",
+        sign: "连守两合，攻势转向下盘。",
+        response: "strike",
+        cost: 2,
+        power: 3,
+        gain: 1,
+        score: (v) => (v.history === "gg" ? 110 : -1),
+      },
+      {
+        tactic: "disrupt",
+        name: venom ? "毒气锁脉" : "截息追身",
+        sign: "起势未收，失手会再损一点灵力。",
+        response: "discern",
+        cost: 2,
+        power: 1,
+        disrupt: true,
+        gain: 1,
+        score: (v) => (v.primed ? 105 : -1),
+      },
+      {
+        tactic: "counter",
+        name: slippery ? "潜影回袭" : "折返冲撞",
+        sign: "它避开锋芒，从侧面折返。",
+        response: "discern",
+        cost: 2,
+        power: 2,
+        gain: 1,
+        score: (v) => (v.history === "ss" || (slippery && v.history?.endsWith("s")) ? 94 : -1),
+      },
+      {
+        tactic: "finish",
+        name: finish,
+        sign: "凶性已满，失手将承受重击。",
+        response: "guard",
+        cost: 2,
+        power: 4,
+        spend: 2,
+        score: () => 96,
+      },
+      {
+        tactic: "probe",
+        name: opening,
+        sign: "试探进退，积蓄凶性。",
+        response: slippery ? "discern" : "guard",
+        cost: 1,
+        power: 0,
+        gain: 1,
+        score: (v) => (!v.turn ? 80 : -1),
+      },
+      {
+        tactic: "build",
+        name: venom ? "吐毒侵息" : opening,
+        sign: venom ? "若未挡住毒息，灵力会少一点。" : "乘势追击，凶性渐盛。",
+        response: "strike",
+        cost: 1,
+        power: 0,
+        gain: 1,
+        disrupt: venom,
+        score: () => 40,
+      },
+    ],
+  };
+}
+function construct(
+  motion: "stone" | "bronze" | "wood",
+  opening: string,
+  finish: string,
+  core: string,
+): Creature {
+  return {
+    school: "construct",
+    motion,
+    color: colors[motion],
+    close: false,
+    energy: "枢能",
+    focusName: "阵纹",
+    focus: 2,
+    mana: 5,
+    armor: 0,
+    technique: "机关轮转",
+    artifact: { name: core, trigger: "intent", uses: 1, power: 2, hint: "首次阵纹齐亮时催动重击" },
+    skills: [
+      {
+        tactic: "rest",
+        name: "开甲散热",
+        sign: "枢能不足，护甲开启，攻势转弱。",
+        response: "strike",
+        cost: 0,
+        power: -2,
+        restore: 4,
+        score: (v) => (v.pools.mana < 2 ? 135 : -1),
+      },
+      {
+        tactic: "counter",
+        name: "闭甲反震",
+        sign: "连攻触动护枢机关，招架失误会受反震。",
+        response: "discern",
+        cost: 2,
+        power: 3,
+        gain: 1,
+        score: (v) => (v.history === "ss" ? 112 : -1),
+      },
+      {
+        tactic: "disrupt",
+        name: "封脉锁灵",
+        sign: "阵纹正在封锁气脉，失手另损灵力一点。",
+        response: "discern",
+        cost: 2,
+        power: 1,
+        disrupt: true,
+        gain: 1,
+        score: (v) => (v.primed ? 104 : -1),
+      },
+      {
+        tactic: "finish",
+        name: finish,
+        sign: "两道阵纹合拢，枢心将放出积蓄的劲力。",
+        response: "guard",
+        cost: 2,
+        power: 3,
+        invoke: true,
+        spend: 2,
+        score: () => 100,
+      },
+      {
+        tactic: "build",
+        name: "重接阵纹",
+        sign: "符槽接续，阵纹将再亮一重。",
+        response: "strike",
+        cost: 1,
+        power: 0,
+        gain: 1,
+        score: (v) => (v.pools.focus ? 66 : -1),
+      },
+      {
+        tactic: "probe",
+        name: opening,
+        sign: "机关起转，符槽开始发亮。",
+        response: "discern",
+        cost: 1,
+        power: 0,
+        gain: 1,
+        score: () => 50,
+      },
+    ],
+  };
+}
+const corpse: Creature = {
+  school: "corpse",
+  motion: "seal",
+  color: colors.seal,
+  close: false,
+  mana: 5,
+  energy: "阴气",
+  focusName: "尸煞",
+  focus: 2,
+  armor: 1,
+  technique: "引煞夺息",
+  artifact: { name: "镇魂残符", trigger: "intent", uses: 1, block: 3, hint: "气势不足三成时消耗残符护身" },
+  skills: [
+    {
+      tactic: "rest",
+      name: "敛阴入骨",
+      sign: "阴气将尽，双臂下垂。",
+      response: "strike",
+      cost: 0,
+      power: -3,
+      restore: 4,
+      score: (v) => (v.pools.mana < 2 ? 130 : -1),
+    },
+    {
+      tactic: "shelter",
+      name: "残符锁身",
+      sign: "残符贴紧眉心，尸身僵直。",
+      response: "strike",
+      cost: 1,
+      power: -1,
+      invoke: true,
+      block: 2,
+      score: (v) => (v.remaining < 0.3 && v.pools.uses ? 121 : -1),
+    },
+    {
+      tactic: "disrupt",
+      name: "阴指截脉",
+      sign: "指尖阴气直取经脉，失手另损灵力一点。",
+      response: "discern",
+      cost: 2,
+      power: 2,
+      disrupt: true,
+      gain: 1,
+      score: (v) => (v.primed || v.history === "gg" ? 112 : -1),
+    },
+    {
+      tactic: "finish",
+      name: "尸煞离体",
+      sign: "尸煞将出，守住心脉可断其汲取。",
+      response: "guard",
+      cost: 2,
+      power: 4,
+      siphon: 6,
+      spend: 2,
+      interruptible: true,
+      score: () => 100,
+    },
+    {
+      tactic: "probe",
+      name: "僵步探爪",
+      sign: "膝骨一响，双爪齐出。",
+      response: "guard",
+      cost: 1,
+      power: 0,
+      gain: 1,
+      score: (v) => (!v.turn ? 90 : -1),
+    },
+    {
+      tactic: "build",
+      name: "摄息阴丝",
+      sign: "额上黄符扬起，阴丝牵向心口。辨清丝路可斩断汲取。",
+      response: "discern",
+      cost: 1,
+      power: 1,
+      gain: 1,
+      siphon: 4,
+      interruptible: true,
+      score: () => 55,
+    },
+  ],
+};
+// Explicit roster. A painted animal can be a carved mechanism, not a living beast.
+export const creatures = {
+  赤背岩獾: wild("claw", "背甲冲撞", "裂石扑杀", "赤背怒"),
+  护泉青鳞蟒: wild("coil", "鳞影潜游", "盘身绞杀", "逆鳞"),
+  逐香灵貂: wild("claw", "探爪夺香", "连环疾扑", "追香"),
+  玄鳞螈: wild("venom", "翻泥吐息", "毒浪翻涌", "玄鳞"),
+  霜角鹿: wild("horn", "霜蹄踏雪", "霜角合围", "惊群"),
+  踏罡彪: wild("claw", "踏风试爪", "罡风裂地", "虎啸"),
+  衔月灵虺: wild("coil", "月影弄潮", "碎月绞浪", "月鳞"),
+  执锚鼍将: wild("surge", "拖锚搅流", "断浪沉锚", "沉鳞"),
+  吞毒炉蟾: wild("venom", "鼓腹吞毒", "黑沫喷涌", "毒囊"),
+  兕面铜卫: construct("bronze", "铜臂试探", "铜臂震地", "兕面枢"),
+  巡廊石傀: construct("stone", "假身移位", "石臂横扫", "回廊阵枢"),
+  凝元守台傀儡: construct("stone", "双臂蓄石", "镇台重锤", "凝元石核"),
+  失控守府石偶: construct("stone", "石甲翻合", "落井震波", "守府石枢"),
+  蚀阵木魈: construct("wood", "木影分形", "双镰交斩", "蚀阵木心"),
+  护圃木鹿: construct("wood", "玉兰结阵", "木角贯地", "玉兰枢"),
+  镇潮铜蟹: construct("bronze", "铜螯合潮", "双螯碎浪", "镇潮枢"),
+  内府守枢鳞蛟: construct("bronze", "鳞甲合拢", "蛟尾卷潮", "守枢珠"),
+  守桥云鹤: construct("bronze", "云翅拢风", "长槊破云", "星桥金枢"),
+  荒冢符尸: corpse,
+} satisfies Record<string, Creature>;
+export function creatureOf(name: string) {
+  return Object.hasOwn(creatures, name) ? creatures[name as keyof typeof creatures] : undefined;
+}
+export const echoNames = ["赤背岩獾", "荒冢符尸", "巡廊石傀"] as const;
+export type EchoName = (typeof echoNames)[number];
+export function echoCreature(name: EchoName, realm: Ordinary["realm"]) {
+  const style = creatures[name];
+  return {
+    ...style,
+    identity: name,
+    realm,
+    stage: 0,
+    hp: [46, 125, 210, 320][realm]!,
+    attack: [9, 22, 40, 60][realm]!,
+    mana: style.mana + realm,
+  };
+}
+export type SparOpponent = Ordinary | ReturnType<typeof echoCreature>;

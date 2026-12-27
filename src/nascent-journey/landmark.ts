@@ -35,7 +35,7 @@ export function nascentJourneySite(s: State, place: JourneyPlace) {
 function physicalSite(s: State): readonly [string, string, string] {
   if (s.outerSea.location === "ferry") return nascentJourneySite(s, s.nascentJourney.location);
   if (s.outerSea.location === "guild") return ["outer-guild", "沧澜会馆", "/art/auction/golden-hall.webp"];
-  if (s.outerSea.location === "ruins") return ["outer-ruins", "退潮遗迹", "/art/outer-sea/ruins.webp"];
+  if (s.outerSea.location === "ruins") return ["outer-ruins", "退潮遗迹", s.outerSea.cleared ? "/art/outer-sea/inner.webp" : "/art/outer-sea/ruins.webp"];
   const place = travelLocation(s);
   if (place === "home") return ["inland-home", "听松行前居", "/scenes/moon-terrace.png"];
   if (place === "pact") return ["inland-pact", "照玄遗府", "/art/secret-pact/zhaoxuan-chamber.webp"];

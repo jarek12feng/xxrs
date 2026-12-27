@@ -17,6 +17,8 @@ export type BattleId =
   | "snow"
   | "frontier"
   | "rescue"
+  | "rankBlood"
+  | "rankBeast"
   | "rank1"
   | "rank2"
   | "rank3"

@@ -22,6 +22,7 @@ import { qiRound } from "../src/qi-journey/rules";
 import { foundationExchange } from "../src/foundation-journey/combat";
 import { lizhaoArts, lizhaoTell, lizhaoRound } from "../src/lizhao/combat";
 import { tideStudy } from "../src/conclave/tide-study";
+import { beforeCrossing } from "./legacy-world";
 import { inheritedTurn } from "../src/techniques/continuity";
 import { hiddenSite } from "../src/progression/hidden-sites";
 import { equipmentChangeError, equipmentControl } from "../src/equipment";
@@ -83,6 +84,7 @@ it("炼气误追虚招与过泉借力，v149 在战旧档不追补新敌招", ()
   expect(hit.damage).toBeGreaterThan(miss.damage);
   expect(hit.incoming).toBeLessThan(miss.incoming);
   const old = { ...s, version: 149 };
+  delete old.qiJourney.duel!.rival;
   expect(() => migrateSave(old)).toThrow();
   delete old.qiJourney.duel!.readStep;
   const loaded = migrateSave(old);
@@ -300,7 +302,7 @@ it("旧档已装配的定神珠仍生效，收回后重新派出才校验门槛"
   s.sense = 15;
   s.journey.equipped = null;
   s.treasures.artifacts = ["spiritPearl"];
-  const n = migrateSave({ ...s, version: 149 });
+  const n = migrateSave({ ...beforeCrossing(s), version: 149 });
   expect(n.treasures.artifacts).toEqual(["spiritPearl"]);
   const removed = dispatch(n, {
     type: "treasure",
@@ -333,8 +335,8 @@ it("分潮石瓣在出手前示警，破招排毒。旧档不添镜门，战中�
     delete old.lizhao.duel!.flow;
     delete old.lizhao.duel!.cadence;
   }
-  expect(() => migrateSave({ ...s, version: 150 })).toThrow();
-  const t = migrateSave({ ...old, version: 150 });
+  expect(() => migrateSave({ ...beforeCrossing(s), version: 150 })).toThrow();
+  const t = migrateSave({ ...beforeCrossing(old), version: 150 });
   const steps = ["strike", "guard", "strike"] as const;
   const n = steps.reduce(poolMove, s);
   const before = steps.reduce(poolMove, t);
@@ -493,9 +495,9 @@ it("劫云先兆、旧档回放与悟招，雷心能借本命招式或反击破�
   );
   expect(stroke(s, field, "swordRush")?.line).toContain("逆潮剑");
   expect(migrateSave(JSON.parse(JSON.stringify(s)))).toEqual(s);
-  expect(() => migrateSave({ ...s, version: 150 })).toThrow();
+  expect(() => migrateSave({ ...beforeCrossing(s), version: 150 })).toThrow();
   const old = migrateSave({
-    ...s,
+    ...beforeCrossing(s),
     version: 150,
     rift: { ...s.rift, rules: 8 },
   });
@@ -520,7 +522,7 @@ it("劫云先兆、旧档回放与悟招，雷心能借本命招式或反击破�
   expect(resisted.exchange?.damage).toBe(0);
   expect(resisted.exchange?.incoming).toBeGreaterThan(0);
   const storm = at(551);
-  expect(() => migrateSave({ ...storm, version: 150 })).toThrow();
+  expect(() => migrateSave({ ...beforeCrossing(storm), version: 150 })).toThrow();
   const b = storm.nascentSoul.thunder.battle!;
   Object.assign(b, {
     wave: 2,
@@ -543,7 +545,7 @@ it("劫云先兆、旧档回放与悟招，雷心能借本命招式或反击破�
     delete b.cadence;
   }
   expect(
-    migrateSave({ ...storm, version: 150 }).nascentSoul.thunder.battle?.seam,
+    migrateSave({ ...beforeCrossing(storm), version: 150 }).nascentSoul.thunder.battle?.seam,
   ).toBeUndefined();
 });
 
@@ -620,7 +622,7 @@ it("元婴涉险从本趟所得扣护路费，第三重和读档不重复扣，�
   const first = step(step(start, "discern"), "strike");
   const paid = step(first, "venture");
   const old = step(
-    migrateSave({ ...first, version: 150, rift: { ...first.rift, rules: 8 } }),
+    migrateSave({ ...beforeCrossing(first), version: 150, rift: { ...first.rift, rules: 8 } }),
     "venture",
   );
   expect(old.herbs).toBe(first.herbs - 2);
@@ -653,10 +655,10 @@ it("法宝岔路在第二重按出战器物和生效主修开放，落败无预�
   }
   const start = at(606);
   const first = step(step(start, "discern"), "strike");
-  expect(first.rift).toMatchObject({ rules: 12 });
+  expect(first.rift).toMatchObject({ rules: 13 });
   expect(step(first, "cutVein")).toBe(first);
   const old = migrateSave({
-    ...first,
+    ...beforeCrossing(first),
     version: 151,
     rift: { ...first.rift, rules: 9 },
   });
@@ -719,7 +721,7 @@ it("出手记忆只随有效命令推进，v151 在途旧战沿用旧招法，�
   const n = poolMove(s, "guard");
   expect(n.lizhao.duel?.cadence).toBe("guard");
   expect(migrateSave(n)).toEqual(n);
-  expect(() => migrateSave({ ...n, version: 151 })).toThrow();
+  expect(() => migrateSave({ ...beforeCrossing(n), version: 151 })).toThrow();
   for (const cadence of [
     "strike",
     "evil.guard",
@@ -736,7 +738,7 @@ it("出手记忆只随有效命令推进，v151 在途旧战沿用旧招法，�
     delete s.lizhao.duel!.flow;
     delete s.lizhao.duel!.cadence;
   }
-  const old = migrateSave({ ...s, version: 151 });
+  const old = migrateSave({ ...beforeCrossing(s), version: 151 });
   expect(poolMove(old, "guard").lizhao.duel?.cadence).toBeUndefined();
 });
 
@@ -750,7 +752,7 @@ it("离照外阵三道水痕倒转，有预兆，可改道，v151 旧战仍照�
   }
   const path: Move[] = ["discern", "guard", "strike", "discern", "guard"];
   const n = path.reduce(poolMove, s);
-  const legacy = path.reduce(poolMove, migrateSave({ ...old, version: 151 }));
+  const legacy = path.reduce(poolMove, migrateSave({ ...beforeCrossing(old), version: 151 }));
   expect(lizhaoTell(legacy)).not.toContain("石瓣倒转");
   expect(lizhaoTell(n)).toContain("石瓣倒转");
   expect(lizhaoRound(n, "strike")!.damage).toBe(0);
@@ -792,10 +794,17 @@ it("照神阵枢识破第三势仍可硬接，也能同势御印，或再用珠�
   expect(conclaveRound(n, "discern", true, "pearlReflect")!.outcome).toBe(
     "win",
   );
-  expect(() => migrateSave({ ...s, version: 152 })).toThrow();
+  // v152 尚无敌方灵力与出招记忆。分别验证两类越版字段都会被拦截。
+  expect(d.rival).toBeDefined();
+  const legacy = structuredClone(s);
+  delete legacy.conclave.duel!.rival;
+  expect(() => migrateSave({ ...beforeCrossing(legacy), version: 152 })).toThrow();
   delete d.flanks;
   delete d.flow;
-  const loaded = migrateSave({ ...s, version: 152 });
+  expect(() => migrateSave({ ...beforeCrossing(s), version: 152 })).toThrow();
+  delete d.rival;
+  const loaded = migrateSave({ ...beforeCrossing(s), version: 152 });
+  expect(loaded.conclave.duel!.rival).toBeUndefined();
   expect(loaded.conclave.duel!.flow).toBeUndefined();
   expect(replyTell(loaded.conclave.duel, "vault")).toBe("");
   expect(conclaveRound(loaded, "guard")!.damage).toBeGreaterThan(stay.damage);
@@ -818,7 +827,7 @@ it("辨影后的藏剑印可取雷，跨重读档只用一次，旧档不补发"
   expect(run(opened).battle.flow).toBe("primed");
   expect(run(step(at(606), "strike")).battle.flow).toBe("open");
   const old = migrateSave({
-    ...opened,
+    ...beforeCrossing(opened),
     version: 152,
     rift: { ...opened.rift, rules: 10 },
   });

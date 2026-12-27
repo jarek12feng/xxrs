@@ -1,20 +1,32 @@
-import { mainCombatArt, type CombatArt, activeCombatScale, combatText, executeBattleAction, tacticalEffects as effects } from "../combat";
-import { cargoBeat, cargoResponse, escortOpening, escortResponsesAt } from "./cargo";
+import { mainCombatArt, type CombatArt, activeCombatScale, combatText, executeBattleAction, recordRhythm, startRealmBattle, tacticalEffects as effects } from "../combat";
+import { openRival } from "../combat/rivals";
+import { rivalExchange } from "../combat/rival-exchange";
+import { cargoBeat, cargoResponse, escortTellMove, escortOpening, escortResponsesAt } from "./cargo";
 import { techniqueCombatProfile } from "../techniques";
 import type { State } from "../world";
 import { encounters, type Move } from "./content";
-import { chainWindow, gameArts, gameArtContext, readiness, tacticalPreview } from "../combat/game";
+import { chainWindow, gameArts, gameArtContext, readiness } from "../combat/game";
 import { hasEquippedRelic } from "../equipment";
 import { arrayApproaches, arrayOpening, canCrossShadows, swordOverArray } from "./array-current";
+
+// Rehearsals borrow supplies, but the opponent and opening are the real encounter.
+export function expeditionBattle(s: State, encounter: typeof encounters[number]) {
+  return {
+    ...startRealmBattle(s, readiness(s).hp, encounter.hp, encounter.realm),
+    ...openRival(s.version, encounter.foe),
+  };
+}
+
 export function expeditionArtContext(s:State) {
   const q=s.expedition,e=encounters[q.cleared];
   if (!q.duel || !e) return null;
   const d = q.duel;
   const context = gameArtContext(s, {
+    dueling:d.rival?.pools,
     previous: q.effect,
     chain: chainWindow(d, d.maxHp ?? readiness(s).hp),
     opponent: q.cleared === 2 ? "array" : "human",
-    tell: e.pattern[d.turn % e.pattern.length]!,
+    tell: escortTellMove(q),
   });
   if (arrayOpening(s) === "sever" && hasEquippedRelic(s, 1, "sword"))
     context.swordPursuit = "intercept";
@@ -48,7 +60,9 @@ export function expeditionTell(s: State) {
   if (pursuit) return pursuit.tell;
   const { cleared, duel } = s.expedition;
   const encounter = encounters[cleared];
-  return duel && encounter ? encounter.tells[duel.turn % encounter.tells.length]! : "";
+  if(!duel||!encounter)return "";
+  const slot=cleared===0?encounter.pattern.indexOf(escortTellMove(s.expedition)):duel.turn%encounter.tells.length;
+  return encounter.tells[slot]!;
 }
 export function exchangePreview(s: State, move: Move, art?:CombatArt) {
   const q = s.expedition;
@@ -64,7 +78,7 @@ export function exchangePreview(s: State, move: Move, art?:CombatArt) {
   const crossing = !art && move === "strike" && canCrossShadows(s);
   const responses: Move[] | undefined = countering || crossing ? [move]
     : intercept ? ["guard", "strike"] : escortResponsesAt(q);
-  const quote = tacticalPreview(s, {
+  const quote = rivalExchange(s,encounter.foe, {
     move: move,
     art: art && context ? {id:art,context} : undefined,
     adjustments: follow ? [{ phase: "exchange", damage: follow.damage, incoming: follow.incoming, note: follow.note }] : [],
@@ -108,8 +122,10 @@ export function exchangePreview(s: State, move: Move, art?:CombatArt) {
 
 export function expeditionRound(s: State, move: Move, art?: CombatArt) {
   const duel = s.expedition.duel;
-  return duel ? executeBattleAction(duel, s.herbs, { turnLimit: 12, resolution: "journey" },
+  const turn = duel ? executeBattleAction(duel, s.herbs, { turnLimit: 12, resolution: "journey" },
     () => exchangePreview(s, move, art)) : null;
+  if (turn && s.version >= 145 && (s.realm > 0 || s.qi >= 120)) recordRhythm(turn.battle, move, art);
+  return turn;
 }
 
 export function moveHint(s: State, move: Move, p = exchangePreview(s, move)) {

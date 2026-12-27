@@ -104,6 +104,7 @@ it("来信赴会、两胜入境、温养与深处取法均通过真实按钮提�
     await click("筹备归潮");
     await click("循已知路线");
     await click("迎战抱珠蜃母");
+    expect(host.querySelector('.scene-landscape[style*="secret-realms/pearl.webp"]')).not.toBeNull();
     await fight();
     expect(s.value.conclave.depth).toBe(1);
     await fund(18);
@@ -125,6 +126,7 @@ it("来信赴会、两胜入境、温养与深处取法均通过真实按钮提�
     await click("筹备归潮");
     await click("循已知路线");
     await click("以定神珠照阵");
+    expect(host.querySelector('.scene-landscape[style*="secret-realms/mirror.webp"]')).not.toBeNull();
     await fight();
     expect(s.value.conclave.depth).toBe(2);
     await click("参悟抱元录");

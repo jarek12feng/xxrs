@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { varyRecordedRows } from "../tools/foundation-route-update";
+import { beforeCrossing } from "./legacy-world";
 import { beforeAll, it, expect } from "vitest";
 import {
   createGame,
@@ -14,10 +16,10 @@ import { materialStock } from "../src/economy/realm";
 import { lizhaoExchange, lizhaoTell } from "../src/lizhao/combat";
 
 const points = new Map<number, State>();
-const tape = readFileSync("docs/verification/victory-1225/play.jsonl", "utf8")
+const tape = varyRecordedRows(readFileSync("docs/verification/victory-1225/play.jsonl", "utf8")
   .trim()
   .split("\n")
-  .map((line) => JSON.parse(line));
+  .map((line) => JSON.parse(line)));
 function at(i: number) {
   return structuredClone(points.get(i)!);
 }
@@ -71,7 +73,8 @@ it("归潮秘境破招只留临时记录，撤回不练成，旧档无凭不追�
   });
   expect(out.conclave.duel).toBeFalsy();
   expect(out.victoryArts).toBeUndefined();
-  const old = at(443);
+  const old = beforeCrossing(at(443));
+  delete old.conclave.duel!.rival;
   delete old.conclave.duel!.flanks;
   const prior = migrateSave({ ...old, version: 153 });
   expect(prior.victoryArts).toBeUndefined();
@@ -86,7 +89,7 @@ it("归潮秘境破招只留临时记录，撤回不练成，旧档无凭不追�
   expect(win.victoryArts).toEqual([
     { tool: "tideSeal", origin: "vault", main: "blade" },
   ]);
-  expect(() => migrateSave({ ...win, version: 153 })).toThrow();
+  expect(() => migrateSave({ ...beforeCrossing(win), version: 153 })).toThrow();
   expect(
     validState({
       ...win,
@@ -317,7 +320,8 @@ it("照神阵枢提前合围，反击、另招与辨影都可选，变招能保�
   expect([won.month, won.seed]).toEqual([s.month, s.seed]);
 });
 it("v154 正在交手的存档沿用原来节拍，不补合围，不接收伪造标记", () => {
-  const start = at(438);
+  const start = beforeCrossing(at(438));
+  delete start.conclave.duel!.rival;
   expect(() => migrateSave({ ...start, version: 154 })).toThrow();
   const bad = at(438);
   Object.assign(bad.conclave.duel!, { flanks: 1 });

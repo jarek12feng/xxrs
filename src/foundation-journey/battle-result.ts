@@ -2,7 +2,7 @@ import { estateChangedHands } from "./estate-shift";
 import {poolHere} from "./moon/record";
 import {raceLine} from "./moon/story";
 import type { State } from "../world";
-import { challenges, destinations, rankIds } from "./content";
+import { challenges, destinations, isGuestBout, rankIds } from "./content";
 import { foundationBoard } from "./view";
 import { foundationGoal } from "./progression";
 import { resourceRouteGoal } from "./route-goal";
@@ -27,6 +27,9 @@ export function foundationBattleNext(before: State, after: State, outcome: "win"
   if (!duel) return;
   const journey = after.foundationJourney;
   const { id } = duel;
+  if (isGuestBout(id)) return outcome === "win"
+    ? "战帖已销，试剑榜名次不变。"
+    : "榜外切磋不计名次。整备后可回试剑榜再次接帖。";
   if (rankIds.includes(id)) return foundationBoard(after).next;
   if (id === "moon") {
     const rope = journey.moon?.pulled ? "苏婉宁腕上还缠着拉你时崩断的归索。" : "";

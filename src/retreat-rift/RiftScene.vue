@@ -26,7 +26,9 @@ function clearStorm() {
   stormCue = undefined;
 }
 import type { State, Intent } from "../world";
-import { combatArtHerbs, combatArts, moves } from "../combat";
+import { combatArtHerbs, combatArts, duelArtCost, moves } from "../combat";
+import { rivalCast } from "../combat/rivals";
+import BeastIntent from "./BeastIntent.vue";
 import { heroArt } from "../presentation/art";
 import CombatField from "../scene2d/combat/CombatField.vue";
 import { recoveryReads, recoveryInsight } from "../nascent-journey/lesson-effects";
@@ -59,12 +61,15 @@ const props = defineProps<{
 const panel = ref<HTMLDialogElement>();
 const visible = ref(false),
   playing = ref(false),
-  sending = ref(false),
   receipt = ref(""),
   error = ref("");
 const current = computed(() => (visible.value ? resume(props.game) : null));
 const final = shallowRef<ReturnType<typeof resume>>();
-const field = computed(() => final.value ?? current.value);
+// A defeat makes resume() offer layer one before the command promise settles.
+// Keep the previous layer mounted so CombatField can compare the two snapshots.
+const submitting = shallowRef<ReturnType<typeof resume>>();
+const sending = computed(() => !!submitting.value);
+const field = computed(() => final.value ?? submitting.value ?? current.value);
 const skill = computed(() => ferrySkill(props.game));
 const atCap = computed(() => {
   const v = props.game.nascentJourney.growth.cultivation;
@@ -183,7 +188,7 @@ async function send(step: RiftAction["step"]) {
   prior.value = f.run.battle;
   stormCue = f.realm === 3 && f.run.outcome === "ongoing" && step !== "leave"
     ? stormSound(f.run.enemy.image, tell(f.run)) : undefined;
-  sending.value = true;
+  submitting.value = f;
   try {
     const ok = await props.act({ type: "rift", action: step==="burn"?{step,index,confirm:true}:{ step, index } });
     if (!ok) {
@@ -201,7 +206,7 @@ async function send(step: RiftAction["step"]) {
       gear.value = next?.battle.turn ? strokeImpact(before, f.run, next) : undefined;
     }
   } finally {
-    sending.value = false;
+    submitting.value = undefined;
   }
 }
 </script>
@@ -215,12 +220,13 @@ async function send(step: RiftAction["step"]) {
         :data-layer="r.layer" :data-realm="field.realm"
         :style="{
           backgroundImage:
-            'linear-gradient(#0716199e,transparent 33%, transparent 60%,#071b20 95%),url(/art/' +
+            'linear-gradient(#0716199e,transparent 33%, transparent 60%,#071b20 82%),url(/art/' +
             field.ground.art +
             '.webp)',
         }"
       >
         <CombatField
+          :terrain="field.realm === 3 ? 'thunder' : field.realm === 2 ? 'tide' : 'well'"
           :class="{ dim: prize && !playing }"
           :scene-speech="null"
           :hero="heroArt(game)"
@@ -237,6 +243,7 @@ async function send(step: RiftAction["step"]) {
           @skip="clearStorm"
           :snapshot="{
             id: 'rift-' + field.seed + '-' + r.layer,
+            rival: rivalCast(r.battle, r.enemy.name, r.battle.maxEnemy ?? r.enemy.hp),
             turn: r.battle.turn,
             player: r.battle.hp,
             playerMax: r.battle.maxHp,
@@ -255,7 +262,7 @@ async function send(step: RiftAction["step"]) {
         >
           <template #field-effect="{ beat }">
             <Underflow v-if="field.realm !== 3 && beat" :beat="beat" :stone="(r.enemy.kind === 'array' && r.enemy.image !== 'bestiary/echo') || r.enemy.image.includes('deer')" />
-            <StormField v-if="field.realm === 3 && (r.enemy.kind === 'array' || r.enemy.image === 'realm-actions/wyrm') && (beat || r.outcome==='ongoing') && !receipt"
+            <StormField v-if="field.realm === 3 && (r.enemy.kind === 'array' || r.enemy.image === 'realm-actions/wyrm') && (beat || (r.outcome==='ongoing' && !receipt))"
               :seal="r.enemy.kind === 'array'" :phase="beat?.phase" :tell="beat?.incomingTell ?? tell(r)" />
             <CrucibleField v-if="r.crucible && !receipt && r.outcome==='ongoing'" :run="r" />
             <StormFork v-if="!beat && fork && !receipt" :fork="fork" />
@@ -422,6 +429,7 @@ async function send(step: RiftAction["step"]) {
             <p v-else-if="r.crucible" class="tell">{{r.crucible.form ? temperStyles[r.crucible.form] : "三窍未齐锁敌势两成"}} · 逆引{{r.crucible.form === "spring" && r.crucible.opened.includes("guard") ? "免耗" : r.battle.turn<2?"耗两成":"耗四成"}}，对应术法免耗 · 错招反冲五成</p>
             <p v-else-if="fork" class="tell">第 {{r.battle.turn + 1}} / {{r.limit}} 合　左·{{fork.leftSign}}　右·{{fork.rightSign}}。{{fork.trace}}。{{ r.stoneWard ? "石衣尚在。" : "当心虚雷！" }}</p>
             <p v-else class="tell">第 {{ r.battle.turn + 1 }} / {{ r.limit }} 合　{{ r.enemy[tell(r)] }}<span v-if="r.heart">　护心雷 · 失手后防空门，末段须破招或借护持</span></p>
+            <BeastIntent v-if="shown.rival" :battle="shown" :foe="r.enemy.name" />
             <div class="decision">
               <span v-if="replyTell(r.battle,'rift')" class="omen">{{replyTell(r.battle,'rift')}}</span>
               <span v-else-if="r.line" class="report">{{ r.line }}</span>
@@ -464,7 +472,7 @@ async function send(step: RiftAction["step"]) {
                 @click="send(art.id)"
               >
                 {{ art.name }}{{ twinBeat(r)?.link && !art.error && art.move===twinBeat(r)?.direct ? ' · 并引' : '' }}{{ r.imprint === art.id ? ' · 反噬' : art.id === 'springBind' && canRoot(game) ? ' · 破招接雷' : '' }}{{ combatArtHerbs(art.id) ? " · 耗草 1" : ""
-                }}<small v-if="art.error || art.accordHint">{{ art.error || art.accordHint }}</small>
+                }}{{ r.battle.rival ? ' · 耗灵 ' + duelArtCost(art.id) : '' }}<small v-if="art.error || art.accordHint">{{ art.error || art.accordHint }}</small>
               </button>
             </div>
           </template>
@@ -481,13 +489,9 @@ async function send(step: RiftAction["step"]) {
 .site[data-realm="3"] :deep(.combat-enemy > img) {
   filter:drop-shadow(0 4px 11px #10072dcc) drop-shadow(0 0 5px #b2a8ff8c);
 }
-.site[data-realm="3"] :deep(.combat-enemy) {
-  scale:1.27;
-  transform-origin:center 70%;
-}
 .site[data-realm="3"] {
-  background-position:center top;
-  background-size:100% 135%;
+  background-position: center top;
+  background-size: cover, 100% 115%;
 }
 .rift-scene {
   width: min(1180px, 96vw);
@@ -527,11 +531,19 @@ async function send(step: RiftAction["step"]) {
 .site[data-layer="2"]::before {
   background: radial-gradient(ellipse at center, transparent 34%, #4d180a91);
 }
+.site[data-realm="2"] {
+  background-size: cover, 100% 83%;
+  background-position: center top;
+  background-repeat: no-repeat;
+}
 .site[data-realm="1"] {
   /* Keep the well lip under both fighters, above the two rows of commands. */
   background-size: cover, 100% 86%;
   background-position: center, center top;
   background-repeat: no-repeat;
+}
+.site:is([data-realm="1"],[data-realm="2"]) :deep(.combat-enemy > img[src*="darkscale"]) {
+  filter: brightness(1.4) drop-shadow(0 0 6px #9fe2e688);
 }
 .site :deep(.combat-field.dim) {
   opacity: 0.15;
@@ -540,6 +552,18 @@ async function send(step: RiftAction["step"]) {
 .site :deep(.combat-field) {
   bottom: 16%;
 }
+.site :deep(.combat-player .combat-name),
+.site :deep(.combat-enemy .combat-name) {
+  bottom: 98%;
+  left: 50%;
+}
+/* The storm spirits are enlarged. Leave the two life meters clear. */
+.site[data-realm="3"] :deep(.combat-enemy) {
+  scale: 1.12;
+  transform-origin: center 70%;
+  bottom: 31%;
+}
+.site[data-realm="3"] :deep(.combat-enemy .combat-name) { bottom: 93%; }
 .site :deep([data-link] strong),
 .site :deep([data-reversal] strong) {
   top: 27%;

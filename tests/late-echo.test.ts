@@ -7,6 +7,7 @@ import {
   type State,
   type Intent,
 } from "../src/core";
+import { beforeCrossing } from "./legacy-world";
 import { playLineage } from "../tools/lineage-pressure";
 import { echoPractice, runEcho } from "../src/progression/echo-practice";
 import { currentPractice } from "../src/progression/field-practice";
@@ -51,7 +52,7 @@ it("长春后期活根只能取一次，先入丹、先收功、卖药和追索�
   );
   expect(metrics.pct).toBeLessThanOrEqual(35);
   const s = structuredClone(source!);
-  expect(migrateSave({ ...s, version: 129 })).toEqual(s);
+  expect(migrateSave({ ...beforeCrossing(s), version: 129 })).toEqual(beforeCrossing(s));
   // Mature crop in the same open window for the opposite order.
   s.daoLineage!.practice!.planted = s.month - 156;
   expect(validState(s)).toBe(true);

@@ -10,10 +10,10 @@ import { sharedJourneyDone } from "./heroine";
 import { foundationPower } from "./power";
 import { realmPressure } from "../realm-pressure";
 import type { State } from "../world";
-import { tacticalPreview } from "../combat/game";
+import { rivalExchange } from "../combat/rival-exchange";
 import type { Move, CombatAdjustment } from "../combat";
 import { expectedMove, tacticalAdjustment } from "./tactics";
-import { challenges } from "./content";
+import { challenges, isGuestBout } from "./content";
 import { frontierResponses } from "./frontier-current";
 import { lineHeldAtWell } from "./well-entry";
 
@@ -58,11 +58,18 @@ function battlePreparation(
         : "道侣结契、远行归来且在场，共同准备后可协作一场。",
   };
 }
+// A concession closes a friendly ranking match while both fighters are still standing.
+export function rankConcession(id: keyof typeof challenges,d:import("../combat").BattleState) {
+  return (id==="rank3" || id==="rank4") && !!d.rival && !d.rival.pools.uses && d.rival.pools.mana<2 &&
+    d.turn>=3 && d.turn<12 && d.enemy>0 && d.enemy*10<=(d.maxEnemy??0) && d.hp*3>=(d.maxHp??Infinity)*2;
+}
 export function foundationTurn(s: State, move: Move, art?: CombatArt, order: SpiritOrder = "rest") {
   const d = s.foundationJourney.duel;
   if (!d) return null;
-  return executeBattleAction(d, s.herbs, { turnLimit: 12, resolution: "journey" },
+  const result=executeBattleAction(d, s.herbs, { turnLimit: 12, resolution: "journey" },
     () => foundationExchange(s, move, art, order));
+  if(result && rankConcession(d.id,result.battle)) result.outcome="win";
+  return result;
 }
 
 export function foundationExchange(s: State, move: Move, art?: CombatArt, order:SpiritOrder="rest") {
@@ -117,8 +124,8 @@ export function foundationExchange(s: State, move: Move, art?: CombatArt, order:
   const covered = line && line.pair[0] === move[0] && !(responses?.includes(move) ?? (tell === move)) ? line.cue : undefined;
   const turn = line && channelTurn(s, line.pair, move);
   if (turn) adjustments.push(turn);
-  const quote=tacticalPreview(s, {
-    counterplay: d.ruleset !== 2 || (prepared && !covered) ? undefined : {
+  const quote=rivalExchange(s, challenges[d.id].foe, {
+    counterplay: isGuestBout(d.id) || d.ruleset !== 2 || (prepared && !covered) ? undefined : {
       covered,
       foe: foundationOpponent(d.id), realm: s.realm,
       message: d.id === "deer" ? "鹿群已转过身，霜角封住了旧路。" : undefined,

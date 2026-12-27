@@ -90,7 +90,7 @@ export function roadMemories(s: State) {
   if (judged || cut || service.seat)
     pages.push({
       title: judged ? "三宗碑下" : cut ? "七扇暗门" : "听松山印",
-      image: "/art/outer-sea/ruins.webp",
+      image: judged || cut ? "/art/secret-realms/ink-vault.webp" : "/art/sect-return/hall.webp",
       sound: "bronze-crack",
       text:
         (service.raider

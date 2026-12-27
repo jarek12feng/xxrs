@@ -56,6 +56,7 @@ export function ruinsPreparationError(sea: OuterSea) {
     return "内府潮压更强：先分取机缘、修行至 60，并温养镇潮印或参悟澄息篇";
   return "";
 }
+import {validRival} from "../combat/rivals";
 export function validOuterSea(s: State) {
   const o = s.outerSea;
   const int = (n: unknown, max = 1e9) =>
@@ -137,7 +138,7 @@ export function validOuterSea(s: State) {
     d.hp > 0 &&
     int(d.enemy, 300 * (d.enemyScale ?? 1)) &&
     d.enemy > 0 &&
-    int(d.turn, 15) &&
+    int(d.turn, 15) && validRival(s.version,d,d.depth===1?"镇潮铜蟹":"内府守枢鳞蛟",d.effect) &&
     ["", "guard", "strike", "discern"].includes(d.effect)
   );
 }

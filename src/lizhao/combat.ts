@@ -10,7 +10,8 @@ import { furnaceCurrent, furnaceTell, turnFurnace } from "./furnace";
 import type { State } from "../world";
 import { recordRhythm, executeBattleAction, type ArtContext, type Move, type CombatArt, type CombatEncounter } from "../combat";
 import { hanPattern, hanVigor, hanCurrent, hanUndertow, hanArtContext, hanArts, hanContact, hanLastTell, hanLastExchange } from "./han-current";
-import { chainWindow, gameArtContext, gameArtError, gameArts, tacticalPreview } from "../combat/game";
+import { rivalExchange } from "../combat/rival-exchange";
+import { chainWindow, gameArtContext, gameArtError, gameArts } from "../combat/game";
 import { foundationPower } from "../foundation-journey/power";
 export type LizhaoEncounter = "outer" | "inner" | "han";
 export function lizhaoFoe(
@@ -186,6 +187,7 @@ export function lizhaoArtContext(s: State): ArtContext | null {
   return {
     ...gameArtContext(s, {
       chain: chainWindow(d, d.maxHp ?? foundationPower(s).hp),
+      dueling:d.rival?.pools,
       previous: d.effect, opponent: "array", terrain: "wet",
       tell: lizhaoWindow(s)!.natural,
     }),
@@ -253,7 +255,7 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
         );
   const line = pullLine(s, move);
   const toxin = Math.max(0, rawToxin - (line?.drain ?? 0));
-  const p = tacticalPreview(s, {
+  const p = rivalExchange(s,foe.name, {
     move,
     responseField:responds?"furnace":undefined,
     // Let the player deliberately take poison to draw the furnace. Guarding a

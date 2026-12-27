@@ -18,6 +18,7 @@ export function rivalImage(name: string) {
   return rivalImages[name]!;
 }
 import { earnedName } from "../techniques/earned";
+import {rivalCast} from "../combat/rivals";
 export function goldenCombat(s: State, domain: GoldenDomain) {
   const d = domain === "sea" ? s.outerSea.duel : s.conclave.duel;
   if (!d) return null;
@@ -35,6 +36,7 @@ export function goldenCombat(s: State, domain: GoldenDomain) {
     turn: d.turn,
     player: d.hp,
     enemy: d.enemy,
+    ...(d.rival ? {rival:rivalCast(d,foe.name,d.maxEnemy??foe.hp)} : {}),
     enemyName: foe.name,
     enemyImage: contest
       ? rivalImage(foe.name)

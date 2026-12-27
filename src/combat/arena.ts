@@ -5,6 +5,8 @@ import { applyCombatArt, combatArtError, combatArts, type CombatArt, type ArtCon
 import { battle, finiteTree, number, pattern } from "./validation";
 import { draw } from "./random";
 import { enemyCounter } from "./counterplay";
+import { duelExchange, type DuelPlan } from "./duel";
+import { nextRival } from "./rivals";
 import type { BattleState, CombatProfile } from "./types";
 export type ArenaStance = "break" | "endure" | "discern";
 export interface ArenaBattle extends BattleState {
@@ -22,6 +24,7 @@ export interface ArenaProfile {
   pressure: NonNullable<CombatProfile["pressure"]>;
 }
 export interface ArenaContext {
+  plan?: DuelPlan;
   spirit?:{pool:SpiritPool;order:SpiritOrder};
   art?: {id:CombatArt; context:ArtContext};
   battle: Readonly<ArenaBattle>;
@@ -45,6 +48,7 @@ function prepareArenaAction({
   profile,
   spirit,
   art,
+  plan,
 }: ArenaContext) {
   battle(d);
   finiteTree({ battle: d, opponent: e, profile });
@@ -104,10 +108,29 @@ function prepareArenaAction({
   const heal = active ? active.healing :
     (spring ? arenaSpring.healing : 0) + (support === "herb" ? arenaBonuses.herbRecovery : 0);
   const channel=spirit ? spiritExchange(spirit.pool,spirit.order,move,correct):undefined;
+  const herbs = active ? active.herbs : spring ? arenaSpring.herbs : 0;
+  let note = [active?.note, reaction?.note, reply?.note].join("");
+  let rival: ArenaBattle["rival"];
+  // Arena skills commit once before the damage roll. The same commitment
+  // applies to all three possible rolls, including a lethal first strike.
+  if (plan && d.rival) {
+    const response = duelExchange(plan, d, { move, art: art?.id, answered: correct, intercept: false },
+      ({ power, armor }) => ({
+        // Reading the tell opens the guard, including a last-moment ward.
+        damage: correct ? damage : Math.max(1, damage - armor),
+        incoming: Math.max(0, incoming + (correct ? Math.min(0, power) : power)),
+        healing: heal, herbs,
+        note: note + (armor ? correct ? "你看准空门，破开了护势。" : "对手卸去了部分劲力。" : ""),
+      }));
+    if (!response) throw new RangeError("Invalid arena mana cost");
+    ({ damage, incoming, note } = response);
+    rival = nextRival(d.rival, response.dueling, move, art?.id);
+  }
   return {
-    channel,correct, damage, incoming, heal, note: [active?.note, reaction?.note, reply?.note].join("") || undefined,
+    channel,correct, damage, incoming, heal, note: note || undefined,
+    ...(rival ? { rival } : {}),
     active: active ? true : undefined,
-    herbs: active ? active.herbs : spring ? arenaSpring.herbs : 0,
+    herbs,
     firstStrike: blade, breath, basicSpring,
   };
 }
@@ -173,7 +196,7 @@ export function resolveArenaAction(context: ArenaContext, seed: number) {
   const result = arenaResult(hp, enemy, turn);
   const outcome = result === "ongoing" || result === "win" ? result : "loss";
   return {
-    battle: { ...d, hp, enemy, turn },
+    battle: { ...d, hp, enemy, turn, ...(p.rival ? { rival: p.rival } : {}) },
     seed: next.seed,
     outcome,
     ...roll,

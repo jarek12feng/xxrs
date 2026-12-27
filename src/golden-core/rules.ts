@@ -12,7 +12,9 @@ import { executeBattleAction } from "../combat";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import {moonArt} from "../foundation-journey/moon/combat";
-import { chainWindow, gameArtContext, gameArtError, tacticalPreview } from "../combat/game";
+import {openRival} from "../combat/rivals";
+import {rivalExchange} from "../combat/rival-exchange";
+import { chainWindow, gameArtContext, gameArtError } from "../combat/game";
 import { foundationPower } from "../foundation-journey/power";
 import { gardenCues } from "./garden-cues";
 import { breakthroughBrew, breakthroughSite } from "../workshop/breakthrough";
@@ -85,6 +87,7 @@ export function gardenArtContext(s: State): ArtContext | null {
   const pattern = goldenFoe(s).pattern;
   return {
     ...gameArtContext(s, {
+      dueling:d.rival?.pools,
       chain: chainWindow(d, d.maxHp ?? foundationPower(s).hp),
       opponent: "array", terrain: "wet", previous: d.effect,
       tell: pattern[d.turn % pattern.length]!,
@@ -99,7 +102,7 @@ function gardenArtError(s: State, move: Move, art: CombatArt) {
 export function goldenExchange(s: State, move: Move, art?: CombatArt) {
   if (art !== undefined && gardenArtError(s, move, art)) return null;
   return s.goldenCore.duel
-    ? tacticalPreview(s, {
+    ? rivalExchange(s,"护圃木鹿", {
         move,
         art: art ? { id: art, context: gardenArtContext(s)! } : undefined,
         encounter: goldenFoe(s),
@@ -355,7 +358,7 @@ export function runGolden(
   }
   if (a.kind === "fight") {
     const f = goldenFoe(s);
-    g.duel = { ...startRealmBattle(s, foundationPower(s).hp, f.hp, 1), effect: "" };
+    g.duel = { ...openRival(s.version,"护圃木鹿"),...startRealmBattle(s, foundationPower(s).hp, f.hp, 1), effect: "" };
     record("护圃木鹿踏碎露珠，角上玉兰齐放。最多十六合，败退伤势 +1，主动撤回不加伤。");
   }
   if (a.kind === "move") {

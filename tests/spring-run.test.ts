@@ -15,7 +15,15 @@ for (const main of ["spring", "blade", "breath"] as const) {
       expect(springRun(start, "strike").steps.some(s => s.qiJourney.node === 2)).toBe(false);
       const forced = springRun(start, "read", "force");
       expect(forced.steps.some(s => s.qiJourney.node === 3)).toBe(true);
-      expect(forced.finish.qiJourney.essence).toBe(false);
+      // Two pauses to recover stamina give the spring/vial build just
+      // enough time to finish the python. Forcing the ford still costs one injury.
+      const survives = main === "spring" && relic === "vial";
+      expect(forced.finish.qiJourney.essence).toBe(survives);
+      if (survives) {
+        expect(forced.steps.at(-2)?.qiJourney.duel).toMatchObject({ hp:3, enemy:1 });
+        expect(forced.finish.injury).toBe(start.injury + 1);
+        expect(validState(forced.finish)).toBe(true);
+      }
       expect(forced.finish.injury).toBeGreaterThan(start.injury);
       for (const strategy of ["read","style","balanced","cautious"] as const) {
         const { finish } = springRun(start, strategy);

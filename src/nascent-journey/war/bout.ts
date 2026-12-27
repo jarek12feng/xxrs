@@ -4,7 +4,8 @@ import { authority } from "../../sect-return/records";
 import { learnedCounter } from "../../field-signs/masters";
 import { flagBearer } from "./flag";
 import type { State } from "../../world";
-import { gameArtContext, gameArtError, readiness, tacticalPreview } from "../../combat/game";
+import {rivalExchange} from "../../combat/rival-exchange";
+import { gameArtContext, gameArtError, readiness } from "../../combat/game";
 import { activeForm, combatArts, executeBattleAction, type Move, type CombatArt } from "../../combat";
 import { result } from "../../conclave/old-debt/record";
 import { hasMirror } from "../../conclave/old-debt/mirror";
@@ -133,6 +134,7 @@ export function warArtContext(s: State, position = warPosition(s)) {
   const f = s.nascentJourney.war?.fight;
   if (!f || !position) return null;
   return gameArtContext(s, {
+    dueling:f.battle.rival?.pools,
     previous: f.previous ?? "none",
     chain: { hp: f.battle.hp, maxHp: position.power.hp, turn: f.battle.turn },
     opponent: "human",
@@ -211,7 +213,7 @@ export function warRound(s: State, move: Move, position = warPosition(s), art?: 
   const round = executeBattleAction(b, s.herbs, {
     turnLimit: rounds(field),
     resolution: "journey",
-  }, () => tacticalPreview(s, {
+  }, () => rivalExchange(s,position.enemy.name, {
     battle: b,
     power: position.power,
     encounter,
@@ -228,5 +230,5 @@ export function warRound(s: State, move: Move, position = warPosition(s), art?: 
   const finish = round.outcome === "win" && move !== current!.response;
   const imprint=earnedName(round.exchange.note);
   const order=isGuest(field)?lesson:b.turn===0&&field!=="he"?(authority(s).defender?"弟子封脉。":authority(s).raider?"剑院破阵。":""):"";
-  return { ...round, move, reaction: warLine(s,order+(imprint?"「"+imprint+"」":"")+technique + (finish ? "" : oldSeal + (reaction?.note ?? "") + (split?.note ?? ""))) };
+  return { ...round, move, reaction: warLine(s,(round.exchange.resultText ? round.exchange.resultText+"。" : "")+order+(imprint?"「"+imprint+"」":"")+technique + (finish ? "" : oldSeal + (reaction?.note ?? "") + (split?.note ?? ""))) };
 }

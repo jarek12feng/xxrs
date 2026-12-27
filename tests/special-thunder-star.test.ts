@@ -92,9 +92,16 @@ it("石卫招式不能穿插进归索，灵瓶不能连用", () => {
   const start = (kind: "enterStar" | "sparStar") => dispatch(base, { type: "nascentJourney", action: { kind }, id: "start" });
   const fire = (s: State, id: string) => dispatch(s, { type: "nascentJourney", action: { kind: "starTurn", move: "guard", art: "vialStream" }, id });
   const puzzle = start("enterStar");
+  expect(puzzle.nascentJourney.starRecovery!.fight!.rival).toBeUndefined();
   expect(fire(puzzle, "blocked")).toBe(puzzle);
   const t = reload(fire(start("sparStar"), "fire"));
-  expect(t.nascentJourney.starRecovery!.fight!.previous).toBe("guard");
+  const crane = t.nascentJourney.starRecovery!.fight!;
+  expect(crane.previous).toBe("guard");
+  expect(crane.rival).toMatchObject({ history: "g", pools: { focus: 1 } });
+  expect(crane.rival!.pools.playerMana).toBeLessThan(6);
+  const corrupt = structuredClone(t);
+  corrupt.nascentJourney.starRecovery!.fight!.rival!.pools.mana = 99;
+  expect(validState(corrupt)).toBe(false);
   expect(fire(t, "again")).toBe(t);
   expect(() => migrateSave({ ...withoutOriginRoad(t), version: 118 })).toThrow();
   puzzle.nascentJourney.starRecovery!.fight!.previous = "guard";

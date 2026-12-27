@@ -1,3 +1,4 @@
+import { limit as crossingLimit, playCrossing, type DuelInput } from "./crossing/duel";
 import { duanAtPass, settleDuan, type DuanChoice } from "./qi-journey/duan-return";
 import { roadGuide } from "./expedition/road-guide";
 import { packetMove, packetMethod, packetWays, type PacketMove } from "./field-signs/wet-medicine";
@@ -56,6 +57,7 @@ export function roadClueText(s: State, clue: RoadClue): string {
 }
 export type PassSolution = "medicine" | "sword" | "array";
 export interface Road {
+  duelTurns?: number;
   solution: "none" | "legacy" | PassSolution;
   prepared: "none" | PassSolution;
   stage: RoadStage;
@@ -426,7 +428,7 @@ function roll(s: State) {
   s.seed = x >>> 0 || 1;
   return Math.floor((s.seed / 4294967296) * 100) + 1;
 }
-export function runRoad(input: State, action: RoadAction, id: string): State {
+export function runRoad(input: State, action: RoadAction, id: string, duel?: DuelInput): State {
   if (roadError(input, action)) return input;
   const s = structuredClone(input),
     r = s.adventure.road;
@@ -568,12 +570,23 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
     case "shelteredChallenge":
     case "challenge": {
       const sheltered = action === "shelteredChallenge";
+      const preparation = roadDetails(s, sheltered ? "sheltered" : "direct").chance;
+      const result = playCrossing(s,action,preparation,duel);
+      if (!result) return input;
+      if (result.outcome === "ongoing") {
+        s.crossing = {site:action, moves:result.history};
+        s.seen = [...s.seen,id].slice(-512);
+        return s;
+      }
+      delete s.crossing;
+      s.herbs = result.herbs;
+      r.duelTurns = result.battle.turn;
       s.stones -= sheltered ? 6 : 4;
       r.attempts++;
       r.lastApproach = sheltered ? "sheltered" : "direct";
-      r.chance = roadDetails(s, r.lastApproach).chance;
+      r.chance = preparation;
       r.roll = roll(s);
-      if (r.roll <= r.chance) {
+      if (result.outcome === 'win') {
         r.passed = true;
         r.solution = "legacy";
         r.prepared = "none";
@@ -598,8 +611,9 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
             ? `你撑着岩壁才站稳。伤势已到 ${s.injury}，先回行营养伤再来。`
             : "第二阵风压过来，你膝头一软，沿原路退了下来。回行营稳住气息，还能换一种准备再来。";
         r.result = retreat + (sheltered ? "此行用去灵石 6。" : "此行用去灵石 4，伤势 +1。") +
-          `把握 ${r.chance}%，判定 ${r.roll}。航图、同行约定和装备都还在。`;
+          `航图、同行约定和装备都还在。`;
       }
+      r.result += ` 斗法 ${r.duelTurns} 合，${result.last}。`;
       break;
     }
     case "lookout":
@@ -671,10 +685,10 @@ function validRoadProgress(r: Road, s: State): boolean {
       : r.roll >= 1 &&
         r.chance >= 5 &&
         r.route !== "none" &&
-        ((r.passed && r.solution === "legacy") || r.roll > r.chance)) &&
+        ((r.passed && r.solution === "legacy") || !!r.duelTurns || r.roll > r.chance)) &&
     (!r.passed ||
       (s.realm >= 1 &&
-        (r.solution !== "legacy" || (r.attempts > 0 && r.roll <= r.chance)))) &&
+        (r.solution !== "legacy" || (r.attempts > 0 && (!!r.duelTurns || r.roll <= r.chance))))) &&
     (!["beyond", "lookout"].includes(r.stage) || r.passed) &&
     (!r.surveyed || r.passed)
   );
@@ -682,6 +696,7 @@ function validRoadProgress(r: Road, s: State): boolean {
 export function validRoad(r: Road, s: State): boolean {
   return (
     validRoadProgress(r, s) &&
+    (r.duelTurns === undefined || (s.version >= 164 && Number.isInteger(r.duelTurns) && r.duelTurns >= 1 && r.duelTurns <= crossingLimit && r.attempts > 0)) &&
     ["none", "legacy", "medicine", "sword", "array"].includes(r.solution) &&
     ["none", "medicine", "sword", "array"].includes(r.prepared) &&
     r.passed === (r.solution !== "none") &&

@@ -111,6 +111,10 @@ it("三重尽破能补悟早期错过的机缘，随现有功法灵器触发，�
   const s = mistCheckpoint(),
     second = win(act(win(s), "deeper"));
   const deep = act(second, "deeper");
+  const ritual = act(second, "temper");
+  expect(resume(deep)!.run.battle.rival?.pools).toMatchObject({ playerMana: 6, focus: 0 });
+  expect(resume(ritual)!.run.battle.rival).toBeUndefined();
+  expect(resume(migrateSave(JSON.parse(JSON.stringify(ritual))))!.run).toEqual(resume(ritual)!.run);
   const result = act(win(deep), "take");
   expect(result.foundationJourney.cultivation).toBe(15);
   expect(insightOf(result).root).toBe(1);

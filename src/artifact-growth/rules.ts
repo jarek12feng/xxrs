@@ -8,7 +8,9 @@ import type { State } from "../world";
 import { workshopLock } from "../workshop/rules";
 import { spiritReadiness } from "../spirit";
 import { executeBattleAction, type Move, type CombatArt } from "../combat";
-import { tacticalPreview, readiness, chainWindow, gameArtContext, gameArtError } from "../combat/game";
+import { readiness, chainWindow, gameArtContext, gameArtError } from "../combat/game";
+import { openRival, validRival } from "../combat/rivals";
+import { rivalExchange } from "../combat/rival-exchange";
 import { evaluateEquipment, artifactReady } from "../equipment";
 import { advanceMonths } from "../timeline";
 export type ArtifactAction =
@@ -120,12 +122,10 @@ export function artifactQuote(s: State, a: ArtifactAction) {
   need(s.herbs < herbs, `需灵草${herbs}`);
   return { error, months, stones, herbs, materialCount, materialShortfall };
 }
+const swordSpirits = { claim: "旧器室守匣剑魄", proof: "试罡剑魄" };
 export function artifactEnemy(s: State) {
   return {
-    name:
-      s.itemGrowth.golden.duel?.kind === "proof"
-        ? "试罡剑魄"
-        : "旧器室守匣剑魄",
+    name: swordSpirits[s.itemGrowth.golden.duel?.kind === "proof" ? "proof" : "claim"],
     realm: 2 as const,
     stage: 2,
     hp: s.itemGrowth.golden.duel?.kind === "proof" ? 240 : 320,
@@ -152,6 +152,7 @@ export function artifactArtContext(s: State) {
   const pattern = artifactEnemy(s).pattern;
   const context = gameArtContext(s, {
     chain: chainWindow(d, d.maxHp ?? readiness(s).hp),
+    dueling: d.rival?.pools,
     previous: d.effect,
     opponent: "array",
     tell: pattern[d.turn % pattern.length]!,
@@ -176,7 +177,7 @@ export function artifactExchange(s: State, move: Move, art?: CombatArt) {
     (x) => x.source === "tideBlade" && x.effect === "sequence",
   );
   const open = d.effect === "discern" || breaking;
-  const quote = tacticalPreview(s, {
+  const quote = rivalExchange(s, e.name, {
     counterplay: { foe: d.kind === "proof" ? "spar" : "array", realm: s.realm },
     battle: d,
     encounter: e,
@@ -251,6 +252,7 @@ export function runArtifactGrowth(
       case "prove":
         p.duel = {
           ...startRealmBattle(s, readiness(s).hp, a.kind === "claim" ? 320 : 240, 2),
+          ...openRival(s.version, a.kind === "claim" ? swordSpirits.claim : swordSpirits.proof),
           kind: a.kind === "claim" ? "claim" : "proof",
           effect: "none",
           broken: false,
@@ -356,6 +358,9 @@ export function validArtifactState(s: State) {
   if (p.blade !== "none" && !s.lizhao.outerCleared) return false;
   if (p.seal && (!s.outerSea.attuned || s.outerSea.cleared < 2)) return false;
   if (p.pearl && (!s.conclave.attuned || s.conclave.depth < 2)) return false;
+  if (p.duel && (isArtifactRite(p.duel)
+    ? Object.hasOwn(p.duel, "rival")
+    : !validRival(s.version, p.duel, artifactEnemy(s).name, p.duel.effect))) return false;
   if (
     p.duel &&
     (artifactQuote(s, { kind: "withdraw" }).error ||

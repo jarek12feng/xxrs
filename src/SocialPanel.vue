@@ -19,8 +19,8 @@ import { combatExchangeDuration, type CombatSnapshot } from "./scene2d/combat/se
 import ArenaBuildGuide from "./arena/ArenaBuildGuide.vue";
 import ArenaOutcome from "./arena/ArenaOutcome.vue";
 import ArenaForecast from "./arena/ArenaForecast.vue";
-import { chainLabel, isChainArt, type CombatArt, type SpiritOrder } from "./combat";
-import { arenaArts, arenaMove as arenaResponse, currentRival, arenaRound, artStance } from "./social";
+import { chainLabel, duelArtCost, duelMana, isChainArt, type CombatArt, type SpiritOrder } from "./combat";
+import { arenaArts, arenaCast, arenaMove as arenaResponse, arenaPlan, currentRival, arenaRound, artStance } from "./social";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { qiPeople, personReply } from "./qi-journey/people";
 import type { CombatFeedback } from "./foundation-journey/feedback";
@@ -29,6 +29,7 @@ import { FoundationPanel } from "./scene2d/journey-panels";
 import { companionPresent } from "./foundation-journey/progression";
 import CompanionshipPanel from "./companionship/CompanionshipPanel.vue";
 import OriginNotes from "./OriginNotes.vue";
+import OrdinarySpar from "./arena/OrdinarySpar.vue";
 import ArenaYard from "./arena/ArenaYard.vue";
 import { bridgeEddy } from "./arena/bridge-eddy";
 import { peiCrossing } from "./arena/pei-crossing";
@@ -129,6 +130,7 @@ const raceAvailable = computed(() => !props.game.foundationJourney.duel && !prop
 const eddy = computed(() => props.mode === "arena" ? bridgeEddy(props.game) : undefined);
 const crossing = computed(() => props.mode === "arena" && !activeRace.value ? peiCrossing(props.game) : undefined);
 const cart = computed(() => props.mode === "arena" ? cartScene(props.game) : undefined);
+const sparOpen = ref(false);
 const cartOpen = ref(!!props.initialCart && !!cart.value);
 const raceOpen = ref(!!props.initialRace && !!(activeRace.value || eddy.value));
 function showBoard(realm: "qi" | "foundation" | "gold") {
@@ -146,6 +148,7 @@ watch(
   },
 );
 const duel = computed(() => props.game.social.arena.duel);
+const incoming = computed(() => duel.value && arenaPlan(duel.value));
 let requested: { before: State; stance: Stance; art?: CombatArt; order: SpiritOrder } | undefined;
 const lastArt = ref<CombatArt>();
 const healing = ref<number>();
@@ -170,6 +173,7 @@ function battleSnapshot(s: State): CombatSnapshot | null {
   if (!d) return null;
   const name = rivals[d.opponent].name, actor = rivalArt[name];
   return { id: `arena-${d.opponent}-${s.social.arena.losses}`, turn: d.turn, player: d.hp, enemy: d.enemyHp,
+    rival: arenaCast(d),
     enemyName: name, tell: arenaResponse(duelIntent(s)!), enemyImage: actor ? characterArt(actor) : undefined,
     effect: d.previous ?? 'none' };
 }
@@ -269,6 +273,7 @@ const training=useTraining();
 <template>
   <LettersScene v-if="mode==='relationship' && lettersOpen && eligible(game)" :game="game" :busy="busy||running" @act="emit('act',$event)" @close="closeRelationshipScene"/>
   <CliffScene v-else-if="mode==='relationship' && cliffOpen && cliffPlace(game)==='return' && !duel" :game="game" :busy="busy" @act="emit('act',$event)" @close="closeRelationshipScene" />
+  <OrdinarySpar v-else-if="mode==='arena' && sparOpen && !arenaSnapshot && !locked" :game="game" :busy="locked" @close="sparOpen=false" />
   <div v-else class="social-content desktop-scene" data-combat-focus-scope :data-mood="mood" :class="{'records-only':mode==='relationship' && !atHome}">
     <nav v-if="mode === 'arena' && !arenaSnapshot" aria-label="试剑榜境界分组">
       <button :aria-pressed="!cartOpen && !raceOpen && boardRealm === 'qi'" @click="showBoard('qi')">
@@ -284,6 +289,7 @@ const training=useTraining();
       >
         金丹组 · 诸宗会
       </button>
+      <button :disabled="locked" @click="sparOpen=true">同境切磋</button>
       <button v-if="raceAvailable" :aria-pressed="raceOpen" @click="cartOpen = false; raceOpen = true">
         <template v-if="activeRace">{{ activeRace.name }}争{{ activeRace.title }} · {{ activeRace.remaining === 1 ? '只剩本月' : '余' + activeRace.remaining + '月' }}</template>
         <template v-else>争缘旧事{{ eddy && !raceOpen ? " · 渡工招手" : crossing ? " · " + crossing.title : "" }}</template>
@@ -612,6 +618,17 @@ const training=useTraining();
               </div>
             </div>
             <p class="combat-intent" aria-live="polite">{{ tell }}</p>
+            <details v-if="incoming" class="rival-read">
+              <summary>
+                <strong>{{ incoming.skill.name }}</strong> · 灵力 你 {{ incoming.pools.playerMana }}/{{ duelMana.max }}
+                对手 {{ incoming.pools.mana }}/{{ incoming.style.mana }} · {{ incoming.style.focusName }}
+                {{ incoming.pools.focus }}/{{ incoming.style.focus }}
+                <b v-if="incoming.invoke">{{ incoming.style.artifact.name }}</b>
+              </summary>
+              <p>{{ incoming.style.technique }} · 本合耗灵 {{ incoming.skill.cost }}。{{ incoming.skill.sign }}
+                {{ incoming.style.artifact.name }}余 {{ incoming.pools.uses }} 次，{{ incoming.style.artifact.hint }}。
+                基础招回灵 {{ duelMana.recover }}，术法耗灵 {{ duelMana.cost }}，连招耗灵 {{ duelMana.chain }}。</p>
+            </details>
             <small v-if="duel.turn >= 3" class="arena-rule">对手已提劲，伤害 +2</small>
             <SpiritOrderPicker v-if="duel.spirit" v-model="spiritOrder" :pool="duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="locked || resolving"/>
             <div class="combat-tabs">
@@ -627,7 +644,7 @@ const training=useTraining();
             </div>
             <div v-if="arenaPanel !== 'basic'" class="stance-options arena-arts">
               <button v-for="a in visibleArts" :key="a.id" :data-combat-command="a.id" :title="a.hint" :disabled="locked || resolving || !!a.error || !a.preview" @click="arenaMove($event,artStance(a.move),a.id)">
-                <strong>{{a.name}}</strong>
+                <strong>{{a.name}}<span v-if="incoming"> · 耗灵 {{ duelArtCost(a.id) }}</span></strong>
                 <small v-if="a.error">{{a.error}}</small>
                 <small v-else-if="arenaPanel === 'chain'">{{ a.hint }}</small>
                 <small v-else-if="!training || !forecastOpen || obscured">{{ a.id === "springBind" ? "牵制来势" : stanceUse[artStance(a.move)] }}</small>
@@ -918,6 +935,10 @@ const training=useTraining();
 .duel-board .arena-arts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); }
 .duel-board .combatants { margin: 8px 0; }
 .duel-board .combat-intent { margin: 8px 0; padding: 6px 10px; font-size: var(--scene-panel-text, 16px); }
+.rival-read { color:#d4e9d8; font-size:var(--scene-panel-detail,14px); line-height:1.5; }
+.rival-read summary { cursor:pointer; }
+.rival-read strong, .rival-read b { color:#ffda8e; }
+.rival-read p { margin:4px 0; }
 .duel-board .arena-withdraw { min-height: 44px; margin: 8px 0 0; font-size: var(--scene-panel-detail, 14px); white-space: normal; }
 .duel-board .arena-rule { margin-top: 8px; }
 .duel-board .combat-tabs { display: flex; flex-wrap:wrap; gap: 8px; margin: 8px 0; }

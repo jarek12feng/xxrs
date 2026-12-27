@@ -1,6 +1,6 @@
 import type { State } from "../../world";
-import { startBattle, type CombatArt } from "../../combat";
-import { readiness } from "../../combat/game";
+import type { CombatArt } from "../../combat";
+import { startSwordDuel } from "../sword-exchange";
 import { cost } from "./options";
 import {
   bond,
@@ -30,7 +30,7 @@ export function resolveFourth(s: State, k: FourthMove, art?: CombatArt) {
     else if (k === "holdBoat" || k === "takeHeart" || k === "saveBoth")
       f.tide = k === "holdBoat" ? "hold" : k === "takeHeart" ? "seize" : "both";
     else if (k === "startContest") {
-      f.duel = startBattle(readiness(s, 1).hp, challenger(s).hp);
+      f.duel = startSwordDuel(s, challenger(s));
       return "澄渊宗长老贺崇解下腰间铜牌，压在同探帖上。「六合分胜负。请。」";
     } else if (isTurn(k)) {
       const round = heRound(s, exchanges[k], art)!;

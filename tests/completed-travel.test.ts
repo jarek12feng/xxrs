@@ -3,6 +3,7 @@ import { dispatch, type Intent } from "../src/core";
 import { condensationCheckpoint } from "../tools/golden-core-checkpoint";
 import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
 import { completedStoryRoute } from "../src/wayfaring/completed-routes";
+import { travelScenery } from "../src/wayfaring/travel-scenery";
 import { storyRoute } from "../src/wayfaring/story-routes";
 const inland = condensationCheckpoint(),
   coast = outerSeaCheckpoint();
@@ -75,7 +76,12 @@ it.each(["outerSea", "conclave"] as const)(
       id: "win",
     });
     const saved = structuredClone(next);
-    expect(completedStoryRoute(next, old)?.to).toBe(
+    const route = completedStoryRoute(next, old)!;
+    const context = { seaCleared: next.outerSea.cleared, conclaveDepth: next.conclave.depth };
+    const scene = travelScenery({ ...route, context });
+    expect(scene.departure).toBe(domain === "outerSea" ? "/art/outer-sea/ruins.webp" : "/art/secret-realms/pearl.webp");
+    expect(scene.verse).toContain(domain === "outerSea" ? "外府" : "外殿");
+    expect(route.to).toBe(
       domain === "outerSea" ? "ferry" : "court",
     );
     expect(

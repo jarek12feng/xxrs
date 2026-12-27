@@ -1,3 +1,4 @@
+import { roles } from "../combat/ordinary";
 import type { BattleId, Destination, Side } from "./state";
 import type { Move } from "../expedition/content";
 export interface Challenge {
@@ -46,6 +47,11 @@ export function formationOpponent(id: BattleId) {
   return id === "estate" || id === "snow" || id === "application" || id === "culmination";
 }
 
+export const guestBouts = ["rankBlood", "rankBeast"] as const;
+export type GuestBout = typeof guestBouts[number];
+export function isGuestBout(id: string): id is GuestBout {
+  return guestBouts.some(bout => bout === id);
+}
 export const rankPrizeStep = 40;
 export const victoryCultivation = 16;
 export const battlePreparationMonths = 1;
@@ -87,8 +93,8 @@ export const challenges: Record<BattleId, Challenge> = {
     1,
     "破开离渡禁制",
     "祝庭的渡口执卫",
-    135,
-    23,
+    roles.祝庭的渡口执卫.hp,
+    roles.祝庭的渡口执卫.attack,
     80,
     ["guard", "strike", "discern"],
     "/art/foundation-journey/ferry-guard.webp",
@@ -141,6 +147,14 @@ export const challenges: Record<BattleId, Challenge> = {
     "/art/conclave/spirit-array-stone-v1.webp",
     "内侧的绳结连响三次，与你手中的绳头相应。只破外阵，回流就会灌进石室；只守住这里，里面的人便出不来。你得等到内侧换绳的那一息，拆开压住出口的支点。",
     true,
+  ),
+  rankBlood: battle(
+    1, "榜外斗法 · 赤灯", "殷烬 · 魔修", 166, 23, 200, ["guard", "discern", "strike"],
+    "/art/guest-duel/yin-jin.webp", "殷烬滴血点灯。守住焰浪，辨清血线截断回流。"
+  ),
+  rankBeast: battle(
+    1, "榜外斗法 · 双影", "桑岫 · 御兽修士", 158, 22, 200, ["guard", "discern", "strike"],
+    "/art/guest-duel/sang-xiu.webp", "桑岫袖中掠出一只逐香灵貂。盯住结印的手，截断人兽合击。"
   ),
   rank1: battle(
     0,

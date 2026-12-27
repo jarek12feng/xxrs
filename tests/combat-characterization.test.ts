@@ -5,7 +5,7 @@ import { type Technique } from "../src/core";
 import { tacticalPreview, readiness } from "../src/combat/game";
 import { foundationExchange } from "../src/foundation-journey/combat";
 import { turnPreview } from "../src/social";
-import { challenges } from "../src/foundation-journey/content";
+import { challenges, isGuestBout } from "../src/foundation-journey/content";
 import expected from "./fixtures/combat-equipment-sequence.json";
 
 // Historical extraction baseline remains in combat-before-extraction.json.
@@ -92,7 +92,8 @@ it("preserves tactical, foundation and arena calculations with explicit equipmen
     }
     const s = fixture(main, 1);
     const values: unknown[] = [];
-    for (const id of Object.keys(challenges) as (keyof typeof challenges)[])
+    // This historical snapshot has no rival pools. Guest bouts only exist with a live rival (guest-duel.test.ts).
+    for (const id of Object.keys(challenges).filter(id => !isGuestBout(id)) as (keyof typeof challenges)[])
       for (const ruleset of [1, 2] as const)
         for (const herbs of [0, 3]) {
           s.herbs = herbs;

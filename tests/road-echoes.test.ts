@@ -109,6 +109,24 @@ it("未装主修时，守车保药、追身抢快、辨意省气各有用处",()
   expect(read.rounds).toBe(safe.rounds);
 });
 
+it("护车只在弃篓后立即追身补回护体卸去的一点，旧档两合仍按原有伤害",()=>{
+  const p = expeditionSession(42);
+  p.send({type:"expedition",action:"accept"});
+  p.send({type:"expedition",action:"enter"});
+  const fresh = p.state;
+  const old = structuredClone(fresh);
+  delete old.expedition.duel!.rival;
+  const legacy = migrateSave({...old,version:161});
+  const strike = (state:typeof fresh) => dispatch(state,{type:"expedition",action:"strike",id:"chase"});
+  const chase = strike(fresh);
+  const prior = strike(legacy);
+  expect(prior.expedition.duel).not.toHaveProperty("rival");
+  expect(chase.expedition.duel!.enemy).toBe(prior.expedition.duel!.enemy + 1);
+  expect(exchangePreview(prior,"strike")?.damage).toBe(28);
+  expect(exchangePreview(chase,"strike")?.damage).toBe(29);
+  expect(exchangePreview(chase,"guard")?.damage).toBeLessThanOrEqual(exchangePreview(prior,"guard")!.damage);
+});
+
 it("开场环境声随场景与救援状态切换，调息完成才响铃", async()=>{
   const {gameAudioScene} = await import("../src/audio-scene");
   const {actionSound} = await import("../src/action-sound");

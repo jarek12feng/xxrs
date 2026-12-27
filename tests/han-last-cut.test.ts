@@ -19,12 +19,28 @@ function lastCut(effect: Move, turn = 6) {
   const s = structuredClone(bay);
   const d = s.lizhao.duel!;
   Object.assign(d, { turn, effect, enemy: d.maxEnemy! * 7 / 20 });
+  if (d.rival) d.rival.history = "d" + effect[0];
   return s;
 }
 
 function play(s: State, move: Move) {
   return dispatch(s, { type: "lizhao", action: { kind: "move", move }, id: "last-cut-" + s.lizhao.duel!.turn });
 }
+
+it("伏潮湾新局记招蓄力，旧局不补，灵力不可伪造", () => {
+  const d = bay.lizhao.duel!;
+  expect(d.rival).toBeDefined();
+  expect(hanArtContext(bay)?.dueling).toEqual(d.rival!.pools);
+  const next = play(bay, "guard");
+  expect(next.lizhao.duel?.rival).toMatchObject({ history: "g", pools: { focus: 1, mana: d.rival!.pools.mana - 1 } });
+  expect(next.lizhao.last).toContain("横刀压浪");
+  const old = structuredClone(next);
+  delete old.lizhao.duel!.rival;
+  expect(play(migrateSave(old), "discern").lizhao.duel?.rival).toBeUndefined();
+  const bad = structuredClone(next);
+  bad.lizhao.duel!.rival!.pools.mana = 99;
+  expect(validState(bad)).toBe(false);
+});
 
 it.each([
   ["strike", "guard", "双手", "双臂震开"],

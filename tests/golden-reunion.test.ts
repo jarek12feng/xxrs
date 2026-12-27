@@ -5,7 +5,7 @@ import {tideQuote} from "../src/tide-survey";
 import {resume} from "../src/retreat-rift/rules";
 import {tell} from "../src/retreat-rift/encounter";
 import { materialStock } from "../src/economy/realm";
-import { withoutChronicle } from './legacy-world';
+import { beforeCrossing, withoutChronicle } from './legacy-world';
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   dispatch,
@@ -268,7 +268,7 @@ it.each(["seal","lamp"] as const)("互赠 %s 只付一次，离堤后归潮结�
   expect(paid.month).toBe(shared.month);
   expect(paid.stones).toBe(shared.stones - gifts[gift].price);
   expect(reunionQuote(paid,{kind:"give",gift:gift==="seal"?"lamp":"seal"}).error).toBeTruthy();
-  expect(() => migrateSave({...paid,version:141})).toThrow();
+  expect(() => migrateSave({...beforeCrossing(paid),version:141})).toThrow();
   const leave = act(paid,{kind:"depart"});
   expect(leave.goldenStory.reunion.returnKnot).toBe(true);
   expect(leave.correspondence.letters.find(l=>l.id==="reunion:followup")?.body).toContain(gifts[gift].name);
@@ -307,7 +307,7 @@ it("酬谢超限不吞奖励，赠礼可跳过，已作别的旧档不补发",()
   const turn=dispatch(left,{type:"rift",action:{step:"guard",index:0},id:"knot"});
   expect(resume(turn)!.run.line).toContain("归潮结");
   expect(resume(turn)!.run.returnKnot).toBe(false);
-  const old = structuredClone(left);
+  const old = beforeCrossing(left);
   delete old.goldenStory.reunion.returnKnot;
   expect(migrateSave({...old,version:141}).goldenStory.reunion.returnKnot).toBeUndefined();
 });
@@ -321,8 +321,8 @@ it.each(["lamp","seal"] as const)("再勘时携带 %s，寄草只敷手，当面
   };
   const start = tick(leave, 2);
   expect(start.friendJourney.carried).toBe(gift);
-  expect(()=>migrateSave({...start,version:142})).toThrow();
-  const old = structuredClone(start);
+  const old = beforeCrossing(start);
+  expect(()=>migrateSave({...old,version:142})).toThrow();
   delete old.friendJourney.carried;
   expect(migrateSave({...old,version:142}).friendJourney.carried).toBeUndefined();
   for (const assist of [true,false]) {

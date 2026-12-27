@@ -7,6 +7,8 @@ import { foundationPower } from "../foundation-journey/combat";
 import { contestRank, NOTICE_MONTHS } from "./content";
 import { contestInvitation, contestPeer } from "./peers";
 import { contestDamageLead, contestPressure, contestReaction } from "./last-stand";
+import {duelExchange,startDuelPools} from "../combat/duel";
+import {contestStyles} from "./styles";
 export type ContestAction =
   | { kind: "prepare" | "defer" | "enter" | "fight" | "withdraw" | "leave" }
   | { kind: "move"; move: Move; art?: CombatArt }
@@ -143,41 +145,68 @@ export function contestError(s: State, a: ContestAction): string {
         : "";
   return "未知内比操作";
 }
-export function contestArtContext(s: State) {
+export function contestArtContext(s: State, pressure = contestPressure(s.sectContest)) {
   const { duel } = s.sectContest;
-  const pressure = contestPressure(s.sectContest);
   if (!duel || !pressure) return null;
-  return gameArtContext(s, {
+  const context = gameArtContext(s, {
     previous: duel.effect || "none",
     chain: chainWindow(duel, duel.maxHp ?? foundationPower(s).hp),
     opponent: "human",
     tell: pressure.response,
     terrain: "plain",
   });
+  if (duel.dueling) context.dueling = duel.dueling;
+  return context;
 }
 export function contestExchange(s: State, move: Move, art?: CombatArt) {
   const t = s.sectContest;
   const pressure = contestPressure(t);
   if (!t.duel || !pressure) return null;
-  const context = art !== undefined ? contestArtContext(s) : null;
+  const context = art !== undefined ? contestArtContext(s, pressure) : null;
   if (art !== undefined && (!art || typeof art !== "string" || gameArtError(context, move, art))) return null;
-  const { responses, feedback, adjustments } = contestReaction(pressure, move, art);
-  const exchange = tacticalPreview(s, {
-    move,
-    art: art && context ? { id: art, context } : undefined,
-    encounter: { ...contestPeer(t)!, responses },
-    adjustments,
-    counterplay: { foe: "human", realm: s.realm },
-    battle: t.duel,
-    effect: t.duel.effect,
-    arrayCore: false,
-    power: foundationPower(s),
-  });
+  const { responses, feedback, adjustments, answered, intercept } = contestReaction(pressure, move, art);
+  const battle = t.duel,
+    peer = contestPeer(t)!;
+  const calculate = ({ power, armor, interrupted }: { power: number; armor: number; interrupted?: string }) =>
+    tacticalPreview(s, {
+      move,
+      art: art && context ? { id: art, context } : undefined,
+      encounter: { ...peer, attack: peer.attack + power, responses },
+      interrupted,
+      adjustments: armor
+        ? [...adjustments, { phase: "exchange", damage: -armor, incoming: 0, note: "对手架住了部分攻势。" }]
+        : adjustments,
+      counterplay: pressure.plan ? undefined : { foe: "human", realm: s.realm },
+      battle,
+      effect: battle.effect,
+      arrayCore: false,
+      power: foundationPower(s),
+    });
+  if (!pressure.plan) {
+    const legacy = calculate({ power: 0, armor: 0 });
+    return (
+      legacy && {
+        ...legacy,
+        feedback,
+        dueling: undefined,
+        intent: undefined,
+        impact: undefined,
+        resultText: undefined,
+      }
+    );
+  }
+  const exchange = duelExchange(pressure.plan, battle, { move, art, answered, intercept }, calculate);
   return exchange && { ...exchange, feedback };
 }
 export function contestRound(s: State, move: Move, art?: CombatArt) {
   const d = s.sectContest.duel;
-  return d && executeBattleAction(d, s.herbs, { turnLimit: 12, resolution: "simultaneous" }, () => contestExchange(s, move, art));
+  const result =
+    d &&
+    executeBattleAction(d, s.herbs, { turnLimit: 12, resolution: "simultaneous" }, () =>
+      contestExchange(s, move, art),
+    );
+  if (result?.exchange.dueling) Object.assign(result.battle, { dueling: result.exchange.dueling });
+  return result;
 }
 export function runContest(
   input: State,
@@ -223,6 +252,7 @@ export function runContest(
     s.stones -= 2;
     t.duel = {
       ...startRealmBattle(s, foundationPower(s).hp, contestPeer(t)!.hp, 1),
+      dueling:startDuelPools(contestStyles[t.results.length]!),
       effect: "",
     };
     record(
@@ -243,8 +273,8 @@ export function runContest(
       s,
       `${contact}${contestDamageLead}${turn.damage} 气势，承受 ${turn.incoming}${turn.herbs ? `，耗灵草 ${turn.herbs}` : ""}${turn.healing ? `，回气 ${turn.healing}` : ""}。${p.note}`,
     );
-    if (turn.outcome === "win") end("win", false, a.art ? t.last : p.correct ? contact : "");
-    else if (turn.outcome === "loss") end("loss", true, a.art ? t.last : contact);
+    if (turn.outcome === "win") end("win", false, a.art || p.impact ? t.last : p.correct ? contact : "");
+    else if (turn.outcome === "loss") end("loss", true, a.art || p.impact ? t.last : contact);
   }
   if (a.kind === "withdraw") end("loss", false);
   if (a.kind === "leave") {

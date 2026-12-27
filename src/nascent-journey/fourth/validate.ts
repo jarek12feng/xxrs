@@ -78,7 +78,7 @@ export function validFourth(j: NascentJourney, s?: State) {
       !f.tide ||
       f.result ||
       f.end ||
-      !exact(d, ["hp", "enemy", "turn", "previous"]) ||
+      !exact(d, ["hp", "enemy", "turn", "previous", "rival"]) ||
       s.status !== "alive" ||
       j.location !== "furnace" ||
       j.travel ||
@@ -90,16 +90,16 @@ export function validFourth(j: NascentJourney, s?: State) {
     )
       return false;
     const hp = readiness(s, 1).hp,
-      enemy = challenger(s).hp;
+      enemy = challenger(s);
     if (
-      !validSwordHistory(d) || ![d.hp, d.enemy, d.turn].every(Number.isSafeInteger) ||
+      !validSwordHistory(d, enemy.name, s.version) || ![d.hp, d.enemy, d.turn].every(Number.isSafeInteger) ||
       d.hp < 1 ||
       d.hp > hp ||
       d.enemy < 1 ||
-      d.enemy > enemy ||
+      d.enemy > enemy.hp ||
       d.turn < 0 ||
       d.turn >= LIMIT ||
-      (d.turn === 0 && (d.hp !== hp || d.enemy !== enemy))
+      (d.turn === 0 && (d.hp !== hp || d.enemy !== enemy.hp))
     )
       return false;
   }

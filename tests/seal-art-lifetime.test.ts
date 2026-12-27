@@ -11,6 +11,7 @@ import {
   type Intent,
   type State,
 } from "../src/core";
+import { beforeCrossing } from "./legacy-world";
 import { sealPlan, sealStrike, sealTell } from "../src/nascent-soul/seal-art";
 import { nascentInteractions } from "../src/nascent-soul/view";
 import { thunderRound } from "../src/nascent-soul/thunder";
@@ -134,7 +135,7 @@ it.each([
         expect(bind(s)).toBe(s);
         const { fieldPractice, ...beforeFieldPractice } = structuredClone(s);
         delete beforeFieldPractice.nascentSoul.trial!.anchors;
-        expect(migrateSave({ ...beforeFieldPractice, version: 124 })).toEqual(beforeFieldPractice);
+        expect(migrateSave({ ...beforeCrossing(beforeFieldPractice), version: 124 })).toEqual(beforeCrossing(beforeFieldPractice));
         let wrong = s;
         for (let j = 0; j < 3; j++)
           wrong = dispatch(wrong, {

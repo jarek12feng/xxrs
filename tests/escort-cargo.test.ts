@@ -50,6 +50,7 @@ it("keeps a v69 battle on its old rules and clears an abandoned cart before retr
   const s = start();
   const old = { ...structuredClone(s), version: 69 };
   delete old.expedition.cargo;
+  delete old.expedition.duel!.rival;
   const legacy = migrateSave(old);
   expect(dispatch(legacy, { type: "expedition", action: "guard", id: "legacy" }).expedition.cargo).toBeUndefined();
   const fled = dispatch(s, { type: "expedition", action: "withdraw", id: "leave" });

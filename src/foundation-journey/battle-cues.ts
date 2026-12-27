@@ -5,14 +5,14 @@ import { activeCombatScale, combatText, tacticalEffects as effects } from "../co
 import { snowTell } from "./snow-encounter";
 import type { State } from "../world";
 import { moves, type Move } from "../expedition/content";
-import { challenges } from "./content";
+import { challenges, isGuestBout, type GuestBout } from "./content";
 import { frontierContact, frontierTell } from "./frontier-current";
-import { expectedMove, fadedWellMarks, tacticalCue } from "./tactics";
+import { guestSkill, expectedMove, fadedWellMarks, tacticalCue } from "./tactics";
 import type { BattleId } from "./state";
 import { pactManualEffect } from "../secret-pact/values";
 import { wellOpening, wellOpeningWindow } from "./well-entry";
 // Match the same turn/pattern as combat. Descriptions never select a move or consume RNG.
-const cues: Record<BattleId, Record<Move, string>> = {
+const cues: Record<Exclude<BattleId, GuestBout>, Record<Move, string>> = {
   moon:{discern:"水上水下两条白影，只有一道影子压弯了莲茎。",strike:"灵虺换气，颈下的月纹露出了水面。",guard:"虺尾扫过灯影，石阶底下一阵轰鸣。"},
   sluice:{discern:"鼍将沉锚，两股水倒着旋，只有一边带着铁链响。",strike:"锚尖咬进闸底，绷紧的链扣翻出水面。",guard:"铁链骤松，鼍将抡锚卷起一堵水墙。"},
   pactRival: {guard:"贺崇沉肩逼近，剑锋正压向护体灵光。",discern:"他右腕微颤，剑影分开，真正的落点藏在左侧。",strike:"贺崇收剑换气，右腕旧伤令剑势停了一息。"},
@@ -90,6 +90,7 @@ function battleTell(s: State) {
   if (!d) return "";
   const stopped = interruption(d);
   if (stopped) return stopped;
+  if (isGuestBout(d.id)) return guestSkill(d)?.sign ?? challenges[d.id].purpose;
   if (d.id === "frontier") return frontierTell(s) ?? cues.frontier[expectedMove(s)];
   if (wellOpeningWindow(s)) return wellOpening.cue;
   if (fadedWellMarks(s, "discern")) return "三道阵纹都暗了。" + cues.well[expectedMove(s)];

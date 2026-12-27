@@ -28,6 +28,14 @@ useSceneScore(
       : undefined,
   "panel",
 );
+// A seed rotates the offered answers. Keep named flames over their painted vents.
+function tracePosition(label: string, i: number) {
+  if (q.value?.chapter.art === "secret-realms/fire-bell") {
+    const x = label === "青焰" ? 40 : label === "赤焰" ? 65 : 52;
+    return { left: x + "%", top: label === "白焰" ? "40%" : "55%" };
+  }
+  return { left: [22, 50, 78][i] + "%", top: [44, 33, 48][i] + "%" };
+}
 function readMark(i: number) {
   mark.value = i;
   if (q.value)
@@ -136,7 +144,7 @@ function take(take: "core" | "insight") {
             v-for="(label, i) in q.chapter.marks"
             :key="label"
             class="trace"
-            :style="{ left: [22, 50, 78][i] + '%', top: [44, 33, 48][i] + '%' }"
+            :style="tracePosition(label, i)"
             :aria-pressed="mark === i"
             @click="readMark(i)"
           >

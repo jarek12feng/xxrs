@@ -386,6 +386,28 @@ describe("encounters and preparation", () => {
     expect(migrateSave(a)).toEqual(a);
     expect(act(a, { type: "explore", place: "peak" })).toBe(a);
   });
+  it("石角与乌灯客可读档续战，终局才结算一次月程和灵石", () => {
+    for (const seed of [1,12345]) {
+      const s = encounter(seed);
+      const command = {type:"challenge",place:"peak",mode:"fight"} as const;
+      const start = act(s,{...command,duel:"open"});
+      const next = act(start,{...command,duel:"guard"});
+      expect(next.crossing?.moves).toEqual(["guard"]);
+      expect(next.month).toBe(s.month);
+      expect(next.stones).toBe(s.stones);
+      expect(next.seed).toBe(s.seed);
+      expect(validState({...next, crossing:{site:"sea",moves:[]}})).toBe(false);
+      expect(act(next,{...command,mode:"parley"})).toBe(next);
+      const finish = {...command,duel:"auto",id:"close-crossing"} as const;
+      const result = dispatch(migrateSave(JSON.parse(JSON.stringify(next))),finish);
+      expect(validState(result)).toBe(true);
+      expect(result.crossing).toBeUndefined();
+      expect(result.month).toBe(s.month+1);
+      expect(result.stones).toBe(s.stones-4);
+      expect(result.journey.encounters.peak?.turns).toBeGreaterThan(1);
+      expect(dispatch(result,finish)).toBe(result);
+    }
+  });
   it("can fail, preserves the obstacle, and improves with a relevant spirit tool and help", () => {
     let s = encounter();
     s.seed = 12345;

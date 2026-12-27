@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { rivalCast } from "../combat/rivals";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { committedHealing } from "../presentation/committed-healing";
 import { combatArts, type CombatArt } from "../combat";
@@ -47,7 +48,7 @@ const finishing = computed(() => !!terminal.frame.value);
 watch(finishing, value => emit("finishing", value));
 onBeforeUnmount(() => emit("finishing", false));
 const shownLocation = computed(() => battleField.value ?? terminal.frame.value?.location ?? n.value.location);
-const place = computed(() => shownLocation.value === 'home' ? {...qiNarrativeDestinations.home,image:'/art/initiation/tingsong-admission-court.webp'} : qiNarrativeDestinations[shownLocation.value]);
+const place = computed(() => qiNarrativeDestinations[shownLocation.value]);
 const active = ref(n.value.location === 'home'
   ? props.inspectRoad ? 'road' : props.game.journey.branch === 'none' ? 'teacher' : ''
   : '');
@@ -274,6 +275,7 @@ function combatSnapshot(game: State): CombatSnapshot | null {
   const foe = qiNarrativeEnemy(game);
   return {
     id: `qi-narrative-${location}`, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
+    rival:rivalCast(duel,foe.name,duel.maxEnemy??foe.hp),
     enemyMax: duel.maxEnemy ?? foe.hp, enemyName: foe.name,
     tell: foe.pattern[duel.turn % foe.pattern.length],
     enemyImage: location === "branch" ? "/art/characters/raider.webp" : undefined,

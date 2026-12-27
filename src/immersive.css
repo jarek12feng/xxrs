@@ -1192,6 +1192,10 @@
 .immersive-shell.scene-combat .narrative-heading > small,
 .immersive-shell.scene-combat .narrative-heading-actions { display:none; }
 .combat-receipt-entry { position:fixed; z-index:12; top:84px; left:50%; transform:translateX(-50%); max-width:280px; }
+/* The current move still occupies the centre until recoil has ended. */
+body:has(.combat-field[data-phase]:not([data-phase="ready"]), .lizhao-stage .rival-cast, .bridge-warden[data-exchange]) .combat-receipt-entry {
+  visibility: hidden;
+}
 @media (min-width: 901px) {
   body:has(.contest-world .hero-frames) .combat-receipt-entry { top: 12px; }
   .narrative-stage:not(:has(.contest-world)):has(.hero-frames) .combat-art span { translate: 0 15vh; }

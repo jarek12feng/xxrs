@@ -6,7 +6,37 @@ import {openingRun} from "../tools/opening-pace";
 import {dispatch} from "../src/core";
 import FirstPractice from "../src/scene2d/FirstPractice.vue";
 import ExpeditionPanel from "../src/expedition/ExpeditionPanel.vue";
-import {practiceLooseCart} from "../src/scene2d/practice-pair";
+import {practiceLooseCart, practicePair} from "../src/scene2d/practice-pair";
+import {expeditionRound} from "../src/expedition/combat";
+
+it.each(["spring","blade","breath"] as const)("药坪 %s 护车练习与实战共享来招、招式耗灵和交手记录",main=>{
+  const {practice,escort} = openingRun(main,false);
+  const before = structuredClone(practice);
+  const sample = practicePair(practice)!;
+  const held = dispatch(escort,{type:"expedition",action:"guard",id:"hold"});
+  expect(sample.first.battle).toEqual(held.expedition.duel);
+  const counter = expeditionRound(held,sample.art.move,sample.counter.art)!;
+  expect(sample.follow.battle).toEqual(counter.battle);
+  expect(sample.follow.battle.rival?.pools.playerMana).toBe(4);
+  expect(sample.ordinary.battle).toEqual(expeditionRound(held,"strike")!.battle);
+  expect(practice).toEqual(before);
+});
+
+it("贯通小周天后再练护车，守势续接基础招留痕、施术则清除",()=>{
+  const {practice,escort} = openingRun("spring",false);
+  for (const s of [practice,escort]) s.qiJourney.cultivation.middle = true;
+  const sample = practicePair({...practice,qi:120})!;
+  const held = dispatch({...escort,qi:120},{type:"expedition",action:"guard",id:"hold"});
+  expect(sample.first.battle.rhythm).toBe("g");
+  expect(sample.first.battle).toEqual(held.expedition.duel);
+  expect(sample.ordinary.battle.rhythm).toBe("gs");
+  expect(sample.follow.battle).not.toHaveProperty("rhythm");
+  const loose = dispatch({...escort,qi:120},{type:"expedition",action:"discern",id:"loose"});
+  expect(loose.expedition.duel?.rhythm).toBe("d");
+  const cast = dispatch(loose,{type:"expedition",action:"guard",art:"springBind",id:"bind"});
+  expect(cast.expedition.duel).toMatchObject({ turn:2, rival:{ history:"dg", pools:{ playerMana:4 } } });
+  expect(cast.expedition.duel).not.toHaveProperty("rhythm");
+});
 
 it.each([
   ["spring","springBind","借草根缚住脚踝 · 耗草 1"],

@@ -56,7 +56,7 @@ export function validRuan(j: NascentJourney, s?: State) {
   if (r.duel !== undefined) {
     const d = r.duel;
     if (
-      !fields(d, ["hp", "enemy", "turn", "previous"]) ||
+      !fields(d, ["hp", "enemy", "turn", "previous", "rival"]) ||
       j.location !== "ferry" ||
       j.travel ||
       j.boat.lifted ||
@@ -68,7 +68,7 @@ export function validRuan(j: NascentJourney, s?: State) {
       j.people?.duel ||
       r.end ||
       r.bout === "won" ||
-      !validSwordHistory(d) || ![d.hp, d.enemy, d.turn].every(Number.isSafeInteger) ||
+      !validSwordHistory(d, opponent(s).name, s.version) || ![d.hp, d.enemy, d.turn].every(Number.isSafeInteger) ||
       d.hp < 1 ||
       d.hp > readiness(s, 1).hp ||
       d.enemy < 1 ||

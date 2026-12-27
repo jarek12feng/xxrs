@@ -1,3 +1,4 @@
+import {openRival} from "../src/combat/rivals";
 import { startRealmBattle } from "../src/combat";
 import { createCultivator as createGame } from "./cultivator-fixture";
 
@@ -37,6 +38,7 @@ export function foundationCombatFixture(
   q.duel = {
     ruleset: 2,
     id: id,
+    ...openRival(s.version,e.foe),
     ...startRealmBattle(s, foundationPower(s).hp, e.hp, e.realm),
     effect: "none",
     aid: false,

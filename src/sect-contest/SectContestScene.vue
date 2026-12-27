@@ -14,6 +14,8 @@ import { foundationPower } from "../foundation-journey/combat";
 import type { State, Intent } from "../core";
 import { moves, combatArts, isChainArt, type CombatArt } from "../combat";
 import { gameArts } from "../combat/game";
+import {duelMana,duelArtCost} from "../combat/duel";
+import {contestStyles} from "./styles";
 import { artOptions, selectedArt } from "../scene2d/combat/art-options";
 import type { Move } from "../expedition/content";
 import { contestRank } from "./content";
@@ -38,6 +40,14 @@ const visible = computed(
 const wins = computed(() => t.value.results.filter(result => result === "win").length);
 const foe = computed(() => contestPeer(t.value));
 const pressure = computed(() => contestPressure(t.value));
+const plan=computed(()=>pressure.value?.plan);
+const reserve=computed(()=>{
+  const p=plan.value;
+  if(!p)return "";
+  const {pools,style}=p;
+  return `灵力　你 ${pools.playerMana}/${duelMana.max} · 对方 ${pools.mana}/${style.mana}`+
+    (style.focus?` · ${style.focusName} ${pools.focus}/${style.focus}`:"");
+});
 const referenceGroup = useId();
 provideBattleTempo();
 const autoOpen = ref(false);
@@ -152,7 +162,7 @@ const training=useTraining();
           :turn="t.duel.turn" :player="t.duel.hp" :enemy="t.duel.enemy"
           :player-max="t.duel.maxHp ?? foundationPower(game).hp" :enemy-max="t.duel.maxEnemy ?? foe.hp"
           :enemy-name="foe.name" :tell="pressure.sign"
-          objective="限十二合，落败伤势 +1。只打本场，下一场须另行登台。"
+          :objective="(plan ? reserve+' · '+plan.skill.name+'。' : '')+'限十二合，落败伤势 +1。只打本场，下一场须另行登台。'"
           :options="options" :busy="busy || finishing" @manual="autoOpen = false" @move="play" />
       </template>
       <template #notes
@@ -234,6 +244,11 @@ const training=useTraining();
             </p>
             <DuelVitals :player="t.duel.hp" :player-max="t.duel.maxHp ?? foundationPower(game).hp"
               :enemy="t.duel.enemy" :enemy-max="t.duel.maxEnemy ?? foe.hp" :enemy-name="foe.name" />
+            <details v-if="plan" class="duel-pools">
+              <summary>{{ reserve }}<br>{{ plan.skill.name }} · {{ plan.style.artifact.name }}{{ plan.pools.uses ? "可用" : "已用" }}<span>查看功法</span></summary>
+              <p>{{ foe.name }}修习{{ plan.style.technique }}。{{ plan.style.artifact.hint }}</p>
+              <p>本合对方耗灵 {{ plan.skill.cost }}。基础招回灵 {{ duelMana.recover }}，接招耗灵 {{ duelMana.chain }}，功法和御器耗灵 {{ duelMana.cost }}。每场重新蓄满。</p>
+            </details>
             <div class="contest-terms">限十二合 · 落败伤势 +1 <span>灵草 {{ game.herbs }}</span></div>
             <div class="contest-moves">
               <button
@@ -249,7 +264,7 @@ const training=useTraining();
             <div v-if="techniques.length" class="contest-arts" aria-label="功法、御器与接招">
               <button v-for="o in techniques" :key="o.id" :title="o.detail" :class="{ chain: isChainArt(o.id) }"
                 :disabled="busy || o.disabled" @click="play(o.id)">
-                {{ o.label }}<small v-if="o.disabled">{{ o.detail }}</small>
+                {{ o.label }}<span v-if="plan && !o.disabled" class="mana-cost">耗灵 {{ duelArtCost(o.id as CombatArt) }}</span><small v-if="o.disabled">{{ o.detail }}</small>
                 <small v-else-if="isChainArt(o.id)">接招 · {{ o.detail }}</small>
                 <small v-else-if="o.forecast?.herbs">耗草 {{ o.forecast.herbs }}</small>
               </button>
@@ -285,6 +300,7 @@ const training=useTraining();
             >
             <details v-if="active === 'arena'">
               <summary>赛前听来的招法</summary>
+              <p v-if="contestStyles[t.results.length]">{{ contestStyles[t.results.length]!.technique }} · {{ contestStyles[t.results.length]!.artifact.name }}。{{ contestStyles[t.results.length]!.artifact.hint }}</p>
               <p v-for="tell in foe.tells" :key="tell">{{ tell }}</p>
             </details>
             <button
@@ -470,7 +486,8 @@ const training=useTraining();
 .contest-reference details { margin: 0; }
 .contest-reference details[open] { flex-basis: 100%; }
 @media (min-width: 901px) {
-  .contest-scene :deep(.duel-plan) { left: 51%; right: 2%; width: auto; transform: none; max-height: 78%; }
+  .contest-scene :deep(.in-combat .scene-landscape) { scale:1.27; transform-origin:100% 50%; }
+  .contest-scene :deep(.duel-plan) { left: 60%; right: 2%; width: auto; transform: none; max-height: 78%; }
   .contest-scene :deep(.narrative-stage.in-combat.compact-inspector .narrative-inspector.battle-inspector) {
     width: min(430px, 40%);
     top: 104px;
@@ -498,6 +515,18 @@ const training=useTraining();
   .contest-scene .contest-arts small { line-height: 1.35; }
 }
 .contest-miss { color: #c3cebf; }
+.contest-scene .duel-pools { margin:0; line-height:1.5; font-size:var(--scene-panel-detail,14px); color:#c4dcd2; }
+.duel-pools summary { cursor:pointer; color:#e9ce91; font-variant-numeric:tabular-nums; }
+.duel-pools summary span {float:right; color:#acd1be; font-size:.9em}
+.duel-pools[open] summary span {display:none}
+.mana-cost {color:#b8decf;font-size:.82em;margin-inline-start:.55em;white-space:nowrap}
+@media (min-width:901px) and (max-height:960px) {
+  .contest-scene :deep(.battle-inspector .inspector-actions:has(.duel-pools)) {gap:5px}
+  .contest-scene :deep(.battle-inspector:has(.duel-pools) .narrative-inspector-heading) {margin:0}
+  .contest-scene :is(.contest-moves,.contest-arts) button {padding:5px 8px;line-height:1.4}
+  .contest-scene .contest-arts small {line-height:1.35}
+  .contest-scene .contest-secondary {margin-top:0;padding-top:4px}
+}
 @media (max-width: 480px) {
   .contest-scene {
     padding: 12px;

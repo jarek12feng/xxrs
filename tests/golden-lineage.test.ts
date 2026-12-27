@@ -8,6 +8,7 @@ import {
   type Intent,
   type State,
 } from "../src/core";
+import { beforeCrossing } from "./legacy-world";
 import { actionReceipt } from "../src/action-feedback";
 import { ascensionOptions } from "../src/ascension/rules";
 import { goldenChance, goldenQuote } from "../src/golden-core/rules";
@@ -137,7 +138,7 @@ it.each(["spring", "blade", "breath"] as const)(
       expect(validState(bad)).toBe(false);
     expect(() => migrateSave({ ...made, version: 126 })).toThrow();
     expect(() => migrateSave({ ...prepared, version: 126 })).toThrow();
-    expect(migrateSave({ ...plain, version: 126 })).toEqual(plain);
+    expect(migrateSave({ ...beforeCrossing(plain), version: 126 })).toEqual(beforeCrossing(plain));
   },
 );
 

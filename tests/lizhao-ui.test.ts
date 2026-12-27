@@ -175,6 +175,36 @@ it("旧丹炉先给实物线索与成本，合槽后在炉旁说明失手缘由"
   } finally { app.unmount(); host.remove(); }
 });
 
+it("药池炉蟾从本体向主角喷出毒沫，播出上一合招式，收招清除", async () => {
+  vi.useFakeTimers();
+  const s = lizhaoFixture("blade");
+  Object.assign(s.lizhao, { location: "inner", route: "cooperate", preparation: "ward", outerCleared: true });
+  const game = shallowRef(runLizhao(s, {kind:"fight"}, "pool-fight", lizhaoTick));
+  const host = document.body.appendChild(document.createElement("div"));
+  const app = createApp({ render: () => h(LizhaoPanel, {
+    game: game.value, busy: false,
+    onAct(intent: Intent) {
+      if (intent.type === "lizhao") game.value = runLizhao(game.value, intent.action, "pool-turn", lizhaoTick);
+    },
+  }) });
+  app.mount(host);
+  try {
+    expect(game.value.lizhao.duel?.rival).toBeTruthy();
+    host.querySelector<HTMLButtonElement>('[data-combat-command="guard"]')!.click();
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(320);
+    const cast = host.querySelector('.rival-cast[data-motion="venom"]');
+    expect(cast?.textContent).toContain("鼓腹吞毒");
+    expect(cast?.querySelectorAll(".blow circle").length).toBeGreaterThan(0);
+    await vi.advanceTimersByTimeAsync(220);
+    expect(host.querySelector(".impact-readout.foe")).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(1200);
+    expect(host.querySelector(".creature-cast")).toBeNull();
+  } finally {
+    app.unmount(); host.remove(); vi.clearAllTimers(); vi.useRealTimers();
+  }
+});
+
 it("外层分潮阵眼跟随真实潮势，受击反馈可略过", async () => {
   vi.useFakeTimers();
   const s = lizhaoFixture();

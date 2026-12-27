@@ -1,4 +1,5 @@
 import { varyRecordedRows, varyRecordedMoves } from "../tools/foundation-route-update";
+import { beforeCrossing } from "./legacy-world";
 import { surveyAlreadyFunded } from "../tools/legacy-survey";
 import { lastExchange } from "../src/retreat-rift/review";
 import { thunderEcho } from "../src/retreat-rift/thunder-echo";
@@ -246,8 +247,8 @@ it("异象依原规则续战，130 版禁止混入新招序标记", () => {
     s = step(s, c, "run" + i);
     if (s.rift?.phase === "active") break;
   }
-  expect(s.rift).toMatchObject({ rules: 12 });
-  const snapshot = JSON.parse(JSON.stringify(s));
+  expect(s.rift).toMatchObject({ rules: 13 });
+  const snapshot = JSON.parse(JSON.stringify(beforeCrossing(s)));
   snapshot.version = 130;
   expect(() => migrateSave(snapshot)).toThrow();
   delete snapshot.rift.rules;
@@ -286,7 +287,7 @@ it("沈行舟过重前追剑，读档仍有雷痕，换招复盘同实战，138 
   const play = (x:State, move:"swordRush"|"strike"|"deeper")=>step(x,{type:"rift",action:{step:move,index:resume(x)!.active!.path.length}},move+":"+resume(x)!.active!.path.length);
   const advance = (x:State)=>play(play(x,"swordRush"),"deeper");
   const saved=migrateSave(JSON.parse(JSON.stringify(advance(s))));
-  const legacy=advance(migrateSave({...s,version:138,rift:{...s.rift,rules:2}}));
+  const legacy=advance(migrateSave({...beforeCrossing(s),version:138,rift:{...s.rift,rules:2}}));
   expect(resume(legacy)!.run.imprint).toBeUndefined();
   expect(resume(saved)!.run.imprint).toBe("swordRush");
   const fired=play(saved,"swordRush"), held=play(saved,"strike");

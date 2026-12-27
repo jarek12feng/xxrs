@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import CrossingScene from "./crossing/CrossingScene.vue";
+import { lizhaoLandscapes, returningTideHall } from "./presentation/realm-landscapes";
 import { activityName, workName } from "./realm-work";
 import SceneShortcuts from "./presentation/SceneShortcuts.vue";
 import { journalText } from "./journal/entry-text";
@@ -164,12 +166,14 @@ provide(ascendantSoundKey, {
 });
 provide(styleSoundKey, {
   stopCommand: cue => sound.stopCue(cue),
-  play: cue => {
+  play: (cue,source) => {
+    if(source==="rival")return sound.cue(cue,{channel:"combat-rival",gain:.48});
     // Recovery and the returning wave must not cut off the bell or blade on contact.
     const tail = cue === "spring-return" || cue === "tide-recall";
     sound.cue(cue, { channel: tail ? "combat-return" : "combat-style", gain: tail ? .54 : .86 });
   },
-  stop: () => {
+  stop: source => {
+    if(source==="rival")return sound.stopChannel("combat-rival");
     sound.stopChannel("combat-style");
     sound.stopChannel("combat-return");
   },
@@ -689,13 +693,13 @@ const currentScene = computed(() => {
   }
   if (!g || titleScreen.value || (view.value === "cultivation" && g.outerSea.location === "home" && g.realm < 3))
     return { image: "/scenes/moon-terrace.png", name: "听松山居" };
-  if(g.lizhao.location!=="away") return {image:"/art/world-story/lizhao/chamber.webp",name:g.lizhao.location==="bay"?"伏潮湾":"离照洞天"};
+  if(g.lizhao.location!=="away") return {image:lizhaoLandscapes[g.lizhao.location],name:g.lizhao.location==="bay"?"伏潮湾":"离照洞天"};
   if(g.realm===3 && g.nascentSoul.ability === "done") {
     const site = nascentLandmark(g);
     return {image: site.image, name: site.title};
   }
   if(g.realm===3) return {image:ferryLandscape(g),name:"外海古渡 · 元婴初成"};
-  if(g.realm===2 && g.conclave.location!=="away") return {image:g.conclave.location==="vault"?"/art/conclave/vault.webp":"/art/conclave/court.webp",name:g.conclave.location==="vault"?"归潮秘境":"诸宗会谷"};
+  if(g.realm===2 && g.conclave.location!=="away") return {image:g.conclave.location==="vault"?returningTideHall(g.conclave.depth):"/art/conclave/court.webp",name:g.conclave.location==="vault"?"归潮秘境":"诸宗会谷"};
   if(g.realm===2 && g.outerSea.location==="guild")return {image:"/art/auction/golden-hall.webp",name:"沧澜会馆"};
   if(g.realm===2 && g.outerSea.location!=="home") return {image:g.outerSea.location==="ruins" ? (g.outerSea.cleared?"/art/outer-sea/inner.webp":"/art/outer-sea/ruins.webp"):ferryLandscape(g),name:g.outerSea.location==="ruins"?"退潮遗迹":"外海古渡"};
   if(g.realm===2) return {image:"/scenes/moon-terrace.png",name:g.outerSea.met?"听松行前居":"云外石台"};
@@ -1274,7 +1278,7 @@ async function executeAct(intent: Intent) {
   if (intent.type === "personalNote") return persist(n);
   const beforeKnock = intent.type === "nascentJourney" && intent.action.kind === "startKnock" ? old : undefined;
   if (intent.type === "nascentJourney" && n.status === "complete" && old.status === "alive") freshSeal.value = n;
-  const settledReceipt = actionReceipt(old, n, intent);
+  const settledReceipt = n.crossing ? null : actionReceipt(old, n, intent);
   const clearedThunder = old.nascentSoul.thunder.battle?.kind === "tribulation" && n.nascentSoul.thunder.cleared;
   const settlementField: SettlementField | null = !settledReceipt?.battle || n.status !== 'alive' ||
     settledReceipt.advancement || settledReceipt.milestone || settledReceipt.valleyHarvest ||
@@ -1840,6 +1844,7 @@ const visiblePlace = computed(() => {
 });
 </script>
 <template>
+  <CrossingScene v-if="game?.crossing && !titleScreen" :game="game" :busy="ui.busy" @act="act" />
   <SceneVeil v-if="ready" :scene="visiblePlace" :backdrop="storyScenes?.backdrop" :seed="game?.seed ?? 0"
     :covered="!!(activeFilm || arrivalInscription || sceneCombat || globalTravelRoute || storyScenes?.travelRoute || activeAscension || demoEnding || showPanelModal)" />
   <DemoEnding v-if="game && demoEnding" :game="game" :outcome="demoEnding"

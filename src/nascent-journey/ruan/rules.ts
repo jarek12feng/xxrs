@@ -1,6 +1,6 @@
 import type { State } from "../../world";
-import { startBattle, type CombatArt } from "../../combat";
-import { readiness } from "../../combat/game";
+import type { CombatArt } from "../../combat";
+import { startSwordDuel } from "../sword-exchange";
 import { opponent, waxCost, turns, isExchange, type RuanMove } from "./record";
 import { ruanRound } from "./bout";
 import { finalLine, traceLine, terms } from "./story";
@@ -14,7 +14,7 @@ export function resolveRuan(s: State, k: RuanMove, art?: CombatArt): string {
     return traceLine(s);
   }
   if (k === "ruanBout") {
-    r.duel = startBattle(readiness(s, 1).hp, opponent(s).hp);
+    r.duel = startSwordDuel(s, opponent(s));
     return "阮芷把灯放在两人中间。「六合。请。」";
   }
   if (k === "ruanStop") {

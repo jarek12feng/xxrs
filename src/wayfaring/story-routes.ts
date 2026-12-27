@@ -1,6 +1,6 @@
 import { knowsInland, knowsLandmark } from './discovery';
 import { lizhaoRoundTripArrived, lizhaoStoryRoute } from "./lizhao-route";
-import { qiNarrativeTravel, qiNarrativeDestinations, qiNarrativeLocation } from "../qi-journey/narrative";
+import { qiNarrativeQuote, qiNarrativeTravel, qiNarrativeDestinations, qiNarrativeLocation } from "../qi-journey/narrative";
 import { travelQuote, travelLocation, preferredTravelMode } from "./rules";
 import { sites as inlandSites } from "./routes";
 import { additionalStoryRoute, additionalArrival } from "./additional-story";
@@ -88,6 +88,8 @@ export interface StoryRoute {
   mode: "walk" | "flight" | "sail";
   firstSwordFlight?: boolean;
   firstLandfall?: boolean;
+  /** Depth when the route was planned, before a victory unlocks the next room. */
+  ruinDepth?: number;
   roundTripVia?: string;
 }
 export function storyLocation(s: State, domain: StoryRoute["domain"]) {
@@ -160,11 +162,20 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       note:to === "pact" ? "按完整路程结算，抵达后另行整备与探府；途经古道不授予取材成果。" : "按完整路程结算，途中遇到要事会停下。"};
   }
   if (intent.type === "qiJourney") {
-    const trip = qiNarrativeTravel(s).find(r=>r.action === intent.action);
+    const action = intent.action;
+    // These choices also bring the player home. Keep the actual choice and its
+    // requirements, and never offer it as a generic return on the world map.
+    const resolvesAmbush = action === "ambush:yield" || action === "ambush:escort" ||
+      action === "ambush:capture" || action === "ambush:release";
+    const trip = qiNarrativeTravel(s).find(r=>r.action === (resolvesAmbush ? "ambush:return" : action));
     if (trip) {
       const route=pair("qiNarrative","听松药路 · "+qiNarrativeDestinations[trip.to].name,
-        trip.from,trip.to,[qiNarrativeDestinations[trip.from].name,qiNarrativeDestinations[trip.to].name],trip.distance,trip);
-      return {...route,note:"入窟月份包含行路与勘路；撤回不另收费，已取得的历练成果保留。"};
+        trip.from,trip.to,[qiNarrativeDestinations[trip.from].name,qiNarrativeDestinations[trip.to].name],trip.distance,
+        resolvesAmbush ? qiNarrativeQuote(s, action) : trip);
+      const note = trip.to === "branch" ? "循药路去青嶂支路。段厉守在岔口，到了再决定如何应对。"
+        : trip.from === "branch" ? "沿支路折回山门药坪，不另耗年月。"
+        : "入窟月份包含行路与勘路；撤回不另收费，已取得的历练成果保留。";
+      return {...route,note};
     }
   }
   if (intent.type === 'sectContest' && (intent.action.kind==='enter' || (intent.action.kind==='leave' && s.sectContest.stage==='finished'))) {
@@ -414,6 +425,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       ...base,
       ...q,
       domain: "sea",
+      ruinDepth: s.outerSea.cleared,
       from,
       to,
       // Capture this before settlement writes the ferry record. A voyage interrupted
@@ -463,6 +475,7 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
       ...base,
       ...q,
       domain: "conclave",
+      ruinDepth: s.conclave.depth,
       from,
       to,
       title: "外海 · 诸宗会与归潮",

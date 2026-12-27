@@ -1,15 +1,16 @@
-import {recordRhythm} from "../combat";
 import { escortRoute } from "./escort-route";
 import { rememberWin } from "../field-signs/shadow-record";
 import { roadPractice } from "../qi-cultivation/road-insight";
-import { isChainArt, startRealmBattle } from "../combat";
+import {escortTellMove} from "./cargo";
+import { validRival } from "../combat/rivals";
+import { isChainArt } from "../combat";
 import { grantTechnique } from "../techniques";
 import type { CombatArt } from "../combat";
 import type { State } from "../world";
 import { expeditionIntermission } from "./progression";
 import { departurePause, readArrayTag, escortStory, expeditionHerbReward, encounters, escortResponses, type Move } from "./content";
 import { roadGuide } from "./road-guide";
-import { expeditionArtContext, expeditionRound } from "./combat";
+import { expeditionArtContext, expeditionBattle, expeditionRound } from "./combat";
 import { arrayCues } from "./array-cues";
 import { gameArtError, readiness } from "../combat/game";
 import { grantMarginReward } from "../battle-margin";
@@ -135,26 +136,25 @@ export function runExpedition(
         complete(s);
         if (cart) q.last = cart.result + q.last;
       } else {
-        q.duel = { ...startRealmBattle(s, readiness(s).hp, e.hp, e.realm) };
+        q.duel = expeditionBattle(s, e);
         if (q.cleared === 0) q.cargo = "tied";
         q.last = q.cleared === 0 ? `车把式刚勒住车。蒙面人越过钱袋，刀尖点向${roadGuide(s)}怀里的账册。` : escortStory(s, q.cleared);
       }
     }
   } else {
-    const q = s.expedition,
-      d = q.duel!;
+    const q = s.expedition;
     const turn = expeditionRound(s, a as Move, art);
     if (!turn) return input;
     const { correct, damage, incoming, healing, herbs, note } = turn.exchange;
     const usedArrayOpening = "arrayResponse" in turn.exchange && turn.exchange.arrayResponse;
     const arrayContact = q.cleared === 2 && !correct && incoming > 0 && !usedArrayOpening
-      ? arrayCues[d.turn % arrayCues.length]!.miss
+      ? arrayCues[q.duel!.turn % arrayCues.length]!.miss
       : "";
     const follow = escortOpening(q)?.move === a;
     const escortResponse = !follow && q.cleared === 0 && !art && (correct || incoming > 0)
-      ? escortResponses[encounters[0].pattern[d.turn % encounters[0].pattern.length]!] : undefined;
-    Object.assign(d, turn.battle);
-    if(s.version>=145 && (s.realm>0 || s.qi>=120)) recordRhythm(d,a,art);
+      ? escortResponses[escortTellMove(q)] : undefined;
+    const d = turn.battle;
+    q.duel = d;
     s.herbs = turn.remainingHerbs;
     // A landed hit and the stance we committed are independent. Even a missed strike leaves pursuit to shed.
     q.effect = a as Move;
@@ -163,7 +163,7 @@ export function runExpedition(
     if (escortResponse) q.last = (correct ? escortResponse.met : escortResponse.missed) + q.last;
     if (turn.exchange.cargo) {
       q.cargo = turn.exchange.cargo;
-      q.last = cargoBeat[q.cargo] + ` 敌方气势 −${damage}。` + (art && isChainArt(art) ? note : "");
+      q.last = cargoBeat[q.cargo] + ` 敌方气势 −${damage}。` + (art && isChainArt(art) ? note : turn.exchange.resultText ? " " + turn.exchange.resultText : "");
     }
     if (turn.outcome === "win") {
       if (!q.cleared) rememberWin(s,"raider",d.turn);
@@ -289,6 +289,6 @@ export function validExpedition(s: State): boolean {
     d.hp > 0 &&
     int(d.enemy, encounters[q.cleared]!.hp) &&
     d.enemy > 0 &&
-    int(d.turn, 11)
+    int(d.turn, 11) && validRival(s.version,d,encounters[q.cleared]!.foe,q.effect)
   );
 }

@@ -42,7 +42,9 @@ import {
 } from "./rules";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; finishing: [active: boolean] }>();
+import {rivalIntent} from "../combat/rivals";
 const g = computed(() => props.game.goldenCore);
+const stag=computed(()=>g.value.duel&&rivalIntent(g.value.duel,"护圃木鹿",g.value.duel.maxEnemy??goldenFoe(props.game).hp));
 const visible = computed(
   () =>
     props.game.status === "alive" &&
@@ -337,6 +339,7 @@ const training=useTraining();
     <p v-if="g.duel" role="status">
       第 {{ g.duel.turn + 1 }} 合 / 最多 16 合 · 你的气势 {{ g.duel.hp }} ·
       木鹿气势 {{ g.duel.enemy }} · 灵草 {{ game.herbs }} · 败退伤势 +1 · 出招不耗年月<br />{{ goldenGardenCue(game).tell }}
+      <small v-if="stag"><br/>{{stag.skill.name}} · 枢能 {{stag.pools.mana}}/{{stag.style.mana}} · 阵纹 {{stag.pools.focus}}/{{stag.style.focus}} · 你的灵力 {{stag.pools.playerMana}}　{{stag.skill.sign}}</small>
       <template v-if="g.duel.effect === 'strike' && game.journey.main === 'spring'">石缝里露出一丛活根。</template>
     </p>
     <p v-if="gardenReport?.lead" class="garden-contact" role="status">{{ gardenReport.lead }}</p>

@@ -100,6 +100,8 @@ it('认负保留原约，超期后可重新登台', () => {
 
 it('v108 观摩和交锋存档原样续玩，旧档夹带新字段、未来胜期或虚报胜场均拒读', () => {
   const old = {...enter(act(start,{type:'arenaScout'})),version:108};
+  expect(() => migrateSave(structuredClone(old))).toThrow();
+  delete old.social.arena.duel!.rival;
   const loaded = migrateSave(structuredClone(old));
   expect(loaded.social.arena).toEqual(old.social.arena);
   expect(flagStep(play(loaded))).toBeUndefined();

@@ -1,3 +1,4 @@
+import { roles } from "../combat/ordinary";
 import type { Move } from "../combat";
 import { arrayCues } from "./array-cues";
 import { yuArchive } from "../timeline/cultivators";
@@ -33,8 +34,8 @@ export const encounters = [
     stage: 0,
     name: "山道护送",
     foe: "劫药客",
-    hp: 34,
-    attack: 8,
+    hp: roles.劫药客.hp,
+    attack: roles.劫药客.attack,
     cost: 2,
     reward: 4,
     pattern: ["guard", "strike", "discern"] as Move[],

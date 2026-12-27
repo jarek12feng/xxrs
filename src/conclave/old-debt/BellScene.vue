@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { returningTideHall } from "../../presentation/realm-landscapes";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import { useSceneBackdrop } from "../../presentation/scene-backdrop";
 import { computed, ref, watch } from "vue";
@@ -9,7 +10,7 @@ import { bellRule } from "./bell-combat";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const b = computed(() => props.game.conclave.bell!);
-const backdrop = computed(() => b.value.trace ? "/art/bell-grotto/landing.webp" : "/art/conclave/vault.webp");
+const backdrop = computed(() => b.value.trace ? "/art/bell-grotto/landing.webp" : returningTideHall(props.game.conclave.depth));
 useSceneBackdrop(() => backdrop.value);
 const k = computed(() => keeper(props.game));
 const lines = computed(() => bellLines(props.game));

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {rivalCast} from "../combat/rivals";
 import { computed, shallowRef, watch, onBeforeUnmount, onMounted } from 'vue';
 import type { CombatSnapshot } from '../scene2d/combat/sequence';
 import type { Move, CombatArt } from '../combat';
@@ -35,7 +36,7 @@ onBeforeUnmount(() => { clearFinish(); environment?.dispose(); });
 const garden = computed(() => props.atGarden || ['path', 'won'].includes(props.game.goldenCore.expedition));
 const snapshot = computed(() => {
   const d = props.game.goldenCore.duel;
-  return d ? {id:'condensation-garden',turn:d.turn,player:d.hp,enemy:d.enemy,enemyMax:d.maxEnemy,playerMax:d.maxHp,enemyName:'护圃木鹿',enemyImage:'/art/puppets/orchid-stag.webp',effect:d.effect} : finish.value;
+  return d ? {id:'condensation-garden',rival:rivalCast(d,'护圃木鹿',d.maxEnemy??d.enemy),turn:d.turn,player:d.hp,enemy:d.enemy,enemyMax:d.maxEnemy,playerMax:d.maxHp,enemyName:'护圃木鹿',enemyImage:'/art/puppets/orchid-stag.webp',effect:d.effect} : finish.value;
 });
 </script>
 <template>
@@ -56,5 +57,13 @@ const snapshot = computed(() => {
 .condensation-world :deep(.combat-player),.condensation-world :deep(.combat-enemy) {bottom:13%;height:38%;width:28%;}
 .condensation-world :deep(.combat-player) {left:40%;}
 .condensation-world :deep(.combat-enemy) {right:2%;}
+/* In the full story shell the inspector already has a separate column. */
+@media (min-width:901px) {
+  :global(.later-story .story-location .condensation-world.in-garden) { right: 0; }
+  .in-garden .preparation-hero, .condensation-world :deep(.combat-player) { left: 21%; }
+  .in-garden .garden-guardian, .condensation-world :deep(.combat-enemy) { right: 17%; }
+  .condensation-world :deep(.combat-name) { bottom: -28px; }
+  .condensation-world :deep(.combat-skip) { left: 55%; bottom: 3%; }
+}
 @media(max-width:900px) {.condensation-world{right:0;}.preparation-hero{left:22%;bottom:35%;}.garden-guardian{left:58%;right:auto;bottom:38%;}}
 </style>

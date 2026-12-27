@@ -12,6 +12,7 @@ import {
   type State,
   type Intent,
 } from "../src/core";
+import { beforeCrossing } from "./legacy-world";
 import { currentPractice } from "../src/progression/field-practice";
 import spring from "../docs/verification/turning-point-p2/spring.json";
 import blade from "../docs/verification/turning-point-p2/blade.json";
@@ -77,7 +78,7 @@ function checkChoice(s: State, n: State) {
         true,
       ).chance,
     ).toBeLessThan(100);
-    const old = { ...s, version: 125 };
+    const old = { ...beforeCrossing(s), version: 125 };
     expect(() => migrateSave(old)).toThrow();
     delete old.fieldPractice;
     const restored = migrateSave(old);

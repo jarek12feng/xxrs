@@ -2,7 +2,10 @@ import { ref, watch } from "vue";
 
 // Only the current fighters are warmed. A stale response never marks a new
 // fighter's atlas ready. Consumers latch readiness once at the start of a turn.
-export function useCombatSheets(sources: () => string[]) {
+export function useCombatSheets(
+  sources: () => string[],
+  accepts: (src: string, width: number, height: number) => boolean = (_, w, h) => w === 1792 && h === 896,
+) {
   const ready = ref(new Set<string>());
   watch(
     sources,
@@ -19,8 +22,7 @@ export function useCombatSheets(sources: () => string[]) {
       const images = urls.map((src) => {
         const atlas = new Image();
         atlas.onload = () => {
-          if (atlas.naturalWidth === 1792 && atlas.naturalHeight === 896)
-            active.add(src);
+          if (accepts(src, atlas.naturalWidth, atlas.naturalHeight)) active.add(src);
         };
         atlas.src = src;
         return atlas;

@@ -48,11 +48,12 @@ export function combatFeedback(
   )
     return null;
   const p = foundationExchange(before, intent.action.move, intent.action.art,intent.action.order)!;
-  const enemy = next?.enemy ?? (won ? 0 : Math.max(0, d.enemy - p.damage));
-  const incoming = won ? 0 : Math.min(d.hp, p.incoming);
-  const healing = won ? 0 : p.healing;
+  const enemy = next?.enemy ?? Math.max(0, d.enemy - p.damage);
+  const lethal = won && !enemy;
+  const incoming = lethal ? 0 : Math.min(d.hp, p.incoming);
+  const healing = lethal ? 0 : p.healing;
   const player =
-    next?.hp ?? (won ? d.hp : Math.max(0, d.hp - incoming) + healing);
+    next?.hp ?? (lethal ? d.hp : Math.max(0, d.hp - incoming) + healing);
   const effects: string[] = [];
   if (intent.action.art) effects.push(combatArts[intent.action.art].name);
   if (p.imprintName) effects.push(p.imprintName);

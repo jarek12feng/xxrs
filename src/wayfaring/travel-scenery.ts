@@ -1,3 +1,4 @@
+import { lizhaoLandscapes, qiTrialLandscapes, returningTideHall } from "../presentation/realm-landscapes";
 import { cloudLedgeImage } from "../golden-core/cloud-ledge";
 import { mistScenes } from "../mist";
 import { roadScenes } from "../road";
@@ -33,6 +34,7 @@ export interface TravelScenery {
   landing?: { x: number; y: number };
 }
 export interface TravelSceneryRequest {
+  ruinDepth?: number;
   firstLandfall?: boolean;
   domain: string;
   from: string;
@@ -49,6 +51,7 @@ export interface TravelSceneryRequest {
     gender?: string;
     companionshipStage?: string;
     seaCleared?: number;
+    conclaveDepth?: number;
     goldenDirection?: import("../golden-story/state").GoldenStory["direction"];
     cloudStepReturn?: boolean;
     ferryOutcome?: FoundationJourney["ferryOutcome"];
@@ -83,7 +86,7 @@ const frontier = place(
 );
 const pact = place("/art/secret-pact/zhaoxuan-outer-gate-v1.webp", "ruins");
 const court = place("/art/conclave/court-empty-v1.webp", "settlement");
-const vault = place("/art/conclave/vault.webp", "ruins");
+const vault = place(returningTideHall(0), "ruins");
 const guildQuay = place("/art/auction/golden-guild-quay.webp", "sea");
 
 /** Domain-qualified endpoints: "home" and "ferry" are not global place IDs.
@@ -156,11 +159,11 @@ export const travelSceneryPlaces: Readonly<
   },
   lizhao: {
     away: seaFerry,
-    harbor: place("/art/world-story/golden/tide-dike-council.webp", "sea"),
-    outer: place("/art/outer-sea/ruins.webp", "ruins"),
-    inner: place("/art/outer-sea/inner.webp", "ruins"),
-    chamber: place("/art/world-story/lizhao/chamber.webp", "ruins"),
-    bay: place("/art/review-fixes/fuchao-bay.webp", "sea"),
+    harbor: place(lizhaoLandscapes.harbor, "sea"),
+    outer: place(lizhaoLandscapes.outer, "ruins"),
+    inner: place(lizhaoLandscapes.inner, "ruins"),
+    chamber: place(lizhaoLandscapes.chamber, "ruins"),
+    bay: place(lizhaoLandscapes.bay, "sea"),
   },
   pact: { frontier, inner: pact },
   contest: {
@@ -187,9 +190,11 @@ function endpoint(domain: string, id: string, name?: string): PlaceScenery {
   // These authored adapters deliberately reuse "site" for distinct visits.
   if (id === "site") {
     if (domain === "qi") {
-      if (name === "青石遗府·凝元内府" || name === "散修探索") return inner;
-      if (name === "宗门试炼") return forest;
-      if (name === "药谷修行" || name === "药谷淬脉泉") return spring;
+      if (name === "青石遗府·凝元内府") return inner;
+      if (name === "散修探索") return place(qiTrialLandscapes.wander, "ruins");
+      if (name === "宗门试炼") return place(qiTrialLandscapes.sect, "forest");
+      if (name === "药谷修行") return place(qiTrialLandscapes.medicine, "forest");
+      if (name === "药谷淬脉泉") return spring;
     }
     if (domain === "social") {
       if (name === "灯下小院") return home;
@@ -365,8 +370,23 @@ function lizhaoPursuitVoyage(input: TravelSceneryRequest) {
   };
 }
 
+function ruinWalkVerse(from: string, to: string, depth: number) {
+  if (from === "vault") return depth
+    ? "深殿的镜光渐远，石阶尽头又见会谷的旗影。"
+    : "外殿的水声渐远，石阶尽头又见会谷的旗影。";
+  if (to === "vault") return depth
+    ? "定神珠在掌心轻颤。越过外殿，前方石镜里多了一道人影。"
+    : "沿背潮的石道走到尽头，外殿的水面上浮着一点珠光。";
+  if (from === "ruins") return depth
+    ? "踏出内府，顺着退潮石道走回古渡。"
+    : "外府的石阶又漫上了水，古渡的船灯已在眼前。";
+  return depth ? "越过外府的铜门，内府的石阶还浸在水里。" : "潮水退下，石道一直通到外府门前。";
+}
+
 /** Pure scene projection, called once per itinerary. Animation never reprices it. */
 export function travelScenery(input: TravelSceneryRequest): TravelScenery {
+  const depth = input.ruinDepth ?? (input.domain === "conclave"
+    ? input.context?.conclaveDepth : input.context?.seaCleared) ?? 0;
   function currentEndpoint(
     id: string,
     name: string | undefined,
@@ -376,6 +396,8 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
       return place(orchardBankArt, "river");
     if (input.domain === "golden" && input.from === "home" && input.to === "wall" && id === "home")
       return mountain;
+    if (id === "vault" && (input.domain === "conclave" || input.domain === "sea"))
+      return place(returningTideHall(depth), "ruins");
     if (input.domain === "companion" && id === "site") {
       const image =
         input.context?.gender === "female"
@@ -388,7 +410,7 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
     if (
       input.domain === "sea" &&
       id === "ruins" &&
-      (input.context?.seaCleared ?? 0) > 0 &&
+      depth > 0 &&
       !(input.from === "guild" && input.mode === "sail")
     )
       return place("/art/outer-sea/inner.webp", "ruins");
@@ -445,7 +467,10 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
       disembark: { x: 37, y: 84 },
       arrivalNote: "你在潮门下船，登上归潮外殿的石阶。",
     }),
-    ...((vaultPath || tidePath) && mode === "walk" && { scenicWalk: true }),
+    ...((vaultPath || tidePath) && mode === "walk" && {
+      scenicWalk: true,
+      verse: ruinWalkVerse(input.from, input.to, depth),
+    }),
     ...(input.domain === "inland" && input.from === "home" && input.to === "ferry" && mode === "walk"
       ? {
           scenicWalk: true,

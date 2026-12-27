@@ -41,6 +41,7 @@ export const freshGoldenCore = (): GoldenCore => ({
   duel: null,
   last: "",
 });
+import {validRival} from "../combat/rivals";
 export function validGoldenCore(s: State) {
   const g = s.goldenCore;
   const int = (v: unknown, max = 1e9) =>
@@ -129,7 +130,7 @@ export function validGoldenCore(s: State) {
       d.hp > 0 &&
       int(d.enemy, 200 * (d.enemyScale ?? 1)) &&
       d.enemy > 0 &&
-      int(d.turn, 15) &&
+      int(d.turn, 15) && validRival(s.version,d,"护圃木鹿",d.effect) &&
       ["", "guard", "strike", "discern"].includes(d.effect))
   );
 }

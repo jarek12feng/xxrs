@@ -218,6 +218,8 @@ const guardPhase=computed(()=>conclavePhase(props.game)?.guardBeat);
 <template>
   <div
     class="golden-world"
+    :data-battle-site="combat?.id"
+    :data-hall="domain === 'conclave' && inRuins ? (game.conclave.depth ? 'mirror' : 'pearl') : undefined"
     :style="{ '--array-shift': `${100 - ARRAY_CORE_X}%`, '--array-core-y': `${ARRAY_CORE_Y}%` }"
     :data-cue="cue"
     :data-phase="phase"
@@ -338,7 +340,9 @@ const guardPhase=computed(()=>conclavePhase(props.game)?.guardBeat);
       />
       <img v-if="showSeal" src="/art/outer-sea/seal.webp" alt="镇潮印" />
     </div>
-    <CombatField :equipment="game" :realm="game.realm" :art="art" :healing="healing" :snapshot="combat" :array-target="!!combat?.array" :hero="hero" :hero-name="game.name" @skip="emit('skip')">
+    <CombatField
+      :terrain="!inRuins ? undefined : domain === 'sea' ? 'tide' : game.conclave.depth ? 'echo' : 'shallows'"
+      :equipment="game" :realm="game.realm" :art="art" :healing="healing" :snapshot="combat" :array-target="!!combat?.array" :hero="hero" :hero-name="game.name" @skip="emit('skip')">
       <template v-if="domain === 'conclave' && game.conclave.duel?.kind === 'contest' && game.conclave.duel.index === 2" #field-effect="{phase}">
         <ChengSealField :game="game" :beat="phase" />
       </template>
@@ -596,6 +600,17 @@ const guardPhase=computed(()=>conclavePhase(props.game)?.guardBeat);
 }
 .golden-world :deep(.combat-enemy:has(.fighting-array)) { --array-slot-x: calc(50% - 1.64 * var(--array-shift)); }
 .golden-world :deep(.combat-enemy:has(.fighting-array) .combat-name) { left: var(--array-slot-x); bottom: 27%; }
+@media (min-width:901px) {
+  /* Keep the clam on the wet channel and the player on the dry slab. */
+  .golden-world[data-hall="pearl"] :deep(.combat-enemy) { bottom: 23%; }
+  .golden-world[data-hall="pearl"] :deep(.combat-enemy .combat-name) { bottom: 100%; }
+  .golden-world[data-hall="mirror"] :deep(.combat-enemy) { bottom: 18%; }
+  .golden-world[data-hall="mirror"] :deep(.combat-enemy .combat-name) { bottom: 18%; }
+  /* Land on the causeway, clear of the broken post and open water. */
+  .golden-world[data-battle-site^="sea-"] :deep(.combat-player) { left: 26%; bottom: 35%; }
+  .golden-world[data-battle-site="sea-1"] :deep(.combat-enemy) { right: 29%; bottom: 35%; }
+  .golden-world[data-battle-site^="sea-"] :deep(.combat-name) { bottom: -26px; }
+}
 @media (min-width: 1100px) {
   .waiting-array { left:calc(43.52% - .23 * var(--array-shift)); width:min(9.57%, 172px); }
 }

@@ -1,3 +1,4 @@
+import { varyRecordedRows } from "../tools/foundation-route-update";
 import { readFileSync } from "node:fs";
 import { expect, it, beforeAll } from "vitest";
 import {
@@ -8,6 +9,7 @@ import {
   type Intent,
   type State,
 } from "../src/core";
+import { beforeCrossing } from "./legacy-world";
 import { fieldRead, fieldTell } from "../src/field-signs/battle-read";
 import { combatArts, type CombatArt, type Move } from "../src/combat";
 import { conclaveRound } from "../src/conclave/rules";
@@ -22,9 +24,9 @@ beforeAll(() => {
   )
     .trim()
     .split("\n");
-  for (const [i, line] of lines.entries()) {
+  const rows = varyRecordedRows(lines.map(line=>JSON.parse(line)));
+  for (const [i, {intent,id}] of rows.entries()) {
     if ([417, 426, 438, 459].includes(i)) saves.set(i, s);
-    const { intent, id } = JSON.parse(line);
     const n = dispatch(s, { ...intent, id });
     if (n === s || !validState(n)) throw Error("命令 " + i);
     s = n;
@@ -64,7 +66,7 @@ function vault(
   const orders = {
     reading: ["discern", "discern", "discern", "guard", "strike", "discern"],
     assault: ["discern", "discern", "strike", "guard", "strike", "strike"],
-    steady: ["discern", "discern", "guard", "guard", "swordRush", "guard"],
+    steady: ["discern", "sealAnchor", "guard", "guard", "swordRush", "guard"],
   } as const;
   let s = moves(at(417), ...orders[style]);
   for (const action of [
@@ -97,10 +99,13 @@ it("同一人物在会谷的真实胜招和归潮水路共同决定设防时间�
 it("同一引招可以冒险抢攻，也可御印留力再追剑，战果随实际施招结算", () => {
   const bait = moves(at(426), "discern", "strike");
   expect(migrateSave(JSON.parse(JSON.stringify(bait)))).toEqual(bait);
-  const charge = moves(bait, "swordRush", "guard");
+  const rush = moves(bait, "swordRush");
+  expect(rush.conclave.duel?.hp).toBe(800);
+  expect(moves(rush, "guard").injury).toBeGreaterThan(bait.injury);
+  const charge = moves(bait, "strike", "guard");
   const turn = moves(bait, "sealAnchor", "swordRush");
   expect([charge.conclave.duel?.hp, turn.conclave.duel?.hp]).toEqual([
-    400, 3300,
+    1200, 3300,
   ]);
   const a = moves(charge, "strike"),
     b = moves(turn, "strike");
@@ -200,7 +205,8 @@ it("回流和迎浪下三门功法、三件法宝各自保留取舍，不能用�
   expect(cast("blade", "tideSeal", "pearlReflect")).toBeUndefined();
 });
 it("v155在战旧档保留截招，不能夹带新战标记", () => {
-  const start = at(426);
+  const start = beforeCrossing(at(426));
+  delete start.conclave.duel!.rival;
   expect(() => migrateSave({ ...start, version: 155 })).toThrow();
   start.conclave.duel!.flanks = true;
   const prior = migrateSave({ ...start, version: 155 });

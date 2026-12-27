@@ -1,3 +1,4 @@
+import {openRival} from "../combat/rivals";
 import { startRealmBattle, type CombatArt, type Move } from "../combat";
 import type { State } from "../world";
 import { foundationTurn, foundationPower } from "./combat";
@@ -30,6 +31,7 @@ export function startZhouPractice(s: State, round = 1): ZhouPractice {
   const rival = challenges.rank2;
   return {
     duel: {
+      ...openRival(s.version,rival.foe),
       ...startRealmBattle(s, foundationPower(s).hp, rival.hp, rival.realm),
       turn: round - 1, id: "rank2", ruleset: 2, effect: "none", aid: s.foundationJourney.aid,
     },

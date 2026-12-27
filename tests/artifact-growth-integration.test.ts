@@ -1,4 +1,4 @@
-import { withoutChronicle } from './legacy-world';
+import { beforeCrossing, withoutChronicle } from './legacy-world';
 import { actionReceipt } from "../src/action-feedback";
 import { combatValidationState } from "../src/combat";
 import { prepareRealmAction } from "../tools/realm-preparation";
@@ -18,6 +18,7 @@ it("公开剧情路线取得剑胚、续炼印珠、温养换装、真正破罡�
     return p.send(intent);
   };
   act({ kind: "cultivate", artifact: "tideSeal" });
+  expect(p.state.itemGrowth.golden.duel?.rival).toBeUndefined();
   for(let i=0;i<3;i++)act({kind:"move",move:"guard"});
   act({ kind: "cultivate", artifact: "spiritPearl" });
   for(let i=0;i<3;i++){act({kind:"move",move:"guard"});act({kind:"move",move:"discern"});}
@@ -29,6 +30,7 @@ it("公开剧情路线取得剑胚、续炼印珠、温养换装、真正破罡�
     equipmentTurnEffect(afterCultivation, "discern", true, "strike").note,
   ).toContain("定神珠护识");
   act({ kind: "claim", preparation: "sense" });
+  expect(artifactExchange(p.state, "guard")?.intent).toBe("三剑压匣");
   for (let i = 0; p.state.itemGrowth.golden.duel && i < 18; i++)
     act({
       kind: "move",
@@ -42,6 +44,7 @@ it("公开剧情路线取得剑胚、续炼印珠、温养换装、真正破罡�
     p.send({ type: "treasure", action: { kind: "withdraw", item } });
   p.send({ type: "treasure", action: { kind: "deploy", item: "tideBlade" } });
   act({ kind: "prove" });
+  expect(artifactExchange(p.state, "guard")?.intent).toBe("潮锋试罡");
   // One final blow can defeat the statue without satisfying the proof.
   const nearEnd = structuredClone(p.state);
   nearEnd.itemGrowth.golden.duel!.enemy = 1;
@@ -88,6 +91,18 @@ it("拒绝绕过器室地点与外层历练的战中档，保留正常战中迁�
   });
   const battle = p.state;
   expect(validState(battle)).toBe(true);
+  p.send({ type: "artifactGrowth", action: { kind: "move", move: "guard" } });
+  const played = p.state;
+  expect(played.itemGrowth.golden.duel?.rival).toMatchObject({ history: "g", pools: { focus: 1 } });
+  expect(migrateSave(JSON.parse(JSON.stringify(played)))).toEqual(played);
+  const corrupt = structuredClone(played);
+  corrupt.itemGrowth.golden.duel!.rival!.pools.focus = 99;
+  expect(validState(corrupt)).toBe(false);
+  const legacy = beforeCrossing(played);
+  expect(() => migrateSave({ ...legacy, version: 163 })).toThrow();
+  delete legacy.itemGrowth.golden.duel!.rival;
+  const resumed = migrateSave({ ...legacy, version: 163 });
+  expect(artifactExchange(resumed, "strike")?.intent).toBeUndefined();
   for (const field of ["outerCleared", "location"] as const) {
     const bad = structuredClone(battle);
     if (field === "outerCleared") bad.lizhao.outerCleared = false;
@@ -99,7 +114,7 @@ it("拒绝绕过器室地点与外层历练的战中档，保留正常战中迁�
   old.version = 45;
   delete old.treasures.auctionArchive;
   const upgraded = migrateSave(old);
-  expect(upgraded.itemGrowth.golden).toEqual(combatValidationState(battle).itemGrowth.golden);
+  expect(upgraded.itemGrowth.golden).toEqual(old.itemGrowth.golden);
   expect(validState(upgraded)).toBe(true);
 });
 

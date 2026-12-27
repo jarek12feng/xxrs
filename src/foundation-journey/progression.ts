@@ -15,7 +15,7 @@ import { isGrowthAction, growthQuote, routeForBattle } from "./growth";
 import { realmStageLabel } from "../progression";
 import { formationPreparation } from "../golden-core/preparation";
 import type { State } from "../world";
-import { challenges, rankIds, sideChoices } from "./content";
+import { challenges, isGuestBout, rankIds, sideChoices } from "./content";
 import type { BattleId, JourneyAction } from "./state";
 import { springAppointmentQuote, springAppointmentWatchError } from "./spring-appointments";
 import { wakeCoreError } from "./old-core";
@@ -86,7 +86,8 @@ export function battleError(s: State, id: BattleId, wellApproach?: unknown) {
   const error = challengeError(s, id);
   if (error) return error;
   if (s.stones < (id === "frontier" && q.growth.routes.frontier.choice === "careful" ? 0 : e.cost)) return `需灵石 ${e.cost}；可劳作筹备`;
-  if (rankIds.includes(id) && s.age < adultAgeMonths) return "年满十八岁后可参加";
+  if ((rankIds.includes(id) || isGuestBout(id)) && s.age < adultAgeMonths) return "年满十八岁后可参加";
+  if (isGuestBout(id)) return s.version >= 161 && s.realm === 1 ? "" : "仅限筑基组接帖";
   if (rankIds.includes(id))
     return rankIds[q.board.wins.length] === id ? "" : "先击败本组前一位对手";
   if(id==="moon")return poolFight(s)?"":"先在云外古道回应苏婉宁，踏上沉月台石阶";

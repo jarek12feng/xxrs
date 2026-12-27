@@ -8,6 +8,7 @@ import {
   migrateSave,
   type State,
 } from "../src/core";
+import { beforeCrossing } from "./legacy-world";
 import { nascentJourneyQuote } from "../src/nascent-journey/rules";
 import {
   skySites,
@@ -48,7 +49,7 @@ function wander(s: State, kind: SkySite, trace = secretAt(kind).path) {
   });
 }
 it("神游须亲历异象。错路耗时，乱序之外的非法输入不结算，兼容旧档", () => {
-  const s = migrateSave({ ...home, version: 143 });
+  const s = migrateSave({ ...beforeCrossing(home), version: 143 });
   expect(s.nascentJourney.skyRoad).toBeUndefined();
   for (const k of skySites.filter((x) => x !== "skyWall"))
     expect(wander(s, k)).toBe(s);

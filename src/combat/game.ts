@@ -206,7 +206,7 @@ export function arenaContext(
 export { combatStyle } from "./style";
 
 /** Shared state adapter; each chapter supplies its own current telegraph and target. */
-export function gameArtContext(s: State, scene: Pick<ArtContext,'flow'|'cadence'|'previous'|'opponent'|'tell'|'terrain'|'chain'>, useHerbs = true): ArtContext {
+export function gameArtContext(s: State, scene: Pick<ArtContext,'dueling'|'flow'|'cadence'|'previous'|'opponent'|'tell'|'terrain'|'chain'>, useHerbs = true): ArtContext {
   const rank = s.growth ? mainTraining(s) : 0;
   const discipline = rank > 0 ? { realm:s.realm, rank } : undefined;
   const battle=s.outerSea?.duel ?? s.conclave?.duel ?? s.lizhao?.duel ?? s.nascentSoul?.thunder?.battle;

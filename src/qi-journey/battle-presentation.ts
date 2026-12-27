@@ -6,6 +6,7 @@ import { useActorPlayback } from '../presentation/actor-action/use-actor-playbac
 import { useBattleSettlement } from '../scene2d/combat/battle-settlement';
 import { combatExchangeDuration, type CombatSnapshot } from '../scene2d/combat/sequence';
 import type { QiAction } from './content';
+import {rivalCast} from "../combat/rivals";
 import { qiEnemy, qiRound } from './rules';
 import { springBaitBeats } from './scene-performance';
 import { qiExpectedMove } from './tactics';
@@ -20,6 +21,7 @@ export function qiBattleSnapshot(game: State): CombatSnapshot | null {
     turn: q.duel.turn,
     player: q.duel.hp,
     enemy: q.duel.enemy,
+    rival:rivalCast(q.duel,enemy.name,q.duel.maxEnemy??enemy.hp),
     enemyName: enemy.name,
     tell: qiExpectedMove(game, enemy.identity, enemy.pattern),
     enemyImage: q.trial ? enemy.image : `/art/scene2d/${enemy.identity}-v1.png`,

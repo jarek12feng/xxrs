@@ -11,7 +11,7 @@ export const settings: Record<Page,[string,string,MusicCue]>={
   blades:["听雪出鞘",river,"crossing-blades"],testimony:["古渡画供",river,"one-brush"],
   search:["案房旧拓",river,"one-brush"],echo:["刀意已散",river,"one-brush"],
   fire:["地火炉",shop,"grand-ruins"],
-  shadow:["一命还一命","/art/outer-sea/ruins.webp","crossing-blades"],
+  shadow:["一命还一命","/art/secret-realms/ambush.webp","crossing-blades"],
   repair:["炉边守火",shop,"home"],parcel:["无名木匣",shop,"one-brush"],
   sunset:["无事也来",dusk,"one-brush"],tea:["洞府外","/art/shadow-trail/courtyard.webp","home"],
   truth:["故人有罪","/art/shadow-trail/courtyard.webp","one-brush"],

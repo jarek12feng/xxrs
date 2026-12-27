@@ -93,5 +93,6 @@ it("镇潮印压住逆鳞后，辨影仍能破招，抢攻多削势也多受反�
   expect(rush.damage).toBeGreaterThan(safe.damage);
   expect(rush.incoming).toBeGreaterThan(safe.incoming);
   delete s.outerSea.duel!.flanks; delete s.outerSea.duel!.flow;
+  delete s.outerSea.duel!.rival;
   expect(seaExchange(migrateSave({...s,version:152}),"strike")!.correct).toBe(false);
 });

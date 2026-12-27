@@ -1,6 +1,6 @@
 import {recordRhythm} from "../src/combat";
 import type { State } from "../src/core";
-import { foundationExchange } from "../src/foundation-journey/combat";
+import { foundationExchange, foundationTurn, rankConcession } from "../src/foundation-journey/combat";
 import { challenges } from "../src/foundation-journey/content";
 import type { Move } from "../src/expedition/content";
 export interface CombatRoute {
@@ -9,21 +9,22 @@ export interface CombatRoute {
   grass: number;
 }
 export function simulateMove(s: State, move: Move): State | null {
-  const d = s.foundationJourney.duel!,
-    p = foundationExchange(s, move)!;
-  const enemy = Math.max(0, d.enemy - p.damage);
-  const hp = enemy === 0 ? d.hp : Math.max(0, d.hp - p.incoming) + p.healing;
-  if (!hp) return null;
-  const duel={...d,hp,enemy,turn:d.turn+1,effect:move};
+  const d = s.foundationJourney.duel!;
+  const result=foundationTurn(s,move);
+  if (!result || result.outcome==="loss") return null;
+  const duel={...d,...result.battle,effect:move};
   if(s.version>=145)recordRhythm(duel,move);
   return {
     ...s,
-    herbs: s.herbs - p.herbs,
+    herbs: result.remainingHerbs,
     foundationJourney: {
       ...s.foundationJourney,
       duel,
     },
   };
+}
+function won(d:NonNullable<State["foundationJourney"]["duel"]>){
+ return !d.enemy || rankConcession(d.id,d);
 }
 // Bounded planning over exact public previews, not a claim of a globally optimal player policy.
 export function findCombatRoute(
@@ -44,7 +45,7 @@ export function findCombatRoute(
         });
       }
     const winners = next.filter(
-      (r) => r.state.foundationJourney.duel!.enemy === 0,
+      (r) => won(r.state.foundationJourney.duel!),
     );
     if (winners.length)
       return winners.sort(
@@ -62,7 +63,8 @@ export function findCombatRoute(
     });
     for (const r of next) {
       const d = r.state.foundationJourney.duel!;
-      const key = [d.hp, d.enemy, d.effect,d.rhythm, r.state.herbs].join(":");
+      const pools=d.rival?.pools;
+      const key = [d.hp, d.enemy, d.effect,d.rhythm, r.state.herbs,d.rival?.history,pools?.mana,pools?.focus,pools?.uses,pools?.playerMana].join(":");
       if (!unique.has(key)) unique.set(key, r);
       if (unique.size >= beam) break;
     }
@@ -76,7 +78,7 @@ export function fixedCombatRoute(initial: State, policy: Move | "read") {
   while (
     state &&
     state.foundationJourney.duel!.turn < 12 &&
-    state.foundationJourney.duel!.enemy
+    !won(state.foundationJourney.duel!)
   ) {
     const d = state.foundationJourney.duel!,
       e = challenges[d.id];
@@ -91,7 +93,7 @@ export function fixedCombatRoute(initial: State, policy: Move | "read") {
     state = simulateMove(state, move);
   }
   return {
-    won: !!state && state.foundationJourney.duel!.enemy === 0,
+    won: !!state && won(state.foundationJourney.duel!),
     hp: state?.foundationJourney.duel!.hp ?? 0,
     grass: state ? initial.herbs - state.herbs : null,
     moves: sequence,

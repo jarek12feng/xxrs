@@ -7,6 +7,7 @@ import {
   validState,
   type State,
 } from "../src/core";
+import { beforeCrossing } from "./legacy-world";
 import { readFoundationRows } from "../tools/foundation-route-update";
 import { foundationCombatFixture } from "../tools/foundation-combat-fixture";
 import { simulateMove } from "../tools/foundation-tactics-audit";
@@ -97,7 +98,9 @@ function firstStudy() {
   );
   for (const { intent, id } of rows) {
     if (intent.type === "tideStudy") return s;
-    s = dispatch(s, { ...intent, id });
+    const next = dispatch(s, { ...intent, id });
+    if (next === s) throw Error("候会前指令被拒 " + JSON.stringify({ id, intent }));
+    s = next;
   }
   throw Error("未到候会");
 }
@@ -106,7 +109,7 @@ it("照骨泉取法或径行，旧档不补发，选择不能伪造、透支、�
     q = tideStudy(s)!,
     o = q.omen!;
   expect(o.name).toBe("照骨泉");
-  expect(tideStudy(migrateSave({ ...s, version: 148 }))?.omen).toEqual(o);
+  expect(tideStudy(migrateSave({ ...beforeCrossing(s), version: 148 }))?.omen).toEqual(o);
   const c = {
     type: "tideStudy",
     form: q.form,
@@ -130,9 +133,9 @@ it("照骨泉取法或径行，旧档不补发，选择不能伪造、透支、�
       false,
     );
   expect(migrateSave(JSON.parse(JSON.stringify(n)))).toEqual(n);
-  const old = migrateSave({ ...plain, version: 148 });
+  const old = migrateSave({ ...beforeCrossing(plain), version: 148 });
   expect(old.tideStudy?.echoes).toBeUndefined();
-  expect(() => migrateSave({ ...n, version: 148 })).toThrow();
+  expect(() => migrateSave({ ...beforeCrossing(n), version: 148 })).toThrow();
   const fight = {
     ...n,
     conclave: {

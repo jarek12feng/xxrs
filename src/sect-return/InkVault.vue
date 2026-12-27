@@ -60,7 +60,7 @@ onBeforeUnmount(() => {
 <template>
   <section class="vault">
     <template v-if="bout">
-      <CombatField
+      <CombatField terrain="seal"
         practice-sound
         :snapshot="{
           id: 'inkVault',
@@ -216,7 +216,7 @@ onBeforeUnmount(() => {
   inset: 0;
   background:
     linear-gradient(#08151a99, transparent, #091e19b3),
-    url(/art/secret-pact/zhaoxuan-chamber.webp) center/cover;
+    url(/art/secret-realms/ink-vault.webp) center/cover;
 }
 .duel {
   position: absolute;
@@ -233,7 +233,8 @@ onBeforeUnmount(() => {
   bottom: 37%;
   object-position: bottom;
 }
-.vault > .combat-field { bottom: 15%; }
+.vault > .combat-field { bottom: 10%; }
+.vault :deep(.combat-name) { bottom: -30px; }
 .grave {
   position: absolute;
   bottom: 38%;
