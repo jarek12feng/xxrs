@@ -61,6 +61,48 @@ it('starts in one home scene; only selected local controls expand and Escape res
 it('exit opens the qi journey rather than the default road chapter',async()=>{
  await click('山门 · 炼气历练');expect(document.querySelector('.story-scenes')?.getAttribute('data-chapter')).toBe('qi');expect(document.querySelector('.cultivation-room')).toBeNull();expect(save).not.toHaveBeenCalled();
 });
+it('进出洞府都先收景再换景，跳过或连点不重复执行，洞府选项不重播', async () => {
+ const animation = vi.spyOn(Element.prototype, 'getAnimations').mockReturnValue([{} as Animation]);
+ const veil = () => document.querySelector<HTMLElement>('.scene-veil')!;
+ const room = () => document.querySelector('.cultivation-room');
+ const finish = async () => { veil().dispatchEvent(new Event('animationend')); await flush(); };
+ try {
+   await click('山门 · 炼气历练');
+   expect(room()).toBeTruthy();
+   expect(veil().dataset.phase).toBe('closing');
+   const first = veil().dataset.effect;
+   await finish();
+   expect(room()).toBeNull();
+   expect(document.querySelector('.story-scenes')?.getAttribute('data-chapter')).toBe('qi');
+   expect(veil().dataset.phase).toBe('opening');
+   expect(veil().dataset.effect).toBe(first);
+   await finish();
+   expect(veil()).toBeNull();
+   await click('洞府修行');
+   expect(room()).toBeNull();
+   const second = veil();
+   expect(second.dataset.effect).not.toBe(first);
+   await click('洞府修行');
+   expect(veil()).toBe(second);
+   const skip = new KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true });
+   document.dispatchEvent(skip);
+   await flush();
+   expect(skip.defaultPrevented).toBe(true);
+   expect(room()).toBeTruthy();
+   expect(veil()).toBeNull();
+   expect(document.querySelector('[role=dialog]')).toBeNull();
+   await click('洞府修行');
+   await click('蒲团 · 打坐修行');
+   expect(veil()).toBeNull();
+   await click('当前冒险');
+   expect(veil().dataset.phase).toBe('closing');
+   window.dispatchEvent(new Event('pointerdown'));
+   await flush();
+   expect(room()).toBeNull();
+   expect(veil()).toBeNull();
+   expect(save).not.toHaveBeenCalled();
+ } finally { animation.mockRestore(); }
+});
 it('洞府丹炉先给当前缺口，小周天行功说明只在蒲团出现一次', async () => {
  const { state } = await load();
  const early = structuredClone(state!);

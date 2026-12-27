@@ -137,6 +137,86 @@
   22% { opacity: 1; }
   to { transform: scale(5); opacity: 0; }
 }
+/* The same layer stays mounted across the swap. Hold the opaque frame
+   for the last 40ms of closing and first 60ms of opening. */
+.scene-veil[data-phase] {
+  z-index: 40;
+  --duration: 560ms;
+  --ink: #10282b;
+  background: var(--ink);
+  animation: passage-open var(--duration) linear both;
+}
+.scene-veil[data-phase="closing"] {
+  --duration: 340ms;
+  pointer-events: auto;
+  animation-name: passage-close;
+}
+@keyframes passage-close {
+  from { opacity: 0; }
+  55% { opacity: .5; }
+  88%, to { opacity: 1; }
+}
+@keyframes passage-open {
+  from, 11% { opacity: 1; }
+  52% { opacity: .55; }
+  to { opacity: 0; }
+}
+.scene-veil[data-phase] > * {
+  animation-timing-function: cubic-bezier(.4,0,.35,1);
+  animation-delay: 0s;
+}
+.scene-veil[data-phase="closing"] > * { animation-direction: reverse; }
+.scene-veil[data-phase][data-effect="mist"] { --ink: #52696a; }
+.scene-veil[data-phase][data-effect="scroll"] { --ink: #382819; }
+.scene-veil[data-phase] .door {
+  background:
+    linear-gradient(90deg, #260c1599, transparent 80%, #210e0caa),
+    repeating-linear-gradient(90deg, #0003 0 1px, transparent 2px 7px),
+    repeating-linear-gradient(45deg, #e2c58d12 0 1px, transparent 1px 4vmin),
+    repeating-linear-gradient(-45deg, #e2c58d12 0 1px, transparent 1px 4vmin),
+    radial-gradient(ellipse at 85% 45%, #913b2c, #42171a 72%);
+}
+.scene-veil[data-phase] .ripple.echo { width: 43vmin; height: 43vmin; }
+.halo {
+  background:
+    radial-gradient(ellipse at 49% 83%, #fff2bf 0%, #f2ae5eb3 7%, transparent 39%),
+    radial-gradient(ellipse at 50% 0%, #d6eaf3, #6495ae88 41%, transparent 75%);
+  animation: lantern var(--duration) both;
+}
+.scene-veil .moonlight {
+  inset: -12% -16% -70%;
+  background: url("/art/ui/cloud-bank.svg") center / cover;
+  mask-image: linear-gradient(transparent, #0009 48%, transparent 92%);
+  animation: drift var(--duration) both;
+}
+@keyframes lantern {
+  from, 11% { transform: scale(1); }
+  to { transform: scale(1.4) translateY(-12%); opacity: .2; }
+}
+.vortex, .seal {
+  margin: auto;
+  width: 90vmin;
+  height: 90vmin;
+  border-radius: 50%;
+  animation: circulation var(--duration) both;
+}
+.vortex {
+  background: repeating-conic-gradient(from 30deg, transparent 0deg, #9eecd84d 52deg, transparent 60deg);
+  mask-image: radial-gradient(transparent 14%, black 42%, transparent 70%);
+}
+.seal {
+  width: 44vmin;
+  height: 44vmin;
+  background: url("/art/ui/moon-seal.svg") center / contain no-repeat;
+  box-shadow: 0 0 10vmin #5ec8b785, inset 0 0 6vmin #83cbad61;
+  border: 3px double #fbe2a388;
+  outline: 1px solid #e1dfae77;
+  outline-offset: 2vmin;
+}
+@keyframes circulation {
+  from, 11% { transform: rotate(0) scale(1); }
+  to { transform: rotate(38deg) scale(1.8); opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .scene-veil { display: none; animation: none; }
 }

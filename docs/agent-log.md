@@ -4641,3 +4641,11 @@ A professional hand-painted 2D video game WALK CYCLE sprite sheet on a fully tra
 - 处理录像时不改原件。夺简战后返家、舟工接应、旧长春蜃母等路线在读取时按完整战斗片段适配。六合过蜃母的旧长春路线仍守住深殿，保留后续雷劫对其战绩的读势。v164 前样本剔除当时没有的字段，保留非法档被拒与合法旧局续玩的对照。使用项目样本和模拟旧档，未操作真实玩家存档。
 - 首轮全量 707 文件有 15 项失败，定位在教学与实战开场不一致、旧录像输入、旧版样本字段、对手变招后的战术窗口与界面提示。药坪与真实护车共用开场及回合记忆，周雁回复练显示归雁环，制胜提示优先于露隙风险。验证铜卫连招逆转、舟工续守及未续守、长春大比续脉、争魁和新旧护车取舍。隔离同时进行的洞府进出转场改动后，npm test 通过 707 文件 5184 项。
 - 以 Electron 隔离窗口挂载实际组件，在 1280×720 以测试状态分别点守势。雾岭第一次检查发现主角悬空，按所在场景调整双脚及特效落点。复查[雾岭石角](crossing-duel-20261227/peak.png)、[孤灯乌灯客](crossing-duel-20261227/sea.png)、[青嶂雾阵](crossing-duel-20261227/mist.png)、[青嶂山风](crossing-duel-20261227/gale.png)，截图缩至 820 像素宽，后两张暂停在特效中段。定位调整后追加复测 5 文件 106 项通过，最终 npm run build 通过，Vite 仍提示部分分块超过 500 kB。git diff --check 与暂存差异检查通过。未逐一人工完整试玩所有分支，未逐场试听或验证低配帧率及 Steam 环境。
+
+## 2026-12-27　洞府进出转场
+
+- 洞府修行、剧情里的回府与蒲团、山门和当前冒险等视图入口共用收景和揭景。收景 340 毫秒，遮严后切换视图和原有环境声，再用 560 毫秒揭开。点击或按键可以跳过，收景时拦下对原场景的误操作。减弱动态、后台和已有战斗或旅行等演出避让，动画不可用时仍可换景。洞府内开合操作面板不触发。未改规则、存档、世界年月、实际位置和资源。
+- 依现场背景、行旅章节、地点和境界筛选，再按原有独立种子序列抽取，排除上次进出和同方向刚用过的效果。炼气实测[朱门合拢](verification/cultivation-passage-1227/qi0-closing.jpg)、[遮严](verification/cultivation-passage-1227/qi0-opening.jpg)、[临山静台](verification/cultivation-passage-1227/qi-inside.jpg)与[卷帘出府](verification/cultivation-passage-1227/qi1-opening.jpg)。外海实测[水月](verification/cultivation-passage-1227/sea0-closing.jpg)、[月光灯火](verification/cultivation-passage-1227/sea1-opening.jpg)、[云雾](verification/cultivation-passage-1227/sea2-opening.jpg)，金丹起另有[灵印合拢](verification/cultivation-passage-1227/seal4-closing.jpg)及[散开](verification/cultivation-passage-1227/seal4-opening.jpg)。按中间帧修正了月光云层边缘。
+- 在独立 Electron 档用正式构建测试炼气第 0 月、金丹外海古渡第 1873 月，每档连续进出三轮，另试减弱动态往返。1280×720 检查前景、切景和结束状态，880×640 检查鼠标跳过。另跑外海四轮，灵印完整进出。各轮测试前后读取的存档一致。场景与转场两文件 15 项通过，涵盖提前换景回归、同种子复现、连续点击、键盘跳过、减弱动态和动画缺失。未逐一试玩全部剧情入口，未实际试听，未验证 Steam 和低配帧率。
+- npm run build 通过，保留大分块提示。共享工作区 npm test 运行 707 个文件，5168 / 5183 项通过。12 个文件共 15 项失败，涉及战斗、旧路线回放与存档迁移等。field-pilot 两项复跑仍停在第 458 步。检查这 12 个文件的静态依赖，未引入 App.vue、SceneVeil.vue 和本次选景模块，未修改相关规则或放宽断言。
+- 在已合入斗法与行旅修复的 d6b19c32 上整合洞府转场，再跑转场和洞府界面 2 文件 15 项通过。npm test 全量 707 文件 5188 项全部通过，前述 15 项失败已消除。npm run build 和 git diff --check 通过，Vite 仍有分块超过 500 kB 的提示。
