@@ -62,6 +62,7 @@ import { familyQuestPlace } from "./expedition/progression";
 import { forgetFamilySearch, readFamilySearch, rememberFamilySearch } from "./exploration/family-search-resume";
 import StoryScenes from "./scene2d/StoryScenes.vue";
 import SceneVeil from "./presentation/SceneVeil.vue";
+import { passagePlace } from "./presentation/cultivation-passage";
 import { advanceStoryPreference, writeStoryPreference } from './scene2d/story-preference';
 import { eventSpeech } from "./presentation/dialogue/event-speech";
 import EventScene from "./scene2d/EventScene.vue";
@@ -472,7 +473,7 @@ async function closeReceipt() {
   }
   if (foundationHandoff === "road") {
     storyEntry.value = "road";
-    resumeStory();
+    await resumeStory();
     await nextTick();
     storyScenes.value?.choose("road");
   } else if (foundationHandoff === "foundation") {
@@ -487,7 +488,7 @@ async function closeReceipt() {
     !game.value?.social.scene
   ) {
     if (returnPanel === "world" && returnToStory) {
-      view.value = "story";
+      await switchView("story");
       dialog.value = "";
     } else if (returnPanel === "exploration") {
       atlasMode.value = "explore";
@@ -583,9 +584,22 @@ function remountStoryForLoadedSave() {
 }
 const storyScenes = ref<InstanceType<typeof StoryScenes>>();
 const audioChapter = ref<import("./scene2d/story-routing").StoryChapter>();
+const sceneVeil = ref<InstanceType<typeof SceneVeil>>();
+function switchView(target: typeof view.value) {
+  const s = game.value;
+  const swap = () => { ui.history = false; view.value = target; };
+  if (!s || !sceneVeil.value || (!ui.history && view.value === target) ||
+      (ui.history && target === "story") || globalTravelRoute.value || sceneCombat.value ||
+      titleScreen.value || activeFilm.value || s.crossing) return swap();
+  ui.running = false;
+  const entering = target === "cultivation";
+  const chapter = (!entering && storyEntry.value) || audioChapter.value || "";
+  const place = passagePlace(s, chapter, entering ? storyScenes.value?.backdrop : undefined);
+  return sceneVeil.value.cross({ place, realm: s.realm, entering }, swap);
+}
 watch(view, (next) => { cultivationPane.value = ""; if (next === "cultivation") storyEntry.value = ""; });
 async function sitAtJourneyMat() {
-  view.value = "cultivation";
+  await switchView("cultivation");
   await nextTick();
   openCultivationPane("practice");
 }
@@ -595,16 +609,15 @@ async function trainAfterStudy(intent: Intent) {
 }
 async function inspectTide() {
   if (game.value?.realm !== 2 || ui.busy || ui.running || receiptExpanded.value) return;
-  leaveCultivation();
+  await leaveCultivation();
   await nextTick();
   storyScenes.value?.inspectTide();
 }
 function leaveCultivation() {
   if (!game.value || ui.busy || receiptExpanded.value) return;
   ui.running = false;
-  ui.history = false;
   storyEntry.value = game.value.realm === 0 ? "qi" : game.value.realm === 1 ? "foundation" : game.value.realm === 3 ? (game.value.nascentSoul.ability === "done" ? "nascentJourney" : "nascent") : "sea";
-  view.value = "story";
+  return switchView("story");
 }
 let cultivationReturnFocus: HTMLElement | null = null;
 const skipCultivationFold = ref(false);
@@ -739,7 +752,7 @@ async function followOpening() {
   switch (opening.value.action) {
     case "road":
       storyEntry.value = "road";
-      view.value = "story";
+      await switchView("story");
       showRoad.value = true;
       if (game.value?.adventure.road.stage === "home") {
         if (game.value.adventure.road.thanked) globalTravel.open({ type: "road", action: "market" });
@@ -750,7 +763,7 @@ async function followOpening() {
       }
       break;
     case "cultivate":
-      view.value = "cultivation";
+      await switchView("cultivation");
       activity.value = "cultivate";
       break;
     case "skills":
@@ -761,7 +774,7 @@ async function followOpening() {
       break;
     case "initiation":
       storyEntry.value = "admission";
-      view.value = "story";
+      await switchView("story");
       break;
     case "break":
       openPanel("break");
@@ -779,7 +792,7 @@ function openRelicWorkshop(relic: "sword" | "vial") {
 async function returnToArray() {
   closePanel();
   storyEntry.value = "road";
-  view.value = "story";
+  await switchView("story");
   showRoad.value = true;
   await nextTick();
   storyScenes.value?.openRoadObjective();
@@ -808,7 +821,7 @@ async function inspectAfterAdvancement() {
   const { realm, stage } = receipt.value.advancement.moment;
   await closeReceipt();
   if (realm !== 0 || stage !== 1) return leaveCultivation();
-  resumeStory();
+  await resumeStory();
   await nextTick();
   await storyScenes.value?.inspectQiSite("prepare");
 }
@@ -850,12 +863,12 @@ const earlyPractice = computed(() => {
 });
 async function inspectOuting() {
   if ((!materialToRefine.value && !earlyPractice.value) || ui.busy || ui.running || receiptExpanded.value) return;
-  leaveCultivation();
+  await leaveCultivation();
   await nextTick();
   await storyScenes.value?.inspectQiSite(materialToRefine.value ? "journey" : "prepare");
 }
 async function visitCaravan() {
-  resumeStory();
+  await resumeStory();
   await nextTick();
   await storyScenes.value?.inspectQiSite("caravan");
 }
@@ -1032,8 +1045,8 @@ const breakthroughChapters = computed(() => {
 });
 function visitPreparation(id: string) {
   if (!breakthroughChapters.value.some(route => route.id === id) || ui.busy || receiptExpanded.value) return;
-  leaveCultivation();
   storyEntry.value = id;
+  switchView("story");
 }
 const newFoundationLetter = computed(() => {
   const s = game.value, result = practiceResult.value;
@@ -1135,10 +1148,8 @@ function followPause() {
   const target = pauseReason.value?.target;
   if (!target || ui.busy || receiptExpanded.value) return;
   pauseReason.value = null;
-  if (target === "story") {
-    view.value = "story";
-    ui.history = false;
-  } else if (target === "cultivate") view.value = "cultivation";
+  if (target === "story") switchView("story");
+  else if (target === "cultivate") switchView("cultivation");
   else {
     openPanel(target);
   }
@@ -1493,16 +1504,15 @@ async function advance(months: number) {
 async function resumeFoundationJourney(chapter: "foundation" | "contest" = "foundation") {
   if (!game.value || game.value.realm !== 1 || ui.busy || receiptExpanded.value) return;
   storyEntry.value = chapter;
-  resumeStory();
+  await resumeStory();
   await nextTick();
   storyScenes.value?.choose(chapter);
 }
 function resumeStory() {
   if (dialog.value === "world" && atlasMode.value === "explore") setAtlasMode("story");
   dialog.value = "";
-  view.value = "story";
-  ui.history = false;
   showRoad.value = false;
+  return switchView("story");
 }
 function openTravelFromShortcut(intent: Intent) {
   if (!globalTravel.open(intent)) return false;
@@ -1845,7 +1855,7 @@ const visiblePlace = computed(() => {
 </script>
 <template>
   <CrossingScene v-if="game?.crossing && !titleScreen" :game="game" :busy="ui.busy" @act="act" />
-  <SceneVeil v-if="ready" :scene="visiblePlace" :backdrop="storyScenes?.backdrop" :seed="game?.seed ?? 0"
+  <SceneVeil v-if="ready" ref="sceneVeil" :scene="visiblePlace" :backdrop="storyScenes?.backdrop" :seed="game?.seed ?? 0"
     :covered="!!(activeFilm || arrivalInscription || sceneCombat || globalTravelRoute || storyScenes?.travelRoute || activeAscension || demoEnding || showPanelModal)" />
   <DemoEnding v-if="game && demoEnding" :game="game" :outcome="demoEnding"
     :notice="notice" @revisit="restoreGame($event, { before: game, flight: 'return' })"
@@ -2035,11 +2045,11 @@ const visiblePlace = computed(() => {
       }"
     >
       <AscendantHall v-if="game.realm >= 2" ref="shrine" :game="game" :busy="ui.busy || receiptExpanded" :act="act" :notice="notice" />
-      <RiftScene v-if="game.realm" ref="riftScene" @home="ui.history=false; view='cultivation'" :game="game" :busy="ui.busy" :act="act" :notice="notice" />
+      <RiftScene v-if="game.realm" ref="riftScene" @home="switchView('cultivation')" :game="game" :busy="ui.busy" :act="act" :notice="notice" />
       <section class="journey">
         <aside v-if="game.treasures.auction?.entered && !game.treasures.auction.closed" class="opening-guide auction-return" aria-label="拍卖正在进行">
           <p>你还在拍卖会场。结束竞拍或离场后，再继续修行与行旅。</p>
-          <button @click="view='story'; storyEntry=game.treasures.auction?.venue==='golden'?'sea':game.treasures.auction?.venue==='market'?'road':'foundation'; dialog=''">返回拍卖会 · 继续竞拍或离场</button>
+          <button @click="storyEntry=game.treasures.auction?.venue==='golden'?'sea':game.treasures.auction?.venue==='market'?'road':'foundation'; dialog=''; switchView('story')">返回拍卖会 · 继续竞拍或离场</button>
         </aside>
         <aside
           v-if="pauseReason && !ui.running"
@@ -2057,10 +2067,7 @@ const visiblePlace = computed(() => {
         <nav v-if="!sceneCombat" class="journey-navigation" aria-label="游戏视图">
           <button
             :class="{ active: !ui.history && view === 'story' }"
-            @click="
-              ui.history = false;
-              view = 'story';
-            "
+            @click="switchView('story')"
           >
             当前冒险
           </button>
@@ -2070,7 +2077,7 @@ const visiblePlace = computed(() => {
         </nav>
         </Teleport>
         <StoryScenes :key="storyViewRevision" :navigation-dock="dockNavigation ? chapterDock : undefined" ref="storyScenes" @conversation="sceneConversation = $event" @finishing="storyBattleFinishing = $event" @outcome-hold="localBattleHold = $event" @sound="playSceneSound" @stop-sound="stopSceneSound" @scene="audioChapter = $event" :entry-chapter="storyEntry" v-if="!ui.history && view === 'story'" :game="game" :busy="ui.busy || ui.running || receiptExpanded || !!battleSettlement || localBattleHold" :show-road="showRoad" :receipt="receipt" :combat-feedback="combatFeedback"
-          @act="worldAct" @practice-mat="sitAtJourneyMat" @cultivate="view = 'cultivation'" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @family-trail="openFamilyTrail" @road="showRoad = true" @equipment="openPanel('gear')" @forge="openRelicWorkshop('sword')" @board="openPanel('fieldBoard')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
+          @act="worldAct" @practice-mat="sitAtJourneyMat" @cultivate="switchView('cultivation')" @map="openPanel('world')" @breakthrough="dialog = 'break'" @mist="openMist" @family-trail="openFamilyTrail" @road="showRoad = true" @equipment="openPanel('gear')" @forge="openRelicWorkshop('sword')" @board="openPanel('fieldBoard')" @sect="openPanel('sect')" @inventory="openPanel('inventory')" />
         <template v-if="!ui.history && view === 'cultivation'"
           ><section
             class="cultivation-room desktop-scene"
@@ -2453,7 +2460,7 @@ const visiblePlace = computed(() => {
       <nav v-if="!sceneCombat" class="quick-dock" aria-label="场景快捷操作">
         <button v-if="hasCultivationKit(game)" class="dock-cultivation"
           :aria-pressed="!ui.history && view === 'cultivation'"
-          @click="ui.history = false; view = 'cultivation'">洞府修行</button>
+          @click="switchView('cultivation')">洞府修行</button>
         <div v-if="!ui.history && view === 'cultivation'" class="cultivation-objects" role="group" aria-label="洞府现场入口">
           <button v-if="game.social.arena.duel" @click="openPanel('arena')">返回听松擂台 · 继续交锋</button>
           <button :disabled="ui.busy || ui.running" :aria-pressed="cultivationPane === 'practice'" @click="openCultivationPane('practice')"><span class="object-place">蒲团 · </span>打坐修行</button>

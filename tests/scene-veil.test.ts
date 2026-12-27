@@ -1,13 +1,16 @@
 // @vitest-environment happy-dom
-import { createApp, h, nextTick, reactive } from "vue";
+import { createApp, h, nextTick, reactive, ref } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import SceneVeil from "../src/presentation/SceneVeil.vue";
 import SessionNotice from "../src/SessionNotice.vue";
+import { passageChoices, passagePlace } from "../src/presentation/cultivation-passage";
+import { createCultivator } from "../tools/cultivator-fixture";
 
 function setup() {
   const props = reactive({ scene: "title", backdrop: "", seed: 42, covered: false });
   const el = document.createElement("div");
-  const app = createApp({ render: () => h(SceneVeil, { ...props }) });
+  const controller = ref<InstanceType<typeof SceneVeil>>();
+  const app = createApp({ render: () => h(SceneVeil, { ...props, ref: controller }) });
   app.mount(el);
   afterUnmount.push(() => app.unmount());
   const veil = () => el.querySelector<HTMLElement>(".scene-veil");
@@ -17,12 +20,35 @@ function setup() {
     await nextTick();
     return veil()?.dataset.effect;
   }
-  return { props, veil, move };
+  return { props, veil, move, controller };
 }
 const afterUnmount: (() => void)[] = [];
 afterEach(() => {
   afterUnmount.splice(0).forEach(fn => fn());
   vi.restoreAllMocks();
+});
+
+it("洞府转场按环境筛选，进出不连用，同种子可重现，动画丢失也能落地", async () => {
+  const a = setup(), b = setup();
+  const run = async ({ controller, props, veil }: ReturnType<typeof setup>) => {
+    const picks: string[] = [];
+    for (let i = 0; i < 24; i++) {
+      const entering = i % 2 === 0;
+      const change = vi.fn(() => { props.scene = entering ? "cultivation/home" : "story/sea"; });
+      const done = controller.value!.cross({ place: "water", realm: 2, entering }, change);
+      await nextTick();
+      picks.push(veil()!.dataset.effect!);
+      await done;
+      await nextTick();
+      expect(change).toHaveBeenCalledOnce();
+      expect(veil()).toBeNull();
+    }
+    expect(new Set(picks)).toEqual(new Set(["mist", "moon", "light", "aura"]));
+    expect(picks.every((p,i) => p !== picks[i-1] && p !== picks[i-2])).toBe(true);
+    expect(props.seed).toBe(42);
+    return picks;
+  };
+  expect(await run(a)).toEqual(await run(b));
 });
 
 it("连续通知只为新文案重播淡入，保留收起按钮和播报区域", async () => {
@@ -39,6 +65,26 @@ it("连续通知只为新文案重播淡入，保留收起按钮和播报区域"
   expect(alert.textContent).toBe(state.message);
   expect(alert.firstElementChild).not.toBe(text);
   expect(el.querySelector("button")).toBe(button);
+});
+
+it("山门、坊市、山野与渡口按现场选景，金丹以后才出现灵气印", () => {
+  const s = createCultivator("山居客", "wood", 42);
+  expect(passagePlace(s, "admission")).toBe("hall");
+  expect(passagePlace(s, "road", "/scenes/mountain-market.jpg")).toBe("hall");
+  expect(passagePlace(s, "mist")).toBe("mountain");
+  expect(passagePlace(s, "road", "/scenes/moon-terrace.png")).toBe("night");
+  expect(passagePlace(s, "foundation", "/art/outer-sea/ferry.webp")).toBe("water");
+  expect(passageChoices({place:"hall", realm:1, entering:true})).toEqual(["doors", "scroll", "light"]);
+  expect(passageChoices({place:"mountain", realm:2, entering:false})).toContain("aura");
+});
+
+it("减弱动态时直接入府，不留遮幕，不在下一帧补播", async () => {
+  vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
+  const { props, controller, veil } = setup();
+  await controller.value!.cross({place:"hall", realm:0, entering:true}, () => { props.scene = "cultivation/home"; });
+  await nextTick();
+  expect(props.scene).toBe("cultivation/home");
+  expect(veil()).toBeNull();
 });
 
 it("异步章节挂载背景只揭景一次，章内换地点仍正常揭景", async () => {
