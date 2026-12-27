@@ -1,10 +1,27 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { characterArt, heroArt } from "../presentation/art";
+import type { Key } from "./hidden-site-content";
 import { siteTrial } from "./site-trial";
 import { hiddenSite, type SeekCommand } from "./hidden-sites";
 import type { State } from "../world";
 const props = defineProps<{ game: State; busy: boolean; inline?: boolean }>();
 const emit = defineEmits<{ act: [c: Omit<SeekCommand, "id">] }>();
+// Marks follow the pictured objects, including when searching for the cache.
+const marks: Record<Key, [number, number][]> = {
+  dew: [[21, 40], [54, 61], [81, 49]],
+  vein: [[21, 48], [51, 35], [80, 52]],
+  chamber: [[14, 43], [50, 58], [85, 43]],
+  furnace: [[21, 42], [50, 62], [82, 57]],
+  tide: [[23, 48], [50, 36], [77, 48]],
+  eye: [[19, 58], [51, 46], [86, 36]],
+  shadow: [[37, 54], [61, 35], [84, 62]],
+  husk: [[22, 58], [69, 36], [84, 61]],
+};
+function marker(key: Key, index: number) {
+  const [x, y] = marks[key][index]!;
+  return { left: x + "%", top: y + "%" };
+}
 const dialog = ref<HTMLDialogElement>();
 const opened = ref(false);
 const points = ref<number[]>([]);
@@ -102,12 +119,10 @@ function take(route: SeekCommand["route"]) {
         v-if="q && opened"
         :style="{ backgroundImage: 'url(/art/' + q.art + '.webp)' }"
       >
-        <img
-          v-if="q.key === 'furnace' && !deep"
-          class="furnace"
-          src="/art/golden-core/herbal-furnace-v1.webp"
-          alt="冷炉"
-        />
+        <div v-if="q.key === 'shadow' && !deep" class="reflection" aria-hidden="true">
+          <img :src="characterArt(heroArt(game))" alt="" />
+        </div>
+        <i v-if="q.key === 'eye' && !deep" class="sea-flame" aria-hidden="true"></i>
         <header>
           <button @click="dialog?.close()">收念 · 不耗时</button
           ><b>{{ q.name }}　·　{{ q.technique[0] }}</b>
@@ -124,7 +139,7 @@ function take(route: SeekCommand["route"]) {
         </header>
         <template v-if="exploring">
           <button v-for="(name,i) in q.signs" :key="name" class="mark"
-            :style="{left:[22,50,78][i]+'%',top:[47,37,50][i]+'%'}"
+            :style="marker(q.key, i)"
             :aria-pressed="seal===i" @click="seal=i">{{ name }}</button>
         </template>
         <div v-else-if="deep && task" class="ritual">
@@ -155,11 +170,7 @@ function take(route: SeekCommand["route"]) {
             v-for="(name, i) in q.signs"
             :key="name"
             class="mark"
-            :style="{
-              left:
-                (q.key === 'furnace' ? [50, 26, 79] : [21, 50, 79])[i] + '%',
-              top: (q.key === 'furnace' ? [65, 46, 55] : [48, 35, 55])[i] + '%',
-            }"
+            :style="marker(q.key, i)"
             :aria-pressed="points.includes(i)"
             @click="pick(i)"
           >
@@ -299,13 +310,47 @@ header,
   background: linear-gradient(#071c1efd, #081e20bd, transparent);
   text-shadow: 1px 2px 4px black;
 }
-.furnace {
+.reflection {
   position: absolute;
-  left: 50%;
-  bottom: 31%;
-  transform: translateX(-50%);
-  height: 27%;
-  filter: drop-shadow(0 8px 8px #0009);
+  top: 21%;
+  left: 74%;
+  width: 13%;
+  height: 36%;
+  opacity: .68;
+  pointer-events: none;
+  mask-image: linear-gradient(black 70%, transparent);
+}
+.reflection img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scaleX(-1);
+  filter: drop-shadow(0 0 9px #9edffe);
+}
+.reflection::after {
+  content: "";
+  position: absolute;
+  inset: 47% auto auto 47%;
+  width: 8%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff8d9;
+  box-shadow: 0 0 10px 3px #ffc962;
+}
+.sea-flame {
+  position: absolute;
+  left: 87.5%;
+  top: 39%;
+  width: 4%;
+  height: 11%;
+  background: radial-gradient(ellipse at 50% 75%, #ecffff, #36eaff 16%, #1750ff9c 34%, transparent 61%);
+  border-radius: 85% 20% 60% 35%;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 0 7px #00cfff);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sea-flame { animation: vent 1.4s ease-in-out infinite alternate; }
+  @keyframes vent { to { scale: 1.15 .75; rotate: 8deg; } }
 }
 .hidden-site header {
   display: grid;

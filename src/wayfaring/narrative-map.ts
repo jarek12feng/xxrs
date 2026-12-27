@@ -1,3 +1,4 @@
+import { lizhaoLandscapes } from "../presentation/realm-landscapes";
 import { inlandViewAvailable } from "./inland-view";
 import { lizhaoQuote } from "../lizhao/rules";
 import type { State, Intent } from "../world";
@@ -32,6 +33,20 @@ export const showingMistRoute = (s: State) =>
   s.foundationJourney.location === "home" &&
   !s.wayfaring.trip;
 
+const bayNotes: Record<State["lizhao"]["pursuit"], string> = {
+  none: "离照近旁的一处潮湾，尚未听闻须往此地的消息。",
+  rumor: "离照港有药船靠岸，可向船上修士打听消息。",
+  warned: "韩砺舟守在伏潮湾。回离照港找药船修士，可雇伴、设伏或绕行。",
+  confront: "韩砺舟截住了航道。先处理眼前的对峙。",
+  defeated: "韩砺舟已败，雇契的去留还等你决定。",
+  repelled: "韩砺舟已撕去雇契，负伤离湾。",
+  settled: "赔款已交，韩砺舟当面解了雇契。",
+  exposed: "雇契已在港口记案，韩砺舟不能再接本港的护送。",
+  killed: "韩砺舟已死，雇契交给了港口管事。",
+  evaded: "你已循外礁带药离湾，韩砺舟的追索落空。",
+  bypassed: "你绕行北侧旧航道交了药，未从伏潮湾过。",
+};
+
 /** Map discovery is a projection. No visits, clues or rewards are granted here. */
 export function narrativeMapNodes(s: State): RouteNode[] {
   const qiLocation = qiNarrativeLocation(s);
@@ -58,9 +73,8 @@ export function narrativeMapNodes(s: State): RouteNode[] {
           id === "home"
             ? !!n?.sectBriefed
             : id === "cave"
-              ? (!!n && !["unknown", "prepared"].includes(n.phase)) ||
-                n.location === "cave"
-              : !!n && !["none", "warned"].includes(n.pursuit),
+              ? qiLocation === "cave" || (!!n && (n.company !== "none" || n.phase !== "unknown"))
+              : qiLocation === "branch" || (!!n && !["none", "warned"].includes(n.pursuit)),
         intent,
         condition: active
           ? trip?.error ||
@@ -141,14 +155,13 @@ export function narrativeMapNodes(s: State): RouteNode[] {
     },
   );
   const golden: RouteNode[] = s.realm >= 2 ? [
-    {key:"lizhao-harbor",title:"离照洞天",label:"离照泊岸",image:"/art/world-story/lizhao/chamber.webp",x:61,y:46,active:s.realm===2&&s.conclave.stage>=2,current:s.lizhao.location!=="away"&&s.lizhao.location!=="bay",visited:s.lizhao.cleared||s.lizhao.location!=="away",intent:s.lizhao.location==="away"&&!lizhaoQuote(s,{kind:"visit"}).error?{type:"lizhao",action:{kind:"visit"}}:undefined,condition:s.lizhao.location!=="away"?"已在离照，沿现场通路探索、验证丹方或循潮路返回。":lizhaoQuote(s,{kind:"visit"}).error||"从外海古渡循潮路行舟六个月；抵达后仍须亲历洞天试炼。"},
+    {key:"lizhao-harbor",title:"离照洞天",label:"离照泊岸",image:lizhaoLandscapes[s.lizhao.location==="away"||s.lizhao.location==="bay"?"harbor":s.lizhao.location],x:61,y:46,active:s.realm===2&&s.conclave.stage>=2,current:s.lizhao.location!=="away"&&s.lizhao.location!=="bay",visited:s.lizhao.cleared||s.lizhao.location!=="away",intent:s.lizhao.location==="away"&&!lizhaoQuote(s,{kind:"visit"}).error?{type:"lizhao",action:{kind:"visit"}}:undefined,condition:s.lizhao.location!=="away"?"已在离照，沿现场通路探索、验证丹方或循潮路返回。":lizhaoQuote(s,{kind:"visit"}).error||"从外海古渡循潮路行舟六个月；抵达后仍须亲历洞天试炼。"},
     {
-      key: "fuchao-bay", title: "伏潮湾", label: "伏潮湾", image: "/art/outer-sea/ferry.webp",
+      key: "fuchao-bay", title: "伏潮湾", label: "伏潮湾", image: lizhaoLandscapes.bay,
       x: 74, y: 46, active: s.lizhao.pursuit !== "none", current: s.lizhao.location === "bay",
-      visited: !["none", "rumor", "warned"].includes(s.lizhao.pursuit),
-      condition: s.lizhao.pursuit === "none" ? "离照近旁的一处潮湾，尚未听闻须往此地的消息。"
-        : s.lizhao.pursuit === "evaded" ? "你已循外礁带药离湾，韩砺舟的追索落空。"
-          : "先在离照泊岸打听拦舟之人的来意，再决定赴湾、绕行或和解。",
+      visited: s.lizhao.harborReturn === "withdrawHan" ||
+        !["none", "rumor", "warned", "bypassed"].includes(s.lizhao.pursuit),
+      condition: bayNotes[s.lizhao.pursuit],
     },
   ] : [];
   return [...qiPlaces, ...inland, ...golden];

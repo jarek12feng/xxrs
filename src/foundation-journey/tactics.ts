@@ -8,13 +8,20 @@ import { snowResponse, snowAdjustment } from "./snow-encounter";
 import type { CombatEffect } from "../combat";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
-import { challenges } from "./content";
+import { rivalIntent } from "../combat/rivals";
+import { challenges, isGuestBout } from "./content";
 import { wellOpening, wellOpeningWindow } from "./well-entry";
+
+export function guestSkill(d: NonNullable<State["foundationJourney"]["duel"]>) {
+  const e = challenges[d.id];
+  return rivalIntent(d, e.foe, d.maxEnemy ?? e.hp)?.skill;
+}
 
 // Shared by cues and settlement. Existing v17 battles finish with their original rules.
 export function expectedMove(s: State): Move {
   const d = s.foundationJourney.duel!;
   const e = challenges[d.id];
+  if (isGuestBout(d.id) || (d.id === "exit" && d.rival)) return guestSkill(d)?.response ?? e.pattern[d.turn % e.pattern.length]!;
   if (wellOpeningWindow(s)) return "strike";
   if (d.id === "frontier") return frontierResponses(s)?.[0] ?? e.pattern[d.turn % e.pattern.length]!;
   if (d.ruleset === 2 && d.id === "deer") return snowResponse(s);
@@ -48,6 +55,8 @@ export function tacticalCue(s: State): string {
   const d = s.foundationJourney.duel;
   if (!d || d.ruleset !== 2) return "";
   switch (d.id) {
+    case "rankBlood": return "血焰两重时赤灯将爆。辨影截断回流，趁他换气抢攻。";
+    case "rankBeast": return "辨清铃音可破合印。若已合围，守住两路来势，待灵貂回身再出手。";
     case "pactRival": return "贺崇剑势沉紧，换气时右腕微颤。护住正面，辨清虚招再反击。";
     case "application": return "新法须亲手运转：长春护体时也须换招转气，剑经辨明窗口后出剑，归元辨出假阵眼再换招。";
     case "salamander": return "水面鼓起先护住药床，水落时反击，回水交错时辨清落点；逼退即可取药。";

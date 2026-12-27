@@ -116,7 +116,8 @@ import { runAscension, type AscensionAction } from "./ascension/rules";
 import { validAscension, type Ascension } from "./ascension/state";
 import { settleResources } from "./economy";
 import { herbOrder } from "./economy/prices";
-import { previewEncounter, resolveEncounter } from "./combat";
+import { crossingView, limit as crossingLimit, playCrossing, type Crossing, type DuelInput } from "./crossing/duel";
+import { previewEncounter, draw } from "./combat";
 import { evaluateEquipment, applyEquipmentChange } from "./equipment";
 import { combatSense } from "./spirit";
 import { equipmentControl, artifactReady } from "./equipment";
@@ -216,7 +217,7 @@ import {
 export * from "./mist";
 import {
   freshRoad,
-  validRoad,
+  validRoad, roadError, roadDetails,
   runRoad,
   roadGoal,
   type RoadAction,
@@ -263,6 +264,7 @@ export interface Encounter {
   attempts: number;
   aid: "none" | "mentor" | "luchi";
   passed: boolean;
+  turns?: number;
   lastRoll: number;
   lastChance: number;
   outcome: "none" | "win" | "loss" | "peace";
@@ -325,6 +327,7 @@ import {
 } from "./adventure";
 export * from "./adventure";
 export interface State extends Omit<chapter.State, "version"> {
+  crossing?: Crossing;
   ties?:Ties;
   version: typeof SAVE_VERSION;
   victoryArts?: VictoryArt[];
@@ -436,7 +439,7 @@ export type Command =
   | AdvanceCommand
   | SocialCommand
   | { id: string; type: "mist"; action: MistAction }
-  | { id: string; type: "road"; action: RoadAction }
+  | { id: string; type: "road"; action: RoadAction; duel?: DuelInput }
   | { id: string; type: "adventure"; action: AdventureAction; art?: import("./combat").CombatArt }
   | { id: string; type: "join"; branch: Exclude<Branch, "none"> }
   | { id: string; type: "duty"; duty: "herbs" | "watch" | "copy" }
@@ -450,6 +453,7 @@ export type Command =
       type: "challenge";
       place: TrialPlace;
       mode: "fight" | "parley";
+      duel?: DuelInput;
     }
   | { id: string; type: "mentor"; answer: "care" | "seek" }
   | { id: string; type: "enqueue"; action: QueueAction; repeat: number }
@@ -672,6 +676,23 @@ export function challengeDetails(s: State, p: TrialPlace) {
     aid: e.aid !== "none", injury: s.injury, sea: p === "sea",
   });
 }
+export function currentCrossing(s: State) {
+  const c = s.crossing;
+  if (!c || Object.keys(c).length !== 2 || s.status !== "alive" || s.pending || s.social.scene || s.social.arena.duel || s.expedition.duel ||
+      s.adventure.rescue || s.qiJourney.duel || s.qiJourney.narrative.duel || s.conclave.duel || s.outerSea.duel || s.lizhao.duel ||
+      s.nascentSoul.thunder.battle || s.sectContest.duel || s.secretPact.hazard || s.itemGrowth.golden.duel || s.goldenCore.duel ||
+      s.foundationJourney.duel || s.rift?.phase === "active" || s.ascension || s.wayfaring.trip || s.wayfaring.passage) return null;
+  let ready: number;
+  if (c.site === "peak" || c.site === "sea") {
+    const e = s.journey.encounters[c.site];
+    if (!e || e.passed || s.journey.maps[c.site] !== 1 || s.stones < 4 || explorationError(s,c.site)) return null;
+    ready = challengeDetails(s,c.site)!.chance;
+  } else if ((c.site === "challenge" || c.site === "shelteredChallenge") && !roadError(s,c.site)) {
+    ready = roadDetails(s,c.site === "challenge" ? "direct" : "sheltered").chance;
+  } else return null;
+  const fight = crossingView(s,c.site,ready,c.moves);
+  return fight?.outcome === "ongoing" ? fight : null;
+}
 export function forgeError(s: State, r: Relic) {
   if (!Object.hasOwn(relics, r)) return "未知灵器";
   return workshopQuote(s, { product: r, method: "craft" }).error;
@@ -870,6 +891,8 @@ function retreatMonth(old: State, silent = false) {
   return n;
 }
 export function dispatch(input: State, c: Command): State {
+  if (input.crossing && !(c.type === "road" && c.action === input.crossing.site) &&
+    !(c.type === "challenge" && c.mode === "fight" && c.place === input.crossing.site)) return input;
   if (c.type === "personalNote") return writePersonalNote(input, c);
   const next = dispatchCommand(input, c);
   if (next !== input) {
@@ -1049,7 +1072,7 @@ function dispatchCommand(input: State, c: Command): State {
     );
   if (input.expedition.duel) return input;
   if (c.type === "mist") return runMist(input, c.action, c.id);
-  if (c.type === "road") return runRoad(input, c.action, c.id);
+  if (c.type === "road") return runRoad(input, c.action, c.id, c.duel);
   if (c.type === "adventure") {
     const n = runAdventure(input, c.action, c.id, c.art);
     if (
@@ -1346,10 +1369,18 @@ function dispatchCommand(input: State, c: Command): State {
         return input;
       if (c.mode === "fight" && s.stones < 4) return input;
       const details = challengeDetails(s, c.place)!;
+      const battle = c.mode === "fight" ? playCrossing(input,c.place,details.chance,c.duel) : null;
+      if (c.mode === "fight" && !battle) return input;
+      if (battle?.outcome === "ongoing") {
+        s.crossing = {site:c.place,moves:battle.history};
+        return accept();
+      }
+      delete s.crossing;
       if (!travel()) return accept();
       const current = s.journey.encounters[c.place]!;
       current.attempts++;
-      if (c.mode === "parley") {
+      if (!battle) {
+        delete current.turns;
         if (!s.adventure.mist.garden) s.herbs -= 6;
         current.passed = true;
         current.outcome = "peace";
@@ -1361,25 +1392,15 @@ function dispatchCommand(input: State, c: Command): State {
         );
       } else {
         s.stones -= 4;
-        const result = resolveEncounter(details, s.seed);
-        const value = result.roll;
-        s.seed = result.seed;
-        current.lastRoll = value;
-        current.lastChance = result.chance;
-        current.passed = result.outcome === "win";
-        current.outcome = result.outcome;
-        if (current.passed)
-          log(
-            s,
-            `你闯过${opponents[current.kind].name}的阻拦。判定 ${value}/100，把握 ${details.chance}%。原先的准备终于派上了用场。`,
-          );
-        else {
-          s.injury = Math.min(6, s.injury + result.injury);
-          log(
-            s,
-            `挑战未过：${opponents[current.kind].name}迫你退回。判定 ${value}/100，把握 ${details.chance}%，伤势 +${details.damage}。线索与灵器保留；先养伤、精炼灵器、凝神固本，或请道友护持后再来。`,
-          );
-        }
+        s.seed = draw(s.seed).seed;
+        s.herbs -= input.herbs - battle.herbs;
+        current.lastRoll = current.lastChance = 0;
+        current.turns = battle.battle.turn;
+        current.outcome = battle.outcome;
+        current.passed = current.outcome === "win";
+        if (!current.passed) s.injury = Math.min(6, s.injury + details.damage);
+        log(s, `与${opponents[current.kind].name}斗法 ${current.turns} 合，${battle.last}。` +
+          (current.passed ? "你闯过了阻拦。" : `挑战未过，伤势 +${details.damage}。线索与灵器保留，可养伤或请道友护持再来。`));
       }
       if (current.passed) {
         s.journey.maps[c.place] = 2;
@@ -1643,7 +1664,7 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: typeof SAVE_VERSION | 157 | 156 | 155 | 154 | 153 | 152 | 151 | 150 | 149 | 148 | 147 | 146 | 145 | 144 | 143 | 142 | 141 | 140 | 139 | 138 | 137 | 136 | 135 | 134 | 133 | 132 | 131 | 130 | 129 | 128 | 127 | 126 | 125 | 124 | 123 | 122 | 121 | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: typeof SAVE_VERSION | 163 | 162 | 161 | 160 | 159 | 158 | 157 | 156 | 155 | 154 | 153 | 152 | 151 | 150 | 149 | 148 | 147 | 146 | 145 | 144 | 143 | 142 | 141 | 140 | 139 | 138 | 137 | 136 | 135 | 134 | 133 | 132 | 131 | 130 | 129 | 128 | 127 | 126 | 125 | 124 | 123 | 122 | 121 | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
 ): boolean {
   if (!x || typeof x !== "object") return false;
   if (version < 128 && Object.hasOwn((x as State).nascentJourney ?? {}, "confluence")) return false;
@@ -1788,6 +1809,7 @@ function validWorldState(
       ? validAdventureV10(s.adventure)
       : validAdventure(s.adventure)) ||
     !validRoad(s.adventure.road, s) ||
+    (s.crossing !== undefined && (version < 164 || !currentCrossing(s))) ||
     !validMist(s) ||
     (version < 70 && s.expedition?.cargo !== undefined) ||
     (version >= 12 && !validExpedition(s)) ||
@@ -1853,6 +1875,7 @@ function validWorldState(
         ["none", "mentor", "luchi"].includes(e.aid) &&
         typeof e.passed === "boolean" &&
         e.passed === j.maps[p] >= 2 &&
+        (e.turns === undefined || (version >= 164 && integer(e.turns,crossingLimit) && e.turns > 0 && ["win","loss"].includes(e.outcome) && !e.lastRoll && !e.lastChance)) &&
         integer(e.lastRoll, 100) &&
         integer(e.lastChance, 100) &&
         ["none", "win", "loss", "peace"].includes(e.outcome) &&
@@ -2010,7 +2033,7 @@ function readWorldSave(x:unknown):State {
     if(validState(repaired))return repaired;
     throw new Error('未知或损坏的存档，原档未修改。');
   }
-  if (x && typeof x==="object" && "version" in x && (x.version===157 || x.version===156 || x.version===155 || x.version===154 || x.version===153 || x.version===152 || x.version===151 || x.version===150 || x.version===149 || x.version===148 || x.version===147 || x.version===146 || x.version===145 || x.version===144 || x.version===143 || x.version===142 || x.version===141 || x.version===140 || x.version===139 || x.version===138 || x.version===137 || x.version===136 || x.version===135 || x.version===134 || x.version===133 || x.version===132 || x.version===131 || x.version===130 || x.version===129 || x.version===128 || x.version===127 || x.version===126 || x.version===125 || x.version===124 || x.version===123 || x.version===122 || x.version===121 || x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
+  if (x && typeof x==="object" && "version" in x && (x.version===163 || x.version===162 || x.version===161 || x.version===160 || x.version===159 || x.version===158 || x.version===157 || x.version===156 || x.version===155 || x.version===154 || x.version===153 || x.version===152 || x.version===151 || x.version===150 || x.version===149 || x.version===148 || x.version===147 || x.version===146 || x.version===145 || x.version===144 || x.version===143 || x.version===142 || x.version===141 || x.version===140 || x.version===139 || x.version===138 || x.version===137 || x.version===136 || x.version===135 || x.version===134 || x.version===133 || x.version===132 || x.version===131 || x.version===130 || x.version===129 || x.version===128 || x.version===127 || x.version===126 || x.version===125 || x.version===124 || x.version===123 || x.version===122 || x.version===121 || x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
     const next=repairShortLoopSave(structuredClone(x as State));
     if (!validWorldState(next,x.version)) throw new Error("旧存档损坏，原档未修改。");
     next.version=SAVE_VERSION;

@@ -334,7 +334,7 @@ it("通过护车认出刻线后，石阶操作直接给出背风路和实际报�
   expect(crossing()?.textContent).toContain("灵石 6");
   expect(crossing()?.disabled).toBe(false);
   crossing()?.click();
-  expect(act).toHaveBeenCalledExactlyOnceWith({ type: "road", action: "shelteredChallenge" });
+  expect(act).toHaveBeenCalledExactlyOnceWith({ type: "road", action: "shelteredChallenge", duel:"open" });
 });
 it.each(['female', 'reduced'] as const)('无需走路动画也会在外阶显示本次牵引反馈 (%s)', async mode => {
   const state = fixture(1), game = shallowRef(state), host = document.createElement('div');

@@ -6,6 +6,8 @@ import { compareMoves, nextChain, turnResult, visibleTurn } from "./manual-previ
 import { keyFollowUp, lastStand } from "./auto-response";
 import EncounterChoice from "../../turning-point/EncounterChoice.vue";
 import type { encounter, Choice } from "../../turning-point/encounter";
+import {rivalIntent} from "../../combat/rivals";
+import {duelMana} from "../../combat/duel";
 import { useBattleTempo } from "./battle-tempo";
 import AutoDuel from "./AutoDuel.vue";
 import SceneNotes from "../../presentation/SceneNotes.vue";
@@ -33,6 +35,7 @@ const props = withDefaults(
     turn: number;
     player: number;
     battle?: BattleState;
+    opponent?: import("../../combat/creatures").SparOpponent;
     playerMax: number;
     enemy: number;
     enemyMax: number;
@@ -65,9 +68,13 @@ function fieldPurpose(o:CombatOption){
 }
 function responseText(option:CombatOption){
  if(option.category==="art")return;
+ // A finishing blow cannot leave an opening. Keep the actual cost and recovery visible.
+ if(option.forecast?.outcome==="win" && option.detail)return option.detail;
  const name=option.forecast?.opportunity??option.forecast?.exchange?.opportunity;
  if(name==="破围剑")return "破围剑 · 不胜露隙";
- if(name==="还生根")return option.forecast?.herbs?"还生根 · 自疗耗草 1":"还生根 · 只护自身";
+ if(name==="还生根")return option.forecast?.healing
+   ? `还生根 · 回气 ${option.forecast.healing}${option.forecast.herbs ? " · 耗草 "+option.forecast.herbs : ""}`
+   : "还生根 · 只护自身";
  if(name==="移星诀")return "移星诀 · 牵劲反送";
 }
 const referenceGroup = useId();
@@ -114,6 +121,7 @@ const visibleOptions = computed(() => panel.value === "chain" ? chains.value :
 const forecasts = computed(() => training.value ? visibleOptions.value.filter(option => option.preview):[]);
 const inspecting = ref("");
 const pinned = ref("");
+const incoming=computed(()=>props.battle && rivalIntent(props.battle,props.enemyName,props.battle.maxEnemy??props.enemyMax,props.opponent));
 const hasPreview = computed(() => training.value && !props.busy && !fieldOpen.value && visibleOptions.value.some(o => o.preview && !o.disabled && o.forecast?.battle));
 const active = computed(() => hasPreview.value ? visibleOptions.value.find(o => o.id === inspecting.value && !o.disabled) : undefined);
 const held = computed(() => training.value && pinned.value ? props.options.find(o => o.id === pinned.value && visibleTurn(o)) : undefined);
@@ -201,6 +209,11 @@ const watchBeat=computed(()=> {
     <p class="combat-tell" aria-live="polite"><b>第 {{ turn + 1 }} 合</b><b v-if="handoff">{{ handoff }}</b> {{ tell }} <span v-if="watchBeat">{{watchBeat}}</span></p>
     <DuelVitals :player="player" :player-max="battle?.maxHp ?? playerMax"
       :enemy="enemy" :enemy-max="battle?.maxEnemy ?? enemyMax" :enemy-name="enemyName" :objective="objective" :projected="projected" />
+    <details v-if="incoming" class="rival-read">
+      <summary><strong>{{ incoming.skill.name }}</strong> · 灵力 你 {{ incoming.pools.playerMana }}/{{duelMana.max}}　敌{{incoming.creature?.energy}} {{ incoming.pools.mana }}/{{incoming.style.mana}} · {{incoming.style.focusName}} {{incoming.pools.focus}}/{{incoming.style.focus}} <b v-if="incoming.invoke">{{incoming.style.artifact.name}}</b></summary>
+      <p v-if="incoming.ordinary">{{ incoming.ordinary.identity }} · 攻势 {{ incoming.ordinary.attack * (battle?.enemyScale ?? 1) }} · 护体 {{ incoming.ordinary.armor * (battle?.enemyScale ?? 1) }}</p>
+      <p>{{incoming.style.technique}} · 本合耗{{incoming.creature?.energy??"灵"}} {{incoming.skill.cost}}。{{incoming.skill.sign}}{{ incoming.skill.heal ? "此式能回气。" : "" }}{{incoming.style.artifact.name}}余 {{incoming.pools.uses}} 次，{{incoming.style.artifact.hint}}。基础招回灵 1，术法耗灵 2，连招耗灵 1。</p>
+    </details>
     <slot name="result" />
     <slot v-if="!fieldLabel" name="preparation" />
     <div v-if="autoBattle || fieldLabel || options.some(o => o.category === 'art')" class="combat-tabs" aria-label="招式分类">
@@ -230,7 +243,7 @@ const watchBeat=computed(()=> {
         :disabled="busy || option.disabled"
         @click="choose(option.id, $event)"
       >
-        <strong>{{ option.label }}</strong
+        <strong>{{ option.label }}<span v-if="incoming && option.category==='art'"> · 耗灵 {{isChainArt(option.id)?duelMana.chain:duelMana.cost}}</span></strong
         ><small v-if="!training && option.forecast" class="brief">{{ fieldPurpose(option) }}</small>
         <small v-else-if="panel === 'chain' && option.detail">{{ option.detail }}<template v-if="training && option.nextTell"> · 下合 {{ option.nextTell }}</template></small>
         <small v-else-if="(option.forecast?.counter ?? option.forecast?.exchange?.counter)?.startsWith('旧招被识破')" class="lethal-warning">旧招被识破 · 换式</small>
@@ -280,6 +293,10 @@ const watchBeat=computed(()=> {
   border: 1px solid #b49d6a99;
   box-shadow: 0 6px 24px #0006;
 }
+.rival-read {color:#d4e9d8;font-size:var(--scene-panel-detail,14px);margin:4px 0;line-height:1.5}
+.rival-read summary {cursor:pointer}
+.rival-read strong,.rival-read b {color:#ffda8e}
+.rival-read p {margin:4px 0}
 .combat-tell {
   font-size: var(--scene-panel-text, 16px);
   line-height: 1.45;

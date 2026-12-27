@@ -6,8 +6,8 @@ import { instruments } from "../../presentation/artifact-sound-cues";
 import { refinedTool } from "../../sect-return/reward";
 
 export const styleSoundKey: InjectionKey<{
-  play: (cue: SoundCue) => void;
-  stop: () => void;
+  play: (cue: SoundCue, source?: "rival") => void;
+  stop: (source?: "rival") => void;
   stopCommand?: (cue: SoundCue) => void;
 }> = Symbol("styleSound");
 

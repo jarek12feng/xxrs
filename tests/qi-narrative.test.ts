@@ -228,6 +228,10 @@ describe("有限截夺", () => {
     const next = send(s,"ambush:feint");
     expect(next.herbs).toBe(s.herbs-1);
     expect(next.qiJourney.narrative.duel?.enemy).toBe(80);
+    expect(next.qiJourney.narrative.duel?.rival?.history).toBe("");
+    const first = send(next,"narrative:strike");
+    expect(first.qiJourney.narrative.duel?.rival?.history).toBe("s");
+    expect(qiNarrativeEnemy(first).pattern).toEqual(["discern"]);
     expect(next.qiJourney.narrative.pursuit).toBe("fighting");
     expect(qiError(next,"ambush:feint")).toBeTruthy();
     expect(validQiNarrative(JSON.parse(JSON.stringify(next.qiJourney.narrative)))).toBe(true);

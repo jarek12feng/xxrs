@@ -12,6 +12,7 @@ import {
   type State,
   type Intent,
 } from "../src/core";
+import { beforeCrossing } from "./legacy-world";
 import { standing } from "../src/recognition/standing";
 import { readSpring } from "./read-thunder-routes";
 import { readiness, tacticalPreview } from "../src/combat/game";
@@ -101,7 +102,7 @@ it("金丹从师门到领职，山门与传讯分开，记名弟子仍称师父"
   expect(hall(seat, "leadHall")).toBe(seat);
   expect(hall(ferry, "sendGuard")).toBe(ferry);
   expect(hall(early, "wenReunion")).toBe(early);
-  expect(migrateSave({ ...gold, version: 132 })).toEqual(gold);
+  expect(migrateSave({ ...beforeCrossing(gold), version: 132 })).toEqual(beforeCrossing(gold));
   expect(() => migrateSave({ ...ward, version: 132 })).toThrow();
 });
 function issue(s: State, a: Omit<HallAction,"kind">) {

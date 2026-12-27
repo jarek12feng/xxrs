@@ -199,7 +199,7 @@ const cartStep = computed(() => {
 });
 function invoke(action:RoadAction){
   if(locked.value || roadError(props.game,action))return;
-  const commit=()=>{if(!locked.value && !roadError(props.game,action))emit('act',{type:'road',action});};
+  const commit=()=>{if(!locked.value && !roadError(props.game,action))emit('act',action === 'challenge' || action === 'shelteredChallenge' ? {type:'road',action,duel:'open'} : {type:'road',action});};
   if(action==='holdWindTrace'){
     world.value?.approach('windShelf',commit);
   }else if(['market','pass','scoutPass','camp','lookout','back'].includes(action)){
@@ -482,11 +482,11 @@ const choices = computed<{ action: RoadAction; label: string }[]>(
           action: "challenge",
           label: road.value.passed
             ? "已经过关"
-            : `正面过关 · 把握 ${roadDetails(props.game).chance}% · 灵石 4 / 失败伤势 +1`,
+            : `正面过关 · 逐合斗法 · 灵石 4 / 失败伤势 +1`,
         },
         {
           action: "shelteredChallenge",
-          label: `循避风路过关 · 把握 ${roadDetails(props.game, "sheltered").chance}% · 灵石 6 / 失败安全撤回`,
+          label: `循避风路过关 · 逐合斗法 · 灵石 6 / 失败安全撤回`,
         },
         { action: "camp", label: "退回行营，制定准备计划" },
         { action: "market", label: `回坊市找${guide.value}` },
@@ -860,13 +860,13 @@ const person = computed(() =>
           <button v-if="road.obstacle === 'none'" :disabled="locked || !!roadError(game,'inspect')" @click="invoke('inspect')">随青嶂看一阵山风<WoodenArrow /></button>
           <button v-else-if="!atSealedArray" :disabled="locked" @click="selectObject('objects')">走到裂石旁，看石阶上的痕迹<WoodenArrow /></button>
         </template>
-        <button v-if="active === 'objects' && atPass && game.injury >= 3 && road.attempts && road.roll > road.chance" :disabled="locked || !!roadError(game,'camp')" @click="invoke('camp')">回行营养伤<WoodenArrow /></button>
+        <button v-if="active === 'objects' && atPass && game.injury >= 3 && road.attempts && !road.passed" :disabled="locked || !!roadError(game,'camp')" @click="invoke('camp')">回行营养伤<WoodenArrow /></button>
         <RoadHomeMap :guide="guide" v-if="road.stage === 'home' && active === 'objects'" :thanked="road.thanked" />
         <p v-if="road.stage === 'home' && active === 'basket'">{{ road.thanked ? '篓底的竹篾已扣紧，余下的篾头也压进了缝里。' : '篓底横着两道旧裂，药工的拇指抵着新穿的竹篾，最后一扣还松着。' }}</p>
         <div v-if="cartCrossing && !(atGuardArray && cartCrossingError)" class="road-plan">
           <p>外侧草梢伏低，内弯的砂砾纹丝不动。和渡口药道的风势一样。</p>
           <button class="primary" :disabled="locked || !!cartCrossingError" @click="invoke('shelteredChallenge')"
-            >循三道刻线走背风路 · {{ roadDetails(game, "sheltered").chance }}%
+            >循三道刻线走背风路 · 逐合斗法
             <small>{{ cartCrossingError || "补给灵石 6 · 失手可无伤撤回" }}</small>
             <WoodenArrow />
           </button>
@@ -1060,23 +1060,23 @@ const person = computed(() =>
             · {{ road.ally ? guide + "已应约" : "尚未邀请同行" }}
           </p>
           <p>
-            {{ game.realm ? "当前过关把握" : "筑基后按当前准备估计" }}：<strong
-              >{{ roadDetails(game).chance }}%</strong
-            >；充分准备可达 100%。正面过关失败增加 1
+            {{ game.realm ? "当前闯关准备" : "筑基后按当前准备估计" }}：<strong
+              >{{ roadDetails(game).chance }}/100</strong
+            >；准备越足，攻守越稳。正面过关失败增加 1
             伤势；两种过关方式都保留航图、装备与同行约定。
           </p>
           <p v-if="hasShelteredRoute(game)" class="sheltered-hint">
-            你已串起两处线索：避风路把握
-            {{ roadDetails(game, "sheltered").chance }}%，多用灵石
+            你已串起两处线索：避风路准备
+            {{ roadDetails(game, "sheltered").chance }}/100，多用灵石
             2，失败不新增伤势。仍需筑基与实际准备。
           </p>
           <details>
-            <summary>查看把握来自哪里</summary>
+            <summary>查看闯关准备</summary>
             <p v-for="term in roadDetails(game).terms" :key="term.name">
               {{ term.name }}：{{ term.value >= 0 ? "+" : "" }}{{ term.value }}
             </p>
             <p>
-              每次有效挑战，天机会在 1–100 间掷定一数；不高于把握即成。再入此局，也不会另换结果。
+              八合内破开青嶂的风壁。看准对方起手再出招，基础招式能恢复灵力。
             </p>
           </details>
         </div>

@@ -1,7 +1,26 @@
 import type { State } from '../src/core';
 
+/** Project only fields added by the late encounters onto a pre-164 fixture. */
+export function beforeCrossing(s:State): State {
+  const old = structuredClone(s);
+  delete old.adventure.road.duelTurns;
+  if (old.lizhao.duel) delete old.lizhao.duel.rival;
+  return old;
+}
+
 /** Historical snapshots cannot carry an invitation issued by v122. */
 export function withoutOriginRoad<S extends Partial<State>>(s:S): S {
+  const battles = (x: S) => [
+    x.nascentJourney?.starRecovery?.fight, x.goldenCore?.duel, x.outerSea?.duel, x.lizhao?.duel,
+    x.qiJourney?.duel, x.expedition?.duel, x.qiJourney?.narrative?.duel, x.foundationJourney?.duel,
+    x.conclave?.duel, x.nascentJourney?.war?.fight?.battle, x.itemGrowth?.golden?.duel, x.social?.arena?.duel,
+    x.nascentJourney?.people?.duel, x.nascentJourney?.ruan?.duel, x.nascentJourney?.fourth?.duel,
+  ];
+  if (s.adventure?.road?.duelTurns !== undefined || battles(s).some(d => d?.rival)) {
+    s=structuredClone(s);
+    if (s.adventure?.road) delete s.adventure.road.duelTurns;
+    for(const d of battles(s)) if(d) delete d.rival;
+  }
   if (s.lizhao?.lotus) {
     const {lotus: _, ...lizhao} = s.lizhao;
     s = {...s,lizhao};
@@ -15,7 +34,7 @@ export function withoutOriginRoad<S extends Partial<State>>(s:S): S {
     const { given, returnKnot, ...reunion } = s.goldenStory.reunion;
     s = { ...s, goldenStory: { ...s.goldenStory, reunion } };
   }
-  if (s.rift?.phase === "active" && (s.rift.rules === 2 || s.rift.rules === 6 || s.rift.rules === 7 || s.rift.rules === 8 || s.rift.rules === 9 || s.rift.rules === 10 || s.rift.rules === 11 || s.rift.rules === 12)) {
+  if (s.rift?.phase === "active" && (s.rift.rules === 2 || (s.rift.rules ?? 0) >= 6)) {
     const { rules: _, ...rift } = s.rift;
     s = { ...s, rift };
   }

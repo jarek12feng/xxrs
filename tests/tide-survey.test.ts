@@ -1,5 +1,5 @@
 import { tideBanks } from "../src/tide-survey/reading";
-import { withoutChronicle } from './legacy-world';
+import { beforeCrossing, withoutChronicle } from './legacy-world';
 import { beforeAll, expect, it } from "vitest";
 import { goldenLateCheckpoint } from "../tools/golden-completion-checkpoint";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
@@ -239,11 +239,11 @@ it("潮纹与阵眼各管下一趟，存读保留，旧档不补发",()=>{
   };
   const pattern=enter(s,true);
   expect(pattern.tideSurvey.finding).toBe("pattern");
-  expect(()=>migrateSave({...pattern,version:142})).toThrow();
+  expect(()=>migrateSave({...beforeCrossing(pattern),version:142})).toThrow();
   const next=wait(pattern);
   const plain={...next,tideSurvey:{...next.tideSurvey}};
   delete plain.tideSurvey.finding;
-  expect(migrateSave({...plain,version:142}).tideSurvey.finding).toBeUndefined();
+  expect(migrateSave({...beforeCrossing(plain),version:142}).tideSurvey.finding).toBeUndefined();
   const bank=side(next,false);
   expect(tideQuote(next,"deep",bank).effectiveSense-tideQuote(plain,"deep",bank).effectiveSense).toBe(6);
   const eye=wait(enter(next,false));

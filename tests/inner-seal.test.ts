@@ -8,6 +8,7 @@ import {
   type Intent,
   type State,
 } from "../src/core";
+import { beforeCrossing } from "./legacy-world";
 import { seaExchange } from "../src/outer-sea/rules";
 import { sealExchange, type SealChoice } from "../src/secret-pact/inner-seal";
 import rawBlade from "../docs/verification/lifetime-1222/blade127.json";
@@ -29,7 +30,7 @@ it("照玄旧影由当世实绩开启，首合破招得益，旧存档不追授"
   const s = run(start, 0, 360);
   const edge = use(s, "sealEdge"),
     trace = use(s, "sealTrace");
-  expect(migrateSave({ ...s, version: 131 })).toEqual(s);
+  expect(migrateSave({ ...beforeCrossing(s), version: 131 })).toEqual(beforeCrossing(s));
   expect(() => migrateSave({ ...edge, version: 131 })).toThrow();
   expect(migrateSave(edge)).toEqual(edge);
   expect(edge.month).toBe(s.month);

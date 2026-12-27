@@ -23,7 +23,7 @@ interface Secret {
 const secrets = {
   starSea: {
     name: "悬海倒星",
-    art: "horizon-cinema/archipelago",
+    art: "secret-realms/hanging-sea",
     band: 0,
     months: 3,
     gain: 420,
@@ -40,7 +40,7 @@ const secrets = {
   },
   hangingStone: {
     name: "无字碑阴",
-    art: "nascent-journey/star-steles",
+    art: "secret-realms/blank-stele",
     band: 600,
     months: 6,
     gain: 480,
@@ -58,7 +58,7 @@ const secrets = {
   },
   skyWall: {
     name: "天外断层",
-    art: "realm-cinema/wall",
+    art: "secret-realms/sky-fault",
     band: 1200,
     months: 9,
     gain: 300,
@@ -76,7 +76,7 @@ const secrets = {
   },
   thunderWell: {
     name: "无昼雷眼",
-    art: "realm-cinema/storm",
+    art: "secret-realms/night-eye",
     band: 1200,
     months: 12,
     gain: 300,
@@ -93,7 +93,7 @@ const secrets = {
   },
   headwater: {
     name: "逆流天河",
-    art: "horizon-cinema/valley",
+    art: "secret-realms/heaven-river",
     band: 1800,
     months: 12,
     gain: 300,
@@ -110,7 +110,7 @@ const secrets = {
   },
   lastStep: {
     name: "人界尽头",
-    art: "nascent-journey/sky-breach",
+    art: "secret-realms/last-threshold",
     band: 1800,
     months: 18,
     gain: 300,

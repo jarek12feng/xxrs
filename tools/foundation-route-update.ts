@@ -38,6 +38,57 @@ export function readFoundationLines(steps: Intent[]) {
   return varyRecordedMoves(updated);
 }
 
+// Match whole recorded encounters, including the command after victory.
+// A different choice, an explicit art/order or a partial replay must stay intact.
+function adaptRivalExchanges(steps: Intent[], updated: Intent[]) {
+  function basics(start: number, type: "foundationJourney" | "conclave", pattern: string) {
+    return [...pattern].every((letter, offset) => {
+      const c = steps[start + offset];
+      return c?.type === type && c.action.kind === "move" &&
+        Object.keys(c.action).length === 2 && c.action.move[0] === letter;
+    });
+  }
+  let studied = false;
+  let sevenTurnShell = false;
+  for (const [i, c] of steps.entries()) {
+    if (c.type === "tideStudy") studied = true;
+    if (c.type === "foundationJourney" && c.action.kind === "battle" && c.action.battle === "pactRival") {
+      const choice = steps[i + 2], next = steps[i + 8];
+      if (basics(i + 1, c.type, "g") &&
+          choice?.type === c.type && choice.action.kind === "pactChoice" && choice.action.choice === "splitFlow" &&
+          basics(i + 3, c.type, "ssgdg") &&
+          next?.type === c.type && next.action.kind === "travel" && next.action.destination === "home")
+        updated[i + 7] = { type: c.type, action: { kind: "move", move: "strike" } };
+    }
+    if (c.type !== "conclave") continue;
+    // 未修候会篇的两路首考。长春诀第三合辨后以伤换势，保留两次用草。
+    if (c.action.kind === "contest" && !studied) {
+      const next = steps[i + 6];
+      if (next?.type !== c.type || next.action.kind !== "contest") continue;
+      if (basics(i + 1, c.type, "gdsgs"))
+        updated[i + 3] = { type: c.type, action: { kind: "move", move: "strike", art: "offerBlood" } };
+      else if (basics(i + 1, c.type, "dsdgg"))
+        updated[i + 5] = { type: c.type, action: { kind: "move", move: "strike" } };
+    }
+    // 抱珠蜃母第六合后紧接整备，不能改到深殿的照神阵枢。
+    if (c.action.kind === "fight") {
+      const next = steps[i + 7];
+      if (next?.type === c.type && next.action.kind === "prepare" && basics(i + 1, c.type, "ddggsg"))
+        updated[i + 6] = { type: c.type, action: { kind: "move", move: "strike" } };
+      // 早期长春路线末合以伤换势，破开蜃珠回护。
+      if (next?.type === c.type && next.action.kind === "prepare" && basics(i + 1,c.type,"dsgsds"))
+        updated[i+6] = { type:c.type,action:{kind:"move",move:"strike",art:"offerBlood"} };
+      const handoff = steps[i + 8];
+      // 六合过蜃母的旧路线原可守稳阵枢，改成反击还会改变后续雷劫读势。
+      if (handoff?.type === c.type && handoff.action.kind === "prepare")
+        sevenTurnShell = basics(i+1,c.type,"dsgsdgg");
+      if (sevenTurnShell && handoff?.type === "goldenStory" && handoff.action.kind === "rubbing" &&
+          handoff.action.recipient === "hengxuan" && basics(i + 1, c.type, "dsgsdgg"))
+        updated[i + 7] = { type: c.type, action: { kind: "move", move: "strike" } };
+    }
+  }
+}
+
 // Older recordings sometimes repeated the same two basics for an entire
 // encounter. Keep the original command IDs, turn counts and resource checks.
 export function varyRecordedMoves(steps: Intent[]) {
@@ -86,6 +137,7 @@ export function varyRecordedMoves(steps: Intent[]) {
         } as Intent;
     });
   }
+  adaptRivalExchanges(steps, updated);
   return updated;
 }
 

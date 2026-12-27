@@ -8,6 +8,7 @@ import {
   validState,
   type State,
 } from "../src/core";
+import { beforeCrossing } from "./legacy-world";
 import { actionReceipt } from "../src/action-feedback";
 import { coveredBeat } from "../src/combat";
 import { teachingAvailable } from "../src/scene2d/combat/training";
@@ -99,7 +100,7 @@ it("旧行程改走候会云游，重探留印先救裂界，分神仍能再救�
   expect(validState({ ...s, revisited: { dew: "imprint" } })).toBe(false);
   for (const { intent, id } of lines) {
     if (intent.action?.kind === "wait" && s.realm === 2) {
-      expect(migrateSave({ ...s, version: 146 })).toEqual(s);
+      expect(migrateSave({ ...beforeCrossing(s), version: 146 })).toEqual(beforeCrossing(s));
       const meeting = tideStudy(s)!.open;
       revisit("tide");
       expect(discoveryTurn(s, 4, "guard", "strike")).toMatchObject({

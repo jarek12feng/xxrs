@@ -188,7 +188,8 @@ it("争魁按出招结果提示收招、回春和末合败退，不替玩家落�
     for (let n = 0; n < count; n++) s = simulateMove(s, expectedMove(s))!;
     return s;
   }
-  const game = shallowRef(reach("blade", 5));
+  // 星罗还有护势，第六合先守，抢攻与辨影的生死分歧推迟到第七合。
+  const game = shallowRef(simulateMove(reach("blade", 5), "guard")!);
   const host = document.createElement("div");
   const app = createApp({ render: () => h(FoundationPanel, { game: game.value, busy: false }) });
   const button = (id: string) => host.querySelector(`[data-combat-command="${id}"]`)!.textContent;

@@ -30,7 +30,8 @@ import { conclaveGoal } from "../conclave/rules";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import {moonArt} from "../foundation-journey/moon/combat";
-import { tacticalPreview } from "../combat/game";
+import {openRival} from "../combat/rivals";
+import {rivalExchange} from "../combat/rival-exchange";
 import { foundationPower } from "../foundation-journey/power";
 import { rememberInnerRound } from "./inner-review-record";
 import { seaBattleCues } from "./battle-cues";
@@ -94,6 +95,7 @@ export function seaOpeningDuel(s: State, depth: 1 | 2): NonNullable<State["outer
   return {
     depth,
     ...(s.version>=152 ? {cadence:"", ...openingFlow(s.version)} : {}),
+    ...openRival(s.version,seaFoe(depth).name),
     ...startRealmBattle(s,
       seaMaxHp(s),
       seaFoe(depth).hp, 2,
@@ -231,6 +233,7 @@ export function seaArtContext(s: State): ArtContext | null {
   if (!d) return null;
   return gameArtContext(s, {
     chain: chainWindow(d, d.maxHp ?? seaMaxHp(s)),
+    dueling:d.rival?.pools,
     previous: d.effect, opponent: "array", terrain: "wet", tell: seaExpectedMove(d),
   });
 }
@@ -255,7 +258,7 @@ export function seaExchange(s: State, move: Move, art?: CombatArt) {
   const side = takesSeaOpening(d, move, art);
   const press = s.outerSea.press;
   const match = press==="span"? d.turn<2 : press==="wake"? move==="strike" : press==="ink"&&move==="discern";
-  const exchange = tacticalPreview(s, {
+  const exchange = rivalExchange(s,seaFoe(d.depth).name, {
     move,
     art: art ? { id: art, context: seaArtContext(s)! } : undefined,
     encounter: { ...seaFoe(d.depth), coreOpen: pin || expected === "strike", ...(pin ? {responses:[move]} : {}) },

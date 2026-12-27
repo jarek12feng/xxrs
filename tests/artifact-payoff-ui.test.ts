@@ -81,22 +81,25 @@ it("温养现场收回与出战发公共命令，细则默认折叠，出战后�
     button("赴试罡石台").click();
     await nextTick();
     expect(game.value.itemGrowth.golden.duel?.kind).toBe("proof");
+    expect(root.querySelector(".rival-read")?.textContent).toContain("潮锋试罡");
     expect(root.querySelector(".artifact-loadout")).toBeNull();
     expect(root.querySelector(".bench-blade")).toBeNull();
-    expect(root.querySelector('.scene-landscape[style*="world-story/lizhao/chamber"]')).not.toBeNull();
+    expect(root.querySelector('.scene-landscape[style*="secret-realms/old-armory"]')).not.toBeNull();
     button("撤回药船").click();
     await nextTick();
     expect(root.querySelector(".combat-field")).toBeNull();
     expect(root.querySelector(".artifact-result")?.textContent).toContain("未添伤势");
     button("赴试罡石台").click();
     await nextTick();
-    // Only the killing blow follows a discerned opening on the correct strike turn.
-    const sequence = ["破绽反击", "破绽反击", "破绽反击", "凝神辨影", "破绽反击"];
+    // Answer the sword spirit's charged third hit, then guard to prime only the killing blow.
+    const sequence = ["破绽反击", "破绽反击", "凝神辨影", "守势化劲", "破绽反击"];
     for (const [i, move] of sequence.entries()) {
+      expect(button(move), game.value.itemGrowth.golden.last + " / " + i).toBeDefined();
       if (i === sequence.length - 1) activeField.value = "story";
       button(move).click();
       await nextTick();
       if (i === 0) {
+        expect(root.querySelector('.rival-cast[data-school="blade"]')?.textContent).toContain("潮锋试罡");
         expect(root.querySelector('.artifact-contact[role="status"]')?.textContent).toContain('贴着胸甲的罡衣');
         expect(root.querySelector('.combat-commands')?.textContent).not.toContain('承伤');
       }

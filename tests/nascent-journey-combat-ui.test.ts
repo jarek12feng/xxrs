@@ -90,12 +90,14 @@ it.each(["play", "skip"] as const)("keeps the last wooden-sword strike visible a
   const ui = await field(game);
   try {
     const label = peopleCopy(game, "answerYoungStrike")[0];
+    expect(ui.host.querySelector(".rival-read")?.textContent).toContain("横剑护灯");
     const strike = [...ui.host.querySelectorAll<HTMLButtonElement>(".combat-commands button")]
       .find(button => button.textContent?.trim().startsWith(label))!;
     strike.click();
     await nextTick();
     expect(ui.game.value.nascentJourney.people?.challenge).toBe("won");
     expect(ui.host.querySelector(".combat-field")?.getAttribute("data-phase")).toBe("approach");
+    expect(ui.host.querySelector(".rival-cast")?.textContent).toContain("桃木剑 · 横剑护灯");
     expect(ui.host.querySelector(".battle-settlement, .journey-receipt")).toBeNull();
     expect(ui.host.querySelector(".combat-commands")).toBeNull();
     const settled = ui.game.value;

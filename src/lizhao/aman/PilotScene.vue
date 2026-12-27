@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { lizhaoLandscapes } from "../../presentation/realm-landscapes";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
 import { computed, ref } from "vue";
@@ -33,9 +34,10 @@ const speech = computed(() => {
 <template>
   <section
     class="narrative-stage inspecting pilot-scene"
+    :style="{ '--place': 'url(' + (game.lizhao.location === 'inner' ? lizhaoLandscapes.inner : lizhaoLandscapes.outer) + ')' }"
     aria-label="阿满的药签"
   >
-    <h3>分潮石道　·　渡灯社的红缆</h3>
+    <h3>{{ game.lizhao.location === "inner" ? "定性药池" : "分潮石道" }}　·　渡灯社的红缆</h3>
     <button class="leave" :disabled="busy" @click="$emit('close')">
       回到{{ game.lizhao.location === "inner" ? "药池" : "石道" }}
     </button>
@@ -104,7 +106,7 @@ const speech = computed(() => {
   z-index: -1;
   background:
     linear-gradient(#081c24ad, transparent 31%, #00161f85),
-    url(/art/outer-sea/ruins.webp) center/cover;
+    var(--place) center/cover;
 }
 h3,
 .leave,

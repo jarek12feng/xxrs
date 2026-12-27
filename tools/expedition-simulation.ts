@@ -1,7 +1,7 @@
 import { seekerStep } from './initiation-policy';
 import { foundationStep } from "./foundation-playthrough";
 import { createGame, dispatch, validState, type State, type Intent, type Path, type Aptitude, type AdventureAction, type RoadAction } from "../src/core";
-import { encounters } from "../src/expedition/content";
+import { escortTellMove } from "../src/expedition/cargo";
 export function expeditionSession(
   seed = 42,
   path: Path = "wood",
@@ -73,9 +73,7 @@ function expeditionPlayer(state: State, id: number) {
   }
   function fight(correct = true) {
     for (let i = 0; state.expedition.duel && i < 12; i++) {
-      const d = state.expedition.duel,
-        e = encounters[state.expedition.cleared]!;
-      const needed = e.pattern[d.turn % e.pattern.length]!;
+      const needed = escortTellMove(state.expedition);
       send({
         type: "expedition",
         action: correct ? needed : needed === "strike" ? "guard" : "strike",

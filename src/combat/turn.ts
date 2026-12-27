@@ -22,7 +22,7 @@ export function startBattle(playerHp: number, enemyHp: number): BattleState {
  */
 export function resolveTurn(
   battle: Readonly<BattleState>,
-  exchange: Readonly<TurnExchange>,
+  exchange: Readonly<TurnExchange & Pick<BattleState, "rival">>,
   policy: TurnPolicy,
 ) {
   validateBattle(battle);
@@ -41,6 +41,7 @@ export function resolveTurn(
       ? Math.max(0, battle.hp - exchange.incoming) + exchange.healing
       : Math.max(0, battle.hp - exchange.incoming + exchange.healing);
   const next = { ...battle, hp, enemy, turn: battle.turn + 1 };
+  if (battle.rival && exchange.rival) next.rival = exchange.rival;
   // Existing chapter rules give enemy defeat priority, including the simultaneous policy.
   const outcome: BattleOutcome =
     enemy === 0

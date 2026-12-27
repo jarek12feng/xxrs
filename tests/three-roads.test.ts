@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { actionReceipt } from "../src/action-feedback";
 import { expect, it } from "vitest";
 import { createGame, dispatch, migrateSave, validState } from "../src/core";
+import { beforeCrossing } from "./legacy-world";
 import { crossStep } from "../src/combat/cross-step";
 import { hiddenSite } from "../src/progression/hidden-sites";
 import { siteTrial } from "../src/progression/site-trial";
@@ -107,8 +108,8 @@ for (const [m, name, path, seed, talent, technique] of [
             expect(
               dispatch(s, { ...c, id, route: "drink" }).discoveries?.eye,
             ).toBe("drink");
-            expect(migrateSave({ ...s, version: 145 })).toEqual(s);
-            expect(() => migrateSave({ ...next, version: 145 })).toThrow();
+            expect(migrateSave({ ...beforeCrossing(s), version: 145 })).toEqual(beforeCrossing(s));
+            expect(() => migrateSave({ ...beforeCrossing(next), version: 145 })).toThrow();
             expect(
               validState({
                 ...next,

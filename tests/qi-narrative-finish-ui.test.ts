@@ -11,6 +11,9 @@ import { qiNarrativeEnemy, qiNarrativeNext, type QiNarrativeAction } from "../sr
 import { qiError } from "../src/qi-journey/rules";
 import { load, save } from "../src/save";
 import { createCultivator } from "../tools/cultivator-fixture";
+import { storyArrived, storyRoute } from "../src/wayfaring/story-routes";
+import { narrativeMapNodes } from "../src/wayfaring/narrative-map";
+import { completedStoryRoute } from "../src/wayfaring/completed-routes";
 import { foundationStep } from "../tools/foundation-playthrough";
 
 vi.mock("../src/save", () => ({ load: vi.fn(), save: vi.fn() }));
@@ -31,7 +34,8 @@ function beforeWinningMove(opening: State) {
   let state = opening;
   for (let i = 0; i < 16; i++) {
     const duel = state.qiJourney.narrative.duel!;
-    const move = qiNarrativeEnemy(state).pattern[duel.turn % 3]!;
+    const {pattern}=qiNarrativeEnemy(state);
+    const move = pattern[duel.turn % pattern.length]!;
     const next = send(state, `narrative:${move}`);
     if (!next.qiJourney.narrative.duel) {
       expect(next.qiJourney.narrative.location).toBe(state.qiJourney.narrative.location);
@@ -55,6 +59,42 @@ beforeAll(() => {
   ambushOpening = send(ambushArrival, "ambush:fight");
   expect(caveOpening.qiJourney.narrative.duel?.turn).toBe(0);
   expect(ambushOpening.qiJourney.narrative.duel?.turn).toBe(0);
+});
+
+it("青嶂截路与药窟分开报价，交札、结伴、擒送或放行沿支路免费回山", () => {
+  const home = send(ambushArrival, "ambush:return");
+  const trip = storyRoute(home, { type: "qiJourney", action: "ambush:depart" })!;
+  expect(trip).toMatchObject({ from: "home", to: "branch", months: 1, error: "" });
+  expect(trip.note).toContain("段厉");
+  expect(trip.note).not.toContain("窟");
+  const branch = send(home, "ambush:depart");
+  expect(storyArrived(branch, home, trip)).toBe(true);
+  expect(narrativeMapNodes(branch).find(p => p.key === "qi-pass-branch")?.visited).toBe(true);
+  const defeated = beforeWinningMove(ambushOpening).next;
+  for (const action of ["ambush:yield", "ambush:escort", "ambush:capture", "ambush:release"] as const) {
+    const s = action === "ambush:yield" || action === "ambush:escort" ? branch : defeated;
+    const plan = storyRoute(s, { type: "qiJourney", action })!;
+    expect(plan).toMatchObject({ from: "branch", to: "home", months: 0, error: "" });
+    const back = send(s, action);
+    expect(storyArrived(back, s, plan)).toBe(true);
+    expect([back.month, back.stones, back.herbs]).toEqual([s.month, s.stones, s.herbs]);
+    expect(validState(back)).toBe(true);
+  }
+});
+
+it("药窟和支路伤退可查看已保存的归途，获胜留在现场", () => {
+  for (const start of [caveOpening, ambushOpening]) {
+    const win = beforeWinningMove(start);
+    expect(completedStoryRoute(win.next, win.state)).toBeNull();
+    const s = structuredClone(start);
+    s.qiJourney.narrative.duel!.hp = 1;
+    const move = qiNarrativeEnemy(s).pattern[0] === "strike" ? "discern" : "strike";
+    const back = send(s, `narrative:${move}`);
+    expect(back.qiJourney.narrative.location).toBe("home");
+    expect(completedStoryRoute(back, s)).toMatchObject({
+      from: s.qiJourney.narrative.location, to: "home", months: 0, herbs: 0, stones: 0,
+    });
+  }
 });
 
 it("截路时点段厉持刀立绘，弃刀后点头像，两处只打开相应处置", async () => {
@@ -132,7 +172,11 @@ it.each([
   const winning = outcome === "win" ? beforeWinningMove(opening) : null;
   const state = structuredClone(winning?.state ?? opening);
   const move = winning?.move ?? "strike";
-  if (outcome === "loss") Object.assign(state.qiJourney.narrative.duel!, { hp: 1, turn: 15 });
+  if (outcome === "loss") {
+    const d=state.qiJourney.narrative.duel!;
+    Object.assign(d,{hp:1,turn:15});
+    if(d.rival){d.rival.history="gg";d.effect="guard";}
+  }
   expect(validState(state)).toBe(true);
   const resumed = migrateSave(JSON.parse(JSON.stringify(state)));
   expect(resumed.qiJourney.narrative.duel).toEqual(state.qiJourney.narrative.duel);
@@ -245,6 +289,15 @@ it.each([
     await flush();
     expect(save).toHaveBeenCalledTimes(1);
     const saved = vi.mocked(save).mock.calls[0]![0];
+    if (location === "branch") {
+      const returnMap = host.querySelector(".story-travel");
+      expect(returnMap?.textContent).toContain("青嶂支路 → 山门药坪");
+      expect(returnMap?.textContent).toContain(saved.qiJourney.narrative.last);
+      returnMap!.querySelector<HTMLButtonElement>(".travel-playback-actions button:last-child")!.click();
+      await flush();
+      expect(host.querySelector(".story-travel")).toBeNull();
+      expect(save).toHaveBeenCalledTimes(1);
+    }
     expect(location === "cave" ? saved.qiJourney.narrative.phase : saved.qiJourney.narrative.pursuit).toBe(outcome);
     expect([saved.month, saved.stones, saved.herbs, saved.injury])
       .toEqual([state.month, state.stones, state.herbs, state.injury]);

@@ -16,6 +16,7 @@ function play(before: State, action: NascentJourneyAction) {
 
 it("灯前约剑随招发声，赢、气力不继和主动让道各自收声", () => {
   const first = migrateSave(snow);
+  expect(first.nascentJourney.people?.duel?.rival).toBeUndefined();
   const stop = play(first, {kind:"endYoungBout"});
   expect(stop.cue).toBe("rest");
   const start = play(stop.after, {kind:"inviteYoungSword"});
@@ -23,6 +24,12 @@ it("灯前约剑随招发声，赢、气力不继和主动让道各自收声", (
   for (const [kind, cue] of [["answerYoungDiscern","discern"],["answerYoungGuard","guard"],["answerYoungStrike","strike"]] as const)
     expect(play(start.after,{kind}).cue).toBe(cue);
   const second = play(start.after, {kind:"answerYoungDiscern"}).after;
+  expect(second.nascentJourney.people?.duel?.rival).toMatchObject({ history:"d", pools:{focus:1} });
+  expect(second.nascentJourney.note).toContain("木剑挑灯");
+  expect(migrateSave(JSON.parse(JSON.stringify(second)))).toEqual(second);
+  const bad = structuredClone(second);
+  bad.nascentJourney.people!.duel!.rival!.history = "s";
+  expect(()=>migrateSave(bad)).toThrow();
   const last = play(second, {kind:"answerYoungGuard"}).after;
   const win = play(last, {kind:"answerYoungStrike"});
   expect(win.after.nascentJourney.people?.challenge).toBe("won");

@@ -49,6 +49,7 @@ strong {color:#ffcf93}
 .blade-yard :deep(.combat-player),.blade-yard :deep(.combat-enemy) {bottom:19%;width:40%;height:44%}
 .blade-yard :deep(.combat-player){left:9%}
 .blade-yard :deep(.combat-enemy){right:4%;height:40%}
+.blade-yard[data-page="shadow"] :deep(.combat-name) { bottom: 100%; }
 .blade-yard :deep(.combat-bar) {left:63%;right:2%;bottom:7%;max-height:77%}
 .blade-yard :deep(.combat-commands) {grid-template-columns:repeat(2,minmax(0,1fr))}
 .blade-yard :deep(.combat-enemy[data-defeated] > img) {opacity:1;translate:none}

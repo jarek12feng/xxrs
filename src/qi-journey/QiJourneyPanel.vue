@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { qiPassage, qiTrialLandscapes } from "../presentation/realm-landscapes";
 import FieldPrize from "../scene2d/combat/FieldPrize.vue";
 import { encounter, isQiChoice, type Choice } from "../turning-point/encounter";
 import FieldSign from "../field-signs/FieldSign.vue";
@@ -107,11 +108,15 @@ const location = computed(() => {
   if (route && !visibleQ.value.trial && !visibleQ.value.preparations[0]![route])
     return { name: "听松山道", image: "/scenes/mist-path.jpg" };
   if (route) return {
-    medicine: { name: "药谷采药径", image: qiSites[0]!.image },
-    sect: { name: "听松试刀场", image: "/scenes/mist-path.jpg" },
-    wander: { name: "古阵外围", image: qiSites[1]!.image },
+    medicine: { name: "药谷采药径", image: qiTrialLandscapes.medicine },
+    sect: { name: "听松试刀场", image: qiTrialLandscapes.sect },
+    wander: { name: "古阵外围", image: qiTrialLandscapes.wander },
   }[route];
-  return visibleQ.value.node ? site.value : { name: "听松山下", image: "/scenes/mountain-market.jpg" };
+  const { node, gates } = visibleQ.value;
+  const destination = qiSites[gates];
+  return node && destination
+    ? { name: destination.name, image: qiPassage(gates, node, destination.image) }
+    : { name: "听松山下", image: "/scenes/mountain-market.jpg" };
 });
 const canHarvest = computed(() => !valleyActionError(props.game, 'valley:harvest'));
 const tacticsOpen = ref(false);
@@ -333,7 +338,7 @@ const combatOptions = computed(() => qiCombatOptions(props.game, props.busy));
         <button @click="tacticsOpen = true">查看战术与撤退</button>
       </div>
       <FieldPrize v-if="q.duel" :game="game" />
-      <CombatBar :opportunity="opportunity" @decide="decide" :auto-battle="autoBattle" :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="(familiar ? '旧招 · ' : '') + qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :last-exchange="firstSpring && (q.duel.turn || q.node === 3) ? q.last : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" :retreat-label="retreatLabel" @move="combatMove" @retreat="act('withdraw')">
+      <CombatBar :opportunity="opportunity" @decide="decide" :auto-battle="autoBattle" :field-label="q.valleyTrial ? '泉边取药' : undefined" :battle="q.duel ?? undefined" v-if="q.duel && enemy && (!canHarvest || tacticsOpen)" :turn="q.duel.turn" :player="q.duel.hp" :player-max="qiPower(game).hp" :enemy="q.duel.enemy" :enemy-max="enemy.hp" :enemy-name="enemy.name" :tell="(familiar ? '旧招 · ' : '') + qiEnemyTell(game)" :objective="q.trial && !q.valleyTrial ? qiTrialObjective(game) + ' ' + q.trialProgress + '/' + qiTrialTarget(game) : undefined" :last-exchange="(firstSpring && (q.duel.turn || q.node === 3)) || (q.trial === 'sect' && q.duel.rival && q.duel.turn) ? q.last : undefined" :options="combatOptions" :busy="busy" :retreat-disabled="locked('withdraw')" :retreat-label="retreatLabel" @move="combatMove" @retreat="act('withdraw')">
         <template #forecast>
           <p v-if="heardAfterGuard(game)">听风 · 余音未散，本合可看清各招得失。</p>
           <p v-else-if="springOpening(game) === 'holdBreath'">听流蓄息 · 真身已现，本合可看清各招得失。</p>

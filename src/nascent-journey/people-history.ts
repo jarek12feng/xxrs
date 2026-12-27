@@ -32,6 +32,7 @@ const witnessNames = ["post", "ruler", "watch", "case"] as const;
 export type Witness = (typeof witnessNames)[number];
 const pattern = ["discern", "guard", "strike"] as const;
 export const challenger = {
+  name: "守灯的后辈",
   hp: 166,
   attack: 47,
   realm: 2 as const,
@@ -400,11 +401,11 @@ export function validPeople(j: NascentJourney, world?: State) {
       if (
         !d ||
         typeof d !== "object" ||
-        Object.keys(d).some((key) => !["hp", "enemy", "turn", "previous"].includes(key)) ||
+        Object.keys(d).some((key) => !["hp", "enemy", "turn", "previous", "rival"].includes(key)) ||
         p.challenge ||
         j.location !== "pass" ||
         j.travel ||
-        !validSwordHistory(d) || ![d.hp, d.enemy, d.turn].every(Number.isSafeInteger) ||
+        !validSwordHistory(d, challenger.name, world?.version) || ![d.hp, d.enemy, d.turn].every(Number.isSafeInteger) ||
         d.hp < 1 ||
         (world !== undefined && d.hp > readiness(world, 1).hp) ||
         d.enemy < 1 ||

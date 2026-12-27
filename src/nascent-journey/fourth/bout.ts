@@ -11,6 +11,7 @@ export function challenger(s: State) {
   const tide = f?.tide === "hold";
   const mark = result(s) === "lost";
   return {
+    name: "贺崇（第四舟）",
     realm: 3 as const,
     stage: 0,
     hp:

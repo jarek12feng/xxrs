@@ -2,6 +2,8 @@ import { rivalUnderPressure, rivalResponses } from "../combat";
 import type { CombatAdjustment, CombatArt, Move } from "../combat";
 import { contestPeer } from "./peers";
 import type { SectContest } from "./state";
+import {planDuel} from "../combat/duel";
+import {contestStyles} from "./styles";
 
 interface Counter {
   sign: string;
@@ -46,7 +48,7 @@ const shen: Record<Move, Counter> = {
   },
 };
 
-export function contestPressure(t: SectContest) {
+function stance(t: SectContest) {
   const peer = contestPeer(t);
   const d = t.duel;
   if (!peer || !d) return;
@@ -75,6 +77,29 @@ export function contestPressure(t: SectContest) {
   };
 }
 
+export function contestPressure(t: SectContest) {
+  const base = stance(t),
+    d = t.duel;
+  if (!base || !d) return;
+  if (!d.dueling) return { ...base, plan: undefined };
+  const plan = planDuel(contestStyles[t.results.length]!, {
+    pools: d.dueling,
+    turn: d.turn,
+    previous: d.effect === "guard" || d.effect === "discern" || d.effect === "strike" ? d.effect : undefined,
+    remaining: d.enemy / (d.maxEnemy ?? contestPeer(t)!.hp),
+    preferred: base.response,
+    cornered: base.desperate,
+  });
+  const { skill } = plan;
+  return {
+    ...base,
+    plan,
+    response: skill.response,
+    sign: skill.sign ?? base.sign,
+    miss: skill.miss ?? base.miss,
+  };
+}
+
 export function contestReaction(
   pressure: NonNullable<ReturnType<typeof contestPressure>>,
   move: Move,
@@ -99,12 +124,13 @@ export function contestReaction(
     });
   }
   return {
+    intercept,
+    answered,
     responses: intercept ? [response, move] : [response],
     feedback,
     adjustments,
   };
 }
-
 // The last report carries the witnessed exchange across reloads. Current
 // vigor alone cannot tell whether the previous hit crossed the threshold.
 export const contestDamageLead = "你化去对方 ";

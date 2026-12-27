@@ -83,6 +83,7 @@ export function hanArtContext(s: State): ArtContext | null {
   if (!current) return null;
   const d = s.lizhao.duel!;
   const context = gameArtContext(s, {
+    dueling: d.rival?.pools,
     chain: chainWindow(d, d.maxHp ?? foundationPower(s).hp),
     previous: d.effect, tell: current.tell, opponent: "human", terrain: "wet",
   });

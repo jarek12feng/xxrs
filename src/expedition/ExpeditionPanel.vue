@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { escortTellMove } from "./cargo";
+import { rivalCast } from "../combat/rivals";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { committedHealing } from "../presentation/committed-healing";
 import { cargoTell, deliveryScene, escortOpening } from "./cargo";
@@ -88,8 +90,9 @@ function battleSnapshot(s: State): CombatSnapshot | null {
   if (!duel) return null;
   const foe = encounters[cleared]!;
   return { id: `escort-${attempts}`, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
+    rival:rivalCast(duel,foe.foe,duel.maxEnemy??foe.hp),
     realmLead: s.realm - foe.realm, enemyName: foe.foe, enemyImage: cleared === 2 ? '/art/bestiary/root.webp' : '/art/characters/raider.webp',
-    tell: foe.pattern[duel.turn % foe.pattern.length], effect };
+    tell: escortTellMove(s.expedition), effect };
 }
 const finalFrame = computed(() => terminal.frame.value ?? (result.value ? aftermath.value : undefined));
 const snapshot = computed(() => {

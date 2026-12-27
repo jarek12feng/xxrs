@@ -6,7 +6,8 @@ import { characterArt, heroArt } from "../presentation/art";
 import { suAttire } from "../presentation/su-attire";
 import { useSceneScore } from "../presentation/scene-score";
 import SceneVeil from "../presentation/SceneVeil.vue";
-import type { Move } from "../combat";
+import { rivalCast } from "../combat/rivals";
+import { selectedArt } from "../scene2d/combat/art-options";
 import { moves } from "../expedition/content";
 import CombatField from "../scene2d/combat/CombatField.vue";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
@@ -14,7 +15,7 @@ import { qinOffer, qinResult, remembers, type Offer } from "./rules";
 import { settings, dialogue, choices } from "./story";
 import { qinFacts, type QinFact } from "./facts";
 import { qinLead } from "./history";
-import { qinFight } from "./fight";
+import { qinArts, qinFight, type QinMove } from "./fight";
 
 const props=defineProps<{game:State;busy:boolean}>();
 const emit=defineEmits<{act:[Intent];sound:[SoundCue]}>();
@@ -22,7 +23,7 @@ const available=computed(()=>qinOffer(props.game));
 const stage=shallowRef<Offer>();
 const panel=ref<HTMLDialogElement>();
 const line=ref(0), fighting=ref(false), playing=ref(false);
-const path=ref<Move[]>([]);
+const path=ref<QinMove[]>([]);
 const change=ref("");
 const waiting=ref<QinFact>(), result=ref<QinFact>(), confirm=ref<QinFact>();
 const page=computed(()=>stage.value?.page);
@@ -33,12 +34,13 @@ const more=computed(()=>line.value<rows.value.length-1);
 const labels=computed(()=>stage.value?choices(props.game):{});
 const match=computed(()=>fighting.value && stage.value?.fight ? qinFight(props.game,stage.value.fight,path.value):undefined);
 const battle=computed(()=>match.value?.battle);
-const opponent=computed(()=>page.value==="shadow"?"伏弩客":"秦照晚");
+const opponent=computed(()=>match.value?.opponent ?? "");
 const snapshot=computed(()=>{
   const b=battle.value;
   return b ? {id:"qin-"+page.value,turn:b.turn,player:b.hp,playerMax:b.maxHp,enemy:b.enemy,enemyMax:b.maxEnemy,
     enemyName:opponent.value,enemyImage:page.value==="shadow"?"/art/qin-zhaowan/ambush.png":"/art/qin-zhaowan/saber.png",
-    effect:path.value.at(-1)??"none",tell:match.value?.tell}:null;
+    rival:match.value?.outcome==="ongoing"?rivalCast(b,opponent.value,b.maxEnemy!):undefined,
+    answered:match.value?.answered, effect:match.value?.previous??"none",tell:match.value?.tell}:null;
 });
 const pose=computed(()=>{
   switch(page.value){
@@ -57,7 +59,12 @@ const art=computed(()=>{
   const ext=pose.value==="saber" || pose.value==="forge" ? "png":"webp";
   return "/art/qin-zhaowan/"+pose.value+"."+ext;
 });
-const options=Object.entries(moves).map(([id,label])=>({id,label}));
+const arts = computed(() => stage.value?.fight && match.value
+  ? qinArts(props.game, stage.value.fight, match.value.battle, match.value.previous) : []);
+const options = computed(() => [
+  ...Object.entries(moves).map(([id,label])=>({id,label})),
+  ...arts.value.map(a => ({ id: a.id, label: a.name, category: "art" as const, disabled: !!a.error, detail: a.error || a.hint })),
+]);
 const left=computed(()=>page.value==="tea"?"苏婉宁":props.game.name);
 const leftArt=computed(()=>page.value==="tea"?suAttire.jade:characterArt(heroArt(props.game)));
 const dangerous=computed(()=>page.value==="grudge" && !!stage.value?.fight);
@@ -119,8 +126,9 @@ function start(){
   emit("sound","sword-parry");
 }
 function play(id:string){
-  if(disabled.value || !Object.hasOwn(moves,id) || match.value?.outcome!=="ongoing")return;
-  path.value.push(id as Move);
+  if(disabled.value || match.value?.outcome!=="ongoing" ||
+      (!Object.hasOwn(moves,id) && !selectedArt(arts.value,id)))return;
+  path.value.push(id as QinMove);
   if(match.value && String(match.value.outcome)==="loss")act(page.value==="grudge"?"qinFall":page.value==="shadow"?"qinCover":"qinLost");
 }
 function keydown(e:KeyboardEvent){
@@ -144,8 +152,8 @@ function keydown(e:KeyboardEvent){
           <button v-if="!fighting" :disabled="!!waiting" @click="leave">离开　×</button>
         </header>
         <template v-if="match && battle && snapshot">
-          <CombatField class="blade-duel" :scene-speech="null" :equipment="game" :realm="game.realm" :snapshot="snapshot"
-            :hero="heroArt(game)" :hero-name="game.name" @playing="playing=$event"/>
+          <CombatField class="blade-duel" :terrain="page === 'shadow' ? 'mirror' : undefined" :scene-speech="null" :equipment="game" :realm="game.realm" :snapshot="snapshot"
+            :hero="heroArt(game)" :hero-name="game.name" :art="match.art" :healing="match.healing" @playing="playing=$event"/>
           <CombatBar v-if="match.outcome==='ongoing'" :turn="battle.turn" :battle="battle"
             :player="battle.hp" :player-max="battle.maxHp!" :enemy="battle.enemy" :enemy-max="battle.maxEnemy!"
             :enemy-name="opponent" :options="options" :tell="match.clue" :busy="disabled"

@@ -5,6 +5,7 @@ import { combatArts, type CombatArt, type Move } from "../combat";
 import { artOptions, selectedArt } from "../scene2d/combat/art-options";
 import { swordContext, type SwordDuel } from "./sword-exchange";
 import { gameArts, readiness } from "../combat/game";
+import { rivalCast } from "../combat/rivals";
 import { heroArt } from "../presentation/art";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
@@ -77,7 +78,9 @@ const battle = computed(() => ({
   player: duel.value.hp,
   playerMax: readiness(props.game, 1).hp,
   enemy: duel.value.enemy,
-  enemyName: props.fourth ? "贺崇" : props.ruan ? "阮芷" : "守灯的后辈",
+  enemyName: foe.value.name,
+  rival: props.finish ? undefined : rivalCast(duel.value, foe.value.name, foe.value.hp),
+  tell: foe.value.pattern[duel.value.turn % foe.value.pattern.length],
   enemyMax: foe.value.hp,
   enemyImage: props.fourth
     ? "/art/secret-pact/he-chong-combat.webp"
@@ -168,6 +171,7 @@ function play(id: string) {
       />
       <CombatBar
         v-if="!finish"
+        :battle="duel"
         :turn="duel.turn"
         :player="duel.hp"
         :player-max="readiness(game, 1).hp"

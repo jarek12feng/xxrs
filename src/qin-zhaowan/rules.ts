@@ -1,16 +1,15 @@
 import type { State } from "../world";
 import { adultAgeMonths } from "../hero-age";
-import type { Move } from "../combat";
 import { activityInterruption, sceneOwner } from "../scene-activity";
 import { artifactReady } from "../equipment/control";
 import { endLife } from "../mortality";
 import { companionPresent } from "../friend-journey/presence";
 import { ended, married, unbound } from "../ties/record";
 import { branches, nextPage, qinLife, type Page } from "./history";
-import { qinFight, type Fight } from "./fight";
+import { qinFight, type Fight, type QinMove } from "./fight";
 import { qinFacts, type QinFact } from "./facts";
 
-export type QinAction = { kind:"qin"; choice:QinFact; moves?:Move[] };
+export type QinAction = { kind:"qin"; choice:QinFact; moves?:QinMove[] };
 export const remembers=(s:State,key:string)=>!!s.proofChronicle?.entries.some(e=>e.fact===key);
 
 export function together(s:State) {

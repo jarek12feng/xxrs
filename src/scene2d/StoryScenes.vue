@@ -165,6 +165,14 @@ defineExpose({ backdrop, travelRoute, inspectTide: () => { arrival.value = "tide
 .known-guidance p {margin:4px 0;}
 .story-location {height:100%;min-height:0;display:flex;flex-direction:column;}
 .story-location > :not(.story-chapters) {flex:1;min-height:0;}
+@media (max-width: 900px) {
+  /* A direct battle stage has only positioned children in the scrolling story layout. */
+  .story-location > :deep(.narrative-stage.in-combat) {
+    flex: 1 0 auto;
+    height: calc(100dvh - 92px);
+    min-height: 440px;
+  }
+}
 .story-scenes.travel-open {overflow:auto;}
 .story-scenes { width:100%; min-height:0; }
 .story-scenes[data-chapter=opening] { height:100%; }

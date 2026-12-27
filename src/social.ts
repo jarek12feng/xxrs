@@ -13,6 +13,7 @@ import { quoteSettlement, settleResources } from "./economy";
 import { grantTechnique, techniques } from "./techniques";
 import { freshSpirit, orderReason, spiritOrders, validSpirit, type SpiritOrder, type SpiritPool, previewArenaAction, resolveArenaAction, type CombatArt, type Move } from "./combat";
 import { gameArtContext, gameArtError, gameArts, arenaContext } from "./combat/game";
+import { openRival, rivalCast, rivalIntent, validRival, type RivalMemory } from "./combat/rivals";
 import {
   hasMainlineMeeting,
   mainlineRomanceReady,
@@ -109,6 +110,7 @@ export const rivals = [
   },
 ] as const;
 export interface Duel {
+  rival?: RivalMemory;
   spirit?:SpiritPool;
   previous?: Move;
   opponent: number;
@@ -118,6 +120,15 @@ export interface Duel {
   enemyHp: number;
   log: string[];
 }
+
+// The instructor suppresses his realm here. His later foundation match
+// keeps its own style, while both encounters display the same name.
+const arenaIdentity = (index: number) => index === 2 ? "压境邱星罗" : rivals[index]!.name;
+function arenaOpponentView(d: Duel) {
+  return [{ ...d, enemy: d.enemyHp }, arenaIdentity(d.opponent), rivals[d.opponent]!.hp] as const;
+}
+export const arenaPlan = (d: Duel) => rivalIntent(...arenaOpponentView(d));
+export const arenaCast = (d: Duel) => rivalCast(...arenaOpponentView(d));
 export interface SocialState {
   gender: Gender | null;
   origins: Origin[];
@@ -477,6 +488,7 @@ export const artStance=(move:Move):Stance=>move==='strike'?'break':move==='guard
 export function arenaArtContext(s:State){
   const d=s.social.arena.duel;
   return d ? gameArtContext(s, {
+    dueling: d.rival?.pools,
     previous: d.previous ?? "none",
     opponent: "human",
     tell: arenaMove(duelIntent(s)!),
@@ -484,23 +496,28 @@ export function arenaArtContext(s:State){
   }) : null;
 }
 export const arenaArts=(s:State)=>gameArts(arenaArtContext(s));
-export function turnPreview(s: State, stance: Stance, art?:CombatArt, order:SpiritOrder="rest") {
+function arenaTurnContext(s: State, stance: Stance, art: CombatArt | undefined, order: SpiritOrder) {
   const d = s.social.arena.duel;
-  if (!d) return null;
-  const context = arenaContext(s, stance, currentRival(s, d.opponent))!;
-  if(gameArtError(arenaArtContext(s),arenaMove(stance),art))return null;
-  if(order!=="rest" && (!d.spirit || orderReason(d.spirit,order,s.nascentJourney.growth.cultivation,false))) return null;
-  return previewArenaAction({...context,spirit:d.spirit?{pool:d.spirit,order}:undefined,art:art?{id:art,context:arenaArtContext(s)!}:undefined});
+  if (!d || !Object.hasOwn(stances, stance)) return null;
+  const context = art ? arenaArtContext(s) : null;
+  if (gameArtError(context, arenaMove(stance), art)) return null;
+  if (order !== "rest" && (!d.spirit || orderReason(d.spirit, order, s.nascentJourney.growth.cultivation, false))) return null;
+  const base = arenaContext(s, stance, currentRival(s, d.opponent))!;
+  return {
+    ...base,
+    battle: d.rival ? { ...base.battle, rival: d.rival } : base.battle,
+    plan: arenaPlan(d),
+    spirit: d.spirit ? { pool: d.spirit, order } : undefined,
+    art: art && context ? { id: art, context } : undefined,
+  };
+}
+export function turnPreview(s: State, stance: Stance, art?:CombatArt, order:SpiritOrder="rest") {
+  const context = arenaTurnContext(s, stance, art, order);
+  return context && previewArenaAction(context);
 }
 export function arenaRound(s: State, stance: Stance, art?: CombatArt, order: SpiritOrder = "rest") {
-  const d = s.social.arena.duel;
-  if (!d || !Object.hasOwn(stances, stance) || gameArtError(arenaArtContext(s), arenaMove(stance), art)) return null;
-  if (order !== "rest" && (!d.spirit || orderReason(d.spirit, order, s.nascentJourney.growth.cultivation, false))) return null;
-  return resolveArenaAction({
-    ...arenaContext(s, stance, currentRival(s, d.opponent))!,
-    spirit: d.spirit ? { pool: d.spirit, order } : undefined,
-    art: art ? { id: art, context: arenaArtContext(s)! } : undefined,
-  }, s.seed);
+  const context = arenaTurnContext(s, stance, art, order);
+  return context && resolveArenaAction(context, s.seed);
 }
 function finishDuel(s: State, win: boolean, withdrawal = false) {
   const a = s.social.arena,
@@ -730,6 +747,7 @@ export function dispatchSocial(
       const hp = 24 + s.root + Math.floor(s.foundation / 2),
         opponent = s.social.arena.wins;
       s.social.arena.duel = {
+        ...openRival(s.version, arenaIdentity(opponent)),
         ...(s.realm===3?{spirit:freshSpirit()}:{}),opponent,
         turn: 0,
         hp,
@@ -754,6 +772,7 @@ export function dispatchSocial(
       d.enemyHp = result.battle.enemy;
       d.hp = result.battle.hp;
       d.turn = result.battle.turn;
+      if (result.battle.rival) d.rival = result.battle.rival;
       if(result.spirit) d.spirit=result.spirit;
       d.previous=arenaMove(c.stance);
       s.seed = result.seed;
@@ -879,6 +898,7 @@ export function validSocial(s: State): boolean {
       (d.spirit!==undefined && (s.realm!==3 || !validSpirit(d.spirit) || d.spirit.field!==0)) ||
       (d.previous!==undefined && !["guard","strike","discern"].includes(d.previous)) ||
       !int(d.turn, Number(s.version) >= 14 ? 5 : 2) ||
+      !validRival(s.version, { ...d, enemy: d.enemyHp }, arenaIdentity(d.opponent), d.previous) ||
       !int(d.hp, d.maxHp) ||
       d.hp === 0 ||
       d.maxHp !== 24 + s.root + Math.floor(s.foundation / 2) ||

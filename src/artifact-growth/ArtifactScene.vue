@@ -104,7 +104,7 @@ function buyRiteGrass() {
   <NarrativeStage
     class="artifact-stage"
     :title="rite ? riteView(rite).title : '药船器谱 · 潮纹旧器'"
-    :image="p.duel || held ? '/art/world-story/lizhao/chamber.webp' : '/art/world-story/golden/tide-dike-council.webp'"
+    :image="p.duel || held ? '/art/secret-realms/old-armory.webp' : '/art/world-story/golden/tide-dike-council.webp'"
     stage-key="golden-artifact"
     :goal="
       rite ? '亲手稳住三处，方能将旧境所学炼入法宝；可以随时收功重备。' : p.duel
@@ -140,7 +140,7 @@ function buyRiteGrass() {
         :style="{ transform: `scaleX(${characterFlip(heroArt(game), 'idle', p.duel ? 1 : -1)})` }"
         :alt="game.name"
       />
-      <CombatField :equipment="game" :realm="game.realm" :snapshot="battle" :hero="heroArt(game)"
+      <CombatField terrain="sword" :equipment="game" :realm="game.realm" :snapshot="battle" :hero="heroArt(game)"
         :hero-name="game.name" :art="cast" :healing="healing" array-target @skip="skip" />
       <ArtifactRite v-if="rite" :duel="rite" :last="p.last" :busy="busy" @move="move" @withdraw="act({kind:'withdraw'})" />
       <CombatBar :battle="p.duel ?? undefined" :auto-battle="autoBattle"
@@ -218,6 +218,7 @@ function buyRiteGrass() {
   .artifact-stage.in-combat :deep(.combat-field) {
     bottom: 7%;
   }
+  .artifact-stage.in-combat :deep(.combat-name) { bottom: 100%; }
   .artifact-stage:not(.in-combat) {
     --story-aside-width: clamp(425px, 36%, 520px);
     --story-inspector-max-height: calc(100dvh - 155px);

@@ -53,7 +53,7 @@ const golden = {
     title: "金丹 · 归潮深殿",
     name: "照神阵枢",
     image: "conclave/spirit-array-stone-v1.webp",
-    ground: "conclave/vault",
+    ground: "secret-realms/mirror",
     tells: {
       discern: "石枢上三圈潮纹齐亮，水底却只映出中间一圈。",
       guard: "两侧石闸齐开，积在殿顶的重水轰然压下。",

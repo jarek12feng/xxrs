@@ -8,7 +8,8 @@ import GoldenCorePanel from "../src/golden-core/GoldenCorePanel.vue";
 import SectContestScene from "../src/sect-contest/SectContestScene.vue";
 import ArtifactScene from "../src/artifact-growth/ArtifactScene.vue";
 import { freshSpirit } from "../src/combat";
-import { challenges } from "../src/foundation-journey/content";
+import { openRival } from "../src/combat/rivals";
+import { challenges, isGuestBout } from "../src/foundation-journey/content";
 import type { BattleId } from "../src/foundation-journey/state";
 
 let app: App;
@@ -40,7 +41,7 @@ function encounter(chapter: keyof typeof chapters, enemy = 1, turn = 0, id: Batt
       break;
     case "journey":
       s.foundationJourney.location = "snow";
-      s.foundationJourney.duel = { ...duel, id, ruleset: 2, aid: false };
+      s.foundationJourney.duel = { ...duel, id, ruleset: 2, aid: false, ...(isGuestBout(id) ? openRival(s.version, challenges[id].foe) : {}) };
       break;
   }
   return s;

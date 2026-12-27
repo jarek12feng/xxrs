@@ -1,10 +1,13 @@
 import { validTraces, type Trace } from "./traces";
 import { freshQiCultivation, type QiCultivation } from '../qi-cultivation/state';
+import { qiSites } from "./content";
+import { validRival } from "../combat/rivals";
 import { freshQiNarrative, validQiNarrative, type QiNarrative } from "./narrative-state";
 import { freshQiPeople, validQiPeople, type QiPeople } from "./people";
 import {
   freshPreparation,
   preparationIds,
+  trialSabreName,
   type PreparationProgress,
   type PreparationRoute,
 } from "./preparation";
@@ -72,6 +75,8 @@ export function validQiJourney(
   const q = s.qiJourney;
   if (narrativeRequired || q?.narrative !== undefined) {
     if (!validQiNarrative(q?.narrative)) return false;
+    const {duel,pursuit}=q.narrative;
+    if (duel && !validRival(version,duel,pursuit==="fighting"?"段厉":"",duel.effect)) return false;
     const recovered = q.narrative.pursuit === "reclaimed" || q.narrative.pursuit === "returned";
     if (version < 157 && (recovered || q.narrative.motive === "peak")) return false;
     if (recovered && (s.realm < 1 || q.gates !== 2 || q.narrative.location !== "home")) return false;
@@ -147,6 +152,9 @@ export function validQiJourney(
   if (q.duel === null) return q.node !== 1 && q.node !== 3;
   const d = q.duel;
   if (!d || typeof d !== "object") return false;
+  const name=q.trial==="wander"?"兕面铜卫":q.trial==="medicine"?(q.gates?"护泉青鳞蟒":"逐香灵貂"):
+    q.trial === "sect" ? trialSabreName(q.gates) : qiSites[q.gates]?.enemies[q.node===3?1:0]?.name??"";
+  if(!validRival(version,d,name,d.effect,!!q.valleyTrial))return false;
   return (
     [1, 3].includes(q.node) &&
     Number.isSafeInteger(d.hp) &&

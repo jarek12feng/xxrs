@@ -1,6 +1,7 @@
 import type { CombatArt, Move } from "../combat";
 import { equippedRelicRank } from "../equipment";
 import type { State } from "../world";
+import { rivalIntent } from "../combat/rivals";
 import { encounters } from "./content";
 
 export type EscortCargo = "tied" | "guarded" | "pursued" | "scattered" | "stopped";
@@ -63,8 +64,23 @@ const openings = {
 // The cargo and last exchange are both persisted. Do not infer a move from legacy prose.
 export function escortOpening(q: State["expedition"]) {
   if (q.cleared !== 0 || q.duel?.turn !== 1 || q.cargo !== "scattered") return;
-  if (q.effect === "strike") return { ...openings.strike, move: "strike" as const };
+  // An immediate pursuit catches the raider in midair and recovers the
+  // point deflected by the opening guard. Legacy fights had no such guard.
+  if (q.effect === "strike") return {
+    ...openings.strike, move: "strike" as const,
+    damage: openings.strike.damage + (q.duel.rival ? 1 : 0),
+  };
   if (q.effect === "discern") return { ...openings.discern, move: "guard" as const };
+}
+
+// Leave the cart tutorial and its follow-up intact before the raider adapts.
+export function escortTellMove(q: State["expedition"]): Move {
+  const d=q.duel!, e=encounters[q.cleared]!;
+  if (!q.cleared && d.turn>=2 && d.rival) {
+    const plan=rivalIntent(d,e.foe,d.maxEnemy??e.hp);
+    if(plan)return plan.skill.response;
+  }
+  return e.pattern[d.turn%e.pattern.length]!;
 }
 
 // Use the same opening and follow-up windows for combat and impact sounds.
@@ -73,6 +89,5 @@ export function escortResponsesAt(q: State["expedition"]): Move[] | undefined {
   if (q.cleared !== 0 || !q.duel) return;
   if (q.cargo === "tied" && !q.duel.turn) return ["guard", "discern"];
   if (escortOpening(q)?.move === "guard") return ["guard", "strike"];
-  const { pattern } = encounters[0];
-  return [pattern[q.duel.turn % pattern.length]!];
+  return [escortTellMove(q)];
 }

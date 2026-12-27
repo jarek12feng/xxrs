@@ -1,4 +1,5 @@
 import { varyRecordedMoves } from "../tools/foundation-route-update";
+import { beforeCrossing } from "./legacy-world";
 import { pupilAt } from "../src/nascent-journey/pupils";
 import { retreatNews } from "../src/timeline/retreat-years";
 import { acquaintances } from "../src/timeline/people";
@@ -106,7 +107,8 @@ for (const { form, start, tape, a, b, trip, gain } of routes)
       const at = tape
         .slice(0, a)
         .reduce((s, c, i) => dispatch(s, { ...c, id: "run" + i }), start());
-      expect(migrateSave({ ...at, version: 133 })).toEqual(at);
+      const legacy = beforeCrossing(at);
+      expect(migrateSave({ ...legacy, version: 133 })).toEqual(legacy);
       const site = lessonAt(at)!.site;
       expect(lessonLead(at)).toMatchObject({ site, ready: true, expiry: 1799 });
       const practice = currentPractice(at)!;
@@ -154,7 +156,7 @@ for (const { form, start, tape, a, b, trip, gain } of routes)
         here.seed,
         1248,
       ]);
-      expect(() => migrateSave({ ...s, version: 133 })).toThrow();
+      expect(() => migrateSave({ ...beforeCrossing(s), version: 133 })).toThrow();
       expect(dispatch(s, { id: "again", ...journey("keepLesson") })).toBe(s);
       checkTeaching(s);
       if (trip.length > 1) s = send(s, journey("returnFerry"));
@@ -311,9 +313,10 @@ function checkSwordDomain(home: State) {
   delete base.rift;
   expect(tell(resume(base)!.run)).toBe("guard");
   const armed = act(base, "guard");
-  expect(armed.rift).toMatchObject({ rules: 12 });
-  expect(() => migrateSave({ ...armed, version: 138 })).toThrow();
-  const older = migrateSave({ ...armed, version: 138, rift: { ...armed.rift, rules: 3 } });
+  expect(armed.rift).toMatchObject({ rules: 13 });
+  const preDuel = beforeCrossing(armed);
+  expect(() => migrateSave({ ...preDuel, version: 138 })).toThrow();
+  const older = migrateSave({ ...preDuel, version: 138, rift: { ...armed.rift, rules: 3 } });
   expect(resume(older)!.run.reserve).toBe("sword");
   const saved = JSON.parse(JSON.stringify(armed));
   const loaded = migrateSave(saved);
@@ -334,8 +337,8 @@ function checkSwordDomain(home: State) {
 
   // The disambiguating marker must never enter pre-v138 saves. Preserve the
   // original first-strike effect throughout a migrated, unfinished encounter.
-  expect(() => migrateSave({ ...saved, version: 137 })).toThrow();
-  const legacy = migrateSave({ ...saved, version: 137, rift: { ...saved.rift, rules: 2 } });
+  expect(() => migrateSave({ ...preDuel, version: 137 })).toThrow();
+  const legacy = migrateSave({ ...preDuel, version: 137, rift: { ...saved.rift, rules: 2 } });
   expect(resume(legacy)!.run.reserve).toBeUndefined();
   expect(ferrySkill(legacy)?.move).toBe("strike");
   const missed = act(legacy, "strike");
@@ -373,7 +376,7 @@ function checkTideCut(home: State) {
   const hit = resume(direct)!.run;
   expect(hit.edge).toBe(0);
   expect(hit.line).toContain("截潮余锋");
-  const old = migrateSave({ ...next, version: 137, rift: { ...next.rift, rules: 2 } });
+  const old = migrateSave({ ...beforeCrossing(next), version: 137, rift: { ...next.rift, rules: 2 } });
   expect(resume(old)!.run.edge).toBe(0);
   expect(ferrySkill(old)?.hint).not.toContain("余锋");
   expect(hit.exchange!.damage - resume(attack(old, move))!.run.exchange!.damage).toBe(12000);
@@ -390,13 +393,13 @@ function checkTeaching(at: State) {
   expect(pupilAt(at)?.years).toBe(0);
   const act = journey("learnFromPupil");
   expect(dispatch(at, { ...act, id: "tooSoon" })).toBe(at);
-  const previous = structuredClone(at);
+  const previous = beforeCrossing(at);
   delete previous.nascentJourney.oldSites!.lessons!.taughtAt;
   const legacy = migrateSave({ ...previous, version: 135 });
   expect(legacy).toEqual(previous);
   expect(pupilAt(legacy)).toBeUndefined();
   expect(retreatNews(legacy, 960).some(row => row.person === pupilAt(at)!.name)).toBe(false);
-  expect(() => migrateSave({ ...at, version: 135 })).toThrow();
+  expect(() => migrateSave({ ...beforeCrossing(at), version: 135 })).toThrow();
   const bad = structuredClone(at);
   const record = bad.nascentJourney.oldSites!.lessons!;
   record.revisedAt = at.month + 1;

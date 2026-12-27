@@ -12,6 +12,7 @@ import { chainWindow, gameArtContext, gameArts } from "../combat/game";
 import type { State } from "../world";
 import { retreatWindow, swordPursuit } from "./sword-pursuit";
 import { frontierSurge } from "./frontier-current";
+import { isGuestBout } from "./content";
 import { expectedMove } from "./tactics";
 
 export function foundationOpponent(id:string) {
@@ -23,6 +24,7 @@ export function foundationArtContext(s: State): ArtContext | null {
   const d = s.foundationJourney.duel;
   if (!d || d.ruleset !== 2) return null;
   return {
+    dueling:d.rival?.pools,
     swordPursuit: swordPursuit(s),
     ...gameArtContext(s, {
       previous: d.effect,
@@ -99,7 +101,7 @@ export function foundationArtTell(s: State) {
         ? "霜层封住地面，枝梢一触便折。"
         : "";
   const tell =
-    c.opponent === "human" && c.previous === "strike"
+    c.opponent === "human" && c.previous === "strike" && !isGuestBout(s.foundationJourney.duel!.id)
       ? "对手收腕盯住你的剑路，正等你再追。"
       : c.opponent === "array" && c.tell !== "strike"
         ? "阵路尚在闭合，无形灵流难以缚住。"

@@ -40,6 +40,13 @@ const hidden=playback.hidden;
 const visibleGame=computed(()=>props.closing?.game ?? props.battleField ?? props.game);
 const enemy=computed(()=>qiEnemy(visibleGame.value));
 const q=computed(()=>visibleGame.value.qiJourney);
+const terrain = computed(() => {
+  if (q.value.trial === "medicine") return enemy.value?.identity === "spring-python" ? "shallows" : "dust";
+  if (q.value.trial === "wander") return "bronze";
+  if (q.value.trial === "sect") return "sword";
+  if (q.value.node === 1) return q.value.gates === 0 ? "dust" : "mirror";
+  return q.value.gates === 0 ? "shallows" : "bronze";
+});
 const combat=computed(()=>props.closing?.snapshot ?? qiBattleSnapshot(props.game));
 const springOpponent = computed(() => combat.value && q.value.gates === 0 && !q.value.trial
   ? enemy.value?.identity : undefined);
@@ -90,7 +97,7 @@ defineExpose({stop,approach,cancel:walk.cancel,skip:walk.skip,reset:walk.reset})
         <circle cx="196" cy="39" r="3"/><circle cx="266" cy="26" r="2"/>
       </g>
     </svg>
-    <CombatField :equipment="game" :realm="game.realm" :art="art" :healing="healing" :snapshot="combat" :hero="heroArt(game)" :hero-name="game.name" @skip="emit('skip')">
+    <CombatField :terrain="terrain" :equipment="game" :realm="game.realm" :art="art" :healing="healing" :snapshot="combat" :hero="heroArt(game)" :hero-name="game.name" @skip="emit('skip')">
       <template #enemy-cue>
         <svg v-if="q.duel && learnedSign(visibleGame)" class="known-trace" :key="q.duel.turn" aria-hidden="true" viewBox="0 0 160 40">
           <path d="M6 23Q54 37 139 19M28 12Q88 28 154 7" fill="none" stroke="#ffe2a1" stroke-width="2" stroke-linecap="round" />
@@ -140,8 +147,7 @@ button.field-material:focus-visible span { text-decoration:underline; }
   bottom: 36%;
   height: 38%;
 }
-.qi-field[data-vault] :deep(.combat-name) { bottom: 82%; }
-.qi-field[data-vault] :deep(.combat-player .combat-name) { bottom: 94%; }
+.qi-field[data-vault] :deep(.combat-name) { bottom: 100%; }
 .qi-field[data-spring-opponent] :deep(.combat-player),
 .qi-field[data-spring-opponent] :deep(.combat-enemy) {
   bottom: var(--first-spring-floor);
@@ -207,31 +213,44 @@ button.field-material:focus-visible span { text-decoration:underline; }
   margin-bottom: 30px;
 }
 @media (min-width: 901px) {
+  /* The pool sits below the left ledge. Only the submerged part of the coils fades. */
+  .qi-field[data-spring-opponent="spring-python"] :deep(.combat-enemy) {
+    bottom: 40%;
+    height: 32%;
+  }
+  .qi-field[data-spring-opponent="spring-python"] :deep(.combat-enemy img) {
+    mask-image: linear-gradient(black 68%, #000b 82%, transparent 99%);
+    margin-bottom: 10px;
+  }
+  .qi-field[data-spring-opponent="spring-python"] :deep(.combat-enemy::before) {
+    content: "";
+    position: absolute;
+    width: 75%;
+    height: 9%;
+    bottom: 17%;
+    border: 2px solid #b3ffe5a6;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #83fee68a, inset 0 0 8px #61e8d882;
+  }
+  .qi-field[data-spring-opponent="spring-python"] :deep(.combat-enemy .combat-name) { bottom: -3%; }
+  .qi-field:not([data-spring-opponent]) :deep(.combat-player .combat-name),
+  .qi-field:not([data-spring-opponent],[data-trial-opponent="herb-marten"]) :deep(.combat-enemy .combat-name) {
+    bottom: 100%;
+  }
+  .qi-field[data-trial-opponent="herb-marten"] :deep(.combat-enemy) {
+    bottom: 32%;
+  }
   .qi-field[data-spring-opponent="redback-badger"] :deep(.combat-enemy) {
     right: 5%;
     width: 21%;
     bottom: max(32%, 230px);
   }
-  .qi-field[data-spring-opponent="redback-badger"] :deep(.incoming-stroke) {
-    transform-origin: left center;
-    rotate: 13deg;
-    scale: .9 1;
+  /* The den opens onto level ground. Line up both feet and the pursuit arc. */
+  .qi-field[data-spring-opponent="redback-badger"] :deep(.combat-player) {
+    bottom: calc(max(32%, 230px) + 28px);
   }
-  .qi-field[data-spring-opponent="redback-badger"] :deep(.exchange-trail) {
-    rotate: 10deg;
-    transform-origin: left center;
-  }
-  /* The badger stands one ledge below the caster. Keep the start by the hand. */
-  @supports (bottom:anchor(--caster bottom)) {
-    .qi-field[data-spring-opponent="redback-badger"] :deep(.pursuit-blades),
-    .qi-field[data-spring-opponent="redback-badger"] :deep([data-art="swordRush"] .tool-cast[data-tool="sword"]),
-    .qi-field[data-spring-opponent="redback-badger"] :deep([data-combo="pursuit"]),
-    .qi-field[data-spring-opponent="redback-badger"] :deep([data-combo="breath"]) {
-      bottom: anchor(--caster bottom);
-      transform-origin: left center;
-      transform: skewY(10deg);
-    }
-  }
+  .qi-field[data-spring-opponent="redback-badger"] :deep(.terrain-response),
+  .qi-field[data-trial-opponent="herb-marten"] :deep(.terrain-response) { bottom: 28px; }
   .qi-field[data-spring-opponent="redback-badger"] :deep(.combat-enemy::before) {
     content: "";
     position: absolute;
@@ -255,7 +274,7 @@ button.field-material:focus-visible span { text-decoration:underline; }
     background: radial-gradient(ellipse, #080e0ce0, transparent 71%);
   }
   .qi-field[data-trial-opponent="herb-marten"] :deep(.combat-enemy) {
-    right: 6%;
+    right: 12%;
     width: 18%;
   }
   .qi-field[data-trial-opponent="spring-python"] :deep(.combat-player) {
@@ -266,7 +285,7 @@ button.field-material:focus-visible span { text-decoration:underline; }
 }
 /* Set the coil into the shallows; leave room below the tail for field commands. */
 .qi-field[data-trial-opponent="spring-python"] :deep(.combat-enemy) {
-  right: 20%;
+  right: 14%;
   bottom: var(--spring-bank-bottom, max(36%, 324px));
   height: 24%;
   width: 19%;

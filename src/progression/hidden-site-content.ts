@@ -17,7 +17,7 @@ interface Site {
 export const sites = {
   dew: {
     name: "悬露石涧",
-    art: "qi-progression/medicine-valley-spring",
+    art: "secret-realms/dew",
     realm: 0,
     gift: "一线泉心",
     gain: 32,
@@ -36,7 +36,7 @@ export const sites = {
   },
   vein: {
     name: "地脉倒悬",
-    art: "foundation-journey/estate-root-channel-v1",
+    art: "secret-realms/vein",
     realm: 1,
     gift: "地脉灵髓",
     gain: 78,
@@ -57,7 +57,7 @@ export const sites = {
   },
   chamber: {
     name: "古修坐忘室",
-    art: "foundation-journey/inheritance-room",
+    art: "secret-realms/stillness",
     realm: 1,
     gift: "太虚篆",
     gain: 96,
@@ -78,7 +78,7 @@ export const sites = {
   },
   furnace: {
     name: "无火丹院",
-    art: "world-story/lizhao/chamber",
+    art: "secret-realms/cold-court",
     realm: 1,
     gift: "离火丹纹",
     gain: 108,
@@ -97,7 +97,7 @@ export const sites = {
   },
   tide: {
     name: "蜃楼沉宫",
-    art: "outer-sea/ruins",
+    art: "secret-realms/sunken-palace",
     realm: 2,
     gift: "蜃龙逆鳞",
     gain: 135,
@@ -116,7 +116,7 @@ export const sites = {
   },
   eye: {
     name: "潮眼焚海",
-    art: "outer-sea/inner",
+    art: "secret-realms/blue-flame",
     realm: 2,
     gift: "玄海火种",
     gain: 156,
@@ -136,7 +136,7 @@ export const sites = {
   },
   shadow: {
     name: "海底照婴",
-    art: "realm-cinema/chamber",
+    art: "secret-realms/infant-mirror",
     realm: 2,
     gift: "照婴玉",
     gain: 174,
@@ -156,7 +156,7 @@ export const sites = {
   },
   husk: {
     name: "空壳遗府",
-    art: "secret-pact/zhaoxuan-chamber",
+    art: "secret-realms/empty-shell",
     realm: 2,
     gift: "化婴真意",
     gain: 186,

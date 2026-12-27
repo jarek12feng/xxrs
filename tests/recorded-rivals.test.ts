@@ -1,0 +1,50 @@
+import { readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import type { Intent } from "../src/core";
+import { readFoundationLines, varyRecordedRows } from "../tools/foundation-route-update";
+
+function route(main: string): { intent: Intent; id: string }[] {
+  return readFileSync(`docs/verification/three-roads-1224/${main}/play.jsonl`, "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+}
+
+for (const [main, start, end, changes] of [
+  ["blade", 272, 281, [[279, "strike"]]],
+  ["spring", 415, 470, [[418, "strike", "offerBlood"], [468, "strike"]]],
+  ["breath", 390, 414, [[395, "strike"], [412, "strike"]]],
+] as const) {
+  it(main + " 旧交锋只替换指定招式，保留指令编号、选择与逐合账目", () => {
+    const rows = route(main).slice(start, end);
+    const expected = structuredClone(rows);
+    for (const [i, move, art] of changes) {
+      const intent = expected[i - start]!.intent;
+      if (intent.type !== "foundationJourney" && intent.type !== "conclave")
+        throw Error("缺少交锋 " + i);
+      intent.action = { kind: "move", move, ...(art && { art }) };
+    }
+    const revised = varyRecordedRows(rows);
+    expect(revised).toEqual(expected);
+    expect(rows).toEqual(route(main).slice(start, end));
+    expect(varyRecordedRows(revised)).toEqual(revised);
+  });
+}
+
+it("旧长春路线只在蜃母收招换势，守住深殿的战绩与后续雷劫读势", () => {
+  const original: Intent[] = JSON.parse(readFileSync("docs/verification/turning-point-p2/spring.json","utf8"));
+  const steps = readFoundationLines(original);
+  expect(steps[458]).toMatchObject({action:{kind:"move",move:"strike",art:"offerBlood"}});
+  expect(steps.slice(481,490)).toEqual(original.slice(481,490));
+  expect(readFoundationLines(steps)).toEqual(steps);
+});
+
+it("另一种夺简选择、已有功法或未录完的交锋不套用旧招", () => {
+  const pact = route("blade").slice(272, 281);
+  const contest = route("spring").slice(415, 422);
+  const vault = route("breath").slice(406, 413);
+  pact[2]!.intent = { type: "foundationJourney", action: { kind: "pactChoice", choice: "saveYe" } };
+  contest[2]!.intent = { type: "conclave", action: { kind: "move", move: "discern", art: "drawEdge" } };
+  for (const fragment of [pact, contest, vault])
+    expect(varyRecordedRows(fragment)).toEqual(fragment);
+});

@@ -7,7 +7,8 @@ import JourneyResult from "../src/foundation-journey/JourneyResult.vue";
 import { foundationBattleCue, foundationBattleHint, foundationMoveSetup } from "../src/foundation-journey/battle-cues";
 import { foundationExchange } from "../src/foundation-journey/combat";
 import { foundationGoal } from "../src/foundation-journey/progression";
-import { challenges } from "../src/foundation-journey/content";
+import { openRival } from "../src/combat/rivals";
+import { challenges, isGuestBout } from "../src/foundation-journey/content";
 import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
 import { foundationSiteCheckpoint } from "../tools/foundation-sites-checkpoint";
 import { moves } from "../src/expedition/content";
@@ -84,6 +85,7 @@ it("describes every real pattern step, retains opening guidance, and leaves comb
       s.foundationJourney.duel = {
         ruleset: 2,
         id: id as keyof typeof challenges,
+        ...(isGuestBout(id) ? openRival(s.version, enemy.foe) : {}),
         hp: 80,
         enemy: enemy.hp,
         turn,

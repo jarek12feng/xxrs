@@ -3,6 +3,8 @@ import {pilot} from "./fourth/record";
 import { cordCost } from "./hearing/record";
 import { returnBeat, returnLine, startingTide } from "./star-return";
 import { recallFurnace } from "./furnace";
+import { duelExchange } from "../combat/duel";
+import { nextRival, openRival, rivalIntent, validRival, type RivalMemory } from "../combat/rivals";
 import type { State } from "../world";
 import { gameArtContext, gameArtError, readiness } from "../combat/game";
 import {
@@ -41,6 +43,7 @@ export const starSites = {
 } as const;
 export const isStar = (k: string): k is StarKind => Object.hasOwn(starSites, k);
 export interface StarFight {
+  rival?: RivalMemory;
   mode: "recovery" | "spar";
   previous?: Move;
   step: number;
@@ -60,7 +63,11 @@ export interface StarRecovery {
 }
 const int = (n: number, min: number, max: number) =>
   Number.isSafeInteger(n) && n >= min && n <= max;
-export function validStar(j: NascentJourney) {
+const crane = "守桥云鹤";
+export function craneIntent(f: StarFight) {
+  return f.mode === "spar" && f.rival ? rivalIntent({ ...f, enemy: f.shell }, crane, 145) : undefined;
+}
+export function validStar(j: NascentJourney, version = 163) {
   const r = j.starRecovery;
   if (r === undefined) return true;
   if (
@@ -83,6 +90,7 @@ export function validStar(j: NascentJourney) {
     int(f.turn, 0, 79) &&
     (!Object.hasOwn(f, "previous") || (f.mode === "spar" && f.turn > 0 &&
       typeof f.previous === "string" && Object.hasOwn(moves, f.previous))) &&
+    (f.mode === "spar" ? validRival(version, { ...f, enemy: f.shell }, crane, f.previous) : !Object.hasOwn(f, "rival")) &&
     f.step <= f.turn &&
     int(f.maxHp, 1, 100000) &&
     int(f.hp, 1, f.maxHp) &&
@@ -218,6 +226,7 @@ export function starArtContext(s: State, f: StarFight): ArtContext | null {
       opponent: "array", previous: f.previous ?? "none", tell: sparSignals[f.turn % 3]!,
       chain: { hp: f.hp, maxHp: f.maxHp, turn: f.turn },
     }),
+    dueling: f.rival?.pools,
     exposedRoots: f.previous === "strike",
   };
 }
@@ -259,6 +268,7 @@ function start(s: State, mode: StarFight["mode"]): StarFight {
   const hp = readiness(s, 1).hp;
   return {
     mode,
+    ...(mode === "spar" ? openRival(s.version, crane) : {}),
     step: 0,
     turn: 0,
     hp,
@@ -283,7 +293,7 @@ export function starExchange(s: State, f: StarFight, a: Omit<StarAction, "kind">
   const correct = move === expected && (!needsEye(f) || a.target === (turned?.eye ?? litEye(f))),
     spell = spiritExchange(f.spirit, order, move, correct);
   const power = readiness(s, 1);
-  const baseDamage = Math.max(
+  const strike = Math.max(
     1,
     Math.round(
       (power.damage *
@@ -292,7 +302,7 @@ export function starExchange(s: State, f: StarFight, a: Omit<StarAction, "kind">
         spell.counter,
     ),
   );
-  const rawHit = Math.max(
+  const retaliation = Math.max(
     1,
     Math.round(
       (Math.max(3, (correct ? 12 : 22) - Math.floor(power.armor / 7)) +
@@ -301,6 +311,17 @@ export function starExchange(s: State, f: StarFight, a: Omit<StarAction, "kind">
         spell.body,
     ),
   );
+  const plan = craneIntent(f);
+  const exchange = plan && duelExchange(plan, { ...f, enemy: f.shell },
+    { move, art: a.art, answered: correct, intercept: false },
+    ({ power, armor }) => ({
+      damage: Math.max(1, strike - armor),
+      incoming: Math.max(1, retaliation + (correct ? Math.min(0, power) : power)),
+      healing: 0, herbs: 0, note: "",
+    }));
+  const baseDamage = exchange?.damage ?? strike;
+  const rawHit = exchange?.incoming ?? retaliation;
+  const rival = exchange && f.rival ? nextRival(f.rival, exchange.dueling, move, a.art) : undefined;
   const fourth=s.nascentJourney.fourth;
   const limit=supportLimit(fourth)||(s.nascentJourney.ruan?.end==="ally"?6:0);
   const support = f.mode === "recovery" && f.turn < 3 && limit
@@ -327,7 +348,7 @@ export function starExchange(s: State, f: StarFight, a: Omit<StarAction, "kind">
   const healing = art ? (damage < f.shell ? art.healing : 0) : spring ? tacticalEffects.spring.healing : 0;
   const guardHeal = afterHit ? Math.min(healing, f.maxHp - afterHit) : 0;
   const herbs = art?.herbs ?? (guardHeal ? tacticalEffects.spring.herbs : 0);
-  return { move, correct, spell, damage, hit, afterHit, guardHeal, herbs, note: [art?.note, reaction?.note, reply?.note].join("") || undefined, support, turned, relieved };
+  return { rival, move, correct, spell, damage, hit, afterHit, guardHeal, herbs, note: [art?.note, reaction?.note, reply?.note, exchange?.resultText].join("") || undefined, support, turned, relieved };
 }
 export function resolveStar(s: State, a: StarAction) {
   const j = s.nascentJourney,
@@ -358,7 +379,7 @@ export function resolveStar(s: State, a: StarAction) {
     if (cordCost(j)<32) return "鸣潮副索托住侧盘，归索只沉了"+cordCost(j)+"刻。";
     return "侧天星潮比主标慢半息。你拓下迟潮的银线，归索向下沉了三十二刻。";
   }
-  const { move, correct, spell, damage, hit, afterHit, guardHeal, herbs, note, support, turned, relieved } = starExchange(s, f, a);
+  const { rival, move, correct, spell, damage, hit, afterHit, guardHeal, herbs, note, support, turned, relieved } = starExchange(s, f, a);
   s.herbs -= herbs;
   f.hp = afterHit + guardHeal;
   f.turn++;
@@ -370,6 +391,7 @@ export function resolveStar(s: State, a: StarAction) {
   const report = (support ? `${j.fourth?"贺崇":"阮芷"}接住返标，抵去 ${support} 点冲击。` : "")+
     `本体受冲 ${hit}，${healing}神念余 ${f.spirit.points}。` + (note ?? "");
   if (f.mode === "spar") {
+    if (rival) f.rival = rival;
     f.previous = move;
     if (f.hp <= 0 || f.shell === 0) {
       delete r.fight;

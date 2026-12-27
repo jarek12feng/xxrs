@@ -6,6 +6,7 @@ import { chainArts, chainChoices, chainHints, chainHit, isChainArt, type ChainWi
 import { rareRelics, resonance, type Rare } from "./rare";
 import { activeForm, type Insight } from "./field-forms";
 import type { Move } from "./types";
+import {duelManaError,type DuelPools} from "./duel";
 
 /** Active techniques are intents, not saved charges. Setup is the last committed move. */
 export const combatArts = {
@@ -42,6 +43,7 @@ export type CombatTool =
   | "tideSeal"
   | "spiritPearl";
 export interface ArtContext {
+  dueling?: Readonly<DuelPools>;
   practiced?: AccordTool[];
   cadence?: string;
   flow?: "open" | "primed";
@@ -90,6 +92,10 @@ export function combatArtHerbError(id: CombatArt, available: number): string {
   return herbs && available < herbs ? `需要灵草 ${herbs}` : "";
 }
 export function combatArtError(c: ArtContext, id: CombatArt): string {
+  if (c.dueling) {
+    const lack=duelManaError(c.dueling,id);
+    if(lack)return lack;
+  }
   if (!c.flow && readPattern(c.cadence) === id) return "此招已被看破，换一招再使";
   if (isChainArt(id)) return chainChoices(c).includes(id) ? "" : "战势已变，无法接这一招";
   if (!Object.hasOwn(combatArts, id) || !knownCombatArts(c).includes(id))

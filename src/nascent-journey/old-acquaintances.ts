@@ -2,11 +2,10 @@ import { oldWayHint } from "./old-gate";
 import { cartMark, sharedRescue } from "./cart-legacy";
 import { tideSource, tideTrace } from "./tide-inheritance";
 import { refinedTool } from "../sect-return/reward";
-import { swordExchange } from "./sword-exchange";
+import { startSwordDuel, swordExchange } from "./sword-exchange";
 import type { State } from "../world";
 import type { JourneyPlace, NascentJourney } from "./state";
-import { type CombatArt, startBattle, type Move } from "../combat";
-import { readiness } from "../combat/game";
+import { type CombatArt, type Move } from "../combat";
 import { awardNascentInsight } from "./growth";
 
 import {
@@ -390,7 +389,7 @@ export function resolvePeople(s: State, k: PeopleMove, art?: CombatArt): string 
       );
     }
     case "inviteYoungSword":
-      p.duel = startBattle(readiness(s, 1).hp, challenger.hp);
+      p.duel = startSwordDuel(s, challenger);
       delete p.challenge;
       return "后辈解下佩剑，换了木剑。「请前辈指点。」你敛去威压，待他在灯架前站定。" + tells[0];
     case "endYoungBout":

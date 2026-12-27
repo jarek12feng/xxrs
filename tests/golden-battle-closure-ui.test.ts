@@ -127,6 +127,7 @@ it("十六合耗尽而双方仍有气势时，青木缚形完整播完收手", a
   state.outerSea.duel!.turn = 15;
   state.outerSea.duel!.effect = "guard";
   state.outerSea.duel!.cadence="guard.strike.discern.strike.guard";
+  state.outerSea.duel!.rival!.history = "sg";
   expect(validState(state)).toBe(true);
   const art = "springBind";
   const exchange = seaExchange(state, "guard", art)!;

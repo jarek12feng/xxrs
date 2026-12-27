@@ -851,6 +851,9 @@ it.each([['peak', 'win', '雾岭古道'], ['sea', 'loss', '雾海孤灯']] as co
     await flush();
     expect(siteLine()).toContain(openingLine);
     await click('破开乌灯客的劫阵');
+    expect(vi.mocked(save).mock.lastCall![0].crossing?.moves).toEqual([]);
+    expect(document.querySelector('.crossing-duel')?.textContent).toContain('摄魂乌灯');
+    await click('自动斗法');
     const saved = vi.mocked(save).mock.lastCall![0];
     expect(saved.journey.encounters[place]?.outcome).toBe(verdict);
     expect(saved.month).toBe(state.month + 1);
@@ -858,7 +861,7 @@ it.each([['peak', 'win', '雾岭古道'], ['sea', 'loss', '雾海孤灯']] as co
     expect(document.querySelector('.family-field[data-decision] .blocking-traveler')).not.toBeNull();
     await vi.advanceTimersByTimeAsync(700);
     const result = document.querySelector('.battle-settlement');
-    expect(result?.textContent).toContain('判定');
+    expect(result?.textContent).toContain('斗法');
     expect(result?.textContent).toContain('经过 1 月');
     expect(document.querySelector(`[data-family-site="${place}"]`)).not.toBeNull();
     expect(document.querySelector(`[data-family-site="${place}"]`)?.getAttribute('data-step')).toBe('1');
@@ -868,7 +871,7 @@ it.each([['peak', 'win', '雾岭古道'], ['sea', 'loss', '雾海孤灯']] as co
     expect(document.querySelector(`[data-family-site="${place}"]`)).not.toBeNull();
     expect(document.querySelector(`[data-family-site="${place}"]`)?.getAttribute('data-step')).toBe(verdict === 'win' ? '2' : '1');
     if (verdict === 'loss') expect(siteLine()).toContain('你上回退得倒快');
-    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledTimes(2);
   },
 );
 it("foundation ranking shows actual reward after save, returns to its group and retains the receipt", async () => {

@@ -27,6 +27,7 @@ it("普通战不停，泉底第一合一次择取，撤退不带回，旧档不�
   const start = advance(normal, windowOpen);
   const old = structuredClone({...start, version:122});
   delete old.qiJourney.duel!.rhythm;
+  delete old.qiJourney.duel!.rival;
   expect(migrateSave(old)).toEqual({...old,version:start.version});
   const root = act(start, "liftRoot");
   expect(root.limit).toBe(start.limit);

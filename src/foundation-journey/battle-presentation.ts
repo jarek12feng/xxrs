@@ -7,12 +7,14 @@ import { combatFeedback, type CombatFeedback } from "./feedback";
 import type { BattleId, JourneyAction } from "./state";
 import { expectedMove } from "./tactics";
 
+import {rivalCast} from "../combat/rivals";
 function liveSnapshot(s: State): CombatSnapshot | null {
   const duel = s.foundationJourney.duel;
   if (!duel) return null;
   const challenge = challenges[duel.id];
   const flow = duel.id === "rescue" || duel.id === "steady" || formationOpponent(duel.id);
   return {
+    rival:rivalCast(duel,challenge.foe,duel.maxEnemy??challenge.hp),
     id: duel.id, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
     enemyMax: duel.maxEnemy ?? challenge.hp, enemyName: challenge.foe,
     enemyImage: flow ? undefined : challenge.image,

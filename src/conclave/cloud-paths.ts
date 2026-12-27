@@ -22,7 +22,7 @@ const chapters = [
   },
   {
     name: "寻海底生门",
-    art: "outer-sea/ruins",
+    art: "secret-realms/sea-doors",
     clue: "你分神三道，潜入海床上的三扇石门。两处都将神念推回，唯有生门还在吞吐海水。",
     marks: ["枯草伏向外海", "碎藻漂回岸边", "细叶探入门内"],
     answer: 2,
@@ -65,7 +65,7 @@ const inward: Trace[] = [
   chapters[1],
   {
     name: "海窟还音",
-    art: "outer-sea/inner",
+    art: "secret-realms/sound-cave",
     clue: "铜铃一入海窟便颤。你封住六识，隔水轻叩铃身。两处洞口都有回音，第三处把声音吞了。",
     marks: ["水声振耳的洞口", "听不见回音的暗隙", "有两声回响的石门"],
     answer: 1,
@@ -85,7 +85,7 @@ const inward: Trace[] = [
 const alchemy: Trace[] = [
   {
     name: "追剑入潮",
-    art: "outer-sea/ruins",
+    art: "secret-realms/sword-reef",
     clue: "丹火烘热半道剑痕。浪花一落，礁下亮起三道线，只有一道从断痕处续了出去。",
     marks: ["首尾相接的圆纹", "横过剑脊的短纹", "从剑尖延出的细线"],
     answer: 2,
@@ -125,7 +125,7 @@ const alternatives: Trace[] = [
   },
   {
     name: "废殿闻铎",
-    art: "secret-pact/zhaoxuan-chamber",
+    art: "secret-realms/bell-ruin",
     clue: "你散开丹光，三道镇魂索同时绷紧。两道截断神念，一道将神念送回丹田。",
     marks: ["循回震解印", "以丹火截索", "强断三索"],
     answer: 0,
@@ -145,7 +145,7 @@ const alternatives: Trace[] = [
 const otherSecond: Trace[] = [
   {
     name: "水下问剑",
-    art: "outer-sea/inner",
+    art: "secret-realms/under-current",
     clue: "你以金丹镇住三道暗流，散落的剑意附在鱼鳞上。其中一缕破开丹光，直指上游。",
     marks: ["随沙下沉的黑鳞", "贴壁不动的银鳞", "直上泉眼的青鳞"],
     answer: 2,
@@ -181,7 +181,7 @@ const otherSecond: Trace[] = [
   },
   {
     name: "地火熔锈",
-    art: "world-story/lizhao/chamber",
+    art: "secret-realms/fire-bell",
     clue: "你以丹火驭地火，分出三色。青焰蚀铜，赤焰只剥去旧锈，白焰一近，铃身便软了。",
     marks: ["青焰", "白焰", "赤焰"],
     answer: 2,

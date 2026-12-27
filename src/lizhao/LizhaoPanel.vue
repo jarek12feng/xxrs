@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { lizhaoLandscapes } from "../presentation/realm-landscapes";
+import {rivalCast} from "../combat/rivals";
+import RivalCast from "../scene2d/combat/RivalCast.vue";
 import { readWarning } from "../combat";
 import { lotusActive, lotusSituation, lotusSpeech } from "./lotus";
 import { suAttire } from "../presentation/su-attire";
@@ -97,6 +100,7 @@ function battleSnapshot(game: State): CombatSnapshot | null {
   return {
     technique: lastTechnique.value,
     id: `lizhao-${duel.kind}`, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
+    rival:rivalCast(duel,foe.name,duel.maxEnemy??foe.hp),
     enemyName: foe.name, tell: lizhaoWindow(game)?.tide ?? han?.tell ?? foe.pattern[duel.turn % foe.pattern.length], effect: duel.effect,
     desperate: han?.desperate, answered: han ? hanAnswered.value : undefined,
   };
@@ -150,11 +154,7 @@ const image = computed(
   () =>
     ({
       away: ferryLandscape(props.game),
-      harbor: "/art/world-story/golden/tide-dike-council.webp",
-      outer: "/art/outer-sea/ruins.webp",
-      inner: "/art/lizhao/lotus-pool.webp",
-      chamber: "/art/world-story/lizhao/chamber.webp",
-      bay: "/art/review-fixes/fuchao-bay.webp",
+      ...lizhaoLandscapes,
     })[visibleLocation.value],
 );
 const exitPaths = {
@@ -461,6 +461,8 @@ const hero = computed(() =>
         <path d="M401 21 Q356 83 185 52 Q41 21 46 62 Q50 78 88 69" />
         <path d="M366 61 Q317 78 247 68 T56 48 M305 47 Q241 56 177 38 T78 39" />
       </svg>
+      <RivalCast v-if="beat?.incomingRival"
+        :key="beat.snapshot.turn" :intent="beat.incomingRival" :beat="beat" :basic="false" :close="false" />
       <FurnaceCurrent v-if="current && !beat && !held" :current="current" />
       <template v-if="visibleOpponent === 'han' || visibleOpponent === 'inner'">
         <BossTell v-if="!held || beat" :snapshot="field" :beat="beat" />
@@ -677,7 +679,7 @@ const hero = computed(() =>
 }
 .impact-readout.self { left: anchor(--caster center, 32%); bottom: anchor(--caster top, 70%); }
 .impact-readout.foe { left: anchor(--foe center, 62%); bottom: anchor(--foe top, 70%); color: #ffe7a3; }
-.outer-battle .impact-readout.foe { bottom: 49%; }
+.outer-battle .impact-readout.foe { bottom: anchor(--foe top, 63%); }
 .impact-readout small { display:block; color:#f5c5ff; font-size:.72em; }
 .impact-readout .restored { color:#aeffdb; }
 @media (prefers-reduced-motion: no-preference) {
@@ -741,6 +743,14 @@ const hero = computed(() =>
 .lizhao-stage.in-combat .lizhao-hero {
   bottom: 28%;
 }
+.pool-battle {
+  --cast-left: 32%;
+  --cast-right: 38%;
+  --cast-top: 27%;
+  --cast-bottom: 28%;
+}
+.pool-battle :deep(.rival-cast) { pointer-events: none; }
+.pool-battle :deep(.rival-cast b) { top: 5%; }
 .han-wave {
   pointer-events: none;
   position: absolute;
@@ -884,7 +894,17 @@ const hero = computed(() =>
     left: 48%;
     font-size: 13px;
   }
-  .lizhao-implement { --cast-left: 23.5%; }
+  .lizhao-stage.in-combat .lizhao-hero { bottom: 44%; }
+  .outer-battle .impact-readout.foe { bottom: 77%; }
+  .lizhao-stage.in-combat .lizhao-enemy { height: 32%; bottom: 44%; }
+  .lizhao-stage.in-combat .lizhao-exchange { left: 23%; bottom: 42%; }
+  .pool-battle, .lizhao-implement {
+    --cast-left: 23.5%;
+    --cast-right: 39%;
+    --cast-top: 24%;
+    --cast-bottom: 44%;
+  }
+  .lizhao-stage.in-combat .impact-readout.self { left: 7%; bottom: 65%; }
   .settled-cue {
     left: 20%;
     top: 44%;
@@ -903,5 +923,8 @@ const hero = computed(() =>
   .pool-battle .lizhao-enemy { left: 28%; width: 20%; height: 44%; }
   .pool-battle .lizhao-exchange { left: 18%; width: 22%; }
   .pool-battle .lizhao-implement { --cast-left: 16.5%; --cast-right: 62%; }
+  .pool-battle { --cast-left: 16.5%; --cast-right: 62%; }
+  /* Keep the two-line damage and toxin receipt below the location title. */
+  .pool-battle .impact-readout.self { left: 6%; bottom: 52%; }
 }
 </style>

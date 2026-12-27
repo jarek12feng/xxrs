@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { returningTideHall } from "../presentation/realm-landscapes";
 import {fieldTell} from "../field-signs/battle-read";
 import { readWarning } from "../combat";
 import HerbLot from "../economy/HerbLot.vue";
@@ -418,12 +419,16 @@ watch([active, () => props.game.herbs], () => { bundles.value = 1; });
       game.realm === 2 &&
       (game.outerSea.notice !== null || game.outerSea.cleared === 2)
     "
-    class="conclave" :class="{ 'side-field': combat?.array || field.snapshot.value?.array || chengBattle, 'cheng-duel': chengBattle, recovering: !!setback && selected === 'chamber' }"
+    class="conclave" :class="{
+      'court-duel': (combat ?? field.snapshot.value)?.id.startsWith('conclave-contest-') && (combat ?? field.snapshot.value)?.rival,
+      'side-field': combat?.rival || field.snapshot.value?.rival || combat?.array || field.snapshot.value?.array || chengBattle,
+      'cheng-duel': chengBattle, recovering: !!setback && selected === 'chamber'
+    }"
     aria-label="诸宗会与凝婴机缘"
     :stage-key="stageKey"
     :image="
       scene.location === 'vault'
-        ? '/art/conclave/vault.webp'
+        ? returningTideHall(scene.depth)
         : active
           ? '/art/conclave/court-empty-v1.webp'
           : ferryLandscape(field.game.value)
@@ -916,6 +921,11 @@ button:focus-visible {
 <style scoped>
 @media (min-width:1100px) {
   .side-field :deep(.combat-field) {right:36%;}
+  .side-field :deep(.combat-name) { bottom:-9%; }
+  .court-duel :deep(.combat-field) { left:9%; right:25%; }
+  .court-duel :deep(.combat-player), .court-duel :deep(.combat-enemy) { bottom:36%; height:39%; }
+  .court-duel :deep(.combat-bar) { left:66%; }
+  .side-field:not(.cheng-duel) :deep(.combat-bar) { max-height:85%; }
   .side-field :deep(.combat-bar) {left:64%;right:2%;bottom:4%;max-height:65%;overflow-y:auto;}
   .side-field :deep(.combat-commands) {grid-template-columns:repeat(2,minmax(0,1fr));}
   .side-field .battle-signal {right:2%;top:4%;width:32%;max-width:none;box-sizing:border-box;}

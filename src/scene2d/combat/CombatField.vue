@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import TerrainResponse, { type Terrain } from "./TerrainResponse.vue";
+import { useCombatSheets } from "./use-combat-sheets";
+import { guestMotion, useGuestSheets } from "./guest-poses";
+import GuestCast from "./GuestCast.vue";
+import RivalCast from "./RivalCast.vue";
 import RivalFrames from "./RivalFrames.vue";
 import HeroFrames from "./HeroFrames.vue";
 import { heroForm } from "./hero-forms";
@@ -41,7 +46,10 @@ import { useCombatPresentation } from "./use-combat-presentation";
 import { blockRepeatedCommand } from "./command-focus";
 import { atEscapeThreshold, combatArts, isChainArt, rareRelics, resonance, type CombatArt } from "../../combat";
 const props = defineProps<{
+  terrain?: Terrain;
   snapshot: CombatSnapshot | null;
+  /** A practice echo may borrow a stance while retaining its own school and name. */
+  poseActor?: keyof typeof import("./rival-poses").rivalPoses;
   /** A story encounter can supply its own words, including silence. */
   sceneSpeech?: BattleSpeech | null;
   art?: CombatArt;
@@ -49,6 +57,8 @@ const props = defineProps<{
   realm?: number;
   equipment?: BattleLoadout;
   arrayTarget?: boolean;
+  /** Leave room for a full-height ward when closing to melee range. */
+  warded?: boolean;
   quickBasics?: boolean;
   practiceSound?: boolean;
   /** Recovery reported separately by the committed turn, including after taking damage. */
@@ -104,7 +114,10 @@ const handTool = computed(() => {
     battleImplement(props.equipment, move.value, beat.value.incomingTell === "discern");
 });
 const toolImage = computed(() => handTool.value && battleImplementImage(handTool.value, props.equipment));
-const footwork = computed(() => beat.value ? combatFootwork(move.value, props.art, handTool.value === "tideBlade") : undefined);
+const guest = computed(() => beat.value ? guestMotion(beat.value) : undefined);
+const guestSheets = useGuestSheets(() => beat.value ? beat.value.incomingRival : props.snapshot?.rival, () => beat.value);
+const ranged = computed(()=>!!beat.value?.incomingRival && (!beat.value.incomingRival.melee || (props.realm??0)>=2));
+const footwork = computed(() => beat.value && !ranged.value ? combatFootwork(move.value, props.art, handTool.value === "tideBlade") : undefined);
 const advances = computed(() => footwork.value === "thrust");
 const rival = computed(() => !!footwork.value && !props.arrayTarget && !failed.value &&
   stepsIntoDuel(beat.value?.snapshot.enemyImage));
@@ -113,7 +126,7 @@ const enemyMark = ref<HTMLElement>();
 const closing = ref(0);
 watch(beat, current => {
   if (current?.phase !== "approach" || !rival.value || !playerMark.value || !enemyMark.value) return;
-  const reach = rivalClearance(current.snapshot.enemyName, current.incomingTell);
+  const reach = props.warded ? 1 : rivalClearance(props.poseActor ?? current.snapshot.enemyName, current.incomingTell);
   const blade = !!maleHeroOutfit(props.hero) && heroForm(current.snapshot.effect, props.art, props.equipment) === "blade";
   closing.value = closingDistance(playerMark.value, enemyMark.value, blade ? Math.max(.74, reach ?? 0) : reach);
 });
@@ -200,7 +213,19 @@ const battlePose = computed(() => {
   if (phase === "impact" && (move.value === "guard" || move.value === "discern")) return "guard";
   return pose.value;
 });
+const corpseFrames = ["rise","claw","recoil"].map(p=>"/art/creature-duel/talisman-"+p+".png");
+const emptyFrames:string[]=[];
+const hasCorpse=computed(()=>props.snapshot?.rival?.style.school==="corpse");
+const readyCorpse=useCombatSheets(()=>hasCorpse.value?corpseFrames:emptyFrames,(_,w,h)=>w===768&&h===512);
+const useCorpse=ref(false);
+watch(beat,b=>{if(!b)useCorpse.value=false;else if(b.phase==="approach")useCorpse.value=readyCorpse.value.size===3;});
 const enemyImage = computed(() => {
+  const b=beat.value;
+  if(useCorpse.value&&b?.incomingRival?.style.school==="corpse"&&b.phase!=="return"){
+    const cut=b.incomingRival.skill.interruptible&&(b.snapshot.artMove??b.snapshot.effect)===b.incomingTell;
+    if(b.phase==="impact"&&(cut||!b.snapshot.enemy))return corpseFrames[2];
+    return corpseFrames[b.phase==="approach"||["rest","shelter"].includes(b.incomingRival.tactic)?0:1];
+  }
   const image = props.snapshot?.enemyImage;
   if (image !== "/art/characters/raider.webp" && image !== "/art/characters/golem.webp") return image;
   const id = image.includes("raider") ? "raider" : "golem";
@@ -218,7 +243,7 @@ const enemyRecoil = computed(() => {
 });
 const pressure = computed(() => {
   const b = beat.value;
-  if (!b || b.incomingTell !== "guard" || !imageAvailable.value || !suffered.value) return;
+  if (ranged.value || !b || b.incomingTell !== "guard" || !imageAvailable.value || !suffered.value) return;
   const src = b.snapshot.enemyImage ?? "";
   if (/golem|corridor-guardian|platform-guardian/.test(src)) return "stone";
   if (/bestiary\/(wind|echo)|redback-badger|herb-marten|spring-python|frost-antler-deer|darkscale-salamander/.test(src)) return "beast";
@@ -232,6 +257,7 @@ defineExpose({ stop });
     v-if="snapshot"
     class="combat-field"
     :style="beat ? { '--impact-time': beat.impactMs + 'ms', '--beat-time': beat.phaseMs + 'ms', '--duel-scale': beat.scale, '--closing': rival ? closing + 'px' : undefined } : undefined"
+    :data-creature="beat?.incomingRival && !['rest','shelter'].includes(beat.incomingRival.tactic) ? beat.incomingRival.style.school : undefined"
     :data-footwork="footwork"
     :data-rival="rival || undefined"
     :data-pressure="pressure"
@@ -266,7 +292,7 @@ defineExpose({ stop });
       <b v-if="landing && suffered" class="combat-loss">−{{ suffered }}</b>
       <b v-if="landing && restored" class="combat-healing">回气 +{{ restored }}</b>
     </div>
-    <div ref="enemyMark" class="combat-enemy" :data-defeated="!beat && snapshot.enemy === 0 && snapshot.player > 0 ? '' : undefined" :data-recoil="enemyRecoil">
+    <div ref="enemyMark" class="combat-enemy" :data-guest-pose="guest?.pose" :data-defeated="!beat && snapshot.enemy === 0 && snapshot.player > 0 ? '' : undefined" :data-recoil="enemyRecoil">
       <img
         v-if="imageAvailable"
         :src="enemyImage"
@@ -274,12 +300,18 @@ defineExpose({ stop });
         :style="{transform: `scaleX(${opponentFlip(enemyImage)})`}"
         @error="failed = true"
       /><slot v-else name="enemy" :beat="beat" />
-      <RivalFrames v-if="imageAvailable && !arrayTarget" :name="snapshot.enemyName"
+      <i v-if="guest && guestSheets[0]" aria-hidden="true" class="guest-frame"
+        :style="{backgroundImage: 'url(' + guestSheets[0] + ')',backgroundPosition:guest.casterFrame}" />
+      <RivalFrames v-else-if="imageAvailable && !arrayTarget" :name="poseActor ?? snapshot.enemyName"
         :stance="rivalStance(snapshot, beat)"
         :phase="beat?.phase" :duration="beat?.phaseMs" :turn="snapshot.turn" />
       <CombatFinish v-if="foeImpact === 'finish' && beat" :key="beat.snapshot.turn" :beat="beat" :array-target="arrayTarget" :realm-lead="beat.snapshot.realmLead" />
       <slot v-if="!beat" name="enemy-cue" />
+      <slot v-else name="enemy-cast" :beat="beat" />
       <ImpactPulse v-if="foeImpact" :kind="foeImpact" />
+      <TerrainResponse
+        v-if="terrain && beat?.phase === 'impact' && (beat.enemyLost || suffered)"
+        :surface="terrain" :struck="beat.enemyLost > 0" />
       <TechniqueImpact v-if="foeImpact && imageAvailable && !realmArt && !pursuit &&
         (art === 'swordRush' || art === 'springBind' || art === 'qiWave')" :art="art" />
       <i v-if="contact && contact !== 'guard'" class="exchange-contact" :data-contact="contact" aria-hidden="true" />
@@ -289,7 +321,7 @@ defineExpose({ stop });
       >
     </div>
     <CombatAccent v-if="beat && (landing || beat.phase === 'strike') && (broken || advances || bond || reversal || burst)"
-      :key="beat.snapshot.turn" :blade="advances && !ascendantCast" :broken="broken" :landed="!!landing"
+      :key="beat.snapshot.turn" :blade="advances && !ascendantCast && !warded" :broken="broken" :landed="!!landing"
       :clutch="reversal" :layered="!!art || !!ascendantCast" :move="move" :bond="bond ?? undefined" :burst="burst" />
     <BossTell v-if="!aftermath || beat" :snapshot="snapshot" :beat="beat" />
     <ComboTrail v-if="combo && beat" :key="beat.snapshot.turn" :kind="combo" :phase="beat.phase" />
@@ -299,6 +331,10 @@ defineExpose({ stop });
     <i v-if="pressure && beat?.phase === 'strike'" class="incoming-stroke" aria-hidden="true">
       <i /><i /><i />
     </i>
+    <div v-if="!beat && snapshot.enemy && snapshot.rival?.style.school === 'beast'" class="cast-space idle-companion">
+      <GuestCast :intent="snapshot.rival" />
+    </div>
+    <RivalCast v-if="beat?.incomingRival" :guest="guest" :pet-sheet="guestSheets[1]" :key="beat.snapshot.turn" :intent="beat.incomingRival" :close="rival" :beat="beat" :basic="!art" />
     <slot name="field-effect" :phase="beat?.phase" :beat="beat" />
     <i v-if="beat?.phase === 'strike' && basicTrail && imageAvailable" class="exchange-trail" aria-hidden="true" />
     <PursuitBlades v-if="beat && art === 'swordRush'" :contact="pursuit" :phase="beat.phase" />
@@ -424,6 +460,8 @@ defineExpose({ stop });
   transition: transform min(180ms, var(--beat-time, 180ms)) ease-out;
 }
 .combat-field > .realm-cast { z-index:-1; }
+/* Let the hit, shield and damage numbers occupy the figure during a cast. */
+.combat-field:not([data-phase="ready"]) .combat-name { visibility: hidden; }
 .combat-field[data-art] > .tool-cast { z-index:2; }
 /* Aim below the usual chest height for low, broad opponents. */
 [data-low-target] { --cast-drop: 32%; --wave-angle: 14deg; --ray-angle:27deg; --cord-angle:19deg; }
@@ -531,6 +569,20 @@ defineExpose({ stop });
   }
 
 }
+.combat-enemy > img[src*="/creature-duel/"] {width:auto;max-width:none;height:100%;aspect-ratio:1.5;}
+@media(prefers-reduced-motion:no-preference){
+  [data-creature="wild"][data-phase="approach"] .combat-enemy {translate:3% 2%;rotate:3deg;}
+  [data-creature="wild"][data-phase="strike"] .combat-enemy {animation:wild-lunge var(--beat-time) ease-out both}
+  [data-creature="construct"][data-phase="strike"] .combat-enemy {animation:core-drive var(--beat-time) steps(4) both}
+  [data-creature="corpse"][data-phase="strike"] .combat-enemy {animation:stiff-step var(--beat-time) ease-in both}
+  [data-creature]:is([data-creature="wild"],[data-creature="construct"],[data-creature="corpse"])[data-phase="impact"] .combat-enemy {animation:creature-return var(--beat-time) ease-out both}
+  @keyframes wild-lunge {0%{translate:3% 2%}48%{translate:-17% -9%;rotate:-4deg}100%{translate:-25% 0}}
+  @keyframes core-drive {from{translate:0 -5%}to{translate:-8% 1%}}
+  @keyframes stiff-step {from{translate:0 -4%}to{translate:-17% 0}}
+  [data-creature="wild"] {--advance:-25%}
+  [data-creature="corpse"] {--advance:-17%}
+  @keyframes creature-return {from{translate:var(--advance,-8%) 0}to{translate:0 0}}
+}
 .combat-field[data-phase="ready"].enemy-felled .combat-enemy { opacity:.58; rotate:6deg; transform-origin:50% 90%; }
 .combat-field[data-phase="ready"][data-aftermath="neutral"] .combat-player { translate:-12% 0; }
 @media (prefers-reduced-motion:no-preference) {
@@ -547,6 +599,7 @@ defineExpose({ stop });
   z-index:1;
   white-space:nowrap;
 }
+.combat-field:has(.rival-cast:not([data-melee])) .combat-player .combat-loss { left:auto;right:85%;top:0; }
 .combat-player .combat-loss { color: #ffb39c; right: auto; left: 8%; }
 .combat-player:has([data-impact="ward"]) .combat-loss { color: #c5efff; }
 .combat-enemy:has([data-impact="finish"]) .combat-loss { color: #ffed9e; font-size: clamp(24px, 2.6vw, 40px); }
@@ -732,6 +785,8 @@ defineExpose({ stop });
   .combat-enemy {
     right: 13%;
   }
+  .combat-player .combat-name { left: 4%; }
+  .combat-enemy .combat-name { left: 94%; width: max-content; max-width: 90%; white-space: normal; }
   .combat-enemy[data-recoil="tide"] .combat-loss { left:auto; right:0; top:-10%; }
 }
 
@@ -750,3 +805,32 @@ defineExpose({ stop });
 </style>
 
 <style scoped src="./combat-footwork.css"></style>
+<style scoped src="./cast-space.css"></style>
+<style scoped>
+.idle-companion { z-index: 3; }
+.combat-enemy > img[src*="/guest-duel/"], .guest-frame {
+  height: 105%;
+  aspect-ratio: 576/544;
+  width: auto;
+  max-width: none;
+  flex: none;
+}
+.guest-frame {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  background-size: 300% 200%;
+  background-repeat: no-repeat;
+}
+.combat-enemy:has(> .guest-frame) > img { opacity: 0 }
+.combat-enemy[data-guest-pose] .combat-loss { right:-5%; top:1%; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-guest-pose="stagger"] .guest-frame {
+    --kick: 5%;
+    --tilt: 3deg;
+    transform-origin: center bottom;
+    animation: stagger var(--beat-time) ease-out both;
+  }
+}
+</style>

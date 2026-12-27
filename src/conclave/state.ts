@@ -1,5 +1,7 @@
 import { validSnowCase, type SnowCase } from "./shadow-trail/record";
-import { freshTournament, tournamentRoster, type Tournament } from './tournament';
+import { validRival as validCombatRival } from "../combat/rivals";
+import {wardens} from "./content";
+import { currentConclaveFoe, freshTournament, tournamentRoster, type Tournament } from './tournament';
 import { validEffort, type BattleEffort, type Victory } from "./victories";
 import type { State } from "../world";
 import { validBell, type BellRecord } from "./old-debt/bell";
@@ -171,6 +173,7 @@ export function validConclave(s: State, legacy = false, legacyTournament = false
     int(d.enemy, 600 * (d.enemyScale ?? 1)) &&
     d.enemy > 0 &&
     int(d.turn, 17) &&
+    (!Object.hasOwn(d,"rival") || validCombatRival(s.version,d,d.kind==="contest"?currentConclaveFoe(s).name:wardens[d.index]?.name??"",d.effect)) &&
     (legacy || d.effort === null || validEffort(d.effort,d.turn)) &&
     ["", "strike", "guard", "discern"].includes(d.effect) &&
     (d.kind === "contest"

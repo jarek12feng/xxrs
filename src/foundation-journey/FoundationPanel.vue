@@ -121,7 +121,7 @@ import { opponentRealmName } from "../realm-pressure";
 import type { State, Intent } from "../world";
 import type { JourneyAction } from "./state";
 import type { SoundCue } from "../sound-cues";
-import { challenges, destinations } from "./content";
+import { challenges, destinations, guestBouts, isGuestBout } from "./content";
 import { moves } from "../expedition/content";
 import {
   foundationTurn,
@@ -454,6 +454,11 @@ const rescueLine = computed(() => {
 const flowOpponent = computed(() => sceneBattle.value === "rescue" || sceneBattle.value === "steady");
 const sparring = ref(false);
 const opponent=ref<Peer>();
+const guestPosts = computed(() => props.mode === "board" && props.game.realm === 1 && props.game.version >= 161
+  ? guestBouts.map(id => {
+    const action = { kind: "battle", battle: id } as const;
+    return { id, action, foe: challenges[id], error: journeyActionError(props.game, action) };
+  }) : []);
 const letters=computed(()=>props.mode==="board" ? peerLetters(props.game) : []);
 watch(letters, available=>{if(!available.some(l=>l.choice===opponent.value))opponent.value=undefined;});
 const zhouAtBoard = computed(() => props.mode === "board" && canSparWithZhou(props.game));
@@ -634,6 +639,7 @@ const hotspots = computed(() => [
   ...(snowPayoffAvailable.value ? [{ id: "snow-marrow", label: "雪线采髓处", x: 81, y: 32 }] : []),
   ...(props.mode === "journey" ? snowWitnesses(props.game, snowPull.value, active.value === "snow-jiheng") : []),
   ...(props.mode === "board" && q.value.board.wins.length >= 3 ? [{ id: "rank-gift", label: q.value.growth.rankGift ? "补给签 · 已领讫" : "前八补给签", x: 29, y: 48 }] : []),
+  ...(guestPosts.value.length ? [{id:"guest-bouts",label:"榜外战帖",x:78,y:31}] : []),
   ...(letters.value.length ? [{id:"peer-posts",label:"诸宗战帖",x:45,y:34}] : []),
   ...(zhouAtBoard.value ? [{id:"zhou-practice", label:"周雁回 · 松下试剑", x:70,y:49, kind:"person" as const,
     speaker:"周雁回", speech:lossRound.value ? "握这么紧，手不酸呀？歇一歇，我再走一遍。这回你只看我的脚。" : "我还惦记着你赢我那一招呢。得空来松下，再陪我过两剑吧？",
@@ -838,11 +844,12 @@ function cultivationOutlookAct(intent: Intent) {
         </template>
       </SecretPactPanel>
     </template>
-    <NarrativeStage compact-inspector
+    <NarrativeStage compact-inspector :data-battle-site="sceneBattle"
       :class="{'trial-board':mode==='board', 'frontier-bank':scene.endsWith('/frontier-valley.webp'), 'inn-gate':atInn && innAtGate, 'estate-yard': !!estateDay && !sceneBattle, 'estate-order-open': atEstate && active === 'revisit', 'well-fight': sceneBattle === 'well', 'low-field': (sceneBattle?.startsWith('rank') && sceneBattle !== 'rank2') || sceneBattle === 'well' || sceneBattle === 'culmination' || sceneBattle === 'snow' || sceneBattle === 'estate', 'ferry-shore-field': atFerryShore, 'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || sceneBattle === 'sluice' || sceneBattle === 'moon' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'well-trial': sceneBattle === 'application', 'well-entry-stage': atWellEntrance && active === 'well-entry', 'ferry-settlement-stage': atFerryShore && q.ferry === 3, 'journey-object-open': atNursery || (carriesPack && active === 'prepare')}"
       v-else
-      :image="sceneBattle === 'moon' ? '/art/moon-pool/terrace.webp' : sceneBattle === 'sluice' ? '/art/tide-cliff/cliff.webp' : field.image.value"
+      :image="sceneBattle === 'deer' ? '/art/secret-realms/marrow.webp' : sceneBattle === 'moon' ? '/art/moon-pool/terrace.webp' : sceneBattle === 'sluice' ? '/art/tide-cliff/cliff.webp' : field.image.value"
       :title="
+        sceneBattle === 'deer' ? '雪线 · 寒髓晶脉' :
         sceneBattle === 'moon' ? '沉月台 · 倒月潭' :
         sceneBattle === 'sluice' ? '断潮崖 · 药泉暗府' :
         sceneBattle === 'well' ? '无名渡 · 沉井遗府' :
@@ -863,8 +870,9 @@ function cultivationOutlookAct(intent: Intent) {
       @select="selectObject"
       @close="closeObject"
     >
-      <template v-if="mode === 'board' && letters.length && !sceneBattle" #heading-actions>
-        <button :disabled="busy" @click="selectObject('peer-posts')">诸宗战帖</button>
+      <template v-if="mode === 'board' && (letters.length || guestPosts.length) && !sceneBattle" #heading-actions>
+        <button v-if="guestPosts.length" :disabled="busy" @click="selectObject('guest-bouts', true)">榜外战帖</button>
+        <button v-if="letters.length" :disabled="busy" @click="selectObject('peer-posts')">诸宗战帖</button>
       </template>
       <template v-else-if="game.wayfaring.trip" #heading-actions>
         <button @click="openTravel(game.wayfaring.trip.to)">展开途中路图</button>
@@ -910,7 +918,7 @@ function cultivationOutlookAct(intent: Intent) {
           :pack-visible="carriesPack && !atNursery && !sceneBattle" :pack-open="active === 'prepare'" @pack="choose('prepare')"
           @talk="choose('encounter')" @start="active = ''" />
         <RescueSignal v-if="rescueLine" :line="rescueLine" :on-field="!!fieldDuel" :turn="field.snapshot.value?.turn" />
-        <CombatField :equipment="game" :pursuit="combatFeedback?.swordContact" :data-retreat="retreatWindow(game)" :realm="game.realm" @skip="field.stop" :snapshot="field.snapshot.value" :resting-pose="fieldDuel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game)" :hero-name="game.name" :art="combatFeedback?.art" :healing="committedExchange?.healing">
+        <CombatField :terrain="sceneBattle === 'deer' ? 'snow' : undefined" :equipment="game" :pursuit="combatFeedback?.swordContact" :data-retreat="retreatWindow(game)" :realm="game.realm" @skip="field.stop" :snapshot="field.snapshot.value" :resting-pose="fieldDuel?.id === 'steady' ? 'meditate' : 'idle'" :hero="heroArt(game)" :hero-name="game.name" :art="combatFeedback?.art" :healing="committedExchange?.healing">
           <template v-if="sceneBattle === 'application' && field.snapshot.value?.tell" #field-effect="{ beat }">
             <WellTrialLight :tell="field.snapshot.value.tell" :beat="beat" :incoming="committedExchange?.incoming" />
           </template>
@@ -922,7 +930,7 @@ function cultivationOutlookAct(intent: Intent) {
           </template>
         </CombatField>
         <FieldPrize v-if="q.duel" :game="game" />
-      <CombatBar :field-warning="!!exposedLine(game)?.warning" :opportunity="opportunity" @decide="decide" :auto-battle="autoBattle" :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" :retreat-label="lineHeldAtWell(game) ? '借归绳撤退 · 补给不退' : '沿原路撤退 · 补给不退'" @move="fieldMove" @retreat="act({kind:'withdraw'})">
+      <CombatBar :field-warning="!!exposedLine(game)?.warning" :opportunity="opportunity" @decide="decide" :auto-battle="autoBattle" :battle="q.duel ?? undefined" v-if="q.duel && foe" :turn="q.duel.turn" :player="q.duel.hp" :player-max="foundationPower(game).hp" :enemy="q.duel.enemy" :enemy-max="foe.hp" :enemy-name="`${foe.foe} · ${opponentRealmName(foe)}`" :tell="[foundationBattleCue(game), foundationArtTell(game)].filter(Boolean).join(' ' )" :help="foundationBattleHint(game)" :options="fieldOptions" :busy="busy" :retreat-disabled="!!journeyActionError(game,{kind:'withdraw'})" :retreat-label="isGuestBout(q.duel.id) ? '收招 · 不添伤，补给不退' : q.duel.id.startsWith('rank') ? '收招认输 · 保留名次' : lineHeldAtWell(game) ? '借归绳撤退 · 补给不退' : '沿原路撤退 · 补给不退'" @move="fieldMove" @retreat="act({kind:'withdraw'})">
           <template #preparation>
             <SpiritOrderPicker v-if="q.duel.spirit" v-model="spiritOrder" :pool="q.duel.spirit" :growth="game.nascentJourney.growth.cultivation" :site="false" :disabled="busy" />
           </template>
@@ -1125,6 +1133,16 @@ function cultivationOutlookAct(intent: Intent) {
       <template v-else-if="zhouAtBoard && !lossRound && active === 'zhou-practice'">
         <p>按眼下功法和行装复练，点到为止。练习随离场结束，不计年月、耗材、伤势与榜单奖赏。</p>
         <button :disabled="busy" @click="sparring=true">与周雁回复练</button>
+      </template>
+      <template v-else-if="mode==='board' && active==='guest-bouts'">
+        <p>榜外切磋 · 建议筑基中期。每场行前一月，限十二合。落败伤势 +2，收招不添伤。名次不变，已用补给不退。</p>
+        <template v-for="post in guestPosts" :key="post.id">
+          <strong>{{ post.foe.foe }} · {{ opponentRealmName(post.foe) }}</strong>
+          <p>{{ post.foe.purpose }}</p>
+          <button :disabled="busy || !!post.error" @click="act(post.action)">
+            {{ post.error || ('应战' + post.foe.foe.split(' · ')[0] + ' · 灵石 −' + post.foe.cost + '，首胜 +' + post.foe.prize) }}
+          </button>
+        </template>
       </template>
       <template v-else-if="mode==='board' && active==='peer-posts'">
         <p>凭所学拆招，点到为止。不耗年月、灵草，不添伤势。石上剑影限三合，同境论剑限五合。</p>
@@ -1768,7 +1786,7 @@ function cultivationOutlookAct(intent: Intent) {
     padding-block: 9px;
     scrollbar-width: thin;
   }
-  .low-field :deep(.combat-commands:not(.art-commands):has(> button:nth-child(4):last-child)) {
+  .low-field:not(.trial-board) :deep(.combat-commands:not(.art-commands):has(> button:nth-child(4):last-child)) {
     grid-template-columns: repeat(3, minmax(0,1fr)) minmax(132px,.65fr);
   }
   .low-field :deep(.combat-commands:not(.art-commands):has(> button:nth-child(4):last-child) .combat-retreat) {
@@ -1781,6 +1799,18 @@ function cultivationOutlookAct(intent: Intent) {
   .low-field :deep(.combat-vitals) { margin-bottom: 3px; }
   .low-field :deep(.combat-help) { margin: 2px 0; }
   .low-field .field-battle-details { width: 18%; top: 22%; left: 2%; box-sizing: border-box; }
+  /* On the mountain gate painting the walkable snow begins below the walls. */
+  [data-battle-site="snow"] :deep(.combat-player) {
+    left: 23%;
+    bottom: 27%;
+    height: 36%;
+  }
+  [data-battle-site="snow"] :deep(.combat-player .combat-name),
+  [data-battle-site="exit"] :deep(.combat-name) { bottom: 100%; }
+  [data-battle-site="snow"] :deep(.combat-bar),
+  [data-battle-site="exit"] :deep(.combat-bar) { max-height: 25%; }
+  [data-battle-site="estate"] :deep(.combat-player) { left: 17%; bottom: 35%; }
+  [data-battle-site="estate"] :deep(.combat-enemy) { bottom: 38%; }
   .low-field :deep(.battle-array) { top: 31%; }
   .low-field :deep(.longwind) { top: 25%; }
   .low-field :deep(.combat-art) { inset: 16% 27% 40%; }
@@ -1849,13 +1879,43 @@ function cultivationOutlookAct(intent: Intent) {
   }
   .side-duel :deep(.combat-player) { left: 20%; }
   .side-duel :deep(.combat-enemy) { right: 3%; }
+  .side-duel:not(.trial-board) :deep(.combat-player .combat-name),
+  .side-duel:not(.trial-board,.flow-duel) :deep(.combat-enemy .combat-name) { bottom: -28px; }
+  .side-duel[data-battle-site="deer"] :deep(.combat-player),
+  .side-duel[data-battle-site="deer"] :deep(.combat-enemy) { bottom: 17%; }
+  .side-duel[data-battle-site="moon"] :deep(.combat-enemy) { bottom: 19%; }
+  .side-duel[data-battle-site="moon"] :deep(.combat-enemy img) {
+    mask-image: linear-gradient(black 79%, #000b 90%, transparent 100%);
+  }
+  .side-duel[data-battle-site="moon"] :deep(.combat-enemy::before) {
+    content: "";
+    position: absolute;
+    bottom: 5%;
+    width: 94%;
+    height: 10%;
+    border-radius: 50%;
+    border: 1px solid #bcedfecc;
+    box-shadow: 0 0 12px #98d9f499, inset 0 0 7px #bbf5ff99;
+  }
   .flow-duel :deep(.combat-enemy) { bottom: 34%; }
   .breathing-duel :deep(.combat-player) { left: 52%; bottom: 38%; height: 34%; }
   .breathing-duel :deep(.combat-enemy) { right: -3%; bottom: 21%; }
   .side-duel :deep(.battle-speech) { right: 3%; top: 24%; width: 45%; }
+  /* The centre of the painted training ring is below the rear row of flags. */
+  .trial-board.in-combat :deep(.combat-field) { left:8%;right:26%; }
+  .trial-board.in-combat :deep(.combat-player),.trial-board.in-combat :deep(.combat-enemy) {bottom:38%;height:40%;width:24%}
+  .trial-board.in-combat :deep(.combat-player) {left:19%}
+  .trial-board.in-combat :deep(.combat-enemy) {right:19%}
+  .trial-board.in-combat :deep(.combat-name) {bottom:-10%}
+  .trial-board.in-combat :deep(.combat-bar) {left:65%;right:2%;bottom:4%;max-height:81%}
+  .trial-board.in-combat :deep(.combat-bar .combat-commands:not(.art-commands)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trial-board.in-combat :deep(.combat-skip) {left:50%}
+  .trial-board.in-combat :deep(.battle-speech) {top:2%;right:22%;padding-block:6px}
+  .trial-board.in-combat .field-battle-details {width:15%;left:1%;top:21%}
   .well-trial :deep(.combat-bar) { left: 4%; right: auto; width: 33%; bottom: 6%; max-height: 64%; }
   .well-trial :deep(.combat-commands) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .well-trial :deep(.combat-player) { left: 36%; bottom: 20%; height: 40%; width: 18%; }
+  .well-trial :deep(.combat-player) { left: 39%; bottom: 20%; height: 40%; width: 18%; }
+  .well-trial :deep(.combat-player .combat-name) { bottom: -28px; }
   .well-trial :deep(.combat-enemy) { right: 21%; bottom: 26%; height: 22%; width: 18%; }
   .well-trial :deep(.combat-skip) { left: 82%; }
 }

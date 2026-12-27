@@ -27,6 +27,12 @@ export function completedStoryRoute(
     if (intent.type === "qiJourney" && intent.action === "withdraw" &&
         old.qiJourney.node===3 && old.qiJourney.vaultTrail) return null;
     route = storyRoute(old, intent);
+  } else if (old.qiJourney.narrative.duel && !next.qiJourney.narrative.duel &&
+    next.qiJourney.narrative.location === "home") {
+    route = storyRoute(old, {
+      type: "qiJourney",
+      action: old.qiJourney.narrative.location === "branch" ? "ambush:return" : "cave:return",
+    });
   } else if (old.lizhao.duel?.kind === "han" && !next.lizhao.duel && next.lizhao.location === "harbor") {
     route = storyRoute(old, { type: "lizhao", action: { kind: "withdraw" } });
   } else if (

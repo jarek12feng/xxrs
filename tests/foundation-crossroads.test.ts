@@ -9,6 +9,7 @@ import {
   type Intent,
   type State,
 } from "../src/core";
+import { beforeCrossing } from "./legacy-world";
 import {
   crossroads,
   runCrossroads,
@@ -163,7 +164,7 @@ it("瓶颈不溢出，离府、事务、寿元不足或陈旧命令均不结算"
 
 it("旧档不发奖励，跨版本、伪造阶段和未来回信不能载入", () => {
   const { middle: s } = play(routes[1]);
-  const upgraded = migrateSave({ ...s, version: 126 });
+  const upgraded = migrateSave({ ...beforeCrossing(s), version: 126 });
   expect(upgraded.foundationCrossroads).toBeUndefined();
   expect(upgraded.stones).toBe(s.stones);
   const used = dispatch(s, command(s, 200, "keep"));

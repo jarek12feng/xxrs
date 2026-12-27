@@ -63,6 +63,7 @@ export const freshLizhao = (): Lizhao => ({
   last: "",
 });
 export const lizhaoMoves: readonly Move[] = ["guard", "strike", "discern"];
+import {validRival} from "../combat/rivals";
 export function validLizhao(s: State) {
   const l = s.lizhao;
   const int = (v: unknown, max: number) =>
@@ -151,7 +152,7 @@ export function validLizhao(s: State) {
     d.hp > 0 &&
     int(d.enemy, 2000 * (d.enemyScale ?? 1)) &&
     d.enemy > 0 &&
-    int(d.turn, 17) &&
+    int(d.turn, 17) && validRival(s.version, d, d.kind === "inner" ? "吞毒炉蟾" : d.kind === "han" ? "韩砺舟" : "", d.effect) &&
     int(d.toxin, 99) &&
     ["", ...lizhaoMoves].includes(d.effect) &&
     (d.kind === "han"

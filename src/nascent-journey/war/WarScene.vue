@@ -6,6 +6,7 @@ import RivalField from "../../field-signs/RivalField.vue";
 import { computed, ref, watch } from "vue";
 import type { State } from "../../world";
 import { combatArts, type Move, type CombatArt } from "../../combat";
+import {rivalCast} from "../../combat/rivals";
 import { gameArts } from "../../combat/game";
 import { artOptions, selectedArt } from "../../scene2d/combat/art-options";
 import { useActorPlayback } from "../../presentation/actor-action/use-actor-playback";
@@ -134,7 +135,7 @@ const options = computed(() => [
         ? move === "guard"
           ? "让半步卸力，少伤敌"
           : move === "strike"
-            ? "贴身迎击，抢他空门"
+            ? "迎击来势，抢他空门"
             : "分神辨影，借虚招还击"
         : undefined,
       warning:
@@ -222,7 +223,7 @@ function ownership(k: Front) {
 <template>
   <NarrativeStage
     v-if="fight && b && enemy"
-    class="war-field"
+    class="war-field" :class="{ 'gate-fight': j.location==='gate' }"
     :image="scene"
     :title="councilTitle(game)"
     :stage-key="'war-' + fight.field"
@@ -246,6 +247,7 @@ function ownership(k: Front) {
           player: b.hp,
           playerMax: position!.power.hp,
           enemy: b.enemy,
+          rival:rivalCast(b,enemy.name,enemy.hp),
           enemyName: enemy.name,
           enemyMax: enemy.hp,
           enemyImage: '/art/' + enemy.art + '.webp',
@@ -264,6 +266,7 @@ function ownership(k: Front) {
       </CombatField>
       <CombatBar
         v-if="!finish"
+        :battle="b"
         :turn="b.turn"
         :player="b.hp"
         :player-max="position!.power.hp"
@@ -462,6 +465,20 @@ function ownership(k: Front) {
   </section>
 </template>
 <style scoped>
+@media(min-width:1100px){
+  .war-field :deep(.combat-field){right:36%}
+  /* Leave the broken bridge behind the duel. Both cultivators fight over the near terrace. */
+  .war-field:not(.gate-fight) :deep(.combat-player),
+  .war-field:not(.gate-fight) :deep(.combat-enemy) { bottom: 13%; height: 43%; width: 28%; }
+  .war-field:not(.gate-fight) :deep(.combat-player) { left: 15%; }
+  .war-field:not(.gate-fight) :deep(.combat-enemy) { right: 14%; }
+  .war-field :deep(.combat-name){bottom:-8%}
+  .gate-fight :deep(.combat-field){left:6%;right:29%}
+  .gate-fight :deep(.combat-player),.gate-fight :deep(.combat-enemy){bottom:8%;height:47%}
+  .gate-fight :deep(.combat-skip){bottom:3%}
+  .war-field :deep(.combat-bar){left:64%;right:2%;max-height:86%;bottom:5%}
+  .war-field :deep(.combat-commands){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .war-field :deep(.battle-speech) {
   top: max(7%, 56px);
 }

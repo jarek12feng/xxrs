@@ -87,6 +87,7 @@ const scenery = computed(() => {
       goldenDirection: props.game.goldenStory.direction,
       cloudStepReturn: props.route.intent.type === "outerSea" && props.route.intent.action.kind === "homeBySteps",
       seaCleared: props.game.outerSea.cleared,
+      conclaveDepth: props.game.conclave.depth,
       nascentBank: nascentJourney.value?.voyage.bank,
     },
     ...props.route, fromName: name(props.route.from), toName: name(props.route.to),
@@ -105,7 +106,10 @@ const scenery = computed(() => {
     base.arrivalNote = [base.arrivalNote, "第一次驾剑远行完成 · 御剑术已掌握。"].filter(Boolean).join(" ");
   return { ...base, ...familyJourney.value };
 });
+const narrativeReturn = computed(() => props.arrived && props.route.domain === "qiNarrative" &&
+  props.route.to === "home" && props.game.qiJourney.narrative.location === "home");
 const walkingNote = computed(() => {
+  if (narrativeReturn.value) return props.game.qiJourney.narrative.last;
   if (props.route.intent.type === "road" && props.route.intent.action === "scoutPass") return "";
   if (followingChart.value) {
     return props.game.adventure.road.ally
@@ -160,7 +164,7 @@ const progress = computed(() =>
 function complete() {
   finished.value = true;
   // Closing is presentation only; the destination was saved before playback began.
-  if (props.arrived && !landingHandoff.value && !props.route.months && !props.route.stones && !props.route.herbs)
+  if (props.arrived && !narrativeReturn.value && !landingHandoff.value && !props.route.months && !props.route.stones && !props.route.herbs)
     void nextTick(() => { if (!props.busy) emit("close"); });
 }
 function pause() {

@@ -245,6 +245,8 @@ export function settlePreparation(s: State, a: PreparationAction) {
   }
   return true;
 }
+export const trialSabreName = (gates: number) => gates ? "守帖刀客" : "试招刀客";
+
 export function preparationEnemy(s: State) {
   const q=s.qiJourney;
   const route=q.trial ?? 'medicine';
@@ -255,7 +257,7 @@ export function preparationEnemy(s: State) {
     : {...herbMarten,trait:'顺着来势护篓三次便能脱身，也可直接击退灵貂。',pattern:herbMartenPattern,tells:herbMartenTells};
   const definitions={
     medicine,
-    sect:{name:q.gates?'守帖刀客':'试招刀客',identity:'escort-raider',kind:'人族',image:'/art/characters/raider.webp',trait:'他横刀挡在试帖前。破招四次，或先将他击退，即可取帖。',pattern:['guard','discern','strike','guard'] as Move[],tells:['刀客忽然矮身，刀气贴地直奔脚踝。','桩旁两道人影同时举刀，只有一侧的树枝往下沉了沉。','刀客挥刀落空，空门露出。','刀背符光大盛，一记重击直落肩头。']},
+    sect:{name:trialSabreName(q.gates),identity:'escort-raider',kind:'人族',image:'/art/characters/raider.webp',trait:'他横刀挡在试帖前。破招四次，或先将他击退，即可取帖。',pattern:['guard','discern','strike','guard'] as Move[],tells:['刀客忽然矮身，刀气贴地直奔脚踝。','桩旁两道人影同时举刀，只有一侧的树枝往下沉了沉。','刀客挥刀落空，空门露出。','刀背符光大盛，一记重击直落肩头。']},
     wander:{name:'兕面铜卫',identity:'outer-bronze-guard',kind:'傀儡',image:'/art/bestiary/bronze.webp',trait:'破阵目标：正确辨影三次，拆除三个枢点；也可击碎铜卫使阵势停转。',pattern:['discern','guard','discern','strike'] as Move[],tells:['左侧阵线闪过假光，真枢点藏在铜臂下。','牛首一低，两条铜臂横扫而来。','阵线重接，铜臂上的红光一明一暗。','胸前铜甲张开散热，露出烧红的内核。']},
   };
   return {...definitions[route],hp:q.gates?90:60,attack:q.gates?16:13,realm:0 as const,stage:q.gates?2:1};

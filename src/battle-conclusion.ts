@@ -24,7 +24,7 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
       return {
         title: win ? '闯关告捷' : '暂退一步 · 整备再来',
         tone: win ? 'success' as const : 'warning' as const,
-        body: `${win ? `你闯过了${opponent}的阻拦` : `${opponent}逼你退回阵外`}，判定 ${result.lastRoll}/100，当时把握 ${result.lastChance}%。`,
+        body: `斗法 ${result.turns} 合，${win ? `你闯过了${opponent}的阻拦` : `${opponent}逼你退回阵外`}。`,
         next: !win ? '先养伤或请人护阵，备妥后可再闯。' : intent.place === 'peak'
           ? '循石壁刻痕抄下通往孤灯的航线。'
           : luPresent(after) && result.aid === 'luchi' ? '陪陆迟把亲笔信送回陆家。' : '把守灯人托付的亲笔信送回陆家。',

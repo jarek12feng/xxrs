@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { craneIntent } from "./star-recovery";
 import { cordCost } from "./hearing/record";
 import { returnBeat, returnLine } from "./star-return";
 import StarTide from "./StarTide.vue";
@@ -36,6 +37,8 @@ const emit = defineEmits<{
 }>();
 const activeFight = computed(() => props.game.nascentJourney.starRecovery?.fight);
 const fight = computed(() => activeFight.value ?? props.finish!.fight);
+const crane = computed(() => craneIntent(fight.value));
+const committed = ref<ReturnType<typeof craneIntent>>();
 const target = ref<"near" | "far">();
 const catchLine = ref(false);
 const line = computed(() => returnLine(props.game, fight.value));
@@ -130,6 +133,7 @@ function selectMove(id: string) {
 }
 function body(move: Move, art?: CombatArt) {
   if (props.busy) return;
+  committed.value = crane.value;
   chosen = move;
   casting.value = art;
   act({
@@ -172,7 +176,9 @@ const training=useTraining();
       }}
       {{ fight.carried ? " · 侧盘随身" : "" }}
     </p>
-    <p class="condition" v-else-if="!finish">云鹤气势 {{ fight.shell }} / 145</p>
+    <p class="condition" v-else-if="!finish">云鹤气势 {{ fight.shell }} / 145
+      <span v-if="crane"> · 枢能 {{ crane.pools.mana }}/{{ crane.style.mana }} · 阵纹 {{ crane.pools.focus }}/{{ crane.style.focus }} · 灵力 {{ crane.pools.playerMana }}</span>
+    </p>
     <img
       class="bridge-body"
       :src="characterArt(actor, pose)"
@@ -188,6 +194,9 @@ const training=useTraining();
       alt="分出的神念移向观测盘"
     />
     <div v-else class="bridge-warden" :data-exchange="displayedMove" :style="{ '--thrust-ms': exchangeMs+'ms' }">
+      <div v-if="displayedMove && committed" :key="fight.turn" class="crane-pulse" :data-tactic="committed.tactic">
+        <b>{{ committed.skill.name }}</b>
+      </div>
       <img src="/art/puppets/star-crane.webp" alt="云鹤在断桥上举槊" />
 
     </div>
@@ -205,7 +214,7 @@ const training=useTraining();
       enemy-name="守桥云鹤" :tell="starTell(fight)" :busy="busy"
       @move="selectMove" @manual="autoOpen = false" />
     <aside v-else-if="!finish">
-      <p class="tell">{{ starTell(fight, game, catchLine) }}</p>
+      <p class="tell"><strong v-if="crane">{{ crane.skill.name }} · </strong>{{ starTell(fight, game, catchLine) }}</p>
       <div v-if="line" class="old-line">
         <button type="button" :aria-pressed="catchLine" :disabled="busy || fight.stability <= line.cost + 1" @click="changeLine">
           {{ catchLine ? "松手循原流" : line.title }}
@@ -504,7 +513,17 @@ const training=useTraining();
 }
 .bridge-warden img { width:100%; height:100%; object-fit:contain; }
 
-.bridge-warden[data-exchange] img {animation:bridge-thrust var(--thrust-ms,560ms) ease-out both;}
+.crane-pulse { position:absolute; inset:8% 0; color:#ffcf82; text-align:center; z-index:1; }
+.crane-pulse b { position:relative; top:-1.6em; text-shadow:0 2px 4px #1d0c01; }
+.crane-pulse::after { content:""; position:absolute; inset:0; margin:auto; width:85%; aspect-ratio:1; border:5px double currentColor;
+  outline:3px dashed currentColor; outline-offset:5px; border-radius:50%; box-shadow:0 0 20px #f80a; }
+.crane-pulse[data-tactic="rest"] {color:#adfaff}
+.crane-pulse[data-tactic="finish"] {color:#ff9857}
+@media (prefers-reduced-motion:no-preference) {
+  .crane-pulse::after { animation:crane-gear var(--thrust-ms,560ms) ease-out both; }
+}
+@keyframes crane-gear {from{scale:.25} to{scale:1.3;rotate:100deg;opacity:0}}
+.bridge-warden[data-exchange]:not(:has([data-tactic="rest"])) img {animation:bridge-thrust var(--thrust-ms,560ms) ease-out both;}
 .bridge-implement { --cast-left:20.5%; --cast-right:27.5%; --cast-top:37%; --cast-bottom:36%; z-index:-1; }
 @keyframes bridge-thrust {35%{transform:translateX(-12%) rotate(-6deg);} 72%{transform:rotate(3deg);}}
 .old-line { display:flex; align-items:center; gap:10px; color:#e7d8ae; font-size:14px; }

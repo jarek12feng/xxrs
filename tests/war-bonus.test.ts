@@ -275,9 +275,10 @@ it("从旧行卷实取晶石与灵脉，七宗共开和割石旁渡分别冻结"
     "warGuard",
     "warRead",
     "warGuard",
-    "warStrike",
-    "warRead",
   );
+  // The fourth seal now pushes the player into the counter window a round earlier.
+  expect(warRound(s,"strike")?.reaction).toContain("反送一击");
+  send("warStrike");
   expect(s.nascentJourney.war?.siege).toBe("broke");
   expect(endingTrialPreview(s).snapshot.frontBonus).toEqual([7, 2, 6]);
   s = gateState;

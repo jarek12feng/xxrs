@@ -45,7 +45,11 @@ it("护车首合弃篓会有后果，基础动作失手也能接招，旧档受�
   expect(miss.expedition).toMatchObject({ cargo: "guarded", effect: "guard" });
   expect(expeditionRound(miss, "strike", "releaseEdge")).not.toBeNull();
   miss.expedition.effect = "hurt";
-  expect(expeditionRound(migrateSave(miss), "strike", "releaseEdge")).toBeNull();
+  // A current encounter cannot contradict its recorded guard. Real pre-duel
+  // saves only persisted the hurt effect and have no inferred stance history.
+  expect(validState(miss)).toBe(false);
+  delete miss.expedition.duel!.rival;
+  expect(expeditionRound(migrateSave({ ...miss, version: 161 }), "strike", "releaseEdge")).toBeNull();
 });
 
 it("古阵铜卫反击能逼出背水，未到险境不能提前放招", () => {

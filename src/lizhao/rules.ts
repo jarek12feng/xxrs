@@ -4,6 +4,7 @@ import { canUsePoolTactic, poolTactics, type PoolTactic } from "./pool-tactic";
 import { availableLines, lines, pilotHere, type Line } from "./aman/pilot";
 import { allocationReply, tied } from "./aman/story";
 import { lotusActive, lotusChoices, openLotus, type LotusMove } from "./lotus";
+import { openRival } from "../combat/rivals";
 import { startRealmBattle, activeCombatScale } from "../combat";
 import { realmPrice } from "../economy/realm";
 import { endLife } from '../mortality';
@@ -448,6 +449,7 @@ export function runLizhao(
             : "outer";
       l.duel = {
         kind,
+        ...(kind !== "outer" ? openRival(s.version, lizhaoFoe(kind).name) : {}),
         ...startRealmBattle(s,
           foundationPower(s).hp + (l.route === "cooperate" ? 16 : 0) * activeCombatScale(s),
           lizhaoFoe(kind).hp, 2,

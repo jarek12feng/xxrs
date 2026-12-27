@@ -2,6 +2,7 @@ import { earnedName } from "../techniques/earned";
 import { computed, ref, shallowRef, watch } from "vue";
 import type { State } from "../world";
 import type { Move, CombatArt } from "../combat";
+import { rivalCast } from "../combat/rivals";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { combatExchangeDuration, type CombatSnapshot } from "../scene2d/combat/sequence";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
@@ -15,6 +16,7 @@ function snapshot(game: State): CombatSnapshot | null {
   const foe = artifactEnemy(game);
   return {
     id: duel.kind, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
+    rival: rivalCast(duel, foe.name, duel.maxEnemy ?? foe.hp),
     playerMax: duel.maxHp, tell: foe.pattern[duel.turn % foe.pattern.length],
     enemyMax: duel.maxEnemy ?? foe.hp, enemyName: foe.name,
     enemyImage: "/art/bestiary/blade.webp", effect: duel.effect,

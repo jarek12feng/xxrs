@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from "vue";
-import { ascendants, combatArts, moves, type Ascendant } from "../combat";
+import { ascendants, combatArts, duelArtCost, moves, type Ascendant } from "../combat";
+import { rivalCast } from "../combat/rivals";
+import BeastIntent from "../retreat-rift/BeastIntent.vue";
 import { readiness } from "../combat/game";
 import type { State, Intent } from "../world";
 import { heroArt } from "../presentation/art";
@@ -182,7 +184,7 @@ async function send(action: AscendantAction) {
           </article>
         </template>
         <template v-else>
-          <CombatField practice-sound
+          <CombatField practice-sound :terrain="key === 'sky' ? 'thunder' : 'ink'"
             :hero="heroArt(game)"
             :hero-name="game.name"
             :realm="game.realm"
@@ -194,6 +196,7 @@ async function send(action: AscendantAction) {
             quick-basics
             :snapshot="{
               id: 'shrine-' + key + '-' + run.surge,
+              rival: rivalCast(run.battle, shrine.foe, run.battle.maxEnemy ?? run.hp),
               turn: run.battle.turn,
               player: run.battle.hp,
               playerMax: run.battle.maxHp,
@@ -232,6 +235,7 @@ async function send(action: AscendantAction) {
                   >阵中余草 {{ run.herbs }}</small
                 >
               </p>
+              <BeastIntent v-if="shown?.battle.rival" :battle="shown.battle" :foe="shrine.foe" />
               <small v-if="run.seals">封纹未尽，阵势不散。{{ route }}，以{{ relic.art }}破招碎印。</small>
               <div class="choices">
                 <button v-for="(name, id) in moves" :key="id" :disabled="blocked" @click="hit(id)">
@@ -247,7 +251,7 @@ async function send(action: AscendantAction) {
                   :title="a.hint"
                   @click="hit(a.id)"
                 >
-                  {{ a.name }}<small v-if="a.error">{{ a.error }}</small>
+                  {{ a.name }}{{ run.battle.rival ? ' · 耗灵 ' + duelArtCost(a.id) : '' }}<small v-if="a.error">{{ a.error }}</small>
                 </button>
               </div>
             </template>

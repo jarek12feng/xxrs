@@ -38,7 +38,7 @@ import {
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import { foundationPower } from "../foundation-journey/power";
-import { tacticalPreview, readiness } from "../combat/game";
+import { readiness } from "../combat/game";
 import { goldenCap, goldenBlock } from "./state";
 import { rivals, wardens } from "./content";
 export type ConclaveAction =
@@ -64,6 +64,8 @@ export type ConclaveAction =
   | { kind: "method"; method: "inherit" | "still" }
   | { kind: "move"; move: Move; useHerbs?: boolean; art?: CombatArt };
 
+import {openRival} from "../combat/rivals";
+import {rivalExchange} from "../combat/rival-exchange";
 export function conclaveRound(s: State, move: Move, useHerbs?: boolean, art?: CombatArt) {
   const duel = s.conclave.duel;
   return duel && executeBattleAction(duel, s.herbs, { turnLimit: 18, resolution: "simultaneous" }, () => conclaveExchange(s, move, useHerbs, art), {move,art});
@@ -264,6 +266,7 @@ export function conclaveArtContext(s: State, useHerbs = true) {
   const d = s.conclave.duel, tell = conclaveResponse(s);
   if (!d || !tell) return null;
   return gameArtContext(s, {
+    dueling:d.rival?.pools,
     chain: chainWindow(d, d.maxHp ?? conclaveMaxHp(s, d.kind)),
     previous: d.effect,
     opponent: d.kind === "contest" ? "human" : "array",
@@ -290,7 +293,7 @@ export function conclaveExchange(s: State, move: Move, useHerbs = true, art?: Co
   if (!d || conclaveArtError(s, move, art, useHerbs)) return null;
   const power = foundationPower(s);
   // Preparation is a choice, never a stackable repeat reward.
-  const quote = tacticalPreview(s, {
+  const quote = rivalExchange(s, conclaveFoe(s).name, {
     move: move,
     art: art ? {id:art, context:conclaveArtContext(s, useHerbs)!} : undefined,
     counterplay: cordWindow(s) ? undefined : { foe:d.tournament ? "spar" : d.kind === "contest" ? "human" : "array", realm:s.realm },
@@ -502,7 +505,7 @@ export function runConclave(
     const cal=conclaveCalendar(input);
     if(!cal.active)c.tournament={edition:cal.current!.edition,wins:0,result:'active',championEdition:null};
     const foe=tournamentFoe(s,c.tournament.edition,c.tournament.wins);
-    c.duel={kind:'contest',tournament:true,index:foe.index,...(s.version>=152?{cadence:'', ...openingFlow(s.version)}:{}),...startRealmBattle(s, foundationPower(s).hp,foe.hp,2),effect:'',effort:freshEffort()};
+    c.duel={...openRival(s.version,foe.name),kind:'contest',tournament:true,index:foe.index,...(s.version>=152?{cadence:'', ...openingFlow(s.version)}:{}),...startRealmBattle(s, foundationPower(s).hp,foe.hp,2),effect:'',effort:freshEffort()};
     record(`第${c.tournament.edition}届大比第${c.tournament.wins+1}轮，${foe.name}登台。败退或主动撤离即结束本届参赛；已有入境胜绩与资格进度不受影响。`);
   }
   if (a.kind === "contest" || a.kind === "fight") {
@@ -519,6 +522,7 @@ export function runConclave(
       effect: "",
       effort: freshEffort(),
     };
+    Object.assign(c.duel,openRival(s.version,conclaveFoe(s).name));
     record(
       `${kind === "vault" ? yieldClaim(s) : ""}${conclaveFoe(s).name}与你交锋。最多十八合；败退伤势 +2，已获胜绩与秘境所历仍在。`,
     );

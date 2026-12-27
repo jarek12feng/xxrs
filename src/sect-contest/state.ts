@@ -1,4 +1,6 @@
 import type { State } from "../world";
+import {validDuelPools,type DuelPools} from "../combat/duel";
+import {contestStyles} from "./styles";
 export interface SectContest {
   stage:
     "unheard" | "invited" | "preparing" | "deferred" | "entered" | "finished";
@@ -10,7 +12,7 @@ export interface SectContest {
   results: ("win" | "loss")[];
   best: number;
   claimed: number;
-  duel: import("../combat").BattleState & { hp: number; enemy: number; turn: number; effect: string } | null;
+  duel: import("../combat").BattleState & { effect: string; dueling?: DuelPools } | null;
   last: string;
 }
 export const freshSectContest = (): SectContest => ({
@@ -96,6 +98,7 @@ export function validSectContest(s: State): boolean {
   if (d === null) return true;
   return (
     t.stage === "entered" &&
+    (d.dueling === undefined || (s.version >= 159 && validDuelPools(d.dueling,contestStyles[t.results.length]!))) &&
     s.status === "alive" &&
     !s.pending &&
     !s.social.scene &&

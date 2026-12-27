@@ -10,6 +10,8 @@ import { rememberVault, ledgeVigor, learnedSign, familiarGuard } from "./vault-t
 import { isStoneAction, stoneError, stoneLessons } from "./breath-stone";
 import { floodError, isFloodAction, mendRoad } from "./high-water";
 import { isValleyAction, valleyActionError, valleyExchange, applyValleyAction, springStrikeAdjustment, springReturn, valleyObservation, type ValleyAction } from "./valley-trial";
+import {openRival} from "../combat/rivals";
+import {rivalExchange} from "../combat/rival-exchange";
 import { combatArts, startRealmBattle } from "../combat";
 import {isCultivationAction,cultivationQuote,runCultivation} from '../qi-cultivation/rules';
 import { terraceHerbs } from "./traces";
@@ -49,7 +51,7 @@ import {
 } from "./preparation";
 import type { State } from "../world";
 import { hasFoundationRecipe } from "../foundation";
-import { chainWindow, gameArtContext, gameArtError, gameArts, readiness, tacticalPreview } from "../combat/game";
+import { chainWindow, gameArtContext, gameArtError, gameArts, readiness } from "../combat/game";
 import type { Move } from "../expedition/content";
 import { qiSites, commissions, firstSpringWithdrawal, qiEntryMaxInjury, type QiAction } from "./content";
 import { springBankArrival, entryRoute, knowsSpringBank, qiEntryMedicineHerbs, qiEntryRouteError } from './entry';
@@ -241,6 +243,7 @@ export function qiPower(s: State, approach = s.qiJourney.route) {
 export function qiArtContext(s: State) {
   const e = qiEnemy(s), d = s.qiJourney.duel;
   return e && d ? gameArtContext(s, {
+    dueling:d.rival?.pools,
     previous: d.effect,
     chain: chainWindow(d, d.maxHp ?? qiPower(s).hp),
     opponent: e.kind === "妖兽" ? "beast" : e.kind === "傀儡" ? "array" : "human",
@@ -250,7 +253,7 @@ export function qiArtContext(s: State) {
 export const qiArts = (s: State) => gameArts(qiArtContext(s));
 export function innerDuel(s: State, vigor: number) {
   const foe = qiSites[s.qiJourney.gates]!.enemies[1];
-  return { ...startRealmBattle(s, vigor, foe.hp, 0), maxHp: qiPower(s).hp, effect: "none" };
+  return { ...openRival(s.version,foe.name),...startRealmBattle(s, vigor, foe.hp, 0), maxHp: qiPower(s).hp, effect: "none" };
 }
 export function passageDuel(s: State, plan: Pick<ReturnType<typeof passagePlan>, "vigor" | "lead" | "braced" | "discerned" | "struck">) {
   const duel = innerDuel(s, plan.vigor);
@@ -322,7 +325,7 @@ export function qiPreview(s: State, move: Move, art?: CombatArt) {
   const stopped = interruption(q.duel);
   const appliedLesson = art ? undefined : lessonUse(s, move);
   const intercepted = appliedLesson?.text || springIntercept(s, move, art);
-  const preview = tacticalPreview(s, {
+  const preview = rivalExchange(s,e.name, {
     interrupted: stopped || intercepted,
     move: move,
     useHerbs: !art && (intercepted || tactic?.reserveHerbs) ? false : undefined,
@@ -363,7 +366,13 @@ export function qiEnemyTell(s: State) {
 export function qiRound(s: State, action: Move | ValleyAction, art?: CombatArt) {
   const duel = s.qiJourney.duel;
   return duel ? executeBattleAction(duel, s.herbs, { turnLimit: 16, resolution: "journey" },
-    () => isValleyAction(action) ? valleyExchange(s, action) : qiPreview(s, action, art)) : null;
+    () => {
+      if (!isValleyAction(action)) return qiPreview(s, action, art);
+      const field = valleyExchange(s, action);
+      // Observing or setting bait breaks attack and guard streaks without spending enemy energy.
+      if (!duel.rival) return field;
+      return { ...field, rival: { pools: duel.rival.pools, history: (duel.rival.history + "n").slice(-2) } };
+    }) : null;
 }
 export function runQiJourney(
   input: State,
@@ -428,7 +437,8 @@ export function runQiJourney(
     if (!settlePreparation(s, a)) return input;
     if (s.qiJourney.trial)
       s.qiJourney.duel = {
-        ...startRealmBattle(s, qiPower(s).hp, qiEnemy(s)!.hp, 0),
+        ...openRival(s.version,qiEnemy(s)!.name),
+      ...startRealmBattle(s, qiPower(s).hp, qiEnemy(s)!.hp, 0),
         ...(!q.gates || q.trial !== "medicine" ? {readStep: true as const} : {}),
         effect: "none",
       };
@@ -453,6 +463,7 @@ export function runQiJourney(
     q.route = a.slice(6) as QiRoute;
     q.node = 1;
     q.duel = {
+      ...openRival(s.version,qiEnemy(s)!.name),
       ...startRealmBattle(s, qiPower(s).hp, qiEnemy(s)!.hp, 0),
       ...(!q.gates ? {readStep:true as const} : {}),
       effect: "none",
@@ -481,6 +492,8 @@ export function runQiJourney(
     const answered = d.readStep && "correct" in p ? p.correct : a === expected;
     if (q.trial && !q.valleyTrial && answered && (q.trial !== "wander" || a === "discern")) q.trialProgress++;
     const objective=q.valleyTrial ? a === "valley:harvest" : q.trial && q.trialProgress>=qiTrialTarget(s);
+    const sabreTrial = q.trial === "sect" && d.rival;
+    if (sabreTrial && answered) q.last += `铜铃第${q.trialProgress}响。`;
     const herbMarten = q.gates === 0 && q.trial === 'medicine' && !fieldAction;
     if (herbMarten) {
       const result = turn.outcome === 'loss' ? 'loss' : objective ? 'secured' : turn.outcome === 'win' ? 'repelled' : 'ongoing';
@@ -492,7 +505,10 @@ export function runQiJourney(
         rememberWin(s,q.node===1 ? "badger" : "python",d.turn);
       const marginMax = qiPower(s).hp;
       if (q.trial) {
-        if (!herbMarten)
+        if (sabreTrial) {
+          q.last += objective ? "刀客收刀，摘下试帖递给你。" : "刀客手中刀一松，侧身让出了试帖。";
+          q.last += p.note ?? "";
+        } else if (!herbMarten)
           q.last += q.valleyTrial ? (objective ? "" : "青蟒退入深潭，你趁泉口平静取下药草。") : objective ? "此行所护之物已安全，无须追击。" : "阻拦者已被击退。";
         const skill = d.readStep && !q.gates ? fieldLessons[q.trial] : "";
         completePreparation(s);

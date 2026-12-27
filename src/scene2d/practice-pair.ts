@@ -1,6 +1,5 @@
-import { combatArts, combatArtHerbs, startRealmBattle, tacticalEffects } from "../combat";
-import { readiness } from "../combat/game";
-import { cartCounter, expeditionRound } from "../expedition/combat";
+import { combatArts, combatArtHerbs, tacticalEffects } from "../combat";
+import { cartCounter, expeditionBattle, expeditionRound } from "../expedition/combat";
 import { escortOpening } from "../expedition/cargo";
 import { encounters } from "../expedition/content";
 import { freshExpedition } from "../expedition/rules";
@@ -20,7 +19,7 @@ function rehearsalAfter(game: State, move: "guard" | "discern") {
     ...game, herbs: herbsForPair,
     expedition: {
       ...freshExpedition(), cargo: "tied",
-      duel: startRealmBattle(game, readiness(game).hp, encounters[0].hp, 0),
+      duel: expeditionBattle(game, encounters[0]),
     },
   };
   const first = expeditionRound(rehearsal, move);

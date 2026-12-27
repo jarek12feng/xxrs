@@ -731,6 +731,8 @@ it("回灯式传到阮芷手中。问剑读档、停手重约、结盟护索和�
   forged.nascentJourney.ruan!.duel!.hp--;
   expect(validState(forged)).toBe(false);
   const second = trip(open, "ruanGuard");
+  expect(second.nascentJourney.ruan?.duel?.rival).toMatchObject({history:"g",pools:{focus:1}});
+  expect(second.nascentJourney.note).toContain("灯下藏锋");
   deniedAtDock(second, "returnHome", "examineBlade", "ruanTrace", "ruanPart");
   const other = trip(dock("pact", false), "ruanBout", "ruanGuard");
   const counter = ruanRound(second, "strike")!,
@@ -1028,6 +1030,8 @@ it("争简受潮心与所传回灯式影响，守约可免战，独占或失约�
   expect(stationGreeting(apart)).toContain("别上船");
   expect(fourthRelation(apart.nascentJourney.fourth!)).toBe("enemy");
   const first = trip(hold, "startContest", "heGuard");
+  expect(first.nascentJourney.fourth?.duel?.rival).toMatchObject({history:"g",pools:{focus:1}});
+  expect(first.nascentJourney.note).toContain("踏舟催潮");
   expect(migrateSave(JSON.parse(JSON.stringify(first)))).toEqual(first);
   deniedAtDock(
     first,

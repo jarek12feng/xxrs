@@ -44,8 +44,8 @@ it("古阵铜卫仅余一线时，足量灵草也救不了常规招，复盘先�
   let contribution: ReturnType<typeof recordBattleTurn>;
   const inputs = [
     { type: "qiJourney", action: "strike", art: "offerBlood" },
-    { type: "qiJourney", action: "discern" },
-    { type: "qiJourney", action: "strike" },
+    { type: "qiJourney", action: "guard", art: "shedForce" },
+    { type: "qiJourney", action: "strike", art: "releaseEdge" },
     { type: "qiJourney", action: "strike", art: "backlash" },
   ] as const satisfies readonly Intent[];
   for (const [i, intent] of inputs.entries()) {

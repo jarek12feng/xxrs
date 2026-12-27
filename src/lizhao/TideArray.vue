@@ -45,19 +45,9 @@ defineProps<{ tide: Move; opening: boolean; cast: string; hit: boolean }>();
   --stone-hot: #fff5c9;
 }
 
-/* Match the centered cover crop of outer-sea/ruins.webp (1600 × 900). */
-.tide-array__projection,
-.tide-array figcaption {
-  --frame-width: max(100cqw, 177.78cqh);
-  --frame-height: max(100cqh, 56.25cqw);
-}
 .tide-array__projection {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: var(--frame-width);
-  height: var(--frame-height);
-  transform: translate(-50%, -50%);
+  inset: 0;
 }
 .tide-array__wash,
 .tide-array__wake,
@@ -80,7 +70,7 @@ defineProps<{ tide: Move; opening: boolean; cast: string; hit: boolean }>();
 }
 .tide-array__wake {
   left: 64%;
-  top: 52%;
+  top: 58%;
   width: var(--wake-length);
   height: var(--wake-depth);
   transform: rotate(7deg);
@@ -103,24 +93,25 @@ defineProps<{ tide: Move; opening: boolean; cast: string; hit: boolean }>();
 .tide-array__pillar {
   --stone-light: var(--tide-light);
   --stone-hot: var(--tide-hot);
-  left: 60.6%;
-  top: 45.6%;
-  width: 5.3%;
-  height: 14%;
-  background:
-    radial-gradient(ellipse 77% 40% at 52% 18%, color-mix(in srgb, var(--stone-light) 58%, transparent), transparent),
-    radial-gradient(ellipse 45% 62% at 78% 53%, color-mix(in srgb, var(--stone-light) 49%, transparent), transparent);
-  clip-path: polygon(3% 9%, 42% 4%, 84% 9%, 99% 22%, 96% 32%, 83% 33%, 92% 62%, 87% 79%, 64% 84%, 58% 100%, 11% 88%, 14% 56%, 0 37%);
-  mask-image: radial-gradient(ellipse 75% 61% at 52% 40%, black 33%, transparent);
+  anchor-name: --foe;
+  mix-blend-mode: normal;
+  bottom: 33%;
+  left: 64%;
+  height: 30%;
+  aspect-ratio: 349 / 580;
+  translate: -50% 0;
+  background: url(/art/secret-realms/tide-stone.webp) center/contain no-repeat;
+  filter: drop-shadow(0 7px 5px #1d181a95);
 }
 .tide-array__pillar::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, var(--stone-hot) 19%, var(--stone-light) 32%, transparent 81%);
-  opacity: .72;
-  clip-path: polygon(7% 20%, 26% 22%, 41% 16%, 55% 22%, 70% 18%, 93% 22%, 91% 24%, 69% 21%, 55% 24%, 42% 19%, 28% 24%, 11% 22%, 14% 36%, 28% 41%, 27% 50%, 39% 54%, 38% 65%, 54% 72%, 53% 82%, 57% 91%, 50% 83%, 51% 73%, 35% 66%, 36% 56%, 24% 52%, 25% 43%, 11% 38%);
+  inset: 24% 32% 55%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--stone-hot), var(--stone-light) 24%, transparent 68%);
+  mix-blend-mode: screen;
 }
+.tide-array[data-impact] .tide-array__pillar { filter: brightness(1.35) drop-shadow(0 0 10px var(--tide-light)); }
 .tide-array[data-cast="discern"] .tide-array__wash {
   --tide-light: #e5f7ed;
   opacity: .9;
@@ -130,7 +121,7 @@ defineProps<{ tide: Move; opening: boolean; cast: string; hit: boolean }>();
 }
 .tide-array__flare {
   left: 59%;
-  top: 43%;
+  top: 40%;
   width: 24%;
   height: 23%;
   background:
@@ -147,10 +138,9 @@ defineProps<{ tide: Move; opening: boolean; cast: string; hit: boolean }>();
     radial-gradient(ellipse 42% 21% at 37% 57%, color-mix(in srgb, var(--tide-light) 56%, transparent), transparent);
 }
 .tide-array figcaption {
-  anchor-name: --foe;
   position: absolute;
-  left: calc(50% + var(--frame-width) * .135);
-  top: calc(50% + var(--frame-height) * .073);
+  left: 64%;
+  top: 67%;
   transform: translateX(-50%);
   padding: 3px 12px;
   border-bottom: 1px solid #c6b38290;
@@ -160,7 +150,18 @@ defineProps<{ tide: Move; opening: boolean; cast: string; hit: boolean }>();
   white-space: nowrap;
   text-shadow: 0 1px 3px #000;
 }
+@media (max-width: 900px) {
+  .tide-array__projection { translate: 0 -13%; }
+  .tide-array figcaption { top: 54%; }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .tide-array[data-cast] .tide-array__wake {
+    animation: break-water calc(.45s * var(--duel-scale, 1)) ease-out both;
+  }
+  @keyframes break-water {
+    from { scale: .28 .38; }
+    to { scale: 1.16 1.1; opacity: .28; }
+  }
   .tide-array__flare { animation: tide-array-impact 300ms ease-out both; }
   @keyframes tide-array-impact {
     from { opacity: .95; }

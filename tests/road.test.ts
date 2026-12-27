@@ -71,6 +71,26 @@ function atPass(seed = 1) {
   p.road("inspect");
   return p;
 }
+it("青嶂逐合出招，读档续战，结束前不可换路或重复扣费", () => {
+  const s = shelteredState();
+  const fight = { type:"road", action:"shelteredChallenge" } as const;
+  const start = dispatch(s,{...fight,id:"open",duel:"open"});
+  expect(start.crossing?.moves).toEqual([]);
+  expect(validState(start)).toBe(true);
+  const one = dispatch(start,{...fight,id:"one",duel:"guard"});
+  expect(one.crossing?.moves).toEqual(["guard"]);
+  expect(one.stones).toBe(s.stones);
+  expect(dispatch(one,{...fight,id:"one",duel:"strike"})).toBe(one);
+  expect(dispatch(one,{id:"leave",type:"road",action:"camp"})).toBe(one);
+  expect(validState({...one,crossing:{...one.crossing!,moves:Array(9).fill("guard")}})).toBe(false);
+  const finish = {...fight,id:"finish",duel:"auto"} as const;
+  const end = dispatch(one,finish);
+  expect(dispatch(JSON.parse(JSON.stringify(one)),finish)).toEqual(end);
+  expect(end.crossing).toBeUndefined();
+  expect(end.stones).toBe(s.stones-6);
+  expect(end.injury).toBe(s.injury);
+  expect(validState(end)).toBe(true);
+});
 function shelteredState() {
   const p = atPass(12345);
   for (const action of [

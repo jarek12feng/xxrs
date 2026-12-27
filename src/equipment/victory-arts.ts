@@ -26,7 +26,7 @@ export type VictoryArt = {
 };
 
 export function practicedTools(s: State) {
-  if (s.version < 154 || (s.rift?.phase === "active" && s.rift.rules !== 12))
+  if (s.version < 154 || (s.rift?.phase === "active" && (s.rift.rules ?? 0) < 12))
     return;
   const { main, mainActive } = techniqueCombatProfile(s);
   if (!mainActive || !main || !Object.hasOwn(schools, main)) return;

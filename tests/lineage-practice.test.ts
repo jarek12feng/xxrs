@@ -11,6 +11,7 @@ import {
   type State,
   type Intent,
 } from "../src/core";
+import { beforeCrossing } from "./legacy-world";
 import { lineagePlan, relicPrice } from "../src/progression/lineage-practice";
 import { lifePrize, riftLife } from "../src/retreat-rift/rules";
 import { playLineage } from "../tools/lineage-pressure";
@@ -165,7 +166,7 @@ function checkOldSave(before: State) {
   delete older.birthSeed;
   delete older.daoLineage;
   delete older.foundationCrossroads;
-  const s = migrateSave({ ...older, version: 126 });
+  const s = migrateSave({ ...beforeCrossing(older), version: 126 });
   expect(s.daoLineage).toBeUndefined();
   const c = { type: "lineage", action: "retemper" } as const;
   const poor = { ...s, stones: 0 };

@@ -21,7 +21,7 @@ import {
   maleMainline,
 } from "./heroine";
 import type { State } from "../world";
-import { battlePreparationMonths, challenges, rankIds, sideChoices } from "./content";
+import { battlePreparationMonths, challenges, isGuestBout, rankIds, sideChoices } from "./content";
 import {
   foundationDefeatInjury,
   foundationPower,
@@ -97,6 +97,7 @@ export function runFoundationJourney(
         : e.cost;
     s.stones -= cost;
     q.duel = {
+      ...openRival(s.version,e.foe),
       ...(s.realm===3 ? {spirit:freshSpirit()}:{}),
       ruleset: 2,
       id: action.battle,
@@ -127,7 +128,8 @@ export function runFoundationJourney(
     const turn = foundationTurn(s, action.move, action.art, action.order);
     if (!turn) return input;
     const p = turn.exchange;
-    const contact = p.counter === "旧招被识破 · 回劲反噬"
+    const contact = isGuestBout(d.id) && p.resultText ? p.resultText + "。"
+      : p.counter === "旧招被识破 · 回劲反噬"
       ? `旧劲反噬 · 伤敌 ${p.damage}，承伤 ${p.incoming}${p.healing ? "，回春 +" + p.healing : ""}。`
       : foundationExchangeContact(s, action.move, p.correct, p.incoming);
     const reading = pursuitReading(input, action.move, action.art, turn.outcome === "win");
@@ -182,6 +184,7 @@ function accept(input: State, s: State, id: string) {
   s.log = s.log.slice(0, 180);
   return s;
 }
+import {openRival,validRival} from "../combat/rivals";
 export function validFoundationJourney(
   s: State,
   legacy = false,
@@ -231,7 +234,7 @@ export function validFoundationJourney(
     q.won.length > (legacy ? 11 : Object.keys(challenges).length) ||
     !q.won.every(
       (id) =>
-        Object.hasOwn(challenges, id) && (!legacy || id !== "culmination"),
+        Object.hasOwn(challenges, id) && (s.version >= 161 || !isGuestBout(id)) && (!legacy || id !== "culmination"),
     )
   )
     return false;
@@ -407,6 +410,8 @@ export function validFoundationJourney(
       (d.spirit!==undefined && (s.realm!==3 || !validSpirit(d.spirit) || d.spirit.field!==0)) ||
       (legacy && d.id === "culmination") ||
       !Object.hasOwn(challenges, d.id) ||
+      (isGuestBout(d.id) && (s.version < 161 || s.realm !== 1 || d.ruleset !== 2 || !d.rival)) ||
+      !validRival(s.version,d,e.foe,d.effect) ||
       s.status !== "alive" ||
       s.pending ||
       s.social.scene ||

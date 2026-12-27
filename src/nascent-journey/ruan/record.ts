@@ -67,6 +67,7 @@ export const waxCost = (s: State) =>
       : 3;
 export function opponent(s: State) {
   return {
+    name: "阮芷",
     hp: inherited(s) ? 296 : 264,
     attack: inherited(s) ? 64 : 60,
     realm: 2 as const,
