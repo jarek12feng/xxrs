@@ -19,7 +19,7 @@ export const rankMedicineStock = 8;
 export const routeInfo = {
   estate: {name:'药庄养元',material:'养元药心',foe:'salamander',intro:'岑霁正在核对药性：成熟药心仍在药床深处，护圃阵旁盘踞着药泽玄鳞螈。',careful:'保全根床 · 灵草 3；后续药量保留',swift:'取成熟药心 · 不额外耗材；当季订单减量'},
   snow: {name:'雪线淬元',material:'寒髓晶',foe:'deer',intro:'霜角鹿守着采髓点。备好护寒物资，辨清蹄声与霜纹，逼退它后取晶。',careful:'绕行缓坡 · 多一月；交锋承伤 −2',swift:'抢过风口 · 节省一月；交锋承伤 +2'},
-  frontier: {name:'古道归元',material:'归元阵髓',foe:'frontier',intro:'你将阵具平放在石槽边。回流抬起一角，又被你按了回去。外缘的石偶循声转过头，身后的阵髓露出了半截。',careful:'修复回流支点 · 灵石 80；本路线外缘每次入场免补给',swift:'开单向裂隙 · 不额外耗材；外缘每次入场照常补给'},
+  frontier: {name:'古道归元',material:'归元阵髓',foe:'frontier',intro:'你将阵具平放在石槽边。回流抬起一角，又被你按了回去。外缘的踏罡彪循声转过头，身后的阵髓露出了半截。',careful:'修复回流支点 · 灵石 80；本路线外缘每次入场免补给',swift:'开单向裂隙 · 不额外耗材；外缘每次入场照常补给'},
 } as const;
 export type GrowthAction = Extract<JourneyAction, {kind:'routePrepare'|'routeChoose'|'routeProcess'|'routeRevisit'|'steadyStudy'|'rankGift'}>;
 /** Auxiliary herbs to hand-process one main material; snow packing may reduce it. */

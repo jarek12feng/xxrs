@@ -33,8 +33,8 @@ const trials = {
   },
   ward: {
     title: "井下镇流",
-    name: "守井石傀",
-    image: "characters/golem.webp",
+    name: "三应铜钟",
+    image: "bestiary/bell.webp",
     ground: "foundation-journey/well-echo-chamber",
     kind: "array",
     // Leave room for an early cultivator to survive the flood and strike the core.
@@ -42,11 +42,11 @@ const trials = {
     force: [21, 31, 43, 68],
     pattern: ["discern", "guard", "strike", "discern"],
     tells: {
-      discern: "三颗阵眼一齐亮起，只有左侧那颗在水底留了光。",
-      guard: "石臂直落井心，倒卷的水墙挤满石室，来势骤重。",
-      strike: "水落了，石傀还在拔石缝里的手，阵心大开。",
+      discern: "三钟齐鸣，水底却只有左边那口钟荡开波纹。",
+      guard: "大钟向下一沉，钟声卷起水墙，迎面压来。",
+      strike: "水墙散去，钟舌还未摆回，阵心大开。",
     },
-    win: "石傀双臂垂下，井底重新响起了滴水声。",
+    win: "三口钟先后止鸣，井底重新响起了滴水声。",
   },
   reflect: {
     title: "潭边破相",

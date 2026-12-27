@@ -62,7 +62,7 @@ export function lifeReview(s: State) {
     records.push("你已由炼气踏入筑基，能够承受旧阵深处的灵流。");
   else records.push("尚未筑基，已经走过的路仍记在卷宗里。");
   if (s.expedition.cleared === 3)
-    records.push("你护送药队、查清古阵，击败守阵傀儡并取出转运册。");
+    records.push("你护送药队、查清古阵，击败蚀阵木魈并取出转运册。");
   else if (s.expedition.accepted)
     unfinished.push(
       `护送与旧阵已完成 ${s.expedition.cleared}/3 段，转运册尚未取出。`,

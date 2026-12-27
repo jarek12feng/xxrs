@@ -5,6 +5,8 @@ import { beforeAll, expect, it, vi } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { goldenCompletionPlayer } from "../tools/golden-completion-checkpoint";
 import { lizhaoExchange, lizhaoRound, lizhaoTell, lizhaoWindow } from "../src/lizhao/combat";
+import { actionReceipt } from "../src/action-feedback";
+import { settlementReceipt } from "../src/scene2d/combat/battle-settlement";
 import LizhaoPanel from "../src/lizhao/LizhaoPanel.vue";
 
 const steps: State[] = [];
@@ -25,7 +27,7 @@ beforeAll(() => {
   }
 });
 
-it("同在石瓣应开的一合，潮毒缠身时守炉傀儡追着来劲压臂，迎住它仍要纳毒", () => {
+it("同在炉轮应开的一合，潮毒缠身时炉蟾追着来劲落爪，迎住它仍要纳毒", () => {
   const pressed = steps[16]!;
   const ordinary = structuredClone(pressed);
   ordinary.lizhao.duel!.toxin = 39;
@@ -48,7 +50,7 @@ it("同在石瓣应开的一合，潮毒缠身时守炉傀儡追着来劲压臂�
 it("抽潮随上合动作改变，用实际排出的毒息反冲，开路、器物和洄灯旧劲不重复计算", () => {
   const draw = steps[4]!;
   expect(lizhaoWindow(draw)).toMatchObject({ current:"draw", tide:"discern", source:"counter" });
-  expect(lizhaoTell(draw)).toContain("胸口的炉轮");
+  expect(lizhaoTell(draw)).toContain("喉下的炉轮");
   expect(lizhaoTell(draw)).not.toMatch(/排毒|反击|守势/);
   const afterAttack = structuredClone(draw);
   afterAttack.lizhao.duel!.effect = "strike";
@@ -86,6 +88,13 @@ it("末合守会超时，强攻会毒满，倒灌可反胜，刷新后同招同�
   const resolve = (move:"guard"|"strike"|"discern") => {
     const cmd = { type:"lizhao", action:{ kind:"move", move }, id:"last-turn" } as const;
     const result = dispatch(last,cmd);
+    if (move === "discern") {
+      const receipt = actionReceipt(last, result, cmd)!;
+      const settled = settlementReceipt("story", receipt, last, result, true);
+      expect(settled.changes.filter(c => c.label === "定性辅药")).toEqual([
+        { label:"定性辅药", before:0, after:2, good:true },
+      ]);
+    }
     expect(dispatch(reloaded,cmd)).toEqual(result);
     expect(dispatch(result,cmd)).toBe(result);
     expect(validState(result)).toBe(true);
@@ -111,7 +120,7 @@ it("炉轮与黑沫在场景中随来势变化，保留陨落、伤退警示和�
     app.mount(host);
     try {
       expect(host.querySelector("[data-current]")?.getAttribute("data-current")).toBe(mode);
-      expect(!!host.querySelector("[data-boss-tell=stone]")).toBe(mode==="press");
+      expect(!!host.querySelector("[data-boss-tell=venom]")).toBe(mode==="press");
       expect(host.querySelector(".combat-bar")?.textContent).toContain("毒满或气势耗尽即陨落");
       expect(host.querySelector<HTMLButtonElement>(".combat-retreat")?.disabled).toBe(false);
       if(index===17) {

@@ -10,6 +10,7 @@ import {
   poolMoves,
   poolCost,
 } from "../src/foundation-journey/moon/rules";
+import { foundationBattleCue, foundationExchangeContact } from "../src/foundation-journey/battle-cues";
 import { foundationTurn } from "../src/foundation-journey/combat";
 import { foundationArtContext } from "../src/foundation-journey/combat-arts";
 import { it, expect, beforeAll } from "vitest";
@@ -348,7 +349,22 @@ it("道心只可替代一次稳脉，不重复减紊乱", () => {
   ).toBe(once);
   expect(once.herbs).toBe(s.herbs);
 });
-it("石傀能选自动或手动，救援待命时不抢读尚未写回的绳位", async () => {
+it("鼍将的链响、出水链扣与松链各有对应的破招与失手机会", () => {
+  const p = journeyPlayer(duel);
+  for (const [move, cue, success, missed] of [
+    ["discern", "铁链响", "循着链响", "另一股水底"],
+    ["strike", "链扣翻出水面", "打偏链扣", "拔起铁锚"],
+    ["guard", "铁链骤松", "卸开锚头", "越过水墙"],
+  ] as const) {
+    expect(foundationBattleCue(p.state)).toContain(cue);
+    expect(foundationExchangeContact(p.state, move, true, 0)).toContain(success);
+    const wrong = move === "guard" ? "strike" : "guard";
+    expect(foundationExchangeContact(p.state, wrong, false, 1)).toContain(missed);
+    p.act({kind:"move", move});
+  }
+});
+
+it("鼍将能选自动或手动，救援待命时不抢读尚未写回的绳位", async () => {
   const state = shallowRef(duel),
     host = document.body.appendChild(document.createElement("div"));
   let sent: Intent | undefined;

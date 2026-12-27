@@ -92,7 +92,7 @@ export function lizhaoOptions(s: State) {
   }
   if (l.location === "inner") {
     const passing = lotusActive(l.lotus) ? " · 离池即放弃还神莲，不损失辅药" : "";
-    add("path", l.recipeVerified ? "前往旧丹室分药" + passing : l.cleared ? "进入旧丹室" + passing : "应对守炉傀儡、亲自取药 · 气势耗尽或积毒100会陨落", {
+    add("path", l.recipeVerified ? "前往旧丹室分药" + passing : l.cleared ? "进入旧丹室" + passing : "应对吞毒炉蟾、亲自取药 · 气势耗尽或积毒100会陨落", {
       kind: l.cleared ? "chamber" : "fight",
     });
     const tactic = s.journey.main;

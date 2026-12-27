@@ -124,8 +124,8 @@ export function artifactEnemy(s: State) {
   return {
     name:
       s.itemGrowth.golden.duel?.kind === "proof"
-        ? "罡衣试剑石偶"
-        : "旧器室守匣傀儡",
+        ? "试罡剑魄"
+        : "旧器室守匣剑魄",
     realm: 2 as const,
     stage: 2,
     hp: s.itemGrowth.golden.duel?.kind === "proof" ? 240 : 320,
@@ -137,9 +137,9 @@ export function artifactTell(s: State) {
   const d = s.itemGrowth.golden.duel;
   if (!d || isArtifactRite(d)) return "";
   const motion = [
-    "石偶两臂下压，潮纹随之沉到石台。",
-    "石偶肩头一松，器枢在胸甲下震了一下。",
-    "两道潮影叠在胸前，石偶一侧肩头尚露在光外。",
+    "剑魄横剑一引，三柄悬剑挟着潮声当头压下。",
+    "三剑回旋，剑魄肩甲一松，罡衣下露出一线潮光。",
+    "两道潮影叠在胸前，只有左肩的青火未随剑影移动。",
   ][d.turn % 3]!;
   const seam = d.effect === "discern" ? "方才辨出的罡缝还留在肩侧。" : "罡衣仍贴着胸甲。";
   const score = d.effect === "strike" && s.journey.equipped === "sword" && s.journey.main === "spring"
@@ -197,7 +197,7 @@ export function artifactExchange(s: State, move: Move, art?: CombatArt) {
     ],
   });
   const contact = move === "strike" && !open
-    ? "劲力撞上贴着胸甲的罡衣，沿石偶肩头反弹回来。"
+    ? "劲力撞上贴着胸甲的罡衣，沿剑魄肩头反弹回来。"
     : "";
   return quote ? { ...quote, breaking, contact } : null;
 }
@@ -244,7 +244,7 @@ export function runArtifactGrowth(
       case "hear":
         p.heard = true;
         record(
-          "药船修士翻出旧器谱：离照分潮石道旁有一间废弃器室，封着未完成的潮纹剑胚。守匣傀儡仍在护器。先打通石道，再带护神药或凝神定潮前往；剑胚与主药分属两路，取不取都不影响凝婴。成器后守势或辨影蓄势，下一次正确反击可破罡；御器容量10，要与印珠取舍。",
+          "药船修士翻出旧器谱：离照分潮石道旁有一间废弃器室，封着未完成的潮纹剑胚。守匣剑魄仍在护器。先打通石道，再带护神药或凝神定潮前往；剑胚与主药分属两路，取不取都不影响凝婴。成器后守势或辨影蓄势，下一次正确反击可破罡；御器容量10，要与印珠取舍。",
         );
         break;
       case "claim":
@@ -258,8 +258,8 @@ export function runArtifactGrowth(
         };
         record(
           (a.kind === "claim"
-            ? "你沿侧路走入器室。守匣傀儡抬臂，罡衣随即贴紧胸甲。"
-            : "你来到试罡石台。石偶转身时，肩甲下闪过一线潮光，转眼又被罡衣罩住。") +
+            ? "你沿侧路走入器室。空盔里燃起一团青火，三剑悬起，罡衣随即贴紧胸甲。"
+            : "你来到试罡石台。剑魄转身时，肩甲下闪过一线潮光，转眼又被罡衣罩住。") +
             "最多十八合，败退伤势+1，主动撤退不加伤，准备不退，可休养后重来。",
         );
         break;
@@ -318,14 +318,14 @@ export function runArtifactGrowth(
           if (d.kind === "claim") {
             p.blade = "embryo";
             record(
-              "守匣傀儡停转，你亲手解下潮纹剑胚。旧主未成的锋刃仍有裂痕，需回港温养；此处再无第二份剑胚。" + lastCast,
+              "守匣剑魄散去，三柄悬剑一一入鞘，你亲手解下潮纹剑胚。旧主未成的锋刃仍有裂痕，需回港温养；此处再无第二份剑胚。" + lastCast,
             );
           } else {
             p.proven = d.broken;
             record(
               d.broken
-                ? "试罡石偶收住阵势。你亲自以潮纹剑破开罡衣；蓄势与破罡已可用于后续行险，这场试剑不发额外灵石或材料。" + lastCast
-                : "你击倒石偶，但未以潮纹剑蓄势破罡。可再次试剑：守势或辨影后，在反击窗口出剑。" + lastCast,
+                ? "试罡剑魄收住阵势。你亲自以潮纹剑破开罡衣；蓄势与破罡已可用于后续行险，这场试剑不发额外灵石或材料。" + lastCast
+                : "你击退剑魄，但未以潮纹剑蓄势破罡。可再次试剑：守势或辨影后，在反击窗口出剑。" + lastCast,
             );
           }
         } else if (r.outcome === "loss") {
@@ -334,7 +334,7 @@ export function runArtifactGrowth(
           record(
             d.kind === "claim"
               ? `器室阵势将你逼退，伤势+1。${r.exchange.contact}剑胚还封在匣里。三个月与12中品灵石已经用于入室${d.preparation === "herbs" ? "，护神的6株灵草也已用去" : ""}。旧宝仍在，伤势不超过2就能重新准备。${lastCast}`
-              : `试罡石偶收势，你负伤退出（伤势+1）。${r.exchange.contact}已温养的潮纹剑仍在，尚未证成破罡，可以再来试剑。${lastCast}`,
+              : `试罡剑魄收势，你负伤退出（伤势+1）。${r.exchange.contact}已温养的潮纹剑仍在，尚未证成破罡，可以再来试剑。${lastCast}`,
           );
         }
         break;

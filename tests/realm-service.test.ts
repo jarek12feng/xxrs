@@ -147,7 +147,7 @@ it("异象守关者与阵影的试炼按所在境界变化", () => {
     expect(foes.map(e => e.hp)).toEqual([170, 233, 306]);
     expect(foes.map(e => e.kind)).toEqual([0, 1, 2].map(i => (seed+i)%3 === 1 ? "array" : "beast"));
   }
-  expect(encounter(1, 0, 0).name).toBe("沉井石傀");
+  expect(encounter(1, 0, 0).name).toBe("人面渊魈");
   expect(encounter(2, 0, 2).name).toBe("沉海阵枢");
   expect(goalsFor("qiu").escort.name).toBe("护送药童");
   expect(goalsFor("gu").escort.name).toBe("护持渡船");

@@ -11,7 +11,7 @@ const beats = computed(() =>
 );
 </script>
 <template>
-  <section v-if="twin && run.crucible?.twin" class="crucible" aria-label="逆炼双雷">
+  <section v-if="twin && run.crucible?.twin" class="crucible twin" aria-label="逆炼双雷">
     <strong>{{twin.way.name}} · 四合平双雷</strong>
     <div class="tracks">
       <span v-for="(color,i) in twin.order" :key="i" :class="{now:i===run.battle.turn,past:i<run.battle.turn}">
@@ -77,6 +77,10 @@ strong,
   font-size: clamp(18px, 1.5vw, 26px);
   color: #a7b6ad;
 }
+/* Keep the two sequences between the hero and the dragon's snout. */
+.twin .tracks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px; }
+.twin .tracks:last-child { grid-template-columns: 1fr; }
+.twin .tracks span, .twin strong { padding: 2px 6px; font-size: clamp(13px, 1.1vw, 16px); }
 .tracks b {
   color: #a4efea;
 }

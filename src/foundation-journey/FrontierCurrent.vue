@@ -30,7 +30,7 @@ defineProps<{ current: Surge }>();
 </template>
 
 <style scoped>
-.foot-current{position:absolute;pointer-events:none;left:28%;width:64%;height:25%;bottom:7%;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.foot-current{position:absolute;z-index:-1;pointer-events:none;left:28%;width:64%;height:25%;bottom:7%;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .seam{stroke:#221910b3;stroke-width:4}
 .jade,.gold{stroke-width:2;stroke:currentColor;filter:drop-shadow(0 1px 3px currentColor)}
 .jade{color:#87fff2}

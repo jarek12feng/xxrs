@@ -27,7 +27,7 @@ export function fightWarning(s: State, when?: number) {
   return (
     " · " +
     (!result(s) ? "直接开战，贺崇将带走铜符，独得深殿真诀。" : "") +
-    "守珠傀儡首合承伤" +
+    "抱珠蜃母首合承伤" +
     (n > 0 ? " +" : "最多减 ") +
     Math.abs(n) +
     (mirror ? "。" + mirror : "") +

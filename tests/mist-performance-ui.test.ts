@@ -18,6 +18,22 @@ function mount(completed = false) {
   };
   return { host, game, save, performing, app };
 }
+it.each(['letter','camp','station'] as const)('雾海 %s 进场与交谈时主角和同行者分开站立', async stage => {
+  const game = createGame('寻信','wood',42,'insightful','male');
+  game.adventure.mist.stage = stage;
+  if (stage !== 'letter') game.adventure.mist.partner = 'companion';
+  const host = document.createElement('div');
+  const app = createApp({ render: () => h(MistPanel,{game,busy:false}) });
+  app.mount(host); apps.push(app);
+  const hero = host.querySelector<HTMLElement>('.walking-actor')!;
+  const witness = host.querySelector<HTMLElement>('.mist-luchi, .scene-actor[data-hotspot="person"]')!;
+  const gap = () => parseFloat(witness.style.left) - parseFloat(hero.style.left);
+  expect(gap()).toBeGreaterThanOrEqual(13);
+  host.querySelector<HTMLButtonElement>('[data-hotspot="person"]')!.click();
+  await nextTick();
+  expect(gap()).toBeGreaterThanOrEqual(13);
+});
+
 it.each(['letter','garden','station','gate','archive','home','shrine','camp'] as const)('雾海 %s 的现场物件可直接查看', async stage => {
   const game = createGame('寻信','wood',42);
   game.adventure.mist.stage = stage;

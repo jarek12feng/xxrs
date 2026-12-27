@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {useActorPlayback} from "../presentation/actor-action/use-actor-playback";
-import {mistMarketFoot, mistSpeakerFoot} from "./actor-anchors";
+import {mistCast} from "./actor-anchors";
 import { computed, ref, watch } from 'vue';
 import type { State } from '../world';
 import CharacterSprite from '../presentation/CharacterSprite.vue';
@@ -22,10 +22,15 @@ const cue=playback.frame;
 const walkReady=ref(false);
 // 雾海寻信只在筑基之后开放，不能用炼气的步态；沿用行旅统一的已审步态表。
 const walkSheet=computed(()=>travelWalkSheet(props.game));
-const entryPoint = () => ({x:world.value.stage === 'home' ? 40 : ['gate','archive','shrine'].includes(world.value.stage) ? 23 : 32,y:87});
+const cast = computed(() => mistCast(world.value.stage));
+const entryPoint = () => cast.value.player;
+const companionStyle = computed(() => ({
+  left: cast.value.companion.x + '%',
+  bottom: (100 - cast.value.companion.y) + '%',
+}));
 const walk=useSceneApproach({animated:()=>walkReady.value && !!walkSheet.value,initial:entryPoint()});
 watch(walkSheet,()=>{walk.cancel();walkReady.value=false;});
-function approach(point:Point, arrived?:()=>void, faceX?:number){stop();const speakerX=world.value.stage==="garden"?46:world.value.stage==="home"?mistMarketFoot.x:mistSpeakerFoot.x;walk.walkTo(point,arrived,faceX ?? (point.x===speakerX-9?speakerX:undefined));}
+function approach(point:Point, arrived?:()=>void, faceX?:number){stop();walk.walkTo(point,arrived,faceX);}
 const {hidden,reduced}=playback;
 const stop=playback.stop;
 defineExpose({ stop, approach, cancel:walk.cancel, reset:walk.reset });
@@ -52,8 +57,8 @@ watch(() => mistSnapshot(props.game.adventure.mist), (after, before) => {
       </svg>
     </template>
     <WalkingActor :key="walkSheet ?? 'static'" :character="heroArt(game)" :label="game.name" :sheet="walkSheet" :position="walk.position.value" :moving="walk.moving.value" :frame="walk.frame.value" :facing="walk.facing.value" :pose="cue === 'station' || cue === 'ward' ? 'guard' : cue === 'garden' ? 'meditate' : 'idle'" @ready="walkReady=$event" />
-    <CharacterSprite v-if="world.luchi" class="mist-luchi" :style="{left:(world.stage === 'garden' ? 24 : world.stage === 'home' ? mistMarketFoot.x : mistSpeakerFoot.x)+'%',bottom:(world.stage === 'home' ? 100-mistMarketFoot.y : 100-mistSpeakerFoot.y)+'%'}" character="luchi" label="陆迟" />
-    <img v-if="world.stage === 'garden' && game.adventure.mist.partner === 'companion'" class="mist-luchi" :style="{left:'24%',bottom:(100-mistSpeakerFoot.y)+'%'}" :src="sceneSpeakerArt[mistPartner(game).name]" :alt="mistPartner(game).name" />
+    <CharacterSprite v-if="world.luchi" class="mist-luchi" :style="companionStyle" character="luchi" label="陆迟" />
+    <img v-if="world.stage === 'garden' && game.adventure.mist.partner === 'companion'" class="mist-luchi" :style="companionStyle" :src="sceneSpeakerArt[mistPartner(game).name]" :alt="mistPartner(game).name" />
     <svg v-if="world.stage === 'garden'" class="mist-garden" viewBox="0 0 360 80" role="img" :aria-label="world.garden ? '石渠通水，引灯草恢复生机' : '石渠断水，引灯草枯萎'" :class="{ restored: world.garden }">
       <path v-if="world.garden" class="channel-water" d="M12 62 Q68 43 130 49 T274 40 L345 33" />
       <g v-for="x in [104, 173, 232]" :key="x" :transform="`translate(${x},43)`" class="plant">
@@ -76,7 +81,7 @@ watch(() => mistSnapshot(props.game.adventure.mist), (after, before) => {
 .desk-letter { position:absolute; inset:0; width:100%; height:100%; }
 .mist-world { position:absolute; inset:0; pointer-events:none; }
 .mist-luchi { position:absolute;transform:translateX(-50%); bottom:10%; width:190px; height:250px; filter:drop-shadow(0 10px 8px #0009); }
-.mist-luchi { left:17%; height:220px; }
+.mist-luchi { object-fit:contain; object-position:center bottom; }
 /* Integrate a few highlights into the existing painted terrace, not a new oversized garden. */
 .mist-garden { position:absolute; left:46%; bottom:29%; width:18%; max-width:250px; overflow:visible; opacity:.55; }
 .channel-water { fill:none; stroke:#b7bdb0; stroke-width:2; stroke-linecap:round; filter:drop-shadow(0 1px 2px #344641); }

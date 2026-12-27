@@ -83,7 +83,7 @@ export function crossStep(
   }
   if (!correct && exposedOpening && coveredBeat(history) === move[0]) {
     const name =
-      foe === "array" ? "石甲合缝" : foe === "beast" ? "侧身伏击" : "封住来路";
+      foe === "array" ? "阵纹合拢" : foe === "beast" ? "侧身伏击" : "封住来路";
     return {
       name,
       trap: true,

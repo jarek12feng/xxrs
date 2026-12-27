@@ -15,7 +15,7 @@ defineEmits<{ select: [road: ResourceRoute] }>();
 const opportunities: Record<ResourceRoute, string> = {
   estate: "沿渠查药垄为何缺水，稳住护圃阵",
   snow: "试坡口引绳，选择怎样走过雪线",
-  frontier: "投叶辨回流，探石偶守着的阵髓",
+  frontier: "投叶辨回流，探踏罡彪守着的阵髓",
 };
 const phase = computed(() => props.game.foundationJourney.ferry);
 const open = computed(() => phase.value === 4);

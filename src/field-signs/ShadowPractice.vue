@@ -60,7 +60,7 @@ const armed = ref(false);
 const replay = ref(false);
 const prize = ref("");
 const reward = {
-  raider: "筑基再入古阵，可辨出石影真身，腾身抢攻。",
+  raider: "筑基再入古阵，可辨出木影真身，腾身抢攻。",
   badger: "再赴药谷，可牵根搭桥过逆流。",
   python: "金丹入外府，可借石槽分潮起势。",
 };

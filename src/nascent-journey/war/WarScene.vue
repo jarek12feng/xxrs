@@ -70,7 +70,9 @@ const error = computed(() =>
 );
 const scene = computed(() =>
   j.value.location === "ferry"
-    ? "/art/nascent-journey/trial-quay.webp"
+    ? fight.value?.field === "he" && props.game.social.gender === "male"
+      ? "/art/north-duel/field.webp"
+      : "/art/nascent-journey/trial-quay.webp"
     : j.value.location === "furnace"
       ? "/art/nascent-journey/forge-terrace.webp"
       : placeArt[j.value.location],

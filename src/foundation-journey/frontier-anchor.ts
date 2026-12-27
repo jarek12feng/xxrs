@@ -15,7 +15,7 @@ export function backflowResult(accompanied: boolean) {
     ? "苏婉宁低头一瞧：“连鞋尖都没湿？”"
     : "水珠从靴尖滚落，竟没留下一丝湿痕。";
   return "你踏着逆水步，沿回水走了个来回。" + observer +
-    "石偶每次回身，脚下都露出一线浅水。你认准了落脚处，收起没用上的药囊。";
+    "踏罡彪每次回身，脚下都露出一线浅水。你认准了落脚处，收起没用上的药囊。";
 }
 
 export const frontierChoices = {
@@ -35,12 +35,12 @@ export function frontierAnchor(q: FoundationJourney) {
   if (route.processed) return { label: "阵髓断面拓印", text: mark + "阵髓已经炼化，石面还拓着它的断纹，可以同渡工核对这段路。" };
   if (route.choice) return {
     label: repaired ? "修好的回流支点" : "单向裂隙",
-    text: mark + (q.won.includes("frontier") ? "守阵的石偶已经停了。露出的归元阵髓可以处理。"
+    text: mark + (q.won.includes("frontier") ? "踏罡彪已退进云里。露出的归元阵髓可以处理。"
       : repaired ? "你伸手压了压铜楔。即使退回岸上，再进外缘也用得上这对支点。"
         : "你往缝里送出一道灵息，它只朝里走。下回再进外缘，仍要自备入阵补给。"),
   };
   if (route.prepared) return { label: "松动的回流支点", text: "石槽里还剩两枚楔孔，修好就能接住回流。旁边新裂开一道缝，够一人侧身进去，回头却借不上力。" };
   return { label: "岸边回流石", text: q.cultivation < 200
     ? "贴在石上的一片枯叶竟逆风往上翻。你把手探近，腕间微微发麻。待筑基中期，再来试这股回流。"
-    : "你蹲下摸到石槽底的两枚楔孔。深处的石偶随灵流转身，露出它身后半截青白色的阵髓。" };
+    : "你蹲下摸到石槽底的两枚楔孔。深处的踏罡彪随灵流转身，露出它身后半截青白色的阵髓。" };
 }

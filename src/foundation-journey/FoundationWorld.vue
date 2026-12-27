@@ -26,7 +26,7 @@ const walkReady=ref(false);
 function arrivalPoint(from: Destination, to: Destination) {
   return to === "ferry" && props.game.foundationJourney.ferry === 1
     ? { ...wellSideFoot }
-    : from === to && to !== "home" ? {x:24,y:88} : foundationArrivalPoint(from, to);
+    : from === to && to !== "home" && to !== "snow" ? {x:24,y:88} : foundationArrivalPoint(from, to);
 }
 const approach=useSceneApproach({animated:()=>walkReady.value && props.game.social.gender==='male',initial:arrivalPoint(props.arrivalFrom ?? 'home',props.game.foundationJourney.location)});
 const {position,moving,frame:walkFrame,facing}=approach;

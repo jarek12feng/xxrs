@@ -2,14 +2,14 @@
 import { firstAnswer } from "../qi-journey/first-answer";
 import type { QiNarrative } from "../qi-journey/narrative-state";
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import { filmMusic, films, useFilmClock, type Screening } from "./cinema";
+import { filmMusic, films, finale, useFilmClock, type Screening } from "./cinema";
 import type { Gender } from "../social";
 import type { SoundCue } from "../sound-cues";
 
 const props = defineProps<{ film: Screening; gender: Gender; motive?: QiNarrative["motive"] }>();
 const answer = props.gender === "male" ? firstAnswer(props.motive, props.film.kind) : "";
 const speaking = ref(false);
-const info = films[props.film.kind];
+const info = props.film.kind === "ascend" && props.gender === "male" ? finale : films[props.film.kind];
 const music = filmMusic(props.film);
 const musicPosition = useFilmClock();
 const emit = defineEmits<{ ready: []; finish: []; cue: [SoundCue] }>();
@@ -18,11 +18,13 @@ const skip = ref<HTMLButtonElement>();
 const curtain = ref<HTMLDialogElement>();
 const sounds = info.cues;
 const hasFrame = ref(false);
+const textOnly = ref(false);
 const revealed = ref(false);
 const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 let frame = 0, elapsed = 0, previous = 0, lastDraw = -1, cueIndex = 0;
 let starting = true, waited = 0;
-const followsScore = props.film.kind === "cloudWall" || props.film.kind === "halfGate" || props.film.kind === "conclave";
+const followsScore = ["cloudWall", "halfGate", "conclave", "stillRiver", "homecoming", "heart", "north"].includes(props.film.kind)
+  || info === finale;
 const fadeSeconds = props.film.kind === "halfGate" ? .45 : 1.4;
 let lastScorePosition = 0;
 let loading: ReturnType<typeof setTimeout>;
@@ -87,6 +89,14 @@ function keyboard(event: KeyboardEvent) {
   event.stopImmediatePropagation();
   if (event.key === "Escape") { event.preventDefault(); finish(); }
 }
+function unavailable() {
+  if (closed || textOnly.value) return;
+  if (props.film.kind !== "stillRiver") return finish();
+  // The first volume has already dismissed its second page in favour of this film.
+  clearTimeout(loading);
+  textOnly.value = true;
+  loading = setTimeout(finish, 6600);
+}
 onMounted(async () => {
   curtain.value?.showModal();
   skip.value?.focus({ preventScroll: true });
@@ -95,19 +105,19 @@ onMounted(async () => {
   window.addEventListener("focus", resume);
   document.addEventListener("visibilitychange", visibility);
   reduced?.addEventListener("change", finish);
-  loading = setTimeout(finish, 4000);
+  loading = setTimeout(unavailable, 4000);
   try {
     const { prepareFilm } = await import("./prepare-film");
-    if (closed) return;
+    if (closed || textOnly.value) return;
     const paint = await prepareFilm(canvas.value!, props.film, props.gender);
-    if (closed) return;
+    if (closed || textOnly.value) return;
     clearTimeout(loading);
-    draw = paint;
     paint(0);
+    draw = paint;
     hasFrame.value = true;
     emit("ready");
     if (!paused) frame = requestAnimationFrame(play);
-  } catch { finish(); }
+  } catch { unavailable(); }
 });
 onBeforeUnmount(() => {
   closed = true;
@@ -124,10 +134,11 @@ onBeforeUnmount(() => {
 
 <template>
   <dialog ref="curtain" class="cinema-screen" :class="{ 'cloud-prologue': film.kind === 'opening' }"
-    :data-cinema="film.kind" :aria-label="info.title" :aria-busy="!hasFrame" @cancel.prevent="finish">
+    :data-cinema="film.kind" :aria-label="info.title" :aria-busy="!hasFrame && !textOnly" @cancel.prevent="finish">
     <canvas ref="canvas" width="1600" height="900" role="img" :aria-label="info.description" />
-    <div v-if="!hasFrame && film.kind === 'opening'" class="opening-curtain" role="status">
-      {{ info.title }}
+    <div v-if="!hasFrame && (film.kind === 'opening' || film.kind === 'stillRiver')" class="opening-curtain" role="status">
+      <span v-if="textOnly" class="river-verse">{{ info.description }}</span>
+      <template v-else>{{ info.title }}</template>
     </div>
     <p v-if="speaking" class="years first-answer">{{ answer }}</p>
     <p v-if="revealed && film.years" class="years">{{ info.title }} · 寿元上限 +{{ film.years }} 年</p>
@@ -151,6 +162,7 @@ onBeforeUnmount(() => {
   position: absolute; inset: 0; display: grid; place-items: center;
   background: #06131b; color: #ffefcb; letter-spacing: .25em;
 }
+.river-verse { max-width: min(25em, 85vw); font: 1.2em/2.3 var(--font-serif, serif); }
 .years {
   position: absolute; bottom: 12%; text-align: center; color: #ffedbc;
   background: linear-gradient(90deg,transparent,#121e26ce 24% 76%,transparent);

@@ -61,9 +61,9 @@ it("无装配仍可手工取签，缺草或寿尽不凭空生成器物成果", (
 });
 
 it.each([
-  ["sword", "sword", "severCurrent", "swordRush", "strike", "断纹", "重砸落空"],
-  ["wood", "vial", "returnCurrent", "vialStream", "guard", "浅槽", "撞进傀儡左膝"],
-] as const)("断纹或浅槽能在日后的筑基重砸实际兑现 %s", (path, relic, action, art, move, clue, result) => {
+  ["sword", "sword", "severCurrent", "swordRush", "strike", "断纹", "挑开木魈双镰"],
+  ["wood", "vial", "returnCurrent", "vialStream", "guard", "浅槽", "撞进木魈左膝"],
+] as const)("断纹或浅槽能在日后的筑基双镰实际兑现 %s", (path, relic, action, art, move, clue, result) => {
   const route = afterEscort(path);
   route.send({ type: "equipRelic", relic });
   route.send({ type: "expedition", action });

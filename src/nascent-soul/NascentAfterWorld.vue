@@ -38,7 +38,7 @@ const heroPose = computed(() => holding.value ? "guard" : "idle");
 const {frame:crewReply,play:reply}=useActorPlayback<string>();
 watch(()=>[n.value.ability,n.value.crossing.focus,n.value.crossing.position,n.value.crossing.seal] as const, (now,old)=>{
  if(now.every((value,index)=>value===old[index]) || !voyage.value)return;
- const words=rescue.value ? '真君，石傀下头还有个孩子！'
+ const words=rescue.value ? '真君，铁掌下头还有个孩子！'
  : old[1]==='wide' && old[2]==='near' && n.value.last.includes("少年") ? '接住了！孩子没伤着！'
  : n.value.ability==='done' ? '看测杆！两岸的刻痕合上了！'
  : crossing.value.position==='eddy' && old[2]!=='eddy' ? '界锚已入回水湾！'
@@ -81,7 +81,16 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
     <template v-if="voyage">
       <div v-if="rescue" class="bank-danger">
         <img src="/art/nascent-journey/stay-apprentice-reach.webp" alt="少年在岸边失足" />
-        <img src="/art/characters/golem-attack.webp" alt="石傀举掌向少年拍落" />
+        <div class="iron-judge">
+          <img src="/art/bestiary/hand.webp" alt="鸦面铁判举掌向少年拍落" />
+          <svg viewBox="0 0 100 105" aria-hidden="true">
+            <path v-if="rescue.answer === 'thread'" d="M20 19 Q58 8 90 -9 L106 -18" stroke="#eeffff" />
+            <g v-else stroke="#ffdc79">
+              <circle cx="50" cy="45" r="7" />
+              <path d="M50 39l4 6-4 6-4-6Z" />
+            </g>
+          </svg>
+        </div>
       </div>
       <svg v-if="holding && crossing.focus !== 'none'" class="spirit-paths" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
         <path v-if="crossing.focus !== 'shore'" d="M19 48 Q26 45 35 55"/>
@@ -177,8 +186,11 @@ const guests = computed(() => ceremonyGuests(guestNames.value));
 </template>
 <style scoped>
 .bank-danger { position:absolute; inset:0; z-index:3; pointer-events:none; }
-.bank-danger img { position:absolute; bottom:51%; height:19%; width:auto; left:48%; transform:translateX(-50%); }
-.bank-danger img + img { left:56%; height:23%; }
+.bank-danger > img, .iron-judge { position:absolute; bottom:51%; height:19%; width:auto; left:48%; transform:translateX(-50%); }
+.iron-judge { left:56%; height:23%; aspect-ratio:850/890; }
+.iron-judge img, .iron-judge svg { position:absolute; inset:0; width:100%; height:100%; }
+.iron-judge svg { overflow:visible; fill:none; filter:drop-shadow(0 0 3px #aae6ff); }
+.iron-judge g { filter:drop-shadow(0 0 2px #ff581c); }
 @media (prefers-reduced-motion:no-preference) {
   .bank-danger, .crew-reply { animation: bank-reveal .26s ease-out; }
   @keyframes bank-reveal { from {opacity:0} to {opacity:1} }

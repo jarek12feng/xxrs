@@ -45,7 +45,7 @@ function foot(target:string) {
     : stage==='beyond'
       ? {entry:[48,90],person:[50,87],objects:[46,85],prepare:[45,91],road:[51,84],forward:[53,81],back:[46,93]}
       : stage==='camp'
-        ? {entry:[14,90],person:[42,88],objects:[campMapPosition.x+15,90],prepare:[18,92],road:[61,91],forward:[72,92],back:[44,93]}
+        ? {entry:[41,89],person:[42,88],objects:[campMapPosition.x+15,90],prepare:[27,92],road:[61,91],forward:[72,92],back:[44,93]}
         : {entry:[31,88],objects:[32,92],road:[34,79],back:[33,72]};
   const point=places[target as keyof typeof places]??places.entry;
   return {x:point[0]!,y:point[1]!};
@@ -96,13 +96,13 @@ defineExpose({skip,approach,showWindTrace,cancel:walk.cancel});
     <span v-if="field.wind && (cue?.windTrace || (windApproach && walk.moving.value))" class="wind-trace" aria-hidden="true" />
     <PavilionDeskInk v-if="game.adventure.road.stage === 'lookout'" :signed="game.adventure.road.surveyed" />
     <img v-if="game.adventure.road.stage === 'lookout'" class="pavilion-keeper" :style="{left:roadSpeakerFoot('lookout').x+'%',bottom:(100-roadSpeakerFoot('lookout').y)+'%'}" src="/art/scene2d/cloud-pavilion-keeper-v1.webp" alt="在案旁等候的守簿人" />
-    <div v-if="field.wind && swordOverArray(game)" class="sealed-road" role="img" aria-label="药队停在石阶前，左边的石影下隐约透出阶纹">
+    <div v-if="field.wind && swordOverArray(game)" class="sealed-road" role="img" aria-label="药队停在石阶前，左边的木影下隐约透出阶纹">
       <i class="waiting-porter"></i>
       <img class="load" src="/art/items/herbs.webp" alt="" />
-      <img class="hollow" src="/art/characters/golem.webp" alt="" />
-      <img class="solid" src="/art/characters/golem.webp" alt="" />
+      <img class="hollow" src="/art/bestiary/root.webp" alt="" />
+      <img class="solid" src="/art/bestiary/root.webp" alt="" />
     </div>
-    <div v-else-if="field.wind && game.expedition.cleared === 3 && field.route === 'none'" class="sealed-road beyond-array" role="img" aria-label="石影已散，脚夫将药担挑上了石阶">
+    <div v-else-if="field.wind && game.expedition.cleared === 3 && field.route === 'none'" class="sealed-road beyond-array" role="img" aria-label="木影已散，脚夫将药担挑上了石阶">
       <i class="waiting-porter"></i>
       <img class="load" src="/art/items/herbs.webp" alt="" />
     </div>

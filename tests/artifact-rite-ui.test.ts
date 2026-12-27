@@ -60,7 +60,7 @@ it('器室交锋保留对手与来势，将战报折叠且不再覆盖右侧人�
  const app=createApp({render:()=>h(ArtifactScene,{game:s,busy:false})});app.mount(host);
  try{
   expect(host.querySelector('[aria-label="现场操作"]')).toBeNull();
-  expect(host.querySelector('.combat-enemy img')?.getAttribute('alt')).toBe('罡衣试剑石偶');
+  expect(host.querySelector('.combat-enemy img')?.getAttribute('alt')).toBe('试罡剑魄');
   expect(host.querySelector('.combat-tell')?.textContent).toContain('罡衣仍贴着胸甲');
   expect(host.querySelector('details.artifact-exchange')?.hasAttribute('open')).toBe(false);
   expect(host.querySelector('.combat-vitals')?.textContent).toContain('186 / 240');

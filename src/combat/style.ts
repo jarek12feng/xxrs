@@ -41,7 +41,7 @@ function pickStyle(s: State, unit: number): { name: string; description: string 
     return {
       name: "归元息 · 辨影破核",
       description:
-        `辨影伤害 +${effects.breath.damage}、承伤 −${effects.breath.protection}；对蚀阵傀儡的阵核额外伤害改为 +${effects.breath.arrayDamage}。仍需权衡重击与破绽。`,
+        `辨影伤害 +${effects.breath.damage}、承伤 −${effects.breath.protection}；对蚀阵木魈的阵核额外伤害改为 +${effects.breath.arrayDamage}。仍需权衡重击与破绽。`,
     };
   return {
     name: "基础应对",

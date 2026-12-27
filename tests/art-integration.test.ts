@@ -31,13 +31,13 @@ it("renders female practice and combat art without mutating the save", async () 
   const combat = await renderToString(
     createSSRApp(BattleStage, {
       quest: game.expedition,
-      foe: "蚀阵傀儡",
+      foe: "蚀阵木魈",
       gender: game.social.gender,
     }),
   );
   expect(practice).toContain(characterArt(heroArt("female"), "meditate"));
   expect(combat).toContain(characterArt(heroArt("female"), "idle"));
-  expect(combat).toContain(characterArt("golem", "idle"));
+  expect(combat).toContain("/art/bestiary/root.webp");
   expect(JSON.stringify(game)).toBe(before);
 });
 

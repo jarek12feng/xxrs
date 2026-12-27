@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
+import { useCinema } from "../presentation/cinema";
 
 const props = defineProps<{ audible: boolean; male?: boolean; volume?: "qi" | "foundation" | "golden" | "emergence"; lostNotes?: boolean }>();
 const emit = defineEmits<{ finish: []; toggleSound: [] }>();
@@ -31,6 +32,8 @@ const verses = volume === "emergence" ? [[
   ["十四岁这年，你又上了药船。", "这回，怀里多了一封引荐信。", "温蘅邀你上山学道。"],
 ];
 const page = ref(0);
+const show = useCinema();
+const screening = ref(false);
 const panel = ref<HTMLButtonElement>();
 const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const paused = ref(document.hidden);
@@ -38,7 +41,7 @@ let remaining = 6600;
 let start = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 function schedule() {
-  if (paused.value || reduced) return;
+  if (paused.value || reduced || screening.value) return;
   start = performance.now();
   timer = setTimeout(advance, remaining);
 }
@@ -52,7 +55,13 @@ function visibility() {
 }
 function advance() {
   clearTimeout(timer);
+  if (screening.value) return;
   if (reduced || page.value === verses.length - 1) return emit("finish");
+  // The film tells the second verse. Keep the text when playback is unavailable.
+  if (volume === "qi" && props.male && show?.({ kind: "stillRiver" }, () => emit("finish"))) {
+    screening.value = true;
+    return;
+  }
   page.value++;
   remaining = 6600;
   schedule();
@@ -69,7 +78,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="arrival-verse" :class="{ paused, still: reduced, last: page === 1, volume: male }" :data-volume="volume" :aria-label="male ? number + ' · ' + realm + '篇 · ' + title : '药乡来客'">
+  <section v-if="!screening" class="arrival-verse" :class="{ paused, still: reduced, last: page === 1, volume: male }" :data-volume="volume" :aria-label="male ? number + ' · ' + realm + '篇 · ' + title : '药乡来客'">
     <button ref="panel" class="verse-page" type="button" @click="advance"
       @keydown.space.prevent="!$event.repeat && advance()" @keydown.enter.prevent="!$event.repeat && advance()">
       <span class="inscription">

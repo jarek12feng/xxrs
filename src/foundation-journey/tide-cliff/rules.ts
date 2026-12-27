@@ -65,7 +65,7 @@ export function cliffLabel(s: State) {
     case "window":
       return "窗下 · 谁送来的青玉盘";
     case "trace":
-      return c?.entry ? "断潮崖 · 守闸石傀" : "断潮崖 · 失踪的药引";
+      return c?.entry ? "断潮崖 · 执锚鼍将" : "断潮崖 · 失踪的药引";
     case "flood":
       return exhausted(c!) ? "断潮崖 · 回看潮痕" : "断潮崖 · 水要涨了";
     case "return":

@@ -12,7 +12,7 @@ const reflected = (s: State) =>
 export function mirrorWarning(s: State) {
   const owner = mirrorOwner(s);
   if (owner === "player")
-    return "照月锋可破石甲，首合守势、次合反击，伤害 +" + flash * unit + "。";
+    return "照月锋可破蚌甲，首合守势、次合反击，伤害 +" + flash * unit + "。";
   if (owner !== "he") return "";
   if (reflected(s))
     return "镜光扫过舟侧，借余光消浪，次合承伤最多减 " + flash * unit + "。";
@@ -38,7 +38,7 @@ export function mirrorTurn(s: State, move: Move) {
     return [{ phase: "exchange" as const, damage, incoming, note }];
   }
   if (owner === "player" && d.effect === "guard" && move === "strike")
-    return [{ phase: "exchange" as const, sourceArt: "照月锋", damage: flash, incoming: 0, note: "照月锋穿透石甲，伤害 +" + flash + "。" }];
+    return [{ phase: "exchange" as const, sourceArt: "照月锋", damage: flash, incoming: 0, note: "照月锋穿透蚌甲，伤害 +" + flash + "。" }];
   if (owner !== "he") return [];
   if (reflected(s))
     return hit(
@@ -50,7 +50,7 @@ export function mirrorTurn(s: State, move: Move) {
     return hit(
       flash,
       0,
-      "你依旧拓使出对影式，镜光折回石甲，伤害 +" + flash + "。",
+      "你依旧拓使出对影式，镜光折回蚌甲，伤害 +" + flash + "。",
     );
   return move === "guard"
     ? hit(0, 0, "你沉腕护住面门，贺崇的镜光从指缝里掠过。")

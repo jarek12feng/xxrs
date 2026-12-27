@@ -88,7 +88,7 @@ function battleSnapshot(s: State): CombatSnapshot | null {
   if (!duel) return null;
   const foe = encounters[cleared]!;
   return { id: `escort-${attempts}`, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
-    realmLead: s.realm - foe.realm, enemyName: foe.foe, enemyImage: cleared === 2 ? '/art/characters/golem.webp' : '/art/characters/raider.webp',
+    realmLead: s.realm - foe.realm, enemyName: foe.foe, enemyImage: cleared === 2 ? '/art/bestiary/root.webp' : '/art/characters/raider.webp',
     tell: foe.pattern[duel.turn % foe.pattern.length], effect };
 }
 const finalFrame = computed(() => terminal.frame.value ?? (result.value ? aftermath.value : undefined));
@@ -203,10 +203,10 @@ const combatOptions = computed(() => {
     }
     if (option.id === "swordRush" && hasEquippedRelic(props.game, 1, "sword")) {
       if (atTail.value) return { ...option, category: undefined, detail: "踏进车辙，以实剑挑刀" };
-      if (opening === "sever") return { ...option, detail: "以实剑卡住断纹，截停重砸" };
+      if (opening === "sever") return { ...option, detail: "以实剑卡住断纹，截停双镰" };
     }
     if (option.id === "vialStream" && opening === "return")
-      return { ...option, detail: "接住浅槽回流，借水劲撞偏傀儡" };
+      return { ...option, detail: "接住浅槽回流，借水劲撞偏木魈" };
     return option;
   })];
 });

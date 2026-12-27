@@ -38,8 +38,8 @@ const hero = computed(() =>
   ),
 );
 const enemy = computed(() =>
-  characterArt(
-    props.foe === "蚀阵傀儡" ? "golem" : "raider",
+  props.foe === "蚀阵木魈" ? "/art/bestiary/root.webp" : characterArt(
+    "raider",
     ["strike", "win"].includes(playback.frame.value ?? props.arrival ?? "none")
       ? "hurt"
       : playback.frame.value === "hurt" || props.telegraph === "guard"
@@ -53,7 +53,7 @@ const enemy = computed(() =>
     class="battle-stage"
     :class="[playback.frame.value, { 'art-paused': !pageVisible }]"
     :key="playback.frame.value ? `${quest.attempts}-${quest.cleared}-${quest.duel?.turn}` : 'rest'"
-    :data-foe="foe === '蚀阵傀儡' ? 'golem' : 'raider'"
+    :data-foe="foe === '蚀阵木魈' ? 'root' : 'raider'"
     :data-tell="telegraph"
     :data-arrival="arrival"
     role="group"

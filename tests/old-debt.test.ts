@@ -314,7 +314,7 @@ it("雷前立界只助守势，持符自引只助辨影，未得符不可自引�
   }
 }, 30000);
 
-it("外殿可点贺崇查缆，收下符纹后返回守珠傀儡，独取报价保留", async () => {
+it("外殿可点贺崇查缆，收下符纹后返回抱珠蜃母，独取报价保留", async () => {
   const s = shallowRef(first),
     host = document.createElement("div");
   let seq = 0;
@@ -345,7 +345,7 @@ it("外殿可点贺崇查缆，收下符纹后返回守珠傀儡，独取报价�
     expect(host.querySelector(".debt svg.loose")).not.toBeNull();
     await click(".debt .leave");
     await click("[data-hotspot=arena]");
-    expect(host.textContent).toContain("守珠傀儡首合承伤最多减 600");
+    expect(host.textContent).toContain("抱珠蜃母首合承伤最多减 600");
     expect(host.textContent).toContain("第三合贺崇会从侧岸抛缆");
     expect(host.querySelector("[data-hotspot=old-debt]")).toBeNull();
     const p = thirdExchange(s.value);
@@ -450,7 +450,7 @@ it("独取者可越界追雷，其余情形按失手、分拓、独取、立界�
   }
 }, 30000);
 
-it("沉月台镜主改变守珠傀儡第二合，分拓借余光，对影式能将追击折回", () => {
+it("沉月台镜主改变抱珠蜃母第二合，分拓借余光，对影式能将追击折回", () => {
   for (const shared of [true, false]) {
     const p = goldenCompletionPlayer(
       play(first, "wake", shared ? "split" : "sink"),

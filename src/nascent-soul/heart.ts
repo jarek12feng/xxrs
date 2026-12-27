@@ -4,6 +4,7 @@ import { lotusLeaf, oldBox } from "../lizhao/lotus";
 export type HeartMove = "box" | "ferry" | "blade" | "needle" | "leaf";
 interface Heart {
   move: HeartMove;
+  lost?: boolean;
   scene: string;
   label: string;
   cue: string;
@@ -48,7 +49,7 @@ export function heartAt(s: State, phase = s.nascentSoul.attempt?.phase): Heart |
     if (fire) {
       const lost = fire.fact === "loseWen";
       return {
-        move: "needle", scene: lost
+        move: "needle", lost, scene: lost
           ? "药庐窗纸又亮了。烧焦的针匣里，半截青线一点点往外爬。门里有人叫你伸手。"
           : "温蘅的针匣弹开，青火沿着腕脉往上爬。你抬起手，火已经缠在自己腕上。",
         label: lost ? "把青线收回匣中" : "以丹火再护一次腕脉",

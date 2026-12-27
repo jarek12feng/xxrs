@@ -35,7 +35,7 @@ const selected = ref("forge");
 const p = computed(() => props.game.itemGrowth.golden);
 const claimSetback = computed(() => p.value.blade === 'none' && p.value.last.startsWith('器室阵势将你逼退'));
 const apothecaryReply = computed(() => [
-  '我从石道口接了你回来。守匣的傀儡还在，先前带进去的盘缠收不回来了。',
+  '我从石道口接了你回来。守匣的剑魄还在，先前带进去的盘缠收不回来了。',
   props.game.injury > 2 ? '先把伤养轻些，再进器室。' : '如今可以再备一程。你若想换件器物，温养台就在这里。'
 ]);
 const rows = computed(() => artifactActions(props.game));
@@ -78,7 +78,7 @@ function option(move: Move, label: string, art?: (typeof arts.value)[number]) {
       forecast: v ?? undefined,
       note: v?.exchange.note ?? art?.error,
       warning: needsBreak.value && v?.outcome === "win" && !v.exchange.breaking
-        ? "尚未破罡，此招击倒石偶后须重新试剑。" : "",
+        ? "尚未破罡，此招击退剑魄后须重新试剑。" : "",
       detail: art ? art.error || art.hint : v?.herbs ? `耗草 ${v.herbs}` : "",
       preview: v ? exchangeForecast(v) : art?.error,
       disabled: !v || !!artifactQuote(props.game, { kind: "move", move, art: art?.id }).error,
@@ -104,7 +104,7 @@ function buyRiteGrass() {
   <NarrativeStage
     class="artifact-stage"
     :title="rite ? riteView(rite).title : '药船器谱 · 潮纹旧器'"
-    :image="p.duel || held ? '/art/outer-sea/inner.webp' : '/art/world-story/golden/tide-dike-council.webp'"
+    :image="p.duel || held ? '/art/world-story/lizhao/chamber.webp' : '/art/world-story/golden/tide-dike-council.webp'"
     stage-key="golden-artifact"
     :goal="
       rite ? '亲手稳住三处，方能将旧境所学炼入法宝；可以随时收功重备。' : p.duel
@@ -215,6 +215,9 @@ function buyRiteGrass() {
 </template>
 <style scoped>
 @media (min-width: 901px) {
+  .artifact-stage.in-combat :deep(.combat-field) {
+    bottom: 7%;
+  }
   .artifact-stage:not(.in-combat) {
     --story-aside-width: clamp(425px, 36%, 520px);
     --story-inspector-max-height: calc(100dvh - 155px);

@@ -17,7 +17,7 @@ import midway from "../docs/returning-tide-continuation-20261113/normal-save-mon
 import beforeQualifier from "../docs/golden-mid-continuation-20261113/normal-save-month1901.json";
 
 it.each([
-  { depth: 0, image: ".guardian-target img", label: "迎战守珠傀儡" },
+  { depth: 0, image: ".guardian-target img", label: "迎战抱珠蜃母" },
   { depth: 1, image: ".reflection-monument img", label: "以定神珠照阵" },
 ])("归潮第 $depth 层守阵实物可查看，收卷回焦，主动迎战才开打", async ({depth, image, label}) => {
   let state = migrateSave(depth ? midway : beforeQualifier)!;
@@ -327,7 +327,7 @@ it("守关者只在当前未通关的秘境现场出现，离境、战斗、通�
   const s = conclaveCheckpoint();
   s.conclave.location = "vault";
   s.conclave.depth = 0;
-  expect(goldenGuardian(s, "conclave")?.name).toBe("归潮守珠傀儡");
+  expect(goldenGuardian(s, "conclave")?.name).toBe("抱珠蜃母");
   s.conclave.depth = 1;
   expect(goldenGuardian(s, "conclave")).toEqual({
     name: "照神阵枢",

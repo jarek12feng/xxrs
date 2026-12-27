@@ -8,7 +8,7 @@ import { mistRootPractice } from "./mist";
 import WoodenArrow from "./presentation/WoodenArrow.vue";
 import { formatStones } from "./economy";
 import {actorAppearance, sceneSpeakerArt} from './presentation/art';
-import {mistMarketFoot, mistSpeakerFoot} from "./scene2d/actor-anchors";
+import {mistCast} from "./scene2d/actor-anchors";
 import { senseLimit } from "./spirit";
 import MistLetter from "./scene2d/MistLetter.vue";
 import MistGateControls from "./scene2d/MistGateControls.vue";
@@ -95,7 +95,7 @@ const scene = computed(() => {
 });
 const person = computed(() => m.value.stage === "garden"
   ? { name: "石角", portrait: "/art/scene2d/shijiao-gardener-v1.webp" } : mistPartner(props.game));
-const witnessFoot = computed(() => m.value.stage === "garden" ? {x:46, y:85} : m.value.stage === "home" ? mistMarketFoot : mistSpeakerFoot);
+const cast = computed(() => mistCast(m.value.stage));
 const atTrace = computed(() => m.value.stage === "garden" || m.value.stage === "station");
 const companionName = computed(() =>
   props.game.social.met
@@ -339,8 +339,16 @@ function selectHotspot(id: string) {
   const painted = id === 'channel' || (m.value.stage === 'shrine' && id === 'object');
   active.value = speaking || painted ? id : '';
   // Garden's right half is cliff and distant terrace: stay on the near path.
-  const x=({person:witnessFoot.value.x-9,channel:30,object:m.value.stage==='letter'?28:m.value.stage==='garden'?43:m.value.stage==='home'?60:52,prepare:22,road:m.value.stage==='garden'?44:65} as Record<string,number>)[id]??32;
-  mistWorld.value?.approach({x,y:87},speaking || painted ? undefined : ()=>{if(!locked.value)active.value=id;}, painted ? (id === 'channel' ? 24 : 46) : undefined);
+  const stage = m.value.stage;
+  const stops: Record<string,number> = {
+    person: cast.value.player.x,
+    channel: 21,
+    object: stage === 'letter' ? 22 : stage === 'garden' ? 36 : stage === 'home' ? 62 : 52,
+    prepare: cast.value.player.x,
+    road: stage === 'garden' ? 36 : 65,
+  };
+  const faceX = speaking ? cast.value.witness.x : painted ? (id === 'channel' ? 24 : 46) : undefined;
+  mistWorld.value?.approach({x:stops[id] ?? cast.value.player.x,y:87},speaking || painted ? undefined : ()=>{if(!locked.value)active.value=id;}, faceX);
 }
 watch(locked,value=>{if(value){mistWorld.value?.cancel();mistWorld.value?.stop();}});
 // Field percentages follow the plants, envelope and tables in MistWorld.
@@ -365,7 +373,7 @@ const fieldHint = computed(() => {
 const hotspots = computed<SceneHotspot[]>(() => {
   const { stage, partner, ward, passed, insight } = m.value;
   const { name, portrait } = person.value;
-  const foot = witnessFoot.value;
+  const foot = cast.value.witness;
   const spots: SceneHotspot[] = [];
   if (!archive.value && stage === "home" && partner === "companion" && props.game.journey.maps.sea !== 3) {
     spots.push({id:"market-luchi", label:"陆迟", kind:"person", speaker:"陆迟",

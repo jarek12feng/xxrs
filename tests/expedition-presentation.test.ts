@@ -68,9 +68,9 @@ it("renders different opponents and accessible exact health meters", async () =>
   expect(html).toContain('aria-label="你的气势"');
   expect(html).toContain('max="34"');
   const boss = await renderToString(
-    createSSRApp(BattleStage, { quest: p.state.expedition, foe: "蚀阵傀儡" }),
+    createSSRApp(BattleStage, { quest: p.state.expedition, foe: "蚀阵木魈" }),
   );
-  expect(boss).toContain('/art/characters/golem.webp');
+  expect(boss).toContain('/art/bestiary/root.webp');
   expect(boss).not.toContain('/art/characters/raider.webp');
 });
 it("keeps the tutorial fight accessible across both paths and all aptitudes", () => {

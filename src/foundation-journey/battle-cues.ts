@@ -14,7 +14,7 @@ import { wellOpening, wellOpeningWindow } from "./well-entry";
 // Match the same turn/pattern as combat. Descriptions never select a move or consume RNG.
 const cues: Record<BattleId, Record<Move, string>> = {
   moon:{discern:"水上水下两条白影，只有一道影子压弯了莲茎。",strike:"灵虺换气，颈下的月纹露出了水面。",guard:"虺尾扫过灯影，石阶底下一阵轰鸣。"},
-  sluice:{discern:"石傀胸前两股水倒着旋，一枚石扣藏在水后。",strike:"闸口水声忽止，胸前石扣翻了出来。",guard:"河床震了两下，水墙已经高过头顶。"},
+  sluice:{discern:"鼍将沉锚，两股水倒着旋，只有一边带着铁链响。",strike:"锚尖咬进闸底，绷紧的链扣翻出水面。",guard:"铁链骤松，鼍将抡锚卷起一堵水墙。"},
   pactRival: {guard:"贺崇沉肩逼近，剑锋正压向护体灵光。",discern:"他右腕微颤，剑影分开，真正的落点藏在左侧。",strike:"贺崇收剑换气，右腕旧伤令剑势停了一息。"},
   application: {guard:"墙上两道水纹一前一后压下来，腕间的气息随第一道一沉。",discern:"壁上亮起一轮阵光，井水里的倒影却向另一侧偏去。",strike:"交错的乱流分开了一瞬，露出一道没被水遮住的刻缝。"},
   salamander: {guard:"玄鳞螈朝石隙缩头，尾根却压进淤泥。你面前的水鼓了起来。",discern:"水下尾影摆动，冲势正在变向。",strike:"水面落下，玄鳞螈的后足离了泥，侧腹擦着石隙向后滑。"},
@@ -46,9 +46,9 @@ const cues: Record<BattleId, Record<Move, string>> = {
     discern: "雪雾遮住门影，地面阵纹却先后亮了两次。",
   },
   frontier: {
-    guard: "石偶踏住裂谷两壁，双掌合推乱流。",
-    strike: "石偶转身收掌，腰侧支点离开了岩壁。",
-    discern: "岩壁回声交错，石偶脚下的阵纹先于拳势亮起。",
+    guard: "踏罡彪后爪蹬壁，几条虎尾齐甩，乱流当头压来。",
+    strike: "踏罡彪回身收爪，颈下空门大开。",
+    discern: "岩壁回声交错，虎爪下的阵纹先于风刃亮起。",
   },
   rescue: {
     guard: "内层禁制向外鼓起，一整圈乱流迎面压来。",
@@ -108,6 +108,11 @@ function battleTell(s: State) {
 }
 
 const missedCues: Partial<Record<BattleId, Record<Move, string>>> = {
+  sluice: {
+    discern: "你盯着明处的旋涡，铁链却从另一股水底扫上了岸。",
+    strike: "链扣刚沉回水里，鼍将便拔起铁锚，浪头撞上了你的胸口。",
+    guard: "铁链一松，锚头已越过水墙，砸在你脚边。",
+  },
   well: {
     guard: "石偶双臂尚未分开，正面那一下已把你脚下的水压出了两条白线。",
     discern: "亮在高处的阵纹一闪便灭，贴着水的那一道却把力送到了你脚边。",
@@ -134,9 +139,9 @@ const missedCues: Partial<Record<BattleId, Record<Move, string>>> = {
     strike: "门轴只露出一息，新卷起的雪已经把那道空隙填平。",
   },
   frontier: {
-    guard: "石偶两脚还撑着岩壁。合掌的震响沿两壁传来，碎石从你脚下弹起。",
-    discern: "拳影留在正面，先亮起来的脚下阵纹却已把乱流送过岩壁。",
-    strike: "腰侧那个悬空的支点重新抵上岩壁，石偶转过身，落脚处又窄了一截。",
+    guard: "虎爪还扣着岩壁。长啸声沿两壁传来，碎石从你脚下弹起。",
+    discern: "尾影留在正面，先亮起来的脚下阵纹却已把乱流送过岩壁。",
+    strike: "虎爪重新扣住岩壁，踏罡彪拧身再扑，落脚处又窄了一截。",
   },
   rescue: {
     guard: "外层禁制鼓起时，外桩上的白布结先沉了下去，回流紧接着撞上桩脚。",
@@ -155,6 +160,11 @@ export function foundationExchangeContact(s: State, move: Move, correct: boolean
   if (d.id === "frontier") {
     const reading = frontierContact(s, move);
     if (reading) return reading;
+  }
+  if (correct && d.id === "sluice") {
+    if (move === "discern") return "你循着链响避开暗涡，锚尖咬住了闸底。";
+    if (move === "strike") return "你一击打偏链扣，鼍将抽锚时踉跄了半步。";
+    return "你顺势卸开锚头，水墙从两侧泻入闸中。";
   }
   if (correct) return "";
   if (d.ruleset === 2 && d.id === "rescue" && d.effect === "guard" && move === "discern")

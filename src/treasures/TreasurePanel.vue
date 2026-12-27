@@ -53,7 +53,7 @@ function artifactStatus(id: typeof artifacts[number]) {
     if (!s.itemGrowth.golden.heard) return "去古渡或离照港翻阅旧器谱，打听剑胚的下落。";
     return s.lizhao.outerCleared ? "石道已通。回离照港，找药船修士入器室争剑胚。" : "剑胚封在器室里，先走通离照的分潮石道。";
   }
-  if (id === "spiritPearl") return item.rank ? "定神珠已到手，回安全处温养。" : "归潮秘境外殿有傀儡守珠。";
+  if (id === "spiritPearl") return item.rank ? "定神珠已到手，回安全处温养。" : "归潮秘境外殿有蜃母守珠。";
   if (item.rank) return "镇潮印已到手，回安全处温养。";
   if (s.outerSea.cleared === 1) return s.outerSea.reward === "manual"
     ? "镇潮印尚未解封，须先取回内府记录。"

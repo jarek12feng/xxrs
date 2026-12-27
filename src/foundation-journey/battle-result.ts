@@ -54,7 +54,7 @@ export function foundationBattleNext(before: State, after: State, outcome: "win"
     case "deer": return "霜角鹿已退。回雪线采髓处处理寒髓晶，化去寒性后再引入灵元。";
     case "frontier": return journey.rescue === 2
       ? foundationGoal(after)
-      : "外缘石偶已停。回古道取材处处理归元阵髓，再安排后续历练。";
+      : "踏罡彪已退。回古道取材处处理归元阵髓，再安排后续历练。";
     case "rescue": return poolHere(after) ? "苏婉宁把一根细绳塞进你手里。「我找到一朵白莲。去沉月台看看？」" : "队员已在落脚点安顿。可去看看归绳和众人的近况。" + foundationGoal(after);
     case "steady": return journey.cultivation >= 500
       ? "稳脉已学成。现在可到云外古道贯通周天。"

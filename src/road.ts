@@ -525,7 +525,7 @@ export function runRoad(input: State, action: RoadAction, id: string): State {
       if (action === "scoutPass") {
         r.stage = "pass";
         if (!r.discoveries.includes("marks")) r.discoveries.push("marks");
-        r.result = "你从风口上方掠过，三道刻痕连成一道弯。剑光沿着内弯一折，挑担人循光走到阵外。队尾的脚夫扬起扁担：“最后一担也到了！仙师，前头还有尊石偶！”";
+        r.result = "你从风口上方掠过，三道刻痕连成一道弯。剑光沿着内弯一折，挑担人循光走到阵外。队尾的脚夫扬起扁担：“最后一担也到了！仙师，前头还有只木魈！”";
         break;
       }
       if (action === "holdWindTrace") {

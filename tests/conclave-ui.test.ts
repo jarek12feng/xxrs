@@ -103,7 +103,7 @@ it("来信赴会、两胜入境、温养与深处取法均通过真实按钮提�
     await fund(10);
     await click("筹备归潮");
     await click("循已知路线");
-    await click("迎战守珠傀儡");
+    await click("迎战抱珠蜃母");
     await fight();
     expect(s.value.conclave.depth).toBe(1);
     await fund(18);
@@ -228,7 +228,7 @@ it('归潮阵前不展示会谷大比会册，宝物与路线采用实际金丹�
     expect(host.querySelector('.preparation-tradeoffs')?.hasAttribute('open')).toBe(false);
     s.value={...s.value,conclave:{...s.value.conclave,location:'vault',route:'shelter',supplies:true}};await nextTick();
     host.querySelector<HTMLButtonElement>('[data-hotspot="arena"]')!.click();await nextTick();
-    expect(host.textContent).toContain('迎战守珠傀儡');
+    expect(host.textContent).toContain('迎战抱珠蜃母');
     expect(host.querySelector('[aria-label="诸宗大比会册"]')).toBeNull();
   } finally {app.unmount();}
 });

@@ -330,7 +330,7 @@ function fight() {
             }}{{ cliffError(game, a) ? " · " + cliffError(game, a) : "" }}
           </button>
           <button v-if="battle" :disabled="busy || !!reason" @click="fight">
-            {{ battle === "sluice" ? "挑战守闸石傀" : "进内层接应" }} · 1 月
+            {{ battle === "sluice" ? "挑战执锚鼍将" : "进内层接应" }} · 1 月
           </button>
           <small v-if="reason">{{ reason }}</small>
           <button

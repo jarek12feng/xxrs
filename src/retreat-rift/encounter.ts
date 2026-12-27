@@ -60,12 +60,12 @@ export type Step = Stroke | Passage | "temper" | "undertow" | "deeper" | "restor
 export const turnLimit = 6;
 const enemies = [
   {
-    name: "沉井石傀",
-    image: "characters/golem",
+    name: "人面渊魈",
+    image: "bestiary/echo",
     kind: "array",
-    guard: "石臂悬在头顶，脚下的石板先沉了半寸。",
-    discern: "胸前浮起三枚阵核，只有一枚落了影子。",
-    strike: "两臂回收迟了一瞬，胸前的护石尚未合上。",
+    guard: "渊魈长尾拍水，双蹼挟着水浪当头压下。",
+    discern: "三道苍老的呼救声同时响起，胸前三印却只亮了一枚。",
+    strike: "渊魈仰头换气，胸前三枚水印一齐黯下。",
   },
   {
     name: "逐浪灵虺",

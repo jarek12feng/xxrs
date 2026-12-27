@@ -81,7 +81,7 @@ export function openingScene(a: Adventure, path?: State["path"], game?: State) {
         object(
           "luchi",
           "陆迟",
-          38,
+          46,
           57,
           a.clue ? "劳驾，我叫陆迟。刚才那道青光……是从这块布上透出来的？你认得么？" :
             "这铃声……我爹进山那天也响过。劳你帮我瞧瞧，篓口那块布上可有记号？",

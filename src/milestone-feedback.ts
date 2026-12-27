@@ -47,7 +47,7 @@ export function milestoneFeedback(before: State, after: State): MilestoneFeedbac
   if (before.realm === 0 && after.realm === 1) return { ...actor, kind: 'foundation', title: '道基初成',
     horizon: { image: '/art/scene2d/qingzhang-pass-v1.webp', years },
     beats: ['一息将尽，丹田里又生出一缕清气。', '灵息自行流转，衣袖上的尘粒一齐浮了起来。', after.expedition.cleared === 2
-      ? '青嶂旧阵还在等你。如今道基已稳，可以回去迎战守阵傀儡。'
+      ? '青嶂旧阵还在等你。如今道基已稳，可以回去迎战蚀阵木魈。'
       : '青嶂关外，风壁卷着碎石。如今有了道基，可以去试一试那阵山风。'] };
   if (before.realm === 1 && after.realm === 2) return {...actor,kind:'golden',title:'金丹初成',background:'/art/foundation-growth/meridian-retreat.webp',horizon:{image:'/scenes/cloud-frontier.jpg',years},
     beats:['满室灵气一寸寸收拢，烛焰向你倾来。','丹田里一声清鸣，千缕灵光凝作一颗金丹。','云壁那头便是外海。如今可以丹元护体，独自穿过云壁。']};

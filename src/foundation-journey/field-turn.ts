@@ -9,7 +9,7 @@ const traces: Partial<Record<BattleId, string>> = {
   well: "旧刻缝灌满寒水",
   application: "阵光倒卷，封住旧脉",
   estate: "旧渠满溢，灵流回撞",
-  frontier: "石足压实旧落点",
+  frontier: "虎爪压实旧落点",
   rescue: "旧支点正往下塌",
 };
 

@@ -47,7 +47,7 @@ it("回流第一合有两处落脚，同一战前状态可走原有稳路或以�
   expect(lifted.foundationJourney.duel!.enemy).toBeGreaterThan(pressed.foundationJourney.duel!.enemy);
   expect(lifted.foundationJourney.duel!.hp).toBeGreaterThan(pressed.foundationJourney.duel!.hp);
   expect(expectedMove(lifted)).toBe("strike");
-  expect(foundationBattleCue(lifted)).toContain("足枢露出");
+  expect(foundationBattleCue(lifted)).toContain("玉环里露出一截足枢");
   expect(foundationArtContext(lifted)?.tell).toBe("strike");
   expect(lifted.month).toBe(spring.month);
   expect(lifted.stones).toBe(spring.stones);
@@ -57,7 +57,7 @@ it("抢入足枢后再进会吃回震，辨清倒影可接住下一合；读档�
   const lifted = step(spring,"guard");
   const folded = step(lifted,"strike");
   expect(frontierSurge(folded)).toBe("fold");
-  expect(foundationBattleCue(folded)).toContain("收足");
+  expect(foundationBattleCue(folded)).toContain("蜷爪");
   const reloaded = migrateSave(JSON.parse(JSON.stringify(folded)));
   const chase = foundationTurn(folded,"strike")!, read = foundationTurn(folded,"discern")!;
   expect(chase.damage).toBeGreaterThan(read.damage);

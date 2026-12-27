@@ -149,8 +149,8 @@ export function arrival(s: State) {
 export function yieldClaim(s: State) {
   if (!s.conclave.depth && s.conclave.rival && !result(s)) {
     s.conclave.rival.claim = "pass";
-    if (presentTidePartner(s)) return "你径直走向守珠傀儡。裴逐风撤步让路，贺崇收走铜符，回浪卷向你的脚下。";
-    return "你径直走向守珠傀儡。贺崇收走铜符，回浪卷向你的脚下。";
+    if (presentTidePartner(s)) return "你径直走向抱珠蜃母。裴逐风撤步让路，贺崇收走铜符，回浪卷向你的脚下。";
+    return "你径直走向抱珠蜃母。贺崇收走铜符，回浪卷向你的脚下。";
   }
   return "";
 }

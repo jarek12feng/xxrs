@@ -311,7 +311,7 @@ it("炼气先接车，三条筑基归路收起。无拓纸也可取签后回洞�
   const reading = host.querySelector(".expedition-panel")!;
   expect(reading.textContent).toContain("药签已取出");
   expect(reading.textContent).toContain("回洞府修行");
-  expect(reading.textContent).not.toMatch(/拓纸|守阵交锋|蚀阵傀儡/);
+  expect(reading.textContent).not.toMatch(/拓纸|守阵交锋|蚀阵木魈/);
 });
 it("通过护车认出刻线后，石阶操作直接给出背风路和实际报价", async () => {
   const { game, host, act } = harness(1);

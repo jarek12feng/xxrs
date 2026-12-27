@@ -39,9 +39,12 @@ defineProps<{ current: FurnaceCurrent }>();
 @supports (left: anchor(--caster center)) {
   .furnace-current {
     left: calc(anchor(--caster center) + anchor-size(--caster height) * .15);
-    right: calc(anchor(--foe center) + anchor-size(--foe height) * .11);
-    top: calc(anchor(--foe top) + anchor-size(--foe height) * .26);
-    bottom: anchor(--caster center);
+    right: calc(anchor(--foe center) + anchor-size(--foe width) * .26);
+    top: anchor(--caster center);
+    bottom: calc(anchor(--foe bottom) + anchor-size(--foe width) * .28);
+  }
+  .furnace-current[data-current="draw"] svg {
+    transform: scaleY(-1);
   }
 }
 svg { width: 100%; height: 100%; overflow: visible; }

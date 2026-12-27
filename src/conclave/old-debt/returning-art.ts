@@ -38,8 +38,8 @@ export function followThrough(art: Art, caught: boolean) {
     return caught
       ? {
           answer: "discern",
-          tell: "方才红缆绊住了傀儡。贺崇翻出回风扣，两股风绕向你身后，只有左股贴水带起白沫。",
-          hit: "你循着白沫引风，风刃削进石甲。",
+          tell: "方才红缆缠住了蜃母。贺崇翻出回风扣，两股风绕向你身后，只有左股贴水带起白沫。",
+          hit: "你循着白沫引风，风刃削进蚌甲。",
           miss: "右边的风一触就散，左肩却多了道血痕。",
         }
       : {
@@ -51,9 +51,9 @@ export function followThrough(art: Art, caught: boolean) {
   return caught
     ? {
         answer: "strike",
-        tell: "方才红缆绊住了傀儡。贺崇改使悬鞘式，左肘抬起，鞘口下露出一截绷紧的绳。",
-        hit: "你抢在落鞘前击断绳头，断绳回弹，抽裂了石甲。",
-        miss: "空鞘一翻，绳头从石足下弹起，扫中你的膝弯。",
+        tell: "方才红缆缠住了蜃母。贺崇改使悬鞘式，左肘抬起，鞘口下露出一截绷紧的绳。",
+        hit: "你抢在落鞘前击断绳头，断绳回弹，抽裂了蚌甲。",
+        miss: "空鞘一翻，绳头从腕下弹起，扫中你的膝弯。",
       }
     : {
         answer: "guard",

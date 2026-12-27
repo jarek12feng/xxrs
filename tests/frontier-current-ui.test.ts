@@ -22,7 +22,7 @@ it("古道续战重现悬足与金青回流，退回岸上后人、同伴和阵�
   let app=view();
   try {
     expect(host.querySelector('.foot-current[data-current="lift"]')).toBeTruthy();
-    expect(host.textContent).toContain("足枢露出");
+    expect(host.textContent).toContain("玉环里露出一截足枢");
     app.unmount();
     p.act({kind:"withdraw"});
     app=view();

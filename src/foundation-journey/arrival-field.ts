@@ -14,7 +14,7 @@ const fieldEntrances = {
   },
   frontier: {
     id: "frontier-anchor", label: "岸边回流石", x: frontierStoneArea.x, y: frontierStoneArea.y,
-    goal: "石槽里的水朝高处翻。站在岸上试清回流，便知道怎样接近石偶守着的阵髓。",
+    goal: "石槽里的水朝高处翻。站在岸上试清回流，便知道怎样接近踏罡彪守着的阵髓。",
   },
 } as const;
 

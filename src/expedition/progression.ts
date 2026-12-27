@@ -16,7 +16,7 @@ export function expeditionGoal(s: State): string | null {
     return "药车已经抵达。可在药队与行装处收下谢礼，再沿药签查探旧阵。";
   if (q.cleared === 1) return "沿药签查探古阵。留意石阶上的主涌和草根下的回流，决定怎样取出旧物。";
   if (s.realm === 1)
-    return "筑基已成：重返青嶂关，与药队会合，挑战蚀阵傀儡并取出转运册。功法通达与灵器精炼已开放，可按交锋需要准备，不是入阵条件。";
+    return "筑基已成：重返青嶂关，与药队会合，挑战蚀阵木魈并取出转运册。功法通达与灵器精炼已开放，可按交锋需要准备，不是入阵条件。";
   if (!s.qiJourney.cultivation.middle && s.qi < 120) {
     const echo = q.arrayApproach ? "拓纸上写着无名渡。" : "";
     const next = s.qi < 119 ? "先在蒲团上蓄气，贯通小周天便能上山历练。" : "灵息已满。到蒲团前试着贯通小周天。";

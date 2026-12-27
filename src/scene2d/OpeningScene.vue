@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PassingSword from "../field-signs/PassingSword.vue";
+import { useCurrentFilm } from "../presentation/cinema";
 import { useSceneBackdrop } from "../presentation/scene-backdrop";
 import type { SwordGaze } from "../field-signs/sword-flight";
 import FieldSign from "../field-signs/FieldSign.vue";
@@ -87,6 +88,12 @@ const craft = computed(() => props.game.social.gender === "male" && !props.game.
 const lead = computed(() => openingLead(props.game));
 const arrivalRevealed = ref(false);
 const swordPassed = ref(false);
+// Local to this landing. A save loaded at the ferry still has the short flight.
+const film = useCurrentFilm();
+const flightShown = ref(false);
+if (film) watch(film, current => {
+  if (current?.kind === "stillRiver") flightShown.value = true;
+}, { immediate: true });
 const liftingPouch = ref<ReturnType<typeof pouchLiftFrame>>();
 const ferryPhase = ref<FerryPhase>("landed");
 const manualExchange = ref(false);
@@ -607,6 +614,7 @@ function act(action: AdventureAction) {
       <ShrineThreshold v-if="!rescueVisible && scene.key === 'shrine' && (visibleAdventure.step === 'shrine' || rescueStep === 0 || rescueStep === 1)"
         :field-step="rescueStep" :method="visibleAdventure.method" tell="guard" :remaining="1" :maximum="1" />
       <PassingSword v-if="swordPassed && !liftingPouch && scene.key==='ferry'"
+        :flight-shown="flightShown"
         @start="emit('sound', 'sword-passing')" @gaze="followSword" @finish="finishSword" />
       <FerryExchange v-if="scene.key === 'ferry'" :phase="ferryPhase" :manual="manualExchange" @advance="continueExchange" />
       <FieldSign v-if="!rescueVisible && !notesOpen && !performance && !arriving && ferryPhase === 'landed'" scene="opening" :game="game" :busy="locked"

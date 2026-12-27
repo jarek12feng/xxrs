@@ -20,7 +20,7 @@ const kind = computed(() => {
   // Only dissolve known creatures and formations. A person, even one using an array, steps back.
   if (props.arrayTarget || /golem|corridor-guardian|platform-guardian|spirit-array/.test(s.enemyImage ?? "") ||
       (!s.enemyImage && /^(rescue(-\d+)?|steady|estate|snow|application|culmination)$/.test(s.id))) return "stone";
-  if (/badger|marten|python|serpent|frost-antler-deer|darkscale-salamander/.test(s.enemyImage ?? "")) return "beast";
+  if (/bestiary\/(wind|echo|pearl|root)|badger|marten|python|serpent|frost-antler-deer|darkscale-salamander/.test(s.enemyImage ?? "")) return "beast";
   return "retreat";
 });
 const crush = computed(() => {

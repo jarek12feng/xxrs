@@ -51,7 +51,7 @@ export function conclavePhase(s: State) {
     const period=late?2:3,surge=d.turn%period===period-1;
     mode=surge?'surge':'gather';
     title=surge?(d.index?'阵压将至':'潮击将至'):`${d.index?'阵压':'潮击'}前还有 ${period-1-d.turn%period} 合`;
-    next=surge?(d.index?'石槽里一滴水也没动，阵枢的震声却已抵在额前。':'浅槽里的泡沫一齐向后吸，傀儡身前的水抬成一道横脊。'):(d.index?'回声还未传到额前，阵枢底下露出一截暗纹。':'水贴着傀儡脚下的浅槽回转，尚未漫过脚踝。');
+    next=surge?(d.index?'石槽里一滴水也没动，阵枢的震声却已抵在额前。':'蜃母合壳，浅槽里的白沫一齐倒卷，水面抬成一道横脊。'):(d.index?'回声还未传到额前，阵枢底下露出一截暗纹。':'蚌壳微张，水沿长腕流回浅槽，尚未漫过脚踝。');
     if(d.index && surge && d.effect==='discern')next='方才辨出的暗纹只亮一瞬。趁隙反击，或收神守住眉心，再看一眼就迟了。';
     responses=surge?(d.effect==='discern'?['guard','strike']:['guard','discern']):['strike','discern'];
   }
@@ -62,7 +62,7 @@ export function conclavePhase(s: State) {
       responses=["guard"];
       const opening = flank(d,"vault");
       if (opening && opening.gap !== "guard") {
-        next += d.index ? "正面阵压未消，斜后方的石枢却露了出来。" : "横潮封住正面，傀儡身后的阵枢却露了出来。";
+        next += d.index ? "正面阵压未消，斜后方的石枢却露了出来。" : "横潮封住正面，蜃母壳后的阵枢却露了出来。";
       } else {
         next += d.index ? "暗纹已没入石底，护住眉心。" : "横潮封住两侧，先卸正面这一下。";
       }

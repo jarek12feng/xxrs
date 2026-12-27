@@ -6,11 +6,11 @@ import type { Lizhao } from "./state";
 const currents = {
   press: {
     tide: "guard",
-    tell: "傀儡收拢石瓣，石臂沿你方才出手的方向压下。黑沫齐齐扑向袖口。",
+    tell: "炉蟾鼓腮纵起，前爪循你方才的来势拍下。黑沫齐齐扑向袖口。",
   },
   draw: {
     tide: "discern",
-    tell: "你护住丹田，傀儡却松开了石臂。袖上的黑沫被抽成细线，直连它胸口的炉轮。",
+    tell: "你护住丹田，炉蟾却仰头一吸。袖上的黑沫被抽成细线，直连它喉下的炉轮。",
   },
 } as const;
 export type FurnaceCurrent = keyof typeof currents;
@@ -27,7 +27,7 @@ export const furnaceTell = (current: FurnaceCurrent) => currents[current];
 // Only poison actually expelled on the inward current can strike the furnace.
 export function turnFurnace(current: FurnaceCurrent | undefined, move: Move, before: number, after: number, scale: number) {
   if (current === "press" && move === "guard")
-    return { deflected: true, damage: 0, contact: "你将石臂的冲劲卸进池里，黑沫却黏在了袖口。", note: "借池水卸尽此合冲劲，积毒照计。" };
+    return { deflected: true, damage: 0, contact: "你将前爪的冲劲卸进池里，黑沫却黏在了袖口。", note: "借池水卸尽此合冲劲，积毒照计。" };
   if (current === "draw" && move === "discern") {
     const spent = Math.max(0, before - after);
     return { deflected: false, damage: spent * scale, contact: "你顺着细线逼出潮毒，炉轮里传来一阵碎响。", note: `倒灌入炉的毒息 ${spent}，反冲劲力 ${spent * scale}。` };

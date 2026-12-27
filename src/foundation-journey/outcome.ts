@@ -37,7 +37,7 @@ export function completeChallenge(s: State) {
   if(d.id==="sluice"){
     const skill=gateSkill(s);
     if(skill && q.cliff?.spring && q.cliff.entry==="amendSeal")q.cliff.skill=skill;
-    q.last="石傀沉入药泉。贺崇一把推开苏婉宁，右臂被石板压住。她攥着药工的绳头，朝你连敲两下。断潮崖的水在涨。";
+    q.last="鼍将沉入药泉，铁锚扯塌了半边闸台。贺崇一把推开苏婉宁，右臂被石板压住。她攥着药工的绳头，朝你连敲两下。断潮崖的水在涨。";
     q.duel=null;
     return;
   }
@@ -104,10 +104,10 @@ export function completeChallenge(s: State) {
   if (d.id === "frontier" && q.rescue === 2) {
     q.heroine.supplied = true;
     q.last +=
-      "外缘石偶倒下时，一名同行者从岩缝里爬出，将另一端归绳交到你手中。你们把补给逐包送进石室，内侧敲了两下石壁，示意收到了。你松手才发现，掌心已被绳勒白；程砚叫你过来，先把那股冲进腕脉的逆流化开。";
+      "踏罡彪跃上崖顶时，一名同行者从岩缝里爬出，将另一端归绳交到你手中。你们把补给逐包送进石室，内侧敲了两下石壁，示意收到了。你松手才发现，掌心已被绳勒白；程砚叫你过来，先把那股冲进腕脉的逆流化开。";
   }
   if (d.id === "frontier" && q.rescue === 0)
-    q.last += "外缘石偶停下，归元阵髓已可取用。阵路渐次亮起，通向古道深处。";
+    q.last += "踏罡彪退入云里，归元阵髓已可取用。阵路渐次亮起，通向古道深处。";
   if (d.id === "application") {
     q.last += q.inheritance !== "none" && q.inheritance === s.journey.main
       ? `你按「${wellForms[q.inheritance].name}」的行功路线收息，阵里的水纹渐渐平了。`

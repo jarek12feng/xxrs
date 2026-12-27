@@ -186,7 +186,7 @@ watch(
       ) {
         const positions: Record<string, number> = inRuins.value
           ? { path: 52, arena: 31, exit: 18 }
-          : shore.value ? { friends: 35, gu: 35, ye: 35, merchant: 65, exit: 18 } : {
+          : shore.value ? { friends: 35, gu: 35, ye: 35, merchant: 83, exit: 18 } : {
               friends: 34, gu: 33, ye: 62,
               arena: 60,
               chamber: 25,
@@ -412,7 +412,7 @@ const guardPhase=computed(()=>conclavePhase(props.game)?.guardBeat);
 .court-person:focus-visible { outline: 2px solid #e9d39b; outline-offset: 3px; border-radius: 35%; }
 .gu-cangyao { left: 45%; }
 .ye-wenling { left: 55%; }
-.waiting-rival { left: 71%; }
+.waiting-rival { left: 71%; top: 80%; }
 .golden-caption {
   position: absolute;
   bottom: 8%;
@@ -493,12 +493,16 @@ const guardPhase=computed(()=>conclavePhase(props.game)?.guardBeat);
   filter: drop-shadow(0 12px 10px #001e20aa);
 }
 .guardian-target {
+  /* The right half of the broken bridge ends above the chasm. */
+  right: 14%;
+  height: 38%;
+  bottom: 32%;
   padding: 0;
   border: 0;
   background: transparent;
   pointer-events: auto;
 }
-.guardian-target img { width: 100%; height: 100%; object-fit: contain; }
+.guardian-target img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
 .held-artifacts {
   position: absolute;
   display: flex;

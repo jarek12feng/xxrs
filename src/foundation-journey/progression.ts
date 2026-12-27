@@ -48,7 +48,7 @@ export function foundationGoal(s: State) {
       ? "补给已送达。回到绳桩，与程砚试绳，商量内侧接应。"
       : "补给已送达。回到绳桩，向程砚学稳脉，再安排内层接应。";
     if (q.won.includes("frontier")) return "外缘已打通。回到绳桩，将补给送入石室。";
-    return "击退外缘石偶，送入第一批补给。";
+    return "击退踏罡彪，送入第一批补给。";
   }
   if (q.rescue === 3) return q.growth.refined
     ? "内层禁制是筑基后期。查看越阶准备，再与程砚接出石室中的同伴。"

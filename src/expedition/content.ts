@@ -10,7 +10,7 @@ export function escortStory(s: {month: number}, index: number) {
   if (!yuArchive(s)) return encounters[index]!.story;
   if (index === 0) return "渡尺传人伸手去扶倾斜的药箱。蒙面人越过钱袋，刀尖直取箱底的旧账：“名单不能进山。”";
   if (index === 1) return "阵眼下压着一枚旧药签。" + readArrayTag(s);
-  return "青嶂指着吞噬草根的石偶：“有人把守路之物改成了杀人之物。”渡尺传人收好药签，退到阵外。";
+  return "青嶂指着正用双镰刨起药根的木魈：“有人把守路之物改成了杀人之物。”渡尺传人收好药签，退到阵外。";
 }
 export const escortResponses: Record<Move, { met: string; missed: string }> = {
   guard: { met: "你架开砸向肩头的刀背。", missed: "刀背抢在你前头落了下来。" },
@@ -64,7 +64,7 @@ export const encounters = [
     realm: 1,
     stage: 0,
     name: "守阵交锋",
-    foe: "蚀阵傀儡",
+    foe: "蚀阵木魈",
     hp: 64,
     attack: 12,
     cost: 40,
@@ -72,6 +72,6 @@ export const encounters = [
     pattern: ["discern", "guard", "strike", "guard"] as Move[],
     tells: arrayCues.map(cue => cue.tell),
     story:
-      "青嶂没有拦你。他指向吞噬草根的石偶：“有人把守路之物改成了杀人之物。”郁青护住药签退到阵外，等你斩断傀儡与旧阵的联系。",
+      "青嶂没有拦你。他指向正用双镰刨起药根的木魈：“有人把守路之物改成了杀人之物。”郁青护住药签退到阵外，等你斩断木魈与旧阵的联系。",
   },
 ] as const;

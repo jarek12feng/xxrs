@@ -5,7 +5,8 @@ import { mountainLetters } from "./homecoming";
 import InkVault from "./InkVault.vue";
 import WenCourt from "./WenCourt.vue";
 import { wenStory } from "./mentor";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
+import { useCinema } from "../presentation/cinema";
 import type { State, Intent } from "../world";
 import type { SoundCue } from "../sound-cues";
 import { standing } from "../recognition/standing";
@@ -62,12 +63,28 @@ useSceneScore(
       : undefined,
   "panel",
 );
+const screen = useCinema();
+let welcomed: State["life"] | undefined;
 function show() {
+  if (!here.value || props.busy || open.value) return;
+  const life = props.game.life;
+  // A visit is optional. Only the player's later response to the ward is saved.
+  if (!soul.value && !defended.value && welcomed !== life && screen?.({ kind: "homecoming" }, () => {
+    nextTick(() => {
+      if (box.value && here.value && props.game.life === life) enter(true);
+    });
+  })) {
+    welcomed = life;
+    return;
+  }
+  enter(false);
+}
+function enter(afterFilm: boolean) {
   scene.value = defended.value ? "court" : "arrival";
   hint.value = "";
   open.value = true;
   box.value?.showModal();
-  if (!defended.value) {
+  if (!defended.value && !afterFilm) {
     emit("sound", "vault-bronze");
     play([{ value: "bow", durationMs: 1800 }]);
   }

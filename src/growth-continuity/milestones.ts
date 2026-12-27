@@ -50,7 +50,7 @@ export function equipmentMilestone(before: State, after: State) {
     return milestone(
       "tideBlade",
       "试罡已过",
-      "石偶的罡衣已经破开，这柄剑的蓄势连招由你亲手试成。",
+      "剑魄的罡衣已经破开，这柄剑的蓄势连招由你亲手试成。",
       after.lizhao.cleared
         ? "离照取药已成，无须重走药池。可回古渡筹备凝婴；潮纹剑出战后，蓄势反击也能用于接雷，须与印珠按御器容量取舍。"
         : "你已掌握潮纹剑的蓄势破罡。离照药池仍有取药实战，可按阵势选用所得。",

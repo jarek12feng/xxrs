@@ -119,7 +119,7 @@ export function battleConclusion(before: State, after: State, intent: Intent) {
   if (previous.id === "item-golden" && before.itemGrowth.golden.duel?.kind === "proof" && !lost && !withdrew) {
     const proven = after.itemGrowth.golden.proven;
     return {
-      title: proven ? "剑破罡衣 · 试剑有成" : "石偶已退 · 破罡未成",
+      title: proven ? "剑破罡衣 · 试剑有成" : "剑魄已退 · 破罡未成",
       tone: proven ? "success" as const : "neutral" as const,
       body: current.last,
       next: proven ? "潮纹剑已通过试罡，可带它继续行险。" : "可再入石台，守势或辨影蓄潮后，抓住反击窗口出剑。",

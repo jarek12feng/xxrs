@@ -3,7 +3,6 @@ import { computed, ref, shallowRef, watch } from "vue";
 import type { State } from "../world";
 import type { Move, CombatArt } from "../combat";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
-import { characterArt } from "../presentation/art";
 import { combatExchangeDuration, type CombatSnapshot } from "../scene2d/combat/sequence";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";
 import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
@@ -18,7 +17,7 @@ function snapshot(game: State): CombatSnapshot | null {
     id: duel.kind, turn: duel.turn, player: duel.hp, enemy: duel.enemy,
     playerMax: duel.maxHp, tell: foe.pattern[duel.turn % foe.pattern.length],
     enemyMax: duel.maxEnemy ?? foe.hp, enemyName: foe.name,
-    enemyImage: characterArt("golem"), effect: duel.effect,
+    enemyImage: "/art/bestiary/blade.webp", effect: duel.effect,
     technique: duel.turn ? earnedName(game.itemGrowth.golden.last) : undefined,
   };
 }

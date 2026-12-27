@@ -58,6 +58,7 @@ function hit(id: Choice) {
     <dialog ref="panel" class="first-proof" aria-label="器物试锋" @cancel.prevent="close" @keydown.stop>
       <section
         v-if="picked && duel && player"
+        :class="{ well: duel.foe.image === 'bestiary/bell.webp' }"
         :style="{
           backgroundImage:
             'linear-gradient(#041a1dd9,transparent 45%,#071717ad),url(/art/' + duel.foe.ground + '.webp)',
@@ -204,6 +205,11 @@ section {
   min-height: 528px;
   background-size: cover;
   background-position: center;
+}
+section.well {
+  background-size: cover, 100% 92%;
+  background-position: center, center top;
+  background-repeat: no-repeat;
 }
 section :deep(.combat-field) {
   top: 9%;

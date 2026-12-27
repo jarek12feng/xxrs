@@ -102,7 +102,7 @@ export function debtScene(s: State) {
         : r.answer === "refuse"
           ? "天劫照常，外桩之约到此为止。"
           : wardRule(r.answer === "reverse", keptOrder(s), hasMirror(s))
-      : "守珠傀儡首合承伤 " +
+      : "抱珠蜃母首合承伤 " +
         (stake > 0 ? "+" : "最多减 ") +
         Math.abs(stake) +
         "。符已分定，撤回也不会重置。";
@@ -212,7 +212,7 @@ export function debtScene(s: State) {
   }
   if (!shore && !close)
     cost =
-      `守珠傀儡首合承伤，独取最多减 ${solo * combatUnit(2)}，分拓最多减 ${half * combatUnit(2)}，失手或径直迎战 +` +
+      `抱珠蜃母首合承伤，独取最多减 ${solo * combatUnit(2)}，分拓最多减 ${half * combatUnit(2)}，失手或径直迎战 +` +
       stake +
       "。深殿真诀只认整符，分拓可抢他半步，夺取截流身法。落手无悔。";
   if (shore && married(s) && r.answer === "refuse")

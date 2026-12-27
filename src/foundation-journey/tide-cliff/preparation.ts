@@ -45,7 +45,7 @@ export function learnedSkill(s: State, key: GateSkill) {
 }
 export function approach(s: State) {
   const skill = gateSkill(s);
-  if (skill) return gateSkills[skill] + "石傀一倒，便可试闸。";
+  if (skill) return gateSkills[skill] + "铁锚一落，便可试闸。";
   const mind = spiritReadiness(s).effectiveSense;
   return (
     "陶泊试着推了推分水盘。「一松手便弹回来。你若能分神，或有镇水的器物，倒能再撑一息。」" +

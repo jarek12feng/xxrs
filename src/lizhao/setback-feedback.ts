@@ -28,7 +28,7 @@ export function lizhaoReentry(s: State) {
     return '找药船修士重新安排结伴或设伏，到伏潮湾后可当面赔偿或应战。也可在港口选择绕行。';
   if (l.cleared) return '';
   return l.outerCleared
-    ? '沿前方道路直抵内层药池，可重新应战守炉傀儡。'
+    ? '沿前方道路直抵内层药池，可重新应战吞毒炉蟾。'
     : '沿前方道路踏上分潮石道，可重新应对禁阵。';
 }
 

@@ -8,6 +8,7 @@ import { approachFerry, ferryStep } from '../src/scene2d/ferry-entrance';
 import { swordFlight, swordGaze } from '../src/field-signs/sword-flight';
 import LessonCrossing from '../src/wayfaring/LessonCrossing.vue';
 import { provideTravelAudio } from '../src/wayfaring/travel-audio';
+import { provideCinema } from '../src/presentation/cinema';
 
 const play = vi.hoisted(() => vi.fn());
 const mounted = vi.hoisted(() => vi.fn());
@@ -140,6 +141,29 @@ it('剑从左岸掠水向山门远去，越过少年前后只转头一次', () =
   expect(last.opacity).toBe(0);
 });
 
+it('一袖平江后搬起药包，保留少年的惊叹，不重播御剑与破空声', async () => {
+  const game = shallowRef(createGame('听雨','wood',42));
+  const host = document.createElement('div');
+  const sound = vi.fn();
+  let cinema!: ReturnType<typeof provideCinema>;
+  const app = createApp({setup() {
+    cinema = provideCinema(vi.fn());
+    return () => h(OpeningScene,{game:game.value,busy:false,onSound:sound});
+  }});
+  app.mount(host);
+  try {
+    expect(cinema.show({kind:'stillRiver'})).toBe(true);
+    await nextTick();
+    cinema.finish();
+    game.value = dispatch(game.value,{type:'qiJourney',action:'entry:unload',id:'unload'});
+    await nextTick();
+    await nextTick();
+    expect(host.querySelector('.sword-run')).toBeNull();
+    expect(host.querySelector('.passing [role="status"]')?.textContent).toContain('原来……人真的能飞。');
+    expect(sound).not.toHaveBeenCalledWith('sword-passing');
+  } finally { app.unmount(); }
+});
+
 it('少年循剑光惊叹，选定志向才响铃，陆迟走到岸边再开口，读档不重演', async () => {
   const game = shallowRef(createGame('听雨','wood',42));
   const host = document.createElement('div');
@@ -234,7 +258,8 @@ it('少年循剑光惊叹，选定志向才响铃，陆迟走到岸边再开口�
     };
     const saved = JSON.stringify(game.value);
     const dock = host.querySelector<HTMLElement>('.conversation-dock')!;
-    expect(dock.style.getPropertyValue('--speaker-x')).toBe('38%');
+    // 陆迟已从船边走到药篓旁，对话跟随落脚点。
+    expect(dock.style.getPropertyValue('--speaker-x')).toBe('46%');
     expect(dock.querySelector('.conversation-bubble .spoken-dark')?.textContent).toContain('我叫陆迟');
     expect(dock.querySelector('.conversation-bubble .conversation-actions')).toBeNull();
     expect(host.querySelector('.conversation-dock .conversation-actions')?.textContent).toContain('你认得这药篓');

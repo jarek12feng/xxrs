@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from "vue";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
 import { swordFlight, swordGaze, type SwordGaze } from "./sword-flight";
 
+const props = defineProps<{ flightShown?: boolean }>();
 const emit = defineEmits<{ start: []; gaze: [value: SwordGaze]; finish: [] }>();
 const root = ref<HTMLElement>();
 const rider = ref<HTMLElement>();
@@ -45,7 +46,7 @@ function start(textOnly = false) {
 }
 onMounted(() => {
   environment = observeActionEnvironment(() => emit("finish"));
-  if (environment.reduced()) start(true);
+  if (props.flightShown || environment.reduced()) start(true);
   else if (image.value?.complete && image.value.naturalWidth) start();
   else timer = setTimeout(() => start(true), 2000);
 });
@@ -58,7 +59,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="passing" :class="{ ready, still }">
-    <div ref="rider" class="sword-run" aria-hidden="true">
+    <div v-if="!flightShown" ref="rider" class="sword-run" aria-hidden="true">
       <i></i><img ref="image" src="/art/wayfaring/foundation-flight.webp" alt="" @load="start()" @error="start(true)" />
     </div>
     <svg aria-hidden="true" viewBox="0 0 240 80" preserveAspectRatio="none">

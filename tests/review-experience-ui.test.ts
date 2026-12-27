@@ -56,11 +56,11 @@ it("独立战斗栏不再生成遮挡面板，鼠标按钮仍派发安全撤退"
   const { host, state, click } = mount("lizhao-battle", true);
   expect(host.querySelector(".battle-inspector")).toBeNull();
   expect(host.querySelector(".combat-vitals")?.textContent).toContain(
-    "守炉傀儡",
+    "吞毒炉蟾",
   );
   expect(
     host.querySelector(".lizhao-enemy img")?.getAttribute("src"),
-  ).toContain("golem");
+  ).toContain("bestiary/furnace");
   await click("撤回港口");
   expect(state.value.lizhao.duel).toBeNull();
   expect(state.value.lizhao.location).toBe("harbor");

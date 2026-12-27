@@ -337,8 +337,8 @@ export function conclaveGoal(s: State) {
     return c.depth
       ? bellLead(s) || "以定神珠护住识海，争取抱元凝神录。"
       : c.rival && !debtResult(s) ? presentTidePartner(s)
-        ? "贺崇按住分潮符，裴逐风踩住另一端。守珠傀儡已醒。"
-        : "贺崇先到了。分潮符还在他手边，守珠傀儡已经醒了。"
+        ? "贺崇按住分潮符，裴逐风踩住另一端。抱珠蜃母已醒。"
+        : "贺崇先到了。分潮符还在他手边，抱珠蜃母已经醒了。"
       : "探明外殿，争取凝婴所需的定神珠。";
   if (!c.stage) return goldenBlock(s);
   if (
@@ -495,7 +495,7 @@ export function runConclave(
     record(
       c.depth
         ? "定神珠映出深处阵纹，你循已知石道直抵照神阵枢。" + openBell(s)
-        : "三宗验过会谷胜绩，打开潮门。归潮外殿中，守珠傀儡护着一枚温润灵珠。" + arrival(s),
+        : "三宗验过会谷胜绩，打开潮门。归潮外殿中，蜃母张开蚌壳，怀中一颗珠子照亮了满殿的水。" + arrival(s),
     );
   }
   if(a.kind === "tournament") {

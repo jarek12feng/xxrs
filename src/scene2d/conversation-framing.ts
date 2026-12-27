@@ -28,6 +28,11 @@ export function useConversationFraming(
     overflow.value = false;
     if (!field || !dock || !id) return;
     const actor = field.querySelector<HTMLElement>(`[data-hotspot="${id}"]`);
+    // A person hotspot can be taller than the drawing. Measure the cast as
+    // well, including the listener who walks into frame after the dock opens.
+    const cast = field.querySelectorAll<HTMLElement>(
+      '.scene-actor, .walking-actor, .road-npc, .mist-luchi, .lizhao-hero, .foundation-companion, .court-person, .manual-student',
+    );
     function place() {
       readScroll();
       if (!actor || !dock || !field) return;
@@ -39,20 +44,39 @@ export function useConversationFraming(
       dock.style.setProperty("--speaker-x", `${center - box.left - 4}px`);
       // The actor and the painting move together. Subtracting their two tops
       // removes the previous pan, including during its easing transition.
-      const head = person.top - stage.top + field.offsetTop;
-      const shoulder = head + Math.min(82, person.height * .32);
-      const overActor = center > box.left - 22 && center < box.right + 22;
-      const aboveHead = dock.offsetHeight > 0 && dock.offsetTop + dock.offsetHeight <= head;
-      const shift = overActor && !aboveHead ? Math.min(stage.height * .32, shoulder + 16 - dock.offsetTop) : 0;
-      field.style.setProperty("--dialogue-pan", `${-Math.max(0, Math.round(shift))}px`);
+      let shift = 0;
+      for (const figure of [actor, ...cast]) {
+        const rect = figure === actor ? person : figure.getBoundingClientRect();
+        if (!rect.height || !rect.width) continue;
+        const x = rect.left + rect.width / 2;
+        if (x < box.left - 22 || x > box.right + 22) continue;
+        // In a split view a bottom-aligned portrait may be limited by width.
+        // Its transparent letterbox above the head cannot count as clearance.
+        const image = figure instanceof HTMLImageElement ? figure : figure.querySelector<HTMLImageElement>('img:not(.walk-crop img)');
+        const paintedHeight = image?.naturalWidth && getComputedStyle(image).objectFit === 'contain'
+          ? Math.min(rect.height, rect.width * image.naturalHeight / image.naturalWidth)
+          : rect.height;
+        const head = rect.bottom - paintedHeight - stage.top + field.offsetTop;
+        if (dock.offsetHeight && dock.offsetTop + dock.offsetHeight <= head) continue;
+        const shoulder = head + Math.min(96, paintedHeight * .4);
+        shift = Math.max(shift, shoulder + 16 - dock.offsetTop);
+      }
+      field.style.setProperty("--dialogue-pan", `${-Math.round(Math.min(stage.height * .32, shift))}px`);
     }
     place();
+    field.addEventListener("load", place, true);
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(place);
-    for (const node of [field, dock, actor, list, ...Array.from(list?.children ?? [])]) {
+    const movement = typeof MutationObserver === "undefined" ? undefined : new MutationObserver(place);
+    for (const figure of cast) {
+      if (figure.matches(".walking-actor")) movement?.observe(figure, { attributeFilter: ["data-moving"] });
+    }
+    for (const node of [field, dock, actor, list, ...cast, ...Array.from(list?.children ?? [])]) {
       if (node) observer?.observe(node);
     }
     clean(() => {
       observer?.disconnect();
+      movement?.disconnect();
+      field.removeEventListener("load", place, true);
       field.style.removeProperty("--dialogue-pan");
       dock.style.removeProperty("--speaker-x");
     });

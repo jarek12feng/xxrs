@@ -83,7 +83,7 @@ it("温养现场收回与出战发公共命令，细则默认折叠，出战后�
     expect(game.value.itemGrowth.golden.duel?.kind).toBe("proof");
     expect(root.querySelector(".artifact-loadout")).toBeNull();
     expect(root.querySelector(".bench-blade")).toBeNull();
-    expect(root.querySelector('.scene-landscape[style*="outer-sea/inner"]')).not.toBeNull();
+    expect(root.querySelector('.scene-landscape[style*="world-story/lizhao/chamber"]')).not.toBeNull();
     button("撤回药船").click();
     await nextTick();
     expect(root.querySelector(".combat-field")).toBeNull();

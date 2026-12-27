@@ -384,7 +384,7 @@ const sceneGoal = computed(() => {
     (active.value && (inPavilion.value || atPass.value || road.value.stage === "home")))
     return "";
   if (atSealedArray.value) return swordOverArray(props.game)
-    ? "两道石影压在阵口。升到刻痕上方，便能看清哪一道踩实了。"
+    ? "两道木影压在阵口。升到刻痕上方，便能看清哪一道踩实了。"
     : "青嶂去守退路，等你叫他开阵。阵核由你来对付。";
   if (resumeEscort.value && !active.value) return "药车还在等你。上回只用了筹备的一月，补给灵石还在囊中。";
   if (scout.value && road.value.stage === "camp" && !active.value)

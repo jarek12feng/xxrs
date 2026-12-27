@@ -796,7 +796,7 @@ watch(() => j.value.note, note => {
 .nascent-journey-stage.trial-quay {--landscape-position:center bottom}
 .nascent-journey-stage :deep(.scene-actor:has(.hotspot-actor)) { height: 25%; width: 12%; }
 .nascent-journey-stage :deep(.scene-actor[data-hotspot="fourth"] .actor-name){visibility:visible}
-.nascent-journey-stage :deep(.scene-actor:is([data-hotspot="fourth"],[data-hotspot="ruan"]):has(.hotspot-actor)) { height: 19%; width: 9%; }
+.nascent-journey-stage :deep(.scene-actor:is([data-hotspot="fourth"],[data-hotspot="ruan"],[data-hotspot="que-gate"]):has(.hotspot-actor)) { height: 19%; width: 9%; }
 .nascent-journey-stage :deep(.scene-actor[data-hotspot="remedy-trader"]) { height: 16%; width: 8%; }
 .nascent-journey-stage :deep(.scene-actor[data-hotspot="beacon-traveler"]) { height: 20%; width: 9%; }
 .nascent-journey-stage :deep(.narrative-goal) { width:clamp(230px,25%,330px); }

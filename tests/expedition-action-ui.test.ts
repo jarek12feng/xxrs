@@ -7,7 +7,7 @@ it('旧战报只呈现状态，新一招及终局才播放，Esc不修改战果'
  vi.useFakeTimers();
  const quest=shallowRef<Expedition>({...freshExpedition(),attempts:1,effect:'strike' as const,duel:{hp:30,enemy:40,turn:2}});
  const host=document.createElement('div');
- const app=createApp({render:()=>h(BattleStage,{quest:quest.value,gender:'male',realm:0,foe:'蚀阵傀儡'})});app.mount(host);
+ const app=createApp({render:()=>h(BattleStage,{quest:quest.value,gender:'male',realm:0,foe:'蚀阵木魈'})});app.mount(host);
  try{
   expect(host.querySelector('.battle-stage')?.classList.contains('strike')).toBe(false);
   quest.value={...quest.value,duel:{hp:28,enemy:32,turn:3}};await nextTick();
@@ -56,7 +56,7 @@ it('首合专顾郁青时，药篓的后果与新一合一起显示，数值留�
  } finally { app.unmount(); }
 });
 
-it('远征真实入口在战场卸载后保留蚀阵傀儡的败退；重新打开旧战报不重播',async()=>{
+it('远征真实入口在战场卸载后保留蚀阵木魈的败退；重新打开旧战报不重播',async()=>{
  const { default: ExpeditionPanel } = await import('../src/expedition/ExpeditionPanel.vue');
  const { expeditionSession } = await import('../tools/expedition-simulation');
  const {dispatch,validState} = await import('../src/core');
@@ -70,7 +70,7 @@ it('远征真实入口在战场卸载后保留蚀阵傀儡的败退；重新打�
  const before=structuredClone(route.state);
  const wrong=dispatch(before,{type:'expedition',action:'strike',id:'array-wrong-shadow'});
  expect(wrong.expedition.duel?.turn).toBe(1);
- expect(wrong.expedition.last).toContain('草根未动的那具石影');
+ expect(wrong.expedition.last).toContain('草根未动的那具木影');
  before.expedition.duel!.hp=1;
  const after=dispatch(before,{type:'expedition',action:'strike',id:'terminal-stage'});
  expect(validState(after)).toBe(true);
@@ -83,12 +83,12 @@ it('远征真实入口在战场卸载后保留蚀阵傀儡的败退；重新打�
  try{
    expect(document.querySelector('.combat-field')).not.toBeNull();
    game.value=wrong;await nextTick();
-   expect(document.querySelector('.expedition-panel .cargo-exchange')?.textContent).toContain('草根未动的那具石影');
+   expect(document.querySelector('.expedition-panel .cargo-exchange')?.textContent).toContain('草根未动的那具木影');
    expect(document.querySelector('.expedition-panel .combat-reference details')?.textContent).not.toContain('草根未动');
    game.value=before;await nextTick();
    game.value=after;await nextTick();
    const end=host.querySelector('[data-arrival="loss"]');
-   expect(end?.getAttribute('data-foe')).toBe('golem');
+   expect(end?.getAttribute('data-foe')).toBe('root');
    expect(end?.textContent).toContain('交锋失利');
    app.unmount();app=mount();app.mount(host);
    expect(host.querySelector('[data-arrival="loss"]')).toBeNull();
@@ -138,7 +138,7 @@ it.each(['win', 'loss'] as const)('青嶂关续读守阵交锋后，场内显示
   const receipt = actionReceipt(before, game.value, { type: 'expedition', action: 'strike' });
   expect(receipt?.battle).toBe(true);
   await vi.advanceTimersByTimeAsync(1000);
-  expect(host.querySelector(`[data-arrival="${outcome}"]`)?.getAttribute('data-foe')).toBe('golem');
+  expect(host.querySelector(`[data-arrival="${outcome}"]`)?.getAttribute('data-foe')).toBe('root');
   if (outcome === 'win') {
    const panel = host.querySelector('.expedition-panel')!;
    expect(panel.firstElementChild?.textContent).toContain('连阵核都叫你破了');

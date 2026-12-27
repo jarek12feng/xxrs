@@ -149,7 +149,7 @@ const choices = computed(() => {
     }
     add("收势撤回 · 保留此前所得", { kind: "withdraw" });
   } else if (t.location === "vault") {
-    add(t.depth ? "以定神珠照阵" + bellWarning(s) : "迎战守珠傀儡" + fightWarning(s), { kind: "fight" });
+    add(t.depth ? "以定神珠照阵" + bellWarning(s) : "迎战抱珠蜃母" + fightWarning(s), { kind: "fight" });
     add("撤回会谷 · 行装保留", { kind: "withdraw" });
   } else {
     if (!t.stage && s.outerSea.cleared === 2)

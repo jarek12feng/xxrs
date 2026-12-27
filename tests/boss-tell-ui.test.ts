@@ -34,8 +34,12 @@ afterEach(() => {
 it.each([
   [guardian.id, guardian.enemyImage, "stone"],
   ["qi-0-3-spring-python", "/art/scene2d/spring-python-v1.png", "beast"],
-  ["escort-7", golem, "stone"],
-  ["sea-2", golem, "stone"],
+  ["well", golem, "stone"],
+  ["escort-7", "/art/bestiary/root.webp", "sickle"],
+  ["frontier", "/art/bestiary/wind.webp", "claw"],
+  ["sluice", "/art/bestiary/sluice.webp", "anchor"],
+  ["lizhao-inner", undefined, "venom"],
+  ["sea-2", "/art/puppets/pearl-dragon.webp", "surge"],
   ["qi-narrative-branch", raider, "rival"],
   ["rank5", "/art/characters/qiuxingluo.webp", "array"],
   ["escort-7", raider, undefined],
@@ -63,7 +67,7 @@ it("重砸蓄力与下压跟随已出手的来势，即使被完全化解也不�
 });
 
 it("下合的重招仅在本合结束后预告，跳过本次重招后清场", async () => {
-  const before = { ...guardian, id: "sea-2", enemyImage: golem, enemyName: "内府守枢石卫" };
+  const before = { ...guardian, id: "sea-2", enemyImage: "/art/puppets/pearl-dragon.webp", enemyName: "鳞蛟" };
   const { host, snapshot, cue } = field({ ...before, turn: 2, tell: "discern" });
   const skip = async () => {
     host.querySelector<HTMLButtonElement>("[data-combat-skip]")!.click();

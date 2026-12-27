@@ -2,6 +2,26 @@ import type { Gender } from "../social";
 import type { Screening } from "./cinema";
 
 export async function prepareFilm(canvas: HTMLCanvasElement, film: Screening, gender: Gender) {
+  if (film.kind === "north") {
+    const { prepareNorth } = await import("../nascent-journey/war/cinema");
+    return prepareNorth(canvas, !!film.tideArray);
+  }
+  if (film.kind === "heart") {
+    const { prepareHeart } = await import("../nascent-soul/heart-cinema");
+    return prepareHeart(canvas, film.memories ?? []);
+  }
+  if (film.kind === "ascend" && gender === "male") {
+    const { prepareFinale } = await import("../gate-cinema/finale");
+    return prepareFinale(canvas);
+  }
+  if (film.kind === "homecoming") {
+    const { prepareHomecoming } = await import("../sect-return/cinema");
+    return prepareHomecoming(canvas);
+  }
+  if (film.kind === "stillRiver") {
+    const { prepareStillRiver } = await import("../cloud-prologue/still-river");
+    return prepareStillRiver(canvas);
+  }
   if (film.kind === "conclave") {
     const { prepareConclave } = await import("../conclave/cinema/arrival");
     return prepareConclave(canvas);

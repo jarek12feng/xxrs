@@ -246,14 +246,7 @@ const decidingPursuit = computed(() => awaitingDecision.value && selected.value 
 const foeArt = computed(() =>
   visibleOpponent.value === "han" || visibleLocation.value === "bay"
     ? "/art/review-fixes/han-lizhou.webp"
-    : characterArt(
-        "golem",
-        combat.beat.value?.phase === "impact" && combat.beat.value.enemyLost
-          ? "hurt"
-          : combat.beat.value?.phase === "strike"
-            ? "attack"
-            : "idle",
-      ),
+    : "/art/bestiary/furnace.webp",
 );
 const revisit = computed(()=>l.value.location==='harbor' ? revisitView(props.game,'lizhao') : null);
 const apothecaryPresent = computed(() => l.value.location === 'harbor' || (l.value.location === 'chamber' && l.value.recipeVerified));
@@ -339,7 +332,7 @@ const combatOptions = computed(() => {
       preview: p && han
         ? (p.herbs ? `耗草 ${p.herbs} · ` : "") + hanTrade[move]
         : p && tideWindow.value?.tactic === "breath" && move === "discern"
-        ? `留傀取药、演示药理 · 承伤 ${p.incoming} · 积毒 ${p.toxin}`
+        ? `留蟾取药、演示药理 · 承伤 ${p.incoming} · 积毒 ${p.toxin}`
         : p && tideWindow.value?.tactic === "spring" && move === "guard"
         ? `母株护体 · 回气 ${p.healing} · 排尽潮毒`
         : p && current.value && !art
@@ -378,7 +371,7 @@ const hanTrade = {
   discern: "水面映得出他的脚步，暗流却藏在脚下",
 };
 const furnaceTrade = {
-  guard: "可卸去石臂的冲劲，袖口仍会沾上黑沫",
+  guard: "可卸去前爪的冲劲，袖口仍会沾上黑沫",
   strike: "阵枢露出时劲力可入炉，闭合时当心反震",
   discern: "排出的潮毒随水走，药路能留一合",
 };
@@ -530,7 +523,7 @@ const hero = computed(() =>
         :retreat-label="l.duel.kind === 'han' ? '暂撤回港口 · 追索未了 · 不耗年月、不加伤' : '撤回港口 · 不耗年月、不加伤'"
         :retreat-disabled="!!lizhaoQuote(game, { kind: 'withdraw' }).error"
         :last-exchange="exchangeReport?.rest"
-        :help="l.duel.kind === 'han' ? '韩砺舟借浪换位时辨清外礁，可以带药脱身。取得雇契须赢下交锋。' : current ? '潮毒浓时，留意袖口与炉轮之间的黑沫。石臂压来，池水能卸去冲劲。炉轮向内抽水，毒息也能倒灌进去。' : '辨影排毒并留下一合药路。守势可等潮退后反击；阵枢露出时，反击能打入内层。'"
+        :help="l.duel.kind === 'han' ? '韩砺舟借浪换位时辨清外礁，可以带药脱身。取得雇契须赢下交锋。' : current ? '潮毒浓时，留意袖口与炉轮之间的黑沫。前爪压来，池水能卸去冲劲。炉轮向内抽水，毒息也能倒灌进去。' : '辨影排毒并留下一合药路。守势可等潮退后反击；阵枢露出时，反击能打入内层。'"
         @move="move"
         @retreat="send({ kind: 'withdraw' })"
       >
@@ -595,6 +588,10 @@ const hero = computed(() =>
 /* Anchor cover cropping to the pool itself, including when the inspector opens. */
 .pool-terrace {--landscape-position:36.6% 79%}
 .lotus-bank { position:absolute; left:36.6%; top:79%; transform:translate(-50%,-78%); width:8%; display:flex;justify-content:center; padding:0; background:none; border:none; cursor:pointer; pointer-events:auto; }
+.lizhao-stage :deep(.scene-actor[data-hotspot="friends"]) {
+  width: 18%;
+  height: 43%;
+}
 .lizhao-stage :deep(.scene-actor[data-hotspot="lotus"]) { height:43%; width:18%; grid-template-rows:100%; }
 /* In split view cover scales the painted rim with the field height, not its width. */
 .pool-terrace:not(.in-combat) :deep(.world-figures) { container: lotus-ground / size; }

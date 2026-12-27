@@ -230,7 +230,7 @@ async function send(step: RiftAction["step"]) {
           :art="r.art"
           :healing="r.healing"
           :aftermath="r.outcome === 'loss' ? 'warning' : undefined"
-          :array-target="r.enemy.kind === 'array'"
+          :array-target="r.enemy.kind === 'array' && r.enemy.image !== 'bestiary/echo'"
           quick-basics
           :practice-sound="!!r.art"
           @impact="contact"
@@ -254,7 +254,7 @@ async function send(step: RiftAction["step"]) {
           @winding="winding = $event"
         >
           <template #field-effect="{ beat }">
-            <Underflow v-if="field.realm !== 3 && beat" :beat="beat" :stone="r.enemy.kind === 'array' || r.enemy.image.includes('deer')" />
+            <Underflow v-if="field.realm !== 3 && beat" :beat="beat" :stone="(r.enemy.kind === 'array' && r.enemy.image !== 'bestiary/echo') || r.enemy.image.includes('deer')" />
             <StormField v-if="field.realm === 3 && (r.enemy.kind === 'array' || r.enemy.image === 'realm-actions/wyrm') && (beat || r.outcome==='ongoing') && !receipt"
               :seal="r.enemy.kind === 'array'" :phase="beat?.phase" :tell="beat?.incomingTell ?? tell(r)" />
             <CrucibleField v-if="r.crucible && !receipt && r.outcome==='ongoing'" :run="r" />
@@ -476,6 +476,8 @@ async function send(step: RiftAction["step"]) {
 </template>
 
 <style scoped>
+.site:has(.crucible) :deep(.combat-player) { left: 16%; }
+.site:has(.crucible) :deep(.combat-enemy) { right: 13%; }
 .site[data-realm="3"] :deep(.combat-enemy > img) {
   filter:drop-shadow(0 4px 11px #10072dcc) drop-shadow(0 0 5px #b2a8ff8c);
 }
@@ -524,6 +526,12 @@ async function send(step: RiftAction["step"]) {
 }
 .site[data-layer="2"]::before {
   background: radial-gradient(ellipse at center, transparent 34%, #4d180a91);
+}
+.site[data-realm="1"] {
+  /* Keep the well lip under both fighters, above the two rows of commands. */
+  background-size: cover, 100% 86%;
+  background-position: center, center top;
+  background-repeat: no-repeat;
 }
 .site :deep(.combat-field.dim) {
   opacity: 0.15;

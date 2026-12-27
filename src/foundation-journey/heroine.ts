@@ -87,7 +87,7 @@ export function heroineGoal(s: State): string {
   if(q.cultivation>=400 && !h.expedition)return '回行前居听苏婉宁说明下一次古道探路的计划与备用标记。';
   if(h.expedition && q.rescue===0)return '前往云外古道，与陶泊核实探路队的消息。';
   if(q.rescue===1)return '用你与苏婉宁约定的短线、双点标记问讯，先确认队伍处境。';
-  if(q.rescue===2)return h.supplied?'外缘补给已送达，向程砚学习稳脉，商定内层接应。':q.won.includes('frontier')?'外缘道路已经打通；送入补给，稳住归绳。':'击退外缘石偶，送入第一批补给；内侧已有同道回讯。';
+  if(q.rescue===2)return h.supplied?'外缘补给已送达，向程砚学习稳脉，商定内层接应。':q.won.includes('frontier')?'外缘道路已经打通；送入补给，稳住归绳。':'击退踏罡彪，送入第一批补给；内侧已有同道回讯。';
   if(q.rescue===3)return '苏婉宁已经标好内侧落点；备好功法与灵器，入内接应。';
   return '';
 }

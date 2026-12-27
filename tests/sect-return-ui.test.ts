@@ -6,6 +6,9 @@ import { recordFact } from "../src/proof-chronicle/rules";
 import { lives } from "../src/timeline/cultivators";
 import { styleSoundKey } from "../src/scene2d/combat/style-sound";
 import WenCourt from "../src/sect-return/WenCourt.vue";
+import MountainCourt from "../src/sect-return/MountainCourt.vue";
+import { provideCinema } from "../src/presentation/cinema";
+import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
 import InkVault from "../src/sect-return/InkVault.vue";
 import FalseLetter from "../src/outer-sea/FalseLetter.vue";
 import old from "../docs/returning-tide-continuation-20261113/normal-save-month1922.json";
@@ -16,6 +19,54 @@ async function click(host: Element, text: string) {
   button!.click();
   await nextTick();
 }
+
+it("主动归山才鸣金钟，演出结束由玩家还礼，暂离后重进不连播", async () => {
+  const game = outerSeaCheckpoint("blade");
+  const host = document.createElement("div");
+  const act = vi.fn(), sound = vi.fn();
+  let cinema!: ReturnType<typeof provideCinema>;
+  const app = createApp({ setup() {
+    cinema = provideCinema(vi.fn());
+    return () => h(MountainCourt, { game, busy: false, onAct: act, onSound: sound });
+  }});
+  app.mount(host);
+  try {
+    const court = document.querySelector<HTMLDialogElement>(".mountain-court")!;
+    expect(cinema.active.value).toBeUndefined();
+    await click(host, "听松金钟");
+    expect(cinema.active.value?.kind).toBe("homecoming");
+    expect(court.open).toBe(false);
+    cinema.finish();
+    await nextTick();
+    await nextTick();
+    expect(court.open).toBe(true);
+    expect(sound).not.toHaveBeenCalledWith("vault-bronze");
+    expect(court.textContent).toContain(game.journey.branch === "none" ? "山外客" : "为你一人而鸣");
+    await click(court, "离开山门");
+    await click(host, "听松金钟");
+    expect(cinema.active.value).toBeUndefined();
+    await click(court, "还礼");
+    expect(court.textContent).toContain("七道符");
+    expect(act).not.toHaveBeenCalled();
+  } finally { app.unmount(); }
+});
+
+it("已解七道剑符的金丹存档进问剑台不重演迎礼", async () => {
+  const game = structuredClone(outerSeaCheckpoint());
+  recordFact(game, "goldWard");
+  const host = document.createElement("div");
+  let cinema!: ReturnType<typeof provideCinema>;
+  const app = createApp({ setup() {
+    cinema = provideCinema(vi.fn());
+    return () => h(MountainCourt, { game, busy: false });
+  }});
+  app.mount(host);
+  try {
+    await click(host, "青岳宗山门");
+    expect(cinema.active.value).toBeUndefined();
+    expect(document.querySelector(".mountain-court[open]")?.textContent).toContain("问剑台");
+  } finally { app.unmount(); }
+});
 
 it("药庐先搭脉再遇袭，兼救报价、确认命令与落下的铜印相符", async () => {
   const game = shallowRef(migrateSave(old));

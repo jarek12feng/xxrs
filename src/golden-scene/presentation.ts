@@ -40,7 +40,7 @@ export function goldenCombat(s: State, domain: GoldenDomain) {
       ? rivalImage(foe.name)
       : array
         ? undefined
-        : domain==="sea" ? seaImage(s.outerSea.duel!.depth) : "/art/characters/golem.webp",
+        : domain==="sea" ? seaImage(s.outerSea.duel!.depth) : "/art/bestiary/pearl.webp",
     effect: d.effect,
     ...(d.turn ? {technique: earnedName(domain==="sea" ? s.outerSea.last : s.conclave.last)} : {}),
     enemyMax: battleLimits(d, foundationPower(s).hp, foe.hp).enemy,
@@ -126,7 +126,7 @@ export function goldenCue(
     if (after.place === "vault")
       return after.depth
         ? "重返归潮深处，定神珠护住识海"
-        : "沿石阶入归潮，守珠傀儡立在阵前";
+        : "沿石阶入归潮，蜃母抱珠拦在阵前";
     if (before.place === "ruins" && after.place === "ferry")
       return "循石道撤回，已探明的路仍在";
     if (before.place === "vault" && after.place === "court")
@@ -204,6 +204,6 @@ export function goldenGuardian(s: State, domain: GoldenDomain) {
     s.conclave.location === "vault" &&
     s.conclave.depth < 2
   )
-    return { name: conclaveFoe(s).name, array: s.conclave.depth === 1, image:s.conclave.depth===1?undefined:"/art/characters/golem.webp" };
+    return { name: conclaveFoe(s).name, array: s.conclave.depth === 1, image:s.conclave.depth===1?undefined:"/art/bestiary/pearl.webp" };
   return null;
 }

@@ -384,6 +384,7 @@ function changeInnPlace() {
   active.value = "";
 }
 const fieldBackdrop = computed(() => {
+  if (q.value.duel?.id === "culmination") return "/scenes/cloud-frontier.jpg";
   if (atNursery.value) return q.value.sides.estate.step === 1 ? "/art/foundation-journey/estate-nursery-sluice-v1.webp" : "/art/foundation-journey/estate-root-channel-v1.webp";
   if (atInn.value) return "/art/foundation-journey/" + (innAtGate.value ? "roadside-pavilion" : q.value.sides.inn.outcome === "roof" ? "inn-mended-shelter-v1" : "inn-old-shelter-v1") + ".webp";
   if (ferrySide.value) return active.value === "ferry-kin" && q.value.sister === "reunited"
@@ -554,7 +555,7 @@ function selectObject(id: string, focusOptions = false) {
     : atWork && estateHost.value
     ? { x: closure.value && !closureWithHost.value ? 16 : 47, y: 88 }
     : id === "scout" && apprentice.value ? {x:51,y:88}
-    : (id === "smith" || id === "scout") && target ? {x:target.x-9,y:88} : id === "estate-worker" && worker.value
+    : (id === "smith" || id === "scout") && target ? {x:target.x + (id === "smith" ? -14 : 14),y:88} : id === "estate-worker" && worker.value
     ? {x:worker.value.foot.x + 10, y:worker.value.foot.y}
     : inWellRoom.value && id === "encounter" ? {x:53,y:86}
       : atWellEntrance.value && id === "ferry-kin" ? wellSideFoot
@@ -838,7 +839,7 @@ function cultivationOutlookAct(intent: Intent) {
       </SecretPactPanel>
     </template>
     <NarrativeStage compact-inspector
-      :class="{'trial-board':mode==='board', 'frontier-bank':scene.endsWith('/frontier-valley.webp'), 'estate-yard': !!estateDay && !sceneBattle, 'estate-order-open': atEstate && active === 'revisit', 'well-fight': sceneBattle === 'well', 'low-field': (sceneBattle?.startsWith('rank') && sceneBattle !== 'rank2') || sceneBattle === 'well' || sceneBattle === 'culmination' || sceneBattle === 'snow' || sceneBattle === 'estate', 'ferry-shore-field': atFerryShore, 'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || sceneBattle === 'sluice' || sceneBattle === 'moon' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'well-trial': sceneBattle === 'application', 'well-entry-stage': atWellEntrance && active === 'well-entry', 'ferry-settlement-stage': atFerryShore && q.ferry === 3, 'journey-object-open': atNursery || (carriesPack && active === 'prepare')}"
+      :class="{'trial-board':mode==='board', 'frontier-bank':scene.endsWith('/frontier-valley.webp'), 'inn-gate':atInn && innAtGate, 'estate-yard': !!estateDay && !sceneBattle, 'estate-order-open': atEstate && active === 'revisit', 'well-fight': sceneBattle === 'well', 'low-field': (sceneBattle?.startsWith('rank') && sceneBattle !== 'rank2') || sceneBattle === 'well' || sceneBattle === 'culmination' || sceneBattle === 'snow' || sceneBattle === 'estate', 'ferry-shore-field': atFerryShore, 'side-duel': sceneBattle === 'rank2' || sceneBattle === 'deer' || sceneBattle === 'salamander' || sceneBattle === 'frontier' || sceneBattle === 'sluice' || sceneBattle === 'moon' || flowOpponent, 'flow-duel': flowOpponent, 'breathing-duel': sceneBattle === 'steady', 'well-trial': sceneBattle === 'application', 'well-entry-stage': atWellEntrance && active === 'well-entry', 'ferry-settlement-stage': atFerryShore && q.ferry === 3, 'journey-object-open': atNursery || (carriesPack && active === 'prepare')}"
       v-else
       :image="sceneBattle === 'moon' ? '/art/moon-pool/terrace.webp' : sceneBattle === 'sluice' ? '/art/tide-cliff/cliff.webp' : field.image.value"
       :title="
@@ -1699,7 +1700,7 @@ function cultivationOutlookAct(intent: Intent) {
 
 <style scoped>
 .foundation-panel :deep(.scene-actor:has(img[src*="/art/reunions/"])) {
-  grid-template:100% / 100%; height:43%; width:min(17%,220px);
+  grid-template:100% / 100%; height:var(--snow-figure-height,43%); width:min(17%,220px);
 }
 .foundation-panel :deep(.scene-actor img[src*="/art/reunions/"]) {width:100%}
 .foundation-panel :deep([data-hotspot="closure"] img[src*="/ji-"]),
@@ -1736,6 +1737,7 @@ function cultivationOutlookAct(intent: Intent) {
     bottom: 44%;
   }
   .low-field :deep(.combat-name) { bottom: -24px; }
+  .low-field[data-stage*=":culmination:"] :deep(.combat-player) { left: 27%; bottom: 37%; }
   .well-fight :deep(.combat-player) { left: 17%; bottom: 41%; }
   .well-fight :deep(.combat-enemy::before) {
     content: "";
@@ -1784,7 +1786,16 @@ function cultivationOutlookAct(intent: Intent) {
   .low-field :deep(.combat-art) { inset: 16% 27% 40%; }
 }
 /* Keep feet inside the painted circle and reserve the stairs for controls. */
-.frontier-bank { --landscape-position:center bottom; }
+@media (min-width: 1200px) {
+  .foundation-panel :deep([data-stage^="journey:snow:"]) { --snow-figure-height: clamp(260px, 32vh, 380px); }
+}
+.frontier-bank, .inn-gate { --landscape-position:center bottom; }
+@media (min-width: 901px) and (max-width: 1199px) {
+  .foundation-panel :deep([data-stage^="journey:snow:"]) { --snow-figure-height: 205px; }
+  .foundation-panel :deep([data-stage^="journey:snow:"] .foundation-world) {
+    --field-actor-height: var(--snow-figure-height);
+  }
+}
 .trial-board:not(.in-combat) :deep(.foundation-player) {left:34% !important;top:68% !important;height:40%}
 .stone-ring :deep(.combat-field){inset:0;--combat-reach:38px}
 .stone-ring :deep(.combat-player),.stone-ring :deep(.combat-enemy){bottom:34%;height:40%;width:23%}

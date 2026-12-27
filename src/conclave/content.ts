@@ -42,9 +42,9 @@ export const rivals = [
 ];
 export const wardens = [
   {
-    name: "归潮守珠傀儡",
+    name: "抱珠蜃母",
     sect: "归潮秘境",
-    aim: "傀儡脚下两道浅槽通着回水，水位稍一抬，石足便跟着移半步。",
+    aim: "蜃母将灵珠往怀里一收，长腕探进两道浅槽。蚌壳每合一次，殿里的水便涨一寸。",
     realm: 2 as const,
     stage: 1,
     hp: 360,

@@ -370,12 +370,19 @@ it.each(["键盘", "按钮", "资源超时"])("云门一瞥只在建角落盘后
   if (method === "按钮") {
     button("药乡").click();
     await flush();
-    expect(document.querySelector(".arrival-verse")?.textContent).toContain("一拂袖");
-    button("一拂袖").click();
+    expect(document.querySelector(".arrival-verse")).toBeNull();
+    expect(document.querySelector('[data-cinema="stillRiver"] canvas')?.getAttribute("aria-label")).toContain("一拂袖");
+    expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(true);
+    button("跳过演出").click();
   } else if (method === "键盘") {
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-  } else await vi.advanceTimersByTimeAsync(15000);
+  } else {
+    await vi.advanceTimersByTimeAsync(6600);
+    expect(document.querySelector('[data-cinema="stillRiver"]')).toBeTruthy();
+    await vi.advanceTimersByTimeAsync(11000);
+  }
   await flush();
+  expect(document.querySelector('[data-cinema="stillRiver"]')).toBeNull();
   expect(document.querySelector(".arrival-verse")).toBeNull();
   expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(false);
   expect(document.activeElement?.getAttribute("data-object")).toBe("origin");
@@ -384,6 +391,7 @@ it.each(["键盘", "按钮", "资源超时"])("云门一瞥只在建角落盘后
   expect(fresh.month).toBe(0);
   app.unmount();
   await mount(fresh);
+  expect(document.querySelector('[data-cinema="stillRiver"]')).toBeNull();
   expect(document.querySelector(".cloud-prologue")).toBeNull();
   expect(document.querySelector(".arrival-verse")).toBeNull();
 });
@@ -404,8 +412,10 @@ it("减少动态效果时保留云门文字并直接靠岸", async () => {
     expect(document.querySelector(".cloud-prologue")).toBeNull();
     expect(document.querySelector(".arrival-pouch")).toBeTruthy();
     expect(document.querySelector(".arrival-verse")?.textContent).toContain("十四岁");
+    expect(document.querySelector(".arrival-verse")?.textContent).toContain("一拂袖");
     button("十四岁").click();
     await flush();
+    expect(document.querySelector('[data-cinema="stillRiver"]')).toBeNull();
     expect(document.querySelector(".arrival-verse")).toBeNull();
   } finally { stub.mockRestore(); }
 });
@@ -701,7 +711,7 @@ it("returns from the cave to the unfinished expedition after breakthrough withou
   expect(document.querySelector('.story-scenes')?.getAttribute('data-chapter')).toBe('road');
   document.querySelector<HTMLButtonElement>('.road-panel [data-hotspot="prepare"]')!.click();
   await flush();
-  expect(document.body.textContent).toContain("蚀阵傀儡");
+  expect(document.body.textContent).toContain("蚀阵木魈");
   expect(vi.mocked(save).mock.calls.length).toBe(savesBefore);
 });
 

@@ -20,6 +20,7 @@ import {
 import { nascentBaseGain } from "../src/nascent-journey/growth";
 import type { NascentJourneyMove } from "../src/nascent-journey/rules";
 import { beforeAll, it, expect, vi } from "vitest";
+import { commandFilm } from "../src/presentation/cinema-events";
 import { createApp, h, shallowRef, nextTick } from "vue";
 import {
   validState,
@@ -1224,6 +1225,8 @@ it("贺崇与苏婉宁结契后，古渡撤阵容公船护航，借阵则退牌�
   expect(reading(lost)).toContain("封关");
   for (const a of ["honorHe", "ambushHe"] as const) {
     let r = trip(s, a);
+    expect(commandFilm(s, r, { type: "nascentJourney", action: { kind: a } }))
+      .toEqual({ kind: "north", tideArray: a === "ambushHe" });
     for (const m of ["warGuard", "warRead", "warStrike", "warGuard", "warRead", "warStrike"] as const) {
       if (!r.nascentJourney.war?.fight) break;
       r = trip(r, m);

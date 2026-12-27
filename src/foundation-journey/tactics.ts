@@ -70,7 +70,7 @@ export function tacticalCue(s: State): string {
     case "moon": return s.foundationJourney.moon?.pulled?"归索已断。辨影后反击，可破月纹。":"辨影后反击可破月纹。气势将跌至一半时苏婉宁会拉绳卸力一次。";
     case "sluice": return "水下石扣时隐时现，辨影后反击可截断回水。";
     case "frontier":
-      return frontierHint(s) ?? "辨出岩壁支点后，下合反击可截断石偶的借力。";
+      return frontierHint(s) ?? "辨出岩壁支点后，下合反击可截断踏罡彪的借力。";
     case "rescue":
       return d.effect === "guard"
         ? "归绳已经稳住，内侧亮起回讯，辨清灯讯便能同时拆掉支点。"

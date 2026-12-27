@@ -221,7 +221,7 @@ const pressure = computed(() => {
   if (!b || b.incomingTell !== "guard" || !imageAvailable.value || !suffered.value) return;
   const src = b.snapshot.enemyImage ?? "";
   if (/golem|corridor-guardian|platform-guardian/.test(src)) return "stone";
-  if (/redback-badger|herb-marten|spring-python|frost-antler-deer|darkscale-salamander/.test(src)) return "beast";
+  if (/bestiary\/(wind|echo)|redback-badger|herb-marten|spring-python|frost-antler-deer|darkscale-salamander/.test(src)) return "beast";
   return "rival";
 });
 function skip() { stopCommandSound?.(); stop(); emit("skip"); }
@@ -245,7 +245,7 @@ defineExpose({ stop });
     :data-relic="artifact?.shape"
     :data-awakened="ascendantCast"
     :data-slip="slipping || undefined"
-    :data-low-target="snapshot.enemyImage?.includes('darkscale-salamander') || undefined"
+    :data-low-target="/darkscale-salamander|bestiary\/(root|wind|echo)/.test(snapshot.enemyImage ?? '') || undefined"
     :data-phase="beat?.phase || 'ready'"
     :data-aftermath="aftermath"
     :class="{ 'enemy-felled': aftermath === 'success' && snapshot.enemy === 0, 'enemy-hit': beat?.phase === 'impact' && beat.enemyLost, 'player-hit': beat?.phase === 'impact' && suffered, 'opponent-presses': !!pressure }"
@@ -425,7 +425,7 @@ defineExpose({ stop });
 }
 .combat-field > .realm-cast { z-index:-1; }
 .combat-field[data-art] > .tool-cast { z-index:2; }
-/* The salamander lies along the bottom third of its transparent sprite. */
+/* Aim below the usual chest height for low, broad opponents. */
 [data-low-target] { --cast-drop: 32%; --wave-angle: 14deg; --ray-angle:27deg; --cord-angle:19deg; }
 [data-low-target] :deep([data-break]) { translate:0 var(--cast-drop); }
 [data-low-target] .combat-enemy :deep([data-impact]),
@@ -442,6 +442,20 @@ defineExpose({ stop });
   height: 100%;
   width: 100%;
   min-height: 0;
+}
+.combat-field:has(.combat-enemy > img[src$="/bronze.webp"]) {
+  bottom: 4%;
+}
+.combat-enemy:has(> img[src*="/bestiary/"]) .combat-name {
+  bottom: 3%;
+}
+.combat-enemy:has(> img[src$="/wind.webp"]) .combat-name {
+  left: 65%;
+  bottom: 20%;
+}
+.combat-enemy img:is([src$="/wind.webp"],[src$="/root.webp"],[src$="/echo.webp"]) {
+  width: 121%;
+  max-width: none;
 }
 .combat-enemy img {
   height: 100%;

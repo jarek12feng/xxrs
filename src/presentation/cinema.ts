@@ -1,9 +1,31 @@
 import { inject, provide, ref, shallowRef, type InjectionKey, type Ref } from "vue";
 import type { SoundCue } from "../sound-cues";
+import type { HeartMove } from "../nascent-soul/heart";
 
 import { gateGlimpse } from "../proof-chronicle/content";
 
 export const films = {
+  north: {
+    title: "北台决战", seconds: 14, music: "cinema-north",
+    description: "贺崇剑尖一滴水落下。两人隔台对望，潮头卷过红旗，石台上的水珠悬在了半空。",
+    cues: [[6.83, "cloth-lift"], [9.94, "furrow-water"]],
+  },
+  heart: {
+    title: "碎丹成婴 · 心魔", seconds: 12, music: "cinema-heart",
+    description: "掌间金丹映出旧事，镜面沿着心跳裂开。碎影间浮起一道未稳的婴形。下一息，仍须自己定夺。",
+    cues: [[5.98, "blade-ring"]],
+  },
+  homecoming: {
+    title: "金丹真人归山", seconds: 15, music: "cinema-homecoming",
+    description: "抱着药包的少年仰望青岳宗。如今御剑越过群峰，听松金钟为他鸣响。真人落在阶前，两侧弟子躬身相迎。",
+    cues: [[2.91, "sword-passing"], [9.84, "cloth-lift"]],
+  },
+  stillRiver: {
+    title: "一袖平江", seconds: 13, music: "cinema-river",
+    description: "听松渡上，两人争草，剑气掀翻药篓。青岳宗修士一拂袖，满江风浪俱平。少年抬头，两人还在躬身，剑光已过千峰。",
+    cues: [[.97, "blade-ring"], [1.24, "furrow-water"], [2.57, "furrow-water"],
+      [4.45, "cloth-lift"], [8.32, "sword-passing"]],
+  },
   conclave: {
     title: "诸宗赴会", seconds: 15, music: "cinema-conclave",
     description: "从舟头仰望群剑穿峡，飞舟越过云海，诸宗旌旗沿石阶排开。斗法台上掌风与剑光相撞。",
@@ -91,8 +113,14 @@ export const films = {
   },
 } as const satisfies Record<string, { title: string; seconds: number; music: string; suMusic?: string; description: string; cues: readonly (readonly [number, SoundCue])[] }>;
 export type CinemaKind = keyof typeof films;
+export const finale = {
+  ...films.ascend,
+  description: "蹭去靴底的泥，回望下游灯火。药船上少年抬头，天门外星河垂落，青色巨木高过群山。",
+  cues: [[5, "stone-echo"], [10.22, "furrow-water"], [18.95, "sword-passing"]],
+} as const;
 export type CinemaMusic = typeof films[CinemaKind]["music"] | typeof films.farewell.suMusic;
-export type Screening = { kind: CinemaKind; nearDark?: boolean; partner?: "su" | "yin"; bySteps?: boolean; years?: number; beforeSeated?: string; vowAttire?: "golden" | "nascent"; variant?: "cord" | "map" | "letter" | "dike"; promise?: "return" | "letters" };
+export type HeartImage = HeartMove | "charred";
+export type Screening = { kind: CinemaKind; tideArray?: boolean; memories?: readonly HeartImage[]; nearDark?: boolean; partner?: "su" | "yin"; bySteps?: boolean; years?: number; beforeSeated?: string; vowAttire?: "golden" | "nascent"; variant?: "cord" | "map" | "letter" | "dike"; promise?: "return" | "letters" };
 export function filmMusic(film: Screening): CinemaMusic {
   return film.kind === "farewell" && (film.partner === "su" || film.variant === "dike")
     ? films.farewell.suMusic : films[film.kind].music;

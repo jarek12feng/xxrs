@@ -2,7 +2,7 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave } from "../src/core";
 import { storyRoute, storyLocation } from "../src/wayfaring/story-routes";
-import { foundationArrivalPoint } from "../src/foundation-journey/scene-approach";
+import { foundationApproachPoint, foundationArrivalPoint } from "../src/foundation-journey/scene-approach";
 import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import { seaQuote } from "../src/outer-sea/rules";
@@ -90,6 +90,10 @@ it("plays both directions of the exposed reef road as walking travel", () => {
 it("arrival feet reflect the safe destination entrance without changing rule coordinates", () => {
   expect(foundationArrivalPoint("ferry", "home")).toEqual({ x: 82, y: 88 });
   expect(foundationArrivalPoint("home", "ferry")).toEqual({ x: 16, y: 88 });
+  const snow = foundationArrivalPoint("home", "snow");
+  expect(snow).toEqual({ x: 19, y: 88 });
+  expect(foundationApproachPoint("snow", "snow-jiheng")).toEqual(snow);
+  expect(foundationArrivalPoint("estate", "snow")).toEqual({ x: 82, y: 88 });
   expect(foundationArrivalPoint("snow", "estate")).toEqual({ x: 18, y: 86 });
 });
 

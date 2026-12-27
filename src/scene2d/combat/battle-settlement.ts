@@ -18,6 +18,11 @@ export function settlementReceipt(field: SettlementField, receipt: ActionReceipt
   for (const [label, key] of totals) {
     if (before[key] !== after[key]) changes.push({ label, before: before[key], after: after[key], good: key === 'injury' ? after[key] < before[key] : after[key] > before[key] });
   }
+  const priorDose = before.lizhao.reagent;
+  const dose = after.lizhao.reagent;
+  if (priorDose !== dose && !changes.some(change => change.label === "定性辅药")) {
+    changes.push({ label: "定性辅药", before: priorDose, after: dose, good: dose > priorDose });
+  }
   const { tone } = receipt;
   let unlocks = receipt.unlocks;
   let { title, next } = receipt;

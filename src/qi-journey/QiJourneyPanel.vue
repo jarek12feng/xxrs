@@ -230,7 +230,7 @@ function select(id:string) {
   }
   const looking = speaking || id === 'caravan' || (id === 'journey' && (q.value.node === 2 || q.value.essence));
   active.value=looking ? id : '';
-  const positions:Record<string,number>={journey:53,prepare:55,caravan:51,supplies:27,scout:65,smith:77};
+  const positions:Record<string,number>={journey:53,prepare:55,caravan:51,supplies:27,scout:62,smith:62};
   world.value?.approach({x:positions[id]??35,y:87},looking ? undefined : ()=>{
     if(!props.busy && !props.game.pending && props.game.status==='alive' && !q.value.duel)active.value=id;
   },id==='caravan'?35:id==='supplies'?19:id==='scout'?74:id==='smith'?85:id==='journey' && q.value.essence?49:undefined);

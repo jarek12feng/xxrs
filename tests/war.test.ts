@@ -1,5 +1,6 @@
 import { withoutShadows } from "./legacy-world";
 import { describe, expect, it, beforeAll } from "vitest";
+import { commandFilm } from "../src/presentation/cinema-events";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import {
   finishGoldenCompletion,
@@ -76,6 +77,21 @@ describe("金丹后期普通角色，渡劫至五地争夺", () => {
     expect(boat).toEqual(before);
     expect(northernGesture(step(boat,"challengeHe"))).toBeUndefined();
     expect(northernGesture(step(boat,"banishHe"))).toBeUndefined();
+  });
+  it("北台只在接帖成战时开场，留阵与撤阵各有画面，读档和出招不重播", () => {
+    for (const kind of ["challengeHe", "borrowHe", "reconcileHe", "banishHe"] as const) {
+      const intent = { type: "nascentJourney", action: { kind } } as const;
+      const after = step(boat, kind);
+      expect(commandFilm(boat, boat, intent)).toBeUndefined();
+      if (kind === "reconcileHe" || kind === "banishHe") {
+        expect(commandFilm(boat, after, intent)).toBeUndefined();
+        continue;
+      }
+      expect(commandFilm(boat, after, intent)).toEqual({ kind: "north", tideArray: kind === "borrowHe" });
+      expect(commandFilm(after, migrateSave(after), intent)).toBeUndefined();
+      expect(commandFilm(after, step(after, "warGuard"), {type:"nascentJourney", action:{kind:"warGuard"}})).toBeUndefined();
+      expect(commandFilm(boat, { ...after, social: { ...after.social, gender: "female" } }, intent)).toBeUndefined();
+    }
   });
   it("北台会趁人失足再压一浪，第三合认得断碑驿旧招，旧档不虚构来历", () => {
     const a = step(boat, "challengeHe", "warStrike");

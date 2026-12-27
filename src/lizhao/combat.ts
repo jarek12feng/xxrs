@@ -35,7 +35,7 @@ export function lizhaoFoe(
           pattern: ["discern", "guard", "strike"],
         }
       : {
-          name: "药池守炉傀儡",
+          name: "吞毒炉蟾",
           realm: 2,
           stage: 2,
           hp: 420,
@@ -136,19 +136,24 @@ export function lizhaoTell(s: State) {
   }
   const w = lizhaoWindow(s)!;
   const read=d.kind==="inner" && anticipated(d);
-  if(read) return "石臂抢先封住了"+({guard:"守势",strike:"反击",discern:"辨影"})[read]+"的去路。可换势或用招式错开石臂。"+(read==="guard"?"从石臂下辨影，可引走两股黑沫。":"");
+  if(read) return "前爪抢先封住了"+({guard:"守势",strike:"反击",discern:"辨影"})[read]+"的去路。可换势或用招式错开前爪。"+(read==="guard"?"从前爪下辨影，可引走两股黑沫。":"");
   if (w.mirror) {
     const names = { strike: "反击", guard: "守势", discern: "辨影" };
     const cue = w.mirror.reverse ? "三道水痕首尾相接，石瓣倒转。" : "石瓣跟着你一开一合。";
     return `${cue}再用基础${names[w.mirror.blocked]}，黑沫倒灌。换${names[w.mirror.free]}可引潮撞枢、消毒，施展招式也能打乱节拍。`;
   }
   if(channelOpen(d)) return "上一合辨出的暗槽露了出来。"+(w.tide==="guard"?"守势可避浪。":"石枢已露。")+"基础反击可穿槽，"+channelTrade(d.combatScale??1).text+"。";
-  const tide = {
+  const tide = d.kind === "inner" ? {
+    guard: "炉蟾伏低身子，张口喷出一股黑沫。",
+    discern: "炉轮吐出两股水，只有一股浮着药香。",
+    strike: "炉蟾仰头换气，喉下铜轮停了一瞬。",
+  }[w.tide] : {
     guard: "黑沫贴着石槽朝你涌来。",
     discern: "两股水交错，一股青光沿石瓣背面掠过。",
     strike: "石枢一震，两道石瓣自行错开。",
   }[w.tide];
   const seam = w.source === "probe" ? "上一合辨出的药路还透着一线青光。"
+    : d.kind === "inner" ? (w.opening ? "炉轮的轴心露了出来。" : "护着轮轴的铜齿仍咬得死紧。")
     : w.source === "counter" ? "方才迎身的潮水已退，石瓣间露出阵枢。"
       : w.opening ? "阵枢在那一缝水光里露了出来。" : "石瓣的边沿仍紧紧扣在一起。";
   const echo=outerEcho(s,"strike");
@@ -158,12 +163,12 @@ export function lizhaoTell(s: State) {
   const scene = clue+(d.kind==="inner" || (d.kind==="outer" && mixedSequence(d))?fieldTell(s,d,"furnace"):"") + (w.current ? furnaceTell(w.current).tell : tide + seam) +
     (blackCrest(s) ? "黑沫已漫过腰际，须先护丹。强行破枢或排毒会遭回浪。" : "") +
     (againstFlow(s, w) ? d.toxin >= 40 ? "毒已聚成一股，强排得出，却要硬受回浪。守后再排可避开回浪。" : "腕上黑沫还在逆卷，此时排毒反会灌入经脉。先守住，或等青光交错。" : "");
-  const roots = d.effect === "strike" && s.journey.main === "spring" ? "石瓣缝里有药根随水摇动。" : "";
+  const roots = d.effect === "strike" && s.journey.main === "spring" ? "药槽里有药根随水摇动。" : "";
   if (w.tactic === "spring") return scene + "母株已缠上手腕，此合守势护丹可回满气势、排尽潮毒。";
-  if (w.tactic === "blade" && prediction(d,"furnace")==="strike") return scene+"炉链藏在石臂后，须另觅一剑断链的机会。";
+  if (w.tactic === "blade" && prediction(d,"furnace")==="strike") return scene+"炉链藏在前爪后，须另觅一剑断链的机会。";
   if (w.tactic === "breath" && prediction(d,"furnace")==="discern") return scene+"药根已被黑沫盖住。此合可用辨势的术法取药。";
   if (w.tactic === "blade") return scene + "炉链正绷得笔直，此合破枢反击便能一剑斩断。";
-  if (w.tactic === "breath") return scene + "此合辨影可留傀取药、学会药理，石臂仍会压下。";
+  if (w.tactic === "breath") return scene + "此合辨影可留蟾取药、学会药理，前爪仍会压下。";
   if (d.tactic === "breath" && d.toxin >= 40) return scene + "潮毒已聚，守势护丹可引炉轮抽潮。";
   return scene + roots + cue + (echo ? "归潮旧式此刻可随反击入枢。" : "") + (firstSurge(s) ? "水声连叩三下，与你在洄灯驿听过的一样。" : "");
 }
@@ -325,7 +330,7 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
     ],
   });
   if (!p) return null;
-  if(d.kind==="inner" && !art && anticipated(d)===move) return {...readBack(d,move,art,p), toxin:Math.max(d.toxin,toxin),contact:"石臂先一步抵住你的来路。"};
+  if(d.kind==="inner" && !art && anticipated(d)===move) return {...readBack(d,move,art,p), toxin:Math.max(d.toxin,toxin),contact:"前爪先一步抵住你的来路。"};
   if (!w) {
     let intervention = "";
     if (l.response === "company") intervention = "同行修士横桨挡开刀背，替你卸去一截来势。";
@@ -372,17 +377,17 @@ export function lizhaoExchange(s: State, move: Move, art?: CombatArt) {
     // Explicit arts consume their catalyst even if the stone arm is deflected.
     herbs: art || hit ? p.herbs : 0,
     toxin: roots ? 0 : toxin,
-    contact: side ? "黑沫从你身侧掠过。" : raid ? "你贴着暗槽破枢，反震透过护体灵光。" : drain ? "石臂一收，你反手引走两股黑沫。" : reflected ? "石瓣先你一步合上，黑沫沿原路灌进经脉。"
+    contact: side ? "黑沫从你身侧掠过。" : raid ? "你贴着暗槽破枢，反震透过护体灵光。" : drain ? "前爪一收，你反手引走两股黑沫。" : reflected ? "石瓣先你一步合上，黑沫沿原路灌进经脉。"
       : diverted ? "你错开半拍，回流直撞石枢，腕上的黑沫随水剥落。"
       : roots ? "根须裹住手腕，黑沫尽散，丹元复盈。"
       : cut ? "你迎着退潮一剑斩断炉链。"
       : harvest ? "你顺着青光探手入水，指尖已经触到药枝。"
       : turned?.contact || (line ? line.bonus ? `阿满一松活结，借潮破枢，伤害 +${line.bonus}。` : `阿满收缆引去黑沫，排毒 ${rawToxin-toxin}。` : "") || (move === "strike" && !w.opening && !won
-      ? "劲力碰上扣紧的石瓣，槽里的黑沫顺着反冲扑回你腕间。"
+      ? "劲力撞上护枢的禁制，槽里的黑沫顺着反冲扑回你腕间。"
       : ""),
     note: raid ? p.note+"暗槽抢攻，"+raid.text+"。" : reflected ? "旧招被封，未伤阵枢，潮毒加五十二，净药囊可抵十点。"
       : harvest ? "你听出炉轮一急一缓的空隙，收回攻势，等它排尽药槽里的黑沫。"
-      : cut ? "炉链一断，石臂已无力落下。"
+      : cut ? "炉链一断，炉蟾扑了个空。"
       : roots ? "长春诀顺着根须送回一线生气。"
       : p.note + relicResponse.note + (echo?.note ?? "") + (turned?.note ?? "") +
       (diverted ? `借潮撞枢，额外伤害 +${32 * scale}。` : "") +
@@ -397,7 +402,7 @@ export function lizhaoRound(s: State, move: Move, art?: CombatArt) {
     turnLimit: 18, resolution: "simultaneous",
   }, () => lizhaoExchange(s, move, art), {move,art});
   if (round && duel?.sluice) recordRhythm(round.battle, move, art);
-  // 先承受本合的反震。听潮取药成功时仍保留炉傀的实际气势。
+  // 先承受本合的反震。听潮取药成功时仍保留炉蟾的实际气势。
   if (round && duel?.tactic === "breath" && (art || anticipated(duel)!==move) && prediction(duel,"furnace")!==(art??move) && move === "discern" && furnaceCurrent(duel) === "draw" &&
       round.battle.hp > 0 && round.exchange.toxin < 100)
     return { ...round, outcome: "win" as const };

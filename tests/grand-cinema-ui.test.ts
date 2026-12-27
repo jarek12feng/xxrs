@@ -68,6 +68,10 @@ it.each([true, false])("首帧等待解码有上限，音频能否启动 %s", as
 
 it.each([
   ["opening", "cinema-grand-opening", "boat-dock"],
+  ["stillRiver", "cinema-river", "cloth-lift"],
+  ["homecoming", "cinema-homecoming", "sword-passing"],
+  ["heart", "cinema-heart", "blade-ring"],
+  ["north", "cinema-north", "furrow-water"],
   ["foundation", "cinema-grand-foundation", "breakthrough"],
   ["golden", "cinema-grand-elixir", "golden-breakthrough"],
   ["nascent", "cinema-grand-nascent", "nascent-breakthrough"],
@@ -76,7 +80,7 @@ it.each([
   ["conclave", "cinema-conclave", "blade-ring"],
   ["well", "cinema-grand-well", "sluice-knock"],
   ["gate", "cinema-grand-gate", "stone-echo"],
-  ["ascend", "cinema-grand-ascend", "water-drop"],
+  ["ascend", "cinema-grand-ascend", "sword-passing"],
   ["vow", "cinema-vow-su", "vow"],
   ["farewell", "cinema-farewell-su", "shore-footfall"],
   ["return", "cinema-return", "water-drop"],

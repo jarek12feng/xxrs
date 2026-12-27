@@ -149,4 +149,4 @@ export function scenes(s: State, gate: boolean, practice: boolean): Beat[] {
   return result;
 }
 
-export const powerText = `离照分潮禁阵、药池守炉傀儡每战初次涌起黑沫时，以守势反震，额外造成 ${surgePower * combatUnit(2)} 点伤害。每战至多一次。`;
+export const powerText = `离照分潮禁阵、吞毒炉蟾每战初次涌起黑沫时，以守势反震，额外造成 ${surgePower * combatUnit(2)} 点伤害。每战至多一次。`;

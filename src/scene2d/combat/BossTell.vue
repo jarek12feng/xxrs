@@ -11,17 +11,26 @@ const kind = computed(() => {
     if (beat.incomingTell !== "guard" || (beat.phase !== "approach" && beat.phase !== "strike")) return;
   } else if (snapshot.tell !== "guard" || snapshot.enemy <= 0 || snapshot.player <= 0) return;
 
+  switch (snapshot.enemyImage) {
+    case "/art/bestiary/root.webp": return "sickle";
+    case "/art/bestiary/wind.webp": return "claw";
+    case "/art/bestiary/sluice.webp": return "anchor";
+    case "/art/bestiary/pearl.webp": return "surge";
+    case "/art/bestiary/bronze.webp":
+    case "/art/bestiary/bell.webp": return "array";
+    case "/art/bestiary/blade.webp": return "rival";
+    case "/art/bestiary/echo.webp": return "beast";
+  }
   switch (snapshot.id) {
     case "qi-0-3-spring-python": return "beast";
-    case "qi-1-3-platform-guardian":
-    case "lizhao-inner":
-    case "sea-2": return "stone";
+    case "qi-1-3-platform-guardian": return "stone";
+    case "lizhao-inner": return "venom";
+    case "sea-2": return "surge";
     case "lizhao-han":
     case "qi-narrative-branch": return "rival";
     case "rank5": return "array";
   }
-  // Escort IDs count attempts, not encounters. Only the last one uses the golem.
-  if (/^escort-\d+$/.test(snapshot.id) && snapshot.enemyImage === "/art/characters/golem.webp") return "stone";
+  if (snapshot.id === "well") return "stone";
 });
 </script>
 
@@ -41,6 +50,26 @@ const kind = computed(() => {
             <path class="light" d="M-170-51l12-18 15-4-13 7Z M86-116l13-12 22 24-21-18Z M149-17l8-22 11 15-10-8Z M-158 58l10-16 13 8-12-3Z"/>
           </g>
           <path class="light" d="M-129-25V-55L-59-112H-23V-104H-49V-107H-28V-109H-58L-126-54Z M129-25V-55L59-112H23V-104H49V-107H28V-109H58L126-54Z M-14-122L0-143 14-122 0-99Z"/>
+        </template>
+        <template v-else-if="kind === 'sickle'">
+          <path v-for="side in [-1, 1]" :key="side" :transform="`scale(${side} 1)`"
+            d="M-151 100Q-186 -105 94 -116Q-147 -61 -151 100L-130 58Z" />
+        </template>
+        <template v-else-if="kind === 'claw'">
+          <path v-for="i in 3" :key="i" :transform="`translate(${i*23-46} 0)`"
+            d="M98 -114Q-131 -54 -133 85Q-102 -44 98 -114Z" />
+        </template>
+        <template v-else-if="kind === 'anchor'">
+          <g fill="none" stroke="currentColor" stroke-width="4" transform="rotate(-34)">
+            <ellipse v-for="i in 9" :key="i" :cx="(i-5)*27" cy="-105" :rx="18" :ry="i%2 ? 8 : 3" />
+          </g>
+          <path d="M-157 4L-108 38L-136 38Q-49 159 141 30Q-18 188 -153 49L-165 74Z" />
+        </template>
+        <template v-else-if="kind === 'surge' || kind === 'venom'">
+          <g v-for="side in [-1, 1]" :key="side" :transform="`scale(${side} 1)`">
+            <path d="M-62 110Q-190 59 -150 -41Q-134 -97 -85 -66Q-136 -69 -132 -21L-109 -35Q-156 20 -62 110Z"/>
+            <circle v-for="i in 4" :key="i" class="dust" :r="7-i" :cx="-153 + i*i*4" :cy="-40-i*17" />
+          </g>
         </template>
         <template v-else-if="kind === 'beast'">
           <path class="ink" d="M-105 89Q-198 25-138-63Q-146-36-126-32Q-152-19-158 3Q-121-34-91-18Q-143-10-113 38Q-123 20-134 23Q-135 53-105 89 M74 105Q135 41 124-8Q150 9 144 39Q178 3 149-59Q216 36 74 105"/>
@@ -91,6 +120,11 @@ const kind = computed(() => {
     height: calc(anchor-size(--foe height) * 1.14);
   }
 }
+[data-boss-tell="venom"] { --glow: #822cb1; color: #edc2ff; }
+[data-boss-tell="sickle"] { --glow: #a13d1a; color: #ffb65d; }
+[data-boss-tell="claw"] { --glow: #ca8520; color: #fff6bc; }
+[data-boss-tell="anchor"] { --glow: #418492; color: #ffe5a7; }
+[data-boss-tell="surge"],
 [data-boss-tell="beast"] { --glow: #00aaaf; color: #7eeae5; }
 [data-boss-tell="array"] { --glow: #83c297; color: #f9dd8c; }
 [data-boss-tell="rival"] { --glow: #db563a; color: #ffab84; }

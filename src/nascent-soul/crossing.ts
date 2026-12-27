@@ -53,8 +53,8 @@ export function splitRescue(s: State) {
   return {
     answer:main==="blade"?"thread":"cleave",
     sight:main==="blade"
-      ? "岸上少年一脚踩空。石傀胸印已灭，背后那根银丝却还在牵着它的右臂。"
-      : "岸上少年一脚踩空。石傀的银丝早断了，胸口的残印却还在催动铁掌。",
+      ? "岸上少年一脚踩空。鸦面铁判胸印已灭，背后那根银丝却还在牵着它的右臂。"
+      : "岸上少年一脚踩空。鸦面铁判的银丝早断了，胸口的残印却还在催动铁掌。",
     technique:main==="blade"?"剑分两道，一道斩丝，一道托住少年的衣领。"
       :main==="spring"?"一缕青气封住残印，另一缕护住少年心脉。"
       :"你一念缚住残印，一念将少年摄回岸上。",
@@ -157,16 +157,16 @@ export function crossingQuote(s: State, move: CrossingMove, line?: PassageLine) 
     case "thread":
     case "cleave": {
       const rescue=splitRescue(s);
-      if(!rescue) {error ||= "须在此岸分念同镇，才能看清石傀的动作";break;}
+      if(!rescue) {error ||= "须在此岸分念同镇，才能看清鸦面铁判的动作";break;}
       months=1;
       if(move===rescue.answer) {
         next.position="shore";
         next.focus="none";
         next.seal=false;
-        note=rescue.technique+"石傀的铁掌砸进浪底，阵眼现形。你借这一击把界锚送入真岸。少年低头看了看自己，连靴尖都没湿。";
+        note=rescue.technique+"鸦面铁判的铁掌砸进浪底，阵眼现形。你借这一击把界锚送入真岸。少年低头看了看自己，连靴尖都没湿。";
       } else {
         next.position="eddy";
-        note="你先救下少年。石傀那只手竟又抬了起来，你回身震碎铁掌，界锚却只送到了回水湾。";
+        note="你先救下少年。鸦面铁判那只手竟又抬了起来，你回身震碎铁掌，界锚却只送到了回水湾。";
       }
       break;
     }

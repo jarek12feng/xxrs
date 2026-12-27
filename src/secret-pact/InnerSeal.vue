@@ -85,7 +85,7 @@ watch(complete, (won) => {
     {{
       history.first && game.realm === 3
         ? "元婴分念 · 夺照玄阵心"
-        : "照玄旧约 · 破守简石偶"
+        : "照玄旧约 · 羊首守简使"
     }}
   </button>
   <Teleport to="body">
@@ -119,13 +119,11 @@ watch(complete, (won) => {
           "
           :label="game.name"
         />
-        <CharacterSprite
+        <img
           v-if="!inner"
           class="seal-foe"
-          character="golem"
-          :pose="complete ? 'hurt' : failed ? 'attack' : 'idle'"
-          :facing="-1"
-          label="守简石偶"
+          src="/art/bestiary/scroll.webp"
+          alt="羊首守简使执笔封簿"
         />
         <div v-else class="seal-rings"><i /><i /><b>玄</b></div>
         <img
@@ -153,7 +151,7 @@ watch(complete, (won) => {
               {{
                 history.first === "sealTrace" ? memory.reply : memory.cut
               }}
-              石偶双膝陷进砖下，胸口迸开，露出第二重剑阵。
+              守简使搁笔退开，背后竹简次第翻开，露出第二重剑阵。
             </p>
             <p class="seal-art">
               {{
@@ -194,14 +192,14 @@ watch(complete, (won) => {
             </p>
             <p v-if="failed">
               剑影倒卷，掌心一麻。{{
-                inner ? "墙外那声剑鸣还在。" : "石偶胸前的簿页翻了半寸。"
+                inner ? "墙外那声剑鸣还在。" : "守简使手中的簿页翻了半寸。"
               }}
             </p>
             <button @click="probe(false)">
               {{ inner ? "追逐明处剑光" : "循旧剑路硬接" }}
             </button>
             <button @click="probe(true)">
-              {{ inner ? "分念穿墙，听第二声" : "看石偶胸前的分取簿" }}
+              {{ inner ? "分念穿墙，听第二声" : "细看守简使手中的分取簿" }}
             </button>
           </template>
           <template v-else>
@@ -219,10 +217,10 @@ watch(complete, (won) => {
               </button>
               <template v-else>
                 <button @click="take('sealEdge')">
-                  压碎石偶，抽尽剑气 · 首合破招伤害 +{{ 7 * unit }}
+                  斩断朱绳，抽尽剑气 · 首合破招伤害 +{{ 7 * unit }}
                 </button>
                 <button @click="take('sealTrace')">
-                  镇伏石偶，留下原影 · 首合破招伤害 +{{ 3 * unit }}、承伤 −{{
+                  镇伏守简使，留下原影 · 首合破招伤害 +{{ 3 * unit }}、承伤 −{{
                     5 * unit
                   }}
                 </button>
@@ -285,6 +283,10 @@ watch(complete, (won) => {
   height: 52%;
   left: 12%;
   filter: drop-shadow(0 8px 8px #0009);
+}
+.seal-foe {
+  object-fit: contain;
+  object-position: bottom;
 }
 .seal-foe,
 .seal-rings {

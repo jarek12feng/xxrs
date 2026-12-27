@@ -250,9 +250,9 @@ it("分潮阵枢闭合时抢攻，反冲当场可见，精确推演留在选择�
 it.each([
   { kind: "outer", location: "outer", outcome: "win", foe: "分潮阵眼" },
   { kind: "outer", location: "outer", outcome: "loss", foe: "分潮阵眼" },
-  { kind: "inner", location: "inner", outcome: "win", foe: "药池守炉傀儡" },
-  { kind: "inner", location: "inner", outcome: "death", foe: "药池守炉傀儡" },
-  { kind: "inner", location: "inner", outcome: "poison", foe: "药池守炉傀儡" },
+  { kind: "inner", location: "inner", outcome: "win", foe: "吞毒炉蟾" },
+  { kind: "inner", location: "inner", outcome: "death", foe: "吞毒炉蟾" },
+  { kind: "inner", location: "inner", outcome: "poison", foe: "吞毒炉蟾" },
   { kind: "han", location: "bay", outcome: "win", foe: "韩砺舟 · 金丹后期" },
   { kind: "han", location: "bay", outcome: "death", foe: "韩砺舟 · 金丹后期" },
 ] as const)("$location $outcome 的最后一招仍在原战场收势", async ({ kind, location, outcome, foe }) => {
@@ -307,7 +307,7 @@ it.each([
   }
 });
 
-it("内层傀儡站立、出招、受击都面向左侧主角，收势保持方向", async () => {
+it("内层炉蟾伏地、出招、受击都面向左侧主角，收势保持方向", async () => {
   vi.useFakeTimers();
   const s = lizhaoFixture();
   s.lizhao.location = "inner";
@@ -317,22 +317,23 @@ it("内层傀儡站立、出招、受击都面向左侧主角，收势保持方�
   document.body.append(host);
   const app = createApp({render: () => h(LizhaoPanel, {game: state.value, busy: false})});
   app.mount(host);
-  const check = (file: string) => {
+  const check = (phase?: string) => {
     const img = host.querySelector<HTMLImageElement>(".lizhao-enemy img")!;
-    expect(img.getAttribute("src")).toBe(`/art/characters/${file}.webp`);
-    expect(img.style.transform).toBe("scaleX(-1)");
+    expect(img.getAttribute("src")).toBe("/art/bestiary/furnace.webp");
+    expect(img.style.transform).toBe("scaleX(1)");
+    if (phase) expect(img.parentElement?.classList.contains(phase)).toBe(true);
     expect((host.querySelector(".lizhao-enemy") as HTMLElement).style.transform).toBe("");
   };
   try {
-    check("golem");
+    check();
     state.value = {...s, lizhao: {...s.lizhao, duel: {...s.lizhao.duel!, turn: 1, enemy: 390, effect: "strike"}}};
     await nextTick();
     await vi.advanceTimersByTimeAsync(180);
-    check("golem-attack");
+    check("advancing");
     await vi.advanceTimersByTimeAsync(240);
-    check("golem-hurt");
+    check("hit");
     await vi.advanceTimersByTimeAsync(520);
-    check("golem");
+    check();
   } finally {app.unmount(); host.remove(); vi.clearAllTimers(); vi.useRealTimers();}
 });
 it("热点只读，现场命令结算准备与战斗，刷新后从保存战况继续", async () => {

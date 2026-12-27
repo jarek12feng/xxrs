@@ -87,6 +87,9 @@
 .ending-stage.scene-paused .ending-field *{animation-play-state:paused!important}
 
 .field-receipt {z-index:3}
+@media (min-width:901px) {
+  .ending-field:has(.ending-hero) .field-receipt {width:27%;box-sizing:border-box}
+}
 .field-receipt strong {display:block;color:#e4cea1;font-size:13px}
 
 .shore-echo{position:absolute;left:54%;top:47%;display:flex;gap:1.5rem;color:#e7dab5;text-shadow:0 1px 3px #122626}

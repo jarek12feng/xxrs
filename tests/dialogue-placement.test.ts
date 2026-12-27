@@ -133,6 +133,31 @@ it.each([false, true])('aligns the tail and only pans for an overlapping panel (
  } finally { app.unmount(); host.remove(); vi.restoreAllMocks(); }
 });
 
+it('protects a lower listener even when the speaker is beside the dialogue', async () => {
+ const host = document.body.appendChild(document.createElement('div'));
+ const app = createApp({ render: () => h(NarrativeStage, {
+   image: '', title: '旧界闸', stageKey: 'gate', active: 'keeper',
+   hotspots: [{id: 'keeper', label: '阙行舟', kind: 'person', speech: '留步。', x: 10, y: 70}],
+ }, { world: () => h('div', {class: 'walking-actor'}), default: () => h('button', '稍候') }) });
+ const rect = (left: number, top: number, width: number, height: number) =>
+   ({left, top, width, height, right:left+width, bottom:top+height}) as DOMRect;
+ vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function(this: Element) {
+   if(this.matches('.narrative-world')) return rect(0,50,1000,500);
+   if(this.matches('[data-hotspot]')) return rect(50,320,100,160);
+   if(this.matches('.walking-actor')) return rect(440,390,100,120);
+   if(this.matches('.conversation-dock')) {
+     Object.defineProperty(this, 'offsetTop', {value:350, configurable:true});
+     return rect(200,400,600,150);
+   }
+   return rect(0,0,0,0);
+ });
+ try {
+   app.mount(host); await nextTick();
+   const field = host.querySelector<HTMLElement>('.narrative-world')!;
+   expect(field.style.getPropertyValue('--dialogue-pan')).toBe('-54px');
+ } finally { app.unmount(); host.remove(); vi.restoreAllMocks(); }
+});
+
 it('没有实物的去向只在面板显示，场景中不留圆点和悬浮字', async () => {
  const host=document.createElement('div');
  const selected: string[] = [];

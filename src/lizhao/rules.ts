@@ -423,7 +423,7 @@ export function runLizhao(
     case "deeper":
       l.location = "inner";
       record(
-        "药池守炉傀儡仍照旧令排毒、护药。必须稳住丹元，才能从潮毒中取出定性药株。",
+        "一只铜背巨蟾伏在药池边，喉下炉轮一转，半池黑沫尽入它口。必须稳住丹元，才能从潮毒中取出定性药株。",
       );
       break;
     case "chamber":
@@ -521,15 +521,15 @@ export function runLizhao(
           if (r.battle.enemy > 0) {
             l.recipeVerified = true;
             l.assay = { ...freshAssay(), phase: "stable", separation: 2 };
-            record("你顺潮接走两份定性辅药。石臂收回，炉轮将两股药液分开，又在黑沫褪尽时合槽。你随它的吐纳演过一遍，掌握了化婴丹药理。免去试炉，可直接去旧丹室分药。" + lotus);
+            record("你顺潮接走两份定性辅药。炉蟾收爪，炉轮将两股药液分开，又在黑沫褪尽时合槽。你随它的吐纳演过一遍，掌握了化婴丹药理。免去试炉，可直接去旧丹室分药。" + lotus);
             break;
           }
           const reversal = a.move === "discern" && furnaceCurrent(input.lizhao.duel) === "draw";
           record(
             (a.move === "strike" && lizhaoWindow(input)?.tactic === "blade"
-              ? "炉链应声断开，石臂停在半空。你从臂下取出两份定性辅药。"
+              ? "炉链应声断开，炉蟾翻身跃入池底。你从浅槽里取出两份定性辅药。"
               : reversal
-              ? "潮毒倒灌，傀儡胸前的炉轮迸裂，你趁石臂垂落封好两份定性辅药。"
+              ? "潮毒倒灌，炉蟾喉下的炉轮迸裂，你趁它伏地喘息封好两份定性辅药。"
               : "你稳住药性，将两份定性辅药逐一封入药瓶，并把来时的药路记在图上。") +
             "日后缺药，可回港商议轮采的时节与费用。前方旧丹室留有试炉旧录，可带药前去互验。" + lotus,
           );

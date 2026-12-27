@@ -28,7 +28,7 @@ export function legacyHarborReturn(s: State): HarborReturn | undefined {
         if (!text.startsWith('削去气势 ')) {
           if (turns > 0 && turns < 18 && text.startsWith('离照分潮禁阵') && text.includes('已起势。最多十八合')) return 'poison';
           if (turns === 18 && toxin !== undefined && toxin < 100 &&
-              /^(药池守炉傀儡|韩砺舟)已起势。最多十八合/.test(text)) return 'timeout';
+              /^(吞毒炉蟾|药池守炉傀儡|韩砺舟)已起势。最多十八合/.test(text)) return 'timeout';
           break;
         }
         turns++;
