@@ -140,6 +140,7 @@ onBeforeUnmount(() => {
       <span v-if="textOnly" class="river-verse">{{ info.description }}</span>
       <template v-else>{{ info.title }}</template>
     </div>
+    <p v-if="film.kind === 'comingOfAge' && !revealed && !speaking" class="years first-answer">{{ info.title }}</p>
     <p v-if="speaking" class="years first-answer">{{ answer }}</p>
     <p v-if="revealed && film.years" class="years">{{ info.title }} · 寿元上限 +{{ film.years }} 年</p>
     <button ref="skip" type="button" aria-keyshortcuts="Escape" @click="finish">

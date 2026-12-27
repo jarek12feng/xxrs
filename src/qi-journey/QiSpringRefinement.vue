@@ -55,7 +55,7 @@ const delivery = computed(() => {
 
 <template>
   <section class="spring-refinement" aria-label="炼化凝露草">
-    <p>凝露草 · 择一法淬脉，耗时一月，打通后期瓶颈。</p>
+    <p>凝露草 · 淬脉耗时一月，可提高修为上限。修为到 240 才入后期。</p>
     <p class="refinement-supplies">灵石 {{ formatStones(game.stones) }} · 灵草 {{ game.herbs }} 株 · 心得 {{ game.study }} · 贡献 {{ game.journey.contribution }}</p>
     <p v-if="herbReceipt" role="status">灵草{{ herbReceipt }}</p>
     <div class="refinement-methods">
@@ -71,7 +71,7 @@ const delivery = computed(() => {
     <div class="refinement-tools">
       <button v-if="game.qiJourney.people.scales" :disabled="busy || !!game.pending" type="button" @click="emit('inspectScales')">
         带蟒蜕去见许照岚
-        <small>{{ game.qiJourney.people.scout ? '换灵石或药材 · 一月' : '先相识再换物 · 各一月' }}</small>
+        <small>换灵石 {{ qiQuote(game, 'reward:scales-money').settlement.reward.stones }} 或药材 · {{ game.qiJourney.people.scout ? '一月' : '先相识再换物，各一月' }}</small>
       </button>
       <button v-if="purchase" :disabled="busy || !!game.pending || !!purchase.error" type="button" @click="emit('buyHerbs')">
         买灵草 {{ herbBundle.reward.herbs }} 株 · 灵石 {{ formatStones(herbBundle.cost.stones) }}

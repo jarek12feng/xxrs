@@ -33,7 +33,7 @@ it('药谷故人当场回应，走动不发命令或改年月，锁定取消后�
  host.querySelector<HTMLButtonElement>('[data-hotspot=journey]')!.click();await flush();busy.value=true;await flush();
  expect(host.textContent).not.toContain('略过走近');expect(host.querySelector('.narrative-inspector')).toBeNull();
 });
-it('取材按护材封存收妥播放；炼化使用原材料，跳过只结束表现',async()=>{
+it('取材按护材封存收妥播放；炼化使用原材料，短动作自行收尾',async()=>{
  vi.useFakeTimers({toFake:['setTimeout','clearTimeout']});
  const s=createGame('取材','wood');s.social.gender='male';
  const game=shallowRef(s),host=document.createElement('div');app=createApp({render:()=>h(QiWorld,{game:game.value})});app.mount(host);
@@ -44,7 +44,7 @@ it('取材按护材封存收妥播放；炼化使用原材料，跳过只结束�
  vi.advanceTimersByTime(700);await flush();expect(host.querySelector('.field-caption')).toBeNull();
  const refined=structuredClone(gained);refined.qiJourney.essence=false;refined.qiJourney.gates=1;game.value=refined;await flush();
  expect(host.querySelector('.field-material img')?.getAttribute('src')).toContain('dew-herb');
- const saved=JSON.stringify(game.value);host.querySelector<HTMLButtonElement>('.field-caption button')!.click();await flush();expect(JSON.stringify(game.value)).toBe(saved);expect(host.querySelector('.field-material')).toBeNull();
+ const saved=JSON.stringify(game.value);expect(host.querySelector('.field-caption button')).toBeNull();vi.advanceTimersByTime(2100);await flush();expect(JSON.stringify(game.value)).toBe(saved);expect(host.querySelector('.field-material')).toBeNull();
 });
 it('关键动作末段明确对应保存结果，无新动作结算接口',()=>{
  expect(qiActionBeats({kind:'material',label:'凝露草已收妥',pose:'idle'}).map(x=>x.frame)).toEqual([0,2,3]);

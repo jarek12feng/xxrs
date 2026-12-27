@@ -28,7 +28,7 @@ it('combat responds to settled turns, not repeated snapshots; snapshot copies ne
   s.qiJourney.preparations[0]!.wander=1;
   expect(before.preparations[0]!.wander).toBe(0);
 });
-it('load completed material quietly; skip, replacement and unmount leave no timer or game mutations',async()=>{
+it('load completed material quietly; completion, replacement and unmount leave no timer or game mutations',async()=>{
   vi.useFakeTimers({toFake:['setTimeout','clearTimeout']});
   const s=createGame('收获','wood');s.qiJourney.essence=true;
   const game=shallowRef(s),host=document.createElement('div'),performed=vi.fn();
@@ -43,7 +43,8 @@ it('load completed material quietly; skip, replacement and unmount leave no time
     const serialized=JSON.stringify(next);game.value=next;await nextTick();
     expect(host.querySelector('[data-pose="meditate"]')).not.toBeNull();
     expect(performed).toHaveBeenCalledOnce();
-    host.querySelector<HTMLButtonElement>('.field-caption button')!.click();await nextTick();
+    expect(host.querySelector('.field-caption button')).toBeNull();
+    await vi.advanceTimersByTimeAsync(2100);await nextTick();
     expect(host.querySelector('.field-caption')).toBeNull();
     expect(vi.getTimerCount()).toBe(baselineTimers);expect(JSON.stringify(game.value)).toBe(serialized);
     game.value={...next};await nextTick();expect(performed).toHaveBeenCalledOnce();

@@ -620,4 +620,4 @@ summary {
 }
 </style>
 
-<style scoped>.market-steward{position:absolute;transform:translateX(-50%);pointer-events:none;left:19%;bottom:13%;width:195px;height:260px}@media(max-width:900px){.market-steward{width:143px;height:190px}}.qi-stage :deep(.scene-actor:is([data-hotspot="scout"],[data-hotspot="smith"])){height:34%;width:14%}</style>
+<style scoped>.market-steward{position:absolute;transform:translateX(-50%);pointer-events:none;left:19%;bottom:13%;width:195px;height:260px}@media(max-width:900px){.market-steward{width:143px;height:190px}}.qi-stage :deep(.scene-actor:is([data-hotspot="scout"],[data-hotspot="smith"])){height:245px;width:min(14%,172px)}@media(max-width:900px){.qi-stage :deep(.scene-actor:is([data-hotspot="scout"],[data-hotspot="smith"])){height:min(42%,180px)}}</style>

@@ -3,6 +3,7 @@ import { computed, ref, shallowRef } from "vue";
 import type { State } from "../world";
 import { moves, type BattleOutcome, type CombatArt, type Move } from "../combat";
 import { gameArts } from "../combat/game";
+import { cultivationStageIndex } from "../progression";
 import { ordinary, schools, schoolName, sects, tempers, temperName, type Origin } from "../combat/ordinary";
 import {echoNames,echoCreature,type EchoName} from "../combat/creatures";
 import { rivalCast } from "../combat/rivals";
@@ -25,9 +26,6 @@ const echoes={
  荒冢符尸:{kind:"尸鬼",image:"/art/creature-duel/talisman-idle.png"},
  巡廊石傀:{kind:"傀儡",image:"/art/scene2d/corridor-guardian-v1.png"}
 };
-const enemy = computed(() =>
-  echo.value ? echoCreature(echo.value,props.game.realm) : ordinary({ school: school.value, sect: sect.value, temper: temper.value, realm: props.game.realm }),
-);
 const practice = shallowRef<ReturnType<typeof spar>>();
 const battle = computed(() => practice.value?.battle);
 const outcome = ref<BattleOutcome>("ongoing");
@@ -39,8 +37,25 @@ usePracticeScore(() =>
     ? { battle: battle.value, danger: false, practice: true }
     : undefined,
 );
+// A trial echo uses the portrait and its matching animated sheet together.
+const lessonPose = computed(() => {
+  if (echo.value || sect.value !== "散修") return;
+  switch (school.value) {
+    case "blade": return { actor: "裴逐风", image: "/art/characters/peizhufeng.webp" } as const;
+    case "renew": return { actor: "叶问苓", image: "/art/conclave/ye-wenling-v1.webp" } as const;
+    case "spell": return { actor: "邱星罗", image: "/art/characters/qiuxingluo.webp" } as const;
+  }
+});
+const enemy = computed(() => {
+  if (echo.value) return echoCreature(echo.value, props.game.realm);
+  const stage = lessonPose.value ? cultivationStageIndex(props.game) : 0;
+  return ordinary({
+    school: school.value, sect: sect.value, temper: temper.value,
+    realm: props.game.realm, stage: stage === 3 ? 2 : stage,
+  });
+});
 const image = computed(
-  () => echo.value?echoes[echo.value].image:
+  () => echo.value?echoes[echo.value].image:lessonPose.value?.image ??
     "/art/" +
     {
       blade: "review-fixes/duty-envoy",
@@ -110,6 +125,7 @@ function play(id: string) {
   art.value = a?.id;
   healing.value = turn.healing;
   result.value = [
+    a?.name,
     turn.exchange.resultText,
     "伤敌 " + turn.damage,
     "承伤 " + turn.incoming,
@@ -154,6 +170,7 @@ function play(id: string) {
           </button>
         </div>
         </template>
+        <p v-if="!echo && sect === '散修'">剑修习听松剑经，丹修习长春诀，法修习归元息。</p>
         <p aria-live="polite">
           {{ enemy.identity }}<br /><template v-if="echo">{{enemy.technique}}</template><template v-else>《{{ enemy.technique }}》</template> · {{ enemy.artifact.name }}，{{
             enemy.artifact.hint
@@ -166,7 +183,7 @@ function play(id: string) {
     <template v-else-if="battle && snapshot">
       <CombatField
         :equipment="game"
-        :pose-actor="echo ? undefined : school === 'blade' || school === 'spirit' ? '护路修士' : school === 'body' ? '祝庭的渡口执卫' : undefined"
+        :pose-actor="echo ? undefined : lessonPose ? lessonPose.actor : school === 'blade' || school === 'spirit' ? '护路修士' : school === 'body' ? '祝庭的渡口执卫' : undefined"
         :hero="heroArt(game)"
         :hero-name="game.name"
         :realm="game.realm"

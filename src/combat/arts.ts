@@ -1,3 +1,6 @@
+import { isManualArt, knownManualArts, mainCombatArt, manualArts, prepareManual } from "./manual-arts";
+import { techniqueContact } from "./technique-move";
+import type { LineageAccess } from "./lineage-arts";
 import {followThrough,practicedOpening,type AccordTool} from "./accord";
 import {readPattern} from "./read-back";
 import {turnForce,turningPoint} from "./turning-point";
@@ -11,10 +14,8 @@ import {duelManaError,type DuelPools} from "./duel";
 /** Active techniques are intents, not saved charges. Setup is the last committed move. */
 export const combatArts = {
   ...chainArts,
-  swordRush: { name: "追风连剑", move: "strike", medium: "sword" },
-  qiWave: { name: "归元气刃", move: "discern", medium: "spell" },
+  ...manualArts,
   windSnare: { name: "缚风牵势", move: "discern", medium: "wind" },
-  springBind: { name: "青木缚形", move: "guard", medium: "binding" },
   bellWard: { name: "御器镇势", move: "guard", medium: "ward" },
   mirrorRay: { name: "引光照隙", move: "discern", medium: "spell" },
   tideCut: { name: "蓄潮破罡", move: "strike", medium: "sword" },
@@ -30,9 +31,9 @@ export type SpellElement =
 // A sword-shaped move is not automatically a metal spell; only explicit sources carry an element.
 export const artElements: Partial<
   Record<keyof typeof combatArts, SpellElement>
-> = { springBind: "wood", windSnare: "wind", tideCut: "water", sealAnchor: "water" };
+> = { springBind: "wood", springBloom: "wood", pulseNeedle: "wood", wellRoot: "wood", wellSword: "water", hallFlow: "water", coreSeed: "wood", windSnare: "wind", tideCut: "water", sealAnchor: "water" };
 export type CombatArt = keyof typeof combatArts;
-export const mainCombatArt = { blade: "swordRush", breath: "qiWave", spring: "springBind" } as const satisfies Record<string, CombatArt>;
+export { mainCombatArt };
 export type CombatTool =
   | "sword"
   | "vial"
@@ -43,6 +44,7 @@ export type CombatTool =
   | "tideSeal"
   | "spiritPearl";
 export interface ArtContext {
+  lineage?: LineageAccess;
   dueling?: Readonly<DuelPools>;
   practiced?: AccordTool[];
   cadence?: string;
@@ -70,11 +72,8 @@ export interface ArtContext {
 }
 export function knownCombatArts(c: ArtContext): CombatArt[] {
   const has = (...ids: CombatTool[]) => ids.some((id) => c.tools.includes(id));
-  const main = c.mainActive ? c.main : null;
   return [
-    main === "blade" || has("sword") || c.borrowed === "swordRush" ? mainCombatArt.blade : null,
-    main === "breath" || c.storedBreath || c.borrowed === "qiWave" ? mainCombatArt.breath : null,
-    main === "spring" || c.borrowed === "springBind" ? mainCombatArt.spring : null,
+    ...knownManualArts(c),
     has("cord") ? "windSnare" : null,
     has("bell") ? "bellWard" : null,
     has("mirror") ? "mirrorRay" : null,
@@ -85,7 +84,7 @@ export function knownCombatArts(c: ArtContext): CombatArt[] {
   ].filter((id): id is CombatArt => id !== null);
 }
 export function combatArtHerbs(id: CombatArt): number {
-  return id === "springBind" || id === "vialStream" ? 1 : 0;
+  return isManualArt(id) ? manualArts[id].herbs : id === "vialStream" ? 1 : 0;
 }
 export function combatArtHerbError(id: CombatArt, available: number): string {
   const herbs = combatArtHerbs(id);
@@ -105,6 +104,10 @@ export function combatArtError(c: ArtContext, id: CombatArt): string {
   return combatArtHerbError(id, c.herbs);
 }
 export function combatArtSetupError(id: CombatArt, previous: string): string {
+  if (isManualArt(id)) {
+    const skill = manualArts[id];
+    if ("after" in skill && previous !== skill.after) return skill.setup;
+  }
   if (id === "tideCut" && !["guard", "discern"].includes(previous))
     return "先守势蓄潮，或辨清对手的空隙，再引潮出剑";
   if (id === "sealAnchor" && previous === "guard")
@@ -131,17 +134,14 @@ export function combatArtHint(id: CombatArt, previous = ""): string {
     const form = tideCutForm(previous);
     if (form) return `潮纹剑 · ${form}`;
   }
-  const tips: Record<CombatArt, string> = {
+  if (isManualArt(id)) return manualArts[id].hint;
+  const tips: Record<typeof id, string> = {
     ...chainHints,
     tideCut: "水属 · 守后蓄潮侧重护身，辨后破罡侧重攻势；须先守或辨，不能连放",
     sealAnchor: "水属 · 镇住阵流，重压时最稳；对有形敌人较弱，守后须转攻或辨势再用",
     pearlReflect: "遇虚招反照其力；遇重击只能护识，挡不住正面冲击；辨后须转攻或守势再用",
-    swordRush: "连剑抢入，放弃部分护势；人族会截住连续追剑，闭合禁制不宜硬撞",
-    qiWave: "守后蓄息放术；重压会扰乱施法，照夜辅修能定住落点",
     windSnare:
       "风属 · 不耗草，借风索牵偏虚招；重压或无形阵流难以牵动，需换招收索",
-    springBind:
-      "木属 · 耗草1，以攻势换牵制；妖兽肢体可缚，水润增韧、霜寒易折；本招不回春",
     bellWard: "牺牲本合攻势镇住来势；重击时更有效，下合可接剑或术法",
     mirrorRay: "转照灵光直探虚实；善破虚招与阵路，硬迎重击易受创",
     vialStream: "耗草1导回药气；少量伤敌、存活后回复，不能连续运瓶",
@@ -163,6 +163,13 @@ export function applyCombatArt(
     damage = hit.damage;
     incoming = hit.incoming;
     note += hit.text;
+  } else if (isManualArt(id)) {
+    const skill = prepareManual(id, c, damage, incoming);
+    const contact = techniqueContact(skill);
+    damage += contact.power;
+    incoming -= contact.block;
+    healing = skill.heal ?? 0;
+    note += skill.note;
   } else switch (id) {
     case "tideCut": {
       const sheltered = c.previous === "guard";
@@ -192,53 +199,6 @@ export function applyCombatArt(
         : "珠光护住识海，却挡不住有形重击；此时难借敌力。";
       break;
     }
-    case "swordRush": {
-      if (c.swordPursuit) {
-        if (c.swordPursuit === "intercept") {
-          damage = Math.floor(damage * 1.45);
-          incoming = 0;
-          note += "连剑截住退势。";
-        } else if (c.swordPursuit === "bait") {
-          damage = Math.floor(damage * .65);
-          incoming += 10;
-          note += "追进了对手的回身之势。";
-        } else {
-          incoming += 3;
-          note += "前剑赶到，后剑差了半寸。";
-        }
-        if (c.support === "guard") incoming -= 3;
-        break;
-      }
-      const blocked =
-        c.opponent === "array" &&
-        c.tell !== "strike" &&
-        c.previous !== "discern";
-      const parried = c.opponent === "human" && c.previous === "strike";
-      const returning = c.borrowed === id && c.previous === "discern" && c.tell === "strike";
-      damage = Math.floor(damage * (blocked || parried ? 0.85 : returning ? 1.75 : 1.4));
-      incoming += parried ? 9 : 5;
-      note += blocked
-        ? "剑锋撞上闭合阵路。"
-        : parried
-          ? "对手认出追剑来路，截腕回击。"
-          : "两道剑光追入空隙，收势更迟。";
-      if (c.support === "guard") {
-        incoming -= 3;
-        note += "护身诀护住收剑空门，承伤−3。";
-      }
-      break;
-    }
-    case "qiWave": {
-      const disrupted = c.tell === "guard" && c.support !== "lantern";
-      damage = Math.floor(damage * (disrupted ? 1.05 : 1.65));
-      incoming += disrupted ? 5 : 2;
-      note += disrupted
-        ? "重压扰动蓄息，气刃散开，施法空门承伤+5。"
-        : "蓄息化作气刃越过正面，施法空门承伤+2。";
-      if (c.support === "lantern" && c.tell === "guard")
-        note += "照夜篇定住落点，重压未能打散气刃。";
-      break;
-    }
     case "windSnare":
       damage = Math.floor(damage * 0.7);
       incoming -=
@@ -255,27 +215,6 @@ export function applyCombatArt(
           : c.tell === "guard"
             ? "沉重来势压住风索，只能略偏其锋。"
             : "风索绕向侧面，牵偏身形，留下辨明的空隙。";
-      break;
-    case "springBind":
-      // The borrowed root knot only retains full force on a real heavy blow.
-      if (c.borrowed !== id || c.tell !== "guard") damage = Math.floor(damage * 0.65);
-      incoming -= c.opponent === "beast" ? 12 : c.opponent === "human" ? 8 : 2;
-      note +=
-        c.opponent === "array"
-          ? "灵藤无从缚住阵流，只挡下少许余势。"
-          : "药气催出灵藤，缠住来势，留下腾挪余地。";
-      if (c.terrain === "wet") {
-        incoming -= 3;
-        note += "水润木生：灵藤借湿地扎稳，承伤−3。";
-      }
-      if (c.terrain === "frost") {
-        incoming += 4;
-        note += "霜寒折木：藤梢结霜，承伤+4。";
-      }
-      if (c.support === "herb") {
-        incoming -= 2;
-        note += "辨草录调匀药性，承伤−2。";
-      }
       break;
     case "bellWard":
       damage = Math.floor(damage * 0.4);

@@ -109,7 +109,7 @@ defineExpose({skip,approachObject,cancelMovement});
       <span class="prop-halo"></span><img v-if="propArt" :src="propArt" alt="" />
     </div>
     <div v-if="sequence==='supply' || (mode==='journey' && game.foundationJourney.location==='frontier' && game.foundationJourney.heroine.supplied && game.foundationJourney.rescue<4 && !showRescueSignal)" class="rescue-line" aria-label="已送达补给的归绳"><span></span></div>
-    <div v-if="frame" class="performance-caption" role="status"><span>{{frame.label}}</span><button v-if="sequence!=='snowLine'" @click="skip">跳过演出</button></div>
+    <div v-if="frame" class="performance-caption" role="status"><span>{{frame.label}}</span></div>
     </template>
   </div>
 </template>
@@ -165,7 +165,6 @@ button.companion-figure {pointer-events:auto;cursor:pointer;}
 .rescue-line {position:absolute;left:32%;right:22%;bottom:19%;height:30px;border-bottom:3px solid #af9160;transform:rotate(-7deg);filter:drop-shadow(0 3px 2px #000);}
 .rescue-line span {display:block;width:20px;height:20px;background:#e5d3a6;border:3px double #5c452a;transform:rotate(45deg);margin:15px 0 0 65%;}
 .performance-caption {position:absolute;left:25%;bottom:4%;display:flex;align-items:center;gap:24px;padding:10px 18px;background:#0b231eee;border:1px solid #bfa673;color:#f4e7ca;pointer-events:auto;z-index:4;}
-.performance-caption button {background:transparent;color:inherit;border:1px solid #a99770;padding:8px 12px;min-height:40px;cursor:pointer;}
 @keyframes light-breathe {from {opacity:.35;transform:scale(.9);}to {opacity:1;transform:scale(1.1);}}
 @media(prefers-reduced-motion:reduce){.prop-halo {animation:none;}.prop-map {transition:none;}}
 @media(max-width:900px){.foundation-world {--field-actor-height:190px;}}

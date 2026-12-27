@@ -12,7 +12,9 @@ it("沈行舟从渡口到天外寄药囊，护送暂缓、大比退赛和虚雷�
     const {intent, id, month, seed} = line as {intent: Intent; id: string; month: number; seed: number};
     if (surveyAlreadyFunded(state, intent)) continue;
     const next = dispatch(state, { ...intent, id });
-    if (next === state || !validState(next) || next.month !== month - (i > 693 ? 24 : 0) || next.seed !== seed)
+    // 先做十一月短工，再买两次药。第 132 步改为一月送药，日程重新汇合。
+    const earlyWork = i >= 108 && i < 110 ? 11 : i >= 110 && i < 132 ? 5 : 0;
+    if (next === state || !validState(next) || next.month !== month + earlyWork - (i > 693 ? 24 : 0) || next.seed !== seed)
       throw Error(`第 ${i + 1} 步与实玩不符，${JSON.stringify(intent)}`);
     if (next.realm !== state.realm) months.push(next.month);
     state = next;

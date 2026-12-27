@@ -10,8 +10,8 @@ import { inFirstSpringExpedition, qiArts, qiError, qiPower } from "./rules";
 import { heardAfterGuard } from "./origin-tactics";
 import { ledToShallows, trappedTail, springOpening } from "./tactics";
 
-// The full forecast still drives settlement checks and automatic play. A
-// committed discern or a recognized attack reveals one exchange.
+// A committed discern or recognized attack reveals one exchange. Otherwise
+// the automatic player can only check the safety of its chosen response.
 const springArtPurpose: Partial<Record<CombatArt, string>> = {
   swordRush: "连剑抢入，护势稍弱",
   springBind: "引藤牵制，不回气",
@@ -72,6 +72,7 @@ export function qiCombatOptions(game: State, busy = false): CombatOption[] {
       : observe && id === "discern" ? "探清虚实，下合可细算气势" : movePurpose[id]!;
     return {
       id, label, disabled: busy || !!qiError(game, id as Move), forecast: forecast ?? undefined,
+      practicedResponse: !!lesson,
       detail: `${id === 'guard' ? '护住身前，迎住来势时能减少承伤。' : movePurpose[id]}${forecast?.herbs ? ` 耗草 ${forecast.herbs}` : ""}`,
       ...(observe && forecast ? observedChoice(game, id as Move, forecast, purpose, familiar) : { preview: forecast ? exchangeForecast(forecast) : "" }),
     };

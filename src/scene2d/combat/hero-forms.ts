@@ -1,9 +1,16 @@
-import { combatArts, mainCombatArt, type CombatArt } from "../../combat";
+import type { CombatArt } from "../../combat";
+import { manualCast, type MainForm } from "../../combat/manual-arts";
+import type { TechniqueCast } from "../../combat/technique-move";
 import { techniqueCombatProfile } from "../../techniques";
 import { maleHeroOutfit, type CharacterId } from "../../presentation/art";
 import type { BattleLoadout } from "./cultivation-echo";
 
-export type HeroForm = keyof typeof mainCombatArt;
+export type HeroForm = MainForm;
+
+export function heroCast(effect: string, art?: CombatArt, loadout?: BattleLoadout) {
+  const profile = loadout && "growth" in loadout ? techniqueCombatProfile(loadout) : undefined;
+  return manualCast(profile?.mainActive ? profile.main : null, effect, art);
+}
 export function heroSheets(actor: CharacterId) {
   const outfit = maleHeroOutfit(actor);
   if (!outfit) return;
@@ -22,27 +29,12 @@ export function heroForm(
   art?: CombatArt,
   loadout?: BattleLoadout,
 ): HeroForm | undefined {
-  if (art) {
-    switch (art) {
-      case "swordRush":
-      case "backlash":
-      case "releaseEdge":
-      case "offerBlood":
-        return "blade";
-      case "springBind":
-        return "spring";
-      case "qiWave":
-        return "breath";
-      default:
-        return;
-    }
-  }
-  if (!loadout || !("growth" in loadout)) return;
-  const { main, mainActive } = techniqueCombatProfile(loadout);
-  if (
-    !mainActive ||
-    (main !== "blade" && main !== "spring" && main !== "breath")
-  )
-    return;
-  if (effect === combatArts[mainCombatArt[main]].move) return main;
+  if (art === "backlash" || art === "releaseEdge" || art === "offerBlood") return "blade";
+  return gestureForm(heroCast(effect, art, loadout));
+}
+
+export function gestureForm(cast?: TechniqueCast): HeroForm | undefined {
+  if (cast?.gesture === "thrust") return "blade";
+  if (cast?.gesture === "gather") return "spring";
+  if (cast?.gesture === "release") return "breath";
 }

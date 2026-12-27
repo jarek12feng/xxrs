@@ -10,6 +10,7 @@ import { inheritedTurn } from "../techniques/continuity";
 import { earnedTurn } from "../techniques/earned";
 import { sealExchange } from "../secret-pact/inner-seal";
 import { lineageTurn } from "./lineage-turn";
+import { lineageAccess } from "./lineage-arts";
 export { chainWindow } from "./chain";
 import { chainChoices, chainHint, isChainArt } from "./chain";
 import { ascendants } from "./ascendant";
@@ -179,6 +180,7 @@ export function arenaContext(
     stance,
     opponent,
     profile: {
+      qiRank: s.realm === 0 && d.rival ? d.opponent : undefined,
       main: s.journey.main,
       support: s.journey.support,
       herbs: s.herbs,
@@ -210,7 +212,7 @@ export function gameArtContext(s: State, scene: Pick<ArtContext,'dueling'|'flow'
   const rank = s.growth ? mainTraining(s) : 0;
   const discipline = rank > 0 ? { realm:s.realm, rank } : undefined;
   const battle=s.outerSea?.duel ?? s.conclave?.duel ?? s.lizhao?.duel ?? s.nascentSoul?.thunder?.battle;
-  return {practiced:practicedTools(s),cadence:battle?.cadence,flow:battle?.flow,readIntent:usesTurningPoints(s),discipline, ...techniqueCombatProfile(s), support:s.journey.support, insight:insightOf(s), rare:s.treasures?.rare?.bonded ?? undefined, tools:combatTools(s), herbs:useHerbs ? s.herbs : 0, ...scene};
+  return {lineage:lineageAccess(s),practiced:practicedTools(s),cadence:battle?.cadence,flow:battle?.flow,readIntent:usesTurningPoints(s),discipline, ...techniqueCombatProfile(s), support:s.journey.support, insight:insightOf(s), rare:s.treasures?.rare?.bonded ?? undefined, tools:combatTools(s), herbs:useHerbs ? s.herbs : 0, ...scene};
 }
 export function gameArtError(context: ArtContext | null, move: Move, art?: CombatArt) {
   if (!art) return '';

@@ -13,6 +13,7 @@ export interface ArenaBattle extends BattleState {
   maxHp: number;
 }
 export interface ArenaProfile {
+  qiRank?: number;
   ascendant?: Ascendant;
   previous?: string;
   main: string | null;
@@ -88,6 +89,25 @@ function prepareArenaAction({
   const temper = profile.equipment;
   damage += temper.damage;
   incoming = Math.max(1, incoming + temper.incoming);
+  // The first bout teaches the three stances. A missed parry against Pei
+  // concedes the initiative, while Qiu starts behind two layers of starlight.
+  let rankNote = "";
+  if (profile.qiRank === 1 && !correct) {
+    damage = Math.max(1, damage - 3);
+    incoming += 3;
+    rankNote = "裴逐风顺势补了一剑，伤敌−3、承伤+3。";
+  }
+  if (profile.qiRank === 2) {
+    if (d.turn < 2) {
+      damage = Math.max(1, damage - 4);
+      rankNote = d.turn ? "第二重星幕卸劲，伤敌−4。阵光散了。" : "第一重星幕卸劲，伤敌−4。";
+    }
+    if (!correct) {
+      damage = Math.max(1, damage - 4);
+      incoming += 5;
+      rankNote += "错踩阵星，余劲折返，伤敌−4、承伤+5。";
+    }
+  }
   if(art && (combatArtError(art.context,art.id) || combatArts[art.id].move !== (stance==='break'?'strike':stance==='endure'?'guard':'discern')))throw new RangeError('Invalid arena art');
   const active=art ? applyCombatArt(art.context,art.id,damage,incoming,{ hp:d.hp, max:d.maxHp }) : null;
   if(active){damage=active.damage;incoming=active.incoming;}
@@ -109,7 +129,7 @@ function prepareArenaAction({
     (spring ? arenaSpring.healing : 0) + (support === "herb" ? arenaBonuses.herbRecovery : 0);
   const channel=spirit ? spiritExchange(spirit.pool,spirit.order,move,correct):undefined;
   const herbs = active ? active.herbs : spring ? arenaSpring.herbs : 0;
-  let note = [active?.note, reaction?.note, reply?.note].join("");
+  let note = [rankNote, active?.note, reaction?.note, reply?.note].join("");
   let rival: ArenaBattle["rival"];
   // Arena skills commit once before the damage roll. The same commitment
   // applies to all three possible rolls, including a lethal first strike.
@@ -131,7 +151,7 @@ function prepareArenaAction({
     ...(rival ? { rival } : {}),
     active: active ? true : undefined,
     herbs,
-    firstStrike: blade, breath, basicSpring,
+    firstStrike: blade && (!profile.qiRank || correct), breath, basicSpring,
   };
 }
 

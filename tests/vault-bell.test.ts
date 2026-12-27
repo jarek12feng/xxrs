@@ -70,7 +70,7 @@ beforeAll(() => {
       break;
     s = play(s, c);
   }
-  work(s.month + 14);
+  work(s.month + 16);
   for (const technique of ["blade", "breath"] as const) {
     s = play(s, { type: "learn", technique });
     s = play(s, { type: "trainTechnique", technique });
@@ -313,6 +313,8 @@ it("守台过招后才识侧道，原价回到残钟，不继承敌伤，不重�
     win = act(win, response!);
   }
   expect(win.qiJourney.essence).toBe(true);
+  expect(win.qiJourney.last).toContain("拾得散落灵石 6 枚");
+  expect(win.qiJourney.people.core).toBe(true);
   expect(win.qiJourney.vaultTrail).toBeUndefined();
   expect(dispatch(win, { ...retry, id: "again" })).toBe(win);
 });
@@ -322,7 +324,7 @@ it("败退记下击溃自己的那一式，养伤不抹去，旧档不倒推旧�
   expect(
     migrateSave({ ...withoutShadows(s), version: 114 }).qiJourney.vaultTrail,
   ).toBeUndefined();
-  for (const move of ["strike", "strike", "guard", "discern"] as const)
+  for (const move of ["strike", "guard", "guard", "discern"] as const)
     s = act(s, move);
   expect(s.injury).toBe(banks.blade.injury + 1);
   expect(s.qiJourney.vaultTrail?.seen).toEqual(["quake"]);

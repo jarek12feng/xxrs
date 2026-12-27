@@ -25,7 +25,7 @@ function act(action:InitiationAction){emit('act',{type:'qiJourney',action});}
       <div class="arrival-actions"><button :disabled="busy || !!initiationError(game,'entry:unload')" @click="act('entry:unload')">把药包挪到干处</button></div>
     </template>
     <template v-else-if="!uphill">
-      <p>阿禾绣的旧药囊里，压着一张引荐纸。</p>
+      <p>旧药囊里压着一张引荐纸。囊上那个歪歪斜斜的「禾」字，是和你从小一起晒药的阿禾绣的。</p>
       <button v-if="game.social.gender==='male' && !copied && n.arrival==='unloaded'" class="read-letter" :disabled="busy"
         @click="emit('act',{type:'proofChronicle',action:{kind:'readCopy',choice:'sangCopy'}})">展开引荐帖，看看折缝里的朱印</button>
       <p v-if="copied" class="folded-note">临行那日，替你抄帖的桑月捏住一角，等墨干透才折好。她指给你看。“瞧，温执事的印藏在折缝里，外头只露个松针尖。”</p>

@@ -106,7 +106,7 @@ const points = computed(() =>
       <p>
         {{
           quote.error ||
-          (visit.herbs ? "灵草 1 株" : "不耗材") + " · 不耗月 · 图资 20 灵石"
+          (visit.herbs ? "灵草 1 株" : "不耗材") + " · 不耗月 · 图资 " + quote.settlement.reward.stones + " 灵石"
         }}
       </p>
       <small>与郁青的内府行路图是同一份委托。</small>

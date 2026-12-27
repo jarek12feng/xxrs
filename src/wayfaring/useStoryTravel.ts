@@ -134,8 +134,6 @@ export function useStoryTravel(
     if (!next.wayfaring.passage && !next.wayfaring.trip && storyArrived(next, old, plan)) {
       // A dedicated arrival scene takes over the last leg, including on skip.
       if (firstAssembly(old, next, plan.intent) ||
-          (plan.domain === "service" && plan.intent.type === "recognition" &&
-           "tier" in plan.intent.action && plan.intent.action.tier === 0) ||
           (plan.domain === "escort" && next.expedition.duel) ||
           (plan.intent.type === "qiJourney" && plan.intent.action.startsWith("enter:") && next.qiJourney.node===2))
         clearRoute();

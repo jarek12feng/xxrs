@@ -186,10 +186,10 @@ const autoArena = computed(() => {
 watch(() => autoArena.value?.key, () => { autoOpen.value = false; });
 const arenaOptions = computed(() => [
   ...stanceChoices.value.map(({ stance, label, preview }) => ({
-    id: arenaResponse(stance), label, ...arenaAutoForecast(preview),
+    id: arenaResponse(stance), label, concealed: !props.game.realm && obscured.value, ...arenaAutoForecast(preview),
   })),
   ...activeArts.value.map(({ id, name, hint, error, preview }) => ({
-    id, category: "art" as const, label: name, detail: error || hint, ...arenaAutoForecast(preview),
+    id, category: "art" as const, label: name, detail: error || hint, concealed: !props.game.realm && obscured.value, ...arenaAutoForecast(preview),
   })),
 ]);
 function autoArenaMove(id: string) {
@@ -981,28 +981,36 @@ const training=useTraining();
 @media (max-width: 600px) {
   .arena-field { height: 230px; }
 }
-.arena-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .72; pointer-events: none; }
-/* Portraits fit down to 2:3. In the split view the field is much taller than
-   the painted figure. Give casts, feet and names the same anchor as the art. */
+/* The inner ring is centred 60% down sect-arena.png. Keep that point fixed
+   when cover crops the wide view. Both marks stand just in front of centre. */
+.arena-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; opacity: .72; pointer-events: none; }
 .arena-field :deep(.combat-field) {
-  --arena-figure: min(54%, 37.5cqw);
-  --arena-floor: max(13%, 34px);
+  --arena-figure: min(41%, 37.5cqw);
+  --arena-floor: 37%;
   --combat-reach: 7cqw;
 }
 .arena-field :deep(.combat-player), .arena-field :deep(.combat-enemy) {
   width: 25%; height: var(--arena-figure); bottom: var(--arena-floor);
 }
-.arena-field :deep(.combat-player) { left: 14%; }
-.arena-field :deep(.combat-enemy) { right: 14%; }
+.arena-field :deep(.combat-player) { left: 17%; }
+.arena-field :deep(.combat-enemy) { right: 17%; }
 .arena-field :deep(.combat-field:has(.rival-frames) .combat-loss) { top: -1.45em; }
 .arena-field :deep(.combat-name) { bottom: -29px; padding: 3px 8px; }
+.arena-field :deep(.rival-cast > b) {
+  top: calc(100% + 12px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 3px 12px;
+  background: linear-gradient(90deg, transparent, #0c241ee8 15% 85%, transparent);
+}
 .arena-field :deep(.combat-art) {
   inset: auto 15% var(--arena-floor);
   height: var(--arena-figure);
 }
 .arena-field :deep(.combat-art span) { position:absolute; grid-row:auto; bottom:calc(100% + 6px); }
 @media (max-width:900px) {
-  .arena-field :deep(.combat-field) { --arena-figure: min(45%, 37.5cqw); }
+  .arena-opening { top: 2px; padding: 3px 6px; font-size: 13px; line-height: 1.4; }
+  .arena-field :deep(.combat-field) { --arena-figure: min(39%, 37.5cqw); }
   .arena-field :deep(.combat-art span) { font-size:15px; padding:2px 12px; }
   .arena-field :deep(.combat-art small) { font-size:11px; letter-spacing:0; }
   .arena-field :deep(.combat-skip) { top:2px; right:4px; }

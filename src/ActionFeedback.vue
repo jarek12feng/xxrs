@@ -256,17 +256,19 @@ const ritualText = {
           </li>
         </ul>
         <div class="ritual-track"><i></i></div>
-        <button class="secondary full" @click="reveal">
-          {{ continueToPractice ? "跳过演出 · 去药坪试招" : "跳过演出 · 查看结果" }}
-        </button>
-        <small class="muted">Esc 跳过</small>
+        <template v-if="duration >= 3000 || isAdvancement || isRetreat || continueToPractice">
+          <button class="secondary full" @click="reveal">
+            {{ continueToPractice ? "跳过演出 · 去药坪试招" : "跳过演出 · 查看结果" }}
+          </button>
+          <small class="muted">Esc 跳过</small>
+        </template>
       </template>
       <template v-else>
         <CombatGrowth v-if="receipt.combatGrowth" :sample="receipt.combatGrowth" />
         <div v-if="!expanded && receipt.qiLimit" class="qi-limit">
-          <p><strong>{{ receipt.qiLimit.toCompletion === undefined ? '已可修至炼气后期' : '已可修至炼气圆满' }}</strong></p>
+          <p><strong>仍是{{ receipt.qiLimit.stage }} · 修为 {{ receipt.qiLimit.current }}</strong></p>
           <p>修为上限 {{ receipt.qiLimit.before }} → {{ receipt.qiLimit.after }}</p>
-          <p>{{ receiptTime }}<template v-if="receipt.qiLimit.toCompletion"> · 距圆满还差 {{ receipt.qiLimit.toCompletion }} 修为</template></p>
+          <p>{{ receiptTime }} · 距{{ receipt.qiLimit.target }}还差 {{ receipt.qiLimit.remaining }} 修为，回洞府吐纳</p>
           <div class="limit-cost"><span v-for="change in visibleChanges" :key="change.label" :class="{ raised:change.good }">
             {{ change.label }} {{ change.after > change.before ? '+' : '−' }}{{ change.label === "灵石" ? formatStones(Math.abs(change.after - change.before)) : Math.abs(change.after - change.before) }}
           </span></div>
@@ -437,7 +439,18 @@ const ritualText = {
 .has-confirmation-footer > .receipt-body { min-height: 0; overflow: auto; }
 .first-relic-actions { display:flex; flex-wrap:wrap; gap:6px; }
 .first-relic-actions button { flex:1 0 auto; margin:0; padding-inline:8px; }
-.receipt-confirmation { padding: 10px 24px 16px; border-top: 1px solid #789b855e; }
+.receipt-confirmation { margin-top: 0; padding: 10px 24px 16px; border-top: 1px solid #789b855e; }
+.receipt-confirmation > button.primary.full {
+  font-size: max(18px, var(--scene-panel-text, 16px));
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: .04em;
+  min-height: 46px;
+  height: auto;
+  padding: 9px 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .receipt-confirmation .receipt-next { margin: 0 0 8px; padding: 0 0 0 10px; }
 .breakthrough-power { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; padding: 10px; color: #eee3c6; background: #142f2c; border-block: 1px solid #a68b55; }
 .breakthrough-power > div { flex: 1 1 110px; text-align: center; }

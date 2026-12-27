@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
+import TechniqueTrace from "../scene2d/combat/TechniqueTrace.vue";
 import { currentCrossing, roadScenes, type Intent, type State } from "../world";
 import { moves } from "../combat/types";
 import { gameArts } from "../combat/game";
@@ -12,6 +13,10 @@ const emit = defineEmits<{ act: [intent: Intent] }>();
 const dialog = ref<HTMLDialogElement>();
 onMounted(() => dialog.value?.showModal?.());
 const fight = computed(() => currentCrossing(props.game));
+const replay = ref(false);
+watch(() => fight.value?.battle.turn, (turn, before) => {
+  replay.value = before !== undefined && turn === before + 1;
+});
 const site = computed(() => props.game.crossing!.site);
 const background = computed(() =>
   site.value === "peak" || site.value === "sea"
@@ -51,7 +56,12 @@ function play(duel: DuelInput) {
           alt="你"
         />
         <img :src="enemy" :alt="fight.name" />
-        <i class="cast"></i><i v-if="fight.battle.turn" class="reply" :data-move="fight.context.previous"></i>
+        <template v-if="replay && fight.played">
+          <div class="caster enemy"><TechniqueTrace phase="single" side="enemy" :cast="fight.played.enemy" /></div>
+          <div v-if="fight.played.player" class="caster"><TechniqueTrace phase="single" side="player" :cast="fight.played.player" /></div>
+          <i v-else class="reply" :data-move="fight.context.previous"></i>
+        </template>
+        <i class="cast"></i>
       </section>
       <aside>
         <h3>{{ fight.name }} · {{ fight.plan.style.technique }}</h3>
@@ -148,7 +158,7 @@ header {
   --opponent: 51%;
   --foot: 14%;
 }
-img {
+img, .caster {
   position: absolute;
   bottom: var(--foot);
   height: 46%;
@@ -158,11 +168,12 @@ img {
   left: var(--hero);
   filter: drop-shadow(0 6px 6px #061710aa);
 }
-img + img {
+img + img, .caster.enemy {
   left: var(--opponent);
   bottom: 20%;
   filter: drop-shadow(0 0 8px var(--tint));
 }
+.caster { --beat-time: 700ms; pointer-events:none; filter:none; }
 .cast,
 .reply {
   position: absolute;

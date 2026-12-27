@@ -180,6 +180,41 @@ it("explains the mandatory relic pill and blocks breakthrough without it", async
   expect(save).not.toHaveBeenCalled();
 });
 
+it.each([
+  { pills: 0, protectedPulse: false, chance: 95 },
+  { pills: 1, protectedPulse: false, chance: 95 },
+  { pills: 2, protectedPulse: true, chance: 100 },
+])("筑基确认区分持丹 $pills 枚时的预估和实际准备，按本次上限 $chance% 展示", async ({ pills, protectedPulse, chance }) => {
+  const s = expeditionSession().state;
+  s.qiJourney.cultivation.middle = true;
+  s.qiJourney.gates = 2;
+  s.qi = 360;
+  s.foundation = 24;
+  s.mastery = 12;
+  s.injury = 0;
+  s.story.stage = "resolved";
+  s.story.choice = "gift";
+  s.story.luchi = "foundation";
+  s.pills = pills;
+  if (protectedPulse) s.fieldPractice = { qi: { form: "spring", opened: s.month, progress: 12, choice: "seek" } };
+  await mount(s);
+  await openPreparation();
+  button("叩问天关").click();
+  await flush();
+  const panel = document.querySelector('[aria-label="突破操作区"]')!;
+  const odds = panel.querySelector(".foundation-odds")!;
+  expect(odds.textContent).toContain(pills ? "当前突破成功率" : "服丹后预计成功率");
+  expect(odds.textContent).toContain(pills ? "持有 " + pills + " 枚" : "缺少筑基丹");
+  expect(odds.textContent).toContain(pills ? "已计入筑基丹" : "暂不能叩关");
+  expect(odds.querySelector(".probability")?.textContent).toBe(chance + "%");
+  expect(panel.querySelector(".break-details")?.textContent).toContain(pills ? "筑基丹 +20%" : "筑基丹（预计） +20%");
+  expect(panel.querySelector(".break-details")?.textContent).toContain("上限 " + chance + "%");
+  expect(panel.querySelector(".preparation-values")?.textContent).not.toContain("筑基丹是叩关必需品：不再提高");
+  if (protectedPulse) expect(panel.querySelector(".preparation-values")?.textContent).not.toContain("95%");
+  expect(button("凝神，开始三段行功").disabled).toBe(!pills);
+  expect(save).not.toHaveBeenCalled();
+});
+
 it("offers a sword cultivator the earned recipe, with material costs and real command", async () => {
   const s = expeditionSession(42, "sword").state;
   s.qiJourney.cultivation.middle=true;

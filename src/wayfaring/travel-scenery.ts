@@ -458,6 +458,9 @@ export function travelScenery(input: TravelSceneryRequest): TravelScenery {
       mode === "flight" ? flightPanorama[terrain] : groundPanorama[terrain],
     terrain,
     ...sceneryText[terrain],
+    ...(input.domain === "qi" && mode === "walk" && input.toName === "药谷淬脉泉" && {
+      panorama: groundPanorama.forest,
+    }),
     ...coastal,
     ...lizhaoPursuitVoyage(input),
     ...(vaultPath && mode === "sail" && {

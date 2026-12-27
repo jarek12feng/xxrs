@@ -364,8 +364,7 @@ const guardPhase=computed(()=>conclavePhase(props.game)?.guardBeat);
       :class="{ 'retreat-caption': performance?.kind === 'defeat' }"
       role="status"
     >
-      <span>{{ cue }}</span
-      ><button v-if="performance?.kind !== 'retreat'" @click.stop="stop">跳过演出</button>
+      <span>{{ cue }}</span>
     </div>
   </div>
 </template>
@@ -428,14 +427,6 @@ const guardPhase=computed(()=>conclavePhase(props.game)?.guardBeat);
   color: #f4ead3;
   padding: 10px 16px;
   border: 1px solid #bca26b88;
-}
-.golden-caption button {
-  pointer-events: auto;
-  background: transparent;
-  color: inherit;
-  border: 1px solid #bca26b;
-  padding: 7px 12px;
-  cursor: pointer;
 }
 .pearl {
   flex-shrink: 0;

@@ -4,7 +4,7 @@ import { it, expect } from "vitest";
 import { dispatch, validState, migrateSave } from "../src/core";
 import { expeditionSession } from "../tools/expedition-simulation";
 import { foundationStep } from "../tools/foundation-playthrough";
-import { qiPreview } from "../src/qi-journey/rules";
+import { qiGoal, qiPreview } from "../src/qi-journey/rules";
 it.each(["wood", "sword"] as const)(
   "%s character completes both earned bottlenecks through public commands",
   (path) => {
@@ -148,8 +148,9 @@ it.each(["refine", "mentor", "artisan"] as const)(
     expect(next.qiJourney.essence).toBe(false);
     const receipt = actionReceipt(s, next, cmd);
     expect(receipt?.title).toContain("淬脉已成");
-    expect(receipt?.qiLimit).toEqual({ before: 239, after: 359 });
+    expect(receipt?.qiLimit).toMatchObject({ before: 239, after: 359, current: next.qi, remaining: 240 - next.qi });
     expect(receipt?.advancement).toBeUndefined();
+    expect(qiGoal(next)).toContain("距炼气后期还差 " + (240 - next.qi) + " 修为");
     expect(next.stones).toBe(
       60 - (action === "refine" ? 24 : action === "mentor" ? 12 : 48),
     );

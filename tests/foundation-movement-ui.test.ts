@@ -5,7 +5,7 @@ import FoundationPanel from '../src/foundation-journey/FoundationPanel.vue';
 import {foundationMapCheckpoint} from '../tools/foundation-sites-checkpoint';
 import {type Intent,dispatch,validState} from '../src/core';
 let close=()=>{};
-afterEach(()=>{close();vi.unstubAllGlobals();vi.restoreAllMocks();});
+afterEach(()=>{close();vi.unstubAllGlobals();vi.restoreAllMocks();vi.useRealTimers();});
 function mount(){
  const callbacks=new Map<number,FrameRequestCallback>();let id=0;
  vi.stubGlobal('requestAnimationFrame',(cb:FrameRequestCallback)=>{callbacks.set(++id,cb);return id;});vi.stubGlobal('cancelAnimationFrame',(key:number)=>callbacks.delete(key));
@@ -39,11 +39,12 @@ it('cancel and externally replaced state never deliver a queued travel command',
  v.state.value=structuredClone(v.state.value);await nextTick();v.tick(3000);await nextTick();expect(v.commands).toEqual([]);expect(v.callbacks.size).toBe(0);
 });
 it('shared map choice is a public saved command; its result starts the staged handoff only after state arrives',async()=>{
+ vi.useFakeTimers({toFake:['setTimeout','clearTimeout']});
  const v=mount();v.host.querySelector<HTMLButtonElement>('[data-hotspot="encounter"]')!.click();await nextTick();
  expect(v.host.querySelector('[data-performance]')).toBeNull();
  const next=dispatch(v.state.value,{type:'foundationJourney',action:{kind:'mapPlan',plan:'public'},id:'map-stage-check'});expect(validState(next)).toBe(true);expect(next.foundationJourney.heroine.map).toBe('public');
  v.state.value=next;await nextTick();expect(v.host.textContent).toContain('撤下旧刻样');expect(v.host.querySelector('.foundation-companion')?.getAttribute('src')).toContain('work');
- await v.click('跳过演出');expect(v.state.value).toBe(next);expect(v.host.querySelector('.foundation-companion')?.getAttribute('src')).toContain('travel');
+ expect(v.host.querySelector('.performance-caption button')).toBeNull();await vi.advanceTimersByTimeAsync(3500);expect(v.state.value).toBe(next);expect(v.host.querySelector('.foundation-companion')?.getAttribute('src')).toContain('travel');
 });
 it('foundation battle uses field commands and never depicts an array trial as a stone creature',async()=>{
  const v=mount();
@@ -84,7 +85,7 @@ it('same-place successful save keeps the approached feet; only changing place re
  const next=dispatch(v.state.value,{type:'foundationJourney',action:{kind:'mapPlan',plan:'detour'},id:'position-save'});expect(next.foundationJourney.heroine.map).toBe('detour');
  v.state.value=next;await nextTick();expect([actor().style.left,actor().style.top]).toEqual(feet);expect(v.host.textContent).toContain('撤下旧刻样');
  expect(v.host.querySelector('.narrative-goal')?.textContent).not.toContain('我没写名字');
- await v.click('跳过演出');expect([actor().style.left,actor().style.top]).toEqual(feet);
+ expect(v.host.querySelector('.performance-caption button')).toBeNull();expect([actor().style.left,actor().style.top]).toEqual(feet);
  v.state.value=structuredClone(next);await nextTick();expect([actor().style.left,actor().style.top]).toEqual(feet);
  const moved=dispatch(next,{type:'foundationJourney',action:{kind:'travel',destination:'estate'},id:'position-travel'});expect(moved.foundationJourney.location).toBe('estate');v.state.value=moved;await nextTick();expect(actor().style.left).toBe('18%');expect(actor().style.top).toBe('86%');
 });

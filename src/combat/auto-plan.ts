@@ -7,6 +7,8 @@ export { availableStyle };
 export type AutoStrategy = "aggressive" | "balanced" | "cautious" | "style";
 export type AutoChoice = {
   id: string;
+  concealed?: boolean;
+  practicedResponse?: boolean;
   detail?: string;
   disabled?: boolean;
   warning?: string;
@@ -36,6 +38,32 @@ export interface AutoSituation {
 const lossWeight = { aggressive: 0, balanced: 1, cautious: 2, style: 1 };
 type Decision = { id: string; reason?: string };
 
+// An unread exchange exposes availability and herb prices, never the outcome.
+// Keep the player's sequence and standing orders ahead of school habits.
+function byHabit(ready: ReadonlySet<string>, hp: number, strategy: AutoStrategy, planned?: string, s?: AutoSituation, practiced?: string): Decision | undefined {
+  const pick = (...ids: string[]) => ids.find(id => ready.has(id));
+  if (planned && !isChainArt(planned) && ready.has(planned)) return { id: planned };
+  const low = !!s && hp * 10 <= s.playerMax * 3;
+  const finish = !!s && s.enemy * 10 <= s.enemyMax * 3;
+  const prior = s?.previous;
+  const main = strategy === "style" ? s?.main : null;
+  let id: string | undefined;
+  if (low && s?.rules.recover) id = pick("vialStream", "springBloom", "guard");
+  if (!id && s?.heavy && s.rules.defend) id = pick("guard", "bellWard");
+  if (!id && finish && s?.rules.pursue) id = pick("swordRush", "strike");
+  if (!id && practiced) id = pick(practiced);
+  if (!id && s?.heavy && strategy !== "aggressive") id = pick("guard", "bellWard", "discern");
+  if (!id && strategy === "aggressive") id = pick("swordRush", "strike");
+  if (!id && strategy === "cautious") id = prior === "guard" ? pick("discern") : pick("guard", "discern");
+  if (!id && main === "blade") id = prior === "strike" ? pick("discern") : pick("swordRush", "strike");
+  if (!id && main === "spring") id = prior === "guard"
+    ? pick(...(low ? ["springBloom"] : []), "releaseEdge", "strike")
+    : pick("guard", "discern");
+  if (!id && main === "breath") id = prior === "guard" ? pick("qiWave", "discern") : pick("guard", "discern");
+  id ??= pick(prior === "guard" ? "strike" : "discern", "guard", "strike");
+  return id ? { id, reason: "循势出招" } : undefined;
+}
+
 export function autoDecision(
   options: readonly AutoChoice[],
   hp: number,
@@ -45,6 +73,22 @@ export function autoDecision(
   situation?: AutoSituation,
 ): Decision | undefined {
   if (!(hp > 0)) return undefined;
+  if (options.some(o => o.concealed)) {
+    const ready = new Set<string>();
+    for (const { id, disabled, forecast } of options) {
+      if (disabled || !forecast || !(forecast.herbs <= remainingHerbs) || (isChainArt(id) && id !== "releaseEdge")) continue;
+      if (Object.hasOwn(moves, id) || Object.hasOwn(combatArts, id)) ready.add(id);
+    }
+    const lesson = options.find(o => o.practicedResponse && ready.has(o.id));
+    const chosen = byHabit(ready, hp, strategy, planned, situation, lesson?.id);
+    // Hazard checks may veto this one command. They must not rank alternatives.
+    const option = options.find(o => o.id === chosen?.id);
+    if (!option?.forecast || option.warning || option.forecast.outcome === "loss" || option.forecast.incoming >= hp) return;
+    // Leave enough room to change course before a blind commitment, unless
+    // the player explicitly queued it or chose an aggressive strategy.
+    if (strategy !== "aggressive" && option.id !== planned && option.forecast.incoming * 4 >= hp * 3) return;
+    return chosen;
+  }
   const recover = situation?.rules.recover && hp * 10 <= situation.playerMax * 3;
   const defend = situation?.rules.defend && situation.heavy;
   const pursue = situation?.rules.pursue && situation.enemy * 10 <= situation.enemyMax * 3;

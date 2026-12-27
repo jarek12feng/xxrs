@@ -70,7 +70,7 @@ export interface ActionReceipt {
   valleyHarvest?: 'lure' | 'steady' | 'press' | 'repel';
   advancement?: AdvancementPresentation;
   chroniclePouch?: true;
-  qiLimit?: { before: number; after: number; toCompletion?: number };
+  qiLimit?: NonNullable<ReturnType<typeof trainingProgress>>["limit"];
   proofReply?: string;
   proof?: string[];
   retreat?: RetreatTimeline;

@@ -205,7 +205,9 @@ it("shows the foundation reflection only after a failed attempt is saved and let
   expect(document.querySelector('[aria-label="丹炉夹页"]')).toBeNull();
 
   await click('服丹叩关');
-  await click('跳过演出');
+  expect(text()).not.toContain("跳过演出");
+  await vi.advanceTimersByTimeAsync(3000);
+  await flush();
   const dialog = document.querySelector('[role="dialog"]')!;
   expect(dialog.textContent).toContain('判定 100/100');
   expect(dialog.querySelector('[aria-label="破境前后战力"]')).toBeNull();
@@ -325,13 +327,66 @@ it.each([1, 123456])(
     expect(save).toHaveBeenCalledTimes(7);
   },
 );
+it.each(["跳过", "走完"])("山口药队动身后先走往返路，%s后交差，月份和灵草只扣一次", async mode => {
+  const s = state(true);
+  s.adventure.step = "done";
+  s.qi = 150;
+  s.qiJourney.preparations[0]!.medicine = 3;
+  s.journey.branch = "dan";
+  s.recognition.office = 1;
+  s.recognition.affiliation = s.journey.branch;
+  s.herbs = 10;
+  await mount(s);
+  await click("师门与委托");
+  await click("备药稳行");
+  expect(document.querySelector(".story-travel h2")?.textContent).toContain("山口药站");
+  await click("动身前往");
+  expect(document.querySelector(".feedback-layer")).toBeNull();
+  expect(document.querySelector(".story-travel .path-traveler")).not.toBeNull();
+  if (mode === "跳过") await click("跳过演出 · 查看交差");
+  else {
+    await vi.advanceTimersByTimeAsync(12000);
+    await flush();
+  }
+  expect(document.querySelector(".story-travel")).toBeNull();
+  expect(document.querySelector(".feedback-layer")).not.toBeNull();
+  expect(save).toHaveBeenCalledOnce();
+  expect(vi.mocked(save).mock.lastCall?.[0]).toMatchObject({ month: s.month + 1, herbs: 8 });
+});
+it("在洞府满十八岁先完成修行，收功后可主动看溪边照影，不重算月份", async () => {
+  const s = state(true);
+  s.age = 215;
+  s.month = 47;
+  s.story.stage = "resolved";
+  s.story.choice = "self";
+  s.adventure.step = "done";
+  s.journey.learning.book = true;
+  s.journey.main = "spring";
+  s.journey.known.push("spring");
+  s.qi = 150;
+  await mount(s);
+  await click("蒲团 · 打坐修行");
+  await click("行动一月");
+  expect(vi.mocked(save).mock.lastCall?.[0].age).toBe(216);
+  expect(document.querySelector('[data-cinema="comingOfAge"]')).toBeNull();
+  await vi.advanceTimersByTimeAsync(5500);
+  await flush();
+  expect(text()).toContain("年满十八");
+  await click("溪边照影");
+  expect(document.querySelector('[data-cinema="comingOfAge"]')).not.toBeNull();
+  await click("跳过演出");
+  expect(text()).not.toContain("溪边照影");
+  expect(save).toHaveBeenCalledOnce();
+});
 it("shows interrupted alchemy before the pending letter and never advances that story automatically", async () => {
   const s = state();
   s.month = 10;
   s.age = 202;
   await mount(s);
   await click("炼筑基丹");
-  await click("跳过演出");
+  expect(text()).not.toContain("跳过演出");
+  await vi.advanceTimersByTimeAsync(3000);
+  await flush();
   expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
     "炼丹中断",

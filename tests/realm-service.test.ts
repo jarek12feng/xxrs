@@ -100,7 +100,7 @@ it("从新档走到飞升传名，旧职不挡路，剑鸣不遮住异象所得"
     }
   }
   expect(marks).toEqual([381, 1116, 4491]);
-  expect([s.status, s.month, s.seed, s.stones]).toEqual(["complete", 9166, 1287482032, 2005365]);
+  expect([s.status, s.month, s.seed, s.stones]).toEqual(["complete", 9166, 1287482032, 2005366]);
 }, 15000);
 
 it.each([[2,600,3,"凝露灵草",2700,3000],[3,8000,4,"紫蕴灵草",36000,40000]] as const)(

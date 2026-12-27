@@ -79,12 +79,13 @@ for (const first of [true, false]) {
       expect(s.log[0]!.text).toContain("瓶口");
       expect(s.month).toBe(8786);
     } else {
-      expect(marks).toEqual([417,1398,4017]);
+      // 炼气先多做四月短工筹药钱，后续吐纳补足进境多用一月。
+      expect(marks).toEqual([418,1399,4018]);
       expect(s.nascentJourney.people?.skiff).toBe("returned");
       expect(s.nascentJourney.ending).toMatchObject({outcome:"teach",legacy:{recipient:"archive"}});
       expect(teachEndingMoment(s.nascentJourney)?.line).toContain("余息");
       expect(s.log[0]!.text).toContain("余息");
-      expect(s.month).toBe(9636);
+      expect(s.month).toBe(9637);
     }
   }, 15000);
 }

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {vaultNote,vaultPrize} from "../sect-return/reward";
 import { inheritedNotes } from "./continuity";
+import { lineageAccess, lineageArts, lineageReady } from "../combat/lineage-arts";
+import { techniqueCombatProfile } from "./index";
 import { prizeArts, prizeHint } from "./earned";
 import { combatUnit } from "../combat";
 import { computed, ref } from "vue";
@@ -16,6 +18,16 @@ const emit = defineEmits<{ act: [intent: Intent] }>();
 const selected = ref<Technique | undefined>(props.game.companionship.stage === "trial" ? "guard" : undefined);
 const legacy = computed(() => inheritedNotes(props.game,combatUnit(props.game.realm)));
 const earned = computed(() => prizeArts(props.game));
+const lineage = computed(() => {
+  const access = lineageAccess(props.game);
+  const {main,mainActive} = techniqueCombatProfile(props.game);
+  return Object.values(access).flatMap(id => {
+    if (!id) return [];
+    const art = lineageArts[id];
+    const need = lineageReady(id,access,main,mainActive) ? "" : "须启用主修《" + techniques[art.main].name + "》。";
+    return [{ name:art.name, hint:art.hint, need }];
+  });
+});
 const slots = computed(() => (["main", "support"] as const).map(slot => ({
   label: slot === "main" ? "主修" : "辅修",
   id: props.game.journey[slot],
@@ -34,6 +46,11 @@ const current = computed(() => selected.value ?? known.value[0]?.id ?? unlearned
 
 <template>
   <section class="manuals">
+    <details v-if="lineage.length">
+      <summary>师承与丹纹 · {{ lineage.map(a => a.name).join("、") }}</summary>
+      <p>双方有灵力时可接招，每式耗灵力 2。丹纹随身，换主修仍可用。</p>
+      <p v-for="a in lineage" :key="a.name">「{{a.name}}」{{a.hint}}。{{a.need}}</p>
+    </details>
     <p v-if="vaultPrize(game)">缄山秘藏 · {{ vaultNote(game) }}</p>
     <details v-if="legacy.length"><summary>随身本领 · {{legacy.map(n=>n.split(" · ")[0]).join("、")}}</summary>
       <p>第二合起，换势用招并看破敌招时生效。与秘藏、实战功诀同合时，优先施展后两者。裂隙中不触发，切磋按场内尺度折算。</p>

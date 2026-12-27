@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, watch } from "vue";
+import { isManualRelease } from "../../combat/technique-move";
 import type { RivalCastData } from "../../combat/rivals";
 import type { GuestMotion } from "./guest-poses";
 import CreatureCast from "./CreatureCast.vue";
@@ -21,9 +22,32 @@ const broken = computed(
     props.intent.skill.interruptible &&
     (props.beat.snapshot.artMove ?? props.beat.snapshot.effect) === props.beat.incomingTell,
 );
-const feedback = computed(
-  () => props.guest?.feedback || (broken.value && props.beat.phase === "impact" ? (props.intent.style.school==="corpse"?"阴丝已断":"阵眼已破") : ""),
-);
+const manualBreak = computed(() => {
+  const effect = props.intent.cast?.effect;
+  const { snapshot, incomingTell } = props.beat;
+  if (!isManualRelease(effect) || !props.intent.skill.interruptible ||
+      !(snapshot.answered ?? (snapshot.artMove ?? snapshot.effect) === incomingTell)) return "";
+  switch (effect) {
+    case "bloom": return "藤脉已断";
+    case "shell": return "罡气已破";
+    case "lantern": return "灯影已散";
+    case "pollen": return "药针已断";
+    case "unite": return "双锋已分";
+    case "twins": return "双流已散";
+    case "divide": return "剑路已偏";
+    case "vein": return "续脉已断";
+    case "orbit": return "潮劲已卸";
+    case "frost": return "霜影已破";
+    case "axis": return "墨线已断";
+    case "lotus": return "露莲已散";
+    default: return "掌势已破";
+  }
+});
+const feedback = computed(() => {
+  if (props.guest?.feedback) return props.guest.feedback;
+  if (props.beat.phase !== "impact") return "";
+  return manualBreak.value || (broken.value ? (props.intent.style.school === "corpse" ? "阴丝已断" : "阵眼已破") : "");
+});
 const cue = {
   wild:"blade-pass",construct:"vault-bronze",corpse:"breath-cut",
   blade: "blade-ring",
@@ -52,8 +76,9 @@ watch(
   (active, _, cleanup) => {
     if (!active || !sound) return;
     const soundCue =
-      broken.value || props.guest?.cut
+      broken.value || manualBreak.value || props.guest?.cut
         ? "breath-cut"
+        : props.intent.cast?.effect === "lantern" ? "mirror-ray"
         : props.guest?.ward
           ? "vault-bronze"
           : props.guest && props.intent.tactic === "rest"
@@ -77,6 +102,7 @@ const blades = computed(() =>
   <div
     class="cast-space rival-cast"
     aria-hidden="true"
+    :data-release="isManualRelease(intent.cast?.effect) || undefined"
     :data-motion="motion"
     :data-temper="intent.temper"
     :data-broken="broken || undefined"
@@ -126,7 +152,7 @@ const blades = computed(() =>
     </svg>
     <CreatureCast v-if="['wild','construct','corpse'].includes(intent.style.school)" :intent="intent" :beat="beat" :cut="!!broken" />
     <GuestCast v-else-if="guest" :motion="guest" :pet-sheet="petSheet" :intent="intent" :beat="beat" />
-    <div v-else class="flight">
+    <div v-else-if="!isManualRelease(intent.cast?.effect)" class="flight">
       <svg
         viewBox="-60 -60 120 120"
         fill="none"
@@ -262,6 +288,10 @@ const blades = computed(() =>
   translate: -50% -50%;
   filter: drop-shadow(0 0 5px currentColor);
 }
+.rival-cast[data-release] .treasure-seal {
+  top:66%; height:65%; opacity:.6;
+}
+.rival-cast[data-release][data-beat="impact"] .treasure-seal {opacity:.18}
 .rival-cast b {
   position: absolute;
   top: -11%;

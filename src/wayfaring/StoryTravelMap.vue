@@ -77,6 +77,12 @@ watch(() => props.game, (next, before) => {
     medicinePaid.value = Math.max(0, before.stones - next.stones);
 });
 const continuing = computed(() => props.game.wayfaring.passage || props.game.wayfaring.trip || nascentJourney.value?.travel);
+const valleyWalk = computed(() => {
+  const { domain, mode, to, intent } = props.route;
+  if (domain !== "qi" || mode !== "walk" || to !== "site" || intent.type !== "qiJourney") return;
+  if (intent.action.startsWith("prep:medicine:") && !props.game.qiJourney.gates) return "trial";
+  if (intent.action.startsWith("enter:") && !props.game.qiJourney.gates) return "spring";
+});
 const scenery = computed(() => {
   const base = travelScenery({
     context: {
@@ -98,6 +104,13 @@ const scenery = computed(() => {
     base.cruise = "剑光引路";
     base.verse = "从上方望去，三道石刻恰好连成一弯。你把剑光压低，山下的脚夫跟着拐进背风处。";
     base.arrivalNote = "最后一担药落了地。石阵里有两道影子，只有一道压住了刻痕。";
+  }
+  if (valleyWalk.value) {
+    const trial = valleyWalk.value === "trial";
+    base.scenicWalk = true;
+    base.cruise = trial ? "沿采药小径入谷" : "溯溪寻泉";
+    base.verse = trial ? "山路渐窄。你把药篓往肩上提了提，竹林里也跟着响了一声。" : "沿着湿滑的溪石往上走，水声渐响，石缝间露出几道新鲜的爪痕。";
+    base.arrivalNote = trial ? "一只灵貂伏在竹梢，鼻尖朝着你的药篓动了动。" : "泉水从岩缝里涌出来。一头岩獾堵在了小径当中。";
   }
   if (nascentJourney.value?.note) base.arrivalNote = nascentJourney.value.note;
   if (props.arrived && props.route.domain === "lizhao" && base.disembark)
@@ -122,7 +135,7 @@ const walkingNote = computed(() => {
 });
 const firstAscent = computed(() => props.arrived && props.route.domain === "opening" &&
   props.route.from === "ferry" && props.route.to === "apothecary");
-const scenic = computed(() => scenery.value.mode !== "walk");
+const scenic = computed(() => scenery.value.mode !== "walk" || !!valleyWalk.value);
 const showCinema = useCinema();
 const wallShown = ref(false);
 watch(() => props.arrived, arrived => {
@@ -135,7 +148,7 @@ watch(() => props.arrived, arrived => {
   });
   if (wallShown.value) finished.value = true;
 }, { immediate: true });
-const landingHandoff = computed(() => scenic.value && (props.route.firstSwordFlight || !!scenery.value.sound ||
+const landingHandoff = computed(() => scenic.value && (!!valleyWalk.value || props.route.firstSwordFlight || !!scenery.value.sound ||
   props.route.domain === "lizhao" && !!scenery.value.disembark));
 useMapWalkingAudio(() => props.arrived && !firstAscent.value && !scenic.value && !wallShown.value, () => scenery.value.terrain);
 // A scheduled event can take over at the last month before the field trial.
@@ -164,7 +177,8 @@ const progress = computed(() =>
 function complete() {
   finished.value = true;
   // Closing is presentation only; the destination was saved before playback began.
-  if (props.arrived && !narrativeReturn.value && !landingHandoff.value && !props.route.months && !props.route.stones && !props.route.herbs)
+  if (props.arrived && (props.route.domain === "service" ||
+      (!narrativeReturn.value && !landingHandoff.value && !props.route.months && !props.route.stones && !props.route.herbs)))
     void nextTick(() => { if (!props.busy) emit("close"); });
 }
 function pause() {
@@ -288,7 +302,8 @@ function pause() {
       </div>
       <div v-else class="travel-playback-actions">
         <button v-if="!finished" @click="pause">{{ paused ? "继续演出" : "暂停演出" }}</button>
-        <button @click="emit('close')">进入{{ name(route.to) }}</button>
+        <button v-if="route.domain === 'service'" @click="emit('close')">跳过演出 · 查看交差</button>
+        <button v-else @click="emit('close')">进入{{ name(route.to) }}</button>
       </div>
     </footer>
     </template>

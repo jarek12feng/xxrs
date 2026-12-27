@@ -27,6 +27,8 @@ export function handoffReason(
   planned?: string, mortal?: string,
 ) {
   const intended = moves.find(o => o.id === planned);
+  if (moves.some(o => o.concealed))
+    return "来势未明，原招有险或用草不足。请手动应对，辨清后再接招。";
   const lead = intended && !safeExchange(intended, hp)
     ? `「${intended.label}」${intended.disabled ? "暂不可用" : mortal ? "有陨落风险" : "有败退风险"}。`
     : "";

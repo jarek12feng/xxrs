@@ -362,8 +362,8 @@ it("skipping a scene performance restores controls without emitting another game
     config.onPerformance('接应药工');await flush();
     expect((host.querySelector('.stage-interaction') as HTMLElement).style.display).toBe('none');
     renderer.skipPerformance.mockImplementationOnce(()=>config.onPerformance(''));
-    const skip=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('跳过演出'))!;
-    expect(skip).toBeDefined();skip.click();await flush();
+    expect(host.querySelector('.performance-caption button')).toBeNull();
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await flush();
     expect(renderer.skipPerformance).toHaveBeenCalledOnce();
     expect(host.querySelector('.performance-caption')).toBeNull();
     expect((host.querySelector('.stage-interaction') as HTMLElement).style.display).not.toBe('none');
