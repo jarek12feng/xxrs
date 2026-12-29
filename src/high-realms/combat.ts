@@ -23,7 +23,8 @@ import {
   chainWindow,
 } from "../combat/game";
 import { readiness } from "../combat/game";
-import { realmPressure, opponentRealmName } from "../realm-pressure";
+import { realmPressure } from "../realm-pressure";
+import { duelTitle } from "../second-volume/peer-realm";
 import type { Page } from "./page";
 
 const stance = ["guard", "strike", "discern"] as const;
@@ -507,7 +508,7 @@ export function combat(p: Page) {
       rules: { recover: false, defend: false, pursue: false },
     },
   );
-  frame.title = e.name + " · " + opponentRealmName(e);
+  frame.title = duelTitle(s, e);
   // These encounters can be entered from several different story locations.
   const place: Record<string, string> = {
     guardLotus: "medicine-valley-spring",
