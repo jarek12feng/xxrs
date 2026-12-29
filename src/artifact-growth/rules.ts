@@ -1,16 +1,21 @@
 import { earnedName } from "../techniques/earned";
-import { startRealmBattle } from "../combat";
-import { combatText, combatUnit } from "../combat/index";
+import {
+  startRealmBattle,
+  combatText,
+  combatUnit,
+  executeBattleAction,
+  openRival,
+  validRival,
+  type Move,
+  type CombatArt,
+} from "../combat";
 import { formatStones } from "../economy";
 import { realmPrice, materialError, materialStock, spendMaterials } from "../economy/realm";
 import { isArtifactRite, riteStep } from "./rites";
 import type { State } from "../world";
 import { workshopLock } from "../workshop/rules";
 import { spiritReadiness } from "../spirit";
-import { executeBattleAction, type Move, type CombatArt } from "../combat";
-import { readiness, chainWindow, gameArtContext, gameArtError } from "../combat/game";
-import { openRival, validRival } from "../combat/rivals";
-import { rivalExchange } from "../combat/rival-exchange";
+import { readiness, chainWindow, gameArtContext, gameArtError, rivalExchange } from "../combat/game";
 import { evaluateEquipment, artifactReady } from "../equipment";
 import { advanceMonths } from "../timeline";
 export type ArtifactAction =

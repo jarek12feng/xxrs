@@ -76,6 +76,7 @@ export const trained = (s: State) =>
 export const earlyTide = (s: State) =>
   s.foundationJourney.heroine.map === "public";
 export function routeFor(s: State, v: NonNullable<Ties["voyage"]>): Passage {
+  if (s.high) return Array.isArray(s.high.marks) && s.high.marks.includes("suHe") ? "married" : earlyTide(s) ? "crew" : "school";
   // The signed chart and the second boat are independent. Only use facts fixed before the voyage.
   const saved = s.foundationJourney.cliff?.turns?.includes("he");
   const kept =

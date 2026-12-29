@@ -11,6 +11,10 @@ export function duanAtPass(s:State) {
 }
 export function settleDuan(s:State, choice:DuanChoice) {
   const n = s.qiJourney.narrative;
+  if(s.qiJourney.volume?.book==="duan"){
+    s.qiJourney.volume.book=choice==="reclaimNotes"?"me":"lu";
+    s.qiJourney.volume.economy.bookSale=0;
+  }
   n.pursuit = choice === "reclaimNotes" ? "reclaimed" : "returned";
   const move = s.journey.main === "blade" ? "剑还在鞘里，段厉的刀穗已断作两截。"
     : s.journey.main === "spring" ? "你屈指轻弹，一缕青气绕过腕脉。段厉五指一松，刀落在地上。"

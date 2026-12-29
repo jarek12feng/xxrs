@@ -33,6 +33,8 @@ const props = defineProps<{
   closeLabel?: string;
   swordPractice?: boolean;
   firstSwordFlight?: boolean;
+  /** The story may show a crosswind or sudden loss of lift, in viewport percent. */
+  flightOffset?: (progress: number) => number;
 }>();
 const emit = defineEmits<{ close: []; finished: [] }>();
 const ready = ref(false);
@@ -75,6 +77,8 @@ const walking = computed(
 const rider = computed(() => {
   if (swordPose.value && frame.value.phase === "takeoff")
     return flightFrame(swordPose.value.liftProgress, props.scenery.landing);
+  if (airborne.value && props.flightOffset)
+    return { ...frame.value, y: frame.value.y + props.flightOffset(progress.value) };
   if (airborne.value) return frame.value;
   if (mode.value === "walk") return { ...frame.value, x: 44 + progress.value * 14, y: 80, scale: 1 };
   const origin = props.scenery.boatDeparture;
@@ -315,7 +319,7 @@ onUnmounted(() => {
         :style="{
           backgroundImage: `url(${scenery.destination})`,
           opacity: frame.destination,
-          transform: `scale(${0.86 + frame.destination * 0.14})`,
+          transform: `scale(${1.14 - frame.destination * 0.14})`,
         }"
       ></div>
       <div
@@ -459,11 +463,13 @@ onUnmounted(() => {
     </header>
     <slot name="route-note" :phase="frame.phase" />
     <JourneyInset v-if="routePoints?.length && mode !== 'walk'" :points="routePoints" :sea="mode === 'sail'" :progress="progress" :via-name="viaName" />
-    <div class="flight-caption" :id="swordPractice ? 'trial-flight-landing' : undefined" role="status" :class="{ 'caption-left': captionLeft, 'caption-ashore': ashore && ashore.x < 50 && frame.phase === 'arrived' }">
-      <p>{{ phaseLabel }}</p>
-      <span v-if="frame.phase === 'arrived' && scenery.arrivalNote">{{ scenery.arrivalNote }}</span>
-      <span v-else-if="frame.phase === 'takeoff' && scenery.departureNote">{{ scenery.departureNote }}</span>
-      <span v-else-if="frame.phase !== 'arrived' || scenery.pavilionRoute">{{ scenery.verse }}</span>
+    <div class="flight-caption" :id="swordPractice ? 'trial-flight-landing' : undefined" role="status" :class="{ 'caption-left': captionLeft, 'caption-ashore': ashore && ashore.x < 50 && (frame.phase === 'landing' || frame.phase === 'arrived') }">
+      <slot name="caption" :progress="progress" :phase="frame.phase" :label="phaseLabel">
+        <p>{{ phaseLabel }}</p>
+        <span v-if="(frame.phase === 'arrived' || (!swordPractice && frame.phase === 'landing')) && scenery.arrivalNote">{{ scenery.arrivalNote }}</span>
+        <span v-else-if="frame.phase === 'takeoff' && scenery.departureNote">{{ scenery.departureNote }}</span>
+        <span v-else-if="frame.phase !== 'arrived' || scenery.pavilionRoute">{{ scenery.verse }}</span>
+      </slot>
     </div>
     <footer class="flight-controls">
       <div class="flight-route">
@@ -478,8 +484,8 @@ onUnmounted(() => {
           {{ paused ? (airborne ? "继续飞行" : "继续行旅") : "暂停" }}
         </button>
         <slot v-if="progress === 1 && $slots['arrival-actions']" name="arrival-actions" />
-        <button v-else @click="$slots['arrival-actions'] ? finish() : emit('close')">
-          {{ closeLabel ?? `步入${toName}` }}
+        <button v-else-if="progress < 1" @click="$slots['arrival-actions'] ? finish() : emit('close')">
+          {{ closeLabel ?? "跳过演出" }}
         </button>
       </div>
     </footer>

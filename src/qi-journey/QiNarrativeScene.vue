@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { rivalCast } from "../combat/rivals";
+import { rivalCast, combatArts, type CombatArt } from "../combat";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { committedHealing } from "../presentation/committed-healing";
-import { combatArts, type CombatArt } from "../combat";
 import { artOptions, selectedArt } from "../scene2d/combat/art-options";
 import ReverseBed from "./ReverseBed.vue";
 import CombatField from "../scene2d/combat/CombatField.vue";

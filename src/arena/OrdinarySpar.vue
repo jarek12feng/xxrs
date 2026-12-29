@@ -1,13 +1,26 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from "vue";
 import type { State } from "../world";
-import { moves, type BattleOutcome, type CombatArt, type Move } from "../combat";
+import {
+  moves,
+  ordinary,
+  schools,
+  schoolName,
+  sects,
+  tempers,
+  temperName,
+  echoNames,
+  echoCreature,
+  rivalCast,
+  type BattleOutcome,
+  type CombatArt,
+  type Move,
+  type Origin,
+  type EchoName,
+} from "../combat";
 import { gameArts } from "../combat/game";
 import { cultivationStageIndex } from "../progression";
-import { ordinary, schools, schoolName, sects, tempers, temperName, type Origin } from "../combat/ordinary";
-import {echoNames,echoCreature,type EchoName} from "../combat/creatures";
-import { rivalCast } from "../combat/rivals";
-import { spar, sparTurn, sparView } from "../combat/spar";
+import { spar, sparTurn, sparView } from "./spar";
 import { heroArt } from "../presentation/art";
 import CombatField from "../scene2d/combat/CombatField.vue";
 import CombatBar, { type CombatOption } from "../scene2d/combat/CombatBar.vue";

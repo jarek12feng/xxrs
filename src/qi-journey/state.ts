@@ -1,7 +1,7 @@
 import { validTraces, type Trace } from "./traces";
 import { freshQiCultivation, type QiCultivation } from '../qi-cultivation/state';
 import { qiSites } from "./content";
-import { validRival } from "../combat/rivals";
+import { validRival } from "../combat";
 import { freshQiNarrative, validQiNarrative, type QiNarrative } from "./narrative-state";
 import { freshQiPeople, validQiPeople, type QiPeople } from "./people";
 import {
@@ -13,6 +13,7 @@ import {
 } from "./preparation";
 export type QiRoute = "medicine" | "sword" | "array";
 export interface QiJourney {
+  volume?: import("../first-volume/state").Volume;
   springFind?: import("../turning-point/encounter").SpringChoice;
   vaultFind?: import("../turning-point/encounter").VaultChoice;
   sealUse?: import("../turning-point/borrow").SealUse;

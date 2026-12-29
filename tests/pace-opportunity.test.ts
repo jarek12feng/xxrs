@@ -152,7 +152,7 @@ it("药路已确认往返，保存成功后保留行走画面，走完再交差"
   try{
     trip.act({type:"recognition",action:{kind:"undertake",tier:0,method:"skill"}});
     expect(trip.route.value?.months).toBe(1);
-    expect(sent).toHaveLength(0);
+    expect(sent).toHaveLength(1);
     trip.depart();
     expect(trip.route.value).toBeTruthy();
     expect(sent).toHaveLength(1);

@@ -116,13 +116,13 @@ it("完整飞行、暂停、后台恢复与略过均不改变领域状态，退�
   await s.tick(29000);
   expect(s.host.querySelector("section")?.dataset.phase).toBe("arrived");
   expect(s.callbacks.size).toBe(0);
-  expect(s.close).not.toHaveBeenCalled();
-  await s.click("步入雪线旧门");
+  expect(s.host.textContent).not.toContain("步入雪线旧门");
   expect(s.close).toHaveBeenCalledOnce();
   expect(JSON.stringify(game)).toBe(before);
 });
 it("减少动态直接显示终点；卸载后迟到帧不推进", async () => {
   const s = await mount(true);
+  expect(s.close).toHaveBeenCalledOnce();
   expect(s.host.querySelector("section")?.dataset.phase).toBe("arrived");
   expect(s.callbacks.size).toBe(0);
   cleanup();

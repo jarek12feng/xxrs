@@ -7,7 +7,7 @@ import { flagBearer } from "./flag";
 import type { State } from "../../world";
 import { former, married } from "../../ties/record";
 import { readiness } from "../../combat/game";
-import { startBattle, type CombatArt } from "../../combat";
+import { startBattle, openRival, type CombatArt } from "../../combat";
 import { knowsChannel, siteProof, canRecover, traces } from "./discoveries";
 import { foe, warRound } from "./bout";
 import {
@@ -122,7 +122,6 @@ export function warError(s: State, k: WarMove) {
   if (s.herbs < cost) return "灵草还差 " + (cost - s.herbs) + " 株。";
   return "";
 }
-import {openRival} from "../../combat/rivals";
 function clash(s: State, field: Field, fair?: boolean) {
   const w = s.nascentJourney.war!,
     enemy = foe(s, field);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { LineageEffect } from "../../combat/technique-move";
+import type { LineageEffect } from "../../combat";
 import type { CombatPhase } from "./sequence";
 
 defineProps<{ effect: LineageEffect; phase: CombatPhase; intact: boolean; recovery: boolean }>();

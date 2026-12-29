@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { travelQuote } from "../wayfaring/rules";
 import SeasonAir from "../world-revisits/SeasonAir.vue";
 import FieldWritingTable from "../scene2d/FieldWritingTable.vue";
 import PaintedSceneTargets from "../scene2d/PaintedSceneTargets.vue";
@@ -12,9 +13,8 @@ import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import { foundationPower } from "../foundation-journey/combat";
 import type { State, Intent } from "../core";
-import { moves, combatArts, isChainArt, type CombatArt } from "../combat";
+import { moves, combatArts, isChainArt, duelMana, duelArtCost, type CombatArt } from "../combat";
 import { gameArts } from "../combat/game";
-import {duelMana,duelArtCost} from "../combat/duel";
 import {contestStyles} from "./styles";
 import { artOptions, selectedArt } from "../scene2d/combat/art-options";
 import type { Move } from "../expedition/content";
@@ -208,7 +208,7 @@ const training=useTraining();
               })
             "
           >
-            回山赴约
+            回山赴约 · {{ travelQuote(game, "home").remaining }} 月
           </button>
           <button
             :disabled="busy || !!err({ kind: 'enter' })"

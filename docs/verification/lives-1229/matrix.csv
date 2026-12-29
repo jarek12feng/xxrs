@@ -1,0 +1,10 @@
+main,seed,month,work,low,minimum,wins,losses,bond,lampState,lampAttempts,lampMade,frostState,frostAttempts,frostMade,studentArt,studentGift,studentFoundation,studentCore,studentSoul,studentLegacy,studentMission,end
+blade,56231,3853,28,190,190,24,12,qin,settled,1,1019,settled,1,1678,blade,3,2304,2736,3642,2856,returned,ascend
+blade,84217,4024,36,266,266,24,16,su,dead,0,0,dead,0,0,blade,1,2468,2924,3686,3044,refused,ascend
+blade,43859,4052,44,268,268,23,20,su,dead,0,0,settled,1,1866,blade,5,2478,2886,3756,3006,missed,ascend
+breath,56231,3592,24,98,98,26,4,qin,settled,1,1006,settled,1,1671,breath,3,2182,2566,3202,2686,returned,ascend
+breath,84217,3735,32,34,1234,23,10,su,dead,0,0,seeking,0,0,breath,1,2351,2759,3437,2879,refused,ascend
+breath,43859,3768,32,34,1234,26,11,su,dead,0,0,settled,1,1844,breath,5,2362,2722,3322,2842,returned,ascend
+spring,56231,3369,36,208,1408,24,9,qin,settled,1,936,settled,1,1592,spring,3,2069,2381,2909,2501,returned,ascend
+spring,84217,3523,48,6,6,26,13,su,dead,0,0,seeking,0,0,spring,1,2255,2591,3161,2711,refused,ascend
+spring,43859,3493,36,6,1206,26,14,su,dead,0,0,settled,1,1730,spring,5,2215,2503,2995,2623,returned,ascend

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { RivalCastData } from "../../combat/rivals";
+import type { RivalCastData } from "../../combat";
 import type { CombatBeat } from "./sequence";
 const props = defineProps<{ intent: RivalCastData; beat: CombatBeat; cut: boolean }>();
 const kind = computed(() => props.intent.style.school);

@@ -42,7 +42,7 @@ const roads = computed(() => resourceRoutes.map(id => ({
     <ul>
       <li v-for="road in roads" :key="road.id">
         <button v-if="open" type="button" :data-ferry-road="road.id" :disabled="busy || !!road.quote.error" @click="$emit('select', road.id)">
-          <span><strong>{{ road.name }}</strong><small>{{ formatLifeMonths(road.quote.remaining) }}</small></span>
+          <span><strong>{{ road.quote.mode === 'flight' ? '御剑去' : '前往' }}{{ road.name }}</strong><small>{{ formatLifeMonths(road.quote.remaining) }}</small></span>
           <small v-if="!compact">{{ road.opportunity }} · {{ road.material }}</small>
         </button>
         <p v-else><strong>{{ road.name }}</strong><small>{{ road.opportunity }} · {{ road.material }}</small></p>

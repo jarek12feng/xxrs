@@ -24,7 +24,7 @@ export function settleTies(before: State, s: State) {
     (s.ties ??= {}).voyage = { start: s.month };
   }
   const v = s.ties?.voyage;
-  if (v && !v.route && s.month >= v.start + 3) v.route = routeFor(s, v);
+  if (v && (!v.route || s.high?.marks.includes("suHe")) && s.month >= v.start + 3) v.route = routeFor(s, v);
   if (s.nascentSoul.trialWon && s.ties?.focus === "listen") {
     delete s.ties.focus;
     if (!Object.keys(s.ties).length) delete s.ties;

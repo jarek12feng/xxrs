@@ -1,4 +1,3 @@
-import type { State } from "../world";
 import type { Move } from "./types";
 import type { TechniqueMove, TechniqueForm, TechniqueSource } from "./technique-move";
 import type { Choice } from "./rival-style";
@@ -125,7 +124,12 @@ export function isLineageArt(id: string): id is LineageArt {
 }
 
 // Reading these three records neither grants a new item nor changes saved battles.
-export function lineageAccess(s: Pick<State, "journey" | "realm" | "foundationJourney" | "daoLineage">) {
+export function lineageAccess(s: {
+  realm: number;
+  journey: { branch: "none" | keyof typeof halls; rank: number };
+  foundationJourney?: { inheritance: "none" | Form };
+  daoLineage?: { form: Form };
+}) {
   const { branch, rank } = s.journey;
   const well = s.foundationJourney?.inheritance;
   return {

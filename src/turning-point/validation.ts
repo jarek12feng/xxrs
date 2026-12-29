@@ -62,5 +62,6 @@ export function validEncounters(s: State, version: number) {
       !["saveYe", "breakSword", "splitFlow"].includes(fight.choice!))
   )
     return false;
-  return !saved || (p.savedYe === true && p.trial === "complete" && p.outcome === "won");
+  return !saved || (p.savedYe === true && p.trial === "complete" &&
+    (p.outcome === "won" || (version>=170 && s.second?.flags?.caughtYe===true && ["seized","retreated"].includes(p.outcome))));
 }

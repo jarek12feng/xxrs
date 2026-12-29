@@ -1,6 +1,5 @@
 import { inject, onBeforeUnmount, watch, type InjectionKey, type Ref } from "vue";
-import type { ArtContext, CombatArt } from "../../combat";
-import { isLineageArt, type LineageArt } from "../../combat/lineage-arts";
+import { isLineageArt, type ArtContext, type CombatArt, type LineageArt } from "../../combat";
 import type { CombatBeat } from "./sequence";
 import type { SoundCue } from "../../sound-cues";
 import { instruments } from "../../presentation/artifact-sound-cues";

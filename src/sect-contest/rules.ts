@@ -1,4 +1,10 @@
-import { executeBattleAction, startRealmBattle, type CombatArt } from "../combat";
+import {
+  executeBattleAction,
+  startRealmBattle,
+  duelExchange,
+  startDuelPools,
+  type CombatArt,
+} from "../combat";
 import { awardContestMilestones } from "../golden-core/rules";
 import type { State, Command } from "../world";
 import type { Move } from "../expedition/content";
@@ -7,7 +13,6 @@ import { foundationPower } from "../foundation-journey/combat";
 import { contestRank, NOTICE_MONTHS } from "./content";
 import { contestInvitation, contestPeer } from "./peers";
 import { contestDamageLead, contestPressure, contestReaction } from "./last-stand";
-import {duelExchange,startDuelPools} from "../combat/duel";
 import {contestStyles} from "./styles";
 export type ContestAction =
   | { kind: "prepare" | "defer" | "enter" | "fight" | "withdraw" | "leave" }

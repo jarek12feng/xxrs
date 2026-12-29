@@ -30,7 +30,7 @@ const contractError = computed(() => initiationError(props.game, 'entry:contract
     <p v-if="n.admission === 'pledged'">入门后须守护药路，不得私取药钱。差事办成，记入功劳簿。</p>
     <p v-if="contract || n.admission === 'pledged'" class="kept-herbs">
       <template v-if="hasCultivationKit(game)">入道行装已领，此次择一堂记名。</template>
-      <template v-else>{{ contract ? '立约后不立宗籍，可领' : '拜师后可领' }}粗制储物袋、下品灵石{{ reward.stones }}枚，另选一册基础功法。<template v-if="reward.herbs">温蘅代存的灵草 {{ reward.herbs }} 株一并交还。</template></template>
+      <template v-else>{{ contract ? '立约后不立宗籍，可领' : '拜师后可领' }}粗制储物袋、下品灵石{{ reward.stones }}枚，另选一册基础功法。<template v-if="game.qiJourney.volume && game.adventure.rescueChoice === 'roots'">药队另备了四株练功用的灵草。</template><template v-else-if="reward.herbs">温蘅代存的灵草 {{ reward.herbs }} 株一并交还。</template></template>
     </p>
     <small v-if="game.social.gender==='male' && (contract || n.admission==='pledged') && !hasCultivationKit(game)">引荐纸角有一行蝇头小字。『温执事的印要朝里折，别蹭花了。我替你重磨了三回墨呢。——桑月』</small>
     <div class="conversation-actions">

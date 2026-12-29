@@ -1,0 +1,249 @@
+import { get } from "../economy/peers/house";
+import { pearGateMemory } from "../proof-chronicle/reflection";
+import { chiRoad } from "../second-volume/return-visits";
+import { pupilEnding } from "./letters";
+import type { Page } from "./page";
+
+export function homecoming(p: Page) {
+  const { s, v, show, has, next, he, su, qin } = p;
+  const c = v.lives?.student;
+  const f = p.b.flags,
+    older = s.second!.flags;
+  const years = Math.floor(s.month / 12);
+  const keptHalf = !!f.betray && !f.peiPaid && !has("oldDebt");
+  switch (v.scene) {
+    case "oldHome":
+      show(
+        "梨树下 · 一丈二尺",
+        pearGateMemory(s) ||
+          "梨树下的石阶已低了半尺。有人在树干上描过一道道旧刻，最矮的一道旁边，歪歪扭扭写着一个「禾」字。",
+        "pear-orchard",
+        "",
+        "one-brush",
+      );
+      p.frame.story += " 你离开渡口，已有" + years + "年。";
+      if (has("lesson-pear"))
+        next(
+          "measurePear",
+          "照梨园的旧尺添一笔",
+          "oldFerry",
+          "你的指尖停在「禾」字旁。树干又粗了两臂，刻痕只长高了一点。",
+          "savedChisel",
+        );
+      next(
+        "measure",
+        "把手放回旧刻上",
+        "oldFerry",
+        "头顶落下一朵梨花。江风穿过枝头，吹来古渡的钟声。",
+      );
+      break;
+    case "oldFerry": {
+      const lu = chiRoad(s),
+        together = !lu.lost && !lu.traveling && !lu.distant && !lu.retreating;
+      show(
+        "青石渡 · 茶已温",
+        lu.tale +
+          (together
+            ? has("inkLetter")
+              ? "陆迟把那封信从怀里取出来。“那回我念到哪儿了？”"
+              : "陆迟伸手抢过茶壶。“还是我来。你斟的茶，凉得太快。”"
+            : lu.message),
+        "ferry",
+        together ? "陆迟" : "",
+        "one-brush",
+      );
+      if (has("cable") || has("carved"))
+        next(
+          "oldKnot",
+          has("cable") ? "解一解渡边的红绳" : "去摸第四舟的碑",
+          "oldCourt",
+          has("cable")
+            ? "红绳换过许多回。十来岁的孩子衔住绳尾，轻轻一抽。“阿满师父传下来的。您也会？”"
+            : "碑上的字浅了。唯有「槐娘」二字，年年有人用细刀新刻一回。",
+          "namedFerry",
+        );
+      next(
+        "pour",
+        together ? "斟两杯茶" : "斟一杯茶",
+        "oldCourt",
+        together
+          ? "杯沿碰了一下。"
+          : lu.lost
+            ? "茶凉了。你把那只杯子倒扣在旧剑旁。"
+            : "余茶收进青竹筒，留在他门前。",
+        "heldCup",
+      );
+      if (has("drugPact"))
+        next(
+          "oldPact",
+          "翻开渡口的旧药签",
+          "oldCourt",
+          has("drugRestored")
+            ? "两张押了剑印的收条叠在一起，赔进的那一炉，韩砺舟也记了。"
+            : has("drugStolen")
+              ? "当年那一签，红字还没褪。你伸手，丹房的门还是没开。"
+              : has("furnaceToken")
+                ? "韩砺舟留下的炉符，竟还能点着火。有人往炉里添了一把药。"
+                : "签尾有个小小的「清」字。",
+        );
+      break;
+    }
+    case "oldCourt": {
+      const blood = has("heDead");
+      const line = blood
+        ? has("ambushHe")
+          ? "北台立着两块碑。一块刻着贺崇的名字，一块只刻了你当年埋伏阵的位置。"
+          : has("cutLamp")
+            ? "断剑旁缀着一截完好的灯芯。阮芷在剑鞘上刻了一行极小的字。「这一剑，可以停。」"
+            : has("lifeDuel")
+              ? "生死帖还压在台下，贺崇签过名的那半边已被人摩挲得发白。"
+              : "剑架上空着一格。阮芷的血帖还压在剑下。"
+        : has("heClosed")
+          ? "台上空着一张椅子。椅背绕了半圈断掉的铜环。"
+          : he
+            ? has("taughtLamp")
+              ? "贺崇用左手点起一盏灯。“我教了七个徒弟，没有一个肯把手松开。你再来一次？”"
+              : "贺崇把酒搁在台阶上。“喝了再抢，还是抢完再喝？”"
+            : "碑前放着一截磨旧的木剑。那一步截潮，剑院的孩子们还在练。";
+      show(
+        "北台 · 旧剑",
+        line +
+          (get(s, "ruan")?.made
+            ? " 灯座下刻着阮芷结婴的年月。" +
+              (get(s, "ruan")?.inherited
+                ? "沉月剑的剑穗，换成了她当年握过的灯芯。"
+                : "")
+            : get(s, "he")?.made
+              ? " 石阶上又多了一道剑痕，落款是贺崇结婴那年。"
+              : ""),
+        "court-empty-v1",
+        he ? "贺崇" : "",
+        "hollow-stone",
+      );
+      if (he && has("taughtLamp"))
+        next(
+          "leaveLamp",
+          "与他再演一次回灯",
+          "oldHall",
+          "他松开灯芯。余雷落在你的袖中，暖了好一阵。",
+          "returnAid",
+        );
+      next(
+        "salute",
+        blood ? "向断剑一揖" : "辞过北台",
+        "oldHall",
+        has("paidLetter")
+          ? "药房里，两双鞋靠在门槛旁。鞋尖各补着半朵梅。"
+          : "听松山下，验脉灯又亮了。",
+      );
+      break;
+    }
+    case "oldHall": {
+      const frost = v.lives?.frost,
+        lamp = v.lives?.lamp;
+      const line =
+        lamp?.stage === "executed"
+          ? "旧灯座上留着罗敬川伏诛的年月。"
+          : lamp?.passed
+            ? "罗敬川的名牌已撤。新弟子拿小刀刮掉了灯座上最后一点铜绿。"
+            : lamp?.made
+              ? "验脉灯底下，刻着罗敬川凝丹的日子。"
+              : "七张旧帖摆在灯下。";
+      show(
+        "听松 · 有人接灯",
+        line +
+          (frost?.passed
+            ? "照霜门退回一只针匣。里头的银针还有余霜。"
+            : frost?.made
+              ? "千里外，骆清商又落下一针。灯焰抖了一下。"
+              : "") +
+          (c
+            ? pupilEnding(c)
+            : has("discipleLaw")
+              ? "古渡那一式，已有人在这里教给孩子。"
+              : ""),
+        "hall",
+        "",
+        "shared-tea",
+      );
+      if (keptHalf || older.fourth || f.beltKnot || older.dryBed)
+        next(
+          "oldStep",
+          keptHalf
+            ? "把欠裴逐风的半式刻在石上"
+            : older.fourth
+              ? "重走裴逐风的第四剑"
+              : f.beltKnot
+                ? "教他们巩砚的活扣"
+                : "描出卢雁回的干涧",
+          "oldRoad",
+          keptHalf
+            ? "你刻完最后一划，在旁边添上「裴逐风」三个字。山门下无人应声。"
+            : older.fourth
+              ? "木剑从足下挑起。小弟子得意地笑了。“上台时，可别再这么退。”"
+              : f.beltKnot
+                ? "孩子们一齐咬住腰带，门前响起一片笑声。"
+                : "水退下去，那条细细的线竟一直通向山外。",
+          "handBack",
+        );
+      next("nextYear", "去看山门外的两道光", "oldRoad", "一道像刀，一道像月。");
+      break;
+    }
+    case "oldRoad": {
+      const moon = !su
+        ? "照水盘边，旧墨已经干透。"
+        : has("suHe")
+          ? he
+            ? "苏婉宁把笔递给贺崇。两人一左一右，在同一张图上落款。"
+            : "苏婉宁收起贺崇那一侧的图。"
+          : has("jointSky")
+            ? "婉宁收起潮图。“夫君，等门开的时候，咱们各自数到三。”"
+            : has("teachMap")
+              ? "婉宁在井边刻下第三十七里，一群孩子围着她的手。"
+              : has("suLearn")
+                ? "苏婉宁的第二轮月，已经映上界壁。"
+                : "第四渡那一头，照水盘还亮着。";
+      const edge = has("qinDead")
+        ? "北岭雪埋了旧鞘。"
+        : has("qinDepart") || has("qinCut")
+          ? "往北的那条路，再没捎来过炉信。"
+          : !qin
+            ? "北岭的炉火早已熄了。"
+            : v.bond === "qin"
+              ? "照晚把两把炉钥系在一根绳上。“三座山。还差最后一座。”"
+              : has("qinGift")
+                ? "北岭寄来一枚新刀镡。上面只刻着「刀友」二字。"
+                : "北岭有刀鸣。";
+      show(
+        "山门 · 月与刀",
+        moon + edge,
+        "tingsong-empty-v1",
+        v.bond === "su" && su
+          ? "苏婉宁"
+          : v.bond === "qin" && qin
+            ? "秦照晚"
+            : "",
+        "one-brush",
+      );
+      if (v.wedding && (v.bond === "qin" ? qin : su)) {
+        const winters = Math.floor((s.month - v.wedding) / 12);
+        if (winters > 0)
+          p.frame.story +=
+            v.bond === "qin"
+              ? " 她摸了摸旧钥上的缺口。“都" + winters + "年了，还没舍得换。”"
+              : v.wedding === v.started
+                ? " 婉宁把手伸进你的袖里，像当年在潮图背面落印的那一晚。"
+                : " 婉宁把手伸进你的袖里，十指相扣。像" +
+                  winters +
+                  "年前那一晚。";
+      }
+      next(
+        "homeLetter",
+        "回身看最后一张帖",
+        "one",
+        "少年在门口站了很久，手里那张纸已经攥破了。",
+        "walkedHome",
+      );
+    }
+  }
+}

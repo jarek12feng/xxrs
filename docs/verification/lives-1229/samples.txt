@@ -1,0 +1,7 @@
+trade { '1/3': [ 60, 17 ], '2/3': [ 4, 29 ] }
+sea {
+  '1/settled': [ 45, 17 ],
+  '3/settled': [ 16, 32 ],
+  '2/settled': [ 3, 61 ]
+}
+keys { returned: [ 34, 17 ], missed: [ 30, 22 ] }

@@ -4,6 +4,8 @@ import { hasEquippedRelic } from "../../equipment/context";
 import { techniqueCombatProfile } from "../../techniques";
 
 export const gateSkills = {
+  ally: "叶照留下的阵钉咬住闸轴。",
+  disc: "苏婉宁翻过修好的照水盘，镜面托住石台。",
   split: "沉井学来的分念诀分出一缕神识，缠住闸心。",
   mirror: "照隙镜里多了一道细细的水线，恰是闸心。",
   bell: "你沉气立稳，镇岳钟的余音稳住了闸轴。",
@@ -36,6 +38,8 @@ export function gateSkill(s: State): GateSkill | undefined {
 }
 // Equipment may be swapped and spirit wounds may heal after the battle.
 export function learnedSkill(s: State, key: GateSkill) {
+  if (key === "ally") return !!s.second?.flags.saved;
+  if (key === "disc") return !!s.second?.flags.pan && !s.second?.flags.cut;
   if (key === "split")
     return s.spirit?.manual === "learned" && s.sense >= spiritNeed;
   if (key === "pact") return s.secretPact.manual;

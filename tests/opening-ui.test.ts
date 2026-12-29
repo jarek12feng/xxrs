@@ -44,7 +44,7 @@ async function finishTravel() {
   const calls = vi.mocked(save).mock.calls.length;
   expect(document.body.textContent).not.toContain("略过行旅");
   const arrival = [...document.querySelectorAll<HTMLButtonElement>(".river-flight button, .story-travel button")]
-    .find(b => /^(步入|进入)/.test(b.textContent?.trim() ?? ""));
+    .find(b => b.textContent?.trim() === "跳过演出");
   if (arrival) { arrival.click(); await flush(); }
   expect(document.querySelector(".river-flight")).toBeNull();
   expect(save).toHaveBeenCalledTimes(calls);
@@ -367,26 +367,28 @@ it.each(["键盘", "按钮", "资源超时"])("云门一瞥只在建角落盘后
   expect(document.querySelector(".arrival-verse .place")?.textContent).toContain("少年初入仙门");
   expect(document.querySelector(".arrival-verse .lines")?.textContent).toContain("药乡");
   expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(true);
-  if (method === "按钮") {
-    button("药乡").click();
+  if (method === "按钮") button("药乡").click();
+  else if (method === "键盘") document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  else await vi.advanceTimersByTimeAsync(6600);
+  await flush();
+  expect(document.querySelector(".arrival-verse")).toBeNull();
+  expect(save).toHaveBeenCalledTimes(2);
+  for (const label of ["循剑鸣", "抓住船工"]) {
+    expect(document.querySelector('[data-cinema="stillRiver"]')).toBeNull();
+    button(label).click();
     await flush();
-    expect(document.querySelector(".arrival-verse")).toBeNull();
-    expect(document.querySelector('[data-cinema="stillRiver"] canvas')?.getAttribute("aria-label")).toContain("一拂袖");
-    expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(true);
-    button("跳过演出").click();
-  } else if (method === "键盘") {
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-  } else {
-    await vi.advanceTimersByTimeAsync(6600);
-    expect(document.querySelector('[data-cinema="stillRiver"]')).toBeTruthy();
-    await vi.advanceTimersByTimeAsync(11000);
   }
+  expect(document.querySelector('[data-cinema="stillRiver"] canvas')?.getAttribute("aria-label")).toContain("一拂袖");
+  expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(true);
+  if (method === "资源超时") await vi.advanceTimersByTimeAsync(11000);
+  else button("跳过演出").click();
   await flush();
   expect(document.querySelector('[data-cinema="stillRiver"]')).toBeNull();
-  expect(document.querySelector(".arrival-verse")).toBeNull();
+  button("扶稳药包").click();
+  await flush();
   expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(false);
-  expect(document.activeElement?.getAttribute("data-object")).toBe("origin");
-  expect(save).toHaveBeenCalledTimes(2);
+  expect(document.querySelector('[data-object="origin"]')).toBeTruthy();
+  expect(save).toHaveBeenCalledTimes(5);
   const fresh = vi.mocked(save).mock.lastCall![0];
   expect(fresh.month).toBe(0);
   app.unmount();
@@ -396,7 +398,7 @@ it.each(["键盘", "按钮", "资源超时"])("云门一瞥只在建角落盘后
   expect(document.querySelector(".arrival-verse")).toBeNull();
 });
 
-it("减少动态效果时保留云门文字并直接靠岸", async () => {
+it("减少动态效果时保留江上抉择，文字交代平江", async () => {
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
   Object.defineProperty(media, "matches", { value: true });
   const original = window.matchMedia.bind(window);
@@ -410,10 +412,16 @@ it("减少动态效果时保留云门文字并直接靠岸", async () => {
     button("踏入仙途").click();
     await flush();
     expect(document.querySelector(".cloud-prologue")).toBeNull();
-    expect(document.querySelector(".arrival-pouch")).toBeTruthy();
+    expect(document.querySelector(".volume-view")).toBeTruthy();
     expect(document.querySelector(".arrival-verse")?.textContent).toContain("十四岁");
-    expect(document.querySelector(".arrival-verse")?.textContent).toContain("一拂袖");
+    expect(document.querySelector(".arrival-verse")?.textContent).toContain("水上有人动剑");
     button("十四岁").click();
+    await flush();
+    button("循剑鸣").click();
+    await flush();
+    button("扑过去").click();
+    await flush();
+    expect(document.body.textContent).toContain("一袖平江");
     await flush();
     expect(document.querySelector('[data-cinema="stillRiver"]')).toBeNull();
     expect(document.querySelector(".arrival-verse")).toBeNull();
@@ -562,7 +570,7 @@ it("travels from the map only after a successful save and exposes local scenery"
   expect(audio.scene).toHaveBeenLastCalledWith(expect.anything(), "mountain-wind", "grand-mountains");
   const audioCalls = audio.scene.mock.calls.length;
   const saved = vi.mocked(save).mock.calls.length;
-  button("跳过演出").click();
+  button("驻足看景").click();
   await flush();
   expect(gate.classList.contains("playing")).toBe(false);
   expect(gate.classList.contains("distant")).toBe(true);
@@ -576,7 +584,8 @@ it("travels from the map only after a successful save and exposes local scenery"
   await flush();
   expect(audio.scene).toHaveBeenCalledTimes(audioCalls);
   expect(save).toHaveBeenCalledTimes(saved);
-  await finishTravel();
+  button("继续赶路").click();
+  await flush();
   expect(document.querySelector('[aria-label="地区旅行地图"]')).toBeNull();
   expect(document.querySelector(".opening-stage")?.textContent).toContain(
     "温蘅 · 药炉",

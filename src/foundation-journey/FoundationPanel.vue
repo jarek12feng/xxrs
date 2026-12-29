@@ -777,27 +777,37 @@ const hasLocalPreparation = computed(() => active.value === "prepare" && selecte
   ({ action }) => (action.kind === "routePrepare" && action.route === "estate") ||
     action.kind === "steadyStudy" || (action.kind === "battle" && action.battle === "steady"),
 ));
+const quotedRoad = ref(false);
 const mapOpen=ref(false),mapDestination=ref<import('../wayfaring/routes').TravelDestination>('ferry');
 defineExpose({ openFlightLesson, focusFirstJourney, mapOpen });
-watch(()=>props.game.wayfaring.trip,trip=>{if(trip){mapDestination.value=trip.to;mapOpen.value=true;}},{immediate:true});
-function openTravel(destination:import("../wayfaring/routes").TravelDestination){mapDestination.value=destination;mapOpen.value=true;}
-function act(action: JourneyAction) {
+watch(() => props.game.wayfaring.trip, trip => {
+  if (trip) openTravel(trip.to);
+}, { immediate: true });
+function openTravel(destination:import("../wayfaring/routes").TravelDestination, quoted = false){
+  quotedRoad.value = quoted;
+  mapDestination.value=destination;
+  mapOpen.value=true;
+}
+function takeRoad(destination:import("../wayfaring/routes").TravelDestination){
+  if (!props.busy && !mapOpen.value) openTravel(destination, true);
+}
+function act(action: JourneyAction, quoted = false) {
   if(props.busy || journeyActionError(props.game,action))return;
   if(action.kind==='travel' && world.value){
     active.value='';
     world.value.approachObject(foundationApproachPoint(q.value.location,'exit'),()=>{
-      if(!props.busy && !journeyActionError(props.game,action))openTravel(action.destination);
+      if (!props.busy && !mapOpen.value && !journeyActionError(props.game, action)) openTravel(action.destination, quoted);
     });
     return;
   }
-  if(action.kind==='travel'){openTravel(action.destination);return;}
+  if(action.kind==='travel'){openTravel(action.destination, quoted);return;}
   world.value?.cancelMovement();world.value?.skip();
   field.submitted(action);
   emit("act", { type: "foundationJourney", action });
 }
-function cultivationOutlookAct(intent: Intent) {
+function cultivationOutlookAct(intent: Intent, source?: "preview") {
   if (intent.type === "foundationJourney" && intent.action.kind === "travel") {
-    act(intent.action);
+    act(intent.action, source !== "preview");
     return;
   }
   emit("act", intent);
@@ -832,7 +842,7 @@ function cultivationOutlookAct(intent: Intent) {
     <SpiritScene v-else-if="spiritOpen || game.spirit.trial?.source==='well'" :game="game" :busy="busy" @act="emit('act',$event)" @close="spiritOpen=false" @try-form="openWellDestination" />
     <QuietVisit v-else-if="quietOpen && quietAvailable" :game="game" :busy="busy" @close="closeQuietVisit" />
     <template v-else>
-    <TravelMap v-if="mapOpen" :game="game" :busy="busy" :destination="mapDestination" @act="emit('act',$event)" @close="mapOpen=false" />
+    <TravelMap v-if="mapOpen" :game="game" :busy="busy" :destination="mapDestination" :quoted="quotedRoad" @act="emit('act',$event)" @close="mapOpen=false" />
     <div v-show="!mapOpen">
     <template v-if="(active === 'pact' || game.secretPact.site !== 'away') && !sceneBattle">
       <SecretPactPanel :game="game" :busy="busy" @act="emit('act', $event)" @travel="openTravel" @finishing="pactFinishing = $event">
@@ -962,7 +972,7 @@ function cultivationOutlookAct(intent: Intent) {
       <template #status>
         <button v-if="moonSite && !sceneBattle && !active" :disabled="busy" data-moon @click="moonOpen=true">{{ moonLabel }}</button>
         <button v-if="cliffSite && !sceneBattle && !active" :disabled="busy" @click="cliffOpen=true">{{ cliffLabel(game) }}</button>
-        <FerryRoadChoices v-if="!active && !sceneBattle && atFerryShore && q.ferry === 4" :game="game" :busy="busy" :fresh-break="freshFerryBreak" compact @select="openTravel" />
+        <FerryRoadChoices v-if="!active && !sceneBattle && atFerryShore && q.ferry === 4" :game="game" :busy="busy" :fresh-break="freshFerryBreak" compact @select="takeRoad" />
         <button v-if="!active && mode === 'journey' && game.realm === 1 && !journeyActionError(game, { kind: 'epilogue' })"
           :disabled="busy" @click="act({ kind: 'epilogue' })">归山 · 在窗下卸下行囊</button>
         <div v-else-if="!active && firstJourney" class="first-journey-actions">
@@ -1270,8 +1280,8 @@ function cultivationOutlookAct(intent: Intent) {
             <template v-if="atInn">
               <p v-for="note in innNotes" :key="note" class="inn-people-note">{{ note }}</p>
             </template>
-            <InnRoadSigns v-if="atInn" :game="game" :busy="busy" @select="destination => act({ kind: 'travel', destination })" />
-            <FerryRoadChoices v-else-if="atFerryShore" :game="game" :busy="busy" @select="openTravel" />
+            <InnRoadSigns v-if="atInn" :game="game" :busy="busy" @select="destination => act({ kind: 'travel', destination }, true)" />
+            <FerryRoadChoices v-else-if="atFerryShore" :game="game" :busy="busy" @select="takeRoad" />
             <button :disabled="busy" @click="openTravel(q.location==='home'?'ferry':'home')">展开大地图 · 查看路程与御剑</button>
             <nav class="destination-list" aria-label="筑基行旅地点">
               <button
@@ -1289,9 +1299,11 @@ function cultivationOutlookAct(intent: Intent) {
                   journeyActionError(game, { kind: 'travel', destination: id })
                 "
                 :aria-pressed="q.location === id"
-                @click="act({ kind: 'travel', destination: id })"
+                @click="act({ kind: 'travel', destination: id }, true)"
               >
-                {{ place.name }}{{ q.location === id ? " · 此处" : " · "+formatLifeMonths(travelQuote(game,id,preferredTravelMode(game)).remaining) }}
+                {{ place.name }}
+                <small v-if="q.location === id">此处</small>
+                <small v-else>{{ preferredTravelMode(game) === 'flight' ? '御剑前往' : '沿陆路前往' }} · {{ formatLifeMonths(travelQuote(game, id).remaining) }}</small>
               </button>
             </nav>
           </template>
@@ -1687,9 +1699,14 @@ function cultivationOutlookAct(intent: Intent) {
   border: 0;
   margin: 0;
 }
+.foundation-panel nav.destination-list button small {
+  display: block;
+  color: #e2d6bc;
+  font-size: .86em;
+}
 .foundation-panel nav.destination-list button {
   min-width: 0;
-  padding: 12px;
+  padding: 7px 12px;
   line-height: 1.5;
   text-align: left;
 }

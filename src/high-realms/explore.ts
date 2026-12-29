@@ -1,0 +1,511 @@
+import { undercurrent, beyondSeal } from "./hidden";
+import { isHall, inheritance } from "./lineage";
+import { tideNote } from "./companion";
+import { trial } from "./trial";
+import type { Page } from "./page";
+import { uses, old, lessons, places, type Lesson } from "./itinerary";
+import { secretAt, isSkySite } from "../nascent-journey/sky-road";
+import { ascendants } from "../combat";
+import { luPresent, lives } from "../timeline/cultivators";
+import { chiRoad } from "../second-volume/return-visits";
+
+const names: Record<string, [string, string, number]> = {
+  twinRiver: ["两界河", "双重传承 · 纪闻霜在等一盏灯", 4],
+  heavenScale: ["天衡遗府", "三重传承 · 阙行舟已到碑林", 8],
+  inkstone: ["山河砚池", "试灵宝 · 青山倒悬", 3],
+  shuttle: ["天外梭门", "以山河砚定门 · 试通天灵宝", 9],
+  forgeEcho: ["洞府 · 丹火自明", "器纹引雷 · 失手会震裂器纹", 0],
+  stranger: ["洞府 · 门外的自己", "分念追踪 · 有人同来争法", 0],
+  undercurrent: ["潮隙深廊", "十年一潮 · 澄神玉髓", 3],
+  palace: ["归潮深殿", "潮隙只容一人 · 霜法残卷", 6],
+  letter: ["古渡 · 未寄的信", "石匣上的旧字", 2],
+  starRuins: ["回星墟", "主盘和侧盘同时沉落", 6],
+};
+export function trailNotes(p: Page) {
+  return [
+    tideNote(p.s),
+    p.has("echoArt") && "听澜回响 · 辨水下真身",
+    p.has("sharedBook") && "截流步 · 辨后转守",
+    p.has("innerJade") && "澄神玉髓 · 识海已拓宽",
+    p.has("heldJade") && "玉髓待炼 · 回潮隙石台",
+    p.has("twinPlate") && !p.has("iron") && "侧盘可伸入天炉冰窑",
+    p.has("lesson-shed") && !p.has("vein") && "蜕影能引开无春冰针",
+    p.has("lesson-snow") && !p.has("atlas") && "背风线通往碑阴",
+    p.has("fordRule") && "识逆流 · 雷网之下另有一层潮",
+    p.has("lesson-ruler") && "侧尺能校雷网底部",
+    p.has("lesson-lamp") && "回剑能托住界闸悬灯",
+    ...p.v.marks.flatMap((k) =>
+      k.startsWith("sky-") || k.startsWith("lesson-")
+        ? [uses[k.split("-")[1] as keyof typeof uses]]
+        : [],
+    ),
+    (p.has("riverTaken") || p.has("riverShared")) && "归灯诀 · 雷下转守护心念",
+    (p.has("scaleTaken") || p.has("scaleShared")) && "归窍剑图 · 辨后出剑",
+    p.has("etched") && "丹火雷纹",
+    p.has("cracked") && !p.has("repaired") && "器纹开裂，整备可修",
+    p.has("shadowTaken") && "出窍分影",
+    p.has("shadowShared") && "合辨星影",
+    p.has("studentPin") && "试法席弟子留下的阵钉",
+    p.has("frostTrade") && "霜法残卷",
+    p.has("frostWitness") && "纪闻霜留证",
+    p.has("starPlate") && (p.has("twinPlate") ? "回星双盘" : "回星主盘"),
+    p.has("tradedShell") && (p.has("brokenShell") ? "雷蜕已碎" : "避雷蜕一枚"),
+  ]
+    .filter(Boolean)
+    .join("　");
+}
+export function openPaths(p: Page) {
+  const { v, add, b, s } = p;
+  const options = places(s);
+  if (!options.length) return;
+  const omen = options.includes("forgeEcho")
+    ? "丹火无风自明"
+    : options.includes("stranger")
+      ? "门外传来自己的声音"
+      : options.includes("inkstone")
+        ? "潮底映出一座倒山"
+        : options.includes("shuttle")
+          ? "砚底裂了一线天光"
+          : "分念入旧地，寻天外奇观";
+  add("paths", "游历与洞府", omen, () => {
+    v.trip = { place: "paths", step: 0, side: 0 };
+    b.last = "山水入眼。此刻收念，还来得及。";
+  });
+}
+export function explore(p: Page) {
+  const { s, v, show, b, add, mark, has, buy, fight, roll } = p;
+  const t = v.trip!,
+    k = t.place,
+    soul = s.realm === 3;
+  function leave(text: string, ...marks: string[]) {
+    mark(...marks);
+    delete v.trip;
+    b.last = text;
+  }
+  const step = (x: number, txt: string) => {
+    t.step = x;
+    b.last = txt;
+  };
+  const back = () =>
+    add("back", "收念归来", "回到来处，已耗年月与材料不返", () =>
+      leave("神念归窍。"),
+    );
+  if (k === "paths") {
+    show(
+      soul ? "一念万里" : "潮外山河",
+      "" +
+        (v.scene === "assembly"
+          ? "距离诸宗会开山还有 " +
+            Math.max(0, s.outerSea.notice! + 600 - s.month) +
+            " 月。"
+          : v.scene === "lands"
+            ? "去时仍要过月，天炉不会等你。"
+            : "眼前的事尚可搁一搁，走远路却也要花去岁月。"),
+      soul ? "anchor-water" : "river-panorama",
+      "",
+      "vista",
+    );
+    back();
+    for (const place of places(s)) {
+      const [title, clue, months] = isSkySite(place)
+        ? ([secretAt(place).name, uses[place], secretAt(place).months] as const)
+        : lessons.includes(place as Lesson)
+          ? ([old[place as Lesson].name, uses[place as Lesson], 3] as const)
+          : names[place]!;
+      add(
+        "visit-" + place,
+        title,
+        place === "undercurrent" && has("heldJade") ? "携玉匣回石台炼化" : clue,
+        () => {
+          v.trip = { place, step: 0, side: roll() < 50 ? 0 : 1 };
+          b.last = "已至" + title + "。";
+        },
+        "",
+        months,
+      );
+    }
+    return;
+  }
+  if (trial(p)) return;
+  if (isHall(k)) return inheritance(p, k);
+  if (k === "undercurrent") return undercurrent(p);
+  if (isSkySite(k)) {
+    if (has("unsealed-" + k)) return beyondSeal(p, k);
+    const site = secretAt(k);
+    show(
+      site.name + " · " + (t.step + 1) + "/" + site.path.length,
+      site.clue,
+      site.art.split("/")[1]!,
+      "",
+      "grand-ruins",
+    );
+    site.signs.forEach(([label, clue, x, y], i) => {
+      const a = add(
+        "sign" + i,
+        label,
+        clue + " · 走错会回到入口",
+        () => {
+          if (site.path[t.step] !== i) {
+            step(0, "神念被卷回入口。" + site.hint);
+            return;
+          }
+          if (t.step + 1 === site.path.length)
+            step(t.step + 1, "道路尽处，阵心开了一线。");
+          else step(t.step + 1, clue);
+        },
+        "",
+        1,
+      );
+      a.point = [x, y];
+    });
+    back();
+    return;
+  }
+  if (lessons.includes(k as Lesson)) {
+    const key = k as Lesson,
+      d = old[key],
+      i = t.side;
+    show(
+      d.name,
+      t.step === 0
+        ? d.opening
+        : t.step === 1
+          ? d.inspection[i]
+          : d.measurement[i],
+      d.image.split("/").at(-1)!.replace(".webp", ""),
+      "",
+      key === "pear" ? "one-brush" : "vista",
+    );
+    if (t.step === 0)
+      add("inspect", d.inspect, d.inspectLabel, () => step(1, d.opening));
+    else if (t.step === 1)
+      add("measure", d.measure, d.measureLabel, () => step(2, d.inspection[i]));
+    else
+      d.choices.forEach((text, c) =>
+        add(
+          "try" + c,
+          text,
+          "印证所见 · 一月",
+          () => {
+            if (c === i) step(3, "旧痕对上了。" + d.proved);
+            else step(0, d.miss);
+          },
+          "",
+          1,
+        ),
+      );
+    back();
+    return;
+  }
+  switch (k) {
+    case "inkstone":
+    case "shuttle": {
+      const jade = k === "inkstone",
+        id = jade ? "jade" : "sky",
+        gear = ascendants[id],
+        fee = soul ? 32000 : 2400;
+      show(
+        jade ? "山河砚池" : "天外梭门",
+        jade
+          ? "池上一滴墨，水底万重山。你抬手，水里的青山也跟着抬高一寸。碑上只刻了四个字，去而复还。"
+          : "半截剑锋穿过裂缝。前人留下的影子气息微弱，身子一矮，竟从剑光背后遁了出去。",
+        "" + (jade ? "ink-pool" : "shuttle"),
+        "",
+        "grand-ruins",
+      );
+      if (!t.step)
+        buy(
+          "prime",
+          "以器髓唤醒" + gear.name,
+          fee,
+          2,
+          jade ? "先攻或辨，再转守反震" : "先守或辨，再反击穿隙",
+          () => step(1, "器灵抬手。" + gear.hint),
+        );
+      else
+        fight(
+          id,
+          "应器灵之试",
+          jade ? "山河砚灵" : "太虚梭灵",
+          soul ? (jade ? 625 : 735) : 435,
+          soul ? (jade ? 70 : 79) : 51,
+          (w) => {
+            if (!w) {
+              step(0, "器髓散尽，灵宝仍在。补上器髓可再试。");
+              return;
+            }
+            if (jade) s.treasures.ascendant = { active: "jade", won: ["jade"] };
+            else
+              s.treasures.ascendant = { active: "sky", won: ["jade", "sky"] };
+            v.relic = "none";
+            leave(
+              (jade ? "山河砚浮在掌心。" : "太虚梭出匣，山河砚收回。") +
+                gear.hint,
+              jade ? "relicJade" : "relicSky",
+            );
+          },
+          "败退耗尽器髓，胜则认主出战",
+          "array",
+        );
+      break;
+    }
+    case "letter": {
+      const road = chiRoad(s),
+        alive =
+          luPresent(s) && !road.traveling && !road.retreating && !road.distant;
+      show(
+        "石匣 · 一封未寄的信",
+        road.tale +
+          (alive
+            ? "陆迟按着信封。里面那行字，写的是他父亲的名字。"
+            : road.message),
+        "ferry",
+        alive ? "陆迟" : "",
+        "one-brush",
+      );
+      add("readLetter", alive ? "陪他拆信" : "拿旧剑照信纸", "看清水印", () =>
+        leave(
+          alive
+            ? "他一行一行念到渡口的名字，忽地笑了。“我找了半辈子，他也在找我。”"
+            : "纸背还留着一条回家的路。",
+          "inkLetter",
+        ),
+      );
+      break;
+    }
+    case "palace": {
+      const ji = s.month < lives.frost.end;
+      show(
+        "归潮深殿 · 霜法",
+        t.step
+          ? ji
+            ? "纪闻霜在冰上写出两个名字。“我师妹当年在这里碎了丹。把残页还我，明日我就领你去见她。”"
+            : "冰里封着一枚碎丹。六重寒纹，收势处却烙着七道针痕。"
+          : "潮隙张开，霜页贴在门后。门轴一声不响，脚下却有七道寒光沿着血脉上行。",
+        "sunken-palace",
+        t.step && ji ? "纪闻霜" : "",
+        "split-echo",
+      );
+      if (!t.step)
+        fight(
+          "frost",
+          "破潮隙寒阵",
+          "霜纹禁",
+          439,
+          51,
+          (w) => {
+            if (w) step(1, "阵眼裂开，残页背面的水纹直指古渡潮隙。");
+          },
+          "胜后分卷，败可再试",
+          "array",
+        );
+      else {
+        if (!has("frostWitness"))
+          add("keepPage", "留下霜法", "攻后辨影，截住追招", () =>
+            leave(
+              "掌上结了两层霜。顺拓本可寻潮隙深廊。",
+              "frostPage",
+              "frostTrade",
+            ),
+          );
+        add("returnPage", ji ? "还她残页" : "将针痕拓下", "留证追查母印", () =>
+          leave(
+            ji
+              ? "她从冰里拔出一根阵钉，压进你掌中。“别弄丢了。古渡潮隙的路，刻在背面。”"
+              : "阵钉上刻着两家宗印。",
+            "frostPage",
+            "frostWitness",
+          ),
+        );
+      }
+      break;
+    }
+    case "forgeEcho": {
+      const left = t.side === 0;
+      show(
+        "洞府 · 丹火逆行",
+        t.step === 0
+          ? "丹火自行亮起。案上两匣一冷一热，雷音却落在冷处。"
+          : t.step === 1
+            ? left
+              ? "左匣结霜，右匣火红。"
+              : "右匣结霜，左匣火红。"
+            : "青雷已经缠住器纹。收不住这一道，裂痕就会留下。",
+        "chamber",
+        "",
+        "split-echo",
+      );
+      if (!t.step)
+        add("listen", "以神识探匣", "辨明引雷处", () =>
+          step(1, "火光越盛的地方，反而没有雷声。"),
+        );
+      else if (t.step === 1)
+        ["左", "右"].forEach((x, i) =>
+          buy(
+            "box" + i,
+            "将器髓送入" + x + "匣",
+            2400,
+            1,
+            "投错则器髓烧尽，异象消散",
+            () => {
+              if (i === t.side) step(2, "丹火钻入雷心。");
+              else leave("匣中只剩一撮灰。雷云已过。", "cooled");
+            },
+          ),
+        );
+      else {
+        fight(
+          "etch",
+          "引雷入纹",
+          "器中劫雷",
+          467,
+          54,
+          (w) =>
+            w
+              ? leave("雷纹绕过指背。破招后换手，能再引一道雷。", "etched")
+              : leave("器纹裂开。整备时可用器髓修补。", "cracked"),
+          "退败器纹开裂，战中换手承伤增加",
+          "array",
+        );
+        add("cool", "熄火保器", "放弃本次炼纹", () =>
+          leave("雷声远去，炉中只剩余温。", "cooled"),
+        );
+        return;
+      }
+      break;
+    }
+    case "stranger": {
+      const known = has("sky-hangingStone") || has("crystal");
+      show(
+        "洞府 · 有人叫门",
+        !t.step
+          ? known
+            ? "碑阴见过的那道影子，比门外的你先一步跪了下来。"
+            : "门外有人用你的声音念起半部残经。你明明没动，门下的影子却抬起了手。"
+          : t.step === 1
+            ? "阙行舟也在追那道残念。“经文一人一半。你要独占，先问问我这缕分神。”"
+            : "两缕神念同时碰上残经。墨迹从第一行开始消失。",
+        "blank-stele",
+        t.step ? "阙行舟" : "",
+        "split-echo",
+      );
+      if (!t.step)
+        buy(
+          "follow",
+          known ? "循碑影追索" : "以阵石护身追索",
+          known ? 16000 : 48000,
+          3,
+          "放一念出门",
+          () => step(1, "另一只手也攥住了经页。"),
+        );
+      else if (t.step === 1) {
+        add("alone", "争全篇", "胜可学出窍分影，败则失传", () =>
+          step(2, "阙行舟收起了笑。"),
+        );
+        if (known)
+          add("pair", "以碑文换下卷", "让出攻法，同参护念", () =>
+            leave("他撕开经页。“门外那句，我替你应了。”", "shadowShared"),
+          );
+      } else {
+        fight(
+          "shadow",
+          "抢回经页",
+          "阙行舟",
+          704,
+          77,
+          (w) =>
+            leave(
+              w
+                ? "残念沉入识海。辨后出手，身外另有一剑。"
+                : "他带走残卷。门外再没人应声。",
+              w ? "shadowTaken" : "shadowLost",
+            ),
+          "退败则残卷易主",
+        );
+        return;
+      }
+      break;
+    }
+    case "starRuins": {
+      show(
+        "回星墟 · 两面星盘",
+        t.step
+          ? "余光里，侧盘还挂在最后一根锁链上。主盘正从指间滑落。"
+          : "三根锁链一齐崩紧。正中的主盘接着人界，另一面盘后有一道浅浅的归痕。",
+        "hanging-sea",
+        "",
+        "sky-weight",
+      );
+      if (!t.step)
+        fight(
+          "disk",
+          "定主盘",
+          "回星阵",
+          609,
+          68,
+          (w) => {
+            if (w) step(1, "主盘入手。再分一念，可能两盘俱失。");
+          },
+          "主盘可助定标",
+          "array",
+        );
+      else {
+        add("takeDisk", "收住主盘", "放弃侧盘", () =>
+          leave("你用袖口擦亮归痕。", "starPlate"),
+        );
+        fight(
+          "twin",
+          "再接侧盘",
+          "双星回流",
+          705,
+          77,
+          (w) =>
+            w
+              ? leave(
+                  "两盘重合，天关里可借它平息反震。",
+                  "starPlate",
+                  "twinPlate",
+                )
+              : leave("双盘一同跌回深渊。", "lostPlate"),
+          "退败双盘俱失",
+          "array",
+        );
+        return;
+      }
+      break;
+    }
+  }
+  back();
+}
+export function prepareTravel(p: Page) {
+  const { s, v, b, add, buy, has, mark } = p,
+    gear = s.treasures.ascendant;
+  if (has("cracked") && !has("repaired"))
+    buy(
+      "repair",
+      "补好器纹",
+      s.realm === 2 ? 3600 : 32000,
+      3,
+      "消去换手反震",
+      () => {
+        mark("repaired");
+        b.last = "裂纹合拢。";
+      },
+    );
+  if (gear)
+    for (const id of gear.won) {
+      const active = gear.active === id;
+      if (active && v.trip?.place === "shuttle") continue;
+      add(
+        "relic-" + id,
+        (active ? "收回" : "御使") + ascendants[id].name,
+        active ? "收起灵宝" : ascendants[id].hint,
+        () => {
+          gear.active = active ? null : id;
+          b.last = active
+            ? "灵宝已收。"
+            : ascendants[id].art + "，换势时可用。";
+        },
+      );
+    }
+}

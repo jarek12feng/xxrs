@@ -1,0 +1,20 @@
+inkstone 9 assembly
+palace 7 assembly
+forgeEcho 9 assembly
+inkstone 9 gate
+starSea 5 gate
+hangingStone 9 gate
+skyWall 9 gate
+thunderWell 7 gate
+headwater 7 gate
+lastStep 5 gate
+stranger 5 gate
+starRuins 6 gate
+shuttle 7 gate
+lamp 8 gate
+shed 7 gate
+pear 9 gate
+ruler 7 gate
+snow 5 gate
+chime 5 gate
+{ active: 'sky', won: [ 'jade', 'sky' ] } lamp handPrint print wen needle cut account proof qinOpen map seal qinHelp suTrade stamp noSale qinReturn lore suLoss suClosed heHelp taughtLamp wick ally blade lotusLost sample qinGift qinTrial storm suLearn stage1 hePeace stars iron flame spring medicineFruit widow well atlas crystal firstDomain original altar saved twinTruth proofDone forgive qinBond stoveNorth twoDomains skillSeen qinThunder joined stage3 open openTrial returnFire unsealed-inkstone relicJade unsealed-starSea sky-starSea unsealed-hangingStone sky-hangingStone unsealed-skyWall sky-skyWall unsealed-thunderWell sky-thunderWell unsealed-headwater sky-headwater unsealed-lastStep sky-lastStep unsealed-stranger shadowShared unsealed-starRuins starPlate unsealed-shuttle relicSky unsealed-lamp lesson-lamp unsealed-shed lesson-shed unsealed-pear lesson-pear unsealed-ruler lesson-ruler unsealed-snow lesson-snow unsealed-chime lesson-chime

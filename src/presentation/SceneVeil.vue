@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { draw } from "../combat/random";
+import { draw } from "../combat";
 import { observeActionEnvironment } from "./actor-action/environment";
 import { passageChoices, type Passage, type PassageEffect } from "./cultivation-passage";
 

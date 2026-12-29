@@ -1,8 +1,31 @@
 import {isOldRoad,roadInfo,followRoad,type Crossing} from "./old-roads";
 import { isPassage, passages, type Passage } from "./passages";
 import { retainedArt } from "../timeline/transmission-arts";
-import {usesTurningPoints} from "../combat/game";
-import {accord, recordRhythm, anticipated} from "../combat";
+import {
+  usesTurningPoints,
+  gameArtContext,
+  gameArts,
+  pendingImprint,
+  readiness,
+  rivalExchange,
+} from "../combat/game";
+import {
+  accord,
+  recordRhythm,
+  anticipated,
+  ascendants,
+  ascendantTrigger,
+  draw,
+  combatArts,
+  knownCombatArts,
+  executeBattleAction,
+  moves,
+  startRealmBattle,
+  openRival,
+  type TurnExchange,
+  type Move,
+  type CombatArt,
+} from "../combat";
 import { twinBeat } from "./twin-thunder";
 import { canTemper, temperBeat, temperExchange, type Crucible } from "./tempering";
 import { counterMove, forkedStorm, liveStorm, waveCut } from "./forked-storm";
@@ -16,20 +39,6 @@ import { flowingRift } from "../techniques/continuity";
 import { earnedName } from "../techniques/earned";
 import { escortOption, isEscort, canOpen, isOpening, openings, resolvePlan, type Opening, type Plan } from "./tactics";
 import { ventureTerms } from "./wonders";
-import {
-  ascendants, ascendantTrigger,
-  draw,
-  combatArts, knownCombatArts,
-  executeBattleAction,
-  moves,
-  startRealmBattle,
-  type TurnExchange,
-  type Move,
-  type CombatArt,
-} from "../combat";
-import { gameArtContext, gameArts, pendingImprint, readiness } from "../combat/game";
-import { openRival } from "../combat/rivals";
-import { rivalExchange } from "../combat/rival-exchange";
 import { cultivationStageIndex } from "../progression";
 import type { State } from "../world";
 

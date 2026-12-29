@@ -108,8 +108,9 @@ it('元婴途中中断返回现场，读档后续行仅结算余下月份', asyn
   app.mount(document.createElement('div'));
   try {
     travel.act({ type: 'nascentJourney', action: { kind: 'flyFurnace' } });
-    expect(sent).toHaveLength(0);
+    expect(sent).toHaveLength(1);
     travel.depart();
+    expect(sent).toHaveLength(1);
     const interrupted = runNascentJourney(initial, { kind: 'flyFurnace' }, 'nascent-wait', before => ({
       ...before, month: before.month + 1, age: before.age + 1,
       pending: { id: 'nascent-travel-interrupt', kind: 'meeting' },
@@ -134,4 +135,33 @@ it('元婴途中中断返回现场，读档后续行仅结算余下月份', asyn
     travel.close();
     expect(sent).toHaveLength(2);
   } finally { app.unmount(); }
+});
+
+it('同一条海路从地图仅预览，从码头直发，存储失败可重试且不重复扣款', async () => {
+  const {outerSeaCheckpoint} = await import('../tools/outer-sea-checkpoint');
+  const game = shallowRef(outerSeaCheckpoint());
+  game.value.stones = 1200;
+  const busy = shallowRef(false), sent: Intent[] = [];
+  const travel = useStoryTravel(() => game.value, () => busy.value, i => sent.push(i));
+  const intent: Intent = {type:'outerSea', action:{kind:'sail'}};
+  expect(travel.open(intent)).toBe(true);
+  expect(sent).toEqual([]);
+  travel.close();
+  travel.act(intent);
+  travel.act(intent);
+  travel.depart();
+  expect(sent).toEqual([intent]);
+  busy.value = true;
+  await nextTick();
+  busy.value = false;
+  await nextTick();
+  expect(travel.arrived.value).toBe(false);
+  travel.depart();
+  expect(sent).toEqual([intent, intent]);
+  game.value = dispatch(game.value, {...intent, id:'sea-retry'});
+  await nextTick();
+  expect(travel.arrived.value).toBe(true);
+  expect(game.value.stones).toBe(0);
+  travel.depart();
+  expect(sent).toHaveLength(2);
 });

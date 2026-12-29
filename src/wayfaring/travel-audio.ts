@@ -66,7 +66,7 @@ interface TravelAudio {
     phase(value: TravelPhase): void;
     leave(skipped?: boolean): void;
   };
-  cue(effect: TravelEffect): void;
+  cue(effect: TravelEffect | "water-drop"): void;
   stop(): void;
 }
 const travelAudioKey: InjectionKey<TravelAudio> = Symbol("travel-audio");

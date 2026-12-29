@@ -39,7 +39,7 @@ async function finishTravel() {
   const calls = vi.mocked(save).mock.calls.length;
   expect(document.body.textContent).not.toContain("略过行旅");
   const arrival = [...document.querySelectorAll<HTMLButtonElement>(".river-flight button, .story-travel button")]
-    .find(b => /^(步入|进入)/.test(b.textContent?.trim() ?? ""));
+    .find(b => b.textContent?.trim() === "跳过演出");
   if (arrival) { arrival.click(); await flush(); }
   expect(document.querySelector(".river-flight")).toBeNull();
   expect(save).toHaveBeenCalledTimes(calls);
@@ -340,10 +340,10 @@ it.each(["跳过", "走完"])("山口药队动身后先走往返路，%s后交�
   await click("师门与委托");
   await click("备药稳行");
   expect(document.querySelector(".story-travel h2")?.textContent).toContain("山口药站");
-  await click("动身前往");
+  expect(document.querySelector(".story-travel .depart")).toBeNull();
   expect(document.querySelector(".feedback-layer")).toBeNull();
   expect(document.querySelector(".story-travel .path-traveler")).not.toBeNull();
-  if (mode === "跳过") await click("跳过演出 · 查看交差");
+  if (mode === "跳过") await click("跳过演出");
   else {
     await vi.advanceTimersByTimeAsync(12000);
     await flush();
@@ -628,7 +628,7 @@ it("NPC choices have a named response, affection and memory before returning to 
   await mount(mistCheckpoint());
   await click("人物关系");
   await click("赴约 · 一月");
-  await click("动身前往");
+  expect(document.querySelector(".story-travel .depart")).toBeNull();
   await finishTravel();
   await click("快进本段");
   await click("用研读所得标出安全通路");
@@ -649,7 +649,7 @@ it("NPC response is not fabricated on save failure", async () => {
   await mount(mistCheckpoint());
   await click("人物关系");
   await click("赴约 · 一月");
-  await click("动身前往");
+  expect(document.querySelector(".story-travel .depart")).toBeNull();
   await finishTravel();
   vi.mocked(save).mockRejectedValueOnce(new Error("保存失败"));
   await click("快进本段");

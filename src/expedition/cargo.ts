@@ -1,7 +1,6 @@
-import type { CombatArt, Move } from "../combat";
+import { rivalIntent, type CombatArt, type Move } from "../combat";
 import { equippedRelicRank } from "../equipment";
 import type { State } from "../world";
-import { rivalIntent } from "../combat/rivals";
 import { encounters } from "./content";
 
 export type EscortCargo = "tied" | "guarded" | "pursued" | "scattered" | "stopped";

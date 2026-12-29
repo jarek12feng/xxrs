@@ -1,4 +1,4 @@
-/** All amounts are integer lower-grade equivalents; grades are denominations, not inventory. */
+/** Legacy price display and lower-grade equivalents. Whole crystals on the volume route live in holdings.ts. */
 export const stoneUnits = {
   lower: 1,
   middle: 100,

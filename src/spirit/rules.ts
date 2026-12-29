@@ -141,7 +141,12 @@ export function validSpirit(s: State) {
   const p = s.spirit;
   if (!validSpiritData(p)) return false;
   if (p.manual !== "none" && (s.realm < 1 || !s.foundationJourney.won.includes("well"))) return false;
-  if (p.jade !== "none" && (s.realm < 2 || s.conclave.depth !== 2)) return false;
+  if (p.jade !== "none") {
+    const marks = s.high?.marks;
+    const fromPalace = Array.isArray(marks) && marks.includes("frostPage") &&
+      marks.includes("unsealed-undercurrent") && marks.includes(p.jade === "refined" ? "innerJade" : "heldJade");
+    if (s.realm < 2 || (s.conclave.depth !== 2 && !fromPalace)) return false;
+  }
   if (p.trial && (spiritSite(s) !== p.trial.source || spiritInterruption(s))) return false;
   return true;
 }

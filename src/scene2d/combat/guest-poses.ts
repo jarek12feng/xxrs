@@ -1,6 +1,6 @@
 import { computed, ref, watch } from "vue";
 import type { CombatBeat } from "./sequence";
-import type { RivalCastData } from "../../combat/rivals";
+import type { RivalCastData } from "../../combat";
 import { useCombatSheets } from "./use-combat-sheets";
 
 const none: string[] = [];

@@ -11,6 +11,7 @@ import type { FoundationProgress } from "../foundation-journey/growth-state";
 import type { QiJourney } from "../qi-journey/state";
 /** Shared pure cultivation rules; optional fields also support the first-volume core. */
 export interface Cultivator extends NascentPracticeContext {
+  high?: { power:number };
   foundationSetback?: { streak: number };
   secretPact?: import("../secret-pact/state").SecretPact;
   realm: number;
@@ -44,7 +45,7 @@ export interface Cultivator extends NascentPracticeContext {
 }
 export const minorStageNames = ["前期", "中期", "后期", "圆满"] as const;
 export function cultivationStageIndex(s: Cultivator): 0 | 1 | 2 | 3 {
-  if (s.realm >= 3) return nascentStage(s.nascentJourney?.growth.cultivation ?? 0);
+  if (s.realm >= 3) return nascentStage(s.high?.power ?? s.nascentJourney?.growth.cultivation ?? 0);
   if (s.realm === 2) return (s.conclave?.stage ?? 0) as 0 | 1 | 2 | 3;
   return Math.min(
     3,

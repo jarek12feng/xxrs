@@ -1,0 +1,154 @@
+import { transfer } from "../economy/holdings";
+import type { State } from "../world";
+import { draw, openRival, startRealmBattle } from "../combat";
+import { foundationPower } from "../foundation-journey/power";
+import type { BattleId } from "../foundation-journey/state";
+import { opponents, type Enemy } from "./opponents";
+import type { Scene, Person } from "./state";
+
+type Result = (won: boolean, withdrew: boolean) => void;
+export interface Choice {
+  id: string;
+  text: string;
+  hint: string;
+  blocked: string;
+  months: number;
+  run: () => void;
+  special?: (id: string) => State;
+  foe?: Enemy;
+  finish?: Result;
+  side?: boolean;
+  practice?: number;
+}
+export function page(s: State) {
+  const q = s.foundationJourney,
+    v = s.second!,
+    b = s.qiJourney.volume!,
+    f = v.flags,
+    j = s.journey,
+    main = j.main as "blade" | "spring" | "breath",
+    g = s.goldenCore,
+    pact = s.secretPact;
+  const frame = {
+    puzzle: undefined as ReturnType<
+      typeof import("../puzzles/shallows").waterBoard
+    >,
+    route: "",
+    title: "",
+    story: "",
+    actor: "",
+    background: "",
+    tell: "",
+    art: "",
+    motion: "",
+  };
+  const list: Choice[] = [];
+  function show(
+    title: string,
+    story: string,
+    background: string,
+    actor = "",
+    art = "",
+  ) {
+    Object.assign(frame, { title, story, actor, background, art });
+  }
+  function add(
+    id: string,
+    text: string,
+    hint: string,
+    run: () => void,
+    blocked = "",
+    months = 0,
+  ) {
+    const a: Choice = { id, text, hint, run, blocked, months };
+    list.push(a);
+    return a;
+  }
+  function go(scene: Scene, last = "", cue: typeof b.cue = "minor-settle") {
+    v.scene = scene;
+    b.last = last;
+    b.cue = cue;
+  }
+  function won(...ids: BattleId[]) {
+    for (const id of ids) if (!q.won.includes(id)) q.won.push(id);
+  }
+  function roll() {
+    const r = draw(s.seed);
+    s.seed = r.seed;
+    return Math.floor(r.value * 100);
+  }
+  function cost(n: number, h = 0) {
+    return s.stones < n
+      ? "还差 " + (n - s.stones) + " 石"
+      : s.herbs < h
+        ? "还差 " + (h - s.herbs) + " 株灵草"
+        : "";
+  }
+  function pay(n: number, to: Person = "hall") {
+    transfer(s, -n);
+    v.cash[to] += n;
+  }
+  function earn(n: number, from: Person = "hall") {
+    const amount = Math.min(n, v.cash[from]);
+    transfer(s, amount);
+    v.cash[from] -= amount;
+  }
+  function fight(
+    id: string,
+    text: string,
+    hint: string,
+    key: Enemy,
+    finish: Result,
+    blocked = "",
+    before = () => {},
+    months = 0,
+  ) {
+    const enemy = opponents[key];
+    const row = add(
+      id,
+      text,
+      hint,
+      () => {
+        before();
+        v.duel = {
+          ...startRealmBattle(s, foundationPower(s).hp, enemy.hp, 1),
+          ...openRival(s.version, enemy.name),
+          source: id,
+          foe: key,
+          roll: roll(),
+          effect: "",
+        };
+        b.cue = "guard";
+        b.last = enemy.name + "已起势。" + hint;
+      },
+      blocked || (s.injury >= 3 ? "伤重，先疗伤" : ""),
+      months,
+    );
+    row.foe = key;
+    row.finish = finish;
+    return row;
+  }
+  return {
+    s,
+    q,
+    v,
+    b,
+    f,
+    j,
+    main,
+    g,
+    pact,
+    list,
+    frame,
+    show,
+    add,
+    go,
+    won,
+    roll,
+    cost,
+    pay,
+    earn,
+    fight,
+  };
+}
+export type Page = ReturnType<typeof page>;

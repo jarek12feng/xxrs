@@ -1,6 +1,17 @@
 import {fieldTell} from "../field-signs/battle-read";
-import {flank,mixedSequence, prediction} from "../combat";
-import { anticipated, readBack } from "../combat";
+import {
+  flank,
+  mixedSequence,
+  prediction,
+  anticipated,
+  readBack,
+  recordRhythm,
+  executeBattleAction,
+  type ArtContext,
+  type Move,
+  type CombatArt,
+  type CombatEncounter,
+} from "../combat";
 import { pullLine } from "./aman/pilot";
 import { outerEcho } from "../conclave/old-debt/bell-combat";
 import { snowExchange, snowTell } from "../conclave/shadow-trail/combat";
@@ -8,10 +19,8 @@ import { surgePower } from "../outer-sea/beacon/record";
 import { lizhaoRelicResponse } from "./relic-response";
 import { furnaceCurrent, furnaceTell, turnFurnace } from "./furnace";
 import type { State } from "../world";
-import { recordRhythm, executeBattleAction, type ArtContext, type Move, type CombatArt, type CombatEncounter } from "../combat";
 import { hanPattern, hanVigor, hanCurrent, hanUndertow, hanArtContext, hanArts, hanContact, hanLastTell, hanLastExchange } from "./han-current";
-import { rivalExchange } from "../combat/rival-exchange";
-import { chainWindow, gameArtContext, gameArtError, gameArts } from "../combat/game";
+import { rivalExchange, chainWindow, gameArtContext, gameArtError, gameArts } from "../combat/game";
 import { foundationPower } from "../foundation-journey/power";
 export type LizhaoEncounter = "outer" | "inner" | "han";
 export function lizhaoFoe(

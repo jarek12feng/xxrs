@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { craneIntent } from "./star-recovery";
-import { duelCast } from "../combat/duel";
+import {
+  duelCast,
+  isChainArt,
+  moves,
+  orderReason,
+  type CombatArt,
+  type Move,
+  type SpiritOrder,
+} from "../combat";
 import { heroCast } from "../scene2d/combat/hero-forms";
 import TechniqueTrace from "../scene2d/combat/TechniqueTrace.vue";
 import { cordCost } from "./hearing/record";
@@ -8,7 +16,6 @@ import { returnBeat, returnLine } from "./star-return";
 import StarTide from "./StarTide.vue";
 import { computed, ref, watch } from "vue";
 import type { State } from "../world";
-import { isChainArt, moves, orderReason, type CombatArt, type Move, type SpiritOrder } from "../combat";
 import { gameArts } from "../combat/game";
 import { artImplement } from "../scene2d/combat/artifact-effects";
 import AutoDuel from "../scene2d/combat/AutoDuel.vue";

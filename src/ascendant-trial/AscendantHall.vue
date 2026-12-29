@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from "vue";
-import { ascendants, combatArts, duelArtCost, moves, type Ascendant } from "../combat";
-import { rivalCast } from "../combat/rivals";
+import { ascendants, combatArts, duelArtCost, moves, rivalCast, type Ascendant } from "../combat";
 import BeastIntent from "../retreat-rift/BeastIntent.vue";
 import { readiness } from "../combat/game";
 import type { State, Intent } from "../world";

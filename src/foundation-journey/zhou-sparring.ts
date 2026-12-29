@@ -1,5 +1,4 @@
-import {openRival} from "../combat/rivals";
-import { startRealmBattle, type CombatArt, type Move } from "../combat";
+import { openRival, startRealmBattle, type CombatArt, type Move } from "../combat";
 import type { State } from "../world";
 import { foundationTurn, foundationPower } from "./combat";
 import { challenges } from "./content";

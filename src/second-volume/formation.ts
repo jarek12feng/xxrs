@@ -1,0 +1,376 @@
+import { freshHigh } from "../high-realms/state";
+import { chiRoad } from "./return-visits";
+import { volumeMonth } from "../chapter";
+import {
+  goldenQuote,
+  runGolden,
+  type GoldenAction,
+} from "../golden-core/rules";
+import {
+  goldenChance,
+  goldenBreakthroughDetails,
+} from "../progression/breakthrough";
+import {
+  ascensionOptions,
+  ascensionError,
+  ascensionCommitError,
+  phaseName,
+  runAscension,
+  type AscensionAction,
+} from "../ascension/rules";
+import { daoForms } from "../golden-core/lineage";
+import { recordFact } from "../proof-chronicle/rules";
+import type { State } from "../world";
+import { cultivate } from "./practice";
+import type { Page } from "./page";
+
+function tick(s: State) {
+  volumeMonth(s);
+  return s;
+}
+export function formation(p: Page) {
+  const { v, g, s, q, f, show, go, add, main, won, fight, pay, cost } = p;
+  function service(id: string, label: string, a: GoldenAction) {
+    const x = goldenQuote(s, a);
+    const hint = [
+      x.stones && x.stones + " 石",
+      x.materialCount && x.materialCount + " 灵蕴草",
+      x.herbs && x.herbs + " 草",
+      x.ward && "护脉丹一枚",
+      x.months + " 月",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    add(id, label, hint, () => {}, x.error, x.months).special = (key) => {
+      const next = runGolden(s, a, key, tick);
+      const b = next.qiJourney.volume!;
+      b.last =
+        label + "已毕。" + (a.kind === "temper" ? daoForms[main].sign : "");
+      b.cue = a.kind === "brew" ? "apothecary-bell" : "routine-cultivate";
+      return next;
+    };
+  }
+  function rite(id: AscensionAction, label: string, hint: string, error = "") {
+    add(id, label, hint, () => {}, error).special = (key) => {
+      const next = runAscension(
+        s,
+        id,
+        key,
+        (t, c) => runGolden(t, { kind: "break" }, c.id, tick),
+        tick,
+      );
+      const b = next.qiJourney.volume!;
+      b.cue = "routine-cultivate";
+      if (next.ascension) {
+        next.second!.scene = "ascend";
+        b.last = label;
+      } else if (id === "withdraw") {
+        next.second!.scene = "core";
+        b.last = "丹药尚在。你缓缓散去逆流。";
+      } else if (id === "commit") {
+        next.second!.scene = next.realm === 2 ? "crown" : "medicine";
+        b.cue = next.realm === 2 ? "promotion" : "failure";
+        b.last =
+          next.realm === 2
+            ? "第一口丹息化成了云。寿元增三百年。"
+            : "灵流散尽。丹药已耗，灵地还在。养好伤，再寻一株芝心。";
+      }
+      return next;
+    };
+  }
+  switch (v.scene) {
+    case "stable":
+      show(
+        "长风入脉",
+        q.growth.steady === "none"
+          ? "经脉中一处反复刺痛。岑霁留了张药方，程砚却只画了三道方向不同的水纹。"
+          : "三股灵流各归其位。还要将它们引回同一处。",
+        "chamber",
+      );
+      if (q.growth.steady === "none") {
+        for (const k of ["practice", "medicine"] as const)
+          fight(
+            k,
+            k === "medicine" ? "依岑霁药方稳脉" : "照程砚水纹自行稳脉",
+            k === "medicine" ? "耗四草，药气护脉" : "听准脉动再起势",
+            "pulse",
+            (win) => {
+              if (win) {
+                won("steady");
+                q.growth.steadyStudy = q.growth.steady = k;
+                go("stable", "逆脉已平。", "minor-break");
+              }
+            },
+            k === "medicine" ? cost(0, 4) : "",
+            () => {
+              if (k === "medicine") {
+                s.herbs -= 4;
+                f.batch = true;
+              } else delete f.batch;
+            },
+            2,
+          );
+      } else cultivate(p, 500, "flow", "贯通周天");
+      break;
+    case "flow":
+      show(
+        "长风归流 · 独试",
+        q.won.includes("culmination")
+          ? "山风沿剑身绕了一圈，重新归入丹田。余下这一程，只须自己静坐。"
+          : "风先动，石后响，最后才是经脉中那一线凉意。三道逆流将至。" +
+              (f.study ? "辨影后反击，可使折潮诀。" : ""),
+        "frontier-valley",
+      );
+      if (!q.condensation)
+        add(
+          "channel",
+          "贯通周天",
+          "三股逆流先后入脉",
+          () => {
+            q.condensation = true;
+            go("flow", "你独自踏上风口。", "routine-cultivate");
+          },
+          "",
+          1,
+        );
+      else if (!q.won.includes("culmination")) {
+        if (!f.before)
+          add(
+            "sign",
+            main === "blade"
+              ? "剑悬风隙"
+              : main === "spring"
+                ? "含草承流"
+                : "错开阵眼",
+            main === "spring" ? "耗二草 · 辨前两合" : "凝神一月 · 辨前两合",
+            () => {
+              if (main === "spring") s.herbs -= 2;
+              f.before = true;
+              go("flow", "三股风的来路清晰起来。", "discern");
+            },
+            main === "spring" ? cost(0, 2) : "",
+            main === "spring" ? 0 : 1,
+          );
+        fight("finish", "独入长风", "无人代你渡过这道关", "flow", (win) => {
+          if (win) {
+            won("culmination");
+            go(
+              "flow",
+              "风停了。那条在井底见过的路，已在你的丹田里转完一周。",
+              "minor-break",
+            );
+          }
+        });
+      } else cultivate(p, 600, "core", "圆满归山");
+      break;
+    case "core": {
+      if (!q.epilogue) {
+        const reunion = f.sharedTea ? "茶盏已收好。" : chiRoad(s).message;
+        show(
+          "听松归山 · 封卷",
+          reunion + "旧图还缺一个落款。窗外，云停在山腰。",
+          "chamber",
+        );
+        for (const k of ["shareCharts", "sealCharts"] as const)
+          add(
+            k,
+            k === "shareCharts" ? "誊给同道" : "封好旧稿",
+            "归山，交接闭关前的旧约",
+            () => {
+              q.epilogue = true;
+              recordFact(s, k);
+              go("core", "你合上行记，取出丹经。", "cloth-lift");
+            },
+          );
+        break;
+      }
+      const odds = goldenBreakthroughDetails(s);
+      const ready = !!g.pills && g.site !== "none";
+      show(
+        "凝丹静室 · 余寿 " + (s.limit - s.age) + " 月",
+        !g.pills
+          ? "打开丹经，最后一行写着，须以灵蕴草收束芝心。药囊里尚有 " +
+              (s.materials?.foundation ?? 0) +
+              " 株。"
+          : g.site === "none"
+            ? "药已成。旧居经不住凝丹时的灵压，还要择一处灵穴。"
+            : "丹药一枚，灵穴已成。" +
+              (g.guard ? "护持已备。" : "未请护持。") +
+              (g.temper
+                ? daoForms[main].sign
+                : "此去六个月。叩关失手，药尽，灵地仍在。"),
+        "chamber",
+      );
+      if (!g.pills) {
+        service("self", "亲自炼丹", { kind: "brew", method: "self" });
+        service("commission", "请丹师开炉", {
+          kind: "brew",
+          method: "commission",
+        });
+      }
+      if (g.site === "none") {
+        if ((f.wind || f.array) && !f.discount)
+          add(
+            "borrow",
+            "借旧阵修补灵穴",
+            "只耗 40 石 · 守阵两月",
+            () => {
+              pay(40);
+              f.discount = true;
+              g.site = "repaired";
+              go("core", "旧阵的最后一道裂隙合拢了。");
+            },
+            cost(40),
+            2,
+          );
+        service("repair", "修复灵穴", { kind: "site", site: "repaired" });
+        service("rent", "租上等静室", { kind: "site", site: "rented" });
+      }
+      if (ready) {
+        if (s.social.bonded && q.bond === "promised")
+          add(
+            "vow",
+            "同婉宁结契",
+            "先回听松一聚，再各自闭关",
+            () => {
+              q.bond = "covenant";
+              go(
+                "ceremony",
+                "你们在旧图背面落了印。两道灵息穿过纸背，恰好落在无名渡上。",
+                "reunion",
+              );
+            },
+            "",
+            1,
+          );
+        if (!g.guard) {
+          if (!s.workshop.ward)
+            add(
+              "buyWard",
+              "购护脉丹",
+              "20 石 · 请护持时用",
+              () => {
+                pay(20);
+                s.workshop.ward++;
+                go("core", "你收好护脉丹。", "apothecary-bell");
+              },
+              cost(20),
+            );
+          else service("guard", "请人护持", { kind: "guard" });
+        }
+        if (!g.temper)
+          service("temper", "温养六年 · " + daoForms[main].name, {
+            kind: "temper",
+            form: main,
+          });
+        rite(
+          "start",
+          "服丹行功",
+          "把握 " +
+            odds.chance +
+            "% · 根基 " +
+            Math.floor(s.foundation / 2) +
+            " · 主修 " +
+            s.growth.training[main] * 4 +
+            " · 灵地 " +
+            (g.site === "repaired" ? 8 : 12) +
+            " · 护持 " +
+            (g.guard ? 15 : 0) +
+            " · 体悟 " +
+            Math.min(10, g.attempts * 5),
+          ascensionError(s),
+        );
+      }
+      break;
+    }
+    case "ascend": {
+      const a = s.ascension!;
+      show(
+        a.step === 3 ? "丹成一线" : phaseName(1, a.step)!,
+        "灵流紊乱 " +
+          a.strain +
+          " 重。" +
+          (a.step === 3
+            ? "最后一缕丹气悬而未落。此刻叩关，把握 " + goldenChance(s) + "%。"
+            : "你听见丹田里的水声。跟初次飞过无名渡时，一模一样。"),
+        "chamber",
+      );
+      if (a.step === 3)
+        rite(
+          "commit",
+          "叩关凝丹",
+          "耗丹一枚 · 六月 · 败则伤二重",
+          ascensionCommitError(s),
+        );
+      else
+        for (const choice of ascensionOptions(s))
+          rite(choice.id, choice.label, choice.detail, choice.error);
+      rite("withdraw", "收功", "一月 · 留丹，已耗灵草不退");
+      break;
+    }
+    case "ceremony":
+      show(
+        "听松 · 两心同契",
+        "婉宁试着唤了一声。“夫君。”你才应声，她便低头去捻剑穗。“等你出关，再陪我看一回那轮月，好么？”",
+        "covenant-courtyard",
+        "苏婉宁",
+      );
+      add("return", "婉宁，我在渡口等你", "各自归山，闭关求丹", () =>
+        go("core", "你把活结系回剑穗。静室外的松涛声渐渐远了。", "reunion"),
+      );
+      break;
+    case "crown":
+      show(
+        "丹成 · 出关",
+        s.journey.branch !== "none"
+          ? "剑鸣一声，山门应钟。执事退下石阶，众弟子躬身行礼。“恭迎真人出关。”"
+          : "剑鸣初歇，四方已有剑光来贺。你抬脚越过崖边，低头看时，飞剑还在鞘里。",
+        "tingsong-peaks",
+      );
+      add("fly", "不御剑，踏空去", "重过无名渡", () =>
+        go("river", "无名渡上，江底那轮月又亮了。", "water-drop"),
+      );
+      break;
+    case "river": {
+      const form = s.daoLineage?.form;
+      const art = form
+        ? {
+            blade: "以剑意分潮",
+            spring: "以生息唤醒水底灵根",
+            breath: "以混元灵力分开双月",
+          }[form]
+        : "以丹元镇潮";
+      const sky = form
+        ? {
+            blade: "一线剑光沿江而去，水墙在两边立了起来。",
+            spring: "枯了百年的根须爬满石壁，一树白花开在水下。",
+            breath: "你分念轻拨，水下的月亮缓缓错开，露出云上的旧路。",
+          }[form]
+        : "一口丹息落在江心，倒悬的水天渐渐平复。";
+      show(
+        f.answered ? "江底第二轮月" : "无名渡 · 云壁在望",
+        f.answered
+          ? "药船上有个孩子仰着头，连篙都忘了收。" +
+              (s.social.bonded
+                ? "剑穗上那道活结还在。"
+                : f.cut
+                  ? "旧图上只剩她一人的名字。"
+                  : "云壁后的海潮声清晰起来。")
+          : "当年曾压低你剑尖三寸的江水，此刻正向头顶倾泻。",
+        f.answered ? "wuming-riverbank" : "heaven-river",
+      );
+      if (!f.answered)
+        add("rise", art, "试金丹神通", () => {
+          f.answered = true;
+          go("river", sky, form === "blade" ? "sword-passing" : "minor-break");
+        });
+      else {
+        add("end", "望向云壁", "云上有一道传剑正折返", () => {
+          go("end", "江面余波未平，一缕青线缠住了你的手。", "reunion");
+          if (s.social.gender === "male") s.high = freshHigh(s);
+        });
+      }
+      break;
+    }
+  }
+}

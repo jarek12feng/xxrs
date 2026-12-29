@@ -1,6 +1,17 @@
 import { learnVictoryArt } from "../equipment/victory-arts";
-import {openingFlow,prediction} from "../combat";
-import { anticipated, readBack } from "../combat";
+import {
+  openingFlow,
+  prediction,
+  anticipated,
+  readBack,
+  startRealmBattle,
+  activeCombatScale,
+  tideCutForm,
+  recordRhythm,
+  executeBattleAction,
+  openRival,
+  type CombatArt,
+} from "../combat";
 import { travelSeals } from "./road-omens";
 import { applyStudy, fusion, vaultGains } from "./study-benefits";
 import { cordWindow } from "./old-debt/return-cord";
@@ -11,12 +22,18 @@ import { presentTidePartner } from "./old-debt/paired-tide";
 import {mirrorTurn,mirrorTell} from "./old-debt/mirror";
 import { tideEffect } from "./old-debt/combat";
 import { snowExchange } from "./shadow-trail/combat";
-import { startRealmBattle, activeCombatScale, tideCutForm } from "../combat";
 import { realmPrice } from "../economy/realm";
 import { CONCLAVE_ROUND_MONTHS, conclaveCalendar, conclaveEdition } from './calendar';
 import { currentConclaveFoe, tournamentFoe, tournamentReward } from './tournament';
-import type { CombatArt } from "../combat";
-import { chainWindow, gameArtContext, gameArtError, gameArts } from "../combat/game";
+import {
+  chainWindow,
+  gameArtContext,
+  gameArtError,
+  gameArts,
+  canCrossStep,
+  readiness,
+  rivalExchange,
+} from "../combat/game";
 import { afterExchange } from "./next-exchange";
 import { conclavePhase } from "./phases";
 import { freshEffort, victoryMemory, conclaveLessons } from "./victories";
@@ -26,8 +43,6 @@ import { methodQuote } from "../techniques";
 import { inspectInteraction } from "../story-interactions";
 import { formatStones, settleResources } from "../economy";
 import { advanceMonths } from "../timeline";
-import {canCrossStep} from "../combat/game";
-import { recordRhythm, executeBattleAction } from "../combat";
 import {
   passageKey,
   passageError,
@@ -38,7 +53,6 @@ import {
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import { foundationPower } from "../foundation-journey/power";
-import { readiness } from "../combat/game";
 import { goldenCap, goldenBlock } from "./state";
 import { rivals, wardens } from "./content";
 export type ConclaveAction =
@@ -64,8 +78,6 @@ export type ConclaveAction =
   | { kind: "method"; method: "inherit" | "still" }
   | { kind: "move"; move: Move; useHerbs?: boolean; art?: CombatArt };
 
-import {openRival} from "../combat/rivals";
-import {rivalExchange} from "../combat/rival-exchange";
 export function conclaveRound(s: State, move: Move, useHerbs?: boolean, art?: CombatArt) {
   const duel = s.conclave.duel;
   return duel && executeBattleAction(duel, s.herbs, { turnLimit: 18, resolution: "simultaneous" }, () => conclaveExchange(s, move, useHerbs, art), {move,art});

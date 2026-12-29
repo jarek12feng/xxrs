@@ -1,15 +1,21 @@
 import type { State, TrialPlace } from "../world";
-import { executeBattleAction } from "../combat/action";
-import { gameArtContext, gameArtError, readiness } from "../combat/game";
-import { combatArts, type CombatArt } from "../combat/arts";
-import { chainWindow } from "../combat/chain";
-import { rivalExchange } from "../combat/rival-exchange";
-import { openRival, rivalIntent } from "../combat/rivals";
-import { duelCast } from "../combat/duel";
-import { manualCast } from "../combat/manual-arts";
-import type { TechniqueCast } from "../combat/technique-move";
-import { draw } from "../combat/random";
-import { moves, type BattleState, type Move, type BattleOutcome } from "../combat/types";
+import {
+  executeBattleAction,
+  combatArts,
+  chainWindow,
+  openRival,
+  rivalIntent,
+  duelCast,
+  manualCast,
+  draw,
+  moves,
+  type CombatArt,
+  type TechniqueCast,
+  type BattleState,
+  type Move,
+  type BattleOutcome,
+} from "../combat";
+import { gameArtContext, gameArtError, readiness, rivalExchange } from "../combat/game";
 
 export type Site = TrialPlace | "challenge" | "shelteredChallenge";
 type Play = Move | CombatArt;

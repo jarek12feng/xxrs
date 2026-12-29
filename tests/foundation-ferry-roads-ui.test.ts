@@ -78,14 +78,10 @@ it.each([
     expect(view.host.querySelectorAll(".ferry-roads button:not(:disabled)")).toHaveLength(3);
     const quote = travelQuote(view.state.value, destination);
     expect(quote.error).toBe("");
-    await view.click(journey);
-    expect(view.host.querySelector<HTMLSelectElement>('.travel-map select')?.value).toBe(destination);
-    expect(view.commands).toHaveLength(1);
-    await view.click("收起地图");
-    expect(view.host.querySelector(".travel-map")).toBeNull();
-    await view.click(journey);
     const departure = view.state.value;
-    await view.click("动身前往");
+    await view.click(journey);
+    expect(view.host.querySelector(".travel-map .depart")).toBeNull();
+    expect(view.commands).toHaveLength(2);
     expect(view.commands[1]).toEqual({ type: "foundationJourney", action: { kind: "travel", destination, mode: preferredTravelMode(departure) } });
     expect(view.state.value.foundationJourney.location).toBe(destination);
     expect(view.state.value.month - departure.month).toBe(quote.remaining);

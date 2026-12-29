@@ -1,5 +1,13 @@
 import { exposedFeint, fieldLessons, lessonUse } from "./second-beat";
-import {recordRhythm} from "../combat";
+import {
+  recordRhythm,
+  openRival,
+  combatArts,
+  startRealmBattle,
+  executeBattleAction,
+  type CombatArt,
+  type CombatAdjustment,
+} from "../combat";
 import { orbitAmbush, openingGuard } from "./orbit-path";
 import { settleFieldPrize } from "../field-signs/field-prize";
 import { isQiChoice, offerAt, commitChoice, interruption, secureFind } from "../turning-point/encounter";
@@ -10,9 +18,14 @@ import { rememberVault, ledgeVigor, learnedSign, familiarGuard } from "./vault-t
 import { isStoneAction, stoneError, stoneLessons } from "./breath-stone";
 import { floodError, isFloodAction, mendRoad } from "./high-water";
 import { isValleyAction, valleyActionError, valleyExchange, applyValleyAction, springStrikeAdjustment, springReturn, valleyObservation, type ValleyAction } from "./valley-trial";
-import {openRival} from "../combat/rivals";
-import {rivalExchange} from "../combat/rival-exchange";
-import { combatArts, startRealmBattle } from "../combat";
+import {
+  rivalExchange,
+  chainWindow,
+  gameArtContext,
+  gameArtError,
+  gameArts,
+  readiness,
+} from "../combat/game";
 import {isCultivationAction,cultivationQuote,runCultivation} from '../qi-cultivation/rules';
 import { terraceHerbs } from "./traces";
 import { caravanHandover } from "./caravan-letters";
@@ -20,9 +33,7 @@ import { isInitiationAction, initiationError, runInitiation } from '../initiatio
 import { isQiNarrativeAction, runQiNarrative, qiNarrativeQuote, qiNarrativeActive, qiCaveComplete, qiNarrativeGoal, qiNotesPower } from "./narrative";
 import { quoteSettlement, settleResources, type ResourceSettlement } from "../economy";
 import { inspectInteraction } from "../story-interactions";
-import type { CombatArt, CombatAdjustment } from "../combat";
 import { grantMarginReward } from "../battle-margin";
-import { executeBattleAction } from "../combat";
 import {
   passageIds,
   passagePlan,
@@ -51,7 +62,6 @@ import {
 } from "./preparation";
 import type { State } from "../world";
 import { hasFoundationRecipe } from "../foundation";
-import { chainWindow, gameArtContext, gameArtError, gameArts, readiness } from "../combat/game";
 import type { Move } from "../expedition/content";
 import { qiSites, commissions, surveyStones, firstSpringWithdrawal, qiEntryMaxInjury, type QiAction } from "./content";
 import { springBankArrival, entryRoute, knowsSpringBank, qiEntryMedicineHerbs, qiEntryRouteError } from './entry';

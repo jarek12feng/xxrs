@@ -4,7 +4,7 @@ import { applyCombatArt, combatArtError, knownCombatArts, type ArtContext } from
 import { manualCast, prepareManual } from "../src/combat/manual-arts";
 import { duelCast, duelExchange } from "../src/combat/duel";
 import { ordinary } from "../src/combat/ordinary";
-import { spar, sparTurn, sparView } from "../src/combat/spar";
+import { spar, sparTurn, sparView } from "../src/arena/spar";
 import { openingProblem } from "../src/combat/auto-plan";
 const base: ArtContext = {
   main: "blade",

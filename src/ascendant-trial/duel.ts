@@ -6,14 +6,13 @@ import {
   executeBattleAction,
   moves,
   startRealmBattle,
+  openRival,
   type Ascendant,
   type CombatArt,
   type Move,
   type TurnExchange,
 } from "../combat";
-import { chainWindow, gameArtContext, gameArts, readiness } from "../combat/game";
-import { openRival } from "../combat/rivals";
-import { rivalExchange } from "../combat/rival-exchange";
+import { chainWindow, gameArtContext, gameArts, readiness, rivalExchange } from "../combat/game";
 import type { State } from "../world";
 
 export type Stroke = Move | CombatArt;

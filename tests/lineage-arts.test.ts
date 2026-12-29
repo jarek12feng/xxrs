@@ -8,7 +8,7 @@ import { duelCast, duelExchange, planDuel, startDuelPools } from "../src/combat/
 import { ordinary } from "../src/combat/ordinary";
 import { rivalStyles } from "../src/combat/rivals";
 import { contestStyles } from "../src/sect-contest/styles";
-import { spar, sparTurn } from "../src/combat/spar";
+import { spar, sparTurn } from "../src/arena/spar";
 
 const rows = [
   ["hallSword", "blade", "guard", "strike", "太白剑经", "unite"],

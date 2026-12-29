@@ -20,14 +20,12 @@ it.each(["prep:medicine:trial", "enter:medicine"] as const)("药谷 %s 动身后
   app.mount(host);
   try {
     expect(host.querySelector('.river-flight[data-mode="walk"]')).toBeTruthy();
-    expect(host.textContent).toContain('跳过演出 · 查看抵达');
+    expect(host.textContent).toContain('跳过演出');
     expect(host.textContent).not.toContain('已抵达');
     const press = (label: string) => [...host.querySelectorAll("button")].find(b => b.textContent?.includes(label))!.click();
     press("跳过演出");
     await nextTick();
-    expect(host.textContent).toContain("已抵达");
-    expect(onClose).not.toHaveBeenCalled();
-    press(action === "enter:medicine" ? "步入药谷淬脉泉" : "步入药谷修行");
+    expect(host.textContent).not.toContain("步入药谷");
     expect(onClose).toHaveBeenCalledOnce();
     expect(onDepart).not.toHaveBeenCalled();
   } finally { app.unmount(); }

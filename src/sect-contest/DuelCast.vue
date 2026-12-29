@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { inject, useId, watch } from "vue";
-import type { DuelImpact } from "../combat/duel";
+import type { DuelImpact } from "../combat";
 import type { CombatPhase } from "../scene2d/combat/sequence";
 import { styleSoundKey } from "../scene2d/combat/style-sound";
 

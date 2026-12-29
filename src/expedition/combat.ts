@@ -1,11 +1,19 @@
-import { mainCombatArt, type CombatArt, activeCombatScale, combatText, executeBattleAction, recordRhythm, startRealmBattle, tacticalEffects as effects } from "../combat";
-import { openRival } from "../combat/rivals";
-import { rivalExchange } from "../combat/rival-exchange";
+import {
+  mainCombatArt,
+  activeCombatScale,
+  combatText,
+  executeBattleAction,
+  recordRhythm,
+  startRealmBattle,
+  tacticalEffects as effects,
+  openRival,
+  type CombatArt,
+} from "../combat";
+import { rivalExchange, chainWindow, gameArts, gameArtContext, readiness } from "../combat/game";
 import { cargoBeat, cargoResponse, escortTellMove, escortOpening, escortResponsesAt } from "./cargo";
 import { techniqueCombatProfile } from "../techniques";
 import type { State } from "../world";
 import { encounters, type Move } from "./content";
-import { chainWindow, gameArts, gameArtContext, readiness } from "../combat/game";
 import { hasEquippedRelic } from "../equipment";
 import { arrayApproaches, arrayOpening, canCrossShadows, swordOverArray } from "./array-current";
 

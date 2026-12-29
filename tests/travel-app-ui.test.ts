@@ -90,8 +90,8 @@ it.each([
   expect(bay.image).toBe("/art/review-fixes/fuchao-bay.webp");
   expect(bay.condition).toContain(action.kind === "respond" ? "韩砺舟" : "北侧旧航道");
   expect(validState(atDestination)).toBe(true);
-  expect(document.querySelector('.river-flight[data-mode="sail"][data-phase="arrived"] .flight-caption')?.textContent).toContain(outcome);
-  await click(`步入${destination}`);
+  expect(atDestination.lizhao.last).toContain(outcome);
+  expect(document.body.textContent).not.toContain(`步入${destination}`);
   expect(document.querySelector(".story-travel")).toBeNull();
 
   if (action.kind !== "respond") return;
@@ -104,11 +104,11 @@ it.each([
     await click("撤回港口");
     expect(document.querySelector(".story-travel")).toBeNull();
     await click("查看归途");
-    expect(document.querySelector('.river-flight[data-mode="sail"] .flight-caption')?.textContent).toContain("不新增伤势与材料损失");
+    expect(document.querySelector(".story-travel")).toBeNull();
     const afterRetreat = vi.mocked(save).mock.calls.at(-1)![0];
+    expect(afterRetreat.lizhao.last).toContain("不新增伤势与材料损失");
     expect(afterRetreat).toMatchObject({ month: beforeRetreat.month, injury: beforeRetreat.injury,
       herbs: beforeRetreat.herbs, lizhao: { location: "harbor", pursuit: "warned", duel: null } });
-    await click("步入离照港");
     expect(save).toHaveBeenCalledTimes(3);
     return;
   }
@@ -120,24 +120,23 @@ it.each([
     stones: atDestination.stones, herbs: atDestination.herbs, lizhao: {
       location: "harbor", pursuit: "warned", reagent: atDestination.lizhao.reagent,
     } });
-  expect(document.querySelector('.river-flight[data-mode="sail"] .flight-caption')?.textContent).toContain("不新增伤势与材料损失");
-  await click("步入离照港");
+  expect(returned.lizhao.last).toContain("不新增伤势与材料损失");
   expect(document.querySelector(".story-travel")).toBeNull();
   expect(save).toHaveBeenCalledTimes(2);
 });
 it("real App saves departure once, withholds arrival on failed storage, and Esc never opens system menu", async () => {
+  vi.mocked(window.matchMedia).mockReturnValue({matches:false,addEventListener:vi.fn(),removeEventListener:vi.fn()} as unknown as MediaQueryList);
   await mount(foundationMapCheckpoint());
   document.querySelector<HTMLButtonElement>('[data-hotspot="road"]')!.click();
   await flush();
   const destination = [
     ...document.querySelectorAll<HTMLButtonElement>(".destination-list button"),
   ].find((b) => b.textContent?.includes("晴川药庄"))!;
+  vi.mocked(save).mockRejectedValueOnce(Error("旅行存储故障"));
   destination.click();
   await flush();
   expect(document.querySelector(".travel-map")).not.toBeNull();
-  expect(save).not.toHaveBeenCalled();
-  vi.mocked(save).mockRejectedValueOnce(Error("旅行存储故障"));
-  await click("动身前往");
+  expect(save).toHaveBeenCalledOnce();
   expect(document.body.textContent).toContain("旅行存储故障");
   expect(document.querySelector(".travel-map h2")!.textContent).not.toContain(
     "已抵达",
@@ -166,30 +165,22 @@ it("real App saves departure once, withholds arrival on failed storage, and Esc 
   expect(document.querySelector("[role=dialog]")).toBeNull();
   expect(document.body.textContent).toContain("晴川药庄");
 });
-it("real App sea exit opens a quote, persists through its public command and returns to the destination scene", async () => {
+it("real App sea exit displays the fare at the pier, persists through its public command and returns to the destination scene", async () => {
   const s = outerSeaCheckpoint();
   s.stones = 1200;
   await mount(s);
   document.querySelector<HTMLButtonElement>('[data-hotspot="path"]')!.click();
   await flush();
+  expect(button("循海路前往外海古渡").parentElement?.textContent).toMatch(/6 月.*灵石 12 中品/);
   await click("循海路前往外海古渡");
-  expect(save).not.toHaveBeenCalled();
-  expect(document.querySelector(".story-travel")!.textContent).toContain(
-    "54,000",
-  );
-  expect(document.querySelector(".story-travel h2")?.textContent).toContain("云外石台 → 外海古渡");
-  await click("动身前往");
+  expect(document.querySelector(".story-travel .depart")).toBeNull();
   expect(save).toHaveBeenCalledOnce();
   const saved = vi.mocked(save).mock.calls[0]![0];
   expect(saved.outerSea.location).toBe("ferry");
   expect(saved.month - s.month).toBe(6);
+  expect(s.stones - saved.stones).toBe(1200);
   expect(validState(saved)).toBe(true);
-  expect(document.querySelector('.river-flight[data-mode="sail"]')).not.toBeNull();
-  // The committed journey is the arrival presentation: an ordinary receipt
-  // must neither cover the landing controls nor reappear after entering town.
-  expect(document.querySelector(".feedback-layer")).toBeNull();
-  expect(document.querySelector(".receipt-dock")).toBeNull();
-  await click("步入外海古渡");
+  expect(document.querySelector(".river-flight")).toBeNull();
   expect(document.querySelector(".story-travel")).toBeNull();
   expect(document.querySelector(".outer-sea")!.textContent).toContain(
     "外海古渡",
@@ -219,20 +210,15 @@ it.each([
   expect(atDestination.foundationJourney.location).toBe(from);
   expect(atDestination.wayfaring.swordFlight).toBe("learned");
 
+  vi.mocked(window.matchMedia).mockReturnValue({matches:false,addEventListener:vi.fn(),removeEventListener:vi.fn()} as unknown as MediaQueryList);
   await mount(atDestination);
   await click(chapter);
   document.querySelector<HTMLButtonElement>(`[data-hotspot="${hotspot}"]`)!.click();
   await flush();
-  await click(label);
-
-  expect(save).not.toHaveBeenCalled();
-  expect(document.querySelector(".story-travel")?.textContent).toContain("御剑");
-  expect(document.querySelector(".story-travel")?.textContent).toContain(`${months} 月`);
-  expect(document.querySelector(".story-travel .river-flight")).toBeNull();
-
+  expect(button(label).textContent).toContain(`${months} 月`);
   let finishSave!: () => void;
   vi.mocked(save).mockImplementationOnce(() => new Promise<void>(resolve => { finishSave = resolve; }));
-  await click("动身前往");
+  await click(label);
   expect(save).toHaveBeenCalledOnce();
   expect(document.querySelector(".story-travel .river-flight")).toBeNull();
   finishSave();
@@ -243,7 +229,7 @@ it.each([
   expect(saved.month - atDestination.month).toBe(months);
   expect(validState(saved)).toBe(true);
   expect(document.querySelectorAll('.river-flight[data-mode="flight"]')).toHaveLength(1);
-  await click("步入听松行前居");
+  await click("跳过演出");
   expect(document.querySelector(".story-travel")).toBeNull();
   expect(document.querySelector(".story-scenes")?.getAttribute("data-chapter")).toBe("foundation");
   const player = document.querySelector<HTMLElement>(".foundation-player")!;
@@ -287,10 +273,7 @@ it.each(["首赴","重访"])("减弱动态下从洞府赴诸宗会，%s只结算
   await click("洞府修行");
   await click("蒲团 · 打坐修行");
   await click("循道友来信，赴诸宗会谷");
-  expect(save).not.toHaveBeenCalled();
-  expect(document.querySelector(".story-travel")?.textContent).toContain("循潮行舟");
-
-  await click("动身前往");
+  expect(document.querySelector(".story-travel .depart")).toBeNull();
   expect(save).toHaveBeenCalledOnce();
   const saved = vi.mocked(save).mock.calls[0]![0];
   expect(saved.conclave.location).toBe("court");
@@ -302,8 +285,7 @@ it.each(["首赴","重访"])("减弱动态下从洞府赴诸宗会，%s只结算
     expect(document.querySelector('[data-cinema]')).toBeNull();
   } else {
     expect(document.querySelector('[data-cinema]')).toBeNull();
-    expect(document.querySelectorAll('.river-flight[data-mode="sail"]')).toHaveLength(1);
-    await click("步入诸宗会谷");
+    expect(document.querySelector(".river-flight")).toBeNull();
   }
   expect(document.querySelector(".story-travel")).toBeNull();
   expect(document.querySelector(".story-scenes")?.getAttribute("data-chapter")).toBe("conclave");
@@ -326,8 +308,8 @@ it("照玄遗府归山时地图保留至御剑抵达，退出不再消费月份"
   const saved = vi.mocked(save).mock.calls[0]![0];
   expect(saved.secretPact.site).toBe("away");
   expect(saved.foundationJourney.location).toBe("home");
-  expect(document.querySelector('.travel-map .river-flight[data-mode="flight"]')).not.toBeNull();
-  await click("步入听松行前居");
+  expect(saved.wayfaring.last).toContain("御剑");
+  expect(document.querySelector(".river-flight")).toBeNull();
   expect(document.querySelector(".travel-map")).toBeNull();
   expect(save).toHaveBeenCalledOnce();
 });
@@ -348,16 +330,14 @@ it("洞府修行的周天目标可从行前居御剑去古道，抵达后仍须�
   await click("洞府修行");
   await click("蒲团 · 打坐修行");
   await click("前往云外古道");
-  expect(save).not.toHaveBeenCalled();
-  expect(document.querySelector(".story-travel")?.textContent).toContain("御剑");
-  await click("动身前往");
+  expect(document.querySelector(".story-travel .depart")).toBeNull();
   expect(save).toHaveBeenCalledOnce();
   const saved = vi.mocked(save).mock.calls[0]![0];
   expect(saved.foundationJourney.location).toBe("frontier");
   expect(saved.foundationJourney.condensation).toBe(false);
   expect(saved.month - trained.month).toBe(2);
-  expect(document.querySelectorAll('.river-flight[data-mode="flight"]')).toHaveLength(1);
-  await click("步入云外古道");
+  expect(saved.wayfaring.last).toContain("御剑");
+  expect(document.querySelector(".river-flight")).toBeNull();
   expect(document.querySelector(".story-travel")).toBeNull();
   expect(save).toHaveBeenCalledOnce();
 });
@@ -394,7 +374,7 @@ it("初入仙途指引下山去坊市时播放短途行走，且不推进年月"
   expect(saved.month).toBe(s.month);
   expect(document.querySelector(".story-travel")?.textContent).toContain("沿路行走");
   expect(document.querySelector(".story-travel .path-traveler")).not.toBeNull();
-  await click("进入山下坊市");
+  await click("跳过演出");
   expect(document.querySelector(".story-travel")).toBeNull();
   expect(document.querySelector(".road-panel")?.textContent).toContain("茶棚边有人摊开了一张图");
   expect(save).toHaveBeenCalledOnce();

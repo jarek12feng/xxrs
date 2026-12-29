@@ -1,5 +1,5 @@
 import { validSnowCase, type SnowCase } from "./shadow-trail/record";
-import { validRival as validCombatRival } from "../combat/rivals";
+import { validRival as validCombatRival } from "../combat";
 import {wardens} from "./content";
 import { currentConclaveFoe, freshTournament, tournamentRoster, type Tournament } from './tournament';
 import { validEffort, type BattleEffort, type Victory } from "./victories";
@@ -143,7 +143,7 @@ export function validConclave(s: State, legacy = false, legacyTournament = false
   if ((c.wins || c.duel) && c.stage === 0) return false;
   if (
     (c.route !== "none" || c.supplies || c.depth || c.location === "vault") &&
-    c.wins < 2
+    c.wins < 2 && !(Array.isArray(s.high?.marks) && s.high.marks.includes("spare") && c.route === "shelter" && c.location === "away")
   )
     return false;
   if ((c.supplies || c.depth || c.location === "vault") && c.route === "none")

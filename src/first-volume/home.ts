@@ -1,0 +1,898 @@
+import { firstCraft, wage } from "../economy/livelihood";
+import { transfer } from "../economy/holdings";
+import { pay, claimNorth, sellBook } from "./ledger";
+import { qiCap } from "../progression/caps";
+import { techniques } from "../techniques/catalog";
+import type { Page } from "./actions";
+import { begin } from "./combat";
+export function home(p: Page) {
+  const { v, s, f, q, j, main, add, go, link, mark, clear, learn, cost } = p;
+  const e = v.economy;
+  const later = q.gates === 1;
+  const expense = () => (f.entry ? 2 : later ? 10 : 6);
+  const back = () => link("back", "回洞府", "不耗年月", "home");
+  switch (v.scene) {
+    case "home": {
+      const cap = qiCap(s),
+        trained = !!f.trained;
+      if (s.injury)
+        add(
+          "rest",
+          "静养疗伤",
+          "每层一月",
+          () => {
+            s.injury = 0;
+            go("home", "气息平稳了。", "water-drop");
+          },
+          "",
+          s.injury,
+        );
+      if (e.poison && s.injury)
+        add("antidote", "用许照岚的药散", "消一层伤 · 仅一包", () => {
+          e.poison--;
+          s.injury--;
+          go("home", "药香漫出布包，刺痛渐渐退去。");
+        });
+      if (!trained)
+        add(
+          "learn",
+          "初研主修",
+          "8 石 · 2 草 · 2 月",
+          () => {
+            transfer(s, -8);
+            s.herbs -= 2;
+            s.growth.training[main!] = 1;
+            mark("trained");
+            s.mastery += 2;
+            go(
+              "home",
+              "第一式终于顺了。灯影掠过指尖，没再散开。",
+              "minor-break",
+            );
+          },
+          cost(8, 2),
+          2,
+        );
+      else if (q.essence) {
+        const discount = j.contribution >= 4 ? 8 : 0;
+        add(
+          "refine",
+          later ? "凝元 · 炼化晶髓" : "淬脉 · 炼化凝露草",
+          18 -
+            discount +
+            " 石 · 2 草" +
+            (discount ? " · 4 贡献" : "") +
+            " · 六月",
+          () => {
+            transfer(s, -(18 - discount));
+            s.herbs -= 2;
+            if (discount) j.contribution -= 4;
+            q.gates++;
+            q.essence = false;
+            clear("entry", "trial", "ready", "retry");
+            s.qi = Math.min(qiCap(s), s.qi + 12);
+            go(
+              later ? "home" : "forge",
+              later
+                ? "真气抱成一团，石灯无风自明。现在能以两股灵力同时行功了。"
+                : "连行两息，脚下不再打滑。裴铸递来一张单子。铺里有人也看中了这块铁。",
+              "minor-break",
+            );
+          },
+          cost(18 - discount, 2),
+          6,
+        );
+      } else if (!q.cultivation.middle && s.qi >= 119)
+        link("orbit", "试通小周天", "观察掌温与脉息", "orbit");
+      else if (s.qi < cap) {
+        const rate = main === "spring" ? 3 : 2;
+        const until =
+          [3, 12, 24, 117, 120, 204, 237, 240].find((m) => s.month < m) ??
+          Infinity;
+        const dt = Math.min(
+          16,
+          Math.ceil((cap - s.qi) / rate),
+          until - s.month,
+        );
+        add(
+          "sit",
+          "打坐至下一息",
+          dt + " 月 · 修为 +" + Math.min(cap - s.qi, dt * rate),
+          () => {
+            s.qi = Math.min(cap, s.qi + dt * rate);
+            s.study = Math.min(4, s.study + 1);
+            s.sense = Math.min(12, s.sense + 1);
+            if (!f.water && !f.spent && !f.clear && p.roll() < 32)
+              mark("water");
+            go(
+              "home",
+              f.water
+                ? "窗沿落下两滴雨。第三滴竟顺着篓带往上爬。"
+                : "窗纸渐亮。你收功听见远处的晨钟。",
+              "routine-cultivate",
+            );
+          },
+          "",
+          dt,
+        );
+      }
+      if (f.broken && q.gates && s.qi >= 240 && (!f.blood || f.atoned))
+        add(
+          "repay",
+          "替巩砚押八月尾车",
+          "八月工钱抵 16 石 · 恢复押运",
+          () => {
+            clear("broken");
+            if (main === "breath") s.qi = Math.min(qiCap(s), s.qi + 8);
+            go(
+              "home",
+              "最后一车进了山门，巩砚把押帖扔进火里。“下趟跟我走头车。你坐左边。”",
+              "reunion",
+            );
+          },
+          s.injury ? "先养伤" : "",
+          8,
+        );
+      if (trained && !q.essence && q.gates < 2 && s.qi >= (later ? 240 : 120)) {
+        if (later && f.invited && !f.met && s.month < 117)
+          add(
+            "meet",
+            "在青石渡等陆迟",
+            117 - s.month + " 月 · 不必放弃独行",
+            () => go("appointment", "水位落了。老树下的灯亮起来。"),
+            "",
+            117 - s.month,
+          );
+        if (!f.trial) link("training", "出山历练", "择一路挣行资", "trial");
+        else if (later && f.invited && !f.met && s.month < 117)
+          link(
+            "alone",
+            "沿银纹独自进山",
+            "留信辞约，独探内府",
+            "home",
+            "你把信留在渡头。陆迟会去别处找他爹的下落。",
+            "alone",
+            "met",
+          );
+        else if (f.retry)
+          add(
+            "brook",
+            "循支流找旁草",
+            "渡资 2 石 · 3 月",
+            () => {
+              transfer(s, -2);
+              go("stream", "石缝里透出白光，另一头冷水涌动。");
+            },
+            cost(2),
+            3,
+          );
+        else
+          add(
+            "enter",
+            later
+              ? f.cutoff
+                ? "循旧路再入内府"
+                : "往石涧寻晶髓"
+              : "去淬脉泉寻药",
+            expense() + " 石 · 3 月",
+            () => {
+              transfer(s, -expense());
+              mark("entry");
+              go(
+                later
+                  ? f.cutoff
+                    ? "door"
+                    : "cave"
+                  : f.badger
+                    ? "spring"
+                    : "track",
+                later
+                  ? "山脚有张收书帖。有人打听过蜡封的颜色。"
+                  : "水面映出一片银光。青线缠的铜扣在远处一闪。",
+                "water-drop",
+              );
+            },
+            s.injury >= 3 ? "先养伤" : cost(expense()),
+            3,
+          );
+      }
+      if (q.gates === 2) {
+        if (s.foundation < 18)
+          add(
+            "base",
+            "闭关固本",
+            "6 石 · 六月 · 根基 +6",
+            () => {
+              s.foundation += 6;
+              transfer(s, -6);
+              go("home", "脉息愈发沉稳。", "routine-cultivate");
+            },
+            cost(6),
+            6,
+          );
+        if (s.qi >= 360 && s.foundation >= 12 && s.pills)
+          add(
+            "pill",
+            "服丹叩关",
+            f.chiDebt && s.pills === 1
+              ? "陆迟还在等这枚丹 · 一月"
+              : f.sworn && s.pills === 1
+                ? "拆封失约 · 耗一丹 · 一月"
+                : "耗一丹 · 一月 · 失手会损修为",
+            () => {
+              s.pills--;
+              v.strain = 0;
+              v.edge = 0;
+              v.roll = p.roll();
+              clear("stable", "pulseUp", "pulseDown");
+              go(
+                "knock",
+                "药力散进腕间。先探一丝微气，再引气。",
+                "vault-bronze",
+              );
+            },
+            s.injury ? "伤愈才能叩关" : "",
+            1,
+          );
+      }
+      if (q.gates >= 1 && s.pills < 2)
+        link(
+          "dose",
+          s.pills ? "另备筑基丹" : "探问筑基丹",
+          "寻芝、育药、开炉",
+          "dose",
+        );
+      if (f.water && !f.clear)
+        link("dew", "追寻倒流的水滴", "走险涧 · 失足会伤", "study");
+      link(
+        "work",
+        "谋生与采药",
+        f.core
+          ? f.broken
+            ? "车行先结旧账，也可接短工"
+            : f.sharedCore
+              ? "半枢值 9 石 · 也可做工留枢"
+              : "整枢值 18 石 · 也可做工留枢"
+          : q.gates && !f.craft
+            ? "护炉 24 石 · 也可做短工"
+            : q.gates && !f.toxin
+              ? "辨毒 18 石 · 也可做短工"
+              : "做工、猎赏、出售",
+        "work",
+      );
+      link("gear", "坊市整备", "买药、修索、换招", "gear");
+      link("friends", "探访故人", "守诺、问剑、争旗", "friends");
+      break;
+    }
+    case "orbit":
+      if (!f.warm) {
+        link(
+          "wait",
+          "先缓一缓",
+          "等掌心回温",
+          "orbit",
+          "寒意退去，指尖渐暖。",
+          "warm",
+        );
+        link(
+          "rush",
+          "强行引气",
+          "试探经脉",
+          "orbit",
+          "凉意直冲心口。先等腕口暖起来。",
+        );
+      } else
+        add(
+          "pass",
+          "趁掌热接引",
+          "六个月 · 小周天",
+          () => {
+            q.cultivation.middle = true;
+            s.qi = 120;
+            go("home", "你隔空挪动了从前两手才搬得起的石灯。", "minor-break");
+          },
+          "",
+          6,
+        );
+      break;
+    case "work":
+      if (q.gates && !f.wages && e.cash.cart >= 52)
+        add(
+          "caravan",
+          "跟巩砚押两车药",
+          "八月 · 守住得 36 石，失手无酬",
+          () => {
+            mark("wages");
+            begin(
+              p,
+              "caravan",
+              f.saved
+                ? "巩砚一个翻身抵住车轴。“还记得当年第三步么？尾车交给你！”"
+                : "前车突然横了过来。树影里伸出一柄刀。",
+            );
+          },
+          f.broken
+            ? "先补上欠的索"
+            : f.blood && !f.atoned
+              ? "药工不肯同车"
+              : s.injury
+                ? "先养伤"
+                : "",
+          8,
+        );
+      if (q.gates && !f.craft)
+        link(
+          "fire",
+          "替丹师护炉",
+          "四月 · 压住回火得 24 石",
+          "study",
+          "炉火转白，药液却还没合拢。",
+          "fire",
+        );
+      if (q.gates && !f.toxin)
+        link(
+          "poison",
+          "替药工验药方",
+          "三月 · 辨毒得 18 石",
+          "study",
+          "药工指甲泛青，药单上的三钱被人添成了八钱。",
+          "poison",
+        );
+      firstCraft(s, add);
+      const terms = wage(s);
+      for (const m of [1, 4, 8])
+        add(
+          "job" + m,
+          terms.job + " · " + m + " 月",
+          "净得 " +
+            m * terms.amount +
+            " 石" +
+            (main === "breath" ? " · 兼修吐纳" : ""),
+          () => {
+            transfer(s, m * terms.amount);
+            if (main === "breath") s.qi = Math.min(qiCap(s), s.qi + m);
+            go(
+              "home",
+              "工钱落在掌心。药工点了点头。“明日还来么？”",
+              "cloth-lift",
+            );
+          },
+          "",
+          m,
+        );
+      add(
+        "pick",
+        "循坡采药",
+        "一月 · " + (main === "spring" ? 3 : 2) + " 草",
+        () => {
+          s.herbs += main === "spring" ? 3 : 2;
+          go("home", "山坡上的草刚够一篓。");
+        },
+        "",
+        1,
+      );
+      if (!f.hunter)
+        add(
+          "hunt",
+          "接猎户的悬赏",
+          "胜得 16 石 · 2 月",
+          () => begin(p, "hunter"),
+          s.injury ? "先养伤" : "",
+          2,
+        );
+      if (f.core) {
+        const price = f.sharedCore ? 9 : 18,
+          net = price - (f.broken ? 16 : 0);
+        const label = f.broken
+          ? "旧阵枢抵索钱"
+          : f.sharedCore
+            ? "卖掉半枚阵枢"
+            : "卖掉整枚阵枢";
+        const hint = f.broken
+          ? price +
+            " 抵 16 · " +
+            (net > 0 ? "得 " + net + " 石" : "补 " + -net + " 石")
+          : price + " 石";
+        add(
+          "core",
+          label,
+          hint + " · 放弃研阵",
+          () => {
+            clear("core");
+            const broken = f.broken;
+            if (broken) clear("broken");
+            if (net > 0) pay(s, "cart", "me", net);
+            else pay(s, "me", "cart", -net);
+            go(
+              "home",
+              broken
+                ? "巩砚翻出旧押帖，当面划掉十六石。“索钱清了。那车人还记得你拉过他们一把。”"
+                : f.sharedCore
+                  ? "车行掌柜掂了掂残枢。“左半归了裴逐风。右半，九石。”"
+                  : "掌柜合拢左右两枢。“一副齐全，十八石。”",
+            );
+          },
+          cost(Math.max(0, -net)),
+        );
+      }
+      if (f.shed)
+        add("shed", "交售完整蟒蜕", "14 石 · 不再能制护臂", () => {
+          clear("shed");
+          pay(s, "cart", "me", 14);
+          go("home", "车行收走了整张蟒蜕。");
+        });
+      if (f.herb && e.north === "me")
+        for (const buyer of ["shop", "sect"] as const) {
+          if (e.cash[buyer] >= 84)
+            add(
+              "sell" + buyer,
+              "交双叉芝给" + (buyer === "shop" ? "行商" : "宗门"),
+              "60 石 · 九月后" + (buyer === "shop" ? "竞拍" : "争席"),
+              () => {
+                claimNorth(s, "me", buyer);
+                go(
+                  "home",
+                  "交割完毕。丹师收下炉资，定在第" + e.ready + "月揭盖。",
+                );
+              },
+            );
+        }
+      if (v.book === "me")
+        add("book", "卖掉原札", "20 石 · 失去开环之便", () => {
+          sellBook(s, "me");
+          go("home", "书商用油布裹紧原件。学过的本领还在。");
+        });
+      back();
+      break;
+    case "study": {
+      if (f.stoking) {
+        for (const keep of [true, false])
+          add(
+            keep ? "slow" : "rush",
+            keep ? "移开两块炭，等药心落定" : "添炭催成丹",
+            "守至第" + e.ready + "月 · 毁炉则无丹",
+            () => {
+              clear("stoking");
+              mark("stoked");
+              if (keep) {
+                pay(s, "master", "me", 12);
+                go(
+                  "dose",
+                  "药心圆转，丹师封好唯一一瓶，付你十二石。",
+                  "apothecary-bell",
+                );
+              } else {
+                mark("scorched", "paid");
+                e.north = "burn";
+                go(
+                  "dose",
+                  "铜釜一震。丹师翻遍了药渣，没找到一粒成丹。",
+                  "failure",
+                );
+              }
+            },
+            "",
+            e.ready - s.month,
+          );
+        break;
+      }
+      const poison = f.poison,
+        fire = f.fire;
+      if (f.traceRoot && !poison && !fire) {
+        add(
+          "root",
+          p.cord
+            ? "系索取泉心"
+            : main === "blade"
+              ? "横剑截回流"
+              : main === "spring"
+                ? "护根借力"
+                : "借回声退半步",
+          "一月 · 取一线泉心",
+          () => {
+            mark("clear");
+            clear("water", "traceRoot");
+            go(
+              "home",
+              "水流擦着鞋底过去。你护住一线泉心，叩关时能抵一次错引。",
+              "water-drop",
+            );
+          },
+          "",
+          1,
+        );
+        add(
+          "reach",
+          "迎着激流硬拔",
+          "一月 · 可能受伤",
+          () => {
+            s.injury = Math.min(6, s.injury + 1);
+            clear("water", "traceRoot");
+            mark("spent");
+            go("home", "白根齐腰折断，水下的亮光散了。", "failure");
+          },
+          "",
+          1,
+        );
+        break;
+      }
+      const dt = poison ? 3 : fire ? 4 : 1;
+      for (const yes of [false, true])
+        add(
+          yes ? "ease" : "rush",
+          poison
+            ? yes
+              ? "照原签减量"
+              : "照新单煎药"
+            : fire
+              ? yes
+                ? "收焰合流"
+                : "加炭催火"
+              : yes
+                ? "等第二声回响再卸劲"
+                : "硬拔白根",
+          dt + " 月 · 失手伤一层",
+          () => {
+            clear("poison", "fire");
+            if (!yes) {
+              if (!poison && !fire) {
+                clear("water");
+                mark("spent");
+              }
+              s.injury = Math.min(6, s.injury + 1);
+              go("home", "气流反冲，腕口一麻。下回先缓半息。", "failure");
+              return;
+            }
+            if (poison || fire) {
+              mark(poison ? "toxin" : "craft");
+              transfer(s, poison ? 18 : 24);
+              go(
+                "home",
+                poison
+                  ? "指甲转红。药工攥着你的手，许久才松开。"
+                  : "丹师从这一炉的分利里付了酬金。",
+              );
+            } else {
+              mark("traceRoot");
+              go(
+                "study",
+                "回声落下，白根露出银纹。只差稳住身形，切断回流。",
+                "water-drop",
+              );
+            }
+          },
+          "",
+          dt,
+        );
+      break;
+    }
+    case "forge":
+      add(
+        "outbid",
+        "加价先订炉位",
+        "付 28 石 · 直接选器",
+        () => {
+          pay(s, "me", "smith", 28);
+          e.quote = 28;
+          mark("order");
+          go("gear", "裴逐风把二十六石一枚枚收回去。“我去捞沉铁。”");
+        },
+        cost(28),
+      );
+      if (e.cash.xu >= 24)
+        add(
+          "vialFirst",
+          "让许照岚先铸归元瓶",
+          "她付 24 石 · 留一包解毒散",
+          () => {
+            mark("iron");
+            go(
+              "home",
+              "她把瓶口贴到伤员唇边。等到他能咽水，才空出手递来一包药。“山里有瘴，收着。”",
+            );
+          },
+        );
+
+      add(
+        "contest",
+        "比剑夺穗",
+        f.taught && s.stones < 24
+          ? "裴逐风作保 · 胜后可做工抵价"
+          : "赢了可花 24 石订器，输不扣钱",
+        () => begin(p, "smith", "裴铸抛起两条红穗。裴逐风的剑尖已经转了过来。"),
+        f.taught ? "" : cost(24),
+      );
+      if (f.betray)
+        link(
+          "yield",
+          "让他先铸",
+          "旧约未了，他不肯同行",
+          "home",
+          "裴逐风收好剑。“先把当年欠的半步还我。”",
+          "iron",
+        );
+      else
+        link(
+          "yield",
+          "让他先铸，约他助阵",
+          "他破巡廊 · 阵枢平分",
+          "home",
+          "“等你入府，我带新剑来。石傀的阵枢一人一半，如何？”裴铸指了指滩上那车沉铁。",
+          "iron",
+          "spar",
+        );
+      link(
+        "second",
+        "去坊市问第二批铁",
+        "替车行打捞 · 另付 12 石",
+        "gear",
+        "裴逐风接过了剑。裴铸指向车行。“有一车沉铁落在滩上。”",
+        "iron",
+      );
+      break;
+    case "ironbank":
+      add(
+        "return",
+        "先还货单，再护送沉铁",
+        "三月 · 货主替你出料",
+        () => {
+          mark("paidIron");
+          go("gear", "巩砚挑了块铁递给裴铸。“给他做。料钱算我的。”");
+        },
+        f.broken ? "先去找巩砚赔清欠账" : "",
+        3,
+      );
+      add(
+        "carry",
+        "自雇船工，交货分料",
+        "六石 · 三月",
+        () => {
+          transfer(s, -6);
+          mark("paidIron");
+          go("gear", "你付清船钱。巩砚对过货单，分出你应得的那一块。");
+        },
+        cost(6),
+        3,
+      );
+      back();
+      break;
+    case "gear":
+      if (!j.equipped && q.gates && (f.order || f.paidIron)) {
+        const price = f.paidIron ? 12 : e.quote === 28 ? 0 : 24;
+        const labor =
+          f.order && f.taught && price > s.stones
+            ? Math.ceil((price - s.stones) / 2)
+            : 0;
+        const cash = price - 2 * labor;
+        for (const t of ["sword", "vial"] as const)
+          add(
+            t,
+            t === "sword" ? "订听松灵剑" : "订归元灵瓶",
+            labor
+              ? cash + " 石 · 拉风箱 " + labor + " 月，铸器 3 月"
+              : (price ? price + " 石" : "已付清") + " · 3 月 · 仅一炉",
+            () => {
+              pay(s, "me", "smith", cash);
+              clear("paidIron", "order");
+              j.relics[t] = 1;
+              j.equipped = t;
+              j.learning.relic = true;
+              go(
+                "home",
+                (labor
+                  ? "风箱拉到掌心起了茧。裴铸划掉最后一笔工钱，揭开炉盖。"
+                  : "") +
+                  (t === "sword"
+                    ? "剑锋掠过，穗子无声落地。出招时能再进半寸。"
+                    : "灵瓶贴在胸前。再受震时，能卸掉一股劲。"),
+                "vault-bronze",
+              );
+            },
+            cost(cash),
+            3 + labor,
+          );
+      }
+      if (f.shed)
+        add(
+          "wrap",
+          "用蟒蜕缠护臂",
+          "用掉蟒蜕 · 挡一次误判",
+          () => {
+            clear("shed");
+            mark("shield");
+            go("home", "你顺鳞缠紧小臂。护腕能挡下一记重击。");
+          },
+          f.shield ? "已有护腕" : "",
+        );
+      add(
+        "grass",
+        "补四株灵草",
+        "8 石",
+        () => {
+          transfer(s, -8);
+          s.herbs += 4;
+          go("home", "药铺掌柜多给你裹了一层纸。");
+        },
+        cost(8),
+      );
+      if (f.hired && !f.repair)
+        add(
+          "repair",
+          "请裴铸修索",
+          "6 石 · 1 月",
+          () => {
+            mark("repair");
+            pay(s, "me", "smith", 6);
+            s.treasures.owned.cord = 1;
+            go(
+              "home",
+              "铜扣咬合。修为满 120 就能用它隔水取物。",
+              "vault-bronze",
+            );
+          },
+          cost(6),
+          1,
+        );
+      if (f.sold && !f.clasp)
+        link(
+          "clue",
+          "请裴铸指点索扣",
+          "看清青线下的裂缝",
+          "home",
+          "“打这儿。剑尖抵进缺口，扣就松了。”",
+          "clasp",
+        );
+      if (!f.ready)
+        add(
+          "plan",
+          "演练对手的虚招",
+          "6 石 · 2 月 · 增强应对",
+          () => {
+            transfer(s, -6);
+            mark("ready");
+            go("home", "木桩上的三道刀印，从此认得了。");
+          },
+          cost(6),
+          2,
+        );
+      if (!j.equipped && q.gates && f.iron && !f.paidIron && !f.pawn)
+        link(
+          "iron",
+          "追查沉铁的车辙",
+          "去乱石滩找货主",
+          "ironbank",
+          "碎石下露出一角黑铁。",
+        );
+      if (!j.known.includes("herb") && q.gates && !f.weed)
+        add("teach", "请许照岚剖叶", "习辨草录 · 卢姑娘只得干叶", () => {
+          learn("herb");
+          mark("weed");
+          go("home", "许照岚把干叶包好。“那位姓卢的姑娘，只能另想法子了。”");
+        });
+      for (const t of j.known)
+        if (techniques[t].slot === "support" && j.support !== t)
+          add(t, "换用" + techniques[t].name, "替换当前辅修", () => {
+            j.support = t;
+            go("home", "你将手中抄本换了一册。");
+          });
+      back();
+      break;
+    case "friends":
+      if (f.betray)
+        add("mend", "补演旧约", "把招式教给裴逐风", () => {
+          clear("betray");
+          mark("taught");
+          go("home", "他看完第三步，终于肯把回锋演给你看。");
+        });
+      if (f.broken)
+        add(
+          "pay",
+          "赔偿车行",
+          "16 石 · 补上旧账",
+          () => {
+            pay(s, "me", "cart", 16);
+            clear("broken");
+            go("home", "巩砚把字据撕成两半。“下趟车，来不来？”");
+          },
+          cost(16),
+        );
+      if (!f.cart && e.cord === "cart" && !q.gates && !f.returned)
+        add(
+          "pledgeLoan",
+          "押钱借用车行的索",
+          "押 8 石 · 淬脉后归还退押",
+          () => {
+            pay(s, "me", "cart", 8);
+            mark("borrow", "deposit");
+            e.cord = "me";
+            go("home", "巩砚在押帖上写下八石。“你把索带回来，我就把钱还你。”");
+          },
+          cost(8),
+        );
+      if (
+        f.cart &&
+        e.cord === "cart" &&
+        !f.borrow &&
+        !f.returned &&
+        !f.broken &&
+        !q.gates
+      )
+        add("loan", "向巩砚借索", "过泉即还", () => {
+          mark("borrow");
+          go("home", "“过了泉就还我。下一车等着用。”");
+        });
+      if (
+        f.lamp &&
+        !f.betray &&
+        !j.known.includes("lantern") &&
+        q.cultivation.middle
+      )
+        add(
+          "exchange",
+          "断桥换招",
+          "临摹真影 · 3 月",
+          () => {
+            learn("lantern");
+            mark("taught");
+            go("home", "半幅真拓换半式回锋。他也记住了你的步法。");
+          },
+          "",
+          3,
+        );
+      if (!f.win2 && (!f.blood || f.atoned))
+        add(
+          "rank",
+          f.win1 ? "再会裴逐风" : "找巩砚争旗",
+          f.win1 ? "首胜 12 石" : "首胜 8 石",
+          () => begin(p, f.win1 ? "rank" : "banner"),
+          s.injury ? "先养伤" : "",
+        );
+      back();
+      break;
+    case "trial":
+      for (const [k, name, foe] of [
+        ["medicine", "药谷护篓", "marten"],
+        ["sect", "师门试阵", "guard"],
+        ["wander", "散修勘路", "copper"],
+      ] as const) {
+        if (k === "sect" && j.branch === "none") continue;
+        add(
+          k,
+          name,
+          (later ? 6 : 4) +
+            " 月 · 胜得 " +
+            (k === "medicine"
+              ? later
+                ? 16
+                : 12
+              : k === "sect"
+                ? later
+                  ? 14
+                  : 10
+                : later
+                  ? 16
+                  : 10) +
+            " 石",
+          () => {
+            v.route = k;
+            mark(
+              k === "wander" ? "trace" : k === "medicine" ? "clue" : "guard",
+            );
+            begin(
+              p,
+              foe,
+              k === "medicine"
+                ? "许照岚指着一行足迹。“药貂闻见香气了。守住篓子！”"
+                : k === "sect"
+                  ? "师兄递来一副护腕。“铃响之前，别让刀背碰着身后的师弟。”"
+                  : "郁青铺开半幅阵图。“哪边的影子是假的？试过这一遭，图钱归你。”",
+            );
+          },
+          s.injury >= 3 ? "先养伤" : "",
+          later ? 6 : 4,
+        );
+      }
+      back();
+      break;
+  }
+}

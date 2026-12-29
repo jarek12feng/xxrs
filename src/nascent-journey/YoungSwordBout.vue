@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { State } from "../world";
-import { combatArts, type CombatArt, type Move } from "../combat";
+import { combatArts, rivalCast, type CombatArt, type Move } from "../combat";
 import { artOptions, selectedArt } from "../scene2d/combat/art-options";
 import { swordContext, type SwordDuel } from "./sword-exchange";
 import { gameArts, readiness } from "../combat/game";
-import { rivalCast } from "../combat/rivals";
 import { heroArt } from "../presentation/art";
 import CombatBar from "../scene2d/combat/CombatBar.vue";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";

@@ -3,12 +3,10 @@ import { learnedCounter } from "../field-signs/masters";
 import { frontierResponses, frontierHint, frontierAdjustment } from "./frontier-current";
 import { answeredLineMark } from "./rescue-line";
 import { retreatWindow } from "./sword-pursuit";
-import { rawEnemy } from "../combat";
+import { rawEnemy, rivalIntent, type CombatEffect } from "../combat";
 import { snowResponse, snowAdjustment } from "./snow-encounter";
-import type { CombatEffect } from "../combat";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
-import { rivalIntent } from "../combat/rivals";
 import { challenges, isGuestBout } from "./content";
 import { wellOpening, wellOpeningWindow } from "./well-entry";
 

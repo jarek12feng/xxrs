@@ -1,0 +1,535 @@
+scene,title,before,action,priorFeedback,audio
+opening,演法台 · 初择功法,陆问潮 14岁 第 0 月 灵石 12下品 草 4 丹 0,blade,药工把十二枚下品灵石装进储物袋。“你救了我的命。以后缺活干，来晒场找我。”,
+lamp,灯芯只够再照一次,陆问潮 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,pledge,你依着石刻试完起势。灯下，另一只靴子踩住了绳头。,
+duel,裴逐风 · 第 1 合,陆问潮 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,auto,裴逐风把剑横过来。“说定了，谁都不许藏私。”,
+duel,裴逐风 · 第 2 合,陆问潮 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,continue,追风连剑 · 未破招。裴逐风 −19，你 −20。,
+duel,裴逐风 · 第 3 合,陆问潮 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,continue,凝神辨影 · 破招。裴逐风 −12，你 −5。,
+promise,灯下的半步,陆问潮 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,teach,追风连剑 · 破招。裴逐风 −25，你未伤。 灯影没入衣袖。你学会了《照夜篇》。,
+cart,车行 · 最后一张押帖,陆问潮 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,push,他递来一式回锋。“再比时，可别怪我用这招。”山下车铃响了。,
+duel,巩砚 · 第 1 合,陆问潮 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,auto,巩砚已占了先手。,
+duel,巩砚 · 第 2 合,陆问潮 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,continue,追风连剑 · 破招。巩砚 −28，你 −12。,
+duel,巩砚 · 第 3 合,陆问潮 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,continue,凝神辨影 · 未破招。巩砚 −9，你 −13。,
+cross,青嶂 · 绞住车辕,陆问潮 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,save,追风连剑 · 未破招。巩砚 −19，你 −20。 力竭。 巩砚抢先稳住前轮。你还可以护尾车。,
+home,听松山 · 洞府,陆问潮 14岁 第 2 月 炼气初期 修为 0 根基 0 伤 0 灵石 18下品 草 4 丹 0,learn,车轮擦着崖边落稳。巩砚把护身的第三步踩给你看。　月 +2 · 石 +6,
+letter,再逢 · 染血的袖口,陆问潮 14岁 第 4 月 炼气初期 修为 0 根基 0 伤 0 灵石 10下品 草 2 丹 0,yes,第一式终于顺了。灯影掠过指尖，没再散开。　月 +2 · 石 -8 · 草 -2,
+home,听松山 · 洞府,陆问潮 14岁 第 4 月 炼气初期 修为 0 根基 0 伤 0 灵石 10下品 草 2 丹 0,sit,你替他按住伤口。陆迟望了一眼你手上的绳印。“上回在山祠，也是你拉着我。”,
+tea,雨夜 · 未寄的家书,陆问潮 15岁 第 12 月 炼气初期 修为 16 根基 0 伤 0 灵石 10下品 草 2 丹 0,yes,窗纸渐亮。你收功听见远处的晨钟。　月 +8 · 修为 +16 · 神识 +1,
+home,听松山 · 洞府,陆问潮 15岁 第 12 月 炼气初期 修为 16 根基 0 伤 0 灵石 10下品 草 2 丹 0,sit,陆迟添了半盏茶。“十年之约。青石渡见。”,
+visit,雾岭 · 临行,陆问潮 16岁 第 24 月 炼气初期 修为 40 根基 0 伤 0 灵石 10下品 草 2 丹 0,yes,窗纸渐亮。你收功听见远处的晨钟。　月 +12 · 修为 +24 · 神识 +1,
+home,听松山 · 洞府,陆问潮 16岁 第 24 月 炼气初期 修为 40 根基 0 伤 0 灵石 10下品 草 2 丹 0,sit,陆迟把护腕扣好，朝雾岭去了。,
+home,听松山 · 洞府,陆问潮 17岁 第 40 月 炼气初期 修为 72 根基 0 伤 0 灵石 10下品 草 2 丹 0,sit,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +16 · 修为 +32 · 神识 +1,
+home,听松山 · 洞府,陆问潮 18岁 第 56 月 炼气初期 修为 104 根基 0 伤 0 灵石 10下品 草 2 丹 0,sit,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +16 · 修为 +32 · 神识 +1,
+home,听松山 · 洞府,陆问潮 19岁 第 64 月 炼气初期 修为 119 根基 0 伤 0 灵石 10下品 草 2 丹 0,orbit,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +8 · 修为 +15 · 神识 +1,
+orbit,小周天,陆问潮 19岁 第 64 月 炼气初期 修为 119 根基 0 伤 0 灵石 10下品 草 2 丹 0,wait,,
+orbit,小周天,陆问潮 19岁 第 64 月 炼气初期 修为 119 根基 0 伤 0 灵石 10下品 草 2 丹 0,pass,寒意退去，指尖渐暖。,
+home,听松山 · 洞府,陆问潮 19岁 第 70 月 炼气中期 修为 120 根基 0 伤 0 灵石 10下品 草 2 丹 0,training,你隔空挪动了从前两手才搬得起的石灯。　月 +6 · 修为 +1,
+trial,山门 · 历练,陆问潮 19岁 第 70 月 炼气中期 修为 120 根基 0 伤 0 灵石 10下品 草 2 丹 0,medicine,,
+duel,逐香灵貂 · 第 1 合,陆问潮 20岁 第 74 月 炼气中期 修为 120 根基 0 伤 0 灵石 10下品 草 2 丹 0,auto,许照岚指着一行足迹。“药貂闻见香气了。守住篓子！”　月 +4,
+duel,逐香灵貂 · 第 2 合,陆问潮 20岁 第 74 月 炼气中期 修为 120 根基 0 伤 0 灵石 10下品 草 2 丹 0,continue,追风连剑 · 未破招。逐香灵貂 −26，你 −18。,
+home,听松山 · 洞府,陆问潮 20岁 第 74 月 炼气中期 修为 120 根基 0 伤 0 灵石 22下品 草 2 丹 0,enter,追风连剑 · 破招。逐香灵貂 −28，你未伤。 交还借来的行装。雇主验过了货。工钱 12 石。　石 +12,
+track,山道 · 赤爪痕,陆问潮 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 16下品 草 2 丹 0,go,水面映出一片银光。青线缠的铜扣在远处一闪。　月 +3 · 石 -6,
+duel,赤背岩獾 · 第 1 合,陆问潮 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 16下品 草 2 丹 0,auto,赤背岩獾已占了先手。,
+duel,赤背岩獾 · 第 2 合,陆问潮 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 16下品 草 2 丹 0,continue,守势化劲 · 破招。赤背岩獾 −17，你 −6。,
+duel,赤背岩獾 · 第 3 合,陆问潮 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 16下品 草 2 丹 0,continue,凝神辨影 · 破招。赤背岩獾 −17，你 −6。,
+spring,淬脉泉 · 一株凝露草,陆问潮 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 16下品 草 2 丹 0,fight,破绽反击 · 破招。赤背岩獾 −24，你未伤。 倒木架上对岸。水响里夹着一声剑鸣。,
+duel,严策 · 第 1 合,陆问潮 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 16下品 草 2 丹 0,auto,严策已占了先手。,
+duel,严策 · 第 2 合,陆问潮 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 16下品 草 2 丹 0,continue,追风连剑 · 未破招。严策 −26，你 −17。,
+duel,严策 · 第 3 合,陆问潮 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 16下品 草 2 丹 0,continue,凝神辨影 · 未破招。严策 −11，你 −13。,
+duel,青鳞蟒 · 第 1 合,陆问潮 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 16下品 草 2 丹 0,auto,追风连剑 · 未破招。严策 −17，你未伤。 你压住了严策的手腕。水面又泛起两层涟漪。,
+home,听松山 · 洞府,陆问潮 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 1 灵石 16下品 草 2 丹 0,rest,追风连剑 · 未破招。青鳞蟒 −26，你 −16。 力竭。 主株卷进了深潭。沿冷水往上摸，旁草也能淬脉。　伤势 +1,
+home,听松山 · 洞府,陆问潮 20岁 第 78 月 炼气中期 修为 120 根基 0 伤 0 灵石 16下品 草 2 丹 0,brook,气息平稳了。　月 +1 · 伤势 -1,
+stream,泉眼 · 支流,陆问潮 20岁 第 81 月 炼气中期 修为 120 根基 0 伤 0 灵石 14下品 草 2 丹 0,fern,石缝里透出白光，另一头冷水涌动。　月 +3 · 石 -2,
+home,听松山 · 洞府,陆问潮 20岁 第 81 月 炼气中期 修为 120 根基 0 伤 0 灵石 14下品 草 2 丹 0,work,水下只剩一株旁草。叶片足够淬脉。,
+work,药行 · 谋生,陆问潮 20岁 第 81 月 炼气中期 修为 120 根基 0 伤 0 灵石 14下品 草 2 丹 0,cutKit,,
+work,药行 · 谋生,陆问潮 20岁 第 83 月 炼气中期 修为 120 根基 0 伤 0 灵石 14下品 草 0 丹 0,keepKit,师傅把磨锋石裹好。“行里收。留着，往后你自己用得上。”　月 +2 · 草 -2,
+work,药行 · 谋生,陆问潮 20岁 第 83 月 炼气中期 修为 120 根基 0 伤 0 灵石 14下品 草 0 丹 0,job8,你把磨锋石放进储物袋最里层。,
+home,听松山 · 洞府,陆问潮 21岁 第 91 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 0 丹 0,work,工钱落在掌心。药工点了点头。“明日还来么？”　月 +8 · 石 +16,
+work,药行 · 谋生,陆问潮 21岁 第 91 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 0 丹 0,pick,,
+home,听松山 · 洞府,陆问潮 21岁 第 92 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 2 丹 0,refine,山坡上的草刚够一篓。　月 +1 · 草 +2,
+forge,器铺 · 一块灵铁,陆问潮 22岁 第 98 月 炼气后期 修为 132 根基 0 伤 0 灵石 12下品 草 0 丹 0,contest,连行两息，脚下不再打滑。裴铸递来一张单子。铺里有人也看中了这块铁。　月 +6 · 石 -18 · 草 -2 · 修为 +12,
+duel,裴逐风 · 第 1 合,陆问潮 22岁 第 98 月 炼气后期 修为 132 根基 0 伤 0 灵石 12下品 草 0 丹 0,auto,裴铸抛起红穗。裴逐风脚下一顿，正是灯下练过的那半步。,
+duel,裴逐风 · 第 2 合,陆问潮 22岁 第 98 月 炼气后期 修为 132 根基 0 伤 0 灵石 12下品 草 0 丹 0,continue,追风连剑 · 破招。裴逐风 −35，你 −12。,
+duel,裴逐风 · 第 3 合,陆问潮 22岁 第 98 月 炼气后期 修为 132 根基 0 伤 0 灵石 12下品 草 0 丹 0,continue,破绽反击 · 破招。裴逐风 −25，你 −10。,
+gear,坊市 · 整备,陆问潮 22岁 第 98 月 炼气后期 修为 132 根基 0 伤 0 灵石 12下品 草 0 丹 0,sword,守势化劲 · 破招。裴逐风 −2，你未伤。 红穗落地。裴逐风收剑让出炉位。“你先挑。”,
+home,听松山 · 洞府,陆问潮 22岁 第 107 月 炼气后期 修为 132 根基 0 伤 0 灵石 0下品 草 0 丹 0,sit,风箱拉到掌心起了茧。裴铸划掉最后一笔工钱，揭开炉盖。剑锋掠过，穗子无声落地。出招时能再进半寸。　月 +9 · 石 -12,
+appointment,青石之约,陆问潮 23岁 第 117 月 炼气后期 修为 152 根基 0 伤 0 灵石 0下品 草 0 丹 0,yes,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +10 · 修为 +20 · 神识 +1,
+home,听松山 · 洞府,陆问潮 24岁 第 123 月 炼气后期 修为 152 根基 0 伤 0 灵石 0下品 草 0 丹 0,sit,外廊尽头有一声瓶响。陆迟指向石涧。“水退以后，咱们再来。”　月 +6,
+home,听松山 · 洞府,陆问潮 25岁 第 139 月 炼气后期 修为 184 根基 0 伤 0 灵石 0下品 草 0 丹 0,sit,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +16 · 修为 +32 · 神识 +1,
+home,听松山 · 洞府,陆问潮 26岁 第 155 月 炼气后期 修为 216 根基 0 伤 0 灵石 0下品 草 0 丹 0,sit,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +16 · 修为 +32 · 神识 +1,
+home,听松山 · 船信,陆问潮 28岁 第 171 月 炼气后期 修为 248 根基 0 伤 0 灵石 0下品 草 0 丹 0,training,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +16 · 修为 +32 · 神识 +1,
+trial,山门 · 历练,陆问潮 28岁 第 171 月 炼气后期 修为 248 根基 0 伤 0 灵石 0下品 草 0 丹 0,wander,,
+duel,兕面铜卫 · 第 1 合,陆问潮 28岁 第 177 月 炼气后期 修为 248 根基 0 伤 0 灵石 0下品 草 0 丹 0,auto,郁青铺开半幅阵图。“哪边的影子是假的？试过这一遭，图钱归你。”　月 +6,
+duel,兕面铜卫 · 第 2 合,陆问潮 28岁 第 177 月 炼气后期 修为 248 根基 0 伤 0 灵石 0下品 草 0 丹 0,continue,引锋入鞘 · 破招。兕面铜卫 −14，你 −2。,
+duel,兕面铜卫 · 第 3 合,陆问潮 28岁 第 177 月 炼气后期 修为 248 根基 0 伤 0 灵石 0下品 草 0 丹 0,continue,追风连剑 · 未破招。兕面铜卫 −39，你 −16。,
+home,听松山 · 船信,陆问潮 28岁 第 177 月 炼气后期 修为 248 根基 0 伤 0 灵石 16下品 草 0 丹 0,enter,凝神辨影 · 未破招。兕面铜卫 −7，你未伤。 交还借来的行装。雇主验过了货。工钱 16 石。　石 +16,
+cave,石涧 · 唯一的石眼,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,share,山脚有张收书帖。有人打听过蜡封的颜色。　月 +3 · 石 -10,
+rope,石涧 · 唯一的石眼,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,guard,卢雁回把另一头系在腰上。“扯两下，我就拉你。”,
+notes,蜡封札记,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,copy,石上有道新刀痕。她把干纸让给你。,
+sluice,旧水道 · 石闸,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,sluiceTrial,你按图试通三处脉门。她补上了最后一道水线。,
+sluice,外渠 · 倒流闸,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,set0,刀背擦过石栏。脚底的铜闸跟着轻轻一颤。,
+sluice,外渠 · 倒流闸,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,set3,,
+sluice,外渠 · 倒流闸,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,verify,,
+sluice,旧水道 · 石闸,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,flow,白沫倒卷。若与段厉交手，水势能卸去第一刀的力道。,
+knife,横刀截路,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,fight,横闩落地。山口打听蜡封的那人，已经拔刀。,
+duel,段厉 · 第 1 合,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,auto,段厉已占了先手。,
+duel,段厉 · 第 2 合,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,continue,守势化劲 · 破招。段厉 −20，你 −3。,
+duel,段厉 · 第 3 合,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,continue,凝神辨影 · 破招。段厉 −20，你 −8。,
+blade,刀落石阶,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,free,追风连剑 · 未破招。段厉 −30，你未伤。 刀落石阶。段厉空着两手，背后只剩悬崖。,
+door,青石 · 内府入口,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,enter,他扶着石栏站起来。“这一刀，我欠你的。”,
+duel,巡廊石傀 · 第 1 合,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,auto,巡廊石傀已占了先手。,
+duel,巡廊石傀 · 第 2 合,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,continue,追风连剑 · 破招。巡廊石傀 −39，你 −10。,
+duel,巡廊石傀 · 第 3 合,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,continue,凝神辨影 · 未破招。巡廊石傀 −11，你 −16。,
+duel,守台石傀 · 第 1 合,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,auto,穿过巡廊，碎石正往阵眼里飞。,
+home,听松山 · 船信,陆问潮 29岁 第 180 月 炼气后期 修为 248 根基 0 伤 1 灵石 6下品 草 0 丹 0,rest,追风连剑 · 未破招。守台石傀 −11，你 −22。 力竭。 石屑沾在鞋底。你记下石傀起手的震颤，再来能辨第一合。　伤势 +1,
+home,听松山 · 船信,陆问潮 29岁 第 181 月 炼气后期 修为 248 根基 0 伤 0 灵石 6下品 草 0 丹 0,enter,气息平稳了。　月 +1 · 伤势 -1,
+door,青石 · 内府入口,陆问潮 29岁 第 184 月 炼气后期 修为 248 根基 0 伤 0 灵石 4下品 草 0 丹 0,enter,山脚有张收书帖。有人打听过蜡封的颜色。　月 +3 · 石 -2,
+duel,守台石傀 · 第 1 合,陆问潮 29岁 第 184 月 炼气后期 修为 248 根基 0 伤 0 灵石 4下品 草 0 丹 0,auto,守台石傀已占了先手。,
+duel,守台石傀 · 第 2 合,陆问潮 29岁 第 184 月 炼气后期 修为 248 根基 0 伤 0 灵石 4下品 草 0 丹 0,continue,引锋入鞘 · 破招。守台石傀 −14，你 −2。,
+duel,守台石傀 · 第 3 合,陆问潮 29岁 第 184 月 炼气后期 修为 248 根基 0 伤 0 灵石 4下品 草 0 丹 0,continue,追风连剑 · 未破招。守台石傀 −39，你 −16。,
+duel,守台石傀 · 第 4 合,陆问潮 29岁 第 184 月 炼气后期 修为 248 根基 0 伤 0 灵石 4下品 草 0 丹 0,continue,凝神辨影 · 破招。守台石傀 −17，你 −8。,
+coffer,落门前的两息,陆问潮 29岁 第 184 月 炼气后期 修为 248 根基 0 伤 0 灵石 4下品 草 0 丹 0,duel,守势化劲 · 未破招。守台石傀 −6，你未伤。 晶髓已入囊。石台后，有人碰响了铜环。,
+duel,严策 · 第 1 合,陆问潮 29岁 第 184 月 炼气后期 修为 248 根基 0 伤 0 灵石 4下品 草 0 丹 0,auto,严策已占了先手。,
+duel,严策 · 第 2 合,陆问潮 29岁 第 184 月 炼气后期 修为 248 根基 0 伤 0 灵石 4下品 草 0 丹 0,continue,追风连剑 · 未破招。严策 −30，你 −20。,
+duel,严策 · 第 3 合,陆问潮 29岁 第 184 月 炼气后期 修为 248 根基 0 伤 0 灵石 4下品 草 0 丹 0,continue,凝神辨影 · 破招。严策 −20，你 −8。,
+coffer,落门前的两息,陆问潮 29岁 第 184 月 炼气后期 修为 248 根基 0 伤 0 灵石 4下品 草 0 丹 0,brace,破绽反击 · 破招。严策 −26，你未伤。 严策退了半步。石梁开始倾斜。,
+split,一丹两命,陆问潮 29岁 第 184 月 炼气后期 修为 248 根基 0 伤 0 灵石 4下品 草 0 丹 0,self,你托住石梁，带出了丹瓶和一线护脉丹纹。,
+home,听松山 · 洞府,陆问潮 29岁 第 184 月 炼气后期 修为 248 根基 0 伤 0 灵石 4下品 草 0 丹 1,work,陆迟低头抄方。“你先上去。下回带我飞一程。”　筑基丹 +1,
+work,药行 · 谋生,陆问潮 29岁 第 184 月 炼气后期 修为 248 根基 0 伤 0 灵石 4下品 草 0 丹 1,pick,,
+home,听松山 · 洞府,陆问潮 29岁 第 185 月 炼气后期 修为 248 根基 0 伤 0 灵石 4下品 草 2 丹 1,work,山坡上的草刚够一篓。　月 +1 · 草 +2,
+work,药行 · 谋生,陆问潮 29岁 第 185 月 炼气后期 修为 248 根基 0 伤 0 灵石 4下品 草 2 丹 1,core,,
+home,听松山 · 洞府,陆问潮 29岁 第 185 月 炼气后期 修为 248 根基 0 伤 0 灵石 22下品 草 2 丹 1,refine,掌柜合拢左右两枢。“一副齐全，十八石。”　石 +18,
+home,听松山 · 洞府,陆问潮 29岁 第 191 月 炼气后期 修为 260 根基 0 伤 0 灵石 4下品 草 0 丹 1,work,真气抱成一团，石灯无风自明。现在能以两股灵力同时行功了。　月 +6 · 石 -18 · 草 -2 · 修为 +12,
+work,药行 · 谋生,陆问潮 29岁 第 191 月 炼气后期 修为 260 根基 0 伤 0 灵石 4下品 草 0 丹 1,job8,,
+home,听松山 · 洞府,陆问潮 30岁 第 199 月 炼气后期 修为 260 根基 0 伤 0 灵石 20下品 草 0 丹 1,base,工钱落在掌心。药工点了点头。“明日还来么？”　月 +8 · 石 +16,
+home,听松山 · 洞府,陆问潮 31岁 第 205 月 炼气后期 修为 260 根基 6 伤 0 灵石 14下品 草 0 丹 1,base,脉息愈发沉稳。　月 +6 · 石 -6 · 根基 +6,
+home,听松山 · 洞府,陆问潮 31岁 第 211 月 炼气后期 修为 260 根基 12 伤 0 灵石 8下品 草 0 丹 1,sit,脉息愈发沉稳。　月 +6 · 石 -6 · 根基 +6,
+home,听松山 · 洞府,陆问潮 32岁 第 227 月 炼气后期 修为 292 根基 12 伤 0 灵石 8下品 草 0 丹 1,sit,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +16 · 修为 +32,
+home,听松山 · 洞府,陆问潮 33岁 第 237 月 炼气后期 修为 312 根基 12 伤 0 灵石 8下品 草 0 丹 1,sit,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +10 · 修为 +20,
+home,听松山 · 洞府,陆问潮 34岁 第 240 月 炼气后期 修为 318 根基 12 伤 0 灵石 8下品 草 0 丹 1,sit,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。 北坡双叉芝已送到药行，第249月出炉。　月 +3 · 修为 +6,
+home,听松山 · 洞府,陆问潮 35岁 第 256 月 炼气后期 修为 350 根基 12 伤 0 灵石 8下品 草 0 丹 1,sit,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +16 · 修为 +32,
+home,听松山 · 洞府,陆问潮 35岁 第 261 月 炼气圆满 修为 360 根基 12 伤 0 灵石 8下品 草 0 丹 1,pill,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +5 · 修为 +10,
+knock,叩关 · 引气,陆问潮 35岁 第 262 月 炼气圆满 修为 360 根基 12 伤 0 灵石 8下品 草 0 丹 0,pulse0,药力散进腕间。先探一丝微气，再引气。　月 +1 · 筑基丹 -1,
+knock,叩关 · 稳脉,陆问潮 35岁 第 262 月 炼气圆满 修为 360 根基 12 伤 0 灵石 8下品 草 0 丹 0,pulse0,经脉舒展开了。,
+knock,叩关 · 结基,陆问潮 35岁 第 262 月 炼气圆满 修为 360 根基 12 伤 0 灵石 8下品 草 0 丹 0,pulse1,经脉舒展开了。,
+flight,筑基 · 初踏青云,陆问潮 35岁 第 262 月 筑基 修为 0 根基 12 伤 0 灵石 8下品 草 0 丹 0,pei,丹田里一声轻响。剑锋托住脚底，山道上的车铃声越来越远。,
+land,听松 · 第三剑,陆问潮 35岁 第 262 月 筑基 修为 0 根基 12 伤 0 灵石 8下品 草 0 丹 0,next,裴逐风抽了两下，剑尖纹丝不动。他笑了。“好，再接我一剑！”,
+peak,试剑坡 · 三道剑光,陆问潮 35岁 第 262 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,follow,你落回试剑坡。剑还没入鞘，便又嗡嗡作响。,grand-realm.ogg
+oath,试剑坡 · 剑上立愿,陆问潮 35岁 第 262 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,longLife,你按住剑穗。剑尖转向青嶂以东。,grand-realm.ogg
+ferry,无名渡 · 两轮月,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,pair,双月相照，剑尖忽沉。三道剑光没入江底，星光聚成一道倒悬的石门。　月 +1,grand-realm.ogg waterside.ogg survey.ogg
+well,沉井 · 倒悬洞府,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,sluiceTrial,她在你剑穗上打了一道活结。水压忽轻。,grand-realm.ogg grand-ruins.ogg reunion.ogg
+well,沉井 · 三重镜,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,set0,贺崇剑尖掠过井壁。水里映出了三把剑。,grand-realm.ogg grand-ruins.ogg water-drop.ogg
+well,沉井 · 三重镜,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,set1,,grand-realm.ogg grand-ruins.ogg stone-echo.ogg
+well,沉井 · 三重镜,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,set1,,grand-realm.ogg grand-ruins.ogg stone-echo.ogg
+well,沉井 · 三重镜,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,set2,,grand-realm.ogg grand-ruins.ogg stone-echo.ogg
+well,沉井 · 三重镜,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,set2,,grand-realm.ogg grand-ruins.ogg stone-echo.ogg
+well,沉井 · 三重镜,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,set2,,grand-realm.ogg grand-ruins.ogg stone-echo.ogg
+well,沉井 · 三重镜,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,verify,,grand-realm.ogg grand-ruins.ogg stone-echo.ogg
+well,沉井 · 倒悬洞府,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,sink,三道剑影合成一道。破镜前两合，暗涌再难近身。,grand-realm.ogg grand-ruins.ogg vault-bronze.ogg
+well,沉井水镜 · 筑基前期,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,auto,沉井水镜已起势。前两合借筑基灵元破水,grand-ruins.ogg crossing-blades.ogg guard.ogg
+division,石匣 · 一块器髓,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,mine,破绽反击 · 破敌 220　承伤 0　胜。分念诀初成。石匣应声而开，栖尘戒落进掌中。　神识 +2,crossing-blades.ogg mist-lamp.ogg minor-break.ogg
+inherit,古修遗刻 · 一息传法,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,blade,她解下了剑穗上的活结。,mist-lamp.ogg minor-break.ogg one-brush.ogg
+trial,试法阵 · 逆行一周天,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,test,听松剑经的行气诀落进识海。,one-brush.ogg grand-ruins.ogg routine-cultivate.ogg
+trial,试法阵 · 筑基前期,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,auto,试法阵已起势。同脉传承可助主招,grand-ruins.ogg crossing-blades.ogg guard.ogg
+trial,试法阵 · 逆行一周天,陆问潮 35岁 第 263 月 筑基 · 0/600 听松剑经 伤 1 灵石 8下品 草 0,rest,追风连剑 · 破敌 670　承伤 140　沉井传承　败。记下了变招，养伤后再试。　伤 +1,crossing-blades.ogg parting.ogg failure.ogg
+trial,试法阵 · 逆行一周天,陆问潮 36岁 第 266 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,test,灵脉中的滞涩终于散了。　月 +3 · 伤 -1,parting.ogg grand-ruins.ogg routine-cultivate.ogg
+trial,试法阵 · 筑基前期,陆问潮 36岁 第 266 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,auto,试法阵已起势。同脉传承可助主招,parting.ogg crossing-blades.ogg guard.ogg
+seal,祝庭封府,陆问潮 36岁 第 266 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,break,追风连剑 · 破敌 530　承伤 0　识破旧招 · 沉井传承　胜。井外一声断喝，归路化成朱砂。,crossing-blades.ogg sealed-depths.ogg minor-break.ogg
+seal,祝庭 · 筑基前期,陆问潮 36岁 第 266 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,auto,祝庭已起势。夺回出路，阵枢随之毁去,crossing-blades.ogg sealed-depths.ogg guard.ogg
+seal,祝庭封府,陆问潮 36岁 第 266 月 筑基 · 0/600 听松剑经 伤 1 灵石 8下品 草 0,rest,追风连剑 · 破敌 430　承伤 260　沉井传承　败。记下了变招，养伤后再试。　伤 +1,crossing-blades.ogg parting.ogg failure.ogg
+seal,祝庭封府,陆问潮 36岁 第 269 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,break,灵脉中的滞涩终于散了。 北坡丹药落槌，裴逐风取走了封瓶。　月 +3 · 伤 -1,crossing-blades.ogg sealed-depths.ogg routine-cultivate.ogg
+seal,祝庭 · 筑基前期,陆问潮 36岁 第 269 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,auto,祝庭已起势。夺回出路，阵枢随之毁去,crossing-blades.ogg sealed-depths.ogg guard.ogg
+forge,听松地炉 · 红衣问火,陆问潮 36岁 第 269 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,watch,守势化劲 · 破敌 90　承伤 0　识破旧招　胜。封印崩散。剑上黏着一缕烧不尽的赤焰，你带它去听松寻炼器师。,crossing-blades.ogg frontier.ogg minor-break.ogg
+fire,地缝 · 一灵真火,陆问潮 36岁 第 270 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,seize,“瞧刀背。”刀镡下露出一个晚字。秦照晚用两指按灭外焰。“上次你替我挡火，这回别逞强。”　月 +1,frontier.ogg sealed-depths.ogg strike.ogg
+fire,吞毒炉蟾 · 筑基前期,陆问潮 36岁 第 270 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,auto,吞毒炉蟾已起势。失手，罗砺带走灵火,sealed-depths.ogg iron-pass.ogg guard.ogg
+commission,听雪择焰,陆问潮 36岁 第 270 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,give,破绽反击 · 破敌 360　承伤 0　沉井传承　胜。真火离地。听雪刀背上映出一线金光。,iron-pass.ogg frontier.ogg minor-break.ogg
+commission,地炉 · 免炉钱尚余 7 月,陆问潮 36岁 第 270 月 筑基 · 0/600 听松剑经 伤 0 灵石 8下品 草 0,work3,她掌心一合，听雪在身后化出三重刀影。,iron-pass.ogg frontier.ogg vault-bronze.ogg
+commission,地炉 · 免炉钱尚余 4 月,陆问潮 36岁 第 273 月 筑基 · 0/600 听松剑经 伤 0 灵石 2中品 54下品 草 0,openShop,晴川行交清这期酬金。　月 +3 · 中品+2 · 下品+46,iron-pass.ogg frontier.ogg vault-bronze.ogg
+commission,地炉 · 免炉钱尚余 1 月,陆问潮 37岁 第 276 月 筑基 · 0/600 听松剑经 伤 0 灵石 2中品 14下品 草 0,keepShop,旧物终于派上了用场。晴川行送来一纸买契。　月 +3 · 下品-40,iron-pass.ogg frontier.ogg vault-bronze.ogg
+commission,地炉 · 余烬,陆问潮 37岁 第 279 月 筑基 · 0/600 听松剑经 伤 0 灵石 2中品 14下品 草 0,train,买契退了回去。你在器架旁记下第一页心得。 秦家炉期已过，苏婉宁买走照隙镜。　月 +3,frontier.ogg vault-bronze.ogg
+commission,地炉 · 余烬,陆问潮 37岁 第 283 月 筑基 · 0/600 听松剑经 伤 0 灵石 94下品 草 0,work3,旧招里又多了一分余力。　月 +4 · 中品-2 · 下品+80,frontier.ogg routine-cultivate.ogg
+commission,地炉 · 余烬,陆问潮 37岁 第 286 月 筑基 · 0/600 听松剑经 伤 0 灵石 3中品 94下品 草 0,sword,晴川行交清这期酬金。　月 +3 · 中品+3,frontier.ogg vault-bronze.ogg
+commission,地炉 · 余烬,陆问潮 38岁 第 288 月 筑基 · 0/600 听松剑经 伤 0 灵石 34下品 草 0,practice,她以指作锤，新器浮在掌心。　月 +2 · 中品-3 · 下品-60,frontier.ogg vault-bronze.ogg
+roads,三处灵脉 · 择一凝元,陆问潮 58岁 第 531 月 筑基 · 200/600 听松剑经 伤 0 灵石 34下品 草 0,snow,修为 200。出山争元。　月 +243 · 修为 +200,frontier.ogg grand-mountains.ogg minor-break.ogg
+snow,雪岭剑冢 · 寒髓晶,陆问潮 58岁 第 533 月 筑基 · 200/600 听松剑经 伤 0 灵石 34下品 草 0,claim,霜角鹿每落一蹄，地底就有一柄旧剑轻轻回应。西门那一痕，却短了三寸。　月 +2,frontier.ogg hollow-stone.ogg sword-passing.ogg
+snow,霜角鹿 · 筑基中期,陆问潮 58岁 第 533 月 筑基 · 200/600 听松剑经 伤 0 灵石 34下品 草 0,auto,霜角鹿已起势。硬闯，失手须再筹备,hollow-stone.ogg crossing-blades.ogg guard.ogg
+ore,雪岭剑冢 · 一髓两用,陆问潮 58岁 第 533 月 筑基 · 200/600 听松剑经 伤 0 灵石 34下品 草 0,take,守势化劲 · 破敌 100　承伤 0　胜。寒髓晶尚有余温。,crossing-blades.ogg hollow-stone.ogg minor-break.ogg
+chart,一图两署,陆问潮 58岁 第 534 月 筑基 · 200/600 听松剑经 伤 0 灵石 34下品 草 0,public,灵髓入体。远处一座石门缓缓浮出。　月 +1,hollow-stone.ogg one-brush.ogg routine-cultivate.ogg
+outer,照玄外阵 · 三人约,陆问潮 58岁 第 534 月 筑基 · 200/600 听松剑经 伤 0 灵石 34下品 草 0,work3,她往断潮崖去，你沿图上的另一道线，飞向照玄。,one-brush.ogg sunken.ogg sword-passing.ogg
+outer,照玄外阵 · 三人约,陆问潮 58岁 第 537 月 筑基 · 200/600 听松剑经 伤 0 灵石 3中品 34下品 草 0,promise,晴川行交清这期酬金。　月 +3 · 中品+3,one-brush.ogg sunken.ogg vault-bronze.ogg
+outer,照玄外阵 · 一线血色,陆问潮 58岁 第 538 月 筑基 · 200/600 听松剑经 伤 0 灵石 2中品 54下品 草 0,enter,逆潮一到，贺崇果然先替你挡了一剑。　月 +1 · 中品-1 · 下品+20,one-brush.ogg sunken.ogg vault-bronze.ogg
+outer,照玄阵眼 · 筑基中期,陆问潮 58岁 第 538 月 筑基 · 200/600 听松剑经 伤 0 灵石 2中品 54下品 草 0,auto,照玄阵眼已起势。击散回流，亲入内室,sunken.ogg crossing-blades.ogg guard.ogg
+pact,照玄内室 · 一简一命,陆问潮 58岁 第 538 月 筑基 · 200/600 听松剑经 伤 0 灵石 2中品 54下品 草 0,defend,追风连剑 · 截脉 · 破敌 700　承伤 0　沉井传承　胜。石壁上只剩一张能传法的玉简。,crossing-blades.ogg mist-lamp.ogg minor-break.ogg
+pact,贺崇 · 筑基中期,陆问潮 58岁 第 538 月 筑基 · 200/600 听松剑经 伤 0 灵石 2中品 54下品 草 0,auto,贺崇已起势。若他先动手，叶照会看见,mist-lamp.ogg iron-pass.ogg guard.ogg
+escape,照玄 · 逆潮出府,陆问潮 58岁 第 538 月 筑基 · 200/600 听松剑经 伤 0 灵石 2中品 54下品 草 0,out,破绽反击 · 破敌 280　承伤 0　沉井传承　胜。玉简化灰。护脉法已入识海。,iron-pass.ogg minor-break.ogg
+escape,逆流 · 筑基中期,陆问潮 58岁 第 538 月 筑基 · 200/600 听松剑经 伤 0 灵石 2中品 54下品 草 0,auto,逆流已起势。守后辨影，运照玄护脉,iron-pass.ogg crossing-blades.ogg guard.ogg
+inn,断碑驿 · 再见截潮剑,陆问潮 58岁 第 538 月 筑基 · 200/600 听松剑经 伤 0 灵石 2中品 54下品 草 0,clear,破绽反击 · 破敌 460　承伤 0　沉井传承　胜。潮水落下，断碑驿檐下点起了一盏灯。,iron-pass.ogg crossing-blades.ogg minor-break.ogg
+inn,断碑驿 · 再见截潮剑,陆问潮 58岁 第 538 月 筑基 · 200/600 听松剑经 伤 0 灵石 3中品 114下品 草 0,practice,贺崇把旧约送入灯火。叶照把一枚阵钉推到你面前。“下次拿这个找我。”　中品+1 · 下品+60,iron-pass.ogg minor-break.ogg shared-tea.ogg
+invite,断潮崖 · 久别,陆问潮 79岁 第 780 月 筑基 · 400/600 听松剑经 伤 0 灵石 3中品 114下品 草 0,wait,修为 400。赴断潮之约。　月 +242 · 修为 +200,iron-pass.ogg one-brush.ogg minor-break.ogg
+threshold,双月悬湖 · 第一签,陆问潮 79岁 第 782 月 筑基 · 400/600 听松剑经 伤 0 灵石 3中品 114下品 草 0,probe,头上悬湖，水中只有一轮月亮。　月 +2,one-brush.ogg grand-ruins.ogg water-drop.ogg
+threshold,双月悬湖 · 第一签,陆问潮 79岁 第 782 月 筑基 · 400/600 听松剑经 伤 0 灵石 3中品 114下品 草 0,amendSeal,你收回飞剑，让石珠先走。,one-brush.ogg grand-ruins.ogg water-drop.ogg
+cliff,断潮闸 · 锚声,陆问潮 79岁 第 782 月 筑基 · 400/600 听松剑经 伤 0 灵石 2中品 34下品 草 0,ebb,贺崇也到了。执锚鼍将忽然转动了闸轴。　中品-1 · 下品-80,grand-ruins.ogg sealed-depths.ogg stone-echo.ogg
+cliff,执锚鼍将 · 筑基后期,陆问潮 79岁 第 782 月 筑基 · 400/600 听松剑经 伤 0 灵石 2中品 34下品 草 0,auto,执锚鼍将已起势。潮向正确可多撑一息,sealed-depths.ogg iron-pass.ogg guard.ogg
+split,石台断裂 · 余 3 息,陆问潮 79岁 第 782 月 筑基 · 400/600 听松剑经 伤 0 灵石 2中品 34下品 草 0,rope,追风连剑 · 破敌 580　承伤 0　沉井传承　胜。闸轴一响，镜面起裂，腕绳绷紧。石台从脚下断开！,sealed-depths.ogg iron-pass.ogg minor-break.ogg
+split,石台断裂 · 余 2 息,陆问潮 79岁 第 782 月 筑基 · 400/600 听松剑经 伤 0 灵石 2中品 34下品 草 0,scroll,攥住苏婉宁的腕绳。潮水又高一尺。,sealed-depths.ogg iron-pass.ogg water-drop.ogg
+split,石台断裂 · 余 1 息,陆问潮 79岁 第 782 月 筑基 · 400/600 听松剑经 伤 0 灵石 2中品 34下品 草 0,he,取折潮诀。潮水又高一尺。,sealed-depths.ogg iron-pass.ogg water-drop.ogg
+letter,崖下 · 还图,陆问潮 79岁 第 782 月 筑基 · 400/600 听松剑经 伤 0 灵石 2中品 34下品 草 0,return,她从浪里抬头，仍攥着那把尺。贺崇攥住你的手，借力上岸。,sealed-depths.ogg parting.ogg water-drop.ogg
+heart,灯下 · 水图的背面,陆问潮 79岁 第 782 月 筑基 · 400/600 听松剑经 伤 0 灵石 2中品 34下品 草 0,friends,她往身旁让了让。,sealed-depths.ogg parting.ogg reunion.ogg
+moon,沉月台 · 水门未启,陆问潮 79岁 第 782 月 筑基 · 400/600 听松剑经 伤 0 灵石 2中品 34下品 草 0,open,她举起茶杯。“祝你我都能长生。”,parting.ogg reunion.ogg grand-ruins.ogg
+pool,沉月台 · 0 / 6 月,陆问潮 79岁 第 782 月 筑基 · 400/600 听松剑经 伤 0 灵石 2中品 34下品 草 0,measure,第一声铃响。,grand-ruins.ogg sunken.ogg water-drop.ogg
+pool,沉月台 · 1 / 6 月,陆问潮 79岁 第 783 月 筑基 · 400/600 听松剑经 伤 0 灵石 2中品 34下品 草 0,dive,灯花倒向无风的一岸。　月 +1,grand-ruins.ogg sunken.ogg water-drop.ogg
+pool,衔月灵虺 · 筑基后期,陆问潮 79岁 第 784 月 筑基 · 400/600 听松剑经 伤 0 灵石 2中品 34下品 草 0,auto,衔月灵虺已起势。击退灵虺，先取一物　月 +1,sunken.ogg iron-pass.ogg guard.ogg
+gift,潭底 · 一念留痕,陆问潮 79岁 第 784 月 筑基 · 400/600 听松剑经 伤 0 灵石 2中品 34下品 草 0,edge,守势化劲 · 破敌 120　承伤 0　胜。灵虺退入潭底。只有一息可留痕。,iron-pass.ogg return.ogg minor-break.ogg
+meet,诸宗论道 · 四席争宝,陆问潮 79岁 第 784 月 筑基 · 400/600 听松剑经 伤 0 灵石 2中品 34下品 草 0,join,月华落入识海。诸宗论道的钟声穿过云层。,return.ogg grand-assembly.ogg minor-break.ogg
+ring,诸宗初试,陆问潮 79岁 第 785 月 筑基 · 400/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,bout,入阵前，执事将你的名字刻进石榜。　月 +1 · 中品-1 · 下品-20,grand-assembly.ogg trade-moves.ogg vault-bronze.ogg
+ring,裴逐风 · 筑基后期,陆问潮 79岁 第 785 月 筑基 · 400/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,auto,裴逐风已起势。败者收招，按名次取余物,grand-assembly.ogg trade-moves.ogg guard.ogg
+ring,故人争席,陆问潮 79岁 第 785 月 筑基 · 400/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,bout,破绽反击 · 破敌 400　承伤 0　沉井传承　胜。石榜升了一位。下一席，正是旧识。,trade-moves.ogg minor-break.ogg
+ring,苏婉宁 · 筑基后期,陆问潮 79岁 第 785 月 筑基 · 400/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,auto,苏婉宁已起势。败者收招，按名次取余物,trade-moves.ogg guard.ogg
+ring,头名择宝,陆问潮 79岁 第 785 月 筑基 · 400/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,bout,破绽反击 · 破敌 320　承伤 0　沉井传承　胜。石榜升了一位。下一席，正是旧识。,trade-moves.ogg last-banner.ogg minor-break.ogg
+ring,贺崇 · 筑基后期,陆问潮 79岁 第 785 月 筑基 · 400/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,auto,贺崇已起势。败者收招，按名次取余物,trade-moves.ogg last-banner.ogg guard.ogg
+award,金榜第一,陆问潮 79岁 第 785 月 筑基 · 400/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,prize,守势化劲 · 破敌 350　承伤 0　胜。你先择宝。,last-banner.ogg top-of-the-roll.ogg minor-break.ogg
+medicine,药匣在手,陆问潮 79岁 第 785 月 筑基 · 400/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,retain,你接过药匣。台下有人追来。　芝心 +1,last-banner.ogg top-of-the-roll.ogg minor-break.ogg
+stable,长风入脉,陆问潮 79岁 第 785 月 筑基 · 400/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,practice,你仔细封住了这一缕药气。,top-of-the-roll.ogg minor-break.ogg home.ogg
+stable,回脉劫 · 筑基后期,陆问潮 79岁 第 787 月 筑基 · 400/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,auto,回脉劫已起势。听准脉动再起势　月 +2,home.ogg crossing-blades.ogg guard.ogg
+stable,长风入脉,陆问潮 79岁 第 787 月 筑基 · 400/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,practice,破绽反击 · 破敌 350　承伤 0　沉井传承　胜。逆脉已平。,home.ogg crossing-blades.ogg minor-break.ogg
+flow,长风归流 · 独试,陆问潮 88岁 第 888 月 筑基 · 500/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,channel,修为 500。贯通周天。　月 +101 · 修为 +100,crossing-blades.ogg grand-gate.ogg minor-break.ogg
+flow,长风归流 · 独试,陆问潮 88岁 第 889 月 筑基 · 500/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,sign,你独自踏上风口。　月 +1,crossing-blades.ogg grand-gate.ogg routine-cultivate.ogg
+flow,长风归流 · 独试,陆问潮 88岁 第 890 月 筑基 · 500/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,finish,三股风的来路清晰起来。　月 +1,crossing-blades.ogg grand-gate.ogg discern.ogg
+flow,长风归流 · 筑基后期,陆问潮 88岁 第 890 月 筑基 · 500/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,auto,长风归流已起势。无人代你渡过这道关,grand-gate.ogg sky-weight.ogg guard.ogg
+flow,长风归流 · 独试,陆问潮 88岁 第 890 月 筑基 · 500/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,practice,追风连剑 · 截脉 · 破敌 700　承伤 0　沉井传承 · 折潮诀　胜。风停了。那条在井底见过的路，已在你的丹田里转完一周。,grand-gate.ogg sky-weight.ogg minor-break.ogg
+core,听松归山 · 封卷,陆问潮 96岁 第 991 月 筑基 · 600/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,shareCharts,修为 600。圆满归山。　月 +101 · 修为 +100,grand-gate.ogg home.ogg minor-break.ogg
+core,凝丹静室 · 余寿 1241 月,陆问潮 96岁 第 991 月 筑基 · 600/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,gather,你合上行记，取出丹经。,grand-gate.ogg home.ogg minor-break.ogg
+core,凝丹静室 · 余寿 1239 月,陆问潮 96岁 第 993 月 筑基 · 600/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,gather,灵蕴草已封存。　月 +2 · 灵蕴草 +2,grand-gate.ogg home.ogg minor-break.ogg
+core,凝丹静室 · 余寿 1237 月,陆问潮 96岁 第 995 月 筑基 · 600/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,gather,灵蕴草已封存。　月 +2 · 灵蕴草 +2,grand-gate.ogg home.ogg minor-break.ogg
+core,凝丹静室 · 余寿 1235 月,陆问潮 97岁 第 997 月 筑基 · 600/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,gather,灵蕴草已封存。　月 +2 · 灵蕴草 +2,grand-gate.ogg home.ogg minor-break.ogg
+core,凝丹静室 · 余寿 1233 月,陆问潮 97岁 第 999 月 筑基 · 600/600 听松剑经 伤 0 灵石 1中品 14下品 草 0,work3,灵蕴草已封存。　月 +2 · 灵蕴草 +2,grand-gate.ogg home.ogg minor-break.ogg
+core,凝丹静室 · 余寿 1230 月,陆问潮 97岁 第 1002 月 筑基 · 600/600 听松剑经 伤 0 灵石 4中品 14下品 草 0,self,晴川行交清这期酬金。　月 +3 · 中品+3,grand-gate.ogg home.ogg vault-bronze.ogg
+core,凝丹静室 · 余寿 1228 月,陆问潮 97岁 第 1004 月 筑基 · 600/600 听松剑经 伤 0 灵石 2中品 94下品 草 0,work3,亲自炼丹已毕。　月 +2 · 中品-2 · 下品+80 · 灵蕴草 -8 · 芝心 -1 · 凝丹丹药 +1,grand-gate.ogg home.ogg apothecary-bell.ogg
+core,凝丹静室 · 余寿 1225 月,陆问潮 97岁 第 1007 月 筑基 · 600/600 听松剑经 伤 0 灵石 5中品 94下品 草 0,rent,晴川行交清这期酬金。　月 +3 · 中品+3,grand-gate.ogg home.ogg vault-bronze.ogg
+core,凝丹静室 · 余寿 1224 月,陆问潮 98岁 第 1008 月 筑基 · 600/600 听松剑经 伤 0 灵石 2中品 74下品 草 0,start,租上等静室已毕。　月 +1 · 中品-3 · 下品-20,grand-gate.ogg home.ogg routine-cultivate.ogg
+ascend,引气归流,陆问潮 98岁 第 1008 月 筑基 · 600/600 听松剑经 伤 0 灵石 2中品 74下品 草 0,method,服丹行功,grand-gate.ogg home.ogg routine-cultivate.ogg
+ascend,稳住经脉,陆问潮 98岁 第 1008 月 筑基 · 600/600 听松剑经 伤 0 灵石 2中品 74下品 草 0,resolve,以神识引导灵流,grand-gate.ogg home.ogg routine-cultivate.ogg
+ascend,凝聚金丹,陆问潮 98岁 第 1008 月 筑基 · 600/600 听松剑经 伤 0 灵石 2中品 74下品 草 0,method,道心 · 践誓,grand-gate.ogg home.ogg routine-cultivate.ogg
+ascend,丹成一线,陆问潮 98岁 第 1008 月 筑基 · 600/600 听松剑经 伤 0 灵石 2中品 74下品 草 0,commit,循熟练功法凝聚,grand-gate.ogg home.ogg routine-cultivate.ogg
+crown,丹成 · 出关,陆问潮 98岁 第 1014 月 金丹初成 听松剑经 伤 0 灵石 2中品 74下品 草 0,fly,第一口丹息化成了云。寿元增三百年。　月 +6 · 凝丹丹药 -1,grand-gate.ogg grand-golden.ogg promotion.ogg
+river,无名渡 · 云壁在望,陆问潮 98岁 第 1014 月 金丹初成 听松剑经 伤 0 灵石 2中品 74下品 草 0,rise,无名渡上，江底那轮月又亮了。,grand-golden.ogg grand-flight.ogg water-drop.ogg
+river,江底第二轮月,陆问潮 98岁 第 1014 月 金丹初成 听松剑经 伤 0 灵石 2中品 74下品 草 0,end,一口丹息落在江心，倒悬的水天渐渐平复。,grand-golden.ogg grand-flight.ogg minor-break.ogg
+return,无名渡 · 逆剑,陆问潮 98岁 第 1014 月 金丹前期 · 0 听松剑经 伤 0 灵石 2中品 74下品 草 0,home,江面余波未平，一缕青线缠住了你的手。,split-echo.ogg
+lamp,听松 · 七道剑符,陆问潮 98岁 第 1016 月 金丹前期 · 0 听松剑经 伤 0 灵石 2中品 74下品 草 0,fire,满山飞剑低垂，让出一道石阶。　月+2,split-echo.ogg herb-lamplight.ogg
+needle,药庐 · 一根银丝,陆问潮 98岁 第 1016 月 金丹前期 · 0 听松剑经 伤 0 灵石 2中品 74下品 草 0,look,倒悬的剑尖齐齐低了下去。袖中留下一枚符芯。,herb-lamplight.ogg heavens-close.ogg
+answer,七步之遥,陆问潮 98岁 第 1016 月 金丹前期 · 0 听松剑经 伤 0 灵石 2中品 74下品 草 0,stay,罗敬川收去药庐铜印，身子已隐入灯中。,herb-lamplight.ogg heavens-close.ogg
+chase,后墙的影子,陆问潮 98岁 第 1016 月 金丹前期 · 0 听松剑经 伤 0 灵石 2中品 74下品 草 0,chase,青线带出一点铜绿。罗敬川已经不见了。,heavens-close.ogg iron-pass.ogg
+chase,窃阵傀儡 · 金丹前期,陆问潮 98岁 第 1016 月 金丹前期 · 0 听松剑经 伤 0 灵石 2中品 74下品 草 0,auto,窃阵傀儡压了下来。,iron-pass.ogg crossing-blades.ogg guard.ogg
+ash,一张帖，两回进山,陆问潮 98岁 第 1016 月 金丹前期 · 0 听松剑经 伤 0 灵石 2中品 74下品 草 0,sell,守势化劲 · 破敌 3100　承伤 0　胜。傀儡坠地。背后刻着古渡的潮刻。,crossing-blades.ogg one-brush.ogg minor-break.ogg
+sea,集市,陆问潮 98岁 第 1016 月 金丹前期 · 0 听松剑经 伤 0 灵石 26中品 74下品 草 0,preserveRune,剑阵恢复了。山下有人拿着同样的帖。　中品+24,one-brush.ogg minor-break.ogg split-echo.ogg
+sea,集市,陆问潮 98岁 第 1016 月 金丹前期 · 0 听松剑经 伤 0 灵石 26中品 74下品 草 0,commissionArt,最后一缕青火被压在匣底，显出一道针脚。,one-brush.ogg minor-break.ogg split-echo.ogg
+sea,古渡 · 第七张帖,陆问潮 99岁 第 1021 月 金丹前期 · 0 听松剑经 伤 0 灵石 62中品 74下品 草 0,cross,旧器上留着你的款。商行照名家的价钱结了账。　中品+36 · 月+5,split-echo.ogg
+blood,古渡血帖,陆问潮 99岁 第 1024 月 金丹前期 · 0 听松剑经 伤 0 灵石 38中品 74下品 草 0,blood,俞枭踩住纸角。刀背上浮出三道白线。　中品-24 · 月+3,split-echo.ogg heavens-close.ogg
+blood,俞枭 · 金丹前期,陆问潮 99岁 第 1024 月 金丹前期 · 0 听松剑经 伤 0 灵石 38中品 74下品 草 0,auto,俞枭已起势。,heavens-close.ogg crossing-blades.ogg guard.ogg
+blood,古渡血帖,陆问潮 99岁 第 1024 月 金丹前期 · 0 听松剑经 伤 1 灵石 38中品 74下品 草 0,rest,凝神辨影 · 破敌 1400　承伤 4200　败。记下变招，整备后再试。　伤+1,heavens-close.ogg crossing-blades.ogg failure.ogg
+blood,古渡血帖,陆问潮 99岁 第 1027 月 金丹前期 · 0 听松剑经 伤 0 灵石 38中品 74下品 草 0,blood,经脉里的淤血已散。　伤-1 · 月+3,heavens-close.ogg crossing-blades.ogg failure.ogg
+blood,俞枭 · 金丹前期,陆问潮 99岁 第 1027 月 金丹前期 · 0 听松剑经 伤 0 灵石 38中品 74下品 草 0,auto,俞枭已起势。,heavens-close.ogg crossing-blades.ogg guard.ogg
+blood,古渡血帖,陆问潮 99岁 第 1027 月 金丹前期 · 0 听松剑经 伤 1 灵石 38中品 74下品 草 0,rest,追风连剑 · 破敌 7700　承伤 800　识破旧招　败。记下变招，整备后再试。　伤+1,heavens-close.ogg crossing-blades.ogg failure.ogg
+blood,古渡血帖,陆问潮 99岁 第 1030 月 金丹前期 · 0 听松剑经 伤 0 灵石 38中品 74下品 草 0,focus,经脉里的淤血已散。　伤-1 · 月+3,heavens-close.ogg crossing-blades.ogg failure.ogg
+blood,古渡血帖,陆问潮 100岁 第 1032 月 金丹前期 · 0 听松剑经 伤 0 灵石 14中品 74下品 草 0,work12,演过一重变化，入阵即用。　中品-24 · 月+2,heavens-close.ogg crossing-blades.ogg failure.ogg
+blood,古渡血帖,陆问潮 101岁 第 1044 月 金丹前期 · 0 听松剑经 伤 0 灵石 74中品 74下品 草 0,focus,最后一炉丹火渐暗，炉主结清了工钱。 罗敬川炉火忽熄，主药化尽。他把验脉灯押给了丹师。　中品+60 · 月+12,heavens-close.ogg failure.ogg
+blood,古渡血帖,陆问潮 101岁 第 1046 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,blood,演过一重变化，入阵即用。　中品-24 · 月+2,heavens-close.ogg failure.ogg
+blood,俞枭 · 金丹前期,陆问潮 101岁 第 1046 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,auto,俞枭已起势。,heavens-close.ogg crossing-blades.ogg guard.ogg
+question,火里两件东西,陆问潮 101岁 第 1046 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,proof,守势化劲 · 破敌 1900　承伤 0　推演来势　胜。刀落，火沿纸角烧起。,heavens-close.ogg crossing-blades.ogg minor-break.ogg
+cross,红衣问刀,陆问潮 101岁 第 1046 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,truth,俞枭被押上渡舟。账尾的铜绿和药庐的一样。,heavens-close.ogg minor-break.ogg split-echo.ogg
+moon,云壁外 · 两轮月,陆问潮 101岁 第 1046 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,share,她的指尖停在那个十字上。“他写十，第一横总是翘起来。”,minor-break.ogg split-echo.ogg shared-tea.ogg
+shell,退潮外府,陆问潮 101岁 第 1050 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,sluiceTrial,真月先沉，回声晚了半拍。　月+4,minor-break.ogg shared-tea.ogg grand-ruins.ogg
+shell,退潮外府 · 三瓶分潮,陆问潮 101岁 第 1050 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,set6,蟹足才落下，三只石瓶里的水竟越过瓶口，往上游去。,shared-tea.ogg grand-ruins.ogg water-drop.ogg
+shell,退潮外府 · 三瓶分潮,陆问潮 101岁 第 1050 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,set7,,shared-tea.ogg grand-ruins.ogg water-drop.ogg
+shell,退潮外府 · 三瓶分潮,陆问潮 101岁 第 1050 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,set2,,shared-tea.ogg grand-ruins.ogg water-drop.ogg
+shell,退潮外府 · 三瓶分潮,陆问潮 101岁 第 1050 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,set3,,grand-ruins.ogg water-drop.ogg
+shell,退潮外府 · 三瓶分潮,陆问潮 101岁 第 1050 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,set2,,grand-ruins.ogg water-drop.ogg
+shell,退潮外府 · 三瓶分潮,陆问潮 101岁 第 1050 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,set3,,grand-ruins.ogg water-drop.ogg
+shell,退潮外府 · 三瓶分潮,陆问潮 101岁 第 1050 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,set7,,grand-ruins.ogg water-drop.ogg
+shell,退潮外府 · 三瓶分潮,陆问潮 101岁 第 1050 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,verify,,grand-ruins.ogg water-drop.ogg
+shell,退潮外府,陆问潮 101岁 第 1050 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,crab,潮头掀起铜甲。前两合可直取甲缝。,grand-ruins.ogg vault-bronze.ogg
+shell,镇潮铜蟹 · 金丹前期,陆问潮 101岁 第 1050 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,auto,镇潮铜蟹压了下来。,grand-ruins.ogg crossing-blades.ogg guard.ogg
+seal,镇潮印与澄息篇,陆问潮 101岁 第 1050 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,seal,守势化劲 · 破敌 3200　承伤 0　胜。铜甲裂开，浪头只容你伸手一次。 得妖骨，可留作炼纹或出售。,grand-ruins.ogg crossing-blades.ogg minor-break.ogg
+furnace,地火炉 · 两层火,陆问潮 101岁 第 1050 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,help,印里有一缕地火，正与岸上的炉火相应。,grand-ruins.ogg minor-break.ogg heavens-close.ogg
+forge,传承,陆问潮 101岁 第 1053 月 金丹前期 · 0 听松剑经 伤 0 灵石 14中品 74下品 草 0,sell-gotIron,火往内炉一扑，你抬手分开火舌。她攥住你烫红的手。“叫你别管。疼么？”　中品-36 · 月+3,grand-ruins.ogg minor-break.ogg heavens-close.ogg
+forge,内府 · 回流,陆问潮 101岁 第 1053 月 金丹前期 · 0 听松剑经 伤 0 灵石 50中品 74下品 草 0,temper,妖骨被封入别家的炉匣。　中品+36,grand-ruins.ogg minor-break.ogg heavens-close.ogg
+forge,内府 · 回流,陆问潮 102岁 第 1059 月 金丹前期 · 0 听松剑经 伤 0 灵石 26中品 74下品 草 0,shell,镇潮印浮在掌心。　中品-24 · 月+6,grand-ruins.ogg heavens-close.ogg
+forge,内府守枢鳞蛟 · 金丹前期,陆问潮 102岁 第 1059 月 金丹前期 · 0 听松剑经 伤 0 灵石 26中品 74下品 草 0,auto,内府守枢鳞蛟压了下来。,grand-ruins.ogg crossing-blades.ogg guard.ogg
+imprint,传承,陆问潮 102岁 第 1059 月 金丹前期 · 0 听松剑经 伤 0 灵石 26中品 74下品 草 0,studyArt,破绽反击 · 破敌 4900　承伤 0　胜。镇潮印与澄息篇终于合在一处。,crossing-blades.ogg home.ogg minor-break.ogg
+imprint,澄息篇,陆问潮 102岁 第 1065 月 金丹前期 · 0 听松剑经 伤 0 灵石 14中品 74下品 草 0,keep,剑意留痕已成。第一式，正合当年所学。　中品-12 · 月+6,home.ogg
+imprint,澄息篇,陆问潮 103岁 第 1077 月 金丹前期 · 0 听松剑经 伤 0 灵石 14中品 74下品 草 0,grow,海潮平了。　月+12,home.ogg
+auction,集市,陆问潮 122岁 第 1307 月 金丹前期 · 299 听松剑经 伤 0 灵石 14中品 74下品 草 0,chartSale,收功出关，已过230月。 古渡传来丹鸣。罗敬川已凝丹，药瓶空了。　月+230,home.ogg trade-moves.ogg routine-cultivate.ogg
+auction,沧澜 · 引雷铜骨,陆问潮 123岁 第 1308 月 金丹前期 · 299 听松剑经 伤 0 灵石 44中品 74下品 草 0,bid,她等你落完款，才将两人的图铺开。最先付钱的人袖里藏着一根透骨钉。　中品+30 · 月+1,home.ogg trade-moves.ogg
+bid,引雷铜骨 · 18中品,陆问潮 123岁 第 1308 月 金丹中期 · 300 听松剑经 伤 0 灵石 44中品 74下品 草 0,raise,铜骨一振，丹息越过第二道水线。,trade-moves.ogg
+bid,引雷铜骨 · 30中品,陆问潮 123岁 第 1308 月 金丹中期 · 300 听松剑经 伤 0 灵石 44中品 74下品 草 0,raise,贺崇又加了六枚中品。,trade-moves.ogg
+bid,引雷铜骨 · 42中品,陆问潮 123岁 第 1308 月 金丹中期 · 300 听松剑经 伤 0 灵石 44中品 74下品 草 0,pass,苏婉宁又加了六枚中品。,trade-moves.ogg
+assembly,集市,陆问潮 123岁 第 1308 月 金丹中期 · 300 听松剑经 伤 0 灵石 44中品 74下品 草 0,commissionArt,苏婉宁付了 42中品，收起铜骨。,trade-moves.ogg last-banner.ogg
+assembly,旧约,陆问潮 123岁 第 1313 月 金丹中期 · 300 听松剑经 伤 0 灵石 80中品 74下品 草 0,challenge-sand,旧器上留着你的款。商行照名家的价钱结了账。　中品+36 · 月+5,trade-moves.ogg last-banner.ogg
+assembly,秦照晚 · 金丹中期,陆问潮 123岁 第 1313 月 金丹中期 · 300 听松剑经 伤 0 灵石 80中品 74下品 草 0,auto,秦照晚已起势。,last-banner.ogg crossing-blades.ogg guard.ogg
+assembly,集市,陆问潮 123岁 第 1313 月 金丹中期 · 300 听松剑经 伤 0 灵石 80中品 74下品 草 0,huntHorn,破绽反击 · 破敌 7600　承伤 0　剑痕齐发 · 听雪翻腕　胜。秦照晚收起裂开的护符，带伤离去。沉江剑砂归你。,last-banner.ogg crossing-blades.ogg minor-break.ogg
+assembly,寒潭鳞蛟 · 金丹中期,陆问潮 123岁 第 1313 月 金丹中期 · 300 听松剑经 伤 0 灵石 80中品 74下品 草 0,auto,寒潭鳞蛟压了下来。,last-banner.ogg crossing-blades.ogg guard.ogg
+assembly,洞府,陆问潮 123岁 第 1313 月 金丹中期 · 300 听松剑经 伤 1 灵石 80中品 74下品 草 0,build-array,凝神辨影 · 破敌 1900　承伤 5000　败。岸上另一柄剑挑走了蛟角。水底只剩一片血色。　伤+1,last-banner.ogg crossing-blades.ogg failure.ogg
+assembly,会谷 · 潮期将至,陆问潮 123岁 第 1319 月 金丹中期 · 300 听松剑经 伤 1 灵石 40中品 74下品 草 0,rest,聚灵阵已成。山门亮起了一盏灯。 已引泉行功。　中品-40 · 月+6,last-banner.ogg failure.ogg
+assembly,会谷 · 潮期将至,陆问潮 124岁 第 1322 月 金丹中期 · 300 听松剑经 伤 0 灵石 40中品 74下品 草 0,grow,经脉里的淤血已散。　伤-1 · 月+3,last-banner.ogg failure.ogg
+assembly,会谷 · 潮期将至,陆问潮 141岁 第 1532 月 金丹中期 · 599 听松剑经 伤 0 灵石 40中品 74下品 草 0,attend,收功出关，已过210月。　月+210,last-banner.ogg routine-cultivate.ogg
+ford,古渡 · 水往高处流,陆问潮 151岁 第 1650 月 金丹中期 · 599 听松剑经 伤 0 灵石 40中品 74下品 草 0,wake,飞舟掠过古渡，一截青铜从逆流里翻了上来。　月+118,last-banner.ogg routine-cultivate.ogg split-echo.ogg
+ford,衔月灵虺 · 金丹中期,陆问潮 151岁 第 1650 月 金丹中期 · 599 听松剑经 伤 0 灵石 40中品 74下品 草 0,auto,衔月灵虺压了下来。,split-echo.ogg crossing-blades.ogg guard.ogg
+ford,古渡 · 水往高处流,陆问潮 151岁 第 1650 月 金丹中期 · 599 听松剑经 伤 1 灵石 40中品 74下品 草 0,rest,追风连剑 · 破敌 4100　承伤 7600　剑痕齐发　败。记下变招，整备后再试。　伤+1,split-echo.ogg crossing-blades.ogg failure.ogg
+ford,古渡 · 水往高处流,陆问潮 151岁 第 1653 月 金丹中期 · 599 听松剑经 伤 0 灵石 40中品 74下品 草 0,wake,经脉里的淤血已散。　伤-1 · 月+3,split-echo.ogg crossing-blades.ogg failure.ogg
+ford,衔月灵虺 · 金丹中期,陆问潮 151岁 第 1653 月 金丹中期 · 599 听松剑经 伤 0 灵石 40中品 74下品 草 0,auto,衔月灵虺压了下来。,split-echo.ogg crossing-blades.ogg guard.ogg
+ford,古渡 · 水往高处流,陆问潮 151岁 第 1653 月 金丹中期 · 599 听松剑经 伤 1 灵石 40中品 74下品 草 0,rest,破绽反击 · 破敌 8800　承伤 1700　剑痕齐发 · 识破旧招　败。记下变招，整备后再试。　伤+1,split-echo.ogg crossing-blades.ogg failure.ogg
+ford,古渡 · 水往高处流,陆问潮 152岁 第 1656 月 金丹中期 · 599 听松剑经 伤 0 灵石 40中品 74下品 草 0,focus,经脉里的淤血已散。　伤-1 · 月+3,split-echo.ogg crossing-blades.ogg failure.ogg
+ford,古渡 · 水往高处流,陆问潮 152岁 第 1658 月 金丹中期 · 599 听松剑经 伤 0 灵石 16中品 74下品 草 0,work12,演过一重变化，入阵即用。　中品-24 · 月+2,split-echo.ogg failure.ogg
+ford,古渡 · 水往高处流,陆问潮 153岁 第 1670 月 金丹中期 · 599 听松剑经 伤 0 灵石 76中品 74下品 草 0,focus,最后一炉丹火渐暗，炉主结清了工钱。　中品+60 · 月+12,split-echo.ogg failure.ogg
+ford,古渡 · 水往高处流,陆问潮 153岁 第 1672 月 金丹中期 · 599 听松剑经 伤 0 灵石 52中品 74下品 草 0,wake,演过一重变化，入阵即用。　中品-24 · 月+2,split-echo.ogg failure.ogg
+ford,衔月灵虺 · 金丹中期,陆问潮 153岁 第 1672 月 金丹中期 · 599 听松剑经 伤 0 灵石 52中品 74下品 草 0,auto,衔月灵虺压了下来。,split-echo.ogg crossing-blades.ogg guard.ogg
+witness,诸宗会 · 场外第七针,陆问潮 153岁 第 1672 月 金丹中期 · 599 听松剑经 伤 0 灵石 52中品 74下品 草 0,watch,破绽反击 · 破敌 6800　承伤 0　剑痕齐发 · 推演来势　胜。灵虺松口。你照着尺痕逆行三步，眨眼已在峡外。会谷中有人跪倒。,split-echo.ogg crossing-blades.ogg minor-break.ogg
+trade,阶下 · 一命换一针,陆问潮 153岁 第 1672 月 金丹中期 · 599 听松剑经 伤 0 灵石 52中品 74下品 草 0,refuse,苏婉宁把潮图倒过来。七道水线都通向归潮。,split-echo.ogg crossing-blades.ogg minor-break.ogg
+contest,争席 · 0 胜,陆问潮 153岁 第 1672 月 金丹中期 · 599 听松剑经 伤 0 灵石 52中品 74下品 草 0,contest,她没再拦你。,split-echo.ogg minor-break.ogg last-banner.ogg
+contest,叶问苓 · 金丹中期,陆问潮 153岁 第 1672 月 金丹中期 · 599 听松剑经 伤 0 灵石 52中品 74下品 草 0,auto,叶问苓已起势。,split-echo.ogg last-banner.ogg guard.ogg
+contest,争席 · 1 胜,陆问潮 153岁 第 1672 月 金丹中期 · 599 听松剑经 伤 0 灵石 76中品 74下品 草 0,contest,凝神辨影 · 破敌 3700　承伤 0　胜。取首胜，收下本场灵石。　中品+24,last-banner.ogg minor-break.ogg
+contest,贺崇 · 金丹中期,陆问潮 153岁 第 1672 月 金丹中期 · 599 听松剑经 伤 0 灵石 76中品 74下品 草 0,auto,贺崇已起势。,last-banner.ogg guard.ogg
+contest,争席 · 1 胜,陆问潮 153岁 第 1672 月 金丹中期 · 599 听松剑经 伤 1 灵石 76中品 74下品 草 0,rest,破绽反击 · 破敌 3200　承伤 5700　剑痕齐发　败。记下变招，整备后再试。　伤+1,last-banner.ogg failure.ogg
+contest,争席 · 1 胜,陆问潮 153岁 第 1675 月 金丹中期 · 599 听松剑经 伤 0 灵石 76中品 74下品 草 0,contest,经脉里的淤血已散。　伤-1 · 月+3,last-banner.ogg failure.ogg
+contest,贺崇 · 金丹中期,陆问潮 153岁 第 1675 月 金丹中期 · 599 听松剑经 伤 0 灵石 76中品 74下品 草 0,auto,贺崇已起势。,last-banner.ogg guard.ogg
+contest,争席 · 1 胜,陆问潮 153岁 第 1675 月 金丹中期 · 599 听松剑经 伤 1 灵石 76中品 74下品 草 0,rest,凝神辨影 · 破敌 2000　承伤 4200　识破旧招　败。记下变招，整备后再试。　伤+1,last-banner.ogg failure.ogg
+contest,争席 · 1 胜,陆问潮 153岁 第 1678 月 金丹中期 · 599 听松剑经 伤 0 灵石 76中品 74下品 草 0,focus,经脉里的淤血已散。　伤-1 · 月+3,last-banner.ogg failure.ogg
+contest,争席 · 1 胜,陆问潮 154岁 第 1680 月 金丹中期 · 599 听松剑经 伤 0 灵石 52中品 74下品 草 0,focus,演过一重变化，入阵即用。　中品-24 · 月+2,last-banner.ogg failure.ogg
+contest,争席 · 1 胜,陆问潮 154岁 第 1682 月 金丹中期 · 599 听松剑经 伤 0 灵石 28中品 74下品 草 0,contest,演过一重变化，入阵即用。　中品-24 · 月+2,last-banner.ogg failure.ogg
+contest,贺崇 · 金丹中期,陆问潮 154岁 第 1682 月 金丹中期 · 599 听松剑经 伤 0 灵石 28中品 74下品 草 0,auto,贺崇已起势。,last-banner.ogg guard.ogg
+champion,诸宗会 · 最后一席,陆问潮 154岁 第 1682 月 金丹中期 · 599 听松剑经 伤 0 灵石 52中品 74下品 草 0,champion,守势化劲 · 破敌 200　承伤 0　推演来势　胜。两胜在手，谷门已开。有人仍站在擂上等你。　中品+24,last-banner.ogg minor-break.ogg
+champion,顾沧遥 · 金丹中期,陆问潮 154岁 第 1682 月 金丹中期 · 599 听松剑经 伤 0 灵石 52中品 74下品 草 0,auto,顾沧遥已起势。,last-banner.ogg crossing-blades.ogg guard.ogg
+ambush,回舟 · 火纹,陆问潮 154岁 第 1682 月 金丹中期 · 599 听松剑经 伤 1 灵石 52中品 74下品 草 0,rest,破绽反击 · 破敌 2300　承伤 5300　败。你仍能入谷。首选权归了别席。　伤+1,crossing-blades.ogg iron-pass.ogg failure.ogg
+ambush,回舟 · 火纹,陆问潮 154岁 第 1685 月 金丹中期 · 599 听松剑经 伤 0 灵石 52中品 74下品 草 0,ambush,经脉里的淤血已散。　伤-1 · 月+3,crossing-blades.ogg iron-pass.ogg failure.ogg
+ambush,七火阵 · 金丹中期,陆问潮 154岁 第 1685 月 金丹中期 · 599 听松剑经 伤 0 灵石 52中品 74下品 草 0,auto,七火阵压了下来。,crossing-blades.ogg iron-pass.ogg guard.ogg
+pearl,归潮 · 定神珠,陆问潮 154岁 第 1685 月 金丹中期 · 599 听松剑经 伤 0 灵石 52中品 74下品 草 0,inherit,守势化劲 · 破敌 1300　承伤 0　胜。断索里滚出一颗定神珠。 得阵髓，可留作炼纹或出售。,crossing-blades.ogg grand-ruins.ogg minor-break.ogg
+mirror,归潮 · 两岸,陆问潮 156岁 第 1709 月 金丹中期 · 599 听松剑经 伤 0 灵石 28中品 74下品 草 0,dive,水下传来一声沉钟。　中品-24 · 月+24,grand-ruins.ogg minor-break.ogg shared-tea.ogg
+echo,空瓶,陆问潮 156岁 第 1709 月 金丹中期 · 599 听松剑经 伤 0 灵石 28中品 74下品 草 0,tap,第一滴灵髓落下。两点一齐亮了。,minor-break.ogg shared-tea.ogg split-echo.ogg
+rescue,最后一根线,陆问潮 156岁 第 1709 月 金丹中期 · 599 听松剑经 伤 0 灵石 28中品 74下品 草 0,mirror,脚下回了半拍。她抹掉亲手画的水路，把盘按到底。七盏灯逐一暗了。,minor-break.ogg split-echo.ogg heavens-close.ogg
+rescue,照神阵 · 金丹中期,陆问潮 156岁 第 1709 月 金丹中期 · 599 听松剑经 伤 0 灵石 28中品 74下品 草 0,auto,照神阵压了下来。,split-echo.ogg heavens-close.ogg guard.ogg
+bell,第四声钟,陆问潮 156岁 第 1709 月 金丹中期 · 599 听松剑经 伤 1 灵石 28中品 74下品 草 0,rest,凝神辨影 · 破敌 1800　承伤 4100　错开半拍　败。水里腾起纸灰。她烧了图，自己斩断了最后一根线。灵髓已经流尽。　伤+1,split-echo.ogg heavens-close.ogg failure.ogg
+bell,第四声钟,陆问潮 156岁 第 1712 月 金丹中期 · 599 听松剑经 伤 0 灵石 28中品 74下品 草 0,listen,经脉里的淤血已散。　伤-1 · 月+3,split-echo.ogg heavens-close.ogg failure.ogg
+tomb,三舟碑 · 第四舟,陆问潮 156岁 第 1712 月 金丹中期 · 599 听松剑经 伤 0 灵石 28中品 74下品 草 0,cord,分潮符被人抢去。碑下红缆一紧，露出半艘沉舟。,split-echo.ogg failure.ogg one-brush.ogg
+bell,第四声钟,陆问潮 156岁 第 1712 月 金丹中期 · 599 听松剑经 伤 0 灵石 28中品 74下品 草 0,bell,指尖轻轻一抽，活结松开了。潮声里浮出一缕回响，直指阵心。,split-echo.ogg failure.ogg one-brush.ogg
+bell,沉钟阵 · 金丹中期,陆问潮 156岁 第 1712 月 金丹中期 · 599 听松剑经 伤 0 灵石 28中品 74下品 草 0,auto,沉钟阵压了下来。,split-echo.ogg crossing-blades.ogg guard.ogg
+bell,第四声钟,陆问潮 156岁 第 1712 月 金丹中期 · 599 听松剑经 伤 1 灵石 28中品 74下品 草 0,rest,凝神辨影 · 破敌 1900　承伤 4100　听澜回响　败。记下变招，整备后再试。　伤+1,split-echo.ogg crossing-blades.ogg failure.ogg
+bell,第四声钟,陆问潮 156岁 第 1715 月 金丹中期 · 599 听松剑经 伤 0 灵石 28中品 74下品 草 0,bell,经脉里的淤血已散。　伤-1 · 月+3,split-echo.ogg crossing-blades.ogg failure.ogg
+bell,沉钟阵 · 金丹中期,陆问潮 156岁 第 1715 月 金丹中期 · 599 听松剑经 伤 0 灵石 28中品 74下品 草 0,auto,沉钟阵压了下来。,split-echo.ogg crossing-blades.ogg guard.ogg
+bed,岸上 · 第四渡,陆问潮 156岁 第 1715 月 金丹后期 · 600 听松剑经 伤 0 灵石 28中品 74下品 草 0,shore,追风连剑 · 破敌 2200　承伤 0　剑痕齐发 · 识破旧招　胜。两重潮声归一。金丹后期，神识已能探到沉钟底下。,crossing-blades.ogg one-brush.ogg minor-break.ogg
+he,替劫灯 · 末席,陆问潮 156岁 第 1715 月 金丹后期 · 600 听松剑经 伤 0 灵石 28中品 74下品 草 0,hearHe,灯座下刻着阮芷的名字。,one-brush.ogg minor-break.ogg split-echo.ogg
+wick,灯座 · 半朵梅,陆问潮 156岁 第 1715 月 金丹后期 · 600 听松剑经 伤 0 灵石 28中品 74下品 草 0,snow,他按住右手。阮芷放下灯，去扶他的剑。,one-brush.ogg minor-break.ogg split-echo.ogg
+snowYard,照玄 · 雪中留影,陆问潮 156岁 第 1715 月 金丹后期 · 600 听松剑经 伤 0 灵石 28中品 74下品 草 0,followHeavy,玉中飘起雪，落在她的手背上。,one-brush.ogg minor-break.ogg hollow-stone.ogg
+snowEcho,照玄留影 · 最后一息,陆问潮 156岁 第 1715 月 金丹后期 · 600 听松剑经 伤 0 灵石 28中品 74下品 草 0,seekFang,方砚撞开门，背上伏着阮芷。她指尖的半朵红梅，恰与药架上的拼成一朵。,one-brush.ogg hollow-stone.ogg
+wick,阮芷 · 一盏灯,陆问潮 156岁 第 1715 月 金丹后期 · 600 听松剑经 伤 0 灵石 28中品 74下品 草 0,teachLamp,离照港，乙九。阮芷撕下追索帖，翻过来写了第一行。,one-brush.ogg hollow-stone.ogg
+forgeRace,离照潮图,陆问潮 157岁 第 1721 月 金丹后期 · 600 听松剑经 伤 0 灵石 4中品 74下品 草 0,enter,他换左手托剑，阮芷手上的灯灭了。贺崇没收剑。“北台上，再破给我看。”　中品-24 · 月+6,one-brush.ogg home.ogg
+pactPort,离照 · 一支药签,陆问潮 157岁 第 1724 月 金丹后期 · 600 听松剑经 伤 0 灵石 4中品 74下品 草 0,deliver,六个月后，净莲开第一炉。　月+3,one-brush.ogg home.ogg
+pactPort,离照 · 一支药签,陆问潮 157岁 第 1724 月 金丹后期 · 600 听松剑经 伤 0 灵石 4中品 74下品 草 0,signPact,“十二年了，师姐。你把我的画像揭了吧。”阮芷点头，眼泪掉在那只旧鞋上。,one-brush.ogg trade-moves.ogg
+pool,离照 · 剑胚与净莲,陆问潮 157岁 第 1724 月 金丹后期 · 600 听松剑经 伤 0 灵石 40中品 74下品 草 0,embryo,韩砺舟的剑印扣住瓶口。“蕊归你，汁分我。莫误了开炉。”　中品+36,one-brush.ogg trade-moves.ogg
+pool,离照 · 剑胚与净莲,陆问潮 157岁 第 1727 月 金丹后期 · 600 听松剑经 伤 0 灵石 28中品 74下品 草 0,sword,剑胚已收起。现在温剑会错过首采。　中品-12 · 月+3,one-brush.ogg trade-moves.ogg
+pool,离照 · 剑胚与净莲,陆问潮 158岁 第 1733 月 金丹后期 · 600 听松剑经 伤 0 灵石 4中品 74下品 草 0,pool,潮纹剑出鞘。　中品-24 · 月+6,one-brush.ogg trade-moves.ogg
+pool,吞毒炉蟾 · 金丹后期,陆问潮 158岁 第 1733 月 金丹后期 · 600 听松剑经 伤 0 灵石 4中品 74下品 草 0,auto,吞毒炉蟾压了下来。,trade-moves.ogg crossing-blades.ogg guard.ogg
+assay,半盏之约,陆问潮 158岁 第 1733 月 金丹后期 · 600 听松剑经 伤 0 灵石 40中品 74下品 草 0,divide,破绽反击 · 破敌 7800　承伤 0　胜。药液入瓶。瓶底的旧刻上还留着半滴试液。　中品+36,crossing-blades.ogg trade-moves.ogg minor-break.ogg
+assay,离照 · 瓶底的药性,陆问潮 158岁 第 1733 月 金丹后期 · 600 听松剑经 伤 0 灵石 40中品 74下品 草 0,sample,韩砺舟把炉符压在瓶下。“哪天要用我那座炉，拿这个来。”,trade-moves.ogg minor-break.ogg hollow-stone.ogg
+assay,离照 · 瓶底的药性,陆问潮 158岁 第 1733 月 金丹后期 · 600 听松剑经 伤 0 灵石 40中品 74下品 草 0,warmTest,瓶底的药液爬上铜片。,trade-moves.ogg minor-break.ogg hollow-stone.ogg
+root,第二根茎,陆问潮 158岁 第 1733 月 金丹后期 · 600 听松剑经 伤 0 灵石 40中品 74下品 草 0,cut,铜片透亮。莲下另有一茎，割取灵髓便不能再生。,minor-break.ogg hollow-stone.ogg grand-ruins.ogg
+mend,听雪 · 第二只石匣,陆问潮 158岁 第 1733 月 金丹后期 · 600 听松剑经 伤 0 灵石 40中品 74下品 草 0,warm,瓶子满了，莲影沉入池底。,grand-ruins.ogg shared-tea.ogg
+parcel,无名木匣,陆问潮 158岁 第 1735 月 金丹后期 · 600 听松剑经 伤 0 灵石 16中品 74下品 草 0,take,天亮时，她已经走了。　中品-24 · 月+2,grand-ruins.ogg shared-tea.ogg
+ridge,山崖晚照,陆问潮 158岁 第 1737 月 金丹后期 · 600 听松剑经 伤 0 灵石 16中品 74下品 草 2,wait,山崖上，听雪正一寸寸收去余晖。　灵草+2 · 月+2,grand-ruins.ogg shared-tea.ogg
+seals,集市,陆问潮 158岁 第 1737 月 金丹后期 · 600 听松剑经 伤 0 灵石 16中品 74下品 草 2,commissionArt,她拿刀鞘在石上轻轻敲了一下。“别叫我等太久。”,shared-tea.ogg sky-weight.ogg
+seals,旧约,陆问潮 159岁 第 1742 月 金丹后期 · 600 听松剑经 伤 0 灵石 52中品 74下品 草 2,challenge-bud,旧器上留着你的款。商行照名家的价钱结了账。　中品+36 · 月+5,shared-tea.ogg sky-weight.ogg
+seals,苏婉宁 · 金丹后期,陆问潮 159岁 第 1742 月 金丹后期 · 600 听松剑经 伤 0 灵石 52中品 74下品 草 2,auto,苏婉宁已起势。,sky-weight.ogg crossing-blades.ogg guard.ogg
+seals,洞府,陆问潮 159岁 第 1742 月 金丹后期 · 600 听松剑经 伤 1 灵石 52中品 74下品 草 2,homeEcho,破绽反击 · 破敌 3600　承伤 5500　剑痕齐发　败。苏婉宁付了24中品，取走双生莲髓。　伤+1,sky-weight.ogg crossing-blades.ogg failure.ogg
+seals,门外残念 · 金丹后期,陆问潮 159岁 第 1742 月 金丹后期 · 600 听松剑经 伤 1 灵石 52中品 74下品 草 2,auto,门外残念压了下来。,sky-weight.ogg crossing-blades.ogg guard.ogg
+seals,六印合流,陆问潮 159岁 第 1742 月 金丹后期 · 600 听松剑经 伤 1 灵石 1上品 52中品 74下品 草 2,rest,追风连剑 · 破敌 13200　承伤 0　剑痕齐发 · 识破旧招　胜。假影散尽，旧阵里还压着前人留下的阵石。　上品+1,crossing-blades.ogg sky-weight.ogg minor-break.ogg
+seals,六印合流,陆问潮 159岁 第 1745 月 金丹后期 · 600 听松剑经 伤 0 灵石 1上品 52中品 74下品 草 2,grow,经脉里的淤血已散。　伤-1 · 月+3,crossing-blades.ogg sky-weight.ogg minor-break.ogg
+seals,六印合流,陆问潮 175岁 第 1933 月 金丹后期 · 899 听松剑经 伤 0 灵石 1上品 52中品 74下品 草 2,seals,收功出关，已过188月。 听雪的刀背裂了一道。秦照晚封炉养伤，十年后再试。 婉宁于第 1901 月渡过三雷，已历 1 次雷劫。　月+188,sky-weight.ogg routine-cultivate.ogg
+seals,六印阵 · 金丹后期,陆问潮 175岁 第 1933 月 金丹后期 · 899 听松剑经 伤 0 灵石 1上品 52中品 74下品 草 2,auto,六印阵压了下来。,sky-weight.ogg crossing-blades.ogg guard.ogg
+seals,六印合流,陆问潮 175岁 第 1933 月 金丹后期 · 899 听松剑经 伤 1 灵石 1上品 52中品 74下品 草 2,rest,凝神辨影 · 破敌 2100　承伤 5400　败。记下变招，整备后再试。　伤+1,sky-weight.ogg crossing-blades.ogg failure.ogg
+seals,六印合流,陆问潮 175岁 第 1936 月 金丹后期 · 899 听松剑经 伤 0 灵石 1上品 52中品 74下品 草 2,focus,经脉里的淤血已散。　伤-1 · 月+3,sky-weight.ogg crossing-blades.ogg failure.ogg
+seals,六印合流,陆问潮 175岁 第 1938 月 金丹后期 · 899 听松剑经 伤 0 灵石 1上品 28中品 74下品 草 2,focus,演过一重变化，入阵即用。　中品-24 · 月+2,sky-weight.ogg crossing-blades.ogg failure.ogg
+seals,六印合流,陆问潮 175岁 第 1940 月 金丹后期 · 899 听松剑经 伤 0 灵石 1上品 4中品 74下品 草 2,seals,演过一重变化，入阵即用。　中品-24 · 月+2,sky-weight.ogg crossing-blades.ogg failure.ogg
+seals,六印阵 · 金丹后期,陆问潮 175岁 第 1940 月 金丹后期 · 899 听松剑经 伤 0 灵石 1上品 4中品 74下品 草 2,auto,六印阵压了下来。,sky-weight.ogg crossing-blades.ogg guard.ogg
+promise,碎丹前夜,陆问潮 175岁 第 1940 月 金丹圆满 · 900 听松剑经 伤 0 灵石 1上品 4中品 74下品 草 2,apart,破绽反击 · 破敌 10900　承伤 0　剑痕齐发 · 推演来势　胜。六印归位，金丹圆满。,crossing-blades.ogg shared-tea.ogg minor-break.ogg
+brew,集市,陆问潮 175岁 第 1940 月 金丹圆满 · 900 听松剑经 伤 0 灵石 1上品 4中品 74下品 草 2,commissionArt,她把窗子推开。远处的雷云已连成一线。,shared-tea.ogg minor-break.ogg sky-weight.ogg
+brew,凝婴丹 · 一炉,陆问潮 176岁 第 1945 月 金丹圆满 · 900 听松剑经 伤 0 灵石 1上品 40中品 74下品 草 2,hire,旧器上留着你的款。商行照名家的价钱结了账。　中品+36 · 月+5,shared-tea.ogg minor-break.ogg sky-weight.ogg
+thunder,集市,陆问潮 176岁 第 1947 月 金丹圆满 · 900 听松剑经 伤 0 灵石 1上品 4中品 74下品 草 2,breakUpper,丹香收尽，瓶底只有一颗。　中品-36 · 月+2,sky-weight.ogg
+thunder,试雷台,陆问潮 176岁 第 1947 月 金丹圆满 · 900 听松剑经 伤 0 灵石 100中品 74下品 草 2,hard,掌柜取走一枚上品，余款结清。　上品-1 · 中品+96,sky-weight.ogg
+test,试雷 · 云底青光,陆问潮 177岁 第 1959 月 金丹圆满 · 900 听松剑经 伤 0 灵石 64中品 74下品 草 2,grow,先试一道引雷。　中品-36 · 月+12,sky-weight.ogg heavens-close.ogg
+test,试雷 · 云底青光,陆问潮 193岁 第 2148 月 金丹圆满 · 1200 听松剑经 伤 0 灵石 64中品 74下品 草 2,test,收功出关，已过189月。 北岭传来三声刀鸣，秦照晚结婴。　月+189,sky-weight.ogg heavens-close.ogg routine-cultivate.ogg
+test,试雷阵 · 金丹圆满,陆问潮 193岁 第 2148 月 金丹圆满 · 1200 听松剑经 伤 0 灵石 64中品 74下品 草 2,auto,试雷阵压了下来。,heavens-close.ogg crossing-blades.ogg guard.ogg
+test,试雷 · 云底青光,陆问潮 193岁 第 2148 月 金丹圆满 · 1200 听松剑经 伤 1 灵石 64中品 74下品 草 2,rest,凝神辨影 · 破敌 6700　承伤 1000　败。记下变招，整备后再试。　伤+1,crossing-blades.ogg heavens-close.ogg failure.ogg
+test,试雷 · 云底青光,陆问潮 193岁 第 2151 月 金丹圆满 · 1200 听松剑经 伤 0 灵石 64中品 74下品 草 2,test,经脉里的淤血已散。　伤-1 · 月+3,crossing-blades.ogg heavens-close.ogg failure.ogg
+test,试雷阵 · 金丹圆满,陆问潮 193岁 第 2151 月 金丹圆满 · 1200 听松剑经 伤 0 灵石 64中品 74下品 草 2,auto,试雷阵压了下来。,crossing-blades.ogg heavens-close.ogg guard.ogg
+heart,碎丹 · 心魔,陆问潮 193岁 第 2151 月 金丹圆满 · 1200 听松剑经 伤 0 灵石 64中品 74下品 草 2,break,破绽反击 · 破敌 9800　承伤 0　识破旧招　胜。雷声停了。金丹里却又响起那一夜的声音。,crossing-blades.ogg split-echo.ogg minor-break.ogg
+storm1,雷劫 · 裂丹,陆问潮 193岁 第 2151 月 金丹圆满 · 1200 听松剑经 伤 0 灵石 64中品 74下品 草 2,storm1,丹壳裂开。天上第一道雷，落在你脚边。,split-echo.ogg minor-break.ogg heavens-close.ogg
+storm1,劫雷 · 金丹圆满,陆问潮 193岁 第 2151 月 金丹圆满 · 1200 听松剑经 伤 0 灵石 64中品 74下品 草 2,auto,劫雷压了下来。,heavens-close.ogg sky-weight.ogg guard.ogg
+storm2,雷劫 · 守神,陆问潮 193岁 第 2151 月 金丹圆满 · 1200 听松剑经 伤 0 灵石 64中品 74下品 草 2,storm2,破绽反击 · 破敌 9000　承伤 0　剑痕齐发 · 抱元归一　胜。余势未散，气息还剩 6900。,heavens-close.ogg sky-weight.ogg minor-break.ogg
+storm2,劫雷 · 金丹圆满,陆问潮 193岁 第 2151 月 金丹圆满 · 1200 听松剑经 伤 0 灵石 64中品 74下品 草 2,auto,劫雷压了下来。,heavens-close.ogg split-echo.ogg guard.ogg
+storm3,雷劫 · 出窍,陆问潮 193岁 第 2151 月 金丹圆满 · 1200 听松剑经 伤 0 灵石 64中品 74下品 草 2,storm3,守势化劲 · 破敌 800　承伤 0　回灯还雷 · 抱元归一　胜。余势未散，气息还剩 1400。,heavens-close.ogg split-echo.ogg minor-break.ogg
+storm3,劫雷 · 金丹圆满,陆问潮 193岁 第 2151 月 金丹圆满 · 1200 听松剑经 伤 0 灵石 64中品 74下品 草 2,auto,劫雷压了下来。,heavens-close.ogg split-echo.ogg guard.ogg
+emerge,集市,陆问潮 193岁 第 2151 月 元婴前期 · 0 听松剑经 伤 0 灵石 64中品 74下品 草 2,commissionArt,破绽反击 · 破敌 6600　承伤 0　剑痕齐发 · 抱元归一　胜。雷云裂开。你睁开眼，看见自己还坐在台上。,heavens-close.ogg honoured-guests.ogg minor-break.ogg
+emerge,旧约,陆问潮 193岁 第 2156 月 元婴前期 · 0 听松剑经 伤 0 灵石 2上品 244中品 74下品 草 2,challenge-fire,旧器上留着你的款。商行照名家的价钱结了账。　上品+2 · 中品+180 · 月+5,heavens-close.ogg honoured-guests.ogg minor-break.ogg
+emerge,阙行舟 · 元婴前期,陆问潮 193岁 第 2156 月 元婴前期 · 0 听松剑经 伤 0 灵石 2上品 244中品 74下品 草 2,auto,阙行舟已起势。,honoured-guests.ogg crossing-blades.ogg guard.ogg
+emerge,集市,陆问潮 193岁 第 2156 月 元婴前期 · 0 听松剑经 伤 0 灵石 2上品 244中品 74下品 草 2,duty-free,守势化劲 · 破敌 32000　承伤 0　胜。阙行舟收起裂开的护符，带伤离去。天炉紫焰归你。,crossing-blades.ogg honoured-guests.ogg minor-break.ogg
+emerge,集市,陆问潮 193岁 第 2156 月 元婴前期 · 0 听松剑经 伤 0 灵石 2上品 244中品 74下品 草 2,mendRift,独行山海。山门送来一封求援帖，地肺阴火正焚断灵脉。,honoured-guests.ogg minor-break.ogg
+emerge,地肺阴火 · 元婴前期,陆问潮 193岁 第 2156 月 元婴前期 · 0 听松剑经 伤 0 灵石 2上品 244中品 74下品 草 2,auto,地肺阴火压了下来。,honoured-guests.ogg crossing-blades.ogg guard.ogg
+emerge,传承,陆问潮 193岁 第 2156 月 元婴前期 · 0 听松剑经 伤 1 灵石 2上品 244中品 74下品 草 2,refine-tideSeal2,追风连剑 · 破敌 24000　承伤 68000　剑痕齐发　败。地火夺走最后一点灵气。掌门们收回了阵资。　伤+1,honoured-guests.ogg crossing-blades.ogg failure.ogg
+emerge,元婴初成 · 两处落雷,陆问潮 194岁 第 2162 月 元婴前期 · 0 听松剑经 伤 1 灵石 244中品 74下品 草 2,rest,炉中只留下「分印」一道纹。御使后方可试招。　上品-2 · 月+6,honoured-guests.ogg failure.ogg
+emerge,元婴初成 · 两处落雷,陆问潮 194岁 第 2165 月 元婴前期 · 0 听松剑经 伤 0 灵石 244中品 74下品 草 2,apprentice,经脉里的淤血已散。　伤-1 · 月+3,honoured-guests.ogg failure.ogg
+emerge,元婴初成 · 两处落雷,陆问潮 194岁 第 2171 月 元婴前期 · 0 听松剑经 伤 0 灵石 84中品 74下品 草 2,lesson,“弟子沈砚舟，拜见师父。”他才行过一遍，江心已起细纹。你将《听松剑经》交到他手里。　中品-160 · 月+6,honoured-guests.ogg reunion.ogg
+emerge,元婴初成 · 两处落雷,陆问潮 195岁 第 2174 月 元婴前期 · 0 听松剑经 伤 0 灵石 84中品 74下品 草 2,sponsor,砚舟不再追剑尖。松针落下时，剑风已在树后。　月+3,honoured-guests.ogg reunion.ogg
+emerge,元婴初成 · 两处落雷,陆问潮 195岁 第 2174 月 元婴前期 · 0 听松剑经 伤 0 灵石 60中品 74下品 草 2,split,砚舟把灵石分进两只袋子。“这一袋留到开炉，另一袋，我想自己去争一争。”　中品-24,honoured-guests.ogg reunion.ogg
+tea,门外 · 一盏茶,陆问潮 195岁 第 2174 月 元婴前期 · 0 听松剑经 伤 0 灵石 60中品 74下品 草 2,early,她独自重绘了第四渡。,honoured-guests.ogg reunion.ogg shared-tea.ogg
+lands,三宗会帖 · 已收念 0 处,陆问潮 195岁 第 2174 月 元婴前期 · 0 听松剑经 伤 0 灵石 60中品 74下品 草 2,forgeLand,战帖留在茶盏下。,reunion.ogg shared-tea.ogg grand-ruins.ogg
+forgeLand,天炉 · 先出鞘的剑,陆问潮 195岁 第 2179 月 元婴前期 · 0 听松剑经 伤 0 灵石 60中品 74下品 草 2,star,肉身仍在洞府。另一双眼已在千里外睁开。　月+5,reunion.ogg grand-ruins.ogg iron-pass.ogg
+forgeLand,阙行舟 · 元婴前期,陆问潮 195岁 第 2179 月 元婴前期 · 0 听松剑经 伤 0 灵石 60中品 74下品 草 2,auto,阙行舟已起势。,iron-pass.ogg crossing-blades.ogg guard.ogg
+lands,三宗会帖 · 已收念 1 处,陆问潮 195岁 第 2179 月 元婴前期 · 0 听松剑经 伤 0 灵石 60中品 74下品 草 2,toNorth,凝神辨影 · 破敌 81000　承伤 0　抱元归一　胜。星火与原晶一同收进剑身。,crossing-blades.ogg grand-ruins.ogg minor-break.ogg
+north,北台 · 两封战帖,陆问潮 195岁 第 2179 月 元婴前期 · 0 听松剑经 伤 0 灵石 60中品 74下品 草 2,practiceCut,剑气压住三宗的朱印。贺崇那一笔，深得几乎割破纸背。,crossing-blades.ogg minor-break.ogg last-banner.ogg
+north,秦照晚 · 元婴前期,陆问潮 195岁 第 2179 月 元婴前期 · 0 听松剑经 伤 0 灵石 60中品 74下品 草 2,auto,秦照晚已起势。,crossing-blades.ogg last-banner.ogg guard.ogg
+north,北台 · 两封战帖,陆问潮 195岁 第 2179 月 元婴前期 · 0 听松剑经 伤 0 灵石 60中品 74下品 草 2,north,破绽反击 · 破敌 124000　承伤 0　剑痕齐发 · 听雪翻腕 · 抱元归一 · 天炉星火　胜。听雪压住你的指节。“再早一息松开这根手指。试试，剑是不是就停了？”,last-banner.ogg minor-break.ogg
+north,贺崇 · 元婴前期,陆问潮 195岁 第 2179 月 元婴前期 · 0 听松剑经 伤 0 灵石 60中品 74下品 草 2,auto,贺崇已起势。,last-banner.ogg guard.ogg
+disciple,台下那把椅子,陆问潮 195岁 第 2179 月 元婴前期 · 0 听松剑经 伤 0 灵石 60中品 74下品 草 2,peace,追风连剑 · 剑开界隙 · 破敌 205000　承伤 0　抱元归一 · 天炉星火　胜。贺崇的剑落在台下。阮芷没有捡。,last-banner.ogg one-brush.ogg minor-break.ogg
+lands,三宗会帖 · 已收念 1 处,陆问潮 195岁 第 2179 月 元婴前期 · 0 听松剑经 伤 0 灵石 60中品 74下品 草 2,join,天炉还有 44 月封炉。,one-brush.ogg minor-break.ogg grand-ruins.ogg
+middle,元婴中期 · 三峰齐鸣,陆问潮 195岁 第 2179 月 元婴前期 · 0 听松剑经 伤 0 灵石 60中品 74下品 草 2,grow,山河渐远，掌心那道痕却越来越烫。,one-brush.ogg minor-break.ogg split-echo.ogg
+onePlace,收念 · 咫尺千里,陆问潮 226岁 第 2555 月 元婴前期 · 599 听松剑经 伤 0 灵石 60中品 74下品 草 2,recall,收功出关，已过376月。 阮芷结婴。她在灯台上只刻下自己的名字。　月+376,split-echo.ogg routine-cultivate.ogg
+oldBlade,三峰山下 · 旧剑新徒,陆问潮 226岁 第 2555 月 元婴中期 · 600 听松剑经 伤 0 灵石 60中品 74下品 草 2,handSword,神念归身。三座山底埋着同一颗钉，钉上缠着一道旧剑气。,split-echo.ogg routine-cultivate.ogg one-brush.ogg
+peaks,缄山会 · 三峰同镇,陆问潮 227岁 第 2558 月 元婴中期 · 600 听松剑经 伤 0 灵石 60中品 74下品 草 2,mount,三月后你收手。山下那一剑，稳稳托住了分念。　月+3,one-brush.ogg sky-weight.ogg
+release,集市,陆问潮 227岁 第 2558 月 元婴中期 · 600 听松剑经 伤 0 灵石 60中品 74下品 草 2,commissionArt,温蘅递来一只针匣。“替我问一句，那七个孩子呢？”,sky-weight.ogg heavens-close.ogg
+release,传承,陆问潮 227岁 第 2563 月 元婴中期 · 600 听松剑经 伤 0 灵石 2上品 240中品 74下品 草 2,temper-tideSeal,旧器上留着你的款。商行照名家的价钱结了账。　上品+2 · 中品+180 · 月+5,sky-weight.ogg heavens-close.ogg
+release,旧约,陆问潮 228岁 第 2569 月 元婴中期 · 600 听松剑经 伤 0 灵石 240中品 74下品 草 2,takeCore,镇潮印上多了一点心血。五年、两胜，再听炉中响动。　上品-2 · 月+6,heavens-close.ogg
+release,七针残阵 · 元婴中期,陆问潮 228岁 第 2569 月 元婴中期 · 600 听松剑经 伤 0 灵石 240中品 74下品 草 2,auto,七针残阵压了下来。,heavens-close.ogg split-echo.ogg guard.ogg
+release,旧约,陆问潮 228岁 第 2569 月 元婴中期 · 600 听松剑经 伤 1 灵石 240中品 74下品 草 2,takeCore,追风连剑 · 剑开界隙 · 破敌 229000　承伤 39000　剑痕齐发 · 抱元归一 · 天炉星火　败。阵势未散。养好伤，还能再试。　伤+1,heavens-close.ogg split-echo.ogg failure.ogg
+release,七针残阵 · 元婴中期,陆问潮 228岁 第 2569 月 元婴中期 · 600 听松剑经 伤 1 灵石 240中品 74下品 草 2,auto,七针残阵压了下来。,heavens-close.ogg split-echo.ogg guard.ogg
+release,旧约,陆问潮 228岁 第 2569 月 元婴中期 · 600 听松剑经 伤 2 灵石 240中品 74下品 草 2,takeCore,凝神辨影 · 破敌 31000　承伤 56000　识破旧招　败。阵势未散。养好伤，还能再试。　伤+1,split-echo.ogg heavens-close.ogg failure.ogg
+release,七针残阵 · 元婴中期,陆问潮 228岁 第 2569 月 元婴中期 · 600 听松剑经 伤 2 灵石 240中品 74下品 草 2,auto,七针残阵压了下来。,split-echo.ogg heavens-close.ogg guard.ogg
+release,母印 · 六针,陆问潮 228岁 第 2569 月 元婴中期 · 600 听松剑经 伤 2 灵石 1极品 240中品 74下品 草 2,rest,守势化劲 · 破敌 16000　承伤 0　识破旧招　胜。阵心原是一枚极品。铜针齐颤，一道火线烙在元婴眉心。 本命器随身应战，已胜1场。　极品+1,split-echo.ogg heavens-close.ogg minor-break.ogg
+release,集市,陆问潮 228岁 第 2575 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 240中品 74下品 草 2,sellFire,经脉里的淤血已散。　伤-2 · 月+6,split-echo.ogg heavens-close.ogg minor-break.ogg
+release,集市,陆问潮 228岁 第 2575 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 3上品 240中品 74下品 草 2,breakUpper,澄渊的炉签换到了你的前头。　上品+3,heavens-close.ogg minor-break.ogg
+release,母印 · 六针,陆问潮 228岁 第 2575 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 2上品 336中品 74下品 草 2,focus,掌柜取走一枚上品，余款结清。　上品-1 · 中品+96,heavens-close.ogg
+release,集市,陆问潮 228岁 第 2577 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 2上品 16中品 74下品 草 2,breakUpper,演过一重变化，入阵即用。　中品-320 · 月+2,heavens-close.ogg
+release,集市,陆问潮 228岁 第 2577 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 1上品 112中品 74下品 草 2,breakUpper,掌柜取走一枚上品，余款结清。　上品-1 · 中品+96,heavens-close.ogg
+release,母印 · 六针,陆问潮 228岁 第 2577 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 208中品 74下品 草 2,work12,掌柜取走一枚上品，余款结清。　上品-1 · 中品+96,heavens-close.ogg
+release,母印 · 六针,陆问潮 229岁 第 2589 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 424中品 74下品 草 2,focus,支脉里的浊气散尽。掌事奉上中品灵石。　中品+216 · 月+12,heavens-close.ogg
+release,母印 · 六针,陆问潮 229岁 第 2591 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 104中品 74下品 草 2,fourthCut,演过一重变化，入阵即用。　中品-320 · 月+2,heavens-close.ogg
+release,母印七火 · 元婴中期,陆问潮 229岁 第 2591 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 104中品 74下品 草 2,auto,母印七火压了下来。,heavens-close.ogg crossing-blades.ogg guard.ogg
+verdict,三宗碑 · 桑月,陆问潮 229岁 第 2591 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 104中品 74下品 草 2,hearing,守势化劲 · 破敌 41000　承伤 0　推演来势　胜。刀刃停在孩子肩前。影子往前多走了半步，七道火线齐断。 本命器随身应战，已胜2场。,crossing-blades.ogg one-brush.ogg minor-break.ogg
+verdict,三宗碑 · 桑月,陆问潮 229岁 第 2591 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 104中品 74下品 草 2,witnessChild,衡璇院撤了俞枭的席，照霜门将一方借脉印推到案前。,crossing-blades.ogg one-brush.ogg minor-break.ogg
+confession,北岭 · 故人有罪,陆问潮 229岁 第 2591 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 104中品 74下品 草 2,admit,钉痕只在内院的留影上。碑上刻回桑月的名字，两张帖各有了自己的落款。,crossing-blades.ogg one-brush.ogg minor-break.ogg
+ridgeEnd,三座山,陆问潮 229岁 第 2591 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 104中品 74下品 草 2,ask,“我欠他的，不能叫桑月来还。”,one-brush.ogg minor-break.ogg shared-tea.ogg
+contract,炉前 · 听雪归鞘,陆问潮 229岁 第 2591 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 104中品 74下品 草 2,marry,她把听雪送回鞘里。“那就别站在门外。”,one-brush.ogg minor-break.ogg shared-tea.ogg
+forgeHome,两柄器 · 两把炉钥,陆问潮 229岁 第 2591 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 104中品 74下品 草 2,work12,她把炉钥放进你掌心。“夫君。”你抬头，她把风箱推过来。“这回轮到你守火了。”,shared-tea.ogg
+forgeHome,两柄器 · 两把炉钥,陆问潮 230岁 第 2603 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 320中品 74下品 草 2,work12,支脉里的浊气散尽。掌事奉上中品灵石。 骆清商买下灵髓与辅药，撤去讲席，闭门炼丹。　中品+216 · 月+12,shared-tea.ogg
+forgeHome,两柄器 · 两把炉钥,陆问潮 231岁 第 2615 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 536中品 74下品 草 2,work12,支脉里的浊气散尽。掌事奉上中品灵石。　中品+216 · 月+12,shared-tea.ogg
+forgeHome,两柄器 · 两把炉钥,陆问潮 232岁 第 2627 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 752中品 74下品 草 2,moveForge,支脉里的浊气散尽。掌事奉上中品灵石。　中品+216 · 月+12,shared-tea.ogg
+keys,旧约,陆问潮 233岁 第 2633 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 112中品 74下品 草 2,challenge-gem,她抓起一把火星，扬进弟子的炉中。两只炉口一齐亮了。 炉火已足五年。携器两胜后，可应炉中夜鸣。　中品-640 · 月+6,shared-tea.ogg hollow-stone.ogg
+keys,苏婉宁 · 元婴中期,陆问潮 233岁 第 2633 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 112中品 74下品 草 2,auto,苏婉宁已起势。,hollow-stone.ogg crossing-blades.ogg guard.ogg
+keys,传承,陆问潮 233岁 第 2633 月 元婴中期 · 600 听松剑经 伤 1 灵石 1极品 112中品 74下品 草 2,wakeSoul,追风连剑 · 破敌 61000　承伤 69000　剑痕齐发 · 天炉星火　败。苏婉宁付了4上品，取走归墟晶心。　伤+1,hollow-stone.ogg crossing-blades.ogg failure.ogg
+keys,炉中器影 · 元婴中期,陆问潮 233岁 第 2633 月 元婴中期 · 600 听松剑经 伤 1 灵石 1极品 112中品 74下品 草 2,auto,炉中器影压了下来。,hollow-stone.ogg split-echo.ogg guard.ogg
+keys,洞府 · 两念之间,陆问潮 233岁 第 2633 月 元婴中期 · 600 听松剑经 伤 2 灵石 1极品 112中品 74下品 草 2,rest,追风连剑 · 破敌 165000　承伤 24000　识破旧招 · 抱元归一 · 天炉星火　败。火线烧穿炉膛。三年后可再开炉，或耗上品修复。　伤+1,hollow-stone.ogg split-echo.ogg failure.ogg
+keys,洞府 · 两念之间,陆问潮 233岁 第 2639 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 112中品 74下品 草 2,work12,经脉里的淤血已散。 照霜门丹烟起。骆清商封了炉室，门前只留一根针。　伤-2 · 月+6,hollow-stone.ogg failure.ogg
+keys,洞府 · 两念之间,陆问潮 234岁 第 2651 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 328中品 74下品 草 2,focus,支脉里的浊气散尽。掌事奉上中品灵石。　中品+216 · 月+12,hollow-stone.ogg failure.ogg
+keys,洞府 · 两念之间,陆问潮 235岁 第 2653 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 8中品 74下品 草 2,work12,演过一重变化，入阵即用。　中品-320 · 月+2,hollow-stone.ogg failure.ogg
+keys,洞府 · 两念之间,陆问潮 236岁 第 2665 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 224中品 74下品 草 2,work12,支脉里的浊气散尽。掌事奉上中品灵石。 骆清商渡过三雷，婴成出窍。　中品+216 · 月+12,hollow-stone.ogg
+keys,洞府 · 两念之间,陆问潮 237岁 第 2677 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 440中品 74下品 草 2,focus,支脉里的浊气散尽。掌事奉上中品灵石。　中品+216 · 月+12,hollow-stone.ogg
+keys,洞府 · 两念之间,陆问潮 237岁 第 2679 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 120中品 74下品 草 2,seekSecond,演过一重变化，入阵即用。　中品-320 · 月+2,hollow-stone.ogg
+lands,三宗会帖 · 已收念 1 处,陆问潮 237岁 第 2679 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 120中品 74下品 草 2,valley,旧地还有未曾走过的路。,hollow-stone.ogg grand-ruins.ogg
+valley,无春 · 一只老去的手,陆问潮 237岁 第 2684 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 120中品 74下品 草 2,borrowSpring,肉身仍在洞府。另一双眼已在千里外睁开。　月+5,hollow-stone.ogg split-echo.ogg
+lands,三宗会帖 · 已收念 2 处,陆问潮 237岁 第 2684 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 120中品 74下品 草 2,resume,寒印从水底升起，泉脉穿过洞府，仍有一半流往谷中。,split-echo.ogg grand-ruins.ogg
+keys,洞府 · 两念之间,陆问潮 237岁 第 2684 月 元婴中期 · 600 听松剑经 伤 0 灵石 1极品 120中品 74下品 草 2,grow,两念在千里外彼此相望。,split-echo.ogg hollow-stone.ogg
+twoPlaces,定域 · 两处同时落雷,陆问潮 260岁 第 2957 月 元婴中期 · 1199 听松剑经 伤 0 灵石 1极品 120中品 74下品 草 2,domain,收功出关，已过273月。 古渡丹霞落水。砚舟送来第一道丹火，正是你教的起手式。　月+273,split-echo.ogg sky-weight.ogg routine-cultivate.ogg
+twoPlaces,双岸雷潮 · 元婴中期,陆问潮 260岁 第 2957 月 元婴中期 · 1199 听松剑经 伤 0 灵石 1极品 120中品 74下品 草 2,auto,双岸雷潮压了下来。,sky-weight.ogg crossing-blades.ogg guard.ogg
+petition,雷前 · 澄渊宗叩关,陆问潮 260岁 第 2957 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 120中品 74下品 草 2,deny,追风连剑 · 破敌 185000　承伤 0　剑痕齐发 · 炉火走雷 · 推演来势 · 抱元归一 · 天炉星火　胜。雷声落在你掌间。两处山河同时安静下来。 得雷鳞，可留作炼纹或出售。,crossing-blades.ogg trade-moves.ogg minor-break.ogg
+keys,集市,陆问潮 260岁 第 2957 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 120中品 74下品 草 2,commissionArt,你的封印纹丝未动。澄渊宗收回了请帖。帖后还有一行小字。「一年后，界闸见。」,trade-moves.ogg minor-break.ogg sky-weight.ogg
+keys,集市,陆问潮 260岁 第 2962 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 2上品 300中品 74下品 草 2,breakUpper,旧器上留着你的款。商行照名家的价钱结了账。　上品+2 · 中品+180 · 月+5,trade-moves.ogg minor-break.ogg sky-weight.ogg
+keys,无昼雷眼 · 余 475 月,陆问潮 260岁 第 2962 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 1上品 396中品 74下品 草 2,focus,掌柜取走一枚上品，余款结清。　上品-1 · 中品+96,trade-moves.ogg minor-break.ogg sky-weight.ogg
+keys,集市,陆问潮 261岁 第 2964 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 1上品 76中品 74下品 草 2,breakUpper,演过一重变化，入阵即用。　中品-320 · 月+2,sky-weight.ogg
+keys,传承,陆问潮 261岁 第 2964 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 172中品 74下品 草 2,sell-gotScale,掌柜取走一枚上品，余款结清。　上品-1 · 中品+96,sky-weight.ogg
+keys,集市,陆问潮 261岁 第 2964 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 3上品 172中品 74下品 草 2,breakUpper,雷鳞被封入别家的炉匣。　上品+3,sky-weight.ogg
+keys,集市,陆问潮 261岁 第 2964 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 2上品 268中品 74下品 草 2,breakUpper,掌柜取走一枚上品，余款结清。　上品-1 · 中品+96,sky-weight.ogg
+keys,无昼雷眼 · 余 473 月,陆问潮 261岁 第 2964 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 1上品 364中品 74下品 草 2,focus,掌柜取走一枚上品，余款结清。　上品-1 · 中品+96,sky-weight.ogg
+keys,无昼雷眼 · 余 471 月,陆问潮 261岁 第 2966 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 1上品 44中品 74下品 草 2,requestFord,演过一重变化，入阵即用。　中品-320 · 月+2,sky-weight.ogg
+keys,无昼雷眼 · 余 471 月,陆问潮 261岁 第 2966 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 1上品 44中品 74下品 草 2,share,“照霜门的人已经上船了。师父，给我半年。”渡口的旗影一晃。,sky-weight.ogg
+lightning,一座炉 · 两柄器,陆问潮 261岁 第 2966 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 1上品 44中品 74下品 草 2,forge,她将刀背贴在你掌心。“你试试，还烫不烫？”,sky-weight.ogg shared-tea.ogg
+fourth,第四渡 · 门里的人,陆问潮 261岁 第 2966 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 1上品 44中品 74下品 草 2,tap,两道器鸣合在一处。,shared-tea.ogg split-echo.ogg
+echoSky,第四渡 · 收念,陆问潮 261岁 第 2966 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 1上品 44中品 74下品 草 2,fourth,“找到了。”她挽起袖子，往那寸空白里走了一步。,split-echo.ogg heavens-close.ogg
+echoSky,界外身 · 元婴后期,陆问潮 261岁 第 2966 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 1上品 44中品 74下品 草 2,auto,界外身压了下来。,heavens-close.ogg crossing-blades.ogg guard.ogg
+truthSky,界上潮图,陆问潮 261岁 第 2966 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 1上品 44中品 74下品 草 2,publish,追风连剑 · 剑开界隙 · 破敌 235000　承伤 0　剑痕齐发 · 听雪断焰 · 推演来势 · 错开半拍 · 抱元归一 · 天炉星火　胜。她抓住你的手腕，自己的半边袖子已经湿透了。,crossing-blades.ogg sky-reply.ogg minor-break.ogg
+note,传承,陆问潮 261岁 第 2966 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 1上品 44中品 74下品 草 2,wakeSoul,后来的探舟有了归标。,sky-reply.ogg minor-break.ogg sky-weight.ogg
+note,炉中器影 · 元婴后期,陆问潮 261岁 第 2966 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 1上品 44中品 74下品 草 2,auto,炉中器影压了下来。,sky-weight.ogg split-echo.ogg guard.ogg
+note,传承,陆问潮 261岁 第 2966 月 元婴后期 · 1200 听松剑经 伤 1 灵石 1极品 1上品 44中品 74下品 草 2,studyArt,凝神辨影 · 破敌 31000　承伤 51000　败。火线烧穿炉膛。三年后可再开炉，或耗上品修复。　伤+1,sky-weight.ogg split-echo.ogg failure.ogg
+note,旧界闸 · 半扇石叶 · 余 879 月,陆问潮 262岁 第 2978 月 元婴后期 · 1200 听松剑经 伤 1 灵石 1极品 44中品 74下品 草 2,rest,截雷一剑已成。石壁上多了一道新痕。 砚舟抢在封渡前定住了回潮，给同门留下护婴的阵眼。　上品-1 · 月+12,sky-weight.ogg failure.ogg
+note,旧界闸 · 半扇石叶 · 余 876 月,陆问潮 262岁 第 2981 月 元婴后期 · 1200 听松剑经 伤 0 灵石 1极品 44中品 74下品 草 2,grow,经脉里的淤血已散。　伤-1 · 月+3,sky-weight.ogg failure.ogg
+note,旧界闸 · 半扇石叶 · 余 603 月,陆问潮 285岁 第 3254 月 元婴后期 · 1799 听松剑经 伤 0 灵石 1极品 44中品 74下品 草 2,open,收功出关，已过273月。 无名渡寄来两张手印。砚舟在小的那张旁边写着：“我也收徒了。”　月+273,sky-weight.ogg routine-cultivate.ogg
+summit,界闸 · 五道投影,陆问潮 285岁 第 3254 月 元婴后期 · 1799 听松剑经 伤 0 灵石 1极品 44中品 74下品 草 2,stone,天色在两岸分开。门里多出一块定界神石。,sky-weight.ogg routine-cultivate.ogg iron-pass.ogg
+summit,沈渡虚 · 元婴后期,陆问潮 285岁 第 3254 月 元婴后期 · 1799 听松剑经 伤 0 灵石 1极品 44中品 74下品 草 2,auto,沈渡虚已起势。,iron-pass.ogg crossing-blades.ogg guard.ogg
+late,传承,陆问潮 285岁 第 3254 月 元婴后期 · 1799 听松剑经 伤 1 灵石 1极品 44中品 74下品 草 2,wakeSoul,破绽反击 · 破敌 138000　承伤 25000　剑痕齐发 · 截雷一剑 · 抱元归一 · 天炉星火　败。神石留在闸上。你记下了五处落点。　伤+1,crossing-blades.ogg grand-ruins.ogg failure.ogg
+late,炉中器影 · 元婴后期,陆问潮 285岁 第 3254 月 元婴后期 · 1799 听松剑经 伤 1 灵石 1极品 44中品 74下品 草 2,auto,炉中器影压了下来。,grand-ruins.ogg split-echo.ogg guard.ogg
+late,一身修为 · 如何过门,陆问潮 285岁 第 3254 月 元婴后期 · 1799 听松剑经 伤 2 灵石 1极品 44中品 74下品 草 2,rest,追风连剑 · 破敌 41000　承伤 54000　剑痕齐发 · 天炉星火　败。火线烧穿炉膛。三年后可再开炉，或耗上品修复。　伤+1,grand-ruins.ogg split-echo.ogg failure.ogg
+late,一身修为 · 如何过门,陆问潮 285岁 第 3260 月 元婴后期 · 1799 听松剑经 伤 0 灵石 1极品 44中品 74下品 草 2,work12,经脉里的淤血已散。　伤-2 · 月+6,grand-ruins.ogg failure.ogg
+late,一身修为 · 如何过门,陆问潮 286岁 第 3272 月 元婴后期 · 1799 听松剑经 伤 0 灵石 1极品 260中品 74下品 草 2,work12,支脉里的浊气散尽。掌事奉上中品灵石。　中品+216 · 月+12,grand-ruins.ogg failure.ogg
+late,一身修为 · 如何过门,陆问潮 287岁 第 3284 月 元婴后期 · 1799 听松剑经 伤 0 灵石 1极品 476中品 74下品 草 2,work12,支脉里的浊气散尽。掌事奉上中品灵石。　中品+216 · 月+12,grand-ruins.ogg
+late,一身修为 · 如何过门,陆问潮 288岁 第 3296 月 元婴后期 · 1799 听松剑经 伤 0 灵石 1极品 692中品 74下品 草 2,force,支脉里的浊气散尽。掌事奉上中品灵石。 衡璇院以420中品接下澄渊宗的定界神石守契。　中品+216 · 月+12,grand-ruins.ogg
+half,小界试破,陆问潮 289岁 第 3308 月 元婴后期 · 1800 听松剑经 伤 0 灵石 1极品 212中品 74下品 草 2,testSky,小界裂开一线。里面竟是故乡的梨树。　中品-480 · 月+12,grand-ruins.ogg one-brush.ogg
+half,小界心魔 · 元婴后期,陆问潮 289岁 第 3308 月 元婴后期 · 1800 听松剑经 伤 0 灵石 1极品 212中品 74下品 草 2,auto,小界心魔压了下来。,grand-ruins.ogg crossing-blades.ogg guard.ogg
+half,小界试破,陆问潮 289岁 第 3308 月 元婴后期 · 1800 听松剑经 伤 1 灵石 1极品 212中品 74下品 草 2,rest,凝神辨影 · 破敌 31000　承伤 46000　败。记下变招，整备后再试。　伤+1,crossing-blades.ogg one-brush.ogg failure.ogg
+half,小界试破,陆问潮 289岁 第 3311 月 元婴后期 · 1800 听松剑经 伤 0 灵石 1极品 212中品 74下品 草 2,testSky,经脉里的淤血已散。　伤-1 · 月+3,crossing-blades.ogg one-brush.ogg failure.ogg
+half,小界心魔 · 元婴后期,陆问潮 289岁 第 3311 月 元婴后期 · 1800 听松剑经 伤 0 灵石 1极品 212中品 74下品 草 2,auto,小界心魔压了下来。,crossing-blades.ogg one-brush.ogg guard.ogg
+one,集市,陆问潮 289岁 第 3311 月 元婴后期 · 1800 听松剑经 伤 0 灵石 1极品 212中品 74下品 草 2,commissionArt,追风连剑 · 剑开界隙 · 破敌 206000　承伤 0　剑痕齐发 · 识破旧招 · 抱元归一 · 天炉星火　胜。手中多了一封故乡的旧信，信里夹着一朵梨花。,crossing-blades.ogg one-brush.ogg minor-break.ogg
+one,传承,陆问潮 290岁 第 3316 月 元婴后期 · 1800 听松剑经 伤 0 灵石 1极品 2上品 392中品 74下品 草 2,wakeSoul,旧器上留着你的款。商行照名家的价钱结了账。　上品+2 · 中品+180 · 月+5,crossing-blades.ogg one-brush.ogg minor-break.ogg
+one,炉中器影 · 元婴后期,陆问潮 290岁 第 3316 月 元婴后期 · 1800 听松剑经 伤 0 灵石 1极品 2上品 392中品 74下品 草 2,auto,炉中器影压了下来。,one-brush.ogg split-echo.ogg guard.ogg
+one,传承,陆问潮 290岁 第 3316 月 元婴后期 · 1800 听松剑经 伤 1 灵石 1极品 2上品 392中品 74下品 草 2,refine-spiritPearl0,追风连剑 · 破敌 177000　承伤 29000　截雷一剑 · 抱元归一 · 天炉星火　败。火线烧穿炉膛。三年后可再开炉，或耗上品修复。　伤+1,split-echo.ogg one-brush.ogg failure.ogg
+one,故乡 · 最后一张帖,陆问潮 290岁 第 3322 月 元婴后期 · 1800 听松剑经 伤 1 灵石 1极品 392中品 74下品 草 2,rest,炉中只留下「照妄」一道纹。御使后方可试招。　上品-2 · 月+6,one-brush.ogg
+one,故乡 · 最后一张帖,陆问潮 291岁 第 3325 月 元婴后期 · 1800 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,grow,经脉里的淤血已散。　伤-1 · 月+3,one-brush.ogg
+windLetter,离渡已过299年,陆问潮 313岁 第 3598 月 元婴后期 · 2399 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,openLetter,收功出关，已过273月。 砚舟备齐化婴灵材，封了洞府。　月+273,one-brush.ogg routine-cultivate.ogg
+one,故乡 · 最后一张帖,陆问潮 313岁 第 3598 月 元婴后期 · 2399 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,visitHome,纸上沾着旧茶渍。陆迟的那只杯子，已经许久没人用过。,one-brush.ogg routine-cultivate.ogg
+oldHome,梨树下 · 一丈二尺,陆问潮 313岁 第 3598 月 元婴后期 · 2399 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,measure,故乡的梨树已经高过了屋脊。,one-brush.ogg routine-cultivate.ogg
+oldFerry,青石渡 · 茶已温,陆问潮 313岁 第 3598 月 元婴后期 · 2399 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,oldKnot,头顶落下一朵梨花。江风穿过枝头，吹来古渡的钟声。,one-brush.ogg
+oldCourt,北台 · 旧剑,陆问潮 313岁 第 3598 月 元婴后期 · 2399 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,leaveLamp,红绳换过许多回。十来岁的孩子衔住绳尾，轻轻一抽。“阿满师父传下来的。您也会？”,one-brush.ogg hollow-stone.ogg
+oldHall,听松 · 有人接灯,陆问潮 313岁 第 3598 月 元婴后期 · 2399 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,nextYear,他松开灯芯。余雷落在你的袖中，暖了好一阵。,one-brush.ogg shared-tea.ogg
+oldRoad,山门 · 月与刀,陆问潮 313岁 第 3598 月 元婴后期 · 2399 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,homeLetter,一道像刀，一道像月。,one-brush.ogg shared-tea.ogg
+one,故乡 · 最后一张帖,陆问潮 313岁 第 3598 月 元婴后期 · 2399 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,writeBack,少年在门口站了很久，手里那张纸已经攥破了。,one-brush.ogg shared-tea.ogg
+one,故乡 · 最后一张帖,陆问潮 313岁 第 3598 月 元婴后期 · 2399 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,sign,他看了半晌，把纸角一点点捋平。“前辈，这一行，我能抄一份么？”,one-brush.ogg shared-tea.ogg
+separateTide,门前 · 她的第三十七里,陆问潮 313岁 第 3598 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,seeTide,小小一方印落下，江上天门重现。,one-brush.ogg sky-reply.ogg
+crossing,苏婉宁 · 裂界关,陆问潮 313岁 第 3598 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,watchTurn,苏婉宁独自踏入潮中，偏了半寸的两轮月亮渐渐重合。,one-brush.ogg sky-weight.ogg
+crossing,苏婉宁 · 裂界关,陆问潮 313岁 第 3598 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,watchGate,裂界关 · 第1合　凝神辨影 · 破敌 91000　承伤 21000　推演来势 · 碑林真影,one-brush.ogg sky-weight.ogg discern.ogg
+otherGate,裂界关 · 回望,陆问潮 313岁 第 3598 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,extend,裂界关受阻。照水盘的光在你脚边碎开了。　裂界关 · 6合　归元气刃 · 破敌 63000　承伤 43000　推演来势 · 碑林真影　败。潮声忽断。,sky-weight.ogg heavens-close.ogg failure.ogg
+otherGate,裂界关 · 元婴圆满,陆问潮 313岁 第 3598 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,auto,裂界关压了下来。,heavens-close.ogg crossing-blades.ogg guard.ogg
+crossing,苏婉宁 · 护婴关,陆问潮 313岁 第 3598 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,watchGate,追风连剑 · 破敌 139000　承伤 0　截雷一剑 · 抱元归一 · 天炉星火　胜。裂界关已过。她翻过潮图，背面还有一道水线。,crossing-blades.ogg split-echo.ogg minor-break.ogg
+crossing,苏婉宁 · 定标关,陆问潮 313岁 第 3598 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,watchGate,护婴关已过。她翻过潮图，背面还有一道水线。　护婴关 · 6合　守势化劲 · 破敌 24000　承伤 0　推演来势 · 借脉　胜。,split-echo.ogg heavens-close.ogg minor-break.ogg
+gate,界闸 · 两道旧印,陆问潮 313岁 第 3598 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,pressGate,苏婉宁已在门外。第三十七里亮起一道水线，贴着你的脚尖。　定标关 · 9合　守势化劲 · 破敌 40000　承伤 0　推演来势 · 古图定星　胜。,heavens-close.ogg iron-pass.ogg minor-break.ogg
+gate,六印阵 · 元婴圆满,陆问潮 313岁 第 3598 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,auto,六印阵压了下来。,iron-pass.ogg crossing-blades.ogg guard.ogg
+gate,界闸 · 两道旧印,陆问潮 313岁 第 3598 月 元婴圆满 · 2400 听松剑经 伤 1 灵石 1极品 392中品 74下品 草 2,rest,追风连剑 · 破敌 44000　承伤 54000　剑痕齐发 · 天炉星火　败。旧印还在。可让对方先行，或养好伤再来。　伤+1,iron-pass.ogg crossing-blades.ogg failure.ogg
+gate,界闸 · 两道旧印,陆问潮 314岁 第 3601 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,pressGate,经脉里的淤血已散。　伤-1 · 月+3,iron-pass.ogg crossing-blades.ogg failure.ogg
+gate,六印阵 · 元婴圆满,陆问潮 314岁 第 3601 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,auto,六印阵压了下来。,iron-pass.ogg crossing-blades.ogg guard.ogg
+gate,界闸 · 两道旧印,陆问潮 314岁 第 3601 月 元婴圆满 · 2400 听松剑经 伤 1 灵石 1极品 392中品 74下品 草 2,rest,凝神辨影 · 破敌 33000　承伤 45000　识破旧招　败。旧印还在。可让对方先行，或养好伤再来。　伤+1,crossing-blades.ogg iron-pass.ogg failure.ogg
+gate,界闸 · 两道旧印,陆问潮 314岁 第 3604 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 392中品 74下品 草 2,focus,经脉里的淤血已散。　伤-1 · 月+3,crossing-blades.ogg iron-pass.ogg failure.ogg
+gate,界闸 · 两道旧印,陆问潮 314岁 第 3606 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 72中品 74下品 草 2,work12,演过一重变化，入阵即用。　中品-320 · 月+2,crossing-blades.ogg iron-pass.ogg failure.ogg
+gate,界闸 · 两道旧印,陆问潮 315岁 第 3618 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 288中品 74下品 草 2,work12,支脉里的浊气散尽。掌事奉上中品灵石。　中品+216 · 月+12,iron-pass.ogg failure.ogg
+gate,界闸 · 两道旧印,陆问潮 316岁 第 3630 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 504中品 74下品 草 2,focus,支脉里的浊气散尽。掌事奉上中品灵石。　中品+216 · 月+12,iron-pass.ogg failure.ogg
+gate,界闸 · 两道旧印,陆问潮 316岁 第 3632 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 184中品 74下品 草 2,pressGate,演过一重变化，入阵即用。　中品-320 · 月+2,iron-pass.ogg failure.ogg
+gate,六印阵 · 元婴圆满,陆问潮 316岁 第 3632 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 184中品 74下品 草 2,auto,六印阵压了下来。,iron-pass.ogg crossing-blades.ogg guard.ogg
+gate,天门下 · 两柄器,陆问潮 316岁 第 3632 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 184中品 74下品 草 2,work12,守势化劲 · 破敌 78000　承伤 0　推演来势 · 抱元归一 · 母印回锋　胜。阵旗倒卷。对面撤了半步，露出第一块石阶。,crossing-blades.ogg one-brush.ogg minor-break.ogg
+gate,天门下 · 两柄器,陆问潮 317岁 第 3644 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 400中品 74下品 草 2,work12,支脉里的浊气散尽。掌事奉上中品灵石。 沈砚舟止于第3雷，丹力散尽，须养伤十年。　中品+216 · 月+12,crossing-blades.ogg one-brush.ogg minor-break.ogg
+gate,天门下 · 两柄器,陆问潮 318岁 第 3656 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 616中品 74下品 草 2,work12,支脉里的浊气散尽。掌事奉上中品灵石。　中品+216 · 月+12,one-brush.ogg minor-break.ogg
+gate,天门下 · 两柄器,陆问潮 319岁 第 3668 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 832中品 74下品 草 2,work12,支脉里的浊气散尽。掌事奉上中品灵石。　中品+216 · 月+12,one-brush.ogg
+gate,天门下 · 两柄器,陆问潮 320岁 第 3680 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 1048中品 74下品 草 2,focus,支脉里的浊气散尽。掌事奉上中品灵石。　中品+216 · 月+12,one-brush.ogg
+gate,天门下 · 两柄器,陆问潮 320岁 第 3682 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 728中品 74下品 草 2,work12,演过一重变化，入阵即用。　中品-320 · 月+2,one-brush.ogg
+gate,天门下 · 两柄器,陆问潮 321岁 第 3694 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 944中品 74下品 草 2,work12,支脉里的浊气散尽。掌事奉上中品灵石。　中品+216 · 月+12,one-brush.ogg
+gate,天门下 · 两柄器,陆问潮 322岁 第 3706 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 1160中品 74下品 草 2,focus,支脉里的浊气散尽。掌事奉上中品灵石。　中品+216 · 月+12,one-brush.ogg
+gate,天门下 · 两柄器,陆问潮 323岁 第 3708 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 840中品 74下品 草 2,work12,演过一重变化，入阵即用。　中品-320 · 月+2,one-brush.ogg
+gate,天门下 · 两柄器,陆问潮 324岁 第 3720 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 1056中品 74下品 草 2,pairGate,支脉里的浊气散尽。掌事奉上中品灵石。　中品+216 · 月+12,one-brush.ogg
+gate,天门重现,陆问潮 324岁 第 3726 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 96中品 74下品 草 2,knock,你把火引到她刀背上，她把另一把炉钥还给你。　中品-960 · 月+6,one-brush.ogg sky-reply.ogg
+split,天关 · 裂界,陆问潮 324岁 第 3726 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 96中品 74下品 草 2,split,三重天关，先裂界壁。,one-brush.ogg heavens-close.ogg
+split,裂界关 · 元婴圆满,陆问潮 324岁 第 3726 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 96中品 74下品 草 2,auto,裂界关压了下来。,one-brush.ogg heavens-close.ogg guard.ogg
+protect,天关 · 护婴,陆问潮 324岁 第 3726 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 96中品 74下品 草 2,protect,破绽反击 · 破敌 113000　承伤 0　剑痕齐发 · 紫焰卸震 · 截雷一剑 · 推演来势 · 天炉星火 · 原晶承震 · 开天　胜。裂界已过。石阶又亮了一层。,heavens-close.ogg minor-break.ogg
+protect,护婴关 · 元婴圆满,陆问潮 324岁 第 3726 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 96中品 74下品 草 2,auto,护婴关压了下来。,heavens-close.ogg guard.ogg
+navigate,定标 · 三潮合一,陆问潮 324岁 第 3726 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 96中品 74下品 草 2,align47,破绽反击 · 破敌 90000　承伤 0　母印火痕 · 截雷一剑 · 同炉火种 · 听雪回火 · 天炉星火 · 旧渡余灯　胜。护婴已过。石阶又亮了一层。,heavens-close.ogg split-echo.ogg minor-break.ogg
+mark,天关 · 定标,陆问潮 324岁 第 3726 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 96中品 74下品 草 2,mark,三盏灯同时落到刻痕上。水面翻转，真星升起。,heavens-close.ogg split-echo.ogg minor-break.ogg
+mark,定标关 · 元婴圆满,陆问潮 324岁 第 3726 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 96中品 74下品 草 2,auto,定标关压了下来。,heavens-close.ogg split-echo.ogg guard.ogg
+mark,天关 · 定标,陆问潮 324岁 第 3726 月 元婴圆满 · 2400 听松剑经 伤 1 灵石 1极品 96中品 74下品 草 2,rest,追风连剑 · 破敌 30000　承伤 54000　剑痕齐发 · 截雷一剑 · 天炉星火　败。记下变招，整备后再试。　伤+1,heavens-close.ogg failure.ogg
+mark,天关 · 定标,陆问潮 324岁 第 3729 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 96中品 74下品 草 2,mark,经脉里的淤血已散。　伤-1 · 月+3,heavens-close.ogg failure.ogg
+mark,定标关 · 元婴圆满,陆问潮 324岁 第 3729 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 96中品 74下品 草 2,auto,定标关压了下来。,heavens-close.ogg guard.ogg
+crossing,秦照晚 · 裂界关,陆问潮 324岁 第 3729 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 96中品 74下品 草 2,watchGate,照晚把自己的阵石一颗颗嵌进刀鞘。最后一颗，她用拇指按了两遍。,heavens-close.ogg sky-weight.ogg minor-break.ogg
+crossing,秦照晚 · 护婴关,陆问潮 324岁 第 3729 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 96中品 74下品 草 2,watchGate,裂界关已过。她抬了抬刀尖，指向下一道缝。　裂界关 · 6合　追风连剑 · 破敌 177000　承伤 0　推演来势 · 雷髓入刃 · 开天　胜。,sky-weight.ogg split-echo.ogg minor-break.ogg
+crossing,秦照晚 · 定标关,陆问潮 324岁 第 3729 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 96中品 74下品 草 2,watchGate,护婴关已过。她抬了抬刀尖，指向下一道缝。　护婴关 · 8合　守势化劲 · 破敌 35000　承伤 0　推演来势　胜。,split-echo.ogg heavens-close.ogg minor-break.ogg
+beyond,最后一步,陆问潮 324岁 第 3729 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 96中品 74下品 草 2,ascend,星海里，听雪敲了三下。第三声，落在你手心那把钥匙上。　定标关 · 8合　守势化劲 · 破敌 73000　承伤 0　推演来势　胜。,heavens-close.ogg sky-reply.ogg minor-break.ogg
+finish,飞升,陆问潮 324岁 第 3729 月 元婴圆满 · 2400 听松剑经 伤 0 灵石 1极品 96中品 74下品 草 2,reload,,

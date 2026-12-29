@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch, onMounted, onBeforeUnmount } from "vue";
 import type { State } from "../world";
-import type { Move, CombatArt } from "../combat";
+import { duelCast, type Move, type CombatArt, type DuelImpact } from "../combat";
 import type { CombatSnapshot } from "../scene2d/combat/sequence";
 import CombatField from "../scene2d/combat/CombatField.vue";
 import WorkPose from "../scene2d/WorkPose.vue";
@@ -14,7 +14,6 @@ import { contestPeer } from "./peers";
 import { contestPressure } from "./last-stand";
 import { contestRound } from "./rules";
 import DuelCast from "./DuelCast.vue";
-import { duelCast, type DuelImpact } from "../combat/duel";
 const props = defineProps<{
   game: State;
   guest?: ReturnType<typeof contestPeer>;

@@ -108,6 +108,7 @@ export function previewAction({
     power.armor += adjustment.armor ?? 0;
     powerNote += adjustment.note ?? "";
   }
+  let recovery=0,preserve=false;
   let sourceArt: string | undefined;
   const effects: CombatEffect[] = [];
   if (!["guard", "strike", "discern"].includes(move)) return null;
@@ -157,6 +158,7 @@ export function previewAction({
   for (const adjustment of adjustments) {
     if (adjustment.phase !== "exchange" || (adjustment.whenCorrect && !correct))
       continue;
+    recovery+=Math.max(0,adjustment.recovery??0);preserve ||= !!adjustment.preserve;
     damage = Math.max(1, damage + adjustment.damage);
     incoming = Math.max(0, incoming + adjustment.incoming);
     note += adjustment.note;
@@ -310,6 +312,7 @@ export function previewAction({
     incoming = 0;
     note += interrupted;
   }
+  if(preserve&&incoming>=d.hp)incoming=Math.max(0,d.hp-1);
   const remaining = d.hp - incoming;
   const survives = protectedTarget || d.enemy > damage;
   const healing = cross?.healing && profile.herbs>=bonuses.spring.herbs && remaining>0 && survives ? cross.healing : activeArt
@@ -323,6 +326,9 @@ export function previewAction({
     remaining > 0
       ? Math.max(0, Math.min(bonuses.spring.healing, power.hp - remaining))
       : 0;
+  // Later thunder waves may start with a lower ceiling than the character sheet.
+  const ceiling = Math.min(power.hp, (originalBattle.maxHp ?? originalProfile.power.hp) / unit);
+  const restored = Math.min(healing + (remaining > 0 && survives ? recovery : 0), Math.max(0, ceiling - remaining));
   // Historic late hazards intentionally do not recalculate lethal/healing outcomes.
   note += powerNote;
   for (const adjustment of adjustments) {
@@ -343,8 +349,8 @@ export function previewAction({
     correct,
     damage: Math.max(1, Math.round(damage * unit)),
     incoming: Math.max(0, Math.round(incoming * unit)),
-    healing: Math.max(0, Math.round(healing * unit)),
-    herbs: activeArt ? activeArt.herbs : healing > 0 ? bonuses.spring.herbs : 0,
+    healing: Math.max(0, Math.round(restored * unit)),
+    herbs: activeArt ? activeArt.herbs : healing > 0 && restored > 0 ? bonuses.spring.herbs : 0,
     art: art?.id,
     note: combatText(note, unit),
     effects,

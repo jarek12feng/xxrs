@@ -1,17 +1,21 @@
 import { learnVictoryArt } from "../equipment/victory-arts";
-import {openingFlow} from "../combat";
+import {
+  openingFlow,
+  openRival,
+  startRealmBattle,
+  activeCombatScale,
+  type CombatArt,
+  type Move,
+} from "../combat";
 import { canUsePoolTactic, poolTactics, type PoolTactic } from "./pool-tactic";
 import { availableLines, lines, pilotHere, type Line } from "./aman/pilot";
 import { allocationReply, tied } from "./aman/story";
 import { lotusActive, lotusChoices, openLotus, type LotusMove } from "./lotus";
-import { openRival } from "../combat/rivals";
-import { startRealmBattle, activeCombatScale } from "../combat";
 import { realmPrice } from "../economy/realm";
 import { endLife } from '../mortality';
 import { reagentEscortSurcharge, reagentTerms } from "../world-revisits/projection";
 import { freshAssay, startAssay, assayMethod, assayMoves, type AssayMove } from "./assay";
 import type { State } from "../world";
-import type { CombatArt, Move } from "../combat";
 import { foundationPower } from "../foundation-journey/combat";
 import { advanceMonths } from "../timeline";
 import { formatStones, settleResources } from "../economy";

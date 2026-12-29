@@ -21,15 +21,16 @@ it("先见石阶，匾下停留，山门让出远景时乐声渐满", () => {
   expect(end.music).toBe(1);
 });
 
-it("等两层画就绪才抬头，停在远峰，离场释放配乐", async () => {
+it("等两层画就绪才抬头，见桥听陆迟说话，演出结束直接进药庐", async () => {
   const host = document.createElement("div");
   let track!: ReturnType<typeof provideTravelAudio>;
   let frame: FrameRequestCallback | undefined;
+  const enter = vi.fn();
   vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => { frame = cb; return 1; });
   vi.stubGlobal("cancelAnimationFrame", () => { frame = undefined; });
   const app = createApp({ setup() {
     track = provideTravelAudio(vi.fn(), vi.fn(), () => ({ music: "mystery", ambient: null }), vi.fn());
-    return () => h(TingsongGate);
+    return () => h(TingsongGate, { onEnter: enter });
   } });
   app.mount(host);
   try {
@@ -45,11 +46,17 @@ it("等两层画就绪才抬头，停在远峰，离场释放配乐", async () =
     const now = performance.now();
     frame!(now + 4800);
     expect(track.value?.scoreLevel?.()).toBeCloseTo(.55);
+    expect(host.textContent).toContain("跳过演出");
+    expect(host.textContent).toContain("在家晒药");
+    frame!(now + 7100);
+    await nextTick();
+    expect(host.textContent).toContain("云里那座桥");
+    expect(enter).not.toHaveBeenCalled();
     frame!(now + ascentDuration + 100);
     await nextTick();
     expect(host.querySelector(".distant")).toBeTruthy();
     expect(track.value?.scoreLevel?.()).toBe(1);
-    expect(host.textContent).toContain("回望山门");
+    expect(enter).toHaveBeenCalledOnce();
   } finally {
     app.unmount();
     vi.unstubAllGlobals();

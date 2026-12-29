@@ -25,6 +25,8 @@ export function sequenceIndex(length: number, repeatFrom: number | null, elapsed
   return repeatFrom + ((elapsed - length) % (length - repeatFrom));
 }
 export interface AutoSituation {
+  /** Explicit continuous play accepts the risk of a losing move. Default safety stops are unchanged. */
+  commitToEnd?: boolean;
   units?: Pick<BattleState, "combatScale" | "enemyScale">;
   rules: AutoRules;
   playerMax: number;
@@ -83,7 +85,9 @@ export function autoDecision(
     const chosen = byHabit(ready, hp, strategy, planned, situation, lesson?.id);
     // Hazard checks may veto this one command. They must not rank alternatives.
     const option = options.find(o => o.id === chosen?.id);
-    if (!option?.forecast || option.warning || option.forecast.outcome === "loss" || option.forecast.incoming >= hp) return;
+    if (!option?.forecast || option.warning) return;
+    if (situation?.commitToEnd) return chosen;
+    if (option.forecast.outcome === "loss" || option.forecast.incoming >= hp) return;
     // Leave enough room to change course before a blind commitment, unless
     // the player explicitly queued it or chose an aggressive strategy.
     if (strategy !== "aggressive" && option.id !== planned && option.forecast.incoming * 4 >= hp * 3) return;
@@ -124,6 +128,10 @@ export function autoDecision(
       (score === best.score && herbs < best.herbs) ||
       (score === best.score && herbs === best.herbs && loss < best.loss)
     ) best = { decision: tactic ? { id, reason: tactic.reason } : { id }, priority, score, herbs, loss };
+  }
+  if (!best && situation?.commitToEnd) {
+    const ready = new Set(options.filter(o => !o.disabled && !o.warning && o.forecast && o.forecast.herbs <= remainingHerbs).map(o => o.id));
+    return byHabit(ready, hp, strategy, planned, situation);
   }
   return best?.decision;
 }

@@ -153,8 +153,8 @@ it("乘舟人物位于船中，略过保留目的地，完成不重复通知", a
   expect(s.finished).toHaveBeenCalledOnce();
   expect(s.host.querySelector("section")?.dataset.phase).toBe("arrived");
   expect(s.close).not.toHaveBeenCalled();
-  await s.click("步入雪线");
-  expect(s.close).toHaveBeenCalledOnce();
+  expect(s.host.textContent).not.toContain("步入雪线");
+  expect(s.host.querySelector(".travel-playback-actions button")).toBeNull();
 });
 it("恢复余程从原进度继续，减少动态只发一次完成", async () => {
   const s = await mount("flight", 0.5, false, undefined, { firstSwordFlight: true });
@@ -248,7 +248,7 @@ it("正式首飞和试剑坡各有独立配乐", async () => {
   const first = await mount("flight", 0, false, undefined, { firstSwordFlight: true });
   expect(first.onStage.value).toMatchObject({ music: "grand-first-flight", ambient: "mountain-wind", quietAmbience: true });
   await first.tick(500);
-  await first.click("步入雪线");
+  await first.click("跳过演出");
   cleanup();
   expect(first.cut.mock.calls).toEqual([["grand-first-flight"]]);
   expect(first.onStage.value).toBeUndefined();
@@ -270,7 +270,7 @@ it("元婴踏虚以独立配乐和轻风播放，提前进入现场时收掉旅�
   cleanup();
   const skipped = await mount("flight", 0, false, undefined, { realm: 3 });
   await skipped.tick(500);
-  await skipped.click("步入雪线");
+  await skipped.click("跳过演出");
   expect(skipped.close).toHaveBeenCalledOnce();
   cleanup();
   cleanup = () => {};

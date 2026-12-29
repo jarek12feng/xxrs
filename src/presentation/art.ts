@@ -173,3 +173,14 @@ export function heroFlightAppearance(id: CharacterId, realm?: number) {
     landing: kind === 'nascent' ? '敛去灵光 · 徐步落地' : kind === 'golden' ? '缓落丹元 · 衣袂归宁' : '放缓剑势 · 收剑落地',
   };
 }
+
+/** Use the same outfit on the road, at touchdown and in chapter dialogue. */
+export function heroPoseArt(game: HeroState, pose: Pose | "flight" | "spring" | "blade" | "breath") {
+  const id = heroArt(game);
+  if (pose === "flight") return heroFlightAppearance(id, game.realm).src;
+  if (pose === "spring" || pose === "blade" || pose === "breath") {
+    const outfit = maleHeroOutfit(id);
+    return outfit ? `/art/hero-life/${outfit}-${pose}.webp` : characterArt(id);
+  }
+  return characterArt(id, pose);
+}

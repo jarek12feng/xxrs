@@ -1,7 +1,5 @@
 import { createLoopPlayer, type MusicCue } from "./local-music";
-import { audioUrl, grandScores, type AmbientCue } from "./foundation-audio";
-import { storyFilms, storyLoops } from "./presentation/event-music";
-import { endingScores } from "./nascent-journey/ending-sound-cues";
+import { audioUrl, type AmbientCue } from "./foundation-audio";
 import { effectGain, type EffectOptions, type createFileEffects } from "./file-effects";
 import { soundCues, type SoundCue } from "./sound-cues";
 // Procedural local soundscape. This module never reads or writes game state/RNG.
@@ -159,9 +157,7 @@ export function createSoundscape(
       mood = next;
       ambientCue = cue;
       // Keep rests in the authored mixes quiet. Explicit location ambience still plays.
-      proceduralAmbience = !cue && !(music && (Object.hasOwn(grandScores, music) ||
-        Object.hasOwn(storyLoops, music) || Object.hasOwn(storyFilms, music) ||
-        Object.hasOwn(endingScores, music)));
+      proceduralAmbience = !cue && !music;
       if (!proceduralAmbience) stopAtmosphere();
       if (cue) ambient?.scene(cue);
       ambient?.settings(enabled && cue !== null, ambience);

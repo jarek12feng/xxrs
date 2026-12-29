@@ -1,0 +1,1289 @@
+<script setup lang="ts">
+import { heroPoseArt } from "../presentation/art";
+import FirstFlight from "./FirstFlight.vue";
+import { wallet } from "../economy/holdings";
+import {journeys,offerNote} from "../economy/peers/report";
+import { saleReport } from "../economy/sales";
+import { houseNotes } from "../abode/cycles";
+import { heirlooms } from "../economy/legacy";
+import { opportunity, type Desk } from "../economy/market";
+import { computed, ref, watch, nextTick, onBeforeUnmount } from "vue";
+import type { State, Intent } from "../world";
+import PuzzleBoard from "../puzzles/PuzzleBoard.vue";
+import { suFigure } from "./attire";
+import { letters } from "../high-realms/letters";
+import { trailNotes } from "../high-realms/explore";
+import { highView } from "../high-realms/rules";
+import { controlDescription } from "../equipment/control";
+import { realmStageLabel } from "../progression/cultivation";
+import { view } from "./rules";
+import { paths } from "./opening";
+import { people } from "./state";
+const props = defineProps<{
+  game: State;
+  busy: boolean;
+  paused: boolean;
+  audible: boolean;
+  act: (intent: Intent) => Promise<boolean>;
+}>();
+const emit = defineEmits<{ panel: [name: string]; sound: []; title: [] }>();
+const late = computed(() => props.game.high);
+const data = computed(() =>
+  late.value ? highView(props.game) : view(props.game),
+);
+const frame = computed(() => data.value.frame);
+const route = computed(() => ("route" in frame.value ? frame.value.route : ""));
+const v = computed(() => props.game.second!);
+const b = computed(() => props.game.qiJourney.volume!);
+// Only a successful hand-off can start the film. Restoring a ferry save
+// goes straight to the conversation, without another command or clock tick.
+const flying = ref(false);
+watch(
+  () => props.game,
+  (game, old) => {
+    flying.value =
+      old.second?.scene === "oath" &&
+      game.second?.scene === "ferry" &&
+      game.realm === 1 &&
+      old.life === game.life &&
+      game.status === "alive" &&
+      !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  },
+);
+async function landed() {
+  flying.value = false;
+  await nextTick();
+  dock.value
+    ?.querySelector<HTMLButtonElement>("[data-step]:not(:disabled)")
+    ?.focus({ preventScroll: true });
+}
+const d = computed(() => late.value?.duel ?? v.value.duel);
+const backgrounds: Record<string, string> = {
+  ...Object.fromEntries(
+    "sky-breach cloud-forge ridge-bank ridge-ford half-gate pear-orchard anchor-water spirit-landing springless-valley star-steles trial-quay"
+      .split(" ")
+      .map((x) => [x, "nascent-journey"]),
+  ),
+  ...Object.fromEntries(
+    "ink-pool blank-stele sunken-palace shuttle infant-mirror sky-fault last-threshold thunder-cleft sea-doors tide-eye hanging-sea under-current night-eye"
+      .split(" ")
+      .map((x) => [x, "secret-realms"]),
+  ),
+  "tingsong-gate": "initiation",
+  courtyard: "shadow-trail",
+  "tingsong-empty-v1": "sect-contest",
+  "tribulation-platform-v1": "nascent-tribulation",
+  "tribulation-cleared-v1": "nascent-tribulation",
+  evergreen: "gate-cinema",
+  ferry: "outer-sea",
+  inner: "outer-sea",
+  ruins: "outer-sea",
+  vault: "conclave",
+  "lotus-pool": "lizhao",
+  hall: "sect-return",
+  "qingzhang-pass-v1": "scene2d",
+  "covenant-courtyard": "important-scenes",
+  chamber: "realm-cinema",
+  cliff: "tide-cliff",
+  "lamp-room": "companionship",
+  "medicine-valley-spring": "qi-progression",
+  "forge-terrace": "nascent-journey",
+  "market-hall": "auction",
+  "court-empty-v1": "conclave",
+  "river-panorama": "wayfaring",
+  "tingsong-peaks": "initiation",
+  "heaven-river": "secret-realms",
+  terrace: "moon-pool",
+  "zhaoxuan-chamber": "secret-pact",
+  "zhaoxuan-outer-gate-v1": "secret-pact",
+};
+const desk = ref<Desk>();
+const atHome = computed(() => desk.value === "洞府");
+const desks = computed(() => [
+  ...new Set(
+    data.value.list.flatMap((a) =>
+      "section" in a && a.section ? [a.section] : [],
+    ),
+  ),
+]);
+const ledger = computed(() => wallet(props.game));
+const dwelling = computed(() => houseNotes(props.game));
+const relics = computed(() => heirlooms(props.game));
+const guide = computed(() => ({
+  集市:
+    props.game.high?.scene === "auction"
+      ? "先看五件小拍。入席竞铜骨后，余物按场中出价落槌。"
+      : (props.game.estate?.history?.goal
+          ? "所求 · " + props.game.estate.history.goal + "。"
+          : "") + "百下品抵一中品。上品与极品须亲自取用。",
+  传承: relics.value || "御使已炼纹的法宝，斗法时方能使出那一招。",
+  洞府: dwelling.value,
+  旧约: offerNote(props.game) || "说定的炉期和阵资，闭关时也会到期。",
+}));
+const land = computed(() => {
+  if (atHome.value) {
+    const m = props.game.abode?.mode;
+    return (
+      "/art/" +
+      (m === "crop"
+        ? "qi-progression/medicine-valley-spring"
+        : m === "sword"
+          ? "nascent-journey/forge-terrace"
+          : m === "star" || m === "train"
+            ? "moon-pool/terrace"
+            : m === "crystal" || m === "sell"
+              ? "nascent-journey/springless-valley"
+              : "companionship/lamp-room") +
+      ".webp"
+    );
+  }
+  const key = frame.value.background;
+  return (
+    "/art/" + (backgrounds[key] ?? "foundation-journey") + "/" + key + ".webp"
+  );
+});
+const peopleArt: Record<string, string> = {
+  顾沧遥: "conclave/gu-cangyao-v1",
+  俞枭: "characters/raider",
+  青衣人: "scene-people/cen-ji-standing-v1",
+  阿满: "lizhao/aman",
+  韩砺舟: "review-fixes/han-lizhou",
+  阮芷: "shadow-trail/ruan-zhi",
+  纪闻霜: "conclave/ji-wenshuang-v1",
+  叶问苓: "conclave/ye-wenling-v1",
+  阙行舟: "nascent-journey/que-xingzhou",
+  沈渡虚: "nascent-journey/sluice-master",
+  陆迟: "characters/luchi",
+  巩砚: "characters/gongyan",
+  卢雁回: "scene-people/lu-yanhui-standing-v1",
+  段厉: "characters/raider",
+  许照岚: "scene-people/xu-zhaolan-standing-v1",
+  温蘅: "characters/wenheng",
+  季衡: "initiation/jiheng-standing",
+  郁青: "characters/yuqing",
+  郁晚舟: "foundation-journey/healer-sister",
+  贺崇: "secret-pact/he-chong-field-v1",
+  叶照: "secret-pact/ye-zhao-field-v1",
+  裴逐风: "characters/peizhufeng",
+  罗砺: "foundation-journey/rank-luoli",
+  祝庭: "foundation-journey/ferry-guard",
+  严策: "foundation-journey/ferry-guard",
+  柳知微: "scene-people/lizhao-apothecary-v1",
+};
+const beasts: Record<string, string> = {
+  寒潭鳞蛟: "puppets/pearl-dragon",
+  泉底寒蛟: "puppets/pearl-dragon",
+  镇潮铜蟹: "puppets/tide-crab",
+  吞星鳞蛟: "puppets/pearl-dragon",
+  内府守枢鳞蛟: "puppets/pearl-dragon",
+  窃阵傀儡: "puppets/star-crane",
+  玄鳞螈: "foundation-growth/darkscale-salamander-field",
+  霜角鹿: "foundation-growth/frost-antler-deer-field",
+  踏罡彪: "bestiary/wind",
+  衔月灵虺: "moon-pool/serpent",
+  执锚鼍将: "bestiary/sluice",
+  吞毒炉蟾: "bestiary/furnace",
+  木鹿禁: "puppets/orchid-stag",
+};
+const su = computed(() => suFigure(props.game));
+const actor = computed(() => {
+  const name = frame.value.actor;
+  if (!name) return "";
+  if (late.value) {
+    if (["双岸雷潮", "器中劫雷", "劫雷", "试雷阵", "裂界关"].includes(name))
+      return "/art/nascent-tribulation/lightning-strike-v1.webp";
+    if (
+      [
+        "护婴关",
+        "定标关",
+        "照神阵",
+        "六印阵",
+        "七针残阵",
+        "遗府镇门阵",
+        "炉中器影",
+        "地肺阴火",
+      ].includes(name)
+    )
+      return "/art/nascent-tribulation/tribulation-ward-v1.webp";
+    if (["界外身", "小界心魔", "碑中身", "碑中真影"].includes(name))
+      return "/art/hero-life/nascent-attack.webp";
+    if (name === "沉钟阵") return "/art/treasures/bell.webp";
+  }
+  if (name === "苏婉宁") return su.value.src;
+  if (name === "贺崇" && d.value)
+    return "/art/secret-pact/he-chong-combat.webp";
+  if (name === "秦照晚")
+    return (
+      "/art/qin-zhaowan/" +
+      (d.value || late.value?.passage || v.value.scene === "fire"
+        ? "saber"
+        : "forge") +
+      ".png"
+    );
+  return (
+    "/art/" +
+    (peopleArt[name] || beasts[name] || "conclave/spirit-array-stone-v1") +
+    ".webp"
+  );
+});
+const hero = computed(() => {
+  if (
+    late.value &&
+    [
+      "last-threshold",
+      "sky-fault",
+      "ridge-bank",
+      "night-eye",
+      "heaven-river",
+    ].includes(frame.value.background) &&
+    props.game.realm === 3 &&
+    !late.value.duel?.effect
+  )
+    return heroPoseArt(props.game, "flight");
+  const pose =
+    v.value.scene === "river" &&
+    v.value.flags.answered &&
+    props.game.daoLineage?.form
+      ? props.game.daoLineage.form
+      : d.value
+        ? d.value.effect === "strike"
+          ? "attack"
+          : d.value.effect === "guard"
+            ? "guard"
+            : d.value.effect === "discern"
+              ? data.value.main
+              : "idle"
+        : ["core", "ascend", "stable"].includes(v.value.scene)
+          ? "meditate"
+          : v.value.scene === "river"
+            ? "flight"
+            : "idle";
+  return heroPoseArt(props.game, pose);
+});
+const details = ref(false),
+  auto = ref(false),
+  log = ref(false),
+  lock = ref(false),
+  prep = ref(false),
+  dock = ref<HTMLElement>();
+const puzzle = computed(() =>
+  "puzzle" in frame.value ? frame.value.puzzle : undefined,
+);
+const landmarks = computed(() =>
+  late.value && !desk.value && !prep.value
+    ? (data.value as ReturnType<typeof highView>).list.filter((x) => x.point)
+    : [],
+);
+const lead = computed(() =>
+  late.value && !desk.value && !prep.value
+    ? opportunity(data.value as ReturnType<typeof highView>)
+    : undefined,
+);
+const choices = computed(() =>
+  data.value.list.filter((a) =>
+    "section" in a && a.section
+      ? a.section === desk.value
+      : !desk.value && !!a.side === prep.value,
+  ),
+);
+let timer: ReturnType<typeof setTimeout>,
+  gone = false;
+function followLead() {
+  const action = lead.value;
+  if (!action?.section) return;
+  desk.value = action.section;
+  void nextTick(() => {
+    const button = dock.value?.querySelector<HTMLButtonElement>(
+      '[data-step="' + action.id + '"]',
+    );
+    button?.focus();
+    button?.scrollIntoView?.({ block: "nearest" });
+  });
+}
+function inspect() {
+  stop();
+  details.value = !details.value;
+  dock.value
+    ?.querySelector<HTMLButtonElement>("button:not(:disabled)")
+    ?.focus();
+}
+function stop() {
+  clearTimeout(timer);
+  auto.value = false;
+}
+async function take(action: string) {
+  if (props.paused || props.busy || lock.value || log.value || gone) return;
+  if (action === "auto" && auto.value) {
+    stop();
+    return;
+  }
+  stop();
+  lock.value = true;
+  let ok = false;
+  try {
+    ok = await props.act({ type: "volume", step: b.value.step, action });
+  } finally {
+    lock.value = false;
+  }
+  if (
+    !gone &&
+    ok &&
+    action === "auto" &&
+    !log.value &&
+    d.value &&
+    !props.paused
+  ) {
+    auto.value = true;
+    timer = setTimeout(
+      () => {
+        auto.value = false;
+        void take("auto");
+      },
+      matchMedia("(prefers-reduced-motion: reduce)").matches ? 180 : 970,
+    );
+  }
+}
+onBeforeUnmount(() => {
+  gone = true;
+  stop();
+});
+watch(
+  () => props.paused,
+  (x) => {
+    if (x) stop();
+  },
+);
+watch(
+  () =>
+    [
+      late.value?.council?.visit,
+      late.value?.raid,
+      late.value?.passage?.step,
+      late.value?.trip?.place,
+      late.value?.trip?.step,
+      late.value?.scene ?? v.value?.scene,
+      !!d.value,
+      v.value?.round,
+    ].join("/"),
+  () => {
+    details.value = false;
+    prep.value = false;
+    desk.value = undefined;
+    dock.value?.scrollTo?.(0, 0);
+  },
+);
+watch(desks, (items) => {
+  if (desk.value && !items.includes(desk.value)) desk.value = undefined;
+});
+watch(
+  [prep, desk],
+  () => {
+    dock.value?.scrollTo?.(0, 0);
+  },
+  { flush: "post" },
+);
+function revealPeer(event: Event) {
+  const row = event.currentTarget as HTMLDetailsElement;
+  if (row.open) row.scrollIntoView({ block: "nearest" });
+}
+const peers = computed(() => log.value ? journeys(props.game) : []);
+const bag = computed(() => {
+  if ("marks" in data.value.v)
+    return [
+      controlDescription(props.game),
+      props.game.treasures.ascendant?.active === "jade"
+        ? "山河砚在御"
+        : props.game.treasures.ascendant?.active === "sky"
+          ? "太虚梭在御"
+          : "",
+      trailNotes(data.value as ReturnType<typeof highView>),
+      props.game.outerSea.method === "clear" ? "澄息守中" : "",
+      props.game.conclave.method === "still" ? "抱元守神" : "",
+      props.game.nascentSoul.marrow + " 份灵髓",
+      props.game.nascentSoul.pills + " 枚凝婴丹",
+      late.value?.relic === "ink"
+        ? "山河砚"
+        : late.value?.relic === "shuttle"
+          ? "太虚梭"
+          : "",
+    ]
+      .filter(Boolean)
+      .join("　");
+  const { s, f, g, j, main, pact, q } = data.value as ReturnType<typeof view>;
+  return [
+    paths[main] + " · 研修 " + s.growth.training[main] + " 层",
+    j.equipped &&
+      (j.equipped === "sword" ? "灵剑" : "灵瓶") +
+        " " +
+        j.relics[j.equipped] +
+        " 阶",
+    f.free && "秦家炉牌",
+    f.chill && "寒髓碎晶",
+    f.root && "药田母根",
+    f.ore && "器髓",
+    f.flame && "地火",
+    f.reserve && "护身符",
+    f.study && "折潮诀",
+    pact.manual && "照玄护脉",
+    q.moon?.prize &&
+      { edge: "照月锋", bloom: "白莲息", echo: "对影式" }[q.moon.prize],
+    "灵蕴草 " + (s.materials?.foundation ?? 0),
+    "芝心 " + g.medicine,
+    "凝丹丹药 " + g.pills,
+  ]
+    .filter(Boolean)
+    .join("　");
+});
+const notes = computed(() => {
+  if (late.value) {
+    const h = late.value,
+      has = (m: string) => h.marks.includes(m);
+    return [
+      h.bond === "qin"
+        ? "与秦照晚结契"
+        : h.bond === "su"
+          ? "与苏婉宁结契"
+          : props.game.social.bonded
+            ? "与婉宁相许"
+            : "",
+      has("wen") && "救下温蘅",
+      has("lostWen") && "药庐旧针已焦",
+      has("proof") && "桑月的七笔旧账",
+      has("suLoss") && "婉宁烧图脱身",
+      has("suAid") && "归潮互救",
+      has("heDead") &&
+        (has("cutLamp")
+          ? "阮芷收回战帖"
+          : has("ambushHe")
+            ? "阮芷追查北台伏阵"
+            : has("lifeDuel")
+              ? "北台生死帖"
+              : "阮芷收下血帖"),
+      has("paidLetter") && "方砚收到赔罪书",
+      has("carved") && "三舟碑已补槐娘",
+      has("cable") && "第四舟的红缆",
+      has("drugRestored")
+        ? "韩砺舟收下赔礼"
+        : has("drugStolen")
+          ? "韩砺舟断了炉约"
+          : has("drugPaid")
+            ? "药签已清"
+            : has("drugPact")
+              ? "欠韩砺舟半盏药汁"
+              : "",
+      has("scar") && "三峰弟子已废功",
+      has("qinHelp") && "与照晚守过地火",
+      has("qinThunder") && "听雪得了雷髓",
+      has("qinLed") && "照晚已先渡",
+      has("firstSu") && "婉宁已先渡",
+      has("loneStep") && "两界相隔",
+      has("qinCross") && "与照晚同过三关",
+      has("suCross") && "与婉宁同过三关",
+      has("oldCrystal") && "双盘引晶",
+      has("oldSpring") && "蜕影夺泉",
+      has("oldAtlas") && "背风取图",
+      has("oldBolt") && "侧尺收雷",
+      has("oldAnchor") && "回剑托灯",
+      h.council?.dispute?.moved &&
+        !h.council.dispute.answer &&
+        "旧印封闸，有人争先",
+      h.wins + " 胜 " + h.losses + " 败",
+    ]
+      .filter(Boolean)
+      .join("　");
+  }
+  const { v, f, b, s, pact } = data.value as ReturnType<typeof view>;
+  return [
+    f.pan ? "照水盘已修好" : f.snatch ? "欠苏婉宁一块器髓" : "",
+    v.mirror !== "none" &&
+      "照隙镜归" + (v.mirror === "me" ? "你" : people[v.mirror]),
+    f.furnace ? "听雪已定火" : f.spent ? "罗砺带走地火" : "",
+    b.flags.betray && !b.flags.peiPaid && "欠裴逐风半式",
+    b.flags.chiDebt
+      ? "欠陆迟一枚筑基丹"
+      : b.flags.repaid
+        ? "已补给陆迟一丹"
+        : b.flags.gift && "曾赠陆迟一丹",
+    f.scar ? "贺崇折了右腕" : f.cured ? "贺崇右手已能执剑" : "",
+    pact.aggressor !== "none" &&
+      !f.duel &&
+      (pact.settled
+        ? "照玄旧账已清"
+        : pact.aggressor === "player"
+          ? "照玄先毁约"
+          : "贺崇先拔剑"),
+    f.saved && "叶照留钉",
+    f.caughtYe && "曾在外桩与叶照互接归绳",
+    f.fourth && "裴逐风第四剑从足下起",
+    f.dryBed && "卢雁回标出晴川干涧",
+    b.flags.beltKnot && "巩砚的腰带活扣",
+    f.sealOutside && "退帖朱印落在折缝外 · 古渡",
+    f.visitLu && s.journey.maps.sea < 3 && "陆家旧信 · 回春谷、雾岭、雾海孤灯",
+    s.social.bonded && "与婉宁相许",
+    v.holder !== "none" &&
+      people[v.holder] +
+        (s.month >= v.due ? "已将芝心入炉" : "将在第 " + v.due + " 月开炉"),
+  ]
+    .filter(Boolean)
+    .join("　");
+});
+</script>
+<template>
+  <FirstFlight
+    v-if="flying"
+    :game="game"
+    :audible="audible"
+    @sound="emit('sound')"
+    @done="landed"
+  />
+  <main
+    v-else
+    class="volume-view second"
+    :class="{ fighting: d }"
+    :data-stage="late?.trip?.place ?? late?.scene ?? v.scene"
+    :data-high="!!late"
+    :data-land="frame.background"
+    :data-turn="b.step"
+  >
+    <Transition name="landscape"
+      ><div
+        class="view-land"
+        :key="land"
+        :style="{ backgroundImage: 'url(' + land + ')' }"
+    /></Transition>
+    <header>
+      <b>{{ game.name }}　{{ Math.floor(game.age / 12) }}岁</b
+      ><span>第 {{ game.month }} 月</span>
+      <span
+        >{{
+          late
+            ? realmStageLabel(game) + " · " + late.power
+            : game.realm === 2
+              ? "金丹初成"
+              : "筑基 · " + data.q.cultivation + "/600"
+        }}　{{ paths[data.main] }}　伤 {{ game.injury }}</span
+      >
+      <span>灵石 {{ ledger }}　草 {{ game.herbs }}</span>
+      <button
+        @click="
+          stop();
+          log = !log;
+        "
+      >
+        行囊与旧事
+      </button>
+      <button @click="emit('sound')">{{ audible ? "静音" : "开声" }}</button
+      ><button
+        @click="
+          stop();
+          emit('panel', 'system');
+        "
+      >
+        菜单
+      </button>
+    </header>
+    <section :inert="log" class="view-field" :key="land">
+      <svg
+        v-if="!late && v.scene === 'peak'"
+        class="sword-lights"
+        viewBox="0 0 300 110"
+        aria-hidden="true"
+      >
+        <path
+          v-for="n in 3"
+          :key="n"
+          :transform="`translate(${(n % 2) * 45},${n * 23})`"
+          d="M0 0 Q94 -9 195 15 Q103 -4 0 0"
+          fill="#f9ffff"
+        />
+      </svg>
+      <h1>{{ desk || frame.title }}</h1>
+      <div
+        class="words"
+        :class="{ greeting: !late && v.scene === 'ferry' && !details && !desk }"
+        aria-live="polite"
+        :key="details ? 'details' : d ? frame.tell : frame.story"
+      >
+        {{
+          desk
+            ? guide[desk]
+            : details
+              ? d
+                ? frame.story
+                : notes || "行囊里还留着那枚旧剑穗。"
+              : d
+                ? frame.tell
+                : frame.story
+        }}
+      </div>
+      <div v-if="d" class="vital">
+        第 {{ d.turn + 1 }} 合　气势 {{ d.hp }} / {{ d.maxHp }}　敌
+        {{ d.enemy }} / {{ d.maxEnemy }}
+        <template v-if="d.rival"
+          >　灵力 {{ d.rival.pools.playerMana }} · 敌
+          {{ d.rival.pools.mana }}</template
+        >
+      </div>
+      <template v-if="landmarks.length && !d && !prep">
+        <button
+          v-for="a in landmarks"
+          :key="a.id"
+          class="sign"
+          :style="{
+            left: a.point![0] + '%',
+            top: Math.max(39, Math.min(67, a.point![1])) + '%',
+          }"
+          :title="a.hint"
+          :disabled="lock || busy || !!a.blocked"
+          @click="take(a.id)"
+        >
+          {{ a.text }}
+        </button>
+      </template>
+      <PuzzleBoard v-if="puzzle" :puzzle="puzzle" @move="take" />
+      <img
+        v-if="!landmarks.length && !puzzle"
+        :key="hero"
+        :src="hero"
+        class="hero-body"
+        :class="{ solo: !actor || atHome }"
+        alt=""
+      />
+      <button
+        v-if="actor && !atHome"
+        class="actor-body"
+        :data-actor="frame.actor"
+        :aria-label="'查看' + frame.actor"
+        :class="{
+          mirror:
+            frame.actor === '苏婉宁'
+              ? su.mirror
+              : ['界外身', '小界心魔', '碑中身', '碑中真影'].includes(frame.actor) ||
+                (![
+                  '季衡',
+                  '阙行舟',
+                  '纪闻霜',
+                  '阮芷',
+                  '韩砺舟',
+                  '阿满',
+                ].includes(frame.actor) &&
+                  !!peopleArt[frame.actor]),
+          ember: frame.actor === '秦照晚',
+          array:
+            d &&
+            !['苏婉宁','界外身','小界心魔','碑中身','碑中真影'].includes(frame.actor) &&
+            !peopleArt[frame.actor] &&
+            !beasts[frame.actor] &&
+            frame.actor !== '秦照晚',
+        }"
+        @click="inspect"
+      >
+        <img :src="actor" alt="" /><i
+          v-if="frame.motion"
+          :key="b.step"
+          :class="frame.motion"
+          aria-hidden="true"
+        /><span>{{ frame.actor }}</span>
+      </button>
+      <img
+        v-if="frame.art && !d && !atHome"
+        class="field-item"
+        :src="'/art/' + frame.art + '.webp'"
+        alt="照玄玉简"
+      />
+      <i v-if="late?.scene === 'echo'" class="reflection" aria-hidden="true"
+        ><img v-if="actor && !atHome" :src="actor" alt=""
+      /></i>
+      <div v-if="d && d.turn" class="contact" :key="b.step"></div>
+      <div
+        v-if="b.last || b.feedback"
+        class="response"
+        :key="b.step"
+        role="status"
+      >
+        <span>{{ b.last }}</span
+        ><strong>{{ b.feedback }}</strong>
+      </div>
+    </section>
+    <aside
+      :inert="log"
+      ref="dock"
+      class="action-bank"
+      :class="{ manySeals: puzzle && puzzle.actions.length >= 5 }"
+    >
+      <button v-if="desk" data-menu="ledger-back" @click="desk = undefined">
+        返回 · {{ frame.title }}
+      </button>
+      <small v-if="desk">{{ desk }} · {{ ledger }}</small>
+      <small v-else-if="route" class="leg">{{ route }}</small>
+      <small v-else-if="late?.scene === 'finish'">此卷已终</small>
+      <small v-else-if="d">观势出招 · 限十二合</small>
+      <small v-else-if="prep"
+        >神识 {{ game.sense }} · 心得 {{ game.study }} · 灵蕴草
+        {{ game.materials?.foundation ?? 0 }}</small
+      >
+      <small v-else-if="late?.scene === 'crossing'">隔界观劫</small>
+      <small v-else>{{
+        frame.actor ? "与" + frame.actor + "相对" : "此时此地"
+      }}</small>
+      <button v-if="late?.scene === 'finish'" @click="emit('title')">
+        回到卷首<span>保留此生行迹</span>
+      </button>
+      <button v-if="prep" data-menu="back" @click="prep = false">
+        返回 · {{ frame.title }}
+      </button>
+      <nav v-if="desks.length && !prep" class="estate-nav" aria-label="家业">
+        <button
+          v-for="x in desks"
+          :key="x"
+          :data-desk="x"
+          :aria-pressed="desk === x"
+          @click="desk = x"
+        >
+          {{ x }}
+        </button>
+      </nav>
+      <button
+        v-for="a in choices"
+        :key="(d ? 'fight' : (late?.scene ?? v.scene)) + a.id"
+        :data-step="a.id"
+        :disabled="busy || lock || !!a.blocked"
+        @click="take(a.id)"
+      >
+        {{ auto && a.id === "auto" ? "暂停斗法" : a.text
+        }}<span
+          >{{
+            !route &&
+            a.months &&
+            a.practice === undefined &&
+            !a.id.startsWith("slip")
+              ? a.months + " 月 · "
+              : ""
+          }}{{ a.hint }}<em v-if="a.blocked">　{{ a.blocked }}</em></span
+        >
+      </button>
+      <button
+        v-if="lead"
+        :data-opportunity="lead.id"
+        :disabled="busy || lock"
+        @click="followLead"
+      >
+        {{ lead.section }} · {{ lead.text }}<span>{{ lead.hint }}</span>
+      </button>
+      <button
+        v-if="!prep && !desk && data.list.some((x) => x.side)"
+        data-menu="prepare"
+        @click="prep = true"
+      >
+        {{ game.injury ? "疗伤与整备" : "整备与营生"
+        }}<span>赚灵石 · 研修 · 备药</span>
+      </button>
+    </aside>
+    <section
+      v-if="log"
+      role="dialog"
+      class="notes"
+      aria-label="行囊与旧事"
+      @keydown.esc.stop.prevent="log = false"
+    >
+      <button @click="log = false">收起</button>
+      <h2>随身物</h2>
+      <p>{{ ledger }}</p>
+      <p v-if="game.abode">{{ dwelling }}</p>
+      <p v-if="relics">{{ relics }}</p>
+      <p v-if="saleReport(game)">沧澜落槌　{{ saleReport(game) }}</p>
+      <p>{{ bag }}</p>
+      <p>{{ notes }}</p>
+      <template v-if="game.high?.lives">
+        <h3>故人音信</h3>
+        <p v-for="line in letters(game)" :key="line">{{ line }}</p>
+      </template>
+      <h3 v-if="peers.length">同道近况</h3>
+      <details v-for="row in peers" :key="row.k" class="peer" @toggle="revealPeer">
+        <summary>{{ row.title }}</summary>
+        <p>{{ row.wallet }}</p>
+        <p>{{ row.cultivation }}</p>
+        <p>{{ row.story }}</p>
+        <p v-if="row.news">{{ row.news }}</p>
+      </details>
+      <h3>行迹</h3>
+      <p v-for="(e, i) in game.log.slice(0, 50)" :key="i">
+        第 {{ e.month }} 月　{{ e.text }}
+      </p>
+    </section>
+  </main>
+</template>
+<style scoped src="../first-volume/volume.css"></style>
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+  .second .words,
+  .second .response {
+    animation: quiet-in 0.22s ease-out;
+  }
+  @keyframes quiet-in {
+    from {
+      opacity: 0.25;
+      transform: translateY(3px);
+    }
+  }
+}
+.peer { clear: both; padding: .45em 0; border-bottom: 1px solid #ddc39644; }
+.peer summary { color: #ebd4a6; cursor: pointer; padding: .35em 0; }
+.peer p { margin: .3em 0; line-height: 1.55; }
+.estate-nav {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.estate-nav button {
+  flex: 1;
+  white-space: nowrap;
+  text-align: center;
+  padding: 7px 3px;
+  font-size: 0.86em;
+  color: #ead598;
+  border-color: #ab956455;
+}
+.estate-nav button[aria-pressed="true"] {
+  background: #ae8856;
+  color: #0d231f;
+}
+</style>
+<style scoped>
+.second[data-high="true"][data-land="thunder-cleft"] .hero-body {
+  height: 29%;
+  left: 7%;
+  bottom: 46%;
+}
+.second[data-high="true"][data-land="thunder-cleft"]
+  .actor-body:not([data-actor="劫雷"], [data-actor="双岸雷潮"]) {
+  height: 29%;
+  right: -4%;
+  bottom: 47%;
+}
+.second[data-high="true"][data-land="thunder-cleft"] .actor-body span {
+  bottom: -21%;
+}
+.second[data-high="true"][data-land="thunder-cleft"] .view-land {
+  background-position: right center;
+}
+.second[data-high="true"][data-land="cloud-forge"] .hero-body {
+  left: 5%;
+  bottom: 18%;
+  height: 40%;
+}
+.second[data-high="true"][data-land="lotus-pool"] .hero-body {
+  left: 6%;
+  bottom: 22%;
+}
+.sign {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  background: #102621eb;
+  color: #ffecb5;
+  border: 1px solid #e0c988;
+  border-radius: 1.5rem;
+  padding: 0.55rem 1rem;
+  font-size: clamp(14px, 1.1vw, 21px);
+  cursor: pointer;
+  box-shadow: 0 0 18px #ffdc812e;
+}
+.sign:hover,
+.sign:focus-visible {
+  background: #335449;
+  outline: 2px solid #f7db9c;
+}
+.second[data-high="true"][data-land="last-threshold"] .actor-body {
+  bottom: 19%;
+}
+.second.fighting[data-high="true"][data-land="last-threshold"] .hero-body {
+  bottom: 20%;
+}
+.second[data-high="true"][data-stage="finish"] .hero-body {
+  bottom: 16%;
+  height: 43%;
+}
+.second[data-high="true"][data-land="half-gate"] :is(.hero-body, .actor-body) {
+  bottom: 17%;
+}
+.second[data-high="true"]
+  .actor-body:is([data-actor="小界心魔"], [data-actor="界外身"])
+  img {
+  opacity: 0.82;
+  filter: drop-shadow(0 0 18px #89f7ff) hue-rotate(45deg);
+  scale: 1;
+}
+.second[data-high="true"]
+  .actor-body:is(
+    [data-actor="劫雷"],
+    [data-actor="试雷阵"],
+    [data-actor="裂界关"]
+  )
+  img {
+  scale: 1.8;
+  translate: 0 -24%;
+  filter: drop-shadow(0 0 14px #89ceff);
+}
+.second[data-high="true"]
+  .actor-body:is(
+    [data-actor="劫雷"],
+    [data-actor="试雷阵"],
+    [data-actor="裂界关"],
+    [data-actor="小界心魔"],
+    [data-actor="界外身"]
+  ):before {
+  display: none;
+}
+.second[data-high="true"][data-stage="summit"] .actor-body,
+.second[data-high="true"][data-stage="note"] .actor-body {
+  width: 36%;
+  right: 6%;
+}
+.second[data-high="true"]:is(
+    [data-stage="storm1"],
+    [data-stage="storm2"],
+    [data-stage="storm3"],
+    [data-stage="test"]
+  )
+  :is(.actor-body, .hero-body) {
+  bottom: 20%;
+}
+.second[data-high="true"]:is(
+    [data-stage="rescue"],
+    [data-stage="echo"],
+    [data-stage="mirror"],
+    [data-stage="fourth"]
+  )
+  :is(.hero-body, .actor-body) {
+  filter: drop-shadow(0 5px 6px #74deddaa);
+}
+.reflection {
+  pointer-events: none;
+  position: absolute;
+  bottom: 7%;
+  right: 9%;
+  width: 29%;
+  height: 14%;
+  overflow: hidden;
+  opacity: 0.35;
+  mask-image: linear-gradient(#fff, transparent);
+}
+.reflection img {
+  width: 100%;
+  height: 170%;
+  object-fit: contain;
+  object-position: bottom;
+  transform: scaleY(-1);
+}
+.second .actor-body span {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  padding: 0.1em 0.65em;
+  background: #081f21de;
+  border: 1px solid #f4d99773;
+  border-radius: 2px;
+  color: #ffe6ab;
+  white-space: nowrap;
+}
+.sword-lights {
+  position: absolute;
+  width: 28%;
+  top: 20%;
+  left: 63%;
+  filter: drop-shadow(0 0 4px #55ebff) drop-shadow(0 0 9px #fff);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sword-lights {
+    animation: turn-east 1.8s ease-out both;
+  }
+}
+@keyframes turn-east {
+  from {
+    opacity: 0;
+    transform: translate(-95%, 30%) rotate(-30deg);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+.second:is([data-stage="peak"], [data-stage="oath"]) .hero-body.solo {
+  left: 26%;
+  bottom: 20%;
+}
+.second[data-stage="river"] .hero-body.solo {
+  bottom: 31%;
+  left: 28%;
+}
+.second .solo {
+  left: 35%;
+}
+.second .actor-body span {
+  bottom: -9%;
+}
+.second:is(
+    [data-stage="verdict"],
+    [data-stage="father"],
+    [data-stage="oldForge"]
+  )
+  :is(.hero-body, .actor-body) {
+  bottom: 16%;
+}
+.second[data-stage="oldForge"] .actor-body {
+  height: 46%;
+}
+.second[data-stage="needle"] .actor-body {
+  left: 52%;
+  bottom: 22%;
+  height: 45%;
+}
+.second[data-stage="stake"] :is(.hero-body, .actor-body) {
+  bottom: 25%;
+}
+.second[data-stage="stake"] .hero-body {
+  left: 32%;
+}
+.second[data-stage="pool"] .actor-body[data-actor="苏婉宁"]::before {
+  content: "";
+  position: absolute;
+  bottom: -1%;
+  left: 12%;
+  width: 76%;
+  height: 6%;
+  border-radius: 50%;
+  border: 1px solid #b2faff9c;
+  box-shadow:
+    0 0 16px #83fafa95,
+    inset 0 0 12px #83fff998;
+}
+.second[data-stage="ceremony"] .hero-body {
+  left: 25%;
+}
+.second[data-stage="ceremony"] .actor-body {
+  right: 15%;
+}
+.second[data-stage="chart"] .hero-body,
+.second[data-stage="invite"] .hero-body {
+  bottom: 19%;
+}
+.second .actor-body[data-actor="苏婉宁"] img {
+  transform-origin: 50% 100%;
+  scale: 0.94;
+}
+.second:is([data-stage="cliff"], [data-stage="threshold"], [data-stage="split"])
+  .hero-body {
+  left: 24%;
+  bottom: 20%;
+}
+.second:is([data-stage="cliff"], [data-stage="threshold"], [data-stage="split"])
+  .actor-body {
+  bottom: 22%;
+  right: 8%;
+}
+.second[data-stage="invite"] .hero-body,
+.second[data-stage="chart"] .hero-body {
+  left: 25%;
+}
+.second[data-stage="pool"] .hero-body {
+  left: 10%;
+  bottom: 21%;
+}
+.second[data-stage="pool"] .actor-body {
+  bottom: 25%;
+}
+.second .response {
+  z-index: 2;
+}
+.second.fighting .actor-body[data-actor="贺崇"] {
+  width: 33%;
+}
+.second .actor-body.ember img {
+  filter: drop-shadow(0 0 1em #ef731990);
+}
+.second .actor-body.ember:before,
+.second .actor-body.array:before {
+  content: "";
+  position: absolute;
+  inset: 12% 15% 24%;
+  border: 1px solid #ffad6e9c;
+  box-shadow:
+    0 0 30px #ee651c66,
+    inset 0 0 25px #ee661b55;
+  transform: rotate(-32deg);
+  border-radius: 50%;
+}
+.second .actor-body.array img {
+  scale: 0.65;
+  filter: drop-shadow(0 0 2em #b7f6ff);
+}
+.second .actor-body.array:before {
+  border-color: #8ed3ce;
+  box-shadow:
+    0 0 30px #4defff62,
+    inset 0 0 25px #75deff69;
+}
+.second .actor-body.ember:before {
+  animation: breathe 3s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.4;
+    scale: 0.87;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .second .actor-body.ember:before {
+    animation: none;
+  }
+}
+.actor-body i:is(.riverSeal, .moonMirror, .sevenPins) {
+  position: absolute;
+  left: 0;
+  top: 49%;
+  width: 31%;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  pointer-events: none;
+  animation: release 0.8s ease-out both;
+}
+.actor-body .riverSeal {
+  border: 4px double #dec6ff;
+  box-shadow:
+    0 0 1em #c39dff,
+    inset 0 0 1em #b495ff;
+  rotate: 45deg;
+}
+.actor-body .moonMirror {
+  border-radius: 50%;
+  box-shadow:
+    inset 7px 0 #cbfaff,
+    0 0 0.85em #6fe8ef,
+    1.2em 0 0 -0.2em #bdfffa75;
+}
+.actor-body .sevenPins {
+  background: repeating-conic-gradient(
+    from 4deg,
+    #fff4ac 0 4deg,
+    transparent 6deg 51.43deg
+  );
+  border-radius: 50%;
+  filter: drop-shadow(0 0 4px #f6ce57);
+}
+@keyframes release {
+  from {
+    opacity: 0.2;
+    scale: 0.3;
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+    scale: 1.1;
+    translate: -23% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .actor-body i:is(.riverSeal, .moonMirror, .sevenPins) {
+    animation: none;
+    opacity: 0.75;
+  }
+}
+.action-bank.manySeals {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 0.75em;
+}
+.action-bank.manySeals > :not([data-step^="set"]) {
+  grid-column: 1/-1;
+}
+.action-bank.manySeals [data-step^="set"] {
+  text-align: center;
+  padding: 0.35em 0.15em;
+  font-size: clamp(14px, 1.1vw, 19px);
+}
+.action-bank.manySeals [data-step^="set"] span {
+  margin-top: 0;
+}
+.action-bank em {
+  font-style: normal;
+  color: #ffcd97;
+}
+.action-bank button[data-menu] {
+  border-color: #81baa699;
+  color: #d0f0df;
+}
+.action-bank button[data-step="auto"] {
+  color: #ffe6a4;
+  border-color: #f2ce81;
+}
+.action-bank small {
+  letter-spacing: 0.08em;
+}
+.second.fighting .actor-body,
+.second.fighting .hero-body {
+  bottom: 23%;
+  height: 43%;
+}
+.second .response {
+  max-height: 17%;
+  box-sizing: border-box;
+}
+.second .view-field:has(.actor-body) .response {
+  max-width: 72%;
+}
+.second .words {
+  overflow-y: auto;
+  max-height: 17%;
+  box-sizing: border-box;
+}
+@media (min-width: 981px) and (min-height: 620px) {
+  .second .words.greeting {
+    position: absolute;
+    bottom: 68%;
+    right: 5%;
+    max-width: min(78%, 32em);
+    overflow: visible;
+    max-height: none;
+    text-wrap: balance;
+  }
+  .greeting::after {
+    content: "";
+    position: absolute;
+    right: 28%;
+    top: 100%;
+    border: .55em solid transparent;
+    border-top-color: #0a2221df;
+  }
+}
+@media (max-width: 850px) {
+  .second:is([data-stage="oath"],[data-stage="peak"],[data-stage="ferry"]) .view-land {
+    bottom:31%;
+  }
+  .second .action-bank .leg {
+    display:block;
+    grid-column:1 / -1;
+    text-align:center;
+    letter-spacing:.08em;
+  }
+}
+@media (max-width: 980px) {
+  .second .words {
+    font-size: 15px;
+    padding: 0.35em 0.7em;
+    max-width: 97%;
+  }
+  .second .response {
+    font-size: 14px;
+    padding: 0.35em 0.6em;
+  }
+  .second .vital {
+    font-size: 14px;
+  }
+  .second .view-field h1 {
+    margin: 1.8vh 0 1vh;
+  }
+}
+</style>

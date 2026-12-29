@@ -7,7 +7,17 @@ import RivalCast from "./RivalCast.vue";
 import RivalFrames from "./RivalFrames.vue";
 import HeroFrames from "./HeroFrames.vue";
 import ManualFlight from "./ManualFlight.vue";
-import { isLineageEffect, isManualRelease } from "../../combat/technique-move";
+import {
+  isLineageEffect,
+  isManualRelease,
+  atEscapeThreshold,
+  combatArts,
+  isChainArt,
+  rareRelics,
+  resonance,
+  type ArtContext,
+  type CombatArt,
+} from "../../combat";
 import TechniqueTrace from "./TechniqueTrace.vue";
 import { heroCast, heroForm } from "./hero-forms";
 import { rivalClearance, rivalStance } from "./rival-poses";
@@ -32,7 +42,6 @@ import StyleAura from "./StyleAura.vue";
 import { useStyleSound } from "./style-sound";
 import RealmCastField from "./RealmCastField.vue";
 import PursuitBlades from "./PursuitBlades.vue";
-import type { ArtContext } from "../../combat";
 import EquipmentCast from "./EquipmentCast.vue";
 import AscendantCast from "./AscendantCast.vue";
 import ArtifactCast from "./ArtifactCast.vue";
@@ -47,7 +56,6 @@ import { characterArt, maleHeroOutfit, type CharacterId } from "../../presentati
 import { realmCastArt, type CombatSnapshot } from "./sequence";
 import { useCombatPresentation } from "./use-combat-presentation";
 import { blockRepeatedCommand } from "./command-focus";
-import { atEscapeThreshold, combatArts, isChainArt, rareRelics, resonance, type CombatArt } from "../../combat";
 const props = defineProps<{
   terrain?: Terrain;
   snapshot: CombatSnapshot | null;

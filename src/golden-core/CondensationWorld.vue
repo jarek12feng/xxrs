@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import {rivalCast} from "../combat/rivals";
+import { rivalCast, type Move, type CombatArt } from "../combat";
 import { computed, shallowRef, watch, onBeforeUnmount, onMounted } from 'vue';
 import type { CombatSnapshot } from '../scene2d/combat/sequence';
-import type { Move, CombatArt } from '../combat';
 import { gardenRound } from './rules';
 import { useBattleTempo } from '../scene2d/combat/battle-tempo';
 import { observeActionEnvironment } from '../presentation/actor-action/environment';
