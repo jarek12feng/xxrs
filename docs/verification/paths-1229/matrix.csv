@@ -1,0 +1,10 @@
+main,seed,initial,bond,formed,finish,goldWork,soulWork,goldLow,soulLow,wins,losses,end,firstLoss,rebuilt
+blade,81305,none,qin,2108,3821,20,8,212,2612,22,9,ascend,contest,false
+blade,9641,promised,su,2308,4012,32,8,268,3868,24,13,ascend,blood,false
+blade,55987,covenant,su,2286,4020,28,20,270,1470,24,18,ascend,contest,true
+breath,81305,covenant,su,2173,3689,12,8,30,1230,25,7,ascend,blood,false
+breath,9641,none,qin,2137,3660,20,8,96,3696,24,5,ascend,shell,false
+breath,55987,promised,su,2241,3754,12,8,84,1284,25,8,ascend,blood,false
+spring,81305,promised,su,2152,3531,24,8,0,2400,26,13,ascend,contest,false
+spring,9641,covenant,su,2089,3466,20,8,4,1204,25,13,ascend,forge,false
+spring,55987,none,qin,1940,3326,20,8,108,2508,24,10,ascend,shell,false

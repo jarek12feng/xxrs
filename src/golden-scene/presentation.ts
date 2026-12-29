@@ -1,4 +1,4 @@
-import { battleLimits } from "../combat";
+import { battleLimits, rivalCast } from "../combat";
 import { conclaveLessons } from "../conclave/victories";
 import type { State } from "../core";
 import { foundationPower } from "../foundation-journey/combat";
@@ -18,7 +18,6 @@ export function rivalImage(name: string) {
   return rivalImages[name]!;
 }
 import { earnedName } from "../techniques/earned";
-import {rivalCast} from "../combat/rivals";
 export function goldenCombat(s: State, domain: GoldenDomain) {
   const d = domain === "sea" ? s.outerSea.duel : s.conclave.duel;
   if (!d) return null;

@@ -3,15 +3,15 @@ import type { State } from "../world";
 import {
   executeBattleAction,
   startBattle,
+  openRival,
+  validRival,
   type BattleState,
   type CombatArt,
   type CombatAdjustment,
   type CombatEncounter,
   type Move,
 } from "../combat";
-import { gameArtContext, gameArtError, gameArts, readiness } from "../combat/game";
-import { openRival, validRival } from "../combat/rivals";
-import { rivalExchange } from "../combat/rival-exchange";
+import { gameArtContext, gameArtError, gameArts, readiness, rivalExchange } from "../combat/game";
 
 export type SwordDuel = BattleState & { previous?: Move };
 type SwordOpponent = CombatEncounter & { name: string };

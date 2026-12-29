@@ -1,5 +1,5 @@
 import type { State } from "../world";
-import {validDuelPools,type DuelPools} from "../combat/duel";
+import {validDuelPools,type DuelPools} from "../combat";
 import {contestStyles} from "./styles";
 export interface SectContest {
   stage:

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useTravelCompletion } from "./useTravelCompletion";
+import { departureWarning } from "./departure";
 import { pausedDeparture } from "../expedition/content";
 import { pavilionRoad } from "../scene2d/pavilion-road";
 import TravelJourneyScene from "./TravelJourneyScene.vue";
@@ -37,8 +39,8 @@ watch(
   },
 );
 const actor = ref<InstanceType<typeof PathTraveler> | null>(null),
-  paused = ref(false),
-  finished = ref(false);
+  paused = ref(false);
+const { finished, complete } = useTravelCompletion(() => props.busy, () => emit("close"));
 const points = computed(() =>
   props.route.path.map((id) => props.route.sites.find((p) => p.id === id)!),
 );
@@ -142,14 +144,9 @@ watch(() => props.arrived, arrived => {
   if (!arrived) { wallShown.value = false; return; }
   const { domain, to, mode } = props.route;
   if (domain !== "golden" || to !== "wall" || !props.game.goldenCore.farShore) return;
-  // The journey and its costs have been saved. Only the arrival controls remain.
-  wallShown.value = !!showCinema?.({kind: "cloudWall", bySteps: mode === "walk"}, () => {
-    void nextTick(() => root.value?.focus({ preventScroll: true }));
-  });
-  if (wallShown.value) finished.value = true;
+  // The cloud-wall film owns the entire crossing. Never replay the map underneath.
+  wallShown.value = !!showCinema?.({kind: "cloudWall", bySteps: mode === "walk"}, complete);
 }, { immediate: true });
-const landingHandoff = computed(() => scenic.value && (!!valleyWalk.value || props.route.firstSwordFlight || !!scenery.value.sound ||
-  props.route.domain === "lizhao" && !!scenery.value.disembark));
 useMapWalkingAudio(() => props.arrived && !firstAscent.value && !scenic.value && !wallShown.value, () => scenery.value.terrain);
 // A scheduled event can take over at the last month before the field trial.
 const interrupted = ref(false);
@@ -161,6 +158,7 @@ const remaining = computed(
   () => (nascentJourney.value ? nascentJourney.value.travel?.remaining : props.route.domain === "inland"
     ? props.game.wayfaring.trip?.remaining : props.game.wayfaring.passage?.remaining) ?? props.route.months,
 );
+const warning = computed(() => !props.arrived && departureWarning(props.game, remaining.value));
 const seaReport = computed(() => !props.arrived && props.route.domain === "sea" && props.game.wayfaring.passage
   ? props.game.outerSea.last : "");
 const progress = computed(() =>
@@ -174,13 +172,6 @@ const progress = computed(() =>
           props.game.wayfaring.passage.total
       : 0,
 );
-function complete() {
-  finished.value = true;
-  // Closing is presentation only; the destination was saved before playback began.
-  if (props.arrived && (props.route.domain === "service" ||
-      (!narrativeReturn.value && !landingHandoff.value && !props.route.months && !props.route.stones && !props.route.herbs)))
-    void nextTick(() => { if (!props.busy) emit("close"); });
-}
 function pause() {
   paused.value = !paused.value;
   actor.value?.pause();
@@ -188,16 +179,18 @@ function pause() {
 </script>
 <template>
   <section
+    v-if="!wallShown"
     ref="root"
     tabindex="-1"
     class="story-travel"
     aria-label="地区旅行地图"
     @keydown="keyboard"
   >
-    <TingsongGate v-if="firstAscent" @enter="emit('close')" />
-    <TravelJourneyScene v-else-if="arrived && scenic" :key="`${route.domain}:${route.from}:${route.to}`" :game="game" :scenery="scenery" :start-progress="wallShown ? 1 : route.startProgress" :first-sword-flight="route.firstSwordFlight" :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" :via-name="roundTripStop || undefined" :close-label="landingHandoff ? '跳过演出 · 查看抵达' : undefined" @finished="complete" @close="emit('close')">
-      <template v-if="landingHandoff" #arrival-actions><button @click="emit('close')">步入{{ name(route.to) }}</button></template>
-    </TravelJourneyScene>
+    <TingsongGate v-if="firstAscent" @enter="complete" />
+    <TravelJourneyScene v-else-if="arrived && scenic" :key="`${route.domain}:${route.from}:${route.to}`"
+      :game="game" :scenery="scenery" :start-progress="route.startProgress" :first-sword-flight="route.firstSwordFlight"
+      :route-points="points" :from-name="name(route.from)" :to-name="name(route.to)" :via-name="roundTripStop || undefined"
+      @finished="complete" @close="complete" />
     <template v-else>
     <header>
       <div>
@@ -260,24 +253,13 @@ function pause() {
             }}
           </p>
           <p v-if="!seaReport && !retryEscort && route.note">{{ route.note }}</p>
-          <p
-            v-if="
-              route.domain === 'sea' &&
-              game.outerSea.notice !== null &&
-              !game.outerSea.reminded &&
-              game.month + remaining >= game.outerSea.notice + 600
-            "
-            role="status"
-          >
-            途中将到诸宗会期，收到来信时暂停，剩余航程保留。
-          </p>
         </template>
         <template v-else>
           <p role="status">
-            {{ finished ? "已抵达，可进入现场。" : firstDescent ? "顺着旧图上的河湾下山，草药的苦香渐渐混进茶烟里。" : "正在前往目的地。" }}
+            {{ finished ? "已抵达。" : firstDescent ? "顺着旧图上的河湾下山，草药的苦香渐渐混进茶烟里。" : "正在前往目的地。" }}
           </p>
           <p v-if="walkingNote">{{ walkingNote }}</p>
-          <p v-if="finished && nascentJourney?.note">{{ nascentJourney.note }}</p>
+          <p v-if="nascentJourney?.note">{{ nascentJourney.note }}</p>
         </template>
       </aside>
     </div>
@@ -290,9 +272,11 @@ function pause() {
           </span>
           <span v-else>不耗灵石与灵草</span>
           <p v-if="route.error" role="status" class="travel-quote-error">{{ route.error }}</p>
+          <p v-else-if="warning" role="status" class="travel-quote-error">{{ warning }}</p>
         </div>
         <button v-if="game.wayfaring.passage || game.wayfaring.trip" :disabled="busy || !!game.pending || game.status !== 'alive'" @click="emit('cancel')">放弃此行 · 已耗年月不退</button>
-        <button
+        <span v-if="busy" role="status">正在启程…</span>
+        <button v-else
           class="depart"
           :disabled="busy || !!route.error"
           @click="emit('depart')"
@@ -302,8 +286,7 @@ function pause() {
       </div>
       <div v-else class="travel-playback-actions">
         <button v-if="!finished" @click="pause">{{ paused ? "继续演出" : "暂停演出" }}</button>
-        <button v-if="route.domain === 'service'" @click="emit('close')">跳过演出 · 查看交差</button>
-        <button v-else @click="emit('close')">进入{{ name(route.to) }}</button>
+        <button @click="complete">跳过演出</button>
       </div>
     </footer>
     </template>

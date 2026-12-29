@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import {rivalCast} from "../combat/rivals";
+import { rivalCast, type CombatArt, type Move } from "../combat";
 import { usePracticeScore } from "../presentation/practice-score";
 import { computed, ref, shallowRef } from "vue";
-import type { CombatArt, Move } from "../combat";
 import { moves } from "../expedition/content";
 import { heroArt } from "../presentation/art";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";

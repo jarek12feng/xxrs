@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { lizhaoLandscapes } from "../presentation/realm-landscapes";
-import {rivalCast} from "../combat/rivals";
+import { rivalCast, readWarning, lizhaoMovesByFoe, type Move, type CombatArt } from "../combat";
 import RivalCast from "../scene2d/combat/RivalCast.vue";
-import { readWarning } from "../combat";
 import { lotusActive, lotusSituation, lotusSpeech } from "./lotus";
 import { suAttire } from "../presentation/su-attire";
 import LotusBloom from "./LotusBloom.vue";
@@ -27,7 +26,6 @@ import { provideBattleTempo } from "../scene2d/combat/battle-tempo";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { hanCurrent } from "./han-current";
 import { artImplement } from "../scene2d/combat/artifact-effects";
-import { lizhaoMovesByFoe, type Move, type CombatArt } from "../combat";
 import EquipmentCast from "../scene2d/combat/EquipmentCast.vue";
 import BossTell from "../scene2d/combat/BossTell.vue";
 import FinishingBlow from "../scene2d/combat/FinishingBlow.vue";

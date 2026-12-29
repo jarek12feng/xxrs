@@ -20,7 +20,7 @@ const signs = computed(() => resourceRoutes.filter(id => knowsInland(props.game,
   <nav class="inn-signs" aria-label="檐下三岔路牌">
     <button v-for="road in signs" :key="road.id" type="button" :data-road="road.id"
       :disabled="busy || !!road.quote.error" @click="$emit('select', road.id)">
-      <span class="sign-head"><strong>{{ road.name }}</strong><small>{{ formatLifeMonths(road.quote.remaining) }}</small></span>
+      <span class="sign-head"><strong>{{ road.quote.mode === 'flight' ? '御剑去' : '前往' }}{{ road.name }}</strong><small>{{ formatLifeMonths(road.quote.remaining) }}</small></span>
       <span class="sign-line">{{ road.description }}</span>
       <small v-if="road.quote.error">{{ road.quote.error }}</small>
     </button>

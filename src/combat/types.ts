@@ -77,6 +77,8 @@ export type CombatAdjustment =
     }
   | {
       phase: "exchange";
+      recovery?: number;
+      preserve?: boolean;
       damage: number;
       incoming: number;
       note: string;

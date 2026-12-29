@@ -1,0 +1,482 @@
+import { growRoot } from "../abode/garden";
+import { lostUse } from "../economy/fortune";
+import { risks, ventures, settleVenture } from "../economy/ventures";
+import { openHouses } from "../economy/peers/house";
+import { settlePast, seasonOfPeers } from "../economy/peers/seasons";
+import { peerChoices, settleDeals, favors } from "../economy/peers/contests";
+import { peerTrials } from "./peer-trials";
+import { account, history } from "../economy/holdings";
+import { sale, finishSale } from "../economy/sales";
+import { manage, defend } from "../abode/plans";
+import { inheritance } from "../economy/legacy";
+import { record, knows } from "../economy/holdings";
+import { errands, exchange } from "../economy/market";
+import { settleChange, purseChange } from "../economy/holdings";
+import { closeAuction } from "./bidding";
+import { harvest } from "../abode/cycles";
+import { independentTide, seekAtlas } from "./atlas";
+import { road, signs } from "./road";
+import { beginPassage, separated, observePassage } from "./passage";
+import {
+  advanceCouncil,
+  invitation,
+  visitCouncil,
+  contestGate,
+  gateDispute,
+} from "./council";
+import { raid } from "./raid";
+import { sluice, waterBoard } from "../puzzles/shallows";
+import { beginLives, advanceLives } from "./life-month";
+import { encounters } from "./letters";
+import {
+  bladeMonth,
+  companionGate,
+  startTide,
+  tideMonth,
+  tideNote,
+} from "./companion";
+import { readiness } from "../combat/game";
+import { newVictoryText } from "../equipment/victory-arts";
+import type { State } from "../world";
+import type { VolumeCommand } from "../first-volume/rules";
+import { volumeMonth } from "../chapter";
+import { advanceMonths } from "../timeline";
+import { artifactIds, artifactReady } from "../equipment/control";
+import { openRival, combatUnit } from "../combat";
+import { page, items, type Page } from "./page";
+import { returnHome } from "./return";
+import { sea } from "./sea";
+import { formation } from "./formation";
+import { soul } from "./soul";
+import { combat } from "./combat";
+import { explore, prepareTravel, openPaths } from "./explore";
+function stage(s: State) {
+  const p = page(s);
+  if (p.v.scene === "crossing") {
+    observePassage(p);
+    return p;
+  }
+  if (contestGate(p)) return p;
+  if (p.v.raid) {
+    raid(p);
+    return p;
+  }
+  if (p.v.council?.visit) {
+    visitCouncil(p);
+    return p;
+  }
+  if (p.v.trip) {
+    explore(p);
+    return p;
+  }
+  if (p.v.scene === "separateTide") {
+    independentTide(p);
+    return p;
+  }
+  if (road(p)) {
+    if (p.v.scene === "oldBlade") encounters(p);
+    return p;
+  }
+  if (s.realm === 2) {
+    returnHome(p);
+    if (!p.frame.title) sea(p);
+    if (!p.frame.title) formation(p);
+  } else soul(p);
+  encounters(p);
+  defend(p);
+  risks(p);
+  peerChoices(p);
+  signs(p);
+  invitation(p);
+  return p;
+}
+export function highMusic(s: State) {
+  const v = s.high!;
+  if (!v.duel) {
+    if (v.trip) return stage(s).frame.music;
+    if (v.scene === "finish" && v.end !== "ascend")
+      return "margin-answered" as const;
+    if (v.scene === "emerge") return "honoured-guests" as const;
+    if (v.scene === "lamp") return "herb-lamplight" as const;
+    return stage(s).frame.music;
+  }
+  if (v.scene.startsWith("storm"))
+    return v.scene === "storm1"
+      ? ("sky-weight" as const)
+      : v.scene === "storm2"
+        ? ("split-echo" as const)
+        : ("heavens-close" as const);
+  if (
+    ["takeCore", "openVault", "wakeSoul", "mirrorArt"].includes(v.duel.source)
+  )
+    return "split-echo" as const;
+  if (["protect", "split", "mark", "rescue"].includes(v.scene))
+    return "heavens-close" as const;
+  if (v.scene === "contest" || v.scene === "north")
+    return "last-banner" as const;
+  return "crossing-blades" as const;
+}
+export function validEncounterSource(s: State) {
+  const d = s.high?.duel;
+  if (!d) return true;
+  const e = stage(s).list.find((a) => a.id === d.source)?.foe;
+  return (
+    !!e &&
+    d.maxHp! <=
+      readiness(s).hp * (s.high!.marks.includes("brokenShell") ? 1.6 : 1) &&
+    (["storm2", "storm3"].includes(s.high!.scene) ||
+      (s.high!.scene === "storm1" && s.high!.marks.includes("brokenShell")) ||
+      d.maxHp === readiness(s).hp) &&
+    e.name === d.name &&
+    e.hp * combatUnit(s.realm) === d.maxEnemy &&
+    !!d.rival === !!openRival(s.version, d.name).rival
+  );
+}
+function prepare(p: Page) {
+  const { s, v, add, buy, b, equip } = p;
+  if (
+    s.status !== "alive" ||
+    v.scene.startsWith("storm") ||
+    [
+      "twins",
+      "needle",
+      "answer",
+      "question",
+      "echo",
+      "rescue",
+      "bid",
+      "surrender",
+      "navigate",
+      "beyond",
+    ].includes(v.scene)
+  )
+    return;
+  const i = p.list.length,
+    rate = s.realm === 2 ? 1200 : 16000;
+  if (!v.raid && !gateDispute(p)) prepareTravel(p);
+  errands(p);
+  if (!v.trip && !v.raid && !gateDispute(p)) {
+    exchange(p);
+    sale(p);
+    if (!["auction", "bid"].includes(v.scene)) {
+      manage(p);
+      inheritance(p);
+      ventures(p);
+      favors(p);
+    }
+  }
+  if (s.injury) {
+    add(
+      "rest",
+      "闭关养伤",
+      "伤势尽去",
+      () => {
+        s.injury = 0;
+        b.last = "经脉里的淤血已散。";
+      },
+      "",
+      s.injury * 3,
+    );
+    buy("heal", "请医修接脉", rate, 0, "立刻疗愈", () => {
+      s.injury = 0;
+      b.last = "伤口合拢。";
+    });
+  }
+  buy("herbs", "购灵草", rate, 0, "三株", () => {
+    s.herbs += 3;
+    b.last = "灵草收入药匣。";
+  });
+  if (v.focus < 4)
+    buy(
+      "focus",
+      "推演阵势",
+      rate * 2,
+      2,
+      "下场攻防增强 · " + v.focus + "/4",
+      () => {
+        v.focus++;
+        b.last = "演过一重变化，入阵即用。";
+      },
+    );
+  if (s.itemGrowth.golden.blade === "embryo" && v.scene !== "pool")
+    buy("sword", "温养潮纹剑", 2400, 6, "引剑出战", () => {
+      s.sense = Math.max(42, s.sense);
+      s.itemGrowth.golden.blade = "attuned";
+      equip("tideBlade");
+      b.last = "潮纹剑已认主。";
+    });
+  if (v.spentTool && !p.has("toolFixed")) {
+    const tool = v.spentTool;
+    const repair = () => {
+      p.mark("toolFixed");
+      b.last = items[tool] + "的裂痕消失了，可以重新御使。";
+    };
+    buy(
+      "repairTool",
+      "接回" + items[tool] + "的灵纹",
+      rate * 3,
+      3,
+      "修复后可重新御使",
+      repair,
+    );
+    if (p.has("qinIron") && !p.has("ironUsed"))
+      add(
+        "patchTool",
+        "熔掉照晚所赠玄铁",
+        "不再留作试料",
+        () => {
+          p.mark("ironUsed");
+          repair();
+        },
+        "",
+        1,
+      );
+  }
+  for (const k of artifactIds)
+    if (
+      !lostUse(s, k) &&
+      artifactReady(s, k) &&
+      (v.spentTool !== k || p.has("toolFixed"))
+    ) {
+      const on = s.treasures.artifacts.includes(k);
+      add(
+        "gear" + k,
+        (on ? "收回" : "御使") + items[k],
+        on
+          ? {
+              tideBlade: "收剑，剑招与合招停用",
+              tideSeal: "收印，印诀与合招停用",
+              spiritPearl: "收珠，珠诀与合招停用",
+            }[k]
+          : "超出神识时改为单御",
+        () => {
+          if (on)
+            s.treasures.artifacts = s.treasures.artifacts.filter(
+              (x) => x !== k,
+            );
+          b.last = on
+            ? "收回" + items[k]
+            : equip(k)
+              ? items[k] + "已出战。"
+              : "神识不足。";
+        },
+      );
+    }
+  if (s.outerSea.method !== "none" && s.conclave.method !== "still")
+    add(
+      "method",
+      "切换澄息篇",
+      s.outerSea.method === "clear" ? "恢复主修招" : "转守中，主修招暂歇",
+      () => {
+        s.outerSea.method =
+          s.outerSea.method === "clear" ? "continue" : "clear";
+        b.last = "潮息流转，经脉复定。";
+      },
+      "",
+      3,
+    );
+  if (s.conclave.method !== "none")
+    add(
+      "mindMethod",
+      "切换凝神录",
+      s.conclave.method === "inherit"
+        ? "转守神，辨后转守"
+        : s.outerSea.method === "clear"
+          ? "承接守中，主修招仍停用"
+          : "恢复主修招",
+      () => {
+        s.conclave.method =
+          s.conclave.method === "inherit" ? "still" : "inherit";
+        b.last = "心法已换。";
+      },
+      "",
+      6,
+    );
+  const strategies = {
+    style: "随功法",
+    aggressive: "进取",
+    balanced: "均衡",
+    cautious: "谨慎",
+  };
+  const cycle = {
+    style: "aggressive",
+    aggressive: "balanced",
+    balanced: "cautious",
+    cautious: "style",
+  } as const;
+  add(
+    "tactics",
+    "自动 · " + strategies[v.auto],
+    "改为" + strategies[cycle[v.auto]],
+    () => {
+      v.auto = cycle[v.auto];
+      b.last = "自动斗法改为" + strategies[v.auto] + "。";
+    },
+  );
+  add(
+    "medicine",
+    v.useHerbs ? "自动禁用灵草" : "准许自动用草",
+    v.useHerbs ? "当前允许耗草" : "当前只出无耗招",
+    () => {
+      v.useHerbs = !v.useHerbs;
+      b.last = v.useHerbs ? "自动斗法可以动用随身灵草。" : "自动斗法不再耗草。";
+    },
+  );
+  for (const a of p.list.slice(i)) a.side = true;
+}
+export function highView(s: State) {
+  const p = stage(s);
+  if (p.v.duel) combat(p);
+  else if (p.v.scene === "crossing" || p.v.council?.visit) return p;
+  else if (p.v.raid) {
+    if (!p.frame.puzzle) prepare(p);
+  } else if (!p.v.trip && (p.v.scene === "shell" || p.v.scene === "stele")) {
+    const k = p.v.scene,
+      board = waterBoard(p.b, k);
+    if (board) {
+      p.list.length = 0;
+      p.frame.puzzle = board;
+      p.show(board.title, board.rule, p.frame.background, "", "split-echo");
+    }
+    sluice(s, k, p.add);
+    if (!board) {
+      openPaths(p);
+      prepare(p);
+    }
+  } else if (!p.v.trip) {
+    if (!gateDispute(p)) openPaths(p);
+    prepare(p);
+  } else if (
+    !p.frame.puzzle &&
+    !p.list.some((a) => a.id === "study") &&
+    p.v.trip.place !== "paths" &&
+    !(p.v.trip.place === "starRuins" && p.v.trip.step)
+  )
+    prepare(p);
+  return p;
+}
+export function runHigh(
+  input: State,
+  c: VolumeCommand,
+  make: (seed: number) => State,
+) {
+  if (
+    !input.high ||
+    input.status !== "alive" ||
+    input.pending ||
+    input.social.scene ||
+    c.step !== input.qiJourney.volume!.step
+  )
+    return input;
+  const s = structuredClone(input),
+    a = highView(s).list.find((x) => x.id === c.action);
+  if (!a || a.blocked) return input;
+  const b = s.qiJourney.volume!,
+    v = s.high!;
+  history(s);
+  openHouses(s, account(s));
+  b.step++;
+  b.last = "";
+  b.cue = "minor-settle";
+  b.feedback = "";
+  s.seen = [...s.seen, c.id].slice(-512);
+  advanceMonths(s, a.months, {
+    interrupt: (t) => (t.status === "alive" ? "" : "寿尽"),
+    tick: (t) => {
+      volumeMonth(t);
+      if (t.status === "alive" && t.month % 3 === 0) seasonOfPeers(t);
+      if (t.status === "alive") {
+        tideMonth(t, make);
+        bladeMonth(t, make);
+        advanceCouncil(t, true);
+      }
+      if (t.status === "alive") peerTrials(t, make);
+      advanceLives(t, make);
+      return t;
+    },
+  });
+  if (s.status !== "alive") return s;
+  const plantNote = growRoot(s, a.months);
+  const news = (s.log[0]?.month ?? 0) > input.month ? s.log[0]?.text : "";
+  if (v.scene === "crossing" && ["watchGate", "watchTurn"].includes(c.action))
+    companionGate(s, make, c.action === "watchTurn");
+  else a.run();
+  if (input.high.scene === "tea" && v.scene !== "tea") seekAtlas(page(s));
+  if (input.high.scene === "separateTide" && c.action === "ownWay") {
+    for (let i = 0; i < 3 && v.scene === "crossing"; i++)
+      companionGate(s, make, false);
+    if (v.scene === "otherGate") separated(page(s));
+  }
+  if (!v.duel && v.marks.includes("legacyRival"))
+    v.marks = v.marks.filter((m) => m !== "legacyRival");
+  beginLives(s, input);
+  openHouses(s, account(s));
+  settleDeals(s, input);
+  advanceCouncil(s);
+  if (news)
+    b.last +=
+      b.last.length + news.length < 76 ? " " + news : " 有故人来信，收入旧事。";
+  if (v.scene === "assay" && input.high.scene !== "assay") {
+    if (
+      input.high.scene === "pool" &&
+      !v.marks.includes("lotusLost") &&
+      !v.marks.includes("pearlPact") &&
+      page(s).su
+    )
+      v.marks.push("suDew");
+    startTide(s);
+    if (page(s).qin && s.month < 454 * 12 && !v.bladeTrial)
+      v.bladeTrial = { due: s.month + 180, attempts: 0, formed: 0, paid: 0 };
+  }
+  if (
+    input.high.scene === "mark" &&
+    v.scene === "beyond" &&
+    (v.marks.includes("jointSky") || v.marks.includes("qinShared"))
+  ) {
+    const qin = v.marks.includes("qinShared"),
+      p = page(s);
+    if (
+      (qin
+        ? !p.qin || (v.bladeTrial && !v.bladeTrial.formed)
+        : !p.su || !p.has("suLearn")) ||
+      v.funds[qin ? "qin" : "su"] < 24000
+    ) {
+      p.mark("loneStep");
+      b.last = "另一岸的阵灯没有点亮。门外，只剩你一道影子。";
+    } else beginPassage(p, "together");
+  }
+  if (v.tide && v.tide.attempts !== (input.high.tide?.attempts ?? 0))
+    b.last += " " + tideNote(s);
+  if (input.high.duel && !v.duel) b.last += newVictoryText(input, s);
+  closeAuction(s, input);
+  finishSale(s, input);
+  if (s.estate?.due && s.month > s.estate.due && !knows(s, "paid")) {
+    record(s, "brokenWord");
+    s.estate.due = 0;
+    b.last += " 十年炉期已过，听雪没等到那枚上品。";
+  }
+  const yieldNote = [harvest(s), plantNote, settleVenture(s, input)]
+    .filter(Boolean)
+    .join(" ");
+  if (yieldNote) b.last += " " + yieldNote;
+  settlePast(s, input);
+  settleChange(s);
+  b.feedback = (
+    [
+      ["灵草", s.herbs - input.herbs],
+      ["伤", s.injury - input.injury],
+      ["月", s.month - input.month],
+    ] as const
+  )
+    .filter(([, n]) => n)
+    .map(([k, n]) => k + (n > 0 ? "+" : "") + n)
+    .join(" · ");
+  b.feedback = [purseChange(s, input), b.feedback].filter(Boolean).join(" · ");
+  s.log.unshift({
+    month: s.month,
+    kind: "story",
+    text: [a.text, b.last, b.feedback].filter(Boolean).join("　"),
+  });
+  s.log.length = Math.min(s.log.length, 180);
+  return s;
+}

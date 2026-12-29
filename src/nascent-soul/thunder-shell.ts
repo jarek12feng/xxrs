@@ -25,7 +25,7 @@ export function shellName(s: State) {
 
 export function hasThunderShell(s: State) {
   const find = s.fieldPractice?.golden;
-  return find?.choice === "seek" && !find.spent;
+  return (find?.choice === "seek" && !find.spent) || (!!s.high?.marks.includes("tradedShell")&&!s.high.marks.includes("brokenShell"));
 }
 
 // Older schemas may not carry either a ready or a spent ward.

@@ -1,7 +1,7 @@
 import { validLamp, type LampRecord } from "./beacon/record";
 import { goldenCap } from "../conclave/state";
 import type { State } from "../world";
-import type { BattleState } from "../combat";
+import { validRival, type BattleState } from "../combat";
 import { validInnerReview, type InnerReview } from "./inner-review-record";
 
 export type SeaDuel = BattleState & {
@@ -56,7 +56,6 @@ export function ruinsPreparationError(sea: OuterSea) {
     return "内府潮压更强：先分取机缘、修行至 60，并温养镇潮印或参悟澄息篇";
   return "";
 }
-import {validRival} from "../combat/rivals";
 export function validOuterSea(s: State) {
   const o = s.outerSea;
   const int = (n: unknown, max = 1e9) =>

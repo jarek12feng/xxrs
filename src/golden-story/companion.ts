@@ -54,6 +54,7 @@ export function companionMilestone(s: State) {
   const { met, elapsed, age, goldenAt } = time;
   const confirmed = s.goldenStory.companionGoldenAt;
   const confirmedAt = s.goldenStory.companionConfirmedAt;
+  if(s.high?.tide?.formed && goldenAt!==null)return age<12000?{id:4,month:goldenAt,goldenAt}:{id:3,month:met+12000-288,goldenAt:null};
   if (age >= 6000 || (goldenAt === null && confirmed === null && age >= 2400))
     return {
       id: 3,

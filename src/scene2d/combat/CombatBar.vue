@@ -1,13 +1,21 @@
 <script setup lang="ts">
 import { useTraining, useQiBattle } from "./training";
-import { loopBeat, coveredBeat, chainLabel, isChainArt, type BattleState, type BattleOutcome, type TurnExchange } from "../../combat";
+import {
+  loopBeat,
+  coveredBeat,
+  chainLabel,
+  isChainArt,
+  rivalIntent,
+  duelMana,
+  type BattleState,
+  type BattleOutcome,
+  type TurnExchange,
+} from "../../combat";
 import { computed, nextTick, ref, useId, watch } from "vue";
 import { compareMoves, nextChain, turnResult, visibleTurn } from "./manual-preview";
 import { keyFollowUp, lastStand } from "./auto-response";
 import EncounterChoice from "../../turning-point/EncounterChoice.vue";
 import type { encounter, Choice } from "../../turning-point/encounter";
-import {rivalIntent} from "../../combat/rivals";
-import {duelMana} from "../../combat/duel";
 import { useBattleTempo } from "./battle-tempo";
 import AutoDuel from "./AutoDuel.vue";
 import SceneNotes from "../../presentation/SceneNotes.vue";
@@ -36,7 +44,7 @@ const props = withDefaults(
     turn: number;
     player: number;
     battle?: BattleState;
-    opponent?: import("../../combat/creatures").SparOpponent;
+    opponent?: import("../../combat").SparOpponent;
     playerMax: number;
     enemy: number;
     enemyMax: number;

@@ -38,7 +38,7 @@ const shape = (v: unknown, keys: readonly string[]) =>
   typeof v === "object" &&
   !Array.isArray(v) &&
   Object.entries(v).every(([k, x]) => keys.includes(k) && x !== undefined);
-import {validRival} from "../../combat/rivals";
+import {validRival} from "../../combat";
 export function validWar(j: NascentJourney, s?: State) {
   if (!Object.hasOwn(j, "war")) return true;
   const w = j.war;

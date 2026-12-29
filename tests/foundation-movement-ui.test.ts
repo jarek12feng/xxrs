@@ -18,7 +18,7 @@ function mount(){
  const click=async(text:string)=>{const button=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes(text));expect(button).toBeDefined();button!.click();await nextTick();};
  return {state,busy,commands,host,tick,click,callbacks};
 }
-it('同行人立刻回应并同时走近，出口仍在到达后打开路图并确认启程',async()=>{
+it('同行人立刻回应并同时走近，走到出口后按路牌所示直接启程',async()=>{
  const v=mount(),before=structuredClone(v.state.value);expect(validState(before)).toBe(true);
  v.host.querySelector<HTMLImageElement>('.walk-crop img')!.dispatchEvent(new Event('load'));await nextTick();
  const companion=v.host.querySelector<HTMLButtonElement>('button[data-hotspot="encounter"]:has(.foundation-companion)');
@@ -29,7 +29,7 @@ it('同行人立刻回应并同时走近，出口仍在到达后打开路图并�
  v.tick(3000);await nextTick();expect(v.host.querySelector('[aria-label="现场操作"]')).not.toBeNull();expect(v.commands).toEqual([]);expect(v.state.value).toEqual(before);
  v.host.querySelector<HTMLButtonElement>('[data-hotspot="road"]')!.click();await nextTick();v.tick(3000);await nextTick();
  await v.click('晴川药庄');expect(v.commands).toEqual([]);expect(v.host.textContent).not.toContain('正走向');
- v.tick(3000);await nextTick();v.tick(3000);await nextTick();expect(v.commands).toEqual([]);expect(v.host.querySelector('.travel-map')).not.toBeNull();await v.click('动身前往');expect(v.commands).toEqual([{type:'foundationJourney',action:{kind:'travel',destination:'estate',mode:'land'}}]);expect(v.state.value).toEqual(before);
+ v.tick(3000);await nextTick();v.tick(3000);await nextTick();expect(v.host.querySelector('.travel-map')).not.toBeNull();expect(v.commands).toEqual([{type:'foundationJourney',action:{kind:'travel',destination:'estate',mode:'land'}}]);expect(v.state.value).toEqual(before);
 });
 it('cancel and externally replaced state never deliver a queued travel command',async()=>{
  const v=mount();v.host.querySelector<HTMLImageElement>('.walk-crop img')!.dispatchEvent(new Event('load'));await nextTick();

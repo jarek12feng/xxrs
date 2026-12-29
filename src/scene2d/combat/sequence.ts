@@ -3,8 +3,8 @@ import { createPlayback } from "../../presentation/actor-action/playback";
 import { ascendantTrigger, type Ascendant, type CombatArt } from "../../combat";
 /** Presentation snapshots must come from successfully saved domain state. */
 export interface CombatSnapshot {
-  playerCast?: import("../../combat/technique-move").TechniqueCast;
-  enemyCast?: import("../../combat/technique-move").TechniqueCast;
+  playerCast?: import("../../combat").TechniqueCast;
+  enemyCast?: import("../../combat").TechniqueCast;
   rival?: import("../../combat/rivals").RivalCastData;
   id: string;
   turn: number;

@@ -32,6 +32,7 @@ const scenery = computed(() => ({
     :route-points="points"
     :from-name="fromName"
     :to-name="toName"
+    @finished="emit('close')"
     @close="emit('close')"
   />
 </template>

@@ -4,7 +4,7 @@ import { expectedMove } from "../src/foundation-journey/tactics";
 import { foundationTurn } from "../src/foundation-journey/combat";
 import { dispatch, migrateSave, validState } from "../src/core";
 import { ordinary, schools, sects, tempers } from "../src/combat/ordinary";
-import { spar, sparTurn } from "../src/combat/spar";
+import { spar, sparTurn } from "../src/arena/spar";
 import { openRival, rivalCast, rivalIntent } from "../src/combat/rivals";
 import { expeditionRound } from "../src/expedition/combat";
 import { expeditionSession } from "../tools/expedition-simulation";

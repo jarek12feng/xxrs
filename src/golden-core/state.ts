@@ -41,7 +41,7 @@ export const freshGoldenCore = (): GoldenCore => ({
   duel: null,
   last: "",
 });
-import {validRival} from "../combat/rivals";
+import {validRival} from "../combat";
 export function validGoldenCore(s: State) {
   const g = s.goldenCore;
   const int = (v: unknown, max = 1e9) =>

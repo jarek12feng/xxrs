@@ -3,25 +3,30 @@ import {pilot} from "./fourth/record";
 import { cordCost } from "./hearing/record";
 import { returnBeat, returnLine, startingTide } from "./star-return";
 import { recallFurnace } from "./furnace";
-import { duelExchange } from "../combat/duel";
-import { nextRival, openRival, rivalIntent, validRival, type RivalMemory } from "../combat/rivals";
-import type { State } from "../world";
-import { gameArtContext, gameArtError, readiness } from "../combat/game";
 import {
-  enemyCounter, ascendantReaction,
+  duelExchange,
+  nextRival,
+  openRival,
+  rivalIntent,
+  validRival,
+  enemyCounter,
+  ascendantReaction,
   applyCombatArt,
-  type CombatArt,
-  type ArtContext,
   moves,
   tacticalEffects,
-  type Move,
   freshSpirit,
   orderReason,
   spiritExchange,
   validSpirit,
+  type RivalMemory,
+  type CombatArt,
+  type ArtContext,
+  type Move,
   type SpiritOrder,
   type SpiritPool,
 } from "../combat";
+import type { State } from "../world";
+import { gameArtContext, gameArtError, readiness } from "../combat/game";
 import type { NascentJourney } from "./state";
 
 export type StarKind =

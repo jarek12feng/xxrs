@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { TechniqueCast } from "../../combat/technique-move";
+import type { TechniqueCast } from "../../combat";
 import type { CombatPhase } from "./sequence";
 
 defineProps<{ cast: TechniqueCast; side: "player" | "enemy"; phase: CombatPhase | "single" }>();

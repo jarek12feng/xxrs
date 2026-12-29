@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useCinema } from "../presentation/cinema";
 
-const props = defineProps<{ audible: boolean; male?: boolean; volume?: "qi" | "foundation" | "golden" | "emergence"; lostNotes?: boolean }>();
+const props = defineProps<{ audible: boolean; riverAhead?: boolean; male?: boolean; volume?: "qi" | "foundation" | "golden" | "emergence"; lostNotes?: boolean }>();
 const emit = defineEmits<{ finish: []; toggleSound: [] }>();
 const chapters = {
   qi: ["第一卷","少年初入仙门","炼气","上岸"],
@@ -24,7 +24,9 @@ const verses = volume === "emergence" ? [[
   "出关时，山下才响第一声钟。",
   "剑光落在峰头，钟声还未歇。",
   props.lostNotes ? "云开处，正是当年失书的山口。" : "山外千峰，谁肯来试我这一剑？",
-]] : props.male ? [
+]] : props.riverAhead ? [
+  ["十四岁这年，我随船离开药乡，去听松山送药。", "才把药篓挪上船头，江心忽然一亮。", "船家喊了一声。水上有人动剑！"],
+] : props.male ? [
   ["你生在江畔的药乡。", "十四岁这年，随船送药去听松山。", "怀里揣着温蘅写的引荐信。"],
   ["渡头二人争一株草，剑气掀翻药篓。", "青岳宗来人一拂袖，满江风浪俱平。", "那两人还在躬身，剑光已过千峰。"],
 ] : [
@@ -89,7 +91,7 @@ onBeforeUnmount(() => {
             :style="male ? { animationDelay: (.22 + i * 1.52) + 's', '--glyphs': line.length } : { animationDelay: (.18 + i * .88) + 's' }">{{ line }}</span>
         </span>
       </span>
-      <span class="turn">{{ !reduced && page < verses.length-1 ? '继续' : enter }} <i></i></span>
+      <span class="turn">{{ !reduced && page < verses.length-1 ? '继续' : riverAhead && volume==='qi' ? '望向江心' : enter }} <i></i></span>
     </button>
     <button v-if="male && !reduced && !page" class="skip-volume" type="button" @click="emit('finish')">跳过序幕 <kbd>Esc</kbd></button>
     <button type="button" class="verse-sound" :aria-pressed="audible" @click="emit('toggleSound')">

@@ -1,0 +1,178 @@
+scene,title,month,stones,action,battle,audio
+return,无名渡 · 逆剑,967,160,home,,split-echo.ogg
+lamp,听松 · 七道剑符,969,160,light,,split-echo.ogg
+needle,药庐 · 一根银丝,969,160,look,,split-echo.ogg heavens-close.ogg
+answer,七步之遥,969,160,both,,split-echo.ogg heavens-close.ogg
+chase,后墙的影子,969,160,chase,,heavens-close.ogg iron-pass.ogg
+chase,窃阵傀儡 · 金丹前期,969,160,auto,"守势化劲 · 破敌 1100　承伤 2600　长春续脉　败。记下变招，整备后再试。
+伤+1",iron-pass.ogg crossing-blades.ogg guard.ogg
+chase,后墙的影子,969,160,rest,,iron-pass.ogg crossing-blades.ogg failure.ogg
+chase,后墙的影子,972,160,chase,,iron-pass.ogg crossing-blades.ogg failure.ogg
+chase,窃阵傀儡 · 金丹前期,972,160,auto,守势化劲 · 破敌 700　承伤 0　识破旧招 · 长春续脉　胜。灯灭，人落。罗敬川袖里掉出六张针图。,iron-pass.ogg crossing-blades.ogg guard.ogg
+ash,一张帖，两回进山,972,160,trace,,crossing-blades.ogg one-brush.ogg minor-break.ogg
+sea,古渡 · 第七张帖,972,160,work4,,one-brush.ogg minor-break.ogg split-echo.ogg
+sea,古渡 · 第七张帖,976,4960,cross,,one-brush.ogg minor-break.ogg split-echo.ogg
+blood,古渡血帖,979,2560,blood,,minor-break.ogg split-echo.ogg heavens-close.ogg
+blood,俞枭 · 金丹前期,979,2560,auto,"守势化劲 · 破敌 1200　承伤 3700　败。记下变招，整备后再试。
+伤+1",heavens-close.ogg crossing-blades.ogg guard.ogg
+blood,古渡血帖,979,2560,rest,,heavens-close.ogg crossing-blades.ogg failure.ogg
+blood,古渡血帖,982,2560,blood,,heavens-close.ogg crossing-blades.ogg failure.ogg
+blood,俞枭 · 金丹前期,982,2560,auto,守势化劲 · 破敌 700　承伤 0　识破旧招 · 长春续脉　胜。刀落，火沿纸角烧起。,heavens-close.ogg crossing-blades.ogg guard.ogg
+question,火里两件东西,982,2560,proof,,crossing-blades.ogg heavens-close.ogg minor-break.ogg
+cross,红衣问刀,982,2560,truth,,heavens-close.ogg minor-break.ogg split-echo.ogg
+moon,云壁外 · 两轮月,982,2560,share,,minor-break.ogg split-echo.ogg shared-tea.ogg
+shell,退潮外府,986,2560,crab,,minor-break.ogg shared-tea.ogg grand-ruins.ogg
+shell,镇潮铜蟹 · 金丹前期,986,2560,auto,"守势化劲 · 破敌 1300　承伤 4400　长春续脉　败。记下变招，整备后再试。
+伤+1",grand-ruins.ogg crossing-blades.ogg guard.ogg
+shell,退潮外府,986,2560,rest,,crossing-blades.ogg grand-ruins.ogg failure.ogg
+shell,退潮外府,989,2560,crab,,crossing-blades.ogg grand-ruins.ogg failure.ogg
+shell,镇潮铜蟹 · 金丹前期,989,2560,auto,守势化劲 · 破敌 2700　承伤 0　识破旧招 · 长春续脉　胜。铜甲裂开，浪头只容你伸手一次。,crossing-blades.ogg grand-ruins.ogg guard.ogg
+seal,镇潮印与澄息篇,989,2560,seal,,crossing-blades.ogg grand-ruins.ogg minor-break.ogg
+furnace,地火炉 · 两层火,989,2560,work4,,grand-ruins.ogg minor-break.ogg heavens-close.ogg
+furnace,地火炉 · 两层火,993,7360,help,,grand-ruins.ogg minor-break.ogg heavens-close.ogg
+forge,内府 · 回流,996,3760,temper,,grand-ruins.ogg minor-break.ogg heavens-close.ogg
+forge,内府 · 回流,1002,1360,shell,,grand-ruins.ogg minor-break.ogg heavens-close.ogg
+forge,内府守枢鳞蛟 · 金丹前期,1002,1360,auto,"守势化劲 · 破敌 1500　承伤 4400　长春续脉　败。记下变招，整备后再试。
+伤+1",grand-ruins.ogg crossing-blades.ogg guard.ogg
+forge,内府 · 回流,1002,1360,rest,,crossing-blades.ogg grand-ruins.ogg failure.ogg
+forge,内府 · 回流,1005,1360,shell,,crossing-blades.ogg grand-ruins.ogg failure.ogg
+forge,内府守枢鳞蛟 · 金丹前期,1005,1360,auto,"截势断流 · 破敌 1800　承伤 4500　识破旧招　败。记下变招，整备后再试。
+伤+1",crossing-blades.ogg grand-ruins.ogg guard.ogg
+forge,内府 · 回流,1005,1360,rest,,crossing-blades.ogg grand-ruins.ogg failure.ogg
+forge,内府 · 回流,1008,1360,work4,,crossing-blades.ogg grand-ruins.ogg failure.ogg
+forge,内府 · 回流,1012,6160,focus,,crossing-blades.ogg grand-ruins.ogg failure.ogg
+forge,内府 · 回流,1014,3760,focus,,crossing-blades.ogg grand-ruins.ogg failure.ogg
+forge,内府 · 回流,1016,1360,shell,,crossing-blades.ogg grand-ruins.ogg failure.ogg
+forge,内府守枢鳞蛟 · 金丹前期,1016,1360,auto,守势化劲 · 破敌 2600　承伤 0　推演来势 · 长春续脉　胜。镇潮印与澄息篇终于合在一处。,grand-ruins.ogg crossing-blades.ogg guard.ogg
+imprint,澄息篇,1016,1360,keep,,crossing-blades.ogg home.ogg minor-break.ogg
+imprint,澄息篇,1028,1360,grow,,crossing-blades.ogg home.ogg minor-break.ogg
+auction,沧澜 · 引雷铜骨,1210,1360,bid,,home.ogg trade-moves.ogg routine-cultivate.ogg
+bid,引雷铜骨 · 1800 石,1210,1360,pass,,home.ogg trade-moves.ogg routine-cultivate.ogg
+assembly,会谷 · 潮期将至,1210,1360,grow,,trade-moves.ogg routine-cultivate.ogg last-banner.ogg
+assembly,会谷 · 潮期将至,1392,1360,attend,,trade-moves.ogg last-banner.ogg routine-cultivate.ogg
+witness,诸宗会 · 场外第七针,1589,1360,watch,,last-banner.ogg routine-cultivate.ogg split-echo.ogg
+contest,争席 · 0 胜,1589,1360,contest,,last-banner.ogg routine-cultivate.ogg split-echo.ogg
+contest,叶问苓 · 金丹中期,1589,1360,auto,"截势断流 · 破敌 5300　承伤 0　胜。取首胜，收下本场灵石。
+灵石+2400",last-banner.ogg split-echo.ogg guard.ogg
+contest,争席 · 1 胜,1589,3760,contest,,last-banner.ogg minor-break.ogg
+contest,贺崇 · 金丹中期,1589,3760,auto,"守势化劲 · 破敌 1500　承伤 0　长春续脉　胜。赴归潮的玉牌亮了。牌背的火纹却在逆行。
+灵石+2400",last-banner.ogg guard.ogg
+ambush,回舟 · 火纹,1589,6160,ambush,,last-banner.ogg iron-pass.ogg minor-break.ogg
+ambush,七火阵 · 金丹中期,1589,6160,auto,"守势化劲 · 破敌 1900　承伤 3000　长春续脉　败。记下变招，整备后再试。
+伤+1",iron-pass.ogg crossing-blades.ogg guard.ogg
+ambush,回舟 · 火纹,1589,6160,rest,,crossing-blades.ogg iron-pass.ogg failure.ogg
+ambush,回舟 · 火纹,1592,6160,ambush,,crossing-blades.ogg iron-pass.ogg failure.ogg
+ambush,七火阵 · 金丹中期,1592,6160,auto,守势化劲 · 破敌 3900　承伤 0　识破旧招 · 长春续脉　胜。断索里滚出一颗定神珠。,crossing-blades.ogg iron-pass.ogg guard.ogg
+pearl,归潮 · 定神珠,1592,6160,inherit,,crossing-blades.ogg grand-ruins.ogg minor-break.ogg
+mirror,归潮 · 两岸,1616,3760,dive,,grand-ruins.ogg minor-break.ogg shared-tea.ogg
+echo,空瓶,1616,3760,tap,,minor-break.ogg shared-tea.ogg split-echo.ogg
+rescue,最后一根线,1616,3760,mirror,,minor-break.ogg split-echo.ogg heavens-close.ogg
+rescue,照神阵 · 金丹中期,1616,3760,auto,截势断流 · 破敌 6400　承伤 0　错开半拍　胜。脚下一空，婉宁反手拉住了你。两道水光交错，灵髓封进瓶底。,split-echo.ogg heavens-close.ogg guard.ogg
+bell,第四声钟,1616,3760,bell,,heavens-close.ogg split-echo.ogg minor-break.ogg
+bell,沉钟阵 · 金丹中期,1616,3760,auto,"截势断流 · 破敌 1000　承伤 4900　败。记下变招，整备后再试。
+伤+1",split-echo.ogg crossing-blades.ogg guard.ogg
+bell,第四声钟,1616,3760,rest,,split-echo.ogg crossing-blades.ogg failure.ogg
+bell,第四声钟,1619,3760,bell,,split-echo.ogg crossing-blades.ogg failure.ogg
+bell,沉钟阵 · 金丹中期,1619,3760,auto,"截势断流 · 破敌 1100　承伤 4500　识破旧招　败。记下变招，整备后再试。
+伤+1",split-echo.ogg crossing-blades.ogg guard.ogg
+bell,第四声钟,1619,3760,rest,,split-echo.ogg crossing-blades.ogg failure.ogg
+bell,第四声钟,1622,3760,focus,,split-echo.ogg crossing-blades.ogg failure.ogg
+bell,第四声钟,1624,1360,work4,,split-echo.ogg crossing-blades.ogg failure.ogg
+bell,第四声钟,1628,6160,focus,,split-echo.ogg crossing-blades.ogg failure.ogg
+bell,第四声钟,1630,3760,bell,,split-echo.ogg crossing-blades.ogg failure.ogg
+bell,沉钟阵 · 金丹中期,1630,3760,auto,守势化劲 · 破敌 1500　承伤 0　推演来势 · 长春续脉　胜。两重潮声归一。金丹后期，神识已能探到沉钟底下。,split-echo.ogg crossing-blades.ogg guard.ogg
+bed,岸上 · 第四渡,1630,3760,shore,,crossing-blades.ogg one-brush.ogg minor-break.ogg
+he,替劫灯 · 末席,1630,3760,he,,one-brush.ogg minor-break.ogg split-echo.ogg
+he,贺崇 · 金丹后期,1630,3760,auto,"截势断流 · 破敌 2300　承伤 3500　败。记下变招，整备后再试。
+伤+1",split-echo.ogg crossing-blades.ogg guard.ogg
+he,替劫灯 · 末席,1630,3760,rest,,split-echo.ogg crossing-blades.ogg failure.ogg
+he,替劫灯 · 末席,1633,3760,he,,split-echo.ogg crossing-blades.ogg failure.ogg
+he,贺崇 · 金丹后期,1633,3760,auto,守势化劲 · 破敌 5700　承伤 0　识破旧招 · 长春续脉　胜。截潮剑横在手里，阮芷的灯却更亮了。,split-echo.ogg crossing-blades.ogg guard.ogg
+wick,阮芷 · 一盏灯,1633,3760,free,,crossing-blades.ogg one-brush.ogg minor-break.ogg
+forgeRace,离照潮图,1635,160,enter,,one-brush.ogg minor-break.ogg home.ogg
+pool,离照 · 剑胚与净莲,1638,160,lotus,,one-brush.ogg minor-break.ogg trade-moves.ogg
+root,第二根茎,1644,160,keep,,minor-break.ogg trade-moves.ogg grand-ruins.ogg
+mend,听雪 · 第二只石匣,1644,160,work4,,grand-ruins.ogg shared-tea.ogg
+mend,听雪 · 第二只石匣,1648,4960,warm,,grand-ruins.ogg shared-tea.ogg
+parcel,无名木匣,1649,2560,take,,grand-ruins.ogg shared-tea.ogg
+ridge,山崖晚照,1651,2560,friend,,shared-tea.ogg
+seals,六印合流,1651,2560,grow,,shared-tea.ogg sky-weight.ogg
+seals,六印合流,1818,2560,seals,,shared-tea.ogg sky-weight.ogg routine-cultivate.ogg
+seals,六印阵 · 金丹后期,1818,2560,auto,"守势化劲 · 破敌 1900　承伤 3800　长春续脉　败。记下变招，整备后再试。
+伤+1",sky-weight.ogg crossing-blades.ogg guard.ogg
+seals,六印合流,1818,2560,rest,,crossing-blades.ogg sky-weight.ogg failure.ogg
+seals,六印合流,1821,2560,seals,,crossing-blades.ogg sky-weight.ogg failure.ogg
+seals,六印阵 · 金丹后期,1821,2560,auto,"守势化劲 · 破敌 2100　承伤 3400　识破旧招 · 长春续脉　败。记下变招，整备后再试。
+伤+1",crossing-blades.ogg sky-weight.ogg guard.ogg
+seals,六印合流,1821,2560,rest,,crossing-blades.ogg sky-weight.ogg failure.ogg
+seals,六印合流,1824,2560,focus,,crossing-blades.ogg sky-weight.ogg failure.ogg
+seals,六印合流,1826,160,work4,,crossing-blades.ogg sky-weight.ogg failure.ogg
+seals,六印合流,1830,4960,focus,,crossing-blades.ogg sky-weight.ogg failure.ogg
+seals,六印合流,1832,2560,seals,,crossing-blades.ogg sky-weight.ogg failure.ogg
+seals,六印阵 · 金丹后期,1832,2560,auto,守势化劲 · 破敌 1500　承伤 0　推演来势 · 长春续脉　胜。六印归位，金丹圆满。,crossing-blades.ogg sky-weight.ogg guard.ogg
+promise,碎丹前夜,1832,2560,apart,,crossing-blades.ogg shared-tea.ogg minor-break.ogg
+brew,凝婴丹 · 一炉,1832,2560,self,,shared-tea.ogg minor-break.ogg sky-weight.ogg
+thunder,试雷台,1838,1360,work4,,shared-tea.ogg minor-break.ogg sky-weight.ogg
+thunder,试雷台,1842,6160,safe,,shared-tea.ogg minor-break.ogg sky-weight.ogg
+test,试雷 · 云底青光,1854,2560,grow,,sky-weight.ogg heavens-close.ogg
+test,试雷 · 云底青光,2021,2560,test,,sky-weight.ogg heavens-close.ogg routine-cultivate.ogg
+test,试雷阵 · 金丹圆满,2021,2560,auto,截势断流 · 破敌 7500　承伤 0　截潮　胜。雷声停了。金丹里却又响起那一夜的声音。,heavens-close.ogg crossing-blades.ogg guard.ogg
+heart,碎丹 · 心魔,2021,2560,break,,crossing-blades.ogg split-echo.ogg minor-break.ogg
+storm1,雷劫 · 裂丹,2021,2560,storm1,,split-echo.ogg minor-break.ogg heavens-close.ogg
+storm1,劫雷 · 金丹圆满,2021,2560,auto,截势断流 · 破敌 4900　承伤 0　截潮 · 净莲护脉　胜。余势未散，气息还剩 5300。,split-echo.ogg heavens-close.ogg guard.ogg
+storm2,雷劫 · 守神,2021,2560,storm2,,heavens-close.ogg minor-break.ogg
+storm2,劫雷 · 金丹圆满,2021,2560,auto,截势断流 · 破敌 8500　承伤 0　截潮 · 净莲护脉　胜。余势未散，气息还剩 2700。,heavens-close.ogg guard.ogg
+storm3,雷劫 · 出窍,2021,2560,storm3,,heavens-close.ogg minor-break.ogg
+storm3,劫雷 · 金丹圆满,2021,2560,auto,守势化劲 · 破敌 400　承伤 0　长春续脉 · 净莲护脉 · 太素守神　胜。雷云裂开。你睁开眼，看见自己还坐在台上。,heavens-close.ogg guard.ogg
+emerge,元婴初成 · 两处落雷,2021,2560,split,,heavens-close.ogg sky-reply.ogg minor-break.ogg
+tea,门外 · 一盏茶,2021,2560,open,,sky-reply.ogg minor-break.ogg shared-tea.ogg
+north,北台 · 两封战帖,2021,2560,north,,minor-break.ogg shared-tea.ogg last-banner.ogg
+north,贺崇 · 元婴前期,2021,2560,auto,守势化劲 · 破敌 35000　承伤 0　长春续脉 · 太素守神　胜。贺崇的剑落在台下。阮芷没有捡。,shared-tea.ogg last-banner.ogg guard.ogg
+disciple,台下那把椅子,2021,2560,peace,,last-banner.ogg one-brush.ogg minor-break.ogg
+lands,五地开禁 · 已收念 0 处,2021,2560,forgeLand,,one-brush.ogg minor-break.ogg grand-ruins.ogg
+forgeLand,天炉 · 先出鞘的剑,2026,2560,star,,minor-break.ogg grand-ruins.ogg iron-pass.ogg
+forgeLand,阙行舟 · 元婴前期,2026,2560,auto,守势化劲 · 破敌 17000　承伤 0　长春续脉 · 太素守神　胜。星火与原晶一同收进剑身。,iron-pass.ogg crossing-blades.ogg guard.ogg
+lands,五地开禁 · 已收念 1 处,2026,2560,valley,,crossing-blades.ogg grand-ruins.ogg minor-break.ogg
+valley,无春 · 一只老去的手,2031,2560,vein,,grand-ruins.ogg minor-break.ogg split-echo.ogg
+valley,纪闻霜 · 元婴前期,2031,2560,auto,截势断流 · 破敌 73000　承伤 0　截潮　胜。灵脉随你入府，今后行功更快。,split-echo.ogg crossing-blades.ogg guard.ogg
+lands,五地开禁 · 已收念 2 处,2031,2560,stele,,crossing-blades.ogg grand-ruins.ogg minor-break.ogg
+stele,碑林 · 另一生,2036,2560,work4,,crossing-blades.ogg grand-ruins.ogg minor-break.ogg
+stele,碑林 · 另一生,2040,66560,atlas,,crossing-blades.ogg grand-ruins.ogg minor-break.ogg
+lands,五地开禁 · 已收念 3 处,2043,2560,join,,crossing-blades.ogg grand-ruins.ogg minor-break.ogg
+middle,元婴中期 · 三峰齐鸣,2043,2560,grow,,grand-ruins.ogg minor-break.ogg split-echo.ogg
+peaks,缄山会 · 三峰同镇,2327,2560,mount,,split-echo.ogg sky-weight.ogg routine-cultivate.ogg
+release,母印 · 六针,2328,2560,pull,,sky-weight.ogg routine-cultivate.ogg heavens-close.ogg
+verdict,三宗碑 · 桑月,2328,2560,judge,,routine-cultivate.ogg heavens-close.ogg one-brush.ogg
+confession,北岭 · 故人有罪,2328,2560,admit,,heavens-close.ogg one-brush.ogg
+ridgeEnd,三座山,2328,2560,friend,,one-brush.ogg shared-tea.ogg
+keys,无昼雷眼,2328,2560,grow,,shared-tea.ogg sky-weight.ogg
+keys,无昼雷眼,2612,2560,marrow,,shared-tea.ogg sky-weight.ogg routine-cultivate.ogg
+keys,纪闻霜 · 元婴后期,2612,2560,auto,截势断流 · 破敌 91000　承伤 0　截潮　胜。雷髓入器。,sky-weight.ogg crossing-blades.ogg guard.ogg
+fourth,第四渡 · 门里的人,2612,2560,tap,,crossing-blades.ogg split-echo.ogg minor-break.ogg
+echoSky,第四渡 · 收念,2612,2560,fourth,,split-echo.ogg minor-break.ogg heavens-close.ogg
+echoSky,界外身 · 元婴后期,2612,2560,auto,守势化劲 · 破敌 49000　承伤 0　长春续脉 · 错开半拍 · 太素守神 · 母印回锋　胜。她抓住你的手腕，自己的半边袖子已经湿透了。,heavens-close.ogg crossing-blades.ogg guard.ogg
+truthSky,界上潮图,2612,2560,publish,,crossing-blades.ogg sky-reply.ogg minor-break.ogg
+note,旧界闸 · 半扇石叶,2612,2560,grow,,sky-reply.ogg minor-break.ogg sky-weight.ogg
+note,旧界闸 · 半扇石叶,2895,2560,open,,sky-reply.ogg sky-weight.ogg routine-cultivate.ogg
+summit,界闸 · 五道投影,2895,2560,stone,,sky-weight.ogg routine-cultivate.ogg iron-pass.ogg
+summit,沈渡虚 · 元婴后期,2895,2560,auto,"守势化劲 · 破敌 30000　承伤 18000　长春续脉 · 太素守神 · 母印回锋　败。神石留在闸上。你记下了五处落点。
+伤+1",iron-pass.ogg crossing-blades.ogg guard.ogg
+late,一身修为 · 如何过门,2895,2560,rest,,crossing-blades.ogg grand-ruins.ogg failure.ogg
+late,一身修为 · 如何过门,2898,2560,work4,,crossing-blades.ogg grand-ruins.ogg failure.ogg
+late,一身修为 · 如何过门,2902,66560,earth,,crossing-blades.ogg grand-ruins.ogg failure.ogg
+half,小界试破,2914,18560,testSky,,grand-ruins.ogg failure.ogg one-brush.ogg
+half,小界心魔 · 元婴后期,2914,18560,auto,"截势断流 · 破敌 19000　承伤 42000　截潮 · 雷髓入刃　败。记下变招，整备后再试。
+伤+1",grand-ruins.ogg crossing-blades.ogg guard.ogg
+half,小界试破,2914,18560,rest,,crossing-blades.ogg one-brush.ogg failure.ogg
+half,小界试破,2917,18560,testSky,,crossing-blades.ogg one-brush.ogg failure.ogg
+half,小界心魔 · 元婴后期,2917,18560,auto,截势断流 · 破敌 104000　承伤 0　识破旧招 · 截潮 · 雷髓入刃　胜。手中多了一封故乡的旧信，信里夹着一朵梨花。,crossing-blades.ogg one-brush.ogg guard.ogg
+one,故乡 · 最后一张帖,2917,18560,grow,,crossing-blades.ogg one-brush.ogg minor-break.ogg
+one,故乡 · 最后一张帖,3200,18560,sign,,crossing-blades.ogg one-brush.ogg routine-cultivate.ogg
+gate,天门重现,3200,18560,knock,,one-brush.ogg routine-cultivate.ogg sky-reply.ogg
+split,天关 · 裂界,3200,18560,split,,routine-cultivate.ogg sky-reply.ogg heavens-close.ogg
+split,裂界关 · 元婴圆满,3200,18560,auto,守势化劲 · 破敌 52000　承伤 0　长春续脉 · 太素守神 · 母印回锋 · 原晶承震　胜。裂界已过。石阶又亮了一层。,sky-reply.ogg heavens-close.ogg guard.ogg
+protect,天关 · 护婴,3200,18560,protect,,heavens-close.ogg minor-break.ogg
+protect,护婴关 · 元婴圆满,3200,18560,auto,截势断流 · 破敌 5000　承伤 0　截潮 · 雷髓入刃 · 旧渡余灯 · 借脉　胜。护婴已过。石阶又亮了一层。,heavens-close.ogg guard.ogg
+mark,天关 · 定标,3200,18560,mark,,heavens-close.ogg minor-break.ogg
+mark,定标关 · 元婴圆满,3200,18560,auto,截势断流 · 破敌 108000　承伤 0　截潮 · 雷髓入刃 · 古图定星　胜。门槛外，星河近得伸手可触。,heavens-close.ogg guard.ogg
+beyond,最后一步,3200,18560,ascend,,heavens-close.ogg sky-reply.ogg minor-break.ogg

@@ -1,0 +1,397 @@
+scene,title,before,action,priorFeedback,audio
+opening,演法台 · 初择功法,楚闻舟 14岁 第 0 月 灵石 12下品 草 4 丹 0,breath,执事递来储物袋，里面装着十二枚灵石。木匣里还有三册抄本可选。,
+lamp,灯芯只够再照一次,楚闻舟 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,fight,你依着石刻试完起势。灯下，另一只靴子踩住了绳头。,
+duel,裴逐风 · 第 1 合,楚闻舟 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,auto,裴逐风已占了先手。,
+duel,裴逐风 · 第 2 合,楚闻舟 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,continue,守势化劲 · 未破招。裴逐风 −6，你 −13。,
+duel,裴逐风 · 第 3 合,楚闻舟 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,continue,归元气刃 · 破招。裴逐风 −26，你 −5。,
+cart,车行 · 最后一张押帖,楚闻舟 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,push,归元气刃 · 返照 · 未破招。裴逐风 −22，你 −4。 灯影落在裴逐风脚边。他放慢了第三剑。下山时，药车正要启程。,
+duel,巩砚 · 第 1 合,楚闻舟 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,auto,巩砚已占了先手。,
+duel,巩砚 · 第 2 合,楚闻舟 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,continue,凝神辨影 · 破招。巩砚 −14，你 −3。,
+duel,巩砚 · 第 3 合,楚闻舟 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,continue,守势化劲 · 破招。巩砚 −12，你 −5。,
+cross,青嶂 · 绞住车辕,楚闻舟 14岁 第 0 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,save,归元气刃 · 破招。巩砚 −26，你 −5。 轮子停了。头车押帖在你手中。,
+wage,车行 · 折价,楚闻舟 14岁 第 2 月 炼气初期 修为 0 根基 0 伤 0 灵石 12下品 草 4 丹 0,sell,车轮擦着崖边落稳。巩砚把护身的第三步踩给你看。　月 +2,
+home,听松山 · 洞府,楚闻舟 14岁 第 2 月 炼气初期 修为 0 根基 0 伤 0 灵石 34下品 草 4 丹 0,learn,严策数了两遍钱，把索背在肩上。　石 +22,
+letter,再逢 · 染血的袖口,楚闻舟 14岁 第 4 月 炼气初期 修为 0 根基 0 伤 0 灵石 26下品 草 2 丹 0,no,第一式终于顺了。灯影掠过指尖，没再散开。　月 +2 · 石 -8 · 草 -2,
+home,听松山 · 洞府,楚闻舟 14岁 第 4 月 炼气初期 修为 0 根基 0 伤 0 灵石 26下品 草 2 丹 0,sit,他咬着布条，一手裹住伤口。,
+tea,雨夜 · 未寄的家书,楚闻舟 15岁 第 12 月 炼气初期 修为 16 根基 0 伤 0 灵石 26下品 草 2 丹 0,no,窗纸渐亮。你收功听见远处的晨钟。　月 +8 · 修为 +16 · 神识 +1,
+home,听松山 · 洞府,楚闻舟 15岁 第 12 月 炼气初期 修为 16 根基 0 伤 0 灵石 26下品 草 2 丹 0,sit,他把半页水图折了回去。“后会有期。”,
+visit,雾岭 · 临行,楚闻舟 16岁 第 24 月 炼气初期 修为 40 根基 0 伤 0 灵石 26下品 草 2 丹 0,no,窗纸渐亮。你收功听见远处的晨钟。　月 +12 · 修为 +24 · 神识 +1,
+home,听松山 · 洞府,楚闻舟 16岁 第 24 月 炼气初期 修为 40 根基 0 伤 0 灵石 26下品 草 2 丹 0,sit,护腕留在手边，下回能替你挡一记重击。,
+home,听松山 · 洞府,楚闻舟 17岁 第 40 月 炼气初期 修为 72 根基 0 伤 0 灵石 26下品 草 2 丹 0,sit,窗纸渐亮。你收功听见远处的晨钟。　月 +16 · 修为 +32 · 神识 +1,
+home,听松山 · 洞府,楚闻舟 18岁 第 56 月 炼气初期 修为 104 根基 0 伤 0 灵石 26下品 草 2 丹 0,sit,窗纸渐亮。你收功听见远处的晨钟。　月 +16 · 修为 +32 · 神识 +1,
+home,听松山 · 洞府,楚闻舟 19岁 第 64 月 炼气初期 修为 119 根基 0 伤 0 灵石 26下品 草 2 丹 0,orbit,窗纸渐亮。你收功听见远处的晨钟。　月 +8 · 修为 +15 · 神识 +1,
+orbit,小周天,楚闻舟 19岁 第 64 月 炼气初期 修为 119 根基 0 伤 0 灵石 26下品 草 2 丹 0,wait,,
+orbit,小周天,楚闻舟 19岁 第 64 月 炼气初期 修为 119 根基 0 伤 0 灵石 26下品 草 2 丹 0,pass,寒意退去，指尖渐暖。,
+home,听松山 · 洞府,楚闻舟 19岁 第 70 月 炼气中期 修为 120 根基 0 伤 0 灵石 26下品 草 2 丹 0,training,你隔空挪动了从前两手才搬得起的石灯。　月 +6 · 修为 +1,
+trial,山门 · 历练,楚闻舟 19岁 第 70 月 炼气中期 修为 120 根基 0 伤 0 灵石 26下品 草 2 丹 0,sect,,
+duel,试刀师兄 · 第 1 合,楚闻舟 20岁 第 74 月 炼气中期 修为 120 根基 0 伤 0 灵石 26下品 草 2 丹 0,auto,师兄递来一副护腕。“铃响之前，别让刀背碰着身后的师弟。”　月 +4,
+duel,试刀师兄 · 第 2 合,楚闻舟 20岁 第 74 月 炼气中期 修为 120 根基 0 伤 0 灵石 26下品 草 2 丹 0,continue,护腕碎裂。守势化劲 · 未破招。试刀师兄 −11，你未伤。,
+duel,试刀师兄 · 第 3 合,楚闻舟 20岁 第 74 月 炼气中期 修为 120 根基 0 伤 0 灵石 26下品 草 2 丹 0,continue,归元气刃 · 照影 · 破招。试刀师兄 −39，你 −1。,
+home,听松山 · 洞府,楚闻舟 20岁 第 74 月 炼气中期 修为 120 根基 0 伤 0 灵石 36下品 草 2 丹 0,enter,守势化劲 · 未破招。试刀师兄 −6，你未伤。 交还借来的行装。师门记下两点功劳。工钱 10 石。　石 +10,
+track,山道 · 赤爪痕,楚闻舟 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 2 丹 0,go,水面映出一片银光。青线缠的铜扣在远处一闪。　月 +3 · 石 -6,
+duel,赤背岩獾 · 第 1 合,楚闻舟 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 2 丹 0,auto,赤背岩獾已占了先手。,
+duel,赤背岩獾 · 第 2 合,楚闻舟 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 2 丹 0,continue,守势化劲 · 破招。赤背岩獾 −17，你 −4。,
+duel,赤背岩獾 · 第 3 合,楚闻舟 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 2 丹 0,continue,归元气刃 · 照影 · 破招。赤背岩獾 −39，你 −1。,
+spring,淬脉泉 · 一株凝露草,楚闻舟 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 2 丹 0,fight,守势化劲 · 未破招。赤背岩獾 −2，你未伤。 倒木架上对岸。水响里夹着一声剑鸣。,
+duel,严策 · 第 1 合,楚闻舟 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 2 丹 0,auto,严策已占了先手。,
+duel,严策 · 第 2 合,楚闻舟 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 2 丹 0,continue,破绽反击 · 破招。严策 −17，你 −5。 索套已绕住根，两合内须连破两招。,
+duel,严策 · 第 3 合,楚闻舟 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 2 丹 0,continue,守势化劲 · 破招。严策 −17，你 −3。,
+duel,青鳞蟒 · 第 1 合,楚闻舟 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 2 丹 0,auto,归元气刃 · 照影 · 破招。严策 −20，你未伤。 你压住了严策的手腕。水面又泛起两层涟漪。,
+duel,青鳞蟒 · 第 2 合,楚闻舟 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 2 丹 0,continue,凝神辨影 · 破招。青鳞蟒 −19，你 −2。,
+duel,青鳞蟒 · 第 3 合,楚闻舟 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 2 丹 0,continue,守势化劲 · 破招。青鳞蟒 −17，你 −2。,
+roots,水势将尽,楚闻舟 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 2 丹 0,shed,守势化劲 · 破招。青鳞蟒 −12，你未伤。 蟒身滑落。你按住母根，身边却传来一声呛咳。,
+yield,母根的去处,楚闻舟 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 30下品 草 2 丹 0,sell,严策攀着湿石爬上来，望着你篓里的蟒蜕。,
+home,听松山 · 洞府,楚闻舟 20岁 第 77 月 炼气中期 修为 120 根基 0 伤 0 灵石 48下品 草 2 丹 0,refine,药商切断须根，银货两讫。　石 +18,
+forge,器铺 · 一块灵铁,楚闻舟 20岁 第 83 月 炼气后期 修为 132 根基 0 伤 0 灵石 30下品 草 0 丹 0,contest,连行两息，脚下不再打滑。裴铸递来一张单子。铺里有人也看中了这块铁。　月 +6 · 石 -18 · 草 -2 · 修为 +12,
+duel,裴逐风 · 第 1 合,楚闻舟 20岁 第 83 月 炼气后期 修为 132 根基 0 伤 0 灵石 30下品 草 0 丹 0,auto,裴铸抛起两条红穗。裴逐风的剑尖已经转了过来。,
+duel,裴逐风 · 第 2 合,楚闻舟 20岁 第 83 月 炼气后期 修为 132 根基 0 伤 0 灵石 30下品 草 0 丹 0,continue,守势化劲 · 未破招。裴逐风 −11，你 −16。,
+duel,裴逐风 · 第 3 合,楚闻舟 20岁 第 83 月 炼气后期 修为 132 根基 0 伤 0 灵石 30下品 草 0 丹 0,continue,归元气刃 · 未破招。裴逐风 −13，你 −19。,
+home,听松山 · 洞府,楚闻舟 20岁 第 83 月 炼气后期 修为 132 根基 0 伤 0 灵石 30下品 草 0 丹 0,sit,守势化劲 · 遭反制。裴逐风 −1，你 −16。 力竭。 裴逐风先取了剑穗。钱仍在手，坊市还在招人打捞沉铁。,
+home,听松山 · 洞府,楚闻舟 22岁 第 99 月 炼气后期 修为 164 根基 0 伤 0 灵石 30下品 草 0 丹 0,sit,窗纸渐亮。你收功听见远处的晨钟。　月 +16 · 修为 +32 · 神识 +1,
+home,听松山 · 洞府,楚闻舟 23岁 第 115 月 炼气后期 修为 196 根基 0 伤 0 灵石 30下品 草 0 丹 0,sit,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +16 · 修为 +32 · 神识 +1,
+home,听松山 · 洞府,楚闻舟 23岁 第 117 月 炼气后期 修为 200 根基 0 伤 0 灵石 30下品 草 0 丹 0,sit,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +2 · 修为 +4 · 神识 +1,
+home,听松山 · 洞府,楚闻舟 24岁 第 120 月 炼气后期 修为 206 根基 0 伤 0 灵石 30下品 草 0 丹 0,sit,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +3 · 修为 +6 · 神识 +1,
+home,听松山 · 洞府,楚闻舟 25岁 第 136 月 炼气后期 修为 238 根基 0 伤 0 灵石 30下品 草 0 丹 0,sit,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +16 · 修为 +32,
+home,听松山 · 船信,楚闻舟 26岁 第 152 月 炼气后期 修为 270 根基 0 伤 0 灵石 30下品 草 0 丹 0,training,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +16 · 修为 +32,
+trial,山门 · 历练,楚闻舟 26岁 第 152 月 炼气后期 修为 270 根基 0 伤 0 灵石 30下品 草 0 丹 0,sect,,
+duel,试刀师兄 · 第 1 合,楚闻舟 27岁 第 158 月 炼气后期 修为 270 根基 0 伤 0 灵石 30下品 草 0 丹 0,auto,师兄递来一副护腕。“铃响之前，别让刀背碰着身后的师弟。”　月 +6,
+duel,试刀师兄 · 第 2 合,楚闻舟 27岁 第 158 月 炼气后期 修为 270 根基 0 伤 0 灵石 30下品 草 0 丹 0,continue,守势化劲 · 未破招。试刀师兄 −12，你 −14。,
+duel,试刀师兄 · 第 3 合,楚闻舟 27岁 第 158 月 炼气后期 修为 270 根基 0 伤 0 灵石 30下品 草 0 丹 0,continue,归元气刃 · 未破招。试刀师兄 −14，你 −17。,
+home,听松山 · 船信,楚闻舟 27岁 第 158 月 炼气后期 修为 270 根基 0 伤 1 灵石 30下品 草 0 丹 0,rest,守势化劲 · 遭反制。试刀师兄 −1，你 −14。 力竭。 师兄收起木刀。“这趟没工钱。来，盯着我的手腕，头两招我再走一遍。”　伤势 +1,
+home,听松山 · 船信,楚闻舟 27岁 第 159 月 炼气后期 修为 270 根基 0 伤 0 灵石 30下品 草 0 丹 0,training,气息平稳了。　月 +1 · 伤势 -1,
+trial,山门 · 历练,楚闻舟 27岁 第 159 月 炼气后期 修为 270 根基 0 伤 0 灵石 30下品 草 0 丹 0,sect,,
+duel,试刀师兄 · 第 1 合,楚闻舟 27岁 第 165 月 炼气后期 修为 270 根基 0 伤 0 灵石 30下品 草 0 丹 0,auto,师兄递来一副护腕。“铃响之前，别让刀背碰着身后的师弟。”　月 +6,
+duel,试刀师兄 · 第 2 合,楚闻舟 27岁 第 165 月 炼气后期 修为 270 根基 0 伤 0 灵石 30下品 草 0 丹 0,continue,破绽反击 · 破招。试刀师兄 −18，你 −6。,
+duel,试刀师兄 · 第 3 合,楚闻舟 27岁 第 165 月 炼气后期 修为 270 根基 0 伤 0 灵石 30下品 草 0 丹 0,continue,守势化劲 · 破招。试刀师兄 −18，你 −4。,
+home,听松山 · 船信,楚闻舟 27岁 第 165 月 炼气后期 修为 270 根基 0 伤 0 灵石 44下品 草 0 丹 0,enter,归元气刃 · 照影 · 破招。试刀师兄 −20，你未伤。 交还借来的行装。师门记下两点功劳。工钱 14 石。　石 +14,
+cave,石涧 · 唯一的石眼,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,race,山脚有张收书帖。有人打听过蜡封的颜色。　月 +3 · 石 -10,
+rope,石涧 · 唯一的石眼,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,take,你先够到了蜡封。她停在半空。“给我抄一页，成么？”,
+notes,蜡封札记,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,own,蜡封一裂，末页压着一道圆痕。,
+sluice,旧水道 · 石闸,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,flow,水位涨了。得先开闸。,
+knife,横刀截路,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,fight,横闩落地。山口打听蜡封的那人，已经拔刀。,
+duel,段厉 · 第 1 合,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,auto,段厉已占了先手。,
+duel,段厉 · 第 2 合,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,continue,守势化劲 · 破招。段厉 −18，你 −6。,
+duel,段厉 · 第 3 合,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,continue,归元气刃 · 照影 · 破招。段厉 −42，你 −2。,
+blade,刀落石阶,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,bind,守势化劲 · 破招。段厉 −10，你未伤。 刀落石阶。段厉空着两手，背后只剩悬崖。,
+door,青石 · 内府入口,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,enter,刀鞘上刻着青嶂关的地名。执事收了刀。,
+duel,巡廊石傀 · 第 1 合,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,auto,巡廊石傀已占了先手。,
+duel,巡廊石傀 · 第 2 合,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,continue,守势化劲 · 未破招。巡廊石傀 −8，你 −10。,
+duel,巡廊石傀 · 第 3 合,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,continue,截势断流 · 未破招。巡廊石傀 −26，你 −7。,
+duel,巡廊石傀 · 第 4 合,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,continue,守势化劲 · 遭反制。巡廊石傀 −1，你 −12。,
+duel,守台石傀 · 第 1 合,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,auto,穿过巡廊，碎石正往阵眼里飞。,
+duel,守台石傀 · 第 2 合,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,continue,引锋入鞘 · 破招。守台石傀 −17，你 −1。,
+home,听松山 · 船信,楚闻舟 28岁 第 168 月 炼气后期 修为 270 根基 0 伤 1 灵石 34下品 草 0 丹 0,rest,守势化劲 · 未破招。守台石傀 −14，你 −8。 力竭。 石屑沾在鞋底。你记下石傀起手的震颤，再来能辨第一合。　伤势 +1,
+home,听松山 · 船信,楚闻舟 28岁 第 169 月 炼气后期 修为 270 根基 0 伤 0 灵石 34下品 草 0 丹 0,enter,气息平稳了。　月 +1 · 伤势 -1,
+door,青石 · 内府入口,楚闻舟 28岁 第 172 月 炼气后期 修为 270 根基 0 伤 0 灵石 32下品 草 0 丹 0,enter,山脚有张收书帖。有人打听过蜡封的颜色。　月 +3 · 石 -2,
+duel,守台石傀 · 第 1 合,楚闻舟 28岁 第 172 月 炼气后期 修为 270 根基 0 伤 0 灵石 32下品 草 0 丹 0,auto,守台石傀已占了先手。,
+duel,守台石傀 · 第 2 合,楚闻舟 28岁 第 172 月 炼气后期 修为 270 根基 0 伤 0 灵石 32下品 草 0 丹 0,continue,守势化劲 · 破招。守台石傀 −14，你 −1。,
+duel,守台石傀 · 第 3 合,楚闻舟 28岁 第 172 月 炼气后期 修为 270 根基 0 伤 0 灵石 32下品 草 0 丹 0,continue,归元气刃 · 未破招。守台石傀 −16，你 −17。,
+duel,守台石傀 · 第 4 合,楚闻舟 28岁 第 172 月 炼气后期 修为 270 根基 0 伤 0 灵石 32下品 草 0 丹 0,continue,守势化劲 · 破招。守台石傀 −20，你 −1。,
+coffer,落门前的两息,楚闻舟 28岁 第 172 月 炼气后期 修为 270 根基 0 伤 0 灵石 32下品 草 0 丹 0,duel,归元气刃 · 未破招。守台石傀 −26，你未伤。 晶髓已入囊。石台后，有人碰响了铜环。,
+duel,严策 · 第 1 合,楚闻舟 28岁 第 172 月 炼气后期 修为 270 根基 0 伤 0 灵石 32下品 草 0 丹 0,auto,你敛息听见袖口一紧。还是泉边那一剑，起手你认得。,
+duel,严策 · 第 2 合,楚闻舟 28岁 第 172 月 炼气后期 修为 270 根基 0 伤 0 灵石 32下品 草 0 丹 0,continue,守势化劲 · 破招。严策 −18，你 −6。,
+duel,严策 · 第 3 合,楚闻舟 28岁 第 172 月 炼气后期 修为 270 根基 0 伤 0 灵石 32下品 草 0 丹 0,continue,归元气刃 · 照影 · 破招。严策 −42，你 −2。,
+duel,严策 · 第 4 合,楚闻舟 28岁 第 172 月 炼气后期 修为 270 根基 0 伤 0 灵石 32下品 草 0 丹 0,continue,破绽反击 · 遭反制。严策 −1，你 −16。,
+coffer,落门前的两息,楚闻舟 28岁 第 172 月 炼气后期 修为 270 根基 0 伤 0 灵石 32下品 草 0 丹 0,brace,破绽反击 · 破招。严策 −15，你未伤。 严策退了半步。石梁开始倾斜。,
+split,一丹两命,楚闻舟 28岁 第 172 月 炼气后期 修为 270 根基 0 伤 0 灵石 32下品 草 0 丹 0,self,你托住石梁，带出了丹瓶和一线护脉丹纹。,
+home,听松山 · 洞府,楚闻舟 28岁 第 172 月 炼气后期 修为 270 根基 0 伤 0 灵石 32下品 草 0 丹 1,work,你收好丹瓶，拓下匣底的字迹。　筑基丹 +1,
+work,药行 · 谋生,楚闻舟 28岁 第 172 月 炼气后期 修为 270 根基 0 伤 0 灵石 32下品 草 0 丹 1,pick,,
+home,听松山 · 洞府,楚闻舟 28岁 第 173 月 炼气后期 修为 270 根基 0 伤 0 灵石 32下品 草 2 丹 1,refine,山坡上的草刚够一篓。　月 +1 · 草 +2,
+home,听松山 · 洞府,楚闻舟 28岁 第 179 月 炼气后期 修为 282 根基 0 伤 0 灵石 22下品 草 0 丹 1,base,真气抱成一团，石灯无风自明。现在能以两股灵力同时行功了。　月 +6 · 石 -10 · 草 -2 · 修为 +12,
+home,听松山 · 洞府,楚闻舟 29岁 第 185 月 炼气后期 修为 282 根基 6 伤 0 灵石 16下品 草 0 丹 1,base,脉息愈发沉稳。　月 +6 · 石 -6 · 根基 +6,
+home,听松山 · 洞府,楚闻舟 29岁 第 191 月 炼气后期 修为 282 根基 12 伤 0 灵石 10下品 草 0 丹 1,sit,脉息愈发沉稳。　月 +6 · 石 -6 · 根基 +6,
+home,听松山 · 洞府,楚闻舟 31岁 第 204 月 炼气后期 修为 308 根基 12 伤 0 灵石 10下品 草 0 丹 1,sit,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +13 · 修为 +26,
+home,听松山 · 洞府,楚闻舟 32岁 第 220 月 炼气后期 修为 340 根基 12 伤 0 灵石 10下品 草 0 丹 1,sit,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +16 · 修为 +32,
+home,听松山 · 洞府,楚闻舟 33岁 第 230 月 炼气圆满 修为 360 根基 12 伤 0 灵石 10下品 草 0 丹 1,pill,窗沿落下两滴雨。第三滴竟顺着篓带往上爬。　月 +10 · 修为 +20,
+knock,叩关 · 引气,楚闻舟 33岁 第 231 月 炼气圆满 修为 360 根基 12 伤 0 灵石 10下品 草 0 丹 0,pulse0,药力散进腕间。先探一丝微气，再引气。　月 +1 · 筑基丹 -1,
+knock,叩关 · 稳脉,楚闻舟 33岁 第 231 月 炼气圆满 修为 360 根基 12 伤 0 灵石 10下品 草 0 丹 0,pulse0,经脉舒展开了。,
+knock,叩关 · 结基,楚闻舟 33岁 第 231 月 炼气圆满 修为 360 根基 12 伤 0 灵石 10下品 草 0 丹 0,pulse1,经脉舒展开了。,
+flight,筑基 · 初踏青云,楚闻舟 33岁 第 231 月 筑基 修为 0 根基 12 伤 0 灵石 10下品 草 0 丹 0,pei,丹田里一声轻响。剑锋托住脚底，山道上的车铃声越来越远。,
+land,青山在下,楚闻舟 33岁 第 231 月 筑基 修为 0 根基 12 伤 0 灵石 10下品 草 0 丹 0,next,剑未出鞘，第三剑已落空。他笑了。“再看这招！”,
+peak,试剑坡 · 江底星河,楚闻舟 33岁 第 231 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,home,你收起剑，向山外望去。,grand-flight.ogg
+spring,半山 · 洞府择脉,楚闻舟 33岁 第 231 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,breath,三地的禁制都已松动。,grand-flight.ogg
+spring,回风阵 · 筑基前期,楚闻舟 33岁 第 231 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,auto,回风阵已起势。借脉行功，日后少费阵石,grand-flight.ogg crossing-blades.ogg guard.ogg
+oath,剑上立愿,楚闻舟 33岁 第 231 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,inquiry,守势化劲 · 破敌 50　承伤 0　胜。回风涧认下你的气息。,crossing-blades.ogg grand-realm.ogg minor-break.ogg
+ferry,无名渡 · 两轮月,楚闻舟 33岁 第 232 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,pair,你御剑越过青嶂。江心有人悬盘验水。　月 +1,grand-realm.ogg survey.ogg water-drop.ogg
+well,沉井 · 倒悬洞府,楚闻舟 33岁 第 232 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,sink,她在你剑穗上打了一道活结。水压忽轻。,survey.ogg grand-ruins.ogg reunion.ogg
+well,沉井水镜 · 筑基前期,楚闻舟 33岁 第 232 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,auto,沉井水镜已起势。前两合借筑基灵元破水,grand-ruins.ogg crossing-blades.ogg guard.ogg
+division,石匣 · 一块器髓,楚闻舟 33岁 第 232 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,mine,守势化劲 · 破敌 50　承伤 0　胜。分念诀初成。石匣应声而开，栖尘戒落进掌中。　神识 +2,crossing-blades.ogg mist-lamp.ogg minor-break.ogg
+inherit,古修遗刻 · 一息传法,楚闻舟 33岁 第 232 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,breath,她解下了剑穗上的活结。,mist-lamp.ogg minor-break.ogg one-brush.ogg
+trial,试法阵 · 逆行一周天,楚闻舟 33岁 第 232 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,test,归元息的行气诀落进识海。,one-brush.ogg grand-ruins.ogg routine-cultivate.ogg
+trial,试法阵 · 筑基前期,楚闻舟 33岁 第 232 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,auto,试法阵已起势。同脉传承可助主招,grand-ruins.ogg crossing-blades.ogg guard.ogg
+trial,试法阵 · 逆行一周天,楚闻舟 33岁 第 232 月 筑基 · 0/600 归元息 伤 1 灵石 10下品 草 0,rest,归元气刃 · 破敌 260　承伤 210　沉井传承　败。记下了变招，养伤后再试。　伤 +1,crossing-blades.ogg parting.ogg failure.ogg
+trial,试法阵 · 逆行一周天,楚闻舟 33岁 第 235 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,test,灵脉中的滞涩终于散了。　月 +3 · 伤 -1,parting.ogg grand-ruins.ogg routine-cultivate.ogg
+trial,试法阵 · 筑基前期,楚闻舟 33岁 第 235 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,auto,试法阵已起势。同脉传承可助主招,grand-ruins.ogg crossing-blades.ogg guard.ogg
+seal,祝庭封府,楚闻舟 33岁 第 235 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,publish,归元气刃 · 返照 · 破敌 530　承伤 0　识破旧招 · 沉井传承　胜。井外一声断喝，归路化成朱砂。,crossing-blades.ogg sealed-depths.ogg minor-break.ogg
+seal,渡口侧院 · 鱼纹纸,楚闻舟 33岁 第 236 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,traceSeal,阵线压在新灰下。你反扣阵钉，朱印吐出一封三年前的讣帖。　月 +1,crossing-blades.ogg sealed-depths.ogg discern.ogg
+seal,一印两契,楚闻舟 33岁 第 237 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,consent,今年的药纸，三年前的落款。屏风移开，郁青哑着嗓子喊了一声“姐”。　月 +1,sealed-depths.ogg reunion.ogg
+forge,听松地炉 · 红衣问火,楚闻舟 33岁 第 238 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,watch,朱印反噬，祝庭松了手。你把井底拓纹送到听松，炉里的火竟循着纹路爬上了纸。　月 +1,sealed-depths.ogg frontier.ogg sword-passing.ogg
+fire,地缝 · 一灵真火,楚闻舟 33岁 第 239 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,seize,“瞧刀背。”刀镡下露出一个晚字。秦照晚用两指按灭外焰。“上次你替我挡火，这回别逞强。”　月 +1,sealed-depths.ogg frontier.ogg strike.ogg
+fire,吞毒炉蟾 · 筑基前期,楚闻舟 33岁 第 239 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,auto,吞毒炉蟾已起势。失手，罗砺带走灵火,sealed-depths.ogg iron-pass.ogg guard.ogg
+commission,听雪择焰,楚闻舟 33岁 第 239 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,give,守势化劲 · 破敌 110　承伤 0　胜。真火离地。听雪刀背上映出一线金光。,iron-pass.ogg frontier.ogg minor-break.ogg
+commission,地炉 · 免炉钱尚余 7 月,楚闻舟 33岁 第 239 月 筑基 · 0/600 归元息 伤 0 灵石 10下品 草 0,work3,她掌心一合，听雪在身后化出三重刀影。,iron-pass.ogg frontier.ogg vault-bronze.ogg
+commission,地炉 · 免炉钱尚余 4 月,楚闻舟 34岁 第 242 月 筑基 · 0/600 归元息 伤 0 灵石 2中品 32下品 草 0,openShop,晴川行交清这期酬金。　月 +3 · 中品+2 · 下品+22,iron-pass.ogg frontier.ogg vault-bronze.ogg
+commission,地炉 · 免炉钱尚余 1 月,楚闻舟 34岁 第 245 月 筑基 · 0/600 归元息 伤 0 灵石 1中品 12下品 草 0,keepShop,晴川行送来一纸买契。　月 +3 · 中品-1 · 下品-20,iron-pass.ogg frontier.ogg vault-bronze.ogg
+commission,地炉 · 余烬,楚闻舟 34岁 第 248 月 筑基 · 0/600 归元息 伤 0 灵石 1中品 12下品 草 0,work3,买契退了回去。你在器架旁记下第一页心得。 秦家炉期已过，苏婉宁买走照隙镜。　月 +3,frontier.ogg vault-bronze.ogg
+commission,地炉 · 余烬,楚闻舟 34岁 第 251 月 筑基 · 0/600 归元息 伤 0 灵石 3中品 88下品 草 0,train,晴川行交清这期酬金。　月 +3 · 中品+2 · 下品+76,frontier.ogg vault-bronze.ogg
+commission,地炉 · 余烬,楚闻舟 35岁 第 255 月 筑基 · 0/600 归元息 伤 0 灵石 2中品 68下品 草 0,work3,旧招里又多了一分余力。　月 +4 · 中品-1 · 下品-20,frontier.ogg routine-cultivate.ogg
+commission,地炉 · 余烬,楚闻舟 35岁 第 258 月 筑基 · 0/600 归元息 伤 0 灵石 4中品 144下品 草 0,vial,晴川行交清这期酬金。　月 +3 · 中品+2 · 下品+76,frontier.ogg vault-bronze.ogg
+commission,地炉 · 余烬,楚闻舟 35岁 第 260 月 筑基 · 0/600 归元息 伤 0 灵石 1中品 4下品 草 0,practice,她以指作锤，新器浮在掌心。　月 +2 · 中品-3 · 下品-140,frontier.ogg vault-bronze.ogg
+roads,三处灵脉 · 择一凝元,楚闻舟 53岁 第 470 月 筑基 · 200/600 归元息 伤 0 灵石 1中品 4下品 草 0,frontier,修为 200。出山争元。　月 +210 · 修为 +200,frontier.ogg grand-mountains.ogg minor-break.ogg
+frontier,云外古阵 · 归元阵髓,楚闻舟 53岁 第 472 月 筑基 · 200/600 归元息 伤 0 灵石 1中品 4下品 草 0,scout,叶照按下第七枚阵钉，石柱背后空了一截。踏罡彪就在缺口后面。　月 +2,frontier.ogg grand-mountains.ogg sword-passing.ogg
+frontier,云外古阵 · 归元阵髓,楚闻舟 53岁 第 473 月 筑基 · 200/600 归元息 伤 0 灵石 64下品 草 0,claim,你记住了灵光回折的方向。　月 +1 · 中品-1 · 下品+60,frontier.ogg grand-mountains.ogg discern.ogg
+frontier,踏罡彪 · 筑基中期,楚闻舟 53岁 第 473 月 筑基 · 200/600 归元息 伤 0 灵石 64下品 草 0,auto,踏罡彪已起势。循痕入阵,grand-mountains.ogg crossing-blades.ogg guard.ogg
+ore,云外古阵 · 一髓两用,楚闻舟 53岁 第 473 月 筑基 · 200/600 归元息 伤 0 灵石 64下品 草 0,take,守势化劲 · 破敌 30　承伤 0　胜。归元阵髓尚有余温。,crossing-blades.ogg hollow-stone.ogg minor-break.ogg
+chart,一图两署,楚闻舟 53岁 第 474 月 筑基 · 200/600 归元息 伤 0 灵石 64下品 草 0,detour,灵髓入体。远处一座石门缓缓浮出。　月 +1,hollow-stone.ogg one-brush.ogg routine-cultivate.ogg
+outer,照玄外阵 · 三人约,楚闻舟 53岁 第 474 月 筑基 · 200/600 归元息 伤 0 灵石 64下品 草 0,work3,她往断潮崖去，你沿图上的另一道线，飞向照玄。,one-brush.ogg sunken.ogg sword-passing.ogg
+outer,照玄外阵 · 三人约,楚闻舟 53岁 第 477 月 筑基 · 200/600 归元息 伤 0 灵石 2中品 140下品 草 0,promise,晴川行交清这期酬金。　月 +3 · 中品+2 · 下品+76,one-brush.ogg sunken.ogg vault-bronze.ogg
+outer,照玄外阵 · 一线血色,楚闻舟 53岁 第 478 月 筑基 · 200/600 归元息 伤 0 灵石 2中品 60下品 草 0,enter,逆潮一到，贺崇果然先替你挡了一剑。　月 +1 · 下品-80,one-brush.ogg sunken.ogg vault-bronze.ogg
+outer,照玄阵眼 · 筑基中期,楚闻舟 53岁 第 478 月 筑基 · 200/600 归元息 伤 0 灵石 2中品 60下品 草 0,auto,照玄阵眼已起势。击散回流，亲入内室,sunken.ogg crossing-blades.ogg guard.ogg
+pact,照玄内室 · 一简一命,楚闻舟 53岁 第 478 月 筑基 · 200/600 归元息 伤 0 灵石 2中品 60下品 草 0,steal,破绽反击 · 破敌 230　承伤 0　胜。石壁上只剩一张能传法的玉简。,crossing-blades.ogg mist-lamp.ogg minor-break.ogg
+pact,贺崇 · 筑基中期,楚闻舟 53岁 第 478 月 筑基 · 200/600 归元息 伤 0 灵石 2中品 60下品 草 0,auto,贺崇已起势。背约，失去接应,mist-lamp.ogg heavens-close.ogg guard.ogg
+escape,照玄 · 逆潮出府,楚闻舟 53岁 第 478 月 筑基 · 200/600 归元息 伤 0 灵石 2中品 60下品 草 0,out,守势化劲 · 破敌 180　承伤 0　胜。玉简化灰。护脉法已入识海。叶照拔去了你身后的阵钉。,heavens-close.ogg mist-lamp.ogg minor-break.ogg
+escape,逆流 · 筑基中期,楚闻舟 53岁 第 478 月 筑基 · 200/600 归元息 伤 0 灵石 2中品 60下品 草 0,auto,逆流已起势。守后辨影，运照玄护脉,mist-lamp.ogg crossing-blades.ogg guard.ogg
+inn,断碑驿 · 再见截潮剑,楚闻舟 53岁 第 478 月 筑基 · 200/600 归元息 伤 0 灵石 2中品 60下品 草 0,grudge,归元气刃 · 隔空辨形 · 破敌 700　承伤 0　沉井传承 · 照玄护脉　胜。潮水落下，断碑驿檐下点起了一盏灯。,mist-lamp.ogg crossing-blades.ogg minor-break.ogg
+inn,断碑驿 · 再见截潮剑,楚闻舟 53岁 第 478 月 筑基 · 200/600 归元息 伤 0 灵石 2中品 60下品 草 0,practice,灯下两柄剑各自入鞘。,mist-lamp.ogg crossing-blades.ogg minor-break.ogg
+invite,断潮崖 · 久别,楚闻舟 71岁 第 688 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,wait,修为 400。赴断潮之约。　月 +210 · 修为 +200,mist-lamp.ogg one-brush.ogg minor-break.ogg
+threshold,双月悬湖 · 第一签,楚闻舟 71岁 第 690 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,probe,头上悬湖，水中只有一轮月亮。　月 +2,one-brush.ogg grand-ruins.ogg water-drop.ogg
+threshold,双月悬湖 · 第一签,楚闻舟 71岁 第 690 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,tamper,你收回飞剑，让石珠先走。,one-brush.ogg grand-ruins.ogg water-drop.ogg
+cliff,断潮闸 · 锚声,楚闻舟 71岁 第 690 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,plain,她看见你手里的半枚印，默默收回了盘。,grand-ruins.ogg sealed-depths.ogg stone-echo.ogg
+cliff,执锚鼍将 · 筑基后期,楚闻舟 71岁 第 690 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,auto,执锚鼍将已起势。石台将断，先破锚,sealed-depths.ogg iron-pass.ogg guard.ogg
+split,石台断裂 · 余 2 息,楚闻舟 71岁 第 690 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,scroll,归元气刃 · 破敌 560　承伤 0　沉井传承 · 照玄护脉　胜。闸轴一响，镜面起裂，腕绳绷紧。石台从脚下断开！,sealed-depths.ogg iron-pass.ogg minor-break.ogg
+split,石台断裂 · 余 1 息,楚闻舟 71岁 第 690 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,he,取折潮诀。潮水又高一尺。,sealed-depths.ogg iron-pass.ogg water-drop.ogg
+letter,崖下 · 还图,楚闻舟 71岁 第 690 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,silence,苏婉宁折尺自脱，深处那一页图没了。贺崇反手拉住你。“这只手欠你。战帖我不收。”,sealed-depths.ogg parting.ogg water-drop.ogg
+heart,灯下 · 水图的背面,楚闻舟 71岁 第 690 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,friends,她剪去了图角并排的两个名字。,sealed-depths.ogg parting.ogg
+moon,沉月台 · 水门未启,楚闻舟 71岁 第 690 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,open,你掩上门。身后灯影晃了一下，灭了。,parting.ogg grand-ruins.ogg
+pool,沉月台 · 0 / 6 月,楚闻舟 71岁 第 690 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,measure,第一声铃响。,grand-ruins.ogg sunken.ogg water-drop.ogg
+pool,沉月台 · 1 / 6 月,楚闻舟 71岁 第 691 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,dive,灯花倒向无风的一岸。　月 +1,grand-ruins.ogg sunken.ogg water-drop.ogg
+pool,衔月灵虺 · 筑基后期,楚闻舟 71岁 第 692 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,auto,衔月灵虺已起势。击退灵虺，先取一物　月 +1,sunken.ogg iron-pass.ogg guard.ogg
+gift,潭底 · 一念留痕,楚闻舟 71岁 第 692 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,edge,守势化劲 · 破敌 180　承伤 0　胜。灵虺退入潭底。只有一息可留痕。,iron-pass.ogg return.ogg minor-break.ogg
+meet,诸宗论道 · 四席争宝,楚闻舟 71岁 第 692 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,join,月华落入识海。诸宗论道的钟声穿过云层。,return.ogg grand-assembly.ogg minor-break.ogg
+ring,诸宗初试,楚闻舟 71岁 第 693 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,bout,入阵前，执事将你的名字刻进石榜。　月 +1,grand-assembly.ogg trade-moves.ogg vault-bronze.ogg
+ring,罗砺 · 筑基后期,楚闻舟 71岁 第 693 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,auto,罗砺已起势。败者收招，按名次取余物,grand-assembly.ogg trade-moves.ogg guard.ogg
+ring,故人争席,楚闻舟 71岁 第 693 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,bout,守势化劲 · 破敌 180　承伤 0　胜。石榜升了一位。下一席，正是旧识。,trade-moves.ogg minor-break.ogg
+ring,苏婉宁 · 筑基后期,楚闻舟 71岁 第 693 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,auto,苏婉宁已起势。败者收招，按名次取余物,trade-moves.ogg guard.ogg
+ring,头名择宝,楚闻舟 71岁 第 693 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,bout,归元气刃 · 返照 · 破敌 420　承伤 0　沉井传承　胜。石榜升了一位。下一席，正是旧识。,trade-moves.ogg last-banner.ogg minor-break.ogg
+ring,贺崇 · 筑基后期,楚闻舟 71岁 第 693 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,auto,贺崇已起势。败者收招，按名次取余物,trade-moves.ogg last-banner.ogg guard.ogg
+award,列第 2 席,楚闻舟 71岁 第 693 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,site,凝神辨影 · 破敌 350　承伤 90　沉井传承 · 照玄护脉　败。贺崇取了芝心。,last-banner.ogg terrace-call.ogg failure.ogg
+medicine,丹药缺一味,楚闻舟 71岁 第 693 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,garden,贺崇六个月后开炉。,terrace-call.ogg failure.ogg herb-lamplight.ogg
+garden,凝露双床,楚闻舟 71岁 第 695 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,look,两座药床下只有一根青须。　月 +2,terrace-call.ogg failure.ogg herb-lamplight.ogg
+garden,凝露双床,楚闻舟 71岁 第 695 月 筑基 · 400/600 归元息 伤 0 灵石 2中品 60下品 草 0,share,你在第二座药床下听见同一声心跳。,terrace-call.ogg herb-lamplight.ogg discern.ogg
+garden,木鹿禁 · 筑基后期,楚闻舟 72岁 第 701 月 筑基 · 400/600 归元息 伤 0 灵石 1中品 20下品 草 0,auto,木鹿禁已起势。140 石 · 待她先采，耗六个月 榜上那一株芝心已入炉。　月 +6 · 中品-1 · 下品-40,herb-lamplight.ogg crossing-blades.ogg guard.ogg
+medicine,药匣在手,楚闻舟 72岁 第 701 月 筑基 · 400/600 归元息 伤 0 灵石 1中品 20下品 草 0,retain,破绽反击 · 破敌 390　承伤 0　探明母根 · 折潮诀　胜。柳知微把第二季的药匣递给你。　芝心 +1,herb-lamplight.ogg crossing-blades.ogg minor-break.ogg
+stable,长风入脉,楚闻舟 72岁 第 701 月 筑基 · 400/600 归元息 伤 0 灵石 1中品 20下品 草 0,practice,你仔细封住了这一缕药气。,herb-lamplight.ogg minor-break.ogg home.ogg
+stable,回脉劫 · 筑基后期,楚闻舟 72岁 第 703 月 筑基 · 400/600 归元息 伤 0 灵石 1中品 20下品 草 0,auto,回脉劫已起势。听准脉动再起势　月 +2,home.ogg crossing-blades.ogg guard.ogg
+stable,长风入脉,楚闻舟 72岁 第 703 月 筑基 · 400/600 归元息 伤 0 灵石 1中品 20下品 草 0,practice,守势化劲 · 破敌 240　承伤 0　胜。逆脉已平。,home.ogg crossing-blades.ogg minor-break.ogg
+flow,长风归流 · 独试,楚闻舟 79岁 第 790 月 筑基 · 500/600 归元息 伤 0 灵石 1中品 20下品 草 0,channel,修为 500。贯通周天。　月 +87 · 修为 +100,home.ogg grand-gate.ogg minor-break.ogg
+flow,长风归流 · 独试,楚闻舟 79岁 第 791 月 筑基 · 500/600 归元息 伤 0 灵石 1中品 20下品 草 0,sign,你独自踏上风口。　月 +1,home.ogg grand-gate.ogg routine-cultivate.ogg
+flow,长风归流 · 独试,楚闻舟 80岁 第 792 月 筑基 · 500/600 归元息 伤 0 灵石 1中品 20下品 草 0,finish,三股风的来路清晰起来。　月 +1,home.ogg grand-gate.ogg discern.ogg
+flow,长风归流 · 筑基后期,楚闻舟 80岁 第 792 月 筑基 · 500/600 归元息 伤 0 灵石 1中品 20下品 草 0,auto,长风归流已起势。无人代你渡过这道关,grand-gate.ogg sky-weight.ogg guard.ogg
+flow,长风归流 · 独试,楚闻舟 80岁 第 792 月 筑基 · 500/600 归元息 伤 0 灵石 1中品 20下品 草 0,practice,守势化劲 · 破敌 250　承伤 0　胜。风停了。那条在井底见过的路，已在你的丹田里转完一周。,sky-weight.ogg grand-gate.ogg minor-break.ogg
+core,听松归山 · 封卷,楚闻舟 87岁 第 879 月 筑基 · 600/600 归元息 伤 0 灵石 1中品 20下品 草 0,shareCharts,修为 600。圆满归山。　月 +87 · 修为 +100,grand-gate.ogg home.ogg minor-break.ogg
+core,凝丹静室 · 余寿 1353 月,楚闻舟 87岁 第 879 月 筑基 · 600/600 归元息 伤 0 灵石 1中品 20下品 草 0,gather,你合上行记，取出丹经。,grand-gate.ogg home.ogg minor-break.ogg
+core,凝丹静室 · 余寿 1351 月,楚闻舟 87岁 第 881 月 筑基 · 600/600 归元息 伤 0 灵石 1中品 20下品 草 0,gather,灵蕴草已封存。　月 +2 · 灵蕴草 +2,grand-gate.ogg home.ogg minor-break.ogg
+core,凝丹静室 · 余寿 1349 月,楚闻舟 87岁 第 883 月 筑基 · 600/600 归元息 伤 0 灵石 1中品 20下品 草 0,gather,灵蕴草已封存。　月 +2 · 灵蕴草 +2,grand-gate.ogg home.ogg minor-break.ogg
+core,凝丹静室 · 余寿 1347 月,楚闻舟 87岁 第 885 月 筑基 · 600/600 归元息 伤 0 灵石 1中品 20下品 草 0,gather,灵蕴草已封存。　月 +2 · 灵蕴草 +2,grand-gate.ogg home.ogg minor-break.ogg
+core,凝丹静室 · 余寿 1345 月,楚闻舟 87岁 第 887 月 筑基 · 600/600 归元息 伤 0 灵石 1中品 20下品 草 0,self,灵蕴草已封存。　月 +2 · 灵蕴草 +2,grand-gate.ogg home.ogg minor-break.ogg
+core,凝丹静室 · 余寿 1343 月,楚闻舟 88岁 第 889 月 筑基 · 600/600 归元息 伤 0 灵石 0下品 草 0,start,亲自炼丹已毕。　月 +2 · 中品-1 · 下品-20 · 灵蕴草 -8 · 芝心 -1 · 凝丹丹药 +1,grand-gate.ogg home.ogg apothecary-bell.ogg
+ascend,引气归流,楚闻舟 88岁 第 889 月 筑基 · 600/600 归元息 伤 0 灵石 0下品 草 0,method,服丹行功,grand-gate.ogg home.ogg routine-cultivate.ogg
+ascend,稳住经脉,楚闻舟 88岁 第 889 月 筑基 · 600/600 归元息 伤 0 灵石 0下品 草 0,resolve,归元分息，循两路引气,grand-gate.ogg home.ogg routine-cultivate.ogg
+ascend,凝聚金丹,楚闻舟 88岁 第 889 月 筑基 · 600/600 归元息 伤 0 灵石 0下品 草 0,method,道心 · 践誓,grand-gate.ogg home.ogg routine-cultivate.ogg
+ascend,丹成一线,楚闻舟 88岁 第 889 月 筑基 · 600/600 归元息 伤 0 灵石 0下品 草 0,commit,循熟练功法凝聚,grand-gate.ogg home.ogg routine-cultivate.ogg
+crown,丹成 · 出关,楚闻舟 88岁 第 895 月 金丹初成 归元息 伤 0 灵石 0下品 草 0,fly,第一口丹息化成了云。寿元增三百年。　月 +6 · 凝丹丹药 -1,grand-gate.ogg grand-golden.ogg promotion.ogg
+river,无名渡 · 云壁在望,楚闻舟 88岁 第 895 月 金丹初成 归元息 伤 0 灵石 0下品 草 0,rise,无名渡上，江底那轮月又亮了。,grand-golden.ogg grand-flight.ogg water-drop.ogg
+river,江底第二轮月,楚闻舟 88岁 第 895 月 金丹初成 归元息 伤 0 灵石 0下品 草 0,end,一口丹息落在江心，倒悬的水天渐渐平复。,grand-golden.ogg grand-flight.ogg minor-break.ogg
+return,无名渡 · 逆剑,楚闻舟 88岁 第 895 月 金丹前期 · 0 归元息 伤 0 灵石 0下品 草 0,home,江面余波未平，一缕青线缠住了你的手。,split-echo.ogg
+lamp,听松 · 七道剑符,楚闻舟 88岁 第 897 月 金丹前期 · 0 归元息 伤 0 灵石 0下品 草 0,light,满山飞剑低垂，让出一道石阶。　月+2,split-echo.ogg herb-lamplight.ogg
+twins,同名 · 两双手,楚闻舟 88岁 第 897 月 金丹前期 · 0 归元息 伤 0 灵石 0下品 草 0,wrist,两道同名的脉。你悄悄把一缕丹火留在墙里。,split-echo.ogg herb-lamplight.ogg
+needle,药庐 · 一根银丝,楚闻舟 88岁 第 897 月 金丹前期 · 0 归元息 伤 0 灵石 0下品 草 0,look,阵钉落地。两张帖同时烧去半边，药庐里响了一声脆响。,split-echo.ogg heavens-close.ogg
+answer,七步之遥,楚闻舟 88岁 第 897 月 金丹前期 · 0 归元息 伤 0 灵石 0下品 草 0,both,罗敬川收去药庐铜印，身子已隐入灯中。,split-echo.ogg heavens-close.ogg
+chase,后墙的影子,楚闻舟 88岁 第 897 月 金丹前期 · 0 归元息 伤 0 灵石 0下品 草 0,chase,温蘅一把扣住你的脉门。“别动。你也沾了一点。”,heavens-close.ogg iron-pass.ogg
+chase,窃阵傀儡 · 金丹前期,楚闻舟 88岁 第 897 月 金丹前期 · 0 归元息 伤 0 灵石 0下品 草 0,auto,窃阵傀儡压了下来。,iron-pass.ogg crossing-blades.ogg guard.ogg
+ash,一张帖，两回进山,楚闻舟 88岁 第 897 月 金丹前期 · 0 归元息 伤 0 灵石 0下品 草 0,trace,守势化劲 · 破敌 1000　承伤 0　胜。灯灭，人落。罗敬川袖里掉出六张针图。,crossing-blades.ogg one-brush.ogg minor-break.ogg
+sea,集市,楚闻舟 88岁 第 897 月 金丹前期 · 0 归元息 伤 0 灵石 0下品 草 0,meltRune,纸背一行小字，桑月手抄。,one-brush.ogg minor-break.ogg split-echo.ogg
+sea,集市,楚闻舟 88岁 第 899 月 金丹前期 · 0 归元息 伤 0 灵石 24中品 草 0,commissionArt,青火吃尽符脚，管炉人送来一袋盘缠。　中品+24 · 月+2,one-brush.ogg minor-break.ogg split-echo.ogg
+sea,古渡 · 第七张帖,楚闻舟 89岁 第 903 月 金丹前期 · 0 归元息 伤 0 灵石 60中品 草 0,cross,旧器上留着你的款。商行照名家的价钱结了账。　中品+36 · 月+4,minor-break.ogg split-echo.ogg
+blood,古渡血帖,楚闻舟 89岁 第 906 月 金丹前期 · 0 归元息 伤 0 灵石 36中品 草 0,blood,俞枭踩住纸角。刀背上浮出三道白线。　中品-24 · 月+3,split-echo.ogg heavens-close.ogg
+blood,俞枭 · 金丹前期,楚闻舟 89岁 第 906 月 金丹前期 · 0 归元息 伤 0 灵石 36中品 草 0,auto,俞枭已起势。,heavens-close.ogg crossing-blades.ogg guard.ogg
+question,火里两件东西,楚闻舟 89岁 第 906 月 金丹前期 · 0 归元息 伤 0 灵石 36中品 草 0,proof,守势化劲 · 破敌 3100　承伤 0　胜。刀落，火沿纸角烧起。,crossing-blades.ogg heavens-close.ogg minor-break.ogg
+cross,红衣问刀,楚闻舟 89岁 第 906 月 金丹前期 · 0 归元息 伤 0 灵石 36中品 草 0,truth,俞枭被押上渡舟。账尾的铜绿和药庐的一样。,heavens-close.ogg minor-break.ogg split-echo.ogg
+moon,云壁外 · 两轮月,楚闻舟 89岁 第 906 月 金丹前期 · 0 归元息 伤 0 灵石 36中品 草 0,share,她的指尖停在那个十字上。“他写十，第一横总是翘起来。”,minor-break.ogg split-echo.ogg shared-tea.ogg
+shell,退潮外府,楚闻舟 89岁 第 910 月 金丹前期 · 0 归元息 伤 0 灵石 36中品 草 0,crab,真月先沉，回声晚了半拍。　月+4,minor-break.ogg shared-tea.ogg grand-ruins.ogg
+shell,镇潮铜蟹 · 金丹前期,楚闻舟 89岁 第 910 月 金丹前期 · 0 归元息 伤 0 灵石 36中品 草 0,auto,镇潮铜蟹压了下来。,grand-ruins.ogg crossing-blades.ogg guard.ogg
+shell,退潮外府,楚闻舟 89岁 第 910 月 金丹前期 · 0 归元息 伤 1 灵石 36中品 草 0,rest,归元气刃 · 破敌 2100　承伤 5100　败。记下变招，整备后再试。　伤+1,grand-ruins.ogg crossing-blades.ogg failure.ogg
+shell,退潮外府,楚闻舟 90岁 第 913 月 金丹前期 · 0 归元息 伤 0 灵石 36中品 草 0,crab,经脉里的淤血已散。　伤-1 · 月+3,grand-ruins.ogg crossing-blades.ogg failure.ogg
+shell,镇潮铜蟹 · 金丹前期,楚闻舟 90岁 第 913 月 金丹前期 · 0 归元息 伤 0 灵石 36中品 草 0,auto,镇潮铜蟹压了下来。,grand-ruins.ogg crossing-blades.ogg guard.ogg
+seal,镇潮印与澄息篇,楚闻舟 90岁 第 913 月 金丹前期 · 0 归元息 伤 0 灵石 36中品 草 0,manual,守势化劲 · 破敌 2800　承伤 0　识破旧招　胜。铜甲裂开，浪头只容你伸手一次。 得妖骨，可留作炼纹或出售。,crossing-blades.ogg grand-ruins.ogg minor-break.ogg
+furnace,地火炉 · 两层火,楚闻舟 91岁 第 925 月 金丹前期 · 0 归元息 伤 0 灵石 36中品 草 0,help,一口气沉到海底，身外的浪头也轻了。　月+12,grand-ruins.ogg minor-break.ogg heavens-close.ogg
+forge,内府 · 回流,楚闻舟 91岁 第 928 月 金丹前期 · 0 归元息 伤 0 灵石 0下品 草 0,shell,火往内炉一扑，你抬手分开火舌。她攥住你烫红的手。“叫你别管。疼么？”　中品-36 · 月+3,grand-ruins.ogg minor-break.ogg heavens-close.ogg
+forge,内府守枢鳞蛟 · 金丹前期,楚闻舟 91岁 第 928 月 金丹前期 · 0 归元息 伤 0 灵石 0下品 草 0,auto,内府守枢鳞蛟压了下来。,grand-ruins.ogg crossing-blades.ogg guard.ogg
+imprint,传承,楚闻舟 91岁 第 928 月 金丹前期 · 0 归元息 伤 0 灵石 0下品 草 0,sell-gotIron,截势断流 · 破敌 4500　承伤 0　息沉海底　胜。镇潮印与澄息篇终于合在一处。,crossing-blades.ogg home.ogg minor-break.ogg
+imprint,澄息篇,楚闻舟 91岁 第 928 月 金丹前期 · 0 归元息 伤 0 灵石 36中品 草 0,temper,妖骨被封入别家的炉匣。　中品+36,crossing-blades.ogg home.ogg minor-break.ogg
+imprint,澄息篇,楚闻舟 91岁 第 934 月 金丹前期 · 0 归元息 伤 0 灵石 12中品 草 0,grow,镇潮印已认主。　中品-24 · 月+6,crossing-blades.ogg home.ogg minor-break.ogg
+auction,沧澜 · 引雷铜骨,楚闻舟 108岁 第 1137 月 金丹前期 · 299 归元息 伤 0 灵石 12中品 草 0,bid,收功出关，已过203月。　月+203,home.ogg trade-moves.ogg routine-cultivate.ogg
+bid,引雷铜骨 · 18中品,楚闻舟 108岁 第 1137 月 金丹中期 · 300 归元息 伤 0 灵石 12中品 草 0,pass,铜骨一振，丹息越过第二道水线。,home.ogg trade-moves.ogg routine-cultivate.ogg
+assembly,集市,楚闻舟 108岁 第 1137 月 金丹中期 · 300 归元息 伤 0 灵石 12中品 草 0,commissionArt,苏婉宁付了 18中品，收起铜骨。,trade-moves.ogg routine-cultivate.ogg last-banner.ogg
+assembly,洞府,楚闻舟 109岁 第 1141 月 金丹中期 · 300 归元息 伤 0 灵石 48中品 草 0,build-array,旧器上留着你的款。商行照名家的价钱结了账。　中品+36 · 月+4,trade-moves.ogg last-banner.ogg
+assembly,会谷 · 潮期将至,楚闻舟 109岁 第 1147 月 金丹中期 · 300 归元息 伤 0 灵石 8中品 草 0,grow,聚灵阵已成。山门亮起了一盏灯。 已引泉行功。　中品-40 · 月+6,trade-moves.ogg last-banner.ogg
+assembly,会谷 · 潮期将至,楚闻舟 124岁 第 1331 月 金丹中期 · 599 归元息 伤 0 灵石 8中品 草 0,attend,收功出关，已过184月。 罗敬川寿尽。灯下只余一段旧影。　月+184,last-banner.ogg routine-cultivate.ogg
+ford,古渡 · 水往高处流,楚闻舟 141岁 第 1525 月 金丹中期 · 599 归元息 伤 0 灵石 8中品 草 0,wake,飞舟掠过古渡，一截青铜从逆流里翻了上来。　月+194,last-banner.ogg routine-cultivate.ogg split-echo.ogg
+ford,衔月灵虺 · 金丹中期,楚闻舟 141岁 第 1525 月 金丹中期 · 599 归元息 伤 0 灵石 8中品 草 0,auto,衔月灵虺压了下来。,split-echo.ogg crossing-blades.ogg guard.ogg
+ford,古渡 · 水往高处流,楚闻舟 141岁 第 1525 月 金丹中期 · 599 归元息 伤 1 灵石 8中品 草 0,rest,守势化劲 · 破敌 1500　承伤 5400　败。记下变招，整备后再试。　伤+1,crossing-blades.ogg split-echo.ogg failure.ogg
+ford,古渡 · 水往高处流,楚闻舟 141岁 第 1528 月 金丹中期 · 599 归元息 伤 0 灵石 8中品 草 0,wake,经脉里的淤血已散。　伤-1 · 月+3,crossing-blades.ogg split-echo.ogg failure.ogg
+ford,衔月灵虺 · 金丹中期,楚闻舟 141岁 第 1528 月 金丹中期 · 599 归元息 伤 0 灵石 8中品 草 0,auto,衔月灵虺压了下来。,crossing-blades.ogg split-echo.ogg guard.ogg
+ford,古渡 · 水往高处流,楚闻舟 141岁 第 1528 月 金丹中期 · 599 归元息 伤 1 灵石 8中品 草 0,rest,守势化劲 · 破敌 1700　承伤 5200　识破旧招　败。记下变招，整备后再试。　伤+1,crossing-blades.ogg split-echo.ogg failure.ogg
+ford,古渡 · 水往高处流,楚闻舟 141岁 第 1531 月 金丹中期 · 599 归元息 伤 0 灵石 8中品 草 0,work12,经脉里的淤血已散。　伤-1 · 月+3,crossing-blades.ogg split-echo.ogg failure.ogg
+ford,古渡 · 水往高处流,楚闻舟 142岁 第 1543 月 金丹中期 · 599 归元息 伤 0 灵石 56中品 草 0,focus,最后一炉丹火渐暗，炉主结清了工钱。　中品+48 · 月+12,split-echo.ogg failure.ogg
+ford,古渡 · 水往高处流,楚闻舟 142岁 第 1545 月 金丹中期 · 599 归元息 伤 0 灵石 32中品 草 0,focus,演过一重变化，入阵即用。　中品-24 · 月+2,split-echo.ogg failure.ogg
+ford,古渡 · 水往高处流,楚闻舟 142岁 第 1547 月 金丹中期 · 599 归元息 伤 0 灵石 8中品 草 0,wake,演过一重变化，入阵即用。　中品-24 · 月+2,split-echo.ogg failure.ogg
+ford,衔月灵虺 · 金丹中期,楚闻舟 142岁 第 1547 月 金丹中期 · 599 归元息 伤 0 灵石 8中品 草 0,auto,衔月灵虺压了下来。,split-echo.ogg crossing-blades.ogg guard.ogg
+witness,诸宗会 · 场外第七针,楚闻舟 142岁 第 1547 月 金丹中期 · 599 归元息 伤 0 灵石 8中品 草 0,watch,守势化劲 · 破敌 5500　承伤 0　推演来势　胜。灵虺松口。你照着尺痕逆行三步，眨眼已在峡外。会谷中有人跪倒。,split-echo.ogg crossing-blades.ogg minor-break.ogg
+trade,阶下 · 一命换一针,楚闻舟 142岁 第 1547 月 金丹中期 · 599 归元息 伤 0 灵石 8中品 草 0,refuse,苏婉宁把潮图倒过来。七道水线都通向归潮。,split-echo.ogg crossing-blades.ogg minor-break.ogg
+contest,争席 · 0 胜,楚闻舟 142岁 第 1547 月 金丹中期 · 599 归元息 伤 0 灵石 8中品 草 0,contest,她没再拦你。,split-echo.ogg minor-break.ogg last-banner.ogg
+contest,叶问苓 · 金丹中期,楚闻舟 142岁 第 1547 月 金丹中期 · 599 归元息 伤 0 灵石 8中品 草 0,auto,叶问苓已起势。,split-echo.ogg last-banner.ogg guard.ogg
+contest,争席 · 1 胜,楚闻舟 142岁 第 1547 月 金丹中期 · 599 归元息 伤 0 灵石 32中品 草 0,contest,守势化劲 · 破敌 1300　承伤 0　胜。取首胜，收下本场灵石。　中品+24,last-banner.ogg minor-break.ogg
+contest,贺崇 · 金丹中期,楚闻舟 142岁 第 1547 月 金丹中期 · 599 归元息 伤 0 灵石 32中品 草 0,auto,贺崇已起势。,last-banner.ogg guard.ogg
+contest,争席 · 1 胜,楚闻舟 142岁 第 1547 月 金丹中期 · 599 归元息 伤 1 灵石 32中品 草 0,rest,凝神辨影 · 破敌 1600　承伤 3400　息沉海底　败。记下变招，整备后再试。　伤+1,last-banner.ogg failure.ogg
+contest,争席 · 1 胜,楚闻舟 143岁 第 1550 月 金丹中期 · 599 归元息 伤 0 灵石 32中品 草 0,contest,经脉里的淤血已散。　伤-1 · 月+3,last-banner.ogg failure.ogg
+contest,贺崇 · 金丹中期,楚闻舟 143岁 第 1550 月 金丹中期 · 599 归元息 伤 0 灵石 32中品 草 0,auto,贺崇已起势。,last-banner.ogg guard.ogg
+champion,诸宗会 · 最后一席,楚闻舟 143岁 第 1550 月 金丹中期 · 599 归元息 伤 0 灵石 56中品 草 0,champion,守势化劲 · 破敌 700　承伤 0　识破旧招　胜。两胜在手，谷门已开。有人仍站在擂上等你。　中品+24,last-banner.ogg minor-break.ogg
+champion,顾沧遥 · 金丹中期,楚闻舟 143岁 第 1550 月 金丹中期 · 599 归元息 伤 0 灵石 56中品 草 0,auto,顾沧遥已起势。,last-banner.ogg crossing-blades.ogg guard.ogg
+ambush,回舟 · 火纹,楚闻舟 143岁 第 1550 月 金丹中期 · 599 归元息 伤 1 灵石 56中品 草 0,rest,守势化劲 · 破敌 1300　承伤 4500　败。你仍能入谷。首选权归了别席。　伤+1,crossing-blades.ogg iron-pass.ogg failure.ogg
+ambush,回舟 · 火纹,楚闻舟 143岁 第 1553 月 金丹中期 · 599 归元息 伤 0 灵石 56中品 草 0,ambush,经脉里的淤血已散。　伤-1 · 月+3,crossing-blades.ogg iron-pass.ogg failure.ogg
+ambush,七火阵 · 金丹中期,楚闻舟 143岁 第 1553 月 金丹中期 · 599 归元息 伤 0 灵石 56中品 草 0,auto,七火阵压了下来。,crossing-blades.ogg iron-pass.ogg guard.ogg
+pearl,归潮 · 定神珠,楚闻舟 143岁 第 1553 月 金丹中期 · 599 归元息 伤 0 灵石 56中品 草 0,inherit,破绽反击 · 破敌 4500　承伤 0　息沉海底　胜。断索里滚出一颗定神珠。 得阵髓，可留作炼纹或出售。,crossing-blades.ogg grand-ruins.ogg minor-break.ogg
+mirror,归潮 · 两岸,楚闻舟 145岁 第 1577 月 金丹中期 · 599 归元息 伤 0 灵石 32中品 草 0,dive,水下传来一声沉钟。　中品-24 · 月+24,grand-ruins.ogg minor-break.ogg shared-tea.ogg
+echo,空瓶,楚闻舟 145岁 第 1577 月 金丹中期 · 599 归元息 伤 0 灵石 32中品 草 0,tap,第一滴灵髓落下。两点一齐亮了。,minor-break.ogg shared-tea.ogg split-echo.ogg
+rescue,最后一根线,楚闻舟 145岁 第 1577 月 金丹中期 · 599 归元息 伤 0 灵石 32中品 草 0,mirror,脚下回了半拍。她抹掉亲手画的水路，把盘按到底。七盏灯逐一暗了。,minor-break.ogg split-echo.ogg heavens-close.ogg
+rescue,照神阵 · 金丹中期,楚闻舟 145岁 第 1577 月 金丹中期 · 599 归元息 伤 0 灵石 32中品 草 0,auto,照神阵压了下来。,split-echo.ogg heavens-close.ogg guard.ogg
+bell,第四声钟,楚闻舟 145岁 第 1577 月 金丹中期 · 599 归元息 伤 0 灵石 32中品 草 0,bell,凝神辨影 · 破敌 3800　承伤 0　错开半拍　胜。脚下一空，婉宁反手拉住了你。两道水光交错，灵髓封进瓶底。,heavens-close.ogg split-echo.ogg minor-break.ogg
+bell,沉钟阵 · 金丹中期,楚闻舟 145岁 第 1577 月 金丹中期 · 599 归元息 伤 0 灵石 32中品 草 0,auto,沉钟阵压了下来。,split-echo.ogg crossing-blades.ogg guard.ogg
+bell,第四声钟,楚闻舟 145岁 第 1577 月 金丹中期 · 599 归元息 伤 1 灵石 32中品 草 0,rest,凝神辨影 · 破敌 1300　承伤 3700　息沉海底　败。记下变招，整备后再试。　伤+1,crossing-blades.ogg split-echo.ogg failure.ogg
+bell,第四声钟,楚闻舟 145岁 第 1580 月 金丹中期 · 599 归元息 伤 0 灵石 32中品 草 0,bell,经脉里的淤血已散。　伤-1 · 月+3,crossing-blades.ogg split-echo.ogg failure.ogg
+bell,沉钟阵 · 金丹中期,楚闻舟 145岁 第 1580 月 金丹中期 · 599 归元息 伤 0 灵石 32中品 草 0,auto,沉钟阵压了下来。,crossing-blades.ogg split-echo.ogg guard.ogg
+bed,岸上 · 第四渡,楚闻舟 145岁 第 1580 月 金丹后期 · 600 归元息 伤 0 灵石 32中品 草 0,shore,守势化劲 · 破敌 2000　承伤 0　识破旧招　胜。两重潮声归一。金丹后期，神识已能探到沉钟底下。,crossing-blades.ogg one-brush.ogg minor-break.ogg
+he,替劫灯 · 末席,楚闻舟 145岁 第 1580 月 金丹后期 · 600 归元息 伤 0 灵石 32中品 草 0,give,灯座下刻着阮芷的名字。,crossing-blades.ogg minor-break.ogg split-echo.ogg
+wick,灯座 · 半朵梅,楚闻舟 145岁 第 1580 月 金丹后期 · 600 归元息 伤 0 灵石 32中品 草 0,snow,他把灯递到阮芷手里。“自己砸。”,minor-break.ogg split-echo.ogg one-brush.ogg
+snowYard,照玄 · 雪中留影,楚闻舟 145岁 第 1580 月 金丹后期 · 600 归元息 伤 0 灵石 32中品 草 0,followHeavy,玉中飘起雪，落在她的手背上。,minor-break.ogg one-brush.ogg hollow-stone.ogg
+snowEcho,照玄留影 · 最后一息,楚闻舟 145岁 第 1580 月 金丹后期 · 600 归元息 伤 0 灵石 32中品 草 0,seekFang,方砚撞开门，背上伏着阮芷。她指尖的半朵红梅，恰与药架上的拼成一朵。,minor-break.ogg one-brush.ogg hollow-stone.ogg
+wick,阮芷 · 一盏灯,楚闻舟 145岁 第 1580 月 金丹后期 · 600 归元息 伤 0 灵石 32中品 草 0,teachLamp,离照港，乙九。阮芷撕下追索帖，翻过来写了第一行。,minor-break.ogg one-brush.ogg hollow-stone.ogg
+forgeRace,离照潮图,楚闻舟 146岁 第 1586 月 金丹后期 · 600 归元息 伤 0 灵石 8中品 草 0,enter,他换左手托剑，阮芷手上的灯灭了。贺崇没收剑。“北台上，再破给我看。”　中品-24 · 月+6,one-brush.ogg home.ogg
+pactPort,离照 · 一支药签,楚闻舟 146岁 第 1589 月 金丹后期 · 600 归元息 伤 0 灵石 8中品 草 0,deliver,六个月后，净莲开第一炉。　月+3,one-brush.ogg home.ogg
+pactPort,离照 · 一支药签,楚闻舟 146岁 第 1589 月 金丹后期 · 600 归元息 伤 0 灵石 8中品 草 0,noPact,“十二年了，师姐。你把我的画像揭了吧。”阮芷点头，眼泪掉在那只旧鞋上。,one-brush.ogg trade-moves.ogg
+pool,离照 · 剑胚与净莲,楚闻舟 146岁 第 1589 月 金丹后期 · 600 归元息 伤 0 灵石 8中品 草 0,lotus,阿满把空签对折，退了回去。,one-brush.ogg trade-moves.ogg
+lotusDuel,首采 · 两道灵力,楚闻舟 146岁 第 1595 月 金丹后期 · 600 归元息 伤 0 灵石 8中品 草 0,dew,花开的一瞬，另一股灵力也缠住了莲梗。　月+6,one-brush.ogg trade-moves.ogg
+lotusDuel,苏婉宁 · 金丹后期,楚闻舟 146岁 第 1595 月 金丹后期 · 600 归元息 伤 0 灵石 8中品 草 0,auto,苏婉宁已起势。,trade-moves.ogg crossing-blades.ogg guard.ogg
+assay,离照 · 瓶底的药性,楚闻舟 146岁 第 1595 月 金丹后期 · 600 归元息 伤 0 灵石 8中品 草 0,sample,守势化劲 · 破敌 3800　承伤 0　胜。药液入瓶。瓶底的旧刻上还留着半滴试液。,crossing-blades.ogg hollow-stone.ogg minor-break.ogg
+assay,离照 · 瓶底的药性,楚闻舟 146岁 第 1595 月 金丹后期 · 600 归元息 伤 0 灵石 8中品 草 0,warmTest,瓶底的药液爬上铜片。,crossing-blades.ogg hollow-stone.ogg minor-break.ogg
+root,第二根茎,楚闻舟 146岁 第 1595 月 金丹后期 · 600 归元息 伤 0 灵石 8中品 草 0,keep,铜片透亮。莲下另有一茎，割取灵髓便不能再生。,hollow-stone.ogg minor-break.ogg grand-ruins.ogg
+mend,集市,楚闻舟 146岁 第 1595 月 金丹后期 · 600 归元息 伤 0 灵石 8中品 草 0,commissionArt,灵髓仍在，活根另收一匣。,minor-break.ogg grand-ruins.ogg shared-tea.ogg
+mend,听雪 · 第二只石匣,楚闻舟 147岁 第 1599 月 金丹后期 · 600 归元息 伤 0 灵石 44中品 草 0,warm,旧器上留着你的款。商行照名家的价钱结了账。　中品+36 · 月+4,minor-break.ogg grand-ruins.ogg shared-tea.ogg
+parcel,无名木匣,楚闻舟 147岁 第 1601 月 金丹后期 · 600 归元息 伤 0 灵石 20中品 草 0,take,天亮时，她已经走了。　中品-24 · 月+2,minor-break.ogg grand-ruins.ogg shared-tea.ogg
+ridge,山崖晚照,楚闻舟 147岁 第 1603 月 金丹后期 · 600 归元息 伤 0 灵石 20中品 草 2,wait,山崖上，听雪正一寸寸收去余晖。　灵草+2 · 月+2,shared-tea.ogg
+seals,六印合流,楚闻舟 147岁 第 1603 月 金丹后期 · 600 归元息 伤 0 灵石 20中品 草 2,grow,她拿刀鞘在石上轻轻敲了一下。“别叫我等太久。”,shared-tea.ogg sky-weight.ogg
+seals,六印合流,楚闻舟 161岁 第 1770 月 金丹后期 · 899 归元息 伤 0 灵石 20中品 草 2,seals,收功出关，已过167月。 婉宁于第 1691 月渡过三雷，已历 1 次雷劫。　月+167,shared-tea.ogg sky-weight.ogg routine-cultivate.ogg
+seals,六印阵 · 金丹后期,楚闻舟 161岁 第 1770 月 金丹后期 · 899 归元息 伤 0 灵石 20中品 草 2,auto,六印阵压了下来。,sky-weight.ogg crossing-blades.ogg guard.ogg
+seals,六印合流,楚闻舟 161岁 第 1770 月 金丹后期 · 899 归元息 伤 1 灵石 20中品 草 2,rest,凝神辨影 · 破敌 1800　承伤 4000　息沉海底　败。记下变招，整备后再试。　伤+1,crossing-blades.ogg sky-weight.ogg failure.ogg
+seals,六印合流,楚闻舟 161岁 第 1773 月 金丹后期 · 899 归元息 伤 0 灵石 20中品 草 2,seals,经脉里的淤血已散。　伤-1 · 月+3,crossing-blades.ogg sky-weight.ogg failure.ogg
+seals,六印阵 · 金丹后期,楚闻舟 161岁 第 1773 月 金丹后期 · 899 归元息 伤 0 灵石 20中品 草 2,auto,六印阵压了下来。,crossing-blades.ogg sky-weight.ogg guard.ogg
+promise,碎丹前夜,楚闻舟 161岁 第 1773 月 金丹圆满 · 900 归元息 伤 0 灵石 20中品 草 2,apart,守势化劲 · 破敌 1100　承伤 0　识破旧招　胜。六印归位，金丹圆满。,crossing-blades.ogg shared-tea.ogg minor-break.ogg
+brew,凝婴丹 · 一炉,楚闻舟 161岁 第 1773 月 金丹圆满 · 900 归元息 伤 0 灵石 20中品 草 2,self,她把窗子推开。远处的雷云已连成一线。,shared-tea.ogg minor-break.ogg sky-weight.ogg
+thunder,集市,楚闻舟 162岁 第 1779 月 金丹圆满 · 900 归元息 伤 0 灵石 8中品 草 0,commissionArt,丹香收尽，瓶底只有一颗。 北岭传来三声刀鸣，秦照晚结婴。　中品-12 · 灵草-2 · 月+6,shared-tea.ogg minor-break.ogg sky-weight.ogg
+thunder,试雷台,楚闻舟 162岁 第 1783 月 金丹圆满 · 900 归元息 伤 0 灵石 44中品 草 0,hard,旧器上留着你的款。商行照名家的价钱结了账。　中品+36 · 月+4,shared-tea.ogg minor-break.ogg sky-weight.ogg
+test,试雷 · 云底青光,楚闻舟 163岁 第 1795 月 金丹圆满 · 900 归元息 伤 0 灵石 8中品 草 0,grow,先试一道引雷。　中品-36 · 月+12,minor-break.ogg sky-weight.ogg heavens-close.ogg
+test,试雷 · 云底青光,楚闻舟 177岁 第 1963 月 金丹圆满 · 1200 归元息 伤 0 灵石 8中品 草 0,test,收功出关，已过168月。　月+168,sky-weight.ogg heavens-close.ogg routine-cultivate.ogg
+test,试雷阵 · 金丹圆满,楚闻舟 177岁 第 1963 月 金丹圆满 · 1200 归元息 伤 0 灵石 8中品 草 0,auto,试雷阵压了下来。,heavens-close.ogg crossing-blades.ogg guard.ogg
+heart,碎丹 · 心魔,楚闻舟 177岁 第 1963 月 金丹圆满 · 1200 归元息 伤 0 灵石 8中品 草 0,break,破绽反击 · 破敌 5800　承伤 0　息沉海底　胜。雷声停了。金丹里却又响起那一夜的声音。,crossing-blades.ogg split-echo.ogg minor-break.ogg
+storm1,雷劫 · 裂丹,楚闻舟 177岁 第 1963 月 金丹圆满 · 1200 归元息 伤 0 灵石 8中品 草 0,storm1,丹壳裂开。天上第一道雷，落在你脚边。,split-echo.ogg minor-break.ogg heavens-close.ogg
+storm1,劫雷 · 金丹圆满,楚闻舟 177岁 第 1963 月 金丹圆满 · 1200 归元息 伤 0 灵石 8中品 草 0,auto,劫雷压了下来。,heavens-close.ogg sky-weight.ogg guard.ogg
+storm2,雷劫 · 守神,楚闻舟 177岁 第 1963 月 金丹圆满 · 1200 归元息 伤 0 灵石 8中品 草 0,storm2,守势化劲 · 破敌 3000　承伤 0　净莲护脉　胜。余势未散，气息还剩 8400。,heavens-close.ogg sky-weight.ogg minor-break.ogg
+storm2,劫雷 · 金丹圆满,楚闻舟 177岁 第 1963 月 金丹圆满 · 1200 归元息 伤 0 灵石 8中品 草 0,auto,劫雷压了下来。,heavens-close.ogg split-echo.ogg guard.ogg
+storm3,雷劫 · 出窍,楚闻舟 177岁 第 1963 月 金丹圆满 · 1200 归元息 伤 0 灵石 8中品 草 0,storm3,守势化劲 · 破敌 1600　承伤 0　回灯还雷 · 净莲护脉 · 抱元归一　胜。余势未散，气息还剩 8400。,heavens-close.ogg split-echo.ogg minor-break.ogg
+storm3,劫雷 · 金丹圆满,楚闻舟 177岁 第 1963 月 金丹圆满 · 1200 归元息 伤 0 灵石 8中品 草 0,auto,劫雷压了下来。,heavens-close.ogg split-echo.ogg guard.ogg
+emerge,集市,楚闻舟 177岁 第 1963 月 元婴前期 · 0 归元息 伤 0 灵石 8中品 草 0,commissionArt,守势化劲 · 破敌 2800　承伤 0　净莲护脉　胜。雷云裂开。你睁开眼，看见自己还坐在台上。,heavens-close.ogg honoured-guests.ogg minor-break.ogg
+emerge,传承,楚闻舟 177岁 第 1967 月 元婴前期 · 0 归元息 伤 0 灵石 2上品 188中品 草 0,refine-tideSeal2,旧器上留着你的款。商行照名家的价钱结了账。　上品+2 · 中品+180 · 月+4,heavens-close.ogg honoured-guests.ogg minor-break.ogg
+emerge,元婴初成 · 两处落雷,楚闻舟 178岁 第 1973 月 元婴前期 · 0 归元息 伤 0 灵石 188中品 草 0,split,炉中只留下「分印」一道纹。御使后方可试招。　上品-2 · 月+6,heavens-close.ogg honoured-guests.ogg minor-break.ogg
+tea,门外 · 一盏茶,楚闻舟 178岁 第 1973 月 元婴前期 · 0 归元息 伤 0 灵石 188中品 草 0,open,她把图卷一展。海水越过纸边，停在你脚下。,honoured-guests.ogg minor-break.ogg shared-tea.ogg
+north,北台 · 两封战帖,楚闻舟 178岁 第 1973 月 元婴前期 · 0 归元息 伤 0 灵石 188中品 草 0,north,一笔截潮，剑锋停在纸边。,minor-break.ogg shared-tea.ogg last-banner.ogg
+north,贺崇 · 元婴前期,楚闻舟 178岁 第 1973 月 元婴前期 · 0 归元息 伤 0 灵石 188中品 草 0,auto,贺崇已起势。,shared-tea.ogg last-banner.ogg guard.ogg
+disciple,台下那把椅子,楚闻舟 178岁 第 1973 月 元婴前期 · 0 归元息 伤 0 灵石 188中品 草 0,peace,守势化劲 · 破敌 20000　承伤 0　胜。贺崇的剑落在台下。阮芷没有捡。,last-banner.ogg one-brush.ogg minor-break.ogg
+lands,三宗会帖 · 已收念 0 处,楚闻舟 178岁 第 1973 月 元婴前期 · 0 归元息 伤 0 灵石 188中品 草 0,forgeLand,天炉还有 62 月封炉。,one-brush.ogg minor-break.ogg grand-ruins.ogg
+forgeLand,天炉 · 先出鞘的剑,楚闻舟 178岁 第 1978 月 元婴前期 · 0 归元息 伤 0 灵石 188中品 草 0,star,肉身仍在洞府。另一双眼已在千里外睁开。　月+5,minor-break.ogg grand-ruins.ogg iron-pass.ogg
+forgeLand,阙行舟 · 元婴前期,楚闻舟 178岁 第 1978 月 元婴前期 · 0 归元息 伤 0 灵石 188中品 草 0,auto,阙行舟已起势。,iron-pass.ogg crossing-blades.ogg guard.ogg
+lands,三宗会帖 · 已收念 1 处,楚闻舟 178岁 第 1978 月 元婴前期 · 0 归元息 伤 0 灵石 188中品 草 0,stele,守势化劲 · 破敌 34000　承伤 0　胜。星火与原晶一同收进剑身。,crossing-blades.ogg grand-ruins.ogg minor-break.ogg
+stele,碑阴 · 有人先到,楚闻舟 179岁 第 1983 月 元婴前期 · 0 归元息 伤 0 灵石 188中品 草 0,raceMap,肉身仍在洞府。另一双眼已在千里外睁开。　月+5,grand-ruins.ogg minor-break.ogg trade-moves.ogg
+stele,苏婉宁 · 元婴前期,楚闻舟 179岁 第 1983 月 元婴前期 · 0 归元息 伤 0 灵石 188中品 草 0,auto,苏婉宁已起势。,trade-moves.ogg crossing-blades.ogg guard.ogg
+lands,三宗会帖 · 已收念 2 处,楚闻舟 179岁 第 1983 月 元婴前期 · 0 归元息 伤 0 灵石 188中品 草 0,join,凝神辨影 · 破敌 68000　承伤 0　抱元归一　胜。她将卷轴抛过来。“别把我的名字也擦了。”,crossing-blades.ogg grand-ruins.ogg minor-break.ogg
+middle,传承,楚闻舟 179岁 第 1983 月 元婴前期 · 0 归元息 伤 0 灵石 188中品 草 0,studyArt,山河渐远，掌心那道痕却越来越烫。,grand-ruins.ogg minor-break.ogg split-echo.ogg
+middle,元婴中期 · 三峰齐鸣,楚闻舟 179岁 第 1989 月 元婴前期 · 0 归元息 伤 0 灵石 176中品 草 0,grow,两仪换位已成。第一式，正合当年所学。　中品-12 · 月+6,grand-ruins.ogg minor-break.ogg split-echo.ogg
+onePlace,收念 · 咫尺千里,楚闻舟 207岁 第 2324 月 元婴前期 · 599 归元息 伤 0 灵石 176中品 草 0,recall,收功出关，已过335月。 澄渊宗以42000石接下衡璇院的上古灵脉守契。　月+335,grand-ruins.ogg split-echo.ogg routine-cultivate.ogg
+oldBlade,三峰山下 · 旧剑新徒,楚闻舟 207岁 第 2324 月 元婴中期 · 600 归元息 伤 0 灵石 176中品 草 0,pullFlag,神念归身。三座山底埋着同一颗钉，钉上缠着一道旧剑气。,split-echo.ogg routine-cultivate.ogg one-brush.ogg
+peaks,缄山会 · 三峰同镇,楚闻舟 207岁 第 2324 月 元婴中期 · 600 归元息 伤 0 灵石 176中品 草 0,cut,山门空出一角。守阵人将断剑插回原处，背过身去。,routine-cultivate.ogg one-brush.ogg sky-weight.ogg
+confession,北岭 · 故人有罪,楚闻舟 207岁 第 2324 月 元婴中期 · 600 归元息 伤 0 灵石 176中品 草 0,admit,三峰沉入云里。无春谷的泉水却从此逆流。,one-brush.ogg sky-weight.ogg
+ridgeEnd,三座山,楚闻舟 207岁 第 2324 月 元婴中期 · 600 归元息 伤 0 灵石 176中品 草 0,friend,“我欠他的，不能叫桑月来还。”,one-brush.ogg shared-tea.ogg
+keys,集市,楚闻舟 207岁 第 2324 月 元婴中期 · 600 归元息 伤 0 灵石 176中品 草 0,commissionArt,“听雪该去试试北岭的风了。”她提刀下山。,shared-tea.ogg hollow-stone.ogg
+keys,传承,楚闻舟 208岁 第 2328 月 元婴中期 · 600 归元息 伤 0 灵石 2上品 356中品 草 0,refine-spiritPearl1,旧器上留着你的款。商行照名家的价钱结了账。　上品+2 · 中品+180 · 月+4,shared-tea.ogg hollow-stone.ogg
+keys,洞府 · 两念之间,楚闻舟 208岁 第 2334 月 元婴中期 · 600 归元息 伤 0 灵石 356中品 草 0,grow,炉中只留下「反照」一道纹。下一战可试。　上品-2 · 月+6,shared-tea.ogg hollow-stone.ogg
+twoPlaces,定域 · 两处同时落雷,楚闻舟 236岁 第 2669 月 元婴中期 · 1199 归元息 伤 0 灵石 356中品 草 0,domain,收功出关，已过335月。　月+335,hollow-stone.ogg sky-weight.ogg routine-cultivate.ogg
+twoPlaces,双岸雷潮 · 元婴中期,楚闻舟 236岁 第 2669 月 元婴中期 · 1199 归元息 伤 0 灵石 356中品 草 0,auto,双岸雷潮压了下来。,sky-weight.ogg crossing-blades.ogg guard.ogg
+petition,雷前 · 澄渊宗叩关,楚闻舟 236岁 第 2669 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,silence,守势化劲 · 破敌 28000　承伤 0　胜。雷声落在你掌间。两处山河同时安静下来。 得雷鳞，可留作炼纹或出售。,crossing-blades.ogg trade-moves.ogg minor-break.ogg
+keys,无昼雷眼 · 余 480 月,楚闻舟 236岁 第 2669 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,underNet,门外的人收走了空印。“那就去界闸，占他们前头。”,trade-moves.ogg minor-break.ogg sky-weight.ogg
+keys,雷眼 · 水下二十四刻,楚闻舟 236岁 第 2669 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,study,纪闻霜先一步封住雷髓。你沿旧刻沉入网底。,minor-break.ogg sky-weight.ogg split-echo.ogg
+keys,雷眼 · 水下二十四刻,楚闻舟 236岁 第 2669 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,set0,可反复试排，落印后才见分晓。,minor-break.ogg split-echo.ogg hollow-stone.ogg
+keys,雷眼 · 水下二十四刻,楚闻舟 236岁 第 2669 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,set1,,split-echo.ogg hollow-stone.ogg stone-echo.ogg
+keys,雷眼 · 水下二十四刻,楚闻舟 236岁 第 2669 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,set0,,split-echo.ogg hollow-stone.ogg stone-echo.ogg
+keys,雷眼 · 水下二十四刻,楚闻舟 236岁 第 2669 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,set1,,split-echo.ogg hollow-stone.ogg stone-echo.ogg
+keys,雷眼 · 水下二十四刻,楚闻舟 236岁 第 2669 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,set0,,split-echo.ogg hollow-stone.ogg stone-echo.ogg
+keys,雷眼 · 水下二十四刻,楚闻舟 236岁 第 2669 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,set1,,split-echo.ogg hollow-stone.ogg stone-echo.ogg
+keys,雷眼 · 水下二十四刻,楚闻舟 236岁 第 2669 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,set0,,split-echo.ogg hollow-stone.ogg stone-echo.ogg
+keys,雷眼 · 水下二十四刻,楚闻舟 236岁 第 2669 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,set1,,hollow-stone.ogg stone-echo.ogg
+keys,雷眼 · 水下二十四刻,楚闻舟 236岁 第 2669 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,set2,,hollow-stone.ogg stone-echo.ogg
+keys,雷眼 · 水下二十四刻,楚闻舟 236岁 第 2669 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,fund,,hollow-stone.ogg stone-echo.ogg
+keys,雷眼 · 水下二十四刻,楚闻舟 236岁 第 2672 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,verify,逆流托住指尖，阵眼随你脉搏一亮一灭。　月+3,hollow-stone.ogg stone-echo.ogg
+keys,照霜门 · 九霄雷髓,楚闻舟 236岁 第 2673 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,seize-trialBank,守印裂开一道口子。对岸也听见了。　月+1,hollow-stone.ogg sky-weight.ogg minor-break.ogg
+keys,六印阵 · 元婴后期,楚闻舟 236岁 第 2673 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,auto,六印阵压了下来。,sky-weight.ogg crossing-blades.ogg guard.ogg
+keys,无昼雷眼 · 网底,楚闻舟 236岁 第 2673 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,leaveNet,守势化劲 · 破敌 23000　承伤 0　反照　胜。你照着古渡的尺痕逆行三步。头顶的网绳一齐绷紧，雷髓却顺着逆流，撞进你掌心。,crossing-blades.ogg split-echo.ogg minor-break.ogg
+fourth,第四渡 · 门里的人,楚闻舟 236岁 第 2673 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,readOld,渡口的两轮月同时照见了你。,crossing-blades.ogg split-echo.ogg minor-break.ogg
+fourth,第四渡 · 门里的人,楚闻舟 236岁 第 2673 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,tap,“道友，那回你放掉了什么，我看见了。往水下再敲半声。”,crossing-blades.ogg split-echo.ogg minor-break.ogg
+echoSky,第四渡 · 收念,楚闻舟 236岁 第 2673 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,fourth,“找到了。”她挽起袖子，往那寸空白里走了一步。,split-echo.ogg minor-break.ogg heavens-close.ogg
+echoSky,界外身 · 元婴后期,楚闻舟 236岁 第 2673 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,auto,界外身压了下来。,heavens-close.ogg crossing-blades.ogg guard.ogg
+truthSky,界上潮图,楚闻舟 236岁 第 2673 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,publish,凝神辨影 · 破敌 27000　承伤 0　息沉海底 · 错开半拍 · 纸上半拍 · 碑林真影　胜。她抓住你的手腕，自己的半边袖子已经湿透了。,crossing-blades.ogg sky-reply.ogg minor-break.ogg
+note,集市,楚闻舟 236岁 第 2673 月 元婴后期 · 1200 归元息 伤 0 灵石 356中品 草 0,commissionArt,后来的探舟有了归标。,sky-reply.ogg minor-break.ogg sky-weight.ogg
+note,传承,楚闻舟 237岁 第 2677 月 元婴后期 · 1200 归元息 伤 0 灵石 2上品 536中品 草 0,studyArt,旧器上留着你的款。商行照名家的价钱结了账。　上品+2 · 中品+180 · 月+4,sky-reply.ogg minor-break.ogg sky-weight.ogg
+note,旧界闸 · 半扇石叶 · 余 880 月,楚闻舟 238岁 第 2689 月 元婴后期 · 1200 归元息 伤 0 灵石 1上品 536中品 草 0,grow,分神御器已成。石壁上多了一道新痕。 照霜门递来借印帖，想借九霄雷髓的余势一季。可在三宗会帖答复。　上品-1 · 月+12,sky-reply.ogg minor-break.ogg sky-weight.ogg
+note,旧界闸 · 半扇石叶 · 余 545 月,楚闻舟 266岁 第 3024 月 元婴后期 · 1799 归元息 伤 0 灵石 1上品 536中品 草 0,open,收功出关，已过335月。　月+335,sky-weight.ogg routine-cultivate.ogg
+summit,界闸 · 五道投影,楚闻舟 266岁 第 3024 月 元婴后期 · 1799 归元息 伤 0 灵石 1上品 536中品 草 0,settlePost,天色在两岸分开。门里多出一块定界神石。,sky-weight.ogg routine-cultivate.ogg iron-pass.ogg
+summit,界闸 · 五道投影,楚闻舟 266岁 第 3027 月 元婴后期 · 1799 归元息 伤 0 灵石 1上品 216中品 草 0,stone,第五桩松开了。　中品-320 · 月+3,sky-weight.ogg routine-cultivate.ogg iron-pass.ogg
+summit,沈渡虚 · 元婴后期,楚闻舟 266岁 第 3027 月 元婴后期 · 1799 归元息 伤 0 灵石 1上品 216中品 草 0,auto,沈渡虚已起势。,iron-pass.ogg crossing-blades.ogg guard.ogg
+late,集市,楚闻舟 266岁 第 3027 月 元婴后期 · 1799 归元息 伤 0 灵石 1上品 216中品 草 0,sellFire,守势化劲 · 破敌 52000　承伤 0　反照 · 抱元归一　胜。神石认主，旧闸失去一锚。,crossing-blades.ogg grand-ruins.ogg minor-break.ogg
+late,一身修为 · 如何过门,楚闻舟 266岁 第 3027 月 元婴后期 · 1799 归元息 伤 0 灵石 4上品 216中品 草 0,offerUpper,澄渊的炉签换到了你的前头。　上品+3,crossing-blades.ogg grand-ruins.ogg minor-break.ogg
+half,小界试破,楚闻舟 266岁 第 3033 月 元婴后期 · 1800 归元息 伤 0 灵石 1上品 216中品 草 0,testSky,小界裂开一线。里面竟是故乡的梨树。　上品-3 · 月+6,grand-ruins.ogg minor-break.ogg one-brush.ogg
+half,小界心魔 · 元婴后期,楚闻舟 266岁 第 3033 月 元婴后期 · 1800 归元息 伤 0 灵石 1上品 216中品 草 0,auto,小界心魔压了下来。,grand-ruins.ogg crossing-blades.ogg guard.ogg
+one,集市,楚闻舟 266岁 第 3033 月 元婴后期 · 1800 归元息 伤 0 灵石 1上品 216中品 草 0,commissionArt,守势化劲 · 破敌 45000　承伤 0　反照 · 抱元归一　胜。手中多了一封故乡的旧信，信里夹着一朵梨花。,crossing-blades.ogg one-brush.ogg minor-break.ogg
+one,洞府,楚闻舟 267岁 第 3037 月 元婴后期 · 1800 归元息 伤 0 灵石 3上品 396中品 草 0,will-school,旧器上留着你的款。商行照名家的价钱结了账。　上品+2 · 中品+180 · 月+4,crossing-blades.ogg one-brush.ogg minor-break.ogg
+one,故乡 · 最后一张帖,楚闻舟 267岁 第 3037 月 元婴后期 · 1800 归元息 伤 0 灵石 2上品 396中品 草 0,grow,你把一枚上品嵌在府印里，封套写下了山门的名字。　上品-1,crossing-blades.ogg one-brush.ogg minor-break.ogg
+windLetter,离渡已过281年,楚闻舟 295岁 第 3372 月 元婴后期 · 2399 归元息 伤 0 灵石 2上品 396中品 草 0,openLetter,收功出关，已过335月。 澄渊宗递来借印帖，想借定界神石的余势一季。可在三宗会帖答复。　月+335,one-brush.ogg routine-cultivate.ogg
+one,故乡 · 最后一张帖,楚闻舟 295岁 第 3372 月 元婴后期 · 2399 归元息 伤 0 灵石 2上品 396中品 草 0,shortHome,纸上沾着旧茶渍。陆迟的那只杯子，已经许久没人用过。,one-brush.ogg routine-cultivate.ogg
+one,故乡 · 最后一张帖,楚闻舟 295岁 第 3372 月 元婴后期 · 2399 归元息 伤 0 灵石 2上品 396中品 草 0,sign,来人递过一张攥皱的帖子。,one-brush.ogg routine-cultivate.ogg
+separateTide,门前 · 她的第三十七里,楚闻舟 295岁 第 3372 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,seeTide,小小一方印落下，江上天门重现。,one-brush.ogg routine-cultivate.ogg sky-reply.ogg
+crossing,苏婉宁 · 裂界关,楚闻舟 295岁 第 3372 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,watchTurn,苏婉宁独自踏入潮中，偏了半寸的两轮月亮渐渐重合。,one-brush.ogg sky-weight.ogg
+crossing,苏婉宁 · 裂界关,楚闻舟 295岁 第 3372 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,watchGate,裂界关 · 第1合　守势化劲 · 破敌 75000　承伤 28000,one-brush.ogg sky-weight.ogg guard.ogg
+crossing,苏婉宁 · 护婴关,楚闻舟 295岁 第 3372 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,watchGate,裂界关已过。她翻过潮图，背面还有一道水线。　裂界关 · 7合　守势化劲 · 破敌 68000　承伤 0　胜。,sky-weight.ogg split-echo.ogg minor-break.ogg
+crossing,苏婉宁 · 定标关,楚闻舟 295岁 第 3372 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,watchGate,护婴关已过。她翻过潮图，背面还有一道水线。　护婴关 · 8合　归元气刃 · 破敌 110000　承伤 0　归元照影 · 碑林真影 · 借脉　胜。,split-echo.ogg heavens-close.ogg minor-break.ogg
+gate,界闸 · 两道旧印,楚闻舟 295岁 第 3372 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,pressGate,苏婉宁已在门外。第三十七里亮起一道水线，贴着你的脚尖。　定标关 · 6合　归元气刃 · 返照 · 破敌 114000　承伤 0　碑林真影 · 古图定星　胜。,heavens-close.ogg iron-pass.ogg minor-break.ogg
+gate,六印阵 · 元婴圆满,楚闻舟 295岁 第 3372 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,auto,六印阵压了下来。,iron-pass.ogg crossing-blades.ogg guard.ogg
+gate,界闸 · 两道旧印,楚闻舟 295岁 第 3372 月 元婴圆满 · 2400 归元息 伤 1 灵石 2上品 396中品 草 0,rest,凝神辨影 · 破敌 28000　承伤 26000　息沉海底 · 碑林真影　败。旧印还在。可让对方先行，或养好伤再来。　伤+1,crossing-blades.ogg iron-pass.ogg failure.ogg
+gate,界闸 · 两道旧印,楚闻舟 295岁 第 3375 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,pressGate,经脉里的淤血已散。　伤-1 · 月+3,crossing-blades.ogg iron-pass.ogg failure.ogg
+gate,六印阵 · 元婴圆满,楚闻舟 295岁 第 3375 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,auto,六印阵压了下来。,crossing-blades.ogg iron-pass.ogg guard.ogg
+gate,天门重现,楚闻舟 295岁 第 3375 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,knock,守势化劲 · 破敌 49000　承伤 0　反照 · 识破旧招　胜。阵旗倒卷。对面撤了半步，露出第一块石阶。,crossing-blades.ogg sky-reply.ogg minor-break.ogg
+split,天关 · 裂界,楚闻舟 295岁 第 3375 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,split,三重天关，先裂界壁。,sky-reply.ogg minor-break.ogg heavens-close.ogg
+split,裂界关 · 元婴圆满,楚闻舟 295岁 第 3375 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,auto,裂界关压了下来。,sky-reply.ogg heavens-close.ogg guard.ogg
+protect,天关 · 护婴,楚闻舟 295岁 第 3375 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,protect,破绽反击 · 破敌 77000　承伤 0　息沉海底 · 雷髓入刃 · 天炉星火 · 原晶承震　胜。裂界已过。石阶又亮了一层。,heavens-close.ogg minor-break.ogg
+protect,护婴关 · 元婴圆满,楚闻舟 295岁 第 3375 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,auto,护婴关压了下来。,heavens-close.ogg guard.ogg
+navigate,定标 · 三潮合一,楚闻舟 295岁 第 3375 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,align53,守势化劲 · 破敌 20000　承伤 0　反照 · 回灯还雷 · 旧渡余灯　胜。护婴已过。石阶又亮了一层。,heavens-close.ogg split-echo.ogg minor-break.ogg
+mark,天关 · 定标,楚闻舟 295岁 第 3375 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,mark,三盏灯同时落到刻痕上。水面翻转，真星升起。,heavens-close.ogg split-echo.ogg minor-break.ogg
+mark,定标关 · 元婴圆满,楚闻舟 295岁 第 3375 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,auto,定标关压了下来。,heavens-close.ogg split-echo.ogg guard.ogg
+beyond,最后一步,楚闻舟 295岁 第 3375 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,ascend,守势化劲 · 破敌 21000　承伤 0　抱元归一 · 古图定星 · 神石为锚 · 照心　胜。门槛外，星河近得伸手可触。,heavens-close.ogg sky-reply.ogg minor-break.ogg
+finish,飞升,楚闻舟 295岁 第 3375 月 元婴圆满 · 2400 归元息 伤 0 灵石 2上品 396中品 草 0,reload,,

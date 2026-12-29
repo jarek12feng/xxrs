@@ -690,7 +690,7 @@ function validRoadProgress(r: Road, s: State): boolean {
       (s.realm >= 1 &&
         (r.solution !== "legacy" || (r.attempts > 0 && (!!r.duelTurns || r.roll <= r.chance))))) &&
     (!["beyond", "lookout"].includes(r.stage) || r.passed) &&
-    (!r.surveyed || r.passed)
+    (!r.surveyed || r.passed || (!!s.second && s.wayfaring?.swordFlight==="learned"))
   );
 }
 export function validRoad(r: Road, s: State): boolean {

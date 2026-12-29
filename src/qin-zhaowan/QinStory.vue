@@ -6,7 +6,7 @@ import { characterArt, heroArt } from "../presentation/art";
 import { suAttire } from "../presentation/su-attire";
 import { useSceneScore } from "../presentation/scene-score";
 import SceneVeil from "../presentation/SceneVeil.vue";
-import { rivalCast } from "../combat/rivals";
+import { rivalCast } from "../combat";
 import { selectedArt } from "../scene2d/combat/art-options";
 import { moves } from "../expedition/content";
 import CombatField from "../scene2d/combat/CombatField.vue";

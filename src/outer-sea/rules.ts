@@ -1,13 +1,28 @@
 import { learnVictoryArt } from "../equipment/victory-arts";
-import {openingFlow} from "../combat";
-import { anticipated, readBack } from "../combat";
+import {
+  openingFlow,
+  anticipated,
+  readBack,
+  startRealmBattle,
+  activeCombatScale,
+  recordRhythm,
+  executeBattleAction,
+  openRival,
+  type CombatArt,
+  type ArtContext,
+} from "../combat";
 import { learnedCounter } from "../field-signs/masters";
-import { startRealmBattle, activeCombatScale } from "../combat";
 import { realmPrice } from "../economy/realm";
 import { deathScenes, endLife } from '../mortality';
 import {goldenAuctionRoute} from "../wayfaring/geography";
-import type { CombatArt, ArtContext } from "../combat";
-import { chainWindow, gameArtContext, gameArtError, gameArts } from "../combat/game";
+import {
+  chainWindow,
+  gameArtContext,
+  gameArtError,
+  gameArts,
+  canCrossStep,
+  rivalExchange,
+} from "../combat/game";
 import { methodQuote } from "../techniques";
 import { inspectInteraction } from "../story-interactions";
 import { formatStones, settleResources, stoneValue } from "../economy";
@@ -16,8 +31,6 @@ import { dueDeadlines } from "../timeline";
 import { seaSchedule } from "./calendar";
 import { ferryPeople } from "./dialogue";
 import { ruinsPreparationError, type SeaDuel } from "./state";
-import {canCrossStep} from "../combat/game";
-import { recordRhythm, executeBattleAction } from "../combat";
 import {
   passageKey,
   passageError,
@@ -30,8 +43,6 @@ import { conclaveGoal } from "../conclave/rules";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import {moonArt} from "../foundation-journey/moon/combat";
-import {openRival} from "../combat/rivals";
-import {rivalExchange} from "../combat/rival-exchange";
 import { foundationPower } from "../foundation-journey/power";
 import { rememberInnerRound } from "./inner-review-record";
 import { seaBattleCues } from "./battle-cues";

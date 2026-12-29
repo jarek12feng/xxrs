@@ -513,6 +513,15 @@ function month(s: State) {
   }
   return true;
 }
+/** The first volume schedules visits at the next safe stop, never inside a fight. */
+export function volumeMonth(s: Omit<State,"version">) {
+  tickCalendar(s);
+  if (s.age < s.limit) return;
+  const expired: State = { ...s, version: 3 };
+  finish(expired, true);
+  const { status, archive, result, earned, legacy } = expired;
+  Object.assign(s, { status, archive, result, earned, legacy });
+}
 function hooks(s: Omit<State, "version">) {
   if (s.pending || s.status !== "alive") return;
   if (s.story.stage === "unmet" && s.month >= 3) {

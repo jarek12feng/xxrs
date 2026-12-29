@@ -1,3 +1,6 @@
+import {highMusic} from "./high-realms/rules";
+import {secondMusic} from "./second-volume/sound";
+import {score as firstScore} from "./first-volume/presentation";
 import { arrivalActive } from "./initiation/rules";
 import { roadScenes } from "./road";
 import { mistScenes } from "./mist";
@@ -92,12 +95,17 @@ export function gameAudioScene(
   arrayActive = false,
 ): { music: MusicCue; ambient: AmbientCue | null } {
   if (!s) return { music: "grand-theme", ambient: null };
+  if(s.high && s.status!=="dead")return {music:highMusic(s),ambient:null};
   if (s.status === "dead") return { music: deathView(s).music, ambient: null };
   if (s.status === "complete" && s.nascentJourney.ending.legacy.witnessed) {
     const taught = s.nascentJourney.ending.outcome === "teach";
     return { music: taught ? "margin-answered" : "sky-reply", ambient: null };
   }
   if (s.status === "alive") {
+    const music = secondMusic(s);
+    if (music) return { music, ambient: s.second?.scene === "ferry" ? "waterside" : null };
+    const current = firstScore(s);
+    if (current) return current;
     // The opening rescue is fought in place before any journey chapter exists.
     if (s.adventure.rescue) return { music: battleScore(s, "rescue"), ambient: null };
     const owner = combatOwner(s);

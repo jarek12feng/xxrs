@@ -1,4 +1,4 @@
-import {recordRhythm} from "../combat";
+import { recordRhythm, startRealmBattle, freshSpirit, validSpirit, openRival, validRival } from "../combat";
 import { settleFieldPrize } from "../field-signs/field-prize";
 import { gatePlan, passGate } from "./pass-gate";
 import { commitChoice } from "../turning-point/encounter";
@@ -7,7 +7,6 @@ import {validMoon} from "./moon/record";
 import {validCliff} from "./tide-cliff/record";
 import { rescueExchangeReading } from "./rescue-line";
 import { pursuitReading } from "./sword-pursuit";
-import { startRealmBattle, freshSpirit, validSpirit } from "../combat";
 import { advanceMonths } from "../timeline";
 import { completeChallenge } from "./outcome";
 import { preferredTravelMode, runTravel } from "../wayfaring/rules";
@@ -184,7 +183,6 @@ function accept(input: State, s: State, id: string) {
   s.log = s.log.slice(0, 180);
   return s;
 }
-import {openRival,validRival} from "../combat/rivals";
 export function validFoundationJourney(
   s: State,
   legacy = false,

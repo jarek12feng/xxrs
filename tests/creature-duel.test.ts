@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { migrateSave, validState } from "../src/core";
 import { openRival, rivalIntent, rivalCast, validRival } from "../src/combat/rivals";
 import { creatures, echoCreature, echoNames } from "../src/combat/creatures";
-import { spar, sparTurn } from "../src/combat/spar";
+import { spar, sparTurn } from "../src/arena/spar";
 import { contestCheckpoint } from "../tools/sect-contest-checkpoint";
 import { expeditionSession } from "../tools/expedition-simulation";
 import { foundationStep } from "../tools/foundation-playthrough";

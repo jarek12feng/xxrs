@@ -2,7 +2,7 @@ import { validPilot, type Line } from "./aman/pilot";
 import { validLotus, type Lotus } from "./lotus";
 import { freshAssay, type AssayState } from "./assay";
 import type { State } from "../world";
-import type { Move } from "../combat";
+import { validRival, type Move } from "../combat";
 export type Pursuit =
   | "none"
   | "rumor"
@@ -63,7 +63,6 @@ export const freshLizhao = (): Lizhao => ({
   last: "",
 });
 export const lizhaoMoves: readonly Move[] = ["guard", "strike", "discern"];
-import {validRival} from "../combat/rivals";
 export function validLizhao(s: State) {
   const l = s.lizhao;
   const int = (v: unknown, max: number) =>

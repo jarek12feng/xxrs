@@ -1,7 +1,6 @@
 import { additionalDomains } from "./additional-story";
 import { firstAssembly } from "../conclave/arrival";
-import { earlyRetreatSchedule } from "../early-retreat-schedule";
-import { limitBySchedule } from "../timeline";
+import { canLeaveNow, quotedDeparture } from "./departure";
 import { completedStoryRoute, isBattleRetreat } from "./completed-routes";
 import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../world";
@@ -50,14 +49,19 @@ export function useStoryTravel(
     if (!busy()) clearRoute();
   }
   function depart() {
-    if (busy() || arrived.value || !route.value || route.value.error) return;
+    if (busy() || submitted.value || arrived.value || !route.value || route.value.error) return;
     selected.value = route.value;
     submitted.value = true;
     send(route.value.intent);
   }
+  // A failed save leaves the same game in place. Unlock the visible retry
+  // only after the parent has finished publishing or rejecting that command.
+  watch(busy, pending => {
+    if (!pending) submitted.value = false;
+  }, { flush: "post" });
   function act(intent: Intent) {
     const state = game();
-    if (busy() || !state) return;
+    if (busy() || submitted.value || !state) return;
     if (isBattleRetreat(state, intent)) {
       send(intent);
       return;
@@ -72,33 +76,36 @@ export function useStoryTravel(
     if (intent.type === "expedition" && intent.action === "enter" &&
         next.domain === "escort" && !next.error && state.expedition.cleared === 0 &&
         state.realm === 0 && state.story.stage === "waiting" &&
-        state.limit - state.age > next.months &&
-        !limitBySchedule(state.month, next.months, earlyRetreatSchedule(state)).event) {
+        canLeaveNow(state, next.months)) {
       send(intent);
       return;
     }
     // The spring shortcut already quotes the full fare on its departure button.
     // Keep map-initiated journeys and first visits on the normal confirmation.
     if (intent.type === "qiJourney" && intent.action.startsWith("enter:brook:") &&
-        next.domain === "qi" && !next.error) {
+        next.domain === "qi" && !next.error && canLeaveNow(state, next.months)) {
       send(intent);
       return;
     }
-    selectRoute(next);
+    selectRoute(next, true);
   }
-  function selectRoute(next: StoryRoute) {
+  function selectRoute(next: StoryRoute, quoted: boolean) {
     completedAfterBattle.value = null;
     selected.value = next;
     arrived.value = false;
     submitted.value = false;
-    if (!next.months && !next.stones && !next.herbs && !next.error) depart();
+    const free = !next.months && !next.stones && !next.herbs && !next.error;
+    const state = game()!;
+    const continuing = state.wayfaring.trip || state.wayfaring.passage || state.nascentJourney.travel;
+    if ((free && !continuing) || (quoted && quotedDeparture(state, next))) depart();
   }
   /** Atlas owns no local TravelMap; explicitly open every registered route. */
-  function open(intent: Intent) {
+  function open(intent: Intent, source: "preview" | "quoted" = "preview") {
     if (busy() || !game()) return false;
+    if (submitted.value) return true;
     const next = storyRoute(game()!, intent);
     if (!next) return false;
-    selectRoute(next);
+    selectRoute(next, source === "quoted");
     return true;
   }
   function viewReturn() {
@@ -137,7 +144,10 @@ export function useStoryTravel(
           (plan.domain === "escort" && next.expedition.duel) ||
           (plan.intent.type === "qiJourney" && plan.intent.action.startsWith("enter:") && next.qiJourney.node===2))
         clearRoute();
-      else arrived.value = true;
+      else {
+        arrived.value = true;
+        submitted.value = false;
+      }
     }
   });
   function cancel() {
@@ -148,7 +158,7 @@ export function useStoryTravel(
   watch(
     resumable,
     (next, old) => {
-      if (old && !next && !submitted.value) close();
+      if (old && !next && !submitted.value && !arrived.value) close();
     },
   );
   return { route, arrived, completedAfterBattle, viewReturn, act, open, depart, close, cancel };

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed} from "vue";
 import type {CombatBeat} from "./sequence";
-import {isManualRelease,isLineageEffect} from "../../combat/technique-move";
+import {isManualRelease,isLineageEffect} from "../../combat";
 import LineageFlight from "./LineageFlight.vue";
 
 const props=defineProps<{beat:CombatBeat; healing?:number}>();

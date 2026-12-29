@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { dispatch, validState, migrateSave } from "../src/core";
+import { SAVE_VERSION } from "../src/save-version";
 import { beforeCrossing } from "./legacy-world";
 import { conclavePlayer } from "../tools/conclave-checkpoint";
 import { conclaveRound } from "../src/conclave/rules";
@@ -68,7 +69,7 @@ it("spends only available charges and rewards reading an actual finisher", () =>
   expect(spent.battle.rival!.pools.uses).toBe(0);
 });
 function situation(name: string) {
-  return { hp: 100, enemy: 100, turn: 0, enemyScale: 100, ...openRival(161, name) };
+  return { hp: 100, enemy: 100, turn: 0, enemyScale: 100, ...openRival(SAVE_VERSION, name) };
 }
 it("selects the sword probe, stored sword, guard break, reversal, interruption and recovery from visible state", () => {
   const name = "纪闻霜",
@@ -103,6 +104,10 @@ it("assigns individual techniques, treasure, motion and a zero-cost fallback to 
     const d = situation(name);
     d.rival!.pools.mana = 0;
     expect(rivalIntent(d, name, 100)?.skill.cost, name).toBe(0);
+  }
+  for (const name of ["祝庭","苏婉宁","叶照"]) {
+    expect(openRival(168, name)).toEqual({});
+    expect(openRival(169, name).rival?.history).toBe("");
   }
   expect(openRival(159, "罗砺")).toEqual({});
   expect(openRival(160, "踏罡彪")).toEqual({});

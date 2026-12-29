@@ -189,6 +189,7 @@ function finish(choice: BloodAction["choice"]) {
             relation
           }}，罪名是私卖温蘅署名的引荐帖。文书下压着半张染血的伪帖，背面是桑月的字。
         </p>
+        <p v-if="game.second?.flags.sealOutside">桌角那张退帖上的朱印，也是这样露在折缝外头。</p>
         <p>{{ copied ? "「你那张帖是我抄的。还记得温执事把印藏在哪儿么？把两张纸迎着光，叠起来。」" : "「请持温执事亲授的原帖，迎着光，对一对两张纸的折痕。」" }}</p>
         <button @click="overlay">取出旧帖，迎光重叠</button>
       </template>
@@ -206,7 +207,7 @@ function finish(choice: BloodAction["choice"]) {
         </button>
       </template>
       <template v-else-if="stage === 'witness'">
-        <p>两半铜印严丝合缝。{{ years.bladeEcho ? "刀意从印中醒来。" : "俞枭 · " + blade.label + "。" }}<template v-if="holds(game,'qinOre') || holds(game,'qinLesson')">刀镡下的「晚」字，和那年炉边见过的一样。</template>印里响起一段旧日的争执。</p>
+        <p>两半铜印严丝合缝。{{ years.bladeEcho ? "刀意从印中醒来。" : "俞枭 · " + blade.label + "。" }}<template v-if="game.second?.flags.askedQin">刀镡上那个「晚」字露了出来。秦照晚说过，俞枭替她挡过一回火。</template><template v-else-if="holds(game,'qinOre') || holds(game,'qinLesson')">刀镡下的「晚」字，和那年炉边见过的一样。</template>印里响起一段旧日的争执。</p>
         <p>桑月　“俞枭！凭帖只能过外院头一道门。那些人买了你的假帖，又打听剑阵几时换岗……把账册给我！”</p>
         <p>俞枭　“十块灵石一张，钱货两清。他们问什么，关我什么事？松手！再不松手，我连人带账一块儿烧了！”</p>
         <p>{{years.bladeEcho?"断刀的刀镡弹开，露出一本缠着火符的薄册。刀影迎面劈来。":"俞枭按住刀镡，缝里露出裹着火符的账册一角。他猛地抽刀。"}}{{ game.name }}　“桑月要的这本账，今日我来取。”</p>

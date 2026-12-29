@@ -2,11 +2,10 @@
 import { computed, onMounted, ref, watch } from "vue";
 import TechniqueTrace from "../scene2d/combat/TechniqueTrace.vue";
 import { currentCrossing, roadScenes, type Intent, type State } from "../world";
-import { moves } from "../combat/types";
+import { moves, duelArtCost } from "../combat";
 import { gameArts } from "../combat/game";
 import { characterArt, heroArt } from "../presentation/art";
 import { familySearchView } from "../exploration/family-search-view";
-import { duelArtCost } from "../combat/duel";
 import { limit, type DuelInput } from "./duel";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent] }>();

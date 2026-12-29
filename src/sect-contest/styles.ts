@@ -1,6 +1,4 @@
-import type { DuelSkill, DuelStyle } from "../combat/duel";
-import type { Move } from "../combat/types";
-import { lineageArts } from "../combat/lineage-arts";
+import { lineageArts, type DuelSkill, type DuelStyle, type Move } from "../combat";
 
 function form(response: Move, name: string, power = 0): DuelSkill {
   return { name, response, power, cost: 1, score: (v) => (v.preferred === response ? 10 : 1) };

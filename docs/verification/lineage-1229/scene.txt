@@ -1,0 +1,9 @@
+voices => 两界河 · 二重 · 渡灯
+bridge => 两界河 · 灯中鳞
+twinRiverjoinGuard => 衔月灵虺 · 金丹后期
+twinRiversoloGuard => 衔月灵虺 · 金丹后期
+balance => 天衡 · 二重 · 步罡
+maze => 天衡 · 三重 · 归窍
+solitaire => 天衡遗府 · 棋下龙吟
+heavenScalejoinGuard => 吞星鳞蛟 · 元婴圆满
+heavenScalesoloGuard => 吞星鳞蛟 · 元婴圆满

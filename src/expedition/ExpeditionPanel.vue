@@ -1,11 +1,18 @@
 <script setup lang="ts">
 import { escortTellMove } from "./cargo";
-import { rivalCast } from "../combat/rivals";
+import {
+  rivalCast,
+  activeCombatScale,
+  combatText,
+  tacticalEffects,
+  combatArts,
+  isChainArt,
+  type ArtContext,
+  type CombatArt,
+} from "../combat";
 import { autoBattleContext } from "../scene2d/combat/auto-battle";
 import { committedHealing } from "../presentation/committed-healing";
 import { cargoTell, deliveryScene, escortOpening } from "./cargo";
-import { activeCombatScale, combatText, tacticalEffects } from "../combat";
-import { combatArts, isChainArt, type ArtContext, type CombatArt } from '../combat';
 import CombatField from '../scene2d/combat/CombatField.vue';
 import CombatBar from '../scene2d/combat/CombatBar.vue';
 import { provideBattleTempo } from '../scene2d/combat/battle-tempo';
@@ -27,12 +34,11 @@ import type { State, Intent } from "../core";
 import { pausedDeparture, readArrayTag, escortStory, encounters, expeditionHerbReward, moves, type Move } from "./content";
 import { roadGuide, guideActor } from "./road-guide";
 import { expeditionError } from "./rules";
-import { readiness } from "../combat/game";
+import { readiness, combatStyle } from "../combat/game";
 import { arrayChoices, awaitingArrayOpening, preparationAdvice, battleMeters } from "./presentation";
 import { movePurpose } from '../player-guidance';
 import { readingLead } from '../reading';
 import { moveHint } from "./combat";
-import { combatStyle } from "../combat/game";
 import ExpeditionResolution from "./ExpeditionResolution.vue";
 import BattleStage from "./BattleStage.vue";
 import ArrayCurrent from "./ArrayCurrent.vue";

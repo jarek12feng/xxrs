@@ -173,6 +173,11 @@ it.each(["洞府修行", "人生卷宗"])(
     await click("保留旧旅程");
     await click("踏入仙途");
     await click("跳过演出");
+    if (document.querySelector(".arrival-verse")) await click("十四岁");
+    await click("循剑鸣");
+    await click("抓住船工");
+    if (document.querySelector('[data-cinema="stillRiver"]')) await click("跳过演出");
+    await click("扶稳药包");
     expect(vi.mocked(save).mock.calls.at(-1)![0].adventure.step).toBe("ferry");
     expect(document.querySelector('[aria-label="洞府场景与修行"]')).toBeNull();
     expect(

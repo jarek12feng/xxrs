@@ -45,6 +45,11 @@ class Score:
     def mist(self, at, length, gain, swell=False, low=240, high=6300, pan=0):
         t = clock(length)
         env = (t/length)**2 if swell else np.exp(-5*t/length) * np.minimum(1,t*65)
+        # Keep the sub-bass rumble. Broad sweeps over quiet bars mask the
+        # pitched instruments, so keep only a muted low gust under the attack.
+        if high > 1000:
+            high = min(high, 840)
+            gain *= .12
         self.add(at,noise(self.rng,len(t),low,high)*env,gain,pan)
 
     def string(self, at, note, gain=.55, pan=0, speed=1, bend=0, bell=False):
@@ -70,7 +75,9 @@ class Score:
         for i in range(1, min(16,int(14000/hz))):
             amp = i**(-2.25 if flute else -1.39)
             x += amp*np.sin(i*p+i*.22 + self.rng.uniform(-.1,.1))
-        x += (.066 if flute else .036)*noise(self.rng,len(t),650,5200)
+        # Give the attack a breath, not the entire sustained chord. Draw the
+        # same number of samples to preserve all later bow phases and room IR.
+        x += (.032 if flute else .018)*noise(self.rng,len(t),650,3600)*np.exp(-14*t)
         env = np.minimum(1,t/attack)*np.clip((length-t)/min(.32,length*.45),0,1)
         self.add(at,x*env*(.86+.14*np.sin(5*t)),gain,pan)
 

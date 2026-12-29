@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onScopeDispose, ref } from "vue";
+import { computed, onMounted, onScopeDispose, ref } from "vue";
 import { useTravelAudio } from "../wayfaring/travel-audio";
 import { createFrameClock } from "../presentation/actor-action/frame-clock";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
@@ -12,6 +12,8 @@ const mist = ref<HTMLElement>();
 const playing = ref(true);
 const manual = ref(false);
 const distant = ref(false);
+const bridgeVisible = ref(false);
+const showBridge = computed(() => playing.value ? bridgeVisible.value : distant.value);
 const failed = ref(false);
 let elapsed = 0;
 let level = gateCamera(0).music;
@@ -23,6 +25,7 @@ score?.phase("playing");
 function draw() {
   const shot = gateCamera(elapsed);
   level = shot.music;
+  bridgeVisible.value = elapsed >= 5600;
   if (!front.value || !peaks.value) return;
   front.value.style.transform = `translate3d(-50%, ${-100 * shot.y}%, ${shot.z}px)`;
   if (mist.value) mist.value.style.transform = `translateX(${elapsed / ascentDuration * 9 - 5}%) scale(1.14)`;
@@ -35,34 +38,38 @@ const clock = createFrameClock({
   now: () => performance.now(),
   advance(ms) {
     elapsed += ms;
-    if (elapsed >= ascentDuration) finish(true);
+    if (elapsed >= ascentDuration) enter();
     else draw();
     return playing.value;
   },
 });
 let environment: ReturnType<typeof observeActionEnvironment> | undefined;
-function finish(far: boolean) {
+function finish() {
   clock.stop();
   level = 1;
-  distant.value = far;
+  distant.value = true;
   playing.value = false;
   front.value?.removeAttribute("style");
   peaks.value?.removeAttribute("style");
 }
+function enter() {
+  finish();
+  emit("enter");
+}
 function changeView() {
-  if (playing.value) return finish(true);
+  if (playing.value) return finish();
   manual.value = true;
   distant.value = !distant.value;
 }
 function sync() {
   if (!playing.value) return;
-  if (environment?.reduced()) finish(false);
+  if (environment?.reduced()) enter();
   else if (document.hidden) clock.stop();
   else if (front.value?.naturalWidth && peaks.value?.naturalWidth) clock.start();
 }
 function fallback() {
   failed.value = true;
-  finish(false);
+  if (playing.value) enter();
 }
 onMounted(() => {
   draw();
@@ -87,13 +94,13 @@ onScopeDispose(() => {
     </div>
     <img v-else class="gate-still" src="/art/initiation/tingsong-gate.webp" alt="青岳宗山门与云海诸峰" />
     <div class="gate-caption">
-      <div v-if="!playing" aria-live="polite">
-        <p v-if="distant"><b>陆迟</b>「瞧见云里那座桥了么？剑院弟子一路护药到桥头，丹堂的人在那儿接。我爹常在桥边歇脚。」</p>
+      <div :key="Number(playing ? bridgeVisible : distant)" aria-live="polite">
+        <p v-if="showBridge"><b>陆迟</b>「瞧见云里那座桥了么？剑院弟子一路护药到桥头，丹堂的人在那儿接。我爹常在桥边歇脚。」</p>
         <p v-else>在家晒药时，每逢雨过，总见山巅一点金光。<br />今日走到匾下，才看清那是一重又一重的殿檐。</p>
       </div>
       <div class="gate-actions">
-        <button type="button" @click="changeView">{{ playing ? '跳过演出' : distant ? '回望山门' : '遥望诸峰' }}</button>
-        <button type="button" @click="emit('enter')">进入山门药庐</button>
+        <button type="button" @click="changeView">{{ playing ? '驻足看景' : distant ? '回望山门' : '遥望诸峰' }}</button>
+        <button type="button" @click="enter">{{ playing ? "跳过演出" : "继续赶路" }}</button>
       </div>
     </div>
   </section>
@@ -148,7 +155,6 @@ onScopeDispose(() => {
 .distant .gate-front { transform: translate3d(-50%, -35.6%, 639px); }
 .distant .gate-peaks { transform: scale(1.045); }
 .distant .gate-still { transform: scale(1.83); transform-origin: 52% 54%; }
-.tingsong-gate.playing .gate-caption { justify-content: end; background: none; }
 .tingsong-gate.playing .gate-actions { opacity: .7; }
 .tingsong-gate.playing .gate-actions:is(:hover, :focus-within) { opacity: 1; }
 .gate-caption {

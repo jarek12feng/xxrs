@@ -1,4 +1,4 @@
-import { roles } from "../combat/ordinary";
+import { roles } from "../combat";
 import type { BattleId, Destination, Side } from "./state";
 import type { Move } from "../expedition/content";
 export interface Challenge {

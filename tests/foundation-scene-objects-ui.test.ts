@@ -175,8 +175,8 @@ it('destination shortcuts quote the same preferred flight as the travel map', as
   const app=createApp(FoundationPanel,{game:s,busy:false});app.mount(host);
   try {
     host.querySelector<HTMLButtonElement>('[data-hotspot="road"]')!.click();await nextTick();
-    const destination=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('无名渡 ·'));
-    expect(destination?.textContent).toContain('无名渡 · 1 月');
+    const destination=[...host.querySelectorAll<HTMLButtonElement>('.destination-list button')].find(b=>b.textContent?.includes('无名渡'));
+    expect(destination?.textContent).toContain('御剑前往 · 1 月');
     destination!.click();await nextTick();
     expect(host.textContent).toContain('2400');
     expect(host.textContent).toContain('3600');

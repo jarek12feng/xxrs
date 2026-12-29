@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useTravelCompletion } from "./useTravelCompletion";
+import { canLeaveNow, departureWarning } from "./departure";
 import { innRoad } from "../foundation-journey/inn-roads";
 import TravelJourneyScene from "./TravelJourneyScene.vue";
 import SwordFlightLesson from "./SwordFlightLesson.vue";
@@ -11,7 +13,7 @@ import AuctionTiming from "../auction/AuctionTiming.vue";
 import "./travel-stage.css";
 import { travelPlaybackDuration } from "./playback";
 import { knowsInland } from "./discovery";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import type { State, Intent } from "../world";
 import type { TravelDestination } from "./routes";
 import { characterArt, heroArt, heroFlightAppearance } from "../presentation/art";
@@ -26,6 +28,7 @@ const props = defineProps<{
   game: State;
   busy: boolean;
   destination?: TravelDestination;
+  quoted?: boolean;
 }>();
 const emit = defineEmits<{ act: [intent: Intent]; close: [] }>();
 const { root, keyboard } = useMapFocus(() => {
@@ -46,8 +49,9 @@ const quote = computed(() =>
 );
 const departure = ref<(ReturnType<typeof travelQuote> & { firstFlight: boolean }) | null>(null);
 const studying = ref(false);
+const { finished, complete } = useTravelCompletion(() => props.busy, () => emit("close"));
 const arrived = ref(false),
-  playing = ref(false),
+  playing = computed(() => arrived.value && !finished.value),
   paused = ref(false);
 const traveler = ref<InstanceType<typeof PathTraveler> | null>(null);
 const shown = computed(() =>
@@ -84,12 +88,12 @@ const progress = computed(() =>
         props.game.wayfaring.trip.remaining / props.game.wayfaring.trip.total
       : 0,
 );
-const deadline = computed(() => {
-  const t = props.game.sectContest;
-  return t.stage === "invited" && !t.reminded &&
-    props.game.month + quote.value.remaining >= t.starts
-    ? "此行将抵达或跨过已知内比会期，途中会在传讯时停下。"
-    : "";
+const warning = computed(() => departureWarning(props.game, quote.value.remaining));
+// Only a fresh click on a priced sign may submit. A subsequent state change,
+// opening the atlas, or restoring an interrupted journey cannot trigger travel.
+onMounted(() => {
+  if (props.quoted && props.destination && selected.value === props.destination &&
+      !quote.value.error && canLeaveNow(props.game, quote.value.remaining)) depart();
 });
 function depart() {
   if (props.busy || quote.value.error) return;
@@ -117,7 +121,6 @@ watch(
       travelLocation(old) !== travelLocation(next)
     ) {
       arrived.value = true;
-      playing.value = true;
       void nextTick(() => root.value?.focus({ preventScroll: true }));
     }
   },
@@ -147,11 +150,7 @@ async function closeLesson() {
     <TravelJourneyScene v-if="arrived && scenery.mode !== 'walk'" :game="game" :scenery="scenery" :start-progress="progress"
       :route-points="points" :from-name="sites[shown.from].name" :to-name="sites[shown.to].name"
       :first-sword-flight="departure?.firstFlight"
-      :close-label="departure?.firstFlight ? '跳过演出 · 查看御剑结果' : undefined" @close="emit('close')">
-      <template v-if="departure?.firstFlight" #arrival-actions>
-        <button @click="emit('close')">步入{{ sites[shown.to].name }}</button>
-      </template>
-    </TravelJourneyScene>
+      @finished="complete" @close="complete" />
     <template v-else>
     <header>
       <div>
@@ -187,7 +186,7 @@ async function closeLesson() {
           :duration="travelPlaybackDuration(shown.distance, shown.mode, game.realm)"
           :playing="playing"
           :progress="progress"
-          @finished="playing = false"
+          @finished="complete"
         />
       </RouteCanvas>
       <aside>
@@ -242,7 +241,6 @@ async function closeLesson() {
             }}
           </p>
           <AuctionDestination :game="game" :place="selected" :months="arrived ? 0 : quote.error ? undefined : quote.remaining" />
-          <p v-if="deadline" role="status">{{ deadline }}</p>
           <AuctionTiming v-if="!arrived" :game="game" :months="quote.remaining" />
           <div
             v-if="
@@ -276,12 +274,14 @@ async function closeLesson() {
           <strong>{{ sites[selected].name }} · {{ game.wayfaring.trip ? "剩余" : "耗时" }} {{ formatLifeMonths(quote.remaining) }}</strong>
           <span>不耗灵石与灵草</span>
           <p v-if="quote.error" role="status" class="travel-quote-error">{{ quote.error }}</p>
+          <p v-else-if="warning" role="status" class="travel-quote-error">{{ warning }}</p>
         </div>
         <button v-if="game.wayfaring.trip" :disabled="busy || !!game.pending || game.status !== 'alive'"
           @click="emit('act', { type: 'wayfaring', action: { kind: 'cancel' } })">
           放弃此行 · 已用年月不退，不另扣撤回时间
         </button>
-        <button
+        <span v-if="busy" role="status">正在启程…</span>
+        <button v-else
           class="depart"
           :disabled="busy || !!quote.error"
           @click="depart"
@@ -291,7 +291,7 @@ async function closeLesson() {
       </div>
       <div v-else class="travel-playback-actions">
         <button v-if="playing" @click="pause">{{ paused ? "继续演出" : "暂停演出" }}</button>
-        <button @click="emit('close')">进入{{ sites[shown.to].name }}</button>
+        <button @click="complete">跳过演出</button>
       </div>
     </footer>
     </template>

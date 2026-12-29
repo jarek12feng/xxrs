@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import {vaultNote,vaultPrize} from "../sect-return/reward";
 import { inheritedNotes } from "./continuity";
-import { lineageAccess, lineageArts, lineageReady } from "../combat/lineage-arts";
+import { lineageAccess, lineageArts, lineageReady, combatUnit } from "../combat";
 import { techniqueCombatProfile } from "./index";
 import { prizeArts, prizeHint } from "./earned";
-import { combatUnit } from "../combat";
 import { computed, ref } from "vue";
 import { trainingError, type State, type Intent } from "../core";
 import { formatStones } from "../economy";

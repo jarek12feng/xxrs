@@ -1,8 +1,7 @@
 import { earnedName } from "../techniques/earned";
 import { computed, ref, shallowRef, watch } from "vue";
 import type { State } from "../world";
-import type { Move, CombatArt } from "../combat";
-import { rivalCast } from "../combat/rivals";
+import { rivalCast, type Move, type CombatArt } from "../combat";
 import { useActorPlayback } from "../presentation/actor-action/use-actor-playback";
 import { combatExchangeDuration, type CombatSnapshot } from "../scene2d/combat/sequence";
 import { useBattleSettlement } from "../scene2d/combat/battle-settlement";

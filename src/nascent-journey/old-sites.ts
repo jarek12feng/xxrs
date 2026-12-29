@@ -57,7 +57,7 @@ export const reflectionAt = 1950;
 export function atReflection(j: NascentJourney, site: OldSite) {
   return site === "ruler" && j.confluence && j.fullWorks.phase === 3 && j.growth.cultivation >= reflectionAt;
 }
-const reflection = {
+export const reflection = {
   place: "ferry", name: "天门外 · 一钟双响", landmark: "水中的天门倒影",
   image: "/art/nascent-journey/sky-breach.webp",
   opening: "本体留在古渡，分念穿过水里的天门。晚钟一响，两道潮痕迎面而来。哪一道能带你回去？",

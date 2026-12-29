@@ -21,7 +21,7 @@ it("外海初航单独取景，尚未问候渡口修士就折返也不重播", (
   expect(storyRoute(home, sail)).toMatchObject({ firstLandfall: false });
 });
 
-it.each(["farShore", "farShoreBySteps"] as const)("云壁 %s 只在抵达后演出，跳过停在抵达操作", async kind => {
+it.each(["farShore", "farShoreBySteps"] as const)("云壁 %s 只在抵达后演出，专场结束直接进场", async kind => {
   const ready = dispatch(migrateSave(gate), {
     id: "inquire", type: "goldenStory", action: { kind: "direction", choice: "independent" },
   });
@@ -51,10 +51,10 @@ it.each(["farShore", "farShoreBySteps"] as const)("云壁 %s 只在抵达后演�
     expect(cut).toHaveBeenCalledExactlyOnceWith("cinema-grand-ocean");
     expect(film.score.value).toBeUndefined();
     expect(film.active.value).toBeUndefined();
-    expect(host.textContent).toContain("云外石台");
+    expect(host.querySelector(".river-flight, .story-travel")).toBeNull();
     expect(host.textContent).not.toContain("正在前往目的地");
     expect(game.value.month).toBe(ready.month + 1);
     expect(game.value.seed).toBe(ready.seed);
-    expect(close).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledOnce();
   } finally { app.unmount(); host.remove(); }
 });

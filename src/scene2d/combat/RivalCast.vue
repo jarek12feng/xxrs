@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, watch } from "vue";
-import { isManualRelease } from "../../combat/technique-move";
-import type { RivalCastData } from "../../combat/rivals";
+import { isManualRelease, type RivalCastData } from "../../combat";
 import type { GuestMotion } from "./guest-poses";
 import CreatureCast from "./CreatureCast.vue";
 import GuestCast from "./GuestCast.vue";

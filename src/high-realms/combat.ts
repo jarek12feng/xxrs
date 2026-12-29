@@ -1,0 +1,612 @@
+import { resonate, finishResonance } from "../equipment/resonance";
+import { attunement } from "../equipment/attunement";
+import { collect } from "../economy/legacy";
+import { canHelp } from "./lives";
+import { ascendantTrigger, ascendants } from "../combat";
+import { rescueWithShell } from "../nascent-soul/thunder-shell";
+import { learnVictoryArt } from "../equipment/victory-arts";
+import {
+  autoDecision,
+  executeBattleAction,
+  moves,
+  combatArtHerbs,
+  rivalIntent,
+  type Move,
+  type CombatAdjustment,
+  type CombatArt,
+} from "../combat";
+import {
+  rivalExchange,
+  gameArtContext,
+  gameArts,
+  chainWindow,
+} from "../combat/game";
+import { readiness } from "../combat/game";
+import { realmPressure, opponentRealmName } from "../realm-pressure";
+import type { Page } from "./page";
+
+const stance = ["guard", "strike", "discern"] as const;
+export function combat(p: Page) {
+  const { v, s, b, frame, main, add, has } = p,
+    d = v.duel!,
+    key = d.source;
+  const source = p.list.find((a) => a.id === key);
+  p.list.length = 0;
+  if (!source?.foe) return;
+  const e = source.foe;
+  const plan = rivalIntent(d, e.name, d.maxEnemy!);
+  const expected = plan?.skill.response ?? stance[d.roll % 3]!;
+  const power = readiness(s);
+  const context = gameArtContext(s, {
+    previous: d.effect,
+    opponent: e.kind,
+    tell: expected,
+    chain: chainWindow(d),
+    terrain: [
+      "shell",
+      "mirror",
+      "bell",
+      "current",
+      "crab",
+      "pearl",
+      "wake",
+    ].includes(key)
+      ? "wet"
+      : "plain",
+    dueling: d.rival?.pools,
+  });
+  const retry = v.trip
+      ? 0
+      : Math.min(
+          v.scene.startsWith("storm") ? s.nascentSoul.failures : v.tries,
+          4,
+        ),
+    ready = v.focus + retry;
+  const concealed =
+    !(s.abode?.mode === "star" && s.abode.charge && !d.turn) &&
+    d.roll <
+      (s.realm === 2 ? 25 : 32) -
+        ready * 9 -
+        (main === "breath" ? 11 : 0) -
+        (has("lesson-snow") ? 9 : 0);
+  const reversal =
+    e.name === "秦照晚" &&
+    d.turn === 3 &&
+    (has("skillSeen") || s.second!.flags.furnace);
+  function option(
+    id: string,
+    name: string,
+    move: Move,
+    art?: CombatArt,
+    useHerbs = false,
+  ) {
+    const adjustments: CombatAdjustment[] = [];
+    function shift(damage: number, incoming: number, note: string) {
+      adjustments.push({ phase: "exchange", damage, incoming, note });
+    }
+    const cadence = resonate(s, move, expected, adjustments);
+    attunement(s, move, expected, e.kind, shift);
+    if (
+      (has("riverTaken") || has("riverShared")) &&
+      move === "guard" &&
+      (v.scene.startsWith("storm") || key === "protect")
+    )
+      shift(0, has("riverTaken") ? -10 : -6, "归灯护心");
+    if (
+      (has("scaleTaken") || has("scaleShared")) &&
+      d.effect === "discern" &&
+      move === "strike"
+    )
+      shift(has("scaleTaken") ? 13 : 8, 0, "独子归窍");
+    if (
+      has("echoArt") &&
+      ["bell", "breakPact", "pool", "north", "trial", "fourthCut"].includes(
+        key,
+      ) &&
+      move === "discern"
+    )
+      shift(7, -8, "听澜回响");
+    if (has("sharedBook") && move === "guard" && d.effect === "discern")
+      shift(4, -7, "截流步");
+    if (
+      has("heHelp") &&
+      e.name === "贺崇" &&
+      move === "strike" &&
+      d.effect === "strike"
+    )
+      shift(-6, 5, "截潮截锋");
+    if (
+      (has("carved") || has("cable")) &&
+      ["pool", "dew"].includes(key) &&
+      d.turn < 2
+    )
+      shift(4, -5, "阿满系活结");
+    if (has("snowNeedle") && v.scene.startsWith("storm") && move === "guard")
+      shift(0, -5, "续脉末针");
+    if (
+      has("innerJade") &&
+      ["mirror", "storm2", "protect", "domain"].includes(key) &&
+      move === "discern"
+    )
+      shift(6, -7, "玉髓澄神");
+    if (has("riverTaken") && key === "vein") shift(-5, 5, "照霜夺灯");
+
+    if (has("sharedStone") && key === "protect") shift(0, -12, "双纹护婴");
+    if (has("sharedDraft") && key === "marrow" && e.name === "纪闻霜")
+      shift(-5, 4, "七针同源");
+    if (
+      has("forceStorm") &&
+      v.scene.startsWith("storm") &&
+      s.nascentSoul.failures === 0
+    )
+      shift(5, -8, "器身代劫");
+    if (has("betrayedPage") && v.scene === "storm1" && !s.nascentSoul.failures)
+      shift(0, -8, "霜玉护炉");
+    if (
+      has("borrowPage") &&
+      !has("pageReturned") &&
+      !has("betrayedPage") &&
+      key === "mirror"
+    )
+      shift(0, -5, "霜法护脉");
+    if (has("betrayedPage") && !has("settledPage") && key === "vein")
+      shift(-9, 6, "残页旧债");
+    if (key === "crab" && b.shallows?.shell?.result === "won" && d.turn < 2)
+      shift(9, -6, "暗流掀甲");
+    if (key === "crab" && b.shallows?.shell?.result === "lost" && !d.turn)
+      shift(0, 9, "碎瓶飞石");
+    const c = v.lives?.student;
+    if (has("teacher") && key === "trial" && d.turn === 1 && (!c || canHelp(c)))
+      shift(
+        c?.art === "blade" ? 10 : 6,
+        c?.art === "spring" ? -11 : -7,
+        c ? "砚舟守阵" : "弟子应阵",
+      );
+    if (
+      key === "protect" &&
+      c?.mission === "returned" &&
+      canHelp(c) &&
+      d.turn < 2
+    )
+      shift(
+        c.art === "blade" ? 9 : 4,
+        c.art === "breath" ? -11 : -7,
+        "古渡阵旗",
+      );
+    if (
+      key === "trial" &&
+      v.lives?.frost?.made &&
+      !v.lives.frost.passed &&
+      !d.turn
+    )
+      shift(-4, 5, "骆清商分念封阵");
+    if (has("scaleTaken") && key === "stone" && !d.turn)
+      shift(-6, 6, "阙行舟封剑");
+    if (has("etched") && d.effect && move !== d.effect && expected === move)
+      shift(5, 0, "器纹引雷");
+    if (has("cracked") && !has("repaired") && d.effect && d.effect !== move)
+      shift(0, 5, "器纹反震");
+    if (has("shadowTaken") && d.effect === "discern" && move === "strike")
+      shift(9, 0, "出窍分影");
+    if (has("shadowShared") && key === "protect") shift(0, -7, "合辨残念");
+    if (has("frostTrade") && d.effect === "strike" && move === "discern")
+      shift(5, -3, "寒纹截势");
+    if (has("lesson-lamp") && d.effect === "guard" && move === "strike")
+      shift(0, -4, "回剑托灯");
+    if (has("lesson-shed") && d.effect === "discern" && move === "guard")
+      shift(0, -5, "蛇蜕留影");
+    if (has("suAhead") && key === "mark" && d.turn === 0)
+      shift(0, -14, "第三十七里");
+    if (
+      has("fordRule") &&
+      (key === "marrow" || key === "seize-trialBank") &&
+      d.turn < 2
+    )
+      shift(8, -8, "古渡识逆流");
+    if (key === "domain" && has("oldAlly") && d.turn === 0)
+      shift(
+        0,
+        has("oldCart") ? -34 : -22,
+        has("oldCart") ? "巩砚第三步" : "山门传剑",
+      );
+    if (key === "domain" && has("oldFeud") && d.turn === 0)
+      shift(-8, 12, "旧阵撤剑");
+    if (key === "protect" && has("postGuard") && d.turn < 2)
+      shift(0, -11, "留阵承压");
+    if (
+      key === "vein" &&
+      v.lives?.frost?.made &&
+      !v.lives.frost.passed &&
+      move === "strike"
+    )
+      shift(0, has("pearl") || d.effect === "discern" ? 0 : 9, "回针引劲");
+    if (key === "fourth" && has("suOriginal") && has("joined") && p.su)
+      shift(5, -8, "碑阴辨潮");
+    if (has("lesson-ruler") && key === "fourth") shift(5, -5, "侧尺校影");
+    if (has("sky-skyWall") && key === "split") shift(0, -6, "界骨镇隙");
+    if (key === "threshold") {
+      const counter =
+        main === "blade"
+          ? d.effect === "guard" && move === "strike"
+          : main === "spring"
+            ? d.effect === "discern" && move === "strike"
+            : d.effect === "discern" && move === "guard";
+      if (counter) shift(17, -12, "踏住门槛");
+      else if (d.effect === move) shift(-6, 7, "青衣借势");
+    }
+    if (has("sky-thunderWell") && key === "protect" && move === "guard")
+      shift(0, -6, "雷脊卸势");
+    if (has("sky-thunderWell") && key === "marrow") shift(6, -4, "逆走雷脊");
+    if (has("sky-headwater") && key === "protect") shift(0, -7, "源水续脉");
+    if (has("starPlate") && key === "mark") shift(6, -4, "星盘归位");
+    if (has("twinPlate") && key === "protect") shift(0, -5, "侧盘承震");
+    if (
+      has("taughtLamp") &&
+      (v.scene === "storm2" || key === "protect") &&
+      move === "guard"
+    )
+      shift(3, -9, "回灯还雷");
+    if (has("taughtLamp") && key === "north" && d.turn === 1)
+      shift(
+        move === "discern" ? 12 : -7,
+        move === "discern" ? -8 : 9,
+        "贺崇回灯",
+      );
+    if (has("tradedShell") && key === "vein") shift(-4, 4, "照霜回针");
+    if (has("frostDebt") && key === "ambush") shift(-4, 4, "封炉追火");
+    if (key === "domain" && has("flame") && move === "strike")
+      shift(5, 0, "炉火走雷");
+    if (key === "domain" && has("vein") && move === "guard")
+      shift(0, -6, "引雷入泉");
+    if (key === "domain" && has("well") && move === "discern")
+      shift(4, -4, "碑影易位");
+    if (key === "pool" && has("pearlPact")) shift(4, -4, "照水尺定根");
+    if (has("rushSky") && key === "split") shift(9, 0, "破界先手");
+    if (has("rushSky") && key === "protect" && !has("twinPlate"))
+      shift(0, 7, "界壁反震");
+    if (has("starTrue") && key === "mark" && !d.turn) shift(9, -8, "真星引路");
+    if (has("choseStar") && key === "mark") shift(3, -3, "锁定星位");
+    if (has("stoveHome") && key === "protect" && !has("qinLed"))
+      shift(0, -5, "同炉火种");
+    if (has("skill") && move === "strike" && d.effect === "guard")
+      shift(7, 0, "逆水刀意");
+    if (
+      key === "protect" &&
+      !has("stoneTorn") &&
+      !has("sharedStone") &&
+      !has("qinLed") &&
+      has("qinThunder") &&
+      p.qin
+    )
+      shift(0, -9, "听雪回火");
+    if (key === "fourth" && !has("stoneTorn") && has("qinThunder") && p.qin)
+      shift(6, -6, "听雪断焰");
+    if (ready) shift(4 * ready, -4 * ready, v.focus ? "推演来势" : "识破旧招");
+    if (
+      s.conclave.method !== "still" &&
+      s.outerSea.method !== "clear" &&
+      main === "blade" &&
+      d.turn < 2 &&
+      move === "strike"
+    )
+      shift(7, 0, "听松先手");
+    if (
+      s.conclave.method !== "still" &&
+      s.outerSea.method !== "clear" &&
+      main === "spring" &&
+      d.turn > 2 &&
+      move === "guard"
+    )
+      shift(3, -7, "长春续脉");
+    if (
+      s.conclave.method !== "still" &&
+      s.outerSea.method !== "clear" &&
+      main === "breath" &&
+      move === "discern" &&
+      expected === "discern"
+    )
+      shift(6, -6, "归元照影");
+    if (reversal)
+      shift(
+        move === "discern" ? 10 : -6,
+        move === "discern" ? -7 : 7,
+        "听雪翻腕",
+      );
+    if (
+      s.conclave.method !== "still" &&
+      s.outerSea.method === "clear" &&
+      d.effect === "guard" &&
+      move !== "guard"
+    )
+      shift(2, -5, "息沉海底");
+    if (
+      s.conclave.method === "still" &&
+      d.effect === "discern" &&
+      move === "guard"
+    )
+      shift(0, -11, "抱一还真");
+    if (p.qin && has("qinHelp") && key === "ambush" && !d.turn)
+      shift(12, -13, "听雪截焰");
+    if (has("scarLight") && key === "protect" && !d.turn)
+      shift(0, -12, "散雷护体");
+    if (has("lamp") && key === "chase" && !d.turn) shift(9, -8, "封去灯影");
+    if (has("map") && ["mirror", "fourth"].includes(key))
+      shift(4, -4, "错开半拍");
+    if (has("copper") && ["bell", "trial"].includes(key))
+      shift(4, -4, "铜印照出针脚");
+    if (
+      key === "north" &&
+      has("rehearsed") &&
+      d.effect === "strike" &&
+      move === "guard"
+    )
+      shift(6, -8, "听雪收锋");
+    if (key === "rematch" && has("lifeDuel")) shift(0, -4, "当众立帖");
+    if (key === "marrow" && has("ambushHe") && e.name === "阮芷")
+      shift(-4, 6, "伏阵旧恨");
+    if (key === "marrow" && has("sharedStars")) shift(-3, 4, "星图已传");
+    if (key === "fourth" && has("oldLetter") && move === "discern")
+      shift(8, -5, "纸上半拍");
+    if (key === "domain") {
+      if (has("stars") && d.effect === "strike" && move === "guard")
+        shift(6, -7, "天炉收锋");
+      if (has("spring") && d.effect === "guard" && move === "discern")
+        shift(4, -9, "母根回念");
+      if (has("well") && d.effect === "discern" && move === "strike")
+        shift(10, -3, "碑阴换身");
+    }
+    if (has("returnAid") && key === "protect" && d.turn === 0)
+      shift(0, -14, "北台回灯");
+    if (has("heBook") && d.effect === "guard" && move === "strike")
+      shift(8, -3, "截潮");
+    if (has("trap") && key === "north") shift(-4, 5, "替劫灯");
+    if (has("leaf") && v.scene.startsWith("storm")) shift(0, -7, "净莲护脉");
+    if (has("thunder") && move === "strike") shift(6, 0, "雷髓入刃");
+    if (
+      s.nascentSoul.thunder.practiced &&
+      s.nascentSoul.thunder.method === "continuity" &&
+      d.effect &&
+      d.effect !== move &&
+      expected === move
+    )
+      shift(6, 0, "抱元归一");
+    if (
+      s.nascentSoul.thunder.practiced &&
+      s.nascentSoul.thunder.method === "stillness" &&
+      move === "guard"
+    )
+      shift(0, -6, "太素守神");
+    if (has("flame") && move === "strike") shift(6, 0, "天炉星火");
+    if (has("crystal") && move === "discern") shift(4, -5, "碑林真影");
+    if (has("original") && move === "guard") shift(5, -4, "母印回锋");
+    if (v.relic === "ink" && d.turn === 1) shift(10, -10, "照影");
+    if (v.relic === "shuttle" && d.turn === 0) shift(18, 0, "穿云");
+    if (has("atlas") && key === "mark") shift(4, -6, "古图定星");
+    if (has("sharp") && key === "mark") shift(5, -6, "神石为锚");
+    if (has("starbook") && key === "split") shift(6, -2, "界外玉简");
+    if (has("iron") && key === "split") shift(0, -6, "原晶承震");
+    if (has("jointSky") && key === "mark" && p.su) shift(5, -6, "婉宁收念");
+    if (has("saved") && key === "protect") shift(0, -7, "旧渡余灯");
+    if (key === "split" && v.destiny === "force") shift(8, 0, "开天");
+    if (key === "protect" && v.destiny === "earth") shift(0, -9, "借脉");
+    if (key === "mark" && v.destiny === "mind") shift(6, -6, "照心");
+    const quote = rivalExchange(s, e.name, {
+      battle: d,
+      encounter: { ...e, pattern: [expected], coreOpen: expected === "strike" },
+      power,
+      move,
+      effect: d.effect,
+      adjustments,
+      arrayCore: e.kind === "array",
+      useHerbs,
+      rules: "prepared",
+      pressure: realmPressure(s, e),
+      counterplay: {
+        foe: e.kind,
+        realm: e.realm,
+        exposedArray: e.kind === "array",
+      },
+      art: art ? { id: art, context } : undefined,
+    });
+    if (!quote) return;
+    const storm = v.scene.startsWith("storm");
+    const settled =
+      storm && quote.damage < d.enemy
+        ? rescueWithShell(
+            s,
+            {
+              ...d,
+              kind: "tribulation",
+              wave: Number(v.scene.at(-1)),
+              ruleset: 3,
+              maxHp: d.maxHp!,
+            },
+            quote,
+          )
+        : {
+            ...quote,
+            shell: undefined,
+            restart: undefined,
+            newMaxHp: undefined,
+          };
+    const result = executeBattleAction(
+      settled.newMaxHp ? { ...d, maxHp: settled.newMaxHp } : d,
+      s.herbs,
+      { resolution: "journey", turnLimit: 12 },
+      () => settled,
+      { move, art },
+    );
+    if (!result) return;
+    const { damage, incoming, healing, herbs, outcome } = result;
+    return {
+      id,
+      name,
+      move,
+      result,
+      cadence,
+      concealed,
+      notes: [
+        ...adjustments.map((x) => x.note),
+        s.treasures.ascendant?.active &&
+        ascendantTrigger(s.treasures.ascendant.active, d.effect, move)
+          ? ascendants[s.treasures.ascendant.active].art
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      forecast: {
+        damage,
+        incoming,
+        healing,
+        herbs,
+        outcome,
+        counterRisk: !!quote.counter,
+      },
+    };
+  }
+  const choices: NonNullable<ReturnType<typeof option>>[] = [];
+  for (const move of stance) {
+    const a = option(move, moves[move], move);
+    if (a) choices.push(a);
+  }
+  for (const a of gameArts(context)) {
+    if (!a.error) {
+      const c = option(a.id, a.name, a.move, a.id, combatArtHerbs(a.id) > 0);
+      if (c) choices.push(c);
+    }
+  }
+  if (main === "spring" && s.herbs) {
+    const c = option("herb", "含草回春", "guard", undefined, true);
+    if (c?.forecast.herbs) choices.push(c);
+  }
+  const decision = autoDecision(
+    choices.filter((x) => v.useHerbs || !x.forecast.herbs),
+    d.hp,
+    v.auto,
+    v.useHerbs ? s.herbs : 0,
+    undefined,
+    {
+      commitToEnd: true,
+      playerMax: d.maxHp!,
+      enemy: d.enemy,
+      enemyMax: d.maxEnemy!,
+      main,
+      previous: d.effect,
+      units: d,
+      rules: { recover: false, defend: false, pursue: false },
+    },
+  );
+  frame.title = e.name + " · " + opponentRealmName(e);
+  // These encounters can be entered from several different story locations.
+  const place: Record<string, string> = {
+    guardLotus: "medicine-valley-spring",
+    defendSpring: "springless-valley",
+    homeEcho: "terrace",
+    huntHorn: "ink-pool",
+    openVault: "sunken-palace",
+    wakeSoul: "forge-terrace",
+    mirrorArt: "star-steles",
+    mendRift: "cloud-forge",
+  };
+  if (place[key]) frame.background = place[key]!;
+  frame.actor = e.name;
+  frame.motion = plan?.style.motion ?? "";
+  frame.tell =
+    (plan?.skill.name ?? "灵流将变") +
+    "　" +
+    (concealed ? "气机未明" : moves[expected] + "可破");
+  if (key === "north" && has("taughtLamp") && d.turn === 1)
+    frame.tell = "左手托剑，右灯先亮。辨影可截。";
+  if (reversal) frame.tell = "听雪翻腕，辨影可截。" + frame.tell;
+  frame.story = source.hint;
+  function finish(win: boolean, withdraw = false) {
+    v.duel = null;
+    v.focus = 0;
+    if (e.name === "秦照晚" && d.turn >= 3) p.mark("skillSeen");
+    if (win) {
+      v.wins++;
+      if (s.outerSea.cleared)
+        learnVictoryArt(
+          s,
+          d,
+          s.lizhao.outerCleared ? "pool" : s.conclave.depth ? "vault" : "sea",
+        );
+      if (["storm1", "storm2"].includes(v.scene)) v.residual = d.hp;
+    } else if (!withdraw) {
+      v.losses++;
+      if (!v.trip) v.tries++;
+      s.injury = Math.min(6, s.injury + 1);
+    }
+    b.last = "";
+    const grown = finishResonance(s, win);
+    e.finish(win);
+    if (grown) b.last += " " + grown;
+    if (s.abode?.charge) {
+      s.abode.charge = 0;
+      s.abode.since = s.month;
+    }
+    if (win) collect(p, e.kind, key);
+    b.cue = win ? "minor-break" : withdraw ? "cloth-lift" : "failure";
+    b.last =
+      (win ? "胜。" : withdraw ? "收势。" : "败。") +
+      (b.last ||
+        (win ? "" : withdraw ? "退回阵外。" : "记下变招，整备后再试。"));
+  }
+  function play(c: (typeof choices)[number]) {
+    const { result: r } = c;
+    if (c.cadence) Object.assign(s.estate!.history!, c.cadence);
+    if (r.exchange.shell) {
+      if (s.fieldPractice?.golden?.choice === "seek")
+        s.fieldPractice.golden.spent = true;
+      else p.mark("brokenShell");
+      if (r.exchange.restart) r.battle.turn = 0;
+    }
+    Object.assign(d, r.battle);
+    d.roll = p.roll();
+    d.effect = r.exchange.restart ? "" : c.move;
+    s.herbs = r.remainingHerbs;
+    b.cue = c.move;
+    const log =
+      (r.exchange.shell ? r.exchange.note : "") +
+      c.name +
+      " · 破敌 " +
+      r.damage +
+      "　承伤 " +
+      r.incoming +
+      (r.healing ? "　回气 " + r.healing : "");
+    if (r.outcome !== "ongoing") {
+      finish(r.outcome === "win");
+      b.last = log + (c.notes ? "　" + c.notes : "") + "　" + b.last;
+    } else b.last = log + (c.notes ? "　" + c.notes : "");
+  }
+  const auto =
+    choices.find((c) => c.id === decision?.id) ??
+    choices.find((c) => !c.forecast.herbs);
+  if (auto && (v.useHerbs || !auto.forecast.herbs))
+    add(
+      "auto",
+      "自动斗法",
+      {
+        style: "随功法",
+        cautious: "谨慎",
+        aggressive: "进取",
+        balanced: "均衡",
+      }[v.auto] + (v.useHerbs ? " · 可耗灵草" : " · 不耗灵草"),
+      () => play(auto),
+    );
+  else {
+    const basic = choices.find((c) => !c.forecast.herbs);
+    if (basic) add("auto", "自动斗法", "不动用灵草", () => play(basic));
+  }
+  for (const c of choices)
+    add(
+      c.id,
+      c.name,
+      (c.forecast.herbs ? "耗草 " + c.forecast.herbs + " · " : "") +
+        (concealed
+          ? "待看虚实"
+          : "破敌 " + c.forecast.damage + " · 承伤 " + c.forecast.incoming),
+      () => play(c),
+    );
+  add("withdraw", "撤招", "不添伤，可能错失机缘", () => finish(false, true));
+}

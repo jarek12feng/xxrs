@@ -43,7 +43,7 @@ const props = withDefaults(
   }>(),
   { months: 3, meetingPlan: true, showGoldenRetreat: true },
 );
-const emit = defineEmits<{ act: [intent: Intent]; standing: []; inspect: []; shore: []; contest: []; plan: [months: number]; longLimit: [months: number] }>();
+const emit = defineEmits<{ act: [intent: Intent, source?: "preview"]; standing: []; inspect: []; shore: []; contest: []; plan: [months: number]; longLimit: [months: number] }>();
 const pace = ref<RetreatPace>(props.game.realm === 3 ? "long" : "regular");
 const continueAccumulating = ref(false);
 const stopForCommitments = ref(props.game.realm === 3);
@@ -218,7 +218,7 @@ const oldFriend = computed(() => companionHorizon(props.game, retreat.value.batc
         余寿不足，已缩短至寿尽前一月；按当前修行效率仍无法达到目标。
       </p>
     </section>
-    <MiddleRetreat v-if="middleRetreat" :game="game" :plan="middleRetreat" :busy="busy" @act="emit('act', $event)" />
+    <MiddleRetreat v-if="middleRetreat" :game="game" :plan="middleRetreat" :busy="busy" @act="emit('act', $event, 'preview')" />
     <LatePreparation v-if="foundationPlans && game.realm === 1 && !middleRetreat" :game="game" :plan="lateRetreat" :busy="busy" @act="emit('act', $event)" />
     <GoldenRetreatPlan v-if="automatic && showGoldenRetreat && game.realm === 2 && game.conclave.stage !== 1" :game="game"
       :goal="game.conclave.stage === 0 ? 'goldenMiddle' : 'nascentPreparation'"

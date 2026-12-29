@@ -22,7 +22,7 @@ export function teachingReward(s: State, hall: keyof typeof hallTeaching) {
     ? `已学《${name}》· 下品灵石 +${duplicateTeachingStones}`
     : `习得辅修《${name}》`;
 }
-export const starterReward = (s:State) => ({stones:24,herbs:s.adventure.rescueChoice === 'supplies' ? 4 : 0});
+export const starterReward = (s:State) => ({stones:s.qiJourney.volume?12:24,herbs:s.qiJourney.volume || s.adventure.rescueChoice === 'supplies' ? 4 : 0});
 export function kitError(s:State) {
   return hasCultivationKit(s) ? '' : quoteSettlement(s,{},starterReward(s)).error;
 }
@@ -113,7 +113,7 @@ export function runInitiation(input:State,a:InitiationAction,id:string):State {
       break;
     case 'entry:rush':n.practice='retry';n.last='右绳刚绕上石桩，脚边的绳圈便收了个干净。空篓依旧往左一歪，左绳在横木上勒出一道白印。季衡托住篓底，把绳头递回你手里。没有损失物资。';break;
     case 'entry:careful':n.practice='passed';n.last='左绳绕上石桩，篓底正了过来。你示意季衡慢慢收力，空篓平稳滑过横木，右手还捏着一圈松绳。温蘅接住药篓，朝你手里望了一眼：“篓子过来了，手里还留着绳。哪天对岸有人滑下去，这根绳就能拉他一把。”';break;
-    case 'entry:contract':grantKit(s,'independent');n.last='药工数出二十四枚下品灵石，连同补过的粗制储物袋一起交给你：“救人、辨药、试阵的酬劳，都在这儿了。往后哪趟差事愿意接，你自己挑。”温蘅把几册抄本推到你面前：“这几册都能外传。挑一册吧。袋子收得进随身物件，可别往里塞活物。”';break;
+    case 'entry:contract':grantKit(s,'independent');n.last=s.qiJourney.volume?'药工把十二枚下品灵石装进储物袋。“你救了我的命。以后缺活干，来晒场找我。”':'药工数出二十四枚下品灵石，连同补过的粗制储物袋一起交给你：“救人、辨药、试阵的酬劳，都在这儿了。往后哪趟差事愿意接，你自己挑。”温蘅把几册抄本推到你面前：“这几册都能外传。挑一册吧。袋子收得进随身物件，可别往里塞活物。”';break;
     case 'entry:review': {
       n.admission='recommended';
       n.witness=admissionWitness(s);

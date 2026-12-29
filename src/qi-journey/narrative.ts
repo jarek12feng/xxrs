@@ -1,17 +1,27 @@
-import {recordRhythm} from "../combat";
+import {
+  recordRhythm,
+  startRealmBattle,
+  executeBattleAction,
+  roles,
+  openRival,
+  rivalIntent,
+  type CombatArt,
+} from "../combat";
 import { firstAnswer } from "./first-answer";
 import { teachingPost } from "../recognition/mentors";
 import { homeYears } from "../proof-chronicle/home-years";
-import { startRealmBattle } from "../combat";
 import type { State } from "../world";
 import type { Move } from "../expedition/content";
 import type { ResourceAmounts } from "../economy";
 import { quoteSettlement, settleResources } from "../economy";
-import { executeBattleAction, type CombatArt } from "../combat";
-import {roles} from "../combat/ordinary";
-import {openRival,rivalIntent} from "../combat/rivals";
-import {rivalExchange} from "../combat/rival-exchange";
-import { chainWindow, gameArtContext, gameArtError, gameArts, readiness } from "../combat/game";
+import {
+  rivalExchange,
+  chainWindow,
+  gameArtContext,
+  gameArtError,
+  gameArts,
+  readiness,
+} from "../combat/game";
 import { preparationReady } from "./preparation";
 import type { CaveMethod } from "./narrative-state";
 import { narrativeCombatCue } from "./narrative-combat-cues";

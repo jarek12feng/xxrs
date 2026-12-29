@@ -42,6 +42,7 @@ it("preview and failed save leave state and actor unchanged; only settled arriva
   const raf = frames(),
     game = shallowRef(journeyCheckpoint("male", false, "wood", "spring")),
     before = structuredClone(game.value),
+    close = vi.fn(),
     commands: Intent[] = [];
   const host = document.body.appendChild(document.createElement("div"));
   const app = createApp({
@@ -50,6 +51,7 @@ it("preview and failed save leave state and actor unchanged; only settled arriva
         game: game.value,
         busy: false,
         destination: "ferry",
+        onClose: close,
         onAct: (i: Intent) => commands.push(i),
       }),
   });
@@ -89,7 +91,8 @@ it("preview and failed save leave state and actor unchanged; only settled arriva
   raf.tick(began + travelPlaybackDuration(3600, 'land', game.value.realm) + 1000);
   await nextTick();
   expect(host.textContent).toContain('行程已抵达');
-  expect(host.textContent).toContain('进入无名渡');
+  expect(host.textContent).not.toContain('进入无名渡');
+  expect(close).toHaveBeenCalledOnce();
   expect(host.querySelector(':scope > .travel-map > footer .travel-playback-actions')).not.toBeNull();
   expect(host.querySelector('.travel-layout aside .travel-playback-actions')).toBeNull();
   expect(raf.queue.size).toBe(0);
@@ -110,17 +113,26 @@ it("末月收到内比传讯，剩余零月的步行只在续行保存后完成"
   expect(game.value.wayfaring.trip?.remaining).toBe(0);
   const send = vi.fn();
   const host = document.createElement("div");
-  const app = createApp({ render: () => h(TravelMap, { game: game.value, busy: false, onAct: send }) });
+  const busy = shallowRef(false), close = vi.fn();
+  const app = createApp({ render: () => h(TravelMap, {
+    game: game.value, busy: busy.value, quoted: true, destination: "ferry", onAct: send, onClose: close,
+  }) });
   app.mount(host);
   cleanup = () => app.unmount();
+  expect(send).not.toHaveBeenCalled();
   host.querySelector<HTMLButtonElement>(".depart")!.click();
   await nextTick();
   expect(host.textContent).not.toContain("已抵达");
+  busy.value = true;
   game.value = dispatch(game.value, { ...send.mock.calls[0]![0], id: "resume" });
   await nextTick();
   expect(game.value.month).toBe(start.month + 3);
   expect(host.textContent).toContain("行程已抵达");
   expect(host.textContent).not.toContain("暂停演出");
+  expect(close).not.toHaveBeenCalled();
+  busy.value = false;
+  await nextTick();
+  expect(close).toHaveBeenCalledOnce();
   expect(send).toHaveBeenCalledOnce();
 });
 it("shows story travel cost beside the departure button and keeps arrival actions in the footer", async () => {
@@ -140,7 +152,7 @@ it("shows story travel cost beside the departure button and keeps arrival action
   expect(footer.querySelector(".depart")).not.toBeNull();
   expect(host.querySelector("aside")?.textContent).not.toContain("抵达时结算");
   arrived.value = true; await nextTick();
-  expect(footer.querySelector(".travel-playback-actions")?.textContent).toContain("进入");
+  expect(footer.querySelector(".travel-playback-actions")?.textContent).toContain("跳过演出");
 });
 it("关闭途中路图后可从场景标题区续行，且不会重复预告已收到的会讯", async () => {
   const game = journeyCheckpoint("male", false, "wood", "spring");
@@ -159,7 +171,7 @@ it("关闭途中路图后可从场景标题区续行，且不会重复预告已�
   app.mount(host);
   cleanup = () => app.unmount();
   expect(host.querySelector(".where")?.textContent).toContain("已从听松行前居动身，正往无名渡去");
-  expect(host.textContent).not.toContain("途中会在传讯时停下");
+  expect(host.textContent).not.toContain("途中将收到内比传讯");
   [...host.querySelectorAll<HTMLButtonElement>(".travel-map header button")]
     .find(button => button.textContent?.trim() === "收起地图")!.click();
   await nextTick();
@@ -350,7 +362,7 @@ it.each([
   { months: 0, skip: false },
   { months: 1, skip: false },
   { months: 0, skip: true },
-])('近郊步行 $months 月，手动进入目的地 $skip，只有免费行程会自动关闭', async ({ months, skip }) => {
+])('近郊步行 $months 月，跳过 $skip，付费及免费都只关闭一次', async ({ months, skip }) => {
   const { default: StoryTravelMap } = await import('../src/wayfaring/StoryTravelMap.vue');
   const raf = frames(), closed = vi.fn(), depart = vi.fn();
   const game = journeyCheckpoint('male', false, 'wood', 'spring');
@@ -366,7 +378,7 @@ it.each([
   expect(closed).not.toHaveBeenCalled();
   expect(host.textContent).toContain('暂停演出');
   if (skip) {
-    const enter = [...host.querySelectorAll('button')].find(b => b.textContent === '进入终点');
+    const enter = [...host.querySelectorAll('button')].find(b => b.textContent === '跳过演出');
     enter!.click();
   } else {
     raf.tick(began + 5300);
@@ -374,6 +386,26 @@ it.each([
     await nextTick();
     expect(host.textContent).not.toContain('暂停演出');
   }
-  expect(closed).toHaveBeenCalledTimes(skip || months === 0 ? 1 : 0);
+  await nextTick();
+  expect(closed).toHaveBeenCalledOnce();
   expect(depart).not.toHaveBeenCalled();
+});
+
+it("已标价的路牌遇到会讯时先展示提醒，由玩家决定是否动身", async () => {
+  frames();
+  const game = journeyCheckpoint();
+  game.journey.branch = "dan";
+  Object.assign(game.sectContest, {
+    source: "return", edition: 1, announced: game.month - 117,
+    stage: "invited", starts: game.month + 3, reminded: false,
+  });
+  const send = vi.fn();
+  const host = document.createElement("div");
+  const app = createApp(TravelMap, { game, busy: false, destination: "ferry", quoted: true, onAct: send });
+  app.mount(host);
+  cleanup = () => app.unmount();
+  expect(send).not.toHaveBeenCalled();
+  expect(host.querySelector("footer [role=status]")?.textContent).toContain("内比传讯");
+  host.querySelector<HTMLButtonElement>(".depart")!.click();
+  expect(send).toHaveBeenCalledOnce();
 });

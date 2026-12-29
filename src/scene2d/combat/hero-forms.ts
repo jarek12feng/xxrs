@@ -1,6 +1,4 @@
-import type { CombatArt } from "../../combat";
-import { manualCast, type MainForm } from "../../combat/manual-arts";
-import type { TechniqueCast } from "../../combat/technique-move";
+import { manualCast, type CombatArt, type MainForm, type TechniqueCast } from "../../combat";
 import { techniqueCombatProfile } from "../../techniques";
 import { maleHeroOutfit, type CharacterId } from "../../presentation/art";
 import type { BattleLoadout } from "./cultivation-echo";

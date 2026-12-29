@@ -13,7 +13,7 @@ import { quoteSettlement, settleResources } from "./economy";
 import { grantTechnique, techniques } from "./techniques";
 import { freshSpirit, orderReason, spiritOrders, validSpirit, type SpiritOrder, type SpiritPool, previewArenaAction, resolveArenaAction, type CombatArt, type Move } from "./combat";
 import { gameArtContext, gameArtError, gameArts, arenaContext } from "./combat/game";
-import { openRival, rivalCast, rivalIntent, validRival, type RivalMemory } from "./combat/rivals";
+import { openRival, rivalCast, rivalIntent, validRival, type RivalMemory } from "./combat";
 import {
   hasMainlineMeeting,
   mainlineRomanceReady,

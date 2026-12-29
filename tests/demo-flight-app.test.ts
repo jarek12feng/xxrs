@@ -101,11 +101,10 @@ it("试玩在第一次驾剑的保存与落地演出之后收束", async () => {
   expect(document.querySelector(".foundation-panel .narrative-goal")?.textContent).not.toContain("去试剑坡学御剑");
   document.querySelector<HTMLButtonElement>('[data-hotspot="road"]')!.click();
   await flush();
+  vi.mocked(save).mockRejectedValueOnce(Error("测试保存失败"));
   await click("无名渡");
   expect(document.querySelector(".travel-map")?.textContent).toContain("御剑");
-
-  vi.mocked(save).mockRejectedValueOnce(Error("测试保存失败"));
-  await click("动身前往");
+  expect(save).toHaveBeenCalledOnce();
   expect(document.querySelector(".demo-ending")).toBeNull();
   expect(document.querySelector(".river-flight")).toBeNull();
 
@@ -116,10 +115,8 @@ it("试玩在第一次驾剑的保存与落地演出之后收束", async () => {
   expect(arrived.wayfaring.swordFlight).toBe("learned");
   expect(arrived.month - practiced.month).toBe(1);
   expect(arrived.stones).toBe(practiced.stones);
-  expect(document.querySelector('.river-flight[data-mode="flight"]')).not.toBeNull();
-  expect(document.querySelector(".demo-ending")).toBeNull();
-
-  await click("步入无名渡");
+  expect(document.querySelector(".river-flight, .travel-map")).toBeNull();
+  expect(document.body.textContent).not.toContain("步入无名渡");
   const ending = document.querySelector(".demo-ending");
   expect(ending?.querySelector(".demo-save")?.textContent).toContain("试玩完成");
   expect(ending?.querySelector(".demo-save")?.textContent).toContain("进度已保存");

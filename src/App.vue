@@ -11,6 +11,13 @@ import SessionNotice from './SessionNotice.vue';
 import EventChoices from './scene2d/EventChoices.vue';
 import { gateGlimpse } from "./proof-chronicle/content";
 import CinemaScreen from "./presentation/CinemaScreen.vue";
+import {mayRevisit} from "./first-volume/debts";
+import {volumeFilm} from "./high-realms/films";
+import EnvironmentFilm from "./presentation/EnvironmentFilm.vue";
+import SecondScene from "./second-volume/SecondScene.vue";
+import {inSecond} from "./second-volume/state";
+import VolumeScene from "./first-volume/VolumeScene.vue";
+import {activeVolume} from "./first-volume/state";
 import ArrivalInscription from "./initiation/ArrivalInscription.vue";
 import { provideSceneScore } from "./presentation/scene-score";
 import { provideRevealMusic } from "./presentation/reveal-music";
@@ -292,7 +299,7 @@ import {
   activeEventId,
   companion,
   type Aptitude,
-  createGame,
+  createPlayerGame,
   dispatch,
   eventView,
   breakthroughDetails,
@@ -651,6 +658,12 @@ const cinema = provideCinema(score => {
   music?.cut(score);
 }, score => music?.position?.(score));
 const activeFilm = cinema.active;
+const thunderFilm=ref(false);
+function finishThunder(skip=false){
+  if(!thunderFilm.value)return;
+  thunderFilm.value=false;
+  if(!skip)cinema.show({kind:"nascent"});
+}
 const arrivalInscription = ref<false | "qi" | "foundation" | "golden" | "emergence">(false);
 let volumeFinished: (()=>void) | undefined;
 function finishInscription() {
@@ -1208,7 +1221,7 @@ const {route:globalTravelRoute, arrived:globalTravelArrived,completedAfterBattle
 const demoLimit = computed(() => demoBoundary(game.value));
 const demoEnding = computed(() => !titleScreen.value && !ui.busy && !globalTravelRoute.value &&
   !flightPresentation.value && !dialog.value && !showingReceipt.value ? demoLimit.value : null);
-const activeAscension = computed(() => !titleScreen.value && !demoLimit.value && !!game.value?.ascension && !game.value?.pending);
+const activeAscension = computed(() => !titleScreen.value && !demoLimit.value && !!game.value?.ascension && !inSecond(game.value) && !game.value?.pending);
 const modal = computed(() =>
   demoEnding.value ? "demo" :
   activeAscension.value ? "ascension" :
@@ -1220,7 +1233,7 @@ const modal = computed(() =>
       : battleSettlement.value ? dialog.value
       : event.value
         ? activeEventId(game.value!)
-        : game.value?.status !== "alive" && game.value && !receiptBattleFinishing.value
+        : game.value?.status !== "alive" && game.value && !(game.value.high && game.value.status==="complete") && !receiptBattleFinishing.value
           ? game.value.status
           : dialog.value,
 );
@@ -1291,10 +1304,28 @@ async function executeAct(intent: Intent) {
         `本次行动未执行：${rejectedActionReason(old, intent).replace(/。+$/, "")}。没有新增消耗。`;
     return false;
   }
+  if (intent.type === "volume") {
+    const film = volumeFilm(old,n) ?? commandFilm(old,n,intent);
+    const ok = await persist(n, undefined, film ? () => {
+      if (film.kind==="nascent" && n.high && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+        thunderFilm.value=true;
+      else cinema.show(film);
+    } : undefined);
+    if (ok && !activeFilm.value && !thunderFilm.value && n.qiJourney.volume) {
+      const cue = n.qiJourney.volume.cue;
+      if (!inSecond(n)&&!n.high) sound.cue(cue, {channel:"first-volume"});
+      else if (cue!=="cloth-lift" && cue!=="minor-settle") {
+        const impact=cue==="guard"||cue==="strike"||cue==="discern";
+        sound.cue(cue,{channel:"second-volume",gain:impact?0.56:cue==="sword-passing"?0.12:cue==="water-drop"?0.22:0.44});
+      }
+    }
+    if (ok && n.qiJourney.volume?.scene === "done" && !inSecond(n)&&!n.high) resetJourneyView();
+    return ok;
+  }
   if (intent.type === "personalNote") return persist(n);
   const beforeKnock = intent.type === "nascentJourney" && intent.action.kind === "startKnock" ? old : undefined;
   if (intent.type === "nascentJourney" && n.status === "complete" && old.status === "alive") freshSeal.value = n;
-  const settledReceipt = n.crossing ? null : actionReceipt(old, n, intent);
+  const settledReceipt = n.crossing || activeVolume(n) ? null : actionReceipt(old, n, intent);
   const clearedThunder = old.nascentSoul.thunder.battle?.kind === "tribulation" && n.nascentSoul.thunder.cleared;
   const settlementField: SettlementField | null = !settledReceipt?.battle || n.status !== 'alive' ||
     settledReceipt.advancement || settledReceipt.milestone || settledReceipt.valleyHarvest ||
@@ -1486,12 +1517,13 @@ async function executeAct(intent: Intent) {
   }
   return ok;
 }
+const volumeVisible=computed(()=>!titleScreen.value&&(activeVolume(game.value)||inSecond(game.value)||!!game.value?.high&&game.value.status!=="dead"));
 async function start() {
   if(badSeed.value)return;
   if (!ui.busy && !loadError.value)
     if (
       await persist(
-        createGame(
+        createPlayerGame(
           name.value,
           origin.value,
           Number(birthSeed.value) || crypto.getRandomValues(new Uint32Array(1))[0],
@@ -1522,8 +1554,8 @@ function resumeStory() {
   showRoad.value = false;
   return switchView("story");
 }
-function openTravelFromShortcut(intent: Intent) {
-  if (!globalTravel.open(intent)) return false;
+function openTravelFromShortcut(intent: Intent, source: "quoted" | "preview" = "preview") {
+  if (!globalTravel.open(intent, source)) return false;
   resumeStory();
   return true;
 }
@@ -1533,9 +1565,9 @@ async function travelFromMap(intent: Intent) {
   if (openTravelFromShortcut(intent)) return;
   if (await act(intent)) resumeStory();
 }
-async function cultivationOutlookAct(intent: Intent) {
+async function cultivationOutlookAct(intent: Intent, source: "quoted" | "preview" = "quoted") {
   if (ui.running || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return;
-  if (openTravelFromShortcut(intent)) return;
+  if (openTravelFromShortcut(intent, source)) return;
   if (await act(intent) && intent.type === "foundationJourney" && intent.action.kind === "battle" &&
     game.value?.foundationJourney.duel) resumeStory();
 }
@@ -1612,9 +1644,14 @@ async function importSave(e: Event) {
   }
 }
 function keyboard(e: KeyboardEvent) {
+  if(thunderFilm.value){if(e.key==="Escape")finishThunder(true);return;}
   if (activeFilm.value) return;
   if (arrivalInscription.value) {
     if (e.key === "Escape") { e.preventDefault(); finishInscription(); }
+    return;
+  }
+  if(volumeVisible.value&&!dialog.value){
+    if(e.key==="Escape")openPanel("system");
     return;
   }
   if (activeAscension.value) return;
@@ -1873,16 +1910,20 @@ const visiblePlace = computed(() => {
     <StoryTravelMap :game="game" :route="globalTravelRoute" :busy="ui.busy" :arrived="globalTravelArrived" @depart="globalTravel.depart" @close="globalTravel.close" @cancel="globalTravel.cancel" />
   </div>
   <PlaytestRecorder v-if="playtestEnabled" :game="game" />
+  <div v-if="thunderFilm" class="thunder-film">
+    <EnvironmentFilm src="/video/thunder-cloudbreak-v1.mp4" @finished="finishThunder()" @fallback="finishThunder()"/>
+    <button @click="finishThunder(true)">跳过演出</button>
+  </div>
   <CinemaScreen v-if="activeFilm" :motive="game?.qiJourney.narrative.motive" :film="activeFilm" :gender="game?.social.gender ?? 'male'"
     @ready="cinema.ready" @finish="cinema.finish" @cue="sound.cue($event, filmEffect($event))" />
-  <ArrivalInscription v-if="arrivalInscription" :volume="arrivalInscription" :lost-notes="game?.qiJourney.narrative.pursuit === 'yielded'" :male="game?.social.gender === 'male'" :audible="soundPrefs.enabled"
+  <ArrivalInscription v-if="arrivalInscription" :river-ahead="!!game?.qiJourney.volume" :volume="arrivalInscription" :lost-notes="game?.qiJourney.narrative.pursuit === 'yielded'" :male="game?.social.gender === 'male'" :audible="soundPrefs.enabled"
     @toggle-sound="toggleSound" @finish="finishInscription" />
   <div v-if="ui.busy" class="saving-pulse" role="status">正在保存……</div>
   <SessionNotice v-if="notice && !activeAscension && !showPanelModal" :message="notice" @dismiss="notice = ''" />
   <div
     class="shell immersive-shell"
     :class="{ playing: game && !titleScreen, 'scene-combat': sceneCombat, 'cultivation-exploring': game && !titleScreen && !ui.history && view === 'cultivation', 'later-story': game && game.realm >= 1 && !titleScreen && !ui.history && view === 'story', 'story-exploring': game && !titleScreen && !ui.history && view === 'story', 'scene-first': game && !titleScreen && game.realm < 2 && !['alchemy', 'herb'].includes(game.qiJourney.cultivation.work?.kind ?? '') && game.adventure.step !== 'done' && game.goldenCore.expedition === 'idle' && !atContest && !ui.history && view === 'story' && (showRoad || game.adventure.mist.stage === 'dormant') }"
-    :inert="!!arrivalInscription || !!activeFilm || !!modal || visibleBattleSettlement?.field === 'story'"
+    :inert="!!arrivalInscription || !!activeFilm || thunderFilm || !!modal || visibleBattleSettlement?.field === 'story'"
   >
     <div
       class="world-wallpaper"
@@ -1895,7 +1936,7 @@ const visiblePlace = computed(() => {
         <img v-if="game.foundationJourney.bond === 'covenant'" src="/art/title/yinzhaochuan.webp" alt="" />
       </div>
     </div>
-    <header class="game-hud" :class="{ 'has-docked-navigation': dockNavigation }">
+    <header v-show="!volumeVisible" class="game-hud" :class="{ 'has-docked-navigation': dockNavigation }">
       <button
         v-if="game && !titleScreen"
         class="avatar-entry"
@@ -2045,6 +2086,8 @@ const visiblePlace = computed(() => {
         </p>
       </section>
     </main>
+    <SecondScene @title="returnToTitle" v-else-if="game && volumeVisible && (inSecond(game)||game.high)" :game="game" :act="act" :busy="ui.busy" :paused="!!(dialog||activeFilm||thunderFilm||arrivalInscription||receiptExpanded)" :audible="soundPrefs.enabled" @panel="openPanel" @sound="toggleSound"/>
+    <VolumeScene v-else-if="game && volumeVisible" :game="game" :act="act" :busy="ui.busy" :paused="!!(dialog||activeFilm||thunderFilm||arrivalInscription||receiptExpanded)" :audible="soundPrefs.enabled" @panel="openPanel" @sound="toggleSound"/>
     <main
       v-else-if="game && !titleScreen"
       class="game-layout"
@@ -2454,7 +2497,7 @@ const visiblePlace = computed(() => {
       </section>
     </main>
     <p v-else class="loading">正在展开绘卷……</p>
-    <template v-if="game && !titleScreen">
+    <template v-if="game && !titleScreen && !volumeVisible">
       <aside class="quest-tracker">
         <button
           :aria-expanded="targetVisible"
@@ -2488,6 +2531,7 @@ const visiblePlace = computed(() => {
         <SceneShortcuts :grouped="wideScene" label="见闻与人物" inline>
           <button @click="openPanel('journal')" title="回看行程与往事（J）">见闻 <kbd>J</kbd></button>
           <button @click="openPanel('relationship')">人物关系</button>
+          <button v-if="mayRevisit(game)" :disabled="ui.busy || ui.running" @click="act({type:'volume',action:'revisit',step:game.qiJourney.volume!.step})">循旧帖访故人</button>
         </SceneShortcuts>
         <QinStory v-if="game.realm>0 && game.social.gender==='male'" :game="game" :busy="ui.busy || ui.running || receiptExpanded" @act="act" @sound="playSceneSound" />
         <MountainCourt v-if="game.realm>=2 && game.social.gender==='male'" :game="game" :busy="ui.busy || ui.running || receiptExpanded" @act="act" @sound="playSceneSound" />
@@ -2988,4 +3032,9 @@ const visiblePlace = computed(() => {
 
 <style scoped>
 .battle-settlement-layer { position:fixed; inset:0 0 24px; z-index:35; pointer-events:none; }
+</style>
+
+<style scoped>
+.thunder-film{position:fixed;inset:0;z-index:1000;background:#111d2b}
+.thunder-film button{position:absolute;bottom:5%;right:4%;color:white;background:#12252ce0}
 </style>

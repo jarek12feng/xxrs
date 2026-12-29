@@ -6,7 +6,7 @@ import { duelCast, duelExchange, planDuel, startDuelPools } from "../src/combat/
 import { ordinary } from "../src/combat/ordinary";
 import { rivalStyles } from "../src/combat/rivals";
 import { createGame } from "../src/core";
-import { spar, sparTurn } from "../src/combat/spar";
+import { spar, sparTurn } from "../src/arena/spar";
 
 const rows = [
   ["guard", "foldWard", "strike", "guard", "护身诀", "shell", "body", "罗砺", "ss"],

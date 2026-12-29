@@ -1,5 +1,4 @@
-import { roles } from "../combat/ordinary";
-import type { Move } from "../combat";
+import { roles, type Move } from "../combat";
 import { arrayCues } from "./array-cues";
 import { yuArchive } from "../timeline/cultivators";
 export { moves, type Move } from "../combat";

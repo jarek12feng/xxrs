@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { petStation, type GuestMotion } from "./guest-poses";
-import type { RivalCastData } from "../../combat/rivals";
+import type { RivalCastData } from "../../combat";
 import type { CombatBeat } from "./sequence";
 defineProps<{ intent: RivalCastData; beat?: CombatBeat; motion?: GuestMotion; petSheet?: string }>();
 </script>

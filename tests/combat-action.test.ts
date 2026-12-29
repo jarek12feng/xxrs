@@ -94,3 +94,24 @@ it("rejects unavailable resources and terminal turns before producing any transa
   expect(calculate).not.toHaveBeenCalled();
   expect(executeBattleAction(b, 1, policy, () => null)).toBeNull();
 });
+
+it("渡劫后续波次按当场上限回气，器灵续命不扣药草", () => {
+  const c = context();
+  c.profile.herbs = 0;
+  c.battle = { ...c.battle, maxHp: 9, hp: 3 };
+  c.adjustments = [
+    {
+      phase: "exchange",
+      damage: 0,
+      incoming: 60,
+      preserve: true,
+      recovery: 20,
+      note: "珠灵守命",
+    },
+  ];
+  const q = previewAction(c)!;
+  expect(q.herbs).toBe(0);
+  expect(q.incoming).toBe(2);
+  expect(q.healing).toBe(8);
+  expect(c.battle.hp - q.incoming + q.healing).toBe(9);
+});

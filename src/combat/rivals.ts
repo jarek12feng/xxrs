@@ -18,6 +18,9 @@ export interface RivalMemory {
 }
 export const rivalStyles = {
   ...guestStyles,
+  祝庭: style({technique:"封府印",treasure:"锁江图",motion:"riverSeal",color:"#b8b3ea",school:"array",temper:"patient",mana:5,focus:2,opening:"千丝垂江",gather:"落印",finisher:"画地封灵",preferred:"discern"}),
+  苏婉宁: style({technique:"观澜诀",treasure:"照水盘",motion:"moonMirror",color:"#99e9ee",school:"spell",temper:"careful",mana:7,focus:2,opening:"映月",gather:"回照",finisher:"两月同沉",preferred:"discern"}),
+  叶照: style({technique:"七钉镇元诀",treasure:"定潮钉",motion:"sevenPins",color:"#eedb8c",school:"array",temper:"patient",mana:7,focus:2,opening:"布星",gather:"钉虚",finisher:"七星并落",preferred:"guard"}),
   罗砺: style({
     support: "guard",
     technique: "护舟刀诀",
@@ -312,6 +315,7 @@ export const rivalStyles = {
 
 const arenaOpponents = new Set<object>(Object.values(arenaStyles));
 const laterStyles = { ...arenaStyles, ...storyStyles, ...anomalyStyles, ...crossingStyles };
+const addedIn169 = new Set<object>([rivalStyles.祝庭, rivalStyles.苏婉宁, rivalStyles.叶照]);
 const addedIn164 = new Set<object>(Object.values(laterStyles));
 function isOrdinary(value: object): value is Ordinary {
   return "identity" in value && !("energy" in value);
@@ -321,7 +325,15 @@ function profile(name: string) {
   if (Object.hasOwn(laterStyles, key)) return laterStyles[key as keyof typeof laterStyles];
   return Object.hasOwn(rivalStyles, key) ? rivalStyles[key as keyof typeof rivalStyles] : storyOpponent(key) ?? creatureOf(key);
 }
+/** Read only the names used by combat. Do not expose the engine's mutable skills. */
+export function rivalLoadout(name: keyof typeof rivalStyles | keyof typeof storyStyles) {
+  const data = Object.hasOwn(storyStyles, name)
+    ? storyStyles[name as keyof typeof storyStyles]
+    : rivalStyles[name as keyof typeof rivalStyles];
+  return { artifact: data.artifact.name, technique: data.technique };
+}
 function available(version: number, style: NonNullable<ReturnType<typeof profile>>) {
+  if (addedIn169.has(style)) return version >= 169;
   if (addedIn164.has(style)) return version >= 164;
   if ("energy" in style) return version >= 163;
   if (isOrdinary(style)) return version >= 162;

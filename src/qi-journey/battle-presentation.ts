@@ -1,12 +1,11 @@
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue';
 import { committedHealing } from "../presentation/committed-healing";
-import type { CombatArt, Move } from '../combat';
+import { rivalCast, type CombatArt, type Move } from "../combat";
 import type { State } from '../core';
 import { useActorPlayback } from '../presentation/actor-action/use-actor-playback';
 import { useBattleSettlement } from '../scene2d/combat/battle-settlement';
 import { combatExchangeDuration, type CombatSnapshot } from '../scene2d/combat/sequence';
 import type { QiAction } from './content';
-import {rivalCast} from "../combat/rivals";
 import { qiEnemy, qiRound } from './rules';
 import { springBaitBeats } from './scene-performance';
 import { qiExpectedMove } from './tactics';

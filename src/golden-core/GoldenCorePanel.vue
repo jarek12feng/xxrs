@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { travelQuote } from "../wayfaring/rules";
 import { workName } from "../realm-work";
 import FieldWritingTable from "../scene2d/FieldWritingTable.vue";
 import CondensationPreparation from "./CondensationPreparation.vue";
@@ -42,7 +43,7 @@ import {
 } from "./rules";
 const props = defineProps<{ game: State; busy: boolean }>();
 const emit = defineEmits<{ act: [intent: Intent]; finishing: [active: boolean] }>();
-import {rivalIntent} from "../combat/rivals";
+import {rivalIntent} from "../combat";
 const g = computed(() => props.game.goldenCore);
 const stag=computed(()=>g.value.duel&&rivalIntent(g.value.duel,"护圃木鹿",g.value.duel.maxEnemy??goldenFoe(props.game).hp));
 const visible = computed(
@@ -367,7 +368,7 @@ const training=useTraining();
           })
         "
       >
-        回听松行前居筹备
+        回听松行前居筹备 · {{ travelQuote(game, "home").remaining }} 月
       </button>
       <button
         v-if="game.injury"

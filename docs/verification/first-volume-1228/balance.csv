@@ -1,0 +1,1441 @@
+revision,seed,main,style,done,month,stones,lowest,choice,fights,defeats,lost_to,jobs_8m,pick,contest,max_losses_one_foe
+baseline,3571,blade,fair,True,233,10,4,self,10,2,gong copper,0,1,False,1
+baseline,7142,blade,fair,True,237,12,2,self,11,0,,1,1,True,0
+baseline,10713,blade,fair,True,226,10,4,self,9,1,gong,0,1,False,1
+baseline,14284,blade,fair,True,226,10,4,self,9,2,pei gong,0,1,False,1
+baseline,17855,blade,fair,True,242,4,4,self,11,3,gong snake lord,1,1,False,1
+baseline,21426,blade,fair,True,230,0,0,self,10,1,snake,0,1,False,1
+baseline,24997,blade,fair,True,226,10,4,self,9,2,pei gong,0,1,False,1
+baseline,28568,blade,fair,True,238,6,0,self,9,2,gong yan,1,1,False,1
+baseline,32139,blade,fair,True,230,0,0,self,10,2,pei snake,0,1,False,1
+baseline,35710,blade,fair,True,230,0,0,self,10,1,snake,0,1,False,1
+baseline,39281,blade,fair,True,230,0,0,self,10,1,snake,0,1,False,1
+baseline,42852,blade,fair,True,230,0,0,self,10,2,pei snake,0,1,False,1
+baseline,46423,blade,fair,True,242,4,4,self,10,4,pei gong yan lord,1,1,False,1
+baseline,49994,blade,fair,True,238,6,0,self,10,2,gong snake,1,1,False,1
+baseline,53565,blade,fair,True,226,10,4,self,9,1,gong,0,1,False,1
+baseline,57136,blade,fair,True,226,10,4,self,9,1,gong,0,1,False,1
+baseline,60707,blade,fair,True,238,6,0,self,10,3,pei gong snake,1,1,False,1
+baseline,64278,blade,fair,True,237,12,2,self,11,1,pei,1,1,True,1
+baseline,67849,blade,fair,True,226,10,4,self,9,1,gong,0,1,False,1
+baseline,71420,blade,fair,True,230,0,0,self,10,1,snake,0,1,False,1
+baseline,3571,blade,cold,True,227,14,2,self,11,2,gong guard,0,1,False,1
+baseline,7142,blade,cold,True,223,6,0,self,12,0,,0,1,True,0
+baseline,10713,blade,cold,True,225,12,0,self,11,3,gong badger duan,0,1,False,1
+baseline,14284,blade,cold,True,232,10,4,self,10,3,pei gong snake,1,1,False,1
+baseline,17855,blade,cold,True,238,8,2,self,11,4,gong snake duan lord,1,1,False,1
+baseline,21426,blade,cold,True,225,10,4,self,10,2,snake duan,0,1,False,1
+baseline,24997,blade,cold,True,220,14,2,self,10,2,pei gong,0,1,False,1
+baseline,28568,blade,cold,True,232,10,4,self,10,2,gong snake,1,1,False,1
+baseline,32139,blade,cold,True,230,10,4,self,10,3,pei yan guard,0,1,False,1
+baseline,35710,blade,cold,True,224,10,4,self,10,1,snake,0,1,False,1
+baseline,39281,blade,cold,True,224,10,4,self,9,2,yan duan,0,1,False,1
+baseline,42852,blade,cold,True,223,10,4,self,9,2,pei yan,0,1,False,1
+baseline,46423,blade,cold,True,241,6,0,self,11,6,pei gong yan duan lord lord,1,1,False,2
+baseline,49994,blade,cold,True,241,10,4,self,11,4,gong snake guard duan,1,1,False,1
+baseline,53565,blade,cold,True,220,14,2,self,10,1,gong,0,1,False,1
+baseline,57136,blade,cold,True,220,14,2,self,10,1,gong,0,1,False,1
+baseline,60707,blade,cold,True,232,10,4,self,9,3,pei gong yan,1,1,False,1
+baseline,64278,blade,cold,True,224,10,4,self,10,2,pei snake,0,1,False,1
+baseline,67849,blade,cold,True,220,14,2,self,10,1,gong,0,1,False,1
+baseline,71420,blade,cold,True,224,10,4,self,9,2,yan duan,0,1,False,1
+baseline,3571,blade,give,True,309,8,0,gift,11,2,gong copper,4,3,False,1
+baseline,7142,blade,give,True,268,14,2,gift,10,0,,3,3,False,0
+baseline,10713,blade,give,True,293,8,0,gift,10,1,gong,4,3,False,1
+baseline,14284,blade,give,True,326,0,0,gift,11,3,pei gong spider,5,3,False,1
+baseline,17855,blade,give,True,321,4,4,gift,12,3,gong snake lord,4,3,False,1
+baseline,21426,blade,give,True,268,12,0,gift,11,1,snake,3,3,False,1
+baseline,24997,blade,give,True,293,8,0,gift,10,2,pei gong,4,3,False,1
+baseline,28568,blade,give,True,313,6,0,gift,10,2,gong yan,4,3,False,1
+baseline,32139,blade,give,True,268,12,0,gift,11,2,pei snake,3,3,False,1
+baseline,35710,blade,give,True,268,12,0,gift,11,1,snake,3,3,False,1
+baseline,39281,blade,give,True,268,12,0,gift,11,1,snake,3,3,False,1
+baseline,42852,blade,give,True,268,12,0,gift,11,2,pei snake,3,3,False,1
+baseline,46423,blade,give,True,321,4,4,gift,11,4,pei gong yan lord,4,3,False,1
+baseline,49994,blade,give,True,313,6,0,gift,11,2,gong snake,4,3,False,1
+baseline,53565,blade,give,True,293,8,0,gift,10,1,gong,4,3,False,1
+baseline,57136,blade,give,True,293,8,0,gift,10,1,gong,4,3,False,1
+baseline,60707,blade,give,True,313,6,0,gift,11,3,pei gong snake,4,3,False,1
+baseline,64278,blade,give,True,268,14,2,gift,10,1,pei,3,3,False,1
+baseline,67849,blade,give,True,293,8,0,gift,10,1,gong,4,3,False,1
+baseline,71420,blade,give,True,268,12,0,gift,11,1,snake,3,3,False,1
+baseline,3571,blade,break,True,234,8,2,self,10,3,yan duan lord,0,1,False,1
+baseline,7142,blade,break,True,229,6,0,self,11,1,duan,0,1,True,1
+baseline,10713,blade,break,True,229,10,4,self,9,1,yan,0,1,False,1
+baseline,14284,blade,break,True,307,10,2,missed,12,4,pei guard snake race,3,3,False,1
+baseline,17855,blade,break,True,377,14,0,missed,16,6,snake duan idol lord race thief,5,3,False,1
+baseline,21426,blade,break,True,242,6,0,self,12,5,guard yan duan lord lord,0,1,False,2
+baseline,24997,blade,break,True,230,10,4,self,8,3,pei yan duan,0,1,False,1
+baseline,28568,blade,break,True,302,10,2,missed,11,3,yan duan race,3,3,False,1
+baseline,32139,blade,break,True,230,10,4,self,8,3,pei yan duan,0,1,False,1
+baseline,35710,blade,break,True,233,8,2,self,10,3,yan duan lord,0,1,False,1
+baseline,39281,blade,break,True,233,8,2,self,10,3,yan duan lord,0,1,False,1
+baseline,42852,blade,break,True,229,10,4,self,8,2,pei yan,0,1,False,1
+baseline,46423,blade,break,True,350,2,2,missed,12,5,pei yan duan race thief,4,3,False,1
+baseline,49994,blade,break,True,238,10,4,self,11,3,snake guard duan,0,1,False,1
+baseline,53565,blade,break,True,233,8,2,self,10,2,yan lord,0,1,False,1
+baseline,57136,blade,break,True,233,4,4,self,12,1,lord,0,1,True,1
+baseline,60707,blade,break,True,231,10,4,self,9,3,pei snake duan,0,1,False,1
+baseline,64278,blade,break,True,235,10,4,self,10,3,pei guard snake,0,1,False,1
+baseline,67849,blade,break,True,229,6,0,self,11,1,duan,0,1,True,1
+baseline,71420,blade,break,True,234,8,2,self,11,2,badger snake,0,1,False,1
+baseline,3571,breath,fair,True,411,0,0,missed,13,5,yan copper race spider spider,6,3,False,2
+baseline,7142,breath,fair,True,261,6,2,self,16,7,snake copper lord lord lord lord lord,1,1,False,5
+baseline,10713,breath,fair,True,337,8,0,missed,17,9,marten marten marten snake lord lord lord lord race,4,3,False,4
+baseline,14284,breath,fair,True,366,8,0,missed,12,3,snake race spider,5,3,False,1
+baseline,17855,breath,fair,True,254,4,0,self,16,5,marten idol idol idol lord,1,1,True,3
+baseline,21426,breath,fair,True,474,4,2,missed,18,10,marten marten yan copper lord lord race spider spider spider,8,3,False,3
+baseline,24997,breath,fair,True,245,4,4,self,13,5,gong copper lord lord lord,0,1,False,3
+baseline,28568,breath,fair,True,366,4,2,missed,14,5,snake lord lord race spider,5,3,False,2
+baseline,32139,breath,fair,True,230,0,0,self,9,1,yan,0,1,False,1
+baseline,35710,breath,fair,True,240,12,2,self,12,1,copper,1,1,True,1
+baseline,39281,breath,fair,True,247,10,4,self,12,4,gong copper copper copper,0,1,False,3
+baseline,42852,breath,fair,True,245,14,4,self,12,3,snake copper lord,1,1,False,1
+baseline,46423,breath,fair,True,366,8,0,missed,11,3,yan race spider,5,3,False,1
+baseline,49994,breath,fair,True,253,0,0,self,14,6,gong snake copper lord lord lord,1,1,False,3
+baseline,53565,breath,fair,True,242,12,2,self,11,3,yan lord lord,1,1,False,2
+baseline,57136,breath,fair,True,344,12,2,missed,18,10,gong snake copper copper lord lord lord lord lord race,5,3,False,5
+baseline,60707,breath,fair,True,246,6,0,self,12,4,gong marten snake copper,1,1,False,1
+baseline,64278,breath,fair,True,263,12,0,self,18,8,smith copper copper copper idol lord lord lord,0,1,True,3
+baseline,67849,breath,fair,True,240,2,2,self,13,3,smith copper copper,0,1,True,2
+baseline,71420,breath,fair,True,374,14,0,missed,13,5,gong marten snake race spider,6,3,False,1
+baseline,3571,breath,cold,True,400,10,2,missed,14,5,yan guard race spider spider,6,3,False,2
+baseline,7142,breath,cold,True,254,14,2,self,16,8,snake duan lord lord lord lord lord lord,1,1,False,6
+baseline,10713,breath,cold,False,634,10,2,missed,22,12,guard guard yan race spider spider thief spider thief spider thief spider,12,1,False,5
+baseline,14284,breath,cold,True,223,10,4,self,9,1,yan,0,1,False,1
+baseline,17855,breath,cold,False,496,0,0,missed,25,13,badger smith idol idol idol idol lord race spider spider spider thief thief,7,1,True,4
+baseline,21426,breath,cold,False,479,28,0,missed,25,16,guard snake guard duan lord lord lord lord lord lord lord race thief thief spider spider,8,1,False,7
+baseline,24997,breath,cold,True,240,4,4,self,13,5,gong snake lord lord lord,1,1,False,3
+baseline,28568,breath,cold,True,414,6,0,missed,17,6,snake lord lord race spider thief,6,3,False,2
+baseline,32139,breath,cold,True,231,6,0,self,11,3,badger yan lord,0,1,False,1
+baseline,35710,breath,cold,False,638,6,0,missed,22,12,snake duan lord lord race spider thief spider spider thief spider spider,12,1,False,5
+baseline,39281,breath,cold,False,676,2,2,missed,21,14,gong snake guard duan race thief spider spider spider spider spider spider spider spider,14,1,False,8
+baseline,42852,breath,cold,True,238,6,0,self,12,4,badger yan guard lord,0,1,False,1
+baseline,46423,breath,cold,True,321,14,4,missed,12,3,yan race spider,4,3,False,1
+baseline,49994,breath,cold,True,242,4,4,self,13,6,gong snake duan lord lord lord,1,1,False,3
+baseline,53565,breath,cold,True,234,8,2,self,11,3,badger yan guard,0,1,False,1
+baseline,57136,breath,cold,True,342,14,2,missed,19,11,gong badger yan guard guard lord lord lord lord lord race,5,3,False,5
+baseline,60707,breath,cold,True,467,2,2,missed,18,9,gong guard snake guard duan race thief spider spider,8,3,False,2
+baseline,64278,breath,cold,False,492,10,2,missed,26,13,smith guard guard idol idol lord lord lord race spider thief thief spider,6,1,True,3
+baseline,67849,breath,cold,False,594,24,0,missed,24,12,smith guard guard race thief spider thief spider spider spider spider spider,10,1,True,6
+baseline,71420,breath,cold,False,549,10,2,missed,23,13,gong guard badger lord lord race spider spider spider thief spider thief spider,9,1,False,5
+baseline,3571,breath,give,True,411,0,0,missed,13,5,yan copper race spider spider,6,3,False,2
+baseline,7142,breath,give,True,332,6,2,gift,17,7,snake copper lord lord lord lord lord,4,3,False,5
+baseline,10713,breath,give,True,337,8,0,missed,17,9,marten marten marten snake lord lord lord lord race,4,3,False,4
+baseline,14284,breath,give,True,366,8,0,missed,12,3,snake race spider,5,3,False,1
+baseline,17855,breath,give,True,347,0,0,gift,17,7,marten lord lord lord lord lord spider,5,3,False,5
+baseline,21426,breath,give,True,474,4,2,missed,18,10,marten marten yan copper lord lord race spider spider spider,8,3,False,3
+baseline,24997,breath,give,True,309,2,2,gift,14,5,gong copper lord lord lord,4,3,False,3
+baseline,28568,breath,give,True,366,4,2,missed,14,5,snake lord lord race spider,5,3,False,2
+baseline,32139,breath,give,True,268,12,0,gift,10,1,yan,3,3,False,1
+baseline,35710,breath,give,True,268,10,2,gift,12,2,lord lord,3,3,False,2
+baseline,39281,breath,give,False,554,24,0,gift,20,12,gong copper copper copper spider spider spider spider spider spider spider spider,14,1,False,8
+baseline,42852,breath,give,True,366,6,4,gift,14,4,snake copper lord spider,5,3,False,1
+baseline,46423,breath,give,True,366,8,0,missed,11,3,yan race spider,5,3,False,1
+baseline,49994,breath,give,True,324,0,0,gift,15,6,gong snake copper lord lord lord,4,3,False,3
+baseline,53565,breath,give,True,321,12,2,gift,12,3,yan lord lord,4,3,False,2
+baseline,57136,breath,give,True,344,12,2,missed,18,10,gong snake copper copper lord lord lord lord lord race,5,3,False,5
+baseline,60707,breath,give,True,321,6,0,gift,13,4,gong marten snake copper,4,3,False,1
+baseline,64278,breath,give,True,409,0,0,missed,21,11,lord lord lord lord lord lord lord lord lord spider spider,7,3,False,9
+baseline,67849,breath,give,True,309,2,2,gift,13,3,copper copper copper,3,3,False,3
+baseline,71420,breath,give,True,374,14,0,missed,13,5,gong marten snake race spider,6,3,False,1
+baseline,3571,breath,break,True,248,4,4,self,13,5,yan guard lord lord lord,0,1,False,3
+baseline,7142,breath,break,True,448,0,0,missed,15,6,yan lord race spider spider spider,7,3,False,3
+baseline,10713,breath,break,False,607,12,4,missed,23,11,badger badger yan lord race spider thief spider thief thief thief,11,1,False,4
+baseline,14284,breath,break,True,233,8,2,self,10,2,yan lord,0,1,False,1
+baseline,17855,breath,break,False,468,4,2,missed,22,9,guard idol idol idol lord race spider spider thief,7,3,True,3
+baseline,21426,breath,break,False,603,10,2,missed,23,14,guard badger yan duan idol lord lord race thief spider spider spider thief spider,11,1,False,4
+baseline,24997,breath,break,True,425,6,0,missed,18,6,snake idol lord race thief thief,6,3,False,2
+baseline,28568,breath,break,True,238,6,6,self,14,4,smith idol idol lord,0,1,True,2
+baseline,32139,breath,break,True,233,8,2,self,10,2,yan idol,0,1,False,1
+baseline,35710,breath,break,True,246,4,4,self,13,5,guard badger yan idol idol,0,1,False,2
+baseline,39281,breath,break,False,649,20,4,missed,20,14,yan duan idol idol lord race spider spider spider spider spider spider spider spider,13,1,False,8
+baseline,42852,breath,break,True,233,8,2,self,10,2,yan lord,0,1,False,1
+baseline,46423,breath,break,True,350,0,0,missed,13,4,yan lord race spider,4,3,False,1
+baseline,49994,breath,break,False,641,6,0,missed,22,11,yan idol lord race thief thief spider spider spider thief spider,12,1,False,4
+baseline,53565,breath,break,True,244,6,0,self,12,4,badger yan guard lord,0,1,False,1
+baseline,57136,breath,break,False,611,12,4,missed,24,13,badger yan guard guard idol lord race thief thief thief spider spider spider,11,1,False,3
+baseline,60707,breath,break,True,248,8,2,self,12,5,badger yan guard guard duan,0,1,False,2
+baseline,64278,breath,break,False,675,0,0,missed,21,11,yan lord race spider spider spider spider thief spider spider thief,13,1,False,6
+baseline,67849,breath,break,False,630,12,4,missed,23,12,smith guard guard race thief spider thief spider spider spider spider spider,10,1,True,6
+baseline,71420,breath,break,False,647,8,0,missed,21,12,guard badger yan race spider thief spider spider spider spider thief spider,12,1,False,6
+baseline,3571,spring,fair,True,182,6,0,self,8,2,gong yan,1,1,False,1
+baseline,7142,spring,fair,True,192,12,2,self,11,3,snake lord lord,1,1,False,2
+baseline,10713,spring,fair,True,190,0,0,self,12,3,snake copper copper,0,1,False,2
+baseline,14284,spring,fair,True,183,0,0,self,10,2,snake copper,0,1,False,1
+baseline,17855,spring,fair,True,176,0,0,self,8,1,yan,0,1,False,1
+baseline,21426,spring,fair,True,176,0,0,self,9,1,snake,0,1,False,1
+baseline,24997,spring,fair,True,176,0,0,self,8,1,yan,0,1,False,1
+baseline,28568,spring,fair,True,176,0,0,self,9,1,snake,0,1,False,1
+baseline,32139,spring,fair,True,176,0,0,self,9,1,snake,0,1,False,1
+baseline,35710,spring,fair,True,176,0,0,self,8,1,yan,0,1,False,1
+baseline,39281,spring,fair,True,182,6,0,self,9,2,gong snake,1,1,False,1
+baseline,42852,spring,fair,True,176,0,0,self,9,1,snake,0,1,False,1
+baseline,46423,spring,fair,True,193,0,0,self,12,4,marten yan copper copper,0,1,False,2
+baseline,49994,spring,fair,True,191,14,4,self,10,3,marten yan lord,1,1,False,1
+baseline,53565,spring,fair,True,183,0,0,self,9,2,yan copper,0,1,False,1
+baseline,57136,spring,fair,True,176,0,0,self,8,1,yan,0,1,False,1
+baseline,60707,spring,fair,True,179,0,0,self,10,2,marten snake,0,1,False,1
+baseline,64278,spring,fair,True,186,4,4,self,10,3,gong snake lord,1,1,False,1
+baseline,67849,spring,fair,True,320,2,2,missed,16,7,marten snake copper copper lord race spider,4,2,False,2
+baseline,71420,spring,fair,True,176,0,0,self,8,1,yan,0,1,False,1
+baseline,3571,spring,cold,True,185,6,0,self,10,5,gong badger badger yan duan,1,1,False,2
+baseline,7142,spring,cold,True,167,10,4,self,8,1,yan,0,1,False,1
+baseline,10713,spring,cold,True,182,10,4,self,10,4,yan guard guard duan,0,1,False,2
+baseline,14284,spring,cold,True,172,8,2,self,9,3,yan duan lord,0,1,False,1
+baseline,17855,spring,cold,True,167,10,4,self,8,1,yan,0,1,False,1
+baseline,21426,spring,cold,True,168,10,4,self,8,2,yan duan,0,1,False,1
+baseline,24997,spring,cold,True,176,6,0,self,10,4,badger badger yan duan,0,1,False,2
+baseline,28568,spring,cold,True,171,8,2,self,9,2,badger yan,0,1,False,1
+baseline,32139,spring,cold,True,176,6,0,self,10,4,yan duan lord lord,0,1,False,2
+baseline,35710,spring,cold,True,175,10,4,self,9,3,yan guard duan,0,1,False,1
+baseline,39281,spring,cold,True,177,10,4,self,9,3,gong snake duan,1,1,False,1
+baseline,42852,spring,cold,True,168,10,4,self,9,1,snake,0,1,False,1
+baseline,46423,spring,cold,True,181,10,4,self,10,3,yan guard guard,0,1,False,2
+baseline,49994,spring,cold,True,168,10,4,self,8,2,yan duan,0,1,False,1
+baseline,53565,spring,cold,True,186,4,4,self,12,5,yan guard lord lord lord,0,1,False,3
+baseline,57136,spring,cold,True,172,8,2,self,9,3,badger yan duan,0,1,False,1
+baseline,60707,spring,cold,True,171,12,12,self,12,3,guard smith duan,0,1,True,1
+baseline,64278,spring,cold,True,180,8,2,self,10,3,gong snake lord,1,1,False,1
+baseline,67849,spring,cold,True,187,0,0,self,13,6,yan lord lord lord lord lord,0,1,False,5
+baseline,71420,spring,cold,True,168,10,4,self,8,2,yan duan,0,1,False,1
+baseline,3571,spring,give,True,320,10,0,gift,10,3,gong yan spider,5,2,False,1
+baseline,7142,spring,give,True,267,8,0,gift,12,3,snake lord lord,3,2,False,2
+baseline,10713,spring,give,True,320,4,0,gift,14,4,snake copper copper spider,4,2,False,2
+baseline,14284,spring,give,True,267,12,0,gift,11,2,snake copper,3,2,False,1
+baseline,17855,spring,give,True,267,12,0,gift,9,1,yan,3,2,False,1
+baseline,21426,spring,give,True,373,12,0,gift,12,3,snake spider spider,6,2,False,2
+baseline,24997,spring,give,True,320,4,0,gift,10,2,yan spider,4,2,False,1
+baseline,28568,spring,give,True,320,4,0,gift,11,2,snake spider,4,2,False,1
+baseline,32139,spring,give,True,320,4,0,gift,11,2,snake spider,4,2,False,1
+baseline,35710,spring,give,True,320,4,0,gift,10,2,yan spider,4,2,False,1
+baseline,39281,spring,give,True,259,2,0,gift,10,2,gong snake,3,2,False,1
+baseline,42852,spring,give,True,373,12,0,gift,12,3,snake spider spider,6,2,False,2
+baseline,46423,spring,give,True,320,4,0,gift,14,5,marten yan copper copper spider,4,2,False,2
+baseline,49994,spring,give,True,373,10,2,gift,13,5,marten yan lord spider spider,6,2,False,2
+baseline,53565,spring,give,True,320,4,0,gift,11,3,yan copper spider,4,2,False,1
+baseline,57136,spring,give,True,267,12,0,gift,9,1,yan,3,2,False,1
+baseline,60707,spring,give,True,267,12,0,gift,11,2,marten snake,3,2,False,1
+baseline,64278,spring,give,True,418,8,0,gift,14,6,gong snake lord spider spider spider,8,2,False,3
+baseline,67849,spring,give,True,320,2,2,missed,16,7,marten snake copper copper lord race spider,4,2,False,2
+baseline,71420,spring,give,True,267,12,0,gift,9,1,yan,3,2,False,1
+baseline,3571,spring,break,True,180,8,2,self,9,3,yan duan idol,0,1,False,1
+baseline,7142,spring,break,True,180,8,2,self,9,3,yan duan lord,0,1,False,1
+baseline,10713,spring,break,True,181,8,2,self,9,3,yan duan lord,0,1,False,1
+baseline,14284,spring,break,True,187,8,2,self,11,4,snake guard duan lord,0,1,False,1
+baseline,17855,spring,break,True,176,10,4,self,8,1,yan,0,1,False,1
+baseline,21426,spring,break,True,176,10,4,self,9,2,snake duan,0,1,False,1
+baseline,24997,spring,break,True,185,4,4,self,11,5,badger badger yan duan lord,0,1,False,2
+baseline,28568,spring,break,True,182,8,2,self,10,3,guard badger yan,0,1,False,1
+baseline,32139,spring,break,True,181,8,2,self,9,3,yan duan lord,0,1,False,1
+baseline,35710,spring,break,True,176,10,4,self,9,2,snake duan,0,1,False,1
+baseline,39281,spring,break,True,176,10,4,self,8,2,yan duan,0,1,False,1
+baseline,42852,spring,break,True,180,8,2,self,9,2,yan idol,0,1,False,1
+baseline,46423,spring,break,True,185,6,0,self,10,4,yan duan idol idol,0,1,False,2
+baseline,49994,spring,break,True,259,0,0,missed,18,9,guard snake guard guard duan idol lord lord race,2,2,False,3
+baseline,53565,spring,break,True,315,8,0,missed,17,7,yan guard idol idol idol race chi,4,2,False,3
+baseline,57136,spring,break,True,177,8,2,self,9,3,badger yan duan,0,1,False,1
+baseline,60707,spring,break,True,181,6,0,self,10,4,badger yan duan lord,0,1,False,1
+baseline,64278,spring,break,True,182,4,4,self,12,3,guard duan idol,0,1,True,1
+baseline,67849,spring,break,True,186,6,0,self,11,5,guard yan duan idol idol,0,1,False,2
+baseline,71420,spring,break,True,183,10,4,self,9,2,yan guard,0,1,False,1
+candidate,3571,blade,fair,True,226,10,4,self,11,2,gong smith,0,1,True,1
+candidate,7142,blade,fair,True,237,12,2,self,11,0,,1,1,True,0
+candidate,10713,blade,fair,True,241,10,0,self,11,1,gong,1,1,True,1
+candidate,14284,blade,fair,True,241,10,0,self,11,2,pei gong,1,1,True,1
+candidate,17855,blade,fair,True,331,8,0,missed,14,4,gong snake lord race,5,3,True,1
+candidate,21426,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,24997,blade,fair,True,226,10,4,self,11,3,pei gong smith,0,1,True,1
+candidate,28568,blade,fair,True,255,10,0,self,11,2,gong yan,2,1,True,1
+candidate,32139,blade,fair,True,250,10,0,self,12,2,pei snake,1,1,True,1
+candidate,35710,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,39281,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,42852,blade,fair,True,250,10,0,self,12,2,pei snake,1,1,True,1
+candidate,46423,blade,fair,True,259,8,0,self,12,4,pei gong yan lord,2,1,True,1
+candidate,49994,blade,fair,True,255,10,0,self,12,2,gong snake,2,1,True,1
+candidate,53565,blade,fair,True,241,10,0,self,11,1,gong,1,1,True,1
+candidate,57136,blade,fair,True,245,8,0,self,12,2,gong lord,1,1,True,1
+candidate,60707,blade,fair,True,238,6,0,self,12,4,pei gong snake smith,1,1,True,1
+candidate,64278,blade,fair,True,237,12,2,self,11,1,pei,1,1,True,1
+candidate,67849,blade,fair,True,241,10,0,self,11,1,gong,1,1,True,1
+candidate,71420,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,74991,blade,fair,True,250,10,0,self,12,2,pei snake,1,1,True,1
+candidate,78562,blade,fair,True,255,10,0,self,11,2,gong yan,2,1,True,1
+candidate,82133,blade,fair,True,241,10,0,self,11,1,gong,1,1,True,1
+candidate,85704,blade,fair,True,262,10,0,self,13,3,gong snake copper,2,1,True,1
+candidate,89275,blade,fair,True,241,10,0,self,12,1,lord,1,1,True,1
+candidate,92846,blade,fair,True,322,10,0,missed,12,3,pei yan race,4,3,True,1
+candidate,96417,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,99988,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,103559,blade,fair,True,241,10,0,self,11,1,gong,1,1,True,1
+candidate,107130,blade,fair,True,237,12,2,self,11,1,pei,1,1,True,1
+candidate,110701,blade,fair,True,237,12,2,self,11,0,,1,1,True,0
+candidate,114272,blade,fair,True,237,12,2,self,11,0,,1,1,True,0
+candidate,117843,blade,fair,True,262,10,0,self,13,3,gong snake copper,2,1,True,1
+candidate,121414,blade,fair,True,254,8,0,self,13,2,snake lord,1,1,True,1
+candidate,124985,blade,fair,True,250,10,0,self,12,2,pei snake,1,1,True,1
+candidate,128556,blade,fair,True,254,8,0,self,13,2,snake lord,1,1,True,1
+candidate,132127,blade,fair,True,241,10,0,self,11,1,gong,1,1,True,1
+candidate,135698,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,139269,blade,fair,True,241,10,0,self,11,1,gong,1,1,True,1
+candidate,142840,blade,fair,True,237,12,2,self,11,1,pei,1,1,True,1
+candidate,146411,blade,fair,True,237,12,2,self,11,0,,1,1,True,0
+candidate,149982,blade,fair,True,255,10,0,self,12,2,gong snake,2,1,True,1
+candidate,153553,blade,fair,True,237,12,2,self,11,0,,1,1,True,0
+candidate,157124,blade,fair,True,245,8,0,self,12,2,gong lord,1,1,True,1
+candidate,160695,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,164266,blade,fair,True,255,10,0,self,12,2,gong snake,2,1,True,1
+candidate,167837,blade,fair,True,255,10,0,self,12,2,gong snake,2,1,True,1
+candidate,171408,blade,fair,True,237,12,2,self,11,0,,1,1,True,0
+candidate,174979,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,178550,blade,fair,True,255,10,0,self,12,2,gong snake,2,1,True,1
+candidate,182121,blade,fair,True,241,10,0,self,11,1,gong,1,1,True,1
+candidate,185692,blade,fair,True,241,10,0,self,12,1,lord,1,1,True,1
+candidate,189263,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,192834,blade,fair,True,255,10,0,self,11,3,pei gong yan,2,1,True,1
+candidate,196405,blade,fair,True,237,12,2,self,11,0,,1,1,True,0
+candidate,199976,blade,fair,True,241,10,0,self,12,1,lord,1,1,True,1
+candidate,203547,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,207118,blade,fair,True,241,10,0,self,11,1,gong,1,1,True,1
+candidate,210689,blade,fair,True,241,10,0,self,11,2,pei gong,1,1,True,1
+candidate,214260,blade,fair,True,259,8,0,self,13,3,gong snake lord,2,1,True,1
+candidate,217831,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,221402,blade,fair,True,255,10,0,self,12,2,gong snake,2,1,True,1
+candidate,224973,blade,fair,True,259,8,0,self,13,3,gong snake lord,2,1,True,1
+candidate,228544,blade,fair,True,260,10,0,self,13,4,pei gong marten snake,2,1,True,1
+candidate,232115,blade,fair,True,242,12,2,self,12,1,marten,1,1,True,1
+candidate,235686,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,239257,blade,fair,True,255,10,0,self,12,2,gong snake,2,1,True,1
+candidate,242828,blade,fair,True,250,10,0,self,12,2,pei snake,1,1,True,1
+candidate,246399,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,249970,blade,fair,True,241,10,0,self,11,1,gong,1,1,True,1
+candidate,253541,blade,fair,True,245,8,0,self,12,2,gong lord,1,1,True,1
+candidate,257112,blade,fair,True,241,10,0,self,11,1,gong,1,1,True,1
+candidate,260683,blade,fair,True,226,2,2,self,11,2,pei smith,0,1,True,1
+candidate,264254,blade,fair,True,241,10,0,self,11,2,pei gong,1,1,True,1
+candidate,267825,blade,fair,True,254,8,0,self,13,2,snake lord,1,1,True,1
+candidate,271396,blade,fair,True,259,8,0,self,13,3,gong snake lord,2,1,True,1
+candidate,274967,blade,fair,True,241,10,0,self,11,1,gong,1,1,True,1
+candidate,278538,blade,fair,True,237,12,2,self,11,0,,1,1,True,0
+candidate,282109,blade,fair,True,241,10,0,self,11,2,pei gong,1,1,True,1
+candidate,285680,blade,fair,True,254,8,0,self,12,2,yan lord,1,1,True,1
+candidate,289251,blade,fair,True,250,10,0,self,11,1,yan,1,1,True,1
+candidate,292822,blade,fair,True,237,12,2,self,11,0,,1,1,True,0
+candidate,296393,blade,fair,True,226,10,4,self,11,2,gong smith,0,1,True,1
+candidate,299964,blade,fair,True,241,10,0,self,11,1,gong,1,1,True,1
+candidate,303535,blade,fair,True,241,10,0,self,11,1,gong,1,1,True,1
+candidate,307106,blade,fair,True,254,8,0,self,13,2,snake lord,1,1,True,1
+candidate,310677,blade,fair,True,237,12,2,self,11,0,,1,1,True,0
+candidate,314248,blade,fair,True,257,10,0,self,13,2,snake copper,1,1,True,1
+candidate,317819,blade,fair,True,241,10,0,self,12,1,lord,1,1,True,1
+candidate,321390,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,324961,blade,fair,True,241,10,0,self,11,1,gong,1,1,True,1
+candidate,328532,blade,fair,True,255,10,0,self,12,2,gong snake,2,1,True,1
+candidate,332103,blade,fair,True,254,8,0,self,12,3,pei yan lord,1,1,True,1
+candidate,335674,blade,fair,True,259,8,0,self,13,3,gong snake idol,2,1,True,1
+candidate,339245,blade,fair,True,237,12,2,self,11,0,,1,1,True,0
+candidate,342816,blade,fair,True,246,10,0,self,12,2,gong marten,1,1,True,1
+candidate,346387,blade,fair,True,237,12,2,self,11,0,,1,1,True,0
+candidate,349958,blade,fair,True,254,8,0,self,13,3,pei snake lord,1,1,True,1
+candidate,353529,blade,fair,True,250,10,0,self,12,1,snake,1,1,True,1
+candidate,357100,blade,fair,True,242,4,4,self,13,4,gong snake smith lord,1,1,True,1
+candidate,3571,blade,cold,True,227,5,2,self,11,2,gong guard,0,1,False,1
+candidate,7142,blade,cold,True,223,6,0,self,12,0,,0,1,True,0
+candidate,10713,blade,cold,True,225,3,0,self,11,3,gong badger duan,0,1,False,1
+candidate,14284,blade,cold,True,232,1,1,self,10,3,pei gong snake,1,1,False,1
+candidate,17855,blade,cold,True,246,15,2,self,11,4,gong snake duan lord,2,1,False,1
+candidate,21426,blade,cold,True,225,1,1,self,10,2,snake duan,0,1,False,1
+candidate,24997,blade,cold,True,220,5,2,self,10,2,pei gong,0,1,False,1
+candidate,28568,blade,cold,True,232,1,1,self,10,2,gong snake,1,1,False,1
+candidate,32139,blade,cold,True,230,1,1,self,10,3,pei yan guard,0,1,False,1
+candidate,35710,blade,cold,True,224,1,1,self,10,1,snake,0,1,False,1
+candidate,39281,blade,cold,True,224,1,1,self,9,2,yan duan,0,1,False,1
+candidate,42852,blade,cold,True,223,1,1,self,9,2,pei yan,0,1,False,1
+candidate,46423,blade,cold,True,245,15,2,self,10,5,pei gong yan duan lord,2,1,False,1
+candidate,49994,blade,cold,True,241,1,1,self,11,4,gong snake guard duan,1,1,False,1
+candidate,53565,blade,cold,True,220,5,2,self,10,1,gong,0,1,False,1
+candidate,57136,blade,cold,True,220,5,2,self,10,1,gong,0,1,False,1
+candidate,60707,blade,cold,True,232,1,1,self,9,3,pei gong yan,1,1,False,1
+candidate,64278,blade,cold,True,224,1,1,self,10,2,pei snake,0,1,False,1
+candidate,67849,blade,cold,True,220,5,2,self,10,1,gong,0,1,False,1
+candidate,71420,blade,cold,True,224,1,1,self,9,2,yan duan,0,1,False,1
+candidate,74991,blade,cold,True,238,15,2,self,11,4,pei badger snake duan,1,1,False,1
+candidate,78562,blade,cold,True,233,1,1,self,9,3,gong yan duan,1,1,False,1
+candidate,82133,blade,cold,True,232,1,1,self,10,2,gong snake,1,1,False,1
+candidate,85704,blade,cold,True,234,1,1,self,10,3,gong snake duan,1,1,False,1
+candidate,89275,blade,cold,True,229,4,4,self,13,2,duan idol,0,1,True,1
+candidate,92846,blade,cold,True,223,1,1,self,9,2,pei yan,0,1,False,1
+candidate,96417,blade,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,99988,blade,cold,True,223,6,0,self,12,0,,0,1,True,0
+candidate,103559,blade,cold,True,220,5,2,self,10,1,gong,0,1,False,1
+candidate,107130,blade,cold,True,224,1,1,self,9,3,pei yan duan,0,1,False,1
+candidate,110701,blade,cold,True,225,1,1,self,9,2,yan duan,0,1,False,1
+candidate,114272,blade,cold,True,223,6,0,self,12,0,,0,1,True,0
+candidate,117843,blade,cold,True,229,5,2,self,11,3,gong guard duan,0,1,False,1
+candidate,121414,blade,cold,True,224,1,1,self,9,2,yan duan,0,1,False,1
+candidate,124985,blade,cold,True,225,1,1,self,9,3,pei yan duan,0,1,False,1
+candidate,128556,blade,cold,True,224,1,1,self,9,2,yan duan,0,1,False,1
+candidate,132127,blade,cold,True,221,5,2,self,10,2,gong duan,0,1,False,1
+candidate,135698,blade,cold,True,225,1,1,self,10,2,snake duan,0,1,False,1
+candidate,139269,blade,cold,True,220,5,2,self,10,1,gong,0,1,False,1
+candidate,142840,blade,cold,True,223,6,0,self,12,1,pei,0,1,True,1
+candidate,146411,blade,cold,True,268,13,1,missed,12,3,snake duan race,3,3,False,1
+candidate,149982,blade,cold,True,232,1,1,self,10,2,gong snake,1,1,False,1
+candidate,153553,blade,cold,True,223,6,0,self,12,0,,0,1,True,0
+candidate,157124,blade,cold,True,222,5,2,self,10,2,gong duan,0,1,False,1
+candidate,160695,blade,cold,True,225,1,1,self,10,2,snake duan,0,1,False,1
+candidate,164266,blade,cold,True,220,5,2,self,10,1,gong,0,1,False,1
+candidate,167837,blade,cold,True,233,1,1,self,10,3,gong snake duan,1,1,False,1
+candidate,171408,blade,cold,True,236,15,2,self,10,3,yan duan lord,1,1,False,1
+candidate,174979,blade,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,178550,blade,cold,True,354,11,2,missed,16,5,gong duan race thief thief,4,3,False,2
+candidate,182121,blade,cold,True,268,15,2,missed,12,3,gong duan race,2,3,False,1
+candidate,185692,blade,cold,True,236,15,2,self,10,3,yan duan lord,1,1,False,1
+candidate,189263,blade,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,192834,blade,cold,True,233,1,1,self,10,4,pei gong snake duan,1,1,False,1
+candidate,196405,blade,cold,True,228,4,4,self,13,2,duan idol,0,1,True,1
+candidate,199976,blade,cold,True,227,4,4,self,13,1,lord,0,1,True,1
+candidate,203547,blade,cold,True,223,6,0,self,12,0,,0,1,True,0
+candidate,207118,blade,cold,True,220,5,2,self,10,1,gong,0,1,False,1
+candidate,210689,blade,cold,True,244,15,2,self,11,4,pei gong snake lord,2,1,False,1
+candidate,214260,blade,cold,True,232,1,1,self,9,2,gong yan,1,1,False,1
+candidate,217831,blade,cold,True,343,5,1,missed,14,5,yan guard duan race thief,4,3,False,1
+candidate,221402,blade,cold,True,246,15,2,self,11,4,gong snake duan lord,2,1,False,1
+candidate,224973,blade,cold,True,220,5,2,self,10,1,gong,0,1,False,1
+candidate,228544,blade,cold,True,232,1,1,self,10,3,pei gong snake,1,1,False,1
+candidate,232115,blade,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,235686,blade,cold,True,324,3,2,missed,14,5,yan duan lord race thief,4,3,False,1
+candidate,239257,blade,cold,True,222,5,2,self,10,2,gong duan,0,1,False,1
+candidate,242828,blade,cold,True,224,1,1,self,9,3,pei yan duan,0,1,False,1
+candidate,246399,blade,cold,True,224,1,1,self,9,2,yan duan,0,1,False,1
+candidate,249970,blade,cold,True,229,1,1,self,12,4,gong duan lord lord,0,1,False,2
+candidate,253541,blade,cold,True,221,5,2,self,10,2,gong duan,0,1,False,1
+candidate,257112,blade,cold,True,222,5,2,self,10,2,gong duan,0,1,False,1
+candidate,260683,blade,cold,True,223,6,0,self,12,1,pei,0,1,True,1
+candidate,264254,blade,cold,True,220,5,2,self,10,2,pei gong,0,1,False,1
+candidate,267825,blade,cold,True,224,1,1,self,10,1,snake,0,1,False,1
+candidate,271396,blade,cold,True,220,5,2,self,10,1,gong,0,1,False,1
+candidate,274967,blade,cold,True,232,1,1,self,10,2,gong snake,1,1,False,1
+candidate,278538,blade,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,282109,blade,cold,True,221,5,2,self,10,3,pei gong duan,0,1,False,1
+candidate,285680,blade,cold,True,224,1,1,self,9,2,yan duan,0,1,False,1
+candidate,289251,blade,cold,True,225,1,1,self,9,2,yan duan,0,1,False,1
+candidate,292822,blade,cold,True,223,6,0,self,12,0,,0,1,True,0
+candidate,296393,blade,cold,True,220,5,2,self,10,1,gong,0,1,False,1
+candidate,299964,blade,cold,True,220,5,2,self,10,1,gong,0,1,False,1
+candidate,303535,blade,cold,True,232,1,1,self,10,2,gong snake,1,1,False,1
+candidate,307106,blade,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,310677,blade,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,314248,blade,cold,True,235,15,2,self,10,2,yan lord,1,1,False,1
+candidate,317819,blade,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,321390,blade,cold,True,224,1,1,self,9,2,yan duan,0,1,False,1
+candidate,324961,blade,cold,True,233,1,1,self,10,3,gong snake duan,1,1,False,1
+candidate,328532,blade,cold,True,234,1,1,self,10,3,gong snake duan,1,1,False,1
+candidate,332103,blade,cold,True,224,1,1,self,9,3,pei yan duan,0,1,False,1
+candidate,335674,blade,cold,True,232,1,1,self,10,2,gong snake,1,1,False,1
+candidate,339245,blade,cold,True,224,6,0,self,12,1,duan,0,1,True,1
+candidate,342816,blade,cold,True,232,1,1,self,10,2,gong snake,1,1,False,1
+candidate,346387,blade,cold,True,227,4,4,self,13,1,lord,0,1,True,1
+candidate,349958,blade,cold,True,224,6,0,self,12,2,pei duan,0,1,True,1
+candidate,353529,blade,cold,True,268,13,1,missed,12,3,snake duan race,3,3,False,1
+candidate,357100,blade,cold,True,244,15,2,self,10,3,gong badger yan,2,1,False,1
+candidate,3571,blade,give,True,293,8,0,gift,12,2,gong smith,4,3,True,1
+candidate,7142,blade,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,10713,blade,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,14284,blade,give,True,309,10,0,gift,12,2,pei gong,5,3,True,1
+candidate,17855,blade,give,True,331,8,0,missed,14,4,gong snake lord race,5,3,True,1
+candidate,21426,blade,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,24997,blade,give,True,293,8,0,gift,12,3,pei gong smith,4,3,True,1
+candidate,28568,blade,give,True,326,10,0,gift,12,2,gong yan,5,3,True,1
+candidate,32139,blade,give,True,321,10,0,gift,13,2,pei snake,4,3,True,1
+candidate,35710,blade,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,39281,blade,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,42852,blade,give,True,321,10,0,gift,13,2,pei snake,4,3,True,1
+candidate,46423,blade,give,True,330,8,0,gift,13,4,pei gong yan lord,5,3,True,1
+candidate,49994,blade,give,True,326,10,0,gift,13,2,gong snake,5,3,True,1
+candidate,53565,blade,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,57136,blade,give,True,313,8,0,gift,13,2,gong lord,5,3,True,1
+candidate,60707,blade,give,True,340,10,0,gift,14,5,pei gong snake smith spider,5,3,True,1
+candidate,64278,blade,give,True,309,10,0,gift,12,1,pei,4,3,True,1
+candidate,67849,blade,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,71420,blade,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,74991,blade,give,True,321,10,0,gift,13,2,pei snake,4,3,True,1
+candidate,78562,blade,give,True,326,10,0,gift,12,2,gong yan,5,3,True,1
+candidate,82133,blade,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,85704,blade,give,True,333,10,0,gift,14,3,gong snake copper,5,3,True,1
+candidate,89275,blade,give,True,309,8,0,gift,13,1,lord,4,3,True,1
+candidate,92846,blade,give,True,322,10,0,missed,12,3,pei yan race,4,3,True,1
+candidate,96417,blade,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,99988,blade,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,103559,blade,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,107130,blade,give,True,309,10,0,gift,12,1,pei,4,3,True,1
+candidate,110701,blade,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,114272,blade,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,117843,blade,give,True,333,10,0,gift,14,3,gong snake copper,5,3,True,1
+candidate,121414,blade,give,True,325,8,0,gift,14,2,snake lord,4,3,True,1
+candidate,124985,blade,give,True,321,10,0,gift,13,2,pei snake,4,3,True,1
+candidate,128556,blade,give,True,325,8,0,gift,14,2,snake lord,4,3,True,1
+candidate,132127,blade,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,135698,blade,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,139269,blade,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,142840,blade,give,True,309,10,0,gift,12,1,pei,4,3,True,1
+candidate,146411,blade,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,149982,blade,give,True,326,10,0,gift,13,2,gong snake,5,3,True,1
+candidate,153553,blade,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,157124,blade,give,True,313,8,0,gift,13,2,gong lord,5,3,True,1
+candidate,160695,blade,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,164266,blade,give,True,326,10,0,gift,13,2,gong snake,5,3,True,1
+candidate,167837,blade,give,True,326,10,0,gift,13,2,gong snake,5,3,True,1
+candidate,171408,blade,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,174979,blade,give,True,348,14,0,gift,14,2,snake spider,5,3,True,1
+candidate,178550,blade,give,True,353,14,0,gift,14,3,gong snake spider,6,3,True,1
+candidate,182121,blade,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,185692,blade,give,True,309,8,0,gift,13,1,lord,4,3,True,1
+candidate,189263,blade,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,192834,blade,give,True,353,14,0,gift,13,4,pei gong yan spider,6,3,True,1
+candidate,196405,blade,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,199976,blade,give,True,309,8,0,gift,13,1,lord,4,3,True,1
+candidate,203547,blade,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,207118,blade,give,True,330,14,0,gift,13,2,gong spider,6,3,True,1
+candidate,210689,blade,give,True,309,10,0,gift,12,2,pei gong,5,3,True,1
+candidate,214260,blade,give,True,330,8,0,gift,14,3,gong snake lord,5,3,True,1
+candidate,217831,blade,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,221402,blade,give,True,326,10,0,gift,13,2,gong snake,5,3,True,1
+candidate,224973,blade,give,True,330,8,0,gift,14,3,gong snake lord,5,3,True,1
+candidate,228544,blade,give,True,331,10,0,gift,14,4,pei gong marten snake,5,3,True,1
+candidate,232115,blade,give,True,309,10,0,gift,13,1,marten,4,3,True,1
+candidate,235686,blade,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,239257,blade,give,True,326,10,0,gift,13,2,gong snake,5,3,True,1
+candidate,242828,blade,give,True,321,10,0,gift,13,2,pei snake,4,3,True,1
+candidate,246399,blade,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,249970,blade,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,253541,blade,give,True,313,8,0,gift,13,2,gong lord,5,3,True,1
+candidate,257112,blade,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,260683,blade,give,True,268,14,2,gift,12,2,pei smith,3,3,True,1
+candidate,264254,blade,give,True,309,10,0,gift,12,2,pei gong,5,3,True,1
+candidate,267825,blade,give,True,325,8,0,gift,14,2,snake lord,4,3,True,1
+candidate,271396,blade,give,True,330,8,0,gift,14,3,gong snake lord,5,3,True,1
+candidate,274967,blade,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,278538,blade,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,282109,blade,give,True,309,10,0,gift,12,2,pei gong,5,3,True,1
+candidate,285680,blade,give,True,352,12,0,gift,14,3,yan lord spider,5,3,True,1
+candidate,289251,blade,give,True,321,10,0,gift,12,1,yan,4,3,True,1
+candidate,292822,blade,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,296393,blade,give,True,293,8,0,gift,12,2,gong smith,4,3,True,1
+candidate,299964,blade,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,303535,blade,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,307106,blade,give,True,325,8,0,gift,14,2,snake lord,4,3,True,1
+candidate,310677,blade,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,314248,blade,give,True,328,10,0,gift,14,2,snake copper,4,3,True,1
+candidate,317819,blade,give,True,309,8,0,gift,13,1,lord,4,3,True,1
+candidate,321390,blade,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,324961,blade,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,328532,blade,give,True,326,10,0,gift,13,2,gong snake,5,3,True,1
+candidate,332103,blade,give,True,325,8,0,gift,13,3,pei yan lord,4,3,True,1
+candidate,335674,blade,give,True,330,8,0,gift,14,3,gong snake idol,5,3,True,1
+candidate,339245,blade,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,342816,blade,give,True,314,10,0,gift,13,2,gong marten,5,3,True,1
+candidate,346387,blade,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,349958,blade,give,True,325,8,0,gift,14,3,pei snake lord,4,3,True,1
+candidate,353529,blade,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,357100,blade,give,True,321,4,4,gift,14,4,gong snake smith lord,4,3,True,1
+candidate,3571,blade,break,True,242,8,2,self,10,3,yan duan lord,1,1,False,1
+candidate,7142,blade,break,True,229,4,0,self,11,1,duan,0,1,True,1
+candidate,10713,blade,break,True,237,10,0,self,9,1,yan,1,1,False,1
+candidate,14284,blade,break,True,248,8,2,self,13,6,pei guard snake smith duan lord,1,1,True,1
+candidate,17855,blade,break,True,243,8,2,self,11,3,snake duan idol,1,1,False,1
+candidate,21426,blade,break,True,250,6,0,self,12,5,guard yan duan lord lord,1,1,False,2
+candidate,24997,blade,break,True,247,0,0,self,10,3,pei yan duan,1,1,True,1
+candidate,28568,blade,break,True,321,10,0,missed,11,3,yan duan race,4,3,False,1
+candidate,32139,blade,break,True,259,14,0,self,11,3,pei yan lord,2,1,True,1
+candidate,35710,blade,break,True,241,8,2,self,10,3,yan duan lord,1,1,False,1
+candidate,39281,blade,break,True,241,8,2,self,10,3,yan duan lord,1,1,False,1
+candidate,42852,blade,break,True,247,0,0,self,10,2,pei yan,1,1,True,1
+candidate,46423,blade,break,True,259,14,0,self,11,3,pei yan lord,2,1,True,1
+candidate,49994,blade,break,True,246,10,0,self,11,3,snake guard duan,1,1,False,1
+candidate,53565,blade,break,True,241,8,2,self,10,2,yan lord,1,1,False,1
+candidate,57136,blade,break,True,233,2,0,self,12,1,lord,0,1,True,1
+candidate,60707,blade,break,True,321,0,0,missed,13,4,pei snake duan race,4,3,True,1
+candidate,64278,blade,break,True,265,14,0,self,13,5,pei guard snake duan lord,2,1,True,1
+candidate,67849,blade,break,True,229,4,0,self,11,1,duan,0,1,True,1
+candidate,71420,blade,break,True,242,8,2,self,11,2,badger snake,1,1,False,1
+candidate,74991,blade,break,True,247,0,0,self,10,3,pei yan duan,1,1,True,1
+candidate,78562,blade,break,True,244,10,0,self,10,2,yan guard,1,1,False,1
+candidate,82133,blade,break,True,242,8,2,self,10,3,yan duan lord,1,1,False,1
+candidate,85704,blade,break,True,241,8,2,self,10,2,yan idol,1,1,False,1
+candidate,89275,blade,break,True,237,10,0,self,9,1,yan,1,1,False,1
+candidate,92846,blade,break,True,237,10,0,self,10,4,pei yan smith duan,1,1,True,1
+candidate,96417,blade,break,True,237,10,0,self,9,1,yan,1,1,False,1
+candidate,99988,blade,break,True,238,10,0,self,10,1,snake,1,1,False,1
+candidate,103559,blade,break,True,237,10,0,self,9,1,yan,1,1,False,1
+candidate,107130,blade,break,True,259,14,0,self,11,3,pei yan lord,2,1,True,1
+candidate,110701,blade,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,114272,blade,break,True,238,2,0,self,13,2,guard badger,0,1,True,1
+candidate,117843,blade,break,True,246,6,0,self,11,4,yan duan idol lord,1,1,False,1
+candidate,121414,blade,break,True,233,2,0,self,12,1,lord,0,1,True,1
+candidate,124985,blade,break,True,247,0,0,self,10,3,pei yan duan,1,1,True,1
+candidate,128556,blade,break,True,361,2,0,missed,15,5,yan duan race thief thief,5,3,False,2
+candidate,132127,blade,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,135698,blade,break,True,238,10,0,self,10,2,snake duan,1,1,False,1
+candidate,139269,blade,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,142840,blade,break,True,229,4,0,self,11,1,pei,0,1,True,1
+candidate,146411,blade,break,True,241,8,2,self,10,2,yan lord,1,1,False,1
+candidate,149982,blade,break,True,238,10,0,self,10,1,snake,1,1,False,1
+candidate,153553,blade,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,157124,blade,break,True,233,2,0,self,12,1,lord,0,1,True,1
+candidate,160695,blade,break,True,238,10,0,self,10,1,snake,1,1,False,1
+candidate,164266,blade,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,167837,blade,break,True,241,8,2,self,10,3,yan duan lord,1,1,False,1
+candidate,171408,blade,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,174979,blade,break,True,237,10,0,self,9,1,yan,1,1,False,1
+candidate,178550,blade,break,True,237,10,0,self,9,1,yan,1,1,False,1
+candidate,182121,blade,break,True,343,2,0,missed,17,6,smith duan lord race spider thief,3,3,True,1
+candidate,185692,blade,break,True,233,2,0,self,12,1,lord,0,1,True,1
+candidate,189263,blade,break,True,241,8,2,self,10,2,badger yan,1,1,False,1
+candidate,192834,blade,break,True,247,0,0,self,10,2,pei yan,1,1,True,1
+candidate,196405,blade,break,True,339,14,0,missed,13,4,yan duan race thief,5,3,False,1
+candidate,199976,blade,break,True,233,2,0,self,12,1,badger,0,1,True,1
+candidate,203547,blade,break,True,237,10,0,self,9,1,yan,1,1,False,1
+candidate,207118,blade,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,210689,blade,break,True,233,2,0,self,12,3,pei duan lord,0,1,True,1
+candidate,214260,blade,break,True,237,10,0,self,9,1,yan,1,1,False,1
+candidate,217831,blade,break,True,241,8,2,self,10,2,yan lord,1,1,False,1
+candidate,221402,blade,break,True,321,8,0,missed,12,3,yan lord race,4,3,False,1
+candidate,224973,blade,break,True,351,14,0,missed,14,4,snake duan race thief,5,3,False,1
+candidate,228544,blade,break,True,234,4,0,self,12,2,pei guard,0,1,True,1
+candidate,232115,blade,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,235686,blade,break,True,321,8,0,missed,12,3,yan lord race,4,3,False,1
+candidate,239257,blade,break,True,244,10,0,self,10,2,yan guard,1,1,False,1
+candidate,242828,blade,break,True,247,0,0,self,10,3,pei yan duan,1,1,True,1
+candidate,246399,blade,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,249970,blade,break,True,339,14,0,missed,13,3,yan race thief,5,3,False,1
+candidate,253541,blade,break,True,237,10,0,self,9,1,yan,1,1,False,1
+candidate,257112,blade,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,260683,blade,break,True,226,12,12,self,11,3,pei smith duan,0,1,True,1
+candidate,264254,blade,break,True,247,0,0,self,10,2,pei yan,1,1,True,1
+candidate,267825,blade,break,True,242,8,2,self,11,2,snake lord,1,1,False,1
+candidate,271396,blade,break,True,351,14,0,missed,13,4,yan duan race thief,5,3,False,1
+candidate,274967,blade,break,True,321,10,0,missed,12,3,snake duan race,4,3,False,1
+candidate,278538,blade,break,True,229,4,0,self,11,1,duan,0,1,True,1
+candidate,282109,blade,break,True,249,0,0,self,11,3,pei snake duan,1,1,True,1
+candidate,285680,blade,break,True,238,10,0,self,10,2,snake duan,1,1,False,1
+candidate,289251,blade,break,True,241,8,2,self,10,3,yan duan lord,1,1,False,1
+candidate,292822,blade,break,True,237,10,0,self,9,1,yan,1,1,False,1
+candidate,296393,blade,break,True,230,4,0,self,11,1,duan,0,1,True,1
+candidate,299964,blade,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,303535,blade,break,True,237,10,0,self,9,1,yan,1,1,False,1
+candidate,307106,blade,break,True,241,8,2,self,10,3,yan duan lord,1,1,False,1
+candidate,310677,blade,break,True,237,10,0,self,9,1,yan,1,1,False,1
+candidate,314248,blade,break,True,241,8,2,self,10,2,yan idol,1,1,False,1
+candidate,317819,blade,break,True,233,2,0,self,12,1,lord,0,1,True,1
+candidate,321390,blade,break,True,241,8,2,self,10,3,yan duan lord,1,1,False,1
+candidate,324961,blade,break,True,233,2,0,self,12,1,idol,0,1,True,1
+candidate,328532,blade,break,True,241,8,2,self,10,3,yan duan lord,1,1,False,1
+candidate,332103,blade,break,True,247,0,0,self,10,3,pei yan duan,1,1,True,1
+candidate,335674,blade,break,True,237,10,0,self,9,1,yan,1,1,False,1
+candidate,339245,blade,break,True,229,4,0,self,11,1,duan,0,1,True,1
+candidate,342816,blade,break,True,247,8,2,self,11,4,guard yan duan lord,1,1,False,1
+candidate,346387,blade,break,True,233,2,0,self,12,1,lord,0,1,True,1
+candidate,349958,blade,break,True,233,2,0,self,12,2,pei lord,0,1,True,1
+candidate,353529,blade,break,True,242,8,2,self,11,2,snake idol,1,1,False,1
+candidate,357100,blade,break,True,252,6,0,self,12,4,badger yan guard lord,1,1,False,1
+candidate,3571,breath,fair,True,242,12,2,self,13,4,yan smith lord lord,1,1,True,2
+candidate,7142,breath,fair,True,242,12,2,self,14,4,snake smith idol lord,1,1,True,1
+candidate,10713,breath,fair,True,251,10,0,self,13,2,marten snake,1,1,True,1
+candidate,14284,breath,fair,True,233,12,2,self,11,0,,1,1,True,0
+candidate,17855,breath,fair,True,242,10,0,self,13,2,marten lord,1,1,True,1
+candidate,21426,breath,fair,True,243,14,4,self,14,4,marten snake smith idol,1,1,True,1
+candidate,24997,breath,fair,True,234,16,4,self,13,3,smith idol lord,0,1,True,1
+candidate,28568,breath,fair,True,250,8,0,self,13,2,snake lord,1,1,True,1
+candidate,32139,breath,fair,True,246,10,0,self,12,1,snake,1,1,True,1
+candidate,35710,breath,fair,True,233,12,2,self,11,0,,1,1,True,0
+candidate,39281,breath,fair,True,230,8,2,self,12,3,gong smith lord,0,1,True,1
+candidate,42852,breath,fair,True,238,14,4,self,13,3,snake smith lord,1,1,True,1
+candidate,46423,breath,fair,True,250,8,0,self,13,2,snake lord,1,1,True,1
+candidate,49994,breath,fair,True,250,8,0,self,13,2,snake lord,1,1,True,1
+candidate,53565,breath,fair,True,246,10,0,self,11,1,yan,1,1,True,1
+candidate,57136,breath,fair,True,249,12,2,self,15,5,snake smith copper idol lord,1,1,True,1
+candidate,60707,breath,fair,True,251,10,0,self,13,2,marten snake,1,1,True,1
+candidate,64278,breath,fair,True,240,12,2,self,12,1,copper,1,1,True,1
+candidate,67849,breath,fair,True,226,2,2,self,11,1,smith,0,1,True,1
+candidate,71420,breath,fair,True,255,8,0,self,14,3,marten snake lord,1,1,True,1
+candidate,74991,breath,fair,True,235,8,2,self,13,4,gong marten smith lord,0,1,True,1
+candidate,78562,breath,fair,True,237,10,0,self,11,1,gong,1,1,True,1
+candidate,82133,breath,fair,True,246,10,0,self,11,1,yan,1,1,True,1
+candidate,85704,breath,fair,True,238,14,4,self,13,3,snake smith idol,1,1,True,1
+candidate,89275,breath,fair,True,246,10,0,self,12,1,snake,1,1,True,1
+candidate,92846,breath,fair,True,250,8,0,self,13,2,snake lord,1,1,True,1
+candidate,96417,breath,fair,True,321,14,4,missed,14,4,snake smith lord race,4,3,True,1
+candidate,99988,breath,fair,True,230,0,0,self,12,2,smith lord,0,1,True,1
+candidate,103559,breath,fair,True,246,10,0,self,12,1,snake,1,1,True,1
+candidate,107130,breath,fair,True,251,8,0,self,13,3,gong snake lord,2,1,True,1
+candidate,110701,breath,fair,True,246,10,0,self,11,1,yan,1,1,True,1
+candidate,114272,breath,fair,True,246,10,0,self,11,1,yan,1,1,True,1
+candidate,117843,breath,fair,True,230,0,0,self,12,2,smith idol,0,1,True,1
+candidate,121414,breath,fair,True,246,10,0,self,12,1,snake,1,1,True,1
+candidate,124985,breath,fair,True,246,10,0,self,12,1,snake,1,1,True,1
+candidate,128556,breath,fair,True,237,10,0,self,11,1,gong,1,1,True,1
+candidate,132127,breath,fair,True,246,10,0,self,11,1,yan,1,1,True,1
+candidate,135698,breath,fair,True,237,10,0,self,11,1,gong,1,1,True,1
+candidate,139269,breath,fair,True,238,14,4,self,13,3,snake smith lord,1,1,True,1
+candidate,142840,breath,fair,True,246,10,0,self,12,1,snake,1,1,True,1
+candidate,146411,breath,fair,True,233,12,2,self,11,0,,1,1,True,0
+candidate,149982,breath,fair,True,237,0,0,self,13,3,smith copper lord,0,1,True,1
+candidate,153553,breath,fair,True,233,12,2,self,11,0,,1,1,True,0
+candidate,157124,breath,fair,True,242,12,2,self,14,4,snake smith idol lord,1,1,True,1
+candidate,160695,breath,fair,True,313,0,0,missed,13,3,snake smith race,3,3,True,1
+candidate,164266,breath,fair,True,246,10,0,self,12,1,snake,1,1,True,1
+candidate,167837,breath,fair,True,239,16,4,self,14,4,marten smith idol lord,0,1,True,1
+candidate,171408,breath,fair,True,237,0,0,self,12,3,yan smith copper,0,1,True,1
+candidate,174979,breath,fair,True,241,8,0,self,12,2,gong lord,1,1,True,1
+candidate,178550,breath,fair,True,234,6,0,self,12,3,gong snake smith,1,1,True,1
+candidate,182121,breath,fair,True,230,8,2,self,12,3,gong smith idol,0,1,True,1
+candidate,185692,breath,fair,True,246,10,0,self,12,1,snake,1,1,True,1
+candidate,189263,breath,fair,True,250,8,0,self,12,2,yan lord,1,1,True,1
+candidate,192834,breath,fair,True,256,8,0,self,14,4,gong marten snake lord,2,1,True,1
+candidate,196405,breath,fair,True,230,0,0,self,12,2,snake smith,0,1,True,1
+candidate,199976,breath,fair,True,241,6,0,self,14,5,gong smith copper lord lord,0,1,True,2
+candidate,203547,breath,fair,True,255,8,0,self,14,3,marten snake lord,1,1,True,1
+candidate,207118,breath,fair,True,252,10,0,self,13,3,gong marten snake,2,1,True,1
+candidate,210689,breath,fair,True,237,10,0,self,12,1,lord,1,1,True,1
+candidate,214260,breath,fair,True,250,8,0,self,13,2,snake lord,1,1,True,1
+candidate,217831,breath,fair,True,233,12,2,self,11,0,,1,1,True,0
+candidate,221402,breath,fair,True,247,10,0,self,12,2,gong snake,2,1,True,1
+candidate,224973,breath,fair,True,250,8,0,self,13,2,snake lord,1,1,True,1
+candidate,228544,breath,fair,True,243,4,4,self,14,5,gong marten snake smith idol,1,1,True,1
+candidate,232115,breath,fair,True,246,10,0,self,12,1,snake,1,1,True,1
+candidate,235686,breath,fair,True,247,10,0,self,11,2,gong yan,2,1,True,1
+candidate,239257,breath,fair,True,250,8,0,self,13,2,snake idol,1,1,True,1
+candidate,242828,breath,fair,True,237,10,0,self,11,1,gong,1,1,True,1
+candidate,246399,breath,fair,True,233,12,2,self,11,0,,1,1,True,0
+candidate,249970,breath,fair,True,246,10,0,self,12,1,snake,1,1,True,1
+candidate,253541,breath,fair,True,237,0,0,self,13,3,smith copper lord,0,1,True,1
+candidate,257112,breath,fair,True,238,14,4,self,12,3,yan smith idol,1,1,True,1
+candidate,260683,breath,fair,True,253,10,0,self,13,2,snake copper,1,1,True,1
+candidate,264254,breath,fair,True,247,10,0,self,12,2,gong snake,2,1,True,1
+candidate,267825,breath,fair,True,234,6,0,self,12,3,gong snake smith,1,1,True,1
+candidate,271396,breath,fair,True,238,14,4,self,13,3,snake smith lord,1,1,True,1
+candidate,274967,breath,fair,True,233,12,2,self,11,0,,1,1,True,0
+candidate,278538,breath,fair,True,250,8,0,self,13,2,snake idol,1,1,True,1
+candidate,282109,breath,fair,True,233,12,2,self,11,0,,1,1,True,0
+candidate,285680,breath,fair,True,230,0,0,self,11,2,yan smith,0,1,True,1
+candidate,289251,breath,fair,True,253,10,0,self,13,2,snake copper,1,1,True,1
+candidate,292822,breath,fair,True,255,8,0,self,14,3,marten snake idol,1,1,True,1
+candidate,296393,breath,fair,True,246,10,0,self,11,1,yan,1,1,True,1
+candidate,299964,breath,fair,True,246,10,0,self,12,1,snake,1,1,True,1
+candidate,303535,breath,fair,True,246,10,0,self,12,1,snake,1,1,True,1
+candidate,307106,breath,fair,True,251,10,0,self,13,2,marten snake,1,1,True,1
+candidate,310677,breath,fair,True,234,16,4,self,13,3,smith lord lord,0,1,True,2
+candidate,314248,breath,fair,True,233,12,2,self,11,0,,1,1,True,0
+candidate,317819,breath,fair,True,233,12,2,self,11,0,,1,1,True,0
+candidate,321390,breath,fair,True,246,10,0,self,12,1,snake,1,1,True,1
+candidate,324961,breath,fair,True,246,10,0,self,12,1,snake,1,1,True,1
+candidate,328532,breath,fair,True,233,12,2,self,11,0,,1,1,True,0
+candidate,332103,breath,fair,True,233,12,2,self,11,0,,1,1,True,0
+candidate,335674,breath,fair,True,321,10,0,missed,13,3,gong snake race,5,3,True,1
+candidate,339245,breath,fair,True,247,10,0,self,12,2,gong snake,2,1,True,1
+candidate,342816,breath,fair,True,246,10,0,self,12,1,snake,1,1,True,1
+candidate,346387,breath,fair,True,255,8,0,self,14,3,marten snake lord,1,1,True,1
+candidate,349958,breath,fair,True,251,8,0,self,13,3,gong snake lord,2,1,True,1
+candidate,353529,breath,fair,True,233,12,2,self,11,0,,1,1,True,0
+candidate,357100,breath,fair,True,321,10,0,missed,12,3,gong yan race,5,3,True,1
+candidate,3571,breath,cold,True,230,1,1,self,10,2,yan guard,0,1,False,1
+candidate,7142,breath,cold,True,351,7,2,missed,16,6,snake duan lord race spider thief,5,3,False,1
+candidate,10713,breath,cold,True,381,11,2,missed,18,7,guard yan lord race thief thief spider,6,3,False,2
+candidate,14284,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,17855,breath,cold,True,231,15,2,self,10,2,yan lord,1,1,False,1
+candidate,21426,breath,cold,True,233,15,2,self,10,3,yan duan lord,1,1,False,1
+candidate,24997,breath,cold,True,232,15,2,self,11,2,snake lord,1,1,False,1
+candidate,28568,breath,cold,True,324,3,2,missed,15,5,snake duan lord race thief,4,3,False,1
+candidate,32139,breath,cold,True,235,13,0,self,11,3,badger yan lord,1,1,False,1
+candidate,35710,breath,cold,True,230,6,0,self,13,1,guard,0,1,True,1
+candidate,39281,breath,cold,True,224,3,0,self,11,2,gong lord,0,1,False,1
+candidate,42852,breath,cold,True,224,1,1,self,10,1,snake,0,1,False,1
+candidate,46423,breath,cold,True,223,6,0,self,12,0,,0,1,True,0
+candidate,49994,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,53565,breath,cold,True,231,15,2,self,10,2,yan lord,1,1,False,1
+candidate,57136,breath,cold,True,250,9,5,self,14,6,badger yan guard lord lord lord,1,1,False,3
+candidate,60707,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,64278,breath,cold,True,235,13,0,self,11,3,yan lord lord,1,1,False,2
+candidate,67849,breath,cold,True,222,12,12,self,12,2,smith duan,0,1,True,1
+candidate,71420,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,74991,breath,cold,True,222,5,2,self,10,2,gong duan,0,1,False,1
+candidate,78562,breath,cold,True,222,5,2,self,10,2,gong duan,0,1,False,1
+candidate,82133,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,85704,breath,cold,True,231,15,2,self,10,2,yan lord,1,1,False,1
+candidate,89275,breath,cold,True,232,15,2,self,11,2,snake lord,1,1,False,1
+candidate,92846,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,96417,breath,cold,True,233,15,2,self,10,3,yan duan lord,1,1,False,1
+candidate,99988,breath,cold,True,223,6,0,self,12,0,,0,1,True,0
+candidate,103559,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,107130,breath,cold,True,321,5,1,missed,13,4,gong snake race spider,5,3,False,1
+candidate,110701,breath,cold,True,230,1,1,self,10,2,yan guard,0,1,False,1
+candidate,114272,breath,cold,True,231,15,2,self,10,2,yan lord,1,1,False,1
+candidate,117843,breath,cold,True,227,4,4,self,13,1,lord,0,1,True,1
+candidate,121414,breath,cold,True,321,5,1,missed,12,3,yan race spider,4,3,False,1
+candidate,124985,breath,cold,True,224,1,1,self,10,1,snake,0,1,False,1
+candidate,128556,breath,cold,True,268,13,0,missed,13,3,gong lord race,2,3,False,1
+candidate,132127,breath,cold,True,229,4,4,self,13,2,badger duan,0,1,True,1
+candidate,135698,breath,cold,True,220,5,2,self,10,1,gong,0,1,False,1
+candidate,139269,breath,cold,True,225,1,1,self,9,2,yan duan,0,1,False,1
+candidate,142840,breath,cold,True,231,15,2,self,10,2,yan lord,1,1,False,1
+candidate,146411,breath,cold,True,223,6,0,self,12,0,,0,1,True,0
+candidate,149982,breath,cold,True,231,10,10,self,14,3,smith guard lord,0,1,True,1
+candidate,153553,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,157124,breath,cold,True,234,15,2,self,11,3,snake duan lord,1,1,False,1
+candidate,160695,breath,cold,True,365,8,0,missed,19,5,smith race thief thief spider,3,3,True,2
+candidate,164266,breath,cold,True,230,1,1,self,10,2,yan guard,0,1,False,1
+candidate,167837,breath,cold,True,239,15,2,self,12,3,snake guard lord,1,1,False,1
+candidate,171408,breath,cold,True,230,1,1,self,10,2,yan guard,0,1,False,1
+candidate,174979,breath,cold,True,226,3,0,self,11,3,gong duan lord,0,1,False,1
+candidate,178550,breath,cold,True,237,1,1,self,11,4,gong snake guard duan,1,1,False,1
+candidate,182121,breath,cold,True,236,15,2,self,10,3,gong yan lord,2,1,False,1
+candidate,185692,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,189263,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,192834,breath,cold,True,226,3,0,self,11,3,gong duan lord,0,1,False,1
+candidate,196405,breath,cold,True,231,1,1,self,11,2,snake guard,0,1,False,1
+candidate,199976,breath,cold,True,224,3,0,self,11,2,gong lord,0,1,False,1
+candidate,203547,breath,cold,True,351,9,1,missed,14,4,yan race spider thief,5,3,False,1
+candidate,207118,breath,cold,True,233,1,1,self,11,3,gong guard snake,1,1,False,1
+candidate,210689,breath,cold,True,224,1,1,self,10,1,snake,0,1,False,1
+candidate,214260,breath,cold,True,227,4,4,self,13,1,lord,0,1,True,1
+candidate,217831,breath,cold,True,231,15,2,self,10,2,yan lord,1,1,False,1
+candidate,221402,breath,cold,True,220,5,2,self,10,1,gong,0,1,False,1
+candidate,224973,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,228544,breath,cold,True,236,15,2,self,11,3,gong badger snake,2,1,False,1
+candidate,232115,breath,cold,True,233,15,2,self,10,3,badger yan duan,1,1,False,1
+candidate,235686,breath,cold,True,228,1,1,self,12,3,gong badger lord,0,1,False,1
+candidate,239257,breath,cold,True,268,13,1,missed,12,2,snake race,3,3,False,1
+candidate,242828,breath,cold,True,224,3,0,self,11,2,gong lord,0,1,False,1
+candidate,246399,breath,cold,True,223,6,0,self,12,0,,0,1,True,0
+candidate,249970,breath,cold,True,225,1,1,self,9,2,yan duan,0,1,False,1
+candidate,253541,breath,cold,True,233,15,2,self,10,3,yan duan lord,1,1,False,1
+candidate,257112,breath,cold,True,225,1,1,self,9,2,yan duan,0,1,False,1
+candidate,260683,breath,cold,True,231,15,2,self,10,2,yan lord,1,1,False,1
+candidate,264254,breath,cold,True,224,3,0,self,11,2,gong lord,0,1,False,1
+candidate,267825,breath,cold,True,224,3,0,self,11,2,gong lord,0,1,False,1
+candidate,271396,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,274967,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,278538,breath,cold,True,239,11,1,self,12,4,yan lord lord lord,1,1,False,3
+candidate,282109,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,285680,breath,cold,True,224,1,1,self,9,1,yan,0,1,False,1
+candidate,289251,breath,cold,True,231,10,10,self,14,3,smith guard idol,0,1,True,1
+candidate,292822,breath,cold,True,229,4,4,self,13,2,duan idol,0,1,True,1
+candidate,296393,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,299964,breath,cold,True,223,6,0,self,12,0,,0,1,True,0
+candidate,303535,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,307106,breath,cold,True,228,1,1,self,10,2,guard yan,0,1,False,1
+candidate,310677,breath,cold,True,231,15,2,self,10,2,yan lord,1,1,False,1
+candidate,314248,breath,cold,True,231,15,2,self,10,2,yan lord,1,1,False,1
+candidate,317819,breath,cold,True,223,6,0,self,12,0,,0,1,True,0
+candidate,321390,breath,cold,True,240,15,2,self,11,4,yan guard duan lord,1,1,False,1
+candidate,324961,breath,cold,True,223,1,1,self,9,1,yan,0,1,False,1
+candidate,328532,breath,cold,True,224,1,1,self,10,1,snake,0,1,False,1
+candidate,332103,breath,cold,True,231,15,2,self,10,2,yan lord,1,1,False,1
+candidate,335674,breath,cold,True,220,5,2,self,10,1,gong,0,1,False,1
+candidate,339245,breath,cold,True,228,1,1,self,10,2,gong snake,1,1,False,1
+candidate,342816,breath,cold,True,268,13,1,missed,11,2,yan race,3,3,False,1
+candidate,346387,breath,cold,True,231,15,2,self,10,2,yan lord,1,1,False,1
+candidate,349958,breath,cold,True,268,13,1,missed,12,3,gong snake race,4,3,False,1
+candidate,353529,breath,cold,True,223,6,0,self,12,0,,0,1,True,0
+candidate,357100,breath,cold,True,321,3,2,missed,14,5,gong badger snake race spider,5,3,False,1
+candidate,3571,breath,give,True,321,12,2,gift,14,4,yan smith lord lord,4,3,True,2
+candidate,7142,breath,give,True,340,0,0,gift,16,5,snake smith idol lord spider,4,3,True,1
+candidate,10713,breath,give,True,322,10,0,gift,14,2,marten snake,4,3,True,1
+candidate,14284,breath,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,17855,breath,give,True,309,8,0,gift,14,2,marten lord,4,3,True,1
+candidate,21426,breath,give,True,340,2,2,gift,16,5,marten snake smith idol spider,4,3,True,1
+candidate,24997,breath,give,True,268,10,2,gift,14,3,smith idol lord,3,3,True,1
+candidate,28568,breath,give,True,321,8,0,gift,14,2,snake lord,4,3,True,1
+candidate,32139,breath,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,35710,breath,give,True,330,14,0,gift,13,1,spider,5,3,True,1
+candidate,39281,breath,give,True,343,14,0,gift,15,5,gong smith lord spider spider,6,3,True,2
+candidate,42852,breath,give,True,268,10,2,gift,14,3,snake smith lord,3,3,True,1
+candidate,46423,breath,give,True,348,12,0,gift,15,3,snake lord spider,5,3,True,1
+candidate,49994,breath,give,True,321,8,0,gift,14,2,snake lord,4,3,True,1
+candidate,53565,breath,give,True,321,10,0,gift,12,1,yan,4,3,True,1
+candidate,57136,breath,give,True,340,0,0,gift,17,6,snake smith copper idol lord spider,4,3,True,1
+candidate,60707,breath,give,True,349,14,0,gift,15,3,marten snake spider,5,3,True,1
+candidate,64278,breath,give,True,309,10,0,gift,13,1,copper,4,3,True,1
+candidate,67849,breath,give,True,268,14,2,gift,12,1,smith,3,3,True,1
+candidate,71420,breath,give,True,353,12,0,gift,16,4,marten snake lord spider,5,3,True,1
+candidate,74991,breath,give,True,309,6,0,gift,14,4,gong marten smith lord,4,3,True,1
+candidate,78562,breath,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,82133,breath,give,True,321,10,0,gift,12,1,yan,4,3,True,1
+candidate,85704,breath,give,True,321,2,2,gift,15,4,snake smith idol spider,4,3,True,1
+candidate,89275,breath,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,92846,breath,give,True,348,12,0,gift,15,3,snake lord spider,5,3,True,1
+candidate,96417,breath,give,True,321,14,4,missed,14,4,snake smith lord race,4,3,True,1
+candidate,99988,breath,give,True,268,12,0,gift,13,2,smith lord,3,3,True,1
+candidate,103559,breath,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,107130,breath,give,True,349,12,0,gift,15,4,gong snake lord spider,6,3,True,1
+candidate,110701,breath,give,True,321,10,0,gift,12,1,yan,4,3,True,1
+candidate,114272,breath,give,True,321,10,0,gift,12,1,yan,4,3,True,1
+candidate,117843,breath,give,True,268,12,0,gift,13,2,smith idol,3,3,True,1
+candidate,121414,breath,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,124985,breath,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,128556,breath,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,132127,breath,give,True,321,10,0,gift,12,1,yan,4,3,True,1
+candidate,135698,breath,give,True,330,14,0,gift,13,2,gong spider,6,3,True,1
+candidate,139269,breath,give,True,268,10,2,gift,14,3,snake smith lord,3,3,True,1
+candidate,142840,breath,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,146411,breath,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,149982,breath,give,True,322,4,0,gift,15,4,smith copper lord spider,4,3,True,1
+candidate,153553,breath,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,157124,breath,give,True,321,12,2,gift,15,4,snake smith idol lord,4,3,True,1
+candidate,160695,breath,give,True,313,0,0,missed,13,3,snake smith race,3,3,True,1
+candidate,164266,breath,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,167837,breath,give,True,309,14,4,gift,15,4,marten smith idol lord,4,3,True,1
+candidate,171408,breath,give,True,313,0,0,gift,13,3,yan smith copper,3,3,True,1
+candidate,174979,breath,give,True,309,8,0,gift,13,2,gong lord,5,3,True,1
+candidate,178550,breath,give,True,340,10,0,gift,14,4,gong snake smith spider,5,3,True,1
+candidate,182121,breath,give,True,301,6,0,gift,13,3,gong smith idol,4,3,True,1
+candidate,185692,breath,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,189263,breath,give,True,321,8,0,gift,13,2,yan lord,4,3,True,1
+candidate,192834,breath,give,True,327,8,0,gift,15,4,gong marten snake lord,5,3,True,1
+candidate,196405,breath,give,True,268,12,0,gift,13,2,snake smith,3,3,True,1
+candidate,199976,breath,give,True,309,4,4,gift,15,5,gong smith copper lord lord,4,3,True,2
+candidate,203547,breath,give,True,326,8,0,gift,15,3,marten snake lord,4,3,True,1
+candidate,207118,breath,give,True,323,10,0,gift,14,3,gong marten snake,5,3,True,1
+candidate,210689,breath,give,True,309,8,0,gift,13,1,lord,4,3,True,1
+candidate,214260,breath,give,True,321,8,0,gift,14,2,snake lord,4,3,True,1
+candidate,217831,breath,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,221402,breath,give,True,321,10,0,gift,13,2,gong snake,5,3,True,1
+candidate,224973,breath,give,True,321,8,0,gift,14,2,snake lord,4,3,True,1
+candidate,228544,breath,give,True,348,8,0,gift,16,6,gong marten snake smith idol spider,5,3,True,1
+candidate,232115,breath,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,235686,breath,give,True,321,10,0,gift,12,2,gong yan,5,3,True,1
+candidate,239257,breath,give,True,321,8,0,gift,14,2,snake idol,4,3,True,1
+candidate,242828,breath,give,True,309,10,0,gift,12,1,gong,5,3,True,1
+candidate,246399,breath,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,249970,breath,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,253541,breath,give,True,301,0,0,gift,14,3,smith copper lord,3,3,True,1
+candidate,257112,breath,give,True,268,10,2,gift,13,3,yan smith idol,3,3,True,1
+candidate,260683,breath,give,True,351,14,0,gift,15,3,snake copper spider,5,3,True,1
+candidate,264254,breath,give,True,348,14,0,gift,14,3,gong snake spider,6,3,True,1
+candidate,267825,breath,give,True,313,6,0,gift,13,3,gong snake smith,4,3,True,1
+candidate,271396,breath,give,True,268,10,2,gift,14,3,snake smith lord,3,3,True,1
+candidate,274967,breath,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,278538,breath,give,True,321,8,0,gift,14,2,snake idol,4,3,True,1
+candidate,282109,breath,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,285680,breath,give,True,321,4,0,gift,13,3,yan smith spider,4,3,True,1
+candidate,289251,breath,give,True,324,10,0,gift,14,2,snake copper,4,3,True,1
+candidate,292822,breath,give,True,326,8,0,gift,15,3,marten snake idol,4,3,True,1
+candidate,296393,breath,give,True,321,10,0,gift,12,1,yan,4,3,True,1
+candidate,299964,breath,give,True,348,14,0,gift,14,2,snake spider,5,3,True,1
+candidate,303535,breath,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,307106,breath,give,True,322,10,0,gift,14,2,marten snake,4,3,True,1
+candidate,310677,breath,give,True,330,6,2,gift,16,5,smith lord lord spider spider,5,3,True,2
+candidate,314248,breath,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,317819,breath,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,321390,breath,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,324961,breath,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,328532,breath,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,332103,breath,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,335674,breath,give,True,321,10,0,missed,13,3,gong snake race,5,3,True,1
+candidate,339245,breath,give,True,321,10,0,gift,13,2,gong snake,5,3,True,1
+candidate,342816,breath,give,True,321,10,0,gift,13,1,snake,4,3,True,1
+candidate,346387,breath,give,True,326,8,0,gift,15,3,marten snake lord,4,3,True,1
+candidate,349958,breath,give,True,322,8,0,gift,14,3,gong snake lord,5,3,True,1
+candidate,353529,breath,give,True,309,10,0,gift,12,0,,4,3,True,0
+candidate,357100,breath,give,True,321,10,0,missed,12,3,gong yan race,5,3,True,1
+candidate,3571,breath,break,True,370,0,0,missed,16,6,yan guard lord race thief spider,5,3,False,1
+candidate,7142,breath,break,True,358,0,0,missed,15,5,yan lord race spider thief,5,3,False,1
+candidate,10713,breath,break,True,241,6,0,self,11,3,badger yan lord,1,1,False,1
+candidate,14284,breath,break,True,233,10,0,self,9,1,yan,1,1,False,1
+candidate,17855,breath,break,True,238,10,0,self,10,2,guard yan,1,1,False,1
+candidate,21426,breath,break,True,430,6,0,missed,20,8,yan lord lord race thief thief spider thief,7,3,False,3
+candidate,24997,breath,break,True,238,8,2,self,11,2,snake lord,1,1,False,1
+candidate,28568,breath,break,True,260,6,0,missed,14,4,smith duan lord race,1,3,True,1
+candidate,32139,breath,break,True,233,10,0,self,9,1,yan,1,1,False,1
+candidate,35710,breath,break,True,250,4,0,self,13,5,guard badger yan idol lord,1,1,False,1
+candidate,39281,breath,break,True,238,8,2,self,10,3,yan duan lord,1,1,False,1
+candidate,42852,breath,break,True,237,8,2,self,10,2,yan lord,1,1,False,1
+candidate,46423,breath,break,True,237,8,2,self,10,2,yan lord,1,1,False,1
+candidate,49994,breath,break,True,233,10,0,self,9,1,yan,1,1,False,1
+candidate,53565,breath,break,True,237,8,2,self,10,2,yan lord,1,1,False,1
+candidate,57136,breath,break,True,252,4,0,self,13,5,badger yan guard lord lord,1,1,False,2
+candidate,60707,breath,break,True,234,10,0,self,10,1,snake,1,1,False,1
+candidate,64278,breath,break,True,237,8,2,self,10,2,yan lord,1,1,False,1
+candidate,67849,breath,break,True,227,12,12,self,11,2,smith duan,0,1,True,1
+candidate,71420,breath,break,True,233,10,0,self,9,1,yan,1,1,False,1
+candidate,74991,breath,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,78562,breath,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,82133,breath,break,True,233,10,0,self,9,1,yan,1,1,False,1
+candidate,85704,breath,break,True,241,6,0,self,11,3,yan idol lord,1,1,False,1
+candidate,89275,breath,break,True,237,8,2,self,10,2,yan lord,1,1,False,1
+candidate,92846,breath,break,True,233,2,0,self,12,1,idol,0,1,True,1
+candidate,96417,breath,break,True,238,8,2,self,10,3,yan duan idol,1,1,False,1
+candidate,99988,breath,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,103559,breath,break,True,233,10,0,self,9,1,yan,1,1,False,1
+candidate,107130,breath,break,True,233,10,0,self,9,1,yan,1,1,False,1
+candidate,110701,breath,break,True,234,10,0,self,10,1,snake,1,1,False,1
+candidate,114272,breath,break,True,242,10,0,self,11,3,snake guard duan,1,1,False,1
+candidate,117843,breath,break,True,233,2,0,self,12,1,lord,0,1,True,1
+candidate,121414,breath,break,True,321,6,0,missed,14,5,yan guard idol lord race,4,3,False,1
+candidate,124985,breath,break,True,234,10,0,self,10,1,snake,1,1,False,1
+candidate,128556,breath,break,True,237,8,2,self,10,2,yan lord,1,1,False,1
+candidate,132127,breath,break,True,233,10,0,self,9,1,yan,1,1,False,1
+candidate,135698,breath,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,139269,breath,break,True,335,14,0,missed,13,3,yan race thief,5,3,False,1
+candidate,142840,breath,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,146411,breath,break,True,233,10,0,self,9,1,yan,1,1,False,1
+candidate,149982,breath,break,True,237,10,10,self,13,3,smith guard lord,0,1,True,1
+candidate,153553,breath,break,True,233,10,0,self,9,1,yan,1,1,False,1
+candidate,157124,breath,break,True,242,6,0,self,12,3,snake idol lord,1,1,False,1
+candidate,160695,breath,break,True,237,8,2,self,10,2,yan idol,1,1,False,1
+candidate,164266,breath,break,True,234,10,0,self,10,1,snake,1,1,False,1
+candidate,167837,breath,break,True,238,8,2,self,11,2,badger snake,1,1,False,1
+candidate,171408,breath,break,True,245,8,2,self,11,4,yan guard duan idol,1,1,False,1
+candidate,174979,breath,break,True,241,6,0,self,11,3,badger yan lord,1,1,False,1
+candidate,178550,breath,break,True,233,10,0,self,9,1,yan,1,1,False,1
+candidate,182121,breath,break,True,336,12,0,missed,13,4,yan idol race spider,5,3,False,1
+candidate,185692,breath,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,189263,breath,break,True,233,10,0,self,9,1,yan,1,1,False,1
+candidate,192834,breath,break,True,242,8,2,self,11,3,guard yan lord,1,1,False,1
+candidate,196405,breath,break,True,237,8,2,self,10,2,yan idol,1,1,False,1
+candidate,199976,breath,break,True,238,10,0,self,10,2,guard yan,1,1,False,1
+candidate,203547,breath,break,True,361,0,0,missed,16,5,yan lord race thief thief,5,3,False,2
+candidate,207118,breath,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,210689,breath,break,True,237,8,2,self,10,2,yan lord,1,1,False,1
+candidate,214260,breath,break,True,233,2,0,self,12,1,lord,0,1,True,1
+candidate,217831,breath,break,True,242,8,2,self,11,3,guard yan lord,1,1,False,1
+candidate,221402,breath,break,True,241,6,0,self,11,3,badger yan lord,1,1,False,1
+candidate,224973,breath,break,True,260,0,0,missed,13,1,race,2,3,True,1
+candidate,228544,breath,break,True,235,10,10,self,13,3,guard smith idol,0,1,True,1
+candidate,232115,breath,break,True,237,8,2,self,10,2,badger yan,1,1,False,1
+candidate,235686,breath,break,True,237,0,0,self,13,2,badger idol,0,1,True,1
+candidate,239257,breath,break,True,238,2,0,self,13,2,guard idol,0,1,True,1
+candidate,242828,breath,break,True,260,0,0,missed,13,1,race,2,3,True,1
+candidate,246399,breath,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,249970,breath,break,True,237,8,2,self,10,2,yan lord,1,1,False,1
+candidate,253541,breath,break,True,370,0,0,missed,15,6,yan duan idol race spider thief,5,3,False,1
+candidate,257112,breath,break,True,234,10,0,self,9,2,yan duan,1,1,False,1
+candidate,260683,breath,break,True,237,8,2,self,10,2,yan lord,1,1,False,1
+candidate,264254,breath,break,True,234,10,0,self,10,1,snake,1,1,False,1
+candidate,267825,breath,break,True,237,8,2,self,10,2,yan idol,1,1,False,1
+candidate,271396,breath,break,True,309,8,0,missed,12,3,yan lord race,4,3,False,1
+candidate,274967,breath,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,278538,breath,break,True,241,6,0,self,11,3,yan lord lord,1,1,False,2
+candidate,282109,breath,break,True,233,10,0,self,9,1,yan,1,1,False,1
+candidate,285680,breath,break,True,351,14,0,missed,15,4,snake guard race thief,5,3,False,1
+candidate,289251,breath,break,True,237,8,2,self,10,2,yan lord,1,1,False,1
+candidate,292822,breath,break,True,242,0,0,self,14,3,guard badger idol,0,1,True,1
+candidate,296393,breath,break,True,237,8,2,self,10,2,yan idol,1,1,False,1
+candidate,299964,breath,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,303535,breath,break,True,237,8,2,self,10,2,yan lord,1,1,False,1
+candidate,307106,breath,break,True,237,0,0,self,13,2,badger lord,0,1,True,1
+candidate,310677,breath,break,True,237,8,2,self,10,2,yan lord,1,1,False,1
+candidate,314248,breath,break,True,237,8,2,self,10,2,yan lord,1,1,False,1
+candidate,317819,breath,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,321390,breath,break,True,351,12,0,missed,15,6,yan guard duan idol race thief,5,3,False,1
+candidate,324961,breath,break,True,234,10,0,self,10,1,snake,1,1,False,1
+candidate,328532,breath,break,True,238,8,2,self,11,2,snake lord,1,1,False,1
+candidate,332103,breath,break,True,305,10,0,missed,11,2,yan race,4,3,False,1
+candidate,335674,breath,break,True,234,10,0,self,10,1,snake,1,1,False,1
+candidate,339245,breath,break,True,233,10,0,self,9,1,yan,1,1,False,1
+candidate,342816,breath,break,True,237,8,2,self,10,2,yan idol,1,1,False,1
+candidate,346387,breath,break,True,241,6,0,self,11,3,badger yan idol,1,1,False,1
+candidate,349958,breath,break,True,238,8,2,self,11,2,snake lord,1,1,False,1
+candidate,353529,breath,break,True,229,4,0,self,11,0,,0,1,True,0
+candidate,357100,breath,break,True,244,8,2,self,11,3,yan guard lord,1,1,False,1
+candidate,3571,spring,fair,True,259,6,0,missed,13,3,gong yan race,4,2,True,1
+candidate,7142,spring,fair,True,198,8,0,self,12,2,snake lord,1,1,True,1
+candidate,10713,spring,fair,True,183,0,0,self,12,3,snake smith copper,0,1,True,1
+candidate,14284,spring,fair,True,176,0,0,self,11,2,snake smith,0,1,True,1
+candidate,17855,spring,fair,True,194,10,0,self,10,1,yan,1,1,True,1
+candidate,21426,spring,fair,True,194,10,0,self,11,1,snake,1,1,True,1
+candidate,24997,spring,fair,True,188,14,4,self,11,3,yan smith idol,1,1,True,1
+candidate,28568,spring,fair,True,194,10,0,self,11,1,snake,1,1,True,1
+candidate,32139,spring,fair,True,194,10,0,self,11,1,snake,1,1,True,1
+candidate,35710,spring,fair,True,194,10,0,self,10,1,yan,1,1,True,1
+candidate,39281,spring,fair,True,199,10,0,self,12,2,gong snake,2,1,True,1
+candidate,42852,spring,fair,True,194,10,0,self,11,1,snake,1,1,True,1
+candidate,46423,spring,fair,True,186,0,0,self,12,4,marten yan smith copper,0,1,True,1
+candidate,49994,spring,fair,True,206,10,0,self,13,3,marten yan copper,1,1,True,1
+candidate,53565,spring,fair,True,176,0,0,self,10,2,yan smith,0,1,True,1
+candidate,57136,spring,fair,True,201,10,0,self,11,2,yan copper,1,1,True,1
+candidate,60707,spring,fair,True,199,10,0,self,13,2,marten snake,1,1,True,1
+candidate,64278,spring,fair,True,206,10,0,self,13,3,gong snake copper,2,1,True,1
+candidate,67849,spring,fair,True,206,10,0,self,13,3,marten yan copper,1,1,True,1
+candidate,71420,spring,fair,True,194,10,0,self,10,1,yan,1,1,True,1
+candidate,74991,spring,fair,True,180,8,2,self,12,3,gong smith idol,0,1,True,1
+candidate,78562,spring,fair,True,194,10,0,self,10,1,yan,1,1,True,1
+candidate,82133,spring,fair,True,199,10,0,self,13,2,marten snake,1,1,True,1
+candidate,85704,spring,fair,True,194,10,0,self,10,1,yan,1,1,True,1
+candidate,89275,spring,fair,True,199,10,0,self,13,2,marten snake,1,1,True,1
+candidate,92846,spring,fair,True,176,0,0,self,11,2,snake smith,0,1,True,1
+candidate,96417,spring,fair,True,194,10,0,self,10,1,yan,1,1,True,1
+candidate,99988,spring,fair,True,176,0,0,self,11,2,snake smith,0,1,True,1
+candidate,103559,spring,fair,True,176,0,0,self,11,2,snake smith,0,1,True,1
+candidate,107130,spring,fair,True,176,0,0,self,10,2,yan smith,0,1,True,1
+candidate,110701,spring,fair,True,176,2,2,self,11,1,smith,0,1,True,1
+candidate,114272,spring,fair,True,201,10,0,self,11,2,yan copper,1,1,True,1
+candidate,117843,spring,fair,True,199,10,0,self,11,2,gong yan,2,1,True,1
+candidate,121414,spring,fair,True,199,10,0,self,13,2,marten snake,1,1,True,1
+candidate,124985,spring,fair,True,194,10,0,self,10,1,yan,1,1,True,1
+candidate,128556,spring,fair,True,315,14,0,missed,15,4,gong snake race chi,6,2,True,1
+candidate,132127,spring,fair,True,199,10,0,self,13,2,marten snake,1,1,True,1
+candidate,135698,spring,fair,True,194,10,0,self,11,1,snake,1,1,True,1
+candidate,139269,spring,fair,True,188,14,4,self,11,3,yan smith lord,1,1,True,1
+candidate,142840,spring,fair,True,194,10,0,self,10,1,yan,1,1,True,1
+candidate,146411,spring,fair,True,198,14,4,self,14,5,marten snake smith copper lord,1,1,True,1
+candidate,149982,spring,fair,True,194,10,0,self,10,1,yan,1,1,True,1
+candidate,153553,spring,fair,True,194,10,0,self,11,1,snake,1,1,True,1
+candidate,157124,spring,fair,True,183,2,2,self,12,2,smith copper,0,1,True,1
+candidate,160695,spring,fair,True,176,0,0,self,11,2,snake smith,0,1,True,1
+candidate,164266,spring,fair,True,199,10,0,self,13,2,marten snake,1,1,True,1
+candidate,167837,spring,fair,True,191,12,2,self,12,1,copper,1,1,True,1
+candidate,171408,spring,fair,True,194,10,0,self,10,1,yan,1,1,True,1
+candidate,174979,spring,fair,True,194,10,0,self,11,1,snake,1,1,True,1
+candidate,178550,spring,fair,True,201,10,0,self,11,2,yan copper,1,1,True,1
+candidate,182121,spring,fair,True,188,14,4,self,12,3,snake smith idol,1,1,True,1
+candidate,185692,spring,fair,True,176,0,0,self,10,2,yan smith,0,1,True,1
+candidate,189263,spring,fair,True,198,8,0,self,11,2,yan idol,1,1,True,1
+candidate,192834,spring,fair,True,176,2,2,self,11,1,smith,0,1,True,1
+candidate,196405,spring,fair,True,199,10,0,self,12,2,marten yan,1,1,True,1
+candidate,199976,spring,fair,True,176,2,2,self,11,1,smith,0,1,True,1
+candidate,203547,spring,fair,True,195,14,4,self,13,4,snake smith copper lord,1,1,True,1
+candidate,207118,spring,fair,True,176,2,2,self,11,1,smith,0,1,True,1
+candidate,210689,spring,fair,True,194,10,0,self,10,1,yan,1,1,True,1
+candidate,214260,spring,fair,True,259,6,0,missed,14,4,gong marten yan race,4,2,True,1
+candidate,217831,spring,fair,True,201,10,0,self,11,2,yan copper,1,1,True,1
+candidate,221402,spring,fair,True,199,10,0,self,13,2,marten snake,1,1,True,1
+candidate,224973,spring,fair,True,194,10,0,self,10,1,yan,1,1,True,1
+candidate,228544,spring,fair,True,194,10,0,self,11,1,snake,1,1,True,1
+candidate,232115,spring,fair,True,194,10,0,self,10,1,yan,1,1,True,1
+candidate,235686,spring,fair,True,199,10,0,self,12,2,gong snake,2,1,True,1
+candidate,239257,spring,fair,True,194,10,0,self,11,1,snake,1,1,True,1
+candidate,242828,spring,fair,True,199,10,0,self,12,2,gong snake,2,1,True,1
+candidate,246399,spring,fair,True,204,10,0,self,14,3,marten marten snake,1,1,True,2
+candidate,249970,spring,fair,True,176,0,0,self,11,2,snake smith,0,1,True,1
+candidate,253541,spring,fair,True,194,10,0,self,11,1,snake,1,1,True,1
+candidate,257112,spring,fair,True,199,10,0,self,12,2,gong snake,2,1,True,1
+candidate,260683,spring,fair,True,176,0,0,self,11,2,snake smith,0,1,True,1
+candidate,264254,spring,fair,True,198,14,4,self,14,5,marten snake smith copper idol,1,1,True,1
+candidate,267825,spring,fair,True,189,6,0,self,11,4,gong yan smith copper,1,1,True,1
+candidate,271396,spring,fair,True,194,10,0,self,10,1,yan,1,1,True,1
+candidate,274967,spring,fair,True,199,10,0,self,12,2,marten yan,1,1,True,1
+candidate,278538,spring,fair,True,176,2,2,self,11,1,smith,0,1,True,1
+candidate,282109,spring,fair,True,176,0,0,self,11,2,snake smith,0,1,True,1
+candidate,285680,spring,fair,True,201,10,0,self,11,2,yan copper,1,1,True,1
+candidate,289251,spring,fair,True,199,10,0,self,12,2,marten yan,1,1,True,1
+candidate,292822,spring,fair,True,186,12,2,self,12,1,marten,1,1,True,1
+candidate,296393,spring,fair,True,187,6,0,self,11,4,gong marten yan smith,1,1,True,1
+candidate,299964,spring,fair,True,184,12,2,self,11,0,,1,1,True,0
+candidate,303535,spring,fair,True,184,12,2,self,11,0,,1,1,True,0
+candidate,307106,spring,fair,True,176,0,0,self,11,2,snake smith,0,1,True,1
+candidate,310677,spring,fair,True,194,10,0,self,11,1,snake,1,1,True,1
+candidate,314248,spring,fair,True,184,12,2,self,11,0,,1,1,True,0
+candidate,317819,spring,fair,True,176,0,0,self,10,2,yan smith,0,1,True,1
+candidate,321390,spring,fair,True,195,14,4,self,12,4,yan smith copper lord,1,1,True,1
+candidate,324961,spring,fair,True,194,10,0,self,11,1,snake,1,1,True,1
+candidate,328532,spring,fair,True,194,10,0,self,11,1,snake,1,1,True,1
+candidate,332103,spring,fair,True,185,10,0,self,11,1,gong,1,1,True,1
+candidate,335674,spring,fair,True,199,10,0,self,12,2,marten yan,1,1,True,1
+candidate,339245,spring,fair,True,185,10,0,self,11,1,gong,1,1,True,1
+candidate,342816,spring,fair,True,180,0,0,self,12,2,smith lord,0,1,True,1
+candidate,346387,spring,fair,True,320,14,0,missed,15,5,marten marten yan race spider,5,2,True,2
+candidate,349958,spring,fair,True,259,6,0,missed,13,3,gong yan race,4,2,True,1
+candidate,353529,spring,fair,True,201,10,0,self,11,2,yan copper,1,1,True,1
+candidate,357100,spring,fair,True,199,10,0,self,13,2,marten snake,1,1,True,1
+candidate,3571,spring,cold,True,193,13,0,self,10,5,gong badger badger yan duan,2,1,False,2
+candidate,7142,spring,cold,True,167,1,1,self,8,1,yan,0,1,False,1
+candidate,10713,spring,cold,True,174,1,1,self,9,2,yan guard,0,1,False,1
+candidate,14284,spring,cold,True,180,15,2,self,9,3,yan duan lord,1,1,False,1
+candidate,17855,spring,cold,True,167,1,1,self,8,1,yan,0,1,False,1
+candidate,21426,spring,cold,True,168,1,1,self,8,2,yan duan,0,1,False,1
+candidate,24997,spring,cold,True,179,15,2,self,9,2,badger yan,1,1,False,1
+candidate,28568,spring,cold,True,179,15,2,self,9,2,badger yan,1,1,False,1
+candidate,32139,spring,cold,True,184,13,0,self,10,4,yan duan lord lord,1,1,False,2
+candidate,35710,spring,cold,True,175,1,1,self,9,3,yan guard duan,0,1,False,1
+candidate,39281,spring,cold,True,177,1,1,self,9,3,gong snake duan,1,1,False,1
+candidate,42852,spring,cold,True,168,1,1,self,9,1,snake,0,1,False,1
+candidate,46423,spring,cold,True,187,15,2,self,10,4,yan guard duan lord,1,1,False,1
+candidate,49994,spring,cold,True,168,1,1,self,8,2,yan duan,0,1,False,1
+candidate,53565,spring,cold,True,186,15,2,self,10,3,yan guard lord,1,1,False,1
+candidate,57136,spring,cold,True,180,15,2,self,9,3,badger yan duan,1,1,False,1
+candidate,60707,spring,cold,True,171,12,12,self,12,3,guard smith duan,0,1,True,1
+candidate,64278,spring,cold,True,188,15,2,self,10,3,gong snake lord,2,1,False,1
+candidate,67849,spring,cold,True,179,15,2,self,9,2,yan lord,1,1,False,1
+candidate,71420,spring,cold,True,168,1,1,self,8,2,yan duan,0,1,False,1
+candidate,74991,spring,cold,True,165,5,2,self,9,2,gong duan,0,1,False,1
+candidate,78562,spring,cold,True,167,1,1,self,8,1,yan,0,1,False,1
+candidate,82133,spring,cold,True,168,1,1,self,8,2,yan duan,0,1,False,1
+candidate,85704,spring,cold,True,169,1,1,self,8,2,yan duan,0,1,False,1
+candidate,89275,spring,cold,True,176,2,2,self,13,3,duan idol idol,0,1,True,2
+candidate,92846,spring,cold,True,169,1,1,self,8,2,yan duan,0,1,False,1
+candidate,96417,spring,cold,True,183,13,0,self,10,3,yan lord lord,1,1,False,2
+candidate,99988,spring,cold,True,176,1,1,self,10,3,snake guard duan,0,1,False,1
+candidate,103559,spring,cold,True,181,15,2,self,9,3,yan duan lord,1,1,False,1
+candidate,107130,spring,cold,True,179,15,2,self,9,2,badger yan,1,1,False,1
+candidate,110701,spring,cold,True,170,10,10,self,12,3,smith duan idol,0,1,True,1
+candidate,114272,spring,cold,True,191,13,0,self,11,5,yan guard duan lord lord,1,1,False,2
+candidate,117843,spring,cold,True,177,1,1,self,8,3,gong yan duan,1,1,False,1
+candidate,121414,spring,cold,True,173,1,1,self,9,3,guard yan duan,0,1,False,1
+candidate,124985,spring,cold,True,167,1,1,self,8,1,yan,0,1,False,1
+candidate,128556,spring,cold,True,176,1,1,self,9,2,gong snake,1,1,False,1
+candidate,132127,spring,cold,True,185,15,2,self,10,4,guard badger yan duan,1,1,False,1
+candidate,135698,spring,cold,True,167,1,1,self,8,1,yan,0,1,False,1
+candidate,139269,spring,cold,True,167,1,1,self,8,1,yan,0,1,False,1
+candidate,142840,spring,cold,True,180,15,2,self,9,3,yan duan lord,1,1,False,1
+candidate,146411,spring,cold,True,192,13,0,self,12,5,snake guard duan lord lord,1,1,False,2
+candidate,149982,spring,cold,True,179,15,2,self,9,2,yan lord,1,1,False,1
+candidate,153553,spring,cold,True,168,1,1,self,9,1,snake,0,1,False,1
+candidate,157124,spring,cold,True,183,13,0,self,10,3,yan lord lord,1,1,False,2
+candidate,160695,spring,cold,True,180,15,2,self,9,3,yan duan lord,1,1,False,1
+candidate,164266,spring,cold,True,168,1,1,self,8,2,yan duan,0,1,False,1
+candidate,167837,spring,cold,True,183,13,0,self,10,3,yan lord lord,1,1,False,2
+candidate,171408,spring,cold,True,190,13,0,self,11,4,yan guard lord lord,1,1,False,2
+candidate,174979,spring,cold,True,188,15,2,self,10,4,badger yan guard duan,1,1,False,1
+candidate,178550,spring,cold,True,192,13,0,self,11,5,yan guard duan lord lord,1,1,False,2
+candidate,182121,spring,cold,True,184,13,0,self,10,4,yan duan lord lord,1,1,False,2
+candidate,185692,spring,cold,True,179,15,2,self,9,2,badger yan,1,1,False,1
+candidate,189263,spring,cold,True,184,13,0,self,10,3,yan lord lord,1,1,False,2
+candidate,192834,spring,cold,True,164,12,12,self,11,1,smith,0,1,True,1
+candidate,196405,spring,cold,True,187,15,2,self,10,4,yan guard duan lord,1,1,False,1
+candidate,199976,spring,cold,True,164,12,12,self,11,1,smith,0,1,True,1
+candidate,203547,spring,cold,True,188,15,2,self,11,4,snake guard duan lord,1,1,False,1
+candidate,207118,spring,cold,True,170,1,1,self,9,2,snake duan,0,1,False,1
+candidate,210689,spring,cold,True,188,15,2,self,11,4,badger snake guard duan,1,1,False,1
+candidate,214260,spring,cold,True,174,3,0,self,11,4,gong guard badger duan,0,1,False,1
+candidate,217831,spring,cold,True,198,9,5,self,14,6,badger yan guard lord lord lord,1,1,False,3
+candidate,221402,spring,cold,True,186,15,2,self,11,4,guard snake duan lord,1,1,False,1
+candidate,224973,spring,cold,True,174,1,1,self,9,2,yan guard,0,1,False,1
+candidate,228544,spring,cold,True,186,15,2,self,10,3,yan guard lord,1,1,False,1
+candidate,232115,spring,cold,True,168,1,1,self,8,2,yan duan,0,1,False,1
+candidate,235686,spring,cold,True,176,1,1,self,9,2,gong snake,1,1,False,1
+candidate,239257,spring,cold,True,168,1,1,self,9,1,snake,0,1,False,1
+candidate,242828,spring,cold,True,185,1,1,self,10,4,gong snake guard duan,1,1,False,1
+candidate,246399,spring,cold,True,201,9,5,self,14,7,guard guard yan lord lord lord lord,1,1,False,4
+candidate,249970,spring,cold,True,184,13,0,self,11,3,snake lord lord,1,1,False,2
+candidate,253541,spring,cold,True,168,1,1,self,8,2,yan duan,0,1,False,1
+candidate,257112,spring,cold,True,189,15,2,self,10,4,gong snake duan lord,2,1,False,1
+candidate,260683,spring,cold,True,380,9,0,missed,20,10,yan guard guard duan lord lord race spider thief thief,6,2,False,2
+candidate,264254,spring,cold,True,183,13,0,self,10,3,yan lord lord,1,1,False,2
+candidate,267825,spring,cold,True,184,1,1,self,9,4,gong yan guard duan,1,1,False,1
+candidate,271396,spring,cold,True,168,1,1,self,8,2,yan duan,0,1,False,1
+candidate,274967,spring,cold,True,185,15,2,self,11,3,guard badger snake,1,1,False,1
+candidate,278538,spring,cold,True,168,1,1,self,8,2,yan duan,0,1,False,1
+candidate,282109,spring,cold,True,187,15,2,self,10,4,badger yan guard duan,1,1,False,1
+candidate,285680,spring,cold,True,184,13,0,self,10,4,badger yan duan lord,1,1,False,1
+candidate,289251,spring,cold,True,187,15,2,self,10,4,yan guard duan lord,1,1,False,1
+candidate,292822,spring,cold,True,180,15,2,self,9,3,badger yan duan,1,1,False,1
+candidate,296393,spring,cold,True,176,1,1,self,8,2,gong yan,1,1,False,1
+candidate,299964,spring,cold,True,168,6,0,self,11,1,duan,0,1,True,1
+candidate,303535,spring,cold,True,172,4,4,self,12,2,badger duan,0,1,True,1
+candidate,307106,spring,cold,True,180,15,2,self,9,3,yan duan lord,1,1,False,1
+candidate,310677,spring,cold,True,168,1,1,self,8,2,yan duan,0,1,False,1
+candidate,314248,spring,cold,True,167,6,0,self,11,0,,0,1,True,0
+candidate,317819,spring,cold,True,176,1,1,self,9,3,yan guard duan,0,1,False,1
+candidate,321390,spring,cold,True,187,15,2,self,10,4,yan guard duan lord,1,1,False,1
+candidate,324961,spring,cold,True,168,1,1,self,9,1,snake,0,1,False,1
+candidate,328532,spring,cold,True,179,15,2,self,9,2,yan lord,1,1,False,1
+candidate,332103,spring,cold,True,169,3,0,self,10,3,gong duan lord,0,1,False,1
+candidate,335674,spring,cold,True,172,1,1,self,9,2,guard yan,0,1,False,1
+candidate,339245,spring,cold,True,165,5,2,self,9,2,gong duan,0,1,False,1
+candidate,342816,spring,cold,True,169,10,10,self,12,3,smith duan lord,0,1,True,1
+candidate,346387,spring,cold,True,187,15,2,self,10,4,badger yan guard duan,1,1,False,1
+candidate,349958,spring,cold,True,176,13,2,self,12,4,gong badger lord lord,0,1,False,2
+candidate,353529,spring,cold,True,184,13,0,self,10,4,yan duan lord lord,1,1,False,2
+candidate,357100,spring,cold,True,167,1,1,self,8,1,yan,0,1,False,1
+candidate,3571,spring,give,True,259,6,0,missed,13,3,gong yan race,4,2,True,1
+candidate,7142,spring,give,True,259,4,0,gift,13,2,snake lord,3,2,True,1
+candidate,10713,spring,give,True,320,4,0,gift,14,4,snake smith copper spider,4,2,True,1
+candidate,14284,spring,give,True,320,4,0,gift,13,3,snake smith spider,4,2,True,1
+candidate,17855,spring,give,True,320,14,0,gift,12,2,yan spider,5,2,True,1
+candidate,21426,spring,give,True,320,14,0,gift,13,2,snake spider,5,2,True,1
+candidate,24997,spring,give,True,320,2,2,gift,13,4,yan smith idol spider,4,2,True,1
+candidate,28568,spring,give,True,259,6,0,gift,12,1,snake,3,2,True,1
+candidate,32139,spring,give,True,259,6,0,gift,12,1,snake,3,2,True,1
+candidate,35710,spring,give,True,259,6,0,gift,11,1,yan,3,2,True,1
+candidate,39281,spring,give,True,320,14,0,gift,14,3,gong snake spider,6,2,True,1
+candidate,42852,spring,give,True,259,6,0,gift,12,1,snake,3,2,True,1
+candidate,46423,spring,give,True,267,12,0,gift,13,4,marten yan smith copper,3,2,True,1
+candidate,49994,spring,give,True,320,14,0,gift,15,4,marten yan copper spider,5,2,True,1
+candidate,53565,spring,give,True,267,12,0,gift,11,2,yan smith,3,2,True,1
+candidate,57136,spring,give,True,339,2,0,gift,14,4,yan copper spider spider,5,2,True,2
+candidate,60707,spring,give,True,259,6,0,gift,14,2,marten snake,3,2,True,1
+candidate,64278,spring,give,True,259,6,0,gift,14,3,gong snake copper,4,2,True,1
+candidate,67849,spring,give,True,320,14,0,gift,15,4,marten yan copper spider,5,2,True,1
+candidate,71420,spring,give,True,259,6,0,gift,11,1,yan,3,2,True,1
+candidate,74991,spring,give,True,259,2,0,gift,13,3,gong smith idol,3,2,True,1
+candidate,78562,spring,give,True,259,6,0,gift,11,1,yan,3,2,True,1
+candidate,82133,spring,give,True,320,14,0,gift,15,3,marten snake spider,5,2,True,1
+candidate,85704,spring,give,True,259,6,0,gift,11,1,yan,3,2,True,1
+candidate,89275,spring,give,True,259,6,0,gift,14,2,marten snake,3,2,True,1
+candidate,92846,spring,give,True,267,12,0,gift,12,2,snake smith,3,2,True,1
+candidate,96417,spring,give,True,259,6,0,gift,11,1,yan,3,2,True,1
+candidate,99988,spring,give,True,267,12,0,gift,12,2,snake smith,3,2,True,1
+candidate,103559,spring,give,True,267,12,0,gift,12,2,snake smith,3,2,True,1
+candidate,107130,spring,give,True,267,12,0,gift,11,2,yan smith,3,2,True,1
+candidate,110701,spring,give,True,267,14,2,gift,12,1,smith,3,2,True,1
+candidate,114272,spring,give,True,259,6,0,gift,12,2,yan copper,3,2,True,1
+candidate,117843,spring,give,True,259,6,0,gift,12,2,gong yan,4,2,True,1
+candidate,121414,spring,give,True,259,6,0,gift,14,2,marten snake,3,2,True,1
+candidate,124985,spring,give,True,259,6,0,gift,11,1,yan,3,2,True,1
+candidate,128556,spring,give,True,315,14,0,missed,15,4,gong snake race chi,6,2,True,1
+candidate,132127,spring,give,True,259,6,0,gift,14,2,marten snake,3,2,True,1
+candidate,135698,spring,give,True,320,14,0,gift,13,2,snake spider,5,2,True,1
+candidate,139269,spring,give,True,267,10,2,gift,12,3,yan smith lord,3,2,True,1
+candidate,142840,spring,give,True,259,6,0,gift,11,1,yan,3,2,True,1
+candidate,146411,spring,give,True,267,10,2,gift,15,5,marten snake smith copper lord,3,2,True,1
+candidate,149982,spring,give,True,320,14,0,gift,12,2,yan spider,5,2,True,1
+candidate,153553,spring,give,True,259,6,0,gift,12,1,snake,3,2,True,1
+candidate,157124,spring,give,True,308,6,2,gift,14,3,smith copper spider,4,2,True,1
+candidate,160695,spring,give,True,347,8,0,gift,14,4,snake smith spider spider,5,2,True,2
+candidate,164266,spring,give,True,259,6,0,gift,14,2,marten snake,3,2,True,1
+candidate,167837,spring,give,True,259,6,0,gift,13,1,copper,3,2,True,1
+candidate,171408,spring,give,True,259,6,0,gift,11,1,yan,3,2,True,1
+candidate,174979,spring,give,True,259,6,0,gift,12,1,snake,3,2,True,1
+candidate,178550,spring,give,True,259,6,0,gift,12,2,yan copper,3,2,True,1
+candidate,182121,spring,give,True,267,10,2,gift,13,3,snake smith idol,3,2,True,1
+candidate,185692,spring,give,True,320,4,0,gift,12,3,yan smith spider,4,2,True,1
+candidate,189263,spring,give,True,259,4,0,gift,12,2,yan idol,3,2,True,1
+candidate,192834,spring,give,True,267,14,2,gift,12,1,smith,3,2,True,1
+candidate,196405,spring,give,True,320,14,0,gift,14,3,marten yan spider,5,2,True,1
+candidate,199976,spring,give,True,267,14,2,gift,12,1,smith,3,2,True,1
+candidate,203547,spring,give,True,267,10,2,gift,14,4,snake smith copper lord,3,2,True,1
+candidate,207118,spring,give,True,267,14,2,gift,12,1,smith,3,2,True,1
+candidate,210689,spring,give,True,259,6,0,gift,11,1,yan,3,2,True,1
+candidate,214260,spring,give,True,259,6,0,missed,14,4,gong marten yan race,4,2,True,1
+candidate,217831,spring,give,True,320,14,0,gift,13,3,yan copper spider,5,2,True,1
+candidate,221402,spring,give,True,259,6,0,gift,14,2,marten snake,3,2,True,1
+candidate,224973,spring,give,True,320,14,0,gift,12,2,yan spider,5,2,True,1
+candidate,228544,spring,give,True,259,6,0,gift,12,1,snake,3,2,True,1
+candidate,232115,spring,give,True,339,2,0,gift,13,3,yan spider spider,5,2,True,2
+candidate,235686,spring,give,True,320,14,0,gift,14,3,gong snake spider,6,2,True,1
+candidate,239257,spring,give,True,259,6,0,gift,12,1,snake,3,2,True,1
+candidate,242828,spring,give,True,259,6,0,gift,13,2,gong snake,4,2,True,1
+candidate,246399,spring,give,True,259,6,0,gift,15,3,marten marten snake,3,2,True,2
+candidate,249970,spring,give,True,320,4,0,gift,13,3,snake smith spider,4,2,True,1
+candidate,253541,spring,give,True,259,6,0,gift,12,1,snake,3,2,True,1
+candidate,257112,spring,give,True,320,14,0,gift,14,3,gong snake spider,6,2,True,1
+candidate,260683,spring,give,True,320,4,0,gift,13,3,snake smith spider,4,2,True,1
+candidate,264254,spring,give,True,267,10,2,gift,15,5,marten snake smith copper idol,3,2,True,1
+candidate,267825,spring,give,True,320,10,0,gift,13,5,gong yan smith copper spider,5,2,True,1
+candidate,271396,spring,give,True,259,6,0,gift,11,1,yan,3,2,True,1
+candidate,274967,spring,give,True,259,6,0,gift,13,2,marten yan,3,2,True,1
+candidate,278538,spring,give,True,329,10,2,gift,14,3,smith spider spider,5,2,True,2
+candidate,282109,spring,give,True,320,4,0,gift,13,3,snake smith spider,4,2,True,1
+candidate,285680,spring,give,True,259,6,0,gift,12,2,yan copper,3,2,True,1
+candidate,289251,spring,give,True,259,6,0,gift,13,2,marten yan,3,2,True,1
+candidate,292822,spring,give,True,308,14,0,gift,14,2,marten spider,5,2,True,1
+candidate,296393,spring,give,True,259,2,0,gift,12,4,gong marten yan smith,3,2,True,1
+candidate,299964,spring,give,True,259,6,0,gift,12,0,,3,2,True,0
+candidate,303535,spring,give,True,259,6,0,gift,12,0,,3,2,True,0
+candidate,307106,spring,give,True,267,12,0,gift,12,2,snake smith,3,2,True,1
+candidate,310677,spring,give,True,259,6,0,gift,12,1,snake,3,2,True,1
+candidate,314248,spring,give,True,259,6,0,gift,12,0,,3,2,True,0
+candidate,317819,spring,give,True,320,4,0,gift,12,3,yan smith spider,4,2,True,1
+candidate,321390,spring,give,True,267,10,2,gift,13,4,yan smith copper lord,3,2,True,1
+candidate,324961,spring,give,True,320,14,0,gift,13,2,snake spider,5,2,True,1
+candidate,328532,spring,give,True,320,14,0,gift,13,2,snake spider,5,2,True,1
+candidate,332103,spring,give,True,259,6,0,gift,12,1,gong,4,2,True,1
+candidate,335674,spring,give,True,259,6,0,gift,13,2,marten yan,3,2,True,1
+candidate,339245,spring,give,True,308,14,0,gift,13,2,gong spider,6,2,True,1
+candidate,342816,spring,give,True,267,12,0,gift,13,2,smith lord,3,2,True,1
+candidate,346387,spring,give,True,320,14,0,missed,15,5,marten marten yan race spider,5,2,True,2
+candidate,349958,spring,give,True,259,6,0,missed,13,3,gong yan race,4,2,True,1
+candidate,353529,spring,give,True,259,6,0,gift,12,2,yan copper,3,2,True,1
+candidate,357100,spring,give,True,320,14,0,gift,15,3,marten snake spider,5,2,True,1
+candidate,3571,spring,break,True,188,8,2,self,9,3,yan duan idol,1,1,False,1
+candidate,7142,spring,break,True,188,8,2,self,9,3,yan duan lord,1,1,False,1
+candidate,10713,spring,break,True,189,8,2,self,9,3,yan duan lord,1,1,False,1
+candidate,14284,spring,break,True,191,10,0,self,10,3,snake guard duan,1,1,False,1
+candidate,17855,spring,break,True,184,10,0,self,8,1,yan,1,1,False,1
+candidate,21426,spring,break,True,184,10,0,self,9,2,snake duan,1,1,False,1
+candidate,24997,spring,break,True,189,6,0,self,10,3,badger yan lord,1,1,False,1
+candidate,28568,spring,break,True,190,8,2,self,10,3,guard badger yan,1,1,False,1
+candidate,32139,spring,break,True,189,8,2,self,9,3,yan duan lord,1,1,False,1
+candidate,35710,spring,break,True,184,10,0,self,9,2,snake duan,1,1,False,1
+candidate,39281,spring,break,True,184,10,0,self,8,2,yan duan,1,1,False,1
+candidate,42852,spring,break,True,188,8,2,self,9,2,yan idol,1,1,False,1
+candidate,46423,spring,break,True,193,6,0,self,10,4,yan duan idol idol,1,1,False,2
+candidate,49994,spring,break,True,191,8,2,self,11,4,guard snake duan idol,1,1,False,1
+candidate,53565,spring,break,True,195,8,2,self,10,3,yan guard idol,1,1,False,1
+candidate,57136,spring,break,True,185,8,2,self,9,3,badger yan duan,1,1,False,1
+candidate,60707,spring,break,True,189,6,0,self,10,4,badger yan duan lord,1,1,False,1
+candidate,64278,spring,break,True,178,4,0,self,11,2,guard duan,0,1,True,1
+candidate,67849,spring,break,True,186,10,0,self,9,3,guard yan duan,1,1,False,1
+candidate,71420,spring,break,True,191,10,0,self,9,2,yan guard,1,1,False,1
+candidate,74991,spring,break,True,180,10,10,self,11,2,smith idol,0,1,True,1
+candidate,78562,spring,break,True,184,10,0,self,8,1,yan,1,1,False,1
+candidate,82133,spring,break,True,188,8,2,self,9,2,yan lord,1,1,False,1
+candidate,85704,spring,break,True,184,10,0,self,8,2,yan duan,1,1,False,1
+candidate,89275,spring,break,True,184,10,0,self,8,1,yan,1,1,False,1
+candidate,92846,spring,break,True,184,10,0,self,8,1,yan,1,1,False,1
+candidate,96417,spring,break,True,188,8,2,self,9,3,yan duan lord,1,1,False,1
+candidate,99988,spring,break,True,195,6,0,self,12,4,guard badger snake idol,1,1,False,1
+candidate,103559,spring,break,True,188,8,2,self,9,3,yan duan idol,1,1,False,1
+candidate,107130,spring,break,True,191,10,0,self,9,2,yan guard,1,1,False,1
+candidate,110701,spring,break,True,192,6,0,self,10,4,yan duan idol idol,1,1,False,2
+candidate,114272,spring,break,True,200,4,0,self,13,6,badger yan guard duan idol idol,1,1,False,2
+candidate,117843,spring,break,True,188,8,2,self,9,3,yan duan lord,1,1,False,1
+candidate,121414,spring,break,True,186,8,2,self,10,3,badger snake duan,1,1,False,1
+candidate,124985,spring,break,True,185,8,2,self,9,2,badger yan,1,1,False,1
+candidate,128556,spring,break,True,184,10,0,self,8,2,yan duan,1,1,False,1
+candidate,132127,spring,break,True,185,8,2,self,9,2,badger yan,1,1,False,1
+candidate,135698,spring,break,True,184,10,0,self,8,1,yan,1,1,False,1
+candidate,139269,spring,break,True,184,10,0,self,8,1,yan,1,1,False,1
+candidate,142840,spring,break,True,184,8,8,self,12,3,smith idol lord,0,1,True,1
+candidate,146411,spring,break,True,199,4,0,self,13,6,guard badger snake duan idol idol,1,1,False,2
+candidate,149982,spring,break,True,184,10,0,self,9,2,snake duan,1,1,False,1
+candidate,153553,spring,break,True,187,10,0,self,10,3,guard snake duan,1,1,False,1
+candidate,157124,spring,break,True,192,6,0,self,10,3,yan idol idol,1,1,False,2
+candidate,160695,spring,break,True,183,12,12,self,11,2,smith guard,0,1,True,1
+candidate,164266,spring,break,True,185,8,2,self,9,2,badger yan,1,1,False,1
+candidate,167837,spring,break,True,188,8,2,self,9,2,yan lord,1,1,False,1
+candidate,171408,spring,break,True,192,6,0,self,11,3,snake idol idol,1,1,False,2
+candidate,174979,spring,break,True,185,10,0,self,8,2,yan duan,1,1,False,1
+candidate,178550,spring,break,True,200,6,0,self,12,5,yan guard duan idol lord,1,1,False,1
+candidate,182121,spring,break,True,192,6,0,self,10,4,yan duan idol idol,1,1,False,2
+candidate,185692,spring,break,True,195,8,2,self,10,4,yan guard duan lord,1,1,False,1
+candidate,189263,spring,break,True,188,8,2,self,10,2,snake lord,1,1,False,1
+candidate,192834,spring,break,True,176,12,12,self,10,1,smith,0,1,True,1
+candidate,196405,spring,break,True,189,8,2,self,9,3,yan duan idol,1,1,False,1
+candidate,199976,spring,break,True,183,4,0,self,11,1,guard,0,1,True,1
+candidate,203547,spring,break,True,192,6,0,self,10,4,yan duan idol lord,1,1,False,1
+candidate,207118,spring,break,True,180,10,10,self,11,3,smith duan idol,0,1,True,1
+candidate,210689,spring,break,True,186,10,0,self,9,2,guard yan,1,1,False,1
+candidate,214260,spring,break,True,190,8,2,self,10,3,guard badger yan,1,1,False,1
+candidate,217831,spring,break,True,187,10,0,self,9,3,guard yan duan,1,1,False,1
+candidate,221402,spring,break,True,191,8,2,self,11,4,guard snake duan idol,1,1,False,1
+candidate,224973,spring,break,True,188,8,2,self,10,2,snake lord,1,1,False,1
+candidate,228544,spring,break,True,195,8,2,self,10,3,yan guard idol,1,1,False,1
+candidate,232115,spring,break,True,191,10,0,self,9,2,yan guard,1,1,False,1
+candidate,235686,spring,break,True,184,10,0,self,8,1,yan,1,1,False,1
+candidate,239257,spring,break,True,188,8,2,self,9,3,yan duan idol,1,1,False,1
+candidate,242828,spring,break,True,192,10,0,self,10,3,snake guard duan,1,1,False,1
+candidate,246399,spring,break,True,190,6,0,self,11,4,badger badger snake duan,1,1,False,2
+candidate,249970,spring,break,True,188,8,2,self,9,3,yan duan idol,1,1,False,1
+candidate,253541,spring,break,True,184,10,0,self,8,1,yan,1,1,False,1
+candidate,257112,spring,break,True,192,6,0,self,10,4,yan duan idol idol,1,1,False,2
+candidate,260683,spring,break,True,188,8,2,self,9,3,yan duan idol,1,1,False,1
+candidate,264254,spring,break,True,202,2,2,self,14,6,guard yan idol idol idol lord,1,1,False,3
+candidate,267825,spring,break,True,191,10,0,self,9,3,yan guard duan,1,1,False,1
+candidate,271396,spring,break,True,184,10,0,self,8,2,yan duan,1,1,False,1
+candidate,274967,spring,break,True,192,8,2,self,10,3,badger yan guard,1,1,False,1
+candidate,278538,spring,break,True,184,10,0,self,9,2,snake duan,1,1,False,1
+candidate,282109,spring,break,True,188,8,2,self,9,3,yan duan idol,1,1,False,1
+candidate,285680,spring,break,True,184,10,0,self,8,1,yan,1,1,False,1
+candidate,289251,spring,break,True,188,8,2,self,9,3,yan duan idol,1,1,False,1
+candidate,292822,spring,break,True,184,10,0,self,8,1,yan,1,1,False,1
+candidate,296393,spring,break,True,190,8,2,self,10,4,guard yan duan idol,1,1,False,1
+candidate,299964,spring,break,True,184,10,0,self,8,1,yan,1,1,False,1
+candidate,303535,spring,break,True,177,2,0,self,11,2,badger duan,0,1,True,1
+candidate,307106,spring,break,True,183,12,12,self,11,3,smith guard duan,0,1,True,1
+candidate,310677,spring,break,True,184,10,0,self,8,1,yan,1,1,False,1
+candidate,314248,spring,break,True,176,4,0,self,10,1,duan,0,1,True,1
+candidate,317819,spring,break,True,191,10,0,self,10,2,snake guard,1,1,False,1
+candidate,321390,spring,break,True,195,8,2,self,10,4,yan guard duan idol,1,1,False,1
+candidate,324961,spring,break,True,184,10,0,self,9,2,snake duan,1,1,False,1
+candidate,328532,spring,break,True,188,8,2,self,9,3,yan duan lord,1,1,False,1
+candidate,332103,spring,break,True,178,4,0,self,11,1,guard,0,1,True,1
+candidate,335674,spring,break,True,191,8,2,self,10,3,guard yan lord,1,1,False,1
+candidate,339245,spring,break,True,176,4,0,self,10,0,,0,1,True,0
+candidate,342816,spring,break,True,188,8,2,self,9,2,yan idol,1,1,False,1
+candidate,346387,spring,break,True,196,8,2,self,11,4,yan guard duan idol,1,1,False,1
+candidate,349958,spring,break,True,177,2,0,self,11,2,badger duan,0,1,True,1
+candidate,353529,spring,break,True,192,6,0,self,10,4,yan duan idol idol,1,1,False,2
+candidate,357100,spring,break,True,185,8,2,self,9,2,badger yan,1,1,False,1

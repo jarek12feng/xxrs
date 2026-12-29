@@ -29,7 +29,7 @@ const travel=useStoryTravel(()=>props.game,()=>props.busy,intent=>emit('act',int
 const {route:travelRoute,arrived:travelArrived}=travel;
 function actFromChapter(intent: Intent) {
   if (intent.type === 'foundationJourney' && intent.action.kind === 'travel') {
-    travel.open(intent);
+    travel.open(intent, "quoted");
     return;
   }
   travel.act(intent);

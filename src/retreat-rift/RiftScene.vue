@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import {roadStatus} from "./old-roads";
-import {accordRecipe,replyTell} from "../combat";
+import {
+  accordRecipe,
+  replyTell,
+  combatArtHerbs,
+  combatArts,
+  duelArtCost,
+  moves,
+  rivalCast,
+  anticipated,
+  rareRelics,
+  type Rare,
+} from "../combat";
 import { computed, inject, ref, watch, onMounted, shallowRef } from "vue";
 import { techniqueCombatProfile } from "../techniques";
 import { forkedStorm, liveStorm, waveCut } from "./forked-storm";
@@ -26,8 +37,6 @@ function clearStorm() {
   stormCue = undefined;
 }
 import type { State, Intent } from "../world";
-import { combatArtHerbs, combatArts, duelArtCost, moves } from "../combat";
-import { rivalCast } from "../combat/rivals";
 import BeastIntent from "./BeastIntent.vue";
 import { heroArt } from "../presentation/art";
 import CombatField from "../scene2d/combat/CombatField.vue";
@@ -42,7 +51,6 @@ import { ventureTerms } from "./wonders";
 import { nascentCap } from "../nascent-journey/growth";
 import { usePracticeScore } from "../presentation/practice-score";
 import RareReveal from "./RareReveal.vue";
-import { anticipated, rareRelics, type Rare } from "../combat";
 import FirstProof from "../first-proof/FirstProof.vue";
 import { formatLifeMonths } from "../progression/cultivation";
 import { riftReport, lifePrize, riftLife, resume, refreshedAt, spoils, type RiftAction } from "./rules";

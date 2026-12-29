@@ -1,0 +1,297 @@
+import { knows } from "../economy/holdings";
+import {
+  autoDecision,
+  executeBattleAction,
+  moves,
+  combatArtHerbs,
+  rivalIntent,
+  type Move,
+  type CombatAdjustment,
+  type CombatArt,
+} from "../combat";
+import {
+  rivalExchange,
+  gameArtContext,
+  gameArts,
+  chainWindow,
+} from "../combat/game";
+import { moonArt } from "../foundation-journey/moon/combat";
+import { foundationPower } from "../foundation-journey/power";
+import { realmPressure, opponentRealmName } from "../realm-pressure";
+import type { Page } from "./page";
+import { opponents } from "./opponents";
+
+const stance = ["guard", "strike", "discern"] as const;
+export function combat(p: Page) {
+  const { v, s, q, b, f, frame, main, pact, add } = p,
+    d = v.duel!,
+    key = d.foe,
+    e = opponents[key];
+  const source = p.list.find((x) => x.id === d.source && x.foe === key);
+  p.list.length = 0;
+  if (!source?.finish) return;
+  const plan = rivalIntent(d, e.name, d.maxEnemy!);
+  const expected = plan?.skill.response ?? stance[d.roll % 3]!;
+  const power = foundationPower(s);
+  const context = gameArtContext(s, {
+    previous: d.effect,
+    opponent: e.kind,
+    tell: expected,
+    chain: chainWindow(d),
+    terrain: ["moon", "well", "gateflow"].includes(key) ? "wet" : "plain",
+    dueling: d.rival?.pools,
+  });
+  const retry = Math.min(v.lost[key] ?? 0, 4);
+  const lead =
+    (f.trace && key === "fire") ||
+    (f.wrist && key === "he") ||
+    (f.spot && key === v.route) ||
+    (f.anchor && key === "escape") ||
+    (key === "moon" && (f.measured || v.mirror === "me")) ||
+    (key === "flow" && f.before);
+  const concealed =
+    (!lead || d.turn > 1) &&
+    d.roll < e.veil - retry * 14 - (main === "breath" ? 9 : 0);
+  const edge =
+    main === "spring" ? "guard" : main === "blade" ? "strike" : "discern";
+  function option(
+    id: string,
+    name: string,
+    move: Move,
+    art?: CombatArt,
+    useHerbs = false,
+  ) {
+    const adjustments: CombatAdjustment[] = [];
+    function shift(damage: number, incoming: number, note: string) {
+      adjustments.push({ phase: "exchange", damage, incoming, note });
+    }
+    if (key === "well" && b.shallows?.well?.result === "won" && d.turn < 2)
+      shift(4, -5, "水镜归一");
+    if (key === "well" && b.shallows?.well?.result === "lost" && !d.turn)
+      shift(0, 6, "暗涌倒灌");
+    if (key === "moon" && b.shallows?.pool?.result === "won" && d.turn < 2)
+      shift(7, -5, "锁潮钉影");
+    if (key === "moon" && b.shallows?.pool?.result === "lost" && !d.turn)
+      shift(0, 7, "惊虺");
+    if (knows(s, "seeded") && !d.turn && move === edge)
+      shift(5, -4, "洞府旧学");
+    if (retry) shift(2 * retry, -3 * retry, "识破旧招");
+    if (main === q.inheritance && move === edge) shift(4, -2, "沉井传承");
+    if (key === "well" && d.turn < 2) shift(6, -6, "灵元破水");
+    if (key === "pulse" && f.batch) shift(2, -5, "药气入脉");
+    if (key === "wood" && f.guide) shift(4, -4, "探明母根");
+    if (lead && d.turn < 2) shift(4, -4, "先辨来势");
+    if (f.sword && d.effect === "strike" && move === "guard")
+      shift(7, -5, "落剑回锋");
+    if (f.flame && main === "blade" && move === "strike")
+      shift(4, 0, "地火淬剑");
+    if (f.flame && main === "breath" && move === "discern")
+      shift(3, -3, "离火阵眼");
+    if (f.study && d.effect === "discern" && move === "strike")
+      shift(6, -3, "折潮诀");
+    if (pact.manual && d.effect === "guard" && move === "discern")
+      shift(7, -6, "照玄护脉");
+    if (
+      ((f.pan && f.partner) || v.mirror === "me") &&
+      ["trial", "gateflow", "moon"].includes(key) &&
+      d.turn === 0
+    )
+      shift(6, -6, "镜光照水");
+    if (key === "escape" && f.caughtYe && d.turn === 0)
+      shift(0, -8, "叶照回接归绳");
+    if (key === "gateflow" && pact.outcome === "yield" && d.turn === 0)
+      shift(0, -10, "贺崇履约截锚");
+    if (key === "gateflow" && b.flags.beltKnot && move === "guard" && !d.turn)
+      shift(3, -5, "巩砚活扣卸力");
+    if (key === "flow" && q.sides.snow.outcome === "repair" && !d.turn)
+      shift(0, -7, "西门留引");
+    if (key === "escape" && pact.outcome === "yield" && !d.turn)
+      shift(0, -10, "贺崇右手截潮");
+    if (
+      key === "escape" &&
+      f.saved &&
+      (pact.aggressor === "none" ||
+        (f.heldStake && pact.aggressor !== "player")) &&
+      d.turn < 2
+    )
+      shift(3, -6, "叶照稳住后阵");
+    if ((key === "he" || key === "final") && f.forged && d.turn === 0)
+      shift(0, 4, "矿晶淬刃");
+    if (key === "final" && f.cured) shift(-2, 3, "右手截潮剑");
+    if (key === "final" && f.late && !f.scar && d.turn === 1)
+      shift(-4, 8, "贺崇施出照月锋");
+    if (key === "qin" && f.furnace && d.turn < 3) shift(-2, 5, "听雪引火");
+    if (key === "su" && (f.pan || v.mirror === "su") && d.turn < 3)
+      shift(-4, 3, "回照双月");
+    if (key === "pei" && b.economy.iron === "pei" && d.turn < 3)
+      shift(0, 4, "旧铁磨锋");
+    if (key === "flow" || v.scene === "ring")
+      adjustments.push(...moonArt(s, move, d));
+    if (key === "pei" && b.flags.taught && d.turn === 1)
+      shift(-5, 3, "半步截锋");
+    if (key === "pei" && f.fourth && d.turn === 3) {
+      if (move === "discern") shift(6, -6, "雪下听锋，破第四剑");
+      else shift(-4, 6, "第四剑自足下挑起");
+    }
+    if (
+      key === "ye" &&
+      !f.lostStake &&
+      (f.array || f.heldStake) &&
+      d.turn === 2
+    ) {
+      if (f.caughtYe && move === "discern") shift(5, -6, "听空响，辨末钉");
+      else shift(-3, 5, "第七钉");
+    }
+    if (key === "guard" && f.coal && d.turn < 2)
+      shift(-3, 4, "罗砺用矿晶淬过飞刀");
+    if (key === "final" && f.closedDebt && d.turn === 0)
+      shift(0, 6, "照玄旧怨，截潮抢攻");
+    if (key === "final" && f.scar && move === "guard")
+      shift(5, -3, "左手回剑慢半拍");
+    if (f.reserve) shift(2, -4, "护身符");
+    const quote = rivalExchange(s, e.name, {
+      battle: d,
+      encounter: { ...e, pattern: [expected], coreOpen: expected === "strike" },
+      power,
+      move,
+      effect: d.effect,
+      adjustments,
+      arrayCore: e.kind === "array",
+      useHerbs,
+      rules: "prepared",
+      pressure: realmPressure(s, e),
+      counterplay: { foe: e.kind, realm: 1, exposedArray: e.kind === "array" },
+      art: art ? { id: art, context } : undefined,
+    });
+    if (!quote) return;
+    const result = executeBattleAction(
+      d,
+      s.herbs,
+      { resolution: "journey", turnLimit: 12 },
+      () => quote,
+      { move, art },
+    );
+    if (!result) return;
+    const { damage, incoming, healing, herbs, outcome } = result;
+    return {
+      id,
+      name,
+      move,
+      result,
+      concealed,
+      notes: adjustments.map((x) => x.note).join(" · "),
+      forecast: {
+        damage,
+        incoming,
+        healing,
+        herbs,
+        outcome,
+        counterRisk: !!quote.counter,
+      },
+    };
+  }
+  const choices: NonNullable<ReturnType<typeof option>>[] = [];
+  for (const move of stance) {
+    const a = option(move, moves[move], move);
+    if (a) choices.push(a);
+  }
+  for (const a of gameArts(context)) {
+    if (!a.error) {
+      const c = option(a.id, a.name, a.move, a.id, combatArtHerbs(a.id) > 0);
+      if (c) choices.push(c);
+    }
+  }
+  if (main === "spring" && s.herbs) {
+    const c = option("herb", "含草回春", "guard", undefined, true);
+    if (c?.forecast.herbs) choices.push(c);
+  }
+  const decision = autoDecision(choices, d.hp, "style", 0, undefined, {
+    commitToEnd: true,
+    playerMax: d.maxHp!,
+    enemy: d.enemy,
+    enemyMax: d.maxEnemy!,
+    main,
+    previous: d.effect,
+    units: d,
+    rules: { recover: false, defend: false, pursue: false },
+  });
+  frame.title = e.name + " · " + opponentRealmName(e);
+  frame.actor = e.name;
+  frame.motion = plan?.style.motion ?? "";
+  frame.tell =
+    (plan?.skill.name ?? "灵流将变") +
+    "　" +
+    (concealed ? "气机未明" : moves[expected] + "可破");
+  if (key === "pei" && f.fourth && d.turn === 3)
+    frame.tell = "第四剑 · 足下霜动，辨影可截。" + frame.tell;
+  if (key === "ye" && f.heldStake && d.turn === 2)
+    frame.tell = "末钉前少了一响，辨影可破。" + frame.tell;
+  frame.story = source.hint;
+  function finish(win: boolean, withdraw = false) {
+    v.duel = null;
+    delete f.reserve;
+    if (win) v.wins++;
+    else if (!withdraw) {
+      v.losses++;
+      v.lost[key] = (v.lost[key] ?? 0) + 1;
+      if (v.scene !== "ring" && d.source !== "spar")
+        s.injury = Math.min(6, s.injury + 1);
+    }
+    const before = v.scene;
+    b.last = "";
+    source!.finish!(win, withdraw);
+    b.cue = win ? "minor-break" : withdraw ? "cloth-lift" : "failure";
+    b.last =
+      (win ? "胜。" : withdraw ? "收势。" : "败。") +
+      (b.last ||
+        (before === v.scene
+          ? withdraw
+            ? "退回阵外。"
+            : "记下了变招，养伤后再试。"
+          : ""));
+  }
+  function play(c: (typeof choices)[number]) {
+    const { result: r } = c;
+    Object.assign(d, r.battle);
+    d.roll = p.roll();
+    d.effect = c.move;
+    s.herbs = r.remainingHerbs;
+    b.cue = c.move;
+    const log =
+      c.name +
+      " · 破敌 " +
+      r.damage +
+      "　承伤 " +
+      r.incoming +
+      (r.healing ? "　回气 " + r.healing : "");
+    if (r.outcome !== "ongoing") {
+      finish(r.outcome === "win");
+      b.last = log + (c.notes ? "　" + c.notes : "") + "　" + b.last;
+    } else b.last = log + (c.notes ? "　" + c.notes : "");
+  }
+  const auto =
+    choices.find((c) => c.id === decision?.id) ??
+    choices.find((c) => !c.forecast.herbs);
+  if (auto && !auto.forecast.herbs)
+    add("auto", "自动斗法", "不动用灵草", () => play(auto));
+  else {
+    const basic = choices.find((c) => !c.forecast.herbs);
+    if (basic) add("auto", "自动斗法", "不动用灵草", () => play(basic));
+  }
+  for (const c of choices)
+    add(
+      c.id,
+      c.name,
+      (c.forecast.herbs ? "耗草 " + c.forecast.herbs + " · " : "") +
+        (concealed
+          ? "待看虚实"
+          : "破敌 " + c.forecast.damage + " · 承伤 " + c.forecast.incoming),
+      () => play(c),
+    );
+  add(
+    "withdraw",
+    "撤招",
+    v.scene === "ring" ? "认负离台" : "不添伤，可能错失机缘",
+    () => finish(false, true),
+  );
+}

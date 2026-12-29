@@ -2,16 +2,22 @@ import {exposedLine,channelTurn} from "./field-turn";
 import { estateWard } from "../foundation-journey/estate-ward";
 import { interruption } from "../turning-point/encounter";
 import {moonArt,serpentTurn,rescueFromPool} from "./moon/combat";
-import { executeBattleAction, activeCombatScale, orderReason, type SpiritOrder } from "../combat";
-import { combatText } from "../combat/index";
+import {
+  executeBattleAction,
+  activeCombatScale,
+  orderReason,
+  combatText,
+  type SpiritOrder,
+  type CombatArt,
+  type Move,
+  type CombatAdjustment,
+} from "../combat";
 import { foundationArtContext, foundationArtError, foundationOpponent } from "./combat-arts";
-import type { CombatArt } from "../combat";
 import { sharedJourneyDone } from "./heroine";
 import { foundationPower } from "./power";
 import { realmPressure } from "../realm-pressure";
 import type { State } from "../world";
-import { rivalExchange } from "../combat/rival-exchange";
-import type { Move, CombatAdjustment } from "../combat";
+import { rivalExchange } from "../combat/game";
 import { expectedMove, tacticalAdjustment } from "./tactics";
 import { challenges, isGuestBout } from "./content";
 import { frontierResponses } from "./frontier-current";

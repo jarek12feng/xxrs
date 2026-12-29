@@ -5,8 +5,7 @@ import SpecialConversation from "../../presentation/dialogue/SpecialConversation
 import RivalField from "../../field-signs/RivalField.vue";
 import { computed, ref, watch } from "vue";
 import type { State } from "../../world";
-import { combatArts, type Move, type CombatArt } from "../../combat";
-import {rivalCast} from "../../combat/rivals";
+import { combatArts, rivalCast, type Move, type CombatArt } from "../../combat";
 import { gameArts } from "../../combat/game";
 import { artOptions, selectedArt } from "../../scene2d/combat/art-options";
 import { useActorPlayback } from "../../presentation/actor-action/use-actor-playback";

@@ -1,0 +1,397 @@
+import { transfer } from "../economy/holdings";
+import { pay } from "./ledger";
+import type { Page } from "./actions";
+import type { Foe, Volume } from "./state";
+import { moves as moveNames, startBattle } from "../combat";
+import { readiness } from "../combat/game";
+import { rivals, opponent, heardYan } from "./encounters";
+import { exchangeOptions } from "./exchange";
+export function begin(p: Page, foe: Foe, msg = "", keep = false) {
+  const { go, v, s, roll } = p;
+  v.foe = foe;
+  const battle = startBattle(keep ? v.hp : readiness(s, 1).hp, opponent(v).hp);
+  Object.assign(v, battle);
+  v.prev = "";
+  v.edge = 0;
+  v.roll = foe === "duan" ? (roll() < 50 ? 0 : 60) : roll();
+  const heard = foe === "race" && p.main === "breath" && heardYan(v);
+  go(
+    "duel",
+    heard
+      ? "你敛息听见袖口一紧。还是泉边那一剑，起手你认得。"
+      : foe === "smith" && p.f.taught && !p.f.betray
+        ? "裴铸抛起红穗。裴逐风脚下一顿，正是灯下练过的那半步。"
+        : msg || rivals[foe][0] + "已占了先手。",
+    "guard",
+  );
+}
+function resolved(p: Page, win: boolean, msg: string, withdraw = false) {
+  const { v, j, q, mark, go, s, learn, f, clear } = p;
+  const foe = v.foe;
+  const finish = (scene: Volume["scene"], note: string) =>
+    go(scene, msg + " " + note, win ? "minor-break" : "failure");
+  if (!win) {
+    v.loss++;
+    if (!withdraw) {
+      if (foe === "badger") mark("quietFoot");
+      if (foe === "spider") mark("fieldWard");
+      if (foe === "thief") mark("weave");
+    }
+    if (!withdraw && !["pei", "gong", "rank", "banner", "smith"].includes(foe))
+      s.injury = Math.min(6, s.injury + 1);
+    switch (foe) {
+      case "caravan":
+        return finish(
+          "home",
+          "药箱沉进河里。巩砚拉住了车夫，回身摇了摇头。“这趟没工钱了。”",
+        );
+      case "rescue":
+        return finish("home", "同门退回石洞，等你养好伤再来。");
+      case "smith":
+        mark("iron");
+        return finish(
+          "home",
+          "裴逐风先取了剑穗。钱仍在手，坊市还在招人打捞沉铁。",
+        );
+      case "pei":
+        mark("lamp");
+        if (f.vow) {
+          learn("lantern");
+          mark("taught");
+          return finish(
+            "cart",
+            "裴逐风果然守约，慢演一遍照夜步。山下传来车铃。",
+          );
+        }
+        return finish(
+          "cart",
+          "灯影落在裴逐风脚边。他放慢了第三剑。下山时，药车正要启程。",
+        );
+      case "gong":
+        return finish("cross", "巩砚抢先稳住前轮。你还可以护尾车。");
+      case "badger":
+        return finish(
+          "home",
+          withdraw
+            ? "山路还在。歇好再去。"
+            : "退到坡下才看清，岩獾扑前要蹬两次石。再上坡能看清它的起手。",
+        );
+      case "yan":
+      case "snake":
+        mark("retry");
+        return finish(
+          "home",
+          (foe === "yan" && f.sold
+            ? "严策收索带走母根。"
+            : foe === "yan"
+              ? "严策抢先摘了主株。"
+              : "主株卷进了深潭。") + "沿冷水往上摸，旁草也能淬脉。",
+        );
+      case "duan":
+        if (v.book === "me" || v.book === "lu") v.book = "duan";
+        mark("seized", "cutoff");
+        return finish("door", "段厉夹书而去。记住青嶂的刀痕，等他日再讨。");
+      case "race":
+        mark("lost");
+        return finish("split", "严策先取走了丹。匣底还刻着一张方子。");
+      case "chi":
+        v.economy.north = "chi";
+        v.deadline = s.month + 9;
+        mark("paid", "lostRace", "healed");
+        clear("fail");
+        return finish("home", "陆迟接住药匣。“这回得先顾我自己了。”");
+      case "heron":
+        mark("paid");
+        return finish("home", "师兄接下丹瓶。这一炉没剩下第二枚。");
+      case "thief":
+      case "spider": {
+        const crop = f.mature;
+        if (!crop) mark("lostRace");
+        else if (!withdraw) mark("stump");
+        clear("mature", "herb");
+        return finish(
+          "home",
+          crop
+            ? withdraw
+              ? "药圃这株芝丢了。可以补种。"
+              : "许照岚从泥里捧出半截幼根。“渠还在。补十二石，能省一半工夫。”"
+            : "采药队带走了北坡的芝。去药庐问开炉的日子。",
+        );
+      }
+      case "guard":
+      case "marten":
+      case "copper": {
+        if (withdraw)
+          return finish("home", "你把行装交还。没走完这一趟，领不到工钱。");
+        mark(
+          foe === "guard"
+            ? "sawGuard"
+            : foe === "marten"
+              ? "sawMarten"
+              : "sawCopper",
+        );
+        return finish(
+          "home",
+          foe === "guard"
+            ? "师兄收起木刀。“这趟没工钱。来，盯着我的手腕，头两招我再走一遍。”"
+            : foe === "marten"
+              ? "药篓翻了，没挣到工钱。你顺着爪印看清了灵貂扑来的头两步。"
+              : "阵图没能补全，图钱没着落。郁青拿炭笔圈出了铜卫头两步的落脚处。",
+        );
+      }
+      case "lord":
+      case "idol": {
+        if (withdraw) return finish("home", "闸还开着，养好伤可沿原路再来。");
+        if (f.stoneEcho)
+          return finish(
+            "home",
+            "又是第三响之后乱了脚步。后半阵得看清招式，药草也能应急。",
+          );
+        if (f.oldRoad) {
+          mark("stoneEcho");
+          return finish(
+            "home",
+            "你把耳朵贴在石阶上。第一声是落脚，第二声才是转轴。再来，头两招都认得了。",
+          );
+        }
+        mark("oldRoad");
+        return finish(
+          "home",
+          "石屑沾在鞋底。你记下石傀起手的震颤，再来能辨第一合。",
+        );
+      }
+      default:
+        return finish("home", "先回山休整。看清虚招再进身。");
+    }
+  }
+  switch (foe) {
+    case "caravan":
+      pay(s, "cart", "me", 36);
+      pay(s, "cart", "gong", 16);
+      return finish(
+        "home",
+        "巩砚翻过押帖。“你守住两车，三十六。我领头车的十六。”",
+      );
+    case "rescue":
+      mark("seatGuard");
+      return finish(
+        "dose",
+        "你把担架抬过山门。执事接过染血的布带。“这一席，我荐你去争。”",
+      );
+    case "smith":
+      mark("order");
+      return finish("gear", "红穗落地。裴逐风收剑让出炉位。“你先挑。”");
+    case "pei":
+      learn("lantern");
+      return finish("promise", "灯影没入衣袖。你学会了《照夜篇》。");
+    case "gong":
+      mark("press");
+      return finish("cross", "轮子停了。头车押帖在你手中。");
+    case "copper":
+    case "marten":
+    case "guard": {
+      const k = q.gates;
+      q.preparations[k]![v.route] = 3;
+      mark("trial");
+      const pay =
+        (v.route === "medicine" ? 12 : 10) +
+        (k ? 4 : 0) +
+        (k && v.route === "wander" ? 2 : 0);
+      transfer(s, pay);
+      if (v.route === "sect") {
+        j.contribution += 2;
+        j.duties++;
+      }
+      return finish(
+        "home",
+        "交还借来的行装。" +
+          (v.route === "sect" ? "师门记下两点功劳。" : "雇主验过了货。") +
+          "工钱 " +
+          pay +
+          " 石。",
+      );
+    }
+    case "badger":
+      mark("badger");
+      return finish("spring", "倒木架上对岸。水响里夹着一声剑鸣。");
+    case "yan":
+      return begin(
+        p,
+        "snake",
+        msg + " 你压住了严策的手腕。水面又泛起两层涟漪。",
+        true,
+      );
+    case "snake":
+      return finish("roots", "蟒身滑落。你按住母根，身边却传来一声呛咳。");
+    case "duan":
+      mark("cutoff");
+      return finish("blade", "刀落石阶。段厉空着两手，背后只剩悬崖。");
+    case "idol": {
+      mark("guardian");
+      const learned = v.edge >= 2;
+      if (learned) mark("latch");
+      return begin(
+        p,
+        "lord",
+        learned
+          ? "两尊石傀同一套机括。碎石往里飞时，辨影。你已经认得这招了。"
+          : "穿过巡廊，碎石正往阵眼里飞。",
+        true,
+      );
+    }
+    case "lord":
+      if (v.economy.swallow && s.month >= v.economy.swallow) {
+        mark("core", "gem", "lost");
+        q.essence = true;
+        return finish(
+          "split",
+          "石匣里只剩药方。渡头的闭关帖上，是严策的名字。",
+        );
+      }
+      if (s.month > 204 && !f.yanDead) mark("late");
+      mark("core", "gem");
+      q.essence = true;
+      if (f.yanDead || !v.economy.vault || s.month < v.economy.vault) {
+        mark("key");
+        return finish("coffer", "晶髓已入囊。石台上灰尘未动，你赶在了头一个。");
+      }
+      return finish("coffer", "晶髓已入囊。石台后，有人碰响了铜环。");
+    case "race":
+      v.economy.swallow = 0;
+      mark("key");
+      return finish(
+        "coffer",
+        f.late ? "严策松开匣锁。" : "严策退了半步。石梁开始倾斜。",
+      );
+    case "spider":
+      return finish(
+        "hill",
+        "兽爪松开，露出一株鲜亮的芝。石缝里却还有一线金须。",
+      );
+    case "thief":
+      clear("mature");
+      mark("herb");
+      return finish("home", "主须完好。带回药庐，终于可以开炉。");
+    case "banner":
+      transfer(s, 8);
+      mark("win1");
+      return finish("home", "巩砚抹掉车辙，递来头旗。首胜 8 石。");
+    case "rank":
+      transfer(s, 12);
+      mark("win2");
+      return finish("home", "裴逐风收剑一笑。“这下得我讨教了。”首胜 12 石。");
+    case "hunter":
+      transfer(s, 16);
+      mark("hunter");
+      return finish("home", "猎户取去兽牙，付你 16 石。");
+    case "chi":
+      mark("herb");
+      return finish(
+        "home",
+        "陆迟收剑，替你把匣子系牢。“说好比剑定归属，算数。”",
+      );
+    case "heron":
+      s.pills++;
+      mark("paid");
+      return finish("home", "执事当众启封。炉中只这一瓶，归你。");
+  }
+}
+
+export function fights(p: Page) {
+  const { v, add, f, roll, cord, s } = p;
+  const foe = v.foe;
+  const { choices, automatic, opening } = exchangeOptions(p);
+  function play(row: (typeof choices)[number]) {
+    const { result, move } = row;
+    const { battle, exchange, outcome, damage, incoming, healing } = result;
+    const hit = exchange.correct;
+    v.hp = battle.hp;
+    v.enemy = battle.enemy;
+    v.turn = battle.turn;
+    v.prev = move;
+    s.herbs = result.remainingHerbs;
+    if (row.blocked) p.clear("shield");
+    if (hit) v.edge++;
+    if (foe === "yan") p.mark("heardYan");
+    const text =
+      (row.blocked ? "护腕碎裂。" : "") +
+      row.name +
+      " · " +
+      (hit ? "破招" : exchange.counter ? "遭反制" : "未破招") +
+      "。" +
+      rivals[foe][0] +
+      " −" +
+      damage +
+      "，你" +
+      (incoming ? " −" + incoming : "未伤") +
+      (healing ? "，回气 " + healing : "") +
+      "。";
+    if (outcome === "loss")
+      return resolved(p, false, text + (v.hp ? " 久战未决。" : " 力竭。"));
+    if (foe === "yan" && f.sold && v.turn === 2 && v.edge < 2) {
+      return resolved(
+        p,
+        false,
+        text +
+          (hit
+            ? " 首合没截住索头，护住了人，药却离了水。"
+            : " 没拦住第二次收索，药已离水。"),
+        true,
+      );
+    }
+    if (
+      foe === "duan" &&
+      v.turn === 2 &&
+      !hit &&
+      !cord &&
+      (!f.signal || f.lied || f.cut)
+    )
+      return resolved(p, false, text + " 篓带被挑断。", true);
+
+    if ((foe === "pei" || foe === "gong") && (v.turn >= 3 || outcome === "win"))
+      return resolved(p, v.edge >= 2, text);
+    if (outcome === "win") return resolved(p, true, text);
+    v.roll =
+      (foe === "pei" || foe === "duan") && v.turn === 1
+        ? roll() < 50
+          ? 1
+          : 61
+        : foe === "pei"
+          ? 2
+          : roll();
+    v.last =
+      text +
+      (foe === "yan" && f.sold && v.turn === 1
+        ? " 索套已绕住根，两合内须连破两招。"
+        : "");
+
+    v.cue = hit ? move : "failure";
+  }
+  if (automatic)
+    add(
+      "auto",
+      "自动斗法",
+      (opening === 2 ? "前两合识招 · " : opening ? "识破起手 · " : "") +
+        "战至胜负 · 不用药",
+      () => play(automatic),
+    );
+  for (const row of choices) {
+    const { damage, incoming, healing, herbs } = row.forecast;
+    const hint =
+      (herbs ? herbs + " 草 · " : "") +
+      (row.concealed
+        ? row.name === moveNames[row.move]
+          ? "变招难测"
+          : moveNames[row.move] + " · 变招难测"
+        : (row.result.exchange.correct ? "破招 · " : "") +
+          "伤敌 " +
+          damage +
+          " · 受击 " +
+          incoming +
+          (healing ? " · 回 " + healing : ""));
+    add(row.id, row.name, hint, () => play(row));
+  }
+  add("run", "撤出交锋", foe === "duan" ? "舍札脱身" : "让出眼前机会", () =>
+    resolved(p, false, "你收招后退。", true),
+  );
+}

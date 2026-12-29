@@ -1,11 +1,20 @@
 import type { State } from "../world";
 import {
-  applyCombatArt, combatArts, combatArtHerbs, resolveTurn, startRealmBattle,
-  type Move, type BattleOutcome, type BattleState, type CombatArt,
+  applyCombatArt,
+  combatArts,
+  combatArtHerbs,
+  resolveTurn,
+  startRealmBattle,
+  duelExchange,
+  nextRival,
+  openRival,
+  rivalIntent,
+  type Move,
+  type BattleOutcome,
+  type BattleState,
+  type CombatArt,
 } from "../combat";
 import { gameArtContext, gameArtError, gameArts, readiness } from "../combat/game";
-import { duelExchange } from "../combat/duel";
-import { nextRival, openRival, rivalIntent } from "../combat/rivals";
 import { artifactReady } from "../equipment/control";
 import { qinLife } from "./history";
 

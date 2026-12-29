@@ -7,7 +7,7 @@ import { combatFeedback, type CombatFeedback } from "./feedback";
 import type { BattleId, JourneyAction } from "./state";
 import { expectedMove } from "./tactics";
 
-import {rivalCast} from "../combat/rivals";
+import {rivalCast} from "../combat";
 function liveSnapshot(s: State): CombatSnapshot | null {
   const duel = s.foundationJourney.duel;
   if (!duel) return null;

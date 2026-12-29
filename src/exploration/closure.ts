@@ -23,9 +23,9 @@ function passageRecord(encounter: Encounter | null): string {
 
 /** The person holding the letter when the lighthouse keeper returns to his post. */
 export function keeperLetterScene(s: State) {
-  const trail = s.journey.approach === "rescue"
+  const trail = (s.second?.flags.returnBlade ? "旧剑上的两道潮痕与灯下的水线一一相合。你循着那缕剑意，认出了陆家的船号。" : "") + (s.journey.approach === "rescue"
     ? "你照采药人指的方向到了塔下。"
-    : s.journey.approach === "trace" ? "你把从石壁上抄下的那行字递过去。" : "";
+    : s.journey.approach === "trace" ? "你把从石壁上抄下的那行字递过去。" : "");
   const aid = s.journey.encounters.sea?.aid;
   if (s.month >= firstRosterEnds) return {
     context: trail + (luPresent(s) && aid === "luchi" ? "陆迟按住旧信封，辨出父亲的笔迹。灯下的值簿已经续了好几册。" :
@@ -55,7 +55,7 @@ const motherReply = "你给他写，家里的门没换。等换了班，叫他�
 
 export function familyDelivery(s: State): string {
   if (s.month >= firstRosterEnds)
-    return "陆家门上的旧号只剩半边。收信人捧来一匣旧笺，逐字对过落款，把亲笔信放进写着「转交母亲」的那一格。";
+    return (s.second?.flags.returnBlade ? "你引动剑意，木剑上的潮痕在信封旁亮了一瞬。收信人认出旧剑，忙把门推开。" : "") + "陆家门上的旧号只剩半边。收信人捧来一匣旧笺，逐字对过落款，把亲笔信放进写着「转交母亲」的那一格。";
   if (s.story.luchi === "distant")
     return "陆迟来开的门。隔着门槛，他看了你一会儿，才接过亲笔信。屋里有人问是谁。他回过头：“娘，是听松渡口那位。带了爹的信来。”他把门开大了些，给你让出路。";
   if (s.month >= 30 * 12)

@@ -125,7 +125,7 @@ const task = (tier: DeedTier, method: Method): RecognitionAction => ({
               }}</small
             >
             <small>{{
-              quote(task(tier, method)).error || "此行无新增伤势；确认后出发"
+              quote(task(tier, method)).error || "此行无新增伤势"
             }}</small>
           </button>
         </div>

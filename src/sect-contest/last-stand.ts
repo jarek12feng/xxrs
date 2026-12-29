@@ -1,8 +1,13 @@
-import { rivalUnderPressure, rivalResponses } from "../combat";
-import type { CombatAdjustment, CombatArt, Move } from "../combat";
+import {
+  rivalUnderPressure,
+  rivalResponses,
+  planDuel,
+  type CombatAdjustment,
+  type CombatArt,
+  type Move,
+} from "../combat";
 import { contestPeer } from "./peers";
 import type { SectContest } from "./state";
-import {planDuel} from "../combat/duel";
 import {contestStyles} from "./styles";
 
 interface Counter {

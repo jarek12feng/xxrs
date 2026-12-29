@@ -1,0 +1,15 @@
+homecoming lamp true 0 1
+cloudWall moon true 0 1
+conclave witness true 0 1
+vow brew true 0 1
+heart heart true 0 1
+video [ 0.2173, 8, 1920, true ]
+nascent emerge true 0 1
+north north true 0 1
+halfGate summit true 0 1
+return one true 0 1
+gate gate true 0 1
+ascend finish true 0 1
+farewell note true 0 1
+stay finish true 0 1
+teach finish true 0 1

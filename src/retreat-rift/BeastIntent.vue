@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { duelMana, type BattleState } from "../combat";
-import { rivalIntent } from "../combat/rivals";
+import { duelMana, rivalIntent, type BattleState } from "../combat";
 
 const props = defineProps<{ battle: BattleState; foe: string }>();
 const plan = computed(() => rivalIntent(props.battle, props.foe, props.battle.maxEnemy ?? props.battle.enemy));
