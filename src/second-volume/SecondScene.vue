@@ -13,7 +13,7 @@ import { opportunity, type Desk } from "../economy/market";
 import { computed, ref, watch, nextTick, onBeforeUnmount } from "vue";
 import type { State, Intent } from "../world";
 import PuzzleBoard from "../puzzles/PuzzleBoard.vue";
-import { suFigure } from "./attire";
+import { sceneFigure } from "./attire";
 import { letters } from "../high-realms/letters";
 import { trailNotes } from "../high-realms/explore";
 import { highView } from "../high-realms/rules";
@@ -145,35 +145,6 @@ const land = computed(() => {
     "/art/" + (backgrounds[key] ?? "foundation-journey") + "/" + key + ".webp"
   );
 });
-const peopleArt: Record<string, string> = {
-  闻岑: "foundation-journey/wen-cen-return-v1",
-  顾沧遥: "conclave/gu-cangyao-v1",
-  俞枭: "characters/raider",
-  青衣人: "scene-people/cen-ji-standing-v1",
-  阿满: "lizhao/aman",
-  韩砺舟: "review-fixes/han-lizhou",
-  阮芷: "shadow-trail/ruan-zhi",
-  纪闻霜: "conclave/ji-wenshuang-v1",
-  叶问苓: "conclave/ye-wenling-v1",
-  阙行舟: "nascent-journey/que-xingzhou",
-  沈渡虚: "nascent-journey/sluice-master",
-  陆迟: "characters/luchi",
-  巩砚: "characters/gongyan",
-  卢雁回: "scene-people/lu-yanhui-standing-v1",
-  段厉: "characters/raider",
-  许照岚: "scene-people/xu-zhaolan-standing-v1",
-  温蘅: "characters/wenheng",
-  季衡: "initiation/jiheng-standing",
-  郁青: "characters/yuqing",
-  郁晚舟: "foundation-journey/healer-sister",
-  贺崇: "secret-pact/he-chong-field-v1",
-  叶照: "secret-pact/ye-zhao-field-v1",
-  裴逐风: "characters/peizhufeng",
-  罗砺: "foundation-journey/rank-luoli",
-  祝庭: "foundation-journey/ferry-guard",
-  严策: "foundation-journey/ferry-guard",
-  柳知微: "scene-people/lizhao-apothecary-v1",
-};
 const beasts: Record<string, string> = {
   寒潭鳞蛟: "puppets/pearl-dragon",
   泉底寒蛟: "puppets/pearl-dragon",
@@ -189,7 +160,7 @@ const beasts: Record<string, string> = {
   吞毒炉蟾: "bestiary/furnace",
   木鹿禁: "puppets/orchid-stag",
 };
-const su = computed(() => suFigure(props.game));
+const person = computed(() => sceneFigure(props.game, frame.value.actor));
 const current = computed(() => !late.value && v.value.scene === "flow" && "current" in frame.value ? frame.value.current : undefined);
 const actor = computed(() => {
   const name = frame.value.actor;
@@ -214,22 +185,7 @@ const actor = computed(() => {
       return "/art/hero-life/nascent-attack.webp";
     if (name === "沉钟阵") return "/art/treasures/bell.webp";
   }
-  if (name === "苏婉宁") return su.value.src;
-  if (name === "贺崇" && d.value)
-    return "/art/secret-pact/he-chong-combat.webp";
-  if (name === "秦照晚")
-    return (
-      "/art/qin-zhaowan/" +
-      (d.value || late.value?.passage || v.value.scene === "fire"
-        ? "saber"
-        : "forge") +
-      ".png"
-    );
-  return (
-    "/art/" +
-    (peopleArt[name] || beasts[name] || "conclave/spirit-array-stone-v1") +
-    ".webp"
-  );
+  return person.value?.src ?? "/art/" + (beasts[name] || "conclave/spirit-array-stone-v1") + ".webp";
 });
 const hero = computed(() => {
   if (
@@ -272,6 +228,7 @@ const details = ref(false),
   prep = ref(false),
   dock = ref<HTMLElement>();
 const other = computed(() => !desk.value && !prep.value ? company(props.game) : undefined);
+const witness = computed(() => other.value && sceneFigure(props.game, other.value.name));
 const aside = ref(false);
 watch([other, () => b.value.step], () => { aside.value = false; });
 const puzzle = computed(() =>
@@ -652,8 +609,8 @@ const notes = computed(() => {
       </template>
       <LongwindCurrents v-if="current && !atHome" :current="current" />
       <FurnaceSlip v-if="!late && !atHome && game.foundationJourney.epilogue && (v.scene==='core'||v.scene==='ascend')" :core="game.goldenCore" :herbs="game.materials?.foundation ?? 0" :entering="v.scene==='ascend'" />
-      <button v-if="other" class="companion-figure" type="button" :disabled="!!d || busy || lock" :aria-label="'听' + other.name + '说话'" :aria-pressed="aside" @click="details=false;aside=!aside">
-        <img :src="'/art/' + peopleArt[other.name] + '.webp'" alt="" />
+      <button v-if="other && witness" class="companion-figure" :class="{ mirror: witness.mirror }" type="button" :disabled="!!d || busy || lock" :aria-label="'听' + other.name + '说话'" :aria-pressed="aside" @click="details=false;aside=!aside">
+        <img :src="witness.src" alt="" />
         <span>{{other.name}}</span>
       </button>
       <PuzzleBoard v-if="puzzle" :puzzle="puzzle" @move="take" />
@@ -671,26 +628,11 @@ const notes = computed(() => {
         :data-actor="frame.actor"
         :aria-label="'查看' + frame.actor"
         :class="{
-          mirror:
-            frame.actor === '苏婉宁'
-              ? su.mirror
-              : ['界外身', '小界心魔', '碑中身', '碑中真影'].includes(frame.actor) ||
-                (![
-                  '季衡',
-                  '阙行舟',
-                  '纪闻霜',
-                  '阮芷',
-                  '韩砺舟',
-                  '阿满',
-                ].includes(frame.actor) &&
-                  !!peopleArt[frame.actor]),
-          ember: frame.actor === '秦照晚',
-          array:
-            d &&
-            !['苏婉宁','界外身','小界心魔','碑中身','碑中真影'].includes(frame.actor) &&
-            !peopleArt[frame.actor] &&
-            !beasts[frame.actor] &&
-            frame.actor !== '秦照晚',
+          mirror: person?.mirror ?? ['界外身', '小界心魔', '碑中身', '碑中真影'].includes(frame.actor),
+          cultivator: !!person && !!late,
+          ember: frame.actor === '秦照晚' && !late && (!!d || v.scene === 'fire'),
+          array: d && !person && !beasts[frame.actor] &&
+            !['界外身', '小界心魔', '碑中身', '碑中真影'].includes(frame.actor),
         }"
         @click="inspect"
       >
@@ -880,6 +822,32 @@ const notes = computed(() => {
 .second[data-high="true"][data-land="thunder-cleft"] .actor-body span {
   bottom: -21%;
 }
+.second[data-stage="surrender"] .actor-body[data-actor="秦照晚"] img {
+  scale: 0.8;
+  transform-origin: bottom;
+}
+/* Share a height limit when the side panel leaves little width for two figures. */
+@media (min-width: 851px) and (max-aspect-ratio: 8/5) {
+  .second[data-high="true"] .view-field:has(.cultivator) {
+    container-type: inline-size;
+  }
+  .second[data-high="true"] .view-field:has(.cultivator) :is(.hero-body, .actor-body) {
+    max-height: 38cqw;
+  }
+  .second[data-high="true"]:not(.company) .view-field .actor-body.cultivator {
+    width: 36%;
+    right: 5.5%;
+  }
+  .second[data-high="true"][data-land="thunder-cleft"]:not(.company) .view-field .actor-body.cultivator {
+    right: 0;
+  }
+}
+@media (max-width: 1100px) {
+  .second[data-high="true"] .actor-body.cultivator span {
+    bottom: auto;
+    top: 100%;
+  }
+}
 .second[data-high="true"][data-land="thunder-cleft"] .view-land {
   background-position: right center;
 }
@@ -999,7 +967,7 @@ const notes = computed(() => {
   position:absolute; left:42%; width:19%; bottom:29%; height:40%;
   padding:0; border:none; background:transparent !important; outline:none; filter:drop-shadow(2px 6px 4px #011b1fa6);
 }
-.companion-figure img {height:100%; width:100%; object-fit:contain; object-position:bottom; transform:scaleX(-1)}
+.companion-figure img {height:100%; width:100%; object-fit:contain; object-position:bottom;}
 .second .companion-figure:disabled { opacity:.85; cursor:default; pointer-events:none; }
 .second .companion-figure:is(:hover,:focus-visible,[aria-pressed=true]):enabled {
   filter:drop-shadow(0 0 7px #ffe7ac);
@@ -1136,6 +1104,7 @@ const notes = computed(() => {
 .second .response {
   z-index: 2;
 }
+.second[data-high="true"] .actor-body:is([data-actor="秦照晚"], [data-actor="阮芷"], [data-actor="阙行舟"]),
 .second.fighting .actor-body[data-actor="贺崇"] {
   width: 33%;
 }

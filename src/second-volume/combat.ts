@@ -17,7 +17,8 @@ import {
 } from "../combat/game";
 import { moonArt } from "../foundation-journey/moon/combat";
 import { foundationPower } from "../foundation-journey/power";
-import { realmPressure, opponentRealmName } from "../realm-pressure";
+import { realmPressure } from "../realm-pressure";
+import { duelTitle } from "./peer-realm";
 import type { Page } from "./page";
 import { opponents } from "./opponents";
 
@@ -215,7 +216,7 @@ export function combat(p: Page) {
     units: d,
     rules: { recover: false, defend: false, pursue: false },
   });
-  frame.title = e.name + " · " + opponentRealmName(e);
+  frame.title = duelTitle(s, e);
   frame.actor = e.name;
   if (key === "flow") frame.current = concealed ? "hidden" : expected;
   frame.motion = plan?.style.motion ?? "";
