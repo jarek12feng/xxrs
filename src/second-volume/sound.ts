@@ -90,7 +90,11 @@ export function secondMusic(s: State): MusicCue | undefined {
       return "grand-mountains";
     case "snow":
     case "ore":
-      return "hollow-stone";
+      return f.passWitness
+        ? "shared-tea"
+        : f.passLost
+          ? "lost-tide"
+          : "hollow-stone";
     case "chart":
     case "invite":
       return f.snatch ? "one-brush" : "long-reunion";
@@ -120,8 +124,9 @@ export function secondMusic(s: State): MusicCue | undefined {
       return "herb-lamplight";
     case "ceremony":
       return "cinema-vow";
-    case "stable":
     case "core":
+      return s.goldenCore.pills ? "grand-gate" : "herb-lamplight";
+    case "stable":
       return "home";
     case "flow":
     case "ascend":

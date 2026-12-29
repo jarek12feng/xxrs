@@ -1,3 +1,4 @@
+import { lives } from "../timeline/cultivators";
 import { oldPromises } from "./old-promises";
 import type { Page } from "./page";
 import { rank } from "./lives";
@@ -131,28 +132,34 @@ export function road(p: Page) {
     older = s.second!.flags;
   switch (v.scene) {
     case "ford": {
-      const found = has("lesson-ruler");
+      const found = has("lesson-ruler") || has("fordRule");
+      const together = s.month < lives.ye.end && s.month < lives.gu.end;
       show(
-        "古渡 · 水往高处流",
+        found ? "古渡 · 尺背第三痕" : "古渡 · 水往高处流",
         found
-          ? "一寸水痕贴在尺背，倒着爬过你的指尖。峡口的飞舟正次第入谷。"
+          ? together
+            ? "叶问苓把潮尺贴上堤桩。顾沧遥一掌按下，尺背却多出第三道水痕。“这段暗流，你肯画在公图上么？回舟时，咱们各守一头。”"
+            : "尺背第三痕正对着一道旧掌印。渡口的潮图换了新纸，那条回流还无人落笔。"
           : early.beltKnot
             ? "拴在礁上的正是巩砚的活扣。绳尾沉在水里，一条灵虺衔着铜尺逆流而上。"
             : "水往东去，尺上的刻痕却一道道往西亮。一条灵虺衔住尺尾，钻进飞舟下的倒影。",
         "ferry",
-        found ? "" : "衔月灵虺",
-        found ? "vista" : "split-echo",
+        found ? (together ? "叶问苓" : "") : "衔月灵虺",
+        found ? "two-brushes" : "split-echo",
       );
-      const enter = (won = false) => {
+      function enter(shared = false) {
         s.conclave.introduced = true;
         go(
           "witness",
-          won
-            ? "灵虺松口。你照着尺痕逆行三步，眨眼已在峡外。会谷中有人跪倒。"
-            : "飞舟过峡，场外忽然有人跪倒。",
-          ...(won ? ["fordRule"] : []),
+          (shared
+            ? "潮图上多了一行小字，回程共守。"
+            : found
+              ? "你将第三痕拓入袖中。"
+              : "") + "飞舟过峡，场外忽然有人跪倒。",
+          ...(found ? [shared ? "fordShared" : "fordKept"] : []),
         );
-      };
+        if (found) b.cue = "cloth-lift";
+      }
       if (!found) {
         fight(
           "wake",
@@ -161,17 +168,29 @@ export function road(p: Page) {
           early.beltKnot ? 338 : 378,
           55,
           (w) => {
-            if (w) enter(true);
+            if (w)
+              go(
+                "ford",
+                "灵虺松口。你逆行三步，堤桩上浮起一道旧掌印。",
+                "fordRule",
+              );
           },
           "胜则学会逆水寻隙，失手仍能入谷",
           "beast",
         );
         fork(p, "ruler", "沿两岸旧刻校尺", "寻对水痕，再破两岸的分水印", 0);
       }
+      if (found && together)
+        add(
+          "shareSounding",
+          "三尺合校，同署公图",
+          "叶问苓能借流抢先 · 回舟有人分担火阵",
+          () => enter(true),
+        );
       add(
         "sail",
-        found ? "收起侧尺，入谷" : "随舟过峡",
-        found ? "记住水下的逆流" : "暂且舍下铜尺",
+        found ? "只拓私图，入谷" : "随舟过峡",
+        found ? "争席可独走暗流，不能借公图迎敌" : "暂且舍下铜尺",
         () => enter(),
       );
       return true;

@@ -1,3 +1,4 @@
+import { lives } from "../timeline/cultivators";
 import { resonate, finishResonance } from "../equipment/resonance";
 import { attunement } from "../equipment/attunement";
 import { collect } from "../economy/legacy";
@@ -222,6 +223,16 @@ export function combat(p: Page) {
       shift(0, has("pearl") || d.effect === "discern" ? 0 : 9, "回针引劲");
     if (key === "fourth" && has("suOriginal") && has("joined") && p.su)
       shift(5, -8, "碑阴辨潮");
+    if (has("fordShared")) {
+      if (
+        key === "contest" &&
+        e.name === "叶问苓" &&
+        s.month < lives.ye.end &&
+        d.turn === 0
+      )
+        shift(0, 8, "叶问苓借第三痕抢先");
+      if (key === "ambush" && d.turn < 2) shift(0, -10, "古渡公图，两岸分火");
+    }
     if (has("lesson-ruler") && key === "fourth") shift(5, -5, "侧尺校影");
     if (has("sky-skyWall") && key === "split") shift(0, -6, "界骨镇隙");
     if (key === "threshold") {

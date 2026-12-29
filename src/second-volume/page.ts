@@ -1,6 +1,6 @@
 import { transfer } from "../economy/holdings";
 import type { State } from "../world";
-import { draw, openRival, startRealmBattle } from "../combat";
+import { draw, openRival, startRealmBattle, type Move } from "../combat";
 import { foundationPower } from "../foundation-journey/power";
 import type { BattleId } from "../foundation-journey/state";
 import { opponents, type Enemy } from "./opponents";
@@ -41,6 +41,7 @@ export function page(s: State) {
     tell: "",
     art: "",
     motion: "",
+    current: undefined as Move | "hidden" | undefined,
   };
   const list: Choice[] = [];
   function show(

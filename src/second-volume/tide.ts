@@ -213,12 +213,12 @@ export function tide(p: Page) {
     }
     case "letter":
       show(
-        "崖下 · 还图",
+        "古道回营 · 还图",
         cliffDebt(s)
           ? "“" +
               breaches(c).join("。") +
               "。”她把缺了角的图搁在石上。“说好的一起署名，还算么？”"
-          : "她把两双湿鞋并在一起烘。“你从前只画了个井口。现在，拿去看看。”",
+          : "她把湿鞋并在一起烘，指腹上还压着一道绳印。“幸好你接住了。下回，我要从回程那头量起。”",
         "lamp-room",
         "苏婉宁",
       );
@@ -241,7 +241,11 @@ export function tide(p: Page) {
       } else
         add("return", "交还旧图", "坐下等她烘干衣袖", () => {
           c.end = "returnMap";
-          go("heart", "她往身旁让了让。", "reunion");
+          go(
+            "heart",
+            "她往身旁让了让。“我把凝露双床那条支脉也添上了。带给柳知微，省一道探根阵。”",
+            "reunion",
+          );
         });
       break;
     case "heart": {

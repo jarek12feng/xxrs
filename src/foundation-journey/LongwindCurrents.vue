@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Move } from "../expedition/content";
-defineProps<{ current: Move }>();
+defineProps<{ current: Move | "hidden" }>();
 const descriptions = {
+  hidden: "风眼隐入山雾，叶影散乱，看不清去向。",
   guard: "三股风一齐压向石阶，枯叶被贴在地面。",
   discern: "两道风从石阶两侧相交，一片叶子沿交线翻身。",
   strike: "三股风顺成一道，卷起的枯叶在风口停了一瞬。",
@@ -32,6 +33,8 @@ const descriptions = {
   box-shadow:inset 0 0 22px #bbfff549;
   filter:drop-shadow(0 2px 4px #062c2a);
 }
+[data-current="hidden"] .stream { opacity:0; transition:none; }
+[data-current="hidden"] .eye { filter:blur(5px); opacity:.7; }
 .eye::before,.eye::after {
   content:"";
   position:absolute;

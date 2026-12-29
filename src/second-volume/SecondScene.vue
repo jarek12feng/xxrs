@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { heroPoseArt } from "../presentation/art";
+import { company } from "./company";
+import LongwindCurrents from "../foundation-journey/LongwindCurrents.vue";
+import FurnaceSlip from "./FurnaceSlip.vue";
 import FirstFlight from "./FirstFlight.vue";
 import { wallet } from "../economy/holdings";
 import {journeys,offerNote} from "../economy/peers/report";
@@ -143,6 +146,7 @@ const land = computed(() => {
   );
 });
 const peopleArt: Record<string, string> = {
+  闻岑: "foundation-journey/wen-cen-return-v1",
   顾沧遥: "conclave/gu-cangyao-v1",
   俞枭: "characters/raider",
   青衣人: "scene-people/cen-ji-standing-v1",
@@ -186,6 +190,7 @@ const beasts: Record<string, string> = {
   木鹿禁: "puppets/orchid-stag",
 };
 const su = computed(() => suFigure(props.game));
+const current = computed(() => !late.value && v.value.scene === "flow" && "current" in frame.value ? frame.value.current : undefined);
 const actor = computed(() => {
   const name = frame.value.actor;
   if (!name) return "";
@@ -266,6 +271,9 @@ const details = ref(false),
   lock = ref(false),
   prep = ref(false),
   dock = ref<HTMLElement>();
+const other = computed(() => !desk.value && !prep.value ? company(props.game) : undefined);
+const aside = ref(false);
+watch([other, () => b.value.step], () => { aside.value = false; });
 const puzzle = computed(() =>
   "puzzle" in frame.value ? frame.value.puzzle : undefined,
 );
@@ -301,6 +309,7 @@ function followLead() {
   });
 }
 function inspect() {
+  aside.value = false;
   stop();
   details.value = !details.value;
   dock.value
@@ -513,6 +522,7 @@ const notes = computed(() => {
           ? "照玄先毁约"
           : "贺崇先拔剑"),
     f.saved && "叶照留钉",
+    f.passWitness && "古道回营 · 闻岑赠定潮桩",
     f.caughtYe && "曾在外桩与叶照互接归绳",
     f.fourth && "裴逐风第四剑从足下起",
     f.dryBed && "卢雁回标出晴川干涧",
@@ -539,7 +549,7 @@ const notes = computed(() => {
   <main
     v-else
     class="volume-view second"
-    :class="{ fighting: d }"
+    :class="{ fighting: d, company: other }"
     :data-stage="late?.trip?.place ?? late?.scene ?? v.scene"
     :data-high="!!late"
     :data-land="frame.background"
@@ -602,10 +612,10 @@ const notes = computed(() => {
         class="words"
         :class="{ greeting: !late && v.scene === 'ferry' && !details && !desk }"
         aria-live="polite"
-        :key="details ? 'details' : d ? frame.tell : frame.story"
+        :key="aside ? 'aside' : details ? 'details' : d ? frame.tell : frame.story"
       >
         {{
-          desk
+          aside && other && !d ? other.name + "　" + other.words : desk
             ? guide[desk]
             : details
               ? d
@@ -640,6 +650,12 @@ const notes = computed(() => {
           {{ a.text }}
         </button>
       </template>
+      <LongwindCurrents v-if="current && !atHome" :current="current" />
+      <FurnaceSlip v-if="!late && !atHome && game.foundationJourney.epilogue && (v.scene==='core'||v.scene==='ascend')" :core="game.goldenCore" :herbs="game.materials?.foundation ?? 0" :entering="v.scene==='ascend'" />
+      <button v-if="other" class="companion-figure" type="button" :disabled="!!d || busy || lock" :aria-label="'听' + other.name + '说话'" :aria-pressed="aside" @click="details=false;aside=!aside">
+        <img :src="'/art/' + peopleArt[other.name] + '.webp'" alt="" />
+        <span>{{other.name}}</span>
+      </button>
       <PuzzleBoard v-if="puzzle" :puzzle="puzzle" @move="take" />
       <img
         v-if="!landmarks.length && !puzzle"
@@ -976,6 +992,30 @@ const notes = computed(() => {
   object-position: bottom;
   transform: scaleY(-1);
 }
+.second.company .hero-body {left:6%;width:28%;}
+.second.company .actor-body {right:6%;width:26%;}
+.second.company .field-item {left:32%;width:12%;height:14%;bottom:23%;}
+.second .companion-figure {
+  position:absolute; left:42%; width:19%; bottom:29%; height:40%;
+  padding:0; border:none; background:transparent !important; outline:none; filter:drop-shadow(2px 6px 4px #011b1fa6);
+}
+.companion-figure img {height:100%; width:100%; object-fit:contain; object-position:bottom; transform:scaleX(-1)}
+.second .companion-figure:disabled { opacity:.85; cursor:default; pointer-events:none; }
+.second .companion-figure:is(:hover,:focus-visible,[aria-pressed=true]):enabled {
+  filter:drop-shadow(0 0 7px #ffe7ac);
+  outline:none;
+}
+.second .companion-figure:focus-visible span {outline:2px solid #ffdd9c;outline-offset:2px;}
+.second[data-stage="core"] .action-bank:has(button:nth-of-type(6)) {
+  padding:.75em;
+  gap:5px;
+}
+.second[data-stage="core"] .action-bank:has(button:nth-of-type(6)) button {padding:.32em .65em;}
+.second.company.fighting .companion-figure { bottom:35%; height:32%; left:38%; }
+.second.company.fighting .actor-body {right:3%;width:36%;}
+.second[data-stage="flow"] .hero-body.solo {left:13%;}
+.second[data-stage="flow"] .longwind {z-index:1;left:44%;top:41%;width:52%;height:25%;}
+.second .companion-figure span,
 .second .actor-body span {
   position: absolute;
   left: 50%;

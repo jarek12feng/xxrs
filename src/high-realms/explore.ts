@@ -31,6 +31,8 @@ export function trailNotes(p: Page) {
     p.has("twinPlate") && !p.has("iron") && "侧盘可伸入天炉冰窑",
     p.has("lesson-shed") && !p.has("vein") && "蜕影能引开无春冰针",
     p.has("lesson-snow") && !p.has("atlas") && "背风线通往碑阴",
+    p.has("fordShared") && "古渡公图 · 第三痕分写两岸，回舟共守",
+    p.has("fordKept") && "古渡私图 · 第三痕藏在袖底，可逆水穿峡",
     p.has("fordRule") && "识逆流 · 雷网之下另有一层潮",
     p.has("lesson-ruler") && "侧尺能校雷网底部",
     p.has("lesson-lamp") && "回剑能托住界闸悬灯",

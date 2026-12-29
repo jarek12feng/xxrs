@@ -27,6 +27,8 @@ export function sea(p: Page) {
     n = s.nascentSoul,
     wife = v.bond === "su",
     pledged = s.social.bonded;
+  const shared = has("fordShared"),
+    privateMap = has("fordKept");
   function reach() {
     c.depth = 2;
     c.method = "inherit";
@@ -353,7 +355,11 @@ export function sea(p: Page) {
       show(
         "诸宗会 · 最后一席",
         here
-          ? "顾沧遥卷起衣袖，掌心三道裂口。“你已能入谷。这一掌，赌的是下一回碎丹用的潮眼。”"
+          ? shared
+            ? "顾沧遥将公图压在掌下。“古渡第三痕，你画得准。回舟的下游归我守。这一掌，敢不敢赌潮眼？”"
+            : privateMap
+              ? "顾沧遥掌心三道水痕，与你袖里的私图严丝合缝。“原来你也摸清了这一路。来，赌一回潮眼！”"
+              : "顾沧遥卷起衣袖，掌心三道裂口。“你已能入谷。这一掌，赌的是下一回碎丹用的潮眼。”"
           : "前代擂主的掌痕还在。一波回潮压下，紧接着又是一波。",
         "court-empty-v1",
         here ? "顾沧遥" : "",
@@ -416,12 +422,28 @@ export function sea(p: Page) {
       });
       break;
     case "contest": {
-      const name = c.wins === 0 ? "叶问苓" : he ? "贺崇" : "纪闻霜";
+      const absent =
+        !c.wins && s.month >= lives.ye.end && v.duel?.name !== "叶问苓";
+      const name = absent
+        ? "倒潮遗阵"
+        : c.wins === 0
+          ? "叶问苓"
+          : he
+            ? "贺崇"
+            : "纪闻霜";
       show(
         "争席 · " + c.wins + " 胜",
-        "两胜可执引路牌。谷底另有一道退潮水路，只能等最后一舟。",
+        absent
+          ? "叶问苓的席位已空。十二支潮尺仍依她生前的手法结阵。破阵算一胜，两胜得引路牌。"
+          : !c.wins && shared && s.month < lives.ye.end
+            ? "叶问苓轻敲尺背。“第三痕在这儿。台上我可要先借它一步。台下的约，照旧。”两胜得引路牌。"
+            : !c.wins && privateMap && s.month < lives.ye.end
+              ? "叶问苓一眼认出你袖口的潮痕。“那一笔，你到底没肯落在公图上。”两胜得引路牌。"
+              : privateMap
+                ? "两胜可执引路牌。袖底第三痕转亮，不必等末舟了。"
+                : "两胜可执引路牌。谷底另有一道退潮水路，只能等最后一舟。",
         "court-empty-v1",
-        name,
+        absent ? "" : name,
         "last-banner",
       );
       fight(
@@ -439,8 +461,20 @@ export function sea(p: Page) {
             } else b.last = "取首胜，收下本场灵石。";
           }
         },
-        "每胜得 2400 石，败可再约",
+        !c.wins && shared && s.month < lives.ye.end
+          ? "她借潮抢先一合 · 胜得 2400 石"
+          : "每胜得 2400 石，败可再约",
+        absent ? "array" : "human",
       );
+      if (privateMap)
+        add(
+          "slipCurrent",
+          "按私图逆行三步",
+          "三月入谷 · 让席，无赏，失去内府先手",
+          () => go("ambush", "第三道水痕尽头，藏着一线火光。", "spare"),
+          "",
+          3,
+        );
       add(
         "wait",
         "让席走退潮水路",
@@ -456,9 +490,16 @@ export function sea(p: Page) {
     case "ambush":
       show(
         "回舟 · 火纹",
-        has("qinHelp") && qin
-          ? "烈火刚扑到后颈，听雪已从你肩上斩过去。“一命还一命。愣什么，走！”"
-          : "三道火索穿透船底，沿你在外府沾过的炉纹绞上来。",
+        (shared
+          ? s.month < lives.gu.end && s.month < lives.ye.end
+            ? "上游尺鸣，下游掌响。叶问苓和顾沧遥依约分开两道火索。"
+            : "古渡公图还在传抄。两岸守渡人循第三痕，分开了两道火索。"
+          : "") +
+          (has("qinHelp") && qin
+            ? "烈火刚扑到后颈，听雪已从你肩上斩过去。“一命还一命。愣什么，走！”"
+            : shared
+              ? "最后一道火索循着你身上的炉纹绞来。"
+              : "三道火索穿透船底，沿你在外府沾过的炉纹绞上来。"),
         "cliff",
         has("qinHelp") && qin ? "秦照晚" : "",
         "iron-pass",
@@ -478,7 +519,7 @@ export function sea(p: Page) {
               has("qinHelp") && qin ? "qinReturn" : "ink",
             );
         },
-        "破开追火纹",
+        shared ? "公图合守，前两合减轻火势" : "破开追火纹",
         "array",
       );
       break;

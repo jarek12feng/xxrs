@@ -37,7 +37,6 @@ export function formation(p: Page) {
       x.materialCount && x.materialCount + " 灵蕴草",
       x.herbs && x.herbs + " 草",
       x.ward && "护脉丹一枚",
-      x.months + " 月",
     ]
       .filter(Boolean)
       .join(" · ");
@@ -121,6 +120,11 @@ export function formation(p: Page) {
               (f.study ? "辨影后反击，可使折潮诀。" : ""),
         "frontier-valley",
       );
+      p.frame.current = q.won.includes("culmination")
+        ? "strike"
+        : f.before
+          ? "discern"
+          : "guard";
       if (!q.condensation)
         add(
           "channel",
@@ -146,21 +150,31 @@ export function formation(p: Page) {
             () => {
               if (main === "spring") s.herbs -= 2;
               f.before = true;
-              go("flow", "三股风的来路清晰起来。", "discern");
+              go(
+                "flow",
+                "叶贴地便守，两风交会辨影，三股合一时出手。",
+                "discern",
+              );
             },
             main === "spring" ? cost(0, 2) : "",
             main === "spring" ? 0 : 1,
           );
-        fight("finish", "独入长风", "无人代你渡过这道关", "flow", (win) => {
-          if (win) {
-            won("culmination");
-            go(
-              "flow",
-              "风停了。那条在井底见过的路，已在你的丹田里转完一周。",
-              "minor-break",
-            );
-          }
-        });
+        fight(
+          "finish",
+          "独入长风",
+          "叶贴地守，交错辨影，合流出手",
+          "flow",
+          (win) => {
+            if (win) {
+              won("culmination");
+              go(
+                "flow",
+                "风停了。那条在井底见过的路，已在你的丹田里转完一周。",
+                "minor-break",
+              );
+            }
+          },
+        );
       } else cultivate(p, 600, "core", "圆满归山");
       break;
     case "core": {
@@ -213,7 +227,7 @@ export function formation(p: Page) {
           add(
             "borrow",
             "借旧阵修补灵穴",
-            "只耗 40 石 · 守阵两月",
+            "借旧阵 · 只耗 40 石",
             () => {
               pay(40);
               f.discount = true;
@@ -259,14 +273,14 @@ export function formation(p: Page) {
           else service("guard", "请人护持", { kind: "guard" });
         }
         if (!g.temper)
-          service("temper", "温养六年 · " + daoForms[main].name, {
+          service("temper", "温养 · " + daoForms[main].name, {
             kind: "temper",
             form: main,
           });
         rite(
           "start",
-          "服丹行功",
-          "把握 " +
+          "引丹气行功",
+          "叩关才耗丹 · 把握 " +
             odds.chance +
             "% · 根基 " +
             Math.floor(s.foundation / 2) +

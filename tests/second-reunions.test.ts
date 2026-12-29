@@ -1,3 +1,6 @@
+import { createSSRApp, h } from "vue";
+import { renderToString } from "vue/server-renderer";
+import SecondScene from "../src/second-volume/SecondScene.vue";
 import { beforeAll, describe, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { journey } from "../docs/verification/second-volume-1228/play";
@@ -268,4 +271,93 @@ describe("凝丹后重访", () => {
         ).toBe(page);
     }
   });
+});
+
+describe("古道与照玄的见证", () => {
+  function resolveDuel(s: State) {
+    while (s.second!.duel) s = play(s, "auto");
+    return s;
+  }
+  it("倒转阵心后不能再拿它修炼，闻岑的定潮桩确实抵价", () => {
+    const ore = cold.at("ore");
+    expect(has(ore, "turnWind")).toBe(true);
+    const fighting = play(ore, "turnWind");
+    const lost = play(fighting, "withdraw");
+    expect(view(lost).frame.actor).not.toBe("闻岑");
+    expect(has(lost, "keep")).toBe(false);
+    expect(has(lost, "turnWind")).toBe(false);
+    const camp = resolveDuel(load(fighting));
+    expect(view(camp).frame.actor).toBe("闻岑");
+    expect(has(camp, "keep")).toBe(false);
+    expect(run(camp, "turnWind")).toBe(camp);
+    for (const [start, n] of [
+      [lost, 80],
+      [camp, 40],
+    ] as const) {
+      const outer = play(start, "take", "public", "work3");
+      const signed = play(outer, "promise");
+      expect(outer.stones - signed.stones).toBe(n);
+      expect(signed.second!.cash.ye - outer.second!.cash.ye).toBe(n);
+      expect(run(signed, "promise")).toBe(signed);
+    }
+    expect(load({ ...ore, version: 180 }).second).toEqual(ore.second);
+    expect(() => load({ ...camp, version: 180 })).toThrow();
+  });
+  it("回头接绳才有证人，救人不能抹去自己先毁约的事实", () => {
+    for (const route of [sword, cold]) {
+      const start = route.at("escape");
+      const alone = resolveDuel(play(start, "out"));
+      const together = resolveDuel(play(start, "stake", "pull", "out"));
+      expect(view(alone).frame.actor).toBe("贺崇");
+      expect(view(load(together)).frame.actor).toBe("叶照");
+      if (route === cold)
+        expect(view(together).frame.story).toContain("你先伸的手");
+      for (const place of [alone, together]) {
+        const funded = play(place, "work3", "work3", "work3");
+        const cleared = play(funded, "clear");
+        expect(cleared.stones - funded.stones).toBe(
+          route === cold ? -200 : place === alone ? 80 : 160,
+        );
+        expect(cleared.second!.cash.he - funded.second!.cash.he).toBe(
+          funded.stones - cleared.stones,
+        );
+        expect(run(cleared, "clear")).toBe(cleared);
+        expect(has(load(cleared), "clear")).toBe(false);
+      }
+    }
+  });
+});
+
+it("筑基场景初始化、三人分简、风口和凝丹药签都随同一个角色的经历变化", async () => {
+  function draw(game: State) {
+    return renderToString(
+      createSSRApp({
+        render: () =>
+          h(SecondScene, {
+            game,
+            busy: false,
+            paused: false,
+            audible: false,
+            act: async () => false,
+          }),
+      }),
+    );
+  }
+  expect(await draw(sword.at("peak"))).toContain('data-stage="peak"');
+  const outer = sword.at("outer", "promise");
+  expect(await draw(play(outer, "solo"))).not.toContain("听叶照说话");
+  const pact = await draw(sword.at("pact"));
+  expect(pact).toContain("听叶照说话");
+  expect(pact).toContain("查看贺崇");
+  const duel = play(sword.at("flow", "finish"), "finish");
+  const { frame } = view(duel);
+  if (!frame.tell.includes("未明"))
+    expect(await draw(duel)).toContain('data-current="' + frame.current + '"');
+  const ready = sword.at("core", "start");
+  expect(await draw(ready)).toContain("凝丹药瓶");
+  const entered = play(ready, "start");
+  expect(await draw(entered)).toContain("丹气入脉");
+  const returned = play(entered, "withdraw");
+  expect(returned.goldenCore.pills).toBe(ready.goldenCore.pills);
+  expect(await draw(load(returned))).toContain("凝丹药瓶");
 });

@@ -305,16 +305,20 @@ export function assembly(p: Page) {
       break;
     }
     case "garden": {
+      const traced =
+        q.cliff?.end === "returnMap" && q.cliff.turns?.includes("rope");
       const fee =
         (main === "spring" ? 80 : 140) +
-        (f.brokeRoot ? 40 : f.keptRoot ? -40 : 0);
+        (f.brokeRoot ? 40 : f.keptRoot ? -40 : 0) -
+        (traced ? 20 : 0);
       show(
         "凝露双床",
-        (f.brokeRoot
-          ? "柳知微亮出撕破的红契。“严策来过。你要分季，得多花四十石另设一道禁。”"
-          : f.keptRoot
-            ? "“严策把分枝送来了。少用一层护根阵，省四十石。”"
-            : "") +
+        (traced ? "柳知微认出婉宁的尺痕，撤去探根阵。“省二十石。”" : "") +
+          (f.brokeRoot
+            ? "柳知微亮出撕破的红契。“严策来过。你要分季，得多花四十石另设一道禁。”"
+            : f.keptRoot
+              ? "“严策把分枝送来了。少用一层护根阵，省四十石。”"
+              : "") +
           (f.guide
             ? "两条根须一亮一暗。可以分季护住母根，也可以趁木鹿回身，独自去另一处药穴。"
             : "木鹿脚下，两片叶子同时颤了颤。柳知微收起玉铲。“你若只想拔了就跑，趁早请回。”"),

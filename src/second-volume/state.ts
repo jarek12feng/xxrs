@@ -154,6 +154,8 @@ const flags = [
   "suBrew",
   "tookMap",
   "returnBlade",
+  "passWitness",
+  "passLost",
 ] as const;
 export type Mark = (typeof flags)[number];
 export type Duel = BattleState & {
@@ -295,6 +297,14 @@ export function validSecond(s: State, version: number) {
   )
     return false;
   if (
+    ((f.passWitness || f.passLost || v.duel?.source === "turnWind") &&
+      (version < 181 ||
+        v.route !== "frontier" ||
+        f.array ||
+        (v.scene !== "ore" &&
+          !s.foundationJourney.growth.routes.frontier.processed) ||
+        !s.foundationJourney.won.includes("frontier") ||
+        (f.passWitness && f.passLost))) ||
     (f.metPei &&
       (old.studyAway ||
         s.qiJourney.volume.economy.north !== "pei" ||

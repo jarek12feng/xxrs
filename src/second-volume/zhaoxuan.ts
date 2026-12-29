@@ -220,25 +220,49 @@ export function zhaoxuan(p: Page) {
       break;
     }
     case "ore": {
+      const pass = r === "frontier" && !f.passWitness && !f.passLost;
       const share = r === "estate" && f.sharedRoot && !f.lost && yan;
       show(
-        land + " · 一髓两用",
+        f.passWitness ? "云外古道 · 回营" : land + " · 一髓两用",
         r === "snow"
           ? "秦照晚传来火笺。“听雪热得握不住了。道友若肯让晶，我把下一炉留给你。”"
           : r === "estate"
             ? share
               ? "严策将红契按在玉锄下。“你收药心。我那一枝，还留得住么？”"
               : "药心一离土，母根便开始枯萎。须趁生气未散，赶紧护根。"
-            : "叶照蹲下身，摸了摸开裂的石阵。“拔了它，整座阵就散了。”",
-        bg,
+            : f.passWitness
+              ? "闻岑挨个递碗，数到最后才笑了。“这回一个也没漏。听说你要去照玄？我的定潮桩还在，拿去抵半份阵资。”"
+              : pass
+                ? "阵髓离地，古道翻转。闻岑还在断阶上，背后跟着三个小弟子。叶照喝道：“借阵心把他们引回来！再迟，他们只能碎器遁走了。”"
+                : "断阶那边闪过几道遁光。叶照按住阵眼。“他们碎了法器，人已出阵。”",
+        f.passWitness ? "roadside-pavilion" : bg,
         r === "snow"
           ? "秦照晚"
           : r === "frontier"
-            ? "叶照"
+            ? f.passWitness
+              ? "闻岑"
+              : "叶照"
             : share
               ? "严策"
               : "",
       );
+      if (pass)
+        fight(
+          "turnWind",
+          "倒转阵心，接闻岑一行",
+          "破回风阵 · 入阵便耗阵心，阵髓仍在",
+          "wind",
+          (win) => {
+            if (win) f.passWitness = true;
+            else f.passLost = true;
+            go(
+              "ore",
+              win
+                ? "断阶落地。闻岑把最后一个孩子送过风口，领你回了营。"
+                : "阵心崩散。闻岑拍碎护身盘，裹着三名弟子遁出风口。",
+            );
+          },
+        );
       const price = share
         ? 100 - Math.min(v.cash.yan, b.flags.help ? 100 : 50)
         : r === "estate" && f.rootLore
@@ -251,14 +275,18 @@ export function zhaoxuan(p: Page) {
       };
       add(
         "take",
-        "就此凝练",
-        "消耗" + item + (share ? " · 违约毁根" : "，不留余脉"),
+        pass ? "先凝练阵髓" : "就此凝练",
+        pass
+          ? "闻岑须碎器脱身 · 阵心散尽"
+          : "消耗" + item + (share ? " · 违约毁根" : "，不留余脉"),
         () => {
           if (share) f.brokeRoot = f.yanClaim = true;
           finish(
-            share
-              ? "参须化灰。严策撕碎了红契。“这一回，我记住了。”"
-              : "灵髓入体。远处一座石门缓缓浮出。",
+            pass
+              ? "闻岑拍碎护身盘，带着三个弟子遁出了断阶。阵髓已融入丹田。"
+              : share
+                ? "参须化灰。严策撕碎了红契。“这一回，我记住了。”"
+                : "灵髓入体。远处一座石门缓缓浮出。",
           );
         },
         "",
@@ -293,7 +321,7 @@ export function zhaoxuan(p: Page) {
               }
             },
           );
-      } else if (!f.lost)
+      } else if (!f.lost && !f.passWitness && !f.passLost)
         add(
           "keep",
           "保留" + (r === "estate" ? "参根" : "阵心"),
@@ -303,7 +331,7 @@ export function zhaoxuan(p: Page) {
               ? "守约，下一季留给严策"
               : r === "estate"
                 ? "分收灵蕴草"
-                : "借阵加快行功"),
+                : "留作行功，闻岑须碎器脱身"),
           () => {
             pay(price);
             if (share) {
@@ -317,7 +345,11 @@ export function zhaoxuan(p: Page) {
             }
             if (r === "estate") f.root = true;
             else f.array = true;
-            finish("你等到灵髓再生，留下一线生机。");
+            finish(
+              pass
+                ? "掌心的阵纹亮了。断阶上传来一声脆响，闻岑碎器带人遁出了古道。"
+                : "你等到灵髓再生，留下一线生机。",
+            );
           },
           cost(price),
           4,
@@ -354,6 +386,7 @@ export function zhaoxuan(p: Page) {
       break;
     case "outer":
       if (t.stage === "none") {
+        const anchorCost = f.passWitness ? 40 : 80;
         show(
           "照玄外阵 · 三人约",
           "贺崇横剑在你和叶照之间。“我截潮，她立阵，你破眼。遇到独一份的东西，等三人齐了再开。”",
@@ -364,10 +397,14 @@ export function zhaoxuan(p: Page) {
           add(
             joint ? "promise" : "solo",
             joint ? "三人立约" : "另寻一门",
-            joint ? "出 80 石定锚，叶照留后手" : "各争先机，无分宝之约",
+            joint
+              ? f.passWitness
+                ? "闻岑的定潮桩抵半份 · 付 40 石"
+                : "出 80 石定锚，叶照留后手"
+              : "各争先机，无分宝之约",
             () => {
               if (joint) {
-                pay(80, "ye");
+                pay(anchorCost, "ye");
                 f.anchor = f.saved = true;
               } else f.alone = true;
               t.promisedMonth = s.month;
@@ -375,11 +412,13 @@ export function zhaoxuan(p: Page) {
               go(
                 "outer",
                 joint
-                  ? "逆潮一到，贺崇果然先替你挡了一剑。"
+                  ? f.passWitness
+                    ? "叶照认得桩上的刻字。“闻岑说是你把他们接回来的。这根，给你守后路。”"
+                    : "逆潮一到，贺崇果然先替你挡了一剑。"
                   : "贺崇横身护住叶照那一边。",
               );
             },
-            joint ? cost(80) : "",
+            joint ? cost(anchorCost) : "",
             1,
           );
       } else {
@@ -578,27 +617,40 @@ export function zhaoxuan(p: Page) {
         },
       );
       break;
-    case "inn":
+    case "inn": {
+      const dispute =
+        t.aggressor !== "none" && !t.settled && !f.duel && !f.closedDebt;
+      const fault = t.aggressor === "player";
+      const witness = dispute && f.caughtYe && t.savedYe;
       show(
         "断碑驿 · 再见截潮剑",
         f.duel
           ? "“那日谁赢谁取，今日喝完这盏，还是同道。”"
-          : t.aggressor === "player" && !t.settled
-            ? "“你我有约在先。玉简已毁，今日总该有个说法。”叶照没有替你开口。"
-            : t.aggressor === "rival" && !t.settled
-              ? "叶照把三枚阵钉排在桌上。“谁先拔的剑，我看得明白。”"
+          : witness
+            ? fault
+              ? "叶照把湿透的归绳还给你。“你救了我。可贺崇问起，我还得说，是你先伸的手。”"
+              : "叶照解下腕上的绳结。“贺崇，他回头拉我，手上还淌着血。内室里谁先拔的剑，我看得清楚。”"
+            : dispute
+              ? fault
+                ? "贺崇展开旧约。“你先动的手。今日你我两人，总该有个说法。”"
+                : "对面空着一张凳子。贺崇把钱袋压在旧约上。“你那份阵资，我退。旁的，谁能作证？”"
               : f.cured
                 ? "贺崇右手提壶，稳稳斟满一杯。“好些年没这样斟酒了。”"
                 : "贺崇用左手搁下茶壶，隔桌向你点头。",
         "roadside-pavilion",
-        "贺崇",
+        witness ? "叶照" : "贺崇",
       );
-      if (t.aggressor !== "none" && !t.settled && !f.duel && !f.closedDebt) {
-        const fault = t.aggressor === "player",
-          n = fault ? 200 : Math.min(v.cash.he, 160);
+      if (dispute) {
+        const n = fault
+          ? 200
+          : Math.min(v.cash.he, (f.passWitness ? 40 : 80) + (witness ? 80 : 0));
         add(
           "clear",
-          fault ? "赔他续脉钱" : "请叶照作证，讨还阵资",
+          fault
+            ? "赔他续脉钱"
+            : witness
+              ? "请叶照作证，讨回阵资与赔礼"
+              : "只讨回阵资",
           n + " 石 · 旧事到此为止",
           () => {
             if (fault) pay(n, "he");
@@ -608,8 +660,10 @@ export function zhaoxuan(p: Page) {
             go(
               "inn",
               fault
-                ? "贺崇把旧约送入灯火。叶照收了钉，却没再交给你。"
-                : "贺崇把旧约送入灯火。叶照把一枚阵钉推到你面前。“下次拿这个找我。”",
+                ? "贺崇把旧约送入灯火。“两清了。”"
+                : witness
+                  ? "贺崇把旧约送入灯火。叶照把一枚阵钉推到你面前。“下次拿这个找我。”"
+                  : "贺崇退了阵资。旧约在灯下烧尽。",
             );
           },
           fault ? cost(n) : "",
@@ -638,5 +692,6 @@ export function zhaoxuan(p: Page) {
         cultivate(p, 400, "invite", "赴断潮之约");
       }
       break;
+    }
   }
 }

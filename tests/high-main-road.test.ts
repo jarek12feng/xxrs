@@ -190,3 +190,38 @@ it("守信归卷与公开阵纹的去向不同，封经不泄露收针法", () =
   expect(actions(sealed)).not.toContain("hearing");
   expect(actions(posted)).not.toContain("sealTestimony");
 });
+
+it("古渡认尺才可落款，公图借流争席和护舟，私图另开三月水路", () => {
+  let s = act(at.ford, "follow-ruler", "inspect", "measure");
+  s = solve(act(s, "try" + s.high!.trip!.side, "study"));
+  expect(actions(at.ford)).not.toContain("shareSounding");
+  const share = act(s, "shareSounding"),
+    keep = act(s, "sail");
+  expect(share.high!.marks).toContain("fordShared");
+  expect(keep.high!.marks).toContain("fordKept");
+  expect(share.outerSea.pact).toBe(at.ford.outerSea.pact);
+  expect(actions(share)).not.toContain("shareSounding");
+  expect(
+    validState({
+      ...share,
+      high: { ...share.high!, marks: [...share.high!.marks, "fordKept"] },
+    }),
+  ).toBe(false);
+  expect(() => migrateSave({ ...keep, version: 180 })).toThrow();
+  const shared = act(share, "watch", "refuse"),
+    solo = act(keep, "watch", "refuse");
+  expect(highView(shared).frame.story).toContain("台下的约");
+  expect(actions(shared)).not.toContain("slipCurrent");
+  const fast = act(solo, "slipCurrent");
+  expect(fast.month - solo.month).toBe(3);
+  expect(fast.high!.marks).toContain("spare");
+  expect(highView(fast).frame.story).not.toContain("分开两道火索");
+  const boat = act(shared, "wait");
+  expect(boat.month - shared.month).toBe(18);
+  expect(highView(boat).frame.story).toContain("分开两道火索");
+  expect(highView(at.champion).frame.story).toContain("古渡第三痕");
+  const enemy = act(shared, "contest", "guard");
+  expect(enemy.qiJourney.volume!.last).toContain("第三痕");
+  const defense = act(boat, "ambush", "guard");
+  expect(defense.qiJourney.volume!.last).toContain("古渡公图");
+});

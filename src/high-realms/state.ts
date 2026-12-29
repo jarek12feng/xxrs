@@ -83,6 +83,7 @@ export const roadMarks =
     " ",
   );
 export const flags = fieldMarks.concat(
+  ["fordShared", "fordKept"],
   roadMarks,
   recent,
   restored,
@@ -274,6 +275,12 @@ export function validHigh(s: State, version: number) {
     (v.scene === "oldBlade" && !has("firstDomain")) ||
     (v.scene === "petition" && !has("twoDomains")) ||
     (v.scene === "windLetter" && (!has("openTrial") || has("walkedHome"))) ||
+    ((has("fordShared") || has("fordKept")) &&
+      (version < 181 ||
+        has("fordShared") === has("fordKept") ||
+        (!has("lesson-ruler") && !has("fordRule")) ||
+        !s.conclave.introduced ||
+        v.scene === "ford")) ||
     (has("fordRule") && v.power < 599 && s.realm === 2) ||
     (s.realm !== 3 && roadMarks.some((m) => m !== "fordRule" && has(m))) ||
     ((has("suAhead") || has("suTurned") || has("suWaited")) &&

@@ -217,6 +217,7 @@ export function combat(p: Page) {
   });
   frame.title = e.name + " · " + opponentRealmName(e);
   frame.actor = e.name;
+  if (key === "flow") frame.current = concealed ? "hidden" : expected;
   frame.motion = plan?.style.motion ?? "";
   frame.tell =
     (plan?.skill.name ?? "灵流将变") +
