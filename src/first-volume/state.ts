@@ -314,7 +314,7 @@ export function validVolume(s: State, version: number) {
     !v.flags ||
     typeof v.flags !== "object" ||
     Array.isArray(v.flags) ||
-    (Object.hasOwn(v, "trail") && (version < 182 || !validTrail(v.trail, s.month))) ||
+    (Object.hasOwn(v, "trail") && (version < 182 || !validTrail(v.trail, s.month, version))) ||
     !validShallows(s, version)
   )
     return false;

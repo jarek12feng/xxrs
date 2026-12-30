@@ -68,7 +68,7 @@ describe("四境家计", () => {
     const old = structuredClone(at.assembly!);
     delete old.estate;
     const s = migrateSave({ ...beforeAtlas(old), version: 177 })!;
-    expect(s.version).toBe(187);
+    expect(s.version).toBe(188);
     expect(holdings(s)).toEqual({
       lower: old.stones,
       middle: 0,

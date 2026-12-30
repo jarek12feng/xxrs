@@ -1,3 +1,4 @@
+import { beforeChart } from "./before-atlas";
 import { it, beforeAll, expect } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { highView } from "../src/high-realms/rules";
@@ -65,10 +66,10 @@ it("新心魔认旧事，旧档不添心境，不能拿自造的往事换开局"
   expect(b.qiJourney.volume!.last).toContain("斩影反震");
   expect(a.high!.duel!.hp).toBeGreaterThan(b.high!.duel!.hp);
   expect(b.high!.duel!.enemy).toBeLessThan(a.high!.duel!.enemy);
-  expect(() => migrateSave({ ...a, version: 182 })).toThrow();
+  expect(() => migrateSave({ ...beforeChart(a), version: 182 })).toThrow();
   const prior = structuredClone(a);
   delete prior.high!.heart;
-  const back = migrateSave({ ...prior, version: 182 });
+  const back = migrateSave({ ...beforeChart(prior), version: 182 });
   expect(back.high!.heart).toBeUndefined();
   expect(back.age).toBe(prior.age);
   expect(back.high!.duel).toEqual(prior.high!.duel);

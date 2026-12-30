@@ -1,3 +1,4 @@
+import { beforeChart } from "./before-atlas";
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { view } from "../src/second-volume/rules";
@@ -68,7 +69,7 @@ beforeAll(() => {
 });
 it("旧档不编造泉契，辨旗不重掷，买、争、分时和下山取舍互斥", () => {
   const base = act(fund("peak"), "home");
-  expect(migrateSave({ ...base, version: 184 }).second?.claim).toBeUndefined();
+  expect(migrateSave({ ...beforeChart(base), version: 184 }).second?.claim).toBeUndefined();
   let real: State | undefined, fake: State | undefined;
   for (let seed = 1; seed < 64 && (!real || !fake); seed++) {
     const s = act({ ...base, seed: seed * 630013 }, "inspect-breath");
@@ -79,7 +80,7 @@ it("旧档不编造泉契，辨旗不重掷，买、争、分时和下山取舍�
   expect(fake).toBeTruthy();
   expect(cmd(real!, "inspect-breath")).toBe(real);
   expect(cmd(fake!, "buySpring")).toBe(fake);
-  expect(() => migrateSave({ ...real, version: 184 })).toThrow();
+  expect(() => migrateSave({ ...beforeChart(real!), version: 184 })).toThrow();
   expect(act(fake!, "liftFlag").second!.home).toBe("breath");
   expect(act(real!, "skip").second!.home).toBe("plain");
   const bought = act(real!, "buySpring"),
@@ -112,7 +113,7 @@ it("开花时停长，跨过花期不白得寿元。旧档已有药力保留，�
   expect(cmd(lost, "pickLotus")).toBe(lost);
   const old = structuredClone(a);
   old.estate!.history!.age = 1440;
-  const kept = act(migrateSave({ ...old, version: 184 }), "work12");
+  const kept = act(migrateSave({ ...beforeChart(old), version: 184 }), "work12");
   expect(plantAge(kept)).toBe(120);
   expect(act(kept, "pickLotus").limit - kept.limit).toBe(96);
 });

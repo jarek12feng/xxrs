@@ -112,6 +112,7 @@ export interface High {
   lives?: Lives;
   tide?: import("./companion").TidePath;
   trip?: Trip;
+  routes?: import("./expeditions").Routes;
   puzzleOffset?: number;
   drafts?: import("./puzzles").Draft[];
   auto: "style" | "aggressive" | "balanced" | "cautious";

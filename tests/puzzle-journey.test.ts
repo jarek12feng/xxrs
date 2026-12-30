@@ -1,3 +1,4 @@
+import { beforeChart } from "./before-atlas";
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { run } from "../docs/verification/high-1229/play";
@@ -174,7 +175,7 @@ it("亲手布秤不能空称，三次用尽后仍可回看。旧档的半途星�
   const m = next.high!.drafts![0]!;
   const old = solutions({ ...m, oldMap: true })[0]!;
   m.moves = old.slice(0, 4);
-  const loaded = migrateSave({ ...next, version: 186 })!;
+  const loaded = migrateSave({ ...beforeChart(next), version: 186 })!;
   expect(loaded.high!.drafts![0]!.oldMap).toBe(true);
   expect(
     play(loaded, ...old.slice(4).map((i) => "set" + i), "verify").high!.marks,

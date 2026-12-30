@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatLifeMonths } from "../progression/cultivation";
+import MountainChart from "../wayfaring/MountainChart.vue";
 import VolumeAtlas from "../wayfaring/VolumeAtlas.vue";
 import { loadoutNote } from "../equipment/volume-loadout";
 import { heroPoseArt } from "../presentation/art";
@@ -50,6 +51,7 @@ const v = computed(() => props.game.second!);
 const b = computed(() => props.game.qiJourney.volume!);
 // Only a successful hand-off can start the film. Restoring a ferry save
 // goes straight to the conversation, without another command or clock tick.
+const chart = ref<InstanceType<typeof MountainChart>>();
 const flying = ref(false);
 watch(
   () => props.game,
@@ -272,7 +274,7 @@ const swift=ref(false);
 const choices = computed(() => {
   const selected=spot.value;
   if(atHome.value && selected) return courtActions.value.filter(a=>bySpot(a.id)===selected);
-  return data.value.list.filter((a) =>
+  return data.value.list.filter(a=>!a.id.startsWith("scout-") && !a.id.startsWith("watch-")).filter((a) =>
     "section" in a && a.section
       ? a.section === desk.value
       : !desk.value && !!a.side === prep.value,
@@ -583,6 +585,7 @@ const notes = computed(() => {
         }}　{{ paths[data.main] }}　伤 {{ game.injury }}</span
       >
       <span>灵石 {{ ledger }}　草 {{ game.herbs }}</span>
+      <MountainChart ref="chart" :game="game" :options="data.list" :disabled="log || busy || lock || paused" @pause="stop" @go="take" />
       <button
         @click="
           stop();
@@ -660,6 +663,8 @@ const notes = computed(() => {
           {{ a.text }}
         </button>
       </template>
+      <button v-if="late?.trip?.place === 'paths'" class="sign" style="left: 74%; top: 53%"
+        :disabled="busy || lock || paused || log" @click="chart?.show()">展卷择路 · M</button>
       <Courtyard v-if="late && atHome" :game="game" :spot="spot" :available="hasAction" @pick="pickSpot" @close="spot=undefined" />
       <FieldDecisions v-if="!desk && !prep && !d && !puzzle && !late?.trip && !landmarks.length && !late?.raid && !late?.council?.visit"
         :game="game" :actions="choices" :locked="!!lock || busy" @take="take"/>
@@ -672,7 +677,7 @@ const notes = computed(() => {
       <SealRelease :step="b.step" :open="!!puzzle" :cue="b.cue" />
       <PuzzleBoard v-if="puzzle" :puzzle="puzzle" @move="take" />
       <span
-        v-if="!landmarks.length && !puzzle && formSheet"
+        v-if="(!landmarks.length || (late?.trip?.detour && actor)) && !puzzle && formSheet"
         :key="hero + b.step"
         class="hero-body school-form"
         :class="{ solo: !actor || atHome }"
@@ -681,7 +686,7 @@ const notes = computed(() => {
         <i :style="{ backgroundImage: 'url(' + hero + ')' }"></i>
       </span>
       <img
-        v-else-if="!landmarks.length && !puzzle"
+        v-else-if="(!landmarks.length || (late?.trip?.detour && actor)) && !puzzle"
         :key="hero"
         :src="hero"
         class="hero-body"

@@ -1,3 +1,4 @@
+import {arrival,distance} from "./expeditions";
 import { lives } from "../timeline/cultivators";
 import { oldPromises } from "./old-promises";
 import type { Page } from "./page";
@@ -19,12 +20,9 @@ function fork(
     "follow-" + site,
     text,
     hint,
-    () => {
-      p.v.trip = { place: site, step: 0, side: p.roll() < 50 ? 0 : 1 };
-      p.b.last = hint + "。";
-    },
+    () => arrival(p,site,hint+"。"),
     "",
-    months,
+    distance(p.s,site,months),
   );
 }
 export function signs(p: Page) {

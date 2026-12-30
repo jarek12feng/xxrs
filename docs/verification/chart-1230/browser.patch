@@ -1,0 +1,58 @@
+--- a/second-volume-1228/auto-browser.cjs
++++ b/second-volume-1228/auto-browser.cjs
+@@ -98,10 +98,10 @@
+         .catch(() => "");
+       if (!hp&&scene==="roads"&&!trace.has("atlas")){
+         trace.add("atlas");
+-        await p.getByText("行囊与旧事",{exact:true}).click();
+-        await p.locator(".atlas summary").press("Enter");await wait(350);await picture("atlas");
+-        write({...a,action:r,via:"atlas"});
+-        await p.locator('[data-road="'+r+'"]').press("Enter");await wait(450);
++        if(i===1)await p.keyboard.press('m');else await p.locator('.chart-open').click();
++        await p.locator('[data-pin="'+r+'"]').press("Enter");await wait(300);await picture("atlas");
++        write({...a,action:r,via:"map"});
++        await p.locator('[data-depart="'+r+'"]').press("Enter");await wait(450);
+         continue;
+       }
+       if (!hp&&!trace.has("gear")&&await p.locator('[data-desk="行装"]').count()){
+--- a/high-1229/browser.cjs
++++ b/high-1229/browser.cjs
+@@ -39,6 +39,38 @@
+       await wait(90);
+       await picture("high-" + k);
+       console.log(i, scene, a.title);
++    }
++    if(!hp && scene==="gate" && valid("paths") && !seen.has("plan-trip")){
++      seen.add("plan-trip");
++      const target=["heavenScale","starSea","headwater"][i];
++      await p.locator(".chart-open").click();
++      await p.locator('[data-chart="paths"]').click();
++      await p.locator('[data-depart="paths"]').click();await wait(300);
++      await p.locator('[data-pin="'+target+'"]').click();await wait(350);
++      await picture("rumour");
++      await p.locator('[data-scout="scout-'+target+'"]').click();await wait(340);await picture("roads");
++      await p.locator('[data-depart="visit-'+target+'"]').press("Enter");await wait(450);
++      await picture("landing");write({...await snap(),via:"map",action:"visit-"+target});
++      await go("sideRoom");await wait(380);await picture("side");
++      await go(i===0?"allyPass":"artPass");await wait(350);await picture("opened");
++      if(i===1) await go("sign1");
++      if(i===2) await go("sign0");
++      await go("study");await wait(200);await picture("board");
++      const move=(await snap()).opts.find(x=>/^set[0-9]+$/.test(x[0])&&!x[2])[0];
++      await go(move);await wait(250);await picture("hand");
++      await go("back");await wait(420);
++      await p.locator(".chart-open").click();await p.locator(".tabs button").last().click();await wait(310);await picture("tracks");
++      await p.keyboard.press("Escape");await wait(300);
++      await p.locator(".chart-open").click();
++      await p.locator('[data-chart="paths"]').click();
++      await p.locator('[data-depart="paths"]').click();await wait(250);
++      await p.locator('.filter').click();
++      await p.locator('[data-chart="'+target+'"]').click();await wait(260);await picture("known");
++      await p.locator('[data-depart="visit-'+target+'"]').click();await wait(410);
++      await picture("again");write({...await snap(),via:"resume",action:"visit-"+target});
++      if(!(await p.locator('[data-step="undo"]').count()))throw Error("lost board");
++      await go("undo");await go("back");await wait(270);
++      console.log("MAP DONE",target,(await snap()).header);continue;
+     }
+     if (scene === "finish") {
+       write({ complete: header, results, work });

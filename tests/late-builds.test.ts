@@ -1,3 +1,4 @@
+import { beforeChart } from "./before-atlas";
 import { beforeAll, describe, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { run } from "../docs/verification/high-1229/play";
@@ -51,12 +52,12 @@ it("换修封存本门层次、碑中印证和失传秘法。换回不重付极�
   old.estate!.art = 4;
   old.estate!.supreme--;
   remember(old, "mastered");
-  const loaded = migrateSave({ ...old, version: 183 })!;
-  const released = migrateSave({ ...old, version: 185 })!;
-  expect(released.version).toBe(187);
+  const loaded = migrateSave({ ...beforeChart(old), version: 183 })!;
+  const released = migrateSave({ ...beforeChart(old), version: 185 })!;
+  expect(released.version).toBe(188);
   expect(released.estate).toEqual(loaded.estate);
   expect(old.estate!.proofs).toBeUndefined();
-  expect(() => migrateSave({ ...old, version: 186 })).toThrow();
+  expect(() => migrateSave({ ...beforeChart(old), version: 186 })).toThrow();
   expect(loaded.estate!.proofs).toEqual(["blade"]);
   expect(loaded.estate!.archived).toBeUndefined();
   const switched = act(loaded, "main-spring");
@@ -69,28 +70,28 @@ it("换修封存本门层次、碑中印证和失传秘法。换回不重付极�
   expect(back.estate!.art).toBe(4);
   expect(back.estate!.archived).toEqual({ spring: 1 });
   expect(act(back, "main-spring").estate!.art).toBe(1);
-  expect(migrateSave({ ...back, version: 184 })!.estate).toEqual(back.estate);
+  expect(migrateSave({ ...beforeChart(back), version: 184 })!.estate).toEqual(back.estate);
   const dup = structuredClone(back);
   dup.estate!.archived!.blade = 1;
   expect(validState(dup)).toBe(false);
-  expect(() => migrateSave({ ...switched, version: 183 })).toThrow();
+  expect(() => migrateSave({ ...beforeChart(switched), version: 183 })).toThrow();
   const lore = structuredClone(old);
   lore.estate!.art = 3;
   remember(lore, "tradeLore");
-  const again = act(migrateSave({ ...lore, version: 183 })!, "main-spring");
+  const again = act(migrateSave({ ...beforeChart(lore), version: 183 })!, "main-spring");
   expect(again.estate!.loreSchool).toBe("blade");
   expect(again.estate!.proofs).not.toContain("spring");
   const publicSave = act(
-    migrateSave({ ...lore, version: 185 })!,
+    migrateSave({ ...beforeChart(lore), version: 185 })!,
     "main-spring",
   );
   expect(publicSave.estate).toEqual(again.estate);
-  const preview = migrateSave({ ...again, version: 185 })!;
+  const preview = migrateSave({ ...beforeChart(again), version: 185 })!;
   expect(preview.estate).toEqual(again.estate);
   expect(migrateSave(preview)!.estate).toEqual(again.estate);
   const bad = structuredClone(again);
   delete bad.estate!.proofs;
-  expect(() => migrateSave({ ...bad, version: 185 })).toThrow();
+  expect(() => migrateSave({ ...beforeChart(bad), version: 185 })).toThrow();
 });
 it("铸宝入囊、换契、战中读档与收招，预览不扣蓄势", () => {
   const s = structuredClone(at.one!);

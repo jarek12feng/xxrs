@@ -1,3 +1,14 @@
+import {
+  knowsShadow,
+  arrival,
+  saveTrack,
+  report,
+  distance,
+  knowsPlace,
+  chamber,
+  detour,
+  traces,
+} from "./expeditions";
 import { doorTrail } from "../abode/visits";
 import { undercurrent, beyondSeal } from "./hidden";
 import { isHall, inheritance } from "./lineage";
@@ -64,24 +75,37 @@ export function openPaths(p: Page) {
   const omen = options.includes("forgeEcho")
     ? "丹火无风自明"
     : options.includes("stranger")
-      ? doorTrail(s) ? "山外浮起半卷残经" : "门下浮现半行墨迹"
+      ? doorTrail(s)
+        ? "山外浮起半卷残经"
+        : "门下浮现半行墨迹"
       : options.includes("inkstone")
         ? "潮底映出一座倒山"
         : options.includes("shuttle")
           ? "砚底裂了一线天光"
           : "分念入旧地，寻天外奇观";
-  for(const site of ["forgeEcho","stranger"]){
+  for (const site of ["forgeEcho", "stranger"]) {
     if (!options.includes(site)) continue;
-    const furnace=site==="forgeEcho";
-    const action=add("home-"+site, furnace?"探查炉下雷声":doorTrail(s)?"循墨迹追索残经":"放一念看门下墨迹",
-      furnace?"辨火炼纹 · 收念熄火便失此机":s.abode?.heard&&!doorTrail(s)?"追经成功或失手后，不再争门前阵石":"分念出门，追踪经文",
-      ()=>{
-        v.trip={place:site,step:0,side:p.roll()<50?0:1};
-        b.cue=furnace?"apothecary-bell":"stone-echo";
-        b.last=furnace?"炉盖微微跳动。":"神念贴着石阶，沿墨痕游了出去。";
-      });
-    action.side=true;
-    action.section="洞府";
+    const furnace = site === "forgeEcho";
+    const action = add(
+      "home-" + site,
+      furnace
+        ? "探查炉下雷声"
+        : doorTrail(s)
+          ? "循墨迹追索残经"
+          : "放一念看门下墨迹",
+      furnace
+        ? "辨火炼纹 · 收念熄火便失此机"
+        : s.abode?.heard && !doorTrail(s)
+          ? "追经成功或失手后，不再争门前阵石"
+          : "分念出门，追踪经文",
+      () => {
+        v.trip = { place: site, step: 0, side: p.roll() < 50 ? 0 : 1 };
+        b.cue = furnace ? "apothecary-bell" : "stone-echo";
+        b.last = furnace ? "炉盖微微跳动。" : "神念贴着石阶，沿墨痕游了出去。";
+      },
+    );
+    action.side = true;
+    action.section = "洞府";
   }
   add("paths", "游历与洞府", omen, () => {
     v.trip = { place: "paths", step: 0, side: 0 };
@@ -89,7 +113,7 @@ export function openPaths(p: Page) {
   });
 }
 export function explore(p: Page) {
-  const { s, v, show, b, add, mark, has, buy, fight, roll } = p;
+  const { s, v, show, b, add, mark, has, buy, fight } = p;
   const t = v.trip!,
     k = t.place,
     soul = s.realm === 3;
@@ -103,9 +127,10 @@ export function explore(p: Page) {
     b.last = txt;
   };
   const back = () =>
-    add("back", "收念归来", "回到来处，已耗年月与材料不返", () =>
-      leave("神念归窍。"),
-    );
+    add("back", "收念归来", "已辨旧路可接续，已耗年月与材料不返", () => {
+      saveTrack(p);
+      leave("神念归窍。");
+    });
   if (k === "paths") {
     show(
       soul ? "一念万里" : "潮外山河",
@@ -122,37 +147,54 @@ export function explore(p: Page) {
       "vista",
     );
     back();
-    for (const place of places(s)) {
+    const open = places(s);
+    for (const place of open) {
       const [name, clue, months] = isSkySite(place)
         ? ([secretAt(place).name, uses[place], secretAt(place).months] as const)
         : lessons.includes(place as Lesson)
           ? ([old[place as Lesson].name, uses[place as Lesson], 3] as const)
           : names[place]!;
-      const title = place === "stranger" && doorTrail(s) ? "山外 · 追索残经" : name;
+      const title =
+        place === "stranger" && doorTrail(s) ? "山外 · 追索残经" : name;
+      const span = distance(s, place, months);
+      const unknown = traces[place] && !knowsPlace(s, place);
       add(
         "visit-" + place,
-        title,
-        place === "undercurrent" && has("heldJade") ? "携玉匣回石台炼化" : clue,
-        () => {
-          v.trip = { place, step: 0, side: roll() < 50 ? 0 : 1 };
-          b.last = "已至" + title + "。";
-        },
+        unknown ? traces[place]!.sign : title,
+        place === "undercurrent" && has("heldJade")
+          ? "携玉匣回石台炼化"
+          : unknown
+            ? "循迹前往 · 山河图可查探"
+            : clue,
+        () => arrival(p, place, "已至" + title + "。"),
         "",
-        months,
+        span,
       );
     }
+    for (const place of open) report(p, place);
     return;
   }
+  if (t.detour) return chamber(p, k);
   if (trial(p)) return;
   if (isHall(k)) return inheritance(p, k);
   if (k === "undercurrent") return undercurrent(p);
   if (isSkySite(k)) {
     if (has("unsealed-" + k)) return beyondSeal(p, k);
     const site = secretAt(k);
+    const nextArt: Record<string, string[]> = {
+      starSea: ["tide-eye"],
+      hangingStone: ["ridge-bank", "star-steles"],
+      skyWall: ["half-gate"],
+      thunderWell: ["thunder-cleft", "sky-breach"],
+      headwater: ["springless-valley"],
+      lastStep: ["half-gate", "sky-breach"],
+    };
     show(
       site.name + " · " + (t.step + 1) + "/" + site.path.length,
-      site.clue,
-      site.art.split("/")[1]!,
+      t.step
+        ? site.signs[site.path[t.step - 1]!]![1] + " " + site.clue
+        : site.clue,
+      nextArt[k]?.[t.step - 1] ?? site.art.split("/")[1]!,
       "",
       "grand-ruins",
     );
@@ -164,17 +206,21 @@ export function explore(p: Page) {
         () => {
           if (site.path[t.step] !== i) {
             step(0, "神念被卷回入口。" + site.hint);
+            b.cue = "failure";
             return;
           }
           if (t.step + 1 === site.path.length)
             step(t.step + 1, "道路尽处，阵心开了一线。");
           else step(t.step + 1, clue);
+          saveTrack(p);
+          b.cue = "discern";
         },
         "",
         1,
       );
       a.point = [x, y];
     });
+    if (!t.step) detour(p, k);
     back();
     return;
   }
@@ -193,6 +239,7 @@ export function explore(p: Page) {
       "",
       key === "pear" ? "one-brush" : "vista",
     );
+    const start = p.list.length;
     if (t.step === 0)
       add("inspect", d.inspect, d.inspectLabel, () => step(1, d.opening));
     else if (t.step === 1)
@@ -211,6 +258,7 @@ export function explore(p: Page) {
           1,
         ),
       );
+    p.list.slice(start).forEach((a, i) => (a.point = [i === 0 ? 35 : 68, 60]));
     back();
     return;
   }
@@ -392,7 +440,7 @@ export function explore(p: Page) {
       break;
     }
     case "stranger": {
-      const known = has("sky-hangingStone") || has("crystal");
+      const known = knowsShadow(v.marks);
       const trail = doorTrail(s);
       const shadow = trail
         ? known
@@ -404,7 +452,11 @@ export function explore(p: Page) {
             ? "碑阴见过的那道影子，比门外的你先一步跪了下来。"
             : "门外有人用你的声音念起半部残经。你明明没动，门下的影子却抬起了手。";
       show(
-        trail ? "山外 · 半卷残经" : s.abode?.heard ? "洞府 · 影下墨迹" : "洞府 · 有人叫门",
+        trail
+          ? "山外 · 半卷残经"
+          : s.abode?.heard
+            ? "洞府 · 影下墨迹"
+            : "洞府 · 有人叫门",
         !t.step
           ? shadow
           : t.step === 1

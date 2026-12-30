@@ -1,3 +1,4 @@
+import { saveTrack, detour } from "./expeditions";
 import { intervene, trace } from "../puzzles/insight";
 import { customScale } from "../puzzles/scales";
 import { aidPuzzle, insight } from "../puzzles/intervention";
@@ -66,8 +67,14 @@ export function trial(
     ? raid.art
     : hall
       ? hall === "twinRiver"
-        ? "sunken-palace"
-        : "star-steles"
+        ? k === "voices"
+          ? "sea-doors"
+          : "sunken-palace"
+        : k === "balance"
+          ? "ridge-bank"
+          : k === "maze"
+            ? "star-steles"
+            : "half-gate"
       : isSkySite(k)
         ? secretAt(k).art.split("/")[1]!
         : Object.hasOwn(old, k)
@@ -112,17 +119,24 @@ export function trial(
       "",
       "split-echo",
     );
-    add("study", "静观阵纹", retry, () => {
+    const study = add("study", "静观阵纹", retry, () => {
       (v.drafts ??= []).push({
         key: k,
         seed: deal(k, (v.puzzleOffset ??= p.roll())),
         moves: [],
-        hint: false,
+        hint:
+          !raid &&
+          !!v.routes?.[t.place]?.path &&
+          v.routes[t.place]!.path !== "late",
         failures: 0,
       });
       b.last =
         (hall || raid ? "" : (tales[k] ?? "")) + "试排不耗年月，落印才算。";
     });
+    if (!raid) {
+      study.point = [60, 57];
+      detour(p, t.place);
+    }
   } else {
     const view = board(d);
     trace(s, seals[k], d, view);
@@ -295,6 +309,7 @@ export function trial(
     k === "forgeEcho" ? "收念熄火" : "暂且收念",
     k === "forgeEcho" ? "炉火熄灭，放弃炼纹" : "不换题，行程与已耗材料不返",
     () => {
+      if (!raid) saveTrack(p);
       if (risk) account(s).pledge = false;
       if (raid) delete v.raid;
       if (k === "forgeEcho") p.mark("cooled");

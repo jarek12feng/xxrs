@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MountainChart from "../wayfaring/MountainChart.vue";
 import VolumeAtlas from "../wayfaring/VolumeAtlas.vue";
 import { heroPoseArt } from "../presentation/art";
 import FirstDescent from "./FirstDescent.vue";
@@ -207,6 +208,7 @@ const bag = computed(() => {
         >灵石 {{ game.stones }}下品　草 {{ game.herbs }}　丹
         {{ game.pills }}</span
       >
+      <MountainChart :game="game" :options="list" :disabled="log || busy || lock || paused" @pause="stop" @go="take" />
       <button
         @click="
           stop();

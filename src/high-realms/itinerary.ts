@@ -1,3 +1,4 @@
+import { validRoutes } from "./expeditions";
 import { lives } from "../timeline/cultivators";
 import { halls, hallDone, isHall, lineageMarks } from "./lineage";
 import { allKeys, validDraft } from "./puzzles";
@@ -47,6 +48,7 @@ export interface Trip {
   place: string;
   step: number;
   side: 0 | 1;
+  detour?: true;
 }
 export function places(s: State) {
   const v = s.high!,
@@ -102,6 +104,7 @@ export function places(s: State) {
   return list;
 }
 export function validTrip(s: State, version: number) {
+  if (!validRoutes(s, version)) return false;
   const v = s.high!,
     h = (k: string) => v.marks.includes(k),
     t = v.trip;
@@ -122,7 +125,8 @@ export function validTrip(s: State, version: number) {
       !v.drafts.length ||
       v.drafts.length > allKeys.length ||
       v.drafts.some(
-        (d) => !validDraft(d, v.puzzleOffset!,version) || h("unsealed-" + d.key),
+        (d) =>
+          !validDraft(d, v.puzzleOffset!, version) || h("unsealed-" + d.key),
       ) ||
       new Set(v.drafts.map((d) => d.key)).size !== v.drafts.length)
   )

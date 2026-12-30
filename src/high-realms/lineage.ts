@@ -40,7 +40,12 @@ export function inheritance(p: Page, k: Hall) {
     rival,
     "sky-weight",
   );
-  for (const share of [true, false]) {
+  const promised = v.routes?.[k]?.path === "ally";
+  if (promised)
+    p.frame.story = river
+      ? "纪闻霜将灯芯分作两截。“说好了，一人一半。我按住它的头，尾巴交给你！”"
+      : "阙行舟把断索丢在你脚边。“一人半卷。方才我拉着你，这回该你护住我的背了。”";
+  for (const share of promised ? [true] : [true, false]) {
     const a = fight(
       share ? "joinGuard" : "soloGuard",
       share ? "并肩取法" : "独自截下" + name,
