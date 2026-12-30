@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { computed, ref } from "vue";
 import type { State } from "../world";
 import {
@@ -34,10 +36,10 @@ const partner = computed(() =>
       @click="greet"
       aria-label="与苏婉宁说话"
     >
-      <img :src="sceneSpeakerArt.苏婉宁" alt="" />
+      <img :src="outfit('苏婉宁', 'tea') ?? sceneSpeakerArt.苏婉宁" alt="" />
     </button>
     <button type="button" class="welcome" :disabled="busy" @click="greet">
-      <img :src="sceneSpeakerArt.苏婉宁" alt="" />
+      <img :src="outfit('苏婉宁', 'tea') ?? sceneSpeakerArt.苏婉宁" alt="" />
       <span
         >苏婉宁在檐下等你 · 去院里见她<span class="greeting">{{
           visit.opening

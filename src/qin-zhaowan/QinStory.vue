@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import type { State, Intent } from "../world";
 import type { SoundCue } from "../sound-cues";
@@ -56,6 +58,8 @@ const pose=computed(()=>{
 });
 const art=computed(()=>{
   if(pose.value==="apprentice")return "/art/nascent-journey/stay-apprentice-wait.webp";
+  const dressed = outfit("秦照晚", pose.value === "saber" ? "ready" : "talk");
+  if (dressed) return dressed;
   const ext=pose.value==="saber" || pose.value==="forge" ? "png":"webp";
   return "/art/qin-zhaowan/"+pose.value+"."+ext;
 });
@@ -66,7 +70,7 @@ const options = computed(() => [
   ...arts.value.map(a => ({ id: a.id, label: a.name, category: "art" as const, disabled: !!a.error, detail: a.error || a.hint })),
 ]);
 const left=computed(()=>page.value==="tea"?"苏婉宁":props.game.name);
-const leftArt=computed(()=>page.value==="tea"?suAttire.jade:characterArt(heroArt(props.game)));
+const leftArt=computed(()=>page.value==="tea"?(outfit("苏婉宁","tea") ?? suAttire.jade):characterArt(heroArt(props.game)));
 const dangerous=computed(()=>page.value==="grudge" && !!stage.value?.fight);
 const disabled=computed(()=>props.busy || !!waiting.value || playing.value);
 const actor=computed(()=>phrase.value?.[0]===left.value?"left":phrase.value?.[0]==="俞枭"?"center":"right");
@@ -164,7 +168,7 @@ function keydown(e:KeyboardEvent){
         </template>
         <template v-else>
           <img class="actor left" :class="{flip:page==='tea'}" :src="leftArt" :alt="left"/>
-          <img v-if="page==='forge'" class="actor center" :src="characterArt('raider')" alt="俞枭"/>
+          <img v-if="page==='forge'" class="actor center" :src="outfit('俞枭') ?? characterArt('raider')" alt="俞枭"/>
           <img v-if="page!=='parcel' && (!result || !['qinLeave','qinPart','qinFar','qinSlay','qinKilled','qinTea'].includes(result))" class="actor right" :data-pose="pose" :key="pose" :src="art" :alt="page==='late'?'炉前学徒':'秦照晚'"/>
           <img v-if="page==='parcel'" class="parcel" src="/art/workshop/spirit-iron.webp" alt="匣中玄铁"/>
           <div v-if="page==='fire' && !result" class="fire" aria-hidden="true"></div>

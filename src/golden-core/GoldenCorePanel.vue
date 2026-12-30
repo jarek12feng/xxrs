@@ -543,7 +543,7 @@ const training=useTraining();
   .golden-core :deep(.duel-plan) { left: 51%; right: 2%; width: auto; transform: none; max-height: 78%; }
 }
 .golden-core :deep(.scene-actor[data-hotspot="he-chong"]) { height:40%; width:17%; grid-template-rows:100%; }
-.golden-core :deep([data-hotspot="he-chong"] .hotspot-actor) { transform:scaleX(-1); }
+.golden-core :deep([data-hotspot="he-chong"] .hotspot-actor:not([src*="/peer-realms/"])) { transform:scaleX(-1); }
 .cloud-ward[aria-pressed="true"] { border-color: #e5c987; background: #3b4939; }
 .scene-choice .action-cost { color: #f2dfac; }
 .scene-choice .action-risk { color: #ffd0a2; }

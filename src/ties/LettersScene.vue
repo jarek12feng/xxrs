@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../presentation/use-peer-art";
+const outfit = usePeerArt();
 import PlayerLine from "../presentation/dialogue/PlayerLine.vue";
 import { tieReply } from "./player";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
@@ -56,7 +58,7 @@ const background = computed(() =>
       : "/art/companionship/lamp-room.webp",
 );
 const figure = computed(() =>
-  shore.value && !l.value && !bereaved(props.game) ? suAttire.tide : suAttire.jade,
+  outfit("苏婉宁", shore.value ? "brush" : "tea") ?? (shore.value && !l.value && !bereaved(props.game) ? suAttire.tide : suAttire.jade),
 );
 const text = computed(() => {
   const s = props.game;
@@ -145,7 +147,7 @@ function sign() {
       v-if="rival && !mind"
       class="man"
       :class="{ alone: standoff }"
-      src="/art/secret-pact/he-chong-field-v1.webp"
+      :src="outfit('贺崇') ?? '/art/secret-pact/he-chong-field-v1.webp'"
       alt="贺崇"
     />
     <div ref="paper" class="paper" aria-live="polite">
@@ -276,6 +278,7 @@ img {
   bottom: 10%;
   transform: scaleX(-1);
 }
+.man[src*="/peer-realms/"] { transform:none; }
 .man.alone {
   left: 10%;
   height: 72%;

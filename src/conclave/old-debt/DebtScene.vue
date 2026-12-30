@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../../presentation/use-peer-art";
+const outfit = usePeerArt();
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import { computed, ref } from "vue";
 import type { State, Intent } from "../../core";
@@ -77,7 +79,7 @@ const reach = computed(
     <img
       v-else-if="game.conclave.rival?.answer !== 'petition'"
       class="rival"
-      :src="cord?.art ? '/art/secret-pact/he-chong-combat.webp' : '/art/secret-pact/he-chong-field-v1.webp'"
+      :src="outfit('贺崇', cord?.art ? 'ready' : 'talk') ?? (cord?.art ? '/art/secret-pact/he-chong-combat.webp' : '/art/secret-pact/he-chong-field-v1.webp')"
       alt="贺崇"
     />
     <ReturnCord v-if="cord" :taut="game.secretPact.preparation === 'anchor'" />

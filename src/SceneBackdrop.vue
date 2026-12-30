@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "./presentation/use-peer-art";
+const outfit = usePeerArt();
 import SpokenDialogue from "./presentation/dialogue/SpokenDialogue.vue";
 import DialoguePanel from "./presentation/dialogue/DialoguePanel.vue";
 import CharacterSprite from "./presentation/CharacterSprite.vue";
@@ -46,7 +48,7 @@ defineProps<{
       </h2>
       <LandmarkPresence v-if="!compact" :key="title" :title="title" />
       <p v-if="body" class="scene-prose">{{ body }}</p>
-      <div v-if="speaker && speakerArt[speaker] && !compact" class="scene-standing"><CharacterSprite :character="speakerArt[speaker]!" :label="speaker" /></div>
+      <div v-if="speaker && speakerArt[speaker] && !compact" class="scene-standing"><img v-if="outfit(speaker)" :src="outfit(speaker)" :alt="speaker" /><CharacterSprite v-else :character="speakerArt[speaker]!" :label="speaker" /></div>
       <button v-if="speaker && dialogue && !dialogue.open" type="button" class="recall-speaker"
         @click="dialogue.reopen()">
         <img v-if="portrait" :src="portrait" alt="" />重听{{ speaker }}的话
@@ -69,6 +71,7 @@ defineProps<{
 </template>
 
 <style scoped>
+.scene-standing > img { width:100%; height:100%; object-fit:contain; }
 .scene-standing { float: right; width: 110px; height: 160px; margin: 0 0 12px 12px; }
 .scene-narrative { display: flow-root; }
 .scene-speaker > div { min-width:0; flex:1; }

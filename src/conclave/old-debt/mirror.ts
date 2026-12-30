@@ -4,6 +4,11 @@ import { mirrorOwner } from "../../foundation-journey/moon/record";
 import { oldGrudge, result } from "./record";
 import { cordTell, cordTurn } from "./return-cord";
 
+// The innkeeper's letter dates He's breakthrough from the sea notice.
+export function rivalCoreDelay(s: State) {
+  return hasMirror(s) ? 180 : 240;
+}
+
 const unit = combatUnit(2);
 const flash = 4;
 const knows = (s: State) => s.foundationJourney.moon?.prize === "echo";

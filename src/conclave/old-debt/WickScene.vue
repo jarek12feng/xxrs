@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../../presentation/use-peer-art";
+const outfit = usePeerArt();
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import { computed, ref } from "vue";
 import type { State, Intent } from "../../world";
@@ -49,10 +51,10 @@ function act(a: WickMove) {
     <template v-if="w?.choice !== 'petition'">
       <img
         class="he"
-        src="/art/secret-pact/he-chong-field-v1.webp"
+        :src="outfit('贺崇') ?? '/art/secret-pact/he-chong-field-v1.webp'"
         alt="贺崇"
       />
-      <img class="ruan" src="/art/shadow-trail/ruan-zhi.webp" alt="阮芷" />
+      <img class="ruan" :src="outfit('阮芷') ?? '/art/shadow-trail/ruan-zhi.webp'" alt="阮芷" />
     </template>
     <SpecialConversation :speaker-x="w ? 62 : 32" class="desk" :speaker="w ? '贺崇' : '阮芷'"
       :speech="!w ? '师父当年救过我。轮到我替他挨这一道，怎么就不成了？' : !w.choice ? wickVoice(game) : undefined">
@@ -173,6 +175,7 @@ img {
   transform: scaleX(-1);
   filter: drop-shadow(0 9px 10px #06101585);
 }
+img[src*="/peer-realms/"].he { transform: none; }
 .he {
   bottom: 30%;
   left: 46%;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePeerArt } from "../presentation/use-peer-art";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, useTemplateRef, watch } from "vue";
 import WorkPose, { type WorkMotion } from "./WorkPose.vue";
 import { useSceneBackdrop } from "../presentation/scene-backdrop";
@@ -73,6 +74,11 @@ const props = withDefaults(
     focusScene: false,
   },
 );
+const outfit = usePeerArt();
+function actorArt(person: SceneHotspot) {
+  const ready = person.actor?.endsWith("he-ready.webp") || person.actor?.endsWith("he-chong-combat.webp");
+  return outfit(person.speaker || person.label, ready ? "ready" : "talk") ?? person.actor;
+}
 const emit = defineEmits<{ select: [id: string]; close: [] }>();
 const root = ref<HTMLElement>();
 const inspector = ref<HTMLElement>();
@@ -283,7 +289,7 @@ onBeforeUnmount(() => {
               <image :href="person.actor" :x="-person.actorFrame.x" :y="-person.actorFrame.y" :width="person.actorFrame.width" :height="person.actorFrame.height"/>
             </svg>
           </svg>
-          <img v-else class="hotspot-actor" :src="person.actor" :alt="person.speaker || person.label" />
+          <img v-else class="hotspot-actor" :src="actorArt(person)" :alt="person.speaker || person.label" />
           <span class="actor-name">{{ person.speaker || person.label }}</span>
         </button></template>
       </div>

@@ -1,3 +1,4 @@
+import { peerArt } from "./second-volume/attire";
 import { guestName } from "./nascent-soul/guest-name";
 import { crownArt, prizeHint } from "./techniques/earned";
 import { suAttire } from './presentation/su-attire';
@@ -55,7 +56,7 @@ export function milestoneFeedback(before: State, after: State): MilestoneFeedbac
     const c = after.nascentSoul.covenant;
     return {...actor,kind:'covenant',title:'灯下结契 · 同行有约',background:'/art/important-scenes/covenant-courtyard.webp',
       companion:after.social.gender === 'male' ? suAttire.ceremony : '/art/companionship/yinzhaochuan-work.webp',
-      guests:ceremonyGuests(c.witnesses),token:c.token === 'map' ? 'map' : 'cord',
+      guests:ceremonyGuests(c.witnesses, after),token:c.token === 'map' ? 'map' : 'cord',
       vowAttire:after.realm === 3 ? 'nascent' : 'golden',
       vowPartner:after.social.gender === 'female' ? 'yin' : 'su',
       promise:c.promise === 'none' ? undefined : c.promise,
@@ -86,7 +87,7 @@ export function milestoneFeedback(before: State, after: State): MilestoneFeedbac
     return {
       ...actor, kind:'ceremony', formal,
       title:formal ? '元婴观礼 · 宾主相见' : '旧识简礼 · 一盏清茶',
-      background:'/art/world-story/golden/dao-discussion-terrace.webp', guests:ceremonyGuests(guests),
+      background:'/art/world-story/golden/dao-discussion-terrace.webp', guests:ceremonyGuests(guests, after),
       beats:['庭前礼案已设，书函依次陈放。', guests.length ? '到场者：'+guests.map(guestName).join('、')+'。' : '庭中没有来客，你将平安书函收妥。', reply + tide],
     };
   }
@@ -98,7 +99,7 @@ export function milestoneFeedback(before: State, after: State): MilestoneFeedbac
   if(goldenMeet || goldenDepart || foundationMeet || foundationDepart) {
     const farewell=goldenDepart || foundationDepart;
     const shen=goldenMeet || goldenDepart || after.social.gender==='male';
-    return {...actor,reunionPartner:shen?'su':'yin',...(goldenDepart ? {atDike:true} : {}),kind:farewell?'farewell':'reunion',title:farewell?'互留信路 · 各赴前程':'按约重逢 · 互看所得',background:goldenMeet || goldenDepart?'/art/world-story/golden/tide-dike-council.webp':'/art/foundation-journey/reunion-courtyard.webp',companion:goldenMeet || goldenDepart ? suAttire.tide : shen?'/art/companionship/shentinglan-travel.webp':'/art/companionship/yinzhaochuan-travel.webp',item:farewell?'letter':'map',beats:farewell?['你们收妥行装，将归途与信路记下。',shen?'苏婉宁转身踏上自己的药路。':'尹照川带上阵图，随修阵队出山。',goldenDepart?'共同测读留在古渡，她已往下游复测；信路仍通。':'各自的远行已经开始，三个月后可按约相见。']:['熟悉的身影来到约定之处。','新图在两人之间展开，各自走过的路有了新的记号。',goldenMeet?'苏婉宁已赴约；下一步可商议侧堤实测的分工。':'重逢与修行所得已经记下，你们仍有各自的道途。']};
+    return {...actor,reunionPartner:shen?'su':'yin',...(goldenDepart ? {atDike:true} : {}),kind:farewell?'farewell':'reunion',title:farewell?'互留信路 · 各赴前程':'按约重逢 · 互看所得',background:goldenMeet || goldenDepart?'/art/world-story/golden/tide-dike-council.webp':'/art/foundation-journey/reunion-courtyard.webp',companion:goldenMeet || goldenDepart ? (after.social.gender === 'male' && peerArt(after,"苏婉宁","brush") || suAttire.tide) : shen?'/art/companionship/shentinglan-travel.webp':'/art/companionship/yinzhaochuan-travel.webp',item:farewell?'letter':'map',beats:farewell?['你们收妥行装，将归途与信路记下。',shen?'苏婉宁转身踏上自己的药路。':'尹照川带上阵图，随修阵队出山。',goldenDepart?'共同测读留在古渡，她已往下游复测；信路仍通。':'各自的远行已经开始，三个月后可按约相见。']:['熟悉的身影来到约定之处。','新图在两人之间展开，各自走过的路有了新的记号。',goldenMeet?'苏婉宁已赴约；下一步可商议侧堤实测的分工。':'重逢与修行所得已经记下，你们仍有各自的道途。']};
   }
   const manuals = ['spring', 'blade', 'breath'] as const;
   const manual = manuals.find(id => !before.journey.known.includes(id) && after.journey.known.includes(id));

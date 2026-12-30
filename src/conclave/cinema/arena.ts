@@ -9,7 +9,10 @@ function fighter(c: Context, img: HTMLImageElement, x: number, pose: number, fac
   c.beginPath();
   c.ellipse(-8, 0, 75, 8, 0, 0, Math.PI * 2);
   c.fill();
-  c.drawImage(img, pose % 2 * 896, pose > 1 ? 448 : 0, 896, 448, -152, -147, 304, 152);
+  if (img.height > img.width) {
+    const width = 148 * img.width / img.height;
+    c.drawImage(img, -width / 2, -148, width, 148);
+  } else c.drawImage(img, pose % 2 * 896, pose > 1 ? 448 : 0, 896, 448, -152, -147, 304, 152);
   c.restore();
 }
 

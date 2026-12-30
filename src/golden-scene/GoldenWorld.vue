@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../presentation/use-peer-art";
+const outfit = usePeerArt();
 import RivalField from "../field-signs/RivalField.vue";
 import "./battle-layout.css";
 import WorkPose from "../scene2d/WorkPose.vue";
@@ -256,7 +258,7 @@ const guardPhase=computed(()=>conclavePhase(props.game)?.guardBeat);
         :key="person.id" class="court-person" :class="person.id" :data-hotspot="person.key"
         :aria-label="'与' + person.name + '交谈'" :aria-pressed="focus === person.key"
         :disabled="busy" @click.stop="emit('select', person.key)">
-        <img :src="'/art/conclave/' + person.id + '-v1.webp'" :alt="person.name + '在现场'" :style="{ transform: `scaleX(${opponentFlip('/art/conclave/' + person.id + '-v1.webp') * (walk.position.value.x < (person.id === 'gu-cangyao' ? (shore ? 43 : 45) : (shore ? 57 : 55)) ? 1 : -1)})` }" />
+        <img :src="outfit(person.name) ?? '/art/conclave/' + person.id + '-v1.webp'" :alt="person.name + '在现场'" :style="{ transform: `scaleX(${opponentFlip(outfit(person.name) ?? '/art/conclave/' + person.id + '-v1.webp') * (walk.position.value.x < (person.id === 'gu-cangyao' ? (shore ? 43 : 45) : (shore ? 57 : 55)) ? 1 : -1)})` }" />
         <span class="person-name">{{ person.name }}</span>
       </button>
     </div>
@@ -274,7 +276,7 @@ const guardPhase=computed(()=>conclavePhase(props.game)?.guardBeat);
     </div>
     <button v-if="court && !combat && postMatch" type="button" class="court-person waiting-rival"
       data-hotspot="post-match" :disabled="busy" :aria-label="postMatch.speaker + ' · 赛后相谈'" @click.stop="emit('select','post-match')">
-      <img :src="postMatch.partner" :alt="postMatch.speaker + '留在台边'" />
+      <img :src="outfit(postMatch.speaker) ?? postMatch.partner" :alt="postMatch.speaker + '留在台边'" />
       <span class="person-name">{{ postMatch.speaker }}</span>
     </button>
     <button
@@ -282,7 +284,7 @@ const guardPhase=computed(()=>conclavePhase(props.game)?.guardBeat);
       class="court-person waiting-rival" data-hotspot="waiting-rival" :disabled="busy"
       :aria-label="`与${arenaGuest!.name}交谈`"
       :aria-pressed="focus === 'waiting-rival'" @click.stop="emit('select', 'waiting-rival')">
-      <img :src="rivalImage(arenaGuest!.name)"
+      <img :src="outfit(arenaGuest!.name) ?? rivalImage(arenaGuest!.name)"
         :alt="arenaGuest!.name + '候场'" />
     </button>
     <div

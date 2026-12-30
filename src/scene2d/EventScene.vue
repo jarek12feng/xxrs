@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../presentation/use-peer-art";
+const outfit = usePeerArt();
 import SpokenDialogue from "../presentation/dialogue/SpokenDialogue.vue";
 import { useReplyGate } from "../presentation/dialogue/use-spoken-dialogue";
 import DialoguePanel from "../presentation/dialogue/DialoguePanel.vue";
@@ -17,7 +19,7 @@ const props = defineProps<{
   quote?: string;
   speechTurns?: readonly string[];
 }>();
-const standing=computed(()=>props.speaker ? sceneSpeakerArt[props.speaker] : undefined);
+const standing=computed(()=>props.speaker ? outfit(props.speaker) ?? sceneSpeakerArt[props.speaker] : undefined);
 const spoken = computed(() => props.speechTurns ?? (props.quote ? props.quote.split("\n") : []));
 const { waiting, revealReplies } = useReplyGate(() => props.speaker ? spoken.value : undefined);
 const expanded = ref(false);

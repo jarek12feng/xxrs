@@ -2,17 +2,18 @@
 import { computed, ref, watch } from "vue";
 import { useCombatSheets } from "./use-combat-sheets";
 import type { CombatPhase } from "./sequence";
-import { rivalSheet, techniqueSheets, type rivalStance } from "./rival-poses";
+import { dressedSheet, techniqueSheets, type rivalStance } from "./rival-poses";
 
 const props = defineProps<{
   name: string;
+  portrait?: string;
   release?: import("../../combat/technique-move").TechniqueForm["effect"];
   phase?: CombatPhase | "brief";
   duration?: number;
   turn?: number;
   stance?: ReturnType<typeof rivalStance>;
 }>();
-const base = computed(() => rivalSheet(props.name));
+const base = computed(() => dressedSheet(props.name, props.portrait));
 const forms = computed(() =>
   base.value ? techniqueSheets(base.value) : undefined,
 );

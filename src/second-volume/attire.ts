@@ -8,8 +8,11 @@ import type { State } from "../world";
 function figure(src: string, mirror = false) {
   return { src, mirror };
 }
+function sprite(key: string) {
+  return `/art/peer-realms/${key}.webp`;
+}
 function portrait(key: string) {
-  return figure(`/art/peer-realms/${key}.webp`);
+  return figure(sprite(key));
 }
 
 export function suFigure(s: State) {
@@ -115,66 +118,34 @@ const peopleArt: Record<string, string> = {
 export function sceneFigure(s: State, name: string) {
   if (name === "苏婉宁") return suFigure(s);
   const h = s.high;
-  const realm = peerRealm(s, name);
-  const nascent = realm === "元婴";
-  switch (name) {
-    case "秦照晚": {
-      if (h?.scene === "surrender") return portrait("qin-surrender");
-      const drawn = h
-        ? !!h.duel ||
-          !!h.passage ||
-          ["duel", "ambush", "lightning", "otherGate"].includes(h.scene)
-        : !!s.second?.duel || s.second?.scene === "fire";
-      if (realm === "筑基")
-        return figure(
-          drawn ? "/art/qin-zhaowan/saber.png" : "/art/qin-zhaowan/forge.png",
-        );
-      return armed("qin", nascent, drawn);
-    }
-    case "贺崇":
-      if (h) {
-        const relight =
-          h.scene === "oldCourt" && nascent && h.marks.includes("taughtLamp");
-        return armed("he", nascent, !!h.duel || relight);
-      }
-      if (s.second?.duel?.foe === "he" || s.second?.duel?.foe === "final")
-        return figure("/art/secret-pact/he-chong-combat.webp", true);
-      break;
-    case "阮芷":
-      if (h) return armed("ruan", nascent, !!h.duel || h.scene === "reckoning");
-      break;
-    case "顾沧遥":
-      if (realm === "金丹") return portrait("gu-golden");
-      if (nascent) return portrait("gu-nascent");
-      break;
-    case "叶问苓":
-      if (realm === "金丹") return portrait("ye-golden");
-      break;
-    case "纪闻霜":
-      if (nascent) return portrait("ji-nascent");
-      break;
-    case "沈渡虚":
-      if (nascent) return portrait("shen-nascent");
-      break;
-    case "阙行舟":
-      if (nascent) return portrait("que-nascent");
-      break;
-    case "温蘅":
-      if (realm === "金丹") return portrait("wen-golden");
-      break;
-    case "俞枭":
-      if (realm === "金丹") return portrait("xiao-golden");
-      break;
-    case "陆迟":
-      if (realm === "筑基") return portrait("lu-foundation");
-      break;
-    case "郁青":
-      if (realm === "筑基") return portrait("yu-foundation");
-      break;
-    case "郁晚舟":
-      if (realm === "筑基") return portrait("wan-foundation");
-      break;
+  let pose: PeerPose = "talk";
+  if (name === "秦照晚") {
+    if (h?.scene === "surrender") return portrait("qin-surrender");
+    const drawn = h
+      ? h.duel ||
+        h.passage ||
+        ["duel", "ambush", "lightning", "otherGate"].includes(h.scene)
+      : s.second?.duel || s.second?.scene === "fire";
+    const art = peerArt(s, name, drawn ? "ready" : "talk");
+    return figure(
+      art ??
+        (drawn ? "/art/qin-zhaowan/saber.png" : "/art/qin-zhaowan/forge.png"),
+    );
   }
+  if (name === "贺崇") {
+    if (!h && (s.second?.duel?.foe === "he" || s.second?.duel?.foe === "final"))
+      return figure("/art/secret-pact/he-chong-combat.webp", true);
+    if (
+      h?.duel ||
+      (h?.scene === "oldCourt" &&
+        h.marks.includes("taughtLamp") &&
+        peerRealm(s, name) === "元婴")
+    )
+      pose = "ready";
+  }
+  if (name === "阮芷" && (h?.duel || h?.scene === "reckoning")) pose = "ready";
+  const art = peerArt(s, name, pose);
+  if (art) return figure(art);
   if (peopleArt[name])
     return figure(
       "/art/" + peopleArt[name] + ".webp",
@@ -183,7 +154,63 @@ export function sceneFigure(s: State, name: string) {
 }
 
 function armed(who: "qin" | "he" | "ruan", nascent: boolean, drawn: boolean) {
-  return portrait(
+  return sprite(
     who + (nascent ? "-nascent" : "-golden") + (drawn ? "-ready" : ""),
   );
+}
+
+export type PeerPose = "talk" | "ready" | "tea" | "brush";
+export function peerArt(s: State, name: string, pose: PeerPose = "talk") {
+  const realm = peerRealm(s, name);
+  const nascent = realm === "元婴";
+  const senior = nascent || realm === "金丹";
+  switch (name) {
+    case "苏婉宁":
+      if (!senior) return;
+      return sprite(
+        "su-" +
+          (nascent ? "nascent" : "golden") +
+          (pose === "talk" || (!nascent && pose === "brush") ? "" : "-" + pose),
+      );
+    case "秦照晚":
+    case "贺崇":
+    case "阮芷":
+      if (!senior) return;
+      return armed(
+        name === "秦照晚" ? "qin" : name === "贺崇" ? "he" : "ruan",
+        nascent,
+        pose === "ready",
+      );
+    case "顾沧遥":
+      if (realm === "金丹") return sprite("gu-golden");
+      if (nascent) return sprite("gu-nascent");
+      break;
+    case "叶问苓":
+      if (realm === "金丹") return sprite("ye-golden");
+      break;
+    case "纪闻霜":
+      if (nascent) return sprite("ji-nascent");
+      break;
+    case "沈渡虚":
+      if (nascent) return sprite("shen-nascent");
+      break;
+    case "阙行舟":
+      if (nascent) return sprite("que-nascent");
+      break;
+    case "温蘅":
+      if (realm === "金丹") return sprite("wen-golden");
+      break;
+    case "俞枭":
+      if (realm === "金丹") return sprite("xiao-golden");
+      break;
+    case "陆迟":
+      if (realm === "筑基") return sprite("lu-foundation");
+      break;
+    case "郁青":
+      if (realm === "筑基") return sprite("yu-foundation");
+      break;
+    case "郁晚舟":
+      if (realm === "筑基") return sprite("wan-foundation");
+      break;
+  }
 }

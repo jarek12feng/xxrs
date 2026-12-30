@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { returningTideHall } from "../presentation/realm-landscapes";
 import {fieldTell} from "../field-signs/battle-read";
 import { readWarning } from "../combat";
@@ -475,12 +477,12 @@ watch([active, () => props.game.herbs], () => { bundles.value = 1; });
     <template #prop-old-debt>
       <span v-if="presentTidePartner(game)" class="prop-art case-art partners">
         <PeerSprite peer="peizhufeng" stage="golden" pose="step" name="裴逐风" />
-        <img src="/art/secret-pact/he-chong-field-v1.webp" alt="贺崇" />
+        <img :src="outfit('贺崇') ?? '/art/secret-pact/he-chong-field-v1.webp'" alt="贺崇" />
       </span>
-      <img v-else class="prop-art case-art" src="/art/secret-pact/he-chong-field-v1.webp" alt=""/>
+      <img v-else class="prop-art case-art" :src="outfit('贺崇') ?? '/art/secret-pact/he-chong-field-v1.webp'" alt=""/>
     </template>
     <template #prop-snow-case>
-      <img class="prop-art case-art" :class="{jade:c.snowCase?.art}" :src="c.snowCase?.art ? '/art/secret-pact/zhaoxuan-jade-slip.webp' : '/art/shadow-trail/ruan-zhi.webp'" alt=""/>
+      <img class="prop-art case-art" :class="{jade:c.snowCase?.art}" :src="c.snowCase?.art ? '/art/secret-pact/zhaoxuan-jade-slip.webp' : outfit('阮芷') ?? '/art/shadow-trail/ruan-zhi.webp'" alt=""/>
     </template>
     <template #world="{ choose }">
       <SeasonAir v-if="!active && !combat && !field.snapshot.value" :month="game.month" />
@@ -793,7 +795,8 @@ watch([active, () => props.game.herbs], () => { bundles.value = 1; });
 .case-art.jade{height:clamp(46px,9vh,96px)}
 .case-art.partners { display:flex; align-items:end; }
 .partners img:first-child { height:76%; width:auto; scale:-1 1; }
-.partners img:last-child { height:100%; width:auto; scale:-1 1; }
+.partners img:last-child:not([src*="/peer-realms/"]) { scale:-1 1; }
+.partners img:last-child { height:100%; width:auto; }
 .case-art:hover{filter:brightness(1.16) drop-shadow(0 0 4px #ffd689)}
 .conclave :deep(.battle-inspector) {
   display: none;

@@ -1,4 +1,6 @@
-import { cast, ids, tier, type Peer } from "../economy/peers/house";
+import { rivalCoreDelay } from "../conclave/old-debt/mirror";
+import { rivalFate } from "../conclave/old-debt/fate";
+import { cast, chronicled, ids, tier, type Peer } from "../economy/peers/house";
 import { companionMilestone } from "../golden-story/companion";
 import { qinLife } from "../qin-zhaowan/history";
 import { lifeAt, lives, luLife } from "../timeline/cultivators";
@@ -19,13 +21,32 @@ export function peerRealm(s: State, name: string) {
     if (key === "qin" && h.passage?.wife === "qin") return "元婴";
     return ranks[tier(s, key)];
   }
+  const biography = key && chronicled(key);
+  if (biography) return lifeAt(biography, s.month).stage;
   switch (name) {
+    case "贺崇": {
+      if (
+        s.nascentJourney?.war?.fight?.field === "he" ||
+        s.nascentJourney?.fourth?.duel
+      )
+        return "元婴";
+      const fate = rivalFate(s);
+      if (fate && "ascendedBy" in fate) return "元婴";
+      if (s.realm === 3 || s.conclave?.rival || s.conclave?.depth)
+        return "金丹";
+      const notice = s.outerSea?.notice;
+      return notice != null && s.month >= notice + rivalCoreDelay(s)
+        ? "金丹"
+        : "筑基";
+    }
+    case "阮芷":
+      return s.realm >= 2 ? "金丹" : "筑基";
+    case "阙行舟":
+      return "元婴";
     case "苏婉宁":
       return companionMilestone(s)?.id === 4 ? "金丹" : "筑基";
     case "秦照晚":
       return qinLife(s.proofChronicle?.entries ?? [], s.month).stage;
-    case "温蘅":
-      return lifeAt(lives.wen, s.month).stage;
     case "俞枭":
       return lifeAt(lives.xiao, s.month).stage;
     case "陆迟":

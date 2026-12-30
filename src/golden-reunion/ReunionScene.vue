@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../presentation/use-peer-art";
+const outfit = usePeerArt();
 import SceneNotes from "../presentation/SceneNotes.vue";
 import { gifts, publicThanks, privateThanks, knotEffect, knotVoice, giftVoice, surveyHerbs } from "./gifts";
 import { materialStock } from "../economy/realm";
@@ -263,7 +265,7 @@ const rows = computed(() => {
 </HandoffReceiver>
 
       <img v-if="present && rulerPose" :key="rulerPose" class="reunion-partner ruler-pose"
-        :data-pose="rulerPose" :src="rulerPoses[rulerPose].src" :alt="rulerPoses[rulerPose].label"
+        :data-pose="rulerPose" :src="outfit('苏婉宁', 'brush') ?? rulerPoses[rulerPose].src" :alt="rulerPoses[rulerPose].label"
         @error="failedPose = rulerPose" />
       <SuChartFigure v-else-if="present && pose" class="reunion-partner chart-pose" :class="{seaward: selected === 'rope' || selected === 'tide'}"
         :pose="pose" :label="poseLabel[pose]" :data-pose="pose" />
@@ -272,8 +274,8 @@ const rows = computed(() => {
         v-show="!pose && !rulerPose"
         class="reunion-partner"
         profile="su-tide-work"
-        :frame="handoffFrame"
-        :fallback="suAttire.tide"
+        :frame="outfit('苏婉宁') ? null : handoffFrame"
+        :fallback="outfit('苏婉宁', 'brush') ?? suAttire.tide"
         label="苏婉宁在侧堤与你相对而立"
         :facing="-1" :fallback-facing="-1"
       />

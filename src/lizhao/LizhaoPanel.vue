@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { lizhaoLandscapes } from "../presentation/realm-landscapes";
 import { rivalCast, readWarning, lizhaoMovesByFoe, type Move, type CombatArt } from "../combat";
 import RivalCast from "../scene2d/combat/RivalCast.vue";
@@ -258,7 +260,7 @@ const lotus = computed(() => l.value.location === "inner" && !visibleOpponent.va
 const bloom = computed(() => !lotus.value ? [] : [{
   id: "lotus", label: lotus.value.su ? "苏婉宁 · 还神莲" : "还神莲", x: 36.6, y: 79,
   ...(lotus.value.su ? {
-    kind: "person" as const, actor: suAttire.tide, foot: { x: 54, y: 81 },
+    kind: "person" as const, actor: outfit("苏婉宁", "brush") ?? suAttire.tide, foot: { x: 54, y: 81 },
     speaker: "苏婉宁", nearbySpeech: true, speech: lotusSpeech(props.game),
   } : {}),
 }]);
@@ -423,7 +425,7 @@ const hero = computed(() =>
       <img class="prop-art ruan-art" :src="pilotArt" alt=""/>
     </template>
     <template #prop-snow-case>
-      <img class="prop-art ruan-art" src="/art/shadow-trail/ruan-zhi.webp" alt=""/>
+      <img class="prop-art ruan-art" :src="outfit('阮芷') ?? '/art/shadow-trail/ruan-zhi.webp'" alt=""/>
     </template>
     <template #world="{ choose }">
       <button v-if="lotus?.su" class="lotus-bank" aria-label="池边的还神莲" @click="choose('lotus')">

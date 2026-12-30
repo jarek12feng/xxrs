@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { guestName } from "./guest-name";
 import { pendingSuNews } from "../golden-story/companion";
 import { goldenStoryQuote } from "../golden-story/rules";
@@ -44,7 +46,7 @@ const partnerArt=computed(()=>{
  if(props.game.social.gender==='female')
    return `/art/companionship/yinzhaochuan-${n.value.ceremony==='discussed'?'work':'travel'}.webp`;
  if(weddingNight.value) return suAttire.ceremony;
- return props.game.realm >= 3 ? suAttire.jade : suAttire.tide;
+ return outfit("苏婉宁", "tea") ?? (props.game.realm >= 3 ? suAttire.jade : suAttire.tide);
 });
 const partner=computed(()=>partnerName(props.game));
 const contact=computed(()=>companionContact(props.game));

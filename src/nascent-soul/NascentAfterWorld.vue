@@ -16,7 +16,7 @@ const guestName=ref("");
 const conversation=computed(()=>ceremonyConversation(props.game,guestName.value, props.visitingCourt));
 watch(()=>conversation.value.length>0,active=>emit('conversation',active));
 onBeforeUnmount(()=>emit('conversation',false));
-const selectedGuest=computed(()=>ceremonyGuests([guestName.value])[0]);
+const selectedGuest=computed(()=>ceremonyGuests([guestName.value], props.game)[0]);
 const guestCourtesy = computed(() => ({
   hero: props.game.social.gender !== "female" && props.game.realm === 3,
   partnerColumn: selectedGuest.value?.replyColumn,
@@ -49,7 +49,7 @@ watch(()=>[n.value.ability,n.value.crossing.focus,n.value.crossing.position,n.va
  const frames=[{value:words,durationMs:3200}];reply(frames,frames);
 });
 const guestNames = computed(() => courtGuests(props.game, props.visitingCourt));
-const guests = computed(() => ceremonyGuests(guestNames.value));
+const guests = computed(() => ceremonyGuests(guestNames.value, props.game));
 </script>
 <template>
   <OccasionScene v-if="conversation.length && selectedGuest" title="礼庭相谈" background="/art/world-story/golden/dao-discussion-terrace.webp" :speaker="guestName" :opening="ceremonyOpening(game, guestName, visitingCourt)" :choices="conversation" :hero="characterArt(heroArt(game))" :hero-facing="characterFlip(heroArt(game), 'idle', 1)" :partner="selectedGuest.art" :partner-facing="selectedGuest.facing" :courtesy="guestCourtesy" @sound="emit('sound',$event)" @stop-sound="emit('stopSound',$event)" @close="guestName=''"/>

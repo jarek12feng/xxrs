@@ -18,7 +18,7 @@ export const masters = {
   gu: {
     realm: 2,
     name: "顾沧遥",
-    image: "/art/conclave/gu-cangyao-v1.webp",
+    image: "/art/peer-realms/gu-golden.webp",
     hp: 218,
     attack: 36,
     hard: 338,

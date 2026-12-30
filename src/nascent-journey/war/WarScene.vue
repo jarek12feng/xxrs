@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { suAbsentAtDuel } from "./record";
 import { earnedName } from "../../techniques/earned";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
@@ -345,17 +347,17 @@ function ownership(k: Front) {
       />
       <img
         v-else-if="he && !receipt"
-        :src="`/art/reunions/he-${he.pose}.webp`"
-        :class="{ 'turn-in': !page.su, 'he-ready': he.pose === 'ready' }"
+        :src="outfit('贺崇', he.pose === 'ready' ? 'ready' : 'talk') ?? `/art/reunions/he-${he.pose}.webp`"
+        :class="{ 'turn-in': outfit('贺崇') ? !!page.su : !page.su, 'he-ready': he.pose === 'ready' }"
         :data-stance="he.pose"
         alt="贺崇"
       />
       <img
         v-else-if="!w?.siege && !receipt"
-        :src="'/art/' + page.art + '.webp'"
+        :src="outfit(page.name) ?? '/art/' + page.art + '.webp'"
         :class="{
           'turn-in':
-            !page.su &&
+            outfit(page.name) ? !!page.su : !page.su &&
             (opponentFlip('/art/' + page.art + '.webp') < 0 ||
               page.art === 'characters/market-steward'),
         }"
@@ -367,7 +369,7 @@ function ownership(k: Front) {
           (receipt && !suAbsentAtDuel(game) && ['ambush', 'honor'].includes(w?.feud ?? '') && !w?.side)
         "
         :src="
-          '/art/companionship/shentinglan-' +
+          outfit('苏婉宁', page.su ? 'tea' : 'ready') ?? '/art/companionship/shentinglan-' +
           (page.su ? 'jade' : w?.feud === 'honor' ? 'travel' : 'disagree') +
           '.webp'
         "

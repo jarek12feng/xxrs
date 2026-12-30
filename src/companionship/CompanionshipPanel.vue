@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { computed, ref, watch } from "vue";
 import NarrativeStage from "../scene2d/NarrativeStage.vue";
 import type { State, Intent } from "../core";
@@ -44,7 +46,7 @@ const hotspots = computed(() => [
       <template #world
         ><img
           class="world-companion"
-          :src="scene.portrait"
+          :src="outfit(scene.name) ?? scene.portrait"
           :alt="scene.name + '在归路旁'"
       /></template>
       <template #notes

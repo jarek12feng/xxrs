@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { useSceneBackdrop } from "../../presentation/scene-backdrop";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
@@ -32,7 +34,7 @@ useSceneBackdrop(() => "/art/nascent-journey/returned-ship.webp");
     <button class="leave" :disabled="busy" @click="emit('close')">
       回到归舟
     </button>
-    <img class="disciple" src="/art/shadow-trail/ruan-zhi.webp" alt="阮芷" />
+    <img class="disciple" :src="outfit('阮芷') ?? '/art/shadow-trail/ruan-zhi.webp'" alt="阮芷" />
     <SpecialConversation :speaker-x="46" speaker="澄渊宗 · 阮芷" :speech="response(game)">
       <p class="paper">
         {{
