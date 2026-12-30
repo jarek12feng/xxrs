@@ -8,7 +8,7 @@ import { run } from "../docs/verification/high-1229/play";
 import { view } from "../src/second-volume/rules";
 import { highView } from "../src/high-realms/rules";
 import { readiness } from "../src/combat/game";
-import { trialBeat, trialExchange, vesselResponse } from "../src/combat";
+import { readSigns, trialBeat, trialExchange, vesselResponse } from "../src/combat";
 import { goldenChance } from "../src/progression/breakthrough";
 import { realmPressure } from "../src/realm-pressure";
 
@@ -97,11 +97,34 @@ it("北台金丹对元婴按双方单位交手，v191在战者沿用原上限", 
   old.maxEnemy = 542001;
   expect(validState(prior)).toBe(false);
 });
+it("问心只说旧事，三雷招解按需展开，暗招不会被提示泄露", () => {
+  const s = at["before-heart"]!;
+  const before = structuredClone(s);
+  const { frame, list } = highView(s);
+  expect(frame.story).not.toMatch(/先守势化劲|虚雷入心|雷锁收紧/);
+  expect(frame.reading).toMatch(/首雷 丹纹张开.*次雷 虚雷入心.*末雷 雷锁收紧/);
+  expect(list.find(a => a.id === "break")?.hint).toContain("耗凝婴丹");
+  expect(s).toEqual(before);
+  expect(readSigns("human", "guard", true)).toEqual(readSigns("human", "strike", true));
+  const seals = structuredClone(at.seals!);
+  seals.high!.duel!.roll = 0;
+  expect(highView(seals).frame.tell).toContain("气机未明");
+  expect(highView(seals).list.some(a => a.advice?.includes("破招"))).toBe(false);
+  seals.high!.focus = 1;
+  const moves = highView(seals).list;
+  expect(moves.some(a => a.advice?.includes("破招"))).toBe(true);
+  expect(moves.some(a => a.hint.includes("破招"))).toBe(false);
+});
 it("试雷亮出先手，照势反制，推演逐雷消耗，复读不重掷", () => {
   const s = structuredClone(at.storm1!);
   s.high!.focus = 4;
-  expect(highView(s).frame.tell).toContain("先守势化劲再破绽反击");
+  expect(highView(s).frame.tell).toContain("丹纹张开");
+  expect(highView(s).frame.tell).not.toContain("先守势化劲再破绽反击");
+  expect(highView(s).frame.reading).toContain("先守势化劲再破绽反击");
   const guarded = play(s, "guard");
+  const choices = highView(guarded).list;
+  expect(choices.some(a => /反制|失守/.test(a.hint))).toBe(false);
+  expect(choices.find(a => a.id === "strike")?.advice).toContain("丹纹张开·反制");
   const counter = play(guarded, "strike");
   expect(counter.qiJourney.volume!.last).toContain("丹纹张开·反制");
   expect(play(guarded, "strike")).toEqual(counter);

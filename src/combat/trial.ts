@@ -21,14 +21,16 @@ export function trialBeat(key: string, turn: number) {
   if (!rhythm || turn % 3 === 2) return;
   const [name, prepare, answer] = rhythm;
   const impact = turn % 3 === 1;
+  const sequence = name + " · 先" + moves[prepare] + "再" + moves[answer];
   return {
     prepare,
     answer,
     impact,
     name,
+    sequence,
     clue: impact
       ? name + " · " + moves[answer] + "可破"
-      : "下合" + name + " · 先" + moves[prepare] + "再" + moves[answer],
+      : "下合" + sequence,
   };
 }
 

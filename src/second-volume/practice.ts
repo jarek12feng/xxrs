@@ -5,7 +5,7 @@ import { foundationCraft, wage as terms } from "../economy/livelihood";
 import { cash, knows } from "../economy/holdings";
 import type { Page } from "./page";
 import { cultivationProjection } from "../progression/cultivation";
-import { harvestMaterials } from "../economy/realm";
+import { harvestMaterials, materialStock } from "../economy/realm";
 import type { Scene } from "./state";
 
 export function cultivate(p: Page, target: number, next: Scene, text: string) {
@@ -65,6 +65,29 @@ export function cultivate(p: Page, target: number, next: Scene, text: string) {
     choice.rotation = rotation;
   }
 }
+// The chamber offers the same yield per two months as a single outing.
+// Stop at the first full harvest that covers the recipe. Never light the fire.
+export function gather(p: Page, recipe?: number) {
+  const { s, b, main, add } = p;
+  const yieldPerTrip = main === "spring" ? 4 : 2;
+  const missing = recipe === undefined ? yieldPerTrip : recipe - materialStock(s, 1);
+  if (missing <= 0) return;
+  const trips = Math.ceil(missing / yieldPerTrip);
+  const total = trips * yieldPerTrip;
+  const months = trips * 2;
+  add(
+    recipe ? "gatherBrew" : "gather",
+    recipe ? "采齐这一炉的灵蕴草" : "采灵蕴草",
+    recipe ? "还差 " + missing + " 株 · 可采 " + total + " 株 · 回来再开炉" : "凝丹辅药 " + total + " 株",
+    () => {
+      harvestMaterials(s, total);
+      b.last = recipe ? "药篓搁在炉边。灵蕴草已够一炉，芝心还封在匣中。" : "灵蕴草已封存。";
+    },
+    recipe && s.limit - s.age <= months ? "余寿不足，来不及采齐" : "",
+    months,
+  );
+}
+
 export function preparation(p: Page) {
   const { v, b, s, main, add, earn, pay, cost, go, f } = p;
   if (
@@ -305,18 +328,7 @@ export function preparation(p: Page) {
     },
     cost(12),
   );
-  const n = main === "spring" ? 4 : 2;
-  add(
-    "gather",
-    "采灵蕴草",
-    "凝丹辅药 " + n + " 株",
-    () => {
-      harvestMaterials(s, n);
-      b.last = "灵蕴草已封存。";
-    },
-    "",
-    2,
-  );
+  gather(p);
   if (main === "spring" && f.flame)
     add(
       "refine",

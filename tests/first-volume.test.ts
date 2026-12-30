@@ -15,6 +15,7 @@ import { exchangeOptions } from "../src/first-volume/exchange";
 import { readiness, tacticalPreview } from "../src/combat/game";
 import { startBattle, executeBattleAction, autoDecision } from "../src/combat";
 import { opponent, responses } from "../src/first-volume/encounters";
+import { retreatInterrupted, retreatPlan } from "../src/first-volume/retreat";
 import { offers } from "../src/first-volume/rules";
 import { activeVolume } from "../src/first-volume/state";
 import { setting, score } from "../src/first-volume/presentation";
@@ -105,6 +106,28 @@ const spring =
   "blade pledge win teach brace save sell work pick yes learn sit yes sit yes sit sit sit orbit wait pass training medicine win enter go win";
 const meeting =
   "fight run brook fern work pick refine yield sit sit pledge sit sit training wander win enter share guard copy flow fight win free friend win wrist brace";
+it("长闭关仍逐息存档，异象、约期和小周天都不能跨过", () => {
+  const start = route(enter(), spring.split(" sit sit sit orbit")[0]!);
+  const prior = structuredClone(start);
+  const plan = retreatPlan(start)!;
+  expect(plan).toMatchObject({ count: 3, qi: 119 });
+  expect(start).toEqual(prior);
+  const next = route(start, "sit");
+  const end = route(migrateSave(JSON.parse(JSON.stringify(next)))!, "sit sit");
+  expect(end).toEqual(route(start, "sit sit sit"));
+  expect([end.month, end.qi]).toEqual([plan.month, plan.qi]);
+  expect(retreatPlan(end)).toBeUndefined();
+  expect(setting(end).speech).toContain("绕行一周");
+  const rain = structuredClone(next);
+  delete prior.qiJourney.volume!.flags.water;
+  rain.qiJourney.volume!.flags.water = true;
+  expect(retreatInterrupted(prior, rain)).toBe(true);
+  const dated = structuredClone(start);
+  dated.qiJourney.volume!.economy.bookSale = start.month + 33;
+  expect(retreatPlan(dated)).toMatchObject({ count: 2, month: start.month + 32 });
+  expect(retreatPlan({ ...start, injury: 1 })).toBeUndefined();
+  expect(retreatPlan({ ...start, status: "complete" })).toBeUndefined();
+});
 describe("少年初入仙门", () => {
   it("旧档沿原事，新人渡口抉择防重放、错页及越过当前任务", () => {
     const old = createGame("旧档", "sword");
@@ -280,6 +303,7 @@ it("长春诀与陆迟回锋、许照岚留种，育芝补丹后以泉心挡一�
     "work poison ease work job4 work pick sit sit dose grow win true dose brew slow slow pill",
   );
   const v = trial.qiJourney.volume!;
+  expect(offers(trial).find(a => a.id === "pulse0")!.hint).toContain("误判不添紊乱");
   const saved = route(trial, "pulse" + ((v.roll + 1) % 2));
   expect(saved.qiJourney.volume!.last).toContain("泉心");
   expect(saved.qiJourney.volume!.flags.clear).toBeUndefined();

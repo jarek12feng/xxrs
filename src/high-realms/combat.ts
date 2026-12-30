@@ -10,7 +10,7 @@ import { rescueWithShell } from "../nascent-soul/thunder-shell";
 import { learnVictoryArt } from "../equipment/victory-arts";
 import {
   ascendantTrigger, ascendants,
-  trialBeat, trialExchange, trialSetup, trialCurrent, channelExchange, type Channel,
+  moves, trialBeat, trialExchange, trialSetup, trialCurrent, channelExchange, type Channel,
   vesselResponse,
   blindResponse,
   preparation,
@@ -22,7 +22,7 @@ import {
   defeatNote,
   autoDecision,
   executeBattleAction,
-  moves,
+  readSigns,
   combatArtHerbs,
   rivalIntent,
   type Move,
@@ -147,6 +147,7 @@ export function combat(p: Page) {
       flourish.tool = h.vessel;
     const cadence = resonate(s, move, expected, adjustments, tool => { flourish.tool = tool; });
     const charged = adjustments
+      .filter(a => a !== trial)
       .map((a) => a.note)
       .filter(Boolean)
       .join(" · ");
@@ -543,6 +544,7 @@ export function combat(p: Page) {
       name,
       move,
       charged,
+      trialNote: trial?.note,
       result,
       cadence,
       practicedResponse: response === id,
@@ -631,11 +633,7 @@ export function combat(p: Page) {
   if (place[key]) frame.background = place[key]!;
   frame.actor = e.name;
   frame.motion = plan?.style.motion ?? "";
-  frame.tell =
-    (plan?.skill.name ?? "灵流将变") +
-    "　" +
-    (concealed ? "气机未明" : moves[expected] + "可破");
-  if (beat) frame.tell = beat.impact ? beat.clue : frame.tell + " · " + beat.clue;
+  Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name, beat));
   if (current) frame.tell = current.tell + (exposed ? " · 逆流伤脉" : "") + " · " + frame.tell;
   if (lead > 0) frame.tell += " · 境界压制";
   else if (pressure.uncovered) frame.tell += " · 受压 " + Math.round(pressure.damageFactor * 100) + "%伤害";
@@ -764,8 +762,8 @@ export function combat(p: Page) {
   const auto =
     choices.find((c) => c.id === decision?.id) ??
     choices.find((c) => !c.forecast.herbs);
-  if (auto && (v.useHerbs || !auto.forecast.herbs))
-    add(
+  if (auto && (v.useHerbs || !auto.forecast.herbs)) {
+    const entry = add(
       "auto",
       "自动斗法",
       {
@@ -775,14 +773,13 @@ export function combat(p: Page) {
         balanced: "均衡",
       }[v.auto] +
         (v.useHerbs ? " · 可耗灵草" : " · 不耗灵草") +
-        (current ? (exposed ? " · 不导流，逆流伤脉" : " · 不导流") : "") +
-        (concealed
-          ? ""
-          : " · " +
-            auto.name +
-            (decision?.reason ? " · " + decision.reason : "")),
+        (current ? (exposed ? " · 不导流，逆流伤脉" : " · 不导流") : ""),
       () => play(auto),
-    ).flourish = auto.flourish;
+    );
+
+    entry.flourish = auto.flourish;
+    if (!concealed) entry.advice = auto.name + (decision?.reason ? " · " + decision.reason : "");
+  }
   else {
     const basic = choices.find((c) => !c.forecast.herbs);
     if (basic) add("auto", "自动斗法", "不动用灵草", () => play(basic)).flourish = basic.flourish;
@@ -799,17 +796,23 @@ export function combat(p: Page) {
       if (c) add(id, name + " · " + moves[current.move], clue + "可" + benefit + "，误判伤脉", () => play(c)).flourish = usingMain ? { art: main } : undefined;
     }
   }
-  for (const c of choices)
-    add(
+  for (const c of choices) {
+    const entry = add(
       c.id,
       c.name,
-      forecastHint(c.forecast, concealed, c.result.exchange.correct) +
+      forecastHint(c.forecast, concealed) +
         (!concealed && (c.charged || c.technique)
           ? " · " + (c.charged || c.technique)
-          : "") +
-        (c.setup ? " · " + c.setup.reason : ""),
+          : ""),
       () => play(c),
-    ).flourish = c.flourish;
+    );
+    entry.flourish = c.flourish;
+    entry.advice = [
+      !concealed && c.result.exchange.correct && "破招",
+      c.setup?.reason,
+      c.trialNote,
+    ].filter(Boolean).join(" · ");
+  }
   if (!["split", "protect", "mark"].includes(key))
     add(
       "withdraw",

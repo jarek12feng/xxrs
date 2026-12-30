@@ -11,6 +11,7 @@ export interface Choice {
   id: string;
   text: string;
   hint: string;
+  advice?: string;
   blocked: string;
   months: number;
   run: () => void;
@@ -41,6 +42,7 @@ export function page(s: State) {
     actor: "",
     background: "",
     tell: "",
+    reading: "",
     art: "",
     motion: "",
     current: undefined as Move | "hidden" | undefined,

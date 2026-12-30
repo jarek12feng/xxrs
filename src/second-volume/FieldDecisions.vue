@@ -62,6 +62,11 @@ const sites = computed<Site[]>(() => {
     return [];
   }
   switch (stage.value) {
+    case "ford":
+      return [
+        ["follow-ruler", "拓岸边旧刻", "route-map", 47, 62],
+        ["wake", "入水夺尺", "", 69, 74],
+      ];
     case "oldHome":
       return [
         ["traceDoor", "拓府门", "family-letter", 65, 42],

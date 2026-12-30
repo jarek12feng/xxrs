@@ -1,3 +1,4 @@
+import { materialStock, materialError } from "../economy/realm";
 import { corePulse } from "../ascension/core-pulse";
 import { opponents } from "./opponents";
 import { breakRemnant } from "../progression/combat-gains";
@@ -24,7 +25,7 @@ import {
 import { daoForms } from "../golden-core/lineage";
 import { recordFact } from "../proof-chronicle/rules";
 import type { State } from "../world";
-import { cultivate } from "./practice";
+import { cultivate, gather } from "./practice";
 import type { Page } from "./page";
 
 function tick(s: State) {
@@ -43,7 +44,11 @@ export function formation(p: Page) {
     ]
       .filter(Boolean)
       .join(" · ");
-    add(id, label, hint, () => {}, x.error, x.months).special = (key) => {
+    const missing = x.materialCount - materialStock(s, 1);
+    const blocked = missing > 0 && x.error === materialError(s, 1, x.materialCount)
+      ? "还缺灵蕴草 " + missing + " 株"
+      : x.error;
+    add(id, label, hint, () => {}, blocked, x.months).special = (key) => {
       const next = runGolden(s, a, key, tick);
       const b = next.qiJourney.volume!;
       b.last =
@@ -51,6 +56,7 @@ export function formation(p: Page) {
       b.cue = a.kind === "brew" ? "apothecary-bell" : "routine-cultivate";
       return next;
     };
+    return x;
   }
   function rite(id: AscensionAction, label: string, hint: string, error = "") {
     add(id, label, hint, () => {}, error).special = (key) => {
@@ -219,11 +225,12 @@ export function formation(p: Page) {
         "chamber",
       );
       if (!g.pills) {
-        service("self", "亲自炼丹", { kind: "brew", method: "self" });
+        const self = service("self", "亲自炼丹", { kind: "brew", method: "self" });
         service("commission", "请丹师开炉", {
           kind: "brew",
           method: "commission",
         });
+        if (g.medicine && s.study >= 2) gather(p, self.materialCount);
       }
       if (g.site === "none") {
         if ((f.wind || f.array) && !f.discount)

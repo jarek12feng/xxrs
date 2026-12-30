@@ -9,13 +9,11 @@ export function forecastHint(
     counterRisk: boolean;
   },
   hidden: boolean,
-  correct: boolean,
 ) {
   const cost = r.herbs ? "耗草 " + r.herbs + " · " : "";
   if (hidden) return cost + "待看虚实";
   return (
     cost +
-    (correct ? "破招 · " : "") +
     "破敌 " +
     r.damage +
     " · 承伤 " +

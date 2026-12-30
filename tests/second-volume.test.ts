@@ -58,6 +58,28 @@ describe("第二卷，连续新角色", () => {
     expect(gift.result.work2).not.toEqual(betray.result.work2);
     expect(gift.result.fail).toBeGreaterThan(0);
   });
+  it("凝丹采齐辅药与逐趟采药等时等量，不耗芝心、不开炉，也不越过余寿", () => {
+    const at = betray.at("core", s => view(s).list.some(a => a.id === "self"));
+    for (const main of ["breath", "spring"] as const) {
+      const s = structuredClone(at);
+      s.journey.main = main;
+      s.materials = { foundation: 1, golden: 0, nascent: 0 };
+      const times = main === "spring" ? 2 : 4;
+      const option = (s: State) => view(s).list.find(a => a.id === "gatherBrew");
+      expect(option(s)?.months).toBe(times * 2);
+      const next = act(s, "gatherBrew");
+      let single = s;
+      for (let i = 0; i < times; i++) single = act(single, "gather");
+      expect(next.month).toBe(single.month);
+      expect(next.seed).toBe(single.seed);
+      expect(next.materials).toEqual(single.materials);
+      expect(next.materials?.foundation).toBe(9);
+      expect(next.goldenCore).toEqual(s.goldenCore);
+      expect(option(next)).toBeUndefined();
+      expect(option({ ...s, age: s.limit - times * 2 })?.blocked).toContain("余寿不足");
+      if (main === "breath") expect(validState(next)).toBe(true);
+    }
+  });
   it("同一场战斗使用原有境界、气势和回合，自动不偷吃草药，读档不重掷", () => {
     const s = gift.at("well", (s) => !!s.second!.duel);
     const d = s.second!.duel!;

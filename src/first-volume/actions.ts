@@ -5,6 +5,7 @@ export interface Choice {
   id: string;
   text: string;
   hint: string;
+  advice?: string;
   blocked: string;
   months: number;
   run: () => void;
@@ -23,7 +24,9 @@ export function actions(s: State) {
     blocked = "",
     months = 0,
   ) {
-    list.push({ id, text, hint, run, blocked, months });
+    const choice: Choice = { id, text, hint, run, blocked, months };
+    list.push(choice);
+    return choice;
   }
   function go(scene: Scene, last = "", cue: Volume["cue"] = "minor-settle") {
     v.scene = scene;

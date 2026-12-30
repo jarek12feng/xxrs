@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import VolumePassage from "../wayfaring/VolumePassage.vue";
 import { useVolumePassage } from "../wayfaring/useVolumePassage";
+import { epilogue } from "../high-realms/epilogue";
 import {remains} from "../household/after";
 import {schoolWords,schoolTitle,teacher} from "../household/school";
 import { formatLifeMonths } from "../progression/cultivation";
@@ -55,6 +56,24 @@ const frame = computed(() => data.value.frame);
 const keepsakes=computed(()=>late.value?.scene==="finish"?remains(props.game):[])
 const leaf=ref(-1)
 const ending=computed(()=>keepsakes.value[leaf.value])
+const pages = computed(() => epilogue(props.game));
+const pageIndex = ref(0);
+const whole = ref(false);
+const anthology = computed(() => pages.value.map(p => p.text).join("\n"));
+const page = computed(() => ending.value || whole.value ? undefined : pages.value[pageIndex.value]);
+const following = computed(() => pages.value[pageIndex.value + 1]);
+function turnPage(n: number) {
+  if (!pages.value[n]) return;
+  pageIndex.value = n;
+  whole.value = false;
+  leaf.value = -1;
+}
+const reading = ref(false);
+function readMove() {
+  stop();
+  details.value = false;
+  reading.value = !reading.value;
+}
 watch(()=>props.game,()=>{leaf.value=-1})
 
 const route = computed(() => ("route" in frame.value ? frame.value.route : ""));
@@ -62,6 +81,7 @@ const v = computed(() => props.game.second!);
 const b = computed(() => props.game.qiJourney.volume!);
 const chart = ref<InstanceType<typeof MountainChart>>();
 const d = computed(() => late.value?.duel ?? v.value.duel);
+watch([() => late.value?.scene ?? props.game.second?.scene, () => !!d.value], () => { reading.value = false; });
 const backgrounds: Record<string, string> = {
   ...Object.fromEntries(
     "sky-breach cloud-forge ridge-bank ridge-ford half-gate pear-orchard anchor-water spirit-landing springless-valley star-steles trial-quay"
@@ -129,7 +149,7 @@ function pickSpot(site:Spot) {
   dock.value?.scrollTo?.(0,0);
 }
 const atHall=computed(()=>desk.value==="师门");
-const speaker=computed(()=>atHall.value?teacher(props.game):frame.value.actor);
+const speaker=computed(()=>page.value?.actor || (atHall.value?teacher(props.game):frame.value.actor));
 const lesson=computed(()=>atHall.value ? choices.value.find(a=>a.id==="school-guard"||a.id==="school-teach"||a.id==="school-vocation"||a.id==="school-practice"):undefined);
 const atHome = computed(() => desk.value === "洞府");
 const desks = computed(() => [
@@ -157,6 +177,7 @@ const guide = computed(() => ({
 }));
 const land = computed(() => {
   if(ending.value)return ending.value.place;
+  if(page.value?.place)return page.value.place;
   if (atHall.value) return props.game.journey.branch==="jian"?"/art/sect-contest/tingsong-empty-v1.webp":"/art/sect-return/hall.webp";
   if (atHome.value || late.value?.duel?.source==="homeEcho") return "/art/shadow-trail/courtyard.webp";
   const key = frame.value.background;
@@ -580,6 +601,8 @@ const notes = computed(() => {
     :data-stage="late?.trip?.place ?? late?.scene ?? v.scene"
     :data-high="!!late"
     :data-land="frame.background"
+    :data-finale="page?.actor || undefined"
+    :data-whole-text="whole && !ending || undefined"
     :data-turn="b.step"
   >
     <Transition name="landscape"
@@ -640,15 +663,17 @@ const notes = computed(() => {
       <button v-if="ending" class="keepsake" aria-label="合上旧物" @click="leaf=-1">
         <img :src="'/art/items/'+ending.item+'.webp'" alt="" /><span>合卷</span>
       </button>
-      <h1>{{ ending?ending.title:atHall ? (game.journey.branch==="jian"?"听松 · 试剑坪":"听松 · 丹堂") : desk || frame.title }}</h1>
+      <img v-if="page?.item" class="last-token" :src="'/art/items/'+page.item+'.webp'" alt="" />
+      <h1>{{ ending?ending.title:pageIndex > 0 && page ? page.title :atHall ? (game.journey.branch==="jian"?"听松 · 试剑坪":"听松 · 丹堂") : desk || frame.title }}</h1>
       <div
         class="words"
         :class="{ greeting: !late && v.scene === 'ferry' && !details && !desk }"
         aria-live="polite"
-        :key="(desk && desk+b.step) || spot || (aside ? 'aside' : details ? 'details' : d ? frame.tell : frame.story)"
+        :tabindex="pages.length || ending ? 0 : undefined"
+        :key="(page && page.title) || (desk && desk+b.step) || spot || (aside ? 'aside' : details ? 'details' : d ? frame.tell : frame.story)"
       >
         {{
-          ending?ending.body:aside && other && !d ? other.name + "　" + other.words : desk
+          ending?ending.body:whole ? anthology :page ? page.text :aside && other && !d ? other.name + "　" + other.words : desk
             ? guide[desk]
             : details
               ? d
@@ -708,7 +733,7 @@ const notes = computed(() => {
         <i :style="{ backgroundImage: 'url(' + hero + ')' }"></i>
       </span>
       <img
-        v-else-if="(!landmarks.length || (late?.trip?.detour && actor)) && !puzzle"
+        v-else-if="!whole && !page?.item && (!landmarks.length || (late?.trip?.detour && actor)) && !puzzle"
         :key="hero"
         :src="hero"
         class="hero-body"
@@ -719,7 +744,7 @@ const notes = computed(() => {
         v-if="actor && !atHome"
         class="actor-body"
         :data-actor="speaker"
-        :aria-label="'查看' + speaker"
+        :aria-label="page ? following?.action || '回看门外' : '查看' + speaker"
         :class="{
           mirror: person?.mirror ?? ['界外身', '小界心魔', '碑中身', '碑中真影', '门外残念'].includes(frame.actor),
           cultivator: !!person && !!late,
@@ -727,7 +752,7 @@ const notes = computed(() => {
           array: d && !person && !beasts[frame.actor] &&
             !['界外身', '小界心魔', '碑中身', '碑中真影', '门外残念'].includes(frame.actor),
         }"
-        @click="atHall ? pickTeacher() : inspect()"
+        @click="page ? turnPage(following?.action ? pageIndex+1 : 0) : atHall ? pickTeacher() : inspect()"
       >
         <img :src="actor" alt="" /><i
           v-if="frame.motion&&!atHall"
@@ -748,7 +773,7 @@ const notes = computed(() => {
       <canvas v-if="late?.duel" ref="effects" class="flourish" aria-hidden="true" />
       <div v-if="d && d.turn" class="contact" :key="b.step"></div>
       <div
-        v-if="!ending && (b.last || b.feedback)"
+        v-if="!ending && (!page || (!following && pageIndex > 0)) && (b.last || b.feedback)"
         class="response"
         :key="b.step"
         role="status"
@@ -779,6 +804,13 @@ const notes = computed(() => {
       <small v-else>{{
         frame.actor ? "与" + frame.actor + "相对" : "此时此地"
       }}</small>
+      <template v-if="pages.length > 1 && !ending">
+        <button v-if="following && !whole" data-next-page @click="turnPage(pageIndex + 1)">
+          {{ following.action || "看" + following.title }}<span>{{ pageIndex + 1 }} / {{ pages.length }}　{{ page?.title }}</span>
+        </button>
+        <button v-if="pageIndex && !whole" data-prev-page @click="turnPage(pageIndex-1)">回看 · {{ pages[pageIndex-1]?.title }}</button>
+        <button data-whole @click="whole=!whole">{{ whole ? "逐幕回看" : "通读此生" }}</button>
+      </template>
       <button v-for="(row,n) in keepsakes" :key="row.title" :data-after="n" :aria-pressed="leaf===n" @click="leaf=leaf===n?-1:n">{{row.title}}<span>{{leaf===n?"收起旧物":"看后来的事"}}</span></button>
       <button v-if="late?.scene === 'finish'" @click="emit('title')">
         回到卷首<span>保留此生行迹</span>
@@ -802,6 +834,11 @@ const notes = computed(() => {
         <button @click="confirmForce=false">收回掌力</button>
       </template>
       <button v-if="atHome && spot" data-court-all @click="spot=undefined">查看全府</button>
+      <div v-if="frame.reading && !desk && !prep" class="read-move">
+        <span v-if="!d && 'tidings' in frame">{{ frame.tidings }}</span>
+        <button data-reading :aria-expanded="reading" @click="readMove">{{ reading ? "收起招解" : d ? "看破招提示" : "推看三雷" }}</button>
+        <span v-if="reading" role="status">{{ frame.reading }}</span>
+      </div>
       <button v-for="a in remedies" :key="a.id" :data-remedy="a.id" :disabled="lock||busy" @click="take(a.id)">
         {{a.text}} · {{a.months}} 月<span>{{a.hint}}</span>
       </button>
@@ -822,7 +859,7 @@ const notes = computed(() => {
             !a.id.startsWith("slip")
               ? (late && a.months >= 120 ? formatLifeMonths(a.months) : a.months + " 月") + " · "
               : ""
-          }}{{ a.hint }}<em v-if="a.blocked">　{{ a.blocked }}</em></span
+          }}{{ a.hint }}<template v-if="reading && a.advice"> · {{ a.advice }}</template><em v-if="a.blocked">　{{ a.blocked }}</em></span
         >
       </button>
       <details v-if="funding.has(a.id) && 'funding' in a && a.funding"
@@ -1011,7 +1048,10 @@ const notes = computed(() => {
 .second .action-bank [data-after][aria-pressed=true]{border-color:#efca76;background:#534229}
 .second[data-high="true"][data-stage="finish"] .words {
   max-height: 26%;
+  overflow: auto;
+  white-space: pre-line;
 }
+.second[data-high="true"][data-stage="finish"][data-whole-text] .words {max-height: 62%}
 .second[data-high="true"][data-stage="finish"] .hero-body {
   bottom: 16%;
   height: 43%;
@@ -1466,5 +1506,19 @@ const notes = computed(() => {
   .second .view-field h1 {
     margin: 1.8vh 0 1vh;
   }
+}
+</style>
+
+<style scoped>
+.second .last-token { position:absolute; bottom:22%; width:25%; height:34%; object-fit:contain; filter:drop-shadow(0 1em 1em #0a14199c) }
+.second[data-stage="finish"][data-finale] .actor-body {height:43%;bottom:16%;right:15%}
+.second[data-stage="finish"][data-finale] .hero-body {left:15%;bottom:16%}
+.second .action-bank [data-next-page] {border-color:#eac578;color:#ffdf97}
+.second .read-move {font-size:.94em;color:#ffe4ab}
+.second .read-move button {font-size:.93em;color:#9fe4da;padding:.22em .65em}
+.second .read-move span {margin:0 0 .25em}
+.second .read-move span[role] {color:#ffdf9f;margin:.35em 0 0}
+@media(prefers-reduced-motion:no-preference){
+  .last-token {animation:quiet-in .65s ease both}
 }
 </style>

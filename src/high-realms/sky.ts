@@ -93,8 +93,9 @@ export function sky(p: Page) {
     if (has("suAhead")) s.result += " 门外第三十七里，苏婉宁的名字刻得比你早。";
     if (has("suTurned"))
       s.result += " 井底重新亮起月影。苏婉宁正一笔笔改那道断线。";
+    let river = "";
     if (has("taughtChild"))
-      s.result +=
+      river +=
         has("namedFerry") && has("carved")
           ? " 渡口新立的小碑上，槐娘的名字排在第一行。"
           : has("namedFerry")
@@ -107,17 +108,18 @@ export function sky(p: Page) {
         ? " 北岭的风箱还在左边。临行那晚，你拉了两下，坐到天明。"
         : " 北岭炉前，桌上还扣着第二只茶杯。";
     if (has("quietChild"))
-      s.result += " 山门下，少年在留白处写下了自己的名字。";
-    if (v.lives?.student) s.result += pupilEnding(v.lives.student);
-    else if (has("teacher")) s.result += " 渡口那一式，如今也有人教给了别人。";
+      river += " 山门下，少年在留白处写下了自己的名字。";
+    if (v.lives?.student) river += pupilEnding(v.lives.student);
+    else if (has("teacher")) river += " 渡口那一式，如今也有人教给了别人。";
     else if (has("discipleLaw"))
-      s.result += " 古渡的水面上，又亮起一道熟悉的剑光。";
-    if (doorMemory(s)) s.result += " 府门前，" + doorMemory(s);
-    if (v.heart) s.result += heartEcho(v.heart);
-    s.result += handOver(p) + legacyNote(s) + echoOfPeers(s) + schoolEcho(s);
+      river += " 古渡的水面上，又亮起一道熟悉的剑光。";
+    const door = doorMemory(s);
+    const home = (door ? "府门前，" + door : "") + (v.heart ? heartEcho(v.heart) : "");
+    let legacy = [handOver(p), legacyNote(s), echoOfPeers(s), schoolEcho(s)].filter(Boolean).join(" ");
     if (s.social.bonded && v.bond === "none" && has("suAhead"))
-      s.result += " 名字旁边，一盏旧灯还亮着。灯下是你留在水图背面的那一句。";
-    if (has("separateSu")) s.result += " 那封退回的约书里，还夹着一瓣白莲。";
+      legacy += " 名字旁边，一盏旧灯还亮着。灯下是你留在水图背面的那一句。";
+    if (has("separateSu")) legacy += " 那封退回的约书里，还夹着一瓣白莲。";
+    s.result = [s.result, river, home, legacy].map(line => line.trim()).join("\n").trimEnd();
     go(
       "finish",
       has("proofDone")

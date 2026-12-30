@@ -1,3 +1,4 @@
+import { sitting } from "./retreat";
 import { firstCraft, wage } from "../economy/livelihood";
 import { transfer } from "../economy/holdings";
 import { pay, claimNorth, sellBook } from "./ledger";
@@ -94,30 +95,27 @@ export function home(p: Page) {
       } else if (!q.cultivation.middle && s.qi >= 119)
         link("orbit", "试通小周天", "观察掌温与脉息", "orbit");
       else if (s.qi < cap) {
-        const rate = main === "spring" ? 3 : 2;
-        const until =
-          [3, 12, 24, 117, 120, 204, 237, 240].find((m) => s.month < m) ??
-          Infinity;
-        const dt = Math.min(
-          16,
-          Math.ceil((cap - s.qi) / rate),
-          until - s.month,
-        );
+        const { months: dt, gain } = sitting(s);
         add(
           "sit",
           "打坐至下一息",
-          dt + " 月 · 修为 +" + Math.min(cap - s.qi, dt * rate),
+          dt + " 月 · 修为 +" + gain,
           () => {
-            s.qi = Math.min(cap, s.qi + dt * rate);
+            s.qi += gain;
             s.study = Math.min(4, s.study + 1);
             s.sense = Math.min(12, s.sense + 1);
-            if (!f.water && !f.spent && !f.clear && p.roll() < 32)
-              mark("water");
+            const rain = !f.water && !f.spent && !f.clear && p.roll() < 32;
+            if (rain) mark("water");
             go(
               "home",
-              f.water
+              rain
                 ? "窗沿落下两滴雨。第三滴竟顺着篓带往上爬。"
-                : "窗纸渐亮。你收功听见远处的晨钟。",
+                : s.qi === 360 ? "周身灵息圆融如一，丹田再容不下一丝真气。"
+                : s.qi === 119 ? "真气行到腕间，忽然停了。掌心一阵阵发热。"
+                : later && s.qi >= 240 ? "石涧的水声隔着山壁传来。你已能听清水底的回音。"
+                : main === "spring" ? "气息回转，窗下枯枝又添了一叶。"
+                : main === "blade" ? "收功时，悬剑随你吐息，轻轻一鸣。"
+                : "檐下的风停了。你听见最后一息沉入丹田。",
               "routine-cultivate",
             );
           },
@@ -209,7 +207,7 @@ export function home(p: Page) {
         if (s.foundation < 18)
           add(
             "base",
-            "闭关固本",
+            s.foundation >= 12 ? "再固本，护住第二息" : "闭关固本",
             "6 石 · 六月 · 根基 +6",
             () => {
               s.foundation += 6;

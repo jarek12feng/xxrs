@@ -1,3 +1,4 @@
+export { readSigns } from "./signs";
 /** Public, framework-independent battle interface. No story, storage, clock or global state. */
 export { enemyCounter } from "./counterplay";
 export { chainLabel, chainChoices, isChainArt, type ChainWindow, type ChainArt } from "./chain";

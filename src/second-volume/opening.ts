@@ -368,6 +368,8 @@ export function opening(p: Page) {
           go("commission", msg, "vault-bronze");
         };
         if (!f.spent) {
+          const bargain = "七月内开炉免360石" + (!j.equipped ? "，缺主器另备80石" : "") +
+            (!f.ore ? "，需自备器髓" : "");
           show(
             "听雪择焰",
             "“刀胚等不得了。你肯让这一炉，我替你开一次炉，分文不取。”火舌已经缠上秦照晚的手腕。",
@@ -377,7 +379,7 @@ export function opening(p: Page) {
           add(
             "give",
             "让听雪收火",
-            "七月内开炉免360石 · 她将习得御火刀术",
+            bargain + " · 她将习得御火刀术",
             () => {
               f.furnace = f.free = true;
               end("她掌心一合，听雪在身后化出三重刀影。");
@@ -400,7 +402,7 @@ export function opening(p: Page) {
           add(
             "share",
             "分念留一炉余焰",
-            "她得主火，你留一次炉火，罗砺携矿走脱",
+            "她得主火，你留一次炉火，罗砺携矿走脱 · " + bargain,
             () => {
               f.furnace = f.free = f.coal = true;
               end("赤焰分成两股。罗砺卷走了地上的矿晶。");

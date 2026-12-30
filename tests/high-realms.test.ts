@@ -1,6 +1,7 @@
 import { beforeAtlas } from "./before-atlas";
 import { describe, it, expect, beforeAll } from "vitest";
 import { run } from "../docs/verification/high-1229/play";
+import { epilogue } from "../src/high-realms/epilogue";
 import { highView } from "../src/high-realms/rules";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { readiness } from "../src/combat/game";
@@ -152,6 +153,23 @@ describe("两卷共用的主线、战斗与行迹", () => {
     expect(volumeFilm(end, end)).toBeUndefined();
     end.high!.marks = end.high!.marks.filter((x) => x !== "markDone");
     expect(validState(end)).toBe(false);
+  });
+  it("尾声只读已结算的经历，独行不补写重逢，老档原文仍在", () => {
+    const end = act(scenes.get("beyond")!, "ascend");
+    const before = structuredClone(end);
+    const pages = epilogue(end);
+    expect(pages.length).toBeGreaterThan(1);
+    expect(pages.filter(p => !p.action).map(p => p.text)).toEqual(end.result.split("\n").filter(Boolean));
+    expect(epilogue(migrateSave(JSON.parse(JSON.stringify(end)))!)).toEqual(pages);
+    expect(end).toEqual(before);
+    const old = { ...end, result: end.result.replaceAll("\n", " ") };
+    expect(epilogue(old)).toMatchObject([{text: old.result, actor: ""}]);
+    const together = structuredClone(end);
+    together.high!.marks = together.high!.marks.filter(m => m !== "loneStep");
+    together.high!.marks.push("suCross");
+    expect(epilogue(together)[1]).toMatchObject({actor: "苏婉宁", action: "接过婉宁的笔"});
+    together.high!.marks.push("loneStep");
+    expect(epilogue(together).every(p => !p.actor && !p.action)).toBe(true);
   });
   it("金丹晚契与苏婉宁同赴天门", () => {
     const late = run("spring", 33041, "late");

@@ -1,3 +1,4 @@
+import { trialBeat } from "../combat";
 import { thunderForce, wardHint } from "./ordeals";
 import { releaseSu, marrySu } from "../relationships/replies";
 import { answerHeart, heartMemory } from "./heart-mirror";
@@ -729,8 +730,11 @@ export function formation(p: Page) {
         "",
         "split-echo",
       );
-      p.frame.story += (wardHint(s, "storm1") ?? "") + "。三雷连渡，先守后攻、先攻后辨、先辨后守。" +
-        (v.focus ? "已推演" + v.focus + "重，过一雷散一重。" : "可先推演阵势。");
+      p.frame.reading = ["首雷", "次雷", "末雷"]
+        .map((name, i) => name + " " + trialBeat("storm" + (i + 1), 0)!.sequence)
+        .join("。");
+      p.frame.tidings = (wardHint(s, "storm1") ?? "") +
+        (v.focus ? " · 已推演" + v.focus + "重，过一雷散一重" : " · 可先推演，过一雷散一重");
       add(
         "break",
         !has("storm") ? "认下旧事，服丹引雷" : n.pills ? "服丹，放开掌心" : "再引劫雷",
@@ -747,7 +751,7 @@ export function formation(p: Page) {
       );
       if (!has("storm") && n.pills)
         add("severHeart", "斩破幻影，服丹引雷",
-          "耗凝婴丹，每道雷与护界首合增伤，自己也受反震",
+          "耗凝婴丹，每道雷与护界首合增伤，自己也受反震" + (n.brews === 1 ? "，退败须重炼" : "，败可重聚"),
           () => {
             n.pills--;
             n.land = "independent";
@@ -762,7 +766,7 @@ export function formation(p: Page) {
         for(const tool of s.treasures.artifacts) add(
           s.treasures.artifacts.length === 1 ? "burnGear" : "burnGear-"+tool,
           "压尽" + items[tool] + "的灵力",
-          (has("storm") ? "" : "认下旧事，") + "耗丹过三雷，法宝撤下，须修复才能再御",
+          (has("storm") ? "" : "认下旧事，") + "耗丹过三雷，法宝撤下，须修复才能再御" + (n.brews === 1 ? "，退败须重炼" : "，败可重聚"),
           () => {
             const reply = answerHeart(s, "carry");
             v.spentTool = tool;

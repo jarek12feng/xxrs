@@ -4,7 +4,7 @@ import {
   defeatNote,
   autoDecision,
   executeBattleAction,
-  moves,
+  moves, readSigns,
   combatArtHerbs,
   rivalIntent,
   type Move,
@@ -222,10 +222,7 @@ export function combat(p: Page) {
   frame.actor = e.name;
   if (key === "flow") frame.current = concealed ? "hidden" : expected;
   frame.motion = plan?.style.motion ?? "";
-  frame.tell =
-    (plan?.skill.name ?? "灵流将变") +
-    "　" +
-    (concealed ? "气机未明" : moves[expected] + "可破");
+  Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name));
   if (key === "pei" && f.fourth && d.turn === 3)
     frame.tell = "第四剑 · 足下霜动，辨影可截。" + frame.tell;
   if (key === "ye" && f.heldStake && d.turn === 2)
@@ -279,7 +276,7 @@ export function combat(p: Page) {
     choices.find((c) => c.id === decision?.id) ??
     choices.find((c) => !c.forecast.herbs);
   if (auto && (v.useHerbs || !auto.forecast.herbs))
-    add("auto", "自动斗法", (v.useHerbs ? "可消耗随身灵草" : "不动用灵草") + (concealed?"":" · "+auto.name), () => play(auto));
+    add("auto", "自动斗法", (v.useHerbs ? "可消耗随身灵草" : "不动用灵草"), () => play(auto)).advice = concealed ? "" : auto.name;
   else {
     const basic = choices.find((c) => !c.forecast.herbs);
     if (basic) add("auto", "自动斗法", "不动用灵草", () => play(basic));
@@ -288,9 +285,9 @@ export function combat(p: Page) {
     add(
       c.id,
       c.name,
-      forecastHint(c.forecast,concealed,c.result.exchange.correct),
+      forecastHint(c.forecast, concealed),
       () => play(c),
-    );
+    ).advice = !concealed && c.result.exchange.correct ? "破招" : "";
   add(
     "withdraw",
     "撤招",

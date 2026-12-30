@@ -375,6 +375,7 @@ export function fights(p: Page) {
         "战至胜负 · 不用药",
       () => play(automatic),
     );
+  const tutorial = foe === "pei" || foe === "gong";
   for (const row of choices) {
     const { damage, incoming, healing, herbs } = row.forecast;
     const hint =
@@ -383,13 +384,14 @@ export function fights(p: Page) {
         ? row.name === moveNames[row.move]
           ? "变招难测"
           : moveNames[row.move] + " · 变招难测"
-        : (row.result.exchange.correct ? "破招 · " : "") +
+        : (tutorial && row.result.exchange.correct ? "破招 · " : "") +
           "伤敌 " +
           damage +
           " · 受击 " +
           incoming +
           (healing ? " · 回 " + healing : ""));
-    add(row.id, row.name, hint, () => play(row));
+    const choice = add(row.id, row.name, hint, () => play(row));
+    if (!tutorial && !row.concealed && row.result.exchange.correct) choice.advice = "破招";
   }
   add("run", "撤出交锋", foe === "duan" ? "舍札脱身" : "让出眼前机会", () =>
     resolved(p, false, "你收招后退。", true),

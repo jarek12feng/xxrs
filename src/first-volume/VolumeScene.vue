@@ -12,6 +12,7 @@ import { waterBoard } from "../puzzles/shallows";
 import { computed, ref, watch, onBeforeUnmount, nextTick } from "vue";
 import type { State, Intent } from "../world";
 import { setting } from "./presentation";
+import { retreatPlan, retreatInterrupted } from "./retreat";
 import { offers } from "./rules";
 import { opponent } from "./encounters";
 import { opponentRealmName } from "../realm-pressure";
@@ -38,6 +39,7 @@ const atBend = computed(
   () => landing.value === "cart" || "bend" in frame.value,
 );
 const list = computed(() => offers(props.game));
+const reading = ref(false);
 const duel = computed(() => v.value.scene === "duel");
 const hero = computed(() => {
   const move = duel.value
@@ -46,7 +48,7 @@ const hero = computed(() => {
       : v.value.prev === "guard"
         ? "guard"
         : "idle"
-    : v.value.scene === "knock" || v.value.scene === "orbit"
+    : retreat.value || v.value.scene === "knock" || v.value.scene === "orbit"
       ? "meditate"
       : v.value.scene === "flight" ||
           (v.value.scene === "land" && !landing.value)
@@ -54,6 +56,9 @@ const hero = computed(() => {
         : "idle";
   return heroPoseArt(props.game, move);
 });
+const retreat = ref<{ start: number; qi: number; sense: number }>();
+const summary = ref<{ step: number; text: string }>();
+let session = 0;
 const auto = ref(false),
   selected = ref(false),
   log = ref(false);
@@ -61,10 +66,52 @@ const dock = ref<HTMLElement>();
 let timer: ReturnType<typeof setTimeout>;
 const lock = ref(false);
 function stop() {
+  session++;
+  retreat.value = undefined;
   auto.value = false;
   clearTimeout(timer);
 }
 const { passage, act, landed } = useVolumePassage(props, () => frame.value.image, () => frame.value, dock);
+const plan = computed(() => retreatPlan(props.game));
+async function meditate() {
+  if (retreat.value) { stop(); return; }
+  if (!plan.value || props.busy || props.paused || lock.value || log.value) return;
+  stop();
+  const token = session;
+  const goal = plan.value.month;
+  const start = { start: props.game.month, qi: props.game.qi, sense: props.game.sense };
+  retreat.value = start;
+  async function advance() {
+    if (token !== session) return;
+    const before = props.game;
+    if (props.paused || props.busy || log.value || !plan.value ||
+        before.month >= goal || !list.value.some(a => a.id === "sit" && !a.blocked && before.month + a.months <= goal)) {
+      stop();
+      return;
+    }
+    lock.value = true;
+    let ok = false;
+    try { ok = await act("sit"); }
+    finally {
+      lock.value = false;
+      if (!ok && token === session) stop();
+    }
+    if (!ok || token !== session) return;
+    const after = props.game;
+    // The last sitting may land at an appointment instead of back at home.
+    if (after.life === before.life && after.status === "alive" && after.month > start.start) {
+      const sense = after.sense - start.sense;
+      summary.value = {
+        step: v.value.step,
+        text: "此番闭关 " + (after.month - start.start) + " 月 · 修为 +" + (after.qi - start.qi) +
+          (sense ? " · 神识 +" + sense : ""),
+      };
+    }
+    if (after.month >= goal || retreatInterrupted(before, after) || !plan.value) stop();
+    else timer = setTimeout(() => void advance(), 430);
+  }
+  await advance();
+}
 async function take(action: string) {
   if (props.paused || props.busy || lock.value || log.value) return;
   if (action === "auto" && auto.value) {
@@ -110,6 +157,7 @@ watch(
 watch(
   () => v.value?.scene,
   async () => {
+    reading.value = false;
     selected.value = false;
     await nextTick();
     dock.value?.scrollTo?.(0, 0);
@@ -311,7 +359,7 @@ const bag = computed(() => {
             ? game.qiJourney.narrative.initiation.last
             : "")
         }}</span
-        ><strong>{{ v.feedback }}</strong>
+        ><strong>{{ summary?.step === v.step ? summary.text : v.feedback }}</strong>
       </div>
     </section>
     <aside
@@ -340,6 +388,16 @@ const bag = computed(() => {
       >
         北坡双叉芝 · 最迟第 237 月出发
       </div>
+      <button v-if="duel && list.some(a => a.advice)" data-reading
+        :aria-expanded="reading" @click="stop(); reading = !reading">
+        {{ reading ? "收起招解" : "看破招提示" }}
+      </button>
+      <button v-if="retreat || (plan && plan.count > 1)" data-retreat
+        :disabled="!retreat && (busy || lock)" @click="meditate">
+        {{ retreat ? "收功出关" : plan?.text }}
+        <span v-if="retreat">已过 {{ game.month - retreat.start }} 月 · 修为 +{{ game.qi - retreat.qi }}</span>
+        <span v-else>{{ plan?.hint }}</span>
+      </button>
       <button
         v-for="a in list"
         v-show="!puzzle || (!a.id.startsWith('alter') && !a.id.startsWith('tray'))"
@@ -349,7 +407,7 @@ const bag = computed(() => {
         @click="take(a.id)"
       >
         {{ a.id === "auto" && auto ? "暂停斗法" : a.text
-        }}<span v-if="a.hint || a.blocked">{{ a.hint }} {{ a.blocked }}</span>
+        }}<span v-if="a.hint || a.blocked"><template v-if="reading && a.advice">{{ a.advice }} · </template>{{ a.hint }} {{ a.blocked }}</span>
       </button>
     </aside>
     <section

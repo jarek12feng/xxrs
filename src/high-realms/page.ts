@@ -29,6 +29,7 @@ export type Choice = {
   id: string;
   text: string;
   hint: string;
+  advice?: string;
   blocked: string;
   run: () => void;
   months: number;
@@ -72,6 +73,8 @@ export function page(s: State) {
     actor: "",
     background: "",
     tell: "",
+    reading: "",
+    tidings: "",
     motion: "",
     music: "home" as MusicCue,
   };
@@ -243,11 +246,16 @@ export function page(s: State) {
       ...opposition(s, id, name, hp),
     };
     const pressure = realmPressure(s, foe);
-    const warning = trialBeat(id, 0)?.clue;
+    const beat = trialBeat(id, 0);
+    const warning = beat && "当心" + beat.name;
+    const method = !pressure.uncovered || foe.realm !== s.realm ? "" :
+      v.focus >= 2 ? "推演已抵一阶，仍须另寻助力" :
+      (v.focus ? "再推演一重" : "推演两重") + "可抵一阶" +
+      (pressure.uncovered === 1 && !pressure.methods.includes("二阶灵器") ? "，二阶灵器也可" : "");
     const a = add(
       id,
       text,
-      [pressure.gap && pressure.description, pressure.uncovered && "推演两重可抵一阶", wardHint(s, id), warning, hint].filter(Boolean).join(" · "),
+      [pressure.gap && pressure.description, method, wardHint(s, id), warning, hint].filter(Boolean).join(" · "),
       () => {
         const life = readiness(s).hp;
         v.duel = {

@@ -421,6 +421,11 @@ export function foundation(p: Page) {
     }
     case "knock": {
       const i = v.edge;
+      const protectedPulse =
+        (i === 0 && (main === "breath" || f.clear || f.potion)) ||
+        (i === 1 && s.foundation >= 18) ||
+        (i === 2 && (main === "blade" || f.learn));
+      const canUseHerb = i === 1 && !protectedPulse && main === "spring" && s.herbs > 0;
       const answers = [
         ["趁热接引", "先分流散寒"],
         ["拆开两股灵力", "顺势合脉"],
@@ -430,24 +435,16 @@ export function foundation(p: Page) {
         add(
           "pulse" + k,
           text,
-          i === 1 && main === "spring" && s.foundation < 18 && s.herbs
-            ? "误判时借一草续脉"
-            : "误判会添一层紊乱",
+          protectedPulse
+            ? "此息有护，误判不添紊乱"
+            : canUseHerb
+              ? "误判时借一草续脉"
+              : "误判会添一层紊乱",
           () => {
             const right = v.roll % 2 === k;
-            const spring =
-              !right &&
-              i === 1 &&
-              s.foundation < 18 &&
-              main === "spring" &&
-              s.herbs > 0;
+            const spring = !right && canUseHerb;
             if (spring) s.herbs--;
-            const saved =
-              spring ||
-              (!right &&
-                ((i === 0 && (main === "breath" || f.clear || f.potion)) ||
-                  (i === 1 && s.foundation >= 18) ||
-                  (i === 2 && (main === "blade" || f.learn))));
+            const saved = spring || (!right && protectedPulse);
             if (!right && !saved) v.strain++;
             const rescue =
               i === 0
