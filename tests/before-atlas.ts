@@ -4,6 +4,7 @@ import type { State } from "../src/core";
 // battles. Keep older victory sources and deliberate corruption intact.
 export function beforeAtlas(s: State) {
   const source = structuredClone(s);
+  delete source.qiJourney.volume!.house;
   delete source.qiJourney.volume!.trail;
   if (source.high) {
     delete source.high.routes;
@@ -23,6 +24,7 @@ export function beforeAtlas(s: State) {
 // Fixtures stamped v182–187 can only contain the original 26 sites.
 export function beforeChart(s: State) {
   const source = structuredClone(s);
+  delete source.qiJourney.volume!.house;
   const trail = source.qiJourney.volume!.trail;
   if (trail)
     for (const id of ["spring", "sluice", "shell", "well"] as const)

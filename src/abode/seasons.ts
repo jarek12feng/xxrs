@@ -1,3 +1,6 @@
+import { gardenPreview } from "../household/grove";
+import {wenEnd} from "../household/lifetime";
+import {oldSchool} from "../household/record";
 import type { State } from "../world";
 import { lives } from "../timeline/cultivators";
 import { formatLifeMonths } from "../progression/cultivation";
@@ -14,7 +17,7 @@ export function waiting(s: State, months: number) {
   if (
     s.high?.marks.includes("wen") &&
     active(s, "wen") &&
-    s.month + months >= lives.wen.end
+    s.month + months >= wenEnd(s)
   )
     names.push("温蘅");
   if (
@@ -56,7 +59,7 @@ export function lotusTime(s: State) {
 }
 export function beforeRetreat(s: State, months: number) {
   const h = s.estate?.history;
-  const note = waiting(s, months);
+  const note = waiting(s, months)+gardenPreview(s,months);
   if (!h?.planted || s.abode?.mode !== "crop") return note;
   const age = h.age + months * (s.journey.main === "spring" ? 2 : 1);
   if (needsGuard(s)) return note + " · 未护花，莲药停长";
@@ -86,9 +89,7 @@ export function oldThings(s: State) {
       spring: "旧药匣的木缝里，又冒出两片嫩芽。",
       breath: "当年的量水签上，墨痕淡得几乎看不见了。",
     }[
-      s.journey.main === "spring" || s.journey.main === "breath"
-        ? s.journey.main
-        : "blade"
+      oldSchool(s) ?? "blade"
     ];
   return place + "旁，石阶已磨得发亮。";
 }

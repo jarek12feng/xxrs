@@ -1,3 +1,4 @@
+import { homestead } from "../household/record";
 import type { State } from "../world";
 import { facilities, uses, built, type Use } from "./state";
 import { history, transfer, knows, record } from "../economy/holdings";
@@ -46,6 +47,7 @@ export function switchingCost(s: State) {
         : "",
     a.fruit ? "已收" + a.fruit + "株仍在" : "",
     a.mode === "crop" && s.estate?.history?.planted ? "莲药停长" : "",
+    a.mode === "crop" && homestead(s)?.bed ? "珍药停长" : "",
     a.mode === "sell" ? "收回分念，无租金" : "",
   ]
     .filter(Boolean)
@@ -124,7 +126,14 @@ export function houseNotes(s: State) {
           ? "灵泉洞府"
           : "石室",
     a.built.map((k) => facilities[k]).join("、"),
-    uses[a.mode] + (a.charge ? "已成" : left ? " · 余" + left + "月" : ""),
+    uses[a.mode] +
+      (a.mode === "crop" && a.fruit === 3
+        ? " · 药匣已满，腾出空位再收"
+        : a.charge
+          ? "已成"
+          : left
+            ? " · 余" + left + "月"
+            : ""),
     a.fruit && "灵药" + a.fruit + "株",
     s.estate?.history?.planted &&
       (s.estate.history.age < 12

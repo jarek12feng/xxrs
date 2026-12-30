@@ -1,3 +1,4 @@
+import { done, hasAct } from "../household/record";
 import type { State } from "../world";
 import type { Page } from "./page";
 import { combatTools } from "../equipment/effects";
@@ -285,25 +286,29 @@ export function report(p: Page, k: string) {
     return;
   const tools = combatTools(p.s);
   const method =
-    k === "undercurrent" && (p.has("lesson-ruler") || p.has("fordRule"))
-      ? "以古渡尺痕校潮"
-      : k === "undercurrent" && p.has("frostPage")
-        ? "对照霜页水纹"
-        : k === "undercurrent" && (p.has("fordShared") || p.has("fordKept"))
-          ? "循双岸潮图"
-          : p.s.journey.main === a.way
-            ? {
-                blade: "听松 · 辨剑痕",
-                spring: "长春 · 识木气",
-                breath: "归元 · 听回响",
-              }[a.way]
-            : tools.includes("spiritPearl")
-              ? "定神珠 · 辨虚实"
-              : p.s.realm === 3
-                ? "分念探路"
-                : "";
-  const read = !!method;
+    k === "undercurrent" && hasAct(p.s, "archive")
+      ? "合上掌门所赠的半卷潮图"
+      : k === "undercurrent" && (p.has("lesson-ruler") || p.has("fordRule"))
+        ? "以古渡尺痕校潮"
+        : k === "undercurrent" && p.has("frostPage")
+          ? "对照霜页水纹"
+          : k === "undercurrent" && (p.has("fordShared") || p.has("fordKept"))
+            ? "循双岸潮图"
+            : p.s.journey.main === a.way
+              ? {
+                  blade: "听松 · 辨剑痕",
+                  spring: "长春 · 识木气",
+                  breath: "归元 · 听回响",
+                }[a.way]
+              : tools.includes("spiritPearl")
+                ? "定神珠 · 辨虚实"
+                : p.s.realm === 3
+                  ? "分念探路"
+                  : "";
+  const writ = !method && hasAct(p.s, "writ") && !hasAct(p.s, "recall");
+  const read = !!method || writ;
   const learn = (how: "read" | "paid") => {
+    if (writ) done(p.s, "recall");
     if (how === "paid") transfer(p.s, -200);
     entry(p, k).lead = how;
     p.b.cue = "discern";
@@ -312,7 +317,7 @@ export function report(p: Page, k: string) {
   };
   p.add(
     "scout-" + k,
-    method || "向行脚修士买图",
+    method || (writ ? "捏碎师门玉符" : "向行脚修士买图"),
     read ? "不耗年月 · 辨明来路" : "二中品 · 购得旧图",
     () => learn(read ? "read" : "paid"),
     read ? "" : short(p.s, 200, 0),

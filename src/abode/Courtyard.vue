@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import {atTable} from "../household/evening";
+import {cropName} from "../household/grove";
+import {hasAct,homestead,years} from "../household/record";
 import { computed } from "vue";
 import type { State } from "../world";
 import { active, tier } from "../economy/peers/house";
@@ -6,6 +9,7 @@ import { doorName } from "./inscriptions";
 import { plantAge, needsGuard } from "./garden";
 import type { Spot } from "./visits";
 import { uses } from "./state";
+const bed=computed(()=>homestead(props.game)?.bed);
 const props = defineProps<{
   game: State;
   spot?: Spot;
@@ -17,6 +21,15 @@ const a = computed(() => props.game.abode);
 const age = computed(() => plantAge(props.game));
 const lotus = computed(() => !!props.game.estate?.history?.planted);
 const last = computed(() => v.value.inscriptions?.at(-1));
+const grown = computed(() => {
+  const student = v.value.lives?.student;
+  return !!student && props.game.month - student.since >= 24;
+});
+const apprentice=computed(()=>{
+ if(props.spot!=="mat"||!atTable(props.game))return ""
+ if(grown.value)return "/art/foundation-journey/ferry-guard.webp"
+ return "/art/nascent-journey/stay-apprentice-"+(hasAct(props.game,"trio")||hasAct(props.game,"lore")?"write":"wait")+".webp"
+})
 const visitor = computed(() => {
   const k = v.value.bond;
   if (
@@ -33,6 +46,7 @@ const visitor = computed(() => {
 </script>
 <template>
   <div class="court" @keydown.esc.stop="$emit('close')">
+    <img v-if="apprentice" class="pupil" :class="{grown}" :src="apprentice" alt="沈砚舟"/>
     <img
       v-if="visitor"
       class="visitor"
@@ -134,6 +148,17 @@ const visitor = computed(() => {
           width="134"
           height="134"
         />
+        <g v-if="hasAct(game,'rain')" stroke="#a0e9ff" stroke-width="2" stroke-linecap="round">
+          <path v-for="i in 12" :key="i" :d="'M'+(49+i*13)+' '+(30+(i*17)%53)+'l-4 9'"/>
+        </g>
+        <path v-if="hasAct(game,'bladePool') && a?.mode==='sword'" d="M74 120 L194 26 L125 100 Z" fill="#ffe2ad" />
+        <path v-if="hasAct(game,'starDial') && a?.mode==='star'" d="M36 82 L69 41 L107 50 L150 17 L195 49 L219 83" stroke="#f4daa0" stroke-width="3" fill="none"/>
+        <g v-if="bed" transform="translate(221 84)" stroke="#fee3aa" stroke-width="1.5">
+          <path d="M-5 30Q6 10 0 -6Q-4 14 -19 10Q-16 22 -3 18M0 9Q12 -3 20 0Q15 12 0 12" fill="#509473"/>
+          <g v-if="bed.age>=years[bed.kind]*12" :fill="({sedge:'#fcdf73',root:'#cf8df1',star:'#fefae1',frost:'#8adaff'})[bed.kind]">
+            <ellipse v-for="i in 6" :key="i" :transform="'translate(0 -8) rotate('+60*i+')'" cy="-8" rx="5" ry="10"/>
+          </g>
+        </g>
       </svg>
       <span>{{
         lotus
@@ -142,6 +167,9 @@ const visitor = computed(() => {
             ? "泉眼 · " + uses[a.mode] + (a.charge ? "已成" : "")
             : "引泉处"
       }}</span>
+    </button>
+    <button v-if="a?.built.includes('garden')" class="rare-bed" :aria-pressed="spot==='garden'" @click="$emit('pick','garden')">
+      <span>{{bed?cropName[bed.kind]+(bed.age>=years[bed.kind]*12?(available("omen-open")||bed.omen==="open"?" · 异象":" · 已熟"):" · "+Math.floor(bed.age/12)+"年药力"):"珍药畦 · 待种"}}</span>
     </button>
     <button
       class="mat"
@@ -161,7 +189,7 @@ const visitor = computed(() => {
         alt=""
       />
       <span
-        >{{ v.lives?.student ? "砚舟的旧席" : v.bond === "none" ? "空蒲团" : ""
+        >{{available("house-lamp")?"留嘱":available("house-copy")?"三人同席":available("house-chart")?"灯下小聚": v.lives?.student ? (atTable(game)?"砚舟的蒲团":"砚舟的旧席") : v.bond === "none" ? "空蒲团" : ""
         }}{{
           v.bond !== "none" ? (v.lives?.student ? " · " : "") + "茶盏" : ""
         }}</span
@@ -241,6 +269,7 @@ const visitor = computed(() => {
 .court button[aria-pressed="true"] span {
   background: #705330;
 }
+.rare-bed { left: 68%; bottom: 46%; }
 .pool {
   width: 26%;
   left: 67%;
@@ -316,6 +345,11 @@ const visitor = computed(() => {
   margin: auto;
   filter: drop-shadow(1px 5px 3px #0a120fb5);
 }
+.pupil {position:absolute;left:52%;bottom:24%;height:37%;transform:scaleX(-1);filter:drop-shadow(0 1vh .5vh #1018176e);pointer-events:none}
+.court:has(.visitor) .pupil{left:25%;bottom:28%;height:34%;transform:none}
+.pupil.grown {height:43%;left:49%}
+.court:has(.visitor) .pupil.grown {height:38%;left:24%;bottom:29%}
+.court:has(.pupil) .mat{left:36%;bottom:20%}
 .visitor {
   position: absolute;
   bottom: 22%;
@@ -340,6 +374,9 @@ const visitor = computed(() => {
   left: 29%;
   bottom: 40%;
 }
+.court:has(.pupil) .arch {left:71%;top:30%}
+.court:has(.visitor):has(.pupil) .hearth {left:38%;bottom:35%}
+.court:has(.visitor):has(.pupil) .hearth img {height:8vh}
 .court button[aria-pressed="true"] span {
   background: #634820;
   border-color: #ffd881;

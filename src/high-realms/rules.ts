@@ -1,4 +1,8 @@
+import {receiving} from "../household/record";
+import {growPlot} from "../household/grove";
 import { swapNote, linkNote, volumeLoadout } from "../equipment/volume-loadout";
+import { incoming, homecoming } from "../relationships/letters";
+import { secondKey } from "../relationships/replies";
 import { isRetreat } from "./retreat";
 import { afterRetreat } from "../abode/seasons";
 import { growRoot } from "../abode/garden";
@@ -56,7 +60,13 @@ import { soul } from "./soul";
 import { combat } from "./combat";
 import { explore, prepareTravel, openPaths } from "./explore";
 const finalScenes = ["stayConfirm", "split", "protect", "navigate", "mark", "beyond", "finish"];
-function stage(s: State) {
+function stage(s:State){
+  const p=storyStage(s)
+  if(receiving(s))return p;
+  if(s.estate?.history?.planted&&!p.v.trip&&!p.v.raid&&!p.v.council?.visit&&!gateDispute(p)&&!p.list.some(a=>a.id==="guardLotus")&&!finalScenes.includes(p.v.scene)&&p.v.scene!=="crossing") risks(p,true)
+  return p
+}
+function storyStage(s: State) {
   const p = page(s);
   if (p.v.scene === "crossing") {
     observePassage(p);
@@ -88,6 +98,7 @@ function stage(s: State) {
     if (!p.frame.title) sea(p);
     if (!p.frame.title) formation(p);
   } else soul(p);
+  if (receiving(s)) return p;
   if (finalScenes.includes(p.v.scene)) return p;
   encounters(p);
   defend(p);
@@ -172,6 +183,7 @@ function prepare(p: Page) {
       inheritance(p);
       ventures(p);
       favors(p);
+      incoming(p);
     }
   }
   if (s.injury) {
@@ -345,6 +357,16 @@ function prepare(p: Page) {
 }
 export function highView(s: State) {
   const p = stage(s);
+  if (receiving(s)) return p;
+  if (
+    p.v.scene === "keys" &&
+    !p.v.trip &&
+    !p.v.raid &&
+    !p.v.council?.visit &&
+    !p.frame.puzzle &&
+    !gateDispute(p)
+  )
+    secondKey(p);
   if (p.v.duel) combat(p);
   else if (p.v.scene === "crossing" || finalScenes.includes(p.v.scene) || p.v.council?.visit) {
     if (["split","protect","mark"].includes(p.v.scene) && p.v.tries) prepare(p);
@@ -391,7 +413,8 @@ export function runHigh(
   )
     return input;
   const s = structuredClone(input),
-    a = highView(s).list.find((x) => x.id === c.action);
+    p = highView(s),
+    a = p.list.find((x) => x.id === c.action);
   if (!a || a.blocked) return input;
   const b = s.qiJourney.volume!,
     v = s.high!;
@@ -418,7 +441,7 @@ export function runHigh(
     },
   });
   if (s.status !== "alive") return s;
-  const plantNote = growRoot(s, a.months);
+  const plantNote = [growRoot(s, a.months),growPlot(s,a.months)].filter(Boolean).join(" ");
   const news = (s.log[0]?.month ?? 0) > input.month ? s.log[0]?.text : "";
   if (v.scene === "crossing" && ["watchGate", "watchTurn"].includes(c.action))
     companionGate(s, make, c.action === "watchTurn");
@@ -490,7 +513,7 @@ export function runHigh(
     .join(" ");
   if (yieldNote) b.last += " " + yieldNote;
   if (isRetreat(c.action))
-    b.last += afterRetreat(s,input);
+    b.last += homecoming(p) + afterRetreat(s,input);
   settlePast(s, input);
   settleChange(s);
   b.feedback = (

@@ -103,6 +103,8 @@ const peopleArt: Record<string, string> = {
   卢雁回: "scene-people/lu-yanhui-standing-v1",
   段厉: "characters/raider",
   许照岚: "scene-people/xu-zhaolan-standing-v1",
+  陆怀真: "review-fixes/duty-envoy",
+  继任掌门: "foundation-journey/frontier-mentor",
   温蘅: "characters/wenheng",
   季衡: "initiation/jiheng-standing",
   郁青: "characters/yuqing",
@@ -150,7 +152,7 @@ export function sceneFigure(s: State, name: string) {
   if (peopleArt[name])
     return figure(
       "/art/" + peopleArt[name] + ".webp",
-      !["季衡", "阙行舟", "纪闻霜", "阮芷", "韩砺舟", "阿满"].includes(name),
+      !["继任掌门","季衡", "阙行舟", "纪闻霜", "阮芷", "韩砺舟", "阿满"].includes(name),
     );
 }
 

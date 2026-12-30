@@ -1,3 +1,4 @@
+import { answerLamp } from "../relationships/replies";
 import { harvest } from "../abode/cycles";
 import { settleChange, purseChange } from "../economy/holdings";
 import { sluice, waterBoard } from "../puzzles/shallows";
@@ -33,6 +34,7 @@ function encounters(s: State) {
   formation(p);
   oldRoad(p);
   returnVisits(p);
+  if (p.v.scene === "core" && !p.v.duel) answerLamp(p);
   if (!p.v.duel || p.v.duel.source === "echo") preparation(p);
   return p;
 }

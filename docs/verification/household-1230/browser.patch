@@ -1,0 +1,135 @@
+--- a/lives-1229/roster.cjs
++++ b/lives-1229/roster.cjs
+@@ -1,5 +1,5 @@
+ module.exports=[
+- ["陆问潮","blade",41273,false,"fair"],
++ ["陆问潮","blade",41273,true,"fair"],
+  ["顾长澜","breath",71633,true,"cold"],
+  ["谢云青","spring",58481,false,"give"]
+ ];
+--- a/first-volume-1228/auto-browser.cjs
++++ b/first-volume-1228/auto-browser.cjs
+@@ -128,7 +128,7 @@
+       await data.m(
+         "@origin 把药包挪 @origin " + (continuation?.copy?.(i)?"展开引荐帖 ":"")+"放缓呼吸 @uphill 不愿受困 听船家回话 看向岸边 @basket 我叫" + name + " 正要上山 @exit 好，劳烦 @medicine 跟温蘅学配药 文火温药 @exit @rope 循红绳走 @gate 散药缓阵 带回成株 " +
+           (sect
+-            ? "拿出引荐纸 把左绳 请执事评议 听取门规 拜入丹堂"
++            ? "拿出引荐纸 把左绳 请执事评议 听取门规 "+(i===0?"拜入剑院":"拜入丹堂")
+             : "暂不拜师 把左绳 与药队立约"),
+       );
+     };
+@@ -228,6 +228,7 @@
+                 i === 8 && base === 0 && pills ? "repay" : "rest",
+                 "rest",
+                 "learn",
++                i===0?"refineCash":"refine",
+                 "refine",
+                 "orbit",
+                 "pill",
+@@ -244,7 +245,7 @@
+                 action = "work";
+               if (!action && find("base") && !pills) action = "dose";
+               if (!action) action = "work";
+-              if (action === "refine") refines++;
++              if (action === "refine" || action === "refineCash") refines++;
+               break;
+             }
+             case "orbit":
+--- a/second-volume-1228/auto-browser.cjs
++++ b/second-volume-1228/auto-browser.cjs
+@@ -104,6 +104,18 @@
+         await p.locator('[data-depart="'+r+'"]').press("Enter");await wait(450);
+         continue;
+       }
++      if(scene==="peak"&&available("askHead")){await wait(360);await picture("head");write({...a,action:"askHead"});await go("askHead");await wait(320);await picture("scroll");continue}
++      if (!hp&&!trace.has("hall")&&await p.locator('[data-desk="师门"]').count()){
++        trace.add("hall");await p.locator('[data-desk="师门"]').click();await wait(400);await picture("hall")
++        for(let z=0;z<10;z++){
++          const menu=await snap()
++          const id=[...(i===0?["school-rush"]:[]),"school-guard","school-practice","school-vocation","school-teach","school-retell","school-root","school-writ"].find(x=>menu.opts.some(y=>y[0]===x&&!y[2]));
++          if(!id)break
++          write({...menu,action:id});await go(id);await wait(280);await picture(id)
++        }
++        if(await p.locator("[data-menu=ledger-back]").count())await p.locator("[data-menu=ledger-back]").click()
++        continue
++      }
+       if (!hp&&!trace.has("gear")&&await p.locator('[data-desk="行装"]').count()){
+         trace.add("gear");await p.locator('[data-desk="行装"]').click();await wait(200);await picture("loadout");
+         for(let z=0;z<7;z++){
+@@ -328,6 +340,17 @@
+
+       if (side && (await p.locator("[data-menu=back]").count()))
+         await p.locator("[data-menu=back]").click();
++      if(i===1 && action==="keepShop"){
++        for(const id of ["main-spring","main-breath"]){
++         await p.locator('[data-desk="行装"]').click()
++         const z=await snap();write({...z,action:id});await go(id);await wait(380);await picture(id);
++         await p.locator("[data-menu=ledger-back]").click()
++         if(id==="main-spring"){
++          await wait(700);await p.reload();await wait(800);await click("继续游戏");await wait(700);await picture("post-switch");
++          if(!(await snap()).header.includes("长春"))throw Error("failed reload")
++         }
++        }
++      }
+       if (action === "commit") {
+         await wait(600);
+         await p
+--- a/high-1229/browser.cjs
++++ b/high-1229/browser.cjs
+@@ -19,6 +19,7 @@
+   for (let step = 0; step < 380; step++) {
+     const a = await snap(),
+       { scene, header, hp, opts } = a;
++    if(i===0&&scene==="return"&&!seen.has("film")){await p.emulateMedia({reducedMotion:"no-preference"});seen.add("film")}
+     if(process.env.PROMISE_FILM && scene==="promise" && !seen.has("normal")){
+       seen.add("normal");
+       await p.emulateMedia({reducedMotion:"no-preference"});
+@@ -28,6 +29,7 @@
+       const t=Date.now();
+       await wait(1500);
+       await picture("cinema-"+scene);
++      if(scene==="lamp"){await wait(4900);await picture("lu-flight");await wait(5550);await picture("lu-arrival")}
+       await p.locator(".cinema-screen").waitFor({state:"detached",timeout:120000});
+       console.log("CINEMA",scene,Date.now()-t);
+     }
+@@ -40,6 +42,9 @@
+       await picture("high-" + k);
+       console.log(i, scene, a.title);
+     }
++    if(!hp && scene==="lamp"&&valid("showScroll")){
++      await wait(400);await picture("welcome");write({...a,action:"showScroll"});await go("showScroll");await wait(400);await picture("headOld");await p.emulateMedia({reducedMotion:"reduce"});continue
++    }
+     if(!hp && scene==="gate" && valid("paths") && !seen.has("plan-trip")){
+       seen.add("plan-trip");
+       const target=["heavenScale","starSea","headwater"][i];
+@@ -129,6 +134,9 @@
+           }
+         }
+         if(await p.locator("[data-court-all]").count())await p.locator("[data-court-all]").click();
++        if (/^(plant-|nurse-|root-Wen|gather-|deepen-garden|seedAgain)/.test(target)){
++          await p.locator(".court .rare-bed").click();await wait(280);await picture("grove-"+target);
++        }
+         if (tab==="洞府" && /^(sowLotus|guardLotus|cropBarter|listenDoor|homeEcho|surveyTogether|build-garden|spring-crop)/.test(target)){
+           const spot=/Door|Echo/.test(target)?"arch":target==="surveyTogether"?"mat":"pool";
+           await p.locator(".court ."+spot).press("Enter");await wait(340);
+@@ -141,6 +149,11 @@
+        if(await p.locator("[data-menu=ledger-back]").count())await p.locator("[data-menu=ledger-back]").click();
+        return !!target;
+     }
++    if(["imprint","assembly","seals","emerge","lands","middle","keys","gate"].includes(scene)&&!seen.has("nurse"+scene)){
++      if(await attempt("洞府",["build-garden","spring-crop",i===0?"plant-sedge":"plant-root","nurse-dew","gather-sedge","root-Wen","gather-root","deepen-garden"]))continue
++      if(await attempt("洞府",["house-merit","house-shield","house-herbs","house-watch","house-incense","house-forge"]))continue;
++      seen.add("nurse"+scene)
++    }
+     if(i===0&&["keys","note","one"].includes(scene)&&await attempt("洞府",["quench-saber","quench-mine"]))continue;
+     if(!seen.has("tryRelic")&&["lands","keys","gate"].includes(scene)){
+       seen.add("tryRelic");
+@@ -317,6 +330,8 @@
+       }
+     }
+     if(valid("grow") && ["test","seals"].includes(scene))await picture("age-"+scene);
++    if(scene==="oldHall"&&valid("finishBook"))plan.oldHall=["finishBook"];
++    if(i===0&&valid("acceptSeal"))plan[scene]=["acceptSeal"];
+     let action = plan[scene]?.find(valid) || opts[0]?.[0],
+       side = "";
+     if (await p.locator("[data-menu=prepare]").count()) {

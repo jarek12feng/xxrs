@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {schoolTitle} from "../household/school";
 import { computed } from "vue";
 import type { State } from "../world";
 import { worldMaps, currentWorldId } from "../world-geography";
@@ -91,11 +92,7 @@ const j = computed(() => props.game.journey);
           : ""
       }}
     </p>
-    <p v-if="j.branch !== 'none'">
-      {{ j.branch === "jian" ? "剑院" : "丹堂" }} ·
-      {{ j.rank ? "已入门" : j.mentor ? "执事引荐" : "尚未拜师" }} · 历练
-      {{ j.duties }} 回 · 贡献 {{ j.contribution }}
-    </p>
+    <p>{{schoolTitle(game)}}<template v-if="j.branch!=='none' && !j.rank"> · 真传{{j.mentor?'已开卷':'可在师门请益'}}</template></p>
     <p v-for="art in game.victoryArts" :key="art.main + art.tool">
       合招留式 · {{ victoryArtText(art) }}
     </p>

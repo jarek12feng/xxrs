@@ -82,19 +82,13 @@ export function page(s: State) {
   const su = has("suLearn")
     ? s.month < (s.social.metMonth ?? 0) + 12000 - 288
     : companionMilestone(s)?.id !== 3;
+  const qinEnd =
+    12 *
+    ((v.bladeTrial ? !v.bladeTrial.formed : has("qinHurt") && !has("qinOffer"))
+      ? 454
+      : 954);
   const qin =
-    !has("qinDead") &&
-    !has("qinCut") &&
-    !has("qinDepart") &&
-    s.month <
-      12 *
-        ((
-          v.bladeTrial
-            ? !v.bladeTrial.formed
-            : has("qinHurt") && !has("qinOffer")
-        )
-          ? 454
-          : 954);
+    !has("qinDead") && !has("qinCut") && !has("qinDepart") && s.month < qinEnd;
   const he =
     !has("heDead") &&
     !has("heClosed") &&
@@ -151,34 +145,26 @@ export function page(s: State) {
       deadlinesHere
         .filter(([due]) => s.month <= due && s.month + months > due)
         .map(([, name]) => name);
-    const risk =
-      v.scene === "auction" &&
-      s.month + months > (s.estate?.auction ?? s.month + 6)
-        ? " · 铜骨将落槌"
-        : v.diveBy && s.month <= v.diveBy && s.month + months > v.diveBy
-          ? " · 将误归潮之约"
-          : months &&
-              qin &&
-              s.month + months >=
-                12 *
-                  ((
-                    v.bladeTrial
-                      ? !v.bladeTrial.formed
-                      : has("qinHurt") && !has("qinOffer")
-                  )
-                    ? 454
-                    : 954)
-            ? " · 恐再见不到照晚"
-            : months &&
-                su &&
-                s.month + months >=
-                  (s.social.metMonth ?? 0) +
-                    (has("suLearn") ? 12000 : 6000) -
-                    288
-              ? " · 恐再见不到婉宁"
-              : missed && missed.length
-                ? " · " + missed.join("、")
-                : "";
+    const end = s.month + months;
+    const risk = months
+      ? [
+          v.scene === "auction" &&
+            end > (s.estate?.auction ?? s.month + 6) &&
+            "铜骨将落槌",
+          v.diveBy && s.month <= v.diveBy && end > v.diveBy && "将误归潮之约",
+          qin && end >= qinEnd && "恐再见不到照晚",
+          su &&
+            end >=
+              (s.social.metMonth ?? 0) +
+                (has("suLearn") ? 12000 : 6000) -
+                288 &&
+            "恐再见不到婉宁",
+          ...(missed || []),
+        ]
+          .filter(Boolean)
+          .map((line) => " · " + line)
+          .join("")
+      : "";
     const debt = s.estate?.due;
     const late =
       debt && s.month <= debt && s.month + months > debt

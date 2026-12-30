@@ -1,3 +1,4 @@
+import { identity,disputedPrize } from "../../relationships/identity";
 import type { State } from "../../world";
 import { cash } from "../holdings";
 import { atSite, contenders } from "./contests";
@@ -127,9 +128,16 @@ export function journeys(s: State) {
       rel = h.relation;
     const title = [
       name,
+      identity(s, k),
       ["炼气", "筑基", "金丹", "元婴"][tier(s, k)],
       home,
-      rel < 0 ? "旧怨未平" : rel >= 2 ? "有过交情" : "",
+      rel < 0
+        ? disputedPrize(s, k)
+          ? "争宝有隙"
+          : "旧怨未平"
+        : rel >= 2 && s.high!.bond !== k && k !== "student"
+          ? "有过交情"
+          : "",
     ]
       .filter(Boolean)
       .join(" · ");

@@ -1,3 +1,4 @@
+import {oldSchool} from "../household/record";
 import { volumeLoadout } from "../equipment/volume-loadout";
 import { attune } from "../abode/cycles";
 import { foundationCraft, wage as terms } from "../economy/livelihood";
@@ -228,13 +229,14 @@ export function preparation(p: Page) {
     }
   }
   if (s.abode && s.abode.mode === "rest" && knows(s, "seeded")) {
-    const m = main === "spring" ? "crop" : main === "blade" ? "sword" : "star";
+    const origin=oldSchool(s);
+    const m = origin === "spring" ? "crop" : origin === "blade" ? "sword" : "star";
     add(
       "startSpring",
       "引灵泉入室",
-      main === "spring"
-        ? "八年一株，结丹可交药换阵资"
-        : main === "blade"
+      origin === "spring"
+        ? (main==="spring"?"八年":"十年")+"一株，结丹可采卖"
+        : origin === "blade"
           ? "养剑三年，结丹可封存剑意交货"
           : "观星三年，结丹可拓图交货",
       () => {

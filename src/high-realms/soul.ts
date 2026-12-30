@@ -1,3 +1,4 @@
+import { homeAudience } from "../household/reunions";
 import { build } from "../abode/state";
 import { canLend } from "../abode/cycles";
 import { knows } from "../economy/holdings";
@@ -5,7 +6,7 @@ import { meetAtlas } from "./atlas";
 import { deadlines, gathering, recoveries } from "./contested";
 import { takePupil } from "./letters";
 import { lives } from "../timeline/cultivators";
-import { lastWinter } from "../sect-return/mentor";
+import { wenEnd } from "../household/lifetime";
 import type { Page } from "./page";
 import { sky } from "./sky";
 
@@ -27,7 +28,7 @@ export function soul(p: Page) {
     qin,
   } = p;
   const wife = v.bond === "su",
-    saved = has("wen") && s.month < lastWinter;
+    saved = has("wen") && s.month < wenEnd(s);
   const [forgeEnd, valleyEnd, steleEnd] = deadlines(p);
   function invite() {
     mark("northDone");
@@ -41,6 +42,15 @@ export function soul(p: Page) {
         ? "天炉还有 " + (v.due - s.month) + " 月封炉。"
         : "钟声已落。三宗在云外留下封印。",
     );
+  }
+  if (!qin && ["ridgeEnd", "contract", "forgeHome"].includes(v.scene)) {
+    show(
+      "北岭 · 封炉",
+      "炉门上的火纹一道道暗了下去。隔着三座山，再没有刀声传来。",
+      "forge-terrace",
+    );
+    next("closeForge", "收起旧物，独自归山", "keys", "你拂去袖上的炉灰。");
+    return;
   }
   switch (v.scene) {
     case "emerge":
@@ -92,13 +102,13 @@ export function soul(p: Page) {
         );
       }
       if (
-        !has("masterSeal") &&
+        !has("masterSeal") && (!s.estate?.history || s.estate.history.duty==="none") &&
         (s.journey.branch !== "none" || has("sectSeat"))
       )
         add(
           "acceptSeal",
           has("sectSeat") ? "接下外海别院印" : "接下本脉长老印",
-          "能遣门人守一处阵眼，耗一季",
+          "遣门人守阵 · 耗一季，掌印后不另任他职",
           () => {
             mark("masterSeal");
             p.b.last = "印落掌心，三峰的灯影同时一晃。";
@@ -143,6 +153,7 @@ export function soul(p: Page) {
             go("lands", "战帖留在茶盏下。", "earlyLand");
           },
         );
+      homeAudience(p);
       break;
     }
     case "north":
@@ -884,7 +895,9 @@ export function soul(p: Page) {
           : (has("kill")
               ? "“当年一路追你，是想取你性命。”"
               : "“当年一路追你，是想问清俞枭的事。”") +
-              "她低头笑了笑。“后来一路追你……”",
+              (close ? "她低头笑了笑。“后来一路追你……”"
+              : has("qinGift") ? "她拿刀鞘在石上敲了两声。“那七夜的炉火，我记着。下回再来，带上你的剑。”"
+              : "她把刀收入鞘中。“北岭的路我自己走。道友，后会有期。”"),
         "ridge-bank",
         "秦照晚",
         "shared-tea",
@@ -970,7 +983,7 @@ export function soul(p: Page) {
         "秦照晚",
         "shared-tea",
       );
-      add("marry", "交出本命器，与秦照晚结契", "同炉共火，机缘各争", () => {
+      add("marry", "与秦照晚结契，共守一炉", "同炉共火，机缘各争", () => {
         v.bond = "qin";
         v.wedding = s.month;
         go(
@@ -979,13 +992,9 @@ export function soul(p: Page) {
           "qinBond",
         );
       });
-      next(
-        "no",
-        "暂不结契",
-        "keys",
-        "她把刀往里挪了半寸。“那便各修各的。”",
-        "qinFriend",
-      );
+      if(!has("keyWait"))
+        add("no","暂不结契","留下炉钥，争雷髓前可再来",()=>go("keys","她将炉钥弹进你手心。“先去练你的分念。雷网一开，我可不等人。”","keyWait"));
+      next("knifeFriend","与照晚只做刀友","keys","她拿刀柄碰了碰你的剑。“说好了。下回试锋，可不许留手。”","qinFriend");
       break;
     case "forgeHome":
       show(

@@ -1,7 +1,8 @@
+import {wenEnd} from "../household/lifetime";
 import { wenStory } from "../sect-return/mentor";
 import { pupilAt } from "../nascent-journey/pupils";
 import { roadNews, pupilYears } from "./retreat-pauses";
-import { lives, luPresent } from "./cultivators";
+import { luPresent } from "./cultivators";
 import { watchDeadline } from "../nascent-journey/gate-witness";
 import type { State } from "../world";
 import { homeYears } from "../proof-chronicle/home-years";
@@ -46,7 +47,7 @@ export function retreatNews(s: State, months: number) {
   for (const event of roadNews(s)) {
     if (crossed(event.at)) add(event.text, event.person);
   }
-  if (s.adventure.step === "done" && !wenStory(s).lost && crossed(lives.wen.end))
+  if (s.adventure.step === "done" && !wenStory(s).lost && crossed(wenEnd(s)))
     add("药庐报丧。温蘅寿终，享年五百。", "温蘅");
   const bed = shrineBed(s);
   if (

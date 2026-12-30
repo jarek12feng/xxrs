@@ -1,3 +1,4 @@
+import {bench,oldSchool} from "../household/record";
 import type { State } from "../world";
 export const facilities = {
   array: "聚灵阵",
@@ -106,17 +107,13 @@ export function validAbode(s: State, version: number) {
     (!s.second || a.built.length !== 1 || !s.estate?.deeds.includes("seeded"))
   )
     return false;
-  if (
-    s.estate?.deeds.includes("seeded") &&
-    !a.built.includes(
-      s.journey.main === "blade"
-        ? "pool"
-        : s.journey.main === "spring"
-          ? "garden"
-          : "stars",
-    )
-  )
-    return false;
+  if (s.estate?.deeds.includes("seeded")) {
+    // The retained workshop is the first permanent installation. Older saves
+    // used the active art as an invariant. Keep their original validity check.
+    const origin = oldSchool(s);
+    if (!origin || a.built[0] !== bench[origin]) return false;
+    if (version < 189 && !a.built.includes(bench[s.journey.main as keyof typeof bench])) return false;
+  }
   if (
     (a.harvested && !s.estate?.deeds.includes("heart")) ||
     (a.mode === "sell" && a.lease !== a.since + 60) ||

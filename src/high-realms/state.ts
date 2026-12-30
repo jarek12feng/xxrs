@@ -1,3 +1,4 @@
+import { relationshipMarks,validReplies } from "../relationships/record";
 import { validDisclosures, type Disclosure } from "../economy/peers/exchange";
 import { validInscriptions } from "../abode/inscriptions";
 import { heartMemory, type HeartAnswer } from "./heart-mirror";
@@ -43,10 +44,10 @@ register(
   0,
 );
 register(
-  "peaks release verdict confession ridgeEnd duel surrender contract forgeHome",
+  "peaks release verdict confession ridgeEnd duel surrender",
   600,
 );
-register("keys", 600, 1200);
+register("keys contract forgeHome", 600, 1200);
 register("twoPlaces", 1199);
 register("oldBlade", 600);
 register("petition", 1200);
@@ -86,6 +87,7 @@ export const roadMarks =
     " ",
   );
 export const flags = fieldMarks.concat(
+  relationshipMarks,
   ["fordShared", "fordKept"],
   roadMarks,
   recent,
@@ -241,6 +243,7 @@ export function validHigh(s: State, version: number) {
   )
     return false;
   const has = (k: string) => v.marks.includes(k);
+  if(!validReplies(s,version))return false;
   if (Object.hasOwn(v, "heart") && (
     version < 183 || !v.heart || !has("storm") ||
     !["carry", "cut"].includes(v.heart.choice) ||
@@ -542,6 +545,7 @@ export function validHigh(s: State, version: number) {
   if (
     (["prize", "champion"].includes(v.scene) &&
       s.conclave.wins !== (v.scene === "prize" ? 3 : 2)) ||
+    (["contract","forgeHome"].includes(v.scene) && v.power===1200 && !has("keyWait")) ||
     (v.scene === "forgeHome" && v.bond !== "qin") ||
     (v.scene === "refill" &&
       (!s.nascentSoul.failures ||

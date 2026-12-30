@@ -1,3 +1,5 @@
+import { schoolEcho } from "../relationships/visits/affairs";
+import { fourthAnswer } from "../relationships/replies";
 import { doorMemory } from "../abode/inscriptions";
 import { heartEcho } from "./heart-mirror";
 import { ascensionAge, pathClue } from "./crossing-style";
@@ -111,7 +113,9 @@ export function sky(p: Page) {
       s.result += " 古渡的水面上，又亮起一道熟悉的剑光。";
     if (doorMemory(s)) s.result += " 府门前，" + doorMemory(s);
     if (v.heart) s.result += heartEcho(v.heart);
-    s.result += handOver(p) + legacyNote(s) + echoOfPeers(s);
+    s.result += handOver(p) + legacyNote(s) + echoOfPeers(s) + schoolEcho(s);
+    if (s.social.bonded && v.bond === "none" && has("suAhead"))
+      s.result += " 名字旁边，一盏旧灯还亮着。灯下是你留在水图背面的那一句。";
     if (has("separateSu")) s.result += " 那封退回的约书里，还夹着一瓣白莲。";
     go(
       "finish",
@@ -474,6 +478,8 @@ export function sky(p: Page) {
           "saved",
         );
       next("private", "独留星位", "note", "你把真星位置收入袖中。", "atlas");
+      if (su && has("separateShores")) p.frame.story = "婉宁点了点第三十七里。“到时候去这儿认我的记号。眼下，先把星位安顿好。”";
+      fourthAnswer(p);
       break;
     case "note":
       show(

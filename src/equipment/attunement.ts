@@ -1,3 +1,4 @@
+import {hasAct} from "../household/record";
 import { ids, cast, implement, get, owns, taken } from "../economy/peers/house";
 import { past, bought } from "../economy/fortune";
 import type { Move } from "../combat";
@@ -25,6 +26,13 @@ export function attunement(
     block = move === "guard",
     correct = move === expected,
     weak = d.hp * 2 <= d.maxHp!;
+  if(!t&&hit&&hasAct(s,"sheath"))shift(9,0,"剑心草淬锋");
+  if(!t&&look&&hasAct(s,"spirit"))shift(0,-9,"凝神花照影");
+  if(t<2&&hasAct(s,"frostWard")&&(/storm|thunder|lightning|^test$|^protect/.test(k)||/雷|霜|寒/.test(d.name)))shift(0,-12,"玄霜护脉");
+  if(!t&&s.abode?.charge){
+    if(s.abode.mode==="sword"&&hit&&hasAct(s,"bladePool"))shift(8,0,"地火淬剑");
+    if(s.abode.mode==="star"&&look&&hasAct(s,"starDial"))shift(0,-9,"暗星移位");
+  }
   const carving = v.inscriptions?.at(-1);
   if (!t && carving && !carving.spent) {
     if (carving.hand === "qin") shift(14, 0, "刀背余锋");

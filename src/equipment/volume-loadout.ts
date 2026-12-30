@@ -1,12 +1,9 @@
+import { techniques } from "../techniques/catalog";
+import { school, schoolTitle } from "../household/school";
 import { techniques as highArts } from "./lineage-arts";
 import type { State } from "../world";
 import { vesselHint, companions, rareRelics, accordRecipe } from "../combat";
-import { techniques } from "../techniques/catalog";
-import {
-  applyTechnique,
-  grantTechnique,
-  techniqueCombatProfile,
-} from "../techniques";
+import { applyTechnique, techniqueCombatProfile } from "../techniques";
 import { spiritReadiness } from "../spirit";
 import { short, transfer } from "../economy/holdings";
 import { collect } from "../treasures/rare";
@@ -52,9 +49,7 @@ export function loadoutNote(s: State) {
         : "守中 · 主修招暂歇"),
     s.estate?.art &&
       highArts[j.main as keyof typeof highArts]?.[s.estate.art - 1],
-    j.branch !== "none" &&
-      (j.branch === "jian" ? "剑院" : "丹堂") +
-        (j.rank ? "外门" : " · 贡献" + j.contribution),
+    schoolTitle(s),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -217,73 +212,7 @@ export function volumeLoadout(s: State, offer: Add, equipmentOnly = false) {
       3,
     );
   }
-  if (j.branch !== "none" && !j.rank && s.recognition.innerMonth === null) {
-    const sword = j.branch === "jian",
-      hall = sword ? "剑院" : "丹堂",
-      art = sword ? "太白剑经" : "双流养息诀";
-    if (j.duties < 3 || j.contribution < 6 || s.study < 2)
-      add(
-        "school-practice",
-        s.realm >= 2
-          ? sword
-            ? "为剑院拆解剑阵"
-            : "为丹堂演示丹火"
-          : sword
-            ? "替剑院校演剑阵"
-            : "替丹堂辨一炉药性",
-        "师门历练 " +
-          Math.min(j.duties, 3) +
-          "/3 · 贡献 " +
-          j.contribution +
-          "（需六） · 心得 " +
-          s.study +
-          "（需二）",
-        () => {
-          j.duties++;
-          j.contribution += 2;
-          if (s.study < 4) s.study++;
-          b.last = hall + "记下这一回演法。贡献增二，心得现有" + s.study + "。";
-        },
-        "",
-        6,
-      );
-    else if (!j.mentor)
-      add(
-        "school-vocation",
-        s.realm === 1 ? "与执事谈当年求道之心" : "为后辈留一句问道之言",
-        s.realm === 1 ? "请执事为你引荐" : "重开旧卷，参校师门传承",
-        () => {
-          j.mentor = true;
-          b.last =
-            s.realm === 1
-              ? "执事翻开入山时的旧帖。“明日你来，我替你掌灯。”"
-              : "守阁弟子接下手书，双手奉上一卷旧帖。“前辈，这是当年的题字。”";
-        },
-      );
-    else
-      add(
-        "school-teach",
-        (s.realm === 1 ? "入" + hall + "外门" : "参校" + hall + "旧卷") +
-          " · " +
-          art,
-        "用六贡献 · " + (sword ? "听松主修守后合剑" : "长春主修辨后运转双流"),
-        () => {
-          j.rank = 1;
-          j.contribution -= 6;
-          const id = sword ? "blade" : "spring";
-          grantTechnique(s, id);
-          s.growth.training[id] = Math.max(1, s.growth.training[id]);
-          b.last =
-            art +
-            "已入卷。" +
-            (j.main === id
-              ? "可在下场试招。"
-              : "须主修" + techniques[id].name + "方能出招。");
-        },
-        "",
-        3,
-      );
-  }
+  school(s, offer);
 }
 /** Same replacement policy as page.equip. Never imply the auxiliary tools are put away. */
 export function swapNote(

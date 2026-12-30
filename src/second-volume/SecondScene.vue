@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import {remains} from "../household/after";
+import {schoolWords,schoolTitle,teacher} from "../household/school";
 import { formatLifeMonths } from "../progression/cultivation";
+import People from "../relationships/People.vue";
 import MountainChart from "../wayfaring/MountainChart.vue";
 import VolumeAtlas from "../wayfaring/VolumeAtlas.vue";
 import { loadoutNote } from "../equipment/volume-loadout";
@@ -47,6 +50,11 @@ const data = computed(() =>
   late.value ? highView(props.game) : view(props.game),
 );
 const frame = computed(() => data.value.frame);
+const keepsakes=computed(()=>late.value?.scene==="finish"?remains(props.game):[])
+const leaf=ref(-1)
+const ending=computed(()=>keepsakes.value[leaf.value])
+watch(()=>props.game,()=>{leaf.value=-1})
+
 const route = computed(() => ("route" in frame.value ? frame.value.route : ""));
 const v = computed(() => props.game.second!);
 const b = computed(() => props.game.qiJourney.volume!);
@@ -133,10 +141,16 @@ function choose(id:string){
 watch(desk, () => { spot.value = undefined });
 const hasAction=(id:string)=>data.value.list.some(a=>a.id===id);
 const courtActions = computed(()=>data.value.list.filter(a=>bySpot(a.id)));
+function pickTeacher(){
+  if(lesson.value)dock.value?.querySelector<HTMLButtonElement>('[data-step="'+lesson.value.id+'"]')?.focus();
+}
 function pickSpot(site:Spot) {
   spot.value=spot.value===site?undefined:site;
   dock.value?.scrollTo?.(0,0);
 }
+const atHall=computed(()=>desk.value==="师门");
+const speaker=computed(()=>atHall.value?teacher(props.game):frame.value.actor);
+const lesson=computed(()=>atHall.value ? choices.value.find(a=>a.id==="school-guard"||a.id==="school-teach"||a.id==="school-vocation"||a.id==="school-practice"):undefined);
 const atHome = computed(() => desk.value === "洞府");
 const desks = computed(() => [
   ...new Set(
@@ -158,9 +172,12 @@ const guide = computed(() => ({
   传承: relics.value || "御使已炼纹的法宝，斗法时方能使出那一招。",
   洞府: atHome.value && late.value ? greeting(props.game,spot.value,hasAction) : dwelling.value,
   行装: loadoutNote(props.game),
+  师门: schoolWords(props.game),
   旧约: offerNote(props.game) || "说定的炉期和阵资，闭关时也会到期。",
 }));
 const land = computed(() => {
+  if(ending.value)return ending.value.place;
+  if (atHall.value) return props.game.journey.branch==="jian"?"/art/sect-contest/tingsong-empty-v1.webp":"/art/sect-return/hall.webp";
   if (atHome.value || late.value?.duel?.source==="homeEcho") return "/art/shadow-trail/courtyard.webp";
   const key = frame.value.background;
   return (
@@ -182,10 +199,10 @@ const beasts: Record<string, string> = {
   吞毒炉蟾: "bestiary/furnace",
   木鹿禁: "puppets/orchid-stag",
 };
-const person = computed(() => sceneFigure(props.game, frame.value.actor));
+const person = computed(() => sceneFigure(props.game, speaker.value));
 const current = computed(() => !late.value && v.value.scene === "flow" && "current" in frame.value ? frame.value.current : undefined);
 const actor = computed(() => {
-  const name = frame.value.actor;
+  const name = speaker.value;
   if (!name) return "";
   if(name==="门外残念")return heroPoseArt(props.game,"idle");
   if (late.value) {
@@ -320,6 +337,11 @@ function stop() {
 }
 const effects = ref<HTMLCanvasElement>();
 let clearEffect: (() => void) | undefined;
+function visitPerson(id:string) {
+  desk.value=undefined;
+  prep.value=false;
+  void take(id);
+}
 async function take(action: string) {
   if (props.paused || props.busy || lock.value || log.value || gone) return;
   if (action === "auto" && auto.value) {
@@ -551,7 +573,7 @@ const notes = computed(() => {
     b.flags.beltKnot && "巩砚的腰带活扣",
     f.sealOutside && "退帖朱印落在折缝外 · 古渡",
     f.visitLu && s.journey.maps.sea < 3 && "陆家旧信 · 回春谷、雾岭、雾海孤灯",
-    s.social.bonded && "与婉宁相许",
+    s.high?.bond==="qin" ? "与照晚结契" : s.foundationJourney.bond==="covenant" ? "与婉宁结契" : s.social.bonded && "与婉宁相许",
     v.holder !== "none" &&
       people[v.holder] +
         (s.month >= v.due ? "已将芝心入炉" : "将在第 " + v.due + " 月开炉"),
@@ -598,6 +620,7 @@ const notes = computed(() => {
       >
       <span>灵石 {{ ledger }}　草 {{ game.herbs }}</span>
       <MountainChart ref="chart" :game="game" :options="data.list" :disabled="log || busy || lock || paused" @pause="stop" @go="take" />
+      <People :game="game" :options="data.list" :disabled="log || busy || lock || paused" @pause="stop" @go="visitPerson" />
       <button
         @click="
           stop();
@@ -631,15 +654,18 @@ const notes = computed(() => {
           fill="#f9ffff"
         />
       </svg>
-      <h1>{{ desk || frame.title }}</h1>
+      <button v-if="ending" class="keepsake" aria-label="合上旧物" @click="leaf=-1">
+        <img :src="'/art/items/'+ending.item+'.webp'" alt="" /><span>合卷</span>
+      </button>
+      <h1>{{ ending?ending.title:atHall ? (game.journey.branch==="jian"?"听松 · 试剑坪":"听松 · 丹堂") : desk || frame.title }}</h1>
       <div
         class="words"
         :class="{ greeting: !late && v.scene === 'ferry' && !details && !desk }"
         aria-live="polite"
-        :key="spot || (aside ? 'aside' : details ? 'details' : d ? frame.tell : frame.story)"
+        :key="(desk && desk+b.step) || spot || (aside ? 'aside' : details ? 'details' : d ? frame.tell : frame.story)"
       >
         {{
-          aside && other && !d ? other.name + "　" + other.words : desk
+          ending?ending.body:aside && other && !d ? other.name + "　" + other.words : desk
             ? guide[desk]
             : details
               ? d
@@ -677,6 +703,7 @@ const notes = computed(() => {
       </template>
       <button v-if="late?.trip?.place === 'paths'" class="sign" style="left: 74%; top: 53%"
         :disabled="busy || lock || paused || log" @click="chart?.show()">展卷择路 · M</button>
+      <button v-if="lesson" class="sign" style="left:48%;top:55%" :disabled="busy||lock||!!lesson.blocked" @click="lesson.id==='school-guard' ? pickTeacher() : take(lesson.id)">{{ lesson.id==='school-guard' ? "细看旧课" : lesson.text }}</button>
       <Courtyard v-if="late && atHome" :game="game" :spot="spot" :available="hasAction" @pick="pickSpot" @close="spot=undefined" />
       <FieldDecisions v-if="!desk && !prep && !d && !puzzle && !late?.trip && !landmarks.length && !late?.raid && !late?.council?.visit"
         :game="game" :actions="choices" :locked="!!lock || busy" @take="take"/>
@@ -708,8 +735,8 @@ const notes = computed(() => {
       <button
         v-if="actor && !atHome"
         class="actor-body"
-        :data-actor="frame.actor"
-        :aria-label="'查看' + frame.actor"
+        :data-actor="speaker"
+        :aria-label="'查看' + speaker"
         :class="{
           mirror: person?.mirror ?? ['界外身', '小界心魔', '碑中身', '碑中真影', '门外残念'].includes(frame.actor),
           cultivator: !!person && !!late,
@@ -717,17 +744,17 @@ const notes = computed(() => {
           array: d && !person && !beasts[frame.actor] &&
             !['界外身', '小界心魔', '碑中身', '碑中真影', '门外残念'].includes(frame.actor),
         }"
-        @click="inspect"
+        @click="atHall ? pickTeacher() : inspect()"
       >
         <img :src="actor" alt="" /><i
-          v-if="frame.motion"
+          v-if="frame.motion&&!atHall"
           :key="b.step"
           :class="frame.motion"
           aria-hidden="true"
-        /><span>{{ frame.actor }}</span>
+        /><span>{{ speaker }}</span>
       </button>
       <img
-        v-if="frame.art && !d && !atHome"
+        v-if="frame.art && !d && !atHome && !atHall"
         class="field-item"
         :src="'/art/' + frame.art + '.webp'"
         alt="照玄玉简"
@@ -738,7 +765,7 @@ const notes = computed(() => {
       <canvas v-if="late?.duel" ref="effects" class="flourish" aria-hidden="true" />
       <div v-if="d && d.turn" class="contact" :key="b.step"></div>
       <div
-        v-if="b.last || b.feedback"
+        v-if="!ending && (b.last || b.feedback)"
         class="response"
         :key="b.step"
         role="status"
@@ -756,7 +783,8 @@ const notes = computed(() => {
       <button v-if="desk" data-menu="ledger-back" @click="desk = undefined">
         返回 · {{ frame.title }}
       </button>
-      <small v-if="desk">{{ desk }} · {{ ledger }}</small>
+      <small v-if="atHall">{{ schoolTitle(game) }}</small>
+      <small v-else-if="desk">{{ desk }} · {{ ledger }}</small>
       <small v-else-if="route" class="leg">{{ route }}</small>
       <small v-else-if="late?.scene === 'finish'">此卷已终</small>
       <small v-else-if="d">限十二合 <button type="button" class="pace" :aria-pressed="swift" @click="swift=!swift">{{swift?"自动 · 快":"自动 · 常速"}}</button></small>
@@ -768,6 +796,7 @@ const notes = computed(() => {
       <small v-else>{{
         frame.actor ? "与" + frame.actor + "相对" : "此时此地"
       }}</small>
+      <button v-for="(row,n) in keepsakes" :key="row.title" :data-after="n" :aria-pressed="leaf===n" @click="leaf=leaf===n?-1:n">{{row.title}}<span>{{leaf===n?"收起旧物":"看后来的事"}}</span></button>
       <button v-if="late?.scene === 'finish'" @click="emit('title')">
         回到卷首<span>保留此生行迹</span>
       </button>
@@ -864,10 +893,10 @@ const notes = computed(() => {
       <h3 v-if="peers.length">同道近况</h3>
       <details v-for="row in peers" :key="row.k" class="peer" @toggle="revealPeer">
         <summary>{{ row.title }}</summary>
-        <p>{{ row.wallet }}</p>
-        <p>{{ row.cultivation }}</p>
         <p>{{ row.story }}</p>
         <p v-if="row.news">{{ row.news }}</p>
+        <p>{{ row.cultivation }}</p>
+        <p>{{ row.wallet }}</p>
       </details>
       <h3>行迹</h3>
       <p v-for="(e, i) in game.log.slice(0, 50)" :key="i">
@@ -991,6 +1020,14 @@ const notes = computed(() => {
 }
 .second.fighting[data-high="true"][data-land="last-threshold"] .hero-body {
   bottom: 20%;
+}
+.second .keepsake {position:absolute;left:50%;transform:translateX(-50%);bottom:19%;z-index:3;background:transparent;display:grid;justify-items:center;border:0;gap:1vh;color:#ffedc6}
+.keepsake img{height:34vh;filter:drop-shadow(0 2vh 1vh #0a1419aa)}
+.keepsake span{background:#12211fe6;border:1px solid #bba876;padding:.45em 1.4em}
+.second .view-field:has(.keepsake) .hero-body {visibility:hidden}
+.second .action-bank [data-after][aria-pressed=true]{border-color:#efca76;background:#534229}
+.second[data-high="true"][data-stage="finish"] .words {
+  max-height: 26%;
 }
 .second[data-high="true"][data-stage="finish"] .hero-body {
   bottom: 16%;
@@ -1209,6 +1246,8 @@ const notes = computed(() => {
 .second[data-stage="pool"] .actor-body {
   bottom: 25%;
 }
+.second .view-field { isolation: isolate; }
+.second .action-bank { position: relative; z-index: 1; }
 .second[data-high="true"] .view-field:has(.court) .hero-body.solo {left: 5%;bottom:22%;height:45%;}
 .second .view-land.courtyard {background-position:right center;right:clamp(292px,25vw,420px);mask-image:linear-gradient(to right,black 95%,transparent);}
 .second[data-stage="spring"]:not(.fighting) .hero-body {left:6%;bottom:20%;}

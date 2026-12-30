@@ -46,7 +46,8 @@ export function lifeReview(s: State) {
     barred:"澄渊宗以撤印后追雷封了我的名帖。"
   }[h.decision]+(h.served?"后来我"+(h.served==="labor"?"替渡工补了归索":"送了药草")+"，销了船债。":"")+(h.prize?"鸣潮密库里，我"+({herbs:"带回星草",cord:"编成副索",both:"分念双引，带回星草与副索"}[h.prize])+"。":""));
   const r = s.recognition;
-  if (r.innerMonth !== null) records.push(`修行第 ${r.innerMonth} 月，凭青嶂亲历受录内门。`);
+  if (r.innerMonth !== null && s.qiJourney.volume) records.push(`修行第 ${r.innerMonth} 月，筑基，名列内门。`);
+  else if (r.innerMonth !== null) records.push(`修行第 ${r.innerMonth} 月，凭青嶂亲历受录内门。`);
   for (const a of r.appointments) records.push(`修行第 ${a.month} 月，受任${a.tier === 1 ? '领队' : a.affiliation === 'dan' ? '丹房主事' : a.affiliation === 'jian' ? '护路执事' : '药队客卿'}。`);
   for (const d of r.deeds) records.push(`修行第 ${d.month} 月，${['首次独领山口药队','首次主持筑基委托','首次主持深山修行'][d.tier]}，${d.method === 'supplies' ? '以药护脉，稳行归来' : '运转亲习功法'}。`);
   const unfinished: string[] = [];

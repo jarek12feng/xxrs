@@ -14,7 +14,7 @@ import {
 import { deliverStock, renewalYears } from "./production";
 import { specialty, demand, openMarket } from "./livelihood";
 
-export type Desk = "集市" | "洞府" | "传承" | "旧约" | "行装";
+export type Desk = "集市" | "洞府" | "传承" | "旧约" | "行装" | "师门";
 export function book(p: Page, section: Desk) {
   return (
     id: string,

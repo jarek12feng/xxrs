@@ -1,3 +1,4 @@
+import {wenEnd} from "../../household/lifetime";
 import { rivalLoadout } from "../../combat";
 import type { State } from "../../world";
 import type { Estate, School } from "../holdings";
@@ -135,7 +136,7 @@ export function active(s: State, k: Peer) {
       !has("heClosed") &&
       s.month < 12 * (has("wick") ? 950 : 450)
     );
-  if (k === "wen" && has("lostWen")) return false;
+  if (k === "wen") return !has("lostWen") && s.month<wenEnd(s);
   if (k === "lamp" || k === "student" || (k === "sect" && r))
     return (
       !!r &&

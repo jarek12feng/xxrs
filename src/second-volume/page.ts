@@ -18,7 +18,7 @@ export interface Choice {
   foe?: Enemy;
   finish?: Result;
   side?: boolean;
-  section?: "行装";
+  section?: "行装" | "师门";
   practice?: number;
   rotation?: (elapsed: number) => number;
 }

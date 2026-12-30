@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import People from "../relationships/People.vue";
 import MountainChart from "../wayfaring/MountainChart.vue";
 import VolumeAtlas from "../wayfaring/VolumeAtlas.vue";
 import { heroPoseArt } from "../presentation/art";
@@ -209,6 +210,7 @@ const bag = computed(() => {
         {{ game.pills }}</span
       >
       <MountainChart :game="game" :options="list" :disabled="log || busy || lock || paused" @pause="stop" @go="take" />
+      <People :game="game" :options="list" :disabled="log || busy || lock || paused" @pause="stop" @go="take" />
       <button
         @click="
           stop();

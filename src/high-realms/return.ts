@@ -1,3 +1,6 @@
+import { visitTutor } from "../household/reunions";
+import { headName, welcome } from "../household/head";
+import { hasAct, done } from "../household/record";
 import { transfer } from "../economy/holdings";
 import { recordFact } from "../proof-chronicle/rules";
 import { wenRescue, wenStory } from "../sect-return/mentor";
@@ -47,7 +50,7 @@ export function returnHome(p: Page) {
         "循青线入听松",
         () => {
           recordFact(s, "goldWard");
-          go("lamp", "满山飞剑低垂，让出一道石阶。");
+          go("lamp", welcome(s));
         },
         "",
         2,
@@ -56,11 +59,15 @@ export function returnHome(p: Page) {
     case "lamp":
       show(
         "听松 · 七道剑符",
-        !luo
-          ? "灯座里封着一缕旧念。罗敬川的名牌已落满灰，灯里的手却还在替孩子验脉。"
-          : "罗敬川把灯转向墙里。“头一回入山，谁不怕剑？来，把手搁上去。”孩子还没碰到灯，灯里先亮了一道脉。",
+        headName(s) +
+          (hasAct(s, "archive")
+            ? "收起潮图，指向灯芯。"
+            : "指着灯芯。“你看这孩子的手。”") +
+          (!luo
+            ? "罗敬川的名牌已落满灰，灯里的手却还在替孩子验脉。"
+            : "灯中映出罗敬川的脸。“来，把手搁上去。”孩子还没碰到灯，灯里先亮了一道脉。"),
         "tingsong-empty-v1",
-        "",
+        headName(s),
         "split-echo",
       );
       next(
@@ -77,6 +84,14 @@ export function returnHome(p: Page) {
         "倒悬的剑尖齐齐低了下去。袖中留下一枚符芯。",
         "ember",
       );
+      if (!hasAct(s, "archive"))
+        add("showScroll", "与掌门合看残页", "查凝婴旧线索 · 记下海路", () => {
+          done(s, "archive");
+          p.b.cue = "discern";
+          p.b.last =
+            headName(s) +
+            "把两页残经合在灯下。“我宗的凝婴篇只剩半张潮图。海上古渡有另一半。等山里这桩事了结，你去。山门，我守。”";
+        });
       break;
     case "twins":
       show(
@@ -208,6 +223,7 @@ export function returnHome(p: Page) {
           go("sea", "剑阵恢复了。山下有人拿着同样的帖。", "spent");
         });
       next("trace", "带旧帖往古渡", "sea", "纸背一行小字，桑月手抄。");
+      visitTutor(p);
       break;
     case "sea":
       show(

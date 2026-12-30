@@ -1,0 +1,71 @@
+--- a/second-volume-1228/auto-browser.cjs
++++ b/second-volume-1228/auto-browser.cjs
+@@ -109,7 +109,7 @@
+         trace.add("hall");await p.locator('[data-desk="师门"]').click();await wait(400);await picture("hall")
+         for(let z=0;z<10;z++){
+           const menu=await snap()
+-          const id=[...(i===0?["school-rush"]:[]),"school-guard","school-practice","school-vocation","school-teach","school-retell","school-root","school-writ"].find(x=>menu.opts.some(y=>y[0]===x&&!y[2]));
++          const id=[...(i===0?["school-rush"]:[]),"school-guard",i===0?"school-guardVow":"school-seekVow","school-practice","school-vocation","school-teach","school-retell","school-root","school-writ"].find(x=>menu.opts.some(y=>y[0]===x&&!y[2]));
+           if(!id)break
+           write({...menu,action:id});await go(id);await wait(280);await picture(id)
+         }
+--- a/high-1229/browser.cjs
++++ b/high-1229/browser.cjs
+@@ -42,6 +42,10 @@
+       await picture("high-" + k);
+       console.log(i, scene, a.title);
+     }
++    if(!hp && (scene==="ash"||scene==="tea")){
++      const id=["farewellTutor","farewellHall","visitTutor",i===1?"keepForm":"returnForm","returnForm","returnHall",i===0?"keepPath":"openPeak","openPeak"].find(valid)
++      if(id){await wait(360);await picture("pre-"+id);write({...a,action:id});await go(id);await wait(500);await picture("post-"+id);continue}
++    }
+     if(!hp && scene==="lamp"&&valid("showScroll")){
+       await wait(400);await picture("welcome");write({...a,action:"showScroll"});await go("showScroll");await wait(400);await picture("headOld");await p.emulateMedia({reducedMotion:"reduce"});continue
+     }
+@@ -94,6 +98,12 @@
+       await click("继续游戏");
+       await wait(450);
+       await picture("reloaded");
++      const after=await p.locator("[data-after]").count()
++      console.log("AFTER",after)
++      if(!after)throw Error("no legacy")
++      for(let n=0;n<after;n++){await p.locator('[data-after="'+n+'"]').press("Enter");await wait(470);await picture("after"+n)}
++      await p.locator(".keepsake").click();await wait(280);
++
+       if ((await snap()).scene !== "finish") throw Error("reload");
+       return;
+     }
+@@ -134,9 +144,10 @@
+           }
+         }
+         if(await p.locator("[data-court-all]").count())await p.locator("[data-court-all]").click();
+-        if (/^(plant-|nurse-|root-Wen|gather-|deepen-garden|seedAgain)/.test(target)){
++        if (/^(omen-|plant-|nurse-|root-Wen|gather-|deepen-garden|seedAgain)/.test(target)){
+           await p.locator(".court .rare-bed").click();await wait(280);await picture("grove-"+target);
+         }
++        if(/^house-(copy|tea|chart|lamp|dew|craft)$/.test(target)){await p.locator(".court .mat").click();await wait(300);await picture("mat-"+target)}
+         if (tab==="洞府" && /^(sowLotus|guardLotus|cropBarter|listenDoor|homeEcho|surveyTogether|build-garden|spring-crop)/.test(target)){
+           const spot=/Door|Echo/.test(target)?"arch":target==="surveyTogether"?"mat":"pool";
+           await p.locator(".court ."+spot).press("Enter");await wait(340);
+@@ -149,11 +160,19 @@
+        if(await p.locator("[data-menu=ledger-back]").count())await p.locator("[data-menu=ledger-back]").click();
+        return !!target;
+     }
++    if(scene==="emerge" && available("lesson") && !seen.has("meal")){
++      if(await attempt("洞府",["house-copy","house-tea","house-chart"]))continue
++      seen.add("meal")
++    }
+     if(["imprint","assembly","seals","emerge","lands","middle","keys","gate"].includes(scene)&&!seen.has("nurse"+scene)){
+-      if(await attempt("洞府",["build-garden","spring-crop",i===0?"plant-sedge":"plant-root","nurse-dew","gather-sedge","root-Wen","gather-root","deepen-garden"]))continue
+-      if(await attempt("洞府",["house-merit","house-shield","house-herbs","house-watch","house-incense","house-forge"]))continue;
++      if(await attempt("洞府",["build-garden","spring-crop",i===0?"plant-sedge":"plant-root","nurse-dew","omen-open",i===1?"omen-break":"omen-save","omen-close","gather-sedge","root-Wen","gather-root","deepen-garden"]))continue
++      if(await attempt("洞府",["house-copy","house-tea","house-chart","house-merit","house-shield","house-herbs","house-watch","house-incense","house-forge"]))continue;
+       seen.add("nurse"+scene)
+     }
++    if(["one","gate"].includes(scene)&&!seen.has("hand"+scene)){
++      if(await attempt("洞府",["will-partner","will-student","will-school","house-copy",i===0?"house-craft":i===1?"house-lamp":"house-dew","house-lamp","house-tea","house-chart"]))continue;
++      seen.add("hand"+scene)
++    }
+     if(i===0&&["keys","note","one"].includes(scene)&&await attempt("洞府",["quench-saber","quench-mine"]))continue;
+     if(!seen.has("tryRelic")&&["lands","keys","gate"].includes(scene)){
+       seen.add("tryRelic");

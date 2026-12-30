@@ -10,13 +10,13 @@ import { built } from "../abode/state";
 import { plantAge } from "../abode/garden";
 
 const mainHunt = (s: State) => s.journey.main === "blade";
-export function risks(p: Page) {
+export function risks(p: Page,lotusOnly=false) {
   const { s, b, v, has } = p,
     a = s.estate,
     h = a?.history,
     soul = s.realm === 3;
   if (
-    ![
+    !lotusOnly && ![
       "assembly",
       "imprint",
       "seals",
@@ -75,7 +75,7 @@ export function risks(p: Page) {
       soul ? 80 : 57,
       () => {
         remember(s, "flower");
-        b.last = "霜角鹿踏水而去。莲心未损，养足一百二十年可换极品。";
+        b.last = "霜角鹿踏水而去。莲心未损。"+(a?.deeds.includes("skyDeal")?"老修的极品已经易手，留下莲心可救人或延寿。":"养足一百二十年药力，可在元婴中期换极品。");
       },
       () => {
         remember(s, "wither");
@@ -84,6 +84,7 @@ export function risks(p: Page) {
       },
       true,
     );
+  if(lotusOnly)return;
   if (v.power >= 300 && !past(s, "horn") && !past(s, "raidLost"))
     battle(
       "集市",
@@ -318,7 +319,7 @@ export function ventures(p: Page) {
     );
   if (!soul) return;
   reforge(p);
-  if (v.power < 600 && (!h || h.duty === "none")) {
+  if (v.power < 600 && !has("masterSeal") && (!h || h.duty === "none")) {
     for (const [id, label, hint] of [
       ["elder", "受澄渊长老印", "领二上品 · 三峰母印前受宗誓反噬"],
       ["guest", "入衡璇为客卿", "得星盘旧法 · 需借出一件法宝十年"],
@@ -329,7 +330,7 @@ export function ventures(p: Page) {
       market(
         "duty-" + id,
         label,
-        hint,
+        hint + ((s.journey.branch!=="none"||has("sectSeat"))?" · 此后不再接本脉掌印":""),
         () => {
           const r = history(s);
           r.duty = id;

@@ -36,7 +36,7 @@ export function atSite(s: State): Prize | undefined {
     (k) => lots[k].scene === v.scene && !s.estate!.peers!.deals[k],
   );
 }
-function waiting(s: State, k: Peer) {
+export function waiting(s: State, k: Peer) {
   const h = get(s, k);
   return (
     h &&
@@ -345,6 +345,21 @@ export function settleDeals(s: State, old: State) {
   s.log.unshift({ month: s.month, kind: "story", text: line });
   s.qiJourney.volume!.last += " " + line;
 }
+export function favorBlock(s: State, k: Peer) {
+  const h = get(s, k);
+  if (!h || !active(s, k)) return "音讯已断";
+  if (h.assist) return "旧帖已清";
+  if (h.relation < 0) return "旧怨未解";
+  if (h.relation < 2)
+    return s.high?.bond === k ||
+      k === "student" ||
+      (k === "su" && s.social.bonded)
+      ? "还未许下助阵的私印"
+      : "交情尚浅";
+  if (!waiting(s, k)) return h.wound > s.month ? "尚在养伤" : "正在闭关或开炉";
+  if (!h.upper) return "手头没有上品灵石";
+  return s.high!.focus > 2 ? "阵盘容不下两重推演" : "";
+}
 export function favors(p: Page) {
   const { s, b, v } = p;
   if (!s.estate?.peers || v.duel) return;
@@ -353,7 +368,7 @@ export function favors(p: Page) {
     const h = get(s, id);
     if (!h || !active(s, id) || h.assist) continue;
     const name = cast[id][0];
-    if (waiting(s, id) && h.relation >= 2 && h.upper && v.focus <= 2) {
+    if (!favorBlock(s, id)) {
       add(
         "favor-" + id,
         "请" + name + "助阵",
@@ -363,7 +378,16 @@ export function favors(p: Page) {
           h.assist = true;
           opinion(s, id, -1);
           v.focus = Math.min(4, v.focus + 2);
-          b.last = name + "把一枚上品按进阵盘。“这回，换我来。”";
+          const voices: Partial<Record<Peer, string>> = {
+            su: "潮要退了。你放心落脚，我看着水。",
+            qin: "阵盘给我。就这一回，别舍不得使。",
+            he: "这一招我替你拆。下回上台，各凭本事。",
+            student: "师父，这回让我来压阵。",
+            wen: "先护心脉。其余的，等你回来再说。",
+            ruan: "我替你照住退路。灯灭之前，记得回头。",
+          };
+          const word = voices[id] ?? "这回，换我来。";
+          b.last = name + "把一枚上品按进阵盘。“" + word + "”";
           note(s, id, b.last);
         },
       );

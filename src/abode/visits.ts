@@ -1,3 +1,5 @@
+import { homestead } from "../household/record";
+import { plotNote } from "../household/grove";
 import type { State } from "../world";
 import { knows } from "../economy/holdings";
 import { active } from "../economy/peers/house";
@@ -6,23 +8,28 @@ import { lotusTime, oldThings } from "./seasons";
 import { doorMemory, doorName, pupilSeat } from "./inscriptions";
 import { houseNotes } from "./cycles";
 
-export type Spot = "pool" | "arch" | "mat" | "forge";
+export type Spot = "pool" | "garden" | "arch" | "mat" | "forge";
 export function bySpot(id: string): Spot | undefined {
   if (
-    /^(quench-|yieldFire|refine-|temper-|fixFire|wakeSoul|home-forgeEcho|build-forge)/.test(
+    /^(house-forge|quench-|yieldFire|refine-|temper-|fixFire|wakeSoul|home-forgeEcho|build-forge)/.test(
       id,
     )
   )
     return "forge";
   if (
-    /^(surveyTogether|steward|leaveRoot|will-|engrave-(su|student|qin))/.test(
+    /^(house-copy|house-tea|house-chart|house-lamp|house-dew|house-craft|house-watch|house-herbs|house-incense|surveyTogether|steward|leaveRoot|will-|engrave-(su|student|qin))/.test(
       id,
     )
   )
     return "mat";
-  if (/^(listenDoor|homeEcho|home-stranger|engrave-)/.test(id)) return "arch";
+  if (/^(house-|listenDoor|homeEcho|home-stranger|engrave-)/.test(id))
+    return "arch";
   if (
-    /^(defendSpring|guardLotus|shareBlossom|pickLotus|sendWen|crop|sowLotus|spring-|elixir|build-garden|build-array)/.test(
+    /^(omen-|plant-|nurse-|gather-|seedAgain|root-Wen|deepen-garden)/.test(id)
+  )
+    return "garden";
+  if (
+    /^(deepen-|defendSpring|guardLotus|shareBlossom|pickLotus|sendWen|crop|sowLotus|spring-|elixir|build-garden|build-array)/.test(
       id,
     )
   )
@@ -58,8 +65,20 @@ export function greeting(
 ) {
   const v = s.high!,
     a = s.abode;
-  if (!spot) return houseNotes(s);
+  if (!spot)
+    return homestead(s)?.bed?.omen === "open" ? plotNote(s) : houseNotes(s);
   if (spot === "mat") {
+    if (available("house-lamp"))
+      return "府印已经封好。还有一张空白的笺纸，想给接印的人留句话么？";
+    if (available("house-copy"))
+      return "砚舟摊开一张薄纸，照着案上的阵图描了半天。唯独你画的那一笔，他迟迟不肯落墨。";
+    if (available("house-chart"))
+      return (
+        "案角摊着半张阵图，炉上茶水将沸。" +
+        cup(s) +
+        (v.lives?.student ? " " + pupilSeat(s) + "。" : "")
+      );
+
     const seat = v.lives?.student
       ? " " + pupilSeat(s) + "。"
       : v.bond === "none"
@@ -74,11 +93,17 @@ export function greeting(
           : cup(s);
     return (note || oldThings(s)) + seat;
   }
+  if (spot === "garden")
+    return (
+      plotNote(s) ||
+      "石畦只容一株珍药，与还神莲共饮一眼泉。引泉育药，方能生长。"
+    );
   if (spot === "pool")
     return (
       (available("defendSpring")
         ? "水下浮起一片白鳞，寒气正顺阵脚往上爬。"
-        : "") + (lotusTime(s) || houseNotes(s))
+        : "") +
+      [plotNote(s), lotusTime(s) || houseNotes(s)].filter(Boolean).join("　")
     );
   if (spot === "forge") {
     const q = v.bond === "qin" && active(s, "qin");

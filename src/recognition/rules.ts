@@ -43,6 +43,7 @@ export function officeName(s: State, tier: Office = currentOffice(s)) {
       : "未任职";
 }
 export function identity(s: State) {
+  if(s.qiJourney?.volume && s.realm>=1 && s.journey.branch!=="none")return s.realm===1?"内门弟子":s.realm===2?"金丹真人":"元婴老祖";
   return s.journey.branch === "none"
     ? "散修"
     : s.recognition.innerMonth !== null

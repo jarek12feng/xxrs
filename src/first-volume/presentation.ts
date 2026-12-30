@@ -183,8 +183,8 @@ export function setting(s: State, landing = "") {
         art("initiation/tingsong-admission-court"),
         "演法台 · 初择功法",
         s.journey.branch === "dan"
-          ? "别怕选错。把手放上去，挑一本你愿意日日翻的。"
-          : "这三册都能外传。先挑一本练，灯下还有半张帖等着你。",
+          ? "刚才敲钟的是掌门陆怀真。金丹后期，咱们青岳宗数他修为最高。来，挑本你愿意日日翻的。"
+          : "山顶那道剑光？掌门陆怀真。青岳宗修为最高的便是他，金丹后期。这三册你都能学，挑一本吧。",
         "温蘅",
         "items/manual-blade",
       );

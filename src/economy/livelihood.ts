@@ -1,3 +1,4 @@
+import { bench, household, oldSchool } from "../household/record";
 import { built, build } from "../abode/state";
 import type { State } from "../world";
 import {
@@ -47,7 +48,8 @@ export function firstCraft(s: State, add: Offer) {
       () => {
         s.herbs -= 2;
         record(s, "apprenticed");
-        b.last = "师傅把" + item + "裹好。“行里收十石。留着自己开坊，能省八十。”";
+        b.last =
+          "师傅把" + item + "裹好。“行里收十石。留着自己开坊，能省八十。”";
       },
       s.herbs < 2 ? "还差灵草" : "",
       2,
@@ -95,23 +97,28 @@ export function foundationCraft(s: State, add: Offer) {
         transfer(s, -cost);
         v.cash.hall += cost;
         record(s, "stocked");
+        household(s).shop = m;
         b.last = (saved ? "旧物终于派上了用场。" : "") + "晴川行送来一纸买契。";
       },
       s.stones < cost ? "还差" + cash(cost - s.stones) : "",
       3,
     );
   } else if (!knows(s, "soldSeed") && !knows(s, "seeded")) {
+    const origin = oldSchool(s) ?? m;
     add(
       "keepShop",
       "留下自用",
       "每月多得18石 · 借阵少付30石 · 结丹后可" +
-        ({blade:"借剑池交剑意",breath:"凭星台交阵图",spring:"采园药交丹材"} as const)[m],
+        (
+          {
+            blade: "借剑池交剑意",
+            breath: "凭星台交阵图",
+            spring: "采园药交丹材",
+          } as const
+        )[origin],
       () => {
         record(s, "seeded");
-        build(
-          s,
-          ({ blade: "pool", spring: "garden", breath: "stars" } as const)[m],
-        );
+        build(s, bench[origin]);
         b.last = "买契退了回去。你在器架旁记下第一页心得。";
         s.study = Math.min(4, s.study + 1);
       },

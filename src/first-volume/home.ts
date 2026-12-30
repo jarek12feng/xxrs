@@ -63,10 +63,10 @@ export function home(p: Page) {
           2,
         );
       else if (q.essence) {
-        const discount = j.contribution >= 4 ? 8 : 0;
+        for(const discount of j.contribution >= 4 ? [8,0] : [0]) {
         add(
-          "refine",
-          later ? "凝元 · 炼化晶髓" : "淬脉 · 炼化凝露草",
+          !discount && j.contribution>=4 ? "refineCash":"refine",
+          !discount && j.contribution>=4?"自备炉资，留下四贡献":later ? "凝元 · 炼化晶髓" : "淬脉 · 炼化凝露草",
           18 -
             discount +
             " 石 · 2 草" +
@@ -90,7 +90,7 @@ export function home(p: Page) {
           },
           cost(18 - discount, 2),
           6,
-        );
+        );}
       } else if (!q.cultivation.middle && s.qi >= 119)
         link("orbit", "试通小周天", "观察掌温与脉息", "orbit");
       else if (s.qi < cap) {
@@ -882,7 +882,7 @@ export function home(p: Page) {
                 : later
                   ? 16
                   : 10) +
-            " 石",
+            " 石"+(k==="sect"?" · 贡献 +2，四点可抵八石":""),
           () => {
             v.route = k;
             mark(

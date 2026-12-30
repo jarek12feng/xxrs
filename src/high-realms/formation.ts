@@ -1,9 +1,9 @@
+import { releaseSu, marrySu } from "../relationships/replies";
 import { answerHeart, heartMemory } from "./heart-mirror";
 import { items } from "./page";
 import { transfer } from "../economy/holdings";
 import { oldDebts } from "./fourth-bell";
 import { frostAlive } from "./lives";
-import { freshCovenant } from "../nascent-soul/covenant";
 import { eligible } from "../ties/record";
 import {
   hasThunderShell,
@@ -526,10 +526,10 @@ export function formation(p: Page) {
         next("pledge", "铺开婚契", "vow", "两盏灯都移到了窗前。");
       add(
         "apart",
-        wife ? "与她饮尽这盏茶" : "约定各自渡劫",
-        "不误彼此修行",
+        !su ? "卷起未尽的图" : wife ? "与她饮尽这盏茶" : "约定各自渡劫",
+        !su ? "独自赴劫" : promised ? "保留相许，若都归来，第四渡后再议" : "不误彼此修行",
         () => {
-          n.ceremony = wife ? "renewed" : "solitary";
+          n.ceremony = wife ? (su ? "renewed" : n.ceremony) : "solitary";
           go(
             "brew",
             su ? "她把窗子推开。远处的雷云已连成一线。" : "雷云连成一线。",
@@ -541,21 +541,18 @@ export function formation(p: Page) {
           "releasePledge",
           "交还约书，往后各自修行",
           "放下旧约，不能再结契",
-          () => {
-            s.ties = { choice: "release", decided: s.month };
-            s.foundationJourney.bond = "none";
-            s.social.bonded = false;
-            n.covenant = freshCovenant();
-            mark("separateSu");
-            n.ceremony = "solitary";
-            go(
-              "brew",
-              "她展平被你捏皱的约书，轻轻折起。“道友，愿你此去，丹成婴立。”",
-            );
-          },
+          () => releaseSu(p, "brew"),
         );
       break;
     case "vow":
+      if (!su) {
+        show("灯下 · 旧图", "灯芯已尽。水图上，约书只落了半枚印。", "lamp-room");
+        add("foldMap","把约书收回匣里","独自赴劫",()=>{
+          n.ceremony="solitary";
+          go("brew","你将灯盏留在了窗边。");
+        });
+        break;
+      }
       show(
         "灯下合契",
         "“你念上半句。”她用手掩住下半张纸。“余下的，归我。”",
@@ -564,11 +561,8 @@ export function formation(p: Page) {
         "shared-tea",
       );
       add("vow", "与苏婉宁结契", "结为道侣", () => {
-        v.bond = "su";
-        v.wedding = s.month;
-        s.foundationJourney.bond = "covenant";
-        n.ceremony = "married";
-        go("brew", "她把两人的手按在一处。墨还没干。", "suPromise");
+        marrySu(p);
+        go("brew", "她把两人的手按在一处。墨还没干。");
       });
       break;
     case "brew":

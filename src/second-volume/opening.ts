@@ -1,3 +1,5 @@
+import { steps, headName } from "../household/head";
+import { done, hasAct } from "../household/record";
 import { springClaim } from "./spring-claim";
 import { ferryFlight } from "./first-flight";
 import { qinLife, nextPage } from "../qin-zhaowan/history";
@@ -18,8 +20,11 @@ export function opening(p: Page) {
     case "peak":
       show(
         "试剑坡 · 三道剑光",
-        "青嶂外，三道剑光齐齐掉头，直指无名渡。腰间的飞剑也跟着颤了一下。",
+        hasAct(s, "advice")
+          ? "丹经末页只剩“凝婴”二字。远处第三声剑鸣落下，剑穗已指向青嶂以东。"
+          : steps(s),
         "journey-fork",
+        headName(s),
       );
       add("follow", "循剑光去无名渡", "不争洞府 · 暂住普通静室", () =>
         go("oath", "你按住剑穗。剑尖转向青嶂以东。", "cloth-lift"),
@@ -27,6 +32,17 @@ export function opening(p: Page) {
       add("home", "先寻一处灵脉", "剑崖、药谷、回风涧均有人争", () =>
         go("spring", "三地的禁制都已松动。"),
       );
+      if (!hasAct(s, "advice"))
+        add("askHead", "为何丹经只写到结丹？", "向掌门请教 · 不耗年月", () => {
+          done(s, "advice");
+          p.b.last =
+            headName(s) +
+            "翻开最后一页。“青岳如今无人能教你凝婴。" +
+            (headName(s) === "陆怀真"
+              ? "我也困在金丹后期。没走过的路，不敢教你。"
+              : "陆掌门也没走过那一步。") +
+            "若有一日你能填上，带回来给我看看。”";
+        });
       if (mayRevisit(s))
         add("revisit", "回望来路", "旧日的约还来得及", () => {});
       break;
@@ -46,15 +62,17 @@ export function opening(p: Page) {
         ["unbound", "一人一剑，自在来去"],
         ["inquiry", "寻前人未尽之道"],
         ["devotion", "留一只手接故人"],
-        ["summit","争一争天下第一"],
-        ["shelter","护归 · 给身后人留条归路"],
-        ["witness","留证 · 不灭后来人的凭据"],
-        ["keeping","守契 · 一剑可取也不毁约"],
+        ["summit", "争一争天下第一"],
+        ["shelter", "护归 · 给身后人留条归路"],
+        ["witness", "留证 · 不灭后来人的凭据"],
+        ["keeping", "守契 · 一剑可取也不毁约"],
       ] as const)
         add(
           k,
           name,
-          k==="keeping"||k==="shelter"||k==="witness"?commitments[k]:"",
+          k === "keeping" || k === "shelter" || k === "witness"
+            ? commitments[k]
+            : "",
           () => {
             recordFact(s, k);
             const r = s.adventure.road;
@@ -356,10 +374,15 @@ export function opening(p: Page) {
             "forge-terrace",
             "秦照晚",
           );
-          add("give", "让听雪收火", "七月内开炉免360石 · 她将习得御火刀术", () => {
-            f.furnace = f.free = true;
-            end("她掌心一合，听雪在身后化出三重刀影。");
-          });
+          add(
+            "give",
+            "让听雪收火",
+            "七月内开炉免360石 · 她将习得御火刀术",
+            () => {
+              f.furnace = f.free = true;
+              end("她掌心一合，听雪在身后化出三重刀影。");
+            },
+          );
           add(
             "keep",
             "引入自己的气海",
@@ -425,7 +448,10 @@ export function opening(p: Page) {
           add(
             item,
             "重铸" + (item === "sword" ? "灵剑" : "灵瓶"),
-            fee + " 石 · 换作二阶主器" + (f.free ? " · 此刻开炉免360石" : "") + (item === "sword" ? " · 增强攻势" : " · 护身卸力"),
+            fee +
+              " 石 · 换作二阶主器" +
+              (f.free ? " · 此刻开炉免360石" : "") +
+              (item === "sword" ? " · 增强攻势" : " · 护身卸力"),
             () => {
               pay(fee, "qin");
               f.alloy = true;

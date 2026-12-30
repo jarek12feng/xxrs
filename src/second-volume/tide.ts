@@ -1,3 +1,4 @@
+import { canPromise } from "../relationships/replies";
 import { warning } from "../proof-chronicle/volume-vows";
 import {
   beats,
@@ -250,13 +251,7 @@ export function tide(p: Page) {
         });
       break;
     case "heart": {
-      const close =
-        !parting(s) &&
-        !f.snatch &&
-        rescued(c) &&
-        kept(c) &&
-        !f.cut &&
-        s.age >= 216;
+      const close = canPromise(s);
       show(
         "灯下 · 水图的背面",
         close
@@ -291,7 +286,7 @@ export function tide(p: Page) {
         },
       );
       if (close)
-        add("later", "等我出关再答", "暂不许诺", () => {
+        add("later", "等我出关再答", "凝丹前，回到灯下答她", () => {
           s.social.answers.pledge = "later";
           go("moon", "她留下一盏小灯。");
         });

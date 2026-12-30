@@ -1,3 +1,6 @@
+import { headName } from "../household/head";
+import { done, hasAct } from "../household/record";
+import { inheritanceEcho } from "../household/kin";
 import { doorMemory } from "../abode/inscriptions";
 import { get } from "../economy/peers/house";
 import { pearGateMemory } from "../proof-chronicle/reflection";
@@ -24,8 +27,13 @@ export function homecoming(p: Page) {
       );
       p.frame.story += " 你离开渡口，已有" + years + "年。";
       if (doorMemory(s))
-        next("traceDoor", "拓下府门的刻痕，压在老树旁", "oldFerry",
-          doorMemory(s)! + "风过时，拓纸贴上了老树。", "tracedDoor");
+        next(
+          "traceDoor",
+          "拓下府门的刻痕，压在老树旁",
+          "oldFerry",
+          doorMemory(s)! + "风过时，拓纸贴上了老树。",
+          "tracedDoor",
+        );
       if (has("lesson-pear"))
         next(
           "measurePear",
@@ -115,6 +123,11 @@ export function homecoming(p: Page) {
       show(
         "北台 · 旧剑",
         line +
+          (has("heNote")
+            ? he
+              ? " 贺崇从袖里抖出一张旧帖。“上回隔着纸，不算。今日你先出剑。”"
+              : " 剑架上钉着当年的回帖。磨损最深的，正是你落笔的那半招。"
+            : "") +
           (get(s, "ruan")?.made
             ? " 灯座下刻着阮芷结婴的年月。" +
               (get(s, "ruan")?.inherited
@@ -173,6 +186,7 @@ export function homecoming(p: Page) {
         "",
         "shared-tea",
       );
+      p.frame.story += inheritanceEcho(s);
       if (keptHalf || older.fourth || f.beltKnot || older.dryBed)
         next(
           "oldStep",
@@ -194,6 +208,24 @@ export function homecoming(p: Page) {
           "handBack",
         );
       next("nextYear", "去看山门外的两道光", "oldRoad", "一道像刀，一道像月。");
+      if (!hasAct(s, "legacy"))
+        p.add(
+          "finishBook",
+          hasAct(s, "advice")
+            ? "补全陆怀真留下的空页"
+            : "为听松留下一卷凝婴心得",
+          "传下亲历，供后辈参详 · 不收徒亦可",
+          () => {
+            done(s, "legacy");
+            p.b.cue = "reunion";
+            p.b.last =
+              (hasAct(s, "archive")
+                ? "你在半张旧潮图旁，写下凝婴时的第一道雷。"
+                : "你摊开一卷新纸。") +
+              headName(s) +
+              "捧卷长揖。“往后青岳的孩子问起金丹之后，咱们有书可翻了。”";
+          },
+        );
       break;
     }
     case "oldRoad": {

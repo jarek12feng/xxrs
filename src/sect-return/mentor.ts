@@ -1,3 +1,4 @@
+import {wenEnd} from "../household/lifetime";
 import { lives, lifeAt } from "../timeline/cultivators";
 import type { State } from "../world";
 import { hasEquippedRelic } from "../equipment/context";
@@ -8,8 +9,8 @@ export function wenStory(s: State) {
   const saved = entries?.find((e) => e.fact === "saveWen" || e.fact === "wenSeal");
   const loss = entries?.find((e) => e.fact === "loseWen");
   const lost = !!loss;
-  const cultivation = lifeAt(lives.wen, s.month, loss && { month: loss.month, cause: "遇袭" });
-  const late = s.month >= lastWinter;
+  const cultivation = lifeAt({...lives.wen,end:wenEnd(s)}, s.month, loss && { month: loss.month, cause: "遇袭" });
+  const late = s.month >= wenEnd(s);
   const gone = lost || late;
   return {
     cultivation,

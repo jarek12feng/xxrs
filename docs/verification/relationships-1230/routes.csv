@@ -1,0 +1,55 @@
+﻿主修,种子,路线,关键行动,道侣,出关回应,飞升月,结局
+spring,31897,riverVow,later lampYes postTide apart heReply riverVow pairPractice,su,是,8306,ascend
+spring,31897,riverPart,later lampYes postTide apart heReply riverPart,none,,8312,ascend
+spring,31897,riverWait,later lampYes postTide apart heReply riverWait,none,,8312,ascend
+spring,31897,returnKey,postTide apart heReply ask no returnKey marry pairPractice,qin,是,8315,ascend
+spring,31897,knifeFriend,postTide apart heReply ask knifeFriend,none,,8312,ascend
+spring,31897,lampFriend,later lampFriend postTide apart heReply ask no returnKey marry pairPractice,qin,是,8315,ascend
+spring,31897,early,vow pairPractice postTide apart heReply,su,是,8313,ascend
+spring,31897,releasePledge,postTide releasePledge heReply,none,,8312,ascend
+spring,31897,skip,apart,none,,8308,ascend
+breath,31897,riverVow,later lampYes postTide apart heReply riverVow pairPractice,su,是,8994,ascend
+breath,31897,riverPart,later lampYes postTide apart heReply riverPart,none,,8994,ascend
+breath,31897,riverWait,later lampYes postTide apart heReply riverWait,none,,8994,ascend
+breath,31897,returnKey,postTide apart ask no returnKey marry pairPractice heReply,qin,是,9009,ascend
+breath,31897,knifeFriend,postTide apart ask knifeFriend heReply,none,,8994,ascend
+breath,31897,lampFriend,later lampFriend postTide apart ask no heReply returnKey marry pairPractice,qin,是,9009,ascend
+breath,31897,early,vow pairPractice postTide apart heReply,su,是,8995,ascend
+breath,31897,releasePledge,postTide releasePledge heReply,none,,8994,ascend
+breath,31897,skip,apart,none,,8989,ascend
+blade,31897,riverVow,later lampYes postTide apart heReply riverVow pairPractice,su,是,10005,ascend
+blade,31897,riverPart,later lampYes postTide apart heReply riverPart,none,,10005,ascend
+blade,31897,riverWait,later lampYes postTide apart heReply riverWait,none,,10005,ascend
+blade,31897,returnKey,postTide apart ask no returnKey marry pairPractice heReply,qin,是,10014,ascend
+blade,31897,knifeFriend,postTide apart ask knifeFriend heReply,none,,10005,ascend
+blade,31897,lampFriend,later lampFriend postTide apart ask no heReply returnKey marry pairPractice,qin,是,10014,ascend
+blade,31897,early,vow pairPractice postTide apart heReply,su,是,9965,ascend
+blade,31897,releasePledge,postTide releasePledge heReply,none,,10005,ascend
+blade,31897,skip,apart,none,,10005,ascend
+spring,58481,riverVow,later lampYes postTide apart heReply riverVow pairPractice,su,是,8243,ascend
+spring,58481,riverPart,later lampYes postTide apart heReply riverPart,none,,8246,ascend
+spring,58481,riverWait,later lampYes postTide apart heReply riverWait,none,,8246,ascend
+spring,58481,returnKey,postTide apart heReply ask no returnKey marry pairPractice,qin,是,8258,ascend
+spring,58481,knifeFriend,postTide apart heReply ask knifeFriend,none,,8246,ascend
+spring,58481,lampFriend,later lampFriend postTide apart heReply ask no returnKey marry pairPractice,qin,是,8258,ascend
+spring,58481,early,vow pairPractice postTide apart heReply,su,是,8271,ascend
+spring,58481,releasePledge,postTide releasePledge heReply,none,,8246,ascend
+spring,58481,skip,apart,none,,8239,ascend
+breath,58481,riverVow,later lampYes postTide apart heReply riverVow pairPractice,su,是,8991,ascend
+breath,58481,riverPart,later lampYes postTide apart heReply riverPart,none,,8994,ascend
+breath,58481,riverWait,later lampYes postTide apart heReply riverWait,none,,8994,ascend
+breath,58481,returnKey,postTide apart heReply ask no returnKey marry pairPractice,qin,是,9000,ascend
+breath,58481,knifeFriend,postTide apart heReply ask knifeFriend,none,,8994,ascend
+breath,58481,lampFriend,later lampFriend postTide apart heReply ask no returnKey marry pairPractice,qin,是,9000,ascend
+breath,58481,early,vow pairPractice postTide apart heReply,su,是,8995,ascend
+breath,58481,releasePledge,postTide releasePledge heReply,none,,8994,ascend
+breath,58481,skip,apart,none,,8994,ascend
+blade,58481,riverVow,later lampYes postTide apart heReply riverVow pairPractice,su,是,9942,ascend
+blade,58481,riverPart,later lampYes postTide apart heReply riverPart,none,,9939,ascend
+blade,58481,riverWait,later lampYes postTide apart heReply riverWait,none,,9939,ascend
+blade,58481,returnKey,postTide apart ask no returnKey marry pairPractice heReply,qin,是,9951,ascend
+blade,58481,knifeFriend,postTide apart ask knifeFriend heReply,none,,9939,ascend
+blade,58481,lampFriend,later lampFriend postTide apart ask no heReply returnKey marry pairPractice,qin,是,9951,ascend
+blade,58481,early,vow pairPractice postTide apart heReply,su,是,9958,ascend
+blade,58481,releasePledge,postTide releasePledge heReply,none,,9939,ascend
+blade,58481,skip,apart,none,,9935,ascend
