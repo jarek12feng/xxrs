@@ -16,10 +16,26 @@ import { built } from "../abode/state";
 import { book } from "./market";
 import type { State } from "../world";
 import { techniques } from "../equipment/lineage-arts";
+import { companions, type Companion } from "../combat";
 const insight = [
-  ["首合进攻破罡", "守后出剑截势", "遇阵分光破禁", "第三合聚剑破界"],
-  ["危急时守势回气", "辨后转守截伤", "久战护脉", "护婴时续住生机"],
-  ["攻后转守卸劲", "御器辨招还击", "遇阵改换落点", "定标时守住真身"],
+  [
+    "抢攻或破招留痕，积二痕再攻齐发",
+    "守后抢攻破招，先添一痕再放剑",
+    "两痕出剑，留一痕再战",
+    "蓄足三痕再攻，尽发卸震",
+  ],
+  [
+    "半势以下转守回气",
+    "辨对留种，守时尽数回气卸力",
+    "半势以下破招回气，每战一次",
+    "逆转生机时保命，回气更多",
+  ],
+  [
+    "攻后守蓄劲，辨影还劲",
+    "换势辨影，借未出战的温养法宝",
+    "换势破招叠阵卸力，辨影未叠阵时还劲",
+    "三层阵势齐发，反击卸力并回气",
+  ],
 ];
 export const names = {
   tideBlade: "潮纹剑",
@@ -35,6 +51,9 @@ export function heirlooms(s: State) {
   const a = s.estate;
   if (!a) return "";
   return [
+    (s.conclave.method === "still" || s.outerSea.method === "clear") &&
+      "主修招暂歇 · 行装可换回",
+    a.forge?.active && companions[a.forge.active].name,
     a.art && techniques[s.journey.main as School].slice(0, a.art).join("、"),
     ...artifactIds.map(
       (k) =>
@@ -96,6 +115,7 @@ export function inheritance(p: Page) {
     add = book(p, "旧约"),
     a = s.estate;
   const level = a?.art ?? 0;
+  const tips = insight[main === "blade" ? 0 : main === "spring" ? 1 : 2]!;
   const school = techniques[main];
   const proof =
     main === "blade"
@@ -107,7 +127,7 @@ export function inheritance(p: Page) {
     knows(s, "seeded") || v.wins >= 2,
     v.power >= 599 || s.realm === 3,
     s.realm === 3 && (proof || bought(s, "scroll") || built(s, "study")),
-    s.realm === 3 && v.power >= 1800 && past(s, "mastered"),
+    s.realm === 3 && v.power >= 1800 && a?.proofs?.includes(main),
   ];
   if (level < 4) {
     const upper = [0, 1, built(s, "study") ? 2 : 4, 0][level]!,
@@ -125,21 +145,61 @@ export function inheritance(p: Page) {
     t(
       "studyArt",
       "参悟" + school[level],
-      fee +
+      (s.conclave.method === "still" || s.outerSea.method === "clear"
+        ? "主修招暂歇 · "
+        : "") +
+        fee +
         " · " +
-        insight[main === "blade" ? 0 : main === "spring" ? 1 : 2]![level],
+        tips[level],
       () => {
         transfer(s, -coin, -upper, -(level === 3 ? 1 : 0));
         account(s).art++;
         b.last =
           school[level] +
           "已成。" +
+          (s.conclave.method === "still" || s.outerSea.method === "clear"
+            ? "先在行装恢复主修招。"
+            : "") +
+          tips[level] +
+          "。" +
           (level ? "石壁上多了一道新痕。" : "第一式，正合当年所学。");
       },
       need,
       [6, 12, 24, 36][level],
     );
   }
+  if (v.wins >= 2)
+    for (const id of Object.keys(companions) as Companion[]) {
+      if (a?.forge?.owned.includes(id)) continue;
+      const item = companions[id],
+        occupied = !!(a?.forge?.active || s.treasures.rare?.bonded);
+      t(
+        "forge-" + id,
+        "铸" + item.name,
+        item.price / 100 +
+          "中品" +
+          (occupied ? " · 入行装，可换契" : " · 随器结契") +
+          "。" +
+          item.hint,
+        () => {
+          transfer(s, -item.price);
+          const f = (account(s).forge ??= {
+            owned: [],
+            active: null,
+            charge: 0,
+          });
+          f.owned.push(id);
+          if (!occupied) f.active = id;
+          b.last =
+            item.name +
+            "出炉。" +
+            (occupied ? "可在行装换契。" : "已结契。") +
+            item.hint;
+        },
+        short(s, item.price),
+        6,
+      );
+    }
   const parts = [
     ["gotIron", "usedIron", "妖骨", 3600],
     ["gotGrain", "usedGrain", "阵髓", 4800],

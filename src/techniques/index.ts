@@ -2,7 +2,9 @@ import { activeCombatScale, tacticalEffects as effects } from "../combat";
 import { settleResources } from "../economy";
 import { techniques, techniqueIds, type Technique } from "./catalog";
 export { techniques, techniqueIds, type Technique } from "./catalog";
+type School = "blade" | "spring" | "breath";
 export interface TechniqueContext {
+  estate?: { art:number; archived?:Partial<Record<School,number>> };
   realm: number;
   study: number;
   stones: number;
@@ -93,8 +95,19 @@ function payTechnique(
 export function applyTechnique(s: TechniqueContext, change: TechniqueChange) {
   const error = techniqueChangeError(s, change);
   if (error) return { error };
-  if (change.kind === "equip")
-    s.journey[techniques[change.id].slot] = change.id;
+  if (change.kind === "equip") {
+    const slot = techniques[change.id].slot;
+    const a = s.estate;
+    if (a && slot === "main" && change.id !== s.journey.main) {
+      const stored = a.archived ?? {};
+      if (a.art && s.journey.main) stored[s.journey.main as School] = a.art;
+      a.art = stored[change.id as School] ?? 0;
+      delete stored[change.id as School];
+      if (Object.keys(stored).length) a.archived = stored;
+      else delete a.archived;
+    }
+    s.journey[slot] = change.id;
+  }
   if (change.kind === "learn") {
     const paid = payTechnique(s, techniqueCosts.learn);
     if (paid.error) return { error: paid.error };

@@ -27,9 +27,9 @@ export function attunement(
     weak = d.hp * 2 <= d.maxHp!;
   const carving = v.inscriptions?.at(-1);
   if (!t && carving && !carving.spent) {
-    if(carving.hand==="qin")shift(14,0,"刀背余锋");
-    else if(carving.hand==="student")shift(6,-6,"渡旗回阵");
-    else shift(0,-12,carving.hand==="su"?"双潮回护":"梨花照影");
+    if (carving.hand === "qin") shift(14, 0, "刀背余锋");
+    else if (carving.hand === "student") shift(6, -6, "渡旗回阵");
+    else shift(0, -12, carving.hand === "su" ? "双潮回护" : "梨花照影");
   }
   if (s.abode?.lease && t < 2) shift(-4, 5, "分念守泉");
   if (s.abode?.charge && !t) {
@@ -47,7 +47,8 @@ export function attunement(
   const peer = array ? "sect" : ids.find((id) => cast[id][0] === d.name);
   if (peer && (kind === "human" || array)) {
     const home = get(s, peer);
-    if (!t && v.disclosures?.some(r=>r.peer===peer)) shift(-12,0,"起手已被参透");
+    if (!t && v.disclosures?.some((r) => r.peer === peer))
+      shift(-12, 0, "起手已被参透");
     if (home && t === 0 && home.tool)
       shift(-2 * home.tool, home.tool * 2, implement(s, peer));
     if (home && t === 1 && home.art && move !== expected)
@@ -110,41 +111,15 @@ export function attunement(
     }
     if (weak && a.soul === item) shift(6, -9, "本命护主");
   }
-  const main = s.journey.main;
   if (
-    (main === "blade" || main === "spring" || main === "breath") &&
+    a.art &&
+    s.journey.main === "blade" &&
     s.outerSea.method !== "clear" &&
-    s.conclave.method !== "still"
-  ) {
-    const trigger =
-      main === "blade"
-        ? [
-            !t && hit,
-            prev === "guard" && hit,
-            kind === "array" && hit,
-            t === 2 && hit,
-          ]
-        : main === "spring"
-          ? [
-              block && weak,
-              block && prev === "discern",
-              t > 2 && correct,
-              k === "protect" || weak,
-            ]
-          : [
-              prev === "strike" && block,
-              look && !!s.treasures.artifacts.length,
-              kind === "array" && correct,
-              k === "mark" || (t === 3 && correct),
-            ];
-    for (let i = 0; i < a.art; i++)
-      if (trigger[i])
-        shift(
-          main === "blade" ? 9 + i * 2 : main === "spring" ? 2 : 6,
-          main === "blade" ? 0 : -6 - i,
-          techniques[main][i]!,
-        );
-  }
+    s.conclave.method !== "still" &&
+    !t &&
+    hit
+  )
+    shift(9, 0, techniques.blade[0]);
   if (knows(s, "keptRune") && v.scene === "release" && t < 2)
     shift(6, -6, "符芯针迹");
   if (knows(s, "soldMap") && v.scene === "ambush" && !t)

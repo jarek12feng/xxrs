@@ -74,14 +74,19 @@ export function resonate(
     if (h.station === "tideSeal" && past(s, "sentSeal"))
       grant("子印镇脉", -5, 5);
   }
-  if (past(s, "sideBlade") && !d.turn && move === "strike")
+  if (main !== "blade" && past(s, "sideBlade") && !d.turn && move === "strike")
     grant("兼修·剑意留痕", 10, 0);
-  if (past(s, "sideSpring") && weak && move === "guard")
+  if (main !== "spring" && past(s, "sideSpring") && weak && move === "guard")
     grant("兼修·枯木逢春", 0, 0, 10);
-  if (past(s, "sideBreath") && prev === "strike" && move === "guard")
+  if (
+    main !== "breath" &&
+    past(s, "sideBreath") &&
+    prev === "strike" &&
+    move === "guard"
+  )
     grant("兼修·两仪换位", 2, -10);
   if (a.art && s.outerSea.method !== "clear" && s.conclave.method !== "still") {
-    if (past(s, "tradeLore")) {
+    if (a.loreSchool === main && past(s, "tradeLore")) {
       if (main === "blade" && !d.turn && move === "strike") {
         pulse = 2;
         grant("藏锋诀", 0, -5);
@@ -96,44 +101,74 @@ export function resonate(
       )
         grant("流转图", 21, -18);
     }
+    const correct = move === expected,
+      rank = a.art;
     if (main === "blade") {
-      if (move === "strike" && pulse >= 2) {
-        grant(
-          a.art === 4 ? "万剑归一" : "剑痕齐发",
-          pulse * (a.art === 4 ? 13 : 7),
-          a.art >= 3 ? -9 : 3,
-        );
-        pulse = 0;
-      } else if (move === expected || move === "strike")
+      // A parry sets up an immediate release, a split stroke keeps one mark.
+      if (rank >= 2 && prev === "guard" && move === "strike" && correct) {
         pulse = Math.min(4, pulse + 1);
-    } else if (main === "spring") {
-      if (move === "guard" && prev === "discern" && a.art >= 2)
-        grant("生息回流", 0, 0, 13);
-      if (a.art >= 3 && !instinct && weak && move === expected) {
-        grant("逆转生机", 0, 0, a.art === 4 ? 36 : 22, a.art === 4);
-        instinct = true;
+        grant("截雷一剑", 0, -12);
       }
-    } else if (main === "breath" && a.art >= 2) {
-      const spare = artifactIds.find(
-        (k) =>
-          !lostUse(s, k) &&
-          artifactReady(s, k) &&
-          !s.treasures.artifacts.includes(k) &&
-          (v.spentTool !== k || v.marks.includes("toolFixed")),
-      );
-      if (spare && move === "discern" && prev !== "discern")
+      if (move === "strike" && pulse >= 2) {
+        const all = rank === 4 && pulse >= 3;
+        const split = rank >= 3 && !all;
         grant(
-          "分神借器",
-          spare === "tideBlade" ? 17 : 6,
-          spare === "tideSeal" ? -15 : -4,
-          spare === "spiritPearl" ? 10 : 0,
+          all ? "万剑归一" : split ? "一剑分光" : "剑痕齐发",
+          pulse * (all ? 14 : 8),
+          all ? -12 : split ? -4 : 3,
         );
-      if (a.art === 4 && prev && prev !== move && move === expected) {
-        pulse++;
-        if (pulse >= 2) {
-          grant("万法归元", 20, -20);
+        pulse = split ? 1 : 0;
+      } else if (correct || move === "strike") {
+        pulse = Math.min(4, pulse + 1);
+        if (d.turn || move !== "strike") grant("剑意留痕", 0, 0);
+      }
+    } else if (main === "spring") {
+      if (move === "guard" && weak) grant("枯木逢春", 0, -4, 9);
+      if (rank >= 2) {
+        if (move === "discern" && correct) {
+          pulse = Math.min(2, pulse + 1);
+          grant("生息留种", 0, 0);
+        } else if (move === "guard" && pulse) {
+          grant("生息相连", 0, -5 * pulse, 10 * pulse);
           pulse = 0;
         }
+      }
+      if (rank >= 3 && !instinct && weak && correct) {
+        grant("逆转生机", 0, 0, 22);
+        if (rank === 4) grant("一念长春", 0, 0, 14, true);
+        instinct = true;
+      }
+    } else if (main === "breath") {
+      if (prev === "strike" && move === "guard") {
+        grant("两仪换位", 0, -12);
+        pulse = Math.max(1, pulse);
+      }
+      if (rank >= 2 && move === "discern" && prev !== "discern") {
+        const spare = artifactIds.find(
+          (k) =>
+            !lostUse(s, k) &&
+            artifactReady(s, k) &&
+            !s.treasures.artifacts.includes(k) &&
+            (v.spentTool !== k || v.marks.includes("toolFixed")),
+        );
+        if (spare)
+          grant(
+            "分神借器",
+            spare === "tideBlade" ? 17 : 6,
+            spare === "tideSeal" ? -15 : -4,
+            spare === "spiritPearl" ? 10 : 0,
+          );
+      }
+      if (rank >= 3 && prev && prev !== move && correct) {
+        pulse = Math.min(3, pulse + 1);
+        grant("阵中有阵", 0, -4 * pulse);
+        if (rank === 4 && pulse >= 3) {
+          grant("万法归元", 22, -10, 10);
+          pulse = 0;
+        }
+      } else if (pulse && move === "discern") {
+        grant("两仪还劲", 8 * pulse, -3 * pulse);
+        pulse = 0;
       }
     }
   }

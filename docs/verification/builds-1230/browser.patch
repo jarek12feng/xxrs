@@ -1,0 +1,77 @@
+--- a/lives-1229/roster.cjs
++++ b/lives-1229/roster.cjs
+@@ -1,5 +1,5 @@
+ module.exports=[
+- ["陆问潮","blade",41273,false,"fair"],
+- ["顾长澜","breath",71633,true,"cold"],
+- ["谢云青","spring",58481,false,"give"]
++ ["陆问潮","blade",(47323+Number(process.env.ROUND||0)*1000),false,"fair"],
++ ["顾长澜","breath",(62347+Number(process.env.ROUND||0)*1000),true,"cold"],
++ ["谢云青","spring",(86371+Number(process.env.ROUND||0)*1000),false,"give"]
+ ];
+--- a/high-1229/browser.cjs
++++ b/high-1229/browser.cjs
+@@ -13,2 +13,11 @@
+ }) {
++  await p.exposeFunction("recordRound",line=>write({turn:line}));
++  await p.evaluate(()=>{
++    let previous="";
++    const observer=new MutationObserver(()=>{
++      const line=document.querySelector(".second .response")?.innerText;
++      if(line && line!==previous && line.includes("破敌")){previous=line;window.recordRound(line)}
++    });
++    observer.observe(document.body,{childList:true,subtree:true,characterData:true});
++  });
+   const seen = new Set(),
+@@ -65,3 +74,19 @@
+       write({ ...a, action: "auto", audio: await read() });
++      if(!seen.has("replay") && scene==="seals"){
++        seen.add("replay");
++        await picture("prompt");
++      }
+       await go("auto");
++      if(process.env.ROUND==="3" && !seen.has("gesture") && ["contest","assembly","seals","test","middle","keys","split","mark"].includes(scene)){
++        const el=p.locator(".second .school-form");
++        if(await el.waitFor({state:"visible",timeout:1700}).then(()=>true,()=>false)){
++          await picture("cast-"+scene);
++          if(await el.count())seen.add("gesture");
++          await wait(230);await picture("after-"+scene);
++        }
++      }
++      if(process.env.ROUND==="2" && ["test","split","mark","mirrorArt","contest"].includes(scene) && !seen.has("review"+scene)){
++        seen.add("review"+scene);
++        await wait(530);await picture("in-"+scene);await wait(720);await picture("out-"+scene);
++      }
+       await p
+@@ -89,3 +114,3 @@
+        await trigger.click();const z=await snap();
+-       const target=ids.find(k=>z.opts.some(x=>x[0]===k&&!x[2]));
++       const target=ids.find(k=>z.opts.some(x=>x[0]===k&&!x[2]&&(!["method","mindMethod"].includes(k)||x[1].includes("恢复"))&&(!k.startsWith("pact-")||x[1].includes("结契"))));
+        if(target){
+@@ -98,2 +123,3 @@
+         }
++        if(await p.locator("[data-court-all]").count()) await p.locator("[data-court-all]").click();
+         await picture("shop-"+target);await go(target);
+@@ -103,2 +129,22 @@
+        return !!target;
++    }
++    if(["sea","imprint","assembly","seals","test","emerge","middle","keys","note","one","auction","lands","release","late"].includes(scene) && !seen.has(at+"built")){
++      const id=(process.env.ROUND==="2"?["drum","banner","case"]:["case","drum","banner"])[i];
++      if(Number(process.env.ROUND)){
++        if(process.env.ROUND==="2" && scene==="release" && await attempt("旧约",["takeCore"]))continue;
++        if(i===1 && await attempt("行装",["mindMethod","method"]))continue;
++        if(["emerge","keys","middle","one","late","note"].includes(scene)){
++          if(await attempt("传承",["mirrorArt","studyArt"]))continue;
++          if(process.env.ROUND==="2"&&await attempt("传承",["takeGate"]))continue;
++          if(await attempt("洞府",["build-study"]))continue;
++          if(await attempt("集市",["exchangeUpper"]))continue;
++        }
++      }
++      if(!seen.has("forged") && await attempt("传承",["forge-"+id])){seen.add("forged");continue;}
++      if(seen.has("forged") && !seen.has("worn")){
++        seen.add("worn");
++        if(await attempt("行装",["pact-"+id])) continue;
++      }
++      if(await attempt("传承",["studyArt"]))continue;
++      seen.add(at+"built");
+     }

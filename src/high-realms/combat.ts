@@ -9,6 +9,12 @@ import { ascendantTrigger, ascendants } from "../combat";
 import { rescueWithShell } from "../nascent-soul/thunder-shell";
 import { learnVictoryArt } from "../equipment/victory-arts";
 import {
+  blindResponse,
+  preparation,
+  vesselEcho,
+  vesselTurn,
+  companionTurn,
+  companionHint,
   forecastHint,
   defeatNote,
   autoDecision,
@@ -44,6 +50,7 @@ export function combat(p: Page) {
   const plan = rivalIntent(d, e.name, d.maxEnemy!);
   const expected = plan?.skill.response ?? stance[d.roll % 3]!;
   const power = readiness(s);
+  const forge = s.estate?.forge;
   const context = gameArtContext(s, {
     cadence: d.cadence,
     flow: d.flow,
@@ -71,16 +78,26 @@ export function combat(p: Page) {
           4,
         ),
     ready = v.focus + retry;
+  const echo = vesselEcho(context);
   const concealed =
+    echo !== "pearl" &&
     !(s.abode?.mode === "star" && s.abode.charge && !d.turn) &&
     d.roll <
       (s.realm === 2 ? 25 : 32) -
         ready * 9 -
         (main === "breath" ? 11 : 0) -
         (has("lesson-snow") ? 9 : 0);
-  const usingMain = s.conclave.method !== "still" && s.outerSea.method !== "clear";
+  const usingMain =
+    s.conclave.method !== "still" && s.outerSea.method !== "clear";
+  const response =
+    concealed && v.auto === "style"
+      ? blindResponse(context, forge, d)
+      : undefined;
   const firstBlade =
-    usingMain && main === "blade" && d.turn < 2 && expected === "strike" &&
+    usingMain &&
+    main === "blade" &&
+    d.turn < 2 &&
+    expected === "strike" &&
     combatTools(s).includes("tideBlade");
   const reversal =
     e.name === "秦照晚" &&
@@ -97,14 +114,27 @@ export function combat(p: Page) {
     function shift(damage: number, incoming: number, note: string) {
       adjustments.push({ phase: "exchange", damage, incoming, note });
     }
+    const reaction = vesselTurn(echo, move, move === expected);
+    if (reaction) shift(reaction.damage, reaction.incoming, reaction.note);
+    const charge = forge?.active
+      ? companionTurn(forge, move, move === expected, d, adjustments)
+      : 0;
     const flourish: Flourish = {};
     const h = s.estate?.history;
     if (!d.turn && h?.vessel && !h.victories && !lostUse(s, h.vessel) &&
         s.treasures.artifacts.includes(h.vessel) && (v.spentTool !== h.vessel || has("toolFixed")))
       flourish.tool = h.vessel;
     const cadence = resonate(s, move, expected, adjustments, tool => { flourish.tool = tool; });
+    const charged = adjustments
+      .map((a) => a.note)
+      .filter(Boolean)
+      .join(" · ");
     attunement(s, move, expected, e.kind, shift);
-    if (v.heart && d.turn === 0 && (v.scene.startsWith("storm") || key === "protect")) {
+    if (
+      v.heart &&
+      d.turn === 0 &&
+      (v.scene.startsWith("storm") || key === "protect")
+    ) {
       if (v.heart.choice === "carry") shift(0, -9, "旧事护心");
       else shift(16, 6, "斩影反震");
     }
@@ -417,7 +447,12 @@ export function combat(p: Page) {
     if (has("iron") && key === "split") shift(0, -6, "原晶承震");
     if (has("jointSky") && key === "mark" && p.su) shift(5, -6, "婉宁收念");
     if (has("saved") && key === "protect") shift(0, -7, "旧渡余灯");
-    if (key === "testSky" || key === "split" || key === "protect" || key === "mark")
+    if (
+      key === "testSky" ||
+      key === "split" ||
+      key === "protect" ||
+      key === "mark"
+    )
       crossingStyle(v.destiny, key, move, expected, d.turn, d.effect, shift);
 
     const quote = rivalExchange(s, e.name, {
@@ -472,8 +507,25 @@ export function combat(p: Page) {
       id,
       name,
       move,
+      charged,
       result,
       cadence,
+      practicedResponse: response === id,
+      guardsWithHerb: id === "herb",
+      learns: !!result.exchange.inscription && !concealed,
+      setup:
+        concealed || result.exchange.restart
+          ? undefined
+          : preparation(
+              { ...context, herbs: v.useHerbs ? result.remainingHerbs : 0 },
+              result.battle,
+              move,
+              forge,
+              charge,
+              cadence?.pulse ?? 0,
+              s.estate?.history?.pulse ?? 0,
+            ),
+      charge,
       concealed,
       technique,
       flourish: flourish.art || flourish.tool ? flourish : undefined,
@@ -519,6 +571,7 @@ export function combat(p: Page) {
     undefined,
     {
       commitToEnd: true,
+      activeSchool: usingMain ? main : undefined,
       playerMax: d.maxHp!,
       enemy: d.enemy,
       enemyMax: d.maxEnemy!,
@@ -547,10 +600,25 @@ export function combat(p: Page) {
     (plan?.skill.name ?? "灵流将变") +
     "　" +
     (concealed ? "气机未明" : moves[expected] + "可破");
+  if (echo)
+    frame.tell +=
+      " · " +
+      { pearl: "定神珠照见", seal: "转势翻印", blade: "追攻露隙，转守卸力" }[
+        echo
+      ];
+  if (!usingMain)
+    frame.tell += s.conclave.method === "still" ? " · 守神" : " · 守中";
   if (firstBlade && !concealed) frame.tell += " · 潮纹剑迎锋更利";
   if (key === "north" && has("taughtLamp") && d.turn === 1)
     frame.tell = "左手托剑，右灯先亮。辨影可截。";
   if (reversal) frame.tell = "听雪翻腕，辨影可截。" + frame.tell;
+  const pulse = s.estate?.history?.pulse;
+  if (pulse && usingMain)
+    frame.tell +=
+      " · " +
+      (main === "blade" ? "剑痕" : main === "spring" ? "生息种" : "阵势") +
+      pulse;
+  if (forge?.active) frame.tell += " · " + companionHint(forge, d);
   frame.story = source.hint;
   function finish(win: boolean, withdraw = false) {
     v.duel = null;
@@ -559,12 +627,12 @@ export function combat(p: Page) {
     if (win) {
       v.wins++;
       if (s.outerSea.cleared)
-        learnVictoryArt(
-          s,
-          d,
-          s.realm === 3 ? "heaven" : "journey",
-        );
-      if (["storm1", "storm2"].includes(v.scene) || key === "split" || key === "protect")
+        learnVictoryArt(s, d, s.realm === 3 ? "heaven" : "journey");
+      if (
+        ["storm1", "storm2"].includes(v.scene) ||
+        key === "split" ||
+        key === "protect"
+      )
         v.residual = d.hp;
     } else if (!withdraw) {
       v.losses++;
@@ -572,6 +640,7 @@ export function combat(p: Page) {
       s.injury = Math.min(6, s.injury + 1);
     }
     b.last = "";
+    if (forge) forge.charge = 0;
     const grown = finishResonance(s, win);
     e.finish(win);
     if (grown) b.last += " " + grown;
@@ -586,20 +655,30 @@ export function combat(p: Page) {
     b.last =
       (win ? "胜。" : withdraw ? "收势。" : "败。") +
       (b.last ||
-        (win ? "" : withdraw ? "已收势。" : v.scene.startsWith("storm") ? "回丹室看药力。" :
-          ["split","protect","mark"].includes(v.scene) ? "可沿裂痕推演，不耗阵资。" :
-          v.tries ? "养伤后可推演来势。" : "先退开调息。"));
+        (win
+          ? ""
+          : withdraw
+            ? "已收势。"
+            : v.scene.startsWith("storm")
+              ? "回丹室看药力。"
+              : ["split", "protect", "mark"].includes(v.scene)
+                ? "可沿裂痕推演，不耗阵资。"
+                : v.tries
+                  ? "养伤后可推演来势。"
+                  : "先退开调息。"));
   }
   function play(c: (typeof choices)[number]) {
     const { result: r } = c;
+    if (forge) forge.charge = c.charge;
     if (c.cadence) Object.assign(s.estate!.history!, c.cadence);
     if (r.exchange.shell) {
       if (s.fieldPractice?.golden?.choice === "seek")
         s.fieldPractice.golden.spent = true;
       else p.mark("brokenShell");
       if (r.exchange.restart) {
+        if (forge) forge.charge = 0;
         r.battle.turn = 0;
-        if(d.flow) {
+        if (d.flow) {
           r.battle.cadence = "";
           r.battle.flow = "open";
           delete d.inscription;
@@ -622,9 +701,21 @@ export function combat(p: Page) {
       (r.healing ? "　回气 " + r.healing : "");
     if (r.outcome !== "ongoing") {
       finish(r.outcome === "win");
-      const note = r.outcome === "win" ? "" : defeatNote(d,r.exchange.correct,expected,plan?.skill.name);
-      b.last = (note ? note + " " : "") + log + (c.notes ? "　" + c.notes : "") + "　" + b.last;
-    } else b.last = log + (c.notes ? "　" + c.notes : "");
+      const note =
+        r.outcome === "win"
+          ? ""
+          : defeatNote(d, r.exchange.correct, expected, plan?.skill.name);
+      b.last =
+        (note ? note + " " : "") +
+        log +
+        (c.notes ? "　" + c.notes : "") +
+        "　" +
+        b.last;
+    } else
+      b.last =
+        log +
+        (c.notes ? "　" + c.notes : "") +
+        (c.learns ? " · 此战获胜可留式" : "");
   }
   const auto =
     choices.find((c) => c.id === decision?.id) ??
@@ -638,7 +729,13 @@ export function combat(p: Page) {
         cautious: "谨慎",
         aggressive: "进取",
         balanced: "均衡",
-      }[v.auto] + (v.useHerbs ? " · 可耗灵草" : " · 不耗灵草") + (concealed ? "" : " · " + auto.name),
+      }[v.auto] +
+        (v.useHerbs ? " · 可耗灵草" : " · 不耗灵草") +
+        (concealed
+          ? ""
+          : " · " +
+            auto.name +
+            (decision?.reason ? " · " + decision.reason : "")),
       () => play(auto),
     ).flourish = auto.flourish;
   else {
@@ -650,14 +747,27 @@ export function combat(p: Page) {
       c.id,
       c.name,
       forecastHint(c.forecast, concealed, c.result.exchange.correct) +
-        (!concealed && c.technique ? " · " + c.technique : ""),
+        (!concealed && (c.charged || c.technique)
+          ? " · " + (c.charged || c.technique)
+          : "") +
+        (c.setup ? " · " + c.setup.reason : ""),
       () => play(c),
     ).flourish = c.flourish;
   if (!["split", "protect", "mark"].includes(key))
-    add("withdraw", "撤招",
-      key === "pledgeBlades" ? "生死帖作罢，失去先入权" :
-      key.startsWith("challenge-") ? "让出此物，对方按出价收下" :
-      v.scene.startsWith("storm") ? (s.nascentSoul.brews===1 ? "退回丹室，须重炼" : "退回丹室，再聚劫雷") :
-      source.hint === "败退伤身，可再战" ? "收势退开，不添伤" : "退败同断 · " + source.hint,
-      () => finish(false, true));
+    add(
+      "withdraw",
+      "撤招",
+      key === "pledgeBlades"
+        ? "生死帖作罢，失去先入权"
+        : key.startsWith("challenge-")
+          ? "让出此物，对方按出价收下"
+          : v.scene.startsWith("storm")
+            ? s.nascentSoul.brews === 1
+              ? "退回丹室，须重炼"
+              : "退回丹室，再聚劫雷"
+            : source.hint === "败退伤身，可再战"
+              ? "收势退开，不添伤"
+              : "退败同断 · " + source.hint,
+      () => finish(false, true),
+    );
 }

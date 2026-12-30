@@ -1,5 +1,6 @@
+import { techniques as highArts } from "./lineage-arts";
 import type { State } from "../world";
-import { rareRelics, accordRecipe } from "../combat";
+import { vesselHint, companions, rareRelics, accordRecipe } from "../combat";
 import { techniques } from "../techniques/catalog";
 import {
   applyTechnique,
@@ -36,12 +37,21 @@ export function loadoutNote(s: State) {
     j = s.journey,
     bond = s.treasures.rare?.bonded;
   return [
+    j.main && techniques[j.main].name,
     j.support && techniques[j.support].name,
     "神识" + spiritReadiness(s).effectiveSense,
     "御器" + c.used + "/" + c.capacity,
     c.focused && "专御",
     ...s.treasures.artifacts.map((id) => equipmentCatalog[id].name),
     bond && rareRelics[bond].name,
+    s.estate?.forge?.active && companions[s.estate.forge.active].name,
+    s.high &&
+      !techniqueCombatProfile(s).mainActive &&
+      (s.conclave.method === "still"
+        ? "守神 · 主修招暂歇"
+        : "守中 · 主修招暂歇"),
+    s.estate?.art &&
+      highArts[j.main as keyof typeof highArts]?.[s.estate.art - 1],
     j.branch !== "none" &&
       (j.branch === "jian" ? "剑院" : "丹堂") +
         (j.rank ? "外门" : " · 贡献" + j.contribution),
@@ -73,7 +83,14 @@ export function volumeLoadout(s: State, offer: Add, equipmentOnly = false) {
       add(
         "main-" + id,
         "改修" + techniques[id].name,
-        stance + " · 保留原有研修与传承",
+        stance +
+          (s.high
+            ? " · 本门已悟" +
+              (s.estate?.archived?.[id] ?? 0) +
+              "式，原门" +
+              (s.estate?.art ?? 0) +
+              "式封存"
+            : " · 保留原有研修与传承"),
         () => {
           applyTechnique(s, { kind: "equip", id });
           b.last =
@@ -135,10 +152,33 @@ export function volumeLoadout(s: State, offer: Add, equipmentOnly = false) {
     add(
       "bond-" + id,
       (on ? "解契 · " : "结契 · ") + relic.name,
-      relic.hint,
+      (s.estate?.forge?.active
+        ? "换下" + companions[s.estate.forge.active].name + " · "
+        : "") + relic.hint,
       () => {
+        if (s.estate?.forge) s.estate.forge.active = null;
         r!.bonded = on ? null : id;
         b.last = on ? relic.name + "重归寂静。" : relic.story;
+      },
+    );
+  }
+  const forge = s.estate?.forge;
+  for (const id of forge?.owned ?? []) {
+    const item = companions[id],
+      active = forge!.active === id;
+    const old = r?.bonded
+      ? rareRelics[r.bonded].name
+      : forge!.active
+        ? companions[forge!.active].name
+        : "";
+    add(
+      "pact-" + id,
+      (active ? "解契 · " : "结契 · ") + item.name,
+      (!active && old ? "换下" + old + " · " : "") + item.hint,
+      () => {
+        if (r) r.bonded = null;
+        forge!.active = active ? null : id;
+        b.last = item.name + (active ? "已收回。" : "已结契。" + item.hint);
       },
     );
   }
@@ -159,13 +199,14 @@ export function volumeLoadout(s: State, offer: Add, equipmentOnly = false) {
         " · " +
         cost / 100 +
         "中品" +
-        (r?.found.length ? " · 可换契" : " · 随器结契") +
+        (r?.found.length || forge?.active ? " · 可换契" : " · 随器结契") +
         "。" +
         item.hint,
       () => {
         transfer(s, -cost);
         if (!s.high) s.second!.cash.hall += cost;
         s.treasures.rare = collect(r, id);
+        if (forge?.active) s.treasures.rare.bonded = null;
         b.last =
           item.story +
           (s.treasures.rare.bonded === id
@@ -244,13 +285,33 @@ export function volumeLoadout(s: State, offer: Add, equipmentOnly = false) {
       );
   }
 }
+/** Same replacement policy as page.equip. Never imply the auxiliary tools are put away. */
+export function swapNote(
+  s: State,
+  id: "tideSeal" | "tideBlade" | "spiritPearl",
+) {
+  const c = equipmentControl(s),
+    cost = controlCosts[id],
+    active = s.treasures.artifacts;
+  if (active.includes(id)) return "归还" + cost + "点 · 收起即停用";
+  if (cost <= c.remaining)
+    return "占用" + cost + "点" + (active.length ? " · 可并御" : "");
+  const free = c.remaining + active.reduce((n, k) => n + controlCosts[k], 0);
+  if (cost > free) return "先收灵器，尚缺" + (cost - free) + "点";
+  return (
+    "占用" +
+    cost +
+    "点 · 换下" +
+    active.map((k) => equipmentCatalog[k].name).join("、")
+  );
+}
 export function linkNote(
   s: State,
   id: "tideSeal" | "tideBlade" | "spiritPearl",
 ) {
   const profile = techniqueCombatProfile(s);
   const art = accordRecipe(profile.main, id);
-  if (!art || !profile.mainActive) return "守中或守神时主修合招暂歇";
+  if (!art || !profile.mainActive) return vesselHint[id] + " · 主修合招暂歇";
   return (
     art.name +
     " · " +
@@ -258,6 +319,8 @@ export function linkNote(
       ? "首合可接"
       : "首合破招或连换两势后接器") +
     " · " +
-    art.hint
+    art.hint +
+    " · " +
+    vesselHint[id]
   );
 }

@@ -352,6 +352,12 @@ it("筑基场景初始化、三人分简、风口和凝丹药签都随同一个�
   expect(pact).toContain("听叶照说话");
   expect(pact).toContain("查看贺崇");
   const duel = play(sword.at("flow", "finish"), "finish");
+  const cast=structuredClone(duel);
+  cast.second!.duel!.effect="discern";
+  const pose=await draw(cast);
+  expect(pose).toContain("hero-body school-form");
+  expect(pose).toContain("foundation-blade.webp");
+  expect(pose).not.toContain('src="/art/hero-life/foundation-blade.webp"');
   const { frame } = view(duel);
   if (!frame.tell.includes("未明"))
     expect(await draw(duel)).toContain('data-current="' + frame.current + '"');

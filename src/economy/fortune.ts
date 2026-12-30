@@ -217,7 +217,7 @@ export function validFortune(s: State, a: Estate, version: number) {
         !has("lent") ||
         (h.station && h.station !== "tideSeal"))) ||
     (["sideBlade", "sideSpring", "sideBreath"] as const).filter(has).length >
-      Number(a.art >= 2 && s.realm === 3) ||
+      Number((a.art >= 2 || Object.values(a.archived ?? {}).some(n=>n>=2)) && s.realm === 3) ||
     (has("horn") && has("raidLost")) ||
     (["forgeHorn", "giftHorn", "stormHorn", "soldHorn"] as const).filter(has)
       .length > Number(has("horn")) ||

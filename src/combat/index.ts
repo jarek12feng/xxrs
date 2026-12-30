@@ -70,3 +70,6 @@ export { chainWindow } from "./chain";
 export { manualCast, type MainForm } from "./manual-arts";
 export { isLineageEffect, isManualRelease, type LineageEffect, type TechniqueCast } from "./technique-move";
 export { lineageArts, lineageAccess, lineageReady, isLineageArt, type LineageArt } from "./lineage-arts";
+
+export { companions, companionTurn, companionHint, validForge, type Forge, type Companion } from "./companion-relic";
+export { blindResponse, preparation, vesselEcho, vesselTurn, vesselHint } from "./build-plan";

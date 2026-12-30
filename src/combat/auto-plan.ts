@@ -9,6 +9,9 @@ export type AutoChoice = {
   id: string;
   concealed?: boolean;
   practicedResponse?: boolean;
+  learns?: boolean;
+  guardsWithHerb?: boolean;
+  setup?: {reason:string;value:number};
   detail?: string;
   disabled?: boolean;
   warning?: string;
@@ -27,6 +30,7 @@ export function sequenceIndex(length: number, repeatFrom: number | null, elapsed
 export interface AutoSituation {
   /** Explicit continuous play accepts the risk of a losing move. Default safety stops are unchanged. */
   commitToEnd?: boolean;
+  activeSchool?: "blade"|"breath"|"spring";
   units?: Pick<BattleState, "combatScale" | "enemyScale">;
   rules: AutoRules;
   playerMax: number;
@@ -96,15 +100,16 @@ export function autoDecision(
   const recover = situation?.rules.recover && hp * 10 <= situation.playerMax * 3;
   const defend = situation?.rules.defend && situation.heavy;
   const pursue = situation?.rules.pursue && situation.enemy * 10 <= situation.enemyMax * 3;
-  const style = strategy === "style" && situation ? availableStyle(situation.main, options) : undefined;
+  const style = strategy === "style" && situation ? situation.activeSchool ?? availableStyle(situation.main, options) : undefined;
   // Convert only the realm units. A tough opponent's larger pool is real.
   const units = situation?.units;
   const lossScale = (units?.enemyScale ?? 1) / (units?.combatScale ?? 1);
   let best: { decision: Decision; priority: number; score: number; herbs: number; loss: number } | undefined;
-  for (const { id, disabled, warning, forecast } of options) {
+  for (const { id, disabled, warning, forecast, setup, learns, guardsWithHerb } of options) {
     if (disabled || !forecast || !(forecast.herbs <= remainingHerbs)) continue;
     const art = Object.hasOwn(combatArts, id) ? combatArts[id as CombatArt] : undefined;
-    if (!art && !Object.hasOwn(moves, id)) continue;
+    const herbGuard=id==="herb" && guardsWithHerb && forecast.herbs>0;
+    if (!art && !Object.hasOwn(moves, id) && !herbGuard) continue;
     // 接招只按本合实时报价应变，不套用手排优先级。换伤与背水留给玩家。
     if (isChainArt(id)) {
       if (id !== "drawEdge" && id !== "bankEdge" && id !== "releaseEdge" && id !== "shedForce") continue;
@@ -114,20 +119,21 @@ export function autoDecision(
     const { damage, incoming, healing, herbs } = forecast;
     if (warning || incoming >= hp || forecast.outcome === "loss") continue;
     const loss = incoming - healing;
-    const guard = id === "guard" || art?.move === "guard";
+    const guard = herbGuard || id === "guard" || art?.move === "guard";
     // 只在有可用招式时触发条件，否则继续尝试下一条。
     // 抢攻会引来额外反扑。若要赔掉三分之一气势，先找别的安全招，仍允许收尾和手排。
     const exposed = strategy !== "aggressive" && forecast.counterRisk && incoming * 3 >= hp;
-    const priority = recover && healing > 0 ? 3 : defend && guard ? 2 : pursue ? 1 : exposed ? -1 : 0;
+    const priority = situation?.activeSchool && forecast.outcome==="win" ? (learns && !herbs ? 5 : 4) : recover && healing > 0 ? 3 : defend && guard ? 2 : pursue ? 1 : exposed ? -1 : 0;
     if (best && priority < best.priority) continue;
     const tactic = !priority && style && situation ? styleScore(style, id, forecast, hp, situation) : undefined;
-    const score = tactic?.score ?? (priority === 3 ? -loss : priority === 1 ? damage
+    const plan = tactic && setup && !exposed && forecast.outcome==="ongoing" && incoming*2<hp ? setup : undefined;
+    const score = tactic ? tactic.score + (plan?.value ?? 0) + (learns && incoming*3<hp?0.06:0) : (priority === 3 ? -loss : priority === 1 ? damage
       : damage - lossWeight[strategy] * loss * lossScale);
     if (
       !best || priority > best.priority || score > best.score ||
       (score === best.score && herbs < best.herbs) ||
       (score === best.score && herbs === best.herbs && loss < best.loss)
-    ) best = { decision: tactic ? { id, reason: tactic.reason } : { id }, priority, score, herbs, loss };
+    ) best = { decision: tactic ? { id, reason: plan?.reason ?? tactic.reason } : { id }, priority, score, herbs, loss };
   }
   if (!best && situation?.commitToEnd) {
     const ready = new Set(options.filter(o => !o.disabled && !o.warning && o.forecast && o.forecast.herbs <= remainingHerbs).map(o => o.id));

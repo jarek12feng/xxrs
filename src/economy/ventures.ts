@@ -171,7 +171,7 @@ export function risks(p: Page) {
     const x = p.list.find((k) => k.id === "wakeSoul");
     if (x) x.blocked = "炉火未复";
   }
-  if (a?.art === 3 && soul && !past(s, "mastered"))
+  if (a?.art === 3 && soul && !a.proofs?.includes(p.main))
     battle(
       "传承",
       "mirrorArt",
@@ -182,6 +182,7 @@ export function risks(p: Page) {
       94,
       () => {
         remember(s, "mastered");
+        (a.proofs??=[]).push(p.main);
         b.last = "碑中人先你半步收招。最后一式竟藏在这片空白里。";
       },
     );
@@ -456,6 +457,7 @@ export function ventures(p: Page) {
       () => {
         transfer(s, 0, 0, -1);
         remember(s, "tradeLore");
+        s.estate!.loreSchool=main;
         b.last = "旧简在掌中化为尘埃。" + text + "已烙入识海。";
       },
       !a?.art ? "先习本门第一式" : short(s, 0, 0, 1),

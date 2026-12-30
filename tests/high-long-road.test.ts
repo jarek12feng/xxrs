@@ -59,7 +59,7 @@ beforeAll(() => {
   );
   run(
     "blade",
-    56231,
+    3571,
     "friend",
     (s) => {
       if (s.high!.scene === "gate") at.lead ??= s;
@@ -284,7 +284,7 @@ it("旧地所学能打开夺宝行动，交付后不能重复取宝", () => {
   }
 });
 it("回星墟救出两面星盘才有侧盘可用，天炉让火不重领", () => {
-  const b = fund(at.gate!);
+  const b = fund(at.lead!);
   const v = b.high!;
   delete v.council;
   v.marks = v.marks.filter((m) => !["iron", "flame", "splitFire"].includes(m));
@@ -292,9 +292,23 @@ it("回星墟救出两面星盘才有侧盘可用，天炉让火不重领", () =
   expect(actions(act(half, "takeDisk"))).not.toContain("recover-furnace");
   let twin = act(half, "twin");
   while (twin.high!.duel) twin = act(twin, "auto");
+  expect(twin.high!.marks).toContain("twinPlate");
   const n = infiltrate(twin, "furnace");
   expect(n.high!.marks).toContain("oldCrystal");
   expect(actions(n)).not.toContain("recover-furnace");
+});
+it("失去双盘不可潜入冰窑，未得神石也不能凭空送照晚先行", () => {
+  const b = fund(at.gate!);
+  expect(actions(b)).not.toContain("lead");
+  delete b.high!.council;
+  b.high!.marks = b.high!.marks.filter(
+    (m) => !["iron", "flame", "splitFire"].includes(m),
+  );
+  const half = win(solve(act(b, "paths", "visit-starRuins", "study")), "disk");
+  let lost = act(half, "twin");
+  while (lost.high!.duel) lost = act(lost, "auto");
+  expect(lost.high!.marks).toContain("lostPlate");
+  expect(actions(lost)).not.toContain("recover-furnace");
 });
 it("归潮拓本可提前寻髓，不授予沉钟进度", () => {
   const b = act(
@@ -359,9 +373,20 @@ it("开禁按月份易手，买方实付，闭关和按月等候结果相同", (
 it("借印只付一次，拒绝后另一宗须出资移阵，退让不交出本命宝物", () => {
   // 这条行程尚有未答复的借印帖。另一条长关后，宗门已自行议妥。
   let entry!: State;
-  run("blade", 1937, "friend", s => {
-    if (s.high!.scene === "gate") entry ??= s;
-  }, {ford:["sail"],oldBlade:["leaveSword"],separateTide:["ownWay"],stele:["readWithSu","work4"]});
+  run(
+    "blade",
+    1937,
+    "friend",
+    (s) => {
+      if (s.high!.scene === "gate") entry ??= s;
+    },
+    {
+      ford: ["sail"],
+      oldBlade: ["leaveSword"],
+      separateTide: ["ownWay"],
+      stele: ["readWithSu", "work4"],
+    },
+  );
   const s = act(fund(entry), "council"),
     v = s.high!,
     k = v.council!.visit!;
@@ -401,6 +426,7 @@ it("从旧档继续才开会帖，不补造早年竞买、渡劫与门下传承"
   expect(validState(next)).toBe(false);
 });
 it("照晚先行按关应战，逐合观看中途重读一致；接应不跳过其余关", () => {
+  expect(at.lead!.high!.marks).toContain("bladePlan");
   const start = act(fund(at.lead!), "lead");
   expect(start.high!.marks).not.toContain("qinLed");
   expect(start.high!.passage?.mode).toBe("first");

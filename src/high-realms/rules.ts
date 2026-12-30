@@ -1,5 +1,5 @@
+import { swapNote, linkNote, volumeLoadout } from "../equipment/volume-loadout";
 import { afterRetreat } from "../abode/seasons";
-import { linkNote, volumeLoadout } from "../equipment/volume-loadout";
 import { growRoot } from "../abode/garden";
 import { lostUse } from "../economy/fortune";
 import { risks, ventures, settleVenture } from "../economy/ventures";
@@ -260,7 +260,7 @@ function prepare(p: Page) {
       add(
         "gear" + k,
         (on ? "收回" : "御使") + items[k],
-        (on?"收起即停用 · ":"超出容量改为单御 · ")+linkNote(s,k),
+        swapNote(s,k)+" · "+linkNote(s,k),
         () => {
           if (on)
             s.treasures.artifacts = s.treasures.artifacts.filter(
@@ -278,7 +278,7 @@ function prepare(p: Page) {
     add(
       "method",
       "切换澄息篇",
-      s.outerSea.method === "clear" ? "恢复主修招" : "转守中，主修招暂歇",
+      s.outerSea.method === "clear" ? "恢复本门高阶招与合招，放弃守后卸劲" : "转守中，守后换势卸劲，暂停本门高阶招与合招",
       () => {
         s.outerSea.method =
           s.outerSea.method === "clear" ? "continue" : "clear";
@@ -292,7 +292,7 @@ function prepare(p: Page) {
       "mindMethod",
       "切换凝神录",
       s.conclave.method === "inherit"
-        ? "转守神，辨后转守"
+        ? "转守神，辨后转守卸劲，暂停本门高阶招与合招"
         : s.outerSea.method === "clear"
           ? "承接守中，主修招仍停用"
           : "恢复主修招",

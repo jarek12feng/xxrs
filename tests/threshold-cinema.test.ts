@@ -14,13 +14,24 @@ function remember(s: State, id: string) {
 }
 const frame = (id: string) => frames.get(id)!;
 beforeAll(() => {
-  run("blade", 56231, "friend", remember, {
+  const route = {
     ford: ["sail"],
     oldBlade: ["leaveSword"],
     separateTide: ["seeTide"],
     stele: ["readWithSu", "work4"],
     north: ["north"],
-  });
+  };
+  run("blade", 56231, "friend", remember, route);
+  run(
+    "blade",
+    71633,
+    "friend",
+    (s) => {
+      if (s.high!.scene === "gate" && !frames.has("qinFirst"))
+        frames.set("qinFirst", s);
+    },
+    route,
+  );
   run(
     "blade",
     56231,
@@ -125,13 +136,19 @@ it("回灯只传一次，循潮看一合不误报过关，过关才呈现下一�
   }
 });
 it("先行者失手后等玩家接应，不提前奏响门外三声", () => {
-  let s = act(frame("blade-gate-keepForge"), "lead").n;
+  // The first route never secured her passage. Keep it as a negative control.
+  expect(
+    highView(frame("blade-gate-keepForge")).list.some((a) => a.id === "lead"),
+  ).toBe(false);
+  let s = act(frame("qinFirst"), "lead").n;
+  const held: number[] = [];
   for (let step = 0; step < 3; step++) {
     if (step === 1) s = act(s, "lendLamp").n;
     const { m, n } = act(s, "watchGate");
     expect(m).toMatchObject({ shot: "pass", who: "qin", step });
     s = n;
     if (s.high!.scene === "otherGate") {
+      held.push(step);
       expect(m).toMatchObject({ end: "held" });
       expect(m!.cues.length).toBe(3);
       const aid = finish(act(s, "extend").n);
@@ -139,6 +156,7 @@ it("先行者失手后等玩家接应，不提前奏响门外三声", () => {
       s = aid.n;
     }
   }
+  expect(held).toEqual([2]);
   expect(s.high!.marks).toContain("qinLed");
 });
 it("元婴分念、受印、本命应战分别读取已兑现的行动，撤招不出器影", () => {

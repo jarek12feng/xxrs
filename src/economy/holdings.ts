@@ -1,3 +1,4 @@
+import { validForge } from "../combat";
 import { validHomes, taken, type Households } from "./peers/house";
 import {
   freshFortune,
@@ -72,7 +73,12 @@ export type Estate = {
   orders: number;
   pledge: boolean;
   due: number;
+  /** Active school's rank. Pre-v184 saves only establish this rank. */
   art: number;
+  archived?: Partial<Record<School, number>>;
+  proofs?: School[];
+  loreSchool?: School;
+  forge?: import("../combat").Forge;
   runes: Partial<Record<Vessel, number>>;
   soul: Vessel | "";
 };
@@ -101,6 +107,19 @@ export function record(s: State, ...ks: Deed[]) {
   for (const k of ks) if (!a.deeds.includes(k)) a.deeds.push(k);
 }
 export const history = (s: State) => (account(s).history ??= freshFortune());
+// The public v185 courtyard build predates the per-school data used by
+// v184/v185 playtests. Never reassign a recorded school on a second load.
+function singleSchoolSave(a: Estate, version: number) {
+  return version < 184 || (version === 185 &&
+    !["archived", "forge", "proofs", "loreSchool"].some(k => Object.hasOwn(a, k)));
+}
+export function restoreArtSources(s: State, version: number) {
+  const a = s.estate,
+    school = s.journey.main as School;
+  if (!a || !singleSchoolSave(a, version) || !schools.includes(school)) return;
+  if (a.history?.events.includes("mastered")) a.proofs = [school];
+  if (a.history?.events.includes("tradeLore")) a.loreSchool = school;
+}
 export function validEstate(s: State, version: number) {
   if (!Object.hasOwn(s, "estate")) return true;
   const a = s.estate;
@@ -114,13 +133,76 @@ export function validEstate(s: State, version: number) {
     Array.isArray(a.runes)
   )
     return false;
+  const stored = Object.hasOwn(a, "archived");
+  if (
+    stored &&
+    (version < 184 ||
+      !s.high ||
+      !a.archived ||
+      typeof a.archived !== "object" ||
+      Array.isArray(a.archived) ||
+      !Object.keys(a.archived).length ||
+      Object.entries(a.archived).some(
+        ([id, n]) =>
+          !schools.includes(id as School) ||
+          id === s.journey.main ||
+          !s.journey.known.includes(id as School) ||
+          !Number.isInteger(n) ||
+          n < 1 ||
+          n > (s.realm === 3 ? 4 : 2),
+      ))
+  )
+    return false;
+  if (
+    Object.hasOwn(a, "forge") &&
+    (version < 184 ||
+      !s.high ||
+      !validForge(
+        a.forge,
+        s.high.duel?.turn ?? 0,
+        !!s.treasures?.rare?.bonded,
+        s.high.wins,
+      ))
+  )
+    return false;
+  const proof = Object.hasOwn(a, "proofs"),
+    lore = Object.hasOwn(a, "loreSchool");
+  const level = (id: School) =>
+    id === s.journey.main ? a.art : (a.archived?.[id] ?? 0);
+  if ((proof || lore) && version < 184) return false;
+  if (
+    proof &&
+    (!Array.isArray(a.proofs) ||
+      !a.proofs.length ||
+      new Set(a.proofs).size !== a.proofs.length ||
+      a.proofs.some((id) => !schools.includes(id) || level(id) < 3))
+  )
+    return false;
+  if (
+    lore &&
+    (!a.loreSchool || !schools.includes(a.loreSchool) || !level(a.loreSchool))
+  )
+    return false;
   const model = newEstate();
   if (
     !validFortune(s, a, version) ||
     !validHomes(s, a, version) ||
     Object.keys(a).length !==
-      Object.keys(model).length + Number(!!a.history) + Number(!!a.peers) ||
+      Object.keys(model).length +
+        Number(!!a.history) +
+        Number(!!a.peers) +
+        Number(stored) +
+        Number(!!a.forge) +
+        Number(proof) +
+        Number(lore) ||
     !Object.keys(model).every((k) => Object.hasOwn(a, k))
+  )
+    return false;
+  if (
+    !singleSchoolSave(a, version) &&
+    (proof !== !!a.history?.events.includes("mastered") ||
+      lore !== !!a.history?.events.includes("tradeLore") ||
+      schools.some((id) => level(id) === 4 && !a.proofs?.includes(id)))
   )
     return false;
   for (const [k, v] of Object.entries(model))
@@ -175,6 +257,7 @@ export function validEstate(s: State, version: number) {
     Number(h("stoneOffer")) +
     Number(h("beacon")) +
     Number(a.art === 4) +
+    Object.values(a.archived ?? {}).filter((n) => n === 4).length +
     Number(!!a.soul) +
     Number(Array.isArray(s.abode?.built) && s.abode.built.includes("cavern"));
   return !(

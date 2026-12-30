@@ -1,0 +1,18 @@
+--- a/high-1229/browser.cjs
++++ b/high-1229/browser.cjs
+@@ -79,3 +79,9 @@
+       await go("auto");
+-      if(process.env.ROUND==="3" && !seen.has("gesture") && ["contest","assembly","seals","test","middle","keys","split","mark"].includes(scene)){
++      if(Number(process.env.ROUND)>=5 && !seen.has("effect") && ["contest","assembly","seals","test","middle","keys","split","mark","one","mirrorArt"].includes(scene)){
++        const hit=p.locator(".second .response").filter({hasText:/鼓应回锋|鼓震江心|剑匣齐发|燃幡续命/});
++        if(await hit.waitFor({state:"visible",timeout:2000}).then(()=>true,()=>false)){
++          await picture("hit-"+scene);seen.add("effect");await wait(290);await picture("next-"+scene);
++        }
++      }
++      if(process.env.ROUND==="4" && !seen.has("gesture") && ["contest","assembly","seals","test","middle","keys","split","mark"].includes(scene)){
+         const el=p.locator(".second .school-form");
+@@ -131,3 +137,3 @@
+     if(["sea","imprint","assembly","seals","test","emerge","middle","keys","note","one","auction","lands","release","late"].includes(scene) && !seen.has(at+"built")){
+-      const id=(process.env.ROUND==="2"?["drum","banner","case"]:["case","drum","banner"])[i];
++      const id=(process.env.ROUND==="4"?["drum","case","banner"]:process.env.ROUND==="5"?["case","drum","banner"]:process.env.ROUND==="6"?["banner","banner","drum"]:process.env.ROUND==="7"?["drum","case","case"]:["banner","drum","banner"])[i];
+       if(Number(process.env.ROUND)){
