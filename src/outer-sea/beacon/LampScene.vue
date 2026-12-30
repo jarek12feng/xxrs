@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { useSceneBackdrop } from "../../presentation/scene-backdrop";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import { computed, ref } from "vue";
@@ -85,11 +87,14 @@ function begin(where: "gate" | "practice") {
     <img
       v-if="r?.evidence && !below && !practice"
       class="gu"
-      :src="r.verdict ? '/art/outer-sea/ye-wenling.webp' : '/art/outer-sea/gu-cangyao.webp'"
+      :src="outfit(r.verdict ? '叶问苓' : '顾沧遥') ?? (r.verdict ? '/art/outer-sea/ye-wenling.webp' : '/art/outer-sea/gu-cangyao.webp')"
+      :style="{ transform: outfit(r.verdict ? '叶问苓' : '顾沧遥') ? 'translateX(-50%) scaleX(-1)' : undefined }"
       :alt="r.verdict ? '叶问苓' : '顾沧遥'"
     />
     <svg v-if="su" class="su" :class="{ caught: danger }" viewBox="0 0 440 724" aria-label="苏婉宁" role="img">
-      <image
+      <image v-if="outfit('苏婉宁')" :href="outfit('苏婉宁', danger ? 'ready' : 'brush')"
+        width="440" height="724" transform="translate(440 0) scale(-1 1)" preserveAspectRatio="xMidYMax meet" />
+      <image v-else
         :href="visitPoseAtlas"
         :x="-visitPoseFrames[danger || r?.rescue === 'haul' ? 'injured' : 'trace'].x"
         width="2172"

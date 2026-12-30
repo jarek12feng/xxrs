@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../../presentation/use-peer-art";
+const outfit = usePeerArt();
 import TerrainResponse, { type Terrain } from "./TerrainResponse.vue";
 import { useCombatSheets } from "./use-combat-sheets";
 import { guestMotion, useGuestSheets } from "./guest-poses";
@@ -242,6 +244,11 @@ const enemyImage = computed(() => {
     return corpseFrames[b.phase==="approach"||["rest","shelter"].includes(b.incomingRival.tactic)?0:1];
   }
   const image = props.snapshot?.enemyImage;
+  if (image && props.snapshot && !props.arrayTarget && !props.poseActor) {
+    const name = props.snapshot.enemyName.split("·", 1)[0]!.trim();
+    const ready = outfit(name, "ready");
+    if (ready) return ready;
+  }
   if (image !== "/art/characters/raider.webp" && image !== "/art/characters/golem.webp") return image;
   const id = image.includes("raider") ? "raider" : "golem";
   if (foeImpact.value === "finish" || (beat.value?.phase === "impact" && beat.value.enemyLost)) return characterArt(id, "hurt");
@@ -320,7 +327,7 @@ defineExpose({ stop });
       /><slot v-else name="enemy" :beat="beat" />
       <i v-if="guest && guestSheets[0]" aria-hidden="true" class="guest-frame"
         :style="{backgroundImage: 'url(' + guestSheets[0] + ')',backgroundPosition:guest.casterFrame}" />
-      <RivalFrames v-else-if="imageAvailable && !arrayTarget" :name="poseActor ?? snapshot.enemyName"
+      <RivalFrames v-else-if="imageAvailable && !arrayTarget" :portrait="enemyImage" :name="poseActor ?? snapshot.enemyName"
         :release="beat?.incomingCast?.effect" :stance="rivalStance(snapshot, beat)"
         :phase="beat?.phase" :duration="beat?.phaseMs" :turn="snapshot.turn" />
       <TechniqueTrace v-if="beat?.incomingCast" side="enemy" :cast="beat.incomingCast" :phase="beat.phase" :key="beat.snapshot.turn" />

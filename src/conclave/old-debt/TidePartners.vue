@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { computed, ref } from "vue";
 import PeerSprite from "../../arena/PeerSprite.vue";
 
@@ -36,7 +38,7 @@ defineExpose({ asking, pei, switchSpeaker });
       <b>裴逐风</b>
     </button>
     <button type="button" class="he" :aria-pressed="!asking" aria-label="贺崇" :disabled="busy" @click="asking=false">
-      <img :src="(drawing || casting) && !asking ? '/art/secret-pact/he-chong-combat.webp' : '/art/secret-pact/he-chong-field-v1.webp'" alt="贺崇" />
+      <img :src="outfit('贺崇', (drawing || casting) && !asking ? 'ready' : 'talk') ?? ((drawing || casting) && !asking ? '/art/secret-pact/he-chong-combat.webp' : '/art/secret-pact/he-chong-field-v1.webp')" alt="贺崇" />
       <b>贺崇</b>
     </button>
     <svg v-if="phase === 'slot'" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true">
@@ -53,7 +55,8 @@ button { font:inherit; cursor:pointer; color:inherit; }
 .pei { left:2%; }
 .he { right:4%; }
 .pei img { scale:-1 1; }
-.he img { width:100%; height:100%; object-fit:contain; scale:-1 1; }
+.he img:not([src*="/peer-realms/"]) { scale:-1 1; }
+.he img { width:100%; height:100%; object-fit:contain; }
 .pei::before,.he::before { content:""; position:absolute;inset:94% 23% 0;background:#07141178;border-radius:50%;filter:blur(4px) }
 .pei img,.he img { filter:drop-shadow(0 6px 4px #021725a6); }
 button:is(:hover,:focus-visible) { filter:brightness(1.2); outline:1px solid #fad092; }

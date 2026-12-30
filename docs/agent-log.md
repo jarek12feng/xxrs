@@ -4895,3 +4895,10 @@ A professional hand-painted 2D video game WALK CYCLE sprite sheet on a fully tra
 - 逐张复核发现贺崇要等北台之约结束后才有机会结婴。补上晚年重逢时曾授回灯式的并指引剑分支，未授则收剑叙旧。Chrome 实际读取了[31 张不同新图](verification/peer-realms-1229/appearances.csv)，每张均来自可重载的剧情节点。
 - [三境对照与实玩记录](verification/peer-realms-1229/README.md)含五条从新建到飞升的主要路线，Chrome 分段续玩观劫、重载与北台交锋，七个场面各验五种尺寸。[原图与提示词](art-candidates/peer-realms-1229/README.md)另存。未实际试听，未验 Windows 和 Steam。
 - npm test 通过 728 文件 5464 项。正式版及 Demo 构建、产物启动和 git diff --check 通过，仍有大块脚本提示。
+
+## 2026-12-30 · 旧档独立剧情和影片随本人境界换装
+
+- 核实男主分卷仍可触发北台、诸宗会谷与离别影片，未启用分卷的旧档仍可进入故人刀、古渡约战等独立剧情。立绘共用人物自身的年表和突破结果，贺崇结丹时点与断碑驿来信共用规则。留影按当年、结契用礼服，战力和存档结构不变。
+- 补绘苏婉宁金丹与元婴背影、贺崇元婴北台远近景和三套四格斗法动作。场内对话、勘脉、见证、切磋等接入已有衣冠，不以招势强度代替本人境界。部分高境界手势保留静态立绘与场内位移特效。[原稿与提示词](art-candidates/returning-attire-1230/README.md)
+- [Chrome 分段实玩和画布抽帧](verification/returning-attire-1230/README.md)覆盖新旧北台、旧档第二合重载、红衣问刀到交手、元婴传图离别与跳过后的重载。未逐条实玩所有分支，未实际试听，未验 Windows 和 Steam。
+- npm test 通过 729 文件 5467 项。npm run build、npm run build:demo 与 git diff --check 通过，仍有 Vite 大块脚本提示。

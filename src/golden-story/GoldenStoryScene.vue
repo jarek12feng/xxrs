@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { computed, ref, watch } from "vue";
 import type { State, Intent } from "../core";
 import { formatStones } from "../economy";
@@ -79,13 +81,13 @@ const teachingPoint = computed(() => {
     speechTurns: teachingGreeting(props.game, source.value, finished.value), x: foot.x, y: foot.y };
 });
 const dikeWorkers = computed(() => [
-  { id:"gu", label:firstAtDike.value ? "修堤者" : "顾沧遥", kind:"person" as const, actor:"/art/conclave/gu-cangyao-v1.webp", x:52, y:66, foot:{x:52,y:82},
+  { id:"gu", label:firstAtDike.value ? "修堤者" : "顾沧遥", kind:"person" as const, actor:outfit("顾沧遥") ?? "/art/conclave/gu-cangyao-v1.webp", x:52, y:66, foot:{x:52,y:82},
     speechTurns: firstAtDike.value ? outerSeaDialogue(props.game.outerSea, "gu", props.game.goldenStory, props.game.month) : undefined,
     speech: tideHandoff.value ? g.value.duty === "survey"
       ? "你报的时辰分毫不差！我这头刚挪开阵石，潮隙就开了。"
       : "你松手试试。阵石下还在响，灵脉已经接上了。"
       : g.value.observations.includes("flow") ? "回流的深浅有数了。等潮再涨一回，看这道水线还靠不靠得住。" : "系船的桩还在颤。你到阵石背水那面，帮我看一眼水往哪里回。" },
-  { id:"ye", label:firstAtDike.value ? "观潮阵修" : "叶问苓", kind:"person" as const, actor:"/art/conclave/ye-wenling-v1.webp", x:38, y:66, foot:{x:38,y:82},
+  { id:"ye", label:firstAtDike.value ? "观潮阵修" : "叶问苓", kind:"person" as const, actor:outfit("叶问苓") ?? "/art/conclave/ye-wenling-v1.webp", x:38, y:66, foot:{x:38,y:82},
     speechTurns: firstAtDike.value ? outerSeaDialogue(props.game.outerSea, "ye", props.game.goldenStory, props.game.month) : undefined,
     speech: tideHandoff.value ? "我把灵脉显形的那一刻记下来了。喘匀了再走，我等你。" : g.value.observations.includes("gauge") ? "新刻的这一线我记下了。再看一回潮，要是对得上，才好往旧图上落笔。" : "看潮尺。旧痕上头还有一道湿线。待浪头退了，把今日那一线刻出来。" },
 ]);

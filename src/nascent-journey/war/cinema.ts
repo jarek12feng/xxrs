@@ -16,23 +16,25 @@ function ripple(c: Context, x: number, y: number, age: number, size: number) {
 }
 
 // The first pluck dies away before a single bead falls from the tip of the jian.
-function blade(c: Context, image: HTMLImageElement, t: number) {
+function blade(c: Context, image: HTMLImageElement, t: number, nascent: boolean) {
   const z = 3.64 + .87 * ease(t, -.6, 2.9);
   c.save();
   c.translate(800, 450);
   c.scale(z, z);
-  c.translate(-1116 + t * 21, -502 - 16 * t);
+  // The sword and the waterline sit lower in the elder's painting.
+  const tip = nascent ? 1032 : 1053, y = nascent ? 578 : 533, water = nascent ? 623 : 570;
+  c.translate(-tip - 63 + t * 21, -y + 31 - 16 * t);
   c.drawImage(image, 0, 0, 1600, 900);
   const glint = ease(t, .13, 1.28);
-  light(c, 1122 - 69 * glint, 472 + 60 * glint, 32, .6 * Math.sin(Math.PI * glint));
+  light(c, tip + (nascent ? 87 : 69) * (1 - glint), y - (nascent ? 80 : 61) * (1 - glint), 32, .6 * Math.sin(Math.PI * glint));
   const fall = Math.max(0, (t - 1.22) / .3);
   if (fall < 1) {
     c.fillStyle = "#d8f7ff";
     c.beginPath();
-    c.ellipse(1053, 533 + 37 * fall ** 2, 1.7, 1 + 3 * glint, 0, 0, circle);
+    c.ellipse(tip, y + (water - y) * fall ** 2, 1.7, 1 + 3 * glint, 0, 0, circle);
     c.fill();
   }
-  for (let i = 0; i < 3; i++) ripple(c, 1053, 570, t - 1.52 - i * .13, 90 - i * 7);
+  for (let i = 0; i < 3; i++) ripple(c, tip, water, t - 1.52 - i * .13, 90 - i * 7);
   c.restore();
 }
 
@@ -47,11 +49,11 @@ function stare(c: Context, sheet: HTMLImageElement, t: number) {
 }
 
 // The buried stakes answer only if the player left the tide array in place.
-function tideArray(c: Context, t: number) {
+function tideArray(c: Context, t: number, water: number) {
   const power = ease(t, 8.25, 9.96);
   if (!power) return;
   c.save();
-  c.translate(1173, 571);
+  c.translate(1173, water - 1);
   c.scale(1, .175);
   c.rotate(t * .34);
   c.globalCompositeOperation = "lighter";
@@ -78,7 +80,7 @@ function tideArray(c: Context, t: number) {
   c.restore();
 }
 
-function swell(c: Context, image: HTMLImageElement, t: number, armed: boolean) {
+function swell(c: Context, image: HTMLImageElement, t: number, armed: boolean, nascent: boolean) {
   const release = ease(t, 6.66, 10.17);
   const after = Math.max(0, t - 10.04);
   const z = 1.37 - .37 * release + .12 * ease(t, 10.15, 14.5);
@@ -87,9 +89,10 @@ function swell(c: Context, image: HTMLImageElement, t: number, armed: boolean) {
   c.scale(z, z);
   c.translate(-800, -450 - 68 * (1 - release));
   c.drawImage(image, 0, 0, 1600, 900);
-  if (armed) tideArray(c, t);
+  const water = nascent ? 622 : 572;
+  if (armed) tideArray(c, t, water);
   for (const x of [434, 1173]) {
-    for (let i = 0; i < 4; i++) ripple(c, x, 572, (t - 8.42 - i * .132) / 2.66, 444);
+    for (let i = 0; i < 4; i++) ripple(c, x, water, (t - 8.42 - i * .132) / 2.66, 444);
   }
   // Mist breaking off both crests, then spray thrown vertically from the seam.
   c.fillStyle = "#dcf5ff";
@@ -118,14 +121,22 @@ function swell(c: Context, image: HTMLImageElement, t: number, armed: boolean) {
   c.restore();
 }
 
-export async function prepareNorth(canvas: HTMLCanvasElement, armed: boolean) {
+export async function prepareNorth(canvas: HTMLCanvasElement, armed: boolean, nascent = false) {
   const c = canvas.getContext("2d")!;
-  const [dais, gaze] = await Promise.all([layer("north-duel/dais"), layer("north-duel/gaze")]);
+  const [dais, gaze, elder] = await Promise.all([
+    layer(nascent ? "returning-attire/dais" : "north-duel/dais"),
+    layer("north-duel/gaze"),
+    nascent ? layer("returning-attire/gaze") : undefined,
+  ]);
   return (t: number) => {
     c.save();
-    if (t < 2.46) blade(c, dais, t);
+    if (t < 2.46) blade(c, dais, t, nascent);
+    else if (elder && t < 4.31) {
+      const w = elder.width * (.86 - .15 * ease(t, 2.14, 4.83)), h = w * 9 / 16;
+      c.drawImage(elder, elder.width * .55 - w / 2, (elder.height - h) / 2, w, h, 0, 0, 1600, 900);
+    }
     else if (t < 6.86) stare(c, gaze, t);
-    else swell(c, dais, t, armed);
+    else swell(c, dais, t, armed, nascent);
     const wind = Math.min(t, 10.04) + .12 * Math.max(0, t - 10.04);
     c.strokeStyle = "#cceafa";
     for (let i = 0; i < 154; i++) {

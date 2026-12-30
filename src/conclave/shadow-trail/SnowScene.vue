@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../../presentation/use-peer-art";
+const outfit = usePeerArt();
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import { computed, ref } from "vue";
 import type { State, Intent } from "../../core";
@@ -73,7 +75,7 @@ const footprint = (i: number, deep: boolean) => ({
     <img
       v-if="!snow || (!study && (!r?.witnessed || page >= 3 || r.art))"
       class="ruan"
-      src="/art/shadow-trail/ruan-zhi.webp"
+      :src="outfit('阮芷') ?? '/art/shadow-trail/ruan-zhi.webp'"
       alt="阮芷提着师父的药箱"
     />
     <template v-if="snow && r && !r.witnessed && !more && !busy">

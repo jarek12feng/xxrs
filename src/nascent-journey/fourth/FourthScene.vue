@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { useSceneBackdrop } from "../../presentation/scene-backdrop";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
@@ -66,15 +68,15 @@ function perform() {
     </button>
     <div class="figures" :class="{ alone: !page.su }">
       <img
-        class="he"
-        src="/art/secret-pact/he-chong-field-v1.webp"
+        class="he" :class="{ turn: !!outfit('贺崇') }"
+        :src="outfit('贺崇') ?? '/art/secret-pact/he-chong-field-v1.webp'"
         alt="贺崇"
       />
       <img
         v-if="page.su"
         class="su"
-        :class="{ turn: ['travel', 'work', 'disagree'].includes(clothes) }"
-        :src="'/art/companionship/shentinglan-' + clothes + '.webp'"
+        :class="{ turn: !outfit('苏婉宁') && ['travel', 'work', 'disagree'].includes(clothes) }"
+        :src="outfit('苏婉宁', dock ? 'tea' : 'brush') ?? '/art/companionship/shentinglan-' + clothes + '.webp'"
         alt="苏婉宁"
       />
     </div>

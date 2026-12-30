@@ -10,6 +10,7 @@ import PathPreview from "./techniques/PathPreview.vue";
 import SessionNotice from './SessionNotice.vue';
 import EventChoices from './scene2d/EventChoices.vue';
 import { gateGlimpse } from "./proof-chronicle/content";
+import { providePeerArt } from "./presentation/use-peer-art";
 import CinemaScreen from "./presentation/CinemaScreen.vue";
 import {mayRevisit} from "./first-volume/debts";
 import {volumeFilm} from "./high-realms/films";
@@ -1052,6 +1053,7 @@ const session = useGameSession(toRef(ui, 'busy'), () => {ui.running=false;}, () 
 import {provideTraining} from "./scene2d/combat/training";
 import BattleHelp from "./scene2d/combat/BattleHelp.vue";
 const {game, ready, loadError, notice, persist} = session;
+providePeerArt(() => game.value);
 const {enabled:trainingEnabled,eligible:trainingEligible,notice:trainingNotice,toggle:toggleTraining}=provideTraining(game);
 const breakthroughChapters = computed(() => {
   const s = game.value;
@@ -1914,7 +1916,7 @@ const visiblePlace = computed(() => {
     <EnvironmentFilm src="/video/thunder-cloudbreak-v1.mp4" @finished="finishThunder()" @fallback="finishThunder()"/>
     <button @click="finishThunder(true)">跳过演出</button>
   </div>
-  <CinemaScreen v-if="activeFilm" :motive="game?.qiJourney.narrative.motive" :film="activeFilm" :gender="game?.social.gender ?? 'male'"
+  <CinemaScreen v-if="activeFilm" :game="game ?? undefined" :motive="game?.qiJourney.narrative.motive" :film="activeFilm" :gender="game?.social.gender ?? 'male'"
     @ready="cinema.ready" @finish="cinema.finish" @cue="sound.cue($event, filmEffect($event))" />
   <ArrivalInscription v-if="arrivalInscription" :river-ahead="!!game?.qiJourney.volume" :volume="arrivalInscription" :lost-notes="game?.qiJourney.narrative.pursuit === 'yielded'" :male="game?.social.gender === 'male'" :audible="soundPrefs.enabled"
     @toggle-sound="toggleSound" @finish="finishInscription" />

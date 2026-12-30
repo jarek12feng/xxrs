@@ -45,13 +45,14 @@ function panorama(c: Context, t: number, view: HTMLImageElement, cloud: HTMLImag
   }
 }
 
-export async function prepareConclave(canvas: HTMLCanvasElement) {
+export async function prepareConclave(canvas: HTMLCanvasElement, guNascent = false, jiNascent = false) {
   const c = canvas.getContext("2d", { alpha: false });
   if (!c) throw new Error("无法绘制诸宗会谷");
   const [pass, prow, reef, sheet, cloud, view, court, palm, blade] = await Promise.all([
     layer("conclave/pass"), layer("wayfaring/first-prow"), layer("wayfaring/first-reef"),
     layer("conclave/guests"), layer("cloud"), layer("conclave/assembly"), layer("conclave/court-empty-v1"),
-    layer("duel-poses/gu-cangyao-v1"), layer("duel-poses/ji-wenshuang-v1"),
+    layer(guNascent ? "peer-realms/gu-nascent" : "duel-poses/gu-cangyao-v1"),
+    layer(jiNascent ? "peer-realms/ji-nascent" : "duel-poses/ji-wenshuang-v1"),
   ]);
   const shade = c.createRadialGradient(800, 455, 386, 800, 455, 957);
   shade.addColorStop(0, "#07162700");

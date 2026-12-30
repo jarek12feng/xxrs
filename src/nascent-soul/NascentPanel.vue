@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { courtGuests } from "./occasion-conversations";
 import {fieldTell} from "../field-signs/battle-read";
 import { sealPlan, sealTell } from "./seal-art";
@@ -370,7 +372,7 @@ const training=useTraining();
     @close="selected = ''"
   >
     <template #prop-old-debt>
-      <img class="prop-art" style="height:26vh;width:auto;display:block" src="/art/secret-pact/he-chong-field-v1.webp" alt=""/>
+      <img class="prop-art" style="height:26vh;width:auto;display:block" :src="outfit('贺崇') ?? '/art/secret-pact/he-chong-field-v1.webp'" alt=""/>
     </template>
     <template #heading-actions="{ choose }">
       <button v-if="preparing" :disabled="busy" @click="choose('chamber')">查看备劫安排</button>

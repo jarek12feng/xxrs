@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { usePeerArt } from "./use-peer-art";
+const outfit = usePeerArt();
+const dressed = computed(() => outfit(props.speaker, props.partner?.includes("-work.") ? "brush" : "tea"));
 import SpokenDialogue from "./dialogue/SpokenDialogue.vue";
 import DialoguePanel from "./dialogue/DialoguePanel.vue";
-import { nextTick, ref, onMounted, onBeforeUnmount, watch } from "vue";
+import { computed, nextTick, ref, onMounted, onBeforeUnmount, watch } from "vue";
 import type { OccasionChoice } from "./occasion";
 import { useActorPlayback } from "./actor-action/use-actor-playback";
 import type { SoundCue } from "../sound-cues";
@@ -141,7 +144,7 @@ function trap(event: KeyboardEvent) {
       <div
         v-if="partner"
         class="occasion-partner"
-        :style="{ transform: `scaleX(${partnerFacing ?? 1})` }"
+        :style="{ transform: `scaleX(${dressed ? 1 : partnerFacing ?? 1})` }"
       >
         <span
           v-if="
@@ -155,7 +158,7 @@ function trap(event: KeyboardEvent) {
           :style="{ backgroundPosition: `${courtesy.partnerColumn * 50}% 50%` }"
         ></span>
         <img v-else-if="greeting && frame === 'reply' && courtesy?.partnerReply" :src="courtesy.partnerReply" :alt="`${speaker}捧简还礼`" />
-        <img v-else :src="partner" :alt="speaker" />
+        <img v-else :src="dressed ?? partner" :alt="speaker" />
       </div>
       <div v-if="$slots.objects" class="occasion-objects">
         <slot name="objects" :choose="choose" />

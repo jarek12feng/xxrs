@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { returningTideHall } from "../../presentation/realm-landscapes";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import { useSceneBackdrop } from "../../presentation/scene-backdrop";
@@ -70,7 +72,7 @@ function next() {
           (!b.trace && current[0] === '贺崇'))
       "
       class="he"
-      src="/art/secret-pact/he-chong-field-v1.webp"
+      :src="outfit('贺崇') ?? '/art/secret-pact/he-chong-field-v1.webp'"
       alt="贺崇"
     />
     <img

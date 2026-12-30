@@ -14,7 +14,7 @@ const fighters = new Set([
 ].map(id => "/art/" + id + ".webp"));
 
 export function stepsIntoDuel(image?: string) {
-  return !!image && fighters.has(image);
+  return !!image && (fighters.has(image) || image.startsWith("/art/peer-realms/"));
 }
 
 export function combatFootwork(move: Move | undefined, art?: CombatArt, tideBlade = false) {

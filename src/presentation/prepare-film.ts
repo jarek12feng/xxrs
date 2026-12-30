@@ -1,10 +1,13 @@
+import { peerRealm } from "../second-volume/peer-realm";
+import type { State } from "../world";
 import type { Gender } from "../social";
 import type { Screening } from "./cinema";
 
-export async function prepareFilm(canvas: HTMLCanvasElement, film: Screening, gender: Gender) {
+export async function prepareFilm(canvas: HTMLCanvasElement, film: Screening, gender: Gender, game?: State) {
+  const rank = (name: string) => gender === "male" && game ? peerRealm(game, name) : undefined;
   if (film.kind === "north") {
     const { prepareNorth } = await import("../nascent-journey/war/cinema");
-    return prepareNorth(canvas, !!film.tideArray);
+    return prepareNorth(canvas, !!film.tideArray, rank("贺崇") === "元婴");
   }
   if (film.kind === "heart") {
     const { prepareHeart } = await import("../nascent-soul/heart-cinema");
@@ -24,7 +27,7 @@ export async function prepareFilm(canvas: HTMLCanvasElement, film: Screening, ge
   }
   if (film.kind === "conclave") {
     const { prepareConclave } = await import("../conclave/cinema/arrival");
-    return prepareConclave(canvas);
+    return prepareConclave(canvas, rank("顾沧遥") === "元婴", rank("纪闻霜") === "元婴");
   }
   if (film.kind === "halfGate") {
     const { prepareHalfGate } = await import("../gate-cinema/half-gate");
@@ -40,7 +43,9 @@ export async function prepareFilm(canvas: HTMLCanvasElement, film: Screening, ge
   }
   if (film.kind === "return" || film.kind === "farewell") {
     const { prepareMemory } = await import("../memory-cinema/paint");
-    return prepareMemory(canvas, film.kind, gender, film.variant);
+    const su = film.kind === "farewell" ? rank("苏婉宁") : undefined;
+    return prepareMemory(canvas, film.kind, gender, film.variant,
+      su === "元婴" ? "nascent" : su === "金丹" ? "golden" : undefined);
   }
   if (film.kind === "comingOfAge") {
     const { prepareComingOfAge } = await import("../cloud-prologue/coming-of-age");

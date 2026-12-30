@@ -4,7 +4,7 @@ import { conclaveEdition } from "../calendar";
 import { wickLetters } from "./wick-story";
 import { bellLetter } from "./bell-story";
 import { rivalFate, fateLetterId } from "./fate";
-import { hasMirror } from "./mirror";
+import { hasMirror, rivalCoreDelay } from "./mirror";
 import { oldGrudge } from "./record";
 
 export function rivalLetters(s: State, before?: State) {
@@ -54,7 +54,7 @@ export function rivalLetters(s: State, before?: State) {
   if (!s.conclave.rival && !s.conclave.depth) {
     send(
       "core",
-      s.outerSea.notice + (hasMirror(s) ? 180 : 240),
+      s.outerSea.notice + rivalCoreDelay(s),
       "断碑驿掌柜",
       hasMirror(s) ? "十五年 · 镜里丹光" : "左手的谢帖",
       hasMirror(s)

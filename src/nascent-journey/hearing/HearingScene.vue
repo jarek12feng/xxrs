@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { useSceneBackdrop } from "../../presentation/scene-backdrop";
 import SpecialConversation from "../../presentation/dialogue/SpecialConversation.vue";
 import PlayerLine from "../../presentation/dialogue/PlayerLine.vue";
@@ -72,7 +74,7 @@ function witness(person: "su" | "ruan") {
         :disabled="busy || !!selected"
         @click="witness('ruan')"
       >
-        <img src="/art/shadow-trail/ruan-zhi.webp" alt="" /><span>{{
+        <img :src="outfit('阮芷') ?? '/art/shadow-trail/ruan-zhi.webp'" alt="" /><span>{{
           h ? "阮芷 · 复听" : "请阮芷陈述"
         }}</span>
       </button>
@@ -86,9 +88,9 @@ function witness(person: "su" | "ruan") {
           :src="
             archive
               ? '/art/items/family-letter.webp'
-              : game.ties?.loss?.cause === 'betray'
+              : outfit('苏婉宁', 'tea') ?? (game.ties?.loss?.cause === 'betray'
                 ? '/art/companionship/shentinglan-disagree.webp'
-                : suAttire.jade
+                : suAttire.jade)
           "
           alt=""
         /><span>{{

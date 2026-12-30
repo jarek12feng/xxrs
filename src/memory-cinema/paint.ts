@@ -93,11 +93,12 @@ async function orchard({ c, zoom, glow, bank }: Layers) {
   return { shots: [garden, rings, bloom], cuts: [2.5, 6.23] };
 }
 
-async function farewell({ c, zoom, glow, bank }: Layers, su: boolean, dike: boolean) {
+type Attire = "golden" | "nascent";
+async function farewell({ c, zoom, glow, bank }: Layers, su: boolean, dike: boolean, attire?: Attire) {
   const [place, face, rear, table, item] = await Promise.all([
     load(dike ? "world-story/golden/tide-dike-council" : "foundation-journey/reunion-courtyard"),
-    load(dike ? "companionship/shentinglan-tide" : "companionship/" + (su ? "shentinglan" : "yinzhaochuan") + "-travel"),
-    art(dike ? "su-tide" : su ? "su" : "yin"), art("table"), art(su ? "cord" : "register"),
+    attire ? load("peer-realms/su-" + attire) : load(dike ? "companionship/shentinglan-tide" : "companionship/" + (su ? "shentinglan" : "yinzhaochuan") + "-travel"),
+    attire ? load("returning-attire/su-" + attire + "-back") : art(dike ? "su-tide" : su ? "su" : "yin"), art("table"), art(su ? "cord" : "register"),
   ]);
   const soft = plate(place, "blur(5px)", 18);
   const shadow = surface(920, 920);
@@ -111,7 +112,8 @@ async function farewell({ c, zoom, glow, bank }: Layers, su: boolean, dike: bool
     glow(dike ? 900 : 1250, 198, 652, .44);
     c.translate(735 + 52 * lean, 103 + 6 * Math.sin(t * 3.6));
     c.rotate(.018 * Math.sin(t * 2));
-    c.drawImage(face, -540, 0, 1080, 1620);
+    const width = attire ? 1620 * face.width / face.height : 1080;
+    c.drawImage(face, -width / 2, 0, width, 1620);
   }
 
   function close(t: number) {
@@ -161,14 +163,14 @@ async function farewell({ c, zoom, glow, bank }: Layers, su: boolean, dike: bool
 
 export async function prepareMemory(
   canvas: HTMLCanvasElement, kind: "return" | "farewell",
-  gender: "male" | "female", variant?: string,
+  gender: "male" | "female", variant?: string, attire?: Attire,
 ): Promise<(seconds: number) => void> {
   const out = canvas.getContext("2d", { alpha: false });
   if (!out) throw new Error("Memory cinema requires a 2D canvas");
   const c = surface(1600, 900);
   const stage = layers(c, true);
   const returning = kind === "return", dike = variant === "dike";
-  const { shots, cuts } = returning ? await orchard(stage) : await farewell(stage, gender === "male" || dike, dike);
+  const { shots, cuts } = returning ? await orchard(stage) : await farewell(stage, gender === "male" || dike, dike, attire);
   const composite = (shot: Shot, t: number, opacity: number) => {
     if (opacity <= 0) return;
     c.save();

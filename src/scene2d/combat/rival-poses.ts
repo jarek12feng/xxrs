@@ -34,6 +34,15 @@ function rivalPose(name: string) {
   return rivalPoses[actor as keyof typeof rivalPoses];
 }
 
+export function dressedSheet(name: string, portrait?: string) {
+  if (portrait?.startsWith("/art/peer-realms/")) {
+    if (portrait.endsWith("/he-nascent-ready.webp")) return "/art/returning-attire/he.webp";
+    // Only use the old atlases when the costume still matches.
+    if (!/\/(he-golden-ready|gu-golden|ye-golden)\.webp$/.test(portrait)) return;
+  }
+  return rivalSheet(name);
+}
+
 export function rivalSheet(name: string) {
   const pose = rivalPose(name);
   return pose && "/art/duel-poses/" + pose + ".webp";

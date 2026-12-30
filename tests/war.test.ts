@@ -1,3 +1,6 @@
+import { peerArt } from "../src/second-volume/attire";
+import { dressedSheet, techniqueSheets } from "../src/scene2d/combat/rival-poses";
+import { existsSync } from "node:fs";
 import { withoutShadows } from "./legacy-world";
 import { describe, expect, it, beforeAll } from "vitest";
 import { commandFilm } from "../src/presentation/cinema-events";
@@ -87,6 +90,13 @@ describe("金丹后期普通角色，渡劫至五地争夺", () => {
         expect(commandFilm(boat, after, intent)).toBeUndefined();
         continue;
       }
+      expect(peerArt(boat, "贺崇")).toBe("/art/peer-realms/he-nascent.webp");
+      const image = peerArt(migrateSave(after), "贺崇", "ready");
+      expect(image).toBe("/art/peer-realms/he-nascent-ready.webp");
+      const sheet = dressedSheet("贺崇", image);
+      expect(sheet).toBe("/art/returning-attire/he.webp");
+      for (const file of Object.values(techniqueSheets(sheet!)))
+        expect(existsSync("public" + file), file).toBe(true);
       expect(commandFilm(boat, after, intent)).toEqual({ kind: "north", tideArray: kind === "borrowHe" });
       expect(commandFilm(after, migrateSave(after), intent)).toBeUndefined();
       expect(commandFilm(after, step(after, "warGuard"), {type:"nascentJourney", action:{kind:"warGuard"}})).toBeUndefined();

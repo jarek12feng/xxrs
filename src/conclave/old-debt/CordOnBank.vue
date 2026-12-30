@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { computed } from "vue";
 import type { State } from "../../world";
 import ReturnCord from "./ReturnCord.vue";
@@ -20,9 +22,9 @@ const cast = computed(() =>
   >
     <img
       :src="
-        cast === 'throw'
+        outfit('贺崇', cast === 'throw' ? 'talk' : 'ready') ?? (cast === 'throw'
           ? '/art/secret-pact/he-chong-field-v1.webp'
-          : '/art/secret-pact/he-chong-combat.webp'
+          : '/art/secret-pact/he-chong-combat.webp')
       "
       alt="贺崇"
     />

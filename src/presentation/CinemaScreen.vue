@@ -6,7 +6,7 @@ import { filmMusic, films, finale, useFilmClock, type Screening } from "./cinema
 import type { Gender } from "../social";
 import type { SoundCue } from "../sound-cues";
 
-const props = defineProps<{ film: Screening; gender: Gender; motive?: QiNarrative["motive"] }>();
+const props = defineProps<{ film: Screening; game?: import("../world").State; gender: Gender; motive?: QiNarrative["motive"] }>();
 const answer = props.gender === "male" ? firstAnswer(props.motive, props.film.kind) : "";
 const speaking = ref(false);
 const info = props.film.kind === "ascend" && props.gender === "male" ? finale : films[props.film.kind];
@@ -109,7 +109,7 @@ onMounted(async () => {
   try {
     const { prepareFilm } = await import("./prepare-film");
     if (closed || textOnly.value) return;
-    const paint = await prepareFilm(canvas.value!, props.film, props.gender);
+    const paint = await prepareFilm(canvas.value!, props.film, props.gender, props.game);
     if (closed || textOnly.value) return;
     clearTimeout(loading);
     paint(0);

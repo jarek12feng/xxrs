@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePeerArt } from "../presentation/use-peer-art";
+const outfit = usePeerArt();
 import { suAttire } from "../presentation/su-attire";
 import { friendDialogue } from "./dialogue";
 import WalkingActor from "../scene2d/WalkingActor.vue";
@@ -12,6 +14,7 @@ import { useSceneApproach } from '../scene2d/use-scene-approach';
 import { useVisitPerformance } from './use-visit-performance';
 import { visitPose, visitPoseAtlas, visitPoseFrames } from './visit-poses';
 import { correspondenceQuote } from '../correspondence/rules';
+const dressed = computed(() => outfit("苏婉宁", "brush"));
 const props=defineProps<{game:State;busy:boolean}>();
 const emit=defineEmits<{act:[intent:Intent];close:[]}>();
 const selected=ref('');
@@ -58,8 +61,8 @@ const hotspots = computed(() => [
    <div class="friend-actors" :data-phase="phase" :class="{'visit-saved':game.friendJourney.visitedAt!==null,'has-loss':!game.friendJourney.carried && game.friendJourney.suppliedAt===null}">
 <WalkingActor class="visit-hero" :character="heroArt(game)" :label="game.name" :position="approach.position.value" :moving="approach.moving.value" :frame="approach.frame.value" :facing="approach.facing.value" @ready="walkReady=$event" />
     <div v-if="present" class="visit-partner" :data-pose="pose">
-     <img v-if="!atlasReady || atlasFailed" class="pose-fallback" :src="suAttire.tide" alt="苏婉宁在石台旁整理测记" />
-     <svg v-show="atlasReady && !atlasFailed" class="pose-frame" :viewBox="`${frame.x} 0 440 724`" preserveAspectRatio="xMidYMax meet" role="img" :aria-label="frame.label">
+     <img v-if="dressed || !atlasReady || atlasFailed" class="pose-fallback" :src="dressed ?? suAttire.tide" alt="苏婉宁在石台旁整理测记" />
+     <svg v-if="!dressed" v-show="atlasReady && !atlasFailed" class="pose-frame" :viewBox="`${frame.x} 0 440 724`" preserveAspectRatio="xMidYMax meet" role="img" :aria-label="frame.label">
       <defs><clipPath :id="poseClipId"><rect :x="frame.x" y="0" width="440" height="724" /></clipPath></defs>
       <image :href="visitPoseAtlas" width="2172" height="724" :clip-path="`url(#${poseClipId})`" @load="atlasReady=true" @error="atlasFailed=true" />
      </svg>
