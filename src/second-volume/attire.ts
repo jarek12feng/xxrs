@@ -86,6 +86,7 @@ export function suFigure(s: State) {
 }
 
 const peopleArt: Record<string, string> = {
+  执旗修士: "foundation-journey/frontier-mentor",
   闻岑: "foundation-journey/wen-cen-return-v1",
   顾沧遥: "conclave/gu-cangyao-v1",
   俞枭: "characters/raider",

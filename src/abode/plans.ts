@@ -1,3 +1,5 @@
+import { names } from "../economy/legacy";
+import { active, credit, note } from "../economy/peers/house";
 import { inscribe } from "./inscriptions";
 import { garden } from "./garden";
 import type { Page } from "../high-realms/page";
@@ -12,7 +14,7 @@ import {
   type Facility,
   type Use,
 } from "./state";
-import { attune, cycle, usableVein } from "./cycles";
+import { attune, cycle, usableVein, loanLeft, switchingCost } from "./cycles";
 
 const projects: [Facility, number, number, string][] = [
   ["array", 4000, 0, "引泉行功快一成 · 金丹后期灵阵六年一续"],
@@ -29,6 +31,74 @@ export function manage(p: Page) {
     a = s.abode,
     add = book(p, "洞府"),
     own = usableVein(s);
+  if (
+    a?.built.length &&
+    !a.surveyed &&
+    v.bond === "su" &&
+    p.su &&
+    active(s, "su")
+  ) {
+    add(
+      "surveyTogether",
+      "同婉宁校新图",
+      "沿杯底的水线推演 · 下场攻防添一重，只此一回",
+      () => {
+        a.surveyed = true;
+        v.focus++;
+        b.cue = "reunion";
+        b.last =
+          "“夫君，你把手放在渡口。”图上两线潮水碰到指尖，同时折返。“看清了么？下回有人借潮藏剑，就找这道弯。”";
+      },
+      v.focus >= 4 ? "推演已满，斗法后再来" : "",
+    );
+  }
+  const hst = s.estate?.history;
+  if (
+    a &&
+    built(s, "forge") &&
+    p.has("stoveHome") &&
+    v.bond === "qin" &&
+    !a.firstFire &&
+    p.qin &&
+    active(s, "qin") &&
+    hst?.vessel &&
+    hst.furnace <= s.month &&
+    hst.vessel !== hst.station &&
+    (v.spentTool !== hst.vessel || p.has("toolFixed"))
+  ) {
+    const tool = names[hst.vessel];
+    for (const first of ["saber", "mine"] as const) {
+      const saber = first === "saber",
+        gain = saber ? 1 : 2;
+      add(
+        "quench-" + first,
+        saber ? "把头火留给听雪" : "先淬" + tool,
+        (saber
+          ? "交照晚一上品养刀，下场推演添一重"
+          : "耗一上品，借头火推演两重") + " · 只能合淬一回",
+        () => {
+          transfer(s, 0, -1);
+          a.firstFire = first;
+          v.focus += gain;
+          if (saber) credit(s, "qin", 10000);
+          note(
+            s,
+            "qin",
+            saber ? "听雪先入火，炉资已收。" : "让出头火，听雪接了第二炉。",
+          );
+          b.cue = "apothecary-bell";
+          b.last = saber
+            ? "照晚把听雪横过来。“夫君，看刀背。”刀背上正映着" +
+              tool +
+              "的破绽。"
+            : "“手别松。”她的手覆在你手背上。" +
+              tool +
+              "出炉时，听雪正好接住最后一线火。";
+        },
+        v.focus + gain > 4 ? "推演将满，斗法后再来" : short(s, 0, 1),
+      );
+    }
+  }
   inscribe(p);
   const h = (k: Facility) => built(s, k);
   for (const [key, coin, upper, hint] of projects) {
@@ -38,7 +108,9 @@ export function manage(p: Page) {
     add(
       "build-" + key,
       "建" + facilities[key],
-      price + " · " + hint +
+      price +
+        " · " +
+        hint +
         (key === "array" && main === "blade" ? " · 高阶八胜后可御剑引泉" : ""),
       () => {
         transfer(s, -coin, -upper, -grade);
@@ -46,12 +118,12 @@ export function manage(p: Page) {
         b.last =
           facilities[key] +
           "已成。" +
-          (key === "forge" && v.bond === "qin" && p.qin
+          (key === "forge" && v.bond === "qin" && active(s, "qin")
             ? "照晚添了一道小炉口，恰容刀身。"
-            : key === "stars" && v.bond === "su" && p.su
+            : key === "stars" && v.bond === "su" && active(s, "su")
               ? "婉宁把新勘的水图压在了砚下。"
               : "山门亮起了一盏灯。");
-        if (s.abode!.mode === "rest") {
+        if (s.abode!.mode === "rest" && !loanLeft(s)) {
           const use: Use | undefined = (
             {
               array: "train",
@@ -96,9 +168,7 @@ export function manage(p: Page) {
     add(
       "spring-" + m,
       m === "rest" ? "收回灵气" : "引泉" + uses[m],
-      (months ? months + "月 · " : "") +
-        hint +
-        (a && a.mode !== "rest" ? " · 舍原进度" : ""),
+      (months ? months + "月 · " : "") + hint + switchingCost(s),
       () => {
         abode(s);
         attune(s, m);
@@ -107,7 +177,11 @@ export function manage(p: Page) {
             ? "最后一缕神念回到身边。"
             : "水门一转，泉息全用于" + uses[m] + "。";
       },
-      m === "crystal" && !knows(s, "guarded") ? "先平定泉眼" : "",
+      m !== "rest" && loanLeft(s)
+        ? "寒泉已借出，余" + loanLeft(s) + "月"
+        : m === "crystal" && !knows(s, "guarded")
+          ? "先平定泉眼"
+          : "",
     );
   }
   if (a?.fruit) {
@@ -142,7 +216,9 @@ export function manage(p: Page) {
     for (const who of ["school", "partner", "student"] as const) {
       if (
         who === "partner" &&
-        (v.bond === "none" || !(v.bond === "su" ? p.su : p.qin))
+        (v.bond === "none" ||
+          !active(s, v.bond) ||
+          !(v.bond === "su" ? p.su : p.qin))
       )
         continue;
       if (who === "student" && (!v.lives?.student || v.lives.student.passed))
@@ -211,10 +287,27 @@ export function defend(p: Page) {
   }
   if (
     s.abode?.built.length &&
+    !v.marks.some((k) =>
+      ["shadowTaken", "shadowShared", "shadowLost"].includes(k),
+    ) &&
     !knows(s, "mirrorWon") &&
     !knows(s, "mirrorLost") &&
     v.power >= 599
   ) {
+    if (!s.abode.heard && v.duel?.source !== "homeEcho") {
+      book(p, "洞府")(
+        "listenDoor",
+        "俯身看门下的影子",
+        "门外有人用你的声音叫门 · 先别开门",
+        () => {
+          s.abode!.heard = true;
+          b.cue = "stone-echo";
+          b.last =
+            "你没有动。门下的影子却捡起阵石，朝门槛磕了三下。远处，另有半行经文应声亮起。";
+        },
+      );
+      return;
+    }
     const a = fight(
       "homeEcho",
       "推开洞府石门",
@@ -225,10 +318,10 @@ export function defend(p: Page) {
         record(s, win ? "mirrorWon" : "mirrorLost");
         if (win) {
           transfer(s, 0, s.realm === 3 ? 3 : 1);
-          b.last = "假影散尽，旧阵里还压着前人留下的阵石。";
-        } else b.last = "石门合上，那缕残念携着阵石远去了。";
+          b.last = "影子脱身而去，阵石留在门下。半行残经沿脚印向山外延伸。";
+        } else b.last = "残念裹走阵石。门槛上还留着一行朝外的墨脚印。";
       },
-      "门外传来自己的声音。只此一次，败则失阵石",
+      "夺回影下的阵石 · 只此一次，败退失石，残经仍可追索",
       "array",
     );
     a.section = "洞府";
@@ -247,6 +340,8 @@ export function handOver(p: Page) {
   }
   if (
     who === "partner" &&
+    v.bond !== "none" &&
+    active(s, v.bond) &&
     (v.bond === "qin" ? p.qin : v.bond === "su" && p.su)
   ) {
     v.funds[v.bond as "qin" | "su"] += 10000;

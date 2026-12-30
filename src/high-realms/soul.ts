@@ -1,3 +1,4 @@
+import { build } from "../abode/state";
 import { canLend } from "../abode/cycles";
 import { knows } from "../economy/holdings";
 import { meetAtlas } from "./atlas";
@@ -1005,13 +1006,14 @@ export function soul(p: Page) {
         "",
         12,
       );
-      buy("moveForge", "留火种，迁炉同住", 64000, 6, "同炉可分火护婴", () =>
+      buy("moveForge", "留火种，迁炉同住", 64000, 6, "地火炉迁入洞府，可分火护婴", () => {
+        build(s,"forge");
         go(
           "keys",
           "她抓起一把火星，扬进弟子的炉中。两只炉口一齐亮了。",
           "stoveHome",
-        ),
-      );
+        );
+      });
       next(
         "separate",
         "各留洞府，互留剑印",

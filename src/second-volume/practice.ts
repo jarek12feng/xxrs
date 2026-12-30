@@ -29,14 +29,18 @@ export function cultivate(p: Page, target: number, next: Scene, text: string) {
   );
   for (const extra of [0, 28]) {
     const power = bonus + extra;
-    const { monthsToTarget } = cultivationProjection(s, target, 12, power);
+    const start = s.month;
+    const rotation = v.claim?.deal === "shared"
+      ? (elapsed:number) => (start+elapsed)%2 ? power-((v.home===main?16:0)+(f.wind?10:0)) : power
+      : undefined;
+    const { monthsToTarget } = cultivationProjection(s, target, 12, power, rotation);
     const n = monthsToTarget ?? 0;
-    add(
+    const choice = add(
       extra ? "quick" : "practice",
       extra ? "借阵冲关" : "闭关至 " + target,
       (extra ? fee + " 石 · " : "") +
         n +
-        " 月 · " +
+        (rotation ? " 月 · 双月用泉，单月归静室 · " : " 月 · ") +
         (main === "blade"
           ? "磨剑入定"
           : main === "spring"
@@ -53,7 +57,9 @@ export function cultivate(p: Page, target: number, next: Scene, text: string) {
       },
       !n ? "寿元不足" : s.injury ? "先调息疗伤" : extra ? cost(fee) : "",
       n,
-    ).practice = power;
+    );
+    choice.practice = power;
+    choice.rotation = rotation;
   }
 }
 export function preparation(p: Page) {

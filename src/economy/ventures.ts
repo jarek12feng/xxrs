@@ -1,4 +1,4 @@
-import { award } from "./peers/house";
+import { active, award } from "./peers/house";
 import { reforge, subSeal } from "../equipment/reforging";
 import type { Page } from "../high-realms/page";
 import type { State } from "../world";
@@ -300,7 +300,7 @@ export function ventures(p: Page) {
       short(s, 0, 1),
     );
   if (
-    p.qin &&
+    p.qin && active(s,"qin") &&
     built(s, "forge") &&
     !done("yieldFurnace") &&
     !h?.vessel &&

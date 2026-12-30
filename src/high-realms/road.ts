@@ -108,7 +108,7 @@ export function signs(p: Page) {
           p,
           "stranger",
           "循门外那道脚印追去",
-          "界闸前，有人正顶着你的面容叩门",
+          "一串墨迹从门槛直通山壁，半页残经在风里翻动",
           0,
         );
       if (v.power === 1200)

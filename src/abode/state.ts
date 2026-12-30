@@ -21,6 +21,9 @@ export const uses = {
 } as const;
 export type Use = keyof typeof uses;
 export type Abode = {
+  heard?: true;
+  surveyed?: true;
+  firstFire?: "saber" | "mine";
   built: Facility[];
   mode: Use;
   since: number;
@@ -128,5 +131,32 @@ export function validAbode(s: State, version: number) {
       (a.entrusted === "partner" && s.high.bond === "none"))
   )
     return false;
-  return Object.keys(a).length === Object.keys(freshAbode(s)).length;
+  const optional = (["heard", "surveyed"] as const).filter((k) =>
+    Object.hasOwn(a, k),
+  );
+  if (
+    optional.length &&
+    (version < 185 ||
+      !a.built.length ||
+      !s.high ||
+      optional.some((k) => a[k] !== true) ||
+      (a.heard && s.high.power < 599 && s.realm < 3) ||
+      (a.surveyed && s.high.bond !== "su"))
+  )
+    return false;
+  const fire = Object.hasOwn(a, "firstFire");
+  if (
+    fire &&
+    (version < 185 ||
+      (a.firstFire !== "saber" && a.firstFire !== "mine") ||
+      s.high?.bond !== "qin" ||
+      !s.estate?.history?.vessel ||
+      !s.high.marks?.includes?.("stoveHome") ||
+      !built(s, "forge"))
+  )
+    return false;
+  return (
+    Object.keys(a).length ===
+    Object.keys(freshAbode(s)).length + optional.length + Number(fire)
+  );
 }

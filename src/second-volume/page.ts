@@ -20,6 +20,7 @@ export interface Choice {
   side?: boolean;
   section?: "行装";
   practice?: number;
+  rotation?: (elapsed: number) => number;
 }
 export function page(s: State) {
   const q = s.foundationJourney,

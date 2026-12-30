@@ -73,17 +73,19 @@ export function pupilSeat(s: State) {
     "沈砚舟 · " +
     rank(c) +
     " · " +
-    (c.mission === "away"
-      ? "在外守阵"
-      : c.stage === "retreat"
-        ? "闭关"
-        : c.stage === "recovery"
-          ? "养伤"
-          : c.legacy
-            ? "授徒"
-            : c.mission === "returned"
-              ? "已归渡口"
-              : "修行")
+    (c.mission === "refused"
+      ? "退还了师门的阵旗"
+      : c.mission === "away"
+        ? "在外守阵"
+        : c.stage === "retreat"
+          ? "闭关"
+          : c.stage === "recovery"
+            ? "养伤"
+            : c.legacy
+              ? "授徒"
+              : c.mission === "returned"
+                ? "已归渡口"
+                : "修行")
   );
 }
 export function inscribe(p: Page) {

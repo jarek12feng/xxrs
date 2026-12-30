@@ -1,108 +1,88 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import type { State } from "../world";
-import { active } from "../economy/peers/house";
-import { doorMemory, doorName, pupilSeat } from "./inscriptions";
-import { plantAge } from "./garden";
+import { active, tier } from "../economy/peers/house";
+import { doorName } from "./inscriptions";
+import { plantAge, needsGuard } from "./garden";
+import type { Spot } from "./visits";
 import { uses } from "./state";
-const props = defineProps<{ game: State }>();
-const tab = ref(0);
-watch(
-  () => props.game.qiJourney.volume!.step,
-  () => (tab.value = 0),
-);
+const props = defineProps<{
+  game: State;
+  spot?: Spot;
+  available: (key: string) => boolean;
+}>();
+defineEmits<{ pick: [site: Spot]; close: [] }>();
 const v = computed(() => props.game.high!);
 const a = computed(() => props.game.abode);
 const age = computed(() => plantAge(props.game));
 const lotus = computed(() => !!props.game.estate?.history?.planted);
 const last = computed(() => v.value.inscriptions?.at(-1));
-const partner = computed(() => {
-  const { bond, wedding, bladeTrial, tide } = v.value;
-  if (bond === "none") return "";
-  const name = bond === "su" ? "婉宁" : "照晚";
-  if (!active(props.game, bond)) return name + "的茶盏还在原处。";
-  const years = Math.floor((props.game.month - wedding) / 12);
-  const since = years ? "结契" + years + "年" : "新契初成";
-  const news =
-    bond === "su"
-      ? tide?.formed
-        ? "她寄回了结婴那夜的潮图。"
-        : tide
-          ? "她还在为渡劫备药。"
-          : "案上搁着她的量脉尺。"
-      : bladeTrial?.formed
-        ? "炉旁留着她结婴那年试刀的旧石。"
-        : bladeTrial
-          ? "刀炉边又添了一道试雷的刻痕。"
-          : "炉旁搁着她的磨刀石。";
-  return "与" + name + since + "。" + news;
+const visitor = computed(() => {
+  const k = v.value.bond;
+  if (
+    k === "none" ||
+    !active(props.game, k) ||
+    !(props.spot === "mat" || (k === "qin" && props.spot === "forge"))
+  )
+    return;
+  const realm = tier(props.game, k) === 3 ? "nascent" : "golden";
+  return (
+    "/art/peer-realms/" + k + "-" + realm + (k === "su" ? "-tea" : "") + ".webp"
+  );
 });
-const spring = computed(() => {
-  const t = a.value,
-    h = props.game.estate?.history;
-  if (!t?.built.length) return "石室里还空着。先择一处引泉。";
-  if (h && h.next > props.game.month)
-    return "寒泉已分出，余" + (h.next - props.game.month) + "月归府。";
-  if (t.charge)
-    return t.mode === "star"
-      ? "星盘已满，下一战可辨首式。"
-      : "一剑已成，下一战可借池中剑意。";
-  if (t.mode === "crop" && lotus.value)
-    return age.value >= 100
-      ? "百年莲子将熟，求药帖压住了半扇门。"
-      : age.value >= 30
-        ? "莲心已成，水面看不见池底了。"
-        : age.value >= 10
-          ? "新叶舒开，池边生了第二圈青苔。"
-          : "枯根上透出一点新绿。";
-  return {
-    rest: "泉水绕过空着的石槽。",
-    train: "泉水流进石室，阵中灵气渐浓。",
-    star: "一缕泉水穿过星盘，还差最后一点星光。",
-    sword: "剑尖沉在水下，微微发颤。",
-    sell: "泉水向照霜门流去，分念尚未收回。",
-    crystal: "泉底一点晶光，三十年方能凝成。",
-    crop: "泉水漫进药畦，已有" + t.fruit + "株可采。",
-  }[t.mode];
-});
-const doors = computed(
-  () =>
-    v.value.inscriptions
-      ?.map(
-        (r) =>
-          Math.floor((props.game.age - props.game.month + r.month) / 12) +
-          "岁刻" +
-          doorName(r),
-      )
-      .join("，") || "石门上还没有刻痕",
-);
-const detail = computed(
-  () =>
-    [
-      "",
-      spring.value,
-      partner.value + pupilSeat(props.game) + "。",
-      doors.value +
-        "。" +
-        (doorMemory(props.game) ?? "刻下第一笔，此后每隔百年可以再刻。"),
-    ][tab.value],
-);
 </script>
 <template>
-  <div class="court" @keydown.esc="tab = 0">
+  <div class="court" @keydown.esc.stop="$emit('close')">
+    <img
+      v-if="visitor"
+      class="visitor"
+      :class="{
+        projection: v.bond === 'qin' && !v.marks.includes('stoveHome'),
+      }"
+      :src="visitor"
+      :alt="v.bond === 'su' ? '苏婉宁' : '秦照晚'"
+    />
     <button
       class="pool"
-      :aria-pressed="tab === 1"
-      @click="tab = tab === 1 ? 0 : 1"
+      :aria-pressed="spot === 'pool'"
+      @click="$emit('pick', 'pool')"
     >
       <svg viewBox="0 0 270 172" aria-hidden="true">
+        <defs>
+          <linearGradient id="jade-rim" x2="0" y2="1">
+            <stop stop-color="#b8ac85" />
+            <stop offset=".44" stop-color="#716954" />
+            <stop offset="1" stop-color="#293530" />
+          </linearGradient>
+          <radialGradient id="jade-well">
+            <stop stop-color="#62aa99" />
+            <stop offset="1" stop-color="#164146" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="135" cy="145" rx="122" ry="26" fill="#13201dcc" />
+        <path
+          d="M14 126Q16 171 135 171Q254 171 256 126"
+          fill="url(#jade-rim)"
+          stroke="#383b32"
+          stroke-width="3"
+        />
+        <ellipse
+          cx="135"
+          cy="126"
+          rx="121"
+          ry="31"
+          fill="url(#jade-rim)"
+          stroke="#b6b098"
+          stroke-width="2"
+        />
+        <ellipse cx="135" cy="126" rx="110" ry="24" fill="url(#jade-well)" />
         <ellipse
           v-for="i in 3"
           :key="i"
           cx="135"
-          cy="134"
-          :rx="42 + i * 25"
-          :ry="8 + i * 7"
+          cy="126"
+          :rx="33 + i * 24"
+          :ry="4 + i * 6"
           stroke="#adeeea"
           stroke-width="1"
           fill="#3a868747"
@@ -157,7 +137,7 @@ const detail = computed(
       </svg>
       <span>{{
         lotus
-          ? "还神莲 · " + age + "年药力"
+          ? (needsGuard(game) ? "鹿蹄印 · " : "还神莲 · ") + age + "年药力"
           : a?.built.length
             ? "泉眼 · " + uses[a.mode] + (a.charge ? "已成" : "")
             : "引泉处"
@@ -165,30 +145,70 @@ const detail = computed(
     </button>
     <button
       class="mat"
-      :aria-pressed="tab === 2"
-      @click="tab = tab === 2 ? 0 : 2"
+      :aria-pressed="spot === 'mat'"
+      @click="$emit('pick', 'mat')"
     >
-      <i /><img
-        v-if="v.lives?.student"
+      <img
+        v-if="v.bond !== 'none'"
+        class="teaset"
+        src="/art/nascent-crossing/ceremony-tea-v1.webp"
+        alt=""
+      />
+      <i v-else />
+      <img
+        v-if="v.lives?.student && v.bond === 'none'"
         src="/art/items/manual-breath.webp"
         alt=""
       />
       <span
-        >{{ v.lives?.student ? "砚舟的旧席" : "空蒲团"
-        }}{{ partner ? " · 茶盏" : "" }}</span
+        >{{ v.lives?.student ? "砚舟的旧席" : v.bond === "none" ? "空蒲团" : ""
+        }}{{
+          v.bond !== "none" ? (v.lives?.student ? " · " : "") + "茶盏" : ""
+        }}</span
       >
     </button>
     <button
       class="arch"
-      :aria-pressed="tab === 3"
-      @click="tab = tab === 3 ? 0 : 3"
+      :aria-pressed="spot === 'arch'"
+      @click="$emit('pick', 'arch')"
     >
       <span
         >府门 ·
-        {{ last ? doorName(last) + (last.spent ? "" : "护行") : "未刻" }}</span
+        {{
+          available("listenDoor")
+            ? "叩门声"
+            : available("homeEcho")
+              ? "石下影"
+              : available("home-stranger")
+                ? "墨脚印"
+                : last
+                  ? doorName(last) + (last.spent ? "" : "护行")
+                  : "未刻"
+        }}</span
       >
     </button>
-    <p v-if="tab" aria-live="polite">{{ detail }}</p>
+    <button
+      class="hearth"
+      v-if="
+        available('home-forgeEcho') ||
+        available('wakeSoul') ||
+        a?.built.includes('forge') ||
+        available('fixFire')
+      "
+      :aria-pressed="spot === 'forge'"
+      @click="$emit('pick', 'forge')"
+    >
+      <img src="/art/golden-core/herbal-furnace-v1.webp" alt="" />
+      <span>{{
+        available("fixFire")
+          ? "炉裂"
+          : available("wakeSoul")
+            ? "器影应声"
+            : available("home-forgeEcho")
+              ? "匣底雷鸣"
+              : "地火炉"
+      }}</span>
+    </button>
   </div>
 </template>
 <style scoped>
@@ -210,8 +230,7 @@ const detail = computed(
   color: #feecc3;
   font-size: clamp(14px, 1.15vw, 20px);
 }
-.court button span,
-.court p {
+.court button span {
   padding: 0.46em 0.9em;
   background: #0d2725ec;
   border-radius: 1.5em;
@@ -225,7 +244,7 @@ const detail = computed(
 .pool {
   width: 26%;
   left: 67%;
-  bottom: 29%;
+  bottom: 21%;
 }
 .pool svg {
   width: 100%;
@@ -233,12 +252,12 @@ const detail = computed(
   filter: drop-shadow(0 0 9px #93eee4a8);
 }
 .arch {
-  left: 48%;
-  top: 32%;
+  left: 63%;
+  top: 35%;
 }
 .mat {
-  left: 42%;
-  bottom: 22%;
+  left: 40%;
+  bottom: 21%;
 }
 .mat:before {
   content: "";
@@ -278,15 +297,64 @@ const detail = computed(
   bottom: 50%;
   rotate: 15deg;
 }
-.court p {
+.mat img.teaset {
+  position: static;
+  rotate: 0deg;
+  width: clamp(85px, 11vw, 200px);
+  max-height: 11vh;
+  object-fit: contain;
+}
+.mat:has(.teaset):before {
+  display: none;
+}
+.hearth {
+  left: 30%;
+  bottom: 32%;
+}
+.hearth img {
+  height: 11vh;
+  margin: auto;
+  filter: drop-shadow(1px 5px 3px #0a120fb5);
+}
+.visitor {
   position: absolute;
-  left: 45%;
-  width: 47%;
-  top: 40%;
-  margin: 0;
-  white-space: normal;
-  line-height: 1.55;
-  border-radius: 6px;
-  font-size: clamp(14px, 1.18vw, 21px);
+  bottom: 22%;
+  left: 48%;
+  height: 44%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 4px #00161285);
+}
+.visitor.projection {
+  opacity: 0.72;
+  mask-image: linear-gradient(black 65%, transparent);
+}
+.court:has(.visitor) .arch {
+  top: 32%;
+  left: 35%;
+}
+.court:has(.visitor) .mat {
+  left: 33%;
+  bottom: 20%;
+}
+.court:has(.visitor) .hearth {
+  left: 29%;
+  bottom: 40%;
+}
+.court button[aria-pressed="true"] span {
+  background: #634820;
+  border-color: #ffd881;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .visitor {
+    animation: arrive 0.26s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 </style>

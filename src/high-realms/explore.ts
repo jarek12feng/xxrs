@@ -1,3 +1,4 @@
+import { doorTrail } from "../abode/visits";
 import { undercurrent, beyondSeal } from "./hidden";
 import { isHall, inheritance } from "./lineage";
 import { tideNote } from "./companion";
@@ -63,12 +64,25 @@ export function openPaths(p: Page) {
   const omen = options.includes("forgeEcho")
     ? "丹火无风自明"
     : options.includes("stranger")
-      ? "门外传来自己的声音"
+      ? doorTrail(s) ? "山外浮起半卷残经" : "门下浮现半行墨迹"
       : options.includes("inkstone")
         ? "潮底映出一座倒山"
         : options.includes("shuttle")
           ? "砚底裂了一线天光"
           : "分念入旧地，寻天外奇观";
+  for(const site of ["forgeEcho","stranger"]){
+    if (!options.includes(site)) continue;
+    const furnace=site==="forgeEcho";
+    const action=add("home-"+site, furnace?"探查炉下雷声":doorTrail(s)?"循墨迹追索残经":"放一念看门下墨迹",
+      furnace?"辨火炼纹 · 收念熄火便失此机":s.abode?.heard&&!doorTrail(s)?"追经成功或失手后，不再争门前阵石":"分念出门，追踪经文",
+      ()=>{
+        v.trip={place:site,step:0,side:p.roll()<50?0:1};
+        b.cue=furnace?"apothecary-bell":"stone-echo";
+        b.last=furnace?"炉盖微微跳动。":"神念贴着石阶，沿墨痕游了出去。";
+      });
+    action.side=true;
+    action.section="洞府";
+  }
   add("paths", "游历与洞府", omen, () => {
     v.trip = { place: "paths", step: 0, side: 0 };
     b.last = "山水入眼。此刻收念，还来得及。";
@@ -109,11 +123,12 @@ export function explore(p: Page) {
     );
     back();
     for (const place of places(s)) {
-      const [title, clue, months] = isSkySite(place)
+      const [name, clue, months] = isSkySite(place)
         ? ([secretAt(place).name, uses[place], secretAt(place).months] as const)
         : lessons.includes(place as Lesson)
           ? ([old[place as Lesson].name, uses[place as Lesson], 3] as const)
           : names[place]!;
+      const title = place === "stranger" && doorTrail(s) ? "山外 · 追索残经" : name;
       add(
         "visit-" + place,
         title,
@@ -378,12 +393,20 @@ export function explore(p: Page) {
     }
     case "stranger": {
       const known = has("sky-hangingStone") || has("crystal");
-      show(
-        "洞府 · 有人叫门",
-        !t.step
-          ? known
+      const trail = doorTrail(s);
+      const shadow = trail
+        ? known
+          ? "碑阴那道影子跪在旧脚印尽头。失落的经页压在它膝下。"
+          : "循着门槛上的脚印，一行墨字飘上山壁。有人正伸手来揭。"
+        : s.abode?.heard
+          ? "那道影子还攥着阵石。它每敲一下门槛，山壁上便多出一行墨字。"
+          : known
             ? "碑阴见过的那道影子，比门外的你先一步跪了下来。"
-            : "门外有人用你的声音念起半部残经。你明明没动，门下的影子却抬起了手。"
+            : "门外有人用你的声音念起半部残经。你明明没动，门下的影子却抬起了手。";
+      show(
+        trail ? "山外 · 半卷残经" : s.abode?.heard ? "洞府 · 影下墨迹" : "洞府 · 有人叫门",
+        !t.step
+          ? shadow
           : t.step === 1
             ? "阙行舟也在追那道残念。“经文一人一半。你要独占，先问问我这缕分神。”"
             : "两缕神念同时碰上残经。墨迹从第一行开始消失。",

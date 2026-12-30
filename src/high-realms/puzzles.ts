@@ -36,7 +36,7 @@ const single = {
   stranger: {
     kind: "order",
     labels: ["心灯", "衣影", "话音", "足印", "门环"],
-    title: "洞府 · 借影叩关",
+    title: "残经 · 回看门影",
   },
   starRuins: {
     kind: "rings",

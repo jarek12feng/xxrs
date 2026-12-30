@@ -1,3 +1,4 @@
+import { springClaim } from "./spring-claim";
 import { ferryFlight } from "./first-flight";
 import { qinLife, nextPage } from "../qin-zhaowan/history";
 import { advancePlot } from "../foundation-journey/plot";
@@ -30,30 +31,7 @@ export function opening(p: Page) {
         add("revisit", "回望来路", "旧日的约还来得及", () => {});
       break;
     case "spring":
-      show(
-        "半山 · 洞府择脉",
-        "石碑上的三行小字逐一亮起。落剑崖的剑鸣、百药谷的草香、回风涧的阵光，一齐涌进识海。只能认一处。",
-        "frontier-valley",
-      );
-      for (const [key, foe, name, hint] of [
-        ["blade", "cliff", "落剑崖", "见识回锋，攻后转守借力"],
-        ["spring", "root", "百药谷", "留母根，可分季收药"],
-        ["breath", "wind", "回风涧", "借脉行功，日后少费阵石"],
-      ] as const) {
-        fight(key, "争" + name, hint, foe, (win) => {
-          if (win) {
-            v.home = key;
-            if (key === "blade") f.sword = true;
-            if (key === "spring") f.root = true;
-            if (key === "breath") f.wind = true;
-          }
-          go(
-            "oath",
-            win ? name + "认下你的气息。" : "他人先落洞府印。你在听松暂住。",
-          );
-        });
-      }
-      add("skip", "回听松静室", "不与人争", () => go("oath"));
+      springClaim(p);
       break;
     case "oath": {
       const flight = ferryFlight(s);

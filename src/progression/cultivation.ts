@@ -147,6 +147,7 @@ export function cultivationProjection(
   requestedTarget?: number,
   batchLimit = 12,
   bonus = 0,
+  monthlyBonus?: (elapsed: number) => number,
 ) {
   if (s.realm >= 3) {
     const remainingMonths = remainingLifeMonths(s);
@@ -211,7 +212,7 @@ export function cultivationProjection(
     projected.qi = s.realm ? s.qi : current + gain;
     projected.age = s.age + elapsed;
     projected.cultivationRemainder = remainder;
-    const month = cultivationMonth(projected, bonus);
+    const month = cultivationMonth(projected, monthlyBonus?.(elapsed) ?? bonus);
     remainder = month.remainder;
     gain += Math.min(cap - current - gain, month.gain);
     if (elapsed <= batchLimit) {

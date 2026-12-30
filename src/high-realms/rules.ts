@@ -1,3 +1,4 @@
+import { afterRetreat } from "../abode/seasons";
 import { linkNote, volumeLoadout } from "../equipment/volume-loadout";
 import { growRoot } from "../abode/garden";
 import { lostUse } from "../economy/fortune";
@@ -482,6 +483,8 @@ export function runHigh(
     .filter(Boolean)
     .join(" ");
   if (yieldNote) b.last += " " + yieldNote;
+  if (["grow","fast","insight","rushCrystal","nurture"].includes(c.action))
+    b.last += afterRetreat(s,input);
   settlePast(s, input);
   settleChange(s);
   b.feedback = (

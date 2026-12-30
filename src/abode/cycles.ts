@@ -14,9 +14,7 @@ export function freeSpring(s: State) {
   );
 }
 export function canLend(s: State) {
-  return (
-    freeSpring(s) && !["sell", "crystal", "train"].includes(s.abode?.mode ?? "")
-  );
+  return freeSpring(s) && (s.abode?.mode ?? "rest") === "rest";
 }
 export function cycle(s: State, m: Use) {
   switch (m) {
@@ -32,6 +30,27 @@ export function cycle(s: State, m: Use) {
     default:
       return 0;
   }
+}
+export const loanLeft = (s: State) =>
+  Math.max(0, (s.estate?.history?.next ?? 0) - s.month);
+export function switchingCost(s: State) {
+  const a = s.abode;
+  if (!a || a.mode === "rest") return "";
+  const n = cycle(s, a.mode);
+  const elapsed = s.month - a.since;
+  return [
+    a.charge
+      ? "舍去已蓄的" + (a.mode === "star" ? "星位" : "剑意")
+      : n && elapsed
+        ? "舍去本轮" + elapsed + "/" + n + "月"
+        : "",
+    a.fruit ? "已收" + a.fruit + "株仍在" : "",
+    a.mode === "crop" && s.estate?.history?.planted ? "莲药停长" : "",
+    a.mode === "sell" ? "收回分念，无租金" : "",
+  ]
+    .filter(Boolean)
+    .map((x) => " · " + x)
+    .join("");
 }
 export function attune(s: State, m: Use) {
   const a = s.abode!;

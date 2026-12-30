@@ -1,0 +1,431 @@
+--- a/first-volume-1228/auto-browser.cjs
++++ b/first-volume-1228/auto-browser.cjs
+@@ -64,7 +64,30 @@
+         await wait(155);
+       },
+       go = async (id) => {
+-        await p.locator('[data-step="' + id + '"]').click();
++        if(id==="guideSeal")console.log("GUIDE",await p.locator('[data-step="guideSeal"]').innerText());
++        if(id.startsWith("align") && await p.locator(".tide-dial").count()){
++           const b=id.slice(5);
++           await p.locator(".ticks [data-tick]").first().click();
++           await p.locator('[data-tick="'+b+'"]').click();
++           await p.screenshot({path:out+"-tide-match.jpg",quality:82});
++           await p.locator('[data-align="'+b+'"]').press("Enter");
++           await wait(140);return;
++        }
++        if(id.startsWith("set") && await p.locator('[data-fire="'+id.slice(3)+'"]:enabled').count()){
++           await p.locator('[data-fire="'+id.slice(3)+'"]').click();
++           await wait(120);return;
++        }
++        const point = p.locator('[data-field="'+id+'"]');
++        if(await point.count()){
++          console.log('FIELD',id);
++          await point.click();
++          const commit=p.locator('[data-commit="'+id+'"]');
++          await commit.waitFor({timeout:2200});
++          if(["inspect-spring","inspect-blade","inspect-breath","shareSpring","buySpring","liftFlag","rope","he","scroll","break","severHeart","fourthCut","trial","warmTest","north","traceDoor"].includes(id)){
++            await p.screenshot({path:out+"-point-"+id+"-"+(await p.locator(".second").getAttribute("data-stage"))+".jpg",quality:85});
++          }
++          if(i===2)await commit.press("Enter");else await commit.click();
++        }else await p.locator('[data-step="' + id + '"]').click();
+         await wait(115);
+       };
+     let data = {};
+@@ -95,14 +118,14 @@
+       await data.m("识草 踏入仙途 十四岁");
+       await data.run("look boat ashore");
+       await data.m(
+-        "@origin 把药包挪 @origin " + (continuation?.copy?.(i)?"展开引荐帖 ":"")+"放缓呼吸 @uphill 不愿受困 听船家回话 看向岸边 @basket 我叫" + name + " 正要上山 @exit 好，劳烦 进入山门 @medicine 跟温蘅学配药 文火温药 @exit @rope 循红绳走 @gate 散药缓阵 带回成株 " +
++        "@origin 把药包挪 @origin " + (continuation?.copy?.(i)?"展开引荐帖 ":"")+"放缓呼吸 @uphill 不愿受困 听船家回话 看向岸边 @basket 我叫" + name + " 正要上山 @exit 好，劳烦 @medicine 跟温蘅学配药 文火温药 @exit @rope 循红绳走 @gate 散药缓阵 带回成株 " +
+           (sect
+             ? "拿出引荐纸 把左绳 请执事评议 听取门规 拜入丹堂"
+             : "暂不拜师 把左绳 与药队立约"),
+       );
+     };
+
+-    p.setDefaultTimeout(4200);
++    p.setDefaultTimeout(15000);
+     p.on("pageerror", (e) => write({ error: e.message }));
+     async function snap() {
+       return p.locator(".volume-view").evaluate((el) => ({
+@@ -299,7 +322,7 @@
+                 target === "pick"
+                   ? "pick"
+                   : first(
+-                      "core",
++                      "keepKit","cutKit","core",
+                       "shed",
+                       ...(i === 7 || i === 8
+                         ? ["fire", "poison", "caravan"]
+@@ -417,7 +440,7 @@
+       }
+       if (!done) throw Error("too long");
+     } catch (e) {
+-      console.log(i, "ERROR", String(e).slice(0, 200), await txt());
++      console.log(i, "ERROR", String(e).slice(0, 1800), await txt());
+       process.exitCode = 1;
+       await picture("ERR");
+     }
+--- a/second-volume-1228/auto-browser.cjs
++++ b/second-volume-1228/auto-browser.cjs
+@@ -80,7 +80,7 @@
+       give = route === "give";
+     await p.locator('[data-stage="peak"]').waitFor();
+     if (i === 5) await p.setViewportSize({ width: 960, height: 600 });
+-    if (i === 2 && !early)
++    if (i === 2 && !early && process.env.FULL_FILM)
+       await p.emulateMedia({ reducedMotion: "no-preference" });
+     if (await p.getByRole("button", { name: "开声", exact: true }).count())
+       await click("^开声$");
+@@ -91,11 +91,31 @@
+         has = (id) => opts.some((x) => x[0] === id);
+       const first = (...items) => items.find(available);
+       if (!scene) throw Error("missing stage");
+-      const stones = Number(header.match(/灵石 (\d+)/)?.[1]);
++      const stones = Number(header.match(/(\d+)中品/)?.[1]??0)*100+Number(header.match(/(\d+)下品/)?.[1]??0);
+       const who = await p
+         .locator(".second .actor-body")
+         .getAttribute("data-actor", { timeout: 30 })
+         .catch(() => "");
++      if (!hp&&scene==="roads"&&!trace.has("atlas")){
++        trace.add("atlas");
++        await p.getByText("行囊与旧事",{exact:true}).click();
++        await p.locator(".atlas summary").press("Enter");await wait(350);await picture("atlas");
++        write({...a,action:r,via:"atlas"});
++        await p.locator('[data-road="'+r+'"]').press("Enter");await wait(450);
++        continue;
++      }
++      if (!hp&&!trace.has("gear")&&await p.locator('[data-desk="行装"]').count()){
++        trace.add("gear");await p.locator('[data-desk="行装"]').click();await wait(200);await picture("loadout");
++        for(let z=0;z<7;z++){
++          const menu=await snap();
++          const id=["school-practice","school-vocation","school-teach",...(!trace.has("herbs")?["autoHerbs"]:[])].find(x=>menu.opts.some(y=>y[0]===x&&!y[2]));
++          if(!id)break;
++          if(id==="autoHerbs")trace.add("herbs");
++          write({...menu,action:id});await go(id);await wait(200);await picture("school-"+id);
++        }
++        if(await p.locator("[data-menu=ledger-back]").count())await p.locator("[data-menu=ledger-back]").click();
++        continue;
++      }
+       const tag = scene + !!hp + who;
+       if (!trace.has(tag)) {
+         if (
+@@ -151,9 +171,9 @@
+       }
+       let action = "";
+       const plan = {
+-        peak: [cold || give ? "home" : "follow"],
+-        spring: [main],
+-        oath: [cold ? "inquiry" : give ? "devotion" : "longLife"],
++        peak: ["home"],
++        spring: ["inspect-"+main,...(i===1?["buySpring","shareSpring","liftFlag"]:i===2?["shareSpring","liftFlag"]:["shareSpring"]),main],
++        oath: [["witness","keeping","shelter"][i]],
+         ferry: ["pair"],
+         well: ["sink"],
+         division: [give ? "pan" : "mine"],
+@@ -270,6 +290,7 @@
+         opts.find((x) => x[0] === "self")[1].includes("需要灵蕴草")
+       )
+         side = "gather";
++      if(scene==="spring")await picture("flag-"+(has("inspect-"+main)?"before":"after"));
+       action = first(...plan[scene]);
+       if (!action && !side) {
+         side =
+@@ -280,6 +301,9 @@
+       if (side) {
+         await p.locator("[data-menu=prepare]").click();
+         const { opts: menu } = await snap();
++        if (side==="train"&&menu.some(x=>x[0]==="openShop"&&!x[2]))side="openShop";
++        else if (side==="train"&&menu.some(x=>x[0]==="keepShop"&&!x[2]))side="keepShop";
++        else if(i===2&&side==="train"&&menu.some(x=>x[0]==="startSpring"&&!x[2]))side="startSpring";
+         if (side === "train" && !menu.some((x) => x[0] === "train")) {
+           prep = true;
+           await p.locator("[data-menu=back]").click();
+--- a/high-1229/browser.cjs
++++ b/high-1229/browser.cjs
+@@ -14,11 +14,23 @@
+   const seen = new Set(),
+     lost = {},
+     results = [];
+-  let prepared = 0,
++  let sums=[],prepared = 0,
+     work = 0;
+   for (let step = 0; step < 380; step++) {
+     const a = await snap(),
+       { scene, header, hp, opts } = a;
++    if(process.env.PROMISE_FILM && scene==="promise" && !seen.has("normal")){
++      seen.add("normal");
++      await p.emulateMedia({reducedMotion:"no-preference"});
++      console.log("MOTION ENABLED",header);
++    }
++    if(await p.locator(".cinema-screen").count()){
++      const t=Date.now();
++      await wait(1500);
++      await picture("cinema-"+scene);
++      await p.locator(".cinema-screen").waitFor({state:"detached",timeout:120000});
++      console.log("CINEMA",scene,Date.now()-t);
++    }
+     const valid = (id) => opts.some((x) => x[0] === id && !x[2]);
+     const available = (id) => opts.some((x) => x[0] === id);
+     const k = scene + (hp ? "-duel" : "");
+@@ -48,6 +60,7 @@
+       if ((await snap()).scene !== "finish") throw Error("reload");
+       return;
+     }
++    if (hp && !seen.has("pace") && !i){await p.locator(".pace").click();seen.add("pace")}
+     if (hp) {
+       write({ ...a, action: "auto", audio: await read() });
+       await go("auto");
+@@ -60,18 +73,104 @@
+       prepared = 0;
+       continue;
+     }
++    if(!hp && /伤 [1-9]/.test(header)){
++      const key=await p.locator('[data-remedy="recoverArt"]').count() && (lost[scene]>=1||["split","protect","mark"].includes(scene))?"recoverArt":"rest";
++      const quick=p.locator('[data-remedy="'+key+'"]');
++      if(await quick.count()){
++        write({...a,action:key,audio:await read()});
++        if(key==="recoverArt"){await picture("remedy-"+scene);prepared++;}
++        await quick.click();await wait(150);continue;
++      }
++    }
++    const at=scene+"-"+(header.includes("元婴")?"n":"g");
++    const attempt=async(tab,ids)=>{
++       const trigger=p.locator('[data-desk="'+tab+'"]');
++       if(!await trigger.count())return false;
++       await trigger.click();const z=await snap();
++       const target=ids.find(k=>z.opts.some(x=>x[0]===k&&!x[2]));
++       if(target){
++        write({...z,action:target,audio:await read()});
++        if(target.startsWith("engrave-")||target==="cropBarter"||target==="surveyTogether"){
++          for(const spot of ["pool","arch","mat"]){
++           await p.locator(".court ."+spot).click({timeout:2000});await wait(300);
++           await picture("home-"+spot+"-"+scene);
++          }
++        }
++        if(await p.locator("[data-court-all]").count())await p.locator("[data-court-all]").click();
++        if (tab==="洞府" && /^(sowLotus|guardLotus|cropBarter|listenDoor|homeEcho|surveyTogether|build-garden|spring-crop)/.test(target)){
++          const spot=/Door|Echo/.test(target)?"arch":target==="surveyTogether"?"mat":"pool";
++          await p.locator(".court ."+spot).press("Enter");await wait(340);
++          await picture("focus-"+target);
++        }
++        if(target.startsWith("quench-")){await p.locator(".court .hearth").click();await wait(320);await picture("coforge")}
++        await picture("shop-"+target);await go(target);
++        await wait(245);await picture("bought-"+target);
++       }
++       if(await p.locator("[data-menu=ledger-back]").count())await p.locator("[data-menu=ledger-back]").click();
++       return !!target;
++    }
++    if(i===0&&["keys","note","one"].includes(scene)&&await attempt("洞府",["quench-saber","quench-mine"]))continue;
++    if(!seen.has("tryRelic")&&["lands","keys","gate"].includes(scene)){
++      seen.add("tryRelic");
++      if(await attempt("行装",[["relic-bell","relic-lamp"],["relic-lamp","relic-bell"],["relic-mirror","relic-bell"]][i])) continue;
++    }
++    if(scene==="imprint"&&i===2&&!seen.has("saveForSeed")&&await p.locator("[data-menu=prepare]").count()){
++      await p.locator("[data-menu=prepare]").click();
++      const m=await snap();
++      if(m.opts.some(x=>x[0]==="work36"&&!x[2])){write({...m,action:"work36",audio:await read()});await go("work36");work+=36;}
++      if(await p.locator("[data-menu=back]").count())await p.locator("[data-menu=back]").click();
++      seen.add("saveForSeed");continue;
++    }
++    if(scene==="auction"&&i===2&&await attempt("集市",["pass-ore","pass-map","pass-scroll","lot-seed"]))continue;
++    if(["sea","imprint","assembly","seals","test","emerge","middle","keys","note","one","auction","lands","release","late"].includes(scene)&&!seen.has(at+"buy")){
++      if(scene==="sea"&&await attempt("集市",[i===1?"meltRune":"preserveRune"]))continue;
++      if(await attempt("集市",["commissionArt"]))continue;
++      if(i===0&&await attempt("旧约",["challenge-sand","challenge-bud","challenge-fire","challenge-gem"]))continue;
++      if(i===1&&await attempt("旧约",["take-sand","yield-bud","yield-fire","favor-que","challenge-gem"]))continue;
++      if(i===2&&await attempt("旧约",["yield-sand","share-bud","yield-bud","yield-gem"]))continue;
++      if(i===0&&await attempt("集市",["huntHorn","sellHorn","duty-free","mendRift"]))continue;
++      if(i===2&&await attempt("集市",["huntHorn","elixir","duty-home"]))continue;
++      if(i===2&&await attempt("洞府",["surveyTogether","build-garden","spring-crop","sowLotus","guardLotus","cropBarter","elixir"]))continue;
++      if(i===0&&await attempt("传承",["refine-tideSeal2","temper-tideSeal","wakeSoul","takeGate","spirit-tideSeal"]))continue;
++      if(i===0&&await attempt("旧约",["takeCore"]))continue;
++      if(i===2&&await attempt("旧约",["reserveGem"]))continue;
++      if(i===1&&await attempt("集市",["duty-guest"]))continue;
++      if(scene==="seals"&&i!==1&&await attempt("洞府",["listenDoor","homeEcho"]))continue;
++      if(scene==="auction"&&i===0&&await attempt("集市",["chartSale"]))continue;
++      if(["emerge","middle","keys","note","one"].includes(scene)&&!seen.has("spell"+at)){
++        if(await attempt("传承",["refine-tideSeal"+[0,2,1][i],"refine-spiritPearl"+i,"studyArt"])){seen.add("spell"+at);continue;}
++      }
++      if(scene==="imprint"&&await attempt("传承",["studyArt"]))continue;
++      if((scene==="assembly" && i!==1 || ["emerge","keys","one"].includes(scene))&&await attempt("洞府",["build-array"]))continue;
++      if(scene==="emerge"&&i===2&&await attempt("洞府",["build-garden"]))continue;
++      if(scene==="one"&&i===2&&await attempt("洞府",["cropBarter"])) continue;
++      if(scene==="one"&&await attempt("洞府",["will-partner","will-student","will-school"]))continue;
++      seen.add(at+"buy");
++    }
++    if(["emerge","keys","one","gate"].includes(scene)&&!seen.has("inscribe"+scene)){
++      const ids=i===1?["engrave-pear"]:i===2?["engrave-su","engrave-student","engrave-pear"]:["engrave-qin","engrave-student","engrave-pear"];
++      if(scene!=="emerge"||!available("apprentice")){
++       seen.add("inscribe"+scene);
++       if(await attempt("洞府",ids))continue;
++      }
++    }
++    if (["seals","test","assembly"].includes(scene) && i!==1 && valid("grow")){
++      if (await attempt("传承",["teachMove-he","teachMove-ji","teachMove-que","teachMove-ruan","teachMove-gu","teachMove-su","teachMove-shen","teachMove-qin"])) continue;
++      if (await attempt("洞府",["build-array","spring-train"])) continue;
++    }
+     const plan = {
++      oldHome:["traceDoor","measurePear","measure"],
+       answer: ["both", "stay"],
+       bid: i === 1 ? ["pass"] : ["joint", "raise", "pass"],
+       he: [i === 1 ? "give" : "he"],
+       pool: ["embryo", "sword", "lotus", "pool"],
+       brew: ["self", "hire"],
+       thunder: [i === 2 ? "safe" : "hard"],
+-      late: [["force", "mind", "earth"][i]],
++      late: [["force", "mind", "earth"][i],"offerUpper"],
+       seal: [i === 1 ? "manual" : "seal"],
+       promise: ["pledge", "apart"],
+       ridge: ["wait", "friend"],
+-      ridgeEnd: ["ask", "friend"],
++      ridgeEnd:i===1?["friend","bye"]:["ask","friend"],
+     };
+     if (scene === "navigate" && opts.some(([id]) => id.startsWith("align"))) {
+       const targets = a.story
+@@ -108,19 +207,89 @@
+         if(scene==="emerge"&&available("apprentice")&&!valid("apprentice"))plan.emerge=["work4"];
+         if(scene==="shell"||scene==="stele")plan[scene]=[await require("../lives-1229/device.cjs")(p,opts,scene,scene==="shell"?"crab":"trace",picture)];
+       }
+-      if(scene==="gate"&&!seen.has("letters")){
++      if(scene==="one"&&!seen.has("letters")){
+         seen.add("letters");
+         await p.getByRole("button",{name:"行囊与旧事"}).click();
+         await wait(240);
+-        await picture("letters");
++        const row=p.locator(".notes details.peer summary").first();
++        if(await row.count())await row.press("Enter");
++        await wait(200);await picture("letters");
+         console.log("LETTERS",await p.locator(".notes").innerText().then(x=>x.split("行迹")[0]));
+-        await p.locator(".notes button").click();
++        await p.locator(".notes > button").click();
+       }
+     }
++    if(i!==1) {
++      plan.bell=["listen","bell"];plan.tomb=[i===0?"cord":"carve"];
++      plan.pactPort=["deliver","signPact"];plan.assay=["divide","sample","warmTest"];
++      plan.release=["fourthCut","trial"];
++    }
++    if(i===0) {plan.tea=["early"];plan.lands=["forgeLand","toNorth","join","resume","valley","stele"];plan.lightning=["temperTogether","forge"];plan.keys=["requestFord","share","grow","seekSecond","marrow"];}
++    if(i===2) {plan.lands=["forgeLand","join","resume","valley","stele"]; plan.fourth=["readOld","tap","push"];}
++    if(i!==1 && scene==="north"&&!seen.has("practiced")&&valid("practiceCut")) {seen.add("practiced");plan.north=["practiceCut"];}
++    if(i===2&&scene==="truthSky"&&available("jointSky"))plan.truthSky=["jointSky","work4"];
++    if(i===0&&scene==="gate"&&available("pairGate"))plan.gate=["pairGate","work4"];
++    if(scene==="crossing"){
++     if(!seen.has(a.title)){seen.add(a.title);await picture("trial"+seen.size)}
++     if(!seen.has("turn")){plan.crossing=["watchTurn"];seen.add("turn")}else plan.crossing=["watchGate"]
++    }
++    if(i===1){plan.gate=["lead","keepForge","knock"];plan.keys=["share","grow","seekSecond","marrow"];}
++    if(i===0&&scene==="forgeHome")plan.forgeHome=["moveForge"]
++    if(i===0&&valid("fold")&&!seen.has("picCouncil")){seen.add("picCouncil");await picture("seat")}
++    if(valid("pressGate")){plan.gate=["pressGate"];if(!hp)await picture("dispute")}
++    if(i===1&&scene==="one")plan.one=["grow","visitHome","leaveSpace","sign"]
++
++    if(i!==1){plan.oldHall=["oldStep","nextYear"];plan.oldFerry=["oldKnot","pour"];plan.one=["grow","visitHome","writeBack","sign"]}
++    if(false){plan.keys=["council"];seen.add("folded")}
++    if(valid("fold"))plan[scene]=["deny","fold"]
++    plan.ford=["wake","sail"];
++    plan.petition=[["deny","silence","allow"][i],"goThunder","deny"];
++    plan.oldBlade=[i===1?"pullFlag":"handSword"];
++    plan.separateTide=["seeTide","separateWays"];
++    if(i===1){
++      plan.promise=["apart"];plan.ridgeEnd=["friend","bye"];plan.contract=["no"];plan.peaks=["cut"];
++      plan.stele=["raceMap","shadowMap","trace"];plan.one=["grow","shortHome","sign"];
++      plan.keys=["grow","seekSecond","underNet","leaveNet","marrow"];
++      plan.lands=["forgeLand","stele","join","resume"];
++    }
++    if(scene==="keys"&&valid("study"))plan.keys=["study"];
++    if(scene==="keys"&&valid("guideSeal")&&valid("set0")&&!sums.length&&i===1){
++      await go("guideSeal");await picture("first-fire");continue;
++    }
++    if(scene==="keys"&&valid("set0")&&!sums.length){
++      function solve(nums){
++        if(nums.length===1)return nums[0]===24?[]:null;
++        for(let j=0;j<nums.length;j++)for(let l=0;l<nums.length;l++)if(j!==l){
++          const x=nums[j],y=nums[l],a=[x+y,x-y,x*y,x/y];
++          for(let n=0;n<4;n++)if(a[n]>0&&Number.isInteger(a[n])){
++            const sub=solve([...nums.filter((_,q)=>q!==j&&q!==l),a[n]]);
++            if(sub)return [j,l,n,...sub];
++          }
++        }
++      }
++      sums=solve(opts.filter(x=>x[0].startsWith("set")).map(x=>Number(x[1].match(/\d+/)[0])));
++      await picture("net");
++    }
++    if(sums?.length)plan.keys=["set"+sums.shift()];
++    if(available("verify")&&scene==="keys")plan.keys=["verify","fund"];
++    if(valid("seize-trialBank")){plan.keys=["seize-trialBank"];await picture("seize");}
++    if(scene==="sky"||scene==="petition"||scene==="separateTide")console.log(scene,opts);
++    if(valid("pressGate"))plan.gate=["pressGate"];
++    if(scene==="heart" && i===1 && valid("severHeart"))plan.heart=["severHeart"];
++    if (valid("warmTest")||valid("sample"))await picture(valid("warmTest")?"sampled":"testing");
++    if(valid("grow") && !available("meditate") && !available("seekSecond") && !available("share") && !available("marrow") && !available("requestFord")) {
++      if(i===1 && valid("nurture"))plan[scene]=["nurture"];
++      else if(i!==1 && ["seals","test","one","note","middle"].includes(scene)){
++        const steps=opts.filter(x=>["fast","grow","insight"].includes(x[0]) && !x[2]);
++        const age=x=>Number(x[1].match(/出关约(\d+)岁/)?.[1]??9999);
++        plan[scene]=steps.sort((a,b)=>age(a)-age(b)).map(x=>x[0]);
++      }
++    }
++    if(valid("grow") && ["test","seals"].includes(scene))await picture("age-"+scene);
+     let action = plan[scene]?.find(valid) || opts[0]?.[0],
+       side = "";
+     if (await p.locator("[data-menu=prepare]").count()) {
+-      if (process.env.LIVES && scene==="emerge"&&i!==1&&available("apprentice")&&!valid("apprentice")) side="work4";
++      if(i===0&&scene==="forgeHome"&&available("moveForge")&&!valid("moveForge")||i===0&&scene==="gate"&&available("pairGate")&&!valid("pairGate")||i===2&&scene==="truthSky"&&available("jointSky")&&!valid("jointSky")) side="work4";
++      else if (process.env.LIVES && scene==="emerge"&&i!==1&&available("apprentice")&&!valid("apprentice")) side="work4";
+       else if (/伤 [1-9]/.test(header)) side = "rest";
+       else if (lost[scene] >= 2 && prepared < Math.min(4, lost[scene]))
+         side = "focus";
+@@ -130,7 +299,17 @@
+       await p.locator("[data-menu=prepare]").click();
+       const m = await snap();
+       if (!m.opts.some((x) => x[0] === side && !x[2])) side = "work4";
+-      if (side === "work4") work += 4;
++      if (side==="work4"){
++       if(await p.locator("[data-menu=back]").count())await p.locator("[data-menu=back]").click();
++       if(await attempt("传承",["teachMove-gu","teachMove-qin","teachMove-he","teachMove-shen","teachMove-ji","teachMove-ruan","teachMove-su","teachMove-que"])) continue;
++       if(await attempt("集市",["commissionArt","sellFire","sellStars","sellHarvest","breakUpper"])) continue;
++       if(await attempt("传承",["sell-gotGrain","sell-gotIron","sell-gotScale"]))continue;
++       if(await attempt("洞府",["cropSell"]))continue;
++       await p.locator("[data-menu=prepare]").click();
++       if(scene!=="auction"&&m.opts.some(x=>x[0]==="work12"&&!x[2]))side="work12";
++       if(["gate","forgeHome"].includes(scene)&&m.opts.some(x=>x[0]==="work36"&&!x[2]))side="work36";
++       work+=+side.slice(4);
++      }
+       if (side === "focus") prepared++;
+       action = side;
+     } else if (!valid(action))
+--- a/lineage-1229/valves.cjs
++++ b/lineage-1229/valves.cjs
+@@ -7,6 +7,7 @@
+     .evaluateAll((es) => es.map((e) => e.classList.contains("on")));
+   if (!lights.length) throw Error("missing device");
+   await picture("valves-" + lights.length + "-" + lights.map(Number).join(""));
++  if(has("guideSeal"))return "guideSeal";
+   if (has("verify")) return "verify";
+   for (let mask = 1; mask < 1 << lights.length; mask++) {
+     const flip = (k) =>
+--- a/lives-1229/device.cjs
++++ b/lives-1229/device.cjs
+@@ -6,6 +6,7 @@
+   const pieces = await p.locator(".device .piece span").allTextContents();
+   const desc = await p.locator(".puzzle").innerText();
+   await picture("device-" + scene + "-" + pieces.join("").replaceAll("/", "_"));
++  if(has("guideSeal"))return "guideSeal";
+   if (has("verify")) return "verify";
+   const moves = [];
+   if (scene === "well") {
+--- a/lives-1229/roster.cjs
++++ b/lives-1229/roster.cjs
+@@ -1,5 +1,5 @@
+-module.exports = [
+-  ["林望舒", "blade", 56231, false, "fair"],
+-  ["陆松年", "breath", 84217, true, "cold"],
+-  ["谢听雨", "spring", 43859, false, "give"],
++module.exports=[
++ ["陆问潮","blade",41273,false,"fair"],
++ ["顾长澜","breath",71633,true,"cold"],
++ ["谢云青","spring",58481,false,"give"]
+ ];

@@ -135,7 +135,7 @@ export function runSecond(input: State, c: VolumeCommand) {
         if (t.status === "alive") {
           if (t.month % 3 === 0) t.second!.cash.hall += 300;
           if (a.practice !== undefined) {
-            const gain = cultivationMonth(t, a.practice);
+            const gain = cultivationMonth(t, a.rotation?.(t.month-input.month) ?? a.practice);
             t.cultivationRemainder = gain.remainder;
             t.foundationJourney.cultivation = Math.min(
               foundationCap(t),

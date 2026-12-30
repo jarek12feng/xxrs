@@ -1,3 +1,4 @@
+import { validClaim, type Claim } from "./spring-claim";
 import { peiHere, yanHere } from "./peers";
 import type { State } from "../world";
 import type { BattleState, Move } from "../combat";
@@ -168,6 +169,7 @@ export const lodges = ["plain", "blade", "spring", "breath"] as const;
 export const routes = ["estate", "snow", "frontier"] as const;
 export type Route = (typeof routes)[number];
 export interface Second {
+  claim?: Claim;
   useHerbs?: boolean;
   scene: Scene;
   duel: Duel | null;
@@ -269,7 +271,8 @@ export function validSecond(s: State, version: number) {
   )
     return false;
   if (
-    Object.keys(v).length !== Object.keys(freshSecond(s)).length + (Object.hasOwn(v, 'useHerbs') ? 1 : 0) ||
+    !validClaim(v, version) ||
+    Object.keys(v).length !== Object.keys(freshSecond(s)).length + Number(Object.hasOwn(v,"claim")) + (Object.hasOwn(v, 'useHerbs') ? 1 : 0) ||
     Array.isArray(v.lost) ||
     Array.isArray(v.flags) ||
     Object.keys(v.cash).length !== Object.keys(people).length ||

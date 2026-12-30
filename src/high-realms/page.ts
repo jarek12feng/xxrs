@@ -1,3 +1,4 @@
+import { beforeRetreat } from "../abode/seasons";
 import { retreatTerms, horizon } from "./retreat";
 import { lostUse, past } from "../economy/fortune";
 import { cash, transfer, short, remember } from "../economy/holdings";
@@ -281,7 +282,7 @@ export function page(s: State) {
   function train(target: number, to: string) {
     const { need, mature, sword, local, ordinary, quick } = retreatTerms(s, target);
     const preview = (time: number, gain = 0) =>
-      (sword ? " · 八胜引剑入阵" : "") + horizon(s, time, mature, gain);
+      (sword ? " · 八胜引剑入阵" : "") + horizon(s, time, mature, gain) + beforeRetreat(s,time);
     const settle = (text: string) => {
       v.power = target;
       if (s.realm === 2) s.outerSea.cultivation = target;

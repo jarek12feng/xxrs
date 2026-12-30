@@ -4,6 +4,7 @@ import VolumeAtlas from "../wayfaring/VolumeAtlas.vue";
 import { loadoutNote } from "../equipment/volume-loadout";
 import { heroPoseArt } from "../presentation/art";
 import { company } from "./company";
+import { bySpot, greeting, type Spot } from "../abode/visits";
 import Courtyard from "../abode/Courtyard.vue";
 import FieldDecisions from "./FieldDecisions.vue";
 import LongwindCurrents from "../foundation-journey/LongwindCurrents.vue";
@@ -107,6 +108,14 @@ const backgrounds: Record<string, string> = {
   "zhaoxuan-outer-gate-v1": "secret-pact",
 };
 const desk = ref<Desk>();
+const spot = ref<Spot>();
+watch(desk, () => { spot.value = undefined });
+const hasAction=(id:string)=>data.value.list.some(a=>a.id===id);
+const courtActions = computed(()=>data.value.list.filter(a=>bySpot(a.id)));
+function pickSpot(site:Spot) {
+  spot.value=spot.value===site?undefined:site;
+  dock.value?.scrollTo?.(0,0);
+}
 const atHome = computed(() => desk.value === "洞府");
 const desks = computed(() => [
   ...new Set(
@@ -126,27 +135,12 @@ const guide = computed(() => ({
           ? "所求 · " + props.game.estate.history.goal + "。"
           : "") + "百下品抵一中品。上品与极品须亲自取用。",
   传承: relics.value || "御使已炼纹的法宝，斗法时方能使出那一招。",
-  洞府: dwelling.value,
+  洞府: atHome.value && late.value ? greeting(props.game,spot.value,hasAction) : dwelling.value,
   行装: loadoutNote(props.game),
   旧约: offerNote(props.game) || "说定的炉期和阵资，闭关时也会到期。",
 }));
 const land = computed(() => {
-  if (atHome.value) {
-    const m = props.game.abode?.mode;
-    return (
-      "/art/" +
-      (m === "crop"
-        ? "qi-progression/medicine-valley-spring"
-        : m === "sword"
-          ? "nascent-journey/forge-terrace"
-          : m === "star" || m === "train"
-            ? "moon-pool/terrace"
-            : m === "crystal" || m === "sell"
-              ? "nascent-journey/springless-valley"
-              : "companionship/lamp-room") +
-      ".webp"
-    );
-  }
+  if (atHome.value || late.value?.duel?.source==="homeEcho") return "/art/shadow-trail/courtyard.webp";
   const key = frame.value.background;
   return (
     "/art/" + (backgrounds[key] ?? "foundation-journey") + "/" + key + ".webp"
@@ -172,6 +166,7 @@ const current = computed(() => !late.value && v.value.scene === "flow" && "curre
 const actor = computed(() => {
   const name = frame.value.actor;
   if (!name) return "";
+  if(name==="门外残念")return heroPoseArt(props.game,"idle");
   if (late.value) {
     if (["双岸雷潮", "器中劫雷", "劫雷", "试雷阵", "裂界关"].includes(name))
       return "/art/nascent-tribulation/lightning-strike-v1.webp";
@@ -254,13 +249,15 @@ const lead = computed(() =>
 const remedies = computed(()=> !desk.value && !prep.value && !d.value && props.game.injury
   ? data.value.list.filter(a=>a.side && (a.id==="rest" || (a.id==="recoverArt"&&!a.blocked))) : []);
 const swift=ref(false);
-const choices = computed(() =>
-  data.value.list.filter((a) =>
+const choices = computed(() => {
+  const selected=spot.value;
+  if(atHome.value && selected) return courtActions.value.filter(a=>bySpot(a.id)===selected);
+  return data.value.list.filter((a) =>
     "section" in a && a.section
       ? a.section === desk.value
       : !desk.value && !!a.side === prep.value,
-  ),
-);
+  );
+});
 let timer: ReturnType<typeof setTimeout>,
   gone = false;
 function followLead() {
@@ -300,6 +297,16 @@ async function take(action: string) {
     ok = await props.act({ type: "volume", step: b.value.step, action });
   } finally {
     lock.value = false;
+  }
+  if (ok && !gone && atHome.value) {
+    if (action === "surveyTogether" || action.startsWith("quench-"))
+      spot.value = bySpot(action);
+    if (spot.value) {
+      await nextTick();
+      dock.value?.scrollTo?.(0, 0);
+      if (document.activeElement === document.body)
+        dock.value?.querySelector<HTMLButtonElement>("[data-court-all]")?.focus();
+    }
   }
   if (
     !gone &&
@@ -530,6 +537,7 @@ const notes = computed(() => {
     <Transition name="landscape"
       ><div
         class="view-land"
+        :class="{ courtyard: atHome || late?.duel?.source==='homeEcho' }"
         :key="land"
         :style="{ backgroundImage: 'url(' + land + ')' }"
     /></Transition>
@@ -584,7 +592,7 @@ const notes = computed(() => {
         class="words"
         :class="{ greeting: !late && v.scene === 'ferry' && !details && !desk }"
         aria-live="polite"
-        :key="aside ? 'aside' : details ? 'details' : d ? frame.tell : frame.story"
+        :key="spot || (aside ? 'aside' : details ? 'details' : d ? frame.tell : frame.story)"
       >
         {{
           aside && other && !d ? other.name + "　" + other.words : desk
@@ -623,7 +631,7 @@ const notes = computed(() => {
           {{ a.text }}
         </button>
       </template>
-      <Courtyard v-if="late && atHome" :game="game" />
+      <Courtyard v-if="late && atHome" :game="game" :spot="spot" :available="hasAction" @pick="pickSpot" @close="spot=undefined" />
       <FieldDecisions v-if="!desk && !prep && !d && !puzzle && !late?.trip && !landmarks.length && !late?.raid && !late?.council?.visit"
         :game="game" :actions="choices" :locked="!!lock || busy" @take="take"/>
       <LongwindCurrents v-if="current && !atHome" :current="current" />
@@ -647,11 +655,11 @@ const notes = computed(() => {
         :data-actor="frame.actor"
         :aria-label="'查看' + frame.actor"
         :class="{
-          mirror: person?.mirror ?? ['界外身', '小界心魔', '碑中身', '碑中真影'].includes(frame.actor),
+          mirror: person?.mirror ?? ['界外身', '小界心魔', '碑中身', '碑中真影', '门外残念'].includes(frame.actor),
           cultivator: !!person && !!late,
           ember: frame.actor === '秦照晚' && !late && (!!d || v.scene === 'fire'),
           array: d && !person && !beasts[frame.actor] &&
-            !['界外身', '小界心魔', '碑中身', '碑中真影'].includes(frame.actor),
+            !['界外身', '小界心魔', '碑中身', '碑中真影', '门外残念'].includes(frame.actor),
         }"
         @click="inspect"
       >
@@ -720,6 +728,7 @@ const notes = computed(() => {
           {{ x }}
         </button>
       </nav>
+      <button v-if="atHome && spot" data-court-all @click="spot=undefined">查看全府</button>
       <button v-for="a in remedies" :key="a.id" :data-remedy="a.id" :disabled="lock||busy" @click="take(a.id)">
         {{a.text}} · {{a.months}} 月<span>{{a.hint}}</span>
       </button>
@@ -1126,7 +1135,11 @@ const notes = computed(() => {
 .second[data-stage="pool"] .actor-body {
   bottom: 25%;
 }
-.second[data-high="true"] .view-field:has(.court) .hero-body.solo {left: 9%;bottom:22%;height:45%;}
+.second[data-high="true"] .view-field:has(.court) .hero-body.solo {left: 5%;bottom:22%;height:45%;}
+.second .view-land.courtyard {background-position:right center;right:clamp(292px,25vw,420px);mask-image:linear-gradient(to right,black 95%,transparent);}
+.second[data-stage="spring"]:not(.fighting) .hero-body {left:6%;bottom:20%;}
+.second[data-stage="spring"]:not(.fighting) .actor-body {right:5%;bottom:21%;height:45%;}
+.second .actor-body[data-actor="门外残念"] img {opacity:.76;filter:brightness(.72) saturate(.45) drop-shadow(0 0 12px #abecff);}
 .second[data-high="false"][data-stage="split"] .hero-body { left: 4%; }
 .second[data-high="false"][data-stage="split"] .actor-body { right: 3%; }
 .second[data-high="true"]:not(.fighting):is([data-stage="release"],[data-stage="verdict"],[data-stage="heart"],[data-stage="oldHome"],[data-stage="oldFerry"]) .hero-body.solo { left: 13%; }

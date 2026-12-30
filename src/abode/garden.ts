@@ -1,3 +1,4 @@
+import { active, credit, note } from "../economy/peers/house";
 import { season } from "../economy/livelihood";
 import type { Page } from "../high-realms/page";
 import type { State } from "../world";
@@ -8,14 +9,26 @@ import { bought, past } from "../economy/fortune";
 export function plantAge(s: State) {
   return Math.floor((s.estate?.history?.age ?? 0) / 12);
 }
+export function needsGuard(s: State) {
+  return (
+    !!s.estate?.history?.planted && plantAge(s) >= 60 && !past(s, "flower")
+  );
+}
 export function growRoot(s: State, months: number) {
   const h = s.estate?.history;
   if (!h?.planted || !months || s.abode?.mode !== "crop") return "";
+  if (needsGuard(s))
+    return months >= 12 ? "鹿蹄踏过池岸，莲根未能再长。须回府护花。" : "";
   const before = plantAge(s);
   h.age += months * (s.journey.main === "spring" ? 2 : 1);
+  // An unguarded lotus stops at first bloom, even across a long retreat.
+  // Older saves already past that point keep all their earned age.
+  if (!past(s, "flower")) h.age = Math.min(h.age, 720);
   const after = plantAge(s);
   if (before < 60 && after >= 60 && !past(s, "flower") && !past(s, "wither"))
-    return "霜角鹿循香而来。回药园护花，或趁早取走莲心。";
+    return "霜角鹿循香而来，莲根停长。回府护花，或趁早取走莲心。";
+  if (before < 120 && after >= 120 && !past(s, "orchardShare"))
+    return "莲心凝出一线金光。药力已足一百二十年。";
   if (before < 100 && after >= 100)
     return "还神莲结了百年莲子，药园外多了一张求药帖。";
   if (before < 30 && after >= 30) return "莲叶已经铺满半池，莲心可以入丹了。";
@@ -75,8 +88,7 @@ export function garden(p: Page) {
       age >= 60 &&
       !past(s, "wither") &&
       p.v.marks.includes("spring") &&
-      s.month < 3960 &&
-      !v.lives?.frost?.passed
+      active(s, "ji")
     )
       add(
         "shareBlossom",
@@ -85,8 +97,9 @@ export function garden(p: Page) {
         () => {
           remember(s, "flower", "orchardShare");
           b.last = "纪闻霜把半枚莲心收进袖中。“明年它还开。我替你记着日子。”";
-          if (v.lives?.frost) v.lives.frost.cash += 12000;
-          else v.funds.sect += 12000;
+          credit(s, "ji", 12000);
+          note(s, "ji", "替你守过莲池，分得半枚莲心。");
+          b.cue = "reunion";
         },
       );
     if (age >= 10)
@@ -141,8 +154,7 @@ export function garden(p: Page) {
       ripe &&
       !past(s, "giftWen") &&
       has("wen") &&
-      !has("lostWen") &&
-      s.month < 3960
+      active(s, "wen")
     )
       add(
         "sendWen",
@@ -154,7 +166,16 @@ export function garden(p: Page) {
           b.last = "随药匣回来的，是一枚弯银针。纸上只写了四个字。“手别再抖。”";
         },
       );
-    if (age >= 60 && ripe && v.lives?.student && !v.lives.student.passed)
+    if (
+      age >= 60 &&
+      ripe &&
+      v.lives?.student &&
+      !v.lives.student.passed &&
+      v.lives.student.mission !== "away" &&
+      v.lives.student.mission !== "refused" &&
+      v.lives.student.stage !== "retreat" &&
+      !has("scar")
+    )
       add(
         "leaveRoot",
         "以莲心给沈砚舟续脉",
@@ -171,7 +192,11 @@ export function garden(p: Page) {
   if (
     student &&
     !student.passed &&
-    student.stage !== "settled" &&
+    student.stage === "seeking" &&
+    student.mission !== "away" &&
+    student.mission !== "refused" &&
+    !has("scar") &&
+    student.due + 12 < student.end &&
     !past(s, "steward") &&
     h?.planted &&
     a.mode === "crop"

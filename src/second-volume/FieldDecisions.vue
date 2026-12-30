@@ -59,6 +59,15 @@ const sites = computed<Site[]>(() => {
       ["rope", "接腕绳", "", 70, 56],
     ];
   if (!props.game.high) {
+    if (stage.value === "spring")
+      return [
+        ["inspect-blade", "剑痕", "sword", 40, 61],
+        ["inspect-spring", "药香", "ziyun-root", 50, 43],
+        ["inspect-breath", "回流", "route-map", 60, 61],
+        ["liftFlag","揭苔","route-map",50,61],
+        ["shareSpring","分旗","route-map",43,59],
+        ["buySpring","换契","spirit-stone",57,59],
+      ];
     if (stage.value === "letter")
       return [
         ["return", "还图", "route-map", 65, 57],
@@ -262,6 +271,12 @@ const focus = computed(
         />
       </g>
     </svg>
+    <svg v-if="stage==='spring' && game.second?.claim" class="claim-flag" viewBox="0 0 90 150" aria-hidden="true">
+      <path d="M13 147L23 4" stroke="#5a3921" stroke-width="5"/>
+      <path d="M21 12Q41 20 77 10L62 37L78 64Q45 72 18 64Z" fill="#29504b" stroke="#ecce8c" stroke-width="2"/>
+      <path d="M24 40L45 24L61 40L42 56Z M37 40L44 32L51 40L43 48Z" fill="none" stroke="#e4c47a" stroke-width="2"/>
+      <path d="M12 146Q26 120 7 106M14 126Q33 124 30 111M16 121Q0 120 6 108" stroke="#63834c" stroke-width="6" fill="none"/>
+    </svg>
     <button
       v-for="{ act, label, art, x, y } in objects"
       :key="act.id"
@@ -294,6 +309,7 @@ const focus = computed(
   </div>
 </template>
 <style scoped>
+.claim-flag {position:absolute;left:60%;bottom:24%;height:27%;filter:drop-shadow(0 4px 5px #06131688);}
 .mirror-life {
   position: absolute;
   top: 28%;
