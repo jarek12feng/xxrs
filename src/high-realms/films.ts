@@ -1,3 +1,4 @@
+import { heartMemory } from "./heart-mirror";
 import type { State } from "../world";
 import type { Screening } from "../presentation/cinema";
 export function volumeFilm(old: State, s: State): Screening | undefined {
@@ -30,15 +31,9 @@ export function volumeFilm(old: State, s: State): Screening | undefined {
   if (b.scene === "heart" && !a.marks.includes("storm"))
     return {
       kind: "heart",
-      memories: [
-        "ferry",
-        a.marks.includes("lostWen")
-          ? "charred"
-          : a.marks.includes("wen")
-            ? "needle"
-            : "box",
-        a.marks.includes("skill") ? "blade" : "leaf",
-      ],
+      ...(s.social.gender === "male"
+        ? { mirror: heartMemory(s) }
+        : { memories: ["ferry", a.marks.includes("lostWen") ? "charred" : a.marks.includes("wen") ? "needle" : "box", a.marks.includes("skill") ? "blade" : "leaf"] as const }),
     };
   if (
     a.scene === "truthSky" &&

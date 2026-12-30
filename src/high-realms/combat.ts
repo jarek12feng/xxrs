@@ -29,7 +29,8 @@ import {
 import { readiness } from "../combat/game";
 import { realmPressure } from "../realm-pressure";
 import { duelTitle } from "../second-volume/peer-realm";
-import type { Page } from "./page";
+import { lostUse } from "../economy/fortune";
+import type { Flourish, Page } from "./page";
 
 const stance = ["guard", "strike", "discern"] as const;
 export function combat(p: Page) {
@@ -96,7 +97,12 @@ export function combat(p: Page) {
     function shift(damage: number, incoming: number, note: string) {
       adjustments.push({ phase: "exchange", damage, incoming, note });
     }
-    const cadence = resonate(s, move, expected, adjustments);
+    const flourish: Flourish = {};
+    const h = s.estate?.history;
+    if (!d.turn && h?.vessel && !h.victories && !lostUse(s, h.vessel) &&
+        s.treasures.artifacts.includes(h.vessel) && (v.spentTool !== h.vessel || has("toolFixed")))
+      flourish.tool = h.vessel;
+    const cadence = resonate(s, move, expected, adjustments, tool => { flourish.tool = tool; });
     attunement(s, move, expected, e.kind, shift);
     if (v.heart && d.turn === 0 && (v.scene.startsWith("storm") || key === "protect")) {
       if (v.heart.choice === "carry") shift(0, -9, "旧事护心");
@@ -315,19 +321,20 @@ export function combat(p: Page) {
     if (usingMain && main === "spring" && d.turn > 2 && move === "guard")
       shift(3, -7, "长春续脉");
     let technique = "";
-    function applyCounter(damage: number, incoming: number, name: string) {
+    function applyCounter(damage: number, incoming: number, name: string, art?: Flourish["art"]) {
+      flourish.art = art;
       technique = name;
       shift(damage, incoming, name);
     }
     if (usingMain && move === expected) {
       if (main === "breath" && move === "discern")
-        applyCounter(6, -6, "归元照影");
+        applyCounter(6, -6, "归元照影", "breath");
       if (main === "blade" && d.effect === "strike" && move !== "strike")
         applyCounter(6, -14, "听松收锋");
       if (main === "blade" && d.effect === "guard" && move === "strike")
-        applyCounter(18, 0, "借势出鞘");
+        applyCounter(18, 0, "借势出鞘", "blade");
       if (main === "spring" && d.turn >= 3 && d.effect === "guard" && move !== "guard")
-        applyCounter(10, -5, "长春回枝");
+        applyCounter(10, -5, "长春回枝", "spring");
     }
     if (reversal)
       shift(
@@ -469,6 +476,7 @@ export function combat(p: Page) {
       cadence,
       concealed,
       technique,
+      flourish: flourish.art || flourish.tool ? flourish : undefined,
       notes: [
         ...adjustments.map((x) => x.note),
         s.treasures.ascendant?.active &&
@@ -632,10 +640,10 @@ export function combat(p: Page) {
         balanced: "均衡",
       }[v.auto] + (v.useHerbs ? " · 可耗灵草" : " · 不耗灵草") + (concealed ? "" : " · " + auto.name),
       () => play(auto),
-    );
+    ).flourish = auto.flourish;
   else {
     const basic = choices.find((c) => !c.forecast.herbs);
-    if (basic) add("auto", "自动斗法", "不动用灵草", () => play(basic));
+    if (basic) add("auto", "自动斗法", "不动用灵草", () => play(basic)).flourish = basic.flourish;
   }
   for (const c of choices)
     add(
@@ -644,7 +652,7 @@ export function combat(p: Page) {
       forecastHint(c.forecast, concealed, c.result.exchange.correct) +
         (!concealed && c.technique ? " · " + c.technique : ""),
       () => play(c),
-    );
+    ).flourish = c.flourish;
   if (!["split", "protect", "mark"].includes(key))
     add("withdraw", "撤招",
       key === "pledgeBlades" ? "生死帖作罢，失去先入权" :

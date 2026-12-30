@@ -66,7 +66,7 @@ function fragment(c: Context, sheet: HTMLImageElement, key: HeartImage, i: numbe
   c.restore();
 }
 
-export async function prepareHeart(canvas: HTMLCanvasElement, memories: readonly HeartImage[]) {
+export async function prepareHeart(canvas: HTMLCanvasElement, memories: readonly HeartImage[], echo?: (c: Context, t:number)=>void) {
   const c = canvas.getContext("2d")!;
   const [inner, soul, visions] = await Promise.all([
     layer("nascent-tribulation/inner"), layer("soul"),
@@ -103,6 +103,7 @@ export async function prepareHeart(canvas: HTMLCanvasElement, memories: readonly
     c.arc(0, 0, r, 0, turn);
     c.fill();
     c.restore();
+    echo?.(c,t);
     if (visions) memories.forEach((key, i) => fragment(c, visions, key, i, memories.length, t));
 
     if (flash > 0 && back < 1) {
