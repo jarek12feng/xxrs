@@ -1,3 +1,4 @@
+import { beforeAtlas } from "./before-atlas";
 import { beforeAll, expect, it } from "vitest";
 import { run } from "../docs/verification/high-1229/play";
 import { solutions } from "../docs/verification/paths-1229/solve";
@@ -147,10 +148,10 @@ it("同道亲观和各走各路，苏婉宁的阵石与自渡战果相同，不�
   expect(watch.high!.scene).toBe("gate");
 });
 it("旧档不补上古渡经历，伪造提前渡劫或旧版新经历拒绝读入", () => {
-  const previous = { ...at.assembly, version: 176 };
+  const previous = { ...beforeAtlas(at.assembly), version: 176 };
   delete previous.estate;
   expect(migrateSave(previous)!.high!.marks).toEqual(at.assembly.high!.marks);
-  expect(() => migrateSave({ ...at.petition, version: 176 })).toThrow();
+  expect(() => migrateSave({ ...beforeAtlas(at.petition), version: 176 })).toThrow();
   const bad = structuredClone(at.net);
   bad.high!.marks.push("suAhead");
   expect(validState(bad)).toBe(false);
@@ -207,7 +208,7 @@ it("古渡认尺才可落款，公图借流争席和护舟，私图另开三月�
       high: { ...share.high!, marks: [...share.high!.marks, "fordKept"] },
     }),
   ).toBe(false);
-  expect(() => migrateSave({ ...keep, version: 180 })).toThrow();
+  expect(() => migrateSave({ ...beforeAtlas(keep), version: 180 })).toThrow();
   const shared = act(share, "watch", "refuse"),
     solo = act(keep, "watch", "refuse");
   expect(highView(shared).frame.story).toContain("台下的约");

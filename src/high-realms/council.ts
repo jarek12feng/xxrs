@@ -137,7 +137,7 @@ function closed(s: State, k: Front) {
     i = places.indexOf(k);
   return i < 3
     ? deadlines({ v, has: (m) => v.marks.includes(m) })[i]!
-    : (v.thunderBy ?? Infinity) + (i === 4 ? 420 : 0);
+    : i===4 ? v.gateBy ?? (v.thunderBy ?? Infinity) + 420 : v.thunderBy ?? Infinity;
 }
 function reserved(s: State, k: Front) {
   const v = s.high!,

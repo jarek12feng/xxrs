@@ -6,8 +6,30 @@ defineProps<{ puzzle: Board & { help: string; failures: number } }>();
 </script>
 <template>
   <section class="puzzle" aria-label="阵心推演">
+    <div v-if="puzzle.flames" class="fires">
+      <button
+        v-for="(value, index) in puzzle.tokens"
+        :key="index"
+        :data-fire="index"
+        :disabled="
+          value.includes('·') ||
+          !puzzle.actions.some((a) => a.id === index && a.name.startsWith('取'))
+        "
+        :class="{ picked: value.includes('·') }"
+        @click="$emit('move', 'set' + index)"
+      >
+        <svg viewBox="-30 0 60 76" aria-hidden="true">
+          <path
+            d="M-2 2 Q-24 28 -15 34 L-22 24 Q-43 64 0 72 Q34 68 22 34 L16 40 Q20 17 -2 2"
+            fill="#c65d37"
+          />
+          <path d="M0 24 Q-35 64 0 66 Q20 65 0 24" fill="#ffc868" />
+        </svg>
+        <span>{{ value }}</span>
+      </button>
+    </div>
     <div
-      v-if="
+      v-else-if="
         !puzzle.diagram ||
         (puzzle.tokens.length &&
           !['rings', 'water'].includes(puzzle.diagram.kind))
@@ -52,6 +74,36 @@ defineProps<{ puzzle: Board & { help: string; failures: number } }>();
   color: #f1ebd6;
   font-size: clamp(15px, 1.25vw, 22px);
   line-height: 1.65;
+}
+.fires {
+  display: flex;
+  justify-content: center;
+  gap: 1vw;
+}
+.fires button {
+  display: grid;
+  place-items: center;
+  color: #ffefbd;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  padding: 0 0.5em;
+}
+.fires svg {
+  height: 8vh;
+  filter: drop-shadow(0 0 6px #f8963977);
+}
+.fires button.picked {
+  opacity: 1;
+  color: #bbf9fa;
+}
+.fires button.picked svg,
+.fires button:hover:not(:disabled) svg {
+  filter: hue-rotate(150deg) drop-shadow(0 0 8px #88e0ff);
+}
+.fires button:disabled {
+  cursor: default;
 }
 .tokens {
   display: flex;

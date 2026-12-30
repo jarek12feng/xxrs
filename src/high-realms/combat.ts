@@ -1,3 +1,5 @@
+import { combatTools } from "../equipment/effects";
+import { crossingStyle } from "./crossing-style";
 import { lives } from "../timeline/cultivators";
 import { resonate, finishResonance } from "../equipment/resonance";
 import { attunement } from "../equipment/attunement";
@@ -7,6 +9,8 @@ import { ascendantTrigger, ascendants } from "../combat";
 import { rescueWithShell } from "../nascent-soul/thunder-shell";
 import { learnVictoryArt } from "../equipment/victory-arts";
 import {
+  forecastHint,
+  defeatNote,
   autoDecision,
   executeBattleAction,
   moves,
@@ -40,6 +44,8 @@ export function combat(p: Page) {
   const expected = plan?.skill.response ?? stance[d.roll % 3]!;
   const power = readiness(s);
   const context = gameArtContext(s, {
+    cadence: d.cadence,
+    flow: d.flow,
     previous: d.effect,
     opponent: e.kind,
     tell: expected,
@@ -71,6 +77,10 @@ export function combat(p: Page) {
         ready * 9 -
         (main === "breath" ? 11 : 0) -
         (has("lesson-snow") ? 9 : 0);
+  const usingMain = s.conclave.method !== "still" && s.outerSea.method !== "clear";
+  const firstBlade =
+    usingMain && main === "blade" && d.turn < 2 && expected === "strike" &&
+    combatTools(s).includes("tideBlade");
   const reversal =
     e.name === "秦照晚" &&
     d.turn === 3 &&
@@ -88,6 +98,10 @@ export function combat(p: Page) {
     }
     const cadence = resonate(s, move, expected, adjustments);
     attunement(s, move, expected, e.kind, shift);
+    if (v.heart && d.turn === 0 && (v.scene.startsWith("storm") || key === "protect")) {
+      if (v.heart.choice === "carry") shift(0, -9, "旧事护心");
+      else shift(16, 6, "斩影反震");
+    }
     if (
       (has("riverTaken") || has("riverShared")) &&
       move === "guard" &&
@@ -294,30 +308,27 @@ export function combat(p: Page) {
     if (key === "fourth" && !has("stoneTorn") && has("qinThunder") && p.qin)
       shift(6, -6, "听雪断焰");
     if (ready) shift(4 * ready, -4 * ready, v.focus ? "推演来势" : "识破旧招");
-    if (
-      s.conclave.method !== "still" &&
-      s.outerSea.method !== "clear" &&
-      main === "blade" &&
-      d.turn < 2 &&
-      move === "strike"
-    )
+    if (usingMain && main === "blade" && d.turn < 2 && move === "strike") {
       shift(7, 0, "听松先手");
-    if (
-      s.conclave.method !== "still" &&
-      s.outerSea.method !== "clear" &&
-      main === "spring" &&
-      d.turn > 2 &&
-      move === "guard"
-    )
+      if (firstBlade) shift(15, 0, "潮纹迎锋");
+    }
+    if (usingMain && main === "spring" && d.turn > 2 && move === "guard")
       shift(3, -7, "长春续脉");
-    if (
-      s.conclave.method !== "still" &&
-      s.outerSea.method !== "clear" &&
-      main === "breath" &&
-      move === "discern" &&
-      expected === "discern"
-    )
-      shift(6, -6, "归元照影");
+    let technique = "";
+    function applyCounter(damage: number, incoming: number, name: string) {
+      technique = name;
+      shift(damage, incoming, name);
+    }
+    if (usingMain && move === expected) {
+      if (main === "breath" && move === "discern")
+        applyCounter(6, -6, "归元照影");
+      if (main === "blade" && d.effect === "strike" && move !== "strike")
+        applyCounter(6, -14, "听松收锋");
+      if (main === "blade" && d.effect === "guard" && move === "strike")
+        applyCounter(18, 0, "借势出鞘");
+      if (main === "spring" && d.turn >= 3 && d.effect === "guard" && move !== "guard")
+        applyCounter(10, -5, "长春回枝");
+    }
     if (reversal)
       shift(
         move === "discern" ? 10 : -6,
@@ -399,9 +410,9 @@ export function combat(p: Page) {
     if (has("iron") && key === "split") shift(0, -6, "原晶承震");
     if (has("jointSky") && key === "mark" && p.su) shift(5, -6, "婉宁收念");
     if (has("saved") && key === "protect") shift(0, -7, "旧渡余灯");
-    if (key === "split" && v.destiny === "force") shift(8, 0, "开天");
-    if (key === "protect" && v.destiny === "earth") shift(0, -9, "借脉");
-    if (key === "mark" && v.destiny === "mind") shift(6, -6, "照心");
+    if (key === "testSky" || key === "split" || key === "protect" || key === "mark")
+      crossingStyle(v.destiny, key, move, expected, d.turn, d.effect, shift);
+
     const quote = rivalExchange(s, e.name, {
       battle: d,
       encounter: { ...e, pattern: [expected], coreOpen: expected === "strike" },
@@ -457,6 +468,7 @@ export function combat(p: Page) {
       result,
       cadence,
       concealed,
+      technique,
       notes: [
         ...adjustments.map((x) => x.note),
         s.treasures.ascendant?.active &&
@@ -527,6 +539,7 @@ export function combat(p: Page) {
     (plan?.skill.name ?? "灵流将变") +
     "　" +
     (concealed ? "气机未明" : moves[expected] + "可破");
+  if (firstBlade && !concealed) frame.tell += " · 潮纹剑迎锋更利";
   if (key === "north" && has("taughtLamp") && d.turn === 1)
     frame.tell = "左手托剑，右灯先亮。辨影可截。";
   if (reversal) frame.tell = "听雪翻腕，辨影可截。" + frame.tell;
@@ -541,9 +554,10 @@ export function combat(p: Page) {
         learnVictoryArt(
           s,
           d,
-          s.lizhao.outerCleared ? "pool" : s.conclave.depth ? "vault" : "sea",
+          s.realm === 3 ? "heaven" : "journey",
         );
-      if (["storm1", "storm2"].includes(v.scene)) v.residual = d.hp;
+      if (["storm1", "storm2"].includes(v.scene) || key === "split" || key === "protect")
+        v.residual = d.hp;
     } else if (!withdraw) {
       v.losses++;
       if (!v.trip) v.tries++;
@@ -553,16 +567,20 @@ export function combat(p: Page) {
     const grown = finishResonance(s, win);
     e.finish(win);
     if (grown) b.last += " " + grown;
-    if (s.abode?.charge) {
+    const carving = v.inscriptions?.at(-1);
+    if (carving && (d.turn || !withdraw)) carving.spent = true;
+    if (s.abode?.charge && (d.turn || !withdraw)) {
       s.abode.charge = 0;
       s.abode.since = s.month;
     }
     if (win) collect(p, e.kind, key);
-    b.cue = win ? "minor-break" : withdraw ? "cloth-lift" : "failure";
+    b.cue = win ? "minor-break" : withdraw ? "stone-echo" : "failure";
     b.last =
       (win ? "胜。" : withdraw ? "收势。" : "败。") +
       (b.last ||
-        (win ? "" : withdraw ? "退回阵外。" : "记下变招，整备后再试。"));
+        (win ? "" : withdraw ? "已收势。" : v.scene.startsWith("storm") ? "回丹室看药力。" :
+          ["split","protect","mark"].includes(v.scene) ? "可沿裂痕推演，不耗阵资。" :
+          v.tries ? "养伤后可推演来势。" : "先退开调息。"));
   }
   function play(c: (typeof choices)[number]) {
     const { result: r } = c;
@@ -571,7 +589,15 @@ export function combat(p: Page) {
       if (s.fieldPractice?.golden?.choice === "seek")
         s.fieldPractice.golden.spent = true;
       else p.mark("brokenShell");
-      if (r.exchange.restart) r.battle.turn = 0;
+      if (r.exchange.restart) {
+        r.battle.turn = 0;
+        if(d.flow) {
+          r.battle.cadence = "";
+          r.battle.flow = "open";
+          delete d.inscription;
+          delete r.battle.inscription;
+        }
+      }
     }
     Object.assign(d, r.battle);
     d.roll = p.roll();
@@ -588,7 +614,8 @@ export function combat(p: Page) {
       (r.healing ? "　回气 " + r.healing : "");
     if (r.outcome !== "ongoing") {
       finish(r.outcome === "win");
-      b.last = log + (c.notes ? "　" + c.notes : "") + "　" + b.last;
+      const note = r.outcome === "win" ? "" : defeatNote(d,r.exchange.correct,expected,plan?.skill.name);
+      b.last = (note ? note + " " : "") + log + (c.notes ? "　" + c.notes : "") + "　" + b.last;
     } else b.last = log + (c.notes ? "　" + c.notes : "");
   }
   const auto =
@@ -603,7 +630,7 @@ export function combat(p: Page) {
         cautious: "谨慎",
         aggressive: "进取",
         balanced: "均衡",
-      }[v.auto] + (v.useHerbs ? " · 可耗灵草" : " · 不耗灵草"),
+      }[v.auto] + (v.useHerbs ? " · 可耗灵草" : " · 不耗灵草") + (concealed ? "" : " · " + auto.name),
       () => play(auto),
     );
   else {
@@ -614,11 +641,15 @@ export function combat(p: Page) {
     add(
       c.id,
       c.name,
-      (c.forecast.herbs ? "耗草 " + c.forecast.herbs + " · " : "") +
-        (concealed
-          ? "待看虚实"
-          : "破敌 " + c.forecast.damage + " · 承伤 " + c.forecast.incoming),
+      forecastHint(c.forecast, concealed, c.result.exchange.correct) +
+        (!concealed && c.technique ? " · " + c.technique : ""),
       () => play(c),
     );
-  add("withdraw", "撤招", "不添伤，可能错失机缘", () => finish(false, true));
+  if (!["split", "protect", "mark"].includes(key))
+    add("withdraw", "撤招",
+      key === "pledgeBlades" ? "生死帖作罢，失去先入权" :
+      key.startsWith("challenge-") ? "让出此物，对方按出价收下" :
+      v.scene.startsWith("storm") ? (s.nascentSoul.brews===1 ? "退回丹室，须重炼" : "退回丹室，再聚劫雷") :
+      source.hint === "败退伤身，可再战" ? "收势退开，不添伤" : "退败同断 · " + source.hint,
+      () => finish(false, true));
 }

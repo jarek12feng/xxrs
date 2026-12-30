@@ -1,3 +1,4 @@
+import { warning } from "../proof-chronicle/volume-vows";
 import {
   beats,
   breaches,
@@ -82,7 +83,7 @@ export function tide(p: Page) {
           k,
           label,
           k === "tamper"
-            ? "省去灵石，她会看见缺口"
+            ? "省去灵石，她会看见缺口"+warning(s,"seal")
             : n + " 石" + (k === "amendSeal" ? " · 可多撑一息" : ""),
           () => {
             pay(n);
@@ -180,11 +181,11 @@ export function tide(p: Page) {
         ["scroll", "取折潮诀", "迟一步便沉没"],
       ] as const)
         if (!turns.includes(k))
-          add(k, name, detail, () => {
+          add(k, name, detail+(k!=="rope"&&!turns.includes("rope")&&turns.length+1===beats(c)?warning(s,"rope"):""), () => {
             c.turns = [...turns, k];
             if (k === "scroll") f.study = true;
             if (c.turns.length < beats(c)) {
-              go("split", name + "。潮水又高一尺。", "water-drop");
+              go("split", name + "。潮水又高一尺。", k === "he" ? "guard" : k === "scroll" ? "discern" : "water-drop");
               return;
             }
             q.rescue = 4;
@@ -205,7 +206,7 @@ export function tide(p: Page) {
                       ? "贺崇反手拉住你。“这只手欠你。战帖我不收。”"
                       : "贺崇攥住你的手，借力上岸。"
                     : "贺崇右手一翻，自行卸了潮力。") +
-                (!f.study ? "古卷沉了。" : ""),
+                (c.turns.includes("scroll") ? "折潮诀还在怀里。" : "古卷沉了。"),
               "water-drop",
             );
           });

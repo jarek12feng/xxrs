@@ -2,7 +2,7 @@ import { yanHere, peiHere } from "./peers";
 import type { Page } from "./page";
 import { cultivate } from "./practice";
 import { routes } from "./state";
-import { recordFact } from "../proof-chronicle/rules";
+import { vowRecoilQuote } from "../proof-chronicle/rules";
 
 const lands = {
   estate: [
@@ -506,7 +506,7 @@ export function zhaoxuan(p: Page) {
               ? "趁叶照验阵，先夺简"
               : "等叶照回来，拦他的剑",
           first
-            ? "背约，失去接应"
+            ? "背约，失去接应 " + vowRecoilQuote(s,"pactSeize")
             : f.alone
               ? "输者退让"
               : "若他先动手，叶照会看见",
@@ -515,7 +515,7 @@ export function zhaoxuan(p: Page) {
             t.aggressor = first ? "player" : "rival";
             if (first) {
               delete f.saved;
-              recordFact(s, "pactSeize");
+              // captureChronicle records the first grab and applies any broken oath.
             }
             if (f.alone) {
               f.duel = true;

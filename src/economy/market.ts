@@ -13,7 +13,7 @@ import {
 } from "./holdings";
 import { wage, specialty, demand, openMarket } from "./livelihood";
 
-export type Desk = "集市" | "洞府" | "传承" | "旧约";
+export type Desk = "集市" | "洞府" | "传承" | "旧约" | "行装";
 export function book(p: Page, section: Desk) {
   return (
     id: string,
@@ -287,8 +287,11 @@ export function formationCost(s: Page["s"], months: number) {
   const gold = s.realm === 2,
     years = Math.ceil(months / 12),
     reduction = built(s, "stars") || s.journey.main === "breath" ? 0.8 : 1;
+  // After the assembly a personal array can run on the spring between
+  // renewals. Selling the spring or watering the garden forgoes that saving.
+  const interval = gold && s.high!.power >= 600 && built(s, "array") && s.abode?.mode === "train" ? 6 : 1;
   return gold
-    ? { coin: Math.ceil(years * 4 * reduction) * 100, upper: 0 }
+    ? { coin: Math.ceil(Math.ceil(years / interval) * 4 * reduction) * 100, upper: 0 }
     : { coin: 0, upper: Math.ceil(years * 0.12 * reduction) };
 }
 
@@ -366,9 +369,10 @@ export function opportunity({ v, s, list }: Page) {
   priorities.unshift("challenge-");
   // After a defeat, surface the earned alternative to paying for another rehearsal.
   if (v.tries && v.focus <= 2) priorities.unshift("favor-");
-  if (s.estate?.due) priorities.unshift("repayQin");
   if (list.some((c) => !c.side && c.blocked.startsWith("还差")))
-    priorities.push("commissionArt", "cropSell", "sell-gotIron", "breakUpper");
+    priorities.unshift("commissionArt", "cropSell", "teachMove-", "sell-gotIron", "breakUpper");
+  else if(s.realm===3 && s.stones<12000) priorities.push("teachMove-");
+  if (s.estate?.due) priorities.unshift("repayQin");
   return priorities
     .map((id) =>
       list.find(

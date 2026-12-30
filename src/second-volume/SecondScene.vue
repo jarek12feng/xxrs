@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import { formatLifeMonths } from "../progression/cultivation";
+import VolumeAtlas from "../wayfaring/VolumeAtlas.vue";
+import { loadoutNote } from "../equipment/volume-loadout";
 import { heroPoseArt } from "../presentation/art";
 import { company } from "./company";
+import Courtyard from "../abode/Courtyard.vue";
+import FieldDecisions from "./FieldDecisions.vue";
 import LongwindCurrents from "../foundation-journey/LongwindCurrents.vue";
 import FurnaceSlip from "./FurnaceSlip.vue";
 import FirstFlight from "./FirstFlight.vue";
@@ -12,6 +17,7 @@ import { heirlooms } from "../economy/legacy";
 import { opportunity, type Desk } from "../economy/market";
 import { computed, ref, watch, nextTick, onBeforeUnmount } from "vue";
 import type { State, Intent } from "../world";
+import TideDial from "../puzzles/TideDial.vue";
 import PuzzleBoard from "../puzzles/PuzzleBoard.vue";
 import { sceneFigure } from "./attire";
 import { letters } from "../high-realms/letters";
@@ -121,6 +127,7 @@ const guide = computed(() => ({
           : "") + "百下品抵一中品。上品与极品须亲自取用。",
   传承: relics.value || "御使已炼纹的法宝，斗法时方能使出那一招。",
   洞府: dwelling.value,
+  行装: loadoutNote(props.game),
   旧约: offerNote(props.game) || "说定的炉期和阵资，闭关时也会到期。",
 }));
 const land = computed(() => {
@@ -244,6 +251,9 @@ const lead = computed(() =>
     ? opportunity(data.value as ReturnType<typeof highView>)
     : undefined,
 );
+const remedies = computed(()=> !desk.value && !prep.value && !d.value && props.game.injury
+  ? data.value.list.filter(a=>a.side && (a.id==="rest" || (a.id==="recoverArt"&&!a.blocked))) : []);
+const swift=ref(false);
 const choices = computed(() =>
   data.value.list.filter((a) =>
     "section" in a && a.section
@@ -305,7 +315,7 @@ async function take(action: string) {
         auto.value = false;
         void take("auto");
       },
-      matchMedia("(prefers-reduced-motion: reduce)").matches ? 180 : 970,
+      matchMedia("(prefers-reduced-motion: reduce)").matches ? 180 : swift.value ? 430 : 970,
     );
   }
 }
@@ -348,6 +358,11 @@ watch(
   },
   { flush: "post" },
 );
+watch(log, async (open) => {
+  if (!open) return;
+  await nextTick();
+  dock.value?.parentElement?.querySelector<HTMLButtonElement>(".notes > button")?.focus();
+});
 function revealPeer(event: Event) {
   const row = event.currentTarget as HTMLDetailsElement;
   if (row.open) row.scrollIntoView({ block: "nearest" });
@@ -591,7 +606,8 @@ const notes = computed(() => {
           {{ d.rival.pools.mana }}</template
         >
       </div>
-      <template v-if="landmarks.length && !d && !prep">
+      <TideDial v-if="late?.scene==='navigate' && landmarks.length" :seed="game.seed" :disabled="busy||lock" @move="take" />
+      <template v-else-if="landmarks.length && !d && !prep">
         <button
           v-for="a in landmarks"
           :key="a.id"
@@ -607,6 +623,9 @@ const notes = computed(() => {
           {{ a.text }}
         </button>
       </template>
+      <Courtyard v-if="late && atHome" :game="game" />
+      <FieldDecisions v-if="!desk && !prep && !d && !puzzle && !late?.trip && !landmarks.length && !late?.raid && !late?.council?.visit"
+        :game="game" :actions="choices" :locked="!!lock || busy" @take="take"/>
       <LongwindCurrents v-if="current && !atHome" :current="current" />
       <FurnaceSlip v-if="!late && !atHome && game.foundationJourney.epilogue && (v.scene==='core'||v.scene==='ascend')" :core="game.goldenCore" :herbs="game.materials?.foundation ?? 0" :entering="v.scene==='ascend'" />
       <button v-if="other && witness" class="companion-figure" :class="{ mirror: witness.mirror }" type="button" :disabled="!!d || busy || lock" :aria-label="'听' + other.name + '说话'" :aria-pressed="aside" @click="details=false;aside=!aside">
@@ -675,7 +694,7 @@ const notes = computed(() => {
       <small v-if="desk">{{ desk }} · {{ ledger }}</small>
       <small v-else-if="route" class="leg">{{ route }}</small>
       <small v-else-if="late?.scene === 'finish'">此卷已终</small>
-      <small v-else-if="d">观势出招 · 限十二合</small>
+      <small v-else-if="d">限十二合 <button type="button" class="pace" :aria-pressed="swift" @click="swift=!swift">{{swift?"自动 · 快":"自动 · 常速"}}</button></small>
       <small v-else-if="prep"
         >神识 {{ game.sense }} · 心得 {{ game.study }} · 灵蕴草
         {{ game.materials?.foundation ?? 0 }}</small
@@ -701,6 +720,9 @@ const notes = computed(() => {
           {{ x }}
         </button>
       </nav>
+      <button v-for="a in remedies" :key="a.id" :data-remedy="a.id" :disabled="lock||busy" @click="take(a.id)">
+        {{a.text}} · {{a.months}} 月<span>{{a.hint}}</span>
+      </button>
       <button
         v-for="a in choices"
         :key="(d ? 'fight' : (late?.scene ?? v.scene)) + a.id"
@@ -712,10 +734,11 @@ const notes = computed(() => {
         }}<span
           >{{
             !route &&
+            !(a.id==="verify" && late?.scene==="stele" && !late.trip && !late.raid) &&
             a.months &&
             a.practice === undefined &&
             !a.id.startsWith("slip")
-              ? a.months + " 月 · "
+              ? (late && a.months >= 120 ? formatLifeMonths(a.months) : a.months + " 月") + " · "
               : ""
           }}{{ a.hint }}<em v-if="a.blocked">　{{ a.blocked }}</em></span
         >
@@ -746,11 +769,13 @@ const notes = computed(() => {
     >
       <button @click="log = false">收起</button>
       <h2>随身物</h2>
+      <VolumeAtlas :game="game" :options="data.list" @go="id => { log = false; take(id) }" />
       <p>{{ ledger }}</p>
       <p v-if="game.abode">{{ dwelling }}</p>
       <p v-if="relics">{{ relics }}</p>
       <p v-if="saleReport(game)">沧澜落槌　{{ saleReport(game) }}</p>
       <p>{{ bag }}</p>
+      <p>{{ loadoutNote(game) }}</p>
       <p>{{ notes }}</p>
       <template v-if="game.high?.lives">
         <h3>故人音信</h3>
@@ -798,7 +823,7 @@ const notes = computed(() => {
   white-space: nowrap;
   text-align: center;
   padding: 7px 3px;
-  font-size: 0.86em;
+  font-size: 0.83em;
   color: #ead598;
   border-color: #ab956455;
 }
@@ -1101,6 +1126,11 @@ const notes = computed(() => {
 .second[data-stage="pool"] .actor-body {
   bottom: 25%;
 }
+.second[data-high="true"] .view-field:has(.court) .hero-body.solo {left: 9%;bottom:22%;height:45%;}
+.second[data-high="false"][data-stage="split"] .hero-body { left: 4%; }
+.second[data-high="false"][data-stage="split"] .actor-body { right: 3%; }
+.second[data-high="true"]:not(.fighting):is([data-stage="release"],[data-stage="verdict"],[data-stage="heart"],[data-stage="oldHome"],[data-stage="oldFerry"]) .hero-body.solo { left: 13%; }
+.second .view-field:has([data-commit]) .response { visibility:hidden; }
 .second .response {
   z-index: 2;
 }
@@ -1224,6 +1254,8 @@ const notes = computed(() => {
   border-color: #81baa699;
   color: #d0f0df;
 }
+.action-bank .pace {float:right;font-size:.9em;padding:.1em .55em;border-color:#bbad87}
+.action-bank [data-remedy] {border-color:#a5cab8;color:#c0f1d9}
 .action-bank button[data-step="auto"] {
   color: #ffe6a4;
   border-color: #f2ce81;

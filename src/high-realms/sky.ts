@@ -1,3 +1,6 @@
+import { doorMemory } from "../abode/inscriptions";
+import { heartEcho } from "./heart-mirror";
+import { ascensionAge, pathClue } from "./crossing-style";
 import { echoOfPeers } from "../economy/peers/report";
 import { short, transfer } from "../economy/holdings";
 import { legacyNote } from "../economy/ventures";
@@ -106,6 +109,8 @@ export function sky(p: Page) {
     else if (has("teacher")) s.result += " 渡口那一式，如今也有人教给了别人。";
     else if (has("discipleLaw"))
       s.result += " 古渡的水面上，又亮起一道熟悉的剑光。";
+    if (doorMemory(s)) s.result += " 府门前，" + doorMemory(s);
+    if (v.heart) s.result += heartEcho(v.heart);
     s.result += handOver(p) + legacyNote(s) + echoOfPeers(s);
     if (has("separateSu")) s.result += " 那封退回的约书里，还夹着一瓣白莲。";
     go(
@@ -143,6 +148,7 @@ export function sky(p: Page) {
           if (w) {
             v.power = 1200;
             v.thunderBy = s.month + 480;
+            v.gateBy = v.thunderBy + 1440;
             go(
               "petition",
               "雷声落在你掌间。两处山河同时安静下来。",
@@ -163,6 +169,7 @@ export function sky(p: Page) {
         add("anchorPair", "双盘互换两岸", "以回星墟所得双盘定域", () => {
           v.power = 1200;
           v.thunderBy = s.month + 480;
+          v.gateBy = v.thunderBy + 1440;
           go("petition", "双盘咬合。两处雷光同时投进掌中。", "twoDomains");
         });
       break;
@@ -472,7 +479,7 @@ export function sky(p: Page) {
       show(
         "旧界闸 · 半扇石叶" +
           (v.thunderBy !== undefined
-            ? " · 余 " + Math.max(0, v.thunderBy + 420 - s.month) + " 月"
+            ? " · 余 " + Math.max(0, (v.gateBy ?? v.thunderBy + 420) - s.month) + " 月"
             : ""),
         shen
           ? "沈渡虚松开一根界桩。千里外，无春谷整条泉脉忽地逆行。“你这一剑落下去，谁替你接着？”"
@@ -499,7 +506,7 @@ export function sky(p: Page) {
       break;
     case "summit": {
       const shut =
-        s.month > (v.thunderBy !== undefined ? v.thunderBy + 420 : v.due + 510);
+        s.month > (v.thunderBy !== undefined ? (v.gateBy ?? v.thunderBy + 420) : v.due + 510);
       show(
         "界闸 · 五道投影",
         shut
@@ -594,7 +601,7 @@ export function sky(p: Page) {
           v.power = 1800;
           go("half", "小界裂开一线。里面竟是故乡的梨树。");
         };
-        buy(id, text, owned ? 48000 : 144000, 12, hint, enter);
+        buy(id, text, owned ? 48000 : 144000, 12, hint + " · " + pathClue[id], enter);
         if (
           owned &&
           id ===
@@ -607,7 +614,7 @@ export function sky(p: Page) {
           add(
             "offerUpper",
             "以上品" + text,
-            (learned ? "第三式引阵 · " : "本门旧物引阵 · ") + price + "上品",
+            (learned ? "第三式引阵 · " : "本门旧物引阵 · ") + price + "上品 · " + pathClue[id],
             () => {
               transfer(s, 0, -price);
               enter();
@@ -639,8 +646,8 @@ export function sky(p: Page) {
             ? "移阵出界"
             : "辨清回声",
         "小界心魔",
-        740,
-        75,
+        v.duel && !v.duel.flow ? 740 : v.destiny === "earth" ? 790 : v.destiny === "mind" ? 690 : 740,
+        v.duel && !v.duel.flow ? 75 : v.destiny === "earth" ? 72 : v.destiny === "mind" ? 81 : 75,
         (w) => {
           if (w)
             go(
@@ -649,7 +656,7 @@ export function sky(p: Page) {
               "openTrial",
             );
         },
-        "破开小界，收回最后一念",
+        pathClue[v.destiny] + " · 破开小界，收回最后一念",
         "array",
       );
       next("change", "另择叩门之法", "late", "已经炼去的器材无法收回。");
@@ -690,7 +697,7 @@ export function sky(p: Page) {
         );
       } else {
         if (!has("taughtChild") && !has("quietChild")) {
-          const account = has("namedFerry")
+          const account = has("tracedDoor") ? "梨树旁的府门拓印" : has("namedFerry")
             ? "槐娘与第四舟"
             : has("handBack")
               ? "山门下那一式"
@@ -732,6 +739,12 @@ export function sky(p: Page) {
       }
       break;
     case "gate":
+      if (s.age < ascensionAge) {
+        show("六百载归一","门上只有半道影子。再收一回分念，让它走回你脚下。","half-gate");
+        add("settleSoul","闭关收念","六百载后神魂方稳 · 归一至六百零一岁",()=>{p.b.last="门上只剩一道清晰的人影。";},"",ascensionAge-s.age);
+        add("stay","留界立传","先看归山后的去处",()=>go("stayConfirm"));
+        break;
+      }
       show(
         "天门重现",
         "从前那条药船又从脚下经过。门外没有石阶。你抬起脚，第一阶才亮起来。",
@@ -834,7 +847,12 @@ export function sky(p: Page) {
       add("rush", "强攻界壁", "裂界占先，反震带入护婴", () =>
         go("split", "剑光先入界。反震还悬在头顶。", "rushSky", "knock"),
       );
-      add("stay", "留界立传", "长留人间，就此收卷", () => end("stay"));
+      add("stay", "留界立传", "先看归山后的去处", () => go("stayConfirm"));
+      break;
+    case "stayConfirm":
+      show("归山之前","天门仍开着。若在行卷落款，此生便留在人间，再不叩门。","pear-orchard","","one-brush");
+      add("confirmStay","在行卷落款，长留人间","此生止于人界，收卷后不能反悔",()=>end("stay"));
+      add("backGate","搁笔，再看天门","保留原有准备",()=>go("gate","纸上的最后一行还空着。"));
       break;
     case "navigate": {
       const { periods, target, choices, hand } = tidalClock(s.seed);
@@ -870,6 +888,7 @@ export function sky(p: Page) {
           "第 " + n + " 息",
           guide ? "已有星图 · 灯位 " + readings.join("、") : "以三盏灯验星位",
           () => {
+            p.b.cue = wrong === -1 ? "vault-bronze" : "failure";
             if (wrong === -1)
               go(
                 "mark",
@@ -955,7 +974,7 @@ export function sky(p: Page) {
                   : "markDone",
             );
         },
-        "失手可整备重试，亦可折返传法",
+        (v.residual ? "承前关余势 " + v.residual + " · " : "") + pathClue[v.destiny] + " · 失手可重整或传法",
         "array",
       );
       if (v.tries)
@@ -1070,7 +1089,11 @@ export function sky(p: Page) {
               : "",
         "sky-reply",
       );
-      add("ascend", "踏过天门", "飞升，就此收卷", () => end("ascend"));
+      // Already through the gate in a legacy save. Keep completed trials and
+      // resolve the missing cultivation time through the ordinary world clock.
+      if (s.age < ascensionAge)
+        add("settleSoul","收回散念，稳住真身","六百载后神魂方稳 · 归一至六百零一岁",()=>{p.b.last="来路与去路终于重合。";},"",ascensionAge-s.age);
+      else add("ascend","踏过天门","飞升，就此收卷",()=>end("ascend"));
       add("teach", "回身授道", "留下手稿，就此收卷", () => end("teach"));
       break;
     case "finish":

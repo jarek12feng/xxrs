@@ -1,3 +1,4 @@
+import { beforeAtlas } from "./before-atlas";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import SecondScene from "../src/second-volume/SecondScene.vue";
@@ -166,17 +167,18 @@ describe("凝丹后重访", () => {
   it("v169进行中的旧战续打，判给过的宝物、战果与钱袋原样保留", () => {
     const s = sword.at("well", "auto");
     const old = structuredClone(s);
+    delete old.qiJourney.volume!.trail;
     Object.assign(old, { version: 169 });
     const continued = load(old);
     expect(continued.second).toEqual(s.second);
-    expect(play(continued, "auto")).toEqual(play(s, "auto"));
+    expect(play(continued, "auto")).toEqual(play(beforeAtlas(s), "auto"));
     const paid = structuredClone(sword.at("river", "end"));
     // v169 did not store the decision at the outer stake.
     delete paid.estate;
     delete paid.second!.flags.caughtYe;
     delete paid.second!.flags.lostStake;
     delete paid.secretPact.savedYe;
-    const restored = load({ ...paid, version: 169 });
+    const restored = load({ ...beforeAtlas(paid), version: 169 });
     expect(restored.stones).toBe(paid.stones);
     expect(has(restored, "post")).toBe(false);
     expect(run(restored, "clear")).toBe(restored);
@@ -300,8 +302,8 @@ describe("古道与照玄的见证", () => {
       expect(signed.second!.cash.ye - outer.second!.cash.ye).toBe(n);
       expect(run(signed, "promise")).toBe(signed);
     }
-    expect(load({ ...ore, version: 180 }).second).toEqual(ore.second);
-    expect(() => load({ ...camp, version: 180 })).toThrow();
+    expect(load({ ...beforeAtlas(ore), version: 180 }).second).toEqual(ore.second);
+    expect(() => load({ ...beforeAtlas(camp), version: 180 })).toThrow();
   });
   it("回头接绳才有证人，救人不能抹去自己先毁约的事实", () => {
     for (const route of [sword, cold]) {

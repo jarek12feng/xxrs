@@ -1,0 +1,495 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import type { State } from "../world";
+import { suAttire } from "../presentation/su-attire";
+import { sceneFigure } from "./attire";
+import { heartMemory } from "../high-realms/heart-mirror";
+
+type Action = { id: string; text: string; hint: string; blocked: string };
+type Site = [string, string, string, number, number];
+const props = defineProps<{
+  game: State;
+  actions: readonly Action[];
+  locked: boolean;
+}>();
+defineEmits<{ take: [id: string] }>();
+const picked = ref("");
+watch(
+  () => props.game.qiJourney.volume!.step,
+  () => {
+    picked.value = "";
+  },
+);
+const stage = computed(
+  () => props.game.high?.scene ?? props.game.second!.scene,
+);
+const turns = computed(() => props.game.foundationJourney.cliff?.turns ?? []);
+const he = computed(() => sceneFigure(props.game, "贺崇"));
+const split = computed(() => !props.game.high && stage.value === "split");
+const echo = computed(() => {
+  if (
+    stage.value !== "heart" ||
+    !props.game.high ||
+    props.game.high.marks.includes("storm")
+  )
+    return;
+  switch (heartMemory(props.game).id) {
+    case "rope":
+    case "ore":
+    case "hand":
+      return { src: suAttire.tide, mirror: false };
+    case "blade":
+      return sceneFigure(props.game, "阮芷");
+    case "drug":
+      return sceneFigure(props.game, "韩砺舟");
+    case "frost":
+      return { src: "/art/conclave/ji-wenshuang-v1.webp", mirror: true };
+    case "pill":
+      return { src: "/art/characters/luchi.webp", mirror: true };
+    case "wen":
+      return { src: "/art/peer-realms/wen-golden.webp", mirror: false };
+  }
+});
+const sampled = computed(() => props.game.high?.marks.includes("sample"));
+const sites = computed<Site[]>(() => {
+  if (split.value)
+    return [
+      ["scroll", "捞古卷", "manual-blade", 31, 58 + turns.value.length * 5],
+      ["he", "托贺崇右臂", "", 50, 71],
+      ["rope", "接腕绳", "", 70, 56],
+    ];
+  if (!props.game.high) {
+    if (stage.value === "letter")
+      return [
+        ["return", "还图", "route-map", 65, 57],
+        ["reprint", "赔药重印", "route-map", 36, 48],
+        ["silence", "不作解释", "family-letter", 65, 59],
+      ];
+    return [];
+  }
+  switch (stage.value) {
+    case "oldHome":
+      return [
+        ["traceDoor", "拓府门", "family-letter", 65, 42],
+        ["measurePear", "添一笔", "route-map", 79, 56],
+        ["measure", "抚旧刻", "medicine-tag", 68, 66],
+      ];
+    case "oldFerry":
+      return [
+        ["pour", "斟茶", "vial", 48, 57],
+        ["oldKnot", "渡边旧物", "family-letter", 61, 38],
+        ["oldPact", "旧药签", "medicine-tag", 65, 66],
+      ];
+    case "pool":
+      return [
+        ["embryo", "取剑胚", "sword", 43, 43],
+        ["sword", "温剑", "sword-refined", 43, 43],
+        ["lotus", "守首采", "lingyun-fern", 59, 46],
+        ["pool", "潜入毒池", "ziyun-root", 51, 69],
+      ];
+    case "assay":
+      return [
+        ["divide", "分半盏", "vial", 42, 48],
+        ["redeem", "退订金", "spirit-stone", 60, 48],
+        ["breakPact", "斩契印", "medicine-tag", 51, 69],
+        ["sample", "蘸取旧液", "vial-refined", 60, 50],
+        ["coldTest", "引冷泉", "vial", 48, 60],
+        ["warmTest", "近火口", "spirit-lantern", 74, 60],
+      ];
+    case "root":
+      return [
+        ["returnPage", "还残页", "manual-breath", 42, 50],
+        ["sellPage", "换护炉玉", "spirit-stone", 60, 50],
+        ["cut", "断母茎", "ziyun-root", 46, 52],
+        ["save", "分活根", "herbs", 68, 52],
+        ["keep", "收根", "herbs", 61, 55],
+      ];
+    case "heart":
+      return [
+        [
+          "break",
+          props.game.high.marks.includes("storm") ? "再引雷" : "认下旧事",
+          heartMemory(props.game).art,
+          53,
+          55,
+        ],
+        ["severHeart", "斩幻影", "sword", 86, 58],
+      ];
+    case "north":
+      return [
+        ["north", "切磋帖", "family-letter", 41, 46],
+        ["pledgeBlades", "生死帖", "medicine-tag", 61, 46],
+        ["oath", "邀阮芷", "spirit-lantern", 39, 68],
+        ["practiceCut", "试收刀", "sword", 59, 68],
+      ];
+    case "release":
+      return [
+        ["trial", "镇三峰", "", 68, 52],
+        ["fourthCut", "第四刀", "", 68, 32],
+        ["edgeMark", "循刀痕", "", 52, 42],
+        ["pin", "反穿阵钉", "", 84, 42],
+        ["pull", "回第七针", "", 82, 66],
+        ["decree", "遣门人", "", 54, 66],
+      ];
+    case "verdict":
+      return [["restore", "显针纹", "", 68, 52]];
+    default:
+      return [];
+  }
+});
+const objects = computed(() =>
+  sites.value.flatMap(([id, label, art, x, y]) => {
+    const act = props.actions.find((a) => a.id === id);
+    return act ? [{ act, label, art, x, y }] : [];
+  }),
+);
+const focus = computed(
+  () => objects.value.find((o) => o.act.id === picked.value)?.act,
+);
+</script>
+<template>
+  <div
+    v-if="objects.length || stage === 'verdict'"
+    class="field"
+    @keydown.esc="picked = ''"
+  >
+    <div v-if="echo" class="mirror-life">
+      <img :src="echo.src" :class="{ reverse: echo.mirror }" alt="旧日幻影" />
+    </div>
+    <template v-if="split">
+      <svg
+        class="fault"
+        viewBox="0 0 1000 600"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M238 469 L303 428 407 426 378 454 476 433 607 428 644 398 705 405 746 390"
+          fill="none"
+          stroke="#071919"
+          :stroke-width="6 + turns.length * 4"
+        />
+        <path
+          d="M252 460 L296 425 401 425 370 450 469 431 607 425 644 397 705 402 733 393"
+          fill="none"
+          stroke="#b9eeea"
+          stroke-width="2"
+        />
+        <path
+          :d="
+            turns.includes('rope')
+              ? 'M239 345 Q540 386 795 337'
+              : 'M795 337 Q698 457 532 464 T204 476'
+          "
+          fill="none"
+          stroke="#782d20"
+          stroke-width="6"
+        />
+        <path
+          :d="
+            turns.includes('rope')
+              ? 'M239 345 Q540 386 795 337'
+              : 'M795 337 Q698 457 532 464 T204 476'
+          "
+          fill="none"
+          stroke="#f7a258"
+          stroke-dasharray="3 4"
+          stroke-width="3"
+        />
+      </svg>
+      <img
+        v-if="he"
+        class="rival"
+        :class="{ reverse: he.mirror, safe: turns.includes('he') }"
+        :src="he.src"
+        alt="贺崇"
+      />
+      <svg
+        class="wave"
+        :style="{ height: 19 + turns.length * 6 + '%' }"
+        viewBox="0 0 960 210"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="foam" x1="0" y1="0" x2="0" y2="1">
+            <stop stop-color="#adede7" stop-opacity=".8" />
+            <stop offset=".3" stop-color="#286370" stop-opacity=".74" />
+            <stop offset="1" stop-color="#10313f" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <path
+          v-for="dy in [0, 23]"
+          :key="dy"
+          :transform="'translate(' + -dy * 2 + ' ' + dy + ')'"
+          d="M-50 60 Q30 102 140 32 Q124 60 102 65 Q179 90 239 48 T359 21 Q313 27 310 57 Q386 91 498 47 T635 16 Q613 26 588 57 Q687 86 801 40 T1040 48 V245 H-50Z"
+          fill="url(#foam)"
+          stroke="#d9fffd99"
+          stroke-width="3"
+        />
+      </svg>
+      <span v-if="turns.includes('he')" class="saved hand">右臂稳住了</span>
+      <span v-if="turns.includes('rope')" class="saved rope">腕绳已紧</span>
+      <span v-if="turns.includes('scroll')" class="saved scroll">古卷入怀</span>
+    </template>
+    <div
+      v-if="stage === 'assay' && sampled"
+      class="copper"
+      :class="{ poisoned: game.high?.marks.includes('poisoned') }"
+    ></div>
+    <svg
+      v-if="stage === 'release' || stage === 'verdict'"
+      class="needle-wheel"
+      :class="{ open: stage === 'verdict' }"
+      viewBox="-150 -150 300 300"
+      aria-hidden="true"
+    >
+      <circle r="122" />
+      <circle r="116" />
+      <circle r="54" />
+      <g
+        v-for="n in 7"
+        :key="n"
+        :transform="'rotate(' + ((n - 1) * 360) / 7 + ')'"
+      >
+        <path d="M0 -134 L5 -110 L0 -68 L-5 -110Z" fill="#ffe5a1" />
+        <path d="M0 -114 L89 -71 M0 -105 L45 -32" />
+        <path
+          v-if="stage === 'release'"
+          d="M0 -108 Q-16 -65 0 -20"
+          stroke="#ff7037"
+          stroke-width="3"
+        />
+      </g>
+    </svg>
+    <button
+      v-for="{ act, label, art, x, y } in objects"
+      :key="act.id"
+      type="button"
+      class="prop"
+      :style="{ left: x + '%', top: y + '%' }"
+      :data-field="act.id"
+      :title="act.text + '　' + (act.blocked || act.hint)"
+      :class="{ danger: ['pledgeBlades', 'breakPact', 'cut'].includes(act.id) }"
+      :disabled="locked"
+      :aria-expanded="picked === act.id"
+      @click="picked = picked === act.id ? '' : act.id"
+    >
+      <img v-if="art" :src="'/art/items/' + art + '.webp'" alt="" /><span>{{
+        label
+      }}</span>
+    </button>
+    <div v-if="focus" class="confirm">
+      <span>{{ focus.blocked || focus.hint || focus.text }}</span>
+      <button
+        type="button"
+        :data-commit="focus.id"
+        :disabled="locked || !!focus.blocked"
+        @click="$emit('take', focus.id)"
+      >
+        {{ focus.text }}
+      </button>
+      <button type="button" @click="picked = ''">再看</button>
+    </div>
+  </div>
+</template>
+<style scoped>
+.mirror-life {
+  position: absolute;
+  top: 28%;
+  left: 57%;
+  width: 26%;
+  height: 48%;
+  background: radial-gradient(ellipse, #d4f4ec5c, transparent 67%);
+  mask-image: linear-gradient(
+    transparent,
+    black 14%,
+    black 70%,
+    transparent 96%
+  );
+}
+.mirror-life img {
+  width: 100%;
+  height: 90%;
+  object-fit: contain;
+  object-position: center bottom;
+  opacity: 0.76;
+  filter: saturate(0.45) brightness(1.2) drop-shadow(0 0 12px #72c4c4);
+}
+.field,
+.wave,
+.fault {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.wave {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 12%,
+    #000 58%,
+    transparent 83%
+  );
+  top: auto;
+  bottom: 4%;
+  transition: height 0.65s ease;
+  z-index: 1;
+  animation: surge 3s ease-in-out infinite alternate;
+}
+.rival {
+  position: absolute;
+  left: 40%;
+  bottom: 29%;
+  width: 19%;
+  height: 37%;
+  object-fit: contain;
+  object-position: bottom;
+  filter: drop-shadow(2px 6px 5px #031817bf);
+  transform-origin: bottom;
+  rotate: -7deg;
+  transition: rotate 0.4s;
+}
+.reverse {
+  transform: scaleX(-1);
+}
+.rival.safe {
+  rotate: 0deg;
+}
+.prop,
+.saved {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  color: #ffedbd;
+  font-size: clamp(14px, 1.17vw, 21px);
+  white-space: nowrap;
+}
+.field .prop {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.field .prop span,
+.saved {
+  padding: 0.32em 0.75em;
+  border-radius: 2em;
+  border: 1px solid #cdb273;
+  background: #0e2726ec;
+  box-shadow: 0 0 14px #061b20;
+}
+.field .danger span {
+  background: #542522ed;
+  color: #ffcfac;
+}
+.field .prop:hover span,
+.field .prop[aria-expanded="true"] span,
+.field .prop:focus-visible span {
+  background: #624725;
+  border-color: #ffeda7;
+}
+.prop img {
+  width: clamp(48px, 8vh, 115px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 0 10px #ffde80aa);
+}
+.hand {
+  top: 71%;
+  left: 49%;
+}
+.rope {
+  top: 56%;
+  left: 70%;
+}
+.scroll {
+  top: 60%;
+  left: 32%;
+}
+.saved {
+  color: #c1f5e4;
+  border-color: #97c4bc;
+}
+.confirm {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 3%;
+  z-index: 6;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45em;
+  padding: 0.7em;
+  background: #0b211ffc;
+  border: 1px solid #ac905f;
+  font-size: clamp(14px, 1.1vw, 19px);
+  pointer-events: auto;
+}
+.confirm button {
+  cursor: pointer;
+  color: #fee4b3;
+  padding: 0.5em 0.8em;
+  background: #1d4340;
+  border: 1px solid #bfa878;
+  border-radius: 4px;
+}
+.needle-wheel {
+  position: absolute;
+  left: 47%;
+  top: 26%;
+  width: 42%;
+  height: 54%;
+  fill: #5f230e55;
+  stroke: #e6ba71;
+  stroke-width: 1.8;
+  filter: drop-shadow(0 0 7px #ff873a);
+  animation: kindle 2.1s ease-in-out infinite alternate;
+}
+.needle-wheel.open {
+  filter: grayscale(0.9);
+  opacity: 0.75;
+  animation: none;
+}
+.copper {
+  position: absolute;
+  top: 40%;
+  left: 60%;
+  width: 2%;
+  height: 17%;
+  border-radius: 1em 0.3em;
+  rotate: 30deg;
+  background: linear-gradient(#ffec9f, #b67139, #181717);
+  border: 1px solid #e1bc75;
+  box-shadow: 0 0 24px #ffe49c85;
+}
+.poisoned {
+  background: #151814;
+}
+@keyframes surge {
+  to {
+    transform: translateY(5%);
+  }
+}
+@keyframes kindle {
+  to {
+    filter: drop-shadow(0 0 13px #fa5b25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wave,
+  .needle-wheel,
+  .rival {
+    animation: none;
+    transition: none;
+  }
+}
+</style>

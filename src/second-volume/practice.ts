@@ -1,3 +1,4 @@
+import { volumeLoadout } from "../equipment/volume-loadout";
 import { attune } from "../abode/cycles";
 import { foundationCraft, wage as terms } from "../economy/livelihood";
 import { cash, knows } from "../economy/holdings";
@@ -93,6 +94,14 @@ export function preparation(p: Page) {
   )
     return;
   const start = p.list.length;
+  if(!v.duel) {
+    volumeLoadout(s,add);
+    const med=add("autoHerbs",v.useHerbs?"自动禁用灵草":"准许自动用草","仅限斗法 · 耗尽后改用无耗招",()=>{
+      v.useHerbs=!v.useHerbs;
+      b.last=v.useHerbs?"自动斗法可用随身灵草。":"自动斗法不再消耗灵草。";
+    });
+    med.section="行装";
+  }
   if (s.injury) {
     const n = s.injury;
     add(

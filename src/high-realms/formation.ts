@@ -1,3 +1,5 @@
+import { answerHeart, heartMemory } from "./heart-mirror";
+import { items } from "./page";
 import { transfer } from "../economy/holdings";
 import { oldDebts } from "./fourth-bell";
 import { frostAlive } from "./lives";
@@ -207,13 +209,13 @@ export function formation(p: Page) {
         su ? "苏婉宁" : "",
         "trade-moves",
       );
-      if (left >= 6)
+      if (left >= 6 && !has("blade"))
         buy("embryo", "夺潮纹剑胚", 1200, 3, "三月封室，剑胚须温养", () => {
           s.itemGrowth.golden.blade = "embryo";
           go("pool", "剑胚已收起。现在温剑会错过首采。", "blade");
         });
       if (s.itemGrowth.golden.blade === "embryo")
-        buy("sword", "温养潮纹剑", 2400, 6, "引剑出战", () => {
+        buy("sword", "温养潮纹剑", 2400, 6, "引剑出战，听松前两合反击破招更利", () => {
           s.sense = Math.max(42, s.sense);
           s.itemGrowth.golden.blade = "attuned";
           b.last = equip("tideBlade")
@@ -727,43 +729,51 @@ export function formation(p: Page) {
           ? "药香浓得化不开。上一炉留下的裂痕还在。"
           : has("storm")
             ? "药力仍在丹田回旋，劫云还未散。疗好伤，再接三道雷。"
-            : has("lostWen")
-              ? "又是那七步。你追了出去，身后有人轻声喊你回来。"
-              : "药舟靠了岸。岸上的少年朝你伸出手，掌心托着一枚金丹。",
+            : heartMemory(s).story,
         "chamber",
         "",
         "split-echo",
       );
       add(
         "break",
-        n.pills ? "服丹，放开掌心" : "再引劫雷",
+        !has("storm") ? "认下旧事，服丹引雷" : n.pills ? "服丹，放开掌心" : "再引劫雷",
         (n.pills ? "耗凝婴丹，" : "余药护脉，") +
-          "三雷连渡" +
+          (!has("storm") ? "每道雷与护界首合减伤" : "三雷连渡") +
           (n.brews === 1 ? "，退败须重炼" : "，败可重聚") +
           (hasThunderShell(s) ? "。" + thunderShellBenefit(s) : ""),
         () => {
           if (n.pills) n.pills--;
           n.land = "independent";
-          go("storm1", "丹壳裂开。天上第一道雷，落在你脚边。", "storm");
+          go("storm1", answerHeart(s,"carry") + "丹壳裂开。第一道雷落在脚边。", "storm");
         },
         s.injury ? "先疗伤" : "",
       );
+      if (!has("storm") && n.pills)
+        add("severHeart", "斩破幻影，服丹引雷",
+          "耗凝婴丹，每道雷与护界首合增伤，自己也受反震",
+          () => {
+            n.pills--;
+            n.land = "independent";
+            go("storm1", answerHeart(s,"cut") + "一道雷光钻进剑痕。", "storm");
+          }, s.injury ? "先疗伤" : "");
       if (
         !has("forceStorm") &&
         s.treasures.artifacts.length &&
         n.pills &&
         !s.injury
       )
-        add(
-          "burnGear",
-          "压尽一件法宝的灵力",
-          "耗丹过三雷，法宝撤下，须修复才能再御",
+        for(const tool of s.treasures.artifacts) add(
+          s.treasures.artifacts.length === 1 ? "burnGear" : "burnGear-"+tool,
+          "压尽" + items[tool] + "的灵力",
+          (has("storm") ? "" : "认下旧事，") + "耗丹过三雷，法宝撤下，须修复才能再御",
           () => {
-            v.spentTool = s.treasures.artifacts.pop()!;
+            const reply = answerHeart(s, "carry");
+            v.spentTool = tool;
+            s.treasures.artifacts = s.treasures.artifacts.filter(k=>k!==tool);
             mark("forceStorm", "scarTool", "storm");
             n.pills--;
             n.land = "independent";
-            go("storm1", "裂纹爬满器身，第一道雷沿裂纹分开。");
+            go("storm1", reply + "裂纹爬满器身，第一道雷沿裂纹分开。");
           },
         );
       break;

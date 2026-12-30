@@ -65,6 +65,7 @@ export function numbers({ seed, moves }: Position): Board {
             }))
             .filter((a) => !selected.includes(a.id));
   return {
+    flames:true,
     title: "四火合一",
     rule: "两两取火，相加、相减、相乘或整除，所得放回。每次只留正整数，四火须合成二十四。",
     tokens: pool.map(

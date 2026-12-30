@@ -1,3 +1,4 @@
+import { beforeAtlas } from "./before-atlas";
 import { describe, expect, it, beforeAll } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { view } from "../src/second-volume/rules";
@@ -102,7 +103,7 @@ describe("第二卷，连续新角色", () => {
   it("已经进入旧筑基流程的存档不强制重走沉井", () => {
     const old = structuredClone(gift.at("peak"));
     delete old.second;
-    const restored = migrateSave({ ...old, version: 168 });
+    const restored = migrateSave({ ...beforeAtlas(old), version: 168 });
     expect(restored?.second).toBeUndefined();
     expect(restored?.realm).toBe(1);
     expect(restored?.qiJourney.volume?.scene).toBe("done");

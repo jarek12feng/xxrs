@@ -25,6 +25,12 @@ export function attunement(
     block = move === "guard",
     correct = move === expected,
     weak = d.hp * 2 <= d.maxHp!;
+  const carving = v.inscriptions?.at(-1);
+  if (!t && carving && !carving.spent) {
+    if(carving.hand==="qin")shift(14,0,"刀背余锋");
+    else if(carving.hand==="student")shift(6,-6,"渡旗回阵");
+    else shift(0,-12,carving.hand==="su"?"双潮回护":"梨花照影");
+  }
   if (s.abode?.lease && t < 2) shift(-4, 5, "分念守泉");
   if (s.abode?.charge && !t) {
     if (s.abode.mode === "sword") shift(hit ? 16 : 6, 0, "池中剑意");
@@ -41,6 +47,7 @@ export function attunement(
   const peer = array ? "sect" : ids.find((id) => cast[id][0] === d.name);
   if (peer && (kind === "human" || array)) {
     const home = get(s, peer);
+    if (!t && v.disclosures?.some(r=>r.peer===peer)) shift(-12,0,"起手已被参透");
     if (home && t === 0 && home.tool)
       shift(-2 * home.tool, home.tool * 2, implement(s, peer));
     if (home && t === 1 && home.art && move !== expected)

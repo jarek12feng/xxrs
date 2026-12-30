@@ -1,3 +1,4 @@
+import { linkNote, volumeLoadout } from "../equipment/volume-loadout";
 import { growRoot } from "../abode/garden";
 import { lostUse } from "../economy/fortune";
 import { risks, ventures, settleVenture } from "../economy/ventures";
@@ -25,6 +26,7 @@ import {
   gateDispute,
 } from "./council";
 import { raid } from "./raid";
+import { exchangeMoves } from "../economy/peers/exchange";
 import { sluice, waterBoard } from "../puzzles/shallows";
 import { beginLives, advanceLives } from "./life-month";
 import { encounters } from "./letters";
@@ -50,6 +52,7 @@ import { formation } from "./formation";
 import { soul } from "./soul";
 import { combat } from "./combat";
 import { explore, prepareTravel, openPaths } from "./explore";
+const finalScenes = ["stayConfirm", "split", "protect", "navigate", "mark", "beyond", "finish"];
 function stage(s: State) {
   const p = page(s);
   if (p.v.scene === "crossing") {
@@ -82,6 +85,7 @@ function stage(s: State) {
     if (!p.frame.title) sea(p);
     if (!p.frame.title) formation(p);
   } else soul(p);
+  if (finalScenes.includes(p.v.scene)) return p;
   encounters(p);
   defend(p);
   risks(p);
@@ -153,13 +157,15 @@ function prepare(p: Page) {
     return;
   const i = p.list.length,
     rate = s.realm === 2 ? 1200 : 16000;
-  if (!v.raid && !gateDispute(p)) prepareTravel(p);
-  errands(p);
-  if (!v.trip && !v.raid && !gateDispute(p)) {
+  const retry = finalScenes.includes(v.scene);
+  if (!retry && !v.raid && !gateDispute(p)) prepareTravel(p);
+  if (!retry) errands(p);
+  if (!retry && !v.trip && !v.raid && !gateDispute(p)) {
     exchange(p);
     sale(p);
     if (!["auction", "bid"].includes(v.scene)) {
       manage(p);
+      exchangeMoves(p);
       inheritance(p);
       ventures(p);
       favors(p);
@@ -172,6 +178,7 @@ function prepare(p: Page) {
       "伤势尽去",
       () => {
         s.injury = 0;
+        b.cue = "routine-cultivate";
         b.last = "经脉里的淤血已散。";
       },
       "",
@@ -186,20 +193,28 @@ function prepare(p: Page) {
     s.herbs += 3;
     b.last = "灵草收入药匣。";
   });
-  if (v.focus < 4)
-    buy(
-      "focus",
-      "推演阵势",
-      rate * 2,
-      2,
-      "下场攻防增强 · " + v.focus + "/4",
-      () => {
-        v.focus++;
-        b.last = "演过一重变化，入阵即用。";
-      },
-    );
+  if (v.focus < 4) {
+    const review = () => {
+      v.focus++;
+      b.cue = "discern";
+      b.last = retry ? "你把指尖按上裂痕。掌心记住了这一击。" : "演过一重变化，入阵即用。";
+    };
+    const benefit = "下场攻防增强 · " + v.focus + "/4";
+    if (retry) add("focus","循裂痕推演", benefit, review, "", 2);
+    else buy("focus","推演阵势",rate * 2, 2, benefit,review);
+    if (s.injury && v.tries && !v.trip && !v.raid && !gateDispute(p)) {
+      const recover = () => {
+        s.injury = 0;
+        review();
+        b.last = "旧伤已愈。" + b.last;
+      };
+      const time = 3*s.injury + 2;
+      if(retry)add("recoverArt","静养，循裂痕推演",benefit,recover,"",time);
+      else buy("recoverArt","养伤时推演一重",rate*2,time,benefit,recover);
+    }
+  }
   if (s.itemGrowth.golden.blade === "embryo" && v.scene !== "pool")
-    buy("sword", "温养潮纹剑", 2400, 6, "引剑出战", () => {
+    buy("sword", "温养潮纹剑", 2400, 6, "引剑出战，听松前两合反击破招更利", () => {
       s.sense = Math.max(42, s.sense);
       s.itemGrowth.golden.blade = "attuned";
       equip("tideBlade");
@@ -232,6 +247,8 @@ function prepare(p: Page) {
         1,
       );
   }
+  if (!v.trip && !v.raid) volumeLoadout(s, add, retry);
+  const equipmentStart = p.list.length;
   for (const k of artifactIds)
     if (
       !lostUse(s, k) &&
@@ -242,13 +259,7 @@ function prepare(p: Page) {
       add(
         "gear" + k,
         (on ? "收回" : "御使") + items[k],
-        on
-          ? {
-              tideBlade: "收剑，剑招与合招停用",
-              tideSeal: "收印，印诀与合招停用",
-              spiritPearl: "收珠，珠诀与合招停用",
-            }[k]
-          : "超出神识时改为单御",
+        (on?"收起即停用 · ":"超出容量改为单御 · ")+linkNote(s,k),
         () => {
           if (on)
             s.treasures.artifacts = s.treasures.artifacts.filter(
@@ -322,12 +333,16 @@ function prepare(p: Page) {
       b.last = v.useHerbs ? "自动斗法可以动用随身灵草。" : "自动斗法不再耗草。";
     },
   );
+  for (const a of p.list.slice(equipmentStart)) a.section = "行装";
   for (const a of p.list.slice(i)) a.side = true;
 }
 export function highView(s: State) {
   const p = stage(s);
   if (p.v.duel) combat(p);
-  else if (p.v.scene === "crossing" || p.v.council?.visit) return p;
+  else if (p.v.scene === "crossing" || finalScenes.includes(p.v.scene) || p.v.council?.visit) {
+    if (["split","protect","mark"].includes(p.v.scene) && p.v.tries) prepare(p);
+    return p;
+  }
   else if (p.v.raid) {
     if (!p.frame.puzzle) prepare(p);
   } else if (!p.v.trip && (p.v.scene === "shell" || p.v.scene === "stele")) {
@@ -401,6 +416,14 @@ export function runHigh(
   if (v.scene === "crossing" && ["watchGate", "watchTurn"].includes(c.action))
     companionGate(s, make, c.action === "watchTurn");
   else a.run();
+  if (b.cue === "minor-settle" && !input.high.duel && !v.duel) {
+    if (input.high.scene === "assay") {
+      if (c.action === "sample") b.cue = "water-drop";
+      if (c.action === "coldTest") b.cue = "failure";
+      if (["divide","warmTest"].includes(c.action)) b.cue = "apothecary-bell";
+    }
+    if (input.high.scene === "release" && v.scene === "verdict") b.cue = "vault-bronze";
+  }
   if (input.high.scene === "tea" && v.scene !== "tea") seekAtlas(page(s));
   if (input.high.scene === "separateTide" && c.action === "ownWay") {
     for (let i = 0; i < 3 && v.scene === "crossing"; i++)

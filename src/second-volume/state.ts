@@ -168,6 +168,7 @@ export const lodges = ["plain", "blade", "spring", "breath"] as const;
 export const routes = ["estate", "snow", "frontier"] as const;
 export type Route = (typeof routes)[number];
 export interface Second {
+  useHerbs?: boolean;
   scene: Scene;
   duel: Duel | null;
   flags: Partial<Record<Mark, true>>;
@@ -239,6 +240,7 @@ export function validSecond(s: State, version: number) {
   if (
     !v ||
     version < 169 ||
+    (Object.hasOwn(v,"useHerbs") && (version<182 || typeof v.useHerbs!=="boolean")) ||
     !s.qiJourney?.volume ||
     s.realm < 1 ||
     !scenes.includes(v.scene) ||
@@ -267,7 +269,7 @@ export function validSecond(s: State, version: number) {
   )
     return false;
   if (
-    Object.keys(v).length !== Object.keys(freshSecond(s)).length ||
+    Object.keys(v).length !== Object.keys(freshSecond(s)).length + (Object.hasOwn(v, 'useHerbs') ? 1 : 0) ||
     Array.isArray(v.lost) ||
     Array.isArray(v.flags) ||
     Object.keys(v.cash).length !== Object.keys(people).length ||

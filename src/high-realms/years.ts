@@ -1,3 +1,4 @@
+import { doorMemory } from "../abode/inscriptions";
 import { get } from "../economy/peers/house";
 import { pearGateMemory } from "../proof-chronicle/reflection";
 import { chiRoad } from "../second-volume/return-visits";
@@ -22,6 +23,9 @@ export function homecoming(p: Page) {
         "one-brush",
       );
       p.frame.story += " 你离开渡口，已有" + years + "年。";
+      if (doorMemory(s))
+        next("traceDoor", "拓下府门的刻痕，压在老树旁", "oldFerry",
+          doorMemory(s)! + "风过时，拓纸贴上了老树。", "tracedDoor");
       if (has("lesson-pear"))
         next(
           "measurePear",

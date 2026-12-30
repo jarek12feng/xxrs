@@ -1,3 +1,4 @@
+import { aidPuzzle, insight } from "../puzzles/intervention";
 import { account, transfer, short } from "../economy/holdings";
 import type { Front } from "../nascent-journey/war/record";
 import { halls, isHall } from "./lineage";
@@ -131,6 +132,7 @@ export function trial(
               : "stone-echo";
         b.last = "";
       });
+    aidPuzzle(s,seals[k],d,add);
     if (view.verdict !== undefined) {
       add(
         "verify",
@@ -190,16 +192,18 @@ export function trial(
       add("undo", "退一手", "不耗年月", () => {
         d.moves.pop();
       });
+    const teacher = insight(s,seals[k]);
     if (!d.hint)
       add(
         "hint",
-        "入定参详",
-        "只看一条思路",
+        teacher ? teacher + " · 照见阵理" : "入定参详",
+        teacher ? "借灵光参详，不耗年月" : "只看一条思路",
         () => {
           d.hint = true;
+          b.cue = "discern";
         },
         "",
-        2,
+        teacher ? 0 : 2,
       );
     if (!risk && (need || upper) && view.verdict !== undefined) {
       const familiar =

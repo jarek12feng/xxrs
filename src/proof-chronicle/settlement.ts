@@ -3,6 +3,7 @@ import { crownPool, earnedArts, prizeHint } from "../techniques/earned";
 import { homeVisit } from './home-years';
 import { LETTER_LIMIT } from '../correspondence/state';
 import type { State } from '../world';
+import { settleVolumeVow } from "./volume-vows";
 import { vowRecoilText, type Fact } from './content';
 import { hasFact, recordFact, vowInjuryLimit, vowRecoil } from './rules';
 
@@ -40,6 +41,7 @@ function goldenRelations(s: State) {
 
 export function captureChronicle(before: State, after: State) {
   if (before.life !== after.life || after.status === 'dead') return;
+  settleVolumeVow(before,after);
   const record = (fact: Fact, recoilText?: (text: string) => void) => {
     if (hasFact(after, fact)) return;
     recordFact(after, fact);
@@ -71,7 +73,7 @@ export function captureChronicle(before: State, after: State) {
   if (q.ferryOutcome !== 'none' && q.ferryOutcome !== before.foundationJourney.ferryOutcome)
     record(ferryFacts[q.ferryOutcome], text => { q.last += ' ' + text; });
   if (after.secretPact.aggressor === 'player' && before.secretPact.aggressor !== 'player')
-    record('pactSeize', text => { after.secretPact.last += ' ' + text; });
+    record('pactSeize', text => { after.secretPact.last += ' ' + text; if (after.second && after.qiJourney.volume) after.qiJourney.volume.last+=' '+text; });
   if (q.heroine.map !== 'none' && before.foundationJourney.heroine.map === 'none') record('suMap');
   if (q.rescue === 4 && before.foundationJourney.rescue !== 4 && q.target === 'companion' && after.social.gender === 'male') record('suRescue');
   if (after.friendJourney.facts.some(fact => fact.id === 'resting' && fact.learnedAt !== null) &&
@@ -107,6 +109,9 @@ const echoes = {
 } as const;
 type Echo = keyof typeof echoes;
 const hasEcho = (fact: Fact): fact is Echo => Object.hasOwn(echoes, fact);
+// The volume uses the same plot milestones for the sealed well and the cliff.
+// Its witnesses never saw the old ferry ledger or Tao Bo's rope.
+const oldScene = (s: State, fact: Fact) => !!s.second && ["ferryOpen", "ferryBreak", "suRescue"].includes(fact);
 const nextPost = (month: number) => (Math.floor(month / 3) + 1) * 3;
 
 function wenhengLetter(s: State) {
@@ -125,7 +130,7 @@ export function deliverChronicleEchoes(s: State) {
   for (const { fact, month } of s.proofChronicle.entries) {
     if (letters.length >= LETTER_LIMIT) break;
     const received = nextPost(month);
-    if (received > s.month) continue;
+    if (received > s.month || oldScene(s, fact)) continue;
     if (fact !== "pouch" && !hasEcho(fact)) continue;
     const id = 'proof:' + fact.toLowerCase();
     if (letters.some(letter => letter.id === id)) continue;
@@ -147,6 +152,6 @@ export function deliverChronicleEchoes(s: State) {
 }
 
 export function marketEcho(s: State) {
-  const entry = s.proofChronicle?.entries.slice().reverse().find(entry => hasEcho(entry.fact) && nextPost(entry.month) <= s.month && s.month - entry.month <= 24);
+  const entry = s.proofChronicle?.entries.slice().reverse().find(entry => !oldScene(s,entry.fact) && hasEcho(entry.fact) && nextPost(entry.month) <= s.month && s.month - entry.month <= 24);
   return entry && hasEcho(entry.fact) ? echoes[entry.fact].rumor : '';
 }

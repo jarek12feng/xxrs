@@ -33,7 +33,7 @@ export function offerNote(s: State) {
           ({ id, offer, partner }) =>
             cast[id][0] + (partner ? "与贺崇合出" : "出") + price(offer),
         )
-        .join("，") + "。离开此地，价高者得。"
+        .join("，") + (key==="gem" ? "。"+(get(s,bids[0]!.id)!.invested ? "已封泉，另留阵资。" : "晶心可作破界之锚。"):"。")+"离开此地，价高者得。"
     : "";
 }
 function plan(s: State, k: Peer) {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import VolumeAtlas from "../wayfaring/VolumeAtlas.vue";
 import { heroPoseArt } from "../presentation/art";
 import FirstDescent from "./FirstDescent.vue";
 import PuzzleBoard from "../puzzles/PuzzleBoard.vue";
@@ -348,6 +349,7 @@ const bag = computed(() => {
     >
       <button @click="log = false">收起</button>
       <h2>随身物与旧约</h2>
+      <VolumeAtlas :game="game" :options="list" @go="id => { log = false; take(id) }" />
       <p>{{ bag }}</p>
       <h3>坊间消息</h3>
       <p v-for="line in news(game)" :key="line">{{ line }}</p>

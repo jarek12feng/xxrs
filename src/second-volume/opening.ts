@@ -2,6 +2,7 @@ import { ferryFlight } from "./first-flight";
 import { qinLife, nextPage } from "../qin-zhaowan/history";
 import { advancePlot } from "../foundation-journey/plot";
 import { yuArchive } from "../timeline/cultivators";
+import { commitments, warning } from "../proof-chronicle/volume-vows";
 import { recordFact } from "../proof-chronicle/rules";
 import { mayRevisit } from "../first-volume/debts";
 import type { Page } from "./page";
@@ -67,11 +68,15 @@ export function opening(p: Page) {
         ["unbound", "一人一剑，自在来去"],
         ["inquiry", "寻前人未尽之道"],
         ["devotion", "留一只手接故人"],
+        ["summit","争一争天下第一"],
+        ["shelter","护归 · 给身后人留条归路"],
+        ["witness","留证 · 不灭后来人的凭据"],
+        ["keeping","守契 · 一剑可取也不毁约"],
       ] as const)
         add(
           k,
           name,
-          "",
+          k==="keeping"||k==="shelter"||k==="witness"?commitments[k]:"",
           () => {
             recordFact(s, k);
             const r = s.adventure.road;
@@ -153,7 +158,7 @@ export function opening(p: Page) {
       add(
         "mine",
         f.partner ? "收回承诺，留给自己" : "收入戒中",
-        "可重铸旧器，她将另寻水镜",
+        "可重铸旧器，她将另寻水镜" + (f.partner ? warning(s, "ore") : ""),
         () => {
           if (f.partner) f.snatch = true;
           f.ore = true;

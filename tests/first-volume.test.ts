@@ -1,3 +1,4 @@
+import { beforeAtlas } from "./before-atlas";
 import { describe, it, expect } from "vitest";
 import {
   createGame,
@@ -302,6 +303,7 @@ it("第165版存档只迁移一次，保留人物钱物，新存档拒绝负数�
   const s = route(enter(), spring);
   const old = JSON.parse(JSON.stringify(s));
   delete old.qiJourney.volume.economy;
+  delete old.qiJourney.volume.trail;
   old.version = 165;
   const next = migrateSave(old);
   expect(next.stones).toBe(s.stones);
@@ -469,8 +471,8 @@ it("离船前可追丹，严策服丹之后追不上了", () => {
 
 it("第166版原账照旧，不能从旧档伪造辨招记忆", () => {
   const s = route(enter(), spring);
-  const old = { ...s, version: 166 };
-  expect(migrateSave(old)).toEqual(s);
+  const old = { ...beforeAtlas(s), version: 166 };
+  expect(migrateSave(old)).toEqual(beforeAtlas(s));
   old.qiJourney.volume!.flags.fieldWard = true;
   expect(() => migrateSave(old)).toThrow();
 });
@@ -731,7 +733,7 @@ describe("炼气接入公共战斗", () => {
     const v = s.qiJourney.volume!;
     v.hp = 50;
     v.enemy = 28;
-    const old = { ...s, version: 167 };
+    const old = { ...beforeAtlas(s), version: 167 };
     const next = migrateSave(old);
     expect(next.qiJourney.volume).toMatchObject({
       hp: 18,

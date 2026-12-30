@@ -1,3 +1,4 @@
+import { inscribe } from "./inscriptions";
 import { garden } from "./garden";
 import type { Page } from "../high-realms/page";
 import { book } from "../economy/market";
@@ -14,7 +15,7 @@ import {
 import { attune, cycle, usableVein } from "./cycles";
 
 const projects: [Facility, number, number, string][] = [
-  ["array", 4000, 0, "引灵入定，闭关快一成"],
+  ["array", 4000, 0, "引泉行功快一成 · 金丹后期灵阵六年一续"],
   ["garden", 6000, 0, "培药，可入炉、服用或出售"],
   ["forge", 0, 1, "重炼少用一枚上品"],
   ["pool", 0, 2, "养锋三年，下一战借剑势"],
@@ -28,6 +29,7 @@ export function manage(p: Page) {
     a = s.abode,
     add = book(p, "洞府"),
     own = usableVein(s);
+  inscribe(p);
   const h = (k: Facility) => built(s, k);
   for (const [key, coin, upper, hint] of projects) {
     if (h(key) || (key === "cavern" && (s.realm < 3 || !h("array")))) continue;
@@ -36,16 +38,17 @@ export function manage(p: Page) {
     add(
       "build-" + key,
       "建" + facilities[key],
-      price + " · " + hint,
+      price + " · " + hint +
+        (key === "array" && main === "blade" ? " · 高阶八胜后可御剑引泉" : ""),
       () => {
         transfer(s, -coin, -upper, -grade);
         build(s, key);
         b.last =
           facilities[key] +
           "已成。" +
-          (key === "forge" && v.bond === "qin"
+          (key === "forge" && v.bond === "qin" && p.qin
             ? "照晚添了一道小炉口，恰容刀身。"
-            : key === "stars" && v.bond === "su"
+            : key === "stars" && v.bond === "su" && p.su
               ? "婉宁把新勘的水图压在了砚下。"
               : "山门亮起了一盏灯。");
         if (s.abode!.mode === "rest") {

@@ -4,6 +4,7 @@ export { chainLabel, chainChoices, isChainArt, type ChainWindow, type ChainArt }
 export { ascendants, atEscapeThreshold, ascendantTrigger, ascendantReaction, type Ascendant } from "./ascendant";
 export { rareRelics, resonance, type Rare } from "./rare";
 export { moves } from "./types";
+export { forecastHint, defeatNote } from "./volume-feedback";
 export type {
   Move,
   BattleState,

@@ -12,6 +12,7 @@ const routes = [
   [14, 10, 13, 0, 2, 6, 10],
   [15, 11, 8, 6, 2, 7, 11],
 ] as const;
+export const firstStep = (seed:number)=>routes[stone(seed).id]![6];
 export function maze({ seed, moves }: Position): Board {
   const s = stone(seed),
     [start, a, b, c, d, end, first] = routes[s.id]!;

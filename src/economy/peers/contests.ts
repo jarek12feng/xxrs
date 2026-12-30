@@ -59,6 +59,9 @@ function sponsor(s: State, key: Prize, id: Peer): Peer | "" {
     id === "ruan" &&
     key === "gem" &&
     marked(s, "wick") &&
+    // One pledge per lot. Su keeps one stone in reserve, so she
+    // needs at least two of her own to take part in the gem bid.
+    !(marked(s, "suHe") && waiting(s, "su") && tier(s, "su") >= 2 && get(s, "su")!.upper >= 2) &&
     get(s, "he")!.upper >= 2
   )
     return "he";
@@ -72,10 +75,13 @@ export function contenders(s: State, key: Prize) {
       if (!waiting(s, id) || tier(s, id) < 2) return [];
       const h = get(s, id)!,
         cash = change(s, id);
-      const need =
+      const prepared = h.supreme || h.used || h.invested;
+      // Sealing a spring ties up a household's reserves for thirty years.
+      // A cultivator still missing an anchor will bid against the companions.
+      const need = key==="gem" ? !prepared && tier(s,id)===3 :
         (id === "qin" && !marked(s, "qinIron")) ||
         (id === "su" &&
-          (!marked(s, "suLearn") || (key === "gem" && !h.supreme))) ||
+          !marked(s, "suLearn")) ||
         (id === "sect" && !marked(s, "tradedShell"));
       // A closing furnace pays a premium. If the cauldron is still months
       // away, a stocked household waits for the next batch instead.
@@ -97,7 +103,7 @@ export function contenders(s: State, key: Prize) {
             Number(imminent) * 3 +
             Number(id === "he" && key === "sand" && !marked(s, "heBook")));
       const highBid =
-        key === "gem" ? 3 + premium : 1 + Number(imminent) + premium;
+        key === "gem" ? Math.min(4, 3 + premium - Number(!!prepared)) : 1 + Number(imminent) + premium;
       const base = grade(key)
         ? Math.min(h.upper - reserve, highBid)
         : Math.min(Math.floor((cash - 2400) / 300) * 300, bid);
@@ -114,7 +120,8 @@ export function contenders(s: State, key: Prize) {
                 premium * 10 +
                 missing * 3 +
                 Number(imminent) * 4 +
-                h.art -
+                h.art +
+                (key === "gem" ? (partner ? 25 : 0) + Math.max(0, 36 - Math.abs(h.next-s.month)) + (h.inherited ? 6 : 0) : 0) -
                 i,
             },
           ]
@@ -140,6 +147,10 @@ function vow(s: State, key: Prize, id: Peer) {
     return partner
       ? "婉宁把两只玉匣摆在一起。“可惜，只能装满一个。”"
       : "苏婉宁把潮图卷起。“我也有一场雷要渡。”";
+  if(key==="gem" && id==="shen")return "沈渡虚抹去界闸上的一道白痕。“再开一次闸，我得拿它作锚。”";
+  if(key==="gem" && id==="gu")return "顾沧遥掌心浮起半截断堤。“今日收了这枚，我便回去合堤。”";
+  if(key==="gem" && id==="que")return "阙行舟抬高炉火。“这道裂缝，只有归墟的晶心封得住。”";
+  if(key==="gem" && id==="ji")return "纪闻霜托起一朵覆霜的花。“晶心归我，雪岭这一圃药就能留下。”";
   if (id === "sect")
     return "骆清商将七根银针一字排开。“谁能从阵里取走莲髓，我便服谁。”";
   if (id === "he") return "贺崇敲了敲剑鞘。“你我各凭本事。”";

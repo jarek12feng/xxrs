@@ -251,14 +251,16 @@ export function validRhythms(s:State,version:number){
  const trial=s.nascentSoul?.trial;
  if(trial && Object.hasOwn(trial,"anchors") && (version<152 || !Number.isInteger(trial.anchors) ||
    ![0,1,2,3].includes(trial.anchors!) || (!trial.turn && trial.anchors!==0) || (trial.turn===1 && trial.anchors===3)))return false;
- for(const b of [s.outerSea?.duel,s.conclave?.duel,pool,s.nascentSoul?.thunder?.battle]){
+ for(const b of [s.high?.duel,s.outerSea?.duel,s.conclave?.duel,pool,s.nascentSoul?.thunder?.battle]){
    if(!b)continue;
+   if(b===s.high?.duel && (Object.hasOwn(b,"flow") || Object.hasOwn(b,"cadence")) &&
+     (version<182 || !b.flow || typeof b.cadence!=="string" || (b.flow==="primed" && b.turn!==1)))return false;
    if (Object.hasOwn(b,"flanks") && (version < 155 || (b.flanks !== true && (version < 156 || b.flanks !== "watch")) || !b.flow)) return false;
    if(Object.hasOwn(b,"flow") && (version<153 || !Object.hasOwn(b,"cadence") ||
      (b.flow!=="open" && !(b.flow==="primed" && ["guard","strike","discern"].includes(b.cadence!)))))return false;
    if(!Object.hasOwn(b,"cadence"))continue;
    const c=b.cadence;
-   if(version<152 || b.combatScale!==100 || typeof c!=="string" || c.length>90 || (b===pool && pool.kind==="han"))return false;
+   if(version<152 || (b!==s.high?.duel && b.combatScale!==100) || typeof c!=="string" || c.length>90 || (b===pool && pool.kind==="han"))return false;
    const actions=c ? c.split(".") : [];
    const laterWave=b===s.nascentSoul?.thunder?.battle && b.wave>0;
    if (actions.length>5 || (laterWave ? actions.length<Math.min(b.turn,5) : actions.length!==Math.min(b.turn,5))) return false;

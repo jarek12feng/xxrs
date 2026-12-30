@@ -1,10 +1,7 @@
-import { freeSpring } from "../abode/cycles";
+import { retreatTerms, horizon } from "./retreat";
 import { lostUse, past } from "../economy/fortune";
-import { remember } from "../economy/holdings";
-import { cash, transfer, short } from "../economy/holdings";
+import { cash, transfer, short, remember } from "../economy/holdings";
 import { formationCost, type Desk } from "../economy/market";
-import { retreatBonus } from "../abode/cycles";
-import { built } from "../abode/state";
 import type { State } from "../world";
 import { draw, startRealmBattle, openRival } from "../combat";
 import { readiness } from "../combat/game";
@@ -15,7 +12,7 @@ import {
   artifactIds,
 } from "../equipment/control";
 import { companionMilestone } from "../golden-story/companion";
-import { cultivationStageIndex } from "../progression/cultivation";
+import { cultivationStageIndex, formatLifeMonths } from "../progression/cultivation";
 import { deadlines } from "./contested";
 import { flags } from "./state";
 export type Choice = {
@@ -117,7 +114,7 @@ export function page(s: State) {
       : v.thunderBy !== undefined
         ? [
             [v.thunderBy, "雷眼收网"],
-            [v.thunderBy + 420, "旧闸封石"],
+            [v.gateBy ?? v.thunderBy + 420, "旧闸封石"],
           ]
         : ([
             [furnace, "天炉封闭"],
@@ -135,6 +132,10 @@ export function page(s: State) {
     blocked = "",
     months = 0,
   ) {
+    // For the stele show the full risk before committing. The command still
+    // settles only the actual duration. A warning must not reveal the answer.
+    const elapsed = months;
+    if (id === "verify" && v.scene === "stele" && !v.trip && !v.raid) months = 4;
     const missed =
       months &&
       deadlinesHere
@@ -165,11 +166,9 @@ export function page(s: State) {
                     (has("suLearn") ? 12000 : 6000) -
                     288
               ? " · 恐再见不到婉宁"
-              : months && months >= s.limit - s.age
-                ? " · 将耗尽余寿"
-                : missed && missed.length
-                  ? " · " + missed.join("、")
-                  : "";
+              : missed && missed.length
+                ? " · " + missed.join("、")
+                : "";
     const debt = s.estate?.due;
     const late =
       debt && s.month <= debt && s.month + months > debt
@@ -178,9 +177,9 @@ export function page(s: State) {
     const a: Choice = {
       id,
       text,
-      hint: hint + risk + late,
+      hint: hint + risk + late + (months && months >= s.limit - s.age ? " · 将耗尽余寿" : ""),
       blocked,
-      months,
+      months: elapsed,
       run,
     };
     list.push(a);
@@ -249,7 +248,10 @@ export function page(s: State) {
       () => {
         const life = readiness(s).hp;
         v.duel = {
-          ...startRealmBattle(s, v.residual || life, hp),
+          ...startRealmBattle(s, v.scene.startsWith("storm") && v.residual ? v.residual : life, hp),
+          ...(v.residual && !v.scene.startsWith("storm") ? {hp: Math.min(life,v.residual)} : {}),
+          cadence: "",
+          flow: "open",
           ...openRival(s.version, name),
           name,
           roll: roll(),
@@ -277,24 +279,21 @@ export function page(s: State) {
     return true;
   }
   function train(target: number, to: string) {
-    const rate =
-      (main === "spring" ? 1.65 : main === "blade" ? 1.3 : 1.48) +
-      (freeSpring(s) && !["sell", "crystal"].includes(s.abode?.mode ?? "")
-        ? 0.32
-        : 0) +
-      (has("lore") || has("bloodLesson") ? 0.15 : 0) +
-      (has("lesson-pear") ? 0.18 : 0);
-    const need = Math.max(0, target - v.power);
+    const { need, mature, sword, local, ordinary, quick } = retreatTerms(s, target);
+    const preview = (time: number, gain = 0) =>
+      (sword ? " · 八胜引剑入阵" : "") + horizon(s, time, mature, gain);
+    const settle = (text: string) => {
+      v.power = target;
+      if (s.realm === 2) s.outerSea.cultivation = target;
+      go(to, text);
+      b.cue = "routine-cultivate";
+    };
     const blade =
       main === "blade" && has("windTheory") && !has("witnessName") && !s.injury;
     const spring = main === "spring" && has("root") && !has("rootUsed");
     const breath = main === "breath" && has("map") && !has("splitStudy");
-    const local = retreatBonus(s);
-    const ordinary = Math.ceil(need / (rate * (1 + local)));
     for (const rapid of [false, true]) {
-      const months = rapid
-        ? Math.ceil(need / (rate * (built(s, "array") ? 1.3 : 1.2)))
-        : ordinary;
+      const months = rapid ? quick : ordinary;
       const { coin: price, upper } = rapid
         ? formationCost(s, months)
         : { coin: 0, upper: 0 };
@@ -303,7 +302,7 @@ export function page(s: State) {
         rapid ? "灵阵行功" : "闭关行功",
         (s.realm === 2 ? "丹元" : "婴元") +
           "至 " +
-          target +
+          target + preview(months) +
           (upper
             ? " · 耗" + upper + "上品"
             : price
@@ -313,27 +312,37 @@ export function page(s: State) {
                 : ""),
         () => {
           if (rapid) transfer(s, -price, -upper);
-          v.power = target;
-          if (s.realm === 2) s.outerSea.cultivation = target;
-          go(to, "收功出关，已过" + months + "月。");
-          b.cue = "routine-cultivate";
+          settle("收功出关，已过" + formatLifeMonths(months) + "。");
         },
         rapid && months >= ordinary ? "洞府行功更合宜" : short(s, price, upper),
         months,
       );
     }
-    if (s.realm === 3 && ordinary > 24 && !past(s, "usedRush")) {
-      const time = ordinary - Math.min(96, Math.floor(ordinary * 0.32));
+    if (s.realm === 2 && need > 0 && target >= 899) {
+      const time = ordinary + 60 * 12;
+      add(
+        "nurture",
+        target === 899 ? "温火养丹，细演六印" : "温火养丹，静听雷息",
+        "多用六十年 · 出关增寿十年，下场推演至四重" + preview(time, 120),
+        () => {
+          s.limit += 10 * 12;
+          v.focus = 4;
+          settle(target === 899 ? "六道印痕一一落回掌心，鬓边的白发褪了几缕。" : "你睁开眼。天雷尚未落下，掌心已有一道电光。");
+        },
+        time >= s.limit - s.age ? "余寿不足，须先出关才能增寿" : "",
+        time,
+      );
+    }
+    if (s.realm === 3 && ordinary > mature && ordinary > 24 && !past(s, "usedRush")) {
+      const time = Math.max(mature, ordinary - Math.min(96, Math.floor(ordinary * 0.32)));
       const rush = add(
         "rushCrystal",
         "燃晶破关",
-        "耗一极品 · 省" + (ordinary - time) + "月，只此一次",
+        "耗一极品 · 省" + formatLifeMonths(ordinary - time) + "，只此一次" + preview(time),
         () => {
           transfer(s, 0, 0, -1);
           remember(s, "usedRush");
-          v.power = target;
-          go(to, "玉屑落满双肩。出关时，山中才过了" + time + "月。");
-          b.cue = "routine-cultivate";
+          settle("玉屑落满双肩。出关时，山中已过了" + formatLifeMonths(time) + "。");
         },
         short(s, 0, 0, 1),
         time,
@@ -341,9 +350,10 @@ export function page(s: State) {
       rush.side = true;
       rush.section = "传承";
     }
-    if (ordinary > 10 && (blade || spring || breath)) {
+    if (ordinary > mature && ordinary > 10 && (blade || spring || breath)) {
       const price = breath ? 7200 : 0;
-      const time = ordinary - (blade ? 8 : spring ? 5 : 7);
+      const saved = Math.min(ordinary - mature, Math.floor(ordinary * (blade ? 0.3 : spring ? 0.2 : 0.24)));
+      const time = ordinary - saved;
       add(
         "insight",
         blade
@@ -351,25 +361,21 @@ export function page(s: State) {
           : spring
             ? "炼活根入丹窍"
             : "依潮图开双流",
-        blade
-          ? "用去夺魁剑意，省八月"
+        (blade
+          ? "用去夺魁剑意"
           : spring
-            ? "耗唯一活根，省五月"
-            : "七十二中品 · 省七月",
+            ? "耗唯一活根"
+            : "七十二中品") + " · 省" + formatLifeMonths(saved) + preview(time),
         () => {
           mark(blade ? "witnessName" : spring ? "rootUsed" : "splitStudy");
           transfer(s, -price);
-          v.power = target;
-          if (s.realm === 2) s.outerSea.cultivation = target;
-          go(
-            to,
+          settle(
             blade
               ? "最后一剑收入心口。"
               : spring
                 ? "活根化去，丹窍中涌出一道新绿。"
                 : "两股潮息同时归窍。",
           );
-          b.cue = "routine-cultivate";
         },
         cost(price),
         time,

@@ -1,3 +1,4 @@
+import { beforeAtlas } from "./before-atlas";
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { run } from "../docs/verification/high-1229/play";
@@ -54,7 +55,7 @@ it("旧档沿用竞价钱袋，第一次行动只移交原有上品，不补做�
   const old = structuredClone(at.emerge!);
   delete old.estate!.peers;
   old.estate!.history!.reserve.qin = 2;
-  const s = migrateSave({ ...old, version: 179 })!;
+  const s = migrateSave({ ...beforeAtlas(old), version: 179 })!;
   expect(s.estate!.peers).toBeUndefined();
   const n = act(s, "medicine");
   expect(n.high!.funds).toEqual(s.high!.funds);
@@ -179,6 +180,7 @@ it("合籍时贺崇愿添资，若晶心落给婉宁，两只钱袋都要扣", (
   const lead = contenders(s, "gem")[0]!;
   expect(lead.id).toBe("su");
   expect(lead.partner).toBe("he");
+  expect(contenders(s, "gem").filter(row => row.partner === "he")).toHaveLength(1);
   highView(s)
     .list.find((a) => a.id === "yield-gem")!
     .run();

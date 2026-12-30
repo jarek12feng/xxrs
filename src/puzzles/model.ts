@@ -9,6 +9,7 @@ export type Puzzle =
   | { kind: "jars"; labels: Three }
   | { kind: "rings"; labels: Three };
 export interface Board {
+  flames?:boolean;
   title: string;
   rule: string;
   lines: string[];

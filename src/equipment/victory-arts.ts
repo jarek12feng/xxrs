@@ -11,6 +11,8 @@ import { techniqueCombatProfile } from "../techniques";
 
 const schools = { blade: "听松剑经", spring: "长春诀", breath: "归元息" };
 const origins = {
+  journey: "金丹行旅",
+  heaven: "元婴行旅",
   sea: "退潮遗迹",
   contest: "会谷斗法",
   vault: "归潮秘境",
@@ -105,6 +107,9 @@ export function validVictoryArts(s: State, version: number) {
       if (keys.has(key)) return false;
       keys.add(key);
       if (
+        ((v.origin === "journey" || v.origin === "heaven") &&
+          (version < 182 || !s.high?.wins || !s.outerSea?.cleared ||
+           (v.origin === "heaven" && s.realm < 3))) ||
         (v.origin === "sea" && !s.outerSea?.cleared) ||
         (v.origin === "contest" && !s.conclave?.wins) ||
         (v.origin === "vault" && !s.conclave?.depth) ||
@@ -117,6 +122,7 @@ export function validVictoryArts(s: State, version: number) {
     }
   }
   for (const b of [
+    s.high?.duel,
     s.outerSea?.duel,
     s.conclave?.duel,
     s.lizhao?.duel,

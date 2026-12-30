@@ -1,3 +1,4 @@
+import { beforeAtlas } from "./before-atlas";
 import { beforeAll, it, expect } from "vitest";
 import { run } from "../docs/verification/high-1229/play";
 import { solutions } from "../docs/verification/paths-1229/solve";
@@ -156,7 +157,7 @@ it("杀师后保全三峰也能托付阵旗，废功则拒绝", () => {
 it("旧档不为北台添一笔三峰废功，拒绝互斥经历", () => {
   const s = structuredClone(at.assembly!);
   delete s.estate;
-  const old = migrateSave({ ...s, version: 174 });
+  const old = migrateSave({ ...beforeAtlas(s), version: 174 });
   expect(old.high!.marks).toEqual(s.high!.marks);
   const b = structuredClone(at.verdict!);
   const v = b.high!;
@@ -177,7 +178,7 @@ it("旧档不为北台添一笔三峰废功，拒绝互斥经历", () => {
   );
   v.marks.push("heDead", "scar");
   delete b.estate;
-  const n = migrateSave({ ...b, version: 174 });
+  const n = migrateSave({ ...beforeAtlas(b), version: 174 });
   expect(n.high!.marks).not.toContain("scar");
   n.high!.marks.push("carved", "cable");
   expect(validState(n)).toBe(false);
@@ -356,7 +357,12 @@ it("开禁按月份易手，买方实付，闭关和按月等候结果相同", (
   expect(actions(act(buy, "council"))).not.toContain("buySeat");
 });
 it("借印只付一次，拒绝后另一宗须出资移阵，退让不交出本命宝物", () => {
-  const s = act(fund(at.gate!), "council"),
+  // 这条行程尚有未答复的借印帖。另一条长关后，宗门已自行议妥。
+  let entry!: State;
+  run("blade", 1937, "friend", s => {
+    if (s.high!.scene === "gate") entry ??= s;
+  }, {ford:["sail"],oldBlade:["leaveSword"],separateTide:["ownWay"],stele:["readWithSu","work4"]});
+  const s = act(fund(entry), "council"),
     v = s.high!,
     k = v.council!.visit!;
   expect(actions(s)).toContain("allow");
@@ -382,7 +388,7 @@ it("从旧档继续才开会帖，不补造早年竞买、渡劫与门下传承"
   delete previous.high!.council;
   previous.high!.marks = previous.high!.marks.filter((m) => m !== "suOriginal");
   delete previous.estate;
-  const old = migrateSave({ ...previous, version: 175 });
+  const old = migrateSave({ ...beforeAtlas(previous), version: 175 });
   expect(old.high!.council).toBeUndefined();
   const next = act(old, "work1");
   expect(next.high!.council).toBeTruthy();

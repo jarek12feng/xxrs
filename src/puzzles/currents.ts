@@ -1,12 +1,15 @@
 import type { Position, Board } from "./model";
 // A valve toggles its own channel and the adjoining channels. Open or
 // closed is a parity, so pressing the same valve twice cancels out.
+export function valveMask(seed: number, n: 4 | 6) {
+  const goals =
+    n === 4 ? [3, 5, 9, 6, 10, 12, 7, 14] : [27, 29, 43, 46, 53, 57, 62, 31];
+  return goals[seed % goals.length]!;
+}
 export function currents({ seed, moves }: Position, depth: 4 | 6): Board {
   const n = depth;
   const names = "坎离震兑巽艮".slice(0, n);
-  const goals =
-    n === 4 ? [3, 5, 9, 6, 10, 12, 7, 14] : [27, 29, 43, 46, 53, 57, 62, 31];
-  const mask = goals[seed % goals.length]!;
+  const mask = valveMask(seed, depth);
   const x = Array.from(names, (_, i) => !!((mask >> i) & 1));
   for (const i of moves) x[i] = !x[i];
   const on = x.map((a, i) =>

@@ -1,3 +1,4 @@
+import { warning } from "../proof-chronicle/volume-vows";
 import { transfer } from "../economy/holdings";
 import type { Page } from "./page";
 
@@ -158,7 +159,7 @@ export function oldDebts(p: Page) {
             b.last = "他接住半盏药汁，留下你那一份。药签从中裂开。";
           }
         },
-        "胜得两株灵草，失信加价 · 败仍交药",
+        "胜得两株灵草，失信加价"+warning(s,"drug")+" · 败仍交药",
       );
       return true;
   }

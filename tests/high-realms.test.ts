@@ -1,3 +1,4 @@
+import { beforeAtlas } from "./before-atlas";
 import { describe, it, expect, beforeAll } from "vitest";
 import { run } from "../docs/verification/high-1229/play";
 import { highView } from "../src/high-realms/rules";
@@ -66,12 +67,12 @@ describe("两卷共用的主线、战斗与行迹", () => {
     const old = structuredClone(scenes.get("return")!);
     delete old.high;
     delete old.estate;
-    const loaded = migrateSave({ ...old, version: 170 })!;
+    const loaded = migrateSave({ ...beforeAtlas(old), version: 170 })!;
     expect(validState(loaded)).toBe(true);
     expect(loaded.high).toBeUndefined();
     expect(loaded.foundationJourney.bond).toBe(old.foundationJourney.bond);
     expect(() =>
-      migrateSave({ ...scenes.get("return"), version: 170 }),
+      migrateSave({ ...beforeAtlas(scenes.get("return")!), version: 170 }),
     ).toThrow();
   });
   it("救人与夺印分开，动作只结算一次", () => {
@@ -103,7 +104,13 @@ describe("两卷共用的主线、战斗与行迹", () => {
     expect(plain.treasures.artifacts).not.toContain("tideSeal");
     expect(readiness(plain)).not.toEqual(readiness(at));
     const duel = act(at, "contest");
-    const compare = (s: State) => highView(s).list.map((x) => x.id + x.hint);
+    // A hidden intent conceals the preview, never the settled exchange.
+    const compare = (s: State) => {
+      const after = act(s, "strike").high!.duel!;
+      return [after.hp, after.enemy];
+    };
+    expect(highView(duel).list.some(x => x.id === "sealAnchor")).toBe(true);
+    expect(highView(act(plain,"contest")).list.some(x => x.id === "sealAnchor")).toBe(false);
     for (const other of [plain, still]) {
       const d = act(other, "contest");
       expect(d.high!.duel!.name).toBe(duel.high!.duel!.name);

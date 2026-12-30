@@ -158,7 +158,7 @@ export const vowInjuryLimit = 6;
 
 export function vowRecoil(s: State, fact: Fact) {
   const vow = swornVow(s);
-  return (fact === 'ferryBreak' && (vow === 'shelter' || vow === 'witness')) ||
+  return (!s.second && fact === 'ferryBreak' && (vow === 'shelter' || vow === 'witness')) ||
     (fact === 'pactSeize' && vow === 'keeping') ||
     (fact === 'lizhaoSeize' && (vow === 'witness' || vow === 'keeping'));
 }

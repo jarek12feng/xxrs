@@ -321,6 +321,7 @@ export function companionGate(s: State, make: NewCultivator, single: boolean) {
     Number(!qin && r.step === 2 && bought(s, "map", "su") && h("suOriginal"));
   const [id, name] = crossings[r.step]!;
   c.scene = id;
+  c.residual = r.remaining ?? 0;
   let won = false;
   let last = "";
   const observer = page(s);
@@ -356,10 +357,14 @@ export function companionGate(s: State, make: NewCultivator, single: boolean) {
     r.turn = 0;
     r.seed = body.seed;
     r.backed = false;
-    if (won) cleared(observer);
+    if (won) {
+      if (c.residual) r.remaining = c.residual;
+      cleared(observer);
+    }
     else if (r.helped) {
       separated(observer);
-    } else
+    } else {
+      delete r.remaining;
       observer.go(
         "otherGate",
         name +
@@ -368,6 +373,7 @@ export function companionGate(s: State, make: NewCultivator, single: boolean) {
             ? "听雪卡在界缝里，刀背已弯成半月。"
             : "照水盘的光在你脚边碎开了。"),
       );
+    }
     const summary = name + " · " + turn + "合　" + last;
     observer.b.last = observer.b.last + "　" + summary;
     return;

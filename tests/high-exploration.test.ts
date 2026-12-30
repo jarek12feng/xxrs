@@ -1,3 +1,4 @@
+import { beforeAtlas } from "./before-atlas";
 import { it, expect, beforeAll, describe } from "vitest";
 import { run } from "../docs/verification/high-1229/play";
 import { solutions } from "../docs/verification/paths-1229/solve";
@@ -46,7 +47,7 @@ describe("游历与天门", () => {
     delete s.estate;
     delete s.high!.lives; // v171 predates the independent lives.
     const legacy = migrateSave({
-      ...s,
+      ...beforeAtlas(s),
       version: 171,
       high: {
         ...s.high,
@@ -55,7 +56,7 @@ describe("游历与天门", () => {
     })!;
     expect(legacy.high!.scene).toBe("assembly");
     const start = act(funds(s), "paths", "visit-inkstone", "study");
-    expect(() => migrateSave({ ...start, version: 171 })).toThrow();
+    expect(() => migrateSave({ ...beforeAtlas(start), version: 171 })).toThrow();
     const bad = structuredClone(start);
     bad.high!.drafts![0]!.moves = [0, 0];
     expect(validState(bad)).toBe(false);

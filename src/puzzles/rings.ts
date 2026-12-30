@@ -2,11 +2,7 @@ import type { Board, Position, Three } from "./model";
 // Each press turns its own ring twice and its clockwise neighbour once.
 // The five-position mechanism has a unique solution in 0..4 presses per ring.
 export function rings({ seed, moves }: Position, names: Three): Board {
-  const need = [
-    1 + (seed % 3),
-    2 + (Math.floor(seed / 3) % 3),
-    2 + (Math.floor(seed / 9) % 3),
-  ];
+  const need = ringTurns(seed);
   const count = names.map((_, i) => moves.filter((x) => i === x).length),
     limit = need.reduce((a, b) => a + b, 0);
   const x = names.map((_, i) => {
@@ -55,4 +51,12 @@ export function rings({ seed, moves }: Position, names: Three): Board {
     hint: "拨轮的先后无关。先假定首轮拨几次，依次推后两轮，最后回头验首轮。",
     verdict,
   };
+}
+
+export function ringTurns(seed: number) {
+  return [
+    1 + (seed % 3),
+    2 + (Math.floor(seed / 3) % 3),
+    2 + (Math.floor(seed / 9) % 3),
+  ];
 }

@@ -7,6 +7,7 @@ export const crossings = [
   ["mark", "定标关"],
 ] as const;
 export interface Passage {
+  remaining?: number;
   wife: "su" | "qin";
   mode: "first" | "together" | "independent";
   step: number;
@@ -25,6 +26,7 @@ export function validPassage(s: State, version: number) {
   return (
     !!r &&
     version >= 176 &&
+    (!Object.hasOwn(r,"remaining") || (version>=182 && r.step>0 && r.step<=2 && Number.isSafeInteger(r.remaining) && r.remaining!>0 && r.remaining!<=1e6)) &&
     ["crossing", "otherGate"].includes(v.scene) &&
     (r.mode === "independent"
       ? version >= 177 &&
@@ -200,6 +202,7 @@ export function observePassage(p: Page) {
   );
   if (!r.step && !r.turn)
     p.frame.story += " 她自备" + (24000 + r.training * 32000) + "石。";
+  if(r.remaining) p.frame.story += " 余势"+r.remaining+"。";
   const hint =
     (qin ? "听雪" : "定神珠") +
     (r.training ? " · 已推演" + r.training + "重" : "") +

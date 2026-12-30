@@ -1,3 +1,4 @@
+import { beforeAtlas } from "./before-atlas";
 import { beforeAll, describe, it, expect } from "vitest";
 import {
   dispatch,
@@ -75,9 +76,9 @@ describe("灯下故人和古渡传承", () => {
   it("故人年表从亲历的关口开始，不给旧存档造经历", () => {
     const s = structuredClone(at.trade!);
     delete s.estate;
-    expect(() => migrateSave({ ...s, version: 173 })).toThrow();
+    expect(() => migrateSave({ ...beforeAtlas(s), version: 173 })).toThrow();
     delete s.high!.lives;
-    const old = migrateSave({ ...s, version: 173 })!;
+    const old = migrateSave({ ...beforeAtlas(s), version: 173 })!;
     expect(old.high!.lives).toBeUndefined();
     expect(act(old, "refuse").high!.lives!.frost!.attempts).toBe(0);
   });
@@ -203,7 +204,7 @@ describe("灯下故人和古渡传承", () => {
     it(key + " 中途读回、收手与两种落印结局都保留原入口", () => {
       const base = at[key]!,
         v = act(base, "sluiceTrial");
-      expect(() => migrateSave({ ...v, version: 173 })).toThrow();
+      expect(() => migrateSave({ ...beforeAtlas(v), version: 173 })).toThrow();
       const a = waterBoard(v.qiJourney.volume!, key)!.actions[0]!.id;
       expect(
         act(v, "set" + a, "undo", "closeSluice").qiJourney.volume!.shallows,

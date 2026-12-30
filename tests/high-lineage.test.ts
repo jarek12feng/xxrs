@@ -1,3 +1,4 @@
+import { beforeAtlas } from "./before-atlas";
 import { it, expect, describe, beforeAll } from "vitest";
 import { play } from "../docs/verification/first-volume-1228/play";
 import { journey } from "../docs/verification/second-volume-1228/play";
@@ -48,7 +49,7 @@ describe("从泉底到天衡", () => {
     it(scene + " 可略过，解闸保留原争夺，错解不能反复重开", () => {
       const base = at[scene]!;
       const s = act(base, "sluiceTrial");
-      expect(validState({ ...s, version: 172 })).toBe(false);
+      expect(validState({ ...beforeAtlas(s), version: 172 })).toBe(false);
       expect(act(s, "closeSluice").qiJourney.volume!.shallows).toBeUndefined();
       function find(moves: number[], win: boolean): number[] | undefined {
         const v = structuredClone(s.qiJourney.volume!);
@@ -94,7 +95,7 @@ describe("从泉底到天衡", () => {
     const s = structuredClone(at.assembly!);
     delete s.estate;
     delete s.high!.lives; // v172 predates the independent lives.
-    const legacy = migrateSave({ ...s, version: 172 })!;
+    const legacy = migrateSave({ ...beforeAtlas(s), version: 172 })!;
     expect(legacy.high!.scene).toBe("assembly");
     expect(legacy.high!.tide).toBeUndefined();
     expect(legacy.qiJourney.volume!.shallows).toBeUndefined();

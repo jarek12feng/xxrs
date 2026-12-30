@@ -1,3 +1,4 @@
+import { aidPuzzle } from "./intervention";
 import { puzzleBoard, validPosition, type Puzzle } from "./index";
 import type { Volume } from "../first-volume/state";
 import type { State } from "../world";
@@ -167,13 +168,14 @@ export function sluice(s: State, id: Place, add: Add) {
       t.moves.push(a.id);
       v.cue = id === "stele" || id === "well" ? "stone-echo" : "water-drop";
     });
+  aidPuzzle(s,sites[id],t,add);
   if (board.verdict !== undefined) {
     const failed = !!board.verdict;
     const elapsed = months + (failed && id === "stele" ? 3 : 0);
     add(
       "verify",
       id === "stele" ? "踏定星位" : id === "well" ? "合镜落印" : "落印定水",
-      failed ? "阵纹未合，可退一手" : "落印后不可再改",
+      id === "stele" ? "一月，失手另耗三月 · 落印不可改" : "可退一手，落印不可改",
       () => {
         t.result = failed ? "lost" : "won";
         v.cue = failed ? "failure" : "vault-bronze";

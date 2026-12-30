@@ -1,3 +1,6 @@
+import { validDisclosures, type Disclosure } from "../economy/peers/exchange";
+import { validInscriptions } from "../abode/inscriptions";
+import { heartMemory, type HeartAnswer } from "./heart-mirror";
 import { past } from "../economy/fortune";
 import { oldPromises } from "./old-promises";
 import { validPassage, type Passage } from "./passage";
@@ -55,7 +58,7 @@ register("summit", 1799);
 register("late", 1799, 1800);
 register("half", 1800);
 register("one", 1800, 2399);
-register("gate split protect navigate mark beyond finish", 2400);
+register("gate stayConfirm split protect navigate mark beyond finish", 2400);
 register("oldHome oldFerry oldHall oldCourt oldRoad", 2399);
 register("crossing otherGate separateTide", 2400);
 register("lands forgeLand valley stele", 0, 600);
@@ -71,7 +74,7 @@ const volumeMarks =
     " ",
   );
 const recent =
-  "starGift suStayed namedFerry taughtChild quietChild savedChisel handBack heldCup".split(
+  "tracedDoor starGift suStayed namedFerry taughtChild quietChild savedChisel handBack heldCup".split(
     " ",
   );
 const restored =
@@ -94,6 +97,9 @@ export const flags = fieldMarks.concat(
 );
 export type Path = "none" | "force" | "earth" | "mind";
 export interface High {
+  disclosures?: Disclosure[];
+  inscriptions?: import('../abode/inscriptions').Inscription[];
+  heart?: HeartAnswer;
   passage?: Passage;
   council?: Council;
   raid?: Front;
@@ -101,6 +107,7 @@ export interface High {
   diveBy?: number;
   opening?: number;
   thunderBy?: number;
+  gateBy?: number;
   bladeTrial?: { due: number; attempts: number; formed: number; paid: number };
   lives?: Lives;
   tide?: import("./companion").TidePath;
@@ -137,7 +144,7 @@ export function freshHigh(s: State): High {
   const married = s.foundationJourney.bond === "covenant";
   return {
     auto: "style",
-    useHerbs: false,
+    useHerbs: !!s.second?.useHerbs,
     scene: "return",
     started: s.month,
     formed: 0,
@@ -168,6 +175,7 @@ export function validHigh(s: State, version: number) {
   if (
     !v ||
     version < 171 ||
+    (v.scene === "stayConfirm" && (version < 182 || (!Array.isArray(v.marks) || !v.marks.includes("returnFire")) || v.duel !== null || !!v.trip)) ||
     s.second?.scene !== "end" ||
     !s.qiJourney?.volume ||
     s.realm < 2 ||
@@ -224,7 +232,7 @@ export function validHigh(s: State, version: number) {
     typeof v.useHerbs !== "boolean"
   )
     return false;
-  if (!validLives(s, version) || !validTrip(s, version)) return false;
+  if (!validLives(s, version) || !validInscriptions(s, version) || !validDisclosures(s, version) || !validTrip(s, version)) return false;
   if (
     !validPassage(s, version) ||
     !validCouncil(s, version) ||
@@ -232,6 +240,11 @@ export function validHigh(s: State, version: number) {
   )
     return false;
   const has = (k: string) => v.marks.includes(k);
+  if (Object.hasOwn(v, "heart") && (
+    version < 183 || !v.heart || !has("storm") ||
+    !["carry", "cut"].includes(v.heart.choice) ||
+    v.heart.memory !== heartMemory(s).id
+  )) return false;
   if (
     version < 175 &&
     (v.marks.some((m) => restored.includes(m)) ||
@@ -321,6 +334,9 @@ export function validHigh(s: State, version: number) {
   )
     return false;
   if (
+    Object.hasOwn(v, "gateBy") && (version<182 || !n(v.gateBy!) || !n(v.thunderBy!) || v.gateBy!==v.thunderBy!+1440)
+  ) return false;
+  if (
     Object.hasOwn(v, "thunderBy") &&
     (!n(v.thunderBy!) || !v.formed || v.thunderBy! < v.formed || v.power < 1200)
   )
@@ -354,6 +370,7 @@ export function validHigh(s: State, version: number) {
     (has("suStayed") && (!has("starGift") || has("firstSu"))) ||
     (has("namedFerry") && !has("cable") && !has("carved")) ||
     ((has("taughtChild") || has("quietChild")) && !has("walkedHome")) ||
+    (has("tracedDoor") && (version<183 || !v.inscriptions?.length || !v.formed)) ||
     (has("savedChisel") && !has("lesson-pear")) ||
     (has("legacyRival") &&
       (!has("scar") ||
@@ -507,7 +524,9 @@ export function validHigh(s: State, version: number) {
           !has("markDone") &&
           !(v.end === "teach" && has("missedGate"))))) ||
     (v.residual &&
-      (!["storm2", "storm3"].includes(v.scene) ||
+      (!(["storm2", "storm3"].includes(v.scene) ||
+          (version>=182 && !v.trip && ((v.scene==="protect" && has("splitDone")) ||
+            (["navigate","mark"].includes(v.scene) && has("protectDone"))))) ||
         v.duel ||
         v.residual > 1e6)) ||
     (v.scene === "brew" && (!s.lizhao.reagent || !s.nascentSoul.marrow)) ||

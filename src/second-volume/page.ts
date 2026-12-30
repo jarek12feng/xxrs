@@ -18,6 +18,7 @@ export interface Choice {
   foe?: Enemy;
   finish?: Result;
   side?: boolean;
+  section?: "行装";
   practice?: number;
 }
 export function page(s: State) {

@@ -636,7 +636,7 @@ export function soul(p: Page) {
       break;
     case "release":
       show(
-        "母印 · 六针",
+        "母印 · 七席",
         s.month < lives.qiao.end
           ? "乔砚抬起沾满铜绿的手。“澄渊宗出铜，照霜门给药。骆清商要试七针。你问我，谁肯先拿自家弟子试？”"
           : "乔砚已经坐化。母印里的留声念到骆清商时，七座试法席同时亮起。",

@@ -1,3 +1,4 @@
+import { beforeAtlas } from "./before-atlas";
 import { describe, it, expect, beforeAll } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { run } from "../docs/verification/high-1229/play";
@@ -66,8 +67,8 @@ describe("四境家计", () => {
   it("旧存档保留零钱，不凭空生成上品、洞府与托付", () => {
     const old = structuredClone(at.assembly!);
     delete old.estate;
-    const s = migrateSave({ ...old, version: 177 })!;
-    expect(s.version).toBe(181);
+    const s = migrateSave({ ...beforeAtlas(old), version: 177 })!;
+    expect(s.version).toBe(183);
     expect(holdings(s)).toEqual({
       lower: old.stones,
       middle: 0,
@@ -75,7 +76,7 @@ describe("四境家计", () => {
       supreme: 0,
     });
     expect(s.abode).toBeUndefined();
-    expect(() => migrateSave({ ...at.assembly, version: 177 })).toThrow();
+    expect(() => migrateSave({ ...beforeAtlas(at.assembly), version: 177 })).toThrow();
     const a = account(s);
     a.middle = 1 + s.stones;
     expect(validState(s)).toBe(false);
@@ -296,7 +297,7 @@ it("旧档不补造养器胜绩，极品不得伪造、重领或同时镇阵和�
   const old = structuredClone(at.emerge!);
   delete old.estate!.history;
   delete old.estate!.peers;
-  const base = migrateSave({ ...old, version: 178 })!;
+  const base = migrateSave({ ...beforeAtlas(old), version: 178 })!;
   expect(base.estate!.history).toBeUndefined();
   const later = structuredClone(at.one!);
   transfer(later, 10000, 130);

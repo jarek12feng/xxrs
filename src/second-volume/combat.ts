@@ -1,5 +1,7 @@
 import { knows } from "../economy/holdings";
 import {
+  forecastHint,
+  defeatNote,
   autoDecision,
   executeBattleAction,
   moves,
@@ -206,7 +208,7 @@ export function combat(p: Page) {
     const c = option("herb", "含草回春", "guard", undefined, true);
     if (c?.forecast.herbs) choices.push(c);
   }
-  const decision = autoDecision(choices, d.hp, "style", 0, undefined, {
+  const decision = autoDecision(choices.filter(c=>v.useHerbs||!c.forecast.herbs), d.hp, "style", v.useHerbs?s.herbs:0, undefined, {
     commitToEnd: true,
     playerMax: d.maxHp!,
     enemy: d.enemy,
@@ -242,14 +244,14 @@ export function combat(p: Page) {
     const before = v.scene;
     b.last = "";
     source!.finish!(win, withdraw);
-    b.cue = win ? "minor-break" : withdraw ? "cloth-lift" : "failure";
+    b.cue = win ? "minor-break" : withdraw ? "stone-echo" : "failure";
     b.last =
       (win ? "胜。" : withdraw ? "收势。" : "败。") +
       (b.last ||
         (before === v.scene
           ? withdraw
             ? "退回阵外。"
-            : "记下了变招，养伤后再试。"
+            : s.injury ? "养好伤再来，已记住一式。" : "再战时更易看清变招。"
           : ""));
   }
   function play(c: (typeof choices)[number]) {
@@ -268,14 +270,15 @@ export function combat(p: Page) {
       (r.healing ? "　回气 " + r.healing : "");
     if (r.outcome !== "ongoing") {
       finish(r.outcome === "win");
-      b.last = log + (c.notes ? "　" + c.notes : "") + "　" + b.last;
+      const note = r.outcome === "win" ? "" : defeatNote(d,r.exchange.correct,expected,plan?.skill.name);
+      b.last = (note ? note + " " : "") + log + (c.notes ? "　" + c.notes : "") + "　" + b.last;
     } else b.last = log + (c.notes ? "　" + c.notes : "");
   }
   const auto =
     choices.find((c) => c.id === decision?.id) ??
     choices.find((c) => !c.forecast.herbs);
-  if (auto && !auto.forecast.herbs)
-    add("auto", "自动斗法", "不动用灵草", () => play(auto));
+  if (auto && (v.useHerbs || !auto.forecast.herbs))
+    add("auto", "自动斗法", (v.useHerbs ? "可消耗随身灵草" : "不动用灵草") + (concealed?"":" · "+auto.name), () => play(auto));
   else {
     const basic = choices.find((c) => !c.forecast.herbs);
     if (basic) add("auto", "自动斗法", "不动用灵草", () => play(basic));
@@ -284,16 +287,13 @@ export function combat(p: Page) {
     add(
       c.id,
       c.name,
-      (c.forecast.herbs ? "耗草 " + c.forecast.herbs + " · " : "") +
-        (concealed
-          ? "待看虚实"
-          : "破敌 " + c.forecast.damage + " · 承伤 " + c.forecast.incoming),
+      forecastHint(c.forecast,concealed,c.result.exchange.correct),
       () => play(c),
     );
   add(
     "withdraw",
     "撤招",
-    v.scene === "ring" ? "认负离台" : "不添伤，可能错失机缘",
+    v.scene === "ring" ? "认负离台" : "收势退开 · " + source.hint,
     () => finish(false, true),
   );
 }
