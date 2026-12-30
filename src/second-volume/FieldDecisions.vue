@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { State } from "../world";
-import { suAttire } from "../presentation/su-attire";
+import { memoryFigure } from "../threshold/echo";
 import { sceneFigure } from "./attire";
 import { heartMemory } from "../high-realms/heart-mirror";
 
@@ -33,22 +33,7 @@ const echo = computed(() => {
     props.game.high.marks.includes("storm")
   )
     return;
-  switch (heartMemory(props.game).id) {
-    case "rope":
-    case "ore":
-    case "hand":
-      return { src: suAttire.tide, mirror: false };
-    case "blade":
-      return sceneFigure(props.game, "阮芷");
-    case "drug":
-      return sceneFigure(props.game, "韩砺舟");
-    case "frost":
-      return { src: "/art/conclave/ji-wenshuang-v1.webp", mirror: true };
-    case "pill":
-      return { src: "/art/characters/luchi.webp", mirror: true };
-    case "wen":
-      return { src: "/art/peer-realms/wen-golden.webp", mirror: false };
-  }
+  return memoryFigure(props.game,heartMemory(props.game).id);
 });
 const sampled = computed(() => props.game.high?.marks.includes("sample"));
 const sites = computed<Site[]>(() => {

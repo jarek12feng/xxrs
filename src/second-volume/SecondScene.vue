@@ -23,6 +23,8 @@ import PuzzleBoard from "../puzzles/PuzzleBoard.vue";
 import { sceneFigure } from "./attire";
 import { letters } from "../high-realms/letters";
 import { trailNotes } from "../high-realms/explore";
+import { flourishCue, playFlourish } from "../threshold/exchange";
+import type { SoundCue } from "../sound-cues";
 import { highView } from "../high-realms/rules";
 import { controlDescription } from "../equipment/control";
 import { realmStageLabel } from "../progression/cultivation";
@@ -34,7 +36,7 @@ const props = defineProps<{
   busy: boolean;
   paused: boolean;
   audible: boolean;
-  act: (intent: Intent) => Promise<boolean>;
+  act: (intent: Intent, accent?: SoundCue) => Promise<boolean>;
 }>();
 const emit = defineEmits<{ panel: [name: string]; sound: []; title: [] }>();
 const late = computed(() => props.game.high);
@@ -223,6 +225,8 @@ const hero = computed(() => {
             : "idle";
   return heroPoseArt(props.game, pose);
 });
+// Male school poses are 2×2 sheets, unlike the single attack and guard cutouts.
+const formSheet = computed(() => /\/hero-life\/[^/]+-(blade|breath|spring)\.webp$/.test(hero.value));
 const details = ref(false),
   auto = ref(false),
   log = ref(false),
@@ -284,6 +288,8 @@ function stop() {
   clearTimeout(timer);
   auto.value = false;
 }
+const effects = ref<HTMLCanvasElement>();
+let clearEffect: (() => void) | undefined;
 async function take(action: string) {
   if (props.paused || props.busy || lock.value || log.value || gone) return;
   if (action === "auto" && auto.value) {
@@ -294,7 +300,13 @@ async function take(action: string) {
   lock.value = true;
   let ok = false;
   try {
-    ok = await props.act({ type: "volume", step: b.value.step, action });
+    clearEffect?.();
+    const flair = late.value?.duel && props.game.social.gender==="male"
+      ? (data.value as ReturnType<typeof highView>).list.find(a => a.id === action)?.flourish
+      : undefined;
+    ok = await props.act({ type: "volume", step: b.value.step, action }, flair && flourishCue(flair));
+    if (ok && flair && effects.value && d.value && !gone && !props.paused && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      clearEffect = playFlourish(effects.value, flair, swift.value && action==="auto");
   } finally {
     lock.value = false;
   }
@@ -328,12 +340,13 @@ async function take(action: string) {
 }
 onBeforeUnmount(() => {
   gone = true;
+  clearEffect?.();
   stop();
 });
 watch(
   () => props.paused,
   (x) => {
-    if (x) stop();
+    if (x) { clearEffect?.(); stop(); }
   },
 );
 watch(
@@ -641,8 +654,17 @@ const notes = computed(() => {
         <span>{{other.name}}</span>
       </button>
       <PuzzleBoard v-if="puzzle" :puzzle="puzzle" @move="take" />
+      <span
+        v-if="!landmarks.length && !puzzle && formSheet"
+        :key="hero + b.step"
+        class="hero-body school-form"
+        :class="{ solo: !actor || atHome }"
+        aria-hidden="true"
+      >
+        <i :style="{ backgroundImage: 'url(' + hero + ')' }"></i>
+      </span>
       <img
-        v-if="!landmarks.length && !puzzle"
+        v-else-if="!landmarks.length && !puzzle"
         :key="hero"
         :src="hero"
         class="hero-body"
@@ -679,6 +701,7 @@ const notes = computed(() => {
       <i v-if="late?.scene === 'echo'" class="reflection" aria-hidden="true"
         ><img v-if="actor && !atHome" :src="actor" alt=""
       /></i>
+      <canvas v-if="late?.duel" ref="effects" class="flourish" aria-hidden="true" />
       <div v-if="d && d.turn" class="contact" :key="b.step"></div>
       <div
         v-if="b.last || b.feedback"
@@ -1275,6 +1298,37 @@ const notes = computed(() => {
 }
 .action-bank small {
   letter-spacing: 0.08em;
+}
+.flourish {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+}
+.second .school-form {
+  pointer-events: none;
+  container-type: size;
+}
+.second .school-form > i {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  height: min(100cqh, 156cqw);
+  aspect-ratio: 2;
+  background: no-repeat 0 100% / 200% 200%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .second .school-form > i {
+    animation: volume-release 320ms step-end both;
+  }
+}
+@keyframes volume-release {
+  0% { background-position: 0 0; }
+  32% { background-position: 100% 0; }
+  65%, 100% { background-position: 0 100%; }
 }
 .second.fighting .actor-body,
 .second.fighting .hero-body {

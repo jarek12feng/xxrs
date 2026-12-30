@@ -5,13 +5,20 @@ import type { Screening } from "./cinema";
 
 export async function prepareFilm(canvas: HTMLCanvasElement, film: Screening, gender: Gender, game?: State) {
   const rank = (name: string) => gender === "male" && game ? peerRealm(game, name) : undefined;
+  if (film.kind === "moment") {
+    const { prepareMoment } = await import("../threshold/paint");
+    return prepareMoment(canvas,film.moment);
+  }
   if (film.kind === "north") {
     const { prepareNorth } = await import("../nascent-journey/war/cinema");
     return prepareNorth(canvas, !!film.tideArray, rank("贺崇") === "元婴");
   }
   if (film.kind === "heart") {
     const { prepareHeart } = await import("../nascent-soul/heart-cinema");
-    return prepareHeart(canvas, film.memories ?? []);
+    const echo = film.mirror && game
+      ? await (await import("../threshold/memory")).vision(game, film.mirror)
+      : undefined;
+    return prepareHeart(canvas, film.memories ?? [], echo);
   }
   if (film.kind === "ascend" && gender === "male") {
     const { prepareFinale } = await import("../gate-cinema/finale");

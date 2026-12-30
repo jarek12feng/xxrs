@@ -16,7 +16,12 @@ import { companionMilestone } from "../golden-story/companion";
 import { cultivationStageIndex, formatLifeMonths } from "../progression/cultivation";
 import { deadlines } from "./contested";
 import { flags } from "./state";
+export type Flourish = {
+  art?: "blade" | "spring" | "breath";
+  tool?: import("../economy/holdings").Vessel;
+};
 export type Choice = {
+  flourish?: Flourish;
   id: string;
   text: string;
   hint: string;

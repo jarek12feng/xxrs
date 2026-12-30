@@ -9,7 +9,7 @@ import type { SoundCue } from "../sound-cues";
 const props = defineProps<{ film: Screening; game?: import("../world").State; gender: Gender; motive?: QiNarrative["motive"] }>();
 const answer = props.gender === "male" ? firstAnswer(props.motive, props.film.kind) : "";
 const speaking = ref(false);
-const info = props.film.kind === "ascend" && props.gender === "male" ? finale : films[props.film.kind];
+const info = props.film.kind === "moment" ? props.film.moment : props.film.kind === "ascend" && props.gender === "male" ? finale : films[props.film.kind];
 const music = filmMusic(props.film);
 const musicPosition = useFilmClock();
 const emit = defineEmits<{ ready: []; finish: []; cue: [SoundCue] }>();
@@ -25,7 +25,7 @@ let frame = 0, elapsed = 0, previous = 0, lastDraw = -1, cueIndex = 0;
 let starting = true, waited = 0;
 const followsScore = ["cloudWall", "halfGate", "conclave", "stillRiver", "homecoming", "heart", "north"].includes(props.film.kind)
   || info === finale;
-const fadeSeconds = props.film.kind === "halfGate" ? .45 : 1.4;
+const fadeSeconds = props.film.kind === "moment" ? Math.min(.75,info.seconds*.13) : props.film.kind === "halfGate" ? .45 : 1.4;
 let lastScorePosition = 0;
 let loading: ReturnType<typeof setTimeout>;
 let closed = false, paused = document.hidden;
@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
 
 <template>
   <dialog ref="curtain" class="cinema-screen" :class="{ 'cloud-prologue': film.kind === 'opening' }"
-    :data-cinema="film.kind" :aria-label="info.title" :aria-busy="!hasFrame && !textOnly" @cancel.prevent="finish">
+    :data-cinema="film.kind" :data-shot="film.kind === 'moment' ? film.moment.shot : undefined" :aria-label="info.title" :aria-busy="!hasFrame && !textOnly" @cancel.prevent="finish">
     <canvas ref="canvas" width="1600" height="900" role="img" :aria-label="info.description" />
     <div v-if="!hasFrame && (film.kind === 'opening' || film.kind === 'stillRiver')" class="opening-curtain" role="status">
       <span v-if="textOnly" class="river-verse">{{ info.description }}</span>

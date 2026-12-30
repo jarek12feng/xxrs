@@ -11,6 +11,7 @@ import SessionNotice from './SessionNotice.vue';
 import EventChoices from './scene2d/EventChoices.vue';
 import { gateGlimpse } from "./proof-chronicle/content";
 import { providePeerArt } from "./presentation/use-peer-art";
+import { momentFilm } from "./threshold/moment";
 import CinemaScreen from "./presentation/CinemaScreen.vue";
 import {mayRevisit} from "./first-volume/debts";
 import {volumeFilm} from "./high-realms/films";
@@ -1259,7 +1260,7 @@ const showPracticeDuration = computed(() => displayedPane.value === "chores" ||
   (displayedPane.value === "practice" && !showOpeningRetreat.value &&
     (ui.running || (game.value && !atFirstGate(game.value) &&
       (game.value.realm !== 3 || !actionError(game.value, "cultivate"))))));
-async function act(intent: Intent) {
+async function act(intent: Intent, accent?: SoundCue) {
   if (!game.value || demoLimit.value || ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return false;
   if (view.value === "cultivation" && !dialog.value) {
     const automatic = ui.running;
@@ -1276,9 +1277,9 @@ async function act(intent: Intent) {
     globalTravel.act(intent);
     return false;
   }
-  return executeAct(intent);
+  return executeAct(intent, accent);
 }
-async function executeAct(intent: Intent) {
+async function executeAct(intent: Intent, accent?: SoundCue) {
   if (!game.value || demoLimit.value || ui.busy || receiptExpanded.value || battleSettlement.value || localBattleHold.value) return false;
   const automatic = ui.running;
   actionOrigin = document.activeElement as HTMLElement | null;
@@ -1307,14 +1308,14 @@ async function executeAct(intent: Intent) {
     return false;
   }
   if (intent.type === "volume") {
-    const film = volumeFilm(old,n) ?? commandFilm(old,n,intent);
+    const film = volumeFilm(old,n) ?? commandFilm(old,n,intent) ?? momentFilm(old,n,intent.action);
     const ok = await persist(n, undefined, film ? () => {
       if (film.kind==="nascent" && n.high && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches)
         thunderFilm.value=true;
       else cinema.show(film);
     } : undefined);
     if (ok && !activeFilm.value && !thunderFilm.value && n.qiJourney.volume) {
-      const cue = n.qiJourney.volume.cue;
+      const cue = accent ?? n.qiJourney.volume.cue;
       if (!inSecond(n)&&!n.high) sound.cue(cue, {channel:"first-volume"});
       else if (cue!=="cloth-lift" && cue!=="minor-settle") {
         const impact=cue==="guard"||cue==="strike"||cue==="discern";
@@ -1812,7 +1813,11 @@ onMounted(async () => {
           sound.scene(mood as SoundMood, ambient, cue);
           musicTitle.value = musicNames[cue];
           const id = !score && travel?.score ? travel.id : undefined;
-          music?.scene(cue, id !== undefined && id !== travelScore, id ? travel?.scoreLevel : undefined);
+          const film = activeFilm.value;
+          const envelope = film?.kind === "moment" && cinema.score.value
+            ? () => Math.min(1, Math.max(0, (film.moment.seconds - .38 - (music?.position?.(film.moment.music) ?? 0)) / .72))
+            : undefined;
+          music?.scene(cue, id !== undefined && id !== travelScore, envelope ?? (id ? travel?.scoreLevel : undefined));
           travelScore = id;
           syncMusicPause(!!travel?.paused);
         },

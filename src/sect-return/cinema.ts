@@ -77,7 +77,7 @@ function shadow(c: Context, x: number, y: number, radius: number) {
   c.restore();
 }
 
-function disciples(c: Context, sheet: HTMLImageElement, t: number) {
+export function disciples(c: Context, sheet: HTMLImageElement, t: number) {
   // Paired ranks recede up the steps. Align each new pose by the planted heel.
   const opacity = c.globalAlpha;
   for (let i = 18; i >= 0; i--) {

@@ -120,8 +120,9 @@ export const finale = {
 } as const;
 export type CinemaMusic = typeof films[CinemaKind]["music"] | typeof films.farewell.suMusic;
 export type HeartImage = HeartMove | "charred";
-export type Screening = { kind: CinemaKind; tideArray?: boolean; memories?: readonly HeartImage[]; nearDark?: boolean; partner?: "su" | "yin"; bySteps?: boolean; years?: number; beforeSeated?: string; vowAttire?: "golden" | "nascent"; variant?: "cord" | "map" | "letter" | "dike"; promise?: "return" | "letters" };
+export type Screening = ({kind: CinemaKind} | {kind: "moment"; moment: import("../threshold/moment").Moment}) & { mirror?: ReturnType<typeof import("../high-realms/heart-mirror").heartMemory>; tideArray?: boolean; memories?: readonly HeartImage[]; nearDark?: boolean; partner?: "su" | "yin"; bySteps?: boolean; years?: number; beforeSeated?: string; vowAttire?: "golden" | "nascent"; variant?: "cord" | "map" | "letter" | "dike"; promise?: "return" | "letters" };
 export function filmMusic(film: Screening): CinemaMusic {
+  if (film.kind === "moment") return film.moment.music;
   return film.kind === "farewell" && (film.partner === "su" || film.variant === "dike")
     ? films.farewell.suMusic : films[film.kind].music;
 }

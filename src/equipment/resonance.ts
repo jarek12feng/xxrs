@@ -9,6 +9,7 @@ export function resonate(
   move: Move,
   expected: Move,
   adjustments: CombatAdjustment[],
+  onSpirit?: (tool: import("../economy/holdings").Vessel) => void,
 ) {
   const a = s.estate,
     h = a?.history,
@@ -44,15 +45,20 @@ export function resonate(
       a.soul === "tideBlade" &&
       move === "strike" &&
       (prev === "guard" || prev === "discern")
-    )
+    ) {
       grant("剑灵追锋", 21, 0);
+      onSpirit?.(a.soul);
+    }
     if (
       a.soul === "tideSeal" &&
       (d.turn < 2 || (move === "guard" && prev === "strike"))
-    )
+    ) {
       grant("印灵分身", 4, -15);
+      onSpirit?.(a.soul);
+    }
     if (a.soul === "spiritPearl" && weak && !shelter) {
       grant("珠灵守命", 0, -8, 16, true);
+      onSpirit?.(a.soul);
       shelter = true;
     }
   }
