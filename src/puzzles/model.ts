@@ -1,4 +1,9 @@
-export type Position = { seed: number; moves: readonly number[] };
+export type Position = {
+  seed: number;
+  moves: readonly number[];
+  oldMap?: true;
+  bloom?: true;
+};
 export type Five = readonly [string, string, string, string, string];
 export type Three = readonly [string, string, string];
 export type Puzzle =
@@ -9,7 +14,14 @@ export type Puzzle =
   | { kind: "jars"; labels: Three }
   | { kind: "rings"; labels: Three };
 export interface Board {
-  flames?:boolean;
+  flames?: boolean;
+  inspect?: boolean;
+  choices?: { id: number; label: string }[];
+  effect?: string;
+  preview?: string[];
+  extra?: { id: number; name: string; hint: string }[];
+  record?: string;
+  scale?: { trays: number[]; count: number };
   title: string;
   rule: string;
   lines: string[];
@@ -17,6 +29,8 @@ export interface Board {
   actions: { name: string; hint: string; id: number }[];
   hint: string;
   diagram?: {
+    away?: boolean;
+    extinguished?: boolean;
     jump?: boolean;
     kind: "valves" | "scales" | "grid" | "ferry" | "water" | "rings";
     cells: { label: string; lit: boolean; value?: number }[];

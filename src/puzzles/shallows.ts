@@ -1,3 +1,4 @@
+import { intervene, trace } from "./insight";
 import { aidPuzzle } from "./intervention";
 import { puzzleBoard, validPosition, type Puzzle } from "./index";
 import type { Volume } from "../first-volume/state";
@@ -12,6 +13,8 @@ const sites = {
 } as const satisfies Record<string, Puzzle>;
 type Place = keyof typeof sites;
 interface Attempt {
+  oldMap?: true;
+  bloom?: true;
   seed: number;
   moves: number[];
   result: "trying" | "lost" | "won";
@@ -33,7 +36,7 @@ export function validShallows(s: State, version: number) {
     if (
       !Object.hasOwn(sites, id) ||
       !t ||
-      !validPosition(sites[id as Place], t) ||
+      !validPosition(sites[id as Place], t, version) ||
       t.seed > 99
     )
       return false;
@@ -53,7 +56,10 @@ export function validShallows(s: State, version: number) {
       (id === "pool" && !s.foundationJourney?.moon?.sent)
     )
       return false;
-    const verdict = puzzleBoard(sites[id as Place], t).verdict;
+    const verdict = puzzleBoard(
+      sites[id as Place],
+      version < 187 && id === "stele" ? { ...t, oldMap: true } : t,
+    ).verdict;
     if (t.result === "trying")
       return (
         s.realm === realm &&
@@ -66,15 +72,19 @@ export function validShallows(s: State, version: number) {
     return verdict !== undefined && t.result === (verdict ? "lost" : "won");
   });
 }
-export function waterBoard(v: Volume, id: Place) {
+export function waterBoard(v: Volume, id: Place, s?: State) {
   const t = v.shallows?.[id];
-  if (t?.result === "trying")
+  if (t?.result === "trying") {
+    const view = puzzleBoard(sites[id], t);
+    if (s) trace(s, sites[id], t, view);
     return {
-      ...puzzleBoard(sites[id], t),
+      ...view,
       title: trials[id].title,
       help: "",
+      inspect: true,
       failures: 0,
     };
+  }
 }
 type Add = (
   id: string,
@@ -134,10 +144,30 @@ const trials = {
     loss: "那人先走出了碑林。你多走了三个月才绕回来。",
   },
 };
-export function sluice(s: State, id: Place, add: Add) {
+export function sluice(
+  s: State,
+  id: Place,
+  add: Add,
+  atlas: "alone" | "share" | "ink" = "alone",
+) {
   const v = s.qiJourney.volume!,
     t = v.shallows?.[id],
-    x = trials[id];
+    x =
+      id !== "stele" || atlas === "alone"
+        ? trials[id]
+        : atlas === "share"
+          ? {
+              ...trials.stele,
+              hint: "一月 · 同拓省八千石，失手再耗三月",
+              intro: "笔尖停在碑阴。墨痕下，一枚星石翻了个面。",
+              win: "脚印停在归窍。八道阵纹一齐亮了，同拓能省八千石。",
+            }
+          : {
+              ...trials.stele,
+              hint: "一月 · 只辨旧迹，取图仍须破阵，失手再耗三月",
+              intro: "星纸一动，干透的墨迹里浮出一枚星石。",
+              win: "脚印停在归窍。苏婉宁当年留下的那道潮痕，在你脚下亮了一瞬。",
+            };
   const months = id === "pool" || id === "stele" ? 1 : 0;
   if (!t) {
     if (
@@ -146,7 +176,7 @@ export function sluice(s: State, id: Place, add: Add) {
       (id === "stele" && s.month + 4 > s.high!.due + 24)
     )
       return;
-    add("sluiceTrial", x.label, x.hint + " · 只试一次", () => {
+    add("sluiceTrial", x.label, x.hint + " · 试排可退，落印一次", () => {
       v.shallows ??= {};
       v.shallows[id] = {
         seed:
@@ -168,14 +198,17 @@ export function sluice(s: State, id: Place, add: Add) {
       t.moves.push(a.id);
       v.cue = id === "stele" || id === "well" ? "stone-echo" : "water-drop";
     });
-  aidPuzzle(s,sites[id],t,add);
+  aidPuzzle(s, sites[id], t, add);
+  intervene(s, sites[id], t, board, add);
   if (board.verdict !== undefined) {
     const failed = !!board.verdict;
     const elapsed = months + (failed && id === "stele" ? 3 : 0);
     add(
       "verify",
       id === "stele" ? "踏定星位" : id === "well" ? "合镜落印" : "落印定水",
-      id === "stele" ? "一月，失手另耗三月 · 落印不可改" : "可退一手，落印不可改",
+      id === "stele"
+        ? "一月，失手另耗三月 · 落印不可改"
+        : "可退一手，落印不可改",
       () => {
         t.result = failed ? "lost" : "won";
         v.cue = failed ? "failure" : "vault-bronze";
@@ -190,7 +223,7 @@ export function sluice(s: State, id: Place, add: Add) {
       t.moves.pop();
       v.cue = "cloth-lift";
     });
-  add("closeSluice", "收手", "不落印，照旧争夺", () => {
+  add("closeSluice", "收手", "清空试排，可再看原阵", () => {
     delete v.shallows![id];
     if (!Object.keys(v.shallows!).length) delete v.shallows;
     v.last = id === "stele" ? "碑阴的星光淡了下去。" : "水面重新合拢。";

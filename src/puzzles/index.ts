@@ -33,21 +33,33 @@ export function puzzleBoard(spec: Puzzle, position: Position): Board {
       return rings(position, spec.labels);
   }
 }
-export function validPosition(spec: Puzzle, p: Position) {
+export function validPosition(spec: Puzzle, p: Position, version = 187) {
   if (
     !p ||
     !Number.isSafeInteger(p.seed) ||
     p.seed < 0 ||
     !Array.isArray(p.moves) ||
-    p.moves.length > 11
+    p.moves.length > 11 ||
+    (Object.hasOwn(p, "bloom") &&
+      (p.bloom !== true ||
+        version < 187 ||
+        !["valves", "jars", "bridge"].includes(spec.kind))) ||
+    (Object.hasOwn(p, "oldMap") &&
+      (p.oldMap !== true || version < 187 || spec.kind !== "maze"))
   )
     return false;
   const moves: number[] = [];
   for (const i of p.moves) {
+    const v = puzzleBoard(spec, {
+      seed: p.seed,
+      moves,
+      bloom: p.bloom,
+      oldMap:
+        p.oldMap || (version < 187 && spec.kind === "maze" ? true : undefined),
+    });
     if (
-      !puzzleBoard(spec, { seed: p.seed, moves }).actions.some(
-        (a) => a.id === i,
-      )
+      !v.actions.some((a) => a.id === i) &&
+      !(version >= 187 && v.extra?.some((a) => a.id === i))
     )
       return false;
     moves.push(i);

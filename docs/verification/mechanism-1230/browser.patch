@@ -1,0 +1,45 @@
+--- a/first-volume-1228/auto-browser.cjs
++++ b/first-volume-1228/auto-browser.cjs
+@@ -64,11 +64,19 @@
+         await wait(155);
+       },
+       go = async (id) => {
++        if(/^set[0-9]+$/.test(id)&&await p.locator(".puzzle").count()){
++            const preview=p.locator(".puzzle .marks button[aria-pressed]").first()
++            if(await preview.count()){await preview.click();await wait(160);await picture("predict-"+(await snap()).scene)}
++            const mark=p.locator(".observe[aria-expanded=false]")
++            if(await mark.count()){await mark.click();await wait(140);await picture("look-"+(await snap()).scene)}
++            const hand=p.locator(".valves .piece,.rings .piece").nth(Number(id.slice(3))).locator("button")
++            if(await hand.count()){await hand.press("Enter");await wait(135);return;}
++        }
+         if(id==="guideSeal")console.log("GUIDE",await p.locator('[data-step="guideSeal"]').innerText());
+         if(id.startsWith("align") && await p.locator(".tide-dial").count()){
+            const b=id.slice(5);
+            await p.locator(".ticks [data-tick]").first().click();
+-           await p.locator('[data-tick="'+b+'"]').click();
++           await p.locator('[data-step="align'+b+'"]').click();
+            await p.screenshot({path:out+"-tide-match.jpg",quality:82});
+            await p.locator('[data-align="'+b+'"]').press("Enter");
+            await wait(140);return;
+@@ -249,7 +257,7 @@
+               action = "go";
+               break;
+             case "spring":
+-              action = process.env.LINEAGE && i !== 1 ? await require("../lineage-1229/valves.cjs")(p,opts,i,"fight",picture):"fight";
++              action = process.env.LINEAGE ? await require("../lineage-1229/valves.cjs")(p,opts,i,"fight",picture):"fight";
+               break;
+             case "roots":
+               action = first("gather", cold || breaks ? "shed" : "pull");
+--- a/second-volume-1228/auto-browser.cjs
++++ b/second-volume-1228/auto-browser.cjs
+@@ -265,8 +265,8 @@
+       if(process.env.HIGH && i===1) plan.heart=["friends"];
+       if(process.env.HIGH && i===2 && !process.env.EARLY) plan.core=plan.core.filter(x=>x!=="vow");
+       visit?.plan(i,plan,has,last);
+-      if(process.env.LINEAGE && i!==1&&scene==="pool")plan.pool=[await require("../lineage-1229/valves.cjs")(p,opts,i,"dive",picture)];
+-      if(process.env.LIVES && i!==1 && scene==="well") plan.well=[await require("../lives-1229/device.cjs")(p,opts,scene,"sink",picture)];
++      if(process.env.LINEAGE && scene==="pool")plan.pool=[await require("../lineage-1229/valves.cjs")(p,opts,i,"dive",picture)];
++      if(process.env.LIVES && scene==="well") plan.well=[await require("../lives-1229/device.cjs")(p,opts,scene,"sink",picture)];
+       if (!plan[scene]) throw Error(scene);
+       let side = "";
+       if (

@@ -348,13 +348,13 @@ export function highView(s: State) {
     if (!p.frame.puzzle) prepare(p);
   } else if (!p.v.trip && (p.v.scene === "shell" || p.v.scene === "stele")) {
     const k = p.v.scene,
-      board = waterBoard(p.b, k);
+      board = waterBoard(p.b, k, s);
     if (board) {
       p.list.length = 0;
       p.frame.puzzle = board;
       p.show(board.title, board.rule, p.frame.background, "", "split-echo");
     }
-    sluice(s, k, p.add);
+    sluice(s, k, p.add, !p.has("suOriginal") ? "alone" : p.su ? "share" : "ink");
     if (!board) {
       openPaths(p);
       prepare(p);

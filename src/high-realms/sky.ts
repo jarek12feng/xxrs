@@ -885,8 +885,8 @@ export function sky(p: Page) {
           wrong = target.findIndex((v, j) => v !== readings[j]);
         const a = add(
           "align" + n,
-          "第 " + n + " 息",
-          guide ? "已有星图 · 灯位 " + readings.join("、") : "以三盏灯验星位",
+          "试灯 · 第 " + n + " 息",
+          guide ? "已有星图 · 灯位 " + readings.join("、") : "只看灯位，另按定标",
           () => {
             p.b.cue = wrong === -1 ? "vault-bronze" : "failure";
             if (wrong === -1)

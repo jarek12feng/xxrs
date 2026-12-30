@@ -4,8 +4,12 @@ export function tidalClock(seed: number) {
   const exact = (seed % 60) + 1;
   const hand = (n: number) => periods.map((period) => n % period);
   const target = hand(exact);
-  const choices = [0, 12, 15, 20, 24]
-    .map((d) => ((exact - 1 + d) % 60) + 1)
-    .sort((a, b) => a - b);
+  // Rotate the true star through all five places. Every decoy still matches two lights.
+  const band = Math.floor(seed / 60);
+  const slot = ((exact - 1) * 7 + Math.floor((exact - 1) / 5) + band) % 5;
+  const choices = [12, 15, 20, 24].map(
+    (d, i) => ((exact + 59 + ((band + exact + i) % 2 ? d : -d)) % 60) + 1,
+  );
+  choices.splice(slot, 0, exact);
   return { periods, target, choices, hand };
 }

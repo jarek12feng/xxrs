@@ -1,3 +1,4 @@
+import { validTrays } from "../puzzles/scales";
 import {
   puzzleBoard,
   validPosition,
@@ -99,6 +100,11 @@ export type PuzzleKey = keyof typeof seals;
 export const puzzleKeys = Object.keys(single) as (keyof typeof single)[];
 export const allKeys = Object.keys(seals) as PuzzleKey[];
 export interface Draft {
+  oldMap?: true;
+  bloom?: true;
+  review?: { moves: number[]; bloom?: true };
+  trays?: number[];
+  weights?: number[][];
   key: PuzzleKey;
   seed: number;
   moves: number[];
@@ -124,14 +130,39 @@ export function deal(key: PuzzleKey, offset: number) {
   const i = allKeys.filter((k) => seals[k].kind === family).indexOf(key);
   return offset + i;
 }
-export function validDraft(d: Draft, offset: number) {
+export function lastAttempt(d: Draft): Draft {
+  const prev = { ...d, moves: d.review!.moves };
+  if (!d.review!.bloom) delete prev.bloom;
+  return prev;
+}
+export function validDraft(d: Draft, offset: number, version = 187) {
   return (
     !!d &&
     allKeys.includes(d.key) &&
     Number.isSafeInteger(d.failures) &&
     d.failures >= 0 &&
     typeof d.hint === "boolean" &&
-    validPosition(seals[d.key], d) &&
+    validPosition(seals[d.key], d, version) &&
+    (!Object.hasOwn(d, "trays") ||
+      (version >= 187 &&
+        d.key === "balance" &&
+        !!d.trays &&
+        validTrays(d.trays))) &&
+    (!Object.hasOwn(d, "weights") ||
+      (version >= 187 &&
+        d.key === "balance" &&
+        Array.isArray(d.weights) &&
+        d.weights.length > 0 &&
+        d.weights.length <= 3 &&
+        Array.from(d.weights).every((row) => validTrays(row, true)))) &&
+    (!Object.hasOwn(d, "review") ||
+      (version >= 187 &&
+        d.failures > 0 &&
+        !!d.review &&
+        (!Object.hasOwn(d.review, "bloom") ||
+          (d.review.bloom === true && d.bloom === true)) &&
+        validPosition(seals[d.key], lastAttempt(d), version) &&
+        !!board(lastAttempt(d)).verdict)) &&
     d.seed === deal(d.key, offset)
   );
 }

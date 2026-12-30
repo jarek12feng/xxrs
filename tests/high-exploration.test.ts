@@ -79,7 +79,7 @@ describe("游历与天门", () => {
     expect(fail.stones).toBe(start.stones - 1200);
     expect(fail.month).toBe(start.month + 1);
     const back = act(fail, "set0", "back", "paths", "visit-inkstone");
-    expect(back.high!.drafts![0]).toEqual({ ...d, moves: [0], failures: 1 });
+    expect(back.high!.drafts![0]).toEqual({ ...d, moves: [0], review: { moves: seq }, failures: 1 });
     const open = solved(act(back, "undo"));
     expect(open.treasures.ascendant).toBeUndefined();
     const jade = auto(act(open, "prime"), "jade");

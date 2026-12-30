@@ -11,7 +11,7 @@ const jars = [
   [[9, 4, 12], [9, 1, 2], 4],
   [[10, 4, 11], [5, 4, 2], 0],
 ] as const;
-export function water({ seed, moves }: Position, labels: Three): Board {
+export function water({ seed, moves, bloom }: Position, labels: Three): Board {
   const [cap, goal, middle] = jars[seed % jars.length]!,
     x = [0, 0, cap[2]] as number[];
 
@@ -29,10 +29,11 @@ export function water({ seed, moves }: Position, labels: Three): Board {
     x[from]! -= amount;
     x[to]! += amount;
   }
+  const limit = bloom ? 8 : 7;
   const ok = goal.every((y, i) => x[i] === y);
   const verdict = ok
     ? ""
-    : moves.length >= 7
+    : moves.length >= limit
       ? "水势已竭。" +
         goal
           .map((y, i) =>
@@ -60,7 +61,10 @@ export function water({ seed, moves }: Position, labels: Three): Board {
       : [];
   return {
     title: "三瓶分潮",
-    rule: "只可互倾，每次倒尽或倒满。七次之内让三瓶各得所需，不可添水弃水。",
+    rule:
+      "只可互倾，每次倒尽或倒满。" +
+      (bloom ? "八" : "七") +
+      "次之内让三瓶各得所需，不可添水弃水。",
     diagram: {
       kind: "water",
       cells: x.map((v, i) => ({
@@ -72,7 +76,7 @@ export function water({ seed, moves }: Position, labels: Three): Board {
     tokens: x.map((v, i) => labels[i] + "瓶 " + v + "/" + cap[i]),
     lines: [
       "所需　" + goal.map((v, i) => labels[i] + " " + v + " 滴").join("　　"),
-      "已倾 " + moves.length + " / 7 次",
+      "已倾 " + moves.length + " / " + limit + " 次",
     ],
     actions,
     hint:

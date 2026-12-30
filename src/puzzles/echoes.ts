@@ -123,6 +123,18 @@ const sets = [
     55,
   ],
 ] as const;
+export function voiceTrace(seed: number) {
+  const [, , pair] = sets[seed % sets.length]!;
+  const i = seed % 5;
+  return (
+    "定神珠照着" +
+    names[i] +
+    "念。" +
+    ((pair as readonly number[]).includes(i)
+      ? "水中有它的倒影，这一句是真话。"
+      : "水下空无一物，这一句是假话。")
+  );
+}
 export function voices({ seed, moves }: Position): Board {
   const [clues, , pair] = sets[seed % sets.length]!;
   const lines = clues.map(
@@ -134,8 +146,20 @@ export function voices({ seed, moves }: Position): Board {
       names[b] +
       ["皆假", "一真一假", "皆真"][count],
   );
+  const impossible = clues.findIndex(
+    ([a, b, n], i) => n === 2 && a !== i && b !== i,
+  );
+  const wrong = clues.findIndex(
+    ([a, b, n], i) =>
+      moves.includes(i) !==
+      (Number(moves.includes(a)) + Number(moves.includes(b)) === n),
+  );
   return {
     title: "两界 · 分念",
+    choices: Array.from(names, (label, id) => ({
+      id,
+      label: label + "念",
+    })).filter((a) => !moves.includes(a.id)),
     rule: "五道分念中恰有两道真念，只说真话。余者句句为假。依次点出两道真念。",
     tokens: moves.map((i) => names[i]! + "念"),
     lines,
@@ -147,20 +171,32 @@ export function voices({ seed, moves }: Position): Board {
             name: name + "念",
             hint: "认作真念",
           })).filter((a) => !moves.includes(a.id)),
-    hint: "若一句“皆真”出自真念，连它自己就有三真。虚言“皆真”也可能是一真一假。",
+    hint:
+      impossible >= 0
+        ? "先听" +
+          names[impossible] +
+          "念。若它说的“皆真”属实，连它自己就有三真。"
+        : "若风念为真，雷、水就都是假。再听雷念怎么说风和土，看能否凑齐两真。",
     verdict:
       moves.length !== 2
         ? undefined
         : pair.every((i) => moves.includes(i))
           ? ""
-          : "有分念说的话与身份相悖。",
+          : names[wrong] +
+            "念被你当成了" +
+            (moves.includes(wrong)
+              ? "真念，却说了假话。"
+              : "假念，说的却是真话。") +
+            "再对照第" +
+            (wrong + 1) +
+            "句。",
   };
 }
-export function bridge({ seed, moves }: Position): Board {
+export function bridge({ seed, moves, bloom }: Position): Board {
   const [, times, [a, b], limit] = sets[seed % sets.length]!;
   const bank = new Set<number>();
   const ids = times.map((_, i) => i);
-  let left = limit;
+  let left = limit + (bloom ? 6 : 0);
   for (const i of moves) {
     const x = Math.floor(i / 5),
       y = i % 5;
@@ -202,12 +238,20 @@ export function bridge({ seed, moves }: Position): Board {
     rule: "五念共一盏灯。携灯去二回一，同渡耗时取慢者。两真相冲不可同渡，灯灭前全送过岸。",
     tokens: [
       names[a]! + names[b] + "为真",
-      "余 " + left + " 息",
-      back ? "彼岸还灯" : "此岸送灯",
+      left < 0 ? "还差 " + -left + " 息" : "余 " + left + " 息",
+      left < 0
+        ? "灯火已灭"
+        : bank.size === 5
+          ? "五念已渡"
+          : back
+            ? "彼岸还灯"
+            : "此岸送灯",
     ],
     lines: [],
     diagram: {
       kind: "ferry",
+      away: !!back,
+      extinguished: left < 0,
       cells: ids.map((i) => ({
         label: names[i]! + times[i],
         lit: bank.has(i),

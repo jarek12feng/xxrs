@@ -2,7 +2,7 @@ import { stone } from "./scales";
 import type { Board, Position } from "./model";
 const cells = Array.from({ length: 16 }, (_, i) => i);
 const at = (i: number) => "甲乙丙丁"[i >> 2]! + ((i % 4) + 1);
-const routes = [
+const oldRoutes = [
   [15, 14, 12, 10, 4, 0, 14],
   [14, 13, 10, 6, 7, 1, 13],
   [13, 12, 8, 14, 6, 2, 12],
@@ -12,11 +12,26 @@ const routes = [
   [14, 10, 13, 0, 2, 6, 10],
   [15, 11, 8, 6, 2, 7, 11],
 ] as const;
-export const firstStep = (seed:number)=>routes[stone(seed).id]![6];
-export function maze({ seed, moves }: Position): Board {
+// Start, four fixed gates, goal, first steps for heavy and light.
+const routes = [
+  [15, 2, 6, 10, 8, 0, 11, 14],
+  [14, 10, 6, 5, 13, 1, 10, 13],
+  [13, 9, 5, 6, 14, 2, 9, 14],
+  [12, 1, 5, 9, 11, 3, 8, 13],
+  [14, 6, 2, 9, 13, 4, 10, 13],
+  [15, 2, 6, 10, 8, 5, 11, 14],
+  [14, 10, 1, 0, 4, 6, 10, 13],
+  [15, 11, 10, 6, 1, 7, 11, 14],
+] as const;
+export function firstStep(seed: number, legacy = false) {
+  const { id, heavy } = stone(seed);
+  return legacy ? oldRoutes[id]![6] : routes[id]![heavy ? 6 : 7];
+}
+export function maze({ seed, moves, oldMap }: Position): Board {
   const s = stone(seed),
-    [start, a, b, c, d, end, first] = routes[s.id]!;
-  const gates: number[] = s.heavy ? [a, b, c, d] : [d, c, b, a];
+    [start, a, b, c, d, end] = (oldMap ? oldRoutes : routes)[s.id]!,
+    first = firstStep(seed, oldMap);
+  const gates: number[] = oldMap && !s.heavy ? [d, c, b, a] : [a, b, c, d];
   const path = [start, ...moves],
     x = path.at(-1)!;
   const order = path
@@ -35,13 +50,21 @@ export function maze({ seed, moves }: Position): Board {
         : moves.length !== 10
           ? "脚步太快，尚有星力未散。"
           : order !== (s.heavy ? "1234" : "4321")
-            ? "四宿的先后错了。"
+            ? "石上留下" +
+              (order.split("").join("、") || "空白") +
+              "。" +
+              (s.heavy ? "重石应从一宿顺行。" : "轻石应从四宿逆行。")
             : ""
       : undefined;
   return {
     title: "天衡 · 步罡",
     rule: "十步恰至归窍。只走相邻横竖格，不可重踏。异石重则顺过一至四，轻则逆行。",
-    tokens: [s.name, "余 " + (10 - moves.length) + " 步", "归窍 " + at(end)],
+    tokens: [
+      s.name,
+      s.heavy ? "一 → 二 → 三 → 四" : "四 → 三 → 二 → 一",
+      "余 " + (10 - moves.length) + " 步",
+      "归窍 " + at(end),
+    ],
     lines: [],
     diagram: {
       kind: "grid",
@@ -71,7 +94,10 @@ export function maze({ seed, moves }: Position): Board {
                   : "空位",
           }))
         : [],
-    hint: "先走 " + at(first) + "。最后一宿和归窍间也得留够步数。",
+    hint:
+      moves.length && moves[0] !== first
+        ? "起步偏了。回到" + at(start) + "，先踏" + at(first) + "。"
+        : "先走 " + at(first) + "。最后一宿和归窍间也得留够步数。",
     verdict,
   };
 }

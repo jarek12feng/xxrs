@@ -38,6 +38,7 @@ export function meetAtlas(p: Page) {
   const { v, has, s, go, next, buy, fight, show } = p;
   if (!has("suOriginal")) return false;
   const together = v.bond === "su";
+  const cleared = p.b.shallows?.stele?.result === "won";
   const close = s.social.bonded && !together;
   if (!p.su) {
     show(
@@ -50,15 +51,19 @@ export function meetAtlas(p: Page) {
   } else
     show(
       "碑阴 · 有人先到",
-      together
-        ? "婉宁拿袖子挡住碑角。“夫君，这回是我先到。要图，拿什么来换？”"
-        : close
-          ? "她把地图卷起一半。“想跟我一起看，还是想把它赢回去？”"
-          : has("suHe") && !p.he
-            ? "苏婉宁按住图角那方旧剑印。“这半幅上还有他的名字。你要取，得先胜过我。”"
-            : has("suHe")
-              ? "贺崇的剑印压在图角。苏婉宁伸出手。“我出水路，他出剑。这一季的泉脉，道友肯出么？”"
-              : "苏婉宁在碑阴按下最后一笔。“三条水路，三万二千石。道友，我可舍不得白送。”",
+      cleared
+        ? together
+          ? "婉宁松开袖口，露出半幅图。“夫君，这八道阵纹都叫你点亮了。可还认得我那条水路？”"
+          : "苏婉宁拈起笔，给你让出半幅图。“这八道阵纹算你的。余下的，一起拓？”"
+        : together
+          ? "婉宁拿袖子挡住碑角。“夫君，这回是我先到。要图，拿什么来换？”"
+          : close
+            ? "她把地图卷起一半。“想跟我一起看，还是想把它赢回去？”"
+            : has("suHe") && !p.he
+              ? "苏婉宁按住图角那方旧剑印。“这半幅上还有他的名字。你要取，得先胜过我。”"
+              : has("suHe")
+                ? "贺崇的剑印压在图角。苏婉宁伸出手。“我出水路，他出剑。这一季的泉脉，道友肯出么？”"
+                : "苏婉宁在碑阴按下最后一笔。“三条水路，三万二千石。道友，我可舍不得白送。”",
       "star-steles",
       "苏婉宁",
       "trade-moves",
@@ -105,7 +110,6 @@ export function meetAtlas(p: Page) {
           );
         },
       );
-    const cleared = p.b.shallows?.stele?.result === "won";
     const price =
       (together ? 12000 : close ? 18000 : has("suAid") ? 20000 : 32000) -
       (cleared ? 8000 : 0);

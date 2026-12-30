@@ -19,6 +19,7 @@ import { opportunity, type Desk } from "../economy/market";
 import { computed, ref, watch, nextTick, onBeforeUnmount } from "vue";
 import type { State, Intent } from "../world";
 import TideDial from "../puzzles/TideDial.vue";
+import SealRelease from "../puzzles/SealRelease.vue";
 import PuzzleBoard from "../puzzles/PuzzleBoard.vue";
 import { sceneFigure } from "./attire";
 import { letters } from "../high-realms/letters";
@@ -111,6 +112,21 @@ const backgrounds: Record<string, string> = {
 };
 const desk = ref<Desk>();
 const spot = ref<Spot>();
+const dial = ref<InstanceType<typeof TideDial>>();
+const confirmForce=ref(false)
+watch(()=>b.value.step,()=>confirmForce.value=false)
+function choose(id:string){
+ if(id==="forceSeal"){
+  confirmForce.value=!confirmForce.value
+  if(confirmForce.value)void nextTick(()=>dock.value?.querySelector<HTMLButtonElement>("[data-force]")?.focus())
+  return
+ }
+ if(late.value?.scene==="navigate"&&id.startsWith("align")){
+  dial.value?.tryTick(Number(id.slice(5)));
+  return;
+ }
+ void take(id);
+}
 watch(desk, () => { spot.value = undefined });
 const hasAction=(id:string)=>data.value.list.some(a=>a.id===id);
 const courtActions = computed(()=>data.value.list.filter(a=>bySpot(a.id)));
@@ -627,7 +643,7 @@ const notes = computed(() => {
           {{ d.rival.pools.mana }}</template
         >
       </div>
-      <TideDial v-if="late?.scene==='navigate' && landmarks.length" :seed="game.seed" :disabled="busy||lock" @move="take" />
+      <TideDial ref="dial" v-if="late?.scene==='navigate' && landmarks.length" :seed="game.seed" :disabled="busy||lock" @move="take" />
       <template v-else-if="landmarks.length && !d && !prep">
         <button
           v-for="a in landmarks"
@@ -653,6 +669,7 @@ const notes = computed(() => {
         <img :src="witness.src" alt="" />
         <span>{{other.name}}</span>
       </button>
+      <SealRelease :step="b.step" :open="!!puzzle" :cue="b.cue" />
       <PuzzleBoard v-if="puzzle" :puzzle="puzzle" @move="take" />
       <span
         v-if="!landmarks.length && !puzzle && formSheet"
@@ -751,16 +768,21 @@ const notes = computed(() => {
           {{ x }}
         </button>
       </nav>
+      <template v-if="confirmForce">
+        <button data-force @click="take('forceSeal')" :disabled="busy||lock">震碎阵石，强行开阵<span>耗{{game.realm===3?"两上品":"二十四中品"}}，伤一重，耗时一月</span></button>
+        <button @click="confirmForce=false">收回掌力</button>
+      </template>
       <button v-if="atHome && spot" data-court-all @click="spot=undefined">查看全府</button>
       <button v-for="a in remedies" :key="a.id" :data-remedy="a.id" :disabled="lock||busy" @click="take(a.id)">
         {{a.text}} · {{a.months}} 月<span>{{a.hint}}</span>
       </button>
       <button
         v-for="a in choices"
+        v-show="!puzzle || (!a.id.startsWith('alter') && !a.id.startsWith('tray'))"
         :key="(d ? 'fight' : (late?.scene ?? v.scene)) + a.id"
         :data-step="a.id"
         :disabled="busy || lock || !!a.blocked"
-        @click="take(a.id)"
+        @click="choose(a.id)"
       >
         {{ auto && a.id === "auto" ? "暂停斗法" : a.text
         }}<span

@@ -1,11 +1,20 @@
 <script setup lang="ts">
+import { ref, watch } from "vue";
 import Device from "./Device.vue";
 import type { Board } from "./model";
 defineEmits<{ move: [id: string] }>();
-defineProps<{ puzzle: Board & { help: string; failures: number } }>();
+const props = defineProps<{
+  puzzle: Board & { help: string; failures: number };
+}>();
+const observe = ref(false);
+const preview = ref(-1);
+watch(
+  () => props.puzzle,
+  () => (preview.value = -1),
+);
 </script>
 <template>
-  <section class="puzzle" aria-label="阵心推演">
+  <section class="puzzle" tabindex="0" aria-label="阵心推演">
     <div v-if="puzzle.flames" class="fires">
       <button
         v-for="(value, index) in puzzle.tokens"
@@ -39,7 +48,36 @@ defineProps<{ puzzle: Board & { help: string; failures: number } }>();
       <b v-for="(value, index) in puzzle.tokens" :key="index + value">{{
         value
       }}</b
-      ><span v-if="!puzzle.tokens.length">依次点选，先现者在左</span>
+      ><span v-if="!puzzle.tokens.length">{{
+        puzzle.title.includes("五念")
+          ? "选两道真念，先后皆可"
+          : "依次点选，先现者在左"
+      }}</span>
+    </div>
+    <div class="marks" v-if="puzzle.choices?.length">
+      <button
+        v-for="c in puzzle.choices"
+        :key="c.id"
+        :data-rune="c.id"
+        @click="$emit('move', 'set' + c.id)"
+      >
+        {{ c.label }}
+      </button>
+    </div>
+    <div v-if="puzzle.scale" class="scale-control">
+      <div class="marks">
+        <button
+          v-for="(side, i) in puzzle.scale.trays"
+          :key="i"
+          :data-stone="i"
+          :disabled="puzzle.scale.count === 3"
+          :class="{ placed: side }"
+          @click="$emit('move', 'tray' + i)"
+        >
+          {{ "甲乙丙丁戊己庚辛"[i]
+          }}<small>{{ side === 1 ? "左" : side === -1 ? "右" : "·" }}</small>
+        </button>
+      </div>
     </div>
     <Device
       v-if="puzzle.diagram"
@@ -53,15 +91,130 @@ defineProps<{ puzzle: Board & { help: string; failures: number } }>();
     >
       <li v-for="(line, i) in puzzle.lines" :key="i">{{ line }}</li>
     </ol>
-    <p v-if="puzzle.help">{{ puzzle.help }}</p>
+    <div
+      class="marks"
+      v-if="
+        puzzle.flames && puzzle.actions.some((a) => !a.name.startsWith('取'))
+      "
+    >
+      <button
+        v-for="a in puzzle.actions"
+        :key="a.id"
+        @click="$emit('move', 'set' + a.id)"
+      >
+        {{ a.name }}
+      </button>
+    </div>
+    <div class="marks" v-if="puzzle.extra?.length">
+      <button
+        v-for="a in puzzle.extra"
+        :key="a.id"
+        :title="a.hint + '，占一拨，只限一次'"
+        :data-alter="a.id"
+        @click="$emit('move', 'alter' + a.id)"
+      >
+        {{ a.name }}
+      </button>
+    </div>
+    <small v-if="puzzle.extra?.length"
+      >{{ puzzle.extra.some((a) => a.id < 20) ? "断流只翻本闸 · " : ""
+      }}{{
+        puzzle.extra.some((a) => a.id >= 20)
+          ? puzzle.diagram?.kind === "rings"
+            ? "镇住下一轮 · "
+            : "镇住前一闸，首闸镇第二闸 · "
+          : ""
+      }}占一拨，限一次</small
+    >
+    <div v-if="puzzle.preview?.length" class="marks">
+      <span>归元推演</span>
+      <button
+        v-for="(a, i) in puzzle.actions"
+        :key="a.id"
+        :aria-pressed="preview === i"
+        @click="preview = i"
+      >
+        {{ a.name }}
+      </button>
+    </div>
+    <p v-if="preview >= 0" aria-live="polite">
+      {{ puzzle.preview?.[preview] }}
+    </p>
+    <p v-if="puzzle.effect">{{ puzzle.effect }}</p>
+    <button
+      class="observe"
+      v-if="puzzle.inspect"
+      :aria-expanded="observe"
+      @click="observe = !observe"
+    >
+      {{ observe ? "收起" : "察看阵眼" }}
+    </button>
+    <p v-if="puzzle.help || observe">{{ puzzle.help || puzzle.hint }}</p>
+    <details v-if="puzzle.record">
+      <summary>上回为何失手</summary>
+      {{ puzzle.record }}
+    </details>
     <small
-      >落印前可退一手　{{
+      >试排可退，落印才算　{{
         puzzle.failures ? "已失手 " + puzzle.failures + " 回" : ""
       }}</small
     >
   </section>
 </template>
 <style scoped>
+.marks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.34em;
+  margin: 0.32em auto;
+}
+.marks button,
+.observe {
+  border: 1px solid #9c845a;
+  border-radius: 0.25em;
+  background: #142e30;
+  color: #f6dc99;
+  font: inherit;
+  padding: 0.2em 0.55em;
+  cursor: pointer;
+}
+.marks button:is(:hover, :focus-visible, .placed, [aria-pressed="true"]),
+.observe:hover {
+  background: #35615c;
+  border-color: #f9dfa1;
+}
+.marks small {
+  margin-left: 0.24em;
+}
+.observe {
+  margin-right: 0.8em;
+}
+.puzzle:focus-visible {
+  outline: 2px solid #e8cc89;
+}
+.marks button:focus-visible,
+.observe:focus-visible {
+  outline: 2px solid #ffe9ae;
+  outline-offset: 2px;
+}
+.puzzle > small {
+  display: inline-block;
+  margin-right: 0.55em;
+}
+details {
+  color: #d9d4b6;
+  cursor: pointer;
+}
+.puzzle:has(.marks) {
+  padding: 1vh 2%;
+  max-height: 52%;
+}
+.puzzle:has(.marks) .tokens b {
+  padding: 0.15em 0.5em;
+}
+
 .puzzle {
   margin-top: 1.4vh;
   width: min(82%, 740px);

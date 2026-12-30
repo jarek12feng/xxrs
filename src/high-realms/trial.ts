@@ -1,8 +1,17 @@
+import { intervene, trace } from "../puzzles/insight";
+import { customScale } from "../puzzles/scales";
 import { aidPuzzle, insight } from "../puzzles/intervention";
 import { account, transfer, short } from "../economy/holdings";
 import type { Front } from "../nascent-journey/war/record";
 import { halls, isHall } from "./lineage";
-import { board, deal, seals, allKeys, type PuzzleKey } from "./puzzles";
+import {
+  board,
+  lastAttempt,
+  deal,
+  seals,
+  allKeys,
+  type PuzzleKey,
+} from "./puzzles";
 import type { Page } from "./page";
 import { isSkySite, secretAt } from "../nascent-journey/sky-road";
 import { uses, old, type Lesson } from "./itinerary";
@@ -111,10 +120,23 @@ export function trial(
         hint: false,
         failures: 0,
       });
-      b.last = "可反复试排，落印后才见分晓。";
+      b.last =
+        (hall || raid ? "" : (tales[k] ?? "")) + "试排不耗年月，落印才算。";
     });
   } else {
     const view = board(d);
+    trace(s, seals[k], d, view);
+    if (k === "balance") customScale(d, view, add);
+    if (d.review) {
+      const prev = board(lastAttempt(d));
+      view.record =
+        "上回 · " +
+        (prev.lines.length && prev.flames
+          ? prev.lines.join("，")
+          : prev.tokens.join("、")) +
+        "　" +
+        prev.verdict;
+    }
     show(view.title, view.rule, art, "", "hollow-stone");
     p.frame.puzzle = {
       ...view,
@@ -132,7 +154,81 @@ export function trial(
               : "stone-echo";
         b.last = "";
       });
-    aidPuzzle(s,seals[k],d,add);
+    aidPuzzle(s, seals[k], d, add);
+    intervene(s, seals[k], d, view, add);
+    const openSeal = () => {
+      v.drafts = v.drafts!.filter((x) => x !== d);
+      if (!v.drafts.length) delete v.drafts;
+      p.mark("unsealed-" + k);
+      b.cue = "minor-break";
+      b.last = "阵纹相接。";
+      if (raid) {
+        b.last = "守印裂开一道口子。对岸也听见了。";
+        return;
+      }
+      if (hall) {
+        b.last = {
+          voices: "纪闻霜把灯推到水面。“刚才开口的那两个，别让他们同船。”",
+          bridge:
+            "河上只剩一线灯光。纪闻霜捻住灯芯，一圈细鳞顺她指尖缠了上来。",
+          balance:
+            "秤梁一颤，异石落进掌心。阙行舟收回脚。“掂好了，重走顺星，轻走逆星。”",
+          maze: "第十步落下，四宿沉进石盘。才踩过的归窍，还留着一道金边。",
+          solitaire:
+            "最后一子嵌进归窍，石盘从中裂开。阙行舟拔剑指向脚下。“退后！”",
+        }[k as "voices" | "bridge" | "balance" | "maze" | "solitaire"];
+        return;
+      }
+      if (isSkySite(k)) {
+        if (k !== "hangingStone") {
+          b.last = "封印打开。风从界外涌了进来。";
+          return;
+        }
+        p.mark("sky-" + k);
+        delete v.trip;
+        b.last = secretAt(k).discovery + "　" + uses[k];
+      } else if (Object.hasOwn(old, k)) {
+        p.mark("lesson-" + k);
+        delete v.trip;
+        b.last = old[k as Lesson].proved + "　" + uses[k as Lesson];
+      } else
+        b.last +=
+          k === "forgeEcho"
+            ? "器中青雷将出，能不能留在器身上，还得接住它。"
+            : k === "stranger"
+              ? "石壁上映出半卷经文，另一只手已经捏住了纸角。"
+              : "封印已解，深处还有动静。";
+    };
+    if (d.review && !d.moves.length)
+      add("reviewSeal", "复原上次试排", "保留上次得失，可逐手退回", () => {
+        d.moves = d.review!.moves.slice();
+        b.last = "指尖沿旧痕退回了落印前。灵石与耗去的年月没有回来。";
+      });
+    if (
+      d.failures &&
+      !risk &&
+      !d.moves.length &&
+      !hall &&
+      !Object.hasOwn(old, k)
+    ) {
+      const price = upper ? 2 : 0,
+        n = upper ? 0 : 2400;
+      add(
+        "forceSeal",
+        "以阵石震裂封印",
+        (upper ? "耗两上品" : "耗二十四中品") +
+          "，伤一重 · 只破此印，不代为迎敌",
+        () => {
+          transfer(s, -n, -price);
+          s.injury++;
+          openSeal();
+          b.cue = "vault-bronze";
+          b.last = "灵石在掌中震碎，血沿着阵缝流了下去。" + b.last;
+        },
+        s.injury >= 3 ? "先养伤" : short(s, n, price),
+        1,
+      );
+    }
     if (view.verdict !== undefined) {
       add(
         "verify",
@@ -141,6 +237,8 @@ export function trial(
         () => {
           if (risk) account(s).pledge = false;
           if (view.verdict) {
+            d.review = { moves: d.moves };
+            if (d.bloom) d.review.bloom = true;
             d.moves = [];
             d.failures++;
             if (risk) s.injury = Math.min(6, s.injury + 1);
@@ -151,38 +249,7 @@ export function trial(
               (risk ? " 分念震散，可收念养伤。" : " 押石碎了，再推一次。");
             return;
           }
-          v.drafts = v.drafts!.filter((x) => x !== d);
-          if (!v.drafts.length) delete v.drafts;
-          p.mark("unsealed-" + k);
-          b.cue = "minor-break";
-          b.last = "阵纹相接。";
-          if (raid) {
-            b.last = "守印裂开一道口子。对岸也听见了。";
-            return;
-          }
-          if (hall) {
-            b.last = "阵纹相接，身后的石壁记下了这一重。";
-            return;
-          }
-          if (isSkySite(k)) {
-            if (k !== "hangingStone") {
-              b.last = "封印打开。风从界外涌了进来。";
-              return;
-            }
-            p.mark("sky-" + k);
-            delete v.trip;
-            b.last = secretAt(k).discovery + "　" + uses[k];
-          } else if (Object.hasOwn(old, k)) {
-            p.mark("lesson-" + k);
-            delete v.trip;
-            b.last = old[k as Lesson].proved + "　" + uses[k as Lesson];
-          } else
-            b.last +=
-              k === "forgeEcho"
-                ? "器中青雷将出，能不能留在器身上，还得接住它。"
-                : k === "stranger"
-                  ? "影子退了半步。门后，另有一缕神念跟了过来。"
-                  : "封印已解，深处还有动静。";
+          openSeal();
         },
         risk ? "" : need,
         1,
@@ -192,7 +259,7 @@ export function trial(
       add("undo", "退一手", "不耗年月", () => {
         d.moves.pop();
       });
-    const teacher = insight(s,seals[k]);
+    const teacher = insight(s, seals[k]);
     if (!d.hint)
       add(
         "hint",

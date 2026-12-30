@@ -122,7 +122,7 @@ export function validTrip(s: State, version: number) {
       !v.drafts.length ||
       v.drafts.length > allKeys.length ||
       v.drafts.some(
-        (d) => !validDraft(d, v.puzzleOffset!) || h("unsealed-" + d.key),
+        (d) => !validDraft(d, v.puzzleOffset!,version) || h("unsealed-" + d.key),
       ) ||
       new Set(v.drafts.map((d) => d.key)).size !== v.drafts.length)
   )

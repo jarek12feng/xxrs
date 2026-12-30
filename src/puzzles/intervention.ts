@@ -80,7 +80,7 @@ export function insight(s: State, spec: Puzzle) {
   )
     return title[main];
 }
-export function opening(s: State, spec: Puzzle, seed: number) {
+export function opening(s: State, spec: Puzzle, seed: number, oldMap = false) {
   const tool = implement(s, spec.kind),
     main = s.journey.main;
   const art =
@@ -118,7 +118,7 @@ export function opening(s: State, spec: Puzzle, seed: number) {
     case "maze":
       return {
         by,
-        moves: [firstStep(seed)],
+        moves: [firstStep(seed, oldMap)],
         text: "照出第一步",
         echo: "一步落定。身后那块星石沉了下去。",
       };
@@ -143,11 +143,11 @@ export function opening(s: State, spec: Puzzle, seed: number) {
 export function aidPuzzle(
   s: State,
   spec: Puzzle,
-  d: { seed: number; moves: number[] },
+  d: { seed: number; moves: number[]; oldMap?: true },
   add: (id: string, text: string, hint: string, fn: () => void) => unknown,
 ) {
   if (d.moves.length) return;
-  const route = opening(s, spec, d.seed);
+  const route = opening(s, spec, d.seed, d.oldMap);
   if (!route) return;
   add(
     "guideSeal",

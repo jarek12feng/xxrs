@@ -2,6 +2,7 @@
 import VolumeAtlas from "../wayfaring/VolumeAtlas.vue";
 import { heroPoseArt } from "../presentation/art";
 import FirstDescent from "./FirstDescent.vue";
+import SealRelease from "../puzzles/SealRelease.vue";
 import PuzzleBoard from "../puzzles/PuzzleBoard.vue";
 import { waterBoard } from "../puzzles/shallows";
 import { computed, ref, watch, onBeforeUnmount, nextTick } from "vue";
@@ -22,7 +23,7 @@ const props = defineProps<{
 const emit = defineEmits<{ panel: [name: string]; sound: [] }>();
 const v = computed(() => props.game.qiJourney.volume!);
 const puzzle = computed(() =>
-  waterBoard(v.value, v.value.scene === "sluice" ? "sluice" : "spring"),
+  waterBoard(v.value, v.value.scene === "sluice" ? "sluice" : "spring",props.game),
 );
 // Keep the chosen close-up only for the live transition. Reloading at
 // "land" resumes on the return ridge with the saved result, never a replay.
@@ -234,6 +235,7 @@ const bag = computed(() => {
         >
       </div>
       <div v-if="v.scene === 'knock'" class="vital">紊乱 {{ v.strain }} 层</div>
+      <SealRelease :step="v.step" :open="!!puzzle" :cue="v.cue" />
       <PuzzleBoard v-if="puzzle" :puzzle="puzzle" @move="take" />
       <FirstDescent
         v-else-if="atBend"
@@ -331,6 +333,7 @@ const bag = computed(() => {
       </div>
       <button
         v-for="a in list"
+        v-show="!puzzle || (!a.id.startsWith('alter') && !a.id.startsWith('tray'))"
         :key="v.scene + a.id"
         :data-step="a.id"
         :disabled="busy || lock || !!a.blocked"

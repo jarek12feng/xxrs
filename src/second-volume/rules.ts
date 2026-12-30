@@ -54,7 +54,7 @@ export function view(s: State) {
   const p = encounters(s);
   if (p.v.duel) combat(p);
   else if (p.v.scene === "pool" || p.v.scene === "well") {
-    const board = waterBoard(p.b, p.v.scene);
+    const board = waterBoard(p.b, p.v.scene,s);
     if (board) {
       p.list.length = 0;
       p.frame.puzzle = board;

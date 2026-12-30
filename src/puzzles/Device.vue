@@ -62,6 +62,15 @@ function pick(i: number) {
 </script>
 <template>
   <div class="device" :class="device.kind">
+    <template v-if="device.kind === 'ferry'">
+      <small class="shore far">彼岸</small
+      ><small class="shore near">此岸</small>
+      <i
+        class="lamp"
+        :class="{ away: device.away, out: device.extinguished }"
+        aria-hidden="true"
+      />
+    </template>
     <div
       v-for="(cell, i) of device.cells"
       :key="i"
@@ -92,7 +101,34 @@ function pick(i: number) {
         }}</small>
       </template>
       <template v-else>
-        <i aria-hidden="true"></i><span>{{ cell.label }}</span>
+        <i aria-hidden="true">
+          <svg
+            v-if="device.kind === 'rings'"
+            class="reflection"
+            viewBox="0 0 32 80"
+          >
+            <path
+              d="M16 0L22 10L18 54L28 60L18 60L16 80L14 60L4 60L14 54L10 10Z"
+              fill="#e9eac6"
+            />
+          </svg>
+        </i>
+        <small
+          v-if="device.kind === 'valves'"
+          class="current"
+          :class="{ flowing: cell.lit }"
+          >{{ cell.lit ? "流" : "止" }}</small
+        >
+        <span>{{ cell.label }}</span>
+        <svg
+          v-if="device.kind === 'ferry'"
+          viewBox="0 0 30 30"
+          class="wisp"
+          aria-hidden="true"
+        >
+          <circle cx="15" cy="6" r="5" />
+          <path d="M11 12H19L27 26L20 22L22 30H8L10 22L3 26Z" />
+        </svg>
         <button
           v-if="pickable(i) || directs(i) >= 0"
           type="button"
@@ -101,8 +137,12 @@ function pick(i: number) {
             target: origin >= 0 && directs(i) >= 0,
           }"
           :aria-label="
-            actions.find((a) => a.id === directs(i))?.name ||
-            '选中' + cell.label
+            (actions.find((a) => a.id === directs(i))?.name ?? '') +
+              (device.kind === 'valves'
+                ? cell.lit
+                  ? '，有水'
+                  : '，已止'
+                : '') || '选中' + cell.label
           "
           @click="pick(i)"
         />
@@ -111,6 +151,97 @@ function pick(i: number) {
   </div>
 </template>
 <style scoped>
+.device.ferry {
+  position: relative;
+  gap: clamp(5px, 1.8vw, 32px);
+  padding-inline: 3em;
+}
+.device.ferry .piece {
+  display: flex;
+  align-items: center;
+  padding: 0.2em;
+  white-space: nowrap;
+}
+.wisp {
+  width: 1.3em;
+  fill: #e9dcad;
+}
+.on .wisp {
+  fill: #9dffeb;
+}
+.shore {
+  position: absolute;
+  left: 0.4em;
+  color: #eee1b1;
+}
+.near {
+  bottom: 0.35em;
+}
+.far {
+  top: 0.35em;
+}
+.lamp {
+  position: absolute;
+  right: 1em;
+  bottom: 12%;
+  width: 0.82em;
+  height: 1.5em;
+  background: radial-gradient(#fff5b8, #ec7a2d);
+  box-shadow: 0 0 13px #ffc447;
+  border-radius: 60% 40% 45% 50%;
+  transition: bottom 0.52s ease;
+}
+.lamp.out {
+  background: #28393a;
+  border: 1px solid #99aaa3;
+  box-shadow: none;
+}
+.lamp.away {
+  bottom: 68%;
+}
+.reflection {
+  position: absolute;
+  width: 44%;
+  height: 90%;
+  left: 28%;
+  top: 5%;
+  opacity: 0.5;
+}
+.current {
+  position: absolute;
+  top: 98%;
+  font-size: 0.65em;
+  line-height: 1.4;
+  color: #ddcfad;
+}
+.flowing {
+  color: #92ffef;
+}
+.valves .on:after {
+  content: "";
+  position: absolute;
+  left: 40%;
+  width: 20%;
+  height: 40%;
+  top: 1%;
+  background: linear-gradient(transparent, #7cfbfc);
+  border-radius: 100%;
+  animation: flow 1.5s linear infinite;
+}
+@keyframes flow {
+  from {
+    translate: 0 -20%;
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.84;
+  }
+  to {
+    translate: 0 160%;
+    opacity: 0;
+  }
+}
+
 .device .piece button {
   position: absolute;
   inset: 0;
@@ -318,7 +449,8 @@ function pick(i: number) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .device * {
+  .device *,
+  .device *::after {
     animation: none !important;
     transition: none !important;
   }

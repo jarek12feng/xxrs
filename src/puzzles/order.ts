@@ -56,6 +56,19 @@ const sequences = [
   ],
 ] as const;
 const phrases = ["早于", "紧接在前", "与之相邻", "相隔一位", "至少隔两位"];
+// False line in each authored template, before the five names are permuted.
+export function traceLine(seed: number) {
+  const falseLine = [2, 1, 4, 0, 3, 4][seed % sequences.length];
+  const row = seed % 7;
+  return (
+    "定神珠映出第" +
+    (row + 1) +
+    "道痕。" +
+    (row === falseLine
+      ? "刻刀有两重影，是后人添的。"
+      : "石屑压在苔下，这一痕为真。")
+  );
+}
 export function order({ seed, moves }: Position, names: Five): Board {
   const ids = [0, 1, 2, 3, 4];
   let n = seed;
@@ -98,6 +111,7 @@ export function order({ seed, moves }: Position, names: Five): Board {
   }
   return {
     title: "五象归位",
+    choices: actions.map((a) => ({ id: a.id, label: a.name })),
     rule: "七道刻痕恰有一道是假的。依显现先后排全五象，不能并列。",
     tokens,
     lines,

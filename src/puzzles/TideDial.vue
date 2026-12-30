@@ -5,6 +5,10 @@ const props = defineProps<{ seed: number; disabled: boolean }>();
 defineEmits<{ move: [id: string] }>();
 const clock = computed(() => tidalClock(props.seed));
 const tick = ref(0);
+function tryTick(n: number) {
+  if (!props.disabled && clock.value.choices.includes(n)) tick.value = n;
+}
+defineExpose({ tryTick });
 const hands = computed(() => clock.value.hand(tick.value));
 </script>
 <template>
@@ -67,7 +71,7 @@ const hands = computed(() => clock.value.hand(tick.value));
       </button>
     </div>
     <div class="ticks">
-      <span>试灯不伤脉</span>
+      <span>试灯不伤脉 · 定标错则伤一重</span>
       <button
         :disabled="disabled || !clock.choices.includes(tick)"
         :data-align="tick"

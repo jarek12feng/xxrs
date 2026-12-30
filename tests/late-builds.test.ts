@@ -53,7 +53,7 @@ it("换修封存本门层次、碑中印证和失传秘法。换回不重付极�
   remember(old, "mastered");
   const loaded = migrateSave({ ...old, version: 183 })!;
   const released = migrateSave({ ...old, version: 185 })!;
-  expect(released.version).toBe(186);
+  expect(released.version).toBe(187);
   expect(released.estate).toEqual(loaded.estate);
   expect(old.estate!.proofs).toBeUndefined();
   expect(() => migrateSave({ ...old, version: 186 })).toThrow();

@@ -3,11 +3,18 @@ import type { Board, Position, Three } from "./model";
 // The five-position mechanism has a unique solution in 0..4 presses per ring.
 export function rings({ seed, moves }: Position, names: Three): Board {
   const need = ringTurns(seed);
-  const count = names.map((_, i) => moves.filter((x) => i === x).length),
+  const count = names.map((_, i) => moves.filter((x) => x % 10 === i).length),
     limit = need.reduce((a, b) => a + b, 0);
   const x = names.map((_, i) => {
     const prev = (i + 2) % 3;
-    return (25 + 2 * (count[i]! - need[i]!) + count[prev]! - need[prev]!) % 5;
+    return (
+      (25 +
+        2 * (count[i]! - need[i]!) +
+        count[prev]! -
+        Number(moves.includes(20 + prev)) -
+        need[prev]!) %
+      5
+    );
   });
   const ok = x.every((y) => y === 0);
   const verdict = ok
@@ -40,6 +47,14 @@ export function rings({ seed, moves }: Position, names: Three): Board {
         count.join(" · ") +
         " 次",
     ],
+    extra:
+      verdict === undefined && !moves.some((m) => m >= 20)
+        ? names.map((label, i) => ({
+            id: 20 + i,
+            name: "镇潮印 · " + label + "轮",
+            hint: "本轮进二，镇住" + names[(i + 1) % 3] + "轮",
+          }))
+        : [],
     actions:
       verdict === undefined
         ? names.map((x, id) => ({
