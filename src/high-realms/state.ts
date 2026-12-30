@@ -601,7 +601,7 @@ export function validHigh(s: State, version: number) {
     n(d.turn, 11) &&
     n(d.roll, 99) &&
     d.combatScale === combatUnit(s.realm) &&
-    d.enemyScale === d.combatScale &&
+    (d.enemyScale === d.combatScale || (version >= 192 && s.realm === 3 && d.enemyScale === combatUnit(2))) &&
     n(d.maxHp!, 1e6) &&
     n(d.maxEnemy!, 1e7) &&
     !d.turn === (d.effect === "") &&

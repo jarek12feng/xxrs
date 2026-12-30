@@ -1,3 +1,6 @@
+import { corePulse } from "../ascension/core-pulse";
+import { opponents } from "./opponents";
+import { breakRemnant } from "../progression/combat-gains";
 import { freshHigh } from "../high-realms/state";
 import { chiRoad } from "./return-visits";
 import { volumeMonth } from "../chapter";
@@ -62,7 +65,7 @@ export function formation(p: Page) {
       b.cue = "routine-cultivate";
       if (next.ascension) {
         next.second!.scene = "ascend";
-        b.last = label;
+        b.last = next.ascension.history.at(-1) ?? label;
       } else if (id === "withdraw") {
         next.second!.scene = "core";
         b.last = "丹药尚在。你缓缓散去逆流。";
@@ -72,7 +75,7 @@ export function formation(p: Page) {
         b.last =
           next.realm === 2
             ? "第一口丹息化成了云。寿元增三百年。"
-            : "灵流散尽。丹药已耗，灵地还在。养好伤，再寻一株芝心。";
+            : "灵流散尽。丹药已耗，灵地还在。下次认准丹纹，外泄则收、内裂则分。可先备护脉阵。";
       }
       return next;
     };
@@ -306,14 +309,14 @@ export function formation(p: Page) {
           " 重。" +
           (a.step === 3
             ? "最后一缕丹气悬而未落。此刻叩关，把握 " + goldenChance(s) + "%。"
-            : "你听见丹田里的水声。跟初次飞过无名渡时，一模一样。"),
+            : corePulse(s)?.detail ?? "你听见丹田里的水声。跟初次飞过无名渡时，一模一样。"),
         "chamber",
       );
       if (a.step === 3)
         rite(
           "commit",
           "叩关凝丹",
-          "耗丹一枚 · 六月 · 败则伤二重",
+          "耗丹一枚 · 六月 · 败则伤二重" + (a.strain ? " · 可收功留丹重整" : ""),
           ascensionCommitError(s),
         );
       else
@@ -376,7 +379,7 @@ export function formation(p: Page) {
       if (!f.answered)
         add("rise", art, "试金丹神通", () => {
           f.answered = true;
-          go("river", sky, form === "blade" ? "sword-passing" : "minor-break");
+          go("river", breakRemnant(s, opponents.moon, "筑基时那道衔月虺影") + sky, form === "blade" ? "sword-passing" : "minor-break");
         });
       else {
         add("end", "望向云壁", "云上有一道传剑正折返", () => {

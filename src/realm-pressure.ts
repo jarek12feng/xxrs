@@ -37,6 +37,7 @@ export function realmPressure(
     methods.push("沉井传承与主修相合");
   if (hasEquippedRelic(s, 2))
     methods.push("二阶灵器");
+  if (s.high && s.realm >= 2 && s.high.focus >= 2) methods.push("两重推演");
   if (cooperation) methods.push("道侣合力");
   const uncovered =
     enemy.realm > s.realm ? gap : Math.max(0, gap - methods.length);

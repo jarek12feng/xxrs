@@ -1,14 +1,17 @@
-import { combatTools } from "../equipment/effects";
+import { trialWard } from "./ordeals";
+import { cultivationStageIndex } from "../progression/cultivation";
 import { crossingStyle } from "./crossing-style";
 import { lives } from "../timeline/cultivators";
 import { resonate, finishResonance } from "../equipment/resonance";
 import { attunement } from "../equipment/attunement";
 import { collect } from "../economy/legacy";
 import { canHelp } from "./lives";
-import { ascendantTrigger, ascendants } from "../combat";
 import { rescueWithShell } from "../nascent-soul/thunder-shell";
 import { learnVictoryArt } from "../equipment/victory-arts";
 import {
+  ascendantTrigger, ascendants,
+  trialBeat, trialExchange, trialSetup, trialCurrent, channelExchange, type Channel,
+  vesselResponse,
   blindResponse,
   preparation,
   vesselEcho,
@@ -48,7 +51,14 @@ export function combat(p: Page) {
   if (!source?.foe) return;
   const e = source.foe;
   const plan = rivalIntent(d, e.name, d.maxEnemy!);
-  const expected = plan?.skill.response ?? stance[d.roll % 3]!;
+  const beat = plan ? undefined : trialBeat(key, d.turn);
+  const current = trialCurrent(beat, d.roll);
+  const ward = trialWard(s, key);
+  const exposed = ward === null;
+  const expected = plan?.skill.response ?? (beat?.impact ? beat.answer : stance[d.roll % 3]!);
+  const pressure = realmPressure(s, e);
+  const lead = s.realm > e.realm ? 4 : cultivationStageIndex(s) - e.stage;
+
   const power = readiness(s);
   const forge = s.estate?.forge;
   const context = gameArtContext(s, {
@@ -71,6 +81,7 @@ export function combat(p: Page) {
       : "plain",
     dueling: d.rival?.pools,
   });
+  const tools = context.tools;
   const retry = v.trip
       ? 0
       : Math.min(
@@ -78,9 +89,10 @@ export function combat(p: Page) {
           4,
         ),
     ready = v.focus + retry;
+  const knownOpening = (!d.turn && (v.focus || retry)) || d.turn < lead;
   const echo = vesselEcho(context);
   const concealed =
-    echo !== "pearl" &&
+    !knownOpening && !beat?.impact && echo !== "pearl" &&
     !(s.abode?.mode === "star" && s.abode.charge && !d.turn) &&
     d.roll <
       (s.realm === 2 ? 25 : 32) -
@@ -98,7 +110,7 @@ export function combat(p: Page) {
     main === "blade" &&
     d.turn < 2 &&
     expected === "strike" &&
-    combatTools(s).includes("tideBlade");
+    tools.includes("tideBlade");
   const reversal =
     e.name === "秦照晚" &&
     d.turn === 3 &&
@@ -109,13 +121,22 @@ export function combat(p: Page) {
     move: Move,
     art?: CombatArt,
     useHerbs = false,
+    channel?: Channel,
   ) {
     const adjustments: CombatAdjustment[] = [];
     function shift(damage: number, incoming: number, note: string) {
       adjustments.push({ phase: "exchange", damage, incoming, note });
     }
+    const trial = trialExchange(beat, d.effect, move, echo, v.focus, s.treasures.ascendant?.active);
+    if (trial) adjustments.push(trial);
+    if (current) {
+      const flow = channelExchange(current, channel, usingMain ? main : null, exposed);
+      if (flow) adjustments.push(flow);
+    }
     const reaction = vesselTurn(echo, move, move === expected);
     if (reaction) shift(reaction.damage, reaction.incoming, reaction.note);
+    const vessel = vesselResponse(context, move, art, !!plan?.skill.gain);
+    if (vessel) shift(vessel.damage, vessel.incoming, vessel.note);
     const charge = forge?.active
       ? companionTurn(forge, move, move === expected, d, adjustments)
       : 0;
@@ -274,6 +295,8 @@ export function combat(p: Page) {
       shift(0, has("pearl") || d.effect === "discern" ? 0 : 9, "回针引劲");
     if (key === "fourth" && has("suOriginal") && has("joined") && p.su)
       shift(5, -8, "碑阴辨潮");
+    if (key === "champion" && has("fordRule") && d.turn < 3 && move === expected)
+      shift(13, -12, "尺背掌印");
     if (has("fordShared")) {
       if (
         key === "contest" &&
@@ -350,13 +373,15 @@ export function combat(p: Page) {
       shift(0, -9, "听雪回火");
     if (key === "fourth" && !has("stoneTorn") && has("qinThunder") && p.qin)
       shift(6, -6, "听雪断焰");
-    if (ready) shift(4 * ready, -4 * ready, v.focus ? "推演来势" : "识破旧招");
+    if (v.focus) shift(4 * v.focus, -4 * v.focus, "推演来势");
+    if (retry && d.turn < retry && move === expected) shift(4, -4, "识破旧招");
+    if (lead > 0 && move === expected) shift(4 * lead, -3 * lead, "境界压制");
     if (usingMain && main === "blade" && d.turn < 2 && move === "strike") {
       shift(7, 0, "听松先手");
       if (firstBlade) shift(15, 0, "潮纹迎锋");
     }
     if (usingMain && main === "spring" && d.turn > 2 && move === "guard")
-      shift(3, -7, "长春续脉");
+      adjustments.push({phase: "exchange", damage: 3, incoming: -7, recovery: move === expected ? 5 : 0, note: "长春续脉"});
     let technique = "";
     function applyCounter(damage: number, incoming: number, name: string, art?: Flourish["art"]) {
       flourish.art = art;
@@ -369,7 +394,9 @@ export function combat(p: Page) {
       if (main === "blade" && d.effect === "strike" && move !== "strike")
         applyCounter(6, -14, "听松收锋");
       if (main === "blade" && d.effect === "guard" && move === "strike")
-        applyCounter(18, 0, "借势出鞘", "blade");
+        applyCounter(27, -4, "借势出鞘", "blade");
+      if (main === "blade" && d.effect === "discern" && move === "strike")
+        applyCounter(23, 3, "一线破罡", "blade");
       if (main === "spring" && d.turn >= 3 && d.effect === "guard" && move !== "guard")
         applyCounter(10, -5, "长春回枝", "spring");
     }
@@ -468,11 +495,12 @@ export function combat(p: Page) {
       power,
       move,
       effect: d.effect,
+      interrupted: vessel?.interrupt ? vessel.note : undefined,
       adjustments,
       arrayCore: e.kind === "array",
       useHerbs,
       rules: "prepared",
-      pressure: realmPressure(s, e),
+      pressure,
       counterplay: {
         foe: e.kind,
         realm: e.realm,
@@ -523,7 +551,7 @@ export function combat(p: Page) {
       setup:
         concealed || result.exchange.restart
           ? undefined
-          : preparation(
+          : trialSetup(beat, context, move) ?? preparation(
               { ...context, herbs: v.useHerbs ? result.remainingHerbs : 0 },
               result.battle,
               move,
@@ -607,6 +635,10 @@ export function combat(p: Page) {
     (plan?.skill.name ?? "灵流将变") +
     "　" +
     (concealed ? "气机未明" : moves[expected] + "可破");
+  if (beat) frame.tell = beat.impact ? beat.clue : frame.tell + " · " + beat.clue;
+  if (current) frame.tell = current.tell + (exposed ? " · 逆流伤脉" : "") + " · " + frame.tell;
+  if (lead > 0) frame.tell += " · 境界压制";
+  else if (pressure.uncovered) frame.tell += " · 受压 " + Math.round(pressure.damageFactor * 100) + "%伤害";
   if (echo)
     frame.tell +=
       " · " +
@@ -615,6 +647,8 @@ export function combat(p: Page) {
       ];
   if (!usingMain)
     frame.tell += s.conclave.method === "still" ? " · 守神" : " · 守中";
+  if (plan?.skill.gain && tools.includes("tideBlade") && !concealed && expected === "strike")
+    frame.tell += " · 潮纹可截蓄势";
   if (firstBlade && !concealed) frame.tell += " · 潮纹剑迎锋更利";
   if (key === "north" && has("taughtLamp") && d.turn === 1)
     frame.tell = "左手托剑，右灯先亮。辨影可截。";
@@ -629,7 +663,8 @@ export function combat(p: Page) {
   frame.story = source.hint;
   function finish(win: boolean, withdraw = false) {
     v.duel = null;
-    v.focus = 0;
+    const carry = win && ["storm1", "storm2", "split", "protect"].includes(key);
+    v.focus = carry ? Math.max(0, v.focus - 1) : 0;
     if (e.name === "秦照晚" && d.turn >= 3) p.mark("skillSeen");
     if (win) {
       v.wins++;
@@ -701,6 +736,7 @@ export function combat(p: Page) {
     const log =
       (r.exchange.shell ? r.exchange.note : "") +
       c.name +
+      (r.exchange.counter ? " · " + r.exchange.counter : r.exchange.correct ? " · 破招" : "") +
       " · 破敌 " +
       r.damage +
       "　承伤 " +
@@ -717,7 +753,8 @@ export function combat(p: Page) {
         log +
         (c.notes ? "　" + c.notes : "") +
         "　" +
-        b.last;
+        b.last +
+        (exposed && r.outcome !== "win" ? " 逆流未解，可先推演一重，或亲手收拢散气、导出内涌。" : "");
     } else
       b.last =
         log +
@@ -738,6 +775,7 @@ export function combat(p: Page) {
         balanced: "均衡",
       }[v.auto] +
         (v.useHerbs ? " · 可耗灵草" : " · 不耗灵草") +
+        (current ? (exposed ? " · 不导流，逆流伤脉" : " · 不导流") : "") +
         (concealed
           ? ""
           : " · " +
@@ -748,6 +786,18 @@ export function combat(p: Page) {
   else {
     const basic = choices.find((c) => !c.forecast.herbs);
     if (basic) add("auto", "自动斗法", "不动用灵草", () => play(basic)).flourish = basic.flourish;
+  }
+  // Taking a current into the meridians is an explicit wager. As with
+  // consumables, automatic play cannot consent to this extra risk.
+  if (current) {
+    const benefit = !usingMain ? "卸劲" : main === "blade" ? "斩流追击" : main === "breath" ? "卸劲回气" : "养脉回气";
+    for (const [id, name, clue] of [
+      ["gatherFlow", "收息归脉", "收拢散气"],
+      ["ventFlow", "分流走脉", "导出内涌"],
+    ] as const) {
+      const c = option(id, name, current.move, undefined, false, id);
+      if (c) add(id, name + " · " + moves[current.move], clue + "可" + benefit + "，误判伤脉", () => play(c)).flourish = usingMain ? { art: main } : undefined;
+    }
   }
   for (const c of choices)
     add(

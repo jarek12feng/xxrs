@@ -7,7 +7,7 @@ export const ascendants = {
     art: "镇岳回澜",
     damage: 2,
     armor: 5,
-    hint: "反击或辨影后转守，砚中青山卸去六成余劲，至多十二点基础伤害。反震多削四点基础气势，另加卸去的余劲。",
+    hint: "反击或辨影后转守，砚中青山卸去六成余劲，至多十二点基础伤害。反震多削四点基础气势，另加卸去的余劲。护婴时先攻后守，可封雷。",
   },
   sky: {
     name: "太虚梭",
@@ -15,7 +15,7 @@ export const ascendants = {
     art: "裂隙穿星",
     damage: 7,
     armor: 2,
-    hint: "守势或辨影后反击，穿隙多削十点基础气势。破招时避开至多八点基础伤害，气势只剩三成或更低时，再避开余劲的一半。",
+    hint: "守势或辨影后反击，穿隙多削十点基础气势。破招时避开至多八点基础伤害，气势只剩三成或更低时，再避开余劲的一半。裂界时先辨后攻，可贯隙。",
   },
 } as const;
 export type Ascendant = keyof typeof ascendants;

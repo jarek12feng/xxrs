@@ -24,13 +24,13 @@ beforeAll(() => {
   run("blade", 56231, "friend", remember, route);
   run(
     "blade",
-    71633,
+    56231,
     "friend",
     (s) => {
       if (s.high!.scene === "gate" && !frames.has("qinFirst"))
         frames.set("qinFirst", s);
     },
-    route,
+    { ...route, keys: ["share", "grow", "seekSecond", "marrow"] },
   );
   run(
     "blade",

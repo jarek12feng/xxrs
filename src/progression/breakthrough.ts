@@ -74,6 +74,7 @@ export function goldenSuccess(s: { limit: number }) {
   };
 }
 export interface GoldenBreakthroughContext {
+  second?: unknown;
   ascension?: Ascension | null;
   injury: number;
   foundation: number;
@@ -114,7 +115,7 @@ export function goldenBreakthroughError(s: GoldenBreakthroughContext) {
 export function goldenBreakthroughDetails(s: GoldenBreakthroughContext, ascension = s.ascension) {
   const { site, guard, attempts } = s.goldenCore;
   return breakthroughOdds([
-    { label: "筑基圆满", value: 55 },
+    { label: "筑基圆满", value: s.second ? 46 : 55 },
     { label: "根基", value: Math.floor(s.foundation / 2) },
     { label: "主修", value: s.journey.main ? s.growth.training[s.journey.main] * 4 : 0 },
     { label: "灵地", value: site === "none" ? 0 : site === "repaired" ? 8 : 12 },

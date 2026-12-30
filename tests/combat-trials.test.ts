@@ -1,0 +1,263 @@
+import { trialWard } from "../src/high-realms/ordeals";
+import { resonate } from "../src/equipment/resonance";
+import type { CombatAdjustment } from "../src/combat";
+import { beforeAll, expect, it } from "vitest";
+import { dispatch, validState, migrateSave, type State } from "../src/core";
+import { journey } from "../docs/verification/second-volume-1228/play";
+import { run } from "../docs/verification/high-1229/play";
+import { view } from "../src/second-volume/rules";
+import { highView } from "../src/high-realms/rules";
+import { readiness } from "../src/combat/game";
+import { trialBeat, trialExchange, vesselResponse } from "../src/combat";
+import { goldenChance } from "../src/progression/breakthrough";
+import { realmPressure } from "../src/realm-pressure";
+
+const at: Record<string, State> = {};
+beforeAll(() => {
+  journey("blade", 56231, "friend", (s) => {
+    if (s.ascension?.step === 2) at.core ??= s;
+  });
+  run(
+    "blade",
+    56231,
+    "friend",
+    (s) => {
+      const d = s.high!.duel;
+      if (d && !d.turn) at[d.source] ??= s;
+      if (!d) at["before-" + s.high!.scene] ??= s;
+    },
+    { ford: ["sail"], north: ["north"] },
+  );
+});
+function play(s: State, action: string) {
+  const step = s.qiJourney.volume!.step;
+  const next = dispatch(s, {
+    id: "power-" + step,
+    type: "volume",
+    step,
+    action,
+  });
+  expect(next).not.toBe(s);
+  expect(validState(next)).toBe(true);
+  return migrateSave(JSON.parse(JSON.stringify(next)))!;
+}
+it("同一身行装只改修为，每次小境界都有破敌收益", () => {
+  const s = structuredClone(at.core!);
+  s.realm = 0;
+  const power = [0, 120, 240, 360].map((qi) => readiness({ ...s, qi }).damage);
+  expect(power.slice(1).map((n, i) => n - power[i]!)).toEqual([2, 2, 2]);
+  const soul = structuredClone(at.north!);
+  const strength = [0, 600, 1200, 2400].map((n) => {
+    soul.high!.power = n;
+    return readiness(soul);
+  });
+  for (let i = 1; i < 4; i++) {
+    expect(strength[i]!.damage).toBeGreaterThan(strength[i - 1]!.damage);
+    expect(strength[i]!.armor).toBeGreaterThan(strength[i - 1]!.armor);
+  }
+});
+it("丹气外泄收、内裂分，读对可清逆流，护持能挽救失手", () => {
+  for (const seed of [12, 14]) {
+    const s = structuredClone(at.core!);
+    s.birthSeed = seed;
+    const out = view(s).frame.story.includes("外泄");
+    const right = play(s, out ? "method" : "split");
+    const wrong = play(s, out ? "split" : "method");
+    expect(right.seed).toBe(s.seed);
+    expect(right.goldenCore.pills).toBe(s.goldenCore.pills);
+    expect(goldenChance(right)).toBeGreaterThan(goldenChance(wrong));
+    expect(wrong.ascension!.strain - right.ascension!.strain).toBeGreaterThan(
+      0,
+    );
+    expect(
+      play(
+        migrateSave(JSON.parse(JSON.stringify(s)))!,
+        out ? "split" : "method",
+      ),
+    ).toEqual(wrong);
+  }
+});
+it("北台金丹对元婴按双方单位交手，v191在战者沿用原上限", () => {
+  const s = at.north!,
+    d = s.high!.duel!;
+  expect(d).toMatchObject({
+    combatScale: 1000,
+    enemyScale: 100,
+    maxEnemy: 54200,
+  });
+  expect(play(s, "strike").high!.duel).toBeNull();
+  const prior = structuredClone(s);
+  const old = prior.high!.duel!;
+  old.enemyScale = 1000;
+  old.maxEnemy = old.enemy = 542000;
+  const loaded = migrateSave({ ...prior, version: 191 })!;
+  expect(loaded.high!.duel).toEqual(old);
+  expect(play(loaded, "guard").high!.duel!.enemyScale).toBe(1000);
+  expect(() => migrateSave({ ...s, version: 191 })).toThrow();
+  old.maxEnemy = 542001;
+  expect(validState(prior)).toBe(false);
+});
+it("试雷亮出先手，照势反制，推演逐雷消耗，复读不重掷", () => {
+  const s = structuredClone(at.storm1!);
+  s.high!.focus = 4;
+  expect(highView(s).frame.tell).toContain("先守势化劲再破绽反击");
+  const guarded = play(s, "guard");
+  const counter = play(guarded, "strike");
+  expect(counter.qiJourney.volume!.last).toContain("丹纹张开·反制");
+  expect(play(guarded, "strike")).toEqual(counter);
+  let next = counter;
+  while (next.high!.duel) next = play(next, "auto");
+  expect(next.high!.scene).toBe("storm2");
+  expect(next.high!.focus).toBe(3);
+  expect(play(next, "storm2").high!.duel!.hp).toBe(next.high!.residual);
+});
+it("越阶不能靠败次抵消，推演抵一阶，不跨大境界", () => {
+  const s = structuredClone(at.champion!);
+  s.journey.equipped = null;
+  s.high!.tries = 4;
+  s.high!.focus = 0;
+  const foe = { realm: 2 as const, stage: 2 };
+  expect(realmPressure(s, foe).uncovered).toBe(1);
+  s.high!.focus = 2;
+  expect(realmPressure(s, foe).uncovered).toBe(0);
+  expect(realmPressure(s, { realm: 3, stage: 0 }).uncovered).toBe(4);
+});
+it("剑截蓄势、印卸正击、珠惧重击，灵宝与通天灵宝各有天关反制", () => {
+  const c = {
+    previous: "discern",
+    tell: "strike" as const,
+    tools: ["tideBlade" as const],
+  };
+  expect(vesselResponse(c, "strike", undefined, true)?.interrupt).toBe(true);
+  expect(vesselResponse(c, "strike", undefined, false)?.interrupt).toBe(false);
+  expect(
+    vesselResponse({ ...c, tools: [] }, "strike", undefined, true),
+  ).toBeUndefined();
+  expect(
+    vesselResponse(
+      { ...c, tell: "guard", tools: ["tideSeal"] },
+      "guard",
+      undefined,
+      false,
+    )!.incoming,
+  ).toBeLessThan(0);
+  expect(
+    vesselResponse(
+      { ...c, tell: "guard", tools: ["spiritPearl"] },
+      "discern",
+      "pearlReflect",
+      false,
+    )!.incoming,
+  ).toBeGreaterThan(0);
+  expect(
+    trialExchange(
+      trialBeat("protect", 1),
+      "strike",
+      "guard",
+      undefined,
+      0,
+      "jade",
+    )?.note,
+  ).toBe("山河砚封雷");
+  expect(
+    trialExchange(
+      trialBeat("split", 1),
+      "discern",
+      "strike",
+      undefined,
+      0,
+      "sky",
+    )?.note,
+  ).toBe("太虚梭贯隙");
+});
+
+it("逆流能凭功底、推演、研修或御器化解，重复败阵不能换取定脉", () => {
+  const s = structuredClone(at.seals!);
+  s.high!.focus = 0;
+  s.high!.tries = 8;
+  s.mastery = 2;
+  s.growth.training.blade = 1;
+  s.estate!.art = 0;
+  delete s.estate!.forge;
+  delete s.treasures.ascendant;
+  expect(trialWard(s, "seals")).toBeNull();
+  expect(trialWard(s, "storm2")).toBeUndefined();
+  expect(trialWard({ ...s, mastery: 6 }, "storm1")).toBe("功底定脉");
+  s.high!.focus = 1;
+  expect(trialWard(s, "seals")).toBe("推演定脉");
+  s.high!.focus = 0;
+  s.growth.training.blade = 2;
+  expect(trialWard(s, "storm1")).toBe("功底定脉");
+  s.growth.training.blade = 1;
+  s.estate!.art = 1;
+  s.conclave.method = "inherit";
+  s.outerSea.method = "continue";
+  expect(trialWard(s, "split")).toBe("心法定脉");
+  s.outerSea.method = "clear";
+  expect(trialWard(s, "split")).toBeNull();
+  s.treasures.ascendant = { active: "jade", won: ["jade"] };
+  expect(trialWard(s, "split")).toBe("御器定脉");
+});
+
+it("导流只在蓄势时出现，征兆可读，误判反噬，自动不替玩家押招", () => {
+  for (const roll of [10, 80]) {
+    const s = structuredClone(at.storm1!);
+    s.high!.duel!.roll = roll;
+    const saved = structuredClone(s);
+    const p = highView(s);
+    const scatter = p.frame.tell.includes("灵息四散");
+    expect(scatter).toBe(roll === 10);
+    const good = scatter ? "gatherFlow" : "ventFlow";
+    const bad = scatter ? "ventFlow" : "gatherFlow";
+    expect(p.list.find((a) => a.id === "auto")?.hint).toContain("不导流");
+    expect(s).toEqual(saved);
+    const n = play(s, good),
+      miss = play(s, bad);
+    expect(play(migrateSave(JSON.parse(JSON.stringify(s)))!, good)).toEqual(n);
+    expect(n.seed).toBe(miss.seed);
+    expect(n.month).toBe(s.month);
+    expect(n.herbs).toBe(s.herbs);
+    expect(n.high!.duel!.effect).toBe("guard");
+    expect(n.high!.duel!.hp).toBeGreaterThan(miss.high!.duel?.hp ?? 0);
+    expect(miss.qiJourney.volume!.last).toContain(
+      scatter ? "气散难继" : "逆流冲心",
+    );
+    expect(highView(n).list.some((a) => a.id === good || a.id === bad)).toBe(
+      false,
+    );
+    expect(play(n, "strike").qiJourney.volume!.last).toContain("丹纹张开·反制");
+    expect(play(s, "auto").qiJourney.volume!.last).not.toMatch(
+      /收息归脉|分流走脉/,
+    );
+  }
+});
+
+it("四阶首合随主修起势，预览不落账，三阶和停用时不能冒领", () => {
+  for (const main of ["blade", "breath", "spring"] as const) {
+    const s = structuredClone(at.storm1!);
+    s.journey.main = main;
+    s.conclave.method = "inherit";
+    s.outerSea.method = "continue";
+    const a = s.estate!;
+    const cue = { blade: "双剑入鞘", breath: "归元起阵", spring: "春种护脉" }[
+      main
+    ];
+    const preview = () => {
+      const list: CombatAdjustment[] = [];
+      const before = structuredClone(a.history);
+      const next = resonate(s, "strike", "strike", list);
+      expect(a.history).toEqual(before);
+      return { next, notes: list.map((e) => e.note) };
+    };
+    a.art = 3;
+    expect(preview().notes).not.toContain(cue);
+    a.art = 4;
+    const active = preview();
+    expect(active.notes).toContain(cue);
+    if (main === "blade") expect(active.notes).toContain("万剑归一");
+    if (main === "breath") expect(active.next?.pulse).toBe(1);
+    if (main === "spring") expect(active.notes).toContain("春雷破土");
+    s.outerSea.method = "clear";
+    expect(preview().notes).not.toContain(cue);
+  }
+});

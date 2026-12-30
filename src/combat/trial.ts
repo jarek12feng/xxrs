@@ -1,0 +1,125 @@
+import { moves, type Move, type CombatAdjustment } from "./types";
+import type { ArtContext } from "./arts";
+import type { Ascendant } from "./ascendant";
+import type { vesselEcho } from "./build-plan";
+
+// The warning precedes the impact by a full turn. These are authored tells,
+// not a peek at the next random draw. A finishing blow can still cut it short.
+const rhythms: Record<string, readonly [string, Move, Move]> = {
+  seals: ["六印合围", "discern", "strike"],
+  test: ["青雷贯顶", "guard", "strike"],
+  storm1: ["丹纹张开", "guard", "strike"],
+  storm2: ["虚雷入心", "strike", "discern"],
+  storm3: ["雷锁收紧", "discern", "guard"],
+  testSky: ["界隙合拢", "discern", "strike"],
+  split: ["界隙合拢", "discern", "strike"],
+  protect: ["万念倒灌", "strike", "guard"],
+  mark: ["双星易位", "guard", "discern"],
+};
+export function trialBeat(key: string, turn: number) {
+  const rhythm = rhythms[key];
+  if (!rhythm || turn % 3 === 2) return;
+  const [name, prepare, answer] = rhythm;
+  const impact = turn % 3 === 1;
+  return {
+    prepare,
+    answer,
+    impact,
+    name,
+    clue: impact
+      ? name + " · " + moves[answer] + "可破"
+      : "下合" + name + " · 先" + moves[prepare] + "再" + moves[answer],
+  };
+}
+
+export function trialExchange(
+  beat: ReturnType<typeof trialBeat>,
+  previous: string,
+  move: Move,
+  echo: ReturnType<typeof vesselEcho>,
+  focus: number,
+  relic?: Ascendant | null,
+): CombatAdjustment | undefined {
+  if (!beat?.impact) return;
+  const shift = (
+    note: string,
+    damage: number,
+    incoming: number,
+  ): CombatAdjustment => ({ phase: "exchange", damage, incoming, note });
+  if (move !== beat.answer) return shift(beat.name + "·失守", -14, 27);
+  if (previous === beat.prepare) {
+    if (relic === "jade" && move === "guard")
+      return shift("山河砚封雷", 28, -30);
+    if (relic === "sky" && move === "strike")
+      return shift("太虚梭贯隙", 52, -14);
+    return shift(beat.name + "·反制", 24, -14);
+  }
+  if (echo === "seal" || (relic === "jade" && move === "guard"))
+    return shift(
+      relic === "jade" && move === "guard" ? "山河砚镇关" : "镇潮印承劫",
+      6,
+      -22,
+    );
+  if (relic === "sky" && move === "strike") return shift("太虚梭破界", 35, -4);
+  if (echo === "pearl" && move === "discern")
+    return shift("定神珠辨虚雷", 12, -12);
+  if (focus) return shift("循推演避锋", 0, -5);
+  return shift("仓促接招", 0, 12);
+}
+
+// The same visible one-turn warning is available to manual and automatic play.
+export function trialSetup(
+  beat: ReturnType<typeof trialBeat>,
+  c: ArtContext,
+  move: Move,
+) {
+  if (beat && !beat.impact && beat.prepare === move)
+    return {
+      reason: "预备" + beat.name,
+      value: c.main === "spring" ? 0.14 : 0.1,
+    };
+}
+
+// The drifting current is independent of the enemy stance. Read the existing
+// roll, never draw on inspection. Both gambits commit the same setup stance.
+export type Channel = "gatherFlow" | "ventFlow";
+export function trialCurrent(beat: ReturnType<typeof trialBeat>, roll: number) {
+  if (!beat || beat.impact) return;
+  const scatter = roll < 50;
+  return {
+    move: beat.prepare,
+    tell: scatter ? "灵息四散" : "灵息内涌",
+    answer: scatter ? ("gatherFlow" as const) : ("ventFlow" as const),
+  };
+}
+
+export function channelExchange(
+  current: NonNullable<ReturnType<typeof trialCurrent>>,
+  choice: Channel | undefined,
+  school: string | null,
+  exposed: boolean,
+): CombatAdjustment | undefined {
+  const shift = (
+    note: string,
+    damage: number,
+    incoming: number,
+    recovery = 0,
+  ): CombatAdjustment => ({
+    phase: "exchange",
+    note,
+    damage,
+    incoming,
+    recovery,
+  });
+  if (!choice) return exposed ? shift("逆流穿脉", -36, 36) : undefined;
+  if (choice !== current.answer)
+    return shift(
+      current.answer === "gatherFlow" ? "气散难继" : "逆流冲心",
+      -28,
+      40,
+    );
+  if (school === "blade") return shift("听松斩流", 86, -25);
+  if (school === "breath") return shift("归元引流", 50, -49, 7);
+  if (school === "spring") return shift("长春润脉", 30, -26, 28);
+  return shift("顺脉导流", 44, -35);
+}

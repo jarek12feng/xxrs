@@ -115,7 +115,7 @@ it("新档连走归潮、北台、旧剑和独渡，观劫切换笔与珠，重�
   dressed(at.north!, "秦照晚", "qin-nascent");
   dressed(at.north!, "贺崇", "he-golden");
   dressed(at.northD!, "贺崇", "he-golden-ready");
-  expect(highView(at.northD!).frame.title).toBe("贺崇 · 金丹　招势如元婴前期");
+  expect(highView(at.northD!).frame.title).toBe("贺崇 · 金丹圆满");
   dressed(at.disciple!, "阮芷", "ruan-golden");
   dressed(at.keysD!, "秦照晚", "qin-nascent-ready");
   expect(highView(at.keysD!).frame.title).toMatch(/^秦照晚 · 元婴..$/);

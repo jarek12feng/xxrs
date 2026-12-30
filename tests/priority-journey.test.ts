@@ -93,11 +93,11 @@ it("先取卷、先接绳与赠丹各有出处，后来还债不抹旧事", () =
   expect(heartMemory(s).id).toBe("pill");
 });
 it("府门的刻痕归此生，一百年内不能重刻，开手前收招不消耗", () => {
-  const s = play(funded("north"), "build-array", "engrave-pear");
+  const s = play(funded("test"), "grow", "build-array", "engrave-pear");
   expect(step(s, "engrave-pear")).toBe(s);
-  const n = play(s, "north", "withdraw");
+  const n = play(s, "test", "withdraw");
   expect(n.high!.inscriptions![0]!.spent).toBe(false);
-  const next = play(n, "north", "guard");
+  const next = play(n, "test", "guard");
   expect(next.qiJourney.volume!.last).toContain("梨花照影");
   const retired = play(next, "withdraw");
   expect(retired.high!.inscriptions![0]!.spent).toBe(true);

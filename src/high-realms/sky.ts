@@ -1,3 +1,4 @@
+import { gateForce, wardHint } from "./ordeals";
 import { schoolEcho } from "../relationships/visits/affairs";
 import { fourthAnswer } from "../relationships/replies";
 import { doorMemory } from "../abode/inscriptions";
@@ -753,7 +754,7 @@ export function sky(p: Page) {
       }
       show(
         "天门重现",
-        "从前那条药船又从脚下经过。门外没有石阶。你抬起脚，第一阶才亮起来。",
+        "从前那条药船又从脚下经过。你抬起脚，第一阶才亮起来。三关共用一口气，推演的阵势每过一关散去一重。" + wardHint(s, "split") + "。",
         "sky-breach",
         "",
         "sky-reply",
@@ -991,8 +992,8 @@ export function sky(p: Page) {
         k,
         id,
         title + "关",
-        k === "mark" ? 834 : 767,
-        k === "protect" ? 80 : 77,
+        gateForce(k).hp,
+        gateForce(k).attack,
         (w) => {
           if (w)
             go(

@@ -1,3 +1,4 @@
+import { thunderForce, wardHint } from "./ordeals";
 import { releaseSu, marrySu } from "../relationships/replies";
 import { answerHeart, heartMemory } from "./heart-mirror";
 import { items } from "./page";
@@ -728,6 +729,8 @@ export function formation(p: Page) {
         "",
         "split-echo",
       );
+      p.frame.story += (wardHint(s, "storm1") ?? "") + "。三雷连渡，先守后攻、先攻后辨、先辨后守。" +
+        (v.focus ? "已推演" + v.focus + "重，过一雷散一重。" : "可先推演阵势。");
       add(
         "break",
         !has("storm") ? "认下旧事，服丹引雷" : n.pills ? "服丹，放开掌心" : "再引劫雷",
@@ -791,17 +794,17 @@ export function formation(p: Page) {
         "storm" + i,
         "迎第" + i + "雷",
         "劫雷",
-        215 + 18 * i,
-        40 + 3 * i,
+        thunderForce(i).hp,
+        thunderForce(i).attack,
         (w) => {
           if (!w) {
             n.failures++;
             v.residual = 0;
             if (n.brews === 1) {
-              go("refill", "婴形散去，药力耗尽。须重炼凝婴丹。");
+              go("refill", "婴形散去，须重炼凝婴丹。入劫前可推演三重，逐雷卸力。");
               return;
             }
-            go("heart", "婴形散去，余药仍在。疗伤后可再引雷。");
+            go("heart", "婴形散去，余药仍在。疗伤后可推演再引雷。");
             v.tries = Math.min(n.failures, 4);
             return;
           }
@@ -818,10 +821,10 @@ export function formation(p: Page) {
           v.opening = s.month;
           v.due = s.month + 60;
           v.power = 0;
-          go("emerge", "雷云裂开。你睁开眼，看见自己还坐在台上。");
+          go("emerge", "雷云裂开。你睁开眼，看见自己还坐在台上。一线余雷追了上来。");
           b.cue = "promotion";
         },
-        "气势承接上道劫雷",
+        i === 1 ? "三雷连渡，推演每过一雷减一重" : "承前雷余势 " + v.residual,
         "array",
       );
       break;

@@ -29,7 +29,7 @@ export function foundation(p: Page) {
     if(j.branch!=="none") s.recognition.innerMonth=s.month;
     go(
       "flight",
-      note + "丹田里一声轻响。剑锋托住脚底，山道上的车铃声越来越远。"+(j.branch==="none"?"":"山门钟响，执事提笔把你的名字移入了"+(j.branch==="jian"?"剑院":"丹堂")+"内门册。"),
+      note + "丹田里一声轻响。剑锋托住脚底，石台上那只巨掌又抬了起来。"+(j.branch==="none"?"":"山门钟响，执事提笔把你的名字移入了"+(j.branch==="jian"?"剑院":"丹堂")+"内门册。"),
       "promotion",
     );
   }

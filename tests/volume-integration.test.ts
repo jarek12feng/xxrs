@@ -125,7 +125,7 @@ it("留证和守契按实际失信触发，誓言之前的事不追罚", () => {
   }
 });
 for (const [main, seed] of [
-  ["blade", 9337],
+  ["blade", 56231],
   ["breath", 64229],
   ["spring", 29173],
 ] as const)
@@ -182,7 +182,7 @@ for (const [main, seed] of [
         expect(cmd(duel, "withdraw")).toBe(duel);
         const name = accordRecipe(main, tool)!.name;
         let open = duel;
-        for (const action of ["guard", "discern", "strike", "guard"]) {
+        for (const action of ["discern", "strike", "guard", "discern"]) {
           if (
             highView(open).list.some(
               (x) => x.id === art && x.text.includes(name),

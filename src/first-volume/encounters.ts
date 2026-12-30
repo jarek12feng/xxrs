@@ -123,7 +123,7 @@ const tiers = {
   readonly [number, number, number, "human" | "array" | "beast"]
 >;
 export const responses = ["guard", "discern", "strike"] as const;
-export function opponent(v: Volume) {
+export function opponent(v: Pick<Volume, "foe" | "economy">) {
   const [hp, attack, stage, kind] = tiers[v.foe];
   return {
     hp: hp + (v.foe === "rank" && v.economy.iron === "pei" ? 15 : 0),

@@ -1,5 +1,5 @@
 import { accord, followThrough } from "./accord";
-import { combatArtSetupError, type ArtContext } from "./arts";
+import { combatArtSetupError, type ArtContext, type CombatArt } from "./arts";
 import type { BattleState, Move } from "./types";
 import { canBurnBanner, type Forge } from "./companion-relic";
 
@@ -36,7 +36,8 @@ export function preparation(
   if (echo === "pearl") return { reason: "照见下招", value: 0.035 };
   if (echo === "seal") return { reason: "可翻印", value: 0.045 };
   if (forge?.active && charge > forge.charge) {
-    if (forge.active === "case") return { reason: "藏剑待发", value: 0.045 };
+    if (forge.active === "case")
+      return { reason: "藏剑待发", value: charge === 2 ? 0.06 : 0.04 };
     if (forge.active === "drum")
       return {
         reason: charge === 2 ? "鼓满可攻" : "蓄鼓",
@@ -75,13 +76,49 @@ export function vesselTurn(
     if (move === "guard") return { note: "收潮护身", damage: 0, incoming: -10 };
   }
   if (echo === "seal" && move !== "guard")
-    return { note: "翻印还劲", damage: correct ? 18 : 6, incoming: 0 };
+    return {
+      note: "翻印还劲",
+      damage: correct ? 18 : 6,
+      incoming: correct ? -13 : -5,
+    };
+}
+
+// A committed stroke can be recalled even in fog. Only a correctly timed cut
+// can interrupt an opponent who is actually gathering force.
+export function vesselResponse(
+  c: Pick<ArtContext, "tools" | "previous" | "tell">,
+  move: Move,
+  art: CombatArt | undefined,
+  gathering: boolean,
+) {
+  if (c.tools.includes("tideBlade")) {
+    if (move === "strike" && c.tell === move) {
+      const interrupt =
+        gathering && (art === "tideCut" || c.previous === "discern");
+      return {
+        note: interrupt ? "潮纹截断蓄势" : "潮纹破罡",
+        damage: art === "tideCut" ? 22 : 11,
+        incoming: -10,
+        interrupt,
+      };
+    }
+    if (c.previous === "strike" && move === "guard")
+      return {
+        note: "归剑护身",
+        damage: c.tell === move ? 10 : 0,
+        incoming: -12,
+      };
+  }
+  if (c.tools.includes("tideSeal") && move === "guard" && c.tell === move)
+    return { note: "镇潮卸浪", damage: 4, incoming: -9 };
+  if (art === "pearlReflect" && c.tell === "guard")
+    return { note: "重击穿珠", damage: 0, incoming: 12 };
 }
 
 export const vesselHint = {
-  tideBlade: "出剑后追击会露隙，转守可卸力",
-  tideSeal: "镇潮后转攻或辨影可翻印反震",
-  spiritPearl: "下一合照破暗招",
+  tideBlade: "辨后反击或御剑破招可断蓄势，追击露隙，转守卸力",
+  tideSeal: "守住重击护身，镇潮后转攻或辨影卸劲反震",
+  spiritPearl: "反照可看清下一合，硬接重击易伤",
 };
 
 // Concealment leaves only public stance history, equipment and visible resources.
@@ -94,15 +131,21 @@ export function blindResponse(
   if (canBurnBanner(d) && f?.active === "banner" && f.charge === 1)
     return "guard";
   if (f?.active === "case" && f.charge === 2) return "guard";
-  if (vesselEcho(c) === "blade" && weak) return "guard";
-  if (!weak && c.tools.includes("spiritPearl") && c.previous !== "discern")
-    return "pearlReflect";
-  if (f?.active === "drum" && f.charge === 2) return weak ? "guard" : "discern";
+  if (vesselEcho(c) === "blade") return "guard";
+  if (
+    c.mainActive &&
+    c.main === "blade" &&
+    c.tools.includes("tideBlade") &&
+    c.previous === "strike"
+  )
+    return "guard";
   if (
     c.tools.includes("tideSeal") &&
     c.previous !== "guard" &&
-    weak &&
-    c.opponent === "array"
+    (weak || (c.opponent === "array" && c.main !== "blade"))
   )
     return "sealAnchor";
+  if (!weak && c.tools.includes("spiritPearl") && c.previous !== "discern")
+    return "pearlReflect";
+  if (f?.active === "drum" && f.charge === 2) return weak ? "guard" : "discern";
 }

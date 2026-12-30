@@ -1,3 +1,4 @@
+import { stageGain } from "../progression/combat-gains";
 import { answerLamp } from "../relationships/replies";
 import { harvest } from "../abode/cycles";
 import { settleChange, purseChange } from "../economy/holdings";
@@ -229,7 +230,7 @@ export function runSecond(input: State, c: VolumeCommand) {
   );
   diff("芝心", s.goldenCore.medicine - input.goldenCore.medicine);
   diff("凝丹丹药", s.goldenCore.pills - input.goldenCore.pills);
-  volume.feedback = delta.join(" · ");
+  volume.feedback = [stageGain(input, s), ...delta].filter(Boolean).join(" · ");
   s.log.unshift({
     month: s.month,
     text: [a.text, volume.last, volume.feedback].filter(Boolean).join("　"),

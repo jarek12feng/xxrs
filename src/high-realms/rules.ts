@@ -1,3 +1,5 @@
+import { thunderForce } from "./ordeals";
+import { stageGain, breakRemnant } from "../progression/combat-gains";
 import {receiving} from "../household/record";
 import {growPlot} from "../household/grove";
 import { swapNote, linkNote, volumeLoadout } from "../equipment/volume-loadout";
@@ -146,7 +148,8 @@ export function validEncounterSource(s: State) {
       (s.high!.scene === "storm1" && s.high!.marks.includes("brokenShell")) ||
       d.maxHp === readiness(s).hp) &&
     e.name === d.name &&
-    e.hp * combatUnit(s.realm) === d.maxEnemy &&
+    d.enemyScale === combatUnit(e.realm) &&
+    e.hp * d.enemyScale === d.maxEnemy &&
     !!d.rival === !!openRival(s.version, d.name).rival
   );
 }
@@ -214,7 +217,8 @@ function prepare(p: Page) {
       b.cue = "discern";
       b.last = retry ? "你把指尖按上裂痕。掌心记住了这一击。" : "演过一重变化，入阵即用。";
     };
-    const benefit = "下场攻防增强 · " + v.focus + "/4";
+    const benefit = "识起手、增攻防 " + v.focus + "/4" +
+      (["gate","heart","split","protect"].includes(v.scene) ? " · 连战每过一关减一重" : " · 两重可抵一小境界");
     const repeat = !retry && v.tries >= 2 && v.focus === 0 && !v.trip && !v.raid;
     const cost = repeat ? rate : rate * 2;
     const terms = benefit + (repeat ? " · 循上次败招，首重减半" : "");
@@ -526,7 +530,11 @@ export function runHigh(
     .filter(([, n]) => n)
     .map(([k, n]) => k + (n > 0 ? "+" : "") + n)
     .join(" · ");
-  b.feedback = [purseChange(s, input), b.feedback].filter(Boolean).join(" · ");
+  if (input.high.scene === "emerge" && v.scene !== "emerge") {
+    const wave = thunderForce(3);
+    b.last = breakRemnant(s, {realm: 2, stage: 3, hp: wave.hp, attack: wave.attack - 12}, "金丹劫的末道余雷") + b.last;
+  }
+  b.feedback = [stageGain(input, s), purseChange(s, input), b.feedback].filter(Boolean).join(" · ");
   s.log.unshift({
     month: s.month,
     kind: "story",

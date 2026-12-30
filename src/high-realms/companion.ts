@@ -1,3 +1,4 @@
+import { gateForce } from "./ordeals";
 import { prepareTrial } from "../economy/peers/seasons";
 import { get, owns, active } from "../economy/peers/house";
 import { past, bought } from "../economy/fortune";
@@ -76,7 +77,10 @@ export function ownBody(
   h.scene = "storm1";
   h.power = su.outerSea.cultivation = 1200;
   su.conclave.stage = 3;
+  su.conclave.depth = 2;
   su.conclave.attuned = true;
+  su.outerSea.seal = su.outerSea.attuned = true;
+  su.itemGrowth.golden.blade = "attuned";
   su.conclave.method = "inherit";
   su.outerSea.method = "continue";
   return su;
@@ -331,8 +335,8 @@ export function companionGate(s: State, make: NewCultivator, single: boolean) {
       id,
       name,
       name,
-      id === "mark" ? 834 : 767,
-      id === "protect" ? 80 : 77,
+      gateForce(id).hp,
+      gateForce(id).attack,
       (w) => {
         won = w;
         if (!w) p.b.last = qin ? "刀势散了。" : "潮声忽断。";

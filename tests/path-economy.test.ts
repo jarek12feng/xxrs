@@ -70,7 +70,7 @@ describe("四境家计", () => {
     const old = structuredClone(at.assembly!);
     delete old.estate;
     const s = migrateSave({ ...beforeAtlas(old), version: 177 })!;
-    expect(s.version).toBe(191);
+    expect(s.version).toBe(192);
     expect(holdings(s)).toEqual({
       lower: old.stones,
       middle: 0,
@@ -241,7 +241,7 @@ it("抢泉、守泉都走自动斗法，租出五年只结算一回，凝晶满�
   expect(command(ripe, "spring-crystal")).toBe(ripe);
 });
 it("同一场斗法同一种子，研习首式前后实算失血不同", () => {
-  const start = at["north-duel"]!;
+  const start = at["seals-duel"]!;
   const learned = structuredClone(start);
   account(learned).art = 1;
   const x = act(start, "strike"),

@@ -1,3 +1,5 @@
+import { stageGain, breakRemnant } from "../progression/combat-gains";
+import { opponent } from "./encounters";
 import { settleChange } from "../economy/holdings";
 import { sluice } from "../puzzles/shallows";
 import type { State } from "../world";
@@ -178,7 +180,9 @@ export function runVolume(input: State, c: VolumeCommand) {
     if (d && !(s.realm && k === "qi"))
       changes.push(n + (d > 0 ? " +" : " ") + d);
   }
-  v.feedback = changes.join("  ·  ");
+  if (input.qiJourney.volume?.scene === "flight" && v.scene === "land")
+    v.last = breakRemnant(s, opponent({foe:"lord", economy:v.economy}), "山间守台石傀的掌风") + v.last;
+  v.feedback = [stageGain(input, s), ...changes].filter(Boolean).join("  ·  ");
   s.log.unshift({
     month: s.month,
     text: [a.text, v.last, v.feedback].filter(Boolean).join("　"),

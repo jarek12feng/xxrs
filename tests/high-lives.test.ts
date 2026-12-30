@@ -136,7 +136,7 @@ describe("灯下故人和古渡传承", () => {
   });
   it("失手后停炉养伤，再开炉另付药钱，旧火不能重领", () => {
     const previous = structuredClone(at.escape!);
-    previous.birthSeed = 18;
+    previous.birthSeed = 32;
     const first = elapse(previous, 24);
     expect(first.high!.lives!.lamp).toMatchObject({
       stage: "recovery",
@@ -145,7 +145,7 @@ describe("灯下故人和古渡传承", () => {
     const again = elapse(first, 276);
     expect(again.high!.lives!.lamp!.spent).toBeGreaterThanOrEqual(1200);
     const f = act(at.trade!, "sellPrint");
-    f.birthSeed = 18;
+    f.birthSeed = 1;
     const old = elapse(f, 66);
     expect(old.high!.lives!.frost).toMatchObject({
       stage: "recovery",
@@ -169,12 +169,17 @@ describe("灯下故人和古渡传承", () => {
     expect(c.legacy).toBeGreaterThan(c.golden);
     expect(c.attempts).toBeGreaterThanOrEqual(1);
     expect(letters(r).join("")).toContain("沈砚舟");
-    const dead = elapse(r, c.end - r.month);
+    // 若其间结婴，寿限也会推后。
+    let dead = elapse(r, c.end - r.month);
+    const limit = dead.high!.lives!.student!.end;
+    if (limit > dead.month) dead = elapse(dead, limit - dead.month);
     expect(pupilEnding(dead.high!.lives!.student!)).toContain("墓前");
     expect(elapse(dead, 15).high!.lives).toEqual(dead.high!.lives);
   });
   it("同一弟子在三峰废功后拒绝领旗，保留所学则能出资争渡", () => {
     const s = act(at.emerge!, "work36", "apprentice", "lesson", "sponsor");
+    // 这一支弟子结婴后还剩渡资，能亲自争阵。
+    s.birthSeed = 2;
     const g = structuredClone(at.gate!);
     g.high!.marks.push("teacher");
     g.high!.lives!.student = elapse(s, g.month - s.month).high!.lives!.student;

@@ -75,7 +75,7 @@ it("御器各有所用，需一月，旧炉牌与听松能在断索下即时辨�
     expect(act(b, way).month).toBe(b.month);
 });
 it("金丹勘路能换来手拓所需的一月，未勘直往只能另寻办法", () => {
-  const a = act(at.seals!, "paths");
+  const a = act(at.seals!, "work4", "paths");
   const b = act(a, "visit-palace", "sideRoom", "slowPass");
   expect(b.high!.routes!.palace!.path).toBe("late");
   const c = act(a, "scout-palace", "visit-palace", "sideRoom", "slowPass");

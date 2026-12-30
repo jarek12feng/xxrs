@@ -13,7 +13,11 @@ import {
   artifactIds,
 } from "../equipment/control";
 import { companionMilestone } from "../golden-story/companion";
-import { cultivationStageIndex, formatLifeMonths } from "../progression/cultivation";
+import { wardHint } from "./ordeals";
+import { trialBeat } from "../combat";
+import { realmPressure } from "../realm-pressure";
+import { opposition } from "./opposition";
+import { formatLifeMonths } from "../progression/cultivation";
 import { deadlines } from "./contested";
 import { flags } from "./state";
 export type Flourish = {
@@ -236,17 +240,18 @@ export function page(s: State) {
       attack: attack - (s.realm === 3 ? 18 : 12),
       finish,
       kind,
-      stage: cultivationStageIndex(s),
-      realm: s.realm === 2 ? 2 : 3,
+      ...opposition(s, id, name, hp),
     };
+    const pressure = realmPressure(s, foe);
+    const warning = trialBeat(id, 0)?.clue;
     const a = add(
       id,
       text,
-      hint,
+      [pressure.gap && pressure.description, pressure.uncovered && "推演两重可抵一阶", wardHint(s, id), warning, hint].filter(Boolean).join(" · "),
       () => {
         const life = readiness(s).hp;
         v.duel = {
-          ...startRealmBattle(s, v.scene.startsWith("storm") && v.residual ? v.residual : life, hp),
+          ...startRealmBattle(s, v.scene.startsWith("storm") && v.residual ? v.residual : life, hp, foe.realm),
           ...(v.residual && !v.scene.startsWith("storm") ? {hp: Math.min(life,v.residual)} : {}),
           cadence: "",
           flow: "open",

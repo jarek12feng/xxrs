@@ -55,6 +55,7 @@ function ascendantPower(s: State) {
 
 function unscaledReadiness(s: State) {
   const soul = s.realm===3 && s.high ? nascentStage(s.high.power) : 0;
+  const layers = s.realm === 0 && s.qiJourney?.volume ? Math.min(3, Math.floor(s.qi / 120)) : 0;
   const technique = techniquePower(s);
   const relic = ascendantPower(s);
   const equipment = evaluateEquipment(s, {
@@ -67,7 +68,7 @@ function unscaledReadiness(s: State) {
       36 + s.foundation + (s.conclave?.stage ?? 0) * 12 - s.injury * 5,
     ),
     damage:
-      5 +
+      5 + layers * 2 +
       (s.realm >= 2 ? 12 : s.realm === 1 ? 2 : 0) +
       technique.damage +
       attributeDamage(s) +
@@ -75,15 +76,15 @@ function unscaledReadiness(s: State) {
       (s.conclave?.stage ?? 0) * 5,
     armor:
       (s.realm >= 2 ? 12 : s.realm === 1 ? 2 : 0) +
-      technique.armor +
+      Math.floor(layers / 2) + technique.armor +
       equipment.armor + relic.armor +
       (s.conclave?.stage ?? 0) * 3,
   };
   return s.realm >= 3
     ? {
         hp: Math.floor(base.hp * 1.25)+soul*4,
-        damage: Math.floor(base.damage * 1.2)+soul*2,
-        armor: Math.floor(base.armor * 1.25)+soul,
+        damage: Math.floor(base.damage * 1.2)+soul*5,
+        armor: Math.floor(base.armor * 1.25)+soul*2,
       }
     : base;
 }

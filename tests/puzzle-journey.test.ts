@@ -11,7 +11,7 @@ import { trace, intervene } from "../src/puzzles/insight";
 import { highView } from "../src/high-realms/rules";
 import { view } from "../src/second-volume/rules";
 import { firstStep } from "../src/puzzles/grid";
-import { weighing } from "../src/puzzles/scales";
+import { stone, weighing } from "../src/puzzles/scales";
 import { traceLine } from "../src/puzzles/order";
 
 const at: Record<string, State> = {};
@@ -161,7 +161,9 @@ it("亲手布秤不能空称，三次用尽后仍可回看。旧档的半途星�
   expect(move(n, "tray0")).toBe(n);
   const d = n.high!.drafts![0]!;
   expect(d.weights).toHaveLength(3);
-  expect(weighing(d.seed, d.weights![0]!).value).toBe(1);
+  const target = stone(d.seed);
+  const direction = target.id === 0 ? 1 : target.id === 1 ? -1 : 0;
+  expect(weighing(d.seed, d.weights![0]!).value).toBe(direction ? (target.heavy ? direction : -direction) : 0);
   expect(
     validDraft({ ...d, weights: [[1, 0, 0, 0, 0, 0, 0, 0]] }, d.seed),
   ).toBe(false);

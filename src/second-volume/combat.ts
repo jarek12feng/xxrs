@@ -78,7 +78,7 @@ export function combat(p: Page) {
       shift(0, 7, "惊虺");
     if (knows(s, "seeded") && !d.turn && move === edge)
       shift(5, -4, "洞府旧学");
-    if (retry) shift(2 * retry, -3 * retry, "识破旧招");
+    if (d.turn < retry && move === expected) shift(3, -4, "识破旧招");
     if (main === q.inheritance && move === edge) shift(4, -2, "沉井传承");
     if (key === "well" && d.turn < 2) shift(6, -6, "灵元破水");
     if (key === "pulse" && f.batch) shift(2, -5, "药气入脉");
@@ -263,6 +263,7 @@ export function combat(p: Page) {
     b.cue = c.move;
     const log =
       c.name +
+      (r.exchange.counter ? " · " + r.exchange.counter : r.exchange.correct ? " · 破招" : "") +
       " · 破敌 " +
       r.damage +
       "　承伤 " +

@@ -72,4 +72,5 @@ export { isLineageEffect, isManualRelease, type LineageEffect, type TechniqueCas
 export { lineageArts, lineageAccess, lineageReady, isLineageArt, type LineageArt } from "./lineage-arts";
 
 export { companions, companionTurn, companionHint, validForge, type Forge, type Companion } from "./companion-relic";
-export { blindResponse, preparation, vesselEcho, vesselTurn, vesselHint } from "./build-plan";
+export { blindResponse, preparation, vesselEcho, vesselTurn, vesselResponse, vesselHint } from "./build-plan";
+export { trialCurrent, channelExchange, type Channel, trialBeat, trialExchange, trialSetup } from "./trial";

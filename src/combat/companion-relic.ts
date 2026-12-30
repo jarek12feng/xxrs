@@ -5,7 +5,7 @@ export const companions = {
   case: {
     name: "藏锋剑匣",
     price: 1800,
-    hint: "抢攻藏剑，破招时少折剑力，最多两剑。转守或辨影时尽发。",
+    hint: "抢攻藏剑，破招时少折剑力，最多两剑。转守或辨影时尽发，卸力护身，破招卸得更多。",
   },
   drum: {
     name: "沉江鼓",
@@ -102,7 +102,7 @@ export function companionTurn(
     case "case":
       if (move === "strike" && n < 2)
         return effect("剑匣藏锋", correct ? -2 : -6, 0, n + 1);
-      if (move !== "strike" && n) return effect("剑匣齐发", 18 * n, 0, 0);
+      if (move !== "strike" && n) return effect("剑匣齐发", 18 * n, correct ? -13 * n : -5 * n, 0);
       break;
     case "drum":
       if (move === "guard" && n < 2) return effect("沉江蓄响", 0, -5, n + 1);

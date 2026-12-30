@@ -384,7 +384,7 @@ export function sea(p: Page) {
             b.last = "你仍能入谷。首选权归了别席。";
           }
         },
-        "只有一次，退败失首选权",
+        "只有一次，退败失首选权" + (has("fordRule") ? " · 铜尺旧印可拆前三合" : ""),
         here ? "human" : "array",
       );
       if (s.journey.branch === "none")

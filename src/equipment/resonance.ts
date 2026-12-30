@@ -103,6 +103,20 @@ export function resonate(
     }
     const correct = move === expected,
       rank = a.art;
+    // The opening is projected until the first action is committed. A
+    // restarted wave keeps its stored marks instead of stacking another set.
+    if (rank === 4 && !d.turn) {
+      if (main === "blade") {
+        pulse = Math.max(pulse, move === "strike" && correct ? 3 : 2);
+        grant("双剑入鞘", 0, -8);
+      } else if (main === "spring") {
+        pulse = Math.max(pulse, 1);
+        grant("春种护脉", 0, -10, 8);
+      } else if (main === "breath" && correct) {
+        pulse = Math.max(pulse, 1);
+        grant("归元起阵", 8, -15);
+      }
+    }
     if (main === "blade") {
       // A parry sets up an immediate release, a split stroke keeps one mark.
       if (rank >= 2 && prev === "guard" && move === "strike" && correct) {
@@ -114,12 +128,16 @@ export function resonate(
         const split = rank >= 3 && !all;
         grant(
           all ? "万剑归一" : split ? "一剑分光" : "剑痕齐发",
-          pulse * (all ? 14 : 8),
-          all ? -12 : split ? -4 : 3,
+          pulse * (all ? 35 : split ? 14 : 8),
+          all ? -24 : split ? -10 : 3,
         );
         pulse = split ? 1 : 0;
       } else if (correct || move === "strike") {
         pulse = Math.min(4, pulse + 1);
+        if (rank === 4 && correct && move === "discern" && prev !== "discern") {
+          pulse = Math.min(4, pulse + 1);
+          grant("照隙藏剑", 0, -8);
+        }
         if (d.turn || move !== "strike") grant("剑意留痕", 0, 0);
       }
     } else if (main === "spring") {
@@ -129,9 +147,18 @@ export function resonate(
           pulse = Math.min(2, pulse + 1);
           grant("生息留种", 0, 0);
         } else if (move === "guard" && pulse) {
-          grant("生息相连", 0, -5 * pulse, 10 * pulse);
+          grant(
+            "生息相连",
+            (rank === 4 ? 32 : rank === 3 ? 15 : 0) * pulse,
+            -5 * pulse,
+            10 * pulse,
+          );
           pulse = 0;
         }
+      }
+      if (rank === 4 && move === "strike" && correct && pulse) {
+        grant("春雷破土", 49 * pulse, -14, 16 * pulse);
+        pulse = 0;
       }
       if (rank >= 3 && !instinct && weak && correct) {
         grant("逆转生机", 0, 0, 22);
@@ -160,10 +187,10 @@ export function resonate(
           );
       }
       if (rank >= 3 && prev && prev !== move && correct) {
-        pulse = Math.min(3, pulse + 1);
-        grant("阵中有阵", 0, -4 * pulse);
+        pulse = Math.min(3, pulse + (rank === 4 && move === "discern" ? 2 : 1));
+        grant("阵中有阵", 4 * pulse, -4 * pulse);
         if (rank === 4 && pulse >= 3) {
-          grant("万法归元", 22, -10, 10);
+          grant("万法归元", 73, -32, 20);
           pulse = 0;
         }
       } else if (pulse && move === "discern") {

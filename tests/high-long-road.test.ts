@@ -306,7 +306,7 @@ it("失去双盘不可潜入冰窑，未得神石也不能凭空送照晚先行"
   );
   const half = win(solve(act(b, "paths", "visit-starRuins", "study")), "disk");
   let lost = act(half, "twin");
-  while (lost.high!.duel) lost = act(lost, "auto");
+  while (lost.high!.duel) lost = act(lost, "guard");
   expect(lost.high!.marks).toContain("lostPlate");
   expect(actions(lost)).not.toContain("recover-furnace");
 });
