@@ -835,8 +835,9 @@ const notes = computed(() => {
       </template>
       <button v-if="atHome && spot" data-court-all @click="spot=undefined">查看全府</button>
       <div v-if="frame.reading && !desk && !prep" class="read-move">
+        <span v-if="d && !reading && frame.outlook">{{ frame.outlook }}</span>
         <span v-if="!d && 'tidings' in frame">{{ frame.tidings }}</span>
-        <button data-reading :aria-expanded="reading" @click="readMove">{{ reading ? "收起招解" : d ? "看破招提示" : "推看三雷" }}</button>
+        <button data-reading :aria-expanded="reading" @click="readMove">{{ reading ? "收起招解" : d ? "看招解与伤害" : "推看三雷" }}</button>
         <span v-if="reading" role="status">{{ frame.reading }}</span>
       </div>
       <button v-for="a in remedies" :key="a.id" :data-remedy="a.id" :disabled="lock||busy" @click="take(a.id)">
@@ -859,7 +860,7 @@ const notes = computed(() => {
             !a.id.startsWith("slip")
               ? (late && a.months >= 120 ? formatLifeMonths(a.months) : a.months + " 月") + " · "
               : ""
-          }}{{ a.hint }}<template v-if="reading && a.advice"> · {{ a.advice }}</template><em v-if="a.blocked">　{{ a.blocked }}</em></span
+          }}{{ reading && a.prediction ? a.prediction : a.hint }}<template v-if="reading && a.advice"> · {{ a.advice }}</template><em v-if="a.blocked">　{{ a.blocked }}</em></span
         >
       </button>
       <details v-if="funding.has(a.id) && 'funding' in a && a.funding"
@@ -1271,6 +1272,7 @@ const notes = computed(() => {
 }
 .second .view-field { isolation: isolate; }
 .second .action-bank { position: relative; z-index: 1; }
+.second > .notes { z-index: 3; }
 .second[data-high="true"] .view-field:has(.court) .hero-body.solo {left: 5%;bottom:22%;height:45%;}
 .second .view-land.courtyard {background-position:right center;right:clamp(292px,25vw,420px);mask-image:linear-gradient(to right,black 95%,transparent);}
 .second[data-stage="spring"]:not(.fighting) .hero-body {left:6%;bottom:20%;}
@@ -1278,7 +1280,7 @@ const notes = computed(() => {
 .second .actor-body[data-actor="门外残念"] img {opacity:.76;filter:brightness(.72) saturate(.45) drop-shadow(0 0 12px #abecff);}
 .second[data-high="false"][data-stage="split"] .hero-body { left: 4%; }
 .second[data-high="false"][data-stage="split"] .actor-body { right: 3%; }
-.second[data-high="true"]:not(.fighting):is([data-stage="release"],[data-stage="verdict"],[data-stage="heart"],[data-stage="oldHome"],[data-stage="oldFerry"]) .hero-body.solo { left: 13%; }
+.second[data-high="true"]:not(.fighting):is([data-stage="release"],[data-stage="verdict"],[data-stage="heart"],[data-stage="afterbolt"],[data-stage="test"],[data-stage="seals"],[data-stage="one"],[data-stage="oldCourt"],[data-stage="oldHome"],[data-stage="oldFerry"]) .hero-body.solo { left: 13%; }
 .second .view-field:has([data-commit]) .response { visibility:hidden; }
 .second .response {
   z-index: 2;
@@ -1514,7 +1516,7 @@ const notes = computed(() => {
 .second[data-stage="finish"][data-finale] .actor-body {height:43%;bottom:16%;right:15%}
 .second[data-stage="finish"][data-finale] .hero-body {left:15%;bottom:16%}
 .second .action-bank [data-next-page] {border-color:#eac578;color:#ffdf97}
-.second .read-move {font-size:.94em;color:#ffe4ab}
+.second .read-move {font-size:.94em;color:#ffe4ab; text-wrap:balance}
 .second .read-move button {font-size:.93em;color:#9fe4da;padding:.22em .65em}
 .second .read-move span {margin:0 0 .25em}
 .second .read-move span[role] {color:#ffdf9f;margin:.35em 0 0}

@@ -161,7 +161,8 @@ it("先行者失手后等玩家接应，不提前奏响门外三声", () => {
 });
 it("元婴分念、受印、本命应战分别读取已兑现的行动，撤招不出器影", () => {
   const base = structuredClone(frame("breath-emerge-split"));
-  expect(act(base, "split").m).toMatchObject({ shot: "mind" });
+  expect(act(frame("breath-afterbolt-divideThunder"), "divideThunder").m).toMatchObject({ shot: "mind" });
+  expect(act(base, "split").m).toBeUndefined();
   expect(act(base, "duty-elder").m).toMatchObject({ shot: "honour" });
   expect(act(base, "duty-free").m).toBeUndefined();
   transfer(base, 0, 20);

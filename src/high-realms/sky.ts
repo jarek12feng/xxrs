@@ -1,3 +1,4 @@
+import { gateLesson } from "../relationships/visits/inheritance";
 import { gateForce, wardHint } from "./ordeals";
 import { schoolEcho } from "../relationships/visits/affairs";
 import { fourthAnswer } from "../relationships/replies";
@@ -679,10 +680,12 @@ export function sky(p: Page) {
       break;
     case "one":
       show(
-        "故乡 · 最后一张帖",
-        has("proofDone")
-          ? "少年把纸角攥破了。案上抄帖的范本，落款是桑月。"
-          : "少年捏着一张引荐帖，折角里藏着一行被人改过的字。",
+        v.power < 2399 ? "故乡来信 · 梨花一朵" : "故乡 · 最后一张帖",
+        v.power < 2399
+          ? "旧信上画着故乡的梨树。纸一展开，一朵新摘的梨花落在了你幼时量身高的那道刻痕旁。"
+          : has("proofDone")
+            ? "少年把纸角攥破了。案上抄帖的范本，落款是桑月。"
+            : "刚到山门的少年捏着一张引荐帖，折角里藏着一行被人改过的字。",
         "pear-orchard",
         "",
         "one-brush",
@@ -690,7 +693,7 @@ export function sky(p: Page) {
       if (v.power < 2399) train(2399, "windLetter");
       else if (!has("walkedHome")) {
         p.frame.story =
-          "引荐帖里夹着一朵干透的梨花。山门往南，石阶一直通到从前的家。";
+          "当年那朵梨花已经干透。旧信上的山路埋在树根下，新铺的青石阶一直通往故乡。" + gateLesson(s);
         next(
           "visitHome",
           "循梨花走一趟旧路",

@@ -2,7 +2,7 @@ import { validClaim, type Claim } from "./spring-claim";
 import { peiHere, yanHere } from "./peers";
 import type { State } from "../world";
 import type { BattleState, Move } from "../combat";
-import { validRival, openRival } from "../combat";
+import { validReadings, type Readings, validRival, openRival } from "../combat";
 import { opponents, type Enemy } from "./opponents";
 
 export const scenes = [
@@ -159,7 +159,7 @@ const flags = [
   "passLost",
 ] as const;
 export type Mark = (typeof flags)[number];
-export type Duel = BattleState & {
+export type Duel = BattleState & Readings & {
   foe: Enemy;
   source: string;
   effect: Move | "";
@@ -420,6 +420,7 @@ export function validSecond(s: State, version: number) {
     !!d.hp &&
     !!d.enemy &&
     !!d.rival === !!openRival(version, name).rival &&
+    validReadings(d, version) &&
     validRival(version, d, name, d.effect || undefined)
   );
 }

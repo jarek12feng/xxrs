@@ -1,3 +1,5 @@
+import { oldPractice, saltField } from "../relationships/visits/inheritance";
+import { prior } from "../relationships/visits/record";
 import { headName } from "../household/head";
 import { done, hasAct } from "../household/record";
 import { inheritanceEcho } from "../household/kin";
@@ -26,6 +28,8 @@ export function homecoming(p: Page) {
         "one-brush",
       );
       p.frame.story += " 你离开渡口，已有" + years + "年。";
+      const field = saltField(s);
+      if (field) p.frame.story += " " + field;
       if (doorMemory(s))
         next(
           "traceDoor",
@@ -64,6 +68,12 @@ export function homecoming(p: Page) {
         together ? "陆迟" : "",
         "one-brush",
       );
+      const banner = prior(s, "banner");
+      if (banner) {
+        p.frame.story += banner.pick
+          ? " 六道活扣一齐绷紧，最小的飞舟从风眼里荡了出来。"
+          : " 渡钟一响，领舟却没走。等到云后末舟的铃声传来，七盏阵灯才一齐亮起。";
+      }
       if (has("cable") || has("carved"))
         next(
           "oldKnot",
@@ -140,6 +150,11 @@ export function homecoming(p: Page) {
         he ? "贺崇" : "",
         "hollow-stone",
       );
+      const lesson = oldPractice(s);
+      if (lesson) {
+        p.frame.story += " " + lesson.scene;
+        next("tryOldForm", lesson.label, "oldHall", lesson.result, "handBack");
+      }
       if (he && has("taughtLamp"))
         next(
           "leaveLamp",
@@ -280,7 +295,7 @@ export function homecoming(p: Page) {
         "homeLetter",
         "回身看最后一张帖",
         "one",
-        "少年在门口站了很久，手里那张纸已经攥破了。",
+        "山门刚开，一个少年跑上石阶。手里那张纸已经攥破了。",
         "walkedHome",
       );
     }

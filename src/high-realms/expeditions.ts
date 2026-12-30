@@ -303,6 +303,14 @@ export function tideForecast(month: number) {
     ? "候潮 " + (t.opens - month) + " 月，第 " + t.opens + " 月潮退"
     : "潮窗尚余 " + (t.closes - month) + " 月";
 }
+export function readTrail(p: Page, k: string, start: number, how: "read" | "paid") {
+  if (how === "paid") transfer(p.s, -200);
+  entry(p, k, start).lead = how;
+  p.b.cue = "discern";
+  p.b.last =
+    (how === "paid" ? "散修展开半幅旧图。" : "一缕灵光落在图上。") +
+    traces[k]!.source + " " + raceNotice(p.s, k, distance(p.s, k, raceSpan(k)));
+}
 export function report(p: Page, k: string) {
   const a = traces[k],
     r = p.v.routes?.[k];
@@ -343,14 +351,7 @@ export function report(p: Page, k: string) {
   const read = !!method || writ;
   const learn = (how: "read" | "paid") => {
     if (writ) done(p.s, "recall");
-    if (how === "paid") transfer(p.s, -200);
-    entry(p, k, start).lead = how;
-    p.b.cue = "discern";
-    p.b.last =
-      (how === "paid" ? "散修展开半幅旧图。" : "一缕灵光落在图上。") +
-      a.source +
-      " " +
-      raceNotice(p.s, k, distance(p.s, k, raceSpan(k)));
+    readTrail(p, k, start, how);
   };
   p.add(
     "scout-" + k,

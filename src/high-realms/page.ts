@@ -29,6 +29,7 @@ export type Choice = {
   id: string;
   text: string;
   hint: string;
+  prediction?: string;
   advice?: string;
   blocked: string;
   run: () => void;
@@ -74,6 +75,7 @@ export function page(s: State) {
     background: "",
     tell: "",
     reading: "",
+    outlook: "",
     tidings: "",
     motion: "",
     music: "home" as MusicCue,

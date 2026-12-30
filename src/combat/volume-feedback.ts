@@ -1,15 +1,98 @@
 import { moves, type Move, type BattleState } from "./types";
 
-export function forecastHint(
-  r: {
-    herbs: number;
-    damage: number;
-    incoming: number;
-    healing: number;
-    counterRisk: boolean;
-  },
+import { chainHints, isChainArt } from "./chain";
+
+export type Readings = { reads?: Move[] };
+
+export function validReadings(d: BattleState & Readings, version: number) {
+  if (!Object.hasOwn(d, "reads")) return true;
+  return (
+    version >= 193 &&
+    Array.isArray(d.reads) &&
+    d.reads.length > 0 &&
+    d.reads.length <= Math.min(d.turn, 3) &&
+    d.reads.every((m) => typeof m === "string" && Object.hasOwn(moves, m)) &&
+    new Set(d.reads).size === d.reads.length
+  );
+}
+
+// Only remember a visible stance that was successfully countered. One battle,
+// one opponent. A shell that restarts the encounter also resets these reads.
+export function recordRead(
+  d: BattleState & Readings,
+  answer: Move,
+  correct: boolean,
   hidden: boolean,
 ) {
+  if (!d.turn) delete d.reads;
+  else if (!hidden && correct && !d.reads?.includes(answer))
+    (d.reads ??= []).push(answer);
+}
+
+type Prediction = {
+  damage: number;
+  incoming: number;
+  herbs: number;
+  healing: number;
+  counterRisk: boolean;
+  outcome: "win" | "loss" | "ongoing";
+};
+
+// Read the opening once for all three stances. The common range is public,
+// never a per-move ranking. A veiled move stays veiled even with help open.
+export function readExchange(
+  choices: readonly { id: string; forecast: Prediction }[],
+  hidden: boolean,
+  turn: number,
+  prepared: number,
+  practiced: boolean,
+  attuned: boolean,
+  recognized: boolean,
+) {
+  const needed = 3 - Number(practiced) - Number(attuned);
+  const clear = !hidden && (turn < prepared || (recognized && turn >= needed));
+  const basic = choices.filter((a) =>
+    ["guard", "strike", "discern"].includes(a.id),
+  );
+  function span(key: "damage" | "incoming") {
+    const values = basic.map((c) => c.forecast[key]);
+    const low = Math.min(...values),
+      high = Math.max(...values);
+    return low === high ? String(low) : low + "～" + high;
+  }
+  const outlook = hidden
+    ? ""
+    : clear
+      ? (turn < prepared ? "先机在握" : "已拆过此势") + " · 可细推各式"
+      : basic.length === 3
+        ? "三式估势　破敌 " + span("damage") + "　承伤 " + span("incoming")
+        : "";
+  function describe(r: Prediction, move: Move, extra = "", id = "") {
+    const risk =
+      r.outcome === "loss" ? (turn === 11 ? "末合将败" : "气势将尽") : "";
+    const exact = [forecastHint(r, hidden), !hidden && extra, risk]
+      .filter(Boolean)
+      .join(" · ");
+    if (hidden || clear) return { hint: exact };
+    const hint = [
+      r.herbs && "耗草 " + r.herbs,
+      isChainArt(id)
+        ? chainHints[id].split("。")[0]
+        : { guard: "卸正面重劲", strike: "抢回气空隙", discern: "辨虚实真身" }[
+            move
+          ],
+      r.healing && "回气 " + r.healing,
+      r.counterRisk && "防反击",
+      risk,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return { hint, prediction: exact };
+  }
+  return { outlook, describe };
+}
+
+function forecastHint(r: Prediction, hidden: boolean) {
   const cost = r.herbs ? "耗草 " + r.herbs + " · " : "";
   if (hidden) return cost + "待看虚实";
   return (

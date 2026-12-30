@@ -1,6 +1,6 @@
 import { knows } from "../economy/holdings";
 import {
-  forecastHint,
+  readExchange, recordRead,
   defeatNote,
   autoDecision,
   executeBattleAction,
@@ -227,6 +227,13 @@ export function combat(p: Page) {
     frame.tell = "第四剑 · 足下霜动，辨影可截。" + frame.tell;
   if (key === "ye" && f.heldStake && d.turn === 2)
     frame.tell = "末钉前少了一响，辨影可破。" + frame.tell;
+  const insight = readExchange(
+    choices, concealed, d.turn, Math.max(retry, lead ? 2 : 0),
+    s.growth.training[main] >= 2 || s.mastery >= 6,
+    main === "breath" || s.sense >= 36,
+    !!d.reads?.includes(expected),
+  );
+  frame.outlook = insight.outlook;
   frame.story = source.hint;
   function finish(win: boolean, withdraw = false) {
     v.duel = null;
@@ -254,6 +261,7 @@ export function combat(p: Page) {
   function play(c: (typeof choices)[number]) {
     const { result: r } = c;
     Object.assign(d, r.battle);
+    recordRead(d, expected, r.exchange.correct, concealed);
     d.roll = p.roll();
     d.effect = c.move;
     s.herbs = r.remainingHerbs;
@@ -281,13 +289,12 @@ export function combat(p: Page) {
     const basic = choices.find((c) => !c.forecast.herbs);
     if (basic) add("auto", "自动斗法", "不动用灵草", () => play(basic));
   }
-  for (const c of choices)
-    add(
-      c.id,
-      c.name,
-      forecastHint(c.forecast, concealed),
-      () => play(c),
-    ).advice = !concealed && c.result.exchange.correct ? "破招" : "";
+  for (const c of choices) {
+    const preview = insight.describe(c.forecast, c.move, "", c.id);
+    const entry = add(c.id, c.name, preview.hint, () => play(c));
+    entry.prediction = preview.prediction;
+    entry.advice = !concealed && c.result.exchange.correct ? "破招" : "";
+  }
   add(
     "withdraw",
     "撤招",

@@ -1,5 +1,4 @@
-import { thunderForce } from "./ordeals";
-import { stageGain, breakRemnant } from "../progression/combat-gains";
+import { stageGain } from "../progression/combat-gains";
 import {receiving} from "../household/record";
 import {growPlot} from "../household/grove";
 import { swapNote, linkNote, volumeLoadout } from "../equipment/volume-loadout";
@@ -62,9 +61,17 @@ import { soul } from "./soul";
 import { combat } from "./combat";
 import { explore, prepareTravel, openPaths } from "./explore";
 const finalScenes = ["stayConfirm", "split", "protect", "navigate", "mark", "beyond", "finish"];
+// Brief encounters cannot be put on hold by work, visitors or an expedition.
+// Existing saves already on a side trip or in combat must still be able to return.
+function immediate(p: Page) {
+  const { v } = p;
+  if (v.trip || v.raid || v.council?.visit || v.duel) return false;
+  return v.scene === "afterbolt" || v.scene.startsWith("storm") ||
+    (v.scene === "one" && p.has("walkedHome"));
+}
 function stage(s:State){
   const p=storyStage(s)
-  if(receiving(s))return p;
+  if(receiving(s) || immediate(p))return p;
   if(s.estate?.history?.planted&&!p.v.trip&&!p.v.raid&&!p.v.council?.visit&&!gateDispute(p)&&!p.list.some(a=>a.id==="guardLotus")&&!finalScenes.includes(p.v.scene)&&p.v.scene!=="crossing") risks(p,true)
   return p
 }
@@ -100,7 +107,7 @@ function storyStage(s: State) {
     if (!p.frame.title) sea(p);
     if (!p.frame.title) formation(p);
   } else soul(p);
-  if (receiving(s)) return p;
+  if (receiving(s) || immediate(p)) return p;
   if (finalScenes.includes(p.v.scene)) return p;
   encounters(p);
   defend(p);
@@ -361,7 +368,7 @@ function prepare(p: Page) {
 }
 export function highView(s: State) {
   const p = stage(s);
-  if (receiving(s)) return p;
+  if (receiving(s) || immediate(p)) return p;
   if (
     p.v.scene === "keys" &&
     !p.v.trip &&
@@ -530,10 +537,6 @@ export function runHigh(
     .filter(([, n]) => n)
     .map(([k, n]) => k + (n > 0 ? "+" : "") + n)
     .join(" · ");
-  if (input.high.scene === "emerge" && v.scene !== "emerge") {
-    const wave = thunderForce(3);
-    b.last = breakRemnant(s, {realm: 2, stage: 3, hp: wave.hp, attack: wave.attack - 12}, "金丹劫的末道余雷") + b.last;
-  }
   b.feedback = [stageGain(input, s), purseChange(s, input), b.feedback].filter(Boolean).join(" · ");
   s.log.unshift({
     month: s.month,

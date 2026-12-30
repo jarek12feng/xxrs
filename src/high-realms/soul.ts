@@ -1,3 +1,6 @@
+import { saltField } from "../relationships/visits/inheritance";
+import { breakRemnant } from "../progression/combat-gains";
+import { thunderForce } from "./ordeals";
 import { homeAudience } from "../household/reunions";
 import { build } from "../abode/state";
 import { canLend } from "../abode/cycles";
@@ -53,19 +56,38 @@ export function soul(p: Page) {
     return;
   }
   switch (v.scene) {
+    case "afterbolt": {
+      const method = {
+        blade: ["并指分剑", "千里外，另一道剑光已挑住渡钟。"],
+        breath: ["分息引流", "千里外，江水托住渡钟，稳稳送上岸。"],
+        spring: ["分枝结网", "千里外，老槐横生一枝，恰好接住渡钟。"],
+      }[p.main];
+      show(
+        "元婴初成 · 一念千里",
+        "余雷分作两道。一道直奔眉心，一道已落在千里外的青石渡。铜钟的悬索断了，钟下还有人！",
+        "tribulation-platform-v1", "", "heavens-close",
+      );
+      add("divideThunder", method[0] + "，两处同救", "神念留在台上，分身去青石渡 · 不耗年月", () => {
+        const wave = thunderForce(3);
+        const blow = breakRemnant(s, { realm: 2, stage: 3, hp: wave.hp, attack: wave.attack - 12 }, "金丹劫的末道余雷");
+        go("emerge", blow + method[1] + "钟声传来，台上的你才睁开眼。");
+        p.b.cue = p.main === "blade" ? "strike" : p.main === "spring" ? "guard" : "discern";
+      });
+      break;
+    }
     case "emerge":
       show(
-        "元婴初成 · 两处落雷",
+        "元婴初成 · 千里同见",
         su
-          ? "你留在雷台的手还没抬起，另一只手已碰到千里外的潮图。苏婉宁用笔杆敲了敲你。“轻些，墨还没干。”"
-          : "第一缕神念飞过听松。另一缕还留在台上，指间夹着一张北台战帖。",
+          ? "分念顺江而下，碰到了摊在岸边的潮图。苏婉宁用笔杆敲了敲你。“轻些，墨还没干。”"
+          : "一缕神念飞过听松。雷台上，你的指间已夹着一张北台战帖。",
         "spirit-landing",
         su ? "苏婉宁" : "",
         "sky-reply",
       );
       add(
         "split",
-        "分念看两处",
+        "收回分念，赴门前茶约",
         has("teacher") || has("discipleLaw")
           ? "看清潮图与战帖"
           : "看清潮图与战帖 · 暂不收徒",
@@ -89,7 +111,7 @@ export function soul(p: Page) {
         },
       );
       if (!has("teacher") && !has("discipleLaw")) {
-        p.frame.story += " 古渡那头，少年跪在潮里，举着一卷空白的经书。";
+        p.frame.story += " 古渡石亭里，常有个少年捧着空白的经书来听钟。";
         add("teachOne", "隔水传他一招", "授一式，不收徒", () => {
           mark("discipleLaw");
           p.b.last =
@@ -568,6 +590,8 @@ export function soul(p: Page) {
         "",
         "split-echo",
       );
+      const flowers = saltField(s);
+      if (flowers) p.frame.story += " 隔山望去，" + flowers;
       train(599, "onePlace");
       break;
     case "onePlace":

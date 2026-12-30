@@ -1,3 +1,4 @@
+import { prior } from "../relationships/visits/record";
 import { orchardHint } from "./orchard";
 import type { State } from "../world";
 
@@ -24,10 +25,26 @@ export function borrowedWay(s: State, k: string) {
       return s.qiJourney.volume?.shallows?.pool?.result === "won"
         ? "水下六道闸影倒转，和沉月台那晚一样。"
         : "";
-    case "inkstone":
+    case "undercurrent": {
+      const flag = prior(s, "banner");
+      if (flag)
+        return flag.pick
+          ? "舟索的活扣勾住潮头，整面水壁翻了过来。"
+          : "你叩响末舟的铃，回声刚好填上水壁缺的那一拍。";
+      return s.high?.marks.some((k) => k === "lesson-ruler" || k === "fordRule")
+        ? "你把古渡的第三道尺痕按在水壁上，十二道旧刻同时亮了。"
+        : "";
+    }
+    case "inkstone": {
+      const seed = prior(s, "seed");
+      if (seed)
+        return seed.pick
+          ? "药签上两笔聚露成珠，沿着石壁滚出一行残字。"
+          : "你沿林穗描过的根纹催出白根，石缝里的拓纸松了。";
       return s.qiJourney.volume?.shallows?.well?.result === "won"
         ? "沉井三镜相叠时，水里也是这座倒峰。"
         : "";
+    }
     default:
       return "";
   }

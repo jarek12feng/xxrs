@@ -12,7 +12,7 @@ import { validLives, type Lives } from "./lives";
 import { lineageMarks } from "./lineage";
 import { fieldMarks, validTrip, type Trip } from "./itinerary";
 import type { State } from "../world";
-import { validRival, type BattleState, type Move, combatUnit } from "../combat";
+import { validReadings, type Readings, validRival, type BattleState, type Move, combatUnit } from "../combat";
 // Progress at the entrance to each scene. A save may also be made between
 // two actions in the same place (for instance, before and after meditation).
 const stages: Record<string, readonly number[]> = {};
@@ -40,7 +40,7 @@ register("tomb ford", 599);
 register("snowYard snowEcho pactPort", 600);
 const golden = Object.keys(stages);
 register(
-  "emerge tea north disciple reckoning lands forgeLand valley stele middle",
+  "afterbolt emerge tea north disciple reckoning lands forgeLand valley stele middle",
   0,
 );
 register(
@@ -64,7 +64,7 @@ register("oldHome oldFerry oldHall oldCourt oldRoad", 2399);
 register("crossing otherGate separateTide", 2400);
 register("lands forgeLand valley stele", 0, 600);
 const soul = Object.keys(stages).filter((x) => !golden.includes(x));
-export type Duel = BattleState & {
+export type Duel = BattleState & Readings & {
   effect: Move | "";
   source: string;
   roll: number;
@@ -171,6 +171,17 @@ export function freshHigh(s: State): High {
     relic: "none",
   };
 }
+// v192 kept the last bolt pending all the way to the tea scene. Only put it
+// back on the platform if no time has elapsed and no encounter is in progress.
+export function restoreLastBolt(s: State) {
+  const v = s.high;
+  if (v?.scene === "emerge" && v.formed === s.month && !v.duel &&
+      !v.trip && !v.raid && !v.council?.visit && !v.lives?.student &&
+      !v.marks.some(k => ["stage1", "teacher", "discipleLaw"].includes(k)) &&
+      !s.qiJourney.volume?.visits?.some(row => row.at === "return"))
+    v.scene = "afterbolt";
+}
+
 export function validHigh(s: State, version: number) {
   if (!Object.hasOwn(s, "high")) return true;
   const v = s.high,
@@ -243,6 +254,10 @@ export function validHigh(s: State, version: number) {
   )
     return false;
   const has = (k: string) => v.marks.includes(k);
+  if (v.scene === "afterbolt" && (
+    version < 193 || v.formed !== s.month || v.duel !== null || v.trip ||
+    v.raid || v.council?.visit || has("stage1") || has("teacher") || has("discipleLaw")
+  )) return false;
   if(!validReplies(s,version))return false;
   if (Object.hasOwn(v, "heart") && (
     version < 183 || !v.heart || !has("storm") ||
@@ -610,6 +625,7 @@ export function validHigh(s: State, version: number) {
     d.hp > 0 &&
     d.enemy > 0 &&
     ["", "guard", "strike", "discern"].includes(d.effect) &&
+    validReadings(d, version) &&
     validRival(version, d, d.name, d.effect)
   );
 }

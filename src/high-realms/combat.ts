@@ -18,7 +18,7 @@ import {
   vesselTurn,
   companionTurn,
   companionHint,
-  forecastHint,
+  readExchange, recordRead,
   defeatNote,
   autoDecision,
   executeBattleAction,
@@ -658,6 +658,13 @@ export function combat(p: Page) {
       (main === "blade" ? "剑痕" : main === "spring" ? "生息种" : "阵势") +
       pulse;
   if (forge?.active) frame.tell += " · " + companionHint(forge, d);
+  const insight = readExchange(
+    choices, concealed, d.turn, Math.max(ready, lead, echo === "pearl" ? 1 : 0),
+    s.growth.training[main] >= 2 || s.mastery >= 6,
+    main === "breath" || s.sense >= 36,
+    !!d.reads?.includes(expected),
+  );
+  frame.outlook = insight.outlook;
   frame.story = source.hint;
   function finish(win: boolean, withdraw = false) {
     v.duel = null;
@@ -727,6 +734,7 @@ export function combat(p: Page) {
       }
     }
     Object.assign(d, r.battle);
+    recordRead(d, expected, r.exchange.correct, concealed);
     d.roll = p.roll();
     d.effect = r.exchange.restart ? "" : c.move;
     s.herbs = r.remainingHerbs;
@@ -797,15 +805,9 @@ export function combat(p: Page) {
     }
   }
   for (const c of choices) {
-    const entry = add(
-      c.id,
-      c.name,
-      forecastHint(c.forecast, concealed) +
-        (!concealed && (c.charged || c.technique)
-          ? " · " + (c.charged || c.technique)
-          : ""),
-      () => play(c),
-    );
+    const preview = insight.describe(c.forecast, c.move, c.charged || c.technique || "", c.id);
+    const entry = add(c.id, c.name, preview.hint, () => play(c));
+    entry.prediction = preview.prediction;
     entry.flourish = c.flourish;
     entry.advice = [
       !concealed && c.result.exchange.correct && "破招",

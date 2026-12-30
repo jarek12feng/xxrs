@@ -5,7 +5,7 @@ import { memoryFigure } from "../threshold/echo";
 import { sceneFigure } from "./attire";
 import { heartMemory } from "../high-realms/heart-mirror";
 
-type Action = { id: string; text: string; hint: string; blocked: string };
+type Action = { months?: number; id: string; text: string; hint: string; blocked: string };
 type Site = [string, string, string, number, number];
 const props = defineProps<{
   game: State;
@@ -62,11 +62,33 @@ const sites = computed<Site[]>(() => {
     return [];
   }
   switch (stage.value) {
+    case "seals":
+      return [
+        ["seek-undercurrent-0", "上痕", "", 75, 39],
+        ["seek-undercurrent-1", "下痕", "", 75, 64],
+        ["follow-undercurrent", "潮隙", "route-map", 74, 55],
+      ];
+    case "test":
+      return [
+        ["seek-inkstone-0", "东峰", "", 80, 63],
+        ["seek-inkstone-1", "西峰", "", 51, 63],
+        ["follow-inkstone", "潜入砚池", "route-map", 70, 55],
+      ];
+    case "afterbolt":
+      return [["divideThunder", "分念护渡", "", 71, 63]];
+    case "one":
+      return [
+        ["follow-pear", "寻梨香", "family-letter", 76, 48],
+        ["writeBack", "纸背", "family-letter", 49, 49],
+        ["leaveSpace", "递笔", "", 49, 68],
+      ];
     case "ford":
       return [
         ["follow-ruler", "拓岸边旧刻", "route-map", 47, 62],
         ["wake", "入水夺尺", "", 69, 74],
       ];
+    case "oldCourt":
+      return [["tryOldForm", "接剑", "", 49, 70]];
     case "oldHome":
       return [
         ["traceDoor", "拓府门", "family-letter", 65, 42],
@@ -142,16 +164,43 @@ const objects = computed(() =>
     return act ? [{ act, label, art, x, y }] : [];
   }),
 );
+const child = computed(() => stage.value === "one" && props.actions.some(a => a.id === "sign"));
+const student = computed(() => objects.value.some(o => o.act.id === "tryOldForm"));
 const focus = computed(
   () => objects.value.find((o) => o.act.id === picked.value)?.act,
 );
 </script>
 <template>
   <div
-    v-if="objects.length || stage === 'verdict'"
+    v-if="objects.length || child || stage === 'verdict'"
     class="field"
     @keydown.esc="picked = ''"
   >
+    <i v-if="student || child" class="pupil" :class="{ junior: student, bow: child && !objects.length }" role="img" :aria-label="student ? '剑院后学' : '持帖少年'"></i>
+    <div v-if="stage === 'afterbolt'" class="bolt" aria-hidden="true">
+      <img src="/art/nascent-tribulation/lightning-strike-v1.webp" alt="">
+      <img src="/art/treasures/bell.webp" alt="">
+    </div>
+    <svg v-if="objects.some(o => o.act.id.startsWith('seek-'))"
+      class="water-mirror" viewBox="0 0 320 180" aria-hidden="true">
+      <template v-if="stage === 'test'">
+        <defs>
+          <linearGradient id="rain-peaks" x1="0" x2="0" y1="0" y2="1">
+            <stop stop-color="#123433" stop-opacity=".35"/><stop offset="1" stop-color="#9dd8cf" stop-opacity=".83"/>
+          </linearGradient>
+        </defs>
+        <path fill="url(#rain-peaks)" d="M5 25l22 12 9-4 9 13 10 1 8 19 6-3 7 24 10-27 8 4 11-16 9 4 20-18 17 9 19-16 14 12 13-6 10 18 11 5 7 15 8-5 10 29 8-12 5-19 8 2 9-20 16-4 19-17Z"/>
+        <path fill="none" d="M9 26q130-6 300 0M12 34h106m26 0h93M34 46h21m14 0h42m62-2h88M42 57h52m105 1h55m8 0h24M56 69h33m128 5h47m-42 6h23"/>
+        <g fill="none" opacity=".7">
+          <ellipse cx="83" cy="39" rx="52" ry="8"/><ellipse cx="83" cy="39" rx="37" ry="5"/>
+          <ellipse cx="220" cy="55" rx="50" ry="6"/><ellipse cx="220" cy="55" rx="28" ry="3"/>
+        </g>
+      </template>
+      <g v-else fill="none" stroke="#fff1c0">
+        <path d="M30 22q46 4 59 0t65 3l15-2 9 4 17-3 27 2M51 29q50-7 109 2l34-1M33 119l43-5 65 3 23-6 29 5 20-2 9 3M60 121l54-1 44 2 24-4 13 3"/>
+        <path v-for="i in 12" :key="i" :d="'M'+(48+i*12)+' 26v'+(i%3 ? 5 : 11)" />
+      </g>
+    </svg>
     <div v-if="echo" class="mirror-life">
       <img :src="echo.src" :class="{ reverse: echo.mirror }" alt="旧日幻影" />
     </div>
@@ -285,7 +334,7 @@ const focus = computed(
       }}</span>
     </button>
     <div v-if="focus" class="confirm">
-      <span>{{ focus.blocked || focus.hint || focus.text }}</span>
+      <span><template v-if="focus.months && focus.id.startsWith('follow-')">{{ focus.months }} 月 · </template>{{ focus.blocked || focus.hint || focus.text }}</span>
       <button
         type="button"
         :data-commit="focus.id"
@@ -299,6 +348,23 @@ const focus = computed(
   </div>
 </template>
 <style scoped>
+.pupil {
+  position:absolute; height:39%; aspect-ratio:1; left:69%; bottom:21%;
+  background:url("/art/sect-return/disciples.webp") 50% 0 / 300% 200%;
+  transform:translateX(-50%) scaleX(-1);
+  filter:drop-shadow(2px 5px 4px #08181390);
+}
+.pupil.bow {background-position:100% 0; left:70%}
+.pupil.junior {left:50%;bottom:36%;height:30%;background-position:0 0}
+.bolt { position:absolute; inset:0 }
+.bolt img {position:absolute; object-fit:contain; filter:drop-shadow(0 0 12px #ffe3ac)}
+.bolt img:first-child {left:33%;top:20%;width:34%;height:39%;transform:rotate(68deg)}
+.bolt img:last-child {left:65%;width:12%;height:16%;top:41%;transform:rotate(-11deg)}
+.water-mirror {
+  position:absolute; width:48%; left:41%; top:41%;
+  fill:none; stroke:#b9f6ef; stroke-width:1.25;
+  filter:drop-shadow(0 0 5px #6cdbc3); pointer-events:none;
+}
 .claim-flag {position:absolute;left:60%;bottom:24%;height:27%;filter:drop-shadow(0 4px 5px #06131688);}
 .mirror-life {
   position: absolute;

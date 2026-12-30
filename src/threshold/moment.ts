@@ -366,13 +366,13 @@ function milestone(old: State, s: State, action: string) {
     !a.marks.includes(key) && b.marks.includes(key);
   const shadow = gained("shadowTaken");
   if (
-    (a.scene === "emerge" && b.scene === "tea" && action === "split") ||
+    (a.scene === "afterbolt" && b.scene === "emerge" && action === "divideThunder") ||
     shadow
   )
     return shot(
       { shot: "mind", shadow },
       shadow ? "出窍分影" : "元婴 · 分念千里",
-      shadow ? "镜中身踏水而出。" : "身在雷台，神念已越过千山。",
+      shadow ? "镜中身踏水而出。" : "余雷散尽，千里外的青石渡传来一声钟响。",
       7.5,
       "cinema-grand-nascent",
       [0.58, "minor-gather"],

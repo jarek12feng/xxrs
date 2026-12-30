@@ -1,3 +1,4 @@
+import { oldPractice } from "../relationships/visits/inheritance";
 import { trialBeat } from "../combat";
 import { thunderForce, wardHint } from "./ordeals";
 import { releaseSu, marrySu } from "../relationships/replies";
@@ -479,11 +480,13 @@ export function formation(p: Page) {
     case "seals":
       show(
         "六印合流",
-        v.power === 899 && v.lives?.frost?.made
-          ? "闭关前那道寒针还在。针上多了一道元婴的气息。骆清商先你一步。"
-          : v.power === 899 && v.lives?.frost?.passed
-            ? "出关时，霜针已经折作两截。照霜送来讣帖，骆清商的名字落在头一行。"
-            : "六处灵眼依次亮起，最后一印压在你自己的金丹上。缺一口气，余下五印就会反噬。",
+        v.power < 899
+          ? "六道古印沉在石壁里。第五印下，盐霜凝成一弯白线，时高时低。"
+          : v.lives?.frost?.made
+            ? "闭关前那道寒针还在。针上多了一道元婴的气息。骆清商先你一步。"
+            : v.lives?.frost?.passed
+              ? "出关时，霜针已经折作两截。照霜送来讣帖，骆清商的名字落在头一行。"
+              : "六处灵眼依次亮起，最后一印压在你自己的金丹上。缺一口气，余下五印就会反噬。",
         "chamber",
         "六印阵",
         "sky-weight",
@@ -635,16 +638,22 @@ export function formation(p: Page) {
     case "test":
       show(
         "试雷 · 云底青光",
-        "一线青光压到眉睫。台边的石柱依次化成白灰。",
+        v.power < 1200
+          ? "引雷柱下积了厚厚一层白灰。云底青光忽明忽灭，照出潭里一重倒峰。"
+          : "引雷柱的旧痕恰好落在掌心。若将丹元送进去，积在云底的青雷便会循柱而下。",
         "tribulation-platform-v1",
-        "试雷阵",
+        "",
         "heavens-close",
       );
+      if (v.power === 1200) {
+        const lesson = oldPractice(s);
+        if (lesson) p.frame.story += " " + lesson.rehearsal;
+      }
       if (v.power < 1200) train(1200, "test");
       else
         fight(
           "test",
-          "试接雷光",
+          "催动引雷柱，试接雷光",
           "试雷阵",
           515,
           58,
@@ -825,7 +834,7 @@ export function formation(p: Page) {
           v.opening = s.month;
           v.due = s.month + 60;
           v.power = 0;
-          go("emerge", "雷云裂开。你睁开眼，看见自己还坐在台上。一线余雷追了上来。");
+          go("afterbolt", "雷云裂开。你低头望去，自己竟还坐在台上。雷光顺着丹壳的裂纹追了上来。");
           b.cue = "promotion";
         },
         i === 1 ? "三雷连渡，推演每过一雷减一重" : "承前雷余势 " + v.residual,

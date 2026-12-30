@@ -1,3 +1,4 @@
+import { waterSigns } from "./water-signs";
 import { canGraft } from "./orchard";
 import { arrival, distance, raceNotice } from "./expeditions";
 import { lives } from "../timeline/cultivators";
@@ -48,25 +49,19 @@ export function signs(p: Page) {
       );
       break;
     case "seals":
-      if (v.power === 600)
-        fork(
-          p,
-          "undercurrent",
-          "循玉光下潮隙深廊",
-          "入寒阵寻玉髓，错潮须再等",
-          3,
-        );
+    case "test": {
+      const pool = v.scene === "test";
+      const site = pool ? "inkstone" : "undercurrent";
+      if (v.power !== (pool ? 900 : 600) || !places(s).includes(site)) break;
+      p.frame.actor = "";
+      if (waterSigns(p, site)) break;
+      p.frame.story = pool
+        ? "一线丹光凝在倒峰下。山壁间现出四方砚池，池边有新踩过的足印。"
+        : "潮线退到第三痕，六印下映出一条深廊。寒阵深处，一滴玉髓正往下落。";
+      fork(p, site, pool ? "沿倒峰潜入砚池" : "循玉光下潮隙深廊",
+        pool ? "四火封阵，池下有器灵" : "入寒阵寻玉髓，错潮须再等", 3);
       break;
-    case "test":
-      if (v.power === 900)
-        fork(
-          p,
-          "inkstone",
-          "试雷前探一探水底青山",
-          "山河砚在潭底，丹火能照见入口",
-          3,
-        );
-      break;
+    }
     case "lands":
       if (!has("stars") || (!has("iron") && !has("splitFire") && !has("flame")))
         fork(
