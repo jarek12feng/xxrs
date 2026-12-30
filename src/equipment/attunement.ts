@@ -48,7 +48,8 @@ export function attunement(
   if (peer && (kind === "human" || array)) {
     const home = get(s, peer);
     if (!t && v.disclosures?.some((r) => r.peer === peer))
-      shift(-12, 0, "起手已被参透");
+      shift(hit ? -24 : -8, hit ? 8 : 0,
+        cast[peer][0] + (hit ? "拆开你传的起手，趁隙反击" : "认出了你传的起手"));
     if (home && t === 0 && home.tool)
       shift(-2 * home.tool, home.tool * 2, implement(s, peer));
     if (home && t === 1 && home.art && move !== expected)

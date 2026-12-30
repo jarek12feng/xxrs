@@ -49,7 +49,7 @@ export function retreatTerms(s: State, target: number) {
     sword,
     local,
     ordinary: duration(1 + local),
-    quick: duration(built(s, "array") ? 1.3 : 1.2),
+    quick: duration(local && built(s, "array") ? 1.3 : 1.2),
   };
 }
 
@@ -64,4 +64,65 @@ export function horizon(s: State, time: number, mature: number, gain = 0) {
     (left < 360 ? " · 余寿" + formatLifeMonths(remaining) : "") +
     (mature && time === mature ? " · 六百载后方能归一" : "")
   );
+}
+
+export const isRetreat = (id: string) =>
+  [
+    "grow",
+    "fast",
+    "insight",
+    "rushCrystal",
+    "nurture",
+    "schoolRetreat",
+  ].includes(id);
+
+// A retreat occupies this whole step, just like ordinary cultivation. The
+// house supplies the technique. Buying materials never changes spring use.
+export function schoolRetreat(s: State, ordinary: number, mature: number) {
+  if (s.realm !== 3 || ordinary <= mature) return;
+  const main = s.journey.main;
+  const blade = main === "blade",
+    spring = main === "spring";
+  if (!built(s, blade ? "pool" : spring ? "garden" : "stars")) return;
+  const saved = Math.min(
+    ordinary - mature,
+    Math.floor(ordinary * (blade ? 0.08 : spring ? 0.06 : 0.12)),
+  );
+  if (!saved) return;
+  const focus = blade && s.high!.focus < 4;
+  const life = spring ? 72 : 0;
+  const text = blade
+    ? "剑池炼煞，百锋归一"
+    : spring
+      ? "药园炼露，枯枝回春"
+      : "观星台引星入双流";
+  const benefit = blade
+    ? focus
+      ? "下场推演添一重"
+      : "推演已满"
+    : spring
+      ? "耗园药一株，增寿六年"
+      : "双流并行";
+  return {
+    text,
+    benefit,
+    saved,
+    life,
+    price: blade ? 36000 : spring ? 20000 : 24000,
+    blocked: spring && !s.abode?.fruit ? "须留一株园药，引泉育药可得" : "",
+    finish() {
+      if (blade) {
+        if (focus) s.high!.focus++;
+        return focus
+          ? "百道残锋在池底合成一剑。你记下了破绽，下场推演添一重。"
+          : "剑池水落，百道残锋已合为一剑。";
+      }
+      if (spring) {
+        s.abode!.fruit--;
+        s.limit += life;
+        return "一株灵药化作三滴清露。枯枝抽芽，你也添了六年寿元。";
+      }
+      return "斗柄西转，两道星河同时流入紫府。";
+    },
+  };
 }

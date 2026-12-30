@@ -85,7 +85,9 @@ export function soul(p: Page) {
           p.b.last =
             "少年反复比着你的手势。人已经看不见了，渡口的水还在一圈圈荡开。";
         });
-        buy("apprentice", "收古渡少年为徒", 16000, 6, "开脉，传本门功法", () =>
+        const lineage = knows(s, "seeded");
+        buy("apprentice", "收古渡少年为徒", lineage ? 12000 : 16000, 6,
+          lineage ? "以旧坊器具开脉，省40中品 · 传本门功法" : "开脉，传本门功法", () =>
           takePupil(p),
         );
       }
@@ -1006,7 +1008,7 @@ export function soul(p: Page) {
         "",
         12,
       );
-      buy("moveForge", "留火种，迁炉同住", 64000, 6, "地火炉迁入洞府，可分火护婴", () => {
+      buy("moveForge", "留火种，迁炉同住", 64000, 6, "地火炉迁入洞府，可分火护婴 · 日后双器同开还需960中品", () => {
         build(s,"forge");
         go(
           "keys",

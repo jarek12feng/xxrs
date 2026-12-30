@@ -1,5 +1,5 @@
 import { beforeRetreat } from "../abode/seasons";
-import { retreatTerms, horizon } from "./retreat";
+import { retreatTerms, horizon, schoolRetreat } from "./retreat";
 import { lostUse, past } from "../economy/fortune";
 import { cash, transfer, short, remember } from "../economy/holdings";
 import { formationCost, type Desk } from "../economy/market";
@@ -32,6 +32,10 @@ export type Choice = {
   practice?: number;
   section?: Desk;
   side?: boolean;
+  price?: number;
+  quoteOnly?: boolean;
+  reserveCrop?: boolean;
+  funding?: { work: string; need: number };
   foe?: Enemy;
 };
 export type Enemy = {
@@ -211,7 +215,7 @@ export function page(s: State) {
     hint: string,
     run: () => void,
   ) {
-    return add(
+    const choice = add(
       id,
       text,
       cash(price) + " · " + hint,
@@ -222,6 +226,8 @@ export function page(s: State) {
       cost(price),
       months,
     );
+    choice.price = price;
+    return choice;
   }
   function roll() {
     const r = draw(s.seed);
@@ -300,19 +306,19 @@ export function page(s: State) {
     const breath = main === "breath" && has("map") && !has("splitStudy");
     for (const rapid of [false, true]) {
       const months = rapid ? quick : ordinary;
-      const { coin: price, upper } = rapid
+      const { coin: price, upper, term } = rapid
         ? formationCost(s, months)
-        : { coin: 0, upper: 0 };
-      add(
+        : { coin: 0, upper: 0, term: "" };
+      const action = add(
         rapid ? "fast" : "grow",
         rapid ? "灵阵行功" : "闭关行功",
         (s.realm === 2 ? "丹元" : "婴元") +
           "至 " +
-          target + preview(months) +
+          target + (rapid && ordinary > months ? " · 省" + formatLifeMonths(ordinary - months) : "") + preview(months) +
           (upper
             ? " · 耗" + upper + "上品"
             : price
-              ? " · 耗" + cash(price)
+              ? " · 耗" + cash(price) + term
               : local
                 ? " · 借洞府灵气"
                 : ""),
@@ -323,6 +329,23 @@ export function page(s: State) {
         rapid && months >= ordinary ? "洞府行功更合宜" : short(s, price, upper),
         months,
       );
+      if (price) action.price = price;
+    }
+    const school = schoolRetreat(s, ordinary, mature);
+    if (school) {
+      const months = ordinary - school.saved;
+      const action = buy(
+        "schoolRetreat",
+        school.text,
+        school.price,
+        months,
+        "婴元至 " + target + " · " + school.benefit + " · 省" +
+          formatLifeMonths(school.saved) + preview(months, school.life),
+        () => settle(school.finish()),
+      );
+      if (main === "spring" && s.abode?.fruit === 1) action.reserveCrop = true;
+      if (school.blocked) action.blocked = school.blocked;
+      else if (months >= s.limit - s.age) action.blocked = "余寿不足，须先出关";
     }
     if (s.realm === 2 && need > 0 && target >= 899) {
       const time = ordinary + 60 * 12;

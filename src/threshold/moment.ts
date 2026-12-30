@@ -1,6 +1,7 @@
 import type { State } from "../world";
 import type { SoundCue } from "../sound-cues";
 import type { CinemaMusic, Screening } from "../presentation/cinema";
+import { isRetreat } from "../high-realms/retreat";
 import { heartMemory } from "../high-realms/heart-mirror";
 import { crossings } from "../high-realms/passage";
 
@@ -194,11 +195,11 @@ export function momentFilm(
   const months = s.month - old.month;
   if (
     months >= 120 &&
-    ["grow", "fast", "nurture", "rushCrystal", "insight"].includes(action) &&
+    isRetreat(action) &&
     b.power > a.power
   ) {
     const warm = action === "nurture";
-    const insight = action === "insight" ? s.journey.main : undefined;
+    const insight = action === "insight" || action === "schoolRetreat" ? s.journey.main : undefined;
     return shot(
       {
         shot: "retreat",

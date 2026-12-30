@@ -216,7 +216,7 @@ export function foundation(p: Page) {
         add(
           "gift",
           "把丹瓶推给陆迟",
-          s.pills ? "自备丹仍在" : "只剩丹方，须另求主药",
+          s.pills ? "自备丹仍在" : "须另求主药 · 可先花24石修渠，闭关时育芝",
           () => finish(true),
         );
       break;
@@ -311,7 +311,7 @@ export function foundation(p: Page) {
         add(
           "plant",
           f.stump ? "接回幼根，沿旧渠补种" : "与许照岚修渠育芝",
-          price + " 石 · " + maturity + " 月成熟",
+          price + " 石 · 第" + (s.month + maturity) + "月成熟 · 可同时闭关",
           () => {
             pay(s, "me", "xu", price);
             clear("stump");
@@ -319,7 +319,7 @@ export function foundation(p: Page) {
             mark("crop");
             go(
               "home",
-              "许照岚摊开手，掌心是半枚小小的幼芝。“孢子归圃，药归你。”",
+              "许照岚把幼芝按进湿土。“你安心闭关，水我来看。第" + v.date + "月回来守药。孢子归圃，药归你。”",
             );
           },
           cost(price),

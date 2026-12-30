@@ -4,7 +4,8 @@ import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { run } from "../docs/verification/high-1229/play";
 import { opportunity } from "../src/economy/market";
 import { highView } from "../src/high-realms/rules";
-import { holdings } from "../src/economy/holdings";
+import { fundingOptions } from "../src/economy/funding";
+import { holdings, transfer } from "../src/economy/holdings";
 import {
   active,
   get,
@@ -146,6 +147,16 @@ it("归墟晶心只有一枚，得主付上品。无钱的道友不能垫付或�
   rich.high!.focus = 0;
   rich.high!.tries = 1;
   expect(opportunity(highView(rich))?.id).toMatch(/^favor-/);
+  const broke = structuredClone(rich);
+  transfer(broke, -broke.stones);
+  const { list } = highView(broke);
+  expect(
+    fundingOptions(
+      list,
+      list.find((a) => a.id === "focus")!,
+    )[0]!.id,
+  ).toMatch(/^favor-/);
+  expect(opportunity(highView(broke))?.id).toMatch(/^favor-/);
   const aided = act(rich, "favor-" + id);
   expect(purse(aided, id).upper).toBe(1);
   expect(aided.high!.focus).toBe(2);
@@ -180,7 +191,9 @@ it("合籍时贺崇愿添资，若晶心落给婉宁，两只钱袋都要扣", (
   const lead = contenders(s, "gem")[0]!;
   expect(lead.id).toBe("su");
   expect(lead.partner).toBe("he");
-  expect(contenders(s, "gem").filter(row => row.partner === "he")).toHaveLength(1);
+  expect(
+    contenders(s, "gem").filter((row) => row.partner === "he"),
+  ).toHaveLength(1);
   highView(s)
     .list.find((a) => a.id === "yield-gem")!
     .run();

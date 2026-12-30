@@ -27,6 +27,7 @@ export function cultivate(p: Page, target: number, next: Scene, text: string) {
     (main === "blade" ? 160 : main === "breath" ? 110 : 90) -
       (knows(s, "seeded") ? 30 : 0),
   );
+  let ordinary = 0;
   for (const extra of [0, 28]) {
     const power = bonus + extra;
     const start = s.month;
@@ -35,10 +36,11 @@ export function cultivate(p: Page, target: number, next: Scene, text: string) {
       : undefined;
     const { monthsToTarget } = cultivationProjection(s, target, 12, power, rotation);
     const n = monthsToTarget ?? 0;
+    if (!extra) ordinary = n;
     const choice = add(
       extra ? "quick" : "practice",
       extra ? "借阵冲关" : "闭关至 " + target,
-      (extra ? fee + " 石 · " : "") +
+      (extra ? fee + " 石" + (n && ordinary > n ? " · 省" + (ordinary - n) + "月" : "") + " · " : "") +
         n +
         (rotation ? " 月 · 双月用泉，单月归静室 · " : " 月 · ") +
         (main === "blade"
@@ -231,10 +233,10 @@ export function preparation(p: Page) {
       "startSpring",
       "引灵泉入室",
       main === "spring"
-        ? "八年一株，带入金丹"
+        ? "八年一株，结丹可交药换阵资"
         : main === "blade"
-          ? "养剑三年"
-          : "观星三年",
+          ? "养剑三年，结丹可封存剑意交货"
+          : "观星三年，结丹可拓图交货",
       () => {
         attune(s, m);
         go(v.scene, "灵泉没过石阶。");
@@ -245,7 +247,7 @@ export function preparation(p: Page) {
     add(
       "train",
       "研修本脉",
-      "一百二十石 · 研修一阶",
+      "120石 · 研修一阶，增进行功与斗法",
       () => {
         pay(120);
         s.growth.training[main]++;

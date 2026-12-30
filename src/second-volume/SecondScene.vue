@@ -11,6 +11,7 @@ import FieldDecisions from "./FieldDecisions.vue";
 import LongwindCurrents from "../foundation-journey/LongwindCurrents.vue";
 import FurnaceSlip from "./FurnaceSlip.vue";
 import FirstFlight from "./FirstFlight.vue";
+import { fundingOptions } from "../economy/funding";
 import { wallet } from "../economy/holdings";
 import {journeys,offerNote} from "../economy/peers/report";
 import { saleReport } from "../economy/sales";
@@ -274,11 +275,22 @@ const swift=ref(false);
 const choices = computed(() => {
   const selected=spot.value;
   if(atHome.value && selected) return courtActions.value.filter(a=>bySpot(a.id)===selected);
-  return data.value.list.filter(a=>!a.id.startsWith("scout-") && !a.id.startsWith("watch-")).filter((a) =>
+  return data.value.list.filter((a) =>
+    a.id.startsWith("scout-") || a.id.startsWith("watch-") ? false :
+    "quoteOnly" in a && a.quoteOnly ? false :
     "section" in a && a.section
       ? a.section === desk.value
       : !desk.value && !!a.side === prep.value,
   );
+});
+const funding = computed(() => {
+  const plans = new Map<string, ReturnType<typeof fundingOptions>>();
+  if (!late.value || d.value || puzzle.value) return plans;
+  const { list } = data.value as ReturnType<typeof highView>;
+  for (const a of list) {
+    if (a.funding) plans.set(a.id, fundingOptions(list, a));
+  }
+  return plans;
 });
 let timer: ReturnType<typeof setTimeout>,
   gone = false;
@@ -781,10 +793,9 @@ const notes = computed(() => {
       <button v-for="a in remedies" :key="a.id" :data-remedy="a.id" :disabled="lock||busy" @click="take(a.id)">
         {{a.text}} · {{a.months}} 月<span>{{a.hint}}</span>
       </button>
+      <template v-for="a in choices" :key="(d ? 'fight' : (late?.scene ?? v.scene)) + a.id">
       <button
-        v-for="a in choices"
         v-show="!puzzle || (!a.id.startsWith('alter') && !a.id.startsWith('tray'))"
-        :key="(d ? 'fight' : (late?.scene ?? v.scene)) + a.id"
         :data-step="a.id"
         :disabled="busy || lock || !!a.blocked"
         @click="choose(a.id)"
@@ -802,6 +813,16 @@ const notes = computed(() => {
           }}{{ a.hint }}<em v-if="a.blocked">　{{ a.blocked }}</em></span
         >
       </button>
+      <details v-if="funding.has(a.id) && 'funding' in a && a.funding"
+        :key="b.step" class="funding" :data-fund="a.id">
+        <summary>筹这笔灵石 · 接活需{{ a.funding.need }}月</summary>
+        <button v-for="offer in funding.get(a.id)" :key="offer.id"
+          :data-raise="offer.id" :disabled="busy || lock" @click="take(offer.id)">
+          {{ offer.text }} · {{ offer.months ? offer.months + "月" : "不耗年月" }}
+          <span>{{ offer.hint }}</span>
+        </button>
+      </details>
+      </template>
       <button
         v-if="lead"
         :data-opportunity="lead.id"
@@ -869,6 +890,9 @@ const notes = computed(() => {
     }
   }
 }
+.funding { color: #ecd19a; font-size: .9em; }
+.funding summary { cursor: pointer; padding: .2em .5em; }
+.funding button { width: 100%; margin-top: .4em; }
 .peer { clear: both; padding: .45em 0; border-bottom: 1px solid #ddc39644; }
 .peer summary { color: #ebd4a6; cursor: pointer; padding: .35em 0; }
 .peer p { margin: .3em 0; line-height: 1.55; }

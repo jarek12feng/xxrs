@@ -9,6 +9,15 @@ export function home(p: Page) {
   const { v, s, f, q, j, main, add, go, link, mark, clear, learn, cost } = p;
   const e = v.economy;
   const later = q.gates === 1;
+  const reserve = (spend?: number) => {
+    const refine = q.essence ? 18 - (j.contribution >= 4 ? 8 : 0) : 0;
+    const base = q.gates === 2 || (later && q.essence)
+      ? 6 * Math.max(0, Math.ceil((12 - s.foundation) / 6)) : 0;
+    if (!refine && !base) return "";
+    const gap = refine + base - (s.stones - (spend ?? 0));
+    return " · " + [refine && "炼化" + refine + "石两草", base && "固本至十二需" + base + "石"]
+      .filter(Boolean).join("，") + (gap > 0 ? (spend === undefined ? " · 尚差" : " · 买后差") + gap + "石" : "");
+  };
   const expense = () => (f.entry ? 2 : later ? 10 : 6);
   const back = () => link("back", "回洞府", "不耗年月", "home");
   switch (v.scene) {
@@ -239,7 +248,8 @@ export function home(p: Page) {
         link(
           "dose",
           s.pills ? "另备筑基丹" : "探问筑基丹",
-          "寻芝、育药、开炉",
+          f.crop ? (v.date <= s.month ? "玉髓芝已熟，回圃守药" : "第" + v.date + "月药熟 · 可先闭关")
+            : "寻芝、育药、开炉",
           "dose",
         );
       if (f.water && !f.clear)
@@ -260,7 +270,7 @@ export function home(p: Page) {
               : "做工、猎赏、出售",
         "work",
       );
-      link("gear", "坊市整备", "买药、修索、换招", "gear");
+      link("gear", "坊市整备", "买药、修索、换招" + reserve(), "gear");
       link("friends", "探访故人", "守诺、问剑、争旗", "friends");
       break;
     }
@@ -668,9 +678,9 @@ export function home(p: Page) {
           add(
             t,
             t === "sword" ? "订听松灵剑" : "订归元灵瓶",
-            labor
+            (labor
               ? cash + " 石 · 拉风箱 " + labor + " 月，铸器 3 月"
-              : (price ? price + " 石" : "已付清") + " · 3 月 · 仅一炉",
+              : (price ? price + " 石" : "已付清") + " · 3 月 · 仅一炉") + reserve(cash),
             () => {
               pay(s, "me", "smith", cash);
               clear("paidIron", "order");
@@ -707,7 +717,7 @@ export function home(p: Page) {
       add(
         "grass",
         "补四株灵草",
-        "8 石",
+        "8 石" + reserve(8),
         () => {
           transfer(s, -8);
           s.herbs += 4;

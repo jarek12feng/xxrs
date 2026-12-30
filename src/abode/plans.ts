@@ -15,13 +15,15 @@ import {
   type Use,
 } from "./state";
 import { attune, cycle, usableVein, loanLeft, switchingCost } from "./cycles";
+import { demand } from "../economy/livelihood";
+import { renewalYears } from "../economy/production";
 
 const projects: [Facility, number, number, string][] = [
-  ["array", 4000, 0, "引泉行功快一成 · 金丹后期灵阵六年一续"],
-  ["garden", 6000, 0, "培药，可入炉、服用或出售"],
+  ["array", 4000, 0, "引泉行功快一成"],
+  ["garden", 6000, 0, "培药入炉、疗伤，长春诀元婴可炼露"],
   ["forge", 0, 1, "重炼少用一枚上品"],
-  ["pool", 0, 2, "养锋三年，下一战借剑势"],
-  ["stars", 0, 3, "省阵石，观星辨第一式"],
+  ["pool", 0, 2, "养锋三年，下一战借剑势，听松元婴可炼煞"],
+  ["stars", 0, 3, "省阵石，观星辨第一式，归元元婴可引星"],
   ["ward", 0, 3, "挡住夺脉者的前两击"],
   ["study", 0, 6, "参悟本门第三式，免去一份阵资"],
   ["cavern", 0, 0, "耗一极品镇阵，行功快逾三成"],
@@ -111,6 +113,9 @@ export function manage(p: Page) {
       price +
         " · " +
         hint +
+        (key === "array" && s.realm === 2
+          ? " · 丹元六百后引泉行功，灵阵" + renewalYears(s) + "年一续" +
+            (a && a.mode !== "rest" ? " · 建成后须改引泉" : "") : "") +
         (key === "array" && main === "blade" ? " · 高阶八胜后可御剑引泉" : ""),
       () => {
         transfer(s, -coin, -upper, -grade);
@@ -140,7 +145,7 @@ export function manage(p: Page) {
       },
       short(s, coin, upper, grade),
       key === "cavern" ? 24 : 6,
-    );
+    ).price = coin;
   }
   const options: [Use, boolean, string][] = [
     ["crop", h("garden"), "每期一株，满三株停收"],
@@ -168,7 +173,10 @@ export function manage(p: Page) {
     add(
       "spring-" + m,
       m === "rest" ? "收回灵气" : "引泉" + uses[m],
-      (months ? months + "月 · " : "") + hint + switchingCost(s),
+      (months ? months + "月 · " : "") + hint +
+        (m === "train" && s.realm === 2 ? " · 丹元六百后灵阵" + renewalYears(s) + "年一续" : "") +
+        (m === ({blade:"sword",breath:"star",spring:"crop"} as const)[main] ? " · 蓄成可抵商行委托" : "") +
+        switchingCost(s),
       () => {
         abode(s);
         attune(s, m);
@@ -192,10 +200,13 @@ export function manage(p: Page) {
       s.injury = Math.max(0, s.injury - 1);
       b.last = "药汁沁入掌心，瘀血渐消。";
     });
-    add("cropSell", "采一株卖给药行", "一株三十六中品", () => {
+    const price = s.realm === 2 ? 1200 : 3600;
+    const pair = main === "spring" && s.realm === 2 && demand(s).orders;
+    add("cropSell", "采一株卖给药行", "散卖得" + cash(price) +
+      (pair ? " · 留两株可到集市交货" : ""), () => {
       a.fruit--;
-      transfer(s, 3600);
-      b.last = "药行连根带泥取走一株。";
+      transfer(s, price);
+      b.last = "药行连根带泥取走一株，付了" + cash(price) + "。";
     });
   }
   garden(p);
@@ -276,7 +287,7 @@ export function defend(p: Page) {
       (win) => {
         if (win) {
           record(s, "guarded");
-          b.last = "寒蛟褪下一片鳞。泉底那点晶光，尚需三十年。";
+          b.last = "寒蛟褪下一片鳞。泉底凝晶尚需三十年。此后用洞府出产交货，可多分一枚上品。";
         } else b.last = "泉眼仍在翻涌。先养伤，再来收伏寒蛟。";
       },
       "胜后可引脉三十年凝一枚极品",

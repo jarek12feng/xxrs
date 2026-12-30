@@ -1,4 +1,5 @@
 import { swapNote, linkNote, volumeLoadout } from "../equipment/volume-loadout";
+import { isRetreat } from "./retreat";
 import { afterRetreat } from "../abode/seasons";
 import { growRoot } from "../abode/garden";
 import { lostUse } from "../economy/fortune";
@@ -12,7 +13,8 @@ import { sale, finishSale } from "../economy/sales";
 import { manage, defend } from "../abode/plans";
 import { inheritance } from "../economy/legacy";
 import { record, knows } from "../economy/holdings";
-import { errands, exchange } from "../economy/market";
+import { contracts } from "../economy/funding";
+import { exchange } from "../economy/market";
 import { settleChange, purseChange } from "../economy/holdings";
 import { closeAuction } from "./bidding";
 import { harvest } from "../abode/cycles";
@@ -160,7 +162,7 @@ function prepare(p: Page) {
     rate = s.realm === 2 ? 1200 : 16000;
   const retry = finalScenes.includes(v.scene);
   if (!retry && !v.raid && !gateDispute(p)) prepareTravel(p);
-  if (!retry) errands(p);
+
   if (!retry && !v.trip && !v.raid && !gateDispute(p)) {
     exchange(p);
     sale(p);
@@ -201,8 +203,11 @@ function prepare(p: Page) {
       b.last = retry ? "你把指尖按上裂痕。掌心记住了这一击。" : "演过一重变化，入阵即用。";
     };
     const benefit = "下场攻防增强 · " + v.focus + "/4";
+    const repeat = !retry && v.tries >= 2 && v.focus === 0 && !v.trip && !v.raid;
+    const cost = repeat ? rate : rate * 2;
+    const terms = benefit + (repeat ? " · 循上次败招，首重减半" : "");
     if (retry) add("focus","循裂痕推演", benefit, review, "", 2);
-    else buy("focus","推演阵势",rate * 2, 2, benefit,review);
+    else buy("focus","推演阵势",cost, 2, terms,review);
     if (s.injury && v.tries && !v.trip && !v.raid && !gateDispute(p)) {
       const recover = () => {
         s.injury = 0;
@@ -211,7 +216,7 @@ function prepare(p: Page) {
       };
       const time = 3*s.injury + 2;
       if(retry)add("recoverArt","静养，循裂痕推演",benefit,recover,"",time);
-      else buy("recoverArt","养伤时推演一重",rate*2,time,benefit,recover);
+      else buy("recoverArt","养伤时推演一重",cost,time,terms,recover);
     }
   }
   if (s.itemGrowth.golden.blade === "embryo" && v.scene !== "pool")
@@ -336,6 +341,7 @@ function prepare(p: Page) {
   );
   for (const a of p.list.slice(equipmentStart)) a.section = "行装";
   for (const a of p.list.slice(i)) a.side = true;
+  if (!retry) contracts(p);
 }
 export function highView(s: State) {
   const p = stage(s);
@@ -483,7 +489,7 @@ export function runHigh(
     .filter(Boolean)
     .join(" ");
   if (yieldNote) b.last += " " + yieldNote;
-  if (["grow","fast","insight","rushCrystal","nurture"].includes(c.action))
+  if (isRetreat(c.action))
     b.last += afterRetreat(s,input);
   settlePast(s, input);
   settleChange(s);

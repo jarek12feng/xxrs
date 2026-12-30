@@ -356,7 +356,7 @@ export function opening(p: Page) {
             "forge-terrace",
             "秦照晚",
           );
-          add("give", "让听雪收火", "免炉钱，她将习得御火刀术", () => {
+          add("give", "让听雪收火", "七月内开炉免360石 · 她将习得御火刀术", () => {
             f.furnace = f.free = true;
             end("她掌心一合，听雪在身后化出三重刀影。");
           });
@@ -425,7 +425,7 @@ export function opening(p: Page) {
           add(
             item,
             "重铸" + (item === "sword" ? "灵剑" : "灵瓶"),
-            fee + " 石 · 换作二阶主器" + (f.free ? " · 已抵炉钱" : ""),
+            fee + " 石 · 换作二阶主器" + (f.free ? " · 此刻开炉免360石" : "") + (item === "sword" ? " · 增强攻势" : " · 护身卸力"),
             () => {
               pay(fee, "qin");
               f.alloy = true;

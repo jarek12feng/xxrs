@@ -51,8 +51,10 @@ export function exchangeMoves(p: Page) {
     return;
   const add = book(p, "传承"),
     gold = s.realm === 2;
-  const coins = gold ? 4800 : 6000,
-    stones = gold ? 0 : 2;
+  // A second copy of the same opening no longer commands the first price.
+  const shared = (v.disclosures ?? []).filter(r => (r.stage <= 4) === gold).length;
+  const coins = gold ? 4800 - 1200 * Math.min(shared, 2) : 6000,
+    stones = gold ? 0 : shared ? 1 : 2;
   const lesson = { blade: "藏锋起手", breath: "回气间隙", spring: "续脉手诀" }[
     main
   ];
@@ -76,8 +78,9 @@ export function exchangeMoves(p: Page) {
     add(
       "teachMove-" + id,
       "与" + name + "参演" + lesson,
-      (gold ? "四十八中品" : "二上品、六十中品") +
-        " · 此阶一次，日后对方首合能卸去部分攻势",
+      (stones ? stones + "上品、" : "") + coins / 100 + "中品" +
+        (shared ? " · 旧招折价" : " · 再传折价") +
+        " · 此阶一次 · 再战首合强攻易被拆",
       () => {
         if (!pay(s, id, coins, stones)) throw Error("阵资不足");
         transfer(s, coins, stones);

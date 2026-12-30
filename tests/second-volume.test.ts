@@ -210,3 +210,22 @@ describe("第二卷，连续新角色", () => {
     expect(validState(pass)).toBe(true);
   });
 });
+
+it("免炉末月仍可直接开炉，先接活则按原价重铸", () => {
+  const ready = sample("blade", 85333, "fair").at(
+    "commission",
+    (s) => !!s.second!.flags.free,
+  );
+  const last = act(act(ready, "work3"), "work3");
+  const { list } = view(last);
+  const sword = list.find((a) => a.id === "sword")!;
+  expect(sword.hint).toContain("此刻开炉免360石");
+  expect(sword.hint).not.toContain("另付360石");
+  expect(list.find((a) => a.id === "work3")!.hint).toContain("另付360石");
+  const now = act(last, "sword");
+  const late = act(last, "work3");
+  expect(now.itemGrowth.reforged.sword).toBe(true);
+  expect(late.stones - act(late, "sword").stones).toBe(
+    last.stones - now.stones + 360,
+  );
+});

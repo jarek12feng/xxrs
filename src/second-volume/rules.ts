@@ -101,7 +101,11 @@ export function view(s: State) {
           (p.f.free && !p.f.alloy) ||
           (!p.f.ore && !p.f.bought && !p.f.alloy))
       )
-        a.hint += " · 将错过余下炉期和交易";
+        a.hint += p.f.free && !p.f.alloy
+          ? a.id === "sword" || a.id === "vial"
+            ? " · 铸毕余下交易散场"
+            : " · 办完免炉之约已过，另付360石"
+          : " · 将错过余下炉期和交易";
   }
   return p;
 }

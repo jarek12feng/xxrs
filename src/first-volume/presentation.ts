@@ -579,7 +579,9 @@ export function setting(s: State, landing = "") {
             : f.herb
               ? "这一株够开一炉。火候可拿得准？"
               : f.crop
-                ? "我帮你盯着水。药熟时，记得回来守田。"
+                ? s.month >= v.date
+                  ? "芝盖都撑开了。快来，篱下有兽爪印！"
+                  : "我帮你盯着水，你先回去行功。第" + v.date + "月回来守田。"
                 : f.paid || (f.race && !f.lostRace)
                   ? "北坡那一株没了。我这儿有幼苗，肯修渠么？"
                   : s.month > 237

@@ -11,7 +11,8 @@ import {
   cash,
   holdings,
 } from "./holdings";
-import { wage, specialty, demand, openMarket } from "./livelihood";
+import { deliverStock, renewalYears } from "./production";
+import { specialty, demand, openMarket } from "./livelihood";
 
 export type Desk = "集市" | "洞府" | "传承" | "旧约" | "行装";
 export function book(p: Page, section: Desk) {
@@ -29,28 +30,6 @@ export function book(p: Page, section: Desk) {
     return a;
   };
 }
-export function errands(p: Page) {
-  const { s, v, b, add } = p;
-  const { job, amount } = wage(s);
-  for (const n of [1, 4, 12, 36]) {
-    if (n > 4 && (v.trip || v.raid || v.scene === "auction")) continue;
-    add(
-      "work" + n,
-      job,
-      "得 " + cash(n * amount),
-      () => {
-        transfer(s, n * amount);
-        v.work += n;
-        b.last =
-          s.realm === 2
-            ? "最后一炉丹火渐暗，炉主结清了工钱。"
-            : "支脉里的浊气散尽。掌事奉上中品灵石。";
-      },
-      "",
-      n,
-    );
-  }
-}
 export function exchange(p: Page) {
   const { s, v, b, main, has } = p,
     add = book(p, "集市"),
@@ -61,6 +40,7 @@ export function exchange(p: Page) {
     has("publicSeat") || has("furnaceToken") ? 110 : has("scar") ? 130 : 120;
   const offer = specialty(s);
   if (orders) {
+    deliverStock(p, offer);
     const bonus = normal ? 0 : 2;
     add(
       "commissionArt",
@@ -132,7 +112,12 @@ export function exchange(p: Page) {
         : "",
   );
   if (h.upper)
-    add("breakUpper", "售一枚上品", "得九十六枚中品", () => {
+    add("breakUpper", "售一枚上品", "得九十六枚中品" +
+      (s.realm === 3 && v.power >= 1800 && s.abode?.built.length && s.abode.entrusted === "none"
+        ? " · 托付洞府须留一上品"
+        : s.realm === 3 && v.power < 1800
+          ? " · 持本门旧物可留" + ((s.estate?.art ?? 0) >= 3 ? "两" : "三") + "枚试界"
+          : " · 买回须" + price + "中品"), () => {
       transfer(s, 9600, -1);
       b.last = "掌柜取走一枚上品，余款结清。";
     });
@@ -289,10 +274,13 @@ export function formationCost(s: Page["s"], months: number) {
     reduction = built(s, "stars") || s.journey.main === "breath" ? 0.8 : 1;
   // After the assembly a personal array can run on the spring between
   // renewals. Selling the spring or watering the garden forgoes that saving.
-  const interval = gold && s.high!.power >= 600 && built(s, "array") && s.abode?.mode === "train" ? 6 : 1;
-  return gold
-    ? { coin: Math.ceil(Math.ceil(years / interval) * 4 * reduction) * 100, upper: 0 }
-    : { coin: 0, upper: Math.ceil(years * 0.12 * reduction) };
+  const interval = gold && s.high!.power >= 600 && built(s, "array") && s.abode?.mode === "train" ? renewalYears(s) : 1;
+  if (!gold) return { coin: 0, upper: Math.ceil(years * 0.12 * reduction), term: "" };
+  // Keep the array connected for a long retreat. Round only the final bill.
+  const long = interval === 1 && years > 6;
+  const rent = long ? 24 + (years - 6) * 1.5 : Math.ceil(years / interval) * 4;
+  const term = long ? " · 六年后续租折价" : interval > 1 ? " · " + interval + "年一续" : "";
+  return { coin: Math.ceil(rent * reduction) * 100, upper: 0, term };
 }
 
 // One action already available at the scene. No new command or alternate settlement.
@@ -367,11 +355,11 @@ export function opportunity({ v, s, list }: Page) {
   if (goal) priorities.unshift(...targets);
 
   priorities.unshift("challenge-");
-  // After a defeat, surface the earned alternative to paying for another rehearsal.
-  if (v.tries && v.focus <= 2) priorities.unshift("favor-");
   if (list.some((c) => !c.side && c.blocked.startsWith("还差")))
-    priorities.unshift("commissionArt", "cropSell", "teachMove-", "sell-gotIron", "breakUpper");
+    priorities.unshift("deliverStock", "commissionArt", "cropSell", "teachMove-", "sell-gotIron", "breakUpper");
   else if(s.realm===3 && s.stones<12000) priorities.push("teachMove-");
+  // Prefer an earned assist over another paid rehearsal, even when broke.
+  if (v.tries && v.focus <= 2) priorities.unshift("favor-");
   if (s.estate?.due) priorities.unshift("repayQin");
   return priorities
     .map((id) =>

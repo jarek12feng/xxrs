@@ -9,11 +9,13 @@ import {
   transfer,
   short,
   account,
+  record,
   knows,
 } from "../src/economy/holdings";
 import { demand, wage } from "../src/economy/livelihood";
 import { opportunity } from "../src/economy/market";
-import { built } from "../src/abode/state";
+import { fundingOptions } from "../src/economy/funding";
+import { build, built } from "../src/abode/state";
 import { view } from "../src/second-volume/rules";
 import { attunement } from "../src/equipment/attunement";
 
@@ -76,7 +78,9 @@ describe("四境家计", () => {
       supreme: 0,
     });
     expect(s.abode).toBeUndefined();
-    expect(() => migrateSave({ ...beforeAtlas(at.assembly), version: 177 })).toThrow();
+    expect(() =>
+      migrateSave({ ...beforeAtlas(at.assembly), version: 177 }),
+    ).toThrow();
     const a = account(s);
     a.middle = 1 + s.stones;
     expect(validState(s)).toBe(false);
@@ -144,7 +148,7 @@ describe("四境家计", () => {
     const fruit = act(garden, "grow");
     expect(fruit.abode!.fruit).toBeGreaterThan(0);
     const sold = act(fruit, "cropSell");
-    expect(sold.stones - fruit.stones).toBe(3600);
+    expect(sold.stones - fruit.stones).toBe(1200);
     expect(sold.abode!.fruit).toBe(fruit.abode!.fruit - 1);
     const fake = structuredClone(sold);
     fake.abode!.built.push("garden");
@@ -224,6 +228,12 @@ it("抢泉、守泉都走自动斗法，租出五年只结算一回，凝晶满�
   expect(holdings(act(leased, "work36")).upper).toBe(holdings(leased).upper);
   const defended = fight(own, "defendSpring");
   expect(knows(defended, "guarded")).toBe(true);
+  const house = structuredClone(defended);
+  build(house, "pool");
+  const stock = act(house, "spring-sword", "work36");
+  const shipment = act(stock, "deliverStock");
+  expect(holdings(shipment).upper - holdings(stock).upper).toBe(3);
+  expect(demand(shipment).orders).toBe(0);
   const soon = act(defended, "spring-crystal", ...Array(9).fill("work36"));
   expect(holdings(soon).supreme).toBe(0);
   const ripe = act(soon, "work36");
@@ -381,4 +391,98 @@ it("同一场护花战按相同年月对照，护山阵降低前两合的失血"
     b = act(ward, "strike");
   expect(b.qiJourney.volume!.last).toContain("护山大阵");
   expect(b.high!.duel!.hp).toBeGreaterThan(a.high!.duel!.hp);
+});
+
+it("按实际缺口给出工期，工钱到账后才由本人决定是否买，过期选项不能重用", () => {
+  const s = structuredClone(at.sea!);
+  transfer(s, -s.stones);
+  const before = JSON.stringify(s);
+  const { list } = highView(s);
+  const quote = list.find((a) => a.id === "build-array")!;
+  expect(quote.funding).toEqual({ work: "work8", need: 8 });
+  expect(fundingOptions(list, quote).at(-1)!.id).toBe("work8");
+  expect(JSON.stringify(s)).toBe(before);
+  const done = act(s, "work8");
+  expect(done.month - s.month).toBe(8);
+  expect(done.stones).toBe(4000);
+  expect(done.high!.work - s.high!.work).toBe(8);
+  expect(built(done, "array")).toBe(false);
+  expect(act(done, "build-array").stones).toBe(0);
+  expect(command(s, "work7")).toBe(s);
+  expect(list.find((a) => a.id === "work8")!.quoteOnly).toBe(true);
+  expect(act(s, "work4", "work4").stones).toBe(done.stones);
+  expect(
+    dispatch(done, {
+      type: "volume",
+      id: "stale",
+      action: "work8",
+      step: s.qiJourney.volume!.step,
+    }),
+  ).toBe(done);
+  expect(command(at.auction!, "work8")).toBe(at.auction);
+  expect(
+    highView(at.auction!)
+      .list.filter((a) => a.id.startsWith("work"))
+      .every((a) => a.months <= 4),
+  ).toBe(true);
+});
+
+it("同一场连败只减免首重推演，伤中合做与分做等价", () => {
+  const s = structuredClone(at.assembly!);
+  transfer(s, 12000);
+  s.injury = 1;
+  s.high!.focus = 0;
+  s.high!.tries = 2;
+  const a = act(s, "recoverArt");
+  const b = act(s, "rest", "focus");
+  expect(s.stones - a.stones).toBe(1200);
+  expect(b.stones).toBe(a.stones);
+  expect(b.month).toBe(a.month);
+  expect(a.stones - act(a, "focus").stones).toBe(2400);
+});
+
+it("以剑池交付商单消耗下一战剑势，与亲自接单不能兼得，旧坊名款能带到收徒时", () => {
+  const start = structuredClone(at.assembly!);
+  build(start, "pool");
+  const ready = act(start, "spring-sword", "work36");
+  const inherited = structuredClone(ready);
+  record(inherited, "stocked", "seeded");
+  const paid = act(inherited, "deliverStock");
+  expect(paid.abode!.charge).toBe(0);
+  expect(paid.month).toBe(ready.month);
+  expect(paid.seed).toBe(ready.seed);
+  expect(paid.stones - act(ready, "deliverStock").stones).toBe(1200);
+  expect(command(paid, "commissionArt")).toBe(paid);
+  expect(command(paid, "deliverStock")).toBe(paid);
+  const other = act(ready, "commissionArt");
+  expect(other.abode!.charge).toBe(1);
+  expect(command(other, "deliverStock")).toBe(other);
+  const elder = structuredClone(at.emerge!);
+  transfer(elder, 20000);
+  build(elder, "pool");
+  const full = act(elder, "apprentice");
+  record(elder, "stocked", "seeded");
+  expect(act(elder, "apprentice").stones - full.stones).toBe(4000);
+});
+
+it("同一人认得亲手传过的起势，首合可换招，旁人不受影响", () => {
+  const s = structuredClone(at["north-duel"]!);
+  const d = s.high!.duel!;
+  d.turn = 0;
+  d.name = "秦照晚";
+  s.high!.disclosures = [{ peer: "qin", stage: 1 }];
+  const trace = (move: "guard" | "strike") => {
+    const effects: number[] = [];
+    attunement(s, move, "strike", "human", (out, incoming, line) => {
+      if (line.includes("你传的起手")) effects.push(out, incoming);
+    });
+    return effects;
+  };
+  expect(trace("strike")).toEqual([-24, 8]);
+  expect(trace("guard")).toEqual([-8, 0]);
+  d.turn = 1;
+  expect(trace("strike")).toEqual([]);
+  d.turn = 0;
+  d.name = "贺崇";
+  expect(trace("strike")).toEqual([]);
 });

@@ -267,6 +267,14 @@ it("长春诀与陆迟回锋、许照岚留种，育芝补丹后以泉心挡一�
   );
   expect(crop.qiJourney.volume!.date - crop.month).toBe(24);
   expect(crop.pills).toBe(0);
+  const due = crop.qiJourney.volume!.date;
+  expect(offers(crop).find((a) => a.id === "dose")!.hint).toContain(
+    "第" + due + "月",
+  );
+  expect(setting(route(crop, "dose")).speech).toContain("先回去行功");
+  const ripe = route(crop, "work job8 work job8 work job8 dose");
+  expect(setting(ripe).speech).toContain("芝盖都撑开了");
+  expect(offers(ripe).find((a) => a.id === "grow")!.months).toBe(0);
   const trial = route(
     crop,
     "work poison ease work job4 work pick sit sit dose grow win true dose brew slow slow pill",

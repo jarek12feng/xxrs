@@ -47,7 +47,7 @@ export function firstCraft(s: State, add: Offer) {
       () => {
         s.herbs -= 2;
         record(s, "apprenticed");
-        b.last = "师傅把" + item + "裹好。“行里收。留着，往后你自己用得上。”";
+        b.last = "师傅把" + item + "裹好。“行里收十石。留着自己开坊，能省八十。”";
       },
       s.herbs < 2 ? "还差灵草" : "",
       2,
@@ -104,7 +104,8 @@ export function foundationCraft(s: State, add: Offer) {
     add(
       "keepShop",
       "留下自用",
-      "研习本门手艺 · 结丹后可传入洞府",
+      "每月多得18石 · 借阵少付30石 · 结丹后可" +
+        ({blade:"借剑池交剑意",breath:"凭星台交阵图",spring:"采园药交丹材"} as const)[m],
       () => {
         record(s, "seeded");
         build(
