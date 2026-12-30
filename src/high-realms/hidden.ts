@@ -1,5 +1,7 @@
 import { tideSchedule, tideSurveyMonths } from "../tide-survey/calendar";
 import { senseLimit } from "../spirit/profile";
+import { uses } from "./itinerary";
+import { canGraft } from "./orchard";
 import { secretAt, type SkySite } from "../nascent-journey/sky-road";
 import type { Page } from "./page";
 
@@ -107,12 +109,18 @@ export function undercurrent(p: Page) {
 }
 
 export function beyondSeal(p: Page, k: SkySite) {
-  const { show, add, has, b, fight, v, mark, main } = p,
+  const { s, show, add, has, b, fight, v, mark, main } = p,
     site = secretAt(k);
   function earn() {
     mark("sky-" + k);
     delete v.trip;
-    b.last = site.discovery;
+    b.last =
+      site.discovery +
+      "　" +
+      uses[k] +
+      (canGraft(s) && ["starSea", "skyWall", "headwater"].includes(k)
+        ? " 袖中梨枝长了新芽。可回药乡接枝。"
+        : "");
     b.cue = "minor-break";
   }
   const exit = () =>

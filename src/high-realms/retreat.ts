@@ -1,3 +1,4 @@
+import { blossom } from "./orchard";
 import { freeSpring, retreatBonus } from "../abode/cycles";
 import { built } from "../abode/state";
 import { combatTools } from "../equipment/effects";
@@ -22,8 +23,7 @@ export function retreatTerms(s: State, target: number) {
     (freeSpring(s) && !["sell", "crystal"].includes(s.abode?.mode ?? "")
       ? 0.32
       : 0) +
-    (v.marks.includes("lore") || v.marks.includes("bloodLesson") ? 0.15 : 0) +
-    (v.marks.includes("lesson-pear") ? 0.18 : 0);
+    (v.marks.includes("lore") || v.marks.includes("bloodLesson") ? 0.15 : 0);
   const depth =
     s.realm === 2
       ? target <= 599
@@ -41,15 +41,29 @@ export function retreatTerms(s: State, target: number) {
   const need = Math.max(0, target - v.power);
   const mature =
     s.realm === 3 && target === 2399 ? Math.max(0, ascensionAge - s.age) : 0;
-  const duration = (factor: number) =>
-    Math.max(mature, Math.ceil((need * depth) / (rate * factor)));
+  const ordinary = Math.max(
+    mature,
+    Math.ceil((need * depth) / (rate * (1 + local))),
+  );
+  const quick = Math.max(
+    mature,
+    Math.ceil(
+      (need * depth) / (rate * (local && built(s, "array") ? 1.3 : 1.2)),
+    ),
+  );
+  const saving = (time: number) =>
+    Math.min(blossom(s), Math.max(0, time - Math.max(1, mature)));
+  const bloom = saving(ordinary),
+    rapidBloom = saving(quick);
   return {
     need,
     mature,
     sword,
     local,
-    ordinary: duration(1 + local),
-    quick: duration(local && built(s, "array") ? 1.3 : 1.2),
+    bloom,
+    ordinary: ordinary - bloom,
+    rapidBloom,
+    quick: quick - rapidBloom,
   };
 }
 

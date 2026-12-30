@@ -47,6 +47,14 @@ export function zhaoxuan(p: Page) {
   const adept =
     main === "blade" ? "snow" : main === "spring" ? "estate" : "frontier";
   const price = adept === r ? 40 : 110;
+  const lead = (site: typeof r) =>
+    site === "estate" && b.flags.shortcut
+      ? "卢雁回补过的水线"
+      : site === "frontier" && b.shallows?.sluice?.result === "won"
+        ? "石涧倒流闸的回声"
+        : site === "snow" && b.shallows?.well?.result === "won"
+          ? "沉井三镜的重影"
+          : "";
   const yan = yanHere(s) && !f.yanClaim;
   const pei = peiHere(s);
   const actor =
@@ -73,7 +81,12 @@ export function zhaoxuan(p: Page) {
           lands[key][1] +
             (key === adept ? " · 本脉擅长" : "") +
             " · " +
-            (key === "estate" ? "留种" : key === "snow" ? "续脉" : "养阵"),
+            (key === "estate"
+              ? "留根可辨深殿莲脉"
+              : key === "snow"
+                ? "让晶换炉牌，日后可辨悬阶旧痕"
+                : "援手或留阵心可辨回星双环") +
+            (lead(key) ? " · " + lead(key) : ""),
           () => {
             v.route = key;
             if (key === "estate" && f.yanClaim) f.lost = true;
@@ -117,7 +130,7 @@ export function zhaoxuan(p: Page) {
         actor,
       );
       if (!f.spot) {
-        const n = old ? 0 : price;
+        const n = old ? 0 : lead(r) ? price - 20 : price;
         add(
           "scout",
           r === "snow"
@@ -125,11 +138,18 @@ export function zhaoxuan(p: Page) {
             : r === "estate"
               ? "封土留生门"
               : "补缺立星位",
-          n + " 石 · 看清前两合",
+          (old ? "旧迹可循 · " : lead(r) ? lead(r) + "省二十石 · " : "") +
+            n +
+            " 石 · 看清前两合",
           () => {
             pay(n);
             f.spot = true;
-            go(r, "你记住了灵光回折的方向。", "discern");
+            go(
+              r,
+              (lead(r) ? lead(r) + "又出现了。" : "") +
+                "你记住了灵光回折的方向。",
+              "discern",
+            );
           },
           cost(n),
           1,
@@ -300,7 +320,9 @@ export function zhaoxuan(p: Page) {
           () => {
             pay(120);
             f.furnace = f.free = true;
-            finish("听雪寒光内敛。她留下了炉牌。");
+            finish(
+              "听雪寒光内敛。秦照晚留下炉牌。“收好。哪天碰上悬空的断索，拿它照照。”",
+            );
           },
           cost(120),
           6,
@@ -506,7 +528,7 @@ export function zhaoxuan(p: Page) {
               ? "趁叶照验阵，先夺简"
               : "等叶照回来，拦他的剑",
           first
-            ? "背约，失去接应 " + vowRecoilQuote(s,"pactSeize")
+            ? "背约，失去接应 " + vowRecoilQuote(s, "pactSeize")
             : f.alone
               ? "输者退让"
               : "若他先动手，叶照会看见",

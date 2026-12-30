@@ -277,13 +277,18 @@ export function page(s: State) {
     return true;
   }
   function train(target: number, to: string) {
-    const { need, mature, sword, local, ordinary, quick } = retreatTerms(s, target);
-    const preview = (time: number, gain = 0) =>
-      (sword ? " · 八胜引剑入阵" : "") + horizon(s, time, mature, gain) + beforeRetreat(s,time);
-    const settle = (text: string) => {
+    const { need, mature, sword, local, ordinary, quick, bloom, rapidBloom } =
+      retreatTerms(s, target);
+    const preview = (time: number, gain = 0, saved = bloom) =>
+      (sword ? " · 八胜引剑入阵" : "") +
+      (saved ? " · 梨枝省" + saved + "月" : "") +
+      horizon(s, time, mature, gain) +
+      beforeRetreat(s, time);
+    const settle = (text: string, saved = bloom) => {
       v.power = target;
       if (s.realm === 2) s.outerSea.cultivation = target;
-      go(to, text);
+      if (saved) mark("firstBloom");
+      go(to, text + (saved ? " 梨枝引路，早了" + saved + "个月出关。" : ""));
       b.cue = "routine-cultivate";
     };
     const blade =
@@ -292,15 +297,21 @@ export function page(s: State) {
     const breath = main === "breath" && has("map") && !has("splitStudy");
     for (const rapid of [false, true]) {
       const months = rapid ? quick : ordinary;
-      const { coin: price, upper, term } = rapid
-        ? formationCost(s, months)
-        : { coin: 0, upper: 0, term: "" };
+      const {
+        coin: price,
+        upper,
+        term,
+      } = rapid ? formationCost(s, months) : { coin: 0, upper: 0, term: "" };
       const action = add(
         rapid ? "fast" : "grow",
         rapid ? "灵阵行功" : "闭关行功",
         (s.realm === 2 ? "丹元" : "婴元") +
           "至 " +
-          target + (rapid && ordinary > months ? " · 省" + formatLifeMonths(ordinary - months) : "") + preview(months) +
+          target +
+          (rapid && ordinary > months
+            ? " · 省" + formatLifeMonths(ordinary - months)
+            : "") +
+          preview(months, 0, rapid ? rapidBloom : bloom) +
           (upper
             ? " · 耗" + upper + "上品"
             : price
@@ -310,7 +321,10 @@ export function page(s: State) {
                 : ""),
         () => {
           if (rapid) transfer(s, -price, -upper);
-          settle("收功出关，已过" + formatLifeMonths(months) + "。");
+          settle(
+            "收功出关，已过" + formatLifeMonths(months) + "。",
+            rapid ? rapidBloom : bloom,
+          );
         },
         rapid && months >= ordinary ? "洞府行功更合宜" : short(s, price, upper),
         months,

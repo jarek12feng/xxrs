@@ -82,8 +82,10 @@ export function createLoopPlayer<Cue extends string>(
     cue: Cue;
     gain: number;
     level: number;
+    envelope: number;
     pending: boolean;
     playId: number;
+    release?: { at: number; gain: number };
   };
   const voices = new Set<Voice>();
   let sceneLevel: (() => number) | undefined;
@@ -123,7 +125,7 @@ export function createLoopPlayer<Cue extends string>(
       report("声音暂不能播放，请再次开启声音。");
       return;
     }
-    const voice: Voice = { audio, cue: selected, level: levelFor(selected), gain: 0, pending: true, playId: 0 };
+    const voice: Voice = { audio, cue: selected, level: levelFor(selected), envelope: 1, gain: 0, pending: true, playId: 0 };
     audio.loop = loopFor(selected);
     audio.preload = "auto";
     audio.volume = 0;
@@ -221,16 +223,27 @@ export function createLoopPlayer<Cue extends string>(
     if (!active()) return;
     const ready = !!stopped || [...voices].some((v) => v.cue === selected && !v.pending);
     for (const v of voices) {
+      // Skipping a journey releases the outgoing sound over a few ticks.
+      // It must never restart or wait for the destination to finish loading.
+      if (v.release) {
+        const left = 1 - Math.max(0, lastTime - v.release.at) / flightPauseFadeMs;
+        if (left <= 0) remove(v);
+        else v.audio.volume = v.gain = v.release.gain * left;
+        continue;
+      }
       // A loading/resuming voice must not bank gain while its play promise is pending.
       if (v.pending) { v.gain = 0; v.audio.volume = 0; continue; }
       // Sample the shot's envelope on the mixer clock, without publishing each frame to Vue.
-      const level = v.cue === selected && sceneLevel ? Math.min(1, Math.max(0, sceneLevel())) : 1;
-      const target =
-        v.cue === selected || !ready ? volume * level * v.level * (ducked ? 0.3 : 1) : 0;
+      // Keep the last shot level during a slow handoff. Dialogue and the
+      // user's volume still apply independently to both voices.
+      if (v.cue === selected) v.envelope = sceneLevel ? Math.min(1, Math.max(0, sceneLevel())) : 1;
+      const ceiling = volume * v.envelope * v.level;
+      const target = v.cue === selected || !ready ? ceiling * (ducked ? 0.3 : 1) : 0;
       // Smooth dialogue attenuation (0.3 s), gentle restoration and crossfades (~2 s).
       const tau = quickFade(selected) || quickFade(v.cue) ? .18
         : ducked && v.cue === selected ? 0.3 : 0.65;
       v.gain += (target - v.gain) * (1 - Math.exp(-dt / tau));
+      if (v.envelope < 1) v.gain = Math.min(v.gain, ceiling);
       v.audio.volume = Math.max(0, Math.min(1, v.gain));
       if (ready && v.cue !== selected && v.gain < 0.001) remove(v);
     }
@@ -248,7 +261,7 @@ export function createLoopPlayer<Cue extends string>(
         // A superseded load has no audible tail. Its late play() completion could
         // otherwise replace the now-playing label after a rapid skip back.
         for (const voice of voices) {
-          if (voice.cue === cue ? restart : voice.pending) remove(voice);
+          if (voice.cue === cue ? restart || voice.release : voice.pending) remove(voice);
         }
         selected = cue;
         failed = undefined;
@@ -265,8 +278,13 @@ export function createLoopPlayer<Cue extends string>(
         start();
       }
     },
-    cut(cue: Cue) {
-      for (const voice of voices) if (voice.cue === cue) remove(voice);
+    cut(cue: Cue, fade = false) {
+      for (const voice of voices) {
+        if (voice.cue !== cue) continue;
+        if (fade && active() && !voice.pending && voice.gain > 0)
+          voice.release = { at: Date.now(), gain: voice.gain };
+        else remove(voice);
+      }
       if (selected === cue) {
         stopped = "cut";
         playback(null);
@@ -337,7 +355,7 @@ export function createMusicPlayer(
     report,
     playback,
     cue => !Object.hasOwn(revealScores, cue) && !Object.hasOwn(travelMusic, cue) && !isFilm(cue) && cue !== "grand-first-flight" && cue !== "foundation-rise" && cue !== "golden-rise" && cue !== "nascent-rise",
-    cue => isFilm(cue) ? filmLevel : 1,
+    cue => isFilm(cue) ? filmLevel : cue === "cloud-road" || cue === "void-road" ? .74 : 1,
     cue => isFilm(cue) || cue === "grand-first-flight" || Object.hasOwn(battleScores, cue) || Object.hasOwn(revealScores, cue),
   );
 }

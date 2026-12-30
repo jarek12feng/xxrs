@@ -1,4 +1,7 @@
+import { journeyMonths } from "./competition";
+import { canGraft, graft, orchardHint } from "./orchard";
 import {
+  raceNotice,
   knowsShadow,
   arrival,
   saveTrack,
@@ -22,16 +25,20 @@ import { luPresent, lives } from "../timeline/cultivators";
 import { chiRoad } from "../second-volume/return-visits";
 
 const names: Record<string, [string, string, number]> = {
-  twinRiver: ["两界河", "双重传承 · 纪闻霜在等一盏灯", 4],
-  heavenScale: ["天衡遗府", "三重传承 · 阙行舟已到碑林", 8],
-  inkstone: ["山河砚池", "试灵宝 · 青山倒悬", 3],
-  shuttle: ["天外梭门", "以山河砚定门 · 试通天灵宝", 9],
+  twinRiver: ["两界河", "双重传承 · 纪闻霜在等一盏灯", journeyMonths.twinRiver],
+  heavenScale: [
+    "天衡遗府",
+    "三重传承 · 阙行舟已到碑林",
+    journeyMonths.heavenScale,
+  ],
+  inkstone: ["山河砚池", "试灵宝 · 青山倒悬", journeyMonths.inkstone],
+  shuttle: ["天外梭门", "以山河砚定门 · 试通天灵宝", journeyMonths.shuttle],
   forgeEcho: ["洞府 · 丹火自明", "器纹引雷 · 失手会震裂器纹", 0],
   stranger: ["洞府 · 门外的自己", "分念追踪 · 有人同来争法", 0],
-  undercurrent: ["潮隙深廊", "十年一潮 · 澄神玉髓", 3],
-  palace: ["归潮深殿", "潮隙只容一人 · 霜法残卷", 6],
+  undercurrent: ["潮隙深廊", "十年一潮 · 澄神玉髓", journeyMonths.undercurrent],
+  palace: ["归潮深殿", "潮隙只容一人 · 霜法残卷", journeyMonths.palace],
   letter: ["古渡 · 未寄的信", "石匣上的旧字", 2],
-  starRuins: ["回星墟", "主盘和侧盘同时沉落", 6],
+  starRuins: ["回星墟", "主盘和侧盘同时沉落", journeyMonths.starRuins],
 };
 export function trailNotes(p: Page) {
   return [
@@ -50,7 +57,11 @@ export function trailNotes(p: Page) {
     p.has("lesson-lamp") && "回剑能托住界闸悬灯",
     ...p.v.marks.flatMap((k) =>
       k.startsWith("sky-") || k.startsWith("lesson-")
-        ? [uses[k.split("-")[1] as keyof typeof uses]]
+        ? [
+            k === "lesson-pear"
+              ? orchardHint(p.s)
+              : uses[k.split("-")[1] as keyof typeof uses],
+          ]
         : [],
     ),
     (p.has("riverTaken") || p.has("riverShared")) && "归灯诀 · 雷下转守护心念",
@@ -154,19 +165,30 @@ export function explore(p: Page) {
         : lessons.includes(place as Lesson)
           ? ([old[place as Lesson].name, uses[place as Lesson], 3] as const)
           : names[place]!;
-      const title =
-        place === "stranger" && doorTrail(s) ? "山外 · 追索残经" : name;
+      const revisit = place === "pear" && canGraft(s);
+      const title = revisit
+        ? "药乡 · 回园接枝"
+        : place === "stranger" && doorTrail(s)
+          ? "山外 · 追索残经"
+          : name;
       const span = distance(s, place, months);
+      const alert = raceNotice(s, place, span);
       const unknown = traces[place] && !knowsPlace(s, place);
       add(
         "visit-" + place,
         unknown ? traces[place]!.sign : title,
-        place === "undercurrent" && has("heldJade")
-          ? "携玉匣回石台炼化"
-          : unknown
-            ? "循迹前往 · 山河图可查探"
-            : clue,
-        () => arrival(p, place, "已至" + title + "。"),
+        revisit
+          ? v.power >= 2399
+            ? "长关已尽 · 可留花护婴，另需半年"
+            : "择一接枝 · 借春行功或护婴还锋，另需半年"
+          : place === "undercurrent" && has("heldJade")
+            ? "携玉匣回石台炼化"
+            : unknown
+              ? "循迹前往 · 山河图可查探" + (alert ? " · " + alert : "")
+              : place === "pear" && v.power >= 2399
+                ? "长关已尽 · 可取枝回园护婴"
+                : clue + (alert ? " · " + alert : ""),
+        () => arrival(p, place, "已至" + title + "。", span),
         "",
         span,
       );
@@ -175,6 +197,7 @@ export function explore(p: Page) {
     return;
   }
   if (t.detour) return chamber(p, k);
+  if (k === "pear" && canGraft(s)) return graft(p);
   if (trial(p)) return;
   if (isHall(k)) return inheritance(p, k);
   if (k === "undercurrent") return undercurrent(p);

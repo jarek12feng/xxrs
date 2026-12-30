@@ -1,7 +1,14 @@
+import {
+  cutOff,
+  raceHint,
+  raceSpan,
+  implement,
+  rubbingMonths,
+} from "./competition";
 import { done, hasAct } from "../household/record";
 import type { State } from "../world";
 import type { Page } from "./page";
-import { combatTools } from "../equipment/effects";
+import { borrowedWay, connections } from "./fieldcraft";
 import { isSkySite, secretAt } from "../nascent-journey/sky-road";
 import { tripSite, type Site } from "../wayfaring/volume-atlas";
 import { tideSchedule } from "../tide-survey/calendar";
@@ -151,6 +158,7 @@ export const traces: Record<string, Trace> = {
 };
 type Entry = {
   since: number;
+  race?: number;
   lead?: "paid" | "read";
   path?: "solo" | "art" | "relic" | "ally" | "late";
   step?: number;
@@ -194,7 +202,18 @@ export function validRoutes(s: State, version: number) {
       Array.isArray(r) ||
       !Number.isSafeInteger(r.since) ||
       r.since < 0 ||
-      r.since > s.month
+      r.since > s.month ||
+      Object.keys(r).some(
+        (key) =>
+          !["race", "since", "lead", "path", "side", "step"].includes(key),
+      ) ||
+      (Object.hasOwn(r, "race") &&
+        (version < 191 ||
+          !Object.hasOwn(traces, k) ||
+          !Number.isSafeInteger(r.race) ||
+          r.race! < v.started ||
+          r.race! > r.since ||
+          r.since - r.race! > traces[k]!.months))
     )
       return false;
     if (!Object.hasOwn(traces, k) && !reach) return false;
@@ -221,14 +240,27 @@ export function validRoutes(s: State, version: number) {
     )
       return false;
     const arrived = s.qiJourney.volume?.trail?.[tripSite(k) as Site];
-    if (r.path === "late" && s.month <= r.since + traces[k]!.months)
+    if (r.path === "late" && s.month <= cutOff(s, k, traces[k]!.months))
+      return false;
+    if (
+      r.race !== undefined &&
+      r.path &&
+      r.path !== "late" &&
+      arrived !== undefined &&
+      arrived > cutOff(s, k, traces[k]!.months)
+    )
       return false;
     if (arrived === undefined) return !!r.lead && !r.step && !r.path;
     return !r.lead || arrived >= r.since;
   });
 }
-const entry = (p: Page, k: string) =>
-  ((p.v.routes ??= {})[k] ??= { since: p.s.month });
+function entry(p: Page, k: string, departure = p.s.month): Entry {
+  const routes = (p.v.routes ??= {});
+  return (routes[k] ??= {
+    since: p.s.month,
+    ...(traces[k] ? { race: departure } : {}),
+  });
+}
 export function saveTrack(p: Page) {
   const t = p.v.trip;
   if (!t?.step || !(isSkySite(t.place) || lessons.includes(t.place))) return;
@@ -238,7 +270,7 @@ export function saveTrack(p: Page) {
     r.side = t.side;
   }
 }
-export function arrival(p: Page, k: string, text: string) {
+export function arrival(p: Page, k: string, text: string, span: number) {
   const r = p.v.routes?.[k],
     fresh = p.roll() < 50 ? 0 : 1;
   const end = isSkySite(k)
@@ -251,7 +283,7 @@ export function arrival(p: Page, k: string, text: string) {
   p.v.trip = { place: k, step, side: r?.side ?? fresh };
   p.b.last = step ? "循上回留下的印记，已过 " + step + " 处旧路。" : text;
   p.b.cue = "sword-passing";
-  if (traces[k]) entry(p, k);
+  if (traces[k]) entry(p, k, p.s.month - span);
 }
 export function distance(s: State, k: string, months: number) {
   const r = s.high?.routes?.[k];
@@ -260,13 +292,10 @@ export function distance(s: State, k: string, months: number) {
   const wind = s.realm === 3 && (s.high!.power >= 1200 || known);
   return Math.max(1, months - (wind ? 1 : 0) - (known || r?.lead ? 1 : 0));
 }
-function rival(r: Entry | undefined, k: string, month: number) {
-  const due = r && traces[k] ? r.since + traces[k]!.months : undefined;
-  return due === undefined
-    ? ""
-    : month > due
-      ? "抵达时，旁室拓片已被取走。正门仍在"
-      : "第 " + due + " 月末，别派将取走旁室拓片";
+export function raceNotice(s: State, k: string, months: number) {
+  const a = traces[k];
+  if (!a || s.high?.routes?.[k]?.path || s.high?.routes?.[k]?.step) return "";
+  return raceHint(s, k, a.months, s.month + months);
 }
 export function tideForecast(month: number) {
   const t = tideSchedule(month);
@@ -284,7 +313,8 @@ export function report(p: Page, k: string) {
     p.b.trail?.[tripSite(k) as Site] !== undefined
   )
     return;
-  const tools = combatTools(p.s);
+  const tool = implement(p.s, k);
+  const start = p.s.month;
   const method =
     k === "undercurrent" && hasAct(p.s, "archive")
       ? "合上掌门所赠的半卷潮图"
@@ -300,20 +330,27 @@ export function report(p: Page, k: string) {
                   spring: "长春 · 识木气",
                   breath: "归元 · 听回响",
                 }[a.way]
-              : tools.includes("spiritPearl")
+              : tool === "spiritPearl"
                 ? "定神珠 · 辨虚实"
-                : p.s.realm === 3
-                  ? "分念探路"
-                  : "";
+                : tool === "tideSeal"
+                  ? "镇潮印 · 压住回水"
+                  : tool === "tideBlade"
+                    ? "潮纹剑 · 辨断痕"
+                    : p.s.realm === 3
+                      ? "分念探路"
+                      : "";
   const writ = !method && hasAct(p.s, "writ") && !hasAct(p.s, "recall");
   const read = !!method || writ;
   const learn = (how: "read" | "paid") => {
     if (writ) done(p.s, "recall");
     if (how === "paid") transfer(p.s, -200);
-    entry(p, k).lead = how;
+    entry(p, k, start).lead = how;
     p.b.cue = "discern";
     p.b.last =
-      (how === "paid" ? "散修展开半幅旧图。" : "一缕灵光落在图上。") + a.source;
+      (how === "paid" ? "散修展开半幅旧图。" : "一缕灵光落在图上。") +
+      a.source +
+      " " +
+      raceNotice(p.s, k, distance(p.s, k, raceSpan(k)));
   };
   p.add(
     "scout-" + k,
@@ -381,6 +418,16 @@ export function routeInfo(s: State, k: string, months: number) {
       : [],
   );
   const notes = [
+    a && !r?.path && !r?.step && s.month + months <= cutOff(s, k, a.months)
+      ? "手拓需" +
+        rubbingMonths(s, k) +
+        "月" +
+        (implement(s, k) ? "，御器需一月" : "") +
+        (s.journey.main === a.way ? "，本门可当场取拓" : "") +
+        "。"
+      : "",
+    known || !a ? connections(s, k) : "",
+    !r?.path && a && borrowedWay(s, k) ? "旧法可在旁室当场取拓。" : "",
     risk.length ? "即使顺利，归时也已错过" + risk.join("、") + "。" : "",
     k === "undercurrent" && v.marks.includes("heldJade")
       ? "玉匣在手，调息石台炼髓另需半年。"
@@ -439,7 +486,7 @@ export function routeInfo(s: State, k: string, months: number) {
         (s.realm === 2 ? "二十四" : "三百二十") +
         "中品、两月，败则散尽。"
       : "",
-    a && !r?.path && seal && !draft ? rival(r, k, s.month + months) : "",
+
     k === "twinRiver" && s.month + months + locked.length >= lives.frost.end
       ? "灯芯将尽，恐赶不及与纪闻霜相会。"
       : "",
@@ -454,22 +501,13 @@ export function chamber(p: Page, k: string) {
   const a = traces[k]!,
     r = p.v.routes![k]!,
     t = p.v.trip!;
-  const late = p.s.month > r.since + a.months;
+  const due = cutOff(p.s, k, a.months);
+  const late = p.s.month > due;
+  const slow = rubbingMonths(p.s, k);
   const river = k === "twinRiver",
     hall = river || k === "heavenScale";
   const who = river ? "纪闻霜" : "阙行舟";
-  const tool = combatTools(p.s).find(
-    (x) =>
-      x === "spiritPearl" ||
-      (x === "tideSeal" &&
-        [
-          "starSea",
-          "twinRiver",
-          "headwater",
-          "undercurrent",
-          "palace",
-        ].includes(k)),
-  );
+  const tool = implement(p.s, k);
   p.show(
     a.room,
     late
@@ -479,7 +517,10 @@ export function chamber(p: Page, k: string) {
             ? river
               ? "纪闻霜用剑鞘挑起灯芯。“我替你照水底，灯油分我。”"
               : "阙行舟拽住断索。“我送你过去。图若还在，分我半卷。”"
-            : "一道新鲜的遁光正在逼近。"),
+            : "一道遁光正往这边来。") +
+          " 第 " +
+          due +
+          " 月末，来人便到。",
     a.art,
     hall && !late ? who : "",
     "hollow-stone",
@@ -519,16 +560,27 @@ export function chamber(p: Page, k: string) {
     if (tool)
       p.add(
         "relicPass",
-        tool === "tideSeal" ? "镇潮印 · 镇住水眼" : "定神珠 · 照破虚壁",
-        "借御器取拓片",
+        tool === "tideSeal"
+          ? "镇潮印 · 镇住水眼"
+          : tool === "tideBlade"
+            ? "潮纹剑 · 截断残锋"
+            : "定神珠 · 照破虚壁",
+        p.s.month === due ? "催动一月，来不及取拓" : "行器一月，取拓片",
         () =>
           finish(
             "relic",
-            tool === "tideSeal"
-              ? "水落下去，露出一条暗渠。"
-              : "珠光透过虚墙，照见背面的刻痕。",
+            tool === "tideBlade"
+              ? "剑上潮纹一闪，残锋齐齐断开。"
+              : tool === "tideSeal"
+                ? "水落下去，露出一条暗渠。"
+                : "珠光透过虚墙，照见背面的刻痕。",
           ),
+        p.s.month === due ? "来客先至，另想办法" : "",
+        1,
       ).point = hall ? [48, 53] : [53, 45];
+    const memory = borrowedWay(p.s, k);
+    if (memory)
+      p.add("oldPass", "照旧痕取拓", memory, () => finish("solo", memory));
     if (hall)
       p.add("allyPass", "应下分取之约", "同行取拓，胜后须分传承", () =>
         finish(
@@ -541,13 +593,13 @@ export function chamber(p: Page, k: string) {
     p.add(
       "slowPass",
       "逐寸拓下旧痕",
-      p.s.month >= r.since + a.months ? "慢一步会失去拓片" : "一月 · 拓印阵理",
+      p.s.month + slow > due ? "来人会先取走拓片" : "拓印阵理",
       () =>
-        p.s.month > r.since + a.months
+        p.s.month > due
           ? finish("late", "差了一步。拓纸上只剩别人的指印。")
           : finish("solo", "你揭下薄薄一层石衣。"),
       "",
-      1,
+      slow,
     );
   } else
     p.add("readAsh", "辨认新留的宗印", "拓片已失，仍可循正门解阵", () =>
@@ -565,7 +617,7 @@ export function detour(p: Page, k: string) {
   const id = p.add(
     "sideRoom",
     "探" + a.room,
-    (r ? rival(r, k, p.s.month) : a.sign) + " · 另寻阵理",
+    (r ? raceNotice(p.s, k, 0) : a.sign) + " · 另寻阵理",
     () => {
       entry(p, k);
       p.v.trip!.detour = true;

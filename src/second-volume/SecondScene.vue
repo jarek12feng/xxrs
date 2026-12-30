@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import VolumePassage from "../wayfaring/VolumePassage.vue";
+import { useVolumePassage } from "../wayfaring/useVolumePassage";
 import {remains} from "../household/after";
 import {schoolWords,schoolTitle,teacher} from "../household/school";
 import { formatLifeMonths } from "../progression/cultivation";
@@ -58,29 +60,7 @@ watch(()=>props.game,()=>{leaf.value=-1})
 const route = computed(() => ("route" in frame.value ? frame.value.route : ""));
 const v = computed(() => props.game.second!);
 const b = computed(() => props.game.qiJourney.volume!);
-// Only a successful hand-off can start the film. Restoring a ferry save
-// goes straight to the conversation, without another command or clock tick.
 const chart = ref<InstanceType<typeof MountainChart>>();
-const flying = ref(false);
-watch(
-  () => props.game,
-  (game, old) => {
-    flying.value =
-      old.second?.scene === "oath" &&
-      game.second?.scene === "ferry" &&
-      game.realm === 1 &&
-      old.life === game.life &&
-      game.status === "alive" &&
-      !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  },
-);
-async function landed() {
-  flying.value = false;
-  await nextTick();
-  dock.value
-    ?.querySelector<HTMLButtonElement>("[data-step]:not(:disabled)")
-    ?.focus({ preventScroll: true });
-}
 const d = computed(() => late.value?.duel ?? v.value.duel);
 const backgrounds: Record<string, string> = {
   ...Object.fromEntries(
@@ -342,6 +322,7 @@ function visitPerson(id:string) {
   prep.value=false;
   void take(id);
 }
+const { passage, firstFlight, act, landed } = useVolumePassage(props, () => land.value, () => frame.value, dock);
 async function take(action: string) {
   if (props.paused || props.busy || lock.value || log.value || gone) return;
   if (action === "auto" && auto.value) {
@@ -356,7 +337,7 @@ async function take(action: string) {
     const flair = late.value?.duel && props.game.social.gender==="male"
       ? (data.value as ReturnType<typeof highView>).list.find(a => a.id === action)?.flourish
       : undefined;
-    ok = await props.act({ type: "volume", step: b.value.step, action }, flair && flourishCue(flair));
+    ok = await act(action, flair && flourishCue(flair));
     if (ok && flair && effects.value && d.value && !gone && !props.paused && !matchMedia("(prefers-reduced-motion: reduce)").matches)
       clearEffect = playFlourish(effects.value, flair, swift.value && action==="auto");
   } finally {
@@ -583,8 +564,10 @@ const notes = computed(() => {
 });
 </script>
 <template>
+  <VolumePassage v-if="passage" :game="game" :route="passage" :audible="audible"
+    @sound="emit('sound')" @done="landed" />
   <FirstFlight
-    v-if="flying"
+    v-else-if="firstFlight"
     :game="game"
     :audible="audible"
     @sound="emit('sound')"

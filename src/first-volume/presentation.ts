@@ -741,6 +741,7 @@ export function score(
       ambient: null,
     };
   if (cue === "failure") return { music: "parting", ambient: "mountain-wind" };
+  if (scene === "track") return { music: "mystery", ambient: "mountain-wind" };
   if (["river", "wave", "shore", "spring", "roots", "stream"].includes(scene))
     return {
       music: scene === "wave" || scene === "spring" ? "mystery" : "herb-ferry",

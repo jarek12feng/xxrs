@@ -299,6 +299,10 @@ export function combat(p: Page) {
     if (has("sky-thunderWell") && key === "protect" && move === "guard")
       shift(0, -6, "雷脊卸势");
     if (has("sky-thunderWell") && key === "marrow") shift(6, -4, "逆走雷脊");
+    // Other wards can already absorb the blow. The returned lightning
+    // still breaks the enemy's guard through the shared combat engine.
+    if (has("graftHome") && key === "protect" && !d.turn)
+      shift(8, -12, "故乡梨花挡雷还锋");
     if (has("sky-headwater") && key === "protect") shift(0, -7, "源水续脉");
     if (has("starPlate") && key === "mark") shift(6, -4, "星盘归位");
     if (has("twinPlate") && key === "protect") shift(0, -5, "侧盘承震");
@@ -324,8 +328,11 @@ export function combat(p: Page) {
       shift(4, -4, "碑影易位");
     if (key === "pool" && has("pearlPact")) shift(4, -4, "照水尺定根");
     if (has("rushSky") && key === "split") shift(9, 0, "破界先手");
-    if (has("rushSky") && key === "protect" && !has("twinPlate"))
-      shift(0, 7, "界壁反震");
+    if (has("rushSky") && key === "protect") {
+      if (has("sky-skyWall") && has("sky-thunderWell")) {
+        if (!d.turn) shift(7, 0, "界骨引雷反击");
+      } else if (!has("twinPlate")) shift(0, 7, "界壁反震");
+    }
     if (has("starTrue") && key === "mark" && !d.turn) shift(9, -8, "真星引路");
     if (has("choseStar") && key === "mark") shift(3, -3, "锁定星位");
     if (has("stoveHome") && key === "protect" && !has("qinLed"))

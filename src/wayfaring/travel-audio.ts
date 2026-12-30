@@ -11,6 +11,20 @@ interface TravelSound {
   start?: TravelEffect;
   arrive?: TravelEffect;
 }
+// Transients share the effects slider. Keep the launch, omen and landing
+// audible without covering the much softer opening and closing phrases.
+const travelLevels: Partial<Record<TravelEffect | "water-drop", number>> = {
+  "sword-lift": .17,
+  "sword-touchdown": .17,
+  "water-drop": .14,
+  "boat-cast-off": .18,
+  "boat-dock": .17,
+  "trail-step": .40,
+};
+export function travelEffectGain(effect: TravelEffect | "water-drop") {
+  return travelLevels[effect] ?? 1;
+}
+
 const flightWind = { ambient: "mountain-wind", quietAmbience: true } as const;
 export const travelSounds = {
   firstSword: { ...flightWind, music: "grand-first-flight" },

@@ -32,6 +32,7 @@ const props = defineProps<{
   viaName?: string;
   closeLabel?: string;
   swordPractice?: boolean;
+  matchEntry?: boolean;
   firstSwordFlight?: boolean;
   /** The story may show a crosswind or sudden loss of lift, in viewport percent. */
   flightOffset?: (progress: number) => number;
@@ -56,8 +57,17 @@ const airborne = computed(() => mode.value === "flight");
 if (airborne.value) holdForFlightPresentation();
 const travelAudio = useTravelAudio();
 const sound = journeySound(props.scenery, props.game.realm, !!props.firstSwordFlight && !props.startProgress, !!props.swordPractice);
-const audioStage = travelAudio?.enter(landfall ? {
-  ...sound, scoreLevel: () => 1 - .65 * ease(progress.value, .53, .88),
+// The short journeys can end mid-phrase in the longer road recordings.
+// Close the phrase against the actual approach, including after a pause.
+// Let sustained notes die away before the bass picks up the next phrase.
+const fadeFrom = sound.music === "cloud-road" || sound.music === "void-road" ? .66
+  : sound.music === "sword-road" || sound.music === "sailing-road" ? .81 : undefined;
+const audioStage = travelAudio?.enter(fadeFrom !== undefined ? {
+  ...sound,
+  scoreLevel: () => {
+    const bow = landfall ? 1 - .65 * ease(progress.value, .53, .88) : 1;
+    return bow * (1 - ease(progress.value, fadeFrom, 1));
+  },
 } : sound);
 let startPlayed = false;
 let landingStarted = false;
@@ -72,7 +82,8 @@ const gait = computed(
   () => Math.floor((progress.value * props.scenery.duration) / 110) % 8,
 );
 const walking = computed(
-  () => !!sheet.value && !sheetFailed.value && frame.value.phase !== "arrived",
+  () => !!sheet.value && !sheetFailed.value && frame.value.phase !== "arrived"
+    && !(props.matchEntry && frame.value.phase === "landing"),
 );
 const rider = computed(() => {
   if (swordPose.value && frame.value.phase === "takeoff")
@@ -80,7 +91,17 @@ const rider = computed(() => {
   if (airborne.value && props.flightOffset)
     return { ...frame.value, y: frame.value.y + props.flightOffset(progress.value) };
   if (airborne.value) return frame.value;
-  if (mode.value === "walk") return { ...frame.value, x: 44 + progress.value * 14, y: 80, scale: 1 };
+  if (mode.value === "walk") {
+    const x = 44 + progress.value * 14;
+    const entry = props.matchEntry && props.scenery.landing;
+    const approach = entry ? frame.value.destination : 0;
+    return {
+      ...frame.value,
+      x: entry ? x + (entry.x - x) * approach : x,
+      y: 80,
+      scale: 1 + approach * .9,
+    };
+  }
   const origin = props.scenery.boatDeparture;
   const underwayX = 28 + progress.value * 27;
   const x = origin ? underwayX + (origin.x - underwayX) * frame.value.departure : underwayX;
@@ -89,6 +110,7 @@ const rider = computed(() => {
   // The painted ferry already has a moored boat. The arriving hull pulls up alongside it.
   return { ...frame.value, x: x + (84 - x) * dock, y: y - 7 * dock, scale: 1 - 0.42 * dock };
 });
+const onBank = computed(() => props.matchEntry && frame.value.landed > .92);
 const ashore = computed(() => {
   const { disembark, landing } = props.scenery;
   if (!disembark || !landing) return;
@@ -437,7 +459,7 @@ onUnmounted(() => {
         />
       </div>
       <WalkingActor v-if="ashore && frame.landed > 0" class="voyage-landing" :character="heroId" :label="game.name"
-        :position="ashore" :moving="moving" :frame="gait" :facing="progress < 1 ? -1 : 1" :style="{ opacity: frame.landed }" />
+        :position="ashore" :moving="moving && !onBank" :frame="gait" :facing="progress < 1 && !onBank ? -1 : 1" :style="{ opacity: frame.landed }" />
       <div v-if="airborne" class="flight-grounded"
         :style="{ left: `${frame.x}%`, top: `${frame.y}%`, opacity: frame.landed }">
         <span class="landing-shadow" :style="{ opacity: frame.grounded }"></span>

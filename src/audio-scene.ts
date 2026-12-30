@@ -95,7 +95,11 @@ export function gameAudioScene(
   arrayActive = false,
 ): { music: MusicCue; ambient: AmbientCue | null } {
   if (!s) return { music: "grand-theme", ambient: null };
-  if(s.high && s.status!=="dead")return {music:highMusic(s),ambient:null};
+  if (s.high && s.status !== "dead") {
+    const { trip, scene, duel } = s.high;
+    const shore = !duel && !trip && scene === "ford";
+    return { music: highMusic(s), ambient: shore ? "waterside" : null };
+  }
   if (s.status === "dead") return { music: deathView(s).music, ambient: null };
   if (s.status === "complete" && s.nascentJourney.ending.legacy.witnessed) {
     const taught = s.nascentJourney.ending.outcome === "teach";
@@ -103,7 +107,14 @@ export function gameAudioScene(
   }
   if (s.status === "alive") {
     const music = secondMusic(s);
-    if (music) return { music, ambient: s.second?.scene === "ferry" ? "waterside" : null };
+    if (music) {
+      const scene = s.second?.scene;
+      const ambient = scene === "ferry" ? "waterside"
+        : s.second?.duel ? null
+        : scene === "snow" ? "snow-wind"
+        : scene === "frontier" ? "mountain-wind" : null;
+      return { music, ambient };
+    }
     const current = firstScore(s);
     if (current) return current;
     // The opening rescue is fought in place before any journey chapter exists.

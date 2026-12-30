@@ -1,4 +1,5 @@
 import type { State } from "../world";
+import { canGraft, orchardHint } from "../high-realms/orchard";
 import { routeInfo, traces } from "../high-realms/expeditions";
 import { isRoute, place, sites, tripSite, type Site } from "./volume-atlas";
 
@@ -130,6 +131,7 @@ function status(s: State, key: Site) {
     valley: ["spring"],
     stele: ["well"],
   };
+  if (key === "pear" && canGraft(s)) return "可接枝";
   if (h("sky-" + id) || h("lesson-" + id) || flags[key]?.some(h)) return "已了";
   if (
     (hall &&
@@ -150,6 +152,8 @@ function status(s: State, key: Site) {
 function vTrace(s: State, k: string) {
   const r = s.high?.routes?.[k],
     a = traces[k];
+  if (k === "pear" && s.high?.marks.includes("lesson-pear"))
+    return orchardHint(s);
   if (!a) return "";
   if (k === "heavenScale" && s.high?.marks.includes("scaleLost"))
     return "断索垂在阶下。阙行舟已带走了剑图。";
@@ -198,7 +202,9 @@ export function historyRows(s: State) {
         label: status(s, key),
         detail:
           after ||
-          note ||
+          (key === "pear" && note && s.high?.marks.includes("lesson-pear")
+            ? note + " " + orchardHint(s)
+            : note) ||
           vignettes[key] ||
           vTrace(s, k) ||
           "这一路曾经亲身走过。",

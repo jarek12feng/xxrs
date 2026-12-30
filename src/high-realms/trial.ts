@@ -1,3 +1,4 @@
+import { canGraft } from "./orchard";
 import { saveTrack, detour } from "./expeditions";
 import { intervene, trace } from "../puzzles/insight";
 import { customScale } from "../puzzles/scales";
@@ -204,7 +205,11 @@ export function trial(
       } else if (Object.hasOwn(old, k)) {
         p.mark("lesson-" + k);
         delete v.trip;
-        b.last = old[k as Lesson].proved + "　" + uses[k as Lesson];
+        b.last =
+          old[k as Lesson].proved +
+          "　" +
+          uses[k as Lesson] +
+          (k === "pear" && canGraft(s) ? " 旧枝已有新芽，可回园接枝。" : "");
       } else
         b.last +=
           k === "forgeEcho"

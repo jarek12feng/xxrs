@@ -160,7 +160,7 @@ function stopBreakthroughScore() {
 import { createFileEffects } from "./file-effects";
 import { nascentLandmark } from "./nascent-journey/landmark";
 import { provideEndingAudio } from "./nascent-journey/ending-audio";
-import { provideTravelAudio, type TravelBed } from "./wayfaring/travel-audio";
+import { provideTravelAudio, travelEffectGain, type TravelBed } from "./wayfaring/travel-audio";
 import { provideFlightPresentation } from "./wayfaring/flight-presentation";
 import { endingAudioFiles } from "./nascent-journey/ending-sound-cues";
 import { afterAudio } from "./nascent-soul/after-audio";
@@ -198,10 +198,10 @@ const endingAudio = provideEndingAudio(cue => sound.cue(cue, {channel: "ending-m
 let departureAudio: TravelBed = { music: "home", ambient: null };
 let travelScore: symbol | undefined;
 const travelOnStage = provideTravelAudio(
-  cue => sound.cue(cue, { channel: "travel-actions" }),
+  cue => sound.cue(cue, { channel: "travel-actions", gain: travelEffectGain(cue) }),
   () => sound.stopChannel("travel-actions"),
   () => departureAudio,
-  cue => music?.cut(cue),
+  cue => music?.cut(cue, true),
 );
 const audibleTravel = computed(() => titleScreen.value || game.value?.pending ? undefined : travelOnStage.value);
 const flightPresentation = provideFlightPresentation();
@@ -1314,7 +1314,7 @@ async function executeAct(intent: Intent, accent?: SoundCue) {
         thunderFilm.value=true;
       else cinema.show(film);
     } : undefined);
-    if (ok && !activeFilm.value && !thunderFilm.value && n.qiJourney.volume) {
+    if (ok && !activeFilm.value && !thunderFilm.value && !travelOnStage.value && n.qiJourney.volume) {
       const cue = accent ?? n.qiJourney.volume.cue;
       if (!inSecond(n)&&!n.high) sound.cue(cue, {channel:"first-volume"});
       else if (cue!=="cloth-lift" && cue!=="minor-settle") {

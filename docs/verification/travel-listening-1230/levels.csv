@@ -1,0 +1,13 @@
+路线,音乐音量,音乐轨起播时间 (秒),抵达后最后一秒音量超过 0.01 的音乐,混音峰值 dBFS,双声道满幅样本数,录音与计时差 (毫秒)
+听松山,45%,home -0.1 / mystery 7.63,mystery,-18.0,0,7
+听松山,8%,home -0.09 / mystery 7.6,mystery,-29.1,0,3
+无名渡,45%,grand-realm -0.14 / grand-first-flight 3.23 / survey 12.24,survey,-17.2,0,5
+无名渡,8%,grand-realm -0.11 / grand-first-flight 3.23 / survey 12.23,survey,-28.5,0,-2
+雪岭,45%,grand-mountains -0.11 / sword-road 3.19 / hollow-stone 8.8,hollow-stone,-16.9,0,7
+雪岭,8%,grand-mountains -0.13 / sword-road 3.22 / hollow-stone 8.83,hollow-stone,-32.0,0,-1
+归潮深殿,45%,last-banner 0.04 / cloud-road 3.28 / split-echo 8.9,split-echo,-15.7,0,-6
+归潮深殿,8%,last-banner -0.22 / cloud-road 3.24 / split-echo 8.85,split-echo,-30.7,0,2
+古渡,45%,last-banner 0.05 / sailing-road 3.28 / split-echo 9.8,split-echo,-15.5,0,4
+古渡,8%,last-banner -0.15 / sailing-road 3.27 / split-echo 9.78,split-echo,-29.3,0,8
+无春药谷,45%,grand-ruins 0.05 / void-road 3.26 / split-echo 8.08,split-echo,-15.7,0,-2
+无春药谷,8%,grand-ruins -0.13 / void-road 3.21 / split-echo 8.03,split-echo,-30.7,0,4

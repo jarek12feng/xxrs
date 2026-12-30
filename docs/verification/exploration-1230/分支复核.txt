@@ -1,0 +1,32 @@
+blade starSea 21 元婴从海底探出头。人界的日月，竟同悬在一片叶上。　倒星 · 认清门外真星
+blade skyWall 26 一截界骨落入掌心。只消将它埋进阵眼，便能让人界的山河自行镇住裂隙。　界骨 · 裂界卸震
+blade shuttle 170 穿隙多削十点基础气势。破招时避开至多八点基础伤害，气势只剩三成或更低时，再避开余劲的一半。
+blade heavenScale 可选 [ 'joinGuard', 'soloGuard' ]
+blade heavenScale 27 承伤 55000　碑林真影　败。阙行舟抢在石门合拢前取走归窍剑图。你再回头，阵纹已经暗了。
+blade ally 可选 [ 'joinGuard' ]
+blade ally 27 · 母印回锋　胜。阙行舟分出半张剑图。“另一半你拿着。看清它回头那一剑。”辨后攻可用归窍。
+breath starSea 20 元婴从海底探出头。人界的日月，竟同悬在一片叶上。　倒星 · 认清门外真星
+breath skyWall 27 一截界骨落入掌心。只消将它埋进阵眼，便能让人界的山河自行镇住裂隙。　界骨 · 裂界卸震
+breath shuttle 170 穿隙多削十点基础气势。破招时避开至多八点基础伤害，气势只剩三成或更低时，再避开余劲的一半。
+breath heavenScale 可选 [ 'joinGuard', 'soloGuard' ]
+breath heavenScale 27 伤 0　母印回锋　胜。阙行舟收起空鞘。全图入手，辨后出剑更强。阙行舟在界桩上留了一道封剑。
+breath ally 可选 [ 'joinGuard' ]
+breath ally 27 0　母印回锋　胜。阙行舟分出半张剑图。“另一半你拿着。看清它回头那一剑。”辨后攻可用归窍。
+spring starSea 21 元婴从海底探出头。人界的日月，竟同悬在一片叶上。　倒星 · 认清门外真星
+spring skyWall 27 一截界骨落入掌心。只消将它埋进阵眼，便能让人界的山河自行镇住裂隙。　界骨 · 裂界卸震
+spring shuttle 170 穿隙多削十点基础气势。破招时避开至多八点基础伤害，气势只剩三成或更低时，再避开余劲的一半。
+spring heavenScale 可选 [ 'joinGuard', 'soloGuard' ]
+spring heavenScale 27 · 太素守神 · 母印回锋　败。阙行舟抢在石门合拢前取走归窍剑图。你再回头，阵纹已经暗了。
+spring ally 可选 [ 'joinGuard' ]
+spring ally 27 · 母印回锋　胜。阙行舟分出半张剑图。“另一半你拿着。看清它回头那一剑。”辨后攻可用归窍。
+
+天外梭门，已得山河砚后对照
+blade 直抵 artPass,slowPass 手拓 late 10
+blade 勘路 artPass,slowPass 手拓 solo 9
+blade shuttle 170 穿隙多削十点基础气势。破招时避开至多八点基础伤害，气势只剩三成或更低时，再避开余劲的一半。
+breath 直抵 slowPass 手拓 late 10
+breath 勘路 slowPass 手拓 solo 9
+breath shuttle 170 穿隙多削十点基础气势。破招时避开至多八点基础伤害，气势只剩三成或更低时，再避开余劲的一半。
+spring 直抵 slowPass 手拓 late 10
+spring 勘路 slowPass 手拓 solo 9
+spring shuttle 170 穿隙多削十点基础气势。破招时避开至多八点基础伤害，气势只剩三成或更低时，再避开余劲的一半。

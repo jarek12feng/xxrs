@@ -1,4 +1,5 @@
-import {arrival,distance} from "./expeditions";
+import { canGraft } from "./orchard";
+import { arrival, distance, raceNotice } from "./expeditions";
 import { lives } from "../timeline/cultivators";
 import { oldPromises } from "./old-promises";
 import type { Page } from "./page";
@@ -16,13 +17,15 @@ function fork(
   months: number,
 ) {
   if (!places(p.s).includes(site)) return;
+  const span = distance(p.s, site, months),
+    alert = raceNotice(p.s, site, span);
   p.add(
     "follow-" + site,
     text,
-    hint,
-    () => arrival(p,site,hint+"。"),
+    hint + (alert ? " · " + alert : ""),
+    () => arrival(p, site, hint + "。", span),
     "",
-    distance(p.s,site,months),
+    span,
   );
 }
 export function signs(p: Page) {
@@ -79,7 +82,13 @@ export function signs(p: Page) {
       break;
     case "one":
       if (v.power === 1800)
-        fork(p, "pear", "循梨香重访旧园", "试一试树下那把旧尺", 3);
+        fork(
+          p,
+          "pear",
+          "循梨香重访旧园",
+          canGraft(s) ? "一枝两地，回园接枝" : "试一试树下那把旧尺",
+          3,
+        );
       break;
     case "middle":
       fork(

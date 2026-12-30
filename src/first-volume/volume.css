@@ -191,6 +191,19 @@ header button:first-of-type {
   font: normal 0.84em/1.5 system-ui;
   margin-top: 3px;
 }
+/* The left side of the mountain path falls away below the tree. */
+.volume-view[data-stage="track"] .hero-body {
+  left: calc(49vw - 14.5%);
+}
+.volume-view.fighting:has(.actor-body[data-foe="badger"]) .hero-body {
+  left: calc(40vw - 14.5%);
+  bottom: 22%;
+}
+.volume-view.fighting .actor-body[data-foe="badger"] {
+  left: calc(58vw - 14.5%);
+  bottom: 22%;
+  height: 36%;
+}
 .terrace .hero-body {
   left: 52%;
   bottom: 18%;

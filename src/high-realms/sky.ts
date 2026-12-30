@@ -850,9 +850,26 @@ export function sky(p: Page) {
         "knock",
         "slowSky",
       );
-      add("rush", "强攻界壁", "裂界占先，反震带入护婴", () =>
-        go("split", "剑光先入界。反震还悬在头顶。", "rushSky", "knock"),
-      );
+      {
+        const earth = has("sky-skyWall") && has("sky-thunderWell");
+        const guide = earth
+          ? "界骨接住反震，雷脊把它引回天外，护婴首合借雷反击。"
+          : has("twinPlate")
+            ? "双盘相错，反震落在了两盘之间。"
+            : "";
+        add(
+          "rush",
+          earth ? "以界骨接雷脊，强攻界壁" : "强攻界壁",
+          guide ? "裂界占先 · " + guide : "裂界占先，反震带入护婴",
+          () =>
+            go(
+              "split",
+              "剑光先入界。" + (guide || "反震还悬在头顶。"),
+              "rushSky",
+              "knock",
+            ),
+        );
+      }
       add("stay", "留界立传", "先看归山后的去处", () => go("stayConfirm"));
       break;
     case "stayConfirm":
@@ -951,7 +968,17 @@ export function sky(p: Page) {
       )[k];
       show(
         "天关 · " + title,
-        text,
+        text +
+          (k === "split" && has("sky-skyWall")
+            ? " 阵脚里那一寸界骨，替你接住了罡风。"
+            : k === "protect" && has("graftHome")
+              ? " 眉心忽然一凉。故乡的第一朵梨花，正迎着劫雷开。"
+              : k === "protect" && has("sky-headwater")
+                ? " 当年送还人界的那滴水，顺着心脉流了回来。"
+                : k === "mark" && has("starPlate")
+                  ? " 回星墟带出的主盘指向了真星。"
+                  : ""),
+
         k === "split"
           ? "sky-fault"
           : k === "protect"

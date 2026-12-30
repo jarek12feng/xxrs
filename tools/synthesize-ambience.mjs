@@ -33,19 +33,17 @@ function lowpass(sample, state, cutoff) {
 
 function wind(seed, channel) {
   const random = rng(seed + channel * 7919);
-  const air = { value: 0 },
-    whistle = { value: 0 };
+  const rumble = { value: 0 }, air = { value: 0 }, edge = { value: 0 };
   const out = new Float32Array(N + FADE);
   for (let i = 0; i < out.length; i++) {
     const t = i / RATE;
-    // Gusts breathe over the whole loop; integer cycle counts keep them periodic.
-    const gust =
-      0.55 + 0.28 * wave(1, t + channel * 0.9) + 0.12 * wave(3, t + channel * 0.4);
-    const airNoise = lowpass(random() * 2 - 1, air, 1100);
-    // A narrow high band reads as air moving past stone, not as white noise.
-    const high = lowpass(random() * 2 - 1, whistle, 2600) - whistle.value;
-    const swell = 0.5 + 0.5 * wave(2, t + channel * 1.7);
-    out[i] = airNoise * gust * 1.6 + high * swell * 0.5;
+    // Leave space between gusts. Two low passes remove the steady bright
+    // hiss of the old single-pole noise bed; roll off sub-bass as well.
+    const gust = 0.50 + 0.25 * wave(3, t + channel * 0.6)
+      + 0.17 * wave(5, t) + 0.08 * wave(9, t + channel * 0.2);
+    const airNoise = lowpass(random() * 2 - 1, air, 240 + 210 * gust);
+    const body = lowpass(airNoise, edge, 370 + 330 * gust);
+    out[i] = (body - lowpass(body, rumble, 105)) * gust;
   }
   return out;
 }
@@ -94,8 +92,8 @@ function seamless(x) {
   return out;
 }
 
-/** Matches the other ambience beds: -31 dBFS RMS, never peaking above -1 dBFS. */
-function normalize(channels) {
+/** Most beds use -31 dBFS RMS. Leave the wind 6 dB lower in exposed rests. */
+function normalize(channels, target) {
   let peak = 0,
     energy = 0,
     count = 0;
@@ -106,7 +104,7 @@ function normalize(channels) {
       count++;
     }
   const rms = Math.sqrt(energy / count) || 1;
-  const gain = Math.min(0.891 / peak, 0.0282 / rms);
+  const gain = Math.min(0.891 / peak, target / rms);
   return channels.map((c) => c.map((v) => v * gain));
 }
 
@@ -140,6 +138,6 @@ const beds = {
   "market-hum": [market(20261115, 0), market(20261115, 1)],
 };
 for (const [id, channels] of Object.entries(beds)) {
-  writeFileSync(join(out, `${id}.wav`), wav(normalize(channels.map(seamless))));
+  writeFileSync(join(out, `${id}.wav`), wav(normalize(channels.map(seamless), id === "mountain-wind" ? 0.0141 : 0.0282)));
   console.log(`wrote ${join(out, `${id}.wav`)}`);
 }

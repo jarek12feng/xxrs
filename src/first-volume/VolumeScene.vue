@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import VolumePassage from "../wayfaring/VolumePassage.vue";
+import { useVolumePassage } from "../wayfaring/useVolumePassage";
 import People from "../relationships/People.vue";
 import MountainChart from "../wayfaring/MountainChart.vue";
 import VolumeAtlas from "../wayfaring/VolumeAtlas.vue";
@@ -62,6 +64,7 @@ function stop() {
   auto.value = false;
   clearTimeout(timer);
 }
+const { passage, act, landed } = useVolumePassage(props, () => frame.value.image, () => frame.value, dock);
 async function take(action: string) {
   if (props.paused || props.busy || lock.value || log.value) return;
   if (action === "auto" && auto.value) {
@@ -73,7 +76,7 @@ async function take(action: string) {
   if (v.value.scene === "flight")
     descent.value = action === "debts" ? "" : action;
   const before = v.value.foe;
-  const ok = await props.act({ type: "volume", step: v.value.step, action });
+  const ok = await act(action);
   lock.value = false;
   if (
     ok &&
@@ -170,7 +173,9 @@ const bag = computed(() => {
 });
 </script>
 <template>
-  <main
+  <VolumePassage v-if="passage" :game="game" :route="passage" :audible="audible"
+    @sound="emit('sound')" @done="landed" />
+  <main v-else
     class="volume-view"
     :data-stage="v.scene"
     :data-landing="landing || undefined"

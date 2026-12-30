@@ -199,6 +199,22 @@ it("御剑配乐可暂停续播，飞行以轻风衬底，进场后结束声场"
   expect(s.stop).toHaveBeenCalledTimes(2);
 });
 
+it.each([1, 2, 3] as const)("境界 %i 的旅行收乐跟随画面，暂停不提前收尾", async realm => {
+  const s = await mount("flight", 0, false, undefined, { realm });
+  const level = s.onStage.value!.scoreLevel!;
+  await s.tick(1000);
+  expect(level()).toBe(1);
+  await s.tick(1800);
+  const tail = level();
+  expect(tail).toBeGreaterThan(0);
+  expect(tail).toBeLessThan(realm === 1 ? .6 : .25);
+  await s.click("暂停");
+  await s.tick(2300);
+  expect(level()).toBe(tail);
+  await s.click("继续飞行");
+  await s.tick(2600);
+  expect(level()).toBe(0);
+});
 it("金丹穿云壁由配乐和轻风贯穿起落", async () => {
   const s = await mount("flight", 0, false, {domain: "golden", from: "home", to: "wall"}, { realm: 2 });
   expect(s.onStage.value).toMatchObject({ music: "grand-flight", ambient: "mountain-wind", quietAmbience: true });

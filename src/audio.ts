@@ -14,6 +14,14 @@ const defaults: SoundSettings = {
   ambience: 0.25,
   effects: 0.35,
 };
+// Match exposed wind and water loops to the quieter mountain wind.
+// Apply the trim per voice so the outgoing ambience keeps its own level.
+const ambienceLevels: Partial<Record<AmbientCue, number>> = {
+  "wind-chimes": .30,
+  "snow-wind": .28,
+  "open-sea": .50,
+  waterside: .44,
+};
 export function soundSettings(raw: string | null): SoundSettings {
   try {
     const x = JSON.parse(raw || "null");
@@ -37,7 +45,10 @@ export function createSoundscape(
   ambientFactory?: (url: string) => HTMLAudioElement,
 ) {
   const ambient = files
-    ? createLoopPlayer<AmbientCue>("wind-chimes", audioUrl, ambientFactory)
+    ? createLoopPlayer<AmbientCue>(
+        "wind-chimes", audioUrl, ambientFactory, undefined, undefined, undefined,
+        cue => ambienceLevels[cue] ?? 1,
+      )
     : undefined;
   let ambientCue: AmbientCue | null = null;
   let proceduralAmbience = true;

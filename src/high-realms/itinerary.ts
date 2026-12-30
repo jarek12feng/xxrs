@@ -1,3 +1,4 @@
+import { canGraft, orchardMarks, validOrchard } from "./orchard";
 import { validRoutes } from "./expeditions";
 import { lives } from "../timeline/cultivators";
 import { halls, hallDone, isHall, lineageMarks } from "./lineage";
@@ -37,6 +38,7 @@ export const highStops = [
 ];
 export const fieldMarks = [
   ...lineageMarks,
+  ...orchardMarks,
   ...allKeys.map((k) => "unsealed-" + k),
   ...lessons.map((k) => "lesson-" + k),
   ...skySites.map((k) => "sky-" + k),
@@ -98,13 +100,14 @@ export function places(s: State) {
     if (!h("starPlate") && !h("lostPlate")) list.push("starRuins");
     for (const k of skySites)
       if (secretAt(k).band <= v.power && !h("sky-" + k)) list.push(k);
+    if (canGraft(s)) list.push("pear");
     for (const k of lessons)
       if (!h("lesson-" + k) && (k !== "chime" || v.power >= 2399)) list.push(k);
   }
   return list;
 }
 export function validTrip(s: State, version: number) {
-  if (!validRoutes(s, version)) return false;
+  if (!validRoutes(s, version) || !validOrchard(s, version)) return false;
   const v = s.high!,
     h = (k: string) => v.marks.includes(k),
     t = v.trip;
@@ -132,6 +135,11 @@ export function validTrip(s: State, version: number) {
   )
     return false;
   for (const place of ["twinRiver", "heavenScale"] as const) {
+    if (
+      v.routes?.[place]?.path === "ally" &&
+      h(place === "twinRiver" ? "riverTaken" : "scaleTaken")
+    )
+      return false;
     const seq = halls[place];
     const done = lineageMarks.filter(
       (m) => m.startsWith(place === "twinRiver" ? "river" : "scale") && h(m),
@@ -279,7 +287,7 @@ export const uses: Record<Lesson | SkySite, string> = {
   lamp: "回剑托灯 · 守后反击护住背心",
   shed: "蜕影 · 辨后转守卸力",
   snow: "双影 · 更易看清虚招",
-  pear: "循根 · 闭关行功更快",
+  pear: "循根 · 下次长关至多省一年。悬海、断层或天河见过异象可回园接枝",
   ruler: "校尺 · 破开界外假身",
   chime: "钟声 · 天关辨星",
   starSea: "倒星 · 认清门外真星",

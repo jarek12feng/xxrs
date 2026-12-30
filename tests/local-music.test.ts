@@ -54,6 +54,48 @@ function setup(deferred = false) {
   }, report, playback);
   return { player, audios, pending, report, playback };
 }
+it("抵达时按镜头收住旅行曲，目的地缓载也不重新扬起", async () => {
+  const { player, audios, pending } = setup(true);
+  let level = 1;
+  try {
+    player.scene("sword-road", true, () => level);
+    player.settings(true, .5);
+    player.unlock();
+    pending.shift()!();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(audios[0].volume).toBeGreaterThan(.4);
+    level = .02;
+    await vi.advanceTimersByTimeAsync(40);
+    expect(audios[0].volume).toBeLessThanOrEqual(.01);
+    player.scene("home");
+    await vi.advanceTimersByTimeAsync(600);
+    expect(audios[0].volume).toBeLessThanOrEqual(.01);
+    expect(audios[1].volume).toBe(0);
+    pending.shift()!();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(audios[0].pause).toHaveBeenCalledOnce();
+    expect(audios[1].volume).toBeGreaterThan(.4);
+  } finally { player.dispose(); }
+});
+it("跳过后马上接入目的地，旅行尾音只短暂淡出", async () => {
+  const { player, audios } = setup();
+  try {
+    player.scene("void-road");
+    player.settings(true, .5);
+    player.unlock();
+    await vi.advanceTimersByTimeAsync(2000);
+    const before = audios[0].volume;
+    player.cut("void-road", true);
+    player.scene("split-echo");
+    await vi.advanceTimersByTimeAsync(80);
+    expect(audios[0].volume).toBeGreaterThan(0);
+    expect(audios[0].volume).toBeLessThan(before);
+    expect(audios[1].volume).toBeGreaterThan(0);
+    await vi.advanceTimersByTimeAsync(80);
+    expect(audios[0].pause).toHaveBeenCalledOnce();
+    expect(audios[0].volume).toBe(0);
+  } finally { player.dispose(); }
+});
 it("山门渐强跟随镜头，受玩家音量约束并在离开时解除", async () => {
   const { player, audios } = setup();
   let gain = .2;
