@@ -1,7 +1,6 @@
 import {qiCultivationStep} from '../tools/qi-cultivation-policy';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { admissionStep } from '../tools/initiation-policy';
-import { SAVE_VERSION } from "../src/save-version";
 import { foundationStep } from "../tools/foundation-playthrough";
 import { describe, expect, it } from "vitest";
 import {
@@ -243,7 +242,7 @@ describe("v4 world progression", () => {
     expect(s.life).toBe(1);
     expect(s.legacy).toBe(0);
   });
-  it("migrates completed v3 saves without changing RNG, resources or original object", () => {
+  it("拒绝五卷之前的旧卷，原件不受影响", () => {
     const old = v3Game("旧卷", "sword", 91);
     old.status = "complete";
     old.realm = 1;
@@ -251,13 +250,9 @@ describe("v4 world progression", () => {
     old.story.choice = "missed";
     old.earned = 5;
     old.legacy = 5;
-    const before = structuredClone(old),
-      s = migrateSave(old);
+    const before = structuredClone(old);
+    expect(() => migrateSave(old)).toThrow();
     expect(old).toEqual(before);
-    expect(s.version).toBe(SAVE_VERSION);
-    expect(s.seed).toBe(91);
-    expect(s.status).toBe("complete");
-    expect(act(s, { type: "continue" }).legacy).toBe(5);
   });
   it("rejects corrupt v4 without silently stripping its world data", () => {
     const s = met();

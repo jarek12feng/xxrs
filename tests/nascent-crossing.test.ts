@@ -197,22 +197,15 @@ it("连续引航按真实月结暂停，等旧约处理后再从原舟位出发"
   expect(move(resumed, "advance").nascentSoul.ability).toBe("done");
 });
 it.each(["none", "surveyed", "sheltered", "done"] as const)(
-  "v53 %s 迁移保留真实成果，不编造中段行舟",
+  "拒绝 v53 %s，不改动原有行舟记录",
   (ability) => {
     const old = structuredClone(withoutChronicle(initial)) as any;
     old.version = 53;
     old.nascentSoul.ability = ability;
     delete old.nascentSoul.crossing;
-    const snapshot = structuredClone(old),
-      n = migrateSave(old);
+    const snapshot = structuredClone(old);
+    expect(() => migrateSave(old)).toThrow("原档未修改");
     expect(old).toEqual(snapshot);
-    expect(n.nascentSoul.ability).toBe(ability);
-    expect(n.nascentSoul.crossing.position).toBe(
-      ability === "done" ? "shore" : "near",
-    );
-    expect(n.friendJourney).toEqual(old.friendJourney);
-    expect(n.stones).toBe(old.stones);
-    expect(validState(n)).toBe(true);
   },
 );
 it("拒绝伪造抵岸与损坏字段、未来版本；完成后无重复结算", () => {

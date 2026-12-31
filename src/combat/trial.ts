@@ -227,6 +227,7 @@ export const wardWaves: Record<string, [string, Move]> = {
 };
 const backwash: Record<string, [string, Move]> = {
   ...wardWaves,
+  seals: ["六印回震", "guard"],
   domain: ["双岸雷光相撞", "discern"],
   split: ["界隙反卷", "guard"],
   testSky: ["界隙反卷", "guard"],
@@ -259,26 +260,29 @@ export function returningWave(key: string, turn: number) {
   const cycle = Math.floor(turn / 3) % 3;
   const move =
     cycle === 0 ? first : cycle === 1 ? next[first] : next[next[first]];
-  return { name, move, clue: name + " · " + moves[move] + "可散余劲" };
+  return { key, name, move, clue: name + " · " + moves[move] + "可散余劲" };
 }
 export function settleWave(
   wave: NonNullable<ReturnType<typeof returningWave>>,
   previous: string,
   move: Move,
   focus: number,
-): CombatAdjustment {
+): Extract<CombatAdjustment, { phase: "exchange" }> {
+  const seal = wave.key === "seals";
   if (move === wave.move)
     return {
       phase: "exchange",
-      damage: 8,
+      damage: seal ? 22 : 8,
       incoming: -18,
       note: wave.name + "·化去余劲",
     };
   const repeated = move === previous;
   return {
     phase: "exchange",
-    damage: repeated ? -20 : -9,
-    incoming: Math.max(8, (repeated ? 76 : 58) - Math.min(focus, 4) * 9),
+    damage: seal ? (repeated ? -7 : 0) : repeated ? -20 : -9,
+    incoming: seal
+      ? Math.max(0, (repeated ? 15 : 8) - Math.min(focus, 4) * 4)
+      : Math.max(8, (repeated ? 76 : 58) - Math.min(focus, 4) * 9),
     note: wave.name + (repeated ? "·旧招遭反噬" : "·余劲反冲"),
   };
 }

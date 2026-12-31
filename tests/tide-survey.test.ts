@@ -3,12 +3,7 @@ import { beforeCrossing, withoutChronicle } from './legacy-world';
 import { beforeAll, expect, it } from "vitest";
 import { goldenLateCheckpoint } from "../tools/golden-completion-checkpoint";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
-import {
-  tideQuote,
-  tideSchedule,
-  runTideSurvey,
-  freshTideSurvey,
-} from "../src/tide-survey";
+import { tideQuote, tideSchedule, runTideSurvey } from "../src/tide-survey";
 import { actionSound } from "../src/action-sound";
 import { actionReceipt } from "../src/action-feedback";
 import { messageThreads } from "../src/correspondence/view";
@@ -139,15 +134,12 @@ it("神识不足明确败退，耗材与轻伤可预估；中断不发奖励且�
   expect(death.herbs).toBe(s.herbs - 2);
   expect(death.stones).toBe(s.stones - 6);
 });
-it("v49迁移不补经历和奖励，未来版本及损坏记录拒绝", () => {
+it("拒绝 v49、未来版本及损坏的潮纹记录", () => {
   const s = ready(),
     old = JSON.parse(JSON.stringify(withoutChronicle(s)));
   old.version = 49;
   delete old.tideSurvey;
-  const n = migrateSave(old);
-  expect(n.tideSurvey).toEqual(freshTideSurvey());
-  expect(n.outerSea).toEqual(s.outerSea);
-  expect(n.stones).toBe(s.stones);
+  expect(() => migrateSave(old)).toThrow("原档未修改");
   expect(() => migrateSave({ ...s, version: s.version + 1 })).toThrow();
   expect(
     validState({
@@ -227,7 +219,7 @@ it("金丹补录和探潮均按境界取材，溢出时不扣物资、不花月�
   expect(dispatch(s,{type:"tideSurvey",action:"careful",id:"full-stock"})).toBe(s);
 });
 
-it("潮纹与阵眼各管下一趟，存读保留，旧档不补发",()=>{
+it("潮纹与阵眼各管下一趟，存读保留，拒绝旧档",()=>{
   const s=ready();
   s.sense=36;
   s.stones=3000;
@@ -243,7 +235,7 @@ it("潮纹与阵眼各管下一趟，存读保留，旧档不补发",()=>{
   const next=wait(pattern);
   const plain={...next,tideSurvey:{...next.tideSurvey}};
   delete plain.tideSurvey.finding;
-  expect(migrateSave({...beforeCrossing(plain),version:142}).tideSurvey.finding).toBeUndefined();
+  expect(() => migrateSave({ ...beforeCrossing(plain), version: 142 })).toThrow("原档未修改");
   const bank=side(next,false);
   expect(tideQuote(next,"deep",bank).effectiveSense-tideQuote(plain,"deep",bank).effectiveSense).toBe(6);
   const eye=wait(enter(next,false));

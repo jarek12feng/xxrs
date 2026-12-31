@@ -142,10 +142,10 @@ it("先行者失手后等玩家接应，不提前奏响门外三声", () => {
   expect(
     highView(frame("blade-gate-keepForge")).list.some((a) => a.id === "lead"),
   ).toBe(false);
-  const start = structuredClone(frame("qinFirst"));
-  // Keep this shot on a third-crossing failure even when the wedding month changes.
-  start.birthSeed = 2;
-  let s = act(start, "lead").n;
+  let s = act(frame("qinFirst"), "lead").n;
+  // The passage seed includes the wedding month. Pin the actual crossing
+  // like the clear shot above, without changing the player's birth seed.
+  s.high!.passage!.seed = 2;
   const held: number[] = [];
   for (let step = 0; step < 3; step++) {
     if (step === 1) s = act(s, "lendLamp").n;

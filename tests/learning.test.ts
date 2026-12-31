@@ -1,16 +1,15 @@
-import {cultivationMonthlyGain} from "../src/progression";
-import {cultivationMonth} from '../src/progression/cultivation';
+import { cultivationMonthlyGain } from "../src/progression";
+import { cultivationMonth } from '../src/progression/cultivation';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
-import { SAVE_VERSION } from "../src/save-version";
 import { expect, it } from "vitest";
 import {
-  dispatch,
-  validState,
-  migrateSave,
-  canGather,
-  canTrain,
-  type State,
-  type Intent,
+dispatch,
+validState,
+migrateSave,
+canGather,
+canTrain,
+type State,
+type Intent,
 } from "../src/core";
 
 const send = (s: State, c: Intent, id = `lesson-${s.seen.length}`) =>
@@ -114,15 +113,15 @@ it("already learned gifts compensate once and deterministic commands survive a s
   );
   expect(send(n, { type: "learning", choice: "spring" })).toBe(n);
 });
-it("v25 migration marks past rewards settled without grants and rejects invalid or future saves", () => {
+it("rejects v25, malformed or future saves without issuing past rewards", () => {
   const s = rescued();
   const { learning: _, ...journey } = s.journey;
   const old = { ...s, version: 25, journey };
   const snapshot = structuredClone(old);
-  const n = migrateSave(old);
-  expect(n.version).toBe(SAVE_VERSION);
-  expect(n.journey.learning).toEqual({ book: true, relic: false });
-  expect(n.journey.known).toEqual([]);
+  expect(() => migrateSave(old)).toThrow();
+  const n = migrateSave(s);
+  expect(n.journey.learning).toEqual(s.journey.learning);
+  expect(n.journey.known).toEqual(s.journey.known);
   expect(n.stones).toBe(s.stones);
   expect(old).toEqual(snapshot);
   expect(

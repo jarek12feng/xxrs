@@ -1,33 +1,40 @@
 import { expect, it } from "vitest";
-import { dispatch, migrateSave, validState } from "../src/core";
+import { createGame } from "../src/core";
 import {
   ascendantTrigger,
   ascendantReaction,
   previewArenaAction,
   resolveArenaAction,
   type Ascendant,
-  type Move,
   type ArenaContext,
 } from "../src/combat";
 import { arenaContext, gameArtContext, readiness, tacticalPreview } from "../src/combat/game";
-import { starExchange } from "../src/nascent-journey/star-recovery";
-import { trialCombatPower } from "../src/nascent-journey/ending-combat";
-import { thunderRound } from "../src/nascent-soul/thunder";
-import thunder from "../docs/promotion-save-play-20261116/thunder-start.json";
-import late from "../docs/nascent-journey-20261120/normal-month3853.json";
-import forge from "../docs/wenlan-cloud-forge-20261120/before-forge.json";
+
+function nascent() {
+  const s = createGame("沈行舟", "sword", 127);
+  s.realm = 3;
+  s.journey.main = "blade";
+  return s;
+}
 
 function equipped(active: Ascendant | null) {
-  const s = migrateSave(late);
+  const s = nascent();
   s.treasures.ascendant = { won: ["jade", "sky"], active };
   return s;
 }
 
 it("山河砚与太虚梭各占同一位，入匣不改战力，元婴先整套取整再乘战斗倍率", () => {
-  const plain = readiness(migrateSave(late));
-  expect(readiness(equipped(null))).toEqual(plain);
-  expect(readiness(equipped("jade"))).toMatchObject({ damage: 66000, armor: 42000 });
-  expect(readiness(equipped("sky"))).toMatchObject({ damage: 72000, armor: 38000 });
+  expect(readiness(equipped(null))).toEqual(readiness(nascent()));
+  for (const relic of ["jade", "sky"] as const) {
+    const s = equipped(relic);
+    s.realm = 2;
+    const base = readiness(s, 1);
+    s.realm = 3;
+    expect(readiness(s, 1000)).toMatchObject({
+      damage: Math.floor(base.damage * 1.2) * 1000,
+      armor: Math.floor(base.armor * 1.25) * 1000,
+    });
+  }
 });
 
 it.each([
@@ -110,32 +117,6 @@ it("擂台只掷一次，灵宝先镇势再算随机差值", () => {
   expect(a.playerLoss).toBeLessThanOrEqual(quote.forecast.playerLoss[1]);
 });
 
-it("星桥切磋接住守势，读档和正式命令与报价一致，回收谜题不额外反震", () => {
-  const base = migrateSave(forge);
-  base.treasures.ascendant = { won: ["jade"], active: "jade" };
-  const spar = dispatch(base, { type: "nascentJourney", action: { kind: "sparStar" }, id: "spar" });
-  const step = (move: Move) =>
-    ({ type: "nascentJourney", action: { kind: "starTurn", move }, id: "step-" + move }) as const;
-  const prepared = migrateSave(JSON.parse(JSON.stringify(dispatch(spar, step("discern")))));
-  const f = prepared.nascentJourney.starRecovery!.fight!;
-  const hit = starExchange(prepared, f, { move: "guard" });
-  const after = dispatch(prepared, step("guard"));
-  expect(validState(after)).toBe(true);
-  expect(after.nascentJourney.note).toContain("山河砚");
-  expect(after.nascentJourney.starRecovery!.fight?.hp).toBe(hit.afterHit + hit.guardHeal);
-  expect(starExchange(prepared, { ...f, mode: "recovery" }, { move: "guard" }).note).toBeUndefined();
-});
-
-it("终局三招能复现太虚梭换招收益", () => {
-  const s = equipped("sky");
-  const sequence = (["guard", "strike", "discern"] as Move[]).map((move) => ({ move, art: null }));
-  const result = trialCombatPower(s, sequence);
-  const plain = trialCombatPower(equipped(null), sequence);
-  const extra = readiness(s, 1).damage - readiness(equipped(null), 1).damage;
-  expect(result.damage - plain.damage).toBe(extra * 3 + 10);
-  expect(result.net).toBeLessThan(plain.net);
-});
-
 it("竞技场按本地单位计入出战增量，不继承元婴场的千倍量级", () => {
   function profile(id: Ascendant | null) {
     const s = equipped(id);
@@ -155,26 +136,4 @@ it("竞技场按本地单位计入出战增量，不继承元婴场的千倍量�
     attackBase: base.attackBase + 7,
     armorBase: base.armorBase + 2,
   });
-});
-
-it("雷劫先取势再守，灵宝按金丹量级只发动一次，实扣气势与预览一致", () => {
-  const s = migrateSave(thunder);
-  s.treasures.ascendant = { won: ["jade"], active: "jade" };
-  const first = dispatch(s, {
-    type: "nascentSoul",
-    action: { kind: "thunderMove", move: "discern" },
-    id: "thunder-first",
-  });
-  expect(first).not.toBe(s);
-  const next = migrateSave(JSON.parse(JSON.stringify(first)));
-  const quote = thunderRound(next, "guard")!;
-  expect(quote.exchange.note.match(/镇岳回澜/g)).toHaveLength(1);
-  expect(quote.exchange.note).toMatch(/削势 \+\d+00/);
-  const after = dispatch(next, {
-    type: "nascentSoul",
-    action: { kind: "thunderMove", move: "guard" },
-    id: "thunder-next",
-  });
-  expect(after.nascentSoul.thunder.battle?.hp).toBe(quote.battle.hp);
-  expect(validState(after)).toBe(true);
 });

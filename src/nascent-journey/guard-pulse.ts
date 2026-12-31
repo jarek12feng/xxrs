@@ -1,6 +1,6 @@
 import { hasSeamMark, splitChoice, splitOperation } from "./breach";
 import { knockReference } from "./ending-combat";
-import type { EndingState, KnockSnapshot, Operation, TrialChoice, TrialRound } from "./ending-state";
+import type { EndingState, KnockSnapshot, Operation, TrialRound } from "./ending-state";
 
 export type GuardChoice = "guardPress" | "guardRecall" | "guardDraught";
 export type GuardRescue = "mark" | "line" | "medicine";
@@ -42,13 +42,6 @@ export function validGuardRound(e:EndingState, r:TrialRound, expected:Operation|
   return r.operation===75 && r.guardRescue!==undefined && r.guardRescue===guardAnchor(e);
 }
 
-export function guardTell(s:KnockSnapshot, opening:TrialRound) {
-  if (!pulseInBody(s,opening))
-    return "靴底的砂纹纹丝不动。你抬手，石上的影子已经抬起，云外那一层却慢了半拍，还拖着一截细光。";
-  const start=s.breach?.tool==="flow" ? "刚才卷回瓶中的那股水猛地撞上腕骨。" : "门唇从身后合拢，撞得你膝下一沉。";
-  return start+"你抬手，重影与五指严丝合缝；脚底的石粉却随着每一次脉跳往外崩。";
-}
-
 export const guardLabels:Record<GuardChoice,string> = {
   guardRecall:"收回云外的婴影",
   guardPress:"按住震动的本脉",
@@ -64,8 +57,4 @@ export function guardReceipt(round:TrialRound) {
   if (round.operation===0) return "你把震力引进经脉，带着门伤稳住元婴。";
   if (round.choice==="guardDraught") return "一枚养神丹在舌底化开。两道影子合在脚边，石粉也静了。";
   return round.choice==="guardRecall" ? "云外的五指终于跟上你的手，迟了半拍的婴影合在眉心。" : "你按住跳动的本脉，第二圈石粉落回原处。手背上的婴影始终跟着你。";
-}
-
-export function guardMisstep(choice:TrialChoice) {
-  return choice==="guardRecall" ? "影子原本就贴着你，收念后脚下又崩开一道砂圈。" : "石粉静了，云外那只手却还悬着，迟迟没有落回你的袖口。";
 }

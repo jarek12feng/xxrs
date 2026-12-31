@@ -1,9 +1,7 @@
 import { beforeAll, expect, it } from "vitest";
-import { createSSRApp } from "vue";
-import { renderToString } from "vue/server-renderer";
+
 import { createGame, dispatch, migrateSave, validState, type Intent, type State } from "../src/core";
 import { originWindow } from "../src/origin-road/window";
-import PracticeChoices from "../src/presentation/PracticeChoices.vue";
 import { cultivationMonth, incidentalPractice } from "../src/progression";
 import { practiceCosts, retreatPlan } from "../src/retreat";
 import { foundationStep } from "../tools/foundation-playthrough";
@@ -87,13 +85,4 @@ it("归元息随修为与余寿结算，兼修不追过清修，旧余数不翻�
   expect(dead.status).toBe("dead");
   expect(dead.stones).toBe(last.stones);
   expect(dead.qi).toBe(last.qi);
-});
-
-it("劳作现场只在归元息主修期间说明兼修程度", async () => {
-  const view = (game: State) => renderToString(createSSRApp(PracticeChoices, {
-    game, plan: null, disabled: false, modelValue: "work",
-  }));
-  expect(await view(learned)).toContain("清修的 60%");
-  expect(await view(breath)).toContain("清修的 80%");
-  expect(await view(sword)).not.toContain("归元息");
 });

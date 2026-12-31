@@ -96,7 +96,7 @@ export function useStoryTravel(
     submitted.value = false;
     const free = !next.months && !next.stones && !next.herbs && !next.error;
     const state = game()!;
-    const continuing = state.wayfaring.trip || state.wayfaring.passage || state.nascentJourney.travel;
+    const continuing = state.wayfaring.trip || state.wayfaring.passage;
     if ((free && !continuing) || (quoted && quotedDeparture(state, next))) depart();
   }
   /** Atlas owns no local TravelMap; explicitly open every registered route. */
@@ -134,10 +134,6 @@ export function useStoryTravel(
     if (!next || !old || !selected.value || !submitted.value || next === old)
       return;
     const plan = selected.value;
-    if (plan.domain === "nascentJourney" && next.nascentJourney.travel) {
-      clearRoute();
-      return;
-    }
     if (!next.wayfaring.passage && !next.wayfaring.trip && storyArrived(next, old, plan)) {
       // A dedicated arrival scene takes over the last leg, including on skip.
       if (firstAssembly(old, next, plan.intent) ||

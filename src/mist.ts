@@ -1,10 +1,10 @@
 import { luPresent,yuArchive } from "./timeline/cultivators";
 import { adultAgeMonths } from "./hero-age";
-import { archiveMargin, homeAccount, shrineOath } from "./mist-return";
+
 import { combatSense } from "./spirit";
 import { evaluateEquipment } from "./equipment";
 import { companionPresent } from "./foundation-journey/progression";
-import { expeditionMistEcho } from "./expedition/resolution";
+
 import type { State } from "./world";
 import { companions } from "./social";
 
@@ -465,150 +465,6 @@ export function mistError(s: State, action: MistAction): string {
     if (m.revisited) return "已经记下墙后的誓言";
   }
   return "";
-}
-function roll(s: State) {
-  let x = s.seed;
-  x ^= x << 13;
-  x ^= x >>> 17;
-  x ^= x << 5;
-  s.seed = x >>> 0 || 1;
-  return Math.floor((s.seed / 4294967296) * 100) + 1;
-}
-export function runMist(input: State, action: MistAction, id: string): State {
-  if (mistError(input, action)) return input;
-  const s = structuredClone(input),
-    m = s.adventure.mist;
-  m.result = "";
-  switch (action) {
-    case "caravanBridge":
-      s.stones -= 6;
-      m.ward = true;
-      m.result =
-        "药队的货车沿你斩开的商道运来桥材。药工把便桥架到阵门边，退路有了着落。护归准备 +20，与研究护归法不叠加。青嶂托车带来一捆护栏木，却没有捎来问候。";
-      break;
-    case "receive":
-      m.stage = "letter";
-      break;
-    case "accept":
-      m.stage = "camp";
-      m.result =
-        "你把信沿旧折痕叠好，护路印朝里，收进贴身的布囊。";
-      break;
-    case "camp":
-      m.stage = "camp";
-      break;
-    case "solo":
-    case "luchi":
-    case "companion":
-      m.partner = action;
-      m.result =
-        !luPresent(s)&&action!=="companion"?(action==="solo"?"你把折返的路画好，留在灯下。":"你在旧簿里找到陆迟画的归绳，又照着药圃那页描了张根脉图。"):action === "solo"
-          ? "你把折返的路画给陆迟。他收起纸条，把柱下盘好的归绳递给你。"
-          : action === "luchi"
-            ? "陆迟带来药囊：“药圃的根脉我能帮忙。找我爹的事，也请你多费心了。”"
-            : `${mistPartner(s).name}收好行囊：“我来辨阵，你沿途留个记号。下回再有人进雾海，也好照着走。”`;
-      break;
-    case "garden":
-    case "station":
-      m.stage = action;
-      if (m.firstRoute === "none") m.firstRoute = action;
-      break;
-    case "tend":
-    case "attune": {
-      if (action === "tend") s.herbs -= 4;
-      m.garden = true;
-      const restored = action === "tend"
-        ? "你用四株灵草救活引灯草。"
-        : mistRootPractice(s)?.result ?? (m.lamp
-          ? "探灵灯照出堵塞的根脉，你沿着光纹疏通石渠。"
-          : m.partner === "luchi"
-            ? !luPresent(s)?"你按陆迟旧图标出的走向托稳草根，抽出碎石，渠水重新漫过细根。":"陆迟托住草根，你拨出堵水的碎石，渠水重新漫过细根。"
-            : "你托起草根，拨出堵水的碎石，渠水重新漫过细根。");
-      m.result = `${restored}石角递来一片引灯叶：“陈渡不是逃走的。他和陆姓修士最后一次回来，是为了接还困在山里的人。”这片叶能稳住阵中的归绳。${m.station ? "你记起废驿里那封迟到的信。他们回山接人时，归路还没有通。" : ""}`;
-      break;
-    }
-    case "decode":
-      m.station = true;
-      m.result = `${s.adventure.road.solution === "array" ? "你沿用与青嶂修阵时记下的归阵手法，独自对上旧阵的节拍。" : m.partner === "companion" ? `${mistPartner(s).name}扶住阵盘，你稳住灵气，两人让错位的阵纹重新咬合。` : "你闭目分辨灵脉，让自己的呼吸跟上旧阵。"}你发现信不是近日写的：它在等归路重新接通。抄下归阵节拍，可减轻回声阵的干扰。${m.garden ? "腰间的引灯叶随归线亮了一下，石角所说的那趟折返，如今有了来处。" : ""}`;
-      break;
-    case "gate":
-      m.stage = m.passed ? "archive" : "gate";
-      if (m.hazard === "none") m.hazard = roll(s) <= 50 ? "echo" : "wind";
-      break;
-    case "steady":
-    case "pursue":
-      m.vow = action;
-      m.result =
-        action === "steady"
-          ? "你把归绳绕过石柱，拽了两下。绳结纹丝不动。护归路入阵时消耗灵石 6，把握 +10，失败不新增伤势。"
-          : "回声还在。你在石上划下退路的记号，循声摸向阵眼。追信入阵时消耗灵石 3，失败伤势 +1，仍能带回阵眼情报。";
-      break;
-    case "challenge": {
-      const d = mistDetails(s);
-      s.stones -= d.cost;
-      m.chance = d.chance;
-      m.roll = roll(s);
-      m.attempts++;
-      if (m.roll <= m.chance) {
-        m.passed = true;
-        m.stage = "archive";
-        const opening = m.garden && m.station
-          ? m.firstRoute === "garden" ? "引灯叶先亮起来，废驿的节拍随即接上。" : "你按废驿的节拍落脚，引灯叶在绳结上亮了。"
-          : m.garden ? "引灯叶在回声里亮着，你循光拉紧归绳。" : "你按废驿的节拍数了三息，从回声的间隙迈过阵门。";
-        m.result = `${opening}${m.partner === "luchi" ? !luPresent(s)?"你照着旧图把归绳扣回阵眼。":"陆迟没有追着回声跑，而是一直握着你交给他的绳索。" : m.partner === "companion" ? `${mistPartner(s).name}回应了你的撤退信号，然后与你一起跨过最后一道阵纹。` : "你按自己留下的记号，稳稳走过了最后一道阵纹。"}把握 ${m.chance}%，判定 ${m.roll}。阵门开了。`;
-      } else {
-        const learned = !m.insight;
-        m.insight = true;
-        if (m.vow === "pursue") s.injury = Math.min(6, s.injury + 1);
-        const retreat = m.vow === "steady" ? "绳结吃紧，你顺着归绳退回阵外，身上没有添伤。" : "你避开迎面的回声，灵流仍擦过经脉，伤势 +1。";
-        const finding = learned ? "最后那声回音落得晚了一息。你记住这处空隙，下次入阵把握 +10。" : "这回再听，阵眼仍是那个节拍。你记下的空隙还管用。";
-        m.result = retreat + finding + `此行耗用灵石 ${d.cost}。把握 ${m.chance}%，判定 ${m.roll}。`;
-      }
-      break;
-    }
-    case "ward":
-      m.ward = true;
-      m.result = s.journey.mentor
-        ? "执事根据你带回的阵眼记录，教你以三息护住归绳。入阵把握 +20。"
-        : "你循着上回记下的节拍试了几遍，阵眼每次换气都要歇上三息。趁这时放绳，绳子便不再绷紧。闯阵把握 +20。";
-      break;
-    case "read":
-      m.lamp = true;
-      m.stage = "home";
-      m.result = archiveMargin(m) + "你翻开最后一页。三声铃是撤离信号，阵门原应向外开。陆迟父亲的名字在最后一队护送人里，归期那栏却空着。册角还画着陈渡教守祠妖修用药篓求援的绳结。你提起探灵灯，照见纸背上透出的旧纹。山祠那堵墙，也值得再照一回。";
-      break;
-    case "home":
-      m.stage = "home";
-      if (input.adventure.mist.stage === "shrine" && m.revisited)
-        m.result = "你把墙上的誓言拓页收进行路册。旧山祠的石壁挡得住风，下一回药队歇脚，便有灯可寻。";
-      else if (m.settled && m.station)
-        m.result = "你将废驿的归阵刻线摊在茶桌上，核对手记。" + expeditionMistEcho(s, "share");
-      break;
-    case "share":
-      m.settled = true;
-      if (m.partner === "companion")
-        s.social.affection = Math.min(100, s.social.affection + 8);
-      if (m.partner === "luchi" && luPresent(s)) s.story.trust = Math.min(6, s.story.trust + 1);
-      m.result = homeAccount(m, mistPartner(s).name, s.journey.maps.sea === 3,!luPresent(s)||yuArchive(s));
-      break;
-    case "shrine":
-      m.stage = "shrine";
-      break;
-    case "illuminate":
-      m.revisited = true;
-      m.result = shrineOath(m, mistPartner(s).name, !!s.qiJourney.traces?.includes("mortar"),!luPresent(s));
-      break;
-  }
-  const expeditionEcho = expeditionMistEcho(s, action);
-  if (expeditionEcho) m.result += expeditionEcho;
-  s.seen = [...s.seen, id].slice(-512);
-  s.log.unshift({
-    month: s.month,
-    kind: "story",
-    text: `雾海来信·${mistScenes[m.stage].title}：${m.result || mistGoal(s)}`,
-  });
-  s.log = s.log.slice(0, 180);
-  return s;
 }
 export function validMist(s: State): boolean {
   const m = s.adventure.mist;

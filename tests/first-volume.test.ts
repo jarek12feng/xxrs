@@ -3,21 +3,21 @@ import { visibleLead, missed } from "../src/insights/trail";
 import { beforeAtlas } from "./before-atlas";
 import { describe, it, expect } from "vitest";
 import {
-  createGame,
-  createPlayerGame,
-  dispatch,
-  migrateSave,
-  validState,
-  type State,
-  type Intent,
+createGame,
+createPlayerGame,
+dispatch,
+migrateSave,
+validState,
+type State,
+type Intent,
 } from "../src/core";
 import { actions } from "../src/first-volume/actions";
 import { begin } from "../src/first-volume/combat";
 import { exchangeOptions } from "../src/first-volume/exchange";
 import { readiness, tacticalPreview } from "../src/combat/game";
-import { secretBeat, startBattle, executeBattleAction, autoDecision } from "../src/combat";
+import { secretBeat, startBattle, startRealmBattle, executeBattleAction, autoDecision } from "../src/combat";
 import { opponent, responses } from "../src/first-volume/encounters";
-import { retreatInterrupted, retreatPlan } from "../src/first-volume/retreat";
+import { retreatInterrupted, retreatPlan, sittingGoal } from "../src/first-volume/retreat";
 import { offers } from "../src/first-volume/rules";
 import { activeVolume } from "../src/first-volume/state";
 import { setting, score } from "../src/first-volume/presentation";
@@ -141,11 +141,9 @@ it("长闭关仍逐息存档，异象、约期和小周天都不能跨过", () =
   expect(retreatPlan({ ...start, status: "complete" })).toBeUndefined();
 });
 describe("少年初入仙门", () => {
-  it("旧档沿原事，新人渡口抉择防重放、错页及越过当前任务", () => {
+  it("拒绝分卷前的旧档，新人渡口抉择防重放、错页及越过当前任务", () => {
     const old = createGame("旧档", "sword");
-    expect(
-      migrateSave({ ...old, version: 164 }).qiJourney.volume,
-    ).toBeUndefined();
+    expect(() => migrateSave({ ...old, version: 164 })).toThrow();
     const s = createPlayerGame("药船", "sword", 428, "insightful", "male");
     const later = route(s, "look");
     expect(
@@ -540,6 +538,15 @@ it("保留阵枢到御剑后能参悟一次，不可重复交售", () => {
     atBottle(),
     "self work pick refine work job8 work job8 base base sit sit sit sit sit sit pill pass3",
   );
+  expect(flight.qiJourney.volume!.last).toContain("守台石傀");
+  expect(flight.qiJourney.volume!.feedback).toContain("寿元 +100 年");
+  expect(setting(flight).speech).not.toContain("悬在了崖外");
+  for (const action of ["returnStone", "study", "cart"]) {
+    const landed = route(flight, action);
+    expect(landed.qiJourney.volume!.last).not.toContain("石傀的掌风");
+    expect(landed.month).toBe(flight.month);
+    expect(landed.log[1]?.text).toContain("守台石傀");
+  }
   const joined = route(flight, "returnStone next");
   expect(joined.sense).toBe(flight.sense + 2);
   expect(joined.qiJourney.volume!.flags.core).toBeUndefined();
@@ -808,12 +815,17 @@ describe("炼气接入公共战斗", () => {
 
 it("青木缚形逐合扣草，自动无权动用库存，缺药时不能强发", () => {
   const base = route(enter(), "spring pledge");
+  const menu = offers(base);
+  expect(menu.find(a => a.id === "auto")!.hint).not.toMatch(/草|药/);
+  expect(menu.find(a => a.id === "guard")!.hint).not.toMatch(/草|药/);
+  expect(menu.find(a => a.id === "springBind")!.hint).toMatch(/耗草 1 株.*催藤/);
   const options = exchangeOptions(actions(base));
   expect(
     options.choices.find((x) => x.id === "springBind")?.forecast.herbs,
   ).toBe(1);
   const next = route(base, "springBind");
   expect(next.herbs).toBe(base.herbs - 1);
+  expect(next.qiJourney.volume!.feedback).toContain("草 -1");
   expect(next.qiJourney.volume!.turn).toBe(1);
   expect(next.qiJourney.volume!.prev).toBe("guard");
   expect(next.qiJourney.volume!.last).toContain("青木缚形");
@@ -970,4 +982,87 @@ it("渡口、选书、泉眼与一炉灵铁沿用同一门招式，泉眼只许�
   expect(equipped.qiJourney.volume!.last).toContain("分雨斩");
   expect(equipped.month - iron.month).toBe(sword.months);
   expect(equipped.journey.equipped).toBe("sword");
+});
+
+it("初次约剑先说清三合两破，首炉先说明铸成即御", () => {
+  const lamp = route(enter(), "blade");
+  expect(setting(lamp).speech).toContain("破我两招");
+  const gear = route(enter(), spring + " strike win shed plant work pick work shed refine contest win");
+  for (const id of ["sword", "vial"]) {
+    expect(offers(gear).find(x => x.id === id)?.hint).toContain("铸成即御");
+    expect(route(gear, id).journey.equipped).toBe(id);
+  }
+});
+
+it("打坐报实际进境，小周天前停步，通脉后教剑经追击", () => {
+  const s = route(enter(), spring.split(" sit sit sit orbit")[0]!);
+  const next = route(s, "sit");
+  expect(next.qiJourney.volume!.last).not.toContain("悬剑");
+  expect(next.qiJourney.volume!.feedback).toContain("距小周天还差 " + (119 - next.qi));
+  const full = route(next, "sit sit");
+  expect(full.qiJourney.volume!.feedback).toContain("可通小周天");
+  const trained = route(full, "orbit wait pass");
+  expect(trained.qiJourney.volume!.feedback).toContain("辨影后反击");
+  expect(trained.qiJourney.volume!.feedback).toContain("炼气中期");
+  const later = structuredClone(trained);
+  later.qi = 240;
+  later.qiJourney.gates = 1;
+  later.stones = 0;
+  expect(sittingGoal(later)).not.toContain("可探内府");
+});
+
+it("首炉剑瓶只报真实增伤与卸力，致命一击不报灵瓶挡伤", () => {
+  const gear = route(enter(), spring + " strike win shed plant work pick work shed refine contest win");
+  for (const id of ["sword", "vial"]) {
+    const s = route(gear, id);
+    expect(s.qiJourney.volume!.feedback).toContain(id === "sword" ? "破敌" : "护体");
+    if (id === "vial") {
+      expect(route(s, "sit").qiJourney.volume!.last).not.toContain("悬剑");
+    }
+    const p = actions(s);
+    begin(p, "copper");
+    p.v.roll = 2;
+    const row = exchangeOptions(p).choices.find(c => c.id === "strike")!;
+    expect(row.relic()).toMatch(id === "sword" ? /听松灵剑.*伤敌 \+\d+/ : /归元灵瓶.*承伤 −\d+/);
+    p.v.enemy = 1;
+    expect(exchangeOptions(p).choices.find(c => c.id === "strike")!.relic()).toBe("");
+  }
+});
+
+it("高一大境界时普通妖兽的正面扑击不穿护体，错招和同境仍要承伤", () => {
+  const s = route(atBottle(), "self work pick refine work job8 work job8 base base sit sit sit sit sit sit pill pass3");
+  const preview = (realm: 0 | 1, move: "guard" | "strike") => tacticalPreview(s, {
+    battle: startRealmBattle(s, readiness(s).hp, 999, realm),
+    encounter: { realm, stage: 0, hp: 999, attack: 12, pattern: ["guard"] },
+    move, effect: "", useHerbs: false,
+    counterplay: { foe: "beast", realm },
+  })!;
+  expect(preview(0, "guard").incoming).toBe(0);
+  expect(preview(0, "guard").note).toContain("护体灵光");
+  expect(preview(1, "guard").incoming).toBeGreaterThan(0);
+  expect(preview(0, "strike").incoming).toBeGreaterThan(0);
+});
+
+it("通脉后主修连招依靠上一合，剑经追击、归元卸力、长春回气", () => {
+  const s = route(enter(), spring.split(" training medicine")[0]!);
+  for (const [main, prep, move, roll] of [
+    ["blade", "discern", "strike", 2],
+    ["breath", "guard", "discern", 1],
+    ["spring", "strike", "guard", 0],
+  ] as const) {
+    s.journey.main = main;
+    const p = actions(s);
+    begin(p, "marten");
+    p.v.hp -= 5;
+    p.v.turn = 1;
+    p.v.roll = roll;
+    const play = (prior: typeof prep | typeof move) => {
+      p.v.prev = prior;
+      return exchangeOptions(p).choices.find(x => x.id === move)!.result;
+    };
+    const plain = play(move), linked = play(prep);
+    if (main === "blade") expect(linked.damage).toBeGreaterThan(plain.damage);
+    if (main === "breath") expect(linked.incoming).toBeLessThan(plain.incoming);
+    if (main === "spring") expect(linked.healing).toBeGreaterThan(plain.healing);
+  }
 });

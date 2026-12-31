@@ -1,11 +1,8 @@
 import { yuArchive } from "../timeline/cultivators";
-import { lessonAt } from "./field-lessons";
 import { oldWays } from "./old-gate";
-import { canReachGate } from "./gate-state";
-import { pupilAt } from "./pupils";
 import { yuCartMemory } from "../expedition/cart-history";
 import type { State } from "../world";
-import { jiAtWatch, rulerPhase, wenAtCase, yuKeepsRuler } from "./people-history";
+import { rulerPhase, yuKeepsRuler } from "./people-history";
 
 export function rulerSpeech(s: State) {
   const phase = rulerPhase(s);
@@ -38,49 +35,6 @@ export function rulerSpeech(s: State) {
   if (s.foundationJourney.sister === "promised" && read)
     return "托给郁晚舟的那句话还在。来签我也翻过了，没找着她的名字。";
   return "前辈，劳您往里让让！这根长尺刚从水里提起来，别把您衣裳弄湿了。";
-}
-
-export function watchSpeech(s: State) {
-  const read = s.nascentJourney.people?.memories?.includes("watch");
-  if (jiAtWatch(s)) return read
-    ? "手松些。今夜你跟我站后头，让他们自己把灯送过去。"
-    : "还认得这个站法么？当年你送药篓过去，手里还留着一圈绳。今夜轮到他们走了。";
-  const pupil = pupilAt(s);
-  if (pupil?.form === "blade" && pupil.years > 0)
-    return pupil.years >= 80 ? "您也认得阿砚那柄木剑？您看灯钩底下，剑脊上那道槽，托过好几代弟子了。"
-      : "阿砚把木剑翻过来使了。走，咱们去灯钩下头试试。";
-  const j = s.nascentJourney;
-  if (read && canReachGate(j) && !j.gate.opened) {
-    if (j.oldSites?.ward) return "旧闸回信了。岸工照着咱们的脚印系好了副索。您摸摸，绳上还是湿的。";
-    const lamp = j.oldSites?.readings.lamp;
-    return lamp?.inspect && lamp.measure
-      ? "前辈，小师弟我背得动。可一让灯，就空不出手护他。趁开闸前，陪我走一趟？"
-      : "到偏开的木桩旁来吧。您看看剑痕，再从我肩头量一量灯。师弟，过来搭把手。";
-  }
-  if (j.oldSites?.readings.lamp?.proved && lessonAt(s)?.site === "lamp")
-    return "前辈，歪桩前还有人等您传剑。您留半道，让他自己走完，成么？";
-  if (s.nascentJourney.oldSites?.readings.lamp?.proved)
-    return "前辈接灯那半步，能再走一遍么？这回我站到小师弟那边看。";
-  if (read) return "季教习的旧图我照着走了。您从后头瞧瞧，这回灯还晃眼么？";
-  return s.qiJourney.narrative.initiation.practice === "passed"
-    ? "前辈，您方才让出的那半步，跟季教习画在灯底下的一样。"
-    : "前辈稍等，我得先送他们过去。灯举得太高，回来的人反倒看不清脚下。";
-}
-
-export function caseSpeech(s: State) {
-  const read = s.nascentJourney.people?.memories?.includes("case");
-  if (wenAtCase(s)) return read
-    ? "别急着替他添柴。你坐我这把椅子试试，正好看得见炉膛。"
-    : "过来坐。我今日只在旁边听。那孩子讲到收火，比我当年讲得明白。";
-  const pupil = pupilAt(s);
-  if (pupil?.form === "spring" && pupil.years > 0 && s.nascentJourney.location === "orchard")
-    return "梨青那把剪子，听霜比剪枝好使。您往梨树下瞧，枝头系着白线的，都留过冬了。";
-  if (read) return s.nascentJourney.location === "estate"
-    ? "您再闻闻这盏。照温执事的方子，把寒叶晚下半刻，苦味就淡了。"
-    : "风大，劳您替我压个纸角。温执事那句「夜里睡得好么」，我每回出诊都问。";
-  return s.qiJourney.narrative.initiation.kit === "independent"
-    ? "咦，这枚印怎么跟您那张药队契纸上的一样？您请坐，我去翻温执事的底方。"
-    : "前辈当心，案边的药罐还烫着呢。您要看旧方，请往这边来。";
 }
 
 // Memories record what was examined, not who was there or when a reply arrived.

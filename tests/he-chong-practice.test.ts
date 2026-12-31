@@ -9,7 +9,7 @@ import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
 import { actionReceipt } from "../src/action-feedback";
 import { carryLetter, retreatLetter } from "../src/presentation/retreat/timeline";
 import { messageThreads } from "../src/correspondence/view";
-import golden from "../docs/zhaoxuan-crossing-20261120/golden-core.json";
+import { cloudGate } from "./realm-fixtures";
 
 let division: State;
 beforeAll(() => {
@@ -164,8 +164,12 @@ it("练成前护腕可走回风扣，旧伤复裂要改练悬鞘；代人赴驿�
   expect(pactView(proxy).next).not.toContain("悬鞘");
 });
 
-it("金丹旧档在真实过月后才收到练剑近讯，回风扣改为他截横风；无凭据、北台及元婴不补记", () => {
-  const gate = dispatch(migrateSave(golden), {
+it("金丹修士在真实过月后才收到练剑近讯，回风扣改为他截横风；无凭据、北台及元婴不补记", () => {
+  const start = cloudGate();
+  const previous = home().state;
+  start.secretPact = { ...previous.secretPact, site: "away" };
+  start.correspondence = structuredClone(previous.correspondence);
+  const gate = dispatch(start, {
     type: "goldenStory",
     action: { kind: "direction", choice: "independent" },
     id: "ask",

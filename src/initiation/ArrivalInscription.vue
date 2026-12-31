@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useCinema } from "../presentation/cinema";
+import { prologues, type VolumePrologue } from "./volume-prologue";
+import PrologueLandscape from "./PrologueLandscape.vue";
 
-const props = defineProps<{ audible: boolean; riverAhead?: boolean; male?: boolean; volume?: "qi" | "foundation" | "golden" | "emergence"; lostNotes?: boolean }>();
-const emit = defineEmits<{ finish: []; toggleSound: [] }>();
+const props = defineProps<{ audible: boolean; riverAhead?: boolean; male?: boolean; volume?: "qi" | VolumePrologue; lostNotes?: boolean }>();
+const emit = defineEmits<{ finish: []; toggleSound: []; accent: [typeof prologues[VolumePrologue]] }>();
 const chapters = {
   qi: ["第一卷","少年初入仙门","炼气","上岸"],
   foundation: ["第二卷","初露锋芒","筑基","踏剑出山"],
   golden: ["第三卷","恩怨未了","金丹","推门出关"],
   emergence: ["第四卷","人间绝顶","元婴","步入礼庭"],
+  heaven: ["第五卷","天地之外","叩天门","推演破界之法"],
 } as const;
 const volume = props.volume ?? "qi";
 const [number,title,realm,enter] = chapters[volume];
-const verses = volume === "emergence" ? [[
+const prelude = props.riverAhead && volume !== "qi" ? prologues[volume] : undefined;
+const verses = prelude ? [prelude.lines] : volume === "emergence" ? [[
   "劫云散尽，满座衣冠皆起。",
   "阶前万剑低垂，独有一剑未归鞘。",
   "我抬眼望去，是天门外的星光。",
@@ -42,21 +46,31 @@ const paused = ref(document.hidden);
 let remaining = 6600;
 let start = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let accent: ReturnType<typeof setTimeout> | undefined;
+let sounded = false;
+function clearTimers() {
+  clearTimeout(timer);
+  clearTimeout(accent);
+}
 function schedule() {
   if (paused.value || reduced || screening.value) return;
   start = performance.now();
+  if (prelude && !sounded) accent = setTimeout(() => {
+    sounded = true;
+    if (props.audible) emit("accent", prelude);
+  }, Math.max(0, remaining - 4850));
   timer = setTimeout(advance, remaining);
 }
 function visibility() {
   if (paused.value === document.hidden) return;
   paused.value = document.hidden;
   if (paused.value) {
-    clearTimeout(timer);
+    clearTimers();
     remaining = Math.max(0, remaining - (performance.now() - start));
   } else schedule();
 }
 function advance() {
-  clearTimeout(timer);
+  clearTimers();
   if (screening.value) return;
   if (reduced || page.value === verses.length - 1) return emit("finish");
   // The film tells the second verse. Keep the text when playback is unavailable.
@@ -74,13 +88,14 @@ onMounted(() => {
   schedule();
 });
 onBeforeUnmount(() => {
-  clearTimeout(timer);
+  clearTimers();
   document.removeEventListener("visibilitychange", visibility);
 });
 </script>
 
 <template>
-  <section v-if="!screening" class="arrival-verse" :class="{ paused, still: reduced, last: page === 1, volume: male }" :data-volume="volume" :aria-label="male ? number + ' · ' + realm + '篇 · ' + title : '药乡来客'">
+  <section v-if="!screening" class="arrival-verse" :class="{ paused, still: reduced, last: page === 1, volume: male, journey: !!prelude }" :data-volume="volume" :aria-label="male ? number + ' · ' + realm + '篇 · ' + title : '药乡来客'">
+    <PrologueLandscape v-if="prelude && volume !== 'qi'" :chapter="volume" />
     <button ref="panel" class="verse-page" type="button" @click="advance"
       @keydown.space.prevent="!$event.repeat && advance()" @keydown.enter.prevent="!$event.repeat && advance()">
       <span class="inscription">
@@ -91,7 +106,7 @@ onBeforeUnmount(() => {
             :style="male ? { animationDelay: (.22 + i * 1.52) + 's', '--glyphs': line.length } : { animationDelay: (.18 + i * .88) + 's' }">{{ line }}</span>
         </span>
       </span>
-      <span class="turn">{{ !reduced && page < verses.length-1 ? '继续' : riverAhead && volume==='qi' ? '望向江心' : enter }} <i></i></span>
+      <span class="turn">{{ !reduced && page < verses.length-1 ? '继续' : riverAhead && volume==='qi' ? '望向江心' : prelude?.enter ?? enter }} <i></i></span>
     </button>
     <button v-if="male && !reduced && !page" class="skip-volume" type="button" @click="emit('finish')">跳过序幕 <kbd>Esc</kbd></button>
     <button type="button" class="verse-sound" :aria-pressed="audible" @click="emit('toggleSound')">
@@ -107,6 +122,9 @@ onBeforeUnmount(() => {
 :is(.cloud-prologue,.arrival-verse) ~ .immersive-shell :is(.game-hud,.quick-dock,.scene-heading,.arrival-pouch .pouch-label) {
   visibility:hidden;
   opacity:0;
+}
+.arrival-verse.volume ~ .immersive-shell .volume-view :is(header,.words,.action-bank,.response,h1) {
+  visibility:hidden;
 }
 .scene-first:has(.opening-stage.ferry-bank) > .game-hud {
   background:linear-gradient(#081e20ce, #081e2052 65%, transparent);
@@ -140,6 +158,8 @@ onBeforeUnmount(() => {
 .arrival-verse[data-volume="foundation"] {
   background:linear-gradient(90deg,#061a2640,#081f26ed 87%),url("/art/foundation-journey/journey-fork.webp") center/cover #0c2229;
 }
+.arrival-verse.journey { background: #0d2026; }
+.journey.paused :deep(*) { animation-play-state:paused; }
 .arrival-verse button {
   background:transparent; border:none; border-radius:0; box-shadow:none; color:inherit;
   font:inherit; padding:0; margin:0;
@@ -186,6 +206,8 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion:no-preference) {
   .arrival-verse { animation:ink-in .68s ease-in-out both; }
   .arrival-verse.last { animation:leave 6.6s ease-in both; }
+  .arrival-verse.journey { animation:page-turn 6.6s ease-in-out both; }
+  @keyframes page-turn { 0%,100% {opacity:0} 9%,91% {opacity:1} }
   @keyframes ink-in { from { opacity:0 } to { opacity:1 } }
 }
 .paused,.paused .lines,.paused .lines > span { animation-play-state:paused; }

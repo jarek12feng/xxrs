@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { createGame, migrateSave } from "../src/core";
+import { createGame } from "../src/core";
 import { portrait } from "../src/life-card/portrait";
-import archived from "../docs/nascent-endings-20261120/beacon-ascended.json";
+import { portraitSubject } from "./scenario-fixtures";
 
 it("问道录只投影可分享的事实，种子始终取自建角，手记和近期日志不入图", () => {
   const s = createGame("燕归", "wood", 42, "sturdy", "male");
@@ -19,10 +19,10 @@ it("问道录只投影可分享的事实，种子始终取自建角，手记和�
   expect(s).toEqual(before);
 });
 
-it("早年旧档沿用原年龄与天门事实，缺失的破境年月、建角种子均不推测", () => {
-  const s = migrateSave(archived);
+it("未记录的破境年月和建角种子不推测，沿用原年龄与天门事实", () => {
+  const s = portraitSubject();
   const p = portrait(s);
-  expect(p.chart[0].age).toBe(archived.age - archived.month);
+  expect(p.chart[0].age).toBe(s.age - s.month);
   expect(p.chartComplete).toBe(false);
   expect(p.seed).toBeUndefined();
   expect(p.gift).toBe("天舟返标");

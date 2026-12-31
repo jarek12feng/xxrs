@@ -1,13 +1,12 @@
-import { readFileSync } from "node:fs";
+import { ferryFighter } from "./realm-fixtures";
 import { beforeAll, expect, it } from "vitest";
 import { actionSound } from "../src/action-sound";
 import { combatArts } from "../src/combat/arts";
-import { dispatch, migrateSave, type State } from "../src/core";
+import { dispatch, type State } from "../src/core";
 
 let battle: State;
 beforeAll(() => {
-  const save = readFileSync("docs/outer-sea-continuation-20261113/normal-save-month1298.json", "utf8");
-  battle = migrateSave(JSON.parse(save));
+  battle = ferryFighter();
   battle.outerSea.cultivation = 60;
   battle.stones = 5000;
   for (const kind of ["prepare", "enter", "fight"] as const)

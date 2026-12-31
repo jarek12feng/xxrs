@@ -39,7 +39,7 @@ export function returnHome(p: Page) {
     case "return":
       show(
         "无名渡 · 逆剑",
-        "药船上的孩子还仰着头。青岳传剑掠过云壁，剑尖忽地一转，直指自家山门。线头沾着铜绿。",
+        "药船上的孩子还仰着头。青岳传剑折回，悬在你面前，线头沾着铜绿。你一拂剑脊，听松的钟声竟从剑里传来。",
         "wuming-riverbank",
         "",
         "split-echo",
@@ -47,7 +47,7 @@ export function returnHome(p: Page) {
       add(
         "home",
         "接剑回山",
-        "循青线入听松",
+        "循剑中钟声，回青岳听松峰",
         () => {
           recordFact(s, "goldWard");
           go("lamp", welcome(s));
@@ -76,14 +76,14 @@ export function returnHome(p: Page) {
         "twins",
         "两道同名的脉。你悄悄把一缕丹火留在墙里。",
         "lamp",
-      );
+      ).hint = "借日光细看孩子的手与墙上的影子";
       next(
         "fire",
         "焚去七道符脚",
         "needle",
         "倒悬的剑尖齐齐低了下去。袖中留下一枚符芯。",
         "ember",
-      );
+      ).hint = "先断剑符，留下符芯追查";
       if (!hasAct(s, "archive"))
         add("showScroll", "与掌门合看残页", "查凝婴旧线索 · 记下海路", () => {
           done(s, "archive");
@@ -294,12 +294,12 @@ export function returnHome(p: Page) {
       break;
     case "cross":
       if (!qin) {
-        show("炉牌", "渡头只剩一枚褪色的秦家炉牌。", "ferry");
-        next("sail", "翻越云壁", "moon");
+        show("炉牌", "渡头只剩一枚褪色的秦家炉牌。海风忽从高处吹来，云壁裂开一线。", "ferry");
+        next("sail", "翻越云壁", "moon", "你循风穿过云隙。身后，古渡没入云中。");
         break;
       }
       show(
-        "红衣问刀",
+        "云壁将开 · 红衣问刀",
         !alive
           ? "秦照晚拾起断刀，拇指一点点抹去积灰。“他死了这么多年，火里还藏着什么？”"
           : s.second!.flags.furnace
@@ -309,9 +309,10 @@ export function returnHome(p: Page) {
         "秦照晚",
         "split-echo",
       );
+      p.frame.story += "一阵海风卷走纸灰。云壁裂开一线。";
       next(
         "truth",
-        has("proof") ? "摊开桑月的账" : "把火里的事说完",
+        has("proof") ? "摊开桑月的账，再越云壁" : "把火里的事说完，再越云壁",
         "moon",
         has("proof")
           ? "她的指尖停在那个十字上。“他写十，第一横总是翘起来。”"
@@ -320,7 +321,7 @@ export function returnHome(p: Page) {
       );
       next(
         "lie",
-        "只说刀毁在火里",
+        "只说刀毁在火里，动身出海",
         "moon",
         "她捡起半片刀鞘，没再问你。",
         "lie",
@@ -339,7 +340,7 @@ export function returnHome(p: Page) {
               : "她收刀让路。“再见时，把话说清楚。”",
             w ? "qinCut" : "qinTrial",
           ),
-        "胜则与她决裂",
+        "胜则与她决裂 · 交手后越过云壁",
       );
       break;
     case "moon": {
@@ -347,13 +348,13 @@ export function returnHome(p: Page) {
         promised = s.social.bonded;
       show(
         "云壁外 · 两轮月",
-        p.su
+        "云壁在身后合拢。海上两轮月，一前一后浮出水面。" + (p.su
           ? wife
             ? "“剑穗给我。”婉宁把两道穗子系到一处。“一人守一岸，慢半拍再答。”"
             : promised
               ? "“你那一半图还在么？我的画到这儿了。”她把你的手按在第二轮月上。"
               : "苏婉宁压住潮图。“道友，第二轮月是我先找到的。你占外府，我要它的回声。”"
-          : "水上有两轮月。旧图上，第二轮月迟了半拍。",
+          : "你展开旧图，第二轮月迟了半拍。"),
         "heaven-river",
         p.su ? "苏婉宁" : "",
         "shared-tea",

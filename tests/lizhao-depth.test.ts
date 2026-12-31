@@ -5,7 +5,6 @@ import {lizhaoDepthCheckpoint} from '../tools/lizhao-depth-checkpoint';
 import {lizhaoFixture,lizhaoTick} from '../tools/lizhao-fixture';
 import {runLizhao,lizhaoQuote,type LizhaoAction} from '../src/lizhao/rules';
 import {lizhaoExchange} from '../src/lizhao/combat';
-import {freshAssay} from '../src/lizhao/assay';
 it('试炉先观察再分潮定性，误判、回港与读档保留试液，不动辅药',()=>{
  let s=lizhaoDepthCheckpoint();const initial=structuredClone(s);let serial=0;
  const act=(action:LizhaoAction)=>{const before=s,cmd={type:'lizhao' as const,id:`assay-${++serial}`,action};expect(lizhaoQuote(s,action).error).toBe('');s=dispatch(s,cmd);expect(dispatch(before,cmd)).toEqual(s);expect(dispatch(s,cmd)).toBe(s);expect(validState(s)).toBe(true);expect(migrateSave(JSON.parse(JSON.stringify(s)))).toEqual(s);};
@@ -25,10 +24,14 @@ it('弃炉可重备；时间中断不扣料、不改变药液',()=>{
  expect(interrupted.herbs).toBe(n.herbs);expect(interrupted.lizhao.assay.phase).toBe('idle');
  expect(lizhaoQuote(n,{kind:'assay',move:'drain'}).error).not.toBe('');
 });
-it('旧档保留已验药理，未验证者不补经历；损坏新档拒绝',()=>{
+it('无论是否已验药理都拒绝旧档，当前档炉况损坏也拒绝',()=>{
  const s=lizhaoDepthCheckpoint();const old=structuredClone(withoutChronicle(s)) as any;old.version=47;delete old.lizhao.assay;
- const snapshot=structuredClone(old);const n=migrateSave(old);expect(n.lizhao.assay).toEqual(freshAssay());expect(n.lizhao.recipeVerified).toBe(false);expect(old).toEqual(snapshot);
- old.lizhao.recipeVerified=true;expect(migrateSave(old).lizhao.recipeVerified).toBe(true);
+ const snapshot = structuredClone(old);
+ expect(() => migrateSave(old)).toThrow("原档未修改");
+ expect(old).toEqual(snapshot);
+ old.lizhao.recipeVerified = true;
+ expect(() => migrateSave(old)).toThrow("原档未修改");
+ const n = migrateSave(s);
  const bad=structuredClone(n);bad.lizhao.assay.phase='stable';expect(validState(bad)).toBe(false);expect(()=>migrateSave(bad)).toThrow();
 });
 it('印珠处理实际潮毒、剑借开口破枢，未装备无效且预览等于结算',()=>{

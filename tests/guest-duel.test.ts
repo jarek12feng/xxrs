@@ -1,4 +1,3 @@
-import { SAVE_VERSION } from "../src/save-version";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState } from "../src/core";
 import { beforeCrossing } from "./legacy-world";
@@ -87,7 +86,7 @@ it("responds to committed habits and does not spend blood while badly wounded", 
   expect(foundationTurn(pet, "discern")!.battle.rival!.pools.playerMana).toBe(6);
 });
 
-it("keeps a v160 ranked duel in progress intact", () => {
+it("rejects a v160 ranked duel and restores the current turn", () => {
   const base = contestCheckpoint(false, "blade");
   const s = dispatch(base, {
     type: "foundationJourney",
@@ -95,8 +94,8 @@ it("keeps a v160 ranked duel in progress intact", () => {
     id: "old",
   });
   expect(s.foundationJourney.duel?.rival).toBeTruthy();
-  const old = migrateSave({ ...beforeCrossing(s), version: 160 });
-  expect(foundationTurn(old, "guard")).toEqual(foundationTurn(s, "guard"));
+  expect(() => migrateSave({ ...beforeCrossing(s), version: 160 })).toThrow("原档未修改");
+  expect(foundationTurn(migrateSave(s), "guard")).toEqual(foundationTurn(s, "guard"));
 });
 
 it.each(["rankBlood", "rankBeast"] as const)(
@@ -151,6 +150,6 @@ it.each(["rankBlood", "rankBeast"] as const)(
     expect(s.foundationJourney.board).toEqual(base.foundationJourney.board);
     expect(battleError(s, battle)).toContain("已胜");
     expect(openRival(160, "殷烬")).toEqual({});
-    expect(migrateSave({ ...beforeCrossing(base), version: 160 }).version).toBe(SAVE_VERSION);
+    expect(() => migrateSave({ ...beforeCrossing(base), version: 160 })).toThrow("原档未修改");
   },
 );

@@ -1,4 +1,6 @@
 import { traceChoice } from "./chamber-trace";
+import { offerOrders } from "../economy/consignments/orders";
+import { herbPreference } from "../combat/herb-hints";
 import { forgeBlade } from "./tide-blade";
 import { formatLifeMonths } from "../progression/cultivation";
 import { stageGain } from "../progression/combat-gains";
@@ -17,7 +19,7 @@ import { settlePast, seasonOfPeers } from "../economy/peers/seasons";
 import { peerChoices, settleDeals, favors } from "../economy/peers/contests";
 import { peerTrials } from "./peer-trials";
 import { account, history } from "../economy/holdings";
-import { sale, finishSale } from "../economy/sales";
+import { sale } from "../economy/sales";
 import { manage, defend } from "../abode/plans";
 import { inheritance } from "../economy/legacy";
 import { record, knows } from "../economy/holdings";
@@ -124,12 +126,14 @@ export function highMusic(s: State) {
   const v = s.high!;
   if (!v.duel) {
     if (v.trip) return stage(s).frame.music;
+    if (v.scene === "seals" && s.injury && v.tries) return "parting" as const;
     if (v.scene === "finish" && v.end !== "ascend")
       return "margin-answered" as const;
-    if (v.scene === "emerge") return "honoured-guests" as const;
+    if (v.scene === "emerge") return "sky-reply" as const;
     if (v.scene === "lamp") return "herb-lamplight" as const;
     return stage(s).frame.music;
   }
+  if (v.duel.source === "seals") return "sky-weight" as const;
   if (v.scene.startsWith("storm"))
     return v.scene === "storm1"
       ? ("sky-weight" as const)
@@ -190,6 +194,7 @@ function prepare(p: Page) {
   if (!retry && !v.trip && !v.raid && !gateDispute(p)) {
     exchange(p);
     sale(p);
+    offerOrders(s, p.add);
     if (!["auction", "bid"].includes(v.scene)) {
       manage(p);
       exchangeMoves(p);
@@ -234,6 +239,22 @@ function prepare(p: Page) {
     const terms = benefit + (v.trip ? " · 四重可借首道余劲破招" : "") + (repeat ? " · 循上次败招，首重减半" : "");
     if (retry) add("focus","循裂痕推演", benefit, review, "", 2);
     else buy("focus","推演阵势",cost, 2, terms,review);
+    if (repeat && !gateDispute(p)) {
+      buy(
+        "reviewPair",
+        s.injury ? "养伤，连推两重" : "循败招连推两重",
+        cost + rate * 2,
+        3 * s.injury + 4,
+        "首重减半 · 下次交锋可抵一小境界",
+        () => {
+          const healed = s.injury > 0;
+          s.injury = 0;
+          v.focus += 2;
+          b.cue = "discern";
+          b.last = (healed ? "旧伤已愈。" : "") + "前两次失手处，你已各拆出一招。";
+        },
+      );
+    }
     if (s.injury && v.tries && !v.trip && !v.raid && !gateDispute(p)) {
       const recover = () => {
         s.injury = 0;
@@ -350,13 +371,14 @@ function prepare(p: Page) {
       b.last = "自动斗法改为" + strategies[v.auto] + "。";
     },
   );
+  const herbs = herbPreference(v.useHerbs);
   add(
     "medicine",
-    v.useHerbs ? "自动禁用灵草" : "准许自动用草",
-    v.useHerbs ? "当前允许耗草" : "当前只出无耗招",
+    herbs.text,
+    herbs.hint,
     () => {
       v.useHerbs = !v.useHerbs;
-      b.last = v.useHerbs ? "自动斗法可以动用随身灵草。" : "自动斗法不再耗草。";
+      b.last = herbs.receipt;
     },
   );
   for (const a of p.list.slice(equipmentStart)) a.section = "行装";
@@ -510,7 +532,6 @@ export function runHigh(
     b.last += " " + tideNote(s);
   if (input.high.duel && !v.duel) b.last += newVictoryText(input, s);
   closeAuction(s, input);
-  finishSale(s, input);
   if (s.estate?.due && s.month > s.estate.due && !knows(s, "paid")) {
     record(s, "brokenWord");
     s.estate.due = 0;
@@ -524,7 +545,11 @@ export function runHigh(
     b.last += homecoming(p) + afterRetreat(s,input);
   settlePast(s, input);
   settleChange(s);
+  if (input.high.duel && !v.duel) b.last = b.last.trimEnd();
   const elapsed = s.month - input.month;
+  const gain = v.power - input.high.power;
+  const cultivated = isRetreat(c.action) && input.realm === s.realm && gain > 0
+    ? (s.realm === 2 ? "丹元 +" : "婴元 +") + gain : "";
   const retreat = isRetreat(c.action) && elapsed >= 120
     ? "闭关 " + formatLifeMonths(elapsed) + "　" + Math.floor(input.age / 12) + " 岁至 " + Math.floor(s.age / 12) + " 岁"
     : "";
@@ -538,7 +563,7 @@ export function runHigh(
     .filter(([, n]) => n)
     .map(([k, n]) => k + (n > 0 ? "+" : "") + n)
     .join(" · ");
-  b.feedback = [retreat, stageGain(input, s), purseChange(s, input), b.feedback].filter(Boolean).join(" · ");
+  b.feedback = [retreat, cultivated, stageGain(input, s), purseChange(s, input), b.feedback].filter(Boolean).join(" · ");
   s.log.unshift({
     month: s.month,
     kind: "story",

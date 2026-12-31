@@ -4,38 +4,8 @@ import { createSSRApp, h, type Component } from "vue";
 import { renderToString } from "vue/server-renderer";
 import SceneBackdrop from "../src/SceneBackdrop.vue";
 import OpeningScene from "../src/scene2d/OpeningScene.vue";
-import RoadPanel from "../src/RoadPanel.vue";
-import MistPanel from "../src/MistPanel.vue";
-import { mistCheckpoint } from "../tools/mist-checkpoint";
 import SocialPanel from "../src/SocialPanel.vue";
 import WorldPanel from "../src/WorldPanel.vue";
-import { dispatch, mistScenes, type MistStage } from "../src/core";
-
-it.each(Object.keys(mistScenes).filter((k) => k !== "dormant") as MistStage[])(
-  "keeps %s chapter narration separate from touch controls",
-  async (stage) => {
-    let game = mistCheckpoint();
-    game = dispatch(game, {
-      id: "scene-letter",
-      type: "mist",
-      action: "receive",
-    });
-    game.adventure.mist.stage = stage;
-    const html = await renderToString(
-      createSSRApp({ render: () => h(MistPanel, { game, busy: false }) }),
-    );
-    expect(html).toContain(mistScenes[stage].title);
-    if (stage === "letter") {
-      expect(html).toContain("灯案上的旧信");
-      expect(html).not.toContain('data-hotspot="prepare"');
-    } else {
-      expect(html).toContain(stage === "camp" ? "雾岭岔口" : "山径与归路");
-      expect(html).toContain("行装与补给");
-    }
-    expect(html).not.toContain('aria-label="雾海探索操作区"');
-  },
-);
-
 it("keeps narrative on the artwork with only a dialogue dismissal control", async () => {
   const html = await renderToString(
     createSSRApp({
@@ -59,40 +29,11 @@ it("keeps narrative on the artwork with only a dialogue dismissal control", asyn
   expect(html.match(/<button\b/g)).toHaveLength(1);
   expect(html).toContain('aria-label="收起对白"');
 });
-it.each(["market", "pass"] as const)(
-  "shows a distinct %s portrait and separate investigation controls",
-  async (stage) => {
-    const game = createGame("旅人", "wood");
-    game.adventure.step = "done";
-    Object.assign(game.adventure.road, {
-      stage,
-      thanked: true,
-      met: true,
-      commission: true,
-      map: true,
-      obstacle: "mist",
-    });
-    const html = await renderToString(
-      createSSRApp({
-        render: () => h(RoadPanel, { game, busy: false, running: false }),
-      }),
-    );
-    expect(html).toContain(stage === "market" ? "郁青" : "青嶂");
-    expect(html).toContain(stage === "market" ? "青嶂关行路图" : "山口与阵纹");
-    expect(html).not.toContain('aria-label="行路与准备操作区"');
-  },
-);
-it.each(["opening", "road", "relationship", "arena"] as const)(
+it.each(["opening", "relationship", "arena"] as const)(
   "separates %s narration from accessible operation region",
   async (mode) => {
     const game = createGame("旅人", "wood", 42);
-    if (mode === "road") game.adventure.step = "done";
-    const panel =
-      mode === "opening"
-        ? OpeningScene
-        : mode === "road"
-          ? RoadPanel
-          : SocialPanel;
+    const panel = mode === "opening" ? OpeningScene : SocialPanel;
     const html = await renderToString(
       createSSRApp({
         render: () =>
@@ -104,11 +45,6 @@ it.each(["opening", "road", "relationship", "arena"] as const)(
       expect(html).toContain('aria-label="冒险操作区"');
       expect(html).toContain("漂回的药篓");
       expect(html).toContain("沿途见闻与现场详情");
-      return;
-    }
-    if (mode === "road") {
-      expect(html).toContain("前路与归途");
-      expect(html).not.toContain('aria-label="行路与准备操作区"');
       return;
     }
     const index = html.indexOf('class="scene-controls"');
@@ -145,16 +81,4 @@ it("opens the main route atlas with a current location and a separate exploratio
   expect(html).toContain("你在此处");
   expect(html).toContain("主线地标详情");
   expect(html).toContain("道友寻亲");
-});
-it("puts the required market conversation before optional locked investigation", async () => {
-  const game = createGame("旅人", "wood", 42);
-  game.adventure.step = "done";
-  game.adventure.road.stage = "market";
-  game.adventure.road.thanked = true;
-  const html = await renderToString(
-    createSSRApp({ render: () => h(RoadPanel, { game, busy: false }) }),
-  );
-  expect(html.indexOf('data-hotspot="person"')).toBeGreaterThan(0);
-  expect(html.indexOf('data-hotspot="person"')).toBeLessThan(html.indexOf('data-hotspot="objects"'));
-  expect(html).not.toContain("把旧图摊给郁青看");
 });

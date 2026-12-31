@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { fightingThunder } from "./realm-fixtures";
 import { createApp, h, nextTick, ref } from 'vue';
 import { it, expect, vi, beforeEach, afterEach } from 'vitest';
 import CombatBar from '../src/scene2d/combat/CombatBar.vue';
@@ -7,7 +8,7 @@ import { loadPlans } from '../src/scene2d/combat/auto-preferences';
 import { recordBattleTurn } from '../src/scene2d/combat/battle-contribution';
 import { rescueCheckpoint } from '../tools/early-combat-checkpoint';
 import { migrateSave } from '../src/core';
-import thunder from '../docs/promotion-save-play-20261116/thunder-start.json';
+const thunder = fightingThunder();
 
 beforeEach(()=>{vi.useFakeTimers();localStorage.clear()});
 afterEach(()=>vi.useRealTimers());

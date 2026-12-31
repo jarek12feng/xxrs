@@ -12,6 +12,33 @@ export function assembly(p: Page) {
   const rival = v.holder === "none" ? "" : people[v.holder];
   const su = f.scar && !companionYears(s).confirmedGolden;
   const actor = su ? "苏婉宁" : "贺崇";
+  // Only an actual defeat left this grievance. Selling the flame or
+  // withdrawing from the fissure also marks it spent.
+  const lostFire = f.spent && v.lost.fire && !f.flame && !v.lost.guard;
+  const challenge = "罗砺拍了拍腰间的赤葫。“地缝里那炉火，还想要？赢我一场，分你一缕！”";
+  function reclaimFire(ranked: boolean) {
+    const gift = { blade: "淬剑增伤", breath: "养阵助辨影", spring: "可提纯灵蕴草" }[main];
+    fight(
+      "reclaimFire",
+      "向罗砺讨那炉火",
+      "胜得火种，" + gift + (ranked ? " · 败退即出局" : " · 不计名次，败则伤一重，不能再争"),
+      "guard",
+      (win, withdrew) => {
+        if (!win) {
+          if (ranked) finish(4);
+          else go("meet", withdrew ? "罗砺按下葫塞。“想清楚了再来。”" : "罗砺封死葫口。“两清了。”你仍可登台争席。");
+          return;
+        }
+        f.flame = true;
+        if (ranked) v.round++;
+        go(
+          ranked ? "ring" : "meet",
+          "你一掌截下两柄飞刀。罗砺拔开葫塞，分出一缕火种。“主焰归我。这缕，你接稳了。”" +
+            "地火入脉，" + gift + "。" + (ranked ? "石榜升了一位。" : "请帖还在，正可登台。"),
+        );
+      },
+    );
+  }
   function finish(place: number) {
     v.place = place;
     v.holder = place === 1 ? "none" : su ? "su" : "he";
@@ -29,7 +56,7 @@ export function assembly(p: Page) {
       const aid = s.journey.branch !== "none";
       show(
         "诸宗论道 · 四席争宝",
-        "奖台上只有一只盛芝心的玉匣，旁边是灵地、护持、器材三签。" +
+        "奖台上摆着芝心、灵地、护持、器材四样。晴川行收转契，六个月内封匣竞售，400 石起。" +
           (pei
             ? "裴逐风在台上横剑。"
             : b.flags.studyAway
@@ -39,10 +66,12 @@ export function assembly(p: Page) {
                 : b.flags.betray
                   ? "裴逐风站在台下。“那半式，你还欠着。”"
                   : "裴逐风还在炼气，正替人看剑。") +
-          (f.late && !f.scar ? "贺崇剑上泛起一抹月光。" : ""),
+          (f.late && !f.scar ? "贺崇剑上泛起一抹月光。" : "") +
+          (pei && lostFire ? challenge : ""),
         "court-empty-v1",
-        pei ? "裴逐风" : actor,
+        pei && lostFire ? "罗砺" : pei ? "裴逐风" : actor,
       );
+      if (pei && lostFire) reclaimFire(false);
       add(
         "join",
         aid ? "持师门帖上台" : "凭照玄战绩入席",
@@ -90,7 +119,10 @@ export function assembly(p: Page) {
                 ? "su"
                 : "final";
       const lines: Partial<Record<Enemy, string>> = {
-        su: "她将袖口的结系紧。“药我还缺一味，你也知道。”她向你一揖。“请赐教。”",
+        guard: lostFire ? challenge : undefined,
+        su: v.mirror === "su"
+          ? "晴川那面照隙镜悬在盘中。两轮月光同时落在剑上。“这回，猜猜哪一剑是真的？”"
+          : "她将袖口的结系紧。“药我还缺一味，你也知道。”她向你一揖。“请赐教。”",
         final:
           (f.scar
             ? "贺崇缚紧右腕，换了左手持剑。"
@@ -99,7 +131,9 @@ export function assembly(p: Page) {
               : "贺崇左手执剑，盯着你的起手。") +
           (f.closedDebt ? "“照玄的账，今日算。”" : ""),
         qin: "“你见过它还是刀胚的样子。今日，试一试。”听雪悬空，三重刀影一齐转红。",
-        ye: f.lostStake
+        ye: v.mirror === "ye"
+          ? "叶照翻过晴川买来的照隙镜，阵钉没了影子。“道友，这回听声吧。”"
+          : f.lostStake
           ? "叶照收起空阵囊。“少一枚钉，也未必输你。”"
           : f.heldStake
             ? "“你听得出末钉的空响。今日也听得出么？”"
@@ -120,7 +154,8 @@ export function assembly(p: Page) {
         "court-empty-v1",
         opponents[foe].name,
       );
-      fight("bout", "请赐教", "败者收招，按名次取余物", foe, (win) => {
+      if (foe === "guard" && lostFire) reclaimFire(true);
+      fight("bout", foe === "guard" && lostFire ? "只争名次，不赌火" : "请赐教", "败者收招，按名次取余物", foe, (win) => {
         if (win && v.round < 2) {
           v.round++;
           go("ring", "石榜升了一位。下一席，正是旧识。");
@@ -253,8 +288,8 @@ export function assembly(p: Page) {
           ? rival +
               "还有 " +
               left +
-              " 个月开炉，肯听一次报价。柳知微的传讯符也亮了起来。"
-          : "“凝露芝共生双床。你一剑断了母根，我这边也就枯了。”柳知微在图上画了两道弧线。",
+              " 个月开炉，肯听一次报价。晴川行刚封好的匣子，蜡下竟有两道脉纹。"
+          : "柳知微在图上画了两道弧线。“两床共用一条母根。道友若要取芝，留神脚下的木鹿禁。”",
         "herb-estate",
         rival && left > 0 ? rival : "柳知微",
       );

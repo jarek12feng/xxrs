@@ -1,15 +1,17 @@
-import { learned } from "../insights/lessons";
+import { bellOffer } from "../puzzles/water-legacy";
 import { applyEquipmentChange, equipmentChangeError } from "../equipment/operations";
-import { firstLesson } from "./lessons";
+import { firstLesson, repeatTrial } from "./lessons";
 import { formReading } from "../field-signs/reading";
 import { sitting } from "./retreat";
 import { firstCraft, wage } from "../economy/livelihood";
+import { earnWages, northFair } from "./north-auction";
 import { transfer } from "../economy/holdings";
 import { pay, claimNorth, sellBook } from "./ledger";
 import { qiCap } from "../progression/caps";
 import { techniques } from "../techniques/catalog";
 import type { Page } from "./actions";
 import { begin } from "./combat";
+import { chaseDeadline, chaseMonths } from "./yan-rematch";
 export function home(p: Page) {
   const { v, s, f, q, j, main, add, go, link, mark, clear, learn, cost } = p;
   const e = v.economy;
@@ -51,7 +53,7 @@ export function home(p: Page) {
         add(
           "learn",
           "初研主修",
-          "8 石 · 2 草 · 2 月",
+          "8 石 · 2 草 · 2 月 · 开始打坐修行",
           () => {
             transfer(s, -8);
             s.herbs -= 2;
@@ -118,7 +120,11 @@ export function home(p: Page) {
                 : s.qi === 119 ? "真气行到腕间，忽然停了。掌心一阵阵发热。"
                 : later && s.qi >= 240 ? "石涧的水声隔着山壁传来。你已能听清水底的回音。"
                 : main === "spring" ? "气息回转，窗下枯枝又添了一叶。"
-                : main === "blade" ? "收功时，悬剑随你吐息，轻轻一鸣。"
+                : main === "blade" ? j.equipped === "sword"
+                  ? "收功时，悬剑随你吐息，轻轻一鸣。"
+                  : j.equipped === "vial"
+                    ? "剑气收回指尖，瓶中水纹也静了下来。"
+                    : "你并指一划，窗前的落叶沿中脉分开。"
                 : "檐下的风停了。你听见最后一息沉入丹田。",
               "routine-cultivate",
             );
@@ -208,6 +214,19 @@ export function home(p: Page) {
           );
       }
       if (q.gates === 2) {
+        const deadline = chaseDeadline(s);
+        if (deadline)
+          add(
+            "chaseYan",
+            "赶到渡口，再战严策",
+            `三月 · 最迟第${deadline}月启程 · 胜取筑基丹，败退便失船`,
+            () => {
+              mark("late");
+              begin(p, "race", "严策抬袖护住丹瓶。“石台上那一剑，你还敢再接？”");
+            },
+            s.injury ? "先养伤" : "",
+            chaseMonths,
+          );
         if (s.foundation < 18)
           add(
             "base",
@@ -229,7 +248,7 @@ export function home(p: Page) {
               ? "陆迟还在等这枚丹 · 一月"
               : f.sworn && s.pills === 1
                 ? "拆封失约 · 耗一丹 · 一月"
-                : "耗一丹 · 一月 · 失手会损修为",
+                : "一月 · 耗筑基丹一枚 · 失手会损修为",
             () => {
               s.pills--;
               v.strain = 0;
@@ -251,11 +270,11 @@ export function home(p: Page) {
           "dose",
           s.pills ? "另备筑基丹" : "探问筑基丹",
           f.crop ? (v.date <= s.month ? "玉髓芝已熟，回圃守药" : "第" + v.date + "月药熟 · 可先闭关")
-            : "寻芝、育药、开炉",
+            : northFair(s)?.hint ?? "寻芝、育药、开炉",
           "dose",
         );
       if (f.water && !f.clear)
-        link("dew", "追寻倒流的水滴", "走险涧 · 失足会伤", "study");
+        link("dew", "追寻倒流的水滴", "循篓带上的水痕入涧 · 失足会伤", "study");
       link(
         "work",
         "谋生与采药",
@@ -361,8 +380,7 @@ export function home(p: Page) {
             " 石" +
             (main === "breath" ? " · 兼修吐纳" : ""),
           () => {
-            transfer(s, m * terms.amount);
-            if (main === "breath") s.qi = Math.min(qiCap(s), s.qi + m);
+            earnWages(s, m, terms.amount);
             go(
               "home",
               "工钱落在掌心。药工点了点头。“明日还来么？”",
@@ -668,13 +686,19 @@ export function home(p: Page) {
       );
       back();
       break;
-    case "gear":
-      if(later && !s.treasures.owned.bell && (learned(s,"spring")||learned(s,"sluice")))
-        add("castBell","照水纹铸镇岳钟","仅此一炉 · 28 石 · 三月 · 守强攻弱"+reserve(28),()=>{
-          pay(s,"me","smith",28);
+    case "gear": {
+      const offer = bellOffer(s);
+      if (offer) {
+        const { both, labor, cash } = offer;
+        const terms = (both ? "两纹" : "水纹") + "抵料 · " +
+          (cash ? cash + " 石 · " : "") + (labor ? "拉风箱 " + labor + " 月 · " : "");
+        add("castBell","照水纹铸镇岳钟",terms + "铸钟三月 · 守强攻弱" + reserve(cash),()=>{
+          pay(s,"me","smith",cash);
           applyEquipmentChange(s,{kind:"acquire",id:"bell"});
-          go("gear","裴铸敲了一记。钟音沉入地底，桌上那碗水连一丝涟漪也没有。可御钟护身。","vault-bronze");
-        },cost(28),3);
+          go("gear",(labor ? "裴铸划掉工钱，" : "裴铸") +
+            "沿水纹敲了一记，碗中水波顿平。可御使镇岳钟护身。","vault-bronze");
+        },cost(cash),3 + labor);
+      }
       for(const id of ["bell","cord"] as const){
         if(!s.treasures.owned[id])continue;
         const on=s.treasures.equipped.includes(id);
@@ -697,7 +721,7 @@ export function home(p: Page) {
           add(
             t,
             t === "sword" ? "订听松灵剑" : "订归元灵瓶",
-            (t === "sword" ? "剑助攻" : "瓶卸力") +
+            (t === "sword" ? "剑助攻" : "瓶卸力") + " · 铸成即御" +
               (form ? " · " + form : "") +
               "　" + (labor
               ? cash + " 石 · 拉风箱 " + labor + " 月，铸器 3 月 · 仅一炉"
@@ -715,7 +739,8 @@ export function home(p: Page) {
                   : "") +
                   (t === "sword"
                     ? "剑锋掠过，穗子无声落地。出招时能再进半寸。"
-                    : "灵瓶贴在胸前。再受震时，能卸掉一股劲。") + (form ?? ""),
+                    : "灵瓶贴在胸前。再受震时，能卸掉一股劲。") + (form ?? "") +
+                  (t === "sword" ? " 听松灵剑已在御。" : " 归元灵瓶已在御。"),
                 "vault-bronze",
               );
             },
@@ -809,6 +834,7 @@ export function home(p: Page) {
           });
       back();
       break;
+    }
     case "friends":
       if (f.betray)
         add("mend", "补演旧约", "把招式教给裴逐风", () => {
@@ -890,9 +916,11 @@ export function home(p: Page) {
         if (k === "sect" && j.branch === "none") continue;
         const lesson = firstLesson(s);
         const ready = lesson?.route === k ? lesson : undefined;
+        const repeat = repeatTrial(s, k);
+        const lead = k === "sect" && repeat;
         add(
           k,
-          name,
+          lead ? "领阵护住新弟子" : name,
           (later ? 6 : 4) +
             " 月 · 胜得 " +
             (k === "medicine"
@@ -907,7 +935,8 @@ export function home(p: Page) {
                   ? 16
                   : 10) +
             " 石" + (k === "sect" ? " · 贡献 +2，四点可抵八石" : "") +
-            (ready ? " · 山祠所学，" + ready.benefit : ""),
+            (ready ? " · 山祠所学，" + ready.benefit : "") +
+            (repeat ? " · 认得旧招，首合破招可重创" : ""),
           () => {
             v.route = k;
             mark(
@@ -916,10 +945,10 @@ export function home(p: Page) {
             begin(
               p,
               foe,
-              ready?.opening ?? (k === "medicine"
+              ready?.opening ?? repeat?.opening ?? (k === "medicine"
                 ? "许照岚指着一行足迹。“药貂闻见香气了。守住篓子！”"
                 : k === "sect"
-                  ? "师兄递来一副护腕。“铃响之前，别让刀背碰着身后的师弟。”"
+                  ? "师兄替你扣好护腕。“听我的铜铃。铃一响，回身护住后面的人。”"
                   : "郁青铺开半幅阵图。“哪边的影子是假的？试过这一遭，图钱归你。”"),
             );
           },

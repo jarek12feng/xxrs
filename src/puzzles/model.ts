@@ -33,7 +33,13 @@ export interface Board {
     extinguished?: boolean;
     jump?: boolean;
     kind: "valves" | "scales" | "grid" | "ferry" | "water" | "rings";
-    cells: { label: string; lit: boolean; value?: number }[];
+    cells: {
+      label: string;
+      lit: boolean;
+      value?: number;
+      target?: number;
+      ticks?: number;
+    }[];
   };
   verdict?: string;
 }

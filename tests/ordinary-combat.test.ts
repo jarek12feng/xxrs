@@ -2,12 +2,11 @@ import { expect, it } from "vitest";
 import { foundationCombatFixture } from "../tools/foundation-combat-fixture";
 import { expectedMove } from "../src/foundation-journey/tactics";
 import { foundationTurn } from "../src/foundation-journey/combat";
-import { dispatch, migrateSave, validState } from "../src/core";
+
 import { ordinary, schools, sects, tempers } from "../src/combat/ordinary";
 import { spar, sparTurn } from "../src/arena/spar";
-import { openRival, rivalCast, rivalIntent } from "../src/combat/rivals";
-import { expeditionRound } from "../src/expedition/combat";
-import { expeditionSession } from "../tools/expedition-simulation";
+import { rivalCast, rivalIntent } from "../src/combat/rivals";
+
 import { contestCheckpoint } from "../tools/sect-contest-checkpoint";
 
 it("builds eight distinct schools at each rank and keeps close contact to low ranks", () => {
@@ -118,27 +117,4 @@ it("rewards interrupting an array and a spirit beast's encirclement, and preserv
     p.battle.rival.pools.mana = 0;
     expect(rivalIntent(p.battle, "", p.battle.maxEnemy!, enemy)?.tactic).toBe("rest");
   }
-});
-it("resumes real escort turns and rejects forged or misplaced template pools", () => {
-  const p = expeditionSession(42, "sword");
-  p.send({ type: "expedition", action: "accept" });
-  p.send({ type: "expedition", action: "enter" });
-  const initial = p.state;
-  expect(initial.expedition.duel!.rival!.history).toBe("");
-  const quote = expeditionRound(initial, "guard")!;
-  const s = dispatch(initial, { type: "expedition", action: "guard", id: "ordinary-escort" });
-  expect(s.expedition.duel!.rival).toEqual(quote.battle.rival);
-  const restored = migrateSave(JSON.parse(JSON.stringify(s)));
-  expect(expeditionRound(restored, "strike")).toEqual(expeditionRound(s, "strike"));
-  restored.expedition.duel!.rival!.pools.mana = 999;
-  expect(validState(restored)).toBe(false);
-  const old = structuredClone(initial);
-  delete old.expedition.duel!.rival;
-  const legacy = migrateSave({ ...old, version: 161 });
-  expect(expeditionRound(legacy, "guard")!.battle.rival).toBeUndefined();
-  for (const name of ["劫药客", "段厉 · 炼气后期", "祝庭的渡口执卫"]) {
-    expect(openRival(161, name)).toEqual({});
-    expect(openRival(s.version, name).rival).toBeDefined();
-  }
-  expect(openRival(s.version, "逆流阵眼")).toEqual({});
 });

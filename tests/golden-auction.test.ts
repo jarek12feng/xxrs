@@ -100,20 +100,15 @@ it("同届目录持久，候会与落槌交付真实温养材料且不能竞价�
   s = act(s, { type: "outerSea", action: { kind: "guildReturn" } });
   expect(s.outerSea.location).toBe("ferry");
 });
-it("v48只增加未知会馆与空记录，不发会讯奖励或修改原目录，未知未来档拒绝", () => {
+it("拒绝 v48 和未来版本，旧会讯与目录不变", () => {
   const old = structuredClone(withoutChronicle(start)) as any;
   old.version = 48;
   delete old.treasures.goldenKnown;
   delete old.treasures.auctionArchive.golden;
   const original = structuredClone(old);
-  const s = migrateSave(old);
+  expect(() => migrateSave(old)).toThrow("原档未修改");
   expect(old).toEqual(original);
-  expect(s.treasures.goldenKnown).toBe(false);
-  expect(s.treasures.auctionArchive.golden).toBeNull();
-  expect(s.seed).toBe(old.seed);
-  expect(s.month).toBe(old.month);
-  expect(s.correspondence).toEqual(old.correspondence);
-  expect(() => migrateSave({ ...s, version: 999 })).toThrow();
+  expect(() => migrateSave({ ...start, version: 999 })).toThrow();
 });
 it("半年的入场截止与下一届目录刷新，不接受把低阶目录伪装成金丹目录", () => {
   let s = arrive();
@@ -137,7 +132,7 @@ it("半年的入场截止与下一届目录刷新，不接受把低阶目录伪�
   });
   expect(s.treasures.auction!.number).toBe(a.number + 1);
 });
-it("v48活动中低阶拍卖迁移保持原目录与竞价进度", async () => {
+it("拍卖进行中也拒绝 v48，当前档读回原目录和竞价进度", async () => {
   const { auctionFixture } = await import("../tools/auction-checkpoint");
   let s = act(auctionFixture(), {
     type: "treasure",
@@ -148,7 +143,8 @@ it("v48活动中低阶拍卖迁移保持原目录与竞价进度", async () => {
   old.version = 48;
   delete old.treasures.goldenKnown;
   delete old.treasures.auctionArchive.golden;
-  const n = migrateSave(old);
+  expect(() => migrateSave(old)).toThrow("原档未修改");
+  const n = migrateSave(s);
   expect(n.treasures.auction).toEqual(s.treasures.auction);
   expect(n.stones).toBe(s.stones);
   expect(n.seed).toBe(s.seed);

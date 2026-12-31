@@ -17,18 +17,6 @@ it('十八合辨影存活超时说明耗损，不将零毒说成残毒，疗程�
  s.log[0]!.text='你循退路回港，伤势 +2，需排出残毒。已通道路、主药、辅药、法门都保留；治伤后可再作选择。';expect(lizhaoSetbackFeedback(s)?.detail).toContain('修复丹元耗损');const month=s.month,herbs=s.herbs;act({kind:'recover'});expect(s.month).toBe(month+3);expect(s.herbs).toBe(herbs-2);expect(s.injury).toBe(0);expect(lizhaoSetbackFeedback(s)?.title).toContain('丹元已稳');
 });
 
-it('胜后带药回港会失去当场处置雇契的机会', async () => {
- const { lizhaoOptions } = await import('../src/lizhao/view');
- const before = innerFeedbackCheckpoint('han-won');
- const retreat = lizhaoOptions(before).find(row => row.action.kind === 'withdraw');
- expect(retreat?.label).toContain('须重新赴约');
- const after = dispatch(before, { type: 'lizhao', action: { kind: 'withdraw' }, id: 'leave-after-winning' });
- expect(after.lizhao.pursuit).toBe('warned');
- expect(after.lizhao.last).toContain('带着雇契脱身');
- expect(after.month).toBe(before.month);
- expect(after.lizhao.reagent).toBe(before.lizhao.reagent);
-});
-
 it.each(['ambush', 'company'] as const)('韩战按%s的实际行动说明首合攻守', response => {
   let state = innerFeedbackCheckpoint('han');
   const act = (action: Extract<Parameters<typeof dispatch>[1], {type:'lizhao'}>['action']) => {

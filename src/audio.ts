@@ -166,12 +166,14 @@ export function createSoundscape(
     },
     scene(next: SoundMood, cue: AmbientCue | null = null, music?: MusicCue) {
       mood = next;
+      const outgoing = ambientCue;
       ambientCue = cue;
       // Keep rests in the authored mixes quiet. Explicit location ambience still plays.
       proceduralAmbience = !cue && !music;
       if (!proceduralAmbience) stopAtmosphere();
       if (cue) ambient?.scene(cue);
-      ambient?.settings(enabled && cue !== null, ambience);
+      if (!cue && outgoing && music?.startsWith("cinema-")) ambient?.cut(outgoing, true);
+      else ambient?.settings(enabled && cue !== null, ambience);
       if (unlocked) ambient?.unlock();
       void sync();
       if (filter && ctx)

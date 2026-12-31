@@ -143,7 +143,7 @@ export function opening(p: Page) {
         "inheritance-room",
         "苏婉宁",
       );
-      add("pan", "嵌进照水盘", "日后她能辨水，自己另寻器材", () => {
+      add("pan", "嵌进照水盘", "她能辨水 · 自用矿晶可赴晴川竞买，百石起", () => {
         f.pan = f.partner = true;
         go(
           "inherit",
@@ -306,12 +306,13 @@ export function opening(p: Page) {
       const life = qinLife(entries, s.month);
       const first = nextPage(entries, s.month, s.realm) === "forge";
       show(
-        "听松地炉 · 红衣问火",
-        (first ? "红衣女子捻起赤焰。“秦照晚。”" : "秦照晚朝你抬了抬下巴。") +
+        "听松地炉 · 听雪问火",
+        (first ? "炉前女子掌中浮起一缕赤焰。“秦照晚。”" : "秦照晚朝你抬了抬下巴。") +
           (life.stage === "筑基"
             ? "听雪刀胚轻颤。"
             : "她从丹火里抽出听雪，正重炼旧刃。") +
-          "俞枭搁下断刀。“这回截住了潮。”她瞥了眼断口。“叫潮水来付炉钱。”",
+          "俞枭亮出断刀。“这回截住了潮。”她瞥了眼断口。“叫潮水来付炉钱。”" +
+          "炉边压着晴川拍帖。择火后七个月，" + (f.ore ? "照隙镜百石起。" : "沉纹矿晶、照隙镜各百石起。"),
         "forge-terrace",
         "秦照晚",
       );
@@ -324,7 +325,7 @@ export function opening(p: Page) {
           f.trace = true;
           go(
             "fire",
-            "“瞧刀背。”刀镡下露出一个晚字。秦照晚用两指按灭外焰。“上次你替我挡火，这回别逞强。”",
+            "俞枭横刀一拦，刀镡下露出一个晚字。秦照晚将他推到炉后。“上次你替我挡火，这回别逞强。”",
             "strike",
           );
         },
@@ -336,7 +337,7 @@ export function opening(p: Page) {
         s.workshop.iron++;
         go(
           "fire",
-          "秦照晚切下一截寒铁给你，又转身替俞枭续刀。刀镡下有个晚字。“还记得替我挡火那回么？手伸过来。”",
+          "秦照晚切下一截寒铁给你，接过俞枭的断刀。刀镡下有个晚字。“俞枭，别再拿手挡火。去炉后等我。”",
         );
       });
       break;
@@ -344,20 +345,22 @@ export function opening(p: Page) {
     case "fire":
       show(
         "地缝 · 一灵真火",
-        "罗砺已沿石壁摸到火眼。炉蟾鼓起喉囊，吞下最后一口火。秦照晚掷出刀鞘，钉住地裂。“还有三息！”",
+        "罗砺已沿石壁摸到火眼。炉蟾鼓起喉囊，吞下最后一口火。秦照晚拔刀往下一压，赤焰封住地裂。“还有三息！”",
         "forge-terrace",
         "秦照晚",
       );
-      fight("seize", "逼炉蟾吐火", "失手，罗砺带走灵火", "fire", (win) => {
+      fight("seize", "逼炉蟾吐火", "失手，罗砺带走灵火", "fire", (win, withdrew) => {
         if (!win) {
           f.spent = true;
-          go("commission", "罗砺封火入葫，遁出了地缝。");
+          go("commission", withdrew
+            ? "罗砺封火入葫，遁出了地缝。"
+            : "罗砺封火入葫，回头扬了扬两柄飞刀。“还惦记这炉火，就来诸宗论道找我！”");
         } else go("commission", "真火离地。听雪刀背上映出一线金光。");
       });
       add("sell", "把火眼让给罗砺", "收一百石，他取主焰", () => {
         earn(100);
         f.spent = true;
-        go("commission", "秦照晚一寸寸收回刀鞘。“我会另寻一炉。”");
+        go("commission", "秦照晚收刀入鞘。“我会另寻一炉。”");
       });
       break;
     case "commission":
@@ -369,7 +372,7 @@ export function opening(p: Page) {
         };
         if (!f.spent) {
           const bargain = "七月内开炉免360石" + (!j.equipped ? "，缺主器另备80石" : "") +
-            (!f.ore ? "，需自备器髓" : "");
+            (!f.ore ? "，先拍矿晶须留一月赴会" : "");
           show(
             "听雪择焰",
             "“刀胚等不得了。你肯让这一炉，我替你开一次炉，分文不取。”火舌已经缠上秦照晚的手腕。",
@@ -438,7 +441,9 @@ export function opening(p: Page) {
           ? "“新器要自己试过才知道趁不趁手。”炉外有人送来了三地灵脉的方位。"
           : f.ore
             ? "“沉纹器髓还在，就趁热铸了吧。”秦照晚敲了敲空着的炉座。"
-            : "秦照晚看了一眼空炉。“晴川有块矿晶。等你回来，我再替你掌火。”",
+            : f.bought || days <= 0
+              ? "秦照晚收了炉钳。“这炉矿晶没了。带上旧器去吧，三处灵脉都能闯。”"
+              : "秦照晚看了一眼空炉。“晴川有块矿晶。等你回来，我再替你掌火。”",
         "forge-terrace",
         "秦照晚",
       );
@@ -464,7 +469,7 @@ export function opening(p: Page) {
               i.reforged[item] = true;
               j.relics[item] = 2;
               j.equipped = item;
-              go("commission", "她以指作锤，新器浮在掌心。", "vault-bronze");
+              go("commission", "她以指作锤，新器浮在掌心。“带去试试。三处灵脉的守禁，都能用它探一探。”", "vault-bronze");
             },
             cost(fee),
             2,

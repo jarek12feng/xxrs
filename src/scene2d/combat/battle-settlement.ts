@@ -1,10 +1,10 @@
 import { newVictoryText } from "../../equipment/victory-arts";
 import { rescueGrowth } from "../../opening-combat/preparation";
 import { flagResult } from "../../arena/escort-flag";
-import { escortGiftLabel } from "../../learning";
+
 import { computed, inject, type InjectionKey, type Ref } from 'vue';
 import type { ActionReceipt } from '../../action-feedback';
-import { encounters, expeditionHerbReward } from '../../expedition/content';
+
 import type { State } from '../../core';
 import type { BattleContribution } from './battle-contribution';
 
@@ -42,12 +42,6 @@ export function settlementReceipt(field: SettlementField, receipt: ActionReceipt
       tone === 'neutral' ? '主动认负' : '战败 · 退下擂台';
     next = tone === 'success' ? '本场胜绩已记入听松试剑榜。' : tone === 'neutral' ? '可观摩来招或重新整备，再决定是否登台。' : '先回山居养伤，整备后再登台。';
     if (wins === 1 && tone === 'success' && after.social.arena.flag) next = flagResult(after);
-  } else if (field === 'expedition') {
-    title = before.expedition.cleared === 0
-      ? tone === 'success' ? '药车抵达青嶂关' : tone === 'neutral' ? '护送暂停' : '护送受阻'
-      : tone === 'success' ? '战斗胜利 · 守阵已破' : tone === 'neutral' ? '撤离阵前' : '战败 · 守阵未破';
-    next = tone === 'success' ? (after.expedition.cleared === 3 ? '与药队会合，查阅取出的转运册。' : '可在药队与行装处收下护送谢礼，再和郁青一起核对药签。')
-      : after.expedition.cleared === 0 && after.injury ? '先在药队与行装处静养，再检查补给，决定何时继续护车。' : `回${after.adventure.road.stage === 'pass' ? '青嶂关' : '行营'}检查伤势与补给，准备好再出发。`;
   }
   const fallback = '查看本场所得与前路，确认后继续。';
   if (next.startsWith(fallback)) next = next.slice(fallback.length).trim();
@@ -56,18 +50,6 @@ export function settlementReceipt(field: SettlementField, receipt: ActionReceipt
     const combat = contribution.entries.reduce((sum, entry) => sum + entry.herbs, 0);
     const crossing = before.herbs - after.herbs - combat;
     if (crossing > 0) breakdown = `灵草 · 过水 ${crossing} 株 · 斗法 ${combat} 株`;
-  }
-  if (field === 'expedition' && before.expedition.cleared === 0 && after.expedition.cleared === 1) {
-    const escort = encounters[0]!;
-    if (!after.journey.learning.relic)
-      next = "待领谢礼 · 回药队任选一件：" + escortGiftLabel(after) + "。";
-    const healing = before.growth.medicines.healing;
-    if (after.growth.medicines.healing > healing && !changes.some(row => row.label === "回春散"))
-      changes.push({ label: "回春散", before: healing, after: after.growth.medicines.healing, good: true });
-    const used = before.herbs + expeditionHerbReward - after.herbs;
-    const stones = resumed || before.expedition.duel ? '' : `补给 −${escort.cost} · `;
-    const herbs = used > 0 ? `用草 −${used} · ` : '';
-    breakdown = `灵石　${stones}报酬 +${escort.reward}　／　灵草　${herbs}报酬 +${expeditionHerbReward}`;
   }
   const earned=newVictoryText(before,after);
   if(earned)unlocks=[earned,...(unlocks??[])];

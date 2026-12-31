@@ -2,7 +2,7 @@ import type { State } from "../world";
 import type { Page } from "./actions";
 import { activityInterruption } from "../scene-activity";
 import { firstRosterEnds } from "../timeline/first-roster";
-import { pay, stock } from "./ledger";
+import { pay, stock, names } from "./ledger";
 import { begin } from "./combat";
 
 export function settle(s: State, old: State, id: string) {
@@ -69,7 +69,7 @@ export function settle(s: State, old: State, id: string) {
     e.north = "me";
   if (!f.herb && e.north === "me") e.north = "used";
   if (!b.flags.lostRace && f.lostRace) v.last += " " + stock(s);
-  if (!b.flags.race && f.lostRace && e.ready)
+  if (!b.flags.race && f.lostRace && e.ready && id !== "fundBottle")
     v.last +=
       " 北坡双叉芝已送到" +
       (e.north === "shop" ? "药行" : "宗门") +
@@ -85,7 +85,9 @@ export function settle(s: State, old: State, id: string) {
     id !== "open" &&
     e.north !== "burn"
   )
-    v.last += " 你回来时，药行已经落槌，封瓶被人带走了。";
+    v.last += e.north === "pei" || e.north === "yan" || e.north === "chi"
+      ? " 药行落槌，" + names[e.north] + "取走了封瓶。" + (s.pills || f.herb || f.crop ? "" : "药圃还可育芝。")
+      : " 无人应价，药行收回了封瓶。";
   if (f.studyAway && !b.flags.studyAway)
     v.last += " 裴逐风付了二十四石，随剑队出海访师去了。";
   if (f.fail && !b.flags.fail)
@@ -135,7 +137,6 @@ export function mayRevisit(s: State) {
     s.qiJourney.volume?.scene === "done" &&
     s.month < firstRosterEnds &&
     s.foundationJourney.location === "home" &&
-    !s.shortLoops.work &&
     s.rift?.phase !== "active" &&
     !activityInterruption(s) &&
     hasDebts(s)

@@ -1,4 +1,4 @@
-import { createCultivator as createGame } from "../tools/cultivator-fixture";
+
 import { expect, it } from "vitest";
 import { dispatch } from "../src/core";
 import { foundationCombatFixture } from "../tools/foundation-combat-fixture";
@@ -10,7 +10,6 @@ import { challenges } from "../src/foundation-journey/content";
 import type { BattleId } from "../src/foundation-journey/state";
 import { foundationPower, foundationExchange } from "../src/foundation-journey/combat";
 import { tacticalAdjustment } from "../src/foundation-journey/tactics";
-import { journeyPreparation } from "../src/foundation-journey/preparation";
 
 it("all mains have supplied routes with either first-tier relic, and dry routes with their fitting relic", () => {
   for (const preparation of ["normal", "strong", "no-grass"] as const)
@@ -139,27 +138,6 @@ it("blade bonuses require setup; old battle rules retain their original style an
   expect(tacticalAdjustment(s, "guard").note).toContain("长春固护");
   s.foundationJourney.duel!.effect = "guard";
   expect(tacticalAdjustment(s, "guard").note).not.toContain("长春固护");
-});
-
-it("spring preparation offers optional herbs and budgets both herbs and entry cost", () => {
-  const s = createGame("补给", "wood", 42);
-  s.realm = 1;
-  s.journey.main = "spring";
-  s.foundationJourney.ferry = 1;
-  s.herbs = 0;
-  s.stones = 8;
-  expect(journeyPreparation(s)).toMatchObject({
-    needsHerbs: true,
-    needsFunds: true,
-  });
-  s.stones = 12;
-  expect(journeyPreparation(s)?.needsFunds).toBe(false);
-  const n = dispatch(s, { id: "buy", type: "supplies" });
-  expect(n.herbs).toBe(4);
-  expect(n.stones).toBe(4);
-  expect(journeyPreparation(n)?.needsHerbs).toBe(false);
-  s.journey.main = "blade";
-  expect(journeyPreparation(s)?.needsHerbs).toBe(false);
 });
 
 it("new growth challenges are reachable with a developed foundation and fitting relic",()=>{

@@ -4,13 +4,10 @@ import {
   dispatch,
   validState,
   migrateSave,
-  mistError,
   type AdventureAction,
   type State,
 } from "../src/core";
 import { actionReceipt } from "../src/action-feedback";
-import { openingGuide } from "../src/opening-guide";
-import { mistCheckpoint } from "../tools/mist-checkpoint";
 export function rescue(
   seed = 42,
   method: "medicine" | "guide" | "ward" = "medicine",
@@ -60,14 +57,6 @@ it.each(["medicine", "guide", "ward"] as const)(
             action: action === "return" ? "takeHerbs" : "return",
           }),
         ).toBe(s);
-        const revisit = dispatch(s, {
-          id: "visit",
-          type: "road",
-          action: "thanks",
-        });
-        expect(revisit.adventure.road.result).toContain(
-          action === "return" ? "根边又冒了两片叶" : "渡口敷过药的几个人",
-        );
       }
     }
   },
@@ -94,31 +83,7 @@ it("blocks decisions before rescue, during a pending event or duel, and after de
       expect(dispatch(s, { id: "blocked", type: "adventure", action })).toBe(s);
   }
 });
-it.each(["roots", "supplies"] as const)(
-  "carries %s into the third chapter as a real capability boundary",
-  (choice) => {
-    let s = mistCheckpoint(42, "sword", "male", false, choice);
-    s.study = 0;
-    s.herbs = 0;
-    for (const action of ["receive", "accept", "solo", "garden"] as const)
-      s = dispatch(s, { id: action, type: "mist", action });
-    const before = structuredClone(s);
-    const next = dispatch(s, { id: "roots", type: "mist", action: "attune" });
-    if (choice === "roots") {
-      expect(mistError(s, "attune")).toBe("");
-      expect(next.adventure.mist.garden).toBe(true);
-      expect(next.adventure.mist.result).toContain("山祠");
-      expect(next.herbs).toBe(0);
-      expect(next.seed).toBe(s.seed);
-      expect(validState(next)).toBe(true);
-    } else {
-      expect(next).toBe(s);
-      expect(mistError(s, "attune")).not.toBe("");
-    }
-    expect(s).toEqual(before);
-  },
-);
-it("rejects missing or premature choice fields and preserves completed v10 as legacy", () => {
+it("rejects missing or premature choice fields and unsupported saves", () => {
   const current = dispatch(rescue(), {
     id: "choice",
     type: "adventure",
@@ -127,14 +92,7 @@ it("rejects missing or premature choice fields and preserves completed v10 as le
   const { rescueChoice: _, ...adventure } = current.adventure;
   const old = { ...current, version: 10, adventure };
   const frozen = structuredClone(old);
-  const upgraded = migrateSave(old);
-
-  expect(upgraded).toEqual({
-    ...current,
-    qiJourney:{...current.qiJourney,cultivation:{...current.qiJourney.cultivation,middle:false,relic:false},narrative:{...current.qiJourney.narrative,initiation:{...current.qiJourney.narrative.initiation,arrival:"legacy"}}},
-    journey: { ...current.journey, learning: { book: true, relic: false } },
-    adventure: { ...adventure, rescueChoice: "legacy" },
-  });
+  expect(() => migrateSave(old)).toThrow();
   expect(old).toEqual(frozen);
   expect(() => migrateSave({ ...old, stones: -1 })).toThrow();
   expect(validState({ ...old, version: 11 })).toBe(false);
@@ -156,23 +114,6 @@ it("rejects missing or premature choice fields and preserves completed v10 as le
     }),
   ).toBe(false);
 });
-it("shows relevant guidance without changing state or forcing a play duration", () => {
-  let s = dispatch(rescue(), {
-    id: "choice",
-    type: "adventure",
-    action: "return",
-  });
-  expect(openingGuide(s)?.body).toContain("护根");
-  s = dispatch(s, { id: "thanks", type: "road", action: "thanks" });
-  expect(openingGuide(s)?.action).toBe("skills");
-  expect(openingGuide(s)?.body).toContain("挑选一册功法");
-  const before = structuredClone(s);
-  openingGuide(s);
-  expect(s).toEqual(before);
-  s = dispatch(s, { id: "work", type: "advance", activity: "work", months: 3 });
-  expect(openingGuide(s)).toBeNull();
-});
-
 it("resolves the opening mystery through playable discoveries and matches the rescue performance", () => {
   let s = createGame("察阵", "wood");
   s = dispatch(s, { id: "inspect", type: "adventure", action: "inspect" });

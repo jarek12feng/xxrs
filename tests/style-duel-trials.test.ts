@@ -38,7 +38,13 @@ it.each(["salamander", "estate", "snow"] as const)("%s 同装同额对照逐合�
     expect(state.month).toBe(start.month);
     expect(result).toEqual(runStyleDuel(trial(foe, main), 2, "style"));
     if (foe === "estate") expect(path).not.toEqual(baseline.rounds.map(round => round.id));
-    if (main === "blade") expect(path).toContain("swordRush");
+    if (main === "blade" && foe === "snow") {
+      // 第三合余势 300，追剑要吃 160 点，平斩只受 140 点，随后运瓶再收招。
+      expect(report.rounds[1]?.hp).toBe(300);
+      expect(report.rounds[2]).toMatchObject({ id: "strike", incoming: 140 });
+      expect(path.slice(3)).toEqual(["vialStream", "strike"]);
+      expect(report.herbs).toBe(1);
+    } else if (main === "blade") expect(path).toContain("swordRush");
     if (main === "spring") {
       expect(report.healing).toBeGreaterThan(0);
       expect(report.herbs).toBeGreaterThan(0);

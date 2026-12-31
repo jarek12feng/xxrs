@@ -1,16 +1,9 @@
 // @vitest-environment happy-dom
 import { withoutShadows } from "./legacy-world";
 import "./rival-policy";
-import { createApp, h, shallowRef, nextTick } from "vue";
+
 import { it, expect, beforeAll } from "vitest";
-import {
-  dispatch,
-  migrateSave,
-  validState,
-  type State,
-  type Intent,
-} from "../src/core";
-import Panel from "../src/conclave/ConclavePanel.vue";
+import { dispatch, migrateSave, validState, type State } from "../src/core";
 import {
   chooseConclaveMove,
   conclavePlayer,
@@ -85,10 +78,10 @@ it("外殿不能参悟，整符、半拓、空龛不可串线，径直开战也�
     if(move==="join") expect(done.conclave.last).toContain("截流步");
   }
 });
-it("旧档不补传承，失手后的伪造真诀、未见船的回声、越序立碑与未来时间均拒收", () => {
+it("拒绝旧档、失手后伪造真诀、未见船的回声、越序立碑及未来时间", () => {
   const s = structuredClone(lost);
   delete s.conclave.bell;
-  expect(migrateSave({ ...withoutShadows(s), version: 97 })).toEqual(withoutShadows(s));
+  expect(() => migrateSave({ ...withoutShadows(s), version: 97 })).toThrow("原档未修改");
   expect(() => migrateSave({ ...withoutShadows(lost), version: 97 })).toThrow();
   for (const patch of [
     { choice: "cut", learned: s.month },
@@ -197,63 +190,5 @@ it("照神阵与离照外阵各仅一次，真诀不兼得回响；不追查可�
           lizhaoRound(prior, "strike")!.exchange.damage,
       ).toBe(kind === "outer" ? damage : 0);
     }
-  }
-});
-it("洞府现场追错方向、听错水位均可重试，两个线索都要亲查", async () => {
-  const state = shallowRef(lost),
-    host = document.createElement("div");
-  let i = 0;
-  const app = createApp({
-    render: () =>
-      h(Panel, {
-        game: state.value,
-        busy: false,
-        onAct: (intent: Intent) => {
-          const next = dispatch(state.value, {
-            ...intent,
-            id: "bell-ui-" + ++i,
-          });
-          expect(validState(next)).toBe(true);
-          state.value = next;
-        },
-      }),
-  });
-  app.mount(host);
-  const click = async (...labels: string[]) => {
-    for (const label of labels) {
-      const b = [...host.querySelectorAll("button")].find(
-        (el) =>
-          el.textContent?.includes(label) ||
-          el.getAttribute("aria-label")?.includes(label),
-      );
-      expect(b, label).toBeTruthy();
-      b!.click();
-      await nextTick();
-    }
-  };
-  try {
-    await click(
-      "传法石龛",
-      "继续",
-      "继续",
-      "追出山门",
-      "再看一眼",
-      "循红绳",
-      "翻看船舷",
-    );
-    expect(host.textContent).not.toContain("水中钟影");
-    await click(
-      "察看石阶",
-      "水中钟影",
-      "等水漫过",
-      "再看一眼",
-      "水中钟影",
-      "等水退到",
-    );
-    expect(state.value.conclave.bell?.listen).toBe(true);
-    await click("继续", "继续", "继续", "继续", "继续", "把槐娘刻上", "继续");
-    expect(host.textContent).toContain("真诀仍归贺崇");
-  } finally {
-    app.unmount();
   }
 });

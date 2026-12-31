@@ -123,13 +123,21 @@ export function tacticalPreview(s: State, context: TacticalContext) {
   const side = !context.art && responseField && flank(d,responseField)?.gap===move;
   const e = side ? {...encounter,responses:[move],coreOpen:true}:encounter;
   const correct = correctResponse(e, d.turn, move);
+  // A weaker beast cannot force a minimum counter through an intact guard.
+  // Duels, formations, protected targets and delayed hazards retain their rules.
+  const deflected = correct && context.counterplay?.foe === "beast" &&
+    !context.arrayCore && !context.retaliateOnDefeat && !context.protectedTarget &&
+    !context.interrupted && e.realm !== undefined && s.realm > e.realm &&
+    d.combatScale !== undefined && d.enemyScale !== undefined && d.combatScale > d.enemyScale &&
+    e.attack * d.enemyScale <= (context.power ?? readiness(s, d.combatScale)).armor;
   const previous = d.combatScale ? context.effect : context.fixedRewardPrevious;
   const mark = correct && d.combatScale && (e.realm === undefined || e.realm === s.realm) &&
     (!d.enemyScale || d.enemyScale === d.combatScale) && sealTurn(s,move,d.turn,previous);
   const gift = correct && usesTurningPoints(s) && d.combatScale && (e.realm===undefined||e.realm===s.realm) && discoveryTurn(s,d.turn,previous,move);
   const seal = d.combatScale && sealExchange(s, d.turn, correct);
-  return previewAction({
+  const quote = previewAction({
     ...context, encounter:e,
+    interrupted: deflected ? "护体灵光一震，来势尽消。" : context.interrupted,
     pursuit: responseField && fieldRead(s,d,responseField),
     imprint: correct && previous
       ? artImprint(s, d.turn, previous, move, context.art?.id)
@@ -166,6 +174,8 @@ export function tacticalPreview(s: State, context: TacticalContext) {
           : undefined),
     },
   });
+  if (deflected) quote?.effects.push("realm-guard");
+  return quote;
 }
 
 export function arenaContext(

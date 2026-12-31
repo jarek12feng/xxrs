@@ -1,12 +1,10 @@
 import { expect, it } from "vitest";
-import { migrateSave, validState } from "../src/core";
+
 import { openRival, rivalIntent, rivalCast, validRival } from "../src/combat/rivals";
 import { creatures, echoCreature, echoNames } from "../src/combat/creatures";
 import { spar, sparTurn } from "../src/arena/spar";
 import { contestCheckpoint } from "../tools/sect-contest-checkpoint";
-import { expeditionSession } from "../tools/expedition-simulation";
-import { foundationStep } from "../tools/foundation-playthrough";
-import { qiEnemy, qiRound } from "../src/qi-journey/rules";
+
 it("only opens registered nonhumans on fresh battles, keeping old progress intact", () => {
   for (const [name, style] of Object.entries(creatures)) {
     expect(openRival(162, name)).toEqual({});
@@ -67,22 +65,4 @@ it("distinguishes guard-breaking beasts, sealing puppets and life-draining corps
     d.rival.pools.mana = 0;
     expect(rivalIntent(d, name, d.maxEnemy!, enemy)?.tactic).toBe("rest");
   }
-});
-it.each(["妖兽", "傀儡"])("round-trips %s and matches the committed exchange with its preview", (kind) => {
-  const p = expeditionSession();
-  for (let i = 0; i < 400 && (!p.state.qiJourney.duel || qiEnemy(p.state)?.kind !== kind); i++)
-    p.send(foundationStep(p.state));
-  const initial = p.state;
-  expect(qiEnemy(initial)?.kind).toBe(kind);
-  expect(initial.qiJourney.duel!.rival?.history).toBe("");
-  const turn = qiRound(initial, "guard")!;
-  p.send({ type: "qiJourney", action: "guard" });
-  expect(p.state.qiJourney.duel!.rival).toEqual(turn.battle.rival);
-  const loaded = migrateSave(JSON.parse(JSON.stringify(p.state)));
-  expect(qiRound(loaded, "strike")).toEqual(qiRound(p.state, "strike"));
-  loaded.qiJourney.duel!.rival!.pools.uses = 99;
-  expect(validState(loaded)).toBe(false);
-  const legacy = structuredClone(initial);
-  delete legacy.qiJourney.duel!.rival;
-  expect(qiRound(migrateSave({ ...legacy, version: 162 }), "guard")!.battle.rival).toBeUndefined();
 });

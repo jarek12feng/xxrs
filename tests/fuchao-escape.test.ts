@@ -25,8 +25,9 @@ it("辨清韩砺舟换位后可终结追索护药，继续交锋则须击败他�
   expect(lizhaoTell(p.state)).toContain("右脚却已踏上外礁");
   p.lizhao({ kind: "move", move: "discern" });
   const legacy = withoutWorldDispatch(p.state);
-  const beforeFork = migrateSave({ ...structuredClone(legacy), version: 91 });
-  expect(beforeFork).toEqual(legacy);
+  expect(() => migrateSave({ ...legacy, version: 91 })).toThrow("原档未修改");
+  const beforeFork = migrateSave(p.state);
+  expect(beforeFork).toEqual(p.state);
   expect(hanEscapeWindow(beforeFork)).toBe(true);
   expect(lizhaoTell(beforeFork)).toContain("此合可以带药离湾");
   expect(lizhaoQuote(beforeFork, { kind: "expose" }).error).toBeTruthy();

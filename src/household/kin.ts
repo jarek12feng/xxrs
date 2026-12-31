@@ -14,6 +14,7 @@ export function requests(p: Page) {
     sword = j.branch === "jian",
     add = book(p, "洞府");
   if (!a?.built.length) return;
+  const sealed = linked && p.has("masterSeal");
   if (linked && !hasAct(s, "clan")) {
     const able = a.fruit || a.charge;
     const need = a.fruit
@@ -23,26 +24,45 @@ export function requests(p: Page) {
           ? "一道星位"
           : "一道剑意"
         : "一株园药或一道已蓄的星位、剑意";
-    const give = () => {
-      if (a.fruit) a.fruit--;
+    const give = (dispatch = false) => {
+      if (a.fruit && !dispatch) a.fruit--;
       else a.charge = 0;
       done(s, "clan");
     };
+    const aid = (dispatch = false) => {
+      const medicine = a.fruit && !dispatch;
+      give(dispatch);
+      j.contribution += 4;
+      j.duties++;
+      b.last =
+        (sealed ? "长老印一落，三峰各起一道剑光。" : "山门捎来一封回信。") +
+        "“" +
+        (s.realm === 3 ? "老祖" : "真人") +
+        (medicine
+          ? "，服下园药，师兄又能御剑了。这最后一处阵眼，我同他守！”"
+          : a.mode === "star"
+            ? "，照您给的星位移了阵旗，山雾里也看得见归路了！”"
+            : "，剑意一到，缺的那道剑光就接上了。您看，三峰连成了一线！”");
+    };
     add(
       "house-merit",
-      "应山门求援 · 分给后辈",
-      need + " · 记功四点",
-      () => {
-        give();
-        j.contribution += 4;
-        j.duties++;
-        b.last =
-          "新弟子的回信里落下一小截红绳。“" +
-          (s.realm === 3 ? "老祖" : "真人") +
-          "，山门的护阵亮起来了。我也领到了当年的那盏灯。”";
-      },
+      a.fruit
+        ? "送药给守阵的伤员"
+        : sealed
+          ? "持印调度三峰守阵"
+          : "应山门之请，补全护阵",
+      need + " · 记功四点，不换种苗",
+      () => aid(),
       able ? "" : "尚缺可交付的收成",
     );
+    if (sealed && a.fruit && a.charge)
+      add(
+        "house-command",
+        a.mode === "star" ? "持印调阵，指点星位" : "持印调阵，分剑镇峰",
+        (a.mode === "star" ? "一道星位" : "一道剑意") +
+          " · 留药，记功四点，不换种苗",
+        () => aid(true),
+      );
     add(
       "house-swap",
       "与师门交换" + (sword ? "剑心草" : "紫纹灵参") + "种苗",
@@ -85,13 +105,17 @@ export function requests(p: Page) {
   if (linked && j.contribution >= 4 && !hasAct(s, "warded") && v.focus < 4) {
     add(
       "house-shield",
-      "请同门补一处阵脚",
+      sealed ? "传印召门人合演阵势" : "请同门补一处阵脚",
       "四贡献 · 下场斗法多一重推演",
       () => {
         done(s, "warded");
         j.contribution -= 4;
         v.focus++;
-        b.last = "你将旧旗插回原处。山门那头，一缕剑光应声照了过来。";
+        b.last = sealed
+          ? "印上浮出三面小旗。你移开一面，三峰门人随即变阵。敌手能钻的空隙只剩一处。"
+          : hasAct(s, "clan")
+            ? "一面熟悉的阵旗落到府门前。“上回您帮我们守山，这回轮到我们了。”"
+            : "你将旧旗插回原处。山门那头，一缕剑光应声照了过来。";
       },
     );
   }

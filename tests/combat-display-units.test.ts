@@ -1,30 +1,24 @@
+import { fighter, goldenFighter } from "./realm-fixtures";
 import { techniqueHint } from "../src/techniques/catalog";
 import { turnPreview } from "../src/social";
 import { dispatch } from "../src/core";
 import { readiness } from "../src/combat/game";
 import { expect, it } from "vitest";
-import foundationSave from "../docs/playtest-20261113/normal-save-month199.json";
-import goldenSave from "../docs/tideblade-continuation-20261113/normal-save-month2976.json";
 import { migrateSave } from "../src/core";
 import { combatText } from "../src/combat/format";
 import { combatStyle } from "../src/combat/style";
 import { combatUnit } from "../src/combat/scale";
-import { practiceComparison } from "../src/scene2d/practice-comparison";
-import { moveHint } from "../src/expedition/combat";
 import { snowFieldNotes } from "../src/foundation-journey/snow-encounter";
 import {
-  aftermathScene,
-  aftermathScenes,
+aftermathScene,
+aftermathScenes,
 } from "../src/foundation-journey/aftermath";
 import { advancePlot } from "../src/foundation-journey/plot";
 import { applyGrowth } from "../src/foundation-journey/growth";
 import { artifactUsageText } from "../src/artifact-growth/rules";
 import { reforgeEffect } from "../src/item-growth/rules";
-import { inheritedFieldcraft } from "../src/foundation-journey/fieldcraft";
-import { snowPayoffView } from "../src/estate-life/snow-payoff";
-import ThunderPreparation from "../src/nascent-soul/ThunderPreparation.vue";
-import { renderToString } from "vue/server-renderer";
-import { createSSRApp } from "vue";
+const foundationSave = fighter(1);
+const goldenSave = goldenFighter();
 
 const foundation = () => migrateSave(structuredClone(foundationSave));
 const golden = () => migrateSave(structuredClone(goldenSave));
@@ -64,13 +58,6 @@ it("equipped style copy quotes the settled damage in every realm", () => {
   expect(combatStyle(legacy).description).toBe(
     "反击额外伤害 +8；若敌人未倒，本回合承伤 +2。可冒险抢攻，但无法替代所有防御。",
   );
-});
-
-it("expedition move hints match the scaled exchange preview behind them", () => {
-  const s = foundation();
-  expect(s.expedition.duel).toBeFalsy();
-  expect(moveHint(s, "strike")).toBe("抢攻：伤害 +80；未击倒时承伤 +20");
-  expect(moveHint(golden(), "strike")).toBe("抢攻：伤害 +800；未击倒时承伤 +200");
 });
 
 it("foundation teaching, snow practice and aftermath receipts use realm units", () => {
@@ -118,42 +105,6 @@ it("route choices, reforge effects and artifact usage quotes scale together", ()
   expect(usage).toContain("守势承伤−300");
   expect(usage).toContain("辨影承伤−300");
   expect(artifactUsageText(1)).toContain("基础伤害+3");
-});
-
-it("inherited qi routes and snow payoff project realm units", () => {
-  const s = foundation();
-  s.qiJourney.preparations = [
-    { medicine: 3, sect: 3, wander: 3 },
-    { medicine: 0, sect: 0, wander: 0 },
-    { medicine: 0, sect: 0, wander: 0 },
-  ];
-  const lines = inheritedFieldcraft(s);
-  expect(lines[0]).toContain("气势上限 +60");
-  expect(lines[1]).toContain("基础护甲 +10");
-  expect(lines[2]).toContain("基础伤害 +10");
-
-  s.foundationJourney.growth.routes.snow.processed = true;
-  expect(snowPayoffView(s).milestone!.text).toContain("承伤−30");
-});
-
-it("thunder preparation quotes the equipment terms shown in the tribulation", async () => {
-  const html = await renderToString(
-    createSSRApp(ThunderPreparation, { game: golden(), busy: false }),
-  );
-  expect(html).toContain("额外伤害1000、承伤增加200");
-  expect(html).toContain("削雷再增3000");
-  expect(html).toContain("额外减伤300");
-});
-
-it.each([[foundation, 70], [golden, 700]] as const)("quotes the equipped spring healing cap and herb cost", (save, cap) => {
-  const s = save();
-  s.journey.main = "spring";
-  s.herbs = 2;
-  expect(practiceComparison(s, "guard").actual).toMatchObject({ healing: cap, herbs: 1 });
-  for (const hint of [combatStyle(s).description, moveHint(s, "guard")]) {
-    expect(hint).toContain(`恢复最多 ${cap} 气势`);
-    expect(hint).toContain("灵草 1");
-  }
 });
 
 it("quotes only combat terms in the technique catalog and uses actual ward armor", () => {

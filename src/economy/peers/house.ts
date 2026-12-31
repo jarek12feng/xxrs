@@ -112,6 +112,7 @@ export function active(s: State, k: Peer) {
   if (k === "su")
     return (
       !has("suCross") &&
+      !has("firstSu") &&
       !has("suAhead") &&
       (has("suLearn")
         ? s.month < (s.social.metMonth ?? 0) + 11712

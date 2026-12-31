@@ -5,17 +5,17 @@ export function rings({ seed, moves }: Position, names: Three): Board {
   const need = ringTurns(seed);
   const count = names.map((_, i) => moves.filter((x) => x % 10 === i).length),
     limit = need.reduce((a, b) => a + b, 0);
-  const x = names.map((_, i) => {
+  const ticks = names.map((_, i) => {
     const prev = (i + 2) % 3;
     return (
-      (25 +
-        2 * (count[i]! - need[i]!) +
-        count[prev]! -
-        Number(moves.includes(20 + prev)) -
-        need[prev]!) %
-      5
+      25 +
+      2 * (count[i]! - need[i]!) +
+      count[prev]! -
+      Number(moves.includes(20 + prev)) -
+      need[prev]!
     );
   });
+  const x = ticks.map((turn) => turn % 5);
   const ok = x.every((y) => y === 0);
   const verdict = ok
     ? ""
@@ -36,6 +36,8 @@ export function rings({ seed, moves }: Position, names: Three): Board {
         label: names[i]! + v,
         lit: v === 0,
         value: v,
+        // Keep the turn across the zero mark, including a reverse step on undo.
+        ticks: ticks[i]!,
       })),
     },
     tokens: x.map((v, i) => names[i] + "轮　" + v),

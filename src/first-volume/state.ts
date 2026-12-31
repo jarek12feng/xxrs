@@ -1,4 +1,5 @@
 import { validVisits, type Visit } from "../relationships/visits/record";
+import { validFair, type FairRecord } from "../economy/consignments/record";
 import {validHouse,type House} from "../household/record";
 import { validTrail, type Trail } from "../wayfaring/volume-atlas";
 import { opponent } from "./encounters";
@@ -235,6 +236,7 @@ export const foes = [
 export type Foe = (typeof foes)[number];
 import { validShallows, type Shallows } from "../puzzles/shallows";
 export interface Volume {
+  fair?: FairRecord;
   mantra?: string;
   visits?: Visit[];
   house?: House;
@@ -317,6 +319,7 @@ export function validVolume(s: State, version: number) {
     version < 165 ||
     !v ||
     typeof v !== "object" ||
+    !validFair(s, version) ||
     (Object.hasOwn(v,"mantra") && (version < 194 || typeof v.mantra !== "string" || !v.mantra)) ||
     !v.flags ||
     typeof v.flags !== "object" ||
@@ -346,7 +349,7 @@ export function validVolume(s: State, version: number) {
   if (
     Object.keys(v).length !==
       Object.keys(init).length +
-        (v.mantra ? 1 : 0) + (v.visits ? 1 : 0) + (v.house ? 1 : 0) + (v.shallows ? 1 : 0) + (v.trail ? 1 : 0) -
+        (v.fair ? 1 : 0) + (v.mantra ? 1 : 0) + (v.visits ? 1 : 0) + (v.house ? 1 : 0) + (v.shallows ? 1 : 0) + (v.trail ? 1 : 0) -
         (version === 165 ? 1 : 0) ||
     (version === 165
       ? Object.hasOwn(v, "economy") ||

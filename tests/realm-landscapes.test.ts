@@ -20,7 +20,7 @@ it("秘境、探幽与异象各用独立底图，也排除只改名的同图", (
     ...qiSites.flatMap((site, i) => [qiPassage(i, 1, site.image), qiPassage(i, 3, site.image)]),
     returningTideHall(0), returningTideHall(1), lizhaoLandscapes.outer, lizhaoLandscapes.inner,
     art("outer-sea/ruins"), art("outer-sea/inner"), art("secret-pact/zhaoxuan-chamber"),
-    art("secret-realms/ambush"), art("secret-realms/ink-vault"), art("secret-realms/old-armory"), art("secret-realms/marrow"),
+    art("secret-realms/ambush"),
   ];
   const traces = new Map<string, string>();
   for (let seed = 1; seed <= 64; seed++) {

@@ -1,11 +1,10 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
-import { SAVE_VERSION } from "../src/save-version";
 import { describe, it, expect } from "vitest";
 import {
-  dispatch,
-  validState,
-  migrateSave,
-  type State,
+dispatch,
+validState,
+migrateSave,
+type State,
 } from "../src/core";
 import { treasureQuote, type TreasureAction } from "../src/treasures/rules";
 import { treasureIds, type Treasure } from "../src/treasures/catalog";
@@ -255,10 +254,7 @@ describe("宝物与有境界限制的拍卖", () => {
     expect(() => migrateSave({ ...s, version: 999 })).toThrow();
     const old = { ...ready(), version: 26 };
     delete (old as Partial<State>).treasures;
-    const migrated = migrateSave(old);
-    expect(migrated.version).toBe(SAVE_VERSION);
-    expect(migrated.treasures.auction).toBeNull();
-    expect(validState(migrated)).toBe(true);
+  expect(() => migrateSave(old)).toThrow();
   });
 });
 

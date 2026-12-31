@@ -2,7 +2,6 @@
 import { computed, useId } from "vue";
 import { techniques, type Intent, type State } from "./core";
 import { learningBlocked } from "./learning";
-import { springMedicineHerbs } from "./road";
 import { mainMoveCost } from "./techniques";
 import { rescueWitness } from "./opening-combat/early-craft";
 import { teachingPost } from "./recognition/mentors";
@@ -23,8 +22,8 @@ const memory = computed(() => {
 const blocked = computed(() => props.busy || learningBlocked(props.game));
 const manuals = [
   { id: "spring", move: "守势", use: "采药 · 吐纳更快" },
-  { id: "blade", move: "反击", use: "练剑积剑意", cart: "护车挑绳" },
-  { id: "breath", move: "辨影", use: "劳作积修为", cart: "听风辨路" },
+  { id: "blade", move: "反击", use: "练剑积剑意" },
+  { id: "breath", move: "辨影", use: "劳作积修为" },
 ] as const;
 </script>
 
@@ -39,11 +38,10 @@ const manuals = [
         <div class="heading">
           <strong>{{ techniques[manual.id].name }}</strong>
           <span>{{ manual.move }}</span>
-          <small v-if="game.realm === 0">{{ manual.use }}<template v-if="'cart' in manual && !game.adventure.road.map && !game.shortLoops.completed.cart"> · {{ manual.cart }}</template></small>
+          <small v-if="game.realm === 0">{{ manual.use }}</small>
         </div>
         <span class="use">
           {{ mainMoveCost(game, manual.id) }}
-          <template v-if="manual.id === 'spring' && game.realm === 0 && !game.adventure.road.map">坊市续养湿药，只需补 {{ springMedicineHerbs }} 株灵草换图角。</template>
           <em v-if="memory[manual.id] && !game.journey.learning.book">{{ memory[manual.id] }}</em>
           <em v-if="game.journey.known.includes(manual.id)">已学，折 20 下品灵石。</em>
         </span>

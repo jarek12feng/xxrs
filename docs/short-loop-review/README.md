@@ -33,7 +33,7 @@
 | 文件 | 职责 |
 | --- | --- |
 | `src/short-loop/state.ts` | `ShortLoops` 持久字段（`work` / `completed` / `availableAt` / `fatigue` / `fatigueAt` / `last`）、`freshShortLoops()`、`currentFatigue()`、`validShortLoops(x, defs)` |
-| `src/short-loop/content.ts` | 纯内容表：`LoopDef`、`LoopStep`、`LoopOption`、地点判定 `loopPlaces`、`placeNames`、`loopDefs`、`loopIds` |
+| `src/short-loop/content.ts` | 纯内容表：`LoopDef`、`LoopStep`、`LoopOption`、地点判定 `loopPlaces`、`placeNames`、`loopDefs` |
 | `src/short-loop/rules.ts` | `shortLoopQuote(s, action)` 与 `runShortLoop(input, action, id, tick)`，推进年月、结算垫付与报酬、压力失手、冷却 |
 | `src/short-loop/view.ts` | 只读投影，供面板渲染当前地点可接活计与手上这一步 |
 | `src/short-loop/ShortLoopBoard.vue` | 现场操作面板：活计列表、当前步骤与选项、交还、结果回执、手头资源 |

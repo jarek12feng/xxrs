@@ -39,19 +39,6 @@ it('forfeiting remaining contest matches is not leaving the venue',()=>{
   s=travel(s,{type:'sectContest',action:{kind:'leave'}});
   expect(s.sectContest.stage).toBe('deferred');
 });
-it.each([['camp','山口行营'],['pass','青嶂关']] as const)('护送从 %s 动身，撤回原处不重复结算',(stage,name)=>{
-  let s=createGame('护送','wood');s.adventure.step='done';s.adventure.road.map=true;
-  s.adventure.road.stage=stage;s.expedition.accepted=true;s.stones=10;
-  const plan=storyRoute(s,{type:'expedition',action:'enter'})!;
-  expect(plan.from).toBe(stage);
-  expect(plan.sites[0]!.name).toBe(name);
-  s=travel(s,{type:'expedition',action:'enter'});
-  expect(s.stones).toBe(8);
-  expect(storyRoute(s,{type:'expedition',action:'withdraw'})!.sites[1]).toMatchObject({id:stage,name});
-  s=travel(s,{type:'expedition',action:'withdraw'});
-  expect(s.expedition.last).toContain(name);
-  expect(s.stones).toBe(8);
-});
 it('optional exploration maps only departure, not the local rescue decision',()=>{
   let s=createGame('探访','wood');s.story.stage='waiting';
   s=travel(s,{type:'explore',place:'valley'});

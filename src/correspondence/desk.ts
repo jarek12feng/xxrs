@@ -71,16 +71,6 @@ function route(s: State, l: Letter): Route | undefined {
     const event = tournamentLetterEdition(s, id);
     if (event) return dated(tournamentCommitment(s, event), "conclave");
   }
-  if (s.realm === 3 && s.nascentSoul.ability === "done") {
-    const j = s.nascentJourney;
-    const chapter = "nascentJourney";
-    if (id === "nascent:blade-letter" && !j.boat.blade && !j.boat.inscription)
-      return { chapter, place: "古渡旧舟 · 残刃与签押" };
-    if (id === "nascent:lamp-letter" && j.boat.lifted)
-      return { chapter, place: "古渡旧舟 · 收刃复航" };
-    if (id === "war:open" && needsAttention(s, l))
-      return { chapter, place: "古渡 · 三宗争渡" };
-  }
 }
 
 export function letterDesk(s: State) {

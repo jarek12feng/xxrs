@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import Device from "./Device.vue";
 import type { Board } from "./model";
 defineEmits<{ move: [id: string] }>();
@@ -8,6 +8,38 @@ const props = defineProps<{
 }>();
 const observe = ref(false);
 const preview = ref(-1);
+// Only count what the player can see. Never infer whether a testimony,
+// an order or a weighing is correct before it is submitted.
+const progress = computed(() => {
+  const { diagram: d, flames, tokens, title, verdict } = props.puzzle;
+  if (d) {
+    const lit = d.cells.filter((c) => c.lit).length;
+    switch (d.kind) {
+      case "rings":
+        return ["归零", lit, d.cells.length] as const;
+      case "valves":
+        return ["止水", d.cells.length - lit, d.cells.length] as const;
+      case "water":
+        return [
+          "合水线",
+          d.cells.filter((c) => c.value === c.target).length,
+          3,
+        ] as const;
+      case "ferry":
+        return ["已渡", lit, d.cells.length] as const;
+      case "grid":
+        return d.jump
+          ? (["收子", 7 - lit, 6] as const)
+          : (["步罡", d.cells.filter((c) => c.value! > 0).length, 10] as const);
+      case "scales":
+        return ["辨石", verdict !== undefined ? 2 : tokens.length, 2] as const;
+    }
+  }
+  if (flames) return ["合印", 4 - tokens.length, 3] as const;
+  return title.includes("五念")
+    ? (["择念", tokens.length, 2] as const)
+    : (["排定", tokens.length, 5] as const);
+});
 watch(
   () => props.puzzle,
   () => (preview.value = -1),
@@ -15,6 +47,19 @@ watch(
 </script>
 <template>
   <section class="puzzle" tabindex="0" aria-label="阵心推演">
+    <div class="advance" role="status">
+      <span>{{ progress[0] }}　{{ progress[1] }} / {{ progress[2] }}</span>
+      <div aria-hidden="true">
+        <i
+          v-for="n in progress[2]"
+          :key="n"
+          :class="{ lit: n <= progress[1] }"
+        />
+      </div>
+      <span>{{
+        puzzle.verdict !== undefined ? "可落印，亦可退手" : "试排不耗年月"
+      }}</span>
+    </div>
     <div v-if="puzzle.flames" class="fires">
       <button
         v-for="(value, index) in puzzle.tokens"
@@ -154,14 +199,65 @@ watch(
       <summary>上回为何失手</summary>
       {{ puzzle.record }}
     </details>
-    <small
-      >试排可退，落印才算　{{
-        puzzle.failures ? "已失手 " + puzzle.failures + " 回" : ""
-      }}</small
-    >
+    <small v-if="puzzle.failures">已失手 {{ puzzle.failures }} 回</small>
   </section>
 </template>
 <style scoped>
+.advance {
+  display: flex;
+  justify-content: center;
+  gap: 1em;
+  align-items: center;
+  font-size: 0.93em;
+  color: #f9d89d;
+  line-height: 1.5;
+  margin-bottom: 0.5em;
+}
+.advance div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  max-width: 13em;
+  background: linear-gradient(#9a8657, #9a8657) center / 100% 1px no-repeat;
+}
+.advance i {
+  width: 0.56em;
+  aspect-ratio: 1;
+  border: 1px solid #ba9b64;
+  background: #102b28;
+  rotate: 45deg;
+}
+.advance .lit {
+  background: #a5f7db;
+  border-color: #d9ffe9;
+  box-shadow: 0 0 0.7em #68f4cb;
+}
+.advance span:last-child {
+  color: #bce2d7;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .advance .lit {
+    animation: kindle 0.38s ease-out;
+  }
+  .fires .picked svg {
+    animation: kindle 0.38s ease-out;
+  }
+}
+@keyframes kindle {
+  40% {
+    scale: 1.32;
+  }
+}
+@media (max-width: 760px) {
+  .advance div {
+    display: none;
+  }
+  .advance {
+    flex-wrap: wrap;
+    gap: 0.3em;
+  }
+}
 .marks {
   display: flex;
   align-items: center;

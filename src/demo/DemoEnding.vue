@@ -11,7 +11,9 @@ import { retrospect } from "./retrospect";
 const props = defineProps<{ game: State; outcome: "arrived" | "beyond"; notice: string }>();
 defineEmits<{ download: []; title: []; revisit: [state: State] }>();
 const place = computed(() => travelLocation(props.game));
-const backdrop = computed(() => (travelSceneryPlaces.inland[place.value] ?? travelSceneryPlaces.inland.home).image);
+const firstDescent = computed(() => props.game.qiJourney.volume?.scene === "land");
+const backdrop = computed(() => firstDescent.value ? "/art/realm-cinema/ridge.webp"
+  : (travelSceneryPlaces.inland[place.value] ?? travelSceneryPlaces.inland.home).image);
 const departure = shallowRef<State | null>(null);
 const story = computed(() => retrospect(props.game, departure.value));
 const heading = ref<HTMLElement>();
@@ -28,7 +30,7 @@ onMounted(async () => {
   <div class="demo-ending" role="dialog" aria-modal="true" aria-labelledby="demo-ending-title">
     <img :src="backdrop" alt="" />
     <section>
-      <p class="demo-place">{{ outcome === "arrived" ? sites[place].name + "　·　御剑归鞘，仙途方启" : "青玄行记" }}</p>
+      <p class="demo-place">{{ outcome === "arrived" ? (firstDescent ? "" : sites[place].name + "　·　") + "御剑归鞘，仙途方启" : "青玄行记" }}</p>
       <h2 ref="heading" id="demo-ending-title" tabindex="-1">{{ outcome === "arrived" ? game.name + " · 问道录" : "此存档已走过试玩范围" }}</h2>
       <template v-if="outcome === 'arrived'">
         <p class="summary">修行 {{ story.years }}<span v-if="story.main">　·　主修{{ story.main }}</span></p>
@@ -37,7 +39,7 @@ onMounted(async () => {
         </ol>
         <p class="echo">{{ story.echo }}</p>
         <p class="demo-save">试玩完成 · 进度已保存</p>
-        <p v-if="departure" class="hint">回到{{ sites[travelLocation(departure)].name }}，从出发前继续探索。完成档另存于「读取进度」。</p>
+        <p v-if="departure" class="hint">{{ firstDescent ? "回到首次御剑前，重新选择去处。" : "回到" + sites[travelLocation(departure)].name + "，从出发前继续探索。" }}完成档另存于「读取进度」。</p>
         <p v-else-if="failed" role="alert">暂时无法读取御剑前的存档，可返回标题重试。</p>
       </template>
       <p v-else>可导出此档，在完整版的「备份与迁移」中导入后继续。也可返回标题，读取较早的存档继续试玩。</p>

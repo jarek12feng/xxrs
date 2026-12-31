@@ -2,14 +2,13 @@ import { withoutChronicle } from './legacy-world';
 import { combatValidationState } from "../src/combat";
 import { SAVE_VERSION } from "../src/save-version";
 import {it,expect} from 'vitest';
-import {dispatch,migrateSave,validState,type State} from '../src/core';
-import {conclavePlayer,chooseConclaveMove} from '../tools/conclave-checkpoint';
+import { dispatch, migrateSave, validState } from '../src/core';
+import { conclavePlayer } from '../tools/conclave-checkpoint';
 import {conclavePhase} from '../src/conclave/phases';
-import {conclaveExchange,conclaveQuote} from '../src/conclave/rules';
-import {conclaveLessons,victoryStyle} from '../src/conclave/victories';
-import {goldenCombat} from '../src/golden-scene/presentation';
+import { conclaveExchange } from '../src/conclave/rules';
+
 function ready(){const p=conclavePlayer();p.arrive();p.work(40);p.herbs(20);return p;}
-function win(s:State){for(let i=0;s.conclave.duel && i<18;i++)s=dispatch(s,{type:'conclave',action:{kind:'move',move:chooseConclaveMove(s)},id:`actual-${s.conclave.wins}-${i}`});return s;}
+
 it('可见阶段统一正确应对与报价，顾沧遥半血后不再沿用辨攻固定答案',()=>{
  const p=ready();p.act({kind:'contest'});const s=p.state;
  expect(conclavePhase(s)?.responses).toEqual(['guard','discern']);
@@ -39,30 +38,14 @@ it('是否用草由命令决定，报价、扣除和记录一致，不能提交�
  expect(validState(next)).toBe(true);
  expect(dispatch(s,{type:'conclave',action:{kind:'move',move:'guard',useHerbs:'no'} as never,id:'bad'})).toBe(s);
 });
-it('三种备战互斥，可撤去演练而不退款，真实胜绩读档保留并在下一程兑现',()=>{
- const p=ready();const before=p.state;p.act({kind:'training',style:'ward'});
- const ward=p.state;expect(ward.stones).toBe(before.stones-1200);
- p.act({kind:'training',style:'insight'});expect(p.state.conclave.preparation).toBe('insight');
- p.act({kind:'training',style:'none'});expect(p.state.conclave.preparation).toBe('none');expect(p.state.stones).toBe(ward.stones-600);
- p.act({kind:'contest'});let s=win(p.state);expect(s.conclave.wins).toBe(1);
- const first=s.conclave.victories[0]!;expect(first.turns).toBe(first.moves.guard+first.moves.strike+first.moves.discern);
- s=migrateSave(JSON.parse(JSON.stringify(s)));expect(s.conclave.victories[0]).toEqual(first);
- s=dispatch(s,{type:'conclave',action:{kind:'contest'},id:'second'});s=win(s);expect(s.conclave.wins).toBe(2);
- s=dispatch(s,{type:'conclave',action:{kind:'route',route:'shelter'},id:'route'});
- const lessons=conclaveLessons(s);expect(conclaveQuote(s,{kind:'prepare'}).herbs).toBe(2-lessons.herbsSaved);
- s=dispatch(s,{type:'conclave',action:{kind:'prepare'},id:'pack'});s=dispatch(s,{type:'conclave',action:{kind:'enter'},id:'enter'});s=dispatch(s,{type:'conclave',action:{kind:'fight'},id:'fight'});
- expect(s.conclave.duel!.hp).toBe(goldenCombat(s,'conclave')!.playerMax);
- expect(lessons.shelterHp).toBe(victoryStyle(first)==='steady'?4:0);
- expect(validState(s)).toBe(true);
- const bad=structuredClone(s);bad.conclave.victories.push(first);expect(validState(bad)).toBe(false);
-});
-it('v36迁移保留破境与战斗现场，不编造旧打法；v37损坏记录与未来版本拒绝',()=>{
+it('拒绝 v36、损坏的交锋记录和未来版本',()=>{
  const p=ready();p.act({kind:'contest'});p.act({kind:'move',move:'guard'});
  const current=p.state;const old=JSON.parse(JSON.stringify(withoutChronicle(combatValidationState(current))));old.version=36;delete old.conclave.victories;delete old.conclave.duel.effort;
- const copy=JSON.stringify(old),n=migrateSave(old);
- expect(n.version).toBe(SAVE_VERSION);expect(n.conclave.duel!.hp).toBe(old.conclave.duel.hp);expect(n.conclave.duel!.effort).toBeNull();expect(n.conclave.victories).toEqual([]);expect(JSON.stringify(old)).toBe(copy);
+ const copy = structuredClone(old);
+ expect(() => migrateSave(old)).toThrow("原档未修改");
+ expect(old).toEqual(copy);
  const corrupt=structuredClone(current);corrupt.conclave.duel!.effort!.moves.strike=19;expect(()=>migrateSave(corrupt)).toThrow();
- expect(()=>migrateSave({...n,version:SAVE_VERSION + 1})).toThrow();
+ expect(()=>migrateSave({...current,version:SAVE_VERSION + 1})).toThrow();
 });
 
 it('程砚舟按出手前的步数落封，同数与旧战记录都给出相符的现场和败退回顾',async()=>{

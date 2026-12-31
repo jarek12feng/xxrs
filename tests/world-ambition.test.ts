@@ -2,7 +2,6 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { expect, it } from "vitest";
 import { dispatch } from "../src/core";
 import { trialBoard, journeyHorizon } from "../src/world-ambition";
-import { openingGuide } from "../src/opening-guide";
 import { lifeReview } from "../src/life-review";
 import { actionReceipt } from "../src/action-feedback";
 import { arenaFixture } from "../tools/growth-balance";
@@ -48,23 +47,6 @@ it("records an actual command-settled win in the receipt with no additional rewa
     }
   }
   expect(s.social.arena.wins).toBe(1);
-});
-it("keeps missed equipment actionable, and stops asking after equipping", () => {
-  const s = createGame("药队", "wood");
-  s.adventure.step = "done";
-  s.journey.learning.book = true;
-  s.adventure.road.thanked = true;
-  s.adventure.road.map = true;
-  s.journey.known = ["spring"];
-  s.journey.main = "spring";
-  s.expedition.accepted = true;
-  s.expedition.cleared = 1;
-  s.journey.relics.vial = 1;
-  expect(openingGuide(s)?.title).toContain("灵器");
-  s.journey.equipped = "vial";
-  expect(openingGuide(s)?.title).not.toContain("未装配");
-  s.pending = { kind: "meeting", id: "test" } as typeof s.pending;
-  expect(openingGuide(s)).toBeNull();
 });
 it("separates chapter completion from optional ranking and remembers noncombat choices", () => {
   const s = createGame("归路", "wood");

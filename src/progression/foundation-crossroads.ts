@@ -41,7 +41,6 @@ function canRead(s: State) {
     atLetterStop(s) &&
     !s.ascension &&
     s.rift?.phase !== "active" &&
-    !s.shortLoops.work &&
     !s.adventure.rescue &&
     !activityInterruption(s) &&
     !sceneOwner(s)

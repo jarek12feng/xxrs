@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
+import { nascentFighter } from "./realm-fixtures";
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { expect, it } from "vitest";
 import { migrateSave } from "../src/core";
 import GearPower from "../src/feedback/GearPower.vue";
 import TreasurePanel from "../src/treasures/TreasurePanel.vue";
-import late from "../docs/nascent-journey-20261120/normal-month3853.json";
+const late = nascentFighter();
 
 it("定神珠出战、收回和重新出战时同步刷新元婴护体及古鉴连招", async () => {
   const state = migrateSave(late);

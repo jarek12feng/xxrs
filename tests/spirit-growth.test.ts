@@ -1,5 +1,5 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
-import { describe,it,expect } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { dispatch, validState, migrateSave, type State, type Intent } from "../src/core";
 import { journeyPlayer, journeyCheckpoint } from '../tools/foundation-journey-checkpoint';
 import { freshSpirit, senseLimit, controlCapacity, spiritReadiness, injureSpirit } from '../src/spirit';
@@ -84,9 +84,13 @@ describe('炼神机缘与永久成长',()=>{
   const before=equipmentControl(s);expect(before.focused).toBe(true);injureSpirit(s);expect(equipmentControl(s).focused).toBe(false);expect(equipmentControl(s).capacity).toBe(before.capacity);expect(s.journey.equipped).toBe('sword');
   expect(spiritReadiness({...s,sense:48}).trialMind).toBeGreaterThan(spiritReadiness({...s,sense:12}).trialMind);
  });
- it('40版先验证再迁移，不补发机缘；未知未来与伪造破限拒绝',()=>{
+ it("拒绝第40版、未来版本与伪造破限，原档不变",()=>{
   const old={...createGame('旧档','wood'),version:40} as unknown as Record<string,unknown>;delete old.spirit;
-  const snapshot=structuredClone(old),n=migrateSave(old);expect(n.version).toBe(SAVE_VERSION);expect(n.spirit).toEqual(freshSpirit());expect(old).toEqual(snapshot);
+  const snapshot=structuredClone(old);
+  expect(()=>migrateSave(old)).toThrow();
+  expect(old).toEqual(snapshot);
+  const n=createGame("当前","wood");
+  expect(migrateSave(n).spirit).toEqual(freshSpirit());
   expect(()=>migrateSave({...old,sense:60})).toThrow();expect(()=>migrateSave({...n,version:SAVE_VERSION+1})).toThrow();
   const forged=createGame('伪造','wood');forged.spirit.manual='learned';expect(validState(forged)).toBe(false);
   const corrupt=beforeWell();corrupt.spirit.trauma=4;expect(validState(corrupt)).toBe(false);

@@ -33,7 +33,9 @@ it("试剑石只收实际打赢的一局，不能伪报出招或重复领奖",()
 });
 
 it("争峰有实绩才可在凝丹第二段借道心平复紊乱",()=>{
-  const s=dispatch(journeyCheckpoint(),{type:"proofChronicle",action:{kind:"vow",choice:"summit"},id:"vow"});
+  const foundation = journeyCheckpoint();
+  foundation.proofChronicle = { entries: [{ fact: "foundation", realm: 1, month: foundation.month }] };
+  const s=dispatch(foundation,{type:"proofChronicle",action:{kind:"vow",choice:"summit"},id:"vow"});
   const rite={...s,ascension:{realm:1 as const,step:1,strain:2,history:[]}};
   expect(cliffHeart(rite)).toEqual([]);
   rite.foundationJourney.board.wins=["rank1","rank2","rank3"];

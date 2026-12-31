@@ -65,7 +65,13 @@ it("丹堂历练、引荐、授法与辅修共用斗法的师承，重读不能�
   expect(lineageAccess(n).hall).toBe("hallFlow");
   expect(n.journey.contribution).toBe(s.journey.contribution - 6);
   expect(cmd(n, "school-teach")).toBe(n);
-  expect(act(n, "autoHerbs").second!.useHerbs).toBe(true);
+  const setting = view(n).list.find(a => a.id === "autoHerbs")!;
+  expect(setting.section).toBe("行装");
+  expect(setting.hint).toContain("炼丹");
+  const allowed = act(n, "autoHerbs");
+  expect(allowed.second!.useHerbs).toBe(true);
+  expect(allowed.herbs).toBe(n.herbs);
+  expect(act(allowed, "autoHerbs").second!.useHerbs).toBe(false);
   const support = view(n).list.find((a) => a.id.startsWith("support-"))!;
   expect(act(n, support.id).journey.support).toBe(support.id.slice(8));
 });

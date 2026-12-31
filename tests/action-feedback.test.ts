@@ -1,3 +1,4 @@
+import { mistCheckpoint } from "../tools/mist-checkpoint";
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { expect, it } from "vitest";
 import { dispatch, type Intent, type State } from "../src/core";
@@ -165,8 +166,8 @@ it("distinguishes a sword in the bag from its equipped damage and armor tradeoff
 });
 
 it("石角交涉放行时现场保留回应，不播交锋；闯阵仍按判定显示结果", async () => {
-  const { explorationReviewCheckpoint } = await import('../docs/feedback-exploration-review-20261118/checkpoint');
-  const valley = explorationReviewCheckpoint('valley');
+  const valley = mistCheckpoint();
+  valley.journey.maps.valley = 2;
   const route = send(valley, { type:'explore', place:'valley' });
   const peak = send(route, { type:'explore', place:'peak' });
   peak.journey.encounters.peak!.kind = 'guardian';

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { ferryFighter } from "./realm-fixtures";
 import { expect, it } from 'vitest';
 import { dispatch, migrateSave, validState } from '../src/core';
 import { combatArts, combatArtError, flank, knownCombatArts, type ArtContext } from '../src/combat';
@@ -28,7 +28,7 @@ it('tide sword trades sheltered preparation for exposed power, seal restrains ar
   expect(applyCombatArt({...context,tell:'discern'},'pearlReflect',40,0).damage).toBeLessThan(reflected.damage);
 });
 function seaState() {
-  let s = migrateSave(JSON.parse(readFileSync('docs/outer-sea-continuation-20261113/normal-save-month1298.json','utf8')));
+  let s = ferryFighter();
   s.outerSea.cultivation = 60;
   s.stones=5000;
   for (const kind of ['prepare','enter','fight'] as const) {
@@ -94,5 +94,6 @@ it("镇潮印压住逆鳞后，辨影仍能破招，抢攻多削势也多受反�
   expect(rush.incoming).toBeGreaterThan(safe.incoming);
   delete s.outerSea.duel!.flanks; delete s.outerSea.duel!.flow;
   delete s.outerSea.duel!.rival;
-  expect(seaExchange(migrateSave({...s,version:152}),"strike")!.correct).toBe(false);
+  expect(() => migrateSave({...s,version:152})).toThrow();
+  expect(seaExchange(s,"strike")!.correct).toBe(false);
 });

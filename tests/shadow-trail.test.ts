@@ -5,7 +5,6 @@ import { conclavePlayer, chooseConclaveMove } from "../tools/conclave-checkpoint
 import { goldenLateCheckpoint, goldenCompletionPlayer } from "../tools/golden-completion-checkpoint";
 import { conclaveRound } from "../src/conclave/rules";
 import { snowExchange } from "../src/conclave/shadow-trail/combat";
-import { greeting, snowLines } from "../src/conclave/shadow-trail/story";
 import { snowLetters } from "../src/conclave/shadow-trail/letters";
 import { snowError, type SnowAction } from "../src/conclave/shadow-trail/rules";
 import { atMedicineBoat, type Imprint } from "../src/conclave/shadow-trail/record";
@@ -52,7 +51,7 @@ it("逆着脚印追错可回头，两种查验顺序等效，选定一式后旧�
     base.stones,
     base.secretPact,
   ]);
-  expect(migrateSave({ ...withoutShadows(base), version: 95 })).toEqual(withoutShadows(base));
+  expect(() => migrateSave({ ...withoutShadows(base), version: 95 })).toThrow("原档未修改");
   expect(() => migrateSave({ ...withoutShadows(learned), version: 95 })).toThrow();
   const r = learned.conclave.snowCase!;
   for (const snowCase of [
@@ -64,45 +63,6 @@ it("逆着脚印追错可回头，两种查验顺序等效，选定一式后旧�
   ]) {
     expect(validState({ ...base, conclave: { ...base.conclave, snowCase } })).toBe(false);
   }
-});
-it.each([
-  ["player",true,"止争约"],["player",false,"你先伸的手"],
-  ["rival",true,"他先毁的约"],["rival",false,"先动的手"],
-] as const)("阮芷首次会面表明师承，旧约由 %s 先毁，止争 %s", (aggressor,settled,words) => {
-  const s = { ...base, secretPact:{ ...base.secretPact,aggressor,settled } };
-  expect(greeting(s)).toContain("贺崇");
-  expect(greeting(s)).toContain(words);
-});
-it.each([["trail","sign"],["trail","silent"],["pulse","sign"],["pulse","silent"]] as const)(
-  "方砚旧案 %s、%s 在赔罪当月与次月再见时分别回应", (art,answer) => {
-    const s = learn(base,art);
-    const lines = () => snowLines(s,true).flat().join("");
-    s.month += 12;
-    expect(lines()).not.toContain("相隔");
-    s.month += 12;
-    expect(lines()).toContain("相隔2年");
-    expect(lines()).not.toMatch(/接过一双|肯来听我念/);
-    Object.assign(s.conclave.snowCase!,{answer,answered:s.month});
-    expect(lines()).toContain(answer === "sign" ? "我也誊进船簿" : "我一个人的名字");
-    s.month++;
-    expect(lines()).toContain(answer === "sign" ? "跟我出船" : "旧鞋");
-    expect(snowLetters(s).at(-1)?.body).toContain(answer === "sign" ? "同我出一趟船" : "旧鞋");
-  },
-);
-it("阮芷记得照玄旧约，玩家先毁约需在作证时一并面对旧事", () => {
-  const p = base.secretPact;
-  const prior = (mods: Partial<State["secretPact"]>) => ({ ...base, secretPact: { ...p, ...mods } });
-  expect(greeting(prior({ outcome: "yield", sparred: true }))).toContain("三招");
-  expect(greeting(prior({ aggressor: "rival", settled: false }))).toContain("先动");
-  expect(greeting(prior({ aggressor: "player", settled: true }))).toContain("止争");
-  expect(greeting(prior({ aggressor: "none", promisedMonth: null, outcome: "none" }))).toContain("贺崇门下");
-  const s = learn(prior({}), "trail");
-  s.secretPact.aggressor = "player";
-  s.month += 300;
-  expect(snowLines(s, true).flat().join("")).toContain("先伸手夺简");
-  s.conclave.snowCase!.answer = "sign";
-  s.conclave.snowCase!.answered = s.month - 1;
-  expect(snowLetters(s).at(-1)?.body).toContain("当众认");
 });
 it.each(["trail", "pulse"] as const)(
   "%s 一年后药船传信，到港回应后次月才有结果",
@@ -180,6 +140,9 @@ it("长春诀在正式大比的两种险胜招序，固定同一招序拿掉所�
     pulse: ["guard", "discern", "strike", "guard", "guard", "guard", "strike"],
   } as const;
   for (const art of ["trail", "pulse"] as const) {
+    // 续脉这一对都卸下灵瓶，前六合只差第二合回的气势。
+    const sample = structuredClone(base);
+    if (art === "pulse") sample.journey.equipped = null;
     const fight = (s: State) => {
       const p = goldenCompletionPlayer(s);
       p.act({ kind: "tournament" });
@@ -192,8 +155,8 @@ it("长春诀在正式大比的两种险胜招序，固定同一招序拿掉所�
       expect(p.state.conclave.duel).toBeFalsy();
       return [p.state.conclave.tournament.wins, turns];
     };
-    expect(fight(base)).toEqual([0, moves[art].length - 1]);
-    expect(fight(learn(base, art))).toEqual([1, moves[art].length]);
+    expect(fight(sample)).toEqual([0, moves[art].length - 1]);
+    expect(fight(learn(sample, art))).toEqual([1, moves[art].length]);
   }
 });
 it("续脉不能复活、不超上限、末合击倒不回气，未应对成功或错过回合都不奖励", () => {

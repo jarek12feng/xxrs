@@ -94,7 +94,9 @@ export function connections(s: State, k: string) {
     case "snow":
       return "背风线能通碑阴，也能避开悬海里的倒影。";
     case "thunderWell":
-      return "若再得界骨，强攻天门后可借雷反击。";
+      return has("sky-skyWall")
+        ? "界骨已在手。得雷脊后强攻天门，三关各能落雷一次。"
+        : "天外断层的界骨能承震。与雷脊合用，强攻天门可借雷破敌。";
     case "pear":
       return has("lesson-pear")
         ? orchardHint(s)

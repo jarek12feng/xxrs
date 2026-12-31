@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { combatArtSetupError } from "../src/combat/arts";
+import { blindResponse, preparation } from "../src/combat/build-plan";
 import { autoDecision, availableStyle, chooseAutoMove, type AutoChoice } from "../src/combat/auto-plan";
 
 function move(id: string, damage: number, incoming: number, herbs = 0, healing = 0) {
@@ -18,6 +19,60 @@ function decide(main: string | null, options: readonly AutoChoice[], previous = 
 }
 
 describe("自动斗法随主修逐合变招", () => {
+  it("余劲已明示，满鼓也先散余劲，暗招本身不影响选择", () => {
+    for (const tell of ["strike", "guard", "discern"] as const) {
+      const context = { main: "blade", mainActive: true, tools: [], previous: "strike",
+        tell, herbs: 0, opponent: "array" } as const;
+      const f = { owned: ["drum" as const], active: "drum" as const, charge: 2 };
+      const d = { turn: 5, hp: 24, maxHp: 109, enemy: 259 };
+      expect(blindResponse(context, f, d, "strike")).toBe("swordRush");
+      expect(blindResponse({ ...context, mainActive:false }, f, d, "strike")).toBe("strike");
+      expect(blindResponse(context, f, d, "discern")).toBe("discern");
+      expect(blindResponse(context, f, d)).toBe("guard");
+    }
+  });
+  it("气势危急或鼓满反震时，不能把两种后手都算作必能兑现", () => {
+    const context = { main: "blade", mainActive: true, tools: [], previous: "discern",
+      tell: "guard", herbs: 0, opponent: "array" } as const;
+    const next = { reason:"蓄剑断岳", value:0.095 };
+    const score = (hp:number, charge:number) => preparation(context,
+      { turn: 3, hp, maxHp: 100, enemy: 80 }, "guard",
+      { active:"drum", owned:["drum"], charge }, charge+1, 0, 0, next)?.value;
+    expect(score(60,0)).toBeGreaterThan(next.value);
+    expect(score(30,0)).toBe(next.value);
+    expect(score(60,1)).toBe(next.value);
+  });
+  it("按出招后的灵力决定下合能否接法宝和主修招", () => {
+    function plan(playerMana: number, cadence: string) {
+      const pools = { playerMana, mana: 3, focus: 0, uses: 1 };
+      return preparation(
+        { main: "blade", mainActive: true, tools: ["tideBlade"], practiced: ["tideBlade"],
+          previous: "guard", opponent: "human", tell: "discern", herbs: 0,
+          dueling: { ...pools, playerMana: 3 - playerMana } },
+        { turn: 2, hp: 50, enemy: 75, cadence, flow: "primed", rival: { pools, history: "" } },
+        "discern", undefined, 0, 0, 0,
+      );
+    }
+    for (const cadence of ["discern", "tideCut.discern"]) {
+      expect(plan(1, cadence)).toBeUndefined();
+      expect(plan(2, cadence)?.reason).toContain("可接");
+    }
+  });
+  it("听松连追的承伤跨过半势时不会突然更愿意冒险", () => {
+    for (const incoming of [40, 41]) {
+      expect(decide("blade", [move("discern", 15, 0), move("swordRush", 50, incoming)], "strike", 80)?.id).toBe("discern");
+    }
+  });
+
+  it("守中时仍优先安全收招，暗招不读取胜负", () => {
+    const options = [
+      move("guard", 10, 0),
+      { id:"strike", forecast: { damage: 11, incoming: 5, healing: 0, herbs: 0, outcome:"win" as const } },
+    ];
+    const context = { ...situation, enemy:11, commitToEnd:true, main:"breath" };
+    expect(autoDecision(options, 80, "style", 0, "", context)?.id).toBe("strike");
+    expect(autoDecision(options.map(o=>({...o,concealed:true})), 80, "style", 0, "", context)?.id).toBe("guard");
+  });
   it("主修识别允许临时缺草或缺前置，不能误认未装配", () => {
     expect(availableStyle("breath", [locked])).toBe("breath");
     expect(availableStyle("spring", [{ id: "springBind", disabled: true, detail: "需要灵草 1" }])).toBe("spring");

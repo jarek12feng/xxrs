@@ -57,7 +57,7 @@ export function schoolTitle(s: State) {
 }
 export function teacher(s: State) {
   const k = s.journey.branch;
-  if (k === "none" || teachingPost(s, k).successor) return "";
+  if (k === "none" || s.realm >= 2 || teachingPost(s, k).successor) return "";
   return k === "dan" ? "温蘅" : "季衡";
 }
 export function schoolWords(s: State) {
@@ -65,17 +65,51 @@ export function schoolWords(s: State) {
     sword = j.branch === "jian",
     t = teacher(s);
   if (j.branch === "none") return schoolTitle(s);
+  if (s.realm >= 2) {
+    const address = s.realm === 3 ? "老祖" : "真人";
+    if (hasAct(s, "err") && !hasAct(s, "repaired"))
+      return sword
+        ? "弟子按住木剑。“我看见了，第二剑是冲着我师弟去的！可我这一步，怎么退得回来？”"
+        : "弟子捧着脉图。“寒气散了，可这条细线也断了。下针前，能先护住它么？”";
+    if (!hasAct(s, "test"))
+      return sword
+        ? "小弟子抱剑拦在雪阶下。“" +
+            address +
+            "，我明明打碎了剑影，身后的师弟怎么还会中剑？”"
+        : "小药童摊开两幅脉图。“" +
+            address +
+            "，怎么拔尽了寒毒，手反倒更冷了？”";
+    if (hasAct(s, "returnForm") || hasAct(s, "taught"))
+      return sword
+        ? "雪地上多了两行脚印。领剑的少年回头招手。“跟紧些！我替你守着这一步。”"
+        : "脉枕边围了一圈药童。领头的那个轻轻按住针尾。“再等等，还有一道脉。”";
+    return sword
+      ? "掌卷弟子抱来一卷空白剑谱。“" +
+          address +
+          "，能把方才的步子也画下来么？”"
+      : "掌卷弟子翻到双流那页。“" +
+          address +
+          "，这两道脉息，可否留在简里让我们细听？”";
+  }
   if (hasAct(s, "err") && !hasAct(s, "repaired"))
     return sword
       ? "地上第二排脚印被剑风削去了一半。剑鞘横过来，挡在空处。"
       : "第一缕药气刚过掌心，病人的指尖却更冷了。铜针还在发颤。";
-  if (!hasAct(s, "test"))
+  if (!hasAct(s, "test")) {
+    if (s.qiJourney.preparations.some((r) => r.sect === 3))
+      return (
+        (t ? t + "　" : "试阵的铜铃下压着一页旧课。") +
+        (sword
+          ? "“还记得试阵那枚铜铃么？这回铃不响。你看雪上的脚印，何时该回剑？”"
+          : "“试阵时，铜铃一响你便知道回护。如今腕上有两道脉，弱的那道可不会摇铃。”")
+      );
     return (
       (t ? t + "　" : "旧课图上，") +
       (sword
         ? "“你看，雪上有两行脚印。你若只管向前，后面那人拿什么挡剑？”"
         : "“寒毒在往外走，腕上却有两道脉。你听，后头这道弱得很。”")
     );
+  }
   if (!s.high && !hasAct(s, "vowGuard") && !hasAct(s, "vowSeek"))
     return (
       (t ? t + "　" : "师父在卷上写道，") +
@@ -178,16 +212,26 @@ export function school(s: State, offer: Add) {
     const missed = has("err");
     add(
       "school-guard",
-      sword ? "回剑遮住第二行脚印" : "托住弱脉，再引寒气",
-      "循迹解旧课 · 贡献二 · 三月",
+      senior
+        ? sword
+          ? "教他回剑护住师弟"
+          : "教他先护弱脉再拔毒"
+        : sword
+          ? "回剑遮住第二行脚印"
+          : "托住弱脉，再引寒气",
+      (senior ? "开坛演法" : "循迹解旧课") + " · 贡献二 · 三月",
       () => {
         merit();
         done(s, "test");
         if (missed) done(s, "repaired");
         say(
-          sword
-            ? "两声剑响合成一声。身后那双鞋，稳稳落在雪上。"
-            : "你分出一缕真气。针尾微微一震，指尖暖了。",
+          senior
+            ? sword
+              ? "你把两道剑光悬在半空。弟子侧身半步，一柄木剑恰好拦住两道光。"
+              : "你将两道脉息分映在他掌上。他先托住细的那一缕，再一点点抽去寒气。"
+            : sword
+              ? "两声剑响合成一声。身后那双鞋，稳稳落在雪上。"
+              : "你分出一缕真气。针尾微微一震，指尖暖了。",
         );
       },
       "",
@@ -196,14 +240,24 @@ export function school(s: State, offer: Add) {
     if (!missed)
       add(
         "school-rush",
-        sword ? "抢先刺穿前方剑影" : "一气拔尽寒毒",
+        senior
+          ? sword
+            ? "让他看清漏过的第二剑"
+            : "重演拔毒断脉的一瞬"
+          : sword
+            ? "抢先刺穿前方剑影"
+            : "一气拔尽寒毒",
         "试演一月 · 看清余势",
         () => {
           done(s, "err");
           say(
-            sword
-              ? "前影碎裂。第二剑却穿过了你的衣袖，直指身后。"
-              : "寒气散去，弱脉也跟着沉了下去。你收回针，重新搭腕。",
+            senior
+              ? sword
+                ? "你屈指一弹，剑影碎成飞雪。弟子一回头，第二道剑光正悬在师弟的衣领前。"
+                : "你引出脉图中的寒气。弟子伸手去接，细如游丝的那一道竟也跟了出去。"
+              : sword
+                ? "前影碎裂。第二剑却穿过了你的衣袖，直指身后。"
+                : "寒气散去，弱脉也跟着沉了下去。你收回针，重新搭腕。",
           );
         },
         "",
@@ -218,7 +272,11 @@ export function school(s: State, offer: Add) {
       const n = j.duties % 3;
       add(
         "school-practice",
-        tasks[n]!,
+        senior
+          ? sword
+            ? "演化护山剑阵，指点阵眼"
+            : "分化丹火，传授控火诀"
+          : tasks[n]!,
         [
           j.duties < 3 && "尚缺历练" + (3 - j.duties) + "回",
           j.contribution < 6 && "尚缺贡献" + (6 - j.contribution),
@@ -230,17 +288,21 @@ export function school(s: State, offer: Add) {
         () => {
           merit();
           say(
-            (sword
-              ? [
-                  "旧阵露出半步空隙。你移了一根剑桩。",
-                  "你用剑鞘比过断口，三道剑光终于接上了。",
-                  "小弟子赶上来，把第二柄木剑塞给了你。",
-                ]
-              : [
-                  "你从灰底拣出一截未焦的药根。",
-                  "两页残方沿着针孔合拢了。",
-                  "两股炉烟交错而过。守火的弟子这才松开手。",
-                ])[n]! +
+            (senior
+              ? sword
+                ? "你收回最后一道剑意。弟子各守一峰，剑阵仍在运转。"
+                : "你熄了掌心的火。弟子指间的火苗颤了几颤，稳稳托住了丹丸。"
+              : (sword
+                  ? [
+                      "旧阵露出半步空隙。你移了一根剑桩。",
+                      "你用剑鞘比过断口，三道剑光终于接上了。",
+                      "小弟子赶上来，把第二柄木剑塞给了你。",
+                    ]
+                  : [
+                      "你从灰底拣出一截未焦的药根。",
+                      "两页残方沿着针孔合拢了。",
+                      "两股炉烟交错而过。守火的弟子这才松开手。",
+                    ])[n]!) +
               " " +
               hall +
               "记功二点。",
@@ -289,8 +351,14 @@ export function school(s: State, offer: Add) {
   if (has("test") && !has("lesson"))
     add(
       "school-lesson",
-      sword ? "循旧剑痕再走一遍" : "将自己的手腕搁上脉枕",
-      "请益 · 二贡献 · 主修研修一层",
+      senior
+        ? sword
+          ? "以剑意重演旧痕"
+          : "以丹火印证双脉"
+        : sword
+          ? "循旧剑痕再走一遍"
+          : "将自己的手腕搁上脉枕",
+      (senior ? "印证旧法" : "请益") + " · 二贡献 · 主修研修一层",
       () => {
         done(s, "lesson");
         j.contribution -= 2;
@@ -328,7 +396,7 @@ export function school(s: State, offer: Add) {
   if (!has("writ"))
     add(
       "school-writ",
-      "请领一枚探府玉符",
+      senior ? "调一枚探府玉符" : "请领一枚探府玉符",
       "二贡献 · 入秘境可循符勘明一处异象",
       () => {
         done(s, "writ");
@@ -340,14 +408,15 @@ export function school(s: State, offer: Add) {
   if (!has("array"))
     add(
       "school-array",
-      "借静室行气",
+      senior ? "启静室，开阵养息" : "借静室行气",
       "二贡献 · 两月养伤、取二草",
       () => {
         done(s, "array");
         j.contribution -= 2;
+        const hurt = s.injury > 0;
         s.injury = 0;
         s.herbs += 2;
-        say("石门重开。案上多出两包药，肩头的痛也散了。");
+        say("石门重开。案上多出两包药。" + (hurt ? "肩头的痛也散了。" : ""));
       },
       j.contribution < 2 ? "还需二贡献" : "",
       2,

@@ -4,7 +4,7 @@ import { mainTraining, techniqueCombatProfile } from "../techniques";
 import { rescueContext } from "../opening-combat/rules";
 import { qiArtContext } from "../qi-journey/rules";
 import { qiNarrativeArtContext } from "../qi-journey/narrative";
-import { expeditionArtContext } from "../expedition/combat";
+
 import { arenaArtContext } from "../social";
 import { foundationArtContext } from "../foundation-journey/combat-arts";
 import { seaArtContext } from "../outer-sea/rules";
@@ -16,7 +16,6 @@ function reflects(s: State, intent: Intent) {
   switch (intent.type) {
     case "adventure": return rescueContext(s)?.tell === "discern";
     case "qiJourney": return (s.qiJourney.narrative.duel ? qiNarrativeArtContext(s) : qiArtContext(s))?.tell === "discern";
-    case "expedition": return expeditionArtContext(s)?.tell === "discern";
     case "arenaTurn": return arenaArtContext(s)?.tell === "discern";
     case "foundationJourney": return foundationArtContext(s)?.tell === "discern";
     case "outerSea": return seaArtContext(s)?.tell === "discern";

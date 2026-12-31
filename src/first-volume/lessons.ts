@@ -1,9 +1,32 @@
 import { shrinePractice } from "../opening-combat/early-craft";
 import type { State } from "../world";
 
-// These are the three preparation bouts. Later enemies of the same kind
-// (and the second preparation) never inherit an opening.
+// Only a completed preparation counts, never another foe of the same kind.
 const trials = { medicine: "marten", sect: "guard", wander: "copper" } as const;
+
+export function repeatTrial(s: State, route: keyof typeof trials) {
+  const q = s.qiJourney;
+  if (
+    q.gates !== 1 ||
+    s.qi < 240 ||
+    q.volume!.flags.trial ||
+    q.preparations[0]?.[route] !== 3
+  )
+    return;
+  return {
+    foe: trials[route],
+    opening: {
+      medicine: "灵貂又沿旧爪印扑来。你气贯双臂，等它离地。",
+      sect: "你认得这刀势。新弟子把铜铃系上你的护腕。“师兄，铃一响，我就跟你转身！”",
+      wander: "铜卫转身时，肋下又露出那一线铜缝。你运气到指尖。",
+    }[route],
+    receipt: {
+      medicine: "淬脉后劲透篓底，震开貂爪",
+      sect: "淬脉后劲透铜铃，震偏木刀",
+      wander: "淬脉后劲透铜缝，震松阵枢",
+    }[route],
+  };
+}
 
 export function firstLesson(s: State) {
   const v = s.qiJourney.volume!;

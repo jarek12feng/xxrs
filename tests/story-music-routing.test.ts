@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { gameAudioScene } from "../src/audio-scene";
-import { createGame, dispatch, migrateSave, type MistAction } from "../src/core";
+import { createGame, dispatch, migrateSave } from "../src/core";
 import { adventureOptions, type AdventureAction } from "../src/adventure";
 import { storyChapter } from "../src/scene2d/story-routing";
 import { adultAgeMonths } from "../src/hero-age";
@@ -91,38 +91,6 @@ it.each([
   expect(s.journey.branch).toBe(branch);
   expect(screened).toEqual(["cinema-coming-of-age"]);
 });
-
-it.each(["garden", "station"] as const)(
-  "雾海先走 %s 时，来信、废驿和灯室各有变奏，行路、入阵与归来各回现场",
-  (route) => {
-    let game = mistCheckpoint();
-    const act = (action: MistAction) => {
-      game = dispatch(game, { type: "mist", action, id: "score-" + action });
-      return gameAudioScene(game, "", "云栈旅亭", "mist");
-    };
-    const letter = { music: "mist-letter", ambient: "rain-shelter" };
-    const road = { music: "journey", ambient: "mountain-wind" };
-    expect(act("receive")).toEqual(letter);
-    expect(gameAudioScene(game, "", "不该到来的信", "road").music).not.toBe("mist-letter");
-    expect(act("accept")).toEqual(road);
-    act(route === "garden" ? "luchi" : "solo");
-    if (route === "garden") {
-      expect(act("garden")).toEqual(road);
-      expect(act("attune")).toEqual({ music: "journey", ambient: "waterside" });
-    } else {
-      const station = { music: "mist-station", ambient: "rain-shelter" };
-      expect(act("station")).toEqual(station);
-      expect(act("decode")).toEqual(station);
-    }
-    expect(act("gate")).toEqual({ music: "trial", ambient: "mountain-wind" });
-    act("steady");
-    expect(act("challenge")).toEqual({ music: "mist-lamp", ambient: null });
-    expect(act("read")).toEqual({ music: "home", ambient: "market-hum" });
-    act("share");
-    expect(act("shrine")).toEqual({ music: "mystery", ambient: "rain-shelter" });
-    expect(act("illuminate")).toEqual({ music: "home", ambient: "wind-chimes" });
-  },
-);
 
 it("废驿的地名不触发剧情曲，交锋优先于线索和赴约", () => {
   const game = structuredClone(mistCheckpoint());

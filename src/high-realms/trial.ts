@@ -1,4 +1,6 @@
 import { canGraft } from "./orchard";
+import { weaveResult } from "./relic-weave";
+import { rubbed } from "../insights/lessons";
 import { saveTrack, detour } from "./expeditions";
 import { intervene, trace } from "../puzzles/insight";
 import { customScale } from "../puzzles/scales";
@@ -95,9 +97,14 @@ export function trial(
   const risk = s.estate?.pledge === true;
   const fee = upper ? 0 : 1200;
   const need = short(s, fee, upper ? 1 : 0);
-  const retry = risk
-    ? "押神念 · 失手伤一重"
-    : "押" + (upper ? "一枚上品" : "十二中品") + " · 解对退还";
+  // Each seal has its own draft. A failed imprint spends its protection,
+  // even after leaving and returning. Honour already pledged older saves.
+  const protectedSeal = !raid && !risk && !d?.failures && rubbed(s, t.place);
+  const retry = protectedSeal
+    ? "拓纹护印 · 首次免押，失手只耗一月"
+    : risk
+      ? "押神念 · 失手伤一重"
+      : "押" + (upper ? "一枚上品" : "十二中品") + " · 解对退还";
   if (!d) {
     const intro =
       raid?.intro ??
@@ -120,20 +127,23 @@ export function trial(
       "",
       "split-echo",
     );
-    const study = add("study", "静观阵纹", retry, () => {
-      (v.drafts ??= []).push({
-        key: k,
-        seed: deal(k, (v.puzzleOffset ??= p.roll())),
-        moves: [],
-        hint:
-          !raid &&
-          !!v.routes?.[t.place]?.path &&
-          v.routes[t.place]!.path !== "late",
-        failures: 0,
-      });
-      b.last =
-        (hall || raid ? "" : (tales[k] ?? "")) + "试排不耗年月，落印才算。";
-    });
+    const study = add(
+      "study",
+      hall ? "入" + seals[k].title.split(" · ").at(-1) + "阵" : "静观阵纹",
+      retry,
+      () => {
+        (v.drafts ??= []).push({
+          key: k,
+          seed: deal(k, (v.puzzleOffset ??= p.roll())),
+          moves: [],
+          hint: !raid && rubbed(s, t.place),
+          failures: 0,
+        });
+        b.last = protectedSeal
+          ? "拓片贴上阵眼，亮起一层护纹。此印初试不必押石。"
+          : retry + "。";
+      },
+    );
     if (!raid) {
       study.point = [60, 57];
       detour(p, t.place);
@@ -171,7 +181,7 @@ export function trial(
       });
     aidPuzzle(s, seals[k], d, add);
     intervene(s, seals[k], d, view, add);
-    const openSeal = () => {
+    const reveal = () => {
       v.drafts = v.drafts!.filter((x) => x !== d);
       if (!v.drafts.length) delete v.drafts;
       p.mark("unsealed-" + k);
@@ -196,7 +206,13 @@ export function trial(
       }
       if (isSkySite(k)) {
         if (k !== "hangingStone") {
-          b.last = "封印打开。风从界外涌了进来。";
+          b.last = {
+            starSea: "五星沉入海底。你按住最后一颗，水里却多出一只手。",
+            skyWall: "三轮合拢，峰影从中分开。两边同时响起拔剑声。",
+            thunderWell: "三瓶雷液一齐沸腾，井壁上现出一条焦黑的雷脊。",
+            headwater: "三瓶齐鸣，一滴滚烫的水落进掌心。河上有人唤你。",
+            lastStep: "晚钟落尽。门槛上多了一双青布鞋。",
+          }[k];
           return;
         }
         p.mark("sky-" + k);
@@ -216,7 +232,20 @@ export function trial(
             ? "器中青雷将出，能不能留在器身上，还得接住它。"
             : k === "stranger"
               ? "石壁上映出半卷经文，另一只手已经捏住了纸角。"
-              : "封印已解，深处还有动静。";
+              : ((
+                  {
+                    starRuins: "日月星辰各归其位，锁链一松，两面星盘同时下坠。",
+                    undercurrent: "三道潮纹合成一线，石壁下现出一道潮口。",
+                    palace:
+                      "瓶底霜痕接成一页残卷。伸手去取时，冰下忽有针光一闪。",
+                    inkstone: "四角丹火沉入砚底。墨池已干，须以器髓唤醒砚灵。",
+                    shuttle: "山河二轮托住虚轮，断门开了一线。银梭还缺器髓。",
+                  } as Partial<Record<PuzzleKey, string>>
+                )[k] ?? "封印已解。");
+    };
+    const openSeal = () => {
+      reveal();
+      if (!raid) b.last += weaveResult(s, t.place);
     };
     if (d.review && !d.moves.length)
       add("reviewSeal", "复原上次试排", "保留上次得失，可逐手退回", () => {
@@ -261,16 +290,20 @@ export function trial(
             d.moves = [];
             d.failures++;
             if (risk) s.injury = Math.min(6, s.injury + 1);
-            else transfer(s, -fee, upper ? -1 : 0);
+            else if (!protectedSeal) transfer(s, -fee, upper ? -1 : 0);
             b.cue = "failure";
             b.last =
               view.verdict +
-              (risk ? " 分念震散，可收念养伤。" : " 押石碎了，再推一次。");
+              (protectedSeal
+                ? " 拓纹挡住反震，只耗一月。再试须另押。"
+                : risk
+                  ? " 分念震散，可收念养伤。"
+                  : " 押石碎了，再推一次。");
             return;
           }
           openSeal();
         },
-        risk ? "" : need,
+        risk || protectedSeal ? "" : need,
         1,
       );
     }
@@ -291,7 +324,12 @@ export function trial(
         "",
         teacher ? 0 : 2,
       );
-    if (!risk && (need || upper) && view.verdict !== undefined) {
+    if (
+      !risk &&
+      !protectedSeal &&
+      (need || upper) &&
+      view.verdict !== undefined
+    ) {
       const familiar =
         k === "trialBank" && (p.has("fordRule") || p.has("lesson-ruler"));
       add(

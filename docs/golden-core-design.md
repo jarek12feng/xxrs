@@ -1,5 +1,7 @@
 # 金丹篇与两级宗门大比：确认设计
 
+> **历史设计与阶段记录**　当前正式男主剧情见[五卷目录](story/README.md)。下文保留原稿的卷名、设想和当时进度。
+
 2026-11-04 最新实施：G1–G8、金丹圆满、凝婴与元婴初成收束已接入本地；筑基同轮补漏。实际范围与最终验证以[整合记录](golden-completion/README.md)为准。下方较早“未开放”描述保留为历史，不覆盖本条；元婴长期成长和灵界仍未开放。
 
 2026-11-04 本篇按最新世界观扩展：宗门身份与旧史以 [世界设定](narrative/09-world-and-sects.md) 为准，现有金丹 G1–G8 场次以 [三境改编](narrative/10-existing-realms-revision.md) 为准，圆满问心、结契、凝婴与元婴大典以 [后续设计](narrative/11-nascent-soul-and-beyond.md) 为准。离照取药与圆满考验为必要主线，爱情不是门槛。以上尚未实施；当前代码差距见 [评估](narrative-revision-implementation.md)。

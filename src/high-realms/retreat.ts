@@ -1,4 +1,6 @@
 import { blossom } from "./orchard";
+import { weaveStudy } from "./relic-weave";
+import { waterStudy } from "../puzzles/water-legacy";
 import { freeSpring, retreatBonus } from "../abode/cycles";
 import { built } from "../abode/state";
 import { combatTools } from "../equipment/effects";
@@ -51,19 +53,32 @@ export function retreatTerms(s: State, target: number) {
       (need * depth) / (rate * (local && built(s, "array") ? 1.3 : 1.2)),
     ),
   );
-  const saving = (time: number) =>
-    Math.min(blossom(s), Math.max(0, time - Math.max(1, mature)));
-  const bloom = saving(ordinary),
-    rapidBloom = saving(quick);
+  const study = waterStudy(s);
+  const weave = weaveStudy(s);
+  const saving = (time: number) => {
+    // Never spend the same month twice or erode the age floor at the last gate.
+    const room = Math.max(0, time - Math.max(1, mature));
+    const bloom = Math.min(blossom(s), room);
+    const tide = Math.min(Math.floor(time * (study?.percent ?? 0) / 100), room - bloom);
+    const seals = Math.min(weave.months, room - bloom - tide);
+    const note = [
+      tide && study?.name + "省" + formatLifeMonths(tide),
+      seals && weave.name + "省" + formatLifeMonths(seals),
+    ].filter(Boolean).join("，");
+    return { time: time - bloom - tide - seals, bloom, note };
+  };
+  const slow = saving(ordinary), fast = saving(quick);
   return {
     need,
     mature,
     sword,
     local,
-    bloom,
-    ordinary: ordinary - bloom,
-    rapidBloom,
-    quick: quick - rapidBloom,
+    bloom: slow.bloom,
+    ordinary: slow.time,
+    study: slow.note,
+    rapidBloom: fast.bloom,
+    quick: fast.time,
+    rapidStudy: fast.note,
   };
 }
 

@@ -3,23 +3,23 @@ import { SAVE_VERSION } from "../src/save-version";
 import { legacyEquipment } from "./legacy-equipment";
 import { describe, it, expect } from "vitest";
 import {
-  dispatch,
-  validState,
-  migrateSave,
-  type State,
+dispatch,
+validState,
+migrateSave,
+type State,
 } from "../src/core";
 import {
-  condensationCheckpoint,
-  goldenPlayer,
+condensationCheckpoint,
+goldenPlayer,
 } from "../tools/golden-core-checkpoint";
 import {
-  goldenQuote,
-  goldenChance,
-  gardenDefeatRecovery,
-  goldenExchange,
-  type GoldenAction,
+goldenQuote,
+goldenChance,
+gardenDefeatRecovery,
+goldenExchange,
+type GoldenAction,
 } from "../src/golden-core/rules";
-import { contestCheckpoint } from "../tools/sect-contest-checkpoint";
+import { foundationMaster } from "./realm-fixtures";
 import type { ContestAction } from "../src/sect-contest/rules";
 import { contestFoes } from "../src/sect-contest/content";
 const act = (
@@ -28,6 +28,13 @@ const act = (
   id = `gold-${s.month}-${s.seen.length}`,
 ) => dispatch(s, { id, type: "goldenCore", action });
 function entrustRecords(s: State) {
+  // The rule fixture starts after the foundation breakthrough.
+  const entries = s.proofChronicle?.entries ?? [];
+  if (!entries.some(e => e.fact === "foundation")) {
+    s.proofChronicle = { ...s.proofChronicle,
+      entries: [{ fact: "foundation", month: 48, realm: 1 }, ...entries] };
+  }
+  expect(validState(s)).toBe(true);
   s = dispatch(s, { id: 'golden-vow', type: 'proofChronicle', action: { kind: 'vow', choice: 'shelter' } });
   const next = dispatch(s, { id: 'golden-trust', type: 'proofChronicle', action: { kind: 'golden', choice: 'sealCharts' } });
   expect(next).not.toBe(s);
@@ -112,7 +119,11 @@ describe("凝丹双路与突破", () => {
     },
   );
   it("两胜固定主药，三胜另选培养，不以领奖选择漏发或重复发药", () => {
-    let s = contestCheckpoint(true);
+    let s = foundationMaster();
+    s.journey.branch = "dan";
+    Object.assign(s.sectContest, { stage: "preparing", source: "mentor",
+      announced: s.month - 120, starts: s.month, edition: 1, reminded: true });
+    expect(validState(s)).toBe(true);
     let serial = 0;
     const contest = (action: ContestAction) => {
       s = dispatch(s, {
@@ -228,7 +239,8 @@ describe("凝丹双路与突破", () => {
     const s = createGame("迁移", "wood");
     const old = { ...s, treasures: legacyEquipment(s), version: 28 } as Record<string, unknown>;
     delete old.goldenCore;
-    const n = migrateSave(old);
+    expect(() => migrateSave(old)).toThrow();
+    const n = migrateSave(s);
     expect(n.version).toBe(SAVE_VERSION);
     expect(n.goldenCore.medicine).toBe(0);
     expect(validState(n)).toBe(true);

@@ -7,21 +7,10 @@ import {
 } from "../../../src/core";
 import { offers } from "../../../src/first-volume/rules";
 import { setting } from "../../../src/first-volume/presentation";
-function command(s: State, c: Intent) {
-  const t = dispatch(s, { ...c, id: "play-" + s.seen.length });
-  if (t === s) throw Error("Rejected command " + JSON.stringify(c));
-  return t;
-}
-function route(s: State, line: string) {
-  for (const action of line.split(" "))
+function enter(seed: number, sect: boolean, command: (s: State, c: Intent) => State) {
+  let s = createPlayerGame("江畔", "wood", seed, "insightful", "male");
+  for (const action of ["look", "boat", "ashore"])
     s = command(s, { type: "volume", step: s.qiJourney.volume!.step, action });
-  return s;
-}
-function enter(seed = 428, sect = false) {
-  let s = route(
-    createPlayerGame("江畔", "wood", seed, "insightful", "male"),
-    "look boat ashore",
-  );
   for (const a of [
     "entry:unload",
     "entry:steady",
@@ -54,12 +43,22 @@ function enter(seed = 428, sect = false) {
   return s;
 }
 
-export function play(main: string, seed: number, style: string, observe?:(s:State)=>void) {
+export function play(
+  main: string, seed: number, style: string,
+  observe?: (s: State) => void,
+  record?: (before: State, input: Intent, after: State) => void,
+) {
+  function command(s: State, c: Intent) {
+    const t = dispatch(s, { ...c, id: "play-" + s.seen.length });
+    if (t === s) throw Error("Rejected command " + JSON.stringify(c));
+    record?.(s, c, t);
+    return t;
+  }
   const sect = style === "cold" || style === "break",
     cold = style === "cold",
     breaks = style === "break",
     give = style === "give";
-  let s = enter(seed, sect),
+  let s = enter(seed, sect, command),
     action = "",
     refines = 0,
     target = "",
@@ -170,7 +169,7 @@ export function play(main: string, seed: number, style: string, observe?:(s:Stat
           action = "flow";
           break;
         case "knife":
-          action = "fight";
+          action = style === "yieldNotes" ? "give" : "fight";
           break;
         case "blade":
           action = cold ? "bind" : "free";

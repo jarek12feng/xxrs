@@ -71,6 +71,7 @@ export function water({ seed, moves, bloom }: Position, labels: Three): Board {
         label: labels[i] + "瓶 " + v + "/" + cap[i],
         lit: !!v,
         value: v / cap[i]!,
+        target: goal[i]! / cap[i]!,
       })),
     },
     tokens: x.map((v, i) => labels[i] + "瓶 " + v + "/" + cap[i]),

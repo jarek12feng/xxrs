@@ -7,7 +7,6 @@ import {dispatch,migrateSave,validState,type State,type Intent} from "../src/cor
 import {goldenLateCheckpoint,finishGoldenCompletion} from '../tools/golden-completion-checkpoint';
 import {nascentQuote} from '../src/nascent-soul/rules';
 import {freshCovenant} from '../src/nascent-soul/covenant';
-import {covenantMeal} from '../src/nascent-soul/occasion-conversations';
 import CovenantScene from '../src/nascent-soul/CovenantScene.vue';
 let checkpoints:Record<string,State>;
 beforeAll(()=>{checkpoints=finishGoldenCompletion(goldenLateCheckpoint(),'self','marry').checkpoints;});
@@ -42,17 +41,12 @@ it('a missing partner cannot be invented for preparations',()=>{
  const s=structuredClone(checkpoints['covenant-discussed']!);s.foundationJourney.whereabouts='missing';
  expect(nascentQuote(s,{kind:'covenant',topic:'token',choice:'cord'}).error).not.toBe('');
 });
-it('v41 preserves old teachings and vows without inventing performance choices',()=>{
+it('拒绝 v41，旧有传法和结契记录原样保留',()=>{
  for(const initial of [createGame('迁移','wood'),checkpoints['covenant-married']!]){
   const old=structuredClone(withoutChronicle(initial)) as any;old.version=41;delete old.goldenStory.practice;delete old.goldenStory.teachingPracticeResults;delete old.nascentSoul.covenant;
-  const before=JSON.stringify(old);const s=migrateSave(old);
-  expect(s.goldenStory.practice).toBeNull();expect(s.goldenStory.teachingPracticeResults).toEqual([]);
-  expect(s.goldenStory.teachings).toEqual(initial.goldenStory.teachings);
-  expect(s.nascentSoul.covenant).toEqual(freshCovenant());expect(s.nascentSoul.ceremony).toBe(initial.nascentSoul.ceremony);
-  if (s.nascentSoul.ceremony === 'married') {
-   expect(covenantMeal(s)?.choices.find(choice => choice.id === 'promise')?.label).toBe('问往后把信寄到哪里');
-  }
-  expect(JSON.stringify(old)).toBe(before);expect(validState(s)).toBe(true);
+  const before = structuredClone(old);
+  expect(() => migrateSave(old)).toThrow("原档未修改");
+  expect(old).toEqual(before);
  }
 });
 it('courtyard objects preview locally; only successful commands settle a vow',async()=>{

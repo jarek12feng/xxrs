@@ -354,7 +354,7 @@ export function opportunity({ v, s, list }: Page) {
     priorities.unshift("spirit-", "studyArt", "reserveGem", "beacon");
   if (goal) priorities.unshift(...targets);
 
-  priorities.unshift("challenge-");
+  priorities.unshift("take-gem", "challenge-");
   if (list.some((c) => !c.side && c.blocked.startsWith("还差")))
     priorities.unshift("deliverStock", "commissionArt", "cropSell", "teachMove-", "sell-gotIron", "breakUpper");
   else if(s.realm===3 && s.stones<12000) priorities.push("teachMove-");

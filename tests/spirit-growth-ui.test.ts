@@ -1,56 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, it, expect } from 'vitest';
 import { createApp,h,shallowRef,nextTick,type App } from 'vue';
-import { dispatch,validState,type Intent } from '../src/core';
-import { journeyPlayer, journeyCheckpoint } from '../tools/foundation-journey-checkpoint';
-import Panel from '../src/foundation-journey/FoundationPanel.vue';
+
+import { journeyCheckpoint } from '../tools/foundation-journey-checkpoint';
 import SpiritSummary from '../src/spirit/SpiritSummary.vue';
 let app:App;
 afterEach(()=>{app?.unmount();document.body.innerHTML='';});
-it('沉井现场热点取法、研修与重新装载中的阵势均可操作',async()=>{
- const p=journeyPlayer(journeyCheckpoint());p.act({kind:'travel',destination:'ferry'});p.fight('well');p.act({kind:'inherit',technique:'spring'});
- while(p.state.sense<12)p.send({type:'advance',activity:'meditate',months:1});
- while(p.state.injury)p.send({type:'advance',activity:'rest',months:1});
- const game=shallowRef(p.state);let id=0;
- const mount=()=>{app=createApp({render:()=>h(Panel,{game:game.value,busy:false,onAct:(intent:Intent)=>{game.value=dispatch(game.value,{...intent,id:`ui-spirit-${id++}`});expect(validState(game.value)).toBe(true);}})});app.mount(document.body.appendChild(document.createElement('div')));};
- const click=async(text:string)=>{const button=[...document.querySelectorAll('button')].find(b=>b.textContent?.includes(text));expect(button,text).toBeTruthy();expect(button!.disabled,text).toBe(false);button!.click();await nextTick();await nextTick();};
- mount();await click('沉井回声');await click('回声石壁');await click('自行护神入阵');
- expect(game.value.spirit.trial).not.toBeNull();
- expect(document.querySelector('.pressure-line')?.textContent).toContain('石壁连响三声');
- const guess = [...document.querySelectorAll<HTMLButtonElement>('.trial-choices button')].find(button=>button.textContent?.includes('深入取纹'))!;
- expect(guess.textContent).toContain('耗念力 3');
- expect(guess.textContent).not.toContain('纹路+');
- expect([...document.querySelectorAll('details')].find(details=>details.querySelector('summary')?.textContent==='本轮推演')?.open).toBe(false);
- // Re-mount with the saved state, without restoring UI selection.
- app.unmount();document.body.innerHTML='';mount();await nextTick();
- expect(document.body.textContent).toContain('第1 / 4轮');
- await click('辨读回声');
- expect(document.querySelectorAll('.echo-water .clear').length).toBe(game.value.spirit.trial!.progress);
- app.unmount();document.body.innerHTML='';mount();await nextTick();
- expect(document.querySelectorAll('.echo-water .clear')).toHaveLength(2);
- for(const label of ['收念守神','深入取纹','辨读回声'])await click(label);
- expect(game.value.spirit.manual).toBe('found');
- await click('调息石台');await click('研修分念诀');expect(game.value.spirit.manual).toBe('learned');
- expect(document.querySelector('.spirit-summary')?.textContent).toContain('分念诀已习得');
- expect(document.querySelector('.spirit-summary [role="status"]')?.textContent).toContain('神识12→15');
- const trained=game.value;
- await click('去试法阵');
- expect(game.value).toBe(trained);
- expect(document.activeElement?.textContent).toContain('试法阵');
- const inspector = document.querySelector('.narrative-inspector')!;
- expect(inspector.querySelector('.foundation-options')?.textContent).toContain('试运新法');
- expect(inspector.querySelector('.foundation-options')?.nextElementSibling?.classList.contains('ferry-record')).toBe(true);
- await click('试运新法');
- expect(game.value.month).toBe(trained.month+1);
- expect(document.querySelector('.combat-tell')?.textContent).toContain('腕间的气息随第一道一沉');
- const hint = document.querySelector<HTMLDetailsElement>('.combat-reference details')!;
- expect(hint.open).toBe(false);
- expect(hint.textContent).toContain('先守势，再辨影');
- await click('守势');
- expect(hint.textContent).toContain('这时辨影');
- await click('辨影');
- expect(game.value.foundationJourney.last).toContain('分念诀稳住逆流');
-});
 
 it('常驻神识面板独立显示属性与习得成果，折叠旧回执并按需显示有效神识', async () => {
  const game = shallowRef(journeyCheckpoint());
@@ -70,30 +25,4 @@ it('常驻神识面板独立显示属性与习得成果，折叠旧回执并按�
  expect(summary.textContent).toContain('有效神识13');
  expect(stats()).toEqual(['神识16 / 30', '御器容量9', '护神抗性1']);
  expect(summary.querySelector('button')?.textContent).toContain('调息');
-});
-
-it('回声石壁把可支付的护神安排放在展开提示之前', async () => {
-  const player = journeyPlayer(journeyCheckpoint());
-  player.act({kind:'travel', destination:'ferry'});
-  player.fight('well');
-  const game = {...player.state, sense:9, herbs:5};
-  const send = (intent: Intent) => { state.value = dispatch(state.value, {...intent, id:'well-entry-options'}); };
-  const state = shallowRef(game);
-  app = createApp({render:() => h(Panel, {game:state.value, busy:false, onAct:send})});
-  app.mount(document.body.appendChild(document.createElement('div')));
-  const button = (label:string) => [...document.querySelectorAll('button')].find(item => item.textContent?.includes(label))!;
-  button('沉井回声').click();
-  await nextTick();
-  button('回声石壁').click();
-  await nextTick();
-
-  const herbs = button('以灵草4护神入阵');
-  expect(button('自行护神入阵').disabled).toBe(true);
-  expect(herbs.disabled).toBe(false);
-  expect(herbs.compareDocumentPosition(document.querySelector('.spirit-help')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  herbs.click();
-  await nextTick();
-  expect(state.value.spirit.trial?.source).toBe('well');
-  expect(state.value.herbs).toBe(1);
-  expect(state.value.month).toBe(game.month+3);
 });

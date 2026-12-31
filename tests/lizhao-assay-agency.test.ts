@@ -127,22 +127,15 @@ it("炉况经回港与读档保留，回来可改用普通方法", () => {
   expect(act(act(s, "drain"), "bind").lizhao.recipeVerified).toBe(true);
 });
 it.each(["idle", "cloudy", "clear", "stable"] as const)(
-  "v50 %s 迁移不补发成果或清空世界日程",
+  "拒绝 v50 %s 炉况，原始日程及药理记录不变",
   (phase) => {
     const old = structuredClone(withoutChronicle(initial)) as any;
     old.version = 50;
     old.lizhao.assay = { phase, mistakes: 1 };
     old.lizhao.recipeVerified = phase === "stable";
-    const snapshot = structuredClone(old),
-      n = migrateSave(old);
-    expect(n.version).toBe(initial.version);
-    expect(n.lizhao.recipeVerified).toBe(old.lizhao.recipeVerified);
-    expect(n.lizhao.reagent).toBe(old.lizhao.reagent);
-    expect(n.tideSurvey).toEqual(old.tideSurvey);
-    expect(n.correspondence).toEqual(old.correspondence);
+    const snapshot = structuredClone(old);
+    expect(() => migrateSave(old)).toThrow("原档未修改");
     expect(old).toEqual(snapshot);
-    expect(validState(n)).toBe(true);
-    if (phase === "clear") expect(canCollect(n.lizhao.assay)).toBe(true);
   },
 );
 it("拒绝损坏炉况与未来存档，报价反复读取不推进炉况", () => {

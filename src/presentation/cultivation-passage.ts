@@ -29,8 +29,6 @@ export function passagePlace(s: State, chapter: string, image = ""): Passage["pl
     case "sea":
       if (s.outerSea.location === "guild") return "hall";
       return s.outerSea.location === "home" ? "night" : "water";
-    case "nascentJourney":
-      return ["ferry", "trialBank"].includes(s.nascentJourney.location) ? "water" : "mountain";
     case "conclave": return s.conclave.location === "vault" ? "water" : "hall";
     case "nascent": case "lizhao": return "water";
     case "admission": case "contest": case "rewards": case "practice": return "hall";

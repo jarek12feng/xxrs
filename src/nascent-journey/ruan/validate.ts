@@ -4,9 +4,6 @@ import type { NascentJourney } from "../state";
 import { readiness } from "../../combat/game";
 import { cause, opponent, usedArray } from "./record";
 import { fateLetterId } from "../../conclave/old-debt/fate";
-export function hasRuan(s: State) {
-  return Object.hasOwn(s.nascentJourney ?? {}, "ruan");
-}
 function fields(o: unknown, keys: string[]) {
   return (
     !!o &&

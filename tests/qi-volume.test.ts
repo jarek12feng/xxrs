@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
-import { createGame, dispatch, migrateSave, roadError, validState, type State } from "../src/core";
-import { demoJourney } from "../tools/demo-journey";
+import { createGame, dispatch, migrateSave, type State } from "../src/core";
+import { play } from "../docs/verification/first-volume-1228/play";
+import { offers } from "../src/first-volume/rules";
 import { firstAnswer, lastAnswer } from "../src/qi-journey/first-answer";
 import { preparationEnemy, preparationTrialStep, qiTrialObjective } from "../src/qi-journey/preparation";
 
@@ -17,7 +18,7 @@ it("渡口立志争第一，突破与结尾记住回答，旧档不得伪造", (
   expect(firstAnswer(after.qiJourney.narrative.motive,"foundation")).toContain("剑");
   expect(lastAnswer(after.qiJourney.narrative.motive,"ascend")?.now).toContain("第一");
   expect(migrateSave(JSON.parse(JSON.stringify(after)))).toEqual(after);
-  expect(migrateSave({...s,version:156})).toEqual(s);
+  expect(()=>migrateSave({...s,version:156})).toThrow();
   expect(()=>migrateSave({...after,version:156})).toThrow();
   expect(dispatch(after,{...choice,id:"again"})).toBe(after);
 });
@@ -33,30 +34,32 @@ it("只在亲手翻开引荐帖之后记下抄帖人",()=>{
   expect(dispatch(n,{...read,id:"again"})).toBe(n);
 });
 
-function pass() {
-  const s=structuredClone(demoJourney("spring").steps.find(({input})=>input.type==="wayfaring"&&input.action.kind==="study")!.game);
-  Object.assign(s.qiJourney.narrative,{company:"alone",method:"body",phase:"applied",retreatMarked:true,mixture:"balanced",notes:"claimed",pursuit:"yielded"});
-  const camp=dispatch(s,{type:"road",action:"camp",id:"to-camp"});
-  expect(roadError(camp,"reclaimNotes")).toBeTruthy();
-  return dispatch(camp,{type:"road",action:"scoutPass",id:"to-duan"});
-}
-it.each([["reclaimNotes","reclaimed"],["returnNotes","returned"]] as const)("筑基再遇段厉，%s 只结一次", (action,result)=>{
-  const s=pass();
-  expect(validState(s)).toBe(true);
-  const next=dispatch(s,{type:"road",action,id:"take"});
-  expect(next.qiJourney.narrative.pursuit).toBe(result);
-  expect(next.adventure.road.result).toContain("段厉");
-  expect([next.month,next.seed]).toEqual([s.month,s.seed]);
-  expect(validState(next)).toBe(true);
-  expect(migrateSave(JSON.parse(JSON.stringify(next)))).toEqual(next);
-  expect(()=>migrateSave({...next,version:156})).toThrow();
-  expect(dispatch(next,{type:"road",action:"returnNotes",id:"again"})).toBe(next);
-  for (const pursuit of ["none","captured","escaped","escorted","warned"] as const) {
-    const other: State=structuredClone(s);
-    other.qiJourney.narrative.pursuit=pursuit;
-    expect(roadError(other,action)).toBeTruthy();
-  }
+it("段厉夺札可当即追到青嶂，错过转卖之期首飞须循收据找书商", () => {
+  let door!: State, sky!: State;
+  const result = play("blade", 7553, "yieldNotes", s => {
+    const v = s.qiJourney.volume!;
+    if (!door && v.scene === "door" && v.book === "duan") door = s;
+    if (v.scene === "flight") sky = s;
+  });
+  const act = (s: State, action: string) => dispatch(s, {
+    type: "volume", action, step: s.qiJourney.volume!.step, id: "check-" + s.seen.length,
+  });
+  expect(door.realm).toBe(0);
+  expect(door.qiJourney.volume!.last).toContain("青嶂关");
+  expect(offers(door).find(o => o.id === "chase")?.text).toContain("青嶂关");
+  const duel = act(migrateSave(JSON.parse(JSON.stringify(door))), "chase");
+  expect(duel.month).toBe(door.month + 2);
+  expect(duel.qiJourney.volume).toMatchObject({ scene: "duel", foe: "duan" });
+  expect(act(duel, "chase")).toBe(duel);
+  expect(sky.realm).toBe(1);
+  expect(sky.month).toBeGreaterThanOrEqual(door.qiJourney.volume!.economy.bookSale);
+  expect(sky.qiJourney.volume!.book).toBe("vendor");
+  expect(act(sky, "duan")).toBe(sky);
+  expect(offers(sky).find(o => o.id === "debts")?.hint).toContain("书商");
+  expect(offers(act(sky, "debts")).some(o => o.id === "redeem")).toBe(true);
+  expect(result.state.second?.scene).toBe("peak");
 });
+
 it("宗门两次历练均以自身破招为目标",()=>{
   const s=createGame("沈行舟","sword",127,"perceptive","male");
   for (const gate of [0,1] as const) {

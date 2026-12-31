@@ -7,7 +7,7 @@ import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { thunderExchange } from "../src/nascent-soul/thunder";
 import CharacterSheet from "../src/presentation/CharacterSheet.vue";
 import { createCultivator } from "../tools/cultivator-fixture";
-import { balanceFixture } from "../tools/thunder-balance-audit";
+import { balanceFixture } from "./thunder-fixtures";
 
 // Hold starting power fixed to isolate the response from passive attribute damage.
 function exchange(s: State, art: CombatArt, tell: Move = combatArts[art].move, attack = 40) {

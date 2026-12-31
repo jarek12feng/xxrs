@@ -1,4 +1,5 @@
 import { gateLesson } from "../relationships/visits/inheritance";
+import { canChannelThunder } from "./relic-weave";
 import { gateForce, wardHint } from "./ordeals";
 import { schoolEcho } from "../relationships/visits/affairs";
 import { fourthAnswer } from "../relationships/replies";
@@ -165,7 +166,7 @@ export function sky(p: Page) {
           }
         },
         [
-          has("stars") && "天炉攻后守",
+          has("stars") && (has("flame") ? "天炉星火助攻，攻后守" : "天炉攻后守"),
           has("spring") && "母根守后辨",
           has("well") && "碑阴辨后攻",
         ]
@@ -221,7 +222,20 @@ export function sky(p: Page) {
         );
         break;
       }
-      if (v.thunderBy !== undefined && s.month > v.thunderBy) {
+      const late = v.thunderBy !== undefined && s.month > v.thunderBy;
+      // The merchant records the winning bid, not possession of a fungible crystal.
+      if (s.estate?.peers?.deals.gem?.way === "buy" && !has("qinThunder"))
+        add(
+          "callThunder",
+          "出示归墟雷契",
+          "免战取九霄雷髓 · 攻时引雷入刃，直赴第四渡",
+          () => fourth(
+            (late ? "雷网已封。契上朱印一亮，网底露出一眼暗泉。" : "雷契迎风展开，网口沿着朱印分开。") +
+              "紫雷循着你的名字钻入器中。渡口两轮月影同时一颤。",
+            "thunder",
+          ),
+        );
+      if (late) {
         show(
           "无昼雷眼 · 迟来一步",
           "照霜门收了十九张网。水下还有一道紫光，贴着旧刻游走。",
@@ -253,8 +267,8 @@ export function sky(p: Page) {
           "marrow",
           canReach ? "和照晚试刀" : "争九霄雷髓",
           rival,
-          has("share") || has("stoveNorth") ? 736 : 675,
-          rival === "阮芷" ? 77 : 72,
+          has("share") || has("stoveNorth") ? (canReach ? [504,736] : 736) : (canReach ? [443,675] : 675),
+          rival === "阮芷" ? 77 : canReach ? 76 : 72,
           (w) =>
             fourth(
               w
@@ -475,9 +489,9 @@ export function sky(p: Page) {
       if (wife)
         next(
           "teachMap",
-          "请婉宁留下传图",
+          "与婉宁在渡口别过，请她留下传图",
           "note",
-          "她按住笔尖。“等他们能走过第四渡，我再来。”",
+          "你走上旧界闸，回头还能看见岸上那盏灯。临别时婉宁按住笔尖。“等他们能走过第四渡，我再来。”",
           "teachMap",
           "saved",
         );
@@ -505,14 +519,17 @@ export function sky(p: Page) {
             ? "被你斩断的印在第五桩重新合拢。守桩人按住寒脉。“当年你走得痛快。如今谁来接这道反震？”"
             : "阮芷的灯还在第一桩。第四桩和第五桩下，却已密密钉满照霜门的寒针。";
       if (v.power < 1799) train(1799, "note");
-      else
+      else {
+        p.frame.story += "两岸灯火映在掌心。你试着屈指，石叶深处竟有一道神念应声而动。";
         next(
           "open",
-          "以两念同推石门",
+          "循神念，以掌印推开界闸",
           "summit",
-          "天色在两岸分开。门里多出一块定界神石。",
+          (has("shame") ? "近岸三灯尽灭" : "远岸三灯转青") +
+            "。石闸半开，一块定界神石悬在闸缝里。你伸手一触，五道投影分落界桩。",
           "open",
         );
+      }
       break;
     case "summit": {
       const shut =
@@ -556,9 +573,9 @@ export function sky(p: Page) {
           "挑战守闸者，取神石",
           shen ? "沈渡虚" : "守闸印灵",
           (has("shame") || has("pilot") || has("scar")) && !has("lostWatch")
-            ? 832
-            : 745,
-          77,
+            ? (shen ? [630,832] : 832)
+            : (shen ? [543,745] : 745),
+          shen ? 80 : 77,
           (w) =>
             gate(
               w
@@ -572,7 +589,7 @@ export function sky(p: Page) {
           shen ? "human" : "array",
         );
       add("anchor", "留石，护住远岸", "借界闸定标", () =>
-        gate("五道投影同时落定。", "saved", "gaveStone"),
+        gate("你将神石按回闸中。五道投影同时落定，远岸泉声渐稳。", "saved", "gaveStone"),
       );
       break;
     }
@@ -604,21 +621,36 @@ export function sky(p: Page) {
           "留一道归念，护住元婴",
         ],
       ];
+      // Only the first opening can use the five impressions just taken at the
+      // gate. Changing paths after a failed trial still costs fresh materials.
+      const nativePath = ({ blade: "force", spring: "mind", breath: "earth" } as const)[p.main];
       for (const [id, text, owned, hint] of paths) {
-        const enter = () => {
+        const enter = (trace = "") => {
           v.destiny = id;
           v.relic = "none";
           v.power = 1800;
-          go("half", "小界裂开一线。里面竟是故乡的梨树。");
+          go("half", trace + "小界裂开一线。里面竟是故乡的梨树。");
         };
         buy(id, text, owned ? 48000 : 144000, 12, hint + " · " + pathClue[id], enter);
-        if (
-          owned &&
-          id ===
-            ({ blade: "force", spring: "mind", breath: "earth" } as const)[
-              p.main
-            ]
-        ) {
+        if (owned && id === nativePath) {
+          if (v.destiny === "none" && v.power >= 1799 && has("open")) {
+            const [relic, act, result] = {
+              force: [has("iron") ? "界源晶" : "炉火", "分剑刻界", "五道剑痕首尾相接，剑尖破开最后一寸虚空。"],
+              earth: [has("sharp") ? "定界神石" : "真星方位", "引脉定界", "你引五脉归一，山根深处传来一声沉响。"],
+              mind: [has("crystal") ? "碑中身影" : "第四渡合念之法", "分念生界", "一念守身，一念落地生根，五道投影里长出了同一株树。"],
+            }[id];
+            add(
+              "weaveGate",
+              act + " · " + text,
+              "借" + relic + "自立小界 · 不耗灵石 · 改道须另备阵材",
+              () => {
+                enter(result);
+                p.b.cue = "discern";
+              },
+              "",
+              24,
+            );
+          }
           const learned = (s.estate?.art ?? 0) >= 3;
           const price = learned ? 2 : 3;
           add(
@@ -640,9 +672,9 @@ export function sky(p: Page) {
       show(
         "小界试破",
         v.destiny === "force"
-          ? "剑锋过了界，反震正沿着手臂往回走。"
+          ? "剑锋过了界，反震沿着手臂往回走。剑尖却粘着一瓣故乡的梨花。"
           : v.destiny === "earth"
-            ? "你脚下阵纹亮起，千里外那道泉眼跟着一暗。"
+            ? "你脚下阵纹亮起，千里外那道泉眼跟着一暗。水面上浮出故乡的梨树。"
             : "母亲在梨树下唤你。你知道那一声早已过去很多年。",
         "pear-orchard",
         "",
@@ -662,14 +694,14 @@ export function sky(p: Page) {
           if (w)
             go(
               "one",
-              "手中多了一封故乡的旧信，信里夹着一朵梨花。",
+              "小界散去，故乡的梨树也淡了。你合拢手指，掌心还压着一封旧信。",
               "openTrial",
             );
         },
         pathClue[v.destiny] + " · 破开小界，收回最后一念",
         "array",
       );
-      next("change", "另择叩门之法", "late", "已经炼去的器材无法收回。");
+      next("change", "另择叩门之法", "late", "你收回神念。再开小界，须另备阵材。");
       break;
     case "oldHome":
     case "oldFerry":
@@ -740,11 +772,12 @@ export function sky(p: Page) {
           p.frame.story = has("quietChild")
             ? "少年吹了吹纸上的墨。“等我从山上回来，再把后头写完。”"
             : "他把抄好的那一份叠了两折，郑重地放进怀里。";
+        p.frame.story += "帖子下，最后一缕分念牵着江上药舟的倒影。";
         add("sign", "替他折好纸角，落印", "收念归一", () => {
           v.power = 2400;
           go(
             v.bond !== "su" && su ? "separateTide" : "gate",
-            "小小一方印落下，江上天门重现。",
+            "印落，万念归一。药舟穿过云影，江上天门重现。当年从船头仰望的石阶，已在你脚下。",
             "returnFire",
           );
         });
@@ -759,7 +792,7 @@ export function sky(p: Page) {
       }
       show(
         "天门重现",
-        "从前那条药船又从脚下经过。你抬起脚，第一阶才亮起来。三关共用一口气，推演的阵势每过一关散去一重。" + wardHint(s, "split") + "。",
+        "你抬起脚，第一阶才亮起来。三关共用一口气，推演的阵势每过一关散去一重。" + wardHint(s, "split") + "。",
         "sky-breach",
         "",
         "sky-reply",
@@ -857,9 +890,9 @@ export function sky(p: Page) {
         "slowSky",
       );
       {
-        const earth = has("sky-skyWall") && has("sky-thunderWell");
+        const earth = canChannelThunder(v.marks);
         const guide = earth
-          ? "界骨接住反震，雷脊把它引回天外，护婴首合借雷反击。"
+          ? "界骨承震，雷脊引电。三关各蓄雷两合，第三合雷落破敌，护婴时还可回气。"
           : has("twinPlate")
             ? "双盘相错，反震落在了两盘之间。"
             : "";
@@ -952,7 +985,9 @@ export function sky(p: Page) {
         {
           split: [
             "裂界",
-            "锋芒越过门槛，界壁从身后重新合拢。",
+            has("iron")
+              ? "界壁从身后猛地合拢。器心的界源晶一震，替你接下了倒卷的锋芒。"
+              : "锋芒越过门槛，界壁从身后重新合拢。",
             "斩出第二道缝",
             "protect",
           ],
@@ -981,6 +1016,8 @@ export function sky(p: Page) {
               ? " 眉心忽然一凉。故乡的第一朵梨花，正迎着劫雷开。"
               : k === "protect" && has("sky-headwater")
                 ? " 当年送还人界的那滴水，顺着心脉流了回来。"
+                : k === "mark" && has("sky-starSea")
+                  ? " 悬海深处那一点星光钉住了倒影。前两合可照见来路。"
                 : k === "mark" && has("starPlate")
                   ? " 回星墟带出的主盘指向了真星。"
                   : ""),
@@ -1132,7 +1169,10 @@ export function sky(p: Page) {
       // resolve the missing cultivation time through the ordinary world clock.
       if (s.age < ascensionAge)
         add("settleSoul","收回散念，稳住真身","六百载后神魂方稳 · 归一至六百零一岁",()=>{p.b.last="来路与去路终于重合。";},"",ascensionAge-s.age);
-      else add("ascend","踏过天门","飞升，就此收卷",()=>end("ascend"));
+      else {
+        p.frame.story += "靴底还沾着江泥。下游灯火渐起，传来一声拨桨。";
+        add("ascend","踏过天门","飞升，就此收卷",()=>end("ascend"));
+      }
       add("teach", "回身授道", "留下手稿，就此收卷", () => end("teach"));
       break;
     case "finish":

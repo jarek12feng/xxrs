@@ -1,20 +1,21 @@
-import {qiCultivationStep} from '../tools/qi-cultivation-policy';
+import { mistCheckpoint } from "../tools/mist-checkpoint";
+import { qiCultivationStep } from '../tools/qi-cultivation-policy';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { actionSound } from "../src/action-sound";
 import { describe, expect, it } from "vitest";
 import {
-  dispatch,
-  migrateSave,
-  validState,
-  type State,
-  type Intent,
+dispatch,
+migrateSave,
+validState,
+type State,
+type Intent,
 } from "../src/core";
 import { workshopQuote, type WorkshopOrder } from "../src/workshop/rules";
 import { freshWorkshop } from "../src/workshop/state";
 import { passagePlan } from "../src/qi-journey/passage";
 import { qiPower, qiPreview } from "../src/qi-journey/rules";
 import { foundationStep } from "../tools/foundation-playthrough";
-import { expeditionSession } from "../tools/expedition-simulation";
+
 import { tacticalPreview } from "../src/combat/game";
 import { qiSites } from "../src/qi-journey/content";
 import { actionReceipt } from "../src/action-feedback";
@@ -216,9 +217,7 @@ describe("workshop public commands", () => {
     expect(migrateSave(n)).toEqual(n);
   });
   it("engraving is optional, reversible, equipment-specific and changes actual combat tradeoffs", () => {
-    const session = expeditionSession(9087, "sword");
-    session.prepare();
-    let s = session.state;
+    let s = mistCheckpoint();
     s.stones = 20000;
   s.materials={foundation:100,golden:100,nascent:0};
     s.herbs = 30;
@@ -272,9 +271,7 @@ effect: "none"
   ] as const)(
     "%s %s applies only its matching tactic",
     (relic, temper, move, turn, damage, incoming) => {
-      const session = expeditionSession(42, "wood");
-      session.prepare();
-      let s = session.state;
+      let s = mistCheckpoint();
       s.stones = 10000;
       s.herbs = 20;
       if (!s.journey.relics[relic])
@@ -389,7 +386,8 @@ effect: "none"
     const s = ready();
     const { workshop: _, ...rest } = s;
     const old = { ...rest, version: 20 };
-    const n = migrateSave(old);
+    expect(() => migrateSave(old)).toThrow();
+    const n = migrateSave(s);
     expect(n.workshop).toEqual(freshWorkshop());
     expect(n.seed).toBe(s.seed);
     expect(old).not.toHaveProperty("workshop");

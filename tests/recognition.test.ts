@@ -1,21 +1,20 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
-import { SAVE_VERSION } from "../src/save-version";
 import { actionReceipt } from "../src/action-feedback";
 import { expect, it } from "vitest";
 import {
-  dispatch,
-  migrateSave,
-  validState,
-  type State,
+dispatch,
+migrateSave,
+validState,
+type State,
 } from "../src/core";
 import { foundationStep } from "../tools/foundation-playthrough";
 import { mistCheckpoint } from "../tools/mist-checkpoint";
 import {
-  recognitionQuote,
-  currentOffice,
-  eligibleOffice,
-  type RecognitionAction,
-  runRecognition,
+recognitionQuote,
+currentOffice,
+eligibleOffice,
+type RecognitionAction,
+runRecognition,
 } from "../src/recognition/rules";
 import { playerSalutation, recognitionGreeting } from "../src/recognition/greeting";
 import { advancementChanges, recognitionView } from "../src/recognition/view";
@@ -148,6 +147,7 @@ it("interrupted travel never pays or consumes supplies", () => {
 });
 it("foundation proof earns inner access, its actual discount and senior responsibility", () => {
   let s = mistCheckpoint();
+  s.qiJourney.preparations[0].medicine = 3;
   s.journey.branch = "dan";
   s = send(s, { kind: "inner" });
   expect(s.recognition.innerMonth).toBe(s.month);
@@ -178,9 +178,9 @@ it("saves preserve earned history; v23 migration creates no fictitious appointme
   const old: any = structuredClone(s);
   old.version = 23;
   delete old.recognition;
-  const migrated = migrateSave(old)!;
-  expect(migrated.version).toBe(SAVE_VERSION);
-  expect(migrated.recognition.appointments).toEqual([]);
+    expect(() => migrateSave(old)).toThrow();
+    const migrated = migrateSave(s);
+    expect(migrated.recognition.appointments).toEqual(s.recognition.appointments);
   expect(migrated.cultivationRemainder).toBe(s.cultivationRemainder);
   expect(old.version).toBe(23);
   expect(() => migrateSave({ ...s, version: 999 })).toThrow();
@@ -253,6 +253,7 @@ it.each(['stones', 'contribution'] as const)('rejects work before spending time 
 
 it("筑基剑院从受职到回访都认得剑阵，旧日山口只回访一次", () => {
   const base = mistCheckpoint();
+  base.qiJourney.preparations[0].wander = 3;
   base.journey.branch = "jian";
   base.herbs = 30;
   expect(playerSalutation(base, null)).toContain("旧路已经走通");

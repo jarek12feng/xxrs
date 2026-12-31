@@ -66,7 +66,7 @@ it.each(["player", "peer"] as const)("擂台独立争夺，最后一月、跨筑
           await click("与巩砚叙旧");
           await click("去看" + race.title);
         } else {
-          expect(button("筑基组").getAttribute("aria-pressed")).toBe("true");
+          expect(button(race.title).getAttribute("aria-pressed")).toBe("false");
           await click(race.title);
         }
         expect(host.querySelector(".race-stage .rival")?.getAttribute("data-pose")).toBe("talk");

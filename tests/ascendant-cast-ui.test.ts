@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { nascentFighter } from "./realm-fixtures";
 import { openShadow, shadowStroke } from "../src/field-signs/shadow-duel";
 import ShadowImprint from "../src/field-signs/ShadowImprint.vue";
 import { ascendantSoundKey } from "../src/scene2d/combat/imprint-sound";
@@ -7,7 +8,7 @@ import { expect, it, vi } from "vitest";
 import { migrateSave } from "../src/core";
 import CombatField from "../src/scene2d/combat/CombatField.vue";
 import type { CombatSnapshot } from "../src/scene2d/combat/sequence";
-import late from "../docs/nascent-journey-20261120/normal-month3853.json";
+const late = nascentFighter();
 
 it.each([
   ["jade", "strike", "guard", "山河砚 · 镇岳回澜"],

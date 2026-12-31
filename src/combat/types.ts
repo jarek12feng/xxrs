@@ -59,6 +59,7 @@ export interface TurnExchange {
 export type BattleOutcome = "ongoing" | "win" | "loss";
 
 export type CombatEffect =
+  | "realm-guard"
   | "array-discern"
   | "inheritance"
   | "blade-counter"

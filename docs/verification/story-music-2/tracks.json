@@ -60,18 +60,6 @@
     "oggSha256": "0ec4143bf6d3a31186d78567b8284b52c1eec5bcb1a017051f2066b72795c7fe"
   },
   {
-    "id": "bankside-lesson",
-    "title": "碑旁等水 · 留界",
-    "seconds": 60.0,
-    "loop": true,
-    "lufs": -21.4,
-    "truePeak": -9.0,
-    "seam": 0.001526,
-    "oggSeam": 0.001291,
-    "masterSha256": "900a8911f78a9d625f7b146d7135e4ef911c7a1c58906f0a404e30f75b7cbe9f",
-    "oggSha256": "d69b8057bdf6447ba80360ad2edba29c8a596fe8c889fc1c3b341b87fe46aa91"
-  },
-  {
     "id": "last-manuscript",
     "title": "未竟手稿 · 灯下授卷",
     "seconds": 54.0,
@@ -106,18 +94,6 @@
     "oggSeam": 0.001308,
     "masterSha256": "0795cdeeca60d980af3515d619f318c9979429dd37bbab311c917f97d20a3e4a",
     "oggSha256": "b9a1891ea94f427a43cc3f980a54f5ed0abc6ef7821007fcb0b77cbfa5aabfe1"
-  },
-  {
-    "id": "far-shore",
-    "title": "一阶天外 · 飞升",
-    "seconds": 60.0,
-    "loop": true,
-    "lufs": -21.4,
-    "truePeak": -7.9,
-    "seam": 0.000641,
-    "oggSeam": 0.001895,
-    "masterSha256": "fdb3648d35b6acd97c921d344078875cda31a323e8d2583a0b5767803845214a",
-    "oggSha256": "e1a5d1589567773b53c207798aca0a4686eba718e9242b4438c52a75fdb36ccd"
   },
   {
     "id": "sky-reply",

@@ -1,19 +1,17 @@
 import { expect, it } from "vitest";
-import { dispatch, migrateSave, validState } from "../src/core";
+
 import { duelArtCost } from "../src/combat";
 import { rivalCast, rivalIntent } from "../src/combat/rivals";
 import { enterTrial, trialArts, trialTurn } from "../src/ascendant-trial/duel";
 import { replay, stroke, tell } from "../src/retreat-rift/encounter";
-import { resume } from "../src/retreat-rift/rules";
-import { lastExchange } from "../src/retreat-rift/review";
-import { beforeCrossing } from "./legacy-world";
+
 import { mistCheckpoint } from "../tools/mist-checkpoint";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
-import late from "../docs/nascent-journey-20261120/normal-month3853.json";
+import { nascentFighter } from "./realm-fixtures";
 
 it("三境各异兽独立择招，机关沿用原来势，预览和同合换招不会改变敌招", () => {
   const beasts = new Set<string>();
-  for (const [realm, game] of [[1, mistCheckpoint()], [2, conclaveCheckpoint()], [3, migrateSave(late)]] as const) {
+  for (const [realm, game] of [[1, mistCheckpoint()], [2, conclaveCheckpoint()], [3, nascentFighter()]] as const) {
     for (const seed of [1, 2, 3]) {
       const run = replay(game, realm, seed, [], game.herbs)!;
       const { battle, enemy } = run;
@@ -35,21 +33,6 @@ it("三境各异兽独立择招，机关沿用原来势，预览和同合换招�
     }
   }
   expect(beasts.size).toBe(7);
-});
-
-it("异象仅保存路径，升级前已开战的异象继续原规则", () => {
-  const start = mistCheckpoint();
-  const step = tell(resume(start)!.run);
-  const now = dispatch(start, { type: "rift", id: "rift-open", action: { index: 0, step } });
-  expect(now.rift).toMatchObject({ phase: "active", rules: 13 });
-  expect(validState(now)).toBe(true);
-  expect(resume(migrateSave(JSON.parse(JSON.stringify(now))))!.run).toEqual(resume(now)!.run);
-  expect(resume(now)!.run.battle.rival?.history).toBe(step[0]);
-  expect(lastExchange(now)?.compare(step)?.battle).toEqual(resume(now)!.run.battle);
-  const snapshot = { ...beforeCrossing(now), version: 163 };
-  expect(() => migrateSave(snapshot)).toThrow();
-  const old = migrateSave({ ...snapshot, rift: { ...now.rift, rules: 9 } });
-  expect(resume(old)!.run.battle.rival).toBeUndefined();
 });
 
 it("灵虺会缠住出招的手腕，同样追击，吞潮玄螈会借浪卸力", () => {

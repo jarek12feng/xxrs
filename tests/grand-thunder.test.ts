@@ -1,10 +1,11 @@
+import { readyForThunder } from "./realm-fixtures";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, type State } from "../src/core";
 import { gameAudioScene } from "../src/audio-scene";
 import type { NascentAction } from "../src/nascent-soul/rules";
 import { chooseChannelingMove } from "../tools/nascent-channeling-policy";
 import { chooseThunderMove } from "../tools/nascent-thunder-policy";
-import ready from "../docs/promotion-save-play-20261116/nascent-ready.json";
+const ready = readyForThunder();
 
 function act(s: State, action: NascentAction) {
   const next = dispatch(s, {

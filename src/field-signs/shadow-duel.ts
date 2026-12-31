@@ -66,7 +66,7 @@ const shifts = {
 };
 
 export function canRehearse(s: State) {
-  return s.adventure.step === "done" && !s.shortLoops.work && !activityInterruption(s);
+  return s.adventure.step === "done" && !activityInterruption(s);
 }
 export function openShadow(s: State, foe: Shadow, hard: boolean, goal?: ShadowGoal) {
   const e = opponents[foe];

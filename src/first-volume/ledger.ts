@@ -285,13 +285,15 @@ export function claimNorth(
     f.seller = true;
   }
 }
+export function northBuyer(s: State) {
+  return s.journey.branch !== "none" && s.journey.duties >= 2 ? "sect" : "shop";
+}
 export function stock(s: State) {
   const v = s.qiJourney.volume!,
     f = v.flags,
     e = v.economy;
   if (f.lostRace && e.north === "none" && s.month >= 240) {
-    const buyer =
-      s.journey.branch !== "none" && s.journey.duties >= 2 ? "sect" : "shop";
+    const buyer = northBuyer(s);
     claimNorth(s, "team", buyer);
     return names[buyer] + "付了六十石，双叉芝已送去开炉。";
   }

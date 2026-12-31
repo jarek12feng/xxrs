@@ -1,25 +1,14 @@
-import { readFileSync, existsSync } from "node:fs";
 import { it, expect } from "vitest";
-import {
-  createGame,
-  dispatch,
-  migrateSave,
-  validState,
-  type State,
-} from "../src/core";
-import { beforeCrossing } from "./legacy-world";
-import { readFoundationRows } from "../tools/foundation-route-update";
+import { dispatch, migrateSave, validState, type State } from "../src/core";
+import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import { foundationCombatFixture } from "../tools/foundation-combat-fixture";
 import { simulateMove } from "../tools/foundation-tactics-audit";
 import { foundationExchange } from "../src/foundation-journey/combat";
 import { foundationBattleCue } from "../src/foundation-journey/battle-cues";
 import { fieldSound } from "../src/foundation-journey/field-turn";
 import { tideStudy } from "../src/conclave/tide-study";
-import { roadOmen, roadEcho, studyScore } from "../src/conclave/road-omens";
+import { roadEcho } from "../src/conclave/road-omens";
 import { conclaveTactics } from "../src/conclave/tactics";
-import { cloudPath } from "../src/conclave/cloud-paths";
-import { siteAudio } from "../src/presentation/exploration-sound";
-import { audioUrl } from "../src/foundation-audio";
 
 it("救援布结亮起后，支点正在崩裂。照抄失准被截，读对支点仍能破局", () => {
   const a = foundationCombatFixture("rescue", "spring", "sword");
@@ -57,59 +46,13 @@ it("三门借势收式与正确应招同合，封住的招路仍允许正确响�
     expect(correct.damage).toBeGreaterThan(10);
   }
 });
-it("十二种途中异象均可达，选地、关闭与读档不会推进世界随机数，各处用的曲目和音效都已交付", () => {
-  const s = createGame("沈行舟", "sword", 127, "perceptive", "male");
-  const ids = new Set<number>(),
-    audio = new Set<string>();
-  for (const pair of Object.values(siteAudio))
-    pair.forEach((c) => audio.add(c));
-  for (let seed = 1; seed <= 128; seed++) {
-    const before = { ...s, seed };
-    for (let i = 0; i < 3; i++) {
-      const o = roadOmen(before, i);
-      expect(roadOmen(before, i)).toEqual(o);
-      expect(before.seed).toBe(seed);
-      ids.add(o.id);
-      audio.add(o.cue);
-    }
-    for (const past of [
-      [],
-      ["core"],
-      ["insight"],
-      ["core", "insight"],
-      ["insight", "core"],
-    ] as const) {
-      const art = cloudPath(seed, [...past])!.art;
-      expect(existsSync("public/art/" + art + ".webp"), art).toBe(true);
-      studyScore(art).forEach((c) => audio.add(c));
-    }
-  }
-  expect(ids.size).toBe(12);
-  for (const cue of audio)
-    expect(existsSync("public" + audioUrl(cue)), cue).toBe(true);
-});
-function firstStudy() {
-  let s = createGame("沈行舟", "sword", 127, "perceptive", "male");
-  const rows = readFoundationRows(
-    readFileSync("docs/verification/field-1224/blade/play.jsonl", "utf8")
-      .trim()
-      .split("\n")
-      .map((x) => JSON.parse(x)),
-  );
-  for (const { intent, id } of rows) {
-    if (intent.type === "tideStudy") return s;
-    const next = dispatch(s, { ...intent, id });
-    if (next === s) throw Error("候会前指令被拒 " + JSON.stringify({ id, intent }));
-    s = next;
-  }
-  throw Error("未到候会");
-}
-it("照骨泉取法或径行，旧档不补发，选择不能伪造、透支、重复或移到别合", () => {
-  const s = firstStudy(),
-    q = tideStudy(s)!,
+it("照骨泉取法或径行，读档不补发，选择不能伪造、透支、重复或移到别合", () => {
+  const s = conclaveCheckpoint("blade");
+  s.outerSea.notice = s.month;
+  const q = tideStudy(s)!,
     o = q.omen!;
   expect(o.name).toBe("照骨泉");
-  expect(tideStudy(migrateSave({ ...beforeCrossing(s), version: 148 }))?.omen).toEqual(o);
+  expect(tideStudy(migrateSave(structuredClone(s)))?.omen).toEqual(o);
   const c = {
     type: "tideStudy",
     form: q.form,
@@ -133,9 +76,8 @@ it("照骨泉取法或径行，旧档不补发，选择不能伪造、透支、�
       false,
     );
   expect(migrateSave(JSON.parse(JSON.stringify(n)))).toEqual(n);
-  const old = migrateSave({ ...beforeCrossing(plain), version: 148 });
-  expect(old.tideStudy?.echoes).toBeUndefined();
-  expect(() => migrateSave({ ...beforeCrossing(n), version: 148 })).toThrow();
+  expect(migrateSave(structuredClone(plain)).tideStudy?.echoes).toBeUndefined();
+  expect(() => migrateSave({ ...n, version: 148 })).toThrow();
   const fight = {
     ...n,
     conclave: {

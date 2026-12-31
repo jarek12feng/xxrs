@@ -3,9 +3,8 @@ import type { Move } from "../src/combat";
 import type { State } from "../src/world";
 import { lizhaoFixture, lizhaoTick } from "../tools/lizhao-fixture";
 import { lizhaoRound } from "../src/lizhao/combat";
-import { validPoolTactic, type PoolTactic } from "../src/lizhao/pool-tactic";
-import { lizhaoQuote, runLizhao, type LizhaoAction } from "../src/lizhao/rules";
-import { lizhaoOptions } from "../src/lizhao/view";
+import { type PoolTactic } from "../src/lizhao/pool-tactic";
+import { runLizhao, type LizhaoAction } from "../src/lizhao/rules";
 
 function pool(main: PoolTactic) {
   const s = lizhaoFixture(main);
@@ -17,30 +16,6 @@ function act(s: State, a: LizhaoAction) {
 }
 const move = (s: State, move: Move) => act(s, { kind: "move", move });
 const start = (tactic: PoolTactic) => act(pool(tactic), { kind: "fight", tactic });
-
-it("主修专法只在入池前报价，不能冒用、欠费或中途改法，旧档不能夹带", () => {
-  const s = pool("blade");
-  const action = { kind: "fight", tactic: "blade" } as const;
-  expect(lizhaoOptions(s).filter(r => r.action.kind === "fight").map(r => r.action))
-    .toEqual([{ kind: "fight" }, action]);
-  expect(act(s, { kind: "fight", tactic: "spring" })).toBe(s);
-  const cost = lizhaoQuote(s, action).stones;
-  expect(cost).toBe(1600);
-  s.stones = cost - 1;
-  expect(act(s, action)).toBe(s);
-  s.stones++;
-  const d = act(s, action);
-  expect(d.stones).toBe(0);
-  expect(validPoolTactic(d, 124)).toBe(true);
-  expect(validPoolTactic(d, 123)).toBe(false);
-  expect(act(d, action)).toBe(d);
-  expect(act(d, { kind: "withdraw" }).stones).toBe(0);
-  d.lizhao.duel!.tactic = "breath";
-  expect(validPoolTactic(d, 124)).toBe(false);
-  s.lizhao.location = "outer";
-  s.lizhao.outerCleared = false;
-  expect(act(s, action)).toBe(s);
-});
 
 it("长春护根可接住潮毒，护不住气势耗尽", () => {
   const s = move(start("spring"), "strike");

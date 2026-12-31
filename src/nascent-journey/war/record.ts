@@ -1,7 +1,6 @@
 import { companionYears } from "../../friend-journey/years";
 import type { State } from "../../world";
 import type { BattleState, Move } from "../../combat";
-import type { JourneyPlace } from "../state";
 export const fronts = {
   furnace: {
     name: "界源晶",
@@ -48,8 +47,6 @@ export const fronts = {
 } as const;
 export type Front = keyof typeof fronts;
 export const places = Object.keys(fronts) as Front[];
-export const frontAt = (place: JourneyPlace): Front | undefined =>
-  Object.hasOwn(fronts, place) ? (place as Front) : undefined;
 export const sides = {
   house: "执掌本门",
   league: "结盟小宗",
@@ -118,49 +115,4 @@ export function benefits(w?: War) {
   ];
 }
 export const spoils = (w?: War) => (w ? places.filter((k) => w.claims[k]) : []);
-export const canTend = (w: War, month: number) =>
-  w.scout === undefined && !w.claims.furnace && !occupied(w, "furnace", month);
-export const warMoves = {
-  ...challenges,
-  proveShen: "合用遗迹所悟，截住余波",
-  learnShen: "接下守闸人的分压诀",
-  reconcileHe: "撕去生死帖，与贺崇和解",
-  borrowHe: "留阵抢攻，签生死帖",
-  hearCouncil: "拆开三宗来帖",
-  challengeHe: "了结北台旧怨",
-  honorHe: "应她所请，撤阵决斗",
-  ambushHe: "拒绝撤阵，借阵抢攻",
-  banishHe: "让出头筹，逐他出境",
-  house: "接本门太上长老印",
-  league: "为七家小宗立盟",
-  wander: "不受印，留客卿牌",
-  force: "当众折帖，独自争关",
-  recoverSite: "借旧地所悟取宝",
-  tendScout: "先替执旗弟子裹伤",
-  takeSite: "趁封山前取走",
-  raidSite: "迎战守阵长老",
-  tradeSite: "出资换契",
-  secretSite: "循古图绕阵",
-  aidSite: "调宗门人手接应",
-  fightSiege: "迎战封门老祖",
-  cedeSiege: "舍去一件重宝，改走侧门",
-  shareSiege: "请七家小宗共开侧门",
-  warGuard: "守住阵心",
-  warRead: "辨出真身",
-  warStrike: "追击空门",
-  warRetreat: "撤出战圈",
-} as const;
-export type WarMove = keyof typeof warMoves;
-export const isWar = (k: string): k is WarMove => Object.hasOwn(warMoves, k);
-const all: JourneyPlace[] = ["ferry", ...places];
-export const warSites = Object.fromEntries(
-  Object.keys(warMoves).map((k) => [k, all]),
-) as Record<WarMove, JourneyPlace[]>;
-export const warTurns = {
-  warGuard: "guard",
-  warRead: "discern",
-  warStrike: "strike",
-} as const;
-export const isWarTurn = (k: string): k is keyof typeof warTurns =>
-  Object.hasOwn(warTurns, k);
 export const FEUD_MONTHS = 36;

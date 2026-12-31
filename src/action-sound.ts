@@ -1,14 +1,13 @@
 import { isPassage } from "./retreat-rift/passages";
 import { fieldSound } from "./foundation-journey/field-turn";
 import { strokeMove } from "./retreat-rift/encounter";
-import { nascentJourneySound } from "./nascent-journey/action-sound";
 import { workEffects, serviceEffects } from "./presentation/realm-effects";
 import { cultivationStageIndex } from './progression';
 import { journeySound, pactFlowSound } from "./journey-sound";
 import type { Intent, State } from "./core";
 import type { SoundCue } from "./sound-cues";
 import { battleConclusion } from "./battle-conclusion";
-import { escortResponsesAt } from "./expedition/cargo";
+
 import { artifactCastSound } from "./presentation/battle-sound";
 
 export function battleMoveSound(intent: Intent): SoundCue | undefined {
@@ -48,8 +47,6 @@ function defaultActionSound(
   if (after.status === "dead" && before.status !== "dead") return "death";
   if (after.realm > before.realm) return after.realm === 3 ? "nascent-breakthrough" : after.realm >= 2 ? "golden-breakthrough" : "breakthrough";
   if (after.status === "complete" && before.status !== "complete") {
-    if (intent.type === "nascentJourney" && after.nascentJourney.ending.legacy.witnessed)
-      return nascentJourneySound(before, after, intent.action);
     return "closure";
   }
   if(before!==after && intent.type==="proofChronicle") {
@@ -104,7 +101,6 @@ function defaultActionSound(
     return { guard:"well-guard", strike:"well-cut", discern:"cloud-glint" }[strokeMove(step)] as SoundCue;
   }
   if (intent.type === "rift" && before.realm === 3 && (isPassage(intent.action.step) || intent.action.step === "deeper" || intent.action.step === "temper")) return "stone-echo";
-  if (intent.type === "nascentJourney") return nascentJourneySound(before, after, intent.action);
   if (intent.type === "qiJourney" && intent.action === "markSpring" && after !== before) return "victory";
   if (intent.type === "bridgeHaul" && after !== before) return "discovery";
   if (intent.type === "arenaRace" && intent.move === "loop" && after !== before) return "victory";
@@ -341,29 +337,6 @@ function defaultActionSound(
     if (intent.action.kind === "move" && old.duel)
       return now.duel ? intent.action.move : "hurt";
   }
-  if (intent.type === "expedition") {
-    if (!before.expedition.arrayApproach && after.expedition.arrayApproach)
-      return after.expedition.arrayApproach === "sever" ? "sword-parry" : "water-drop";
-    const effect = after.expedition.effect;
-    if (before.expedition.cargo === "tied" && effect !== "loss") {
-      const cargo = after.expedition.cargo;
-      if (cargo === "scattered") return "basket-spill";
-      if (cargo === "pursued") return "sword-parry";
-      if (cargo === "guarded") return "guard";
-    }
-    if (effect === "win") return "victory";
-    if (effect === "loss") return "hurt";
-    if (!intent.art && after.expedition.duel && before.expedition.duel &&
-        after.expedition.duel.turn === before.expedition.duel.turn + 1 &&
-        (effect === "strike" || effect === "guard" || effect === "discern") &&
-        escortResponsesAt(before.expedition)?.includes(effect) === false) return "hurt";
-    if (
-      after.expedition.duel &&
-      before.expedition.duel &&
-      ["strike", "guard", "discern", "hurt"].includes(effect)
-    )
-      return effect as SoundCue;
-  }
   if (intent.type === "adventure" && intent.action === "packAtFerry")
     return after.adventure.method === "guide" ? "ward-cord" : "cloth-lift";
   if (intent.type === "adventure" && before.adventure.rescue) {
@@ -382,15 +355,6 @@ function defaultActionSound(
       after.adventure.ready && after.adventure.method === "ward") return "apothecary-bell";
   if (before.adventure.rescueChoice !== after.adventure.rescueChoice)
     return "choice";
-  // On-site repeatable work must report its own outcome, not a generic step.
-  if (intent.type === "shortLoop") {
-    const done = (x: State["shortLoops"]) =>
-      Object.values(x.completed).reduce((n, v) => n + v, 0);
-    if (done(after.shortLoops) > done(before.shortLoops)) return "upgrade";
-    if (before.shortLoops.work && !after.shortLoops.work)
-      return intent.action === "leave" ? "rest" : "failure";
-    if (!before.shortLoops.work && after.shortLoops.work) return "choice";
-  }
   if (intent.type === "estateLife") {
     const a = before.estateLife,
       b = after.estateLife;

@@ -10,6 +10,40 @@ import type { ActionReceipt } from "../src/action-feedback";
 vi.mock("../src/presentation/prepare-film", () => ({ prepareFilm: async () => () => {} }));
 afterEach(() => vi.unstubAllGlobals());
 
+it.each([["boat","cloth-lift"], ["rope","wet-wicker"]] as const)("渡口选 %s，先遮住旧景再换人，收尾先接回水声", async (mark, first) => {
+  let frame!: FrameRequestCallback;
+  vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => { frame = f; return 1; });
+  const covered = vi.fn(), returning = vi.fn(), cue = vi.fn(), done = vi.fn();
+  const game = { qiJourney: { volume: { scene: "shore", flags: { [mark]: true } } } } as unknown as import("../src/world").State;
+  const app = createApp({ setup() {
+    const cinema = provideCinema(vi.fn());
+    cinema.show({ kind: "stillRiver" }, done);
+    return () => cinema.active.value && h(CinemaScreen, {
+      film: cinema.active.value, game, gender: "male", onReady: cinema.ready, onFinish: cinema.finish,
+      onCovered: covered, onReturning: returning, onCue: cue,
+    });
+  } });
+  const host = document.body.appendChild(document.createElement("div"));
+  try {
+    app.mount(host);
+    await vi.dynamicImportSettled();
+    frame(10); frame(220);
+    expect(covered).not.toHaveBeenCalled();
+    expect(Number(host.querySelector("canvas")!.style.opacity)).toBeCloseTo(.5);
+    frame(480); frame(810);
+    expect(covered).toHaveBeenCalledOnce();
+    expect(cue.mock.calls).toEqual([[first]]);
+    frame(12010);
+    expect(returning).not.toHaveBeenCalled();
+    frame(12410); frame(12810);
+    expect(returning).toHaveBeenCalledOnce();
+    expect(host.querySelector("canvas")!.style.opacity).toBe("0");
+    expect(done).not.toHaveBeenCalled();
+    frame(13020);
+    expect(done).toHaveBeenCalledOnce();
+  } finally { app.unmount(); host.remove(); }
+});
+
 it.each([
   ["foundation", "cinema-grand-foundation", "grand-realm"],
   ["golden", "cinema-grand-elixir", "grand-golden"],

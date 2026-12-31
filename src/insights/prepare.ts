@@ -1,7 +1,6 @@
 import type { State } from "../world";
 import type { VolumeCommand } from "../first-volume/rules";
 import { learned, lessons } from "./lessons";
-import { trigger, strengths, guide } from "./combat";
 
 export function canPrepare(s: State) {
   const v = s.qiJourney.volume,
@@ -62,15 +61,10 @@ export function prepareInsight(s: State, c: VolumeCommand) {
   b.step++;
   if (key === "off") delete b.mantra;
   else b.mantra = key;
-  b.cue = "discern";
-  const route = key === "off" ? null : guide(key, strengths(s, key));
+  b.cue = "cloth-lift";
   b.feedback =
     key === "off"
       ? "收起秘境所悟"
-      : "参悟「" +
-        lessons[key]!.name +
-        "」 · " +
-        (route?.finish || trigger(key)) +
-        "破招";
+      : "已携「" + lessons[key]!.name + "」 · 不耗灵石和年月";
   return next;
 }

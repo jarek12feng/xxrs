@@ -3,19 +3,19 @@ import { retreatLetter } from "../src/presentation/retreat/timeline";
 import { actionReceipt } from "../src/action-feedback";
 import { beforeAll, it, expect } from "vitest";
 import {
-  createGame,
-  dispatch,
-  validState,
-  migrateSave,
-  type State,
-  type Intent,
+createGame,
+dispatch,
+validState,
+migrateSave,
+type State,
+type Intent,
 } from "../src/core";
 import { duelIntent } from "../src/social";
 import {
-  cartScene,
-  cartHelp,
-  cartMail,
-  type Teaching,
+cartScene,
+cartHelp,
+cartMail,
+type Teaching,
 } from "../src/arena/cart-banner";
 import { foundationStep } from "../tools/foundation-playthrough";
 import { recognitionQuote } from "../src/recognition/rules";
@@ -139,7 +139,7 @@ it.each(["bell", "fork"] as const)(
 );
 it("旧档不补授业；降级夹带、越界月份和错误手法拒绝", () => {
   const old = { ...twelve, version: 113 };
-  expect(migrateSave(old).social.arena.cartLesson).toBeUndefined();
+  expect(() => migrateSave(old)).toThrow();
   const s = teach("bell");
   expect(() => migrateSave({ ...s, version: 113 })).toThrow();
   for (const bad of [

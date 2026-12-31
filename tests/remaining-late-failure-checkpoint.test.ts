@@ -1,4 +1,7 @@
-import {expect,it} from 'vitest';import {dispatch,type Intent} from '../src/core';import {lateFailureCheckpoint} from '../docs/remaining-task-failures-20261118/late-checkpoint';import {chooseLizhaoMove} from '../tools/lizhao-fixture';
+import { expect, it } from 'vitest';
+import { dispatch, type Intent } from '../src/core';
+import { lateFailureCheckpoint } from './scenario-fixtures';
+import { chooseLizhaoMove } from '../tools/lizhao-fixture';
 it('离照外层连续守势导致积毒败退，可排毒重试',()=>{
  let s=lateFailureCheckpoint(),serial=0;const send=(action:Intent)=>s=dispatch(s,{...action,id:`late-check-${++serial}`});send({type:'lizhao',action:{kind:'fight'}});for(let i=0;s.lizhao.duel&&i<30;i++)send({type:'lizhao',action:{kind:'move',move:'guard'}});
  expect(s.status).toBe('alive');expect(s.lizhao.recovery).toBe(true);expect(s.injury).toBe(2);send({type:'lizhao',action:{kind:'recover'}});expect(s.injury).toBe(0);expect(s.lizhao.recovery).toBe(false);

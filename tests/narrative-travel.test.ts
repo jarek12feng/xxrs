@@ -1,7 +1,6 @@
 import { withoutChronicle } from './legacy-world';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
-import { SAVE_VERSION } from "../src/save-version";
 import { expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import {
@@ -19,7 +18,6 @@ import { routeBetween } from "../src/wayfaring/routes";
 import { routeNodes } from "../src/landmarks";
 import { narrativeAtlasPaths } from "../src/wayfaring/narrative-map";
 import { storyRoute } from "../src/wayfaring/story-routes";
-import { freshQiNarrative } from "../src/qi-journey/narrative-state";
 
 function ready() {
   const p = journeyPlayer(journeyCheckpoint());
@@ -108,6 +106,9 @@ it("地图所有新地点资源存在、连线端点有效；查看不会制造�
   const golden = conclaveCheckpoint();
   const goldenCopy = structuredClone(golden);
   const known = structuredClone(golden);
+  // Both destinations stay hidden until the player discovers the book and its pursuer.
+  known.qiJourney.gates = 1;
+  known.qiJourney.narrative.pursuit = "yielded";
   known.secretPact.pursuit="notified"; known.qiJourney.narrative.pursuit="warned"; known.lizhao.pursuit="warned"; known.goldenStory.teachings.push("pill"); known.conclave.introduced=true;
   known.treasures.goldenKnown=true;
   const allNodes = [...nodes, ...routeNodes(known)];
@@ -129,7 +130,7 @@ it("地图所有新地点资源存在、连线端点有效；查看不会制造�
       routeBetween("stele", "frontier", "land").distance,
   ).toBe(routeBetween("inn", "frontier", "land").distance);
 });
-it("v37补齐新状态，不编造药窟或照玄；v38字段损坏与未来版本保留拒绝", () => {
+it("拒绝 v37、当前档缺失叙事字段和未来版本", () => {
   const s = ready(),
     old = structuredClone(withoutChronicle(s)) as unknown as Record<string, any>;
   old.version = 37;
@@ -143,15 +144,10 @@ it("v37补齐新状态，不编造药窟或照玄；v38字段损坏与未来版�
     "story",
   ])
     delete old.secretPact[key];
-  const before = JSON.stringify(old),
-    n = migrateSave(old);
-  expect(n.version).toBe(SAVE_VERSION);
-  expect(n.qiJourney.narrative).toEqual({...freshQiNarrative(),initiation:{...freshQiNarrative().initiation,arrival:'legacy',kit:'legacy'}});
-  expect(n.secretPact.trial).toBe("none");
-  expect(n.foundationJourney).toEqual(s.foundationJourney);
-  expect(n.seed).toBe(s.seed);
-  expect(n.stones).toBe(s.stones);
-  expect(JSON.stringify(old)).toBe(before);
+  const before = structuredClone(old);
+  expect(() => migrateSave(old)).toThrow("原档未修改");
+  expect(old).toEqual(before);
+  const n = migrateSave(s);
   const bad = structuredClone(n);
   delete (bad.qiJourney as any).narrative;
   expect(() => migrateSave(bad)).toThrow();

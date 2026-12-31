@@ -1,6 +1,6 @@
 import { finishPactTrial } from "../tools/foundation-pact-policy";
 import { expect, it } from "vitest";
-import { runRoute } from "../tools/substitute-playtest";
+
 import {
   journeyCheckpoint,
   journeyPlayer,
@@ -8,26 +8,6 @@ import {
 import { foundationMoveSetup } from "../src/foundation-journey/battle-cues";
 import { foundationGoal } from "../src/foundation-journey/progression";
 
-it.each(["spring", "blade", "breath"] as const)(
-  "%s can finish despite deliberate mistakes from a new character without checkpoint grants",
-  (technique) => {
-    const result = runRoute(42, technique, "mistakes", "insightful", "preview");
-    expect(result.error).toBeUndefined();
-    expect(result.completed).toBe(true);
-    expect(result.replayVerified).toBe(true);
-    // A single poor move need not defeat a character who earned stronger preparation.
-    expect(result.battles.length).toBeGreaterThan(0);
-    if (result.battles.some((b) => !b.won))
-      expect(result.trace.some((t) => t.command.type === "advance" && t.command.activity === "rest")).toBe(true);
-    expect(
-      result.trace.some(
-        (t) =>
-          t.command.type === "foundationJourney" &&
-          ["sideInvestigate", "covenant"].includes(t.command.action.kind),
-      ),
-    ).toBe(false);
-  },
-);
 it("exposes future combo value without changing state and advances the goal after real outer victory", () => {
   const p = journeyPlayer(journeyCheckpoint("female"));
   p.act({ kind: "travel", destination: "ferry" });

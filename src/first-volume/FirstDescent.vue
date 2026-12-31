@@ -4,13 +4,14 @@ import { computed } from "vue";
 import type { State } from "../world";
 import { firstRosterEnds } from "../timeline/first-roster";
 
-const props = defineProps<{ game: State; saved: boolean; locked: boolean }>();
+const props = defineProps<{ game: State; saved: boolean; restore: boolean; locked: boolean }>();
 defineEmits<{ catch: [] }>();
 const driver = computed(() => props.game.month < firstRosterEnds);
 </script>
 
 <template>
-  <div class="bend" :class="{ saved }">
+  <div class="bend" :class="{ saved, restore }">
+    <img v-if="restore" class="guardian" src="/art/scene2d/platform-guardian-v1.png" alt="守台石傀" />
     <img
       v-if="driver"
       class="driver"
@@ -18,6 +19,7 @@ const driver = computed(() => props.game.month < firstRosterEnds);
       alt="巩砚"
     />
     <img class="rider" :src="heroPoseArt(game, 'flight')" alt="" />
+    <i v-if="restore" class="pivot" aria-hidden="true" />
     <div class="cart">
       <img class="load" src="/art/items/herbs.webp" alt="" />
       <img src="/art/escort/cart.webp" alt="药车" />
@@ -52,6 +54,26 @@ const driver = computed(() => props.game.month < firstRosterEnds);
   inset: 0;
   pointer-events: none;
 }
+.guardian {
+  position: absolute;
+  left: 32%;
+  width: 49%;
+  top: 16%;
+  height: 72%;
+  object-fit: contain;
+  mask-image: linear-gradient(#000 66%, transparent 92%);
+}
+.pivot {
+  position: absolute;
+  left: 50.8%;
+  top: 41%;
+  width: 4%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(#fff6cc, #a3ffdd 18%, #5dd9ad55 48%, transparent 70%);
+  box-shadow: 0 0 13px #ffed9c;
+  border: 1px solid #ffdf86;
+}
 .driver,
 .cart,
 .rider {
@@ -61,14 +83,14 @@ const driver = computed(() => props.game.month < firstRosterEnds);
   filter: drop-shadow(1px 5px 4px #08151191);
 }
 .driver {
-  left: 70%;
+  left: 64%;
   width: 24%;
   height: 39%;
   bottom: 23%;
   transform: scaleX(-1);
 }
 .cart {
-  left: 46%;
+  left: 43%;
   width: 30%;
   bottom: 21%;
   transform-origin: 80% 75%;
@@ -81,10 +103,10 @@ const driver = computed(() => props.game.month < firstRosterEnds);
 }
 .cart img.load {
   position: absolute;
-  bottom: 77%;
-  left: 8%;
+  bottom: 42%;
+  left: 21%;
   width: 34%;
-  transform: rotate(-28deg);
+  transform: rotate(-12deg);
 }
 .cart button.catch {
   position: absolute;
@@ -129,6 +151,10 @@ const driver = computed(() => props.game.month < firstRosterEnds);
   .bend:not(.saved) .cart {
     animation: slip 1s ease-out;
   }
+  .bend:not(.saved) .load {
+    animation: sway 1.5s ease-in-out;
+    transform-origin: center bottom;
+  }
   .saved .cart {
     animation: lift 2s both;
   }
@@ -142,6 +168,25 @@ const driver = computed(() => props.game.month < firstRosterEnds);
     animation: brace 2s both;
     transform-origin: 55% bottom;
   }
+  .restore .guardian {
+    animation: awaken .85s ease-out;
+  }
+  .restore .pivot {
+    animation: restore 1.3s ease-out;
+  }
+  .restore .rider {
+    transform: none;
+    animation: hover 3s infinite ease-in-out;
+  }
+}
+@keyframes awaken {
+  from { opacity: 0; transform: translateY(12%); }
+}
+@keyframes restore {
+  from { opacity: 0; transform: translate(-610%, 100%) scale(.4); }
+  30% { opacity: 1; }
+  60% { transform: none; }
+  75% { transform: scale(1.7); }
 }
 @keyframes rise {
   from {
@@ -157,6 +202,10 @@ const driver = computed(() => props.game.month < firstRosterEnds);
   from {
     transform: none;
   }
+}
+@keyframes sway {
+  35% { transform: rotate(-34deg); }
+  72% { transform: rotate(4deg); }
 }
 @keyframes dive {
   0% {
@@ -217,6 +266,19 @@ const driver = computed(() => props.game.month < firstRosterEnds);
   }
 }
 @media (max-width: 850px) {
+  .guardian {
+    top: 24%;
+    height: 65%;
+  }
+  .pivot {
+    left: 52%;
+    top: 44%;
+    width: 3%;
+  }
+  .restore .cart {
+    left: 35%;
+    width: 22%;
+  }
   .cart {
     bottom: 24%;
   }

@@ -1,14 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { goldenFighter, newlyEmerged } from "./realm-fixtures";
 import { expect, it } from 'vitest';
-import { dispatch, migrateSave, validState } from '../src/core';
+import { dispatch, validState } from '../src/core';
 import { seaQuote } from '../src/outer-sea/rules';
 import { inlandViewAvailable } from '../src/wayfaring/inland-view';
 import { storyChapter, storyChapters } from '../src/scene2d/story-routing';
 import { sceneOwner } from '../src/scene-activity';
 import { travelQuote } from '../src/wayfaring/rules';
 
-it.each(['docs/growth-normal-play-20261116/normal-save-month1857.json','docs/nascent-after-20261116/normal-save-month3533.json'])('正常高境界备份归山后仍可研习和飞行，返程不重复授予修行成果：%s', path => {
- const original=migrateSave(JSON.parse(readFileSync(path,'utf8')));
+it.each([2, 3])('高境界归山后仍可研习和飞行，返程不重复授予修行成果，境界 %s', realm => {
+ const original=realm === 2 ? goldenFighter() : newlyEmerged();
  expect(inlandViewAvailable(original)).toBe(false);
  const run=()=>{
   let s=dispatch(original,{type:'outerSea',action:{kind:'home'},id:'return-home'});
@@ -35,7 +35,7 @@ it.each(['docs/growth-normal-play-20261116/normal-save-month1857.json','docs/nas
  expect(run()).toEqual(run());
 });
 it('元婴护渡未完成仍锁定现场，不提前开放归山或重开金丹历练',()=>{
- const s=migrateSave(JSON.parse(readFileSync('docs/nascent-after-20261116/normal-save-month3533.json','utf8')));
+ const s=newlyEmerged();
  expect(seaQuote(s,{kind:'prepare'}).error).not.toBe('');
  s.nascentSoul.ability='sheltered';
  expect(sceneOwner(s)).toBe('nascent');

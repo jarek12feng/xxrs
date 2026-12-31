@@ -1,10 +1,8 @@
 import { expect, it } from "vitest";
 import { createCultivator } from "../tools/cultivator-fixture";
 import { luchiView } from "../src/characters";
-import { lives, rulerHandover } from "../src/timeline/cultivators";
-import { roadGoal, runRoad, passEcho } from "../src/road";
-import { readArrayTag, escortStory } from "../src/expedition/content";
-import { expeditionResolution, expeditionMistEcho } from "../src/expedition/resolution";
+import { lives } from "../src/timeline/cultivators";
+
 import { firstRosterEnds } from "../src/timeline/first-roster";
 import { recognitionView } from "../src/recognition/view";
 import { wenTitle, jiTitle } from "../src/recognition/mentors";
@@ -17,8 +15,6 @@ import { ringsideRumour } from "../src/arena/rumours";
 import { returningPeers } from "../src/arena/peers";
 import { trialBoard } from "../src/world-ambition";
 import { battleSpeech } from "../src/combat-dialogue";
-import { oldFriendAt, personError, settlePerson } from "../src/qi-journey/people";
-import { scoutReturn } from "../src/foundation-journey/scout-return";
 
 function at(month: number) {
   const s = createCultivator("陆远舟", "sword", 42, "insightful", "male");
@@ -27,35 +23,6 @@ function at(month: number) {
   s.adventure.step = "done";
   return s;
 }
-
-it.each([rulerHandover - 1, rulerHandover, rulerHandover + 1, lives.yu.end])("第 %i 月的图摊、药队、交接簿与三条归路由当月执尺人接应", month => {
-  let s = at(month);
-  s.realm = 1;
-  s.herbs = 12;
-  const old = month >= rulerHandover;
-  const name = old ? "渡尺传人" : "郁青";
-  for (const action of ["thanks", "market", "talk", "accept", "deliver", "invite"] as const) {
-    const after = runRoad(s, action, "yu-" + action);
-    expect(after, action).not.toBe(s);
-    s = after;
-    const r = s.adventure.road;
-    if (action === "thanks") expect(r.result).toContain("掌药人");
-    if (action === "talk" || action === "invite") expect(r.result).toContain(name);
-    if (old) expect(r.result + roadGoal(s)).not.toMatch(/郁青|温蘅/);
-  }
-  expect(readArrayTag(s).includes("我姐姐")).toBe(!old);
-  for (const i of [0, 1, 2]) expect(escortStory(s, i)).toContain(name);
-  s.expedition.cleared = 3;
-  s.adventure.road.passed = true;
-  for (const solution of ["medicine", "sword", "array"] as const) {
-    s.adventure.road.solution = solution;
-    expect(passEcho(s)?.name).toBe(name);
-    if (old) {
-      expect(expeditionResolution(s)?.evidence).not.toMatch(/我姐/);
-      expect(expeditionMistEcho(s, "share")).not.toMatch(/我姐|郁青读到/);
-    }
-  }
-});
 
 it.each(["companion", "foundation", "distant"] as const)("陆迟为 %s，按送达和交班月区分当值、末月、交班和遗信", relation => {
   const end = (relation === "foundation" ? lives.luFoundation : lives.lu).end;
@@ -153,43 +120,5 @@ it("初见邱星罗不假定参加过炼气榜，交锋还在继续时不认输"
       turn ? { ...snapshot, turn: turn - 1 } : null);
     if (turn === 0) expect(speech?.speaker).toBe("邱星罗");
     if (speech) expect(speech.text).not.toMatch(/再来走|记得旧阵|认输/);
-  }
-});
-
-it.each([
-  ["scout", "许照岚", "药谷领队", "scales", ["money", "medicine"]],
-  ["smith", "裴铸", "器坊掌柜", "core", ["money", "training"]],
-] as const)("%s 随药乡入谱交接，旧识、未遇和两种交付都由在场人回应", (who, original, keeper, item, options) => {
-  for (const age of [120 * 12 - 1, 120 * 12, 120 * 12 + 1]) {
-    const s = at(age - 14 * 12);
-    s.age = age;
-    s.realm = 1;
-    s.qiJourney.gates = 2;
-    s.qiJourney.people[item] = true;
-    const successor = age >= 120 * 12;
-    const speaker = successor ? keeper : original;
-    expect(oldFriendAt(s, who, 10).speaker).toBe(speaker);
-    expect(personError(s, item === "scales" ? "reward:scales-money" : "reward:core-money")).toContain(speaker);
-    expect(settlePerson(s, `person:${who}`)).toBe(true);
-    expect(s.qiJourney.last).toContain(speaker);
-    for (const reward of options) {
-      const after = structuredClone(s);
-      const action = reward === "money" ? `reward:${item}-money` as const
-        : reward === "training" ? "reward:core-training" : "reward:scales-medicine";
-      expect(settlePerson(after, action)).toBe(true);
-      expect(after.qiJourney.last).toContain(speaker);
-      expect(after.qiJourney.people[item]).toBe(false);
-      const visit = oldFriendAt(after, who, 10);
-      expect(visit.speaker).toBe(speaker);
-      if (successor) {
-        expect(visit.speechTurns.join("")).not.toMatch(/我叫许照岚|我就是|碰一盏/);
-        expect(scoutReturn(after, true)).toBeUndefined();
-      }
-      if (who === "scout") {
-        after.herbs = 4;
-        expect(settlePerson(after, "lesson:scout")).toBe(true);
-        expect(after.qiJourney.last).toContain(successor ? "翻开旧册" : "交给她的蟒蜕");
-      }
-    }
   }
 });

@@ -9,35 +9,26 @@ import {
   itemArt,
   rivalArt,
 } from "../src/presentation/art";
-import PracticeStage from "../src/PracticeStage.vue";
+
 import InventoryPanel from "../src/InventoryPanel.vue";
-import BattleStage from "../src/expedition/BattleStage.vue";
+import CombatField from "../src/scene2d/combat/CombatField.vue";
 import SocialPanel from "../src/SocialPanel.vue";
 import { rivals } from "../src/social";
 
-
-it("renders female practice and combat art without mutating the save", async () => {
+it("renders female combat art without mutating the save", async () => {
   const game = createGame("美术测试", "wood", 42);
   game.social.gender = "female";
-  game.expedition.effect = "strike";
   const before = JSON.stringify(game);
-  const practice = await renderToString(
-    createSSRApp(PracticeStage, {
-      activity: "cultivate",
-      playing: false,
-      gender: game.social.gender,
-    }),
-  );
   const combat = await renderToString(
-    createSSRApp(BattleStage, {
-      quest: game.expedition,
-      foe: "蚀阵木魈",
-      gender: game.social.gender,
+    createSSRApp(CombatField, {
+      hero: heroArt(game),
+      heroName: game.name,
+      snapshot: { id: "art", enemyName: "逐香灵貂", enemyImage: "/art/qi-people-beasts/herb-marten.webp",
+        player: 60, enemy: 60, turn: 0, effect: "none" },
     }),
   );
-  expect(practice).toContain(characterArt(heroArt("female"), "meditate"));
   expect(combat).toContain(characterArt(heroArt("female"), "idle"));
-  expect(combat).toContain("/art/bestiary/root.webp");
+  expect(combat).toContain("/art/qi-people-beasts/herb-marten.webp");
   expect(JSON.stringify(game)).toBe(before);
 });
 

@@ -528,21 +528,6 @@
       "sha256": "3a5ce39365355ef3a7293e0287c9ae8e110b9ed4b1f0dda2ee8f156dbebe55d5"
     },
     {
-      "id": "cinema-grand-golden",
-      "title": "天地为证 · 金丹出世",
-      "kind": "music",
-      "file": "grand-v1/cinema-grand-golden.wav",
-      "usage": "金丹出世定长演出",
-      "loop": false,
-      "seconds": 20.0,
-      "sampleRate": 44100,
-      "channels": 2,
-      "peakDbFS": -4.63,
-      "rmsDbFS": -18.79,
-      "seamDelta": 0.0,
-      "sha256": "d065dc3f4508347986ece503e2fb617052eb6892623aa3cb4aa3071d659034ac"
-    },
-    {
       "id": "cinema-grand-nascent",
       "title": "天地为证 · 雷尽婴成",
       "kind": "music",
@@ -556,21 +541,6 @@
       "rmsDbFS": -18.8,
       "seamDelta": 0.0,
       "sha256": "ff36cf6cba4c5e0db96f6429e4504e1c79578cab145018e5f5320832392d5089"
-    },
-    {
-      "id": "cinema-grand-wall",
-      "title": "乘风九万里 · 穿越云壁",
-      "kind": "music",
-      "file": "grand-v1/cinema-grand-wall.wav",
-      "usage": "穿越云壁定长演出",
-      "loop": false,
-      "seconds": 15.0,
-      "sampleRate": 44100,
-      "channels": 2,
-      "peakDbFS": -5.24,
-      "rmsDbFS": -18.73,
-      "seamDelta": 0.0,
-      "sha256": "a2e144c460a9b2dd5b82938443e2306f5de2473c35399c01d46654a6c7655023"
     },
     {
       "id": "cinema-grand-well",

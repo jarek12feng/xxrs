@@ -13,6 +13,20 @@ export function sitting(s: State, month = s.month, qi = s.qi) {
   return { months, gain: Math.min(remaining, months * rate) };
 }
 
+function nextGoal(s: State) {
+  const q = s.qiJourney;
+  if (!q.cultivation.middle) return { target: qiCap(s), name: "小周天", ready: "可通小周天" };
+  if (q.gates === 0) return { target: 120, name: "炼气中期", ready: "炼气中期" };
+  if (q.gates === 1) return { target: 240, name: "炼气后期", ready: "炼气后期" };
+  return { target: qiCap(s), name: "炼气圆满", ready: "炼气圆满" };
+}
+
+export function sittingGoal(s: State) {
+  if (s.realm || s.qiJourney.essence || s.qiJourney.volume?.scene !== "home") return "";
+  const { target, name, ready } = nextGoal(s);
+  return s.qi < target ? "距" + name + "还差 " + (target - s.qi) : ready;
+}
+
 export function retreatPlan(s: State) {
   const q = s.qiJourney,
     v = q.volume;
@@ -30,12 +44,7 @@ export function retreatPlan(s: State) {
     return;
   const f = v.flags,
     e = v.economy;
-  const target =
-    q.gates === 1
-      ? 240
-      : !q.cultivation.middle || q.gates === 2
-        ? qiCap(s)
-        : 120;
+  const {target, ready:goal} = nextGoal(s);
   if (s.qi >= target) return;
   let month = s.month,
     qi = s.qi,
@@ -70,19 +79,11 @@ export function retreatPlan(s: State) {
     if ([3, 12, 24].includes(month) && s.story.stage !== "resolved") break;
   }
   if (!count) return;
-  const goal =
-    target === 360
-      ? "圆满"
-      : target === 119
-        ? "可通小周天"
-        : target === 240
-          ? "可探内府"
-          : "可入谷";
   return {
     count,
     month,
     qi,
-    text: qi >= target ? "闭关至" + goal : "闭关至第" + month + "月",
+    text: qi >= target ? (target === 119 ? "闭关至通脉前" : "闭关至" + goal) : "闭关至第" + month + "月",
     hint:
       "至多 " +
       (month - s.month) +

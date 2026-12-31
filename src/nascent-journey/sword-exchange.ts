@@ -2,8 +2,6 @@ import { earnedName } from "../techniques/earned";
 import type { State } from "../world";
 import {
   executeBattleAction,
-  startBattle,
-  openRival,
   validRival,
   type BattleState,
   type CombatArt,
@@ -14,10 +12,6 @@ import {
 import { gameArtContext, gameArtError, gameArts, readiness, rivalExchange } from "../combat/game";
 
 export type SwordDuel = BattleState & { previous?: Move };
-type SwordOpponent = CombatEncounter & { name: string };
-export function startSwordDuel(s: State, foe: SwordOpponent): SwordDuel {
-  return { ...startBattle(readiness(s, 1).hp, foe.hp), ...openRival(s.version, foe.name) };
-}
 export function validSwordHistory(d: SwordDuel, name: string, version = Infinity) {
   return (!Object.hasOwn(d, "previous") || (d.turn > 0 && ["strike", "guard", "discern"].includes(d.previous!))) &&
     validRival(version, d, name, d.previous);

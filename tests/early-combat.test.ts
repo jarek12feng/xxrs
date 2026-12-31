@@ -1,16 +1,12 @@
-import { expeditionSession } from '../tools/expedition-simulation';
-import { exchangePreview } from '../src/expedition/combat';
 import { describe, expect, it } from 'vitest';
 import { dispatch, migrateSave, validState, type Intent, type State } from '../src/core';
 import { rescueCheckpoint, qiBattleCheckpoint, caveBattleCheckpoint } from '../tools/early-combat-checkpoint';
 import { rescuePreview, rescueArts, rescueEnemy } from '../src/opening-combat/rules';
 import { qiArts, qiPreview } from '../src/qi-journey/rules';
-import { qiBattleForecast,swordLoadoutHint } from '../src/qi-journey/battle-forecast';
-import { recognitionView } from '../src/recognition/view';
+
 import { combatArts } from '../src/combat';
 import { qiNarrativePreview } from '../src/qi-journey/narrative';
 import { actionReceipt } from '../src/action-feedback';
-import { SAVE_VERSION } from '../src/save-version';
 import { arenaArts, turnPreview, artStance } from '../src/social';
 import { createCultivator } from '../tools/cultivator-fixture';
 let serial=0;
@@ -41,7 +37,7 @@ describe('序章与炼气共享战斗',()=>{
   });
   it('旧档不补造救援历史，损坏战中状态和未来版本拒绝覆盖',()=>{
     const s=rescueCheckpoint(),old=structuredClone(s);delete old.adventure.rescue;
-    const n=migrateSave({...old,version:64});expect(n.version).toBe(SAVE_VERSION);expect(n.adventure.rescue).toBeUndefined();expect(n.adventure.attempts).toBe(old.adventure.attempts);
+    expect(()=>migrateSave({...old,version:64})).toThrow();
     expect(()=>migrateSave({...s,version:999})).toThrow();
     s.adventure.rescue!.hp=-1;expect(validState(s)).toBe(false);expect(()=>migrateSave(s)).toThrow();
   });
@@ -88,31 +84,4 @@ describe('序章与炼气共享战斗',()=>{
     expect(actionReceipt(low,lost,{type:'adventure',action:'strike'})?.title).toContain('救援受阻');
   });
 
-  it('青嶂护送保持行前开销，主动招式回合按实际报价耗草',()=>{
-    const session=expeditionSession();session.prepare();session.send({type:'expedition',action:'accept'});session.send({type:'expedition',action:'enter'});
-    const s=session.state;expect(s.expedition.duel).toBeTruthy();
-    const p=exchangePreview(s,'guard','springBind')!;expect(p).toBeTruthy();
-    const n=send(s,{type:'expedition',action:'guard',art:'springBind'});
-    expect(n.month).toBe(s.month);expect(n.herbs).toBe(s.herbs-p.herbs+(n.expedition.cleared>s.expedition.cleared?2:0));expect(n.expedition.last).toContain(n.expedition.cleared>s.expedition.cleared?'护送完成':'青木缚形');
-    expect(send(s,{type:'expedition',action:'strike',art:'springBind'})).toBe(s);
-  });
-
-});
-
-it('剑院试炼末合按剩余气势报实扣，交锋与首次领队依次得到师父回应',()=>{
-  const s=qiBattleCheckpoint();
-  Object.assign(s,{sense:3,study:3,mastery:5,foundation:6});
-  Object.assign(s.journey,{branch:'jian',main:'blade',support:'guard',known:['blade','guard'],equipped:'sword',duties:1});
-  s.journey.relics.sword=1;s.growth.training.blade=1;
-  Object.assign(s.qiJourney,{trial:'sect',route:'sword',trialProgress:2});
-  Object.assign(s.qiJourney.duel!,{enemy:14,turn:2,effect:'discern'});
-  expect(swordLoadoutHint(s)).toMatch(/剑意 5.*多添 2 点.*听松剑经.*听松灵剑基础伤害 \+2/);
-  const forecast=qiBattleForecast(s,'strike','swordRush')!;
-  expect(forecast.potential).toBeGreaterThan(14);
-  expect(forecast).toMatchObject({damage:14,incoming:0,outcome:'win'});
-  const won=dispatch(s,{type:'qiJourney',action:'strike',art:'swordRush',id:'finish-escort'});
-  expect(won.qiJourney.last).toContain('追风连剑 · 点锋，试招刀客气势 −14');
-  expect(recognitionView(won).speech).toContain('来取行牌');
-  const appointed=dispatch(won,{type:'recognition',action:{kind:'appoint'},id:'receive-office'});
-  expect(recognitionView(appointed).speech).toContain('行牌已经交给你');
 });

@@ -37,6 +37,12 @@ function solve(s: State) {
 }
 function win(s: State, id: string) {
   let n = act(s, ...Array(4 - s.high!.focus).fill("focus"), id);
+  if (id === "threshold") {
+    expect(highView(n).frame.tell).toContain("拂袖断阶将至");
+    n = act(n, "auto");
+    expect(n.high!.duel!.effect).toBe("discern");
+    expect(n.qiJourney.volume!.last).toContain("拂袖断阶·蓄势卸力");
+  }
   while (n.high!.duel) n = act(n, "auto");
   return n;
 }
@@ -298,7 +304,17 @@ it("回星墟救出两面星盘才有侧盘可用，天炉让火不重领", () =
   v.marks = v.marks.filter((m) => !["iron", "flame", "splitFire"].includes(m));
   const half = win(solve(act(b, "paths", "visit-starRuins", "study")), "disk");
   expect(actions(act(half, "takeDisk"))).not.toContain("recover-furnace");
-  let twin = act(half, "twin");
+  let twin = act(half, "twin", "auto", "auto");
+  for (const roll of [0, 1, 2]) {
+    const hidden = structuredClone(twin);
+    hidden.high!.duel!.roll = roll;
+    const p = highView(hidden);
+    expect(p.frame.tell).toMatch(/侧盘脱轴.*气机未明/);
+    expect(p.list.find((a) => a.id === "auto")?.advice).toBeFalsy();
+    const settled = act(hidden, "auto");
+    expect(settled.high!.duel!.effect).toBe("strike");
+    expect(settled.qiJourney.volume!.last).toContain("侧盘脱轴·化去余劲");
+  }
   while (twin.high!.duel) twin = act(twin, "auto");
   expect(twin.high!.marks).toContain("twinPlate");
   const n = infiltrate(twin, "furnace");

@@ -1,6 +1,6 @@
-import {highMusic} from "./high-realms/rules";
-import {secondMusic} from "./second-volume/sound";
-import {score as firstScore} from "./first-volume/presentation";
+import { highMusic } from "./high-realms/rules";
+import { secondMusic } from "./second-volume/sound";
+import { score as firstScore } from "./first-volume/presentation";
 import { arrivalActive } from "./initiation/rules";
 import { roadScenes } from "./road";
 import { mistScenes } from "./mist";
@@ -90,7 +90,7 @@ export function gameAudioScene(
   panel: string,
   name: string,
   chapter?: StoryChapter,
-  endingStage = false,
+  _endingStage = false,
   sceneScore?: MusicCue,
   arrayActive = false,
 ): { music: MusicCue; ambient: AmbientCue | null } {
@@ -101,10 +101,6 @@ export function gameAudioScene(
     return { music: highMusic(s), ambient: shore ? "waterside" : null };
   }
   if (s.status === "dead") return { music: deathView(s).music, ambient: null };
-  if (s.status === "complete" && s.nascentJourney.ending.legacy.witnessed) {
-    const taught = s.nascentJourney.ending.outcome === "teach";
-    return { music: taught ? "margin-answered" : "sky-reply", ambient: null };
-  }
   if (s.status === "alive") {
     const music = secondMusic(s);
     if (music) {
@@ -224,30 +220,6 @@ export function gameAudioScene(
               : "journey",
           ambient: "waterside",
         };
-      if (chapter === "nascentJourney") {
-        const { location, boat, starRecovery, ending } = s.nascentJourney;
-        const j = s.nascentJourney;
-        if (j.war?.fight || j.fourth?.duel) return { music: "iron-pass", ambient: null };
-        if (j.people?.duel || j.ruan?.duel || starRecovery?.fight?.mode === "spar")
-          return { music: "crossing-blades", ambient: null };
-        if (starRecovery?.fight) return { music: "sealed-depths", ambient: null };
-        if (endingStage && ending.outcome === "stay") return { music: "bankside-lesson", ambient: null };
-        if (ending.outcome === "teach") return { music: "last-manuscript", ambient: null };
-        if (ending.outcome === "ascend") return { music: "far-shore", ambient: ending.legacy.landed ? "mountain-wind" : null };
-        if (ending.snapshot) return { music: "grand-gate", ambient: "mountain-wind" };
-        if (sceneScore && (location === "ferry" || location === "gate"))
-          return { music: sceneScore, ambient: "waterside" };
-        if (location === "swordyard") return { music:"bankside-lesson", ambient:"wind-chimes" };
-        if (location === "estate") return { music: "return", ambient: "waterside" };
-        if (location === "furnace") return { music: "grand-ruins", ambient: "wind-chimes" };
-        if (location === "valley") return { music: "mystery", ambient: "waterside" };
-        if (location === "gate") return { music: s.nascentJourney.gate.solved ? "survey" : "mystery", ambient: "waterside" };
-        if (location === "steles") return { music: "lamps", ambient: "wind-chimes" };
-        if (location === "trialBank") return { music: "survey", ambient: "waterside" };
-        if (location === "pass") return { music: "frontier", ambient: "snow-wind" };
-        if (location === "ferry") return { music: boat.lifted ? "mystery" : "survey", ambient: "waterside" };
-        return { music: location === "orchard" ? "return" : "lamps", ambient: "wind-chimes" };
-      }
       if (chapter === "nascent" && sceneScore === "grand-assembly")
         return { music: sceneScore, ambient: "wind-chimes" };
       if (chapter === "nascent")

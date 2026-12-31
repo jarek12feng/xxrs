@@ -15,6 +15,7 @@ export function contracts(p: Page) {
       continue;
     const need = Math.ceil((a.price - s.stones) / amount);
     const term = Math.min(need, limit);
+    if (v.scene === "auction" && s.month + need > (s.estate?.auction ?? s.month + 6)) continue;
     terms.add(term);
     a.funding = { work: "work" + term, need };
   }
@@ -80,4 +81,22 @@ export function fundingOptions(list: Choice[], target: Choice) {
     if (choice) choices.push(choice);
   }
   return choices;
+}
+
+// Equal prices share a contract only when they also share the same ways
+// to fund it. An offer on a closed desk must not hide one on the active desk.
+export function fundingPlans(list: Choice[], visible: ReadonlySet<string>) {
+  const plans = new Map<string, { job: Choice; full: boolean; others: Choice[] }>();
+  const seen = new Set<string>();
+  for (const a of list) {
+    if (!a.funding || !visible.has(a.id)) continue;
+    const others = fundingOptions(list, a);
+    const job = others.pop();
+    if (!job || job.id !== a.funding.work) continue;
+    const key = [a.price, ...others.map(o => o.id)].join("/");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    plans.set(a.id, { job, full: job.months === a.funding.need, others });
+  }
+  return plans;
 }

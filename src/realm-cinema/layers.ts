@@ -19,6 +19,32 @@ export function surface(width: number, height: number) {
   return canvas.getContext("2d")!;
 }
 
+// Blend whole shots, including additive light. Drawing both at the requested
+// time keeps seeks deterministic. Reuse one buffer for all cuts in a film.
+export function dissolve(
+  c: CanvasRenderingContext2D,
+  cuts: readonly { time: number; duration: number }[],
+  shot: (t: number, index: number) => void,
+) {
+  const incoming = surface(1600, 900);
+  return (t: number) => {
+    const index = cuts.findIndex(cut => t < cut.time);
+    const cut = cuts[index];
+    const mix = cut ? ease(t, cut.time - cut.duration, cut.time) : 0;
+    if (mix > 0) {
+      shot(t, index + 1);
+      incoming.drawImage(c.canvas, 0, 0);
+    }
+    shot(t, cut ? index : cuts.length);
+    if (mix > 0) {
+      c.save();
+      c.globalAlpha = mix;
+      c.drawImage(incoming.canvas, 0, 0);
+      c.restore();
+    }
+  };
+}
+
 export function layers(c: CanvasRenderingContext2D, golden: boolean) {
   // Cache translucent sprites so hundreds of sparks share a single gradient.
   const spot = surface(96, 96);

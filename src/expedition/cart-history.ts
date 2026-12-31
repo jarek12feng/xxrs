@@ -6,10 +6,6 @@ export function deliveredCargo(s: State) {
   if (cleared && cargo && cargo !== "tied") return cargo;
 }
 
-export function cartHistory(s: State) {
-  return deliveredCargo(s) ?? (s.shortLoops.completed.cart ? "bend" : undefined);
-}
-
 const recollections = {
   guarded: {
     home: "还认得这个结么？青嶂关那把刀落下来的时候，你的手就压在这儿。车把式解下那截绳送了我。我照着又打了一遍，拿来装订这本簿子。",
@@ -31,14 +27,9 @@ const recollections = {
     ferry: "在青嶂关，你没让那人挨到药车。这一封……我都不知道是谁塞进车里的。",
     mark: "尺上有一只鞋印，离歪篓只差一步。",
   },
-  bend: {
-    home: "你护车下坡那日，车把式回来要我把这三道短线也添进图里。最短的一道，是留给后车认路的。",
-    ferry: "你护过渡口的末车，认得这三道短线吧？我托那边的车把式捎信，等来的却是这个。",
-    mark: "歪篓旁刻着三道短线，豁口全朝着内弯。",
-  },
 } as const;
 
 export function yuCartMemory(s: State) {
-  const history = cartHistory(s);
+  const history = deliveredCargo(s);
   if (history && s.adventure.road.met) return recollections[history];
 }

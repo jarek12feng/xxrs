@@ -1,8 +1,9 @@
-import {expect,it} from 'vitest';
-import {dispatch,migrateSave,type Intent} from '../src/core';
-import {actionReceipt} from '../src/action-feedback';
-import golden from '../docs/promotion-save-play-20261116/golden-ready.json';
-import forge from '../docs/promotion-save-play-20261116/forge-ready.json';
+import { expect, it } from 'vitest';
+import { dispatch, migrateSave, type Intent } from '../src/core';
+import { actionReceipt } from '../src/action-feedback';
+import { readyToForge, goldenReadyState } from "./realm-fixtures";
+const forge = readyToForge();
+const golden = goldenReadyState();
 it('actual golden ascension lists pill cost and lifespan in years',()=>{
  let s=migrateSave(golden)!;
  for(const action of ['start','method','method','method'] as const)s=dispatch(s,{type:'ascension',action,id:action+String(s.ascension?.step)});

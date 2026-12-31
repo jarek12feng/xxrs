@@ -1,17 +1,5 @@
 import { expect, it } from "vitest";
-import { seaBattleTell } from "../src/outer-sea/retreat-rehearsal";
-import {
-  flank,
-  accordRecipe,
-  anticipated,
-  prediction,
-  replyTell,
-  combatArtError,
-  combatArts,
-  previewAction,
-  type ArtContext,
-  type Move,
-} from "../src/combat";
+import { accordRecipe, anticipated, prediction, replyTell, combatArtError, combatArts, previewAction, type ArtContext, type Move } from "../src/combat";
 
 const arts = {
   tideBlade: "tideCut",
@@ -185,30 +173,3 @@ for (const main of ["blade", "spring", "breath"] as const)
         ).toContain("守势");
     });
   }
-
-it("对手认实际招名，随场地露出破绽，潮序、异象与未露头的战斗沿用原有解法", () => {
-  const b = {
-    flanks: true,
-    depth: 2,
-    flow: "open",
-    turn: 4,
-    cadence: "guard.strike.sealAnchor.guard",
-    hp: 72,
-    enemy: 110,
-    maxEnemy: 240,
-  } as const;
-  expect(flank(b, "sea")?.gap).toBe("guard");
-  const tell = seaBattleTell({ ...b, effect: "guard" });
-  expect(tell).toContain("借潮撞鳃");
-  expect(tell).not.toMatch(/第二重暗潮|连守会遭叠潮|逆鳞张开/);
-  expect(flank(b, "vault")?.gap).toBe("discern");
-  expect(flank(b, "rift")).toBeUndefined();
-  expect(flank({ ...b, enemy: 20 }, "sea")).toBeUndefined();
-  expect(
-    flank({ ...b, cadence: "guard.strike.discern.guard" }, "sea"),
-  ).toBeUndefined();
-  expect(
-    flank({ ...b, cadence: "sealAnchor.strike.discern.guard" }, "sea"),
-  ).toBeUndefined();
-  expect(flank({ ...b, flanks: undefined }, "vault")).toBeUndefined();
-});

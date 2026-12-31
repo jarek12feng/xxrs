@@ -6,7 +6,6 @@ import { lizhaoDepthCheckpoint } from '../tools/lizhao-depth-checkpoint';
 import { lizhaoQuote, runLizhao } from '../src/lizhao/rules';
 import { goldenStoryQuote, runGoldenStory } from '../src/golden-story/rules';
 import { reunionCapability, reunionQuote, type ReunionAction } from '../src/golden-reunion';
-import { lizhaoOptions } from '../src/lizhao/view';
 let late: State, chamber: State;
 beforeAll(() => { late = goldenLateCheckpoint(); chamber = lizhaoDepthCheckpoint(); }, 30000);
 let serial = 0;
@@ -43,18 +42,6 @@ it('离照：缓炼与辅助分念均取得可用于炼丹的药理，成本各�
   expect(lizhaoQuote(s,{kind:'assay',move:'herbFilter'}).error).not.toBe('');
  }
  expect(ready).toEqual(before);
-});
-it('添药不足、法宝未装备和清液阶段不能偷走新捷径；报价不修改状态', () => {
- const ready = act(chamber,{type:'lizhao',action:{kind:'verify'}});
- const poor = {...ready, herbs:3};
- expect(dispatch(poor,{type:'lizhao',action:{kind:'assay',move:'herbFilter'},id:'poor'})).toBe(poor);
- const noSeal = {...ready,treasures:{...ready.treasures,artifacts:[]}};
- expect(lizhaoQuote(noSeal,{kind:'assay',move:'sealFlow'}).error).toContain('装配');
- const snap = structuredClone(noSeal);
- expect(lizhaoOptions(noSeal).find(x=>x.action.kind==='assay' && x.action.move==='sealFlow')?.error).toBeTruthy();
- expect(noSeal).toEqual(snap);
- const clear = act(ready,{type:'lizhao',action:{kind:'assay',move:'drain'}});
- expect(lizhaoQuote(clear,{kind:'assay',move:'herbFilter'}).error).toContain('清液已分');
 });
 it('离照添药遇时间中断不扣草、不授药理，不改稀缺辅药', () => {
  const ready = act(chamber,{type:'lizhao',action:{kind:'verify'}});

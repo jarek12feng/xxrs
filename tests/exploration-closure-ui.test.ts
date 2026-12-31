@@ -2,7 +2,32 @@
 import { afterEach, expect, it } from 'vitest';
 import { createApp, h, nextTick, type App } from 'vue';
 import { dispatch, migrateSave, validState } from '../src/core';
-import { explorationReviewCheckpoint } from '../docs/feedback-exploration-review-20261118/checkpoint';
+import { mistCheckpoint } from "../tools/mist-checkpoint";
+
+function explorationReviewCheckpoint(place: 'valley' | 'peak' | 'sea') {
+  let s = mistCheckpoint();
+  let id = 0;
+  function send(input: import('../src/core').Intent) {
+    const next = dispatch(s, { ...input, id: 'explore-' + ++id });
+    if (s === next || !validState(next)) throw Error(JSON.stringify(input));
+    s = next;
+  }
+  send({ type: 'explore', place: 'valley' });
+  send({ type: 'explore', place: 'valley', approach: 'rescue' });
+  if (place === 'valley') return s;
+  send({ type: 'explore', place: 'valley' });
+  for (const site of ['peak', 'sea'] as const) {
+    send({ type: 'explore', place: site });
+    for (let i = 0; s.journey.maps[site] === 1 && i < 10; i++) {
+      while (s.injury) send({ type: 'advance', activity: 'rest', months: 1 });
+      send({ type: 'challenge', place: site, mode: s.journey.encounters[site]?.kind === 'guardian' ? 'parley' : 'fight' });
+    }
+    if (site === place) break;
+    send({ type: 'explore', place: site });
+  }
+  return s;
+}
+
 import { explorationClosure } from '../src/exploration/closure';
 import { familySearchView } from '../src/exploration/family-search-view';
 import { familyQuestGoal } from '../src/expedition/progression';

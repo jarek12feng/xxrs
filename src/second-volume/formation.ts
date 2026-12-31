@@ -1,5 +1,6 @@
 import { materialStock, materialError } from "../economy/realm";
 import { corePulse } from "../ascension/core-pulse";
+import { formatLifeMonths } from "../progression/cultivation";
 import { opponents } from "./opponents";
 import { breakRemnant } from "../progression/combat-gains";
 import { freshHigh } from "../high-realms/state";
@@ -25,7 +26,7 @@ import {
 import { daoForms } from "../golden-core/lineage";
 import { recordFact } from "../proof-chronicle/rules";
 import type { State } from "../world";
-import { cultivate, gather } from "./practice";
+import { commissionWork, cultivate, gather } from "./practice";
 import type { Page } from "./page";
 
 function tick(s: State) {
@@ -81,8 +82,8 @@ export function formation(p: Page) {
         b.cue = next.realm === 2 ? "promotion" : "failure";
         b.last =
           next.realm === 2
-            ? "第一口丹息化成了云。寿元增三百年。"+(next.second!.flags.trueCore?"丹纹无漏，悟得「无漏金身」。往后第二合换招破敌，丹纹自会护身反震。":"")
-            : "灵流散尽。丹药已耗，灵地还在。下次认准丹纹，外泄则收、内裂则分。可先备护脉阵。";
+            ? "金丹凝定，第一口丹息化成了云。"+(next.second!.flags.trueCore?"丹纹无漏，悟得「无漏金身」。第二合换招破敌，丹纹自会护身反震。":"")
+            : "烛焰一颤，丹气散尽。丹药已耗，灵地还在。下次认准丹纹，外泄则收、内裂则分。可先备护脉阵。";
       }
       return next;
     };
@@ -211,7 +212,7 @@ export function formation(p: Page) {
       const odds = goldenBreakthroughDetails(s);
       const ready = !!g.pills && g.site !== "none";
       show(
-        "凝丹静室 · 余寿 " + (s.limit - s.age) + " 月",
+        "凝丹静室 · 余寿 " + formatLifeMonths(s.limit - s.age),
         !g.pills
           ? "打开丹经，最后一行写着，须以灵蕴草收束芝心。药囊里尚有 " +
               (s.materials?.foundation ?? 0) +
@@ -225,38 +226,51 @@ export function formation(p: Page) {
                 : "此去六个月。叩关失手，药尽，灵地仍在。"),
         "chamber",
       );
+      const fees: string[] = [];
+      let fee = 0;
       if (!g.pills) {
         const self = service("self", "亲自炼丹", { kind: "brew", method: "self" });
-        service("commission", "请丹师开炉", {
+        const hired = service("commission", "请丹师开炉", {
           kind: "brew",
           method: "commission",
         });
-        if (g.medicine && s.study >= 2) gather(p, self.materialCount);
+        if (g.medicine) {
+          const canBrew = s.study >= 2;
+          gather(p, canBrew ? self.materialCount : hired.materialCount);
+          fee += canBrew ? self.stones : hired.stones;
+          fees.push(canBrew ? "自炼炉钱" : "丹师酬金");
+        }
       }
       if (g.site === "none") {
-        if ((f.wind || f.array) && !f.discount)
+        const borrow = (f.wind || f.array) && !f.discount;
+        const patch = 40;
+        if (borrow)
           add(
             "borrow",
             "借旧阵修补灵穴",
-            "借旧阵 · 只耗 40 石",
+            "借旧阵 · 只耗 " + patch + " 石",
             () => {
-              pay(40);
+              pay(patch);
               f.discount = true;
               g.site = "repaired";
               go("core", "旧阵的最后一道裂隙合拢了。");
             },
-            cost(40),
+            cost(patch),
             2,
           );
-        service("repair", "修复灵穴", { kind: "site", site: "repaired" });
-        service("rent", "租上等静室", { kind: "site", site: "rented" });
+        const repair = service("repair", "修复灵穴", { kind: "site", site: "repaired" });
+        const rent = service("rent", "租上等静室", { kind: "site", site: "rented" });
+        const canRepair = s.sense >= 8 && s.herbs >= repair.herbs;
+        fee += borrow ? patch : canRepair ? repair.stones : rent.stones;
+        fees.push(borrow ? "补阵钱" : canRepair ? "修穴钱" : "静室租金");
       }
+      if (fee > s.stones) commissionWork(p, { fee, purpose: fees.join("与") });
       if (ready) {
         if (s.social.bonded && q.bond === "promised")
           add(
             "vow",
             "同婉宁结契",
-            "先回听松一聚，再各自闭关",
+            "携旧图赴听松，在灯下落印，再各自闭关",
             () => {
               q.bond = "covenant";
               go(
@@ -316,7 +330,7 @@ export function formation(p: Page) {
           a.strain +
           " 重。" +
           (a.step === 3
-            ? "最后一缕丹气悬而未落。此刻叩关，把握 " + goldenChance(s) + "%。"
+            ? "你屏住气。门窗紧闭，案头的烛焰却向你倾来。此刻叩关，把握 " + goldenChance(s) + "%。"
             : corePulse(s)?.detail ?? "你听见丹田里的水声。跟初次飞过无名渡时，一模一样。"),
         "chamber",
       );
@@ -348,11 +362,11 @@ export function formation(p: Page) {
       show(
         "丹成 · 出关",
         s.journey.branch !== "none"
-          ? "剑鸣一声，山门应钟。执事退下石阶，众弟子躬身行礼。“恭迎真人出关。”"
-          : "剑鸣初歇，四方已有剑光来贺。你抬脚越过崖边，低头看时，飞剑还在鞘里。",
+          ? "你已凌空立在峰顶，剑还在鞘里。云下传来一声钟响。石阶上，众弟子躬身行礼。“恭迎真人出关。”"
+          : "四方已有剑光来贺。你伸手去按剑柄，低头一看，剑还在鞘里，脚下只剩一片云。",
         "tingsong-peaks",
       );
-      add("fly", "不御剑，踏空去", "重过无名渡", () =>
+      add("fly", "踏云去无名渡", "不御剑，重过旧江", () =>
         go("river", "无名渡上，江底那轮月又亮了。", "water-drop"),
       );
       break;

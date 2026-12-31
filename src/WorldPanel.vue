@@ -1,40 +1,16 @@
 <script setup lang="ts">
-import { materialNames, materialStock, type MaterialTier } from "./economy/realm";
-import { activityName } from "./realm-work";
-import TechniqueShelf from "./techniques/TechniqueShelf.vue";
 
-import { monthlyWorkIncome, monthlyGatherIncome, monthlyStudy } from "./preparation-rates";
-import { cultivationGain, refineCost } from "./core";
-import SectDuties from './initiation/SectDuties.vue';
 import FamilySearchScene from "./exploration/FamilySearchScene.vue";
 import { inlandViewAvailable } from "./wayfaring/inland-view";
 import AuctionDestination from "./auction/AuctionDestination.vue";
-import SpiritSummary from "./spirit/SpiritSummary.vue";
-import type { PreparationSelection } from "./workshop/preparation";
-const preparationSelection = defineModel<PreparationSelection | null>("preparationSelection", {default: null});
+
 import StoryTravelMap from "./wayfaring/StoryTravelMap.vue";
 import { useStoryTravel } from "./wayfaring/useStoryTravel";
-import LearningChoices from "./LearningChoices.vue";
-import MentorCourt from './initiation/MentorCourt.vue';
-import RecognitionPanel from "./recognition/RecognitionPanel.vue";
-import { recognitionView } from "./recognition/view";
-import { currentOffice, eligibleOffice } from "./recognition/rules";
-import TreasurePanel from "./treasures/TreasurePanel.vue";
-import WorkshopPanel from "./workshop/WorkshopPanel.vue";
+
 import type { CombatFeedback } from "./foundation-journey/feedback";
 import { familyQuestGoal, familyQuestPlace } from "./expedition/progression";
 import { computed, ref, watch } from "vue";
-import {
-  places,
-  promotionError,
-  queueActions,
-  actionError,
-  preparationError,
-  type State,
-  type Place,
-  type Intent,
-  type QueueAction,
-} from "./core";
+import { places, type State, type Place, type Intent } from "./core";
 import {
   currentLandmark,
   routeNodes,
@@ -50,7 +26,7 @@ const selectedPlace = defineModel<Place>("selectedPlace", {
   default: "valley",
 });
 import SocialPanel from "./SocialPanel.vue";
-import SceneBackdrop from "./SceneBackdrop.vue";
+
 import SceneResponse from "./SceneResponse.vue";
 import type { ActionReceipt } from "./action-feedback";
 const props = defineProps<{
@@ -95,13 +71,6 @@ function selectFamilySite(place: Place) {
   }
 }
 const familyGoal = computed(() => familyQuestGoal(props.game));
-const recognition = computed(() => recognitionView(props.game));
-const returnedForCart = ref(false);
-watch(() => props.game.outerSea.location, (location, from) => {
-  returnedForCart.value = tab.value === "sect" && from === "ferry" && location === "home";
-});
-const showRoadFirst = computed(() => returnedForCart.value ||
-  (props.game.realm < 2 && (currentOffice(props.game) > 0 || eligibleOffice(props.game) > 0)));
 const current = computed(() => currentLandmark(props.game));
 const nodes = computed(() => routeNodes(props.game));
 const currentRouteKey = computed(() => nodes.value.find((n) => n.current)!.key);
@@ -124,8 +93,6 @@ watch(
   },
   { immediate: true },
 );
-const job = ref<QueueAction>("gather"),
-  repeat = ref(3);
 const locked = computed(
   () =>
     props.busy ||
@@ -136,56 +103,10 @@ const locked = computed(
     !!props.game.social.arena.duel ||
     !!props.game.foundationJourney.duel,
 );
-const queueError = computed(() => {
-  const q = props.game.journey.queue[0];
-  return !q
-    ? "先添加修行安排"
-    : q.action === "refine"
-      ? preparationError(props.game, "refine")
-      : actionError(props.game, q.action);
-});
-const enqueueError = computed(() => locked.value ? "先结束当前操作或处理眼前的事。" : props.game.journey.queue.length >= 8 ? "最多安排 8 项，请先执行或清空。" : !Number.isInteger(repeat.value) || repeat.value < 1 || repeat.value > 12 ? "次数须为 1–12 的整数。" : "");
-const selectedQueueError = computed(() => job.value === 'refine' ? preparationError(props.game,'refine') : actionError(props.game,job.value));
-const queueEffect = computed(() => {
-  const s=props.game;
-  switch(job.value) {
-    case 'cultivate': return `按当前状态每月修为约 +${Number(cultivationGain(s).toFixed(2))}，达到当前上限即停。`;
-    case 'work': return `每月灵石 +${monthlyWorkIncome(s)}。`;
-    case 'gather': return `每月灵草 +${monthlyGatherIncome(s)}；已开放的本境灵材另按当月结算。`;
-    case 'study': return `每月心得最多 +${monthlyStudy(s.wisdom)}，达到上限后不再增加。`;
-    case 'meditate': return '每月神识最多 +1，受当前境界上限限制。';
-    case 'train': return `每月剑意 +1；${s.journey.support === 'guard' ? '护身诀免除历练伤势。' : '每四重剑意会增加伤势，需留意养伤。'}`;
-    case 'rest': return '每月伤势 −1，伤愈即停，剩余次数不会强行执行。';
-    case 'refine': { const c=refineCost(s); return `每次需灵草 ${c.herbs}、灵石 ${c.stones}；温养六月后仍须亲手掌火，完成才得筑基丹。`; }
-  }
-});
-const rooms = {
-  gear: {
-    title: "丹炉与器坊",
-    image: "/scenes/apothecary.jpg",
-    body: "炉火映着瓶身与剑纹。你把一路遇过的风瘴记在旁边，决定这一回要为哪一种险境准备。",
-  },
-  skills: {
-    title: "藏经小阁",
-    image: "/scenes/moon-terrace.png",
-    body: "灯下翻过一页丹经，又听见院外的练剑声。学过的法门很多，真正带上旅途的，却要由你选择。",
-  },
-  queue: {
-    title: "洞府长夜",
-    image: "/scenes/moon-terrace.png",
-    body: "你将接下来的修行写成笺札，放在灯旁。若有故人来访，便先停下手中的事，听他把话说完。",
-  },
-};
-const room = computed(() =>
-  tab.value === "gear" || tab.value === "skills" || tab.value === "queue"
-    ? rooms[tab.value]
-    : null,
-);
-
 </script>
 
 <template>
-  <section class="world-panel" :class="{ 'desktop-room': !!room }">
+  <section class="world-panel">
     <StoryTravelMap v-if="storyTravelRoute" :game="game" :route="storyTravelRoute" :busy="busy || running" :arrived="storyTravelArrived" @depart="storyTravel.depart" @close="storyTravel.close" @cancel="storyTravel.cancel" />
     <div v-show="!storyTravelRoute" :inert="!!storyTravelRoute" style="display: contents">
     <div v-if="!embedded" class="panel-heading">
@@ -202,31 +123,7 @@ const room = computed(() =>
       >
         人物缘分
       </button>
-      <button :class="{ active: tab === 'arena' }" @click="tab = 'arena'">
-        听松擂台
-      </button>
-      <button v-if="game.journey.branch !== 'none'" :class="{ active: tab === 'sect' }" @click="tab = 'sect'">
-        宗门师承
-      </button>
-      <button :class="{ active: tab === 'skills' }" @click="tab = 'skills'">
-        功法装配
-      </button>
-      <button :class="{ active: tab === 'gear' }" @click="tab = 'gear'">
-        灵器准备
-      </button>
-      <button :class="{ active: tab === 'queue' }" @click="tab = 'queue'">
-        修行安排
-      </button>
     </nav>
-    <SceneBackdrop
-      v-if="room && !embedded"
-      :key="tab"
-      :image="room.image"
-      :title="room.title"
-      :body="room.body"
-      eyebrow="听松山居 · 行前准备"
-      compact
-    />
     <SceneResponse
       v-if="receipt && !receipt.scene && !receipt.spotlight"
       :reveal-receipt="tab === 'gear' || tab === 'skills'"
@@ -321,131 +218,6 @@ const room = computed(() =>
           查看修行履历
         </button>
       </details>
-    </div>
-    <div
-      v-else-if="tab === 'gear'"
-      class="world-content workshop-content"
-      aria-label="灵器操作区"
-    >
-      <WorkshopPanel v-model:selection="preparationSelection" :game="game" :busy="busy || running" @act="storyTravel.act($event)" />
-      <details><summary>随身法宝 · 出战、收回与精炼</summary>
-        <TreasurePanel :game="game" :busy="busy || running" @act="storyTravel.act($event)" />
-      </details>
-    </div>
-    <div v-else-if="tab === 'sect' && game.journey.branch !== 'none'" style="display: contents">
-      <article class="map-card scene-map desktop-scene">
-        <p v-if="recognition.letter" class="notice">青岳宗传书 · {{ recognition.speaker }}<br />{{ recognition.letter }}</p>
-        <MentorCourt v-else :game="game" :successor="recognition.successor" :speaker="recognition.speaker" :speech="recognition.speech" :salutation="recognition.salutation" />
-        <RecognitionPanel v-if="showRoadFirst" :game="game" :busy="locked" @act="storyTravel.act($event)" />
-        <SectDuties v-else-if="!recognition.letter" :game="game" :locked="locked" @act="storyTravel.act($event)" />
-      </article>
-      <SectDuties v-if="showRoadFirst" :game="game" :locked="locked" @act="storyTravel.act($event)" />
-      <RecognitionPanel v-else :game="game" :busy="locked" @act="storyTravel.act($event)" @home="storyTravel.open" />
-      <details class="scene-controls" aria-label="外门晋升" :open="game.realm < 2">
-        <summary>{{ game.realm >= 2 ? '旧日师承与外门名册' : '外门晋升' }}</summary>
-        <h3 class="controls-heading">{{ game.realm >= 2 ? '旧卷补录' : '外门授业' }}</h3>
-        <p v-if="game.realm >= 2">旧籍仍收在藏阁。补录可取{{ game.journey.branch === 'jian' ? '听松剑经' : '长春诀' }}旧本和雾岭通行令。已习者参校至熟练，已熟练则退还研修灵石 12。</p>
-        <p v-else>入门传{{ game.journey.branch === 'jian' ? '护身诀' : '辨草录' }}，晋升外门授{{ game.journey.branch === 'jian' ? '听松剑经' : '长春诀' }}。已有该主修则指点至熟练，已熟练者另领研修灵石 12。</p>
-        <div
-          v-if="game.journey.duties >= 3 && !game.journey.mentor"
-          class="mentor-question"
-        >
-          <h3>{{ game.realm >= 2 ? '留给后辈的话' : '执事问：你为何修行？' }}</h3>
-          <p v-if="game.realm >= 2">新弟子的字挤在页脚。「前辈当年上山，为的是什么？」旁边留着一行空白。</p>
-          <p v-else>几次事务之后，执事终于放下手中的卷宗，认真等你的答案。</p>
-          <button
-            :disabled="locked || (game.realm >= 2 && materialStock(game,game.realm as MaterialTier) > 1e9 - 4)"
-            @click="storyTravel.act({ type: 'mentor', answer: 'care' })"
-          >
-            为护住身边的人 · {{ game.realm >= 2 ? materialNames[game.realm] : "灵草" }} 4 株</button
-          ><button
-            :disabled="locked"
-            @click="storyTravel.act({ type: 'mentor', answer: 'seek' })"
-          >
-            为亲眼看看山外 · {{game.study >= 4 ? "心得已满" : "心得 +1"}}
-          </button>
-        </div>
-        <p class="muted">
-          {{
-            promotionError(game) || (game.realm >= 2 ? "名册上还缺你当年的落款。" : "执事认可了你的亲历与心得，可以晋升外门。")
-          }}
-        </p>
-        <button
-          :disabled="locked || !!promotionError(game)"
-          @click="storyTravel.act({ type: 'promote' })"
-        >
-          {{ game.realm >= 2 ? "补录旧籍" : "晋升外门" }} · 贡献 −6 / 主修功法 / 雾岭资格
-        </button>
-      </details>
-    </div>
-    <div
-      v-else-if="tab === 'skills'"
-      class="world-content skills-panel"
-      aria-label="功法操作区"
-    >
-      <LearningChoices :game="game" :busy="busy" @act="storyTravel.act($event)" />
-      <TechniqueShelf :game="game" :locked="locked" @act="storyTravel.act($event)" />
-      <SpiritSummary v-if="game.spirit.manual !== 'none' || game.spirit.jade !== 'none' || game.spirit.trauma" :game="game" :busy="busy" @act="emit('act',$event)" />
-      <details class="skills-reference">
-        <summary>查看装配与研修规则</summary>
-        <p>主修与辅修各生效一本。宗门与探索也可授予功法；研修所需心得会保留。</p>
-        <p>功法对吐纳的助益随境界而变。交锋时的攻守按当前境界折算，炼气组试剑榜另有擂规。</p>
-      </details>
-    </div>
-    <div
-      v-else
-      class="world-content scene-controls"
-      aria-label="修行安排操作区"
-    >
-      <h3 class="controls-heading">安排接下来的修行</h3>
-      <p class="muted">
-        加入安排不扣资源或月份；执行时逐次结算。离开此地、遇事、达到上限或材料不足时暂停，突破仍须亲自决定。
-      </p>
-      <div class="queue-form">
-        <label
-          >行动<select v-model="job">
-            <option
-              v-for="(label, action) in queueActions"
-              :key="action"
-              :value="action"
-            >
-              {{ label }}
-            </option>
-          </select></label
-        ><label
-          >次数<input
-            v-model.number="repeat"
-            type="number"
-            min="1"
-            max="12" /></label
-        ><button
-:disabled="!!enqueueError"
-          @click="storyTravel.act({ type: 'enqueue', action: job, repeat })"
-        >
-          加入安排
-        </button>
-      </div>
-      <div class="queue-quote" aria-label="本项安排说明">
-        <p>{{ queueEffect }}</p>
-        <p v-if="!enqueueError">每次 {{ job === 'refine' ? 6 : 1 }} 月；本项最多 {{ repeat * (job === 'refine' ? 6 : 1) }} 月，暂停会提前结束。{{ job === 'refine' ? '' : '不额外消耗灵石或灵草。' }}</p>
-        <small v-if="selectedQueueError">当前不能执行：{{ selectedQueueError }}。可先列入安排，满足条件后再执行。</small>
-        <small v-if="enqueueError">{{ enqueueError }}</small>
-        <p>耗时会计入寿元；遇到需处理的事件、约期或寿尽会停止。</p>
-      </div>
-      <ol v-if="game.journey.queue.length">
-        <li v-for="(q, i) in game.journey.queue" :key="i">
-          {{ activityName(game.realm,q.action,queueActions[q.action]) }} · 剩余 {{ q.remaining }} 次，最多 {{ q.remaining * (q.action === 'refine' ? 6 : 1) }} 月
-        </li>
-      </ol>
-      <p v-if="queueError" class="muted">{{ queueError }}</p>
-      <div class="queue-controls"><button :disabled="locked || !!queueError" @click="emit('runQueue')">
-        执行安排</button
-      ><button
-        :disabled="busy || !game.journey.queue.length"
-        @click="storyTravel.act({ type: 'clearQueue' })"
-      >
-        清空安排
-      </button></div>
     </div>
     </div>
   </section>

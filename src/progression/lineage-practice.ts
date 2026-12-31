@@ -46,8 +46,7 @@ export function practiceBlock(s: State) {
     activityInterruption(s) ||
     (s.realm < 2 ||
     s.ascension ||
-    s.rift?.phase === "active" ||
-    s.shortLoops.work
+    s.rift?.phase === "active"
       ? "须结束眼前之事"
       : goldGuard(s)
         ? "与古渡道友相识后，离开试炼现场再行修持"

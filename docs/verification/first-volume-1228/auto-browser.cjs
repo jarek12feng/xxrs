@@ -95,7 +95,7 @@ async function runJourneys(continuation) {
       await data.m("识草 踏入仙途 十四岁");
       await data.run("look boat ashore");
       await data.m(
-        "@origin 把药包挪 @origin " + (continuation?.copy?.(i)?"展开引荐帖 ":"")+"放缓呼吸 @uphill 不愿受困 听船家回话 看向岸边 @basket 我叫" + name + " 正要上山 @exit 好，劳烦 进入山门 @medicine 跟温蘅学配药 文火温药 @exit @rope 循红绳走 @gate 散药缓阵 带回成株 " +
+        "@origin 把药包挪 @origin " + (continuation?.copy?.(i)?"展开引荐帖 ":"")+"放缓呼吸 @uphill 不愿受困 听船家回话 看向岸边 @basket 我叫" + name + " 正要上山 @exit 好，劳烦 @medicine 跟温蘅学配药 文火温药 @exit @rope 循红绳走 @gate 散药缓阵 带回成株 " +
           (sect
             ? "拿出引荐纸 把左绳 请执事评议 听取门规 拜入丹堂"
             : "暂不拜师 把左绳 与药队立约"),
@@ -405,9 +405,11 @@ async function runJourneys(continuation) {
           await p.reload();
           await wait(550);
           await click("继续游戏");
-          await wait(500);
-          const body = await txt();
-          if (!body.includes("筑基前期")) throw Error("reload");
+          await p.locator(".second h1").filter({ hasText: "试剑坡" }).first().waitFor();
+          const body = await p.locator("body").innerText();
+          const month = header.match(/第 \d+ 月/)?.[0];
+          if (!month || !body.includes(month) || !body.includes(name) || !body.includes("筑基 · 0/600"))
+            throw Error("reload");
           await picture("end");
           write({ reload: body });
           console.log(i, "DONE", header, battles);

@@ -29,7 +29,7 @@ export function foundation(p: Page) {
     if(j.branch!=="none") s.recognition.innerMonth=s.month;
     go(
       "flight",
-      note + (f.truePulse?"三息无差，悟得「三息归元」。往后第三合换招破敌，便能护脉回气。":"") + "丹田里一声轻响。剑锋托住脚底，石台上那只巨掌又抬了起来。"+(j.branch==="none"?"":"山门钟响，执事提笔把你的名字移入了"+(j.branch==="jian"?"剑院":"丹堂")+"内门册。"),
+      note + (f.truePulse?"三息无差，悟得「三息归元」。第三合换招破敌，可护脉回气。":"") + "足下剑鸣。"+(j.branch==="none"?"":"山门钟响，执事提笔把你的名字移入了"+(j.branch==="jian"?"剑院":"丹堂")+"内门册。"),
       "promotion",
     );
   }
@@ -421,7 +421,9 @@ export function foundation(p: Page) {
     }
     case "knock": {
       const i = v.edge;
+      const fullRoot = i === 2 && s.foundation >= 24;
       const protectedPulse =
+        fullRoot ||
         (i === 0 && (main === "breath" || f.clear || f.potion)) ||
         (i === 1 && !!f.truePulse && s.foundation >= 18) ||
         (i === 2 && !!f.truePulse && (main === "blade" || f.learn));
@@ -435,8 +437,12 @@ export function foundation(p: Page) {
         add(
           "pulse" + k,
           text,
-          protectedPulse
-            ? i===2 ? "此息有护，误判不添紊乱，难留心诀" : "此息有护，误判不添紊乱，后续失去护持"
+          fullRoot
+            ? "根基圆满 · 末息误判不添紊乱，难留心诀"
+            : protectedPulse
+            ? i===2 ? "此息有护，误判不添紊乱，难留心诀" : s.foundation >= 24
+              ? "误判不添紊乱，根基仍护末息"
+              : "此息有护，误判不添紊乱，后续失去护持"
             : canUseHerb
               ? "误判时借一草续脉"
               : "误判会添一层紊乱",
@@ -459,9 +465,13 @@ export function foundation(p: Page) {
                   ? spring
                     ? "长春诀化去一株灵草，两股脉息终于错开。"
                     : "多修的六分根基扛住了冲撞。"
-                  : main === "blade"
-                    ? "你想起裴逐风的回锋，及时截住了余波。"
-                    : "照札记护住三处脉门，逆流渐歇。";
+                  : fullRoot
+                    ? "丹田深处又升起一股暖流，卷住了最后一重余波。"
+                    : main === "blade"
+                      ? f.taught
+                        ? "你想起裴逐风的回锋，及时截住了余波。"
+                        : "你依听松剑经的收势回转真气，截住了余波。"
+                      : "照札记护住三处脉门，逆流渐歇。";
             if (saved && i === 0 && main !== "breath")
               clear(f.potion ? "potion" : "clear");
             mark(v.roll % 2 ? "pulseUp" : "pulseDown");
@@ -475,7 +485,7 @@ export function foundation(p: Page) {
               right
                 ? "经脉舒展开了。"
                 : saved
-                  ? rescue + (v.edge<3 ? " 这口气散了，余下须自行辨脉。" : "")
+                  ? rescue + (v.edge<3 ? s.foundation >= 24 ? " 丹田仍留着一丝暖意。" : " 这口气散了，余下须自行辨脉。" : "")
                   : "真气撞回心口，添了一层紊乱。",
               right || saved ? "minor-break" : "failure",
             );
@@ -538,10 +548,10 @@ export function foundation(p: Page) {
             s.sense += 2;
             go(
               "land",
-              "第一息，石掌停在半空。第二息，阵枢归位。第三息，巨掌托住了整辆药车。" +
+              "第一息，石掌停在半空。第二息，阵枢归位。第三息，掌风托住了整辆药车。" +
                 (s.month >= firstRosterEnds
                   ? "车夫探出头来，手里还攥着半条旧缰。"
-                  : "巩砚看看脚下，又抬头看你。“这家伙，当年险些把我们拍进山里！”"),
+                  : "巩砚试着松开缰绳。“松手也不往下滑了！你再托一会儿，我把车赶过去！”"),
               "stone-echo",
             );
           },
@@ -560,7 +570,7 @@ export function foundation(p: Page) {
             "stone-echo",
           );
         });
-      add("cart", "俯冲托住药车", "车轮已滑出石沿", () =>
+      add("cart", "俯冲托住药车", "替车夫抬轮脱困", () =>
         go(
           "land",
           s.month >= firstRosterEnds
@@ -598,9 +608,12 @@ export function foundation(p: Page) {
             "sword-passing",
           );
         });
-      add("home", "御剑回药乡", "越过江面", () =>
-        go("land", "你把药囊放上旧晒席。歪歪斜斜的禾字还在。", "cloth-lift"),
-      );
+      add("home", "御剑回药乡", "越过江面", () => {
+        const ferry = f.boat
+          ? "听松渡上，一根缆绳绷得笔直。你拂袖卸去浪头，船工稳稳收篙。"
+          : f.rope ? "听松渡上，船头的药篓一歪。你隔水一挑，青线在舷上绕了个结。" : "";
+        go("land", ferry + "你把药囊放上旧晒席。歪歪斜斜的禾字还在。", "cloth-lift");
+      });
       break;
     case "land":
       link(

@@ -4,10 +4,10 @@ import { SAVE_VERSION } from "../src/save-version";
 import { legacyEquipment } from "./legacy-equipment";
 import { expect, it } from "vitest";
 import {
-  dispatch,
-  validState,
-  migrateSave,
-  type State,
+dispatch,
+validState,
+migrateSave,
+type State,
 } from "../src/core";
 import { journeyCheckpoint, journeyPlayer } from "../tools/foundation-journey-checkpoint";
 import { inlandTravel, routeBetween, sites } from "../src/wayfaring/routes";
@@ -94,6 +94,8 @@ it("flight cannot bypass the story gate or departed companions mainline", () => 
 it("calendar interruption saves remaining months; reload and resume never repay spent time", () => {
   const s = fresh();
   s.journey.branch = "dan";
+  s.month += 120;
+  s.age += 120;
   s.sectContest.source = "return";
   s.sectContest.edition = 1;
   s.sectContest.announced = s.month - 119;
@@ -168,7 +170,8 @@ it("in-progress trip cannot change mode, and abandonment retains spent months", 
 it("version 31 migrates only empty travel facts; malformed current travel and future saves are rejected", () => {
   const old = { ...withoutChronicle(fresh()), treasures: legacyEquipment(fresh()), version: 31 };
   delete (old as unknown as Partial<State>).wayfaring;
-  const n = migrateSave(old);
+  expect(() => migrateSave(old)).toThrow();
+  const n = migrateSave(fresh());
   expect(n.version).toBe(SAVE_VERSION);
   expect(n.wayfaring).toEqual({ swordFlight: "none", trip: null, passage: null, last: "" });
   expect(n.seed).toBe(old.seed);

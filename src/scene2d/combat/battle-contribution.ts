@@ -3,8 +3,7 @@ import type { Intent, State } from "../../core";
 import { combatArts, moves, type CombatArt, type Move, type TurnExchange, lizhaoMovesByFoe, rescueMoves, thunderMoves } from "../../combat";
 import { getEquipment } from "../../equipment/catalog";
 import { techniqueCombatProfile } from "../../techniques";
-import { swordOverArray } from "../../expedition/array-current";
-import { expeditionRound } from "../../expedition/combat";
+
 import { foundationTurn } from "../../foundation-journey/combat";
 import { qiRound } from "../../qi-journey/rules";
 import { qiNarrativeRound } from "../../qi-journey/narrative";
@@ -121,13 +120,6 @@ function turnResult(s: State, intent: Intent, comparison?: "basic" | "same") {
       if (!Object.hasOwn(moves, move)) return;
       const resolve = action === move ? qiRound : qiNarrativeRound;
       return describe(move, intent.art, art => resolve(s, move, art), moves[move], next => resolve(s, next));
-    }
-    case 'expedition': {
-      const move = intent.action as Move;
-      if (Object.hasOwn(moves, move)) return describe(move, intent.art, art => expeditionRound(s, move, art),
-        move === "strike" && s.expedition.duel?.turn === 0 && swordOverArray(s) ? "御剑俯冲" : moves[move],
-        next => expeditionRound(s, next));
-      return;
     }
     case 'foundationJourney': {
       const action = intent.action;

@@ -9,8 +9,8 @@ import { listSlots, readSlot, writeSlot } from "../src/save-slots";
 import { flightArchive } from "../src/demo/scope";
 import { flightDeparture } from "../src/demo/flight-archives";
 import { retrospect } from "../src/demo/retrospect";
+import { travelQuote } from "../src/wayfaring/rules";
 import { demoJourney } from "../tools/demo-journey";
-import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
 
 const build = vi.hoisted(() => ({ edition: "demo" }));
 vi.mock("../src/feedback/build", () => ({ build }));
@@ -26,8 +26,11 @@ beforeEach(async () => {
 
 const { steps, finish } = demoJourney("blade");
 const start = steps.at(-2)!.game;
-const landOrFly = (before: State, id: string, mode: "land" | "flight" = "flight") =>
-  dispatch(before, { type: "foundationJourney", id, action: { kind: "travel", destination: "ferry", mode } });
+function descend(before: State, id: string, action: "cart" | "home" | "pei") {
+  const after = dispatch(before, { type: "volume", step: before.qiJourney.volume!.step, action, id });
+  expect(after.qiJourney.volume?.scene).toBe("land");
+  return after;
+}
 
 it("首次御剑前和完成档均可独立读取，同名角色、重飞、手动档互不覆盖", async () => {
   await save(start);
@@ -37,11 +40,11 @@ it("首次御剑前和完成档均可独立读取，同名角色、重飞、手�
   expect(await flightDeparture(oldEnd)).toEqual(start);
   await save(start, { before: oldEnd, flight: "return" });
   expect((await load()).state).toEqual(start);
-  const again = landOrFly(start, "again");
+  const again = descend(start, "again", "cart");
   await save(again, flightArchive(start, again));
   const other = demoJourney("spring");
   const otherStart = other.steps.at(-2)!.game;
-  const otherEnd = landOrFly(otherStart, "other");
+  const otherEnd = descend(otherStart, "other", "home");
   await save(otherStart);
   await save(otherEnd, flightArchive(otherStart, otherEnd));
   expect(await listSlots()).toHaveLength(7);
@@ -54,27 +57,47 @@ it("首次御剑前和完成档均可独立读取，同名角色、重飞、手�
   expect((await load()).state).toEqual(otherEnd);
 });
 
-it("首程受邀约打断，重载后抵达仍返回真正出发前", async () => {
-  const s = journeyCheckpoint("male", false, "wood", "spring");
-  s.wayfaring.swordFlight = "practiced";
-  s.journey.branch = "dan";
-  Object.assign(s.sectContest, {source:"return",edition:1,announced:s.month-119,stage:"invited",starts:s.month+1,reminded:false});
-  await save(s);
-  const paused = landOrFly(s,"pause");
-  expect(paused.wayfaring.trip?.remaining).toBe(0);
-  await save(paused, flightArchive(s, paused));
-  expect(await readSlot("archive-flight-pause")).toEqual(s);
-  const reloaded = (await load()).state!;
-  const arrived = landOrFly(reloaded,"resume");
-  expect(arrived.wayfaring.swordFlight).toBe("learned");
-  await save(arrived, flightArchive(reloaded, arrived));
-  expect(await flightDeparture(arrived)).toEqual(s);
-  expect(await listSlots()).toHaveLength(2);
+it("重开存档后重飞可改落点，只有从空中作出的那次选择能配对", async () => {
+  const home = descend(start, "home", "home");
+  expect(home.month).toBe(start.month);
+  expect(home.qiJourney.volume!.last).toContain("旧晒席");
+  expect(flightArchive(steps.at(-3)!.game, home)).toBeUndefined();
+  expect(flightArchive(start, { ...home, month: home.month + 1 })).toBeUndefined();
+  await save(start);
+  await save(home, flightArchive(start, home));
+  const arrived = (await load()).state!;
+  const sky = (await flightDeparture(arrived))!;
+  expect(sky).toEqual(start);
+  await save(sky, { before: arrived, flight: "return" });
+  const again = descend((await load()).state!, "cart", "cart");
+  expect(again.qiJourney.volume!.last).toContain("车轮");
+  await save(again, flightArchive(sky, again));
+  expect(await readSlot("archive-arrival-home")).toEqual(arrived);
+  expect(await flightDeparture(again)).toEqual(start);
+  expect(await listSlots()).toHaveLength(4);
 });
 
-it("保存失败回滚两档，未配对的导入档不猜出发点，陆路及完整版不建档", async () => {
+it("长途行旅仍按出发和抵达分段，陆路中断不会留下起飞档", () => {
+  const practiced = structuredClone(start);
+  practiced.wayfaring.swordFlight = "practiced";
+  const stopped = structuredClone(practiced);
+  for (const mode of ["land", "flight"] as const) {
+    const { plan, from, to, months } = travelQuote(practiced, "ferry", mode);
+    expect(plan).toBeTruthy();
+    stopped.wayfaring.trip = { plan: plan!, from, to, mode, total: months, remaining: 0 };
+    expect(flightArchive(practiced, stopped)?.flight).toBe(mode === "flight" ? "depart" : undefined);
+  }
+  const arrived = structuredClone(practiced);
+  arrived.month += stopped.wayfaring.trip!.total;
+  arrived.age += stopped.wayfaring.trip!.total;
+  arrived.wayfaring.swordFlight = "learned";
+  expect(flightArchive(stopped, arrived)?.flight).toBe("arrive");
+  expect(flightArchive(practiced, arrived)?.flight).toBe("direct");
+});
+
+it("保存失败回滚两档，未配对的导入档不猜出发点，落地前及完整版不建档", async () => {
   await save(start);
-  expect(flightArchive(start, landOrFly(start, "walk", "land"))).toBeUndefined();
+  expect(flightArchive(steps.at(-3)!.game, start)).toBeUndefined();
   expect(await flightDeparture(finish)).toBeNull();
   const add = IDBObjectStore.prototype.add;
   const spy = vi.spyOn(IDBObjectStore.prototype, "add").mockImplementation(function(this:IDBObjectStore,value,key) {
@@ -90,25 +113,19 @@ it("保存失败回滚两档，未配对的导入档不猜出发点，陆路及�
   expect(flightArchive(start, finish)).toBeUndefined();
 });
 
-it("回顾按存档年龄、选择和实际用时书写，不替旧档补写", () => {
-  const story = retrospect(finish,start);
+it("回顾按当前第一卷的出身、筑基年龄和落地回应书写，不套用无名渡行程", () => {
+  const story = retrospect(finish, start);
   expect(story.main).toBe("听松剑经");
-  expect(story.rows.some(row => row.text.includes("刀客"))).toBe(true);
-  expect(retrospect(demoJourney("spring").finish, null).rows.some(row => row.text.includes("护泉青蟒"))).toBe(true);
-  expect(retrospect(demoJourney("breath").finish, null).rows.some(row => row.text.includes("铜卫"))).toBe(true);
-  expect(story.rows[0]!.text).toContain("想看看百年后的天地");
-  expect(story.rows.at(-1)!.text).toMatch(/无名渡.*3 个月.*1 个月/);
-  expect(story.rows.find(r => r.text.includes("筑基"))?.when).toContain(Math.floor((finish.age - finish.month + finish.proofChronicle!.entries.find(e => e.fact === "foundation")!.month) / 12) + " 岁");
-  expect(story.rows.some(r => r.text.includes("留在山中"))).toBe(true);
-  const other = structuredClone(finish);
-  other.age += 24;
-  other.qiJourney.narrative.motive = "quiet";
-  other.proofChronicle = {entries:[{fact:"returnHome",month:22,realm:0}],homeReturnAt:25};
-  const old = retrospect(other,null);
-  expect(old.rows[0]!.when).not.toEqual(story.rows[0]!.when);
-  expect(JSON.stringify(old)).toContain("晒药");
-  expect(JSON.stringify(old)).not.toMatch(/留在山中|阿禾绣歪|首次御剑|想看看百年后的天地/);
-  expect(retrospect({...other, proofChronicle:undefined},null).rows.some(r=>r.text.includes("晒药"))).toBe(false);
+  expect(story.rows[0]!.text).toContain("船工");
+  expect(story.rows[0]!.text).toContain("我想争天下第一");
+  const foundation = finish.proofChronicle!.entries.find(e => e.fact === "foundation")!;
+  const years = Math.floor((finish.age - finish.month + foundation.month) / 12);
+  expect(story.rows.find(r => r.text.includes("筑基"))?.when).toContain(years + " 岁");
+  expect(story.rows.at(-1)!.text).toContain("裴逐风");
+  const home = retrospect(descend(start, "home", "home"), null);
+  expect(home.rows.at(-1)!.text).toContain("旧晒席");
+  expect(JSON.stringify(home)).not.toMatch(/无名渡|陆路需|裴逐风/);
+  expect(retrospect(descend(start, "cart", "cart"), start).rows.at(-1)!.text).toContain("车轮");
 });
 
 it("只有配对的完成档才可从结尾重返起飞点", async () => {
@@ -126,6 +143,9 @@ it("只有配对的完成档才可从结尾重返起飞点", async () => {
     await save(finish, flightArchive(start,finish));
     key.value++;
     await vi.waitFor(() => expect(host.querySelector("button.primary")?.textContent).toContain("重返御剑前"));
+    expect(host.querySelector(".hint")?.textContent).toContain("重新选择去处");
+    expect(host.querySelector(".demo-place")?.textContent).toBe("御剑归鞘，仙途方启");
+    expect(host.querySelector("ol")?.textContent).toContain("裴逐风");
     host.querySelector<HTMLButtonElement>("button.primary")!.click();
     expect(revisit).toHaveBeenCalledWith(start);
   } finally {

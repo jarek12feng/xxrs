@@ -36,7 +36,9 @@ export function styleScore(
   if (style === "blade") {
     // A second strike has to justify its full exposure. A clean intercept can still win out.
     if (id === "swordRush") {
-      const risk = previous === "strike" && !exposed ? cost : 0;
+      // Crossing half vigor already increases cost. Never drop the pursuit
+      // penalty at that boundary or a more dangerous rush can score higher.
+      const risk = previous === "strike" ? Math.max(0, loss / 2) : 0;
       return { score: score - risk, reason: "乘隙追剑" };
     }
     if (id === "tideCut") return { score, reason: previous === "guard" ? "守后回潮" : "辨后破罡" };

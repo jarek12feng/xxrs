@@ -121,12 +121,23 @@ export async function prepareFinale(canvas: HTMLCanvasElement) {
       c.restore();
       medicineBoat(c, boat, boy, t, x - .69 * width, y, width, t > 11.63);
       light(c, 1139, 118, 846, .31);
-    } else if (t < 15.42) {
+    } else if (t < 14.86) {
       firstGlimpse(c, river, cloud, boat, boy, t - 12.61, 1);
     } else if (t < 21.44) {
       door(t, 0, ease(t, 15.42, 20.71), ease(t, 19.77, 21.38));
+      // Let the boy's line of sight find the adult on the threshold, as it
+      // did when the gate first appeared. Finish the dissolve before he steps.
+      if (t < 15.42)
+        firstGlimpse(c, river, cloud, boat, boy, t - 12.61, 1 - ease(t, 14.86, 15.42));
     } else {
       beyond(c, sky, cloud, draw, t);
+    }
+    // The light on the wet step becomes the light on the river.
+    const glint = ease(t, 6.19, 6.76) - ease(t, 6.76, 7.54);
+    if (glint) {
+      mist(c, cloud, 972 - 233 * (t - 6.19), 483, 2980, .65 * glint);
+      light(c, 1017, 273, 930, .54 * glint);
+      veil(c, .2 * glint, "#f0ddad");
     }
     veil(c, ease(t, 20.48, 21.44) - ease(t, 21.44, 22.79), "#fffae1");
     c.restore();

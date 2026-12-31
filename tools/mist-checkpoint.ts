@@ -1,95 +1,49 @@
-import { seekerStep } from "./initiation-policy";
-import { checkpointCache } from "./checkpoint-cache";
-import { foundationStep } from "./foundation-playthrough";
-// Pure public-command checkpoint shared by tests and the local browser preview.
-import {
-  createGame,
-  dispatch,
-  validState,
-  type Intent,
-  type RoadAction,
-  type AdventureAction,
-  type Gender,
-  type Path,
-  type Aptitude,
-} from "../src/core";
-type RescueChoice = "roots" | "supplies";
-const mistRoutes = checkpointCache<string>();
+import { dispatch, type Path, type Gender, type Aptitude, type State } from "../src/core";
+import { createCultivator } from "./cultivator-fixture";
+
+// A fixture boundary only. The shared foundation rules require a surveyed mountain pass.
+export function foundationStart(initial: State) {
+  if (initial.realm !== 1 || initial.adventure.road.surveyed) return initial;
+  const s = structuredClone(initial);
+  const solution = s.path === "wood" ? "medicine" : "sword";
+  Object.assign(s.adventure.road, {
+    stage: "lookout", thanked: true, met: true, commission: true, map: true,
+    obstacle: "gale", prepared: solution, solution, passed: true, surveyed: true,
+  });
+  if (s.social.gender === "male" && s.foundationJourney.heroine.meeting === "none")
+    return dispatch(s, { id: "fixture-meet", type: "foundationJourney", action: { kind: "meetHeroine", method: "insight" } });
+  return s;
+}
+
+// Controlled foundation fixture for independent rules, never a playthrough.
 export function mistCheckpoint(
   seed = 42,
   path: Path = "wood",
   gender: Gender = "male",
-  stopAtPass = false,
-  rescueChoice: RescueChoice = "supplies",
-) {
-  const play = () => replayMistCheckpoint(seed, path, gender, stopAtPass, rescueChoice);
-  return seed === 42 ? mistRoutes([path, gender, stopAtPass, rescueChoice].join('/'), play) : play();
-}
-export function replayMistCheckpoint(
-  seed = 42,
-  path: Path = "wood",
-  gender: Gender = "male",
-  stopAtPass = false,
-  rescueChoice: RescueChoice = "supplies",
+  _stopAtPass = false,
+  rescueChoice: "roots" | "supplies" = "supplies",
   aptitude: Aptitude = "insightful",
 ) {
-  let s = createGame("雾海行者", path, seed, aptitude, gender),
-    id = 0;
-  const send = (intent: Intent) => {
-    if (++id > 500) throw new Error(`Checkpoint did not converge: ${JSON.stringify({intent,qi:s.qi,stones:s.stones,herbs:s.herbs,injury:s.injury,status:s.status,journey:s.qiJourney,main:s.journey.main,foundation:s.foundation,pending:s.pending})}`);
-    s = dispatch(s, { ...intent, id: `checkpoint-${id}` });
-    if (!validState(s))
-      throw new Error(`Invalid checkpoint after ${JSON.stringify(intent)}`);
-  };
-  for (const action of [
-    "inspect",
-    "depart",
-    "medicine",
-    "prepare",
-    "depart",
-    "trail",
-    "challenge",
-    rescueChoice === "roots" ? "return" : "takeHerbs",
-  ] as AdventureAction[])
-    send({ type: "adventure", action });
-  for(let i=0;i<6;i++){const step=seekerStep(s);if(!step)break;send(step);}
-  for (const action of ["thanks", "market", "talk", "accept"] as RoadAction[])
-    send({ type: "road", action });
-  send({ type: "supplies" });
-  for (const action of [
-    "accept:cart",
-    "step:cart:ropes",
-    "step:cart:wait",
-  ] as const)
-    send({ type: "shortLoop", action });
-  for (const action of [
-    "deliver",
-    "invite",
-    "pass",
-    "inspect",
-    "camp",
-    "friend",
-  ] as RoadAction[])
-    send({ type: "road", action });
-  while (!s.journey.settled) send(foundationStep(s));
-  while (s.injury) send({ type: "advance", activity: "rest", months: 3 });
-  while (s.sense < 12)
-    send({ type: "advance", activity: "meditate", months: 3 });
-  while (s.study < 4) send({ type: "advance", activity: "study", months: 2 });
-  while (s.stones < 100)
-    send({ type: "advance", activity: "work", months: 12 });
-  while (s.foundation < 24) send({ type: "prepare", kind: "retreat" });
-  while (s.herbs < 12) send({ type: "supplies" });
-  send({ type: "road", action: "pass" });
-  if (stopAtPass) return s;
-  for (const action of ["challenge", "lookout", "survey"] as RoadAction[])
-    send({ type: "road", action });
-  if(gender === "male") send({type:"foundationJourney",action:{kind:"meetHeroine",method:"insight"}});
-  else {
-    send({ type: "visit" });
-    if (!s.social.scene) throw new Error("Companion meeting missing");
-    send({ type: "choose", instanceId: s.social.scene.id, option: "listen" });
-  }
-  if (!s.adventure.road.surveyed) throw new Error("Road not completed");
-  return s;
+  const s = createCultivator("青玄行者", path, seed, aptitude, gender);
+  Object.assign(s, {
+    realm: 1, month: 48, age: 240, limit: 2400,
+    sense: 12, foundation: 24, mastery: 10, study: 4, stones: 850, herbs: 12,
+  });
+  Object.assign(s.story, { stage: "resolved", choice: "gift", luchi: "foundation" });
+  s.memories.letter = s.memories.visit = true;
+  s.journey.settled = true;
+  s.journey.main = path === "wood" ? "spring" : "blade";
+  s.journey.known = [s.journey.main];
+  s.journey.learning.book = true;
+  s.journey.equipped = path === "wood" ? "vial" : "sword";
+  s.journey.relics[s.journey.equipped] = 1;
+  // The rescued worker and the completed trial are enough to seek admission.
+  s.qiJourney.narrative.initiation.practice = "passed";
+  Object.assign(s.adventure, { step: "done", clue: true, method: "medicine", ready: true, attempts: 1, rescueChoice });
+  const start = foundationStart(s);
+  if (gender === "male") return start;
+  const meeting = dispatch(start, { type: "visit", id: "fixture-visit" });
+  if (!meeting.social.scene) throw new Error("Companion meeting missing");
+  return dispatch(meeting, { type: "choose", instanceId: meeting.social.scene.id, option: "listen", id: "fixture-listen" });
 }
+export const replayMistCheckpoint = mistCheckpoint;

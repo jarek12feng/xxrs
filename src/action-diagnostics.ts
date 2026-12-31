@@ -2,7 +2,6 @@ import { chronicleActionError, proofRitualError } from "./proof-chronicle/rules"
 import { buyMaterialError } from "./economy/realm";
 import { workshopLock } from "./workshop/rules";
 import { estateQuote } from "./estate-life/rules";
-import { shortLoopQuote } from "./short-loop/rules";
 import {isCultivationAction,cultivationQuote} from "./qi-cultivation/rules";
 import {tideQuote} from "./tide-survey";
 import {tieError} from "./ties/rules";
@@ -18,7 +17,6 @@ import { itemGrowthQuote } from "./item-growth/rules";
 import { spiritQuote } from "./spirit/rules";
 import { goldenStoryQuote } from "./golden-story/rules";
 import { lizhaoQuote } from "./lizhao/rules";
-import { nascentJourneyQuote } from "./nascent-journey/rules";
 import { nascentQuote } from "./nascent-soul/rules";
 import { ascensionError, ascensionOptions } from "./ascension/rules";
 import { quoteSettlement } from "./economy";
@@ -36,7 +34,7 @@ import { contestError } from "./sect-contest/rules";
 import { treasureQuote } from "./treasures/rules";
 import { pactQuote } from "./secret-pact/rules";
 import { recognitionQuote } from "./recognition/rules";
-import { expeditionError } from "./expedition/rules";
+
 import { workshopQuote } from "./workshop/rules";
 import { trainingError, medicineError } from "./growth";
 import { studyError } from "./wayfaring/rules";
@@ -54,7 +52,6 @@ export function rejectedActionReason(s: State, intent: Intent): string {
   let error = "";
   switch (intent.type) {
     case "estateLife": error=estateQuote(s,intent.action).error; break;
-    case "shortLoop": error=shortLoopQuote(s,intent.action).error; break;
     case "tideSurvey": error=tideQuote(s,intent.action,intent.bank).error; break;
     case "ties": error=tieError(s,intent.action);break;
     case "moonPool": error=poolError(s,intent.action);break;
@@ -68,7 +65,6 @@ export function rejectedActionReason(s: State, intent: Intent): string {
     case "spirit": error=spiritQuote(s,intent.action).error; break;
     case "goldenStory": error=goldenStoryQuote(s,intent.action).error; break;
     case "lizhao": error=lizhaoQuote(s,intent.action).error; break;
-    case "nascentJourney": error=nascentJourneyQuote(s,intent.action.kind).error; break;
     case "nascentSoul": error=nascentQuote(s,intent.action).error; break;
     case "buyMaterials": error = workshopLock(s) || buyMaterialError(s,intent.tier,intent.count); break;
     case "supplies": {
@@ -131,9 +127,6 @@ export function rejectedActionReason(s: State, intent: Intent): string {
       break;
     case "recognition":
       error = recognitionQuote(s, intent.action).error;
-      break;
-    case "expedition":
-      error = expeditionError(s, intent.action);
       break;
     case "workshop":
       error = workshopQuote(s, intent.order).error;

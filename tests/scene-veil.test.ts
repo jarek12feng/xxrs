@@ -2,6 +2,7 @@
 import { createApp, h, nextTick, reactive, ref } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import SceneVeil from "../src/presentation/SceneVeil.vue";
+import VolumeLandscape from "../src/presentation/VolumeLandscape.vue";
 import SessionNotice from "../src/SessionNotice.vue";
 import { passageChoices, passagePlace } from "../src/presentation/cultivation-passage";
 import { createCultivator } from "../tools/cultivator-fixture";
@@ -23,6 +24,34 @@ function setup() {
   return { props, veil, move, controller };
 }
 const afterUnmount: (() => void)[] = [];
+it("分卷换景等新图就绪，连续选路不回闪旧图，同景出招不重播", async () => {
+  const props = reactive({ image: "river.webp", seed: 13, realm: 1 });
+  const el = document.createElement("div");
+  const app = createApp({ render: () => h(VolumeLandscape, props) });
+  const pending: (() => void)[] = [];
+  const decode = vi.spyOn(HTMLImageElement.prototype, "decode")
+    .mockImplementation(() => new Promise<void>(resolve => pending.push(resolve)));
+  app.mount(el);
+  afterUnmount.push(() => app.unmount());
+  const land = () => el.querySelector<HTMLElement>(".view-land")!.style.backgroundImage;
+  props.image = "hall.webp";
+  await nextTick();
+  props.image = "mountain.webp";
+  await nextTick();
+  expect(land()).toContain("river.webp");
+  pending[1]!();
+  await Promise.resolve(); await nextTick();
+  expect(land()).toContain("mountain.webp");
+  expect(el.querySelector("i")!.style.backgroundImage).toContain("river.webp");
+  pending[0]!();
+  props.seed++;
+  await Promise.resolve(); await nextTick();
+  expect(land()).toContain("mountain.webp");
+  expect(decode).toHaveBeenCalledTimes(2);
+  el.querySelector("i")!.dispatchEvent(new Event("animationend"));
+  await nextTick();
+  expect(el.querySelector("i")).toBeNull();
+});
 afterEach(() => {
   afterUnmount.splice(0).forEach(fn => fn());
   vi.restoreAllMocks();
@@ -89,7 +118,7 @@ it("减弱动态时直接入府，不留遮幕，不在下一帧补播", async (
 
 it("异步章节挂载背景只揭景一次，章内换地点仍正常揭景", async () => {
   const { props, move, veil } = setup();
-  await move("nascentJourney");
+  await move("sea");
   const first = veil();
   expect(first).toBeTruthy();
   props.backdrop = "gate";
@@ -101,7 +130,7 @@ it("异步章节挂载背景只揭景一次，章内换地点仍正常揭景", a
   expect(veil()).not.toBe(first);
 });
 
-it("每次换景独立抽取，允许连用，同一种子与操作可复现", async () => {
+it("换景避开上一次效果，同一种子与操作可复现", async () => {
   const a = setup(), b = setup();
   expect(a.veil()).toBeNull();
   const sequence: (string | undefined)[] = [];
@@ -111,7 +140,7 @@ it("每次换景独立抽取，允许连用，同一种子与操作可复现", a
     sequence.push(pick);
   }
   expect([...new Set(sequence)].sort()).toEqual(["doors", "mist", "moon", "scroll"]);
-  expect(sequence.some((pick,i) => i > 0 && pick === sequence[i-1])).toBe(true);
+  expect(sequence.some((pick,i) => i > 0 && pick === sequence[i-1])).toBe(false);
   a.veil()!.dispatchEvent(new Event("animationend"));
   await nextTick();
   expect(a.veil()).toBeNull();

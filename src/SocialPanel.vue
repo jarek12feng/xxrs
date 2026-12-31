@@ -25,7 +25,6 @@ import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
 import { qiPeople, personReply } from "./qi-journey/people";
 import type { CombatFeedback } from "./foundation-journey/feedback";
 import { opponentRealmName } from "./realm-pressure";
-import { FoundationPanel } from "./scene2d/journey-panels";
 import { companionPresent } from "./foundation-journey/progression";
 import CompanionshipPanel from "./companionship/CompanionshipPanel.vue";
 import OriginNotes from "./OriginNotes.vue";
@@ -279,11 +278,6 @@ const training=useTraining();
       <button :aria-pressed="!cartOpen && !raceOpen && boardRealm === 'qi'" @click="showBoard('qi')">
         炼气组</button
       ><button
-        :aria-pressed="!cartOpen && !raceOpen && boardRealm === 'foundation'"
-        @click="showBoard('foundation')"
-      >
-        筑基组</button
-      ><button
         :aria-pressed="!cartOpen && !raceOpen && boardRealm === 'gold'"
         @click="showBoard('gold')"
       >
@@ -303,16 +297,6 @@ const training=useTraining();
     <PeerRaceScene v-else-if="mode === 'arena' && raceOpen && raceAvailable && !arenaSnapshot"
       :race="activeRace" :crossing="crossing" :from-flag="initialRace" :memories="memories" :game="game" :locked="locked"
       @act="emit('act', $event)" @leave="raceOpen = false" />
-    <FoundationPanel
-      :combat-feedback="combatFeedback"
-      v-else-if="mode === 'arena' && boardRealm === 'foundation'"
-      mode="board"
-      :game="game"
-      :busy="busy || running"
-      @act="emit('act', $event)"
-      @equipment="emit('equipment')"
-      @finishing="emit('finishing', $event)"
-    />
     <p v-else-if="mode === 'arena' && boardRealm === 'gold'">
       炼气、筑基分榜记名；金丹组另设于诸宗会。
     </p>
@@ -400,19 +384,6 @@ const training=useTraining();
           <p v-if="outOfTouch && !bereaved(game)" class="next-goal">旧信还在，驿簿上已没有苏婉宁的近讯。</p>
           <p v-else-if="outSurveying && game.nascentJourney.ending.legacy.pilot === 'sailed' && !bereaved(game)" class="next-goal">苏婉宁领舟出了渡口。等测舟靠岸，再去寻她。</p>
           <p v-else-if="outSurveying && !bereaved(game)" class="next-goal">山居的门掩着。给苏婉宁的信，还可托驿路捎去。</p>
-          <FoundationPanel
-            :combat-feedback="combatFeedback"
-            v-if="
-              !outSurveying && !outOfTouch && !bereaved(game) && game.social.met &&
-              game.realm >= 1 &&
-              game.companionship.stage === 'done'
-            "
-            mode="relationship"
-            :game="game"
-            :busy="busy || running"
-            @act="emit('act', $event)"
-            @equipment="emit('equipment')"
-          />
           <p v-if="atHome" class="next-goal">
             {{ relationshipGoal(game) }}
           </p>

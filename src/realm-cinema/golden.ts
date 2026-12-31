@@ -1,4 +1,4 @@
-import { ease, pulse, surface, load, type Layers } from "./layers";
+import { dissolve, ease, pulse, surface, load, type Layers } from "./layers";
 import { flightProfile } from "../horizon-cinema/flight";
 
 export async function golden(stage: Layers, actor: HTMLImageElement, gender: "male" | "female") {
@@ -73,11 +73,16 @@ export async function golden(stage: Layers, actor: HTMLImageElement, gender: "ma
     c.restore();
   }
 
-  return (t: number) => {
-    if (t < 3.5) flame(t);
-    else if (t < 7.5) vortex(t);
-    else if (t < 11.1) condense(t);
-    else if (t < 16.4) {
+  const draw = dissolve(c, [
+    { time: 3.5, duration: .63 },
+    { time: 7.5, duration: .51 },
+    { time: 11.1, duration: .42 },
+    { time: 16.4, duration: .76 },
+  ], (t, index) => {
+    if (index === 0) flame(t);
+    else if (index === 1) vortex(t);
+    else if (index === 2) condense(t);
+    else if (index === 3) {
       vortex(t);
       const ignite = ease(t, 13, 13.7);
       if (ignite < 1) {
@@ -105,9 +110,15 @@ export async function golden(stage: Layers, actor: HTMLImageElement, gender: "ma
       }
       bank(200 + (t - 16.4) * 120, 852, 1850, 446, .54);
     }
-    dust(t, t * 22, t < 3.5 ? .32 : .71);
-    const beat = pulse(t, 3.5, .38) + pulse(t, 7.5, .39) + pulse(t, 11.1, .43)
-      + pulse(t, 13.7, .5) + pulse(t, 16.4, .83);
-    glow(800, 428, 1610, beat);
+  });
+  return (t: number) => {
+    draw(t);
+    dust(t, t * 22, .32 + .39 * ease(t, 2.87, 3.5));
+    // Follow the flame into the eye, then the core out through the cloud.
+    glow(620, 307, 620, .32 * pulse(t, 3.2, .54));
+    glow(800, 472, 520, .25 * pulse(t, 7.25, .49));
+    glow(800, 458, 716, .44 * pulse(t, 10.9, .48));
+    glow(800, 420, 1150, .55 * pulse(t, 13.7, .5));
+    glow(825, 288, 825, .31 * pulse(t, 16.05, .76));
   };
 }

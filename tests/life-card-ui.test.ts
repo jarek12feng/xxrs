@@ -2,14 +2,14 @@
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { expect, it, vi } from "vitest";
 import LifeCard from "../src/life-card/LifeCard.vue";
-import { createGame, migrateSave } from "../src/core";
-import archived from "../docs/nascent-endings-20261120/beacon-ascended.json";
+import { createGame } from "../src/core";
+import { portraitSubject } from "./scenario-fixtures";
 
 const draw = vi.hoisted(() => vi.fn());
 vi.mock("../src/life-card/paint", () => ({ paint: draw }));
 
 it("只有归信封卷才有飞升卡，切换存档即释放旧图，收起后不留链接", async () => {
-  const game = shallowRef(migrateSave(archived));
+  const game = shallowRef(portraitSubject());
   const host = document.createElement("div");
   const app = createApp({ render: () => h(LifeCard, { game: game.value }) });
   const blob = new Blob(["local"], { type: "image/png" });

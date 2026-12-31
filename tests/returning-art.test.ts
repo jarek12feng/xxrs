@@ -91,11 +91,16 @@ it.each([
       );
       const fork = p.fork();
       fork.act({ kind: "move", move, useHerbs: false });
-      expect(fork.state.conclave.duel).toMatchObject({
-        turn: 4,
-        hp: q.battle.hp,
-        enemy: q.battle.enemy,
-      });
+      if (q.battle.hp === 0) {
+        expect(fork.state.conclave.duel).toBeNull();
+        expect(fork.state.injury).toBeGreaterThan(s.injury);
+      } else {
+        expect(fork.state.conclave.duel).toMatchObject({
+          turn: 4,
+          hp: q.battle.hp,
+          enemy: q.battle.enemy,
+        });
+      }
       expect(fork.state).toMatchObject({
         month: s.month,
         seed: s.seed,

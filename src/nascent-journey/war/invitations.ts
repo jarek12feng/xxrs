@@ -2,13 +2,7 @@ import type { State } from "../../world";
 import { lives } from "../../timeline/cultivators";
 import { queRemaining } from "../people-history";
 import { siteProof } from "./discoveries";
-import {
-  challenges,
-  isGuest,
-  type Answer,
-  type Guest,
-  type WarMove,
-} from "./record";
+import { challenges, type Answer, type Guest } from "./record";
 
 const styles = {
   inviteJi: {
@@ -63,8 +57,6 @@ const styles = {
   },
 } as const;
 export const guests = Object.keys(challenges) as Guest[];
-export const keeperMove = (k?: WarMove) =>
-  k === "inviteShen" || k === "proveShen" || k === "learnShen";
 export const learnedAtGate = (a?: Answer) =>
   a === "proof" || a === "legacy" || a === "won";
 
@@ -107,28 +99,6 @@ export function gateProof(s: State) {
     siteProof(j, k),
   );
 }
-export function invitationChoices(s: State): WarMove[] {
-  const j = s.nascentJourney,
-    w = j.war;
-  if (
-    s.social.gender !== "male" ||
-    w?.fight ||
-    w?.siege ||
-    !j.boat.landed ||
-    (w && w.opened === undefined)
-  )
-    return [];
-  const ready = (k: Guest) =>
-    !learnedAtGate(w?.invitations?.[k]?.answer) && qualifies(s, k);
-  if (j.location === "ferry")
-    return guests.filter((k) => k !== "inviteShen" && ready(k));
-  if (j.location !== "gate" || !ready("inviteShen")) return [];
-  return [
-    "inviteShen",
-    ...(gateProof(s).length >= 2 ? ["proveShen" as const] : []),
-    "learnShen",
-  ];
-}
 export function guestProfile(s: State, k: Guest, at = s.month) {
   const profile = styles[k];
   const echo = k === "inviteShen" && at >= lives.shen.end;
@@ -138,103 +108,6 @@ export function guestProfile(s: State, k: Guest, at = s.month) {
     stage: 0,
     name: echo ? "界闸印灵" : profile.name,
   };
-}
-export function guestCast(s: State, k: Guest) {
-  const profile = guestProfile(s, k);
-  const j = s.nascentJourney;
-  const voice =
-    k === "inviteQue" && j.valley.outcome === "shared"
-      ? "药果多留我六十年。趁这把刀还拿得动，来，赌半招。"
-      : k === "inviteGu" &&
-          s.conclave.victories.some(
-            (v) => v.kind === "contest" && v.index === 0,
-          )
-        ? "会谷那一掌输了。今日我撤了水甲，再请道友赐教。"
-        : profile.line;
-  return { ...profile, text: profile.note, voice, su: "" };
-}
-export function keeperCast(s: State) {
-  const echo = s.month >= lives.shen.end;
-  const tried = s.month >= lives.shen.steps.at(-1)![0] * 12;
-  const bank = s.nascentJourney.voyage.bank === "ridge" ? "古渡" : "药乡";
-  const trace =
-    s.nascentJourney.gate.response === "boat"
-      ? "折断的测针还在颤。"
-      : s.nascentJourney.gate.response === "bank"
-        ? "失去浮标的缆绳绷得笔直。"
-        : "闸盘的止痕又深了一分。";
-  return {
-    ...guestProfile(s, "inviteShen"),
-    su: "",
-    voice: echo
-      ? "主人走了。那日他说，再有人来问化神，先带他听一听地下的声音。"
-      : tried
-        ? "我也叩过一次。只开了一线，山下十亩田就裂了口。你听，这一声落在哪里？"
-        : "老夫还没敢试。上回有人强开界壁，我亲眼看着整片稻田陷了下去。你听，地下又响了。",
-    text:
-      (echo
-        ? "沈渡虚的名下刻着卒年。印中浮出一道旧影。"
-        : "守闸人翻过腰牌。沈渡虚，元婴。") +
-      trace +
-      "你分念望向" +
-      bank +
-      "，水面未降，灯焰却矮了半寸。再引一口灵气，田埂便裂开一道细纹。人界的灵气已不够你化神。",
-  };
-}
-export function invitationTerms(s: State, k: WarMove) {
-  const j = s.nascentJourney;
-  const terms =
-    (!j.war ? "同时启封三宗来帖，五处封山期限从本月算起。" : "") +
-    (keeperMove(k)
-      ? "问明灵压去处后免走两岸勘验，三法只取其一，不必掌印或争魁。"
-      : "");
-  if (k === "proveShen")
-    return (
-      gateProof(s)
-        .map(
-          (site) =>
-            ({
-              furnace: "以天炉三孔分流",
-              valley: "循药谷根脉引压",
-              steles: "借碑林归念定向",
-            })[site],
-        )
-        .join("，") +
-      "。叩门时定标 +3。" +
-      terms
-    );
-  if (k === "learnShen")
-    return "接印分压，记下护婴口诀。叩门时护婴 +3。" + terms;
-  if (!isGuest(k)) return "";
-  const profile = guestProfile(s, k);
-  return (
-    profile.note +
-    "气势 " +
-    profile.hp +
-    "，限 " +
-    (k === "inviteShen" ? "八" : "六") +
-    " 合。败退无伤，可再约。招式耗草照付。" +
-    terms
-  );
-}
-export function invitationResult(s: State, k: Guest, answer: Answer) {
-  const j = s.nascentJourney,
-    w = j.war!;
-  (w.invitations ??= {})[k] = { answer, at: s.month };
-  if (answer === "left") return "双方收招。战帖仍在，可再约。";
-  if (answer === "lost") return "气势先尽或过了约定合数。看准来势，换招再试。";
-  if (k !== "inviteShen") return styles[k].win + " " + standing(s);
-  j.gate.solved = true;
-  const result =
-    answer === "won"
-      ? styles[k].win + "裂界 +3。"
-      : answer === "proof"
-        ? "你将余波引入空桩，石中凝出一道朝向天外的细线。定标 +3。"
-        : "你托住铜印，将一缕灵压沿五指分开。婴火稳稳停在掌心。护婴 +3。";
-  return (
-    result +
-    "两岸水位未动，活根却在脚下鼓起。你将门缝的余压收回，田埂的裂口终于止住。封闸旧案已明。"
-  );
 }
 export function standing(s: State) {
   const wins = guests.filter(

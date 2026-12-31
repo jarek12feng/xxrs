@@ -112,7 +112,7 @@ it("assigns individual techniques, treasure, motion and a zero-cost fallback to 
   expect(openRival(159, "罗砺")).toEqual({});
   expect(openRival(160, "踏罡彪")).toEqual({});
 });
-it("commits only the chosen round, preserves intent through animation, rejects forged pools and resumes old battles", () => {
+it("commits only the chosen round, preserves intent through animation, rejects forged pools and rejects v159 battles", () => {
   const player = conclavePlayer("spring");
   player.arrive();
   player.herbs(10);
@@ -158,7 +158,5 @@ it("commits only the chosen round, preserves intent through animation, rejects f
   expect(validState(next)).toBe(false);
   const old = structuredClone(s);
   delete old.conclave.duel!.rival;
-  const legacy = migrateSave({ ...beforeCrossing(old), version: 159 });
-  expect(legacy.conclave.duel?.rival).toBeUndefined();
-  expect(conclaveRound(legacy, "guard")!.battle.rival).toBeUndefined();
+  expect(() => migrateSave({ ...beforeCrossing(old), version: 159 })).toThrow("原档未修改");
 });

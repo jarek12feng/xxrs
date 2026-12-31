@@ -2,7 +2,7 @@ import { withoutChronicle } from './legacy-world';
 import {expect,it} from 'vitest';
 import {dispatch,migrateSave,validState,type State} from '../src/core';
 import {conclaveCheckpoint} from '../tools/conclave-checkpoint';
-import {freshSpiritPractice,spiritPracticeQuote} from '../src/golden-story/spirit-practice';
+import { spiritPracticeQuote } from '../src/golden-story/spirit-practice';
 import {teachingSolution,type TeachingMove} from '../src/golden-story/teaching';
 let id=0;
 const move=(s:State,m:TeachingMove)=>dispatch(s,{id:`spirit-practice-${++id}`,type:'goldenStory',action:{kind:'practice',move:m}});
@@ -47,20 +47,23 @@ it('全部局部状态均有无物资恢复路线，不会因试错锁死',()=>{
   expect(s.goldenStory.practice).toBeNull();expect(s.goldenStory.teachings).toContain('spirit');
  }
 });
-it('v54保留已学与进行中的阶段，新版拒绝缺失或非法试阵数据',()=>{
+it('拒绝 v53、v54 及当前档缺失或非法的试阵数据',()=>{
  const base=start();
  for(const version of [53,54])for(const step of [0,1] as const){
   const old=structuredClone(withoutChronicle(base)) as any;old.version=version;if(version===53)delete old.nascentSoul.crossing;old.goldenStory.practice.step=step;delete old.goldenStory.practice.spirit;
-  const before=JSON.stringify(old),up=migrateSave(old);
-  expect(up.goldenStory.practice!.step).toBe(step);expect(up.goldenStory.practice!.spirit).toEqual(freshSpiritPractice(step));
-  expect(JSON.stringify(old)).toBe(before);expect(validState(up)).toBe(true);
+  const before = structuredClone(old);
+  expect(() => migrateSave(old)).toThrow("原档未修改");
+  expect(old).toEqual(before);
  }
  const bad=structuredClone(base) as any;delete bad.goldenStory.practice.spirit;
  expect(validState(bad)).toBe(false);expect(()=>migrateSave(bad)).toThrow();
  bad.goldenStory.practice.spirit={anchored:true,echoes:3,pressure:0};expect(validState(bad)).toBe(false);
  let done=base;for(const m of teachingSolution('spirit'))done=move(done,m);
  const old=structuredClone(withoutChronicle(done)) as any;old.version=54;
- const up=migrateSave(old);expect(up.goldenStory.practice).toBeNull();expect(up.goldenStory.teachings).toEqual(done.goldenStory.teachings);
+ expect(() => migrateSave(old)).toThrow("原档未修改");
+ const up = migrateSave(done);
+ expect(up.goldenStory.practice).toBeNull();
+ expect(up.goldenStory.teachings).toEqual(done.goldenStory.teachings);
  expect(up.goldenStory.teachingPracticeResults).toEqual(done.goldenStory.teachingPracticeResults);
  expect(()=>migrateSave({...done,version:done.version+1})).toThrow();
 });

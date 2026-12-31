@@ -1,4 +1,3 @@
-import { loopDefs } from '../short-loop/content';
 import type { State } from '../core';
 import { returnFromRidgeLabel } from '../foundation-journey/first-journey';
 import { commissions } from '../qi-journey/content';
@@ -13,9 +12,6 @@ export interface TaskCompletion {
 export function taskCompletion(before: State, after: State): TaskCompletion | undefined {
   if (before === after || before.life !== after.life || before.status !== 'alive' || after.status !== 'alive') return;
   const result = (title: string, outcome: string, next: string): TaskCompletion => ({ title, outcome, next });
-  for (const def of loopDefs) {
-    if ((after.shortLoops.completed[def.id] ?? 0) > (before.shortLoops.completed[def.id] ?? 0)) return result(`${def.title} · 交差完成`, after.shortLoops.last, '报酬已结清，可用所得补给、整备，继续自己的行程。');
-  }
   const a = before.estateLife, b = after.estateLife;
   for (const kind of ['medicine', 'escort'] as const) {
     if (b.completed[kind] > a.completed[kind]) return result(

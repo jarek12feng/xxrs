@@ -1,18 +1,18 @@
 import { SAVE_VERSION } from "../src/save-version";
-import { readFileSync } from "node:fs";
+import { foundationMaster } from "./realm-fixtures";
 import { describe, expect, it } from "vitest";
 import {
-  previewAction,
-  combatArts,
-  knownCombatArts,
-  type ArtContext,
-  type CombatArt,
-  type ActionContext,
+previewAction,
+combatArts,
+knownCombatArts,
+type ArtContext,
+type CombatArt,
+type ActionContext,
 } from "../src/combat";
-import { dispatch, migrateSave, validState, type State } from "../src/core";
+import { dispatch, validState, type State } from "../src/core";
 import {
-  foundationExchange,
-  foundationPower,
+foundationExchange,
+foundationPower,
 } from "../src/foundation-journey/combat";
 import { foundationArts } from "../src/foundation-journey/combat-arts";
 import { combatFeedback } from "../src/foundation-journey/feedback";
@@ -48,12 +48,7 @@ function context(
   };
 }
 export function battleState(): State {
-  const s = migrateSave(JSON.parse(
-    readFileSync(
-      "docs/foundation-completion-20261113/normal-save-month1240.json",
-      "utf8",
-    ),
-  ));
+  const s = foundationMaster();
   s.foundationJourney.board.wins = ["rank1", "rank2", "rank3"];
   s.foundationJourney.board.best = { rank1: 4, rank2: 4, rank3: 4 };
   s.foundationJourney.won = [
@@ -176,7 +171,7 @@ describe("active battle arts", () => {
     ).toBe(s);
     expect(JSON.parse(before).month).toBe(s.month);
   });
-  it("old v62 battles reload and new commands replay deterministically without months or seed changes", () => {
+  it("battle commands replay deterministically without changing the month or seed", () => {
     const s = battleState();
     expect(validState(s)).toBe(true);
     const intent = {

@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
 import { writeFileSync } from "node:fs";
-import { migrateSave, type State } from "../src/core";
+import { type State } from "../src/core";
 import { openShadow, shadowBeat, shadowStroke, shadowOptions, type Stroke } from "../src/field-signs/shadow-duel";
 import { masters, type Master } from "../src/field-signs/masters";
 import { combatArts, type CombatArt } from "../src/combat";
 import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
 import { conclavePlayer } from "../tools/conclave-checkpoint";
-import lamp from "../docs/nascent-completion-20261120/normal-lamp-complete.json";
+import { nascentFighter } from "./realm-fixtures";
 
 const tactics = ["read", "arts", "strike", "guard", "discern"] as const;
 function measure(s: State, foe: Master, strategy: (typeof tactics)[number], grass: number) {
@@ -38,7 +38,7 @@ it("三境等投入试招，读招有胜路，简单重复同一招不能包打�
   const profiles = {
     qiu: journeyCheckpoint("male", true, "wood", "blade"),
     gu: gold.state,
-    seal: migrateSave(lamp),
+    seal: nascentFighter(),
   };
   const rows = ["foe,main,relic,preparation,policy,outcome,turns,hp,maxHp,herbsUsed,actions"];
   for (const foe of Object.keys(masters) as Master[]) {

@@ -1,11 +1,15 @@
+import { nascentFighter } from "./realm-fixtures";
 import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
 import { migrateSave } from "../src/core";
 import { openingRun } from "../tools/opening-pace";
 import { comparison, giftTrial, lessonMove, start, strike } from "../src/first-proof/duel";
 import { focuses } from "../src/first-proof/trials";
+import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
+import { mistCheckpoint } from "../tools/mist-checkpoint";
 it.each(["spring","blade","breath"] as const)("选器时的两合示范与实际试锋一致 · %s", main => {
   const s = openingRun(main, false).finish;
+  s.expedition.cleared = 1;
   const before=structuredClone(s);
   for(const tool of ["sword","vial"] as const) {
     const sample=giftTrial(s,tool)!;
@@ -24,12 +28,11 @@ it.each(["spring","blade","breath"] as const)("选器时的两合示范与实际
   }
   expect(s).toEqual(before);
 });
-import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
-import { mistCheckpoint } from "../tools/mist-checkpoint";
-import late from "../docs/nascent-journey-20261120/normal-month3853.json";
+const late = nascentFighter();
 
 it("携瓶过井，试阵的两边分别用草、承伤，撤器一侧败退后不能再回身", () => {
   const s = outerSeaCheckpoint("blade");
+  s.growth.training.guard = 1;
   s.journey.relics.vial = 1;
   const before = structuredClone(s);
   const f = focuses(s).find((f) => f.name === "归元灵瓶")!;

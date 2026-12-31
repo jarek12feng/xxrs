@@ -52,7 +52,6 @@ export function tideLetter(s: State) {
     !site(s) ||
     !isLineageForm(s.journey.main) ||
     s.ascension ||
-    s.shortLoops.work ||
     s.adventure.rescue ||
     s.rift?.phase === "active" ||
     activityInterruption(s) ||

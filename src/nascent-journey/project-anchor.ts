@@ -13,26 +13,9 @@ export function hasKeepers(j:NascentJourney) {
   return j.pilgrimage.first && j.pilgrimage.second;
 }
 
-export function anchorSigns(mark:ProjectAnchor) {
-  if (mark === "mirror") return "碑阴那道半寸错刻落在星盘左边。门石这面的字全是反的。遮住主星，两颗暗星分在针尖左右，只有右边那颗还映着炉灰。";
-  const dry = mark === "near" ? "近渠" : "远渠";
-  const wet = mark === "near" ? "远渠" : "近渠";
-  return wet+"的灯花还在爆响，"+dry+"已露出一寸白根。两股界流从脚边分开，末畦的水线尚未爬过碑脚。";
-}
-
 export function anchorAction(mark:ProjectAnchor, reverse:boolean) {
   if (mark === "mirror") return reverse ? "从图背向右拨半寸" : "依原图向左拨半寸";
   return reverse ? "引第一股水入近渠" : "引第一股水入远渠";
-}
-
-export function projectAnchorMisstep(mark: ProjectAnchor, choice: "anchorReverse" | "anchorWait" | "anchorGlare") {
-  if(mark==="mirror") return choice==="anchorGlare"
-    ? "门心的强光随你转头滑开。针尖刺破一层星影，底下只有冰凉的图纸。"
-    : "你照着原图往左拨，门石上的背刻却是反的。针尖进了没有炉灰的那颗星，纸上的亮点顿时散了。";
-  if(choice==="anchorGlare") return "门心的灯影一晃就碎。你追光松了标，近远两渠都还没有接上根须。";
-  const wet=mark==="near" ? "远渠" : "近渠";
-  const dry=mark==="near" ? "近渠" : "远渠";
-  return `头一股水顺${wet}走了，灯花下只添了一层水。${dry}先露出来的白根仍干着，标尖落在根旁的干泥里。`;
 }
 
 export function rescueDetails(mark:ProjectAnchor) {

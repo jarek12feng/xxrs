@@ -40,6 +40,51 @@ function capsize(c: Context, basket: HTMLImageElement, herb: HTMLImageElement, t
   }
 }
 
+// Keep the boy's fingers on the wrist or clasp from contact until the camera tilts up.
+function rescue(c: Context, boy: HTMLImageElement, deck: HTMLImageElement, target: HTMLImageElement, boat: boolean, t: number) {
+  const reach = ease(t, .06, .78);
+  const pull = ease(t, .78, 1.58);
+  const pitch = Math.sin(t * 6) * 30 + 930 * ease(t, 2.19, 3.03);
+  const x = 1050 - 200 * reach - 240 * pull;
+  const y = (boat ? 625 : 534) + 113 * reach - 35 * pull + pitch;
+  c.save();
+  c.translate(800, 730 + pitch);
+  c.rotate(.043 * Math.sin(t * 4));
+  c.drawImage(deck, 976, 320, 980, 172, -832, -64, 1664, 292);
+  c.restore();
+  c.save();
+  c.translate(x, y);
+  if (boat) {
+    c.save();
+    c.rotate(.33 - .43 * pull);
+    c.scale(-2.12, 2.12);
+    c.drawImage(target, -352, -336, 512, 768);
+    c.restore();
+  } else {
+    c.save();
+    c.rotate(-.72 + reach * 1.18 - pull * .39);
+    c.translate(-85 * pull, 0);
+    c.drawImage(target, -162, -152, 525, 470);
+    c.strokeStyle = "#3d9487";
+    c.lineWidth = 10;
+    c.beginPath();
+    c.moveTo(-123, -43);
+    c.quadraticCurveTo(83, 48 + 62 * pull, 305, 83);
+    c.stroke();
+    c.strokeStyle = "#eac47c";
+    c.lineWidth = 7;
+    c.beginPath();
+    c.ellipse(7 + 85 * pull, 2 + 46 * pull, 26, 16, .32, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
+  c.translate(-558 * (1 - reach), 127 * (1 - reach));
+  c.rotate(.13 * pull - .17 * (1 - reach));
+  if (boat) c.scale(.76, .76);
+  c.drawImage(boy, 0, 0, 778, 1004, -704, -491, 778, 1004);
+  c.restore();
+}
+
 function salute(c: Context, rivals: HTMLImageElement) {
   c.drawImage(rivals, 214, 448, 366, 576, 289, 415, 113, 179);
   c.drawImage(rivals, 956, 448, 388, 576, 1240, 415, 120, 179);
@@ -111,11 +156,13 @@ function departure(c: Context, master: HTMLImageElement, t: number) {
   c.restore();
 }
 
-export async function prepareStillRiver(canvas: HTMLCanvasElement) {
+export async function prepareStillRiver(canvas: HTMLCanvasElement, choice?: "boat" | "basket") {
   const c = canvas.getContext("2d")!;
-  const [shore, rivals, master, boy, tide, basket, herb, cloud] = await Promise.all([
+  const [shore, rivals, master, boy, tide, target, prop, cloud] = await Promise.all([
     "cloud-prologue/river-shore", "cloud-prologue/river-rivals", "cloud-prologue/river-master",
-    "cloud-prologue/river-boy", "nascent-journey/sluice-tide", "initiation/ferry-drift-basket", "items/herbs", "cloud",
+    "cloud-prologue/river-boy", "nascent-journey/sluice-tide",
+    choice === "boat" ? "foundation-journey/frontier-boatman" : "initiation/ferry-drift-basket",
+    choice ? "cloud-prologue/boat" : "items/herbs", "cloud",
   ].map(layer));
   return (t: number) => {
     const storm = 1 - ease(t, 4.68, 5.47);
@@ -132,7 +179,7 @@ export async function prepareStillRiver(canvas: HTMLCanvasElement) {
     mist(c, cloud, 667 + t * 17, 482 - 126 * fly, 1540, portrait ? .58 : .21);
     c.fillStyle = `rgba(5,25,49,${.39 * storm})`;
     c.fillRect(0, 0, 1600, 900);
-    if (t < 1.67) clash(c, rivals, herb, t);
+    if (!choice && t < 1.67) clash(c, rivals, prop, t);
     if (t >= 4.94 && !portrait) {
       c.save();
       c.translate((1 - zoom) * pivotX, (1 - zoom) * pivotY);
@@ -141,11 +188,14 @@ export async function prepareStillRiver(canvas: HTMLCanvasElement) {
       salute(c, rivals);
       c.restore();
     }
-    breakers(c, tide, t);
-    if (t < 3.03) {
+    const wave = choice && t < 3 ? 1.74 + .42 * t : t;
+    breakers(c, tide, wave);
+    if (choice && t < 3.03) {
+      rescue(c, boy, prop, target, choice === "boat", t);
+    } else if (t < 3.03) {
       const duck = ease(t, 1.7, 2.29) * (1 - ease(t, 2.59, 3.03));
       c.drawImage(boy, 0, 0, 778, 1004, -103, 936 - duck * 819, 737, 951);
-      capsize(c, basket, herb, t);
+      capsize(c, target, prop, t);
     } else if (t < 6.76) {
       sleeve(c, master, t);
     } else if (portrait) {
@@ -156,7 +206,7 @@ export async function prepareStillRiver(canvas: HTMLCanvasElement) {
     } else {
       departure(c, master, t);
     }
-    spray(c, t);
+    spray(c, wave);
     light(c, 820, 370, 1100, .84 * ease(t, 4.82, 4.96) * (1 - ease(t, 4.96, 5.39)));
     c.restore();
   };

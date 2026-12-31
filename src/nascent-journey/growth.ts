@@ -1,5 +1,5 @@
-import {cultivationBonus} from "./fourth/consequence";
-import type {Fourth} from "./fourth/record";
+import { cultivationBonus } from "./fourth/consequence";
+import type { Fourth } from "./fourth/record";
 import type { War } from "./war/record";
 import { monumentNames } from "./pilgrimage-state";
 
@@ -35,32 +35,6 @@ export function validNascentGrowth(value: unknown): value is NascentGrowth {
   return integer(g.cultivation, 2400) && integer(g.remainder, 999) && integer(g.insight, 660)
     && (g.cultivation !== nascentCap(g.cultivation) || g.remainder === 0)
     && (g.insight === 0 || g.cultivation >= 599);
-}
-
-/** The scene records its one-time proof in the same command as this award. */
-export function awardNascentInsight(g: NascentGrowth, amount: 180 | 120) {
-  if (g.cultivation === 2400) return;
-  const applied = Math.min(amount, nascentCap(g.cultivation) - g.cultivation);
-  g.cultivation += applied;
-  g.insight += amount - applied;
-  if (g.cultivation === nascentCap(g.cultivation)) g.remainder = 0;
-}
-export function confirmNascentMiddle(g: NascentGrowth, recalled: boolean) {
-  if (!recalled || g.cultivation !== 599) return false;
-  g.cultivation = 600;
-  return true;
-}
-
-export function confirmNascentLate(g: NascentGrowth, returned: boolean) {
-  if (!returned || g.cultivation !== 1199) return false;
-  g.cultivation = 1200;
-  return true;
-}
-
-export function confirmUnityPreparation(g: NascentGrowth, tested: boolean) {
-  if (!tested || g.cultivation !== 1799) return false;
-  g.cultivation = 1800;
-  return true;
 }
 
 interface NascentEvidence {
@@ -113,15 +87,6 @@ export interface NascentPracticeContext extends NascentLocationContext {
 
 export function nascentRetreatAvailable(s: NascentPracticeContext) {
   return s.nascentSoul?.ability === 'done' && s.nascentJourney?.location === 'home' && !s.nascentJourney.travel && nascentRoomLocation(s, true);
-}
-export function nascentGateAction(s: NascentPracticeContext) {
-  const j = s.nascentJourney;
-  if (!j || !nascentRetreatAvailable(s)) return null;
-  const proofs = nascentEvidenceCount(j);
-  if (j.growth.cultivation === 599 && proofs) return 'advanceMiddle';
-  if (j.growth.cultivation === 1199 && proofs >= 2 && j.voyage?.returned) return 'advanceLate';
-  if (j.growth.cultivation === 1799 && j.gate?.solved && j.works?.complete) return 'prepareUnity';
-  return null;
 }
 export function nascentBlock(s: NascentPracticeContext) {
   if (s.nascentSoul?.ability !== 'done' || !s.nascentJourney)

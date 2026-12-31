@@ -1,5 +1,6 @@
 import { intervene, trace } from "./insight";
 import { aidPuzzle } from "./intervention";
+import { waterGain, waterStudy, waterTeaching } from "./water-legacy";
 import { puzzleBoard, validPosition, type Puzzle } from "./index";
 import type { Volume } from "../first-volume/state";
 import type { State } from "../world";
@@ -98,15 +99,15 @@ const trials = {
   spring: {
     title: "泉底 · 四道水闸",
     label: "试拨泉底四闸",
-    hint: "解开可牵制青蟒，失手会惊蟒",
+    hint: "困蟒两合，水纹可铸镇岳钟。失手惊蟒",
     intro: "蟒尾扫过泉底，四道铜闸露了出来。",
-    win: "泉水倒卷，缠住青蟒的尾巴。前两合可趁势破鳞。",
+    win: "泉水缠住蟒尾，一缕灵气沿指尖涌入经脉。",
     loss: "青蟒破水而起。首合当心。",
   },
   pool: {
     title: "沉月台 · 六脉锁潮",
     label: "拨开月下六闸",
-    hint: "一月 · 解开困虺，错则惊虺",
+    hint: "一月 · 困虺两合，胜后可借月温珠。失手惊虺",
     intro: "隔岸亮了一道剑光。落印要一月，留一月下潭。",
     win: "六道水脉齐暗。灵虺的影子钉在潭底，前两合可乘隙而入。",
     loss: "灵虺卷起碎月。首合来势更猛。",
@@ -114,17 +115,17 @@ const trials = {
   sluice: {
     title: "外渠 · 倒流闸",
     label: "试转石栏下的铜闸",
-    hint: "借水卸刀，错则暴露脚步",
+    hint: "借水卸刀，水纹可铸镇岳钟。错则暴露脚步",
     intro: "刀背擦过石栏。脚底的铜闸跟着轻轻一颤。",
-    win: "白沫倒卷，水势能卸去段厉第一刀。闸后响了七声，铜上刻着「云外」二字。",
+    win: "白沫倒卷，可卸段厉首刀。闸后响了七声，铜上刻着「云外」二字。",
     loss: "脚下碎石一响。若交手，提防段厉抢攻。",
   },
   well: {
     title: "沉井 · 三重镜",
     label: "转动井壁三面水镜",
-    hint: "辨明倒影，错则镜光反噬",
+    hint: "合镜可挡暗涌，镜痕能引路寻砚。错则镜光反噬",
     intro: "贺崇剑尖掠过井壁。水里映出了三把剑。",
-    win: "三道剑影合一。破镜前两合，暗涌难近身。镜底那座雪峰下，还有一座倒悬的山。",
+    win: "三镜合一，暗涌退去。镜底那座雪峰下，还有一座倒悬的山。",
     loss: "暗涌倒灌，破镜首合须防反噬。",
   },
   shell: {
@@ -168,6 +169,14 @@ export function sluice(
               intro: "星纸一动，干透的墨迹里浮出一枚星石。",
               win: "脚印停在归窍。苏婉宁当年留下的那道潮痕，在你脚下亮了一瞬。",
             };
+  const mirror = v.shallows?.well?.result === "won";
+  const gain = waterGain(s, id);
+  const reward =
+    id === "shell" && mirror
+      ? "掀甲两合，合井镜温印省十二中品。失手惊蟹"
+      : id === "sluice" && v.shallows?.spring?.result === "won"
+        ? "借水卸刀，合泉纹悟招。错则暴露脚步"
+        : x.hint;
   const months = id === "pool" || id === "stele" ? 1 : 0;
   if (!t) {
     if (
@@ -176,7 +185,9 @@ export function sluice(
       (id === "stele" && s.month + 4 > s.high!.due + 24)
     )
       return;
-    add("sluiceTrial", x.label, x.hint + " · 试排可退，落印一次", () => {
+    const benefit = gain ? "修为 +" + gain + " · "
+      : id === "shell" || id === "stele" ? "闭关提速 · " : "";
+    add("sluiceTrial", x.label, benefit + reward + " · 试排可退，落印一次", () => {
       v.shallows ??= {};
       v.shallows[id] = {
         seed:
@@ -212,7 +223,25 @@ export function sluice(
       () => {
         t.result = failed ? "lost" : "won";
         v.cue = failed ? "failure" : "vault-bronze";
-        v.last = failed ? board.verdict + x.loss : x.win;
+        if (failed) {
+          v.last = board.verdict + x.loss;
+          return;
+        }
+        if (id === "spring" || id === "sluice") s.qi += gain;
+        if (id === "well" || id === "pool") s.foundationJourney.cultivation += gain;
+        const study = waterStudy(s);
+        const teaching = waterTeaching(s, id);
+        const reward =
+          (id === "spring" || id === "sluice") &&
+          !s.treasures.owned.bell &&
+          v.shallows?.[id === "spring" ? "sluice" : "spring"]?.result !== "won"
+            ? " 淬脉后、凝元前，去坊市以水纹抵料铸镇岳钟。"
+            : id === "shell" && mirror
+              ? " 井中月影落进潮纹。温养镇潮印可省十二中品。"
+              : "";
+        v.last = x.win + reward +
+          (study ? " 悟得" + study.name + "，本境闭关可省" + study.percent + "%。" : "") +
+          (teaching ? " " + teaching + "。" : "");
       },
       "",
       elapsed,

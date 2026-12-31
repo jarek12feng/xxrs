@@ -1,4 +1,15 @@
 import type { State } from "../world";
+import { heartMemory } from "./heart-mirror";
+
+function keepsake(s: State) {
+  const answer = s.high?.heart;
+  if (!answer) return "spirit-lantern";
+  if (answer.choice === "cut") return "sword";
+  // The ore and blade encounters leave a sword knot and a wick in heartEcho.
+  if (answer.memory === "ore") return "sword";
+  if (answer.memory === "blade") return "spirit-lantern";
+  return heartMemory(s).art;
+}
 
 // Only read the settled text. In particular, opening a page must never call
 // handOver again. Older saves have a single paragraph and keep every word.
@@ -50,7 +61,7 @@ export function epilogue(s: State) {
       title: "旧日山中",
       text: home,
       place: "/art/shadow-trail/courtyard.webp",
-      item: "spirit-lantern",
+      item: keepsake(s),
       actor: "",
       action: "",
     });

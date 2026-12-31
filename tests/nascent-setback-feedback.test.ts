@@ -1,4 +1,8 @@
-import {expect,it} from 'vitest';import {actionReceipt} from '../src/action-feedback';import {dispatch,type Intent} from '../src/core';import {lateFailureCheckpoint} from '../docs/remaining-task-failures-20261118/late-checkpoint';import {nascentSetbackFeedback} from '../src/nascent-soul/setback-feedback';
+import { expect, it } from 'vitest';
+import { actionReceipt } from '../src/action-feedback';
+import { dispatch, type Intent } from '../src/core';
+import { lateFailureCheckpoint } from './scenario-fixtures';
+import { nascentSetbackFeedback } from '../src/nascent-soul/setback-feedback';
 it('失稳记录推导真实30月，静养换分配后保留，备丹/重开准确更新',()=>{
  let s=lateFailureCheckpoint('nascent'),serial=0;const send=(intent:Intent)=>{const n=dispatch(s,{...intent,id:`nascent-record-${++serial}`});expect(n).not.toBe(s);if(intent.type==='nascentSoul'&&intent.action.kind==='step'&&n.nascentSoul.failures>s.nascentSoul.failures)expect(actionReceipt(s,n,intent)?.title).toBe('凝婴行功失稳 · 本丹已耗');if(intent.type==='nascentSoul'&&intent.action.kind==='recover')expect(actionReceipt(s,n,intent)?.title).toBe('凝婴道途');s=n;};
  send({type:'nascentSoul',action:{kind:'begin'}});for(const move of ['release','observe','circulate'] as const)send({type:'nascentSoul',action:{kind:'step',move}});

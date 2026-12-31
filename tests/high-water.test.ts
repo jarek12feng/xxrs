@@ -1,19 +1,19 @@
 import { beforeAll, expect, it } from "vitest";
 import {
-  createGame,
-  dispatch,
-  migrateSave,
-  validState,
-  type State,
-  type Intent,
+createGame,
+dispatch,
+migrateSave,
+validState,
+type State,
+type Intent,
 } from "../src/core";
 import { actionReceipt } from "../src/action-feedback";
 import { foundationStep } from "../tools/foundation-playthrough";
 import {
-  floodMail,
-  floodOpening,
-  floodRoad,
-  type FloodAction,
+floodMail,
+floodOpening,
+floodRoad,
+type FloodAction,
 } from "../src/qi-journey/high-water";
 import { passagePlan } from "../src/qi-journey/passage";
 import { qiPower, qiQuote } from "../src/qi-journey/rules";
@@ -62,7 +62,7 @@ it("只在真实过月时来信，长跨五年后药队自己凿路，读档不�
     { id: "flood:pass", received: 147 },
   ]);
   expect(dispatch(home, action("flood:bank"))).toBe(home);
-  const old = migrateSave({
+  const old = {
     ...active,
     version: 110,
     correspondence: {
@@ -70,9 +70,8 @@ it("只在真实过月时来信，长跨五年后药队自己凿路，读档不�
         (l) => !l.id.startsWith("flood:"),
       ),
     },
-  });
-  expect(floodRoad(old)).toBeUndefined();
-  expect(floodMail(home, old)).toEqual([]);
+  };
+  expect(() => migrateSave(old)).toThrow();
   const lastWork = play(last, action("flood:span"));
   expect(lastWork.month).toBe(147);
   expect(news(lastWork)).toHaveLength(1);

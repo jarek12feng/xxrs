@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import InsightBook from "../insights/InsightBook.vue";
+import WardTargets from "../presentation/WardTargets.vue";
+import BattleSign from "../puzzles/BattleSign.vue";
+import VolumeLandscape from "../presentation/VolumeLandscape.vue";
 import VolumePassage from "../wayfaring/VolumePassage.vue";
 import { useVolumePassage } from "../wayfaring/useVolumePassage";
 import { epilogue } from "../high-realms/epilogue";
@@ -17,20 +20,28 @@ import Courtyard from "../abode/Courtyard.vue";
 import { keepsakes as retreatMail } from "../household/keepsakes";
 import RetreatPost from "../household/RetreatPost.vue";
 import ThunderScene from "./ThunderScene.vue";
+import MeridianFocus from "../ascension/MeridianFocus.vue";
+import FirstDivision from "../ascension/FirstDivision.vue";
+import SixSeals from "./SixSeals.vue";
+import BattleVision from "./visions/BattleVision.vue";
+import { encounter } from "./visions/encounter";
 import FieldDecisions from "./FieldDecisions.vue";
 import LongwindCurrents from "../foundation-journey/LongwindCurrents.vue";
 import FurnaceSlip from "./FurnaceSlip.vue";
 import FirstFlight from "./FirstFlight.vue";
-import { fundingOptions } from "../economy/funding";
+import { fundingPlans } from "../economy/funding";
 import { wallet } from "../economy/holdings";
 import {journeys,offerNote} from "../economy/peers/report";
 import { saleReport } from "../economy/sales";
+import AuctionSlip from "../economy/AuctionSlip.vue";
 import { houseNotes } from "../abode/cycles";
 import { heirlooms } from "../economy/legacy";
 import { opportunity, type Desk } from "../economy/market";
 import { computed, ref, watch, nextTick, onBeforeUnmount } from "vue";
 import type { State, Intent } from "../world";
 import ChamberTrace from "../high-realms/ChamberTrace.vue";
+import SluiceWitness from "../high-realms/SluiceWitness.vue";
+import SealTrail from "../high-realms/SealTrail.vue";
 import TideDial from "../puzzles/TideDial.vue";
 import SealRelease from "../puzzles/SealRelease.vue";
 import PuzzleBoard from "../puzzles/PuzzleBoard.vue";
@@ -84,6 +95,13 @@ watch(()=>props.game,()=>{leaf.value=-1})
 const route = computed(() => ("route" in frame.value ? frame.value.route : ""));
 const v = computed(() => props.game.second!);
 const b = computed(() => props.game.qiJourney.volume!);
+const report = computed(() => {
+  const text = b.value.last;
+  if (!late.value || !text.includes("\n末招 · ")) return;
+  const [headline, move, ...news] = text.split("\n");
+  return { headline, move, news: news.join("\n").trim() };
+});
+const reportDialog = ref<HTMLDialogElement>();
 const archive = computed(() => retreatMail(props.game));
 const mail = computed(() => archive.value.filter(item => b.value.last.includes(item.notice)));
 const chart = ref<InstanceType<typeof MountainChart>>();
@@ -126,6 +144,7 @@ const backgrounds: Record<string, string> = {
   "medicine-valley-spring": "qi-progression",
   "forge-terrace": "nascent-journey",
   "market-hall": "auction",
+  "golden-hall": "auction",
   "court-empty-v1": "conclave",
   "river-panorama": "wayfaring",
   "tingsong-peaks": "initiation",
@@ -214,34 +233,23 @@ const beasts: Record<string, string> = {
   木鹿禁: "puppets/orchid-stag",
 };
 const person = computed(() => sceneFigure(props.game, speaker.value));
+const vision = computed(() => !page.value && !atHall.value && !atHome.value && !person.value
+  ? encounter(props.game, speaker.value, frame.value.background) : undefined);
+const alone = computed(() => atHome.value || (!speaker.value && !vision.value));
 const current = computed(() => !late.value && v.value.scene === "flow" && "current" in frame.value ? frame.value.current : undefined);
 const actor = computed(() => {
   const name = speaker.value;
-  if (!name) return "";
+  if (!name || vision.value || name === "六印阵") return "";
   if(name==="门外残念")return heroPoseArt(props.game,"idle");
   if (late.value) {
-    if (["双岸雷潮", "器中劫雷", "劫雷", "试雷阵", "裂界关"].includes(name))
+    if (name === "劫雷")
       return "/art/nascent-tribulation/lightning-strike-v1.webp";
-    if (
-      [
-        "护婴关",
-        "定标关",
-        "照神阵",
-        "六印阵",
-        "七针残阵",
-        "遗府镇门阵",
-        "炉中器影",
-        "地肺阴火",
-      ].includes(name)
-    )
-      return "/art/nascent-tribulation/tribulation-ward-v1.webp";
-    if (["界外身", "小界心魔", "碑中身", "碑中真影"].includes(name))
-      return "/art/hero-life/nascent-attack.webp";
     if (name === "沉钟阵") return "/art/treasures/bell.webp";
   }
   return person.value?.src ?? "/art/" + (beasts[name] || "conclave/spirit-array-stone-v1") + ".webp";
 });
 const hero = computed(() => {
+  if (!late.value && v.value.scene === "crown") return heroPoseArt(props.game, "flight");
   if (
     late.value &&
     [
@@ -297,42 +305,47 @@ const landmarks = computed(() =>
     : [],
 );
 const lead = computed(() =>
-  late.value && !desk.value && !prep.value
+  late.value && late.value.scene !== "auction" && !desk.value && !prep.value
     ? opportunity(data.value as ReturnType<typeof highView>)
     : undefined,
 );
 const remedies = computed(()=> !desk.value && !prep.value && !d.value && props.game.injury
-  ? data.value.list.filter(a=>a.side && (a.id==="rest" || (a.id==="recoverArt"&&!a.blocked))) : []);
+  ? data.value.list.filter(a=>a.side && (a.id==="rest" || (["reviewPair","recoverArt"].includes(a.id)&&!a.blocked))) : []);
 const swift=ref(false);
 const choices = computed(() => {
   const selected=spot.value;
   if(atHome.value && selected) return courtActions.value.filter(a=>bySpot(a.id)===selected);
-  return data.value.list.filter((a) =>
-    a.id.startsWith("scout-") || a.id.startsWith("watch-") ? false :
+  const visible = data.value.list.filter((a) =>
+    a.id.startsWith("consign-") || a.id.startsWith("scout-") || a.id.startsWith("watch-") || a.id === "wardLeft" || a.id === "wardRight" ? false :
     "quoteOnly" in a && a.quoteOnly ? false :
     "section" in a && a.section
       ? a.section === desk.value
       : !desk.value && !!a.side === prep.value,
   );
+  if (late.value?.scene === "auction" && desk.value === "集市") {
+    const rank = (id: string) => id.startsWith("lot-") ? 0 : id.startsWith("pass-") ? 1 : 2;
+    visible.sort((a,b) => rank(a.id) - rank(b.id));
+  }
+  // Keep the new use of a learned art above the paid alternatives, even
+  // when three different ways through the gate are priced on the same page.
+  const first = visible.findIndex(a => a.id === "weaveGate" || a.id === "recoverMarrow");
+  if (first > 0) visible.unshift(...visible.splice(first, 1));
+  return visible;
 });
 const funding = computed(() => {
-  const plans = new Map<string, ReturnType<typeof fundingOptions>>();
-  if (!late.value || d.value || puzzle.value) return plans;
+  if (!late.value || d.value || puzzle.value) return;
   const { list } = data.value as ReturnType<typeof highView>;
-  for (const a of list) {
-    if (a.funding) plans.set(a.id, fundingOptions(list, a));
-  }
-  return plans;
+  return fundingPlans(list, new Set(choices.value.map(a => a.id)));
 });
 let timer: ReturnType<typeof setTimeout>,
   gone = false;
-function followLead() {
-  const action = lead.value;
+function followLead(id = lead.value?.id) {
+  const action = (data.value as ReturnType<typeof highView>).list.find(a => a.id === id);
   if (!action?.section) return;
   desk.value = action.section;
   void nextTick(() => {
     const button = dock.value?.querySelector<HTMLButtonElement>(
-      '[data-step="' + action.id + '"]',
+      action.blocked ? '[data-menu="ledger-back"]' : '[data-step="' + action.id + '"]',
     );
     button?.focus();
     button?.scrollIntoView?.({ block: "nearest" });
@@ -358,7 +371,7 @@ function visitPerson(id:string) {
   void take(id);
 }
 const { passage, firstFlight, act, landed } = useVolumePassage(props, () => land.value, () => frame.value, dock);
-async function take(action: string) {
+async function take(action: string, returnTo?: string) {
   if (props.paused || props.busy || lock.value || log.value || gone) return;
   if (action === "auto" && auto.value) {
     stop();
@@ -377,6 +390,16 @@ async function take(action: string) {
       clearEffect = playFlourish(effects.value, flair, swift.value && action==="auto");
   } finally {
     lock.value = false;
+  }
+  if (ok && !gone && returnTo && !props.paused) {
+    await nextTick();
+    const target = dock.value?.querySelector<HTMLButtonElement>('[data-step="' + returnTo + '"]:not(:disabled)');
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView?.({ block: "nearest" });
+  }
+  if (ok && !gone && (action === "wardLeft" || action === "wardRight")) {
+    await nextTick();
+    dock.value?.querySelector<HTMLButtonElement>("[data-step]:not([data-step=auto]):not(:disabled)")?.focus();
   }
   if (ok && !gone && atHome.value) {
     if (action === "surveyTogether" || action.startsWith("quench-"))
@@ -566,7 +589,7 @@ const notes = computed(() => {
     f.pan ? "照水盘已修好" : f.snatch ? "欠苏婉宁一块器髓" : "",
     v.mirror !== "none" &&
       "照隙镜归" + (v.mirror === "me" ? "你" : people[v.mirror]),
-    f.furnace ? "听雪已定火" : f.spent ? "罗砺带走地火" : "",
+    f.flame && f.spent ? "罗砺分了火种" : f.furnace ? "听雪已定火" : f.spent ? "罗砺带走地火" : "",
     b.flags.betray && !b.flags.peiPaid && "欠裴逐风半式",
     b.flags.chiDebt
       ? "欠陆迟一枚筑基丹"
@@ -619,13 +642,9 @@ const notes = computed(() => {
     :data-whole-text="whole && !ending || undefined"
     :data-turn="b.step"
   >
-    <Transition name="landscape"
-      ><div
-        class="view-land"
-        :class="{ courtyard: atHome || late?.duel?.source==='homeEcho' }"
-        :key="land"
-        :style="{ backgroundImage: 'url(' + land + ')' }"
-    /></Transition>
+    <VolumeLandscape :image="land" :courtyard="atHome || late?.duel?.source==='homeEcho'" :seed="game.seed" :realm="game.realm" />
+    <SluiceWitness v-if="late && frame.background === 'half-gate' && !late.trip && ['note','summit','late'].includes(late.scene)"
+      :opened="late.scene !== 'note'" :show-stone="late.scene === 'summit'" :near-dark="late.marks.includes('shame')" />
     <header>
       <b>{{ game.name }}　{{ Math.floor(game.age / 12) }}岁</b
       ><span>第 {{ game.month }} 月</span>
@@ -659,6 +678,7 @@ const notes = computed(() => {
         菜单
       </button>
     </header>
+    <SealRelease :step="b.step" :board="puzzle" :cue="b.cue" />
     <section :inert="log" class="view-field" :key="land">
       <svg
         v-if="!late && v.scene === 'peak'"
@@ -679,6 +699,7 @@ const notes = computed(() => {
       </button>
       <img v-if="page?.item" class="last-token" :src="'/art/items/'+page.item+'.webp'" alt="" />
       <h1>{{ ending?ending.title:pageIndex > 0 && page ? page.title :atHall ? (game.journey.branch==="jian"?"听松 · 试剑坪":"听松 · 丹堂") : desk || frame.title }}</h1>
+      <SealTrail v-if="late?.trip && !d && !desk && !prep" :high="late" :actions="data.list" />
       <div
         class="words"
         :class="{ greeting: !late && v.scene === 'ferry' && !details && !desk }"
@@ -698,6 +719,9 @@ const notes = computed(() => {
                 : frame.story
         }}
       </div>
+      <div v-if="!desk && !prep && !d && !late?.trip && (late ? late.scene==='afterbolt' : v.scene==='crown')" class="vital">
+        {{ late ? '雷尽婴成' : '丹成无须御剑' }}　余寿 {{ formatLifeMonths(game.limit-game.age) }}
+      </div>
       <div v-if="d" class="vital">
         第 {{ d.turn + 1 }} 合　气势 {{ d.hp }} / {{ d.maxHp }}　敌
         {{ d.enemy }} / {{ d.maxEnemy }}
@@ -705,6 +729,7 @@ const notes = computed(() => {
           >　灵力 {{ d.rival.pools.playerMana }} · 敌
           {{ d.rival.pools.mana }}</template
         >
+        <BattleSign :game="game" />
       </div>
       <RetreatPost v-if="mail.length && !d && !desk && !prep && !puzzle && !late?.trip && !busy && !lock"
         :key="b.step" :mail="mail" :hall="desks.includes('师门')" @hall="desk='师门'" />
@@ -730,45 +755,48 @@ const notes = computed(() => {
       <button v-if="lesson" class="sign" style="left:48%;top:55%" :disabled="busy||lock||!!lesson.blocked" @click="lesson.id==='school-guard' ? pickTeacher() : take(lesson.id)">{{ lesson.id==='school-guard' ? "细看旧课" : lesson.text }}</button>
       <Courtyard v-if="late && atHome" :game="game" :spot="spot" :available="hasAction" @pick="pickSpot" @close="spot=undefined" />
       <FieldDecisions v-if="!desk && !prep && !d && !puzzle && !late?.trip && !landmarks.length && !late?.raid && !late?.council?.visit"
-        :game="game" :actions="choices" :locked="!!lock || busy" @take="take"/>
+        :game="game" :actions="choices" :alone="alone" :locked="!!lock || busy" @take="take"/>
       <LongwindCurrents v-if="current && !atHome" :current="current" />
       <FurnaceSlip v-if="!late && !atHome && game.foundationJourney.epilogue && (v.scene==='core'||v.scene==='ascend')" :core="game.goldenCore" :herbs="game.materials?.foundation ?? 0" :entering="v.scene==='ascend'" />
       <button v-if="other && witness" class="companion-figure" :class="{ mirror: witness.mirror }" type="button" :disabled="!!d || busy || lock" :aria-label="'听' + other.name + '说话'" :aria-pressed="aside" @click="details=false;aside=!aside">
         <img :src="witness.src" alt="" />
         <span>{{other.name}}</span>
       </button>
-      <SealRelease :step="b.step" :open="!!puzzle" :cue="b.cue" />
       <PuzzleBoard v-if="puzzle" :puzzle="puzzle" @move="take" />
+      <MeridianFocus v-if="!late && !desk && !prep && v.scene==='ascend' && game.ascension" :game="game"/>
+      <FirstDivision v-else-if="late?.scene==='afterbolt' && !late.trip && !desk && !prep && !d" :game="game" :paused="paused"/>
       <span
-        v-if="(!landmarks.length || (late?.trip?.detour && actor)) && !puzzle && formSheet"
+        v-else-if="(!landmarks.length || (late?.trip?.detour && !alone)) && !puzzle && formSheet"
         :key="hero + b.step"
         class="hero-body school-form"
-        :class="{ solo: !actor || atHome }"
+        :class="{ solo: alone }"
         aria-hidden="true"
       >
         <i :style="{ backgroundImage: 'url(' + hero + ')' }"></i>
       </span>
       <img
-        v-else-if="!whole && !page?.item && (!landmarks.length || (late?.trip?.detour && actor)) && !puzzle"
+        v-else-if="!whole && !page?.item && (!landmarks.length || (late?.trip?.detour && !alone)) && !puzzle"
         :key="hero"
         :src="hero"
         class="hero-body"
-        :class="{ solo: !actor || atHome }"
+        :class="{ solo: alone }"
         alt=""
       />
       <ThunderScene v-if="thunder" :phase="thunder" :battle="late?.duel" :actions="choices"
         :locked="busy || lock || paused" @take="take" @read="readMove"/>
+      <SixSeals v-else-if="late && speaker==='六印阵' && !atHome" :battle="late.duel" :actions="data.list"
+        :locked="busy || lock || paused || log" :auto="auto" @take="take" @inspect="inspect" />
+      <BattleVision v-else-if="vision && !puzzle" v-bind="vision" :game="game"
+        :companion="'su' in data && !!data.su" @inspect="inspect" />
       <button
         v-else-if="actor && !atHome"
         class="actor-body"
         :data-actor="speaker"
         :aria-label="page ? following?.action || '回看门外' : '查看' + speaker"
         :class="{
-          mirror: person?.mirror ?? ['界外身', '小界心魔', '碑中身', '碑中真影', '门外残念'].includes(frame.actor),
+          mirror: person?.mirror ?? frame.actor === '门外残念',
           cultivator: !!person && !!late,
           ember: frame.actor === '秦照晚' && !late && (!!d || v.scene === 'fire'),
-          array: d && !person && !beasts[frame.actor] &&
-            !['界外身', '小界心魔', '碑中身', '碑中真影', '门外残念'].includes(frame.actor),
         }"
         @click="page ? turnPage(following?.action ? pageIndex+1 : 0) : atHall ? pickTeacher() : inspect()"
       >
@@ -796,8 +824,24 @@ const notes = computed(() => {
         :key="b.step"
         role="status"
       >
-        <span>{{ b.last }}</span
-        ><strong>{{ b.feedback }}</strong>
+          <template v-if="report">
+            <template v-if="b.cue !== 'cloth-lift'">{{ report.headline }}</template>
+            <button class="report-link" @click="reportDialog?.showModal()">
+              {{ report.news ? "战报与后续" : "看末招" }} ›
+            </button>
+            <Teleport to="body">
+              <dialog ref="reportDialog" class="battle-report" aria-label="本场战报" @keydown.stop>
+                <button autofocus @click="reportDialog?.close()">合卷 ×</button>
+                <h2>本场战报</h2>
+                <strong>{{ report.headline }}</strong>
+                <p>{{ report.move }}</p>
+                <p v-if="report.news">事后 · {{ report.news }}</p>
+                <strong>{{ b.feedback }}</strong>
+              </dialog>
+            </Teleport>
+          </template>
+          <span v-else>{{ b.last }}</span>
+          <strong>{{ b.feedback }}</strong>
       </div>
     </section>
     <aside
@@ -848,6 +892,12 @@ const notes = computed(() => {
           {{ x }}
         </button>
       </nav>
+      <AuctionSlip v-if="!d && !prep && !puzzle && (!desk || desk === '集市')"
+        :game="game" :options="data.list" :market="!!desk" :locked="busy || lock || paused || log" @take="take" @browse="followLead" />
+      <button v-if="lead?.id === 'take-gem'" :data-opportunity="lead.id"
+        :disabled="busy || lock || paused" @click="followLead()">
+        旧约 · 看归墟晶心的报价<span>闭关前可出价，拍得晶心另立雷契</span>
+      </button>
       <template v-if="confirmForce">
         <button data-force @click="take('forceSeal')" :disabled="busy||lock">震碎阵石，强行开阵<span>耗{{game.realm===3?"两上品":"二十四中品"}}，伤一重，耗时一月</span></button>
         <button @click="confirmForce=false">收回掌力</button>
@@ -863,10 +913,12 @@ const notes = computed(() => {
         {{a.text}} · {{a.months}} 月<span>{{a.hint}}</span>
       </button>
       <ChamberTrace v-if="chamberTrial" :key="b.step" :game="game" :hint="chamberTrial.hint" :disabled="lock||busy||paused||log" @move="take" />
+      <WardTargets v-if="d && !auto" :choices="data.list" :disabled="busy || lock || paused" @take="take" />
       <template v-for="a in choices" :key="(d ? 'fight' : (late?.scene ?? v.scene)) + a.id">
       <button
         v-show="!puzzle || (!a.id.startsWith('alter') && !a.id.startsWith('tray'))"
         :data-step="a.id"
+        :data-school-form="'schoolForm' in a && a.schoolForm || undefined"
         :disabled="busy || lock || !!a.blocked"
         @click="choose(a.id)"
       >
@@ -883,21 +935,28 @@ const notes = computed(() => {
           }}{{ reading && a.prediction ? a.prediction : a.hint }}<template v-if="reading && a.advice"> · {{ a.advice }}</template><em v-if="a.blocked">　{{ a.blocked }}</em></span
         >
       </button>
-      <details v-if="funding.has(a.id) && 'funding' in a && a.funding"
-        :key="b.step" class="funding" :data-fund="a.id">
-        <summary>筹这笔灵石 · 接活需{{ a.funding.need }}月</summary>
-        <button v-for="offer in funding.get(a.id)" :key="offer.id"
-          :data-raise="offer.id" :disabled="busy || lock" @click="take(offer.id)">
-          {{ offer.text }} · {{ offer.months ? offer.months + "月" : "不耗年月" }}
-          <span>{{ offer.hint }}</span>
-        </button>
-      </details>
+      <template v-for="plan in [funding?.get(a.id)]" :key="b.step">
+        <div v-if="plan" class="funding" :data-fund="a.id">
+          <button :data-raise="plan.job.id" :disabled="busy || lock" @click="take(plan.job.id, a.id)">
+            {{ plan.job.text }} · {{ plan.full ? "筹足灵石" : "先筹一程" }}
+            <span>{{ plan.job.months }} 月 · {{ plan.job.hint }}</span>
+          </button>
+          <details v-if="plan.others.length">
+            <summary>其他筹措之法</summary>
+            <button v-for="offer in plan.others" :key="offer.id"
+              :data-raise="offer.id" :disabled="busy || lock" @click="take(offer.id, a.id)">
+              {{ offer.text }} · {{ offer.months ? offer.months + "月" : "不耗年月" }}
+              <span>{{ offer.hint }}</span>
+            </button>
+          </details>
+        </div>
+      </template>
       </template>
       <button
-        v-if="lead"
+        v-if="lead && lead.id !== 'take-gem'"
         :data-opportunity="lead.id"
         :disabled="busy || lock"
-        @click="followLead"
+        @click="followLead()"
       >
         {{ lead.section }} · {{ lead.text }}<span>{{ lead.hint }}</span>
       </button>
@@ -951,6 +1010,24 @@ const notes = computed(() => {
   </main>
 </template>
 <style scoped src="../first-volume/volume.css"></style>
+<style scoped>
+.report-link, .battle-report button {
+  color: #ffdc97;
+  background: #183631;
+  border: 1px solid #b99c61;
+  padding: .08em .48em;
+  margin-left: .55em;
+  border-radius: 4px;
+  font: inherit;
+  white-space: nowrap;
+}
+.battle-report { width:min(32em,90vw); max-height:78vh; overflow:auto; background:#122f2c; color:#ede9d7;
+  border:1px solid #be9a55; border-radius:8px; padding:1.5em; line-height:1.8; }
+.battle-report::backdrop {background:#010e11b8}
+.battle-report button {float:right}
+.battle-report h2 {margin:0 0 .6em}
+.battle-report strong {color:#ffdf9c}
+</style>
 <style scoped>
 @media (prefers-reduced-motion: no-preference) {
   .second .words,
@@ -1084,33 +1161,10 @@ const notes = computed(() => {
 .second[data-high="true"][data-land="half-gate"] :is(.hero-body, .actor-body) {
   bottom: 17%;
 }
-.second[data-high="true"]
-  .actor-body:is([data-actor="小界心魔"], [data-actor="界外身"])
-  img {
-  opacity: 0.82;
-  filter: drop-shadow(0 0 18px #89f7ff) hue-rotate(45deg);
-  scale: 1;
-}
-.second[data-high="true"]
-  .actor-body:is(
-    [data-actor="劫雷"],
-    [data-actor="试雷阵"],
-    [data-actor="裂界关"]
-  )
-  img {
+.second[data-high="true"] .actor-body[data-actor="劫雷"] img {
   scale: 1.8;
   translate: 0 -24%;
   filter: drop-shadow(0 0 14px #89ceff);
-}
-.second[data-high="true"]
-  .actor-body:is(
-    [data-actor="劫雷"],
-    [data-actor="试雷阵"],
-    [data-actor="裂界关"],
-    [data-actor="小界心魔"],
-    [data-actor="界外身"]
-  ):before {
-  display: none;
 }
 .second[data-high="true"][data-stage="summit"] .actor-body,
 .second[data-high="true"][data-stage="note"] .actor-body {
@@ -1173,6 +1227,20 @@ const notes = computed(() => {
 }
 .second[data-stage="core"] .action-bank:has(button:nth-of-type(6)) button {padding:.32em .65em;}
 .second.company.fighting .companion-figure { bottom:35%; height:32%; left:38%; }
+.second[data-stage="forge"][data-high="false"] .companion-figure {
+  bottom: 22%;
+  height: 44%;
+  width: 23%;
+  left: 39%;
+}
+.second[data-stage="forge"][data-high="false"] .companion-figure span { bottom: -9%; }
+@media (max-height: 720px) {
+  .second[data-high="false"]:is([data-stage="forge"],[data-stage="fire"],[data-stage="commission"]) .response {
+    padding: .3em .85em;
+    line-height: 1.35;
+    max-height: 14%;
+  }
+}
 .second.company.fighting .actor-body {right:3%;width:36%;}
 .second[data-stage="flow"] .hero-body.solo {left:13%;}
 .second[data-stage="flow"] .longwind {z-index:1;left:44%;top:41%;width:52%;height:25%;}
@@ -1223,6 +1291,24 @@ const notes = computed(() => {
 }
 .second .actor-body span {
   bottom: -9%;
+}
+.second[data-land="golden-hall"] :is(.hero-body, .actor-body) {
+  bottom: 26%;
+}
+.second[data-land="golden-hall"] .actor-body span {
+  top: 100%;
+  bottom: auto;
+}
+.second[data-stage="seals"]:not(.fighting) .view-field:has(.report-link) .actor-body span {
+  bottom: 1%;
+}
+.second[data-high="true"][data-stage="promise"] :is(.hero-body, .actor-body) {
+  bottom: 17%;
+}
+.second .response:has(.report-link) {
+  text-wrap: balance;
+  line-height: 1.45;
+  padding: .45em 1em;
 }
 .second:is(
     [data-stage="verdict"],
@@ -1295,6 +1381,13 @@ const notes = computed(() => {
   bottom: 25%;
 }
 .second .view-field { isolation: isolate; }
+.second .view-field:has([data-field=manual]) .hero-body.solo { left:10% }
+.second .view-field:has(.prop.vista) .hero-body.solo { left:3% }
+.second .view-field:has(.prop.relic) .hero-body.solo { left:12% }
+.second .view-field:has(.division) .field {z-index:1}
+.second .view-field:has(.division,.meridian) :is(.words,.vital,.furnace-slip) { z-index:1 }
+.second .view-field:has(.battle-vision) :is(.words, .vital, h1) {z-index:1}
+.second[data-stage="trial"] .view-field:has(.battle-vision) .hero-body {left:18%}
 .second .action-bank { position: relative; z-index: 1; }
 .second > .notes { z-index: 3; }
 .second[data-high="true"] .view-field:has(.court) .hero-body.solo {left: 5%;bottom:22%;height:45%;}
@@ -1315,42 +1408,6 @@ const notes = computed(() => {
 }
 .second .actor-body.ember img {
   filter: drop-shadow(0 0 1em #ef731990);
-}
-.second .actor-body.ember:before,
-.second .actor-body.array:before {
-  content: "";
-  position: absolute;
-  inset: 12% 15% 24%;
-  border: 1px solid #ffad6e9c;
-  box-shadow:
-    0 0 30px #ee651c66,
-    inset 0 0 25px #ee661b55;
-  transform: rotate(-32deg);
-  border-radius: 50%;
-}
-.second .actor-body.array img {
-  scale: 0.65;
-  filter: drop-shadow(0 0 2em #b7f6ff);
-}
-.second .actor-body.array:before {
-  border-color: #8ed3ce;
-  box-shadow:
-    0 0 30px #4defff62,
-    inset 0 0 25px #75deff69;
-}
-.second .actor-body.ember:before {
-  animation: breathe 3s ease-in-out infinite alternate;
-}
-@keyframes breathe {
-  to {
-    opacity: 0.4;
-    scale: 0.87;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .second .actor-body.ember:before {
-    animation: none;
-  }
 }
 .actor-body i:is(.riverSeal, .moonMirror, .sevenPins) {
   position: absolute;
@@ -1435,6 +1492,11 @@ const notes = computed(() => {
   color: #ffe6a4;
   border-color: #f2ce81;
 }
+.action-bank button[data-school-form] {
+  border-color: #d6b575;
+  background-image: linear-gradient(100deg, #c8944326, transparent 85%);
+  color: #ffe4a8;
+}
 .action-bank small {
   letter-spacing: 0.08em;
 }
@@ -1508,6 +1570,9 @@ const notes = computed(() => {
 @media (max-width: 850px) {
   .second:is([data-stage="oath"],[data-stage="peak"],[data-stage="ferry"]) .view-land {
     bottom:31%;
+  }
+  .second .action-bank {
+    grid-auto-rows: max-content;
   }
   .second .action-bank .leg {
     display:block;

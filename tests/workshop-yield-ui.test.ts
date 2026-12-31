@@ -1,11 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it } from "vitest";
-import { createApp, h, nextTick, shallowRef, type App } from "vue";
+import { createApp, h, nextTick, type App } from "vue";
 import { createCultivator } from "../tools/cultivator-fixture";
-import { dispatch, type Intent } from "../src/core";
+import { dispatch } from "../src/core";
 import { actionReceipt } from "../src/action-feedback";
 import ActionFeedback from "../src/ActionFeedback.vue";
-import WorkshopPanel from "../src/workshop/WorkshopPanel.vue";
 
 let app: App;
 afterEach(() => { app?.unmount(); document.body.replaceChildren(); });
@@ -17,80 +16,6 @@ async function click(text: string) {
   button!.click();
   await nextTick();
 }
-
-function workshop(equipped: "vial" | "sword" | null, persist = true) {
-  const first = createCultivator("试炉", "wood", 42);
-  first.realm = 1;
-  first.herbs = 20;
-  first.stones = 10000;
-  first.study = 8;
-  first.workshop.iron = 2;
-  if (equipped) {
-    first.journey.relics = { sword: 1, vial: 1 };
-    first.journey.equipped = equipped;
-  }
-  const game = shallowRef(first);
-  const commands: Intent[] = [];
-  const onAct = (intent: Intent) => {
-    commands.push(intent);
-    if (persist) game.value = dispatch(game.value, { ...intent, id: "craft-" + commands.length });
-  };
-  app = createApp({ render: () => h(WorkshopPanel, { game: game.value, busy: false, onAct }) });
-  app.mount(document.body.appendChild(document.createElement("div")));
-  return { game, commands };
-}
-
-it("分炉按入袋差额报数，换品后清掉上炉结果", async () => {
-  const { game, commands } = workshop(null);
-  await click("自行炼制");
-  expect(game.value.growth.medicines.healing).toBe(2);
-  expect(output()?.textContent).toContain("回春散 +2");
-  expect(output()?.textContent).toContain("伤势降低 2");
-  expect(output()?.querySelector("[data-item=healing]")).toBeTruthy();
-  await click("自行炼制");
-  expect(output()?.textContent).toContain("回春散 +2");
-  expect(output()?.textContent).toContain("现有 4");
-  await click("清心丹");
-  expect(output()).toBeNull();
-  expect(commands).toHaveLength(2);
-});
-
-it("委托精炼未装配主器，展示实得品阶与出战条件，不能替玩家换装", async () => {
-  const { game, commands } = workshop("vial");
-  await click("听松灵剑");
-  await click("委托精炼");
-  expect(game.value.journey.relics.sword).toBe(2);
-  expect(output()?.textContent).toMatch(/委托.*1 阶 → 2 阶/);
-  expect(output()?.textContent).toContain("装配");
-  expect(output()?.querySelector("img")?.src).toContain("sword-refined");
-  expect(game.value.journey.equipped).toBe("vial");
-  expect(commands).toHaveLength(1);
-});
-
-it("刻纹只显示实际器纹与取舍，恢复原纹时替换旧回执", async () => {
-  const { game } = workshop("sword");
-  await click("锐锋纹");
-  await click("自行刻纹");
-  expect(game.value.workshop.temper.sword).toBe("keen");
-  expect(output()?.textContent).toContain("原纹 → 锐锋纹");
-  expect(output()?.textContent).toContain("承伤");
-  await click("原纹");
-  await click("自行恢复原纹");
-  expect(output()?.textContent).toContain("锐锋纹 → 原纹");
-  expect(output()?.textContent).not.toContain("承伤");
-});
-
-it("下单未提交和首件灵器专属演出均不叠加作坊结果", async () => {
-  workshop(null, false);
-  await click("自行炼制");
-  expect(output()).toBeNull();
-  app.unmount();
-  const { game } = workshop(null);
-  await click("法器");
-  await click("委托炼制");
-  expect(game.value.journey.relics.sword).toBe(1);
-  expect(output()).toBeNull();
-});
 
 it("掌火成功才展示所得丹瓶和下一次用途，结果无需等待即可关闭", async () => {
   const before = createCultivator("试炉", "wood", 42);

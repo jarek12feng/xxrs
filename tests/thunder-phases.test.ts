@@ -22,13 +22,12 @@ it('三重雷兆与应对不同，真雷必须先辨、合劫不能连续乱攻'
  b.effect='strike';const rushed=thunderExchange(s,'strike')!;
  expect(prepared.damage).toBeGreaterThan(rushed.damage);expect(prepared.incoming).toBeLessThan(rushed.incoming);
 });
-it('v63已开劫保留原规则和逐合结果，未知规则拒绝',()=>{
+it('拒绝 v63 已开劫的旧档及未知规则',()=>{
  const old=structuredClone(withoutChronicle(combatValidationState(start))) as any;old.version=63;delete old.nascentSoul.thunder.battle.ruleset;delete old.nascentSoul.thunder.battle.seam;
- const copy=structuredClone(old),upgraded=migrateSave(old);
- expect(old).toEqual(copy);expect(upgraded.nascentSoul.thunder.battle).toEqual(old.nascentSoul.thunder.battle);
- expect(thunderSignal(upgraded.nascentSoul.thunder.battle!).name).toBe('云根蓄雷');
- expect(phaseAdjustments(upgraded.nascentSoul.thunder.battle!,'guard')).toEqual([]);
- const bad=structuredClone(upgraded) as any;bad.nascentSoul.thunder.battle.ruleset=99;expect(validState(bad)).toBe(false);
+ const copy = structuredClone(old);
+ expect(() => migrateSave(old)).toThrow("原档未修改");
+ expect(old).toEqual(copy);
+ const bad=structuredClone(start) as any;bad.nascentSoul.thunder.battle.ruleset=99;expect(validState(bad)).toBe(false);
  const fake=structuredClone(old);fake.nascentSoul.thunder.battle.ruleset=2;expect(()=>migrateSave(fake)).toThrow();
 });
 it('新劫逐合存取和确定性重放，转重不恢复气势/药草，成功只增寿一次',()=>{

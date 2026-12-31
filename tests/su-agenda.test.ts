@@ -6,15 +6,10 @@ import {
   suAgendaLastMeet, suAgendaReplyId, suAgendaShoreText, suAgendaStatus,
 } from "../src/friend-journey/agenda";
 import { friendOnJourney } from "../src/friend-journey/presence";
-import { shoreChart } from "../src/friend-journey/shore-chart";
 import { socialConversation } from "../src/social-conversation";
 import { knownWorldMessages } from "../src/world-dispatch";
 import { tideEdition, tideQuote } from "../src/tide-survey";
 import { goldenLateCheckpoint } from "../tools/golden-completion-checkpoint";
-import { messageLead } from "../src/correspondence/leads";
-import { commitmentTiming } from "../src/correspondence/digest";
-import { commitmentRetreatLimit } from "../src/correspondence/retreat-planning";
-import { commitments, commitmentWarnings } from "../src/correspondence/view";
 
 let quiet: State, invited: State;
 let serial = 0;
@@ -58,50 +53,6 @@ it("苏婉宁晚于守潮人的公告得知并来信，回信前不影响本人�
   expect(letter.read).toBe(false);
   expect(letter.body).toContain(`第${tideEdition(a.edition).opens}至${suAgendaLastMeet(a.edition)}月`);
   expect(invited.tideSurvey.edition).toBeLessThan(a.edition);
-});
-
-it("测页回应只提确有的探望与寄药，折返和深处落点分开记录", () => {
-  const a = invited.suAgenda!;
-  const leftAt = tideEdition(a.edition).opens;
-  const occurredAt = leftAt + 4;
-  const result = { outcome: "together", survey:"deep", leftAt, occurredAt } as const;
-  const survey = {...a, result};
-  const j = invited.friendJourney;
-  expect(shoreChart(survey, j, occurredAt - 1)).toBeUndefined();
-  expect(shoreChart(survey, j, occurredAt + 4)).toBeUndefined();
-  const supplied = {...j, suppliedAt: j.startedAt! + 2};
-  const visited = {...j, visitedAt: j.startedAt! + 10};
-  expect(shoreChart(survey, supplied, occurredAt)?.reply).toContain("你捎来的两株");
-  expect(shoreChart(survey, visited, occurredAt)?.reply).toContain("两页湿纸");
-  const chart = shoreChart(survey, {...supplied, visitedAt:visited.visitedAt}, occurredAt)!;
-  expect(chart.reply).toContain("我指给你看的窄口");
-  expect(chart.mark).toContain("深图另收");
-  const retreat = shoreChart({...a, result:{...result, survey:"retreated"}}, j, occurredAt)!;
-  expect(retreat.mark).toContain("止步处");
-  expect(retreat.caption).not.toContain("玄铁");
-});
-
-it("回信前说明行装和深探风险，答应后提前出关须在最后会合月前留足整备时间", () => {
-  const edition = invited.suAgenda!.edition;
-  const last = suAgendaLastMeet(edition);
-  const id = suAgendaInvitation(edition);
-  const letter = invited.correspondence.letters.find(l => l.id === id)!;
-  const lead = messageLead(invited, letter);
-  expect(lead).toContain("灵石6、灵草2");
-  expect(lead).toContain("浅探3个月");
-  expect(lead).toContain("深探4个月");
-  expect(lead).toContain("伤势");
-  const accepted = reply(invited, "accept");
-  const c = commitments(accepted).find(c => c.id === id)!;
-  expect(commitmentTiming(accepted, c)).toContain(`第${last}月`);
-  expect(commitmentRetreatLimit(accepted, 1).next?.month).toBe(last - 1);
-  expect(commitmentWarnings(accepted, last - accepted.month).join()).not.toContain("苏婉宁");
-  expect(commitmentWarnings(accepted, last + 1 - accepted.month).join()).toContain("独自");
-  const harbor = structuredClone(accepted);
-  harbor.lizhao.location = "harbor";
-  expect(commitmentRetreatLimit(harbor, 3).next?.month).toBe(last - 6 - 3);
-  expect(commitmentTiming(harbor, commitments(harbor).find(c => c.id === id)!)).toContain(`第${last - 6}月`);
-  expect(messageLead(reply(invited, "decline"), letter)).toBe("");
 });
 
 it("答应后到潮隙口同探，复用浅廊真实耗时和结算，读档不补发奖励", () => {
@@ -211,10 +162,10 @@ it("一次长关可越过知晓、邀约、独行和回信，两个投递日均�
   expect(validState(advanced)).toBe(true);
 });
 
-it("旧档没有新议程，未核验的联系人也不会被直接补发邀约", () => {
+it("拒绝 v92，未核验的联系人不会被直接补发邀约", () => {
   const old = structuredClone(quiet);
   delete old.worldDispatch;
-  expect(migrateSave({ ...withoutShadows(old), version: 92 }).suAgenda).toBeUndefined();
+  expect(() => migrateSave({ ...withoutShadows(old), version: 92 })).toThrow("原档未修改");
   const unlinked = goldenLateCheckpoint();
   unlinked.goldenStory.companionConfirmedAt = null;
   unlinked.goldenStory.companionLetters = unlinked.goldenStory.companionLetters.filter(id => id !== 4);

@@ -22,9 +22,9 @@ export const films = {
   },
   stillRiver: {
     title: "一袖平江", seconds: 13, music: "cinema-river",
-    description: "听松渡上，两人争草，剑气掀翻药篓。青岳宗修士一拂袖，满江风浪俱平。少年抬头，两人还在躬身，剑光已过千峰。",
+    description: "听松渡上，两人争草，剑气斩断药船缆绳。青岳宗修士一拂袖，满江风浪俱平。少年抬头，两人还在躬身，剑光已过千峰。",
     cues: [[.97, "blade-ring"], [1.24, "furrow-water"], [2.57, "furrow-water"],
-      [4.45, "cloth-lift"], [8.32, "sword-passing"]],
+      [4.45, "cloth-lift"], [9.55, "sword-passing"]],
   },
   conclave: {
     title: "诸宗赴会", seconds: 15, music: "cinema-conclave",
@@ -33,8 +33,8 @@ export const films = {
   },
   halfGate: {
     title: "旧界闸半开", seconds: 9, music: "cinema-sluice",
-    description: "掌心金光映上闸门，两扇石叶缓缓分开。一岸灯色骤变，逆潮将探舟甩横。",
-    cues: [[3.04, "old-thunder"], [5.85, "gate-shut"], [6.55, "furrow-water"]],
+    description: "掌印推开石叶，一岸灯色骤变。定界神石悬在闸缝里，五道投影随之散开。",
+    cues: [[3.04, "old-thunder"], [5.85, "gate-shut"], [6.55, "furrow-water"], [7.78, "ward-bell"]],
   },
   gate: {
     title: "天门重现", seconds: 20, music: "cinema-grand-gate",
@@ -167,8 +167,10 @@ export function provideCinema(stop: (score: CinemaMusic) => void, clock?: FilmCl
 // Close-up foley is mixed below the melodic line, especially in the quiet
 // space after crossing the gate. Other uses of the same files keep their level.
 const filmGains: Partial<Record<SoundCue, number>> = {
+  "ward-bell": .54,
   "sword-passing": .23,
   "cloth-lift": .31,
+  "wet-wicker": .52,
   "blade-pass": .29,
   "blade-ring": .42,
   "old-thunder": .72,

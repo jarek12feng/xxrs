@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
+import { fieldTreasures, type Site } from "./field-treasures";
 import type { State } from "../world";
 import { memoryFigure } from "../threshold/echo";
 import { sceneFigure } from "./attire";
@@ -8,14 +9,25 @@ import { risingSign } from "../high-realms/water-signs";
 import { heartMemory } from "../high-realms/heart-mirror";
 
 type Action = { months?: number; id: string; text: string; hint: string; blocked: string };
-type Site = [string, string, string, number, number];
 const props = defineProps<{
   game: State;
+  alone?: boolean;
   actions: readonly Action[];
   locked: boolean;
 }>();
 defineEmits<{ take: [id: string] }>();
 const picked = ref("");
+const field = ref<HTMLElement>();
+function close() {
+  const previous = field.value?.querySelector<HTMLButtonElement>('.prop[aria-expanded="true"]');
+  picked.value = "";
+  previous?.focus({ preventScroll: true });
+}
+function inspect(id: string) {
+  if (picked.value === id) return close();
+  picked.value = id;
+  void nextTick(() => field.value?.querySelector<HTMLButtonElement>(".confirm button:enabled")?.focus({ preventScroll: true }));
+}
 watch(
   () => props.game.qiJourney.volume!.step,
   () => {
@@ -41,6 +53,8 @@ const echo = computed(() => {
 });
 const sampled = computed(() => props.game.high?.marks.includes("sample"));
 const sites = computed<Site[]>(() => {
+  const treasures = fieldTreasures(props.game);
+  if (treasures.length) return treasures;
   if (split.value)
     return [
       ["scroll", "捞古卷", "manual-blade", 31, 58 + turns.value.length * 5],
@@ -48,6 +62,12 @@ const sites = computed<Site[]>(() => {
       ["rope", "接腕绳", "", 70, 56],
     ];
   if (!props.game.high) {
+    if (stage.value === "roads")
+      return [
+        ["estate", "晴川灵药谷", "", 22, 44],
+        ["snow", "雪岭剑冢", "", 69, 38],
+        ["frontier", "云外古阵", "", 84, 61],
+      ];
     if (stage.value === "spring")
       return [
         ["inspect-blade", "剑痕", "sword", 40, 61],
@@ -66,6 +86,12 @@ const sites = computed<Site[]>(() => {
     return [];
   }
   switch (stage.value) {
+    case "return":
+      return [["home", "青岳传剑", "sword", 71, 48]];
+    case "lamp":
+      return [["light", "七符灯", "spirit-lantern", 55, 52, ["fire"]]];
+    case "moon":
+      return [["share", "双月", "", props.alone ? 72 : 53, 60, ["own"]]];
     case "seals":
       return [
         ["seek-undercurrent-0", "上痕", "", 75, 39],
@@ -78,8 +104,10 @@ const sites = computed<Site[]>(() => {
         ["seek-inkstone-1", "西峰", "", 51, 63],
         ["follow-inkstone", "潜入砚池", "route-map", 70, 55],
       ];
+    case "seal":
+      return [["seal", "镇潮印", "/art/outer-sea/seal", 53, 52], ["manual", "澄息篇", "manual-breath", 78, 52]];
     case "afterbolt":
-      return [["divideThunder", "分念护渡", "", 71, 63],["keepThunder","借雷击钟","",56,46]];
+      return [["divideThunder", "分念护渡", "", 71, 74],["keepThunder","借雷击钟","",52,48]];
     case "one":
       return [
         ["follow-pear", "寻梨香", "family-letter", 76, 48],
@@ -101,7 +129,7 @@ const sites = computed<Site[]>(() => {
       ];
     case "oldFerry":
       return [
-        ["pour", "斟茶", "vial", 48, 57],
+        ["pour", "斟茶", "/art/nascent-crossing/ceremony-tea-v1", 49, 68],
         ["oldKnot", "渡边旧物", "family-letter", 61, 38],
         ["oldPact", "旧药签", "medicine-tag", 65, 66],
       ];
@@ -110,7 +138,7 @@ const sites = computed<Site[]>(() => {
         ["embryo", "取剑胚", "tide-embryo", 43, 43],
         ["sword", "温剑", "tide-blade", 41, 43],
         ["fireBlade", "引地火", "spirit-lantern", 50, 51],
-        ["lotus", "守首采", "lingyun-fern", 59, 46],
+        ["lotus", "守首采", "/art/golden-artifact/dew-lotus", 60, 46],
         ["pool", "潜入毒池", "ziyun-root", 51, 69],
       ];
     case "assay":
@@ -164,22 +192,30 @@ const sites = computed<Site[]>(() => {
   }
 });
 const objects = computed(() =>
-  sites.value.flatMap(([id, label, art, x, y]) => {
+  sites.value.flatMap(([id, label, art, x, y, alternatives]) => {
     const act = props.actions.find((a) => a.id === id);
-    return act ? [{ act, label, art, x, y }] : [];
+    if (!act) return [];
+    const options = alternatives
+      ? props.actions.filter(a => a === act || alternatives.includes(a.id))
+      : [act];
+    return [{ act, label, art, x, y, options }];
   }),
 );
 const child = computed(() => stage.value === "one" && props.actions.some(a => a.id === "sign"));
 const student = computed(() => objects.value.some(o => o.act.id === "tryOldForm"));
-const focus = computed(
-  () => objects.value.find((o) => o.act.id === picked.value)?.act,
-);
+const focus = computed(() => objects.value.find(o => o.act.id === picked.value));
+function escape(event: KeyboardEvent) {
+  if (!picked.value) return;
+  event.stopPropagation();
+  close();
+}
 </script>
 <template>
   <div
     v-if="lead || objects.length || child || stage === 'verdict'"
+    ref="field"
     class="field"
-    @keydown.esc="picked = ''"
+    @keydown.esc="escape"
   >
     <button v-if="lead" type="button" class="prop blade-trace" data-artifact="tideBlade"
       :disabled="locked" :aria-expanded="picked === 'bladeTrace'"
@@ -193,10 +229,6 @@ const focus = computed(
       <button type="button" @click="picked = ''">收起剑影</button>
     </div>
     <i v-if="student || child" class="pupil" :class="{ junior: student, bow: child && !objects.length }" role="img" :aria-label="student ? '剑院后学' : '持帖少年'"></i>
-    <div v-if="stage === 'afterbolt'" class="bolt" aria-hidden="true">
-      <img src="/art/nascent-tribulation/lightning-strike-v1.webp" alt="">
-      <img src="/art/treasures/bell.webp" alt="">
-    </div>
     <svg v-if="objects.some(o => o.act.id.startsWith('seek-'))"
       class="water-mirror" viewBox="0 0 320 180" aria-hidden="true">
       <template v-if="stage === 'test'">
@@ -347,26 +379,42 @@ const focus = computed(
       :style="{ left: x + '%', top: y + '%' }"
       :data-field="act.id"
       :title="act.text + '　' + (act.blocked || act.hint)"
-      :class="{ danger: ['pledgeBlades', 'breakPact', 'cut'].includes(act.id) }"
+      :class="{ danger: ['pledgeBlades', 'breakPact', 'cut'].includes(act.id),
+        relic: art.startsWith('/art/golden-artifact/') || act.id === 'prizeArt',
+        vista: stage === 'lands' }"
       :disabled="locked"
       :aria-expanded="picked === act.id"
-      @click="picked = picked === act.id ? '' : act.id"
+      @click="inspect(act.id)"
     >
-      <img v-if="art" :src="(art.startsWith('tide-') ? '/art/golden-artifact/' : '/art/items/') + art + '.webp'" alt="" /><span>{{
+      <svg v-if="stage === 'moon' && act.id === 'share'" class="moon-echo" viewBox="0 0 180 90" aria-hidden="true">
+        <defs>
+          <radialGradient id="moonlight" cx=".45" cy=".44">
+            <stop stop-color="#ffffec"/>
+            <stop offset=".52" stop-color="#ffffd2"/>
+            <stop offset=".56" stop-color="#fdedac" stop-opacity=".68"/>
+            <stop offset="1" stop-color="#fff2ce" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <g v-for="i in 2" :key="i" :transform="i===1 ? 'translate(54 40)' : 'translate(123 50)'">
+          <g class="tide" :class="{echo: i===2}">
+            <circle r="42" fill="url(#moonlight)"/>
+            <path stroke="#7299ac" opacity=".62" d="M-33 7h18m9 0h35M-32 16h28m6 0h13M-29 20h32" />
+            <path stroke="#fff8d3" fill="none" d="M-45 16q33 9 85 0M-35 22q33 6 62 1M-21 26q18 3 40 0" />
+          </g>
+        </g>
+      </svg>
+      <img v-else-if="art" :src="(art.startsWith('/') ? '' : art.startsWith('tide-') ? '/art/golden-artifact/' : '/art/items/') + art + '.webp'" alt="" /><span>{{
         label
       }}</span>
     </button>
-    <div v-if="focus" class="confirm">
-      <span><template v-if="focus.months && (focus.id.startsWith('follow-') || ['sword','embryo','fireBlade','lotus'].includes(focus.id))">{{ focus.months }} 月 · </template>{{ focus.blocked || focus.hint || focus.text }}</span>
-      <button
-        type="button"
-        :data-commit="focus.id"
-        :disabled="locked || !!focus.blocked"
-        @click="$emit('take', focus.id)"
-      >
-        {{ focus.text }}
-      </button>
-      <button type="button" @click="picked = ''">再看</button>
+    <div v-if="focus" class="confirm" :class="{ alternatives: focus.options.length > 1 }">
+      <template v-for="a in focus.options" :key="a.id">
+        <button type="button" :data-commit="a.id" :disabled="locked || !!a.blocked" @click="$emit('take', a.id)">
+          {{ a.text }}
+        </button>
+        <span><template v-if="a.months && (focus.art.startsWith('/') || a.id.startsWith('follow-') || stage==='moon' || ['home','sword','embryo','fireBlade','lotus'].includes(a.id))">{{ a.months }} 月 · </template>{{ a.hint || a.text }}<template v-if="a.blocked"> · {{ a.blocked }}</template></span>
+      </template>
+      <button type="button" @click="close">再看</button>
     </div>
   </div>
 </template>
@@ -379,14 +427,28 @@ const focus = computed(
 }
 .pupil.bow {background-position:100% 0; left:70%}
 .pupil.junior {left:50%;bottom:36%;height:30%;background-position:0 0}
-.bolt { position:absolute; inset:0 }
-.bolt img {position:absolute; object-fit:contain; filter:drop-shadow(0 0 12px #ffe3ac)}
-.bolt img:first-child {left:33%;top:20%;width:34%;height:39%;transform:rotate(68deg)}
-.bolt img:last-child {left:65%;width:12%;height:16%;top:41%;transform:rotate(-11deg)}
+.field .prop:is([data-field=seal],[data-field=manual]) img {width:min(14vw,20vh);filter:drop-shadow(0 7px 9px #111) drop-shadow(0 0 17px #e5efb8b0)}
+.field .prop[data-field=pour] img {width:min(14vw,22vh);aspect-ratio:1.7; filter:drop-shadow(0 6px 5px #09212d)}
+.moon-echo {width:min(16vw,24vh);overflow:visible;filter:drop-shadow(0 2px 6px #193e5a)}
+.moon-echo .echo {opacity:.86}
 @media (prefers-reduced-motion:no-preference) {
+  .moon-echo .tide {animation: moon-tide 4s ease-in-out infinite}
+  .moon-echo .echo {animation-delay:.58s}
+  .prop[data-field="home"] img {animation: return-blade 1.3s cubic-bezier(.17,.71,.26,1) both}
+  .prop[data-field="light"] img {animation: lamp-wick 2.1s ease-in-out infinite alternate}
   .rising {animation:swell 2s ease-in-out infinite}
   .settling {animation:scatter 2s ease-out infinite}
 }
+@keyframes moon-tide {
+  0%,100% {transform:translateY(5px) scaleY(.66);opacity:.72}
+  45% {transform:translateY(-5px) scaleY(.9);opacity:1}
+}
+@keyframes return-blade {
+  0% {opacity:0;transform: translate(190%,-65%) rotate(45deg) scale(.3)}
+  58% {opacity:1;transform: translate(-22%,6%) rotate(-28deg)}
+  100% {transform: rotate(-14deg);filter: drop-shadow(0 2px 7px #92fff5)}
+}
+@keyframes lamp-wick {to {filter: drop-shadow(0 0 17px #ffe18a)}}
 @keyframes swell {0%{transform:translateY(5px);opacity:.5}75%,100%{transform:translateY(-14px)}}
 @keyframes scatter {to{transform:scaleX(1.8);opacity:.06}}
 .water-mirror {
@@ -502,6 +564,22 @@ const focus = computed(
   object-fit: contain;
   filter: drop-shadow(0 0 10px #ffde80aa);
 }
+.prop.relic img {
+  width: min(12vw, 16vh);
+  margin-bottom: .3em;
+  filter: drop-shadow(0 6px 5px #03141499) drop-shadow(0 0 9px #fce5a270);
+}
+.prop.relic[data-field="lotus"] img { width: min(10vw, 12vh); }
+.prop.vista img {
+  width: min(15vw, 22vh);
+  aspect-ratio: 1.45;
+  object-fit: cover;
+  mask-image: radial-gradient(ellipse, black 44%, transparent 73%);
+}
+.prop.vista span { margin-top: -1em; z-index: 1; }
+.prop:is(.relic,.vista):is(:hover,:focus-visible,[aria-expanded=true]) img {
+  filter: drop-shadow(0 3px 4px #251c0d) drop-shadow(0 0 10px #ffe29a);
+}
 .hand {
   top: 71%;
   left: 49%;
@@ -543,6 +621,16 @@ const focus = computed(
   border: 1px solid #bfa878;
   border-radius: 4px;
 }
+.confirm.alternatives {
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  text-align:left;
+  line-height:1.35;
+  max-height:33%;
+  overflow:auto;
+}
+.confirm.alternatives button:last-child { grid-area:1 / 3; }
+.confirm.alternatives [data-commit] { grid-column:1; padding:.36em .72em; }
 .blade-trace { top: 49%; left: 50% }
 .blade-trace img { width: 12vh; filter: drop-shadow(0 0 8px #adffed) }
 @media (max-height: 620px), (max-width: 1050px) {

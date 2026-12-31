@@ -5,6 +5,8 @@ import { homeAudience } from "../household/reunions";
 import { build } from "../abode/state";
 import { canLend } from "../abode/cycles";
 import { knows } from "../economy/holdings";
+import { demand, specialty } from "../economy/livelihood";
+import { active } from "../economy/peers/house";
 import { meetAtlas } from "./atlas";
 import { deadlines, gathering, recoveries } from "./contested";
 import { takePupil } from "./letters";
@@ -12,6 +14,39 @@ import { lives } from "../timeline/cultivators";
 import { wenEnd } from "../household/lifetime";
 import type { Page } from "./page";
 import { sky } from "./sky";
+
+function contestCrystal(p: Page, again: boolean) {
+  const { fight, go } = p;
+  fight(
+    "star",
+    again ? "循余烬，再战阙行舟" : "从剑背夺回界源晶",
+    "阙行舟",
+    [405, 578],
+    71,
+    (w) => {
+      if (!again) {
+        go(
+          "lands",
+          w
+            ? "阙行舟收剑。星火攀上你的器纹，界源晶沉入器心，日后裂界可承反震。"
+            : "原晶落入他手。你从余烬里收回分念，掌上留了一道剑痕。合念入中期，可循痕再争。",
+          "stars",
+          w ? "iron" : "ashMark",
+          w ? "flame" : "rivalFlame",
+        );
+      } else if (w) {
+        go(
+          "keys",
+          "一念接剑，一念取晶。阙行舟看着空了的剑槽，笑了。“这回算你的。”界源晶入手，裂界时可承余震。",
+          "iron",
+        );
+      } else {
+        p.b.last = "剑背一翻，炉火隔断了两念。剑痕还在，定域前可再争。";
+      }
+    },
+    again ? "胜夺回界源晶，星火仍归他 · 定域前可再战" : "胜得火与晶 · 退败皆失，中期可再争晶",
+  );
+}
 
 export function soul(p: Page) {
   const {
@@ -64,8 +99,8 @@ export function soul(p: Page) {
       }[p.main];
       show(
         "元婴初成 · 一念千里",
-        "余雷分作两道。一道直奔眉心，一道已落在千里外的青石渡。铜钟的悬索断了，钟下还有人！",
-        "tribulation-platform-v1", "", "heavens-close",
+        "那声钟响还在耳边。余雷一分为二，一道直奔眉心，一道劈断了千里外青石渡的钟索。钟下还有人！",
+        "tribulation-platform-v1", "", "grand-thunder",
       );
       if (!s.nascentSoul.failures)
         add(
@@ -210,6 +245,7 @@ export function soul(p: Page) {
         "last-banner",
       );
       if (he) {
+        if (!v.tries) p.frame.story += "台边红旗无风自卷，剑尖凝出一滴水。";
         if (has("heHelp") && has("wick") && !has("taughtLamp"))
           add("oath", "让阮芷一同观火", "贺崇交出先入权，不必约斗", () => {
             mark("sworn", "hePeace");
@@ -368,43 +404,34 @@ export function soul(p: Page) {
     case "lands":
       gathering(p);
       break;
-    case "forgeLand":
+    case "forgeLand": {
+      const left = forgeEnd - s.month;
+      const temperMonths = 48;
       show(
         "天炉 · 先出鞘的剑",
-        "神念刚到炉前，剑已先出了鞘。阙行舟伸手按住剑背。“星火归你，界源晶归我，如何？”",
+        left < 0
+          ? "炉门已经合上。灰里留着一道剑痕，一点火星。"
+          : "虚空裂开，罡风撞上剑背那枚界源晶，竟没激起半分反震。阙行舟按住剑。“星火归你，晶归我。" +
+            (left >= temperMonths ? "要换，替我养四年剑火。”" : "不服，接我一剑。”"),
         "forge-terrace",
-        "阙行舟",
+        left >= 0 ? "阙行舟" : "",
         "iron-pass",
       );
-      if (s.month <= forgeEnd) {
-        fight(
-          "star",
-          "从剑背夺回界源晶",
-          "阙行舟",
-          578,
-          68,
-          (w) =>
-            go(
-              "lands",
-              w
-                ? "星火与原晶一同收进剑身。"
-                : "原晶落入他手。你从余烬里收回那一念。",
-              "stars",
-              w ? "iron" : "ashMark",
-              w ? "flame" : "rivalFlame",
-            ),
-          "败则原晶易主，仍能收念",
-        );
+      if (left >= 0) {
+        contestCrystal(p, false);
         if (has("qinIron") && !has("ironUsed"))
-          next(
+          add(
             "tryIron",
             "用木匣里的玄铁试炉",
-            "lands",
-            "玄铁熔成一线。隔着千里，听雪也响了一声。星火入器，原晶归了阙行舟。",
-            "stars",
-            "flame",
-            "ironUsed",
-            "splitFire",
+            "熔掉玄铁，与听雪分火 · 让出界源晶",
+            () => go(
+              "lands",
+              "玄铁熔成一线。隔着千里，听雪也响了一声。星火入器，原晶归了阙行舟。",
+              "stars",
+              "flame",
+              "ironUsed",
+              "splitFire",
+            ),
           );
         if (qin && has("qinGift") && v.funds.qin >= 12000)
           buy(
@@ -412,7 +439,7 @@ export function soul(p: Page) {
             "与照晚分炉",
             32000,
             2,
-            "她另出一万二，原晶让给阙行舟",
+            "她另出一万二，同取星火 · 让出界源晶",
             () => {
               v.funds.qin -= 12000;
               go(
@@ -424,16 +451,32 @@ export function soul(p: Page) {
               );
             },
           ).blocked = s.month + 2 > forgeEnd ? "来不及分炉" : p.cost(32000);
-        next(
+        add(
           "co",
-          "分火给他",
-          "lands",
-          "阙行舟接过原晶，替你留下了一点星火。",
-          "stars",
-          "flame",
+          "应下，取星火",
+          "攻势更强，定域时火随雷走 · 让出界源晶",
+          () => go("lands", "阙行舟连剑带晶归鞘。星火附上你的器纹，锋芒又长了一寸。", "stars", "flame"),
+        );
+        add(
+          "temperForCrystal",
+          "替他养剑火，换界源晶",
+          "分念守炉 · 裂界减轻反震，星火归他",
+          () => {
+            go(
+              "lands",
+              "第四年，火光走遍剑脊。阙行舟屈指一弹，界源晶落入你掌心。“试试，震得动么？”",
+              "stars",
+              "iron",
+              "rivalFlame",
+            );
+            p.b.cue = "vault-bronze";
+          },
+          left < temperMonths ? "封炉前只余" + left + "月，养不满四年" : "",
+          temperMonths,
         );
       } else next("trace", "循余烬收念", "lands", "炉门合拢。", "stars");
       break;
+    }
     case "valley":
       show(
         "无春 · 一只老去的手",
@@ -607,13 +650,23 @@ export function soul(p: Page) {
       );
       const flowers = saltField(s);
       if (flowers) p.frame.story += " 隔山望去，" + flowers;
+      if (s.estate?.peers && !s.estate.peers.deals.gem) {
+        p.frame.story += " 商盟飞帖落在灯下。三峰事了，归墟晶心开拍，宜备六上品。买者得雷契，收网后仍可引髓。";
+        const work = specialty(s);
+        if (demand(s).orders && work.ready && s.estate.upper < 6)
+          p.frame.story += " 集市" + work.name + "可得两上品。";
+      }
       train(599, "onePlace");
       break;
     case "onePlace":
       show(
         "收念 · 咫尺千里",
         has("stars")
-          ? "天炉里的火随你呼吸。洞府里衣角刚被烧穿，千里外的火舌也舔到了同一处。"
+          ? has("flame")
+            ? "天炉里的火随你呼吸。洞府里衣角刚被烧穿，千里外的火舌也舔到了同一处。"
+            : has("iron")
+              ? "千里外，炉壁轰然崩裂。你试着将界源晶按在掌中，震到一半的茶盏忽然落稳了。"
+              : "炉里的余烬被风吹起。你屈指轻叩，千里外的炉壁上也响了一声。"
           : has("spring")
             ? "远处的泉水温了。掌心里，一截母根正随脉息起伏。"
             : "暗星藏在自己的影子里。你停步，它却还在走。",
@@ -1074,6 +1127,19 @@ export function soul(p: Page) {
       break;
     default:
       sky(p);
+      if (
+        v.scene === "keys" &&
+        v.power === 600 &&
+        has("firstDomain") &&
+        has("ashMark") &&
+        has("rivalFlame") &&
+        !has("iron") &&
+        active(s, "que")
+      ) {
+        p.frame.story += " 掌中余烬忽明。阙行舟的剑音从天炉传来。“界源晶还封在我剑下。上回那一剑，接得住了么？”";
+        if (v.duel?.source === "star") p.frame.background = "forge-terrace";
+        contestCrystal(p, true);
+      }
   }
   recoveries(p);
 }

@@ -256,6 +256,39 @@ it("导流只在蓄势时出现，征兆可读，误判反噬，自动不替玩�
   }
 });
 
+it("六印先辨影才可截印，误截仍拆正招，重载不换落点，自动不替人押注", () => {
+  const first = at.seals!;
+  const waiting = play(first, "discern");
+  const options = highView(waiting).list.filter(a=>a.id.startsWith("ward"));
+  expect(options).toHaveLength(2);
+  const target = options.find(a=>a.text.includes("消融"))!;
+  const feint = options.find(a=>a.text.includes("凝结"))!;
+  const right = play(waiting, target.id);
+  const wrong = play(waiting, feint.id);
+  expect(play(migrateSave(JSON.parse(JSON.stringify(waiting)))!,target.id)).toEqual(right);
+  expect(right.qiJourney.volume!.last).toContain("听松追剑");
+  expect(wrong.qiJourney.volume!.last).toContain("误中虚影");
+  expect(wrong.qiJourney.volume!.last).not.toMatch(/六印合围·失守|六印合围·反制/);
+  expect(right.high!.duel!.enemy).toBeLessThan(wrong.high!.duel!.enemy);
+  expect([right.seed, right.month, right.herbs]).toEqual([wrong.seed, waiting.month, waiting.herbs]);
+  expect(highView(right).frame.tell).toContain("守势化劲可散余劲");
+  expect(play(waiting,"auto").qiJourney.volume!.last).not.toMatch(/截左印|截右印/);
+  for (const s of [first, right]) {
+    expect(dispatch(s,{ type:"volume",id:"no-target",step:s.qiJourney.volume!.step,action:target.id })).toBe(s);
+  }
+});
+
+it("沉钟已开战的旧档保留原上限，拒绝相差一点的伪上限", () => {
+  const s = structuredClone(at.bell!);
+  const d = s.high!.duel!;
+  expect(d.maxEnemy).toBe(367 * d.enemyScale!);
+  d.enemy = d.maxEnemy = 460 * d.enemyScale!;
+  const restored = migrateSave(JSON.parse(JSON.stringify(s)))!;
+  expect(play(restored,"guard").high!.duel!.maxEnemy).toBe(d.maxEnemy);
+  d.maxEnemy++;
+  expect(validState(s)).toBe(false);
+});
+
 it("四阶首合随主修起势，预览不落账，三阶和停用时不能冒领", () => {
   for (const main of ["blade", "breath", "spring"] as const) {
     const s = structuredClone(at.storm1!);

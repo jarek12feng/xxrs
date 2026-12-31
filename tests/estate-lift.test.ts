@@ -1,8 +1,7 @@
 // @vitest-environment happy-dom
-import { createApp, h, nextTick, shallowRef } from "vue";
-import { expect, it, vi } from "vitest";
+
+import { expect, it } from "vitest";
 import { dispatch, validState, migrateSave, type Intent } from "../src/core";
-import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import { estateLift, liftRoots } from "../src/foundation-journey/estate-lift";
 import { growthQuote } from "../src/foundation-journey/growth";
 import { estateLiftCheckpoint } from "./estate-lift-checkpoint";
@@ -55,29 +54,4 @@ it("没赴约也没听泥样不算悟法；不跨地、跨境、绕准备或混�
   expect(swift.month).toBe(fresh.month);
   expect(swift.foundationJourney.growth.routes.estate.choice).toBe("swift");
   expect(send(swift,action)).toBe(swift);
-});
-
-it("听架底、试错、托住和离开都不提交，明确守床才提交一次",async()=>{
-  vi.useFakeTimers();
-  const game=shallowRef(fresh),host=document.body.appendChild(document.createElement("div"));
-  const act=vi.fn((intent:Intent)=>{game.value=dispatch(game.value,{...intent,id:"settle"});});
-  const app=createApp({render:()=>h(FoundationPanel,{game:game.value,busy:false,onAct:act})});
-  const click=async(label:string)=>{
-    const b=[...host.querySelectorAll("button")].find(b=>(b.getAttribute("aria-label")??b.textContent)?.includes(label));
-    expect(b,label).toBeTruthy();expect(b!.disabled).toBe(false);b!.click();await nextTick();
-    await vi.advanceTimersByTimeAsync(3000);await nextTick();
-  };
-  try{
-    app.mount(host);
-    await click("失稳的灵根床");await click("探入筑基");await click("随水涨");
-    expect(host.textContent).toContain("木架一滑");
-    await click("等水退");await click("另议用草");
-    expect(host.textContent).toContain("取成熟药心");
-    await click("去看失稳");await click("探入筑基");await click("等水退");
-    expect(act).not.toHaveBeenCalled();
-    await click("合力扶正");
-    expect(act).toHaveBeenCalledExactlyOnceWith({type:"foundationJourney",action:liftRoots("ebb")});
-    expect(host.textContent).toContain("三株灵草");
-    expect(host.textContent).not.toContain("合力扶正");
-  }finally{app.unmount();host.remove();vi.useRealTimers();}
 });

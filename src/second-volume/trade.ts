@@ -3,9 +3,27 @@ import type { Page } from "./page";
 import { people, type Person, type Second } from "./state";
 type Lot = Second["lot"];
 const goods = { crystal: "沉纹矿晶", mirror: "照隙镜", medicine: "凝露芝心" };
-export function acquire(p: Page) {
-  p.g.medicine++;
-  p.g.gathered++;
+export function acquire(p: Page, count = 1) {
+  p.g.medicine += count;
+  p.g.gathered += count;
+}
+// Only the unopened transfer casket still holds the second bud in its wax seal.
+function appraisal(p: Page) {
+  if (p.main === "spring") return "长春诀探得封蜡中另有一蕊";
+  if (p.v.mirror === "me" && p.s.treasures.owned.mirror > 0)
+    return "照隙镜映出封蜡中的第二蕊";
+  return "";
+}
+function purpose(p: Page, lot: Lot) {
+  if (lot === "crystal") return "可重铸二阶主器";
+  if (lot === "mirror") return "断潮合印免阵资，可辨药匣暗蕊";
+  return appraisal(p) ? "双蕊可供两炉" : "一月取芝心，免闯药圃";
+}
+function rivalUse(lot: Lot, buyer: Person) {
+  if (lot === "medicine") return "芝心已入炉。";
+  if (lot === "crystal")
+    return buyer === "he" ? "贺崇将矿晶嵌进剑锋。" : "秦照晚以矿晶引火入听雪。";
+  return buyer === "ye" ? "叶照把阵钉扣上照隙镜。" : "苏婉宁以照隙镜补盘，水面映出双月。";
 }
 export function bidder(v: Second, lot: Lot): Person {
   if (lot === "medicine")
@@ -13,7 +31,7 @@ export function bidder(v: Second, lot: Lot): Person {
   if (lot === "mirror") return v.flags.pan ? "ye" : "su";
   return v.flags.furnace ? "he" : "qin";
 }
-export function settleLot(v: Second, lot: Lot, n: number) {
+function settleLot(v: Second, lot: Lot, n: number) {
   const buyer = bidder(v, lot);
   const seller = lot === "medicine" && v.holder !== "none" ? v.holder : "hall";
   v.cash[buyer] -= n;
@@ -25,7 +43,13 @@ export function settleLot(v: Second, lot: Lot, n: number) {
   }
   if (lot === "mirror") v.mirror = buyer;
   if (lot === "medicine") v.holder = "none";
-  return people[buyer];
+}
+export function unattendedLot(v: Second, lot: "mirror" | "crystal") {
+  const buyer = bidder(v, lot);
+  const price = Math.min(lot === "mirror" ? 180 : 160, 20 * Math.floor(v.cash[buyer] / 20));
+  if (price < 100) return goods[lot] + "流拍。";
+  settleLot(v, lot, price);
+  return price + " 石落槌，" + rivalUse(lot, buyer);
 }
 export function auction(p: Page, lot: Lot) {
   const { v, s, f, go, add, roll } = p;
@@ -42,12 +66,10 @@ export function auction(p: Page, lot: Lot) {
   add(
     "bid" + lot,
     when + " · " + goods[lot],
-    people[buyer] +
-      "应价 · " +
-      start +
-      " 石起 · 尚余 " +
-      (v.due - s.month) +
-      " 月",
+    people[buyer] + "出 " + start + " 石 · 余 " + (v.due - s.month) +
+      " 月 · " + purpose(p, lot) +
+      (lot !== "medicine" && f.free && v.due === s.month + 1
+        ? " · 归来免炉已过，另付360石" : ""),
     () => {
       v.lot = lot;
       v.bid = start;
@@ -61,7 +83,7 @@ export function auction(p: Page, lot: Lot) {
       );
       go("market", people[buyer] + "举起了号牌。", "vault-bronze");
     },
-    s.stones < start + 20 ? "备足 " + (start + 20) + " 石再去" : "",
+    s.stones < start + 20 ? "首口还差 " + (start + 20 - s.stones) + " 石" : "",
     1,
   );
 }
@@ -71,6 +93,7 @@ export function market(p: Page) {
   const lot = v.lot,
     buyer = bidder(v, lot);
   const seller = lot === "medicine" && v.holder !== "none" ? v.holder : "hall";
+  const insight = lot === "medicine" ? appraisal(p) : "";
   function close(mine: boolean, n: number) {
     if (mine) pay(n, seller);
     else settleLot(v, lot, n);
@@ -90,7 +113,7 @@ export function market(p: Page) {
     }
     if (lot === "medicine") {
       v.holder = "none";
-      if (mine) acquire(p);
+      if (mine) acquire(p, insight ? 2 : 1);
     }
     v.bid = v.ceiling = 0;
     go(
@@ -101,20 +124,27 @@ export function market(p: Page) {
         " 石取走" +
         goods[lot] +
         "。" +
-        (!mine && lot === "medicine" ? "芝心已入炉。" : ""),
+        (!mine ? rivalUse(lot, buyer)
+          : insight ? insight + "。你沿蜡纹分封两蕊，足开两炉。"
+          : lot === "mirror" ? "镜背显出断潮闸纹。合印时御镜可省阵资。"
+          : lot === "crystal" ? "矿晶可重铸灵剑或灵瓶。"
+          : "芝心封好，足开一炉。"),
       "vault-bronze",
     );
   }
   show(
     "晴川 · " + goods[lot],
-    people[buyer] +
+    (insight ? insight + "。" : "") +
+      people[buyer] +
       "出到 " +
       v.bid +
       " 石。" +
       (buyer === "su"
         ? "“我的盘还裂着，这面镜子我得带回去。”"
         : buyer === "he"
-          ? "贺崇左手举牌，解开了腰边的药囊。"
+          ? lot === "crystal" ? "贺崇横剑比了比晶纹。“只差这一截锋。”" : "贺崇左手举牌，解开了腰边的药囊。"
+          : buyer === "ye"
+            ? "叶照把阵钉贴上镜背。钉影悄然没入镜中。"
           : "桌上只剩最后一张卖契。再无人应价，就要交割了。"),
     "market-hall",
     people[buyer],
@@ -124,7 +154,7 @@ export function market(p: Page) {
     add(
       "up" + step,
       "出 " + n + " 石",
-      "若被压价，无须付钱",
+      purpose(p, lot) + " · 被压价不扣钱",
       () => {
         if (n >= v.ceiling) close(true, n);
         else {
@@ -135,7 +165,7 @@ export function market(p: Page) {
       cost(n),
     );
   }
-  add("pass", "收牌", people[buyer] + "得" + goods[lot], () =>
+  add("pass", "收牌", people[buyer] + "得" + goods[lot] + " · 不再转卖", () =>
     close(false, v.bid),
   );
 }

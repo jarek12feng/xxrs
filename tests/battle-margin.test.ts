@@ -5,12 +5,11 @@ import {
   MARGIN_STUDY_CAP,
 } from "../src/battle-margin";
 import { dispatch } from "../src/core";
-import { expeditionSession } from "../tools/expedition-simulation";
+
 import { foundationCombatFixture } from "../tools/foundation-combat-fixture";
 import { foundationPower } from "../src/foundation-journey/combat";
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { startBattle } from "../src/combat";
-import { encounters } from "../src/expedition/content";
 
 it("grades a settled battle by remaining vigor and turns, never by win/loss", () => {
   expect(battleMargin({ hp: 14, turn: 5 }, 20, 12)).toBe("clean");
@@ -34,22 +33,6 @@ it("pays one study point only on a clean win, and nothing once knowledge is full
   // A long, bruising win still counts as a win; it just teaches nothing extra.
   expect(grantMarginReward({ study: 2 }, { hp: 8, turn: 6 }, 20, 12)).toBe("");
   expect(grantMarginReward({ study: 2 }, { hp: 4, turn: 11 }, 20, 12)).toBe("");
-});
-
-it("an unhurried escort clear returns the margin in the same result line", () => {
-  const p = expeditionSession();
-  p.prepare();
-  p.send({ type: "expedition", action: "accept" });
-  p.send({ type: "expedition", action: "enter" });
-  const duel = p.state.expedition.duel!;
-  duel.enemy = 1;
-  duel.hp = 999;
-  const study = p.state.study;
-  const pattern = encounters[0]!.pattern;
-  p.send({ type: "expedition", action: pattern[duel.turn % pattern.length] });
-  expect(p.state.expedition.cleared).toBe(1);
-  // The session helper immediately records the escort reward, so the margin is read from study.
-  expect(p.state.study).toBe(Math.min(MARGIN_STUDY_CAP, study + 1));
 });
 
 it("only the first foundation clear pays a margin; a rematch does not", () => {

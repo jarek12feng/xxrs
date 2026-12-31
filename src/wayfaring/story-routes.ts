@@ -1,6 +1,11 @@
 import { knowsInland, knowsLandmark } from './discovery';
 import { lizhaoRoundTripArrived, lizhaoStoryRoute } from "./lizhao-route";
-import { qiNarrativeQuote, qiNarrativeTravel, qiNarrativeDestinations, qiNarrativeLocation } from "../qi-journey/narrative";
+import {
+  qiNarrativeQuote,
+  qiNarrativeTravel,
+  qiNarrativeDestinations,
+  qiNarrativeLocation,
+} from "../qi-journey/narrative";
 import { travelQuote, travelLocation, preferredTravelMode } from "./rules";
 import { sites as inlandSites } from "./routes";
 import { additionalStoryRoute, additionalArrival } from "./additional-story";
@@ -17,12 +22,10 @@ import { goldenQuote } from "../golden-core/rules";
 import { seaQuote } from "../outer-sea/rules";
 import { conclaveQuote } from "../conclave/rules";
 import { contestError } from "../sect-contest/rules";
-import { expeditionError } from "../expedition/rules";
-import { encounters } from "../expedition/content";
+
 import { returnInvitation } from "../qi-journey/invitation";
 import { preparationRoutes, type PreparationRoute } from "../qi-journey/preparation";
 import { passageIntent } from "./passage";
-import { nascentStoryRoute } from "./nascent-route";
 export interface MapSite {
   id: string;
   name: string;
@@ -70,7 +73,7 @@ export function coastalPassagePath(from: string, to: string) {
     ? [from, "wall", to] : [from, to];
 }
 export interface StoryRoute {
-  domain: "nascentJourney" | "lizhao" | "inland" | "qiNarrative" | "opening" | "road" | "mist" | "qi" | "golden" | "sea" | "conclave" | "pact" | "contest" | "escort" | "valley" | "peak" | "oldSea" | "relic" | "social" | "companion" | "service";
+  domain: "lizhao" | "inland" | "qiNarrative" | "opening" | "road" | "mist" | "qi" | "golden" | "sea" | "conclave" | "pact" | "contest" | "escort" | "valley" | "peak" | "oldSea" | "relic" | "social" | "companion" | "service";
   intent: Intent;
   from: string;
   to: string;
@@ -93,7 +96,6 @@ export interface StoryRoute {
   roundTripVia?: string;
 }
 export function storyLocation(s: State, domain: StoryRoute["domain"]) {
-  if (domain === "nascentJourney") return s.nascentJourney.location;
   if (domain === "lizhao") return s.lizhao.location;
   if (domain === "inland") return travelLocation(s);
   if (domain === "qiNarrative") return qiNarrativeLocation(s);
@@ -124,7 +126,6 @@ export function storyLocation(s: State, domain: StoryRoute["domain"]) {
 }
 /** Read-only adapters reuse the same domain quotes as command settlement. No speculative dispatch/RNG. */
 function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
-  if (intent.type === "nascentJourney") return nascentStoryRoute(s, intent);
   if (intent.type === "lizhao") return lizhaoStoryRoute(s, intent);
   const base = {
     intent,
@@ -182,18 +183,6 @@ function authoredStoryRoute(s: State, intent: Intent): StoryRoute | null {
     const back=intent.action.kind==='leave';
     return pair('contest','青岳宗山门 · 宗门内比',back?'court':'home',back?'home':'court',
       back?['松间石台','听松行前居']:['听松行前居','松间石台'],15,{error:contestError(s,intent.action)});
-  }
-  if (intent.type==='expedition' && ['enter','withdraw'].includes(intent.action)) {
-    const back=intent.action==='withdraw';
-    const encounter=encounters[s.expedition.cleared];
-    if(!encounter)return null;
-    const origin = s.adventure.road.stage;
-    const name = roadScenes[origin].name;
-    const route = pair('escort','青嶂药路 · '+encounter.name,back?'site':origin,back?origin:'site',
-      back?[encounter.name,name]:[name,encounter.name],s.expedition.cleared===2?60:30,
-      {error:expeditionError(s,intent.action),months:back?0:1,stones:back?0:encounter.cost});
-    if (!back) route.note = "筹备一月，抵达才扣补给。若中途赴约，回来须重新筹备。";
-    return route;
   }
   if (intent.type==='qiJourney' && (/^prep:(medicine|sect|wander):(trial|invite)$/.test(intent.action) || (intent.action==='withdraw' && s.qiJourney.trial))) {
     const back=intent.action==='withdraw';

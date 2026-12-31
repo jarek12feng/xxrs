@@ -139,7 +139,7 @@ it.each(["cinema-grand-well", "sealed-depths"] as const)(
     } finally { player.dispose(); }
   },
 );
-it.each(["cloud-prologue", "cinema-golden", "cinema-vow", "cinema-vow-su"] as const)("balances %s against field music even during dialogue and pending transitions", async cue => {
+it.each(["cloud-prologue", "cinema-grand-elixir", "cinema-vow", "cinema-vow-su"] as const)("balances %s against field music even during dialogue and pending transitions", async cue => {
   const { player, audios, pending } = setup(true);
   try {
     player.scene(cue);

@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { expect, it } from "vitest";
-import { createApp, h, nextTick } from "vue";
+
 import { createCultivator } from "../tools/cultivator-fixture";
 import { adultAgeMonths } from "../src/hero-age";
-import { dispatchSocial, relationshipGoal } from "../src/social";
+import { dispatchSocial } from "../src/social";
 import { companionshipView } from "../src/companionship/view";
 import { hasCompanionRevisited, runCompanionship } from "../src/companionship/rules";
 import { plans } from "../src/companionship/content";
@@ -13,19 +13,10 @@ import { account, cliffLetters } from "../src/foundation-journey/tide-cliff/stor
 import { cliffReply } from "../src/foundation-journey/tide-cliff/player";
 import { invitation, observation, raceLine, rivalNews } from "../src/foundation-journey/moon/story";
 import { mirrorOwner } from "../src/foundation-journey/moon/record";
-import MoonScene from "../src/foundation-journey/moon/MoonScene.vue";
-import { pactCompany } from "../src/secret-pact/pact-company";
-import { rescueCampWitness } from "../src/foundation-journey/rescue-camp";
-import { companionPresent } from "../src/friend-journey/presence";
+
 import { sideClosure } from "../src/foundation-journey/side-closure";
-import { journeyPresentation } from "../src/foundation-journey/view";
-import { foundationCompanionPresent } from "../src/foundation-journey/scene-performance";
+
 import { firstRosterEnds } from "../src/timeline/first-roster";
-import { rulerHandover } from "../src/timeline/cultivators";
-import { ferryKin } from "../src/foundation-journey/ferry-inquiry";
-import { advancePlot } from "../src/foundation-journey/plot";
-import { tieMoves } from "../src/ties/rules";
-import Letters from "../src/ties/LettersScene.vue";
 
 function survey() {
   const s = createCultivator("江篱", "wood", 1, "insightful", "male");
@@ -38,44 +29,6 @@ function survey() {
   s.secretPact.trial = "complete";
   return s;
 }
-
-it.each([200, 500])("苏婉宁已知寿元 %i 年，分别核对界前、当月、界后和各段约书", (years) => {
-  for (const offset of [-1, 0, 1]) {
-    for (const bond of ["yes", "wait", "apart", "release", "covenant", "friends"] as const) {
-      const s = survey();
-      s.realm = years === 200 ? 2 : 3;
-      if (years === 500) {
-        s.goldenStory.companionGoldenAt = 100;
-        s.goldenStory.companionConfirmedAt = 105;
-      }
-      s.month = s.social.metMonth! + (years - 24) * 12 + offset;
-      s.age = 168 + s.month;
-      s.social.bonded = bond !== "friends" && bond !== "release";
-      s.social.answers.pledge = bond === "friends" ? "friends" : "yes";
-      if (bond === "covenant") s.foundationJourney.bond = "covenant";
-      if (bond === "release" || bond === "wait" || bond === "apart")
-        s.ties = { choice: bond, decided: 42 };
-      expect(companionPresent(s)).toBe(offset < 0);
-      expect(foundationCompanionPresent(s, "relationship")).toBe(offset < 0);
-      expect(journeyPresentation(s, true).speaker).toBe(offset < 0 ? "苏婉宁" : "");
-      expect(tieMoves(s).includes("release")).toBe(offset < 0 && (bond === "yes" || bond === "wait"));
-      const host = document.createElement("div");
-      const app = createApp({ render: () => h(Letters, { game: s, busy: false }) });
-      app.mount(host);
-      try {
-        expect(!!host.querySelector('img[alt="苏婉宁"]')).toBe(offset < 0);
-        if (offset >= 0) {
-          expect(host.textContent).toContain("近信");
-          expect(host.textContent).not.toMatch(/夫君|签下约书|归还约书|各修其道，/);
-          expect(relationshipGoal(s)).toContain("近信");
-          expect(dispatchSocial(s, { type: "background", id: "past" }, x => x)).toBe(s);
-        }
-      } finally {
-        app.unmount();
-      }
-    }
-  }
-});
 
 it("赴约途中刚越过可靠消息的年限，不凭旧约在终点生成对话", () => {
   const s = survey();
@@ -165,78 +118,6 @@ it.each(["public", "detour"] as const)("旧版同行 %s 回访按所选的路交
   expect(runCompanionship(visited, "revisit", "again")).toBe(visited);
 });
 
-it("已察过灯穗和铜镜仍可逐件重看，保留测得的实路，不重收费用", async () => {
-  const s = survey();
-  s.foundationJourney.location = "frontier";
-  s.foundationJourney.moon = { sent: s.month, mirror: true, lamp: true, measured: "mirror" };
-  const host = document.createElement("div");
-  let acted = false;
-  const app = createApp({ render: () => h(MoonScene, { game: s, busy: false, onAct: () => { acted = true; } }) });
-  app.mount(host);
-  try {
-    for (const a of ["mirror", "lamp"] as const) {
-      host.querySelector<HTMLButtonElement>(".spot." + a)!.click();
-      await nextTick();
-      expect(host.textContent).toContain(observation(s, a));
-      expect(host.textContent).toContain(observation(s, "measure"));
-      expect(acted).toBe(false);
-    }
-  } finally {
-    app.unmount();
-  }
-});
-
-it.each(["edge", "echo", "bloom"] as const)("月潭预览 %s 时 Esc 先取消，再回古道", async prize => {
-  const s = survey();
-  s.foundationJourney.location = "frontier";
-  s.foundationJourney.moon = { sent: s.month - (prize === "echo" ? 6 : 5), bank: "flame", wonAt: s.month, lotus: true };
-  const host = document.body.appendChild(document.createElement("div"));
-  let acted = false, closed = false;
-  const app = createApp({
-    render: () => h(MoonScene, {
-      game: s, busy: false,
-      onAct: () => { acted = true; },
-      onClose: () => { closed = true; },
-    }),
-  });
-  const escape = async () => {
-    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    await nextTick();
-    await nextTick();
-  };
-  const selector = `[data-prize="${prize}"]`;
-  app.mount(host);
-  try {
-    host.querySelector<HTMLButtonElement>(selector)!.click();
-    await nextTick();
-    await nextTick();
-    expect(document.activeElement?.textContent).toBe("再看看");
-    await escape();
-    expect(document.activeElement).toBe(host.querySelector(selector));
-    expect(closed).toBe(false);
-    await escape();
-    expect(closed).toBe(true);
-    expect(acted).toBe(false);
-  } finally {
-    app.unmount();
-    host.remove();
-  }
-});
-
-it.each(["player", "rival"] as const)("照玄府 %s 先动手，贺崇和叶照分别说出所见", aggressor => {
-  const s = survey();
-  Object.assign(s.secretPact, { site: "zhaoxuan", stage: "betrayed", aggressor });
-  const actors = pactCompany(s.secretPact);
-  expect(actors.map(a => a.speaker)).toEqual(["贺崇", "叶照"]);
-  expect(actors[0].speech).toContain(aggressor === "player" ? "来抢" : "等不了");
-  expect(actors[1].speech).toContain(aggressor === "player" ? "你倒先动" : "贺崇，收剑");
-  s.secretPact.site = "away";
-  s.foundationJourney.location = "frontier";
-  expect(rescueCampWitness(s)?.name).toBe("苏婉宁");
-  s.foundationJourney.target = "party";
-  expect(rescueCampWitness(s)?.name).toBe("闻岑");
-});
-
 it.each([-1, 0, 1])("换班前后 %i 月，雪线三种去向和药庄三种分家各认当值的人", (offset) => {
   const s = survey(), q = s.foundationJourney;
   Object.assign(s, { proofChronicle: { entries: [{ fact: "foundation", month: 120 }] } });
@@ -258,26 +139,5 @@ it.each([-1, 0, 1])("换班前后 %i 月，雪线三种去向和药庄三种分�
       expect(sideClosure(s)?.speaker).toBe(offset < 0 ? "阙明棠" : "阙家掌柜");
       if (offset >= 0) expect(sideClosure(s)?.reply).not.toContain("阙姑娘");
     }
-  }
-});
-
-it.each([-1, 0, 1])("渡尺移交前后 %i 月，先放船再核查的案卷不重演离渡", offset => {
-  for (const prior of ["break", "escort"] as const) {
-    const s = survey(), q = s.foundationJourney;
-    s.month = rulerHandover + offset;
-    q.location = "ferry";
-    q.ferry = 4;
-    q.ferryOutcome = prior;
-    advancePlot(s, { kind: "sister" });
-    expect(q.last).not.toContain("探沉井");
-    expect(ferryKin(s, true).speaker).toBe(offset < 0 ? "郁青" : "守案药师");
-    advancePlot(s, { kind: "evidence", evidence: "paper" });
-    advancePlot(s, { kind: "reuniteSister" });
-    expect(ferryKin(s, true).speaker).toBe(offset < 0 ? "郁晚舟" : "守案药师");
-    advancePlot(s, { kind: "consent" });
-    advancePlot(s, { kind: "ferryOutcome", outcome: "open" });
-    expect(q.last).toContain(prior === "break" ? "副联" : "渡客");
-    expect(q.last).not.toContain("头一条船");
-    expect(ferryKin(s, true).speech).toContain("住处");
   }
 });

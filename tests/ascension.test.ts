@@ -1,14 +1,15 @@
+import { goldenReadyState } from "./realm-fixtures";
 import { withoutChronicle, withoutShadows } from './legacy-world';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { actionReceipt } from "../src/action-feedback";
 import { SAVE_VERSION } from "../src/save-version";
-import { describe,it,expect } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { createGame as createNewGame, dispatch, validState, migrateSave, type State, type Intent } from "../src/core";
 import { foundationStep } from '../tools/foundation-playthrough';
 import { ascensionOptions } from '../src/ascension/rules';
 import { breakthroughDetails, goldenChance } from '../src/progression';
 import { outerSeaCheckpoint } from '../tools/outer-sea-checkpoint';
-import goldenReady from '../docs/promotion-save-play-20261116/golden-ready.json';
+const goldenReady = goldenReadyState();
 function foundationReady() {
  let s=createGame('行功验收','wood',847293);
  for(let i=0;i<600;i++) {
@@ -61,7 +62,7 @@ describe('三段行功',()=>{
  });
  it('旧35档保留装备并初始化行功，损坏与未来档拒绝',()=>{
   const s=outerSeaCheckpoint(),old={...withoutChronicle(s),version:35};
-  const n=migrateSave(old);expect(n.version).toBe(SAVE_VERSION);expect(n.treasures).toEqual(s.treasures);expect(n.ascension).toBeNull();
+  expect(()=>migrateSave(old)).toThrow();
   expect(()=>migrateSave({...s,version:SAVE_VERSION + 1})).toThrow();
   expect(validState({...s,ascension:{realm:1,step:3,strain:-1,history:[]}})).toBe(false);
  });
@@ -193,14 +194,14 @@ it.each([
   expect(success.log.some(entry => entry.text.includes(`判定 ${finalRoll}/100`))).toBe(true);
 });
 
-it('v84 已有失手的档案原样接续，拒绝伪造的失手记录和不合法的当前记录', () => {
+it('拒绝 v84 存档和不合法的失手记录', () => {
   const ready = foundationReady();
   ready.seed = 15872;
   const settled = send(ready, { type: 'break', pill: true });
   const { foundationSetback, ...snapshot } = settled;
   const old = { ...withoutShadows(snapshot), version: 84 };
-  const migrated = migrateSave(old);
-  expect(migrated).toEqual({ ...old, version: SAVE_VERSION });
+  expect(() => migrateSave(old)).toThrow();
+  const migrated = migrateSave(snapshot);
   expect(old.version).toBe(84);
   expect(() => migrateSave({ ...old, foundationSetback })).toThrow();
   expect(() => migrateSave({ ...migrated, foundationSetback: { streak: 2 } })).toThrow();

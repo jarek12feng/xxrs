@@ -1,14 +1,7 @@
 // @vitest-environment happy-dom
-import { createApp, h, nextTick, shallowRef } from "vue";
+
 import { it, expect } from "vitest";
-import {
-  createGame,
-  dispatch,
-  migrateSave,
-  validState,
-  type Intent,
-  type State,
-} from "../src/core";
+import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { beforeCrossing } from "./legacy-world";
 import {
   crossroads,
@@ -16,49 +9,29 @@ import {
   validCrossroads,
   type CrossroadsCommand,
 } from "../src/progression/foundation-crossroads";
-import Panel from "../src/presentation/FoundationCrossroads.vue";
-import spring from "../docs/verification/turning-point-p2/spring.json";
-import { readFoundationLines } from "../tools/foundation-route-update";
-import blade from "../docs/verification/turning-point-p2/blade.json";
-import breath from "../docs/verification/turning-point-p2/breath.json";
+import { journeyCheckpoint, journeyPlayer } from "../tools/foundation-journey-checkpoint";
 
-const routes = [
-  {
-    form: "spring",
-    path: "wood",
-    seed: 2961362219,
-    aptitude: "sturdy",
-    steps: spring,
-  },
-  {
-    form: "blade",
-    path: "sword",
-    seed: 1688394030,
-    aptitude: "perceptive",
-    steps: blade,
-  },
-  {
-    form: "breath",
-    path: "wood",
-    seed: 3900277394,
-    aptitude: "insightful",
-    steps: breath,
-  },
-] as const;
+const routes = [{ form: "spring" }, { form: "blade" }, { form: "breath" }] as const;
 
-// Ignore both opportunities all the way to the first late-stage visit home.
-function play(route: (typeof routes)[number]) {
-  let s = createGame("林青", route.path, route.seed, route.aptitude, "male");
-  let middle: State | undefined;
-  for (const [i, action] of readFoundationLines(route.steps as Intent[]).entries()) {
-    const next = dispatch(s, { ...action, id: "travel-" + i });
-    if (next === s) throw Error("行旅中断 " + i);
-    s = next;
-    if (!middle && s.foundationJourney.location === "home" && crossroads(s).length === 1) middle = s;
-    if (middle && crossroads(s).length === 2) return { middle, late: s };
+// Two independent return visits, before either letter has been opened.
+function play({ form }: (typeof routes)[number]) {
+  function visit(late: boolean) {
+    const p = journeyPlayer(journeyCheckpoint("male", late, form === "blade" ? "sword" : "wood", form));
+    if (!late) {
+      p.act({ kind: "travel", destination: "ferry" });
+      p.fight("well");
+      p.act({ kind: "inherit", technique: form });
+      p.fight("exit");
+      p.act({ kind: "ferryOutcome", outcome: "escort" });
+      p.cultivate(255);
+    }
+    p.act({ kind: "travel", destination: "home" });
+    if (p.state.herbs < 4) p.send({ type: "supplies" });
+    return p.state;
   }
-  throw Error("未回洞府");
+  return { middle: visit(false), late: visit(true) };
 }
+
 const load = (s: State) => migrateSave(JSON.parse(JSON.stringify(s)));
 const command = (
   s: State,
@@ -165,9 +138,10 @@ it("瓶颈不溢出，离府、事务、寿元不足或陈旧命令均不结算"
 
 it("旧档不发奖励，跨版本、伪造阶段和未来回信不能载入", () => {
   const { middle: s } = play(routes[1]);
-  const upgraded = migrateSave({ ...beforeCrossing(s), version: 126 });
-  expect(upgraded.foundationCrossroads).toBeUndefined();
-  expect(upgraded.stones).toBe(s.stones);
+  expect(() => migrateSave({ ...beforeCrossing(s), version: 126 })).toThrow();
+  const reloaded = load(s);
+  expect(reloaded.foundationCrossroads).toBeUndefined();
+  expect(reloaded.stones).toBe(s.stones);
   const used = dispatch(s, command(s, 200, "keep"));
   expect(validCrossroads(used, 126)).toBe(false);
   expect(() => migrateSave({ ...used, version: 126 })).toThrow();
@@ -182,40 +156,5 @@ it("旧档不发奖励，跨版本、伪造阶段和未来回信不能载入", (
   ]) {
     const invalid = { ...used, foundationCrossroads: record } as State;
     expect(validState(invalid)).toBe(false);
-  }
-});
-
-it("拆信、收起和切换都不发命令，主动选择才扣年月", async () => {
-  const state = shallowRef(play(routes[0]).late);
-  const original = state.value;
-  const host = document.createElement("div");
-  const onAct = (action: Intent) => {
-    state.value = dispatch(state.value, { ...action, id: "ui-reply" });
-  };
-  const app = createApp({
-    render: () => h(Panel, { game: state.value, busy: false, onAct }),
-  });
-  app.mount(host);
-  const click = async (label: string) => {
-    const button = [...host.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes(label),
-    );
-    expect(button?.disabled).toBe(false);
-    button!.click();
-    await nextTick();
-  };
-  try {
-    expect(host.querySelectorAll("button")).toHaveLength(2);
-    await click("枯藤返青");
-    await click("收起");
-    await click("一床双生药");
-    expect(host.textContent).toContain("备好凝丹护持");
-    expect(state.value).toBe(original);
-    await click("分根给药行");
-    expect(state.value.month).toBe(original.month + 6);
-    expect(host.querySelectorAll("button")).toHaveLength(1);
-    expect(host.textContent).toContain("枯藤返青");
-  } finally {
-    app.unmount();
   }
 });

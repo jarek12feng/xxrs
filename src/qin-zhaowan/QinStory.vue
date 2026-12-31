@@ -40,7 +40,7 @@ const opponent=computed(()=>match.value?.opponent ?? "");
 const snapshot=computed(()=>{
   const b=battle.value;
   return b ? {id:"qin-"+page.value,turn:b.turn,player:b.hp,playerMax:b.maxHp,enemy:b.enemy,enemyMax:b.maxEnemy,
-    enemyName:opponent.value,enemyImage:page.value==="shadow"?"/art/qin-zhaowan/ambush.png":"/art/qin-zhaowan/saber.png",
+    enemyName:opponent.value,enemyImage:page.value==="shadow"?"/art/qin-zhaowan/ambush.png":(outfit("秦照晚", "ready") ?? "/art/qin-zhaowan/saber.png"),
     rival:match.value?.outcome==="ongoing"?rivalCast(b,opponent.value,b.maxEnemy!):undefined,
     answered:match.value?.answered, effect:match.value?.previous??"none",tell:match.value?.tell}:null;
 });

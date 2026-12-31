@@ -2,8 +2,7 @@
 import {createApp,h,nextTick,reactive} from 'vue';
 import {expect,it} from 'vitest';
 import CombatBar from '../src/scene2d/combat/CombatBar.vue';
-import AssayPanel from '../src/lizhao/AssayPanel.vue';
-import {startAssay} from '../src/lizhao/assay';
+
 it('应对提示默认关闭；展开不发命令，换敌后关闭，代价与撤退始终在外',async()=>{
  const props=reactive({turn:0,player:50,playerMax:50,enemy:80,enemyMax:80,enemyName:'石偶',tell:'双臂合拢，重击迎面压来。',help:'守势可减轻正面承压。',options:[{id:'guard',label:'守势',detail:'灵草 2 · 承伤 4'}],retreatLabel:'撤退 · 补给不退'});
  const commands:string[]=[];const host=document.body.appendChild(document.createElement('div'));
@@ -17,20 +16,6 @@ it('应对提示默认关闭；展开不发命令，换敌后关闭，代价与�
   detail.querySelector('summary')!.click();await nextTick();expect(detail.open).toBe(true);expect(commands).toEqual([]);
   props.enemyName='执卫';await nextTick();expect(host.querySelector('details')!.open).toBe(false);
   move.click();await nextTick();expect(commands).toEqual(['guard']);
- }finally{app.unmount();host.remove();}
-});
-it('试炉先给出槽中的实物线索，精确条件可主动展开',async()=>{
- const assay=startAssay();
- const before=structuredClone(assay);const host=document.body.appendChild(document.createElement('div'));
- const app=createApp({render:()=>h(AssayPanel,{assay,verified:false})});app.mount(host);
- try{
-  const detail=host.querySelector('details')!;expect(detail.open).toBe(false);
-  const observation=host.querySelector('[role="status"] > p')?.textContent;
-  expect(observation).toContain('两道药液还缠在槽口');
-  expect(observation).toContain('黑沫漫到了槽口');
-  expect(detail.textContent).toContain('分离达到两层');
-  expect(host.querySelector('small')?.textContent).toContain('其他行炉操作各一月');
-  detail.querySelector('summary')!.click();await nextTick();expect(detail.open).toBe(true);expect(assay).toEqual(before);
  }finally{app.unmount();host.remove();}
 });
 it('精确推演默认折叠，招式作用与耗材仍在按钮上；展开不出招',async()=>{

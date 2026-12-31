@@ -4,16 +4,19 @@ import { createApp, h, nextTick, shallowRef } from "vue";
 import { it, expect } from "vitest";
 import { dispatch, migrateSave, validState, type Intent } from "../src/core";
 import {
-  journeyCheckpoint,
-  journeyPlayer,
+journeyCheckpoint,
+journeyPlayer,
 } from "../tools/foundation-journey-checkpoint";
 import CorrespondencePanel from "../src/correspondence/CorrespondencePanel.vue";
 import { actionReceipt } from "../src/action-feedback";
-import { readFileSync } from "node:fs";
+import { companionNews } from "./realm-fixtures";
 it("长信箱可在列表上方翻页，翻页不读信", async () => {
-  const game = migrateSave(JSON.parse(readFileSync(
-    "docs/occasion-integration-20261116/normal-save-month3563.json", "utf8",
-  )));
+  const game = companionNews();
+  for (let i = 0; i < 6; i++) game.correspondence.letters.push({
+    id: "letter-" + i, kind: "news", sender: "苏婉宁", title: "山中近况 · " + i,
+    body: "山中又下了一场雪。", received: game.month - i, read: false, followed: false,
+    response: "none", reliability: "personal", destination: "relationship", expires: null,
+  });
   const actions: Intent[] = [];
   const host = document.createElement("div");
   const app = createApp(CorrespondencePanel, { game, busy: false, onAct: (i: Intent) => actions.push(i) });

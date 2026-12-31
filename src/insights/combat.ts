@@ -282,6 +282,8 @@ export function formPlan(
                         ? "借势"
                         : "";
     return {
+      releaseName: mode ? a.name : "",
+      releaseTool: mode && link.armed ? a.tool : undefined,
       hint:
         (mode && match?.local && (d.turn < 3 || answered) ? "本地·" : "") +
         (mode || (leads.has(move) ? "引式" : "")),

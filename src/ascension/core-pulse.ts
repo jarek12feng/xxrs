@@ -43,6 +43,7 @@ export function corePulse(s: State) {
     };
   }
   return {
+    sign: outward ? "leaking" as const : "cracking" as const,
     detail,
     options: [
       response("method", "收息抱丹", "聚拢外散的丹气"),
@@ -77,6 +78,7 @@ function meridians(s: State) {
     };
   }
   return {
+    sign: apart ? "apart" as const : "tangled" as const,
     detail,
     options: [
       choice("method", "牵引二气合脉", "收拢离散的灵流"),

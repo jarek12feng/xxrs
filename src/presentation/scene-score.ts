@@ -2,7 +2,7 @@ import { inject, provide, shallowRef, watch, type InjectionKey } from "vue";
 import type { MusicCue } from "../local-music";
 
 interface SceneScore {
-  chapter: "arena" | "practice" | "qi" | "sea" | "foundation" | "conclave" | "nascent" | "nascentJourney";
+  chapter: "arena" | "practice" | "qi" | "sea" | "foundation" | "conclave" | "nascent";
   music: MusicCue;
   dialogue: boolean;
 }

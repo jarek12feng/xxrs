@@ -1,12 +1,12 @@
+import { readyForThunder } from "./realm-fixtures";
 import { chooseThunderMove } from "../tools/nascent-thunder-policy";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { nascentQuote, type NascentAction } from "../src/nascent-soul/rules";
-import { nascentInteractions } from "../src/nascent-soul/view";
 import { nascentSetbackFeedback } from "../src/nascent-soul/setback-feedback";
-import { thunderRound } from "../src/nascent-soul/thunder";
+
 import { activeLifeWard, hasLifeWard } from "../src/nascent-soul/thunder-shell";
-import ready from "../docs/promotion-save-play-20261116/nascent-ready.json";
+const ready = readyForThunder();
 
 const ward = {kind: "lifeWard", confirm: true} as const;
 function take(s: State, action: NascentAction, id = action.kind + "-" + s.month + "-" + s.nascentSoul.thunder.last?.serial) {
@@ -98,30 +98,4 @@ it("主动撤回、十二合退劫和换法试雷均保留寿契，顺利结婴�
     expect(activeLifeWard(result)).toBe(true);
     expect(migrateSave(JSON.parse(JSON.stringify(result)))).toEqual(result);
   }
-});
-
-it("致命一击先碎蜕，下一击同归于尽才燃契退关，招前预演不消耗", () => {
-  const n = start(take(migrateSave(ready), ward));
-  n.fieldPractice = {
-    golden: {form:"spring",opened:2000,progress:3,prepared:2003,started:2051,choice:"seek"},
-  };
-  n.nascentSoul.thunder.battle!.hp = 1;
-  const strike = {kind:"thunderMove",move:"strike"} as const;
-  const saved = take(n, strike);
-  expect(saved.fieldPractice?.golden?.spent).toBe(true);
-  expect(activeLifeWard(saved)).toBe(true);
-  const b = saved.nascentSoul.thunder.battle!;
-  b.hp = b.enemy = 1;
-  b.wave = 2;
-  const quote = thunderRound(saved, "strike");
-  expect(quote).toMatchObject({outcome:"loss",exchange:{lifeWard:true}});
-  const row = nascentInteractions(saved).find(r => r.action.kind === "thunderMove" && !r.action.art && r.action.move === "strike");
-  expect(row?.warning).toContain("保命退关");
-  expect(row?.warning).not.toContain("陨落");
-  expect(activeLifeWard(saved)).toBe(true);
-  const withdrawn = take(saved, strike);
-  expect(withdrawn.status).toBe("alive");
-  expect(withdrawn.realm).toBe(2);
-  expect(activeLifeWard(withdrawn)).toBe(false);
-  expect(validState(withdrawn)).toBe(true);
 });

@@ -85,7 +85,6 @@ export function canProve(s: State) {
   return (
     s.adventure.step === "done" &&
     s.rift?.phase !== "active" &&
-    !s.shortLoops.work &&
     !activityInterruption(s)
   );
 }

@@ -1,6 +1,6 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { SAVE_VERSION } from "../src/save-version";
-import { expeditionSession } from "../tools/expedition-simulation";
+
 import { expect, it } from "vitest";
 import {
   dispatch,
@@ -19,21 +19,6 @@ function scene(gender: "male" | "female" | null) {
   s.social.gender = gender;
   s.adventure.step = "apothecary";
   s.adventure.clue = true;
-  return s;
-}
-function lampScene(previous: State) {
-  const p = expeditionSession();
-  p.send({ type: "expedition", action: "accept" });
-  p.send({ type: "expedition", action: "enter" });
-  p.resolve();
-  if (!p.state.expedition.duel) p.send({ type: "expedition", action: "enter" });
-  p.fight();
-  p.send({ type: "road", action: "market" });
-  const s = p.state;
-  s.social.gender = previous.social.gender;
-  s.social.origins = [...previous.social.origins];
-  expect(validState(s)).toBe(true);
-  expect(s.expedition.cleared).toBe(1);
   return s;
 }
 function adult(s: State) {
@@ -65,18 +50,14 @@ it("both people exist before identity selection; reading is optional and does no
   expect(dispatch(n, c)).toBe(n);
   expect(send(n, { type: "readOrigin", origin: "route-map" })).toBe(n);
   expect(send(n, { type: "visit" })).toBe(n);
-  s = lampScene(n);
-  s = send(s, { type: "readOrigin", origin: "lamp-order" });
-  expect(s.social.origins).toEqual(["route-map", "lamp-order"]);
-  expect(migrateSave(s)).toEqual(s);
+  expect(migrateSave(n)).toEqual(n);
 });
 it.each(["female"] as ("male" | "female")[])(
   "%s first meeting only recognizes an actually read object",
   (gender) => {
     let s = scene(gender);
     const key = gender === "male" ? "route-map" : "lamp-order";
-    if (key === "lamp-order") s = lampScene(s);
-    s = send(s, { type: "readOrigin", origin: key });
+    s.social.origins = [key];
     const read = adult(s),
       unread = structuredClone(read);
     unread.social.origins = [];

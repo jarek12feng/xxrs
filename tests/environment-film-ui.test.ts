@@ -22,3 +22,15 @@ it('加载超时、解码失败都可回退且不发完成通知',async()=>{
 it('开始播放后缓冲卡住也触发回退',async()=>{
  const x=mount();x.video.dispatchEvent(new Event('playing'));await vi.advanceTimersByTimeAsync(2000);expect(x.fallback).not.toHaveBeenCalled();x.video.dispatchEvent(new Event('waiting'));await vi.advanceTimersByTimeAsync(1800);expect(x.fallback).toHaveBeenCalledOnce();
 });
+it('雷云在切出时暂停，返回前不会因缓冲超时吞掉开场',async()=>{
+ const x=mount();
+ window.dispatchEvent(new Event('blur'));
+ await vi.advanceTimersByTimeAsync(2200);
+ expect(x.pause).toHaveBeenCalledOnce();
+ expect(x.fallback).not.toHaveBeenCalled();
+ window.dispatchEvent(new Event('focus'));
+ expect(x.video.play).toHaveBeenCalledTimes(2);
+ x.video.dispatchEvent(new Event('playing'));
+ x.video.dispatchEvent(new Event('ended'));
+ expect(x.finished).toHaveBeenCalledOnce();
+});

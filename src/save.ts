@@ -1,6 +1,6 @@
 import { saveFlight, type FlightArchive } from "./demo/flight-archives";
 import { SAVE_VERSION } from './save-version';
-import { migrateSave, repairShortLoopSave, validState, type State } from "./core";
+import { migrateSave, validState, type State } from "./core";
 function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const r = indexedDB.open("cultivation-life", 1);
@@ -22,8 +22,7 @@ function read(value: unknown) {
   try {
     // IndexedDB already returned an isolated structured clone. Current saves need
     // validation, not a second migration clone. Older versions still migrate.
-    const state = validState(value) ? value : migrateSave(value);
-    return repairShortLoopSave(state);
+    return validState(value) ? value : migrateSave(value);
   } catch {
     return null;
   }

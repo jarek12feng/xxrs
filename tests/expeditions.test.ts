@@ -2,6 +2,7 @@ import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { run } from "../docs/verification/high-1229/play";
 import { highView } from "../src/high-realms/rules";
+import { tracePlan } from "../src/high-realms/chamber-trace";
 import { solutions } from "../docs/verification/paths-1229/solve";
 import { historyRows, mapRoutes, points } from "../src/wayfaring/chart";
 import { isSkySite, secretAt } from "../src/nascent-journey/sky-road";
@@ -45,6 +46,63 @@ function funded(s: State) {
 function quote(s: State, k: string) {
   return mapRoutes(s, highView(s).list).find((r) => r.id === k)!;
 }
+it("未勘路先知所求，取拓后每重初印免押，退回和读档都不能再抵一次", () => {
+  expect(highView(at.gate!).list.find((a) => a.id === "paths")!.hint).toContain(
+    "界骨",
+  );
+  const start = act(at.gate!, "paths");
+  expect(quote(start, "skyWall").a.hint).toContain("裂界卸震");
+  expect(quote(start, "heavenScale").a.hint).toContain("归窍剑图");
+  const direct = act(start, "visit-heavenScale");
+  const choice = (s: State, id: string) =>
+    highView(s).list.find((a) => a.id === id);
+  expect(choice(direct, "study")!.hint).toContain("上品");
+  const rubbed = act(direct, "sideRoom", "artPass");
+  expect(choice(rubbed, "study")!.hint).toContain("免押");
+  const ready = act(rubbed, "study");
+  const answer = solutions(ready.high!.drafts![0]!)[0]!;
+  const wrong = highView(ready).list.find(
+    (a) => a.id.startsWith("set") && a.id !== "set" + answer[0],
+  )!;
+  const before = act(ready, wrong.id, "set0");
+  expect(choice(before, "verify")!.blocked).toBeFalsy();
+  expect(choice(before, "fund")).toBeUndefined();
+  const failed = act(before, "verify");
+  expect(failed.month).toBe(before.month + 1);
+  expect(failed.estate).toEqual(before.estate);
+  expect(failed.injury).toBe(before.injury);
+  expect(failed.qiJourney.volume!.last).toContain("拓纹");
+  const again = act(failed, "back", "paths");
+  expect(quote(again, "heavenScale").notes.join("")).toContain(
+    "余下2印初次免押",
+  );
+  const repeat = act(again, "visit-heavenScale", "reviewSeal");
+  expect(choice(repeat, "verify")!.hint).toContain("上品");
+  const passed = solve(ready);
+  expect(passed.high!.marks).toContain("unsealed-balance");
+  expect(choice(passed, "study")!.hint).toContain("免押");
+  expect(choice(passed, "study")!.text).toContain("步罡");
+});
+it("金丹循潮取拓，缺押石也能当月试排，山河图不再多算半年代押", () => {
+  const broke = structuredClone(at.forgeRace!);
+  transfer(broke, -broke.stones);
+  const start = act(broke, "paths");
+  expect(quote(start, "undercurrent").notes.join("")).toContain("改押神念");
+  const direct = act(start, "visit-undercurrent");
+  const room = act(direct, "sideRoom");
+  const plan = tracePlan(room)!;
+  const sequence = ["回潮", "二潮", "初潮", "二潮"]
+    .map((x) => plan.objects.indexOf(x))
+    .join("");
+  const taken = act(room, "rubbing-undercurrent-" + sequence);
+  expect(taken.month).toEqual(direct.month);
+  const back = act(taken, "back", "paths");
+  const route = quote(back, "undercurrent");
+  const next = solve(act(back, "visit-undercurrent", "study"));
+  expect(next.month).toBe(back.month + route.months + 1);
+  expect(route.notes.join("")).toContain("第 " + next.month + " 月到潮口");
+  expect(route.notes.join("")).not.toContain("改押神念");
+});
 it("图上看路不走路，传闻、勘明和亲至分开，氏族约定与勘路不重掷", () => {
   const s = act(at.gate!, "paths"),
     copy = structuredClone(s);

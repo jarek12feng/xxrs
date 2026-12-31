@@ -139,7 +139,6 @@ export function findingHere(s: State, id: Finding) {
     !q.trial &&
     !q.cultivation.work &&
     !s.expedition.duel &&
-    !s.shortLoops.work &&
     (places[id].scene === "opening" || s.adventure.step === "done") &&
     places[id].visible(s)
   );

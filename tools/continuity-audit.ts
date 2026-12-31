@@ -1,4 +1,4 @@
-/** Snapshot forecasts on command-earned routes; these are world months, never human play time. */
+/** Project game months from independent test fixtures. */
 import { journeyCheckpoint } from "./foundation-journey-checkpoint";
 import { estateRevisitCheckpoint } from "./world-revisits-checkpoint";
 import { sealPreparationCheckpoint } from "./continuity-checkpoint";
@@ -6,7 +6,6 @@ import { conclaveCheckpoint } from "./conclave-checkpoint";
 import { goldenLateCheckpoint } from "./golden-completion-checkpoint";
 import { cultivationProjection, realmStageLabel } from "../src/progression";
 import { retreatPlan } from "../src/retreat";
-import { preparationOpportunities } from "../src/growth-continuity/preparation";
 import { foundationGoal } from "../src/foundation-journey/progression";
 import { conclaveGoal } from "../src/conclave/rules";
 export function continuityAudit() {
@@ -30,10 +29,6 @@ export function continuityAudit() {
       regularBatch: r.batchMonths,
       gain: r.batchGain,
       stopsForMeeting: r.stopsForMeeting,
-      knownPreparation: preparationOpportunities(s).map((r) => ({
-        title: r.title,
-        error: r.error,
-      })),
       next: s.realm === 1 ? foundationGoal(s) : conclaveGoal(s),
     };
   });

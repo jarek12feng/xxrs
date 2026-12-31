@@ -1,20 +1,13 @@
 import { wenTitle, jiTitle } from "../src/recognition/mentors";
 import { expect, it } from "vitest";
 import { createCultivator } from "../tools/cultivator-fixture";
-import {
-  outgoingLetter,
-  type PersonalTopic,
-} from "../src/correspondence/personal";
+import { outgoingLetter, type PersonalTopic } from "../src/correspondence/personal";
 import { playerSalutation } from "../src/recognition/greeting";
 import { meetReply } from "../src/companion-voice";
-import { reply } from "../src/nascent-journey/war/dialogue";
-import { answerRuan } from "../src/nascent-journey/ruan/player";
-import { courtReply } from "../src/nascent-journey/hearing/player";
 import { sideReply } from "../src/foundation-journey/side-reply";
 import { firstRosterEnds } from "../src/timeline/first-roster";
 import { pilotReply } from "../src/lizhao/aman/story";
 import { tieReply } from "../src/ties/player";
-import { fourthReply } from "../src/nascent-journey/fourth/player";
 
 const hero = () => createCultivator("柳舟", "wood", 42, "insightful", "male");
 
@@ -97,39 +90,12 @@ it("雪线上见证人换班后，主角不把掌药人当作温蘅本人", () =
   expect(sideReply(s, "snow")).toContain("你拿绳头");
 });
 
-it("阮芷追查师父死因，未选认责不提前作供", () => {
+it("贺崇因背约身亡，送交证物时提及手中的凭据", () => {
   const s = hero();
   s.realm = 3;
   s.nascentSoul.thunder.cleared = true;
-  s.ties = { loss: { at: 1, cause: "storm" } };
-  expect(answerRuan(s, "ruanTrace")).toContain("拖累");
-  s.ties.loss!.cause = "betray";
+  s.ties = { loss: { at: 1, cause: "betray" } };
   expect(tieReply(s, "deliver")).toContain("我手里");
-  expect(answerRuan(s, "ruanTrace")).not.toContain("拖累");
-  expect(answerRuan(s, "ruanAdmit")).toContain("能收手");
-  s.nascentJourney.ruan = { opened: 1, end: "part" };
-  expect(courtReply(s, "issueRuling")).not.toContain("交印以后");
-  s.nascentJourney.ruan.end = "admit";
-  expect(courtReply(s, "issueRuling")).toContain("交印以后");
-});
-
-it("北台和第四舟的主角接话记得谁先毁约、是否有旧情", () => {
-  const s = hero();
-  s.nascentJourney.war = {
-    origin: "thunder",
-    at: s.month,
-    claims: {},
-    losses: {},
-  };
-  s.secretPact.aggressor = "player";
-  expect(reply(s, "challengeHe")).toContain("我先毁");
-  expect(fourthReply(s, "signTogether")).toContain("失信");
-  s.secretPact.aggressor = "rival";
-  expect(reply(s, "challengeHe")).toContain("照玄府");
-  expect(fourthReply(s, "signTogether")).not.toContain("失信");
-  expect(reply(s, "honorHe")).toContain("苏道友");
-  s.ties = { choice: "release" };
-  expect(reply(s, "honorHe")).toContain("婉宁");
 });
 
 it("送还旧缆后，阿满教打活结和用药汁浸缆仍可分开", () => {

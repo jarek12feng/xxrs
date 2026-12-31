@@ -105,7 +105,9 @@ export function visitTutor(p: Page) {
           ? hurt
             ? "两串脚印并到一处。季衡把剑鞘系到你腰间。“往后这条路，替我送他们一程。”"
             : "灯焰一歪，又直了。季衡笑得直咳。“我就知道，背后有你。”"
-          : "脉息渐平。温蘅捏了捏你的手指。“小时候你怕扎，我就这么哄你。还记得么？”";
+          : hasAct(s, "vowGuard")
+            ? "温蘅把掌心翻过来，手不抖了。“那年说等我老了，你来替我看。倒真叫我等着了。”"
+            : "脉息渐平。温蘅捏了捏你的手指。“这一针，我得跟你学。慢些，再来一回。”";
     },
   );
   add(
@@ -146,6 +148,9 @@ export function homeAudience(p: Page) {
     return;
   }
   p.list.length = 0;
+  const passed = local && (hasAct(s, "returnForm") || hasAct(s, "taught"));
+  const sword = s.journey.branch === "jian";
+  const seal = local && p.has("masterSeal");
   if (hasAct(s, "openPeak") || hasAct(s, "keepPath")) {
     show(
       "青岳宗 · 散席",
@@ -164,26 +169,41 @@ export function homeAudience(p: Page) {
   }
   show(
     "青岳宗 · 云上设席",
-    headName(s) +
-      "将自己的椅子往旁边移了移。" +
-      (hasAct(s, "advice")
-        ? "丹经翻在“凝婴”那页。"
-        : "案头摆着一册空白的玉简。") +
-      (hasAct(s, "returnForm")
-        ? "阶下有孩子正试你留下的那一式。"
-        : "一个小弟子踮起脚，想看你怎么越过云壁。") +
-      "“今日这一席，您想在哪里讲？”",
+    (passed
+      ? sword
+        ? "阶下的孩子使出你留下的回身剑，护住了身后的师弟。"
+        : "小药童按着师弟的腕子，照你留下的法子数第二道脉。"
+      : hasAct(s, "advice")
+        ? "丹经又翻到“凝婴”那页。一个孩子踮脚去看。"
+        : "山门外挤满了听道的人，最小的孩子踮着脚，还是看不见。") +
+      headName(s) +
+      (seal
+        ? "奉上阵图。“老祖，只消您一印，外山也能听见。”"
+        : local
+          ? "让出主位。“老祖，今日可要开山门，许山外人同听？”"
+          : "下阶相迎。“前辈，门外还有许多散修。能否请您移席？”"),
     "hall",
     headName(s),
     "honoured-guests",
   );
-  add("openPeak", "把讲席搬到外山", "弟子与散修同听 · 带走四株灵草", () => {
-    done(s, "openPeak");
-    s.herbs += 4;
-    b.cue = "reunion";
-    b.last =
-      "你把蒲团搁在山门外。那孩子第一个挤到跟前。散席时，四株沾露的灵草整整齐齐放在蒲团上。";
-  });
+  add(
+    "openPeak",
+    seal ? "落印开山，传音三峰" : "把讲席搬到外山",
+    "弟子与散修同听 · 带走四株灵草",
+    () => {
+      done(s, "openPeak");
+      s.herbs += 4;
+      b.cue = "reunion";
+      b.last =
+        (seal ? "一印落下，三峰同响。" : "你把蒲团搁在山门外。") +
+        (passed
+          ? sword
+            ? "孩子拿树枝作剑，把回身那一步教给了山外人。"
+            : "小药童拉过一个散修的手。“你摸，这儿还跳着一下。”"
+          : "那孩子第一个挤到跟前。") +
+        "散席后，蒲团上留着四株沾露的灵草。";
+    },
+  );
   add(
     "keepPath",
     "走下主位，亲演一次碎丹",

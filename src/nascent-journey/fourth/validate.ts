@@ -5,8 +5,6 @@ import { readiness } from "../../combat/game";
 import { noticeMonth, bond, oldLove } from "./record";
 import { broken } from "./consequence";
 import { challenger, LIMIT } from "./bout";
-export const hasFourth = (s: State) =>
-  Object.hasOwn(s.nascentJourney ?? {}, "fourth");
 function exact(obj: unknown, keys: string[]) {
   return (
     !!obj &&

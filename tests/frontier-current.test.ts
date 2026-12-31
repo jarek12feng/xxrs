@@ -11,8 +11,10 @@ import { journeyCheckpoint, journeyPlayer } from "../tools/foundation-journey-ch
 
 function arrive(choice: "swift" | "careful" = "careful", main: "blade" | "spring" | "breath" = "spring", study = false) {
   const p = journeyPlayer(journeyCheckpoint("male", false, main === "blade" ? "sword" : "wood", main));
+  p.state.qiJourney.people.constructLesson = true;
   if (study) {
-    p.send({type:"qiJourney",action:"person:smith"});
+    p.state.qiJourney.people.core = true;
+    p.state.qiJourney.people.smith = true;
     p.act({kind:"wakeCore",reward:"training",tooth:bearingTooth(p.state)});
     expect(p.state.qiJourney.people.smithReward).toBe("training");
   }

@@ -1,13 +1,5 @@
-import { readFoundationLines } from "../tools/foundation-route-update";
 import { expect, it } from "vitest";
-import {
-  createGame,
-  dispatch,
-  migrateSave,
-  validState,
-  type Intent,
-  type State,
-} from "../src/core";
+import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { beforeCrossing } from "./legacy-world";
 import { actionReceipt } from "../src/action-feedback";
 import { ascensionOptions } from "../src/ascension/rules";
@@ -18,52 +10,16 @@ import {
   validDaoLineage,
   type LineageForm,
 } from "../src/golden-core/lineage";
-import spring from "../docs/verification/turning-point-p2/spring.json";
-import blade from "../docs/verification/turning-point-p2/blade.json";
-import breath from "../docs/verification/turning-point-p2/breath.json";
+import { condensationCheckpoint } from "../tools/golden-core-checkpoint";
 
-const routes = {
-  spring: {
-    name: "江长青",
-    path: "wood",
-    aptitude: "sturdy",
-    seed: 2961362219,
-    steps: spring,
-  },
-  blade: {
-    name: "陆听松",
-    path: "sword",
-    aptitude: "perceptive",
-    seed: 1688394030,
-    steps: blade,
-  },
-  breath: {
-    name: "谢归澜",
-    path: "wood",
-    aptitude: "insightful",
-    seed: 3900277394,
-    steps: breath,
-  },
-} as const;
-
-// Preserve every earlier decision. Only branch at the chamber with a ready pill.
+// The same chamber, guard and pill for both attempts. This seed distinguishes
+// an unstrained breakthrough from three forced stages.
 function chamber(form: LineageForm) {
-  const route = routes[form];
-  let s = createGame(
-    route.name,
-    route.path,
-    route.seed,
-    route.aptitude,
-    "male",
-  );
-  for (const [i, action] of readFoundationLines(route.steps as Intent[]).entries()) {
-    if (action.type === "goldenCore" && action.action.kind === "break")
-      return s;
-    const next = dispatch(s, { ...action, id: "chamber-" + i });
-    if (next === s) throw Error("叩关前停在第 " + i + " 步");
-    s = next;
-  }
-  throw Error("未到静室");
+  const s = condensationCheckpoint(form);
+  Object.assign(s.goldenCore, { guard: true, pills: 1, gathered: 1, site: "rented" });
+  s.seed = 1688394030;
+  expect(validState(s)).toBe(true);
+  return s;
 }
 
 const temper = (s: State, form: LineageForm, id = "temper") =>
@@ -138,7 +94,8 @@ it.each(["spring", "blade", "breath"] as const)(
       expect(validState(bad)).toBe(false);
     expect(() => migrateSave({ ...made, version: 126 })).toThrow();
     expect(() => migrateSave({ ...prepared, version: 126 })).toThrow();
-    expect(migrateSave({ ...beforeCrossing(plain), version: 126 })).toEqual(beforeCrossing(plain));
+    expect(() => migrateSave({ ...beforeCrossing(plain), version: 126 })).toThrow();
+    expect(reload(plain)).toEqual(plain);
   },
 );
 

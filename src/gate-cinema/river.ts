@@ -12,6 +12,7 @@ export function waterway(
   river: HTMLImageElement,
   cloud: HTMLImageElement,
   boat?: HTMLImageElement,
+  boy?: HTMLImageElement,
 ) {
   return (t: number, home: boolean) => {
     const glance = home ? ease(t, 0.2, 5.8) : 0;
@@ -61,8 +62,12 @@ export function waterway(
         );
       }
       c.restore();
-      c.drawImage(boat, 0, -619);
-      light(c, 894, -409, 202, 0.54 + 0.07 * Math.sin(t * 6));
+      if (boy && !home) {
+        medicineBoat(c, boat, boy, t, 0, 0, 2172, t >= 2.2);
+      } else {
+        c.drawImage(boat, 0, -619);
+        light(c, 894, -409, 202, 0.54 + 0.07 * Math.sin(t * 6));
+      }
       for (let i = 0; i < 46; i++) {
         const age = (i / 46 + t * 0.55) % 1;
         c.fillStyle = "rgba(205,239,255," + (1 - age) * 0.51 + ")";

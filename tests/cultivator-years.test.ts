@@ -1,20 +1,11 @@
 import { it, expect } from "vitest";
 import { createGame } from "../src/core";
-import {
-  lifeAt,
-  lives,
-  luPresent,
-  yuArchive,
-} from "../src/timeline/cultivators";
+import { lifeAt, lives, luPresent, yuArchive } from "../src/timeline/cultivators";
 import { inkYears } from "../src/timeline/ink-years";
-import { chair, gateKeeper, warden } from "../src/timeline/council";
 import { wenStory } from "../src/sect-return/mentor";
 import { retreatYears } from "../src/timeline/retreat-years";
 import { acquaintances } from "../src/timeline/people";
 import { mistPartner, mistQuote } from "../src/mist";
-import { mistWorld } from "../src/scene2d/mist-performance";
-import { cast } from "../src/nascent-journey/war/story";
-import { opponent } from "../src/nascent-journey/war/bout";
 
 const start = () => createGame("沈青禾", "sword", 127, "perceptive", "male");
 it("每次破境发生在旧寿限以内，未到的修行经历不显示，身故后年龄停住", () => {
@@ -41,7 +32,6 @@ it("陆迟有无分丹走不同剑路，过世后沿用旧簿，不再出现本�
   s.month = 182 * 12;
   s.adventure.mist.stage = "camp";
   s.adventure.mist.partner = "luchi";
-  expect(mistWorld(s).luchi).toBe(false);
   expect(mistPartner(s).portrait).toBeNull();
   expect(mistQuote(s)).toContain("旧簿");
   s.adventure.mist.stage = "garden";
@@ -98,33 +88,6 @@ it("血帖与会审看当年判牍，废脉者不再破境，不能把旧战改�
     "判牍",
   );
 });
-it("归舟交班、三宗守阵与界闸身故按各人经历结算", () => {
-  const s = start();
-  s.nascentJourney.location = "ferry";
-  s.nascentJourney.war = {
-    at: 3800,
-    origin: "legacy",
-    opened: 3800,
-    claims: {},
-    losses: {},
-  };
-  s.month = 4199;
-  expect(chair(s)).toBe("叶问苓");
-  s.month++;
-  expect(cast(s).name).toContain("掌图使");
-  expect(cast(s).art).not.toContain("ye-wenling");
-  expect(opponent(s, "furnace").name).toBe("顾沧遥");
-  s.month = lives.shen.end;
-  expect(gateKeeper(s)).toBe("界闸印灵");
-  s.month = lives.frost.end;
-  expect(opponent(s, "valley").name).toBe(warden(s, true).name);
-  expect(warden(s, true).name).not.toBe("纪闻霜");
-  Object.assign(s.nascentJourney.war, { finale: 5200, siege: "broke" });
-  expect(
-    acquaintances(s).find((a) => a.name === "沈渡虚")?.cultivation?.label,
-  ).toContain("战亡");
-});
-
 it("破境与交席只在本人经历跨月时送来消息，未入道时没有未来经历", () => {
   const s = start();
   expect(lifeAt(lives.ye, 12).history).toEqual([]);

@@ -3,6 +3,7 @@ import type { Vessel, Estate } from "./holdings";
 export const actors = ["su", "qin", "he", "sect"] as const;
 export type Patron = (typeof actors)[number];
 export const lots = ["ore", "map", "scroll", "seed", "key"] as const;
+export const smallBidLimit = 3300;
 export type Lot = (typeof lots)[number];
 export const goals = ["本命器", "传承", "药园", "灵脉", "同渡", ""] as const;
 const events = [
@@ -184,7 +185,7 @@ export function validFortune(s: State, a: Estate, version: number) {
     (h.price &&
       (s.high.scene !== "auction" ||
         h.price % 300 !== 0 ||
-        h.price > 3300 ||
+        h.price > smallBidLimit ||
         h.price < 1200 ||
         !h.bidder ||
         !(s.high.funds?.[h.bidder] >= h.price))) ||

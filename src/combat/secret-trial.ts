@@ -89,6 +89,25 @@ const hazards: Partial<
   domain: [16, 46, 22, 43],
   fourth: [21, 60, 27, 51],
 };
+
+function expeditionStrain(realm: number, reversed: boolean) {
+  return (realm === 2 ? 28 : 51) + (reversed ? (realm === 2 ? 17 : 35) : 0);
+}
+
+// Value only the published backlash avoided next turn. As in styleScore,
+// losing a fraction of our own vigor costs half that fraction in the score.
+export function expeditionSetup(
+  beat: ReturnType<typeof secretBeat>,
+  realm: number,
+  maxVigor: number,
+) {
+  if (!beat || beat.impact || realm < 2 || hazards[beat.key]) return;
+  return {
+    reason: "蓄势应对" + beat.name,
+    value: expeditionStrain(realm, beat.reversed) / (2 * maxVigor),
+  };
+}
+
 export function breakWard(
   beat: ReturnType<typeof secretBeat>,
   realm: number,
@@ -134,8 +153,7 @@ export function breakWard(
   // player misreads the follow-up. The ordinary miss still applies below.
   if (expedition && realm >= 2 && previous !== beat.prepare) {
     const late = move === beat.answer;
-    const strain =
-      (realm === 2 ? 28 : 51) + (beat.reversed ? (realm === 2 ? 17 : 35) : 0);
+    const strain = expeditionStrain(realm, beat.reversed);
     return {
       phase: "exchange",
       damage: late ? -10 : -22,

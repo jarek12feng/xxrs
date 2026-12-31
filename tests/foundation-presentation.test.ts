@@ -1,9 +1,8 @@
 import { focusedControlDescription } from "../src/equipment";
 import { foundationBoard, journeyPresentation } from "../src/foundation-journey/view";
 // @vitest-environment happy-dom
-import { createApp, nextTick, reactive, h, shallowRef } from "vue";
+
 import { expect, it } from "vitest";
-import JourneyResult from "../src/foundation-journey/JourneyResult.vue";
 import { foundationBattleCue, foundationBattleHint, foundationMoveSetup } from "../src/foundation-journey/battle-cues";
 import { foundationExchange } from "../src/foundation-journey/combat";
 import { foundationGoal } from "../src/foundation-journey/progression";
@@ -12,72 +11,7 @@ import { challenges, isGuestBout } from "../src/foundation-journey/content";
 import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
 import { foundationSiteCheckpoint } from "../tools/foundation-sites-checkpoint";
 import { moves } from "../src/expedition/content";
-import { dispatch } from "../src/core";
-import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
-import { battleSettlementKey } from "../src/scene2d/combat/battle-settlement";
-import { foundationCombatFixture } from "../tools/foundation-combat-fixture";
 
-it("药泽引离撤出后在水渠原处确认结算", async () => {
-  const state = foundationCombatFixture("salamander", "spring", "vial");
-  state.foundationJourney.location = "estate";
-  const game = shallowRef(state);
-  const activeField = shallowRef<"story" | null>(null);
-  const host = document.createElement("div");
-  const app = createApp({render:() => h(FoundationPanel, {game:game.value, busy:!!activeField.value})});
-  app.provide(battleSettlementKey, {current:shallowRef(null), activeField, continueBattle:() => {activeField.value = null;}});
-  app.mount(host);
-  try {
-    const heading = () => host.querySelector(".narrative-heading h2")?.textContent;
-    const landscape = () => host.querySelector<HTMLElement>(".scene-landscape")?.style.backgroundImage;
-    const image = landscape();
-    expect(heading()).toBe("晴川药庄 · 药泽水渠");
-    expect(image).toBeTruthy();
-    activeField.value = "story";
-    game.value = dispatch(state, {type:"foundationJourney", action:{kind:"withdraw"}, id:"leave-estate-channel"});
-    expect(game.value.foundationJourney.duel).toBeNull();
-    await nextTick();
-    expect(heading()).toBe("晴川药庄 · 药泽水渠");
-    expect(landscape()).toBe(image);
-    activeField.value = null;
-    await nextTick();
-    expect(heading()).toBe("晴川药庄");
-  } finally { app.unmount(); }
-});
-
-it("keeps full receipts readable on demand and collapses a new outcome", async () => {
-  const data = reactive({
-    text: "筑基榜：第三 → 魁首。灵石 +30，清心丹 2 瓶已入袋。对手认下这一场。",
-  });
-  const host = document.body.appendChild(document.createElement("div"));
-  const app = createApp({
-    render: () => h(JourneyResult, { text: data.text }),
-  });
-  app.mount(host);
-  try {
-    expect(host.querySelector('[role="status"]')!.textContent).toBe(
-      "筑基榜：第三 → 魁首。",
-    );
-    const details = host.querySelector("details")!;
-    expect(details.open).toBe(false);
-    details.open = true;
-    expect(details.textContent).toContain("清心丹 2 瓶已入袋");
-    expect(details.textContent).toContain("对手认下这一场");
-    data.text = "已到无名渡。可以前往沉井。";
-    await nextTick();
-    expect(host.querySelector("details")!.open).toBe(false);
-    expect(host.textContent).not.toContain("清心丹");
-    data.text = "“我没写名字。”苏婉宁放下刻刀。你们重新商量。";
-    await nextTick();
-    expect(host.querySelector('[role="status"]')!.textContent).toBe("“我没写名字。”");
-    data.text = "她说：“先辨药性。莫伤经脉。”随后递来药册。";
-    await nextTick();
-    expect(host.querySelector('[role="status"]')!.textContent).toBe("她说：“先辨药性。莫伤经脉。”");
-    expect(host.querySelector("details p")!.textContent).toBe("随后递来药册。");
-  } finally {
-    app.unmount();
-    host.remove();
-  }
-});
 it("describes every real pattern step, retains opening guidance, and leaves combat and RNG untouched", () => {
   const s = journeyCheckpoint("male", true);
   for (const [id, enemy] of Object.entries(challenges)) {
@@ -129,6 +63,11 @@ it("describes every real pattern step, retains opening guidance, and leaves comb
 
 it.each(["阙明棠", "阙家掌柜"] as const)("已备取药但水渠未通时，现场保留能查旧账、看水闸的%s", (keeper) => {
   const s = keeper === "阙明棠" ? foundationSiteCheckpoint("estate", false) : journeyCheckpoint("male", true);
+  if (keeper === "阙家掌柜") {
+    s.month += 80 * 12;
+    s.age += 80 * 12;
+    s.proofChronicle = { entries: [{ fact: "foundation", realm: 1, month: 48 }] };
+  }
   const q = s.foundationJourney;
   q.location = "estate";
   q.growth.routes.estate.prepared = true;
@@ -227,7 +166,6 @@ it('reports the same circulation scale in its learning receipt and battle setup'
   s.foundationJourney.duel = {ruleset:2,combatScale:10,enemyScale:10,maxHp:890,maxEnemy:2250,id:'culmination',hp:890,enemy:2250,turn:1,effect:'guard',aid:false};
   expect(foundationMoveSetup(s, 'discern')).toContain('伤害 +50、承伤 −20');
 });
-
 
 it("古道回营后，程砚记得谁与探索队一起回来", () => {
   const s = journeyCheckpoint("female");

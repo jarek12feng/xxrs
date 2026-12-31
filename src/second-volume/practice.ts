@@ -1,5 +1,6 @@
 import {oldSchool} from "../household/record";
 import { volumeLoadout } from "../equipment/volume-loadout";
+import { herbPreference } from "../combat/herb-hints";
 import { attune } from "../abode/cycles";
 import { foundationCraft, wage as terms } from "../economy/livelihood";
 import { cash, knows } from "../economy/holdings";
@@ -88,6 +89,32 @@ export function gather(p: Page, recipe?: number) {
   );
 }
 
+export function commissionWork(p: Page, plan?: { fee: number; purpose: string }) {
+  const { s, v, main, add, earn, go } = p;
+  const wage = terms(s).amount + (knows(s, "seeded") ? 18 : 0);
+  const job = main === "blade" ? "斩除矿脉剑煞" : main === "breath" ? "疏引阵脉" : "催熟药田";
+  const missing = plan ? plan.fee - s.stones : 0;
+  if (plan && missing <= 0) return;
+  for (const n of plan ? [Math.ceil(missing / wage)] : [1, 3]) {
+    const amount = n * wage;
+    add(
+      plan ? "fundCore" : "work" + n,
+      plan ? job + "，筹" + plan.purpose : job,
+      (plan ? "缺 " + missing + " 石 · 得 " + amount + " 石" : cash(amount)) +
+        (main === "spring" ? " · 另分灵蕴草 " + n : ""),
+      () => {
+        v.work += n;
+        earn(amount);
+        if (main === "spring") harvestMaterials(s, n);
+        go(v.scene, plan ? plan.purpose + "已筹足。灵石还在手中。" : "晴川行交清这期酬金。", "vault-bronze");
+      },
+      v.cash.hall < amount ? "药行尚未回款" :
+        plan && s.limit - s.age <= n ? "余寿不足，来不及筹齐" : "",
+      n,
+    );
+  }
+}
+
 export function preparation(p: Page) {
   const { v, b, s, main, add, earn, pay, cost, go, f } = p;
   if (
@@ -128,9 +155,10 @@ export function preparation(p: Page) {
   const start = p.list.length;
   if(!v.duel) {
     volumeLoadout(s,add);
-    const med=add("autoHerbs",v.useHerbs?"自动禁用灵草":"准许自动用草","仅限斗法 · 耗尽后改用无耗招",()=>{
-      v.useHerbs=!v.useHerbs;
-      b.last=v.useHerbs?"自动斗法可用随身灵草。":"自动斗法不再消耗灵草。";
+    const herbs = herbPreference(v.useHerbs);
+    const med = add("autoHerbs", herbs.text, herbs.hint, () => {
+      v.useHerbs = !v.useHerbs;
+      b.last = herbs.receipt;
     });
     med.section="行装";
   }
@@ -162,25 +190,7 @@ export function preparation(p: Page) {
     );
   }
   foundationCraft(s, add);
-  const wage = terms(s).amount + (knows(s, "seeded") ? 18 : 0);
-  for (const n of [1, 3])
-    add(
-      "work" + n,
-      main === "blade"
-        ? "斩除矿脉剑煞"
-        : main === "breath"
-          ? "疏引阵脉"
-          : "催熟药田",
-      cash(n * wage) + (main === "spring" ? " · 另分灵蕴草 " + n : ""),
-      () => {
-        v.work += n;
-        earn(n * wage);
-        if (main === "spring") harvestMaterials(s, n);
-        go(v.scene, "晴川行交清这期酬金。", "vault-bronze");
-      },
-      v.cash.hall < wage * n ? "药行尚未回款" : "",
-      n,
-    );
+  commissionWork(p);
   if (
     ((v.scene === "commission" && f.closed) ||
       v.scene === "inn" ||

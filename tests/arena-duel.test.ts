@@ -1,10 +1,9 @@
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState } from "../src/core";
 import { arenaArts, arenaPlan, arenaRound, duelIntent, turnPreview } from "../src/social";
-import { qiPreview, qiEnemy } from "../src/qi-journey/rules";
-import { qiBattleSnapshot } from "../src/qi-journey/battle-presentation";
+
 import { arenaFixture } from "../tools/growth-balance";
-import { qiBattleCheckpoint } from "../tools/early-combat-checkpoint";
+
 import { draw } from "../src/combat/random";
 
 it.each([
@@ -68,43 +67,5 @@ it("压境邱教习另使流光阵步，追击上合剑招，灵力不足时不�
 it("旧档不在试剑中途补造对手招式和记忆", () => {
   const s = arenaFixture("spring");
   delete s.social.arena.duel!.rival;
-  const migrated = migrateSave({...s,version:163});
-  expect(migrated.social.arena.duel?.rival).toBeUndefined();
-  expect(turnPreview(migrated,"endure")?.note ?? "").not.toContain("灵力余量");
-  expect(dispatch(migrated,{id:"legacy",type:"arenaTurn",stance:"endure"}).social.arena.duel).not.toHaveProperty("rival");
-});
-
-it.each([0,1])("宗门第 %i 场刀客能耗灵、破招鸣铃、存读并拒绝越界", gates => {
-  const ready = dispatch(qiBattleCheckpoint(), { id:"leave",type:"qiJourney",action:"withdraw" });
-  const q = ready.qiJourney;
-  q.gates = gates;
-  ready.qi = gates ? 240 : 120;
-  q.preparations[gates]!.sect = 2;
-  const s = dispatch(ready, { id:"start",type:"qiJourney",action:"prep:sect:trial" });
-  expect(qiEnemy(s)?.name).toBe(gates ? "守帖刀客" : "试招刀客");
-  const cast = qiBattleSnapshot(s)!.rival!;
-  expect(cast.melee).toBe(true);
-  expect(cast.style.motion).toBe(gates ? "twin" : "cleave");
-  const preview = qiPreview(s, "guard")!;
-  expect(preview.note).toContain(cast.skill.name);
-  const next = dispatch(s, { id:"guard",type:"qiJourney",action:"guard" });
-  expect(next.qiJourney.trialProgress).toBe(s.qiJourney.trialProgress + 1);
-  const d = next.qiJourney.duel!;
-  expect(d.rival).toMatchObject({history:"g", pools:{focus:1}});
-  expect(migrateSave(JSON.parse(JSON.stringify(next)))).toEqual(next);
-  expect(next.qiJourney.last).toContain("铜铃");
-  let won = next;
-  for (let i = 0; i < 4 && won.qiJourney.duel; i++) {
-    const action = qiBattleSnapshot(won)!.tell!;
-    won = dispatch(won, { id:"answer-"+i, type:"qiJourney", action });
-  }
-  expect(won.qiJourney.preparations[gates]!.sect).toBe(3);
-  expect(won.qiJourney.last).toContain("试帖");
-  expect(won.stones).toBe(s.stones + 8);
-  expect(won.month).toBe(s.month);
-  const old = structuredClone(next);
-  delete old.qiJourney.duel!.rival;
-  expect(qiBattleSnapshot(migrateSave({...old,version:163}))?.rival).toBeUndefined();
-  d.rival!.pools.mana = 999;
-  expect(validState(next)).toBe(false);
+  expect(() => migrateSave({...s,version:163})).toThrow();
 });

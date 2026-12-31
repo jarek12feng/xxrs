@@ -3,13 +3,10 @@ import { withoutShadows } from "./legacy-world";
 import "./rival-policy";
 import { chooseThunderMove } from "../tools/nascent-thunder-policy";
 import { trueBank, release } from "../src/conclave/old-debt/record";
-import DebtScene from "../src/conclave/old-debt/DebtScene.vue";
 import { properCause } from "../src/ties/record";
 import { noticeMonth } from "../src/nascent-journey/fourth/record";
 import { fateLetterId } from "../src/conclave/old-debt/fate";
-import { createApp, h, shallowRef, nextTick } from "vue";
-import Panel from "../src/conclave/ConclavePanel.vue";
-import type { Intent } from "../src/core";
+
 import { beforeAll, it, expect } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { conclavePlayer } from "../tools/conclave-checkpoint";
@@ -185,8 +182,8 @@ it("争符失手仍要应对回缆，分拓和直接让行不添追击", () => {
     expect(conclaveRound(p.state, "strike")!.exchange.note).not.toContain("缆");
   }
 });
-it("v96 不伪造争符经历，非法时间、动作、跨版本夹带与提前止争拒绝", () => {
-  expect(migrateSave({ ...withoutShadows(court), version: 96 })).toEqual(withoutShadows(court));
+it("拒绝 v96、非法时间和动作、跨版本夹带与提前止争", () => {
+  expect(() => migrateSave({ ...withoutShadows(court), version: 96 })).toThrow("原档未修改");
   expect(() => migrateSave({ ...withoutShadows(first), version: 96 })).toThrow();
   for (const bad of [
     { arrived: first.month + 1 },
@@ -200,63 +197,6 @@ it("v96 不伪造争符经历，非法时间、动作、跨版本夹带与提前
     expect(validState(s)).toBe(false);
   }
 });
-it("未结契时无传谱或约战入口，越界截雷须确认，已签帖的旧档保留原约", async () => {
-  const base = finishGoldenCompletion(goldenLateCheckpoint()).checkpoints[
-    "nascent-ready"
-  ]!;
-  const solo = structuredClone(base);
-  solo.conclave.rival!.bank = trueBank(solo);
-  solo.conclave.rival!.claim = release(solo);
-  const lamp = play(solo, "edict", "inner");
-  rejected(lamp, "teach");
-  const s = shallowRef(solo),
-    host = document.createElement("div");
-  const app = createApp({
-    render: () =>
-      h(DebtScene, {
-        game: s.value,
-        busy: false,
-        onAct: (intent: Intent) => {
-          s.value = dispatch(s.value, { ...intent, id: "confirm-north" });
-        },
-      }),
-  });
-  app.mount(host);
-  const click = async (text: string) => {
-    const btn = [...host.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes(text),
-    );
-    expect(btn).toBeTruthy();
-    btn!.click();
-    await nextTick();
-  };
-  try {
-    expect(host.textContent).not.toMatch(/合修|和解|生死帖/);
-    await click("引雷槽");
-    expect(s.value.conclave.rival!.answer).toBeUndefined();
-    expect(host.textContent).toContain("越界的雷痕");
-    await click("收起阳符");
-    expect(s.value.conclave.rival!.answer).toBeUndefined();
-    await click("引雷槽");
-    await click("取他性命");
-    expect(s.value.conclave.rival!.answer).toBe("intercept");
-    expect(validState(s.value)).toBe(true);
-    const old = structuredClone(solo);
-    old.conclave.rival!.answered = old.month;
-    old.conclave.rival!.answer = "contest";
-    const migrated = migrateSave({ ...withoutShadows(old), version: 106 });
-    expect(properCause(migrated)).toBe("pact");
-    expect(debtScene(migrated).trace).toContain("生死帖");
-    old.conclave.rival!.answer = "witness";
-    old.secretPact.settled = true;
-    old.secretPact.pursuit = "closed";
-    const former = migrateSave({ ...withoutShadows(old), version: 106 });
-    expect(former.conclave.rival!.answer).toBe("witness");
-    expect(debtScene(former).trace).not.toContain("苏婉宁");
-  } finally {
-    app.unmount();
-  }
-}, 30000);
 
 it("雷前立界只助守势，持符自引只助辨影，未得符不可自引，独渡无援", () => {
   const s = finishGoldenCompletion(goldenLateCheckpoint()).checkpoints[
@@ -313,54 +253,6 @@ it("雷前立界只助守势，持符自引只助辨影，未得符不可自引�
     );
   }
 }, 30000);
-
-it("外殿可点贺崇查缆，收下符纹后返回抱珠蜃母，独取报价保留", async () => {
-  const s = shallowRef(first),
-    host = document.createElement("div");
-  let seq = 0;
-  const app = createApp({
-    render: () =>
-      h(Panel, {
-        game: s.value,
-        busy: false,
-        onAct: (intent: Intent) => {
-          s.value = dispatch(s.value, { ...intent, id: "rival-ui-" + ++seq });
-          expect(validState(s.value)).toBe(true);
-        },
-      }),
-  });
-  app.mount(host);
-  const click = async (selector: string) => {
-    const b = host.querySelector<HTMLButtonElement>(selector);
-    expect(b).toBeTruthy();
-    b!.click();
-    await nextTick();
-  };
-  try {
-    await click("[data-hotspot=old-debt]");
-    await click("button.wake");
-    await click("button.sink");
-    expect(result(s.value)).toBe("won");
-    expect(host.querySelector(".debt .voice")?.textContent).toContain("空手");
-    expect(host.querySelector(".debt svg.loose")).not.toBeNull();
-    await click(".debt .leave");
-    await click("[data-hotspot=arena]");
-    expect(host.textContent).toContain("抱珠蜃母首合承伤最多减 600");
-    expect(host.textContent).toContain("第三合贺崇会从侧岸抛缆");
-    expect(host.querySelector("[data-hotspot=old-debt]")).toBeNull();
-    const p = thirdExchange(s.value);
-    s.value = p.state;
-    await nextTick();
-    expect(host.querySelector('.bank img[alt="贺崇"]')).not.toBeNull();
-    expect(host.querySelector('.bank .cast.loose')).not.toBeNull();
-    p.act({kind:"move",move:"discern",useHerbs:false});
-    s.value = p.state;
-    await nextTick();
-    expect(host.querySelector(".bank")).toBeNull();
-  } finally {
-    app.unmount();
-  }
-});
 
 it("独取者可越界追雷，其余情形按失手、分拓、独取、立界分别引出决战或雷劫", () => {
   const base = finishGoldenCompletion(goldenLateCheckpoint()).checkpoints[

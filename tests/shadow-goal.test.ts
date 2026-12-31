@@ -1,18 +1,19 @@
+import { nascentFighter } from "./realm-fixtures";
 import { withoutOriginRoad } from "./legacy-world";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import {
-  openShadow,
-  shadowBeat,
-  shadowStroke,
-  type ShadowClaim,
-  type Stroke,
+openShadow,
+shadowBeat,
+shadowStroke,
+type ShadowClaim,
+type Stroke,
 } from "../src/field-signs/shadow-duel";
 import { type Master } from "../src/field-signs/masters";
 import { canCommit, goalResult } from "../src/field-signs/shadow-goal";
 import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
-import late from "../docs/nascent-journey-20261120/normal-month3853.json";
+const late = nascentFighter();
 
 function bet(s: State, action: ShadowClaim, id = "challenge") {
   return dispatch(s, { type: "shadowDuel", action, id });
@@ -40,13 +41,13 @@ const herbs: ShadowClaim = {
   foe: "qiu",
   goal: "herbs",
   commits: [0, 2],
-  strokes: ["discern", "vialStream", "swordRush", "discern", "swordRush"],
+  strokes: ["discern", "vialStream", "swordRush", "guard", "discern", "swordRush"],
 };
 const rush: ShadowClaim = {
   foe: "qiu",
   goal: "rush",
   commits: [3],
-  strokes: ["discern", "vialStream", "strike", "discern", "strike"],
+  strokes: ["discern", "vialStream", "swordRush", "guard", "discern"],
 };
 const foundation = () => journeyCheckpoint("male", true, "wood", "blade");
 
@@ -128,7 +129,7 @@ it.each(["spring", "breath", "blade"] as const)(
 
 it("旧档不可伪造或重复领奖，过境再试一合扫清旧敌也能护人", () => {
   const s = learn(migrateSave(late), "qiu");
-  expect(migrateSave({ ...withoutOriginRoad(s), version: 120 })).toEqual(withoutOriginRoad(s));
+  expect(() => migrateSave({ ...withoutOriginRoad(s), version: 120 })).toThrow();
   const x = bet(s, { foe: "qiu", goal: "escort", commits: [0], strokes: ["discern"] });
   expect(validState(x)).toBe(true);
   const a = x.qiJourney.shadows!.qiu!.vows![0]!;

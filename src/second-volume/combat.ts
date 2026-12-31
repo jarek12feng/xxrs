@@ -1,6 +1,8 @@
 import { counterPattern, pivot, openingText } from "../insights/turning";
+import { schoolResponse } from "../progression/school-response";
 import { foundationEcho, weakness, threat } from "../insights/encounter";
 import { secretBeat, breakWard } from "../combat";
+import { wardOpening, type WardTarget } from "../combat/ward-opening";
 import { formPlan } from "../insights/combat";
 import { knows } from "../economy/holdings";
 import {
@@ -23,6 +25,7 @@ import {
 } from "../combat/game";
 import { moonArt } from "../foundation-journey/moon/combat";
 import { foundationPower } from "../foundation-journey/power";
+import { waterForm } from "../puzzles/water-legacy";
 import { realmPressure } from "../realm-pressure";
 import { duelTitle } from "./peer-realm";
 import type { Page } from "./page";
@@ -75,8 +78,11 @@ export function combat(p: Page) {
     move: Move,
     art?: CombatArt,
     useHerbs = false,
+    aim?: WardTarget,
   ) {
     const adjustments: CombatAdjustment[] = [];
+    const tide = waterForm(s, d.turn, move);
+    if (tide) adjustments.push(tide);
     const correct=move===expected || move===extra?.move;
     function shift(damage: number, incoming: number, note: string) {
       adjustments.push({ phase: "exchange", damage, incoming, note });
@@ -167,9 +173,12 @@ export function combat(p: Page) {
     if (f.reserve) shift(2, -4, "护身符");
     if (retry && beat?.impact && (key==="trial" || key==="pulse"))
       shift(3*retry,-8*retry,"循旧痕卸劲");
-    const ward=breakWard(beat,1,d.effect,move);
+    const ward=aim?.missed ? undefined : breakWard(beat,1,d.effect,move);
     if(ward)adjustments.push(ward);
+    if(aim)adjustments.push(aim.exchange);
     if(extra && move===extra.move && !fourth && !nail)shift(0,0,extra.name);
+    const chain = schoolResponse(s,d.effect,move,correct);
+    if (chain) adjustments.push(chain);
     const foundation=foundationEcho(s,d,d.effect,move,correct);
     if(foundation)adjustments.push(foundation);
     const intent = planForm?.(move,art);
@@ -205,9 +214,10 @@ export function combat(p: Page) {
       move,
       result,
       formHint: intent?.hint,
+      missed: aim?.missed,
       setup: intent?.setup,
       concealed,
-      notes: adjustments.map((x) => x.note).join(" · "),
+      notes: adjustments.filter(x => x !== chain || !chain?.recovery || healing).map(x => x.note).join(" · "),
       forecast: {
         damage,
         incoming,
@@ -230,11 +240,12 @@ export function combat(p: Page) {
     }
   }
   if (main === "spring" && s.herbs) {
-    const c = option("herb", "含草回春", "guard", undefined, true);
+    const c = option("herb", "化药回春", "guard", undefined, true);
     if (c?.forecast.herbs) choices.push(c);
   }
   const decision = autoDecision(choices.filter(c=>v.useHerbs||!c.forecast.herbs), d.hp, "style", v.useHerbs?s.herbs:0, undefined, {
     commitToEnd: true,
+    heavy: !concealed && expected === "guard",
     playerMax: d.maxHp!,
     enemy: d.enemy,
     enemyMax: d.maxEnemy!,
@@ -294,7 +305,7 @@ export function combat(p: Page) {
     d.roll = p.roll();
     d.effect = c.move;
     s.herbs = r.remainingHerbs;
-    b.cue = c.move;
+    b.cue = c.missed ? "failure" : c.move;
     const log =
       c.name +
       (r.exchange.counter ? " · " + r.exchange.counter : r.exchange.correct ? " · 破招" : "") +
@@ -313,10 +324,14 @@ export function combat(p: Page) {
     choices.find((c) => c.id === decision?.id) ??
     choices.find((c) => !c.forecast.herbs);
   if (auto && (v.useHerbs || !auto.forecast.herbs))
-    add("auto", "自动斗法", (v.useHerbs ? "可消耗随身灵草" : "不动用灵草"), () => play(auto)).advice = concealed ? "" : auto.name;
+    add("auto", "自动斗法", "随功法 · 战至胜负", () => play(auto)).advice = concealed ? "" : auto.name;
   else {
     const basic = choices.find((c) => !c.forecast.herbs);
-    if (basic) add("auto", "自动斗法", "不动用灵草", () => play(basic));
+    if (basic) add("auto", "自动斗法", "随功法 · 战至胜负", () => play(basic));
+  }
+  for (const a of wardOpening(beat,d.effect,d.roll,main)) {
+    const c = option(a.id,a.name,a.move,undefined,false,a);
+    if (c) add(a.id,a.text,a.hint,() => play(c));
   }
   for (const c of choices) {
     const preview = insight.describe(c.forecast, c.move, "", c.id);

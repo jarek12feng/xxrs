@@ -5,7 +5,6 @@ import { cultivationMonth, cultivationMonthlyGain, cultivationProjection, realmS
 import { retreatDurations, retreatPlan } from "../src/retreat";
 import { readiness } from "../src/combat/game";
 import { opponentRealmName, realmPressure } from "../src/realm-pressure";
-import { openingGuide } from "../src/opening-guide";
 import { growthGoals } from "../src/growth";
 import { advancementChanges, advancementPromise } from "../src/recognition/view";
 import { heroArt } from "../src/presentation/art";
@@ -41,7 +40,6 @@ it("nascent strengthens earned combat power and does not reintroduce qi guidance
   expect(after.armor).toBeGreaterThan(before.armor);
   expect(opponentRealmName({ realm: 3, stage: 0 })).toBe("元婴前期");
   expect(realmPressure(nascent, { realm: 2, stage: 3 }).gap).toBe(0);
-  expect(openingGuide(nascent)).toBeNull();
   expect(growthGoals(nascent).join(" ")).toContain("元婴初成");
   expect(growthGoals(nascent).join(" ")).not.toMatch(/备齐筑基丹|护送药车|筑基已成/);
   expect(advancementPromise(nascent)).toContain("元婴初成");

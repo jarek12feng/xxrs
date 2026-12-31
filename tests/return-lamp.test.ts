@@ -3,13 +3,11 @@ import { beforeAll, expect, it } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { goldenCompletionPlayer, goldenLateCheckpoint } from "../tools/golden-completion-checkpoint";
 import { chooseLizhaoMove } from "../tools/lizhao-fixture";
-import { lampPartner, mooring, type LampAction } from "../src/outer-sea/beacon/case";
+import { mooring, type LampAction } from "../src/outer-sea/beacon/case";
 import { firstLampLetter, reliefReady } from "../src/outer-sea/beacon/record";
 import { lampLetters, lampReply } from "../src/outer-sea/beacon/letters";
-import { scenes } from "../src/outer-sea/beacon/story";
 import { revisitQuote } from "../src/world-revisits/rules";
-import { tideQuote } from "../src/tide-survey";
-import { tideBanks } from "../src/tide-survey/reading";
+
 import { lizhaoExchange, lizhaoTell } from "../src/lizhao/combat";
 
 let base: State;
@@ -51,36 +49,6 @@ it("岛上未重逢也可自己悟招，月后夜航交货，供词与渡册各�
   ).toHaveLength(2);
   expect(lampLetters(p.state).some((l) => l.body.includes("两个字还在"))).toBe(true);
 });
-it("重逢以后苏婉宁亲自下闸，掌镜只补正确的深廊借潮", () => {
-  const p = goldenCompletionPlayer(base);
-  for (const kind of ["invite", "meet"] as const)
-    p.send({ type: "goldenStory", action: { kind: "reunion", action: { kind } } });
-  const s = enter(p.state);
-  expect(lampPartner(s)).toBe("su");
-  const rescued = play(s, "slack");
-  const after = (ties: State["ties"]) => scenes({ ...rescued, ties }, false, false)
-    .filter(([person]) => person === "苏婉宁").map(([,line]) => line).join("");
-  expect(after({ choice:"apart" })).toContain("手给我");
-  for (const ties of [{ choice:"release" }, { voyage:{ start:s.month, route:"married" } }] as const)
-    expect(after(ties)).not.toMatch(/夫君|手给我/);
-  const hearing = play(rescued, "develop", "charge");
-  for (const verdict of ["public", "family"] as const) {
-    const lines = scenes(play(hearing, verdict), false, false).flat().join("");
-    expect(lines).toContain(verdict === "public" ? "拓本" : "六封信");
-    expect(lines).toContain("走堤上去");
-  }
-  expect(rescued.outerSea.lamp?.partner).toBe("su");
-  expect(rescued.outerSea.lamp?.learned).toBeUndefined();
-  const filed = play(rescued, "develop", "charge", "public", "glass", "learn");
-  expect(lampReply(filed, "gu")?.join("")).toContain("不肯跟我同船");
-  const later = { ...filed, month: filed.month + 1 };
-  expect(lampLetters(later).find((l) => l.id === "return-lamp:su")?.body).toContain("雨");
-  for (const state of [filed, later])
-    for (const side of tideBanks(state.month)) {
-      const bonus = tideQuote(state, "deep", side.bank).effectiveSense - tideQuote(state, "deep").effectiveSense;
-      expect(bonus).toBe(side.calm ? (state === later ? 6 : 4) : -4);
-    }
-});
 it("顾沧遥按第一封信的月份动工，迟到也能查案", () => {
   const first = base.correspondence.letters.find((l) => l.id === firstLampLetter)!;
   expect(first).toBeTruthy();
@@ -89,7 +57,7 @@ it("顾沧遥按第一封信的月份动工，迟到也能查案", () => {
   expect(reliefReady(when(3))).toBe(true);
   expect(lampLetters(when(3)).at(-1)?.id).toBe("return-lamp:posts");
 });
-it("旧档不补送能力，伪造、跳步、重取、异地和锁定命令都拒绝", () => {
+it("拒绝旧档、伪造、跳步、重取、异地和锁定命令", () => {
   const done = finish(base);
   const invalid = (s: State, action: LampAction) =>
     expect(dispatch(s, { type: "lamp", id: "invalid-lamp", action })).toBe(s);
@@ -100,7 +68,7 @@ it("旧档不补送能力，伪造、跳步、重取、异地和锁定命令都�
   invalid({ ...base, outerSea: { ...base.outerSea, location: "home" } }, mooring(base));
   invalid({ ...base, status: "dead" }, mooring(base));
   invalid(base, mooring(base) === "east" ? "west" : "east");
-  expect(migrateSave({ ...withoutShadows(base), version: 94 })).toEqual(withoutShadows(base));
+  expect(() => migrateSave({ ...withoutShadows(base), version: 94 })).toThrow("原档未修改");
   expect(() => migrateSave({ ...withoutShadows(done), version: 94 })).toThrow();
   for (const lamp of [
     { foundAt: 0, learned: true },

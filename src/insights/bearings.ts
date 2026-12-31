@@ -4,7 +4,7 @@ import { yanHere } from "../first-volume/ledger";
 import type { Foe } from "../first-volume/state";
 import { opponents, type Enemy } from "../second-volume/opponents";
 import { response, weakness, threat } from "./encounter";
-import { fit } from "./scouting";
+import { fit, recommendedForm } from "./scouting";
 import { learned, lessons, chambers, type Chamber } from "./lessons";
 import { inner, missed, visibleLead } from "./trail";
 import { nextTrail } from "../high-realms/shortcuts";
@@ -94,7 +94,11 @@ export function counsel(s: State, foe: Challenge, known: ReadonlySet<string>) {
     const { local, counters } = response(s, foe.id, foe.kind, key);
     notes.set(key, { local, counters, rank: fit(s, foe.id, foe.kind, key) });
   }
-  return { notes, hint: weakness(threat(foe.id, foe.kind)).hint };
+  return {
+    notes,
+    best: recommendedForm(s, foe.id, foe.kind, notes),
+    hint: weakness(threat(foe.id, foe.kind)).hint,
+  };
 }
 
 const continuations = new Map<string, string[]>();

@@ -5,12 +5,7 @@ import { lizhaoQuote, runLizhao } from "../src/lizhao/rules";
 import { validLizhao } from "../src/lizhao/state";
 import { lotusChoices, lotusSpeech, lotusWard, oldBox, openLotus, type LotusMove } from "../src/lizhao/lotus";
 import { heartAt } from "../src/nascent-soul/heart";
-import { commandFilm } from "../src/presentation/cinema-events";
-import { nascentQuote, runNascent } from "../src/nascent-soul/rules";
-import { nascentInteractions } from "../src/nascent-soul/view";
-import { startThunder, thunderRound } from "../src/nascent-soul/thunder";
-import { validNascentSoul } from "../src/nascent-soul/state";
-import { recordFact } from "../src/proof-chronicle/rules";
+
 import { journeySound } from "../src/journey-sound";
 
 function atPool(main: "blade" | "breath" | "spring" = "spring") {
@@ -106,54 +101,4 @@ it("潜水受伤不扣辅药，另订扣足半年工钱与草药且不能重领"
   expect(journeySound(port, saved, {type:"lizhao", action:{kind:"lotus",move:"replace"}})).toBe("medicine");
   expect([saved.month-port.month,port.stones-saved.stones,port.herbs-saved.herbs]).toEqual([6,2400,4]);
   expect(lotusChoices(saved)).toEqual([]);
-});
-it("碎丹三次亲证只读本人经历，失去的针匣、贺崇一剑与陆迟依次回应，莲脉仅护正式初雷", () => {
-  const s = move(atPool(),"share");
-  s.lizhao.location = "away";
-  s.lizhao.recipeVerified = true;
-  s.outerSea.cultivation = 1200;
-  Object.assign(s.conclave,{stage:3,attuned:true,method:"inherit"});
-  Object.assign(s.nascentSoul,{trialWon:true,land:"shared",protection:"array",pills:1,marrowClaimed:true,brews:1,auxiliaryUsed:1});
-  Object.assign(s.nascentSoul.thunder,{method:"continuity",practiced:true,discovered:true});
-  expect([0,1,2].map(p=>heartAt(s,p)?.move)).toEqual([undefined,undefined,"leaf"]);
-  const begin = { type:"nascentSoul", action:{kind:"begin"} } as const;
-  const start = (state: State) => runNascent(state, begin.action, "begin", lizhaoTick);
-  expect(commandFilm(s, s, begin)).toBeUndefined();
-  expect(commandFilm(s, start(s), begin)).toEqual({kind:"heart", memories:["leaf"]});
-  const alone = structuredClone(s);
-  alone.story.choice = "self";
-  alone.story.luchi = "distant";
-  recordFact(alone,"saveWen");
-  expect(commandFilm(alone, start(alone), begin)?.memories).toEqual(["ferry","needle"]);
-  alone.nascentSoul.failures++;
-  expect(commandFilm(alone, start(alone), begin)).toBeUndefined();
-  alone.nascentSoul.failures = 0;
-  alone.social.gender = "female";
-  expect(commandFilm(alone, start(alone), begin)).toBeUndefined();
-  s.story.choice = "gift";
-  s.story.luchi = "foundation";
-  s.secretPact.aggressor = "rival";
-  recordFact(s,"loseWen");
-  let n = runNascent(s,{kind:"begin"},"begin",lizhaoTick);
-  expect(commandFilm(s, n, begin)).toEqual({kind:"heart", memories:["box","blade","charred"]});
-  expect(commandFilm(n, structuredClone(n), begin)).toBeUndefined();
-  expect(n.nascentSoul.attempt?.stability).toBe(7);
-  expect(nascentQuote(n,{kind:"step",move:"needle"}).error).toBeTruthy();
-  for (const [action, memory] of [["box","陆迟"],["blade","贺崇"],["needle","烧焦"]] as const) {
-    expect(heartAt(n)?.scene).toContain(memory);
-    expect(nascentInteractions(n).some(r => r.action.kind === "step" && r.action.move === action)).toBe(true);
-    const before = n;
-    n = runNascent(n,{kind:"step",move:action},action,lizhaoTick);
-    expect(commandFilm(before, n, {type:"nascentSoul",action:{kind:"step",move:action}})).toBeUndefined();
-    expect(validNascentSoul(n)).toBe(true);
-  }
-  expect(n.month - s.month).toBe(30);
-  expect(n.nascentSoul.thunder.battle?.kind).toBe("tribulation");
-  const ordinary = structuredClone(n);
-  delete ordinary.lizhao.lotus;
-  expect(thunderRound(n,"guard")!.damage).toBeGreaterThan(thunderRound(ordinary,"guard")!.damage);
-  expect(thunderRound(n,"strike")).toEqual(thunderRound(ordinary,"strike"));
-  startThunder(n,"practice");
-  startThunder(ordinary,"practice");
-  expect(thunderRound(n,"guard")).toEqual(thunderRound(ordinary,"guard"));
 });

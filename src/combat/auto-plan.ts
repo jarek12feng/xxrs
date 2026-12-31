@@ -123,7 +123,11 @@ export function autoDecision(
     // 只在有可用招式时触发条件，否则继续尝试下一条。
     // 抢攻会引来额外反扑。若要赔掉三分之一气势，先找别的安全招，仍允许收尾和手排。
     const exposed = strategy !== "aggressive" && forecast.counterRisk && incoming * 3 >= hp;
-    const priority = situation?.activeSchool && forecast.outcome==="win" ? (learns && !herbs ? 5 : 4) : recover && healing > 0 ? 3 : defend && guard ? 2 : pursue ? 1 : exposed ? -1 : 0;
+    // A visible, safe finish is also available in a defensive stance.
+    // Preserve explicit standing orders and the separate blind policy.
+    const finish = forecast.outcome === "win" && (situation?.activeSchool ||
+      (situation?.commitToEnd && !recover && !defend && !pursue));
+    const priority = finish ? (learns && !herbs ? 5 : 4) : recover && healing > 0 ? 3 : defend && guard ? 2 : pursue ? 1 : exposed ? -1 : 0;
     if (best && priority < best.priority) continue;
     const tactic = !priority && style && situation ? styleScore(style, id, forecast, hp, situation) : undefined;
     const plan = tactic && setup && !exposed && forecast.outcome==="ongoing" && incoming*2<hp ? setup : undefined;

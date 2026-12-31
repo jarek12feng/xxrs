@@ -1,52 +1,11 @@
 import { expect, it } from "vitest";
 import { createCultivator } from "../tools/cultivator-fixture";
 import { dispatch } from "../src/core";
-import { practiceComparison } from "../src/scene2d/practice-comparison";
 import { techniqueReceiptAction } from "../src/technique-receipt";
 import { actionReceipt } from "../src/action-feedback";
 import { readingLead, dialogueLead } from "../src/reading";
 import { openingScene } from "../src/scene2d/opening";
 import { retreatPlan } from "../src/retreat";
-import { roadError, runRoad } from "../src/road";
-
-it("郁青初识与旧名字回访的实际结果能显示人物对白", () => {
-  const s = createCultivator("对白", "wood", 42);
-  s.adventure.step = "done";
-  s.adventure.road.thanked = true;
-  s.adventure.road.stage = "market";
-  expect(roadError(s, "talk")).toBe("");
-  const first = runRoad(s, "talk", "first-talk");
-  const direction = dialogueLead(first.adventure.road.result, "郁青");
-  expect(direction).toContain("青嶂关前还走得通的药道");
-  expect(direction).toContain("你帮我把药备齐，这半张图就归你");
-  first.adventure.road.stage = "lookout";
-  first.adventure.road.passed = true;
-  first.adventure.road.discoveries.push("names");
-  expect(roadError(first, "market")).toBe("");
-  const returned = runRoad(first, "market", "return-talk");
-  expect(dialogueLead(returned.adventure.road.result, "郁青")).toBe(
-    "下回送药，我要去山口好好谢他。",
-  );
-});
-
-it("缺草试招与有草模拟分开，三种招式不修改角色", () => {
-  const s = createCultivator("试招", "wood", 42);
-  s.journey.main = "spring";
-  s.journey.known.push("spring");
-  s.herbs = 0;
-  const before = structuredClone(s);
-  for (const move of ["guard", "strike", "discern"] as const) {
-    const p = practiceComparison(s, move);
-    expect(p.needsHerb).toBe(true);
-    expect(p.actual?.healing).toBe(0);
-    if (move === "guard") expect(p.supplied!.healing).toBeGreaterThan(0);
-  }
-  expect(s).toEqual(before);
-  s.herbs = 1;
-  expect(practiceComparison(s, "guard").actual!.healing).toBeGreaterThan(0);
-  expect(practiceComparison(s, "guard").supplied).toBeNull();
-});
-
 it("功法入口按真实新获与装配状态生成，无新功法不凭文案显示", () => {
   const before = createCultivator("功法", "wood");
   const after = structuredClone(before);

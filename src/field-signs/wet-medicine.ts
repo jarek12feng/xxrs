@@ -27,7 +27,7 @@ export function packetMove(action: string): action is PacketMove {
 }
 export function packetWays(s: State) {
   const r = s.adventure.road;
-  if (s.realm || r.stage !== "market" || !r.commission || r.map || s.shortLoops.work) return [];
+  if (s.realm || r.stage !== "market" || !r.commission || r.map) return [];
   const seen = s.qiJourney.traces;
   const available: PacketMove[] = [];
   if (seen?.includes("wakeShard") && seen.includes("scaleDew")) available.push("partWater");

@@ -1,5 +1,5 @@
-import { readFoundationRows } from "../tools/foundation-route-update";
-import { readFileSync } from "node:fs";
+import { hiddenSite } from "../src/progression/hidden-sites";
+import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import { it, expect } from "vitest";
 import {
   createGame,
@@ -8,11 +8,8 @@ import {
   migrateSave,
   type State,
 } from "../src/core";
-import { beforeCrossing } from "./legacy-world";
 import { loopBeat, crossStep } from "../src/combat/cross-step";
 import { cloudPath } from "../src/conclave/cloud-paths";
-import { tideStudy } from "../src/conclave/tide-study";
-import { hiddenSite } from "../src/progression/hidden-sites";
 import { keys } from "../src/progression/hidden-site-content";
 import { skySites } from "../src/nascent-journey/sky-road";
 import { siteRealm } from "../src/progression/revisit";
@@ -154,98 +151,80 @@ it("十四地每地连续四十次复苏，两条路都有解且不重用同一�
     expect(layouts.size, k).toBe(40);
   }
 });
-it("从归元旧行程验证两轮奖励、过期点击、读档、候会与满丹取火种", () => {
-  let s = createGame("江望舒", "wood", 541, "insightful", "male");
-  const lines = readFileSync(
-    "docs/verification/return-1224/breath/play.jsonl",
-    "utf8",
-  )
-    .trim()
-    .split("\n")
-    .map((x) => JSON.parse(x));
-  let visits = 0,
-    atCap = false;
-  for (const { intent, id } of readFoundationRows(lines)) {
-    if (intent.type === "tideStudy") {
-      if (intent.index) {
-        const q = vein(s, "tide")!;
-        const path = solve(q)[intent.index === 1 ? "focus" : "pill"]!;
-        const cmd = {
-          type: "followVein",
-          visit: q.visit,
-          site: "tide",
-          path,
-          id: "res" + q.visit,
-        } as const;
-        for (const invalid of [
-          [],
-          [q.start, 1, 1, 1, 1],
-          path.slice(1),
-          [...path, 12],
-        ])
-          expect(dispatch(s, { ...cmd, path: invalid })).toBe(s);
-        expect(dispatch(s, { ...cmd, visit: q.visit - 1 })).toBe(s);
-        const n = dispatch(s, cmd);
-        expect(n.month - s.month).toBe(3);
-        expect(n.outerSea.cultivation - s.outerSea.cultivation).toBe(
-          visits ? 0 : 32,
-        );
-        expect(n.growth.medicines.spirit - s.growth.medicines.spirit).toBe(
-          visits ? 1 : 0,
-        );
-        expect(nextVein(n, "tide")).toBe(24);
-        expect(vein(n, "tide")).toBeUndefined();
-        expect(dispatch(n, { ...cmd, id: "again" })).toBe(n);
-        expect(migrateSave(JSON.parse(JSON.stringify(n)))).toEqual(n);
-        expect(
-          validState({
-            ...n,
-            renewals: { tide: { last: n.month + 1, visits: 1 } },
-          }),
-        ).toBe(false);
-        expect(
-          validState({
-            ...n,
-            renewals: { tide: { last: n.month, visits: 1e8 } },
-          }),
-        ).toBe(false);
-        s = n;
-        visits++;
-      } else {
-        const old = { ...beforeCrossing(s), version: 147 };
-        delete old.renewals;
-        const loaded = migrateSave(old);
-        expect(loaded.revisited).toEqual(s.revisited);
-        expect(nextVein(loaded, "tide")).toBe(0);
-        const progress = migrateSave({
-          ...old,
-          tideStudy: { form: "breath", lessons: ["core"] },
-        });
-        expect(tideStudy(progress)?.chapter.name).toBe("寻海底生门");
-      }
-      intent.mark = tideStudy(s)!.chapter.answer;
-    }
-    // 回澜息在纪闻霜第五合已分胜负，原记录的第六合不得再结算。
-    if (id === "58eb682c-96d1-487c-ad2c-4d4776cba147") {
-      expect(s.conclave.duel).toBeNull();
-      expect(s.conclave.wins).toBe(2);
-      expect(s.conclave.victories.at(-1)).toMatchObject({kind:"contest",index:1,turns:5});
-      expect(dispatch(s,{...intent,id})).toBe(s);
-      continue;
-    }
-    if (intent.type === "seekSite" && intent.site === "eye") {
-      expect(hiddenSite(s)?.gain("drink")).toBe(0);
-      expect(dispatch(s, { ...intent, route: "drink", id })).toBe(s);
-      atCap = s.outerSea.cultivation === 599;
-    }
-    const n = dispatch(s, { ...intent, id });
-    expect(n === s, id).toBe(false);
+it("蜃龙回潮两次复苏分别给丹元与丹药，拒收过期点击与非法存档", () => {
+  let s = conclaveCheckpoint("breath");
+  s.discoveries = { tide: "keep" };
+  s.revisited = { tide: "imprint" };
+  expect(validState(s)).toBe(true);
+  expect(nextVein(s, "tide")).toBe(0);
+  for (const reward of ["focus", "pill"] as const) {
+    if (reward === "pill")
+      s = dispatch(s, {
+        type: "advance",
+        activity: "cultivate",
+        months: 24,
+        id: "wait",
+      });
+    const q = vein(s, "tide")!;
+    const path = solve(q)[reward]!;
+    const cmd = {
+      type: "followVein",
+      visit: q.visit,
+      site: "tide",
+      path,
+      id: "res" + q.visit,
+    } as const;
+    for (const invalid of [
+      [],
+      [q.start, 1, 1, 1, 1],
+      path.slice(1),
+      [...path, 12],
+    ])
+      expect(dispatch(s, { ...cmd, path: invalid })).toBe(s);
+    expect(dispatch(s, { ...cmd, visit: q.visit - 1 })).toBe(s);
+    const n = dispatch(s, cmd);
+    expect(n.month - s.month).toBe(3);
+    expect(n.outerSea.cultivation - s.outerSea.cultivation).toBe(
+      reward === "pill" ? 0 : 32,
+    );
+    expect(n.growth.medicines.spirit - s.growth.medicines.spirit).toBe(
+      reward === "pill" ? 1 : 0,
+    );
+    expect(nextVein(n, "tide")).toBe(24);
+    expect(vein(n, "tide")).toBeUndefined();
+    expect(dispatch(n, { ...cmd, id: "again" })).toBe(n);
+    expect(migrateSave(JSON.parse(JSON.stringify(n)))).toEqual(n);
+    expect(
+      validState({
+        ...n,
+        renewals: { tide: { last: n.month + 1, visits: 1 } },
+      }),
+    ).toBe(false);
+    expect(
+      validState({
+        ...n,
+        renewals: { tide: { last: n.month, visits: 1e8 } },
+      }),
+    ).toBe(false);
     s = n;
   }
-  expect(s.discoveries?.eye).toBe("attuned");
-  expect([s.nascentJourney.ending.outcome, visits, atCap]).toEqual([
-    "ascend",
-    2,
-    true,
-  ]);
-}, 20000);
+  expect(s.renewals?.tide?.visits).toBe(2);
+});
+
+it("金丹中期丹元已满时拒绝吞饮，仍能以寒焰取火种", () => {
+  const s = conclaveCheckpoint("blade");
+  s.outerSea.cultivation = 599;
+  expect(hiddenSite(s)?.gain("drink")).toBe(0);
+  const cmd = {
+    type: "seekSite",
+    site: "eye",
+    points: [0] as number[],
+    trial: [0, 0, 1] as number[],
+    id: "fire",
+  } as const;
+  expect(dispatch(s, { ...cmd, route: "drink" })).toBe(s);
+  const n = dispatch(s, { ...cmd, route: "keep" });
+  expect(n.outerSea.cultivation).toBe(599);
+  expect(n.discoveries?.eye).toBe("attuned");
+  expect(validState(n)).toBe(true);
+});

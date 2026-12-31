@@ -1,4 +1,5 @@
 import { forgeBlade, lotusWindow } from "./tide-blade";
+import { wield } from "../insights/combat";
 import { oldPractice } from "../relationships/visits/inheritance";
 import { trialBeat } from "../combat";
 import { thunderForce, wardHint } from "./ordeals";
@@ -103,6 +104,30 @@ export function formation(p: Page) {
           ),
         );
       } else add("pass", "循灯火赴离照", "", enter, "", 3);
+      if (
+        v.power === 600 &&
+        !n.marrowClaimed &&
+        !has("suMissed") &&
+        (has("broken") || has("saved"))
+      ) {
+        const contested = he && !has("echoArt");
+        p.frame.story += " 这一回，神识直抵钟底。石盏里流走的灵髓，正贴着钟唇打转。";
+        add(
+          "recoverMarrow",
+          "御定神珠，收回钟底灵髓",
+          contested ? "得灵髓一瓶 · 截潮独传归贺崇" : "得灵髓一瓶 · 离照可留活根",
+          () => {
+            n.marrowClaimed = true;
+            n.marrow = 1;
+            const text = "珠光照到底，散开的灵髓一缕缕飞回瓶中。离照的莲根可以留下了。";
+            if (contested)
+              go("wick", text + "贺崇已收了玉简，阮芷腕上的灯芯还亮着。", "heHelp");
+            else b.last = text;
+            b.cue = "water-drop";
+          },
+          wield(s, "spiritPearl") ? "" : "先在行装御使定神珠",
+        );
+      }
       break;
     case "wick":
       if (!has("heardTrial")) {
@@ -273,8 +298,8 @@ export function formation(p: Page) {
         "dew",
         "争一滴护神莲露",
         rival,
-        532,
-        56,
+        su ? [346, 532] : 532,
+        su ? 59 : 56,
         (w) => {
           if (w) {
             mark("leaf");
@@ -497,7 +522,7 @@ export function formation(p: Page) {
           "引六印入丹",
           "六印阵",
           580,
-          60,
+          57,
           (w) => {
             if (w) {
               n.trialWon = true;
@@ -506,7 +531,7 @@ export function formation(p: Page) {
               go("promise", "六印归位，金丹圆满。");
             }
           },
-          "以神识稳住阵眼",
+          "先辨影，再反击。第三合守势化震，往后留心印势变换",
           "array",
         );
       break;
@@ -612,34 +637,37 @@ export function formation(p: Page) {
         if (self && !affordBoth) a.blocked = "需活根、两株灵草";
       }
       break;
-    case "thunder":
+    case "thunder": {
+      const bone = has("copper");
       show(
         "试雷台",
-        "黑云下，两行刻字被雷光映亮。一行贯穿台面，一行绕住心口。",
+        bone ? "七根铜丝扣入引雷柱，柱上两篇续诀一齐亮了。守台人退回灵石。“有乔家的引雷骨，三个月就够。”"
+          : "黑云下，两行刻字被雷光映亮。一行贯穿台面，一行绕住心口。",
         "tribulation-platform-v1",
         "",
         "sky-weight",
       );
       for (const hard of [true, false])
-        buy(
-          hard ? "hard" : "safe",
-          hard ? "抱元归一诀" : "太素守神诀",
-          3600,
-          12,
-          hard ? "换势破招，压制敌器" : "守势减伤，替念护身",
-          () => {
-            t.discovered = true;
-            t.method = hard ? "continuity" : "stillness";
-            go("test", "先试一道引雷。");
-          },
-        );
+      {
+        const id = hard ? "hard" : "safe";
+        const text = hard ? "抱元归一诀" : "太素守神诀";
+        const hint = hard ? "换势破招，压制敌器" : "守势减伤，替念护身";
+        const learn = () => {
+          t.discovered = true;
+          t.method = hard ? "continuity" : "stillness";
+          go("test", bone ? "铜丝引下第一道青光。省了三十六中品与九个月，先试一道引雷。" : "先试一道引雷。");
+        };
+        if (bone) add(id, text, "以铜骨引雷，免阵费 · " + hint, learn, "", 3);
+        else buy(id, text, 3600, 12, hint, learn);
+      }
       break;
+    }
     case "test":
       show(
         "试雷 · 云底青光",
         v.power < 1200
           ? "引雷柱下积了厚厚一层白灰。云底青光忽明忽灭，照出潭里一重倒峰。"
-          : "引雷柱的旧痕恰好落在掌心。若将丹元送进去，积在云底的青雷便会循柱而下。",
+          : "掌心贴上引雷柱，云底青雷循柱游走。潭中倒影却先你一步，摊开了手。",
         "tribulation-platform-v1",
         "",
         "heavens-close",
@@ -659,7 +687,7 @@ export function formation(p: Page) {
           (w) => {
             if (w) {
               t.practiced = true;
-              go("heart", "雷声停了。金丹里却又响起那一夜的声音。");
+              go("heart", "试雷已过。你收掌入定，倒影却托起一颗金丹。丹中映出" + heartMemory(s).name + "。");
             }
           },
           "试过这一雷才能服丹",
@@ -682,9 +710,11 @@ export function formation(p: Page) {
       const seed = has("plantGift") || (has("root") && !has("rootUsed"));
       show(
         "雷台下 · 第二炉",
-        seed
-          ? "药匣还在跳。第一炉耗尽的药力，沿一丝活根攀了回来。"
-          : "丹壳掉进空瓶。毒池已经干了，地底还听得见一线水声。",
+        has("plantGift")
+          ? "药匣上，诸宗会那方潮印亮了。当年认下的药床又熟了一茬，恰够重开一炉。"
+          : seed
+            ? "药匣还在跳。第一炉耗尽的药力，沿一丝活根攀了回来。"
+            : "丹壳掉进空瓶。毒池已经干了，地底还听得见一线水声。",
         "lotus-pool",
         "",
         "one-brush",
@@ -796,7 +826,7 @@ export function formation(p: Page) {
           "",
           "雷光顺着丹纹游走。",
           "婴形忽明忽暗。第二道雷在识海里响了。",
-          "最后一片丹壳悬在眉间。云后有日光透下来。",
+          "最后一片丹壳悬在眉间。雷云越压越低，万籁俱寂。忽然，你听见千里外一声渡钟。",
         ][i]!,
         "tribulation-platform-v1",
         "劫雷",
@@ -833,10 +863,12 @@ export function formation(p: Page) {
           v.opening = s.month;
           v.due = s.month + 60;
           v.power = 0;
-          go("afterbolt", (n.failures?"":"三雷一气渡尽，悟得「劫后开天」。往后第四合换招破敌，可借雷还击。")+"雷云裂开。你低头望去，自己竟还坐在台上。雷光顺着丹壳的裂纹追了上来。");
+          go("afterbolt", "雷云裂开，元婴出窍。你低头一看，自己还坐在雷台上。" +
+            (n.failures ? "" : "三雷一气渡尽，悟得「劫后开天」。往后第四合换招破敌，可借雷还击。"));
           b.cue = "promotion";
         },
-        i === 1 ? "三雷连渡，推演每过一雷减一重" : "承前雷余势 " + v.residual,
+        (i === 1 ? "三雷连渡，推演每过一雷减一重" : "承前雷余势 " + v.residual) +
+          (has("copper") ? " · 首合铜骨卸雷" : ""),
         "array",
       );
       break;

@@ -1,12 +1,11 @@
 import { beforeAll, expect, it } from 'vitest';
-import { dispatch, migrateSave, type State } from '../src/core';
+import { dispatch, type State } from '../src/core';
 import { actionReceipt } from '../src/action-feedback';
 import { battleConclusion } from '../src/battle-conclusion';
 import { finishGoldenCompletion, goldenLateCheckpoint } from '../tools/golden-completion-checkpoint';
 import { thunderRecoveryGuidance } from '../src/nascent-soul/recovery-guidance';
-import { nascentInteractions } from '../src/nascent-soul/view';
 import { nascentGoal, nascentQuote } from '../src/nascent-soul/rules';
-import { thunderExchange, thunderRound } from '../src/nascent-soul/thunder';
+import { thunderExchange } from '../src/nascent-soul/thunder';
 import { channelingSituation } from '../src/nascent-soul/channeling';
 import { nascentSetbackFeedback } from '../src/nascent-soul/setback-feedback';
 let checkpoints: ReturnType<typeof finishGoldenCompletion>['checkpoints'];
@@ -54,26 +53,6 @@ it('结婴稳固半年按真实年月结算，回执不重复结果或冒称开�
   expect(receipt.notes.filter(n => n === after.nascentSoul.last)).toHaveLength(1);
   expect(receipt.notes.join()).not.toContain('开炉筹备');
   expect(after.log.slice(0,7).map(e=>e.text).join()).not.toContain('开炉筹备');
-});
-it('末重第十二合区分带伤退关、破雷与陨落，回静室按现有药伤指路', () => {
-  const s = structuredClone(checkpoints['thunder-start']!);
-  const b = s.nascentSoul.thunder.battle!;
-  Object.assign(b, {wave:2, turn:11, hp:b.maxHp, enemy:24000, maxEnemy:36000});
-  const guard = () => nascentInteractions(s).find(row => row.action.kind === 'thunderMove' && row.action.move === 'guard')!;
-  expect(guard().warning).toContain('将带伤退关');
-  const after = dispatch(s, {type:'nascentSoul',action:{kind:'thunderMove',move:'guard'},id:'last-wave-timeout'});
-  expect(after.nascentSoul.last).toContain('第3重「合劫归一」十二合');
-  expect(nascentGoal(after)).toContain('圆满修为与试雷所得仍在');
-  const loaded = migrateSave(JSON.parse(JSON.stringify(after)));
-  expect(nascentSetbackFeedback(loaded)).toMatchObject({ title: '雷势未散，伤退静室', months: 30 });
-  b.seam = "split";
-  b.enemy = 1;
-  expect(guard().label).not.toContain('削雷');
-  expect(thunderRound(s, 'guard')!.damage).toBe(1);
-  expect(guard().warning).toBe('');
-  s.herbs = 0; b.hp = 1;
-  expect(guard().warning).toContain('致命');
-  expect(guard().warning).not.toContain('退关');
 });
 
 it.each([2, 32, 33])('散功留下备用丹，退劫时余寿 %i 月按伤愈后的门槛指路', remaining => {

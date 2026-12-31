@@ -7,6 +7,7 @@ import { suAttire } from "../src/presentation/su-attire";
 import { secondMusic } from "../src/second-volume/sound";
 import { journey } from "../docs/verification/second-volume-1228/play";
 import { foundationPower } from "../src/foundation-journey/power";
+import { stageGain } from "../src/progression/combat-gains";
 import { opponents } from "../src/second-volume/opponents";
 import type { Scene } from "../src/second-volume/state";
 
@@ -37,10 +38,34 @@ beforeAll(() => {
   betray = sample("breath", 3571, "cold");
 });
 describe("第二卷，连续新角色", () => {
+  it("守势破招制胜未实际回气时，不报长春回气", () => {
+    const s = sample("spring", 3571, "fair").seen.find(s =>
+      s.second?.duel?.source === "seize" && s.second.duel.turn === 4,
+    )!;
+    const n = act(s, "guard");
+    expect(n.second!.duel).toBeFalsy();
+    expect(n.qiJourney.volume!.last).toContain("胜");
+    expect(n.qiJourney.volume!.last).not.toContain("长春回气");
+  });
+  it("原器升阶也显示重铸后真正变化的攻守", () => {
+    const s = structuredClone(gift.at("peak"));
+    s.journey.equipped = "sword";
+    s.journey.relics.sword = 1;
+    const n = structuredClone(s);
+    n.journey.relics.sword = 2;
+    const before = foundationPower(s), after = foundationPower(n);
+    expect(after.damage).toBeGreaterThan(before.damage);
+    expect(stageGain(s, n)).toContain("破敌 " + before.damage + "→" + after.damage);
+  });
   it("三条主修循主线自动斗法至丹成，旧档可重载", () => {
     const sword = sample("blade", 7142, "fair");
     for (const { at, seen, result } of [sword, gift, betray]) {
       expect(at("peak").realm).toBe(1);
+      expect(at("crown").qiJourney.volume!.feedback).toContain("寿元 +300 年");
+      const river = act(at("crown"), "fly");
+      const opened = act(river, "rise");
+      expect(opened.qiJourney.volume!.last).toMatch(/衔月虺影.*护体灵光.*承伤 0/);
+      expect([opened.month, opened.seed, opened.herbs]).toEqual([river.month, river.seed, river.herbs]);
       expect(result.state.realm).toBe(2);
       expect(result.state.second!.scene).toBe("end");
       expect(result.work2).toBeGreaterThan(0);

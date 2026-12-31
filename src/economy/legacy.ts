@@ -17,6 +17,7 @@ import { book } from "./market";
 import type { State } from "../world";
 import { techniques } from "../equipment/lineage-arts";
 import { companions, type Companion } from "../combat";
+import { forgeBlock, forgeMonths, receiveCompanion } from "./companion";
 const insight = [
   [
     "抢攻或破招留痕，积二痕再攻齐发",
@@ -168,38 +169,31 @@ export function inheritance(p: Page) {
       [6, 12, 24, 36][level],
     );
   }
-  if (v.wins >= 2)
-    for (const id of Object.keys(companions) as Companion[]) {
-      if (a?.forge?.owned.includes(id)) continue;
-      const item = companions[id],
-        occupied = !!(a?.forge?.active || s.treasures.rare?.bonded);
-      t(
-        "forge-" + id,
-        "铸" + item.name,
-        item.price / 100 +
-          "中品" +
-          (occupied ? " · 入行装，可换契" : " · 随器结契") +
-          "。" +
-          item.hint,
-        () => {
-          transfer(s, -item.price);
-          const f = (account(s).forge ??= {
-            owned: [],
-            active: null,
-            charge: 0,
-          });
-          f.owned.push(id);
-          if (!occupied) f.active = id;
-          b.last =
-            item.name +
-            "出炉。" +
-            (occupied ? "可在行装换契。" : "已结契。") +
-            item.hint;
-        },
-        short(s, item.price),
-        6,
-      );
-    }
+  for (const id of Object.keys(companions) as Companion[]) {
+    if (forgeBlock(s, id)) continue;
+    const item = companions[id],
+      occupied = !!(a?.forge?.active || s.treasures.rare?.bonded);
+    t(
+      "forge-" + id,
+      "铸" + item.name,
+      item.price / 100 +
+        "中品" +
+        (occupied ? " · 入行装，可换契" : " · 随器结契") +
+        "。" +
+        item.hint,
+      () => {
+        transfer(s, -item.price);
+        receiveCompanion(s, id, true);
+        b.last =
+          item.name +
+          "出炉。" +
+          (occupied ? "可在行装换契。" : "已结契。") +
+          item.hint;
+      },
+      short(s, item.price),
+      forgeMonths,
+    );
+  }
   const parts = [
     ["gotIron", "usedIron", "妖骨", 3600],
     ["gotGrain", "usedGrain", "阵髓", 4800],

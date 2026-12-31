@@ -4,12 +4,12 @@ import { finishPactTrial } from "./foundation-pact-policy";
 import { dispatch, validState, type Intent, type Gender, type Path, type State } from "../src/core";
 import { cultivationProjection } from "../src/progression";
 import { arrayRetreat } from "../src/retreat";
-import { mistCheckpoint } from "./mist-checkpoint";
+import { foundationStart, mistCheckpoint } from "./mist-checkpoint";
 import { challenges } from "../src/foundation-journey/content";
 import type { BattleId, JourneyAction } from "../src/foundation-journey/state";
 import { findCombatRoute } from "./foundation-tactics-audit";
 
-// Reproducible development checkpoint. All progress is earned through public commands.
+// Public commands from a controlled foundation fixture.
 export function journeyPlayer(initial = mistCheckpoint(), useArray = false) {
   let state = initial,
     serial = 0;
@@ -110,7 +110,7 @@ export function journeyCheckpoint(
   return seed === 42 ? foundationRoutes([gender, completed, path, technique].join('/'), play) : play();
 }
 export function replayJourney(initial: State, completed: boolean, technique: CheckpointTechnique, useArray = false) {
-  const p = journeyPlayer(initial, useArray);
+  const p = journeyPlayer(foundationStart(initial), useArray);
   if (!p.state.journey.known.includes(technique))
     p.send({ type: "learn", technique });
   p.send({ type: "equip", technique });

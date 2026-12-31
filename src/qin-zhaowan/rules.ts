@@ -29,7 +29,7 @@ export function furnacePlan(s:State) {
 
 export function qinOffer(s:State) {
   if(s.version<158 || s.social.gender!=="male" || !s.realm || s.status!=="alive" ||
-     s.pending || s.social.scene || s.shortLoops.work || s.ascension || s.rift?.phase==="active" ||
+     s.pending || s.social.scene || s.ascension || s.rift?.phase==="active" ||
      s.nascentJourney.ending.snapshot || s.nascentJourney.ending.outcome!=="none" ||
      (s.realm===1 && s.foundationJourney.location!=="home")) return;
   const entries=s.proofChronicle?.entries??[];

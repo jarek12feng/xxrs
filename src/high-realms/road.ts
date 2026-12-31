@@ -149,6 +149,7 @@ export function road(p: Page) {
         found ? (together ? "叶问苓" : "") : "衔月灵虺",
         found ? "two-brushes" : "split-echo",
       );
+      p.frame.story += "峡口剑光掠过，飞舟已升起诸宗会的旗。";
       function enter(shared = false) {
         s.conclave.introduced = true;
         go(
@@ -157,7 +158,7 @@ export function road(p: Page) {
             ? "潮图上多了一行小字，回程共守。"
             : found
               ? "你将第三痕拓入袖中。"
-              : "") + "飞舟过峡，场外忽然有人跪倒。",
+              : "") + "飞舟过峡。台上一剑撞上掌风，台下却有人应声跪倒。",
           ...(found ? [shared ? "fordShared" : "fordKept"] : []),
         );
         if (found) b.cue = "cloth-lift";

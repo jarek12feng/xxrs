@@ -1,3 +1,4 @@
+import { nascentFighter } from "./realm-fixtures";
 import { expect, it } from "vitest";
 import { foundationCombatFixture } from "../tools/foundation-combat-fixture";
 import { gearPower, bondTrial, unarmed } from "../src/feedback/gear-power";
@@ -8,7 +9,7 @@ import { journalText } from "../src/journal/entry-text";
 import { loadoutComparison } from "../src/feedback/loadout-preview";
 import { readiness } from "../src/combat/game";
 import { migrateSave } from "../src/core";
-import late from "../docs/nascent-journey-20261120/normal-month3853.json";
+const late = nascentFighter();
 
 it("元婴装备显示与实际起手战力一致，包含境界取整和专精，入囊未出战不计", () => {
   const s = migrateSave(late);

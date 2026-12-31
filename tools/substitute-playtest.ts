@@ -247,12 +247,6 @@ export function runRoute(
     for (const action of ["thanks", "market", "talk", "accept"] as const)
       send({ type: "road", action });
     herbs(4);
-    for (const action of [
-      "accept:cart",
-      "step:cart:ropes",
-      "step:cart:wait",
-    ] as const)
-      send({ type: "shortLoop", action });
     send({ type: "road", action: "deliver" });
     for (const action of [
       "invite",

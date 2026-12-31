@@ -2,12 +2,12 @@ import { withoutShadows } from "./legacy-world";
 import { messageStatus } from "../src/correspondence/rules";
 import { beforeAll, expect, it } from "vitest";
 import {
-  createGame,
-  dispatch,
-  migrateSave,
-  validState,
-  type Intent,
-  type State,
+createGame,
+dispatch,
+migrateSave,
+validState,
+type Intent,
+type State,
 } from "../src/core";
 import { duelIntent } from "../src/social";
 import { foundationStep } from "../tools/foundation-playthrough";
@@ -101,9 +101,7 @@ it("长时间不回擂台，先到者拿走剑拓，旧档不补记错过", () =
   old.correspondence.letters = old.correspondence.letters.filter(
     (l) => !l.id.startsWith("race:"),
   );
-  const legacy = wait(migrateSave({ ...withoutShadows(old), version: 109 }), 1);
-  expect(peiPath(legacy)).toBeUndefined();
-  expect(raceMemories(legacy)).toEqual([]);
+  expect(() => migrateSave({ ...withoutShadows(old), version: 109 })).toThrow();
   for (const r of [
     { bridge: { month: late.month + 1, move: "late" } },
     { bridge: { month: late.month, move: "wait" } },

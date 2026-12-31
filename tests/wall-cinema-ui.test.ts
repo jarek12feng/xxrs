@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
+import { cloudGate } from "./realm-fixtures";
 import { expect, it, vi } from "vitest";
 import { createApp, h, nextTick, ref, shallowRef } from "vue";
 import { dispatch, migrateSave } from "../src/core";
-import gate from "../docs/zhaoxuan-crossing-20261120/golden-core.json";
 import { provideCinema } from "../src/presentation/cinema";
 import { storyRoute } from "../src/wayfaring/story-routes";
 import StoryTravelMap from "../src/wayfaring/StoryTravelMap.vue";
+const gate = cloudGate();
 
 it("外海初航单独取景，尚未问候渡口修士就折返也不重播", () => {
   const ready = dispatch(migrateSave(gate), {

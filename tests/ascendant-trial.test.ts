@@ -1,3 +1,4 @@
+import { nascentFighter } from "./realm-fixtures";
 import { withoutOriginRoad } from "./legacy-world";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
@@ -10,7 +11,7 @@ import { resume } from "../src/retreat-rift/rules";
 import { stroke } from "../src/retreat-rift/encounter";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 import { outerSeaCheckpoint } from "../tools/outer-sea-checkpoint";
-import late from "../docs/nascent-journey-20261120/normal-month3853.json";
+const late = nascentFighter();
 
 type Item = "jade" | "sky";
 const act = (
@@ -57,8 +58,7 @@ it("两次问境逐招校验，只能认主一次。金丹可取砚，太虚梭�
   expect(take(jade, "sky", fight(jade, "sky").steps)).toBe(jade);
   expect(equip(jade, "sky")).toBe(jade);
   const s = migrateSave(late);
-  const old = migrateSave({ ...withoutOriginRoad(s), version: 119 });
-  expect(old).toEqual(withoutOriginRoad(s));
+  expect(() => migrateSave({ ...withoutOriginRoad(s), version: 119 })).toThrow();
   const a = earn(s, "jade");
   expect(take(s, "sky", fight(a, "sky").steps)).toBe(s);
   const off = equip(a, null);

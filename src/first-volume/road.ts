@@ -12,7 +12,7 @@ export function road(p: Page) {
       link(
         "look",
         "循剑鸣望向江心",
-        "药船忽然一晃",
+        "两柄剑之间，悬着一株灵草",
         "wave",
         "青衣人拢袖一剑，缆绳应声而断。药船猛地撞上石岸！船工脚下一滑，药篓跟着滚向舷外。",
       );
@@ -23,7 +23,7 @@ export function road(p: Page) {
         "抓住船工的手",
         "他正望着断缆的人",
         "shore",
-        "你拽住船工。他指向岸边。“瞧他那一下收袖……严策！就是他出的剑。”",
+        "你攥住船工的手腕，把他拽了回来。他扶着长篙站稳，膝头还在发抖。",
         "boat",
       );
       link(
@@ -31,7 +31,7 @@ export function road(p: Page) {
         "扑过去护住药篓",
         "篓上的青线铜扣快崩开了",
         "shore",
-        "铜扣勒进掌心。你顺着青线一挑，扣松了，药篓稳稳落在怀里。船工攀住了船舷。",
+        "船工攀住了船舷。你挑松青线铜扣，保住了药篓。方才悬在半空的水珠这才落下来。",
         "rope",
       );
       break;
@@ -40,8 +40,8 @@ export function road(p: Page) {
       break;
     case "opening":
       for (const [t, name, hint] of [
-        ["blade", "听松剑经", "截腕抢攻，长于破阵"],
-        ["spring", "长春诀", "守势回气，善护药根"],
+        ["blade", "听松剑经", "抢攻破阵，追剑时也容易受伤"],
+        ["spring", "长春诀", "打坐进境快，可耗草回气"],
         ["breath", "归元息", "辨影破招，劳作也能吐纳"],
       ] as const)
         add(t, name, hint + bookReading(s, t), () => {
@@ -282,7 +282,7 @@ export function road(p: Page) {
         add("fight", "绕过旧网取药", "只剩青蟒守泉", () => begin(p, "snake"));
         break;
       }
-      add("fight", f.sold ? "抢断索头" : "抢上游", "接连斗严策、青蟒", () =>
+      add("fight", f.sold ? "抢断索头" : "抢上游", "连斗严策、青蟒 · 破两招可多回气", () =>
         begin(p, "yan"),
       );
       if (f.mail)
@@ -296,7 +296,7 @@ export function road(p: Page) {
         );
       if (cord)
         add("cord", "拴索护草", "稳住锚绳，迎战青蟒", () => begin(p, "snake"));
-      add("deal", "答应只取叶片", "根归严策 · 合力退蟒", () => {
+      add("deal", "答应只取叶片", "合力退蟒 · 叶可淬脉，母根归严策", () => {
         mark("deal", "ready");
         begin(p, "snake", "他先引开蛇头。“取叶，快！”");
       });
@@ -306,7 +306,7 @@ export function road(p: Page) {
         add("gather", "收起母根和蟒蜕", "带走主株", () => {
           q.essence = true;
           mark("shed");
-          go("yield", "网绳已经朽断。青蟒退去，水里只剩你的倒影。");
+          go("yield", "银露连叶封进药篓。你从旧网里剥下整张蟒蜕，根须还缠在指上。");
         });
         break;
       }
@@ -317,9 +317,10 @@ export function road(p: Page) {
         else mark("shed");
         go(
           f.deal ? "home" : "yield",
-          save
-            ? "你丢下蟒蜕，把严策拉了上来。“这条命，我记下了。”"
-            : "严策攀着湿石爬上来，望着你篓里的蟒蜕。",
+          (f.deal ? "你依约只收了叶子。" : "根叶收妥。") +
+            (save
+              ? "蟒蜕顺水漂远。严策攥着你的手爬上岸。“这条命，我记下了。”"
+              : "你捞起整张蟒蜕。严策攀着湿石爬上岸，腕上划开一条血口。"),
           "water-drop",
         );
       }
@@ -333,27 +334,27 @@ export function road(p: Page) {
             "failure",
           );
         });
-      add("pull", "先拉严策一把", "弃蜕救人", () => pick(true));
-      add("shed", "捞起完整蟒蜕", "可卖 14 石", () => pick(false));
+      add("pull", "先拉严策一把", "松手，蟒蜕就漂走了", () => pick(true));
+      add("shed", "捞起完整蟒蜕", "可制护臂或卖 14 石 · 顾不上严策", () => pick(false));
       break;
     }
     case "yield":
-      add("sell", "卖掉母根", "18 石 · 育芝慢一年", () => {
+      add("sell", "卖掉母根", "得 18 石 · 不留种", () => {
         transfer(s, 18);
-        go("home", "药商切断须根，银货两讫。");
+        go("home", "药商切断须根，数出十八块灵石。淬脉的叶子还在篓里。");
       });
       link(
         "plant",
         "交许照岚留种",
-        "以后能借苗床",
+        "初次育芝早收一年",
         "home",
-        "许照岚拨开湿泥。“下回再来，这一坡就活了。”",
+        "许照岚拨开湿泥，埋好母根。“叶子收好，趁着银露还在，回去淬脉吧。”",
         "root",
       );
       link(
         "save",
         "调护脉药",
-        "叩关可补救",
+        main === "breath" ? "归元息已护首息，药力不叠加" : "筑基首息引错，可护脉一次",
         "home",
         "你封好药瓶，篓里还留着淬脉的叶子。",
         "potion",

@@ -1,11 +1,11 @@
 import { beforeAll, it, expect } from "vitest";
 import {
-  createGame,
-  dispatch,
-  validState,
-  migrateSave,
-  type State,
-  type Intent,
+createGame,
+dispatch,
+validState,
+migrateSave,
+type State,
+type Intent,
 } from "../src/core";
 import { duelIntent } from "../src/social";
 import { bridgeEddy, bridgeResult } from "../src/arena/bridge-eddy";
@@ -110,7 +110,7 @@ it("错失全拓后炼气领悟，筑基可回缆赢图。没有旧事时仍可�
   expect(raceOwner(sealed, "ford")).toBe("peer");
 });
 it("旧档不补写回缆，拒绝虚假年月、升境、走向和旧版夹带", () => {
-  expect(migrateSave({ ...missed, version: 112 })).toEqual(missed);
+  expect(() => migrateSave({ ...missed, version: 112 })).toThrow();
   const n = act(missed, { type: "bridgeHaul", haul: "left" });
   expect(() => migrateSave({ ...n, version: 112 })).toThrow();
   for (const data of [

@@ -1,4 +1,5 @@
 import { stageGain } from "../progression/combat-gains";
+import { offerOrders } from "../economy/consignments/orders";
 import { answerLamp } from "../relationships/replies";
 import { harvest } from "../abode/cycles";
 import { settleChange, purseChange } from "../economy/holdings";
@@ -15,7 +16,7 @@ import { page } from "./page";
 import { combat } from "./combat";
 import { opening } from "./opening";
 import { zhaoxuan } from "./zhaoxuan";
-import { bidder, market, settleLot } from "./trade";
+import { bidder, market, unattendedLot } from "./trade";
 import { preparation } from "./practice";
 import { inSecond } from "./state";
 import type { State } from "../world";
@@ -55,6 +56,7 @@ export function validEncounter(s: State) {
 }
 export function view(s: State) {
   const p = encounters(s);
+  offerOrders(s, p.add);
   if (p.v.duel) combat(p);
   else if (p.v.scene === "pool" || p.v.scene === "well") {
     const board = waterBoard(p.b, p.v.scene,s);
@@ -79,6 +81,7 @@ export function view(s: State) {
       a.hint += " · 恐赶不上再见陆迟";
     if (
       p.v.holder !== "none" &&
+      a.id !== "bidmedicine" &&
       a.months &&
       s.month < p.v.due &&
       s.month + a.months >= p.v.due
@@ -178,7 +181,7 @@ export function runSecond(input: State, c: VolumeCommand) {
     }
   }
   if (
-    (previous.scene === "commission" ||
+    ((previous.scene === "commission" && input.month < previous.due) ||
       (previous.scene === "market" && previous.lot !== "medicine")) &&
     previous.flags.closed &&
     s.month >= v.due &&
@@ -187,13 +190,11 @@ export function runSecond(input: State, c: VolumeCommand) {
     const missed = [];
     if (f.free) {
       delete f.free;
-      missed.push("秦家炉期已过");
+      missed.push("秦家炉期已过。");
     }
-    if (v.mirror === "none")
-      missed.push(settleLot(v, "mirror", 180) + "买走照隙镜");
-    if (!f.ore && !f.alloy && !f.bought)
-      missed.push(settleLot(v, "crystal", 160) + "买下矿晶");
-    if (missed.length) volume.last += " " + missed.join("，") + "。";
+    if (v.mirror === "none") missed.push(unattendedLot(v, "mirror"));
+    if (!f.ore && !f.alloy && !f.bought) missed.push(unattendedLot(v, "crystal"));
+    if (missed.length) volume.last += " " + missed.join("");
   }
   if (v.holder !== "none" && s.month >= v.due && v.scene !== "market") {
     if (v.holder === "su") f.suBrew = true;

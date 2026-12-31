@@ -294,10 +294,6 @@ const ritualText = {
             <dd>{{ row.before }} → <strong>{{ row.after }}</strong></dd>
           </div>
         </dl>
-        <figure v-if="receipt.escortDelivery" class="escort-delivery">
-          <img :src="receipt.escortDelivery.image" alt="" />
-          <figcaption>{{ receipt.escortDelivery.text }}</figcaption>
-        </figure>
         <p v-if="receipt.escortPressure" class="escort-result">{{ receipt.escortPressure.outcome }}</p>
         <section v-else-if="receipt.completion" class="task-completion" aria-label="事项完成结果">
           <span class="completion-seal" aria-hidden="true">成</span>
@@ -1108,5 +1104,4 @@ const ritualText = {
 </style>
 
 <style scoped>
-.escort-delivery{display:flex;gap:16px;align-items:center;margin:8px 0 14px}.escort-delivery img{width:34%;max-width:150px;border-radius:4px}.escort-delivery figcaption{line-height:1.65}
 </style>

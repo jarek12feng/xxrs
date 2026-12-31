@@ -1,6 +1,7 @@
 import { moves, type Move, type BattleState } from "./types";
 
 import { chainHints, isChainArt } from "./chain";
+import { herbCost } from "./herb-hints";
 
 export type Readings = { reads?: Move[] };
 
@@ -67,20 +68,21 @@ export function readExchange(
       : basic.length === 3
         ? "三式估势　破敌 " + span("damage") + "　承伤 " + span("incoming")
         : "";
-  function describe(r: Prediction, move: Move, extra = "", id = "") {
+  function describe(r: Prediction, move: Move, extra = "", id = "", formHint = "") {
     const risk =
       r.outcome === "loss" ? (turn === 11 ? "末合将败" : "气势将尽") : "";
-    const exact = [forecastHint(r, hidden), !hidden && extra, risk]
+    const cost = herbCost(id, r.herbs);
+    const exact = [cost, formHint, forecastHint(r, hidden), !hidden && extra, risk]
       .filter(Boolean)
       .join(" · ");
     if (hidden || clear) return { hint: exact };
     const hint = [
-      r.herbs && "耗草 " + r.herbs,
-      isChainArt(id)
-        ? chainHints[id].split("。")[0]
-        : { guard: "卸正面重劲", strike: "抢回气空隙", discern: "辨虚实真身" }[
-            move
-          ],
+      cost || formHint ||
+        (isChainArt(id)
+          ? chainHints[id].split("。")[0]
+          : { guard: "卸正面重劲", strike: "抢回气空隙", discern: "辨虚实真身" }[
+              move
+            ]),
       r.healing && "回气 " + r.healing,
       r.counterRisk && "防反击",
       risk,
@@ -93,10 +95,8 @@ export function readExchange(
 }
 
 function forecastHint(r: Prediction, hidden: boolean) {
-  const cost = r.herbs ? "耗草 " + r.herbs + " · " : "";
-  if (hidden) return cost + "待看虚实";
+  if (hidden) return "待看虚实";
   return (
-    cost +
     "破敌 " +
     r.damage +
     " · 承伤 " +

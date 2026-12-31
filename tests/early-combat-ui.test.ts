@@ -1,11 +1,9 @@
 // @vitest-environment happy-dom
 import { createApp,h,nextTick,shallowRef,type Component } from 'vue';
 import { it, expect } from 'vitest';
-import QiJourneyPanel from '../src/qi-journey/QiJourneyPanel.vue';
-import QiNarrativeScene from '../src/qi-journey/QiNarrativeScene.vue';
 import RescueCombat from '../src/opening-combat/RescueCombat.vue';
 import { useRescueBattleField } from '../src/opening-combat/battle-presentation';
-import { rescueCheckpoint,qiBattleCheckpoint,caveBattleCheckpoint } from '../tools/early-combat-checkpoint';
+import { rescueCheckpoint } from '../tools/early-combat-checkpoint';
 import {dispatch,type State,type Intent} from '../src/core';
 import { gameAudioScene } from '../src/audio-scene';
 async function mounted(component:Component,state:State,run:(host:HTMLElement,picked:Intent[])=>Promise<void>){
@@ -14,31 +12,6 @@ async function mounted(component:Component,state:State,run:(host:HTMLElement,pic
  app.mount(host);try{await nextTick();await run(host,picked);}finally{app.unmount();host.remove();}
 }
 const button=(host:HTMLElement,label:string)=>[...host.querySelectorAll('button')].find(b=>b.textContent?.includes(label))!;
-it.each([{name:'炼气试炼',component:QiJourneyPanel,checkpoint:qiBattleCheckpoint,action:'guard'},{name:'药窟',component:QiNarrativeScene,checkpoint:caveBattleCheckpoint,action:'narrative:guard'}])('$name 主动按钮发出完整意图，已提交回合才播放技能',async({component,checkpoint,action})=>{
- await mounted(component,checkpoint(),async(host,picked)=>{
-   expect(host.querySelector('[data-hotspot]')).toBeNull();
-   expect(host.querySelector('.narrative-inspector')).toBeNull();
-   if (action === 'guard') expect(host.querySelector('.combat-vitals')?.textContent).toContain('拆解枢点');
-   button(host,'功法与御器').click();await nextTick();
-   button(host,'青木缚形').click();await nextTick();await nextTick();
-   expect(picked).toEqual([{type:'qiJourney',action,art:'springBind'}]);
-   expect(host.querySelector('.combat-field')?.getAttribute('data-art')).toBe('springBind');
-   expect(button(host,'灵瓶回流').disabled).toBe(true);
- });
-});
-it('药窟误接主流时，现场反馈回到脚边的枯叶，数值另可回看',async()=>{
- await mounted(QiNarrativeScene,caveBattleCheckpoint(),async(host,picked)=>{
-   expect(host.querySelector('.combat-tell')?.textContent).toContain('药气沿旧阵正面涌来');
-   host.querySelector<HTMLButtonElement>('[data-combat-command="discern"]')!.click();
-   await nextTick();
-   expect(picked).toEqual([{type:'qiJourney',action:'narrative:discern'}]);
-   expect(host.querySelector('.narrative-exchange')?.textContent).toContain('枯叶一齐被推到你脚边');
-   const report=host.querySelector<HTMLDetailsElement>('.combat-reference details');
-   expect(report?.open).toBe(false);
-   expect(report?.textContent).toContain('自身气势');
-   expect(report?.textContent).not.toContain('枯叶');
- });
-});
 it('序章无正式功法时只展示救援攻守，发出真实救援命令',async()=>{
  await mounted(RescueCombat,rescueCheckpoint(),async(host,picked)=>{
    const threshold = host.querySelector('.shrine-threshold');

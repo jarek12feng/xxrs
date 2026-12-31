@@ -1,8 +1,8 @@
 import { offering } from "../insights/treasures";
 import { swapNote } from "../equipment/volume-loadout";
-import { transfer } from "../economy/holdings";
+import { cash, transfer } from "../economy/holdings";
 import { lives } from "../timeline/cultivators";
-import { auction, bids } from "./bidding";
+import { auction, prepareBid, seats as auctionSeats } from "./bidding";
 import type { Page } from "./page";
 export function sea(p: Page) {
   const {
@@ -44,15 +44,15 @@ export function sea(p: Page) {
     n.marrowClaimed = true;
     n.marrow = 1;
   }
-  function seats() {
-    go("ambush", "赴归潮的玉牌亮了。牌背的火纹却在逆行。");
+  function seats(receipt = "") {
+    go("ambush", receipt + "赴归潮的玉牌亮了。牌背的火纹却在逆行。");
     c.route = "current";
   }
   switch (v.scene) {
     case "shell":
       show(
         "退潮外府",
-        "第一重石门开了。铜蟹衔着两件东西，一方印沉入潮底，一页经书贴着浪尖。",
+        "潮退到第一重石门。铜蟹背上嵌着一方印，印下三丈水面平如镜。浪尖浮着一页经书，竟随你的吐息起落。",
         "ruins",
         "镇潮铜蟹",
         "grand-ruins",
@@ -73,7 +73,7 @@ export function sea(p: Page) {
     case "seal":
       show(
         "镇潮印与澄息篇",
-        "印上刻着三道水线。经页在水中摊开，字迹随你一呼一吸。内府门正在合拢。",
+        "铜甲内壁刻着一行小篆，印镇外潮，经平内息。内府门只余一隙，另一件就要随潮卷进去了。",
         "inner",
         "",
         "grand-ruins",
@@ -82,7 +82,9 @@ export function sea(p: Page) {
         add(
           seal ? "seal" : "manual",
           seal ? "取镇潮印" : "先读《澄息篇》",
-          seal ? "温养后镇潮" : "先参守中 · 主修招暂歇",
+          seal
+            ? "可先温印御蛟 · 另需" + cash(sealOffer.price) + "、" + sealOffer.months + "月"
+            : "守后换手护身 · 暂停主修招",
           () => {
             o.cleared = 1;
             o.notice = s.month;
@@ -94,8 +96,8 @@ export function sea(p: Page) {
             go(
               "furnace",
               seal
-                ? "印里有一缕地火，正与岸上的炉火相应。"
-                : "一口气沉到海底，身外的浪头也轻了。",
+                ? "镇潮印落掌，潮头顿住。经页从门缝滑了进去。印心一缕地火，正应着岸上的炉火。"
+                : "经页贴上眉心，镇潮印沉进门后。四季潮生潮落，你换气时已能让开浪头。",
               seal ? "seal" : "still",
             );
           },
@@ -157,7 +159,9 @@ export function sea(p: Page) {
     case "forge":
       show(
         "内府 · 回流",
-        "潮底的鳞蛟顶起半扇门，另一件宝物就压在它爪下。",
+        o.seal
+          ? "鳞蛟顶起半扇门。失落的经页缠在蛟爪上，爪尖已穿透了纸背。"
+          : "门后那片水静得出奇。鳞蛟爪下一方沉印，正压住奔涌的暗流。",
         "inner",
         "内府守枢鳞蛟",
         "grand-ruins",
@@ -179,17 +183,19 @@ export function sea(p: Page) {
           if (w) {
             o.seal = o.manual = true;
             o.cleared = 2;
-            go("imprint", "镇潮印与澄息篇终于合在一处。");
+            go("imprint", o.reward === "seal"
+              ? "经页飞回印上，水渍褪尽，露出《澄息篇》全文。"
+              : "你接住镇潮印。印上三道水线，恰与《澄息篇》的行气图重合。");
           }
         },
-        "蛟尾拍水时先稳住印",
+        o.seal ? "破蛟取经 · 退败可再战" : "破蛟取印 · 退败可再战",
         "beast",
       );
       break;
     case "imprint":
       show(
         "澄息篇",
-        "一缕潮息缠住丹纹。印底浮出请帖，五十年后，诸宗齐聚沧澜。",
+        "印底浮出一张沧澜拍帖。丹元将过第二道水线时，乔家仅存的一副引雷铜骨开拍。试雷可省三十六中品，渡劫可卸雷。",
         "inner",
       );
       if (!o.attuned)
@@ -212,6 +218,7 @@ export function sea(p: Page) {
             12,
           );
       else train(299, "auction");
+      prepareBid(p);
       break;
     case "auction":
       show(
@@ -223,26 +230,11 @@ export function sea(p: Page) {
               ? "“说好各凭本事的。”她把两人的牌分开。"
               : "苏婉宁递上押金。“铜骨我也要。价高者得。”"
           : "铜骨上泛起的青火，与你在药庐所见如出一辙。",
-        "market-hall",
+        "golden-hall",
         su ? "苏婉宁" : "",
         "trade-moves",
       );
-      add(
-        "bid",
-        "入席",
-        "起价二十四中品 · 余" +
-          ((s.estate?.auction ?? s.month + 6) - s.month) +
-          "月",
-        () => {
-          c.stage = 1;
-          o.cultivation = v.power = 300;
-          v.rival =
-            bids(p).find((a) => a.id === "su" && a.cap >= 1800)?.id ??
-            bids(p)[0]!.id;
-          v.bid = 2400;
-          go("bid", "铜骨一振，丹息越过第二道水线。");
-        },
-      );
+      auctionSeats(p);
       break;
     case "bid":
       auction(p);
@@ -275,8 +267,8 @@ export function sea(p: Page) {
       show(
         "诸宗会 · 场外第七针",
         has("wen")
-          ? "一针扎下去，伤者的气息稳了。你认得温蘅的收势，可此人只走六针。山外一盏灯猛地亮起。"
-          : "施针者拔针，场外的伤者立刻站了起来。远处试法席上却有七个人同时弯下腰。",
+          ? "你俯身探脉，一针落下，伤者的气息稳了。你认得温蘅的收势，可此人只走六针。山外一盏灯猛地亮起。"
+          : "你伸手去扶。最后一针刚拔出，伤者自己站了起来。远处试法席上却有七个人同时弯下腰。",
         "court-empty-v1",
         "",
         "split-echo",
@@ -387,7 +379,7 @@ export function sea(p: Page) {
             b.last = "你仍能入谷。首选权归了别席。";
           }
         },
-        "只有一次，退败失首选权" + (has("fordRule") ? " · 铜尺旧印可拆前三合" : ""),
+        "胜选凝神原卷或还神莲种，退败皆失" + (has("fordRule") ? " · 铜尺旧印可拆前三合" : ""),
         here ? "human" : "array",
       );
       if (s.journey.branch === "none")
@@ -403,26 +395,38 @@ export function sea(p: Page) {
               "执事接下玉牌。你的名字落进外海别院的名册，案上多了一匣阵材。";
           },
         );
-      add("retire", "持牌入谷", "保留正门资格，让出头名", seats);
+      add("retire", "持牌入谷", "保留正门资格，放弃原卷和莲种", seats);
       break;
     }
     case "prize":
       show(
         "诸宗会 · 魁首",
         s.name +
-          "的名字高悬榜首。潮眼中生出一支新芽，另一席上，凝神原卷只展开了半幅。",
+          "的名字高悬榜首。潮眼只结了一颗还神莲子。凝神原卷仅展半幅，余下的字，竟随潮汐一笔笔浮在莲叶背面。",
         "court-empty-v1",
         "",
         "honoured-guests",
       );
-      add("prizeArt", "先参原卷", "此后行功更快", () => {
+      add("prizeArt", "先参凝神原卷", "长关行功更快，莲种留给下席", () => {
         mark("bloodLesson", "windTheory");
-        seats();
+        seats("卷中潮息沉入丹田。隔席伸来一只手，摘走了莲子。");
       });
-      add("prizeRoot", "认下第一畦药床", "为失丹后的第二炉留药", () => {
+      add("prizeRoot", "收莲种，认下药床", "可栽还神莲，失丹后有药重炼 · 让出原卷", () => {
         mark("plantGift", "windTheory");
-        seats();
+        seats("药床落了你的印。莲子入匣，原卷传向下一席。");
       });
+      buy(
+        "tideScript",
+        "留守潮眼，以莲叶参经",
+        2400,
+        60,
+        "守阵五年 · 得莲种与行功法，温珠省一半灵石",
+        () => {
+          mark("bloodLesson", "plantGift", "windTheory");
+          seats("第五年大潮，叶背最后一笔写尽。你收起莲种，丹田里也有了潮声。");
+          b.cue = "discern";
+        },
+      );
       break;
     case "contest": {
       const absent =
@@ -526,10 +530,14 @@ export function sea(p: Page) {
         "array",
       );
       break;
-    case "pearl":
+    case "pearl": {
+      const lotus = has("bloodLesson") && has("plantGift");
+      const saved = lotus ? pearlOffer.price / 2 : 0;
       show(
         "归潮 · 定神珠",
-        "指尖碰到珠子的一瞬，水里同时抬起两只手。《抱元凝神录》刻在珠心。" +
+        (lotus
+          ? "珠心的《抱元凝神录》亮了。潮眼守了五年才读完的那一行，恰好补上珠心的缺口。"
+          : "指尖碰到珠子的一瞬，水里同时抬起两只手。《抱元凝神录》刻在珠心。") +
           (v.diveBy
             ? "婉宁约你第 " + v.diveBy + " 月前到石盏。温珠须" + pearlOffer.months + "个月。"
             : ""),
@@ -541,9 +549,10 @@ export function sea(p: Page) {
         buy(
           keep ? "inherit" : "still",
           keep ? "承接现行功法" : "转抱元守神法",
-          pearlOffer.price,
+          pearlOffer.price - saved,
           pearlOffer.months,
-          pearlOffer.note + (keep ? "，保留现行招式" : "，辨后守护心念")+" · "+swapNote(s,"spiritPearl"),
+          (lotus ? "莲文合珠，阵费减半 · " : "") +
+            pearlOffer.note + (keep ? "，保留现行招式" : "，辨后守护心念") + " · " + swapNote(s, "spiritPearl"),
           () => {
             if (has("spare")) {
               c.route = "shelter";
@@ -552,10 +561,15 @@ export function sea(p: Page) {
             c.depth = 1;
             c.attuned = true;
             equip("spiritPearl");
-            go("mirror", "水下传来一声沉钟。", keep ? "lore" : "ward");
+            go(
+              "mirror",
+              (lotus ? "叶脉没入珠心，省下" + cash(saved) + "。" : "") + "水下传来一声沉钟。",
+              keep ? "lore" : "ward",
+            );
           },
         );
       break;
+    }
     case "mirror":
       if (v.diveBy && s.month > v.diveBy && su) {
         show(
@@ -654,8 +668,9 @@ export function sea(p: Page) {
             go(
               "bell",
               su
-                ? "水里腾起纸灰。她烧了图，自己斩断了最后一根线。灵髓已经流尽。"
-                : "石盏已碎，灵髓流尽。",
+                ? "水里腾起纸灰。她烧了图，自己斩断了最后一根线。灵髓沿断线沉到钟底，神识已探不到了。"
+                : "石盏已碎。灵髓沿断线沉到钟底，神识已探不到了。",
+              "broken",
             );
             return;
           }
@@ -664,11 +679,11 @@ export function sea(p: Page) {
           go(
             "bell",
             (su ? "脚下一空，婉宁反手拉住了你。" : "石盏裂开。") +
-              (both ? "两道水光交错，灵髓封进瓶底。" : "灵髓已流尽。"),
+              (both ? "两道水光交错，灵髓封进瓶底。" : "灵髓沉到了神识探不到的钟底。"),
             "saved",
           );
         },
-        both ? "胜可兼收灵髓，败则失药" : "放掉首炉，离照另取主药",
+        both ? "胜可兼收灵髓，败则失药" : "灵髓会沉入钟底，离照另有主药",
         "array",
       );
       add("first", "先封灵髓", su ? "她须烧图自救" : "七道脉影涌入深处", () => {
@@ -695,7 +710,7 @@ export function sea(p: Page) {
         "bell",
         has("echoArt") ? "循回响震出灯芯" : "追分潮符，先破灯阵",
         "沉钟阵",
-        460,
+        [367, 460],
         52,
         (w) => {
           if (w) {
@@ -725,7 +740,7 @@ export function sea(p: Page) {
         "岸上 · 第四渡",
         su
           ? has("suLoss")
-            ? "“你那瓶，收好了。”她摊开空白的图纸。“往后这一段，我自己重画。”"
+            ? (n.marrow ? "“你那瓶，收好了。”" : "") + "她摊开空白的图纸。“往后这一段，我自己重画。”"
             : wife
               ? "“这回是我先握住你的。”她笑了一下，又低头看那截断尺。"
               : pledged

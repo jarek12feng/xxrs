@@ -38,32 +38,3 @@ it('preserves reviewed walk and battle directions and shares travel selection', 
  }
  s.social.gender='female'; expect(travelWalkSheet(s)).toBeUndefined();
 });
-
-it('同一男主满十八岁时站姿、步态、功法与药乡动作一起更换', async () => {
- const {heroActionSheet, heroFlightAppearance} = await import('../src/presentation/art');
- const {heroSheets} = await import('../src/scene2d/combat/hero-forms');
- const {practiceAtlas} = await import('../src/presentation/practice-motion');
- const {existsSync} = await import('node:fs');
- const s = createCultivator('行者','wood');
- s.social.gender='male';
- for(const [realm,age,outfit] of [[0,215,'youth'],[0,216,'qi'],[1,400,'foundation'],[2,1200,'golden'],[3,4000,'nascent']] as const){
-  s.realm=realm; s.age=age;
-  const id=heroArt(s);
-  const sprites=[heroWalkSheet(id)!, ...Object.values(heroSheets(id)!)];
-  for(const pose of ['idle','meditate','attack','guard','hurt','settle','awaken'] as const) sprites.push(characterArt(id,pose));
-  if(realm>0){
-   const flight=heroFlightAppearance(id,realm);
-   sprites.push(flight.src);
-   if(realm===3) sprites.push(flight.strideSheet!);
-  }
-  for(const path of sprites){
-   expect(path).toContain('/art/hero-life/'+outfit+'-');
-   expect(existsSync('public'+path)).toBe(true);
-  }
-  if(realm===0) {
-   expect(existsSync('public'+heroActionSheet(id))).toBe(true);
-   expect(heroActionSheet(id)?.includes('youth')).toBe(age<216);
-  }
-  expect(practiceAtlas('work','male',realm,age)).toContain(outfit+'-daily');
- }
-});

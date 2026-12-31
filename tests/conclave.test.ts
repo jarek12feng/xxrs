@@ -1,5 +1,4 @@
 import { withoutChronicle } from './legacy-world';
-import { SAVE_VERSION } from "../src/save-version";
 import { legacyEquipment } from "./legacy-equipment";
 import { describe, it, expect } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
@@ -22,7 +21,7 @@ import {
   cultivationStageIndex,
 } from "../src/progression";
 import { currentLandmark, routeNodes } from "../src/landmarks";
-import goldenCompletion from "../docs/lizhao-continuation-20261113/normal-save-month2921.json";
+import { goldenFighter } from "./realm-fixtures";
 const start = conclaveCheckpoint();
 const send = (
   s: State,
@@ -42,7 +41,8 @@ function qualify() {
 }
 describe("诸宗会与凝婴机缘", () => {
   it("shows current completion preparation after the sealed trial and elixir are done", () => {
-    const game = migrateSave(goldenCompletion);
+    const game = goldenFighter();
+    game.outerSea.cultivation = 900;
     expect(game.nascentSoul.trialWon).toBe(true);
     expect(game.nascentSoul.pills).toBeGreaterThan(0);
     expect(conclaveGoal(game)).toContain("900 / 1200");
@@ -252,7 +252,7 @@ effect: ""
     };
     expect(send(pending, { kind: "contest" })).toBe(pending);
   });
-  it("非法资格、宝物、叠加状态拒绝，迁移不补奖励且未知档保护", () => {
+  it("拒绝非法资格、宝物、叠加状态、v30 与未知版本", () => {
     for (const modify of [
       (s: State) => (s.conclave.wins = 2),
       (s: State) => (s.conclave.attuned = true),
@@ -270,10 +270,7 @@ effect: ""
     old.conclave = freshConclave();
     old.outerSea.cultivation = 299;
     const v30 = { ...withoutChronicle(old), treasures: legacyEquipment(old), version: 30, conclave: undefined };
-    const migrated = migrateSave(v30);
-    expect(migrated.conclave).toEqual(freshConclave());
-    expect(migrated.version).toBe(SAVE_VERSION);
-    expect(validState(migrated)).toBe(true);
+    expect(() => migrateSave(v30)).toThrow("原档未修改");
     expect(() => migrateSave({ ...start, version: 999 })).toThrow();
   });
   it("破境需足够寿元和资源，会期消息中断只过时间不扣物资或授予境界", () => {

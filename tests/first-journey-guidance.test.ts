@@ -2,8 +2,6 @@ import { expect, it } from "vitest";
 import { createCultivator } from "../tools/cultivator-fixture";
 import { nextGoal } from "../src/world";
 import { appointmentNote } from "../src/player-guidance";
-import { reserveHint } from "../src/qi-journey/preparation-hint";
-import { storyRoute } from "../src/wayfaring/story-routes";
 
 function waiting() {
   const s = createCultivator("听雨","wood");
@@ -37,34 +35,6 @@ it("初归只报最近的茶约和眼前的药工，到了凝元分清取图与�
   expect(appointmentNote(s)).toContain("凝神至神识 8");
   s.pending = {kind:"departure",id:"test"};
   expect(appointmentNote(s)).toBe("");
-});
-
-it("备药前先报价，识草与长春诀各有用处", () => {
-  const s = waiting();
-  s.qi = 120;
-  s.journey.main = "spring";
-  s.growth.training.spring = 1;
-  s.herbs = 2;
-  expect(reserveHint(s,"medicine","prepare")).toMatch(/一根引百草.*缺 1 株灵草.*识草/);
-  expect(s.herbs).toBe(2);
-  s.herbs++;
-  expect(reserveHint(s,"medicine","prepare")).toBe("");
-});
-
-it("强破前提示裴铸的邀约费用，赴约前交待陆迟旧约将中断行程", () => {
-  const s = waiting();
-  s.qi = 240; s.month = 119; s.stones = 10;
-  s.qiJourney.gates = 1;
-  s.qiJourney.preparations[0]!.wander = 3;
-  s.qiJourney.preparations[1]!.wander = 1;
-  s.qiJourney.springFind = "traceEcho";
-  expect(reserveHint(s,"wander","bold")).toContain("隔阵对枢");
-  expect(reserveHint(s,"wander","careful")).toBe("");
-  s.qiJourney.preparations[1]!.wander = 2;
-  const action = { type: "qiJourney", action: "prep:wander:invite" } as const;
-  expect(storyRoute(s,action)?.note).toContain("先处理旧约");
-  s.month = 118;
-  expect(storyRoute(s,action)?.note).toContain("裴铸");
 });
 
 it("神识达标后仍提示可用的雪夜合读之约，已经取图则不再提示重返", () => {

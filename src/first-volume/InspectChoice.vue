@@ -1,21 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, nextTick } from "vue";
 import type { Choice } from "./actions";
+import ForgeTable from "./ForgeTable.vue";
 const props = defineProps<{
   choices: Omit<Choice, "run">[];
   forge: boolean;
   locked: boolean;
 }>();
 defineEmits<{ take: [id: string] }>();
-const items = computed(() =>
-  props.choices.filter((a) =>
-    (props.forge ? ["sword", "vial"] : ["blade", "spring", "breath"]).includes(
-      a.id,
-    ),
-  ),
-);
 const chosen = ref("");
-const item = computed(() => items.value.find((a) => a.id === chosen.value));
+const item = computed(() => props.choices.find((a) => a.id === chosen.value));
 const read = ref<HTMLElement>();
 let origin: HTMLElement | null;
 async function inspect(id: string, event: Event) {
@@ -36,21 +30,23 @@ const examples: Record<string, string> = {
 </script>
 <template>
   <div class="objects" :class="{ forge }" @keydown.esc.stop="close">
+    <ForgeTable v-if="forge" :items="choices" :chosen="chosen" @inspect="inspect" />
     <button
-      v-for="a in items"
+      v-for="a in forge ? [] : choices"
       :key="a.id"
       :data-examine="a.id"
       @click="inspect(a.id, $event)"
       :aria-expanded="chosen === a.id"
     >
       <img
-        :src="'/art/items/' + (forge ? '' : 'manual-') + a.id + '.webp'"
+        :src="'/art/items/manual-' + a.id + '.webp'"
         alt=""
       />
-      <span>{{ forge ? a.text.slice(1) : a.text }}</span>
+      <span>{{ a.text }}</span>
     </button>
     <article v-if="item" ref="read" tabindex="-1" aria-live="polite">
       <p v-if="!forge">{{ examples[item.id] }}</p>
+      <p v-else>{{ item.id === "sword" ? "听松灵剑" : item.id === "vial" ? "归元灵瓶" : "镇岳钟" }}</p>
       <p>{{ item.hint }}</p>
       <button @click="close">再看一看</button>
       <button
@@ -74,8 +70,20 @@ const examples: Record<string, string> = {
   gap: 0.45vw;
   z-index: 2;
 }
-.objects.forge {
-  padding: 0 49% 24vh 0;
+.objects.forge article {
+  top: 22%;
+  bottom: auto;
+  left: 47%;
+  width: 40%;
+  max-height: 30%;
+  padding: .6em;
+  border-radius: 5px;
+}
+.objects.forge article p {
+  margin: 0;
+}
+@media(max-width:850px) {
+  .objects.forge article { left: 8%; width: 84%; max-height: 44%; }
 }
 button {
   pointer-events: auto;

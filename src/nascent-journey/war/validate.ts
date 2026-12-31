@@ -5,40 +5,20 @@ import { married } from "../../ties/record";
 import { northState } from "./north";
 import { gateProof, learnedAtGate, qualifies } from "./invitations";
 import { opponent, rounds } from "./bout";
-import {
-  FEUD_MONTHS,
-  isGuest,
-  fronts,
-  occupied,
-  places,
-  sides,
-  spoils,
-  pendingHe,
-  type War,
-} from "./record";
+import { FEUD_MONTHS, isGuest, fronts, occupied, places, sides, spoils, pendingHe, type War } from "./record";
 import { siteProof, canRecover } from "./discoveries";
 import { prize } from "./rules";
-
-export const hasScout = (s: State) =>
-  Object.hasOwn(s.nascentJourney?.war ?? {}, "scout");
+import { validRival } from "../../combat";
 export function hasInvitations(s: State) {
   const w = s.nascentJourney?.war;
   return !!w && (Object.hasOwn(w, "invitations") || Object.hasOwn(w,"borrowed") || w.feud === "truce" ||
     !!w.fight && (isGuest(w.fight.field) || w.fight.field === "he" && w.fight.fair === false && !married(s)));
-}
-export function hasWar(s: State) {
-  return (
-    Object.hasOwn(s.nascentJourney ?? {}, "war") ||
-    Object.hasOwn(s.nascentJourney?.ending?.snapshot ?? {}, "frontBonus") ||
-    ["boundary", "intercept"].includes(s.conclave?.rival?.answer ?? "")
-  );
 }
 const shape = (v: unknown, keys: readonly string[]) =>
   !!v &&
   typeof v === "object" &&
   !Array.isArray(v) &&
   Object.entries(v).every(([k, x]) => keys.includes(k) && x !== undefined);
-import {validRival} from "../../combat";
 export function validWar(j: NascentJourney, s?: State) {
   if (!Object.hasOwn(j, "war")) return true;
   const w = j.war;

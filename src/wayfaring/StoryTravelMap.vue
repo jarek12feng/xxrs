@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useTravelCompletion } from "./useTravelCompletion";
 import { departureWarning } from "./departure";
-import { pausedDeparture } from "../expedition/content";
+
 import { pavilionRoad } from "../scene2d/pavilion-road";
 import TravelJourneyScene from "./TravelJourneyScene.vue";
 import TingsongGate from "../initiation/TingsongGate.vue";
@@ -68,17 +68,7 @@ const roundTripStop = computed(() => {
   const stop = props.route.roundTripVia ?? (props.route.domain === "service" ? "site" : undefined);
   return stop ? name(stop) : "";
 });
-const nascentJourney = computed(() => props.route.domain === "nascentJourney" ? props.game.nascentJourney : undefined);
-const retryEscort = computed(() => props.route.domain === "escort" && props.route.to === "site"
-  && !props.arrived && pausedDeparture(props.game.expedition.last));
-// The response to Lu Chi can spend stones separately from the unopened escort.
-const medicinePaid = ref(0);
-watch(() => props.game, (next, before) => {
-  if (!retryEscort.value) medicinePaid.value = 0;
-  else if (before.pending?.kind === "meeting" && !next.pending)
-    medicinePaid.value = Math.max(0, before.stones - next.stones);
-});
-const continuing = computed(() => props.game.wayfaring.passage || props.game.wayfaring.trip || nascentJourney.value?.travel);
+const continuing = computed(() => props.game.wayfaring.passage || props.game.wayfaring.trip);
 const valleyWalk = computed(() => {
   const { domain, mode, to, intent } = props.route;
   if (domain !== "qi" || mode !== "walk" || to !== "site" || intent.type !== "qiJourney") return;
@@ -96,7 +86,6 @@ const scenery = computed(() => {
       cloudStepReturn: props.route.intent.type === "outerSea" && props.route.intent.action.kind === "homeBySteps",
       seaCleared: props.game.outerSea.cleared,
       conclaveDepth: props.game.conclave.depth,
-      nascentBank: nascentJourney.value?.voyage.bank,
     },
     ...props.route, fromName: name(props.route.from), toName: name(props.route.to),
     viaName: roundTripStop.value || props.route.sites.find(site => site.id === "site")?.name,
@@ -114,7 +103,6 @@ const scenery = computed(() => {
     base.verse = trial ? "山路渐窄。你把药篓往肩上提了提，竹林里也跟着响了一声。" : "沿着湿滑的溪石往上走，水声渐响，石缝间露出几道新鲜的爪痕。";
     base.arrivalNote = trial ? "一只灵貂伏在竹梢，鼻尖朝着你的药篓动了动。" : "泉水从岩缝里涌出来。一头岩獾堵在了小径当中。";
   }
-  if (nascentJourney.value?.note) base.arrivalNote = nascentJourney.value.note;
   if (props.arrived && props.route.domain === "lizhao" && base.disembark)
     base.arrivalNote = props.game.lizhao.last;
   if (props.arrived && props.route.firstSwordFlight && props.game.wayfaring.swordFlight === "learned")
@@ -155,14 +143,14 @@ watch(() => props.game.pending, pending => {
     interrupted.value = true;
 });
 const remaining = computed(
-  () => (nascentJourney.value ? nascentJourney.value.travel?.remaining : props.route.domain === "inland"
+  () => (props.route.domain === "inland"
     ? props.game.wayfaring.trip?.remaining : props.game.wayfaring.passage?.remaining) ?? props.route.months,
 );
 const warning = computed(() => !props.arrived && departureWarning(props.game, remaining.value));
 const seaReport = computed(() => !props.arrived && props.route.domain === "sea" && props.game.wayfaring.passage
   ? props.game.outerSea.last : "");
 const progress = computed(() =>
-  props.arrived || nascentJourney.value
+  props.arrived
     ? props.route.startProgress
     : props.route.domain === "inland" && props.game.wayfaring.trip
       ? 1 - props.game.wayfaring.trip.remaining / props.game.wayfaring.trip.total
@@ -229,9 +217,6 @@ function pause() {
       </RouteCanvas>
       <aside>
         <p v-if="seaReport" class="passage-report" role="status">{{ seaReport }}</p>
-        <p v-if="retryEscort" class="passage-report" role="status">
-          {{ game.expedition.last }}<template v-if="medicinePaid">另为陆迟买药，花去灵石 {{ formatStones(medicinePaid) }}。</template>
-        </p>
         <AuctionTiming v-if="!arrived" :game="game" :months="remaining" />
         <AuctionDestination :compact="firstDescent" v-if="route.domain==='road' || route.domain==='inland' || route.domain==='sea'" :game="game" :place="route.to" :months="arrived ? 0 : remaining" />
         <p v-if="route.path.length > 2" class="route-line">{{ route.path.map(name).join(" → ") }}</p>
@@ -252,21 +237,20 @@ function pause() {
               formatLifeMonths(Math.max(0, game.limit - game.age - remaining))
             }}
           </p>
-          <p v-if="!seaReport && !retryEscort && route.note">{{ route.note }}</p>
+          <p v-if="!seaReport && route.note">{{ route.note }}</p>
         </template>
         <template v-else>
           <p role="status">
             {{ finished ? "已抵达。" : firstDescent ? "顺着旧图上的河湾下山，草药的苦香渐渐混进茶烟里。" : "正在前往目的地。" }}
           </p>
           <p v-if="walkingNote">{{ walkingNote }}</p>
-          <p v-if="nascentJourney?.note">{{ nascentJourney.note }}</p>
         </template>
       </aside>
     </div>
     <footer aria-label="行程操作">
       <div v-if="!arrived" class="travel-actions">
         <div class="travel-quote-summary">
-          <strong>{{ remaining ? (continuing ? "剩余 " : retryEscort ? "再耗 " : "耗时 ") + formatLifeMonths(remaining) : "不另扣年月" }}</strong>
+          <strong>{{ remaining ? (continuing ? "剩余 " : "耗时 ") + formatLifeMonths(remaining) : "不另扣年月" }}</strong>
           <span v-if="route.stones || route.herbs">
             <template v-if="route.stones">灵石 {{ formatStones(route.stones) }}</template><template v-if="route.stones && route.herbs"> · </template><template v-if="route.herbs">灵草 {{ route.herbs }}</template>（抵达时结算）
           </span>
@@ -281,7 +265,7 @@ function pause() {
           :disabled="busy || !!route.error"
           @click="emit('depart')"
         >
-          {{ continuing ? "继续剩余行程" : retryEscort ? "重新动身" : interrupted ? "继续历练 · 动身前往" : route.departureLabel ?? "动身前往" }}
+          {{ continuing ? "继续剩余行程" : interrupted ? "继续历练 · 动身前往" : route.departureLabel ?? "动身前往" }}
         </button>
       </div>
       <div v-else class="travel-playback-actions">

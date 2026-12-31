@@ -7,10 +7,11 @@ import { pactQuote, type PactAction } from "../src/secret-pact/rules";
 import { pactView } from "../src/secret-pact/view";
 import { foundationStep } from "../tools/foundation-playthrough";
 import { journeyPlayer } from "../tools/foundation-journey-checkpoint";
+import { foundationStart } from "../tools/mist-checkpoint";
 import { finishPactTrial } from "../tools/foundation-pact-policy";
 
 function arrive(rope: boolean, route: "medicine" | "sect" | "wander") {
-  const p = journeyPlayer(createGame("听潮", "sword", 42, "perceptive", "male"));
+  let p = journeyPlayer(createGame("听潮", "sword", 42, "perceptive", "male"));
   if (rope) {
     for (const action of ["entry:unload", "entry:steady", "origin:kin"] as const) p.send({ type: "qiJourney", action });
     for (const action of ["inspect", "packAtFerry", "depart", "depart"] as const) p.send({ type: "adventure", action });
@@ -27,26 +28,7 @@ function arrive(rope: boolean, route: "medicine" | "sect" | "wander") {
     if (p.send(step) === before) throw Error(JSON.stringify(step));
   }
   expect(p.state.realm).toBe(1);
-  for (const action of [
-    "thanks",
-    "market",
-    "talk",
-    "accept",
-    "verify",
-    "invite",
-    "pass",
-    "inspect",
-    "camp",
-    "friend",
-    "pass",
-    "challenge",
-    "lookout",
-    "survey",
-  ] as const) {
-    const before = p.state;
-    if (p.send({ type: "road", action }) === before) throw Error(action + JSON.stringify(before.adventure.road));
-  }
-  p.act({ kind: "meetHeroine", method: "insight" });
+  p = journeyPlayer(foundationStart(p.state));
   p.act({ kind: "travel", destination: "ferry" });
   p.send({ type: "secretPact", action: "promise" });
   p.fight("well");

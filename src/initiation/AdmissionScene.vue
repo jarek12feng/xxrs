@@ -32,10 +32,10 @@ const teacherLines = computed(() => {
         ward:"来，让我瞧瞧肩膀。那一扇石门可不轻。",
         none:"你坐下，我也想听你讲讲。",
       })[props.game.adventure.method],
-      '药工给你的图，摊开让我瞧瞧。关前那段药道，炼气便能走。再往里就是青嶂关的风壁了。要看清这截断线，去坊市找郁青补图。',
+      '药工给你的图，摊开让我瞧瞧。看见这道险弯了么？再往里就是青嶂关的风壁。炼气时可别往里闯，等筑了基，再御剑过去。',
     ];
     case 'recommended': return ['执事把门册拿来了。你先听听，入门以后要担哪些差事。'];
-    case 'pledged': return ['丹堂习药理，剑院重护送。拜在哪一堂，两处的功法都能学。你想好了么？'];
+    case 'pledged': return ['丹堂习药理，剑院研剑术。拜在哪一堂，两处的功法都能学。你想好了么？'];
     case 'deferred':
       if (hasCultivationKit(props.game)) return ['药队的契纸还收着吧？今日来，是想再议拜师的事？'];
       if (practice === 'passed') return ['药队的契纸就在篓边。接哪一趟差，往后由你自己定。'];

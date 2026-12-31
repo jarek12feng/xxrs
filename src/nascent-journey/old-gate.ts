@@ -86,11 +86,3 @@ export function hasOldWay(s: State, move: WitnessMove) {
       );
   }
 }
-
-export function oldWayHint(s: State, via: string) {
-  if (s.nascentJourney.gate.opened) return "";
-  const move = (Object.keys(oldWays) as WitnessMove[]).find(
-    (k) => oldWays[k].via === via,
-  );
-  return move && hasOldWay(s, move) ? oldWays[move].clue : "";
-}

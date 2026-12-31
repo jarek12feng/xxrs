@@ -1,4 +1,3 @@
-import {closedBridge,detourCost} from "../fourth/consequence";
 import type { State } from "../../world";
 import type { NascentJourney } from "../state";
 import { cause } from "../ruan/record";
@@ -17,34 +16,6 @@ export interface Hearing {
   prize?: Prize;
   taken?: number;
 }
-const court = {
-  callRuan: "请阮芷陈述",
-  callSu: "请苏婉宁出证",
-  sealProof: "合验北台印痕",
-  issueRuling: "请两宗落印",
-  offerRemedy: "交药补偿",
-  workRemedy: "替渡工补索",
-} as const;
-const vault = {
-  drawEast: "引东槽",
-  drawWest: "引西槽",
-  thawProof: "循苏婉宁的水纹破冰",
-  thawHerb: "药汁化霜",
-  thawTime: "等炉火回温",
-  weaveCord: "取丝编副索",
-  pickHerbs: "移栽星草",
-  splitCurrent: "分念双引",
-} as const;
-export const labels = { ...court, ...vault };
-export type HearingMove = keyof typeof labels;
-export const isHearing = (k: string): k is HearingMove =>
-  Object.hasOwn(labels, k);
-export const hearingSites = Object.fromEntries(
-  Object.keys(labels).map((k) => [
-    k,
-    [Object.hasOwn(court, k) ? "ferry" : "furnace"],
-  ]),
-) as Record<HearingMove, ["ferry" | "furnace"]>;
 export function judgment(s: State): Decision {
   const { ruan, hearing: h } = s.nascentJourney;
   if (cause(s) === "betray")
@@ -60,16 +31,6 @@ export function pass(h?: Hearing) {
 }
 export const remedyMonths = (decision?: Decision) =>
   decision === "barred" ? 2 : 1;
-export const cordRate = (h?: Hearing) => (pass(h) === "inner" ? 16 : 24);
-export const herbCount = (h?: Hearing) => (pass(h) === "inner" ? 4 : 2);
-export function cordCost(j: NascentJourney) {
-  if(closedBridge(j.fourth))return detourCost;
-  const h = j.hearing;
-  return h?.prize === "cord" || h?.prize === "both" ? cordRate(h) : 32;
-}
-export function hasHearing(s: State) {
-  return Object.hasOwn(s.nascentJourney ?? {}, "hearing");
-}
 const keys: (keyof Hearing)[] = [
   "opened",
   "su",

@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
+import { goldenReadyState } from "./realm-fixtures";
 import { expect, it } from "vitest";
 import { createApp, h, nextTick, ref } from "vue";
 import AscensionPanel from "../src/ascension/AscensionPanel.vue";
 import { migrateSave } from "../src/core";
-import goldenReady from "../docs/promotion-save-play-20261116/golden-ready.json";
+const goldenReady = goldenReadyState();
 it("凝丹面板展示同一结算概率，不再把零紊乱显示成无条件必成", async () => {
   const s = migrateSave(goldenReady)!;
   s.foundation = 24;

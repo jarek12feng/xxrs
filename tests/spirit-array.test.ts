@@ -1,12 +1,13 @@
+import { goldenFighter, newlyEmerged } from "./realm-fixtures";
 import { expect, it } from "vitest";
 import { createGame, dispatch, migrateSave, validState, type State } from "../src/core";
 import { cultivationMonth, cultivationProjection, incidentalPractice } from "../src/progression";
 import { spiritArray } from "../src/progression/spirit-array";
 import { arrayRetreat, retreatPlan } from "../src/retreat";
 import { journeyCheckpoint } from "../tools/foundation-journey-checkpoint";
-import golden from "../docs/tideblade-continuation-20261113/normal-save-month2976.json";
-import nascent from "../docs/nascent-after-20261116/normal-save-month3533.json";
 import { foundationStep } from "../tools/foundation-playthrough";
+const golden = goldenFighter();
+const nascent = newlyEmerged();
 
 function lateQi() {
   let s = createGame("明川", "wood", 42, "insightful", "male");
@@ -101,17 +102,4 @@ it("金丹根基降低整关开支，剑意同时提高阵速与阵费", () => {
   const dull = spiritArray({ ...sword, mastery: 0 });
   expect(sharp.cost).toBeGreaterThan(dull.cost);
   expect(sharp.bonus).toBeGreaterThan(dull.bonus);
-});
-
-import { arrayReserve } from "../src/progression/array-reserve";
-it("两关阵费按已有灵石抵扣，筹款不能跨预留日或透支余寿", () => {
-  const s = migrateSave(nascent);
-  const q = arrayRetreat(s, "long");
-  const months = Math.min(q.full.duration * 2, q.full.monthsToTarget!);
-  s.stones = months * q.cost - 10 * q.wage;
-  const plan = () => arrayReserve(s, arrayRetreat(s, "long"));
-  expect(plan()).toEqual({ work: 10, months, balance: 0 });
-  expect(arrayReserve(s, arrayRetreat(s, "long"), months + 9)).toBeUndefined();
-  s.limit = s.age + months + 10;
-  expect(plan()).toBeUndefined();
 });

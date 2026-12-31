@@ -60,6 +60,30 @@ it("file effects require gesture, cap voices, honor mute and remove pending voic
   effects.cue("promotion");
   expect(audios).toHaveLength(9);
 });
+it("跳过只把正在发声的电影音效送入短淡出，静音和未启播仍立刻停", async () => {
+  vi.useFakeTimers();
+  const { effects, audios } = setup();
+  try {
+    effects.settings(true, .5);
+    effects.unlock();
+    effects.cue("blade-ring", { channel: "cinema" });
+    audios[0].currentTime = .2;
+    effects.stopChannel("cinema");
+    await vi.advanceTimersByTimeAsync(48);
+    expect(audios[0].volume).toBeCloseTo(.25);
+    effects.cue("cloth-lift", { channel: "cinema" });
+    effects.stopChannel("cinema");
+    expect(audios[1].muted).toBe(true);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(audios[0].muted).toBe(true);
+    effects.cue("stone-echo", { channel: "cinema" });
+    audios[2].currentTime = .1;
+    effects.stopChannel("cinema");
+    effects.settings(false, .5);
+    expect(audios[2].muted).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  } finally { effects.dispose(); vi.useRealTimers(); }
+});
 it("missing effect releases its voice without affecting gameplay", async () => {
   const { effects, audios } = setup();
   effects.settings(true, 0.4);

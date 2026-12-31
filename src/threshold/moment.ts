@@ -14,7 +14,7 @@ import { names } from "../economy/legacy";
 import type { Vessel } from "../economy/holdings";
 
 export type Sequence =
-  | { shot: "mind"; shadow: boolean }
+  | { shot: "mind"; shadow: boolean; method?: State["journey"]["main"]; thunder?: boolean }
   | { shot: "honour" }
   | {
       shot: "tool";
@@ -370,15 +370,16 @@ function milestone(old: State, s: State, action: string) {
     shadow
   )
     return shot(
-      { shot: "mind", shadow },
+      shadow ? { shot: "mind", shadow } : { shot: "mind", shadow, method: s.journey.main, thunder: action === "keepThunder" },
       shadow ? "出窍分影" : "元婴 · 分念千里",
       shadow ? "镜中身踏水而出。" : "余雷散尽，千里外的青石渡传来一声钟响。",
       7.5,
-      "cinema-grand-nascent",
+      shadow ? "cinema-grand-nascent" : "cinema-river",
       [0.58, "minor-gather"],
       [2.31, "veil-slip"],
       [3.71, "cloth-lift"],
-      [5.52, "water-drop"],
+      [5.52, shadow ? "water-drop" : "ward-bell"],
+      ...(action === "keepThunder" && !shadow ? [[6.48, "ward-bell"] as const] : []),
     );
   const elder =
     old.estate?.history?.duty !== "elder" &&

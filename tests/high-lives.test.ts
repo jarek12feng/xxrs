@@ -136,7 +136,8 @@ describe("灯下故人和古渡传承", () => {
   });
   it("失手后停炉养伤，再开炉另付药钱，旧火不能重领", () => {
     const previous = structuredClone(at.escape!);
-    previous.birthSeed = 5;
+    // 罗敬川的独立掷点也取决于开炉月份，固定在本路线会失手的种子。
+    previous.birthSeed = 10;
     const first = elapse(previous, 24);
     expect(first.high!.lives!.lamp).toMatchObject({
       stage: "recovery",
@@ -179,7 +180,7 @@ describe("灯下故人和古渡传承", () => {
   it("同一弟子在三峰废功后拒绝领旗，保留所学则能出资争渡", () => {
     const s = act(at.emerge!, "work36", "apprentice", "lesson", "sponsor");
     // 这一支弟子结婴后还剩渡资，能亲自争阵。
-    s.birthSeed = 9;
+    s.birthSeed = 3;
     const g = structuredClone(at.gate!);
     g.high!.marks.push("teacher");
     g.high!.lives!.student = elapse(s, g.month - s.month).high!.lives!.student;

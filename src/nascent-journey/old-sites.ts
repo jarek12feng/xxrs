@@ -1,4 +1,4 @@
-import { cartHistory } from "../expedition/cart-history";
+import { deliveredCargo } from "../expedition/cart-history";
 import type { NascentJourney, JourneyPlace } from "./state";
 import type { State } from "../world";
 
@@ -77,11 +77,10 @@ const cartEchoes = {
   scattered: ["将两包药同时放上秤盘", "洒过半篓药的山口，如今每车都备着两只药包。你一手一只，同时放下。"],
   pursued: ["循旧尺上的两道剑痕出剑", "你重走当年挑开刀背的两剑。"],
   stopped: ["在歪篓前一步停足", "你踏上当年拦住劫匪的那枚鞋印。"],
-  bend: ["沿三道短线引末车过弯", "你在最短的刻痕旁收缰，等末车转过内弯。"],
 } as const;
 export function oldSiteScene(j: NascentJourney, site: OldSite, s?: State) {
   if (atReflection(j,site)) {
-    const cargo = s?.adventure.road.met && j.people?.memories?.includes("ruler") && cartHistory(s);
+    const cargo = s?.adventure.road.met && j.people?.memories?.includes("ruler") && deliveredCargo(s);
     if (!cargo) return reflection;
     const [measure, gesture] = cartEchoes[cargo];
     return {

@@ -1,7 +1,7 @@
 import type { State } from "../../world";
 import type { Cause } from "../../ties/record";
 import type { MessageDraft } from "../../correspondence/sources";
-import { cause, duelDeath, usedArray, inherited, waxCost, type RuanMove } from "./record";
+import { cause, duelDeath, usedArray, inherited } from "./record";
 
 export const opening: Record<Cause | "duel", string> = {
   duel: "我替师父收剑时，剑尖上只有石粉。前辈，最后那一息，您当真收不住么？",
@@ -11,33 +11,6 @@ export const opening: Record<Cause | "duel", string> = {
   betray: "他交了印，手里连半张符也没有。你引雷时，可曾看见我站在他身后？",
   storm: "雷后只剩半块盘。执事说他带错了徒弟。前辈，您能把盘里这半招走完么？",
 };
-const evidence: Record<Cause | "duel", string> = {
-  duel: "剑痕弯了半圈，第二道印记才落下。阮芷在两道痕迹之间压下小指，留出一线空隙。",
-  pact: "两道符纹咬合在一处。第三重雷响之前，阳符就已封死退路。阮芷试着松手，指腹被符纸割开一道细口。",
-  defend:
-    "北台先有焦痕，护光迟了半拍。阮芷把尺压在界绳上，尺尾还留着一寸空白。",
-  betray:
-    "旧印压在焦痕下面。阮芷把手缩回袖里。「你明明还有一息能收回阳符。」",
-  storm:
-    "盘中只有一道从天而下的白痕。她把自己的弟子印放在断口，两道纹路隔着一指宽。",
-};
-export function suReply(s: State) {
-  const l = s.ties?.loss;
-  if (!l || l.heard === undefined) return "";
-  if (!l.proof)
-    return "苏婉宁捎回一张空白的拓纸，纸角写着「原簿或证人，请送到旧渡。」";
-  if (l.cause === "betray" && s.nascentJourney.ruan?.end === "admit")
-    return "苏婉宁在供词末页按下指印。「这张我收了。你的私信，请拿回去。」";
-  if (l.cause === "betray")
-    return "苏婉宁的呈书仍在两宗案头。她在末页写道「公议那日，我亲自来。」";
-  if (l.cause === "pact")
-    return "苏婉宁退回了同行的船票。「他在帖上写了名。我没有。」";
-  if (l.cause === "storm")
-    return "苏婉宁让人捎来半块青玉。「给阮芷。我在家里给他点灯。」";
-  return l.deed === "escort"
-    ? "苏婉宁托公船送来一把水尺。「只劳你送到驿口。」"
-    : "苏婉宁收了证词，独自乘舟离岸。";
-}
 export function finalLine(s: State) {
   const e = s.nascentJourney.ruan?.end;
   if (duelDeath(s)) {
@@ -78,55 +51,6 @@ export function response(s: State) {
   if (r?.bout === "left" || r?.bout === "lost")
     return "我在这儿候着。你若不愿再试，把灯印按进药泥也成。";
   return opening[cause(s)!];
-}
-export function traceLine(s: State) {
-  const r = s.nascentJourney.ruan;
-  if (!r?.trace) return "";
-  return (
-    (r.trace === "wax"
-      ? "两枚灯印在药泥里慢慢显形。"
-      : "你在她收势时分出一念，照见第二道残纹。") + evidence[cause(s)!]
-  );
-}
-export function terms(s: State, a: RuanMove) {
-  const early = s.nascentJourney.growth.cultivation < 600;
-  switch (a) {
-    case "ruanBout":
-      return (
-        "六合问剑，可手动或自动。第二合辨势可取证，负伤与药耗均无，收手后可再约。" +
-        (inherited(s) ? "她学过你传给贺崇的回灯式，第二合抢攻会受反制。" : "")
-      );
-    case "ruanTrace":
-      return (
-        "耗灵草 " +
-        waxCost(s) +
-        " 株。" +
-        (s.ties?.loss?.proof === "record"
-          ? "有北台原簿，省去两株。"
-          : waxCost(s) === 2
-            ? "有旧证可对照，省去一株。"
-            : "") +
-        "无需交手。"
-      );
-    case "ruanAlly":
-      return (
-        (early ? "元婴初期每月打坐多得基础修为 0.04，另计修行效率。" : "") +
-        "亲下回星墟时，阮芷护持前三合，每合抵消至多 6 点冲击。此后不再约剑。"
-      );
-    case "ruanSolo":
-      return (
-        (early
-          ? "元婴初期每月打坐多得基础修为 0.06，另计修行效率。"
-          : "已过元婴初期，无法再获初期打坐增益。") + "此后阮芷不再赴约或护持。"
-      );
-    case "ruanAdmit":
-      if (duelDeath(s)) return "在阮芷的剑谱上亲笔认下借阵之事。此后她不再护索，亦不再约剑。";
-      return "留下亲笔供词，阮芷会把它交给两宗。旧案不撤，双方不再约剑。";
-    case "ruanPart":
-      return "就此结束问剑，不再取证、结盟或独修此招。";
-    default:
-      return "";
-  }
 }
 export function notices(s: State, before?: State): MessageDraft[] {
   if (

@@ -1,4 +1,5 @@
 import { yanHere, peiHere } from "./peers";
+import { hasEquippedRelic } from "../equipment/context";
 import type { Page } from "./page";
 import { cultivate } from "./practice";
 import { routes } from "./state";
@@ -9,19 +10,19 @@ const lands = {
     "晴川灵药谷",
     "药心",
     "herb-estate",
-    "长参将遁，先看根须的影子。玄鳞螈已经嗅到了药气。",
+    "一畦长参尽是空壳，唯有玄鳞螈爪下那株，根影还在跳。每跳一下，土里便涌出一股暖香。",
   ],
   snow: [
     "雪岭剑冢",
     "寒髓晶",
     "snow-gates",
-    "霜角鹿每落一蹄，地底就有一柄旧剑轻轻回应。西门那一痕，却短了三寸。",
+    "霜角鹿每落一蹄，葬剑便吐出一线白气。千缕寒气凝在一块冰晶里。西门那一痕，短了三寸。",
   ],
   frontier: [
     "云外古阵",
     "归元阵髓",
     "frontier-valley",
-    "叶照按下第七枚阵钉，石柱背后空了一截。踏罡彪就在缺口后面。",
+    "叶照钉下第七枚阵钉。“听，百里罡风都收进这一寸玉髓里了。先得过踏罡彪这一关。”",
   ],
 } as const;
 export function zhaoxuan(p: Page) {
@@ -71,7 +72,7 @@ export function zhaoxuan(p: Page) {
     case "roads":
       show(
         "三处灵脉 · 择一凝元",
-        "石门深处的阵纹与三条灵脉相通。取一地之髓便足以凝元。等你炼化归来，另外两处早有人捷足先登。",
+        "掌心贴上石门，三股灵气先后撞进丹田。只消炼化一髓，便能凝元。另两路已有遁光追上去了。",
         "journey-fork",
       );
       for (const key of routes)
@@ -82,16 +83,26 @@ export function zhaoxuan(p: Page) {
             (key === adept ? " · 本脉擅长" : "") +
             " · " +
             (key === "estate"
-              ? "留根可辨深殿莲脉"
+              ? f.yanClaim ? "头株已失，尚可聚散髓" : "护住参根，日后可辨莲脉"
               : key === "snow"
-                ? "让晶换炉牌，日后可辨悬阶旧痕"
-                : "援手或留阵心可辨回星双环") +
+                ? "让晶换炉牌，或再争一枚碎晶"
+                : "留阵心助行功，亦可借它转阵") +
             (lead(key) ? " · " + lead(key) : ""),
           () => {
             v.route = key;
             if (key === "estate" && f.yanClaim) f.lost = true;
             q.location = key;
-            go(key, lands[key][3], "sword-passing");
+            go(
+              key,
+              f.lost
+                ? "药契已揭，地底还有几缕参香。"
+                : key === "estate"
+                  ? "一缕药香钻进经脉，那处凝滞竟松了一分。"
+                  : key === "snow"
+                    ? "一线寒光没入雪下，剑柄上结了一层霜。"
+                    : "阵外飞沙走石，柱下那一点玉光却纹丝不动。",
+              "sword-passing",
+            );
           },
           "",
           2,
@@ -113,24 +124,53 @@ export function zhaoxuan(p: Page) {
           : r === "snow" && f.fourth
             ? "第四道剑痕指向背阴坡。"
             : "";
+      const scattered = r === "estate"
+        ? "大株已失。玄鳞螈循香刨土，背阴处还有几缕散髓。"
+        : r === "snow"
+          ? "冰晶没入雪下。鹿蹄过处，碎霜还在应着剑鸣。"
+          : "风眼散了，七枚阵钉却还在响。踏罡彪守在余髓前。";
       show(
         land + " · " + item,
-        actor === "严策"
+        f.lost ? scattered : actor === "严策"
           ? f.sharedRoot
             ? "严策撑开红契，守住分根。“去吧！药心还在它爪下。”"
-            : "严策压住订药的红契。“一株，两家要。先谈，还是先动手？”"
+            : "严策压住红契。“一畦长参，只有螈爪底下这株结了药心。怎么分？”"
           : actor === "裴逐风"
             ? f.metPei
               ? f.sever
                 ? "剑圈已经抹平。远处又传来鹿鸣。"
                 : "雪下那道剑气又响了一声。"
-              : "“北坡那味药总算没白熬。来，试试这几年的剑！”"
+              : "裴逐风拿剑尖一指。“满山葬剑吐出的寒气，只结了这一块晶。听，鹿又踩上去了！”"
             : detail + old,
         bg,
-        actor,
+        f.lost ? "" : actor,
       );
       if (!f.spot) {
         const n = old ? 0 : lead(r) ? price - 20 : price;
+        const read = (sign: string) => {
+          f.spot = true;
+          go(
+            r,
+            sign + (r === "estate"
+              ? "根影先动，螈爪才落。"
+              : r === "snow"
+                ? "雪下先有剑鸣，鹿角才挑起寒光。"
+                : "风声一断，彪影就从空位里扑出来。") + "前两合看得清了。",
+            "discern",
+          );
+        };
+        if (hasEquippedRelic(s, 2)) {
+          const sword = p.j.equipped === "sword";
+          const sign = sword
+            ? { snow: "你屈指叩剑，雪下千剑相和。", estate: "剑气贴地掠过，药须在刃上投下细影。", frontier: "你悬剑当风，剑尖忽然偏了半寸。" }
+            : { snow: "灵瓶一吸，地底的剑鸣震得瓶底嗡嗡作响。", estate: "一缕药香入瓶，瓶壁映出一团根影。", frontier: "罡风灌进瓶中，七股风声里独缺了一道。" };
+          add(
+            "relicScout",
+            sword ? "以二阶灵剑试禁" : "以二阶灵瓶引气",
+            "当场看清前两合 · 省一月" + (n ? "、" + n + " 石" : ""),
+            () => read(sign[r]),
+          );
+        }
         add(
           "scout",
           r === "snow"
@@ -143,13 +183,7 @@ export function zhaoxuan(p: Page) {
             " 石 · 看清前两合",
           () => {
             pay(n);
-            f.spot = true;
-            go(
-              r,
-              (lead(r) ? lead(r) + "又出现了。" : "") +
-                "你记住了灵光回折的方向。",
-              "discern",
-            );
+            read("");
           },
           cost(n),
           1,
@@ -163,10 +197,10 @@ export function zhaoxuan(p: Page) {
         !f.spot &&
         v.cash.yan >= 80
       )
-        add("deal", "把头一株让给严策", "他付 80 石，你再争散髓", () => {
+        add("deal", "把头一株让给严策", "得 80 石 · 只争散髓，不留参根", () => {
           earn(80, "yan");
           f.yanClaim = f.lost = true;
-          go(r, "严策带走整株。你只得沿背阴坡寻下一片散髓。");
+          go(r, "八十块灵石落袋。严策连土捧走长参，红契也一并揭了。");
         });
       if (r === "snow" && !f.record)
         add(
@@ -185,18 +219,23 @@ export function zhaoxuan(p: Page) {
         );
       fight(
         "claim",
-        "争取" + item,
-        f.spot ? "循痕入阵" : "硬闯，失手须再筹备",
+        f.lost ? "夺散髓，重聚" + item : "争取" + item,
+        (f.spot ? "前两合已看清" : "径闯守禁") +
+          (f.lost ? " · 败退可再试"
+            : r === "estate" ? " · 败退失参根"
+            : r === "snow" ? " · 败退无余晶可争"
+            : " · 败退难留阵心助行功"),
         r,
         (win) => {
           if (!win) {
+            const again = f.lost;
             if (r === "estate" && yan) f.yanClaim = true;
             f.lost = true;
             go(
               r,
-              actor
-                ? actor + "已得头一份。旁脉尚有余髓。"
-                : "整块灵髓已遁，背阴处仍有散髓。",
+              (again ? "守禁未破，余髓还在。"
+                : r === "estate" && yan ? "严策抢先取走了整株。"
+                : item + "散入旁脉。") + "可聚散髓再战，或转寻别处。",
             );
             return;
           }
@@ -207,7 +246,10 @@ export function zhaoxuan(p: Page) {
           else won(r === "snow" ? "deer" : "frontier");
           go(
             "ore",
-            f.lost ? "你将散髓重新凝成一份。" : item + "尚有余温。",
+            f.lost ? "你聚拢散髓，重凝出一份" + item + "，够凝元了。"
+              : r === "estate" ? "药心在掌中跳了一下，正合着你的脉搏。"
+              : r === "snow" ? "寒髓晶落入掌心。剑鸣未歇，冰下还藏着一点碎光。"
+              : "风声一收，玉髓里露出一枚转动的阵心。",
             "minor-break",
           );
         },
@@ -247,7 +289,9 @@ export function zhaoxuan(p: Page) {
         r === "snow"
           ? "秦照晚传来火笺。“听雪热得握不住了。道友若肯让晶，我把下一炉留给你。”"
           : r === "estate"
-            ? share
+            ? f.lost
+              ? "散髓凝成的药心已能入脉。摊开掌心，连一丝活须也没留下。"
+              : share
               ? "严策将红契按在玉锄下。“你收药心。我那一枝，还留得住么？”"
               : "药心一离土，母根便开始枯萎。须趁生气未散，赶紧护根。"
             : f.passWitness
@@ -298,7 +342,7 @@ export function zhaoxuan(p: Page) {
         pass ? "先凝练阵髓" : "就此凝练",
         pass
           ? "闻岑须碎器脱身 · 阵心散尽"
-          : "消耗" + item + (share ? " · 违约毁根" : "，不留余脉"),
+          : "炼化" + item + (share ? " · 违约毁根" : f.lost || f.passLost || f.passWitness ? "" : "，不留余脉"),
         () => {
           if (share) f.brokeRoot = f.yanClaim = true;
           finish(
@@ -306,7 +350,7 @@ export function zhaoxuan(p: Page) {
               ? "闻岑拍碎护身盘，带着三个弟子遁出了断阶。阵髓已融入丹田。"
               : share
                 ? "参须化灰。严策撕碎了红契。“这一回，我记住了。”"
-                : "灵髓入体。远处一座石门缓缓浮出。",
+                : item + "化入丹田。先前凝滞的那一处，灵气一穿而过。",
           );
         },
         "",
@@ -316,7 +360,7 @@ export function zhaoxuan(p: Page) {
         add(
           "cold",
           "让晶给秦照晚",
-          "另花 6 月、120 石聚散髓，换炉期",
+          "120 石另聚散髓 · 换炉期",
           () => {
             pay(120);
             f.furnace = f.free = true;
@@ -331,7 +375,7 @@ export function zhaoxuan(p: Page) {
           fight(
             "shard",
             "再承一道剑意",
-            "另取碎晶，可为贺崇续脉",
+            "多取碎晶可换传法玉简 · 败只失余晶",
             "cliff",
             (win) => {
               if (win) {
@@ -370,7 +414,7 @@ export function zhaoxuan(p: Page) {
             finish(
               pass
                 ? "掌心的阵纹亮了。断阶上传来一声脆响，闻岑碎器带人遁出了古道。"
-                : "你等到灵髓再生，留下一线生机。",
+                : "药心化入丹田。你把参根封入湿泥，根尖已经冒出一线青芽。",
             );
           },
           cost(price),

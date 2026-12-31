@@ -1,13 +1,12 @@
 import { withoutChronicle } from './legacy-world';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
-import { SAVE_VERSION } from "../src/save-version";
 import { legacyEquipment } from "./legacy-equipment";
-import {expect,it} from 'vitest';
-import {createTravelEngine,effectiveSpeed,validJourneyPlan,type TravelerProfile} from '../src/wayfaring/engine';
-import {inlandTravel} from '../src/wayfaring/routes';
-import {dispatch,migrateSave,validState} from "../src/core";
-import {journeyCheckpoint} from '../tools/foundation-journey-checkpoint';
-import {travelQuote} from '../src/wayfaring/rules';
+import { expect, it } from 'vitest';
+import { createTravelEngine, effectiveSpeed, validJourneyPlan, type TravelerProfile } from '../src/wayfaring/engine';
+import { inlandTravel } from '../src/wayfaring/routes';
+import { dispatch, migrateSave, validState } from "../src/core";
+import { journeyCheckpoint } from '../tools/foundation-journey-checkpoint';
+import { travelQuote } from '../src/wayfaring/rules';
 const traveler:TravelerProfile={realm:1,speeds:{land:1200,flight:3600,sail:9000},effects:[]};
 it('equipment effects stack by mode, after flat additions, without granting flight',()=>{
  const fast={...traveler,effects:[{source:'飞剑',mode:'flight' as const,flat:1200},{source:'御风诀',mode:'flight' as const,percent:50}]};
@@ -56,11 +55,11 @@ it('saved departure survives profile changes and reload, consuming only the rema
  expect(arrived.month-s.month).toBe(1);expect(arrived.foundationJourney.location).toBe('ferry');
  expect(arrived.wayfaring.trip).toBeNull();
 });
-it('migrates version 33 in-progress trips conservatively and rejects forged totals or future saves',()=>{
+it('rejects version 33 trips, forged totals and future saves',()=>{
  const s=journeyCheckpoint('male',false);
  const old={...withoutChronicle(s),treasures:legacyEquipment(s),version:33,wayfaring:{...s.wayfaring,trip:{from:'home',to:'ferry',mode:'land',total:3,remaining:2}}};
- const before=structuredClone(old), migrated=migrateSave(old);
- expect(migrated.version).toBe(SAVE_VERSION);expect(migrated.wayfaring.trip?.plan.speed).toBe(1200);
+ const before=structuredClone(old);
+ expect(()=>migrateSave(old)).toThrow();
  expect(old).toEqual(before);
  expect(()=>migrateSave({...old,wayfaring:{...old.wayfaring,trip:{...old.wayfaring.trip,total:1}}})).toThrow();
  expect(()=>migrateSave({...createGame('未来','wood'),version:999})).toThrow();

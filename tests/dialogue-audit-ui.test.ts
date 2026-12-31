@@ -47,17 +47,6 @@ it("引号内的追问保留原标点，提到的人不会替别人开口", () =
   expect(dialogueLead("青嶂关的石碑上刻着「止步」", "青嶂")).toBe("");
 });
 
-it("郁青回访同时保留旅亭回音和护车后的补充对白", () => {
-  const s = createCultivator("回访", "wood", 42);
-  s.adventure.step = "done";
-  Object.assign(s.adventure.road, { stage: "lookout", thanked: true, map: true, surveyed: true });
-  s.shortLoops.completed.cart = 1;
-  const n = dispatch(s, { type: "road", action: "market", id: "road-return-audit" });
-  const speech = dialogueLead(n.adventure.road.result, "郁青");
-  expect(speech).toContain("现在那条归路上，也有你的名字了");
-  expect(speech).toContain("那趟车多亏有人搭手");
-});
-
 it("获救药工在现场说出成株去留的对白", async () => {
   const game = createCultivator("药圃", "wood", 42);
   game.adventure.step = "home";

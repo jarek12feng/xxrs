@@ -1,9 +1,7 @@
 import type { EndingState } from "./ending-state";
 
 export const endingScores = {
-  "bankside-lesson": "碑旁等水 · 留界",
   "margin-answered": "卷边新墨 · 留法",
-  "far-shore": "一阶天外 · 飞升",
 } as const;
 
 export const endingEffects = [

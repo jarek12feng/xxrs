@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
 import { createApp, h, nextTick, ref } from "vue";
 import { expect, it, vi } from "vitest";
-import { createGame } from "../src/core";
+
 import SpecialConversation from "../src/presentation/dialogue/SpecialConversation.vue";
-import SnowScene from "../src/conclave/shadow-trail/SnowScene.vue";
 
 async function click(host: HTMLElement, label: string) {
   const button = [...host.querySelectorAll("button")].find(
@@ -63,23 +62,4 @@ it("同场换人后，同内容刷新不打断第二人，空格可继续读", a
     await nextTick();
     expect(host.querySelector(".spoken-visible")?.textContent).toBe("把缆绳给我。");
   } finally { app.unmount(); host.remove(); }
-});
-
-it("雪院由阮芷开口，察看箱扣时不把现场动作读成她的台词", async () => {
-  const game = createGame("问药", "wood", 42);
-  const act = vi.fn();
-  const host = document.createElement("div");
-  const app = createApp(SnowScene, { game, busy: false, onAct: act });
-  try {
-    app.mount(host);
-    expect(host.querySelector(".conversation-dock .conversation-name")?.textContent).toBe("阮芷");
-    await click(host, "继续");
-    expect(host.querySelector(".conversation-dock [role=status]")?.textContent).toContain("铜扣一弹");
-    expect(host.querySelector(".spoken-dialogue")).toBeNull();
-    await click(host, "继续");
-    expect(host.querySelector(".spoken-dark")?.textContent).toContain("续脉丹");
-    expect(act).not.toHaveBeenCalled();
-  } finally {
-    app.unmount();
-  }
 });

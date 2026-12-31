@@ -21,12 +21,13 @@ import {
   ids,
 } from "./house";
 import { opinion } from "./seasons";
+import { isRetreat } from "../../high-realms/retreat";
 
 const lots: Record<Prize, { scene: string; use: string }> = {
   sand: { scene: "assembly", use: "起剑破罡" },
   bud: { scene: "seals", use: "雷劫首合护脉" },
   fire: { scene: "emerge", use: "破界时卸去反震" },
-  gem: { scene: "keys", use: "凝成一枚极品" },
+  gem: { scene: "keys", use: "得一极品" },
 };
 export const grade = (k: Prize) => k === "fire" || k === "gem";
 export function atSite(s: State): Prize | undefined {
@@ -244,7 +245,9 @@ function resolve(
       : mine
         ? way === "won"
           ? parting(s, id) + item + "归你。"
-          : name + "撤下玉牌，把" + item + "让给了你。"
+          : key === "gem"
+            ? name + "撤下玉牌。晶心凝成一枚极品。商盟另印雷契，定域后可凭契引髓，燃晶也不失契。"
+            : name + "撤下玉牌，把" + item + "让给了你。"
         : name +
           (partner ? "与贺崇合付" : "付了") +
           (high ? paid + "上品" : cash(paid)) +
@@ -275,6 +278,13 @@ export function peerChoices(p: Page) {
   const add = book(p, "旧约"),
     unit = (n: number) => (high ? n + "上品" : cash(n));
   const rival = get(s, id)!;
+  if (key === "gem") {
+    for (const action of p.list)
+      if (isRetreat(action.id) || action.id === "seekSecond")
+        action.hint += " · 归墟晶心将落槌";
+    if (v.power < 1200 && !v.duel)
+      p.frame.story += " 商盟亮出归墟晶心。旧约席上，唯有出价买下，才能在雷契上留名。";
+  }
   const array = id === "sect";
   const rank = tier(s, id) === 3 ? 3 : 2;
   const a = p.fight(
@@ -286,7 +296,7 @@ export function peerChoices(p: Page) {
     (w) => {
       b.last = resolve(s, key, id, offer, w ? "won" : "lost");
     },
-    lots[key].use + " · 胜伤交情，退败则对方得宝",
+    lots[key].use + (key === "gem" ? "，无雷契" : "") + " · 胜伤交情，退败则对方得宝",
     array ? "array" : "human",
   );
   a.foe!.realm = rank;
@@ -296,7 +306,8 @@ export function peerChoices(p: Page) {
   add(
     "take-" + key,
     "加价取" + item,
-    unit(price) + " · " + lots[key].use,
+    unit(price) + " · " + lots[key].use +
+      (key === "gem" ? "与雷契，免战引雷髓 · 稍伤交情" : ""),
     () => {
       b.last = resolve(s, key, id, offer, "buy");
     },

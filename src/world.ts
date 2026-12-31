@@ -1,5 +1,6 @@
 import { answerVisit, afterYears } from "./relationships/visits/affairs";
 import { prepareInsight } from "./insights/prepare";
+import { settleWish, track as trackAuction } from "./economy/consignments/notices";
 import { learned as learnedInsight } from "./insights/lessons";
 import { recordTrail } from "./wayfaring/volume-atlas";
 import {validVictoryArts,type VictoryArt} from "./equipment/victory-arts";
@@ -12,32 +13,31 @@ import { luPresent } from "./timeline/cultivators";
 import { activityName } from "./realm-work";
 import { runEcho, type EchoCommand } from "./progression/echo-practice";
 import { type TideLetters, type TideCommand, validTideLetters, runTideLetter } from "./progression/tide-letters";
-import { hasLifeWard } from "./nascent-soul/thunder-shell";
+
 import { type FoundationCrossroads, type CrossroadsCommand, validCrossroads, runCrossroads } from "./progression/foundation-crossroads";
 import { validDaoLineage, type DaoLineage } from "./golden-core/lineage";
-import { hasNewKnock } from "./nascent-journey/ending-state";
+
 import { maxFundraisingMonths, runLineage, settleLineage, validLineagePractice, type LineageCommand } from "./progression/lineage-practice";
 import { settlePractice, runPractice, validFieldPractice, type FieldPractice, type FieldCommand } from "./progression/field-practice";
 import { validSealArt } from "./nascent-soul/seal-art";
 import { validPoolTactic } from "./lizhao/pool-tactic";
 import { validWitness } from "./nascent-journey/gate-witness";
 import { validEncounters } from "./turning-point/validation";
-import { isOpening as isRiftOpening } from "./retreat-rift/tactics";
+
 import { type Resonance, type ResonanceCommand, respond, validResonance } from "./timeline/resonance";
 import { validRhythms } from "./combat/game";
 import { validSeals } from "./retreat-rift/tempering";
 import { actRift, validRift, type Rift, type RiftAction } from "./retreat-rift/rules";
-import { hasMasterRecord } from "./field-signs/masters";
+
 import { validShadows } from "./field-signs/shadow-record";
 import { settleShadow, type ShadowClaim } from "./field-signs/shadow-duel";
-import { hasNewSigns } from "./field-signs/signs";
-import { hasVaultTrail, validVaultTrail } from "./qi-journey/vault-trail";
-import { hasCartLesson } from "./arena/cart-banner";
-import { hasEddy } from "./arena/bridge-eddy";
-import { hasStone, validStone } from "./qi-journey/breath-stone";
-import { hasHighWater, validHighWater } from "./qi-journey/high-water";
-import { hasRaces, settleRaces } from "./arena/peer-race";
-import { hasFlagRecord } from "./arena/escort-flag";
+
+import { validVaultTrail } from "./qi-journey/vault-trail";
+
+import { validStone } from "./qi-journey/breath-stone";
+import { validHighWater } from "./qi-journey/high-water";
+import { settleRaces } from "./arena/peer-race";
+
 import { familyDelivery, keeperEntrustsLetter, peakLead } from "./exploration/closure";
 import { activityInterruption } from "./scene-activity";
 import { nascentBaseGain, nascentBlock, nascentCap, nascentPracticeMonth } from "./nascent-journey/growth";
@@ -48,21 +48,19 @@ import { validCombatScales, combatValidationState } from "./combat";
 import { buyMaterials, harvestMaterials, materialText, materialNames, materialStock, freshMaterials, validMaterials, type MaterialTier } from "./economy/realm";
 import { monthlyGatherIncome } from "./preparation-rates";
 import { workshopLock } from "./workshop/rules";
-import { freshTournament } from './conclave/tournament';
+
 import { freshEstateLife, validEstateLife, type EstateLife } from "./estate-life/state";
 import { runEstateLife, type EstateAction } from "./estate-life/rules";
 import { freshShortLoops, validShortLoops, type ShortLoops } from "./short-loop/state";
-import { loopDefs } from "./short-loop/content";
-import { runShortLoop, type ShortLoopAction } from "./short-loop/rules";
 import { monthlyWorkIncome } from "./preparation-rates";
-import {freshQiCultivation,validQiCultivation} from './qi-cultivation/state';
+import { validQiCultivation } from './qi-cultivation/state';
 import {isCultivationAction,cultivationActive,runCultivation} from './qi-cultivation/rules';
 import { guidanceNotes } from './player-guidance';
-import { freshLegacyMaterialPractice, validLegacyMaterialPractice } from './golden-story/legacy-material-practice';
+import { validLegacyMaterialPractice } from './golden-story/legacy-material-practice';
 import { validDeath, type DeathRecord } from './mortality';
-import { upgradeMaterialPractice, validMaterialPractice } from './golden-story/material-practice';
-import { freshSpiritPractice, validSpiritPractice } from "./golden-story/spirit-practice";
-import { isCrossingAction, upgradeCrossing, validCrossing } from "./nascent-soul/crossing";
+import { validMaterialPractice } from './golden-story/material-practice';
+import { validSpiritPractice } from "./golden-story/spirit-practice";
+import { isCrossingAction, validCrossing } from "./nascent-soul/crossing";
 import { freshFriendJourney, validFriendJourney, settleFriendJourney, type FriendJourney } from "./friend-journey";
 import { validSuAgenda, type SuAgenda } from "./friend-journey/agenda";
 import { freshTideSurvey,validTideSurvey,runTideSurvey,type TideSurvey,type TideSurveyAction } from "./tide-survey";
@@ -73,11 +71,7 @@ import type {Ties,TieAction} from "./ties/record";
 import {runTie} from "./ties/rules";
 import {settleTies} from "./ties/settle";
 import {settleWar} from "./nascent-journey/war/north";
-import {hasWar,hasScout} from "./nascent-journey/war/validate";
-import {hasFourth} from "./nascent-journey/fourth/validate";
-import {hasHearing} from "./nascent-journey/hearing/record";
-import {hasRuan} from "./nascent-journey/ruan/validate";
-import {hasWickSave} from "./conclave/old-debt/wick";
+
 import {validTies} from "./ties/validate";
 import {runPool} from "./foundation-journey/moon/rules";
 import type {MoonMove} from "./foundation-journey/moon/record";
@@ -88,33 +82,31 @@ import type { DebtMove } from "./conclave/old-debt/record";
 import { runSnowCase, type SnowAction } from "./conclave/shadow-trail/rules";
 import { runLamp, type LampAction } from "./outer-sea/beacon/case";
 import {runRevisit,type RevisitAction} from "./world-revisits/rules";
-import {freshReunion, validReunion} from './golden-reunion/state';
-import { freshAssay, upgradeAssay, validAssay } from "./lizhao/assay";
+import { validReunion } from './golden-reunion/state';
+import { validAssay } from "./lizhao/assay";
 import { freshCorrespondence, validCorrespondence, type Correspondence } from "./correspondence/state";
 import { deliverMessages, runCorrespondence, type CorrespondenceAction } from "./correspondence/rules";
-import { validAuctions, upgradeAuctions } from "./auction/state";
-import { freshArtifactGrowth, validArtifactGrowth } from "./artifact-growth/state";
+import { validAuctions } from "./auction/state";
+import { validArtifactGrowth } from "./artifact-growth/state";
 import { runArtifactGrowth, validArtifactState, type ArtifactAction } from "./artifact-growth/rules";
 import { freshItemGrowth, type ItemGrowth } from "./item-growth/state";
 import { runItemGrowth, validItemGrowth, type ItemGrowthAction } from "./item-growth/rules";
 import { joinError, hasCultivationKit, grantKit, isInitiationAction, hallTeaching, duplicateTeachingStones, teachingReward } from './initiation/rules';
 import { teachingPost } from './recognition/mentors';
-import { freshInitiation, validInitiation } from './initiation/state';
-import { freshCovenant } from './nascent-soul/covenant';
+import { validInitiation } from './initiation/state';
+
 import { freshSpirit, senseLimit, type SpiritState } from "./spirit";
 import { runSpirit, validSpirit, type SpiritAction } from "./spirit/rules";
-import {freshThunderPath} from "./nascent-soul/thunder-state";
+
 import { freshGoldenStory, validGoldenStory, type GoldenStory } from "./golden-story/state";
 import { runGoldenStory, type GoldenStoryAction } from "./golden-story/rules";
-import { legacyHarborReturn } from "./lizhao/recovery-cause";
+
 import { freshLizhao, validLizhao, type Lizhao } from "./lizhao/state";
 import { runLizhao, lizhaoActivity, lizhaoGoal, type LizhaoAction } from "./lizhao/rules";
 import { freshNascentJourney, nascentJourneyBusy, validNascentJourney, type NascentJourney } from "./nascent-journey/state";
-import { runNascentJourney, type NascentJourneyAction } from "./nascent-journey/rules";
-import { nascentJourneyGoal } from "./nascent-journey/view";
 import { freshNascentSoul, validNascentSoul, type NascentSoul } from "./nascent-soul/state";
 import { runNascent, nascentActive, nascentGoal, type NascentAction } from "./nascent-soul/rules";
-import { freshQiNarrative } from "./qi-journey/narrative-state";
+
 import { qiNarrativeActive } from "./qi-journey/narrative";
 import { runAscension, type AscensionAction } from "./ascension/rules";
 import { validAscension, type Ascension } from "./ascension/state";
@@ -131,9 +123,8 @@ import { validOriginRoad } from "./origin-road/window";
 import { validChronicle, type ProofChronicle } from "./proof-chronicle/state";
 import { awayMonths, proofRitualError, runChronicle, type ChronicleAction } from "./proof-chronicle/rules";
 import { captureChronicle, deliverChronicleEchoes } from "./proof-chronicle/settlement";
-import { inlandTravel, routeBetween } from './wayfaring/routes';
-import { travelSpeeds } from './wayfaring/geography';
-import { isChartPassage, isPassageContinuation } from "./wayfaring/passage";
+
+import { isPassageContinuation } from "./wayfaring/passage";
 import { freshWayfaring, validWayfaring, type Wayfaring } from "./wayfaring/state";
 import { runWayfaring, type WayfaringAction } from "./wayfaring/rules";
 import { freshConclave, validConclave, goldenCap, goldenBlock, type Conclave } from "./conclave/state";
@@ -148,14 +139,14 @@ import { freshTreasures, validTreasures, type Treasures } from "./treasures/stat
 import { runTreasure, isEquipmentAction, type TreasureAction } from "./treasures/rules";
 import { freshLearning, validLearning, runLearning, type LearningChoice } from "./learning";
 import { pactPackingCount } from "./secret-pact/values";
-import { freshSecretPact, validSecretPact, upgradeSecretPact, pactActivity, type SecretPact } from "./secret-pact/state";
+import { freshSecretPact, validSecretPact, pactActivity, type SecretPact } from "./secret-pact/state";
 import { runPact, type PactAction } from "./secret-pact/rules";
 import { freshRecognition, validRecognition, type Recognition } from "./recognition/state";
 import { runRecognition, type RecognitionAction } from "./recognition/rules";
 import { cultivationMonth, incidentalPractice } from "./progression";
 import { spiritArray } from "./progression/spirit-array";
-import { freshHeroine } from "./foundation-journey/heroine";
-import { foundationCap, foundationBlock, freshFoundationGrowth } from "./foundation-journey/growth-state";
+
+import { foundationCap, foundationBlock } from "./foundation-journey/growth-state";
 import { foundationRetreat, type FoundationRetreatGoal } from "./foundation-journey/middle-retreat";
 import { goldenRetreat, type GoldenRetreatGoal } from "./growth-continuity/golden-retreat";
 import { freshWorkshop, validWorkshop, type Workshop } from "./workshop/state";
@@ -201,33 +192,15 @@ import {
 } from "./growth";
 export * from "./growth";
 import { expeditionGoal, familyQuestGoal } from "./expedition/progression";
-import {
-  freshExpedition,
-  validExpedition,
-  runExpedition,
-  type Expedition,
-  type ExpeditionAction,
-} from "./expedition/rules";
+import { freshExpedition, validExpedition, type Expedition, type ExpeditionAction } from "./expedition/rules";
 import { validAdventureV10 } from "./legacy-adventure-v10";
-import { validRoadV9 } from "./legacy-road-v9";
+
 import * as chapter from "./chapter";
-import {
-  freshMist,
-  validMist,
-  runMist,
-  mistGoal,
-  type MistAction,
-} from "./mist";
+import { validMist, mistGoal, type MistAction } from "./mist";
 export * from "./mist";
-import {
-  freshRoad,
-  validRoad, roadError, roadDetails,
-  runRoad,
-  roadGoal,
-  type RoadAction,
-} from "./road";
+import { validRoad, roadError, roadDetails, roadGoal, type RoadAction } from "./road";
 export * from "./road";
-import { validState as validV4 } from "./legacy-v4";
+
 import {
   freshSocial,
   validSocial,
@@ -419,7 +392,6 @@ export type Command =
   | PersonalNoteCommand
   | { id: string; type: "proofChronicle"; action: ChronicleAction }
   | {id:string;type:"estateLife";action:EstateAction}
-  | {id:string;type:"shortLoop";action:ShortLoopAction}
   | {id:string;type:"tideSurvey";action:TideSurveyAction;bank?:import("./tide-survey/reading").TideBank}
   | {id:string;type:"ties";action:TieAction}
   | { id:string;type:"moonPool";action:MoonMove }
@@ -436,7 +408,6 @@ export type Command =
   | {id:string;type:"spirit";action:SpiritAction}
   | {id:string;type:"goldenStory";action:GoldenStoryAction}
   | {id:string;type:"lizhao";action:LizhaoAction}
-  | {id:string;type:"nascentJourney";action:NascentJourneyAction}
   | {id:string;type:"nascentSoul";action:NascentAction}
   | { id:string; type:"ascension"; action:AscensionAction }
   | {id:string;type:"wayfaring";action:WayfaringAction}
@@ -740,7 +711,6 @@ export function nextGoal(s: State) {
   return [goal, ...notes].filter(Boolean).join(" ");
 }
 function nextStageGoal(s: State) {
-  if (s.realm === 3 && s.nascentSoul.ability === "done") return nascentJourneyGoal(s);
   if (s.realm === 3 || (s.realm === 2 && s.conclave.stage >= 2 && !lizhaoActivity(s))) return nascentGoal(s);
   if (lizhaoActivity(s)) return lizhaoGoal(s);
   if(s.realm===2 && s.goldenCore.farShore) return seaGoal(s);
@@ -920,10 +890,12 @@ export function dispatch(input: State, c: Command): State {
     !(c.type === "challenge" && c.mode === "fight" && c.place === input.crossing.site)) return input;
   if (c.type === "personalNote") return writePersonalNote(input, c);
   if(c.type==="volume" && typeof c.action==="string" && c.action.startsWith("insight-"))return prepareInsight(input,c);
+  if(c.type==="volume" && typeof c.action==="string" && c.action.startsWith("wish-"))return trackAuction(input,c);
   const next = dispatchCommand(input, c);
   if (next !== input) {
     if (c.type === "volume") {
       recordTrail(input, next);
+      settleWish(input, next);
       afterYears(input, next, c.action);
     }
     settlePractice(input,next,c,log);
@@ -967,7 +939,7 @@ function dispatchCommand(input: State, c: Command): State {
   if (input.status === "alive" && awayMonths(input) && c.type !== "choose" &&
       !(c.type === "correspondence" && (c.action.kind === "read" || c.action.kind === "follow"))) return input;
   if(c.type === "qiJourney" && c.art && !["guard","strike","discern","narrative:guard","narrative:strike","narrative:discern"].includes(c.action)) return input;
-  if (input.status === "alive" && nascentJourneyBusy(input) && c.type !== "nascentJourney" && c.type !== "choose" &&
+  if (input.status === "alive" && nascentJourneyBusy(input) && c.type !== "choose" &&
       !(c.type === "correspondence" && (c.action.kind === "read" || c.action.kind === "follow"))) return input;
   if(input.adventure.rescue && c.type!=="adventure" && c.type!=="choose")return input;
   if (c.type === "correspondence") return runCorrespondence(input, c.action, c.id);
@@ -1001,7 +973,6 @@ function dispatchCommand(input: State, c: Command): State {
   if (c.type === "goldenStory" && lizhaoActivity(input)) return input;
   if (c.type === "goldenStory") return runGoldenStory(input,c.action,c.id,workshopMonth);
   if (c.type === "estateLife") return runEstateLife(input,c.action,c.id,s=>workshopMonth(s,"药庄合作"));
-  if (c.type === "shortLoop") return runShortLoop(input,c.action,c.id,s=>workshopMonth(s,"坊市短差"));
   if (c.type === "tideSurvey") return runTideSurvey(input,c.action,c.id,s=>workshopMonth(s,"沿石道探潮"),c.bank);
   if(c.type==="ties")return runTie(input,c.action,c.id);
   if(c.type==="moonPool")return runPool(input,c.action,c.id);
@@ -1013,7 +984,6 @@ function dispatchCommand(input: State, c: Command): State {
   if (c.type === "shadowDuel") return settleShadow(input,c.action,c.id);
   if (c.type === "revisit") return runRevisit(input,c.action,c.id);
   if (c.type === "lizhao") return runLizhao(input,c.action,c.id,workshopMonth);
-  if (c.type === "nascentJourney") return runNascentJourney(input, c.action, c.id, s => workshopMonth(s, "踏虚访古"));
   if (c.type === "nascentSoul") return runNascent(input,c.action,c.id,s => workshopMonth(s, isCrossingAction(c.action.kind) ? "元婴定界" : "此番行事"));
   if (lizhaoActivity(input) && !["choose","advance","queue","queueTick","equipRelic","treasure","learning","supplies","buyMaterials"].includes(c.type) && !(c.type === "wayfaring" && c.action.kind === "cancel")) return input;
   if (c.type === "wayfaring") {
@@ -1096,22 +1066,6 @@ function dispatchCommand(input: State, c: Command): State {
   }
   if (c.type === "trainTechnique" || c.type === "consume")
     return runGrowth(input, c);
-  if (c.type === "expedition")
-    return runExpedition(input, c.action, c.id, (s) =>
-      normalize(
-        lift(
-          chapter.travelMonth(base(s)),
-          structuredClone(s.journey),
-          structuredClone(s.social),
-          structuredClone(s.adventure),
-        ),
-        s,
-      ),
-      c.art,
-    );
-  if (input.expedition.duel) return input;
-  if (c.type === "mist") return runMist(input, c.action, c.id);
-  if (c.type === "road") return runRoad(input, c.action, c.id, c.duel);
   if (c.type === "adventure") {
     const n = runAdventure(input, c.action, c.id, c.art);
     if (
@@ -1703,22 +1657,17 @@ export function validState(x: unknown): x is State {
 }
 function validWorldState(
   x: unknown,
-  version: typeof SAVE_VERSION | 193 | 192 | 191 | 190 | 189 | 188 | 187 | 186 | 185 | 184 | 183 | 182 | 181 | 180 | 179 | 178 | 177 | 176 | 175 | 174 | 173 | 172 | 171 | 170 | 169 | 168 | 167 | 166 | 165 | 164 | 163 | 162 | 161 | 160 | 159 | 158 | 157 | 156 | 155 | 154 | 153 | 152 | 151 | 150 | 149 | 148 | 147 | 146 | 145 | 144 | 143 | 142 | 141 | 140 | 139 | 138 | 137 | 136 | 135 | 134 | 133 | 132 | 131 | 130 | 129 | 128 | 127 | 126 | 125 | 124 | 123 | 122 | 121 | 120 | 119 | 118 | 117 | 116 | 115 | 114 | 113 | 112 | 111 | 110 | 109 | 108 | 107 | 106 | 105 | 104 | 103 | 102 | 101 | 100 | 99 | 98 | 97 | 96 | 95 | 94 | 93 | 92 | 91 | 90 | 89 | 88 | 87 | 86 | 85 | 84 | 83 | 82 | 81 | 80 | 79 | 78 | 77 | 76 | 75 | 74 | 73 | 72 | 71 | 70 | 69 | 68 | 67 | 66 | 65 | 64 | 63 | 62 | 61 | 60 | 59 | 58 | 57 | 56 | 55 | 54 | 53 | 52 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51,
+  version: number,
 ): boolean {
   if (!x || typeof x !== "object") return false;
   if (!validVolume(x as State,version))return false;
-  if (version < 128 && Object.hasOwn((x as State).nascentJourney ?? {}, "confluence")) return false;
   if (!validTideLetters(x as State,version))return false;
   if (!validCrossroads(x as State,version)) return false;
-  if (!validDaoLineage(x as State,version) || !validLineagePractice(x as State,version) || (version < 127 && (hasNewKnock(x as State) || hasLifeWard(x as State)))) return false;
+  if (!validDaoLineage(x as State,version) || !validLineagePractice(x as State,version)) return false;
   if (!validFieldPractice(x as State, version)) return false;
   if (!validSealArt(x as State, version) || !validWitness(x as State, version) || !validPoolTactic(x as State, version)) return false;
   if (!validEncounters(x as State, version)) return false;
   if (!validOriginRoad(x as State, version)) return false;
-  if (version < 121 && hasBattleChoices(x as State)) return false;
-  if (version < 120 && hasNewTreasuresOrTide(x as State)) return false;
-  if (version < 119 && hasWonderFields(x as State)) return false;
-  if (version < 118 && hasRiftFields(x as State)) return false;
   if (!validResonance(x as State,version)) return false;
   if (!validRenewals(x as State,version))return false;
   if (!validReturns(x as State,version))return false;
@@ -1728,37 +1677,11 @@ function validWorldState(
   if (!validRhythms(x as State,version) || !validVictoryArts(x as State,version)) return false;
   if (!validSeals(x as State,version)) return false;
   if (Object.hasOwn(x,"rift") && !validRift(x as State,version)) return false;
-  if (version < 117 && hasMasterRecord(x as State)) return false;
-  if (version < 116 && hasNewSigns(x as State)) return false;
   if (Object.hasOwn((x as State).qiJourney ?? {}, "shadows") && !validShadows(x as State)) return false;
-  if (version < 115 ? hasVaultTrail(x as State) : !validVaultTrail(x as State)) return false;
-  if (version < 114 && hasCartLesson(x as State)) return false;
-  if (version < 113 && hasEddy(x as State)) return false;
-  if (version < 112 ? hasStone(x as State) : !validStone(x as State)) return false;
-  if (version < 111 ? hasHighWater(x as State) : !validHighWater(x as State)) return false;
-  if(version<110&&hasRaces(x as State))return false;
-  if(version<109&&x&&typeof x==="object"&&hasFlagRecord(x as State))return false;
-  if(version<108&&x&&typeof x==="object"&&hasScout(x as State))return false;
-  if(version<107&&x&&typeof x==="object"&&hasWar(x as State))return false;
-  if(version<106&&x&&typeof x==="object"&&hasFourth(x as State))return false;
-  if(version<105&&x&&typeof x==="object"&&hasHearing(x as State))return false;
-  if(version<104&&x&&typeof x==="object"&&hasRuan(x as State))return false;
-  if(version<103&&x&&typeof x==="object"&&hasWickSave(x as State))return false;
-  if(version<102&&x&&typeof x==="object"&&Object.hasOwn(x,"ties"))return false;
-  if(version<101 && Object.hasOwn((x as State).foundationJourney??{},"moon"))return false;
-  if (version < 100 && ((x as State).social?.answers?.pledge==="friends" || Object.hasOwn((x as State).foundationJourney ?? {}, "cliff") || (x as State).conclave?.rival?.answer==="contest")) return false;
-  if (version < 99 && Object.hasOwn((x as State).lizhao ?? {}, "pilot")) return false;
-  if (version < 98 && Object.hasOwn((x as State).conclave ?? {}, "bell")) return false;
-  if (version < 97 && Object.hasOwn((x as State).conclave ?? {}, "rival")) return false;
-  if (version < 96 && Object.hasOwn((x as State).conclave ?? {}, "snowCase")) return false;
-  if (version < 95 && Object.hasOwn((x as State).outerSea ?? {}, "lamp")) return false;
-  if (version < 94 && Object.hasOwn((x as State).qiJourney ?? {}, "traces")) return false;
-  if (version < 93 && hasWorldMessageSave(x as State)) return false;
-  if (version < 92 && hasRetreatRevisionSave(x as State)) return false;
-  if (version < 91 && hasEarlyAgencySave(x as State)) return false;
-  if (version < 90 && hasPactSparringSave(x as State)) return false;
+  if (!validVaultTrail(x as State)) return false;
+  if (!validStone(x as State)) return false;
+  if (!validHighWater(x as State)) return false;
   if (Object.hasOwn(x, "proofChronicle") && (version < 88 || !validChronicle((x as State).proofChronicle, x as State))) return false;
-  if (version < 89 && Object.hasOwn((x as State).proofChronicle ?? {}, "reflectionMode")) return false;
   if (Object.hasOwn(x, "personalNote") && (version < 84 || !validPersonalNote((x as State).personalNote, (x as State).month))) return false;
   const { foundationSetback, realm, status } = x as State;
   if (Object.hasOwn(x, "foundationSetback") &&
@@ -1766,22 +1689,6 @@ function validWorldState(
   const savedJourney = (x as State).foundationJourney;
   if (Object.hasOwn(savedJourney ?? {}, "springAppointments") &&
       (version < 86 || !validSpringAppointments(savedJourney.springAppointments, x as State))) return false;
-  if (version < 86 && Object.hasOwn((x as State).goldenCore ?? {}, "cloudSteps")) return false;
-  if (version < 87 &&
-      (Object.hasOwn((x as State).outerSea ?? {}, "guildChart") ||
-        isChartPassage((x as State).wayfaring?.passage?.route))) return false;
-  const expedition = (x as State).nascentJourney;
-  if (version < 88 && expedition?.ending?.snapshot?.returnToTeach !== undefined) return false;
-  if (version < 83 && (expedition?.ending?.snapshot?.guardPulse !== undefined || expedition?.ending?.missedGuard !== undefined)) return false;
-  if (version < 83 && (expedition?.ending?.legacy?.suAfter !== undefined ||
-      expedition?.oldSites !== undefined ||
-      expedition?.people !== undefined || expedition?.starRecovery !== undefined ||
-      expedition?.location === "swordyard" || expedition?.travel?.to === "swordyard" ||
-      (x as State).foundationJourney?.duel?.spirit !== undefined || (x as State).social?.arena?.duel?.spirit !== undefined)) return false;
-  if (version < 81 && (expedition?.ending?.snapshot?.breach !== undefined || expedition?.ending?.missedSplit !== undefined)) return false;
-  if (version < 80 && (expedition?.voyage?.ridgeSurvey !== undefined || expedition?.voyage?.ridgeAnchor !== undefined ||
-      expedition?.gate?.ridgeSkiff !== undefined)) return false;
-  if (version < 79 && (x as State).nascentJourney?.ending?.snapshot?.projectAnchor !== undefined) return false;
   if (!validCombatScales(x as State, version)) return false;
   const s = combatValidationState(x as State),
     j = s.journey;
@@ -1790,9 +1697,7 @@ function validWorldState(
     (version >= 76 && !validNascentJourney(s.nascentJourney, s)) ||
     (version >= 66 && !validMaterials(s.materials)) ||
     (version >= 68 && s.lizhao?.recovery && !s.lizhao.harborReturn) ||
-    (version < 68 && s.lizhao?.harborReturn !== undefined) ||
-    (version < 67 && s.qiJourney?.valleyTrial != null) ||
-    (version >= 61 && !validShortLoops(s.shortLoops, loopDefs, version >= 62)) ||
+    !validShortLoops(s.shortLoops) ||
     (version >= 60 && !validEstateLife(s.estateLife)) ||
     (version >= 59 && (!validQiCultivation(s.qiJourney?.cultivation) || !Number.isInteger(s.qiJourney.trialProgress) || s.qiJourney.trialProgress<0 || s.qiJourney.trialProgress>4)) ||
     (version >= 57 && !validDeath(s)) ||
@@ -1928,163 +1833,14 @@ function validWorldState(
     })
   );
 }
-/**
- * A saved job can outlive its definition: content may shorten a job, and
- * older validators accepted any step index and pressure up to 99.
- * Clearing that work keeps the rest of the save loadable; the board can offer
- * the job again instead of trapping the player.
- */
-export function repairShortLoopSave(x: State): State {
-  const sl = x?.shortLoops;
-  if (!sl || typeof sl !== "object") return x;
-  const work = sl.work;
-  const def = work ? loopDefs.find((d) => d.id === work.def) : undefined;
-  const stranded =
-    !!work &&
-    (!def ||
-      !Number.isSafeInteger(work.step) ||
-      work.step < 0 ||
-      work.step >= def.steps.length ||
-      !Number.isSafeInteger(work.strain) ||
-      work.strain < 0 ||
-      work.strain >= def.failedAt);
-  if (!stranded) return x;
-  const next = structuredClone(x);
-  next.shortLoops.work = null;
-  next.shortLoops.last = "这桩活计的记录已失效，已替你交还；可以重新接活。";
-  return next;
-}
-function finishWorldMigration(next: State): State {
-  next.nascentJourney = freshNascentJourney();
-  if (next.lizhao?.harborReturn !== undefined) throw new Error('旧存档损坏，原档未修改。');
-  const outcome = legacyHarborReturn(next);
-  if (outcome) next.lizhao.harborReturn = outcome;
-  if (!validState(next)) throw new Error('旧存档无法安全迁移，原档未修改。');
-  return next;
-}
-function hasEarlyAgencySave(s: State) {
-  return Object.hasOwn(s.expedition ?? {}, "arrayApproach") ||
-    Object.hasOwn(s.foundationJourney?.duel ?? {}, "wellApproach");
-}
-function hasRetreatRevisionSave(s: State) {
-  return Object.hasOwn(s.outerSea ?? {}, "innerReview") || s.lizhao?.pursuit === "evaded";
-}
-function hasWorldMessageSave(s: State) {
-  return Object.hasOwn(s, "worldDispatch") || Object.hasOwn(s, "suAgenda");
-}
-function hasPactSparringSave(s: State) {
-  const p = s.secretPact;
-  return !!p && (Object.hasOwn(p, "sparred") ||
-    (p.site === "brokenStele" && p.outcome === "yield" && !!p.hazard));
-}
-function hasWonderFields(s:State) {
-  const j = s.nascentJourney;
-  return Object.hasOwn(s.treasures ?? {}, "rare") ||
-    (s.rift?.phase === "active" && Array.isArray(s.rift.path) && s.rift.path.some(step => step === "venture")) ||
-    Object.hasOwn(s.nascentSoul?.thunder?.last ?? {}, "art") ||
-    [j?.ruan?.duel, j?.people?.duel, j?.fourth?.duel, j?.starRecovery?.fight].some(d => Object.hasOwn(d ?? {}, "previous"));
-}
-function hasBattleChoices(s: State) {
-  const r = s.rift;
-  return Object.hasOwn(r ?? {}, "closest") || (r?.phase === "active" && Array.isArray(r.path) && r.path.some(id => typeof id === "string" && isRiftOpening(id))) ||
-    Object.values(s.qiJourney?.shadows ?? {}).some(record => Object.hasOwn(record ?? {}, "vows"));
-}
-function hasNewTreasuresOrTide(s: State) {
-  const r = s.rift;
-  return Object.hasOwn(s.treasures ?? {}, "ascendant") ||
-    (r?.phase === "active" && Array.isArray(r.path) && r.path.includes("undertow"));
-}
-function hasRiftFields(s:State) {
-  return Object.hasOwn(s, "rift") || Object.hasOwn(s.nascentJourney?.war?.fight ?? {}, "previous");
-}
+
+/** Only the five-volume format has a migration path. Never repair an unrelated story in place. */
 export function migrateSave(x: unknown): State {
-  const next = readWorldSave(x);
-  // Through v134 each survey month was already paid into the purse. Never
-  // count it again against an open bill, or change an archived project.
-  if ((x as State).version < 135) {
-    const { works, fullWorks } = next.nascentJourney;
-    if (!works.paid) works.surveyMonths = 0;
-    if (!fullWorks.paid) fullWorks.surveyMonths = 0;
-  }
-  return next;
-}
-function readWorldSave(x:unknown):State {
+  if (validState(x)) return structuredClone(x);
   if (x && typeof x === "object" && "version" in x && typeof x.version === "number" &&
-      ((x.version<136 && (Object.hasOwn((x as State).nascentJourney?.people ?? {}, "tide") ||
-                          ["taughtAt","revisedAt"].some(k => Object.hasOwn((x as State).nascentJourney?.oldSites?.lessons ?? {}, k)))) ||
-       (x.version<134 && Object.hasOwn((x as State).nascentJourney?.oldSites ?? {},'lessons')) ||
-       (x.version<130 && ((x as State).daoLineage?.practice?.echo !== undefined || (x as State).daoLineage?.practice?.root !== undefined)) ||
-       (x.version<129 && Object.hasOwn(x,"tideLetters")) ||
-       (x.version<128 && Object.hasOwn((x as State).nascentJourney ?? {}, "confluence")) ||
-       (x.version<127 && (!validDaoLineage(x as State,x.version) || hasNewKnock(x as State) || hasLifeWard(x as State) || Object.hasOwn(x,"foundationCrossroads"))) ||
-       (x.version<126 && Object.hasOwn(x,"fieldPractice")) ||
-       (x.version<125 && !validSealArt(x as State,x.version)) ||
-       (x.version<124 && (!validWitness(x as State,x.version) || !validPoolTactic(x as State,x.version))) ||
-       (x.version<123 && !validEncounters(x as State, x.version)) ||
-       (x.version<122 && Object.hasOwn((x as State).qiJourney ?? {}, "originRoad")) ||
-       (x.version<121 && hasBattleChoices(x as State)) ||
-       (x.version<120 && hasNewTreasuresOrTide(x as State)) ||
-       (x.version<119 && hasWonderFields(x as State)) ||
-       (x.version<118 && hasRiftFields(x as State)) ||
-       (x.version<117 && hasMasterRecord(x as State)) ||
-       (x.version<116 && hasNewSigns(x as State)) ||
-       (x.version<115 && hasVaultTrail(x as State)) ||
-       (x.version<114 && hasCartLesson(x as State)) ||
-       (x.version<113 && hasEddy(x as State)) ||
-       (x.version<112 && hasStone(x as State)) ||
-       (x.version<111 && hasHighWater(x as State)) ||
-       (x.version<110 && hasRaces(x as State)) ||
-       (x.version<109 && hasFlagRecord(x as State)) ||
-       (x.version<108 && hasScout(x as State)) ||
-       (x.version<107 && hasWar(x as State)) ||
-       (x.version<106 && hasFourth(x as State)) ||
-       (x.version<105 && hasHearing(x as State)) ||
-       (x.version<104 && hasRuan(x as State)) ||
-       (x.version<103 && hasWickSave(x as State)) ||
-       (x.version<102 && Object.hasOwn(x,"ties")) ||
-       (x.version < 101 && Object.hasOwn((x as State).foundationJourney??{},"moon")) ||
-       (x.version < 100 && ((x as State).social?.answers?.pledge==="friends" || Object.hasOwn((x as State).foundationJourney ?? {}, "cliff") || (x as State).conclave?.rival?.answer==="contest")) ||
-       (x.version < 99 && Object.hasOwn((x as State).lizhao ?? {}, "pilot")) ||
-       (x.version < 98 && Object.hasOwn((x as State).conclave ?? {}, "bell")) ||
-       (x.version < 97 && Object.hasOwn((x as State).conclave ?? {}, "rival")) ||
-       (x.version < 96 && Object.hasOwn((x as State).conclave ?? {}, "snowCase")) ||
-       (x.version < 95 && Object.hasOwn((x as State).outerSea ?? {}, "lamp")) ||
-       (x.version < 94 && Object.hasOwn((x as State).qiJourney ?? {}, "traces")) ||
-       (x.version < 93 && hasWorldMessageSave(x as State)) ||
-       (x.version < 92 && hasRetreatRevisionSave(x as State)) ||
-       (x.version < 91 && hasEarlyAgencySave(x as State)) ||
-       (x.version < 90 && hasPactSparringSave(x as State)) ||
-       (x.version < 89 && Object.hasOwn((x as State).proofChronicle ?? {}, "reflectionMode")) ||
-       (x.version < 88 && Object.hasOwn(x, "proofChronicle")) ||
-       (x.version < 84 && Object.hasOwn(x, "personalNote")) ||
-       (x.version < 85 && Object.hasOwn(x, "foundationSetback")) ||
-       (x.version < 86 && (Object.hasOwn((x as State).foundationJourney ?? {}, "springAppointments") ||
-                          Object.hasOwn((x as State).goldenCore ?? {}, "cloudSteps"))) ||
-       (x.version < 87 && (Object.hasOwn((x as State).outerSea ?? {}, "guildChart") ||
-                          isChartPassage((x as State).wayfaring?.passage?.route)))))
-    throw new Error("旧存档损坏，原档未修改。");
-  if(validState(x))return repairShortLoopSave(structuredClone(x));
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>SAVE_VERSION)
-    throw new Error('未知或损坏的存档，原档未修改。');
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version===SAVE_VERSION){
-    let repaired:State;
-    try{
-      repaired=repairShortLoopSave(structuredClone(x as State));
-    }catch{
-      throw new Error('未知或损坏的存档，原档未修改。');
-    }
-    if(validState(repaired))return repaired;
-    throw new Error('未知或损坏的存档，原档未修改。');
-  }
-  // v193 had no prepared insight. Preserve every existing choice and active duel.
-  if (x && typeof x==="object" && "version" in x && x.version===193) {
-    const next=repairShortLoopSave(structuredClone(x as unknown as State));
-    if (!validWorldState(next,193)) throw new Error("旧存档损坏，原档未修改。");
-    next.version=SAVE_VERSION;
-    return next;
-  }
-  if (x && typeof x==="object" && "version" in x && (x.version===192 || x.version===191 || x.version===190 || x.version===189 || x.version===188 || x.version===187 || x.version===186 || x.version===185 || x.version===184 || x.version===183 || x.version===182 || x.version===181 || x.version===180 || x.version===179 || x.version===178 || x.version===177 || x.version===176 || x.version===175 || x.version===174 || x.version===173 || x.version===172 || x.version===171 || x.version===170 || x.version===169 || x.version===168 || x.version===167 || x.version===166 || x.version===165 || x.version===164 || x.version===163 || x.version===162 || x.version===161 || x.version===160 || x.version===159 || x.version===158 || x.version===157 || x.version===156 || x.version===155 || x.version===154 || x.version===153 || x.version===152 || x.version===151 || x.version===150 || x.version===149 || x.version===148 || x.version===147 || x.version===146 || x.version===145 || x.version===144 || x.version===143 || x.version===142 || x.version===141 || x.version===140 || x.version===139 || x.version===138 || x.version===137 || x.version===136 || x.version===135 || x.version===134 || x.version===133 || x.version===132 || x.version===131 || x.version===130 || x.version===129 || x.version===128 || x.version===127 || x.version===126 || x.version===125 || x.version===124 || x.version===123 || x.version===122 || x.version===121 || x.version===120 || x.version===119 || x.version===118 || x.version===117 || x.version===116 || x.version===115 || x.version===114 || x.version===113 || x.version===112 || x.version===111 || x.version===110 || x.version===109 || x.version===108 || x.version===107 || x.version===106 || x.version===105 || x.version===104 || x.version===103 || x.version===102 || x.version===101 || x.version===100 || x.version===99 || x.version===98 || x.version===97 || x.version===96 || x.version===95 || x.version===94 || x.version===93 || x.version===92 || x.version===91 || x.version===90 || x.version===89 || x.version===88 || x.version===87 || x.version===86 || x.version===85 || x.version===84 || x.version===83 || x.version===82 || x.version===81 || x.version===80 || x.version===79 || x.version===78)) {
-    const next=repairShortLoopSave(structuredClone(x as State));
+      Number.isInteger(x.version) && x.version >= 165 && x.version < SAVE_VERSION &&
+      (x as State).qiJourney?.volume) {
+    const next = structuredClone(x as State);
     if (!validWorldState(next,x.version)) throw new Error("旧存档损坏，原档未修改。");
     // Before v175 a death at North Terrace also set the three-peaks penalty.
     // Preserve recorded refusals and an actual confiscation. Do not invent one.
@@ -2109,772 +1865,5 @@ function readWorldSave(x:unknown):State {
     if(x.version>=165 && !validState(next))throw new Error("旧存档无法安全迁移，原档未修改。");
     return next;
   }
-  if (x && typeof x === "object" && "version" in x && x.version === 77) {
-    const next = repairShortLoopSave(structuredClone(x as State));
-    if (next.nascentJourney?.ending?.legacy?.chart !== undefined || !validWorldState(next,77))
-      throw new Error("旧存档损坏，原档未修改。");
-    next.version = SAVE_VERSION;
-    return next;
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 76) {
-    const next = repairShortLoopSave(structuredClone(x as State));
-    const e = next.nascentJourney?.ending;
-    if (!e || e.legacy?.chart !== undefined || e.missedBeat !== undefined || e.snapshot?.tideWindow !== undefined || !validWorldState(next,76))
-      throw new Error("旧存档损坏，原档未修改。");
-    next.version = SAVE_VERSION;
-    return next;
-  }
-  if (x && typeof x === "object" && "version" in x && (x.version === 75 || x.version === 74)) {
-    const next = repairShortLoopSave(structuredClone(x as State));
-    const j = next.nascentJourney;
-    if (!j?.fullWorks || Object.hasOwn(j, "ending") || !validWorldState(next, x.version) ||
-        (x.version === 74 && ["wharfGear","sounded","shiftedCurrent","landing"].some(key => Object.hasOwn(j.fullWorks,key))))
-      throw new Error("旧存档损坏，原档未修改。");
-    j.ending = freshNascentJourney().ending;
-    next.version = SAVE_VERSION;
-    if (!validState(next)) throw new Error("旧存档无法安全迁移，原档未修改。");
-    return next;
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 73) {
-    const next = repairShortLoopSave(structuredClone(x as State));
-    const j = next.nascentJourney;
-    const places = ["home", "ferry", "orchard", "furnace", "pass", "valley", "steles", "trialBank", "gate"];
-    if (!validWorldState(next, 73) || !j?.growth || j.growth.cultivation > 2399 ||
-        !places.includes(j.location) || (j.travel && !places.includes(j.travel.to)) ||
-        Object.hasOwn(j, "fullWorks") || Object.hasOwn(j, "pilgrimage") || Object.hasOwn(j, "ending")) {
-      throw new Error("旧存档损坏，原档未修改。");
-    }
-    const defaults = freshNascentJourney();
-    j.fullWorks = defaults.fullWorks;
-    j.pilgrimage = defaults.pilgrimage;
-    j.ending = defaults.ending;
-    next.version = SAVE_VERSION;
-    if (!validState(next)) throw new Error("旧存档无法安全迁移，原档未修改。");
-    return next;
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 72) {
-    const next = repairShortLoopSave(structuredClone(x as State));
-    const j = next.nascentJourney;
-    if (!validWorldState(next, 72) || !j?.growth || j.growth.cultivation > 1799 ||
-        ["gate", "works", "fullWorks", "pilgrimage", "ending"].some(key => Object.hasOwn(j, key)) ||
-        j.location === "estate" || j.travel?.to === "estate" ||
-        j.location === "gate" || j.travel?.to === "gate") {
-      throw new Error("旧存档损坏，原档未修改。");
-    }
-    // Some early v72 lives predate opening the irrigation channel in the valley.
-    if (j.valley && Object.keys(j.valley).sort().join(",") === "held,lured,outcome,surveyed") {
-      j.valley.rill = false;
-      j.valley.startled = false;
-    }
-    const defaults = freshNascentJourney();
-    j.gate = defaults.gate;
-    j.works = defaults.works;
-    j.fullWorks = defaults.fullWorks;
-    j.pilgrimage = defaults.pilgrimage;
-    j.ending = defaults.ending;
-    next.version = SAVE_VERSION;
-    if (!validState(next)) throw new Error("旧存档无法安全迁移，原档未修改。");
-    return next;
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 71) {
-    const next = repairShortLoopSave(structuredClone(x as State));
-    const old = next.nascentJourney;
-    const oldPlaces = ["home", "ferry", "orchard", "furnace", "pass"];
-    if (!validWorldState(next, 71) || !old || !oldPlaces.includes(old.location) ||
-        old.travel && !oldPlaces.includes(old.travel.to) || !old.furnace || !old.growth ||
-        old.growth.cultivation > 1199 || old.growth.insight > 180 ||
-        (old.growth.cultivation >= 600 || old.growth.insight > 0) && !old.furnace.recalled ||
-        ["valley", "steles", "voyage", "gate", "works", "fullWorks", "pilgrimage", "ending"].some(field => Object.hasOwn(old, field))) {
-      throw new Error("旧存档损坏，原档未修改。");
-    }
-    const fresh = freshNascentJourney();
-    next.nascentJourney = { ...old, valley: fresh.valley, steles: fresh.steles, voyage: fresh.voyage, gate: fresh.gate, works: fresh.works, fullWorks: fresh.fullWorks, pilgrimage: fresh.pilgrimage, ending: fresh.ending };
-    next.version = SAVE_VERSION;
-    if (!validState(next)) throw new Error("旧存档无法安全迁移，原档未修改。");
-    return next;
-  }
-  if (x && typeof x === "object" && "version" in x && (x.version === 70 || x.version === 69)) {
-    const next = repairShortLoopSave(structuredClone(x as State));
-    if (!validWorldState(next, x.version)) throw new Error("旧存档损坏，原档未修改。");
-    next.nascentJourney = freshNascentJourney();
-    next.version = SAVE_VERSION;
-    return next;
-  }
-  // Normalize only the old first-read fact, before the historical validators run.
-  if (x && typeof x === 'object' && 'version' in x && typeof x.version === 'number' && x.version < 69) {
-    const old = x as State;
-    const story: { news?: unknown; askedBoatman?: unknown } | undefined = old.secretPact?.story;
-    if ((x.version === 68 && (!story || typeof story.news !== 'string' || 'askedBoatman' in story)) ||
-        (Array.isArray(story?.news) && (story.news.length > 0 || story.askedBoatman !== false)))
-      throw new Error('旧存档损坏，原档未修改。');
-    if (story && typeof story.news === 'string' && !('askedBoatman' in story)) {
-      const first = story.news;
-      x = { ...old, secretPact: { ...old.secretPact, story: {
-        ...story, news: first === 'none' ? [] : [first], askedBoatman: false,
-      } } };
-    }
-  }
-  if (x && typeof x === 'object' && 'version' in x && x.version === 68) {
-    const next = repairShortLoopSave(structuredClone(x as State));
-    if (!validWorldState(next, 68)) throw new Error('旧存档损坏，原档未修改。');
-    next.nascentJourney = freshNascentJourney();
-    next.version = SAVE_VERSION;
-    return next;
-  }
-  if(x && typeof x==='object' && 'version' in x && (x.version===67 || x.version===66 || x.version===65 || x.version===64 || x.version===63)){
-    const candidate = x.version === 67 ? repairShortLoopSave(x as State) : x;
-    if(!validWorldState(candidate,x.version))throw new Error('旧存档损坏，原档未修改。');
-    const next=repairShortLoopSave(structuredClone(candidate as State));
-    next.version=SAVE_VERSION;
-    return finishWorldMigration(next);
-  }
-  if(x && typeof x==='object' && 'version' in x && x.version===62){
-    const next=repairShortLoopSave(structuredClone(x as State));
-    if(!validWorldState(next,62))throw new Error('旧存档损坏，原档未修改。');
-    next.conclave.tournament=freshTournament();
-    next.version=SAVE_VERSION;
-    return finishWorldMigration(next);
-  }
-  if(x && typeof x==='object' && 'version' in x && x.version===61){
-    let next:State;
-    try{
-      next=repairShortLoopSave(structuredClone(x as State));
-      // v61 predates short-loop fatigue; it starts rested at the current month.
-      next.conclave.tournament=freshTournament();
-      next.shortLoops.fatigue=0;
-      next.shortLoops.fatigueAt=next.month;
-      next.version=SAVE_VERSION;
-    }catch{
-      throw new Error('旧存档损坏，原档未修改。');
-    }
-    return finishWorldMigration(next);
-  }
-  let next:State;
-  if(x && typeof x==='object' && 'version' in x && x.version===60){
-    if(!validWorldState(x,60))throw new Error('旧存档损坏，原档未修改。');
-    next=structuredClone(x) as State;
-  }else if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version===59){
-    if(!validWorldState(x,59))throw new Error('旧存档损坏，原档未修改。');
-    next=structuredClone(x) as State;
-    next.estateLife=freshEstateLife();
-  }else{
-    next=migrateBeforeEstateLife(x);
-    next.estateLife=freshEstateLife();
-  }
-  next.conclave.tournament=freshTournament();
-  next.shortLoops=freshShortLoops();
-  next.version=SAVE_VERSION;
-  next=repairShortLoopSave(next);
-  return finishWorldMigration(next);
-}
-function migrateBeforeEstateLife(x:unknown):State {
-  if(validState(x))return structuredClone(x);
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=59)throw new Error('未知或损坏的存档，原档未修改。');
-  let next:State;
-  if(x && typeof x==='object' && 'version' in x && x.version===58){
-    if(!validWorldState(x,58))throw new Error('旧存档损坏，原档未修改。');
-    next=structuredClone(x) as State;
-  }else next=migrateBeforeQiCultivation(x);
-  next.qiJourney.trialProgress ??= 0;
-  next.qiJourney.cultivation=validQiCultivation(next.qiJourney.cultivation)?next.qiJourney.cultivation:{...freshQiCultivation(),middle:next.realm>0||next.qi>=120,relic:["self","gift"].includes(next.story.choice)||next.crafted>0};
-  next.version=SAVE_VERSION;
-  if(!validWorldState({...next,version:59},59))throw new Error('旧存档无法安全迁移，原档未修改。');
-  return next;
-}
-function migrateBeforeQiCultivation(x:unknown):State {
-  if(validState(x))return structuredClone(x);
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=58)throw new Error('未知或损坏的存档，原档未修改。');
-  let next:State;
-  if(x && typeof x==='object' && 'version' in x && x.version===57){
-    if(!validWorldState(x,57))throw new Error('旧存档损坏，原档未修改。');
-    next=structuredClone(x) as State;
-  }else next=migrateBeforePracticeAgency(x);
-  const p=next.goldenStory.practice;
-  if(p && p.topic!=='spirit')p.material=upgradeMaterialPractice(p.topic,p.material,p.step);
-  next.version=SAVE_VERSION;
-  if(!validWorldState({...next,version:58},58))throw new Error('旧存档无法安全迁移，原档未修改。');
-  return next;
-}
-function migrateBeforePracticeAgency(x:unknown):State {
-  if(validState(x))return structuredClone(x);
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=57)throw new Error('未知或损坏的存档，原档未修改。');
-  let next:State;
-  if(x && typeof x==='object' && 'version' in x && x.version===56){
-    if(!validWorldState(x,56))throw new Error('旧存档损坏，原档未修改。');
-    next=structuredClone(x) as State;
-  }else next=migrateBeforeMortality(x);
-  next.death=null;
-  next.version=SAVE_VERSION;
-  if(!validWorldState({...next,version:57},57))throw new Error('旧存档无法安全迁移，原档未修改。');
-  return next;
-}
-function migrateBeforeMortality(x:unknown):State {
-  if(validState(x))return structuredClone(x);
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=56)throw new Error('未知或损坏的存档，原档未修改。');
-  let next:State;
-  if(x && typeof x==='object' && 'version' in x && x.version===55){
-    if(!validWorldState(x,55))throw new Error('旧存档损坏，原档未修改。');
-    next=structuredClone(x) as State;
-  }else next=migrateBeforeMaterialPractice(x);
-  const p=next.goldenStory.practice;
-  if(p && p.topic!=='spirit')p.material=freshLegacyMaterialPractice(p.topic,p.step) as unknown as NonNullable<typeof p.material>;
-  next.version=SAVE_VERSION;
-  if(!validWorldState({...next,version:56},56))throw new Error('旧存档无法安全迁移，原档未修改。');
-  return next;
-}
-function migrateBeforeMaterialPractice(x:unknown):State {
-  if(validState(x))return structuredClone(x);
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=55)throw new Error('未知或损坏的存档，原档未修改。');
-  let next:State;
-  if(x && typeof x==='object' && 'version' in x && x.version===54){
-    if(!validWorldState(x,54))throw new Error('旧存档损坏，原档未修改。');
-    next=structuredClone(x) as State;
-  }else next=migrateBeforeSpiritPractice(x);
-  const p=next.goldenStory.practice;
-  if(p?.topic==='spirit')p.spirit=freshSpiritPractice(p.step);
-  next.version=SAVE_VERSION;
-  if(!validWorldState({...next,version:55},55))throw new Error('旧存档无法安全迁移，原档未修改。');
-  return next;
-}
-function migrateBeforeSpiritPractice(x:unknown):State {
-  if(validState(x))return structuredClone(x);
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=54)throw new Error('未知或损坏的存档，原档未修改。');
-  let next:State;
-  if(x && typeof x==='object' && 'version' in x && x.version===53){
-    if(!validWorldState(x,53))throw new Error('旧存档损坏，原档未修改。');
-    next=structuredClone(x) as State;
-  }else next=migrateBeforeCrossing(x);
-  next.nascentSoul.crossing=upgradeCrossing(next.nascentSoul.ability);next.version=SAVE_VERSION;
-  if(!validWorldState({...next,version:54},54))throw new Error('旧存档无法安全迁移，原档未修改。');
-  return next;
-}
-function migrateBeforeCrossing(x:unknown):State {
-  if(validState(x))return structuredClone(x);
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=53)throw new Error('未知或损坏的存档，原档未修改。');
-  let next:State;
-  if(x && typeof x==='object' && 'version' in x && x.version===52){
-    if(!validWorldState(x,52))throw new Error('旧存档损坏，原档未修改。');
-    next=structuredClone(x) as State;
-  }else next=migrateBeforeFriendVisit(x);
-  next.friendJourney.visitedAt=null;next.version=SAVE_VERSION;
-  if(!validWorldState({...next,version:53},53))throw new Error('旧存档无法安全迁移，原档未修改。');
-  return next;
-}
-function migrateBeforeFriendVisit(x:unknown):State {
-  if(validState(x))return structuredClone(x);
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=52)throw new Error('未知或损坏的存档，原档未修改。');
-  let next:State;
-  if(x && typeof x==='object' && 'version' in x && x.version===51){
-    if(!validWorldState(x,51))throw new Error('旧存档损坏，原档未修改。');
-    next=structuredClone(x) as State;
-  } else next=migrateBeforeFriendJourney(x);
-  next.friendJourney=freshFriendJourney();next.version=SAVE_VERSION;
-  if(!validWorldState({...next,version:52},52))throw new Error('旧存档无法安全迁移，原档未修改。');
-  return next;
-}
-function migrateBeforeFriendJourney(x:unknown):State {
-  if(validState(x))return structuredClone(x);
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=51)throw new Error('未知或损坏的存档，原档未修改。');
-  let next:State;
-  if(x && typeof x==='object' && 'version' in x && x.version===50){
-    if(!validWorldState(x,50))throw new Error('旧存档损坏，原档未修改。');
-    next=structuredClone(x) as State;
-  } else next=migrateBeforeAssayAgency(x);
-  next.lizhao.assay=upgradeAssay(next.lizhao.assay);next.version=SAVE_VERSION;
-  if(!validWorldState({...next,version:51},51))throw new Error('旧存档无法安全迁移，原档未修改。');
-  return next;
-}
-function migrateBeforeAssayAgency(x:unknown):State {
-  if(validState(x))return structuredClone(x);
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=50)throw new Error('未知或损坏的存档，原档未修改。');
-  let next:State;
-  if(x && typeof x==='object' && 'version' in x && x.version===49){
-    if(!validWorldState(x,49))throw new Error('旧存档损坏，原档未修改。');
-    next=structuredClone(x) as State;
-  }else next=migrateBeforeTideSurvey(x);
-  next.tideSurvey=freshTideSurvey();next.version=SAVE_VERSION;
-  if(!validWorldState({...next,version:50},50))throw new Error('旧存档无法安全迁移，原档未修改。');
-  return next;
-}
-function migrateBeforeTideSurvey(x:unknown):State {
-  if(validState(x))return structuredClone(x);
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=49)throw new Error('未知或损坏的存档，原档未修改。');
-  let next:State;
-  if(x && typeof x==='object' && 'version' in x && x.version===48){
-    if(!validWorldState(x,48))throw new Error('旧存档损坏，原档未修改。');
-    next=structuredClone(x) as State;
-  } else next=migrateBeforeReunion(x);
-  next.goldenStory.reunion=freshReunion();
-  next.treasures.goldenKnown=false;
-  next.treasures.auctionArchive.golden=null;
-  next.version=SAVE_VERSION;
-  if(!validWorldState({...next,version:49},49))throw new Error('旧存档无法安全迁移，原档未修改。');
-  return next;
-}
-function migrateBeforeReunion(x:unknown):State {
-  return migrateBeforeGoldenAuction(x);
-}
-function migrateBeforeGoldenAuction(x:unknown):State {
-  if(validState(x))return structuredClone(x);
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=48)throw new Error('未知或损坏的存档，原档未修改。');
-  let next:State;
-  if(x && typeof x==='object' && 'version' in x && x.version===47){
-    if(!validWorldState(x,47))throw new Error('旧存档损坏，原档未修改。');
-    next=structuredClone(x) as State;
-  } else next=migrateBeforeAssay(x);
-  next.lizhao.assay=freshAssay();
-  next.version=SAVE_VERSION;
-  if(!validWorldState({...next,version:48},48))throw new Error('旧存档无法安全迁移，原档未修改。');
-  return next;
-}
-function migrateBeforeAssay(x:unknown):State {
-  if(validState(x))return structuredClone(x);
-  if(x && typeof x === 'object' && 'version' in x && typeof x.version === 'number' && x.version>=47)throw new Error('未知或损坏的存档，原档未修改。');
-  let next: State;
-  if(x && typeof x === 'object' && 'version' in x && x.version === 46) {
-    if(!validWorldState(x,46))throw new Error('旧存档损坏，原档未修改。');
-    next=structuredClone(x) as State;
-  } else next=upgradeAuctions(migrateBeforeAuction(x));
-  // Initialize only at the final migration boundary. Never fabricate historical mail.
-  next.correspondence=freshCorrespondence();
-  next.version=SAVE_VERSION;
-  if(!validWorldState({...next,version:47},47))throw new Error('旧存档无法安全迁移，原档未修改。');
-  return next;
-}
-function migrateBeforeAuction(x:unknown):State {
-  if(x && typeof x === "object" && "version" in x && x.version === 45 && validWorldState(x,45)) return structuredClone(x) as State;
-  if(x && typeof x === "object" && "version" in x && x.version === 44) {
-    if(!validWorldState(x,44)) throw new Error("旧存档损坏，原档未修改。");
-    const n=structuredClone(x) as State;
-    n.version=SAVE_VERSION;
-    n.itemGrowth.golden=freshArtifactGrowth();
-    if(!validWorldState({...n,version:45},45)) throw new Error("旧存档无法安全迁移，原档未修改。");
-    return n;
-  }
-  if(x && typeof x === "object" && "version" in x && x.version === 43) {
-    if(!validWorldState(x,43)) throw new Error("旧存档损坏，原档未修改。");
-    const n={...structuredClone(x) as State, version:SAVE_VERSION, itemGrowth:freshItemGrowth()};
-    if(!validWorldState({...n,version:45},45)) throw new Error("旧存档无法安全迁移，原档未修改。");
-    return n;
-  }
-  if(x && typeof x === 'object' && 'version' in x && x.version === 42) {
-    if(!validWorldState(x,42)) throw new Error('旧存档损坏，原档未修改。');
-    const n=upgradeImportantScenes(structuredClone(x) as State);
-    n.version=SAVE_VERSION;
-    if(!validWorldState({...n,version:45},45)) throw new Error('旧存档无法安全迁移，原档未修改。');
-    return n;
-  }
-  if(x && typeof x==='object' && 'version' in x && x.version===41) {
-    if(!validWorldState(x,41)) throw new Error('旧存档损坏，原档未修改。');
-    const n=upgradeImportantScenes(structuredClone(x) as State);
-    n.version=SAVE_VERSION;
-    if(!validWorldState({...n,version:45},45)) throw new Error('旧存档无法安全迁移，原档未修改。');
-    return n;
-  }
-  if(x && typeof x === "object" && "version" in x && x.version === 40) {
-    if(!validWorldState(x,40)) throw new Error("旧存档损坏，原档未修改。");
-    const n = upgradeImportantScenes({...structuredClone(x) as State, version:SAVE_VERSION, spirit:freshSpirit()});
-    if(!validWorldState({...n,version:45},45)) throw new Error("旧存档无法安全迁移，原档未修改。");
-    return n;
-  }
-  if(x && typeof x==='object' && 'version' in x && x.version===39){
-    if(!validWorldState(x,39))throw new Error('旧存档损坏，原档未修改。');
-    const n=structuredClone(x) as State;
-    n.spirit=freshSpirit();
-    n.nascentSoul.thunder=freshThunderPath();
-    // Preserve an already-earned realm without inventing a historical thunder battle.
-    if(n.realm===3)n.nascentSoul.thunder.legacyCompleted=true;
-    if(n.nascentSoul.attempt){
-      n.nascentSoul.attempt=null;
-      n.nascentSoul.pills++;
-      n.nascentSoul.last='凝婴流程已补全元婴续篇与天劫。原行功安全收势，本次已服丹药退回一枚，已耗年月保留；研法、试雷后可重新叩关。';
-    }
-    upgradeImportantScenes(n);
-    n.version=SAVE_VERSION;
-    if(!validWorldState({...n,version:45},45))throw new Error('旧存档无法安全迁移，原档未修改。');
-    return n;
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 38) {
-    if (!validWorldState(x,38)) throw new Error("旧存档损坏，原档未修改。");
-    return upgradeNarrative(structuredClone(x) as State);
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 37) {
-    if (!validWorldState(x,37)) throw new Error("旧存档损坏，原档未修改。");
-    return upgradeNarrative(structuredClone(x) as State);
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 36) {
-    if (!validWorldState(x,36)) throw new Error("旧存档损坏，原档未修改。");
-    return upgradeConclave(structuredClone(x) as State);
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 35) {
-    if (!validWorldState(x,35)) throw new Error("旧存档损坏，原档未修改。");
-    return upgradeConclave({...structuredClone(x) as State,version:SAVE_VERSION,ascension:null});
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 34) {
-    if (!validWorldState(x, 34)) throw new Error("旧存档损坏，原档未修改。");
-    return upgradeSpirit(structuredClone(x) as State);
-  }
-  if(x && typeof x==='object' && 'version' in x && (x.version===32 || x.version===33)) {
-    const previous=structuredClone(x) as State;
-    if(!previous.wayfaring || (x.version===32 && Object.hasOwn(previous.wayfaring,'passage'))) throw new Error("旧旅行存档损坏，原档未修改。");
-    if(x.version===32)previous.wayfaring.passage=null;
-    const trip=previous.wayfaring.trip;
-    if(trip) {
-      if(Object.hasOwn(trip,'plan') || trip.total!==routeBetween(trip.from,trip.to,trip.mode,previous.realm).months)throw new Error("旧行程损坏，原档未修改。");
-      const quote=inlandTravel.plan({from:trip.from,to:trip.to,mode:trip.mode,traveler:{realm:previous.realm,speeds:{land:travelSpeeds.land,flight:previous.realm>=2?travelSpeeds.goldenFlight:travelSpeeds.foundationFlight},effects:[]}});
-      if(!quote.ok)throw new Error("旧行程损坏，原档未修改。");
-      trip.plan=quote.plan;
-    }
-    previous.version=34 as State["version"];
-    if(!validWorldState(previous,34)) throw new Error("旧旅行存档损坏，原档未修改。");
-    return upgradeSpirit(previous);
-  }
-  if(x && typeof x==='object' && 'version' in x && typeof x.version==='number' && x.version>=32) throw new Error("未知或损坏的存档，原档未修改。");
-  const old=migratePrevious(x);
-  const next={...old,version:SAVE_VERSION,wayfaring:freshWayfaring()};
-  return upgradeSpirit(next);
-}
-function migratePrevious(x: unknown): State {
-  if (validWorldState(x,31)) return structuredClone(x) as State;
-  if(x && typeof x === "object" && "version" in x && x.version===30){
-    const candidate={...structuredClone(x),conclave:freshConclave()} as State;
-    if(!validWorldState(candidate,30)) throw new Error("旧存档损坏，原档未修改。");
-    return {...candidate,version:SAVE_VERSION};
-  }
-  if(x && typeof x === "object" && "version" in x && x.version===29){
-    if(!validWorldState(x,29)) throw new Error("旧存档损坏，原档未修改。");
-    return {...structuredClone(x) as State,version:SAVE_VERSION,conclave:freshConclave(),outerSea:freshOuterSea()};
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 28) {
-    if (!validWorldState(x,28)) throw new Error("旧存档损坏，原档未修改。");
-    return {...structuredClone(x) as State,version:SAVE_VERSION,conclave:freshConclave(),outerSea:freshOuterSea(),goldenCore:freshGoldenCore()};
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 27) {
-    if (!validWorldState(x,27)) throw new Error("旧存档损坏，原档未修改。");
-    return {...structuredClone(x) as State,version:SAVE_VERSION,conclave:freshConclave(),outerSea:freshOuterSea(),goldenCore:freshGoldenCore(),sectContest:freshSectContest()};
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 26) {
-    if (!validWorldState(x,26)) throw new Error("旧存档损坏，原档未修改。");
-    return migratePrevious({...structuredClone(x) as State,version:27,treasures:{...freshTreasures(),equipped:null}});
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 25) {
-    if (!validWorldState(x, 25)) throw new Error("旧存档损坏，原档未修改。");
-    const n = structuredClone(x) as State;
-    n.version = SAVE_VERSION;
-    n.conclave = freshConclave();
-    n.outerSea = freshOuterSea();
-    n.goldenCore = freshGoldenCore();
-    n.sectContest = freshSectContest();
-    n.treasures = freshTreasures();
-    n.journey.learning = { book: n.adventure.step === "done", relic: n.expedition.cleared > 0 };
-    return n;
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 24) {
-    if (!validWorldState(x,24)) throw new Error("旧存档损坏，原档未修改。");
-    return migratePrevious({...structuredClone(x) as State,version:25,secretPact:freshSecretPact()});
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 23) {
-    if (!validWorldState(x, 23)) throw new Error("旧存档损坏，原档未修改。");
-    return migratePrevious({ ...structuredClone(x) as State, version: 24, recognition: freshRecognition() });
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 22) {
-    if (!validWorldState(x, 22)) throw new Error("旧存档损坏，原档未修改。");
-    return migratePrevious({ ...structuredClone(x) as State, version: 23, cultivationRemainder: 0 });
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 21) {
-    if (!validWorldState(x, 21)) throw new Error("旧存档损坏，原档未修改。");
-    const n = structuredClone(x) as State;
-    // No invented milestones: earlier foundation runs must start a new character.
-    if (n.realm === 1) throw new Error("筑基成长规则已重构，请备份原档并新建角色；原档未修改。");
-    n.version = SAVE_VERSION;
-    n.conclave = freshConclave();
-    n.outerSea = freshOuterSea();
-    n.goldenCore = freshGoldenCore();
-    n.sectContest = freshSectContest();
-    n.treasures = freshTreasures();
-    n.journey.learning = { book: n.adventure.step === "done", relic: n.expedition.cleared > 0 };
-    n.secretPact = freshSecretPact();
-    n.recognition = freshRecognition();
-    n.cultivationRemainder = 0;
-    n.foundationJourney.growth = freshFoundationGrowth();
-    n.foundationJourney.heroine = freshHeroine();
-    return n;
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 20) {
-    if (!validWorldState(x, 20)) throw new Error("旧存档损坏，原档未修改。");
-    return migratePrevious({ ...structuredClone(x) as State, version: 21, workshop: freshWorkshop() });
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 19) {
-    if (!validWorldState(x, 19)) throw new Error("旧存档损坏，原档未修改。");
-    const old = structuredClone(x) as State;
-    // No invented contacts or route completions. Current playtest rules start unearned.
-    return migratePrevious({
-      ...old,
-      version: 20,
-      qiJourney: {
-        ...freshQiJourney(),
-        ...old.qiJourney,
-        people: freshQiJourney().people,
-        preparations: freshQiJourney().preparations,
-        trial: null,
-      },
-    });
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 18) {
-    if (!validWorldState(x, 18)) throw new Error("旧存档损坏，原档未修改。");
-    const old = structuredClone(x) as State;
-    const q = freshQiJourney();
-    // Honor already reached stages; do not fabricate battles, items or NPC meetings.
-    q.gates = old.realm || old.qi >= 360 ? 2 : old.qi >= 240 ? 1 : 0;
-    const upgraded = {
-      ...old,
-      version: 20 as const,
-      qiJourney: q,
-      limit: old.limit,
-    };
-    if (validWorldState(upgraded, 20)) return migratePrevious(upgraded);
-    throw new Error("旧存档损坏，原档未修改。");
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 17) {
-    if (!validWorldState(x, 17)) throw new Error("旧存档损坏，原档未修改。");
-    const old = structuredClone(x) as State;
-    const upgraded = {
-      ...old,
-      version: 18 as const,
-      foundationJourney: {
-        ...old.foundationJourney,
-        epilogue: false,
-        aftermath: { estate: false, snow: false, inn: false },
-        sharedMoment: false,
-        duel: old.foundationJourney.duel
-          ? { ...old.foundationJourney.duel, ruleset: 1 as const }
-          : null,
-      },
-    };
-    if (validWorldState(upgraded, 18)) return migratePrevious(upgraded);
-    throw new Error("旧存档损坏，原档未修改。");
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 16) {
-    if (!validWorldState(x, 16)) throw new Error("旧存档损坏，原档未修改。");
-    const upgraded = {
-      ...structuredClone(x),
-      version: 17,
-      foundationJourney: freshFoundationJourney(),
-    };
-    if (validWorldState(upgraded, 17)) return migratePrevious(upgraded);
-    throw new Error("旧存档损坏，原档未修改。");
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 15) {
-    if (!validWorldState(x, 15)) throw new Error("旧存档损坏，原档未修改。");
-    const upgraded = {
-      ...structuredClone(x),
-      version: 16,
-      companionship: freshCompanionship(),
-    };
-    if (validWorldState(upgraded, 16)) return migratePrevious(upgraded);
-    throw new Error("旧存档损坏，原档未修改。");
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 14) {
-    if (!validWorldState(x, 14)) throw new Error("旧存档损坏，原档未修改。");
-    const old = structuredClone(x) as State;
-    const upgraded = {
-      ...old,
-      version: 15 as const,
-      social: { ...old.social, origins: [] },
-    };
-    if (validWorldState(upgraded, 15)) return migratePrevious(upgraded);
-    throw new Error("旧存档损坏，原档未修改。");
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 13) {
-    if (!validWorldState(x, 13)) throw new Error("旧存档损坏，原档未修改。");
-    return migratePrevious({ ...(structuredClone(x) as State), version: 14 });
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 12) {
-    if (!validWorldState(x, 12)) throw new Error("旧存档损坏，原档未修改。");
-    const upgraded = {
-      ...structuredClone(x),
-      version: 14,
-      growth: freshGrowth(),
-    };
-    if (validWorldState(upgraded, 14)) return migratePrevious(upgraded);
-    throw new Error("旧存档损坏，原档未修改。");
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 11) {
-    if (!validWorldState(x, 11)) throw new Error("旧存档损坏，原档未修改。");
-    const upgraded = {
-      ...structuredClone(x),
-      version: 12,
-      expedition: freshExpedition(),
-    };
-    if (validWorldState(upgraded, 12)) return migratePrevious(upgraded);
-    throw new Error("旧存档损坏，原档未修改。");
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 10) {
-    if (!validWorldState(x, 10)) throw new Error("旧存档损坏，原档未修改。");
-    const old = structuredClone(x) as State;
-    const upgraded = {
-      ...old,
-      version: 11,
-      adventure: {
-        ...old.adventure,
-        rescueChoice: old.adventure.step === "done" ? "legacy" : "none",
-      },
-    };
-    if (validWorldState(upgraded, 11)) return migratePrevious(upgraded);
-    throw new Error("旧存档损坏，原档未修改。");
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 9) {
-    const old = x as State;
-    if (
-      !validAdventureV10(old.adventure) ||
-      !validRoadV9(old.adventure.road, old)
-    )
-      throw new Error("旧行路存档损坏，原档未修改。");
-    const upgraded = {
-      ...structuredClone(old),
-      version: 10,
-      adventure: {
-        ...structuredClone(old.adventure),
-        road: {
-          ...structuredClone(old.adventure.road),
-          solution: old.adventure.road.passed ? "legacy" : "none",
-          prepared: "none",
-        },
-      },
-    };
-    if (validWorldState(upgraded, 10)) return migratePrevious(upgraded);
-    throw new Error("旧存档损坏，原档未修改。");
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 8) {
-    const old = x as State;
-    if (!validAdventureV10(old.adventure))
-      throw new Error("旧冒险存档损坏，原档未修改。");
-    const upgraded = {
-      ...structuredClone(old),
-      version: 9,
-      adventure: { ...structuredClone(old.adventure), mist: freshMist() },
-    };
-    return migratePrevious(upgraded);
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 7) {
-    const old = x as State;
-    if (
-      !validAdventureV10(old.adventure) ||
-      !old.adventure.road ||
-      typeof old.adventure.road !== "object"
-    )
-      throw new Error("旧行路存档损坏，原档未修改。");
-    const upgraded = {
-      ...structuredClone(old),
-      version: 9,
-      adventure: {
-        ...structuredClone(old.adventure),
-        mist: freshMist(),
-        road: {
-          ...structuredClone(old.adventure.road),
-          discoveries: [],
-          lastApproach: "direct",
-        },
-      },
-    };
-    return migratePrevious(upgraded);
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 6) {
-    const old = x as State;
-    if (!validAdventureV10(old.adventure))
-      throw new Error("旧冒险存档损坏，原档未修改。");
-    const upgraded = {
-      ...structuredClone(old),
-      version: 10,
-      adventure: {
-        ...structuredClone(old.adventure),
-        road: freshRoad(),
-        mist: freshMist(),
-      },
-    };
-    if (validWorldState(upgraded, 10)) return migratePrevious(upgraded);
-    throw new Error("旧存档损坏，原始数据未被修改。");
-  }
-  if (x && typeof x === "object" && "version" in x && x.version === 5) {
-    const upgraded = {
-      ...structuredClone(x),
-      version: 10,
-      adventure: freshAdventure(true),
-    };
-    if (validWorldState(upgraded, 10)) return migratePrevious(upgraded);
-    throw new Error("旧存档损坏，原始数据未被修改。");
-  }
-  if (validV4(x))
-    return migratePrevious({
-      ...structuredClone(x),
-      version: 10,
-      social: freshSocial(),
-      adventure: freshAdventure(true),
-    });
-  if (
-    x &&
-    typeof x === "object" &&
-    "version" in x &&
-    typeof x.version === "number" &&
-    x.version >= 4
-  )
-    throw new Error("存档格式不受支持或已损坏，原始数据未被修改。");
-  const old = chapter.migrateSave(x),
-    s = lift(old);
-  s.journey.learning = { book: s.adventure.step === "done", relic: false };
-  s.journey.settled = old.status === "complete";
-  return s;
-}
-
-function upgradeSpirit(s: State): State {
-  const old = s.treasures.equipped as unknown as import("./equipment").Treasure | null;
-  s.treasures.equipped = Array.isArray(old) ? old : old ? [old] : [];
-  s.treasures.artifacts = [];
-  s.growth.medicines.spirit = 0;
-  // Preserve ownership and attunement. Old automatic artifact bonuses become explicit deployment.
-  // Never invent cultivation; an over-budget old auxiliary is retained in inventory.
-  if (equipmentControl(s).error) {
-    s.treasures.equipped = [];
-    s.treasures.last = "御器规则已更新：原辅器暂收回储物袋，神识容量足够后可重新出战。";
-  }
-  if (s.outerSea.attuned || s.conclave.attuned) {
-    const notice = "御器规则已更新：已温养法宝保留，但需在安全处按神识容量重新选择出战；原自动战力加成已停止。战中不能换装，可先撤退重整。";
-    s.treasures.last = [s.treasures.last, notice].filter(Boolean).join(" ");
-    s.log.unshift({ month: s.month, kind: "warning", text: notice });
-    s.log = s.log.slice(0, 180);
-  }
-  s.version = SAVE_VERSION;
-  s.ascension = null;
-  return upgradeConclave(s);
-}
-
-function upgradeConclave(s:State):State {
-  s.version=SAVE_VERSION;
-  s.conclave.victories=[];
-  if(s.conclave.duel) s.conclave.duel.effort=null;
-  return upgradeNarrative(s);
-}
-
-function upgradeNarrative(s: State): State {
-  s.spirit = freshSpirit();
-  s.goldenStory ??= freshGoldenStory();
-  s.lizhao ??= freshLizhao();
-  s.nascentSoul ??= freshNascentSoul();
-  upgradeImportantScenes(s);
-  s.version = SAVE_VERSION;
-  s.qiJourney.narrative ??= freshQiNarrative();
-  s.secretPact = upgradeSecretPact(s.secretPact);
-  if (!validWorldState({...s,version:45},45)) throw new Error("旧存档损坏，原档未修改。");
-  return s;
-}
-
-function upgradeImportantScenes(s:State):State {
- s.itemGrowth = freshItemGrowth();
- s.qiJourney.narrative ??= freshQiNarrative();
- // Migration preserves existing membership; it never invents an admission or repeats childhood.
- s.qiJourney.narrative.initiation = {...freshInitiation(),arrival:'legacy',kit:'legacy'};
- s.goldenStory.practice ??= null;
- s.goldenStory.teachingPracticeResults ??= [];
- s.nascentSoul.covenant ??= freshCovenant();
- return s;
+  throw new Error("无法读取这份存档，原档未修改。");
 }

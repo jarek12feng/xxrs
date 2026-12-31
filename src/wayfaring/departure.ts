@@ -57,7 +57,6 @@ export function canLeaveNow(s: State, months: number) {
     !s.social.scene &&
     !s.wayfaring.trip &&
     !s.wayfaring.passage &&
-    !s.nascentJourney.travel &&
     !departureWarning(s, months)
   );
 }
@@ -101,13 +100,6 @@ export function quotedDeparture(s: State, route: StoryRoute) {
       break;
     case "lizhao":
       if (!["visit", "leave"].includes(intent.action.kind)) return false;
-      break;
-    case "nascentJourney":
-      if (
-        intent.action.kind === "continueTravel" ||
-        intent.action.kind === "followBoat"
-      )
-        return false;
       break;
     case "recognition":
     case "outing":

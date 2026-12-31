@@ -56,7 +56,6 @@ export function riftReady(s: State) {
   return (
     !!s.realm &&
     s.adventure.step === "done" &&
-    !s.shortLoops.work &&
     !s.ascension &&
     !s.adventure.rescue &&
     !activityInterruption(s) &&

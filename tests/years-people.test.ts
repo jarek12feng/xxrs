@@ -2,7 +2,7 @@
 import { keepsake } from "../src/timeline/keepsakes";
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { expect, it } from "vitest";
-import { createGame, dispatch, migrateSave, type State } from "../src/core";
+import { createGame, dispatch, type State } from "../src/core";
 import { acquaintances } from "../src/timeline/people";
 import { retreatNews } from "../src/timeline/retreat-years";
 import PeopleLedger from "../src/timeline/PeopleLedger.vue";
@@ -10,14 +10,14 @@ import { firstRosterEnds } from "../src/timeline/first-roster";
 import { companionPresent } from "../src/friend-journey/presence";
 import { socialConversation } from "../src/social-conversation";
 import {
-  familyDelivery,
-  keeperLetterScene,
-  explorationClosure,
+familyDelivery,
+keeperLetterScene,
+explorationClosure,
 } from "../src/exploration/closure";
 import { luPostCopy } from "../src/nascent-journey/people-history";
 import { luchiView } from "../src/characters";
 import { bridgeInvite, until } from "./pei-crossing-path";
-import ordinary from "../docs/occasion-integration-20261116/normal-save-month3563.json";
+import { companionNews } from "./realm-fixtures";
 
 function at(month: number) {
   const s = createGame("林砚", "wood", 42, "sturdy", "male");
@@ -65,7 +65,7 @@ it("离乡五十二年十一个月，点开故人今昔能看见阿禾，旧档�
 });
 
 it("同一个修士的近讯界限按已确认的境界延长，过期不能凭空交谈或判死", () => {
-  const s = migrateSave(ordinary);
+  const s = companionNews();
   expect(companionPresent(s)).toBe(false);
   expect(socialConversation(s)).toEqual([]);
   expect(dispatch(s, { type: "background", id: "unknown-news" })).toBe(s);

@@ -3,15 +3,15 @@ import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { createCultivator } from "../tools/cultivator-fixture";
 import { lizhaoFixture, lizhaoTick } from "../tools/lizhao-fixture";
 import {
-  artifactQuote,
-  artifactExchange,
-  runArtifactGrowth,
-  type ArtifactAction,
+artifactQuote,
+artifactExchange,
+runArtifactGrowth,
+type ArtifactAction,
 } from "../src/artifact-growth/rules";
 import {
-  evaluateEquipment,
-  previewEquipment,
-  equipmentControl,
+evaluateEquipment,
+previewEquipment,
+equipmentControl,
 } from "../src/equipment";
 import { freshArtifactGrowth } from "../src/artifact-growth/state";
 import { sceneOwner } from "../src/scene-activity";
@@ -157,13 +157,14 @@ it("三宝容量取舍，正确衔接与未装备边界，印珠续炼各有用�
     ).toBe(false);
   }
 });
-it("v44保守迁移只补空域，坏档与未来版本拒绝", () => {
+it("拒绝旧版 v44、坏档与未来版本，当前存档可还原", () => {
   const current = createCultivator("迁移", "wood", 42);
   const old = structuredClone(current) as any;
   old.version = 44;
   delete old.itemGrowth.golden;
-  const copy = structuredClone(old),
-    n = migrateSave(old);
+  const copy = structuredClone(old);
+  expect(() => migrateSave(old)).toThrow();
+  const n = migrateSave(current);
   expect(n.itemGrowth.golden).toEqual(freshArtifactGrowth());
   expect(old).toEqual(copy);
   expect(validState(n)).toBe(true);

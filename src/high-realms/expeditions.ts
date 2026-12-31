@@ -1,9 +1,11 @@
 import { offerTrace } from "./chamber-trace";
+import { weaveHint } from "./relic-weave";
 import {probeRoom} from "./touch";
 import type {Chamber} from "../insights/lessons";
 import { shortcut, nextTrail } from "./shortcuts";
 import { offering } from "../insights/treasures";
-import { lessons as insights } from "../insights/lessons";
+import { lessons as insights, rubbed } from "../insights/lessons";
+import { halls, isHall } from "./lineage";
 import {
   cutOff,
   raceHint,
@@ -255,12 +257,7 @@ export function routeInfo(s: State, k: string, months: number) {
     a = traces[k],
     first = s.qiJourney.volume?.trail?.[tripSite(k) as Site];
   const known = knowsPlace(s, k);
-  const chain =
-    k === "heavenScale"
-      ? ["balance", "maze", "solitaire"]
-      : k === "twinRiver"
-        ? ["voices", "bridge"]
-        : [k];
+  const chain = isHall(k) ? halls[k] : [k];
   const locked = chain.filter((id) => !v.marks.includes("unsealed-" + id));
   const draft = v.drafts?.find((d) => locked.includes(d.key));
   const steps = isSkySite(k) ? secretAt(k).path.length : 0;
@@ -273,7 +270,11 @@ export function routeInfo(s: State, k: string, months: number) {
   const fee = s.realm === 2 ? short(s, 1200, 0) : short(s, 0, 1);
   const seal = k !== "letter" && locked.length > 0;
   const ready = s.month + months + remaining + (seal ? locked.length : 0);
-  const pledged = seal && fee ? ready + 6 * locked.length : ready;
+  const covered = rubbed(s,k)
+    ? locked.filter(id => !v.drafts?.find(d => d.key === id)?.failures).length
+    : 0;
+  const deposits = locked.length - covered;
+  const pledged = seal && fee ? ready + 6 * deposits : ready;
   const stale = r?.path === "late",
     part = r?.path === "ally";
   const due =
@@ -289,9 +290,14 @@ export function routeInfo(s: State, k: string, months: number) {
       : [],
   );
   const link = shortcut(s,k);
+  const canRub = a && seal && !r?.path && !r?.step && !draft && s.month + months <= cutOff(s,k,a.months);
   const notes = [
+    canRub || (rubbed(s, k) && seal) ? weaveHint(s, k) : "",
+    canRub
+      ? "先取旁室拓片，本地每重封印首次免押，失手只耗一月。"
+      : "",
     link ? link.name + "，至多" + link.months + "月。" : "",
-    a && !r?.path && !r?.step && s.month + months <= cutOff(s, k, a.months)
+    canRub
       ? "手拓需" +
         rubbingMonths(s, k) +
         "月，辨痕试探一月，循阵纹可当场取拓，失手耗一月" +
@@ -300,7 +306,7 @@ export function routeInfo(s: State, k: string, months: number) {
         "。"
       : "",
     known || !a ? connections(s, k) : "",
-    !r?.path && a && s.month + months <= cutOff(s,k,a.months) && borrowedWay(s, k) ? "旧法可在旁室当场取拓。" : "",
+    canRub && borrowedWay(s, k) ? "旧法可在旁室当场取拓。" : "",
     risk.length ? "即使顺利，归时也已错过" + risk.join("、") + "。" : "",
     k === "undercurrent" && v.marks.includes("heldJade")
       ? "玉匣在手，调息石台炼髓另需半年。"
@@ -343,9 +349,11 @@ export function routeInfo(s: State, k: string, months: number) {
     seal
       ? "尚有 " +
         locked.length +
-        " 印，落印各一月。押" +
-        (s.realm === 2 ? "十二中品" : "一上品") +
-        (fee ? "，" + fee + "，可改押神念，每印另备六月" : "，解对退还")
+        " 印，落印各一月。" +
+        (covered ? "余下" + covered + "印初次免押。" : "") +
+        (deposits ? (covered ? "其余" : canRub ? "未取拓片须" : "") + "押" +
+          (s.realm === 2 ? "十二中品" : "一上品") +
+          (fee ? "，" + fee + "，可改押神念，每印另备六月" : "，解对退还") : "")
       : "",
     k === "undercurrent" && !v.marks.includes("heldJade")
       ? "依此推算第 " +
@@ -402,7 +410,7 @@ export function chamber(p: Page, k: string) {
     delete t.detour;
     r.path = path;
     p.b.cue = path === "late" ? "stone-echo" : "discern";
-    p.b.last = text + (path !== "late" ? " 掌纹一热，悟得「"+insights[k]!.name+"」。"+nextTrail(p.s,k) : "");
+    p.b.last = text + (path !== "late" ? " 悟得「"+insights[k]!.name+"」· "+insights[k]!.gift+"。本地每重初印免押。"+nextTrail(p.s,k) : "");
     if (path !== "late" && isSkySite(k) && t.step === 0) {
       t.step = 1;
       saveTrack(p);
@@ -492,7 +500,8 @@ export function detour(p: Page, k: string) {
   const id = p.add(
     "sideRoom",
     "探" + a.room,
-    (r ? raceNotice(p.s, k, 0) : a.sign) + (p.s.month>cutOff(p.s,k,a.months)?"":" · 可悟"+insights[k]!.gift+"之法"),
+    p.s.month > cutOff(p.s,k,a.months) ? "拓片已失，仍可辨痕" :
+      "悟" + insights[k]!.gift + "，每重初印免押 · " + raceNotice(p.s, k, 0),
     () => {
       entry(p, k);
       p.v.trip!.detour = true;

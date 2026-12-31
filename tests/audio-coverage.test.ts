@@ -6,7 +6,7 @@ import { gameAudioScene } from "../src/audio-scene";
 import { audioUrl, travelMusic } from "../src/foundation-audio";
 import { sceneMusic } from "../src/local-music";
 import { startRescue } from "../src/opening-combat/rules";
-import { dispatch, type State } from "../src/core";
+import { type State } from "../src/core";
 
 const state = () => createGame("声音覆盖", "wood", 42);
 function market(): State {
@@ -58,62 +58,6 @@ it("开场救援战按交锋配乐，招式与胜负各有反馈", () => {
   expect(
     actionSound(fight, left, { type: "adventure", action: "retreat" }),
   ).toBe("rest");
-});
-
-it("坊市短差接活、推进、完工、失手与交还各有声音", () => {
-  const start = market();
-  const accepted = dispatch(start, {
-    type: "shortLoop",
-    action: "accept:ledger",
-    id: "sound-accept",
-  });
-  expect(
-    actionSound(start, accepted, { type: "shortLoop", action: "accept:ledger" }),
-  ).toBe("choice");
-  const step = dispatch(accepted, {
-    type: "shortLoop",
-    action: "step:ledger:source",
-    id: "sound-step",
-  });
-  expect(
-    actionSound(accepted, step, {
-      type: "shortLoop",
-      action: "step:ledger:source",
-    }),
-  ).toBe("step");
-  const done = dispatch(step, {
-    type: "shortLoop",
-    action: "step:ledger:omit",
-    id: "sound-done",
-  });
-  expect(done.shortLoops.work).toBeNull();
-  expect(
-    actionSound(step, done, { type: "shortLoop", action: "step:ledger:omit" }),
-  ).toBe("upgrade");
-  const left = dispatch(accepted, {
-    type: "shortLoop",
-    action: "leave",
-    id: "sound-leave",
-  });
-  expect(
-    actionSound(accepted, left, { type: "shortLoop", action: "leave" }),
-  ).toBe("rest");
-  const risky = structuredClone(accepted);
-  risky.shortLoops.work = { def: "ledger", step: 1, strain: 4 };
-  risky.shortLoops.fatigue = 4;
-  risky.shortLoops.fatigueAt = risky.month;
-  const failed = dispatch(risky, {
-    type: "shortLoop",
-    action: "step:ledger:fill",
-    id: "sound-fail",
-  });
-  expect(failed.shortLoops.work).toBeNull();
-  expect(
-    actionSound(risky, failed, {
-      type: "shortLoop",
-      action: "step:ledger:fill",
-    }),
-  ).toBe("failure");
 });
 
 it("药庄合作、学艺与买卖使用对应声音", () => {

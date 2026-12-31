@@ -1,10 +1,10 @@
-import {returnName} from "./progression/revisit";
-import {studyForms} from "./conclave/tide-study";
+import { returnName } from "./progression/revisit";
+import { studyForms } from "./conclave/tide-study";
 import { sites as hiddenSites } from "./progression/hidden-site-content";
 import { gifts } from "./golden-reunion/gifts";
 import { activityName } from "./realm-work";
 import { trainingProgress } from "./qi-journey/progress-feedback";
-import {ended} from "./ties/record";
+import { ended } from "./ties/record";
 import { springHarvestRoute } from "./qi-journey/valley-trial";
 import { breakthroughYield, type ItemYield } from "./feedback/item-yield";
 import { arrayPassage } from "./nascent-soul/array-passage";
@@ -26,7 +26,7 @@ import { deliveredLetters, returnCorrespondence } from "./correspondence/digest"
 import { retreatReturn } from "./retreat-return";
 import { mergeBattleReceipt } from './battle-receipt';
 import { techniqueReceiptAction } from './technique-receipt';
-import {battleConclusion} from './battle-conclusion';
+import { battleConclusion } from './battle-conclusion';
 import { senseLimit } from "./spirit";
 import { treasures, treasureIds } from "./treasures/catalog";
 import { pactView } from "./secret-pact/view";
@@ -37,15 +37,7 @@ import { foundationBoard } from "./foundation-journey/view";
 import { trialBoard } from "./world-ambition";
 import { MAX_QI } from "./chapter";
 import { hasFoundationRecipe } from "./foundation";
-import {
-  actionError,
-  nextGoal,
-  queueActions,
-  refineCost,
-  type Activity,
-  type Intent,
-  type State,
-} from "./core";
+import { actionError, nextGoal, queueActions, refineCost, type Activity, type Intent, type State } from "./core";
 import { expeditionGoal } from "./expedition/progression";
 
 
@@ -61,11 +53,9 @@ export interface ActionReceipt {
   earned?: ItemYield;
   prize?: boolean;
   battle?: true;
-  escortDelivery?: { image: string; text: string };
   escortPressure?: ReturnType<typeof escortPassage>;
   completion?: TaskCompletion;
   sceneLocal?: boolean;
-  marketBoard?: boolean;
   storageWork?: boolean;
   valleyHarvest?: 'lure' | 'steady' | 'press' | 'repel';
   advancement?: AdvancementPresentation;
@@ -365,8 +355,6 @@ function baseActionReceipt(
     title = "循根取草 · 凝露草已入囊";
   if (effective.type === "duty" && !dead && after.journey.duties > before.journey.duties)
     title = "师门差事 · 验收完成";
-  if (effective.type === "shortLoop" && !dead && after.shortLoops.work)
-    title = !before.shortLoops.work ? "坊市短差 · 已接下，待办理" : after.pending ? "坊市短差 · 暂歇待续" : "坊市短差 · 办理中";
   if (effective.type === "workshop" && !dead) {
     const order = effective.order;
     if (failed) title = "制作中断 · 未扣材料";
@@ -466,12 +454,6 @@ function baseActionReceipt(
       : "宝物与拍卖会";
     growthNotes.push(after.treasures.last);
   }
-  const enteringUnity = effective.type === "nascentJourney" && effective.action.kind === "prepareUnity" &&
-    before.nascentJourney.growth.cultivation === 1799 && after.nascentJourney.growth.cultivation === 1800;
-  if (enteringUnity) {
-    title = "归一之法已定";
-    growthNotes.push("元婴后期 · 归一准备。小试读数已收入修行案，静室可继续修炼至2399。");
-  }
   const localPactStory = effective.type === "secretPact" && ["identityAccept", "identityDecline", "observeScale", "replyHome", "keepHome", "foreignNews", "askBoatman"].includes(effective.action);
   if (effective.type === "secretPact" && !dead) {
     const site = after.foundationJourney.location;
@@ -546,11 +528,10 @@ function baseActionReceipt(
         : undefined,
     sceneLocal: localPactStory ||
       (effective.type === "duty" && !!after.realm && !dead && after.qiJourney.cultivation.work?.kind === effective.duty && !after.pending) ||
-      (effective.type === "itemGrowth" && effective.action.kind === "inspect" && after.itemGrowth.discovered) ||
-      (effective.type === "nascentJourney" && !dead && !enteringUnity && !advancement.length),
+      (effective.type === "itemGrowth" && effective.action.kind === "inspect" && after.itemGrowth.discovered),
     storageWork: effective.type === "itemGrowth" && ["expand", "restore", "reforge"].includes(effective.action.kind),
     spotlight:
-      enteringUnity || chapterComplete ||
+      chapterComplete ||
       completedPreparation ||
       inherited ||
       ranked ||
@@ -664,7 +645,7 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     const live = after.qiJourney.duel ?? after.qiJourney.narrative.duel ??
       after.expedition.duel ?? after.foundationJourney.duel ?? after.goldenCore.duel ??
       after.outerSea.duel ?? after.conclave.duel ?? after.lizhao.duel ??
-      after.sectContest.duel ?? after.nascentJourney.people?.duel;
+      after.sectContest.duel;
     if(live && live.turn>0) {
       if(receipt.title==="行动已完成") receipt.title="第 "+live.turn+" 合 · 交锋结果";
       receipt.next="交锋未结束。回到战场，留意对手下一合的起势。";
@@ -702,15 +683,6 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     receipt.title=(before.realm ? '山门阵务' : '师门差事') + (progressed ? ' · 办理中' : ' · 判断失误');
     receipt.tone=progressed?'neutral':'warning';receipt.notes=[after.qiJourney.cultivation.last];
     receipt.next='差事仍未交清；看清现场再应对，也可以收手退回。';
-  }
-  if(receipt && intent.type==='shortLoop' && before.shortLoops.work && !after.shortLoops.work){
-    const def=before.shortLoops.work.def;
-    if((after.shortLoops.completed[def]??0)===(before.shortLoops.completed[def]??0)){
-      const returned=intent.action==='leave';
-      receipt.title=returned?'坊市短差 · 已交还未完活计':'坊市短差 · 失手未交成';
-      receipt.tone=returned?'neutral':'warning';receipt.notes=[after.shortLoops.last];
-      receipt.next='本次不领工钱，已用物资与年月不退；疲累保留，每过一月减1，可休整后再接。';
-    }
   }
   if(receipt && after.month>before.month && intent.type==='advance'){
     const span=after.month-before.month;
@@ -869,7 +841,7 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
       )) receipt.sceneLocal = true;
   if (receipt) {
     // A milestone keeps its own climax; only task commands may claim task facts.
-    if (!receipt.milestone && !receipt.advancement && ['estateLife', 'shortLoop', 'qiJourney', 'duty', 'recognition', 'explore', 'road', 'mist'].includes(intent.type))
+    if (!receipt.milestone && !receipt.advancement && ['estateLife', 'qiJourney', 'duty', 'recognition', 'explore', 'road', 'mist'].includes(intent.type))
       receipt.completion = taskCompletion(before, after);
     if (intent.type === "mentor" && before.realm >= 2 && after.journey.mentor && !before.journey.mentor) {
       receipt.next = "新弟子在那行字旁端端正正写下一个「谢」字。";
@@ -920,8 +892,6 @@ export function actionReceipt(before:State,after:State,intent:Intent):ActionRece
     if (receipt.milestone || receipt.advancement) receipt.notes = [...new Set(receipt.notes)];
     else receipt.sceneLocal = true;
   }
-  if (receipt && intent.type === "shortLoop" && after.status === "alive" && !receipt.advancement && !receipt.milestone)
-    receipt.marketBoard = true;
   if (receipt && hasFact(after, 'pouch') && !hasFact(before, 'pouch')) receipt.chroniclePouch = true;
   if (receipt && after.realm > before.realm) {
     const detail = after.realm === 1 ? chronicleFacts.foundation[2] : after.realm === 2 ? chronicleFacts.golden[2] : chronicleFacts.nascent[2];

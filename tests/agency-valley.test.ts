@@ -1,9 +1,8 @@
-import { withoutChronicle } from './legacy-world';
+import { afterMap } from "./realm-fixtures";
 import { SAVE_VERSION } from "../src/save-version";
 import { writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { createGame } from '../src/core';
-import { foundationStep } from '../tools/foundation-playthrough';
+import { valleyStart } from "./scenario-fixtures";
 import { dispatch, validState, migrateSave, type State } from '../src/core';
 import { qiReturnFeedback } from '../src/qi-journey/return-feedback';
 import { qiPreview, qiEnemy } from '../src/qi-journey/rules';
@@ -12,15 +11,7 @@ import { valleyActionError } from '../src/qi-journey/valley-trial';
 import type { QiAction } from '../src/qi-journey/content';
 let cached: State | undefined;
 function ready() {
-  if (!cached) {
-    let s=createGame('辨泉','sword',42);
-    for(let i=0;i<600;i++) {
-      const intent=foundationStep(s,true,'medicine');
-      s=dispatch(s,{...intent,id:`earn-${i}`});
-      if(s.qiJourney.valleyTrial) { cached=s; break; }
-    }
-    if(!cached) throw Error('Could not reach second valley');
-  }
+  cached ??= valleyStart();
   if(process.env.AGENCY_REVIEW) writeFileSync('docs/agency-review-20261118/valley-start.json',JSON.stringify(cached,null,2));
   return structuredClone(cached);
 }
@@ -82,10 +73,11 @@ it('fieldwork respects funds, mortality, retreat, event lock and retry without r
   expect(qiReturnFeedback(migrateSave(JSON.parse(JSON.stringify(old))))).toEqual(qiReturnFeedback(out));
   s.status='dead';expect(act(s,'valley:observe')).toBe(s);
 });
-it('v66 active trial keeps its old counter and battle, completed routes gain no invented experience', () => {
-  const old=withoutChronicle(ready());delete old.qiJourney.valleyTrial;
+it('v66 active trial is rejected without replacing the current battle', () => {
+  const old=ready();delete old.qiJourney.valleyTrial;
   const legacy={...old,version:66};
-  const next=migrateSave(legacy);
+  expect(()=>migrateSave(legacy)).toThrow();
+  const next=migrateSave(old);
   expect(next.version).toBe(SAVE_VERSION);expect(next.qiJourney).toEqual(old.qiJourney);
   expect(next.herbs).toBe(old.herbs);expect(legacy.version).toBe(66);
   expect(act(next,'valley:observe')).toBe(next);
@@ -96,8 +88,9 @@ it('v66 active trial keeps its old counter and battle, completed routes gain no 
   expect(()=>migrateSave({...old,version:999})).toThrow();
 });
 
-it('v62 normal saves keep real progress and possessions without fabricating new trial or rescue facts', async () => {
-  const old=(await import('../docs/playtest-20261113/normal-save-month583.json')).default;
+it('current saves keep progress and possessions while v62 is rejected', () => {
+  const old=afterMap();
+  expect(()=>migrateSave({...old,version:62})).toThrow();
   const before=structuredClone(old), migrated=migrateSave(old);
   expect(old).toEqual(before);
   expect(migrated.qiJourney.preparations).toEqual(old.qiJourney.preparations);
@@ -109,8 +102,7 @@ it('v62 normal saves keep real progress and possessions without fabricating new 
 });
 
 it('同一入谷档：抢攻落空有代价，读准换气才能压住蛇首取药', async () => {
-  const source = (await import('../docs/agency-review-20261118/valley-start.json')).default;
-  const start = migrateSave(source);
+  const start = migrateSave(ready());
   let reckless = start;
   for (let i = 0; i < 16 && reckless.qiJourney.duel; i++) reckless = act(reckless, 'strike');
   expect(reckless.injury).toBe(start.injury + 1);

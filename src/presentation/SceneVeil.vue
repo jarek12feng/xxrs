@@ -96,7 +96,9 @@ watch([() => props.scene, () => props.covered, () => props.backdrop], ([scene, ,
   if (unavailable()) return clear();
   if (phase.value) return;
   if (scene === before && (!previous || !image || image === previous)) return;
-  show(effects);
+  const choices = effects.filter(effect => effect !== last);
+  show(choices);
+  last = effect.value;
 }, { flush: "post" });
 </script>
 

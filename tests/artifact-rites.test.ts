@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { beforeRites } from "./realm-fixtures";
 import { dispatch, migrateSave, validState, type State } from '../src/core';
 import { artifactQuote } from '../src/artifact-growth/rules';
 import { riteStep } from '../src/artifact-growth/rites';
@@ -7,7 +7,7 @@ import { validArtifactGrowth } from '../src/artifact-growth/state';
 import { battleConclusion } from '../src/battle-conclusion';
 import { SAVE_VERSION } from '../src/save-version';
 function fixture() {
-  const s = migrateSave(JSON.parse(readFileSync('docs/lizhao-continuation-20261113/normal-save-month2921.json','utf8')));
+  const s = beforeRites();
   s.stones=10000; s.herbs=20; s.materials={foundation:0,golden:20,nascent:0};
   return s;
 }
@@ -69,8 +69,8 @@ it('回声可先截外声，但最后不能斩自己的神念；零心力不能�
   s=act(s,{kind:'move',move:'guard'});s=act(s,{kind:'move',move:'discern'});
   expect(s.itemGrowth.golden.pearl).toBe(true);
 });
-it('v62成果原样承接，不伪造行功；损坏进度和伪装旧版本被拒绝',()=>{
-  const old=JSON.parse(readFileSync('docs/lizhao-continuation-20261113/normal-save-month2921.json','utf8'));
+it('当前成果原样承接，不伪造行功；损坏进度和旧版本被拒绝',()=>{
+  const old=beforeRites();
   old.itemGrowth.golden.seal=true;old.itemGrowth.golden.pearl=true;
   const copy=structuredClone(old),s=migrateSave(old);
   expect(old).toEqual(copy);expect(s.version).toBe(SAVE_VERSION);expect(s.itemGrowth.golden).toEqual(old.itemGrowth.golden);

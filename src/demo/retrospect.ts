@@ -24,9 +24,13 @@ export function retrospect(game: State, departure: State | null) {
   };
   const rows: { when: string; text: string }[] = [];
   const { motive, initiation } = game.qiJourney.narrative;
+  const volume = game.qiJourney.volume;
+  const landed = volume?.scene === "land";
   if (initiation.arrival === "sensed") {
     const words = motive !== "quiet" && motive !== "unspoken" ? `你记下「${motiveText[motive]}」。` : "第三息，掌心一凉，雨水停在指缝外。";
-    rows.push({ when: ageAt(0), text: "初到听松渡口。" + words });
+    const river = landed && volume.flags.boat ? "听松渡上，缆绳断了。你一把拉住了船工。"
+      : landed && volume.flags.rope ? "听松渡上，你挑松青线铜扣，护住了药篓。" : "初到听松渡口。";
+    rows.push({ when: ageAt(0), text: river + words });
   }
   const later = records.filter(({ fact }) => ["ferryEscort", "ferryBreak", "ferryOpen", "suMap", "suRescue", "pactSeize"].includes(fact)).at(-1);
   const trial = game.qiJourney.preparations[1];
@@ -38,11 +42,13 @@ export function retrospect(game: State, departure: State | null) {
     const home = homeMemory(game, entry);
     const text = home ? (entry.fact === "returnHome" ? "你回乡晒药。" : "你回信说要留在山中。") + home.detail : entry === later ? chronicleFacts[entry.fact][1].replace("{name}", "你") : moments[entry.fact];
     if (text) rows.push({ when: ageAt(entry.month), text });
-    if (entry.fact === "pouch" && memory) rows.push({ when: "凝元前", text: memory });
+    if (!landed && entry.fact === "pouch" && memory) rows.push({ when: "凝元前", text: memory });
   }
   // A full-edition import can be many years past the first flight. Only date it with a paired departure.
   const place = sites[travelLocation(game)].name;
-  if (departure) {
+  if (landed) {
+    rows.push({ when: ageAt(game.month), text: "首次御剑。" + volume.last });
+  } else if (departure) {
     const land = travelQuote(departure, travelLocation(game), "land");
     const elapsed = game.month - departure.month;
     const contrast = !land.error && elapsed > 0 && elapsed < land.months

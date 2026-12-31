@@ -1,4 +1,4 @@
-import { ease, load, pulse, surface, type Layers } from "./layers";
+import { dissolve, ease, load, pulse, type Layers } from "./layers";
 
 export async function foundation(stage: Layers, actor: HTMLImageElement, gender: "male" | "female") {
   const [room, ridge, jade, robed] = await Promise.all([
@@ -95,29 +95,14 @@ export async function foundation(stage: Layers, actor: HTMLImageElement, gender:
     else threshold(t);
   }
 
-  // Blend complete shots, including their additive light. Both are evaluated
-  // at the requested time so seeking never picks up a stale frame.
   const cuts = [
     { time: 4, duration: .54, x: 1080, y: 305, light: .15 },
     { time: 7.6, duration: .40, x: 800, y: 535, light: .26 },
     { time: 12.7, duration: .62, x: 800, y: 330, light: .12 },
   ];
-  const incoming = surface(1600, 900);
+  const draw = dissolve(c, cuts, shot);
   return (t: number) => {
-    const index = cuts.findIndex(cut => t < cut.time);
-    const cut = cuts[index];
-    const mix = cut ? ease(t, cut.time - cut.duration, cut.time) : 0;
-    if (mix > 0) {
-      shot(t, index + 1);
-      incoming.drawImage(c.canvas, 0, 0);
-    }
-    shot(t, cut ? index : cuts.length);
-    if (mix > 0) {
-      c.save();
-      c.globalAlpha = mix;
-      c.drawImage(incoming.canvas, 0, 0);
-      c.restore();
-    }
+    draw(t);
     for (const { time, duration, x, y, light } of cuts) {
       const veil = pulse(t, time, duration);
       if (!veil) continue;

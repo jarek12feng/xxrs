@@ -6,9 +6,7 @@ import { eventSpeech } from "../src/presentation/dialogue/event-speech";
 import { socialConversation } from "../src/social-conversation";
 import { companionSpeech } from "../src/foundation-journey/companion-speech";
 import { recognitionView } from "../src/recognition/view";
-import { northernVoices } from "../src/nascent-journey/war/dialogue";
-import { endHe } from "../src/nascent-journey/fourth/story";
-import { pactCompany } from "../src/secret-pact/pact-company";
+
 import { ceremonyOpening, covenantMeal } from "../src/nascent-soul/occasion-conversations";
 
 function adult(gender: "male" | "female") {
@@ -122,24 +120,4 @@ it("同一位修士回山，师长和管事称呼不同，功行有成后不再�
   s.realm = 3;
   s.journey.branch = "dan";
   expect(greet()).toContain("请教");
-});
-
-it("同一个贺崇记得谁先翻脸、谁肯让简，北桥也分清盟友和敌手", () => {
-  const s = adult("male");
-  const p = s.secretPact;
-  expect(pactCompany(p)[0]?.speech).toContain("在下澄渊宗贺崇");
-  p.site = "zhaoxuan";
-  p.stage = "betrayed";
-  p.aggressor = "player";
-  expect(pactCompany(p)[1]?.speech).toContain("自己拿");
-  expect(northernVoices(s).voice).toContain("信了你");
-  p.aggressor = "rival";
-  expect(pactCompany(p)[1]?.speech).toContain("收剑");
-  expect(northernVoices(s).voice).toContain("照样会抢");
-  p.aggressor = "none";
-  p.outcome = "yield";
-  expect(northernVoices(s).voice).toContain("多谢");
-  const f = { accepted: 20, invitation: "oath", tie: "captain", tide: "hold" } as const;
-  expect(endHe({ ...f, end: "share" })).toContain("守");
-  expect(endHe({ ...f, end: "keep" })).toContain("休想");
 });

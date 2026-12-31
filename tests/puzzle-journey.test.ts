@@ -58,6 +58,25 @@ it("三灯六十题每个位置各十二次，四个假时刻分别对上两灯"
 function draft(key: Draft["key"], seed: number): Draft {
   return { key, seed, hint: false, moves: [], failures: 0 };
 }
+it("三轮跨过零刻仍向前走，镇轮只停住邻轮，倒水刻线恰是各瓶目标", () => {
+  for (let seed = 0; seed < 27; seed++) {
+    const rings = (moves: number[]) =>
+      board({...draft("starRuins",seed), moves}).diagram!.cells;
+    const initial = rings([]);
+    for(const move of [0,1,2,20,21,22]) {
+      const after = rings([move]);
+      after.forEach((c,i)=>{
+        expect(c.value).toBe(c.ticks! % 5);
+        expect(c.ticks! - initial[i]!.ticks!).toBe(i===move%10 ? 2 : move<20 && i===(move+1)%3 ? 1 : 0);
+      });
+    }
+    if(seed>=8) continue;
+    const d=draft("headwater",seed);
+    const start=board(d).diagram!.cells;
+    const end=board({...d,moves:solutions(d)[0]!}).diagram!.cells;
+    expect(start.map(c=>c.target)).toEqual(end.map(c=>c.value));
+  }
+});
 it("星宿位置固定，八对异石每对都有不同起步和唯一走法", () => {
   for (let i = 0; i < 8; i++) {
     const a = draft("maze", i),

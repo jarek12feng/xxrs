@@ -4,7 +4,7 @@ import { qiNarrativeActive, qiNarrativeBattle } from "./qi-journey/narrative";
 import { pactActivity } from "./secret-pact/state";
 import type { State } from "./core";
 export type EncounterOwner =
-  "nascentJourney" | "lizhao" | "nascent" | "qi" | "road" | "foundation" | "contest" | "golden" | "sea" | "conclave";
+  "lizhao" | "nascent" | "qi" | "road" | "foundation" | "contest" | "golden" | "sea" | "conclave";
 /** Read-only ownership shared by navigation and feedback. Not command authorization. */
 export function combatOwner(s: State): EncounterOwner | "arena" | null {
   if (s.itemGrowth?.golden?.duel) return s.lizhao.location === "harbor" ? "lizhao" : "sea";
@@ -27,11 +27,9 @@ export function combatOwner(s: State): EncounterOwner | "arena" | null {
 /** Local bouts own their own receipts, but share the full-screen combat layout. */
 export function usesCombatLayout(s: State) {
   const owner = combatOwner(s);
-  return (!!owner && owner !== "arena") || !!s.nascentJourney.people?.duel || !!s.nascentJourney.ruan?.duel || !!s.nascentJourney.war?.fight || !!s.nascentJourney.fourth?.duel ||
-    s.nascentJourney.starRecovery?.fight?.mode === "spar";
+  return !!owner && owner !== "arena";
 }
 export function sceneOwner(s: State): EncounterOwner | null {
-  if(nascentJourneyBusy(s))return "nascentJourney";
   if(s.qiJourney.cultivation?.work)return "qi";
   if(s.treasures.auction?.entered && !s.treasures.auction.closed)return s.treasures.auction.venue === "golden" ? "sea" : s.treasures.auction.venue === "market" ? "road" : "foundation";
   if (s.itemGrowth?.golden?.duel) return s.lizhao.location === "harbor" ? "lizhao" : "sea";

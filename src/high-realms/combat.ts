@@ -1,9 +1,17 @@
 import { counterPattern, pivot, openingText } from "../insights/turning";
+import { schoolResponse } from "../progression/school-response";
+import { waterForm } from "../puzzles/water-legacy";
 import { response as matchup, foundationEcho, weakness, threat } from "../insights/encounter";
 import {spiritTrial} from "./spirit-trial";
 import { secretBeat, breakWard } from "../combat";
-import { formPlan } from "../insights/combat";
+import { expeditionSetup } from "../combat/secret-trial";
+import { schoolChain } from "../combat/school-chain";
+import { formPlan, vesselName } from "../insights/combat";
+import { openingBeat, recommendedForm } from "../insights/scouting";
+import { lessons } from "../insights/lessons";
+import { canPrepare } from "../insights/prepare";
 import { trialWard } from "./ordeals";
+import { canChannelThunder, gateLegacy, keeperLegacy } from "./relic-weave";
 import { cultivationStageIndex } from "../progression/cultivation";
 import { crossingStyle } from "./crossing-style";
 import { lives } from "../timeline/cultivators";
@@ -29,6 +37,7 @@ import {
   executeBattleAction,
   readSigns,
   combatArtHerbs,
+  duelArtCost,
   rivalIntent,
   type Move,
   type CombatAdjustment,
@@ -46,6 +55,7 @@ import { duelTitle } from "../second-volume/peer-realm";
 import { lostUse } from "../economy/fortune";
 import type { Flourish, Page } from "./page";
 
+import { wardOpening, type WardTarget } from "../combat/ward-opening";
 const stance = ["guard", "strike", "discern"] as const;
 export function combat(p: Page) {
   const { v, s, b, frame, main, add, has } = p,
@@ -97,10 +107,14 @@ export function combat(p: Page) {
           4,
         ),
     ready = v.focus + retry;
-  const knownOpening = (!d.turn && (v.focus || retry)) || d.turn < lead;
+  const keeper = keeperLegacy(s, d.turn);
+  const legacy = gateLegacy(s, key, d.turn);
+  const knownOpening = (!d.turn && (v.focus || retry || keeper)) ||
+    (key === "mark" && d.turn < 2 && has("sky-starSea")) || d.turn < lead;
   const echo = vesselEcho(context);
+  const school = schoolChain(context, d, s.realm, s.estate?.art ?? 0);
   const concealed =
-    !knownOpening && !site?.impact && !beat?.impact && echo !== "pearl" &&
+    !knownOpening && !site?.impact && !beat?.impact && echo !== "pearl" && !school?.reveal &&
     !(s.abode?.mode === "star" && s.abode.charge && !d.turn) &&
     d.roll <
       (s.realm === 2 ? 25 : 32) -
@@ -115,9 +129,15 @@ export function combat(p: Page) {
       : undefined);
   const rhythm=beat ?? site;
   const localLead=rhythm && !rhythm.impact && b.mantra && matchup(s,key,e.kind,b.mantra).local ? rhythm.prepare : undefined;
+  const sitePlan = v.trip && !concealed
+    ? expeditionSetup(site, s.realm, d.maxHp! / (d.combatScale ?? 1))
+    : undefined;
+  // A visible returning force can be dispersed without knowing the regular attack.
   const response =
     concealed && v.auto === "style"
-      ? extra?.move ?? localLead ?? blindResponse(context, forge, d)
+      ? extra?.move ?? (v.trip && wave ? wave.move : wave
+          ? blindResponse(context, forge, d, wave.move)
+          : localLead ?? blindResponse(context, forge, d))
       : undefined;
   const firstBlade =
     usingMain &&
@@ -138,20 +158,23 @@ export function combat(p: Page) {
     art?: CombatArt,
     useHerbs = false,
     channel?: Channel,
-    borrowed?: CombatAdjustment,
+    borrowed?: CombatAdjustment | WardTarget,
   ) {
+    const aim = borrowed && "missed" in borrowed ? borrowed : undefined;
     const adjustments: CombatAdjustment[] = [];
-    const correct=move===expected || move===extra?.move;
+    const continuation = school?.form && school.form.id === art ? school.form : undefined;
+    const intercept = continuation?.intercept;
+    const correct=move===expected || move===extra?.move || !!intercept;
     function shift(damage: number, incoming: number, note: string) {
       adjustments.push({ phase: "exchange", damage, incoming, note });
     }
-    const trial = trialExchange(beat, d.effect, move, echo, v.focus, s.treasures.ascendant?.active);
+    const trial = aim?.missed ? undefined : trialExchange(beat, d.effect, move, echo, v.focus, s.treasures.ascendant?.active);
     if (trial) adjustments.push(trial);
     if (wave && id!=="rideWave") {
       if(extra?.move===move && move!==wave.move)shift(0,-3,extra.name+"·卸去余劲");
       else adjustments.push(settleWave(wave,d.effect,move,v.focus + retry));
     }
-    const counter=breakWard(site,s.realm,d.effect,move,!!v.trip);
+    const counter=aim?.missed ? undefined : breakWard(site,s.realm,d.effect,move,!!v.trip);
     if(counter)adjustments.push(counter);
     if (current) {
       const flow = channelExchange(current, channel, usingMain ? main : null, exposed);
@@ -249,6 +272,8 @@ export function combat(p: Page) {
       shift(0, -5, "霜法护脉");
     if (has("betrayedPage") && !has("settledPage") && key === "vein")
       shift(-9, 6, "残页旧债");
+    const tide = waterForm(s, d.turn, move);
+    if (tide) adjustments.push(tide);
     if (key === "crab" && b.shallows?.shell?.result === "won" && d.turn < 2)
       shift(9, -6, "暗流掀甲");
     if (key === "crab" && b.shallows?.shell?.result === "lost" && !d.turn)
@@ -333,6 +358,11 @@ export function combat(p: Page) {
       if (key === "ambush" && d.turn < 2) shift(0, -10, "古渡公图，两岸分火");
     }
     if (has("lesson-ruler") && key === "fourth") shift(5, -5, "侧尺校影");
+    if (keeper) shift(keeper.damage, keeper.incoming, keeper.name);
+    if (legacy) adjustments.push({
+      phase: "exchange", damage: legacy.damage, incoming: legacy.incoming,
+      recovery: legacy.recovery, note: legacy.name,
+    });
     if (has("sky-skyWall") && key === "split") shift(0, -6, "界骨镇隙");
     if (key === "threshold") {
       const counter =
@@ -351,7 +381,8 @@ export function combat(p: Page) {
     // still breaks the enemy's guard through the shared combat engine.
     if (has("graftHome") && key === "protect" && !d.turn)
       shift(8, -12, "故乡梨花挡雷还锋");
-    if (has("sky-headwater") && key === "protect") shift(0, -7, "源水续脉");
+    if (has("sky-headwater") && key === "protect")
+      shift(0, -7, legacy?.name === "源水续脉" ? "" : "源水续脉");
     if (has("starPlate") && key === "mark") shift(6, -4, "星盘归位");
     if (has("twinPlate") && key === "protect") shift(0, -5, "侧盘承震");
     if (
@@ -376,11 +407,8 @@ export function combat(p: Page) {
       shift(4, -4, "碑影易位");
     if (key === "pool" && has("pearlPact")) shift(4, -4, "照水尺定根");
     if (has("rushSky") && key === "split") shift(9, 0, "破界先手");
-    if (has("rushSky") && key === "protect") {
-      if (has("sky-skyWall") && has("sky-thunderWell")) {
-        if (!d.turn) shift(7, 0, "界骨引雷反击");
-      } else if (!has("twinPlate")) shift(0, 7, "界壁反震");
-    }
+    if (has("rushSky") && key === "protect" && !has("twinPlate") &&
+        !canChannelThunder(v.marks)) shift(0, 7, "界壁反震");
     if (has("starTrue") && key === "mark" && !d.turn) shift(9, -8, "真星引路");
     if (has("choseStar") && key === "mark") shift(3, -3, "锁定星位");
     if (has("stoveHome") && key === "protect" && !has("qinLed"))
@@ -516,16 +544,24 @@ export function combat(p: Page) {
     )
       crossingStyle(v.destiny, key, move, expected, d.turn, d.effect, shift);
 
-    if (borrowed) adjustments.push(borrowed);
+    if (borrowed) adjustments.push("missed" in borrowed ? borrowed.exchange : borrowed);
     if(extra && move===extra.move && !(wave && move!==wave.move && id!=="rideWave"))shift(0,0,extra.name);
+    const chain = schoolResponse(s,d.effect,move,correct);
+    if (chain) adjustments.push(chain);
     const foundation=foundationEcho(s,d,d.effect,move,correct);
     if(foundation)adjustments.push(foundation);
     const intent = planForm?.(move,art);
     const form = intent?.resolve(correct);
     if(form)adjustments.push(form);
+    if (continuation) {
+      name = continuation.name;
+      flourish.art = main;
+      adjustments.push(continuation.adjustment);
+      if (intercept) shift(0, 0, "藏剑截重击");
+    }
     const quote = rivalExchange(s, e.name, {
       battle: d,
-      encounter,
+      encounter: intercept ? { ...encounter, ...counterPattern(expected, { move, name }) } : encounter,
       power,
       move,
       effect: d.effect,
@@ -578,8 +614,15 @@ export function combat(p: Page) {
       move,
       charged,
       trialNote: trial?.note,
+      missed: aim?.missed,
       result,
+      chainHint: continuation &&
+        (context.dueling ? "耗灵力 " + duelArtCost(continuation.id) + " · " : "") + continuation.hint,
       formHint: intent?.hint,
+      finisher: key === "seals" && outcome === "win" && correct && intent?.releaseName
+        ? "「" + intent.releaseName + "」" +
+          (intent.releaseTool ? "借" + vesselName(intent.releaseTool) : "") + "破阵。"
+        : "",
       cadence,
       practicedResponse: response === id,
       guardsWithHerb: id === "herb",
@@ -587,7 +630,8 @@ export function combat(p: Page) {
       setup:
         concealed || result.exchange.restart
           ? undefined
-          : localLead===move ? intent?.setup : trialSetup(beat, context, move) ?? preparation(
+          : localLead === move ? intent?.setup
+          : (site?.prepare === move ? sitePlan : undefined) ?? trialSetup(beat, context, move) ?? preparation(
               { ...context, herbs: v.useHerbs ? result.remainingHerbs : 0 },
               result.battle,
               move,
@@ -595,13 +639,14 @@ export function combat(p: Page) {
               charge,
               cadence?.pulse ?? 0,
               s.estate?.history?.pulse ?? 0,
+              continuation?.setup,
             ) ?? intent?.setup,
       charge,
       concealed,
       technique,
       flourish: flourish.art || flourish.tool ? flourish : undefined,
       notes: [
-        ...adjustments.map((x) => x.note),
+        ...adjustments.filter(x => x !== chain || !chain?.recovery || healing).map(x => x.note),
         s.treasures.ascendant?.active &&
         ascendantTrigger(s.treasures.ascendant.active, d.effect, move)
           ? ascendants[s.treasures.ascendant.active].art
@@ -631,7 +676,7 @@ export function combat(p: Page) {
     }
   }
   if (main === "spring" && s.herbs) {
-    const c = option("herb", "含草回春", "guard", undefined, true);
+    const c = option("herb", "化药回春", "guard", undefined, true);
     if (c?.forecast.herbs) choices.push(c);
   }
   const decision = autoDecision(
@@ -643,6 +688,7 @@ export function combat(p: Page) {
     {
       commitToEnd: true,
       activeSchool: usingMain ? main : undefined,
+      heavy: !concealed && expected === "guard",
       playerMax: d.maxHp!,
       enemy: d.enemy,
       enemyMax: d.maxEnemy!,
@@ -669,6 +715,7 @@ export function combat(p: Page) {
   frame.motion = plan?.style.motion ?? "";
   Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name, beat??site));
   if (!d.turn) frame.reading += "。可用"+weakness(threat(key,e.kind)).hint+"。";
+  if (keeper && !d.turn) frame.tell += " · " + keeper.name + "识首招";
   const following = returningWave(key,d.turn+1);
   if (wave) {
     frame.tell = wave.clue + " · " + frame.tell;
@@ -699,6 +746,7 @@ export function combat(p: Page) {
   if (key === "north" && has("taughtLamp") && d.turn === 1)
     frame.tell = "左手托剑，右灯先亮。辨影可截。";
   if (reversal) frame.tell = "听雪翻腕，辨影可截。" + frame.tell;
+  if (school?.reveal) frame.tell += " · 归元分念照见";
   const pulse = s.estate?.history?.pulse;
   if (pulse && usingMain)
     frame.tell +=
@@ -708,14 +756,14 @@ export function combat(p: Page) {
   if (forge?.active) frame.tell += " · " + companionHint(forge, d);
   if(extra)frame.tell=openingText(extra)+(wave&&wave.move!==extra.move?"，兼散余劲":"")+" · "+frame.tell;
   const insight = readExchange(
-    choices, concealed, d.turn, Math.max(ready, lead, echo === "pearl" ? 1 : 0),
+    choices, concealed, d.turn, Math.max(ready, lead, echo === "pearl" ? 1 : 0, school?.reveal ? d.turn + 1 : 0),
     s.growth.training[main] >= 2 || s.mastery >= 6,
     main === "breath" || s.sense >= 36,
     !!d.reads?.includes(expected),
   );
   frame.outlook = insight.outlook;
   frame.story = source.hint;
-  function finish(win: boolean, withdraw = false) {
+  function finish(win: boolean, withdraw = false, finisher = "") {
     v.duel = null;
     const carry = win && ["storm1", "storm2", "split", "protect"].includes(key);
     v.focus = carry ? Math.max(0, v.focus - 1) : 0;
@@ -748,8 +796,14 @@ export function combat(p: Page) {
     }
     if (win) collect(p, e.kind, key);
     b.cue = win ? "minor-break" : withdraw ? "stone-echo" : "failure";
+    const rematch = !win && !withdraw && !v.trip && v.scene === key &&
+      canPrepare(s) && openingBeat(s, key);
+    const form = rematch && recommendedForm(s, key, e.kind);
+    const advice = form && form !== b.mantra
+      ? "养伤后可试「" + lessons[form]!.name + "」，应战选式不耗灵石。"
+      : rematch ? "养伤再战，" + rematch.sequence + "。" : "";
     b.last =
-      (win ? "胜。" : withdraw ? "收势。" : "败。") +
+      (win ? "胜。" + finisher : withdraw ? "收势。" : "败。") +
       (b.last ||
         (win
           ? ""
@@ -760,7 +814,7 @@ export function combat(p: Page) {
               : ["split", "protect", "mark"].includes(v.scene)
                 ? "可沿裂痕推演，不耗阵资。"
                 : v.tries
-                  ? "养伤后可推演来势。"
+                  ? advice || "先养伤，再看整备。"
                   : "先退开调息。"));
   }
   function play(c: (typeof choices)[number]) {
@@ -787,7 +841,7 @@ export function combat(p: Page) {
     d.roll = p.roll();
     d.effect = r.exchange.restart ? "" : c.move;
     s.herbs = r.remainingHerbs;
-    b.cue = c.move;
+    b.cue = c.missed ? "failure" : c.move;
     const log =
       (r.exchange.shell ? r.exchange.note : "") +
       c.name +
@@ -798,23 +852,24 @@ export function combat(p: Page) {
       r.incoming +
       (r.healing ? "　回气 " + r.healing : "");
     if (r.outcome !== "ongoing") {
-      finish(r.outcome === "win");
+      finish(r.outcome === "win", false, c.finisher);
       const note =
         r.outcome === "win"
           ? ""
+          : c.missed ? "误中虚影，反噬伤脉。可只拆正招。"
           : defeatNote(d, r.exchange.correct, expected, plan?.skill.name);
       const missedWave = wave && c.id !== "rideWave" &&
         c.move !== wave.move && c.move !== extra?.move;
       const reminder = note && wave && missedWave
         ? "方才" + wave.name + "，可用" + moves[wave.move] + "散余劲。"
         : "";
-      b.last =
-        (note ? note + reminder + " " : "") +
-        log +
-        (c.notes ? "　" + c.notes : "") +
-        "　" +
-        b.last +
-        (exposed && r.outcome !== "win" ? " 逆流未解，可先推演一重，或亲手收拢散气、导出内涌。" : "");
+      const lastMove = log + (c.notes ? "　" + c.notes : "");
+      const warning = exposed && r.outcome !== "win"
+        ? " 逆流未解，可亲手收拢散气、导出内涌。" : "";
+      // Keep the outcome and the actionable recovery on the first line.
+      // The full exchange and later notices remain in the journal on reload.
+      b.last = (note ? note + reminder + " " : "") + b.last + warning +
+        "\n末招 · " + lastMove + "\n";
     } else
       b.last =
         log +
@@ -834,7 +889,6 @@ export function combat(p: Page) {
         aggressive: "进取",
         balanced: "均衡",
       }[v.auto] +
-        (v.useHerbs ? " · 可耗灵草" : " · 不耗灵草") +
         (current ? (exposed ? " · 不导流，逆流伤脉" : " · 不导流") : ""),
       () => play(auto),
     );
@@ -844,7 +898,7 @@ export function combat(p: Page) {
   }
   else {
     const basic = choices.find((c) => !c.forecast.herbs);
-    if (basic) add("auto", "自动斗法", "不动用灵草", () => play(basic)).flourish = basic.flourish;
+    if (basic) add("auto", "自动斗法", "战至胜负", () => play(basic)).flourish = basic.flourish;
   }
   // Taking a current into the meridians is an explicit wager. As with
   // consumables, automatic play cannot consent to this extra risk.
@@ -857,6 +911,10 @@ export function combat(p: Page) {
       const c = option(id, name, current.move, undefined, false, id);
       if (c) add(id, name + " · " + moves[current.move], clue + "可" + benefit + "，误判伤脉", () => play(c)).flourish = usingMain ? { art: main } : undefined;
     }
+  }
+  for (const a of wardOpening(rhythm,d.effect,d.roll,usingMain ? main : null)) {
+    const c = option(a.id,a.name,a.move,undefined,false,undefined,a);
+    if (c) add(a.id,a.text,a.hint,() => play(c));
   }
   if(wave){
     const gamble=rideWave(wave,usingMain ? main : null,s.treasures.ascendant?.active,d.effect);
@@ -905,11 +963,13 @@ export function combat(p: Page) {
       add(c.id, name, hint, () => play(c)).flourish = { art: main };
     }
   }
+  if (school) frame.reading += (frame.reading.endsWith("。") ? "" : "。") + school.rule;
   for (const c of choices) {
-    const preview = insight.describe(c.forecast, c.move, c.charged || c.technique || "", c.id);
+    const preview = insight.describe(c.forecast, c.move, c.charged || c.technique || "", c.id, c.chainHint);
     const prefix = c.formHint ? c.formHint + " · " : "";
     const entry = add(c.id, c.name, prefix + preview.hint, () => play(c));
     entry.prediction = preview.prediction && prefix + preview.prediction;
+    if (c.chainHint) entry.schoolForm = main;
     entry.flourish = c.flourish;
     entry.advice = [
       !concealed && c.result.exchange.correct && "破招",

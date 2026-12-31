@@ -1,3 +1,4 @@
+import { cloudGate } from "./realm-fixtures";
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave } from "../src/core";
@@ -9,7 +10,7 @@ import { seaQuote } from "../src/outer-sea/rules";
 import { conclaveQuote } from "../src/conclave/rules";
 import { goldenQuote } from "../src/golden-core/rules";
 import { condensationCheckpoint } from "../tools/golden-core-checkpoint";
-import oldCloudGate from "../docs/zhaoxuan-crossing-20261120/golden-core.json";
+const oldCloudGate = cloudGate();
 
 it("cloud wall choices quote distinct travel modes but award the first survey only once", () => {
   const gate = migrateSave(oldCloudGate);

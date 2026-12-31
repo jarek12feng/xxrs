@@ -105,14 +105,15 @@ it("双方灵力不足时只能换招，错误指令不花资源", () => {
   expect(n.playerMana).toBeGreaterThan(0);
   expect(n.mana).toBeGreaterThan(0);
 });
-it("旧档继续原局，下一场启用新规则，拒绝越界与跨代伪造", () => {
+it("当前档继续原局，拒绝旧版、越界与跨代伪造", () => {
   const s = starts[0]!;
   expect(s.sectContest.duel?.dueling).toBeDefined();
   const old = { ...beforeCrossing(s), version: 158 };
   expect(() => migrateSave(old)).toThrow();
   delete old.sectContest.duel!.dueling;
-  const resumed = migrateSave(old);
-  expect(move(resumed).sectContest.duel?.dueling).toBeUndefined();
+  expect(() => migrateSave(old)).toThrow("原档未修改");
+  const resumed = migrateSave(s);
+  expect(move(resumed)).toEqual(move(s));
   expect(
     play(play(resumed, { kind: "withdraw" }), { kind: "fight" }).sectContest.duel?.dueling,
   ).toBeDefined();

@@ -12,7 +12,6 @@ import {
   type State,
   type Intent,
 } from "../src/core";
-import { createGame as createV4 } from "../src/legacy-v4";
 import { eventSpeech } from "../src/presentation/dialogue/event-speech";
 let sequence = 0;
 function act(s: State, intent: Intent) {
@@ -72,15 +71,10 @@ describe("relationships and arena", () => {
       expect(migrateSave(s)).toEqual(s);
     },
   );
-  it("requires adulthood and only offers the open identity for an unassigned legacy save", () => {
+  it("requires adulthood and locks the chosen identity", () => {
     const young = createGame("客", "wood", 1, "insightful", "male");
     expect(act(young, { type: "visit" })).toBe(young);
-    let s = migrateSave(createV4("旧客", "wood"));
-    expect(s.social.gender).toBeNull();
-    expect(act(s, { type: "identity", gender: "female" })).toBe(s);
-    s = act(s, { type: "identity", gender: "male" });
-    expect(s.social.gender).toBe("male");
-    expect(act(s, { type: "identity", gender: "female" })).toBe(s);
+    expect(act(young, { type: "identity", gender: "female" })).toBe(young);
   });
   it("freezes scenes, rejects stale choices and restores the exact pending scene", () => {
     const s = act(adult("female"), { type: "visit" });

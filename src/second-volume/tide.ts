@@ -55,6 +55,7 @@ export function tide(p: Page) {
       });
       break;
     case "threshold": {
+      const mirror = v.mirror === "me" && s.treasures.equipped.includes("mirror");
       show(
         "双月悬湖 · 第一签",
         f.mirror
@@ -62,7 +63,9 @@ export function tide(p: Page) {
               (flow(s) === "ebb"
                 ? "潮退时，下闸才有倒影。"
                 : "潮涨时，上闸才有倒影。")
-          : "石阶一明一暗。苏婉宁拿出自己的私印。“两印合署，阵资各出一半。你肯跟我走哪边？”",
+          : mirror
+            ? "照隙镜映出闸底暗槽。苏婉宁把私印贴上镜背。“借这道回流，咱们都能省下阵资。”"
+            : "石阶一明一暗。苏婉宁拿出自己的私印。“两印合署，阵资各出一半。你肯跟我走哪边？”",
         "cliff",
         "苏婉宁",
       );
@@ -74,8 +77,8 @@ export function tide(p: Page) {
       for (const [k, label, n] of [
         [
           "amendSeal",
-          "合署分阵资",
-          Math.max(f.snatch ? 180 : 100, 200 - v.cash.su),
+          mirror ? "御照隙镜合印" : "合署分阵资",
+          mirror ? 0 : Math.max(f.snatch ? 180 : 100, 200 - v.cash.su),
         ],
         ["pass", f.saved ? "借叶照的边路" : "独付阵资", f.saved ? 0 : 160],
         ["tamper", "剪去她的印，冒领头签", 0],
@@ -89,7 +92,7 @@ export function tide(p: Page) {
           () => {
             pay(n);
             if (k === "amendSeal") {
-              const paid = Math.min(v.cash.su, 200 - n);
+              const paid = mirror ? 0 : Math.min(v.cash.su, 200 - n);
               v.cash.su -= paid;
               v.cash.hall += paid;
               c.spring = true;
@@ -100,7 +103,9 @@ export function tide(p: Page) {
               "cliff",
               k === "tamper"
                 ? "她看见你手里的半枚印，默默收回了盘。"
-                : "贺崇也到了。执锚鼍将忽然转动了闸轴。",
+                : mirror && k === "amendSeal"
+                  ? "镜背水线亮起，两枚私印悬在闸上。执锚鼍将转动闸轴，镜中潮向未改。"
+                  : "贺崇也到了。执锚鼍将忽然转动了闸轴。",
               "stone-echo",
             );
           },

@@ -6,29 +6,65 @@ import { done, hasAct } from "../household/record";
 import { inheritanceEcho } from "../household/kin";
 import { doorMemory } from "../abode/inscriptions";
 import { get } from "../economy/peers/house";
-import { pearGateMemory } from "../proof-chronicle/reflection";
+import { pearGateMemory, pearRecord } from "../proof-chronicle/reflection";
+import { formatLifeMonths } from "../progression/cultivation";
+import { luLife } from "../timeline/cultivators";
+import { worldSeason } from "../world-revisits/landscapes";
 import { chiRoad } from "../second-volume/return-visits";
 import { pupilEnding } from "./letters";
 import type { Page } from "./page";
+
+function orchardReturn({ s, b, has }: Page) {
+  const first = b.trail?.pear;
+  const interval = first != null && first < s.month
+    ? "距你初回旧园，已过 " + formatLifeMonths(s.month - first) + "。"
+    : "";
+  const tree = has("graftHome")
+    ? "你摸到接枝的刀口，眉心便浮起那一缕梨香。"
+    : has("graftSpring")
+      ? "你按住老树的根。隔着千山，洞府里那枝梨也轻轻一颤。"
+      : has("lesson-pear")
+        ? "你拨正过的水渠旁，新根已把青石板拱起一角。"
+        : "树根吞了半级石阶。最矮的旧刻旁，那个「禾」字只露出一撇。";
+  return interval + (pearGateMemory(s) || tree);
+}
+
+function ferryReturn({ s, b, has }: Page) {
+  const elapsed = s.month - luLife(s).end;
+  const since = elapsed
+    ? "陆迟故去已有 " + formatLifeMonths(elapsed) + "。"
+    : "陆迟这个月寿尽了。";
+  const blade = s.story.luchi === "foundation";
+  const relic = blade
+    ? "断剑磨成的裁信刀压着旧纸。末页四个字，「别等满潮」。"
+    : "他练剑的石墩上，船工新刻的短痕一行叠着一行。";
+  const tea = b.flags.chiDebt
+    ? "茶水洇开，字据上两枚指印还在。你用袖口一点点吸干了水。"
+    : has("inkLetter")
+      ? "你把茶盏往旁边挪了挪。那封未寄的信上，露出他父亲的名字。"
+      : s.journey.maps.sea === 3
+        ? "你把茶放在陆家的信匣边。副联上还认得出那句「转交母亲」。"
+        : blade
+          ? "你把杯子倒扣在裁信刀旁。船已离岸，潮还没满。"
+          : "你往石墩上洒了半盏茶。水沿着剑痕，一道道流进江里。";
+  return { story: since + relic, tea };
+}
 
 export function homecoming(p: Page) {
   const { s, v, show, has, next, he, su, qin } = p;
   const c = v.lives?.student;
   const f = p.b.flags,
     older = s.second!.flags;
-  const years = Math.floor(s.month / 12);
   const keptHalf = !!f.betray && !f.peiPaid && !has("oldDebt");
   switch (v.scene) {
-    case "oldHome":
+    case "oldHome": {
       show(
-        "梨树下 · 一丈二尺",
-        pearGateMemory(s) ||
-          "梨树下的石阶已低了半尺。有人在树干上描过一道道旧刻，最矮的一道旁边，歪歪扭扭写着一个「禾」字。",
+        pearRecord(s) ? "梨树下 · 一丈二尺" : "梨树下 · 旧刻",
+        orchardReturn(p),
         "pear-orchard",
         "",
-        "one-brush",
+        "crooked-stroke",
       );
-      p.frame.story += " 你离开渡口，已有" + years + "年。";
       if (learned(s, "headwater") && has("lesson-pear")) {
         p.add(
           "waterPear",
@@ -67,15 +103,22 @@ export function homecoming(p: Page) {
         "measure",
         "把手放回旧刻上",
         "oldFerry",
-        "头顶落下一朵梨花。江风穿过枝头，吹来古渡的钟声。",
+        {
+          spring: "花瓣落进旧刻。你屈膝蹲下，头顶才又碰到那道横线。",
+          summer: "叶影遮住了旧刻。你蹲下身，树皮里还摸得出那道横线。",
+          autumn: "一枚早梨滚下石阶。你俯身去捡，额头恰好挨着旧刻。",
+          winter: "掌心化开一层薄霜。幼时量身高的旧刻，如今只到腰间。",
+        }[worldSeason(s.month)] + "渡钟响了。",
       );
       break;
+    }
     case "oldFerry": {
       const lu = chiRoad(s),
+        memorial = lu.lost ? ferryReturn(p) : undefined,
         together = !lu.lost && !lu.traveling && !lu.distant && !lu.retreating;
       show(
         "青石渡 · 茶已温",
-        lu.tale +
+        memorial?.story ?? lu.tale +
           (together
             ? has("inkLetter")
               ? "陆迟把那封信从怀里取出来。“那回我念到哪儿了？”"
@@ -83,7 +126,7 @@ export function homecoming(p: Page) {
             : lu.message),
         "ferry",
         together ? "陆迟" : "",
-        "one-brush",
+        memorial ? "parting" : together ? "shared-tea" : "one-brush",
       );
       const banner = prior(s, "banner");
       if (banner) {
@@ -107,9 +150,7 @@ export function homecoming(p: Page) {
         "oldCourt",
         together
           ? "杯沿碰了一下。"
-          : lu.lost
-            ? "茶凉了。你把那只杯子倒扣在旧剑旁。"
-            : "余茶收进青竹筒，留在他门前。",
+          : memorial?.tea ?? "余茶收进青竹筒，留在他门前。",
         "heldCup",
       );
       if (has("drugPact"))

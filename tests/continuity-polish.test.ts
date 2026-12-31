@@ -1,23 +1,12 @@
 import { expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { dispatch, migrateSave } from "../src/core";
+import { afterMap as saved } from "./realm-fixtures";
+import { dispatch } from "../src/core";
 import { actionReceipt } from "../src/action-feedback";
 import { retreatReturn } from "../src/retreat-return";
 import { journeyPresentation } from "../src/foundation-journey/view";
-import { routeCompanionPresent } from "../src/foundation-journey/presence";
-import { foundationCompanionPresent } from "../src/foundation-journey/scene-performance";
+
 import { journeyActionError } from "../src/foundation-journey/progression";
-import { applyGrowth } from "../src/foundation-journey/growth";
-const saved = () =>
-  migrateSave(JSON.parse(
-    readFileSync(
-      new URL(
-        "../docs/playtest-20261113/normal-save-month583.json",
-        import.meta.url,
-      ),
-      "utf8",
-    ),
-  ));
+
 it("实际归来存档的人物对白回应交图、联络与重逢，不回退到核图", () => {
   const s = saved(),
     before = structuredClone(s);
@@ -64,54 +53,6 @@ it("真实一年闭关回执承接已学手法，确定性重放且不伪造来�
   unknown.estateLife.completed.escort = 0;
   unknown.foundationJourney.heroine.map = "none";
   expect(retreatReturn(s, unknown).join()).not.toMatch(/封药|护运签|交接过/);
-});
-it("取材同行回执与场上人物共用条件；离场、交图后或旧档未相识不召回人物", () => {
-  const s = saved(),
-    q = s.foundationJourney;
-  s.stones = 20; // Fund the six-month cold-weather preparation in current units.
-  q.location = "snow";
-  q.heroine.map = "none";
-  q.growth.routes.snow = {
-    prepared: false,
-    choice: "",
-    processed: false,
-    revisited: false,
-  };
-  expect(
-    applyGrowth(s, { kind: "routePrepare", route: "snow", method: "training" }),
-  ).toBe(true);
-  expect(q.last).toContain("苏婉宁");
-  expect(routeCompanionPresent(s)).toBe(true);
-  expect(foundationCompanionPresent(s, "journey")).toBe(true);
-  expect(foundationCompanionPresent(s, "board")).toBe(false);
-  for (const whereabouts of ["away", "missing", "shelter"] as const) {
-    q.whereabouts = whereabouts;
-    expect(routeCompanionPresent(s)).toBe(false);
-    q.growth.routes.snow.choice = "";
-    applyGrowth(s, { kind: "routeChoose", route: "snow", choice: "swift" });
-    expect(q.last).not.toContain("苏婉宁");
-  }
-  q.whereabouts = "home";
-  q.heroine.map = "public";
-  expect(routeCompanionPresent(s)).toBe(false);
-  q.heroine.map = "none";
-  q.heroine.meeting = "none";
-  expect(routeCompanionPresent(s)).toBe(false);
-});
-it("到期重逢在现场出现，提前、异地和已死亡时不出现且不提交重逢", () => {
-  const s=saved(), q=s.foundationJourney;
-  q.whereabouts="away"; q.departedAt=s.month; q.reunion=false;
-  expect(foundationCompanionPresent(s,"journey")).toBe(false);
-  s.month+=3;
-  const before=structuredClone(s);
-  expect(foundationCompanionPresent(s,"journey")).toBe(true);
-  expect(journeyPresentation(s).speaker).toBe("苏婉宁");
-  expect(journeyPresentation(s).speech).toContain("回来了");
-  expect(s).toEqual(before);
-  q.location="snow";
-  expect(foundationCompanionPresent(s,"journey")).toBe(false);
-  q.location="home"; s.status="dead";
-  expect(foundationCompanionPresent(s,"journey")).toBe(false);
 });
 it("古道内侧回讯后由程砚接待，首批补给送达后不再说尚未送入", () => {
   const s=saved(), q=s.foundationJourney;

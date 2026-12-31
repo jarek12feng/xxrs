@@ -1,4 +1,4 @@
-import {cultivationMonth} from '../src/progression/cultivation';
+import { cultivationMonth } from '../src/progression/cultivation';
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { SAVE_VERSION } from "../src/save-version";
 import { expect, it } from "vitest";
@@ -30,14 +30,16 @@ it("delivered father letter takes precedence over old travelling dialogue", () =
 });
 
 import {
-  dispatch,
-  migrateSave,
-  validState,
-  type State,
+dispatch,
+migrateSave,
+validState,
+type State,
 } from "../src/core";
-import { exchangePreview } from "../src/expedition/combat";
+
 import { readiness } from "../src/combat/game";
-import { expeditionSession } from "../tools/expedition-simulation";
+import { challengeDetails, encounterDescription } from "../src/world";
+import { turnPreview } from "../src/social";
+
 function learner() {
   const s = createGame("试炼", "sword", 91);
   s.month = 4;
@@ -125,12 +127,13 @@ it("growth commands are blocked by each terminal and interactive state", () => {
     expect(dispatch(s, { id: "b", type: "brew", medicine: "clarity" })).toBe(s);
   }
 });
-it("migrates v12 conservatively, rejects corrupt growth, and retains it across monthly updates", () => {
+it("rejects v12 and corrupt growth, preserving current progression across monthly updates", () => {
   const s = learner();
   const { growth: _, ...rest } = s;
   const old = { ...rest, version: 12 };
   const copy = structuredClone(old);
-  const n = migrateSave(old);
+  expect(() => migrateSave(old)).toThrow();
+  const n = migrateSave(s);
   expect(n.version).toBe(SAVE_VERSION);
   expect(old).toEqual(copy);
   expect(n.seed).toBe(old.seed);
@@ -153,39 +156,6 @@ it("migrates v12 conservatively, rejects corrupt growth, and retains it across m
   });
   expect(advanced.growth).toEqual(t.growth);
   expect(validState(advanced)).toBe(true);
-});
-it("escort earns usable equipment and medicine once; a closed boss core punishes unprepared strikes", () => {
-  const p = expeditionSession();
-  p.send({ type: "expedition", action: "accept" });
-  p.send({ type: "expedition", action: "enter" });
-  p.fight();
-  expect(p.state.journey.relics.sword + p.state.journey.relics.vial).toBe(1);
-  expect(p.state.growth.medicines.healing).toBe(1);
-  const s = learner();
-  s.realm = 1; // Guardian combat opens only after foundation breakthrough.
-  s.expedition = {
-    accepted: true,
-    cleared: 2,
-    attempts: 3,
-    duel: { hp: 40, enemy: 64, turn: 0 },
-    last: "",
-    effect: "none",
-  };
-  const blind = exchangePreview(s, "strike")!;
-  s.expedition.effect = "discern";
-  const prepared = exchangePreview(s, "strike")!;
-  expect(prepared.damage).toBeGreaterThan(blind.damage);
-  expect(prepared.incoming).toBeLessThan(blind.incoming);
-});
-import { challengeDetails, encounterDescription } from "../src/world";
-import { expeditionMistEcho } from "../src/expedition/resolution";
-it("first rescue lets the player choose a skill and never duplicates it", () => {
-  const p = expeditionSession(42, "sword");
-  expect(p.state.journey.known).toContain("blade");
-  const s = p.state;
-  expect(
-    dispatch(s, { id: "repeat-return", type: "adventure", action: "return" }),
-  ).toBe(s);
 });
 it("rescued garden changes later encounter text and allows cost-free peaceful passage", () => {
   const s = mistCheckpoint();
@@ -215,23 +185,6 @@ it("rescued garden changes later encounter text and allows cost-free peaceful pa
   });
   expect(n.journey.encounters.peak?.outcome).toBe("peace");
   expect(n.herbs).toBe(0);
-});
-it("returning after supplementary evidence acknowledges it without rewarding affection twice", () => {
-  const s = mistCheckpoint();
-  s.expedition.cleared = 3;
-  Object.assign(s.adventure.mist, {
-    stage: "station",
-    station: true,
-    passed: true,
-    lamp: true,
-    settled: true,
-    revisited: true,
-  });
-  const n = dispatch(s, { id: "supplement", type: "mist", action: "home" });
-  expect(n.adventure.mist.result).toContain("随队救治");
-  expect(n.social.affection).toBe(s.social.affection);
-  expect(n.story.trust).toBe(s.story.trust);
-  expect(expeditionMistEcho(n, "share")).not.toContain("还未核实");
 });
 it("prepared spirit tools matter more than bare attributes in a mid-game encounter", () => {
   const s = learner();
@@ -280,7 +233,6 @@ it("equipped training changes monthly settlement and the recorded gains together
     }).qi,
   ).toBe(0);
 });
-import { turnPreview } from "../src/social";
 it("arena guard reduces both damage and incoming, and trained support mitigates damage", () => {
   const s = learner();
   s.social.arena.duel = {

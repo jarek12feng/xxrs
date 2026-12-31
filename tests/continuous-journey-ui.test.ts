@@ -112,7 +112,8 @@ it.each([true, false])(
       expect(created.inherited).toBe("none");
       expect(created.unlocked).toEqual([]);
       expect(created.social.met).toBe(false);
-      expect(document.body.textContent).toContain("修行 0 月");
+      expect(document.querySelector(".volume-view header")?.textContent).toContain("第 0 月");
+      expect(document.querySelector(".game-hud")).toBeNull();
     }
     if (!archiveSucceeds)
       expect(document.body.textContent).toContain("未能备份原旅程");
@@ -155,7 +156,7 @@ it.each(["标题", "结局"])("%s可不备份重开，返回标题或新档保�
   expect(writeSlot).not.toHaveBeenCalled();
 });
 
-it.each(["洞府修行", "人生卷宗"])(
+it.each(["人生卷宗"])(
   "new characters start at the ferry after leaving %s",
   async (screen) => {
     const s = createGame("前一角色", "wood", 42);

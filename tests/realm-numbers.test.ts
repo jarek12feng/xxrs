@@ -1,6 +1,5 @@
+import { fighter, goldenFighter } from "./realm-fixtures";
 import { expect, it } from 'vitest';
-import foundationSave from '../docs/playtest-20261113/normal-save-month199.json';
-import goldenSave from '../docs/tideblade-continuation-20261113/normal-save-month2976.json';
 import { dispatch, migrateSave, validState } from '../src/core';
 import { monthlyGatherIncome, monthlyWorkIncome } from '../src/preparation-rates';
 import { materialStock, materialPrice, freshMaterials } from '../src/economy/realm';
@@ -9,8 +8,10 @@ import { workshopQuote } from '../src/workshop/rules';
 import { readiness, tacticalPreview } from '../src/combat/game';
 import { startRealmBattle, combatValidationState, combatUnit } from '../src/combat/scale';
 import { resolveTurn } from '../src/combat';
+const foundationSave = fighter(1);
+const goldenSave = goldenFighter();
 
-it('旧档保持余额与普通灵草，不按境界补造高阶材料',()=>{
+it('读档保持余额与普通灵草，不按境界补造高阶材料',()=>{
  for(const saved of [foundationSave,goldenSave]) {
   const before=structuredClone(saved),s=migrateSave(saved);
   expect(saved).toEqual(before);expect(s.stones).toBe(saved.stones);expect(s.herbs).toBe(saved.herbs);

@@ -1,10 +1,9 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it, vi } from "vitest";
-import { createApp, h, shallowRef, nextTick, type App } from "vue";
+import { expect, it } from "vitest";
+
 import { qiReviewCheckpoint } from "../docs/feedback-qi-review-20261118/checkpoint";
 import { actionReceipt } from "../src/action-feedback";
-import { dispatch, validState, type Intent, type State } from "../src/core";
-import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
+import { dispatch, validState, type State } from "../src/core";
 import { bearingTooth, type WakeCore } from "../src/foundation-journey/old-core";
 
 const fresh = qiReviewCheckpoint("training");
@@ -45,32 +44,4 @@ it("未筑基、未见裴铸、异地、虚齿、非法交付或满额时原样�
   expect(turn(maxed,"money").stones).toBe(maxed.stones+32);
   maxed.stones=1e9;
   expect(turn(maxed,"money")).toBe(maxed);
-});
-
-let app:App;
-afterEach(()=>{app?.unmount();document.body.innerHTML="";vi.useRealTimers();});
-it("裴铸现场能试拨、撤手、再按实齿；仅最终交付发命令",async()=>{
-  vi.useFakeTimers();
-  const game=shallowRef(ready);
-  const submit=vi.fn((intent:Intent)=>{game.value=dispatch(game.value,{...intent,id:"bench-ui"});});
-  app=createApp({render:()=>h(FoundationPanel,{game:game.value,busy:false,onAct:submit})});
-  app.mount(document.body.appendChild(document.createElement("div")));
-  const click=async(name:string)=>{
-    const b=[...document.querySelectorAll("button")].find(el=>(el.getAttribute("aria-label")??el.textContent)?.includes(name));
-    expect(b,name).toBeTruthy();
-    expect(b!.disabled).toBe(false);
-    b!.click();
-    await nextTick();await vi.advanceTimersByTimeAsync(5000);await nextTick();
-  };
-  await click("裴铸");await click("催动阵枢");await click("发亮的铜齿");
-  expect(document.body.textContent).toContain("空响");
-  await click("带磨痕的铜齿");await click("暂不交付");
-  expect(document.body.textContent).toContain("交付阵枢 · 护身诀通达");
-  await click("催动阵枢");await click("带磨痕的铜齿");
-  expect(submit).not.toHaveBeenCalled();
-  await click("同拆 · 护身诀通达");
-  expect(submit).toHaveBeenCalledTimes(1);
-  expect(game.value.growth.training.guard).toBe(2);
-  expect(document.body.textContent).toContain("省了整整一月");
-  expect(document.body.textContent).not.toContain("催动阵枢");
 });

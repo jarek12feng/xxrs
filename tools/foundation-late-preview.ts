@@ -4,7 +4,6 @@ import {
   combatFeedback as projectCombatFeedback,
   type CombatFeedback,
 } from "../src/foundation-journey/feedback";
-import FoundationPanel from "../src/foundation-journey/FoundationPanel.vue";
 import {
   journeyCheckpoint,
   journeyPlayer,
@@ -31,10 +30,7 @@ const music = createMusicPlayer(
   (cue) => (playing.value = cue ? musicNames[cue] : "静音"),
 );
 function syncAudio() {
-  const scene = foundationAudioScene(
-    game.value,
-    mode.value === "journey" ? "world" : "arena",
-  )!;
+  const scene = foundationAudioScene(game.value, "arena")!;
   music.scene(scene.music);
   sound.scene("moon", scene.ambient);
 }
@@ -62,9 +58,8 @@ window.addEventListener(
 const combatFeedback = shallowRef<CombatFeedback | null>(null);
 const game = shallowRef(journeyCheckpoint()),
   receipt = shallowRef<ActionReceipt | null>(null),
-  narrow = ref(false),
-  mode = ref("board");
-watch([game, mode], syncAudio, { immediate: true });
+  narrow = ref(false);
+watch(game, syncAudio, { immediate: true });
 let serial = 0;
 function act(intent: Intent) {
   const next = dispatch(game.value, {
@@ -100,20 +95,12 @@ createApp({
           { role: "status" },
           `配乐：${playing.value} · 事件音：${lastCue.value} ${audioErrors.value}`,
         ),
-        h("h1", "筑基行旅与试剑 · 独立验收"),
-        h("p", "检查点由公开命令生成，每步序列化校验，不读写玩家存档。"),
+        h("h1", "筑基试剑 · 独立验收"),
+        h("p", "独立筑基样本，每步序列化校验，不读写玩家存档。"),
         h(
           "button",
           { onClick: () => (narrow.value = !narrow.value) },
           "切换 390px 内容宽度",
-        ),
-        h(
-          "button",
-          {
-            onClick: () =>
-              (mode.value = mode.value === "board" ? "journey" : "board"),
-          },
-          "切换行旅 / 榜单",
         ),
         h(
           "button",
@@ -127,53 +114,7 @@ createApp({
               combatFeedback.value = null;
             },
           },
-          "载入公开命令生成的争魁检查点",
-        ),
-        h(
-          "button",
-          {
-            onClick: () => {
-              game.value = journeyCheckpoint("male", true);
-              mode.value = "journey";
-              receipt.value = null;
-              combatFeedback.value = null;
-            },
-          },
-          "载入圆满试炼检查点",
-        ),
-        h(
-          "button",
-          {
-            onClick: () => {
-              const p = journeyPlayer(journeyCheckpoint("male", true));
-              p.act({ kind: "travel", destination: "estate" });
-              p.act({ kind: "sideInvestigate", side: "estate" });
-              p.fight("estate");
-              p.act({ kind: "sideResolve", side: "estate", outcome: "shared" });
-              game.value = p.state;
-              mode.value = "journey";
-              receipt.value = null;
-              combatFeedback.value = null;
-            },
-          },
-          "载入药庄共同契约回访",
-        ),
-        h(
-          "button",
-          {
-            onClick: () => {
-              const p = journeyPlayer(journeyCheckpoint("male", true));
-              p.fight("culmination");
-              p.cultivate(600);
-              p.act({ kind: "travel", destination: "home" });
-              p.act({ kind: "epilogue" });
-              game.value = p.state;
-              mode.value = "journey";
-              receipt.value = null;
-              combatFeedback.value = null;
-            },
-          },
-          "载入归山尾声检查点",
+          "载入争魁样本",
         ),
         h(
           "button",
@@ -214,22 +155,14 @@ createApp({
               ],
             )
           : null,
-        mode.value === "board"
-          ? h(SocialPanel, {
-              game: game.value,
-              combatFeedback: combatFeedback.value,
-              busy: false,
-              running: false,
-              mode: "arena",
-              onAct: act,
-            })
-          : h(FoundationPanel, {
-              game: game.value,
-              combatFeedback: combatFeedback.value,
-              busy: false,
-              onAct: act,
-              onEquipment: () => act({ type: "equip", technique: "spring" }),
-            }),
+        h(SocialPanel, {
+          game: game.value,
+          combatFeedback: combatFeedback.value,
+          busy: false,
+          running: false,
+          mode: "arena",
+          onAct: act,
+        }),
       ],
     ),
 }).mount("#app");

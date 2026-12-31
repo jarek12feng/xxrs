@@ -1,15 +1,52 @@
 <script setup lang="ts">
 import type { Board } from "./model";
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 const props = defineProps<{
   device: NonNullable<Board["diagram"]>;
   actions: Board["actions"];
 }>();
 const emit = defineEmits<{ move: [number] }>();
 const origin = ref(-1);
+const pulse = ref(0);
+const changed = ref<number[]>([]);
+const stream = ref("");
+// Draw only the footsteps the player has already laid. Rebuild on undo or load.
+const steps = computed(() => {
+  const d = props.device;
+  if (d.kind !== "grid" || d.jump) return [];
+  const cells: number[] = [];
+  d.cells.forEach((c, i) => {
+    if (c.value != null && c.value >= 0) cells[c.value] = i;
+  });
+  return cells.slice(1).map((to, n) => {
+    const from = cells[n]!;
+    return { from, to, x: (from % 4) + 0.5, y: (from >> 2) + 0.5 };
+  });
+});
+// Compare committed positions so keyboard moves, rollback and borrowed moves
+// leave the same traces. No effects on a saved board's initial render.
 watch(
   () => props.device,
-  () => (origin.value = -1),
+  (next, prev) => {
+    origin.value = -1;
+    if (prev.kind !== next.kind) return;
+    const delta = next.cells.flatMap((c, i) => {
+      const old = prev.cells[i];
+      return old && (c.lit !== old.lit || c.value !== old.value) ? [i] : [];
+    });
+    if (!delta.length) return;
+    pulse.value++;
+    changed.value = delta;
+    stream.value = "";
+    if (next.kind === "water" && delta.length === 2) {
+      const [a, b] = delta as [number, number];
+      const rising = next.cells[a]!.value! > prev.cells[a]!.value!;
+      const x = (i: number) => 50 + (i - 1) * 32;
+      const from = x(rising ? b : a),
+        to = x(rising ? a : b);
+      stream.value = `M${from} 21 C${from} -4 ${to} -4 ${to} 21`;
+    }
+  },
 );
 function directs(i: number) {
   const { kind } = props.device;
@@ -62,6 +99,35 @@ function pick(i: number) {
 </script>
 <template>
   <div class="device" :class="device.kind">
+    <svg
+      v-if="steps.length"
+      class="constellation"
+      viewBox="0 0 4 4"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <line
+        v-for="p in steps"
+        :key="p.from + '-' + p.to"
+        :x1="p.x"
+        :y1="p.y"
+        :x2="(p.to % 4) + 0.5"
+        :y2="(p.to >> 2) + 0.5"
+        vector-effect="non-scaling-stroke"
+        pathLength="1"
+      />
+    </svg>
+    <svg
+      v-if="device.kind === 'water' && stream"
+      class="stream"
+      :key="pulse"
+      viewBox="0 0 100 24"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path :d="stream" pathLength="1" />
+      <path :d="stream" pathLength="1" class="droplets" />
+    </svg>
     <template v-if="device.kind === 'ferry'">
       <small class="shore far">彼岸</small
       ><small class="shore near">此岸</small>
@@ -79,8 +145,53 @@ function pick(i: number) {
         on: cell.lit,
         marked: cell.value !== undefined && cell.value >= 0,
       }"
-      :style="{ '--amount': cell.value ?? 0 }"
+      :style="{ '--amount': cell.ticks ?? cell.value ?? 0 }"
     >
+      <b
+        v-if="changed.includes(i) && ['valves', 'rings'].includes(device.kind)"
+        :key="pulse"
+        class="surge"
+        aria-hidden="true"
+      ></b>
+      <svg
+        v-if="device.kind === 'rings' || device.kind === 'valves'"
+        class="rim"
+        viewBox="-40 -40 80 80"
+        aria-hidden="true"
+      >
+        <g v-if="device.kind === 'rings'">
+          <path
+            v-for="j in 5"
+            :key="j"
+            :transform="'rotate(' + (j - 1) * 72 + ')'"
+            d="M-3 -34L0 -39L3 -34Z"
+            :class="{ tick: cell.value === j - 1 }"
+          />
+        </g>
+        <g v-else>
+          <path d="M-26 -18A32 32 0 0 1 26 -18 M-26 18A32 32 0 0 0 26 18" />
+          <path
+            v-if="changed.includes(i)"
+            :key="pulse"
+            class="wave"
+            pathLength="1"
+            d="M-39 0Q-30 -1 -30 -6A31 31 0 0 1 30 -6Q30 -1 39 0"
+          />
+        </g>
+      </svg>
+      <b
+        v-if="cell.target !== undefined"
+        class="waterline"
+        :class="{ aligned: cell.value === cell.target }"
+        :style="{ bottom: cell.target * 100 + '%' }"
+        aria-hidden="true"
+      ></b>
+      <small
+        v-if="device.kind === 'grid' && !device.jump && cell.value! > 0"
+        class="footfall"
+        aria-hidden="true"
+        >{{ cell.value }}</small
+      >
       <template v-if="device.kind === 'scales'">
         <svg
           viewBox="0 0 170 78"
@@ -365,14 +476,140 @@ function pick(i: number) {
 }
 .grid {
   display: grid;
+  position: relative;
   width: max-content;
   grid-template-columns: repeat(4, clamp(55px, 5vw, 80px));
   gap: 3px;
+}
+.constellation {
+  position: absolute;
+  inset: -1.5px;
+  width: calc(100% + 3px);
+  height: calc(100% + 3px);
+  pointer-events: none;
+  z-index: 1;
+  stroke: #99ffe0;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 3px #6dfbe5);
+}
+.constellation line {
+  stroke-dasharray: 1;
+  animation: draw 0.25s ease-out;
+}
+.grid .marked span {
+  padding-inline: 0.2em;
+  background: #223534;
+  border-radius: 0.4em;
+}
+.grid .on span {
+  background: #185e59;
+}
+.rim {
+  position: absolute;
+  width: 138%;
+  height: 138%;
+  fill: none;
+  stroke: #b59a62;
+  pointer-events: none;
+}
+.rim .tick {
+  fill: #ffe9a5;
+  stroke: #fff1ca;
+  filter: drop-shadow(0 0 2px #ffcc6b);
+}
+.rim .wave {
+  stroke: #ffdb91;
+  stroke-width: 2;
+  stroke-dasharray: 0.45 1;
+  animation: ripple 0.52s ease-out both;
+}
+.on .rim .wave {
+  stroke: #b4ffed;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes ripple {
+  from {
+    stroke-dashoffset: 0.45;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
 }
 .grid .piece {
   height: clamp(26px, 4.3vh, 45px);
   border: 1px solid #97784b70;
   background: #061e1f;
+}
+.footfall {
+  position: absolute;
+  right: 3px;
+  bottom: 0;
+  font: 0.74em/1.2 system-ui;
+  color: #ffdf94;
+}
+.water {
+  position: relative;
+  gap: 11%;
+  margin-top: 3.5vh;
+}
+.waterline {
+  position: absolute;
+  width: 100%;
+  border-top: 2px dashed #f6cb79;
+  translate: 0 100%;
+}
+.waterline.aligned {
+  border-top: 3px solid #cbffea;
+  box-shadow: 0 0 9px #32ffe4;
+}
+.stream {
+  pointer-events: none;
+  position: absolute;
+  width: 100%;
+  height: 5vh;
+  top: -3.4vh;
+  fill: none;
+  stroke: #a2ffec;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.26 1;
+  filter: drop-shadow(0 1px 2px #6ffffa);
+}
+.stream path {
+  animation: pour 0.55s ease-in-out both;
+}
+.stream .droplets {
+  stroke-dasharray: 0.01 0.06 0.04 1;
+  stroke-width: 0.88;
+  animation-delay: 0.12s;
+}
+.surge {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid #e1c589;
+  border-radius: 50%;
+  animation: surge 0.48s ease-out both;
+}
+.on .surge {
+  border-color: #9dffec;
+}
+@keyframes surge {
+  to {
+    scale: 1.32;
+    opacity: 0;
+  }
+}
+@keyframes pour {
+  from {
+    stroke-dashoffset: 0.27;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
 }
 .grid .marked {
   border-color: #edc881;
@@ -431,6 +668,23 @@ function pick(i: number) {
   transform: translateY(calc((1 - var(--amount)) * 100%));
   transition: transform 0.55s ease-in-out;
 }
+.water .on i::before,
+.water .on i::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  width: 110%;
+  left: -5%;
+  height: 12px;
+  border-radius: 50%;
+  background: #affee8;
+  opacity: 0.5;
+}
+.water .on i::after {
+  border: 1px solid #cffff3;
+  background: none;
+  opacity: 0.85;
+}
 @keyframes drop {
   from {
     transform: scale(1.5);
@@ -449,6 +703,11 @@ function pick(i: number) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .stream,
+  .surge,
+  .wave {
+    display: none;
+  }
   .device *,
   .device *::after {
     animation: none !important;

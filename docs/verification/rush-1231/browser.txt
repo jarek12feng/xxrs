@@ -1,0 +1,45 @@
+blade1937combogate 天门重现 []
+blade1937combo split 界骨蓄雷 · 第三合落雷 裂界关 · 元婴圆满
+blade1937combo protect 界骨引雷反击 · 第三合落雷 护婴关 · 元婴圆满
+blade1937combo mark 余雷护体 · 第三合落雷 定标关 · 元婴圆满
+END blade1937combo 跳过演出
+第 8832 月
+青玄行记 · 飞升
+blade1937rushgate 天门重现 []
+blade1937rush split  裂界关 · 元婴圆满
+blade1937rush protect  护婴关 · 元婴圆满
+blade1937rush mark  定标关 · 元婴圆满
+blade1937rush mark  定标关 · 元婴圆满
+END blade1937rush 跳过演出
+第 8825 月
+青玄行记 · 飞升
+breath63211combogate 天门重现 []
+breath63211combo split 界骨蓄雷 · 第三合落雷 裂界关 · 元婴圆满
+breath63211combo protect 界骨引雷反击 · 第三合落雷 护婴关 · 元婴圆满
+breath63211combo mark 余雷护体 · 第三合落雷 定标关 · 元婴圆满
+END breath63211combo 跳过演出
+第 8120 月
+青玄行记 · 飞升
+breath63211rushgate 天门重现 []
+breath63211rush split  裂界关 · 元婴圆满
+breath63211rush protect  护婴关 · 元婴圆满
+breath63211rush protect  护婴关 · 元婴圆满
+breath63211rush mark  定标关 · 元婴圆满
+breath63211rush mark  定标关 · 元婴圆满
+END breath63211rush 跳过演出
+第 8113 月
+青玄行记 · 飞升
+spring33041combogate 天门重现 []
+spring33041combo split 界骨蓄雷 · 第三合落雷 裂界关 · 元婴圆满
+spring33041combo protect 界骨引雷反击 · 第三合落雷 护婴关 · 元婴圆满
+spring33041combo mark 余雷护体 · 第三合落雷 定标关 · 元婴圆满
+END spring33041combo 跳过演出
+第 7453 月
+青玄行记 · 飞升
+spring33041rushgate 天门重现 []
+spring33041rush split  裂界关 · 元婴圆满
+spring33041rush protect  护婴关 · 元婴圆满
+spring33041rush mark  定标关 · 元婴圆满
+END spring33041rush 跳过演出
+第 7443 月
+青玄行记 · 飞升

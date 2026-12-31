@@ -7,7 +7,7 @@ export function duanAtPass(s:State) {
   return s.social.gender === "male" && s.realm === 1 && s.month < firstRosterEnds && s.adventure.road.stage === "pass"
     && !s.adventure.road.passed && s.qiJourney.narrative.pursuit === "yielded"
     && s.foundationJourney.location === "home" && s.secretPact.site === "away"
-    && s.sectContest.stage !== "entered" && !s.shortLoops.work && !activityInterruption(s);
+    && s.sectContest.stage !== "entered" && !activityInterruption(s);
 }
 export function settleDuan(s:State, choice:DuanChoice) {
   const n = s.qiJourney.narrative;

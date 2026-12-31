@@ -85,25 +85,6 @@ it("identifies the female player's male companion without changing the saved rel
   expect(actionReceipt(visiting, n, c)?.person?.name).toBe("尹照川");
   expect(n).toEqual(copy);
 });
-it("records the lamp as a new ability rather than an empty resource action", () => {
-  let s = mistCheckpoint();
-  for (const action of [
-    "receive",
-    "accept",
-    "companion",
-    "station",
-    "decode",
-    "gate",
-    "steady",
-    "challenge",
-  ] as const)
-    s = send(s, { type: "mist", action });
-  const c = { type: "mist", action: "read" } as const,
-    n = send(s, c),
-    r = actionReceipt(s, n, c)!;
-  expect(n.adventure.mist.lamp).toBe(true);
-  expect(r.scene?.unlocks.join()).toContain("获得探灵灯");
-});
 it("a genuine combat defeat shows increased injury and no victory reward", () => {
   const s = mistCheckpoint();
   s.social.arena.duel = {

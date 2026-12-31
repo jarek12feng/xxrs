@@ -30,7 +30,9 @@ export async function prepareFilm(canvas: HTMLCanvasElement, film: Screening, ge
   }
   if (film.kind === "stillRiver") {
     const { prepareStillRiver } = await import("../cloud-prologue/still-river");
-    return prepareStillRiver(canvas);
+    const volume = game?.qiJourney.volume;
+    const flags = volume?.scene === "shore" ? volume.flags : undefined;
+    return prepareStillRiver(canvas, flags?.boat ? "boat" : flags?.rope ? "basket" : undefined);
   }
   if (film.kind === "conclave") {
     const { prepareConclave } = await import("../conclave/cinema/arrival");

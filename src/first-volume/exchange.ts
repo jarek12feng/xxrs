@@ -1,5 +1,6 @@
 import { counterPattern, pivot, openingText } from "../insights/turning";
 import { secretBeat, breakWard } from "../combat";
+import { wardOpening, type WardTarget } from "../combat/ward-opening";
 import { formPlan } from "../insights/combat";
 import {
   autoDecision,
@@ -18,9 +19,13 @@ import {
   readiness,
   chainWindow,
 } from "../combat/game";
-import { openingLesson } from "./lessons";
+import { openingLesson, repeatTrial } from "./lessons";
+import { schoolResponse } from "../progression/school-response";
+import { waterForm } from "../puzzles/water-legacy";
+import { evaluateEquipment } from "../equipment/effects";
 import type { Page } from "./actions";
 import { changing, familiar, opponent, responses } from "./encounters";
+import { chasingYan } from "./yan-rematch";
 
 export function exchangeOptions(p: Page) {
   const { v, s, f, main } = p;
@@ -57,6 +62,15 @@ export function exchangeOptions(p: Page) {
       adjustments.push({phase:"exchange",damage:4,incoming:f.stoneEcho?-15:-7,note:"循声避开石轴"});
   }
   const lesson = openingLesson(s);
+  const repeat = !v.turn ? repeatTrial(s, v.route) : undefined;
+  const knownMove = repeat?.foe === foe ? repeat.receipt : "";
+  const rematch = !v.turn && chasingYan(s) ? "凝元分劲，截住袖剑" : "";
+  if (rematch) adjustments.push({
+    phase: "exchange", whenCorrect: true, damage: 10, incoming: -6, note: rematch,
+  });
+  if (knownMove) adjustments.push({
+    phase: "exchange", whenCorrect: true, damage: 36, incoming: 0, note: knownMove,
+  });
   if (lesson) adjustments.push({
     phase: "exchange",
     damage: 22,
@@ -96,7 +110,7 @@ export function exchangeOptions(p: Page) {
       damage: 0,
       note: "试阵护身。",
     });
-  const opening = Math.max(lesson ? 1 : 0, familiar(v, main));
+  const opening = Math.max(lesson || knownMove || rematch ? 1 : 0, familiar(v, main));
   const learned =
     v.turn < opening ||
     (f.clue && foe === "badger") ||
@@ -112,25 +126,30 @@ export function exchangeOptions(p: Page) {
     move: Move,
     art?: CombatArt,
     useHerbs = false,
+    aim?: WardTarget,
   ) {
     const correct=move===expected || move===extra?.move;
     const blocked = !!(!lesson && f.shield && !correct);
     const intent = planForm?.(move,art);
     const echo = intent?.resolve(correct);
-    const ward=breakWard(beat,0,v.prev,move);
-    const quote = tacticalPreview(s, {
+    const strike=aim?.exchange;
+    const ward=aim?.missed ? undefined : breakWard(beat,0,v.prev,move);
+    const chain = schoolResponse(s,v.prev,move,correct);
+    const tide = waterForm(s, v.turn, move);
+    const preview = (stats: typeof power) => tacticalPreview(s, {
       battle,
       encounter,
-      power,
+      power: stats,
       move,
       effect: v.prev,
-      adjustments: [...adjustments,...(ward?[ward]:[]),...(echo?[echo]:[])],
+      adjustments: [...adjustments,...(ward?[ward]:[]),...(echo?[echo]:[]),...(chain?[chain]:[]),...(strike?[strike]:[]),...(tide?[tide]:[])],
       arrayCore,
       useHerbs,
       counterplay: { foe: target.kind, realm: 0, exposedArray: arrayCore },
       interrupted: blocked ? "护腕碎裂，挡下这一击。" : lesson?.opening,
       art: art ? { id: art, context } : undefined,
     });
+    const quote = preview(power);
     if (!quote) return;
     const result = executeBattleAction(
       battle,
@@ -143,7 +162,22 @@ export function exchangeOptions(p: Page) {
     const { damage, incoming, healing, herbs } = result;
     return {
       id,
-      echo:[ward?.note,echo?.note].filter(Boolean).join(" · "), formHint:extra && move===extra.move?openingText(extra):intent?.hint, setup: intent?.setup,
+      missed: aim?.missed,
+      // Compare only the committed opening exchange. Keep the same technique,
+      // temper and roll, removing just the weapon's base damage or protection.
+      relic() {
+        const item = s.journey.equipped;
+        if (battle.turn || !item) return "";
+        const base = evaluateEquipment(s, {kind:"base"}).sources.find(x => x.source === item);
+        if (!base) return "";
+        const plain = executeBattleAction(battle, s.herbs, {resolution:"journey", turnLimit:10},
+          () => preview({...power, damage:power.damage-base.damage, armor:power.armor-base.armor}), {move,art});
+        if (!plain) return "";
+        if (item === "sword" && damage > plain.damage) return "听松灵剑 · 伤敌 +" + (damage - plain.damage);
+        if (item === "vial" && incoming < plain.incoming) return "归元灵瓶 · 承伤 −" + (plain.incoming - incoming);
+        return "";
+      },
+      echo:[result.exchange.correct && (knownMove || rematch),strike?.note,ward?.note,echo?.note, chain && (!chain.recovery || healing) && chain.note,tide?.note].filter(Boolean).join(" · "), formHint:extra && move===extra.move?openingText(extra):intent?.hint, setup: intent?.setup,
       name,
       move,
       blocked,
@@ -180,7 +214,7 @@ export function exchangeOptions(p: Page) {
     if (row) choices.push(row);
   }
   if (main === "spring" && s.herbs) {
-    const guard = option("herb", "含草运长春诀", "guard", undefined, true);
+    const guard = option("herb", "化药回春", "guard", undefined, true);
     if (guard?.forecast.herbs) choices.push(guard);
   }
   const decision = autoDecision(
@@ -191,6 +225,7 @@ export function exchangeOptions(p: Page) {
     undefined,
     {
       commitToEnd: true,
+      heavy: !concealed && expected === "guard",
       playerMax: power.hp,
       enemy: battle.enemy,
       enemyMax: target.hp,
@@ -202,6 +237,10 @@ export function exchangeOptions(p: Page) {
   );
   return {
     choices,
+    openings: wardOpening(beat,v.prev,v.roll,main).flatMap(a => {
+      const row = option(a.id,a.name,a.move,undefined,false,a);
+      return row ? [{ ...a, row }] : [];
+    }),
     lesson,
     automatic: (beat && f.stoneEcho && (foe==="idol" || foe==="lord") && v.turn<2
       ? choices.find(c=>c.id===expected && c.result.outcome!=="loss")

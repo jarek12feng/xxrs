@@ -1,18 +1,13 @@
 // @vitest-environment happy-dom
 import { createApp, h, nextTick, shallowRef, type Component, type App } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createGame, dispatch, turnPreview, type Intent, type State } from "../src/core";
-import QiJourneyPanel from "../src/qi-journey/QiJourneyPanel.vue";
-import { qiBattleForecast } from "../src/qi-journey/battle-forecast";
-import ExpeditionPanel from "../src/expedition/ExpeditionPanel.vue";
+import { dispatch, turnPreview, type Intent, type State } from "../src/core";
 import RescueCombat from "../src/opening-combat/RescueCombat.vue";
 import SocialPanel from "../src/SocialPanel.vue";
 import { rescueCheckpoint, arenaBattleCheckpoint } from "../tools/early-combat-checkpoint";
-import { foundationStep } from "../tools/foundation-playthrough";
 import { arenaAutoForecast } from "../src/arena/forecast";
 import { freshSpirit } from "../src/combat/spirit-order";
 import { arenaFixture } from "../tools/growth-balance";
-import { expeditionSession } from "../tools/expedition-simulation";
 
 let app: App;
 beforeEach(() => { vi.useFakeTimers(); localStorage.clear(); });
@@ -61,45 +56,6 @@ async function run() {
   await vi.advanceTimersByTimeAsync(1600);
 }
 
-function trialCheckpoint(trial: "medicine" | "sect" | "wander", spring = false) {
-  let s = createGame("试炼", "wood", 42, "insightful", "male");
-  for (let i = 0; i < 500; i++) {
-    if (s.qiJourney.duel && s.qiJourney.trial === trial && !!s.qiJourney.valleyTrial === spring) return s;
-    s = dispatch(s, { ...foundationStep(s, true, trial), id: "trial-prep-" + i });
-  }
-  throw Error("试炼未开始 " + trial);
-}
-it.each(["medicine", "sect", "wander"] as const)("炼气 %s 试炼每合只派发攻守，不代选后续行程", async trial => {
-  const initial = trialCheckpoint(trial);
-  const { game, commands, replay } = mount(QiJourneyPanel, initial);
-  await plan();
-  await run();
-  expect(commands.length).toBeGreaterThan(0);
-  for (const cmd of commands) expect(cmd).toMatchObject({ type: "qiJourney", action: expect.stringMatching(/^(strike|guard|discern)$/) });
-  expect(game.value.qiJourney.duel).toBeNull();
-  expect(game.value.herbs).toBe(initial.herbs + (trial === "medicine" ? 4 : 0));
-  expect(game.value).toEqual(replay());
-});
-
-it("药泉能取草时收手，不替玩家投药、取草或再打一合", async () => {
-  let initial = trialCheckpoint("medicine", true);
-  for (let i = 0; i < 2; i++) initial = dispatch(initial, { type: "qiJourney", action: "valley:observe", id: "observe-" + i });
-  const { commands, game } = mount(QiJourneyPanel, initial);
-  await plan("guard");
-  const cost = qiBattleForecast(initial, "guard")!.herbs;
-  if (cost) await set("本场灵草上限", String(cost));
-  await run();
-  expect(commands).toEqual([{ type: "qiJourney", action: "guard" }]);
-  expect(document.querySelector(".harvest-bar")?.textContent).toContain("沿缝取草");
-  expect(game.value.herbs).toBe(initial.herbs - cost);
-  await click("查看战术与撤退");
-  await click("自动斗法");
-  expect(button("开始斗法").disabled).toBe(true);
-  expect(document.querySelector(".duel-plan")?.textContent).toContain("取草");
-  await vi.advanceTimersByTimeAsync(4000);
-  expect(commands).toHaveLength(1);
-});
-
 it("山祠只在真实救援交锋中依次稳门、辨流、截阵，救出药工后停止", async () => {
   const { game, commands, replay } = mount(RescueCombat, rescueCheckpoint());
   await plan("guard");
@@ -110,26 +66,6 @@ it("山祠只在真实救援交锋中依次稳门、辨流、截阵，救出药�
   expect(game.value.adventure.rescue).toBeNull();
   expect(game.value.adventure.step).toBe("home");
   expect(game.value).toEqual(replay());
-});
-
-it("车尾首合能查看方案，保篓或护人的取舍由玩家亲自决定", async () => {
-  const route = expeditionSession(42, "sword");
-  route.send({ type: "expedition", action: "accept" });
-  route.send({ type: "expedition", action: "enter" });
-  const { game, commands } = mount(ExpeditionPanel, route.state);
-  await click("自动斗法");
-  expect(document.querySelector(".duel-plan")?.textContent).toContain("药篓");
-  expect(button("开始斗法").disabled).toBe(true);
-  await vi.advanceTimersByTimeAsync(1500);
-  expect(commands).toHaveLength(0);
-  await click("手动斗法");
-  document.querySelector<HTMLButtonElement>('[data-combat-command="discern"]')!.click();
-  await vi.advanceTimersByTimeAsync(2200);
-  expect(game.value.expedition.cargo).toBe("scattered");
-  await plan();
-  await run();
-  expect(commands.length).toBeGreaterThan(1);
-  expect(game.value.expedition.cargo).toBe("scattered");
 });
 
 it("听松擂台按公开报价出招，行动前不掷骰，结算与手动重放一致", async () => {

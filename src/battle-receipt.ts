@@ -1,4 +1,4 @@
-import { deliveryScene } from "./expedition/cargo";
+
 import type { ActionReceipt } from "./action-feedback";
 import type { battleConclusion } from "./battle-conclusion";
 import type { State } from "./world";
@@ -41,14 +41,11 @@ export function mergeBattleReceipt(
   const receiptTitle =
     receipt?.title && receipt.title !== "行动已完成" ? receipt.title : "";
   const combined = after.status === "dead" ? battle.title : mergeTitle(battle.title, receiptTitle);
-  const delivery = before.expedition?.duel && before.expedition.cleared === 0 && after.expedition.cleared === 1
-    ? deliveryScene(after.expedition.cargo) : null;
-  const title = delivery ? "药车抵达青嶂关" : combined.length <= TITLE_MAX ? combined : battle.title;
+  const title = combined.length <= TITLE_MAX ? combined : battle.title;
   return {
     ...receipt,
     battle: true,
     ...(battle.unlock ? { unlocks: [...new Set([...(receipt?.unlocks ?? []), battle.unlock])] } : {}),
-    ...(delivery ? { escortDelivery: delivery } : {}),
     title,
     tone: battle.tone,
     ritual: receipt?.ritual ?? null,
@@ -62,7 +59,7 @@ export function mergeBattleReceipt(
           battle.body,
           ...(receipt?.notes ?? []),
         ]
-          .map((line) => (delivery && line.startsWith(delivery.text) ? line.slice(delivery.text.length) : line).trim())
+          .map((line) => line.trim())
           .filter(Boolean),
       ),
     ],

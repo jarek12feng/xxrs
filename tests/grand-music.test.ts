@@ -8,9 +8,13 @@ import { films } from "../src/presentation/cinema";
 const manifest = JSON.parse(readFileSync("docs/audio-candidates/20261030/manifest.json", "utf8"));
 const lengths = new Map<string, number>(Object.values(films).map(f => [f.music, f.seconds]));
 lengths.set("grand-first-flight", 9);
-// The earlier arrangements remain available alongside the new film scores.
-lengths.set("cinema-grand-golden", films.golden.seconds);
-lengths.set("cinema-grand-wall", films.cloudWall.seconds);
+
+it("每首定长大演出配乐都有对应的现行影片", () => {
+  const cues = Object.keys(grandScores).filter(cue => cue.startsWith("cinema-"));
+  expect(cues.sort()).toEqual(
+    Object.values(films).map(f => f.music).filter(cue => cue.startsWith("cinema-grand-")).sort(),
+  );
+});
 
 it.each(Object.keys(grandScores) as (keyof typeof grandScores)[])("%s 母带、发行曲目与播放方式一致", cue => {
   const item = manifest.assets.find((a: { id: string }) => a.id === cue);

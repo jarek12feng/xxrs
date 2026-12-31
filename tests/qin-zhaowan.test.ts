@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
-import { createGame, dispatch, migrateSave, validState, type State, type Intent } from "../src/core";
-import { readSpring } from "./read-thunder-routes";
+import { dispatch, migrateSave, validState, type State, type Intent } from "../src/core";
+import { goldenFighter, nascentFighter } from "./realm-fixtures";
+import { lastWinter } from "../src/sect-return/mentor";
 import { qinOffer, type QinAction } from "../src/qin-zhaowan/rules";
 import { qinFight } from "../src/qin-zhaowan/fight";
 import { beforeCrossing } from "./legacy-world";
@@ -17,11 +18,17 @@ function play(s: State, a: Intent, id: string) {
 }
 const choose = (s:State,choice:QinAction["choice"],moves?:Move[]) =>
   play(s,{type:"proofChronicle",action:{kind:"qin",choice,moves}}, "qin-"+choice);
-const route = (s:State, start:number, end:number) => (readSpring as Intent[]).slice(start,end)
-  .reduce((g,a,i) => play(g,a,"r"+(start+i)),s);
-const ferry = () => route(createGame("林知远","wood",277,"sturdy","male"),0,360);
+// 只移动场景日期以检查相约间隔，不重放境界突破或外海行程。
+function dated(s: State, month: number): State {
+  return { ...s, month, age: s.age + month - s.month };
+}
+function ferry(){
+  const s = dated(goldenFighter(),1980);
+  expect(validState(s)).toBe(true);
+  return s;
+}
 const blood = (s:State,choice:"bloodEdge"|"bloodHand"|"bloodInk") => play(s,
-  {type:"proofChronicle",action:{kind:"blood",choice,moves:choice==="bloodHand"?[]:["discern","guard","strike","discern","guard","strike"]}},choice);
+  {type:"proofChronicle",action:{kind:"blood",choice,moves:choice==="bloodHand"?[]:["discern","guard","strike"]}},choice);
 function respond(s: State) {
   const moves:Move[]=[];
   const fight=qinOffer(s)!.fight!;
@@ -67,7 +74,7 @@ it("炉边认识俞枭，不能重领或污染旧版",()=>{
   const n=choose(s,"qinOre");
   expect(n.workshop.iron).toBe(s.workshop.iron+1);
   expect(qinOffer(n)).toBeUndefined();
-  expect(migrateSave({...beforeCrossing(s),version:157})).toEqual(beforeCrossing(s));
+  expect(()=>migrateSave({...beforeCrossing(s),version:157})).toThrow();
   expect(()=>migrateSave({...beforeCrossing(n),version:157})).toThrow();
   expect(dispatch(n,{type:"proofChronicle",action:{kind:"qin",choice:"qinOre"},id:"again"})).toBe(n);
   expect(qinOffer(journeyCheckpoint("female"))).toBeUndefined();
@@ -86,51 +93,51 @@ function hall(s:State,choice:HallKey) {
   return play(s,{type:"proofChronicle",action:{kind:"hall",choice,
     moves:choice==="judgeInk"?["discern","guard","strike","discern","guard","strike"]:undefined}}, "hall-"+choice);
 }
-function cross(s:State,kind:"home"|"sail"){
-  return play(s,{type:"outerSea",action:{kind}},kind+s.month);
-}
 const ties=(s:State)=>[s.social,s.ties,s.foundationJourney.bond,s.nascentSoul.covenant,s.nascentSoul.ceremony];
 it("从古渡到北岭，结契才有茶，拒谈才发战帖，刀下生死可以读档",()=>{
-  let s=route(createGame("林知远","wood",277,"sturdy","male"),0,341);
+  let s=ferry();
+  s.outerSea.location="home";
   s=hall(hall(hall(s,"goldWard"),"saveWen"),"takeSeat");
-  s=blood(route(s,341,360),"bloodEdge");
-  let index=360;
-  const visit=(page:string)=>{
-    while(!qinOffer(s) && index<420) {
-      s=route(s,index,index+1);
-      index++;
-    }
+  s.outerSea.location="ferry";
+  s=blood(s,"bloodEdge");
+  const visit=(page:string,months:number)=>{
+    expect(qinOffer(dated(s,s.month+months-1))).toBeUndefined();
+    s=dated(s,s.month+months);
     expect(qinOffer(s)?.page).toBe(page);
   };
-  visit("question");
+  visit("question",3);
   s=choose(s,"qinWords");
-  const lost=choose(s,"qinLost",["strike","strike"]);
+  const lost=choose(s,"qinLost",["strike","strike","strike"]);
   expect(lost.injury).toBe(Math.min(6,s.injury+1));
   expect(dispatch(s,{type:"proofChronicle",action:{kind:"qin",choice:"qinStop",moves:["strike"]},id:"cheat"})).toBe(s);
   const won=respond(s);
   expect(qinOffer(choose(s,"qinKilled",won))).toBeUndefined();
   s=choose(s,"qinStop",won);
-  visit("fire");
+  visit("fire",2);
   const scar=choose(s,"qinScar");
   expect(qinLife(scar.proofChronicle!.entries,3000).stage).toBe("金丹");
   expect(nextPage(scar.proofChronicle!.entries,6000,3)).toBe("late");
   const both=choose({...s,workshop:{...s.workshop,ward:1},journey:{...s.journey,equipped:null}},"qinBoth");
   expect(both.workshop.ward).toBe(0);
   s=choose(s,"qinSave");
-  visit("shadow");
+  visit("shadow",3);
   s=choose(s,"qinPaid",respond(s));
-  visit("repair");
+  visit("repair",2);
   s=choose(s,"qinMend");
-  visit("parcel");
+  visit("parcel",2);
   s=choose(s,"qinGift");
-  visit("sunset");
+  visit("sunset",1);
   expect(qinOffer(choose(s,"qinPart"))).toBeUndefined();
   expect(ties(choose(s,"qinFriends"))).toEqual(ties(s));
   s=choose(s,"qinSunset");
-  // 折锋诀让离照一役提前一招结束，原路线的第 529 手已无对手。
-  s=route(s,index,528);
-  expect(s.log[0]?.text).toContain("离照雷痕");
-  s=hall(hall(cross(route(s,529,625),"home"),"soulWard"),"wenReunion");
+  // 元婴场景只沿用上方实际选择写下的见闻。
+  const elder=nascentFighter();
+  elder.proofChronicle=structuredClone(s.proofChronicle);
+  elder.outerSea.location="home";
+  expect(validState(elder)).toBe(true);
+  s=hall(hall(elder,"soulWard"),"wenReunion");
+  expect(qinOffer(s)).toBeUndefined();
+  s=play(s,{type:"goldenStory",action:{kind:"companion"}},"confirm-golden");
   expect(qinOffer(s)).toBeUndefined();
   const pair=structuredClone(s);
   pair.foundationJourney.bond="covenant";
@@ -144,7 +151,7 @@ it("从古渡到北岭，结契才有茶，拒谈才发战帖，刀下生死可�
   expect(validState({...s,proofChronicle:tea.proofChronicle})).toBe(false);
   pair.foundationJourney.whereabouts="away";
   expect(qinOffer(pair)).toBeUndefined();
-  s=hall(hall(hall(cross(route(cross(s,"sail"),625,676),"home"),"wenIncense"),"sendGuard"),"judgeInk");
+  s=hall(hall(hall(dated(s,lastWinter),"wenIncense"),"sendGuard"),"judgeInk");
   const end=choose(choose(s,"qinAdmit"),"qinFar");
   expect(ties(end)).toEqual(ties(s));
   expect(qinOffer(migrateSave(end))).toBeUndefined();
@@ -154,4 +161,4 @@ it("从古渡到北岭，结契才有茶，拒谈才发战帖，刀下生死可�
   const death=choose(duel,"qinFall",["strike","strike","strike","strike"]);
   expect(migrateSave(death).death?.cause).toBe("listeningSnow");
   expect(qinOffer(death)).toBeUndefined();
-},60000);
+});

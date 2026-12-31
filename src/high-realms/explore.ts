@@ -28,20 +28,20 @@ import { luPresent, lives } from "../timeline/cultivators";
 import { chiRoad } from "../second-volume/return-visits";
 
 const names: Record<string, [string, string, number]> = {
-  twinRiver: ["两界河", "双重传承 · 纪闻霜在等一盏灯", journeyMonths.twinRiver],
+  twinRiver: ["两界河", "归灯诀 · 雷下转守护心念", journeyMonths.twinRiver],
   heavenScale: [
     "天衡遗府",
-    "三重传承 · 阙行舟已到碑林",
+    "归窍剑图 · 辨影后出剑",
     journeyMonths.heavenScale,
   ],
-  inkstone: ["山河砚池", "试灵宝 · 青山倒悬", journeyMonths.inkstone],
-  shuttle: ["天外梭门", "以山河砚定门 · 试通天灵宝", journeyMonths.shuttle],
+  inkstone: ["山河砚池", "山河砚 · 转守反震，可定梭门", journeyMonths.inkstone],
+  shuttle: ["天外梭门", "太虚梭 · 穿隙反击，天外赶路至多两月", journeyMonths.shuttle],
   forgeEcho: ["洞府 · 丹火自明", "器纹引雷 · 失手会震裂器纹", 0],
   stranger: ["洞府 · 门外的自己", "分念追踪 · 有人同来争法", 0],
-  undercurrent: ["潮隙深廊", "十年一潮 · 澄神玉髓", journeyMonths.undercurrent],
-  palace: ["归潮深殿", "潮隙只容一人 · 霜法残卷", journeyMonths.palace],
+  undercurrent: ["潮隙深廊", "澄神玉髓 · 炼化后神识上限增六", journeyMonths.undercurrent],
+  palace: ["归潮深殿", "霜页 · 可学截招或留针痕追查母印", journeyMonths.palace],
   letter: ["古渡 · 未寄的信", "石匣上的旧字", 2],
-  starRuins: ["回星墟", "主盘和侧盘同时沉落", journeyMonths.starRuins],
+  starRuins: ["回星墟", "回星双盘 · 可错开界外身取界骨", journeyMonths.starRuins],
 };
 export function trailNotes(p: Page) {
   return [
@@ -93,7 +93,7 @@ export function openPaths(p: Page) {
         ? "山外浮起半卷残经"
         : "门下浮现半行墨迹"
       : options.includes("inkstone")
-        ? "潮底映出一座倒山"
+        ? "潮底倒山，传有卸劲反震的灵宝"
         : options.includes("shuttle")
           ? "砚底裂了一线天光"
           : "分念入旧地，寻天外奇观";
@@ -121,7 +121,26 @@ export function openPaths(p: Page) {
     action.side = true;
     action.section = "洞府";
   }
-  add("paths", "游历与洞府", omen, () => {
+  const gateLead = v.scene === "gate" && (
+    p.has("sky-skyWall") && options.includes("thunderWell")
+      ? "循界骨取雷脊，强攻三关各可落雷"
+      : p.has("sky-thunderWell") && options.includes("skyWall")
+        ? "携雷脊寻界骨，强攻三关各可落雷"
+      : p.main === "spring" && options.includes("headwater")
+        ? "长春与源水相合，护婴多回气"
+        : p.main === "breath" && options.includes("starSea")
+          ? "归元照倒星，定标前两合破影更利"
+          : ""
+  );
+  const lead = gateLead || (
+    options.includes("twinRiver") && ["test", "heart"].includes(v.scene)
+      ? "两界河有归灯诀，可护心念渡雷"
+      : options.includes("skyWall") && v.scene === "gate"
+        ? "界外双峰间有界骨，可卸裂界反震"
+        : options.includes("headwater") && v.scene === "gate"
+          ? "循逆流寻源水，护婴时可续脉"
+          : omen);
+  add("paths", "游历与洞府", lead, () => {
     v.trip = { place: "paths", step: 0, side: 0 };
     b.last = "山水入眼。此刻收念，还来得及。";
   });
@@ -188,7 +207,7 @@ export function explore(p: Page) {
           : place === "undercurrent" && has("heldJade")
             ? "携玉匣回石台炼化"
             : unknown
-              ? "循迹前往 · 山河图可查探" + (alert ? " · " + alert : "")
+              ? "传闻可寻" + clue + (alert ? " · " + alert : "")
               : place === "pear" && v.power >= 2399
                 ? "长关已尽 · 可取枝回园护婴"
                 : clue + (alert ? " · " + alert : ""),
@@ -295,12 +314,17 @@ export function explore(p: Page) {
       const jade = k === "inkstone",
         id = jade ? "jade" : "sky",
         gear = ascendants[id],
-        offer = offering(s,id);
+        offer = offering(s,id),
+        clue = secretBeat(s.realm, id, 0)!.clue;
       show(
         jade ? "山河砚池" : "天外梭门",
-        jade
-          ? "池上一滴墨，水底万重山。你抬手，水里的青山也跟着抬高一寸。碑上只刻了四个字，去而复还。"
-          : "半截剑锋穿过裂缝。前人留下的影子气息微弱，身子一矮，竟从剑光背后遁了出去。",
+        t.step
+          ? jade
+            ? "砚灵翻掌，池底群山尽数倒悬。那滴墨悬在你眉心，越来越重。"
+            : "梭灵抖开万道剑光，独留一线天隙。山河砚已压不住那道缝了。"
+          : jade
+            ? "满池墨痕都干了，独留一滴。指尖一点，水底万山接住指力，又原封不动地撞了回来。"
+            : "山河砚镇住梭门。万道剑光里只剩一缕旧影，气息将绝，忽从剑隙穿出，一指点在执剑人眉心。",
         "" + (jade ? "ink-pool" : "shuttle"),
         "",
         "grand-ruins",
@@ -311,8 +335,8 @@ export function explore(p: Page) {
           (offer.note ? offer.note+" · 唤醒" : "以器髓唤醒") + gear.name,
           offer.price,
           offer.months,
-          secretBeat(s.realm, id, 0)!.clue,
-          () => step(1, "器灵抬手。" + secretBeat(s.realm, id, 0)!.clue + "。认主后，" + gear.hint),
+          (jade ? "卸劲反震" : "穿隙反击") + " · 须胜器灵，退败耗尽器髓",
+          () => step(1, gear.name + "醒了。" + clue + "。"),
         );
       else
         fight(
@@ -323,7 +347,7 @@ export function explore(p: Page) {
           soul ? (jade ? 70 : 79) : 51,
           (w) => {
             if (!w) {
-              step(0, "器髓散尽，"+gear.name+"仍在。"+secretBeat(s.realm,id,0)!.clue+"。补上器髓可再试。");
+              step(0, "器髓散尽，" + gear.name + "仍在。补上器髓可再试。" + clue + "。");
               return;
             }
             if (jade) s.treasures.ascendant = { active: "jade", won: ["jade"] };
@@ -331,8 +355,9 @@ export function explore(p: Page) {
               s.treasures.ascendant = { active: "sky", won: ["jade", "sky"] };
             v.relic = "none";
             leave(
-              (jade ? "山河砚浮在掌心。" : "太虚梭出匣，山河砚收回。") +
-                gear.hint,
+              jade
+                ? "墨滴落掌，化作山河砚。反击或辨影后转守，可借山势卸劲反震。"
+                : "太虚梭穿过掌纹，山河砚收回。守势或辨影后反击可穿隙，破招时还能遁形避伤。",
               jade ? "relicJade" : "relicSky",
             );
           },

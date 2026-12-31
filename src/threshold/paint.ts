@@ -400,7 +400,7 @@ export async function prepareMoment(canvas: HTMLCanvasElement, m: Moment) {
       paint = await honour(c);
       break;
     case "mind":
-      paint = await mind(c, m.shadow);
+      paint = await mind(c, m);
       break;
     case "forge":
       paint = await forge(c);

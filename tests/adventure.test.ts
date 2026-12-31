@@ -3,11 +3,11 @@ import { expect, it } from "vitest";
 import { actionReceipt } from "../src/action-feedback";
 import { rescuePreviewText } from "../src/scene2d/opening";
 import {
-  dispatch,
-  migrateSave,
-  validState,
-  type State,
-  type AdventureAction,
+dispatch,
+migrateSave,
+validState,
+type State,
+type AdventureAction,
 } from "../src/core";
 let sequence = 0;
 function act(s: State, action: AdventureAction) {
@@ -153,15 +153,12 @@ it("preserves scene through saves and ordinary actions; honors pending events an
   });
   expect(act(pending, "inspect")).toBe(pending);
 });
-it("migrates v5 without rewriting progress or forcing the new adventure", () => {
+it("rejects v5 without rewriting the original", () => {
   const current = ready("guide");
   const { adventure: _, ...old } = current;
   const raw = { ...old, version: 5 };
-  const s = migrateSave(raw);
-  expect(s.adventure.step).toBe("invitation");
-  expect(s.story).toEqual(current.story);
-  expect(s.social).toEqual(current.social);
-  expect(s.stones).toBe(current.stones);
-  expect(act(s, "enter").adventure.step).toBe("ferry");
+  const before = structuredClone(raw);
+  expect(() => migrateSave(raw)).toThrow();
+  expect(raw).toEqual(before);
   expect(() => migrateSave({ ...raw, qi: -10 })).toThrow();
 });

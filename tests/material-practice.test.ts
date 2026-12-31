@@ -2,7 +2,7 @@ import { withoutChronicle } from './legacy-world';
 import { expect, it } from 'vitest';
 import { dispatch, migrateSave, validState, type State } from '../src/core';
 import { conclaveCheckpoint } from '../tools/conclave-checkpoint';
-import { freshMaterialPractice, materialPracticeQuote, materialSolution, upgradeMaterialPractice, type MaterialTopic } from '../src/golden-story/material-practice';
+import { freshMaterialPractice, materialPracticeQuote, materialSolution, type MaterialTopic } from '../src/golden-story/material-practice';
 import { freshLegacyMaterialPractice } from '../src/golden-story/legacy-material-practice';
 import { teachingSolution, type TeachingMove } from '../src/golden-story/teaching';
 const checkpoint = conclaveCheckpoint();
@@ -35,17 +35,16 @@ for (const topic of ['method', 'pill', 'ground'] as const) {
     expect([s.month, s.herbs, s.stones, s.seed]).toEqual([before.month, before.herbs, before.stones, before.seed]);
     expect(move(s, materialSolution(topic, 1).at(-1)!)).toBe(s);
   });
-  it(`${topic}v55至v57迁移保留来源、阶段、错误与旧试具成果`, () => {
+  it(`${topic}拒绝 v55 至 v57，原有试具与进度不变`, () => {
     for (const version of [55, 56, 57]) for (const step of [0, 1] as const) {
       const old: any = withoutChronicle(start(topic)); old.version = version;
       old.goldenStory.practice.step = step; old.goldenStory.practice.errors = 3;
       const legacy = freshLegacyMaterialPractice(topic, step);
       if (version === 55) delete old.goldenStory.practice.material;
       else old.goldenStory.practice.material = legacy;
-      const before = JSON.stringify(old), up = migrateSave(old);
-      expect(up.goldenStory.practice).toMatchObject({ source: 'public', step, errors: 3, material: upgradeMaterialPractice(topic, legacy, step) });
-      expect(up.goldenStory.teachings).toEqual(old.goldenStory.teachings);
-      expect(JSON.stringify(old)).toBe(before); expect(validState(up)).toBe(true);
+      const before = structuredClone(old);
+      expect(() => migrateSave(old)).toThrow("原档未修改");
+      expect(old).toEqual(before);
     }
   });
   it(`${topic}当前档拒绝旧形状、缺失、串题与未知版本，已完成不重发`, () => {
@@ -63,16 +62,18 @@ for (const topic of ['method', 'pill', 'ground'] as const) {
     bad.goldenStory.practice.material = freshMaterialPractice(topic === 'method' ? 'pill' : 'method', 0);
     expect(validState(bad)).toBe(false);
     let done = start(topic); for (const action of teachingSolution(topic)) done = move(done, action);
-    const up = migrateSave({ ...withoutChronicle(done), version: 57 });
+    expect(() => migrateSave({ ...withoutChronicle(done), version: 57 })).toThrow("原档未修改");
+    const up = migrateSave(done);
     expect(up.goldenStory.teachings).toEqual(done.goldenStory.teachings);
     expect(up.goldenStory.teachingPracticeResults).toEqual(done.goldenStory.teachingPracticeResults);
     expect(up.goldenStory.practice).toBeNull();
     expect(() => migrateSave({ ...done, version: done.version + 1 })).toThrow();
   });
 }
-it('v55进行中的神识状态穿过场景升级仍原样保留', () => {
+it('拒绝 v55，当前档可恢复进行中的神识状态', () => {
   let s = dispatch(checkpoint, {id:'agency-spirit',type:'goldenStory',action:{kind:'ask',topic:'spirit',source:'public'}});
   s = move(s, 'anchor'); s = move(s, 'listen');
-  const up = migrateSave({...withoutChronicle(s),version:55});
+  expect(() => migrateSave({ ...withoutChronicle(s), version: 55 })).toThrow("原档未修改");
+  const up = migrateSave(s);
   expect(up.goldenStory.practice).toEqual(s.goldenStory.practice);
 });

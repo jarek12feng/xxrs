@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { companionNews as normal } from "./realm-fixtures";
 import { expect, it } from 'vitest';
-import { dispatch, migrateSave, validState } from '../src/core';
+import { dispatch, validState } from '../src/core';
 import { goldenStoryQuote } from '../src/golden-story/rules';
 import { companionContact } from '../src/nascent-soul/contact';
-const normal = () => migrateSave(JSON.parse(readFileSync('docs/occasion-integration-20261116/normal-save-month3563.json','utf8')));
 it('出关后可以核验已有真实经历的来信，不补奖、不推进时间或改变女主突破日期',()=>{
  const s=normal();
  expect(companionContact(s).confirmedGolden).toBe(false);

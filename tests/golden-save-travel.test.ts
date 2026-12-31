@@ -3,19 +3,16 @@ import {routeNodes} from '../src/landmarks';
 import {beforeAll,expect,it} from 'vitest';
 import {dispatch,migrateSave,validState,type State} from '../src/core';
 import {goldenLateCheckpoint} from '../tools/golden-completion-checkpoint';
-import {freshGoldenStory} from '../src/golden-story/state';
-import {freshLizhao} from '../src/lizhao/state';
-import {freshNascentSoul} from '../src/nascent-soul/state';
 import {SAVE_VERSION} from '../src/save-version';
 import {storyRoute} from '../src/wayfaring/story-routes';
 let late:State;
 beforeAll(()=>{late=goldenLateCheckpoint();});
-it('v38 preserves earned Golden history without inventing new scenes or rewards',()=>{
+it('拒绝 v38 和未来版本，旧档中的金丹经历不变',()=>{
  const {goldenStory:_a,lizhao:_b,nascentSoul:_c,...history}=structuredClone(withoutChronicle(late));
- const old={...history,version:38};const snapshot=JSON.stringify(old);const next=migrateSave(old);
- expect(next.version).toBe(SAVE_VERSION);expect(validState(next)).toBe(true);
- expect(next.conclave).toEqual(late.conclave);expect(next.outerSea).toEqual(late.outerSea);
- expect(next.goldenStory).toEqual(freshGoldenStory());expect(next.lizhao).toEqual(freshLizhao());expect(next.nascentSoul).toEqual(freshNascentSoul());expect(JSON.stringify(old)).toBe(snapshot);
+ const old = { ...history, version: 38 };
+ const snapshot = structuredClone(old);
+ expect(() => migrateSave(old)).toThrow("原档未修改");
+ expect(old).toEqual(snapshot);
  expect(()=>migrateSave({...old,version:SAVE_VERSION+1})).toThrow();
 });
 it('resumes remaining Lizhao travel months and keeps both direction quotes aligned',()=>{

@@ -1,26 +1,26 @@
 import { withoutChronicle } from './legacy-world';
 import { describe, expect, it } from "vitest";
 import {
-  createGame,
-  dispatch,
-  migrateSave,
-  validState,
-  type State,
+createGame,
+dispatch,
+migrateSave,
+validState,
+type State,
 } from "../src/core";
 import { SAVE_VERSION } from "../src/save-version";
 import {
-  correspondenceQuote,
-  deliverMessages,
-  messageStatus,
-  type CorrespondenceAction,
+correspondenceQuote,
+deliverMessages,
+messageStatus,
+type CorrespondenceAction,
 } from "../src/correspondence/rules";
 import { messageSources } from "../src/correspondence/sources";
 import { validCorrespondence } from "../src/correspondence/state";
 import { auctionFixture } from "../tools/auction-checkpoint";
 import { finishPactTrial } from "../tools/foundation-pact-policy";
 import {
-  journeyCheckpoint,
-  journeyPlayer,
+journeyCheckpoint,
+journeyPlayer,
 } from "../tools/foundation-journey-checkpoint";
 const mail = (
   s: State,
@@ -218,14 +218,15 @@ describe("传讯与旧信", () => {
       s.correspondence.letters.some((l) => l.id === "rescue:resolved"),
     ).toBe(true);
   });
-  it("迁移 v46 仅补空信册，不补历史；损坏和未来档拒绝", () => {
+  it("拒绝 v46、损坏和未来档，当前档保留来信", () => {
     const s = invitation();
     const { correspondence: _, ...rest } = withoutChronicle(s);
     const old = { ...rest, version: 46 },
       copy = structuredClone(old);
-    const n = migrateSave(old);
+    expect(() => migrateSave(old)).toThrow();
+    const n = migrateSave(s);
     expect(n.version).toBe(SAVE_VERSION);
-    expect(n.correspondence.letters).toEqual([]);
+    expect(n.correspondence.letters).toEqual(s.correspondence.letters);
     expect(n.secretPact).toEqual(s.secretPact);
     expect(old).toEqual(copy);
     expect(validState(n)).toBe(true);

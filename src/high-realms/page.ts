@@ -27,6 +27,7 @@ export type Flourish = {
 };
 export type Choice = {
   flourish?: Flourish;
+  schoolForm?: Flourish["art"];
   id: string;
   text: string;
   hint: string;
@@ -237,12 +238,17 @@ export function page(s: State) {
     id: string,
     text: string,
     name: string,
-    hp: number,
+    vigor: number | readonly [current: number, former: number],
     attack: number,
     finish: (win: boolean) => void,
     hint = "败退伤身，可再战",
     kind: Enemy["kind"] = "human",
   ) {
+    // In-flight v194 battles keep the exact cap they opened with. Do not
+    // accept an arbitrary saved cap or give a fresh opponent the old one.
+    const d = v.duel;
+    const hp = typeof vigor === "number" ? vigor :
+      d?.source === id && d.maxEnemy === vigor[1] * d.enemyScale! ? vigor[1] : vigor[0];
     const foe: Enemy = {
       name,
       hp,
@@ -277,7 +283,9 @@ export function page(s: State) {
         };
         v.residual = 0;
         b.cue = "guard";
-        b.last = kind === "human" ? name + "已起势。" : name + "压了下来。";
+        b.last = id === "north" && !v.tries ? "水滴离剑，满台潮水悬在半空。贺崇迎着潮头递出一剑。" :
+          id === "seals" ? "六印离壁，你的金丹也随之一震。" :
+          kind === "human" ? name + "已起势。" : name + "压了下来。";
       },
       s.injury >= 3 && v.scene !== "rescue" ? "先疗伤" : "",
     );
@@ -296,18 +304,20 @@ export function page(s: State) {
     return true;
   }
   function train(target: number, to: string) {
-    const { need, mature, sword, local, ordinary, quick, bloom, rapidBloom } =
+    const { need, mature, sword, local, ordinary, quick, bloom, rapidBloom, study, rapidStudy } =
       retreatTerms(s, target);
-    const preview = (time: number, gain = 0, saved = bloom) =>
+    const preview = (time: number, gain = 0, saved = bloom, imprint = study) =>
       (sword ? " · 八胜引剑入阵" : "") +
       (saved ? " · 梨枝省" + saved + "月" : "") +
+      (imprint ? " · " + imprint : "") +
       horizon(s, time, mature, gain) +
       beforeRetreat(s, time);
-    const settle = (text: string, saved = bloom) => {
+    const settle = (text: string, saved = bloom, imprint = study) => {
       v.power = target;
       if (s.realm === 2) s.outerSea.cultivation = target;
       if (saved) mark("firstBloom");
-      go(to, text + (saved ? " 梨枝引路，早了" + saved + "个月出关。" : ""));
+      go(to, text + (saved ? " 梨枝引路，早了" + saved + "个月出关。" : "") +
+        (imprint ? " " + imprint + "。" : ""));
       b.cue = "routine-cultivate";
     };
     const blade =
@@ -330,7 +340,7 @@ export function page(s: State) {
           (rapid && ordinary > months
             ? " · 省" + formatLifeMonths(ordinary - months)
             : "") +
-          preview(months, 0, rapid ? rapidBloom : bloom) +
+          preview(months, 0, rapid ? rapidBloom : bloom, rapid ? rapidStudy : study) +
           (upper
             ? " · 耗" + upper + "上品"
             : price
@@ -343,6 +353,7 @@ export function page(s: State) {
           settle(
             "收功出关，已过" + formatLifeMonths(months) + "。",
             rapid ? rapidBloom : bloom,
+            rapid ? rapidStudy : study,
           );
         },
         rapid && months >= ordinary ? "洞府行功更合宜" : short(s, price, upper),

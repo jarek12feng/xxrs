@@ -1,7 +1,6 @@
 import type { NascentJourney } from "../state";
 import { learned } from "../old-sites";
-import type { State } from "../../world";
-import { places, type Front } from "./record";
+import { type Front } from "./record";
 
 // Only lasting discoveries count. Choosing a new route can erase a preliminary reading.
 export function siteProof(j: NascentJourney, k: Front) {
@@ -65,19 +64,4 @@ export function canRecover(j: NascentJourney, k: Front) {
           )[k],
         ))
   );
-}
-
-// Tell the player at the moment both discoveries become usable, including at an older site.
-export function newTrail(before: State, after: State) {
-  const j = after.nascentJourney,
-    w = j.war;
-  if (!w?.side || w.siege) return "";
-  const k = places.find(
-    (p) =>
-      !w.claims[p] && canRecover(j, p) && !canRecover(before.nascentJourney, p),
-  );
-  return k ? " " + traces[k].hint : "";
-}
-export function knowsChannel(s: State) {
-  return s.outerSea.guildChart && s.outerSea.cleared === 2;
 }

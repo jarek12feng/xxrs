@@ -18,9 +18,6 @@ import {
 } from "../src/core";
 import { foundationStep } from "./foundation-playthrough";
 import { arenaFixture, winningRoutes } from "./growth-balance";
-import { expeditionSession } from "./expedition-simulation";
-import { encounters } from "../src/expedition/content";
-import { exchangePreview } from "../src/expedition/combat";
 
 function opening(seed: number, path: Path, aptitude: Aptitude) {
   let s = createGame("数值审查", path, seed, aptitude);
@@ -157,48 +154,6 @@ for (const seed of [1, 42, 9087, 0x9e3779b1])
           });
         }
 
-const expeditionRows = [];
-for (const path of ["wood", "sword"] as const)
-  for (const aptitude of ["sturdy", "insightful", "perceptive"] as const)
-    for (const strategy of ["correct", "guard", "strike", "discern"] as const) {
-      const p = expeditionSession(0x9e3779b1, path, aptitude);
-      p.send({
-        type: "equip",
-        technique: path === "wood" ? "spring" : "blade",
-      });
-      p.send({ type: "expedition", action: "accept" });
-      // Deliberately use the existing preparation policy; no manual stat edits.
-      p.prepare();
-      p.send({ type: "expedition", action: "enter" });
-      p.fight();
-      p.send({ type: "expedition", action: "studyArray" });
-      p.send({ type: "equipRelic", relic: path === "wood" ? "vial" : "sword" });
-      p.send({ type: "expedition", action: "enter" });
-      const start = structuredClone(p.state);
-      const exchanges = [];
-      while (p.state.expedition.duel) {
-        const d = p.state.expedition.duel;
-        const move =
-          strategy === "correct" ? encounters[2].pattern[d.turn % 4] : strategy;
-        exchanges.push(exchangePreview(p.state, move));
-        p.send({ type: "expedition", action: move });
-      }
-      expeditionRows.push({
-        path,
-        aptitude,
-        strategy,
-        month: start.month,
-        foundation: start.foundation,
-        sense: start.sense,
-        study: start.study,
-        training: start.growth.training,
-        herbs: start.herbs,
-        win: p.state.expedition.cleared === 3,
-        turns: exchanges.length,
-        exchanges,
-      });
-    }
-
 const seedRolls = [1, 42, 9087].map((seed) => {
   let x = seed;
   x ^= x << 13;
@@ -213,7 +168,7 @@ console.log(
   JSON.stringify(
     {
       methodology:
-        "4608 public-command progression runs plus 12 waiting-investment counterchecks; 288 synthetic arena controls with exhaustive action branches (leaf counts are not win probabilities); 24 public-command expedition runs. 128 dispersed reproducible seeds per progression cell. Plus 512 public-command failure-recovery runs and 18 equal-deadline preparation comparisons. No player-time claims.",
+        "4608 public-command progression runs plus 12 waiting-investment counterchecks; 288 synthetic arena controls with exhaustive action branches (leaf counts are not win probabilities); 128 dispersed reproducible seeds per progression cell. Plus 512 public-command failure-recovery runs and 18 equal-deadline preparation comparisons. No player-time claims.",
       recoveryRows: ["wood", "sword"].flatMap((path) =>
         [false, true].flatMap((gift) =>
           dispersedSeeds.map((seed) => recoveryRun(seed, path as Path, gift)),
@@ -230,7 +185,6 @@ console.log(
       seedRolls,
       progressionRows,
       arenaRows,
-      expeditionRows,
     },
     null,
     2,

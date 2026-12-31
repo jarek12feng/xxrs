@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
 import { withoutShadows } from "./legacy-world";
 import "./rival-policy";
-import { beforeAll, it, expect, vi } from "vitest";
-import { createApp, nextTick } from "vue";
-import PilotScene from "../src/lizhao/aman/PilotScene.vue";
+import { beforeAll, it, expect } from "vitest";
+
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import {
   goldenLateCheckpoint,
@@ -41,31 +40,6 @@ function history(choice?: "carve" | "send" | "join" | "cut") {
   expect(validState(s)).toBe(true);
   return s;
 }
-it("阿满的药签与系缆消耗独立于台词，翻签和听旧事不下达系缆命令", async () => {
-  const game = history("send");
-  const send = vi.fn();
-  async function click(host: HTMLElement, label: string) {
-    const button = [...host.querySelectorAll("button")].find(b => (b.getAttribute("aria-label") ?? b.textContent)?.includes(label));
-    expect(button, label).toBeDefined();
-    button!.click();
-    await nextTick();
-  }
-  const host = document.createElement("div");
-  const app = createApp(PilotScene, { game, busy: false, onSend: send });
-  try {
-    app.mount(host);
-    await click(host, "问起红缆");
-    expect(host.querySelector(".speech-content")?.textContent).toContain("第四条船");
-    await click(host, "翻看湿药签");
-    expect(host.querySelector(".conversation-dock .conversation-name")?.textContent).toContain("阿满");
-    expect(host.querySelector(".speech-content")?.textContent).not.toContain("灵草");
-    await click(host, "收起对白");
-    expect(host.querySelector(".conversation-dock .conversation-actions")?.textContent).toContain("灵草 2");
-    expect(send).not.toHaveBeenCalled();
-  } finally {
-    app.unmount();
-  }
-});
 
 function lineAction(line: Line) {
   return {
@@ -74,9 +48,9 @@ function lineAction(line: Line) {
     id: "take-line",
   } as const;
 }
-it("旧档不虚构牵缆，低版本夹带和越线的来历拒收", () => {
+it("拒绝旧版、低版本夹带牵缆和越线的来历", () => {
   const s = history("carve");
-  expect(migrateSave({ ...withoutShadows(s), version: 98 })).toEqual(withoutShadows(s));
+  expect(() => migrateSave({ ...withoutShadows(s), version: 98 })).toThrow("原档未修改");
   const linked = dispatch(s, lineAction("crew"));
   expect(linked.lizhao.pilot).toBe("crew");
   expect(() => migrateSave({ ...withoutShadows(linked), version: 98 })).toThrow();

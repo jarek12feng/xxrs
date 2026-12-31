@@ -2,10 +2,10 @@ import { describe, it, expect } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { auctionFixture } from "../tools/auction-checkpoint";
 import {
-  auctionQuote,
-  auctionSchedule,
-  venueAuction,
-  type AuctionAction,
+auctionQuote,
+auctionSchedule,
+venueAuction,
+type AuctionAction,
 } from "../src/auction";
 function act(s: State, action: AuctionAction, id = `auction-${s.seen.length}`) {
   return dispatch(s, { type: "treasure", action, id });
@@ -105,7 +105,7 @@ describe("有地点与会期的拍卖", () => {
       expect(death ? s.status === "dead" : !!s.pending).toBe(true);
     }
   });
-  it("v45保守散场保留成交，未来档/损坏会期/重复会次拒绝", () => {
+  it("拒绝 v45、未来版本和损坏会期，当前交易读档后保留", () => {
     let s = act(auctionFixture(), { kind: "catalog", venue: "market" });
     s = act(s, { kind: "budget", value: 100 });
     s = act(s, { kind: "enter" });
@@ -116,9 +116,10 @@ describe("有地点与会期的拍卖", () => {
     delete old.treasures.auctionArchive;
     for (const field of ["opens", "closes", "number"])
       delete old.treasures.auction[field];
-    const n = migrateSave(old);
+    expect(() => migrateSave(old)).toThrow();
+    const n = migrateSave(s);
     expect(validState(n)).toBe(true);
-    expect(n.treasures.auction!.closed).toBe(true);
+    expect(n.treasures.auction!.closed).toBe(s.treasures.auction!.closed);
     expect(n.stones).toBe(s.stones);
     expect(n.treasures.owned).toEqual(s.treasures.owned);
     expect(n.seed).toBe(s.seed);

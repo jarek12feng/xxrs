@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { play } from "../docs/verification/first-volume-1228/play";
+import { setting } from "../src/first-volume/presentation";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { swornVow } from "../src/proof-chronicle/rules";
 import { view } from "../src/second-volume/rules";
@@ -22,11 +23,39 @@ function act(s: State, action: string) {
 }
 const score = (s: State) => gameAudioScene(s, "", "");
 describe("初御剑与无名渡", () => {
-  let sky: State;
+  let sky: State, cart: State;
   beforeAll(() => {
     play("blade", 7553, "fair", (s) => {
+      if (s.qiJourney.volume!.scene === "cart") cart = s;
       if (s.qiJourney.volume!.scene === "flight") sky = s;
     });
+  });
+  it("炼气时可与巩砚同过青嶂险弯，也可辞行，筑基御剑仍能望见旧地", () => {
+    expect(setting(cart).who).toBe("巩砚");
+    const cross = act(cart, "brace");
+    expect(cross.qiJourney.volume!.flags.pledge).toBeTruthy();
+    expect(setting(cross)).toMatchObject({
+      title: expect.stringContaining("青嶂"),
+      item: "/art/escort/cart.webp",
+    });
+    expect(act(cross, "save").qiJourney.volume!.flags.saved).toBeTruthy();
+    const away = act(cart, "pass");
+    expect(away.qiJourney.volume!.scene).toBe("home");
+    expect(away.qiJourney.volume!.flags.left).toBeTruthy();
+    expect(migrateSave(away)).toEqual(away);
+    expect(setting(sky).speech).toContain("险弯");
+  });
+  it("第二卷重读试剑坡后仍可循铃声回青嶂，送头车过弯只结算一次", () => {
+    const peak = act(act(sky, "pei"), "next");
+    const restored = migrateSave(JSON.parse(JSON.stringify(peak)));
+    const bend = act(restored, "wheel");
+    expect(bend.second?.scene).toBe("cartRoad");
+    expect(view(bend).frame.story).toContain("还认得这道弯");
+    const back = act(bend, "lift");
+    expect(back.second?.scene).toBe("peak");
+    expect(back.second?.flags.cartSeen).toBe(true);
+    expect(back.month).toBe(peak.month);
+    expect(act(back, "wheel")).toBe(back);
   });
   it.each([
     ["cart", "homeward-cart"],

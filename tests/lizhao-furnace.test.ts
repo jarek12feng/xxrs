@@ -1,18 +1,16 @@
 // @vitest-environment happy-dom
-import { readFileSync } from "node:fs";
-import { createApp, h } from "vue";
-import { beforeAll, expect, it, vi } from "vitest";
+import { readyForLizhao } from "./realm-fixtures";
+
+import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { goldenCompletionPlayer } from "../tools/golden-completion-checkpoint";
 import { lizhaoExchange, lizhaoRound, lizhaoTell, lizhaoWindow } from "../src/lizhao/combat";
 import { actionReceipt } from "../src/action-feedback";
 import { settlementReceipt } from "../src/scene2d/combat/battle-settlement";
-import LizhaoPanel from "../src/lizhao/LizhaoPanel.vue";
 
 const steps: State[] = [];
 beforeAll(() => {
-  const file = "docs/lizhao-continuation-20261113/normal-save-month2302.json";
-  const player = goldenCompletionPlayer(migrateSave(JSON.parse(readFileSync(file, "utf8"))));
+  const player = goldenCompletionPlayer(readyForLizhao());
   player.lizhao({ kind: "enter" });
   player.lizhao({ kind: "fight" });
   steps.push(player.state);
@@ -109,27 +107,4 @@ it("末合守会超时，强攻会毒满，倒灌可反胜，刷新后同招同�
   const exit = dispatch(last,{type:"lizhao",action:{kind:"withdraw"},id:"retreat"});
   expect(exit.lizhao).toMatchObject({location:"harbor", outerCleared:true, cleared:false, reagent:0});
   expect(exit.injury).toBe(last.injury);
-});
-
-it("炉轮与黑沫在场景中随来势变化，保留陨落、伤退警示和主动撤回", () => {
-  for (const [index,mode] of [[16,"press"],[17,"draw"]] as const) {
-    const game = steps[index]!;
-    const onAct = vi.fn();
-    const host = document.createElement("div");
-    const app = createApp({render:()=>h(LizhaoPanel,{game,busy:false,onAct})});
-    app.mount(host);
-    try {
-      expect(host.querySelector("[data-current]")?.getAttribute("data-current")).toBe(mode);
-      expect(!!host.querySelector("[data-boss-tell=venom]")).toBe(mode==="press");
-      expect(host.querySelector(".combat-bar")?.textContent).toContain("毒满或气势耗尽即陨落");
-      expect(host.querySelector<HTMLButtonElement>(".combat-retreat")?.disabled).toBe(false);
-      if(index===17) {
-        expect(host.querySelector("[data-combat-command=strike]")?.textContent).toContain("积毒达到 100");
-        expect(host.querySelector("[data-combat-command=guard]")?.textContent).toContain("十八合未决");
-        expect(host.querySelector("[data-combat-command=discern] .lethal-warning")).toBeNull();
-        expect(host.querySelector(".combat-reference")?.textContent).not.toContain("伤害 3900");
-      }
-      expect(onAct).not.toHaveBeenCalled();
-    } finally { app.unmount(); }
-  }
 });

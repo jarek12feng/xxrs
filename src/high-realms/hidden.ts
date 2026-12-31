@@ -207,7 +207,7 @@ export function beyondSeal(p: Page, k: SkySite) {
       (w) => {
         if (w) earn();
       },
-      "先得定标参照",
+      "定标前两合，照见虚招，借星影破敌",
       "array",
     );
     if (has("lesson-snow"))

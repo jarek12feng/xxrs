@@ -127,7 +127,6 @@ export function transmission(s: State) {
     !s.realm ||
     s.ascension ||
     s.adventure.rescue ||
-    s.shortLoops.work ||
     s.rift?.phase === "active" ||
     sceneOwner(s) ||
     activityInterruption(s)

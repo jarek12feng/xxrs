@@ -21,7 +21,7 @@ export function peerLetters(s:State): Letter[] {
   const q=s.foundationJourney, pact=s.secretPact;
   if (s.version<157 || s.social.gender!=="male" || s.realm!==1 || s.age<adultAgeMonths ||
       s.status!=="alive" || s.pending || s.social.scene || q.location!=="home" || q.duel ||
-      s.ascension || s.shortLoops.work || pact.site!=="away" || sceneOwner(s) || activityInterruption(s)) return [];
+      s.ascension || pact.site!=="away" || sceneOwner(s) || activityInterruption(s)) return [];
   const list:Letter[]=[{choice:"peiStone",name:"裴逐风", image:"/art/characters/peizhufeng.webp",
     line:withinPeerYears(s) && s.social.arena.wins>=2 ? "裴逐风寄来的剑帖上只有一句话。「说好了换我来。试试这第三剑！」"
       : "试剑石上留着裴逐风炼气时的三剑。你将手掌贴上石面，那一抹寒光迎面而来。"}];

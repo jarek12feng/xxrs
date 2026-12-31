@@ -3,9 +3,7 @@ import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { characterArt, heroArt, heroBattlePose } from "../src/presentation/art";
-import PracticeStage from "../src/PracticeStage.vue";
-import BattleStage from "../src/expedition/BattleStage.vue";
-import { freshExpedition } from "../src/expedition/rules";
+import CombatField from "../src/scene2d/combat/CombatField.vue";
 
 it("ships four male outfits with seven poses and preserves female fallback", () => {
   const poses = ["idle", "meditate", "attack", "guard", "hurt", "settle", "awaken"] as const;
@@ -29,19 +27,8 @@ it("ships four male outfits with seven poses and preserves female fallback", () 
   expect(bytes).toBeLessThan(5 * 1024 * 1024);
 });
 
-it("renders the current realm in practice and settled combat without changing the input", async () => {
+it("renders the current realm in settled combat without changing the input", async () => {
   for (const realm of [0, 1, 2, 3]) {
-    const practice = await renderToString(
-      createSSRApp(PracticeStage, {
-        gender: "male",
-        realm,
-        activity: "cultivate",
-        playing: false,
-      }),
-    );
-    expect(practice).toContain(
-      characterArt(heroArt("male", realm), "meditate"),
-    );
     for (const effect of [
       "none",
       "strike",
@@ -50,15 +37,14 @@ it("renders the current realm in practice and settled combat without changing th
       "hurt",
       "loss",
     ] as const) {
-      const quest = { ...freshExpedition(), effect };
+      const quest = { id: "ward", enemyName: "守台石傀", player: 60, enemy: 60, turn: 0, effect };
       const before = JSON.stringify(quest);
       const html = await renderToString(
-        createSSRApp(BattleStage, {
-          gender: "male",
+        createSSRApp(CombatField, {
+          hero: heroArt("male", realm),
+          heroName: "行者",
           realm,
-          quest,
-          foe: "蚀阵傀儡",
-          telegraph: "strike",
+          snapshot: quest,
         }),
       );
       expect(html).toContain(
@@ -86,7 +72,6 @@ it("keeps the stopped player facing the approached person for each pose", async 
 });
 
 it("faces the opponent on the right while waiting in combat", async () => {
-  const { default: CombatField } = await import('../src/scene2d/combat/CombatField.vue');
   const html = await renderToString(createSSRApp(CombatField, {
     hero: 'hero-male-qi', heroName: '行者',
     snapshot: { enemyName: '对手', enemyImage: '', id: 'duel', turn: 0, effect: 'none', player: 60, enemy: 60 },

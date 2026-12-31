@@ -88,8 +88,7 @@ describe.each(["wood", "sword"] as const)("%s 的路引", path => {
     delete legacy.fieldPractice;
     expect(() => migrateSave(legacy)).toThrow();
     delete legacy.qiJourney.originRoad;
-    const old = migrateSave(legacy);
-    expect(old.qiJourney.originRoad).toBeUndefined();
+    expect(() => migrateSave(legacy)).toThrow();
     expect(legacy.version).toBe(121);
     for (const record of [null, {at:-1}, {at:s.month+1}, {at:s.month,decided:s.month},
       {at:0,outcome:own.slice(5),decided:217}, {at:s.month,outcome:other.slice(5),decided:s.month}]) {

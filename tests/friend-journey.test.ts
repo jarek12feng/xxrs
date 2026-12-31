@@ -3,9 +3,8 @@ import { messageLead } from "../src/correspondence/leads";
 import { SAVE_VERSION } from "../src/save-version";
 // @vitest-environment happy-dom
 import { createApp, h, shallowRef, nextTick } from "vue";
-import FriendJourneyScene from "../src/friend-journey/FriendJourneyScene.vue";
 import { friendPresence } from "../src/friend-journey/presence";
-import { friendSiteText } from "../src/friend-journey/visit";
+
 import { companionContact } from "../src/nascent-soul/contact";
 import { nascentQuote } from "../src/nascent-soul/rules";
 import PersonalContacts from "../src/correspondence/PersonalContacts.vue";
@@ -131,13 +130,11 @@ it("阅读不确认，转述不能核验，本人回信核验此前经历", () =
   expect(s.friendJourney.facts[4]!.confirmedAt).toBeNull();
   expect(validState(s)).toBe(true);
 });
-it("旧档不回算过去行程，未来与坏时间记录拒绝", () => {
+it("拒绝旧档、未来版和损坏的时间记录", () => {
   const old: any = structuredClone(withoutChronicle(base));
   old.version = 51;
   delete old.friendJourney;
-  const migrated = migrateSave(old);
-  expect(migrated.friendJourney.facts).toEqual([]);
-  expect(advance(migrated, 1).friendJourney.startedAt).toBe(base.month + 1);
+  expect(() => migrateSave(old)).toThrow("原档未修改");
   expect(() => migrateSave({ ...base, version: SAVE_VERSION + 1 })).toThrow();
   const bad = advance(base, 20);
   bad.friendJourney.facts[0]!.learnedAt = 0;
@@ -205,63 +202,11 @@ it('出行无人可见，旧约不能让她同时在结契庭院出现，错过�
  const busy=structuredClone(base);busy.nascentSoul.ceremony='discussed';
  expect(advance(busy,5).friendJourney.startedAt).toBeNull();
 });
-it('v52迁移保留已经发生和核验的事实，只补未探望',()=>{
+it('拒绝缺少探望记录的 v52，不改动原有见闻',()=>{
  const old:any=withoutChronicle(advance(base,20));old.version=52;delete old.friendJourney.visitedAt;
- const next=migrateSave(old);expect(next.friendJourney.visitedAt).toBeNull();
- expect(next.friendJourney.facts).toEqual(old.friendJourney.facts);
-});
-it.each([true, false])('侧堤静态姿态随寄草、休整和探望变化，寄草 %s',async supplied=>{
- const ready=advance(base,2);
- ready.herbs=10;
- const back=advance(supplied?command(ready,{kind:'supplyFriend'},'gift-pose'):ready,8);
- back.outerSea.location='ferry';
- const state=shallowRef(back);
- const host=document.createElement('div');
- const app=createApp({render:()=>h(FriendJourneyScene,{key:state.value.friendJourney.visitedAt??'new',game:state.value,busy:false})});
- app.mount(host);
- const pose=()=>host.querySelector('.visit-partner')?.getAttribute('data-pose');
- try{
-  expect(pose()).toBe(supplied?'greet':'injured');
-  state.value=advance(back,3);await nextTick();
-  expect(pose()).toBe(supplied?'trace':'unfold');
-  state.value=advance(command(back,{kind:'visitFriend'},'visit-pose'),3);
-  await nextTick();
-  expect(pose()).toBe('greet');
-  host.querySelector<HTMLButtonElement>('[data-hotspot="friend"]')!.click();await nextTick();
-  expect(pose()).toBe('close');
-  expect(host.textContent).toContain('上回');
- }finally{app.unmount();}
-});
-it('侧堤场景仅返渡期显示人物，点击探望走公共命令',async()=>{
- const state=shallowRef(advance(base,10));state.value.outerSea.location='ferry';
- const host=document.createElement('div');
- const app=createApp({render:()=>h(FriendJourneyScene,{game:state.value,busy:false,onAct:(intent:Intent)=>{state.value=dispatch(state.value,{...intent,id:'visit-ui'});}})});
- app.mount(host);
- try{
-  expect(host.querySelector('img[alt="苏婉宁在石台旁整理测记"]')).not.toBeNull();
-  const hotspot=host.querySelector<HTMLButtonElement>('[data-hotspot="friend"][aria-label="苏婉宁"]')!;
-  expect(host.querySelector('.hotspot-mark')).toBeNull();
-  host.querySelector('.walk-crop img')?.dispatchEvent(new Event('load'));
-  hotspot.click();await nextTick();
-  expect(state.value.friendJourney.visitedAt).toBeNull();
-  window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await nextTick();
-  hotspot.click();await nextTick();
-  expect(state.value.friendJourney.visitedAt).toBeNull();
-  [...host.querySelectorAll('button')].find(b=>b.textContent?.includes('问起这趟勘潮'))!.click();
-  await nextTick();
-  expect(state.value.friendJourney.visitedAt).toBe(state.value.month);
-  expect(host.textContent).toContain('胳膊是在石桩后头擦伤的');
-  expect(host.textContent).toContain('再看测记');
-  expect(host.textContent).not.toContain('听她亲述勘潮经过');
-  const left = advance(state.value, 12);
-  expect(friendSiteText(left)).toContain('她指给你看的浅滩');
-  expect(friendSiteText(advance(base, 22))).not.toContain('她指给你看的浅滩');
-  state.value=advance(base,5);await nextTick();
-  expect(host.querySelector('img[alt="苏婉宁在石台旁整理测记"]')).toBeNull();
-  expect(host.querySelector('.visit-trace')?.getAttribute('aria-label')).toContain('空绳架');
-  expect(host.querySelector('[data-hotspot="friend"]')?.textContent).toContain('石台与旧信路');
-  expect(host.querySelector('.hotspot-mark')).toBeNull();
- }finally{app.unmount();}
+ const original = structuredClone(old);
+ expect(() => migrateSave(old)).toThrow("原档未修改");
+ expect(old).toEqual(original);
 });
 
 it('旧信去路按当前见闻与航程更新，不误导玩家去已结束的探望',()=>{

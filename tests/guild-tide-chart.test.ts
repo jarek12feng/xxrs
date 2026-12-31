@@ -1,14 +1,14 @@
+import { cloudGate } from "./realm-fixtures";
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type Intent, type State } from "../src/core";
 import { auctionMapInfo } from "../src/auction/map";
 import { actionSound } from "../src/action-sound";
 import { actionReceipt } from "../src/action-feedback";
 import { seaQuote, type SeaAction } from "../src/outer-sea/rules";
-import { SAVE_VERSION } from "../src/save-version";
 import { storyRoute } from "../src/wayfaring/story-routes";
 import { travelScenery } from "../src/wayfaring/travel-scenery";
 import { observeTide, seaPlayer } from "../tools/outer-sea-checkpoint";
-import oldCloudGate from "../docs/zhaoxuan-crossing-20261120/golden-core.json";
+const oldCloudGate = cloudGate();
 
 type SimpleSeaAction = Exclude<SeaAction["kind"], "pact" | "reward" | "method" | "move">;
 const sea = (kind: SimpleSeaAction): Intent => ({ type: "outerSea", action: { kind } });
@@ -61,7 +61,7 @@ it("非会期在会馆抄图后立即得知路线，保存后才有声效，读�
   expect(seaQuote(p.state, { kind: "enterByChart" }).error).toContain("行装");
   const legacy = { ...atGuild, version: 86 };
   const oldCopy = structuredClone(legacy);
-  expect(migrateSave(legacy)).toEqual({ ...oldCopy, version: SAVE_VERSION });
+  expect(() => migrateSave(legacy)).toThrow();
   expect(legacy).toEqual(oldCopy);
   expect(() => migrateSave({ ...charted, version: 86 })).toThrow();
   expect(validState({ ...charted, outerSea: { ...charted.outerSea, guildChart: false } })).toBe(false);

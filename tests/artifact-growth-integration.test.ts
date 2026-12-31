@@ -83,7 +83,7 @@ it("公开剧情路线取得剑胚、续炼印珠、温养换装、真正破罡�
   ).toBe(p.state);
 });
 
-it("拒绝绕过器室地点与外层历练的战中档，保留正常战中迁移", () => {
+it("拒绝旧版及绕过器室地点与外层历练的战中档，当前战局可恢复", () => {
   const p = goldenCompletionPlayer(artifactGrowthCheckpoint());
   p.send({
     type: "artifactGrowth",
@@ -101,8 +101,7 @@ it("拒绝绕过器室地点与外层历练的战中档，保留正常战中迁�
   const legacy = beforeCrossing(played);
   expect(() => migrateSave({ ...legacy, version: 163 })).toThrow();
   delete legacy.itemGrowth.golden.duel!.rival;
-  const resumed = migrateSave({ ...legacy, version: 163 });
-  expect(artifactExchange(resumed, "strike")?.intent).toBeUndefined();
+  expect(() => migrateSave({ ...legacy, version: 163 })).toThrow("原档未修改");
   for (const field of ["outerCleared", "location"] as const) {
     const bad = structuredClone(battle);
     if (field === "outerCleared") bad.lizhao.outerCleared = false;
@@ -113,9 +112,7 @@ it("拒绝绕过器室地点与外层历练的战中档，保留正常战中迁�
   const old = structuredClone(withoutChronicle(combatValidationState(battle))) as any;
   old.version = 45;
   delete old.treasures.auctionArchive;
-  const upgraded = migrateSave(old);
-  expect(upgraded.itemGrowth.golden).toEqual(old.itemGrowth.golden);
-  expect(validState(upgraded)).toBe(true);
+  expect(() => migrateSave(old)).toThrow("原档未修改");
 });
 
 it("续炼被首次会期来信打断，保留时间但不扣材料或发成果", () => {

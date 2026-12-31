@@ -1,5 +1,4 @@
 import { withoutChronicle } from './legacy-world';
-import { SAVE_VERSION } from "../src/save-version";
 import { legacyEquipment } from "./legacy-equipment";
 import { expect, it } from "vitest";
 import { dispatch, validState, migrateSave } from "../src/core";
@@ -110,7 +109,7 @@ it("keeps the five-month cloud-steps return distinct from the six-month old cour
   expect(returned.outerSea.last).toContain("背风泊点");
   expect(dispatch(returned, { ...shortcut, id: "repeat-short-way" })).toBe(returned);
 });
-it("validates route ownership, mutually exclusive travel and old v32 pending inland trips without granting flight", () => {
+it("validates route ownership and exclusive travel, rejecting pending v32 journeys", () => {
   const s = beforeNotice(),
     n = dispatch(s, {
       id: "start",
@@ -137,10 +136,7 @@ it("validates route ownership, mutually exclusive travel and old v32 pending inl
   ).toBe(false);
   const { passage: _, ...wayfaring } = s.wayfaring;
   const old = { ...withoutChronicle(s), sense: Math.min(12, s.sense), treasures: legacyEquipment(s), version: 32, wayfaring };
-  const upgraded = migrateSave(old);
-  expect(upgraded.version).toBe(SAVE_VERSION);
-  expect(upgraded.wayfaring.passage).toBeNull();
-  expect(upgraded.wayfaring.swordFlight).toBe(s.wayfaring.swordFlight);
+  expect(() => migrateSave(old)).toThrow("原档未修改");
   expect(old.version).toBe(32);
   expect(() => migrateSave({ ...s, version:999 })).toThrow();
 });

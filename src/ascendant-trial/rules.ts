@@ -10,7 +10,6 @@ export function trialLock(s: State) {
   return (
     activityInterruption(s) ||
     (s.adventure.step !== "done" ||
-    s.shortLoops.work ||
     s.rift?.phase === "active" ||
     s.ascension ||
     (s.realm === 3 && s.nascentSoul.ability !== "done")

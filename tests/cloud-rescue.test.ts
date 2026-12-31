@@ -1,17 +1,11 @@
 // @vitest-environment happy-dom
-import { createApp, h, nextTick } from "vue";
+import { cloudGate } from "./realm-fixtures";
+
 import { expect, it } from "vitest";
-import {
-  dispatch,
-  migrateSave,
-  validState,
-  type Intent,
-  type State,
-} from "../src/core";
+import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { cloudAid, cloudRescue } from "../src/secret-pact/cloud-rescue";
 import { storyRoute } from "../src/wayfaring/story-routes";
-import GoldenCorePanel from "../src/golden-core/GoldenCorePanel.vue";
-import prior from "../docs/zhaoxuan-crossing-20261120/golden-core.json";
+const prior = cloudGate();
 
 function gate(patch: Partial<State["secretPact"]> = {}) {
   const state = dispatch(migrateSave(prior), {
@@ -139,43 +133,4 @@ it("接错可飞过云壁，不能凭空领药或冒领石阶；后期、不曾�
   expect(missed.secretPact).toEqual(s.secretPact);
   expect(validState(missed)).toBe(true);
   expect(cloudRescue(missed)).toBeUndefined();
-});
-
-it("从吊箱或本人听到旧事，不接应仍可独自越壁，选定接应手法后再确认动身", async () => {
-  const game = gate();
-  const sent: Intent[] = [];
-  const host = document.createElement("div");
-  const app = createApp({
-    render: () =>
-      h(GoldenCorePanel, { game, busy: false, onAct: (i) => sent.push(i) }),
-  });
-  const click = async (label: string) => {
-    const button = [...host.querySelectorAll("button")].find(
-      (b) => b.dataset.hotspot === label || b.textContent?.includes(label),
-    );
-    expect(button?.disabled, label).toBe(false);
-    button!.click();
-    await nextTick();
-  };
-  app.mount(host);
-  try {
-    await click("cloud-case");
-    expect(host.querySelector(".cloud-aid")?.textContent).toContain("横风");
-    await click("让他先走");
-    expect(host.querySelector(".scene-choice")?.textContent).toContain(
-      "独自越过云壁",
-    );
-    await click("he-chong");
-    await click("压住崖缝");
-    expect(sent).toEqual([]);
-    await click("沿阶送药");
-    expect(sent).toEqual([
-      {
-        type: "goldenCore",
-        action: { kind: "farShoreBySteps", rescue: "wind" },
-      },
-    ]);
-  } finally {
-    app.unmount();
-  }
 });

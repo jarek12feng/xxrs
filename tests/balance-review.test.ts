@@ -4,8 +4,8 @@ import { dispatch, migrateSave, validState } from "../src/core";
 import { cultivationProjection, incidentalQiGain } from "../src/progression";
 import { foundationCombatFixture } from "../tools/foundation-combat-fixture";
 import {
-  findCombatRoute,
-  fixedCombatRoute,
+findCombatRoute,
+fixedCombatRoute,
 } from "../tools/foundation-tactics-audit";
 import { growthQuote } from "../src/foundation-journey/growth";
 import { planOrder } from "../src/workshop/recipes";
@@ -114,15 +114,14 @@ it("long retreats stop at an event or death, and refuse combat without touching 
     }),
   ).toBe(battle);
 });
-it("v22 migration starts only fractional bookkeeping, preserves the original and rejects malformed or future data", () => {
+it("rejects v22, malformed and future data without mutating the original", () => {
   const s = createGame("原档", "wood");
   const old = { ...s, version: 22 };
   delete (old as Partial<typeof old>).cultivationRemainder;
-  const copy = structuredClone(old),
-    n = migrateSave(old);
+  const copy = structuredClone(old);
+  expect(() => migrateSave(old)).toThrow();
   expect(old).toEqual(copy);
-  const expected=structuredClone(s); expected.qiJourney.narrative.initiation.arrival='legacy';
-  expect(n).toEqual(expected);
+  expect(migrateSave(s)).toEqual(s);
   for (const value of [-1, 240, 0.5, NaN, undefined])
     expect(validState({ ...s, cultivationRemainder: value })).toBe(false);
   expect(() => migrateSave({ ...s, version: 999 })).toThrow();
@@ -193,13 +192,19 @@ it("spring can win with changing moves but cannot hold guard through the sampled
       expect(fixedCombatRoute(s, "guard").won, `${id}/${gear}`).toBe(false);
     }
 });
-it("earned preparation saves years through public commands while an ordinary non-romance route still completes", () => {
+it("preparing for the frontier shortens the foundation phase without requiring romance", () => {
   const ordinary = fullBalanceJourney("frontier", "spring"),
     prepared = fullBalanceJourney("frontier", "spring", true);
-  expect(ordinary.age).toBeGreaterThan(155);
-  expect(ordinary.age).toBeLessThan(185);
+  // Both routes start at foundation. Only charge the months played in this phase.
+  expect(prepared.start).toEqual(ordinary.start);
+  const ordinaryMonths = ordinary.month - ordinary.start.month;
+  const preparedMonths = prepared.month - prepared.start.month;
+  expect(ordinaryMonths).toBeGreaterThan(90 * 12);
+  expect(ordinaryMonths).toBeLessThan(120 * 12);
   expect(ordinary.remaining).toBeGreaterThan(15);
-  expect(prepared.age).toBeLessThan(ordinary.age - 10);
+  expect(preparedMonths).toBeGreaterThan(0);
+  expect(preparedMonths).toBeLessThan(ordinaryMonths - 10 * 12);
+  expect(ordinary.age - prepared.age).toBeCloseTo((ordinaryMonths - preparedMonths) / 12);
   expect(prepared.remaining).toBeGreaterThan(30);
 });
 

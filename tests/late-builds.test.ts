@@ -1,6 +1,7 @@
 import { beforeChart } from "./before-atlas";
 import { beforeAll, describe, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
+import { SAVE_VERSION } from "../src/save-version";
 import { run } from "../docs/verification/high-1229/play";
 import { highView } from "../src/high-realms/rules";
 import { remember, transfer } from "../src/economy/holdings";
@@ -54,7 +55,7 @@ it("换修封存本门层次、碑中印证和失传秘法。换回不重付极�
   remember(old, "mastered");
   const loaded = migrateSave({ ...beforeChart(old), version: 183 })!;
   const released = migrateSave({ ...beforeChart(old), version: 185 })!;
-  expect(released.version).toBe(194);
+  expect(released.version).toBe(SAVE_VERSION);
   expect(released.estate).toEqual(loaded.estate);
   expect(old.estate!.proofs).toBeUndefined();
   expect(() => migrateSave({ ...beforeChart(old), version: 186 })).toThrow();

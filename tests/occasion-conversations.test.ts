@@ -4,8 +4,7 @@ import {acquaintances} from '../src/timeline/people';
 import {stationGreeting} from '../src/nascent-journey/su-return';
 import {createCultivator} from '../tools/cultivator-fixture';
 import {covenantMeal,ceremonyConversation,ceremonyOpening,courtGuests} from '../src/nascent-soul/occasion-conversations';
-import {championConversation} from '../src/conclave/champion-conversation';
-import {conclaveEdition} from '../src/conclave/calendar';
+
 function base(){const s=createCultivator('相见','wood',42);s.social.gender='male';s.pending=null;s.realm=2;s.month=606;s.social.met=true;s.social.metMonth=500;s.foundationJourney.whereabouts='returned';s.nascentSoul.ceremony='married';return s;}
 it('共餐只在礼后且对方确实可相见时提供，按境界取衣装，不写状态',()=>{
  const s=base(),snapshot=JSON.stringify(s);expect(covenantMeal(s)?.background).toContain('meal-golden');expect(JSON.stringify(s)).toBe(snapshot);
@@ -52,15 +51,6 @@ it.each([
   s.foundationJourney.bond = 'covenant';
   expect(opening()).toContain(address);
   expect(reply().label).toContain('道侣');
-});
-
-it('夺魁后只在本届会期内现场交谈，取真实末轮对手，无奖励重发',()=>{
- const s=base();s.outerSea.notice=0;s.conclave.location='court';s.conclave.tournament={edition:1,wins:3,result:'champion',championEdition:1};
- const snapshot=JSON.stringify(s);expect(championConversation(s)?.speaker).toBe('程砚舟');expect(JSON.stringify(s)).toBe(snapshot);
- expect(championConversation(s)?.heroFacing).toBe(1);
- s.social.gender='female';
- expect(championConversation(s)?.heroFacing).toBe(-1);
- s.month=624;expect(championConversation(s)).toBeNull();s.month=606;s.conclave.location='vault';expect(championConversation(s)).toBeNull();
 });
 
 it('另有出海行程时，旧邀约不能让本人赶回礼庭', () => {
@@ -113,26 +103,6 @@ it('礼庭重访分清道侣和贺崇之妻，北台丧夫后不沿旧宾簿再�
    expect(ceremonyConversation(s,'澄渊宗轮值使者',true)).toHaveLength(2);
    expect(n.guests).toContain('苏婉宁');
  }
-});
-
-it.each([
- [1, '程砚舟', '阵钉', '墨点'],
- [2, '纪闻霜', '霜影', '霜声'],
- [3, '程砚舟', '阵钉', '墨点'],
- [4, '叶问苓', '阵盘', '刻度'],
-] as const)('第 %i 届末轮对手 %s 按自己的手法回应复盘动作', (edition, name, item, response) => {
- const s = base();
- s.outerSea.notice = 0;
- s.month = conclaveEdition(s, edition)!.openAt + 3;
- s.conclave.location = 'court';
- s.conclave.tournament = { edition, wins: 3, result: 'champion', championEdition: edition };
- const conversation = championConversation(s)!;
- expect(conversation.speaker).toBe(name);
- expect(conversation.opening).toContain(item);
- const review = conversation.choices.find(choice => choice.id === 'reflect')!;
- expect(review.label).toContain(item);
- expect(review.speech).toContain(response);
- expect(new Set([conversation.opening, ...conversation.choices.map(choice => choice.speech)]).size).toBe(4);
 });
 
 it('礼后初餐与日后重聚分开，重访保留旧约且不补写婚期',()=>{

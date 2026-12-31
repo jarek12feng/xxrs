@@ -31,7 +31,6 @@ export function atHall(s: State) {
     s.social.gender === "male" &&
     s.outerSea.location === "home" &&
     !s.ascension &&
-    !s.shortLoops.work &&
     s.rift?.phase !== "active" &&
     !sceneOwner(s) &&
     !activityInterruption(s) &&

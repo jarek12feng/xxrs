@@ -77,8 +77,8 @@ export function meetAtlas(p: Page) {
       "raceMap",
       together ? "与婉宁赌一回原图" : "同证星位，胜者留图",
       "苏婉宁",
-      has("suHe") && p.he ? 670 : 634,
-      73,
+      has("suHe") && p.he ? [452, 670] : [416, 634],
+      76,
       (w) => {
         if (w) take("她将卷轴抛过来。“别把我的名字也擦了。”", "suRace");
         else

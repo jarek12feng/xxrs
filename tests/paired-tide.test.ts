@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import "./rival-policy";
 import { beforeAll, expect, it } from "vitest";
-import { createApp, h, nextTick, shallowRef } from "vue";
-import { dispatch, migrateSave, validState, type Intent, type State } from "../src/core";
+
+import { migrateSave, validState, type State } from "../src/core";
 import { conclavePlayer } from "../tools/conclave-checkpoint";
 import { goldenCompletionPlayer } from "../tools/golden-completion-checkpoint";
 import { peiPath } from "../src/arena/pei-path";
@@ -12,7 +12,6 @@ import { debtScene } from "../src/conclave/old-debt/story";
 import { presentTidePartner, tidePartner } from "../src/conclave/old-debt/paired-tide";
 import { keeper } from "../src/conclave/old-debt/bell";
 import { conclaveRound } from "../src/conclave/rules";
-import Panel from "../src/conclave/ConclavePanel.vue";
 
 let court: State;
 beforeAll(() => {
@@ -138,32 +137,4 @@ it("独取、分拓、失手或直接迎战分别决定实战承伤和深殿符�
     p.act({kind:"move",move:"strike",useHerbs:false});
     expect(p.state.conclave.duel?.hp).toBe(q.battle.hp);
   }
-});
-
-it("当面问两人不消耗先手，灯下有铜屑，分拓后两船各留一纹",async()=>{
-  const state=shallowRef(enter("hold"));
-  const host=document.createElement("div");
-  let calls=0;
-  const app=createApp({render:()=>h(Panel,{game:state.value,busy:false,
-    onAct:(intent:Intent)=>{ state.value=dispatch(state.value,{...intent,id:"pair-"+ ++calls}); },
-  })});
-  app.mount(host);
-  async function click(selector:string){
-    const button=host.querySelector<HTMLButtonElement>(selector);
-    expect(button,selector).toBeTruthy(); button!.click(); await nextTick();
-  }
-  try{
-    await click("[data-hotspot=old-debt]");
-    expect(host.querySelector(".cord.lamp i")).toBeTruthy();
-    expect(host.querySelector(".pei img")?.getAttribute("data-pose")).toBe("step");
-    await click("button.pei");
-    expect(host.textContent).toContain("给药队腾条外道");
-    await click("button.he");
-    expect(calls).toBe(0);
-    await click("button.lamp");
-    await click("button.split");
-    expect(host.textContent).toContain("阳纹");
-    expect(result(state.value)).toBe("shared");
-    expect(calls).toBe(2);
-  } finally {app.unmount();}
 });

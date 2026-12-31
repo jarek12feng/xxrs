@@ -4,24 +4,12 @@ import type { State } from "../src/core";
 import type { Move } from "../src/combat";
 import { foundationTurn } from "../src/foundation-journey/combat";
 import { expectedMove } from "../src/foundation-journey/tactics";
-import {
-  conclaveFoe,
-  conclaveResponse,
-  conclaveRound,
-} from "../src/conclave/rules";
+import { conclaveFoe, conclaveResponse, conclaveRound } from "../src/conclave/rules";
 import { lizhaoRound, lizhaoWindow } from "../src/lizhao/combat";
-import {
-  journeyCheckpoint,
-  journeyPlayer,
-} from "./foundation-journey-checkpoint";
+import { journeyCheckpoint, journeyPlayer } from "./foundation-journey-checkpoint";
 import { conclaveCheckpoint, chooseConclaveMove } from "./conclave-checkpoint";
-import {
-  goldenCompletionPlayer,
-  goldenLateCheckpoint,
-  finishGoldenCompletion,
-} from "./golden-completion-checkpoint";
+import { goldenCompletionPlayer, goldenLateCheckpoint } from "./golden-completion-checkpoint";
 import { chooseLizhaoMove } from "./lizhao-fixture";
-import { lifetimeAscent } from "./lifetime-ascent";
 
 const builds = ["spring", "blade", "breath"] as const;
 const moves = ["guard", "strike", "discern"] as const;
@@ -314,35 +302,5 @@ function matrix() {
   return { cases: rows, pool: tactics(l.state) };
 }
 
-function ascents() {
-  return builds.flatMap((main) => {
-    const late = goldenLateCheckpoint(main);
-    assert.equal(late.journey.main, main);
-    const initial = finishGoldenCompletion(late).state;
-    assert.equal(initial.journey.main, main);
-    return [false, true].map((paid) => {
-      const { state, work, fee, surveys, outcome, rounds, retreat } =
-        lifetimeAscent(initial, paid);
-      assert.equal(state.journey.main, main);
-      return {
-        main,
-        paid,
-        lateAge: late.age,
-        firstCrossingAge: initial.age,
-        finalAge: state.age,
-        remaining: state.limit - state.age,
-        work,
-        surveys,
-        retreat,
-        fee,
-        outcome,
-        responses: rounds.map((r) => r.choice),
-        scores: rounds.map((r) => r.score),
-      };
-    });
-  });
-}
-
 const { cases, pool } = matrix();
-const routes = ascents();
-console.log(JSON.stringify({ strategies, cases, pool, routes }, null, 2));
+console.log(JSON.stringify({ strategies, cases, pool }, null, 2));

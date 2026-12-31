@@ -96,13 +96,14 @@ describe('药乡入道与青岳宗引荐',()=>{
     expect(joinError(s)).not.toBe('');expect(dispatch(s,{id:'overflow',type:'join',branch:'dan'})).toBe(s);
     expect(s.journey.branch).toBe('none');expect(s.qiJourney.narrative.initiation.kit).toBe('none');
   });
-  it('migrates v42 conservatively and rejects missing fields and future versions',()=>{
+  it('rejects v42, missing fields and future versions',()=>{
     for(const branch of ['none','dan','jian'] as const){
       const s=createGame('旧游','wood',5);s.journey.branch=branch;
       const old=JSON.parse(JSON.stringify(s));old.version=42;delete old.qiJourney.narrative.initiation;
-      const frozen=structuredClone(old), n=migrateSave(old);
-      expect(old).toEqual(frozen);expect(n.version).toBe(SAVE_VERSION);expect(n.journey).toEqual(s.journey);
-      expect(n.qiJourney.narrative.initiation).toEqual({arrival:'legacy',admission:'none',witness:'none',practice:'none',kit:'legacy',last:''});
+  const frozen=structuredClone(old);
+  expect(() => migrateSave(old)).toThrow();
+  const n=migrateSave(s);
+  expect(old).toEqual(frozen);expect(n.journey).toEqual(s.journey);
       expect(validState({...old,version:SAVE_VERSION})).toBe(false);expect(()=>migrateSave({...n,version:SAVE_VERSION+1})).toThrow();
     }
   });

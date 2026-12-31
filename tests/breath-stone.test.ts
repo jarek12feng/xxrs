@@ -1,24 +1,24 @@
 import { beforeAll, expect, it } from "vitest";
 import {
-  createGame,
-  dispatch,
-  validState,
-  migrateSave,
-  type Intent,
-  type State,
+createGame,
+dispatch,
+validState,
+migrateSave,
+type Intent,
+type State,
 } from "../src/core";
 import {
-  stoneVisit,
-  stoneLessons,
-  type StoneAction,
+stoneVisit,
+stoneLessons,
+type StoneAction,
 } from "../src/qi-journey/breath-stone";
 import { caravanVisit } from "../src/qi-journey/caravan";
 import { passagePlan } from "../src/qi-journey/passage";
 import { qiPower, qiQuote, qiEnemyTell } from "../src/qi-journey/rules";
 import {
-  commitmentWarnings,
-  commitments,
-  messageThreads,
+commitmentWarnings,
+commitments,
+messageThreads,
 } from "../src/correspondence/view";
 import { messageStatus } from "../src/correspondence/rules";
 import { duelIntent } from "../src/social";
@@ -178,7 +178,7 @@ it.each([
 );
 
 it("v111 不补发过去的信，拒绝预填、伪造日期和偷换取石结果", () => {
-  const legacy = migrateSave({
+  const legacy = {
     ...arrive,
     version: 111,
     correspondence: {
@@ -186,9 +186,8 @@ it("v111 不补发过去的信，拒绝预填、伪造日期和偷换取石结�
         (l) => !l.id.startsWith("stone:"),
       ),
     },
-  });
-  expect(mail(wait(legacy, 115))).toHaveLength(0);
-  expect(stoneVisit(legacy)).toBeUndefined();
+  };
+  expect(() => migrateSave(legacy)).toThrow();
   const done = play(arrive, act("stone:cart"));
   expect(() => migrateSave({ ...done, version: 111 })).toThrow();
   expect(validState({ ...done, correspondence: legacy.correspondence })).toBe(

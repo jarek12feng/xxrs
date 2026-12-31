@@ -1,6 +1,6 @@
 import { ease, type Context } from "../horizon-cinema/layers";
 
-// Atlas rows: probe with its crew, the plume at the sill, and a lower breaker.
+// The sill plume and the lower breaker occupy the last two rows of the atlas.
 // Derive every trajectory from score time, including after a pause or dropped frame.
 export function surge(c: Context, t: number, tide: HTMLImageElement, strain: number, recoil: number) {
   const rush = ease(t, 5.91, 6.98);
@@ -23,17 +23,6 @@ export function surge(c: Context, t: number, tide: HTMLImageElement, strain: num
     c.drawImage(tide, 0, 701, 1774, 186, 543 + 32 * Math.cos(t * 3), 466 + rush * 72 - curl * 38, 545, 54);
     c.drawImage(tide, 0, 701, 1774, 186, 609 - curl * 70, 531 + 4 * Math.cos(t * 4), 490, 62);
   }
-  c.globalAlpha = 1;
-  c.save();
-  if (curl) {
-    c.beginPath();
-    c.rect(700, 400, 250, 143 + Math.sin(t * 5) * 4);
-    c.clip();
-  }
-  c.translate(823 + 18 * rush - 24 * curl, 538 - 14 * rush + 10 * curl + 2 * Math.sin(6 * t));
-  c.rotate(.022 * Math.sin(t * 5) - .52 * curl + .19 * ease(t, 7.61, 8.43));
-  c.drawImage(tide, 269, 0, 1058, 334, -57, -28, 100, 31.6);
-  c.restore();
   if (rush) {
     c.globalAlpha = rush;
     c.drawImage(tide, 0, 701, 1774, 186, 658 + 18 * Math.sin(t * 3), 523 + Math.sin(t * 5) * 4, 276, 36);

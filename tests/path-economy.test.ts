@@ -1,4 +1,5 @@
 import { beforeAtlas } from "./before-atlas";
+import { SAVE_VERSION } from "../src/save-version";
 import { describe, it, expect, beforeAll } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { run } from "../docs/verification/high-1229/play";
@@ -14,8 +15,9 @@ import {
 } from "../src/economy/holdings";
 import { demand, wage } from "../src/economy/livelihood";
 import { opportunity } from "../src/economy/market";
-import { fundingOptions } from "../src/economy/funding";
+import { fundingOptions, fundingPlans } from "../src/economy/funding";
 import { build, built } from "../src/abode/state";
+import { remains } from "../src/household/after";
 import { view } from "../src/second-volume/rules";
 import { attunement } from "../src/equipment/attunement";
 
@@ -70,7 +72,7 @@ describe("四境家计", () => {
     const old = structuredClone(at.assembly!);
     delete old.estate;
     const s = migrateSave({ ...beforeAtlas(old), version: 177 })!;
-    expect(s.version).toBe(194);
+    expect(s.version).toBe(SAVE_VERSION);
     expect(holdings(s)).toEqual({
       lower: old.stones,
       middle: 0,
@@ -209,6 +211,33 @@ describe("四境家计", () => {
     expect(end.result).toContain("府印");
     expect(end.high!.funds.qin - before.high!.funds.qin).toBe(10000);
     expect(command(end, "ascend")).toBe(end);
+  });
+  it("婉宁先渡后府印归山门，留在人间时仍可接印", () => {
+    const plans = ["commissionArt", "build-array", "will-partner"];
+    let gate!: State;
+    let beyond!: State;
+    run(
+      "blade",
+      1937,
+      "fair",
+      (s, action) => {
+        if (action === "suFirst") gate = s;
+        if (action === "ascend") beyond = s;
+      },
+      {},
+      (s) => (s.high!.scene === "one" ? plans.shift() : undefined),
+    );
+    const owner = (s: State) =>
+      remains(s).find((row) => row.title === "府印落谁手")?.body;
+    expect(gate.abode!.entrusted).toBe("partner");
+    const stayed = act(gate, "stay", "confirmStay");
+    expect(stayed.high!.funds.su - gate.high!.funds.su).toBe(10000);
+    expect(owner(stayed)).toContain("苏婉宁把府印");
+    expect(beyond.high!.marks).toContain("firstSu");
+    const end = act(beyond, "ascend");
+    expect(end.high!.funds.su).toBe(beyond.high!.funds.su);
+    expect(end.result).toContain("重归山门");
+    expect(owner(end)).toContain("守阁弟子把府印");
   });
 });
 
@@ -408,6 +437,14 @@ it("按实际缺口给出工期，工钱到账后才由本人决定是否买，�
   const quote = list.find((a) => a.id === "build-array")!;
   expect(quote.funding).toEqual({ work: "work8", need: 8 });
   expect(fundingOptions(list, quote).at(-1)!.id).toBe("work8");
+  const same = { ...quote, id: "other" };
+  const both = [...list, same];
+  const plans = fundingPlans(both, new Set([quote.id, same.id]));
+  expect([...plans.keys()]).toEqual([quote.id]);
+  expect(plans.get(quote.id)).toMatchObject({ job: { id: "work8" }, full: true });
+  expect([...fundingPlans(both, new Set([same.id])).keys()]).toEqual([same.id]);
+  const limited = { ...quote, id: "limited", funding: { work: "work4", need: 8 } };
+  expect(fundingPlans([limited, ...list], new Set([limited.id])).get(limited.id)?.full).toBe(false);
   expect(JSON.stringify(s)).toBe(before);
   const done = act(s, "work8");
   expect(done.month - s.month).toBe(8);
@@ -445,7 +482,15 @@ it("同一场连败只减免首重推演，伤中合做与分做等价", () => {
   expect(s.stones - a.stones).toBe(1200);
   expect(b.stones).toBe(a.stones);
   expect(b.month).toBe(a.month);
-  expect(a.stones - act(a, "focus").stones).toBe(2400);
+  const twice = act(a, "focus");
+  expect(a.stones - twice.stones).toBe(2400);
+  const together = act(s, "reviewPair");
+  expect(together.injury).toBe(0);
+  expect(together.high!.focus).toBe(2);
+  expect([together.month, together.stones]).toEqual([twice.month, twice.stones]);
+  expect(command(together, "reviewPair")).toBe(together);
+  s.high!.tries = 1;
+  expect(command(s, "reviewPair")).toBe(s);
 });
 
 it("以剑池交付商单消耗下一战剑势，与亲自接单不能兼得，旧坊名款能带到收徒时", () => {

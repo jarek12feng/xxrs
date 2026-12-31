@@ -5,23 +5,23 @@ import { createCultivator as createGame } from "../tools/cultivator-fixture";
 import { SAVE_VERSION } from "../src/save-version";
 import { describe, it, expect } from "vitest";
 import {
-  dispatch,
-  validState,
-  migrateSave,
-  type State,
+dispatch,
+validState,
+migrateSave,
+type State,
 } from "../src/core";
 import {
-  equipmentControl,
-  applyEquipmentChange,
-  previewEquipment,
-  evaluateEquipment,
-  type EquipmentContext,
+equipmentControl,
+applyEquipmentChange,
+previewEquipment,
+evaluateEquipment,
+type EquipmentContext,
 } from "../src/equipment";
 import { senseLimit, controlCapacity } from "../src/spirit";
 import {
-  dailyMedicineQuote,
-  applyDailyMedicine,
-  quoteMedicineUse,
+dailyMedicineQuote,
+applyDailyMedicine,
+quoteMedicineUse,
 } from "../src/medicines";
 import { readiness, tacticalPreview } from "../src/combat/game";
 import { workshopQuote } from "../src/workshop/rules";
@@ -293,13 +293,13 @@ describe("神识成长与御器", () => {
       growth: { ...s.growth, medicines },
     };
     const before = structuredClone(old);
-    const n = migrateSave(old);
+    expect(() => migrateSave(old)).toThrow();
+    const n = migrateSave(s);
     expect(old).toEqual(before);
     expect(n.version).toBe(SAVE_VERSION);
     expect(n.sense).toBe(s.sense);
-    expect(n.treasures.equipped).toEqual(["bell"]);
-    expect(n.treasures.artifacts).toEqual([]);
-    expect(n.growth.medicines.spirit).toBe(0);
+    expect(n.treasures).toEqual(s.treasures);
+    expect(n.growth).toEqual(s.growth);
     expect(n.seed).toBe(s.seed);
     expect(() => migrateSave({ ...old, sense: 13 })).toThrow();
     expect(() =>
@@ -399,21 +399,15 @@ describe("养神药报价", () => {
   });
 });
 
-it("旧档神识不足时收回超载辅器但不丢失器物或赠送成长", () => {
+it("旧档神识不足时拒绝载入，不改写原有器物与成长", () => {
   const s = outerSeaCheckpoint();
   s.sense = 3;
   s.treasures.owned.mirror = 1;
   s.treasures.equipped = ["mirror"];
   const old = { ...withoutChronicle(s), version: 34, treasures: legacyEquipment(s) };
   const before = structuredClone(old);
-  const n = migrateSave(old);
-  expect(n.treasures.equipped).toEqual([]);
-  expect(n.treasures.owned.mirror).toBe(1);
-  expect(n.treasures.last).toContain("暂收回储物袋");
-  expect(n.sense).toBe(3);
-  expect(n.journey.equipped).toBe(s.journey.equipped);
+  expect(() => migrateSave(old)).toThrow();
   expect(old).toEqual(before);
-  expect(validState(n)).toBe(true);
 });
 
 
@@ -476,10 +470,8 @@ it("低血量旧战档提示法宝变化，仍可撤退重整并重新出战", (
   p.send({type:"outerSea",action:{kind:"enter"}});
   p.send({type:"outerSea",action:{kind:"fight"}});
   const old=combatValidationState(p.state); old.sense=12; old.outerSea.duel!.hp=1;
-  const migrated=migrateSave({...withoutChronicle(old),version:34,treasures:legacyEquipment(old)});
-  expect(migrated.log[0]!.text).toContain("原自动战力加成已停止");
-  expect(migrated.treasures.last).toContain("安全处");
-  const n=seaPlayer(migrated);
+  expect(() => migrateSave({...withoutChronicle(old),version:34,treasures:legacyEquipment(old)})).toThrow();
+  const n=seaPlayer(migrateSave(p.state));
   n.send({type:"outerSea",action:{kind:"withdraw"}});
   n.send({type:"treasure",action:{kind:"withdraw",item:n.state.journey.equipped!}});
   n.send({type:"treasure",action:{kind:"deploy",item:"tideSeal"}});

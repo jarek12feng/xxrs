@@ -20,13 +20,12 @@ const sources = computed(() => [...new Set(props.receipt.contribution?.sequence?
 const feature = computed(() => styleResult(props.receipt.contribution));
 const notes = computed(() => props.receipt.notes.flatMap(note => note.split('本场交锋：')).filter(Boolean));
 const summary = computed(() => {
-  const lead = props.receipt.escortDelivery?.text ?? notes.value.find(note => /[。！？]/.test(note)) ?? notes.value[0];
+  const lead = notes.value.find(note => /[。！？]/.test(note)) ?? notes.value[0];
   return lead?.match(/^[^。！？]*[。！？]/)?.[0] ?? lead;
 });
 const details = computed(() => [...new Set([
   ...notes.value,
   ...(props.receipt.payoff ?? []),
-  ...(props.receipt.escortDelivery ? [props.receipt.escortDelivery.text] : []),
 ].map(note => note.trim()).filter(note => note && note !== summary.value?.trim()))]);
 const changes = computed(() => props.receipt.changes.filter(change => change.before !== change.after));
 function revealTurns(event: Event) {

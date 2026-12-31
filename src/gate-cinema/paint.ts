@@ -31,7 +31,7 @@ export async function prepareGate(
     ]);
   const draw = actor(c, sheet, gender);
   const door = threshold(c, gate, cloud, draw);
-  const waters = river && waterway(c, river, cloud, boat);
+  const waters = river && waterway(c, river, cloud, boat, boy);
   const shade = c.createRadialGradient(800, 423, 380, 800, 423, 945);
   shade.addColorStop(0, "#061a2900");
   shade.addColorStop(1, "#09102083");

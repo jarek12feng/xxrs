@@ -1,14 +1,11 @@
-import { afterSites } from "./legacy-sites";
-export { afterSites } from "./legacy-sites";
 import { choseToTeach } from "./ending-resolution";
 import type { State } from "../world";
-import { atSuWater, suPublicExchange } from "./su-return";
+import { suPublicExchange } from "./su-return";
 import type { NascentJourney } from "./state";
+export { afterSites } from "./legacy-sites";
 
 export type SuAfter = "watch" | "missed" | "moored";
 type Voyage = "later" | "survey" | "fleet" | "school" | "chart";
-export type AfterMove = keyof typeof afterSites;
-export const isAfterMove=(k:string):k is AfterMove=>Object.hasOwn(afterSites,k);
 function voyage(j:NascentJourney):Voyage|undefined {
   const {outcome,legacy:l}=j.ending;
   if (!l.chart || !["salvaged","copied"].includes(l.chart.station)) return;
@@ -58,23 +55,6 @@ export function validSuAfter(j:NascentJourney) {
   return a===undefined || (!!voyage(j) && ["watch","missed","moored"].includes(a) &&
     (j.ending.outcome==="stay" || !j.ending.legacy.witnessed || a==="moored"));
 }
-export function afterError(s:State,k:AfterMove) {
-  const j=s.nascentJourney, l=j.ending.legacy;
-  if (s.status!=="alive" || !atSuWater(s) || !voyage(j) || j.location!==(j.ending.outcome==="stay" ? "ferry":"gate") || j.travel) return "此处没有约好的测舟。";
-  if (j.ending.outcome==="ascend" && l.gift!=="none") return "回舟信匣已经启航。";
-  if (k==="suReadReturn") return l.suAfter===undefined ? "" : "已认过这班水。";
-  if (k==="suRelight") return l.suAfter==="missed" ? "" : "灯位还没有错开。";
-  return l.suAfter==="watch" ? "" : "先看实水与灯影。";
-}
-export function afterCopy(s:State,k:AfterMove):[string,string] {
-  const page=afterPage(s.nascentJourney)!;
-  if (k==="suReadReturn") return [page.title,page.tell];
-  if (k==="suRelight") return ["重新取位，看下一轮实水","保留刚才量错的痕迹，重新测一次。"];
-  const route=voyage(s.nascentJourney);
-  if (route==="school") return [k==="suCatchLow" ? "照旧图抄下水深" : "让弟子遮灯重测",""];
-  if (route==="fleet") return [k==="suCatchLow" ? "依头舟的吃水解后缆" : "量过末舟的尾浪再解缆",""];
-  return [k==="suCatchLow" ? "把引灯贴水放低" : "将引灯举过高标",""];
-}
 export function afterReading(s: State) {
   const j = s.nascentJourney;
   const a=j.ending.legacy.suAfter, page=afterPage(j);
@@ -96,14 +76,4 @@ export function afterReading(s: State) {
     ? "上方两点白光始终等距；贴水的那条绳却随水纹抖了一下。旧图的青嶂水签上，墨线也伏在最低一格。"
     : "低灯落在水里也亮成一对。一片白帆刚从高标背后露出，旧图药乡水签上仍留着举灯越过芦梢的记号。";
   return page.tell;
-}
-export function resolveAfter(s:State,k:AfterMove) {
-  const j=s.nascentJourney, l=j.ending.legacy;
-  if(k==="suReadReturn" || k==="suRelight") l.suAfter="watch";
-  else {
-    const route=voyage(j);
-    const low=route!=="school" && route!=="fleet" && j.voyage.bank==="ridge";
-    l.suAfter=(k==="suCatchLow")===low ? "moored" : "missed";
-  }
-  return afterReading(s);
 }

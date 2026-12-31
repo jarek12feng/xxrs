@@ -1,50 +1,15 @@
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 // @vitest-environment happy-dom
-import { createApp, nextTick, reactive, h } from "vue";
+
 import { expect, it } from "vitest";
 import { migrateSave } from "../src/core";
 import {
   journeyCheckpoint,
   journeyPlayer,
 } from "../tools/foundation-journey-checkpoint";
-import {
-  journeyOptions,
-  journeyPresentation,
-} from "../src/foundation-journey/view";
-import { ferryKin } from "../src/foundation-journey/ferry-inquiry";
+import { journeyPresentation } from "../src/foundation-journey/view";
 import { sisterNote, sideScene } from "../src/foundation-journey/narrative";
 import { companionScene } from "../src/companion-scenes";
-import JourneyResult from "../src/foundation-journey/JourneyResult.vue";
-
-it("does not name the missing sister's location in actions or hints; meeting survives reload and supersedes older notes", () => {
-  const p = journeyPlayer(journeyCheckpoint());
-  p.act({ kind: "travel", destination: "ferry" });
-  p.act({ kind: "sister" });
-  const before = structuredClone(p.state);
-  const option = journeyOptions(p.state, "journey").find(
-    (o) => o.action.kind === "reuniteSister",
-  )!;
-  expect(
-    option.label + option.error + journeyPresentation(p.state).body,
-  ).not.toMatch(/见郁晚舟|姐姐还活着|侧院见人/);
-  expect(option.error).not.toBe("");
-  expect(p.state).toEqual(before);
-  p.fight("well");
-  expect(
-    journeyOptions(p.state, "journey").find(
-      (o) => o.action.kind === "reuniteSister",
-    )!.error,
-  ).toBe("");
-  p.act({ kind: "reuniteSister" });
-  const met = migrateSave(JSON.parse(JSON.stringify(p.state)));
-  expect(sisterNote(met)).toContain("当面重逢");
-  expect(sisterNote(met)).not.toMatch(/平安.*未确认|近况仍待/);
-  expect(ferryKin(met, true).speaker).toBe("郁晚舟");
-  expect(ferryKin(met, false).actor).toBeUndefined();
-  // Knowledge from the reunion must win even when the optional old ledger was never read.
-  met.adventure.mist.station = false;
-  expect(sisterNote(met)).toContain("当面重逢");
-});
 
 it("does not infer sister evidence from an unrelated visit to the station", () => {
   const s = createGame("来客", "wood", 42);
@@ -98,26 +63,6 @@ it("both companion voices recall only the selected shared experience without cha
       expect(text).not.toContain(gender === "male" ? "尹照川" : "苏婉宁");
       expect(s).toEqual(before);
     }
-  }
-});
-
-it("story receipts reveal the scene by default, remain collapsible, and reveal the next scene", async () => {
-  const data = reactive({ text: "纸上有两个印。她按住了其中一页。" });
-  const host = document.body.appendChild(document.createElement("div"));
-  const app = createApp({
-    render: () => h(JourneyResult, { text: data.text, expanded: true }),
-  });
-  app.mount(host);
-  try {
-    expect(host.querySelector("details")!.open).toBe(true);
-    host.querySelector("details")!.open = false;
-    data.text = "门外还有人等。你们先打开药库。";
-    await nextTick();
-    expect(host.querySelector("details")!.open).toBe(true);
-    expect(host.textContent).toContain("先打开药库");
-  } finally {
-    app.unmount();
-    host.remove();
   }
 });
 

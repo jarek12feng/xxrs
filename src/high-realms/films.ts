@@ -1,14 +1,20 @@
 import { heartMemory } from "./heart-mirror";
 import type { State } from "../world";
 import type { Screening } from "../presentation/cinema";
+import { heroPoseArt } from "../presentation/art";
 export function volumeFilm(old: State, s: State): Screening | undefined {
   if (old.life !== s.life || old.status !== "alive" || s.status === "dead")
     return;
-  if (old.qiJourney.volume?.scene === "wave") return { kind: "stillRiver" };
-  if (s.realm > old.realm)
+  if (old.qiJourney.volume?.scene === "wave" && s.qiJourney.volume?.scene === "shore")
+    return { kind: "stillRiver" };
+  if (s.realm > old.realm) {
+    const gained = s.limit - old.limit;
     return {
       kind: s.realm === 3 ? "nascent" : s.realm === 2 ? "golden" : "foundation",
+      beforeSeated: heroPoseArt(old, "meditate"),
+      ...(gained > 0 && gained % 12 === 0 ? { years: gained / 12 } : {}),
     };
+  }
   if (
     old.foundationJourney.bond === "promised" &&
     s.foundationJourney.bond === "covenant"

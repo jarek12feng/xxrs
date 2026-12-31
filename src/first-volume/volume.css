@@ -221,6 +221,12 @@ header button:first-of-type {
   left: 25%;
   bottom: 31%;
 }
+.terrace .field-item.home-pill {
+  left: 21%;
+  bottom: 35%;
+  width: 9%;
+  height: 12%;
+}
 .market .view-land {
   background-size: auto 149%;
   background-position: right bottom;
@@ -259,14 +265,6 @@ header button:first-of-type {
   position: sticky;
   top: 0;
   float: right;
-}
-.landscape-enter-active,
-.landscape-leave-active {
-  transition: opacity 0.64s;
-}
-.landscape-enter-from,
-.landscape-leave-to {
-  opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
   .words,
@@ -373,12 +371,6 @@ header button:first-of-type {
     inset: 12% 4%;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .landscape-enter-active,
-  .landscape-leave-active {
-    transition: none;
-  }
-}
 
 /* Align the visible soles, allowing for the margins in each original pose. */
 .volume-view.youth .hero-body {
@@ -399,11 +391,11 @@ header button:first-of-type {
 }
 
 /* Leave the foreground railing clear on the practice platform. */
-.volume-view:is([data-stage="lamp"], [data-stage="promise"]) .hero-body {
+.volume-view:is([data-stage="lamp"], [data-stage="promise"], [data-landing="pei"], :has([data-foe="pei"])) .hero-body {
   left: 21%;
   bottom: 26%;
 }
-.volume-view:is([data-stage="lamp"], [data-stage="promise"]) .actor-body {
+.volume-view:is([data-stage="lamp"], [data-stage="promise"], [data-landing="pei"]) .actor-body {
   bottom: 26%;
 }
 .volume-view.market.fighting .actor-body {
@@ -411,5 +403,10 @@ header button:first-of-type {
   height: 39%;
 }
 .volume-view.fighting .actor-body[data-foe="lord"] {
+  bottom: 30%;
+}
+/* The left edge of the circular dais ends above a broken step. */
+.volume-view.fighting:has(.actor-body:is([data-foe="copper"], [data-foe="idol"], [data-foe="lord"], [data-foe="race"])) .hero-body {
+  left: 25%;
   bottom: 30%;
 }

@@ -1,10 +1,12 @@
 import { peerRealm } from "./peer-realm";
+import { peiHere } from "./peers";
+import { roadPeople } from "../presentation/volume-people";
 import { suAttire } from "../presentation/su-attire";
 import { foundationCompanionArt } from "../foundation-journey/companion-art";
 import type { State } from "../world";
 
-// All new cutouts face left, towards the player. Keep the facing with the
-// artwork so a change of clothes cannot turn a speaker away from the scene.
+// Keep the facing with the artwork so a change of clothes cannot turn a
+// speaker away from the scene. The witness at the forge faces the smith.
 function figure(src: string, mirror = false) {
   return { src, mirror };
 }
@@ -86,11 +88,12 @@ export function suFigure(s: State) {
 }
 
 const peopleArt: Record<string, string> = {
+  ...roadPeople,
   执旗修士: "foundation-journey/frontier-mentor",
   闻岑: "foundation-journey/wen-cen-return-v1",
   顾沧遥: "conclave/gu-cangyao-v1",
-  俞枭: "characters/raider",
-  青衣人: "scene-people/cen-ji-standing-v1",
+  俞枭: "peer-realms/xiao-foundation-broken",
+  青衣人: "sect-contest/wen-xu-v1",
   阿满: "lizhao/aman",
   韩砺舟: "review-fixes/han-lizhou",
   阮芷: "shadow-trail/ruan-zhi",
@@ -99,28 +102,49 @@ const peopleArt: Record<string, string> = {
   阙行舟: "nascent-journey/que-xingzhou",
   沈渡虚: "nascent-journey/sluice-master",
   陆迟: "characters/luchi",
-  巩砚: "characters/gongyan",
   卢雁回: "scene-people/lu-yanhui-standing-v1",
   段厉: "characters/raider",
   许照岚: "scene-people/xu-zhaolan-standing-v1",
   陆怀真: "review-fixes/duty-envoy",
-  继任掌门: "foundation-journey/frontier-mentor",
+  继任掌门: "review-fixes/hengxuan-envoy-v1",
   温蘅: "characters/wenheng",
   季衡: "initiation/jiheng-standing",
   郁青: "characters/yuqing",
   郁晚舟: "foundation-journey/healer-sister",
   贺崇: "secret-pact/he-chong-field-v1",
   叶照: "secret-pact/ye-zhao-field-v1",
-  裴逐风: "characters/peizhufeng",
-  罗砺: "foundation-journey/rank-luoli",
-  祝庭: "foundation-journey/ferry-guard",
-  严策: "foundation-journey/ferry-guard",
-  柳知微: "scene-people/lizhao-apothecary-v1",
+  罗砺: "peer-realms/luo-foundation",
+  祝庭: "review-fixes/chengyuan-envoy-v1",
+  柳知微: "scene-people/cen-ji-standing-v1",
 };
+const leftFacing = new Set([
+  ...Object.values(roadPeople),
+  peopleArt.青衣人,
+  peopleArt.罗砺,
+  peopleArt.祝庭,
+  peopleArt.季衡,
+  peopleArt.阙行舟,
+  peopleArt.纪闻霜,
+  peopleArt.阮芷,
+  peopleArt.韩砺舟,
+  peopleArt.阿满,
+]);
 
 export function sceneFigure(s: State, name: string) {
   if (name === "苏婉宁") return suFigure(s);
   const h = s.high;
+  // The first bout can straddle the end of Pei's dated visit. Keep the
+  // costume that he entered in, including when loading mid-bout.
+  if (
+    name === "裴逐风" && !h && s.second &&
+    (s.second.duel?.foe === "pei" || peiHere(s))
+  )
+    return figure("/art/arena-peers/pei-foundation-idle.webp");
+  // At the forge Yu Xiao stands between the player and the smith on his right.
+  if (name === "俞枭" && !h && s.second?.scene === "forge") {
+    const senior = peerArt(s, name);
+    return figure(senior ?? "/art/" + peopleArt.俞枭 + ".webp", !!senior);
+  }
   let pose: PeerPose = "talk";
   if (name === "秦照晚") {
     if (h?.scene === "surrender") return portrait("qin-surrender");
@@ -129,11 +153,7 @@ export function sceneFigure(s: State, name: string) {
         h.passage ||
         ["duel", "ambush", "lightning", "otherGate"].includes(h.scene)
       : s.second?.duel || s.second?.scene === "fire";
-    const art = peerArt(s, name, drawn ? "ready" : "talk");
-    return figure(
-      art ??
-        (drawn ? "/art/qin-zhaowan/saber.png" : "/art/qin-zhaowan/forge.png"),
-    );
+    if (drawn) pose = "ready";
   }
   if (name === "贺崇") {
     if (!h && (s.second?.duel?.foe === "he" || s.second?.duel?.foe === "final"))
@@ -149,11 +169,8 @@ export function sceneFigure(s: State, name: string) {
   if (name === "阮芷" && (h?.duel || h?.scene === "reckoning")) pose = "ready";
   const art = peerArt(s, name, pose);
   if (art) return figure(art);
-  if (peopleArt[name])
-    return figure(
-      "/art/" + peopleArt[name] + ".webp",
-      !["继任掌门","季衡", "阙行舟", "纪闻霜", "阮芷", "韩砺舟", "阿满"].includes(name),
-    );
+  const key = peopleArt[name];
+  if (key) return figure("/art/" + key + ".webp", !leftFacing.has(key));
 }
 
 function armed(who: "qin" | "he" | "ruan", nascent: boolean, drawn: boolean) {
@@ -176,11 +193,14 @@ export function peerArt(s: State, name: string, pose: PeerPose = "talk") {
           (pose === "talk" || (!nascent && pose === "brush") ? "" : "-" + pose),
       );
     case "秦照晚":
+      return senior
+        ? armed("qin", nascent, pose === "ready")
+        : sprite(pose === "ready" ? "qin-foundation-ready" : "qin-foundation");
     case "贺崇":
     case "阮芷":
       if (!senior) return;
       return armed(
-        name === "秦照晚" ? "qin" : name === "贺崇" ? "he" : "ruan",
+        name === "贺崇" ? "he" : "ruan",
         nascent,
         pose === "ready",
       );

@@ -97,8 +97,7 @@ it("过涧用过的草根留到护药首合，撤退重试仍在，老档不凭�
   expect(free.qiJourney.orbitSetups).toBeUndefined();
   expect(paid.qiJourney.orbitSetups).toEqual(["medicine"]);
   expect(() => migrateSave({...paid,version:138})).toThrow();
-  const old = migrateSave({...free,version:138});
-  expect(old.qiJourney.orbitSetups).toBeUndefined();
+  expect(() => migrateSave({...free,version:138})).toThrow();
   for (const orbitSetups of [["medicine","medicine"],["sect"], [], null])
     expect(validState({...paid,qiJourney:{...paid.qiJourney,orbitSetups}})).toBe(false);
   const enter = (state:State,id:string)=>dispatch(state,{type:"qiJourney",action:"prep:medicine:trial",id});
@@ -108,7 +107,7 @@ it("过涧用过的草根留到护药首合，撤退重试仍在，老档不凭�
   const again = enter(left,"again");
   expect(again.qiJourney.trialProgress).toBe(1);
   const see = (x:State)=>dispatch(x,{type:"qiJourney",action:"discern",id:"read"});
-  const protectedTurn=see(again), normal=see(enter(old,"trial"));
+  const protectedTurn=see(again), normal=see(enter(migrateSave(free),"trial"));
   expect(protectedTurn.qiJourney.duel!.hp).toBeGreaterThan(normal.qiJourney.duel!.hp);
   const won=dispatch(protectedTurn,{type:"qiJourney",action:"guard",id:"guard"});
   expect(won.qiJourney.preparations[0]!.medicine).toBe(3);

@@ -1,20 +1,15 @@
-import { limit as crossingLimit, playCrossing, type DuelInput } from "./crossing/duel";
-import { duanAtPass, settleDuan, type DuanChoice } from "./qi-journey/duan-return";
+import { limit as crossingLimit } from "./crossing/duel";
+import { duanAtPass, type DuanChoice } from "./qi-journey/duan-return";
 import { roadGuide } from "./expedition/road-guide";
-import { packetMove, packetMethod, packetWays, type PacketMove } from "./field-signs/wet-medicine";
-import { roadLedgerEntry } from "./road-ledger";
+import { packetMove, packetWays, type PacketMove } from "./field-signs/wet-medicine";
+
 import { teachingPost } from "./recognition/mentors";
 import { combatSense } from "./spirit";
 import { evaluateEquipment, hasEquippedRelic } from "./equipment";
 import { expeditionGoal } from "./expedition/progression";
-import { expeditionBlocksPass } from "./expedition/rules";
+
 import type { State } from "./world";
-import {
-  passActionError,
-  applyPassAction,
-  passEcho,
-  isPassAction,
-} from "./pass-solutions";
+import { passActionError, isPassAction } from "./pass-solutions";
 export * from "./pass-solutions";
 
 export type RoadStage =
@@ -47,8 +42,6 @@ export const roadClues = {
 export function roadClueText(s: State, clue: RoadClue): string {
   if (clue === "ledger" && roadGuide(s) === "渡尺传人")
     return "渡尺传人指向旧簿上空着的一行：“郁师傅从前吃过山风的亏。您瞧，这以后每一趟，他都要亲手记下归队的人数。”";
-  if (clue === "marks" && s.shortLoops.completed.cart)
-    return "石阶上也刻着三道短线。你认出渡口车把式教你的记号：等风把最外侧的草压低，就贴着内弯过。青嶂侧身让你看清那条背风路。";
   if (clue === "marks")
     return roadClues.marks.text + (s.adventure.road.discoveries.includes("ledger")
       ? " 你记起郁青账册里的歇脚时刻：路和时辰都对上了。"
@@ -195,12 +188,12 @@ export function medicineRequest(s: State) {
   const spring = s.realm === 0 && s.journey.main === "spring";
   const missing = (spring ? springMedicineHerbs : 4) - s.herbs;
   if (spring) return {
-    goal: `用长春诀续养湿药还缺 ${missing} 株灵草。街口药铺可以分拣潮药。`,
-    speech: `你会长春诀？这几株根还活着。替我护住它们，再添 ${missing} 株就够了。街口帮忙分拣能得四株，也能花八枚灵石买一包。`,
+    goal: `用长春诀续养湿药还缺 ${missing} 株灵草。可到街口药铺添购。`,
+    speech: `你会长春诀？这几株根还活着。替我护住它们，再添 ${missing} 株就够了。街口药铺八枚灵石一包，有四株。`,
   };
   return {
-    goal: `给${roadGuide(s)}配伤药还缺 ${missing} 株灵草，街口药铺收人分拣潮药。`,
-    speech: `还缺 ${missing} 株灵草。街口药铺有几筐潮药要分拣，掌柜肯拿四株好草抵工钱。也能花八枚灵石买一包。`,
+    goal: `给${roadGuide(s)}配伤药还缺 ${missing} 株灵草，可到街口药铺添购。`,
+    speech: `还缺 ${missing} 株灵草。街口药铺八枚灵石一包，有四株。`,
   };
 }
 export function roadGoal(s: State): string {
@@ -275,7 +268,7 @@ export function roadDetails(
     { name: "伤势", value: -s.injury * 8 },
   ];
   if (approach === "sheltered" && hasShelteredRoute(s))
-    terms.push({ name: s.shortLoops.completed.cart ? "护车认得的背风刻线" : "避风路与歇脚时刻", value: 10 });
+    terms.push({ name: "避风路与歇脚时刻", value: 10 });
   return {
     terms,
     chance: Math.max(
@@ -289,24 +282,12 @@ export function roadDetails(
 }
 export function hasShelteredRoute(s: State): boolean {
   return (
-    (s.adventure.road.discoveries.includes("ledger") || !!s.shortLoops.completed.cart) &&
+    s.adventure.road.discoveries.includes("ledger") &&
     s.adventure.road.discoveries.includes("marks")
   );
 }
 export function roadError(s: State, action: RoadAction): string {
   const r = s.adventure.road;
-  if (s.expedition?.duel) return "先结束当前交锋";
-  if (
-    [
-      "healPass",
-      "cutPass",
-      "restorePass",
-      "challenge",
-      "shelteredChallenge",
-    ].includes(action) &&
-    expeditionBlocksPass(s)
-  )
-    return expeditionBlocksPass(s);
   if (s.adventure.step !== "done") return "先完成药工营救";
   if (
     s.status !== "alive" ||
@@ -374,12 +355,12 @@ export function roadError(s: State, action: RoadAction): string {
   if (action === "deliver" || action === "verify" || action === "preserveMedicine") {
     if (!r.commission || r.map) return r.map ? "已拿到图角" : "先接下委托";
     if (action === "deliver" && s.herbs < 4)
-      return "需要灵草 4；坊市药铺可购药或分拣抵工";
+      return "需要灵草 4；坊市药铺可购药";
     if (action === "verify" && (s.sense < 6 || s.study < 2))
       return "需要神识 6、心得 2";
     if (action === "preserveMedicine") {
       if (s.realm !== 0 || s.journey.main !== "spring") return "需在炼气期主修长春诀";
-      if (s.herbs < springMedicineHerbs) return `需要灵草 ${springMedicineHerbs}，还缺 ${springMedicineHerbs - s.herbs} 株；坊市药铺可购药或分拣抵工`;
+      if (s.herbs < springMedicineHerbs) return `需要灵草 ${springMedicineHerbs}，还缺 ${springMedicineHerbs - s.herbs} 株；坊市药铺可购药`;
     }
   }
   if (["pass", "camp", "invite"].includes(action) && !r.map)
@@ -391,7 +372,7 @@ export function roadError(s: State, action: RoadAction): string {
     if (s.realm !== 1 || s.wayfaring.swordFlight === "none") return "先在试剑坡学会起落";
     if (!r.map || r.passed || !s.expedition.accepted || s.expedition.cleared !== 2)
       return "须在取签后、重开旧阵前护送药队";
-    if (s.shortLoops.work || s.wayfaring.trip || s.wayfaring.passage) return "先了结手头行程";
+    if (s.wayfaring.trip || s.wayfaring.passage) return "先了结手头行程";
   }
   if (action === "holdWindTrace") {
     if (r.passed) return "归路已通";
@@ -419,232 +400,6 @@ export function roadError(s: State, action: RoadAction): string {
   }
   if (action === "survey" && r.surveyed) return "已为后来者记路";
   return "";
-}
-function roll(s: State) {
-  let x = s.seed;
-  x ^= x << 13;
-  x ^= x >>> 17;
-  x ^= x << 5;
-  s.seed = x >>> 0 || 1;
-  return Math.floor((s.seed / 4294967296) * 100) + 1;
-}
-export function runRoad(input: State, action: RoadAction, id: string, duel?: DuelInput): State {
-  if (roadError(input, action)) return input;
-  const s = structuredClone(input),
-    r = s.adventure.road;
-  r.result = "";
-  const clue = (Object.keys(roadClues) as RoadClue[]).find(
-    (key) => roadClues[key].action === action,
-  );
-  if (clue) {
-    r.discoveries.push(clue);
-    r.result = roadClueText(s, clue);
-  }
-  if (isPassAction(action)) applyPassAction(s, action);
-  switch (action) {
-    case "reclaimNotes":
-    case "returnNotes":
-      settleDuan(s, action);
-      break;
-    case "thanks":
-      r.thanked = true;
-      if (teachingPost(s, "dan").successor) {
-        r.result = "掌药人递来半张油纸。药工从旧簿中抽出航图：“您当年救人的事，老药工在这页记得清清楚楚。这张缺角的图，劳您带去山下坊市。图摊的人认得药队的旧印。”";
-        break;
-      }
-      r.result = ({
-        medicine: "温蘅把你配药用过的小秤挂回柜边。",
-        guide: "陆迟留下的那段红绳，就系在药篓提手上。",
-        ward: "檐下铜铃又响了两声，药工抬头听了一会儿。",
-        none: "",
-      }[s.adventure.method]) + (s.adventure.rescueChoice === "roots"
-        ? "药工把一封山里捎来的信折好：“你留下的那丛草，根边又冒了两片叶。等养足了，我带你去看。”"
-        : s.adventure.rescueChoice === "supplies"
-          ? "药工抬起手腕，给你看指节上淡下去的青痕：“那日渡口敷过药的几个人，今早已经能下地了。”"
-          : "药工把篓绳绕回掌心：“在山里盼了那么久，如今连这根磨手的绳子都舍不得换。”") +
-        ` 药工用指甲在旧航图上划过一道折痕：“下山找${roadGuide(s)}。他跟着药队走过这段路，缺的图角在他手里。”`;
-      break;
-    case "market":
-      r.stage = "market";
-      r.result = r.surveyed
-        ? `${roadGuide(s)}已经收到旅亭捎来的消息：“现在那条归路上，也有你的名字了。”`
-        : r.map
-          ? `${roadGuide(s)}替你留着茶，问你山口的风是否还大。`
-          : "你循着药工的介绍来到坊市。";
-      if (r.discoveries.includes("names"))
-        r.result =
-          `你把路簿中的旧名字交代清楚。${roadGuide(s)}沉默许久，收起了往日的笑：“下回送药，我要去山口好好谢他。”他将那几个名字抄进了账册封底。`;
-      if (r.map && s.shortLoops.completed.cart)
-        r.result +=
-          ` ${roadGuide(s)}瞥见你腰间那片渡口竹签：“车把式还念叨你，说那趟车多亏有人搭手。”`;
-      break;
-    case "talk":
-      r.met = true;
-      r.result =
-        roadGuide(s) === "渡尺传人"
-          ? "渡尺传人把旧纸角贴到图旁：“郁师傅跑的那条药道还通着。前辈，山口正缺伤药，劳您帮我配齐药包，我就把图角交给您。”"
-          : "郁青把纸角贴到图旁：“这是青嶂关前还走得通的药道。那边还等着伤药。你帮我把药备齐，这半张图就归你。”";
-      break;
-    case "accept":
-      r.commission = true;
-      r.result =
-        `${roadGuide(s)}把图角搁在药秤旁：“${medicineRequest(s).speech}”`;
-      break;
-    case "partWater":
-    case "freeShoots":
-    case "nurseRoots": {
-      const method = packetMethod(action);
-      r.map = true;
-      r.result = method.result + `${roadGuide(s)}拿起图角，按在撕口上：“` + method.reply + "”";
-      break;
-    }
-    case "deliver":
-      s.herbs -= 4;
-      r.map = true;
-      r.result =
-        `脚夫接过包好的伤药，挑担出了街口。${roadGuide(s)}把纸角贴上撕口：“看，这几点墨连起来，就是去青嶂关的路。”`;
-      break;
-    case "verify":
-      r.map = true;
-      r.result =
-        `你挑出混在灵草里的毒叶，保住了这批伤药。${roadGuide(s)}把图角贴上撕口，指给你看山口旁的小印：“这枚印记是我们药队用的。路上找不到落脚处，拿给驿亭的人看。”`;
-      break;
-    case "preserveMedicine":
-      s.herbs -= springMedicineHerbs;
-      r.map = true;
-      r.result =
-        "你以长春诀续住湿药根中的灵息，剔去烂叶，再补上两株灵草。" +
-        (s.adventure.rescueChoice === "roots" ? "你照守祠者教的手法，把细根拢在绳结里。" : "") +
-        `脚夫拎起药包，${roadGuide(s)}把图角嵌进撕口：“瞧，白须又长了一截。跟着药包走，这道墨线直通青嶂关。”`;
-      break;
-    case "pass":
-      r.stage = r.passed ? "beyond" : "pass";
-      break;
-    case "scoutPass":
-    case "holdWindTrace":
-    case "inspect":
-      if (r.obstacle === "none") r.obstacle = roll(s) <= 50 ? "mist" : "gale";
-      if (action === "scoutPass") {
-        r.stage = "pass";
-        if (!r.discoveries.includes("marks")) r.discoveries.push("marks");
-        r.result = "你从风口上方掠过，三道刻痕连成一道弯。剑光沿着内弯一折，挑担人循光走到阵外。队尾的脚夫扬起扁担：“最后一担也到了！仙师，前头还有只木魈！”";
-        break;
-      }
-      if (action === "holdWindTrace") {
-        const parted = r.obstacle === "mist" ? "雾里的假石阶散了" : "卷来的碎砂落了地";
-        r.result = `你以灵元牵住阵痕，${parted}。你踩上外阶的背风处，松手时，身后的风声又紧了。`;
-        if (!r.discoveries.includes("marks")) {
-          r.discoveries.push("marks");
-          r.result += "脚边三道短线都朝着内弯。" + (s.shortLoops.completed.cart
-            ? "这是渡口车把式说的记号，草梢伏低时，贴着内弯走。"
-            : r.discoveries.includes("ledger")
-              ? `你记起${roadGuide(s)}账册里的歇脚时刻，辨出了背风路。`
-              : "药队何时歇脚，还得找走过这里的人问问。");
-        }
-        break;
-      }
-      r.result =
-        r.obstacle === "mist"
-          ? "雾漫过外阶。你刚看清的一道石缝，转眼竟在雾里多出了一道。青嶂说：“盯着石根。影子会走，石头不会。”神识达到 8 能辨清假路，穿过风壁仍需筑基。"
-          : "外阶的砂砾先跳了一下，紧接着又被推远半尺。青嶂说：“第一阵只掀衣角。站稳了，后面那阵才吃劲。”根基达到 12 能稳住第一轮冲击，穿过风壁仍需筑基。";
-      break;
-    case "camp":
-      r.stage = "camp";
-      break;
-    case "art":
-    case "relic":
-    case "friend":
-      r.route = action;
-      r.result = {
-        art: "风一紧，护体灵气就散了。过关前装配一门主修或辅修功法。神识与根基也能帮你站稳。",
-        relic: "山瘴贴着石阶往上涌。过关前装配一件灵器，归元灵瓶就能用。",
-        friend:
-          s.realm ? `内弯的路${roadGuide(s)}熟。你已筑基，过风口时能替他挡一阵。` : `图上有一段背风的石阶，得请${roadGuide(s)}带路。风壁还得自己过，须先筑基。`,
-      }[action];
-      break;
-    case "invite":
-      r.ally = true;
-      r.result =
-        `${roadGuide(s)}答应与你同行：“等我把摊子一收，咱们一道走。两峰夹着的那条小路，我认得。”`;
-      break;
-    case "shelteredChallenge":
-    case "challenge": {
-      const sheltered = action === "shelteredChallenge";
-      const preparation = roadDetails(s, sheltered ? "sheltered" : "direct").chance;
-      const result = playCrossing(s,action,preparation,duel);
-      if (!result) return input;
-      if (result.outcome === "ongoing") {
-        s.crossing = {site:action, moves:result.history};
-        s.seen = [...s.seen,id].slice(-512);
-        return s;
-      }
-      delete s.crossing;
-      s.herbs = result.herbs;
-      r.duelTurns = result.battle.turn;
-      s.stones -= sheltered ? 6 : 4;
-      r.attempts++;
-      r.lastApproach = sheltered ? "sheltered" : "direct";
-      r.chance = preparation;
-      r.roll = roll(s);
-      if (result.outcome === 'win') {
-        r.passed = true;
-        r.solution = "legacy";
-        r.prepared = "none";
-        r.stage = "beyond";
-        r.result =
-          {
-            art: "你让功法的运转贴着山风的节奏，稳稳穿过风壁。",
-            relic: "灵器替你挡住最凌厉的一阵风，你沿着航图走出了迷雾。",
-            friend:
-              `${roadGuide(s)}找出背风的石阶，你稳住灵气，与他一起越过山口。他随后回去接应药队，托你继续探访旅亭。`,
-            none: "",
-          }[r.route] + " 青嶂让出道路，你第一次看见云层那边的世界。";
-        if (sheltered)
-          r.result = (s.shortLoops.completed.cart
-            ? "外侧草梢一低，你就认出了护车时见过的风势。三道短线贴着内弯，你沿石壁绕过了迎面的乱风。"
-            : "你依照药队歇脚的时刻，在刻痕旁等风回落，再沿背风石阶前行。青嶂点头：“风回落了。就是现在，贴着石壁走。”") + " " + r.result;
-      } else {
-        if (!sheltered) s.injury = Math.min(6, s.injury + 1);
-        const retreat = sheltered
-          ? "你退进石缝，肩背贴住了岩壁。等砂声停下，手脚都还能使力，没有新增伤势。"
-          : s.injury >= 3
-            ? `你撑着岩壁才站稳。伤势已到 ${s.injury}，先回行营养伤再来。`
-            : "第二阵风压过来，你膝头一软，沿原路退了下来。回行营稳住气息，还能换一种准备再来。";
-        r.result = retreat + (sheltered ? "此行用去灵石 6。" : "此行用去灵石 4，伤势 +1。") +
-          `航图、同行约定和装备都还在。`;
-      }
-      r.result += ` 斗法 ${r.duelTurns} 合，${result.last}。`;
-      break;
-    }
-    case "lookout":
-      r.stage = "lookout";
-      break;
-    case "survey":
-      r.surveyed = true;
-      s.stones += 8;
-      r.result = `你提笔写下这一段山路。“${roadLedgerEntry(r)}”`;
-      if (r.discoveries.includes("names"))
-        r.result += " 你把旧页上还能辨认的药工姓名一并抄下，缺字处留了空。";
-      r.result += " 守簿人按住新写的这一页，递来灵石 8 作谢礼。";
-      break;
-    case "back":
-      r.stage = "camp";
-      r.result =
-        "归路已通。此后再过青嶂关，无须缴费，也无须再闯阵。";
-      break;
-  }
-  if (["market", "pass", "lookout", "back"].includes(action)) {
-    const echo = passEcho(s);
-    if (echo) r.result = echo.body + " " + echo.quote;
-  }
-  s.seen = [...s.seen, id].slice(-512);
-  s.log.unshift({
-    month: s.month,
-    kind: "story",
-    text: `山外·${roadScenes[r.stage].name}：${r.result || roadGoal(s)}`,
-  });
-  s.log = s.log.slice(0, 180);
-  return s;
 }
 function validRoadProgress(r: Road, s: State): boolean {
   if (s.adventure.step !== "done") {

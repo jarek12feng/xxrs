@@ -12,6 +12,7 @@ export function createFileEffects(
   const kinds = new WeakMap<HTMLAudioElement, SoundCue>();
   const channels = new WeakMap<HTMLAudioElement, string>();
   const gains = new WeakMap<HTMLAudioElement, number>();
+  const tails = new Map<HTMLAudioElement, ReturnType<typeof setInterval>>();
   let enabled = false,
     unlocked = false,
     hidden = false,
@@ -21,12 +22,24 @@ export function createFileEffects(
     enabled && unlocked && !hidden && !disposed && volume > 0;
   function remove(audio: HTMLAudioElement) {
     if (!voices.delete(audio)) return;
+    clearInterval(tails.get(audio));
+    tails.delete(audio);
     audio.onended = audio.onerror = null;
     audio.muted = true;
     audio.volume = 0;
     audio.pause();
     audio.removeAttribute("src");
     audio.load();
+  }
+  function release(audio: HTMLAudioElement) {
+    if (audio.paused || !audio.currentTime || !active()) return remove(audio);
+    if (tails.has(audio)) return;
+    const start = Date.now(), level = audio.volume;
+    tails.set(audio, setInterval(() => {
+      const left = 1 - (Date.now() - start) / 96;
+      if (left <= 0) return remove(audio);
+      audio.volume = Math.min(audio.volume, level * left);
+    }, 16));
   }
   function stop() {
     for (const audio of voices) remove(audio);
@@ -36,7 +49,10 @@ export function createFileEffects(
       enabled = on;
       volume = Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0;
       if (!active()) stop();
-      else for (const audio of voices) audio.volume = volume * (gains.get(audio) ?? 1);
+      else for (const audio of voices) {
+        const level = volume * (gains.get(audio) ?? 1);
+        audio.volume = tails.has(audio) ? Math.min(audio.volume, level) : level;
+      }
     },
     unlock() {
       unlocked = true;
@@ -48,7 +64,10 @@ export function createFileEffects(
     cue(kind: SoundCue, options: EffectOptions = {}) {
       if (!active()) return;
       // A scene action replaces the previous action in its lane, even across cue types.
-      if (options.channel) for (const audio of voices) if (channels.get(audio) === options.channel) remove(audio);
+      if (options.channel) for (const audio of voices) if (channels.get(audio) === options.channel) {
+        if (options.channel === "cinema") release(audio);
+        else remove(audio);
+      }
       if (voices.size >= 6) remove(voices.values().next().value!);
       try {
         const audio = factory(audioUrl(kind));
@@ -70,7 +89,10 @@ export function createFileEffects(
       }
     },
     stopChannel(channel: string) {
-      for (const audio of voices) if (channels.get(audio) === channel) remove(audio);
+      for (const audio of voices) if (channels.get(audio) === channel) {
+        if (channel === "cinema") release(audio);
+        else remove(audio);
+      }
     },
     stopCue(kind: SoundCue) {
       for (const audio of voices) if (kinds.get(audio) === kind) remove(audio);

@@ -2,6 +2,7 @@ import type { State } from "../world";
 import type { Page } from "./actions";
 import { begin } from "./combat";
 import { names, pay, budget, type Economy, type Buyer } from "./ledger";
+import { fundBottle, northFair } from "./north-auction";
 
 export function bidders(s: State, month = s.month) {
   const v = s.qiJourney.volume!,
@@ -29,7 +30,11 @@ export function settleUnattended(s: State, month = s.month) {
     e = v.economy;
   if (e.north !== "shop" || !e.ready || month < e.ready + 18 || e.price) return;
   const people = bidders(s, e.ready + 17);
-  if (!people.length) return;
+  if (!people.length) {
+    v.flags.paid = true;
+    e.north = "used";
+    return;
+  }
   const { high, price } = closingBids(e, people, people[0]!, 108);
   pay(s, high, "shop", price);
   e.north = high;
@@ -43,10 +48,14 @@ function hammer(p: Page) {
   if (e.high === "none") return;
   const who = e.high,
     price = e.price;
+  const gain = who === "me" ? northFair(s)?.gain ?? 0 : 0;
   pay(s, who, "shop", price);
   mark("paid");
   e.north = who === "me" ? "used" : who;
-  if (who === "me") s.pills++;
+  if (who === "me") {
+    s.pills++;
+    s.foundation += gain;
+  }
   if (who === "yan") e.swallow = s.month + 6;
   if (who === "chi") v.deadline = s.month + 12;
   e.high = "none";
@@ -57,7 +66,9 @@ function hammer(p: Page) {
       "付了" +
       price +
       "石，掌柜当面把唯一的丹瓶交过去。" +
-      (who === "me" ? "" : "许照岚手里还有幼苗。"),
+      (who === "me"
+        ? gain ? "丹师取出芝心余露，沿你腕脉一抹，药力直入丹田。" : ""
+        : "许照岚手里还有幼苗。"),
     "apothecary-bell",
   );
 }
@@ -112,6 +123,7 @@ export function market(p: Page) {
   }
   if (v.scene !== "dose" && v.scene !== "auction" && v.scene !== "work") return;
   const people = bidders(s);
+  const fair = northFair(s);
   function bid() {
     const price = e.price ? e.price + 4 : 108;
     const other = people.find((who) => budget(e, who) >= price + 4);
@@ -143,7 +155,7 @@ export function market(p: Page) {
     add(
       "bid",
       "再添四石",
-      "出到 " + (e.price + 4) + " 石",
+      "出到 " + (e.price + 4) + " 石" + (fair ? " · " + fair.benefit : ""),
       bid,
       cost(e.price + 4),
     );
@@ -184,14 +196,14 @@ export function market(p: Page) {
         "",
         date - s.month,
       );
-    else if (e.north === "shop")
+    else if (e.north === "shop" && fair)
       add(
         "open",
-        "验丹，出底价",
+        "竞上品筑基丹",
         "108 石 · " +
           (people.length
             ? people.map((x) => names[x]).join("、") + "在场"
-            : "无人争价，立即成交"),
+            : "无人争价，立即成交") + " · " + fair.benefit,
         bid,
         cost(108),
       );
@@ -216,6 +228,7 @@ export function market(p: Page) {
       );
     }
   }
+  if (v.scene === "dose") fundBottle(p);
   if (
     (v.scene === "auction" || v.scene === "work") &&
     j.equipped &&

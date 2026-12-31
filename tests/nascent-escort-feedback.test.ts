@@ -1,7 +1,7 @@
-import {it,expect} from 'vitest';
-import {dispatch,validState,type State} from '../src/core';
-import {escortCheckpoint} from '../docs/nascent-escort-feedback-20261118/checkpoint';
-import {crossingQuote,crossingView,type CrossingMove} from '../src/nascent-soul/crossing';
+import { it, expect } from 'vitest';
+import { dispatch, validState, type State } from '../src/core';
+import { escortCheckpoint } from "./scenario-fixtures";
+import { crossingQuote, crossingView, type CrossingMove } from '../src/nascent-soul/crossing';
 let id=0;
 function player(initial:State){let s=initial;return {get state(){return s;},move(move:CrossingMove){s=dispatch(s,{type:'nascentSoul',action:{kind:'crossing',move},id:`escort-test-${++id}`});expect(validState(s)).toBe(true);}};}
 it.each(['near','eddy'])('%s收势零成本，数据回放后保留舟位并能续行',run=>{

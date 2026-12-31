@@ -85,13 +85,13 @@ export function chronicleActionError(s: State, a: ChronicleAction) {
   if (a.kind==="hall") return hallError(s,a);
   if(a.kind==="blood"){
     if(s.realm!==2 || s.social.gender!=="male" || !s.outerSea.met || s.outerSea.location!=="ferry" ||
-      s.ascension || s.rift?.phase==="active" || s.shortLoops.work || sceneOwner(s) || activityInterruption(s) || bloodRecord(s))
+      s.ascension || s.rift?.phase==="active" || sceneOwner(s) || activityInterruption(s) || bloodRecord(s))
       return "须在外海古渡查清伪帖";
     return bloodError(s,a);
   }
   if (a.kind === "seal") {
     if (s.realm < 2 || s.social.gender !== "male" || s.secretPact.trial !== "complete" ||
-        s.ascension || s.shortLoops.work || s.rift?.phase === "active" || sceneOwner(s) ||
+        s.ascension || s.rift?.phase === "active" || sceneOwner(s) ||
         activityInterruption(s) || s.nascentJourney.ending.snapshot || s.nascentJourney.ending.outcome !== "none")
       return "须了结照玄逆流，结丹后在静室入定";
     const { first, deep } = sealHistory(s);

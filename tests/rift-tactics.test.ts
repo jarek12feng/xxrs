@@ -31,7 +31,7 @@ function read(s: State) {
 }
 function third() {
   return play(
-    read(play(read({ ...outerSeaCheckpoint("blade"), seed: 1 }), "undertow")),
+    read(play(read({ ...outerSeaCheckpoint("blade"), seed: 2 }), "undertow")),
     "deeper",
   );
 }
@@ -42,7 +42,7 @@ it("仅金丹与元婴异象二三重起手可引锋，蓄满后继续守会被�
   expect(send(start, "provoke")).toBe(start);
   const s = third();
   const next = play(s, "whet");
-  expect(migrateSave({ ...withoutOriginRoad(s), version: 120 })).toEqual(withoutOriginRoad(s));
+  expect(() => migrateSave({ ...withoutOriginRoad(s), version: 120 })).toThrow("原档未修改");
   expect(() => migrateSave({ ...withoutOriginRoad(next), version: 120 })).toThrow();
   expect(send(next, "provoke")).toBe(next);
   expect(next.seed).toBe(s.seed);

@@ -1,6 +1,7 @@
 import { combatValidationState } from "../src/combat/scale";
 import { expect, it } from 'vitest';
-import { balanceFixture, balanceMatrix, runBalance } from '../tools/thunder-balance-audit';
+import { balanceFixture, balanceMatrix } from "./thunder-fixtures";
+import { runBalance } from "../tools/thunder-balance-audit";
 import { dispatch, migrateSave, validState } from '../src/core';
 import { thunderExchange } from '../src/nascent-soul/thunder';
 import { equipmentControl } from '../src/equipment';
@@ -33,14 +34,14 @@ it('只有已温养且出战的剑可截雷，蓄势与正确应对仍是前提'
  b.wave=1;b.effect='guard';
  expect(thunderExchange(s,'strike')!.note).not.toContain('潮纹剑循已备雷隙');
 });
-it('v65进行中旧雷劫迁移保留报价；不追改已开战规则，不接受伪造新规则旧档', () => {
+it('拒绝 v65 雷劫存档，不改写原始规则与战况', () => {
  for(const rule of [undefined,2] as const){
   const s=combatValidationState(balanceFixture('blade','sword','continuity'));s.nascentSoul.thunder.battle!.ruleset=rule;delete s.nascentSoul.thunder.battle!.seam;{delete s.nascentSoul.thunder.battle!.flanks; delete s.nascentSoul.thunder.battle!.flow; delete s.nascentSoul.thunder.battle!.cadence;}
   s.nascentSoul.thunder.battle!.turn=1;s.nascentSoul.thunder.battle!.effect='guard';
   const old={...s,version:65};const before=structuredClone(old);
-  const next=migrateSave(old);expect(old).toEqual(before);expect(validState(next)).toBe(true);
-  expect(next.nascentSoul.thunder.battle).toEqual(old.nascentSoul.thunder.battle);
-  expect(thunderExchange(next,'strike')).toEqual(thunderExchange(s,'strike'));
+  expect(()=>migrateSave(old)).toThrow();
+  expect(old).toEqual(before);
+  expect(thunderExchange(structuredClone(s),"strike")).toEqual(thunderExchange(s,"strike"));
  }
  expect(()=>migrateSave({...balanceFixture('blade','sword','continuity'),version:65})).toThrow();
 });

@@ -3,12 +3,13 @@ import { dispatch, type State } from "../src/core";
 import { run } from "../docs/verification/high-1229/play";
 import { play } from "../docs/verification/first-volume-1228/play";
 import { journey } from "../docs/verification/second-volume-1228/play";
-import { highView } from "../src/high-realms/rules";
+import { highMusic, highView } from "../src/high-realms/rules";
 import { view } from "../src/second-volume/rules";
 import { challenges, counsel, onward } from "../src/insights/bearings";
 import { learned, lessons } from "../src/insights/lessons";
 import { missed } from "../src/insights/trail";
 import { vesselTrail } from "../src/insights/treasures";
+import { volumeEffect } from "../src/presentation/volume-effect";
 const at: Record<string, State> = {};
 beforeAll(() => {
   play("blade", 31897, "fair", (s) => {
@@ -86,3 +87,56 @@ it("服丹前可逐道查三雷的应对", () => {
       .map((x) => x.id),
   ).toEqual(["storm1", "storm2", "storm3"]);
 });
+
+it("六印失手先指向已悟招式，养伤换式后战报先报圆满，旧事仍记末招", () => {
+  let first: State | undefined;
+  run("breath", 1231, "friend", (s, action) => {
+    if (action === "seals") first ??= s;
+  });
+  const fight = (s: State) => {
+    let n = walk(s, "seals");
+    for (let i = 0; i < 30 && n.high?.duel; i++) n = walk(n, "auto");
+    expect(n.high?.duel).toBeFalsy();
+    return n;
+  };
+  const failed = fight(first!);
+  expect(highMusic(walk(first!, "seals"))).toBe("sky-weight");
+  expect(highMusic(failed)).toBe("parting");
+  const start = walk(first!, "seals");
+  const one = walk(start, "auto");
+  const two = walk(one, "auto");
+  expect(volumeEffect(start, one, "auto", "breath-draw", true)?.cue).toBe(
+    "breath-draw",
+  );
+  expect(volumeEffect(one, two, "auto", undefined, true)).toBeUndefined();
+  expect(volumeEffect(one, two, "auto", undefined, false)).toBeDefined();
+  expect(volumeEffect(two, failed, "auto", "breath-draw", true)?.cue).toBe(
+    "failure",
+  );
+  const foe = challenges(failed, highView(failed).list).find(
+    (a) => a.id === "seals",
+  )!;
+  const known = new Set(Object.keys(lessons).filter((k) => learned(failed, k)));
+  expect(counsel(failed, foe, known).best).toBe("lotus");
+  expect(failed.injury).toBe(1);
+  expect(
+    highView(failed).list.find((a) => a.id === "focus")?.blocked,
+  ).toContain("还差");
+  const note = failed.qiJourney.volume!.last;
+  expect(note.split("\n")[0]).toContain("滴露护神");
+  expect(note).not.toContain("养伤后可推演");
+  const carried = walk(failed, "insight-lotus");
+  expect(
+    volumeEffect(failed, carried, "insight-lotus", undefined, true)?.cue,
+  ).toBe("map-brush");
+  expect(carried.stones).toBe(failed.stones);
+  expect(carried.month).toBe(failed.month);
+  expect(carried.qiJourney.volume!.feedback).toContain("滴露护神");
+  const won = fight(walk(carried, "rest"));
+  expect(won.high!.power).toBe(900);
+  expect(won.qiJourney.volume!.last.split("\n")[0]).toContain("「滴露护神」借定神珠破阵");
+  expect(won.qiJourney.volume!.last.split("\n")[0]).toContain("金丹圆满");
+  expect(won.qiJourney.volume!.last.split("\n")[0]).not.toContain("破敌");
+  expect(won.log[0]?.text).toMatch(/破敌.*承伤/);
+  expect(won.month).toBe(first!.month + 3);
+}, 60000);

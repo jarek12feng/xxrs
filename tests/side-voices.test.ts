@@ -14,7 +14,6 @@ import {
   covenantCeremonyText,
   type CovenantChoice,
 } from "../src/nascent-soul/covenant";
-import { scenes } from "../src/outer-sea/beacon/story";
 import { opening, finalLine } from "../src/nascent-journey/ruan/story";
 import type { State } from "../src/world";
 
@@ -148,27 +147,6 @@ it("再议、暂缓和续约各自接得上两个人的习惯", () => {
   }
   expect(covenantCeremonyText(su, "renew")).toContain("夫君");
   expect(covenantCeremonyText(yin, "renew")).toContain("娘子");
-});
-
-it("闻苇两种问责后的态度不同，叶问苓不念界面数值", () => {
-  const s = createCultivator("林溪", "wood", 42);
-  s.outerSea.lamp = {
-    foundAt: 0,
-    heard: true,
-    seal: true,
-    rope: true,
-    rescue: "haul",
-    evidence: true,
-    hearing: "question",
-    verdict: "family",
-  };
-  const voice = (speaker: string) =>
-    scenes(s, false, false).find(([who]) => who === speaker)?.[1];
-  expect(voice("闻苇")).toContain("摇桨");
-  expect(voice("叶问苓")).toContain("照暗流");
-  expect(voice("叶问苓")).not.toMatch(/神识|另加|[0-9]/);
-  s.outerSea.lamp.hearing = "charge";
-  expect(voice("闻苇")).toContain("自己撑船");
 });
 
 it("阮芷求教时敬称前辈，追究师父死因时直问下手的人", () => {

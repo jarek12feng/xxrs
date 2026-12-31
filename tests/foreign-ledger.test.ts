@@ -1,15 +1,14 @@
 import { expect, it } from 'vitest';
 import { dispatch, migrateSave, validState } from '../src/core';
-import frontierSave from '../docs/pact-continuation-20261113/normal-save-month978.json';
+import { afterMap } from "./realm-fixtures";
 import { localStoryCheckpoint } from '../docs/narrative-implementation/foundation/local-story-checkpoint';
+const frontierSave = afterMap();
 
-it.each(['none', 'estate', 'frontier', 'snow'])('migrates only the original v68 sighting (%s)', first => {
+it.each(['none', 'estate', 'frontier', 'snow'])('rejects old v68 sightings (%s) without edits', first => {
   const current = migrateSave(frontierSave);
   const old = { ...current, version: 68, secretPact: { ...current.secretPact,
     story: { identity: 'none', scale: true, letter: 'none', news: first } } };
-  const next = migrateSave(old);
-  expect(next.secretPact.story.news).toEqual(first === 'none' ? [] : [first]);
-  expect(next.secretPact.story.askedBoatman).toBe(false);
+  expect(() => migrateSave(old)).toThrow();
   expect(old.secretPact.story.news).toBe(first);
   expect(() => migrateSave({ ...old, secretPact: { ...old.secretPact, story: { ...old.secretPact.story, news: 'inn' } } })).toThrow();
 });

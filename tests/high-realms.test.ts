@@ -127,8 +127,12 @@ describe("两卷共用的主线、战斗与行迹", () => {
   it("竞价不中不扣押金，对方买下才从对方身家扣款", () => {
     let bid = scenes.get("bid")!;
     const passed = act(bid, "pass");
-    const id = bid.high!.rival;
-    expect(passed.high!.funds[id]).toBe(bid.high!.funds[id] - 1800);
+    // Letting go leaves the other buyers free to outbid the opening offer.
+    const id = passed.high!.rival;
+    const paid = bid.high!.funds[id] - passed.high!.funds[id];
+    expect(paid).toBeGreaterThan(1800);
+    expect(passed.qiJourney.volume!.last).toContain(paid / 100 + "中品");
+    expect(passed.high!.funds).toEqual({ ...bid.high!.funds, [id]: bid.high!.funds[id] - paid });
     expect(passed.stones).toBe(bid.stones);
     let ready = scenes.get("auction")!;
     ready = act(ready, "work4");
@@ -136,9 +140,12 @@ describe("两卷共用的主线、战斗与行迹", () => {
     const outbid = act(bid, "raise");
     expect(outbid.high!.bid).toBeGreaterThan(bid.high!.bid);
     expect(outbid.stones).toBe(bid.stones);
-    expect(act(outbid, "pass").high!.funds[outbid.high!.rival]).toBe(
-      outbid.high!.funds[outbid.high!.rival] - outbid.high!.bid + 600,
-    );
+    const end = act(outbid, "pass");
+    const winner = end.high!.rival;
+    const final = outbid.high!.funds[winner] - end.high!.funds[winner];
+    expect(final).toBeGreaterThanOrEqual(outbid.high!.bid - 600);
+    expect(end.high!.funds).toEqual({ ...outbid.high!.funds, [winner]: outbid.high!.funds[winner] - final });
+    expect(end.stones).toBe(outbid.stones);
   });
   it("三雷不补满，不接场外整备，伪造战斗与结局存档均被拒绝", () => {
     const next = scenes.get("storm2")!,

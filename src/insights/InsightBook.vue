@@ -3,6 +3,7 @@ import { computed, ref, watch, nextTick } from "vue";
 import type { State } from "../world";
 import { place } from "../wayfaring/volume-atlas";
 import { learned, lessons } from "./lessons";
+import { waterTeaching } from "../puzzles/water-legacy";
 import {
   battleHint,
   guide,
@@ -20,6 +21,7 @@ import { challenges, counsel, onward, type Approach } from "./bearings";
 import { signatureHint } from "./turning";
 import { lasting, requiresSequence } from "./encounter";
 import { canPrepare } from "./prepare";
+import { openingBeat } from "./scouting";
 
 const props = defineProps<{
   game: State;
@@ -49,6 +51,10 @@ const targets = computed(() =>
 );
 const opponent = ref(0);
 const target = computed(() => targets.value[opponent.value]);
+const opening = computed(() => {
+  const beat = target.value && openingBeat(props.game, target.value.id);
+  return beat?.sequence;
+});
 const advice = computed(() =>
   choice.value && target.value
     ? counsel(props.game, target.value, known.value)
@@ -60,6 +66,7 @@ const condition = computed(() =>
     : "前三合破招或依兆拆阵",
 );
 const facing = computed(() => advice.value?.notes.get(choice.value));
+const best = computed(() => advice.value?.best);
 const path = computed(() => onward(props.game, choice.value));
 const just = ref("");
 let previous = known.value;
@@ -116,6 +123,7 @@ const closed = computed(() =>
   choice.value ? missed(props.game, choice.value) : "",
 );
 const a = computed(() => lessons[choice.value]!);
+const waterArt = computed(() => waterTeaching(props.game, choice.value));
 const signature = computed(() => signatureHint(a.value.tool));
 const bond = computed(() => lessons[a.value.pair]!);
 const revealed = computed(
@@ -184,11 +192,11 @@ function select(k: string) {
 function bestKnown() {
   leads.value = false;
   filter.value = "";
-  if (results.value.length) select(results.value[0]!);
+  if (best.value) select(best.value);
 }
 function open() {
   opponent.value = 0;
-  if (!just.value && target.value) {
+  if (target.value && (!just.value || props.game.injury)) {
     choice.value = current.value!;
     bestKnown();
   } else select(just.value || nearby.value || current.value!);
@@ -221,12 +229,15 @@ function take() {
   <button
     v-if="!hide && available && current"
     class="ink"
+    :class="{ ready: targets.length && !selected, retry: targets.length && game.injury }"
     data-insights
     :disabled="locked"
     @click="open"
   >
     {{
-      just
+      game.injury && targets.length
+        ? "再战选式"
+        : just
         ? "新悟"
         : targets.length
           ? "应战选式"
@@ -238,12 +249,15 @@ function take() {
     }}
     ·
     {{
-      !just && targets.length
+      (!just || game.injury) && targets.length
         ? targets[0]!.name
         : !just && nearby
           ? lessons[nearby]!.site
           : lessons[current]!.name
     }}　›
+    <span v-if="targets.length && (game.injury || !game.realm)">
+      {{ selected ? "已携「" + lessons[selected]!.name + "」" : "选一式" }} · 不耗灵石和年月
+    </span>
   </button>
   <Teleport to="body">
     <dialog
@@ -256,7 +270,7 @@ function take() {
       <template v-if="choice">
         <header>
           <strong>山 河 参 悟</strong
-          ><span>只携一式 · 引式后看准来招再出手</span
+          ><span>只携一式 · 入战前改换</span
           ><button @click="book?.close()">合卷　×</button>
         </header>
         <div class="spread">
@@ -273,7 +287,7 @@ function take() {
                 </option>
               </select>
               <strong v-else>{{ target.name }}</strong>
-              <small>{{ advice.hint }}</small>
+              <small>克制之法 · {{ advice.hint }}</small>
               <small v-if="target.id.startsWith('storm')"
                 >三雷连渡，途中不能换式。</small
               >
@@ -327,17 +341,24 @@ function take() {
                 }}</small
               >
               <h2>{{ revealed ? a.name : a.site }}</h2>
-              <div v-if="facing?.local || facing?.counters" class="recipe">
-                <strong v-if="facing.local"
-                  >就地破法 · {{ condition }}，可多削敌势、少受反震。</strong
-                >
-                <span v-if="facing.counters"
-                  >{{ a.gift }}克此敌 · {{ condition }}，合参并御器更强。</span
-                >
+              <small v-if="waterArt" class="affinity">无需携式 · {{ waterArt }}</small>
+              <div v-if="known.has(choice)" class="recipe">
+                <strong>{{ choice === best ? "推荐 · " : "" }}{{ gifts[a.gift] }}。</strong>
+                <p v-if="facing?.local || facing?.counters">
+                  {{ facing.local ? "此地的阵势与你所悟相通，能多削敌势、少受反震。" : a.gift + "能克制此敌。" }}
+                  {{ boost.armed ? "正御" + vesselName(a.tool) + "，此式更强。" : "" }}
+                </p>
+                <p v-if="opening" class="beat">破阵起手 · {{ opening }}</p>
+                <p v-else>用式时机 · {{ trigger(choice) }}破招</p>
+                <span v-if="facing?.local || facing?.counters">{{ condition }}，可再借一分力。</span>
+                <span v-if="boost.pair && boost.armed">已与「{{ bond.name }}」合参。</span>
               </div>
               <small v-if="lasting[choice] && !closed" class="affinity"
                 >破境后无须携式 · {{ lasting[choice] }}</small
               >
+              <details :key="choice" :open="!known.has(choice)">
+              <summary>用式时机、来历与御器</summary>
+              <p v-if="opening && known.has(choice)">寻常交锋 · {{ trigger(choice) }}破招</p>
               <p>
                 {{
                   closed ||
@@ -367,8 +388,10 @@ function take() {
                 </button>
               </template>
               <template v-if="revealed">
+                <template v-if="!known.has(choice)">
                 <b>{{ trigger(choice) }}破招 · {{ a.gift }}</b>
                 <p>{{ gifts[a.gift] }}。</p>
+                </template>
                 <div v-if="known.has(choice)" class="recipe">
                   <strong v-if="route.finish"
                     >{{ route.finish }}破招　{{ route.effect }}</strong
@@ -457,6 +480,7 @@ function take() {
                   { guard: "守势", strike: "反击", discern: "辨影" }[a.move]
                 }}再起势。御器时，起手或换招引式，破敌即可借力。</small
               >
+              </details>
             </article>
             <button
               v-if="known.has(choice)"
@@ -468,7 +492,7 @@ function take() {
                 selected === choice
                   ? "收起此式"
                   : selected
-                    ? "换下「" + lessons[selected]!.name + "」"
+                    ? "改携「" + a.name + "」 · 换下「" + lessons[selected]!.name + "」"
                     : "携此式入战"
               }}
             </button>
@@ -492,6 +516,17 @@ function take() {
   background: linear-gradient(100deg, #54422866, #102724);
   letter-spacing: 0.06em;
 }
+.action-bank button.ready,
+.action-bank button.retry {
+  background: linear-gradient(105deg, #62482088, #123932);
+  border-color: #e3be75;
+  color: #ffe6ad;
+  font-size: 1em;
+}
+.ink span, .recipe span { display:block; color:#c6e8da; font-size:.9em; }
+.recipe .beat { color: #a2e9da; }
+summary { cursor:pointer; color:#ffda91; padding:.45em 0; }
+summary:focus-visible, .ink-book button:focus-visible { outline:2px solid #f4cf80; outline-offset:-2px; }
 .ink-book {
   color: #f9ebcc;
   background: linear-gradient(120deg, #173533, #0a1b1e);
@@ -544,7 +579,10 @@ section,
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
 }
+.detail article {flex:1}
+.contest select {max-width:100%}
 .contest {
   display: flex;
   flex-wrap: wrap;
@@ -649,5 +687,20 @@ h3 {
 }
 .ink-book [data-prepare]:hover {
   background: #ffe5ae;
+}
+@media (max-width: 650px) {
+  .ink-book {padding:.65em; width:96vw; max-height:90dvh}
+  header span {display:none}
+  .spread {grid-template-columns:1fr; grid-template-rows: 48% 1fr; height:72dvh; gap:.7em}
+  section {overflow:auto}
+  .contest {padding:0}
+  .ink-book :is(select,input,button) {padding:.25em .45em; font-size:14px}
+  .contest select {max-width:45%}
+  .contest small {font-size:12px}
+  .tabs {margin-top:.2em}
+  input {margin:.25em 0}
+  .contest button {width:auto}
+  nav {min-height:4.5em}
+  h2 {font-size:1.25em}
 }
 </style>

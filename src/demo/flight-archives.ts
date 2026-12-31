@@ -10,7 +10,17 @@ export function hasArrived(game: State) {
   return game.status === "alive" && game.realm === 1 && game.wayfaring.swordFlight === "learned";
 }
 
+// 筑基后第一次落剑由玩家在空中选定去处。落地只推进卷内一步，不扣月。
+function firstDescent(before: State, after: State) {
+  const from = before.qiJourney.volume, to = after.qiJourney.volume;
+  return from?.scene === "flight" && to?.scene === "land" &&
+    before.realm === 1 && before.status === "alive" && before.wayfaring.swordFlight === "none" &&
+    !before.wayfaring.trip && !after.wayfaring.trip && hasArrived(after) &&
+    to.step === from.step + 1 && before.month === after.month && before.age === after.age;
+}
+
 export function flightStep(before: State, after: State): FlightArchive["flight"] | undefined {
+  if (firstDescent(before, after)) return "direct";
   if (before.wayfaring.swordFlight !== "practiced") return;
   if (hasArrived(after)) return before.wayfaring.trip ? "arrive" : "direct";
   if (!before.wayfaring.trip && after.wayfaring.trip?.mode === "flight" &&
@@ -40,12 +50,14 @@ function pair(store: IDBObjectStore, end: State, done: (start: State | null) => 
       const request = store.get("slot:" + id);
       request.onsuccess = () => {
         const start = decodeSlot(request.result, id)?.state;
-        if (!start || start.wayfaring.trip || start.wayfaring.swordFlight !== "practiced" ||
+        if (!start || start.wayfaring.trip ||
             start.name !== end.name || start.life !== end.life || start.realm !== 1 ||
-            start.status !== "alive" || start.month >= end.month ||
+            start.status !== "alive" ||
             start.age - start.month !== end.age - end.month ||
             !end.seen.slice(0, i).every((value, index) => start.seen.at(index - i) === value))
           return done(null);
+        if (firstDescent(start, end)) return done(i === end.seen.length - 1 ? start : null);
+        if (start.wayfaring.swordFlight !== "practiced" || start.month >= end.month) return done(null);
         done(start);
       };
     };

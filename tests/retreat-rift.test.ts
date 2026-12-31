@@ -1,5 +1,5 @@
+import { nascentFighter } from "./realm-fixtures";
 import { withoutOriginRoad } from "./legacy-world";
-import { riftImpact } from "../src/retreat-rift/gear-report";
 import { wonder, hiddenCache, ventureTerms } from "../src/retreat-rift/wonders";
 import { applyCombatArt, draw, type ArtContext } from "../src/combat";
 import { practiceMusic } from "../src/presentation/practice-score";
@@ -13,7 +13,7 @@ import { choices, tell } from "../src/retreat-rift/encounter";
 import { opening, resume, type RiftAction } from "../src/retreat-rift/rules";
 import { insightOf } from "../src/field-signs/signs";
 import { materialStock } from "../src/economy/realm";
-import late from "../docs/nascent-journey-20261120/normal-month3853.json";
+const late = nascentFighter();
 let n = 0;
 function command(s: State, step: Exclude<RiftAction["step"], "burn">) {
   const index = s.rift?.phase === "active" ? s.rift.path.length : 0;
@@ -41,7 +41,7 @@ function win(s: State) {
 it("读档不重掷，开战后不能换装备或推进，旧存档不带异象和上回合", () => {
   const original = mistCheckpoint();
   const old = { ...withoutOriginRoad(original), version: 117 };
-  expect(migrateSave(old)).toEqual(withoutOriginRoad(original));
+  expect(() => migrateSave(old)).toThrow();
   for (const step of ["take", "leave", "restore", "deeper", "tideCut", "invalid"])
     expect(dispatch(original, command(original, step as Exclude<RiftAction["step"], "burn">))).toBe(original);
   const c = command(original, "guard"),
@@ -108,8 +108,9 @@ it("失手耗草、受伤，静养后敌人不变；深入后撤离不带回灵�
   expect(dispatch(out, command(out, "take"))).toBe(out);
 });
 it("三重尽破能补悟早期错过的机缘，随现有功法灵器触发，闭关不清空", () => {
-  const s = mistCheckpoint(),
-    second = win(act(win(s), "deeper"));
+  const s = mistCheckpoint();
+  s.growth.training.spring = 2;
+  const second = win(act(win(s), "deeper"));
   const deep = act(second, "deeper");
   const ritual = act(second, "temper");
   expect(resume(deep)!.run.battle.rival?.pools).toMatchObject({ playerMana: 6, focus: 0 });
@@ -210,7 +211,7 @@ it("三境各有三处岔路和四种代价，取舍写进本趟招序，离开�
     const terms = ventureTerms(1, roll, battle.hp, battle.maxHp!, before.herbs);
     if (!risks.delete(terms.risk)) continue;
     expect(dispatch(s, command(s, "venture"))).toBe(s);
-    expect(migrateSave({ ...withoutOriginRoad(before), version: 118 })).toEqual(withoutOriginRoad(before));
+    expect(() => migrateSave({ ...withoutOriginRoad(before), version: 118 })).toThrow();
     const deeper = act(before, "deeper");
     const paid = act(before, "venture");
     expect(paid.seed).toBe(deeper.seed);
@@ -227,54 +228,6 @@ it("三境各有三处岔路和四种代价，取舍写进本趟招序，离开�
     expect(opening(out)?.seed).toBe(roll);
   }
   expect(risks.size).toBe(0);
-});
-
-it("旧档自然涉险得古鉴，收功才结契，深入撤离无奖，换契不耗月也不重掷", () => {
-  const s = migrateSave(late);
-  const first = win(s);
-  const second = win(act(first, "venture"));
-  const held = resume(second)!;
-  expect(hiddenCache(second, 3, held.seed).prize).toBe("mirror");
-  expect(second.treasures.rare).toBeUndefined();
-  const back = act(act(second, "deeper"), "leave");
-  expect(back.treasures.rare).toBeUndefined();
-  const claim = act(migrateSave(JSON.parse(JSON.stringify(second))), "take");
-  expect(claim.log[0].text).toContain("灵器「含霜古鉴」");
-  expect(claim.log[0].text).not.toContain("稀有");
-  expect(claim.treasures.rare).toEqual({ found: ["mirror"], bonded: "mirror", misses: 0 });
-  expect(() => migrateSave({ ...withoutOriginRoad(claim), version: 118 })).toThrow();
-  const off = { type: "treasure", action: { kind: "bond", item: null }, id: "off" } as const;
-  const disarmed = dispatch(claim, off);
-  expect(disarmed.treasures.rare?.bonded).toBeNull();
-  expect([disarmed.month, disarmed.seed]).toEqual([claim.month, claim.seed]);
-  expect(dispatch(disarmed, { ...off, id: "fake", action: { kind: "bond", item: "bell" } })).toBe(disarmed);
-  const on = dispatch(disarmed, { ...off, id: "on", action: { kind: "bond", item: "mirror" } });
-  expect(on.treasures.rare).toEqual(claim.treasures.rare);
-  const advance = dispatch(on, { type: "advance", activity: "cultivate", months: 265, id: "again" });
-  expect(advance.nascentJourney.growth.cultivation - on.nascentJourney.growth.cultivation).toBe(108);
-  const guarded = act(advance, "guard");
-  expect(dispatch(guarded, off)).toBe(guarded);
-  const answer = act(guarded, "pearlReflect");
-  expect(resume(answer)!.run.line).toContain("含霜古鉴");
-  const restored = migrateSave(JSON.parse(JSON.stringify(answer)));
-  const impact = riftImpact(restored, resume(restored)!.run);
-  expect(impact?.bond).toMatchObject({ name: "含霜古鉴", delta: { damage: 5000 } });
-  expect(impact?.total.incoming).toBeLessThan(0);
-  expect(restored).toEqual(answer);
-  const plain = structuredClone(advance);
-  plain.treasures.rare!.bonded = null;
-  const without = act(act(plain, "guard"), "pearlReflect");
-  expect(resume(without)!.run.battle.enemy - resume(answer)!.run.battle.enemy).toBe(5000);
-  for (const bad of [
-    { found: ["mirror", "mirror"] },
-    { bonded: "lamp" },
-    { misses: 3 },
-    { found: ["fake"] },
-    { extra: true },
-  ])
-    expect(
-      validState({ ...claim, treasures: { ...claim.treasures, rare: { ...claim.treasures.rare, ...bad } } }),
-    ).toBe(false);
 });
 it("涉险连续两次未获灵器后，第三次收功补齐未得灵器，不替换旧契", () => {
   const s = migrateSave(late);
@@ -313,11 +266,12 @@ it("阵影与异象按可见危局切乐", () => {
   expect(practiceMusic({ battle: { ...battle, hp: 30 }, danger: false })).toBe("iron-pass");
 });
 
-it("初结金丹可引潮连破三重，涉险与旧档的普通深入不带潮力", () => {
+it("初结金丹可引潮连破三重，涉险与普通深入不带潮力，旧档拒绝", () => {
   const start = outerSeaCheckpoint("blade");
   const first = win(start);
   const old = act(first, "deeper");
-  expect(resume(migrateSave({ ...withoutOriginRoad(old), version: 119 }))!.run.undertow).toBe(false);
+  expect(() => migrateSave({ ...withoutOriginRoad(old), version: 119 })).toThrow();
+  expect(resume(migrateSave(old))!.run.undertow).toBe(false);
   if (dispatch(first, command(first, "venture")) !== first)
     expect(resume(act(first, "venture"))!.run.undertow).toBe(false);
   const second = act(first, "undertow");

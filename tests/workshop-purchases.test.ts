@@ -1,5 +1,5 @@
+import { goldenFighter } from "./realm-fixtures";
 import { expect, it } from "vitest";
-import goldenSave from "../docs/tideblade-continuation-20261113/normal-save-month2976.json";
 import { dispatch, migrateSave, validState } from "../src/core";
 import { actionReceipt } from "../src/action-feedback";
 import { retailPrices } from "../src/economy";
@@ -7,6 +7,7 @@ import { products } from "../src/workshop/catalog";
 import { preparationOutcome } from "../src/workshop/preparation";
 import { workshopQuote, type WorkshopOrder } from "../src/workshop/rules";
 import { createCultivator } from "../tools/cultivator-fixture";
+const goldenSave = goldenFighter();
 
 it.each(["healing", "ward", "clarity", "spirit", "iron"] as const)(
   "%s 按份购买与单份价格一致，一次结清且回执按实际余额显示",

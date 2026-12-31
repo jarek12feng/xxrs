@@ -1,5 +1,8 @@
 import { observeSpring } from "./spring-signs";
+import { offerOrders } from "../economy/consignments/orders";
+import { chaseDeadline } from "./yan-rematch";
 import { stageGain, breakRemnant } from "../progression/combat-gains";
+import { sittingGoal } from "./retreat";
 import { opponent } from "./encounters";
 import { settleChange } from "../economy/holdings";
 import { sluice } from "../puzzles/shallows";
@@ -30,6 +33,7 @@ function choices(s: State) {
     market(p);
     debts(p);
     foundation(p);
+    offerOrders(s, p.add);
     if (p.v.scene === "spring" || p.v.scene === "sluice") {
       if (p.v.shallows?.[p.v.scene]?.result === "trying") p.list.length = 0;
       sluice(s, p.v.scene, p.add);
@@ -51,6 +55,9 @@ export function offers(s: State) {
       if (f.invited && !f.met && s.month < 117 && end > 120)
         choice.hint += " · 会错过陆迟的船";
       const e = s.qiJourney.volume!.economy;
+      const deadline = chaseDeadline(s);
+      if (deadline && end > deadline && choice.id !== "chaseYan")
+        choice.hint += " · 会错过严策的船";
       if (e.bookSale && end >= e.bookSale) choice.hint += " · 原札会转卖";
       if (e.vault && !f.tome && s.month < e.vault && end >= e.vault)
         choice.hint += " · 严策将到石台";
@@ -59,7 +66,7 @@ export function offers(s: State) {
       if (e.north === "shop" && s.month < e.ready + 18 && end >= e.ready + 18)
         choice.hint += " · 会错过落槌";
       if (!f.race && s.month <= 237 && end > 237 && choice.id !== "hill")
-        choice.hint += " · 来不及赶赴北坡";
+        choice.hint += " · 将错过北坡抢芝";
     }
     return choice;
   });
@@ -182,9 +189,11 @@ export function runVolume(input: State, c: VolumeCommand) {
     if (d && !(s.realm && k === "qi"))
       changes.push(n + (d > 0 ? " +" : " ") + d);
   }
-  if (input.qiJourney.volume?.scene === "flight" && v.scene === "land")
-    v.last = breakRemnant(s, opponent({foe:"lord", economy:v.economy}), "山间守台石傀的掌风") + v.last;
-  v.feedback = [stageGain(input, s), ...changes].filter(Boolean).join("  ·  ");
+  if (input.realm === 0 && s.realm === 1 && v.scene === "flight")
+    v.last += breakRemnant(s, opponent({foe:"lord", economy:v.economy}), "守台石傀的掌风");
+  const growth = stageGain(input, s);
+  v.feedback = [growth, ...changes, !growth && c.action === "sit" && sittingGoal(s)]
+    .filter(Boolean).join("  ·  ");
   s.log.unshift({
     month: s.month,
     text: [a.text, v.last, v.feedback].filter(Boolean).join("　"),

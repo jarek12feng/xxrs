@@ -2,18 +2,21 @@ import { expect, it } from "vitest";
 import { createGame, type State } from "../src/core";
 import { socialConversation } from "../src/social-conversation";
 import { acquaintances } from "../src/timeline/people";
-import { personalContacts, personalReplies, outgoingLetter, type PersonalTopic } from "../src/correspondence/personal";
-import { ceremonyOpening, ceremonyConversation, courtGuests, covenantMeal } from "../src/nascent-soul/occasion-conversations";
+import {
+  personalContacts,
+  personalReplies,
+  outgoingLetter,
+  type PersonalTopic,
+} from "../src/correspondence/personal";
+import {
+  ceremonyOpening,
+  ceremonyConversation,
+  courtGuests,
+  covenantMeal,
+} from "../src/nascent-soul/occasion-conversations";
 import { nascentGuests } from "../src/nascent-soul/rules";
 import { companionContact } from "../src/nascent-soul/contact";
-import { stationGreeting } from "../src/nascent-journey/su-return";
-import { suReply } from "../src/nascent-journey/ruan/story";
 import { contactBoundary } from "../src/ties/record";
-import { northernVoices, northernGesture, reply } from "../src/nascent-journey/war/dialogue";
-import { warReview, warMail } from "../src/nascent-journey/war/news";
-import { feudText } from "../src/nascent-journey/war/rules";
-import { warLabel } from "../src/nascent-journey/war/story";
-import { reading } from "../src/ties/story";
 
 // These are read-only projections. Vary just the facts read by each speaker,
 // without inventing commands to play incompatible histories in a single save.
@@ -71,18 +74,16 @@ it.each(routes)("%s 的近讯、相见和回信在已知寿限前后同月切换
   }
 });
 
-it.each(["home", "rescued", "returned", "away", "shelter", "missing"] as const)("%s 约期末月、到期与测舟出航时按实际行踪找人", where => {
+it.each(["home", "rescued", "returned", "away", "shelter", "missing"] as const)("%s 约期末月与到期时按实际行踪找人", where => {
   const s = atCourt("spouse");
   s.foundationJourney.whereabouts = where;
-  for (const age of [119, 120, 121]) for (const pilot of ["none", "sailed", "returned"] as const) {
+  for (const age of [119, 120, 121]) {
     s.nascentSoul.contactedAt = s.month - age;
-    s.nascentJourney.ending.legacy.pilot = pilot;
-    const visible = !["missing", "shelter"].includes(where) && pilot !== "sailed" && (where !== "away" || age <= 120);
+    const visible = !["missing", "shelter"].includes(where) && (where !== "away" || age <= 120);
     expect(companionContact(s).invitationCurrent).toBe(age <= 120);
     expect(!!covenantMeal(s)).toBe(visible);
     expect(courtGuests(s, true).includes(name)).toBe(visible);
     expect(answer(s, "inquiry").sender === name).toBe(visible);
-    if (pilot === "sailed") expect(socialConversation(s)).toEqual([]);
   }
 });
 
@@ -96,42 +97,7 @@ it.each(["pact", "defend", "betray", "storm"] as const)("%s 北台丧讯、证�
       expect(personalContacts(s)).toEqual([]);
       expect(answer(s, "greeting").sender).toBe("药路驿使");
       expect(socialConversation(s)).toEqual([]);
-      expect(stationGreeting(s) + suReply(s)).not.toMatch(/夫君|约书|等你回家/);
       if (!proof) expect(contactBoundary(s)).toContain("证词");
     }
-  }
-});
-
-it.each(["honor", "ambush", "defeated", "exile"] as const)("古渡交锋 %s 不把贺崇封关、离境、战死混为一谈", feud => {
-  const s = atCourt("married");
-  s.nascentJourney.war = { origin: "thunder", at: 1200, claims: {}, losses: {}, feud };
-  const mourning = feud === "honor" || feud === "ambush";
-  expect(personalContacts(s).length).toBe(mourning ? 0 : 1);
-  expect(answer(s, "inquiry").sender).toBe(mourning ? "药路驿使" : name);
-  expect(courtGuests(s).includes(name)).toBe(!mourning);
-  if (!mourning) expect(socialConversation(s).join("")).toContain(feud === "exile" ? "船走远" : "封了");
-});
-
-it.each(["honor", "ambush"] as const)("北台 %s 交盘、交锋、回信与多年后重翻旧簿只认当时的见证人", feud => {
-  for (const former of [false, true]) for (const delta of [-1, 0, 1]) {
-    const s = atCourt("married");
-    if (former) s.ties!.choice = "release";
-    Object.assign(s.goldenStory, { companionGoldenAt: 1560, companionConfirmedAt: 1570, companionLetters: [4] });
-    s.month = s.social.metMonth! + (500 - 24) * 12 + delta;
-    s.nascentJourney.location = "ferry";
-    s.nascentJourney.war = { origin: "thunder", at: s.month - 15, opened: s.month - 2, north: "same", claims: {}, losses: {} };
-    const move = feud === "honor" ? "honorHe" : "ambushHe";
-    expect(!!northernVoices(s).su).toBe(delta < 0);
-    const exchange = reply(s) + reply(s, move) + northernGesture(s, move)!.voice + warLabel(s, move);
-    expect(/婉宁|苏道友|应她所请/.test(exchange)).toBe(delta < 0);
-    const before = structuredClone(s);
-    Object.assign(s.nascentJourney.war, { feud, closed: s.month });
-    const mail = warMail(s, before).find(m => m.id === "war:north")!;
-    expect(mail.sender).toBe(delta < 0 && feud === "honor" ? name : "北台守渡人");
-    const account = () => feudText(s) + warReview(s).join("") + reading(s);
-    const then = account();
-    expect(then.includes("苏婉宁")).toBe(delta < 0);
-    s.month += 120;
-    expect(account()).toBe(then);
   }
 });

@@ -83,7 +83,7 @@ export function passActionError(s: State, action: PassAction): string {
     if (!s.journey.known.some(t => t === "spring" || t === "herb"))
       return "需要学会长春诀或辨草录";
     if (s.study < 2) return "需要心得 2，先研读药理";
-    if (s.herbs < 6) return `需要灵草 6 温养镇风草，还缺 ${6 - s.herbs} 株；坊市药铺收人分拣潮药`;
+    if (s.herbs < 6) return `需要灵草 6 温养镇风草，还缺 ${6 - s.herbs} 株；坊市药铺可购药`;
   }
   if (key === "sword") {
     if (s.mastery < 4 && !hasEquippedRelic(s, 1, "sword"))

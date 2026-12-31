@@ -1,7 +1,6 @@
-import {skyRescue} from "./sky-weave";
+import { skyRescue } from "./sky-weave";
 import { activeAid, watchDeadline, promisedAid } from "./gate-witness";
 import { passesKnock, choseToTeach, crossedGate } from "./ending-resolution";
-export { passesKnock, choseToTeach, crossedGate } from "./ending-resolution";
 import { proofGate } from "../proof-chronicle/reflection";
 import { guardOperation, isGuardChoice, spentGuardAnchor, validGuardRound, type GuardRescue } from "./guard-pulse";
 import { breachRig, hasSeamMark, splitChoice, splitOperation, splitRecovery, type BreachRig, type SplitChoice } from "./breach";
@@ -15,6 +14,7 @@ import type { State } from "../world";
 import type { LineageForm } from "../golden-core/lineage";
 import type { NascentJourney } from "./state";
 import { benefits, spoils, type War } from "./war/record";
+export { passesKnock, choseToTeach, crossedGate } from "./ending-resolution";
 
 export interface KnockSnapshot {
   knockRules?: 2;
@@ -61,12 +61,6 @@ export interface EndingState {
   legacy:ReturnType<typeof freshLegacy>;
 }
 export const freshEnding = ():EndingState => ({outcome:"none",snapshot:null,rounds:[],misstep:false,testedLine:false,legacy:freshLegacy()});
-
-export function hasNewKnock(s: State) {
-  const e=s.nascentJourney?.ending;
-  return ["knockRules","gateLimit","lineage","relic"].some(k=>Object.hasOwn(e?.snapshot ?? {},k)) ||
-    (Array.isArray(e?.rounds) && e.rounds.some(r=>Object.hasOwn(r ?? {}, "relicAid") || Object.hasOwn(r ?? {}, "lifeAid")));
-}
 export function gateLineage(s: State, hasGear: boolean) {
   const lineage=s.daoLineage;
   return {
@@ -104,11 +98,6 @@ function lastChance(j: NascentJourney, world?: State) {
   const op = trialOperation(snapshot, 2, move)!;
   return passesKnock([e.rounds[0]!.score, e.rounds[1]!.score, trialScore(snapshot, 2, op)]);
 }
-export function canBurnGateLife(s: State) {
-  const e = s.nascentJourney.ending;
-  return e.outcome === "none" && e.misstep && !!e.missedBeat && e.rounds.length === 2 &&
-    !skyRescue(s,2) && s.limit - s.age > gateLifeCost && lastChance(s.nascentJourney, s);
-}
 
 const weights = [[45,20,0,15,20],[0,35,25,15,25],[20,0,40,20,20]] as const;
 export function pendingSiege(war?: War) {
@@ -144,9 +133,6 @@ export function lineageBonus(base: TrialBase, index: number, op: Operation) {
 export function trialScore(base: TrialBase, index: number, op: Operation) {
   const extra = op === 0 ? 0 : base.frontBonus?.[index] ?? 0;
   return Math.min(100, rawScore(base, index, op) + lineageBonus(base,index,op) + extra);
-}
-export function trialBonus(base: TrialBase, index: number, op: Operation) {
-  return trialScore(base, index, op) - (rawScore(base, index, op) + lineageBonus(base,index,op));
 }
 export function trialOperation(profile:KnockSnapshot,index:number,choice:TrialChoice,opening?:TrialRound):Operation|null {
   if (index===1 && profile.guardPulse && isGuardChoice(choice)) return opening ? guardOperation(profile,opening,choice) : null;

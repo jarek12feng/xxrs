@@ -66,10 +66,12 @@ it("新心魔认旧事，旧档不添心境，不能拿自造的往事换开局"
   expect(b.qiJourney.volume!.last).toContain("斩影反震");
   expect(a.high!.duel!.hp).toBeGreaterThan(b.high!.duel!.hp);
   expect(b.high!.duel!.enemy).toBeLessThan(a.high!.duel!.enemy);
-  expect(() => migrateSave({ ...beforeChart(a), version: 182 })).toThrow();
-  const prior = structuredClone(a);
+  const prior = beforeChart(a);
+  // v182 尚未记录 v193 才有的识招。这里只检验心境字段。
+  delete prior.high!.duel!.reads;
+  expect(() => migrateSave({ ...prior, version: 182 })).toThrow();
   delete prior.high!.heart;
-  const back = migrateSave({ ...beforeChart(prior), version: 182 });
+  const back = migrateSave({ ...prior, version: 182 });
   expect(back.high!.heart).toBeUndefined();
   expect(back.age).toBe(prior.age);
   expect(back.high!.duel).toEqual(prior.high!.duel);
@@ -89,6 +91,13 @@ it("先取卷、先接绳与赠丹各有出处，后来还债不抹旧事", () =
   s.high!.marks = ["lostWen"];
   expect(heartMemory(s).id).toBe("wen");
   s.high!.marks = [];
+  s.second!.flags.snatch = true;
+  const brokenPromise = heartMemory(s);
+  expect(brokenPromise.id).toBe("ore");
+  expect(brokenPromise.story).toContain("器髓");
+  expect(brokenPromise.story).toContain("照水盘");
+  expect(brokenPromise.story).not.toContain("一起去看");
+  s.second!.flags.snatch = undefined;
   s.qiJourney.volume!.flags.gift = true;
   expect(heartMemory(s).id).toBe("pill");
 });

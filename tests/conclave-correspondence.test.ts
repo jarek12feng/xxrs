@@ -1,12 +1,11 @@
 import { expect, it } from "vitest";
-import { dispatch, migrateSave, type State } from "../src/core";
+import { dispatch, migrateSave } from "../src/core";
 import { conclaveEdition } from "../src/conclave/calendar";
 import { conclaveQuote } from "../src/conclave/rules";
-import { commitmentTiming } from "../src/correspondence/digest";
+
 import { messageLead } from "../src/correspondence/leads";
-import { commitmentRetreatLimit } from "../src/correspondence/retreat-planning";
 import { messageStatus } from "../src/correspondence/rules";
-import { commitments, commitmentWarnings } from "../src/correspondence/view";
+import { commitments } from "../src/correspondence/view";
 import { conclaveCheckpoint } from "../tools/conclave-checkpoint";
 
 const noticeId = "conclave-tournament:2";
@@ -104,58 +103,6 @@ it("首届预告区分两月航程与会谷航船的最早开航月", () => {
   )!;
   expect(messageLead(arrived, notice)).toContain(`第${event.openAt - 2}月起`);
   expect(messageLead(arrived, notice)).toContain("2个月");
-});
-
-it("按所在安全地点及实际剩余航程预留三轮、整备和散会边界", () => {
-  const { s, event } = followed();
-  s.treasures.goldenKnown = true;
-  const planning = (state: State, travel: number) => {
-    const c = commitments(state).find((c) => c.id === noticeId)!;
-    const limit = commitmentRetreatLimit(state, 6);
-    expect(c.travelMonths).toBe(travel);
-    expect(c.deadline).toBe(event.closeAt - 3);
-    expect(limit.next?.month).toBe(event.closeAt - 1 - 3 - travel - 6);
-    expect(commitmentTiming(state, c)).toContain("交锋");
-    expect(
-      commitmentWarnings(
-        state,
-        event.closeAt - 3 - travel - state.month,
-      ).join(),
-    ).toContain("三轮");
-  };
-  planning({ ...s, outerSea: { ...s.outerSea, location: "home" } }, 8);
-  planning({ ...s, outerSea: { ...s.outerSea, location: "guild" } }, 4);
-  planning(s, 2);
-  planning({ ...s, conclave: { ...s.conclave, location: "court" } }, 0);
-  planning(
-    {
-      ...s,
-      outerSea: { ...s.outerSea, location: "home" },
-      wayfaring: {
-        ...s.wayfaring,
-        passage: { route: "sea:sail", total: 6, remaining: 3 },
-      },
-    },
-    5,
-  );
-});
-
-it("留足三轮的末月可报名，错过后旧信指向下一届并退出闭关安排", () => {
-  const { s, event } = followed();
-  s.month = event.closeAt - 5;
-  expect(commitmentRetreatLimit(s, 3).warning).toContain("已赶不上");
-  s.conclave.location = "court";
-  s.conclave.introduced = true;
-  s.month = event.closeAt - 4;
-  expect(conclaveQuote(s, { kind: "tournament" }).error).toBe("");
-  s.month++;
-  const letter = s.correspondence.letters.find((l) => l.id === noticeId)!;
-  expect(conclaveQuote(s, { kind: "tournament" }).error).toContain("余期不足");
-  expect(commitments(s).some((c) => c.id === noticeId)).toBe(false);
-  expect(messageStatus(s, letter)).toContain("报名已截止");
-  expect(messageLead(s, letter)).toContain(
-    `第${conclaveEdition(s, 3)!.openAt}月`,
-  );
 });
 
 it("元婴和正式冠军不会再收到报名会讯", () => {

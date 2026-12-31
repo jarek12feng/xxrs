@@ -10,7 +10,3 @@ export function trialReadings(j: NascentJourney) {
       : "药乡接舟尺 · 水落至零格，芦梢先向堤内伏倒。",
   };
 }
-
-export function towlineReading(j: NascentJourney) {
-  return j.voyage.bank === "ridge" ? "浮根随浪漂过，缆绳擦着石脚吱响；每来一浪，石缝就张开一线。" : "水下的梨根被缆绳拉得笔直，岸石上的一片落叶却纹丝未动。";
-}

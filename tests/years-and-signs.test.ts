@@ -40,6 +40,7 @@ it("三雷与余雷之间不能搁下去赶集，分念仅结算一回，旧档�
     expect(cmd(s, "commissionArt")).toBe(s);
   }
   const start = frames.afterbolt!;
+  expect(start.qiJourney.volume!.feedback).toContain("寿元 +500 年");
   expect(start.high!.formed).toBe(start.month);
   expect(() => migrateSave({ ...beforeInsights(start), version: 192 })).toThrow();
   expect(
@@ -60,6 +61,16 @@ it("三雷与余雷之间不能搁下去赶集，分念仅结算一回，旧档�
   const old = migrateSave({ ...beforeInsights(play(n, "work4")), version: 192 });
   expect(old.high!.scene).toBe("emerge");
   expect(play(old, "split").qiJourney.volume!.last).not.toContain("余雷");
+});
+it("长闭关报出实际增长的丹元和婴元，不把出关当作过关", () => {
+  for (const realm of [2, 3]) {
+    const s = Object.values(frames).find(s => s.realm === realm && !s.high!.duel &&
+      highView(s).list.some(a => a.id === "grow" && !a.blocked))!;
+    const n = play(s, "grow");
+    const gain = n.high!.power - s.high!.power;
+    expect(gain).toBeGreaterThan(0);
+    expect(n.qiJourney.volume!.feedback).toContain((realm === 2 ? "丹元 +" : "婴元 +") + gain);
+  }
 });
 it("信先至，百年后才在山门遇人。交谈时不再开放耗月的旁路", () => {
   const early = frames.one!;
@@ -181,10 +192,21 @@ it("三式只报合计范围，代价与败势常显，暗招不泄露精确推�
   expect(pass(0, 1).describe(f, "strike").hint).toContain("破敌 12");
   expect(pass(3).describe(f, "strike").hint).toContain("破敌 12");
   expect(pass(3, 4, true).describe(f, "strike")).toEqual({ hint: "待看虚实" });
+  const paid = { ...f, herbs: 1 };
+  const hidden = pass(3, 4, true).describe(paid, "guard", "", "vialStream");
+  expect(hidden.hint).toMatch(/耗草 1 株.*引药.*待看虚实/);
+  expect(hidden.hint).not.toMatch(/回气|破敌|承伤/);
+  expect(hidden.prediction).toBeUndefined();
+  const bind = pass(0).describe(paid, "guard", "", "springBind");
+  for (const text of [bind.hint, bind.prediction]) {
+    expect(text).toMatch(/耗草 1 株.*催藤/);
+    expect(text).not.toMatch(/回气/);
+  }
   const s = structuredClone(frames["fight-seals"]!);
   s.high!.focus = 0;
   s.high!.duel!.roll = 95;
   const view = highView(s);
+  expect(view.list.find((a) => a.id === "auto")!.hint).not.toMatch(/药|草/);
   expect(view.list.find((a) => a.id === "guard")?.prediction).toContain("承伤");
   expect(play(s, "auto")).toEqual(play(s, "auto"));
 });

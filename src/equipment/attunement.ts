@@ -1,6 +1,7 @@
 import {hasAct} from "../household/record";
 import { ids, cast, implement, get, owns, taken } from "../economy/peers/house";
 import { past, bought } from "../economy/fortune";
+import { carriesScript } from "../economy/thunder-script";
 import type { Move } from "../combat";
 import type { State } from "../world";
 import { built } from "../abode/state";
@@ -71,6 +72,13 @@ export function attunement(
   if (taken(s, "sand") && !t && hit) shift(8, 0, "沉江剑砂");
   if (taken(s, "bud") && !t && v.scene.startsWith("storm"))
     shift(0, -14, "双生莲髓");
+  if (!t && k.startsWith("storm")) {
+    if (v.marks.includes("copper")) shift(0, -18, "铜骨卸雷");
+    if (carriesScript(s)) shift(18, 0, "雷篆还击");
+  }
+  if (t === 1 && v.marks.includes("debt") &&
+      ((v.rival === "he" && d.name === "贺崇") || (v.rival === "qin" && d.name === "秦照晚")))
+    shift(-8, 6, "引雷铜骨反震");
   if (taken(s, "fire") && k === "split") shift(0, -7, "紫焰卸震");
 
   const duty = a.history?.duty;

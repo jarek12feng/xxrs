@@ -2,6 +2,7 @@ import { accord, followThrough } from "./accord";
 import { combatArtSetupError, type ArtContext, type CombatArt } from "./arts";
 import type { BattleState, Move } from "./types";
 import { canBurnBanner, type Forge } from "./companion-relic";
+import { duelManaError } from "./duel";
 
 // Project only our own committed cadence. No future tell, rolls or rewards.
 export function preparation(
@@ -12,8 +13,18 @@ export function preparation(
   charge: number,
   pulse: number,
   oldPulse: number,
+  continuation?: { reason: string; value: number },
 ) {
   if (after.turn >= 12 || after.hp <= 0 || after.enemy <= 0) return;
+  // A school guard can also bank a first beat. In danger or when the
+  // next attack risks full-drum recoil, don't budget both follow-ups.
+  const stored = companionSetup(forge, charge);
+  if (continuation) {
+    const safe = after.hp * 10 > (after.maxHp ?? 0) * 3;
+    return stored && charge === 1 && safe
+      ? { reason: continuation.reason, value: continuation.value + stored.value }
+      : continuation;
+  }
   const next = {
     ...c,
     previous: move,
@@ -23,28 +34,19 @@ export function preparation(
   if (c.mainActive) {
     for (const id of ["tideCut", "sealAnchor", "pearlReflect"] as const) {
       const link = accord(next, id);
-      if (link && !combatArtSetupError(id, move))
+      if (link && !duelManaError(after.rival?.pools, id) && !combatArtSetupError(id, move))
         return { reason: "可接" + link.name, value: 0.065 };
     }
     for (const id of ["swordRush", "springBind", "qiWave"] as const) {
       const link = followThrough(next, id);
-      if (link && (id !== "springBind" || c.herbs))
+      if (link && !duelManaError(after.rival?.pools, id) && (id !== "springBind" || c.herbs))
         return { reason: "可接" + link.name, value: 0.05 };
     }
   }
   const echo = vesselEcho(next);
   if (echo === "pearl") return { reason: "照见下招", value: 0.035 };
   if (echo === "seal") return { reason: "可翻印", value: 0.045 };
-  if (forge?.active && charge > forge.charge) {
-    if (forge.active === "case")
-      return { reason: "藏剑待发", value: charge === 2 ? 0.06 : 0.04 };
-    if (forge.active === "drum")
-      return {
-        reason: charge === 2 ? "鼓满可攻" : "蓄鼓",
-        value: charge === 2 ? 0.07 : 0.035,
-      };
-    if (charge === 1) return { reason: "引魂待守", value: 0.035 };
-  }
+  if (stored) return stored;
   if (c.mainActive && pulse > oldPulse)
     return {
       reason:
@@ -55,6 +57,18 @@ export function preparation(
             : "蓄阵势",
       value: 0.035,
     };
+}
+
+function companionSetup(forge: Forge | undefined, charge: number) {
+  if (!forge?.active || charge <= forge.charge) return;
+  if (forge.active === "case")
+    return { reason: "藏剑待发", value: charge === 2 ? 0.06 : 0.04 };
+  if (forge.active === "drum")
+    return {
+      reason: charge === 2 ? "鼓满可攻" : "蓄鼓",
+      value: charge === 2 ? 0.07 : 0.035,
+    };
+  if (charge === 1) return { reason: "引魂待守", value: 0.035 };
 }
 
 // Read only the last committed art, never a stance that merely resembles it.
@@ -126,7 +140,14 @@ export function blindResponse(
   c: ArtContext,
   f: Forge | undefined,
   d: BattleState,
+  wave?: Move,
 ) {
+  // The backwash has its own public cue, independent of the hidden blow.
+  if (wave) {
+    if (wave === "strike" && c.mainActive && c.main === "blade" &&
+        !duelManaError(c.dueling, "swordRush")) return "swordRush";
+    return wave;
+  }
   const weak = d.hp * 2 <= (d.maxHp ?? 0);
   if (canBurnBanner(d) && f?.active === "banner" && f.charge === 1)
     return "guard";

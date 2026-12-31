@@ -1,4 +1,5 @@
 import { secretBeat } from "../combat";
+import { roadPeople } from "../presentation/volume-people";
 import type { Foe, Volume } from "./state";
 const creature = "qi-people-beasts/";
 export const rivals = {
@@ -31,7 +32,7 @@ export const rivals = {
   ],
   yan: [
     "严策",
-    "foundation-journey/ferry-guard",
+    roadPeople.严策,
     "卷袖断索|剑影落在水上|回剑护腰",
   ],
   duan: [
@@ -51,7 +52,7 @@ export const rivals = {
   ],
   race: [
     "严策",
-    "foundation-journey/ferry-guard",
+    roadPeople.严策,
     "拢袖出剑|短剑藏在袖里|足下碎石松动",
   ],
   spider: [
@@ -107,8 +108,8 @@ const tiers = {
   yan: [54, 12, 1, "human"],
   duan: [70, 15, 2, "human"],
   idol: [71, 17, 2, "array"],
-  lord: [86, 16, 2, "array"],
-  race: [76, 15, 2, "human"],
+  lord: [101, 16, 2, "array"],
+  race: [89, 16, 2, "human"],
   spider: [88, 16, 2, "beast"],
   thief: [44, 12, 2, "human"],
   rank: [88, 16, 2, "human"],

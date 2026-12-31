@@ -1,13 +1,23 @@
 <script setup lang="ts">
-defineProps<{ broken: boolean; hero: string; locked: boolean }>();
+defineProps<{ broken: boolean; calm: boolean; basket: boolean; hero: string; locked: boolean }>();
 defineEmits<{ take: [action: string] }>();
 </script>
 <template>
-  <div class="crossing" :class="{ broken }">
+  <div class="crossing" :class="{ broken, calm }">
+    <img v-if="calm" hidden src="/art/initiation/herb-ferry-arrival.webp" alt="" />
+    <div v-if="!calm" class="rivals" aria-hidden="true">
+      <img src="/art/cloud-prologue/river-rivals.webp" alt="" />
+      <img class="herb" src="/art/items/herbs.webp" alt="" />
+    </div>
+    <svg v-if="broken" class="cut" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M193 326 Q124 591 298 790 Q157 582 193 326" fill="#fff9ce" />
+    </svg>
     <div class="deck">
       <img class="hull" src="/art/cloud-prologue/boat.webp" alt="" />
       <img class="child" :src="hero" alt="" />
+      <img v-if="calm" class="sailor" src="/art/foundation-journey/frontier-boatman.webp" alt="" />
       <button
+        v-else
         class="sailor"
         :disabled="locked"
         :aria-label="broken ? '拉住滑倒的船工' : '顺着船工的目光看去'"
@@ -19,10 +29,11 @@ defineEmits<{ take: [action: string] }>();
       <button
         class="load"
         :disabled="locked"
-        :aria-label="broken ? '截住滚落的药篓' : '循药船的动静望向江心'"
-        @click="$emit('take', broken ? 'basket' : 'look')"
+        :aria-label="calm ? '带药包上岸' : broken ? '截住滚落的药篓' : '循药船的动静望向江心'"
+        @click="$emit('take', calm ? 'ashore' : broken ? 'basket' : 'look')"
       >
-        <img src="/art/initiation/ferry-drift-basket.webp" alt="" />
+        <img v-if="calm && !basket" src="/art/initiation/ferry-herb-pouch.webp" alt="" />
+        <img v-else src="/art/initiation/ferry-drift-basket.webp" alt="" />
         <span v-if="broken">护篓</span>
       </button>
     </div>
@@ -54,13 +65,13 @@ defineEmits<{ take: [action: string] }>();
       <g fill="none" stroke="#c9a573" stroke-width="6">
         <path
           :d="
-            broken
+            broken || calm
               ? 'M-8 208Q185 153 235 80L259 76M347 60Q384 96 486 46'
               : 'M-8 206Q274 130 486 48'
           "
         />
         <path
-          v-if="broken"
+          v-if="broken || calm"
           stroke-width="2"
           d="M242 80l17 -18m-19 19l28 1m101 1l-31 -9m14 -8l-8 -14"
         />
@@ -72,6 +83,8 @@ defineEmits<{ take: [action: string] }>();
 .crossing,
 .deck,
 .hull,
+.rivals,
+.sailor,
 .child,
 .crossing button,
 svg {
@@ -82,6 +95,35 @@ svg {
 .deck {
   inset: 0;
 }
+.rivals {
+  top: 26%;
+  left: 2%;
+  width: 35%;
+  height: 22%;
+  overflow: hidden;
+  filter: drop-shadow(0 3px 4px #00151d);
+}
+.rivals img:first-child {
+  width: 100%;
+  height: 155%;
+  clip-path: inset(0 0 57% 0);
+}
+.rivals .herb {
+  position: absolute;
+  left: 44%;
+  top: 21%;
+  width: 12%;
+  filter: drop-shadow(0 0 8px #ffdf94);
+}
+.broken .rivals {
+  transform: scale(1.06);
+}
+svg.cut {
+  z-index: 1;
+  height: 100%;
+  opacity: 0;
+  filter: drop-shadow(0 0 8px #c1fffc);
+}
 .hull {
   left: -6%;
   width: 105%;
@@ -90,6 +132,7 @@ svg {
   filter: drop-shadow(0 10px 9px #050e10);
 }
 .child,
+.calm .sailor,
 .crossing button {
   bottom: 26%;
   height: 37%;
@@ -121,8 +164,13 @@ button img {
   height: 100%;
   transform-origin: center bottom;
 }
-.sailor img {
+.sailor img,
+.calm .sailor {
   transform: scaleX(-1);
+}
+.calm .load {
+  left: 47%;
+  height: 13%;
 }
 span {
   position: absolute;
@@ -174,6 +222,12 @@ svg {
   transform: rotate(30deg);
 }
 @media (prefers-reduced-motion: no-preference) {
+  .cut {
+    animation: sever .49s ease-out;
+  }
+  .rivals {
+    transition: transform .25s ease-out;
+  }
   .broken .deck {
     animation: pitch 0.75s ease-out;
   }
@@ -183,6 +237,11 @@ svg {
   .crest {
     animation: flood 1.6s ease-in-out infinite alternate;
   }
+}
+@keyframes sever {
+  0% { opacity: 1; clip-path: inset(0 0 62% 0); }
+  30% { opacity: 1; clip-path: inset(0); }
+  100% { opacity: 0; clip-path: inset(78% 0 0); }
 }
 @keyframes pitch {
   0% {

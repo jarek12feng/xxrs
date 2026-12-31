@@ -24,6 +24,11 @@ export function company(s: State) {
     return;
   }
   if (v.duel && v.duel.foe !== "he") return;
+  if (v.scene === "forge")
+    return {
+      name: "俞枭",
+      words: "“看仔细了。头两道浪，是这么劈开的。第三道，我只来得及横刀。”",
+    };
   if (v.scene === "outer" && (t.stage === "none" || !v.flags.alone))
     return {
       name: "叶照",

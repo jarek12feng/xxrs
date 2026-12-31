@@ -1,7 +1,7 @@
 import type { State } from "../world";
 import { learned, type Chamber } from "../insights/lessons";
 import { wield } from "../insights/combat";
-import { isSkySite } from "../nascent-journey/sky-road";
+import { isSkySite, secretAt } from "../nascent-journey/sky-road";
 import { lives } from "../timeline/cultivators";
 import { cutOff } from "./competition";
 import { traces } from "./traces";
@@ -29,6 +29,9 @@ export function shortcut(s: State, key: string) {
     !(known && path[1] <= 2)
   )
     return { months: 2, name: "太虚梭穿隙" };
+  if (s.high?.scene === "gate" && isSkySite(key) && secretAt(key).months > 3)
+    return known ? { months: Math.min(2, path[1]), name: path[2] }
+      : { months: 3, name: "循天门裂隙分念" };
   if (known) return { months: path[1], name: path[2] };
 }
 export function nextTrail(s: State, k: string) {

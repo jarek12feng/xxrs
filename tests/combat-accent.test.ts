@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
+import { nascentFighter } from "./realm-fixtures";
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { expect, it, vi } from "vitest";
 import { migrateSave } from "../src/core";
 import CombatField from "../src/scene2d/combat/CombatField.vue";
 import type { CombatSnapshot } from "../src/scene2d/combat/sequence";
-import late from "../docs/nascent-journey-20261120/normal-month3853.json";
+const late = nascentFighter();
 
 it.each([
   ["mirror", "guard", "discern", "pearlReflect", ".mirror"],

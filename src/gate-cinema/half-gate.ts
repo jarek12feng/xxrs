@@ -52,7 +52,8 @@ function seal(c: Context, t: number, x: number, y: number, radius: number, power
 function lamps(c: Context, t: number, nearDark: boolean) {
   for (const near of [true, false]) {
     // The old wet marks stay flush with the river even as the lamps fail.
-    const post = near ? 408 : 1347, line = near ? 515 : 407;
+    // The downstream pier sits to the left of the command panel on return.
+    const post = near ? 408 : 984, line = near ? 515 : 488;
     const wet = near ? (nearDark ? 3 : 2) : (nearDark ? 1 : 0);
     c.fillStyle = "#221e19";
     c.fillRect(post - 6, line - 52, 12, 53);
@@ -68,8 +69,8 @@ function lamps(c: Context, t: number, nearDark: boolean) {
     c.fillRect(post - 11, line, 22, 1.5);
     for (let i = 0; i < 3; i++) {
       const change = nearDark === near ? ease(t, 4.15 + i * .4, 4.6 + i * .4) : 0;
-      const x = near ? 370 - i * 45 : 1371 + i * 45;
-      const y = near ? 470 + i * 6 : 374 - i * 6;
+      const x = near ? 370 - i * 45 : 1009 + i * 37;
+      const y = near ? 470 + i * 6 : 455 - i * 4;
       c.fillStyle = "#241c1c";
       c.fillRect(x - 1, y, 2, 18);
       c.fillRect(x - 6, y - 7, 12, 14);
@@ -89,12 +90,74 @@ function lamps(c: Context, t: number, nearDark: boolean) {
   }
 }
 
+// Leave the same opening in the stone when the view returns to the shore.
+function aperture(c: Context, gate: HTMLImageElement, valley: HTMLImageElement, strain: number, blow: number) {
+  const gap = strain * 29 + blow * 8;
+  if (!gap) return;
+  c.save();
+  c.beginPath();
+  c.rect(652, 298, 309, 187);
+  c.clip();
+  c.drawImage(valley, 555, 219, 500, 285);
+  for (const x of [654, 805]) {
+    c.drawImage(gate, x * gate.width / 1600, 0, 151 * gate.width / 1600, gate.height,
+      x + (x < 805 ? -gap : gap), -strain * 6 + blow * 6, 151, 900);
+  }
+  c.restore();
+}
+
+function revealStone(c: Context, stone: HTMLImageElement, t: number) {
+  const rise = ease(t, 5.95, 7.35);
+  if (!rise) return;
+  c.save();
+  c.translate(805, 441 - 37 * rise);
+  c.globalAlpha = rise;
+  light(c, 0, 0, 69, .8);
+  for (let i = 0; i < 5; i++) {
+    const spread = ease(t, 7.02 + i * .09, 8.13 + i * .09);
+    if (!spread) continue;
+    const a = turn * i / 5 - Math.PI / 2;
+    const x = 73 * spread * Math.cos(a), y = 53 * spread * Math.sin(a);
+    c.strokeStyle = "#ffe7a6bb";
+    c.lineWidth = .45;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(x, y);
+    c.stroke();
+    light(c, x, y, 18, spread);
+    c.globalAlpha = .6 * spread;
+    c.drawImage(stone, x - 6, y - 6, 12, 12);
+    c.globalAlpha = rise;
+  }
+  c.drawImage(stone, -21, -21, 42, 42);
+  light(c, 0, 0, 20, .36 + .2 * Math.cos(t * 5));
+  c.restore();
+}
+
+export async function prepareSluiceBank(canvas: HTMLCanvasElement) {
+  const c = canvas.getContext("2d");
+  if (!c) return;
+  const [gate, valley, stone] = await Promise.all([
+    layer("nascent-journey/half-gate"), layer("nascent-journey/ridge-bank"), layer("golden-artifact/realm-crystal"),
+  ]);
+  return (opened: boolean, nearDark: boolean, showStone: boolean) => {
+    c.clearRect(0, 0, 1600, 900);
+    if (opened) {
+      aperture(c, gate, valley, 1, 1);
+      light(c, 805, 414, 200, .48);
+      if (showStone) revealStone(c, stone, 9);
+    }
+    lamps(c, opened ? 9 : 0, nearDark);
+  };
+}
+
 export async function prepareHalfGate(canvas: HTMLCanvasElement, nearDark: boolean) {
   const c = canvas.getContext("2d", { alpha: false });
   if (!c) throw new Error("无法绘制旧界闸");
-  const [gate, valley, hero, tide, cloud] = await Promise.all([
+  const [gate, valley, hero, tide, cloud, stone] = await Promise.all([
     layer("nascent-journey/half-gate"), layer("nascent-journey/ridge-bank"),
     layer("nascent-journey/sluice-master"), layer("nascent-journey/sluice-tide"), layer("cloud"),
+    layer("golden-artifact/realm-crystal"),
   ]);
   const shade = c.createRadialGradient(800, 430, 230, 800, 430, 940);
   shade.addColorStop(0, "#02162800");
@@ -106,29 +169,16 @@ export async function prepareHalfGate(canvas: HTMLCanvasElement, nearDark: boole
     const flash = ease(t, 2.96, 3.15) - ease(t, 3.15, 3.67);
     const recoil = blow - ease(t, 6.08, 6.73);
     const shake = 5 * flash + 9 * recoil;
-    const zoom = 1.035 + (1 - wide) * (1.02 - .16 * lift) + 6.4 * chase + .46 * ease(t, 7.92, 9);
-    const cx = 800 - 94 * (1 - wide) + 24 * chase;
-    const cy = 450 - 69 * (1 - wide) + 82 * chase;
+    const zoom = 1.035 + (1 - wide) * (1.02 - .16 * lift) + 4.05 * chase + .46 * ease(t, 7.92, 9);
+    const cx = 800 - 94 * (1 - wide) + 5 * chase;
+    const cy = 450 - 69 * (1 - wide) - 46 * chase;
     const dx = 800 - cx * zoom + shake * Math.sin(t * 49);
     const dy = 450 - cy * zoom + shake * Math.cos(t * 65);
     c.save();
     c.translate(dx, dy);
     c.scale(zoom, zoom);
     c.drawImage(gate, 0, 0, 1600, 900);
-    // Match GateWorld's half-tooth aperture. The sill stays at the old waterline.
-    const gap = strain * 29 + blow * 8;
-    if (gap) {
-      c.save();
-      c.beginPath();
-      c.rect(652, 298, 309, 187);
-      c.clip();
-      c.drawImage(valley, 555, 219, 500, 285);
-      for (const x of [654, 805]) {
-        c.drawImage(gate, x * gate.width / 1600, 0, 151 * gate.width / 1600, gate.height,
-          x + (x < 805 ? -gap : gap), -strain * 6 + blow * 6, 151, 900);
-      }
-      c.restore();
-    }
+    aperture(c, gate, valley, strain, blow);
     c.fillStyle = `rgba(2,19,34,${.46 - wide * .32})`;
     c.fillRect(0, 0, 1600, 900);
     for (const side of [-1, 1]) {
@@ -138,6 +188,7 @@ export async function prepareHalfGate(canvas: HTMLCanvasElement, nearDark: boole
     light(c, 805, 414, 200 + flash * 410, .5 * strain + .9 * flash + recoil * .55);
     lamps(c, t, nearDark);
     surge(c, t, tide, strain, recoil);
+    revealStone(c, stone, t);
     c.restore();
 
     const h = 1840 - lift * 250 - wide * 1240;

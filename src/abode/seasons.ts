@@ -3,7 +3,8 @@ import { gardenPreview } from "../household/grove";
 import {wenEnd} from "../household/lifetime";
 import {oldSchool} from "../household/record";
 import type { State } from "../world";
-import { lives } from "../timeline/cultivators";
+import { lives, luLife, luPresent } from "../timeline/cultivators";
+import { worldSeason } from "../world-revisits/landscapes";
 import { formatLifeMonths } from "../progression/cultivation";
 import { active } from "../economy/peers/house";
 import { past } from "../economy/fortune";
@@ -14,6 +15,8 @@ import { needsGuard } from "./garden";
 export function waiting(s: State, months: number) {
   const c = s.high?.lives?.student;
   const names = [];
+  if (s.story.luchi !== "stranger" && luPresent(s) && s.month + months >= luLife(s).end)
+    names.push("陆迟");
   if (s.journey.branch === "jian" && s.month < lives.ji.end && s.month + months >= lives.ji.end)
     names.push("季衡");
   const frost = s.high?.lives?.frost;
@@ -98,29 +101,51 @@ export function oldThings(s: State) {
     ];
   return place + "旁，石阶已磨得发亮。";
 }
+function passingSeasons(s: State, old: State) {
+  if (old.high?.scene === "one" && s.high?.scene === "windLetter")
+    return "信纸一抖，掌心落了几粒褪色的花粉。";
+  const years = Math.floor((s.month - old.month) / 12);
+  if (s.high?.marks.includes("graftSpring"))
+    return "神念归窍，洞府那枝梨已添了 " + years + " 圈年轮。";
+  return {
+    spring: "又是春雨。檐下滴水的地方，石头凹下去一小窝。",
+    summer: "蝉声穿过石门。门缝里的藤须已攀到了门楣。",
+    autumn: "一推门，积叶底下又翻出一层褪了色的叶脉。",
+    winter: "门环上结着白霜。你一呵气，露出底下一层铜绿。",
+  }[worldSeason(s.month)];
+}
+
 export function afterRetreat(s: State, old: State) {
-  if (s.month - old.month < 120 || !s.high) return "";
+  const elapsed = s.month - old.month;
+  if (elapsed < 12 || !s.high) return "";
   const mail = [];
   if (s.high.marks.includes("wen") && active(old, "wen") && !active(s, "wen"))
     mail.push(needleReturn);
   if (s.journey.branch === "jian" && old.month < lives.ji.end && s.month >= lives.ji.end)
     mail.push(sheathReturn);
-  if (!s.abode?.built.length) return mail.length ? " " + mail.join("") : "";
-  const v = s.high!,
-    c = v.lives?.student;
-  const news = mail;
-  if (c && pupilSeat(old) !== pupilSeat(s))
-    news.push(pupilSeat(s).replaceAll(" · ", "，") + "。");
-  if (v.bond !== "none" && active(old, v.bond)) {
-    if (!active(s, v.bond)) news.push("茶案上只剩一只杯子。");
-    else if (v.bond === "su")
-      news.push("茶盏下压着婉宁的新图，河道又拐了个弯。");
-    else if (s.abode.firstFire)
-      news.push(s.abode.firstFire === "saber"
-        ? "照晚在炉沿添了半招，紧挨着当年听雪映出的那道破绽。"
-        : "炉前刻着两道火痕。听雪的那一道，仍比你的浅半寸。");
-    else news.push("一枚温热的刀坠压着照晚的信。");
+  if (old.story.luchi !== "stranger" && luPresent(old) && !luPresent(s))
+    mail.push(s.story.luchi === "foundation"
+      ? "陆迟寿尽。渡口来信，封边还留着裁信刀的缺口。"
+      : "陆迟寿尽。渡口来信，信里夹着他练剑那座石墩的拓片。");
+  const shared = old.high?.marks;
+  const pairReply = shared && !shared.includes("returnTea") &&
+    (shared.includes("sharedLamp") || shared.includes("sharedFire"));
+  const { bond, lives: household } = s.high;
+  const home = s.abode?.built.length;
+  const paired = home && bond !== "none" && active(old, bond) && !pairReply ? bond : undefined;
+  if (paired && !active(s, paired)) mail.push("茶案上只剩一只杯子。");
+  if (mail.length) return " " + mail.join("");
+  if (home && household?.student && pupilSeat(old) !== pupilSeat(s))
+    return " " + pupilSeat(s).replaceAll(" · ", "，") + "。";
+  if (pairReply) return "";
+  if (!home || elapsed < 120) return " " + passingSeasons(s, old);
+  if (paired) {
+    if (bond === "su") return " 茶盏下压着婉宁的新图，河道又拐了个弯。";
+    if (s.abode?.firstFire)
+      return s.abode.firstFire === "saber"
+        ? " 照晚在炉沿添了半招，紧挨着当年听雪映出的那道破绽。"
+        : " 炉前刻着两道火痕。听雪的那一道，仍比你的浅半寸。";
+    return " 一枚温热的刀坠压着照晚的信。";
   }
-
-  return " " + (news.join("") || oldThings(s));
+  return " " + (elapsed >= 1200 ? passingSeasons(s, old) : oldThings(s));
 }

@@ -147,7 +147,7 @@ it("标题、演出和行功不叠加程序底噪，离场恢复普通场景的�
   await Promise.resolve();
   for (const cue of ["grand-thunder", "mist-lamp", "long-reunion", "cinema-vow-su",
                      "cinema-farewell-su", "cinema-return", "cinema-stay", "cinema-teach",
-                     "cinema-coming-of-age", "bankside-lesson", "far-shore", "margin-answered",
+                     "cinema-coming-of-age", "margin-answered",
                      "bell-trail", "last-manuscript", "sky-reply", "home", "trial", "parting",
                      "crossing-blades", "iron-pass", "sealed-depths", "foundation-rise", "return"] as const) {
     sound.scene("mist", null, cue);
