@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useBattlePreferences, useBattleReading } from "../presentation/battle-preferences";
 import InsightBook from "../insights/InsightBook.vue";
 import WardTargets from "../presentation/WardTargets.vue";
 import BattleSign from "../puzzles/BattleSign.vue";
@@ -84,7 +85,6 @@ function turnPage(n: number) {
   whole.value = false;
   leaf.value = -1;
 }
-const reading = ref(false);
 function readMove() {
   stop();
   details.value = false;
@@ -112,7 +112,7 @@ const thunder = computed(() => {
     ? h.scene : undefined;
 });
 const d = computed(() => late.value?.duel ?? v.value.duel);
-watch([() => late.value?.scene ?? props.game.second?.scene, () => !!d.value], () => { reading.value = false; });
+const reading = useBattleReading(computed(() => !!d.value), () => late.value?.scene ?? props.game.second?.scene);
 const backgrounds: Record<string, string> = {
   ...Object.fromEntries(
     "sky-breach cloud-forge ridge-bank ridge-ford half-gate pear-orchard anchor-water spirit-landing springless-valley star-steles trial-quay"
@@ -311,7 +311,12 @@ const lead = computed(() =>
 );
 const remedies = computed(()=> !desk.value && !prep.value && !d.value && props.game.injury
   ? data.value.list.filter(a=>a.side && (a.id==="rest" || (["reviewPair","recoverArt"].includes(a.id)&&!a.blocked))) : []);
-const swift=ref(false);
+const prefs = useBattlePreferences();
+const swift = prefs?.swift ?? ref(false);
+function togglePace() {
+  if (prefs) prefs.setPace(!swift.value);
+  else swift.value = !swift.value;
+}
 const choices = computed(() => {
   const selected=spot.value;
   if(atHome.value && selected) return courtActions.value.filter(a=>bySpot(a.id)===selected);
@@ -425,7 +430,9 @@ async function take(action: string, returnTo?: string) {
         auto.value = false;
         void take("auto");
       },
-      matchMedia("(prefers-reduced-motion: reduce)").matches ? 180 : swift.value ? 430 : 970,
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? (swift.value ? 120 : 180)
+        : (swift.value ? 430 : 970),
     );
   }
 }
@@ -857,7 +864,7 @@ const notes = computed(() => {
       <small v-else-if="desk">{{ desk }} · {{ ledger }}</small>
       <small v-else-if="route" class="leg">{{ route }}</small>
       <small v-else-if="late?.scene === 'finish'">此卷已终</small>
-      <small v-else-if="d">限十二合 <button type="button" class="pace" :aria-pressed="swift" @click="swift=!swift">{{swift?"自动 · 快":"自动 · 常速"}}</button></small>
+      <small v-else-if="d">限十二合 <button type="button" class="pace" :aria-pressed="swift" @click="togglePace">{{swift?"自动 · 快":"自动 · 常速"}}</button></small>
       <small v-else-if="prep"
         >神识 {{ game.sense }} · 心得 {{ game.study }} · 灵蕴草
         {{ game.materials?.foundation ?? 0 }}</small

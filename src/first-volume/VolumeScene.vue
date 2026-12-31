@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useBattlePreferences, useBattleReading } from "../presentation/battle-preferences";
 import InsightBook from "../insights/InsightBook.vue";
 import AuctionSlip from "../economy/AuctionSlip.vue";
 import WardTargets from "../presentation/WardTargets.vue";
@@ -63,8 +64,9 @@ const samples = computed(() => {
 const signs = computed(() => springSigns(props.game));
 const aboard = computed(() => ["river", "wave", "shore"].includes(v.value.scene));
 const form = computed(() => formReading(props.game, props.game.journey.equipped ?? ""));
-const reading = ref(false);
+const prefs = useBattlePreferences();
 const duel = computed(() => v.value.scene === "duel");
+const reading = useBattleReading(duel, () => v.value?.scene);
 const hero = computed(() => {
   const move = duel.value
     ? v.value.prev === "strike"
@@ -168,7 +170,7 @@ async function take(action: string) {
     timer = setTimeout(() => {
       auto.value = false;
       void take("auto");
-    }, 980);
+    }, prefs?.swift.value ? 430 : 980);
   }
 }
 watch(log, async (opened) => {
@@ -188,7 +190,6 @@ watch(
 watch(
   () => v.value?.scene,
   async () => {
-    reading.value = false;
     selected.value = false;
     await nextTick();
     dock.value?.scrollTo?.(0, 0);

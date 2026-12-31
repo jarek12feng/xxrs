@@ -29,11 +29,13 @@ import JournalPanel from "./JournalPanel.vue";
 import WoodenArrow from "./presentation/WoodenArrow.vue";
 import HeroPortrait from "./presentation/HeroPortrait.vue";
 import DialogueSettings from './presentation/dialogue/DialogueSettings.vue';
-import DesktopDisplaySettings from './presentation/DesktopDisplaySettings.vue';
+import SystemSettings from "./presentation/SystemSettings.vue";
+import { provideBattlePreferences } from "./presentation/battle-preferences";
 import { useDialoguePreferences } from './presentation/dialogue/preferences';
 import { useReadingSize } from "./presentation/use-reading-size";
 import { randomCharacterName } from "./character-name";
 useDialoguePreferences();
+provideBattlePreferences();
 const { largeReading, readingNotice, setTextSize } = useReadingSize();
 import CharacterSheet from "./presentation/CharacterSheet.vue";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
@@ -249,21 +251,30 @@ if (import.meta.hot)
     cancelCombatResult();
     sound.dispose();
   });
-function saveAudioPreference(key: string, value: string) {
+function storeSound(part: "sound" | "music" | "all" = "sound") {
+  if (part === "music") syncMusicVolume();
+  else applySoundPreference();
   try {
-    localStorage.setItem(key, value);
+    if (part !== "music") localStorage.setItem(soundPreferenceKey, JSON.stringify(soundPrefs.value));
+    if (part !== "sound") localStorage.setItem(musicVolumeKey, String(musicVolume.value));
     soundPreferenceNotice.value = "";
   } catch {
     soundPreferenceNotice.value = "声音设置已生效，本次未能记住设置。";
   }
 }
-function storeSound() {
-  applySoundPreference();
-  saveAudioPreference(soundPreferenceKey, JSON.stringify(soundPrefs.value));
+function adjustVolume(channel: "music" | "effects" | "ambience", value: number) {
+  if (channel === "music") {
+    musicVolume.value = value;
+    storeSound("music");
+  } else {
+    soundPrefs.value[channel] = value;
+    storeSound();
+  }
 }
-function storeMusicVolume() {
-  syncMusicVolume();
-  saveAudioPreference(musicVolumeKey, String(musicVolume.value));
+function resetVolumes() {
+  soundPrefs.value = { ...soundSettings(null), enabled: soundPrefs.value.enabled };
+  musicVolume.value = defaultMusicVolume;
+  storeSound("all");
 }
 async function unlockSound() {
   if (soundPrefs.value.enabled) music?.unlock();
@@ -759,7 +770,7 @@ function openPanel(target: string) {
 }
 function closePanel() {
   if (panelBattleFinishing.value || battleSettlement.value) return;
-  if (dialog.value === "quit") {
+  if (dialog.value === "settings" || dialog.value === "quit") {
     dialog.value = "system";
     return;
   }
@@ -1395,7 +1406,7 @@ function keyboard(e: KeyboardEvent) {
     return;
   }
   const target = e.target instanceof Element ? e.target : null;
-  if (e.key === "Escape" && dialog.value === "quit") {
+  if (e.key === "Escape" && (dialog.value === "quit" || dialog.value === "settings")) {
     e.preventDefault();
     closePanel();
     return;
@@ -1470,11 +1481,15 @@ function keyboard(e: KeyboardEvent) {
     }
   }
 }
-watch(modal, async (value) => {
+watch(modal, async (value, previous) => {
   if (value) {
     ui.running = false;
     await nextTick();
-    document.querySelector<HTMLElement>("[role=dialog] h2")?.focus();
+    if (value === "system" && previous === "settings") {
+      document.querySelector<HTMLButtonElement>("[data-settings-entry]")?.focus();
+    } else {
+      document.querySelector<HTMLElement>("[role=dialog] h2")?.focus();
+    }
   }
 });
 function hidden() {
@@ -2067,73 +2082,16 @@ const visiblePlace = computed(() => {
             导出备份</button
           ><button @click="fileInput?.click()">导入备份</button></template
         >
-        <template v-else-if="dialog === 'settings'"
-          ><DesktopDisplaySettings />
-          <p id="reading-size-label">阅读字号</p>
-          <div class="panel-tabs" role="group" aria-labelledby="reading-size-label">
-            <button :aria-pressed="!largeReading" @click="setTextSize(false)">标准</button>
-            <button :aria-pressed="largeReading" @click="setTextSize(true)">大字</button>
-          </div>
-          <p v-if="readingNotice" role="status">{{ readingNotice }}</p>
-          <BattleHelp :enabled="trainingEnabled" :eligible="trainingEligible" :playing="!!game" :notice="trainingNotice" @toggle="toggleTraining"/>
+        <SystemSettings v-else-if="dialog === 'settings'"
+          :large="largeReading" :reading-notice="readingNotice"
+          :volume-story="!game || activeVolume(game) || inSecond(game) || !!game.high"
+          :sound="soundPrefs" :music="musicVolume" :track="musicTitle" :playing="musicPlaying"
+          :audio-notice="soundPreferenceNotice || soundNotice || musicNotice"
+          @size="setTextSize" @toggle="toggleSound" @volume="adjustVolume"
+          @reset="resetVolumes" @back="closePanel">
           <DialogueSettings />
-          <p>行动回执的演出可按 Esc 跳过。减少动态效果跟随系统设置。</p>
-          <h3>山间声音</h3>
-          <template v-if="localMusicEnabled">
-            <p>场景配乐 · {{ musicTitle }}</p>
-            <p role="status">
-              {{
-                !soundPrefs.enabled ? "声音已关闭"
-                  : musicVolume === 0 ? "剧情配乐已静音"
-                  : musicPlaying ? "正在播放 · " + musicPlaying
-                  : "音乐尚未播放"
-              }}
-            </p>
-            <label class="sound-volume"
-              >剧情配乐 {{ Math.round(musicVolume * 100) }}%
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.05"
-                v-model.number="musicVolume"
-                @input="storeMusicVolume"
-              />
-            </label>
-            <p>对话时配乐自动压低，离开对话后恢复。</p>
-            <p v-if="musicNotice" role="status">{{ musicNotice }}</p>
-          </template>
-          <button :aria-pressed="soundPrefs.enabled" @click="toggleSound">
-            {{ soundPrefs.enabled ? "静音" : "开启声音" }}
-          </button>
-          <label class="sound-volume"
-            >环境声 {{ Math.round(soundPrefs.ambience * 100) }}%
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.05"
-              v-model.number="soundPrefs.ambience"
-              @input="storeSound"
-            />
-          </label>
-          <label class="sound-volume"
-            >行动音效 {{ Math.round(soundPrefs.effects * 100) }}%
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.05"
-              v-model.number="soundPrefs.effects"
-              @input="storeSound"
-            />
-          </label>
-          <p>
-            声音默认关闭，开启后记住偏好。切到后台时暂停；所有线索都有文字提示。
-          </p>
-          <p v-if="soundPreferenceNotice" role="status">{{ soundPreferenceNotice }}</p>
-          <p v-if="soundNotice" role="status">{{ soundNotice }}</p></template
-        >
+          <BattleHelp :enabled="trainingEnabled" :eligible="trainingEligible" :playing="!!game" :notice="trainingNotice" @toggle="toggleTraining"/>
+        </SystemSettings>
         <GameHelp v-else-if="dialog === 'help'" :game="game" />
         <div v-else-if="dialog === 'quit'" class="system-options">
           <p>退出将关闭《青玄行记》。<template v-if="!titleScreen">返回开始界面后，可选择「继续游戏」回到当前进度。</template></p>
@@ -2151,7 +2109,7 @@ const visiblePlace = computed(() => {
           <button v-if="game" @click="dialog = 'saves'">
             保存游戏 / 读取进度</button
           ><button v-else @click="dialog = 'saves'">读取进度</button
-          ><button @click="dialog = 'settings'">画面与声音 · 战斗帮助</button
+          ><button data-settings-entry @click="dialog = 'settings'">系统设置 · 画面与声音</button
           ><button @click="dialog = 'help'">修行要略</button
           ><button @click="dialog = 'backup'">备份与迁移</button>
           <button v-if="desktopGame" class="quit-desktop" :disabled="ui.busy" @click="dialog = 'quit'">退出到桌面</button>
