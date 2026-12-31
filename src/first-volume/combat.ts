@@ -395,7 +395,7 @@ export function fights(p: Page) {
           " · 受击 " +
           incoming +
           (healing ? " · 回 " + healing : ""));
-    const choice = add(row.id, row.name, (row.poised?"悟 · ":"")+hint, () => play(row));
+    const choice = add(row.id, row.name, (row.formHint ? row.formHint + " · " : "")+hint, () => play(row));
     if (!tutorial && !row.concealed && row.result.exchange.correct) choice.advice = "破招";
   }
   add("run", "撤出交锋", foe === "duan" ? "舍札脱身" : "让出眼前机会", () =>

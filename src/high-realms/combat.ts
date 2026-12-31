@@ -1,6 +1,6 @@
 import {spiritTrial} from "./spirit-trial";
 import { secretBeat, breakWard } from "../combat";
-import { exchangeForm, poised } from "../insights/combat";
+import { formPlan } from "../insights/combat";
 import { trialWard } from "./ordeals";
 import { cultivationStageIndex } from "../progression/cultivation";
 import { crossingStyle } from "./crossing-style";
@@ -13,7 +13,7 @@ import { rescueWithShell } from "../nascent-soul/thunder-shell";
 import { learnVictoryArt } from "../equipment/victory-arts";
 import {
   ascendantTrigger, ascendants,
-  moves, thunderFork, thunderForm, trialBeat, trialExchange, trialSetup, trialCurrent, channelExchange, type Channel,
+  moves, returningWave, settleWave, thunderFork, thunderForm, trialBeat, trialExchange, trialSetup, trialCurrent, channelExchange, type Channel,
   vesselResponse,
   blindResponse,
   preparation,
@@ -56,6 +56,7 @@ export function combat(p: Page) {
   const plan = rivalIntent(d, e.name, d.maxEnemy!);
   const beat = plan ? undefined : trialBeat(key, d.turn);
   const site=plan||beat?undefined:secretBeat(s.realm,key,d.turn);
+  const wave = plan ? undefined : returningWave(key,d.turn);
   const current = trialCurrent(beat, d.roll);
   const ward = trialWard(s, key);
   const exposed = ward === null;
@@ -120,6 +121,7 @@ export function combat(p: Page) {
     e.name === "秦照晚" &&
     d.turn === 3 &&
     (has("skillSeen") || s.second!.flags.furnace);
+  const planForm = formPlan(s,d,d.effect,beat ?? site);
   function option(
     id: string,
     name: string,
@@ -135,7 +137,8 @@ export function combat(p: Page) {
     }
     const trial = trialExchange(beat, d.effect, move, echo, v.focus, s.treasures.ascendant?.active);
     if (trial) adjustments.push(trial);
-    const counter=breakWard(site,s.realm,d.effect,move);
+    if (wave) adjustments.push(settleWave(wave,d.effect,move,v.focus + retry));
+    const counter=breakWard(site,s.realm,d.effect,move,!!v.trip);
     if(counter)adjustments.push(counter);
     if (current) {
       const flow = channelExchange(current, channel, usingMain ? main : null, exposed);
@@ -501,7 +504,8 @@ export function combat(p: Page) {
       crossingStyle(v.destiny, key, move, expected, d.turn, d.effect, shift);
 
     if (borrowed) adjustments.push(borrowed);
-    const form=exchangeForm(s,d,d.effect,move,move===expected);
+    const intent = planForm?.(move,art);
+    const form = intent?.resolve(move === expected);
     if(form)adjustments.push(form);
     const quote = rivalExchange(s, e.name, {
       battle: d,
@@ -559,6 +563,7 @@ export function combat(p: Page) {
       charged,
       trialNote: trial?.note,
       result,
+      formHint: intent?.hint,
       cadence,
       practicedResponse: response === id,
       guardsWithHerb: id === "herb",
@@ -574,7 +579,7 @@ export function combat(p: Page) {
               charge,
               cadence?.pulse ?? 0,
               s.estate?.history?.pulse ?? 0,
-            ),
+            ) ?? intent?.setup,
       charge,
       concealed,
       technique,
@@ -647,6 +652,19 @@ export function combat(p: Page) {
   frame.actor = e.name;
   frame.motion = plan?.style.motion ?? "";
   Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name, beat??site));
+  const following = returningWave(key,d.turn+1);
+  if (wave) {
+    frame.tell = wave.clue + " · " + frame.tell;
+    frame.reading += "。化劲仍要接下本招。若没化开，连用上招反噬更重。";
+  } else if (following && (site || beat)) {
+    frame.reading += "。下合" + following.clue + "。";
+  } else if ((site || beat) && returningWave(key,d.turn+2)) {
+    frame.reading += "。失位时所悟只能使正招，第三合还有余劲。";
+  }
+  if (site && v.trip) {
+    if (!site.impact) frame.reading += "。先蓄势可卸劲，仓促应招会受反震。";
+    else if (d.effect !== site.prepare) frame.tell += " · 未蓄势，当心反震";
+  }
   if (current) frame.tell = current.tell + (exposed ? " · 逆流伤脉" : "") + " · " + frame.tell;
   if (lead > 0) frame.tell += " · 境界压制";
   else if (pressure.uncovered) frame.tell += " · 受压 " + Math.round(pressure.damageFactor * 100) + "%伤害";
@@ -861,8 +879,9 @@ export function combat(p: Page) {
   }
   for (const c of choices) {
     const preview = insight.describe(c.forecast, c.move, c.charged || c.technique || "", c.id);
-    const entry = add(c.id, c.name, (poised(s,d,d.effect,c.move)?"悟 · ":"")+preview.hint, () => play(c));
-    entry.prediction = preview.prediction;
+    const prefix = c.formHint ? c.formHint + " · " : "";
+    const entry = add(c.id, c.name, prefix + preview.hint, () => play(c));
+    entry.prediction = preview.prediction && prefix + preview.prediction;
     entry.flourish = c.flourish;
     entry.advice = [
       !concealed && c.result.exchange.correct && "破招",

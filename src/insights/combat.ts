@@ -1,7 +1,14 @@
 import { affinity } from "./affinity";
 import type { State } from "../world";
-import type { Move, CombatAdjustment } from "../combat";
-import { rareRelics, companions } from "../combat";
+import type { Move, CombatArt, CombatAdjustment } from "../combat";
+import {
+  combatArts,
+  rareRelics,
+  companions,
+  lostFooting,
+  trialBeat,
+  secretBeat,
+} from "../combat";
 import { combatTools } from "../equipment/effects";
 import { equipmentCatalog } from "../equipment/catalog";
 import { techniqueCombatProfile } from "../techniques";
@@ -79,12 +86,21 @@ export function strengths(s: State, key: string) {
   const pair = learned(s, a.pair),
     armed = wield(s, a.tool);
   const { main, mainActive } = techniqueCombatProfile(s);
-  return { pair, armed, main: mainActive ? main : null };
+  return {
+    pair,
+    armed,
+    main: mainActive ? main : null,
+    method: mainActive
+      ? null
+      : s.conclave.method === "still"
+        ? "still"
+        : "clear",
+  };
 }
 export const gifts: Record<Gift, string> = {
   反刺: "以敌方余势反刺，敌势越足越痛",
   卸力: "大幅卸力，少削敌势",
-  回气: "余劲过后回气",
+  回气: "受损时回气，满势则吐息伤敌",
   追斩: "乘虚追斩，敌势越弱越痛",
   护脉: "卸力并回气",
   借劲: "气势越低，反震越强",
@@ -124,18 +140,164 @@ export function poised(s: State, d: Battle, previous: string, move: Move) {
                 : previous === a.timing;
   return ready ? k : undefined;
 }
-export function insightTurn(
+const schools = {
+  blade: { move: "strike", name: "听松追锋", effect: "追剑，未斩尽则多受反震" },
+  breath: { move: "discern", name: "归元截流", effect: "卸力并截断敌势" },
+  spring: { move: "guard", name: "长春返青", effect: "护脉，撑过此击再回气" },
+} as const;
+type Link = ReturnType<typeof strengths>;
+function schoolOf({ main, method }: Link) {
+  if (method === "still")
+    return {
+      move: "guard",
+      lead: "discern",
+      name: "守神照影",
+      effect: "卸劲并反刺",
+    } as const;
+  if (method === "clear")
+    return {
+      move: "discern",
+      lead: "guard",
+      name: "守中回澜",
+      effect: "卸力并回气",
+    } as const;
+  return main === "blade" || main === "breath" || main === "spring"
+    ? schools[main]
+    : undefined;
+}
+export function guide(key: string, link: Link) {
+  const { school, leads } = routes(key, link);
+  const start = [...leads].map((m) => moves[m]).join("或");
+  return {
+    start,
+    finish:
+      school && ("lead" in school ? leads.has(school.lead) : true)
+        ? ("lead" in school ? moves[school.lead] : start) +
+          " → " +
+          moves[school.move]
+        : "",
+    effect: school ? school.name + " · " + school.effect : "",
+  };
+}
+
+function routes(key: string, link: Link) {
+  const a = lessons[key]!;
+  const leads = new Set<Move>([a.move]);
+  if (link.pair) leads.add(lessons[a.pair]!.move);
+  return { leads, school: link.armed ? schoolOf(link) : undefined };
+}
+function primedSchool(school: ReturnType<typeof schoolOf>, previous: string) {
+  return school && (!("lead" in school) || previous === school.lead)
+    ? school
+    : undefined;
+}
+
+export function battleHint(s: State, turn: number, previous: string) {
+  const key = s.qiJourney.volume?.mantra;
+  if (!key) return "";
+  const d = s.high?.duel;
+  if (
+    d &&
+    !d.rival &&
+    lostFooting(
+      trialBeat(d.source, turn) ?? secretBeat(s.realm, d.source, turn),
+      previous,
+    )
+  )
+    return "失位，只能照原时机使正招";
+  const { leads, school } = routes(key, strengths(s, key));
+  const primed = turn > 0 && leads.has(previous as Move);
+  const finish = primed && primedSchool(school, previous);
+  if (finish) return moves[finish.move] + "破招可接" + finish.name;
+  if (primed || turn % 3 === 2) return "换招破敌可借力";
+  return [...leads].map((m) => moves[m]).join("或") + "引式";
+}
+
+// The lead is the actual previous move, including an art's underlying stance.
+// Neither hints nor setup scores may consult a hidden response.
+export function formPlan(
+  s: State,
+  d: Battle,
+  previous: string,
+  beat?: { key: string; impact: boolean; prepare: Move; answer: Move },
+) {
+  const key = s.qiJourney.volume?.mantra;
+  if (!key || !learned(s, key)) return;
+  const link = strengths(s, key);
+  const { leads, school } = routes(key, link);
+  const primed = d.turn > 0 && leads.has(previous as Move);
+  const broken = lostFooting(beat, previous);
+  const finish = primed && !broken ? primedSchool(school, previous) : undefined;
+  const a = lessons[key]!;
+  return (move: Move, art?: CombatArt) => {
+    const direct = !!poised(s, d, previous, move);
+    const turn = (primed || d.turn % 3 === 2) && previous !== move;
+    const answered =
+      beat?.impact && previous === beat.prepare && move === beat.answer;
+    const weapon =
+      link.armed && leads.has(move) && (previous !== move || a.tool === "bell");
+    const skill = art && combatArts[art];
+    const manual =
+      primed &&
+      skill &&
+      skill.move === move &&
+      ("main" in skill
+        ? link.main === skill.main
+        : "support" in skill && s.journey.support === skill.support);
+    const joined =
+      finish && (finish.move === move || (manual && "main" in skill))
+        ? finish
+        : undefined;
+    const mode =
+      broken && !direct
+        ? ""
+        : joined
+          ? joined.name
+          : direct
+            ? "正招"
+            : manual
+              ? "贯通"
+              : turn
+                ? "转式"
+                : weapon
+                  ? "御器"
+                  : answered
+                    ? "借势"
+                    : "";
+    return {
+      hint: mode || (leads.has(move) ? "引式" : ""),
+      setup: leads.has(move)
+        ? { reason: "引出" + a.name, value: link.armed ? 0.055 : 0.025 }
+        : undefined,
+      resolve(correct: boolean) {
+        if (!mode || !correct)
+          return stance(s, d, move, key, link, leads.has(move));
+        return release(s, d, previous, move, key, link, {
+          mode,
+          direct,
+          joined: !!joined,
+          manual: !!manual,
+        });
+      },
+    };
+  };
+}
+
+function release(
   s: State,
   d: Battle,
   previous: string,
   move: Move,
-  correct: boolean,
-): Extract<CombatAdjustment, { phase: "exchange" }> | undefined {
-  if (!correct) return;
-  const key = poised(s, d, previous, move);
-  if (!key || !learned(s, key)) return;
+  key: string,
+  { pair, armed, main, method }: Link,
+  {
+    mode,
+    direct,
+    joined,
+    manual,
+  }: { mode: string; direct: boolean; joined: boolean; manual: boolean },
+): Extract<CombatAdjustment, { phase: "exchange" }> {
   const a = lessons[key]!;
-  const { pair, armed, main } = strengths(s, key);
   const low = 1 - d.hp / (d.maxHp || d.hp),
     remain = d.enemy / (d.maxEnemy || d.enemy);
   // Base units, before realm scaling. A related discovery enhances the
@@ -154,7 +316,8 @@ export function insightTurn(
       incoming = -5 - 4 * power;
       break;
     case "回气":
-      recovery = 4 + 3 * power;
+      if (low > 0) recovery = 4 + 3 * power;
+      else damage = 3 + 2 * power;
       break;
     case "追斩":
       damage = 4 + Math.ceil((1 - remain) * 5 * power);
@@ -172,9 +335,9 @@ export function insightTurn(
       incoming = 4;
       break;
     case "留命":
-      damage = -4;
-      incoming = -2 * power;
-      preserve = true;
+      preserve = direct || joined;
+      damage = preserve ? -4 : 0;
+      incoming = -2 * power - (preserve ? 0 : 3);
       break;
     case "截势":
       damage = 2 + 2 * power;
@@ -196,12 +359,37 @@ export function insightTurn(
     incoming += extra.incoming;
     recovery += extra.recovery;
   }
-  const weight = [1, 1.45, 2.3, 3.25][s.realm] ?? 1;
+  // Off-timing counters retain the gift but trade potency for flexibility.
+  // A school finish commits both hands. Sword pressure still has a cost.
+  if (joined) {
+    const force = pair ? 1.5 : 1;
+    if (main === "blade") {
+      damage += 14 * force;
+      incoming += 3;
+    } else if (main === "breath") {
+      damage += 6 * force;
+      incoming -= 8 * force;
+    } else if (main === "spring") {
+      incoming -= 4;
+      recovery += 10 * force;
+    } else if (method === "clear") {
+      incoming -= 6 * force;
+      recovery += 5 * force;
+    } else if (method === "still") {
+      incoming -= 8 * force;
+      damage += 5 * force;
+    }
+  }
+  const weight =
+    ([0.8, 1.15, 2.3, 3.25][s.realm] ?? 1) *
+    (direct ? 1 : joined || manual || extra ? 0.85 : 0.5);
   damage = Math.round(damage * weight);
   incoming = Math.round(incoming * weight);
   recovery = Math.round(recovery * weight);
   const note = [
     a.name,
+    mode,
+    a.gift === "回气" && !low ? "吐息" : "",
     pair ? "合参" + lessons[a.pair]!.name : "",
     armed ? vesselName(a.tool) : "",
     extra?.name,
@@ -228,28 +416,25 @@ const postures: Record<Gift, [string, number, number, number]> = {
 export function posture(key: string) {
   return postures[lessons[key]!.gift][0];
 }
-export function exchangeForm(
+function stance(
   s: State,
   d: Battle,
-  previous: string,
   move: Move,
-  correct: boolean,
-): ReturnType<typeof insightTurn> {
-  const k = s.qiJourney.volume?.mantra;
-  if (!k) return;
-  const full = insightTurn(s, d, previous, move, correct);
-  if (full) return full;
-  if (d.turn % 3 !== 0 || !learned(s, k)) return;
+  k: string,
+  link: Link,
+  leading: boolean,
+): Extract<CombatAdjustment, { phase: "exchange" }> | undefined {
+  if (d.turn % 3 !== 0) return;
   const a = lessons[k]!;
-  const { pair, armed, main } = strengths(s, k);
+  const { pair, armed, main } = link;
   // Reopening requires an actual link. After the first exchange the
   // player has to pay attention to the stance's own move.
   if (d.turn && (!(pair || armed) || a.move !== move)) return;
   const [label, attack, guard, heal] = postures[a.gift];
   const factor =
     ([0.65, 1.2, 2.4, 3.6][s.realm] ?? 1) *
-    (1 + (pair ? 0.35 : 0) + (armed ? 0.35 : 0));
-  const school = armed && main;
+    (leading ? 1 + (pair ? 0.35 : 0) + (armed ? 0.35 : 0) : 1);
+  const school = leading && armed && main;
   return {
     phase: "exchange",
     damage: Math.round((attack + (school === "blade" ? 2 : 0)) * factor),
@@ -259,7 +444,7 @@ export function exchangeForm(
       a.name +
       "·" +
       label +
-      (pair ? "·合参" : "") +
-      (armed ? "·" + vesselName(a.tool) : ""),
+      (leading && pair ? "·合参" : "") +
+      (leading && armed ? "·" + vesselName(a.tool) : ""),
   };
 }

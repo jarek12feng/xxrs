@@ -84,15 +84,18 @@ export function breakWard(
   realm: number,
   previous: string,
   move: Move,
+  expedition = false,
 ): Extract<CombatAdjustment, { phase: "exchange" }> | undefined {
   if (!beat) return;
   const hazard = hazards[beat.key];
   if (!beat.impact) {
-    if (hazard && beat.prepare === move)
+    const cover =
+      hazard?.[0] ?? (expedition && realm >= 2 ? (realm === 2 ? 5 : 9) : 0);
+    if (cover && beat.prepare === move)
       return {
         phase: "exchange",
         damage: 0,
-        incoming: -hazard[0],
+        incoming: -cover,
         note: beat.name + "·蓄势卸力",
       };
     return;
@@ -115,6 +118,18 @@ export function breakWard(
           : hit
             ? "·余劲透体"
             : "·失守"),
+    };
+  }
+  // A proper lead absorbs the extra expedition backlash even when the
+  // player misreads the follow-up. The ordinary miss still applies below.
+  if (expedition && realm >= 2 && previous !== beat.prepare) {
+    const late = move === beat.answer;
+    const strain = realm === 2 ? 26 : 46;
+    return {
+      phase: "exchange",
+      damage: late ? -10 : -22,
+      incoming: late ? strain : strain + 16,
+      note: beat.name + (late ? "·未蓄势，余劲入脉" : "·失守反震"),
     };
   }
   const scale = realm === 0 ? 1 : realm === 1 ? 2 : 4;

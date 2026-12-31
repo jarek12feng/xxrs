@@ -71,6 +71,14 @@ beforeAll(() => {
       stele: ["readWithSu", "work4"],
       windLetter: ["giveBladeStone"],
     },
+    // Win the marrow before offering the stone. If 照晚 takes the marrow
+    // she no longer needs the stone and the gift never becomes available.
+    (s, page) =>
+      !s.high!.duel && !s.high!.focus && page.list.some((a) => a.id === "marrow")
+        ? page.list.some((a) => a.id === "focus" && !a.blocked)
+          ? "focus"
+          : "work4"
+        : undefined,
   );
 });
 it("第四舟红缆、赔罪书与药签分别记账，听钟后不再争独传", () => {

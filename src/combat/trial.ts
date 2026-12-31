@@ -198,3 +198,62 @@ export function thunderFork(key: string, roll: number) {
           };
   return { ...evidence, left };
 }
+
+// A third exchange settles the two preceding stances. The returning force
+// is public and independent of the opponent's concealed ordinary attack.
+const backwash: Record<string, [string, Move]> = {
+  domain: ["双岸雷光相撞", "discern"],
+  split: ["界隙反卷", "guard"],
+  testSky: ["界隙反卷", "guard"],
+  protect: ["离念缠身", "discern"],
+  mark: ["星位下坠", "strike"],
+};
+export function lostFooting(
+  beat:
+    | Pick<
+        NonNullable<ReturnType<typeof trialBeat>>,
+        "key" | "impact" | "prepare"
+      >
+    | undefined,
+  previous: string,
+) {
+  return (
+    !!beat?.impact &&
+    Object.hasOwn(backwash, beat.key) &&
+    previous !== beat.prepare
+  );
+}
+export function returningWave(key: string, turn: number) {
+  if (turn % 3 !== 2 || !Object.hasOwn(backwash, key)) return;
+  const [name, first] = backwash[key]!;
+  const next = {
+    guard: "discern",
+    discern: "strike",
+    strike: "guard",
+  } as const;
+  const cycle = Math.floor(turn / 3) % 3;
+  const move =
+    cycle === 0 ? first : cycle === 1 ? next[first] : next[next[first]];
+  return { name, move, clue: name + " · " + moves[move] + "可散余劲" };
+}
+export function settleWave(
+  wave: NonNullable<ReturnType<typeof returningWave>>,
+  previous: string,
+  move: Move,
+  focus: number,
+): CombatAdjustment {
+  if (move === wave.move)
+    return {
+      phase: "exchange",
+      damage: 8,
+      incoming: -18,
+      note: wave.name + "·化去余劲",
+    };
+  const repeated = move === previous;
+  return {
+    phase: "exchange",
+    damage: repeated ? -20 : -9,
+    incoming: Math.max(8, (repeated ? 82 : 68) - Math.min(focus, 4) * 9),
+    note: wave.name + (repeated ? "·旧招遭反噬" : "·余劲反冲"),
+  };
+}

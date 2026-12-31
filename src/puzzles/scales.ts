@@ -10,12 +10,16 @@ export function stone(seed: number) {
     heavy = Math.floor(seed / 8) % 2 === 0;
   return { id, heavy, name: stones[id]! + (heavy ? "重" : "轻") };
 }
+// A lighter stone off both pans still leaves the scale at positive zero.
+function tiltOf(side: number, heavy: boolean) {
+  return side === 0 ? 0 : heavy ? side : -side;
+}
 export function balance({ seed, moves }: Position): Board {
   const { id, heavy } = stone(seed);
   const rows = weighings.map((row) => {
     const pan = (side: number) =>
       row.flatMap((x, i) => (x === side ? [stones[i]] : [])).join("");
-    const tilt = row[id]! * (heavy ? 1 : -1);
+    const tilt = tiltOf(row[id]!, heavy);
     return { label: pan(1) + "　" + pan(-1), lit: !!tilt, value: tilt };
   });
   const pick = moves[0],
@@ -56,7 +60,7 @@ export function balance({ seed, moves }: Position): Board {
 
 export function weighing(seed: number, trays: number[]) {
   const { id, heavy } = stone(seed);
-  const value = trays[id]! * (heavy ? 1 : -1);
+  const value = tiltOf(trays[id]!, heavy);
   const pan = (side: number) =>
     trays.flatMap((t, i) => (t === side ? [stones[i]] : [])).join("");
   return { label: pan(1) + "　" + pan(-1), value, lit: !!value };

@@ -1,5 +1,5 @@
 import { secretBeat, breakWard } from "../combat";
-import { exchangeForm, poised } from "../insights/combat";
+import { formPlan } from "../insights/combat";
 import {
   autoDecision,
   executeBattleAction,
@@ -104,6 +104,7 @@ export function exchangeOptions(p: Page) {
     !beat?.impact && !learned &&
     changing(v) &&
     !(expected === "discern" && (f.ready || (arrayCore && f.trace)));
+  const planForm = formPlan(s,battle,v.prev,beat);
   function option(
     id: string,
     name: string,
@@ -112,7 +113,8 @@ export function exchangeOptions(p: Page) {
     useHerbs = false,
   ) {
     const blocked = !!(!lesson && f.shield && move !== expected);
-    const echo = exchangeForm(s,battle,v.prev,move,move===expected);
+    const intent = planForm?.(move,art);
+    const echo = intent?.resolve(move === expected);
     const ward=breakWard(beat,0,v.prev,move);
     const quote = tacticalPreview(s, {
       battle,
@@ -139,7 +141,7 @@ export function exchangeOptions(p: Page) {
     const { damage, incoming, healing, herbs } = result;
     return {
       id,
-      echo:[ward?.note,echo?.note].filter(Boolean).join(" · "), poised:poised(s,battle,v.prev,move),
+      echo:[ward?.note,echo?.note].filter(Boolean).join(" · "), formHint:intent?.hint, setup: intent?.setup,
       name,
       move,
       blocked,

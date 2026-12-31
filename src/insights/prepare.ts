@@ -1,7 +1,7 @@
 import type { State } from "../world";
 import type { VolumeCommand } from "../first-volume/rules";
 import { learned, lessons } from "./lessons";
-import { trigger } from "./combat";
+import { trigger, strengths, guide } from "./combat";
 
 export function canPrepare(s: State) {
   const v = s.qiJourney.volume,
@@ -63,9 +63,14 @@ export function prepareInsight(s: State, c: VolumeCommand) {
   if (key === "off") delete b.mantra;
   else b.mantra = key;
   b.cue = "discern";
+  const route = key === "off" ? null : guide(key, strengths(s, key));
   b.feedback =
     key === "off"
       ? "收起秘境所悟"
-      : "参悟「" + lessons[key]!.name + "」 · " + trigger(key) + "破招";
+      : "参悟「" +
+        lessons[key]!.name +
+        "」 · " +
+        (route?.finish || trigger(key)) +
+        "破招";
   return next;
 }

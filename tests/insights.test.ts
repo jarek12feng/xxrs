@@ -10,7 +10,9 @@ import { sites, type Site } from "../src/wayfaring/volume-atlas";
 import { lessons, learned, chambers } from "../src/insights/lessons";
 import { inner, leadText, missed, trailNotes } from "../src/insights/trail";
 import {
-  insightTurn,
+  formPlan,
+  guide,
+  battleHint,
   poised,
   posture,
   trigger,
@@ -19,7 +21,13 @@ import {
 } from "../src/insights/combat";
 import { affinity, affinityHint } from "../src/insights/affinity";
 import { offering } from "../src/insights/treasures";
-import { secretBeat, breakWard } from "../src/combat";
+import {
+  secretBeat,
+  breakWard,
+  trialBeat,
+  returningWave,
+  settleWave,
+} from "../src/combat";
 
 const at: Record<string, State> = {};
 beforeAll(() => {
@@ -113,9 +121,9 @@ it("携式不刷新世界，不能在交锋、渡雷、阵中临时改招，错�
   ])
     expect(act(v, "insight-seal")).toBe(v);
   const d = { turn: 1, hp: 30, maxHp: 60, enemy: 30, maxEnemy: 80 };
-  expect(insightTurn(a, d, "strike", "guard", false)).toBeUndefined();
-  expect(insightTurn(a, d, "guard", "guard", true)).toBeUndefined();
-  expect(insightTurn(a, d, "strike", "guard", true)?.note).toContain(
+  expect(formPlan(a, d, "strike")!("guard").resolve(false)).toBeUndefined();
+  expect(formPlan(a, d, "guard")!("guard").resolve(true)).toBeUndefined();
+  expect(formPlan(a, d, "strike")!("guard").resolve(true)?.note).toContain(
     "镇海叠印",
   );
 });
@@ -168,7 +176,7 @@ it("同一场、同一招，御器与合参增力，失守、仓促和连招的�
   const off = structuredClone(a);
   off.treasures.artifacts = [];
   const d = { turn: 1, hp: 20, maxHp: 80, enemy: 50, maxEnemy: 100 };
-  const hit = (s: State) => insightTurn(s, d, "strike", "guard", true)!;
+  const hit = (s: State) => formPlan(s, d, "strike")!("guard").resolve(true)!;
   expect(hit(a).damage!).toBeGreaterThan(hit(off).damage!);
   const beat = secretBeat(2, "jade", 1)!;
   expect(beat.answer).toBe("guard");
@@ -306,4 +314,144 @@ it("每式都存在合法出招时机，每件相合器物至少有一式能引�
     expect(ready, key).toBe(true);
   }
   expect(active).toEqual(tools);
+});
+
+it("每一式都能在原时机之外引式，换招须破敌，御器后能接三门功法", () => {
+  // Isolate the exchange rules from acquisition. No synthetic proof is dispatched.
+  const s = structuredClone(at.gate!);
+  const d = { turn: 4, hp: 70, maxHp: 100, enemy: 80, maxEnemy: 100 };
+  for (const [k, a] of Object.entries(lessons)) {
+    const original = a.proof;
+    try {
+      a.proof = () => true;
+      s.qiJourney.volume!.mantra = k;
+      const reply = a.move === "guard" ? "strike" : "guard";
+      expect(poised(s, d, a.move, reply)).toBeUndefined();
+      const option = formPlan(s, d, a.move)!(reply);
+      expect(option.hint, k).toBeTruthy();
+      expect(option.resolve(false), k).toBeUndefined();
+      const hit = option.resolve(true)!;
+      expect(hit.note, k).toContain(a.name);
+      expect([hit.damage, hit.incoming, hit.recovery].some(Boolean), k).toBe(
+        true,
+      );
+      for (const main of ["blade", "spring", "breath"]) {
+        const route = guide(k, { main, method: null, pair: true, armed: true });
+        expect(route.finish, k).toContain("→");
+        expect(route.effect, k).toBeTruthy();
+      }
+    } finally {
+      a.proof = original;
+    }
+  }
+});
+
+it("守后转攻，镇潮印能接听松追锋，收回或守中均不能冒用本门合击", () => {
+  const s = play(at.gate!, "insight-seal");
+  const d = { turn: 4, hp: 70, maxHp: 100, enemy: 80, maxEnemy: 100 };
+  const turn = (s: State) => formPlan(s, d, "guard")!("strike");
+  const stored = play(s, "geartideSeal");
+  expect(battleHint(s, 4, "guard")).toContain("听松追锋");
+  expect(turn(s).resolve(true)!.note).toContain("听松追锋");
+  expect(turn(s).resolve(false)).toBeUndefined();
+  expect(turn(stored).hint).toBe("转式");
+  expect(turn(s).resolve(true)!.damage).toBeGreaterThan(
+    turn(stored).resolve(true)!.damage!,
+  );
+  const spent = formPlan(s, { ...d, enemy: 30 }, "guard")!("strike").resolve(
+    true,
+  )!;
+  expect(turn(s).resolve(true)!.note).toContain("镇浪");
+  expect(spent.note).not.toContain("镇浪");
+  expect(spent.incoming).toBeGreaterThan(turn(s).resolve(true)!.incoming!);
+  const quiet = structuredClone(s);
+  quiet.outerSea.method = "clear";
+  expect(turn(quiet).hint).toBe("转式");
+  expect(formPlan(quiet, d, "guard")!("discern").hint).toBe("守中回澜");
+  quiet.conclave.method = "still";
+  expect(turn(quiet).hint).toBe("转式");
+  expect(formPlan(quiet, d, "guard")!("discern").hint).not.toBe("守中回澜");
+});
+
+it("错过原时机后仍能接辅修与传承，题签不泄露暗招，收式后不残留", () => {
+  const s = play(at.gate!, "insight-seal", "geartideSeal");
+  const d = { turn: 4, hp: 65, maxHp: 100, enemy: 75, maxEnemy: 100 };
+  const options = formPlan(s, d, "guard")!;
+  const basic = options("strike");
+  const lineage = options("strike", "hallSword");
+  expect(lineage.hint).toBe("贯通");
+  expect(lineage.resolve(true)!.damage).toBeGreaterThan(
+    basic.resolve(true)!.damage!,
+  );
+  expect(lineage.resolve(false)).toBeUndefined();
+  expect(lineage.hint).toBe("贯通");
+  const echo = structuredClone(s);
+  echo.journey.support = "lantern";
+  expect(formPlan(echo, d, "guard")!("discern", "nightSight").hint).toBe(
+    "贯通",
+  );
+  expect(formPlan(s, d, "discern")!("strike").resolve(true)).toBeUndefined();
+  expect(formPlan(s, { ...d, turn: 5 }, "discern")!("strike").hint).toBe(
+    "转式",
+  );
+  expect(formPlan(play(s, "insight-off"), d, "guard")).toBeUndefined();
+});
+
+it("完整拆掉两段征兆，错过本式时机仍能借势，仓促硬挡和失守代价不同", () => {
+  const s = play(at.gate!, "insight-seal", "geartideSeal");
+  const d = { turn: 1, hp: 60, maxHp: 80, enemy: 55, maxEnemy: 80 };
+  const prep = secretBeat(3, "threshold", 0)!;
+  const beat = secretBeat(3, "threshold", 1)!;
+  expect(breakWard(prep, 3, "", "discern", true)!.incoming).toBeLessThan(0);
+  const reply = formPlan(s, d, "discern", beat)!("strike");
+  expect(reply.resolve(true)!.note).toContain("镇海叠印·借势");
+  expect(reply.resolve(false)).toBeUndefined();
+  expect(
+    formPlan(s, d, "strike", beat)!("strike").resolve(true),
+  ).toBeUndefined();
+  const clean = breakWard(beat, 3, "discern", "strike", true)!;
+  const late = breakWard(beat, 3, "strike", "strike", true)!;
+  const missed = breakWard(beat, 3, "strike", "guard", true)!;
+  const braced = breakWard(beat, 3, "discern", "guard", true)!;
+  expect(braced.incoming).toBeGreaterThan(0);
+  expect(braced.incoming).toBeLessThan(missed.incoming!);
+  expect(clean.incoming).toBeLessThan(0);
+  expect(late.incoming).toBeGreaterThan(0);
+  expect(missed.incoming).toBeGreaterThan(late.incoming!);
+  expect(late.incoming).toBeGreaterThan(
+    breakWard(beat, 3, "strike", "strike")!.incoming!,
+  );
+});
+
+it("元婴两手失位只剩正招，第三合的余劲轮换，推演可减轻失手", () => {
+  const s = play(at.gate!, "insight-seal");
+  const d = { turn: 1, hp: 70, maxHp: 100, enemy: 80, maxEnemy: 100 };
+  const beat = trialBeat("protect", 1)!;
+  expect(formPlan(s, d, "guard")!("strike").hint).toBe("听松追锋");
+  expect(
+    formPlan(s, d, "guard", beat)!("strike").resolve(true),
+  ).toBeUndefined();
+  expect(
+    formPlan(s, d, "strike", beat)!("guard").resolve(true)!.note,
+  ).toContain("正招");
+  const mark = trialBeat("mark", 1)!;
+  expect(formPlan(s, d, "strike", mark)!("guard").hint).toBe("正招");
+  expect(returningWave("storm3", 2)).toBeUndefined();
+  for (const id of ["domain", "protect", "split", "testSky", "mark"]) {
+    expect(returningWave(id, 1)).toBeUndefined();
+    const waves = [2, 5, 8].map((turn) => returningWave(id, turn)!);
+    expect(new Set(waves.map((x) => x.move)).size).toBe(3);
+    for (const w of waves) {
+      const miss = w.move === "guard" ? "strike" : "guard";
+      const clean = settleWave(w, miss, w.move, 0);
+      const repeat = settleWave(w, miss, miss, 0);
+      const studied = settleWave(w, miss, miss, 2);
+      expect(clean.phase === "exchange" && clean.incoming! < 0).toBe(true);
+      expect(
+        repeat.phase === "exchange" &&
+          studied.phase === "exchange" &&
+          repeat.incoming! > studied.incoming!,
+      ).toBe(true);
+    }
+  }
 });

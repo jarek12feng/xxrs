@@ -4,6 +4,8 @@ import type { State } from "../world";
 import { place } from "../wayfaring/volume-atlas";
 import { learned, lessons } from "./lessons";
 import {
+  battleHint,
+  guide,
   posture,
   trigger,
   vesselName,
@@ -24,6 +26,12 @@ const book = ref<HTMLDialogElement>(),
   leads = ref(false);
 const entries = Object.keys(lessons);
 const selected = computed(() => props.game.qiJourney.volume?.mantra);
+const nextMove = computed(() => {
+  const s = props.game,
+    d = s.high?.duel || s.second?.duel;
+  const v = s.qiJourney.volume!;
+  return battleHint(s, d?.turn ?? v.turn, d?.effect ?? v.prev);
+});
 const available = computed(() => canPrepare(props.game));
 const known = computed(
   () => new Set(entries.filter((k) => learned(props.game, k))),
@@ -88,6 +96,27 @@ const revealed = computed(
   () => known.value.has(choice.value) || !!closed.value,
 );
 const boost = computed(() => strengths(props.game, choice.value));
+const route = computed(() => guide(choice.value, boost.value));
+const links = computed(() => {
+  const map = new Map<string, string>();
+  if (choice.value && !leads.value) {
+    for (const k of known.value) {
+      const link = strengths(props.game, k);
+      const combo = guide(k, link).finish;
+      const text = combo
+        ? link.pair
+          ? "合参御器"
+          : "御器"
+        : link.armed
+          ? "在御"
+          : link.pair
+            ? "合参"
+            : "";
+      if (text) map.set(k, text);
+    }
+  }
+  return map;
+});
 const results = computed(() =>
   entries
     .filter((k) => {
@@ -98,6 +127,7 @@ const results = computed(() =>
           visibleLead(props.game, k) ||
           k === choice.value) &&
         (
+          (links.value.get(k) || "") +
           x.site +
           vesselName(x.tool) +
           x.gift +
@@ -147,7 +177,7 @@ function take() {
         game.qiJourney.volume?.scene === 'duel')
     "
     class="active-form"
-    >{{ lessons[selected]!.name }} · {{ trigger(selected) }}破招</small
+    >{{ lessons[selected]!.name }} · {{ nextMove }}</small
   >
   <button
     v-if="!hide && available && current"
@@ -170,7 +200,7 @@ function take() {
       <template v-if="choice">
         <header>
           <strong>山 河 参 悟</strong
-          ><span>只携一式 · 起手生效，见机破招更强</span
+          ><span>只携一式 · 引式后看准来招再出手</span
           ><button @click="book?.close()">合卷　×</button>
         </header>
         <div class="spread">
@@ -183,7 +213,7 @@ function take() {
             <input
               v-model="filter"
               type="search"
-              placeholder="地名、器物、招式或时机"
+              placeholder="地名、器物、合参或御器"
               aria-label="查找参悟"
             />
             <nav>
@@ -204,89 +234,110 @@ function take() {
                   missedKeys.has(k)
                     ? "已错过"
                     : known.has(k)
-                      ? lessons[k]!.site
+                      ? links.get(k) || lessons[k]!.site
                       : lessons[k]!.gift
                 }}</small>
               </button>
               <p v-if="!results.length">卷内未见匹配的招式。</p>
             </nav>
           </section>
-          <article>
-            <small
-              >{{ ["炼气", "筑基", "金丹", "元婴"][a.realm] }}　／　{{ a.site }}
-              ·
-              {{
-                known.has(choice) ? "已悟" : closed ? "已错过" : "线索"
-              }}</small
-            >
-            <h2>{{ revealed ? a.name : a.site }}</h2>
-            <p>
-              {{
-                closed ||
-                (revealed ? a.clue : leadText(game, choice, choice === nearby))
-              }}
-            </p>
-            <template v-if="revealed">
-              <b>{{ trigger(choice) }}破招 · {{ a.gift }}</b>
-              <p>{{ gifts[a.gift] }}。</p>
-              <button class="link" @click="select(a.pair)">
-                {{
-                  boost.pair
-                    ? "已合参"
-                    : missedKeys.has(a.pair)
-                      ? "未得"
-                      : "可合参"
+          <div class="detail">
+            <article :key="choice">
+              <small
+                >{{ ["炼气", "筑基", "金丹", "元婴"][a.realm] }}　／　{{
+                  a.site
                 }}
-                · {{ bond.site
-                }}{{ boost.pair ? "「" + bond.name + "」" : "" }}　›
-              </button>
-              <small>{{
-                missed(game, a.pair) || "悟得两式，所携此式威力更强。"
+                ·
+                {{
+                  known.has(choice) ? "已悟" : closed ? "已错过" : "线索"
+                }}</small
+              >
+              <h2>{{ revealed ? a.name : a.site }}</h2>
+              <p>
+                {{
+                  closed ||
+                  (revealed
+                    ? a.clue
+                    : leadText(game, choice, choice === nearby))
+                }}
+              </p>
+              <template v-if="revealed">
+                <b>{{ trigger(choice) }}破招 · {{ a.gift }}</b>
+                <p>{{ gifts[a.gift] }}。</p>
+                <div v-if="known.has(choice)" class="recipe">
+                  <strong v-if="route.finish"
+                    >{{ route.finish }}破招　{{ route.effect }}</strong
+                  >
+                  <span
+                    >以{{
+                      route.start
+                    }}引式，下合换招破敌可借力，主修或辅修破招更强。照征兆蓄势再破招，或每三合末换招破敌，也可借力。{{
+                      a.gift === "留命" ? "唯有正招或心法合击能留命。" : ""
+                    }}</span
+                  >
+                </div>
+                <button class="link" @click="select(a.pair)">
+                  {{
+                    boost.pair
+                      ? "已合参"
+                      : missedKeys.has(a.pair)
+                        ? "未得"
+                        : "可合参"
+                  }}
+                  · {{ bond.site
+                  }}{{ boost.pair ? "「" + bond.name + "」" : "" }}　›
+                </button>
+                <small>{{
+                  missed(game, a.pair) || "悟得两式，所携此式威力更强。"
+                }}</small>
+              </template>
+              <b v-else
+                >{{ a.gift }}之法{{
+                  boost.pair ? " · 可合参「" + bond.name + "」" : ""
+                }}</b
+              >
+              <h3>
+                {{ boost.armed ? "在御" : owned ? "在囊" : "相合" }} ·
+                {{ vesselName(a.tool) }}
+              </h3>
+              <p>
+                {{
+                  boost.armed
+                    ? "御器增力。"
+                    : owned
+                      ? "此器已得，须出战才可增力。"
+                      : revealed
+                        ? pursuit[a.tool]
+                        : "此地所悟与它相合。"
+                }}
+                {{
+                  boost.main
+                    ? "御器时，" +
+                      {
+                        blade: "听松增伤",
+                        spring: "长春回气",
+                        breath: "归元卸力",
+                      }[boost.main] +
+                      "。"
+                    : boost.method === "clear"
+                      ? "守中须以守势引式，辨影破招。"
+                      : "守神须以辨影引式，守势破招。"
+                }}
+              </p>
+              <small v-if="revealed" class="affinity">{{
+                affinityHint(a.tool)
               }}</small>
-            </template>
-            <b v-else
-              >{{ a.gift }}之法{{
-                boost.pair ? " · 可合参「" + bond.name + "」" : ""
-              }}</b
-            >
-            <h3>
-              {{ boost.armed ? "在御" : owned ? "在囊" : "相合" }} ·
-              {{ vesselName(a.tool) }}
-            </h3>
-            <p>
-              {{
-                boost.armed
-                  ? "御器增力。"
-                  : owned
-                    ? "此器已得，须出战才可增力。"
-                    : revealed
-                      ? pursuit[a.tool]
-                      : "此地所悟与它相合。"
-              }}
-              {{
-                boost.main
-                  ? "同御时，" +
-                    {
-                      blade: "听松增伤",
-                      spring: "长春回气",
-                      breath: "归元卸力",
-                    }[boost.main] +
-                    "。"
-                  : "主修暂歇。"
-              }}
-            </p>
-            <small v-if="revealed" class="affinity">{{
-              affinityHint(a.tool)
-            }}</small>
-            <small v-if="selected && choice !== selected && !known.has(choice)"
-              >正携「{{ lessons[selected]!.name }}」·
-              {{ trigger(selected) }}破招</small
-            >
-            <small v-if="known.has(choice)" class="risk"
-              >首合「{{ posture(choice) }}」。合参或御器后，第四、七合等以{{
-                { guard: "守势", strike: "反击", discern: "辨影" }[a.move]
-              }}再起势。破招时取全效。</small
-            >
+              <small
+                v-if="selected && choice !== selected && !known.has(choice)"
+                >正携「{{ lessons[selected]!.name }}」·
+                {{ trigger(selected) }}破招</small
+              >
+              <small v-if="known.has(choice)" class="risk"
+                >首合「{{ posture(choice) }}」。合参或御器后，第四、七合等以{{
+                  { guard: "守势", strike: "反击", discern: "辨影" }[a.move]
+                }}再起势。御器时，起手或换招引式，破敌即可借力。</small
+              >
+            </article>
             <button
               v-if="known.has(choice)"
               :data-prepare="choice"
@@ -301,7 +352,7 @@ function take() {
                     : "携此式入战"
               }}
             </button>
-          </article>
+          </div>
         </div>
       </template>
     </dialog>
@@ -368,7 +419,8 @@ small {
   height: min(31em, 70vh);
   padding-top: 1em;
 }
-section {
+section,
+.detail {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -426,6 +478,20 @@ p {
 .affinity {
   color: #a8d8d2;
 }
+.recipe {
+  border-left: 2px solid #bdac78;
+  background: #0c2628;
+  padding: 0.45em 0.65em;
+  margin-bottom: 0.65em;
+  font-size: 0.9em;
+}
+.recipe strong {
+  display: block;
+  color: #ffe29b;
+}
+.recipe span {
+  color: #b7d6d0;
+}
 article > small {
   display: block;
 }
@@ -439,6 +505,7 @@ h3 {
 }
 .ink-book [data-prepare] {
   color: #2a2314;
+  margin-top: 0.45em;
   background: #ecc47e;
   border: 1px solid #fae2b0;
   width: 100%;

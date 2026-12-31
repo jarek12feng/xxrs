@@ -1,5 +1,5 @@
 import { secretBeat, breakWard } from "../combat";
-import { exchangeForm, poised } from "../insights/combat";
+import { formPlan } from "../insights/combat";
 import { knows } from "../economy/holdings";
 import {
   readExchange, recordRead,
@@ -60,6 +60,7 @@ export function combat(p: Page) {
     d.roll < e.veil - retry * 14 - (main === "breath" ? 9 : 0);
   const edge =
     main === "spring" ? "guard" : main === "blade" ? "strike" : "discern";
+  const planForm = formPlan(s,d,d.effect,beat);
   function option(
     id: string,
     name: string,
@@ -159,7 +160,8 @@ export function combat(p: Page) {
       shift(3*retry,-8*retry,"循旧痕卸劲");
     const ward=breakWard(beat,1,d.effect,move);
     if(ward)adjustments.push(ward);
-    const echo=exchangeForm(s,d,d.effect,move,move===expected);
+    const intent = planForm?.(move,art);
+    const echo = intent?.resolve(move === expected);
     if(echo)adjustments.push(echo);
     const quote = rivalExchange(s, e.name, {
       battle: d,
@@ -190,6 +192,8 @@ export function combat(p: Page) {
       name,
       move,
       result,
+      formHint: intent?.hint,
+      setup: intent?.setup,
       concealed,
       notes: adjustments.map((x) => x.note).join(" · "),
       forecast: {
@@ -302,8 +306,9 @@ export function combat(p: Page) {
   }
   for (const c of choices) {
     const preview = insight.describe(c.forecast, c.move, "", c.id);
-    const entry = add(c.id, c.name, (poised(s,d,d.effect,c.move)?"悟 · ":"")+preview.hint, () => play(c));
-    entry.prediction = preview.prediction;
+    const prefix = c.formHint ? c.formHint + " · " : "";
+    const entry = add(c.id, c.name, prefix + preview.hint, () => play(c));
+    entry.prediction = preview.prediction && prefix + preview.prediction;
     entry.advice = !concealed && c.result.exchange.correct ? "破招" : "";
   }
   add(
