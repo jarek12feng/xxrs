@@ -1,3 +1,5 @@
+import { lives } from "../timeline/cultivators";
+import { lotusWindow } from "../high-realms/tide-blade";
 import { traces } from "../high-realms/traces";
 import { cutOff } from "../high-realms/competition";
 import type { State } from "../world";
@@ -138,6 +140,36 @@ export function missed(s: State, k: string) {
   if (room && !path && h && s.month > cutOff(s, k, traces[k]!.months))
     return completed ? "拓片已失，正门已过。" : "拓片已失，正门仍可另取传承。";
   if (completed) return "正门已过，未取旁室拓片。";
+  if (
+    (k === "riverLamp" || k === "twinRiver") &&
+    s.realm === 2 &&
+    s.month >= lives.frost.end &&
+    h?.trip?.place !== "twinRiver"
+  )
+    return "纪闻霜已逝，失灯渡不再现身。";
+  if (
+    (k === "undercurrent" || k === "marrow") &&
+    s.realm === 3 &&
+    !has("heldJade") &&
+    h?.trip?.place !== "undercurrent"
+  )
+    return "未将玉匣带出，潮隙已合。";
+  if (
+    k === "blade" &&
+    s.itemGrowth.golden.blade === "none" &&
+    h &&
+    (s.realm > 2 ||
+      (s.itemGrowth.golden.heard &&
+        (h.due - s.month < lotusWindow ||
+          !["pool", "pactPort"].includes(h.scene))))
+  )
+    return "离照器室已封，未带出剑胚。";
+  if (k === "echoBell" && s.high && !s.second?.flags.furnace)
+    return "未留下听雪旧炉的余火。";
+  if (k === "echoMirror" && s.high && !s.foundationJourney.moon?.prize)
+    return "未留下沉月台的镜痕。";
+  if (k === "echoLamp" && s.realm > 2 && !has("wick"))
+    return "未留下破灯的火纹。";
   if ((k === "scale" || k === "heavenScale") && has("scaleLost"))
     return "剑图已归阙行舟。";
   if ((k === "riverLamp" || k === "twinRiver") && has("riverLost"))

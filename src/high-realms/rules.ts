@@ -1,3 +1,4 @@
+import { traceChoice } from "./chamber-trace";
 import { forgeBlade } from "./tide-blade";
 import { formatLifeMonths } from "../progression/cultivation";
 import { stageGain } from "../progression/combat-gains";
@@ -230,7 +231,7 @@ function prepare(p: Page) {
       (["gate","heart","split","protect"].includes(v.scene) ? " · 连战每过一关减一重" : " · 两重可抵一小境界");
     const repeat = !retry && v.tries >= 2 && v.focus === 0 && !v.trip && !v.raid;
     const cost = repeat ? rate : rate * 2;
-    const terms = benefit + (repeat ? " · 循上次败招，首重减半" : "");
+    const terms = benefit + (v.trip ? " · 四重可借首道余劲破招" : "") + (repeat ? " · 循上次败招，首重减半" : "");
     if (retry) add("focus","循裂痕推演", benefit, review, "", 2);
     else buy("focus","推演阵势",cost, 2, terms,review);
     if (s.injury && v.tries && !v.trip && !v.raid && !gateDispute(p)) {
@@ -421,7 +422,7 @@ export function runHigh(
     return input;
   const s = structuredClone(input),
     p = highView(s),
-    a = p.list.find((x) => x.id === c.action);
+    a = traceChoice(p, c.action);
   if (!a || a.blocked) return input;
   const b = s.qiJourney.volume!,
     v = s.high!;

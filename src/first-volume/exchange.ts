@@ -1,3 +1,4 @@
+import { counterPattern, pivot, openingText } from "../insights/turning";
 import { secretBeat, breakWard } from "../combat";
 import { formPlan } from "../insights/combat";
 import {
@@ -37,10 +38,10 @@ export function exchangeOptions(p: Page) {
     combatScale: 1,
     enemyScale: 1,
   };
+  const extra=pivot(s,foe,target.kind,v.turn,v.prev);
   const encounter = {
     ...target,
-    pattern: [expected],
-    coreOpen: expected === "strike",
+    ...counterPattern(expected, extra),
   };
   const arrayCore = target.kind === "array";
   const context = gameArtContext(s, {
@@ -104,7 +105,7 @@ export function exchangeOptions(p: Page) {
     !beat?.impact && !learned &&
     changing(v) &&
     !(expected === "discern" && (f.ready || (arrayCore && f.trace)));
-  const planForm = formPlan(s,battle,v.prev,beat);
+  const planForm = formPlan(s,battle,v.prev,beat,foe,target.kind);
   function option(
     id: string,
     name: string,
@@ -112,9 +113,10 @@ export function exchangeOptions(p: Page) {
     art?: CombatArt,
     useHerbs = false,
   ) {
-    const blocked = !!(!lesson && f.shield && move !== expected);
+    const correct=move===expected || move===extra?.move;
+    const blocked = !!(!lesson && f.shield && !correct);
     const intent = planForm?.(move,art);
-    const echo = intent?.resolve(move === expected);
+    const echo = intent?.resolve(correct);
     const ward=breakWard(beat,0,v.prev,move);
     const quote = tacticalPreview(s, {
       battle,
@@ -141,7 +143,7 @@ export function exchangeOptions(p: Page) {
     const { damage, incoming, healing, herbs } = result;
     return {
       id,
-      echo:[ward?.note,echo?.note].filter(Boolean).join(" · "), formHint:intent?.hint, setup: intent?.setup,
+      echo:[ward?.note,echo?.note].filter(Boolean).join(" · "), formHint:extra && move===extra.move?openingText(extra):intent?.hint, setup: intent?.setup,
       name,
       move,
       blocked,

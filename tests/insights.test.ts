@@ -1,3 +1,12 @@
+import { rideWave } from "../src/combat";
+import { pivot, signatureHint } from "../src/insights/turning";
+import {
+  foundationEcho,
+  response,
+  weakness,
+  threat,
+  resonance,
+} from "../src/insights/encounter";
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { beforeInsights } from "./before-atlas";
@@ -454,4 +463,152 @@ it("元婴两手失位只剩正招，第三合的余劲轮换，推演可减轻�
       ).toBe(true);
     }
   }
+});
+
+it("四境所悟各能克制一类来势，借势各有实效，未携式不得借地势", () => {
+  const s = at.gate!;
+  const foes = ["crab", "mark", "domain", "protect", "bell"];
+  expect(new Set(foes.flatMap((k) => weakness(threat(k)).gifts)).size).toBe(10);
+  for (const k of Object.keys(lessons)) {
+    const matches = foes
+      .map((foe) => response(s, foe, "array", k))
+      .filter((r) => r.counters);
+    expect(matches, k).toHaveLength(1);
+    const shift = {
+      phase: "exchange" as const,
+      damage: 0,
+      incoming: 0,
+      recovery: 0,
+      note: "",
+    };
+    resonance(
+      shift,
+      matches[0]!,
+      lessons[k]!.realm,
+      { turn: 0, hp: 30, enemy: 45 },
+      false,
+      true,
+      true,
+    );
+    expect(shift.damage - shift.incoming + shift.recovery, k).toBeGreaterThan(
+      0,
+    );
+  }
+  expect(pivot(s, "domain", "array", 2, "guard")).toBeUndefined();
+});
+
+it("完美叩关后不占携式，换招且确实破敌才应验，旧档不追授", () => {
+  const s = structuredClone(at.gate!);
+  s.qiJourney.volume!.flags.truePulse = true;
+  s.second!.flags.trueCore = true;
+  s.nascentSoul.failures = 0;
+  for (const [turn, key] of [
+    [1, "golden"],
+    [2, "founding"],
+    [3, "clearSky"],
+  ] as const) {
+    const d = { turn, hp: 60, maxHp: 80, enemy: 55 };
+    const hit = foundationEcho(s, d, "guard", "strike", true)!;
+    expect(hit.note).toContain(lessons[key]!.name);
+    expect(hit.incoming).toBeLessThan(0);
+    expect(foundationEcho(s, d, "strike", "strike", true)).toBeUndefined();
+    expect(foundationEcho(s, d, "guard", "strike", false)).toBeUndefined();
+  }
+  expect(
+    foundationEcho(
+      beforeInsights(s),
+      { turn: 2, hp: 60, enemy: 55 },
+      "guard",
+      "strike",
+      true,
+    ),
+  ).toBeUndefined();
+});
+
+it("旁室阵势第二轮倒转，征兆、蓄势和实际反噬相符", () => {
+  for (const key of [
+    "jade",
+    "sky",
+    "etch",
+    "disk",
+    "twin",
+    "frost",
+    "jadeGuard",
+    "inverted",
+    "bone",
+    "spine",
+    "threshold",
+    "joinGuard",
+    "soloGuard",
+  ]) {
+    const first = secretBeat(3, key, 0)!;
+    const sign = secretBeat(3, key, 3)!;
+    const hit = secretBeat(3, key, 4)!;
+    expect(sign.prepare).toBe(first.answer);
+    expect(sign.sequence).toBe(hit.sequence);
+    expect(hit.answer).toBe(first.prepare);
+    expect(
+      breakWard(hit, 3, sign.prepare, hit.answer, true)!.incoming,
+    ).toBeLessThan(0);
+    expect(
+      breakWard(hit, 3, first.prepare, first.answer, true)!.incoming,
+    ).toBeGreaterThan(50);
+    expect(secretBeat(3, key, 6)).toEqual(first);
+  }
+});
+
+it("界关余劲能借不能囤，主修和灵宝各有取舍，实战只在该合开放", () => {
+  expect(secretBeat(3, "domain", 3)!.prepare).toBe("guard");
+  expect(secretBeat(3, "domain", 4)!.answer).toBe("strike");
+  const wave = returningWave("domain", 2)!;
+  const gamble = rideWave(wave, "blade", null, "guard");
+  expect(gamble.exchange.incoming).toBeGreaterThan(0);
+  expect(
+    rideWave(wave, "spring", null, "strike").exchange.recovery,
+  ).toBeGreaterThan(0);
+  expect(
+    rideWave(wave, "breath", null, "guard").exchange.incoming,
+  ).toBeLessThan(0);
+  expect(rideWave(wave, "blade", "jade", "guard")).toEqual(gamble);
+  expect(rideWave(wave, "blade", "jade", "strike").name).toContain("镇岸");
+  expect(rideWave(wave, "blade", "sky", "guard").name).toContain("穿潮");
+  const start = at["fight-domain"]!;
+  expect(act(start, "rideWave")).toBe(start);
+  const turn = play(start, "strike", "guard");
+  const option = highView(turn).list.find((a) => a.id === "rideWave")!;
+  const next = play(turn, "rideWave");
+  expect(next.qiJourney.volume!.last).toContain(option.text);
+  expect(act(next, "rideWave")).toBe(next);
+});
+
+it("珍器转招须合参、御器并在第三合换手，卸下时不再有专招", () => {
+  const s = structuredClone(at.gate!);
+  s.qiJourney.volume!.mantra = "clearSky";
+  s.nascentSoul.failures = 0;
+  s.treasures.ascendant = { ...s.treasures.ascendant!, active: "sky" };
+  expect(signatureHint("sky")).toContain("破隙遁星");
+  expect(pivot(s, "protect", "array", 2, "guard")?.name).toBe("破隙遁星");
+  expect(pivot(s, "protect", "array", 1, "guard")).toBeUndefined();
+  expect(pivot(s, "protect", "array", 2, "strike")).toBeUndefined();
+  s.treasures.ascendant.active = "jade";
+  expect(pivot(s, "protect", "array", 2, "guard")).toBeUndefined();
+});
+
+it("试法阵单招可使分念开匣，接对两手才有就地破法和照影", () => {
+  const s = structuredClone(at.gate!);
+  s.realm = 1;
+  s.qiJourney.volume!.mantra = "ring";
+  const d = { turn: 1, hp: 50, maxHp: 60, enemy: 80, maxEnemy: 100 };
+  const beat = secretBeat(1, "trial", 1)!;
+  const answer = (previous: string) =>
+    formPlan(s, d, previous, beat, "trial", "array")!(beat.answer).resolve(
+      true,
+    )!;
+  const late = answer("guard");
+  const ready = answer(beat.prepare);
+  expect(late.note).toContain("分念开匣");
+  expect(late.note).not.toContain("就地破法");
+  expect(ready.note).toContain("就地破法·照影");
+  expect(ready.damage).toBeGreaterThan(late.damage!);
+  expect(ready.incoming).toBeLessThan(late.incoming!);
 });

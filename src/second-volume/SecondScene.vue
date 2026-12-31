@@ -30,6 +30,7 @@ import { heirlooms } from "../economy/legacy";
 import { opportunity, type Desk } from "../economy/market";
 import { computed, ref, watch, nextTick, onBeforeUnmount } from "vue";
 import type { State, Intent } from "../world";
+import ChamberTrace from "../high-realms/ChamberTrace.vue";
 import TideDial from "../puzzles/TideDial.vue";
 import SealRelease from "../puzzles/SealRelease.vue";
 import PuzzleBoard from "../puzzles/PuzzleBoard.vue";
@@ -289,6 +290,7 @@ watch([other, () => b.value.step], () => { aside.value = false; });
 const puzzle = computed(() =>
   "puzzle" in frame.value ? frame.value.puzzle : undefined,
 );
+const chamberTrial = computed(() => late.value?.trip?.detour && !desk.value && !prep.value && data.value.list.find(a=>a.id==="chamberTrace"));
 const landmarks = computed(() =>
   late.value && !desk.value && !prep.value
     ? (data.value as ReturnType<typeof highView>).list.filter((x) => x.point)
@@ -820,7 +822,7 @@ const notes = computed(() => {
       <small v-else>{{
         frame.actor ? "与" + frame.actor + "相对" : "此时此地"
       }}</small>
-      <InsightBook :hide="!!(desk || prep || puzzle || route || d || ending)" :game="game" :locked="lock || busy || paused || log" @take="take" />
+      <InsightBook :options="data.list" :hide="!!(desk || prep || puzzle || route || d || ending)" :game="game" :locked="lock || busy || paused || log" @take="take" />
       <template v-if="pages.length > 1 && !ending">
         <button v-if="following && !whole" data-next-page @click="turnPage(pageIndex + 1)">
           {{ following.action || "看" + following.title }}<span>{{ pageIndex + 1 }} / {{ pages.length }}　{{ page?.title }}</span>
@@ -860,6 +862,7 @@ const notes = computed(() => {
       <button v-for="a in remedies" :key="a.id" :data-remedy="a.id" :disabled="lock||busy" @click="take(a.id)">
         {{a.text}} · {{a.months}} 月<span>{{a.hint}}</span>
       </button>
+      <ChamberTrace v-if="chamberTrial" :key="b.step" :game="game" :hint="chamberTrial.hint" :disabled="lock||busy||paused||log" @move="take" />
       <template v-for="a in choices" :key="(d ? 'fight' : (late?.scene ?? v.scene)) + a.id">
       <button
         v-show="!puzzle || (!a.id.startsWith('alter') && !a.id.startsWith('tray'))"

@@ -43,10 +43,15 @@ export function trialExchange(
   relic?: Ascendant | null,
 ): CombatAdjustment | undefined {
   if (!beat) return;
-  const final = ["split","protect","mark","testSky"].includes(beat.key);
+  const final = ["split", "protect", "mark", "testSky"].includes(beat.key);
   if (!beat.impact) {
-    if (final && beat.prepare===move)
-      return {phase:"exchange",damage:0,incoming:-19,note:beat.name+"·抢占阵位"};
+    if (final && beat.prepare === move)
+      return {
+        phase: "exchange",
+        damage: 0,
+        incoming: -19,
+        note: beat.name + "·抢占阵位",
+      };
     return;
   }
   const shift = (
@@ -58,14 +63,18 @@ export function trialExchange(
     if (beat.key === "storm1") return shift("丹裂反震·失守", -32, 27);
     if (beat.key === "storm2") return shift("错认虚身·失守", -24, 35);
     if (beat.key === "storm3") return shift("雷锁缠身·失守", -14, 43);
-    return final ? shift(beat.name+"·界力反噬",-40,61) : shift(beat.name + "·失守", -14, 27);
+    return final
+      ? shift(beat.name + "·界力反噬", -40, 61)
+      : shift(beat.name + "·失守", -14, 27);
   }
   if (previous === beat.prepare) {
     if (relic === "jade" && move === "guard")
       return shift("山河砚封雷", 28, -30);
     if (relic === "sky" && move === "strike")
       return shift("太虚梭贯隙", 52, -14);
-    return final ? shift(beat.name+"·反制",43,-27) : shift(beat.name + "·反制", 24, -14);
+    return final
+      ? shift(beat.name + "·反制", 43, -27)
+      : shift(beat.name + "·反制", 24, -14);
   }
   if (echo === "seal" || (relic === "jade" && move === "guard"))
     return shift(
@@ -77,7 +86,7 @@ export function trialExchange(
   if (echo === "pearl" && move === "discern")
     return shift("定神珠辨虚雷", 12, -12);
   if (focus) return shift("循推演避锋", 0, -5);
-  if (final) return shift(beat.name+"·界力未散",-23,41);
+  if (final) return shift(beat.name + "·界力未散", -23, 41);
   return shift("仓促接招", 0, 12);
 }
 
@@ -201,7 +210,23 @@ export function thunderFork(key: string, roll: number) {
 
 // A third exchange settles the two preceding stances. The returning force
 // is public and independent of the opponent's concealed ordinary attack.
+export const wardWaves: Record<string, [string, Move]> = {
+  jade: ["砚山坠石", "strike"],
+  sky: ["虚空折剑", "discern"],
+  etch: ["雷纹回窜", "guard"],
+  disk: ["两轨相切", "guard"],
+  twin: ["侧盘脱轴", "strike"],
+  frost: ["寒气封脉", "strike"],
+  jadeGuard: ["灵虺沉水", "guard"],
+  inverted: ["星影落空", "guard"],
+  bone: ["界骨倒刺", "strike"],
+  spine: ["雷脊复起", "discern"],
+  threshold: ["旧阶坍塌", "guard"],
+  joinGuard: ["双印震颤", "discern"],
+  soloGuard: ["余影复生", "guard"],
+};
 const backwash: Record<string, [string, Move]> = {
+  ...wardWaves,
   domain: ["双岸雷光相撞", "discern"],
   split: ["界隙反卷", "guard"],
   testSky: ["界隙反卷", "guard"],
@@ -253,7 +278,73 @@ export function settleWave(
   return {
     phase: "exchange",
     damage: repeated ? -20 : -9,
-    incoming: Math.max(8, (repeated ? 82 : 68) - Math.min(focus, 4) * 9),
+    incoming: Math.max(8, (repeated ? 76 : 58) - Math.min(focus, 4) * 9),
     note: wave.name + (repeated ? "·旧招遭反噬" : "·余劲反冲"),
   };
+}
+
+// Each wave may be spent on a stronger art instead of cancelling the
+// rebound. The price is public. Ordinary damage and counters still apply.
+export function rideWave(
+  wave: NonNullable<ReturnType<typeof returningWave>>,
+  school: ArtContext["main"] | null,
+  relic: Ascendant | null | undefined,
+  previous: string,
+) {
+  const result = (
+    name: string,
+    move: Move,
+    hint: string,
+    damage: number,
+    incoming: number,
+    recovery = 0,
+  ) => ({
+    name,
+    move,
+    hint,
+    exchange: {
+      phase: "exchange" as const,
+      damage,
+      incoming,
+      recovery,
+      note: name,
+    },
+  });
+  if (relic === "jade" && previous !== "guard")
+    return result(
+      "山河砚·镇岸",
+      "guard",
+      "弃攻镇住两岸，卸劲并回气",
+      -10,
+      -56,
+      22,
+    );
+  if (relic === "sky" && previous !== "strike")
+    return result(
+      "太虚梭·穿潮",
+      "strike",
+      "借余劲穿隙，削敌并避开反冲",
+      63,
+      -17,
+    );
+  if (school === "blade")
+    return result(
+      "听松·逆斩",
+      "strike",
+      "借余劲追剑，未斩尽会多受反震",
+      85,
+      22,
+    );
+  if (school === "spring")
+    return result(
+      "长春·还生",
+      "guard",
+      "放缓攻势，撑过此击才回气",
+      -26,
+      -16,
+      41,
+    );
+  if (school === "breath")
+    return result("归元·引浪", "discern", "引浪截势，本招仍须接下", 27, -30);
+  return result("移念还潮", wave.move, "借劲反攻，承受余波", 50, 15);
 }

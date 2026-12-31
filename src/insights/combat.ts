@@ -1,3 +1,4 @@
+import { response, resonance, requiresSequence } from "./encounter";
 import { affinity } from "./affinity";
 import type { State } from "../world";
 import type { Move, CombatArt, CombatAdjustment } from "../combat";
@@ -220,12 +221,15 @@ export function formPlan(
   d: Battle,
   previous: string,
   beat?: { key: string; impact: boolean; prepare: Move; answer: Move },
+  foe?: string,
+  kind?: string,
 ) {
   const key = s.qiJourney.volume?.mantra;
   if (!key || !learned(s, key)) return;
   const link = strengths(s, key);
   const { leads, school } = routes(key, link);
   const primed = d.turn > 0 && leads.has(previous as Move);
+  const match = foe ? response(s, foe, kind, key) : undefined;
   const broken = lostFooting(beat, previous);
   const finish = primed && !broken ? primedSchool(school, previous) : undefined;
   const a = lessons[key]!;
@@ -248,6 +252,15 @@ export function formPlan(
       finish && (finish.move === move || (manual && "main" in skill))
         ? finish
         : undefined;
+    const counter =
+      match?.counters && (d.turn === 0 || (previous !== move && d.turn <= 2));
+    const rooted =
+      !!match?.local &&
+      (answered ||
+        (d.turn < 3 &&
+          (beat
+            ? move === (beat.impact ? beat.answer : beat.prepare)
+            : previous !== move)));
     const mode =
       broken && !direct
         ? ""
@@ -261,23 +274,56 @@ export function formPlan(
                 ? "转式"
                 : weapon
                   ? "御器"
-                  : answered
-                    ? "借势"
-                    : "";
+                  : rooted
+                    ? "借地势"
+                    : counter
+                      ? "拆势"
+                      : answered
+                        ? "借势"
+                        : "";
     return {
-      hint: mode || (leads.has(move) ? "引式" : ""),
-      setup: leads.has(move)
-        ? { reason: "引出" + a.name, value: link.armed ? 0.055 : 0.025 }
-        : undefined,
+      hint:
+        (mode && match?.local && (d.turn < 3 || answered) ? "本地·" : "") +
+        (mode || (leads.has(move) ? "引式" : "")),
+      setup:
+        match?.local && beat && !beat.impact && move === beat.prepare
+          ? {
+              reason: "借" + a.name + "破阵",
+              value: s.realm >= 2 ? 0.55 : 0.12,
+            }
+          : leads.has(move)
+            ? { reason: "引出" + a.name, value: link.armed ? 0.055 : 0.025 }
+            : undefined,
       resolve(correct: boolean) {
-        if (!mode || !correct)
-          return stance(s, d, move, key, link, leads.has(move));
-        return release(s, d, previous, move, key, link, {
+        if (!mode || !correct) {
+          const ready = stance(s, d, move, key, link, leads.has(move));
+          if (ready && match?.local && beat && move === beat.prepare) {
+            ready.incoming -= s.realm >= 2 ? 24 : 4;
+            ready.note += "·循痕卸力";
+          }
+          if (ready && match?.counters && s.realm >= 2 && leads.has(move)) {
+            ready.incoming -= s.realm * 4;
+            ready.note += "·先识来势";
+          }
+          return ready;
+        }
+        const effect = release(s, d, previous, move, key, link, {
           mode,
           direct,
           joined: !!joined,
           manual: !!manual,
         });
+        if (match && (answered || !requiresSequence(s.realm, foe!)))
+          resonance(
+            effect,
+            match,
+            s.realm,
+            d,
+            !!answered,
+            link.pair,
+            link.armed,
+          );
+        return effect;
       },
     };
   };
@@ -380,7 +426,11 @@ function release(
       damage += 5 * force;
     }
   }
+  // Against a higher realm, a borrowed motion alone cannot channel
+  // the full strength of an old form. Its original timing still can.
+  const gap = Math.max(0, s.realm - a.realm);
   const weight =
+    (direct || manual ? 1 : 1 - 0.2 * gap) *
     ([0.8, 1.15, 2.3, 3.25][s.realm] ?? 1) *
     (direct ? 1 : joined || manual || extra ? 0.85 : 0.5);
   damage = Math.round(damage * weight);

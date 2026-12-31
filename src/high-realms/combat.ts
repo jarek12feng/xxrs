@@ -1,3 +1,5 @@
+import { counterPattern, pivot, openingText } from "../insights/turning";
+import { response as matchup, foundationEcho, weakness, threat } from "../insights/encounter";
 import {spiritTrial} from "./spirit-trial";
 import { secretBeat, breakWard } from "../combat";
 import { formPlan } from "../insights/combat";
@@ -13,7 +15,7 @@ import { rescueWithShell } from "../nascent-soul/thunder-shell";
 import { learnVictoryArt } from "../equipment/victory-arts";
 import {
   ascendantTrigger, ascendants,
-  moves, returningWave, settleWave, thunderFork, thunderForm, trialBeat, trialExchange, trialSetup, trialCurrent, channelExchange, type Channel,
+  moves, returningWave, settleWave, rideWave, thunderFork, thunderForm, trialBeat, trialExchange, trialSetup, trialCurrent, channelExchange, type Channel,
   vesselResponse,
   blindResponse,
   preparation,
@@ -107,9 +109,15 @@ export function combat(p: Page) {
         (has("lesson-snow") ? 9 : 0);
   const usingMain =
     s.conclave.method !== "still" && s.outerSea.method !== "clear";
+  const extra = pivot(s, key, e.kind, d.turn, d.effect) ??
+    (v.trip && wave && v.focus === 4 && d.turn === 2
+      ? { move: wave.move, name: "推演四重·顺势破招" }
+      : undefined);
+  const rhythm=beat ?? site;
+  const localLead=rhythm && !rhythm.impact && b.mantra && matchup(s,key,e.kind,b.mantra).local ? rhythm.prepare : undefined;
   const response =
     concealed && v.auto === "style"
-      ? blindResponse(context, forge, d)
+      ? extra?.move ?? localLead ?? blindResponse(context, forge, d)
       : undefined;
   const firstBlade =
     usingMain &&
@@ -121,7 +129,8 @@ export function combat(p: Page) {
     e.name === "秦照晚" &&
     d.turn === 3 &&
     (has("skillSeen") || s.second!.flags.furnace);
-  const planForm = formPlan(s,d,d.effect,beat ?? site);
+  const encounter = { ...e, ...counterPattern(expected, extra) };
+  const planForm = formPlan(s,d,d.effect,beat ?? site,key,e.kind);
   function option(
     id: string,
     name: string,
@@ -132,24 +141,28 @@ export function combat(p: Page) {
     borrowed?: CombatAdjustment,
   ) {
     const adjustments: CombatAdjustment[] = [];
+    const correct=move===expected || move===extra?.move;
     function shift(damage: number, incoming: number, note: string) {
       adjustments.push({ phase: "exchange", damage, incoming, note });
     }
     const trial = trialExchange(beat, d.effect, move, echo, v.focus, s.treasures.ascendant?.active);
     if (trial) adjustments.push(trial);
-    if (wave) adjustments.push(settleWave(wave,d.effect,move,v.focus + retry));
+    if (wave && id!=="rideWave") {
+      if(extra?.move===move && move!==wave.move)shift(0,-3,extra.name+"·卸去余劲");
+      else adjustments.push(settleWave(wave,d.effect,move,v.focus + retry));
+    }
     const counter=breakWard(site,s.realm,d.effect,move,!!v.trip);
     if(counter)adjustments.push(counter);
     if (current) {
       const flow = channelExchange(current, channel, usingMain ? main : null, exposed);
       if (flow) adjustments.push(flow);
     }
-    const reaction = vesselTurn(echo, move, move === expected);
+    const reaction = vesselTurn(echo, move, correct);
     if (reaction) shift(reaction.damage, reaction.incoming, reaction.note);
     const vessel = vesselResponse(context, move, art, !!plan?.skill.gain);
     if (vessel) shift(vessel.damage, vessel.incoming, vessel.note);
     const charge = forge?.active
-      ? companionTurn(forge, move, move === expected, d, adjustments)
+      ? companionTurn(forge, move, correct, d, adjustments)
       : 0;
     const flourish: Flourish = {};
     const h = s.estate?.history;
@@ -307,7 +320,7 @@ export function combat(p: Page) {
       shift(0, has("pearl") || d.effect === "discern" ? 0 : 9, "回针引劲");
     if (key === "fourth" && has("suOriginal") && has("joined") && p.su)
       shift(5, -8, "碑阴辨潮");
-    if (key === "champion" && has("fordRule") && d.turn < 3 && move === expected)
+    if (key === "champion" && has("fordRule") && d.turn < 3 && correct)
       shift(13, -12, "尺背掌印");
     if (has("fordShared")) {
       if (
@@ -386,21 +399,21 @@ export function combat(p: Page) {
     if (key === "fourth" && !has("stoneTorn") && has("qinThunder") && p.qin)
       shift(6, -6, "听雪断焰");
     if (v.focus) shift(4 * v.focus, -4 * v.focus, "推演来势");
-    if (retry && d.turn < retry && move === expected) shift(4, -4, "识破旧招");
-    if (lead > 0 && move === expected) shift(4 * lead, -3 * lead, "境界压制");
+    if (retry && d.turn < retry && correct) shift(4, -4, "识破旧招");
+    if (lead > 0 && correct) shift(4 * lead, -3 * lead, "境界压制");
     if (usingMain && main === "blade" && d.turn < 2 && move === "strike") {
       shift(7, 0, "听松先手");
       if (firstBlade) shift(15, 0, "潮纹迎锋");
     }
     if (usingMain && main === "spring" && d.turn > 2 && move === "guard")
-      adjustments.push({phase: "exchange", damage: 3, incoming: -7, recovery: move === expected ? 5 : 0, note: "长春续脉"});
+      adjustments.push({phase: "exchange", damage: 3, incoming: -7, recovery: correct ? 5 : 0, note: "长春续脉"});
     let technique = "";
     function applyCounter(damage: number, incoming: number, name: string, art?: Flourish["art"]) {
       flourish.art = art;
       technique = name;
       shift(damage, incoming, name);
     }
-    if (usingMain && move === expected) {
+    if (usingMain && correct) {
       if (main === "breath" && move === "discern")
         applyCounter(6, -6, "归元照影", "breath");
       if (main === "blade" && d.effect === "strike" && move !== "strike")
@@ -504,12 +517,15 @@ export function combat(p: Page) {
       crossingStyle(v.destiny, key, move, expected, d.turn, d.effect, shift);
 
     if (borrowed) adjustments.push(borrowed);
+    if(extra && move===extra.move && !(wave && move!==wave.move && id!=="rideWave"))shift(0,0,extra.name);
+    const foundation=foundationEcho(s,d,d.effect,move,correct);
+    if(foundation)adjustments.push(foundation);
     const intent = planForm?.(move,art);
-    const form = intent?.resolve(move === expected);
+    const form = intent?.resolve(correct);
     if(form)adjustments.push(form);
     const quote = rivalExchange(s, e.name, {
       battle: d,
-      encounter: { ...e, pattern: [expected], coreOpen: expected === "strike" },
+      encounter,
       power,
       move,
       effect: d.effect,
@@ -571,7 +587,7 @@ export function combat(p: Page) {
       setup:
         concealed || result.exchange.restart
           ? undefined
-          : trialSetup(beat, context, move) ?? preparation(
+          : localLead===move ? intent?.setup : trialSetup(beat, context, move) ?? preparation(
               { ...context, herbs: v.useHerbs ? result.remainingHerbs : 0 },
               result.battle,
               move,
@@ -652,6 +668,7 @@ export function combat(p: Page) {
   frame.actor = e.name;
   frame.motion = plan?.style.motion ?? "";
   Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name, beat??site));
+  if (!d.turn) frame.reading += "。可用"+weakness(threat(key,e.kind)).hint+"。";
   const following = returningWave(key,d.turn+1);
   if (wave) {
     frame.tell = wave.clue + " · " + frame.tell;
@@ -689,6 +706,7 @@ export function combat(p: Page) {
       (main === "blade" ? "剑痕" : main === "spring" ? "生息种" : "阵势") +
       pulse;
   if (forge?.active) frame.tell += " · " + companionHint(forge, d);
+  if(extra)frame.tell=openingText(extra)+(wave&&wave.move!==extra.move?"，兼散余劲":"")+" · "+frame.tell;
   const insight = readExchange(
     choices, concealed, d.turn, Math.max(ready, lead, echo === "pearl" ? 1 : 0),
     s.growth.training[main] >= 2 || s.mastery >= 6,
@@ -785,8 +803,13 @@ export function combat(p: Page) {
         r.outcome === "win"
           ? ""
           : defeatNote(d, r.exchange.correct, expected, plan?.skill.name);
+      const missedWave = wave && c.id !== "rideWave" &&
+        c.move !== wave.move && c.move !== extra?.move;
+      const reminder = note && wave && missedWave
+        ? "方才" + wave.name + "，可用" + moves[wave.move] + "散余劲。"
+        : "";
       b.last =
-        (note ? note + " " : "") +
+        (note ? note + reminder + " " : "") +
         log +
         (c.notes ? "　" + c.notes : "") +
         "　" +
@@ -834,6 +857,11 @@ export function combat(p: Page) {
       const c = option(id, name, current.move, undefined, false, id);
       if (c) add(id, name + " · " + moves[current.move], clue + "可" + benefit + "，误判伤脉", () => play(c)).flourish = usingMain ? { art: main } : undefined;
     }
+  }
+  if(wave){
+    const gamble=rideWave(wave,usingMain ? main : null,s.treasures.ascendant?.active,d.effect);
+    const c=option("rideWave",gamble.name,gamble.move,undefined,false,undefined,gamble.exchange);
+    if(c)add(c.id,c.name, gamble.hint+" · "+moves[gamble.move],()=>play(c)).flourish=c.flourish;
   }
   if (site?.impact && d.effect === site.prepare) {
     const trace = spiritTrial(s, key, d.roll);

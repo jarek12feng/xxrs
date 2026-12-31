@@ -833,7 +833,7 @@ export function formation(p: Page) {
           v.opening = s.month;
           v.due = s.month + 60;
           v.power = 0;
-          go("afterbolt", (n.failures?"":"三雷一气渡尽，悟得「劫后开天」。")+"雷云裂开。你低头望去，自己竟还坐在台上。雷光顺着丹壳的裂纹追了上来。");
+          go("afterbolt", (n.failures?"":"三雷一气渡尽，悟得「劫后开天」。往后第四合换招破敌，可借雷还击。")+"雷云裂开。你低头望去，自己竟还坐在台上。雷光顺着丹壳的裂纹追了上来。");
           b.cue = "promotion";
         },
         i === 1 ? "三雷连渡，推演每过一雷减一重" : "承前雷余势 " + v.residual,

@@ -1,3 +1,4 @@
+import { wardWaves } from "./trial";
 import { moves, type Move, type CombatAdjustment } from "./types";
 
 // A ward opens on the second exchange. The first move is a real trade:
@@ -51,12 +52,21 @@ export function secretBeat(realm: number, key: string, turn: number) {
     key
   ];
   if (!pattern || turn % 3 === 2) return;
-  const [name, prepare, answer] = pattern;
+  // Deep wards reverse their sequence on alternate returns. Decide from
+  // the turn alone so that the lead and impact agree across reloads.
+  const [sign, start, end] = pattern;
+  const reversed =
+    realm >= 2 &&
+    (key === "domain" || Object.hasOwn(wardWaves, key)) &&
+    turn % 6 >= 3;
+  const [prepare, answer] = reversed ? [end, start] : [start, end];
+  const name = reversed ? sign + "·逆转" : sign;
   const impact = turn % 3 === 1;
   const sequence = "先" + moves[prepare] + "再" + moves[answer];
   return {
     key,
     name,
+    reversed,
     prepare,
     answer,
     impact,
@@ -74,9 +84,9 @@ const hazards: Partial<
   // preparation cover, counter damage, missed damage, backlash
   idol: [8, 14, 9, 18],
   lord: [19, 18, 7, 15],
-  trial: [12, 22, 3, 4],
-  pulse: [9, 16, 12, 24],
-  domain: [18, 56, 28, 52],
+  trial: [12, 22, 12, 21],
+  pulse: [9, 16, 16, 36],
+  domain: [16, 46, 22, 43],
   fourth: [21, 60, 27, 51],
 };
 export function breakWard(
@@ -124,7 +134,8 @@ export function breakWard(
   // player misreads the follow-up. The ordinary miss still applies below.
   if (expedition && realm >= 2 && previous !== beat.prepare) {
     const late = move === beat.answer;
-    const strain = realm === 2 ? 26 : 46;
+    const strain =
+      (realm === 2 ? 28 : 51) + (beat.reversed ? (realm === 2 ? 17 : 35) : 0);
     return {
       phase: "exchange",
       damage: late ? -10 : -22,

@@ -118,7 +118,9 @@ it("回灯只传一次，循潮看一合不误报过关，过关才呈现下一�
   expect(act(frame("breath-oldHome-measure"), "measure").m).toMatchObject({
     place: "empty",
   });
-  let s = frame("breath-crossing-watchGate");
+  // Isolate the clear shot from changes to the month the tide formed.
+  let s = structuredClone(frame("breath-crossing-watchGate"));
+  s.high!.passage!.seed = 1;
   const lamp = act(s, "lendLamp");
   expect(lamp.m).toMatchObject({ phase: "send" });
   expect(highView(lamp.n).list.some((a) => a.id === "lendLamp")).toBe(false);

@@ -81,7 +81,7 @@ export function formation(p: Page) {
         b.cue = next.realm === 2 ? "promotion" : "failure";
         b.last =
           next.realm === 2
-            ? "第一口丹息化成了云。寿元增三百年。"+(next.second!.flags.trueCore?"丹纹无漏，悟得「无漏金身」。":"")
+            ? "第一口丹息化成了云。寿元增三百年。"+(next.second!.flags.trueCore?"丹纹无漏，悟得「无漏金身」。往后第二合换招破敌，丹纹自会护身反震。":"")
             : "灵流散尽。丹药已耗，灵地还在。下次认准丹纹，外泄则收、内裂则分。可先备护脉阵。";
       }
       return next;

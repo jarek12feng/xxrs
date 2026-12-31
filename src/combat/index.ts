@@ -75,4 +75,4 @@ export { lineageArts, lineageAccess, lineageReady, isLineageArt, type LineageArt
 
 export { companions, companionTurn, companionHint, validForge, type Forge, type Companion } from "./companion-relic";
 export { blindResponse, preparation, vesselEcho, vesselTurn, vesselResponse, vesselHint } from "./build-plan";
-export { thunderFork, thunderForm, trialCurrent, channelExchange, type Channel, lostFooting, returningWave, settleWave, trialBeat, trialExchange, trialSetup } from "./trial";
+export { thunderFork, thunderForm, trialCurrent, channelExchange, type Channel, lostFooting, returningWave, settleWave, rideWave, trialBeat, trialExchange, trialSetup } from "./trial";

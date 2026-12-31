@@ -15,10 +15,18 @@ import {
 } from "./combat";
 import { leadText, missed, visibleLead } from "./trail";
 import { affinityHint } from "./affinity";
-import { pursuit } from "./treasures";
+import { vesselTrail } from "./treasures";
+import { challenges, counsel, onward, type Approach } from "./bearings";
+import { signatureHint } from "./turning";
+import { lasting, requiresSequence } from "./encounter";
 import { canPrepare } from "./prepare";
 
-const props = defineProps<{ game: State; locked: boolean; hide: boolean }>();
+const props = defineProps<{
+  game: State;
+  locked: boolean;
+  hide: boolean;
+  options?: readonly Approach[];
+}>();
 const emit = defineEmits<{ take: [action: string] }>();
 const book = ref<HTMLDialogElement>(),
   choice = ref(""),
@@ -36,6 +44,23 @@ const available = computed(() => canPrepare(props.game));
 const known = computed(
   () => new Set(entries.filter((k) => learned(props.game, k))),
 );
+const targets = computed(() =>
+  available.value && !props.hide ? challenges(props.game, props.options) : [],
+);
+const opponent = ref(0);
+const target = computed(() => targets.value[opponent.value]);
+const advice = computed(() =>
+  choice.value && target.value
+    ? counsel(props.game, target.value, known.value)
+    : undefined,
+);
+const condition = computed(() =>
+  target.value && requiresSequence(props.game.realm, target.value.id)
+    ? "依兆蓄势再破招"
+    : "前三合破招或依兆拆阵",
+);
+const facing = computed(() => advice.value?.notes.get(choice.value));
+const path = computed(() => onward(props.game, choice.value));
 const just = ref("");
 let previous = known.value;
 watch(
@@ -91,6 +116,7 @@ const closed = computed(() =>
   choice.value ? missed(props.game, choice.value) : "",
 );
 const a = computed(() => lessons[choice.value]!);
+const signature = computed(() => signatureHint(a.value.tool));
 const bond = computed(() => lessons[a.value.pair]!);
 const revealed = computed(
   () => known.value.has(choice.value) || !!closed.value,
@@ -112,7 +138,9 @@ const links = computed(() => {
           : link.pair
             ? "合参"
             : "";
-      if (text) map.set(k, text);
+      const match = advice.value?.notes.get(k);
+      const edge = match?.local ? "就地" : match?.counters ? "克敌" : "";
+      if (text || edge) map.set(k, [edge, text].filter(Boolean).join(" · "));
     }
   }
   return map;
@@ -138,7 +166,9 @@ const results = computed(() =>
     .reverse()
     .sort(
       (a, b) =>
-        Number(missedKeys.value.has(a)) - Number(missedKeys.value.has(b)),
+        Number(missedKeys.value.has(a)) - Number(missedKeys.value.has(b)) ||
+        (advice.value?.notes.get(b)?.rank ?? 0) -
+          (advice.value?.notes.get(a)?.rank ?? 0),
     ),
 );
 function select(k: string) {
@@ -151,8 +181,17 @@ function select(k: string) {
       ?.scrollIntoView({ block: "nearest" }),
   );
 }
+function bestKnown() {
+  leads.value = false;
+  filter.value = "";
+  if (results.value.length) select(results.value[0]!);
+}
 function open() {
-  select(just.value || nearby.value || current.value!);
+  opponent.value = 0;
+  if (!just.value && target.value) {
+    choice.value = current.value!;
+    bestKnown();
+  } else select(just.value || nearby.value || current.value!);
   book.value!.showModal();
 }
 function tab(unknown: boolean) {
@@ -186,8 +225,25 @@ function take() {
     :disabled="locked"
     @click="open"
   >
-    {{ just ? "新悟" : nearby ? "寻迹" : selected ? "携式" : "参悟" }} ·
-    {{ !just && nearby ? lessons[nearby]!.site : lessons[current]!.name }}　›
+    {{
+      just
+        ? "新悟"
+        : targets.length
+          ? "应战选式"
+          : nearby
+            ? "寻迹"
+            : selected
+              ? "携式"
+              : "参悟"
+    }}
+    ·
+    {{
+      !just && targets.length
+        ? targets[0]!.name
+        : !just && nearby
+          ? lessons[nearby]!.site
+          : lessons[current]!.name
+    }}　›
   </button>
   <Teleport to="body">
     <dialog
@@ -205,6 +261,24 @@ function take() {
         </header>
         <div class="spread">
           <section>
+            <div v-if="advice && target" class="contest">
+              <select
+                v-if="targets.length > 1"
+                v-model="opponent"
+                aria-label="选择对手"
+                @change="bestKnown"
+              >
+                <option v-for="(foe, i) in targets" :key="foe.id" :value="i">
+                  {{ foe.name }}
+                </option>
+              </select>
+              <strong v-else>{{ target.name }}</strong>
+              <small>{{ advice.hint }}</small>
+              <small v-if="target.id.startsWith('storm')"
+                >三雷连渡，途中不能换式。</small
+              >
+              <button v-if="known.size" @click="bestKnown">看推荐招式 ›</button>
+            </div>
             <div class="tabs">
               <button :aria-pressed="!leads" @click="tab(false)">
                 已悟 {{ known.size }}</button
@@ -253,6 +327,17 @@ function take() {
                 }}</small
               >
               <h2>{{ revealed ? a.name : a.site }}</h2>
+              <div v-if="facing?.local || facing?.counters" class="recipe">
+                <strong v-if="facing.local"
+                  >就地破法 · {{ condition }}，可多削敌势、少受反震。</strong
+                >
+                <span v-if="facing.counters"
+                  >{{ a.gift }}克此敌 · {{ condition }}，合参并御器更强。</span
+                >
+              </div>
+              <small v-if="lasting[choice] && !closed" class="affinity"
+                >破境后无须携式 · {{ lasting[choice] }}</small
+              >
               <p>
                 {{
                   closed ||
@@ -261,6 +346,26 @@ function take() {
                     : leadText(game, choice, choice === nearby))
                 }}
               </p>
+              <template v-if="!closed">
+                <small v-if="path.shortcut" class="affinity">{{
+                  path.shortcut
+                }}</small>
+                <button
+                  class="link"
+                  v-if="path.door"
+                  @click="select(path.door)"
+                >
+                  正门另有 {{ lessons[path.door]!.gift }}之法 ·
+                  {{ vesselName(lessons[path.door]!.tool) }}　›
+                </button>
+                <button
+                  class="link"
+                  v-if="path.other"
+                  @click="select(path.other)"
+                >
+                  {{ lessons[path.other]!.site }}另有一式，携它可合参此法　›
+                </button>
+              </template>
               <template v-if="revealed">
                 <b>{{ trigger(choice) }}破招 · {{ a.gift }}</b>
                 <p>{{ gifts[a.gift] }}。</p>
@@ -296,6 +401,18 @@ function take() {
                   boost.pair ? " · 可合参「" + bond.name + "」" : ""
                 }}</b
               >
+              <button
+                class="link"
+                v-if="
+                  !revealed &&
+                  !boost.pair &&
+                  visibleLead(game, a.pair) &&
+                  !missedKeys.has(a.pair)
+                "
+                @click="select(a.pair)"
+              >
+                欲合参此式，先寻{{ bond.site }}　›
+              </button>
               <h3>
                 {{ boost.armed ? "在御" : owned ? "在囊" : "相合" }} ·
                 {{ vesselName(a.tool) }}
@@ -306,9 +423,9 @@ function take() {
                     ? "御器增力。"
                     : owned
                       ? "此器已得，须出战才可增力。"
-                      : revealed
-                        ? pursuit[a.tool]
-                        : "此地所悟与它相合。"
+                      : closed
+                        ? ""
+                        : vesselTrail(game, a.tool)
                 }}
                 {{
                   boost.main
@@ -324,6 +441,9 @@ function take() {
                       : "守神须以辨影引式，守势破招。"
                 }}
               </p>
+              <small v-if="signature && !closed" class="affinity">{{
+                signature
+              }}</small>
               <small v-if="revealed" class="affinity">{{
                 affinityHint(a.tool)
               }}</small>
@@ -416,7 +536,7 @@ small {
   display: grid;
   grid-template-columns: 38% 1fr;
   gap: 1.35em;
-  height: min(31em, 70vh);
+  height: min(33em, 70vh);
   padding-top: 1em;
 }
 section,
@@ -425,7 +545,22 @@ section,
   flex-direction: column;
   min-height: 0;
 }
+.contest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 0.5em;
+  align-items: center;
+  padding: 0 0 0.55em;
+  color: #ffda91;
+  font-size: 0.92em;
+}
+.contest button {
+  width: 100%;
+  padding: 0.18em;
+  color: #b2e4d3;
+}
 .ink-book button,
+select,
 input {
   font: inherit;
   padding: 0.4em 0.65em;
@@ -463,6 +598,7 @@ nav button,
 }
 nav small {
   float: right;
+  font-size: 0.8em;
 }
 h2,
 h3,

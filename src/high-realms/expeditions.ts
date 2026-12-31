@@ -1,3 +1,4 @@
+import { offerTrace } from "./chamber-trace";
 import {probeRoom} from "./touch";
 import type {Chamber} from "../insights/lessons";
 import { shortcut, nextTrail } from "./shortcuts";
@@ -293,7 +294,7 @@ export function routeInfo(s: State, k: string, months: number) {
     a && !r?.path && !r?.step && s.month + months <= cutOff(s, k, a.months)
       ? "手拓需" +
         rubbingMonths(s, k) +
-        "月，辨痕试探一月" +
+        "月，辨痕试探一月，循阵纹可当场取拓，失手耗一月" +
         (implement(s, k) ? "，御器需一月" : "") +
         (s.journey.main === a.way ? "，本门可当场取拓" : "") +
         "。"
@@ -450,6 +451,7 @@ export function chamber(p: Page, k: string) {
         p.s.month === due ? "来客先至，另想办法" : "",
         1,
       ).point = hall ? [48, 53] : [53, 45];
+    offerTrace(p,text=>finish("solo",text));
     if(p.s.month < due) probeRoom(p,k as Chamber,text=>finish("solo",text));
     const memory = borrowedWay(p.s, k);
     if (memory)

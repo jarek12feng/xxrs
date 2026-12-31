@@ -1,3 +1,5 @@
+import { counterPattern, pivot, openingText } from "../insights/turning";
+import { foundationEcho, weakness, threat } from "../insights/encounter";
 import { secretBeat, breakWard } from "../combat";
 import { formPlan } from "../insights/combat";
 import { knows } from "../economy/holdings";
@@ -60,7 +62,13 @@ export function combat(p: Page) {
     d.roll < e.veil - retry * 14 - (main === "breath" ? 9 : 0);
   const edge =
     main === "spring" ? "guard" : main === "blade" ? "strike" : "discern";
-  const planForm = formPlan(s,d,d.effect,beat);
+  const fourth = key === "pei" && f.fourth && d.turn === 3;
+  const nail = key === "ye" && !f.lostStake && (f.array || f.heldStake) && f.caughtYe && d.turn === 2;
+  const extra = fourth || nail
+    ? { move: "discern" as const, name: fourth ? "雪下听锋" : "听空响" }
+    : pivot(s,key,e.kind,d.turn,d.effect);
+  const encounter = { ...e, ...counterPattern(expected, extra) };
+  const planForm = formPlan(s,d,d.effect,beat,key,e.kind);
   function option(
     id: string,
     name: string,
@@ -69,6 +77,7 @@ export function combat(p: Page) {
     useHerbs = false,
   ) {
     const adjustments: CombatAdjustment[] = [];
+    const correct=move===expected || move===extra?.move;
     function shift(damage: number, incoming: number, note: string) {
       adjustments.push({ phase: "exchange", damage, incoming, note });
     }
@@ -82,7 +91,7 @@ export function combat(p: Page) {
       shift(0, 7, "惊虺");
     if (knows(s, "seeded") && !d.turn && move === edge)
       shift(5, -4, "洞府旧学");
-    if (d.turn < retry && move === expected) shift(3, -4, "识破旧招");
+    if (d.turn < retry && correct) shift(3, -4, "识破旧招");
     if (main === q.inheritance && move === edge) shift(4, -2, "沉井传承");
     if (key === "well" && d.turn < 2) shift(6, -6, "灵元破水");
     if (key === "pulse" && f.batch) shift(2, -5, "药气入脉");
@@ -136,7 +145,7 @@ export function combat(p: Page) {
       adjustments.push(...moonArt(s, move, d));
     if (key === "pei" && b.flags.taught && d.turn === 1)
       shift(-5, 3, "半步截锋");
-    if (key === "pei" && f.fourth && d.turn === 3) {
+    if (fourth) {
       if (move === "discern") shift(6, -6, "雪下听锋，破第四剑");
       else shift(-4, 6, "第四剑自足下挑起");
     }
@@ -160,12 +169,15 @@ export function combat(p: Page) {
       shift(3*retry,-8*retry,"循旧痕卸劲");
     const ward=breakWard(beat,1,d.effect,move);
     if(ward)adjustments.push(ward);
+    if(extra && move===extra.move && !fourth && !nail)shift(0,0,extra.name);
+    const foundation=foundationEcho(s,d,d.effect,move,correct);
+    if(foundation)adjustments.push(foundation);
     const intent = planForm?.(move,art);
-    const echo = intent?.resolve(move === expected);
+    const echo = intent?.resolve(correct);
     if(echo)adjustments.push(echo);
     const quote = rivalExchange(s, e.name, {
       battle: d,
-      encounter: { ...e, pattern: [expected], coreOpen: expected === "strike" },
+      encounter,
       power,
       move,
       effect: d.effect,
@@ -236,10 +248,12 @@ export function combat(p: Page) {
   if (key === "flow") frame.current = concealed ? "hidden" : expected;
   frame.motion = plan?.style.motion ?? "";
   Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name,beat));
-  if (key === "pei" && f.fourth && d.turn === 3)
+  if(!d.turn)frame.reading += "。可用"+weakness(threat(key,e.kind)).hint+"。";
+  if (fourth)
     frame.tell = "第四剑 · 足下霜动，辨影可截。" + frame.tell;
-  if (key === "ye" && f.heldStake && d.turn === 2)
+  if (nail)
     frame.tell = "末钉前少了一响，辨影可破。" + frame.tell;
+  if(extra && !fourth && !nail)frame.tell=openingText(extra)+" · "+frame.tell;
   const insight = readExchange(
     choices, concealed, d.turn, Math.max(retry, lead ? 2 : 0),
     s.growth.training[main] >= 2 || s.mastery >= 6,
