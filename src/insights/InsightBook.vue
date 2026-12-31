@@ -1,0 +1,401 @@
+<script setup lang="ts">
+import { computed, ref, watch, nextTick } from "vue";
+import type { State } from "../world";
+import { place } from "../wayfaring/volume-atlas";
+import { learned, lessons } from "./lessons";
+import { trigger, vesselName, gifts, strengths, carried } from "./combat";
+import { missed, visibleLead } from "./trail";
+import { pursuit } from "./treasures";
+import { canPrepare } from "./prepare";
+
+const props = defineProps<{ game: State; locked: boolean; hide: boolean }>();
+const emit = defineEmits<{ take: [action: string] }>();
+const book = ref<HTMLDialogElement>(),
+  choice = ref(""),
+  filter = ref(""),
+  leads = ref(false);
+const entries = Object.keys(lessons);
+const selected = computed(() => props.game.qiJourney.volume?.mantra);
+const available = computed(() => canPrepare(props.game));
+const known = computed(
+  () => new Set(entries.filter((k) => learned(props.game, k))),
+);
+const just = ref("");
+let previous = known.value;
+watch(
+  () => props.game,
+  () => {
+    if (!available.value) return;
+    const now = known.value;
+    just.value = [...now].reverse().find((k) => !previous.has(k)) || "";
+    previous = now;
+  },
+);
+const here = computed(() => {
+  const s = props.game;
+  const scene = s.high?.scene || s.second?.scene || s.qiJourney.volume!.scene;
+  const alias: Record<string, string> = s.high
+    ? {
+        imprint: "seal",
+        forgeRace: "blade",
+        pool: "lotus",
+        test: "storm",
+        heart: "clearSky",
+      }
+    : s.second
+      ? {
+          threshold: "probe",
+          split: "cliff",
+          commission: "mirror",
+          fire: "forge",
+          outer: "array",
+          core: "golden",
+        }
+      : { gear: "home", dose: "founding" };
+  return place(s) || alias[scene] || scene;
+});
+const current = computed(
+  () => just.value || selected.value || [...known.value].at(-1),
+);
+const nearby = computed(() => {
+  const s = props.game;
+  const k = here.value === "outer" ? "array" : here.value;
+  return Object.hasOwn(lessons, k) &&
+    !known.value.has(k) &&
+    !missed(s, k) &&
+    lessons[k]!.realm <= s.realm + 1
+    ? k
+    : "";
+});
+const missedKeys = computed(
+  () => new Set(entries.filter((k) => !!missed(props.game, k))),
+);
+const owned = computed(() => carried(props.game, a.value.tool));
+const closed = computed(() =>
+  choice.value ? missed(props.game, choice.value) : "",
+);
+const a = computed(() => lessons[choice.value]!);
+const bond = computed(() => lessons[a.value.pair]!);
+const boost = computed(() => strengths(props.game, choice.value));
+const results = computed(() =>
+  entries
+    .filter((k) => {
+      const x = lessons[k]!;
+      return (
+        known.value.has(k) !== leads.value &&
+        (known.value.has(k) ||
+          visibleLead(props.game, k) ||
+          k === choice.value) &&
+        (x.site + x.name + vesselName(x.tool) + x.gift + trigger(k)).includes(
+          filter.value.trim(),
+        )
+      );
+    })
+    .reverse()
+    .sort(
+      (a, b) =>
+        Number(missedKeys.value.has(a)) - Number(missedKeys.value.has(b)),
+    ),
+);
+function select(k: string) {
+  choice.value = k;
+  leads.value = !known.value.has(k);
+  filter.value = "";
+  nextTick(() =>
+    book.value
+      ?.querySelector('[aria-current="true"]')
+      ?.scrollIntoView({ block: "nearest" }),
+  );
+}
+function open() {
+  select(just.value || nearby.value || current.value!);
+  book.value!.showModal();
+}
+function tab(unknown: boolean) {
+  leads.value = unknown;
+  filter.value = "";
+  if (results.value[0]) choice.value = results.value[0];
+}
+function take() {
+  book.value?.close();
+  emit(
+    "take",
+    "insight-" + (choice.value === selected.value ? "off" : choice.value),
+  );
+}
+</script>
+<template>
+  <small
+    v-if="
+      selected &&
+      (game.high?.duel ||
+        game.second?.duel ||
+        game.qiJourney.volume?.scene === 'duel')
+    "
+    class="active-form"
+    >{{ lessons[selected]!.name }} · {{ trigger(selected) }}破招</small
+  >
+  <button
+    v-if="!hide && available && current"
+    class="ink"
+    data-insights
+    :disabled="locked"
+    @click="open"
+  >
+    {{ just ? "新悟" : nearby ? "寻迹" : selected ? "携式" : "参悟" }} ·
+    {{ lessons[just || nearby || current]!.name }}　›
+  </button>
+  <Teleport to="body">
+    <dialog
+      ref="book"
+      class="ink-book"
+      aria-label="山河参悟"
+      @keydown.stop
+      @close="choice = ''"
+    >
+      <template v-if="choice">
+        <header>
+          <strong>山 河 参 悟</strong><span>只携一式 · 破招方能奏效</span
+          ><button @click="book?.close()">合卷　×</button>
+        </header>
+        <div class="spread">
+          <section>
+            <div class="tabs">
+              <button :aria-pressed="!leads" @click="tab(false)">
+                已悟 {{ known.size }}</button
+              ><button :aria-pressed="leads" @click="tab(true)">寻迹</button>
+            </div>
+            <input
+              v-model="filter"
+              type="search"
+              placeholder="地名、器物、招式或时机"
+              aria-label="查找参悟"
+            />
+            <nav>
+              <button
+                v-for="k in results"
+                :key="k"
+                :data-lesson="k"
+                :aria-current="choice === k"
+                @click="choice = k"
+              >
+                {{ selected === k ? "◆ " : "" }}{{ lessons[k]!.name }}
+                <small>{{
+                  missedKeys.has(k) ? "已错过" : lessons[k]!.site
+                }}</small>
+              </button>
+              <p v-if="!results.length">卷内未见匹配的招式。</p>
+            </nav>
+          </section>
+          <article>
+            <small
+              >{{ ["炼气", "筑基", "金丹", "元婴"][a.realm] }}　／　{{
+                a.site
+              }}
+              ·
+              {{
+                known.has(choice) ? "已悟" : closed ? "已错过" : "线索"
+              }}</small
+            >
+            <h2>{{ a.name }}</h2>
+            <p>{{ closed || a.clue }}</p>
+            <b>{{ trigger(choice) }}破招 · {{ a.gift }}</b>
+            <p>{{ gifts[a.gift] }}。</p>
+            <button class="link" @click="select(a.pair)">
+              {{
+                boost.pair
+                  ? "已合参"
+                  : missedKeys.has(a.pair)
+                    ? "未得"
+                    : "可合参"
+              }}
+              · {{ bond.site }}「{{ bond.name }}」　›
+            </button>
+            <small>{{
+              missed(game, a.pair) || "悟得两式，所携此式威力更强。"
+            }}</small>
+            <h3>
+              {{ boost.armed ? "在御" : owned ? "在囊" : "相合" }} ·
+              {{ vesselName(a.tool) }}
+            </h3>
+            <p>
+              {{
+                boost.armed
+                  ? "御器增力。"
+                  : owned
+                    ? "此器已得，须出战才可增力。"
+                    : pursuit[a.tool]
+              }}
+              {{
+                boost.main
+                  ? "同御时，" +
+                    {
+                      blade: "听松增伤",
+                      spring: "长春回气",
+                      breath: "归元卸力",
+                    }[boost.main] +
+                    "。"
+                  : "主修暂歇。"
+              }}
+            </p>
+            <small v-if="selected && choice !== selected"
+              >正携「{{ lessons[selected]!.name }}」·
+              {{ trigger(selected) }}破招</small
+            >
+            <small v-if="known.has(choice)" class="risk"
+              >携式引动强敌变招。依征兆连出两招可反震，失守则重伤。</small
+            >
+            <button
+              v-if="known.has(choice)"
+              :data-prepare="choice"
+              :disabled="!available || locked"
+              @click="take"
+            >
+              {{
+                selected === choice
+                  ? "收起此式"
+                  : selected
+                    ? "换下「" + lessons[selected]!.name + "」"
+                    : "携此式入战"
+              }}
+            </button>
+          </article>
+        </div>
+      </template>
+    </dialog>
+  </Teleport>
+</template>
+<style scoped>
+.action-bank .active-form {
+  color: #95deca;
+  font-size: 0.84em;
+  letter-spacing: 0.035em;
+}
+.action-bank button.ink {
+  padding: 0.32em 0.72em;
+  color: #ffdc94;
+  border: 1px solid #b7a46670;
+  font-size: 0.89em;
+  background: linear-gradient(100deg, #54422866, #102724);
+  letter-spacing: 0.06em;
+}
+.ink-book {
+  color: #f9ebcc;
+  background: linear-gradient(120deg, #173533, #0a1b1e);
+  border: 1px solid #a69868;
+  border-radius: 6px;
+  width: min(820px, 92vw);
+  padding: 1.3em;
+  font: clamp(14px, 1.12vw, 18px)/1.55 system-ui;
+  box-shadow: 0 12px 64px #000a;
+}
+.ink-book::backdrop {
+  background: #020c10bb;
+}
+header,
+.tabs,
+.link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+header {
+  padding-bottom: 0.8em;
+  border-bottom: 1px solid #ddc07a55;
+}
+header strong,
+h2,
+b,
+h3 {
+  color: #ffda91;
+  font-family: serif;
+}
+header strong {
+  font-size: 1.35em;
+}
+header span,
+small {
+  color: #b6ccc0;
+  font-size: 0.87em;
+}
+.spread {
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  gap: 1.35em;
+  height: min(31em, 70vh);
+  padding-top: 1em;
+}
+section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.ink-book button,
+input {
+  font: inherit;
+  padding: 0.4em 0.65em;
+  background: #0b2525;
+  border: 1px solid #a699674d;
+  color: inherit;
+  border-radius: 4px;
+}
+.tabs button {
+  flex: 1;
+}
+.ink-book button:hover,
+.ink-book [aria-current="true"],
+.ink-book [aria-pressed="true"] {
+  background: #415043;
+  color: #ffe4aa;
+  border-color: #c7ac6c;
+}
+input {
+  margin: 0.45em 0;
+  width: 100%;
+}
+nav,
+article {
+  overflow: auto;
+  scrollbar-color: #92815d transparent;
+  padding-right: 0.4em;
+}
+nav button,
+.link {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 0.3em;
+}
+nav small {
+  float: right;
+}
+h2,
+h3,
+p {
+  margin: 0.38em 0 0.66em;
+}
+.risk {
+  display: block;
+  color: #e3bf89;
+  margin: 0.35em 0;
+}
+h2 {
+  font-size: 1.7em;
+  letter-spacing: 0.13em;
+}
+h3 {
+  font-size: 1.07em;
+  margin-top: 0.85em;
+}
+.ink-book [data-prepare] {
+  color: #2a2314;
+  background: #ecc47e;
+  border: 1px solid #fae2b0;
+  width: 100%;
+  font-weight: bold;
+}
+.ink-book [data-prepare]:hover {
+  background: #ffe5ae;
+}
+</style>

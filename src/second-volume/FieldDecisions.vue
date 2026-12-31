@@ -3,6 +3,8 @@ import { computed, ref, watch } from "vue";
 import type { State } from "../world";
 import { memoryFigure } from "../threshold/echo";
 import { sceneFigure } from "./attire";
+import { bladeLead } from "../high-realms/tide-blade";
+import { risingSign } from "../high-realms/water-signs";
 import { heartMemory } from "../high-realms/heart-mirror";
 
 type Action = { months?: number; id: string; text: string; hint: string; blocked: string };
@@ -23,6 +25,8 @@ watch(
 const stage = computed(
   () => props.game.high?.scene ?? props.game.second!.scene,
 );
+const lead = computed(() => bladeLead(props.game));
+const up = computed(() => risingSign(props.game.high?.started ?? 0, stage.value === "test"));
 const turns = computed(() => props.game.foundationJourney.cliff?.turns ?? []);
 const he = computed(() => sceneFigure(props.game, "贺崇"));
 const split = computed(() => !props.game.high && stage.value === "split");
@@ -103,8 +107,9 @@ const sites = computed<Site[]>(() => {
       ];
     case "pool":
       return [
-        ["embryo", "取剑胚", "sword", 43, 43],
-        ["sword", "温剑", "sword-refined", 43, 43],
+        ["embryo", "取剑胚", "tide-embryo", 43, 43],
+        ["sword", "温剑", "tide-blade", 41, 43],
+        ["fireBlade", "引地火", "spirit-lantern", 50, 51],
         ["lotus", "守首采", "lingyun-fern", 59, 46],
         ["pool", "潜入毒池", "ziyun-root", 51, 69],
       ];
@@ -172,10 +177,21 @@ const focus = computed(
 </script>
 <template>
   <div
-    v-if="objects.length || child || stage === 'verdict'"
+    v-if="lead || objects.length || child || stage === 'verdict'"
     class="field"
     @keydown.esc="picked = ''"
   >
+    <button v-if="lead" type="button" class="prop blade-trace" data-artifact="tideBlade"
+      :disabled="locked" :aria-expanded="picked === 'bladeTrace'"
+      @click="picked = picked === 'bladeTrace' ? '' : 'bladeTrace'">
+      <img src="/art/golden-artifact/tide-blade.webp" alt=""><span>{{ lead.clue }}</span>
+    </button>
+    <div v-if="lead && picked==='bladeTrace'" class="confirm blade-reading">
+      <strong>离照法宝 · 潮纹剑</strong>
+      <span>{{ lead.art }}</span>
+      <span>{{ lead.path }}{{ lead.fire }}</span>
+      <button type="button" @click="picked = ''">收起剑影</button>
+    </div>
     <i v-if="student || child" class="pupil" :class="{ junior: student, bow: child && !objects.length }" role="img" :aria-label="student ? '剑院后学' : '持帖少年'"></i>
     <div v-if="stage === 'afterbolt'" class="bolt" aria-hidden="true">
       <img src="/art/nascent-tribulation/lightning-strike-v1.webp" alt="">
@@ -199,6 +215,13 @@ const focus = computed(
       <g v-else fill="none" stroke="#fff1c0">
         <path d="M30 22q46 4 59 0t65 3l15-2 9 4 17-3 27 2M51 29q50-7 109 2l34-1M33 119l43-5 65 3 23-6 29 5 20-2 9 3M60 121l54-1 44 2 24-4 13 3"/>
         <path v-for="i in 12" :key="i" :d="'M'+(48+i*12)+' 26v'+(i%3 ? 5 : 11)" />
+      </g>
+      <g v-for="i in [0,1]" :key="i" :transform="stage==='test' ? 'translate('+(i?78:245)+' 70)' : 'translate(122 '+(i?119:24)+')'">
+        <g v-if="up===i" class="rising">
+          <path d="M-22 7Q0 -5 22 7M-14 -2Q0 -11 14 -2M-7 -10Q0 -16 7 -10" stroke="#e5fff8" stroke-width="2"/>
+          <circle cy="-21" r="3" fill="#defbf8"/>
+        </g>
+        <g v-else class="settling"><ellipse rx="33" ry="7"/><ellipse rx="21" ry="4"/></g>
       </g>
     </svg>
     <div v-if="echo" class="mirror-life">
@@ -329,12 +352,12 @@ const focus = computed(
       :aria-expanded="picked === act.id"
       @click="picked = picked === act.id ? '' : act.id"
     >
-      <img v-if="art" :src="'/art/items/' + art + '.webp'" alt="" /><span>{{
+      <img v-if="art" :src="(art.startsWith('tide-') ? '/art/golden-artifact/' : '/art/items/') + art + '.webp'" alt="" /><span>{{
         label
       }}</span>
     </button>
     <div v-if="focus" class="confirm">
-      <span><template v-if="focus.months && focus.id.startsWith('follow-')">{{ focus.months }} 月 · </template>{{ focus.blocked || focus.hint || focus.text }}</span>
+      <span><template v-if="focus.months && (focus.id.startsWith('follow-') || ['sword','embryo','fireBlade','lotus'].includes(focus.id))">{{ focus.months }} 月 · </template>{{ focus.blocked || focus.hint || focus.text }}</span>
       <button
         type="button"
         :data-commit="focus.id"
@@ -360,6 +383,12 @@ const focus = computed(
 .bolt img {position:absolute; object-fit:contain; filter:drop-shadow(0 0 12px #ffe3ac)}
 .bolt img:first-child {left:33%;top:20%;width:34%;height:39%;transform:rotate(68deg)}
 .bolt img:last-child {left:65%;width:12%;height:16%;top:41%;transform:rotate(-11deg)}
+@media (prefers-reduced-motion:no-preference) {
+  .rising {animation:swell 2s ease-in-out infinite}
+  .settling {animation:scatter 2s ease-out infinite}
+}
+@keyframes swell {0%{transform:translateY(5px);opacity:.5}75%,100%{transform:translateY(-14px)}}
+@keyframes scatter {to{transform:scaleX(1.8);opacity:.06}}
 .water-mirror {
   position:absolute; width:48%; left:41%; top:41%;
   fill:none; stroke:#b9f6ef; stroke-width:1.25;
@@ -514,6 +543,22 @@ const focus = computed(
   border: 1px solid #bfa878;
   border-radius: 4px;
 }
+.blade-trace { top: 49%; left: 50% }
+.blade-trace img { width: 12vh; filter: drop-shadow(0 0 8px #adffed) }
+@media (max-height: 620px), (max-width: 1050px) {
+  .prop:is([data-field="fireBlade"], [data-field="pool"], [data-field="sword"], [data-field="lotus"]) img {
+    width: 6vh;
+  }
+  .field .prop:is([data-field="fireBlade"], [data-field="sword"], [data-field="lotus"]) span {
+    padding-inline: .45em;
+  }
+}
+.field .blade-reading {
+  left: 15%; right: 15%; gap: .25em .9em;
+  color: #fff1ce; line-height: 1.55;
+}
+.blade-reading strong { color: #f7d080 }
+.blade-reading span:last-of-type { text-wrap: pretty }
 .needle-wheel {
   position: absolute;
   left: 47%;

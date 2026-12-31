@@ -192,6 +192,15 @@ header button:first-of-type {
   margin-top: 3px;
 }
 /* The left side of the mountain path falls away below the tree. */
+.volume-view[data-stage="trial"] .hero-body {
+  left: 45%;
+}
+.volume-view[data-stage="trial"] .field-item {
+  left: 66%;
+}
+.volume-view.fighting .actor-body[data-foe="marten"] {
+  height: 27%;
+}
 .volume-view[data-stage="track"] .hero-body {
   left: calc(49vw - 14.5%);
 }

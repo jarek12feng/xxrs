@@ -1,3 +1,5 @@
+import { secretBeat, breakWard } from "../combat";
+import { insightTurn, poised } from "../insights/combat";
 import {
   autoDecision,
   executeBattleAction,
@@ -15,6 +17,7 @@ import {
   readiness,
   chainWindow,
 } from "../combat/game";
+import { openingLesson } from "./lessons";
 import type { Page } from "./actions";
 import { changing, familiar, opponent, responses } from "./encounters";
 
@@ -22,7 +25,8 @@ export function exchangeOptions(p: Page) {
   const { v, s, f, main } = p;
   const { foe } = v;
   const target = opponent(v);
-  const expected = responses[v.roll % 3]!;
+  const beat=v.mantra?secretBeat(0,foe,v.turn):undefined;
+  const expected = beat?.impact ? beat.answer : responses[v.roll % 3]!;
   const power = readiness(s, 1);
   const battle: BattleState = {
     hp: v.hp,
@@ -47,6 +51,13 @@ export function exchangeOptions(p: Page) {
     terrain: foe === "yan" || foe === "snake" ? "wet" : "plain",
   });
   const adjustments: CombatAdjustment[] = [];
+  const lesson = openingLesson(s);
+  if (lesson) adjustments.push({
+    phase: "exchange",
+    damage: 22,
+    incoming: 0,
+    note: lesson.benefit,
+  });
   const current = v.shallows?.sluice?.result;
   if (foe === "duan" && !v.turn && current)
     adjustments.push({
@@ -80,13 +91,13 @@ export function exchangeOptions(p: Page) {
       damage: 0,
       note: "试阵护身。",
     });
-  const opening = familiar(v, main);
+  const opening = Math.max(lesson ? 1 : 0, familiar(v, main));
   const learned =
     v.turn < opening ||
     (f.clue && foe === "badger") ||
     (foe === "duan" && f.tunnel && !f.lied && !f.cut);
   const concealed =
-    !learned &&
+    !beat?.impact && !learned &&
     changing(v) &&
     !(expected === "discern" && (f.ready || (arrayCore && f.trace)));
   function option(
@@ -96,18 +107,20 @@ export function exchangeOptions(p: Page) {
     art?: CombatArt,
     useHerbs = false,
   ) {
-    const blocked = !!(f.shield && move !== expected);
+    const blocked = !!(!lesson && f.shield && move !== expected);
+    const echo = insightTurn(s,battle,v.prev,move,move===expected);
+    const ward=breakWard(beat,0,v.prev,move);
     const quote = tacticalPreview(s, {
       battle,
       encounter,
       power,
       move,
       effect: v.prev,
-      adjustments,
+      adjustments: [...adjustments,...(ward?[ward]:[]),...(echo?[echo]:[])],
       arrayCore,
       useHerbs,
       counterplay: { foe: target.kind, realm: 0, exposedArray: arrayCore },
-      interrupted: blocked ? "护腕碎裂，挡下这一击。" : undefined,
+      interrupted: blocked ? "护腕碎裂，挡下这一击。" : lesson?.opening,
       art: art ? { id: art, context } : undefined,
     });
     if (!quote) return;
@@ -122,6 +135,7 @@ export function exchangeOptions(p: Page) {
     const { damage, incoming, healing, herbs } = result;
     return {
       id,
+      echo:[ward?.note,echo?.note].filter(Boolean).join(" · "), poised:poised(s,battle,v.prev,move),
       name,
       move,
       blocked,
@@ -180,6 +194,7 @@ export function exchangeOptions(p: Page) {
   );
   return {
     choices,
+    lesson,
     automatic: choices.find((c) => c.id === decision?.id),
     opening,
   };

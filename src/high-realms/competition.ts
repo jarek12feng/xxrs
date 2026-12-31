@@ -70,11 +70,11 @@ export function raceHint(s: State, k: string, legacy: number, arrival: number) {
         (left ? "余 " + left + " 月。" : "只够当场取拓。");
 }
 export function implement(s: State, k: string) {
-  const tool = ["starSea", "skyWall", "hangingStone"].includes(k)
+  const tool = ["starSea", "skyWall", "hangingStone", "lastStep"].includes(k)
     ? "spiritPearl"
-    : ["twinRiver", "undercurrent", "headwater"].includes(k)
+    : ["twinRiver", "undercurrent", "headwater", "inkstone", "thunderWell"].includes(k)
       ? "tideSeal"
-      : ["heavenScale", "shuttle", "starRuins"].includes(k)
+      : ["heavenScale", "shuttle", "starRuins", "palace"].includes(k)
         ? "tideBlade"
         : undefined;
   return tool && combatTools(s).includes(tool) ? tool : undefined;

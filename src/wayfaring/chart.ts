@@ -1,3 +1,4 @@
+import { trailNotes } from "../insights/trail";
 import type { State } from "../world";
 import { canGraft, orchardHint } from "../high-realms/orchard";
 import { routeInfo, traces } from "../high-realms/expeditions";
@@ -259,11 +260,12 @@ export function mapRoutes(s: State, options: readonly Option[]) {
         point,
         months,
         detail,
-        notes:
-          info?.notes ??
-          (s.second?.scene === "roads"
+        notes: [
+          ...(info?.notes ?? (s.second?.scene === "roads"
             ? ["三地择一。取髓炼化后，余下两地会有别人赶到。"]
-            : []),
+            : [])),
+          ...(key && (!info || info.known || !traces[k]) ? trailNotes(s,key) : []),
+        ],
         label,
         clues: options.filter(
           (c) => c.id === "scout-" + k || c.id === "watch-" + k,

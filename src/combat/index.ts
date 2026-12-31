@@ -1,3 +1,4 @@
+export { secretBeat, breakWard } from "./secret-trial";
 export { readSigns } from "./signs";
 /** Public, framework-independent battle interface. No story, storage, clock or global state. */
 export { enemyCounter } from "./counterplay";
@@ -74,4 +75,4 @@ export { lineageArts, lineageAccess, lineageReady, isLineageArt, type LineageArt
 
 export { companions, companionTurn, companionHint, validForge, type Forge, type Companion } from "./companion-relic";
 export { blindResponse, preparation, vesselEcho, vesselTurn, vesselResponse, vesselHint } from "./build-plan";
-export { trialCurrent, channelExchange, type Channel, trialBeat, trialExchange, trialSetup } from "./trial";
+export { thunderFork, thunderForm, trialCurrent, channelExchange, type Channel, trialBeat, trialExchange, trialSetup } from "./trial";

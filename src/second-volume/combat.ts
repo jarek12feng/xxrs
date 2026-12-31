@@ -1,3 +1,5 @@
+import { secretBeat, breakWard } from "../combat";
+import { insightTurn, poised } from "../insights/combat";
 import { knows } from "../economy/holdings";
 import {
   readExchange, recordRead,
@@ -34,7 +36,8 @@ export function combat(p: Page) {
   p.list.length = 0;
   if (!source?.finish) return;
   const plan = rivalIntent(d, e.name, d.maxEnemy!);
-  const expected = plan?.skill.response ?? stance[d.roll % 3]!;
+  const beat=plan||!b.mantra?undefined:secretBeat(1,key,d.turn);
+  const expected = plan?.skill.response ?? (beat?.impact?beat.answer:stance[d.roll % 3]!);
   const power = foundationPower(s);
   const context = gameArtContext(s, {
     previous: d.effect,
@@ -53,7 +56,7 @@ export function combat(p: Page) {
     (key === "moon" && (f.measured || v.mirror === "me")) ||
     (key === "flow" && f.before);
   const concealed =
-    (!lead || d.turn > 1) &&
+    !beat?.impact && (!lead || d.turn > 1) &&
     d.roll < e.veil - retry * 14 - (main === "breath" ? 9 : 0);
   const edge =
     main === "spring" ? "guard" : main === "blade" ? "strike" : "discern";
@@ -152,6 +155,10 @@ export function combat(p: Page) {
     if (key === "final" && f.scar && move === "guard")
       shift(5, -3, "左手回剑慢半拍");
     if (f.reserve) shift(2, -4, "护身符");
+    const ward=breakWard(beat,1,d.effect,move);
+    if(ward)adjustments.push(ward);
+    const echo=insightTurn(s,d,d.effect,move,move===expected);
+    if(echo)adjustments.push(echo);
     const quote = rivalExchange(s, e.name, {
       battle: d,
       encounter: { ...e, pattern: [expected], coreOpen: expected === "strike" },
@@ -222,7 +229,7 @@ export function combat(p: Page) {
   frame.actor = e.name;
   if (key === "flow") frame.current = concealed ? "hidden" : expected;
   frame.motion = plan?.style.motion ?? "";
-  Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name));
+  Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name,beat));
   if (key === "pei" && f.fourth && d.turn === 3)
     frame.tell = "第四剑 · 足下霜动，辨影可截。" + frame.tell;
   if (key === "ye" && f.heldStake && d.turn === 2)
@@ -291,7 +298,7 @@ export function combat(p: Page) {
   }
   for (const c of choices) {
     const preview = insight.describe(c.forecast, c.move, "", c.id);
-    const entry = add(c.id, c.name, preview.hint, () => play(c));
+    const entry = add(c.id, c.name, (poised(s,d,d.effect,c.move)?"悟 · ":"")+preview.hint, () => play(c));
     entry.prediction = preview.prediction;
     entry.advice = !concealed && c.result.exchange.correct ? "破招" : "";
   }

@@ -1,3 +1,4 @@
+import { firstLesson } from "./lessons";
 import type { State } from "../world";
 import { names as people, yanHere } from "./ledger";
 import { rivals, tell } from "./encounters";
@@ -359,7 +360,9 @@ export function setting(s: State, landing = "") {
       return show(
         hill,
         "山门 · 历练",
-        "几张告示争的是同一段山路。选好一趟，办成结钱。",
+        firstLesson(s)?.route === "sect" && s.journey.branch === "none"
+          ? "试刀帖只收门内弟子。药谷和古阵那两张，散修也接得。"
+          : "几张告示争的是同一段山路。选好一趟，办成结钱。",
         "",
         book,
       );
@@ -621,7 +624,7 @@ export function setting(s: State, landing = "") {
       return show(
         art("realm-cinema/chamber"),
         "叩关 · " + ["引气", "稳脉", "结基"][v.edge],
-        pulses[v.edge]![v.roll % 2]!,
+        pulses[v.edge]![v.roll % 2]! + (!v.edge ? " 三息都判准，能留下完整的运气法门。" : ""),
         "",
         pill,
       );
@@ -714,6 +717,9 @@ export function setting(s: State, landing = "") {
       return show(
         (
           {
+            guard: arena,
+            marten: spring,
+            copper: vault,
             pei: arena,
             gong: market,
             duan: cave,

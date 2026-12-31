@@ -5,6 +5,10 @@ import type { Page } from "./page";
 
 // The wall reflects the tide, the pool reflects the mountain. The real opening
 // alone moves against the current. Looking and reconsidering never start a race.
+export function risingSign(started: number, pool: boolean) {
+  return (started + Number(pool)) % 2;
+}
+
 export function waterSigns(p: Page, site: "inkstone" | "undercurrent") {
   if (knowsPlace(p.s, site)) return false;
   const { s, b, has, v } = p;
@@ -34,10 +38,10 @@ export function waterSigns(p: Page, site: "inkstone" | "undercurrent") {
             : "以丹火烘开盐霜";
   // Either orientation can occur. The same life always sees the same sign,
   // even on a reload or after opening a menu. Never draw during projection.
-  const left = (v.started + Number(pool)) % 2 === 0;
+  const rise = risingSign(v.started, pool);
   const marks = pool ? ["东峰", "西峰"] : ["上痕", "下痕"];
-  const still = marks[Number(left)]!;
-  const moving = marks[Number(!left)]!;
+  const still = marks[1 - rise]!;
+  const moving = marks[rise]!;
   p.frame.story = pool
     ? "雷台下，两峰倒悬，岸上只有一座山。雨打潭面，" +
       still +

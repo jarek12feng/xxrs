@@ -1,3 +1,4 @@
+import { beforeInsights } from "./before-atlas";
 import { remains } from "../src/household/after";
 import { lives } from "../src/timeline/cultivators";
 import { solutions } from "../docs/verification/paths-1229/solve";
@@ -111,7 +112,7 @@ it("开坊、留传承前后改修均可存读；旧档沿用原设施", () => {
   expect(act(a, "main-spring", "main-breath").abode!.built).toEqual(["stars"]);
   const old = structuredClone(a);
   delete old.qiJourney.volume!.house;
-  const migrated = migrateSave({ ...old, version: 188 });
+  const migrated = migrateSave({ ...beforeInsights(old), version: 188 });
   expect(oldSchool(act(migrated, "main-spring"))).toBe("breath");
   expect(() => migrateSave({ ...a, version: 188 })).toThrow();
   homestead(b)!.shop = "spring";
@@ -241,7 +242,7 @@ it("掌门与旧卷只问一次，凝婴残图能实地辨路，交印后由后�
 });
 it("筑基答卷只能留一份，v189 不倒填师问，不接收未来选择", () => {
   const a = act(at.ferry!, "school-guard");
-  const old = migrateSave({ ...structuredClone(a), version: 189 })!;
+  const old = migrateSave({ ...beforeInsights(a), version: 189 })!;
   expect(hasAct(old, "vowGuard")).toBe(false);
   const n = act(old, "school-guardVow");
   expect(cmd(n, "school-seekVow")).toBe(n);

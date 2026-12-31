@@ -1,3 +1,10 @@
+import { beforeInsights } from "./before-atlas";
+import { bladeLead } from "../src/high-realms/tide-blade";
+import { transfer } from "../src/economy/holdings";
+import { done } from "../src/household/record";
+import { wenEnd } from "../src/household/lifetime";
+import { afterRetreat } from "../src/abode/seasons";
+import { keepsakes } from "../src/household/keepsakes";
 import { beforeAll, expect, it } from "vitest";
 import { run } from "../docs/verification/high-1229/play";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
@@ -34,7 +41,7 @@ it("三雷与余雷之间不能搁下去赶集，分念仅结算一回，旧档�
   }
   const start = frames.afterbolt!;
   expect(start.high!.formed).toBe(start.month);
-  expect(() => migrateSave({ ...start, version: 192 })).toThrow();
+  expect(() => migrateSave({ ...beforeInsights(start), version: 192 })).toThrow();
   expect(
     validState({ ...start, high: { ...start.high!, formed: start.month - 1 } }),
   ).toBe(false);
@@ -47,10 +54,10 @@ it("三雷与余雷之间不能搁下去赶集，分念仅结算一回，旧档�
     start.herbs,
   ]);
   expect(cmd(n, "divideThunder")).toBe(n);
-  const pending = migrateSave({ ...n, version: 192 });
+  const pending = migrateSave({ ...beforeInsights(n), version: 192 });
   expect(pending.high!.scene).toBe("afterbolt");
   expect(play(pending, "divideThunder").month).toBe(n.month);
-  const old = migrateSave({ ...play(n, "work4"), version: 192 });
+  const old = migrateSave({ ...beforeInsights(play(n, "work4")), version: 192 });
   expect(old.high!.scene).toBe("emerge");
   expect(play(old, "split").qiJourney.volume!.last).not.toContain("余雷");
 });
@@ -193,11 +200,11 @@ it("只认本场亲自拆过的明招，旧战不补认，错招与暗招不登�
   )!.id;
   const n = play(s, action);
   expect(n.high!.duel!.reads).toEqual([action]);
-  expect(() => migrateSave({ ...n, version: 192 })).toThrow();
+  expect(() => migrateSave({ ...beforeInsights(n), version: 192 })).toThrow();
   const wrong = play(s, action === "guard" ? "strike" : "guard");
   expect(wrong.high!.duel!.reads).toBeUndefined();
   expect(
-    migrateSave({ ...wrong, version: 192 }).high!.duel!.reads,
+    migrateSave({ ...beforeInsights(wrong), version: 192 }).high!.duel!.reads,
   ).toBeUndefined();
   const forged = structuredClone(n);
   forged.high!.duel!.reads = ["strike", "strike"];
@@ -205,4 +212,101 @@ it("只认本场亲自拆过的明招，旧战不补认，错招与暗招不登�
   v.duel!.roll = 0;
   expect(highView(s).frame.tell).toContain("气机未明");
   expect(play(s, "guard").high!.duel!.reads).toBeUndefined();
+});
+
+it("出关只见有来历的旧物，延寿、早逝和读档按实际经历分别处理", () => {
+  const before = structuredClone(frames.test!);
+  const high = before.high!;
+  high.marks = high.marks.filter((k) => k !== "lostWen" && k !== "wen");
+  high.marks.push("wen");
+  before.month = wenEnd(before) - 360;
+  before.journey.branch = "dan";
+  const later = structuredClone(before);
+  later.month += 360;
+  expect(keepsakes(before).some((item) => item.school)).toBe(false);
+  expect(keepsakes(later).find((item) => item.school)?.title).toContain("温蘅");
+  expect(afterRetreat(later, before)).toContain("温蘅用旧的针囊");
+  expect(
+    afterRetreat({ ...later, month: later.month + 240 }, later),
+  ).not.toContain("温蘅");
+  const extended = structuredClone(later);
+  done(extended, "wenRoot");
+  expect(keepsakes(extended).some((item) => item.school)).toBe(false);
+  const gone = structuredClone(later);
+  gone.high!.marks = ["lostWen"];
+  expect(keepsakes(gone).some((item) => item.school)).toBe(false);
+  const grown = play(frames.one!, "grow");
+  expect(grown.qiJourney.volume!.feedback).toMatch(/闭关.*年.*岁至/);
+  const saved = JSON.parse(JSON.stringify(grown));
+  expect(keepsakes(migrateSave(saved))).toEqual(keepsakes(grown));
+  expect(grown).toEqual(saved);
+});
+
+it("沉钟可窥潮纹剑，枯荣引火须带着灵瓶，花开当月仍需争莲", () => {
+  const s = structuredClone(frames.pool!);
+  transfer(s, 4800);
+  const lead = bladeLead(frames.bell!)!;
+  expect(lead.art).toContain("引血归根");
+  expect(lead.fire).toContain("枯荣");
+  const start = highView(s).list;
+  expect(start.find((a) => a.id === "lotus")?.hint).toContain("将错过取剑胚");
+  expect(start.find((a) => a.id === "embryo")?.hint).not.toContain("错过");
+  expect(cmd(s, "fireBlade")).toBe(s);
+  const blank = play(s, "embryo");
+  const list = highView(blank).list;
+  expect(list.find((a) => a.id === "fireBlade")?.hint).not.toContain("错过");
+  expect(list.find((a) => a.id === "sword")?.hint).toContain("将错过净莲首采");
+  const fast = play(blank, "fireBlade");
+  expect(fast.month).toBe(s.month + 6);
+  expect(fast.stones).toBe(s.stones - 4800);
+  expect(fast.treasures.artifacts).toContain("tideBlade");
+  expect(fast.qiJourney.volume!.last).toContain("引血归根");
+  expect(highView(fast).frame.story).toContain("正是首采");
+  expect(play(fast, "lotus", "dew").high!.duel!.source).toBe("dew");
+  expect(cmd(fast, "fireBlade")).toBe(fast);
+  expect(cmd(fast, "sword")).toBe(fast);
+  expect(play(s, "embryo", "fireBlade")).toEqual(fast);
+  const slow = play(blank, "sword");
+  expect(slow.month).toBe(s.month + 9);
+  expect(slow.stones).toBe(s.stones - 3600);
+  expect(slow.treasures.artifacts).toContain("tideBlade");
+  expect(cmd(slow, "lotus")).toBe(slow);
+  expect(play(slow, "pool").high!.duel!.source).toBe("pool");
+});
+
+it("误期、未领悟、停用本门、收瓶或灵石不足都不能抢火，留胚能改日再温", () => {
+  const s = structuredClone(frames.pool!);
+  transfer(s, 4800);
+  const blank = play(s, "embryo");
+  for (const lose of [
+    (x: State) => {
+      x.month++;
+    },
+    (x: State) => {
+      x.qiJourney.traces = ["mortar"];
+    },
+    (x: State) => {
+      x.outerSea.method = "clear";
+    },
+    (x: State) => {
+      x.journey.equipped = null;
+    },
+    (x: State) => {
+      transfer(x, -1200);
+    },
+  ]) {
+    const state = structuredClone(blank);
+    lose(state);
+    expect(cmd(state, "fireBlade")).toBe(state);
+    expect(
+      highView(state).list.some((a) => a.id === "sword" && !a.blocked),
+    ).toBe(true);
+  }
+  const duel = play(blank, "lotus");
+  expect(cmd(duel, "fireBlade")).toBe(duel);
+  expect(cmd(duel, "sword")).toBe(duel);
+  expect(highView(duel).list.every((a) => !a.months)).toBe(true);
+  const late = play(duel, "yieldLotus", "sword");
+  expect(late.itemGrowth.golden.blade).toBe("attuned");
+  expect(cmd(late, "lotus")).toBe(late);
 });

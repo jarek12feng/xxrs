@@ -1,3 +1,5 @@
+import { learned } from "../src/insights/lessons";
+import { visibleLead, missed } from "../src/insights/trail";
 import { beforeAtlas } from "./before-atlas";
 import { describe, it, expect } from "vitest";
 import {
@@ -199,7 +201,9 @@ describe("少年初入仙门", () => {
     );
     expect(self.story.luchi).toBe("distant");
     expect(route(self, "pass3 pei next").month).toBeLessThan(end.month);
+    expect(route(self,"pass3").qiJourney.volume!.flags.truePulse).toBe(true);
     const retreat = route(self, "miss3 stop");
+    expect(retreat.qiJourney.volume!.flags.truePulse).toBeUndefined();
     expect(retreat.qi).toBe(324);
     expect(retreat.pills).toBe(0);
     expect(retreat.realm).toBe(0);
@@ -307,6 +311,7 @@ it("长春诀与陆迟回锋、许照岚留种，育芝补丹后以泉心挡一�
   const saved = route(trial, "pulse" + ((v.roll + 1) % 2));
   expect(saved.qiJourney.volume!.last).toContain("泉心");
   expect(saved.qiJourney.volume!.flags.clear).toBeUndefined();
+  expect(saved.qiJourney.volume!.flags.truePulse).toBeUndefined();
   expect(saved.qiJourney.volume!.strain).toBe(0);
 });
 
@@ -526,6 +531,11 @@ it("保留阵枢到御剑后能参悟一次，不可重复交售", () => {
     "self work pick refine work job8 work job8 base base sit sit sit sit sit sit pill pass3",
   );
   const end = route(flight, "study next");
+  expect(missed(flight, "flight")).toBe("");
+  expect(learned(end, "flight")).toBe(true);
+  expect(missed(route(flight, "cart next"), "flight")).toContain("未能复原");
+  expect(visibleLead(flight, "golden")).toBe(true);
+  expect(visibleLead(flight, "clearSky")).toBe(false);
   expect(end.sense).toBe(flight.sense + 1);
   expect(end.qiJourney.volume!.flags.core).toBeFalsy();
   expect(migrateSave(end)).toEqual(end);
@@ -820,4 +830,130 @@ it("交锋存档拒绝多记破招和超过敌人上限的气势，连战沿用�
   expect(second.qiJourney.volume!.turn).toBe(0);
   expect(second.qiJourney.volume!.hp).toBeLessThan(v.hp);
   expect(migrateSave(second)).toEqual(second);
+});
+
+it.each([
+  ["insightful", "moss", "medicine", "wander", "逆水步"],
+  ["sturdy", "mortar", "ward", "medicine", "伏肩劲"],
+  ["perceptive", "splitCone", "guide", "sect", "归绳听劲"],
+] as const)(
+  "男主首卷 · %s 的山祠所学只改对应历练首合，保留护腕",
+  (apt, trace, method, trial, line) => {
+    const comparison = [true, false].map((learned) => {
+      let s = route(
+        createPlayerGame(
+          "江畔",
+          method === "guide" ? "sword" : "wood",
+          428,
+          apt,
+          "male",
+        ),
+        "look boat ashore",
+      );
+      for (const a of [
+        "entry:unload",
+        "entry:steady",
+        "origin:life",
+        "inspect",
+        "depart",
+        method,
+        "prepare",
+        "depart",
+        ...(learned && trace !== "mortar" ? ["entry:" + trace] : []),
+        "trail",
+        ...(learned && trace === "mortar" ? ["entry:mortar"] : []),
+        learned ? "rescueByClue" : "challenge",
+        "return",
+        "entry:seek",
+        "entry:careful",
+        ...(trial === "sect"
+          ? ["entry:review", "entry:terms"]
+          : ["entry:defer", "entry:contract"]),
+      ])
+        s = command(s, {
+          type: a.includes(":") ? "qiJourney" : "adventure",
+          action: a,
+        } as Intent);
+      if (trial === "sect") s = command(s, { type: "join", branch: "dan" });
+      s = route(
+        s,
+        "breath pledge win teach brace save sell work pick yes learn",
+      );
+      for (let n = 0; n < 22 && s.qiJourney.volume!.scene !== "trial"; n++) {
+        const choice = offers(s).find(
+          (c) =>
+            ["sit", "orbit", "wait", "pass", "training", "yes"].includes(
+              c.id,
+            ) && !c.blocked,
+        );
+        s = route(s, choice!.id);
+      }
+      expect(
+        offers(s)
+          .filter((a) => a.hint.includes("山祠所学"))
+          .map((a) => a.id),
+      ).toEqual(learned ? [trial] : []);
+      const duel = route(s, trial);
+      const quote = exchangeOptions(actions(duel)).choices.find(
+        (c) => c.id === "guard",
+      )!;
+      const after = route(duel, "guard");
+      expect(after.qiJourney.volume!.hp).toBe(quote.result.battle.hp);
+      expect(after.qiJourney.volume!.enemy).toBe(quote.result.battle.enemy);
+      expect(!!exchangeOptions(actions(after)).lesson).toBe(false);
+      expect(
+        route(migrateSave(JSON.parse(JSON.stringify(duel))), "auto"),
+      ).toEqual(route(duel, "auto"));
+      if (learned) {
+        expect(quote.blocked).toBe(false);
+        expect(quote.forecast.incoming).toBe(0);
+        expect(after.qiJourney.volume!.last).toContain(line);
+        expect(route(after, "win").qiJourney.volume!.last).toContain(line);
+      }
+      return after;
+    });
+    expect(comparison[0]!.seed).toBe(comparison[1]!.seed);
+    expect(comparison[0]!.qiJourney.volume!.enemy).toBeLessThan(
+      comparison[1]!.qiJourney.volume!.enemy,
+    );
+  },
+);
+
+it("渡口、选书、泉眼与一炉灵铁沿用同一门招式，泉眼只许悟一物", () => {
+  const book = enter();
+  expect(offers(book).find((a) => a.id === "breath")?.hint).toContain("分雨斩");
+  const pool = route(
+    book,
+    spring.replace("blade", "breath").replace("save sell", "save wage"),
+  );
+  expect(offers(pool).filter((a) => a.id.startsWith("observe-"))).toHaveLength(
+    3,
+  );
+  const read = route(pool, "observe-scaleDew");
+  expect(read.qiJourney.volume!.last).toMatch(/分雨.*融会.*分雨斩/);
+  expect([read.month, read.seed, read.herbs]).toEqual([
+    pool.month,
+    pool.seed,
+    pool.herbs,
+  ]);
+  expect(offers(read).some((a) => a.id.startsWith("observe-"))).toBe(false);
+  for (const action of ["observe-scaleDew", "observe-bladeChip"])
+    expect(
+      dispatch(read, {
+        type: "volume",
+        id: "repeat",
+        action,
+        step: read.qiJourney.volume!.step,
+      }),
+    ).toBe(read);
+  const iron = route(
+    migrateSave(JSON.parse(JSON.stringify(read))),
+    "fight win win pull sell refine contest win",
+  );
+  const sword = offers(iron).find((a) => a.id === "sword")!;
+  expect(sword.hint).toMatch(/分雨斩.*守后.*仅一炉/);
+  const equipped = route(iron, "sword");
+  expect(equipped.qiJourney.volume!.last).toContain("分雨斩");
+  expect(equipped.month - iron.month).toBe(sword.months);
+  expect(equipped.journey.equipped).toBe("sword");
 });

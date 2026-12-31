@@ -1,3 +1,4 @@
+import { lotusWindow } from "./tide-blade";
 import { beforeRetreat } from "../abode/seasons";
 import { retreatTerms, horizon, schoolRetreat } from "./retreat";
 import { lostUse, past } from "../economy/fortune";
@@ -119,10 +120,12 @@ export function page(s: State) {
     v.tries = 0;
   }
   const [furnace, valley, stele] = deadlines({ v, has });
+  const atPool = s.realm === 2 && ["pactPort", "pool"].includes(v.scene);
+  const canTakeBlade = atPool && !has("blade") && v.due - s.month === lotusWindow;
   const deadlinesHere: [number, string][] =
     s.realm === 2
-      ? ["pactPort", "pool"].includes(v.scene)
-        ? [[v.due, "净莲首采"]]
+      ? atPool && !has("lotusLost")
+        ? [[v.due, "将错过净莲首采"]]
         : []
       : v.thunderBy !== undefined
         ? [
@@ -168,6 +171,7 @@ export function page(s: State) {
                 (has("suLearn") ? 12000 : 6000) -
                 288 &&
             "恐再见不到婉宁",
+          canTakeBlade && id !== "embryo" && "将错过取剑胚",
           ...(missed || []),
         ]
           .filter(Boolean)

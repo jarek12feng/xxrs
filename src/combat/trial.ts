@@ -1,3 +1,4 @@
+import { learnedForm, signNames } from "./field-forms";
 import { moves, type Move, type CombatAdjustment } from "./types";
 import type { ArtContext } from "./arts";
 import type { Ascendant } from "./ascendant";
@@ -23,14 +24,13 @@ export function trialBeat(key: string, turn: number) {
   const impact = turn % 3 === 1;
   const sequence = name + " · 先" + moves[prepare] + "再" + moves[answer];
   return {
+    key,
     prepare,
     answer,
     impact,
     name,
     sequence,
-    clue: impact
-      ? name + " · " + moves[answer] + "可破"
-      : "下合" + sequence,
+    clue: impact ? name + " · " + moves[answer] + "可破" : "下合" + sequence,
   };
 }
 
@@ -48,7 +48,12 @@ export function trialExchange(
     damage: number,
     incoming: number,
   ): CombatAdjustment => ({ phase: "exchange", damage, incoming, note });
-  if (move !== beat.answer) return shift(beat.name + "·失守", -14, 27);
+  if (move !== beat.answer) {
+    if (beat.key === "storm1") return shift("丹裂反震·失守", -32, 27);
+    if (beat.key === "storm2") return shift("错认虚身·失守", -24, 35);
+    if (beat.key === "storm3") return shift("雷锁缠身·失守", -14, 43);
+    return shift(beat.name + "·失守", -14, 27);
+  }
   if (previous === beat.prepare) {
     if (relic === "jade" && move === "guard")
       return shift("山河砚封雷", 28, -30);
@@ -124,4 +129,65 @@ export function channelExchange(
   if (school === "breath") return shift("归元引流", 50, -49, 7);
   if (school === "spring") return shift("长春润脉", 30, -26, 28);
   return shift("顺脉导流", 44, -35);
+}
+
+// A second beat can be spent on a risky resonance instead of an ordinary
+// counter. It is a distinct wager, not a free cast of the corresponding art.
+// The actual equipped tool, active school and observed trace must all match.
+export function thunderForm(beat: ReturnType<typeof trialBeat>, c: ArtContext) {
+  if (
+    !beat?.impact ||
+    !beat.key.startsWith("storm") ||
+    c.previous !== beat.prepare ||
+    !c.mainActive
+  )
+    return;
+  const tool = c.tools.find((t) => t === "sword" || t === "vial");
+  if (!tool) return;
+  const form = learnedForm(c.main, tool, c.insight);
+  if (!form) return;
+  const depth = c.insight?.[form.sign] ?? 1;
+  const sword = tool === "sword";
+  const name = "借雷入" + (sword ? "剑" : "瓶") + " · " + form.name;
+  const note = signNames[form.sign] + (sword ? "贯雷" : "纳雷");
+  const adjustment: CombatAdjustment = {
+    phase: "exchange",
+    damage: (sword ? 44 : 12) + 6 * depth,
+    incoming: sword ? 21 : 14,
+    recovery: sword ? 0 : 20 + 4 * depth,
+    note,
+  };
+  return {
+    name,
+    adjustment,
+    move: beat.answer,
+    hint: sword ? "引雷重斩，未斩断便受反震" : "先受反震，双方仍在才能化雷回气",
+  };
+}
+
+// The impact roll is already in the save. The two signs are public, even
+// with motion disabled. Never preview either result before the wager.
+export function thunderFork(key: string, roll: number) {
+  const left = roll < 50;
+  const side = left ? "左" : "右";
+  const other = left ? "右" : "左";
+  const evidence =
+    key === "storm1"
+      ? {
+          part: "纹",
+          tell: other + "纹流向丹心，" + side + "纹渗出金光",
+          rule: "循外泄的丹气",
+        }
+      : key === "storm2"
+        ? {
+            part: "影",
+            tell: side + "影脚下泛起涟漪，" + other + "影踏水无痕",
+            rule: "真身能惊动水面",
+          }
+        : {
+            part: "锁",
+            tell: other + "锁绷直，" + side + "锁垂下半寸",
+            rule: "挑松扣，别硬扯",
+          };
+  return { ...evidence, left };
 }

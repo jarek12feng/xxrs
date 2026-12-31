@@ -1,3 +1,4 @@
+import { beforeInsights } from "./before-atlas";
 import { historyRows } from "../src/wayfaring/chart";
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
@@ -83,7 +84,7 @@ it("金丹勘路能换来手拓所需的一月，未勘直往只能另寻办法"
 });
 it("v190已经约好的期限不缩短，拒收伪造或未来的争拓时间", () => {
   const s = act(at.gate!, "paths", "scout-starSea");
-  const old = { ...structuredClone(s), version: 190 };
+  const old = { ...beforeInsights(s), version: 190 };
   expect(() => migrateSave(old)).toThrow();
   delete old.high!.routes!.starSea!.race;
   const n = migrateSave(old)!;

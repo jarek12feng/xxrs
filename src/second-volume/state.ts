@@ -157,6 +157,7 @@ const flags = [
   "returnBlade",
   "passWitness",
   "passLost",
+  "trueCore",
 ] as const;
 export type Mark = (typeof flags)[number];
 export type Duel = BattleState & Readings & {
@@ -302,6 +303,7 @@ export function validSecond(s: State, version: number) {
   )
     return false;
   if (
+    (f.trueCore && (version<194 || s.realm<2)) ||
     ((f.passWitness || f.passLost || v.duel?.source === "turnWind") &&
       (version < 181 ||
         v.route !== "frontier" ||

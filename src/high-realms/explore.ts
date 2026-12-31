@@ -1,3 +1,4 @@
+import { offering } from "../insights/treasures";
 import { journeyMonths } from "./competition";
 import { canGraft, graft, orchardHint } from "./orchard";
 import {
@@ -20,7 +21,7 @@ import { trial } from "./trial";
 import type { Page } from "./page";
 import { uses, old, lessons, places, type Lesson } from "./itinerary";
 import { secretAt, isSkySite } from "../nascent-journey/sky-road";
-import { ascendants } from "../combat";
+import { ascendants, secretBeat } from "../combat";
 import { luPresent, lives } from "../timeline/cultivators";
 import { chiRoad } from "../second-volume/return-visits";
 
@@ -291,7 +292,7 @@ export function explore(p: Page) {
       const jade = k === "inkstone",
         id = jade ? "jade" : "sky",
         gear = ascendants[id],
-        fee = soul ? 32000 : 2400;
+        offer = offering(s,id);
       show(
         jade ? "山河砚池" : "天外梭门",
         jade
@@ -304,11 +305,11 @@ export function explore(p: Page) {
       if (!t.step)
         buy(
           "prime",
-          "以器髓唤醒" + gear.name,
-          fee,
-          2,
-          jade ? "先攻或辨，再转守反震" : "先守或辨，再反击穿隙",
-          () => step(1, "器灵抬手。" + gear.hint),
+          (offer.note ? offer.note+" · 唤醒" : "以器髓唤醒") + gear.name,
+          offer.price,
+          offer.months,
+          secretBeat(s.realm, id, 0)!.clue,
+          () => step(1, "器灵抬手。" + secretBeat(s.realm, id, 0)!.clue + "。认主后，" + gear.hint),
         );
       else
         fight(

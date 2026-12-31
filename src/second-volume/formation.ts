@@ -76,11 +76,12 @@ export function formation(p: Page) {
         next.second!.scene = "core";
         b.last = "丹药尚在。你缓缓散去逆流。";
       } else if (id === "commit") {
+        if(next.realm===2 && s.ascension?.strain===0)next.second!.flags.trueCore=true;
         next.second!.scene = next.realm === 2 ? "crown" : "medicine";
         b.cue = next.realm === 2 ? "promotion" : "failure";
         b.last =
           next.realm === 2
-            ? "第一口丹息化成了云。寿元增三百年。"
+            ? "第一口丹息化成了云。寿元增三百年。"+(next.second!.flags.trueCore?"丹纹无漏，悟得「无漏金身」。":"")
             : "灵流散尽。丹药已耗，灵地还在。下次认准丹纹，外泄则收、内裂则分。可先备护脉阵。";
       }
       return next;
@@ -323,7 +324,7 @@ export function formation(p: Page) {
         rite(
           "commit",
           "叩关凝丹",
-          "耗丹一枚 · 六月 · 败则伤二重" + (a.strain ? " · 可收功留丹重整" : ""),
+          "耗丹一枚 · 六月 · 败则伤二重 · 无紊乱成丹可悟无漏金身" + (a.strain ? " · 可收功留丹重整" : ""),
           ascensionCommitError(s),
         );
       else

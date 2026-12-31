@@ -1,3 +1,5 @@
+import { secretBeat, breakWard } from "../combat";
+import { insightTurn, poised } from "../insights/combat";
 import { trialWard } from "./ordeals";
 import { cultivationStageIndex } from "../progression/cultivation";
 import { crossingStyle } from "./crossing-style";
@@ -10,7 +12,7 @@ import { rescueWithShell } from "../nascent-soul/thunder-shell";
 import { learnVictoryArt } from "../equipment/victory-arts";
 import {
   ascendantTrigger, ascendants,
-  moves, trialBeat, trialExchange, trialSetup, trialCurrent, channelExchange, type Channel,
+  moves, thunderFork, thunderForm, trialBeat, trialExchange, trialSetup, trialCurrent, channelExchange, type Channel,
   vesselResponse,
   blindResponse,
   preparation,
@@ -52,10 +54,11 @@ export function combat(p: Page) {
   const e = source.foe;
   const plan = rivalIntent(d, e.name, d.maxEnemy!);
   const beat = plan ? undefined : trialBeat(key, d.turn);
+  const site=plan||beat||(!v.trip&&!b.mantra)?undefined:secretBeat(s.realm,key,d.turn);
   const current = trialCurrent(beat, d.roll);
   const ward = trialWard(s, key);
   const exposed = ward === null;
-  const expected = plan?.skill.response ?? (beat?.impact ? beat.answer : stance[d.roll % 3]!);
+  const expected = plan?.skill.response ?? (beat?.impact ? beat.answer : site?.impact ? site.answer : stance[d.roll % 3]!);
   const pressure = realmPressure(s, e);
   const lead = s.realm > e.realm ? 4 : cultivationStageIndex(s) - e.stage;
 
@@ -81,6 +84,7 @@ export function combat(p: Page) {
       : "plain",
     dueling: d.rival?.pools,
   });
+  const resonance = thunderForm(beat, context);
   const tools = context.tools;
   const retry = v.trip
       ? 0
@@ -92,7 +96,7 @@ export function combat(p: Page) {
   const knownOpening = (!d.turn && (v.focus || retry)) || d.turn < lead;
   const echo = vesselEcho(context);
   const concealed =
-    !knownOpening && !beat?.impact && echo !== "pearl" &&
+    !knownOpening && !site?.impact && !beat?.impact && echo !== "pearl" &&
     !(s.abode?.mode === "star" && s.abode.charge && !d.turn) &&
     d.roll <
       (s.realm === 2 ? 25 : 32) -
@@ -122,6 +126,7 @@ export function combat(p: Page) {
     art?: CombatArt,
     useHerbs = false,
     channel?: Channel,
+    borrowed?: CombatAdjustment,
   ) {
     const adjustments: CombatAdjustment[] = [];
     function shift(damage: number, incoming: number, note: string) {
@@ -129,6 +134,8 @@ export function combat(p: Page) {
     }
     const trial = trialExchange(beat, d.effect, move, echo, v.focus, s.treasures.ascendant?.active);
     if (trial) adjustments.push(trial);
+    const counter=breakWard(site,s.realm,d.effect,move);
+    if(counter)adjustments.push(counter);
     if (current) {
       const flow = channelExchange(current, channel, usingMain ? main : null, exposed);
       if (flow) adjustments.push(flow);
@@ -490,6 +497,9 @@ export function combat(p: Page) {
     )
       crossingStyle(v.destiny, key, move, expected, d.turn, d.effect, shift);
 
+    if (borrowed) adjustments.push(borrowed);
+    const form=insightTurn(s,d,d.effect,move,move===expected);
+    if(form)adjustments.push(form);
     const quote = rivalExchange(s, e.name, {
       battle: d,
       encounter: { ...e, pattern: [expected], coreOpen: expected === "strike" },
@@ -618,7 +628,7 @@ export function combat(p: Page) {
       rules: { recover: false, defend: false, pursue: false },
     },
   );
-  frame.title = duelTitle(s, e);
+  if (!key.startsWith("storm")) frame.title = duelTitle(s, e);
   // These encounters can be entered from several different story locations.
   const place: Record<string, string> = {
     guardLotus: "medicine-valley-spring",
@@ -633,7 +643,7 @@ export function combat(p: Page) {
   if (place[key]) frame.background = place[key]!;
   frame.actor = e.name;
   frame.motion = plan?.style.motion ?? "";
-  Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name, beat));
+  Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name, beat??site));
   if (current) frame.tell = current.tell + (exposed ? " · 逆流伤脉" : "") + " · " + frame.tell;
   if (lead > 0) frame.tell += " · 境界压制";
   else if (pressure.uncovered) frame.tell += " · 受压 " + Math.round(pressure.damageFactor * 100) + "%伤害";
@@ -804,9 +814,32 @@ export function combat(p: Page) {
       if (c) add(id, name + " · " + moves[current.move], clue + "可" + benefit + "，误判伤脉", () => play(c)).flourish = usingMain ? { art: main } : undefined;
     }
   }
+  if (resonance && beat) {
+    const fork = thunderFork(key, d.roll);
+    frame.tell = beat.name + " · " + fork.tell + "。";
+    frame.reading += "。借雷时，" + fork.rule + "。也可照常拆招。";
+    for (const left of [true, false]) {
+      const hit = left === fork.left;
+      const part = (left ? "左" : "右") + fork.part;
+      const name = resonance.name + " · " + part;
+      // Reaching into the false opening keeps the setup stance through
+      // impact. The common trial rules resolve its failure and any rescue.
+      const c = option(left ? "thunderLeft" : "thunderRight", name,
+        hit ? resonance.move : beat.prepare, undefined, false, undefined,
+        hit ? resonance.adjustment : undefined);
+      if (!c) continue;
+      if (!hit) {
+        frame.tell += c.result.exchange.shell ? "错引会耗去护身之物。"
+          : c.result.outcome === "loss" ? (s.nascentSoul.brews === 1 ? "错引将散婴，须重炼。" : "错引将散婴。")
+          : "错引会受反震。";
+      }
+      const hint = fork.rule + "。" + resonance.hint;
+      add(c.id, name, hint, () => play(c)).flourish = { art: main };
+    }
+  }
   for (const c of choices) {
     const preview = insight.describe(c.forecast, c.move, c.charged || c.technique || "", c.id);
-    const entry = add(c.id, c.name, preview.hint, () => play(c));
+    const entry = add(c.id, c.name, (poised(s,d,d.effect,c.move)?"悟 · ":"")+preview.hint, () => play(c));
     entry.prediction = preview.prediction;
     entry.flourish = c.flourish;
     entry.advice = [

@@ -1,3 +1,7 @@
+import { learned } from "../insights/lessons";
+import { applyEquipmentChange, equipmentChangeError } from "../equipment/operations";
+import { firstLesson } from "./lessons";
+import { formReading } from "../field-signs/reading";
 import { sitting } from "./retreat";
 import { firstCraft, wage } from "../economy/livelihood";
 import { transfer } from "../economy/holdings";
@@ -665,6 +669,22 @@ export function home(p: Page) {
       back();
       break;
     case "gear":
+      if(later && !s.treasures.owned.bell && (learned(s,"spring")||learned(s,"sluice")))
+        add("castBell","照水纹铸镇岳钟","仅此一炉 · 28 石 · 三月 · 守强攻弱"+reserve(28),()=>{
+          pay(s,"me","smith",28);
+          applyEquipmentChange(s,{kind:"acquire",id:"bell"});
+          go("gear","裴铸敲了一记。钟音沉入地底，桌上那碗水连一丝涟漪也没有。可御钟护身。","vault-bronze");
+        },cost(28),3);
+      for(const id of ["bell","cord"] as const){
+        if(!s.treasures.owned[id])continue;
+        const on=s.treasures.equipped.includes(id);
+        const change={kind:on?"withdraw" as const:"deploy" as const,id};
+        const label=id==="bell"?"镇岳钟":"缚风索";
+        add("gear"+id,(on?"收回":"御使")+label,(on?"归还":"占用")+"御器两点 · "+(id==="bell"?"守势卸力":"反击卸力"),()=>{
+          applyEquipmentChange(s, change);
+          go("gear",label+(on?"收入囊中。":"应念而起。"));
+        },equipmentChangeError(s,change));
+      }
       if (!j.equipped && q.gates && (f.order || f.paidIron)) {
         const price = f.paidIron ? 12 : e.quote === 28 ? 0 : 24;
         const labor =
@@ -672,12 +692,15 @@ export function home(p: Page) {
             ? Math.ceil((price - s.stones) / 2)
             : 0;
         const cash = price - 2 * labor;
-        for (const t of ["sword", "vial"] as const)
+        for (const t of ["sword", "vial"] as const) {
+          const form = formReading(s, t);
           add(
             t,
             t === "sword" ? "订听松灵剑" : "订归元灵瓶",
-            (labor
-              ? cash + " 石 · 拉风箱 " + labor + " 月，铸器 3 月"
+            (t === "sword" ? "剑助攻" : "瓶卸力") +
+              (form ? " · " + form : "") +
+              "　" + (labor
+              ? cash + " 石 · 拉风箱 " + labor + " 月，铸器 3 月 · 仅一炉"
               : (price ? price + " 石" : "已付清") + " · 3 月 · 仅一炉") + reserve(cash),
             () => {
               pay(s, "me", "smith", cash);
@@ -692,13 +715,14 @@ export function home(p: Page) {
                   : "") +
                   (t === "sword"
                     ? "剑锋掠过，穗子无声落地。出招时能再进半寸。"
-                    : "灵瓶贴在胸前。再受震时，能卸掉一股劲。"),
+                    : "灵瓶贴在胸前。再受震时，能卸掉一股劲。") + (form ?? ""),
                 "vault-bronze",
               );
             },
             cost(cash),
             3 + labor,
           );
+        }
       }
       if (f.shed)
         add(
@@ -864,6 +888,8 @@ export function home(p: Page) {
         ["wander", "散修勘路", "copper"],
       ] as const) {
         if (k === "sect" && j.branch === "none") continue;
+        const lesson = firstLesson(s);
+        const ready = lesson?.route === k ? lesson : undefined;
         add(
           k,
           name,
@@ -880,7 +906,8 @@ export function home(p: Page) {
                 : later
                   ? 16
                   : 10) +
-            " 石"+(k==="sect"?" · 贡献 +2，四点可抵八石":""),
+            " 石" + (k === "sect" ? " · 贡献 +2，四点可抵八石" : "") +
+            (ready ? " · 山祠所学，" + ready.benefit : ""),
           () => {
             v.route = k;
             mark(
@@ -889,11 +916,11 @@ export function home(p: Page) {
             begin(
               p,
               foe,
-              k === "medicine"
+              ready?.opening ?? (k === "medicine"
                 ? "许照岚指着一行足迹。“药貂闻见香气了。守住篓子！”"
                 : k === "sect"
                   ? "师兄递来一副护腕。“铃响之前，别让刀背碰着身后的师弟。”"
-                  : "郁青铺开半幅阵图。“哪边的影子是假的？试过这一遭，图钱归你。”",
+                  : "郁青铺开半幅阵图。“哪边的影子是假的？试过这一遭，图钱归你。”"),
             );
           },
           s.injury >= 3 ? "先养伤" : "",

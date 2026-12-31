@@ -1,3 +1,5 @@
+import { forgeBlade } from "./tide-blade";
+import { formatLifeMonths } from "../progression/cultivation";
 import { stageGain } from "../progression/combat-gains";
 import {receiving} from "../household/record";
 import {growPlot} from "../household/grove";
@@ -66,7 +68,7 @@ const finalScenes = ["stayConfirm", "split", "protect", "navigate", "mark", "bey
 function immediate(p: Page) {
   const { v } = p;
   if (v.trip || v.raid || v.council?.visit || v.duel) return false;
-  return v.scene === "afterbolt" || v.scene.startsWith("storm") ||
+  return v.scene === "afterbolt" || v.scene === "lotusDuel" || v.scene.startsWith("storm") ||
     (v.scene === "one" && p.has("walkedHome"));
 }
 function stage(s:State){
@@ -242,13 +244,7 @@ function prepare(p: Page) {
       else buy("recoverArt","养伤时推演一重",cost,time,terms,recover);
     }
   }
-  if (s.itemGrowth.golden.blade === "embryo" && v.scene !== "pool")
-    buy("sword", "温养潮纹剑", 2400, 6, "引剑出战，听松前两合反击破招更利", () => {
-      s.sense = Math.max(42, s.sense);
-      s.itemGrowth.golden.blade = "attuned";
-      equip("tideBlade");
-      b.last = "潮纹剑已认主。";
-    });
+  if (v.scene !== "pool") forgeBlade(p);
   if (v.spentTool && !p.has("toolFixed")) {
     const tool = v.spentTool;
     const repair = () => {
@@ -527,17 +523,21 @@ export function runHigh(
     b.last += homecoming(p) + afterRetreat(s,input);
   settlePast(s, input);
   settleChange(s);
+  const elapsed = s.month - input.month;
+  const retreat = isRetreat(c.action) && elapsed >= 120
+    ? "闭关 " + formatLifeMonths(elapsed) + "　" + Math.floor(input.age / 12) + " 岁至 " + Math.floor(s.age / 12) + " 岁"
+    : "";
   b.feedback = (
     [
       ["灵草", s.herbs - input.herbs],
       ["伤", s.injury - input.injury],
-      ["月", s.month - input.month],
+      ["月", retreat ? 0 : elapsed],
     ] as const
   )
     .filter(([, n]) => n)
     .map(([k, n]) => k + (n > 0 ? "+" : "") + n)
     .join(" · ");
-  b.feedback = [stageGain(input, s), purseChange(s, input), b.feedback].filter(Boolean).join(" · ");
+  b.feedback = [retreat, stageGain(input, s), purseChange(s, input), b.feedback].filter(Boolean).join(" · ");
   s.log.unshift({
     month: s.month,
     kind: "story",

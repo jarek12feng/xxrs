@@ -1,3 +1,5 @@
+import { offering } from "../insights/treasures";
+import { swapNote } from "../equipment/volume-loadout";
 import { transfer } from "../economy/holdings";
 import { lives } from "../timeline/cultivators";
 import { auction, bids } from "./bidding";
@@ -29,6 +31,7 @@ export function sea(p: Page) {
     pledged = s.social.bonded;
   const shared = has("fordShared"),
     privateMap = has("fordKept");
+  const sealOffer=offering(s,"tideSeal"), pearlOffer=offering(s,"spiritPearl");
   function reach() {
     c.depth = 2;
     c.method = "inherit";
@@ -160,7 +163,7 @@ export function sea(p: Page) {
         "grand-ruins",
       );
       if (o.seal && !o.attuned)
-        buy("temper", "温养镇潮印", 2400, 6, "即刻御印", () => {
+        buy("temper", "温养镇潮印", sealOffer.price, sealOffer.months, (sealOffer.price<2400?sealOffer.note+" · ":"")+swapNote(s,"tideSeal"), () => {
           o.attuned = true;
           b.last = equip("tideSeal")
             ? "镇潮印浮在掌心。"
@@ -190,7 +193,7 @@ export function sea(p: Page) {
         "inner",
       );
       if (!o.attuned)
-        buy("temper", "温养镇潮印", 2400, 6, "纳印入掌", () => {
+        buy("temper", "温养镇潮印", sealOffer.price, sealOffer.months, (sealOffer.price<2400?sealOffer.note+" · ":"")+swapNote(s,"tideSeal"), () => {
           o.attuned = true;
           equip("tideSeal");
           b.last = "镇潮印已认主。";
@@ -528,7 +531,7 @@ export function sea(p: Page) {
         "归潮 · 定神珠",
         "指尖碰到珠子的一瞬，水里同时抬起两只手。《抱元凝神录》刻在珠心。" +
           (v.diveBy
-            ? "婉宁约你第 " + v.diveBy + " 月前到石盏。温珠须二十四个月。"
+            ? "婉宁约你第 " + v.diveBy + " 月前到石盏。温珠须" + pearlOffer.months + "个月。"
             : ""),
         "vault",
         "",
@@ -538,9 +541,9 @@ export function sea(p: Page) {
         buy(
           keep ? "inherit" : "still",
           keep ? "承接现行功法" : "转抱元守神法",
-          2400,
-          24,
-          keep ? "温珠，保留现行招式" : "温珠，辨后守护心念",
+          pearlOffer.price,
+          pearlOffer.months,
+          pearlOffer.note + (keep ? "，保留现行招式" : "，辨后守护心念")+" · "+swapNote(s,"spiritPearl"),
           () => {
             if (has("spare")) {
               c.route = "shelter";

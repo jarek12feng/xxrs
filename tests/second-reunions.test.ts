@@ -1,3 +1,4 @@
+import { beforeInsights } from "./before-atlas";
 import { beforeAtlas } from "./before-atlas";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
@@ -166,7 +167,7 @@ describe("首卷账物与二卷故人", () => {
 describe("凝丹后重访", () => {
   it("v169进行中的旧战续打，判给过的宝物、战果与钱袋原样保留", () => {
     const s = sword.at("well", "auto");
-    const old = structuredClone(s);
+    const old = beforeInsights(s);
     delete old.qiJourney.volume!.trail;
     Object.assign(old, { version: 169 });
     const continued = load(old);

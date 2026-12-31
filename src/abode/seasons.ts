@@ -1,3 +1,4 @@
+import { needleReturn, sheathReturn } from "../household/keepsakes";
 import { gardenPreview } from "../household/grove";
 import {wenEnd} from "../household/lifetime";
 import {oldSchool} from "../household/record";
@@ -13,6 +14,10 @@ import { needsGuard } from "./garden";
 export function waiting(s: State, months: number) {
   const c = s.high?.lives?.student;
   const names = [];
+  if (s.journey.branch === "jian" && s.month < lives.ji.end && s.month + months >= lives.ji.end)
+    names.push("季衡");
+  const frost = s.high?.lives?.frost;
+  if (frost && !frost.passed && s.month + months >= frost.end) names.push("骆清商");
   if (c && !c.passed && s.month + months >= c.end) names.push("砚舟");
   if (
     s.high?.marks.includes("wen") &&
@@ -94,10 +99,16 @@ export function oldThings(s: State) {
   return place + "旁，石阶已磨得发亮。";
 }
 export function afterRetreat(s: State, old: State) {
-  if (!s.abode?.built.length || s.month - old.month < 120) return "";
+  if (s.month - old.month < 120 || !s.high) return "";
+  const mail = [];
+  if (s.high.marks.includes("wen") && active(old, "wen") && !active(s, "wen"))
+    mail.push(needleReturn);
+  if (s.journey.branch === "jian" && old.month < lives.ji.end && s.month >= lives.ji.end)
+    mail.push(sheathReturn);
+  if (!s.abode?.built.length) return mail.length ? " " + mail.join("") : "";
   const v = s.high!,
     c = v.lives?.student;
-  const news = [];
+  const news = mail;
   if (c && pupilSeat(old) !== pupilSeat(s))
     news.push(pupilSeat(s).replaceAll(" · ", "，") + "。");
   if (v.bond !== "none" && active(old, v.bond)) {
@@ -110,7 +121,6 @@ export function afterRetreat(s: State, old: State) {
         : "炉前刻着两道火痕。听雪的那一道，仍比你的浅半寸。");
     else news.push("一枚温热的刀坠压着照晚的信。");
   }
-  if (v.marks.includes("wen") && active(old, "wen") && !active(s, "wen"))
-    news.push("药庐寄回了温蘅用旧的针囊。");
+
   return " " + (news.join("") || oldThings(s));
 }

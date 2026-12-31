@@ -1,10 +1,16 @@
 <script setup lang="ts">
+import InsightBook from "../insights/InsightBook.vue";
 import VolumePassage from "../wayfaring/VolumePassage.vue";
 import { useVolumePassage } from "../wayfaring/useVolumePassage";
 import People from "../relationships/People.vue";
 import MountainChart from "../wayfaring/MountainChart.vue";
 import VolumeAtlas from "../wayfaring/VolumeAtlas.vue";
 import { heroPoseArt } from "../presentation/art";
+import InspectChoice from "./InspectChoice.vue";
+import FerryRescue from "./FerryRescue.vue";
+import SpringSigns from "./SpringSigns.vue";
+import { springSigns } from "./spring-signs";
+import { formReading } from "../field-signs/reading";
 import FirstDescent from "./FirstDescent.vue";
 import SealRelease from "../puzzles/SealRelease.vue";
 import PuzzleBoard from "../puzzles/PuzzleBoard.vue";
@@ -39,6 +45,11 @@ const atBend = computed(
   () => landing.value === "cart" || "bend" in frame.value,
 );
 const list = computed(() => offers(props.game));
+const inspectable = computed(() => v.value.scene === "opening" ||
+  (v.value.scene === "gear" && list.value.some(a => a.id === "sword")));
+const signs = computed(() => springSigns(props.game));
+const aboard = computed(() => ["river", "wave"].includes(v.value.scene));
+const form = computed(() => formReading(props.game, props.game.journey.equipped ?? ""));
 const reading = ref(false);
 const duel = computed(() => v.value.scene === "duel");
 const hero = computed(() => {
@@ -120,7 +131,7 @@ async function take(action: string) {
   }
   stop();
   lock.value = true;
-  if (v.value.scene === "flight")
+  if (v.value.scene === "flight" && !action.startsWith("insight-"))
     descent.value = action === "debts" ? "" : action;
   const before = v.value.foe;
   const ok = await act(action);
@@ -294,6 +305,8 @@ const bag = computed(() => {
       <div v-if="v.scene === 'knock'" class="vital">紊乱 {{ v.strain }} 层</div>
       <SealRelease :step="v.step" :open="!!puzzle" :cue="v.cue" />
       <PuzzleBoard v-if="puzzle" :puzzle="puzzle" @move="take" />
+      <FerryRescue v-else-if="aboard" :hero="hero" :broken="v.scene === 'wave'"
+        :locked="busy || lock || paused" @take="take" />
       <FirstDescent
         v-else-if="atBend"
         :key="v.step"
@@ -304,7 +317,7 @@ const bag = computed(() => {
       />
       <img v-else :key="v.step" :src="hero" class="hero-body" alt="" />
       <button
-        v-if="frame.actor && !puzzle && !atBend"
+        v-if="!aboard && frame.actor && !puzzle && !atBend"
         class="actor-body"
         :data-foe="duel ? v.foe : undefined"
         :class="{
@@ -329,8 +342,10 @@ const bag = computed(() => {
       >
         <img :src="frame.actor" alt="" />
       </button>
+      <InspectChoice v-if="inspectable" :key="v.step" :choices="list" :forge="v.scene==='gear'"
+        :locked="busy || lock || paused" @take="take" />
       <button
-        v-if="frame.item && !puzzle && !atBend"
+        v-else-if="!aboard && !signs.length && frame.item && !puzzle && !atBend"
         class="field-item"
         @click="inspect"
         :aria-label="
@@ -341,6 +356,7 @@ const bag = computed(() => {
       >
         <img :src="frame.item" alt="" />
       </button>
+      <SpringSigns v-if="signs.length" :key="v.step" :signs="signs" :locked="busy || lock || paused" @take="take" />
       <div
         v-if="duel && v.turn"
         :key="'hit' + v.step"
@@ -371,6 +387,7 @@ const bag = computed(() => {
       <small>{{
         duel ? "观势出招" : v.scene === "home" ? "山中岁月" : "此时此地"
       }}</small>
+      <InsightBook :hide="!!(puzzle || duel)" :game="game" :locked="lock || busy || paused || log" @take="take" />
       <div
         class="deadline"
         v-if="v.scene === 'home' && v.flags.invited && !v.flags.met"
@@ -392,6 +409,7 @@ const bag = computed(() => {
         :aria-expanded="reading" @click="stop(); reading = !reading">
         {{ reading ? "收起招解" : "看破招提示" }}
       </button>
+      <small v-if="duel && reading && form">{{form}}</small>
       <button v-if="retreat || (plan && plan.count > 1)" data-retreat
         :disabled="!retreat && (busy || lock)" @click="meditate">
         {{ retreat ? "收功出关" : plan?.text }}
@@ -399,7 +417,7 @@ const bag = computed(() => {
         <span v-else>{{ plan?.hint }}</span>
       </button>
       <button
-        v-for="a in list"
+        v-for="a in list.filter(choice => !choice.id.startsWith('observe-'))"
         v-show="!puzzle || (!a.id.startsWith('alter') && !a.id.startsWith('tray'))"
         :key="v.scene + a.id"
         :data-step="a.id"
@@ -421,6 +439,7 @@ const bag = computed(() => {
       <h2>随身物与旧约</h2>
       <VolumeAtlas :game="game" :options="list" @go="id => { log = false; take(id) }" />
       <p>{{ bag }}</p>
+      <p v-if="form">{{form}}</p>
       <h3>坊间消息</h3>
       <p v-for="line in news(game)" :key="line">{{ line }}</p>
       <h3>行迹</h3>

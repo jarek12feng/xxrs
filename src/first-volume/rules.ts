@@ -1,3 +1,4 @@
+import { observeSpring } from "./spring-signs";
 import { stageGain, breakRemnant } from "../progression/combat-gains";
 import { opponent } from "./encounters";
 import { settleChange } from "../economy/holdings";
@@ -32,6 +33,7 @@ function choices(s: State) {
     if (p.v.scene === "spring" || p.v.scene === "sluice") {
       if (p.v.shallows?.[p.v.scene]?.result === "trying") p.list.length = 0;
       sluice(s, p.v.scene, p.add);
+      if (p.v.scene === "spring") observeSpring(p);
     }
   }
   if (p.v.scene === "home" && p.f.chiDebt && s.pills) {

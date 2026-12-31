@@ -51,6 +51,12 @@ const rescueWays = {
   },
 } as const;
 
+export function masteredRescue(s: State) {
+  const way = rescueWays[s.aptitude];
+  return s.social.gender === "male" && s.adventure.step === "done" &&
+    !!s.qiJourney.traces?.includes(way.trace) && s.adventure.method === way.method;
+}
+
 export function rescueWay(s: State) {
   const way = rescueWays[s.aptitude];
   return s.social.gender === "male" && s.realm === 0 && s.qiJourney.traces?.includes(way.trace)

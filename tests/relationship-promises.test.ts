@@ -1,3 +1,4 @@
+import { beforeInsights } from "./before-atlas";
 import { expect, test, beforeAll } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { highView } from "../src/high-realms/rules";
@@ -174,7 +175,7 @@ test("人情按伤期、财力和阵盘判定，实付后不能再请", () => {
 test("旧档不代答，拒收伪造婚契和跨版本回信", () => {
   const old = structuredClone(sky);
   Reflect.deleteProperty(old.qiJourney.volume!, "house");
-  const restored = migrateSave({ ...old, version: 188 })!;
+  const restored = migrateSave({ ...beforeInsights(old), version: 188 })!;
   expect(card(restored, "su").reply.some((x) => x.id === "riverVow")).toBe(
     true,
   );
@@ -182,7 +183,7 @@ test("旧档不代答，拒收伪造婚契和跨版本回信", () => {
   forged.high!.marks.push("sharedFire");
   expect(validState(forged)).toBe(false);
   old.high!.marks.push("separateShores");
-  expect(() => migrateSave({ ...old, version: 188 })).toThrow();
+  expect(() => migrateSave({ ...beforeInsights(old), version: 188 })).toThrow();
 });
 
 test("婚契不抹掉争宝的经过，助阵与共修彼此独立", () => {

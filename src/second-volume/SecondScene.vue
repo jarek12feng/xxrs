@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InsightBook from "../insights/InsightBook.vue";
 import VolumePassage from "../wayfaring/VolumePassage.vue";
 import { useVolumePassage } from "../wayfaring/useVolumePassage";
 import { epilogue } from "../high-realms/epilogue";
@@ -13,6 +14,9 @@ import { heroPoseArt } from "../presentation/art";
 import { company } from "./company";
 import { bySpot, greeting, type Spot } from "../abode/visits";
 import Courtyard from "../abode/Courtyard.vue";
+import { keepsakes as retreatMail } from "../household/keepsakes";
+import RetreatPost from "../household/RetreatPost.vue";
+import ThunderScene from "./ThunderScene.vue";
 import FieldDecisions from "./FieldDecisions.vue";
 import LongwindCurrents from "../foundation-journey/LongwindCurrents.vue";
 import FurnaceSlip from "./FurnaceSlip.vue";
@@ -79,7 +83,15 @@ watch(()=>props.game,()=>{leaf.value=-1})
 const route = computed(() => ("route" in frame.value ? frame.value.route : ""));
 const v = computed(() => props.game.second!);
 const b = computed(() => props.game.qiJourney.volume!);
+const archive = computed(() => retreatMail(props.game));
+const mail = computed(() => archive.value.filter(item => b.value.last.includes(item.notice)));
 const chart = ref<InstanceType<typeof MountainChart>>();
+const thunder = computed(() => {
+  const h = late.value;
+  return h?.scene.startsWith("storm") && !h.trip && !desk.value && !prep.value &&
+    (!h.duel ? data.value.list.some(a => a.id === h.scene && !a.blocked) : h.duel.source === h.scene)
+    ? h.scene : undefined;
+});
 const d = computed(() => late.value?.duel ?? v.value.duel);
 watch([() => late.value?.scene ?? props.game.second?.scene, () => !!d.value], () => { reading.value = false; });
 const backgrounds: Record<string, string> = {
@@ -692,6 +704,8 @@ const notes = computed(() => {
           {{ d.rival.pools.mana }}</template
         >
       </div>
+      <RetreatPost v-if="mail.length && !d && !desk && !prep && !puzzle && !late?.trip && !busy && !lock"
+        :key="b.step" :mail="mail" :hall="desks.includes('师门')" @hall="desk='师门'" />
       <TideDial ref="dial" v-if="late?.scene==='navigate' && landmarks.length" :seed="game.seed" :disabled="busy||lock" @move="take" />
       <template v-else-if="landmarks.length && !d && !prep">
         <button
@@ -740,8 +754,10 @@ const notes = computed(() => {
         :class="{ solo: !actor || atHome }"
         alt=""
       />
+      <ThunderScene v-if="thunder" :phase="thunder" :battle="late?.duel" :actions="choices"
+        :locked="busy || lock || paused" @take="take" @read="readMove"/>
       <button
-        v-if="actor && !atHome"
+        v-else-if="actor && !atHome"
         class="actor-body"
         :data-actor="speaker"
         :aria-label="page ? following?.action || '回看门外' : '查看' + speaker"
@@ -804,6 +820,7 @@ const notes = computed(() => {
       <small v-else>{{
         frame.actor ? "与" + frame.actor + "相对" : "此时此地"
       }}</small>
+      <InsightBook :hide="!!(desk || prep || puzzle || route || d || ending)" :game="game" :locked="lock || busy || paused || log" @take="take" />
       <template v-if="pages.length > 1 && !ending">
         <button v-if="following && !whole" data-next-page @click="turnPage(pageIndex + 1)">
           {{ following.action || "看" + following.title }}<span>{{ pageIndex + 1 }} / {{ pages.length }}　{{ page?.title }}</span>
@@ -901,6 +918,10 @@ const notes = computed(() => {
       <h2>随身物</h2>
       <VolumeAtlas :game="game" :options="data.list" @go="id => { log = false; take(id) }" />
       <p>{{ ledger }}</p>
+      <details v-for="item in archive" :key="item.title" class="letter-note">
+        <summary>{{item.title}} · 第 {{item.month}} 月</summary>
+        <p>{{item.text}}</p>
+      </details>
       <p v-if="game.abode">{{ dwelling }}</p>
       <p v-if="relics">{{ relics }}</p>
       <p v-if="saleReport(game)">沧澜落槌　{{ saleReport(game) }}</p>

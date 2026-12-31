@@ -38,8 +38,8 @@ export const places = {
   },
   splitCone: {
     scene: "opening",
-    x: 67,
-    y: 63,
+    x: 76,
+    y: 64,
     image: "twig",
     name: "断成两半的松枝",
     visible: (s) => s.adventure.step === "forest" && (s.adventure.ready || s.adventure.clue),

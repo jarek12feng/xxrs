@@ -1,3 +1,4 @@
+import { learned } from "../insights/lessons";
 import { prior } from "../relationships/visits/record";
 import { orchardHint } from "./orchard";
 import type { State } from "../world";
@@ -7,6 +8,20 @@ export function borrowedWay(s: State, k: string) {
   const f = s.second?.flags;
   if (!f) return "";
   switch (k) {
+    case "shuttle":
+      return learned(s,"inkstone") ? "砚池第四角压住第一道剑痕，三剑错开。" : "";
+    case "starSea":
+      return learned(s,"shadowPeak") ? "你走在倒影峰的背风线上，星贝背面的水影散了。" : "";
+    case "hangingStone":
+      return learned(s,"stele") ? "无字碑林那颗暗星正落在苔篆末笔。" : "";
+    case "skyWall":
+      return learned(s,"starRuins") ? "错开两道星纹，断层也露出一道窄缝。" : "";
+    case "thunderWell":
+      return learned(s,"skyWall") ? "你将峰罅剑痕压在水印上，雷液沿着剑痕流走。" : "";
+    case "headwater":
+      return learned(s,"pear") ? "你照旧园分水的走向拨开花根，三瓶同时倾斜。" : "";
+    case "lastStep":
+      return learned(s,"headwater") ? "三瓶水落下的轻重，恰是阶上足印的深浅。" : "";
     case "heavenScale":
       return f.furnace ? "秦照晚的炉牌贴上断索，剑痕一寸寸亮起来。" : "";
     case "palace":

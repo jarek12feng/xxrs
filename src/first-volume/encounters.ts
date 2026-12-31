@@ -1,3 +1,4 @@
+import { secretBeat } from "../combat";
 import type { Foe, Volume } from "./state";
 const creature = "qi-people-beasts/";
 export const rivals = {
@@ -144,8 +145,10 @@ export function changing(v: Volume) {
   return v.roll >= threshold;
 }
 export function tell(v: Volume) {
+  const beat=v.mantra?secretBeat(0,v.foe,v.turn):undefined;
+  if(beat?.impact)return beat.clue;
   return (
-    (changing(v) ? "忽地变招，" : "") + rivals[v.foe][2].split("|")[v.roll % 3]!
+    (changing(v) ? "忽地变招，" : "") + rivals[v.foe][2].split("|")[v.roll % 3]! + (beat?"。"+beat.clue:"")
   );
 }
 export function heardYan(v: Volume) {

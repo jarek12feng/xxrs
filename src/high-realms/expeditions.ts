@@ -1,3 +1,4 @@
+import { lessons as insights } from "../insights/lessons";
 import {
   cutOff,
   raceHint,
@@ -321,7 +322,9 @@ export function report(p: Page, k: string) {
     p.b.trail?.[tripSite(k) as Site] !== undefined
   )
     return;
-  const tool = implement(p.s, k);
+  // A seal can hold the ink channel open once there, but cannot
+  // locate the hidden pool or replace a map before departure.
+  const tool = k==="inkstone" ? undefined : implement(p.s, k);
   const start = p.s.month;
   const method =
     k === "undercurrent" && hasAct(p.s, "archive")
@@ -530,7 +533,7 @@ export function chamber(p: Page, k: string) {
     delete t.detour;
     r.path = path;
     p.b.cue = path === "late" ? "stone-echo" : "discern";
-    p.b.last = text + (path !== "late" ? " 阵理拓在了掌心。" : "");
+    p.b.last = text + (path !== "late" ? " 掌纹一热，悟得「"+insights[k]!.name+"」。" : "");
     if (path !== "late" && isSkySite(k) && t.step === 0) {
       t.step = 1;
       saveTrack(p);
@@ -618,7 +621,7 @@ export function detour(p: Page, k: string) {
   const id = p.add(
     "sideRoom",
     "探" + a.room,
-    (r ? raceNotice(p.s, k, 0) : a.sign) + " · 另寻阵理",
+    (r ? raceNotice(p.s, k, 0) : a.sign) + " · 可悟"+insights[k]!.name,
     () => {
       entry(p, k);
       p.v.trip!.detour = true;

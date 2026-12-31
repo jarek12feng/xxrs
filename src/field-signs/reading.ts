@@ -39,3 +39,13 @@ export function formReading(s: State, tool: string) {
     (bonus ? effect + " " + bonus + "。" : "")
   );
 }
+
+// Project a possible pairing before the manual or the iron is committed.
+// Always consult the same forms as the combat engine.
+export function bookReading(s: State, main: string) {
+  const marks = insightOf(s);
+  return (["sword", "vial"] as const).map(tool => {
+    const form = learnedForm(main, tool, marks);
+    return form ? " · " + signNames[form.sign] + "配" + (tool === "sword" ? "剑" : "瓶") + "「" + form.name + "」" : "";
+  }).join("");
+}

@@ -29,7 +29,7 @@ export function foundation(p: Page) {
     if(j.branch!=="none") s.recognition.innerMonth=s.month;
     go(
       "flight",
-      note + "丹田里一声轻响。剑锋托住脚底，石台上那只巨掌又抬了起来。"+(j.branch==="none"?"":"山门钟响，执事提笔把你的名字移入了"+(j.branch==="jian"?"剑院":"丹堂")+"内门册。"),
+      note + (f.truePulse?"三息无差，悟得「三息归元」。":"") + "丹田里一声轻响。剑锋托住脚底，石台上那只巨掌又抬了起来。"+(j.branch==="none"?"":"山门钟响，执事提笔把你的名字移入了"+(j.branch==="jian"?"剑院":"丹堂")+"内门册。"),
       "promotion",
     );
   }
@@ -84,7 +84,7 @@ export function foundation(p: Page) {
           link(
             "wrist",
             "认出收袖，截住剑腕",
-            "抢先开匣",
+            "渡口船工指给你看过 · 抢先开匣",
             "coffer",
             "你扣住剑腕。严策瞪大了眼。“是你！船上那个孩子……”",
             "key",
@@ -442,6 +442,8 @@ export function foundation(p: Page) {
               : "误判会添一层紊乱",
           () => {
             const right = v.roll % 2 === k;
+            if(!i && right)mark("truePulse");
+            if(!right)clear("truePulse");
             const spring = !right && canUseHerb;
             if (spring) s.herbs--;
             const saved = spring || (!right && protectedPulse);
@@ -526,7 +528,7 @@ export function foundation(p: Page) {
     }
     case "flight":
       if (f.core)
-        add("study", "御剑回石台，复原阵枢", "耗阵枢 · 神识 +1", () => {
+        add("study", "御剑回石台，复原阵枢", "耗阵枢 · 神识 +1 · 参悟踏石回锋", () => {
           clear("core");
           mark("studyCore");
           s.sense++;

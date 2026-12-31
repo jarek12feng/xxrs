@@ -59,6 +59,7 @@ const scenes = [
 ] as const;
 export type Scene = (typeof scenes)[number];
 const marks = [
+  "truePulse",
   "boat",
   "rope",
   "lamp",
@@ -234,6 +235,7 @@ export const foes = [
 export type Foe = (typeof foes)[number];
 import { validShallows, type Shallows } from "../puzzles/shallows";
 export interface Volume {
+  mantra?: string;
   visits?: Visit[];
   house?: House;
   trail?: Trail;
@@ -315,6 +317,7 @@ export function validVolume(s: State, version: number) {
     version < 165 ||
     !v ||
     typeof v !== "object" ||
+    (Object.hasOwn(v,"mantra") && (version < 194 || typeof v.mantra !== "string" || !v.mantra)) ||
     !v.flags ||
     typeof v.flags !== "object" ||
     Array.isArray(v.flags) ||
@@ -332,6 +335,7 @@ export function validVolume(s: State, version: number) {
   if (
     (version < 170 && (v.flags.beltKnot || v.flags.hiredDuan)) ||
     (v.flags.hiredDuan && !v.flags.escort) ||
+    (v.flags.truePulse && (version<194 || (!s.realm && (v.scene!=="knock" || !v.edge)))) ||
     (v.flags.stoneEcho && !v.flags.oldRoad) ||
     (v.flags.stump && v.flags.crop) ||
     (v.flags.sharedCore && !v.flags.guardian) ||
@@ -342,7 +346,7 @@ export function validVolume(s: State, version: number) {
   if (
     Object.keys(v).length !==
       Object.keys(init).length +
-        (v.visits ? 1 : 0) + (v.house ? 1 : 0) + (v.shallows ? 1 : 0) + (v.trail ? 1 : 0) -
+        (v.mantra ? 1 : 0) + (v.visits ? 1 : 0) + (v.house ? 1 : 0) + (v.shallows ? 1 : 0) + (v.trail ? 1 : 0) -
         (version === 165 ? 1 : 0) ||
     (version === 165
       ? Object.hasOwn(v, "economy") ||

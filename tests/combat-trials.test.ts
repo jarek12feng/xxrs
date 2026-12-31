@@ -1,3 +1,4 @@
+import { beforeInsights } from "./before-atlas";
 import { trialWard } from "../src/high-realms/ordeals";
 import { resonate } from "../src/equipment/resonance";
 import type { CombatAdjustment } from "../src/combat";
@@ -90,7 +91,7 @@ it("北台金丹对元婴按双方单位交手，v191在战者沿用原上限", 
   const old = prior.high!.duel!;
   old.enemyScale = 1000;
   old.maxEnemy = old.enemy = 542000;
-  const loaded = migrateSave({ ...prior, version: 191 })!;
+  const loaded = migrateSave({ ...beforeInsights(prior), version: 191 })!;
   expect(loaded.high!.duel).toEqual(old);
   expect(play(loaded, "guard").high!.duel!.enemyScale).toBe(1000);
   expect(() => migrateSave({ ...s, version: 191 })).toThrow();
@@ -282,5 +283,56 @@ it("四阶首合随主修起势，预览不落账，三阶和停用时不能冒�
     if (main === "spring") expect(active.notes).toContain("春雷破土");
     s.outerSea.method = "clear";
     expect(preview().notes).not.toContain(cue);
+  }
+});
+
+it("三雷各有失手代价，借雷须蓄势、实持相配的灵器、启用主修，自动不替人押注", () => {
+  const penalties = ["丹裂反震", "错认虚身", "雷锁缠身"];
+  for (const n of [1, 2, 3]) {
+    const name = "storm" + n;
+    const s = structuredClone(at[name]!);
+    const beat = trialBeat(name, 0)!;
+    expect(
+      trialExchange(trialBeat(name, 1), "", beat.prepare, undefined, 0)?.note,
+    ).toContain(penalties[n - 1]);
+    expect(highView(s).frame.title).toContain(["裂丹", "守神", "出窍"][n - 1]);
+    expect(s.journey.equipped).toBe("sword");
+    s.qiJourney.traces = ["bladeChip"];
+    expect(validState(s)).toBe(true);
+    const has = (t: State) =>
+      highView(t).list.some((a) => a.id === "thunderLeft");
+    expect(has(s)).toBe(false);
+    const ready = play(s, s.high!.duel!.roll < 50 ? "gatherFlow" : "ventFlow");
+    expect(has(ready)).toBe(true);
+    const counter = play(ready, beat.answer);
+    const left = ready.high!.duel!.roll < 50;
+    const drawn = play(ready, left ? "thunderLeft" : "thunderRight");
+    const wrong = play(ready, left ? "thunderRight" : "thunderLeft");
+    expect(wrong.qiJourney.volume!.last).toContain("失守");
+    expect(wrong.seed).toBe(drawn.seed);
+    expect(highView(ready).frame.tell).toContain("错引");
+    const stored = migrateSave(JSON.parse(JSON.stringify(ready)));
+    expect(play(stored, left ? "thunderLeft" : "thunderRight")).toEqual(drawn);
+    const fork = highView(ready).list.filter((a) => a.id.startsWith("thunder"));
+    expect(fork).toHaveLength(2);
+    expect(fork[0]!.hint).toBe(fork[1]!.hint);
+    expect(drawn.qiJourney.volume!.last).toContain("借雷入剑 · 孤锋");
+    expect([drawn.seed, drawn.month, drawn.herbs]).toEqual([
+      counter.seed,
+      counter.month,
+      counter.herbs,
+    ]);
+    expect(play(ready, "auto").qiJourney.volume!.last).not.toContain(
+      "借雷入剑",
+    );
+    const noForm = structuredClone(ready);
+    noForm.journey.equipped = null;
+    expect(has(noForm)).toBe(false);
+    noForm.journey.equipped = "sword";
+    delete noForm.qiJourney.traces;
+    expect(has(noForm)).toBe(false);
+    noForm.qiJourney.traces = ["bladeChip"];
+    noForm.outerSea.method = "clear";
+    expect(has(noForm)).toBe(false);
   }
 });

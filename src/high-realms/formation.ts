@@ -1,3 +1,4 @@
+import { forgeBlade, lotusWindow } from "./tide-blade";
 import { oldPractice } from "../relationships/visits/inheritance";
 import { trialBeat } from "../combat";
 import { thunderForce, wardHint } from "./ordeals";
@@ -29,7 +30,6 @@ export function formation(p: Page) {
     mark,
     buy,
     train,
-    equip,
     main,
     su,
     he,
@@ -44,7 +44,7 @@ export function formation(p: Page) {
     promised = s.social.bonded && !wife;
   const affordBoth = has("root") && !has("rootUsed") && s.herbs >= 2;
   function enter() {
-    v.due = s.month + 6;
+    v.due = s.month + lotusWindow;
     l.route = "independent";
     l.outerCleared = true;
     s.itemGrowth.golden.heard = true;
@@ -199,9 +199,12 @@ export function formation(p: Page) {
         has("lotusLost")
           ? "首采已失。池底的赤莲还没开，吞毒炉蟾伏在根下。"
           : left >= 0
-            ? "旧器室已起地火。距首采还余 " +
-              left +
-              " 月。" +
+            ? (left === 0
+                ? "莲心托起一滴露，正是首采。"
+                : (has("blade")
+                    ? "炉口的火光贴上剑纹。"
+                    : left >= lotusWindow ? "旧器室已起地火。" : "器室石门已经合拢。") +
+                  "距首采还余 " + left + " 月。") +
               (su
                 ? "婉宁把药瓶压在莲叶上。“过了这一潮，莲露归我。”"
                 : "先温剑，岸上的人就能先取药。")
@@ -212,19 +215,7 @@ export function formation(p: Page) {
         su ? "苏婉宁" : "",
         "trade-moves",
       );
-      if (left >= 6 && !has("blade"))
-        buy("embryo", "夺潮纹剑胚", 1200, 3, "三月封室，剑胚须温养", () => {
-          s.itemGrowth.golden.blade = "embryo";
-          go("pool", "剑胚已收起。现在温剑会错过首采。", "blade");
-        });
-      if (s.itemGrowth.golden.blade === "embryo")
-        buy("sword", "温养潮纹剑", 2400, 6, "引剑出战，听松前两合反击破招更利", () => {
-          s.sense = Math.max(42, s.sense);
-          s.itemGrowth.golden.blade = "attuned";
-          b.last = equip("tideBlade")
-            ? "潮纹剑出鞘。"
-            : "御器已满，请先收回旧器。";
-        });
+      forgeBlade(p, true);
       if (!has("lotusLost") && left >= 0 && su && wife)
         add(
           "shareLotus",
@@ -241,7 +232,7 @@ export function formation(p: Page) {
         add(
           "lotus",
           "守住净莲",
-          "等到花开，与人争首采",
+          left ? "等到花开，争首采" : "趁莲露未落，争首采",
           () => go("lotusDuel", "花开的一瞬，另一股灵力也缠住了莲梗。"),
           "",
           left,
@@ -307,6 +298,14 @@ export function formation(p: Page) {
           "pool",
           "她收起莲露。“第二根茎，我替你按着。”",
           "pearlPact",
+          "lotusLost",
+        );
+      else
+        next(
+          "yieldLotus",
+          "避开毒舌，舍去莲露",
+          "pool",
+          "炉蟾吞了首露。池下还有一株赤莲。",
           "lotusLost",
         );
       break;
@@ -748,7 +747,7 @@ export function formation(p: Page) {
         "break",
         !has("storm") ? "认下旧事，服丹引雷" : n.pills ? "服丹，放开掌心" : "再引劫雷",
         (n.pills ? "耗凝婴丹，" : "余药护脉，") +
-          (!has("storm") ? "每道雷与护界首合减伤" : "三雷连渡") +
+          (!has("storm") ? "每道雷与护界首合减伤" : "三雷连渡") + (!n.failures?" · 初渡无败可悟劫后开天":"") +
           (n.brews === 1 ? "，退败须重炼" : "，败可重聚") +
           (hasThunderShell(s) ? "。" + thunderShellBenefit(s) : ""),
         () => {
@@ -834,7 +833,7 @@ export function formation(p: Page) {
           v.opening = s.month;
           v.due = s.month + 60;
           v.power = 0;
-          go("afterbolt", "雷云裂开。你低头望去，自己竟还坐在台上。雷光顺着丹壳的裂纹追了上来。");
+          go("afterbolt", (n.failures?"":"三雷一气渡尽，悟得「劫后开天」。")+"雷云裂开。你低头望去，自己竟还坐在台上。雷光顺着丹壳的裂纹追了上来。");
           b.cue = "promotion";
         },
         i === 1 ? "三雷连渡，推演每过一雷减一重" : "承前雷余势 " + v.residual,

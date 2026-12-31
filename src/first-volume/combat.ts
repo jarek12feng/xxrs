@@ -5,6 +5,7 @@ import type { Foe, Volume } from "./state";
 import { moves as moveNames, startBattle } from "../combat";
 import { readiness } from "../combat/game";
 import { rivals, opponent, heardYan } from "./encounters";
+import { firstLesson } from "./lessons";
 import { exchangeOptions } from "./exchange";
 export function begin(p: Page, foe: Foe, msg = "", keep = false) {
   const { go, v, s, roll } = p;
@@ -192,6 +193,8 @@ function resolved(p: Page, win: boolean, msg: string, withdraw = false) {
     case "guard": {
       const k = q.gates;
       q.preparations[k]![v.route] = 3;
+      const lesson = firstLesson(s);
+      const memory = lesson?.foe === foe ? lesson.receipt + "。" : "";
       mark("trial");
       const pay =
         (v.route === "medicine" ? 12 : 10) +
@@ -204,7 +207,7 @@ function resolved(p: Page, win: boolean, msg: string, withdraw = false) {
       }
       return finish(
         "home",
-        "交还借来的行装。" +
+        (memory || "交还借来的行装。") +
           (v.route === "sect" ? "师门记下两点功劳。" : "雇主验过了货。") +
           "工钱 " +
           pay +
@@ -300,7 +303,7 @@ function resolved(p: Page, win: boolean, msg: string, withdraw = false) {
 export function fights(p: Page) {
   const { v, add, f, roll, cord, s } = p;
   const foe = v.foe;
-  const { choices, automatic, opening } = exchangeOptions(p);
+  const { choices, automatic, opening, lesson } = exchangeOptions(p);
   function play(row: (typeof choices)[number]) {
     const { result, move } = row;
     const { battle, exchange, outcome, damage, incoming, healing } = result;
@@ -314,6 +317,8 @@ export function fights(p: Page) {
     if (hit) v.edge++;
     if (foe === "yan") p.mark("heardYan");
     const text =
+      (row.echo ? row.echo+" · " : "") +
+      (lesson ? lesson.receipt + " · " : "") +
       (row.blocked ? "护腕碎裂。" : "") +
       row.name +
       " · " +
@@ -390,7 +395,7 @@ export function fights(p: Page) {
           " · 受击 " +
           incoming +
           (healing ? " · 回 " + healing : ""));
-    const choice = add(row.id, row.name, hint, () => play(row));
+    const choice = add(row.id, row.name, (row.poised?"悟 · ":"")+hint, () => play(row));
     if (!tutorial && !row.concealed && row.result.exchange.correct) choice.advice = "破招";
   }
   add("run", "撤出交锋", foe === "duan" ? "舍札脱身" : "让出眼前机会", () =>

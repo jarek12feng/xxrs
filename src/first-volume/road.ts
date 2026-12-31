@@ -1,3 +1,4 @@
+import { bookReading } from "../field-signs/reading";
 import { transfer } from "../economy/holdings";
 import { pay, yanHere } from "./ledger";
 import type { Page } from "./actions";
@@ -13,24 +14,24 @@ export function road(p: Page) {
         "循剑鸣望向江心",
         "药船忽然一晃",
         "wave",
-        "青衣人拢袖一剑，缆绳应声而断。药船猛地撞上石岸！",
+        "青衣人拢袖一剑，缆绳应声而断。药船猛地撞上石岸！船工脚下一滑，药篓跟着滚向舷外。",
       );
       break;
     case "wave":
       link(
         "boat",
         "抓住船工的手",
-        "药篓正往外滑",
+        "他正望着断缆的人",
         "shore",
-        "你拽住船工。他喘着气指向岸边。“那个收剑的……是严策。”",
+        "你拽住船工。他指向岸边。“瞧他那一下收袖……严策！就是他出的剑。”",
         "boat",
       );
       link(
         "basket",
         "扑过去护住药篓",
-        "记下断缆的手势",
+        "篓上的青线铜扣快崩开了",
         "shore",
-        "你抱紧药篓。断掉的绳头还挂在手腕上。",
+        "铜扣勒进掌心。你顺着青线一挑，扣松了，药篓稳稳落在怀里。船工攀住了船舷。",
         "rope",
       );
       break;
@@ -43,7 +44,7 @@ export function road(p: Page) {
         ["spring", "长春诀", "守势回气，善护药根"],
         ["breath", "归元息", "辨影破招，劳作也能吐纳"],
       ] as const)
-        add(t, name, hint, () => {
+        add(t, name, hint + bookReading(s, t), () => {
           learn(t);
           j.learning.book = true;
           s.study = 2;
@@ -290,7 +291,7 @@ export function road(p: Page) {
           begin(p, "snake", "他照你教过的姿势翻腕，索头正落进掌心。");
         });
       if (f.sold && (f.taught || f.clasp || f.rope || j.support === "lantern"))
-        add("strike", "挑松青线铜扣", "截住严策，直接迎蟒", () =>
+        add("strike", "挑松青线铜扣", (f.rope ? "渡口护篓的手法 · " : "") + "截住严策，直接迎蟒", () =>
           begin(p, "snake", "铜扣一响，索套滑开了。"),
         );
       if (cord)
