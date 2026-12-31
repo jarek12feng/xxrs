@@ -384,6 +384,27 @@ export function formation(p: Page) {
           : "当年曾压低你剑尖三寸的江水，此刻正向头顶倾泻。",
         f.answered ? "wuming-riverbank" : "heaven-river",
       );
+      if (!f.answered && f.trueCore) {
+        const mirror = !!f.pan || !!s.foundationJourney.moon?.wonAt;
+        add(
+          "drawMoon",
+          "无漏金身 · 掬月入丹",
+          mirror ? "循旧月取回两缕丹息 · 神识 +2" : "摄取江底月华 · 神识 +1",
+          () => {
+            f.answered = true;
+            s.sense += mirror ? 2 : 1;
+            go(
+              "river",
+              breakRemnant(s, opponents.moon, "筑基时那道衔月虺影") +
+                sky +
+                (mirror
+                  ? "水下那轮月还藏着一道虺影。你翻转掌心，双月一同落入丹中。"
+                  : "一轮月从江心升起，在丹纹间转了一圈。"),
+              "minor-break",
+            );
+          },
+        );
+      }
       if (!f.answered)
         add("rise", art, "试金丹神通", () => {
           f.answered = true;

@@ -1,3 +1,4 @@
+import { learned } from "../insights/lessons";
 import { oldPractice, saltField } from "../relationships/visits/inheritance";
 import { prior } from "../relationships/visits/record";
 import { headName } from "../household/head";
@@ -28,6 +29,22 @@ export function homecoming(p: Page) {
         "one-brush",
       );
       p.frame.story += " 你离开渡口，已有" + years + "年。";
+      if (learned(s, "headwater") && has("lesson-pear")) {
+        p.add(
+          "waterPear",
+          "引三瓶源水，润旧梨根",
+          "留刻给后来人 · 下战推演两重",
+          () => {
+            v.focus = Math.max(2, v.focus);
+            p.go(
+              "oldFerry",
+              "你将三滴水分在旧刻两边。树根下渗出一条细泉，远处渡钟响了两下。石阶上多了几行光脚丫的水印。",
+              "savedChisel",
+            );
+            p.b.cue = "water-drop";
+          },
+        );
+      }
       const field = saltField(s);
       if (field) p.frame.story += " " + field;
       if (doorMemory(s))

@@ -251,3 +251,19 @@ it("免炉末月仍可直接开炉，先接活则按原价重铸", () => {
     last.stones - now.stones + 360,
   );
 });
+
+it("凝丹第二息读脉不重抽，合脉和分流不能通吃", () => {
+  const s = gift.at("ascend", (x) => x.ascension?.step === 1);
+  const tell = view(s).frame.story;
+  const right = tell.includes("越转越远") ? "method" : "split";
+  const win = act(s, right),
+    loss = act(s, right === "method" ? "split" : "method");
+  expect(win.ascension!.step).toBe(2);
+  expect(loss.ascension!.step).toBe(2);
+  expect(win.ascension!.strain).toBeLessThan(loss.ascension!.strain);
+  expect(win.month).toBe(loss.month);
+  expect(win.seed).toBe(loss.seed);
+  expect(act(migrateSave(s), right)).toEqual(win);
+  expect(validState(win)).toBe(true);
+  expect(validState(loss)).toBe(true);
+});

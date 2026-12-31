@@ -79,7 +79,7 @@ const sites = computed<Site[]>(() => {
         ["follow-inkstone", "潜入砚池", "route-map", 70, 55],
       ];
     case "afterbolt":
-      return [["divideThunder", "分念护渡", "", 71, 63]];
+      return [["divideThunder", "分念护渡", "", 71, 63],["keepThunder","借雷击钟","",56,46]];
     case "one":
       return [
         ["follow-pear", "寻梨香", "family-letter", 76, 48],

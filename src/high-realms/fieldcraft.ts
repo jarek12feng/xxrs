@@ -7,6 +7,14 @@ import type { State } from "../world";
 export function borrowedWay(s: State, k: string) {
   const f = s.second?.flags;
   if (!f) return "";
+  if (k === "twinRiver" && learned(s, "undercurrent"))
+    return "第三道回水拍在船底，两张面孔浮起来了。";
+  if (k === "palace" && learned(s, "inkstone"))
+    return "砚底的焦痕映入冰瓶，霜花循墨线散开。";
+  if (k === "starRuins" && learned(s, "starSea"))
+    return "你照倒星谱错开一刻，两只铁环应声咬合。";
+  if (k === "heavenScale" && learned(s, "hangingStone"))
+    return "你以鞘作笔，补完苔篆。悬阶落回脚下。";
   switch (k) {
     case "shuttle":
       return learned(s,"inkstone") ? "砚池第四角压住第一道剑痕，三剑错开。" : "";

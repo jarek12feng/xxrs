@@ -624,7 +624,7 @@ export function setting(s: State, landing = "") {
       return show(
         art("realm-cinema/chamber"),
         "叩关 · " + ["引气", "稳脉", "结基"][v.edge],
-        pulses[v.edge]![v.roll % 2]! + (!v.edge ? " 三息都判准，能留下完整的运气法门。" : ""),
+        pulses[v.edge]![v.roll % 2]! + (!v.edge ? " 三息无差，能隔空转枢。失手后护持会散。" : ""),
         "",
         pill,
       );

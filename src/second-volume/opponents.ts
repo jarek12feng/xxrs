@@ -32,7 +32,7 @@ export const opponents = {
   su: foe("苏婉宁", 205, 28, 2, "human", 60),
   final: foe("贺崇", 210, 29, 2, "human", 60),
   wood: foe("木鹿禁", 183, 28, 2, "array", 43),
-  pulse: foe("回脉劫", 175, 25, 2, "array"),
+  pulse: foe("回脉劫", 201, 30, 2, "array"),
   flow: foe("长风归流", 214, 30, 2, "array", 51),
 };
 export type Enemy = keyof typeof opponents;

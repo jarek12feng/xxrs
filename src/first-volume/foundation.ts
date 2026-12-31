@@ -423,8 +423,8 @@ export function foundation(p: Page) {
       const i = v.edge;
       const protectedPulse =
         (i === 0 && (main === "breath" || f.clear || f.potion)) ||
-        (i === 1 && s.foundation >= 18) ||
-        (i === 2 && (main === "blade" || f.learn));
+        (i === 1 && !!f.truePulse && s.foundation >= 18) ||
+        (i === 2 && !!f.truePulse && (main === "blade" || f.learn));
       const canUseHerb = i === 1 && !protectedPulse && main === "spring" && s.herbs > 0;
       const answers = [
         ["趁热接引", "先分流散寒"],
@@ -436,7 +436,7 @@ export function foundation(p: Page) {
           "pulse" + k,
           text,
           protectedPulse
-            ? "此息有护，误判不添紊乱"
+            ? i===2 ? "此息有护，误判不添紊乱，难留心诀" : "此息有护，误判不添紊乱，后续失去护持"
             : canUseHerb
               ? "误判时借一草续脉"
               : "误判会添一层紊乱",
@@ -475,7 +475,7 @@ export function foundation(p: Page) {
               right
                 ? "经脉舒展开了。"
                 : saved
-                  ? rescue
+                  ? rescue + (v.edge<3 ? " 这口气散了，余下须自行辨脉。" : "")
                   : "真气撞回心口，添了一层紊乱。",
               right || saved ? "minor-break" : "failure",
             );
@@ -527,6 +527,26 @@ export function foundation(p: Page) {
       break;
     }
     case "flight":
+      if (f.truePulse && f.core) {
+        add(
+          "returnStone",
+          "三息归元 · 隔空转枢",
+          "耗阵枢 · 托车复阵，神识 +2 · 踏石回锋",
+          () => {
+            clear("core");
+            mark("studyCore");
+            s.sense += 2;
+            go(
+              "land",
+              "第一息，石掌停在半空。第二息，阵枢归位。第三息，巨掌托住了整辆药车。" +
+                (s.month >= firstRosterEnds
+                  ? "车夫探出头来，手里还攥着半条旧缰。"
+                  : "巩砚看看脚下，又抬头看你。“这家伙，当年险些把我们拍进山里！”"),
+              "stone-echo",
+            );
+          },
+        );
+      }
       if (f.core)
         add("study", "御剑回石台，复原阵枢", "耗阵枢 · 神识 +1 · 参悟踏石回锋", () => {
           clear("core");

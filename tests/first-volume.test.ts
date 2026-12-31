@@ -15,7 +15,7 @@ import { actions } from "../src/first-volume/actions";
 import { begin } from "../src/first-volume/combat";
 import { exchangeOptions } from "../src/first-volume/exchange";
 import { readiness, tacticalPreview } from "../src/combat/game";
-import { startBattle, executeBattleAction, autoDecision } from "../src/combat";
+import { secretBeat, startBattle, executeBattleAction, autoDecision } from "../src/combat";
 import { opponent, responses } from "../src/first-volume/encounters";
 import { retreatInterrupted, retreatPlan } from "../src/first-volume/retreat";
 import { offers } from "../src/first-volume/rules";
@@ -57,7 +57,17 @@ function route(s: State, actions: string) {
         s.qiJourney.volume!.foe === foe;
         count++
       )
-        take(["guard", "discern", "strike"][s.qiJourney.volume!.roll % 3]!);
+      {
+        const v = s.qiJourney.volume!;
+        const beat = secretBeat(0, foe, v.turn);
+        take(
+          beat?.impact
+            ? beat.answer
+            : beat && (foe === "lord" || foe === "idol")
+              ? beat.prepare
+              : responses[v.roll % 3]!,
+        );
+      }
     } else if (action === "pass3" || action === "miss3") {
       for (let i = 0; i < 3; i++)
         take(
@@ -530,6 +540,10 @@ it("保留阵枢到御剑后能参悟一次，不可重复交售", () => {
     atBottle(),
     "self work pick refine work job8 work job8 base base sit sit sit sit sit sit pill pass3",
   );
+  const joined = route(flight, "returnStone next");
+  expect(joined.sense).toBe(flight.sense + 2);
+  expect(joined.qiJourney.volume!.flags.core).toBeUndefined();
+  expect(learned(joined, "flight")).toBe(true);
   const end = route(flight, "study next");
   expect(missed(flight, "flight")).toBe("");
   expect(learned(end, "flight")).toBe(true);

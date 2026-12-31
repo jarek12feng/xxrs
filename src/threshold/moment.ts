@@ -366,7 +366,7 @@ function milestone(old: State, s: State, action: string) {
     !a.marks.includes(key) && b.marks.includes(key);
   const shadow = gained("shadowTaken");
   if (
-    (a.scene === "afterbolt" && b.scene === "emerge" && action === "divideThunder") ||
+    (a.scene === "afterbolt" && b.scene === "emerge" && (action === "divideThunder" || action === "keepThunder")) ||
     shadow
   )
     return shot(

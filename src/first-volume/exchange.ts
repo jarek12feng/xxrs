@@ -1,5 +1,5 @@
 import { secretBeat, breakWard } from "../combat";
-import { insightTurn, poised } from "../insights/combat";
+import { exchangeForm, poised } from "../insights/combat";
 import {
   autoDecision,
   executeBattleAction,
@@ -25,7 +25,7 @@ export function exchangeOptions(p: Page) {
   const { v, s, f, main } = p;
   const { foe } = v;
   const target = opponent(v);
-  const beat=v.mantra?secretBeat(0,foe,v.turn):undefined;
+  const beat=secretBeat(0,foe,v.turn);
   const expected = beat?.impact ? beat.answer : responses[v.roll % 3]!;
   const power = readiness(s, 1);
   const battle: BattleState = {
@@ -51,6 +51,10 @@ export function exchangeOptions(p: Page) {
     terrain: foe === "yan" || foe === "snake" ? "wet" : "plain",
   });
   const adjustments: CombatAdjustment[] = [];
+  if ((foe === "idol" || foe === "lord") && beat?.impact) {
+    if (f.oldRoad || (f.latch && foe === "lord"))
+      adjustments.push({phase:"exchange",damage:4,incoming:f.stoneEcho?-15:-7,note:"循声避开石轴"});
+  }
   const lesson = openingLesson(s);
   if (lesson) adjustments.push({
     phase: "exchange",
@@ -108,7 +112,7 @@ export function exchangeOptions(p: Page) {
     useHerbs = false,
   ) {
     const blocked = !!(!lesson && f.shield && move !== expected);
-    const echo = insightTurn(s,battle,v.prev,move,move===expected);
+    const echo = exchangeForm(s,battle,v.prev,move,move===expected);
     const ward=breakWard(beat,0,v.prev,move);
     const quote = tacticalPreview(s, {
       battle,
@@ -195,7 +199,9 @@ export function exchangeOptions(p: Page) {
   return {
     choices,
     lesson,
-    automatic: choices.find((c) => c.id === decision?.id),
+    automatic: (beat && f.stoneEcho && (foe==="idol" || foe==="lord") && v.turn<2
+      ? choices.find(c=>c.id===expected && c.result.outcome!=="loss")
+      : undefined) ?? choices.find((c) => c.id === decision?.id),
     opening,
   };
 }

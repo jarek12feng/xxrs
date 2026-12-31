@@ -106,8 +106,8 @@ const tiers = {
   snake: [48, 11, 1, "beast"],
   yan: [54, 12, 1, "human"],
   duan: [70, 15, 2, "human"],
-  idol: [56, 13, 2, "array"],
-  lord: [76, 13, 2, "array"],
+  idol: [71, 17, 2, "array"],
+  lord: [86, 16, 2, "array"],
   race: [76, 15, 2, "human"],
   spider: [88, 16, 2, "beast"],
   thief: [44, 12, 2, "human"],
@@ -145,7 +145,7 @@ export function changing(v: Volume) {
   return v.roll >= threshold;
 }
 export function tell(v: Volume) {
-  const beat=v.mantra?secretBeat(0,v.foe,v.turn):undefined;
+  const beat=secretBeat(0,v.foe,v.turn);
   if(beat?.impact)return beat.clue;
   return (
     (changing(v) ? "忽地变招，" : "") + rivals[v.foe][2].split("|")[v.roll % 3]! + (beat?"。"+beat.clue:"")

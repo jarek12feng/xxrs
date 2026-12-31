@@ -1,3 +1,5 @@
+import {learned} from "../insights/lessons";
+import { shortcut } from "./shortcuts";
 import { offering } from "../insights/treasures";
 import { journeyMonths } from "./competition";
 import { canGraft, graft, orchardHint } from "./orchard";
@@ -173,7 +175,8 @@ export function explore(p: Page) {
           ? "山外 · 追索残经"
           : name;
       const span = distance(s, place, months);
-      const alert = raceNotice(s, place, span);
+      const link = shortcut(s,place);
+      const alert = [link?.name, raceNotice(s, place, span)].filter(Boolean).join(" · ");
       const unknown = traces[place] && !knowsPlace(s, place);
       add(
         "visit-" + place,
@@ -320,7 +323,7 @@ export function explore(p: Page) {
           soul ? (jade ? 70 : 79) : 51,
           (w) => {
             if (!w) {
-              step(0, "器髓散尽，灵宝仍在。补上器髓可再试。");
+              step(0, "器髓散尽，"+gear.name+"仍在。"+secretBeat(s.realm,id,0)!.clue+"。补上器髓可再试。");
               return;
             }
             if (jade) s.treasures.ascendant = { active: "jade", won: ["jade"] };
@@ -333,7 +336,7 @@ export function explore(p: Page) {
               jade ? "relicJade" : "relicSky",
             );
           },
-          "败退耗尽器髓，胜则认主出战",
+          (learned(s,k) ? "依旧痕蓄势，下合可借势反震 · " : "")+"败退耗尽器髓，胜则认主出战",
           "array",
         );
       break;

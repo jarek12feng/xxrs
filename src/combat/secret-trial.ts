@@ -41,6 +41,7 @@ const higher: Record<string, Pattern> = {
   bone: ["两身并剑", "discern", "guard"],
   spine: ["雷脊翻江", "guard", "strike"],
   threshold: ["拂袖断阶", "discern", "strike"],
+  fourth: ["倒影追招", "guard", "discern"],
   domain: ["双岸倒转", "strike", "guard"],
   joinGuard: ["鳞甲护印", "guard", "strike"],
   soloGuard: ["双影吞印", "strike", "discern"],
@@ -65,13 +66,57 @@ export function secretBeat(realm: number, key: string, turn: number) {
       : name + " · " + sequence,
   };
 }
+// The corridor carries remaining health into the dais. The trial punishes
+// lost tempo, while the pulse hits through a hasty defence.
+const hazards: Partial<
+  Record<string, readonly [number, number, number, number]>
+> = {
+  // preparation cover, counter damage, missed damage, backlash
+  idol: [8, 14, 9, 18],
+  lord: [19, 18, 7, 15],
+  trial: [12, 22, 3, 4],
+  pulse: [9, 16, 12, 24],
+  domain: [18, 56, 28, 52],
+  fourth: [21, 60, 27, 51],
+};
 export function breakWard(
   beat: ReturnType<typeof secretBeat>,
   realm: number,
   previous: string,
   move: Move,
 ): Extract<CombatAdjustment, { phase: "exchange" }> | undefined {
-  if (!beat?.impact) return;
+  if (!beat) return;
+  const hazard = hazards[beat.key];
+  if (!beat.impact) {
+    if (hazard && beat.prepare === move)
+      return {
+        phase: "exchange",
+        damage: 0,
+        incoming: -hazard[0],
+        note: beat.name + "·蓄势卸力",
+      };
+    return;
+  }
+  if (hazard) {
+    const [, counter, loss, backlash] = hazard;
+    const hit = beat.answer === move;
+    const clean = hit && previous === beat.prepare;
+    return {
+      phase: "exchange",
+      damage: clean ? counter : -loss,
+      recovery: clean && beat.key === "lord" ? 10 : 0,
+      incoming: clean ? -counter : backlash + (hit ? 0 : 6),
+      note:
+        beat.name +
+        (clean
+          ? beat.key === "lord"
+            ? "·借力回气"
+            : "·破阵反震"
+          : hit
+            ? "·余劲透体"
+            : "·失守"),
+    };
+  }
   const scale = realm === 0 ? 1 : realm === 1 ? 2 : 4;
   const ready = beat.prepare === previous;
   const hit = beat.answer === move;

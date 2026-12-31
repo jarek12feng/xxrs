@@ -172,7 +172,7 @@ export const lessons:Record<string,Lesson>={
  pear:learn(3,"药乡旧园","梨枝借春","拨正旧园水渠，借一春生机。",mark("lesson-pear"),"third","discern","回气","vial","roots"),
  ruler:learn(2,"古渡尺痕","侧尺量潮","拓下侧尺，辨出逆流。",mark("lesson-ruler"),"guard","discern","借劲","tideSeal","ford"),
  chime:learn(3,"天门余钟","余钟问星","听完门外余钟，辨明钟阵。",mark("lesson-chime"),"third","discern","留命","sky","lastStep"),
- gate:learn(3,"界门","裂界余光","亲身穿过裂界关，收住散开的神念。",mark("splitDone"),"first","guard","护脉","sky","chime"),
+ gate:learn(3,"界门","裂界余光","亲身穿过裂界关，收住散开的神念。",mark("splitDone"),"second","guard","护脉","sky","chime"),
  home:learn(0,"听松山","山门定气","在药谷、师门或古阵通过一次试炼。",s=>s.qiJourney.preparations.some(r=>Object.values(r).includes(3)),"second","discern","截势","bell","shrine"),
  peak:learn(1,"听松峰","剑穗指东","循剑鸣向掌门问及丹经的末页。",s=>hasAct(s,"advice"),"third","strike","反刺","sword","home"),
  ferry:learn(1,"无名渡","双月引潮","潜入沉井后，用器髓修好照水盘。",s=>!!s.second?.flags.pan,"first","discern","护脉","mirror","river"),

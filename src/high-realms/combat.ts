@@ -1,5 +1,6 @@
+import {spiritTrial} from "./spirit-trial";
 import { secretBeat, breakWard } from "../combat";
-import { insightTurn, poised } from "../insights/combat";
+import { exchangeForm, poised } from "../insights/combat";
 import { trialWard } from "./ordeals";
 import { cultivationStageIndex } from "../progression/cultivation";
 import { crossingStyle } from "./crossing-style";
@@ -54,7 +55,7 @@ export function combat(p: Page) {
   const e = source.foe;
   const plan = rivalIntent(d, e.name, d.maxEnemy!);
   const beat = plan ? undefined : trialBeat(key, d.turn);
-  const site=plan||beat||(!v.trip&&!b.mantra)?undefined:secretBeat(s.realm,key,d.turn);
+  const site=plan||beat?undefined:secretBeat(s.realm,key,d.turn);
   const current = trialCurrent(beat, d.roll);
   const ward = trialWard(s, key);
   const exposed = ward === null;
@@ -449,6 +450,8 @@ export function combat(p: Page) {
     if (key === "marrow" && has("sharedStars")) shift(-3, 4, "星图已传");
     if (key === "fourth" && has("oldLetter") && move === "discern")
       shift(8, -5, "纸上半拍");
+    if (key==="fourth" && d.turn && d.effect===move)
+      shift(-33,28,"假身循迹追招");
     if (key === "domain") {
       if (has("stars") && d.effect === "strike" && move === "guard")
         shift(6, -7, "天炉收锋");
@@ -498,7 +501,7 @@ export function combat(p: Page) {
       crossingStyle(v.destiny, key, move, expected, d.turn, d.effect, shift);
 
     if (borrowed) adjustments.push(borrowed);
-    const form=insightTurn(s,d,d.effect,move,move===expected);
+    const form=exchangeForm(s,d,d.effect,move,move===expected);
     if(form)adjustments.push(form);
     const quote = rivalExchange(s, e.name, {
       battle: d,
@@ -812,6 +815,25 @@ export function combat(p: Page) {
     ] as const) {
       const c = option(id, name, current.move, undefined, false, id);
       if (c) add(id, name + " · " + moves[current.move], clue + "可" + benefit + "，误判伤脉", () => play(c)).flourish = usingMain ? { art: main } : undefined;
+    }
+  }
+  if (site?.impact && d.effect === site.prepare) {
+    const trace = spiritTrial(s, key, d.roll);
+    if (trace) {
+      frame.tell = trace.tell + " · " + frame.tell;
+      frame.reading += "。" + trace.rule;
+      for (const branch of trace.branches) {
+        const c = option(
+          branch.id,
+          branch.name,
+          branch.hit ? site.answer : site.prepare,
+          undefined,
+          false,
+          undefined,
+          branch.adjustment,
+        );
+        if (c) add(c.id, c.name, trace.rule + " · 误判遭反噬", () => play(c));
+      }
     }
   }
   if (resonance && beat) {

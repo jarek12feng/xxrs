@@ -186,7 +186,14 @@ describe("四境家计", () => {
     expect(command(late, "repayQin")).toBe(late);
   });
   it("本门旧物可改用整枚上品，通关不扣两份", () => {
-    const s = act(at.late!, "commissionArt", "work12", "exchangeUpper");
+    let start: State | undefined;
+    run("blade", 38359, "friend", (s) => {
+      if (s.high!.scene === "late" && !s.high!.duel) start ??= s;
+    });
+    expect(start!.high!.marks.some((m) => m === "flame" || m === "iron")).toBe(
+      true,
+    );
+    const s = act(start!, "commissionArt", "work12", "exchangeUpper");
     const n = act(s, "offerUpper");
     expect(n.stones).toBe(s.stones);
     expect(holdings(n).upper).toBe(holdings(s).upper - 3);

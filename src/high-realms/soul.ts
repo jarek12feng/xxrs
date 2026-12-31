@@ -67,6 +67,21 @@ export function soul(p: Page) {
         "余雷分作两道。一道直奔眉心，一道已落在千里外的青石渡。铜钟的悬索断了，钟下还有人！",
         "tribulation-platform-v1", "", "heavens-close",
       );
+      if (!s.nascentSoul.failures)
+        add(
+          "keepThunder",
+          "劫后开天 · 借雷击钟",
+          "分念两处，收雷推演下一战两重",
+          () => {
+            v.focus = Math.max(2, v.focus);
+            go(
+              "emerge",
+              method[1] +
+                "眉心的余雷随你一指，化作钟槌。铜钟连响两声，你已听清下一战的两重变化。",
+            );
+            p.b.cue = "discern";
+          },
+        );
       add("divideThunder", method[0] + "，两处同救", "神念留在台上，分身去青石渡 · 不耗年月", () => {
         const wave = thunderForce(3);
         const blow = breakRemnant(s, { realm: 2, stage: 3, hp: wave.hp, attack: wave.attack - 12 }, "金丹劫的末道余雷");

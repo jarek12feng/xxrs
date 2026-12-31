@@ -1,5 +1,5 @@
 import { secretBeat, breakWard } from "../combat";
-import { insightTurn, poised } from "../insights/combat";
+import { exchangeForm, poised } from "../insights/combat";
 import { knows } from "../economy/holdings";
 import {
   readExchange, recordRead,
@@ -36,7 +36,7 @@ export function combat(p: Page) {
   p.list.length = 0;
   if (!source?.finish) return;
   const plan = rivalIntent(d, e.name, d.maxEnemy!);
-  const beat=plan||!b.mantra?undefined:secretBeat(1,key,d.turn);
+  const beat=plan?undefined:secretBeat(1,key,d.turn);
   const expected = plan?.skill.response ?? (beat?.impact?beat.answer:stance[d.roll % 3]!);
   const power = foundationPower(s);
   const context = gameArtContext(s, {
@@ -155,9 +155,11 @@ export function combat(p: Page) {
     if (key === "final" && f.scar && move === "guard")
       shift(5, -3, "左手回剑慢半拍");
     if (f.reserve) shift(2, -4, "护身符");
+    if (retry && beat?.impact && (key==="trial" || key==="pulse"))
+      shift(3*retry,-8*retry,"循旧痕卸劲");
     const ward=breakWard(beat,1,d.effect,move);
     if(ward)adjustments.push(ward);
-    const echo=insightTurn(s,d,d.effect,move,move===expected);
+    const echo=exchangeForm(s,d,d.effect,move,move===expected);
     if(echo)adjustments.push(echo);
     const quote = rivalExchange(s, e.name, {
       battle: d,
@@ -258,6 +260,8 @@ export function combat(p: Page) {
     b.cue = win ? "minor-break" : withdraw ? "stone-echo" : "failure";
     b.last =
       (win ? "胜。" : withdraw ? "收势。" : "败。") +
+      (!win && !withdraw && key==="trial" ? "先辨影再反击，别让两道灵力合拢。" :
+        !win && !withdraw && key==="pulse" ? "先守再辨影，迟一步就会伤及心脉。" : "") +
       (b.last ||
         (before === v.scene
           ? withdraw

@@ -3,8 +3,16 @@ import { computed, ref, watch, nextTick } from "vue";
 import type { State } from "../world";
 import { place } from "../wayfaring/volume-atlas";
 import { learned, lessons } from "./lessons";
-import { trigger, vesselName, gifts, strengths, carried } from "./combat";
-import { missed, visibleLead } from "./trail";
+import {
+  posture,
+  trigger,
+  vesselName,
+  gifts,
+  strengths,
+  carried,
+} from "./combat";
+import { leadText, missed, visibleLead } from "./trail";
+import { affinityHint } from "./affinity";
 import { pursuit } from "./treasures";
 import { canPrepare } from "./prepare";
 
@@ -76,6 +84,9 @@ const closed = computed(() =>
 );
 const a = computed(() => lessons[choice.value]!);
 const bond = computed(() => lessons[a.value.pair]!);
+const revealed = computed(
+  () => known.value.has(choice.value) || !!closed.value,
+);
 const boost = computed(() => strengths(props.game, choice.value));
 const results = computed(() =>
   entries
@@ -86,9 +97,12 @@ const results = computed(() =>
         (known.value.has(k) ||
           visibleLead(props.game, k) ||
           k === choice.value) &&
-        (x.site + x.name + vesselName(x.tool) + x.gift + trigger(k)).includes(
-          filter.value.trim(),
-        )
+        (
+          x.site +
+          vesselName(x.tool) +
+          x.gift +
+          (known.value.has(k) ? x.name + trigger(k) : "")
+        ).includes(filter.value.trim())
       );
     })
     .reverse()
@@ -143,7 +157,7 @@ function take() {
     @click="open"
   >
     {{ just ? "新悟" : nearby ? "寻迹" : selected ? "携式" : "参悟" }} ·
-    {{ lessons[just || nearby || current]!.name }}　›
+    {{ !just && nearby ? lessons[nearby]!.site : lessons[current]!.name }}　›
   </button>
   <Teleport to="body">
     <dialog
@@ -155,7 +169,8 @@ function take() {
     >
       <template v-if="choice">
         <header>
-          <strong>山 河 参 悟</strong><span>只携一式 · 破招方能奏效</span
+          <strong>山 河 参 悟</strong
+          ><span>只携一式 · 起手生效，见机破招更强</span
           ><button @click="book?.close()">合卷　×</button>
         </header>
         <div class="spread">
@@ -179,9 +194,18 @@ function take() {
                 :aria-current="choice === k"
                 @click="choice = k"
               >
-                {{ selected === k ? "◆ " : "" }}{{ lessons[k]!.name }}
+                {{ selected === k ? "◆ " : ""
+                }}{{
+                  known.has(k) || missedKeys.has(k)
+                    ? lessons[k]!.name
+                    : lessons[k]!.site
+                }}
                 <small>{{
-                  missedKeys.has(k) ? "已错过" : lessons[k]!.site
+                  missedKeys.has(k)
+                    ? "已错过"
+                    : known.has(k)
+                      ? lessons[k]!.site
+                      : lessons[k]!.gift
                 }}</small>
               </button>
               <p v-if="!results.length">卷内未见匹配的招式。</p>
@@ -189,31 +213,42 @@ function take() {
           </section>
           <article>
             <small
-              >{{ ["炼气", "筑基", "金丹", "元婴"][a.realm] }}　／　{{
-                a.site
-              }}
+              >{{ ["炼气", "筑基", "金丹", "元婴"][a.realm] }}　／　{{ a.site }}
               ·
               {{
                 known.has(choice) ? "已悟" : closed ? "已错过" : "线索"
               }}</small
             >
-            <h2>{{ a.name }}</h2>
-            <p>{{ closed || a.clue }}</p>
-            <b>{{ trigger(choice) }}破招 · {{ a.gift }}</b>
-            <p>{{ gifts[a.gift] }}。</p>
-            <button class="link" @click="select(a.pair)">
+            <h2>{{ revealed ? a.name : a.site }}</h2>
+            <p>
               {{
-                boost.pair
-                  ? "已合参"
-                  : missedKeys.has(a.pair)
-                    ? "未得"
-                    : "可合参"
+                closed ||
+                (revealed ? a.clue : leadText(game, choice, choice === nearby))
               }}
-              · {{ bond.site }}「{{ bond.name }}」　›
-            </button>
-            <small>{{
-              missed(game, a.pair) || "悟得两式，所携此式威力更强。"
-            }}</small>
+            </p>
+            <template v-if="revealed">
+              <b>{{ trigger(choice) }}破招 · {{ a.gift }}</b>
+              <p>{{ gifts[a.gift] }}。</p>
+              <button class="link" @click="select(a.pair)">
+                {{
+                  boost.pair
+                    ? "已合参"
+                    : missedKeys.has(a.pair)
+                      ? "未得"
+                      : "可合参"
+                }}
+                · {{ bond.site
+                }}{{ boost.pair ? "「" + bond.name + "」" : "" }}　›
+              </button>
+              <small>{{
+                missed(game, a.pair) || "悟得两式，所携此式威力更强。"
+              }}</small>
+            </template>
+            <b v-else
+              >{{ a.gift }}之法{{
+                boost.pair ? " · 可合参「" + bond.name + "」" : ""
+              }}</b
+            >
             <h3>
               {{ boost.armed ? "在御" : owned ? "在囊" : "相合" }} ·
               {{ vesselName(a.tool) }}
@@ -224,7 +259,9 @@ function take() {
                   ? "御器增力。"
                   : owned
                     ? "此器已得，须出战才可增力。"
-                    : pursuit[a.tool]
+                    : revealed
+                      ? pursuit[a.tool]
+                      : "此地所悟与它相合。"
               }}
               {{
                 boost.main
@@ -238,12 +275,17 @@ function take() {
                   : "主修暂歇。"
               }}
             </p>
-            <small v-if="selected && choice !== selected"
+            <small v-if="revealed" class="affinity">{{
+              affinityHint(a.tool)
+            }}</small>
+            <small v-if="selected && choice !== selected && !known.has(choice)"
               >正携「{{ lessons[selected]!.name }}」·
               {{ trigger(selected) }}破招</small
             >
             <small v-if="known.has(choice)" class="risk"
-              >携式引动强敌变招。依征兆连出两招可反震，失守则重伤。</small
+              >首合「{{ posture(choice) }}」。合参或御器后，第四、七合等以{{
+                { guard: "守势", strike: "反击", discern: "辨影" }[a.move]
+              }}再起势。破招时取全效。</small
             >
             <button
               v-if="known.has(choice)"
@@ -375,10 +417,17 @@ h3,
 p {
   margin: 0.38em 0 0.66em;
 }
+.affinity,
 .risk {
   display: block;
   color: #e3bf89;
   margin: 0.35em 0;
+}
+.affinity {
+  color: #a8d8d2;
+}
+article > small {
+  display: block;
 }
 h2 {
   font-size: 1.7em;

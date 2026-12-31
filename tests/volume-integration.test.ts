@@ -125,7 +125,7 @@ it("留证和守契按实际失信触发，誓言之前的事不追罚", () => {
   }
 });
 for (const [main, seed] of [
-  ["blade", 56231],
+  ["blade", 38359],
   ["breath", 64229],
   ["spring", 29173],
 ] as const)

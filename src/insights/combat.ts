@@ -1,3 +1,4 @@
+import { affinity } from "./affinity";
 import type { State } from "../world";
 import type { Move, CombatAdjustment } from "../combat";
 import { rareRelics, companions } from "../combat";
@@ -48,7 +49,7 @@ export function vesselName(tool: Vessel) {
       ? "太虚梭"
       : equipmentCatalog[tool].name;
 }
-function wield(s: State, t: Vessel) {
+export function wield(s: State, t: Vessel) {
   if (t === "case" || t === "drum" || t === "banner")
     return s.estate?.forge?.active === t;
   if (t === "ringing" || t === "frostGlass" || t === "spiritLamp")
@@ -187,12 +188,78 @@ export function insightTurn(
   if (armed && main === "blade") damage += 4;
   if (armed && main === "breath") incoming -= 4;
   if (armed && main === "spring") recovery += 4;
+  const extra = armed
+    ? affinity(a.tool, d.turn, previous, move, low, remain)
+    : undefined;
+  if (extra) {
+    damage += extra.damage;
+    incoming += extra.incoming;
+    recovery += extra.recovery;
+  }
+  const weight = [1, 1.45, 2.3, 3.25][s.realm] ?? 1;
+  damage = Math.round(damage * weight);
+  incoming = Math.round(incoming * weight);
+  recovery = Math.round(recovery * weight);
   const note = [
     a.name,
     pair ? "合参" + lessons[a.pair]!.name : "",
     armed ? vesselName(a.tool) : "",
+    extra?.name,
   ]
     .filter(Boolean)
     .join("·");
   return { phase: "exchange", damage, incoming, recovery, preserve, note };
+}
+
+// A stance acts before the opponent's concealed intent is resolved. A full
+// counter takes precedence, so a move never collects both rewards.
+const postures: Record<Gift, [string, number, number, number]> = {
+  反刺: ["截锋", 5, -1, 0],
+  卸力: ["卸劲", -2, -7, 0],
+  回气: ["吐纳", 1, -1, 5],
+  追斩: ["蓄锋", 6, 0, 0],
+  护脉: ["固脉", 0, -4, 3],
+  借劲: ["引劲", 3, -3, 0],
+  舍身: ["焚身", 9, 3, 0],
+  留命: ["护心", -1, -5, 2],
+  截势: ["封招", 4, -2, 0],
+  分影: ["移形", 2, -5, 0],
+};
+export function posture(key: string) {
+  return postures[lessons[key]!.gift][0];
+}
+export function exchangeForm(
+  s: State,
+  d: Battle,
+  previous: string,
+  move: Move,
+  correct: boolean,
+): ReturnType<typeof insightTurn> {
+  const k = s.qiJourney.volume?.mantra;
+  if (!k) return;
+  const full = insightTurn(s, d, previous, move, correct);
+  if (full) return full;
+  if (d.turn % 3 !== 0 || !learned(s, k)) return;
+  const a = lessons[k]!;
+  const { pair, armed, main } = strengths(s, k);
+  // Reopening requires an actual link. After the first exchange the
+  // player has to pay attention to the stance's own move.
+  if (d.turn && (!(pair || armed) || a.move !== move)) return;
+  const [label, attack, guard, heal] = postures[a.gift];
+  const factor =
+    ([0.65, 1.2, 2.4, 3.6][s.realm] ?? 1) *
+    (1 + (pair ? 0.35 : 0) + (armed ? 0.35 : 0));
+  const school = armed && main;
+  return {
+    phase: "exchange",
+    damage: Math.round((attack + (school === "blade" ? 2 : 0)) * factor),
+    incoming: Math.round((guard - (school === "breath" ? 2 : 0)) * factor),
+    recovery: Math.round((heal + (school === "spring" ? 2 : 0)) * factor),
+    note:
+      a.name +
+      "·" +
+      label +
+      (pair ? "·合参" : "") +
+      (armed ? "·" + vesselName(a.tool) : ""),
+  };
 }

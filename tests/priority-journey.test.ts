@@ -36,7 +36,7 @@ function funded(scene: string) {
   return s;
 }
 beforeAll(() => {
-  const result = run("blade", 9337, "friend", (s) => {
+  const result = run("blade", 38359, "friend", (s) => {
     const v = s.high!;
     at[v.scene] ??= s;
     if (

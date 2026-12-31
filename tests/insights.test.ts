@@ -8,13 +8,16 @@ import { traces } from "../src/high-realms/expeditions";
 import { borrowedWay } from "../src/high-realms/fieldcraft";
 import { sites, type Site } from "../src/wayfaring/volume-atlas";
 import { lessons, learned, chambers } from "../src/insights/lessons";
-import { inner, missed, trailNotes } from "../src/insights/trail";
+import { inner, leadText, missed, trailNotes } from "../src/insights/trail";
 import {
   insightTurn,
+  poised,
+  posture,
   trigger,
   vesselName,
   strengths,
 } from "../src/insights/combat";
+import { affinity, affinityHint } from "../src/insights/affinity";
 import { offering } from "../src/insights/treasures";
 import { secretBeat, breakWard } from "../src/combat";
 
@@ -175,7 +178,7 @@ it("同一场、同一招，御器与合参增力，失守、仓促和连招的�
   expect(breakWard(beat, 2, "guard", "strike")!.incoming!).toBeGreaterThan(0);
 });
 
-it("砚灵同种子同对手，镇海叠印只在攻后转守破招时兑现，连攻受反震", () => {
+it("砚灵同种子同对手，镇海叠印起手封招，攻后转守破招时再发力，连攻受反震", () => {
   let a = play(
     at.gate!,
     "work12",
@@ -195,7 +198,16 @@ it("砚灵同种子同对手，镇海叠印只在攻后转守破招时兑现，�
   const bare = play(a, "prime", "jade", "strike");
   const ready = play(a, "insight-seal", "prime", "jade", "strike");
   expect(ready.seed).toBe(bare.seed);
-  expect(ready.high!.duel).toEqual(bare.high!.duel);
+  expect(ready.high!.duel!.roll).toBe(bare.high!.duel!.roll);
+  expect(ready.high!.duel!.enemy).toBeLessThan(bare.high!.duel!.enemy);
+  expect(ready.qiJourney.volume!.last).toContain("镇海叠印·封招");
+  expect(act(ready, "insight-off")).toBe(ready);
+  const left = ready.high!.duel!.roll % 2 === 0;
+  const success = play(ready, left ? "traceLeft" : "traceRight");
+  const failure = play(ready, left ? "traceRight" : "traceLeft");
+  expect(success.seed).toBe(failure.seed);
+  expect(success.high!.duel!.enemy).toBeLessThan(failure.high!.duel!.enemy);
+  expect(success.qiJourney.volume!.last).toContain("墨峰·借势反震");
   expect(act(ready, "insight-off")).toBe(ready);
   const struck = play(ready, "strike"),
     defended = play(ready, "guard");
@@ -205,4 +217,93 @@ it("砚灵同种子同对手，镇海叠印只在攻后转守破招时兑现，�
   );
   expect(defended.qiJourney.volume!.last).toContain("镇海叠印");
   expect(struck.qiJourney.volume!.last).not.toContain("镇海叠印");
+});
+
+it("一处一景。初见异象、查图、摸机关、取拓不会互相越过", () => {
+  const gate = at.gate!;
+  for (const k of Object.keys(chambers)) {
+    expect(leadText(gate, k), k).toContain(traces[k]!.sign);
+    expect(leadText(gate, inner[k as keyof typeof inner])).toBe(
+      leadText(gate, k),
+    );
+  }
+  const scouted = play(gate, "paths", "scout-skyWall");
+  expect(leadText(scouted, "skyWall")).toBe(traces.skyWall!.source);
+  const room = play(scouted, "visit-skyWall", "sideRoom");
+  expect(leadText(room, "skyWall")).toBe(traces.skyWall!.find);
+  const right = room.high!.trip!.side ? "touchRight" : "touchLeft";
+  const wrong = play(room, right === "touchRight" ? "touchLeft" : "touchRight");
+  expect(wrong.month).toBe(room.month + 1);
+  expect(learned(wrong, "skyWall")).toBe(false);
+  expect(wrong.high!.trip!.detour).toBeUndefined();
+  const won = play(room, right);
+  expect(won.month).toBe(wrong.month);
+  expect(won.seed).toBe(wrong.seed);
+  expect(learned(won, "skyWall")).toBe(true);
+  expect(learned(won, "bone")).toBe(false);
+  const next = play(won, "back", "paths", "visit-thunderWell", "sideRoom");
+  expect(next.month - won.month).toBe(2);
+  expect(learned(play(next, "oldPass"), "thunderWell")).toBe(true);
+});
+it("初试四阵与元婴两战，照兆蓄势有代价也有回报", () => {
+  for (const [realm, key] of [
+    [0, "idol"],
+    [0, "lord"],
+    [1, "trial"],
+    [1, "pulse"],
+    [3, "fourth"],
+    [3, "domain"],
+  ] as const) {
+    const first = secretBeat(realm, key, 0)!;
+    const next = secretBeat(realm, key, 1)!;
+    expect(first.clue).toContain(next.sequence);
+    expect(breakWard(first, realm, "", first.prepare)!.incoming!).toBeLessThan(
+      0,
+    );
+    const combo = breakWard(next, realm, first.prepare, next.answer)!;
+    const late = breakWard(next, realm, next.answer, next.answer)!;
+    expect(combo.incoming!).toBeLessThan(0);
+    expect(late.incoming!).toBeGreaterThan(0);
+    expect(combo.damage!).toBeGreaterThan(late.damage!);
+    expect(secretBeat(realm, key, 2)).toBeUndefined();
+  }
+});
+it("每式都存在合法出招时机，每件相合器物至少有一式能引动器法", () => {
+  // Timing only. No fabricated proof or forged save enters dispatch.
+  const s = structuredClone(at.gate!);
+  const tools = new Set<string>();
+  const active = new Set<string>();
+  for (const [key, form] of Object.entries(lessons)) {
+    s.qiJourney.volume!.mantra = key;
+    tools.add(form.tool);
+    expect(posture(key)).toBeTruthy();
+    expect(affinityHint(form.tool)).toBeTruthy();
+    let ready = false;
+    for (const turn of [0, 1, 2]) {
+      for (const prev of turn ? ["strike", "guard", "discern"] : [""]) {
+        const d = {
+          turn,
+          hp: turn ? 35 : 100,
+          maxHp: 100,
+          enemy: turn ? 50 : 100,
+          maxEnemy: 100,
+        };
+        if (poised(s, d, prev, form.move) !== key) continue;
+        ready = true;
+        if (
+          affinity(
+            form.tool,
+            turn,
+            prev,
+            form.move,
+            1 - d.hp / 100,
+            d.enemy / 100,
+          )
+        )
+          active.add(form.tool);
+      }
+    }
+    expect(ready, key).toBe(true);
+  }
+  expect(active).toEqual(tools);
 });

@@ -158,7 +158,7 @@ function resolved(p: Page, win: boolean, msg: string, withdraw = false) {
         mark("oldRoad");
         return finish(
           "home",
-          "石屑沾在鞋底。你记下石傀起手的震颤，再来能辨第一合。",
+          (foe === "idol" ? "石臂锁门，先守再反击。" : "双掌合山，先反击再辨影。") + "你记住了石轴的震颤，再来能辨起手、卸去余劲。",
         );
       }
       default:

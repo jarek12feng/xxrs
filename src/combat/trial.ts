@@ -42,7 +42,13 @@ export function trialExchange(
   focus: number,
   relic?: Ascendant | null,
 ): CombatAdjustment | undefined {
-  if (!beat?.impact) return;
+  if (!beat) return;
+  const final = ["split","protect","mark","testSky"].includes(beat.key);
+  if (!beat.impact) {
+    if (final && beat.prepare===move)
+      return {phase:"exchange",damage:0,incoming:-19,note:beat.name+"·抢占阵位"};
+    return;
+  }
   const shift = (
     note: string,
     damage: number,
@@ -52,14 +58,14 @@ export function trialExchange(
     if (beat.key === "storm1") return shift("丹裂反震·失守", -32, 27);
     if (beat.key === "storm2") return shift("错认虚身·失守", -24, 35);
     if (beat.key === "storm3") return shift("雷锁缠身·失守", -14, 43);
-    return shift(beat.name + "·失守", -14, 27);
+    return final ? shift(beat.name+"·界力反噬",-40,61) : shift(beat.name + "·失守", -14, 27);
   }
   if (previous === beat.prepare) {
     if (relic === "jade" && move === "guard")
       return shift("山河砚封雷", 28, -30);
     if (relic === "sky" && move === "strike")
       return shift("太虚梭贯隙", 52, -14);
-    return shift(beat.name + "·反制", 24, -14);
+    return final ? shift(beat.name+"·反制",43,-27) : shift(beat.name + "·反制", 24, -14);
   }
   if (echo === "seal" || (relic === "jade" && move === "guard"))
     return shift(
@@ -71,6 +77,7 @@ export function trialExchange(
   if (echo === "pearl" && move === "discern")
     return shift("定神珠辨虚雷", 12, -12);
   if (focus) return shift("循推演避锋", 0, -5);
+  if (final) return shift(beat.name+"·界力未散",-23,41);
   return shift("仓促接招", 0, 12);
 }
 

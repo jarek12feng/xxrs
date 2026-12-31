@@ -1,3 +1,4 @@
+import {learned} from "../insights/lessons";
 import { burn } from "../economy/peers/house";
 import type { State } from "../world";
 import type { Page } from "./page";
@@ -209,6 +210,37 @@ export function observePassage(p: Page) {
     " · 第" +
     (r.turn + 1) +
     "合";
+  const traces = qin
+    ? ["scale", "lightning", "plate"]
+    : ["star", "source", "chime"];
+  const proof = traces[r.step]!;
+  if (!r.turn && !r.backed && learned(p.s, proof)) {
+    const call = (
+      qin
+        ? ["以剑图开路", "引雷入刀", "替听雪定星"]
+        : ["倒置悬海", "以源水接潮", "听余钟校星"]
+    )[r.step]!;
+    add(
+      "lendTrace",
+      call,
+      "借旧地所悟，替她推演两重 · 此关不能再送回灯",
+      () => {
+        r.backed = true;
+        b.last = qin
+          ? [
+              "剑图在刀背上展开。她错了半步，刀锋正落在裂口。",
+              "“别截！”听雪迎着雷光翻了个面。",
+              "星盘一转，她的刀尖在暗里亮了。",
+            ][r.step]!
+          : [
+              "两片海倒悬。她按住图纸，沿着水下的星子落笔。",
+              "一股清水漫过裂口。她借着水光续上半截潮线。",
+              "钟声传来。她挪开手指，指腹下的星子亮起来了。",
+            ][r.step]!;
+        b.cue = "discern";
+      },
+    );
+  }
   add("watchGate", "看她闯过这一关", hint, () => {});
   add("watchTurn", qin ? "循刀声看下一合" : "循潮声看下一合", hint, () => {});
   if (

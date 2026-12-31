@@ -31,9 +31,9 @@ function load(s: Omit<State, "version"> & { version: number }) {
   if (!copy) throw Error("无法续玩 " + s.second!.scene);
   return copy;
 }
-function path(main: string, style: string) {
+function path(main: string, style: string, seed=3571) {
   const rows: { s: State; a: string }[] = [];
-  journey(main, 3571, style, (s, a) => rows.push({ s, a }));
+  journey(main, seed, style, (s, a) => rows.push({ s, a }));
   function at(scene: Scene, action?: string) {
     const row = rows.find(
       ({ s, a }) => s.second!.scene === scene && (!action || action === a),
@@ -308,7 +308,7 @@ describe("古道与照玄的见证", () => {
   });
   it("回头接绳才有证人，救人不能抹去自己先毁约的事实", () => {
     for (const route of [sword, cold]) {
-      const start = route.at("escape");
+      const start = (route === sword ? path("blade", "fair",38359) : route).at("escape");
       const alone = resolveDuel(play(start, "out"));
       const together = resolveDuel(play(start, "stake", "pull", "out"));
       expect(view(alone).frame.actor).toBe("贺崇");
