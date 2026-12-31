@@ -355,7 +355,6 @@
 .modal[data-panel="system"],
 .modal[data-panel="quit"],
 .modal[data-panel="new"],
-.modal[data-panel="settings"],
 .modal[data-panel="backup"] {
   width: min(500px, calc(100vw - 40px));
 }
@@ -367,6 +366,16 @@
   padding: 14px 0;
   margin-bottom: 18px;
 }
+.modal[data-panel="settings"] {
+  width: min(856px, calc(100vw - 32px));
+  scroll-padding-top: 80px;
+}
+.modal[data-panel="settings"] > .panel-heading {
+  padding: 6px 0 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #c1a36866;
+}
+.modal[data-panel="settings"] > .panel-heading h2 { margin: 0; }
 .modal[data-panel="gear"] > .panel-heading {
   padding: 6px 0;
   margin-bottom: 8px;
@@ -694,14 +703,6 @@
 .opening-guide p {
   line-height: 1.7;
   max-width: 65ch;
-}
-.sound-volume {
-  display: grid;
-  gap: 8px;
-  margin: 18px 0;
-}
-.sound-volume input {
-  width: 100%;
 }
 .game-hud .sound-toggle {
   font-size: 13px;

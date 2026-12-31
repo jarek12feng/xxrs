@@ -1012,3 +1012,49 @@ it.each(["refine", "practice", "later", "invitation"] as const)("洞府直达山
   expect(document.querySelector(mode === "refine" ? '[aria-label="炼化凝露草"]' : '[aria-label="晋升成长路线"]')).not.toBeNull();
   expect(save).toHaveBeenCalledTimes(saves);
 });
+
+it("keeps sound muted on reset and restores focus when leaving settings", async () => {
+  await mountTitle(null);
+  button("案头诸事").click();
+  await flush();
+  button("画面与声音").click();
+  await flush();
+  const sliders = document.querySelectorAll<HTMLInputElement>('input[type="range"]');
+  for (const slider of sliders) {
+    slider.value = "0";
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  await flush();
+  button("恢复默认音量").click();
+  await flush();
+  expect(Array.from(sliders, el => el.value)).toEqual(["0.45", "0.25", "0.35"]);
+  expect(JSON.parse(localStorage.getItem("xxrs-sound-v1")!)).toEqual({
+    enabled: false, ambience: 0.25, effects: 0.35,
+  });
+  expect(localStorage.getItem("xxrs-local-music-volume")).toBe("0.45");
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  await flush();
+  expect(document.activeElement).toBe(button("画面与声音"));
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("remembers battle presentation choices independently of the character", async () => {
+  await mountTitle(null);
+  button("案头诸事").click();
+  await flush();
+  button("画面与声音").click();
+  await flush();
+  expect(document.querySelector(".dialogue-settings")).toBeNull();
+  button("快速").click();
+  document.querySelector<HTMLButtonElement>('[aria-label="开战时展开招解"]')!.click();
+  await flush();
+  app.unmount();
+  await mountTitle(null);
+  button("案头诸事").click();
+  await flush();
+  button("画面与声音").click();
+  await flush();
+  expect(button("快速").getAttribute("aria-pressed")).toBe("true");
+  expect(button("已开启").getAttribute("aria-pressed")).toBe("true");
+  expect(save).not.toHaveBeenCalled();
+});

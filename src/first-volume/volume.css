@@ -373,6 +373,18 @@ header button:first-of-type {
     inset: 12% 4%;
   }
 }
+:global(.large-reading .volume-view .view-field .words) {
+  font-size: clamp(19px, 1.55vw, 28px);
+}
+:global(.large-reading .volume-view:not(.second) .view-field .words) {
+  max-height: 22%;
+  overflow-y: auto;
+}
+:global(.large-reading .volume-view .view-field .response) { font-size: 1.14em; }
+@media (max-width: 980px) {
+  :global(.large-reading .volume-view .view-field .words),
+  :global(.large-reading .volume-view .view-field .response) { font-size: 17px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .landscape-enter-active,
   .landscape-leave-active {
