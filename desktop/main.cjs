@@ -86,6 +86,7 @@ else {
     });
     let fullscreenTarget;
     let queuedFullscreen;
+    let restoreBounds;
     function setFullscreen(value) {
       // The native transition is asynchronous on macOS.
       if (fullscreenTarget !== undefined) {
@@ -93,10 +94,13 @@ else {
         return;
       }
       if (value === window.isFullScreen()) return;
+      // Windows reports the maximized frame as normal bounds during fullscreen.
+      if (value) restoreBounds = window.isMaximized() ? window.getNormalBounds() : undefined;
       fullscreenTarget = value;
       window.setFullScreen(value);
     }
     function fullscreenChanged(value) {
+      if (!value) restoreBounds = undefined;
       fullscreenTarget = undefined;
       const next = queuedFullscreen;
       queuedFullscreen = undefined;
@@ -137,9 +141,12 @@ else {
     screen.on("display-metrics-changed", fitWorkingArea);
     screen.on("display-removed", fitWorkingArea);
     window.on("close", () => {
+      const fullscreen = queuedFullscreen ?? fullscreenTarget ?? window.isFullScreen();
+      const maximized = !!restoreBounds || window.isMaximized();
       writeWindowLayout(layoutFile, {
-        bounds: window.getNormalBounds(),
-        mode: (queuedFullscreen ?? fullscreenTarget ?? window.isFullScreen()) ? "fullscreen" : window.isMaximized() ? "maximized" : "windowed",
+        bounds: restoreBounds ?? window.getNormalBounds(),
+        mode: fullscreen ? "fullscreen" : maximized ? "maximized" : "windowed",
+        restoreMaximized: fullscreen && restoreBounds ? true : undefined,
       });
     });
     window.on("closed", () => {
@@ -152,8 +159,8 @@ else {
     });
     window.once("ready-to-show", () => {
       window.show();
+      if (layout?.mode === "maximized" || layout?.restoreMaximized) window.maximize();
       if (layout?.mode === "fullscreen") setFullscreen(true);
-      else if (layout?.mode === "maximized") window.maximize();
     });
     try {
       await window.loadURL(gameURL);

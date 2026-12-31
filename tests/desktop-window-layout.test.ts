@@ -41,6 +41,13 @@ it("recovers from corrupt preferences and overwrites only the window layout file
       writeWindowLayout(layoutFile, { mode, bounds });
       expect(readWindowLayout(layoutFile)).toEqual({ mode, bounds });
     }
+    const fromMaximized = { mode: "fullscreen", bounds, restoreMaximized: true };
+    writeWindowLayout(layoutFile, fromMaximized);
+    expect(readWindowLayout(layoutFile)).toEqual(fromMaximized);
+    writeWindowLayout(layoutFile, { ...fromMaximized, restoreMaximized: "false" });
+    expect(readWindowLayout(layoutFile)).toEqual({ mode: "fullscreen", bounds });
+    writeWindowLayout(layoutFile, { ...fromMaximized, mode: "windowed" });
+    expect(readWindowLayout(layoutFile)).toEqual({ mode: "windowed", bounds });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

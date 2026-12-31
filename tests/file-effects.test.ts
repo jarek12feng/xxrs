@@ -84,6 +84,33 @@ it("跳过只把正在发声的电影音效送入短淡出，静音和未启播�
     expect(vi.getTimerCount()).toBe(0);
   } finally { effects.dispose(); vi.useRealTimers(); }
 });
+it.each(["first-volume", "second-volume"])("快速斗法的上一合短淡出，%s 结算立即发声", async channel => {
+  vi.useFakeTimers();
+  const { effects, audios } = setup();
+  try {
+    effects.settings(true, .4);
+    effects.unlock();
+    effects.cue("strike", { channel });
+    effects.cue("failure", { channel });
+    expect(audios[0].muted).toBe(true);
+    audios[1].currentTime = .43;
+    effects.cue("minor-break", { channel });
+    expect(audios[2].play).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(48);
+    expect(audios[1].volume).toBeCloseTo(.2);
+    expect(audios[2].volume).toBeCloseTo(.4);
+    await vi.advanceTimersByTimeAsync(48);
+    expect(audios[1].muted).toBe(true);
+    expect(audios[2].pause).not.toHaveBeenCalled();
+    effects.cue("guard", { channel });
+    audios[3].currentTime = .2;
+    effects.cue("strike", { channel });
+    effects.settings(false, .4);
+    expect(audios.slice(3).every(a => a.muted)).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  } finally { effects.dispose(); vi.useRealTimers(); }
+});
+
 it("missing effect releases its voice without affecting gameplay", async () => {
   const { effects, audios } = setup();
   effects.settings(true, 0.4);

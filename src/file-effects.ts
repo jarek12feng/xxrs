@@ -65,7 +65,11 @@ export function createFileEffects(
       if (!active()) return;
       // A scene action replaces the previous action in its lane, even across cue types.
       if (options.channel) for (const audio of voices) if (channels.get(audio) === options.channel) {
-        if (options.channel === "cinema") release(audio);
+        // Fast turns can replace a sustained note before the next clip is audible.
+        const previous = kinds.get(audio);
+        const battleTail = (options.channel === "first-volume" || options.channel === "second-volume")
+          && (previous === "strike" || previous === "guard" || previous === "discern" || previous === "failure");
+        if (options.channel === "cinema" || battleTail) release(audio);
         else remove(audio);
       }
       if (voices.size >= 6) remove(voices.values().next().value!);

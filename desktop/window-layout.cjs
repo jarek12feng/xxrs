@@ -10,7 +10,10 @@ function readWindowLayout(file) {
       bounds.width <= 0 || bounds.height <= 0 ||
       !["windowed", "maximized", "fullscreen"].includes(value.mode)
     ) return undefined;
-    return { bounds, mode: value.mode };
+    const layout = { bounds, mode: value.mode };
+    if (value.mode === "fullscreen" && value.restoreMaximized === true)
+      layout.restoreMaximized = true;
+    return layout;
   } catch {
     return undefined;
   }

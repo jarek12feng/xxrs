@@ -376,6 +376,13 @@
   border-bottom: 1px solid #c1a36866;
 }
 .modal[data-panel="settings"] > .panel-heading h2 { margin: 0; }
+@media (min-width: 761px) and (max-height: 720px) {
+  .modal[data-panel="settings"] { max-height: calc(100dvh - 24px); }
+  .modal[data-panel="settings"] > .panel-heading {
+    padding-block: 0 6px;
+    margin-bottom: 8px;
+  }
+}
 .modal[data-panel="gear"] > .panel-heading {
   padding: 6px 0;
   margin-bottom: 8px;
