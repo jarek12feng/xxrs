@@ -141,7 +141,7 @@ export function beyondSeal(p: Page, k: SkySite) {
         "看清回声再守住本念",
       ],
     }[main];
-    scene("青衣人横袖当门。" + line, "青衣人");
+    scene("归乡锚在门后轻轻碰着石阶。你刚伸手，青衣人便横袖拦住去路。" + line, "青衣人");
     fight(
       "threshold",
       "与青衣人争门槛",

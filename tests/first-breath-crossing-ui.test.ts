@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { createApp, h, nextTick, ref, shallowRef } from 'vue';
 import { expect, it, vi } from 'vitest';
-import { createGame, dispatch } from '../src/core';
+import { createGame, createPlayerGame, dispatch, migrateSave } from '../src/core';
 import OpeningScene from '../src/scene2d/OpeningScene.vue';
 import { breathBeat, breathDuration } from '../src/scene2d/first-breath';
 import { approachFerry, ferryStep } from '../src/scene2d/ferry-entrance';
@@ -141,7 +141,27 @@ it('剑从左岸掠水向山门远去，越过少年前后只转头一次', () =
   expect(last.opacity).toBe(0);
 });
 
-it('一袖平江后搬起药包，保留少年的惊叹，不重播御剑与破空声', async () => {
+it.each([["boat", "手腕"], ["basket", "掌心"]])("断缆选 %s 后上岸读档，少年记得险情，不重播御剑", async (action, trace) => {
+  let s = createPlayerGame("听雨","wood",42,"insightful","male");
+  for (const choice of ["look", action, "ashore"])
+    s = dispatch(s, { type:"volume", action:choice, step:s.qiJourney.volume!.step, id:choice });
+  const game = shallowRef(migrateSave(JSON.parse(JSON.stringify(s))));
+  const host = document.createElement("div");
+  const sound = vi.fn();
+  const app = createApp({render: () => h(OpeningScene,{game:game.value,busy:false,onSound:sound})});
+  app.mount(host);
+  try {
+    expect(host.querySelector(".arrival-lead")?.textContent).toContain(trace);
+    game.value = dispatch(game.value,{type:"qiJourney",action:"entry:unload",id:"lift"});
+    await nextTick();
+    await nextTick();
+    expect(host.querySelector(".sword-run")).toBeNull();
+    expect(host.querySelector('.passing [role="status"]')?.textContent).toContain("那一袖");
+    expect(sound).not.toHaveBeenCalledWith("sword-passing");
+  } finally { app.unmount(); }
+});
+
+it('一袖平江后搬起药包，少年惦记平江的本领，不重播御剑与破空声', async () => {
   const game = shallowRef(createGame('听雨','wood',42));
   const host = document.createElement('div');
   const sound = vi.fn();
@@ -159,7 +179,7 @@ it('一袖平江后搬起药包，保留少年的惊叹，不重播御剑与破�
     await nextTick();
     await nextTick();
     expect(host.querySelector('.sword-run')).toBeNull();
-    expect(host.querySelector('.passing [role="status"]')?.textContent).toContain('原来……人真的能飞。');
+    expect(host.querySelector('.passing [role="status"]')?.textContent).toContain('那一袖');
     expect(sound).not.toHaveBeenCalledWith('sword-passing');
   } finally { app.unmount(); }
 });
@@ -189,7 +209,7 @@ it('少年循剑光惊叹，选定志向才响铃，陆迟走到岸边再开口�
       expect(gaze).toHaveBeenLastCalledWith(expect.objectContaining({direction:1}));
       expect(sound.mock.calls.filter(([cue]) => cue === 'sword-passing')).toHaveLength(1);
       await vi.advanceTimersByTimeAsync(2500);
-      expect(host.querySelector('.passing [role="status"]')?.textContent).toContain('原来……人真的能飞。');
+      expect(host.querySelector('.passing [role="status"]')?.textContent).toContain('山门');
       expect(gaze).toHaveBeenLastCalledWith(expect.objectContaining({direction:1}));
       await vi.advanceTimersByTimeAsync(1700);
       expect(gaze).toHaveBeenLastCalledWith();

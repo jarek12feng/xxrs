@@ -26,7 +26,7 @@ export function home(p: Page) {
       .filter(Boolean).join("，") + (gap > 0 ? (spend === undefined ? " · 尚差" : " · 买后差") + gap + "石" : "");
   };
   const expense = () => (f.entry ? 2 : later ? 10 : 6);
-  const back = () => link("back", "回洞府", "不耗年月", "home");
+  const back = () => link("back", "回洞府", "不耗年月", "home", "沿松径折回，推开洞府的木门。");
   switch (v.scene) {
     case "home": {
       const cap = qiCap(s),
@@ -101,7 +101,7 @@ export function home(p: Page) {
           6,
         );}
       } else if (!q.cultivation.middle && s.qi >= 119)
-        link("orbit", "试通小周天", "观察掌温与脉息", "orbit");
+        link("orbit", "试通小周天", "观察掌温与脉息", "orbit", "你盘膝坐定，将一缕灵息缓缓送到腕间。");
       else if (s.qi < cap) {
         const { months: dt, gain } = sitting(s);
         add(
@@ -162,7 +162,7 @@ export function home(p: Page) {
             "",
             117 - s.month,
           );
-        if (!f.trial) link("training", "出山历练", "择一路挣行资", "trial");
+        if (!f.trial) link("training", "出山历练", "择一路挣行资", "trial", "你束紧行囊，走到山道岔口。");
         else if (later && f.invited && !f.met && s.month < 117)
           link(
             "alone",
@@ -206,7 +206,9 @@ export function home(p: Page) {
                     ? "spring"
                     : "track",
                 later
-                  ? "山脚有张收书帖。有人打听过蜡封的颜色。"
+                  ? f.cutoff
+                    ? "石闸下水声已低。沿旧路往里，石台就在回廊尽头。"
+                    : "山脚的收书帖上写着「石涧蜡封札记，二十灵石。只收原本」。"
                   : "水面映出一片银光。青线缠的铜扣在远处一闪。",
                 "water-drop",
               );
@@ -292,9 +294,10 @@ export function home(p: Page) {
               ? "辨毒 18 石 · 也可做短工"
               : "做工、猎赏、出售",
         "work",
+        "你沿石阶下山，循着药香走进坊市。",
       );
-      link("gear", "坊市整备", "买药、修索、换招" + reserve(), "gear");
-      link("friends", "探访故人", "守诺、问剑、争旗", "friends");
+      link("gear", "坊市整备", "买药、修索、换招" + reserve(), "gear", "炉里火星一跳。裴铸放下手里的铁钳，转过身来。");
+      link("friends", f.left && !v.turn ? "去听松擂台" : "探访故人", f.left && !v.turn ? "看台上切磋，打听借索" : "守诺、问剑、争旗", "friends", "循着兵刃相击的脆响，你绕到擂台边。");
       break;
     }
     case "orbit":
@@ -340,8 +343,8 @@ export function home(p: Page) {
               p,
               "caravan",
               f.saved
-                ? "巩砚一个翻身抵住车轴。“还记得当年第三步么？尾车交给你！”"
-                : "前车突然横了过来。树影里伸出一柄刀。",
+                ? "一柄刀钩住药箱。巩砚翻身抵住车轴。“还记得当年第三步么？尾车交给你！”"
+                : "前车突然横了过来。树影里伸出一柄刀，刀背一挑，捆药箱的绳子断了两股。",
             );
           },
           f.broken
@@ -735,7 +738,7 @@ export function home(p: Page) {
               j.equipped = t;
               j.learning.relic = true;
               go(
-                "home",
+                "gear",
                 (labor
                   ? "风箱拉到掌心起了茧。裴铸划掉最后一笔工钱，揭开炉盖。"
                   : "") +
@@ -759,18 +762,18 @@ export function home(p: Page) {
           () => {
             clear("shed");
             mark("shield");
-            go("home", "你顺鳞缠紧小臂。护腕能挡下一记重击。");
+            go("gear", "你顺鳞缠紧小臂。护腕能挡下一记重击。");
           },
           f.shield ? "已有护腕" : "",
         );
       add(
         "grass",
         "补四株灵草",
-        "8 石" + reserve(8),
+        s.stones < 8 ? "需 8 石" : "8 石" + reserve(8),
         () => {
           transfer(s, -8);
           s.herbs += 4;
-          go("home", "药铺掌柜多给你裹了一层纸。");
+          go("gear", "掌柜将四株灵草裹好，递到你手里。", "cloth-lift");
         },
         cost(8),
       );
@@ -784,7 +787,7 @@ export function home(p: Page) {
             pay(s, "me", "smith", 6);
             s.treasures.owned.cord = 1;
             go(
-              "home",
+              "gear",
               "铜扣咬合。修为满 120 就能用它隔水取物。",
               "vault-bronze",
             );
@@ -797,7 +800,7 @@ export function home(p: Page) {
           "clue",
           "请裴铸指点索扣",
           "看清青线下的裂缝",
-          "home",
+          "gear",
           "“打这儿。剑尖抵进缺口，扣就松了。”",
           "clasp",
         );
@@ -809,7 +812,7 @@ export function home(p: Page) {
           () => {
             transfer(s, -6);
             mark("ready");
-            go("home", "木桩上的三道刀印，从此认得了。");
+            go("gear", "木桩上的三道刀印，从此认得了。");
           },
           cost(6),
           2,
@@ -826,13 +829,13 @@ export function home(p: Page) {
         add("teach", "请许照岚剖叶", "习辨草录 · 卢姑娘只得干叶", () => {
           learn("herb");
           mark("weed");
-          go("home", "许照岚把干叶包好。“那位姓卢的姑娘，只能另想法子了。”");
+          go("gear", "许照岚把干叶包好。“那位姓卢的姑娘，只能另想法子了。”");
         });
       for (const t of j.known)
         if (techniques[t].slot === "support" && j.support !== t)
           add(t, "换用" + techniques[t].name, "替换当前辅修", () => {
             j.support = t;
-            go("home", "你将手中抄本换了一册。");
+            go("gear", "你将《" + techniques[t].name + "》换到袖中，照着首篇演了一遍。");
           });
       back();
       break;
@@ -904,7 +907,9 @@ export function home(p: Page) {
           "rank",
           f.win1 ? "再会裴逐风" : "找巩砚争旗",
           f.win1 ? "首胜 12 石" : "首胜 8 石",
-          () => begin(p, f.win1 ? "rank" : "banner"),
+          () => f.win1
+            ? begin(p, "rank", "裴逐风一剑挑起头旗。“这回，连旗带彩头，我都要了。”")
+            : begin(p, "banner", "巩砚把头旗插在车辙里。“谁先退过这道印子，旗就归对方。”"),
           s.injury ? "先养伤" : "",
         );
       back();

@@ -1,3 +1,4 @@
+import { techniques } from "../techniques/catalog";
 import { volumePeiStage } from "../arena/pei-path";
 import { lifeAt, lives } from "../timeline/cultivators";
 import { firstLesson } from "./lessons";
@@ -11,9 +12,15 @@ import { pulses } from "./foundation";
 import { northFair } from "./north-auction";
 import type { MusicCue } from "../local-music";
 import type { AmbientCue } from "../foundation-audio";
-import { activeVolume } from "./state";
+import { activeVolume, type Foe, type Scene } from "./state";
 import { roadPeople } from "../presentation/volume-people";
 import { takesThirdSword } from "./staging";
+type Departure = { stage: Scene; text: string; hint: string; keep: string };
+const messages: Partial<Record<Scene, [string, string]>> = {
+  letter: ["松径上有人急喊：“陆迟受了伤！快来药庐搭把手！”", "赶去药庐看陆迟"],
+  tea: ["檐下雨声渐密。陆迟托人捎话，说收到了一封家书，请你去喝茶。", "去听陆迟说家书"],
+  visit: ["山道上传来一声招呼。陆迟背着行囊，正往雾岭去。", "出门送送陆迟"],
+};
 const art = (a: string) => "/art/" + a + ".webp";
 const arena = "/scenes/sect-arena.png",
   market = "/scenes/mountain-market.jpg",
@@ -21,6 +28,7 @@ const arena = "/scenes/sect-arena.png",
   river = "/art/scene2d/ferry.png",
   room = "/scenes/moon-terrace.png",
   cave = art("world-story/qi/stone-ravine-vault"),
+  sluice = art("foundation-journey/well-echo-chamber"),
   spring = art("qi-progression/medicine-valley-spring"),
   vault = art("qi-progression/qingshi-inner-platform"),
   hill = "/scenes/mist-path.jpg",
@@ -43,6 +51,14 @@ const names: Record<string, string> = {
   温蘅: "characters/wenheng",
 };
 const bracingCart = rivals.gong[1];
+// The opening line gives way to the move log. Keep the stake visible through auto-play.
+const contest: Record<Exclude<Foe, "duan">, string> = {
+  pei: "争读照夜篇", gong: "争头车", caravan: "保药车", marten: "护药篓",
+  guard: "护同门", copper: "勘阵", badger: "往淬脉泉", hunter: "赤岩洞前",
+  yan: "争凝露草", snake: "取凝露草", idol: "闯廊取髓", lord: "夺晶髓",
+  race: "争筑基丹", spider: "寻玉髓芝", thief: "护药匣", chi: "争玉髓芝",
+  rank: "争头旗", banner: "争头旗", rescue: "护担架", smith: "争炉位", heron: "争丹",
+};
 const drawingSword = rivals.pei[1];
 const thirdSword = "duel-poses/peizhufeng";
 const leftFacing = new Set([
@@ -60,7 +76,7 @@ const leftFacing = new Set([
   rivals.idol[1],
   rivals.lord[1],
 ]);
-export function setting(s: State, landing = "") {
+export function setting(s: State, landing = "", beforeDeparture = false, from?: Scene) {
   const v = s.qiJourney.volume!,
     f = v.flags,
     q = s.qiJourney;
@@ -80,7 +96,7 @@ export function setting(s: State, landing = "") {
     }
     if (actor === names.陆迟 && s.story.luchi === "foundation") actor = "peer-realms/lu-foundation";
     if (actor === names.陆迟 && v.scene!=="duel") {
-      const pose = {letter:"lu-wrist",tea:"lu-letter",appointment:"lu-send",visit:"lu-turn"}[v.scene as string];
+      const pose = {letter:"lu-wrist",tea:"lu-letter",appointment:"lu-send",visit:"lu-pack"}[(v.scene === "home" && from || v.scene) as string];
       if (pose) actor="old-friends/"+pose;
     }
     if (actor === names.温蘅 && lifeAt(lives.wen, s.month).stage === "金丹") actor = "peer-realms/wen-golden";
@@ -90,7 +106,8 @@ export function setting(s: State, landing = "") {
       speech,
       who,
       stance,
-      mirror: !!actor && !leftFacing.has(actor) && !actor.startsWith("old-friends/") && !actor.startsWith("peer-realms/") && !actor.startsWith("arena-peers/pei-"),
+      stop: undefined as Departure | undefined,
+      mirror: actor === "old-friends/lu-pack" || !!actor && !leftFacing.has(actor) && !actor.startsWith("old-friends/") && !actor.startsWith("peer-realms/") && !actor.startsWith("arena-peers/pei-"),
       item: item ? art(item) : "",
       actor: actor
         ? actor.startsWith("scene2d/")
@@ -100,10 +117,59 @@ export function setting(s: State, landing = "") {
     };
   }
   const book = "items/route-map",
+    notebook = "outer-sea/manual",
     pill = "items/foundation-pill",
     cord = "treasures/cord",
     lamp = "items/manual-lantern";
   const e = v.economy;
+  // Keep the receipt at its source until the player chooses to move on.
+  // These views never advance the clock or reapply the settled action.
+  if (beforeDeparture) {
+    const hold = (frame: ReturnType<typeof show>, stage: Scene, text: string, hint: string, keep = "") =>
+      ({ ...frame, stop: { stage, text, hint, keep } });
+    // Only a live step has a source. Reloads open the saved scene directly.
+    if ((from === "cave" || from === "notes") && v.scene === "sluice") {
+      const title = v.book === "burn" ? "药床 · 纸灰" : v.book === "bed" ? "药床 · 留札"
+        : v.book === "lu" ? "石眼 · 卢雁回收札" : f.copied ? "石眼 · 抄毕" : "石眼 · 收札";
+      return hold(show(cave, title, v.last, "", v.book === "bed" ? notebook : "", names.卢雁回),
+        from, "沿外渠去石闸", "水位在涨，先找出路");
+    }
+    if (from === "sluice" && v.scene === "knife")
+      return hold(show(sluice, "石闸 · 水退", v.last),
+        "sluice", "转过石栏", "有人守在出口，索要原札");
+    if ((from === "knife" || from === "blade") && v.scene === "door")
+      return hold(show(cave, "石阶 · 去路已开", v.last),
+        from, "走入青石内府", "先在入口察看阵势");
+    if (from === "cross" && (v.scene === "wage" || v.scene === "home")) {
+      const paid = v.scene === "wage";
+      return hold(show(pass, "青嶂 · 险弯过后", "", "巩砚", f.saved ? "escort/cart" : ""),
+        "cross", paid ? "回车行领工钱" : "随车回山，回洞府", "往返两月已过");
+    }
+    if (v.scene === "home" && (from === "letter" || from === "tea" || from === "visit")) {
+      const [image, title] = ({
+        letter: [art("foundation-journey/ferry-infirmary-v1"), "药庐外 · 裹好伤口"],
+        tea: [tea, "灯下 · 收起家书"],
+        visit: [hill, "雾岭 · 道别"],
+      } as const)[from];
+      return hold(show(image, title, "", "陆迟"), from, "回洞府", "不耗年月");
+    }
+    if (v.scene === "lamp" && s.journey.main) {
+      const name = techniques[s.journey.main].name;
+      return hold(show(art("initiation/tingsong-admission-court"), "演法台 · 领得《" + name + "》",
+        "沿松径上去便是你的洞府。备八块灵石、两株灵草，花两个月练熟第一式，往后就能自己打坐了。",
+        "温蘅"), "opening", "去演武场看灯帖", "可与裴逐风切磋，争读《照夜篇》", "settleIn");
+    }
+    if (v.scene === "cart" && (v.loss || s.journey.known.includes("lantern")))
+      return hold(show(arena, "演武场 · 收剑",
+        f.betray ? "你走吧。往后再比剑，可别跟我提什么约定了。" : "听见车铃了么？山下车行在招人押药，想挣灵石的去山门看帖。", "裴逐风"),
+        "promise", "下山看押车帖", "可挣灵石，不必比武", "pass");
+    if (v.scene === "cross")
+      return hold(show(market, f.press ? "车行 · 领了头车" : "车行 · 守在队尾",
+        "这一趟来回得两个月。过青嶂时有道急弯，记得盯紧车轮。", "巩砚"),
+        "cart", "随药队出发", "取道青嶂 · 往返两月");
+    const call = messages[v.scene];
+    if (call) return hold(show(room, "听松山 · 洞府", call[0]!), "home", call[1]!, "不耗年月");
+  }
   switch (v.scene) {
     case "cordSale":
       return show(
@@ -193,7 +259,7 @@ export function setting(s: State, landing = "") {
       return show(
         river,
         "听松渡 · 初系缆",
-        "娃儿，先别搬了。瞧江心！为了一株草，那两人连剑都拔了！",
+        "趴下！别管药了，娃儿，快趴下！",
         "船工",
         "initiation/ferry-drift-basket",
       );
@@ -201,7 +267,7 @@ export function setting(s: State, landing = "") {
       return show(
         river,
         "断缆",
-        "当心船头！浪要盖过来了！",
+        "抓紧！浪要压下来了——",
         "船工",
         "initiation/ferry-drift-basket",
       );
@@ -210,8 +276,8 @@ export function setting(s: State, landing = "") {
         river,
         "一袖平江",
         f.boat
-          ? "多亏你拉了我一把！青岳宗那位一拂袖，浪就平了。方才收袖出剑的，我认得，叫严策。"
-          : "青岳宗那位只一拂袖，整条江就平了……娃儿，手给我瞧瞧！让铜扣勒伤了吧？",
+          ? "先别松手……好，好，站稳了。方才收袖的……严策？他搭过我的船啊！"
+          : "娃儿！伤着哪儿了？手给我看看……老天，勒得这么深！",
         "船工",
         f.rope ? "initiation/ferry-drift-basket" : "initiation/ferry-herb-pouch",
       );
@@ -238,10 +304,9 @@ export function setting(s: State, landing = "") {
     case "lamp":
       return show(
         arena,
-        "灯芯只够再照一次",
-        "你也有半张灯帖？看好我的剑尖，别光盯着衣角。三剑破我两招，这盏灯就归你！",
+        "演武场 · 灯下试剑",
+        "我叫裴逐风。你也拿了半张灯帖？灯油只够看一回《照夜篇》。咱们比三剑，你破我两招，就让你先看！",
         "裴逐风",
-        lamp,
       );
     case "promise":
       return show(
@@ -251,13 +316,12 @@ export function setting(s: State, landing = "") {
           ? "说好了，谁先看完，谁就演给另一个人。"
           : "你最后半步，我没看清。拿我的回锋换，成么？",
         "裴逐风",
-        lamp,
       );
     case "cart":
       return show(
         market,
-        "车行 · 最后一张押帖",
-        "头车给我。你要押也成，先接我三掌。过弯时那根绳，可比我的掌劲沉得多。",
+        "车行 · 押药过青嶂",
+        "我叫巩砚。押药来回两个月，头车十六块灵石，尾车六块。你要争头车，咱俩先试三掌。",
         "巩砚",
         cord,
       );
@@ -265,7 +329,7 @@ export function setting(s: State, landing = "") {
       return show(
         pass,
         "青嶂 · 绞住车辕",
-        "后轮要悬空了！我拉着人，你快想法子！",
+        "绳套缠住车夫了！我用掌劲抵住车，你快解绳！",
         "巩砚",
         "escort/cart",
         bracingCart,
@@ -330,7 +394,7 @@ export function setting(s: State, landing = "") {
                 : !q.cultivation.middle
                   ? s.qi >= 119
                     ? "腕间的灵息不肯再往前了。试着引它绕行一周。"
-                    : "腕口的寒意还未散。先打坐至修为一百一十九。"
+                    : "引气走过腕间，先打坐至修为一百一十九。"
                   : q.gates === 1 && s.qi < 240
                     ? "引气至二百四十，才经得起内府的灵压。"
                     : q.gates === 2
@@ -414,7 +478,7 @@ export function setting(s: State, landing = "") {
           ? "巩砚握着留索的字据，等你给句话。"
           : f.betray
             ? "裴逐风把那半张灯帖钉在桥头。"
-            : "台上还留着第一回交锋的脚印。",
+            : f.left && !v.turn ? "擂台边有人拆招。下头摆着车行的借索摊。" : "台上还留着第一回交锋的脚印。",
         "",
         "items/family-letter",
       );
@@ -461,15 +525,15 @@ export function setting(s: State, landing = "") {
     case "letter":
       return show(
         art("foundation-journey/ferry-infirmary-v1"),
-        "再逢 · 染血的袖口",
-        "劳驾……能替我压一会儿么？我一只手系不上结。",
+        "药庐外 · 染血的袖口",
+        "我去雾岭找我爹，叫崖上的石棱豁了一道。帮我按住这儿……一只手系不上结。",
         "陆迟",
       );
     case "tea":
       return show(
         tea,
-        "雨夜 · 未寄的家书",
-        "这个迟字，末笔总要碰到下一行。我爹写的。青石那边，陪我去一趟么？",
+        "雨夜 · 家书里的残图",
+        "看这个“迟”字，最后一笔总拖到下一行。我爹的字……信背面画的是青石渡。你肯陪我去一趟么？",
         "陆迟",
         "items/family-letter",
       );
@@ -477,19 +541,19 @@ export function setting(s: State, landing = "") {
       return show(
         hill,
         "雾岭 · 临行",
-        "这护腕留给你吧。我绕点路，也能上山。",
+        "你也要走山路，这副护腕你拿去。我……绕过那道石棱就是了。",
         "陆迟",
       );
     case "appointment":
       return show(
         ferry,
         "青石之约",
-        "潮要退了。我在老树下留了盏灯，还来得及赶上这趟船。",
+        "我在老树下点了灯，真把你盼来了。看，暗渠尽头那座石台，我爹在图上标了“筑基丹”。倘若只剩一枚……",
         "陆迟",
         book,
       );
     case "track":
-      return show(slope, "山道 · 赤爪痕", "赤岩下有个洞。洞前两道新爪印，一深一浅。碎石响了两声。");
+      return show(slope, "山道 · 赤爪痕", "去淬脉泉的小径贴着岩洞。洞前两道新爪印，一深一浅。里头传来幼兽的呜咽。");
     case "spring":
       if (!yanHere(s))
         return show(spring, "淬脉泉", "满坡草叶都给蟒毒灼黑了。泉眼上那一株，叶尖还凝着银露。");
@@ -530,12 +594,12 @@ export function setting(s: State, landing = "") {
     case "rope":
       return show(
         cave,
-        "石涧 · 唯一的石眼",
+        v.scene === "cave" ? "石涧 · 唯一的石眼" : f.duo ? "石眼 · 轮流守绳" : "石眼 · 抢先一步",
         v.scene === "rope" && !f.duo
-          ? "我让你先取。护脉法那页，匀我半刻成么？"
+          ? "你已经够着了，别再踩绳！容我抄一页护脉法，成么？"
           : v.scene === "rope"
-            ? "扯一下，松绳。两下，拉人。三下……我也下去。"
-            : "你往里走，水就往我这边灌。肯替我守半刻么？我只想抄一页护脉法。",
+            ? "绳子吃得住劲。上半夜我守，换班时你来接手。札记一人抄一份。"
+            : "药床下那本札记，末页画着内府石匣的解环图。我只求抄一页护脉法。劳你守一守绳，成么？",
         "卢雁回",
         cord,
       );
@@ -545,34 +609,38 @@ export function setting(s: State, landing = "") {
         "蜡封札记",
         f.cut
           ? "别过来！绳断在哪儿，我看得清清楚楚。"
-          : "纸还有两张，够咱们抄了。原本给谁？",
+          : f.lied
+            ? "说好了轮班，你怎么趁我上来就拆了蜡封？"
+            : "你看，运功这一页能抄。末页的铜环暗纹，得注入灵力才显出来。原札谁带？",
         "卢雁回",
-        book,
+        notebook,
       );
     case "sluice":
       return show(
-        cave,
+        sluice,
         "旧水道 · 石闸",
-        "闸前的白沫向下游漂。石栏后传来金铁刮擦声。",
-        "",
-        book,
+        "朽木卡住闸口，积水快没过石阶了。隔着石栏，一截刀鞘露了出来，又慢慢缩了回去。",
       );
     case "knife":
       return show(
         cave,
-        "横刀截路",
+        "石涧出口 · 横刀索札",
         v.book === "burn"
-          ? "纸灰？把篓子打开。"
-          : v.book === "lu" || (f.duo && !f.cut)
-            ? "东西留下。你们两个，可以走。"
-            : "蜡封那本。搁下。",
+          ? "手上沾的什么灰？二十灵石一本的蜡封札记，你敢给我烧了？"
+          : v.book === "bed"
+            ? "我在这儿守了半天，等的就是那本蜡封札记。篓子打开，叫我瞧瞧！"
+            : v.book === "lu"
+              ? "姑娘，怀里那本蜡封札记留下。书商肯出二十灵石，我这刀可没长眼。旁边那位，让路！"
+              : "书商出二十灵石收那本蜡封札记。把原本搁在石阶上，我就收刀。",
         "段厉",
       );
     case "blade":
       return show(
         cave,
         "石阶 · 刀势已尽",
-        "我认栽。你要押我回去，还是给条活路？",
+        f.tracked
+          ? "你若不信，尽管去西街查问。道友，能放我走了么？"
+          : "我认栽。你若想知道谁在收这本札记……咱们能不能换条活路？",
         "段厉",
         "",
         "characters/raider-hurt",
@@ -598,10 +666,10 @@ export function setting(s: State, landing = "") {
         f.guardian ? vault : gallery,
         "青石 · 内府入口",
         f.guardian
-          ? "巡廊里的石傀已经倒下。尽头那尊还守着石台。"
+          ? "巡廊里的石傀已经倒下。石台上晶髓露出一线，守台石傀的巨掌又合拢了。"
           : f.cut
             ? "断绳系在栏杆上。卢雁回独自走了。廊里还守着两尊石傀。"
-            : "廊下积水一颤。前头那尊石傀动了，石台上还立着一尊，胸前嵌着圆阵。",
+            : "石台上的晶髓泛着冷光。你才踏过门槛，巡廊石傀便横臂拦路。台上另一尊也亮起了胸前的圆阵。",
       );
     case "coffer":
       return show(
@@ -640,11 +708,11 @@ export function setting(s: State, landing = "") {
           "药行 · 北坡双叉芝",
           s.month >= fair.opens
             ? "只成了一枚上品筑基丹。封瓶上还有一滴芝露，最迟第" + fair.last + "月举牌。"
-            : (e.north === "shop" ? "药行订下了这炉上品丹。" : "若是采药队得了芝，药行就拍上品丹。") +
+            : (e.north === "shop" ? "药行订下了这炉上品丹。" : "药圃的幼苗还等着引水。北坡那株若归了采药队，药行就拍上品丹。") +
               "第" + fair.opens + "月开拍，一百零八石起。" +
               (s.foundation >= 24 ? "" : "丹师还会用余露洗脉，根基添六分，至多二十四。"),
           "许照岚",
-          s.month >= fair.opens ? pill : "items/ziyun-root",
+          s.month >= fair.opens ? pill : "",
         );
       }
       if (f.stump && !f.herb)
@@ -653,11 +721,10 @@ export function setting(s: State, landing = "") {
           "药圃 · 一截幼根",
           "这截还活着。用旧渠，十二石就能再种。兽爪划过的地方我插了竹签，再来就看得清了。",
           "许照岚",
-          "items/ziyun-root",
         );
       return show(
         f.crop ? field : courtyard,
-        "药庐 · 玉髓芝",
+        f.herb ? "药庐 · 开炉炼丹" : f.crop ? "药圃 · 玉髓芝" : "药庐 · 求取玉髓芝",
         !f.herb && !f.crop && e.north === "burn"
           ? "这一炉只剩焦渣。要不要自己种一株？"
           : !f.herb && !f.crop && (e.north === "shop" || e.north === "sect")
@@ -675,18 +742,17 @@ export function setting(s: State, landing = "") {
                   ? "芝盖都撑开了。快来，篱下挂着一撮白毛，爪印都踩到芝根上了！"
                   : "我帮你盯着水，你先回去行功。第" + v.date + "月回来守田。"
                 : f.paid || (f.race && !f.lostRace)
-                  ? "北坡那一株没了。我这儿有幼苗，肯修渠么？"
+                  ? "北坡那一株没了。圃里还有幼苗，咱们修渠引水，药熟了归你。"
                   : s.month > 237
-                    ? "北坡赶不上了。山下开炉要等到第249月。"
-                    : "北坡那株芝，第240月成熟。有人出六十收。我这儿有幼苗，肯修渠么？",
+                    ? "北坡赶不上了。圃里还有幼苗，肯同我修渠种一株么？"
+                    : "黑风岭北坡那株玉髓芝，第240月才熟，行商肯出六十块灵石。你若不去争，我圃里还有幼苗。咱们修条渠，药熟了归你，孢子留给我。",
         "许照岚",
-        "items/ziyun-root",
       );
     case "hill":
       return show(
         f.mature ? field : hill,
         (f.mature ? "药圃" : "山坡") + " · 辨真芝",
-        "金须伸进背阴处。沾着白毛的那朵芝颜色鲜亮，却没有根。",
+        "金须伸进背阴处。沾着白毛的那朵芝颜色鲜亮，却没有根。山口有人压低声音道：“等他装匣。”",
         "",
         "items/ziyun-root",
       );
@@ -805,6 +871,9 @@ export function setting(s: State, landing = "") {
     case "duel": {
       const { concealed, expected } = incoming(s);
       const stance = concealed ? undefined : expected;
+      const stake = v.foe === "duan"
+        ? v.book === "lu" ? "替卢雁回挡刀" : f.tracked ? "追回原札" : "护住原札"
+        : contest[v.foe];
       return show(
         (
           {
@@ -832,7 +901,7 @@ export function setting(s: State, landing = "") {
             smith: market,
           } as Record<string, string>
         )[v.foe] || hill,
-        rivals[v.foe][0] + " · 第 " + (v.turn + 1) + " 合",
+        stake + " · " + rivals[v.foe][0] + " · 第 " + (v.turn + 1) + " 合",
         tell(v, true, concealed) + "。",
         "",
         "",
@@ -847,9 +916,20 @@ export function setting(s: State, landing = "") {
 }
 export function score(
   s: State,
+  backdrop?: string,
 ): { music: MusicCue; ambient: AmbientCue | null } | undefined {
   if (!activeVolume(s)) return;
   const { scene, foe, cue } = s.qiJourney.volume!;
+  if ((scene === "home" || scene === "wage") && backdrop === pass)
+    return { music: "homeward-cart", ambient: "mountain-wind" };
+  if (scene === "home" && (backdrop === tea || backdrop === hill || backdrop === art("foundation-journey/ferry-infirmary-v1")))
+    return { music: "lamps", ambient: backdrop === hill ? "mountain-wind" : "rain-shelter" };
+  if ((scene === "letter" || scene === "tea" || scene === "visit") && backdrop === room)
+    return { music: "home", ambient: "wind-chimes" };
+  if (scene === "cross" && backdrop === market)
+    return { music: "cart-bells", ambient: "market-hum" };
+  if (scene === "cart" && backdrop === arena)
+    return { music: cue === "failure" ? "parting" : "home", ambient: "mountain-wind" };
   if (scene === "duel")
     return {
       music:
@@ -869,7 +949,7 @@ export function score(
   if (scene === "track") return { music: "mystery", ambient: "mountain-wind" };
   if (["river", "wave", "shore", "spring", "roots", "stream"].includes(scene))
     return {
-      music: scene === "wave" || scene === "spring" ? "mystery" : "herb-ferry",
+      music: scene === "river" || scene === "wave" || scene === "spring" ? "mystery" : "herb-ferry",
       ambient: "waterside",
     };
   if (

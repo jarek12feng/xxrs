@@ -59,7 +59,8 @@ const picture = computed(() => {
     >
       <img :src="'/characters/' + picture[0] + '.png'" :alt="picture[1]" />
       <div>
-        {{ picture[2] }}　<button autofocus @click="page?.close()">收起</button>
+        <span>{{ picture[2] }}</span>
+        <button type="button" autofocus>收起</button>
       </div>
     </dialog>
   </template>
@@ -113,7 +114,32 @@ const picture = computed(() => {
   object-fit: contain;
 }
 .memory div {
-  padding: 0.65em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding: .65em .9em;
+  text-align: left;
+  line-height: 1.55;
+}
+.memory button {
+  flex: none;
+  padding: .32em .85em;
+  border: 1px solid #bda376;
+  border-radius: 4px;
+  background: #1b423d;
+  color: #fff2d5;
+  font: inherit;
+  cursor: pointer;
+}
+.memory button:hover,
+.memory button:focus-visible {
+  background: #34564a;
+  border-color: #fad799;
+}
+.memory button:focus-visible {
+  outline: 2px solid #ffdc93;
+  outline-offset: 2px;
 }
 .memory::backdrop {
   background: #031610cc;

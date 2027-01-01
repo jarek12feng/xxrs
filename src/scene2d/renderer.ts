@@ -4,7 +4,7 @@ import { breathDuration, drawFirstBreath } from "./first-breath";
 import { approachFerry, type FerryPhase } from "./ferry-entrance";
 import { ferryArrivalFoot, ferryCarryArt, pouchLiftFrame } from "../initiation/arrival-presentation";
 import type { SwordGaze } from "../field-signs/sword-flight";
-import { bellPosition, drawBellResonance } from "./apothecary-bell";
+import { bellPosition, drawBellResonance, pharmacyPoint } from "./apothecary-bell";
 import { createActorMotion } from "../presentation/actor-action/motion";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
 import { actorAppearance, characterArt, type CharacterId } from "../presentation/art";
@@ -13,13 +13,6 @@ import type { SceneObject } from "./opening";
 import { createActionPlayer } from "./action-player";
 import { planWalkWithin, sceneWalkArea } from "./navigation";
 import { approachPoint, groundScale, coveredArtworkPoint, coveredWalkArea } from "./stage-geometry";
-const cordStrands = [[4, 0x392c1c, .8], [2.8, 0x89704d, 0], [.85, 0xb49d79, -.65]] as const;
-const cordFolds = [
-  [3, 10], [3, 18], [0, 23], [-4, 23], [-7, 19], [-6, 10], [0, 1],
-  [-2, 11], [-5, 17], [-9, 18], [-11, 14], [-8, 7], [-2, 3],
-  [2, 5], [5, 16], [4, 26], [7, 31],
-] as const;
-
 interface StageState { firstBreath?: boolean; prepared: boolean; rescued: boolean; method?: Adventure["method"]; hideSceneProps?: boolean; basketSearched?: boolean }
 export interface StageConfig {
   pouchOnLanding?: boolean;
@@ -94,7 +87,6 @@ export function mountStage(
   let entrance: ReturnType<typeof approachFerry> | undefined;
   let actorMoving = false;
   let lift: ((delta: number) => void) | undefined;
-  let outerShadow: Phaser.GameObjects.Ellipse | undefined;
   let shrineHerbs: Phaser.GameObjects.Image | undefined;
   let keyboardArt: Phaser.GameObjects.Image | undefined;
   const sceneProps: Array<Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse> = [];
@@ -103,7 +95,7 @@ export function mountStage(
   let breathBack: Phaser.GameObjects.Graphics | undefined;
   const placeActor = () => {
     if (!actor) return;
-    const listener = people.get("luchi");
+    const listener = people.get(config.sceneKey === "shrine" ? "exit" : "luchi");
     if (!entrance) listener?.setFlipX(position.x < listener.x);
     const scale = groundScale(position.y, height);
     actor
@@ -134,78 +126,37 @@ export function mountStage(
       placeActor(); config.onMotion?.(next.moving);
     },
   });
-  const applyState = (atStairs = state.rescued) => {
+  const applyState = () => {
     for (const prop of sceneProps) prop.setVisible(!state.hideSceneProps);
     rescuedWorker?.setVisible(state.rescued);
     readiness?.setVisible(state.prepared && !settled && config.sceneKey!=="shrine").setAlpha(state.rescued ? 0.12 : 0.3);
-    const lu=people.get("exit");
-    if(lu && config.sceneKey==="shrine"){
-      // Lu waits off camera on the outer stairs until the worker reaches him.
-      lu.setVisible(atStairs);
-      outerShadow?.setVisible(atStairs);
-    }
   };
   class OpeningStage extends Phaser.Scene {
     private weather?: Phaser.GameObjects.Graphics;
     private preparation?: Phaser.GameObjects.Graphics;
     private bell = bellPosition(width, height);
     private bellSignalAt?: number;
-    private cordSignalAt?: number;
-    private drawReturnCord(g: Phaser.GameObjects.Graphics, time: number) {
-      const guide = people.get("luchi");
-      if (!guide || !actor) return;
-      const side = actor.x < guide.x ? -1 : 1;
-      const x = guide.x + side * guide.displayWidth * .23;
-      const y = guide.y - guide.displayHeight * .47;
-      const linked = state.method === "guide" && Math.abs(actor.x - guide.x) <= width * .15 && Math.abs(actor.y - guide.y) <= height * .08;
-      const endX = actor.x - side * actor.displayWidth * .25;
-      const endY = actor.y - actor.displayHeight * .49;
-      if (linked && performance?.active === "guide") this.cordSignalAt ??= time;
-      else this.cordSignalAt = undefined;
-      const elapsed = this.cordSignalAt === undefined ? Infinity : time - this.cordSignalAt;
-      // Two pulls in the first beat, then slack while Lu Chi answers.
-      const pull = elapsed < 700 ? Math.sin(Math.PI * elapsed / 350) ** 2 : 0;
-      const slack = (29 - 22 * pull) * unit;
-      // Drape two uneven folds below the grip, with a short loose end.
-      for (const [weight, color, offset] of cordStrands) {
-        g.lineStyle(weight * unit, color, 1);
-        const top = y + offset * unit;
-        g.beginPath();
-        g.moveTo(x, top);
-        for (const [dx, dy] of cordFolds) g.lineTo(x + dx * side * unit, top + dy * unit);
-        if (linked) {
-          g.moveTo(x, top);
-          for (let i = 1; i <= 18; i++) {
-            const t = i / 18;
-            g.lineTo(x + (endX - x) * t, top + (endY - y) * t + 4 * t * (1 - t) * slack);
-          }
-        }
-        g.strokePath();
-      }
-    }
+    private lid = pharmacyPoint(width, height, "lid");
+    private coals = pharmacyPoint(width, height, "coals");
     private drawPreparation(time: number) {
       if (!this.preparation) return;
       const g = this.preparation.clear();
       if (config.sceneKey !== "apothecary") return;
-      this.drawReturnCord(g, time);
+      if (performance?.active !== "ward") this.bellSignalAt = undefined;
       if (!state.prepared) return;
-      if (state.method === "medicine") {
+      if (performance?.active === "medicine") {
         // Warm vapor rises from the actual furnace in the pharmacy background.
         for (let i = 0; i < 7; i++) {
           const phase = config.reduced ? i / 7 : ((time / 2200 + i / 7) % 1);
           g.fillStyle(0xe8d5ae, (1 - phase) * .18);
-          g.fillEllipse(width * .17 + Math.sin(phase * 5 + i) * 9 * unit,
-            height * .44 - phase * 100 * unit, (10 + phase * 18) * unit, 9 * unit);
+          g.fillEllipse(this.lid.x + Math.sin(phase * 5 + i) * 9 * unit,
+            this.lid.y - phase * 100 * unit, (10 + phase * 18) * unit, 9 * unit);
         }
         g.fillStyle(0xf9bf63, .12);
-        g.fillEllipse(width * .17, height * .52, 55 * unit, 28 * unit);
-      } else if (state.method === "ward") {
-        if (performance?.active === "ward") {
-          this.bellSignalAt ??= time;
-          drawBellResonance(g, this.bell, unit, time - this.bellSignalAt);
-        } else {
-          this.bellSignalAt = undefined;
-        }
+        g.fillEllipse(this.coals.x, this.coals.y, 22 * unit, 15 * unit);
+      } else if (state.method === "ward" && performance?.active === "ward") {
+        this.bellSignalAt ??= time;
+        drawBellResonance(g, this.bell, unit, time - this.bellSignalAt);
         if (actor) {
           const shoulderY = actor.y - actor.displayHeight * .70;
           g.lineStyle(2 * unit, 0xddeac7, .65);
@@ -233,10 +184,9 @@ export function mountStage(
       if(config.sceneKey==="shrine"){
         this.load.image("worker-free","/art/old-friends/worker-free.webp");
       }
-      if(config.sceneKey === "apothecary") this.load.spritesheet("opening-people", "/art/scene2d/opening-people-v1.png", {frameWidth:627,frameHeight:1254});
-      if(config.heroSequence && (config.sceneKey === "apothecary" || (config.sceneKey === "shrine" && config.heroCharacter !== "hero-male-youth"))) this.load.spritesheet("hero-sequence",config.heroSequence.url,{frameWidth:config.heroSequence.frameWidth,frameHeight:config.heroSequence.frameHeight});
+      if(config.heroSequence && config.sceneKey === "shrine" && config.heroCharacter !== "hero-male-youth") this.load.spritesheet("hero-sequence",config.heroSequence.url,{frameWidth:config.heroSequence.frameWidth,frameHeight:config.heroSequence.frameHeight});
       if (config.heroWalk) this.load.spritesheet("hero-walk", config.heroWalk.url, { frameWidth: config.heroWalk.frameWidth, frameHeight: config.heroWalk.frameHeight });
-      if (config.heroAction) this.load.image("hero-action", config.heroAction);
+      if (config.heroAction && config.sceneKey !== "apothecary") this.load.image("hero-action", config.heroAction);
       for (const o of config.objects) if (o.art) this.load.image(o.id, o.art);
     }
     create() {
@@ -283,10 +233,9 @@ export function mountStage(
         if (o.id === "luchi" && config.sceneKey === "ferry") ferryShadow = propShadow;
         art.setScale(((person ? 230 : 90) * unit * scale) / art.height);
         if(person)people.set(o.id,art);
-        if(o.id === "exit" && config.sceneKey === "shrine") outerShadow = propShadow;
         if(o.id === "herbs") shrineHerbs = art;
       }
-      if(this.textures.exists("opening-people") || this.textures.exists("worker-free")) {
+      if(this.textures.exists("wenheng") || this.textures.exists("worker-free")) {
         if(config.sceneKey === "apothecary") {
           const npc=this.add.image(width*.22,height*.72,"wenheng").setOrigin(.5,.99).setDepth(height*.72);
           npc.setScale(230 * unit / (npc.height * .97));people.set("medicine",npc);
@@ -328,7 +277,6 @@ export function mountStage(
       applyState();
       performance=createActionPlayer(this,{initial:state,reduced:()=>config.reduced || !!environment?.reduced() || document.hidden,width,height,unit,sceneKey:config.sceneKey,
         hero:actor,worker:rescuedWorker,shadow,onCaption:config.onPerformance,
-        onRescueStep:step=>applyState(step===2),
         restore:(sequence,reason)=>{
           if(sequence === "rescue" && reason !== "disposed" && reason !== "replaced") motion.reset({x:width*.41,y:height*.82});
           actor?.setTexture("hero");placeActor();applyState();}});

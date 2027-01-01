@@ -42,6 +42,20 @@ describe("游历与天门", () => {
       if (!s.high!.duel) at[s.high!.scene] ??= s;
     });
   }, 30000);
+  it("古渡的账页和断刀各有下文，石盏旧事按谁拉过谁来讲", () => {
+    const cross = highView(act(at.question!, "proof")).frame;
+    expect(cross.story).toContain("押走俞枭");
+    expect(cross.story).not.toContain("最后说了什么");
+    expect(highView(act(at.question!, "blade")).frame.story).toContain("最后说了什么");
+    const sky = structuredClone(at.truthSky!);
+    sky.high!.bond = "su";
+    sky.high!.marks = sky.high!.marks.filter(m => m !== "heTide" && m !== "suLoss" && m !== "suAid");
+    sky.high!.marks.push("suAid");
+    expect(highView(sky).frame.story).toContain("脚下一空");
+    sky.high!.marks.pop();
+    sky.high!.marks.push("suLoss");
+    expect(highView(sky).frame.story).toContain("烧了图");
+  });
   it("存档 171 仍可进原场次，不接受凭空插入的题面或新宝", () => {
     const s = structuredClone(at.assembly!);
     delete s.estate;
@@ -170,6 +184,7 @@ describe("游历与天门", () => {
     expect(back.high!.scene).toBe("refill");
     const hired = act(funds(back), "paidBrew");
     expect(hired.nascentSoul.pills).toBe(1);
+    expect(hired.qiJourney.volume!.feedback).toContain("凝婴丹 +1");
     expect(hired.nascentSoul.brews).toBe(2);
     const again = act(hired, "break", "storm1", "withdraw");
     expect(again.high!.scene).toBe("heart");

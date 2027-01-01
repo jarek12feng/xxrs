@@ -34,7 +34,7 @@ defineEmits<{ take: [action: string] }>();
         v-else
         class="sailor"
         :disabled="locked"
-        :aria-label="broken ? '拉住滑倒的船工' : '顺着船工的目光看去'"
+        :aria-label="broken ? '拉住滑倒的船工' : '听船工的喊声，伏低身子'"
         @click="$emit('take', broken ? 'boat' : 'look')"
       >
         <img src="/art/foundation-journey/frontier-boatman.webp" alt="" />
@@ -43,7 +43,7 @@ defineEmits<{ take: [action: string] }>();
       <button
         class="load"
         :disabled="locked"
-        :aria-label="calm ? '带药包上岸' : broken ? '截住滚落的药篓' : '循药船的动静望向江心'"
+        :aria-label="calm ? '带药包上岸' : broken ? '截住滚落的药篓' : '在药篓旁抓牢船舷'"
         @click="$emit('take', calm ? 'ashore' : broken ? 'basket' : 'look')"
       >
         <img v-if="calm && !basket" src="/art/initiation/ferry-herb-pouch.webp" alt="" />

@@ -1,7 +1,8 @@
 import type { State, Technique } from "../world";
 import type { Volume, Scene, Mark } from "./state";
 import { draw } from "../combat";
-export interface Choice {
+import type { ExchangeMotion } from "../combat/volume-feedback";
+export interface Choice extends ExchangeMotion {
   id: string;
   text: string;
   hint: string;

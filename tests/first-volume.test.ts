@@ -43,6 +43,50 @@ it("对峙先架掌，交手随招式，回山翻卷只取当下的修行选项"
   expect(choice(ready)?.id).toBe("orbit");
 });
 
+
+it("领书后留在演法台，三门主修都能直接回洞府，账目等同于两次婉拒", () => {
+  const start = enter();
+  for (const art of ["spring", "blade", "breath"]) {
+    const chosen = route(start, art);
+    const frame = setting(chosen, "", true);
+    expect(frame.image).toBe(setting(start).image);
+    expect(frame.who).toBe("温蘅");
+    expect(frame.speech).toContain("洞府");
+    const room = route(chosen, "settleIn");
+    const declined = route(chosen, "pass pass");
+    expect(room.qiJourney.volume!.scene).toBe("home");
+    expect(room.qiJourney.volume!.economy).toEqual(declined.qiJourney.volume!.economy);
+    expect(room.qiJourney.volume!.flags).toEqual(declined.qiJourney.volume!.flags);
+    expect(room.month).toBe(chosen.month);
+    expect(room.journey).toEqual(chosen.journey);
+    expect(offers(room).find(a => a.id === "learn")?.blocked).toBe("");
+    const learned = route(migrateSave(room), "learn");
+    expect(learned.month).toBe(chosen.month + 2);
+    expect(learned.qiJourney.volume!.feedback).toContain("初成");
+    expect(learned.qiJourney.volume!.scene).toBe("home");
+    const letter = route(learned, "sit");
+    expect(setting(letter, "", true).image).toBe(setting(room).image);
+    expect(setting(letter).who).toBe("陆迟");
+  }
+});
+
+it("试剑和试掌各有收势，押车后初研仍先看到洞府", () => {
+  const s = route(enter(), "spring");
+  expect(setting(route(s, "pass"), "", true).who).toBe("巩砚");
+  for (const path of ["fight run", "pledge win teach"]) {
+    const finished = route(s, path);
+    expect(setting(finished, "", true).image).toBe(setting(s).image);
+    expect(setting(finished, "", true).who).toBe("裴逐风");
+    expect(setting(finished).who).toBe("巩砚");
+  }
+  const cross = route(s, "pass push win");
+  expect(setting(cross, "", true).image).toBe(setting(route(s, "pass")).image);
+  const room = route(cross, "save wage");
+  const letter = route(room, "learn");
+  expect(setting(letter, "", true).image).toBe(setting(room).image);
+  expect(setting(letter).who).toBe("陆迟");
+});
+
 function command(s: State, c: Intent) {
   const result = dispatch(s, { ...c, id: "step-" + s.seen.length });
   expect(result, JSON.stringify(c) + " " + s.qiJourney.volume?.scene).not.toBe(
@@ -195,7 +239,7 @@ describe("少年初入仙门", () => {
   it("拒绝四人合作，循支流补药，失札后仍能独自筑基并追讨", () => {
     const s = route(
       enter(428, true),
-      "breath pass pass work pick learn no sit no sit no sit sit sit orbit wait pass training sect win enter go win fight run brook fern work pick work job8 work job8 refine second iron return vial sit sit sit sit sit training sect win enter race take own flow give enter win win duel win rush self",
+      "breath pass pass work pick learn no sit no sit no sit sit sit orbit wait pass training sect win enter go win fight run brook fern work pick work job8 work job8 refine second iron return vial back sit sit sit sit sit training sect win enter race take own flow give enter win win duel win rush self",
     );
     expect(s.qiJourney.narrative.pursuit).toBe("yielded");
     expect(s.journey.equipped).toBe("vial");
@@ -244,7 +288,7 @@ describe("少年初入仙门", () => {
     );
     expect(s.journey.equipped).toBe("sword");
     expect(s.qiJourney.volume!.flags.help).toBeUndefined();
-    expect(offers(route(s, "gear")).some((x) => x.id === "vial")).toBe(false);
+    expect(offers(route(s, "back gear")).some((x) => x.id === "vial")).toBe(false);
     expect(s.stones).toBe(4);
   });
   it("重放同一选择，结果相同。药被抢走，不得取母根和蛇蜕", () => {
@@ -316,10 +360,17 @@ it("长春诀与陆迟回锋、许照岚留种，育芝补丹后以泉心挡一�
     "spring pledge win teach push win save wage learn yes sit show sit yes sit sit orbit wait pass training medicine win",
   );
   scene.qiJourney.volume!.flags.water = true;
-  const crop = route(
+  const nursery = route(
     scene,
-    "dew ease root enter go win ally win pull plant refine yield sit sit sit meet yes training wander win enter share guard copy flow trick friend win brace gift work pick work core refine work job8 base base work fire ease dose plant",
+    "dew ease root enter go win ally win pull plant refine yield sit sit sit meet yes training wander win enter share guard copy flow trick friend win brace gift work pick work core refine work job8 base base work fire ease dose",
   );
+  expect(setting(nursery).item).toBe("");
+  expect(setting(nursery).speech).toMatch(/幼苗|幼芝/);
+  const early = structuredClone(nursery);
+  delete early.qiJourney.volume!.flags.tome;
+  expect(setting(early).speech).toContain("幼苗");
+  expect(setting(early).item).toBe("");
+  const crop = route(nursery, "plant");
   expect(crop.qiJourney.volume!.date - crop.month).toBe(24);
   expect(crop.pills).toBe(0);
   const due = crop.qiJourney.volume!.date;
@@ -435,7 +486,7 @@ it("周行远 · 许照岚付炉钱，押货遇袭，救同门后仍要争一席
 it("周听雨 · 交割阵枢时赔索，赎书后要卖剑才能继续叫价。首次御剑后仍可回访", () => {
   const s = route(
     enter(7085),
-    "spring pledge win leave brace save sell learn yes sit yes sit yes sit sit orbit wait pass training medicine win enter go win fight win win shed sell work shed refine outbid sword sit sit sit meet yes training wander win enter race take own flow give enter win win rush gift work pick work job8 work job8 work core refine base base sit sit debts redeem " +
+    "spring pledge win leave brace save sell learn yes sit yes sit yes sit sit orbit wait pass training medicine win enter go win fight win win shed sell work shed refine outbid sword back sit sit sit meet yes training wander win enter race take own flow give enter win win rush gift work pick work job8 work job8 work core refine base base sit sit debts redeem " +
       Array(7).fill("work job8").join(" ") +
       " dose wait open",
   );
@@ -612,7 +663,7 @@ it("灯下互授，钱不足可夺穗，补齐工期才能领器", () => {
   expect(paid).toBe(gear.stones - sword.stones);
   expect(paid + 2 * (sword.month - gear.month - 3)).toBe(24);
   expect(sword.stones).toBeGreaterThanOrEqual(0);
-  expect(offers(route(sword, "gear")).some((a) => a.id === "vial")).toBe(false);
+  expect(offers(route(sword, "back gear")).some((a) => a.id === "vial")).toBe(false);
 });
 it("失信后仍能在内府交还原札，放走段厉可当场付钱请他出一次刀", () => {
   const door = route(
@@ -1098,7 +1149,7 @@ it("首炉剑瓶只报真实增伤与卸力，致命一击不报灵瓶挡伤", (
     const s = route(gear, id);
     expect(s.qiJourney.volume!.feedback).toContain(id === "sword" ? "破敌" : "护体");
     if (id === "vial") {
-      expect(route(s, "sit").qiJourney.volume!.last).not.toContain("悬剑");
+      expect(route(s, "back sit").qiJourney.volume!.last).not.toContain("悬剑");
     }
     const p = actions(s);
     begin(p, "copper");

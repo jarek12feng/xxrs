@@ -206,7 +206,7 @@ onBeforeUnmount(() => {
       <span>添寿 {{ film.years }} 年</span>
     </div>
     <p v-else-if="revealed && film.years" class="years">{{ info.title }} · 寿元上限 +{{ film.years }} 年</p>
-    <button ref="skip" type="button" aria-keyshortcuts="Escape" @click="skipFilm">
+    <button v-if="film.kind !== 'opening' && film.kind !== 'stillRiver'" ref="skip" type="button" aria-keyshortcuts="Escape" @click="skipFilm">
       跳过演出<span>Esc</span>
     </button>
   </dialog>

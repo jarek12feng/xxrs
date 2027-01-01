@@ -4,7 +4,7 @@ import { useSceneScore } from "../scene-score";
 import { computed, inject, watch } from 'vue';
 import CharacterSprite from '../CharacterSprite.vue';
 import { adultAgeMonths } from '../../hero-age';
-import { heroArt, type Pose } from '../art';
+import { heroArt } from '../art';
 import { retreatMoment, retreatSpan, type RetreatTimeline } from './timeline';
 const props = defineProps<{ timeline: RetreatTimeline; progress: number; playing: boolean; live?: boolean; ferryChamber?: boolean }>();
 const moment = computed(() => retreatMoment(props.timeline, props.progress));
@@ -21,20 +21,22 @@ const season = computed(() => long.value
   : moment.value.season);
 const comesOfAge = computed(() => props.timeline.gender !== "female" &&
   props.timeline.realm === 0 && props.timeline.startAge < adultAgeMonths && moment.value.age >= adultAgeMonths);
-const pose = computed<Pose>(() => !props.playing ? 'awaken' : props.live ? props.timeline.months ? 'meditate' : 'settle' : props.progress >= .85 ? 'awaken' : props.progress < .18 ? 'settle' : 'meditate');
-const poseLabel = computed(() => ({settle: '敛息入定', meditate: '闭目行功', awaken: '收功睁眼'})[pose.value as 'settle' | 'meditate' | 'awaken']);
+// 收功时仍在原处盘坐。实时闭关只有在实际停下后才收功。
+const closing = computed(() => !props.playing || (!props.live && props.progress >= .85));
+const entering = computed(() => !closing.value && (props.live ? !props.timeline.months : props.progress < .18));
+const poseLabel = computed(() => closing.value ? '敛息收功' : entering.value ? '敛息入定' : '闭目行功');
 const seasons = ['春生', '夏长', '秋敛', '冬藏'];
 const age = (months: number) => `${Math.floor(months / 12)}岁${months % 12 ? `又${months % 12}月` : ''}`;
 </script>
 <template>
-  <section class="retreat-stage" :class="{ breathing: playing, 'ferry-chamber': ferryChamber }" :data-season="season" aria-label="闭关岁月">
+  <section class="retreat-stage" :class="{ breathing: playing && !closing, closing, 'ferry-chamber': ferryChamber }" :data-season="season" aria-label="闭关岁月">
     <div class="retreat-light" aria-hidden="true" />
     <div class="retreat-moon" aria-hidden="true" :style="{ transform: `rotate(${progress * (long ? 360 : timeline.months * 30)}deg)` }"><i /></div>
     <div v-if="long && playing" :key="season" class="season-fall" aria-hidden="true">
       <i v-for="n in 32" :key="n" :style="{'--x':(n*37%105-4)+'%', '--y':(n*13%67)+'%', '--delay':-(n*17%30)/10+'s'}"/>
     </div>
     <div class="retreat-window" aria-hidden="true" />
-    <div class="retreat-figure" :class="{ grown: comesOfAge }"><CharacterSprite :character="heroArt(timeline.gender, timeline.realm, moment.age)" :pose="pose" :label="poseLabel" /></div>
+    <div class="retreat-figure" :class="{ grown: comesOfAge }"><CharacterSprite :character="heroArt(timeline.gender, timeline.realm, moment.age)" :pose="entering ? 'settle' : 'meditate'" :label="poseLabel" /></div>
     <div v-if="long && playing" class="orbit" aria-hidden="true" :class="{gold:timeline.realm===2,spirit:timeline.realm===3}">
       <i v-for="i in 12" :key="i" :style="{animationDelay:-.24*i+'s'}"/>
     </div>
@@ -87,6 +89,10 @@ const age = (months: number) => `${Math.floor(months / 12)}岁${months % 12 ? `�
 .retreat-moon{position:absolute;left:50%;top:40%;width:230px;height:230px;margin:-115px;transition:transform .12s linear}.retreat-moon i{display:block;width:22px;height:22px;border-radius:50%;background:#f6edc9;box-shadow:0 0 35px #f4e1a5}
 .retreat-breath{position:absolute;left:50%;bottom:48px;width:170px;height:38px;margin-left:-85px;border:1px solid #d5e6c977;border-radius:50%;box-shadow:0 0 25px #9bcbbf35}.breathing .retreat-breath{animation:retreat-breathe 1.8s ease-in-out infinite alternate}@keyframes retreat-breathe{to{transform:scale(1.15);opacity:.35}}
 .retreat-stage.ferry-chamber{background:linear-gradient(0deg,#0a181b 0%,#102c321a 58%),url('/art/foundation-growth/meridian-retreat.webp') center 55%/cover}
+.closing .retreat-breath { opacity:0; scale:.68; }
+@media (prefers-reduced-motion:no-preference) {
+  .retreat-breath { transition:opacity .28s ease-out, scale .28s ease-out; }
+}
 .ferry-chamber .retreat-figure{left:38%;bottom:37%;width:185px;height:58%}
 .ferry-chamber .retreat-moon,.ferry-chamber .retreat-breath{display:none}
 .ferry-chamber .retreat-heading{text-shadow:0 1px 6px #000,0 2px 12px #000}

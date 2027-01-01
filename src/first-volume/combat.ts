@@ -1,5 +1,6 @@
+import { bindExchange } from "../combat/volume-feedback";
 import { transfer } from "../economy/holdings";
-import { pay } from "./ledger";
+import { pay, yanHere } from "./ledger";
 import type { Page } from "./actions";
 import type { Foe, Volume } from "./state";
 import { moves as moveNames, startBattle } from "../combat";
@@ -9,7 +10,7 @@ import { firstLesson } from "./lessons";
 import { exchangeOptions } from "./exchange";
 import { herbCost } from "../combat/herb-hints";
 import { chasingYan } from "./yan-rematch";
-export function begin(p: Page, foe: Foe, msg = "", keep = false) {
+export function begin(p: Page, foe: Foe, msg = rivals[foe][0] + "已占了先手。", keep = false) {
   const { go, v, s, roll } = p;
   v.foe = foe;
   const battle = startBattle(keep ? v.hp : readiness(s, 1).hp, opponent(v).hp);
@@ -24,15 +25,20 @@ export function begin(p: Page, foe: Foe, msg = "", keep = false) {
       ? "你敛息听见袖口一紧。还是泉边那一剑，起手你认得。"
       : foe === "smith" && p.f.taught && !p.f.betray
         ? "裴铸抛起红穗。裴逐风脚下一顿，正是灯下练过的那半步。"
-        : msg || rivals[foe][0] + "已占了先手。",
+        : msg,
     "guard",
   );
 }
 function resolved(p: Page, win: boolean, msg: string, withdraw = false) {
   const { v, j, q, mark, go, s, learn, f, clear } = p;
   const foe = v.foe;
-  const finish = (scene: Volume["scene"], note: string) =>
-    go(scene, msg + " " + note, win ? "minor-break" : "failure");
+  const finish = (scene: Volume["scene"], note: string) => {
+    const ravine = foe === "duan" || foe === "idol" || foe === "lord";
+    const report = ravine && !withdraw
+      ? note + "\n末招 · " + msg + "\n"
+      : msg + " " + note;
+    go(scene, report, win ? "minor-break" : "failure");
+  };
   if (!win) {
     v.loss++;
     if (!withdraw) {
@@ -63,15 +69,15 @@ function resolved(p: Page, win: boolean, msg: string, withdraw = false) {
           mark("taught");
           return finish(
             "cart",
-            "裴逐风果然守约，慢演一遍照夜步。山下传来车铃。",
+            "裴逐风果然守约。你跟着他一步步走完，记住了《照夜篇》。",
           );
         }
         return finish(
           "cart",
-          "灯影落在裴逐风脚边。他放慢了第三剑。下山时，药车正要启程。",
+          "裴逐风收了剑。你让开石刻前的位置，看他独自挑亮了灯芯。",
         );
       case "gong":
-        return finish("cross", "巩砚抢先稳住前轮。你还可以护尾车。");
+        return finish("cross", "巩砚收掌，接过头车押帖。你分到了尾车。");
       case "badger":
         return finish(
           "home",
@@ -93,7 +99,7 @@ function resolved(p: Page, win: boolean, msg: string, withdraw = false) {
       case "duan":
         if (v.book === "me" || v.book === "lu") v.book = "duan";
         mark("seized", "cutoff");
-        return finish("door", "段厉夹书而去。记住青嶂的刀痕，等他日再讨。");
+        return finish("door", "段厉挟着原札奔下山去。刀鞘上刻着青嶂关的路引印，趁他还没转手，追去夺回原札。");
       case "race":
         if (chasingYan(s))
           return finish("home", "船已离岸，丹瓶还在严策手里。照方另寻玉髓芝。");
@@ -192,7 +198,7 @@ function resolved(p: Page, win: boolean, msg: string, withdraw = false) {
       return finish("promise", "灯影没入衣袖。你学会了《照夜篇》。");
     case "gong":
       mark("press");
-      return finish("cross", "轮子停了。头车押帖在你手中。");
+      return finish("cross", "巩砚收了掌，亲手把头车押帖递给你。");
     case "copper":
     case "marten":
     case "guard": {
@@ -221,20 +227,24 @@ function resolved(p: Page, win: boolean, msg: string, withdraw = false) {
     }
     case "badger":
       mark("badger");
-      return finish("spring", "倒木架上对岸。水响里夹着一声剑鸣。");
+      return finish("spring", yanHere(s)
+        ? "倒木架上对岸。水响里夹着一声剑鸣。"
+        : "倒木架上对岸。旧网上落满枯叶，网底拖过一截青鳞。");
     case "yan": {
       const breath = Math.min(v.edge >= 2 ? 9 : 4, Math.max(0, readiness(s, 1).hp - v.hp));
       v.hp += breath;
       return begin(
         p,
         "snake",
-        msg + " 你压住严策的手腕，借力退上浅滩。" +
-          (breath ? "回气 " + breath + "。" : "") + "水面又泛起两层涟漪。",
+        "严策撤剑，你退上浅滩。" + (breath ? "回气 " + breath + "。" : "") +
+          "青鳞蟒破水而出，长尾紧紧缠住了凝露草。\n末招 · " + msg + "\n",
         true,
       );
     }
     case "snake":
-      return finish("roots", "蟒身滑落。你按住母根，身边却传来一声呛咳。");
+      return finish("roots", yanHere(s)
+        ? "蟒身滑落。你按住母根，身边却传来一声呛咳。"
+        : "青蟒潜回深水。你按住母根，一张雪白的蟒蜕挂在旧网上。");
     case "duan":
       mark("cutoff");
       return finish("blade", "刀尖磕上石阶。段厉退了半步，捂住胸口。");
@@ -245,9 +255,9 @@ function resolved(p: Page, win: boolean, msg: string, withdraw = false) {
       return begin(
         p,
         "lord",
-        msg + " " + (learned
-          ? "石掌抬起，肘间又响了两声。和巡廊那尊一样的机括！"
-          : "穿过巡廊，碎石正往阵眼里飞。"),
+        "巡廊石傀轰然倒地。" + (learned
+          ? "守台石傀抬掌，肘间又响了两声。和巡廊那尊一样的机括！"
+          : "石台上，第二尊石傀正将碎石吸入阵眼。") + "\n末招 · " + msg + "\n",
         true,
       );
     }
@@ -320,6 +330,7 @@ export function fights(p: Page) {
   const foe = v.foe;
   const { choices, openings, automatic, opening, lesson } = exchangeOptions(p);
   const tutorial = foe === "pei" || foe === "gong";
+  const exchangeChoice = bindExchange(add, play);
   function play(row: (typeof choices)[number]) {
     const cue = tell(v, false);
     const firstStrike = row.relic();
@@ -393,14 +404,14 @@ export function fights(p: Page) {
     v.cue = hit && !row.missed ? move : "failure";
   }
   if (automatic)
-    add(
+    exchangeChoice(
       "auto",
       "自动斗法",
       (opening === 2 ? "前两合识招 · " : opening ? "识破起手 · " : "") +
         (tutorial && !automatic.concealed ? "先用" + automatic.name + " · " : "") + "战至胜负",
-      () => play(automatic),
+      automatic,
     );
-  for (const a of openings) add(a.id, a.text, a.hint, () => play(a.row));
+  for (const a of openings) exchangeChoice(a.id, a.text, a.hint, a.row);
   for (const row of choices) {
     const { damage, incoming, healing, herbs } = row.forecast;
     const exhausted = !row.concealed && row.result.outcome === "loss" && !row.result.battle.hp;
@@ -417,7 +428,7 @@ export function fights(p: Page) {
           incoming +
           (healing ? " · 回 " + healing : "") +
           (exhausted ? " · 力竭" : ""));
-    const choice = add(row.id, row.name, (row.formHint ? row.formHint + " · " : "")+hint, () => play(row));
+    const choice = exchangeChoice(row.id, row.name, (row.formHint ? row.formHint + " · " : "")+hint, row);
     if (exhausted) choice.risk = true;
     if (!tutorial && !row.concealed && row.result.exchange.correct) choice.advice = "破招";
   }

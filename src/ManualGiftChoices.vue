@@ -14,7 +14,7 @@ const witness = computed(() => !props.game.realm && !props.game.qiJourney.gates 
 const memory = computed(() => {
   const found = props.game.qiJourney.traces ?? [];
   return {
-    spring: found.includes("seedShell") ? "炉边裂籽的那一线生机，配灵瓶可催刺。" : "",
+    spring: found.includes("seedShell") ? "药匾里裂籽的那一线生机，配灵瓶可催刺。" : "",
     blade: found.includes("splitCone") ? "松枝断口藏的第二道劲，配灵剑可追斩。" : "",
     breath: found.includes("wakeShard") ? "渡口白翎分开的两道水，配灵剑可分雨。" : "",
   };

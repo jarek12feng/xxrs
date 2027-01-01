@@ -1,3 +1,4 @@
+import { bindExchange } from "../combat/volume-feedback";
 import { guardianFor } from "../combat/guardians";
 import { counterPattern, pivot, openingText } from "../insights/turning";
 import { schoolResponse } from "../progression/school-response";
@@ -848,6 +849,7 @@ export function combat(p: Page, review?: Move) {
                   ? advice || "先养伤，再看整备。"
                   : "先退开调息。"));
   }
+  const exchangeChoice = bindExchange(add, play);
   function play(c: (typeof choices)[number]) {
     const attack = plan?.skill.name ?? (guard && (rhythm?.impact ? rhythm.name : guard.signs[expected][0]));
     const { result: r } = c;
@@ -917,7 +919,7 @@ export function combat(p: Page, review?: Move) {
     choices.find((c) => c.id === decision?.id) ??
     choices.find((c) => !c.forecast.herbs);
   if (auto && (v.useHerbs || !auto.forecast.herbs)) {
-    const entry = add(
+    const entry = exchangeChoice(
       "auto",
       "自动斗法",
       {
@@ -927,7 +929,7 @@ export function combat(p: Page, review?: Move) {
         balanced: "均衡",
       }[v.auto] +
         (current ? (exposed ? " · 不导流，逆流伤脉" : " · 不导流") : ""),
-      () => play(auto),
+      auto,
     );
 
     entry.flourish = auto.flourish;
@@ -935,7 +937,7 @@ export function combat(p: Page, review?: Move) {
   }
   else {
     const basic = choices.find((c) => !c.forecast.herbs);
-    if (basic) add("auto", "自动斗法", "战至胜负", () => play(basic)).flourish = basic.flourish;
+    if (basic) exchangeChoice("auto", "自动斗法", "战至胜负", basic).flourish = basic.flourish;
   }
   // Taking a current into the meridians is an explicit wager. As with
   // consumables, automatic play cannot consent to this extra risk.
@@ -946,17 +948,17 @@ export function combat(p: Page, review?: Move) {
       ["ventFlow", "分流走脉", "导出内涌"],
     ] as const) {
       const c = option(id, name, current.move, undefined, false, id);
-      if (c) add(id, name + " · " + moves[current.move], clue + "可" + benefit + "，误判伤脉", () => play(c)).flourish = usingMain ? { art: main } : undefined;
+      if (c) exchangeChoice(id, name + " · " + moves[current.move], clue + "可" + benefit + "，误判伤脉", c).flourish = usingMain ? { art: main } : undefined;
     }
   }
   for (const a of wardOpening(rhythm,d.effect,d.roll,usingMain ? main : null)) {
     const c = option(a.id,a.name,a.move,undefined,false,undefined,a);
-    if (c) add(a.id,a.text,a.hint,() => play(c));
+    if (c) exchangeChoice(a.id,a.text,a.hint,c);
   }
   if(wave){
     const gamble=rideWave(wave,usingMain ? main : null,s.treasures.ascendant?.active,d.effect);
     const c=option("rideWave",gamble.name,gamble.move,undefined,false,undefined,gamble.exchange);
-    if(c)add(c.id,c.name, gamble.hint+" · "+moves[gamble.move],()=>play(c)).flourish=c.flourish;
+    if(c)exchangeChoice(c.id,c.name, gamble.hint+" · "+moves[gamble.move],c).flourish=c.flourish;
   }
   if (site?.impact && d.effect === site.prepare) {
     const trace = spiritTrial(s, key, d.roll);
@@ -973,7 +975,7 @@ export function combat(p: Page, review?: Move) {
           undefined,
           branch.adjustment,
         );
-        if (c) add(c.id, c.name, trace.rule + " · 误判遭反噬", () => play(c));
+        if (c) exchangeChoice(c.id, c.name, trace.rule + " · 误判遭反噬", c);
       }
     }
   }
@@ -997,7 +999,7 @@ export function combat(p: Page, review?: Move) {
           : "错引会受反震。";
       }
       const hint = fork.rule + "。" + resonance.hint;
-      add(c.id, name, hint, () => play(c)).flourish = { art: main };
+      exchangeChoice(c.id, name, hint, c).flourish = { art: main };
     }
   }
   if (school) frame.reading += (frame.reading.endsWith("。") ? "" : "。") + school.rule;
@@ -1005,7 +1007,7 @@ export function combat(p: Page, review?: Move) {
     const preview = insight.describe(c.forecast, c.move, c.charged || c.technique || "", c.id, c.chainHint);
     const highlight = c.advantage && !preview.hint.includes(c.advantage) ? c.advantage : "";
     const prefix = [c.formHint, highlight].filter(Boolean).map(x => x + " · ").join("");
-    const entry = add(c.id, c.name, prefix + preview.hint, () => play(c));
+    const entry = exchangeChoice(c.id, c.name, prefix + preview.hint, c);
     entry.prediction = preview.prediction && prefix + preview.prediction;
     if (c.chainHint) entry.schoolForm = main;
     entry.flourish = c.flourish;

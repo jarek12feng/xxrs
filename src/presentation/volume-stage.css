@@ -44,17 +44,27 @@
   outline:none;
   filter:drop-shadow(0 0 2px #fff1ca) drop-shadow(0 0 7px #ffc86399);
 }
+/* Hide the previous turn's tell and gauges while the result is on the field. */
+[data-volume-finish] .fighting .view-field :is(.response,.balance,.words,.vital),
+[data-volume-finish] .fighting .action-bank {visibility:hidden}
 @media (prefers-reduced-motion:no-preference) {
   .force i { transition:transform .28s ease-out }
-  [data-stroke="strike"] .hero-body {animation:thrust .43s ease-out}
-  [data-stroke="guard"] .hero-body {animation:brace .4s ease-out}
-  [data-stroke="discern"] .hero-body {animation:sidestep .42s ease-out}
   [data-stroke="recoil"] .hero-body {animation:recoil .46s ease-out}
   [data-stroke] .actor-body img {animation:advance .44s ease-out}
   [data-stroke="strike"] .actor-body img {animation:give-ground .42s ease-out}
-  @keyframes thrust { 42% {translate:21% 0} }
-  @keyframes brace { 48% {translate:-3% 1.5%} }
-  @keyframes sidestep { 38% {translate:-10% -2%} }
+  [data-volume-finish=win] .fighting .actor-body,
+  [data-volume-finish=loss] .fighting .hero-body {
+    transform-origin:50% 100%;
+    animation:yield-ground var(--finish-time) ease-out both;
+  }
+  [data-volume-finish=win] .fighting .actor-body {--step-back:12%;--lean:5deg}
+  [data-volume-finish=loss] .fighting .hero-body {--step-back:-12%;--lean:-5deg}
+  @keyframes yield-ground {
+    0% {translate:0;rotate:0deg}
+    24% {filter:drop-shadow(0 0 9px #ffe5ae);rotate:var(--lean)}
+    65% {translate:var(--step-back) 0}
+    100% {translate:var(--step-back) 0;rotate:0deg}
+  }
   @keyframes recoil { 22% {translate:0 0} 55% {translate:-13% 1%} }
   @keyframes advance { 38% {translate:-16% 0} }
   @keyframes give-ground { 50% {translate:7% 0} }

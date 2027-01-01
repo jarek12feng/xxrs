@@ -6,14 +6,17 @@ import WardTargets from "../presentation/WardTargets.vue";
 import BattleSign from "../puzzles/BattleSign.vue";
 import VolumeLandscape from "../presentation/VolumeLandscape.vue";
 import FriendPicture from "./FriendPicture.vue";
+import VolumeHero from "../presentation/VolumeHero.vue";
 import VolumeRival from "../presentation/VolumeRival.vue";
 import VolumeCast from "../presentation/VolumeCast.vue";
 import { volumeRivalSheet, volumeStroke } from "../presentation/volume-rival";
 import VolumePassage from "../wayfaring/VolumePassage.vue";
+import VolumePractice from "../presentation/VolumePractice.vue";
 import { useVolumePassage } from "../wayfaring/useVolumePassage";
 import People from "../relationships/People.vue";
 import MountainChart from "../wayfaring/MountainChart.vue";
-import VolumeAtlas from "../wayfaring/VolumeAtlas.vue";
+import VolumePack from "../presentation/VolumePack.vue";
+import VolumeResult from "../presentation/VolumeResult.vue";
 import { heroPoseArt } from "../presentation/art";
 import { useFieldControls } from "../presentation/field-controls";
 import { readiness } from "../combat/game";
@@ -32,6 +35,7 @@ import { waterBoard } from "../puzzles/shallows";
 import { computed, ref, watch, onBeforeUnmount, nextTick } from "vue";
 import type { State, Intent } from "../world";
 import { setting } from "./presentation";
+import type { Scene } from "./state";
 import { retreatPlan, retreatInterrupted, sittingGoal } from "./retreat";
 import { offers } from "./rules";
 import { opponent, rivals, sparringGoal } from "./encounters";
@@ -60,7 +64,28 @@ const puzzle = computed(() =>
 // "land" resumes on the return ridge with the saved result, never a replay.
 const descent = ref("");
 const landing = computed(() => (v.value.scene === "land" ? descent.value : ""));
-const frame = computed(() => setting(props.game, landing.value));
+const arrived = ref(false);
+const from = ref<Scene>();
+watch(() => props.game, (after, before) => {
+  const old = before.qiJourney.volume, next = after.qiJourney.volume;
+  if (old?.step === next?.step && after.life === before.life) return;
+  from.value = old && next && before.life === after.life && old.step + 1 === next.step
+    ? old.scene : undefined;
+  arrived.value = false;
+});
+const frame = computed(() => setting(props.game, landing.value, !arrived.value, arrived.value ? undefined : from.value));
+const stopHere = computed(() => frame.value.stop);
+const guardingLu = computed(() => v.value.book === "lu" && !stopHere.value &&
+  (v.value.scene === "knife" || v.value.scene === "blade" || (v.value.scene === "duel" && v.value.foe === "duan")));
+const inRavine = computed(() => ["cave", "rope", "notes", "sluice", "knife", "blade"].includes(stopHere.value?.stage ?? v.value.scene));
+const responseText = computed(() => {
+  if (stopHere.value && frame.value.speech === v.value.last) return "";
+  return v.value.last.replace(/\n末招 · [^\n]*\n?/, " ") || (v.value.scene === "opening" ? props.game.qiJourney.narrative.initiation.last : "");
+});
+const firstStudy = computed(() => v.value.scene === "home" && !v.value.flags.trained);
+const firstPractice = computed(() => v.value.scene === "home" && props.game.month < 3);
+const quieter = computed(() => !!stopHere.value || firstStudy.value || firstPractice.value ||
+  ["cross", "promise", "letter", "tea", "visit", "wage"].includes(v.value.scene));
 const thirdSwordSheet = computed(() => landing.value === "pei" &&
   frame.value.actor.startsWith("/art/duel-poses/"));
 const atBend = computed(
@@ -70,6 +95,16 @@ const list = computed(() => offers(props.game));
 const buttons = computed(() => {
   const choices = list.value.filter(a => !a.id.startsWith("observe-") &&
     !a.id.startsWith("consign-") && a.id !== "wardLeft" && a.id !== "wardRight");
+  if (stopHere.value) return choices.filter(a => a.id === stopHere.value?.keep);
+  // The next Enter after getting the book should not burn the only original.
+  if (v.value.scene === "notes") {
+    const burn = choices.findIndex(a => a.id === "burn");
+    if (burn >= 0) choices.push(...choices.splice(burn, 1));
+  }
+  if (v.value.scene === "lamp") {
+    const home = choices.findIndex(a => a.id === "settleIn");
+    if (home >= 0) choices.push(...choices.splice(home, 1));
+  }
   if (v.value.scene !== "home") return choices;
   // Keep promises beside the pill. Urgent journeys and healing stay ahead of both.
   const base = choices.findIndex(a => a.id === "base");
@@ -90,6 +125,7 @@ const aboard = computed(() => ["river", "wave", "shore"].includes(v.value.scene)
 const form = computed(() => formReading(props.game, props.game.journey.equipped ?? ""));
 const prefs = useBattlePreferences();
 const duel = computed(() => v.value.scene === "duel");
+const fighter = ref<InstanceType<typeof VolumeHero>>();
 const fieldRival = ref<InstanceType<typeof VolumeRival>>();
 const fieldCast = ref<InstanceType<typeof VolumeCast>>();
 const shape = computed(() => duel.value ? volumeStroke(rivals[v.value.foe][0]) : undefined);
@@ -99,8 +135,8 @@ const sheetRival = computed(() => duel.value &&
 const cache = computed(() => frame.value.image.endsWith("/sealed-cache.webp"));
 const objective = computed(() => duel.value ? sparringGoal(v.value) : "");
 const reading = useBattleReading(duel, () => v.value?.scene);
-const retreat = ref<{ start: number; qi: number; sense: number }>();
-const pose = computed(() => fieldPose(v.value, landing.value, !!retreat.value));
+const retreat = ref<{ start: number; qi: number }>();
+const pose = computed(() => stopHere.value ? "idle" : fieldPose(v.value, landing.value, !!retreat.value));
 const hero = computed(() => heroPoseArt(props.game, pose.value));
 const preview = ref("");
 const rehearsal = computed(() => {
@@ -108,7 +144,7 @@ const rehearsal = computed(() => {
   if (v.value.scene !== "opening" || props.game.social.gender === "female") return "";
   return id === "blade" || id === "breath" || id === "spring" ? heroPoseArt(props.game, id) : "";
 });
-const practice = computed(() => v.value.scene === "home" && !frame.value.item && !retreat.value
+const practice = computed(() => !stopHere.value && v.value.scene === "home" && !frame.value.item && !retreat.value
   ? practiceChoice(list.value) : undefined);
 const foe = computed(() => opponent(v.value));
 const capacity = computed(() => readiness(props.game, 1).hp);
@@ -122,6 +158,26 @@ watch(v, (now, old) => {
     : "";
 });
 const summary = ref<{ step: number; text: string }>();
+// A birthday film can hold the outgoing view until after act() returns.
+// Summarise the published step even if the film has stopped the next sitting.
+let sitting: { initial: State; before: State } | undefined;
+watch(() => props.game, (after, old) => {
+  const batch = sitting;
+  sitting = undefined;
+  summary.value = undefined;
+  if (!batch || batch.before !== old || old.life !== after.life || after.status !== "alive" ||
+      after.month <= old.month || v.value.step !== old.qiJourney.volume!.step + 1) return;
+  const { initial } = batch;
+  const sense = after.sense - initial.sense;
+  const study = after.study - initial.study;
+  const progress = stageGain(initial, after) || sittingGoal(after);
+  summary.value = {
+    step: v.value.step,
+    text: "此番闭关 " + (after.month - initial.month) + " 月 · 修为 +" + (after.qi - initial.qi) +
+      (sense ? " · 神识 +" + sense : "") + (study ? " · 心得 +" + study : "") +
+      (progress ? " · " + progress : ""),
+  };
+});
 let session = 0;
 const auto = ref(false),
   log = ref(false);
@@ -134,8 +190,8 @@ function stop() {
   auto.value = false;
   clearTimeout(timer);
 }
-const { passage, act, landed } = useVolumePassage(props, () => frame.value.image, () => frame.value, dock);
-const plan = computed(() => retreatPlan(props.game));
+const { passage, act, landed, daily, receipt, balance, prepared, result, acknowledge } = useVolumePassage(props, () => frame.value.image, () => frame.value, dock, () => list.value);
+const plan = computed(() => stopHere.value ? undefined : retreatPlan(props.game));
 async function meditate() {
   if (retreat.value) { stop(); return; }
   if (!plan.value || props.busy || props.paused || lock.value || log.value) return;
@@ -143,7 +199,7 @@ async function meditate() {
   const token = session;
   const goal = plan.value.month;
   const initial = props.game;
-  const start = { start: props.game.month, qi: props.game.qi, sense: props.game.sense };
+  const start = { start: props.game.month, qi: props.game.qi };
   retreat.value = start;
   async function advance() {
     if (token !== session) return;
@@ -155,31 +211,30 @@ async function meditate() {
     }
     lock.value = true;
     let ok = false;
-    try { ok = await act("sit"); }
+    sitting = { initial, before };
+    try { ok = await act("sit", undefined, initial); }
     finally {
       lock.value = false;
+      if (!ok) sitting = undefined;
       if (!ok && token === session) stop();
     }
     if (!ok || token !== session) return;
     const after = props.game;
-    // The last sitting may land at an appointment instead of back at home.
-    if (after.life === before.life && after.status === "alive" && after.month > start.start) {
-      const sense = after.sense - start.sense;
-      const progress = stageGain(initial, after) || sittingGoal(after);
-      summary.value = {
-        step: v.value.step,
-        text: "此番闭关 " + (after.month - start.start) + " 月 · 修为 +" + (after.qi - start.qi) +
-          (sense ? " · 神识 +" + sense : "") +
-          (progress ? " · " + progress : ""),
-      };
-    }
     if (after.month >= goal || retreatInterrupted(before, after) || !plan.value) stop();
     else timer = setTimeout(() => void advance(), 430);
   }
   await advance();
 }
+async function depart() {
+  if (props.busy || props.paused || lock.value || log.value || !stopHere.value) return;
+  inspecting.value = undefined;
+  arrived.value = true;
+  await nextTick();
+  dock.value?.scrollTo?.(0, 0);
+  dock.value?.querySelector<HTMLButtonElement>("[data-step]:enabled")?.focus({ preventScroll: true });
+}
 async function take(action: string) {
-  if (props.paused || props.busy || lock.value || log.value) return;
+  if (result.value || props.paused || props.busy || lock.value || log.value) return;
   if (action === "auto" && auto.value) {
     stop();
     return;
@@ -190,9 +245,11 @@ async function take(action: string) {
     descent.value = action === "debts" ? "" : action;
   const before = v.value.foe;
   const state=props.game, token=session;
-  if (duel.value && action !== "run" && (fieldRival.value || fieldCast.value)) {
+  const exchange = duel.value && list.value.find(a => a.id === action && !a.blocked);
+  if (exchange && exchange.motion) {
     const quick = !!prefs?.swift.value && action === "auto";
-    await Promise.all([fieldRival.value?.exchange(quick), fieldCast.value?.exchange(quick)]);
+    await Promise.all([fighter.value?.exchange(exchange, quick),
+      fieldRival.value?.exchange(quick), fieldCast.value?.exchange(quick)]);
   } else if ((action==="ally" || (action==="show" && v.value.scene==="tea") || (action==="flyChi" && state.social.gender==="male")) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     luAction.value=action;
     await nextTick();
@@ -203,6 +260,11 @@ async function take(action: string) {
   if (state!==props.game || token!==session || props.paused || props.busy) {lock.value=false;return;}
   let ok=false;
   try{ok=await act(action)}finally{lock.value=false;}
+  if (ok && (inRavine.value || (duel.value && !v.value.turn && v.value.foe === "duan")) &&
+      !result.value && !passage.value && !puzzle.value) {
+    await nextTick();
+    dock.value?.querySelector<HTMLButtonElement>("[data-step]:enabled")?.focus({ preventScroll: true });
+  }
   if (ok && (action === "wardLeft" || action === "wardRight")) {
     await nextTick();
     dock.value?.querySelector<HTMLButtonElement>("[data-step]:not([data-step=auto]):not(:disabled)")?.focus();
@@ -222,14 +284,6 @@ async function take(action: string) {
     }, prefs?.swift.value ? 430 : 980);
   }
 }
-watch(log, async (opened) => {
-  if (opened) {
-    await nextTick();
-    dock.value?.parentElement
-      ?.querySelector<HTMLButtonElement>(".notes button")
-      ?.focus();
-  }
-});
 watch(
   () => props.paused,
   (x) => {
@@ -246,6 +300,12 @@ watch(
   },
 );
 onBeforeUnmount(stop);
+// These objects are being discussed or exchanged, never loose pickups on the road.
+const heldItem = computed(() => ({
+  appointment: "陆家残图", trial: "历练告示", friends: "故人旧帖", ridge: "玉髓芝",
+  wage: "车行缚风索", cart: "缚风索", cordSale: "裂索", auction: "筑基丹", dose: "上品筑基丹",
+  forge: "炉前灵剑", notes: "原札", work: frame.value.item.includes("cord") ? "裂索" : "工钱",
+} as Partial<Record<Scene,string>>)[v.value.scene]);
 const homePill = computed(() => v.value.scene === "home" && frame.value.item === "/art/items/foundation-pill.webp");
 const { inspecting, returnToField, leaveActions, browseActions } = useFieldControls(dock);
 function inspect(event: Event) {
@@ -266,28 +326,29 @@ function inspect(event: Event) {
   else inspecting.value = undefined;
 }
 const bag = computed(() => {
-  const s = props.game,
-    f = v.value.flags;
+  const f = v.value.flags;
   return (
     [
-      s.journey.main && techniques[s.journey.main].name,
-      s.journey.support && techniques[s.journey.support].name,
-      s.journey.equipped === "sword"
-        ? "听松灵剑"
-        : s.journey.equipped
-          ? "归元灵瓶"
-          : "",
       f.hired ? (f.repair ? "缚风索" : "裂索") : f.borrow ? "借来的缚风索" : "",
       f.shed && "蟒蜕",
       f.core && (f.sharedCore ? "半枚阵枢" : "整副阵枢"),
       f.herb && "玉髓芝",
-      s.pills && "筑基丹 × " + s.pills,
+
       f.learn && "护脉法",
       v.value.book === "me" && "原札",
       v.value.book === "lu" && "卢雁回持札",
       f.copied && "护脉抄本",
       f.potion && "护脉药",
       f.clear && "泉心",
+      v.value.economy.poison && "解毒散一包",
+      f.shield && "蟒蜕护腕",
+    ].filter(Boolean).join("　") || "药乡来的旧药囊"
+  );
+});
+const promises = computed(() => {
+  const f = v.value.flags;
+  return [
+      f.invited && !f.met && "青石渡 · 第117至120月赴陆迟之约",
       f.offer &&
         !f.gift &&
         props.game.story.stage !== "resolved" &&
@@ -297,25 +358,21 @@ const bag = computed(() => {
       f.sworn && "与陆迟合封一丹 · 第" + v.value.deadline + "月开封",
       f.chiDebt && "欠陆迟一丹",
       f.blood && !f.atoned && "关口还有人证",
-      v.value.economy.poison && "解毒散一包",
       f.gift && "赠丹陆迟",
       f.broken && "欠车行留索之约",
       f.betray && "欠裴逐风半式",
       v.value.book === "duan" && "段厉夺札",
       f.lied && "负守绳之约",
       f.help && !f.key && "严策欠一次救命之恩",
-    ]
-      .filter(Boolean)
-      .join("　") || "药乡来的旧药囊"
-  );
+    ].filter(Boolean).join("　");
 });
 </script>
 <template>
-  <VolumePassage v-if="passage" :game="game" :route="passage" :audible="audible"
+  <VolumePassage v-if="passage && !result" :game="game" :route="passage" :audible="audible"
     @sound="emit('sound')" @done="landed" />
   <main v-else
     class="volume-view"
-    :data-stage="v.scene"
+    :data-stage="stopHere?.stage ?? v.scene"
     :data-land="frame.image"
     :data-landing="landing || undefined"
     :class="{
@@ -329,10 +386,13 @@ const bag = computed(() => {
       catching: thirdSwordSheet,
     }"
   >
-    <VolumeLandscape :image="frame.image" :seed="game.seed" :realm="game.realm" />
+    <VolumeLandscape :image="daily?.image ?? frame.image" :seed="game.seed" :realm="game.realm" />
+    <div v-if="stopHere?.stage === 'sluice'" class="sluice-release" aria-hidden="true"></div>
+    <VolumeResult v-if="result && !paused" :result="result" @done="acknowledge" />
     <header>
-      <b>{{ game.name }}　{{ Math.floor(game.age / 12) }}岁</b
-      ><span>第 {{ game.month }} 月</span>
+      <VolumePack v-model="log" :game="game" :disabled="busy || lock || paused || !!result"
+        :options="stopHere ? [] : list" @pause="stop" @go="take">
+        <div class="volume-stats"><span>第 {{ game.month }} 月</span>
       <span v-if="game.journey.main"
         >{{
           game.realm
@@ -344,24 +404,25 @@ const bag = computed(() => {
       <span
         >灵石 {{ game.stones }}下品　草 {{ game.herbs }}　丹
         {{ game.pills }}</span
-      >
-      <MountainChart :game="game" :options="list" :disabled="log || busy || lock || paused" @pause="stop" @go="take" />
-      <People :game="game" :options="list" :disabled="log || busy || lock || paused" @pause="stop" @go="take" />
-      <button
-        @click="
-          stop();
-          log = !log;
-        "
-      >
-        行囊与旧事
-      </button>
+      ></div>
+      <MountainChart v-if="!stopHere" :game="game" :options="list" :disabled="log || busy || lock || paused" @pause="stop" @go="take" />
+      <People v-if="!stopHere" :game="game" :options="list" :disabled="log || busy || lock || paused" @pause="stop" @go="take" />
+        <template #bag><p>{{ bag }}</p></template>
+        <template #equipment><p v-if="form">{{form}}</p></template>
+        <template #events>
+          <p v-if="promises">{{ promises }}</p>
+          <h3>坊间消息</h3>
+          <p v-for="line in news(game)" :key="line">{{ line }}</p>
+        </template>
+      </VolumePack>
       <button @click="emit('sound')">{{ audible ? "静音" : "开声" }}</button
       ><button @click="emit('panel', 'system')">菜单</button>
     </header>
     <SealRelease :step="v.step" :board="puzzle" :cue="v.cue" />
-    <section :inert="log" class="view-field" :key="frame.image" :data-stroke="stroke || undefined">
+    <VolumePractice v-if="daily" :key="'daily-' + daily.timeline.startMonth" :action="daily" :game="game" @done="daily = undefined" />
+    <section v-show="!daily" :inert="log" class="view-field" :key="frame.image" :data-stroke="stroke || undefined">
       <h1>{{ puzzle?.title ?? frame.title }}</h1>
-      <div :key="v.step" class="words" aria-live="polite">
+      <div v-if="puzzle || frame.speech" :key="v.step" class="words" aria-live="polite">
         <strong v-if="frame.who && !puzzle">{{ frame.who }}　</strong
         >{{ puzzle?.rule ?? frame.speech }}
       </div>
@@ -402,8 +463,10 @@ const bag = computed(() => {
         <i :key="rehearsal" :style="{ backgroundImage: 'url(' + rehearsal + ')' }"></i>
       </div>
       <template v-else-if="!cache">
+        <img v-if="guardingLu" class="ravine-lu" src="/art/scene-people/lu-yanhui-standing-v1.webp" alt="卢雁回护着原札站在你身后" />
         <div v-if="v.scene === 'home' && pose === 'meditate'" class="breathing" aria-hidden="true"></div>
-        <img :key="v.step" :src="hero" class="hero-body" :data-pose="pose" alt="" />
+        <VolumeHero v-if="duel" ref="fighter" :game="game" :hurt="stroke === 'recoil'" />
+        <img v-else :key="v.step" :src="hero" class="hero-body" :data-pose="pose" alt="" />
       </template>
       <button
         v-if="!aboard && frame.actor && !puzzle && !atBend"
@@ -430,7 +493,7 @@ const bag = computed(() => {
       <InspectChoice v-if="samples.length" :key="v.step" :choices="samples" :forge="v.scene==='gear'"
         :locked="busy || lock || paused" @take="take" @preview="preview = $event" />
       <button
-        v-else-if="!aboard && !signs.length && frame.item && !puzzle && !atBend"
+        v-else-if="!heldItem && !aboard && !signs.length && frame.item && !puzzle && !atBend"
         class="field-item"
         @click="inspect"
         :class="{ 'home-pill': homePill }"
@@ -441,18 +504,17 @@ const bag = computed(() => {
       <SpringSigns v-if="signs.length" :key="v.step" :signs="signs" :locked="busy || lock || paused" @take="take" />
       <DuelStroke v-if="stroke" :key="'hit' + v.step" :move="stroke" />
       <div
-        v-if="v.last || v.feedback || v.scene === 'opening'"
+        v-if="!arrived && (v.last || v.feedback || v.scene === 'opening')"
         class="response"
+        tabindex="0"
+        :class="{ settled: receipt || balance }"
         :key="'r' + v.step"
         role="status"
       >
-        <span>{{
-          v.last ||
-          (v.scene === "opening"
-            ? game.qiJourney.narrative.initiation.last
-            : "")
-        }}</span
-        ><strong>{{ summary?.step === v.step ? summary.text : v.feedback }}</strong>
+        <strong v-if="!duel && (receipt || summary || v.feedback)"><b v-if="receipt && !summary" class="action-name">{{ receipt }} </b>{{ summary?.step === v.step ? summary.text : v.feedback }}</strong>
+        <span v-if="!prepared && responseText">{{ responseText }}</span>
+        <strong v-if="duel">{{ v.feedback }}</strong>
+        <small v-if="balance">{{balance}}</small>
       </div>
     </section>
     <aside
@@ -466,17 +528,20 @@ const bag = computed(() => {
       @keydown.esc="returnToField"
     >
       <div class="bank-heading">
-        <small>{{ duel ? "观势出招" : v.scene === "home" ? "山中岁月" : "此时此地" }}</small>
-        <ExchangeReview :game="game" :locked="lock || busy || paused || log" />
+        <small>{{ stopHere ? "下一步" : firstStudy ? "初入洞府" : duel ? "观势出招" : v.scene === "home" ? "山中岁月" : "此时此地" }}</small>
+        <button v-if="heldItem && frame.item && !puzzle && !stopHere" type="button" class="held-item" @click="inspect">
+          <img :src="frame.item" alt="" />{{heldItem}}
+        </button>
+        <ExchangeReview v-if="!arrived || duel" :game="game" :locked="lock || busy || paused || log" />
       </div>
-      <InsightBook :hide="!!(puzzle || duel)" :game="game" :locked="lock || busy || paused || log" @take="take" />
-      <AuctionSlip :game="game" :options="list" :locked="lock || busy || paused || log" @take="take" />
+      <InsightBook :hide="!!(quieter || puzzle || duel)" :game="game" :locked="lock || busy || paused || log" @take="take" />
+      <AuctionSlip v-if="!stopHere && !firstPractice" :game="game" :options="list" :locked="lock || busy || paused || log" @take="take" />
       <div v-if="duel && v.foe === 'pei' && !v.turn" class="deadline">
         先看「破招」，再看受击。气势耗尽便败。
       </div>
       <div
         class="deadline"
-        v-if="v.scene === 'home' && v.flags.invited && !v.flags.met"
+        v-if="!stopHere && v.scene === 'home' && v.flags.invited && !v.flags.met"
       >
         青石渡 · 第 117 月启程，120 月前赴约
       </div>
@@ -509,39 +574,34 @@ const bag = computed(() => {
         v-show="!puzzle || (!a.id.startsWith('alter') && !a.id.startsWith('tray'))"
         :key="v.scene + a.id"
         :data-step="a.id"
-        :class="{ danger: a.risk }"
+        :class="{ danger: a.risk, primary: !!stopHere || a.id === 'learn' || (firstPractice && a.id === 'sit') }"
         :disabled="busy || lock || !!a.blocked"
+        @keydown.enter="$event.repeat && (inRavine || duel) && $event.preventDefault()"
         @click="take(a.id)"
       >
         {{ a.id === "auto" && auto ? "暂停斗法" : a.text
         }}<span v-if="a.hint || a.blocked"><template v-if="reading && a.advice">{{ a.advice }} · </template>{{ a.hint }} {{ a.blocked }}</span>
       </button>
+      <button v-if="daily && stopHere" data-step="finish" @click="daily = undefined">看结果</button>
+      <button v-else-if="stopHere" :key="'depart' + v.step" data-step="depart"
+        @keydown.enter="$event.repeat && $event.preventDefault()"
+        :disabled="busy || lock || paused" @click="depart">
+        {{ stopHere.text }}<span>{{ stopHere.hint }}</span>
+      </button>
+      <button v-if="stopHere && v.scene === 'lamp'" data-step="pass"
+        :disabled="busy || lock || paused" @click="take('pass')">
+        下山看押车帖<span>放下灯帖 · 可挣灵石，不必比武</span>
+      </button>
     </aside>
-    <section
-      v-if="log"
-      role="dialog"
-      aria-label="随身物与旧约"
-      class="notes"
-      @keydown.esc.stop.prevent="log = false"
-    >
-      <button @click="log = false">收起</button>
-      <h2>随身物与旧约</h2>
-      <VolumeAtlas :game="game" :options="list" @go="id => { log = false; take(id) }" />
-      <p>{{ bag }}</p>
-      <p v-if="form">{{form}}</p>
-      <h3>坊间消息</h3>
-      <p v-for="line in news(game)" :key="line">{{ line }}</p>
-      <h3>行迹</h3>
-      <p v-for="(e, i) in game.log.slice(0, 45)" :key="i">
-        第 {{ e.month }} 月　{{ e.text }}
-      </p>
-    </section>
+
   </main>
 </template>
 <style scoped src="./volume.css"></style>
 <style scoped src="../presentation/volume-stage.css"></style>
 <style scoped src="./staging.css"></style>
 <style scoped>
+.action-bank .held-item {display:flex;align-items:center;gap:.45em;padding:.2em .6em;font-size:.94em;color:#ffe3a8}
+.held-item img {width:2.3em;height:2em;object-fit:contain}
 .lu-moment{position:absolute;left:47%;bottom:20%;height:43%;z-index:4;pointer-events:none;animation:lu-move .76s ease-out both}
 .view-field:has(.lu-moment) :is(.actor-body,.field-item,.sign){visibility:hidden}
 .view-field:has(.lu-moment.airborne) .hero-body { visibility:hidden }

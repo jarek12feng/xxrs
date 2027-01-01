@@ -356,8 +356,10 @@ it("筑基场景初始化、三人分简、风口和凝丹药签都随同一个�
   const cast=structuredClone(duel);
   cast.second!.duel!.effect="discern";
   const pose=await draw(cast);
-  expect(pose).toContain("hero-body school-form");
-  expect(pose).toContain("foundation-blade.webp");
+  // A restored turn shows the ready pose. VolumeHero plays the cast only during exchange.
+  expect(pose).toContain('class="hero-body fighter" data-school="blade"');
+  expect(pose).toContain('class="duel-ready" src="/art/hero-life/foundation-guard.webp"');
+  expect(pose).toContain("三股灵流在丹田相撞");
   expect(pose).not.toContain('src="/art/hero-life/foundation-blade.webp"');
   const { frame } = view(duel);
   if (!frame.tell.includes("未明"))

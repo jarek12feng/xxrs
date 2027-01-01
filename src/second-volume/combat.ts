@@ -1,3 +1,4 @@
+import { bindExchange } from "../combat/volume-feedback";
 import { mirrorReading } from "./mirror";
 import { guardianFor } from "../combat/guardians";
 import { counterPattern, pivot, openingText } from "../insights/turning";
@@ -315,6 +316,7 @@ export function combat(p: Page) {
             : s.injury ? "养好伤再来，已记住一式。" : "再战时更易看清变招。"
           : ""));
   }
+  const exchangeChoice = bindExchange(add, play);
   function play(c: (typeof choices)[number]) {
     const attack = plan?.skill.name ?? (guard && (beat?.impact ? beat.name : guard.signs[expected][0]));
     const { result: r } = c;
@@ -343,19 +345,19 @@ export function combat(p: Page) {
     choices.find((c) => c.id === decision?.id) ??
     choices.find((c) => !c.forecast.herbs);
   if (auto && (v.useHerbs || !auto.forecast.herbs))
-    add("auto", "自动斗法", "随功法 · 战至胜负", () => play(auto)).advice = concealed ? "" : auto.name;
+    exchangeChoice("auto", "自动斗法", "随功法 · 战至胜负", auto).advice = concealed ? "" : auto.name;
   else {
     const basic = choices.find((c) => !c.forecast.herbs);
-    if (basic) add("auto", "自动斗法", "随功法 · 战至胜负", () => play(basic));
+    if (basic) exchangeChoice("auto", "自动斗法", "随功法 · 战至胜负", basic);
   }
   for (const a of wardOpening(beat,d.effect,d.roll,main)) {
     const c = option(a.id,a.name,a.move,undefined,false,a);
-    if (c) add(a.id,a.text,a.hint,() => play(c));
+    if (c) exchangeChoice(a.id,a.text,a.hint,c);
   }
   for (const c of choices) {
     const preview = insight.describe(c.forecast, c.move, "", c.id);
     const prefix = c.formHint ? c.formHint + " · " : "";
-    const entry = add(c.id, c.name, prefix + preview.hint, () => play(c));
+    const entry = exchangeChoice(c.id, c.name, prefix + preview.hint, c);
     entry.prediction = preview.prediction && prefix + preview.prediction;
     entry.advice = !concealed && c.result.exchange.correct ? "破招" : "";
   }

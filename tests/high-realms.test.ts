@@ -6,6 +6,7 @@ import { highView } from "../src/high-realms/rules";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
 import { readiness } from "../src/combat/game";
 import { volumeFilm } from "../src/high-realms/films";
+import { volumeResult } from "../src/presentation/volume-result";
 import { wenStory } from "../src/sect-return/mentor";
 
 function act(s: State, action: string) {
@@ -25,6 +26,24 @@ describe("两卷共用的主线、战斗与行迹", () => {
       if (s.high!.duel && action !== "auto") throw Error("manual turn");
     });
   }, 30000);
+  it("云鹤交锋结束时，战报沿用战场显示的名字", () => {
+    let before = scenes.get("chase-fight")!;
+    expect(before.high?.duel).toBeTruthy();
+    for (let turn = 0; turn < 12; turn++) {
+      const after = act(before, "auto");
+      const { frame } = highView(before);
+      const result = volumeResult({ before, action: "auto", image: "", title: frame.title, actor: frame.actor }, after, "");
+      if (!after.high?.duel) {
+        expect(frame.title).toContain("窃阵云鹤");
+        expect(result?.title).toBe("窃阵云鹤");
+        expect(result?.kind).toBe("win");
+        return;
+      }
+      expect(result).toBeUndefined();
+      before = after;
+    }
+    throw Error("云鹤交锋未结束");
+  });
   it("自动过三关，突破与选择各自触发一次演出", () => {
     expect(result.initial).toBe("covenant");
     expect(result.bond).toBe("su");

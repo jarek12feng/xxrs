@@ -38,6 +38,9 @@ function fieldSound(before: State, action: string, cue: SoundCue): SoundCue | un
     }
   } else if (!before.second) {
     const scene = before.qiJourney.volume?.scene;
+    if (scene === "cave" && (action === "share" || action === "let")) return "linen-knot";
+    if (scene === "rope" && (action === "take" || action === "guard")) return "manuscript-fold";
+    if (scene === "sluice" && (action === "flow" || action === "study")) return "stone-echo";
     if (scene === "notes" && action === "copy") return "map-brush";
     if (scene === "letter" && action === "yes") return "linen-knot";
     if (scene === "stream" && action === "fern") return "leaf-crush";
@@ -57,6 +60,8 @@ export function volumeEffect(
   if (!volume) return;
   const early = !inSecond(after) && !after.high;
   const channel = early ? "first-volume" : "second-volume";
+  if (early && before.qiJourney.volume?.scene === "duel" && volume.scene !== "duel" && action === "run")
+    return { cue: "stone-echo" as const, channel, gain: .44 };
   if (early && before.qiJourney.volume?.scene === "river" && volume.scene === "wave")
     return { cue: "blade-ring" as const, channel, gain: .55 };
   if (action.startsWith("insight-"))

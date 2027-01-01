@@ -23,11 +23,14 @@ it('rolls actual values, Escape reveals exact results, and unmount cancels playb
   expect(document.querySelector('.advancement-stat strong')?.textContent).toBe(String(stat.before));
   const scheduled=vi.spyOn(globalThis,'setTimeout'), cancelled=vi.spyOn(globalThis,'clearTimeout');
   await vi.advanceTimersByTimeAsync(1800); await nextTick();
+  expect(document.querySelector('.advancement-actor img[src*="awaken"]')).toBeNull();
+  expect(document.querySelector('.advancement-stage')?.classList.contains('standing')).toBe(false);
   const frameTimer=scheduled.mock.results.filter((_, i) => scheduled.mock.calls[i]![1] === 3600 / 73).at(-1)!.value;
   expect(Number(document.querySelector('.advancement-stat strong')?.textContent)).toBeGreaterThan(stat.before);
   document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await nextTick();
   expect(document.querySelector('.advancement-stat strong')?.textContent).toBe(String(stat.after));
   expect(document.querySelector('.playing')).toBeNull();
+  expect(document.querySelector('.advancement-stage')?.classList.contains('standing')).toBe(true);
   expect(cancelled).toHaveBeenCalledWith(frameTimer);
   app.unmount();
 });

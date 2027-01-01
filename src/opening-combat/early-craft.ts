@@ -86,7 +86,7 @@ export function openingLead(s: State) {
   if (step === "forest" && way.trace !== "mortar")
     return way.name + " · " + (rescueWay(s) ? way.trace === "moss" ? "脚下的雾也在逆流，和苔间的水一样。" : "铃响过一声，掌心又跟着震了一下。" : way.lead);
   if (step === "apothecary" && ready && s.path === "wood" && !s.qiJourney.traces?.includes("seedShell"))
-    return "识草 · 炉旁有粒裂开的草籽，闻着还有一丝生气。";
+    return "识草 · 窗下的药匾里有粒裂开的草籽，闻着还有一丝生气。";
   if (step === "ferry" && clue && s.path === "sword" && !s.qiJourney.traces?.includes("wakeShard"))
     return "听风 · 渡船边有根断翎，逆着水声打转。";
   return "";

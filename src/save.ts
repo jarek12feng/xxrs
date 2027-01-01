@@ -1,14 +1,19 @@
 import { saveFlight, type FlightArchive } from "./demo/flight-archives";
-import { SAVE_VERSION } from './save-version';
+import { SAVE_VERSION } from "./save-version";
 import { migrateSave, validState, type State } from "./core";
-function database(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const r = indexedDB.open("cultivation-life", 1);
-    r.onupgradeneeded = () => r.result.createObjectStore("saves");
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error);
-  });
+import { accessSlots } from "./slot-storage";
+
+export class DamagedAutosave extends Error {
+  constructor(readonly damagedGeneration: number) {
+    super("自动存档损坏。可从「读取进度」找回备份，或选「新的旅程」另存，原档会保留。");
+  }
 }
+
+// Generation zero uses the original keys. Change the pointer only in the
+// transaction that successfully writes a separate pair of snapshots.
+const active = "autosave-v1:active";
+const prefix = (generation: number) => generation ? `autosave-v1:${generation}:` : "";
+
 function newer(value: unknown) {
   return (
     !!value &&
@@ -20,93 +25,102 @@ function newer(value: unknown) {
 }
 function read(value: unknown) {
   try {
-    // IndexedDB already returned an isolated structured clone. Current saves need
-    // validation, not a second migration clone. Older versions still migrate.
+    // IndexedDB already returned an isolated structured clone.
     return validState(value) ? value : migrateSave(value);
   } catch {
     return null;
   }
 }
-export async function load(): Promise<{
+
+type Snapshot = {
+  generation: number;
   state: State | null;
+  raw: unknown;
   recovered: boolean;
-}> {
-  const db = await database();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction("saves"),
-      store = tx.objectStore("saves"),
-      a = store.get("current"),
-      b = store.get("previous");
-    tx.oncomplete = () => {
-      db.close();
-      if (newer(a.result)) {
-        reject(new Error("这是较新版本的存档，请更新游戏后读取。原档未修改。"));
-        return;
-      }
-      const current = read(a.result);
-      const previous = current ? null : read(b.result);
-      if (current) resolve({ state: current, recovered: false });
-      else if (previous) resolve({ state: previous, recovered: true });
-      else if (a.result || b.result)
-        reject(new Error("存档损坏，已停止自动写入。请导入有效备份。"));
-      else resolve({ state: null, recovered: false });
+  damaged: boolean;
+  future: boolean;
+};
+
+function snapshots(store: IDBObjectStore, done: (result: Snapshot) => void) {
+  const pointer = store.get(active);
+  pointer.onsuccess = () => {
+    const generation = pointer.result === undefined ? 0 : pointer.result;
+    if (!Number.isSafeInteger(generation) || generation < 0) return store.transaction.abort();
+    const key = prefix(generation);
+    const current = store.get(key + "current");
+    current.onsuccess = () => {
+      const raw = current.result;
+      const future = newer(raw);
+      const state = future ? null : read(raw);
+      if (state || future)
+        return done({ generation, state, raw, recovered: false, damaged: false, future });
+      const previous = store.get(key + "previous");
+      previous.onsuccess = () => {
+        const future = newer(previous.result);
+        const backup = future ? null : read(previous.result);
+        done({
+          generation, state: backup, raw: previous.result, recovered: !!backup,
+          damaged: !backup && (raw !== undefined || previous.result !== undefined || generation > 0),
+          future,
+        });
+      };
     };
-    tx.onerror = () => {
-      db.close();
-      reject(tx.error);
-    };
-  });
+  };
 }
-export async function save(state: State, checkpoint?: State | FlightArchive) {
+
+export async function load(): Promise<{ state: State | null; recovered: boolean }> {
+  const result = await accessSlots<Snapshot>("readonly", snapshots);
+  if (result.future) throw new Error("这是较新版本的存档，请更新游戏后读取。原档未修改。");
+  if (result.damaged) throw new DamagedAutosave(result.generation);
+  return { state: result.state, recovered: result.recovered };
+}
+
+export async function save(state: State, checkpoint?: State | FlightArchive, damagedGeneration?: number) {
   if (!validState(state)) throw new Error("拒绝写入非法状态");
-  const db = await database();
-  return new Promise<void>((resolve, reject) => {
-    const tx = db.transaction("saves", "readwrite"),
-      store = tx.objectStore("saves"),
-      old = store.get("current");
-    old.onsuccess = () => {
-      if (newer(old.result)) {
-        tx.abort();
-        return;
-      }
-      const recognized = read(old.result);
+  return accessSlots<void>("readwrite", (store, done) => {
+    snapshots(store, old => {
+      const tx = store.transaction;
+      // A different tab may already have recovered or started a new journey.
+      if (old.future || damagedGeneration !== (old.damaged ? old.generation : undefined))
+        return tx.abort();
+      const base = old.state;
       if (checkpoint) {
-        // Commit the named slots and the next state together, including after recovery.
-        const archive = (base: State | null) => {
-          const expected = "flight" in checkpoint ? checkpoint.before : checkpoint;
-          if (!base || JSON.stringify(base) !== JSON.stringify(expected)) { tx.abort(); return false; }
-          if ("flight" in checkpoint) return saveFlight(store, checkpoint, state);
-          if (base.nascentJourney.ending.snapshot) { tx.abort(); return false; }
-          const id = "archive-knock-" + crypto.randomUUID();
-          store.add({format:1, id, savedAt:Date.now(), state:base}, "slot:" + id);
-        };
-        if (recognized) {
-          if (archive(recognized) === false) return;
+        const expected = "flight" in checkpoint ? checkpoint.before : checkpoint;
+        if (!base || JSON.stringify(base) !== JSON.stringify(expected)) return tx.abort();
+        if ("flight" in checkpoint) {
+          if (saveFlight(store, checkpoint, state) === false) return;
         } else {
-          const previous = store.get("previous");
-          previous.onsuccess = () => archive(read(previous.result));
+          if (base.nascentJourney.ending.snapshot) return tx.abort();
+          const id = "archive-knock-" + crypto.randomUUID();
+          store.add({ format: 1, id, savedAt: Date.now(), state: base }, "slot:" + id);
         }
       }
-      if (recognized) store.put(old.result, "previous");
-      if (
-        Number.isInteger(old.result?.version) && old.result.version >= 1 && old.result.version < SAVE_VERSION &&
-        recognized
-      ) {
-        const key = `original-v${old.result.version}`;
+      if (base && old.raw && typeof old.raw === "object" && "version" in old.raw &&
+          typeof old.raw.version === "number" && Number.isInteger(old.raw.version) &&
+          old.raw.version >= 1 && old.raw.version < SAVE_VERSION) {
+        const key = `original-v${old.raw.version}`;
         const backup = store.get(key);
         backup.onsuccess = () => {
-          if (!backup.result) store.put(old.result, key);
+          if (backup.result === undefined) store.add(old.raw, key);
         };
       }
-      store.put(structuredClone(state), "current");
-    };
-    tx.oncomplete = () => {
-      db.close();
-      resolve();
-    };
-    tx.onabort = () => {
-      db.close();
-      reject(tx.error || new Error("存档事务已中止，原档未修改。"));
-    };
+      if (old.damaged || old.recovered) {
+        const generation = old.generation + 1;
+        if (!Number.isSafeInteger(generation)) return tx.abort();
+        const key = prefix(generation);
+        if (base) store.add(old.raw, key + "previous");
+        else {
+          const previous = store.getKey(key + "previous");
+          previous.onsuccess = () => { if (previous.result !== undefined) tx.abort(); };
+        }
+        store.add(state, key + "current");
+        store.put(generation, active);
+      } else {
+        const key = prefix(old.generation);
+        if (base) store.put(old.raw, key + "previous");
+        store.put(state, key + "current");
+      }
+      done();
+    });
   });
 }

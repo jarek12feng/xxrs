@@ -49,8 +49,21 @@ const progress = ref(initialProgress),
   paused = ref(false),
   hidden = ref(false),
   reduced = ref(false);
-const frame = computed(() => flightFrame(progress.value, props.scenery.landing));
 const mode = computed(() => props.scenery.mode);
+const onFoot = computed(() => mode.value === "walk");
+const frame = computed(() => {
+  const pose = flightFrame(progress.value, props.scenery.landing);
+  if (!onFoot.value) return pose;
+  // The path, including the walker, dissolves into a separate, stationary view.
+  return {
+    ...pose,
+    departure: 1 - ease(progress.value, 0, .12),
+    destination: ease(progress.value, .71, .86),
+    landed: ease(progress.value, .86, .95),
+    x: props.scenery.landing?.x ?? 50,
+    y: props.scenery.landing?.y ?? 80,
+  };
+});
 const landfall = props.scenery.firstLandfall && initialProgress < .75;
 const atBow = computed(() => landfall && progress.value < .89);
 const airborne = computed(() => mode.value === "flight");
@@ -81,27 +94,24 @@ const duration = computed(() => Math.max(800, props.scenery.duration * (1 - init
 const gait = computed(
   () => Math.floor((progress.value * props.scenery.duration) / 110) % 8,
 );
-const walking = computed(
-  () => !!sheet.value && !sheetFailed.value && frame.value.phase !== "arrived"
-    && !(props.matchEntry && frame.value.phase === "landing"),
-);
+// Coordinates on the wide foreground dirt path, before the camera pan.
+// The two rows of the walk sheet cover one stride (two steps) in 880 ms.
+const trail = computed(() => {
+  const walking = !!sheet.value && !sheetFailed.value;
+  const distance = walking ? Math.min(1, progress.value / .86) : .4;
+  return {
+    walking,
+    x: 15 + 52 * distance,
+    y: 69 + 8 * distance,
+    pan: 13 * distance,
+  };
+});
 const rider = computed(() => {
   if (swordPose.value && frame.value.phase === "takeoff")
     return flightFrame(swordPose.value.liftProgress, props.scenery.landing);
   if (airborne.value && props.flightOffset)
     return { ...frame.value, y: frame.value.y + props.flightOffset(progress.value) };
   if (airborne.value) return frame.value;
-  if (mode.value === "walk") {
-    const x = 44 + progress.value * 14;
-    const entry = props.matchEntry && props.scenery.landing;
-    const approach = entry ? frame.value.destination : 0;
-    return {
-      ...frame.value,
-      x: entry ? x + (entry.x - x) * approach : x,
-      y: 80,
-      scale: 1 + approach * .9,
-    };
-  }
   const origin = props.scenery.boatDeparture;
   const underwayX = 28 + progress.value * 27;
   const x = origin ? underwayX + (origin.x - underwayX) * frame.value.departure : underwayX;
@@ -146,9 +156,11 @@ const stride = computed(() => {
     transform: `translate(${-50 + pose.x}%, ${pose.y}%)`,
   };
 });
-const phaseLabel = computed(
-  () =>
-    ({
+const phaseLabel = computed(() => {
+  if (onFoot.value && props.matchEntry)
+    return frame.value.phase === "landing" || frame.value.phase === "arrived"
+      ? props.toName : props.scenery.cruise;
+  return ({
       takeoff: airborne.value
         ? flight.value.takeoff
         : mode.value === "sail"
@@ -162,8 +174,8 @@ const phaseLabel = computed(
           ? "收帆靠岸"
           : "放缓脚步 · 步入此地",
       arrived: `已抵达${props.toName}`,
-    })[frame.value.phase],
-);
+    })[frame.value.phase];
+});
 const captionLeft = computed(() =>
   airborne.value && (props.scenery.landing?.x ?? 54) > 65 &&
   (frame.value.phase === "landing" || frame.value.phase === "arrived")
@@ -312,9 +324,24 @@ onUnmounted(() => {
         class="flight-panorama"
         :style="{
           backgroundImage: `url(${scenery.panorama})`,
-          transform: `translateX(${-progress * (airborne ? 20 : 8)}%) scale(${1.12 + progress * 0.08})`,
+          transform: onFoot ? `translateX(${-trail.pan}%)` : `translateX(${-progress * (airborne ? 20 : 8)}%) scale(${1.12 + progress * 0.08})`,
         }"
-      ></div>
+      >
+        <div v-if="onFoot && frame.destination < 1" class="trail-actor"
+          :class="{ youth: heroId === 'hero-male-youth' }"
+          :style="{ left: trail.x + '%', top: trail.y + '%' }">
+          <slot name="walking-companion" />
+          <span class="walker-shadow"></span>
+          <svg v-if="trail.walking" class="journey-walker"
+            :viewBox="`${(gait % 4) * 100} ${Math.floor(gait / 4) * 134} 100 134`"
+            :style="{ transform: actorAppearance(heroId, 'idle', 1, true).flipX ? 'scaleX(-1)' : undefined }"
+            overflow="hidden">
+            <image :href="sheet" width="400" height="268" preserveAspectRatio="none" />
+          </svg>
+          <img v-else class="journey-walker" :src="hero.src"
+            :style="{ transform: hero.flipX ? 'scaleX(-1)' : undefined }" alt="" />
+        </div>
+      </div>
       <div
         class="flight-cold"
         :style="{ opacity: scenery.terrain === 'snow' ? progress * 0.3 : 0 }"
@@ -341,7 +368,7 @@ onUnmounted(() => {
         :style="{
           backgroundImage: `url(${scenery.destination})`,
           opacity: frame.destination,
-          transform: `scale(${1.14 - frame.destination * 0.14})`,
+          transform: onFoot ? undefined : `scale(${1.14 - frame.destination * 0.14})`,
         }"
       ></div>
       <div
@@ -355,6 +382,7 @@ onUnmounted(() => {
       <slot name="roadside" :progress="progress" />
       <FirstLandfall v-if="atBow" :progress="progress" :shore="scenery.destination" />
       <div
+        v-if="!onFoot"
         class="flight-rider"
         :style="{
           left: `${rider.x}%`,
@@ -401,35 +429,6 @@ onUnmounted(() => {
           <span class="flight-wake" :style="{ opacity: frame.mist }"></span>
         </div>
 
-        <template v-if="mode === 'walk'">
-          <slot name="walking-companion" />
-          <svg
-            v-if="walking"
-            class="journey-walker"
-            :viewBox="`${(gait % 4) * 100} ${Math.floor(gait / 4) * 134} 100 134`"
-            :style="{
-              transform: actorAppearance(heroId, 'idle', 1, true).flipX
-                ? 'scaleX(-1)'
-                : undefined,
-            }"
-            overflow="hidden"
-          >
-            <image
-              :href="sheet"
-              width="400"
-              height="268"
-              preserveAspectRatio="none"
-            />
-          </svg>
-          <img
-            v-else
-            class="journey-walker"
-            :src="hero.src"
-            :style="{ transform: hero.flipX ? 'scaleX(-1)' : undefined }"
-            alt=""
-          />
-          <span class="walker-shadow"></span>
-        </template>
         <div
           v-if="mode === 'sail' && (!landfall || progress < .33)"
           class="journey-vessel"
@@ -460,8 +459,9 @@ onUnmounted(() => {
       </div>
       <WalkingActor v-if="ashore && frame.landed > 0" class="voyage-landing" :character="heroId" :label="game.name"
         :position="ashore" :moving="moving && !onBank" :frame="gait" :facing="progress < 1 && !onBank ? -1 : 1" :style="{ opacity: frame.landed }" />
-      <div v-if="airborne" class="flight-grounded"
-        :style="{ left: `${frame.x}%`, top: `${frame.y}%`, opacity: frame.landed }">
+      <div v-if="airborne || (onFoot && frame.landed > 0)" class="flight-grounded"
+        :class="{ youth: onFoot && heroId === 'hero-male-youth', 'central-entry': onFoot && frame.x >= 45 }"
+        :style="{ '--entry-x': `${frame.x}%`, '--entry-y': `${frame.y}%`, opacity: frame.landed }">
         <span class="landing-shadow" :style="{ opacity: frame.grounded }"></span>
         <img :src="hero.src" :style="{ transform: hero.flipX ? 'scaleX(-1)' : undefined }" alt="" />
       </div>
@@ -838,8 +838,19 @@ onUnmounted(() => {
   outline: 3px solid #fff;
   outline-offset: 4px;
 }
-[data-mode="walk"] .flight-rider {
-  width: clamp(160px, 20vw, 310px);
+[data-mode="walk"] .flight-panorama {
+  inset: 0 -16% 0 0;
+  background-position: center bottom;
+}
+.trail-actor {
+  position: absolute;
+  height: min(16vw, 29vh);
+  aspect-ratio: 100 / 134;
+  transform: translate(-50%, -98.5%);
+}
+.trail-actor.youth, .flight-grounded.youth {
+  transform-origin: center bottom;
+  transform: translate(-50%, -100%) scale(.88);
 }
 [data-mode="sail"] .flight-rider {
   width: clamp(290px, 34vw, 600px);
@@ -847,19 +858,21 @@ onUnmounted(() => {
 .journey-walker {
   position: absolute;
   height: 100%;
-  width: 50%;
-  left: 25%;
+  width: 100%;
+  left: 0;
   bottom: 0;
   object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(1px 3px 2px #26170950);
 }
 .walker-shadow {
   position: absolute;
-  width: 28%;
-  height: 8px;
-  left: 36%;
-  bottom: -3px;
+  width: 82%;
+  height: 6%;
+  left: 9%;
+  bottom: -1%;
   border-radius: 50%;
-  background: #19332a65;
+  background: radial-gradient(ellipse, #36251888, transparent 72%);
 }
 .journey-vessel {
   position: absolute;
@@ -912,7 +925,7 @@ onUnmounted(() => {
 </style>
 
 <style scoped>
-.flight-grounded { position:absolute; width:calc(clamp(260px,32vh,380px) * .75); height:clamp(260px,32vh,380px); transform:translate(-50%,-100%); }
+.flight-grounded { position:absolute; left:var(--entry-x); top:var(--entry-y); width:calc(clamp(260px,32vh,380px) * .75); height:clamp(260px,32vh,380px); transform:translate(-50%,-100%); }
 .flight-grounded img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom; filter:drop-shadow(0 10px 8px #0008); }
 .landing-shadow { position:absolute; left:25%; bottom:0; width:50%; height:10px; border-radius:50%; background:#13251dcc; filter:blur(5px); }
 @media (max-width:900px) { .flight-grounded { width:143px; height:190px; } }

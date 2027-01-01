@@ -26,6 +26,15 @@ it.each(["medicine", "guide", "ward"] as const)(
     ] as const) {
       const snapshot = structuredClone(s);
       const scene = openingScene(s.adventure);
+      if (s.adventure.step === "apothecary") {
+        expect(scene.objects.some(o => o.id === "ward")).toBe(false);
+        const teacher = scene.objects.find(o => o.id === "medicine")!;
+        if (s.adventure.method === "none") expect(teacher.actions).toEqual(["medicine", "ward"]);
+        if (method === "ward" && action === "prepare") {
+          expect(teacher.speech).toContain("肩");
+          expect(teacher.actions).toContain("prepare");
+        }
+      }
       if(s.adventure.step === "shrine") expect(scene.calm).toBe(false);
       expect(
         scene.objects.flatMap((o) => o.options.map((x) => x.action)),

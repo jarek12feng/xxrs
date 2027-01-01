@@ -85,8 +85,8 @@ export function boyRoad(p: Page, r: Road): void {
     case "answered":
       frame.actor = "";
       return r.beat("听松渡 · 又一声靠岸",
-        (h.answer==="boardAgain"?"水下的你往旁边挪了挪，给你腾出个座。":h.answer==="newRoad"?"水下的你探出脚，试了试浅滩。":"水下的你笑了，掌心贴上你的手。") +
-        "“前辈，让一让！”身后一声喊。一个少年跳上岸，药包里飘出来半张江图。", [
+        (h.answer==="boardAgain"?"水下的你往旁边挪了挪，给你腾出个座。":h.answer==="newRoad"?"水下的你探出脚，试了试浅滩。":"水下的你松了口气，朝你伸出一只手。") +
+        "船头擦过倒影。“前辈，让一让！”一个背着药包的少年跳上岸，包里飘出半张江图。", [
         ["brookMap","接住江图，还给岸上的少年","ask"],
       ]);
     case "ask":
@@ -94,8 +94,8 @@ export function boyRoad(p: Page, r: Road): void {
         "“我爹跑了一辈子船，只到这儿。我想学飞，把这条江画完。”他指着断在云里的河道，又摸出引荐帖。" +
         (has("proofDone") ? "帖角仍临着桑月的字。" : "") + "“前辈，山上……真有长生么？”");
     case "after":
-      return r.beat("听松渡 · 第一笔", hall(p) +
-        "少年在图上添了一座山。“头一回飞到这儿，我就回来补这一段。”水下的你忽然松了缆绳。", [
+      return r.beat("听松渡 · 第一笔", "一缕分念循着山风回到听松。" + hall(p) +
+        "你收回分念。岸上的少年已在江图上添了一座山。“头一回飞到这儿，我就回来补这一段。”水下的你忽然松了缆绳。", [
         ["brookReach","向水里的自己伸出手","stamp"],
         ["brookBack","让出上岸的位置","stamp"],
       ]);

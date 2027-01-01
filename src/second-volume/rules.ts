@@ -220,6 +220,7 @@ export function runSecond(input: State, c: VolumeCommand) {
     ["injury", "伤"],
     ["sense", "神识"],
     ["study", "心得"],
+    ["mastery", "剑意"],
   ] as const)
     diff(n, s[key] - input[key]);
   const changed = purseChange(s, input);
@@ -234,6 +235,7 @@ export function runSecond(input: State, c: VolumeCommand) {
   );
   diff("芝心", s.goldenCore.medicine - input.goldenCore.medicine);
   diff("凝丹丹药", s.goldenCore.pills - input.goldenCore.pills);
+  diff("贡献", s.journey.contribution - input.journey.contribution);
   volume.feedback = [stageGain(input, s), ...delta].filter(Boolean).join(" · ");
   s.log.unshift({
     month: s.month,

@@ -39,9 +39,9 @@
   height: auto;
   display: flex;
   align-items: center;
-  gap: 1.25vw;
+  gap: .55vw;
   grid-column: 1/-1;
-  padding: 10px 2vw;
+  padding: .38em 1vw;
   background: #061b1cbb;
   border-bottom: 1px solid #dcb6736b;
   font-size: 0.94em;
@@ -53,8 +53,19 @@ header span:last-of-type,
 .words strong {
   color: #ffdf9c;
 }
-header button:first-of-type {
-  margin-left: auto;
+.volume-stats {
+  display:flex;
+  flex-wrap:wrap;
+  flex:1 1 22em;
+  align-items:center;
+  gap:0 1em;
+  line-height:1.42;
+  font-size:.95em;
+}
+.volume-view header > button { padding-inline:.62em; margin-left:0; }
+@media(max-width:1100px) {
+  .volume-stats {flex-basis:16em}
+  .volume-view header {font-size:14px}
 }
 .volume-view button {
   font: inherit;
@@ -112,11 +123,30 @@ header button:first-of-type {
   position: absolute;
   bottom: 3%;
   max-height: 18%;
+  padding-block: .4em;
+  line-height: 1.48;
   overflow: auto;
   background: #071919ce;
   text-align: center;
   font-size: 1em;
 }
+.response .action-name {
+  color: #ffda92;
+  margin-inline-end: .75em;
+  border-inline-end: 1px solid #ecc68090;
+  padding-inline-end: .75em;
+}
+.response.settled {
+  border-left: 3px solid #cfad70;
+  background: #071c1af2;
+  line-height: 1.48;
+  padding-block: .4em;
+}
+.response.settled small {
+  color:#abe8d7;
+  font-size:.94em;
+}
+.response.settled:not(:has(span:not(:empty))) .action-name { border:0; padding:0; }
 .response strong,
 .response span {
   display: block;
@@ -162,6 +192,7 @@ header button:first-of-type {
   bottom: 22%;
   filter: drop-shadow(0 0 12px #edce85);
 }
+.volume-view:has(.daily-action) .view-land { right:clamp(292px,25vw,420px); }
 .action-bank {
   align-self: center;
   max-height: 94%;
@@ -183,6 +214,16 @@ header button:first-of-type {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+.action-bank button.primary {
+  border-color: #e3bd70;
+  background: #453921;
+  color: #ffe3a3;
+}
+.action-bank button.primary:hover,
+.action-bank button.primary:focus-visible {
+  background: #624822;
+  outline: 2px solid #ffe4ab;
 }
 .action-bank button.danger {
   border-color: #da8971;
@@ -268,25 +309,10 @@ header button:first-of-type {
 .lit {
   border-color: #ffdf98;
 }
-.notes {
-  position: absolute;
-  inset: 12% 20%;
-  padding: 2em;
-  overflow: auto;
-  background: #102623f7;
-  box-shadow: 0 0 0 100vmax #040e0c99;
-  border: 1px solid #ddc39677;
-}
-.notes button {
-  position: sticky;
-  top: 0;
-  float: right;
-}
 @media (prefers-reduced-motion: no-preference) {
   .words,
   .response,
-  .view-field,
-  .notes {
+  .view-field {
     animation: appear 0.36s ease-out;
   }
   @keyframes appear {
@@ -355,9 +381,7 @@ header button:first-of-type {
   .hero-body {
     height: 39%;
   }
-  .notes {
-    inset: 12% 4%;
-  }
+
 }
 
 /* Align the visible soles, allowing for the margins in each original pose. */
@@ -378,6 +402,14 @@ header button:first-of-type {
   transform-origin: center 88%;
 }
 
+/* The packed traveller stands on the upper stair facing the player. */
+.volume-view[data-stage="visit"][data-land="/scenes/mist-path.jpg"] .view-field .actor-body {
+  bottom: 23%;
+  height: 38%;
+}
+.volume-view.arena:is([data-stage="lamp"],[data-stage="promise"],:has([data-foe="pei"])) .view-land {
+  filter: brightness(.78) saturate(.94);
+}
 /* Leave the foreground railing clear on the practice platform. */
 .volume-view:is([data-stage="lamp"], [data-stage="promise"], [data-landing="pei"], :has([data-foe="pei"])) .hero-body {
   left: 21%;

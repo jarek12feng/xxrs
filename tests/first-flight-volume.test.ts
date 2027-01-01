@@ -32,6 +32,7 @@ describe("初御剑与无名渡", () => {
   });
   it("炼气时可与巩砚同过青嶂险弯，也可辞行，筑基御剑仍能望见旧地", () => {
     expect(setting(cart).who).toBe("巩砚");
+    expect(setting(cart).speech).toContain("头车");
     const cross = act(cart, "brace");
     expect(cross.qiJourney.volume!.flags.pledge).toBeTruthy();
     expect(setting(cross)).toMatchObject({
@@ -90,6 +91,7 @@ describe("初御剑与无名渡", () => {
         months: 1,
       });
       const { frame, list } = view(oath);
+      expect(frame.story).toContain("如今");
       expect(frame.route).toContain(String(plan.distance));
       expect(list.find((a) => a.id === wish)?.months).toBe(plan.months);
       expect(oath.foundationJourney.location).not.toBe("ferry");
@@ -101,6 +103,7 @@ describe("初御剑与无名渡", () => {
       expect(arrival.social.metMonth).toBe(arrival.month);
       expect(arrival.foundationJourney.location).toBe("ferry");
       expect(arrival.second?.scene).toBe("ferry");
+      expect(view(act(arrival, "pair")).frame.story).toContain("我叫贺崇");
       expect(arrival.qiJourney.volume!.last).toContain("倒悬的石门");
       expect(score(arrival)).toEqual({ music: "survey", ambient: "waterside" });
       expect(validState(arrival)).toBe(true);

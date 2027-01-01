@@ -72,7 +72,7 @@ watch(
     :class="{ mail: notice }"
     @click="show"
   >
-    故人{{ notice ? " · " + notice : "" }}
+    {{ meeting?.at === "feet" || meeting?.at === "bell" ? "来访" : "故人" }}{{ notice ? " · " + notice : "" }}
   </button>
   <Teleport to="body">
     <dialog

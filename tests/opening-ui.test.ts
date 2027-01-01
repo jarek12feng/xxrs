@@ -12,7 +12,7 @@ import {
   type AdventureAction,
   type State,
 } from "../src/core";
-import { load, save } from "../src/save";
+import { DamagedAutosave, load, save } from "../src/save";
 const audio = vi.hoisted(() => ({
   cue: vi.fn(), stopCue: vi.fn(),
   settings: vi.fn(),
@@ -28,7 +28,9 @@ vi.mock("../src/audio", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/audio")>()),
   createSoundscape: () => audio,
 }));
-vi.mock("../src/save", () => ({ load: vi.fn(), save: vi.fn() }));
+vi.mock("../src/save", async (original) => ({
+  ...(await original<typeof import("../src/save")>()), load: vi.fn(), save: vi.fn(),
+}));
 // Hold the request open so the timeout case cannot race a headless canvas
 // rejection. Successful decoding and playback use grand-cinema-ui.test.ts.
 vi.mock("../src/presentation/prepare-film", () => ({ prepareFilm: () => new Promise(() => {}) }));
@@ -297,6 +299,35 @@ it("updates music from another window and leaves that volume intact when adjusti
   expect(save).not.toHaveBeenCalled();
 });
 
+it("自动存档损坏时可开新旅程，返回标题不写盘，保存失败可重试", async () => {
+  vi.mocked(load).mockRejectedValueOnce(new DamagedAutosave(0));
+  await mountTitle(null);
+  expect(button("新的旅程").disabled).toBe(false);
+  expect(document.body.textContent).not.toContain("Error:");
+  button("新的旅程").click();
+  await flush();
+  expect(document.body.textContent).toContain("保留原档");
+  button("返回标题").click();
+  await flush();
+  expect(save).not.toHaveBeenCalled();
+  button("新的旅程").click();
+  await flush();
+  vi.mocked(save).mockRejectedValueOnce(new Error("无法写入"));
+  button("踏入仙途").click();
+  await flush();
+  expect(document.body.textContent).toContain("无法写入");
+  button("踏入仙途").click();
+  await flush();
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(save).toHaveBeenLastCalledWith(expect.anything(), undefined, 0);
+  expect(document.querySelector(".creation")).toBeNull();
+});
+it.each(["较新版本", "数据库错误"])("%s依旧禁止开局", async message => {
+  vi.mocked(load).mockRejectedValueOnce(new Error(message));
+  await mountTitle(null);
+  expect(button("新的旅程").disabled).toBe(true);
+  expect(save).not.toHaveBeenCalled();
+});
 it("returns from the system menu without leaving character creation", async () => {
   await mountTitle(null);
   button("新的旅程").click();
@@ -328,8 +359,8 @@ it.each(["键盘", "按钮", "资源超时"])("云门一瞥只在建角落盘后
   expect(opening?.querySelector('[role="status"]')?.textContent).toContain("云门一瞥");
   expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(true);
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "c", bubbles: true }));
-  if (method === "键盘") document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-  if (method === "按钮") button("跳过").click();
+  expect(opening?.querySelector("button")).toBeNull();
+  if (method !== "资源超时") document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   if (method === "资源超时") await vi.advanceTimersByTimeAsync(15500);
   await flush();
   expect(document.querySelector(".cloud-prologue, [role=dialog]")).toBeNull();
@@ -342,7 +373,7 @@ it.each(["键盘", "按钮", "资源超时"])("云门一瞥只在建角落盘后
   await flush();
   expect(document.querySelector(".arrival-verse")).toBeNull();
   expect(save).toHaveBeenCalledTimes(2);
-  for (const label of ["循剑鸣", "抓住船工"]) {
+  for (const label of ["抓牢船舷", "抓住船工"]) {
     expect(document.querySelector('[data-cinema="stillRiver"]')).toBeNull();
     const deck = document.querySelector(".crossing .deck");
     expect(deck?.querySelector(".mooring")).toBeTruthy();
@@ -352,13 +383,14 @@ it.each(["键盘", "按钮", "资源超时"])("云门一瞥只在建角落盘后
     await flush();
   }
   expect(document.querySelector('[data-cinema="stillRiver"] canvas')?.getAttribute("aria-label")).toContain("一拂袖");
+  expect(document.querySelector('[data-cinema="stillRiver"] button')).toBeNull();
   expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(true);
   if (method === "资源超时") {
     await vi.advanceTimersByTimeAsync(15500);
     expect(document.querySelector(".river-verse")?.textContent).toContain("一拂袖");
     await vi.advanceTimersByTimeAsync(6600);
   }
-  else button("跳过演出").click();
+  else document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   await flush();
   expect(document.querySelector('[data-cinema="stillRiver"]')).toBeNull();
   button("扶稳药包").click();
@@ -394,7 +426,7 @@ it("减少动态效果时保留江上抉择，文字交代平江", async () => {
     expect(document.querySelector(".arrival-verse")?.textContent).toContain("水上有人动剑");
     button("十四岁").click();
     await flush();
-    button("循剑鸣").click();
+    button("抓牢船舷").click();
     await flush();
     button("扑过去").click();
     await flush();
@@ -432,8 +464,9 @@ it("offers another name on every roll and keeps the creation portrait when enter
   expect(document.querySelector(".game-hud")).toBeNull();
   // The portrait belongs to the shore HUD. On the boat the player sees
   // the full figure, and no hidden copy of the legacy interface.
-  for (const label of ["跳过演出", "跳过序幕", "循剑鸣", "抓住船工", "跳过演出", "扶稳药包"]) {
-    button(label).click();
+  for (const label of ["Esc", "跳过序幕", "抓牢船舷", "抓住船工", "Esc", "扶稳药包"]) {
+    if (label === "Esc") document.dispatchEvent(new KeyboardEvent("keydown", { key:"Escape", bubbles:true }));
+    else button(label).click();
     await flush();
   }
   expect(document.querySelector(".avatar-seal img")?.getAttribute("src")).toBe(portrait);

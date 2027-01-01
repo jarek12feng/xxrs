@@ -4,7 +4,7 @@ import { draw } from "../combat";
 import { observeActionEnvironment } from "./actor-action/environment";
 import { passageChoices, type Passage, type PassageEffect } from "./cultivation-passage";
 
-const props = defineProps<{ scene: string; backdrop?: string; seed: number; covered: boolean }>();
+const props = defineProps<{ scene: string; backdrop?: string; seed: number; covered: boolean; arrival?: Passage }>();
 const effects = ["mist", "scroll", "doors", "moon"] as const;
 const effect = ref<PassageEffect>();
 const layer = ref<HTMLElement>();
@@ -96,9 +96,15 @@ watch([() => props.scene, () => props.covered, () => props.backdrop], ([scene, ,
   if (unavailable()) return clear();
   if (phase.value) return;
   if (scene === before && (!previous || !image || image === previous)) return;
-  const choices = effects.filter(effect => effect !== last);
+  const choices = props.arrival ? passageChoices(props.arrival, last) : effects.filter(effect => effect !== last);
   show(choices);
   last = effect.value;
+  if (props.arrival) {
+    // The command has already committed. Mask the cut immediately, without
+    // dispatching it a second time or delaying the next player's input.
+    phase.value = "opening";
+    fallback = setTimeout(clear, 900);
+  }
 }, { flush: "post" });
 </script>
 

@@ -151,7 +151,7 @@ export function profiles(
       o.betray
         ? "他还记着你欠的半步。"
         : o.taught
-          ? "你们曾约好胜者回演。"
+          ? o.vow ? "你们曾约好胜者回演。" : "你们一同拆过回锋。"
           : "山门前的旧剑约。",
       o.peiPaid ? "他随剑队出海访师去了。" : "",
       o.betray && !z ? "回山门补演旧约。" : "",
@@ -183,7 +183,7 @@ export function profiles(
     );
   function conversations() {
     const roles: Partial<Record<Visitor, string>> = {
-      pei: "旧剑友",
+      pei: !z && o.lamp && !o.taught && !b.visits?.some(item => item.who === "pei") ? "剑院弟子" : "旧剑友",
       gong: "听松药队",
       xu: "药圃旧识",
       shao: "剑院拓谱弟子",

@@ -3,9 +3,11 @@ import { computed, onMounted, onScopeDispose, ref } from "vue";
 import { useTravelAudio } from "../wayfaring/travel-audio";
 import { createFrameClock } from "../presentation/actor-action/frame-clock";
 import { observeActionEnvironment } from "../presentation/actor-action/environment";
-import { ascentDuration, gateCamera } from "./gate-camera";
+import { ascentDuration, gateCamera, ridgeArrival } from "./gate-camera";
 
 const emit = defineEmits<{ enter: [] }>();
+const stage = ref<HTMLElement>();
+const approaching = ref(false);
 const front = ref<HTMLImageElement>();
 const peaks = ref<HTMLImageElement>();
 const mist = ref<HTMLElement>();
@@ -25,6 +27,8 @@ score?.phase("playing");
 function draw() {
   const shot = gateCamera(elapsed);
   level = shot.music;
+  approaching.value = elapsed >= ridgeArrival;
+  if (stage.value) stage.value.style.opacity = String(shot.opacity);
   bridgeVisible.value = elapsed >= 5600;
   if (!front.value || !peaks.value) return;
   front.value.style.transform = `translate3d(-50%, ${-100 * shot.y}%, ${shot.z}px)`;
@@ -37,16 +41,20 @@ const clock = createFrameClock({
   cancel: id => cancelAnimationFrame(id),
   now: () => performance.now(),
   advance(ms) {
-    elapsed += ms;
+    elapsed = Math.min(elapsed + ms, ascentDuration);
+    draw();
     if (elapsed >= ascentDuration) enter();
-    else draw();
     return playing.value;
   },
 });
 let environment: ReturnType<typeof observeActionEnvironment> | undefined;
 function finish() {
   clock.stop();
-  level = 1;
+  if (elapsed < ascentDuration) {
+    level = 1;
+    approaching.value = false;
+    stage.value?.style.removeProperty("opacity");
+  }
   distant.value = true;
   playing.value = false;
   front.value?.removeAttribute("style");
@@ -84,7 +92,7 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <section class="tingsong-gate" aria-label="初见青岳宗" :class="{ distant, playing, manual }">
+  <section ref="stage" class="tingsong-gate" aria-label="初见青岳宗" :class="{ distant, playing, manual }">
     <div v-if="!failed" class="gate-view">
       <div v-if="playing" ref="mist" class="gate-mist" aria-hidden="true" />
       <img ref="peaks" class="gate-peaks" src="/art/initiation/tingsong-peaks.webp"
@@ -94,8 +102,9 @@ onScopeDispose(() => {
     </div>
     <img v-else class="gate-still" src="/art/initiation/tingsong-gate.webp" alt="青岳宗山门与云海诸峰" />
     <div class="gate-caption">
-      <div :key="Number(playing ? bridgeVisible : distant)" aria-live="polite">
-        <p v-if="showBridge"><b>陆迟</b>「瞧见云里那座桥了么？剑院弟子一路护药到桥头，丹堂的人在那儿接。我爹常在桥边歇脚。」</p>
+      <div :key="approaching ? 2 : Number(showBridge)" aria-live="polite">
+        <p v-if="approaching">风里多了一缕苦香。陆迟拉了拉你的衣袖。<br />「药庐到了。咱们进去问问温药师。」</p>
+        <p v-else-if="showBridge"><b>陆迟</b>「瞧见云里那座桥了么？剑院弟子一路护药到桥头，丹堂的人在那儿接。我爹常在桥边歇脚。」</p>
         <p v-else>在家晒药时，每逢雨过，总见山巅一点金光。<br />今日走到匾下，才看清那是一重又一重的殿檐。</p>
       </div>
       <div class="gate-actions">

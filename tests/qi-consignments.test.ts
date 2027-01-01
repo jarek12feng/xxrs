@@ -88,7 +88,8 @@ it("注本只研护身诀，保留心得和两草门槛，换用后才添护体"
   expect(s.herbs).toBe(home.herbs - 2);
   expect(s.growth.training.guard).toBe(1);
   expect(readiness(s, 1)).toEqual(prior);
-  expect(readiness(act(s, "gear", "guard"), 1).armor).toBe(
+  expect(s.qiJourney.volume!.scene).toBe("gear");
+  expect(readiness(act(s, "guard"), 1).armor).toBe(
     readiness(home, 1).armor + 1,
   );
   expect(lot(s, "qi-notes").blocked).toBeTruthy();

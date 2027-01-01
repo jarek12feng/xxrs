@@ -1,3 +1,4 @@
+import { motiveText } from "../qi-journey/narrative";
 import { steps, headName } from "../household/head";
 import { done, hasAct } from "../household/record";
 import { springClaim } from "./spring-claim";
@@ -51,9 +52,11 @@ export function opening(p: Page) {
       break;
     case "oath": {
       const flight = ferryFlight(s);
+      const motive = s.qiJourney.narrative.motive;
+      const memory = motive === "unspoken" ? "当年江上那道剑光，一闪就过了山头。" : "当年上山时，你答过一句：“" + motiveText[motive] + "。”";
       show(
         "试剑坡 · 剑上立愿",
-        "剑身映出你自己的脸。当年在渡口仰望那道剑光，心里想的是什么？",
+        memory + "如今长剑托住了你的双脚。重回渡口，你想许个什么愿？",
         "journey-fork",
       );
       p.frame.route = `御剑赴无名渡 · ${flight.distance} 里 · ${flight.months} 月`;
@@ -114,7 +117,7 @@ export function opening(p: Page) {
     case "well":
       show(
         "沉井 · 倒悬洞府",
-        "贺崇横剑截住暗涌。叶照第七枚阵钉落下，镜底一张苍老的人脸睁开了眼。石匣上刻着“试将此念分作两处”。",
+        "“我叫贺崇，替你截潮！叶照，还差几钉？”横剑的修士迎上暗涌。“最后一枚！”第七枚阵钉落下，镜底一张苍老的人脸睁开了眼。石匣上刻着“试将此念分作两处”。",
         "sunken-entry",
         "贺崇",
       );
@@ -227,7 +230,7 @@ export function opening(p: Page) {
       if (q.sister === "none") {
         show(
           "祝庭封府",
-          "祝庭的封府印悬在江心。“阵图留下。井里见过什么，都给我忘了。”叶照翻过拓纸。朱印边缘，一排针孔直通侧院。",
+          "祝庭以朱印封住江面。“井底那张阵图，交出来。谁敢把它带回山门？”叶照翻过拓纸，一排针孔从印边直通侧院。",
           "sunken-entry",
           "祝庭",
         );
@@ -307,11 +310,11 @@ export function opening(p: Page) {
       const first = nextPage(entries, s.month, s.realm) === "forge";
       show(
         "听松地炉 · 听雪问火",
-        (first ? "炉前女子掌中浮起一缕赤焰。“秦照晚。”" : "秦照晚朝你抬了抬下巴。") +
+        (first ? "炉前女子掌中浮起一缕赤焰。“我叫秦照晚。借过，小心火。”" : "秦照晚朝你抬了抬下巴。") +
           (life.stage === "筑基"
             ? "听雪刀胚轻颤。"
             : "她从丹火里抽出听雪，正重炼旧刃。") +
-          "俞枭亮出断刀。“这回截住了潮。”她瞥了眼断口。“叫潮水来付炉钱。”" +
+          "一人亮出断刀。“这回截住了潮。”她瞥了眼断口。“俞枭，这回的炉钱也叫潮水付？”" +
           "炉边压着晴川拍帖。择火后七个月，" + (f.ore ? "照隙镜百石起。" : "沉纹矿晶、照隙镜各百石起。"),
         "forge-terrace",
         "秦照晚",
@@ -345,7 +348,7 @@ export function opening(p: Page) {
     case "fire":
       show(
         "地缝 · 一灵真火",
-        "罗砺已沿石壁摸到火眼。炉蟾鼓起喉囊，吞下最后一口火。秦照晚拔刀往下一压，赤焰封住地裂。“还有三息！”",
+        "罗砺把葫口对准火眼。“这缕火，我等了一整炉！”炉蟾抢先吞下火种。秦照晚一刀封住地裂。“快！我只能撑三息！”",
         "forge-terrace",
         "秦照晚",
       );
@@ -440,7 +443,7 @@ export function opening(p: Page) {
         f.alloy
           ? "“新器要自己试过才知道趁不趁手。”炉外有人送来了三地灵脉的方位。"
           : f.ore
-            ? "“沉纹器髓还在，就趁热铸了吧。”秦照晚敲了敲空着的炉座。"
+            ? (f.bought ? "“拍来的沉纹矿晶给我瞧瞧。”" : "“沉纹器髓还在，就趁热铸了吧。”") + "秦照晚敲了敲空着的炉座。"
             : f.bought || days <= 0
               ? "秦照晚收了炉钳。“这炉矿晶没了。带上旧器去吧，三处灵脉都能闯。”"
               : "秦照晚看了一眼空炉。“晴川有块矿晶。等你回来，我再替你掌火。”",

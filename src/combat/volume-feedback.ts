@@ -3,6 +3,25 @@ import { moves, type Move, type BattleState } from "./types";
 import { chainHints, isChainArt } from "./chain";
 import { herbCost } from "./herb-hints";
 
+export interface ExchangeMotion {
+  motion?: Move;
+  motionArt?: string;
+}
+
+// Animate the selected move (including automatic fallbacks) without invoking
+// its combat callback or predicting the outcome.
+export function bindExchange<T extends { id: string; move: Move }, C extends ExchangeMotion>(
+  add: (id: string, text: string, hint: string, run: () => void) => C,
+  play: (option: T) => void,
+) {
+  return (id: string, text: string, hint: string, option: T) => {
+    const choice = add(id, text, hint, () => play(option));
+    choice.motion = option.move;
+    if (option.id !== option.move) choice.motionArt = option.id;
+    return choice;
+  };
+}
+
 export type Readings = { reads?: Move[] };
 
 export function validReadings(d: BattleState & Readings, version: number) {

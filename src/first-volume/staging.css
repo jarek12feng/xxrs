@@ -1,4 +1,47 @@
 .volume-view[data-stage="opening"] .hero-body { left:8% }
+/* She keeps the original and steps behind the player at the exit. */
+.ravine-lu {
+  position:absolute;
+  left:5%;
+  bottom:29%;
+  width:20%;
+  height:39%;
+  object-fit:contain;
+  object-position:center bottom;
+  filter:drop-shadow(2px 5px 4px #011b1f88);
+  pointer-events:none;
+}
+.view-field:has(.ravine-lu) .hero-body {left:21%}
+.fighting .ravine-lu {bottom:32%;height:36%}
+@media(max-width:850px) {
+  .ravine-lu, .fighting .ravine-lu {height:32%}
+}
+/* The spillway lip sits two thirds down the chamber's 16:9 plate. */
+@media (prefers-reduced-motion: no-preference) {
+  .sluice-release {
+    position:absolute;
+    inset:0;
+    overflow:hidden;
+    pointer-events:none;
+    z-index:-1;
+  }
+  .sluice-release::before {
+    content:"";
+    position:absolute;
+    left:48%;
+    top:calc(50% + max(15vh, 8.44vw));
+    width:max(46vw, 81.78vh);
+    height:max(6vh, 3.38vw);
+    background:url(/art/nascent-journey/sluice-tide.webp) center bottom / 100% 490% no-repeat;
+    transform-origin:center bottom;
+    animation:drain 1.15s ease-out both;
+  }
+  @keyframes drain {
+    from {transform:translate(-50%,-60%) scale(.25,.3);opacity:0}
+    24% {transform:translate(-50%,-60%);opacity:.92}
+    to {transform:translate(-50%,-45%) scale(1.25,.15);opacity:0}
+  }
+}
 .volume-view[data-stage="opening"] .actor-body { right:5% }
 .rehearse { container-type:size; pointer-events:none }
 .rehearse i {

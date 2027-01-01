@@ -23,7 +23,6 @@ const rows = computed(() => props.growth.stats.map((stat, i, all) => ({
       <AdvancementAura :progress="progressNow" :realm="growth.moment.realm" :stage="growth.moment.stage" />
       <div class="advancement-actor">
         <img :src="growth.meditate" class="meditating" alt="" />
-        <img :src="growth.awaken" class="awakening" alt="" />
         <img :src="growth.standing" class="standing-figure" alt="" />
       </div>
       <div class="earth" />
@@ -67,7 +66,7 @@ const rows = computed(() => props.growth.stats.map((stat, i, all) => ({
 .advancement-art { position:absolute; inset:0 54% 0 0; }
 .advancement-actor { position: absolute; inset: 17% 3% 9%; filter: drop-shadow(0 6px 7px #000b); }
 .advancement-actor img { opacity: 0; position: absolute; width:100%; height:100%; object-fit:contain; object-position: center bottom; transition: opacity .24s; }
-.advancement-stage:not(.released) .meditating, .released:not(.standing) .awakening, .standing .standing-figure { opacity: 1; }
+.advancement-stage:not(.standing) .meditating, .standing .standing-figure { opacity: 1; }
 .earth { position:absolute; left:18%; width:64%; bottom:7%; height:8%; border-radius:50%; background: radial-gradient(ellipse, var(--light), transparent 68%); opacity:.34; }
 .verse { position:absolute; inset:auto 54% 0 0; background:linear-gradient(transparent, #071419e8 42%); padding:28px 14px 12px; text-align:center; font:16px/1.55 serif; text-shadow:0 1px 3px #000; text-wrap:balance; }
 .advancement-heading { position:absolute; inset:0 48% auto 0; display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; padding:18px 0 28px 24px;

@@ -17,9 +17,9 @@ const wages = {
   breath: [2, 74, 400, 2000],
 };
 const commissions = {
-  blade: ["磨药刀", "炼去矿脉剑煞", "替炉主去剑煞", "斩去废阵残锋"],
-  spring: ["辨晒药根", "催熟药田", "合炼药引", "疏理枯脉"],
-  breath: ["翻晒湿药", "疏引阵脉", "校正炉眼", "梳理支脉"],
+  blade: ["替药行斩荆棘", "炼去矿脉剑煞", "替炉主去剑煞", "斩去废阵残锋"],
+  spring: ["掘取药根", "催熟药田", "合炼药引", "疏理枯脉"],
+  breath: ["采收鲜叶", "疏引阵脉", "校正炉眼", "梳理支脉"],
 };
 export function wage(s: State) {
   const key = (s.journey.main || "breath") as School;
@@ -43,7 +43,7 @@ export function firstCraft(s: State, add: Offer) {
   if (!knows(s, "apprenticed")) {
     add(
       "cutKit",
-      { blade: "试磨矿刃", spring: "分一畦嫩根", breath: "量坡下的水脉" }[m],
+      { blade: "试刃断藤", spring: "分一畦嫩根", breath: "量坡下的水脉" }[m],
       "两月 · 用两株草换" + item + "，可售可留",
       () => {
         s.herbs -= 2;

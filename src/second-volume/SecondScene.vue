@@ -5,6 +5,7 @@ import WardTargets from "../presentation/WardTargets.vue";
 import BattleSign from "../puzzles/BattleSign.vue";
 import VolumeLandscape from "../presentation/VolumeLandscape.vue";
 import VolumePassage from "../wayfaring/VolumePassage.vue";
+import VolumePractice from "../presentation/VolumePractice.vue";
 import { useVolumePassage } from "../wayfaring/useVolumePassage";
 import { epilogue, epilogueArt } from "../high-realms/epilogue";
 import {remains} from "../household/after";
@@ -12,13 +13,15 @@ import {schoolWords,schoolTitle,teacher} from "../household/school";
 import { formatLifeMonths } from "../progression/cultivation";
 import People from "../relationships/People.vue";
 import MountainChart from "../wayfaring/MountainChart.vue";
-import VolumeAtlas from "../wayfaring/VolumeAtlas.vue";
+import VolumePack from "../presentation/VolumePack.vue";
+import VolumeResult from "../presentation/VolumeResult.vue";
 import { loadoutNote } from "../equipment/volume-loadout";
 import { heroArt, heroFlightAppearance, heroPoseArt } from "../presentation/art";
 import { useFieldControls } from "../presentation/field-controls";
-import CarriedTools from "./CarriedTools.vue";
+
 import FieldMirror from "./FieldMirror.vue";
 import FieldPose from "./FieldPose.vue";
+import VolumeHero from "../presentation/VolumeHero.vue";
 import VolumeRival from "../presentation/VolumeRival.vue";
 import { gathersPower, rivalStudy, volumeRivalSheet, volumeStroke } from "../presentation/volume-rival";
 import VolumeCast from "../presentation/VolumeCast.vue";
@@ -116,6 +119,7 @@ const route = computed(() => ("route" in frame.value ? frame.value.route : ""));
 const v = computed(() => props.game.second!);
 const b = computed(() => props.game.qiJourney.volume!);
 const report = computed(() => {
+  if (prepared.value) return;
   const text = b.value.last;
   if (!late.value || !text.includes("\n末招 · ")) return;
   const [headline, move, ...news] = text.split("\n");
@@ -216,6 +220,7 @@ const actor = computed(() => {
   }
   return person.value?.src ?? "/art/" + (guardian.value?.art || "conclave/spirit-array-stone-v1") + ".webp";
 });
+const fighter = ref<InstanceType<typeof VolumeHero>>();
 const fieldRival = ref<InstanceType<typeof VolumeRival>>();
 const forgeRival = ref<InstanceType<typeof VolumeRival>>();
 const fieldCast = ref<InstanceType<typeof VolumeCast>>();
@@ -394,9 +399,9 @@ function visitPerson(id:string) {
   prep.value=false;
   void take(id);
 }
-const { passage, firstFlight, act, landed } = useVolumePassage(props, () => land.value, () => frame.value, dock);
+const { passage, firstFlight, act, landed, daily, receipt, balance, prepared, result, acknowledge } = useVolumePassage(props, () => land.value, () => frame.value, dock, () => data.value.list);
 async function take(action: string, returnTo?: string) {
-  if (props.paused || props.busy || lock.value || log.value || gone) return;
+  if (result.value || props.paused || props.busy || lock.value || log.value || gone) return;
   // During the decode keep keyboard focus in the dock, but never commit
   // the next scene's decision before its question can be seen.
   if (returning.value && dock.value?.parentElement?.querySelector(".view-land.changing")) return;
@@ -413,11 +418,13 @@ async function take(action: string, returnTo?: string) {
       ? (data.value as ReturnType<typeof highView>).list.find(a => a.id === action)?.flourish
       : undefined;
     const lesson = action === "watch" && forgeRival.value;
-    if ((lesson || fieldRival.value || fieldCast.value) && action !== "withdraw" && hasAction(action)) {
+    const exchange = d.value ? data.value.list.find(a => a.id === action && !a.blocked) : undefined;
+    if (lesson ? hasAction(action) : exchange?.motion) {
       const before = props.game;
       const quick = swift.value && action === "auto";
       if (lesson) await lesson.exchange(false);
-      else await Promise.all([fieldRival.value?.exchange(quick), fieldCast.value?.exchange(quick)]);
+      else await Promise.all([fighter.value?.exchange(exchange, quick),
+      fieldRival.value?.exchange(quick), fieldCast.value?.exchange(quick)]);
       if (gone || props.paused || props.busy || props.game !== before) return;
     }
     ok = await act(action, flair && flourishCue(flair));
@@ -448,6 +455,7 @@ async function take(action: string, returnTo?: string) {
   }
   if (
     !gone &&
+    !result.value &&
     ok &&
     action === "auto" &&
     !log.value &&
@@ -506,11 +514,6 @@ watch(
   },
   { flush: "post" },
 );
-watch(log, async (open) => {
-  if (!open) return;
-  await nextTick();
-  dock.value?.parentElement?.querySelector<HTMLButtonElement>(".notes > button")?.focus();
-});
 function revealPeer(event: Event) {
   const row = event.currentTarget as HTMLDetailsElement;
   if (row.open) row.scrollIntoView({ block: "nearest" });
@@ -659,10 +662,10 @@ const notes = computed(() => {
 });
 </script>
 <template>
-  <VolumePassage v-if="passage" :game="game" :route="passage" :audible="audible"
+  <VolumePassage v-if="passage && !result" :game="game" :route="passage" :audible="audible"
     @sound="emit('sound')" @done="landed" />
   <FirstFlight
-    v-else-if="firstFlight"
+    v-else-if="firstFlight && !result"
     :game="game"
     :audible="audible"
     @sound="emit('sound')"
@@ -684,12 +687,14 @@ const notes = computed(() => {
     :data-whole-text="whole && !ending || undefined"
     :data-turn="b.step"
   >
-    <VolumeLandscape @ready="focusHomeward" :image="vista || land" :courtyard="atHome || late?.duel?.source==='homeEcho'" :seed="game.seed" :realm="game.realm" />
+    <VolumeLandscape @ready="focusHomeward" :image="daily?.image || vista || land" :courtyard="atHome || late?.duel?.source==='homeEcho'" :seed="game.seed" :realm="game.realm" />
     <SluiceWitness v-if="late && frame.background === 'half-gate' && !late.trip && ['note','summit','late'].includes(late.scene)"
       :opened="late.scene !== 'note'" :show-stone="late.scene === 'summit'" :near-dark="late.marks.includes('shame')" />
+    <VolumeResult v-if="result && !paused" :result="result" @done="acknowledge" />
     <header>
-      <b>{{ game.name }}　{{ Math.floor(game.age / 12) }}岁</b
-      ><span>第 {{ game.month }} 月</span>
+      <VolumePack v-model="log" :game="game" :disabled="busy || lock || paused || !!result"
+        :options="data.list" @pause="stop" @go="take">
+        <div class="volume-stats"><span>第 {{ game.month }} 月</span>
       <span
         >{{
           late
@@ -699,17 +704,38 @@ const notes = computed(() => {
               : "筑基 · " + data.q.cultivation + "/600"
         }}　{{ paths[data.main] }}　伤 {{ game.injury }}</span
       >
-      <span>灵石 {{ ledger }}　草 {{ game.herbs }}</span>
+      <span>灵石 {{ ledger }}　草 {{ game.herbs }}</span></div>
       <MountainChart ref="chart" :game="game" :options="data.list" :disabled="log || busy || lock || paused" @pause="stop" @go="take" />
       <People :game="game" :options="data.list" :disabled="log || busy || lock || paused" @pause="stop" @go="visitPerson" />
-      <button
-        @click="
-          stop();
-          log = !log;
-        "
-      >
-        行囊与旧事
-      </button>
+        <template #bag>
+          <p>{{ bag }}</p>
+          <p v-if="game.abode">{{ dwelling }}</p>
+        </template>
+        <template #equipment>
+          <p v-if="relics">{{ relics }}</p>
+          <p>{{ loadoutNote(game) }}</p>
+        </template>
+        <template #events>
+          <details v-for="item in archive" :key="item.title" class="letter-note">
+            <summary>{{item.title}} · 第 {{item.month}} 月</summary>
+            <p>{{item.text}}</p>
+          </details>
+          <p v-if="saleReport(game)">沧澜落槌　{{ saleReport(game) }}</p>
+          <p>{{ notes }}</p>
+          <template v-if="game.high?.lives">
+            <h3>故人音信</h3>
+            <p v-for="line in letters(game)" :key="line">{{ line }}</p>
+          </template>
+          <h3 v-if="peers.length">同道近况</h3>
+          <details v-for="row in peers" :key="row.k" class="peer" @toggle="revealPeer">
+            <summary>{{ row.title }}</summary>
+            <p>{{ row.story }}</p>
+            <p v-if="row.news">{{ row.news }}</p>
+            <p>{{ row.cultivation }}</p>
+            <p>{{ row.wallet }}</p>
+          </details>
+        </template>
+      </VolumePack>
       <button @click="emit('sound')">{{ audible ? "静音" : "开声" }}</button
       ><button
         @click="
@@ -721,7 +747,8 @@ const notes = computed(() => {
       </button>
     </header>
     <SealRelease :step="b.step" :board="puzzle" :cue="b.cue" />
-    <section :inert="log" class="view-field" :key="land" :data-stroke="stroke || undefined"
+    <VolumePractice v-if="daily" :key="'daily-' + daily.step" :action="daily" :game="game" @done="daily = undefined" />
+    <section v-show="!daily" :inert="log" class="view-field" :key="land" :data-stroke="stroke || undefined"
       :data-picked="picked || undefined">
       <svg
         v-if="!late && v.scene === 'peak'"
@@ -811,6 +838,7 @@ const notes = computed(() => {
       <PuzzleBoard v-if="puzzle" :puzzle="puzzle" @move="take" />
       <MeridianFocus v-if="!late && !desk && !prep && v.scene==='ascend' && game.ascension" :game="game"/>
       <FirstDivision v-else-if="late?.scene==='afterbolt' && !late.trip && !desk && !prep && !d" :game="game" :paused="paused"/>
+      <VolumeHero v-else-if="d && !puzzle && !vista" ref="fighter" :game="game" :hurt="stroke === 'recoil'" :class="{ solo: alone }" />
       <span v-else-if="!vista && stride" class="hero-body approach" aria-hidden="true">
         <i :style="{backgroundImage:'url(' + stride + ')'}"></i>
       </span>
@@ -868,9 +896,12 @@ const notes = computed(() => {
       <div
         v-if="!practice && !ending && (!page || (!following && pageIndex > 0)) && (b.last || b.feedback)"
         class="response"
+        tabindex="0"
+        :class="{ settled: receipt || balance }"
         :key="b.step"
         role="status"
       >
+          <strong v-if="receipt && !report"><b class="action-name">{{ receipt }} </b>{{ b.feedback }}</strong>
           <template v-if="report">
             <template v-if="b.cue !== 'cloth-lift'">{{ report.headline }}</template>
             <button class="report-link" @click="reportDialog?.showModal()">
@@ -887,8 +918,9 @@ const notes = computed(() => {
               </dialog>
             </Teleport>
           </template>
-          <span v-else>{{ b.last }}</span>
-          <strong>{{ b.feedback }}</strong>
+          <span v-else-if="!prepared">{{ b.last }}</span>
+          <strong v-if="!receipt || report">{{ b.feedback }}</strong>
+          <small v-if="balance">{{balance}}</small>
       </div>
     </section>
     <aside
@@ -1034,45 +1066,7 @@ const notes = computed(() => {
         }}<span>赚灵石 · 研修 · 备药</span>
       </button>
     </aside>
-    <section
-      v-if="log"
-      role="dialog"
-      class="notes"
-      aria-label="行囊与旧事"
-      @keydown.esc.stop.prevent="log = false"
-    >
-      <button @click="log = false">收起</button>
-      <h2>随身物</h2>
-      <VolumeAtlas :game="game" :options="data.list" @go="id => { log = false; take(id) }" />
-      <p>{{ ledger }}</p>
-      <details v-for="item in archive" :key="item.title" class="letter-note">
-        <summary>{{item.title}} · 第 {{item.month}} 月</summary>
-        <p>{{item.text}}</p>
-      </details>
-      <p v-if="game.abode">{{ dwelling }}</p>
-      <p v-if="relics">{{ relics }}</p>
-      <p v-if="saleReport(game)">沧澜落槌　{{ saleReport(game) }}</p>
-      <p>{{ bag }}</p>
-          <CarriedTools :game="game" />
-      <p>{{ loadoutNote(game) }}</p>
-      <p>{{ notes }}</p>
-      <template v-if="game.high?.lives">
-        <h3>故人音信</h3>
-        <p v-for="line in letters(game)" :key="line">{{ line }}</p>
-      </template>
-      <h3 v-if="peers.length">同道近况</h3>
-      <details v-for="row in peers" :key="row.k" class="peer" @toggle="revealPeer">
-        <summary>{{ row.title }}</summary>
-        <p>{{ row.story }}</p>
-        <p v-if="row.news">{{ row.news }}</p>
-        <p>{{ row.cultivation }}</p>
-        <p>{{ row.wallet }}</p>
-      </details>
-      <h3>行迹</h3>
-      <p v-for="(e, i) in game.log.slice(0, 50)" :key="i">
-        第 {{ e.month }} 月　{{ e.text }}
-      </p>
-    </section>
+
   </main>
 </template>
 <style scoped src="../first-volume/volume.css"></style>
@@ -1494,7 +1488,7 @@ const notes = computed(() => {
 .second .view-field:has(.battle-vision) :is(.words, .vital, h1) {z-index:1}
 .second[data-stage="trial"] .view-field:has(.battle-vision) .hero-body {left:18%}
 .second .action-bank { position: relative; z-index: 1; }
-.second > .notes { z-index: 3; }
+
 .second[data-high="true"] .view-field:has(.court) .hero-body.solo {left: 5%;bottom:22%;height:45%;}
 /* Previewing a road keeps the same controls. Do not drop keyboard focus
    while the new painting decodes, including when closing with Escape. */

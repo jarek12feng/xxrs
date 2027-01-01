@@ -20,7 +20,7 @@ export async function accessSlots<T>(
     };
     tx.onabort = () => {
       db.close();
-      reject(tx.error || new Error("存档操作中止，原进度未修改"));
+      reject(tx.error || new Error("存档操作中止，原档未修改。请刷新后重试。"));
     };
     run(tx.objectStore("saves"), (value) => {
       result = value;

@@ -1,4 +1,5 @@
-import { guardianFor } from "../combat/guardians";
+import type { ExchangeMotion } from "../combat/volume-feedback";
+import { duelOpening } from "./duel-opening";
 import { lotusWindow } from "./tide-blade";
 import { beforeRetreat } from "../abode/seasons";
 import { retreatTerms, horizon, schoolRetreat } from "./retreat";
@@ -26,7 +27,7 @@ export type Flourish = {
   art?: "blade" | "spring" | "breath";
   tool?: import("../economy/holdings").Vessel;
 };
-export type Choice = {
+export type Choice = ExchangeMotion & {
   flourish?: Flourish;
   schoolForm?: Flourish["art"];
   id: string;
@@ -299,9 +300,7 @@ export function page(s: State) {
         };
         v.residual = 0;
         b.cue = "guard";
-        b.last = id === "north" && !v.tries ? "水滴离剑，满台潮水悬在半空。贺崇迎着潮头递出一剑。" :
-          id === "seals" ? "六印离壁，你的金丹也随之一震。" :
-          guardianFor(name, id)?.arrival ?? (kind === "human" ? name + "已起势。" : name + "压了下来。");
+        b.last = duelOpening(id, name, v.tries) ?? hint;
       },
       s.injury >= 3 && v.scene !== "rescue" ? "先疗伤" : "",
     );

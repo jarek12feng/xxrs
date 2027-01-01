@@ -6,6 +6,43 @@ import VolumeLandscape from "../src/presentation/VolumeLandscape.vue";
 import SessionNotice from "../src/SessionNotice.vue";
 import { passageChoices, passagePlace } from "../src/presentation/cultivation-passage";
 import { createCultivator } from "../tools/cultivator-fixture";
+import { provideSceneBackdrop } from "../src/presentation/scene-backdrop";
+import { useVolumePassage } from "../src/wayfaring/useVolumePassage";
+
+it("五卷现场换景接上遮幕，同景换话不重播，专属行旅不叠播", async () => {
+  const host = document.createElement("div");
+  const scenery = ref("ferry.webp");
+  const game = createCultivator("山居客", "wood", 42);
+  let route!: ReturnType<typeof useVolumePassage>;
+  const Stage = { setup() {
+    route = useVolumePassage({ game, act: async () => true }, () => scenery.value, () => ({ title:"听松" }), ref());
+    return () => h("div");
+  }};
+  const app = createApp({setup() {
+    const backdrop = provideSceneBackdrop();
+    return () => [h(Stage), h(SceneVeil, { scene:"volume", backdrop:backdrop.value, seed:42,
+      covered:false, arrival:{ place:"hall" as const, realm:0, entering:true } })];
+  }});
+  app.mount(host);
+  afterUnmount.push(() => app.unmount());
+  const veil = () => host.querySelector<HTMLElement>(".scene-veil");
+  await nextTick();
+  expect(veil()).toBeNull();
+  scenery.value = "hall.webp";
+  await nextTick();
+  expect(veil()?.dataset.phase).toBe("opening");
+  expect(["doors","scroll","light"]).toContain(veil()?.dataset.effect);
+  veil()!.dispatchEvent(new Event("animationend"));
+  await nextTick();
+  scenery.value = "hall.webp";
+  await nextTick();
+  expect(veil()).toBeNull();
+  route.firstFlight.value = true;
+  scenery.value = "river.webp";
+  await nextTick();
+  await route.landed();
+  expect(veil()).toBeNull();
+});
 
 function setup() {
   const props = reactive({ scene: "title", backdrop: "", seed: 42, covered: false });

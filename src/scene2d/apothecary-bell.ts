@@ -9,18 +9,13 @@ export function bellPosition(width: number, height: number) {
   return coveredArtworkPoint(width, height, artwork.width, artwork.height, { x: 43.3, y: 27.1 });
 }
 
-/** Include the bell and its tassel while keeping a usable target in smaller windows. */
-export function bellHitArea(width: number, height: number) {
-  const topLeft = coveredArtworkPoint(width, height, artwork.width, artwork.height, { x: 41.2, y: 20.5 });
-  const bottomRight = coveredArtworkPoint(width, height, artwork.width, artwork.height, { x: 45.4, y: 35.4 });
-  const hitWidth = Math.max(44, bottomRight.x - topLeft.x);
-  const hitHeight = Math.max(44, bottomRight.y - topLeft.y);
-  return {
-    left: (topLeft.x + bottomRight.x - hitWidth) / 2,
-    top: (topLeft.y + bottomRight.y - hitHeight) / 2,
-    width: hitWidth,
-    height: hitHeight,
-  };
+// Painted props share the same cover crop as the stage backdrop.
+const fixtures = {
+  seed: { x: 48, y: 47 }, ash: { x: 17, y: 54 },
+  lid: { x: 18, y: 42 }, coals: { x: 19, y: 52 },
+};
+export function pharmacyPoint(width: number, height: number, id: keyof typeof fixtures) {
+  return coveredArtworkPoint(width, height, artwork.width, artwork.height, fixtures[id]);
 }
 
 const strikes = soundCues["apothecary-bell"].starts.map(seconds => seconds * 1000);

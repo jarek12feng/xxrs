@@ -61,6 +61,9 @@ function travel(old: State, action: string) {
 it("下山沿溪步行，见爪痕改听山风，不再沿用洞府风铃", () => {
   const { game, shot } = travel(saves.home!, "enter");
   expect(shot?.scenery.mode).toBe("walk");
+  expect(shot?.scenery.panorama).toContain("herb-trail");
+  expect(shot?.scenery.verse).not.toContain("爪印");
+  expect(shot?.scenery.arrivalNote).toContain("爪印");
   expect(heroWalkSheet(heroArt(game))).toContain("qi-walk");
   expect(gameAudioScene(game, "", "")).toEqual({
     music: "mystery",

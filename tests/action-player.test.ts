@@ -36,7 +36,7 @@ function actor() {
     },
   };
 }
-function harness(initial = idle, art = true, reduced = false) {
+function harness(initial = idle, art = true, reduced = false, sceneKey = "shrine") {
   type Timer = {
     callback: () => void;
     removed: boolean;
@@ -84,7 +84,7 @@ function harness(initial = idle, art = true, reduced = false) {
     width: 1280,
     height: 720,
     unit: 1,
-    sceneKey: "shrine",
+    sceneKey,
     hero: hero as unknown as Phaser.GameObjects.Sprite,
     worker: worker as unknown as Phaser.GameObjects.Image,
     shadow: shadow as unknown as Phaser.GameObjects.Ellipse,
@@ -117,36 +117,48 @@ function harness(initial = idle, art = true, reduced = false) {
   };
 }
 describe("opening action player", () => {
-  it("leaves actors alone until a new persisted outcome arrives", () => {
-    const h = harness();
+  it("plays the saved lesson beside the painted stove without moving or replacing the pupil", () => {
+    const h = harness(idle, true, false, "apothecary");
     h.player.sync({ ...idle });
     expect(h.hero.visible).toBe(true);
     expect(h.images).toHaveLength(0);
     expect(h.timers).toHaveLength(0);
     h.sync({ ...idle, prepared: true });
-    expect(h.hero.visible).toBe(false);
-    expect(h.shadow.visible).toBe(false);
+    expect(h.hero.visible).toBe(true);
+    expect(h.shadow.visible).toBe(true);
+    expect(h.hero.texture).toBe("hero");
+    expect(h.hero.setPosition).not.toHaveBeenCalled();
     expect(h.onCaption).toHaveBeenLastCalledWith("取药");
     h.player.sync({ ...idle, prepared: true });
-    expect(h.images).toHaveLength(1);
+    expect(h.images).toHaveLength(0);
     expect(h.timers.filter((t) => !t.removed)).toHaveLength(1);
   });
-  it("skip cancels both sequence and seal-detail timers and restores actors", () => {
-    const h = harness();
+  it("skipping the last instruction clears the lesson without a separate seal pose", () => {
+    const h = harness(idle, true, false, "apothecary");
     h.sync({ ...idle, prepared: true });
     h.tick();
     h.tick();
     expect(h.onCaption).toHaveBeenLastCalledWith("温药");
     h.tick();
     expect(h.onCaption).toHaveBeenLastCalledWith("封装");
-    expect(h.timers.filter((t) => !t.removed)).toHaveLength(2);
+    expect(h.timers.filter((t) => !t.removed)).toHaveLength(1);
     h.player.skip();
     expect(h.timers.every((t) => t.removed)).toBe(true);
-    expect(h.images[0]?.destroyed).toBe(true);
+    expect(h.images).toHaveLength(0);
     expect(h.hero.visible).toBe(true);
     expect(h.shadow.visible).toBe(true);
     expect(h.restore).toHaveBeenLastCalledWith("medicine", "skipped");
     expect(h.onCaption).toHaveBeenLastCalledWith("");
+  });
+  it.each(["guide", "ward"] as const)("keeps the youth in place for %s", method => {
+    const h = harness({ ...idle, method }, true, false, "apothecary");
+    h.sync({ ...idle, method, prepared: true });
+    expect(h.player.active).toBe(method);
+    expect(h.hero.texture).toBe("hero");
+    expect(h.hero.visible).toBe(true);
+    expect(h.images).toHaveLength(0);
+    h.player.dispose();
+    expect(h.timers.every((t) => t.removed)).toBe(true);
   });
   it("rescue hides the saved worker until final appearance is restored on skip", () => {
     const h = harness();

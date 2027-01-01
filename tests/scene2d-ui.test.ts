@@ -22,7 +22,7 @@ vi.mock("../src/scene2d/renderer", () => ({
   },
 }));
 import OpeningScene from "../src/scene2d/OpeningScene.vue";
-import { bellHitArea, bellPosition } from "../src/scene2d/apothecary-bell";
+import { pharmacyPoint, bellPosition } from "../src/scene2d/apothecary-bell";
 import { shrineGateArea, shrineGateCenter, shrineHerbsArea } from "../src/scene2d/shrine-props";
 import { dispatch, migrateSave, type Intent } from "../src/core";
 const flush = async () => {
@@ -32,13 +32,10 @@ it.each([[1280, 720], [1920, 1080], [390, 844]])(
   "lines up the bell and shrine targets with their artwork at %i×%i",
   (width, height) => {
     const bell = bellPosition(width, height);
-    const hit = bellHitArea(width, height);
-    expect(hit.width).toBeGreaterThanOrEqual(44);
-    expect(hit.height).toBeGreaterThanOrEqual(44);
-    expect(bell.x).toBeGreaterThan(hit.left);
-    expect(bell.x).toBeLessThan(hit.left + hit.width);
-    expect(bell.y).toBeGreaterThan(hit.top);
-    expect(bell.y).toBeLessThan(hit.top + hit.height);
+    const seed = pharmacyPoint(width, height, "seed");
+    expect(seed.x).toBeGreaterThan(bell.x);
+    expect(seed.y).toBeGreaterThan(bell.y);
+    expect(seed.y).toBeLessThan(height / 2);
     const gate = shrineGateCenter(width, height);
     const doorway = shrineGateArea(width, height);
     expect(gate.x).toBeGreaterThan(doorway.left);
@@ -147,6 +144,7 @@ it("shows the missed tracks and broken cord signal at the shrine on arrival and 
   } finally { arrived.unmount(); }
 
   game.value = migrateSave(JSON.parse(JSON.stringify(game.value)));
+  renderer.mount.mockClear();
   const resumed = mount();
   resumed.mount(host);
   try {
@@ -154,7 +152,15 @@ it("shows the missed tracks and broken cord signal at the shrine on arrival and 
     visibleFailure();
     expect(game.value.adventure.ready).toBe(false);
     expect(game.value.month).toBe(0);
+    await vi.waitFor(() => expect(renderer.mount.mock.calls.at(-1)?.[2]).toBeTypeOf("function"));
+    const bounds = {left:"17%",top:"36%",width:"6%",height:"30%"};
+    const report = renderer.mount.mock.calls.at(-1)![2] as (b: { exit: typeof bounds }) => void;
+    report({exit:bounds});
+    await flush();
     const lu = host.querySelector<HTMLButtonElement>('[aria-label="陆迟 · 外阶归绳"]')!;
+    expect(lu.classList.contains("person-body")).toBe(true);
+    expect(lu.classList.contains("exit")).toBe(false);
+    expect(lu.style.left).toBe("17%");
     lu.click();
     await flush();
     const choice = (label: string) => [...host.querySelectorAll<HTMLButtonElement>(".object-actions button")]
@@ -174,6 +180,31 @@ it("shows the missed tracks and broken cord signal at the shrine on arrival and 
     expect(choice("亲自抵阵")?.textContent).toContain("12 合内破阵");
     expect(game.value).toBe(recovered);
   } finally { resumed.unmount(); }
+});
+
+it.each(["medicine", "ward", "guide"] as const)("药庐备妥 %s 后可直接入林，离开对话可重选", async method => {
+  const game = shallowRef(createGame("问路", "wood", 42));
+  function act(intent: Intent) {
+    game.value = dispatch(game.value, { ...intent, id: "lesson-" + game.value.seen.length });
+  }
+  for (const action of ["inspect", "depart", method] as const) act({type:"adventure", action});
+  const host = document.createElement("div");
+  const app = createApp({render: () => h(OpeningScene, { game:game.value, busy:false, onAct:act })});
+  app.mount(host);
+  try {
+    const click = async (selector: string) => {
+      host.querySelector<HTMLButtonElement>(selector)!.click();
+      await flush();
+    };
+    await click(method === "guide" ? '[data-object="luchi"]' : '[data-object="medicine"]');
+    await readDialogue(host);
+    await click('.pharmacy-talk .object-actions button:has(small)');
+    if (game.value.adventure.method !== method) throw Error("准备动作应排在换法之前");
+    await readDialogue(host);
+    expect(host.querySelector(".pharmacy-talk .object-actions")?.textContent).toBe("去雾林找人");
+    await click(".pharmacy-talk .object-actions button");
+    expect(game.value.adventure.step).toBe("forest");
+  } finally { app.unmount(); }
 });
 
 it("药庐换法前说清取舍，选陆迟收起先前的经过，仍可重读", async () => {
@@ -311,7 +342,7 @@ it("ground and keyboard movement never dispatch rules, locked input stops moveme
   } finally {app.unmount();host.remove();}
 });
 
-it("药炉随温药升起蒸汽，现场不显示跳过按钮，收尾撤下药炉", async () => {
+it("温药只在原景传授火候，缩放后也不生成第二座炉", async () => {
   vi.clearAllMocks();
   let resize!: () => void;
   vi.stubGlobal("ResizeObserver", class {
@@ -330,19 +361,25 @@ it("药炉随温药升起蒸汽，现场不显示跳过按钮，收尾撤下药�
   await vi.waitFor(() => expect(renderer.mount).toHaveBeenCalledOnce());
   try {
     const config = renderer.mount.mock.calls.at(-1)![1] as {onPerformance:(caption:string)=>void};
+    expect(host.querySelector('[data-object="ward"]')).toBeNull();
+    host.querySelector<HTMLButtonElement>('[data-object="medicine"]')!.click();
+    await flush();
+    expect(host.querySelector('.pharmacy-talk .conversation-actions')?.textContent).toContain("文火温药");
     config.onPerformance('温药');
     await flush();
-    expect(host.querySelector('.medicine-stove .steam')).toBeTruthy();
+    expect(host.querySelector('.medicine-stove')).toBeNull();
+    expect(host.querySelector('.performance-caption')?.textContent).toContain('文火');
     expect(host.textContent).not.toContain('跳过演出');
     vi.useFakeTimers();
     Object.defineProperty(host.querySelector('.stage-canvas')!, 'clientWidth', {value:1280});
     resize();
     await vi.advanceTimersByTimeAsync(200);
     expect(renderer.destroy).not.toHaveBeenCalled();
-    expect(host.querySelector('.medicine-stove .steam')).toBeTruthy();
+    expect(host.querySelector('.medicine-stove')).toBeNull();
+    expect(host.querySelector('.performance-caption')?.textContent).toContain('文火');
     config.onPerformance('封装');
     await flush();
-    expect(host.querySelector('.medicine-stove')?.textContent).toContain("扎紧袋口");
+    expect(host.querySelector('.performance-caption')?.textContent).toContain("扎紧袋口");
     config.onPerformance('');
     await flush();
     await vi.advanceTimersByTimeAsync(200);

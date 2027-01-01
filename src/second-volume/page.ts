@@ -1,14 +1,15 @@
+import type { ExchangeMotion } from "../combat/volume-feedback";
 import { guardianFor } from "../combat/guardians";
 import { transfer } from "../economy/holdings";
 import type { State } from "../world";
 import { draw, openRival, startRealmBattle, type Move } from "../combat";
 import { foundationPower } from "../foundation-journey/power";
 import type { BattleId } from "../foundation-journey/state";
-import { opponents, type Enemy } from "./opponents";
+import { openingLine, opponents, type Enemy } from "./opponents";
 import type { Scene, Person } from "./state";
 
 type Result = (won: boolean, withdrew: boolean) => void;
-export interface Choice {
+export interface Choice extends ExchangeMotion {
   id: string;
   text: string;
   hint: string;
@@ -129,7 +130,7 @@ export function page(s: State) {
           effect: "",
         };
         b.cue = "guard";
-        b.last = guardianFor(enemy.name)?.arrival ?? enemy.name + "已起势。" + hint;
+        b.last = guardianFor(enemy.name)?.arrival ?? openingLine(key, id) ?? hint;
       },
       blocked || (s.injury >= 3 ? "伤重，先疗伤" : ""),
       months,

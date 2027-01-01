@@ -129,7 +129,7 @@ export function soul(p: Page) {
       show(
         "元婴初成 · 千里同见",
         su
-          ? "分念顺江而下，碰到了摊在岸边的潮图。苏婉宁用笔杆敲了敲你。“轻些，墨还没干。”"
+          ? "分念顺江而下，岸边的潮图上便多了一道指印。苏婉宁拿笔杆点了点那道印子。千里外，你的指尖也跟着一麻。“轻些，墨还没干。”"
           : "一缕神念飞过听松。雷台上，你的指间已夹着一张北台战帖。",
         "spirit-landing",
         su ? "苏婉宁" : "",
@@ -913,7 +913,8 @@ export function soul(p: Page) {
               "证人与母印各落一笔。衡璇院合上拓匣，照霜收起无春的阵旗。";
           },
         );
-      if (has("handPrint"))
+      if (has("handPrint")) {
+        p.frame.story += " 碑上叠出同一个名字，两道掌影一左一右，恰如当年药庐灯下。";
         next(
           "witnessChild",
           "以当年掌茧辨清两人",
@@ -925,6 +926,7 @@ export function soul(p: Page) {
           "twinTruth",
           has("proof") ? "proofDone" : "kept",
         );
+      }
       next(
         "judge",
         "归还本名，留他们所学",
@@ -974,7 +976,8 @@ export function soul(p: Page) {
           : "“我欠他的，不能叫桑月来还。”",
         "forgive",
       );
-      next("refuse", "到此为止", "duel", "她把刀鞘留在石上。“好。那就接帖。”");
+      next("refuse", "不再谈俞枭", "duel", "她把刀鞘留在石上。“好。那就接帖。”").hint =
+        "她会递来生死帖 · 仍可拒战";
       break;
     case "ridgeEnd": {
       const close =
@@ -990,7 +993,9 @@ export function soul(p: Page) {
           ? "她推回炉钥。“往后若是兵器坏了，自己找人修。”"
           : (has("kill")
               ? "“当年一路追你，是想取你性命。”"
-              : "“当年一路追你，是想问清俞枭的事。”") +
+              : has("proof") && !has("leasedSpring") && !has("widow")
+                ? "“那页账，我翻来覆去看了多少回。总盼着有一笔，是我认错了。”"
+                : "“当年一路追你，是想问清俞枭的事。”") +
               (close ? "她低头笑了笑。“后来一路追你……”"
               : has("qinGift") ? "她拿刀鞘在石上敲了两声。“那七夜的炉火，我记着。下回再来，带上你的剑。”"
               : "她把刀收入鞘中。“北岭的路我自己走。道友，后会有期。”"),
@@ -1027,7 +1032,7 @@ export function soul(p: Page) {
     case "duel":
       show(
         "北岭战帖",
-        "刀已出鞘三寸。风把两张落款相对的战帖吹到了一起。",
+        "“俞枭救过我一命。桑月那条命又该找谁讨？”秦照晚压住被风吹起的生死帖。“今日你若还是不肯说，就拔剑。”",
         "ridge-bank",
         "秦照晚",
         "heavens-close",

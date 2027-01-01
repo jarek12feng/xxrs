@@ -184,6 +184,8 @@ export function runVolume(input: State, c: VolumeCommand) {
     ["pills", "筑基丹"],
     ["foundation", "根基"],
     ["sense", "神识"],
+    ["study", "心得"],
+    ["mastery", "剑意"],
     ["injury", "伤势"],
   ] as const) {
     const d = s[k] - input[k];
@@ -192,6 +194,8 @@ export function runVolume(input: State, c: VolumeCommand) {
   }
   if (input.realm === 0 && s.realm === 1 && v.scene === "flight")
     v.last += breakRemnant(s, opponent({foe:"lord", economy:v.economy}), "守台石傀的掌风");
+  const contribution = s.journey.contribution - input.journey.contribution;
+  if (contribution) changes.push("贡献 " + (contribution > 0 ? "+" : "") + contribution);
   const growth = stageGain(input, s);
   v.feedback = [...firstVolumeGains(input, s, c.action), growth, ...changes, !growth && c.action === "sit" && sittingGoal(s)]
     .filter(Boolean).join("  ·  ");

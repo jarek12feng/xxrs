@@ -557,20 +557,26 @@ export function runHigh(
   if (input.high.duel && !v.duel) b.last = b.last.trimEnd();
   const elapsed = s.month - input.month;
   const gain = v.power - input.high.power;
-  const cultivated = isRetreat(c.action) && input.realm === s.realm && gain > 0
-    ? (s.realm === 2 ? "丹元 +" : "婴元 +") + gain : "";
+  const cultivated = input.realm === s.realm && gain
+    ? (s.realm === 2 ? "丹元 " : "婴元 ") + (gain > 0 ? "+" : "") + gain : "";
   const retreat = isRetreat(c.action) && elapsed >= 120
     ? "闭关 " + formatLifeMonths(elapsed) + "　" + Math.floor(input.age / 12) + " 岁至 " + Math.floor(s.age / 12) + " 岁"
     : "";
   b.feedback = (
     [
       ["灵草", s.herbs - input.herbs],
+      ["灵髓", s.nascentSoul.marrow - input.nascentSoul.marrow],
+      ["凝婴丹", s.nascentSoul.pills - input.nascentSoul.pills],
+      ["神识", s.sense - input.sense],
+      ["心得", s.study - input.study],
+      ["剑意", s.mastery - input.mastery],
+      ["贡献", s.journey.contribution - input.journey.contribution],
       ["伤", s.injury - input.injury],
       ["月", retreat ? 0 : elapsed],
     ] as const
   )
     .filter(([, n]) => n)
-    .map(([k, n]) => k + (n > 0 ? "+" : "") + n)
+    .map(([k, n]) => k + (n > 0 ? " +" : " ") + n)
     .join(" · ");
   b.feedback = [retreat, cultivated, stageGain(input, s), purseChange(s, input), b.feedback].filter(Boolean).join(" · ");
   s.log.unshift({

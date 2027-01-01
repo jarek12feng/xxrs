@@ -1,3 +1,4 @@
+import { play } from "../docs/verification/first-volume-1228/play";
 import { createCultivator as createGame } from "../tools/cultivator-fixture";
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest";
@@ -102,7 +103,9 @@ it.each([true, false])(
     expect(!!document.querySelector(".creation")).toBe(archiveSucceeds);
     if (archiveSucceeds) {
       expect(document.querySelector('option[value="female"]')).toBeNull();
-      expect(document.body.textContent).toContain('女修一途，尚待来日');
+      expect(document.body.textContent).toContain("男修 · 十四岁启程");
+      expect(document.body.textContent).not.toMatch(/种子|女修一途/);
+      expect(document.querySelector("#birth-seed")).toBeNull();
       await click("踏入仙途");
       expect(save).toHaveBeenCalledTimes(1);
       const created = vi.mocked(save).mock.calls[0]![0];
@@ -173,11 +176,15 @@ it.each(["人生卷宗"])(
     await click("新的旅程");
     await click("保留旧旅程");
     await click("踏入仙途");
-    await click("跳过演出");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key:"Escape", bubbles:true }));
+    await flush();
     if (document.querySelector(".arrival-verse")) await click("十四岁");
-    await click("循剑鸣");
+    await click("抓牢船舷");
     await click("抓住船工");
-    if (document.querySelector('[data-cinema="stillRiver"]')) await click("跳过演出");
+    if (document.querySelector('[data-cinema="stillRiver"]')) {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key:"Escape", bubbles:true }));
+      await flush();
+    }
     await click("扶稳药包");
     expect(vi.mocked(save).mock.calls.at(-1)![0].adventure.step).toBe("ferry");
     expect(document.querySelector('[aria-label="洞府场景与修行"]')).toBeNull();
@@ -192,3 +199,34 @@ it.each(["人生卷宗"])(
     expect(document.querySelector('[aria-label="修行暂停原因"]')).toBeNull();
   },
 );
+
+it("小周天实际存好才演示晋升，收功和继续都不再扣月", async () => {
+  let start!: ReturnType<typeof createGame>;
+  play("spring", 7553, "cold", s => {
+    if (s.qiJourney.volume?.scene === "orbit" && s.qiJourney.volume.flags.warm) start = s;
+  });
+  expect(start.qi).toBe(119);
+  vi.mocked(load).mockResolvedValue({state: start, recovered: false});
+  vi.mocked(save).mockResolvedValue();
+  app = createApp(App).use(createPinia());
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await flush();
+  await click("继续游戏");
+  expect(document.querySelector(".advancement-stage")).toBeNull();
+  await click("趁掌热接引");
+  expect(document.body.innerText).toContain("十八岁 · 溪边照影");
+  await click("跳过演出");
+  const panel = document.querySelector<HTMLDialogElement>("dialog.volume-rise");
+  expect(panel).toBeTruthy();
+  const times = vi.mocked(save).mock.calls.length;
+  expect(times).toBeGreaterThan(0);
+  if (panel!.textContent!.includes("看提升")) await click("看提升");
+  expect(panel!.textContent).toContain("6 月");
+  expect(panel!.textContent).toContain("炼气中期");
+  expect(panel!.textContent).toContain("小周天贯通");
+  expect(panel!.textContent).toContain("反击后守势");
+  await click("收功");
+  expect(document.querySelector(".advancement-stage")).toBeNull();
+  expect(document.body.textContent).toContain("120 / 239");
+  expect(vi.mocked(save)).toHaveBeenCalledTimes(times);
+});

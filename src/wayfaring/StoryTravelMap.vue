@@ -6,6 +6,7 @@ import { pavilionRoad } from "../scene2d/pavilion-road";
 import TravelJourneyScene from "./TravelJourneyScene.vue";
 import TingsongGate from "../initiation/TingsongGate.vue";
 import { travelScenery } from "./travel-scenery";
+import { qiTrialLandscapes } from "../presentation/realm-landscapes";
 import { useMapWalkingAudio } from "./travel-audio";
 import AuctionDestination from "../auction/AuctionDestination.vue";
 import AuctionTiming from "../auction/AuctionTiming.vue";
@@ -13,7 +14,7 @@ import "./travel-stage.css";
 import { travelPlaybackDuration } from "./playback";
 import { computed, nextTick, ref, watch } from "vue";
 import type { State } from "../world";
-import type { StoryRoute } from "./story-routes";
+import { isFirstAscent, type StoryRoute } from "./story-routes";
 import { characterArt, heroArt, heroFlightAppearance } from "../presentation/art";
 import { formatLifeMonths } from "../progression";
 import { formatStones } from "../economy";
@@ -99,8 +100,9 @@ const scenery = computed(() => {
   if (valleyWalk.value) {
     const trial = valleyWalk.value === "trial";
     base.scenicWalk = true;
+    base.panorama = qiTrialLandscapes.medicine;
     base.cruise = trial ? "沿采药小径入谷" : "溯溪寻泉";
-    base.verse = trial ? "山路渐窄。你把药篓往肩上提了提，竹林里也跟着响了一声。" : "沿着湿滑的溪石往上走，水声渐响，石缝间露出几道新鲜的爪痕。";
+    base.verse = trial ? "你把药篓往肩上提了提，竹架后也跟着响了一声。" : "走过晒药的竹架，溪水声渐渐盖过了脚步声。";
     base.arrivalNote = trial ? "一只灵貂伏在竹梢，鼻尖朝着你的药篓动了动。" : "泉水从岩缝里涌出来。一头岩獾堵在了小径当中。";
   }
   if (props.arrived && props.route.domain === "lizhao" && base.disembark)
@@ -123,8 +125,7 @@ const walkingNote = computed(() => {
   if (familyJourney.value) return familyJourney.value.verse;
   return scenery.value.scenicWalk ? scenery.value.verse : "";
 });
-const firstAscent = computed(() => props.arrived && props.route.domain === "opening" &&
-  props.route.from === "ferry" && props.route.to === "apothecary");
+const firstAscent = computed(() => props.arrived && isFirstAscent(props.route));
 const scenic = computed(() => scenery.value.mode !== "walk" || !!valleyWalk.value);
 const showCinema = useCinema();
 const wallShown = ref(false);

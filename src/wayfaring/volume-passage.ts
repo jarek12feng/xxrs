@@ -1,4 +1,5 @@
 import type { State } from "../world";
+import { qiTrialLandscapes } from "../presentation/realm-landscapes";
 import { isRoute, place, sites, type Site } from "./volume-atlas";
 import type { TravelScenery, TravelTerrain } from "./travel-scenery";
 
@@ -11,7 +12,7 @@ export interface Passage {
 
 const signs: Partial<Record<Site, [TravelTerrain, string]>> = {
   spring: ["river", "山风里渐渐有了水声。"],
-  cave: ["river", "溪水没过石阶，涧口的绳索还在晃。"],
+  cave: ["river", "石壁间水声回荡，深处传来一声轻响。"],
   estate: ["river", "一道药香随风而散，又从上游飘了回来。"],
   snow: ["snow", "雪线之上，隐约传来一声剑鸣。"],
   frontier: ["mountain", "云开了一线，几根石柱在云海里时隐时现。"],
@@ -114,16 +115,21 @@ export function volumePassage(
       destination,
       mode,
       terrain,
-      verse: trail ? "树梢落下几片碎叶。坡上有东西动了一下。" : verse,
+      verse: walk ? "风吹过晒药的竹架，桥下溪水潺潺。" : verse,
+      ...(walk && {
+        arrivalNote: trail ? "赤岩下碎石滚落，洞口露出两道爪印。"
+          : scene === "stream" ? "冷水从石缝里涌了出来。"
+          : site === "spring" ? "水声近了，泉上浮着一层薄雾。" : verse,
+      }),
       panorama: walk
-        ? "/scenes/mist-path.jpg"
+        ? qiTrialLandscapes.medicine
         : terrain === "mountain"
           ? "/scenes/cloud-frontier.jpg"
           : `/art/wayfaring/${terrain}-panorama.webp`,
       scenicWalk: walk,
       duration: walk ? 4400 : boat ? 6500 : projection ? 4800 : 5600,
       cruise: walk
-        ? "循水声下山"
+        ? "沿溪过药圃"
         : boat
           ? "飞舟过海"
           : projection

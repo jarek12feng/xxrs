@@ -10,6 +10,27 @@ export function firstVolumeGains(before: State, after: State, action: string) {
   const v = after.qiJourney.volume!;
   const { main, support } = after.journey;
   const lines: string[] = [];
+  if ((old.scene === "notes" || old.scene === "cave") && v.scene === "sluice") {
+    if (v.book === "lu") lines.push("卢雁回带走原札");
+    if (v.book === "me") lines.push("原札入囊");
+    if (v.book === "bed") lines.push("原札留在药床");
+    if (v.book === "burn") lines.push("原札已焚");
+    if (v.flags.learn && !old.flags.learn) lines.push("习得护脉法");
+    if (v.flags.shortcut && !old.flags.shortcut) lines.push("记下晴川水路");
+  }
+  if (old.scene === "rope" && v.scene === "notes") {
+    if (v.flags.cut) lines.push("卢雁回负伤");
+    else if (v.flags.lied) lines.push("失了守绳的约");
+    else if (v.flags.tunnel) lines.push("发现暗槽");
+  }
+  if (old.scene === "sluice" && v.scene === "knife")
+    lines.push(v.flags.tunnel ? "石闸已开，暗槽可用" : "石闸已开");
+  if ((old.scene === "duel" && old.foe === "duan" && v.scene !== "duel") ||
+      (old.scene === "knife" && v.scene === "door")) {
+    if (v.book === "duan") lines.push(action === "give" ? "交出原札" : "段厉夺走原札");
+    else if (v.book === "me") lines.push("保住原札");
+    else if (v.book === "lu") lines.push("卢雁回保住原札");
+  }
   if (main && old.scene === "opening" && v.scene === "lamp") {
     lines.push("主修" + techniques[main].name);
     if (main === "blade") lines.push("破绽反击劲道更重，未能制敌时也更易受伤");

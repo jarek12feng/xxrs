@@ -88,7 +88,7 @@ export function market(p: Page) {
     p.link(
       "cordSale",
       "去看车行竞索",
-      "严策尚未动身 · 当面叫价",
+      "缚风索有裂扣 · 第 2 月底前可竞价",
       "cordSale",
       "巩砚挑起裂扣。“有道豁口。谁要，先留六石修它。”",
     );

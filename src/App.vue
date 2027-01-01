@@ -13,6 +13,7 @@ import { gateGlimpse } from "./proof-chronicle/content";
 import { providePeerArt } from "./presentation/use-peer-art";
 import { momentFilm } from "./threshold/moment";
 import { volumeEffect } from "./presentation/volume-effect";
+import { useVolumeFinish } from "./presentation/use-volume-finish";
 import CinemaScreen from "./presentation/CinemaScreen.vue";
 import {mayRevisit} from "./first-volume/debts";
 import {volumeFilm} from "./high-realms/films";
@@ -36,7 +37,8 @@ import { useDialoguePreferences } from './presentation/dialogue/preferences';
 import { useReadingSize } from "./presentation/use-reading-size";
 import { randomCharacterName } from "./character-name";
 useDialoguePreferences();
-provideBattlePreferences();
+const battlePreferences = provideBattlePreferences();
+const { finish: volumeEnd, hold: holdVolumeEnd, skip: skipVolumeEnd } = useVolumeFinish();
 const { largeReading, readingNotice, setTextSize } = useReadingSize();
 import CharacterSheet from "./presentation/CharacterSheet.vue";
 import {useActorPlayback} from "./presentation/actor-action/use-actor-playback";
@@ -68,6 +70,7 @@ import { forgetFamilySearch, readFamilySearch, rememberFamilySearch } from "./ex
 import StoryScenes from "./scene2d/StoryScenes.vue";
 import SceneVeil from "./presentation/SceneVeil.vue";
 import { passagePlace } from "./presentation/cultivation-passage";
+import { provideSceneBackdrop } from "./presentation/scene-backdrop";
 import { advanceStoryPreference, writeStoryPreference } from './scene2d/story-preference';
 import { eventSpeech } from "./presentation/dialogue/event-speech";
 import EventScene from "./scene2d/EventScene.vue";
@@ -354,6 +357,10 @@ import { actionReceipt, type ActionReceipt } from "./action-feedback";
 
 import { destinations as foundationPlaces } from "./foundation-journey/content";
 
+import VolumeAdvancement from "./presentation/VolumeAdvancement.vue";
+import { volumeAdvancement } from "./presentation/advancement";
+import { schoolHint } from "./progression/school-response";
+const volumeRise = shallowRef<ReturnType<typeof volumeAdvancement>>();
 import { practiceOutcome, practiceOutcomeNames, type PracticeOutcome as PracticeOutcomeData } from './presentation/practice-outcome';
 const birthdayPending = ref(false);
 const practiceResult=shallowRef<PracticeOutcomeData|null>(null);
@@ -532,6 +539,7 @@ function remountStoryForLoadedSave() {
   storyViewRevision.value++;
 }
 const storyScenes = ref<InstanceType<typeof StoryScenes>>();
+const volumeBackdrop = provideSceneBackdrop();
 const audioChapter = ref<import("./scene2d/story-routing").StoryChapter>();
 const sceneVeil = ref<InstanceType<typeof SceneVeil>>();
 function switchView(target: typeof view.value) {
@@ -802,6 +810,7 @@ function setPreparationSelection(selection: PreparationSelection | null) {
   preparationSelection.value = selection;
 }
 function resetJourneyView() {
+  volumeRise.value = undefined;
   birthdayPending.value = false;
   arenaReturnChapter = undefined;
   hasShownRetreat = false;
@@ -891,8 +900,8 @@ const ui = useSession();
 const session = useGameSession(toRef(ui, 'busy'), () => {ui.running=false;}, () => {cancelCombatResult(); combatFeedback.value=null;});
 import {provideTraining} from "./scene2d/combat/training";
 import BattleHelp from "./scene2d/combat/BattleHelp.vue";
-const {game, ready, loadError, notice, persist} = session;
-const stageGame = computed(() => departureFrame.value ?? game.value);
+const {game, ready, loadError, damagedGeneration, notice, persist} = session;
+const stageGame = computed(() => departureFrame.value ?? volumeEnd.value?.before ?? game.value);
 const volumeVisible = computed(() => !titleScreen.value && (
   activeVolume(game.value) || inSecond(game.value) || (!!game.value?.high && game.value.status !== "dead")
 ));
@@ -1084,7 +1093,8 @@ async function executeAct(intent: Intent, accent?: SoundCue) {
     const film = volumeFilm(old,n) ?? commandFilm(old,n,intent) ?? momentFilm(old,n,intent.action);
     const chapter = enteredVolume(old, n);
     const introduce = chapter ? () => { arrivalInscription.value = chapter; } : undefined;
-    const ok = await persist(n, flightArchive(old, n), film || chapter ? () => {
+    let closing: Promise<void> | undefined;
+    function enterNextScene() {
       if (film && cinema.show(film, introduce)) {
         filmToVerse.value = !!chapter;
         departureFrame.value = old;
@@ -1093,12 +1103,22 @@ async function executeAct(intent: Intent, accent?: SoundCue) {
         departureFrame.value = old;
         introduce();
       }
-    } : undefined);
-    if (ok && !activeFilm.value && !arrivalInscription.value && !travelOnStage.value && n.qiJourney.volume) {
+    }
+    const ok = await persist(n, flightArchive(old, n), () => {
+      closing = holdVolumeEnd(old, n, intent.action, battlePreferences.swift.value);
+      if (!closing) enterNextScene();
+    });
+    const rise = ok ? volumeAdvancement(old, n) : undefined;
+    if (ok && (closing || !rise) && !activeFilm.value && !arrivalInscription.value && !travelOnStage.value && n.qiJourney.volume) {
       const effect = volumeEffect(old, n, intent.action, accent,
         intent.action === "auto" && matchMedia("(prefers-reduced-motion: reduce)").matches);
       if (effect) sound.cue(effect.cue, effect);
     }
+    if (closing) {
+      await closing;
+      enterNextScene();
+    }
+    if (ok) volumeRise.value = rise;
     if (ok && n.qiJourney.volume?.scene === "done" && !inSecond(n)&&!n.high) resetJourneyView();
     return ok;
   }
@@ -1391,7 +1411,6 @@ async function importSave(e: Event) {
       (await persist(s, undefined, remountStoryForLoadedSave))
     ) {
       forgetInterruptedPreparation(s, localStorage);
-      loadError.value = false;
       dialog.value = "";
       receipt.value = null;
       clearTimeout(receiptTimer);
@@ -1403,6 +1422,14 @@ async function importSave(e: Event) {
   }
 }
 function keyboard(e: KeyboardEvent) {
+  if (volumeEnd.value) {
+    if (["Escape", "Enter", " "].includes(e.key)) {
+      e.preventDefault();
+      if (!e.repeat) skipVolumeEnd();
+    }
+    return;
+  }
+  if (volumeRise.value && !activeFilm.value && !arrivalInscription.value) return;
   if (activeFilm.value) return;
   if (arrivalInscription.value) {
     if (e.key === "Escape") { e.preventDefault(); finishInscription(); }
@@ -1558,6 +1585,7 @@ onMounted(async () => {
             view.value === "cultivation" && !ui.history &&
               (!cultivationPane.value || cultivationPane.value === "chores") &&
               (practiceResult.value?.activity ?? practice.value ?? activity.value) === "work",
+            volumeVisible.value ? volumeBackdrop.value : undefined,
           ),
         }),
         ({ scene, audio, score, travel, preparingFilm }) => {
@@ -1659,15 +1687,25 @@ onUnmounted(() => {
 const visiblePlace = computed(() => {
   if (creating.value) return "create";
   if (titleScreen.value) return "title";
+  if (volumeVisible.value) return "volume";
   if (ui.history) return "history";
   if (view.value === "story") return `story/${audioChapter.value}`;
   return `cultivation/${currentScene.value.image}`;
 });
+const volumeArrival = computed(() => {
+  const s = stageGame.value;
+  if (!volumeVisible.value || !s || !volumeBackdrop.value) return;
+  return { place: passagePlace(s, "volume", volumeBackdrop.value), realm: s.realm, entering: true };
+});
 </script>
 <template>
   <CrossingScene v-if="game?.crossing && !titleScreen" :game="game" :busy="ui.busy" @act="act" />
-  <SceneVeil v-if="ready" ref="sceneVeil" :scene="visiblePlace" :backdrop="storyScenes?.backdrop" :seed="game?.seed ?? 0"
-    :covered="!!(activeFilm || arrivalInscription || sceneCombat || globalTravelRoute || storyScenes?.travelRoute || activeAscension || demoEnding || showPanelModal)" />
+  <VolumeAdvancement v-if="volumeRise && game && volumeVisible && !activeFilm && !arrivalInscription && !travelOnStage"
+    :growth="volumeRise" :passage="volumeRise.passage" :hint="!game.realm && volumeRise.moment.stage === 1 ? schoolHint(game) : ''"
+    @cue="sound.cue($event, { channel: 'realm-impact' })" @close="volumeRise = undefined" />
+  <SceneVeil v-if="ready" ref="sceneVeil" :scene="visiblePlace" :backdrop="volumeVisible ? volumeBackdrop : storyScenes?.backdrop"
+    :arrival="volumeArrival" :seed="game?.seed ?? 0"
+    :covered="!!(volumeRise || activeFilm || arrivalInscription || sceneCombat || travelOnStage || globalTravelRoute || storyScenes?.travelRoute || activeAscension || demoEnding || showPanelModal)" />
   <DemoEnding v-if="game && demoEnding" :game="game" :outcome="demoEnding"
     :notice="notice" @revisit="restoreGame($event, { before: game, flight: 'return' })"
     @download="download(game, '-试玩存档')" @title="returnToTitle" />
@@ -1687,8 +1725,10 @@ const visiblePlace = computed(() => {
   <SessionNotice v-if="notice && !activeAscension && !showPanelModal" :message="notice" @dismiss="notice = ''" />
   <div
     class="shell immersive-shell"
+    :data-volume-finish="volumeEnd?.kind"
+    :style="volumeEnd && { '--finish-time': volumeEnd.duration + 'ms' }"
     :class="{ playing: game && !titleScreen, 'scene-combat': sceneCombat, 'cultivation-exploring': game && !titleScreen && !ui.history && view === 'cultivation', 'later-story': game && game.realm >= 1 && !titleScreen && !ui.history && view === 'story', 'story-exploring': game && !titleScreen && !ui.history && view === 'story', 'scene-first': game && !titleScreen && game.realm < 2 && !['alchemy', 'herb'].includes(game.qiJourney.cultivation.work?.kind ?? '') && game.adventure.step !== 'done' && game.goldenCore.expedition === 'idle' && !atContest && !ui.history && view === 'story' && (showRoad || game.adventure.mist.stage === 'dormant') }"
-    :inert="!!arrivalInscription || !!activeFilm || !!modal || visibleBattleSettlement?.field === 'story'"
+    :inert="!!volumeEnd || !!arrivalInscription || !!activeFilm || !!modal || visibleBattleSettlement?.field === 'story'"
   >
     <div
       v-if="!volumeVisible"
@@ -1802,8 +1842,8 @@ const visiblePlace = computed(() => {
             </div>
           </div>
         </div>
-        <p class="creation-identity">男修 · 十四岁启程<small>女修一途，尚待来日</small>
-          <label class="birth-seed">种子 <input id="birth-seed" v-model.trim="birthSeed" inputmode="numeric" placeholder="随机" :aria-invalid="badSeed" title="填入行记种子，重走同一起点。不同选择会改变际遇。" /></label></p>
+        <p class="creation-identity">男修 · 十四岁启程
+          <label v-if="playtestEnabled" class="birth-seed">种子 <input id="birth-seed" v-model.trim="birthSeed" inputmode="numeric" placeholder="随机" :aria-invalid="badSeed" title="填入行记种子，重走同一起点。不同选择会改变际遇。" /></label></p>
           <p v-if="badSeed" role="alert">请填 1 至 4294967295 的整数，留空则随机。</p>
         <h3>选择少时所长</h3>
         <div class="origin-list">
@@ -1840,14 +1880,15 @@ const visiblePlace = computed(() => {
         </button>
         </div>
         <p class="fineprint">
-          本地单机 · 自动存档 · 无离线收益<br v-if="game" />
+          <template v-if="damagedGeneration !== undefined">「踏入仙途」后将另存新旅程，保留原档。</template>
+          <template v-else>本地单机 · 自动存档 · 无离线收益</template><br v-if="game" />
           <template v-if="replaceWithoutBackup">不会为「{{ game?.name }}」另存备份。返回标题可继续原旅程。</template>
           <template v-else-if="game">新角色独立开始，原旅程可在存档中读取。</template>
         </p>
       </section>
     </main>
-    <SecondScene @title="returnToTitle" v-else-if="stageGame && volumeVisible && (inSecond(stageGame)||stageGame.high)" :game="stageGame" :act="act" :busy="ui.busy" :paused="!!(dialog||activeFilm||arrivalInscription||receiptExpanded)" :audible="soundPrefs.enabled" @panel="openPanel" @sound="toggleSound"/>
-    <VolumeScene v-else-if="stageGame && volumeVisible" :game="stageGame" :act="act" :busy="ui.busy" :paused="!!(dialog||activeFilm||arrivalInscription||receiptExpanded)" :audible="soundPrefs.enabled" @panel="openPanel" @sound="toggleSound"/>
+    <SecondScene @title="returnToTitle" v-else-if="stageGame && volumeVisible && (inSecond(stageGame)||stageGame.high)" :game="stageGame" :act="act" :busy="ui.busy" :paused="!!(dialog||activeFilm||arrivalInscription||receiptExpanded||volumeRise)" :audible="soundPrefs.enabled" @panel="openPanel" @sound="toggleSound"/>
+    <VolumeScene v-else-if="stageGame && volumeVisible" :game="stageGame" :act="act" :busy="ui.busy" :paused="!!(dialog||activeFilm||arrivalInscription||receiptExpanded||volumeRise)" :audible="soundPrefs.enabled" @panel="openPanel" @sound="toggleSound"/>
     <main
       v-else-if="game && !titleScreen"
       class="game-layout"

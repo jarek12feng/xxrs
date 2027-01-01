@@ -46,7 +46,7 @@ it('advances the calendar, skips to exact final age, and clears playback timers'
   expect(document.querySelector('.retreat-clock')?.textContent).toContain('1年6个月');
   expect(document.querySelector('.retreat-clock')?.textContent).toContain('18岁又5月');
   expect(document.querySelector('.playing')).toBeNull();
-  expect(document.querySelector('.retreat-figure img')?.getAttribute('src')).toContain('qi-awaken');
+  expect(document.querySelector('.retreat-figure img')?.getAttribute('src')).toContain('qi-meditate');
   app?.unmount(); app = undefined;
   expect(cancel).toHaveBeenCalledWith(playbackTimer);
   // Vue devtools installs its own 3-second discovery timer on first mount.
@@ -57,7 +57,7 @@ it('reduced motion opens the truthful final scene without waiting', async () => 
   vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList);
   await mount();
   expect(document.querySelector('.playing')).toBeNull();
-  expect(document.querySelector('.retreat-figure img')?.getAttribute('src')).toContain('qi-awaken');
+  expect(document.querySelector('.retreat-figure img')?.getAttribute('src')).toContain('qi-meditate');
   expect(document.querySelector('.retreat-clock')?.textContent).toContain('1年6个月');
 });
 
@@ -76,6 +76,21 @@ it('闭关按实际经过的月数换装，出关时不退回少年', async () =
   progress.value=.5; await nextTick();
   expect(figure()).toContain('qi-meditate');
   expect(document.querySelector('.coming-of-age')).toBeTruthy();
+  progress.value=.9; await nextTick();
+  expect(figure()).toContain('qi-meditate');
+  expect(document.querySelector('.retreat-heading')?.textContent).toContain('收功');
   progress.value=1; await nextTick();
-  expect(figure()).toContain('qi-awaken');
+  expect(figure()).toContain('qi-meditate');
+});
+
+it.each(["rest", "meditate"] as const)("洞府 %s 收势时保持盘坐", async activity => {
+  const { default: VolumePractice } = await import("../src/presentation/VolumePractice.vue");
+  vi.useFakeTimers();
+  const game = createCultivator("静修", "wood", 42);
+  const action = { activity, id: activity, label: "调息", step: 1, image: "", timeline: receipt().retreat! };
+  app = createApp(VolumePractice, { game, action });
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await vi.advanceTimersByTimeAsync(2500);
+  expect(document.querySelector(".daily-action")?.getAttribute("data-beat")).toBe("2");
+  expect(document.querySelector(".character-sprite")?.getAttribute("data-pose")).toBe("meditate");
 });

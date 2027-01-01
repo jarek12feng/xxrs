@@ -94,6 +94,7 @@ export function gameAudioScene(
   _endingStage = false,
   sceneScore?: MusicCue,
   arrayActive = false,
+  volumeBackdrop?: string,
 ): { music: MusicCue; ambient: AmbientCue | null } {
   if (!s) return { music: "grand-theme", ambient: null };
   if (s.high && s.status !== "dead")
@@ -102,7 +103,7 @@ export function gameAudioScene(
   if (s.status === "alive") {
     const music = secondMusic(s);
     if (music) return { music, ambient: volumeAmbience(s) };
-    const current = firstScore(s);
+    const current = firstScore(s, volumeBackdrop);
     if (current) return current;
     // The opening rescue is fought in place before any journey chapter exists.
     if (s.adventure.rescue) return { music: battleScore(s, "rescue"), ambient: null };

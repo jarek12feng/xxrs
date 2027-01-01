@@ -109,16 +109,16 @@ export function openingScene(a: Adventure, path?: State["path"], game?: State) {
         object(
           "medicine",
           "温蘅 · 药炉",
-          20,
+          22,
           55,
-          a.method === "medicine"
-            ? a.ready
-              ? "封口扎紧些，别叫药气散了。若有妖修守着阵门，先让它闻一闻。"
-              : "别凑到炉口去。来，闻闻这三味药，认得几样？火我看着呢。"
-            : "先洗手，别揉眼睛。这青瘴粉里还混着旧阵的灵尘。还记得那回怎么辨出灵草的么？来，跟我配一包避瘴药。",
+          a.method === "ward"
+            ? a.ready ? "肩背稳住了。背人下山时，也照这样换气。" : "松肩，慢慢吐气。别让檐铃催乱了，等余音散了再吸。"
+            : a.method === "medicine"
+              ? a.ready ? "药包收进怀里，别沾水。入了瘴气，用指头捻开一点就够了。" : "药案上这三味，各取一撮。你来试火，我在旁边看着。"
+              : "怕瘴气，就跟我配包药。若要背人，我教你怎么运气护住肩背。",
           [
-            "medicine",
-            ...(a.method === "medicine" && !a.ready ? ["prepare" as const] : []),
+            "medicine", "ward",
+            ...((a.method === "medicine" || a.method === "ward") && !a.ready ? ["prepare" as const] : []),
           ],
         ),
         object(
@@ -127,28 +127,13 @@ export function openingScene(a: Adventure, path?: State["path"], game?: State) {
           67,
           79,
           a.method === "guide"
-            ? a.ready ? "两下就退。你只管往回走，我在阵门口接你。" : "隔着雾，喊破喉咙也未必听得见。你轻轻扯两下，试试？"
-            : "我爹进雾林，总把绳头留一截给后头的人。你拿这头，我跟你去。",
+            ? a.ready ? "绳子收好了。到了雾里，你走前头，我在后头接应。" : "隔着雾，喊破喉咙也未必听得见。你轻轻扯两下，试试？"
+            : "我爹进山时，教过我用绳子传信。雾里一错眼就看不见人了，咱俩也对个暗号吧。",
           [
             "guide",
             ...(a.method === "guide" && !a.ready ? ["prepare" as const] : []),
           ],
           "/art/characters/luchi.webp",
-        ),
-        object(
-          "ward",
-          "铜铃 · 调息",
-          43,
-          35,
-          a.method !== "ward"
-            ? "风穿过圆窗，檐铃碰了三响。头两声挨得紧，第三声迟迟才落。"
-            : a.ready
-              ? "铜铃又响了三声。你听得分明，胸中那口气仍缓缓走完了一周。"
-              : "第二声刚落，你已急着换气。指腹下的脉搏比最后一声铃快了一拍。",
-          [
-            "ward",
-            ...(a.method === "ward" && !a.ready ? ["prepare" as const] : []),
-          ],
         ),
         object(
           "exit",
@@ -162,7 +147,7 @@ export function openingScene(a: Adventure, path?: State["path"], game?: State) {
         ),
       );
       lead = a.method === "none"
-        ? "温蘅接过湿布，翻到背面。“这针脚我认得。替药庐采药的那位师傅，进了雾林还没回来。”"
+        ? "温蘅接过湿布，脸色一变。“采药的师傅还没回来！雾里有瘴，先来我这儿看看。陆迟，绳子可带了？”"
         : methodName[a.method] + (a.ready ? "已备妥。药工进了雾林还没回来，出门去寻他。" : "尚未备妥。");
       break;
     case "forest":
@@ -247,7 +232,7 @@ export function openingScene(a: Adventure, path?: State["path"], game?: State) {
   const traces = {
     ferry: object("wake", "雨中的逆纹", 70, 71,
       "雨点向外荡开，唯独这一圈往里收。水底露出一截红绳，绳尾反塞在结里。上岸的那只药篓也系着这样的结。", []),
-    apothecary: object("ash", "灰里的三道痕", 32, 60,
+    apothecary: object("ash", "灰里的三道痕", 18, 54,
       "炉灰上两道短痕，一道长痕。纸角只剩半行小字：「山中石上亦有此纹，息尽，铃方歇。」", []),
     forest: object("moss", "苔下的石纹", 36, 57,
       a.ready ? "三道凹痕里都积了水。铃声一落，泥里的脚印又往原处印了一遍，枝头的红绳却向山里飘。"
@@ -327,7 +312,7 @@ function shortAction(a: Adventure, action: AdventureAction): string {
     ask: "问起铃声",
     medicine: "跟温蘅学配药",
     guide: "邀陆迟同行",
-    ward: "练习护体",
+    ward: "请教护身吐纳",
     traceBell: "循石纹调息护体",
     trail: "循红绳走",
     findPass: "凭旧艺寻路",

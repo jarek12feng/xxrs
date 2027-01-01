@@ -52,6 +52,7 @@ async function mount(
   let onStage!: ReturnType<typeof provideTravelAudio>;
   const scenery = {
     ...travelScenery({ ...route, mode }),
+    ...(mode === "walk" && { landing: { x: 22, y: 80 } }),
     duration: 2000,
   };
   const app = createApp({
@@ -62,6 +63,7 @@ async function mount(
         swordPractice: options.swordPractice,
         game: options.realm === undefined ? game : { ...game, realm: options.realm },
         scenery,
+        matchEntry: mode === "walk",
         routePoints: [{ x: 10, y: 50, name: '药庄' }, { x: 30, y: 50, name: '河口' }, { x: 30, y: 10, name: '雪线' }],
         startProgress,
         fromName: "药庄",
@@ -112,14 +114,30 @@ it("步行使用对应行走图集且落地停止；只通知表现完成不改�
   expect(s.host.querySelector(".flight-sword")).toBeNull();
   expect(s.host.querySelector(".journey-vessel")).toBeNull();
   expect(s.host.querySelector('.journey-inset')).toBeNull();
+  const path = () => s.host.querySelector<HTMLElement>(".flight-panorama")!;
+  const walker = () => path().querySelector<HTMLElement>(".trail-actor");
+  const start = parseFloat(walker()!.style.left);
   await s.tick(600);
+  const mid = walker()!.style.left;
+  const pan = path().style.transform;
+  expect(parseFloat(mid)).toBeGreaterThan(start);
   const pose = s.host.querySelector(".journey-walker")?.getAttribute("viewBox");
   await s.click("暂停");
   await s.tick(1500);
+  expect(walker()!.style.left).toBe(mid);
+  expect(path().style.transform).toBe(pan);
   expect(s.host.querySelector(".journey-walker")?.getAttribute("viewBox")).toBe(
     pose,
   );
   await s.click("继续行旅");
+  await s.tick(2400);
+  expect(parseFloat(walker()!.style.left)).toBeGreaterThan(parseFloat(mid));
+  expect(s.host.querySelector(".flight-grounded")).toBeNull();
+  await s.tick(2700);
+  expect(walker()).toBeNull();
+  const arrival = s.host.querySelector<HTMLElement>(".flight-grounded")!;
+  expect(arrival.style.getPropertyValue("--entry-x")).toBe("22%");
+  expect(arrival.style.getPropertyValue("--entry-y")).toBe("80%");
   await s.tick(2900);
   expect(s.finished).toHaveBeenCalledOnce();
   expect(s.callbacks.size).toBe(0);

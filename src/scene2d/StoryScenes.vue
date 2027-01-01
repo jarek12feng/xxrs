@@ -6,6 +6,7 @@ import { provideSceneBackdrop } from "../presentation/scene-backdrop";
 import AdmissionScene from "../initiation/AdmissionScene.vue";
 import OpeningScene from "./OpeningScene.vue";
 import StoryTravelMap from "../wayfaring/StoryTravelMap.vue";
+import { isFirstAscent } from "../wayfaring/story-routes";
 import { useStoryTravel } from "../wayfaring/useStoryTravel";
 
 const props = defineProps<{
@@ -45,6 +46,8 @@ watch(chapter, value => emit("scene", value), { immediate: true });
 const travel = useStoryTravel(() => props.game, () => props.busy, intent => emit("act", intent));
 const { route: travelRoute, arrived: travelArrived } = travel;
 const travelMapOpen = computed(() => !!travelRoute.value);
+// Size and draw the room behind the gate while the route still owns input.
+const behindGate = computed(() => travelArrived.value && isFirstAscent(travelRoute.value));
 const backdrop = provideSceneBackdrop();
 
 defineExpose({ backdrop, travelRoute, travelMapOpen });
@@ -54,7 +57,7 @@ defineExpose({ backdrop, travelRoute, travelMapOpen });
   <div class="story-scenes" :data-chapter="chapter" :class="{ 'travel-open': !!travelRoute }">
     <StoryTravelMap v-if="travelRoute" :game="game" :route="travelRoute" :busy="busy"
       :arrived="travelArrived" @depart="travel.depart" @close="travel.close" @cancel="travel.cancel" />
-    <div class="story-location" v-show="!travelRoute" :inert="!!travelRoute">
+    <div class="story-location" v-show="!travelRoute || behindGate" :inert="!!travelRoute">
       <AdmissionScene v-if="chapter === 'admission'" :game="game" :busy="busy" @act="travel.act($event)" />
       <OpeningScene v-else :game="game" :busy="busy"
         @sound="emit('sound', $event)" @stop-sound="emit('stopSound', $event)"

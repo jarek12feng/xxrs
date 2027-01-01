@@ -34,7 +34,7 @@ onMounted(() => root.value?.focus({ preventScroll: true }));
           {{ audible ? "静音" : "开声" }}
         </button>
       </template>
-      <template #caption="{ phase, label }">
+      <template v-if="route.scenery.mode !== 'walk'" #caption="{ phase, label }">
         <p>
           {{
             route.projection && phase === "takeoff"
@@ -75,10 +75,6 @@ onMounted(() => root.value?.focus({ preventScroll: true }));
 .projection :deep(.landing-shadow) {
   display: none;
 }
-.passage :deep([data-mode="walk"] .flight-rider) {
-  transform-origin: center 90%;
-  width: min(20vw, 35vh);
-}
 .passage :deep(.flight-heading) {
   padding: 10px 22px 6px 14px;
   background: linear-gradient(100deg, #061f27ca, #061f2760 85%, transparent);
@@ -88,6 +84,25 @@ onMounted(() => root.value?.focus({ preventScroll: true }));
   .passage :deep(.voyage-landing) {
     width: 22vw;
     height: 44vh;
+  }
+}
+/* Match the chapter's field beside the action bank and below the status bar. */
+.passage :deep([data-mode="walk"] .flight-grounded) {
+  --field-width: calc(100vw - clamp(292px, 25vw, 420px));
+  --field-height: calc(100vh - 58px);
+  width: calc(var(--field-width) * .29);
+  height: calc(var(--field-height) * .48);
+  top: calc(100% - var(--field-height) * .21);
+}
+.passage :deep([data-mode="walk"] .flight-grounded:not(.central-entry)) {
+  left: calc(var(--field-width) * .295);
+}
+@media (max-width: 850px) {
+  .passage :deep([data-mode="walk"] .flight-grounded) {
+    --field-width: 100vw;
+    --field-height: calc(69vh - 110px);
+    height: calc(var(--field-height) * .39);
+    top: calc(69% - var(--field-height) * .21);
   }
 }
 .passage :deep(.flight-caption) {

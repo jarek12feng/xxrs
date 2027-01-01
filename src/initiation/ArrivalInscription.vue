@@ -29,7 +29,7 @@ const verses = prelude ? [prelude.lines] : volume === "emergence" ? [[
   "剑光落在峰头，钟声还未歇。",
   props.lostNotes ? "云开处，正是当年失书的山口。" : "山外千峰，谁肯来试我这一剑？",
 ]] : props.riverAhead ? [
-  ["十四岁，我从药乡去听松山送药。", "药篓刚挪上船头，江心忽然一亮。", "船家喊了一声。水上有人动剑！"],
+  ["十四岁，我从药乡去听松山送药。", "缆绳刚系稳，江心忽然一亮。", "水上有人动剑，剑光直奔船头！"],
 ] : props.male ? [
   ["你生在江畔的药乡。", "十四岁这年，随船送药去听松山。", "怀里揣着温蘅写的引荐信。"],
   ["渡头二人争一株草，剑气掀翻药篓。", "青岳宗来人一拂袖，满江风浪俱平。", "那两人还在躬身，剑光已过千峰。"],
@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
             :style="male ? { animationDelay: (.22 + i * 1.52) + 's', '--glyphs': line.length } : { animationDelay: (.18 + i * .88) + 's' }">{{ line }}</span>
         </span>
       </span>
-      <span class="turn">{{ !reduced && page < verses.length-1 ? '继续' : riverAhead && volume==='qi' ? '望向江心' : prelude?.enter ?? enter }} <i></i></span>
+      <span class="turn">{{ !reduced && page < verses.length-1 ? '继续' : riverAhead && volume==='qi' ? '船工在喊' : prelude?.enter ?? enter }} <i></i></span>
     </button>
     <button v-if="male && !reduced && !page" class="skip-volume" type="button" @click="emit('finish')">跳过序幕 <kbd>Esc</kbd></button>
     <button type="button" class="verse-sound" :aria-pressed="audible" @click="emit('toggleSound')">

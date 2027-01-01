@@ -88,7 +88,7 @@ export function pearRoad(p: Page, r: Road) {
       const {keep,turned} = letterIn(p.s,letterKey(r.path))!;
       return r.decide("梨树下 · 当年那一笔",(turned ? "阿禾把信对折，夹进了船账。" : "「"+keep.name+"」还留在袖里。")+
         (book === "pearBook" ? "你写下的「一丈二尺」后，又添了好几笔。" : book === "pearKnot" ? "药囊上的尺结已绕不过树干。" : "风过，掌中只余树皮的粗粝。")+
-        "孩子举着竹尺。“那两道刻痕，你要带走么？”");
+        "树影重又铺满石阶。树下一个孩子举着竹尺。“那两道刻痕，你要带走么？”");
     }
     case "after":
       p.frame.music = "home";

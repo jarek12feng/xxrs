@@ -12,7 +12,7 @@ export function settle(s: State, old: State, id: string) {
     b = old.qiJourney.volume!,
     m = s.month;
   if (
-    (b.scene === "cart" && id === "pass") ||
+    (!b.flags.left && f.left) ||
     (b.scene === "cross" && !b.flags.press && id === "save")
   )
     pay(s, "cart", "gong", 16);
@@ -166,19 +166,19 @@ export function debts(p: Page, atPass = false) {
     );
   if (v.scene === "blade") {
     if (!f.duanPaid)
-      add("execute", "斩杀已弃刀的段厉", "关口药工会作证", () => {
+      add("execute", "斩杀已认输的段厉", "关口药工会作证", () => {
         mark("blood", "duanDead");
         go("door", "刀落在石壁下。挑担人退到路口，记下你的模样。", "failure");
       });
     add(
       "ask",
       "先问收书人",
-      "记下书铺与价钱",
+      "打听书铺所在",
       () => {
         mark("tracked");
         go(
           "blade",
-          "“西街青布幌子，二十石一本。刀口都对着我了，你还怕我哄你？”",
+          "“西街挂青布幌子的书铺。掌柜说，得往末页里渡一缕灵力，见了铜环纹才肯付那二十石。”",
         );
       },
       f.tracked ? "已留下口供" : "",

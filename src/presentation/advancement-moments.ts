@@ -36,12 +36,13 @@ const moments = [
 ] as const;
 
 export function practiceValue(s: State) {
+  if (s.high && s.realm >= 2) return s.high.power;
   return s.realm === 0 ? s.qi : s.realm === 1 ? s.foundationJourney.cultivation
     : s.realm === 2 ? s.outerSea.cultivation : s.nascentJourney.growth.cultivation;
 }
 
 function application(before: State, s: State, stage: number) {
-  if (s.realm < 3) {
+  if (s.realm < 3 || s.high) {
     const opponent = { realm: s.realm, stage } as const;
     const prior = realmPressure(before, opponent), current = realmPressure(s, opponent);
     return {

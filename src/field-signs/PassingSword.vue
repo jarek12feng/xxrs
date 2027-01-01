@@ -71,7 +71,7 @@ onBeforeUnmount(() => {
       '--dx': -(2 + n % 4) + 'cqw', '--lift': -(3 + n * 7 % 8) + 'cqh',
       '--delay': .89 + n * .018 + 's'
     }" />
-    <p v-if="ready" role="status">原来……人真的能飞。</p>
+    <p v-if="ready" role="status">{{ flightShown ? "那一袖……我也学得会么？" : "那道剑光，往山门去了……" }}</p>
   </div>
 </template>
 

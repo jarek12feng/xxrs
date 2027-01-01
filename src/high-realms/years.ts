@@ -38,7 +38,7 @@ function orchardReturn({ s, b, has }: Page) {
       : has("lesson-pear")
         ? "你拨正过的水渠旁，新根已把青石板拱起一角。"
         : "树根吞了半级石阶。最矮的旧刻旁，那个「禾」字只露出一撇。";
-  return interval + (pearGateMemory(s) || tree) + "你一收神念，最矮的那道刻痕便微微发亮。";
+  return interval + (pearGateMemory(s) || tree) + "神念浸入年轮，树影一圈圈往回缩。旧刻亮了起来，耳畔又响起离家那日的风声。";
 }
 
 function ferryReturn({ s, b, has }: Page) {

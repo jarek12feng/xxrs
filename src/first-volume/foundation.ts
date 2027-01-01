@@ -70,7 +70,8 @@ export function foundation(p: Page) {
           );
           break;
         }
-        add("duel", "截住严策的手", "争先开匣", () => begin(p, "race"));
+        add("duel", "截住严策的手", "争先开匣 · 败退失丹", () =>
+          begin(p, "race", "两只手同时按上铜环。严策袖中剑鸣。“这枚筑基丹，我等了十年！”"));
         if (f.help)
           link(
             "help",
@@ -301,7 +302,7 @@ export function foundation(p: Page) {
                 p,
                 "spider",
                 aid(s)
-                  ? "陆迟提灯等在山麓。“回程我来断后。”"
+                  ? "陆迟举灯一照，白尾灵兽伏在芝旁。“你去取芝，回程我来断后。”"
                   : "山坡上已有人架网。白尾灵兽爪下的芝，怎么没有金须？",
               );
             },
@@ -331,7 +332,8 @@ export function foundation(p: Page) {
       link("back", "回山筹备", "可接活或采药", "home");
       break;
     case "ridge":
-      add("match", "点到为止", "胜者取芝", () => begin(p, "chi"));
+      add("match", "点到为止", "胜者取芝", () =>
+        begin(p, "chi", "陆迟把药匣放到两人中间，剑尖垂向地面。“谁先收剑，谁让出这株玉髓芝。”"));
       add(
         "escort",
         "替他护药下山",
@@ -386,7 +388,7 @@ export function foundation(p: Page) {
                     ? "段厉认出你，替你挡下一刀。“两清了。”"
                     : "你系索下崖，避开了山口的伏兵。",
             );
-          } else begin(p, "thief", "山口伸出一只手。“匣子留下！”", true);
+          } else begin(p, "thief", "药匣才扣紧，一柄钩刀便从山石后探了出来。“那炉筑基丹还缺一味。玉髓芝留下！”", true);
         },
         "",
         3,

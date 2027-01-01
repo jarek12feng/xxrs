@@ -72,6 +72,10 @@ export function coastalPassagePath(from: string, to: string) {
   return (from === "home" && to === "ferry") || (from === "ferry" && to === "home")
     ? [from, "wall", to] : [from, to];
 }
+export function isFirstAscent(route: StoryRoute | null) {
+  return route?.domain === "opening" && route.from === "ferry" && route.to === "apothecary";
+}
+
 export interface StoryRoute {
   domain: "lizhao" | "inland" | "qiNarrative" | "opening" | "road" | "mist" | "qi" | "golden" | "sea" | "conclave" | "pact" | "contest" | "escort" | "valley" | "peak" | "oldSea" | "relic" | "social" | "companion" | "service";
   intent: Intent;

@@ -108,7 +108,7 @@ export function auction(p: Page) {
   const bid = v.bid;
   show(
     "引雷铜骨 · " + cash(bid - 600),
-    name + "的玉牌还悬着。七根铜丝随雷声明灭。经此一槌，世间再无第二副。",
+    name + "的玉牌还悬着。七根铜丝随雷声明灭。拍师举起木槌。“乔家最后一副引雷铜骨，还有谁应价？”",
     "golden-hall",
     v.rival === "sect" ? "" : name,
     "trade-moves",
