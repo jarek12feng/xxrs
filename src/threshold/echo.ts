@@ -1,7 +1,8 @@
+import { lifeAt, lives } from "../timeline/cultivators";
 import type { State } from "../world";
 import type { HeartAnswer } from "../high-realms/heart-mirror";
 import { suAttire } from "../presentation/su-attire";
-import { sceneFigure } from "../second-volume/attire";
+import { sceneFigure, woundedWen } from "../second-volume/attire";
 
 export function memoryFigure(s: State, id: HeartAnswer["memory"]) {
   switch (id) {
@@ -17,7 +18,9 @@ export function memoryFigure(s: State, id: HeartAnswer["memory"]) {
       return { src: "/art/conclave/ji-wenshuang-v1.webp", mirror: true };
     case "pill":
       return { src: "/art/characters/luchi.webp", mirror: true };
-    case "wen":
-      return { src: "/art/peer-realms/wen-golden.webp", mirror: false };
+    case "wen": {
+      const attack = s.proofChronicle?.entries.find(entry => entry.fact === "loseWen");
+      return woundedWen(!attack || lifeAt(lives.wen, attack.month).stage !== "筑基");
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { toDecision } from "./walk-old-places";
 import { beforeAtlas } from "./before-atlas";
 import { beforeAll, it, expect } from "vitest";
 import { run } from "../docs/verification/high-1229/play";
@@ -467,12 +468,12 @@ it("照晚先行按关应战，逐合观看中途重读一致；接应不跳过�
   expect(validState(fail)).toBe(false);
 });
 it("最后一张帖可选择补写，留白也能归一", () => {
-  const n = act(at.oldFerry!, "pour", "salute", "nextYear", "homeLetter");
+  const n = ["pour", "salute", "nextYear", "homeLetter", "renewVow"].reduce((s,id)=>toDecision(act(s,id)),toDecision(at.oldFerry!));
   expect(actions(n)).toContain("writeBack");
   const given = act(n, "writeBack");
   expect(actions(given)).not.toContain("leaveSpace");
-  expect(act(given, "sign").high!.power).toBe(2400);
-  expect(act(n, "leaveSpace", "sign").high!.marks).toContain("quietChild");
+  expect(act(toDecision(given), "sign").high!.power).toBe(2400);
+  expect(act(toDecision(act(n, "leaveSpace")), "sign").high!.marks).toContain("quietChild");
 });
 it("同一炉的推演要靠她的积蓄，观劫不能反复用灯，胜报不催重试", () => {
   const rich = fund(at.lead!);

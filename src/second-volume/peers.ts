@@ -1,14 +1,10 @@
-import { peiPath } from "../arena/pei-path";
-import { qiEnd } from "../arena/peer-dates";
+import { volumePeiStage } from "../arena/pei-path";
 import type { State } from "../world";
 
 export function peiHere(s: State) {
   const { economy: e, flags: o } = s.qiJourney.volume!;
   if (o.studyAway || e.north !== "pei" || !e.ready || !o.paid) return false;
-  const path = peiPath(s);
-  if (path) return path.stage === "foundation";
-  // A closed sale is the only dated evidence on the northern slope route.
-  return s.month >= e.ready + 12 && s.month < qiEnd + 100 * 12;
+  return volumePeiStage(s) === "foundation";
 }
 
 export function yanHere(s: State) {

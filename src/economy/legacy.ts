@@ -62,7 +62,9 @@ export function heirlooms(s: State) {
         names[k] +
           "·" +
           refinements[k][a.runes[k]! - 1] +
-          (a.soul === k
+          (s.high?.homeward?.relic === k
+            ? "（已传听松）"
+            : a.soul === k
             ? past(s, "leaveTool")
               ? "（留府）"
               : "（通灵）"

@@ -172,8 +172,8 @@ export function createSoundscape(
       proceduralAmbience = !cue && !music;
       if (!proceduralAmbience) stopAtmosphere();
       if (cue) ambient?.scene(cue);
-      if (!cue && outgoing && music?.startsWith("cinema-")) ambient?.cut(outgoing, true);
-      else ambient?.settings(enabled && cue !== null, ambience);
+      if (cue) ambient?.settings(enabled, ambience);
+      else if (outgoing) ambient?.cut(outgoing, true);
       if (unlocked) ambient?.unlock();
       void sync();
       if (filter && ctx)
@@ -188,6 +188,9 @@ export function createSoundscape(
       files?.hidden(value);
       ambient?.hidden(value);
       void sync();
+    },
+    primeCinema(cues: readonly SoundCue[]) {
+      files?.primeCinema(cues);
     },
     cue(kind: SoundCue, options: EffectOptions = {}) {
       if (!available() || !ctx || effects === 0) return;

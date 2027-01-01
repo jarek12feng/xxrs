@@ -7,13 +7,13 @@ import type { Gender } from "../social";
 import type { SoundCue } from "../sound-cues";
 import EnvironmentFilm from "./EnvironmentFilm.vue";
 
-const props = defineProps<{ film: Screening; game?: import("../world").State; gender: Gender; motive?: QiNarrative["motive"] }>();
+const props = defineProps<{ film: Screening; game?: import("../world").State; gender: Gender; motive?: QiNarrative["motive"]; intoVerse?: boolean }>();
 const answer = props.gender === "male" ? firstAnswer(props.motive, props.film.kind) : "";
 const speaking = ref(false);
 const info = props.film.kind === "moment" ? props.film.moment : props.film.kind === "ascend" && props.gender === "male" ? finale : films[props.film.kind];
 const music = filmMusic(props.film);
 const musicPosition = useFilmClock();
-const emit = defineEmits<{ ready: []; covered: []; returning: []; finish: []; cue: [SoundCue] }>();
+const emit = defineEmits<{ ready: []; covered: []; returning: []; finish: []; cue: [SoundCue]; prime: [SoundCue[]] }>();
 const canvas = ref<HTMLCanvasElement>();
 const skip = ref<HTMLButtonElement>();
 const curtain = ref<HTMLDialogElement>();
@@ -33,7 +33,7 @@ const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 let frame = 0, elapsed = 0, previous = 0, lastDraw = -1, cueIndex = 0;
 let starting = true, waited = 0;
 const followsScore = ["foundation", "golden", "nascent", "cloudWall", "halfGate", "conclave", "stillRiver", "homecoming", "heart", "north"].includes(props.film.kind)
-  || info === finale;
+  || props.film.kind === "oneness" || info === finale;
 const fadeSeconds = props.film.kind === "moment" ? Math.min(.75,info.seconds*.13) : props.film.kind === "halfGate" ? .45 : 1.4;
 const enterSeconds = props.film.kind === "moment" ? .25 : .42;
 let lastScorePosition = 0;
@@ -82,7 +82,8 @@ function play(now: number) {
       const out = Math.min(1, left / fadeSeconds);
       const opacity = Math.min(elapsed / enterSeconds, Math.max(0, (out - .48) / .52), 1);
       if (canvas.value) canvas.value.style.opacity = opacity >= 1 ? "" : String(opacity);
-      if (out < 1 && curtain.value) curtain.value.style.opacity = String(Math.min(1, out / .48));
+      // Keep the mist over the next scene until its volume inscription takes over.
+      if (out < 1 && curtain.value && !props.intoVerse) curtain.value.style.opacity = String(Math.min(1, out / .48));
       if (out <= .48 && !parting.value) {
         parting.value = true;
         emit("returning");
@@ -113,7 +114,7 @@ function finish() {
 function skipFilm() {
   const el = curtain.value;
   if (closed || skipping) return;
-  if (!el?.offsetWidth || paused || reduced?.matches || !el.animate || (!hasFrame.value && !showingClouds.value))
+  if (props.intoVerse || !el?.offsetWidth || paused || reduced?.matches || !el.animate || (!hasFrame.value && !showingClouds.value))
     return finish();
   skipping = true;
   cancelAnimationFrame(frame);
@@ -146,7 +147,7 @@ function cloudsPlaying() {
 }
 function unavailable() {
   if (closed || textOnly.value) return;
-  if (props.film.kind !== "stillRiver") return finish();
+  if (props.film.kind !== "stillRiver" && props.film.kind !== "oneness") return finish();
   // The first volume has already dismissed its second page in favour of this film.
   clearTimeout(loading);
   textOnly.value = true;
@@ -160,7 +161,9 @@ onMounted(async () => {
   window.addEventListener("focus", resume);
   document.addEventListener("visibilitychange", visibility);
   reduced?.addEventListener("change", finish);
-  loading = setTimeout(unavailable, 4000);
+  // Allow cold chunks and large backdrops to decode. Escape stays available.
+  loading = setTimeout(unavailable, 15000);
+  emit("prime", sounds.map(([, cue]) => cue));
   try {
     const { prepareFilm } = await import("./prepare-film");
     if (closed || skipping || textOnly.value) return;
@@ -191,7 +194,7 @@ onBeforeUnmount(() => {
     <EnvironmentFilm v-if="!painted && (prelude || showingClouds)" class="cloudbreak" :class="{ flowing: showingClouds }"
       src="/video/thunder-cloudbreak-v1.mp4" @playing="cloudsPlaying" @finished="cloudsDone" @fallback="cloudsDone" />
     <canvas ref="canvas" style="opacity:0" width="1600" height="900" role="img" :aria-label="info.description" />
-    <div v-if="!hasFrame && (film.kind === 'opening' || film.kind === 'stillRiver')" class="opening-curtain" :class="{ fallback: textOnly }" role="status">
+    <div v-if="!hasFrame && !showingClouds" class="opening-curtain" :class="{ fallback: textOnly }" role="status">
       <span v-if="textOnly" class="river-verse">{{ info.description }}</span>
       <template v-else>{{ info.title }}</template>
     </div>
@@ -224,7 +227,7 @@ onBeforeUnmount(() => {
 .cinema-screen:is([data-cinema="golden"],[data-cinema="homecoming"],[data-cinema="vow"],[data-cinema="teach"],[data-shot="lamp"],[data-shot="forge"]) {
   --mist: #856341; --deep: #291f1c;
 }
-.cinema-screen:is([data-cinema="nascent"],[data-cinema="heart"],[data-cinema="gate"],[data-cinema="ascend"],[data-shot="memory"]) {
+.cinema-screen:is([data-cinema="nascent"],[data-cinema="heart"],[data-cinema="gate"],[data-cinema="oneness"],[data-cinema="ascend"],[data-shot="memory"]) {
   --mist: #54587d; --deep: #141e36;
 }
 .cinema-screen::before {

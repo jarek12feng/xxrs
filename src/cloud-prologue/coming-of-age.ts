@@ -80,10 +80,11 @@ export async function prepareComingOfAge(canvas: HTMLCanvasElement) {
     c.globalAlpha = ease(t, 3.88, 4.92);
     c.font = '52px "Songti SC", "SimSun", serif';
     c.shadowColor = "#132729";
-    c.shadowBlur = 11;
+    c.shadowBlur = 6;
     c.shadowOffsetY = 2;
     c.fillStyle = "#fff5d6";
-    for (const [line, glyph] of Array.from("十八岁").entries()) c.fillText(glyph, 1350, 392 + line * 65);
+    // Keep the whole inscription on the shaded ridge as the camera pulls back.
+    for (const [line, glyph] of Array.from("十八岁").entries()) c.fillText(glyph, 1105, 392 + line * 65);
     c.restore();
   };
 }

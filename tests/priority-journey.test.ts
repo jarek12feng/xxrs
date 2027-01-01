@@ -1,3 +1,4 @@
+import { toDecision } from "./walk-old-places";
 import { beforeChart } from "./before-atlas";
 import { it, beforeAll, expect } from "vitest";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
@@ -126,7 +127,10 @@ it("寄给道侣和弟子的阵资从自己扣，沿用他们求道的本钱", (
     1200,
   );
   expect(step(q, "engrave-pear")).toBe(q);
-  const r = play(funded("oldHome"), "build-array", "engrave-qin", "traceDoor");
+  const home = play(funded("windLetter"), "openLetter", "build-array", "engrave-qin", "visitHome");
+  expect(step(home, "build-array")).toBe(home);
+  expect(step(home, "traceDoor")).toBe(home);
+  const r = play(toDecision(home), "traceDoor");
   expect(r.high!.marks).toContain("tracedDoor");
   expect(r.qiJourney.volume!.last).toContain("刀背");
 });

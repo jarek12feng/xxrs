@@ -20,6 +20,7 @@ const audio = vi.hoisted(() => ({
   hidden: vi.fn(),
     duck: vi.fn(),
     stopChannel: vi.fn(),
+    primeCinema: vi.fn(),
   dispose: vi.fn(),
   unlock: vi.fn(async () => true),
 }));
@@ -28,6 +29,9 @@ vi.mock("../src/audio", async (importOriginal) => ({
   createSoundscape: () => audio,
 }));
 vi.mock("../src/save", () => ({ load: vi.fn(), save: vi.fn() }));
+// Hold the request open so the timeout case cannot race a headless canvas
+// rejection. Successful decoding and playback use grand-cinema-ui.test.ts.
+vi.mock("../src/presentation/prepare-film", () => ({ prepareFilm: () => new Promise(() => {}) }));
 let app: VueApp;
 const flush = async () => {
   for (let i = 0; i < 8; i++) await nextTick();
@@ -326,7 +330,7 @@ it.each(["键盘", "按钮", "资源超时"])("云门一瞥只在建角落盘后
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "c", bubbles: true }));
   if (method === "键盘") document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   if (method === "按钮") button("跳过").click();
-  if (method === "资源超时") await vi.advanceTimersByTimeAsync(5000);
+  if (method === "资源超时") await vi.advanceTimersByTimeAsync(15500);
   await flush();
   expect(document.querySelector(".cloud-prologue, [role=dialog]")).toBeNull();
   expect(document.querySelector(".arrival-verse .place")?.textContent).toContain("少年初入仙门");
@@ -340,12 +344,20 @@ it.each(["键盘", "按钮", "资源超时"])("云门一瞥只在建角落盘后
   expect(save).toHaveBeenCalledTimes(2);
   for (const label of ["循剑鸣", "抓住船工"]) {
     expect(document.querySelector('[data-cinema="stillRiver"]')).toBeNull();
+    const deck = document.querySelector(".crossing .deck");
+    expect(deck?.querySelector(".mooring")).toBeTruthy();
+    expect(!!deck?.querySelector(".loose")).toBe(label === "抓住船工");
+    expect(!!document.querySelector(".crossing .bank")).toBe(label === "抓住船工");
     button(label).click();
     await flush();
   }
   expect(document.querySelector('[data-cinema="stillRiver"] canvas')?.getAttribute("aria-label")).toContain("一拂袖");
   expect(document.querySelector<HTMLElement>(".immersive-shell")?.inert).toBe(true);
-  if (method === "资源超时") await vi.advanceTimersByTimeAsync(11000);
+  if (method === "资源超时") {
+    await vi.advanceTimersByTimeAsync(15500);
+    expect(document.querySelector(".river-verse")?.textContent).toContain("一拂袖");
+    await vi.advanceTimersByTimeAsync(6600);
+  }
   else button("跳过演出").click();
   await flush();
   expect(document.querySelector('[data-cinema="stillRiver"]')).toBeNull();

@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref, watch, onBeforeUnmount } from "vue";
+import { formatLifeMonths } from "../progression/cultivation";
+import FieldMark from "./FieldMark.vue";
+import { browseActions } from "../presentation/field-controls";
+import RoadTraces from "./RoadTraces.vue";
+import { roadSites } from "./road-sites";
 import { fieldTreasures, type Site } from "./field-treasures";
 import type { State } from "../world";
 import { memoryFigure } from "../threshold/echo";
@@ -15,8 +20,10 @@ const props = defineProps<{
   actions: readonly Action[];
   locked: boolean;
 }>();
-defineEmits<{ take: [id: string] }>();
+const emit = defineEmits<{ take: [id: string]; preview: [id:string] }>();
 const picked = ref("");
+watch(picked, id => emit("preview", id));
+onBeforeUnmount(() => { if (picked.value) emit("preview",""); });
 const field = ref<HTMLElement>();
 function close() {
   const previous = field.value?.querySelector<HTMLButtonElement>('.prop[aria-expanded="true"]');
@@ -52,20 +59,24 @@ const echo = computed(() => {
   return memoryFigure(props.game,heartMemory(props.game).id);
 });
 const sampled = computed(() => props.game.high?.marks.includes("sample"));
+const ceremony = computed(() => stage.value === "oldHall" && props.actions.some(
+  a => a.id === "passArt" || a.id === "bestow" || (a.id === "road-hallRead" && props.game.high?.homeward?.relic),
+));
 const sites = computed<Site[]>(() => {
+  if (!ceremony.value && props.actions[0]?.id.startsWith("road-")) return roadSites(props.actions);
   const treasures = fieldTreasures(props.game);
   if (treasures.length) return treasures;
   if (split.value)
     return [
       ["scroll", "捞古卷", "manual-blade", 31, 58 + turns.value.length * 5],
       ["he", "托贺崇右臂", "", 50, 71],
-      ["rope", "接腕绳", "", 70, 56],
+      ["rope", "接腕绳", "/art/oath-cinema/cord", 71, 56],
     ];
   if (!props.game.high) {
     if (stage.value === "roads")
       return [
         ["estate", "晴川灵药谷", "", 22, 44],
-        ["snow", "雪岭剑冢", "", 69, 38],
+        ["snow", "雪岭剑冢", "", 51, 38],
         ["frontier", "云外古阵", "", 84, 61],
       ];
     if (stage.value === "spring")
@@ -94,25 +105,24 @@ const sites = computed<Site[]>(() => {
       return [["share", "双月", "", props.alone ? 72 : 53, 60, ["own"]]];
     case "seals":
       return [
-        ["seek-undercurrent-0", "上痕", "", 75, 39],
-        ["seek-undercurrent-1", "下痕", "", 75, 64],
+        ["seek-undercurrent-0", "上痕", "", 63, 44],
+        ["seek-undercurrent-1", "下痕", "", 63, 68],
         ["follow-undercurrent", "潮隙", "route-map", 74, 55],
       ];
     case "test":
       return [
-        ["seek-inkstone-0", "东峰", "", 80, 63],
-        ["seek-inkstone-1", "西峰", "", 51, 63],
+        ["seek-inkstone-0", "东峰", "", 86, 73],
+        ["seek-inkstone-1", "西峰", "", 47, 73],
         ["follow-inkstone", "潜入砚池", "route-map", 70, 55],
       ];
-    case "seal":
-      return [["seal", "镇潮印", "/art/outer-sea/seal", 53, 52], ["manual", "澄息篇", "manual-breath", 78, 52]];
     case "afterbolt":
-      return [["divideThunder", "分念护渡", "", 71, 74],["keepThunder","借雷击钟","",52,48]];
+      return [["divideThunder", "分念护渡", "", 82, 69],["keepThunder","借雷击钟","",52,48]];
     case "one":
       return [
+        ["visitHome", "循梨花", "family-letter", 49, 55],
         ["follow-pear", "寻梨香", "family-letter", 76, 48],
-        ["writeBack", "纸背", "family-letter", 49, 49],
-        ["leaveSpace", "递笔", "", 49, 68],
+        ["writeBack", "引荐帖", "family-letter", 49, 57, ["leaveSpace","foldPaper"]],
+        ["sign", "落印", "family-letter", 49, 57],
       ];
     case "ford":
       return [
@@ -120,16 +130,21 @@ const sites = computed<Site[]>(() => {
         ["wake", "入水夺尺", "", 69, 74],
       ];
     case "oldCourt":
-      return [["tryOldForm", "接剑", "", 49, 70]];
+      return [
+        ["tryOldForm", "接剑", "", 49, 70],
+        ["recordDuel", "剑痕", "sword", 43, 46, ["takeStroke"]],
+      ];
+    case "oldRoad":
+      return [["homeLetter", "循江声", "", 51, 61]];
     case "oldHome":
       return [
         ["traceDoor", "拓府门", "family-letter", 65, 42],
-        ["measurePear", "添一笔", "route-map", 79, 56],
-        ["measure", "抚旧刻", "medicine-tag", 68, 66],
+        ["measurePear", "添一笔", "route-map", 86, 42],
+        ["measure", "旧刻", "medicine-tag", 74, 56, ["keepPear","nursePear"]],
       ];
     case "oldFerry":
       return [
-        ["pour", "斟茶", "/art/nascent-crossing/ceremony-tea-v1", 49, 68],
+        ["pour", "茶盏", "/art/nascent-crossing/ceremony-tea-v1", 49, 68, ["nameSword","traceSword"]],
         ["oldKnot", "渡边旧物", "family-letter", 61, 38],
         ["oldPact", "旧药签", "medicine-tag", 65, 66],
       ];
@@ -201,9 +216,13 @@ const objects = computed(() =>
     return [{ act, label, art, x, y, options }];
   }),
 );
-const child = computed(() => stage.value === "one" && props.actions.some(a => a.id === "sign"));
 const student = computed(() => objects.value.some(o => o.act.id === "tryOldForm"));
 const focus = computed(() => objects.value.find(o => o.act.id === picked.value));
+function outcome(a: Action) {
+  const time = a.months && !/^(?:[一二三四五六七八九十]+|\d+\s*)月/.test(a.hint)
+    ? a.months >= 120 ? formatLifeMonths(a.months) : a.months + " 月" : "";
+  return [time, a.hint, a.blocked].filter(Boolean).join(" · ");
+}
 function escape(event: KeyboardEvent) {
   if (!picked.value) return;
   event.stopPropagation();
@@ -211,8 +230,9 @@ function escape(event: KeyboardEvent) {
 }
 </script>
 <template>
+  <RoadTraces v-if="!ceremony && game.high && (actions[0]?.id.startsWith('road-') || game.high.homeward?.path)" :game="game" />
   <div
-    v-if="lead || objects.length || child || stage === 'verdict'"
+    v-if="lead || objects.length || stage === 'verdict'"
     ref="field"
     class="field"
     @keydown.esc="escape"
@@ -228,78 +248,11 @@ function escape(event: KeyboardEvent) {
       <span>{{ lead.path }}{{ lead.fire }}</span>
       <button type="button" @click="picked = ''">收起剑影</button>
     </div>
-    <i v-if="student || child" class="pupil" :class="{ junior: student, bow: child && !objects.length }" role="img" :aria-label="student ? '剑院后学' : '持帖少年'"></i>
-    <svg v-if="objects.some(o => o.act.id.startsWith('seek-'))"
-      class="water-mirror" viewBox="0 0 320 180" aria-hidden="true">
-      <template v-if="stage === 'test'">
-        <defs>
-          <linearGradient id="rain-peaks" x1="0" x2="0" y1="0" y2="1">
-            <stop stop-color="#123433" stop-opacity=".35"/><stop offset="1" stop-color="#9dd8cf" stop-opacity=".83"/>
-          </linearGradient>
-        </defs>
-        <path fill="url(#rain-peaks)" d="M5 25l22 12 9-4 9 13 10 1 8 19 6-3 7 24 10-27 8 4 11-16 9 4 20-18 17 9 19-16 14 12 13-6 10 18 11 5 7 15 8-5 10 29 8-12 5-19 8 2 9-20 16-4 19-17Z"/>
-        <path fill="none" d="M9 26q130-6 300 0M12 34h106m26 0h93M34 46h21m14 0h42m62-2h88M42 57h52m105 1h55m8 0h24M56 69h33m128 5h47m-42 6h23"/>
-        <g fill="none" opacity=".7">
-          <ellipse cx="83" cy="39" rx="52" ry="8"/><ellipse cx="83" cy="39" rx="37" ry="5"/>
-          <ellipse cx="220" cy="55" rx="50" ry="6"/><ellipse cx="220" cy="55" rx="28" ry="3"/>
-        </g>
-      </template>
-      <g v-else fill="none" stroke="#fff1c0">
-        <path d="M30 22q46 4 59 0t65 3l15-2 9 4 17-3 27 2M51 29q50-7 109 2l34-1M33 119l43-5 65 3 23-6 29 5 20-2 9 3M60 121l54-1 44 2 24-4 13 3"/>
-        <path v-for="i in 12" :key="i" :d="'M'+(48+i*12)+' 26v'+(i%3 ? 5 : 11)" />
-      </g>
-      <g v-for="i in [0,1]" :key="i" :transform="stage==='test' ? 'translate('+(i?78:245)+' 70)' : 'translate(122 '+(i?119:24)+')'">
-        <g v-if="up===i" class="rising">
-          <path d="M-22 7Q0 -5 22 7M-14 -2Q0 -11 14 -2M-7 -10Q0 -16 7 -10" stroke="#e5fff8" stroke-width="2"/>
-          <circle cy="-21" r="3" fill="#defbf8"/>
-        </g>
-        <g v-else class="settling"><ellipse rx="33" ry="7"/><ellipse rx="21" ry="4"/></g>
-      </g>
-    </svg>
+    <i v-if="student || stage==='oldBlade'" class="pupil" :class="{ junior:student }" role="img" aria-label="剑院后学"></i>
     <div v-if="echo" class="mirror-life">
       <img :src="echo.src" :class="{ reverse: echo.mirror }" alt="旧日幻影" />
     </div>
     <template v-if="split">
-      <svg
-        class="fault"
-        viewBox="0 0 1000 600"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M238 469 L303 428 407 426 378 454 476 433 607 428 644 398 705 405 746 390"
-          fill="none"
-          stroke="#071919"
-          :stroke-width="6 + turns.length * 4"
-        />
-        <path
-          d="M252 460 L296 425 401 425 370 450 469 431 607 425 644 397 705 402 733 393"
-          fill="none"
-          stroke="#b9eeea"
-          stroke-width="2"
-        />
-        <path
-          :d="
-            turns.includes('rope')
-              ? 'M239 345 Q540 386 795 337'
-              : 'M795 337 Q698 457 532 464 T204 476'
-          "
-          fill="none"
-          stroke="#782d20"
-          stroke-width="6"
-        />
-        <path
-          :d="
-            turns.includes('rope')
-              ? 'M239 345 Q540 386 795 337'
-              : 'M795 337 Q698 457 532 464 T204 476'
-          "
-          fill="none"
-          stroke="#f7a258"
-          stroke-dasharray="3 4"
-          stroke-width="3"
-        />
-      </svg>
       <img
         v-if="he"
         class="rival"
@@ -307,30 +260,7 @@ function escape(event: KeyboardEvent) {
         :src="he.src"
         alt="贺崇"
       />
-      <svg
-        class="wave"
-        :style="{ height: 19 + turns.length * 6 + '%' }"
-        viewBox="0 0 960 210"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="foam" x1="0" y1="0" x2="0" y2="1">
-            <stop stop-color="#adede7" stop-opacity=".8" />
-            <stop offset=".3" stop-color="#286370" stop-opacity=".74" />
-            <stop offset="1" stop-color="#10313f" stop-opacity="0" />
-          </linearGradient>
-        </defs>
-        <path
-          v-for="dy in [0, 23]"
-          :key="dy"
-          :transform="'translate(' + -dy * 2 + ' ' + dy + ')'"
-          d="M-50 60 Q30 102 140 32 Q124 60 102 65 Q179 90 239 48 T359 21 Q313 27 310 57 Q386 91 498 47 T635 16 Q613 26 588 57 Q687 86 801 40 T1040 48 V245 H-50Z"
-          fill="url(#foam)"
-          stroke="#d9fffd99"
-          stroke-width="3"
-        />
-      </svg>
+      <div class="wave" :style="{ height: 19 + turns.length * 6 + '%' }" aria-hidden="true" />
       <span v-if="turns.includes('he')" class="saved hand">右臂稳住了</span>
       <span v-if="turns.includes('rope')" class="saved rope">腕绳已紧</span>
       <span v-if="turns.includes('scroll')" class="saved scroll">古卷入怀</span>
@@ -347,22 +277,14 @@ function escape(event: KeyboardEvent) {
       viewBox="-150 -150 300 300"
       aria-hidden="true"
     >
-      <circle r="122" />
-      <circle r="116" />
-      <circle r="54" />
+      <image href="/art/realm-actions/seal.webp" x="-81" y="-98" width="162" height="153"/>
       <g
         v-for="n in 7"
         :key="n"
         :transform="'rotate(' + ((n - 1) * 360) / 7 + ')'"
       >
-        <path d="M0 -134 L5 -110 L0 -68 L-5 -110Z" fill="#ffe5a1" />
-        <path d="M0 -114 L89 -71 M0 -105 L45 -32" />
-        <path
-          v-if="stage === 'release'"
-          d="M0 -108 Q-16 -65 0 -20"
-          stroke="#ff7037"
-          stroke-width="3"
-        />
+        <image v-if="stage==='release'" href="/art/scene-signs/fire.webp" x="-27" y="-150" width="53" height="60"/>
+        <image href="/art/scene-signs/needle.webp" x="-17" :y="stage==='release'?-123:-146" width="34" height="98" preserveAspectRatio="none"/>
       </g>
     </svg>
     <svg v-if="stage==='spring' && game.second?.claim" class="claim-flag" viewBox="0 0 90 150" aria-hidden="true">
@@ -379,14 +301,16 @@ function escape(event: KeyboardEvent) {
       :style="{ left: x + '%', top: y + '%' }"
       :data-field="act.id"
       :title="act.text + '　' + (act.blocked || act.hint)"
-      :class="{ danger: ['pledgeBlades', 'breakPact', 'cut'].includes(act.id),
-        relic: art.startsWith('/art/golden-artifact/') || act.id === 'prizeArt',
+      :class="{ danger: ['pledgeBlades', 'breakPact', 'cut'].includes(act.id) || (stage==='question' && act.id==='blade'),
+        relic: art.startsWith('/art/golden-artifact/') || art.startsWith('/art/treasures/') || act.id === 'prizeArt' || act.id === 'temper',
         vista: stage === 'lands' }"
       :disabled="locked"
       :aria-expanded="picked === act.id"
       @click="inspect(act.id)"
     >
-      <svg v-if="stage === 'moon' && act.id === 'share'" class="moon-echo" viewBox="0 0 180 90" aria-hidden="true">
+      <FieldMark v-if="stage==='inherit' || stage==='question' || act.id==='grow' || stage==='beyond'"
+        :stage="stage" :action="act.id"/>
+      <svg v-else-if="stage === 'moon' && act.id === 'share'" class="moon-echo" viewBox="0 0 180 90" aria-hidden="true">
         <defs>
           <radialGradient id="moonlight" cx=".45" cy=".44">
             <stop stop-color="#ffffec"/>
@@ -403,17 +327,18 @@ function escape(event: KeyboardEvent) {
           </g>
         </g>
       </svg>
+      <i v-else-if="act.id.startsWith('seek-')" class="water-sign" aria-hidden="true"
+        :class="{ reflection: stage==='test', rising: act.id.endsWith('-'+up) }"></i>
       <img v-else-if="art" :src="(art.startsWith('/') ? '' : art.startsWith('tide-') ? '/art/golden-artifact/' : '/art/items/') + art + '.webp'" alt="" /><span>{{
         label
       }}</span>
     </button>
-    <div v-if="focus" class="confirm" :class="{ alternatives: focus.options.length > 1 }">
-      <template v-for="a in focus.options" :key="a.id">
-        <button type="button" :data-commit="a.id" :disabled="locked || !!a.blocked" @click="$emit('take', a.id)">
-          {{ a.text }}
-        </button>
-        <span><template v-if="a.months && (focus.art.startsWith('/') || a.id.startsWith('follow-') || stage==='moon' || ['home','sword','embryo','fireBlade','lotus'].includes(a.id))">{{ a.months }} 月 · </template>{{ a.hint || a.text }}<template v-if="a.blocked"> · {{ a.blocked }}</template></span>
-      </template>
+    <div v-if="focus" class="confirm" :class="{ alternatives: focus.options.length > 1, many:focus.options.length >= 3 }"
+      @keydown.up="browseActions($event,-1)" @keydown.down="browseActions($event,1)">
+      <button v-for="a in focus.options" :key="a.id" type="button" :data-commit="a.id"
+        :disabled="locked || !!a.blocked" @click="$emit('take', a.id)">
+        {{ a.text }}<span>{{ outcome(a) }}</span>
+      </button>
       <button type="button" @click="close">再看</button>
     </div>
   </div>
@@ -425,7 +350,6 @@ function escape(event: KeyboardEvent) {
   transform:translateX(-50%) scaleX(-1);
   filter:drop-shadow(2px 5px 4px #08181390);
 }
-.pupil.bow {background-position:100% 0; left:70%}
 .pupil.junior {left:50%;bottom:36%;height:30%;background-position:0 0}
 .field .prop:is([data-field=seal],[data-field=manual]) img {width:min(14vw,20vh);filter:drop-shadow(0 7px 9px #111) drop-shadow(0 0 17px #e5efb8b0)}
 .field .prop[data-field=pour] img {width:min(14vw,22vh);aspect-ratio:1.7; filter:drop-shadow(0 6px 5px #09212d)}
@@ -436,8 +360,6 @@ function escape(event: KeyboardEvent) {
   .moon-echo .echo {animation-delay:.58s}
   .prop[data-field="home"] img {animation: return-blade 1.3s cubic-bezier(.17,.71,.26,1) both}
   .prop[data-field="light"] img {animation: lamp-wick 2.1s ease-in-out infinite alternate}
-  .rising {animation:swell 2s ease-in-out infinite}
-  .settling {animation:scatter 2s ease-out infinite}
 }
 @keyframes moon-tide {
   0%,100% {transform:translateY(5px) scaleY(.66);opacity:.72}
@@ -449,12 +371,35 @@ function escape(event: KeyboardEvent) {
   100% {transform: rotate(-14deg);filter: drop-shadow(0 2px 7px #92fff5)}
 }
 @keyframes lamp-wick {to {filter: drop-shadow(0 0 17px #ffe18a)}}
-@keyframes swell {0%{transform:translateY(5px);opacity:.5}75%,100%{transform:translateY(-14px)}}
-@keyframes scatter {to{transform:scaleX(1.8);opacity:.06}}
-.water-mirror {
-  position:absolute; width:48%; left:41%; top:41%;
-  fill:none; stroke:#b9f6ef; stroke-width:1.25;
-  filter:drop-shadow(0 0 5px #6cdbc3); pointer-events:none;
+/* A wet seam or reflected peak stays with its own action, including under reduced motion. */
+.field .prop[data-field="rope"] img {
+  width:clamp(34px,5.8vh,66px); filter:brightness(.82) drop-shadow(0 3px 3px #171107);
+}
+.water-sign {
+  display:block; width:min(10vw,16vh); height:5vh;
+  background:radial-gradient(ellipse,#aebcb28c, #213536b0 37%,transparent 69%);
+  opacity:.74; position:relative;
+}
+.water-sign.reflection {
+  height:8vh; margin-bottom:-1.8vh;
+  background:center 41% / cover url('/art/foundation-journey/frontier-valley.webp');
+  mask-image:radial-gradient(ellipse,#000 23%,transparent 71%);
+  transform:scaleY(-1); filter:saturate(.5) brightness(.83);
+}
+.water-sign.rising { opacity:1; filter:drop-shadow(0 1px 4px #c0dfc8aa) }
+.water-sign.rising::before, .water-sign.rising::after {
+  content:""; position:absolute; left:48%; bottom:48%;
+  width:clamp(7px,1.27vh,14px); aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle at 34% 27%,#fff,#bfdbcd 24%,#506961 61%,#e8f6de);
+  box-shadow:0 0 6px #feeec9, -12px -9px 1px -3px #fff7d8,9px 5px 0 -3px #ece6bf;
+}
+.water-sign.rising::after {margin-left:12%; margin-bottom:8%; scale:.64}
+.reflection.rising::before, .reflection.rising::after {bottom:27%}
+@media(prefers-reduced-motion:no-preference) {
+  .water-sign.rising::before,.water-sign.rising::after {animation:dew-rise 1.85s ease-out infinite}
+  .water-sign.rising::after {animation-delay:-.75s}
+  .reflection.rising {--dew-travel:1.8vh}
+  @keyframes dew-rise {0%{opacity:.2}55%{opacity:1}100%{translate:0 var(--dew-travel,-2vh);opacity:.08}}
 }
 .claim-flag {position:absolute;left:60%;bottom:24%;height:27%;filter:drop-shadow(0 4px 5px #06131688);}
 .mirror-life {
@@ -480,8 +425,7 @@ function escape(event: KeyboardEvent) {
   filter: saturate(0.45) brightness(1.2) drop-shadow(0 0 12px #72c4c4);
 }
 .field,
-.wave,
-.fault {
+.wave {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -489,6 +433,8 @@ function escape(event: KeyboardEvent) {
   pointer-events: none;
 }
 .wave {
+  background: url(/art/nascent-journey/sluice-tide.webp) center bottom / 100% 490%;
+  filter: brightness(.86) hue-rotate(-24deg);
   mask-image: linear-gradient(
     to right,
     transparent,
@@ -570,6 +516,9 @@ function escape(event: KeyboardEvent) {
   filter: drop-shadow(0 6px 5px #03141499) drop-shadow(0 0 9px #fce5a270);
 }
 .prop.relic[data-field="lotus"] img { width: min(10vw, 12vh); }
+.prop.relic[data-field^="offer-"] img { width: min(9vw, 13vh); }
+.prop.relic[data-field="bestow"] img { width: min(17vw, 23vh); }
+.prop.relic:is([data-field="up20"],[data-field="probe"],[data-field="amendSeal"]) img {width:min(15vw,21vh)}
 .prop.vista img {
   width: min(15vw, 22vh);
   aspect-ratio: 1.45;
@@ -612,7 +561,22 @@ function escape(event: KeyboardEvent) {
   border: 1px solid #ac905f;
   font-size: clamp(14px, 1.1vw, 19px);
   pointer-events: auto;
+  max-height:24%;
+  overflow:auto;
+  box-sizing:border-box;
+  scrollbar-color:#ba9e6a #112a29;
 }
+.confirm button:focus-visible { outline:2px solid #ffdf9c }
+.confirm button:disabled { opacity:.65; cursor:default }
+.confirm [data-commit] {text-align:left; line-height:1.45}
+.confirm [data-commit] span {color:#e1e8df; font-size:.95em; margin-left:.85em}
+.confirm [data-commit] span:empty {display:none}
+.prop:is([data-field="yield"],[data-field="openLetter"],[data-field="raceMap"]) img {
+  width:min(10vw,13vh); margin-bottom:.4em; filter:drop-shadow(0 4px 6px #152623a8);
+}
+.prop[data-field="handSword"] img {width:min(10vw,14vh);filter:drop-shadow(0 3px 3px #161d24)}
+.prop[data-field="openLetter"] img {transform:rotate(-12deg)}
+.prop[data-field="yield"] img {transform:rotate(14deg)}
 .confirm button {
   cursor: pointer;
   color: #fee4b3;
@@ -623,16 +587,22 @@ function escape(event: KeyboardEvent) {
 }
 .confirm.alternatives {
   display:grid;
-  grid-template-columns:auto 1fr auto;
+  grid-template-columns:1fr auto;
   text-align:left;
   line-height:1.35;
   max-height:33%;
   overflow:auto;
 }
-.confirm.alternatives button:last-child { grid-area:1 / 3; }
-.confirm.alternatives [data-commit] { grid-column:1; padding:.36em .72em; }
+.confirm.alternatives button:last-child { grid-area:1 / -2; }
+.confirm.alternatives [data-commit] { grid-column:1; padding:.3em .65em; }
+@media(min-width:981px) {
+  .confirm.many {grid-template-columns:1fr 1fr auto; padding:.4em}
+  .confirm.many [data-commit] {grid-column:auto;height:100%}
+  .confirm.many [data-commit] span {display:block; margin:0}
+}
 .blade-trace { top: 49%; left: 50% }
-.blade-trace img { width: 12vh; filter: drop-shadow(0 0 8px #adffed) }
+.field:has([data-field=enter]) .blade-trace { left:75%; top:44% }
+.blade-trace img { width: 12vh; filter: drop-shadow(0 0 5px #fff1bf80) }
 @media (max-height: 620px), (max-width: 1050px) {
   .prop:is([data-field="fireBlade"], [data-field="pool"], [data-field="sword"], [data-field="lotus"]) img {
     width: 6vh;
@@ -653,9 +623,6 @@ function escape(event: KeyboardEvent) {
   top: 26%;
   width: 42%;
   height: 54%;
-  fill: #5f230e55;
-  stroke: #e6ba71;
-  stroke-width: 1.8;
   filter: drop-shadow(0 0 7px #ff873a);
   animation: kindle 2.1s ease-in-out infinite alternate;
 }

@@ -49,8 +49,8 @@ export function volumeFilm(old: State, s: State): Screening | undefined {
     return { kind: "farewell", partner: "su", variant: "map" };
   if (b.scene === "summit")
     return { kind: "halfGate", nearDark: a.marks.includes("shame") };
-  if (b.scene === "one" && a.scene !== "oldRoad" && a.scene !== "windLetter")
+  if (b.scene === "one" && a.scene === "half")
     return { kind: "return" };
   if ((b.scene === "gate" || b.scene === "separateTide") && a.scene === "one")
-    return { kind: "gate" };
+    return { kind: s.social.gender === "male" && b.homeward?.child ? "oneness" : "gate" };
 }

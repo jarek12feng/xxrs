@@ -6,7 +6,7 @@ import BattleSign from "../puzzles/BattleSign.vue";
 import VolumeLandscape from "../presentation/VolumeLandscape.vue";
 import VolumePassage from "../wayfaring/VolumePassage.vue";
 import { useVolumePassage } from "../wayfaring/useVolumePassage";
-import { epilogue } from "../high-realms/epilogue";
+import { epilogue, epilogueArt } from "../high-realms/epilogue";
 import {remains} from "../household/after";
 import {schoolWords,schoolTitle,teacher} from "../household/school";
 import { formatLifeMonths } from "../progression/cultivation";
@@ -14,7 +14,15 @@ import People from "../relationships/People.vue";
 import MountainChart from "../wayfaring/MountainChart.vue";
 import VolumeAtlas from "../wayfaring/VolumeAtlas.vue";
 import { loadoutNote } from "../equipment/volume-loadout";
-import { heroPoseArt } from "../presentation/art";
+import { heroArt, heroFlightAppearance, heroPoseArt } from "../presentation/art";
+import { useFieldControls } from "../presentation/field-controls";
+import CarriedTools from "./CarriedTools.vue";
+import FieldMirror from "./FieldMirror.vue";
+import FieldPose from "./FieldPose.vue";
+import VolumeRival from "../presentation/VolumeRival.vue";
+import { rivalStudy, volumeRivalSheet } from "../presentation/volume-rival";
+import DuelStroke from "../first-volume/DuelStroke.vue";
+import { exchangeMotion, fieldGesture } from "./staging";
 import { company } from "./company";
 import { bySpot, greeting, type Spot } from "../abode/visits";
 import Courtyard from "../abode/Courtyard.vue";
@@ -24,8 +32,15 @@ import ThunderScene from "./ThunderScene.vue";
 import MeridianFocus from "../ascension/MeridianFocus.vue";
 import FirstDivision from "../ascension/FirstDivision.vue";
 import SixSeals from "./SixSeals.vue";
+import { guardianFor } from "../combat/guardians";
 import BattleVision from "./visions/BattleVision.vue";
 import { encounter } from "./visions/encounter";
+import OrchardPractice from "./OrchardPractice.vue";
+import LastImprint from "./LastImprint.vue";
+import CourtPractice from "./CourtPractice.vue";
+import HallPractice from "./HallPractice.vue";
+import FerryPractice from "./FerryPractice.vue";
+import FriendStage from "./FriendStage.vue";
 import FieldDecisions from "./FieldDecisions.vue";
 import LongwindCurrents from "../foundation-journey/LongwindCurrents.vue";
 import FurnaceSlip from "./FurnaceSlip.vue";
@@ -46,12 +61,14 @@ import SealTrail from "../high-realms/SealTrail.vue";
 import TideDial from "../puzzles/TideDial.vue";
 import SealRelease from "../puzzles/SealRelease.vue";
 import PuzzleBoard from "../puzzles/PuzzleBoard.vue";
+import { landscape, glimpse } from "./landscape";
 import { sceneFigure } from "./attire";
 import { letters } from "../high-realms/letters";
 import { trailNotes } from "../high-realms/explore";
 import { flourishCue, playFlourish } from "../threshold/exchange";
 import type { SoundCue } from "../sound-cues";
 import { highView } from "../high-realms/rules";
+import { onHomeRoad } from "../high-realms/homeward";
 import { controlDescription } from "../equipment/control";
 import { realmStageLabel } from "../progression/cultivation";
 import { view } from "./rules";
@@ -66,6 +83,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ panel: [name: string]; sound: []; title: [] }>();
 const late = computed(() => props.game.high);
+const returning = computed(() => late.value && onHomeRoad(late.value) &&
+  !late.value.trip && !late.value.raid && !late.value.council?.visit && !late.value.duel);
 const data = computed(() =>
   late.value ? highView(props.game) : view(props.game),
 );
@@ -87,7 +106,6 @@ function turnPage(n: number) {
 }
 function readMove() {
   stop();
-  details.value = false;
   reading.value = !reading.value;
 }
 watch(()=>props.game,()=>{leaf.value=-1})
@@ -112,47 +130,11 @@ const thunder = computed(() => {
     ? h.scene : undefined;
 });
 const d = computed(() => late.value?.duel ?? v.value.duel);
+const stroke = ref("");
+watch(d, (now, old) => {
+  stroke.value = exchangeMotion(old, now, b.value.cue === "failure");
+});
 const reading = useBattleReading(computed(() => !!d.value), () => late.value?.scene ?? props.game.second?.scene);
-const backgrounds: Record<string, string> = {
-  ...Object.fromEntries(
-    "sky-breach cloud-forge ridge-bank ridge-ford half-gate pear-orchard anchor-water spirit-landing springless-valley star-steles trial-quay"
-      .split(" ")
-      .map((x) => [x, "nascent-journey"]),
-  ),
-  ...Object.fromEntries(
-    "ink-pool blank-stele sunken-palace shuttle infant-mirror sky-fault last-threshold thunder-cleft sea-doors tide-eye hanging-sea under-current night-eye"
-      .split(" ")
-      .map((x) => [x, "secret-realms"]),
-  ),
-  "tingsong-gate": "initiation",
-  courtyard: "shadow-trail",
-  "tingsong-empty-v1": "sect-contest",
-  "tribulation-platform-v1": "nascent-tribulation",
-  "tribulation-cleared-v1": "nascent-tribulation",
-  evergreen: "gate-cinema",
-  ferry: "outer-sea",
-  inner: "outer-sea",
-  ruins: "outer-sea",
-  vault: "conclave",
-  "lotus-pool": "lizhao",
-  hall: "sect-return",
-  "qingzhang-pass-v1": "scene2d",
-  "covenant-courtyard": "important-scenes",
-  chamber: "realm-cinema",
-  cliff: "tide-cliff",
-  "lamp-room": "companionship",
-  "medicine-valley-spring": "qi-progression",
-  "forge-terrace": "nascent-journey",
-  "market-hall": "auction",
-  "golden-hall": "auction",
-  "court-empty-v1": "conclave",
-  "river-panorama": "wayfaring",
-  "tingsong-peaks": "initiation",
-  "heaven-river": "secret-realms",
-  terrace: "moon-pool",
-  "zhaoxuan-chamber": "secret-pact",
-  "zhaoxuan-outer-gate-v1": "secret-pact",
-};
 const desk = ref<Desk>();
 const spot = ref<Spot>();
 const dial = ref<InstanceType<typeof TideDial>>();
@@ -212,27 +194,10 @@ const land = computed(() => {
   if(page.value?.place)return page.value.place;
   if (atHall.value) return props.game.journey.branch==="jian"?"/art/sect-contest/tingsong-empty-v1.webp":"/art/sect-return/hall.webp";
   if (atHome.value || late.value?.duel?.source==="homeEcho") return "/art/shadow-trail/courtyard.webp";
-  const key = frame.value.background;
-  return (
-    "/art/" + (backgrounds[key] ?? "foundation-journey") + "/" + key + ".webp"
-  );
+  return landscape(props.game, frame.value.background);
 });
-const beasts: Record<string, string> = {
-  寒潭鳞蛟: "puppets/pearl-dragon",
-  泉底寒蛟: "puppets/pearl-dragon",
-  镇潮铜蟹: "puppets/tide-crab",
-  吞星鳞蛟: "puppets/pearl-dragon",
-  内府守枢鳞蛟: "puppets/pearl-dragon",
-  窃阵傀儡: "puppets/star-crane",
-  玄鳞螈: "foundation-growth/darkscale-salamander-field",
-  霜角鹿: "foundation-growth/frost-antler-deer-field",
-  踏罡彪: "bestiary/wind",
-  衔月灵虺: "moon-pool/serpent",
-  执锚鼍将: "bestiary/sluice",
-  吞毒炉蟾: "bestiary/furnace",
-  木鹿禁: "puppets/orchid-stag",
-};
-const person = computed(() => sceneFigure(props.game, speaker.value));
+const guardian = computed(() => guardianFor(speaker.value));
+const person = computed(() => sceneFigure(props.game, speaker.value, !!inspecting.value && !desk.value && !prep.value));
 const vision = computed(() => !page.value && !atHall.value && !atHome.value && !person.value
   ? encounter(props.game, speaker.value, frame.value.background) : undefined);
 const alone = computed(() => atHome.value || (!speaker.value && !vision.value));
@@ -244,11 +209,25 @@ const actor = computed(() => {
   if (late.value) {
     if (name === "劫雷")
       return "/art/nascent-tribulation/lightning-strike-v1.webp";
-    if (name === "沉钟阵") return "/art/treasures/bell.webp";
   }
-  return person.value?.src ?? "/art/" + (beasts[name] || "conclave/spirit-array-stone-v1") + ".webp";
+  return person.value?.src ?? "/art/" + (guardian.value?.art || "conclave/spirit-array-stone-v1") + ".webp";
 });
+const fieldRival = ref<InstanceType<typeof VolumeRival>>();
+const combatFigure = computed(() => !!d.value && !!person.value &&
+  !!volumeRivalSheet(speaker.value, actor.value));
+const study = computed(() => reading.value && d.value
+  ? rivalStudy(speaker.value, actor.value, frame.value.publicTell) : undefined);
+const picked = ref("");
+const vista = computed(() => !v.value.family && !late.value && !desk.value && !prep.value && v.value.scene === "roads"
+  ? glimpse(picked.value) : undefined);
+const gesture = computed(() => desk.value || prep.value || late.value?.trip || late.value?.raid || late.value?.council?.visit
+  ? "idle" : fieldGesture(late.value?.scene ?? v.value.scene, picked.value));
+const tending = computed(() => props.game.social.gender === "male" && props.game.realm === 2
+  ? person.value?.tending : undefined);
 const hero = computed(() => {
+  if (tending.value) return "/art/old-friends/hero-pulse.webp";
+  if(v.value.family)return heroPoseArt(props.game,"idle");
+  if (d.value && stroke.value === "recoil") return heroPoseArt(props.game, "hurt");
   if (!late.value && v.value.scene === "crown") return heroPoseArt(props.game, "flight");
   if (
     late.value &&
@@ -264,7 +243,7 @@ const hero = computed(() => {
   )
     return heroPoseArt(props.game, "flight");
   const pose =
-    v.value.scene === "river" &&
+    !late.value && v.value.scene === "river" &&
     v.value.flags.answered &&
     props.game.daoLineage?.form
       ? props.game.daoLineage.form
@@ -275,23 +254,25 @@ const hero = computed(() => {
             ? "guard"
             : d.value.effect === "discern"
               ? data.value.main
-              : "idle"
-        : ["core", "ascend", "stable"].includes(v.value.scene)
+              : "guard"
+        : !late.value && ["core", "ascend", "stable"].includes(v.value.scene)
           ? "meditate"
-          : v.value.scene === "river"
+          : !late.value && v.value.scene === "river"
             ? "flight"
-            : "idle";
+            : gesture.value;
   return heroPoseArt(props.game, pose);
 });
+const stride = computed(() => late.value?.scene === "beyond" && !d.value && !late.value.trip
+  ? heroFlightAppearance(heroArt(props.game), props.game.realm).strideSheet : undefined);
 // Male school poses are 2×2 sheets, unlike the single attack and guard cutouts.
 const formSheet = computed(() => /\/hero-life\/[^/]+-(blade|breath|spring)\.webp$/.test(hero.value));
-const details = ref(false),
-  auto = ref(false),
+const auto = ref(false),
   log = ref(false),
   lock = ref(false),
   prep = ref(false),
   dock = ref<HTMLElement>();
-const other = computed(() => !desk.value && !prep.value ? company(props.game) : undefined);
+const { inspecting, returnToField, leaveActions, browseActions } = useFieldControls(dock);
+const other = computed(() => !v.value.family && !desk.value && !prep.value ? company(props.game) : undefined);
 const witness = computed(() => other.value && sceneFigure(props.game, other.value.name));
 const aside = ref(false);
 watch([other, () => b.value.step], () => { aside.value = false; });
@@ -337,6 +318,31 @@ const choices = computed(() => {
   if (first > 0) visible.unshift(...visible.splice(first, 1));
   return visible;
 });
+const practice = computed(() => {
+  if (!returning.value) return;
+  const id = choices.value[0]?.id;
+  if (id==="sign" && late.value?.homeward?.path?.[0]?.startsWith("brook")) return LastImprint;
+  if (id?.startsWith("road-orch")) return OrchardPractice;
+  if (id?.startsWith("road-duel")) return CourtPractice;
+  if (id?.startsWith("road-tutor")) return HallPractice;
+  if (id?.startsWith("road-staff")) return FerryPractice;
+});
+// A scene gesture has no matching one-click command in the dock.
+async function focusHomeward() {
+  if (!returning.value || lock.value || props.paused || props.busy || log.value) return;
+  await nextTick();
+  if (!dock.value || document.activeElement !== document.body) return;
+  if (!practice.value) {
+    dock.value.querySelector<HTMLElement>("[data-step]:enabled")?.focus({preventScroll:true});
+    return;
+  }
+  const field = dock.value?.parentElement?.querySelector(".view-field");
+  if (!field || field.contains(document.activeElement)) return;
+  const target = field.querySelector<HTMLElement>("[data-tutor-first]:enabled") ??
+    field.querySelector<HTMLElement>("button:enabled, input:enabled");
+  target?.focus({preventScroll:true});
+}
+watch([practice, () => b.value.step, lock, () => props.paused, () => props.busy, log], focusHomeward, {flush:"post", immediate:true});
 const funding = computed(() => {
   if (!late.value || d.value || puzzle.value) return;
   const { list } = data.value as ReturnType<typeof highView>;
@@ -356,13 +362,19 @@ function followLead(id = lead.value?.id) {
     button?.scrollIntoView?.({ block: "nearest" });
   });
 }
-function inspect() {
+function inspect(event?: Event) {
+  if (lock.value || props.busy || props.paused || log.value) return;
   aside.value = false;
   stop();
-  details.value = !details.value;
-  dock.value
-    ?.querySelector<HTMLButtonElement>("button:not(:disabled)")
-    ?.focus();
+  const source = event?.currentTarget ?? dock.value?.parentElement?.querySelector(".view-field button:focus");
+  const preferred = d.value ? "guard" : !late.value && v.value.scene === "peak" ? "askHead" : "";
+  const first = dock.value?.querySelector<HTMLButtonElement>('[data-step="' + preferred + '"]:enabled') ??
+    Array.from(dock.value?.querySelectorAll<HTMLButtonElement>('[data-step]:enabled:not([data-step="auto"])') ?? [])
+      .find(el => el.offsetHeight);
+  if (!first) return;
+  inspecting.value = source instanceof HTMLElement ? source : undefined;
+  first.focus();
+  first.scrollIntoView?.({ block: "nearest" });
 }
 function stop() {
   clearTimeout(timer);
@@ -378,6 +390,9 @@ function visitPerson(id:string) {
 const { passage, firstFlight, act, landed } = useVolumePassage(props, () => land.value, () => frame.value, dock);
 async function take(action: string, returnTo?: string) {
   if (props.paused || props.busy || lock.value || log.value || gone) return;
+  // During the decode keep keyboard focus in the dock, but never commit
+  // the next scene's decision before its question can be seen.
+  if (returning.value && dock.value?.parentElement?.querySelector(".view-land.changing")) return;
   if (action === "auto" && auto.value) {
     stop();
     return;
@@ -390,6 +405,11 @@ async function take(action: string, returnTo?: string) {
     const flair = late.value?.duel && props.game.social.gender==="male"
       ? (data.value as ReturnType<typeof highView>).list.find(a => a.id === action)?.flourish
       : undefined;
+    if (fieldRival.value && action !== "withdraw") {
+      const before = props.game;
+      await fieldRival.value.exchange(swift.value && action === "auto");
+      if (gone || props.paused || props.busy || props.game !== before) return;
+    }
     ok = await act(action, flair && flourishCue(flair));
     if (ok && flair && effects.value && d.value && !gone && !props.paused && !matchMedia("(prefers-reduced-motion: reduce)").matches)
       clearEffect = playFlourish(effects.value, flair, swift.value && action==="auto");
@@ -460,7 +480,7 @@ watch(
       v.value?.round,
     ].join("/"),
   () => {
-    details.value = false;
+    inspecting.value = undefined;
     prep.value = false;
     desk.value = undefined;
     dock.value?.scrollTo?.(0, 0);
@@ -618,7 +638,7 @@ const notes = computed(() => {
     f.dryBed && "卢雁回标出晴川干涧",
     b.flags.beltKnot && "巩砚的腰带活扣",
     f.sealOutside && "退帖朱印落在折缝外 · 古渡",
-    f.visitLu && s.journey.maps.sea < 3 && "陆家旧信 · 回春谷、雾岭、雾海孤灯",
+    f.visitLu && s.journey.maps.sea < 3 && "陆家旧信 · 无名渡或游历古渡续寻",
     s.high?.bond==="qin" ? "与照晚结契" : s.foundationJourney.bond==="covenant" ? "与婉宁结契" : s.social.bonded && "与婉宁相许",
     v.holder !== "none" &&
       people[v.holder] +
@@ -642,14 +662,19 @@ const notes = computed(() => {
     v-else
     class="volume-view second"
     :class="{ fighting: d, company: other }"
-    :data-stage="late?.trip?.place ?? late?.scene ?? v.scene"
+    :data-stage="v.family ? 'family' : late?.trip?.place ?? late?.scene ?? v.scene"
     :data-high="!!late"
+    :data-family="v.family"
+    :data-tending="tending"
+    :data-homeward="returning || undefined"
+    :data-practice="practice ? late?.scene : undefined"
     :data-land="frame.background"
+    :data-glimpse="vista ? picked : undefined"
     :data-finale="page?.actor || undefined"
     :data-whole-text="whole && !ending || undefined"
     :data-turn="b.step"
   >
-    <VolumeLandscape :image="land" :courtyard="atHome || late?.duel?.source==='homeEcho'" :seed="game.seed" :realm="game.realm" />
+    <VolumeLandscape @ready="focusHomeward" :image="vista || land" :courtyard="atHome || late?.duel?.source==='homeEcho'" :seed="game.seed" :realm="game.realm" />
     <SluiceWitness v-if="late && frame.background === 'half-gate' && !late.trip && ['note','summit','late'].includes(late.scene)"
       :opened="late.scene !== 'note'" :show-stone="late.scene === 'summit'" :near-dark="late.marks.includes('shame')" />
     <header>
@@ -658,7 +683,7 @@ const notes = computed(() => {
       <span
         >{{
           late
-            ? realmStageLabel(game) + " · " + late.power
+            ? realmStageLabel(game) + " · " + late.power + (late.power === 2399 ? "/2400" : "")
             : game.realm === 2
               ? "金丹初成"
               : "筑基 · " + data.q.cultivation + "/600"
@@ -686,7 +711,8 @@ const notes = computed(() => {
       </button>
     </header>
     <SealRelease :step="b.step" :board="puzzle" :cue="b.cue" />
-    <section :inert="log" class="view-field" :key="land">
+    <section :inert="log" class="view-field" :key="land" :data-stroke="stroke || undefined"
+      :data-picked="picked || undefined">
       <svg
         v-if="!late && v.scene === 'peak'"
         class="sword-lights"
@@ -704,39 +730,36 @@ const notes = computed(() => {
       <button v-if="ending" class="keepsake" aria-label="合上旧物" @click="leaf=-1">
         <img :src="'/art/items/'+ending.item+'.webp'" alt="" /><span>合卷</span>
       </button>
-      <img v-if="page?.item" class="last-token" :src="'/art/items/'+page.item+'.webp'" alt="" />
+      <img v-if="page?.item" class="last-token" :src="epilogueArt(page.item)" alt="" />
       <h1>{{ ending?ending.title:pageIndex > 0 && page ? page.title :atHall ? (game.journey.branch==="jian"?"听松 · 试剑坪":"听松 · 丹堂") : desk || frame.title }}</h1>
       <SealTrail v-if="late?.trip && !d && !desk && !prep" :high="late" :actions="data.list" />
       <div
+        v-if="frame.story || !practice"
         class="words"
-        :class="{ greeting: !late && v.scene === 'ferry' && !details && !desk }"
+        :class="{ greeting: !late && v.scene === 'ferry' && !desk }"
         aria-live="polite"
         :tabindex="pages.length || ending ? 0 : undefined"
-        :key="(page && page.title) || (desk && desk+b.step) || spot || (aside ? 'aside' : details ? 'details' : d ? frame.tell : frame.story)"
+        :key="(page && page.title) || (desk && desk+b.step) || spot || (aside ? 'aside' : d ? frame.tell : frame.story)"
       >
         {{
           ending?ending.body:whole ? anthology :page ? page.text :aside && other && !d ? other.name + "　" + other.words : desk
             ? guide[desk]
-            : details
-              ? d
-                ? frame.story
-                : notes || "行囊里还留着那枚旧剑穗。"
-              : d
-                ? frame.tell
-                : frame.story
+            : d ? frame.tell : frame.story
         }}
       </div>
       <div v-if="!desk && !prep && !d && !late?.trip && (late ? late.scene==='afterbolt' : v.scene==='crown')" class="vital">
         {{ late ? '雷尽婴成' : '丹成无须御剑' }}　余寿 {{ formatLifeMonths(game.limit-game.age) }}
       </div>
-      <div v-if="d" class="vital">
-        第 {{ d.turn + 1 }} 合　气势 {{ d.hp }} / {{ d.maxHp }}　敌
-        {{ d.enemy }} / {{ d.maxEnemy }}
-        <template v-if="d.rival"
-          >　灵力 {{ d.rival.pools.playerMana }} · 敌
-          {{ d.rival.pools.mana }}</template
-        >
-        <BattleSign :game="game" />
+      <div v-if="d" class="vital balance">
+        <span class="force" :class="{low:d.hp*3 <= (d.maxHp ?? 0)}">
+          气势 {{ d.hp }}<template v-if="d.maxHp"> / {{ d.maxHp }}</template><template v-if="d.rival"> · 灵力 {{ d.rival.pools.playerMana }}</template>
+          <i v-if="d.maxHp" aria-hidden="true" :style="{transform:'scaleX('+Math.min(1,d.hp/d.maxHp)+')'}"></i>
+        </span>
+        <span class="goal">第 {{ d.turn + 1 }} 合<BattleSign :game="game" /></span>
+        <span class="force opponent">
+          敌 {{ d.enemy }}<template v-if="d.maxEnemy"> / {{ d.maxEnemy }}</template><template v-if="d.rival"> · 灵力 {{ d.rival.pools.mana }}</template>
+          <i v-if="d.maxEnemy" aria-hidden="true" :style="{transform:'scaleX('+Math.min(1,d.enemy/d.maxEnemy)+')'}"></i>
+        </span>
       </div>
       <RetreatPost v-if="mail.length && !d && !desk && !prep && !puzzle && !late?.trip && !busy && !lock"
         :key="b.step" :mail="mail" :hall="desks.includes('师门')" @hall="desk='师门'" />
@@ -761,20 +784,27 @@ const notes = computed(() => {
         :disabled="busy || lock || paused || log" @click="chart?.show()">展卷择路 · M</button>
       <button v-if="lesson" class="sign" style="left:48%;top:55%" :disabled="busy||lock||!!lesson.blocked" @click="lesson.id==='school-guard' ? pickTeacher() : take(lesson.id)">{{ lesson.id==='school-guard' ? "细看旧课" : lesson.text }}</button>
       <Courtyard v-if="late && atHome" :game="game" :spot="spot" :available="hasAction" @pick="pickSpot" @close="spot=undefined" />
-      <FieldDecisions v-if="!desk && !prep && !d && !puzzle && !late?.trip && !landmarks.length && !late?.raid && !late?.council?.visit"
-        :game="game" :actions="choices" :alone="alone" :locked="!!lock || busy" @take="take"/>
+      <component v-if="practice" :is="practice" :game="game" :actions="choices"
+        :locked="lock || busy || paused || log" @take="take"/>
+      <FieldDecisions v-else-if="!v.family && !desk && !prep && !d && !puzzle && !late?.trip && !landmarks.length && !late?.raid && !late?.council?.visit"
+        :game="game" :actions="choices" :alone="alone" :locked="lock || busy || paused || log"
+        @preview="picked = $event" @take="take"/>
       <LongwindCurrents v-if="current && !atHome" :current="current" />
-      <FurnaceSlip v-if="!late && !atHome && game.foundationJourney.epilogue && (v.scene==='core'||v.scene==='ascend')" :core="game.goldenCore" :herbs="game.materials?.foundation ?? 0" :entering="v.scene==='ascend'" />
-      <button v-if="other && witness" class="companion-figure" :class="{ mirror: witness.mirror }" type="button" :disabled="!!d || busy || lock" :aria-label="'听' + other.name + '说话'" :aria-pressed="aside" @click="details=false;aside=!aside">
-        <img :src="witness.src" alt="" />
+      <FurnaceSlip v-if="!v.family && !late && !atHome && game.foundationJourney.epilogue && (v.scene==='core'||v.scene==='ascend')" :core="game.goldenCore" :herbs="game.materials?.foundation ?? 0" :entering="v.scene==='ascend'" />
+      <button v-if="other && witness" class="companion-figure" :class="{ mirror: witness.mirror }" type="button" :disabled="!!d || busy || lock" :aria-label="'听' + other.name + '说话'" :aria-pressed="aside" @click="aside=!aside">
+        <FieldPose v-if="witness.motion" :motion="witness.motion" />
+        <img v-else :src="witness.src" alt="" />
         <span>{{other.name}}</span>
       </button>
       <PuzzleBoard v-if="puzzle" :puzzle="puzzle" @move="take" />
       <MeridianFocus v-if="!late && !desk && !prep && v.scene==='ascend' && game.ascension" :game="game"/>
       <FirstDivision v-else-if="late?.scene==='afterbolt' && !late.trip && !desk && !prep && !d" :game="game" :paused="paused"/>
+      <span v-else-if="!vista && stride" class="hero-body approach" aria-hidden="true">
+        <i :style="{backgroundImage:'url(' + stride + ')'}"></i>
+      </span>
       <span
-        v-else-if="(!landmarks.length || (late?.trip?.detour && !alone)) && !puzzle && formSheet"
-        :key="hero + b.step"
+        v-else-if="!vista && (!landmarks.length || (late?.trip?.detour && !alone)) && !puzzle && formSheet"
+        :key="hero + (d?.turn ?? b.step)"
         class="hero-body school-form"
         :class="{ solo: alone }"
         aria-hidden="true"
@@ -782,9 +812,10 @@ const notes = computed(() => {
         <i :style="{ backgroundImage: 'url(' + hero + ')' }"></i>
       </span>
       <img
-        v-else-if="!whole && !page?.item && (!landmarks.length || (late?.trip?.detour && !alone)) && !puzzle"
-        :key="hero"
+        v-else-if="!vista && !whole && !page?.item && (!landmarks.length || (late?.trip?.detour && !alone)) && !puzzle"
+        :key="hero + (d?.turn ?? '')"
         :src="hero"
+        :data-gesture="!d ? gesture : undefined"
         class="hero-body"
         :class="{ solo: alone }"
         alt=""
@@ -799,34 +830,33 @@ const notes = computed(() => {
         v-else-if="actor && !atHome"
         class="actor-body"
         :data-actor="speaker"
-        :aria-label="page ? following?.action || '回看门外' : '查看' + speaker"
+        :aria-label="page ? following?.action || '回看门外' : '查看' + (guardian?.name ?? speaker)"
         :class="{
           mirror: person?.mirror ?? frame.actor === '门外残念',
           cultivator: !!person && !!late,
           ember: frame.actor === '秦照晚' && !late && (!!d || v.scene === 'fire'),
         }"
-        @click="page ? turnPage(following?.action ? pageIndex+1 : 0) : atHall ? pickTeacher() : inspect()"
+        @click="page ? turnPage(following?.action ? pageIndex+1 : 0) : atHall ? pickTeacher() : inspect($event)"
       >
-        <img :src="actor" alt="" /><i
+        <VolumeRival v-if="combatFigure && d" ref="fieldRival" :name="speaker" :portrait="actor"
+          :turn="d.turn" :effect="d.effect" :tell="frame.publicTell" />
+        <FieldPose v-else-if="person?.motion" :motion="person.motion" />
+        <img v-else :src="actor" :key="d?.turn" alt="" /><i
           v-if="frame.motion&&!atHall"
           :key="b.step"
           :class="frame.motion"
           aria-hidden="true"
-        /><span>{{ speaker }}</span>
+        /><span>{{ guardian?.name ?? speaker }}</span>
       </button>
-      <img
-        v-if="frame.art && !d && !atHome && !atHall"
-        class="field-item"
-        :src="'/art/' + frame.art + '.webp'"
-        alt="照玄玉简"
-      />
       <i v-if="late?.scene === 'echo'" class="reflection" aria-hidden="true"
         ><img v-if="actor && !atHome" :src="actor" alt=""
       /></i>
       <canvas v-if="late?.duel" ref="effects" class="flourish" aria-hidden="true" />
-      <div v-if="d && d.turn" class="contact" :key="b.step"></div>
+      <FriendStage v-if="!desk && !prep && !d && !puzzle" :key="b.step" :game="game" :background="frame.background" :actor="frame.actor" :tending="!!tending" :actions="choices" :locked="busy||lock||paused||log" @take="take" />
+      <FieldMirror v-if="!v.family && !late && !desk && !prep && !atHome" :game="game" :speaker="speaker" />
+      <DuelStroke v-if="!late && stroke && !vision" :move="stroke" :key="b.step" />
       <div
-        v-if="!ending && (!page || (!following && pageIndex > 0)) && (b.last || b.feedback)"
+        v-if="!practice && !ending && (!page || (!following && pageIndex > 0)) && (b.last || b.feedback)"
         class="response"
         :key="b.step"
         role="status"
@@ -855,7 +885,11 @@ const notes = computed(() => {
       :inert="log"
       ref="dock"
       class="action-bank"
-      :class="{ manySeals: puzzle && puzzle.actions.length >= 5 }"
+      :class="{ manySeals: puzzle && puzzle.actions.length >= 5, lit: inspecting }"
+      @focusout="leaveActions"
+      @keydown.up="browseActions($event, -1)"
+      @keydown.down="browseActions($event, 1)"
+      @keydown.esc="returnToField"
     >
       <button v-if="desk" data-menu="ledger-back" @click="desk = undefined">
         返回 · {{ frame.title }}
@@ -871,9 +905,9 @@ const notes = computed(() => {
       >
       <small v-else-if="late?.scene === 'crossing'">隔界观劫</small>
       <small v-else>{{
-        frame.actor ? "与" + frame.actor + "相对" : "此时此地"
+        frame.actor ? "与" + (guardian?.name ?? frame.actor) + "相对" : "此时此地"
       }}</small>
-      <InsightBook :options="data.list" :hide="!!(desk || prep || puzzle || route || d || ending)" :game="game" :locked="lock || busy || paused || log" @take="take" />
+      <InsightBook v-if="!returning" :options="data.list" :hide="!!(desk || prep || puzzle || route || d || ending)" :game="game" :locked="lock || busy || paused || log" @take="take" />
       <template v-if="pages.length > 1 && !ending">
         <button v-if="following && !whole" data-next-page @click="turnPage(pageIndex + 1)">
           {{ following.action || "看" + following.title }}<span>{{ pageIndex + 1 }} / {{ pages.length }}　{{ page?.title }}</span>
@@ -914,6 +948,10 @@ const notes = computed(() => {
         <span v-if="d && !reading && frame.outlook">{{ frame.outlook }}</span>
         <span v-if="!d && 'tidings' in frame">{{ frame.tidings }}</span>
         <button data-reading :aria-expanded="reading" @click="readMove">{{ reading ? "收起招解" : d ? "看招解与伤害" : "推看三雷" }}</button>
+        <div v-if="study" class="move-study" :key="study.image">
+          <i v-for="i in 3" :key="i" :style="{backgroundImage: 'url(' + study.image + ')'}" aria-hidden="true"></i>
+          <small>{{ study.label }}</small>
+        </div>
         <span v-if="reading" role="status">{{ frame.reading }}</span>
       </div>
       <button v-for="a in remedies" :key="a.id" :data-remedy="a.id" :disabled="lock||busy" @click="take(a.id)">
@@ -921,7 +959,8 @@ const notes = computed(() => {
       </button>
       <ChamberTrace v-if="chamberTrial" :key="b.step" :game="game" :hint="chamberTrial.hint" :disabled="lock||busy||paused||log" @move="take" />
       <WardTargets v-if="d && !auto" :choices="data.list" :disabled="busy || lock || paused" @take="take" />
-      <template v-for="a in choices" :key="(d ? 'fight' : (late?.scene ?? v.scene)) + a.id">
+      <small v-if="d && inspecting && frame.story" class="stakes">{{ frame.story }}</small>
+      <template v-for="a in practice ? [] : choices" :key="(d ? 'fight' : (late?.scene ?? v.scene)) + a.id">
       <button
         v-show="!puzzle || (!a.id.startsWith('alter') && !a.id.startsWith('tray'))"
         :data-step="a.id"
@@ -995,6 +1034,7 @@ const notes = computed(() => {
       <p v-if="relics">{{ relics }}</p>
       <p v-if="saleReport(game)">沧澜落槌　{{ saleReport(game) }}</p>
       <p>{{ bag }}</p>
+          <CarriedTools :game="game" />
       <p>{{ loadoutNote(game) }}</p>
       <p>{{ notes }}</p>
       <template v-if="game.high?.lives">
@@ -1017,6 +1057,8 @@ const notes = computed(() => {
   </main>
 </template>
 <style scoped src="../first-volume/volume.css"></style>
+<style scoped src="../presentation/volume-stage.css"></style>
+<style scoped src="./staging.css"></style>
 <style scoped>
 .report-link, .battle-report button {
   color: #ffdc97;
@@ -1074,6 +1116,12 @@ const notes = computed(() => {
 }
 </style>
 <style scoped>
+.second[data-land="tingsong-ferry"] .actor-body[data-actor="持帖少年"] img {
+  scale: 0.84;
+  transform-origin: bottom;
+}
+.second[data-land="tingsong-ferry"] .actor-body[data-actor="持帖少年"] img[src$="-reach.webp"] {scale:.66}
+.second[data-land="tingsong-ferry"] .actor-body[data-actor="持帖少年"] img[src$="-kneel.webp"] {scale:.53}
 .second[data-high="true"][data-land="thunder-cleft"] .hero-body {
   height: 29%;
   left: 7%;
@@ -1082,8 +1130,11 @@ const notes = computed(() => {
 .second[data-high="true"][data-land="thunder-cleft"]
   .actor-body:not([data-actor="劫雷"], [data-actor="双岸雷潮"]) {
   height: 29%;
-  right: -4%;
+  right: 0;
   bottom: 47%;
+}
+.second.fighting[data-stage="keys"][data-land="thunder-cleft"] .actor-body.cultivator {
+  right: 0; width: 27%;
 }
 .second[data-high="true"][data-land="thunder-cleft"] .actor-body span {
   bottom: -21%;
@@ -1269,7 +1320,9 @@ const notes = computed(() => {
   width: 28%;
   top: 20%;
   left: 63%;
-  filter: drop-shadow(0 0 4px #55ebff) drop-shadow(0 0 9px #fff);
+  pointer-events: none;
+  opacity: 0;
+  filter: blur(1px) drop-shadow(0 0 5px #ffeac37d);
 }
 @media (prefers-reduced-motion: no-preference) {
   .sword-lights {
@@ -1281,14 +1334,28 @@ const notes = computed(() => {
     opacity: 0;
     transform: translate(-95%, 30%) rotate(-30deg);
   }
-  30% {
-    opacity: 1;
-  }
+  30%, 56% { opacity: .84; }
+  to { opacity: 0; transform: translate(72%, -15%) scale(.46); }
 }
 .second:is([data-stage="peak"], [data-stage="oath"]) .hero-body.solo {
   left: 26%;
   bottom: 20%;
 }
+.second[data-high="true"][data-tending] .view-field:has(.cultivator) .hero-body {
+  left:calc(39% - 22vh); width:27vh; height:47vh; bottom:20%;
+}
+.second[data-high="true"][data-tending] .view-field:has(.cultivator) .actor-body.cultivator {
+  left:calc(39% - 5.5vh); right:auto; width:29vh; height:43vh; bottom:20%;
+}
+.second[data-high="true"][data-tending="sew"] .view-field:has(.cultivator) .actor-body.cultivator {left:calc(39% - 9vh)}
+.second[data-stage="family"] .view-field .hero-body.solo { left:20%; bottom:19% }
+.second[data-stage="family"][data-family="address"] .view-field .hero-body { left:26%; bottom:17% }
+.second[data-family][data-land*="family-"] .view-field .hero-body {visibility:hidden}
+.second[data-family="reply"][data-land*="family-"] .view-land{background-position:50% top;background-size:cover;top:10%}
+.second[data-family="reply"][data-land*="family-"] .words{max-width:42%;left:4%}
+.second[data-stage="ash"] .view-field:has(.shrine) .hero-body.solo{left:12%}
+.second[data-stage="westGate"] .view-field .hero-body{left:9%}
+.second[data-stage="sea"] .view-field .hero-body.solo {left:16%}
 .second[data-stage="river"] .hero-body.solo {
   bottom: 31%;
   left: 28%;
@@ -1388,6 +1455,18 @@ const notes = computed(() => {
   bottom: 25%;
 }
 .second .view-field { isolation: isolate; }
+.second[data-practice] {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.second[data-practice] .view-land {bottom:0}
+.second[data-practice] .action-bank,
+.second[data-practice] .view-field > :is(.actor-body,.hero-body,.companion-figure) {display:none}
+.second[data-practice] .view-field > :is(.words,h1) {position:relative;z-index:8;pointer-events:none}
+.second[data-practice] .view-field h1 {margin:2vh 0 1vh;text-shadow:0 1px 4px #071817,0 2px 12px #071817}
+.second[data-practice] .view-field .words {max-width:min(84%,48em);padding:.38em 1em;pointer-events:auto}
+.second[data-practice]:before {background:linear-gradient(#07181890,transparent 40%,transparent 64%,#071818a6)}
+.second[data-homeward] .view-land.changing ~ .action-bank {
+  opacity:0;
+  pointer-events:none;
+}
 .second .view-field:has([data-field=manual]) .hero-body.solo { left:10% }
 .second .view-field:has(.prop.vista) .hero-body.solo { left:3% }
 .second .view-field:has(.prop.relic) .hero-body.solo { left:12% }
@@ -1398,13 +1477,32 @@ const notes = computed(() => {
 .second .action-bank { position: relative; z-index: 1; }
 .second > .notes { z-index: 3; }
 .second[data-high="true"] .view-field:has(.court) .hero-body.solo {left: 5%;bottom:22%;height:45%;}
+/* Previewing a road keeps the same controls. Do not drop keyboard focus
+   while the new painting decodes, including when closing with Escape. */
+.second[data-stage="roads"] .view-land.changing ~ .view-field :deep(.field) {
+  visibility: visible;
+}
+/* The pass shows the whole animal below the route heading, before entry. */
+.second:is([data-glimpse="snow"],[data-glimpse="estate"]) .view-land {
+  top: 21%;
+  right: clamp(245px, 21vw, 375px);
+  background-position: center top;
+  mask-image: linear-gradient(transparent, black 8%);
+}
+.second[data-stage="ridge"][data-land="ridge-bank"] .view-land {
+  transform: scaleX(-1);
+  background-position: right bottom;
+}
+.second[data-stage="ridge"][data-land="ridge-bank"] .actor-body {
+  bottom: 13%;
+}
 .second .view-land.courtyard {background-position:right center;right:clamp(292px,25vw,420px);mask-image:linear-gradient(to right,black 95%,transparent);}
 .second[data-stage="spring"]:not(.fighting) .hero-body {left:6%;bottom:20%;}
 .second[data-stage="spring"]:not(.fighting) .actor-body {right:5%;bottom:21%;height:45%;}
 .second .actor-body[data-actor="门外残念"] img {opacity:.76;filter:brightness(.72) saturate(.45) drop-shadow(0 0 12px #abecff);}
 .second[data-high="false"][data-stage="split"] .hero-body { left: 4%; }
 .second[data-high="false"][data-stage="split"] .actor-body { right: 3%; }
-.second[data-high="true"]:not(.fighting):is([data-stage="release"],[data-stage="verdict"],[data-stage="heart"],[data-stage="afterbolt"],[data-stage="test"],[data-stage="seals"],[data-stage="one"],[data-stage="oldCourt"],[data-stage="oldHome"],[data-stage="oldFerry"]) .hero-body.solo { left: 13%; }
+.second[data-high="true"]:not(.fighting):is([data-stage="release"],[data-stage="verdict"],[data-stage="heart"],[data-stage="afterbolt"],[data-stage="test"],[data-stage="seals"],[data-stage="one"],[data-stage="oldCourt"],[data-stage="oldHome"],[data-stage="oldFerry"],[data-stage="oldHall"]) .hero-body.solo { left: 13%; }
 .second .view-field:has([data-commit]) .response { visibility:hidden; }
 .second .response {
   z-index: 2;
@@ -1543,6 +1641,13 @@ const notes = computed(() => {
   bottom: 23%;
   height: 43%;
 }
+/* The near bank sits below the waterline and the suspended bridge. */
+@media (min-width: 981px) and (min-height: 620px) {
+  .second.fighting[data-stage="frontier"] .hero-body { left: 19%; bottom: 16%; }
+  .second.fighting[data-stage="frontier"] .actor-body { right: 12%; bottom: 21%; }
+  .second.fighting[data-stage="fire"] :is(.hero-body, .actor-body),
+  .second.fighting[data-stage="cliff"] .hero-body { bottom: 19%; }
+}
 .second .response {
   max-height: 17%;
   box-sizing: border-box;
@@ -1612,6 +1717,19 @@ const notes = computed(() => {
 .second[data-stage="finish"][data-finale] .actor-body {height:43%;bottom:16%;right:15%}
 .second[data-stage="finish"][data-finale] .hero-body {left:15%;bottom:16%}
 .second .action-bank [data-next-page] {border-color:#eac578;color:#ffdf97}
+.move-study {
+  display:grid; grid-template-columns:repeat(3,1fr); align-items:end;
+  margin:.35em 0 .15em; padding:.28em .25em .16em;
+  background:linear-gradient(90deg,#c4b388,#f0dfb3 52%,#c4b388);
+  color:#273932; border-block:2px double #775d34;
+}
+.move-study i {
+  display:block; width:100%; aspect-ratio:2;
+  background-size:200% 200%; background-repeat:no-repeat;
+}
+.move-study i:nth-child(2) {background-position:100% 0}
+.move-study i:nth-child(3) {background-position:0 100%}
+.second .read-move .move-study small {grid-column:1/-1;text-align:center;color:#25382e;font-size:.92em;letter-spacing:.08em}
 .second .read-move {font-size:.94em;color:#ffe4ab; text-wrap:balance}
 .second .read-move button {font-size:.93em;color:#9fe4da;padding:.22em .65em}
 .second .read-move span {margin:0 0 .25em}

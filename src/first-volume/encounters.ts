@@ -1,29 +1,34 @@
 import { secretBeat } from "../combat";
 import { roadPeople } from "../presentation/volume-people";
+import type { State } from "../world";
+import { openingLesson, repeatTrial } from "./lessons";
+import { chasingYan } from "./yan-rematch";
 import type { Foe, Volume } from "./state";
 const creature = "qi-people-beasts/";
+const drawingSword = "arena-peers/peizhufeng-step";
+const bracing = "arena-peers/gongyan-step";
 export const rivals = {
   pei: [
     "裴逐风",
-    "characters/peizhufeng",
-    "剑尖扬尘|只见衣角，不见脚步|沉肩回锋",
+    drawingSword,
+    "剑尖直逼胸口|衣角先动，剑光却在另一侧|回锋时腕下空了一寸",
   ],
-  gong: ["巩砚", "characters/gongyan", "肩头压低|空踏车辙|收脚换劲"],
+  gong: ["巩砚", bracing, "沉肩推掌，劲透车辕|脚踏车辙，掌劲却未吐|收掌换劲，肋下露空"],
   marten: [
     "逐香灵貂",
-    creature + "herb-marten",
-    "前爪蹬石|两丛药叶齐动|露出白腹",
+    "guest-duel/marten",
+    "尾巴高翘，伏身要扑药篓|颈铃在左，貂影却窜向右边|前爪才落地，后足还悬着",
   ],
   guard: [
     "试刀师兄",
     "foundation-journey/ferry-guard",
-    "翻腕重斩|木刀交错|回身换手",
+    "双手送棍，劲透护腕|棍影分作两道，铜铃只响了一声|木棍撤回，胸前空了半步",
   ],
-  copper: ["兕面铜卫", "characters/golem", "握拳过顶|铜面重影|胸甲张开"],
+  copper: ["兕面铜卫", "bestiary/bronze", "铜臂横扫，双角前倾|两道拳影，只有一处红枢在转|铜臂甩过，肋下铜缝张开"],
   badger: [
     "赤背岩獾",
     "scene2d/redback-badger-v1",
-    "俯身猛扑|倒影先动|侧腹露白",
+    "赤背弓起，连蹬两下扑来|石屑向左，爪痕却折向右|前爪陷进碎石，侧腹露白",
   ],
   snake: [
     "青鳞蟒",
@@ -33,48 +38,48 @@ export const rivals = {
   yan: [
     "严策",
     roadPeople.严策,
-    "卷袖断索|剑影落在水上|回剑护腰",
+    "卷袖压剑，直取手腕|剑影落在水上，袖口却没动|收剑护腰，肩头露空",
   ],
   duan: [
     "段厉",
     "characters/raider",
-    "刀背下沉|脚尖却对着包袱|刀鞘磕石，右肋空了",
+    "举刀劈落，刃风压肩|刀尖指喉，手腕却转向篓带|刀锋掠空，右肋露了出来",
   ],
   idol: [
     "巡廊石傀",
     "scene2d/corridor-guardian-v1",
-    "石掌高举|两影只有一行脚印|关节卡住",
+    "石拳抬高，迎面砸下|廊下两道石影，只有一行湿脚印|肘间石轴卡住了",
   ],
   lord: [
     "守台石傀",
     "scene2d/platform-guardian-v1",
-    "双臂重砸|碎石向里飞|胸前阵眼大开",
+    "双拳当头砸下|两臂未动，碎石先向阵眼倒飞|石拳分开，胸前圆阵大开",
   ],
   race: [
     "严策",
     roadPeople.严策,
-    "拢袖出剑|短剑藏在袖里|足下碎石松动",
+    "拢袖出剑，直逼咽喉|剑尖一偏，袖底另有一道寒光|回锋已慢，握剑的腕子露了出来",
   ],
   spider: [
     "守芝灵兽",
     creature + "herb-marten",
-    "利爪抓向咽喉|金毛落在假根上|跳起时腹下空了",
+    "白尾一甩，利爪抓向咽喉|尾影扫过假芝，真爪藏在叶下|跃起护芝，白腹露出一线",
   ],
   thief: ["夺药客", "characters/raider", "刀尖钩向匣带|脚尖转向山口|踉跄露背"],
   rank: [
     "裴逐风",
-    "characters/peizhufeng",
+    drawingSword,
     "沉肩连斩|收剑是假|提气前有半步空当",
   ],
-  banner: ["巩砚", "characters/gongyan", "撞肩逼近|假踏半步|换足卸劲"],
+  banner: ["巩砚", bracing, "弓步推掌，直逼胸口|掌影一晃，脚下只踏了半步|换足卸劲，身侧露空"],
   hunter: [
     "护巢岩獾",
     "scene2d/redback-badger-v1",
-    "亮爪压身|林中双影|侧腹露白",
+    "守在洞前，亮爪压身|洞口尘土翻卷，岩壁上兽影分作两道|急转护巢，露出侧腹",
   ],
   smith: [
     "裴逐风",
-    "characters/peizhufeng",
+    drawingSword,
     "斜剑压腕|剑穗晃出双影|换手间剑穗垂地",
   ],
   chi: ["陆迟", "characters/luchi", "提剑直劈|袖里藏锋|翻腕露出肋下"],
@@ -86,12 +91,12 @@ export const rivals = {
   rescue: [
     "嗅血岩獾",
     "scene2d/redback-badger-v1",
-    "探爪扑向担架|倒影先动|跃起露出腹下",
+    "探爪扑向担架|兽影追着血迹，爪声却在身后|扑过了头，露出腹下",
   ],
   heron: [
     "护炉师兄",
-    "foundation-journey/ferry-guard",
-    "重剑横扫|剑穗未动|回身护炉",
+    "hero-male/foundation-guard",
+    "木剑高举，剑气压向肩头|袖影遮住剑尖，听见两声破风|收剑回护，腕下门户大开",
   ],
 } as const;
 
@@ -125,6 +130,12 @@ const tiers = {
   readonly [number, number, number, "human" | "array" | "beast"]
 >;
 export const responses = ["guard", "discern", "strike"] as const;
+export function sparringGoal(v: Volume) {
+  if (v.foe !== "pei" && v.foe !== "gong") return "";
+  if (v.edge >= 2) return "已破两招，稳住最后一合";
+  if (v.turn === 2) return v.edge ? "还须再破一招" : "只剩一合，已来不及破两招";
+  return "破招 " + v.edge + "/2 · 限三合";
+}
 export function opponent(v: Pick<Volume, "foe" | "economy">) {
   const [hp, attack, stage, kind] = tiers[v.foe];
   return {
@@ -145,12 +156,32 @@ export function changing(v: Volume) {
       : 34;
   return v.roll >= threshold;
 }
-export function tell(v: Volume) {
+export function tell(v: Volume, includeWarning = true, concealed = false) {
   const beat=secretBeat(0,v.foe,v.turn);
   if(beat?.impact)return beat.clue;
   return (
-    (changing(v) ? "忽地变招，" : "") + rivals[v.foe][2].split("|")[v.roll % 3]! + (beat?"。"+beat.clue:"")
+    (concealed ? "忽地变招，气机未明" :
+      (changing(v) ? "忽地变招，" : "") + rivals[v.foe][2].split("|")[v.roll % 3]!) +
+    (beat && includeWarning ? "。" + beat.clue : "")
   );
+}
+
+// Forecast, on-stage stance and words must reveal exactly the same opening.
+export function incoming(s: State) {
+  const v = s.qiJourney.volume!;
+  const { foe, flags: f } = v;
+  const beat = secretBeat(0, foe, v.turn);
+  const expected = beat?.impact ? beat.answer : responses[v.roll % 3]!;
+  const lesson = openingLesson(s);
+  const repeat = !v.turn ? repeatTrial(s, v.route) : undefined;
+  const knownMove = repeat?.foe === foe ? repeat.receipt : "";
+  const rematch = !v.turn && chasingYan(s) ? "凝元分劲，截住袖剑" : "";
+  const opening = Math.max(lesson || knownMove || rematch ? 1 : 0, familiar(v, s.journey.main));
+  const learned = v.turn < opening || (f.clue && foe === "badger") ||
+    (foe === "duan" && f.tunnel && !f.lied && !f.cut);
+  const concealed = !beat?.impact && !learned && changing(v) &&
+    !(expected === "discern" && (f.ready || (opponent(v).kind === "array" && f.trace)));
+  return { beat, expected, lesson, knownMove, rematch, opening, concealed };
 }
 export function heardYan(v: Volume) {
   const f = v.flags;

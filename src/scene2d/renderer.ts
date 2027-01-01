@@ -13,8 +13,7 @@ import type { SceneObject } from "./opening";
 import { createActionPlayer } from "./action-player";
 import { planWalkWithin, sceneWalkArea } from "./navigation";
 import { approachPoint, groundScale, coveredArtworkPoint, coveredWalkArea } from "./stage-geometry";
-import { shrineGateCenter } from "./shrine-props";
-const cordStrands = [[4, 0x451f19, .8], [2.8, 0x9c412e, 0], [.85, 0xcd7851, -.65]] as const;
+const cordStrands = [[4, 0x392c1c, .8], [2.8, 0x89704d, 0], [.85, 0xb49d79, -.65]] as const;
 const cordFolds = [
   [3, 10], [3, 18], [0, 23], [-4, 23], [-7, 19], [-6, 10], [0, 1],
   [-2, 11], [-5, 17], [-9, 18], [-11, 14], [-8, 7], [-2, 3],
@@ -76,7 +75,6 @@ export function mountStage(
   let actor: Phaser.GameObjects.Sprite | undefined;
   let shadow: Phaser.GameObjects.Ellipse | undefined;
   let readiness: Phaser.GameObjects.Ellipse | undefined;
-  let ring: Phaser.GameObjects.Arc | undefined;
   let rescuedWorker: Phaser.GameObjects.Image | undefined;
   let current: Phaser.Scene | undefined;
   let destroyed = false;
@@ -135,29 +133,17 @@ export function mountStage(
       placeActor(); config.onMotion?.(next.moving);
     },
   });
-  const applyState = () => {
+  const applyState = (atStairs = state.rescued) => {
     for (const prop of sceneProps) prop.setVisible(!state.hideSceneProps);
     rescuedWorker?.setVisible(state.rescued);
-    readiness?.setVisible(state.prepared).setAlpha(state.rescued ? 0.12 : 0.3);
-    if (!ring || !current) return;
-    current.tweens.killTweensOf(ring);
-    const quiet = settled || state.rescued;
-    ring
-      .setAlpha(1)
-      .setFillStyle(0x71dfce, quiet ? 0.025 : 0.11)
-      .setStrokeStyle(
-        3 * unit,
-        quiet ? 0xc6dab2 : 0x67e5d3,
-        quiet ? 0.12 : 0.65,
-      );
-    if (!config.reduced && !quiet)
-      current.tweens.add({
-        targets: ring,
-        alpha: 0.45,
-        duration: 1400,
-        yoyo: true,
-        repeat: -1,
-      });
+    readiness?.setVisible(state.prepared && !settled && config.sceneKey!=="shrine").setAlpha(state.rescued ? 0.12 : 0.3);
+    const lu=people.get("exit");
+    if(lu && config.sceneKey==="shrine"){
+      const pose=atStairs?"assist":state.method==="guide"?"hemp":"exit";
+      if(lu.texture.key!==pose && current?.textures.exists(pose)){
+        lu.setTexture(pose).setScale((pose==="exit"?228:192)*unit*groundScale(lu.y,height)/lu.height);
+      }
+    }
   };
   class OpeningStage extends Phaser.Scene {
     private weather?: Phaser.GameObjects.Graphics;
@@ -166,7 +152,7 @@ export function mountStage(
     private bellSignalAt?: number;
     private cordSignalAt?: number;
     private drawReturnCord(g: Phaser.GameObjects.Graphics, time: number) {
-      const guide = people.get(config.sceneKey === "shrine" ? "exit" : "luchi");
+      const guide = people.get("luchi");
       if (!guide || !actor) return;
       const side = actor.x < guide.x ? -1 : 1;
       const x = guide.x + side * guide.displayWidth * .23;
@@ -200,7 +186,6 @@ export function mountStage(
     private drawPreparation(time: number) {
       if (!this.preparation) return;
       const g = this.preparation.clear();
-      if (config.sceneKey === "shrine" && state.method === "guide" && !state.rescued) this.drawReturnCord(g, time);
       if (config.sceneKey !== "apothecary") return;
       this.drawReturnCord(g, time);
       if (!state.prepared) return;
@@ -245,7 +230,12 @@ export function mountStage(
         if (config.pouchOnLanding) this.load.spritesheet("pouch-carry", ferryCarryArt, { frameWidth:512, frameHeight:512 });
       }
       if(config.sceneKey === "apothecary")this.load.image("wenheng", "/art/characters/wenheng.webp");
-      if(config.sceneKey === "apothecary" || config.sceneKey === "shrine") this.load.spritesheet("opening-people", "/art/scene2d/opening-people-v1.png", {frameWidth:627,frameHeight:1254});
+      if(config.sceneKey==="shrine"){
+        this.load.image("hemp","/art/old-friends/lu-hemp.webp");
+        this.load.image("assist","/art/old-friends/lu-assist.webp");
+        this.load.image("worker-free","/art/old-friends/worker-free.webp");
+      }
+      if(config.sceneKey === "apothecary") this.load.spritesheet("opening-people", "/art/scene2d/opening-people-v1.png", {frameWidth:627,frameHeight:1254});
       if(config.heroSequence && (config.sceneKey === "apothecary" || config.sceneKey === "shrine")) this.load.spritesheet("hero-sequence",config.heroSequence.url,{frameWidth:config.heroSequence.frameWidth,frameHeight:config.heroSequence.frameHeight});
       if (config.heroWalk) this.load.spritesheet("hero-walk", config.heroWalk.url, { frameWidth: config.heroWalk.frameWidth, frameHeight: config.heroWalk.frameHeight });
       if (config.heroAction) this.load.image("hero-action", config.heroAction);
@@ -297,21 +287,15 @@ export function mountStage(
         if(person)people.set(o.id,art);
         if(o.id === "herbs") shrineHerbs = art;
       }
-      if(this.textures.exists("opening-people")) {
+      if(this.textures.exists("opening-people") || this.textures.exists("worker-free")) {
         if(config.sceneKey === "apothecary") {
           const npc=this.add.image(width*.22,height*.72,"wenheng").setOrigin(.5,.99).setDepth(height*.72);
           npc.setScale(230 * unit / (npc.height * .97));people.set("medicine",npc);
         }
         if(config.sceneKey === "shrine") {
-          rescuedWorker=this.add.image(width*.34,height*.80,"opening-people",1).setOrigin(.5,.99).setDepth(height*.80);
-          rescuedWorker.setScale(215 * unit / (rescuedWorker.height*.97));people.set("worker",rescuedWorker);
+          rescuedWorker=this.add.image(width*.335,height*.80,"worker-free").setOrigin(.5,.99).setDepth(height*.80);
+          rescuedWorker.setScale(195 * unit / rescuedWorker.height);people.set("worker",rescuedWorker);
         }
-      }
-      if (config.gate) {
-        const gate = shrineGateCenter(width, height);
-        ring = this.add
-          .circle(gate.x, gate.y, 106 * unit)
-          .setDepth(0);
       }
       if (this.textures.exists("hero")) {
         readiness = this.add.ellipse(
@@ -345,6 +329,7 @@ export function mountStage(
       applyState();
       performance=createActionPlayer(this,{initial:state,reduced:()=>config.reduced || !!environment?.reduced() || document.hidden,width,height,unit,sceneKey:config.sceneKey,
         hero:actor,worker:rescuedWorker,shadow,onCaption:config.onPerformance,
+        onRescueStep:step=>applyState(step===2),
         restore:(sequence,reason)=>{
           if(sequence === "rescue" && reason !== "disposed" && reason !== "replaced") motion.reset({x:width*.41,y:height*.82});
           actor?.setTexture("hero");placeActor();applyState();}});
@@ -540,21 +525,11 @@ export function mountStage(
     },
     sync(next) {
       if (!next.firstBreath) breathElapsed=breathDuration;
-      const justRescued = !state.rescued && next.rescued;
       const changed =
         (!state.prepared && next.prepared) || (!state.rescued && next.rescued);
       if (changed) stopWalking();
       state = { ...next };
       applyState();
-      // A single dispersing ring only after the persisted rescue transition.
-      // Loading an already rescued save does not replay it.
-      if (justRescued && current && config.gate && !config.reduced) {
-        const gate = shrineGateCenter(width, height);
-        const release = current.add.circle(gate.x, gate.y, 106 * unit)
-          .setStrokeStyle(3 * unit, 0xe6d7a4, .8).setDepth(height);
-        current.tweens.add({ targets: release, scale: 1.6, alpha: 0, duration: 700,
-          onComplete: () => release.destroy() });
-      }
       performance?.sync(next);
     },
     destroy() {
@@ -571,7 +546,6 @@ export function mountStage(
       actor = undefined;
       shadow = undefined;
       readiness = undefined;
-      ring = undefined;
     },
   };
 }

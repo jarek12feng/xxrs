@@ -244,7 +244,7 @@ export function oldRoad(p: Page) {
           "swordFriend",
           "循第三道剑痕找裴逐风",
           o.betray ? "灯下欠他半步" : "有人在石后磨剑",
-          () => go("fourth", "剑刃擦过石面，留下半圈霜。", "sword-passing"),
+          () => go("fourth", "剑刃擦过石面，留下半圈霜。裴逐风展开剑谱，末行只落了半笔。", "sword-passing"),
         );
       if (f.record && q.sides.snow.step < 3)
         add("inspectGate", "重入西门", "试残阵，对照两张门令", () =>
@@ -288,30 +288,45 @@ export function oldRoad(p: Page) {
       break;
     case "westGate": {
       const ji = lifeAt(lives.ji, s.month);
+      const consult = !f.diagnosis && !v.duel && !lifeAt(lives.wen,s.month).gone && (s.month<720 || s.month>=768);
+      if(consult) add("seeWen","请温蘅对照两道封令","翻看原诊页，查失踪的人",()=>{
+        f.diagnosis=true;
+        go("westGate","她拿针尖挑起粘在一起的两页。主门落闸时，西门还在往回送人。","cloth-lift");
+      });
+      if(f.diagnosis && !f.pullRope && q.won.includes("snow")){
+        add("lineTest","随温蘅试一次备用引绳","到避风石后，听回声",()=>{
+          f.pullRope=true;
+          go("westGate","你把绳头绕过石角。一收一放，崖下传回三声轻叩。","stone-echo");
+        });
+      }
+      const healer=f.diagnosis && !v.duel && !lifeAt(lives.wen,s.month).gone && (s.month<720 || s.month>=768);
       show(
         "雪线 · 西门",
-        !q.won.includes("snow")
+        healer ? f.pullRope ? "温蘅将归绳往回收了三寸。“照这个长度留绳，后面的人摸黑也能上来。”"
+          : "温蘅压住诊页。“主门令在前，西门令在后。这几个人是我亲手救回来的。你看，归队册里少了他们。”"
+        : !q.won.includes("snow")
           ? here && !ji.gone
-            ? "季衡按着主门令。“我验过主门，没去西门。你看，韩肃的封令底下，还压着卖阵石的凭单。”"
+            ? "季衡展开封令，臂上还绕着归绳。“我验过主门，没去西门。你看，韩肃的封令底下，还压着卖阵石的凭单。”"
             : "季衡的主门令下压着韩肃的西门封令和售石凭单。西门阵线竟是完好的。"
-          : "温蘅的原诊页比归队册多了几行。旁边补了一笔小字，「伤者是我亲手验的。少报的人，也由我来补。」",
+          : (here && !ji.gone ? "季衡收绳，向你长揖。" : "") +
+            "温蘅的原诊页比归队册多了几行。旁边补了一笔小字，「伤者是我亲手验的。少报的人，也由我来补。」",
         "snow-gates",
-        here && !ji.gone && !q.won.includes("snow") ? "季衡" : "",
+        healer?"温蘅":here && !ji.gone ? "季衡" : "",
       );
       if (!q.won.includes("snow"))
         fight(
           "testGate",
-          "以身试西门残阵",
-          "西门可否接人，须试过才知",
+          "斩开蚀阵木魈的双镰",
+          "树根扣着绳槽，试一试西门归引",
           "west",
           (win) => {
             if (win) {
               won("snow");
               go(
                 "westGate",
-                "你将剑压入绳槽。主门冰封，西门仍能送出一道归引。",
+                "木镰折断，树根从绳槽里缩了回去。你压下剑锋，西门果然送出一道归引。",
               );
-            } else go("snow", "西门吐出一阵寒风。可疗伤后再来，取晶不必等。");
+            } else go("snow", "木镰封住了绳槽。可整备再来，取晶不必等。");
           },
         );
       else

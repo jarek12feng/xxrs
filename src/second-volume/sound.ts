@@ -70,10 +70,11 @@ export function secondMusic(s: State): MusicCue | undefined {
     case "trial":
       return "grand-ruins";
     case "division":
-    case "pact":
       return "mist-lamp";
+    case "pact":
+      return f.snatch ? "sealed-depths" : "mist-lamp";
     case "inherit":
-      return f.snatch ? "one-brush" : "two-brushes";
+      return f.snatch ? "one-brush" : "grand-ruins";
     case "seal":
     case "fire":
     case "cliff":

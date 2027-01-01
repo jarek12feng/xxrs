@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Initiation } from "./state";
 import type { Intent } from "../core";
+import BraidedRope from "../presentation/BraidedRope.vue";
 defineProps<{ practice: Initiation["practice"]; busy: boolean }>();
 defineEmits<{ act: [intent: Intent] }>();
 </script>
@@ -35,13 +36,11 @@ defineEmits<{ act: [intent: Intent] }>();
         stroke="#351f11"
         stroke-width="3"
       />
-      <path
+      <BraidedRope
         v-for="x in [46, 394]"
         :key="x"
-        :d="'M' + (x - 9) + ' 19l4 32 5-33 3 33 5-33'"
-        stroke="#ab8750"
-        stroke-width="4"
-        fill="none"
+        :d="'M' + (x - 9) + ' 19q-3 14 4 32q4 3 5-3l-3-29q0-5 5 0l5 31q5 5 6-1l-5-31'"
+        :width="5"
       />
       <path
         class="mark"
@@ -64,15 +63,15 @@ defineEmits<{ act: [intent: Intent] }>();
         />
       </g>
       <g class="cord">
-        <path
+        <BraidedRope :width="7"
           :d="
             practice === 'passed'
-              ? 'M94 150q-36 10 2 13t-4-12L96 26'
-              : 'M78 192L142 28'
+              ? 'M105 171Q65 144 78 157Q102 166 113 155Q114 148 92 150L96 26'
+              : 'M78 192Q119 102 142 28'
           "
         />
-        <path v-if="practice === 'passed'" d="M248 30Q283 31 293 32" />
-        <path
+        <BraidedRope v-if="practice === 'passed'" d="M248 30Q283 31 293 32" :width="7" />
+        <BraidedRope :width="7"
           :d="
             practice === 'retry'
               ? 'M293 30L346 142q36 17 0 17t-3-15'
@@ -80,7 +79,8 @@ defineEmits<{ act: [intent: Intent] }>();
           "
         />
         <g class="load">
-          <path d="M146 27Q136 15 132 29L169 131M293 31q-3-18-13-3l-12 102" />
+          <BraidedRope d="M146 27Q136 10 132 29L169 131" :width="7" />
+          <BraidedRope d="M293 31q-3-23-13-3l-12 102" :width="7" />
           <path
             d="M161 128l14 54q48 12 85 0l12-54Z"
             fill="url(#wicker)"
@@ -139,11 +139,22 @@ svg {
 }
 .load {
   transform-origin: 216px 28px;
-  transform: rotate(-6deg);
+  transform: skewX(5deg);
   transition: transform 0.72s ease-out;
 }
 [data-state="retry"] .load {
-  transform: rotate(-14deg);
+  transform: skewX(12deg);
+}
+.load > :is(path, ellipse) {
+  transform-origin: 216px 128px;
+  transform: rotate(-5deg);
+  transition: transform 0.72s ease-out;
+}
+[data-state="retry"] .load > :is(path, ellipse) {
+  transform: rotate(-10deg);
+}
+[data-state="passed"] .load > :is(path, ellipse) {
+  transform: none;
 }
 [data-state="retry"] .mark {
   stroke: white;
@@ -169,7 +180,7 @@ svg {
   outline: 1px solid #ffecb0;
 }
 @media (prefers-reduced-motion: reduce) {
-  .load {
+  .load, .load > :is(path, ellipse) {
     transition: none;
   }
 }

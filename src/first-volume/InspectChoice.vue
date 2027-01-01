@@ -7,7 +7,7 @@ const props = defineProps<{
   forge: boolean;
   locked: boolean;
 }>();
-defineEmits<{ take: [id: string] }>();
+const emit = defineEmits<{ take: [id: string]; preview: [id: string] }>();
 const chosen = ref("");
 const item = computed(() => props.choices.find((a) => a.id === chosen.value));
 const read = ref<HTMLElement>();
@@ -15,16 +15,18 @@ let origin: HTMLElement | null;
 async function inspect(id: string, event: Event) {
   origin = event.currentTarget as HTMLElement;
   chosen.value = id;
+  if (!props.forge) emit("preview", id);
   await nextTick();
   read.value?.focus();
 }
 function close() {
   chosen.value = "";
+  if (!props.forge) emit("preview", "");
   origin?.focus();
 }
 const examples: Record<string, string> = {
   blade: "你照图追了一剑。剑尖够到了落叶，胸前却露出一片空门。",
-  spring: "你拈下一叶含在舌底。掌心的伤口不再疼了，草叶也枯了。",
+  spring: "你俯身按住草叶。掌心的伤口不再疼了，指缝间的叶子却枯了。",
   breath: "你守住第一口气。风揭起书角，一道气刃沿着虚影追了出去。",
 };
 </script>
@@ -124,6 +126,17 @@ article {
 }
 article:focus {
   outline: none;
+}
+@media (min-width:851px) {
+  .objects:not(.forge) article {
+    left:38%; width:34%; bottom:43%; max-height:36%;
+    padding:.65em; font-size:.94em; border-radius:4px;
+  }
+  .objects:not(.forge) article p {margin:.12em 0 .4em}
+  .objects:not(.forge) article button {margin:.15em; padding:.32em .5em}
+  .objects:not(.forge) button[aria-expanded="true"] img {
+    filter:drop-shadow(0 0 6px #fcdc8e);
+  }
 }
 article button {
   margin: 0.3em;

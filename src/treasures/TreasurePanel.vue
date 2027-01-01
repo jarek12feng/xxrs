@@ -26,6 +26,7 @@ import LoadoutComparison from "./LoadoutComparison.vue";
 import "../presentation/collection.css";
 import { type State, type Intent } from "../world";
 import ItemArt from "../presentation/ItemArt.vue";
+import { inventoryArtId } from "../presentation/art";
 import { treasures, treasureIds } from "./catalog";
 import { treasureQuote, type TreasureAction } from "./rules";
 const props = defineProps<{ game: State; busy: boolean; inBag?: boolean }>();
@@ -82,7 +83,7 @@ function act(action: TreasureAction) {
           <button v-for="entry in entries" :key="entry.id" :class="{ absent: !entry.rank }"
             :aria-pressed="entry.id === selected?.id" @click="chosen = entry.id">
             <span v-if="entry.active" class="equipped-seal">出战</span>
-            <ItemArt :id="entry.id" :size="56" />
+            <ItemArt :id="inventoryArtId(game, entry.id)" :size="56" />
             <strong>{{ entry.definition.name }}</strong>
             <small>{{ entry.rank ? '占用 ' + controlCosts[entry.id] : '未持有' }}</small>
           </button>
@@ -122,7 +123,7 @@ function act(action: TreasureAction) {
       <div class="collection-detail">
         <div v-if="game.realm >= 2" class="treasure-grid">
           <article v-for="id in artifacts" :key="id" v-show="selected?.id === id">
-            <ItemArt :id="id" :size="58" />
+            <ItemArt :id="inventoryArtId(game, id)" :size="58" />
             <h4>{{ getEquipment(id).name }}</h4>
             <p v-if="vaultPrize(game)?.tool===id">{{vaultNote(game)}}</p>
             <p>

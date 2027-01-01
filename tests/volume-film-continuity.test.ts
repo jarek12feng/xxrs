@@ -6,9 +6,49 @@ import { journey } from "../docs/verification/second-volume-1228/play";
 import { createPlayerGame, dispatch, migrateSave, type State } from "../src/core";
 import { volumeFilm } from "../src/high-realms/films";
 import { heartMemory } from "../src/high-realms/heart-mirror";
+import { freshHigh } from "../src/high-realms/state";
+import { freshSecond } from "../src/second-volume/state";
 import { highView } from "../src/high-realms/rules";
 import FieldDecisions from "../src/second-volume/FieldDecisions.vue";
 import { view } from "../src/second-volume/rules";
+
+it("断台接腕绳只在手边显出绳结，接稳后收起", async () => {
+  const game = createPlayerGame("江畔", "wood", 1937, "insightful", "male");
+  game.second = freshSecond(game);
+  game.second.scene = "split";
+  const rope = { id: "rope", text: "接腕绳", hint: "", blocked: "" };
+  const render = (actions: typeof rope[]) => renderToString(h(FieldDecisions, { game, actions, locked: false }));
+  const he = { ...rope, id: "he", text: "托贺崇右臂" };
+  const before = await render([he, rope]);
+  expect(before).toContain('data-field="rope"');
+  expect(before).toContain("/art/oath-cinema/cord.webp");
+  game.foundationJourney.cliff = { turns: ["rope"] };
+  const after = await render([he]);
+  expect(after).toContain("腕绳已紧");
+  expect(after).not.toContain("cord.webp");
+});
+
+it("试雷与六印的逆流贴在对应现场选项，换起始月也随之换边", async () => {
+  const game = createPlayerGame("江畔", "wood", 1937, "insightful", "male");
+  game.second = freshSecond(game);
+  game.high = freshHigh(game);
+  for (const scene of ["test", "seals"] as const) {
+    game.high.scene = scene;
+    const site = scene === "test" ? "inkstone" : "undercurrent";
+    const actions = [0, 1].map(i => ({ id: "seek-" + site + "-" + i, text: "探水", hint: "", blocked: "" }));
+    for (const started of [100, 101]) {
+      game.high.started = started;
+      const html = await renderToString(h(FieldDecisions, { game, actions, locked: false }));
+      const signs = html.split("</button>").filter(tag => tag.includes("water-sign"));
+      expect(signs).toHaveLength(2);
+      const moving = signs.filter(tag => tag.includes("rising"));
+      expect(moving).toHaveLength(1);
+      const side = scene === "test" ? 1 - started % 2 : started % 2;
+      expect(moving[0]).toContain('data-field="' + actions[side].id + '"');
+      expect(moving[0].includes("reflection")).toBe(scene === "test");
+    }
+  }
+});
 
 function checkLegacyCommands(s: State) {
   const retired = [

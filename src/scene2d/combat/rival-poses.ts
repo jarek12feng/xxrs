@@ -34,11 +34,25 @@ function rivalPose(name: string) {
   return rivalPoses[actor as keyof typeof rivalPoses];
 }
 
+// Match both the named role and its current clothes. A later breakthrough
+// must never quietly put an earlier costume back on the combatant.
+const realmDuels = new Map<string, readonly string[]>([
+  [rivalPoses.罗砺, ["luo-foundation"]],
+  [rivalPoses.顾沧遥, ["gu-golden"]],
+  [rivalPoses.纪闻霜, ["ji-nascent"]],
+  [rivalPoses.沈渡虚, ["shen-nascent"]],
+  [rivalPoses.叶问苓, ["ye-golden"]],
+  [rivalPoses.阮芷, ["ruan-golden-ready", "ruan-nascent-ready"]],
+]);
+
 export function dressedSheet(name: string, portrait?: string) {
   if (portrait?.startsWith("/art/peer-realms/")) {
-    if (portrait.endsWith("/he-nascent-ready.webp")) return "/art/returning-attire/he.webp";
-    // Only use the old atlases when the costume still matches.
-    if (!/\/(he-golden-ready|gu-golden|ye-golden)\.webp$/.test(portrait)) return;
+    const role = rivalPose(name);
+    if (!role) return;
+    if (role === rivalPoses.贺崇 && portrait === "/art/peer-realms/he-nascent-ready.webp")
+      return "/art/returning-attire/he.webp";
+    const outfit = realmDuels.get(role)?.find(key => portrait === "/art/peer-realms/" + key + ".webp");
+    return outfit && "/art/realm-duels/" + outfit.replace(/-ready$/, "") + ".webp";
   }
   return rivalSheet(name);
 }
@@ -58,6 +72,10 @@ const techniques = {
   贺崇: { guard: "镇阶", discern: "回风剑", strike: "越缆追刺" },
   沈渡虚: { guard: "镇门印", discern: "分印", strike: "召印" },
 } satisfies Partial<Record<keyof typeof rivalPoses, Record<Move, string>>>;
+
+export function hasTechniqueSheets(name: string) {
+  return Object.hasOwn(techniques, name);
+}
 
 export function rivalStance(
   s: CombatSnapshot | null,

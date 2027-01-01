@@ -65,6 +65,7 @@ import { formation } from "./formation";
 import { soul } from "./soul";
 import { combat } from "./combat";
 import { explore, prepareTravel, openPaths } from "./explore";
+import { onHomeRoad } from "./homeward";
 const finalScenes = ["stayConfirm", "split", "protect", "navigate", "mark", "beyond", "finish"];
 // Brief encounters cannot be put on hold by work, visitors or an expedition.
 // Existing saves already on a side trip or in combat must still be able to return.
@@ -72,7 +73,7 @@ function immediate(p: Page) {
   const { v } = p;
   if (v.trip || v.raid || v.council?.visit || v.duel) return false;
   return v.scene === "afterbolt" || v.scene === "lotusDuel" || v.scene.startsWith("storm") ||
-    (v.scene === "one" && p.has("walkedHome"));
+    onHomeRoad(v);
 }
 function stage(s:State){
   const p=storyStage(s)
@@ -126,6 +127,14 @@ export function highMusic(s: State) {
   const v = s.high!;
   if (!v.duel) {
     if (v.trip) return stage(s).frame.music;
+    if (!v.raid && !v.council?.visit) {
+      if (v.scene === "cross") {
+        if (v.marks.includes("proof")) return "last-manuscript" as const;
+        if (v.marks.includes("spareInk")) return "mist-lamp" as const;
+      }
+      if (v.scene === "windLetter") return "crooked-stroke" as const;
+      if (v.scene === "beyond" && v.marks.includes("loneStep")) return "parting" as const;
+    }
     if (v.scene === "seals" && s.injury && v.tries) return "parting" as const;
     if (v.scene === "finish" && v.end !== "ascend")
       return "margin-answered" as const;

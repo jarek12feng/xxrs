@@ -77,21 +77,7 @@ const veins = [
       </g>
 
       <g v-else-if="name === '回风阵'">
-        <path d="M104 117Q172 324 250 418Q232 373 355 252L433 99Q274 191 104 117"
-          fill="url(#fv-wing)" opacity=".36"/>
-        <g v-for="i in 6" :key="i" :transform="'translate('+(230+Math.sin(i)*40)+' '+(437-54*i)+') rotate('+(17-i*6)+')'">
-          <g class="drift" :style="{ animationDelay: -i*.52+'s' }">
-            <path d="M-66 0L0 -19 62 -7 61 9 -4 28 -66 16Z" fill="#263b39" stroke="#e1c68b"/>
-            <path d="M-66 0L0 -19 62 -7 -4 12Z" fill="#718379" stroke="#f5de9b" stroke-width="2"/>
-            <path d="M-13 -15L1 -8 -18 -4 -8 5 -9 18M-40 0L-4 7 40 -6" fill="none" stroke="#273c40" stroke-width="3"/>
-          </g>
-        </g>
-        <image :href="'/art/horizon-cinema/cloud.webp'" x="30" y="-99" width="440" height="440" opacity=".5"/>
-        <g v-for="i in 9" :key="i" :transform="'translate('+(251+Math.sin(i)*22)+' '+(452-i*39)+') rotate(-13) scale('+(i+1)/10+')'">
-          <path d="M-165 -63 C-364 1 17 55 195 -13 Q265 -46 103 -60 C362 -41 112 93 -127 37 Q-302 -9 -165 -63" fill="url(#fv-wing)"/>
-          <path d="M-175 -59C-362 42 146 66 202 -16" fill="none" stroke="#effbcd" stroke-width="3" class="current"/>
-          <path :transform="'translate('+(i%2 ? -172 : 147)+' -16) rotate('+(i*28)+')'" fill="url(#fv-gold)" d="M0 0Q-9 -27 41 -16Q28 7 0 0"/>
-        </g>
+        <image class="drift" href="/art/scene-signs/wind.webp" x="41" y="21" width="438" height="429"/>
       </g>
 
       <g v-else-if="name === '沉井水镜'">
@@ -167,37 +153,8 @@ const veins = [
       </g>
 
       <g v-else-if="name === '逆流'">
-        <defs>
-          <clipPath id="fv-foam">
-            <rect x="0" y="194" width="440" height="133"/>
-          </clipPath>
-          <g id="fv-spray" clip-path="url(#fv-foam)">
-            <image :href="'/art/nascent-journey/sluice-tide.webp'" width="440" height="440"/>
-          </g>
-        </defs>
-        <g class="surge">
-          <path id="fv-wall" d="M452 401Q488 108 303 66Q195 31 129 118Q49 141 64 247Q99 181 176 213Q235 230 195 299Q157 359 41 387Q204 445 452 401"
-            fill="url(#fv-sea)" stroke="#92d9dd" stroke-width="3"/>
-          <clipPath id="fv-roll"><use href="#fv-wall"/></clipPath>
-          <image :href="'/art/secret-realms/tide-eye.webp'" clip-path="url(#fv-roll)" width="490" height="430" opacity=".41" preserveAspectRatio="xMidYMid slice"/>
-          <g fill="none">
-            <path v-for="i in 11" :key="i" :d="'M'+(461-i*18)+' 401C'+(441-i*10)+' '+(96+i*23)+' '+(259+i*12)+' '+(3+i*9)+' '+(147+i*7)+' '+(113+i*7)"
-              :stroke="i%2 ? '#a0ebde' : '#103f61'" :stroke-width="i%3 ? 2 : 6" opacity=".73" class="current"/>
-            <path d="M184 362C313 284 245 131 97 179M175 343C304 240 190 169 124 187M102 374Q283 314 211 240"
-              stroke="#befbf4" stroke-width="5"/>
-          </g>
-          <use href="#fv-spray" transform="translate(205 102) rotate(-16) scale(.83) translate(-220 -270)"/>
-          <use href="#fv-spray" transform="translate(319 112) rotate(38) scale(.58) translate(-220 -270)"/>
-          <use href="#fv-spray" transform="translate(145 168) rotate(-31) scale(.56) translate(-220 -270)"/>
-          <path d="M453 409Q395 331 353 309L369 345Q309 305 259 324Q288 337 296 356Q246 350 215 331Q133 397 65 384Q231 440 433 409Z" fill="url(#fv-sea)"/>
-          <path d="M458 411Q389 373 382 350Q343 367 298 346Q344 419 184 353Q233 397 85 393Q235 454 458 411Z" fill="url(#fv-wing)"/>
-          <g fill="#e4fff9">
-            <circle v-for="i in 37" :key="i" :cx="143+Math.cos(i*3.7)*(72+i*1.36)" :cy="168+Math.sin(i*3.7)*(94+i*1.18)" :r="i%5+1"/>
-          </g>
-        </g>
-        <use href="#fv-ripples" x="265" y="414"/>
-        <use href="#fv-spray" transform="translate(37 109)"/>
-        <use href="#fv-spray" transform="translate(72 199) rotate(-12 120 181) scale(.62)" opacity=".85"/>
+        <image href="/art/combat/tidal-crest.webp" transform="translate(520) scale(-1 1)" x="10" y="-63" width="500" height="618" preserveAspectRatio="none"/>
+        <image href="/art/combat/tidal-crest.webp" :x="phase==='impact'?63:24" y="211" width="419" height="302" preserveAspectRatio="none"/>
       </g>
 
       <g v-else-if="name === '回脉劫'">

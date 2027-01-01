@@ -54,14 +54,10 @@ const shadow = computed(() => {
     </g>
   </g>
   <g v-else-if="stele">
-    <path d="M134 404 142 103 187 72 206 36 315 39 374 87 397 402 266 430Z" fill="#102434" stroke="#c6aa75" stroke-width="5"/>
-    <path d="M150 397 155 114 224 52H306L361 94 381 392 266 414Z" stroke="#63989f" stroke-width="2"/>
-    <path d="M172 365 211 272 244 282 302 198 299 129 352 105" stroke="#edd099" stroke-width="2"/>
-    <use href="#echo-self" transform="translate(25 47) scale(.86)" opacity=".78" style="filter:grayscale(1) brightness(.72) drop-shadow(0 0 10px #c6efff)"/>
-    <g v-if="name==='碑中真影'" transform="translate(253 305)">
-      <path v-for="i in 3" :key="i" :transform="'rotate('+(i-2)*19+')'" d="M-188 32Q0 90 186-112Q49 64-188 32" fill="#afffff" stroke="#e9fff8"/>
-    </g>
-    <path d="M140 158 197 187 206 169 252 225 216 237 313 311 323 359 373 404M219 238 161 283 160 312 137 326" stroke="#b1f0ff" :stroke-width="1+turn*.27"/>
+    <image href="/art/scene-signs/stele.webp" x="94" y="10" width="332" height="436"/>
+    <use href="#echo-self" :transform="name==='碑中真影'?'translate(33 50) scale(.86)':'translate(76 74) scale(.70)'"
+         :opacity="name==='碑中真影'?.96:.68" style="filter:grayscale(.82) brightness(1.25) drop-shadow(0 0 12px #8ee7ff)"/>
+    <image v-if="name==='碑中真影'" href="/art/scene-signs/slash.webp" x="64" :y="phase==='impact'?113:183" width="379" height="232" preserveAspectRatio="none"/>
     <g class="drift">
       <circle v-for="i in 27" :key="i" :cx="125+i*179%269" :cy="78+i*89%300" :r="i%3+1" fill="#ffedab"/>
     </g>
@@ -69,7 +65,6 @@ const shadow = computed(() => {
   <g v-else-if="demon">
     <g v-for="s in [-1,1]" :key="s" :transform="'translate('+(s*(phase==='impact'?16:54))+' -14)'">
       <use href="#echo-self" opacity=".54" style="filter:brightness(.14) drop-shadow(0 0 8px #ff3f59)"/>
-      <path d="M237 475 270 382 219 347 267 288 242 239 271 195 229 139 276 90 258 26" stroke="#ffa195" stroke-width="2" :transform="'translate('+(s*72)+' 0)'"/>
     </g>
     <use href="#echo-self" style="filter:sepia(.8) hue-rotate(299deg) brightness(.8) drop-shadow(0 0 6px #ff9497)"/>
     <g class="drift">
@@ -77,7 +72,7 @@ const shadow = computed(() => {
         <use href="#echo-petal"/>
       </g>
     </g>
-    <path d="M32 278C190 485 474 357 470 139Q434 398 63 335" stroke="#ff998a" opacity=".8" fill="#81102f" fill-opacity=".4"/>
+    <image href="/art/scene-signs/slash.webp" x="16" y="211" width="461" height="214" preserveAspectRatio="none" style="filter:hue-rotate(188deg)" opacity=".77"/>
   </g>
   <g v-else>
     <ellipse cx="260" cy="376" rx="221" ry="66" fill="url(#echo-water)"/>
@@ -85,13 +80,11 @@ const shadow = computed(() => {
     <g clip-path="url(#echo-ripple)">
       <use href="#echo-self" transform="translate(0 512) scale(1 -.42)" opacity=".63"/>
     </g>
-    <g v-for="i in 7" :key="i" :transform="'rotate('+(i-4)*7+' 260 304)'">
-      <path d="M32 290C50 440 483 349 456 185" stroke="#a2faff" :stroke-width="phase==='impact'?3:1.3"/>
-      <path d="M32 290C50 440 483 349 456 185" stroke="#fff" stroke-width="4" stroke-dasharray="11 153" class="flow"/>
-    </g>
+    <image href="/art/scene-signs/slash.webp" x="12" :y="phase==='impact'?161:256" width="388" height="185"
+           transform="translate(520 0) scale(-1 1)" preserveAspectRatio="none" opacity=".83"/>
   </g>
   <g v-if="!demon && !stele" stroke="#bffff8">
-    <ellipse v-for="i in 6" :key="i" cx="260" :cy="water?418:378" :rx="91+i*22" :ry="i*6" stroke-dasharray="83 84 205 71" class="flow" opacity=".7"/>
+    <ellipse v-for="i in 2" :key="i" cx="260" :cy="water?418:378" :rx="91+i*22" :ry="i*6" stroke-dasharray="83 84 205 71" class="flow" opacity=".7"/>
   </g>
 </svg>
 </template>

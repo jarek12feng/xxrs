@@ -1,0 +1,1026 @@
+{
+  "卷一 · 演法台和陆迟": {
+    "opening": {
+      "title": "演法台 · 初择功法",
+      "month": 0,
+      "scene": "opening",
+      "images": [
+        "/art/initiation/tingsong-admission-court.webp",
+        "/art/hero-life/youth-idle.webp",
+        "/art/characters/wenheng.webp",
+        "/art/items/manual-blade.webp",
+        "/art/items/manual-spring.webp",
+        "/art/items/manual-breath.webp"
+      ],
+      "actions": [
+        "blade",
+        "spring",
+        "breath"
+      ],
+      "result": "",
+      "words": "温蘅　山顶那道剑光？掌门陆怀真。青岳宗修为最高的便是他，金丹后期。这三册你都能学，挑一本吧。"
+    },
+    "scene0": {
+      "title": "再逢 · 染血的袖口",
+      "month": 4,
+      "scene": "letter",
+      "images": [
+        "/art/foundation-journey/ferry-infirmary-v1.webp",
+        "/art/hero-life/youth-idle.webp",
+        "/art/characters/luchi.webp"
+      ],
+      "actions": [
+        "herb",
+        "yes",
+        "no"
+      ],
+      "result": "并指一划，灯焰分作两瓣。",
+      "words": "陆迟　劳驾……能替我压一会儿么？我一只手系不上结。"
+    },
+    "scene1": {
+      "title": "雨夜 · 未寄的家书",
+      "month": 12,
+      "scene": "tea",
+      "images": [
+        "/art/companionship/lamp-room.webp",
+        "/art/hero-life/youth-idle.webp",
+        "/art/characters/luchi.webp",
+        "/art/items/family-letter.webp"
+      ],
+      "actions": [
+        "show",
+        "yes",
+        "no"
+      ],
+      "result": "窗沿落下两滴雨。第三滴竟顺着篓带往上爬。",
+      "words": "陆迟　这个迟字，末笔总要碰到下一行。我爹写的。青石那边，陪我去一趟么？"
+    },
+    "scene2": {
+      "title": "雾岭 · 临行",
+      "month": 24,
+      "scene": "visit",
+      "images": [
+        "/scenes/mist-path.jpg",
+        "/art/hero-life/youth-idle.webp",
+        "/art/characters/luchi.webp"
+      ],
+      "actions": [
+        "yes",
+        "no"
+      ],
+      "result": "你并指一划，窗前的落叶沿中脉分开。",
+      "words": "陆迟　这护腕留给你吧。我绕点路，也能上山。"
+    },
+    "scene3": {
+      "title": "青石之约",
+      "month": 117,
+      "scene": "appointment",
+      "images": [
+        "/art/foundation-journey/ferry-return.webp",
+        "/art/hero-life/qi-idle.webp",
+        "/art/characters/luchi.webp",
+        "/art/items/route-map.webp"
+      ],
+      "actions": [
+        "pledge",
+        "yes",
+        "no"
+      ],
+      "result": "收功时，悬剑随你吐息，轻轻一鸣。",
+      "words": "陆迟　潮要退了。我在老树下留了盏灯，还来得及赶上这趟船。"
+    },
+    "scene4": {
+      "title": "一丹两命",
+      "month": 180,
+      "scene": "split",
+      "images": [
+        "/art/qi-progression/qingshi-inner-platform.webp",
+        "/art/hero-life/qi-idle.webp",
+        "/art/characters/luchi.webp",
+        "/art/items/foundation-pill.webp"
+      ],
+      "actions": [
+        "self",
+        "gift"
+      ],
+      "result": "你托住石梁，带出了丹瓶和一线护脉丹纹。",
+      "words": "陆迟　我想筑基，想去雾岭找我爹。可这枚丹给了我……你自己怎么办？"
+    }
+  },
+  "卷二 · 雪线和药囊（调年月、旧拓及雪线结果）": {
+    "gate0": {
+      "title": "雪线 · 西门",
+      "month": 400,
+      "scene": "westGate",
+      "images": [
+        "/art/foundation-journey/snow-gates.webp",
+        "/art/hero-life/foundation-idle.webp",
+        "/art/reunions/ji-page.webp"
+      ],
+      "actions": [
+        "testGate",
+        "back"
+      ],
+      "result": "",
+      "words": "季衡展开封令，臂上还绕着归绳。“我验过主门，没去西门。你看，韩肃的封令底下，还压着卖阵石的凭单。”"
+    },
+    "gate2": {
+      "title": "雪线 · 西门",
+      "month": 400,
+      "scene": "westGate",
+      "images": [
+        "/art/foundation-journey/snow-gates.webp",
+        "/art/hero-life/foundation-idle.webp",
+        "/art/reunions/ji-rope.webp"
+      ],
+      "actions": [
+        "testGate",
+        "back"
+      ],
+      "result": "",
+      "words": "季衡展开封令，臂上还绕着归绳。“我验过主门，没去西门。你看，韩肃的封令底下，还压着卖阵石的凭单。”"
+    },
+    "gate1": {
+      "title": "雪线 · 西门",
+      "month": 400,
+      "scene": "westGate",
+      "images": [
+        "/art/foundation-journey/snow-gates.webp",
+        "/art/hero-life/foundation-idle.webp",
+        "/art/reunions/ji-bow.webp"
+      ],
+      "actions": [
+        "public",
+        "protect",
+        "repair",
+        "back"
+      ],
+      "result": "",
+      "words": "季衡收绳，向你长揖。温蘅的原诊页比归队册多了几行。旁边补了一笔小字，「伤者是我亲手验的。少报的人，也由我来补。」"
+    },
+    "pouch0": {
+      "title": "听松 · 后山药庐",
+      "month": 306,
+      "scene": "needle",
+      "images": [
+        "/art/foundation-journey/herb-estate.webp",
+        "/art/hero-life/foundation-idle.webp",
+        "/art/reunions/young-inspect.webp"
+      ],
+      "actions": [
+        "thread"
+      ],
+      "result": "",
+      "words": "温蘅凑近药囊，挑起「禾」字旁的线弯。“把手给我。”她摸到丹脉，笑了一下。“好了。这回不用我扶着走了。”"
+    },
+    "look0": {
+      "title": "听松 · 后山药庐",
+      "month": 306,
+      "scene": "needle",
+      "images": [
+        "/art/foundation-journey/herb-estate.webp",
+        "/art/hero-life/foundation-idle.webp",
+        "/art/reunions/young-loop.webp"
+      ],
+      "actions": [
+        "thread"
+      ],
+      "result": "",
+      "words": "温蘅凑近药囊，挑起「禾」字旁的线弯。“把手给我。”她摸到丹脉，笑了一下。“好了。这回不用我扶着走了。”"
+    },
+    "pouch1": {
+      "title": "听松 · 后山药庐",
+      "month": 306,
+      "scene": "needle",
+      "images": [
+        "/art/foundation-journey/herb-estate.webp",
+        "/art/hero-life/foundation-idle.webp",
+        "/art/reunions/young-stop.webp"
+      ],
+      "actions": [
+        "ji",
+        "thread"
+      ],
+      "result": "",
+      "words": "温蘅抬手拦住你，挑起药囊上的青线。“你拓下的那三寸，我没敢往下看。少报的那些人，我一个也没忘。”"
+    },
+    "look1": {
+      "title": "听松 · 后山药庐",
+      "month": 306,
+      "scene": "needle",
+      "images": [
+        "/art/foundation-journey/herb-estate.webp",
+        "/art/hero-life/foundation-idle.webp",
+        "/art/reunions/young-loop.webp"
+      ],
+      "actions": [
+        "ji",
+        "thread"
+      ],
+      "result": "",
+      "words": "温蘅抬手拦住你，挑起药囊上的青线。“你拓下的那三寸，我没敢往下看。少报的那些人，我一个也没忘。”"
+    },
+    "pouch2": {
+      "title": "听松 · 后山药庐",
+      "month": 510,
+      "scene": "needle",
+      "images": [
+        "/art/foundation-journey/herb-estate.webp",
+        "/art/hero-life/foundation-idle.webp",
+        "/art/reunions/wen-inspect.webp"
+      ],
+      "actions": [
+        "thread"
+      ],
+      "result": "",
+      "words": "温蘅凑近药囊，挑起「禾」字旁的线弯。“把手给我。”她摸到丹脉，笑了一下。“好了。这回不用我扶着走了。”"
+    },
+    "look2": {
+      "title": "听松 · 后山药庐",
+      "month": 510,
+      "scene": "needle",
+      "images": [
+        "/art/foundation-journey/herb-estate.webp",
+        "/art/hero-life/foundation-idle.webp",
+        "/art/reunions/wen-loop.webp"
+      ],
+      "actions": [
+        "thread"
+      ],
+      "result": "",
+      "words": "温蘅凑近药囊，挑起「禾」字旁的线弯。“把手给我。”她摸到丹脉，笑了一下。“好了。这回不用我扶着走了。”"
+    },
+    "pouch3": {
+      "title": "听松 · 后山药庐",
+      "month": 510,
+      "scene": "needle",
+      "images": [
+        "/art/foundation-journey/herb-estate.webp",
+        "/art/hero-life/foundation-idle.webp",
+        "/art/reunions/wen-stop.webp"
+      ],
+      "actions": [
+        "ji",
+        "thread"
+      ],
+      "result": "",
+      "words": "温蘅抬手拦住你，挑起药囊上的青线。“你拓下的那三寸，我没敢往下看。少报的那些人，我一个也没忘。”"
+    },
+    "look3": {
+      "title": "听松 · 后山药庐",
+      "month": 510,
+      "scene": "needle",
+      "images": [
+        "/art/foundation-journey/herb-estate.webp",
+        "/art/hero-life/foundation-idle.webp",
+        "/art/reunions/wen-loop.webp"
+      ],
+      "actions": [
+        "ji",
+        "thread"
+      ],
+      "result": "",
+      "words": "温蘅抬手拦住你，挑起药囊上的青线。“你拓下的那三寸，我没敢往下看。少报的那些人，我一个也没忘。”"
+    },
+    "late0": {
+      "title": "听松 · 后山药庐",
+      "month": 743,
+      "scene": "needle",
+      "images": [
+        "/art/foundation-journey/herb-estate.webp",
+        "/art/hero-life/foundation-idle.webp"
+      ],
+      "actions": [
+        "thread"
+      ],
+      "result": "",
+      "words": "药庐封炉入定。窗上贴满了温蘅试过的火候，最末一张还留着针孔。"
+    },
+    "late1": {
+      "title": "听松 · 后山药庐",
+      "month": 768,
+      "scene": "needle",
+      "images": [
+        "/art/foundation-journey/herb-estate.webp",
+        "/art/hero-life/foundation-idle.webp",
+        "/art/peer-realms/wen-golden.webp"
+      ],
+      "actions": [
+        "thread"
+      ],
+      "result": "",
+      "words": "温蘅凑近药囊，挑起「禾」字旁的线弯。“把手给我。”她摸到丹脉，笑了一下。“好了。这回不用我扶着走了。”"
+    }
+  },
+  "卷二 · 访旧与寻亲": {
+    "beforetea": {
+      "title": "听松归山 · 封卷",
+      "month": 1141,
+      "scene": "core",
+      "images": [
+        "/art/realm-cinema/chamber.webp",
+        "/art/hero-life/foundation-meditate.webp"
+      ],
+      "actions": [
+        "行装",
+        "shareCharts",
+        "sealCharts",
+        "kettle"
+      ],
+      "result": "修为 600。圆满归山。 院里的小竹凳换过两回，凳脚仍垫着那片旧瓦。",
+      "words": "一包雾岭的茶辗转送来。纸上画着一盏灯。旧图还缺一个落款。窗外，云停在山腰。"
+    },
+    "teacups": {
+      "title": "封炉前 · 两盏茶",
+      "month": 1141,
+      "scene": "tea",
+      "images": [
+        "/art/companionship/lamp-room.webp",
+        "/art/hero-life/foundation-idle.webp"
+      ],
+      "actions": [
+        "sendChart",
+        "drink"
+      ],
+      "result": "青石遗府那一枚丹，你留给了他。",
+      "words": "一包雾岭的茶辗转送来。纸上画着一盏灯。"
+    },
+    "begin": {
+      "title": "无名渡 · 云壁在望",
+      "month": 1165,
+      "scene": "river",
+      "images": [
+        "/art/secret-realms/heaven-river.webp",
+        "/art/hero-life/golden-flight.webp"
+      ],
+      "actions": [
+        "rise"
+      ],
+      "result": "无名渡上，江底那轮月又亮了。",
+      "words": "当年曾压低你剑尖三寸的江水，此刻正向头顶倾泻。"
+    },
+    "risen": {
+      "title": "江底第二轮月",
+      "month": 1165,
+      "scene": "river",
+      "images": [
+        "/art/foundation-journey/wuming-riverbank.webp",
+        "/art/hero-life/golden-flight.webp"
+      ],
+      "actions": [
+        "end",
+        "mountain",
+        "lu",
+        "shore",
+        "forge"
+      ],
+      "result": "筑基时那道衔月虺影扑至护体灵光前，你并指一斩，一合即散（破敌 2190，承伤 0）。一口丹息落在江心，倒悬的水天渐渐平复。",
+      "words": "药船上有个孩子仰着头，连篙都忘了收。剑穗上那道活结还在。"
+    },
+    "landing": {
+      "title": "古渡 · 听潮",
+      "month": 1166,
+      "scene": "father",
+      "images": [
+        "/art/foundation-journey/roadside-pavilion.webp",
+        "/art/hero-life/golden-idle.webp"
+      ],
+      "actions": [
+        "trail",
+        "salute"
+      ],
+      "result": "你收住丹光，沿旧路落下。",
+      "words": "船家翻开去岁那一页。陆迟的名字后头，归期仍空着。"
+    },
+    "back": {
+      "title": "江底第二轮月",
+      "month": 1166,
+      "scene": "river",
+      "images": [
+        "/art/foundation-journey/wuming-riverbank.webp",
+        "/art/hero-life/golden-flight.webp"
+      ],
+      "actions": [
+        "end",
+        "mountain",
+        "shore",
+        "forge"
+      ],
+      "result": "剑气在旧木上留了一道亮痕。道友寻亲：在回春谷查旧营地与刻痕，找父亲近况的线索。",
+      "words": "药船上有个孩子仰着头，连篙都忘了收。剑穗上那道活结还在。"
+    },
+    "map": {
+      "title": "江底第二轮月",
+      "month": 1166,
+      "scene": "river",
+      "images": [
+        "/art/foundation-journey/wuming-riverbank.webp",
+        "/art/hero-life/golden-flight.webp"
+      ],
+      "actions": [
+        "end",
+        "mountain",
+        "shore",
+        "forge"
+      ],
+      "result": "剑气在旧木上留了一道亮痕。道友寻亲：在回春谷查旧营地与刻痕，找父亲近况的线索。",
+      "words": "药船上有个孩子仰着头，连篙都忘了收。剑穗上那道活结还在。"
+    },
+    "forge": {
+      "title": "地火炉 · 空刀架",
+      "month": 1166,
+      "scene": "oldForge",
+      "images": [
+        "/art/nascent-journey/forge-terrace.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/peer-realms/qin-golden.webp"
+      ],
+      "actions": [
+        "askQin",
+        "compare"
+      ],
+      "result": "炉下有纸角被火星燎卷。",
+      "words": "听雪已离架。桌角有张退回的引荐帖，朱印露在折缝外。"
+    }
+  },
+  "卷二 · 另设持信及已送达": {
+    "sea2": {
+      "title": "古渡 · 陆家",
+      "month": 1166,
+      "scene": "father",
+      "images": [
+        "/art/foundation-journey/roadside-pavilion.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/peer-realms/lu-foundation.webp"
+      ],
+      "actions": [
+        "trail",
+        "salute"
+      ],
+      "result": "你收住丹光，沿旧路落下。",
+      "words": "“这信……封口别拆，带回家去。”"
+    },
+    "sent2": {
+      "title": "江底第二轮月",
+      "month": 1166,
+      "scene": "river",
+      "images": [
+        "/art/foundation-journey/wuming-riverbank.webp",
+        "/art/hero-life/golden-flight.webp"
+      ],
+      "actions": [
+        "end",
+        "mountain",
+        "shore",
+        "forge"
+      ],
+      "result": "他合上手掌，记下那道剑气。道友寻亲 · 灯塔的信已取到。把亲笔信送回陆家。",
+      "words": "药船上有个孩子仰着头，连篙都忘了收。剑穗上那道活结还在。"
+    },
+    "sea3": {
+      "title": "古渡 · 陆家",
+      "month": 1166,
+      "scene": "father",
+      "images": [
+        "/art/foundation-journey/roadside-pavilion.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/peer-realms/lu-foundation.webp"
+      ],
+      "actions": [
+        "salute"
+      ],
+      "result": "你收住丹光，沿旧路落下。",
+      "words": "“那封信里，爹还写错了一个字。是他的手笔。”"
+    },
+    "sent3": {
+      "title": "江底第二轮月",
+      "month": 1166,
+      "scene": "river",
+      "images": [
+        "/art/foundation-journey/wuming-riverbank.webp",
+        "/art/hero-life/golden-flight.webp"
+      ],
+      "actions": [
+        "end",
+        "mountain",
+        "shore",
+        "forge"
+      ],
+      "result": "信封上还是那三个字，转交母亲。",
+      "words": "药船上有个孩子仰着头，连篙都忘了收。剑穗上那道活结还在。"
+    }
+  },
+  "卷三 · 回山和药庐（三选项分别点选，失救战后另设标记）": {
+    "scene15": {
+      "title": "听松 · 七道剑符",
+      "month": 1167,
+      "scene": "lamp",
+      "images": [
+        "/art/sect-contest/tingsong-empty-v1.webp",
+        "/art/items/spirit-lantern.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/review-fixes/duty-envoy.webp"
+      ],
+      "actions": [
+        "light",
+        "集市",
+        "洞府",
+        "传承",
+        "行装",
+        "light",
+        "fire",
+        "showScroll"
+      ],
+      "result": "金钟声歇。陆怀真下阶还礼。“道友，又见面了。请与我同看这七道符。”",
+      "words": "陆怀真指着灯芯。“你看这孩子的手。”灯中映出罗敬川的脸。“来，把手搁上去。”孩子还没碰到灯，灯里先亮了一道脉。"
+    },
+    "scene5": {
+      "title": "药庐 · 一根银丝",
+      "month": 1167,
+      "scene": "needle",
+      "images": [
+        "/art/companionship/lamp-room.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/peer-realms/wen-golden.webp"
+      ],
+      "actions": [
+        "look"
+      ],
+      "result": "阵钉落地。两张帖同时烧去半边，药庐里响了一声脆响。",
+      "words": "“温前辈！”你还未坐下，温蘅就翻出你当年的底稿。窗外学徒答了一声，墙上却有两只手举起来。针从影里扎进她腕脉，青焰顺着银丝爬向学徒。"
+    },
+    "scene6": {
+      "title": "七步之遥",
+      "month": 1167,
+      "scene": "answer",
+      "images": [
+        "/art/companionship/lamp-room.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/peer-realms/wen-golden.webp"
+      ],
+      "actions": [
+        "both",
+        "stay",
+        "chase"
+      ],
+      "result": "罗敬川收去药庐铜印，身子已隐入灯中。",
+      "words": "“追！他抄走了进山的暗记。”她用左手扶住了右手。那根针还在往下沉。"
+    },
+    "both": {
+      "title": "后墙的影子",
+      "month": 1167,
+      "scene": "chase",
+      "images": [
+        "/art/sect-contest/tingsong-empty-v1.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/puppets/star-crane.webp"
+      ],
+      "actions": [
+        "集市",
+        "洞府",
+        "传承",
+        "行装",
+        "chase"
+      ],
+      "result": "温蘅一把扣住你的脉门。“别动。你也沾了一点。”",
+      "words": "罗敬川撞回你布下的灯影，怀中飞出一只白羽金甲的机关鹤。"
+    },
+    "stay": {
+      "title": "后墙的影子",
+      "month": 1167,
+      "scene": "chase",
+      "images": [
+        "/art/sect-contest/tingsong-empty-v1.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/puppets/star-crane.webp"
+      ],
+      "actions": [
+        "集市",
+        "洞府",
+        "传承",
+        "行装",
+        "chase"
+      ],
+      "result": "青线带出一点铜绿。罗敬川已经不见了。",
+      "words": "罗敬川撞回你布下的灯影，怀中飞出一只白羽金甲的机关鹤。"
+    },
+    "chase": {
+      "title": "后墙的影子",
+      "month": 1167,
+      "scene": "chase",
+      "images": [
+        "/art/sect-contest/tingsong-empty-v1.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/puppets/star-crane.webp"
+      ],
+      "actions": [
+        "集市",
+        "洞府",
+        "传承",
+        "行装",
+        "chase"
+      ],
+      "result": "学徒跌出门槛。回身时，窗纸已被火照透了。",
+      "words": "罗敬川撞回你布下的灯影，怀中飞出一只白羽金甲的机关鹤。"
+    },
+    "scene9": {
+      "title": "后墙的影子",
+      "month": 1167,
+      "scene": "chase",
+      "images": [
+        "/art/sect-contest/tingsong-empty-v1.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/puppets/star-crane.webp"
+      ],
+      "actions": [
+        "集市",
+        "洞府",
+        "传承",
+        "行装",
+        "chase"
+      ],
+      "result": "温蘅一把扣住你的脉门。“别动。你也沾了一点。”",
+      "words": "罗敬川撞回你布下的灯影，怀中飞出一只白羽金甲的机关鹤。"
+    },
+    "scene7": {
+      "title": "一张帖，两回进山",
+      "month": 1167,
+      "scene": "ash",
+      "images": [
+        "/art/companionship/lamp-room.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/peer-realms/wen-golden.webp"
+      ],
+      "actions": [
+        "集市",
+        "洞府",
+        "传承",
+        "行装",
+        "trace",
+        "surrenderLamp",
+        "disableLamp",
+        "executeLamp"
+      ],
+      "result": "胜。灯灭，人落。罗敬川袖里掉出六张针图。\n末招 · 穿灯 · 追风连剑 · 孤锋 · 破敌 4200　承伤 0",
+      "words": "温蘅蘸着药汁收了最后一针。“他们学去六针。你看好，这第七针，往回走。” 旧灯里传出罗敬川的声音。“给我留一口气，我带你们找暗门。”"
+    },
+    "lost": {
+      "title": "一张帖，两回进山",
+      "month": 1167,
+      "scene": "ash",
+      "images": [
+        "/art/companionship/lamp-room.webp",
+        "/art/hero-life/golden-idle.webp"
+      ],
+      "actions": [
+        "集市",
+        "洞府",
+        "传承",
+        "行装",
+        "trace",
+        "surrenderLamp",
+        "disableLamp",
+        "executeLamp"
+      ],
+      "result": "胜。灯灭，人落。罗敬川袖里掉出六张针图。\n末招 · 穿灯 · 追风连剑 · 孤锋 · 破敌 4200　承伤 0",
+      "words": "针匣底下映出半道回钩。学徒没接你的手，自己站了起来。 旧灯里传出罗敬川的声音。“给我留一口气，我带你们找暗门。”"
+    },
+    "seven": {
+      "title": "古渡 · 第七张帖",
+      "month": 1167,
+      "scene": "sea",
+      "images": [
+        "/art/outer-sea/ferry.webp",
+        "/art/hero-life/golden-idle.webp"
+      ],
+      "actions": [
+        "集市",
+        "洞府",
+        "传承",
+        "行装",
+        "cross"
+      ],
+      "result": "纸背一行小字，桑月手抄。",
+      "words": "七个求师的人，七张温蘅署名的帖。按进水里，纸上却是同一道陌生的脉。最后那张底下压着一把断刀。"
+    }
+  },
+  "卷三 · 探师（另设丹堂）": {
+    "tutor1": {
+      "title": "药庐 · 掌心",
+      "month": 1167,
+      "scene": "ash",
+      "images": [
+        "/art/companionship/lamp-room.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/peer-realms/wen-golden.webp"
+      ],
+      "actions": [
+        "returnForm",
+        "keepForm"
+      ],
+      "result": "“弟子回来了。”你屈膝，温蘅拿针囊垫在你膝下。“地上凉。”",
+      "words": "温蘅把右腕搁到你掌中。针形的旧疤下，两股脉息一强一弱。“今日换你给师父开方。”"
+    },
+    "tutor2": {
+      "title": "药庐 · 临别",
+      "month": 1167,
+      "scene": "ash",
+      "images": [
+        "/art/companionship/lamp-room.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/peer-realms/wen-golden.webp"
+      ],
+      "actions": [
+        "farewellTutor"
+      ],
+      "result": "脉息渐平。温蘅捏了捏你的手指。“这一针，我得跟你学。慢些，再来一回。”",
+      "words": "温蘅把针囊里的线头剪下，替你缝住袖上一处破口。“金丹真人也不知道爱惜衣裳。下次回来，叫我少缝两针。”"
+    }
+  },
+  "卷三 · 古渡与诸宗会": {
+    "scene8": {
+      "title": "古渡 · 第七张帖",
+      "month": 1167,
+      "scene": "sea",
+      "images": [
+        "/art/outer-sea/ferry.webp",
+        "/art/hero-life/golden-idle.webp"
+      ],
+      "actions": [
+        "集市",
+        "洞府",
+        "传承",
+        "行装",
+        "cross"
+      ],
+      "result": "纸背一行小字，桑月手抄。",
+      "words": "七个求师的人，七张温蘅署名的帖。按进水里，纸上却是同一道陌生的脉。最后那张底下压着一把断刀。"
+    },
+    "scene16": {
+      "title": "古渡血帖",
+      "month": 1178,
+      "scene": "blood",
+      "images": [
+        "/art/outer-sea/ferry.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/peer-realms/xiao-golden.webp"
+      ],
+      "actions": [
+        "集市",
+        "洞府",
+        "传承",
+        "行装",
+        "blood"
+      ],
+      "result": "俞枭踩住纸角。刀背上浮出三道白线。",
+      "words": "“桑月认出了重印。”俞枭甩开刀上的血珠。“她非要把七个人的名字念完。”"
+    },
+    "scene17": {
+      "title": "火里两件东西",
+      "month": 1178,
+      "scene": "question",
+      "images": [
+        "/art/outer-sea/ferry.webp",
+        "/art/scene-signs/ledger.webp",
+        "/art/scene-signs/fire.webp",
+        "/art/golden-artifact/tide-blade.webp",
+        "/art/hero-life/golden-idle.webp"
+      ],
+      "actions": [
+        "proof",
+        "blade",
+        "proof",
+        "blade",
+        "copyInk"
+      ],
+      "result": "胜。刀落，火沿纸角烧起。\n末招 · 追风连剑 · 丹剑破罡 · 孤锋 · 破招 · 破敌 9600　承伤 0　一线破罡 · 剑势追锋",
+      "words": "刀背上显出逆水刀最后一式。旁边一页账，写着七笔入山钱，末尾有半枚宗印。火已经舔到署名。"
+    },
+    "scene10": {
+      "title": "诸宗会 · 场外第七针",
+      "month": 1796,
+      "scene": "witness",
+      "images": [
+        "/art/conclave/court-empty-v1.webp",
+        "/art/hero-life/golden-idle.webp"
+      ],
+      "actions": [
+        "集市",
+        "洞府",
+        "传承",
+        "行装",
+        "watch"
+      ],
+      "result": "潮图上多了一行小字，回程共守。飞舟过峡。台上一剑撞上掌风，台下却有人应声跪倒。",
+      "words": "你俯身探脉，一针落下，伤者的气息稳了。你认得温蘅的收势，可此人只走六针。山外一盏灯猛地亮起。"
+    }
+  },
+  "卷三 · 从会谷游历古渡": {
+    "hpaths": {
+      "title": "潮外山河",
+      "month": 1445,
+      "scene": "assembly",
+      "images": [
+        "/art/wayfaring/river-panorama.webp",
+        "/art/hero-life/golden-idle.webp"
+      ],
+      "actions": [
+        "back",
+        "visit-inkstone",
+        "visit-forgeEcho",
+        "visit-palace",
+        "visit-letter"
+      ],
+      "result": "山水入眼。此刻收念，还来得及。",
+      "words": "距离诸宗会开山还有 337 月。"
+    },
+    "caseletter": {
+      "title": "石匣 · 一封未寄的信",
+      "month": 1447,
+      "scene": "assembly",
+      "images": [
+        "/art/outer-sea/ferry.webp",
+        "/art/hero-life/golden-idle.webp"
+      ],
+      "actions": [
+        "行装",
+        "readLetter",
+        "back"
+      ],
+      "result": "已至古渡 · 未寄的信。",
+      "words": "青石遗府那一枚丹，你留给了他。一包雾岭的茶辗转送来。纸上画着一盏灯。"
+    },
+    "read": {
+      "title": "会谷 · 潮期将至",
+      "month": 1447,
+      "scene": "assembly",
+      "images": [
+        "/art/tide-cliff/cliff.webp",
+        "/art/hero-life/golden-idle.webp"
+      ],
+      "actions": [
+        "集市",
+        "旧约",
+        "洞府",
+        "传承",
+        "行装",
+        "grow",
+        "fast",
+        "follow-palace",
+        "paths"
+      ],
+      "result": "纸背还留着一条回家的路。",
+      "words": "潮声从谷外传来。还有 335 月开山，渡口已有各宗的飞舟。 秦照晚把刀搁在炉边。“这一炉，我也等了许多年。”"
+    }
+  },
+  "卷四至五 · 三宗碑与归途": {
+    "scene11": {
+      "title": "母印 · 七席",
+      "month": 5268,
+      "scene": "release",
+      "images": [
+        "/art/sect-return/hall.webp",
+        "/art/realm-actions/seal.webp",
+        "/art/scene-signs/fire.webp",
+        "/art/scene-signs/needle.webp",
+        "/art/hero-life/nascent-idle.webp"
+      ],
+      "actions": [
+        "trial",
+        "pull",
+        "集市",
+        "旧约",
+        "洞府",
+        "传承",
+        "行装",
+        "pull",
+        "trial"
+      ],
+      "result": "铜绿沿山道铺开。",
+      "words": "乔砚已经坐化。母印里的留声念到骆清商时，七座试法席同时亮起。"
+    },
+    "scene12": {
+      "title": "三宗碑 · 桑月",
+      "month": 5268,
+      "scene": "verdict",
+      "images": [
+        "/art/secret-realms/ink-vault.webp",
+        "/art/realm-actions/seal.webp",
+        "/art/scene-signs/needle.webp",
+        "/art/hero-life/nascent-idle.webp"
+      ],
+      "actions": [
+        "集市",
+        "洞府",
+        "传承",
+        "旧约",
+        "行装",
+        "hearing",
+        "sealTestimony",
+        "witnessChild",
+        "judge",
+        "strip"
+      ],
+      "result": "灯影齐灭。七人从阵中跌了出来。",
+      "words": "碑库石门一开，七笔入山钱依次亮起，落款是俞枭。写着桑月名字的那一栏，被人用铜印盖了两次。 青岳索经。照霜门护住那七人。“卷能还，人不能交。”"
+    },
+    "scene13": {
+      "title": "青石渡 · 听潮",
+      "month": 9910,
+      "scene": "oldFerry",
+      "images": [
+        "/art/world-evolution/quay-renewed-v1.webp",
+        "/art/scene-people/qingshi-ferrywoman.webp"
+      ],
+      "actions": [
+        "road-staffWatch"
+      ],
+      "result": "树下那一点微光，落回你掌心。",
+      "words": "陆迟故去已有 643 年 10 月。裁信刀还压着旧纸。摆渡的姑娘平篙、斜挑，最后一收，竟是陆迟的听潮剑。"
+    },
+    "scene14": {
+      "title": "听松山门 · 听松剑经",
+      "month": 9910,
+      "scene": "oldHall",
+      "images": [
+        "/art/sect-return/hall.webp",
+        "/art/hero-life/nascent-idle.webp",
+        "/art/scene-signs/slash.webp",
+        "/art/scene-signs/wind.webp"
+      ],
+      "actions": [],
+      "result": "剑鸣歇了。袖中又收回一念。",
+      "words": "罗敬川的名牌已撤。弟子一催剑气，两道剑光撞在一处。“剑一分开，怎么就收不住了？”"
+    }
+  },
+  "正常动态复核": {
+    "fullNeedle": {
+      "title": "药庐 · 一根银丝",
+      "month": 1167,
+      "scene": "needle",
+      "images": [
+        "/art/companionship/lamp-room.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/peer-realms/wen-golden.webp"
+      ],
+      "actions": [
+        "look"
+      ],
+      "result": "阵钉落地。两张帖同时烧去半边，药庐里响了一声脆响。",
+      "words": "“温前辈！”你还未坐下，温蘅就翻出你当年的底稿。窗外学徒答了一声，墙上却有两只手举起来。针从影里扎进她腕脉，青焰顺着银丝爬向学徒。"
+    },
+    "fullAnswer": {
+      "title": "七步之遥",
+      "month": 1167,
+      "scene": "answer",
+      "images": [
+        "/art/companionship/lamp-room.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/peer-realms/wen-golden.webp"
+      ],
+      "actions": [
+        "both",
+        "stay",
+        "chase"
+      ],
+      "result": "罗敬川收去药庐铜印，身子已隐入灯中。",
+      "words": "“追！他抄走了进山的暗记。”她用左手扶住了右手。那根针还在往下沉。"
+    },
+    "fullStay": {
+      "title": "后墙的影子",
+      "month": 1167,
+      "scene": "chase",
+      "images": [
+        "/art/sect-contest/tingsong-empty-v1.webp",
+        "/art/hero-life/golden-idle.webp",
+        "/art/puppets/star-crane.webp"
+      ],
+      "actions": [
+        "集市",
+        "洞府",
+        "传承",
+        "行装",
+        "chase"
+      ],
+      "result": "青线带出一点铜绿。罗敬川已经不见了。",
+      "words": "罗敬川撞回你布下的灯影，怀中飞出一只白羽金甲的机关鹤。"
+    },
+    "fullLu": {
+      "title": "再逢 · 染血的袖口",
+      "month": 4,
+      "scene": "letter",
+      "images": [
+        "/art/foundation-journey/ferry-infirmary-v1.webp",
+        "/art/hero-life/youth-idle.webp",
+        "/art/characters/luchi.webp"
+      ],
+      "actions": [
+        "herb",
+        "yes",
+        "no"
+      ],
+      "result": "并指一划，灯焰分作两瓣。",
+      "words": "陆迟　劳驾……能替我压一会儿么？我一只手系不上结。"
+    }
+  }
+}

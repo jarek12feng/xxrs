@@ -29,7 +29,7 @@ for (const [i, seed] of [
       peaks: ["cut"],
       ridgeEnd: ["friend", "bye"],
       contract: ["no"],
-      one: ["shortHome", "sign", "grow"],
+      one: ["visitHome", "boardAgain", "foldPaper", "sign", "grow"],
       wick: ["skipSnow"],
       mirror: ["outside"],
       summit: ["anchor"],
@@ -40,7 +40,7 @@ for (const [i, seed] of [
   if (
     r.end !== "ascend" ||
     r.bond !== "none" ||
-    seen.has("oldHome") ||
+    !seen.has("oldHome") ||
     !seen.has("windLetter")
   )
     throw Error(main + seed);

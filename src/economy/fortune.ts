@@ -103,6 +103,7 @@ export const past = (s: State, e: Event) =>
 export const bought = (s: State, lot: Lot, id: Patron | "me" = "me") =>
   s.estate?.history?.lot[lot] === id;
 export const lostUse = (s: State, k: Vessel) =>
+  s.high?.homeward?.relic === k ||
   (s.estate?.history?.station === k && !past(s, "sentSeal")) ||
   (past(s, "leaveTool") && s.estate?.soul === k);
 export function gemBalance(a: Estate) {

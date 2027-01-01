@@ -1,3 +1,4 @@
+import { familyVisit,offerFamily } from "./lu-letter";
 import { stageGain } from "../progression/combat-gains";
 import { offerOrders } from "../economy/consignments/orders";
 import { answerLamp } from "../relationships/replies";
@@ -28,6 +29,7 @@ import { cultivationMonth } from "../progression/cultivation";
 import { foundationPower } from "../foundation-journey/power";
 function encounters(s: State) {
   const p = page(s);
+  if (p.v.family) {familyVisit(p); return p;}
   opening(p);
   market(p);
   zhaoxuan(p);
@@ -36,6 +38,7 @@ function encounters(s: State) {
   formation(p);
   oldRoad(p);
   returnVisits(p);
+  if (!p.v.duel && (p.v.scene==="roads" || p.v.scene==="core" || (p.v.scene==="river" && p.f.answered && p.f.visitLu))) offerFamily(p);
   if (p.v.scene === "core" && !p.v.duel) answerLamp(p);
   if (!p.v.duel || p.v.duel.source === "echo") preparation(p);
   return p;

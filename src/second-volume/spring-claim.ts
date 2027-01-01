@@ -106,8 +106,8 @@ export function springClaim(p: Page) {
       add("liftFlag", "揭下苔皮，拔旗验水", "水不断便可收回无主灵脉", () =>
         take("exposed", "水线穿旗而过。老妪卷了苔皮，头也不回地下了山。"),
       );
-    fight(site, "争" + name, hint + " · 败退住普通静室", foe, (win) => {
-      if (win) take("won", "禁制已破，她撤走了旗。");
+    fight(site, "争" + name, (site === "blade" ? "崖缝里剑匣自鸣 · " : "") + hint + " · 败退住普通静室", foe, (win) => {
+      if (win) take("won", site === "blade" ? "三剑归匣，空甲散落。她撤走了旗。" : "禁制已破，她撤走了旗。");
       else leave();
     });
   }

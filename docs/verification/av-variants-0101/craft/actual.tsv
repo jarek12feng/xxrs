@@ -1,0 +1,32 @@
+录音起秒	图组	图行	样本	展示	入口	境界	前月	后月	步数	取帧数	实际起播秒与名称	灵珠音量
+0	temper	1	embryo-forge2	潮纹剑胚 · 出炉	embryo	金丹后期 · 600	1692	1695	362	16	0.04 cinema-grand-elixir / 0.32 minor-gather / 1.83 tide-blade / 3.47 minor-settle / 4.29 trade-moves	-
+2	temper	2	tideBlade-forge2	潮纹剑 · 认主	sword	金丹后期 · 600	1695	1701	363	16	0.03 cinema-grand-elixir / 0.31 minor-gather / 1.83 tide-blade / 3.43 minor-settle / 4.29 trade-moves	-
+4	temper	3	fireBlade	潮纹剑 · 认主	fireBlade	金丹后期 · 600	1768	1771	495	15	0.01 cinema-grand-elixir / 0.30 minor-gather / 1.80 tide-blade / 3.40 minor-settle / 4.27 trade-moves	-
+6	temper	4	swordLate	潮纹剑 · 认主	sword	元婴前期 · 0	4464	4470	446	16	0.01 cinema-grand-elixir / 0.26 minor-gather / 1.82 tide-blade / 3.42 minor-settle / 4.27 sky-reply	-
+8	temper	5	tideSeal-forge2	镇潮印 · 认主	temper	金丹前期 · 0	1038	1044	281	16	0.01 cinema-grand-elixir / 0.35 minor-gather / 1.82 seal-press / 3.41 minor-settle / 4.41 home	-
+10	temper	6	pearl	定神珠 · 认主	inherit	金丹中期 · 599	1608	1632	323	16	-0.08 cinema-grand-elixir / 0.22 minor-gather / 1.72 pearl-reflect / 3.32 minor-settle / 4.18 shared-tea	0.21
+12	temper	7	still	定神珠 · 认主	still	金丹中期 · 599	1608	1632	323	16	0.03 cinema-grand-elixir / 0.32 minor-gather / 1.82 pearl-reflect / 3.42 minor-settle / 4.26 shared-tea	0.21
+14	temper	8	jade-forge2	山河砚 · 认主	auto	金丹中期 · 300	1324	1324	307	16	0.03 cinema-grand-elixir / 0.29 minor-gather / 1.84 ink-rise / 3.43 minor-settle / 4.32 last-banner	-
+16	temper	9	jade-forge3	山河砚 · 认主	auto	元婴圆满 · 2400	9923	9923	542	16	0.02 cinema-grand-elixir / 0.27 minor-gather / 1.83 ink-rise / 3.42 minor-settle / 4.36 one-brush	-
+18	temper	10	sky-forge3	太虚梭 · 认主	auto	元婴圆满 · 2400	9948	9948	565	16	0.07 cinema-grand-elixir / 0.32 minor-gather / 1.91 rift-draw / 3.46 minor-settle / 4.33 one-brush	-
+20	bind	1	tideBlade-bind2	潮纹剑 · 定本命	temper-tideBlade	金丹后期 · 600	1971	1977	396	21	0.06 cinema-grand-elixir / 0.33 minor-gather / 1.85 tide-blade / 3.45 ring-awaken / 6.22 sky-weight	-
+22	bind	2	tideBlade-bind3	潮纹剑 · 定本命	temper-tideBlade	元婴中期 · 600	5365	5371	464	21	0.01 cinema-grand-elixir / 0.29 minor-gather / 1.79 tide-blade / 3.40 ring-awaken / 6.21 heavens-close	-
+24	bind	3	tideSeal-bind2	镇潮印 · 定本命	temper-tideSeal	金丹后期 · 600	1971	1977	396	21	0.04 cinema-grand-elixir / 0.26 minor-gather / 1.83 seal-press / 3.42 ring-awaken / 6.17 sky-weight	-
+26	bind	4	tideSeal-bind3	镇潮印 · 定本命	temper-tideSeal	元婴圆满 · 2400	9946	9952	523	21	0.01 cinema-grand-elixir / 0.31 minor-gather / 1.82 seal-press / 3.42 ring-awaken / 6.20 one-brush	-
+28	bind	5	spiritPearl-bind2	定神珠 · 定本命	temper-spiritPearl	金丹后期 · 600	1971	1977	396	21	0.05 cinema-grand-elixir / 0.33 minor-gather / 1.85 pearl-reflect / 3.47 ring-awaken / 6.25 sky-weight	0.21
+30	bind	6	spiritPearl-bind3	定神珠 · 定本命	temper-spiritPearl	元婴中期 · 600	5336	5342	452	21	0.02 cinema-grand-elixir / 0.28 minor-gather / 1.80 pearl-reflect / 3.40 ring-awaken / 6.21 heavens-close	0.21
+32	spirit	1	tideBlade-name2	潮纹剑 · 应炉鸣	auto	金丹后期 · 600	2115	2115	441	20	0.03 cinema-grand-elixir / 0.28 minor-gather / 1.84 tide-blade / 3.47 ring-awaken / 6.67 sky-weight	-
+34	spirit	2	tideBlade-name3	潮纹剑 · 应炉鸣	auto	元婴中期 · 600	5503	5503	501	21	0.04 cinema-grand-elixir / 0.68 minor-gather / 1.84 tide-blade / 3.44 ring-awaken / 6.22 heavens-close	-
+36	spirit	3	tideSeal-name2	镇潮印 · 应炉鸣	auto	金丹后期 · 600	2115	2115	443	20	0.11 cinema-grand-elixir / 0.44 minor-gather / 1.90 seal-press / 3.51 ring-awaken / 6.32 sky-weight	-
+38	spirit	4	tideSeal-name3	镇潮印 · 应炉鸣	auto	元婴中期 · 600	5474	5474	484	21	0.04 cinema-grand-elixir / 0.28 minor-gather / 1.83 seal-press / 3.45 ring-awaken / 6.97 heavens-close	-
+40	spirit	5	spiritPearl-name2	定神珠 · 应炉鸣	auto	金丹后期 · 600	2115	2115	441	21	0.05 cinema-grand-elixir / 0.26 minor-gather / 1.82 pearl-reflect / 3.42 ring-awaken / 6.18 sky-weight	0.21
+42	spirit	6	spiritPearl-name3	定神珠 · 应炉鸣	auto	元婴中期 · 600	5474	5474	487	21	0.01 cinema-grand-elixir / 0.26 minor-gather / 1.81 pearl-reflect / 3.41 ring-awaken / 6.18 heavens-close	0.21
+44	spirit	7	tideBlade-spirit3	潮纹剑 · 点灵	spirit-tideBlade	元婴中期 · 600	5503	5527	502	21	0.06 cinema-grand-nascent / 0.30 minor-gather / 1.85 tide-blade / 3.47 ring-awaken / 6.26 heavens-close	-
+46	spirit	8	tideSeal-spirit3	镇潮印 · 点灵	spirit-tideSeal	元婴中期 · 600	5474	5498	485	19	0.04 cinema-grand-nascent / 0.32 minor-gather / 1.85 seal-press / 3.45 ring-awaken / 6.21 heavens-close	-
+48	spirit	9	spiritPearl-spirit3	定神珠 · 点灵	spirit-spiritPearl	元婴中期 · 600	5474	5498	488	21	0.03 cinema-grand-nascent / 0.27 minor-gather / 1.84 pearl-reflect / 3.44 ring-awaken / 6.18 heavens-close	0.21
+50	honour	1	elder	澄渊 · 受长老印	duty-elder	元婴前期 · 0	4393	4393	416	22	0.04 cinema-homecoming / 0.58 vault-bronze / 2.28 cloth-lift / 4.88 seal-press / 5.88 minor-settle / 7.20 sky-reply	-
+52	honour	2	sect	本脉 · 受长老印	acceptSeal	元婴前期 · 0	4324	4327	416	23	0.09 cinema-homecoming / 0.63 vault-bronze / 2.31 cloth-lift / 4.91 seal-press / 5.95 minor-settle / 7.27 sky-reply	-
+54	honour	3	sea	外海别院 · 掌印	acceptSeal	元婴前期 · 0	4428	4431	445	23	0.05 cinema-homecoming / 0.59 vault-bronze / 2.31 cloth-lift / 4.88 seal-press / 5.88 minor-settle / 7.22 sky-reply	-
+56	honour	4	qin	同炉共火	marry	元婴中期 · 600	5073	5073	445	32	-0.01 cinema-vow / 0.61 minor-gather / 2.41 blade-ring / 4.34 cloth-lift / 8.41 vow / 10.29 ring-awaken / 11.64 shared-tea	-
+58	honour	5	qinLate	同炉共火	marry	元婴中期 · 600	5073	5073	447	32	0.01 cinema-vow / 0.64 minor-gather / 2.44 blade-ring / 4.38 cloth-lift / 8.45 vow / 10.34 ring-awaken / 11.69 shared-tea	-
+60	honour	6	qinLast	同炉共火	marry	元婴后期 · 1200	6189	6189	456	32	-0.12 cinema-vow / 0.50 minor-gather / 2.30 blade-ring / 4.23 cloth-lift / 8.30 vow / 10.20 ring-awaken / 11.53 shared-tea	-

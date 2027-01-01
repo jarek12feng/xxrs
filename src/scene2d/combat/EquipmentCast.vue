@@ -4,8 +4,9 @@ import type { EquipmentContext } from "../../equipment/context";
 import type { CombatPhase } from "./sequence";
 import EquipmentInlay from "./EquipmentInlay.vue";
 import RelicEntrance from "./RelicEntrance.vue";
+import BraidedRope from "../../presentation/BraidedRope.vue";
 
-const cordPath = "M14 51Q44 64 73 45T97 48";
+const cordPath = "M14 51Q44 64 78 44";
 
 defineProps<{
   tool: EquipmentId;
@@ -69,12 +70,13 @@ defineProps<{
         </g>
       </g>
       <g v-else-if="tool === 'cord'" class="wind-cord">
-        <path pathLength="1" :d="ordinary ? 'M13 53Q30 68 35 51T29 41' : cordPath" />
-        <path v-if="!ordinary" class="cord-thread" pathLength="1" :d="cordPath" />
+        <BraidedRope tone="jade" :width="ordinary ? 1.65 : 2.1"
+          :d="ordinary ? 'M13 53Q30 68 35 51T29 41' : phase === 'impact' ? cordPath : cordPath + 'T97 48'" />
         <g v-if="!ordinary && phase === 'impact'" class="cord-coil">
-          <path d="M78 44 C72 60 117 60 115 47 S80 32 78 44 M77 50 C80 64 115 64 117 45" />
-          <path v-if="!arrayTarget" d="M81 57 Q91 37 109 40 L114 53" />
-          <path v-else d="M82 35 L111 61 M111 35 L82 61" />
+          <BraidedRope tone="jade" :width="1.7"
+            :d="arrayTarget
+              ? 'M78 44L110 60Q119 56 111 36L82 61Q74 51 82 35L112 59'
+              : 'M78 44C73 57 115 61 115 47S80 34 78 46C71 66 113 61 115 50'" />
         </g>
       </g>
       <g v-else-if="tool === 'tideSeal'" class="held-seal">
@@ -208,7 +210,6 @@ ellipse {
 .tool-cast:not(.ordinary) .wind-cord {
   transform:skewY(var(--cord-angle, 0deg)); transform-origin:14% 51%;
 }
-.tool-cast:not(.ordinary)[data-beat="impact"] .wind-cord > path { stroke-width:3; }
 @media (prefers-reduced-motion:no-preference) {
   .tool-cast:not(.ordinary)[data-tool="bell"][data-beat="impact"] .hand-tool {
     animation: toll var(--beat-time) ease-out both;
@@ -305,18 +306,10 @@ ellipse {
   @keyframes gather { from {stroke-dashoffset:.3} to {stroke-dashoffset:-.72} }
 }
 .wind-cord {
-  stroke: #99c9a6;
-  stroke-width: 4;
   filter: drop-shadow(0 1px 1px #243f31);
 }
-.cord-thread {
-  stroke: #fff3b5;
-  stroke-dasharray: .014 .009;
-  stroke-width: 1.7;
-}
 .cord-coil {
-  stroke: #ffefaf;
-  stroke-width: 2.6;
+  filter: drop-shadow(0 0 2px #ffefaf);
   transform-origin: 97% 49%;
   animation: bind var(--beat-time) ease-out both;
 }

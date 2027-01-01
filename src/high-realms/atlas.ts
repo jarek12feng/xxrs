@@ -66,7 +66,7 @@ export function meetAtlas(p: Page) {
                 : "苏婉宁在碑阴按下最后一笔。“三条水路，三万二千石。道友，我可舍不得白送。”",
       "star-steles",
       "苏婉宁",
-      "trade-moves",
+      together ? "two-brushes" : "trade-moves",
     );
   function take(text: string, ...marks: string[]) {
     v.marks = v.marks.filter((m) => m !== "suOriginal");

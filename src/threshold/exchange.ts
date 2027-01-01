@@ -1,6 +1,6 @@
 import type { Flourish } from "../high-realms/page";
 import type { SoundCue } from "../sound-cues";
-import { ease, light, person, ring, stroke, tau } from "./brush";
+import { ease, light, person, ring } from "./brush";
 import { tools } from "./items";
 
 const accents = {
@@ -41,6 +41,11 @@ export function playFlourish(
     off = x + r * 0.65;
   const item = f.tool ? new Image() : null;
   if (item && f.tool) item.src = "/art/" + tools[f.tool] + ".webp";
+  const effect = f.art ? new Image() : null;
+  if (effect && f.art) {
+    const art = { blade: "jian", spring: "vine", breath: "slash" };
+    effect.src = "/art/scene-signs/" + art[f.art] + ".webp";
+  }
   const duration = quick ? 400 : 894;
   let frame = 0;
   const start = performance.now();
@@ -66,65 +71,41 @@ export function playFlourish(
         const z = ease(u, 0.14 + Math.abs(i) * 0.09, 0.59 + Math.abs(i) * 0.12);
         const xx = off + (tx - off) * z,
           yy = y + (ty - y) * z;
-        const pts: [number, number][] = [];
-        for (let j = 0; j < 24; j++) {
-          const l = j / 23;
-          pts.push([xx - r * 1.95 * l, yy + r * l * (0.72 * i + 0.32 * l)]);
+        if (effect?.naturalWidth) {
+          c.save();
+          c.translate(xx, yy);
+          c.rotate(Math.PI / 2 + Math.atan2(ty - y, tx - off) - i * .33);
+          c.shadowColor = "#72eafa";
+          c.shadowBlur = 10;
+          c.drawImage(effect, -r * .24, 0, r * .48, r * 1.87);
+          c.restore();
         }
-        stroke(c, "#86edfc", 3, pts, 12);
-        stroke(c, "#ffffff", 1.3, pts, 4);
         light(c, xx, yy, 53, 0.67);
       }
     } else if (f.art === "spring") {
       for (const side of [-1, 1]) {
-        const points: [number, number][] = [];
-        for (let j = 0; j < 54; j++) {
-          const z = (p * j) / 53,
-            a = z * 4.8 + u * 2.3;
-          const xx = x + side * r * Math.sin(a) * (0.61 + 0.55 * z);
-          const yy = y + r * (1.14 - 1.95 * z);
-          points.push([xx, yy]);
-          if (j % 5 === 0) {
-            c.save();
-            c.translate(xx, yy);
-            c.rotate(side * (a + j));
-            c.fillStyle = j % 2 ? "#bdff96" : "#54d58d";
-            c.shadowBlur = 6;
-            c.shadowColor = "#60ffad";
-            c.beginPath();
-            c.moveTo(0, 0);
-            c.quadraticCurveTo(8, -11, 22, 0);
-            c.quadraticCurveTo(9, 7, 0, 0);
-            c.fill();
-            c.restore();
-          }
-        }
-        stroke(c, "#adffab", 2, points, 9);
+        if (!effect?.naturalWidth) continue;
+        c.save();
+        c.translate(x, y + r);
+        c.scale(side, 1);
+        c.drawImage(effect, -r * .98, -r * p * 2.13, r * .92, r * p * 2.13);
+        c.restore();
       }
       ring(c, x, y + r, r * p * 1.37, "#99ffaa", 0.92, 0.22, u * 4);
     } else if (f.art === "breath") {
       for (const side of [-1, 1]) {
-        const tint = side === 1 ? "#8ffaff" : "#ffe6a1";
-        for (let i = 0; i < 4; i++) {
-          const pts: [number, number][] = [];
-          for (let j = 0; j <= 60; j++) {
-            const a =
-              (side === 1 ? p : 1 - p) +
-              (((side === 1 ? -1 : 1) * j) / 60) * 0.69;
-            if (a < 0 || a > 1) continue;
-            pts.push([
-              off + (tx - off) * a,
-              y +
-                (ty - y) * a +
-                side *
-                  r *
-                  Math.sin(a * Math.PI) *
-                  (0.69 * Math.sin(a * tau + u * 4) + i * 0.081),
-            ]);
-          }
-          stroke(c, tint, i === 0 ? 3 : 1, pts, 7);
-          if (!i && pts[0]) light(c, ...pts[0], 57, 0.77);
+        const a = side === 1 ? p : 1 - p;
+        const xx = off + (tx - off) * a;
+        const yy = y + (ty - y) * a + side * r * .72 * Math.sin(a * Math.PI);
+        if (effect?.naturalWidth) {
+          c.save();
+          c.translate(xx, yy);
+          c.scale(side, 1);
+          c.rotate(.56 + side * Math.cos(a * Math.PI) * .32);
+          c.drawImage(effect, -r * 1.32, -r * .08, r * 1.42, r * .98);
+          c.restore();
         }
+        light(c, xx, yy, 57, .77);
       }
     }
     if (item?.naturalWidth) {

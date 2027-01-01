@@ -1,6 +1,9 @@
 import { existsSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import { prepareGate } from "../src/gate-cinema/paint";
+import { prepareOneness } from "../src/gate-cinema/oneness";
+import { echoes } from "../src/gate-cinema/echoes";
+import type { State } from "../src/world";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -10,6 +13,8 @@ function studio() {
     "Image",
     class {
       src = "";
+      width = 1350;
+      height = 450;
       async decode() {
         expect(existsSync("public" + this.src)).toBe(true);
         loaded.push(this.src);
@@ -41,6 +46,38 @@ function studio() {
     },
   };
 }
+
+it("归一时分念沿旧路归窍，赠物依本人选择，定格接回天门", async () => {
+  const { canvas, frame, loaded } = studio();
+  const s = {
+    age: 7212,
+    story: { luchi: "foundation" },
+    qiJourney: { volume: { flags: { boat: true } } },
+    high: {
+      marks: ["heDead"],
+      homeward: { pear: "nursePear", cup: "nameSword", sword: "recordDuel", legacy: "bestow", relic: "tideSeal", answer: "boardAgain" },
+    },
+  } as unknown as State;
+  const before = structuredClone(s);
+  const paint = await prepareOneness(canvas, s);
+  expect(echoes(s).lines.join(" ")).toMatch(/新芽.*听潮十二式.*姓名.*掌中空了.*那条船/);
+  expect(loaded).toContain("/art/treasures/seal.webp");
+  expect(loaded).not.toContain("/art/golden-artifact/tide-blade.webp");
+  for (const [t, name] of [
+    [1, "pear-orchard"], [3.5, "ceremony-tea-v1"], [6, "sword"], [9, "seal"],
+    [11, "boy"], [14, "boy"], [17, "soul"], [19.5, "nascent-meditate"], [24, "gate"],
+  ] as const) expect(frame(paint, t).some(d => d.name === name + ".webp")).toBe(true);
+  expect(frame(paint, 21).some(d => d.name === "soul.webp")).toBe(false);
+  const end = await prepareGate(canvas, "ascend", "male");
+  expect(frame(paint, 28)).toEqual(frame(end, 0));
+  expect(s).toEqual(before);
+  const other = structuredClone(s);
+  other.high!.marks = [];
+  other.high!.homeward = { pear: "keepPear", cup: "nameSword", sword: "recordDuel", legacy: "finishBook", answer: "renewVow" };
+  other.story.luchi = "distant";
+  expect(echoes(other).lines.join(" ")).toMatch(/拓纸.*石墩.*三寸.*朱笔.*船工/);
+  expect(echoes().lines.join(" ")).not.toMatch(/陆迟|那一战|新芽|那条船/);
+});
 
 it.each(["male", "female"] as const)(
   "天门定格与三个结局首帧连贯 %s",

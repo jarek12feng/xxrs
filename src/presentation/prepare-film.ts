@@ -24,6 +24,10 @@ export async function prepareFilm(canvas: HTMLCanvasElement, film: Screening, ge
     const { prepareFinale } = await import("../gate-cinema/finale");
     return prepareFinale(canvas);
   }
+  if (film.kind === "oneness") {
+    const { prepareOneness } = await import("../gate-cinema/oneness");
+    return prepareOneness(canvas, game);
+  }
   if (film.kind === "homecoming") {
     const { prepareHomecoming } = await import("../sect-return/cinema");
     return prepareHomecoming(canvas);

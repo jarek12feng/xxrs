@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BraidedRope from "../presentation/BraidedRope.vue";
+
 defineProps<{ broken: boolean; calm: boolean; basket: boolean; hero: string; locked: boolean }>();
 defineEmits<{ take: [action: string] }>();
 </script>
@@ -10,10 +12,22 @@ defineEmits<{ take: [action: string] }>();
       <img class="herb" src="/art/items/herbs.webp" alt="" />
     </div>
     <svg v-if="broken" class="cut" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M193 326 Q124 591 298 790 Q157 582 193 326" fill="#fff9ce" />
+      <path d="M193 326 Q124 591 298 845 Q157 582 193 326" fill="#fff9ce" />
     </svg>
     <div class="deck">
       <img class="hull" src="/art/cloud-prologue/boat.webp" alt="" />
+      <svg class="mooring" viewBox="0 0 1000 210" preserveAspectRatio="none" aria-hidden="true">
+        <!-- Ring through the first iron strap beside the cabin. -->
+        <g fill="none" stroke-linecap="round">
+          <ellipse cx="390" cy="39" rx="10" ry="9" stroke="#201812" stroke-width="6"/>
+          <ellipse cx="390" cy="39" rx="10" ry="9" stroke="#866446" stroke-width="3"/>
+          <path d="M381 36Q391 24 399 36M398 43L395 46M390 27V34" stroke="#ecc793" stroke-width="2"/>
+        </g>
+        <BraidedRope v-if="!broken && !calm" d="M-12 125Q189 101 381 43" :width="9" />
+        <BraidedRope v-else class="loose" d="M381 43C342 54 372 116 320 126" :width="9" fray="end" />
+        <image href="/art/oath-cinema/cord.webp" x="356" y="27" width="41" height="41"
+          transform="rotate(-23 376 47)" style="filter:brightness(.75)" />
+      </svg>
       <img class="child" :src="hero" alt="" />
       <img v-if="calm" class="sailor" src="/art/foundation-journey/frontier-boatman.webp" alt="" />
       <button
@@ -37,46 +51,10 @@ defineEmits<{ take: [action: string] }>();
         <span v-if="broken">护篓</span>
       </button>
     </div>
-    <svg viewBox="0 0 1000 230" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="rush" x2="0" y2="1">
-          <stop stop-color="#ccfff8" />
-          <stop offset=".2" stop-color="#5099ae" stop-opacity=".75" />
-          <stop offset="1" stop-color="#0d2f37" stop-opacity=".2" />
-        </linearGradient>
-      </defs>
-      <path
-        fill="url(#rush)"
-        d="M0 131 Q105 119 280 134 T600 134 Q780 122 842 102 Q865 126 1000 77V230H0Z"
-      />
-      <g v-if="broken" fill="url(#rush)" class="crest">
-        <path
-          d="M1000 2Q932 70 864 65L892 72Q856 84 771 56L801 87L758 75Q796 107 820 108Q708 143 563 117Q616 141 648 142Q465 183 202 125Q148 152 0 107V230H1000Z"
-        />
-        <path
-          fill="none"
-          stroke="#daffff"
-          stroke-linecap="round"
-          stroke-width="4"
-          stroke-dasharray="1 9 3 26"
-          d="M960 47Q842 95 728 36 M912 55Q778 128 639 103 M462 135L35 102"
-        />
-      </g>
-      <g fill="none" stroke="#c9a573" stroke-width="6">
-        <path
-          :d="
-            broken || calm
-              ? 'M-8 208Q185 153 235 80L259 76M347 60Q384 96 486 46'
-              : 'M-8 206Q274 130 486 48'
-          "
-        />
-        <path
-          v-if="broken || calm"
-          stroke-width="2"
-          d="M242 80l17 -18m-19 19l28 1m101 1l-31 -9m14 -8l-8 -14"
-        />
-      </g>
+    <svg v-if="broken" class="bank" viewBox="0 0 1000 210" preserveAspectRatio="none" aria-hidden="true">
+      <BraidedRope d="M-12 125Q112 96 212 113" :width="9" fray="end" />
     </svg>
+    <img v-if="broken" class="crest" src="/art/combat/tidal-crest.webp" alt="" />
   </div>
 </template>
 <style scoped>
@@ -87,13 +65,23 @@ defineEmits<{ take: [action: string] }>();
 .sailor,
 .child,
 .crossing button,
-svg {
+svg,
+.crest {
   position: absolute;
   pointer-events: none;
 }
 .crossing,
 .deck {
   inset: 0;
+}
+.crossing::before {
+  content: "";
+  position: absolute;
+  inset: 75% -8% 0 0;
+  background: url(/art/cloud-prologue/river.webp) center bottom / 100% 400%;
+  filter: saturate(.5) brightness(.63);
+  mask-image: linear-gradient(to top, black 60%, transparent), linear-gradient(to left, transparent, black 26%);
+  mask-composite: intersect;
 }
 .rivals {
   top: 26%;
@@ -148,6 +136,10 @@ svg.cut {
   border: none;
   padding: 0;
 }
+.crossing .deck button:disabled {
+  border: 0;
+  opacity: 1;
+}
 .crossing .sailor {
   left: 54%;
   height: 43%;
@@ -187,7 +179,17 @@ svg {
   bottom: 0;
   width: 100%;
   height: 30%;
-  mask-image: linear-gradient(to left, transparent, #000 9%);
+}
+.mooring, .bank {
+  filter: saturate(.8) brightness(.88) drop-shadow(1px 3px 2px #0f0906d9);
+}
+.crest {
+  right: 0;
+  bottom: -6%;
+  width: 63%;
+  height: 29%;
+  filter: saturate(.6) brightness(.82);
+  mask-image: linear-gradient(to top, transparent 12%, black 50%);
 }
 .crossing button {
   font: inherit;
@@ -221,6 +223,14 @@ svg {
 .broken .load img {
   transform: rotate(30deg);
 }
+@media (max-width: 850px) {
+  .crossing {
+    bottom: 11%;
+  }
+  .crossing::before {
+    bottom: -13%;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .cut {
     animation: sever .49s ease-out;
@@ -237,6 +247,23 @@ svg {
   .crest {
     animation: flood 1.6s ease-in-out infinite alternate;
   }
+  .broken .loose {
+    transform-origin: 381px 43px;
+    animation: recoil .85s .1s ease-out backwards;
+  }
+  .bank {
+    transform-origin: left 60%;
+    animation: slack .5s .1s ease-out backwards;
+  }
+}
+@keyframes recoil {
+  from { transform: rotate(45deg); }
+  46% { transform: rotate(-26deg); }
+  75% { transform: rotate(9deg); }
+}
+@keyframes slack {
+  from { transform: rotate(-12deg) scaleX(1.16); }
+  55% { transform: rotate(4deg); }
 }
 @keyframes sever {
   0% { opacity: 1; clip-path: inset(0 0 62% 0); }
@@ -258,8 +285,8 @@ svg {
 }
 @keyframes flood {
   to {
-    transform: translateY(22%);
-    opacity: 0.66;
+    transform: translateY(8%);
+    opacity: 0.8;
   }
 }
 </style>

@@ -47,19 +47,18 @@ it('山祠招式失手后展开眼前的来势反馈，气势结算仍可回看'
  });
 });
 
-it('山祠红绳固定在石阶锚点，另一端随药工手移动', async () => {
+it('山祠以药工动作和站位交代救援进度，不在人物之间画引导线', async () => {
  await mounted(RescueCombat, rescueCheckpoint(), async (host) => {
-   const anchor = host.querySelector('.cord-anchor');
-   const path = () => host.querySelector('.guide-cord')?.getAttribute('d') ?? '';
-   const start = path();
-   expect(anchor).not.toBeNull();
-   expect(start).toMatch(new RegExp(`^M${anchor?.getAttribute('cx')} ${anchor?.getAttribute('cy')} `));
+   const worker = () => host.querySelector('.trapped-worker');
+   const start = worker()?.getAttribute('style');
+   expect(host.querySelector('.guide-cord,.cord-anchor,.stream,.lift,.pull')).toBeNull();
+   expect(worker()?.querySelector('image')?.getAttribute('href')).toMatch(/worker-(crouch|grip)\.webp/);
    button(host, '稳住断门').click();
    await nextTick();
    host.querySelector<HTMLButtonElement>('.combat-skip button')?.click();
    await nextTick();
-   expect(path()).toMatch(new RegExp(`^M${anchor?.getAttribute('cx')} ${anchor?.getAttribute('cy')} `));
-   expect(path()).not.toBe(start);
+   expect(worker()?.getAttribute('style')).not.toBe(start);
+   expect(worker()?.getAttribute('data-pose')).toMatch(/grip|step|free/);
  });
 });
 

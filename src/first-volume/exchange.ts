@@ -1,5 +1,5 @@
 import { counterPattern, pivot, openingText } from "../insights/turning";
-import { secretBeat, breakWard } from "../combat";
+import { breakWard } from "../combat";
 import { wardOpening, type WardTarget } from "../combat/ward-opening";
 import { formPlan } from "../insights/combat";
 import {
@@ -19,20 +19,17 @@ import {
   readiness,
   chainWindow,
 } from "../combat/game";
-import { openingLesson, repeatTrial } from "./lessons";
 import { schoolResponse } from "../progression/school-response";
 import { waterForm } from "../puzzles/water-legacy";
 import { evaluateEquipment } from "../equipment/effects";
 import type { Page } from "./actions";
-import { changing, familiar, opponent, responses } from "./encounters";
-import { chasingYan } from "./yan-rematch";
+import { incoming, opponent, responses } from "./encounters";
 
 export function exchangeOptions(p: Page) {
   const { v, s, f, main } = p;
   const { foe } = v;
   const target = opponent(v);
-  const beat=secretBeat(0,foe,v.turn);
-  const expected = beat?.impact ? beat.answer : responses[v.roll % 3]!;
+  const { beat, expected, lesson, knownMove, rematch, opening, concealed } = incoming(s);
   const power = readiness(s, 1);
   const battle: BattleState = {
     hp: v.hp,
@@ -61,10 +58,6 @@ export function exchangeOptions(p: Page) {
     if (f.oldRoad || (f.latch && foe === "lord"))
       adjustments.push({phase:"exchange",damage:4,incoming:f.stoneEcho?-15:-7,note:"循声避开石轴"});
   }
-  const lesson = openingLesson(s);
-  const repeat = !v.turn ? repeatTrial(s, v.route) : undefined;
-  const knownMove = repeat?.foe === foe ? repeat.receipt : "";
-  const rematch = !v.turn && chasingYan(s) ? "凝元分劲，截住袖剑" : "";
   if (rematch) adjustments.push({
     phase: "exchange", whenCorrect: true, damage: 10, incoming: -6, note: rematch,
   });
@@ -110,15 +103,6 @@ export function exchangeOptions(p: Page) {
       damage: 0,
       note: "试阵护身。",
     });
-  const opening = Math.max(lesson || knownMove || rematch ? 1 : 0, familiar(v, main));
-  const learned =
-    v.turn < opening ||
-    (f.clue && foe === "badger") ||
-    (foe === "duan" && f.tunnel && !f.lied && !f.cut);
-  const concealed =
-    !beat?.impact && !learned &&
-    changing(v) &&
-    !(expected === "discern" && (f.ready || (arrayCore && f.trace)));
   const planForm = formPlan(s,battle,v.prev,beat,foe,target.kind);
   function option(
     id: string,

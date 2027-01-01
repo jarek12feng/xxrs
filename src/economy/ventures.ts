@@ -115,15 +115,15 @@ export function risks(p: Page,lotusOnly=false) {
     battle(
       "传承",
       "openVault",
-      "启遗府内门",
+      "破剑魄，启遗府内门",
       "遗府镇门阵",
-      "镇阵石仅一枚 · 败退后可再试",
+      "门上剑匣震响 · 镇阵石仅一枚，败退可再试",
       835,
       96,
       () => {
         remember(s, "riftGem", "opened");
         transfer(s, 0, 0, 1);
-        b.last = "石门缓缓沉下。唯一一枚极品，正是镇门之物。";
+        b.last = "三剑归匣，石门缓缓沉下。唯一一枚极品，正是镇门之物。";
       },
     );
   if (soul && v.scene === "release" && !past(s, "removed"))

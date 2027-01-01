@@ -16,12 +16,32 @@ import { begin } from "../src/first-volume/combat";
 import { exchangeOptions } from "../src/first-volume/exchange";
 import { readiness, tacticalPreview } from "../src/combat/game";
 import { secretBeat, startBattle, startRealmBattle, executeBattleAction, autoDecision } from "../src/combat";
-import { opponent, responses } from "../src/first-volume/encounters";
+import { opponent, responses, sparringGoal, tell } from "../src/first-volume/encounters";
 import { retreatInterrupted, retreatPlan, sittingGoal } from "../src/first-volume/retreat";
 import { offers } from "../src/first-volume/rules";
 import { activeVolume } from "../src/first-volume/state";
 import { setting, score } from "../src/first-volume/presentation";
+import { fieldPose, practiceChoice } from "../src/first-volume/staging";
 import { existsSync } from "node:fs";
+
+it("对峙先架掌，交手随招式，回山翻卷只取当下的修行选项", () => {
+  const opening = route(enter(), "spring pledge");
+  const v = opening.qiJourney.volume!;
+  expect(fieldPose(v)).toBe("guard");
+  expect(fieldPose({ ...v, prev: "strike" })).toBe("attack");
+  expect(fieldPose({ ...v, prev: "discern" })).toBe("guard");
+  const home = route(opening, "win teach push win save wage");
+  const choice = (s: State) => practiceChoice(offers(s));
+  expect(choice(home)?.id).toBe("learn");
+  const poor = { ...home, stones: 0 };
+  expect(choice(poor)?.blocked).toBeTruthy();
+  const learned = route(home, "learn yes");
+  expect(choice(learned)?.id).toBe("sit");
+  const sitting = route(learned, "sit");
+  const ready = route(sitting, "show sit yes sit sit");
+  expect(fieldPose(ready.qiJourney.volume!)).toBe("meditate");
+  expect(choice(ready)?.id).toBe("orbit");
+});
 
 function command(s: State, c: Intent) {
   const result = dispatch(s, { ...c, id: "step-" + s.seen.length });
@@ -662,6 +682,67 @@ it("重返石阵只能逐次记下两招，主动退阵不加深记忆", () => {
 });
 
 describe("炼气接入公共战斗", () => {
+  it.each(["blade", "spring", "breath"] as const)("初研 %s 遇到陆迟也能看到本门实得与修行去处", (main) => {
+    const chosen = route(enter(), main);
+    const start = route(chosen, "pass brace save wage");
+    const name = { blade: "听松剑经", spring: "长春诀", breath: "归元息" }[main];
+    const move = { blade: "破绽反击", spring: "化药回春", breath: "凝神辨影" }[main];
+    expect(chosen.qiJourney.volume!.feedback).toContain(name);
+    expect(chosen.qiJourney.volume!.feedback).toContain(move);
+    expect(offers(start).find(a => a.id === "learn")?.text).toContain(name);
+    const end = route(start, "learn");
+    const v = end.qiJourney.volume!;
+    expect(v.scene).toBe("letter");
+    expect(v.feedback).toContain(name);
+    expect(v.feedback).toContain("破敌 " + readiness(start).damage + "→" + readiness(end).damage);
+    expect(v.feedback).toContain("打坐通脉");
+    expect(v.feedback).toMatch(/月 \+2.*石 -8.*草 -2/);
+    expect(end.log[0]!.text).toContain(v.feedback);
+    expect(migrateSave(JSON.parse(JSON.stringify(end)))).toEqual(end);
+  });
+  it("失手后才点明该如何拆招，行迹只记一次手动招名", () => {
+    const s = route(enter(), "blade pledge");
+    s.qiJourney.volume!.roll = 1;
+    const next = route(s, "guard");
+    expect(next.qiJourney.volume!.last).toContain("可用凝神辨影");
+    expect(next.log[0]!.text.match(/守势化劲/g)).toHaveLength(1);
+    expect(route(s, "discern").qiJourney.volume!.last).not.toContain("可用");
+  });
+  it("两招已破仍须撑到第三合，手动与自动都能对照上一合来招", () => {
+    const start = route(enter(), "blade pledge");
+    const before = start.qiJourney.volume!;
+    const auto = route(start, "auto");
+    expect(auto.qiJourney.volume!.last).toContain(tell(before));
+    expect(auto.qiJourney.volume!.last).toContain(exchangeOptions(actions(start)).automatic!.name);
+    const first = route(start, responses[before.roll % 3]!);
+    const second = route(first, responses[first.qiJourney.volume!.roll % 3]!);
+    expect(sparringGoal(second.qiJourney.volume!)).toContain("稳住最后一合");
+    const end = route(migrateSave(second), "win");
+    expect(end.qiJourney.volume!.feedback).toMatch(/3 合.*破招 3 次.*照夜篇.*辨影/);
+    expect(end.journey.support).toBe("lantern");
+    const gong = route(end, "teach push");
+    expect(sparringGoal(gong.qiJourney.volume!)).toContain("破招 0/2");
+    expect(route(gong, "run").qiJourney.volume!.feedback).not.toContain("破招");
+    expect(sparringGoal({...before, turn: 2, edge: 0})).toContain("来不及");
+    const bend = route(gong, "win");
+    expect(offers(bend).find(a => a.id === "save")?.hint).toContain("护身诀替下照夜篇");
+    const saved = route(bend, "save");
+    expect(saved.qiJourney.volume!.feedback).toMatch(/照夜篇→护身诀.*护体.*坊市可换回/);
+    expect(route(saved, "wage gear lantern").journey.support).toBe("lantern");
+  });
+  it("只给看得清、确能力竭的应招标险，暗招不泄露结果", () => {
+    const s = route(enter(), "blade pledge");
+    const v = s.qiJourney.volume!;
+    v.hp = 2;
+    v.roll = 2;
+    expect(offers(s).find(a => a.id === "strike")?.hint).toContain("力竭");
+    const lost = route(s, "strike");
+    expect(lost.qiJourney.volume!.feedback).toContain("落败");
+    expect(lost.qiJourney.volume!.last).toContain("力竭");
+    v.roll = 98;
+    expect(offers(s).find(a => a.id === "strike")?.hint).toBe("变招难测");
+    expect(offers(s).find(a => a.id === "auto")?.hint).not.toContain("先用");
+  });
   it("同场同招与公共引擎结算相同，自动只提交一个合法招式，读档不改变首招", () => {
     const s = route(enter(), "blade pledge");
     const v = s.qiJourney.volume!;

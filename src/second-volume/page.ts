@@ -1,3 +1,4 @@
+import { guardianFor } from "../combat/guardians";
 import { transfer } from "../economy/holdings";
 import type { State } from "../world";
 import { draw, openRival, startRealmBattle, type Move } from "../combat";
@@ -43,6 +44,7 @@ export function page(s: State) {
     actor: "",
     background: "",
     tell: "",
+    publicTell: undefined as import("../combat/types").Move | undefined,
     reading: "",
     outlook: "",
     art: "",
@@ -126,7 +128,7 @@ export function page(s: State) {
           effect: "",
         };
         b.cue = "guard";
-        b.last = enemy.name + "已起势。" + hint;
+        b.last = guardianFor(enemy.name)?.arrival ?? enemy.name + "已起势。" + hint;
       },
       blocked || (s.injury >= 3 ? "伤重，先疗伤" : ""),
       months,

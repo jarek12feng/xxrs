@@ -20,8 +20,8 @@ for (const [i, seed] of seeds.entries()) {
     peaks: solo ? ["cut"] : ["mount"],
     ridgeEnd: solo ? ["friend", "bye"] : ["ask", "friend"],
     one: solo
-      ? ["grow", "shortHome", "sign"]
-      : ["grow", "visitHome", "writeBack", "sign"],
+      ? ["grow", "visitHome", "newRoad", "leaveSpace", "sign"]
+      : ["grow", "visitHome", "renewVow", "writeBack", "sign"],
     lands:
       i >= 6
         ? ["forgeLand", "valley", "join", "resume", "stele"]

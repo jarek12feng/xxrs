@@ -36,6 +36,7 @@ export function beforeChart(s: State) {
 // Pre-v194 saves have neither the active form nor a record of perfect pulses.
 export function beforeInsights(s: State) {
   const source = structuredClone(s);
+  if (source.high) delete source.high.homeward;
   const v=source.qiJourney.volume;
   if(v){
     delete v.mantra;

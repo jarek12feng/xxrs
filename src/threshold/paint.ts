@@ -70,6 +70,8 @@ async function forge(c: Context) {
 }
 
 async function retreat(c: Context, m: Extract<Moment, { shot: "retreat" }>) {
+  const sign = m.insight && await layer("scene-signs/" +
+    ({ spring: "vine", blade: "jian", breath: "water" } as const)[m.insight]);
   const [chamber, mountain, hero] = await layers(
     "realm-cinema/chamber",
     "realm-cinema/ridge",
@@ -134,28 +136,17 @@ async function retreat(c: Context, m: Extract<Moment, { shot: "retreat" }>) {
       }
     } else if (m.warm && rise > 0.27)
       arc(c, t, x - 75, y + 14, x + 70, y - 20, "#b4e5ff");
-    if (m.insight && rise) {
-      const tint =
-        m.insight === "spring"
-          ? "#9bf196"
-          : m.insight === "blade"
-            ? "#f2fcff"
-            : "#79eeff";
+    if (sign && rise) {
       for (const side of [-1, 1]) {
-        const line: [number, number][] = [];
-        for (let i = 0; i <= 48; i++) {
-          const f = 1 - (rise * i) / 48;
-          const wave = m.insight === "blade" ? 0 : Math.sin(f * 8 + t) * 92 * f;
-          line.push([x + side * 592 * f, y - 216 * f + side * wave]);
-        }
-        stroke(
-          c,
-          side > 0 && m.insight === "breath" ? "#ffdf89" : tint,
-          3,
-          line,
-          12,
-        );
-        light(c, ...line[48]!, 92, 0.6);
+        const xx = x + side * 592 * (1 - rise);
+        const yy = y - 216 * (1 - rise);
+        c.save();
+        c.translate(xx, yy);
+        c.scale(-side, 1);
+        if (m.insight === "blade") c.rotate(1.91);
+        person(c, sign, 0, 136, 272, false, 1 - rise ** 4);
+        light(c, 0, 0, 92, .6);
+        c.restore();
       }
     }
     c.restore();
@@ -183,11 +174,82 @@ async function retreat(c: Context, m: Extract<Moment, { shot: "retreat" }>) {
   };
 }
 
+// Keep the opening centred on the passage as its light narrows or widens.
+function crossingGate(c: Context, gate: HTMLImageElement, steps: HTMLImageElement, door: HTMLImageElement, x: number, opening: number) {
+  c.save();
+  c.translate(x, 0);
+  c.fillStyle = "#0e1429";
+  c.fillRect(-127, 406, 254, 294);
+  if (opening > 0) {
+    c.save();
+    c.beginPath();
+    c.rect(-124 * opening, 405, 248 * opening, 308);
+    c.clip();
+    light(c, 0, 527, 356, .96);
+    person(c, steps, 0, 743, 306);
+    c.restore();
+  }
+  for (const side of [1, -1]) {
+    c.save();
+    c.scale(side, 1);
+    c.drawImage(door, -138, 359, 139 - 106 * opening, 346);
+    c.restore();
+  }
+  c.drawImage(gate, -432, 71, 864, 665);
+  light(c, 0, 516, 184, opening * .86);
+  c.restore();
+}
+
+async function parting(c: Context, qin: boolean, choice: "leave" | "withdraw" | "lost") {
+  const [world, hero, peer, gate, steps, door] = await layers(
+    "nascent-journey/sky-breach",
+    "hero-life/nascent-idle",
+    "peer-realms/" + (qin ? "qin-nascent-ready" : "su-nascent-ready"),
+    "scene-signs/gate", "horizon-cinema/steps", "scene-signs/door",
+  );
+  const tint = qin ? "#ffd69a" : "#b9faff",
+    leave = choice === "leave";
+  return (t: number) => {
+    const breakAway = ease(t, 2.03, 3.12),
+      reach = ease(t, 0.44, 2.03) * (choice === "withdraw" ? 1 - breakAway : 1),
+      close = ease(t, 2.55, 3.66),
+      fade = ease(t, 3.26, 4.56);
+    cover(c, world, 1.11 - 0.07 * ease(t, 0, 4.8));
+    shade(c, "#130e27", 0.54);
+    c.save();
+    c.globalAlpha *= 1 - ease(t, 3.55, 4.24);
+    crossingGate(c, gate, steps, door, 800, .58 * (1 - close));
+    c.restore();
+    person(c, hero, 350, 824, 576);
+    person(c, peer, 1215, 799, 595, false, 1 - fade);
+    c.save();
+    c.globalAlpha *= 1 - (leave ? fade : breakAway);
+    for (const side of leave ? [1] : [1, -1]) {
+      const handX = qin ? 1074 : 1054,
+        handY = qin ? 527 : 332,
+        fromX = side === 1 ? 446 : handX,
+        fromY = side === 1 ? 540 : handY,
+        toX = leave ? handX : 800 - side * 38,
+        toY = leave ? handY : 445 + (choice === "lost" ? 134 * breakAway : 0);
+      for (let i = 9; i >= 0; i--) {
+        const u = Math.max(0, reach - i * .017);
+        light(c, fromX + (toX - fromX) * u,
+          fromY + (toY - fromY) * u - Math.sin(u * Math.PI) * 76,
+          i ? 38 - i * 3 : 83 + 108 * beat(t, 2.03), reach * (1 - i / 10));
+      }
+    }
+    c.restore();
+    shade(c, "#04031b", close * 0.44);
+    dust(c, t, tint, 90, true);
+  };
+}
+
 async function passage(c: Context, m: Extract<Moment, { shot: "pass" }>) {
   const q = m.who === "qin",
     clear = m.end === "clear",
     last = m.step === 2 && clear;
-  const [close, world, actor, hero] = await Promise.all([
+  if (m.parting) return parting(c, q, m.parting);
+  const [close, world, actor, hero, gate, steps, door, detail, bolt] = await Promise.all([
     layer(m.step ? "nascent-journey/anchor-water" : "threshold/" + m.who),
     layer("nascent-journey/sky-breach"),
     layer(
@@ -199,6 +261,11 @@ async function passage(c: Context, m: Extract<Moment, { shot: "pass" }>) {
             : "su-nascent-brush"),
     ),
     last && layer("hero-life/nascent-" + (m.alone ? "idle" : "flight")),
+    layer("scene-signs/gate"), layer("horizon-cinema/steps"), layer("scene-signs/door"),
+    layer(m.step === 2 ? "scene-signs/compass" : m.step === 1
+      ? (q ? "scene-signs/guard" : "golden-artifact/spirit-pearl")
+      : q ? "scene-signs/slash" : "combat/tidal-crest"),
+    m.thunder && m.step === 1 && layer("nascent-tribulation/lightning-strike-v1"),
   ]);
   const tint = q ? "#ffd69a" : "#b9faff";
   return (t: number) => {
@@ -211,16 +278,17 @@ async function passage(c: Context, m: Extract<Moment, { shot: "pass" }>) {
       const guard = m.step === 1;
       const x = guard ? 704 : 546,
         y = guard ? 305 : 450;
-      ring(c, x, y, guard ? 435 - 230 * move : 374, tint, 0.67, 1, t * 0.45);
       if (guard) {
-        for (let i = 0; i < 4; i++) {
-          const d = 345 - 229 * move + i * 12;
-          ring(c, x, y, d, tint, 0.64, 0.43 + i * 0.12, -t);
-        }
-        if (m.thunder && t > 1.35 && t < 2.67)
-          for (let i = 0; i < 4; i++)
-            arc(c, t, 360 + i * 223, 0, x, y, "#d8b3ff", 3);
+        const size = (q ? 332 : 218) - 77 * move;
+        person(c, detail, x, y + size / 2, size);
+        if (bolt && t > 1.35 && t < 2.67)
+          c.drawImage(bolt, x - 345, -224, 690, 603);
       } else {
+        c.save();
+        c.translate(x, y);
+        c.rotate(t * .18);
+        person(c, detail, 0, 275, 550, false, .74);
+        c.restore();
         const stars: [number, number][] = [];
         for (let i = 0; i <= 12; i++) {
           const a = i * 2.41,
@@ -232,16 +300,11 @@ async function passage(c: Context, m: Extract<Moment, { shot: "pass" }>) {
           light(c, sx, sy, 32, 0.94);
           ring(c, sx, sy, 8, tint, 0.98);
         }
-        stroke(c, tint, 1.8, stars, 6);
+        if (!q) stroke(c, tint, 2.6, stars, 8);
       }
       person(c, actor, 1025, 1090 + 45 * move, 992 + 45 * move);
-      light(c, x, y, 120 + 140 * beat(t, 1.83), 0.72);
-      if (!guard || q) {
-        c.fillStyle = "#fffbe6";
-        c.beginPath();
-        c.arc(x, y, (guard ? 34 : 16) * move, 0, tau);
-        c.fill();
-      }
+      light(c, x, y, 120 + 140 * beat(t, 1.83), guard ? .32 : .61);
+      if (!guard) light(c, x, y, 60, move);
     } else if (pull < 1) {
       cover(c, close, 1.105 - 0.1 * move, q ? 0.85 : 0.68, 0.48);
       if (!q) {
@@ -255,33 +318,18 @@ async function passage(c: Context, m: Extract<Moment, { shot: "pass" }>) {
           c.fill();
         }
         const u = ease(t, 0.36, 1.86);
-        for (let k = 0; k < 4; k++) {
-          const pts: [number, number][] = [];
-          for (let i = 0; i < 64; i++) {
-            const f = (u * i) / 63;
-            pts.push([
-              383 - f * 436,
-              605 -
-                91 * Math.sin(f * 3.24) +
-                k * 5 +
-                15 * Math.sin(f * 7 + t * 3),
-            ]);
-          }
-          stroke(c, tint, 1.4, pts, 7);
-        }
+        c.save();
+        c.globalAlpha *= .73;
+        c.drawImage(detail, 383 - u * 442, 495, u * 442, 187);
+        c.restore();
       } else {
         const f = ease(t, 0.52, 1.83);
-        for (let k = 0; k < 3; k++)
-          stroke(
-            c,
-            k === 1 ? "#fffde4" : "#ffcf8c",
-            1.7,
-            [
-              [208 + k * 58, 800],
-              [208 + k * 58 + f * 209, 800 - 738 * f],
-            ],
-            13,
-          );
+        c.save();
+        c.globalCompositeOperation = "screen";
+        c.translate(358, 757);
+        c.rotate(.25);
+        c.drawImage(detail, -421, -133, f * 652, 199);
+        c.restore();
       }
       light(c, q ? 371 : 378, q ? 762 : 605, 360, beat(t, 1.83) * 0.85);
     }
@@ -290,38 +338,9 @@ async function passage(c: Context, m: Extract<Moment, { shot: "pass" }>) {
       c.globalAlpha = pull;
       cover(c, world, 1.17 - 0.13 * win);
       shade(c, clear ? "#071434" : "#201125", 0.49);
-      const dist = clear ? 250 * win : 140 * (1 - win);
-      for (const side of [-1, 1]) {
-        const x = 587 + side * dist;
-        arc(c, t, x, 40, 583 + side * dist * 0.4, 731, tint, 2);
-      }
-      ring(
-        c,
-        568,
-        456,
-        265 + 144 * win,
-        tint,
-        clear ? 0.85 : 1 - win,
-        1,
-        t * 0.49,
-      );
-      if (m.step === 1) {
-        ring(c, 1025, 509, 290, tint, 0.84, 0.91, -t);
-        light(c, 1005, 510, 120, 0.6);
-      }
-      if (m.step === 2) {
-        for (let i = 0; i < 4; i++) {
-          const pts: [number, number][] = [];
-          for (let j = 0; j < 78; j++) {
-            const f = j / 77;
-            pts.push([
-              70 + f * 1460,
-              380 + 170 * Math.sin(f * 5 + t * 0.7 + i * 0.18) - i * 16,
-            ]);
-          }
-          stroke(c, tint, 1.5, pts, 6);
-        }
-      }
+      const opening = clear ? win : .56 - (m.end === "held" ? .41 : .56) * win;
+      crossingGate(c, gate, steps, door, 587, opening);
+      if (m.step === 1) light(c, 1005, 510, 120, .6);
       const fly = last ? ease(t, 4.32, 7.7) : 0;
       person(
         c,
@@ -367,13 +386,7 @@ async function passage(c: Context, m: Extract<Moment, { shot: "pass" }>) {
           false,
           back * (m.alone ? 1 : 1 - up),
         );
-        const path: [number, number][] = [];
-        for (let i = 0; i < 80; i++) {
-          const f = (i / 79) * up;
-          path.push([590 + 465 * f + 115 * Math.sin(f * 4), 441 - 448 * f]);
-        }
-        stroke(c, tint, 3, path, 18);
-        light(c, ...path[79]!, 110, back);
+        light(c, 590 + 465 * up + 115 * Math.sin(up * 4), 441 - 448 * up, 110, back);
         if (m.alone) ring(c, x, 861, 230, tint, back * 0.68, 0.19, t);
       }
       if (!clear) shade(c, "#04031b", win * 0.51);

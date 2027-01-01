@@ -91,7 +91,12 @@ it("旧档只认实际带回的线索，不配招、不追认完美突破，拒�
   const original = beforeInsights(at.gate!);
   const old = { ...original, version: 193 };
   const s = migrateSave(old);
-  expect(s).toEqual(original);
+  // A v193 save at the gate predates the homeward itinerary. Migration
+  // marks the road complete without inventing gifts or answers.
+  expect(s).toEqual({
+    ...original,
+    high: { ...original.high, homeward: { settled: true } },
+  });
   expect(learned(s, "seal")).toBe(true);
   expect(learned(s, "founding")).toBe(false);
   expect(learned(s, "golden")).toBe(false);

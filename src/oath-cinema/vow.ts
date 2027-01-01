@@ -111,6 +111,42 @@ export async function vow(
     }
   }
 
+  // Two halves of one river seal, in the same plane as the brushwork.
+  function riverSeal(t: number) {
+    if (t < 13.35) return;
+    c.save();
+    c.translate(322, 120);
+    c.rotate(-.042);
+    for (const side of [-1, 1]) {
+      const start = side < 0 ? 13.35 : 13.57;
+      const mark = ease(t, start, start + .28);
+      c.save();
+      c.globalAlpha = mark * .92;
+      c.scale(side, 1);
+      c.fillStyle = "#a32c1b";
+      c.fillRect(1, -24, 23, 48);
+      c.strokeStyle = "#ffdda1";
+      c.lineWidth = 1.9;
+      c.beginPath();
+      c.moveTo(3, -20);
+      c.lineTo(20, -20);
+      c.lineTo(20, 20);
+      c.lineTo(3, 20);
+      c.moveTo(3, -1);
+      c.lineTo(10, side < 0 ? -15 : -10);
+      c.lineTo(18, -1);
+      for (const y of [5, 12]) {
+        c.moveTo(1, y);
+        c.bezierCurveTo(7, y - 5, 10, y + 5, 17, y);
+      }
+      c.stroke();
+      c.restore();
+      glow(side * (93 - mark * 85), 6 - 66 * (1 - mark), 43, .85 * pulse(t, start + .18, .26));
+    }
+    glow(0, 0, 77, .65 * pulse(t, 13.91, .29));
+    c.restore();
+  }
+
   function ink(t: number) {
     c.save();
     c.transform(1.23, -.144, .56, 1.19, 601, 486);
@@ -137,6 +173,7 @@ export async function vow(
         c.fill();
       }
     }
+    if (su && map) riverSeal(t);
     c.restore();
   }
 

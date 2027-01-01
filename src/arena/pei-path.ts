@@ -70,6 +70,17 @@ export function peiPath(s: State, at = s.month) {
   return { stage, bridge, foundationAt, goldenAt } as const;
 }
 
+// The northern auction gives a foundation date, never a golden-core date.
+// A dated bridge encounter in an older save carries the full chronology.
+export function volumePeiStage(s: State) {
+  const path = peiPath(s);
+  if (path) return path.stage;
+  const { economy: e, flags } = s.qiJourney.volume!;
+  return e.north === "pei" && e.ready && flags.paid &&
+    s.month >= e.ready + 12 && s.month < qiEnd + 100 * 12
+    ? "foundation" : "qi";
+}
+
 export function raceWindows(s: State) {
   const windows = firstRaces(s);
   if (s.realm >= 1) {

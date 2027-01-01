@@ -52,7 +52,9 @@ it("循神念开闸后，从回执认出变色的一岸和神石的五道投影�
 
 it("归一与跨门分成两个落点，收卷后不再推进", () => {
   expect(highView(entry.one!).frame.story).toContain("药舟");
-  const gate = cut(entry.one!, "sign", "gate");
+  const gate = cut(entry.one!, "sign", "oneness");
+  expect(gate.high!.power).toBe(2400);
+  expect(gate.high!.homeward?.child).toBeTruthy();
   expect(gate.qiJourney.volume!.last).toContain("石阶");
   expect(gate.status).toBe("alive");
   expect(highView(entry.beyond!).frame.story).toContain("拨桨");

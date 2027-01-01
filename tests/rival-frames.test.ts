@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
+import VolumeRival from "../src/presentation/VolumeRival.vue";
 import RivalFrames from "../src/scene2d/combat/RivalFrames.vue";
 import {
   rivalClearance,
@@ -259,6 +260,36 @@ it("跨入残势时当前招保持原姿态，仅在确实打断时切后仰；�
     expect(pose().dataset.break).toBeUndefined();
     expect(pose().style.getPropertyValue("--recovery")).toContain("-turn.webp");
     expect(images.length).toBe(count);
+  } finally {
+    app.unmount();
+  }
+});
+
+it("本境四帧先交锋再结算，换招、读档和减弱动态时不补播", async () => {
+  const media = { matches: false };
+  vi.stubGlobal("matchMedia", () => media);
+  const host = document.createElement("div");
+  const props = shallowRef({
+    name: "顾沧遥", portrait: "/art/peer-realms/gu-golden.webp",
+    tell: "discern" as "discern" | "strike", turn: 1, effect: "guard",
+  });
+  const rival = shallowRef<InstanceType<typeof VolumeRival>>();
+  const app = createApp(() => h(VolumeRival, { ...props.value, ref: rival }));
+  app.mount(host);
+  const stroke = () => host.querySelector<HTMLElement>(".swing");
+  try {
+    expect(stroke()).toBeNull();
+    const pending = rival.value!.exchange(false);
+    await nextTick();
+    expect(stroke()?.style.backgroundImage).toContain("gu-golden-turn.webp");
+    await pending;
+    props.value = { ...props.value, tell: "strike", turn: 2 };
+    await nextTick();
+    expect(stroke()).toBeNull();
+    expect(host.querySelector<HTMLElement>(".wind-up")?.style.backgroundImage).toContain("gu-golden-open.webp");
+    media.matches = true;
+    await rival.value!.exchange(true);
+    expect(stroke()).toBeNull();
   } finally {
     app.unmount();
   }

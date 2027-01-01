@@ -1,14 +1,24 @@
+import { hasAct } from "../household/record";
 import { peerRealm } from "./peer-realm";
 import { peiHere } from "./peers";
 import { roadPeople } from "../presentation/volume-people";
 import { suAttire } from "../presentation/su-attire";
 import { foundationCompanionArt } from "../foundation-journey/companion-art";
+import { snowPouchAge } from "../foundation-journey/snow-reunion";
 import type { State } from "../world";
 
 // Keep the facing with the artwork so a change of clothes cannot turn a
 // speaker away from the scene. The witness at the forge faces the smith.
-function figure(src: string, mirror = false) {
+export type FieldMotion = "unfold" | "trace";
+type Figure = { src: string; mirror: boolean; motion?: FieldMotion; tending?: "pulse" | "sew" };
+function figure(src: string, mirror = false): Figure {
   return { src, mirror };
+}
+export function woundedWen(golden: boolean): Figure {
+  return figure(golden ? "/art/old-friends/gold-hurt.webp" : "/art/old-friends/wen-hurt.webp");
+}
+function reunion(key: string, mirror = false) {
+  return figure("/art/reunions/" + key + ".webp", mirror);
 }
 function sprite(key: string) {
   return `/art/peer-realms/${key}.webp`;
@@ -48,6 +58,8 @@ export function suFigure(s: State) {
       return portrait("su-golden-ready");
     return portrait("su-golden");
   }
+  if (v.scene !== "ceremony" && peerRealm(s, "苏婉宁") === "金丹")
+    return portrait(v.duel ? "su-golden-ready" : "su-golden");
   switch (v.scene) {
     case "ceremony":
       return { src: suAttire.ceremony, mirror: false };
@@ -57,9 +69,6 @@ export function suFigure(s: State) {
     case "award":
       return { src: suAttire.jade, mirror: false };
     case "shoreMap":
-      return peerRealm(s, "苏婉宁") === "金丹"
-        ? portrait("su-golden")
-        : figure(suAttire.tide);
     case "threshold":
     case "cliff":
     case "split":
@@ -130,16 +139,98 @@ const leftFacing = new Set([
   peopleArt.阿满,
 ]);
 
-export function sceneFigure(s: State, name: string) {
-  if (name === "苏婉宁") return suFigure(s);
+// Keep the still portrait available for other views, even when the field
+// shows a clipped atlas. Opening the action panel never decides the outcome.
+function survey(s: State, inspecting: boolean): Figure {
+  const v = s.second!;
+  if (!s.high && !v.duel && peerRealm(s, "苏婉宁") === "筑基") {
+    if (v.scene === "threshold" && v.flags.mirror)
+      return reunion("su-measure", true);
+    if (v.scene === "split")
+      return s.foundationJourney.cliff?.turns?.includes("rope")
+        ? reunion("su-calm", true)
+        : reunion("su-offer");
+    if ((v.scene === "chart" || v.scene === "invite") && !v.flags.snatch)
+      return { ...suFigure(s), motion: inspecting ? "trace" : "unfold" };
+  }
+  return suFigure(s);
+}
+
+export function sceneFigure(s: State, name: string, inspecting = false): Figure | undefined {
+  if (name === "苏婉宁") return survey(s, inspecting);
   const h = s.high;
+  const v = s.second;
+  if(v && !v.duel && !h?.duel) {
+    const story=(key:string,flip=false)=>figure("/art/old-friends/"+key+".webp",flip);
+    if(name==="石角")return figure("/art/scene2d/shijiao-gardener-v1.webp");
+    if(name==="采药人")return figure("/art/scene2d/family-gatherer-v1.webp");
+    if(name==="掌簿人")return figure("/art/characters/market-steward.webp",true);
+    if(name==="陆迟" && (v.family || h?.trip?.place==="letter" || (!h && (v.scene==="father" || v.scene==="tea")))){
+      const jade = peerRealm(s,name)==="筑基";
+      if(v.family==="echo" || inspecting && v.family==="garden")return story(jade?"lu-jade-sword":"lu-turn");
+      if(v.family==="camp" || v.family==="address" || v.family==="reply" || !v.family && (h?.trip?.place==="letter" || s.journey.maps.sea>=2))
+        return story(jade?"lu-jade-letter":v.family==="camp"?"lu-pack":inspecting?"lu-send":"lu-letter");
+    }
+    if(name==="温蘅"){
+      const gold=peerRealm(s,name)==="金丹";
+      const wen=(key:string)=>story((gold?"gold-":"wen-")+key,!gold && (key==="post"||key==="needle"||key==="sew"));
+      if(!h && v.scene==="westGate") return wen(v.flags.pullRope?"rope":"book");
+      if(h && !h.trip){
+        if(h.scene==="needle")return wen(v.flags.oldLetter?"post":"book");
+        if (h.scene === "answer") return woundedWen(gold);
+        if(h.scene==="ash"){
+          if (hasAct(s,"visitTutor") && !hasAct(s,"farewellTutor") && s.journey.branch === "dan") {
+            const sew = hasAct(s,"returnForm") || hasAct(s,"keepForm");
+            if (!gold) return sew ? wen("sew") : woundedWen(false);
+            const tending = sew ? "sew" : "pulse";
+            return { ...wen(tending), tending };
+          }
+          if(v.flags.wenCup && !inspecting) return gold?wen("tea"):wen("book");
+          return wen("needle");
+        }
+      }
+    }
+  }
+  if (!h && v && !v.duel) {
+    if (name === "季衡" && v.scene === "westGate")
+      return reunion(s.foundationJourney.won.includes("snow")
+        ? "ji-bow" : inspecting ? "ji-rope" : "ji-page");
+    if (name === "温蘅" && v.scene === "needle" && peerRealm(s, name) === "筑基") {
+      const age = snowPouchAge(s);
+      if (age !== undefined) {
+        const pose = inspecting ? "loop" : v.flags.record ? "stop" : "inspect";
+        return reunion((age >= 240 ? "wen-" : "young-") + pose, pose === "inspect");
+      }
+    }
+    if (name === "贺崇" && v.scene === "outer" && s.secretPact.stage !== "none" &&
+        peerRealm(s, name) === "筑基") {
+      if (v.flags.lend) return reunion("he-ready", true);
+      if (v.flags.alone && !v.flags.wrist && !inspecting) return reunion("he-turn", true);
+      return reunion("he-wrist", true);
+    }
+  }
+  if (name === "持帖少年") {
+    const reply = h?.homeward?.child, step = h?.homeward?.path?.at(-1);
+    // Catch the loose map, then point out the two journeys on the stone.
+    // The earlier reflection in the water belongs to the player.
+    const pose = step === "boyPack:riverMap" ? "reach"
+      : step === "boyGap:spring" || step === "boyTurn:spring" ? "kneel"
+      : step === "boyChart:own" ? "write"
+      : step === "boyFold:own" || step?.endsWith(":stamp") ? "wait"
+      : reply === "leaveSpace" || reply === "writeBack" ? "write" : "wait";
+    return figure("/art/nascent-journey/stay-apprentice-" + pose + ".webp", true);
+  }
   // The first bout can straddle the end of Pei's dated visit. Keep the
   // costume that he entered in, including when loading mid-bout.
   if (
     name === "裴逐风" && !h && s.second &&
     (s.second.duel?.foe === "pei" || peiHere(s))
   )
-    return figure("/art/arena-peers/pei-foundation-idle.webp");
+    return figure(s.second.duel?.foe === "pei"
+      ? "/art/arena-peers/pei-foundation-step.webp"
+      : s.second.scene === "fourth"
+        ? "/art/arena-peers/pei-foundation-talk.webp"
+        : "/art/arena-peers/pei-foundation-idle.webp");
   // At the forge Yu Xiao stands between the player and the smith on his right.
   if (name === "俞枭" && !h && s.second?.scene === "forge") {
     const senior = peerArt(s, name);
@@ -148,6 +239,8 @@ export function sceneFigure(s: State, name: string) {
   let pose: PeerPose = "talk";
   if (name === "秦照晚") {
     if (h?.scene === "surrender") return portrait("qin-surrender");
+    // The old forge and cup poses predate her three distinct sets of robes.
+    // Keep the same rank when she draws the saber or puts it away.
     const drawn = h
       ? h.duel ||
         h.passage ||
@@ -156,10 +249,11 @@ export function sceneFigure(s: State, name: string) {
     if (drawn) pose = "ready";
   }
   if (name === "贺崇") {
-    if (!h && (s.second?.duel?.foe === "he" || s.second?.duel?.foe === "final"))
+    const earlyDuel = !h && (s.second?.duel?.foe === "he" || s.second?.duel?.foe === "final");
+    if (earlyDuel && peerRealm(s, name) === "筑基")
       return figure("/art/secret-pact/he-chong-combat.webp", true);
     if (
-      h?.duel ||
+      earlyDuel || h?.duel ||
       (h?.scene === "oldCourt" &&
         h.marks.includes("taughtLamp") &&
         peerRealm(s, name) === "元婴")
@@ -181,7 +275,11 @@ function armed(who: "qin" | "he" | "ruan", nascent: boolean, drawn: boolean) {
 
 export type PeerPose = "talk" | "ready" | "tea" | "brush";
 export function peerArt(s: State, name: string, pose: PeerPose = "talk") {
-  const realm = peerRealm(s, name);
+  return peerArtAt(peerRealm(s, name),name,pose);
+}
+
+// Recalled encounters are dressed at the recorded rank, not today's.
+export function peerArtAt(realm: ReturnType<typeof peerRealm>, name:string, pose:PeerPose) {
   const nascent = realm === "元婴";
   const senior = nascent || realm === "金丹";
   switch (name) {

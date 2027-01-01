@@ -22,6 +22,7 @@ import VolumeScene from "./first-volume/VolumeScene.vue";
 import ArrivalInscription from "./initiation/ArrivalInscription.vue";
 import { enteredVolume, type VolumePrologue } from "./initiation/volume-prologue";
 import { provideSceneScore } from "./presentation/scene-score";
+import { provideRoadSound } from "./second-volume/road-sound";
 import { provideRevealMusic } from "./presentation/reveal-music";
 import { filmEffect, provideCinema } from "./presentation/cinema";
 import { commandFilm, openedWell } from "./presentation/cinema-events";
@@ -154,6 +155,10 @@ import { provideFlightPresentation } from "./wayfaring/flight-presentation";
 import { endingAudioFiles } from "./nascent-journey/ending-sound-cues";
 import { afterAudio } from "./nascent-soul/after-audio";
 const sound = createSoundscape(undefined, createFileEffects());
+provideRoadSound({
+  play: (cue, gain) => sound.cue(cue, { channel: "homeward", gain }),
+  stop: () => sound.stopChannel("homeward"),
+});
 provide(stopRealmSoundKey, cue => sound.stopCue(cue));
 provide(realmSoundKey, cue => sound.cue(cue, { channel: "realm-impact" }));
 provide(imprintSoundKey, {
@@ -585,9 +590,12 @@ function releaseFrame() {
   departureFrame.value = undefined;
 }
 const arrivalInscription = ref<false | "qi" | VolumePrologue>(false);
+const filmToVerse = ref(false);
 let volumeFinished: (()=>void) | undefined;
 function finishInscription() {
   const opening = arrivalInscription.value === "qi";
+  filmToVerse.value = false;
+  releaseFrame();
   if (!opening) sound.stopChannel("cinema");
   arrivalInscription.value = false;
   volumeFinished?.();
@@ -1077,8 +1085,14 @@ async function executeAct(intent: Intent, accent?: SoundCue) {
     const chapter = enteredVolume(old, n);
     const introduce = chapter ? () => { arrivalInscription.value = chapter; } : undefined;
     const ok = await persist(n, flightArchive(old, n), film || chapter ? () => {
-      if (film && cinema.show(film, introduce)) departureFrame.value = old;
-      else introduce?.();
+      if (film && cinema.show(film, introduce)) {
+        filmToVerse.value = !!chapter;
+        departureFrame.value = old;
+      } else if (introduce) {
+        // Only reveal the new scene once the inscription covers the old one.
+        departureFrame.value = old;
+        introduce();
+      }
     } : undefined);
     if (ok && !activeFilm.value && !arrivalInscription.value && !travelOnStage.value && n.qiJourney.volume) {
       const effect = volumeEffect(old, n, intent.action, accent,
@@ -1663,9 +1677,10 @@ const visiblePlace = computed(() => {
   </div>
   <PlaytestRecorder v-if="playtestEnabled" :game="game" />
   <CinemaScreen v-if="activeFilm" :game="game ?? undefined" :motive="game?.qiJourney.narrative.motive" :film="activeFilm" :gender="game?.social.gender ?? 'male'"
-    @covered="releaseFrame" @returning="returning = true"
-    @ready="cinema.ready" @finish="cinema.finish" @cue="sound.cue($event, filmEffect($event))" />
+    :into-verse="filmToVerse" @covered="releaseFrame" @returning="returning = true"
+    @prime="sound.primeCinema($event)" @ready="cinema.ready" @finish="cinema.finish" @cue="sound.cue($event, filmEffect($event, activeFilm))" />
   <ArrivalInscription v-if="arrivalInscription" :river-ahead="!!game?.qiJourney.volume" :volume="arrivalInscription" :lost-notes="game?.qiJourney.narrative.pursuit === 'yielded'" :male="game?.social.gender === 'male'" :audible="soundPrefs.enabled"
+    :from-film="filmToVerse" @covered="releaseFrame"
     @accent="sound.cue($event.cue, { channel: 'cinema', gain: $event.gain })"
     @toggle-sound="toggleSound" @finish="finishInscription" />
   <div v-if="ui.busy" class="saving-pulse" role="status">正在保存……</div>

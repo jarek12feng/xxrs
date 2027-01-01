@@ -12,6 +12,7 @@ import { deathView } from "./mortality";
 import type { State } from "./core";
 import { sceneMusic, type MusicCue } from "./local-music";
 import type { AmbientCue } from "./foundation-audio";
+import { volumeAmbience } from "./presentation/volume-ambience";
 import { inFirstSpringExpedition } from "./qi-journey/rules";
 // Reflect the visible panel; a stored expedition location must not color every screen.
 export function foundationAudioScene(
@@ -95,22 +96,12 @@ export function gameAudioScene(
   arrayActive = false,
 ): { music: MusicCue; ambient: AmbientCue | null } {
   if (!s) return { music: "grand-theme", ambient: null };
-  if (s.high && s.status !== "dead") {
-    const { trip, scene, duel } = s.high;
-    const shore = !duel && !trip && scene === "ford";
-    return { music: highMusic(s), ambient: shore ? "waterside" : null };
-  }
+  if (s.high && s.status !== "dead")
+    return { music: highMusic(s), ambient: volumeAmbience(s) };
   if (s.status === "dead") return { music: deathView(s).music, ambient: null };
   if (s.status === "alive") {
     const music = secondMusic(s);
-    if (music) {
-      const scene = s.second?.scene;
-      const ambient = scene === "ferry" ? "waterside"
-        : s.second?.duel ? null
-        : scene === "snow" ? "snow-wind"
-        : scene === "frontier" ? "mountain-wind" : null;
-      return { music, ambient };
-    }
+    if (music) return { music, ambient: volumeAmbience(s) };
     const current = firstScore(s);
     if (current) return current;
     // The opening rescue is fought in place before any journey chapter exists.

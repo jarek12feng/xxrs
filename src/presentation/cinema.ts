@@ -8,7 +8,7 @@ export const films = {
   north: {
     title: "北台决战", seconds: 14, music: "cinema-north",
     description: "贺崇剑尖一滴水落下。两人隔台对望，潮头卷过红旗，石台上的水珠悬在了半空。",
-    cues: [[6.83, "cloth-lift"], [9.94, "furrow-water"]],
+    cues: [[1.52, "water-drop"], [6.83, "cloth-lift"], [9.94, "furrow-water"]],
   },
   heart: {
     title: "碎丹成婴 · 心魔", seconds: 12, music: "cinema-heart",
@@ -18,7 +18,7 @@ export const films = {
   homecoming: {
     title: "金丹真人归山", seconds: 15, music: "cinema-homecoming",
     description: "抱着药包的少年仰望青岳宗。如今御剑越过群峰，听松金钟为他鸣响。真人落在阶前，两侧弟子躬身相迎。",
-    cues: [[2.91, "sword-passing"], [9.84, "cloth-lift"]],
+    cues: [[2.91, "sword-passing"], [6.06, "ward-bell"], [9.84, "cloth-lift"]],
   },
   stillRiver: {
     title: "一袖平江", seconds: 13, music: "cinema-river",
@@ -35,6 +35,12 @@ export const films = {
     title: "旧界闸半开", seconds: 9, music: "cinema-sluice",
     description: "掌印推开石叶，一岸灯色骤变。定界神石悬在闸缝里，五道投影随之散开。",
     cues: [[3.04, "old-thunder"], [5.85, "gate-shut"], [6.55, "furrow-water"], [7.78, "ward-bell"]],
+  },
+  oneness: {
+    title: "万念归一 · 心境圆满", seconds: 28, music: "cinema-oneness",
+    description: "梨花、茶盏、北台旧剑与山门灯火次第映入江心。少年倒影随波散去，元婴睁眼，万念归窍。云开处，天门的石阶已在脚下。",
+    cues: [[.45, "chronicle-seal"], [3.44, "water-drop"], [5.91, "blade-ring"], [8.38, "ward-bell"],
+      [10.34, "boat-cast-off"], [14.55, "water-drop"], [17.83, "minor-gather"], [20.25, "ring-awaken"], [22.63, "stone-echo"]],
   },
   gate: {
     title: "天门重现", seconds: 20, music: "cinema-grand-gate",
@@ -104,7 +110,7 @@ export const films = {
   cloudWall: {
     title: "穿越云壁", seconds: 15, music: "cinema-grand-ocean",
     description: "丹光护住周身，穿过云壁。金光沿海面铺向天际，群岛间白瀑入海，一叶帆从岬外驶来。",
-    cues: [[2.2, "guard"], [6, "cloud-touchdown"]],
+    cues: [[2.2, "guard"], [8.52, "cloud-touchdown"]],
   },
   nascent: {
     title: "雷尽婴成", seconds: 25, music: "cinema-grand-nascent",
@@ -179,7 +185,19 @@ const filmGains: Partial<Record<SoundCue, number>> = {
   "water-drop": .32,
   "map-brush": .35,
   "manuscript-fold": .4,
+  "heir-page": .36,
+  "chronicle-seal": .48,
 };
-export function filmEffect(cue: SoundCue) {
-  return { channel: "cinema", gain: filmGains[cue] ?? 1 };
+export function filmEffect(cue: SoundCue, film?: Screening) {
+  let gain = filmGains[cue] ?? 1;
+  if (film?.kind === "oneness") {
+    // The cup and the reflected petal sit under the two quietest phrases.
+    gain *= cue === "water-drop" ? .25 :
+      cue === "boat-cast-off" || cue === "ring-awaken" ? .32 : .59;
+  }
+  if (film?.kind === "stay" && cue === "shore-footfall") gain = .2;
+  if (film?.kind === "north" && cue === "water-drop") gain = .16;
+  if (film?.kind === "teach" && cue === "manuscript-fold") gain = .16;
+  if (film?.kind === "moment" && film.moment.shot === "tool" && cue === "pearl-reflect") gain = .6;
+  return { channel: "cinema", gain };
 }

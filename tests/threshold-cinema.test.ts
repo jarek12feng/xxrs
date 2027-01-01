@@ -4,6 +4,7 @@ import { dispatch, validState, type State } from "../src/core";
 import { highView } from "../src/high-realms/rules";
 import { volumeFilm } from "../src/high-realms/films";
 import { heartMemory } from "../src/high-realms/heart-mirror";
+import { filmEffect } from "../src/presentation/cinema";
 import { momentFilm } from "../src/threshold/moment";
 import { transfer } from "../src/economy/holdings";
 
@@ -13,6 +14,15 @@ function remember(s: State, id: string) {
   if (!frames.has(key)) frames.set(key, s);
 }
 const frame = (id: string) => frames.get(id)!;
+it("定神珠认主降低反照尾音，保留同场收势和其他演出的音量", () => {
+  const { m } = act(frame("blade-pearl-inherit"), "inherit");
+  if (m?.shot !== "tool") throw Error("未触发定神珠认主");
+  expect(m.tool).toBe("spiritPearl");
+  const film = { kind: "moment", moment: m } as const;
+  expect(filmEffect("pearl-reflect", film)).toEqual({ channel: "cinema", gain: .6 });
+  expect(filmEffect("minor-settle", film).gain).toBe(1);
+  expect(filmEffect("pearl-reflect", { kind: "golden" }).gain).toBe(1);
+});
 beforeAll(() => {
   const route = {
     ford: ["sail"],
@@ -50,7 +60,7 @@ beforeAll(() => {
     seals: ["nurture"],
     test: ["nurture"],
   });
-}, 60000);
+});
 function act(s: State, action: string) {
   const step = s.qiJourney.volume!.step;
   const n = dispatch(s, {
@@ -115,7 +125,7 @@ it("回灯只传一次，循潮看一合不误报过关，过关才呈现下一�
     phase: "return",
     peer: expect.stringContaining("he-nascent"),
   });
-  expect(act(frame("breath-oldHome-measure"), "measure").m).toMatchObject({
+  expect(act(frame("breath-oldHome-road-leave"), "road-leave").m).toMatchObject({
     place: "empty",
   });
   // Isolate the clear shot from changes to the month the tide formed.
@@ -156,8 +166,26 @@ it("先行者失手后等玩家接应，不提前奏响门外三声", () => {
       held.push(step);
       expect(m).toMatchObject({ end: "held" });
       expect(m!.cues.length).toBe(3);
-      const aid = finish(act(s, "extend").n);
+      const leave = act(s, "waitYears");
+      expect(leave.m).toMatchObject({
+        shot: "pass",
+        who: "qin",
+        step,
+        end: "apart",
+        parting: "leave",
+        music: "cinema-farewell",
+      });
+      expect(leave.m!.cues.map(([, cue]) => cue)).toEqual([
+        "cloth-lift", "blade-ring",
+      ]);
+      expect(leave.n.high!.marks).toContain("qinStayed");
+      const fight = act(s, "extend").n;
+      const withdraw = act(fight, "withdraw");
+      expect(withdraw.m).toMatchObject({ end: "apart", parting: "withdraw" });
+      expect(withdraw.m!.cues.at(-1)?.[1]).toBe("cloth-lift");
+      const aid = finish(fight);
       expect(aid.m).toMatchObject({ end: "clear", step });
+      expect(aid.m).not.toHaveProperty("parting");
       s = aid.n;
     }
   }

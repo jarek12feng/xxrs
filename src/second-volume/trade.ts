@@ -1,5 +1,6 @@
 import { auctionSchedule } from "../auction/venues";
 import type { Page } from "./page";
+import { appraiseWithMirror } from "./mirror";
 import { people, type Person, type Second } from "./state";
 type Lot = Second["lot"];
 const goods = { crystal: "沉纹矿晶", mirror: "照隙镜", medicine: "凝露芝心" };
@@ -10,7 +11,7 @@ export function acquire(p: Page, count = 1) {
 // Only the unopened transfer casket still holds the second bud in its wax seal.
 function appraisal(p: Page) {
   if (p.main === "spring") return "长春诀探得封蜡中另有一蕊";
-  if (p.v.mirror === "me" && p.s.treasures.owned.mirror > 0)
+  if (appraiseWithMirror(p.s))
     return "照隙镜映出封蜡中的第二蕊";
   return "";
 }
@@ -134,7 +135,7 @@ export function market(p: Page) {
   }
   show(
     "晴川 · " + goods[lot],
-    (insight ? insight + "。" : "") +
+    (lot === "mirror" ? "玉柄垂穗，铜镜里映着一道水纹。" : insight ? insight + "。" : "") +
       people[buyer] +
       "出到 " +
       v.bid +

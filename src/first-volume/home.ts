@@ -52,8 +52,8 @@ export function home(p: Page) {
       if (!trained)
         add(
           "learn",
-          "初研主修",
-          "8 石 · 2 草 · 2 月 · 开始打坐修行",
+          "初研《" + techniques[main!].name + "》",
+          "8 石 · 2 草 · 2 月 · 练成可打坐",
           () => {
             transfer(s, -8);
             s.herbs -= 2;
@@ -62,7 +62,9 @@ export function home(p: Page) {
             s.mastery += 2;
             go(
               "home",
-              "第一式终于顺了。灯影掠过指尖，没再散开。",
+              main === "blade" ? "并指一划，灯焰分作两瓣。"
+                : main === "spring" ? "掌心微暖，案上枯枝抽出一芽。"
+                : "一呼一吸，灯焰也跟着明灭。",
               "minor-break",
             );
           },
@@ -406,7 +408,7 @@ export function home(p: Page) {
           "hunt",
           "接猎户的悬赏",
           "胜得 16 石 · 2 月",
-          () => begin(p, "hunter"),
+          () => begin(p, "hunter", "赤岩下传来幼兽的叫声。一头岩獾横在洞前，前爪刨开了碎石。"),
           s.injury ? "先养伤" : "",
           2,
         );
@@ -946,10 +948,10 @@ export function home(p: Page) {
               p,
               foe,
               ready?.opening ?? repeat?.opening ?? (k === "medicine"
-                ? "许照岚指着一行足迹。“药貂闻见香气了。守住篓子！”"
+                ? "晒架下有铃声。许照岚一把按住篓盖。“那只系青绳的貂，又闻着药香来了！”"
                 : k === "sect"
-                  ? "师兄替你扣好护腕。“听我的铜铃。铃一响，回身护住后面的人。”"
-                  : "郁青铺开半幅阵图。“哪边的影子是假的？试过这一遭，图钱归你。”"),
+                  ? "师兄用木棍敲了敲桩。“拿棍代刀。铜铃一响，就回身护住后面的人。”"
+                  : "兕面铜卫双臂一错，红枢转动。郁青铺开半幅阵图。“瞧准哪边是虚拳，补完图就结钱。”"),
             );
           },
           s.injury >= 3 ? "先养伤" : "",

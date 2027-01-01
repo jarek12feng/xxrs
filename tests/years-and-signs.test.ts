@@ -1,3 +1,4 @@
+import { toDecision } from "./walk-old-places";
 import { beforeInsights } from "./before-atlas";
 import { bladeLead } from "../src/high-realms/tide-blade";
 import { transfer } from "../src/economy/holdings";
@@ -9,6 +10,7 @@ import { beforeAll, expect, it } from "vitest";
 import { run } from "../docs/verification/high-1229/play";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { highView } from "../src/high-realms/rules";
+import { gameAudioScene } from "../src/audio-scene";
 import { readExchange } from "../src/combat";
 import { borrowedWay } from "../src/high-realms/fieldcraft";
 
@@ -26,12 +28,12 @@ function cmd(s: State, action: string) {
 }
 function play(s: State, ...actions: string[]) {
   for (const action of actions) {
-    const next = cmd(s, action);
+    const next = cmd(toDecision(s), action);
     expect(next, action).not.toBe(s);
     expect(validState(next), action).toBe(true);
     s = migrateSave(JSON.parse(JSON.stringify(next)));
   }
-  return s;
+  return toDecision(s);
 }
 it("三雷与余雷之间不能搁下去赶集，分念仅结算一回，旧档不重放", () => {
   for (const scene of ["storm1", "storm2", "storm3", "afterbolt"]) {
@@ -72,18 +74,79 @@ it("长闭关报出实际增长的丹元和婴元，不把出关当作过关", (
     expect(n.qiJourney.volume!.feedback).toContain((realm === 2 ? "丹元 +" : "婴元 +") + gain);
   }
 });
-it("信先至，百年后才在山门遇人。交谈时不再开放耗月的旁路", () => {
+it("信先至，百年后循梨花重走来路，到听松渡问心。交谈时不再开放耗月的旁路", () => {
   const early = frames.one!;
   expect(highView(early).frame.story).toMatch(/梨花/);
   expect(highView(early).frame.story).not.toContain("少年");
   const grown = play(early, "grow", "openLetter");
   expect(grown.month).toBeGreaterThan(early.month + 12);
   expect(highView(grown).frame.story).toContain("干透");
-  const late = play(grown, "shortHome");
-  expect(highView(late).frame.story).toContain("少年");
+  expect(cmd(grown, "shortHome")).toBe(grown);
+  const late = play(grown, "visitHome", "measure", "pour", "salute", "nextYear", "homeLetter", "renewVow");
+  expect(highView(late).frame.story).toContain("长生");
   expect(cmd(late, "work4")).toBe(late);
   expect(cmd(late, "paths")).toBe(late);
   expect(play(late, "leaveSpace", "sign").month).toBe(late.month);
+});
+it("五站顺序收念，末问与落印各一次。中途不能走捷径或消磨月份", () => {
+  let s = play(frames.windLetter!, "openLetter");
+  const month = s.month, seed = s.seed;
+  expect(highView(s).list.some(a => a.id === "paths")).toBe(true);
+  for (const action of ["visitHome","keepPear","pour","recordDuel","passArt","homeLetter","newRoad","foldPaper"]) {
+    expect(cmd(s,"shortHome")).toBe(s);
+    expect(cmd(s,"sign")).toBe(s);
+    if (action !== "visitHome") {
+      expect(highView(s).list.every(a => !a.months)).toBe(true);
+      expect(cmd(s,"work4")).toBe(s);
+    }
+    s = play(s,action);
+    expect(s.high!.power).toBe(2399);
+    expect(s.month).toBe(month);
+    expect(s.seed).toBe(seed);
+    if (action === "keepPear")
+      expect(gameAudioScene(s,"","")).toEqual({music:"parting",ambient:"waterside"});
+    if (action === "recordDuel") {
+      // play() walks through the lesson until the pupil can cast alone.
+      expect(gameAudioScene(frames.oldHall!, "", "").music).toBe("last-manuscript");
+      expect(s.high!.scene).toBe("oldHall");
+      expect(gameAudioScene(s, "", "")).toEqual({ music: "sky-reply", ambient: "wind-chimes" });
+    }
+    if (action === "homeLetter")
+      expect(gameAudioScene(s,"","")).toEqual({music:"one-brush",ambient:"waterside"});
+  }
+  const gate = play(s,"sign");
+  expect(gate.high!.power).toBe(2400);
+  expect(gate.month).toBe(month);
+  expect(cmd(gate,"sign")).toBe(gate);
+  expect(gate.qiJourney.volume!.last).toContain("心境圆满");
+  for (const bad of [{cup:undefined}, {cup:"nameSword"}, {pear:"traceDoor"}, {child:"writeBack"}, {answer:"skip"}, {relic:"tideSeal"}, {offer:"fake"}]) {
+    const tampered = structuredClone(gate);
+    Object.assign(tampered.high!.homeward!,bad);
+    expect(validState(tampered)).toBe(false);
+  }
+});
+it("v195 旧路中段从原地续行，旧跳过不当作亲历，已传帖或归一的保留原进度", () => {
+  function old(s: State) {
+    const x = structuredClone(s);
+    delete x.high!.homeward;
+    return {...x,version:195};
+  }
+  const letter = play(frames.windLetter!, "openLetter");
+  const bypass = old(letter);
+  bypass.high!.marks.push("walkedHome");
+  const resumed = migrateSave(bypass);
+  expect(cmd(resumed,"sign")).toBe(resumed);
+  expect(bypass.high!.marks).toContain("walkedHome");
+  expect(play(resumed,"visitHome").high!.scene).toBe("oldHome");
+  const middle = migrateSave(old(frames.oldCourt!));
+  expect(middle.high!.homeward).toEqual({pear:"prior",cup:"prior"});
+  const shore = play(middle,"salute","nextYear","homeLetter","renewVow","leaveSpace");
+  const written = migrateSave(old(shore));
+  expect(written.high!.homeward?.child).toBe("leaveSpace");
+  const gate = play(written,"sign");
+  expect(migrateSave(old(gate)).high!.scene).toBe(gate.high!.scene);
+  expect(migrateSave(old(gate)).high!.homeward).toEqual({settled:true});
+  expect(() => migrateSave({...gate,version:195})).toThrow();
 });
 it.each([
   ["seals", "undercurrent"],
@@ -163,7 +226,7 @@ it.each([0, 1] as const)(
       "pour",
     );
     expect(cmd(unvisited, "tryOldForm")).toBe(unvisited);
-    expect(highView(court).frame.story).toContain(pick ? "倒挑" : "三步");
+    expect(highView(court).list.some(a=>a.id === "tryOldForm")).toBe(true);
     const hand = play(court, "tryOldForm");
     expect(hand.high!.scene).toBe("oldHall");
     expect(hand.high!.marks).toContain("handBack");

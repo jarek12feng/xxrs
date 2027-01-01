@@ -1,4 +1,5 @@
 import { observeSpring } from "./spring-signs";
+import { firstVolumeGains } from "./feedback";
 import { offerOrders } from "../economy/consignments/orders";
 import { chaseDeadline } from "./yan-rematch";
 import { stageGain, breakRemnant } from "../progression/combat-gains";
@@ -192,11 +193,14 @@ export function runVolume(input: State, c: VolumeCommand) {
   if (input.realm === 0 && s.realm === 1 && v.scene === "flight")
     v.last += breakRemnant(s, opponent({foe:"lord", economy:v.economy}), "守台石傀的掌风");
   const growth = stageGain(input, s);
-  v.feedback = [growth, ...changes, !growth && c.action === "sit" && sittingGoal(s)]
+  v.feedback = [...firstVolumeGains(input, s, c.action), growth, ...changes, !growth && c.action === "sit" && sittingGoal(s)]
     .filter(Boolean).join("  ·  ");
+  // A manual exchange already names the committed move in its receipt.
+  const label = input.qiJourney.volume!.scene === "duel" && c.action !== "auto" && c.action !== "run"
+    ? "" : a.text;
   s.log.unshift({
     month: s.month,
-    text: [a.text, v.last, v.feedback].filter(Boolean).join("　"),
+    text: [label, v.last, v.feedback].filter(Boolean).join("　"),
     kind: "story",
   });
   s.log.length = Math.min(s.log.length, 180);

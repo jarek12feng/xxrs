@@ -578,7 +578,8 @@ function approachSelected() {
   else if (o.id === "gate" && host.value?.clientWidth) {
     const { clientWidth, clientHeight } = host.value;
     const gate = shrineGateCenter(clientWidth, clientHeight);
-    stage?.move(gate.x / clientWidth * 100, o.y);
+    const targetX=gate.x / clientWidth * 100;
+    stage?.walkTo?.(Math.min(44,targetX-13),73,targetX);
   }
   else if (o.foot) stage?.walkTo?.(o.foot.x + (o.foot.x < 40 ? 9 : -9), o.foot.y, o.foot.x);
   else stage?.move(o.x, o.y);
@@ -913,6 +914,8 @@ function act(action: AdventureAction) {
   background-size: cover;
   background-position: center;
 }
+.opening-stage:has(.rescue-combat) { --rescue-rise: 11vh; }
+.opening-stage:has(.rescue-combat) .stage-world { background-position: center calc(50% - var(--rescue-rise)); }
 .stage-world:has(.passing) :deep(.pouch-label) { opacity:0; }
 .arrival-standin {
   position: absolute;
@@ -1377,7 +1380,7 @@ button:disabled {
     left: auto;
     right: 24px;
     transform: none;
-    width: min(390px, 31%);
+    width: min(374px, 28.5%);
     padding: 16px 20px;
     box-sizing: border-box;
   }

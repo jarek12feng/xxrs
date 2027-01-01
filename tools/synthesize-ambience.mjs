@@ -1,8 +1,5 @@
-// Writes the two procedural ambience masters used by the road chapter.
-//
-// No samples are used: both loops are filtered noise with periodic modulation,
-// so they repeat without a seam. They are placeholders for recorded ambience
-// and are regenerated deterministically from the fixed seed below.
+// Render location ambiences offline. Both channels share the timing of
+// individual drops and bells, with independent filtered air and slight panning.
 //
 // Usage: node tools/synthesize-ambience.mjs
 // Then: node tools/compress-audio.mjs
@@ -50,13 +47,13 @@ function wind(seed, channel) {
 
 function market(seed, channel) {
   const random = rng(seed + channel * 104729);
-  const murmur = { value: 0 };
+  const murmur = { value: 0 }, distance = { value: 0 }, bass = { value: 0 };
   const bells = [
-    [3.1, 936, 0.5],
-    [7.6, 1245, 0.35],
-    [12.4, 782, 0.45],
-    [16.8, 1568, 0.3],
-    [20.2, 1046, 0.4],
+    [3.1, 472, 0.5], [3.35, 387, 0.36],
+    [7.6, 620, 0.35],
+    [12.4, 424, 0.45], [12.52, 311, 0.24],
+    [16.8, 777, 0.3],
+    [20.2, 523, 0.4],
   ];
   const out = new Float32Array(N + FADE);
   for (let i = 0; i < out.length; i++) {
@@ -66,14 +63,69 @@ function market(seed, channel) {
       0.22 * wave(2, t + channel * 0.6) +
       0.12 * wave(5, t + channel * 1.1) +
       0.08 * wave(9, t + channel * 2.3);
-    const crowd = lowpass(random() * 2 - 1, murmur, 520);
+    const low = lowpass(random() * 2 - 1, murmur, 410);
+    const crowd = lowpass(low, distance, 480) - lowpass(low, bass, 130);
     let bell = 0;
     for (const [at, hz, gain] of bells) {
       const dt = t - at;
       if (dt >= 0 && dt < 1.2)
-        bell += Math.sin(twoPi * hz * dt) * Math.exp(-dt * 5) * gain;
+        bell += (Math.sin(twoPi * hz * dt) + .3*Math.sin(twoPi*hz*2.34*dt))
+          * Math.exp(-dt * 29) * gain * Math.min(1,dt*700);
     }
-    out[i] = crowd * swell * 2.2 + bell * (channel ? 0.6 : 1) * 0.12;
+    out[i] = crowd * swell * swell + bell * (channel ? 0.7 : 1) * 0.23;
+  }
+  return out;
+}
+
+function resonance(out, at, hz, level, decay, bend = 0) {
+  const start = Math.round(at * RATE);
+  const end = Math.min(out.length, start + Math.ceil(7 * decay * RATE));
+  for (let i = start; i < end; i++) {
+    const t = (i - start) / RATE;
+    const phase = hz * (t + bend * (t - decay * (1 - Math.exp(-t / decay))));
+    out[i] += Math.sin(twoPi * phase) * level * Math.min(1,t*640) * Math.exp(-t/decay);
+  }
+}
+
+function eaves(ch) {
+  const out = wind(1837, ch);
+  for (const [t,hz,level,side] of [
+    [2.7, 880, .12, 0], [3.04, 1174, .06, 1], [9.6, 659, .09, 1],
+    [16.4, 784, .14, 1], [16.63, 1174, .08, 0], [17.5, 880, .045, 0],
+  ]) {
+    const gain = level * (side === ch ? 1 : .67);
+    resonance(out,t,hz,gain,.48);
+    resonance(out,t,hz*2.71,gain*.23,.19);
+    resonance(out,t+.12,hz*.998,gain*.14,.52);
+  }
+  return out;
+}
+
+function water(rain, ch) {
+  const out = new Float32Array(N + FADE);
+  const stream = rng(5172+ch), drops = rng(rain ? 8719 : 151);
+  const body = {value:0}, edge = {value:0}, bass = {value:0};
+  for (let i=0;i<out.length;i++) {
+    const t=i/RATE;
+    const swell=.46+.24*wave(5,t)+.17*wave(11,t+ch*.08)+.1*wave(23,t);
+    const x=lowpass(stream()*2-1,body,rain ? 1180 : 270+440*swell);
+    const spray=lowpass(x,edge,rain ? 1510 : 730);
+    out[i]=(spray-lowpass(spray,bass,rain ? 450 : 140))*(rain ? .08+.15*swell : .62*swell);
+  }
+  // Very short pitched splashes over a low wash. Rain taps the eaves more
+  // often, while the longer, rising bubbles come in groups between ripples.
+  for (let t=.01;t<SECONDS+2;t+=(.15+drops())*(rain ? .048 : .108)) {
+    const hz=(rain ? 680 : 320)+drops()*(rain ? 1900 : 980);
+    const pan=drops(), near=drops()**4;
+    const level=(.01+.12*near)*(.45+(ch ? pan : 1-pan)*.55);
+    const decay=(.003+drops()*.006)*(rain ? .65 : 1);
+    const start=Math.round(t*RATE);
+    const tap = {value:0};
+    for(let j=0;j<decay*RATE*6 && start+j<out.length;j++){
+      const scatter=lowpass(stream()*2-1,tap,1800+hz);
+      out[start+j]+=scatter*level*Math.exp(-j/(decay*RATE))*Math.min(1,j/16);
+    }
+    resonance(out,t,hz,level*(rain ? .14 : .42),decay,rain ? -.04 : .18);
   }
   return out;
 }
@@ -92,7 +144,7 @@ function seamless(x) {
   return out;
 }
 
-/** Most beds use -31 dBFS RMS. Leave the wind 6 dB lower in exposed rests. */
+/** Normalize before the per-location trims in the runtime mixer. */
 function normalize(channels, target) {
   let peak = 0,
     energy = 0,
@@ -136,8 +188,12 @@ const out = "audio-masters/foundation-v2";
 const beds = {
   "mountain-wind": [wind(20261115, 0), wind(20261115, 1)],
   "market-hum": [market(20261115, 0), market(20261115, 1)],
+  "wind-chimes": [eaves(0), eaves(1)],
+  "rain-shelter": [water(true,0), water(true,1)],
+  waterside: [water(false,0), water(false,1)],
 };
+const levels = { "mountain-wind": .0141, "market-hum": .0141, "rain-shelter": .0141 };
 for (const [id, channels] of Object.entries(beds)) {
-  writeFileSync(join(out, `${id}.wav`), wav(normalize(channels.map(seamless), id === "mountain-wind" ? 0.0141 : 0.0282)));
+  writeFileSync(join(out, `${id}.wav`), wav(normalize(channels.map(seamless), levels[id] ?? .0282)));
   console.log(`wrote ${join(out, `${id}.wav`)}`);
 }

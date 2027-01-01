@@ -6,6 +6,7 @@ export interface Choice {
   text: string;
   hint: string;
   advice?: string;
+  risk?: boolean;
   blocked: string;
   months: number;
   run: () => void;

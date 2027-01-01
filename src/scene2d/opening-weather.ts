@@ -38,13 +38,15 @@ export function openingWeather(width: number, height: number, u: number) {
         }
         break;
       case "shrine":
-        for (let i=0; i<16; i++) {
-          const t = (time / (rescued ? 4400 : 2300) + i*.39) % 1;
-          const angle = i*2.4 + (rescued ? .22 : 1.3)*t;
-          const radius = (rescued ? 55+40*t : 145-60*t)*u;
-          g.fillStyle(rescued ? 0xffdc88 : 0x88f4e0, .82*Math.sin(t*Math.PI));
-          g.fillCircle(gate.x + radius*Math.cos(angle),
-            gate.y + radius*Math.sin(angle) - (rescued ? 100*t*u : 0), (1.6 + i%3*.5)*u);
+        if(rescued) break;
+        // Stone dust falls from the broken lintel, never draws a target on a person.
+        for(let i=0;i<19;i++){
+          const t=(time/(1350+95*(i%6))+i*.391)%1;
+          const x=gate.x+((i*43%177)-85+Math.sin(i+t*4)*4)*u;
+          const y=gate.y+(15+120*t*t)*u;
+          const size=(i%5===0?3:1.35)*u;
+          g.fillStyle(i%5===0?0x655039:0xeacb9c, .72*Math.sin(t*Math.PI));
+          g.fillTriangle(x-size,y,x+size,y-size,x+size*.3,y+size);
         }
     }
   };

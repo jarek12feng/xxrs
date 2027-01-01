@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BraidedRope from "../presentation/BraidedRope.vue";
 defineProps<{ label: string; selected: boolean; disabled: boolean; searched: boolean; glowing?: boolean }>();
 const emit = defineEmits<{ inspect: [] }>();
 </script>
@@ -13,7 +14,10 @@ const emit = defineEmits<{ inspect: [] }>();
     @click="emit('inspect')"
   >
     <img src="/art/initiation/ferry-drift-basket.webp" width="288" height="258" draggable="false" alt="" />
-    <span v-if="searched" class="basket-cord" aria-hidden="true"></span>
+    <svg v-if="searched" class="basket-cord" viewBox="0 0 288 258" aria-hidden="true">
+      <BraidedRope tone="red" :width="10" d="M67 84Q94 92 132 73C195 42 205 72 147 75S71 62 139 71Q167 82 184 97"/>
+      <BraidedRope tone="red" :width="9" d="M139 63L132 81Q135 88 140 82L148 66"/>
+    </svg>
     <span v-if="glowing" class="basket-glint" aria-hidden="true"></span>
     <span class="basket-label">{{ label }}</span>
   </button>
@@ -43,26 +47,10 @@ const emit = defineEmits<{ inspect: [] }>();
 }
 .basket-cord {
   position: absolute;
-  left: 35%;
-  top: 26%;
-  width: 33%;
-  height: 15%;
-  border: 2px solid #a04b37;
-  border-radius: 54% 42% 62% 40%;
-  box-shadow: 0 1px 2px #201a16b0;
-  transform: rotate(-14deg);
+  inset: 0;
+  width: 100%;
+  filter: drop-shadow(0 1px 1px #201a16b0);
   pointer-events: none;
-}
-.basket-cord::after {
-  content: "";
-  position: absolute;
-  left: -30%;
-  bottom: -42%;
-  width: 58%;
-  height: 38%;
-  border-bottom: 2px solid #a04b37;
-  border-radius: 50%;
-  transform: rotate(-23deg);
 }
 .basket-label {
   position: absolute;

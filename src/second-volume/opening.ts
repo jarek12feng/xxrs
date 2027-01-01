@@ -114,11 +114,11 @@ export function opening(p: Page) {
     case "well":
       show(
         "沉井 · 倒悬洞府",
-        "贺崇横剑将暗涌截成两股，叶照的七枚阵钉一字排开。水镜下，古修指尖压着一行字。“试将此念分作两处。”",
+        "贺崇横剑截住暗涌。叶照第七枚阵钉落下，镜底一张苍老的人脸睁开了眼。石匣上刻着“试将此念分作两处”。",
         "sunken-entry",
         "贺崇",
       );
-      fight("sink", "分念破镜", "前两合借筑基灵元破水", "well", (win) => {
+      fight("sink", "分念破镜，迎战渊魈", "前两合借筑基灵元破水", "well", (win) => {
         if (win) {
           won("well");
           q.ferry = 2;
@@ -128,7 +128,7 @@ export function opening(p: Page) {
           s.itemGrowth.ring = 1;
           go(
             "division",
-            "分念诀初成。石匣应声而开，栖尘戒落进掌中。",
+            "渊魈沉入井底，两重水镜各映出你的一只手。分念诀初成。石匣开启，栖尘戒落进掌中。",
             "vault-bronze",
           );
         }
@@ -191,7 +191,7 @@ export function opening(p: Page) {
     case "trial":
       show(
         "试法阵 · 逆行一周天",
-        "头顶那轮假月碎成三枚阵眼。刚学来的运气法门，正好在此一试。",
+        "假月碎成三枚阵眼。简上一行墨字浮起。守简使以笔点了点你的眉心。“方才所学，行给我看。”",
         "well-echo-chamber",
       );
       fight(
@@ -202,7 +202,7 @@ export function opening(p: Page) {
         (win) => {
           if (win) {
             won("application");
-            go("seal", "井外一声断喝，归路化成朱砂。");
+            go("seal", "守简使收笔，竹简卷住三枚阵眼。井外一声断喝，归路化成朱砂。");
           }
         },
       );
@@ -355,7 +355,7 @@ export function opening(p: Page) {
           go("commission", withdrew
             ? "罗砺封火入葫，遁出了地缝。"
             : "罗砺封火入葫，回头扬了扬两柄飞刀。“还惦记这炉火，就来诸宗论道找我！”");
-        } else go("commission", "真火离地。听雪刀背上映出一线金光。");
+        } else go("commission", "铜轮倒转，炉蟾吐出真火。听雪刀背上映出一线金光。");
       });
       add("sell", "把火眼让给罗砺", "收一百石，他取主焰", () => {
         earn(100);

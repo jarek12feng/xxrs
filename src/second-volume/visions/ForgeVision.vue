@@ -59,28 +59,8 @@ const ropes = [
         <stop offset=".48" stop-color="var(--hot)" stop-opacity=".63" />
         <stop offset="1" stop-color="var(--hot)" stop-opacity="0" />
       </radialGradient>
-      <linearGradient :id="prefix + '-fire'" x2=".2" y2="1">
-        <stop stop-color="var(--gold)" stop-opacity=".1" />
-        <stop offset=".5" stop-color="var(--hot)" />
-        <stop offset=".83" stop-color="var(--gold)" />
-        <stop offset="1" stop-color="#fffde6" />
-      </linearGradient>
-      <g :id="prefix + '-wick'">
-        <ellipse cy="-27" rx="52" ry="69" :fill="paint('light')" opacity=".8" />
-        <path
-          :fill="paint('fire')"
-          stroke="var(--gold)"
-          stroke-width=".8"
-          d="M0 0C-34-4-32-39-23-45Q-24-31-14-30C-21-62 13-55 3-99C39-53-4-49 13-32Q23-36 26-56C37-23 23-1 0 0Z"
-        />
-        <path fill="#fffde7" d="M0 0Q-18-7-15-27Q-10-18-6-19Q-13-33 9-51C-4-23 25-19 0 0" />
-      </g>
-      <g :id="prefix + '-pin'" stroke="#f3cf80">
-        <path d="M0-47L-6-169L-11-180L0-208L11-180L6-169Z" :fill="paint('bronze')" />
-        <path d="M-10-181L0-192L10-181L0-168Z" fill="#254446" stroke-width="2" />
-        <path d="M-7-159H7M-6-154H6M-6-149H6M-2-144L0-66" fill="none" stroke-width="2" />
-        <circle cy="-181" r="4" fill="#ffd976" />
-      </g>
+      <image :id="prefix + '-wick'" href="/art/scene-signs/fire.webp" x="-48" y="-100" width="96" height="107"/>
+      <image :id="prefix + '-pin'" href="/art/scene-signs/needle.webp" x="-23" y="-224" width="46" height="163" preserveAspectRatio="none"/>
       <g :id="prefix + '-lamp'">
         <ellipse rx="35" ry="11" :fill="paint('shade')" />
         <path
@@ -91,21 +71,6 @@ const ropes = [
         <path d="M-16-30Q0-24 16-30L10-21H-10Z" :fill="paint('jade')" stroke="#ffe291" />
         <use :href="refId('wick')" transform="translate(0 -37) scale(.69)" class="tongue" />
       </g>
-      <g :id="prefix + '-door'" stroke="#bea26c" :fill="paint('jade')">
-        <path d="M-100 146H0V380H-100Z" />
-        <path
-          d="M-89 157H-11V372H-89ZM-81 165H-19V364H-81ZM-91 250L-50 202L-9 250L-50 298Z"
-          fill="none"
-          stroke-width="3"
-        />
-        <path d="M-102 140H-148V381H-102Z" />
-        <path d="M-142 157H-109V365H-142ZM-133 196H-118V327H-133Z" stroke-width="3" />
-        <path d="M-169 140V128Q-113 127 0 75V151H-169Z" />
-        <path d="M-187 96Q-167 118 0 56V86Q-148 146-187 96Z" stroke-width="3" />
-        <path d="M-160 153H-97V166H-160ZM-155 364H-95V383H-155Z" :fill="paint('bronze')" />
-        <circle cx="-50" cy="245" r="17" :fill="paint('bronze')" />
-        <circle cx="-50" cy="265" r="16" stroke="#eabc79" stroke-width="5" fill="none" />
-      </g>
     </defs>
     <ellipse cx="260" cy="417" rx="225" ry="37" :fill="paint('shade')" />
     <ellipse cx="260" cy="417" rx="181" ry="20" :fill="paint('light')" :opacity="0.25 + 0.45 * remaining" />
@@ -113,8 +78,6 @@ const ropes = [
       <ellipse rx="128" ry="133" :fill="paint('light')" />
       <g class="lift">
         <g v-for="i in 7" :key="i" :transform="'rotate(' + ((i - 1) * 360) / 7 + ')'">
-          <path d="M0-181L79 163M0-181L142-113" stroke="#f44612" stroke-width="5" opacity=".65" />
-          <path d="M0-181L79 163M0-181L142-113" stroke="#ffdd85" stroke-width="1.5" />
           <use :href="refId('pin')" :y="tension ? 12 : 0" />
         </g>
         <image x="-74" y="-74" width="148" height="148" href="/art/items/spirit-stone.webp" />
@@ -122,19 +85,10 @@ const ropes = [
     </g>
     <g v-else-if="name === '遗府镇门阵'">
       <ellipse cx="260" cy="234" rx="217" ry="215" :fill="paint('light')" />
-      <g transform="translate(260 0)">
-        <use
-          v-for="d in [-1, 1]"
-          :key="d"
-          :href="refId('door')"
-          :transform="'scale(' + d + ' 1) translate(' + (-2 - (1 - remaining) * 9) + ' 0)'"
-        />
-        <path d="M-170 381H170L200 422H-200Z" :fill="paint('jade')" stroke="#daba79" />
-        <path d="M-180 394H180M-190 408H190" stroke="#819388" stroke-width="6" />
-        <path d="M0 66L50 113L0 160L-50 113Z" :fill="paint('bronze')" stroke="#ffdd92" />
-        <path d="M0 78L35 113L0 148L-35 113Z" :fill="paint('jade')" />
-        <image href="/art/items/spirit-stone.webp" x="-27" y="85" width="54" height="54" />
-      </g>
+      <image v-for="side in [1,-1]" :key="side" href="/art/scene-signs/door.webp"
+             :transform="'translate(260 0) scale('+side+' 1)'" x="-83" y="197"
+             :width="77-(1-remaining)*23" height="210" preserveAspectRatio="none"/>
+      <image href="/art/scene-signs/gate.webp" x="11" y="18" width="498" height="401"/>
     </g>
     <g v-else-if="name === '炉中器影'">
       <use
@@ -151,49 +105,13 @@ const ropes = [
       </g>
     </g>
     <g v-else-if="name === '地肺阴火'">
-      <path d="M19 405L108 366L156 328H372L489 405L330 414L261 441L140 416Z" :fill="paint('shade')" />
-      <path
-        d="M24 408L132 384L91 369L194 356H350L463 399L343 388L273 412L300 425L233 438L263 419L216 397L106 412L147 399Z"
-        fill="#113243"
-        stroke="#80f8ed"
-        stroke-width="3"
-      />
-      <g v-for="d in [-1, 1]" :key="d" :transform="'translate(260 0) scale(' + d + ' 1)'">
-        <image href="/art/workshop/spirit-iron.webp" x="26" y="255" width="167" height="146" />
-        <use :href="refId('wick')" transform="translate(55 385) rotate(22) scale(1.3 2.45)" class="tongue" />
-        <use :href="refId('wick')" transform="translate(115 394) rotate(28) scale(.86 1.6)" class="tongue" />
-      </g>
-      <use :href="refId('wick')" transform="translate(254 387) scale(2.3 3.6)" class="tongue" />
+      <image class="tongue" href="/art/scene-signs/coldfire.webp" x="71" y="23" width="378" height="409"/>
     </g>
     <g v-else-if="name === '器中劫雷'">
-      <g
-        v-for="i in 9"
-        :key="i"
-        :transform="'translate(' + (62 + i * 38) + ' ' + (86 + Math.sin(i * 2) * 25) + ')'"
-      >
-        <ellipse rx="110" ry="71" :fill="paint('shade')" />
-        <path
-          d="M-63 39Q-17 52-15 23C-13-10 50-3 38 21Q29 39 12 23Q4 12 24 14"
-          stroke="#78a99c"
-          fill="none"
-          opacity=".55"
-        />
-      </g>
-      <image href="/art/qi-progression/condensed-essence.webp" x="127" y="183" width="266" height="244" />
-      <ellipse cx="243" cy="288" rx="140" ry="103" :fill="paint('light')" />
+      <image href="/art/qi-progression/condensed-essence.webp" x="115" y="165" width="283" height="264"/>
+      <ellipse cx="243" cy="288" rx="140" ry="103" :fill="paint('light')"/>
       <g class="flash" :transform="turn % 2 ? '' : 'translate(506 0) scale(-1 1)'">
-        <path
-          d="M309 51L221 135L268 117L181 220L258 185L239 295"
-          stroke="#00e8dc"
-          stroke-width="12"
-          fill="none"
-        />
-        <path
-          d="M309 51L221 135L268 117L181 220L258 185L239 295M257 95L213 104L201 121L178 113L184 131L133 161L142 169L83 205M215 181L267 157L281 162L335 140L320 167L366 182L363 195L416 216M239 295L305 261L299 287L351 257L368 263L393 241M239 295L187 252L190 280L144 246L139 259L99 233"
-          fill="none"
-          stroke="#eeffff"
-          stroke-width="4"
-        />
+        <image href="/art/nascent-tribulation/lightning-strike-v1.webp" x="5" y="-85" width="500" height="446" preserveAspectRatio="none"/>
       </g>
     </g>
     <g v-else-if="name === '七火阵'">
@@ -203,17 +121,8 @@ const ropes = [
         :key="i"
         :opacity="i !== 1 && game.high?.marks.includes('fordShared') ? 0.24 : 1"
       >
-        <path :d="path" fill="none" stroke="#6e1b0f" stroke-width="19" />
-        <path :d="path" fill="none" stroke="#ff5c1c" stroke-width="15" />
-        <path
-          :d="path"
-          fill="none"
-          stroke="#ffc64f"
-          stroke-width="10"
-          stroke-dasharray="20 2 8 3 5 1"
-          class="flow"
-        />
-        <path :d="path" fill="none" stroke="#fffac1" stroke-width="3" />
+        <path :d="path" fill="none" stroke="#ff7618" stroke-width="25" opacity=".72" style="filter:blur(9px)"/>
+        <path :d="path" fill="none" stroke="#ffcc62" stroke-width="8" class="tongue" style="filter:blur(3px)"/>
         <use :href="refId('wick')" :x="[395, 274, 159][i]" y="421" class="tongue" />
         <use :href="refId('wick')" :x="[64, 383, 46][i]" :y="[154, 166, 298][i]" class="tongue" />
       </g>
@@ -222,18 +131,6 @@ const ropes = [
     <g v-else-if="name === '母印七火'">
       <ellipse cx="260" cy="168" rx="199" ry="156" :fill="paint('light')" />
       <g v-for="([x, y], i) in lamps" :key="i">
-        <path
-          :d="'M260 179 Q' + x + ' 198 ' + x + ' ' + (y - 70)"
-          stroke="#ec5816"
-          stroke-width="5"
-          fill="none"
-        />
-        <path
-          :d="'M260 179 Q' + x + ' 198 ' + x + ' ' + (y - 70)"
-          stroke="#ffe896"
-          stroke-width="2"
-          fill="none"
-        />
         <use :href="refId('lamp')" :x="x" :y="y" />
       </g>
       <image class="lift" href="/art/realm-actions/seal.webp" x="122" y="9" width="276" height="256" />
@@ -281,9 +178,6 @@ const ropes = [
   .lift {
     animation: fv-float 3.2s ease-in-out infinite alternate;
   }
-  .flow {
-    animation: fv-flow 0.75s linear infinite;
-  }
   .tongue {
     animation: fv-flicker 1.1s ease-in-out infinite alternate;
   }
@@ -299,11 +193,6 @@ const ropes = [
   @keyframes fv-float {
     to {
       transform: translateY(-9px);
-    }
-  }
-  @keyframes fv-flow {
-    to {
-      stroke-dashoffset: -39;
     }
   }
   @keyframes fv-flicker {

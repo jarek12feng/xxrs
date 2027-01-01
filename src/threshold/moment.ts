@@ -34,6 +34,7 @@ export type Sequence =
       who: "su" | "qin";
       step: number;
       end: "clear" | "held" | "apart";
+      parting?: "leave" | "withdraw" | "lost";
       alone: boolean;
       thunder: boolean;
     }
@@ -131,6 +132,23 @@ export function momentFilm(
     const last = end === "clear" && step === 2;
     const alone = r.mode !== "together";
     const thunder = q && a.marks.includes("qinThunder");
+    const title = (q ? "秦照晚" : "苏婉宁") + " · " + crossings[step]![1];
+    // The attempt already played before the choice at the rift.
+    if (end === "apart" && a.scene === "otherGate") {
+      const leave = action === "waitYears", withdraw = action === "withdraw";
+      const parting = leave ? "leave" : withdraw ? "withdraw" : "lost";
+      return shot(
+        { shot: "pass", who, step, end, alone, thunder, parting },
+        title,
+        leave
+          ? (q ? "一缕归念越过界缝，绕上听雪。" : "一缕归念越过界缝，落在她的掌心。")
+          : withdraw ? "你收回灵光，界缝在两人之间合上。" : "两岸的灵光差了一寸。界缝合上了。",
+        4.8,
+        leave ? "cinema-farewell" : "cinema-heart",
+        [0.45, leave ? "cloth-lift" : "minor-gather"],
+        [2.03, leave ? (q ? "blade-ring" : "water-drop") : withdraw ? "cloth-lift" : "stone-echo"],
+      );
+    }
     const chime: Cue[] =
       last && q
         ? [
@@ -141,7 +159,7 @@ export function momentFilm(
         : [];
     return shot(
       { shot: "pass", who, step, end, alone, thunder },
-      (q ? "秦照晚" : "苏婉宁") + " · " + crossings[step]![1],
+      title,
       (q
         ? [
             "听雪刀光映着界缝。",
@@ -152,7 +170,7 @@ export function momentFilm(
             "两轮月下，水纹沿笔尖展开。",
             "定神珠亮起，水纹拢回掌心。",
             "一笔点落，群星相连。",
-          ][step]!) + (end === "clear" ? "界壁开了一线。" : "界壁重新合拢。"),
+          ][step]!) + (end === "clear" ? "界壁开了一线。" : end === "held" ? "界缝将合，她还在另一岸。" : "界壁重新合拢。"),
       last ? 10 : 5.8,
       end !== "clear"
         ? "cinema-heart"
@@ -450,7 +468,7 @@ function milestone(old: State, s: State, action: string) {
     (blade === "embryo" || blade === "attuned")
   )
     return form(blade === "embryo" ? "embryo" : "tideBlade", "forge");
-  if (a.scene === "imprint" && action === "temper")
+  if (action === "temper" && !old.outerSea.attuned && s.outerSea.attuned)
     return form("tideSeal", "forge");
   if (a.scene === "pearl" && b.scene === "mirror")
     return form("spiritPearl", "forge");

@@ -4,7 +4,7 @@ import type { Page } from "./actions";
 import type { Foe, Volume } from "./state";
 import { moves as moveNames, startBattle } from "../combat";
 import { readiness } from "../combat/game";
-import { rivals, opponent, heardYan } from "./encounters";
+import { rivals, opponent, heardYan, tell } from "./encounters";
 import { firstLesson } from "./lessons";
 import { exchangeOptions } from "./exchange";
 import { herbCost } from "../combat/herb-hints";
@@ -139,10 +139,10 @@ function resolved(p: Page, win: boolean, msg: string, withdraw = false) {
         return finish(
           "home",
           foe === "guard"
-            ? "师兄收起木刀。“这趟没工钱。来，盯着我的手腕，头两招我再走一遍。”"
+            ? "师兄收起木棍。“这趟没工钱。来，盯着我的手腕，头两招我再走一遍。”"
             : foe === "marten"
-              ? "药篓翻了，没挣到工钱。你顺着爪印看清了灵貂扑来的头两步。"
-              : "阵图没能补全，图钱没着落。郁青拿炭笔圈出了铜卫头两步的落脚处。",
+              ? "药篓翻了，没挣到工钱。对着铃声和爪印，你认清了灵貂扑来的头两步。"
+              : "阵图没能补全，图钱没着落。郁青拿炭笔圈出了两处红枢。“枢不转，拳就是虚的。”",
         );
       }
       case "lord":
@@ -213,7 +213,7 @@ function resolved(p: Page, win: boolean, msg: string, withdraw = false) {
       return finish(
         "home",
         (memory || "交还借来的行装。") +
-          (v.route === "sect" ? "师门记下两点功劳。" : "雇主验过了货。") +
+          (foe === "copper" ? "铜臂垂下。郁青对着红枢补完了阵图。" : v.route === "sect" ? "师兄收起木棍，师门记下两点功劳。" : "铃声远了。许照岚掀开篓盖，药叶一片不少。") +
           "工钱 " +
           pay +
           " 石。",
@@ -237,7 +237,7 @@ function resolved(p: Page, win: boolean, msg: string, withdraw = false) {
       return finish("roots", "蟒身滑落。你按住母根，身边却传来一声呛咳。");
     case "duan":
       mark("cutoff");
-      return finish("blade", "刀落石阶。段厉空着两手，背后只剩悬崖。");
+      return finish("blade", "刀尖磕上石阶。段厉退了半步，捂住胸口。");
     case "idol": {
       mark("guardian");
       const learned = v.edge >= 2;
@@ -284,7 +284,7 @@ function resolved(p: Page, win: boolean, msg: string, withdraw = false) {
     case "spider":
       return finish(
         "hill",
-        "兽爪松开，露出一株鲜亮的芝。石缝里却还有一线金须。",
+        "白尾一闪，兽爪松开，露出一株鲜亮的芝。" + (f.mature ? "田垄下" : "石缝里") + "却还有一线金须。",
       );
     case "thief":
       clear("mature");
@@ -319,11 +319,16 @@ export function fights(p: Page) {
   const { v, add, f, roll, cord, s } = p;
   const foe = v.foe;
   const { choices, openings, automatic, opening, lesson } = exchangeOptions(p);
+  const tutorial = foe === "pei" || foe === "gong";
   function play(row: (typeof choices)[number]) {
+    const cue = tell(v, false);
     const firstStrike = row.relic();
     const { result, move } = row;
     const { battle, exchange, outcome, damage, incoming, healing } = result;
     const hit = exchange.correct;
+    const answer = tutorial && !hit
+      ? choices.find(c => c.id === c.move && c.result.exchange.correct && c.result.outcome !== "loss")
+      : undefined;
     v.hp = battle.hp;
     v.enemy = battle.enemy;
     v.turn = battle.turn;
@@ -336,10 +341,8 @@ export function fights(p: Page) {
       (row.echo ? row.echo+" · " : "") +
       (lesson ? lesson.receipt + " · " : "") +
       (row.blocked ? "护腕碎裂。" : "") +
-      row.name +
-      " · " +
-      (hit ? "破招" : exchange.counter ? "遭反制" : "未破招") +
-      "。" +
+      cue + "。你用「" + row.name + "」" +
+      (hit ? "破招。" : exchange.counter ? "，遭反制。" : "，未破招。") +
       rivals[foe][0] +
       " −" +
       damage +
@@ -347,7 +350,7 @@ export function fights(p: Page) {
       (incoming ? " −" + incoming : "未伤") +
       (healing ? "，回气 " + healing : "") +
       (firstStrike ? "（" + firstStrike + "）" : "") +
-      "。";
+      "。" + (answer ? "方才可用" + answer.name + "。" : "");
     if (outcome === "loss")
       return resolved(p, false, text + (v.hp ? " 久战未决。" : " 力竭。"));
     if (foe === "yan" && f.sold && v.turn === 2 && v.edge < 2) {
@@ -370,8 +373,8 @@ export function fights(p: Page) {
     )
       return resolved(p, false, text + " 篓带被挑断。", true);
 
-    if ((foe === "pei" || foe === "gong") && (v.turn >= 3 || outcome === "win"))
-      return resolved(p, v.edge >= 2, text);
+    if (tutorial && (v.turn >= 3 || outcome === "win"))
+      return resolved(p, v.edge >= 2, text + (v.edge < 2 ? " 未破足两招。" : ""));
     if (outcome === "win") return resolved(p, true, text);
     v.roll =
       (foe === "pei" || foe === "duan") && v.turn === 1
@@ -394,13 +397,13 @@ export function fights(p: Page) {
       "auto",
       "自动斗法",
       (opening === 2 ? "前两合识招 · " : opening ? "识破起手 · " : "") +
-        "战至胜负",
+        (tutorial && !automatic.concealed ? "先用" + automatic.name + " · " : "") + "战至胜负",
       () => play(automatic),
     );
   for (const a of openings) add(a.id, a.text, a.hint, () => play(a.row));
-  const tutorial = foe === "pei" || foe === "gong";
   for (const row of choices) {
     const { damage, incoming, healing, herbs } = row.forecast;
+    const exhausted = !row.concealed && row.result.outcome === "loss" && !row.result.battle.hp;
     const hint =
       (herbs ? herbCost(row.id, herbs) + " · " : "") +
       (row.concealed
@@ -412,8 +415,10 @@ export function fights(p: Page) {
           damage +
           " · 受击 " +
           incoming +
-          (healing ? " · 回 " + healing : ""));
+          (healing ? " · 回 " + healing : "") +
+          (exhausted ? " · 力竭" : ""));
     const choice = add(row.id, row.name, (row.formHint ? row.formHint + " · " : "")+hint, () => play(row));
+    if (exhausted) choice.risk = true;
     if (!tutorial && !row.concealed && row.result.exchange.correct) choice.advice = "破招";
   }
   add("run", "撤出交锋", foe === "duan" ? "舍札脱身" : "让出眼前机会", () =>

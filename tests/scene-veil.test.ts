@@ -39,8 +39,10 @@ it("分卷换景等新图就绪，连续选路不回闪旧图，同景出招不�
   props.image = "mountain.webp";
   await nextTick();
   expect(land()).toContain("river.webp");
+  expect(el.querySelector(".view-land.changing")).not.toBeNull();
   pending[1]!();
   await Promise.resolve(); await nextTick();
+  expect(el.querySelector(".view-land.changing")).toBeNull();
   expect(land()).toContain("mountain.webp");
   expect(el.querySelector("i")!.style.backgroundImage).toContain("river.webp");
   pending[0]!();

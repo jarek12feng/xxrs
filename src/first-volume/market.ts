@@ -223,7 +223,7 @@ export function market(p: Page) {
         "seat",
         "凭举荐争席",
         "胜得本炉唯一一丹",
-        () => begin(p, "heron"),
+        () => begin(p, "heron", "白衣师兄横起木剑。“师弟，剑上虽没开锋，剑气却是真的。小心第二剑！”"),
         !f.seatGuard ? "先去接应伤员" : s.injury ? "先养伤" : "",
       );
     }

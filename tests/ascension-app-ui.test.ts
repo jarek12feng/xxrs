@@ -13,6 +13,7 @@ const audio = vi.hoisted(() => ({
   hidden: vi.fn(),
     duck: vi.fn(),
     stopChannel: vi.fn(),
+    primeCinema: vi.fn(),
   dispose: vi.fn(),
   unlock: vi.fn(async () => true),
 }));

@@ -12,6 +12,8 @@ import { legacyNote } from "../economy/ventures";
 import { handOver } from "../abode/plans";
 import { beginPassage, cleared, crossings, separated } from "./passage";
 import { homecoming } from "./years";
+import { playRoad } from "./road-chapter";
+import { lastFerry, homewardEcho } from "./last-ferry";
 import { sitesKnown } from "./contested";
 import { pupilEnding } from "./letters";
 import { tidalClock } from "../puzzles/tides";
@@ -111,6 +113,8 @@ export function sky(p: Page) {
         : " 北岭炉前，桌上还扣着第二只茶杯。";
     if (has("quietChild"))
       river += " 山门下，少年在留白处写下了自己的名字。";
+    const echo = homewardEcho(s);
+    if (echo) river += " " + echo;
     if (v.lives?.student) river += pupilEnding(v.lives.student);
     else if (has("teacher")) river += " 渡口那一式，如今也有人教给了别人。";
     else if (has("discipleLaw"))
@@ -709,77 +713,27 @@ export function sky(p: Page) {
     case "oldHall":
     case "oldRoad":
       homecoming(p);
+      if (v.scene !== "oldRoad") playRoad(p);
       break;
     case "one":
-      show(
-        v.power < 2399 ? "故乡来信 · 梨花一朵" : "故乡 · 最后一张帖",
-        v.power < 2399
-          ? "旧信上画着故乡的梨树。纸一展开，一朵新摘的梨花落在了你幼时量身高的那道刻痕旁。"
-          : has("proofDone")
-            ? "少年把纸角攥破了。案上抄帖的范本，落款是桑月。"
-            : "刚到山门的少年捏着一张引荐帖，折角里藏着一行被人改过的字。",
-        "pear-orchard",
-        "",
-        "one-brush",
-      );
-      if (v.power < 2399) train(2399, "windLetter");
-      else if (!has("walkedHome")) {
-        p.frame.story =
-          "当年那朵梨花已经干透。旧信上的山路埋在树根下，新铺的青石阶一直通往故乡。" + gateLesson(s);
-        next(
-          "visitHome",
-          "循梨花走一趟旧路",
-          "oldHome",
-          "故乡的梨树已经高过了屋脊。",
+      if (v.power < 2399) {
+        show(
+          "故乡来信 · 梨花一朵",
+          "旧信上画着故乡的梨树。纸一展开，一朵新摘的梨花落在了你幼时量身高的那道刻痕旁。",
+          "pear-orchard", "", "one-brush",
         );
-        next(
-          "shortHome",
-          "留在山门下",
-          "one",
-          "来人递过一张攥皱的帖子。",
-          "walkedHome",
-        );
+        train(2399, "windLetter");
+      } else if (has("walkedHome")) {
+        lastFerry(p);
+        playRoad(p);
       } else {
-        if (!has("taughtChild") && !has("quietChild")) {
-          const account = has("tracedDoor") ? "梨树旁的府门拓印" : has("namedFerry")
-            ? "槐娘与第四舟"
-            : has("handBack")
-              ? "山门下那一式"
-              : has("proofDone")
-                ? "桑月的旧帖"
-                : has("lostWen")
-                  ? "药庐里没能收回的针"
-                  : has("wen")
-                    ? "温蘅回针的手势"
-                    : has("savedChisel")
-                      ? "梨树下的刻痕"
-                      : "渡口第一声钟";
-          add(
-            "writeBack",
-            "把" + account + "写在纸背",
-            "留给下一个入门的人",
-            () => {
-              p.mark("taughtChild");
-              p.b.last =
-                "他看了半晌，把纸角一点点捋平。“前辈，这一行，我能抄一份么？”";
-            },
-          );
-          add("leaveSpace", "将笔交给他", "留一面空白", () => {
-            p.mark("quietChild");
-            p.b.last = "少年提起笔，墨在纸上晕成一个小小的圆。";
-          });
-        } else
-          p.frame.story = has("quietChild")
-            ? "少年吹了吹纸上的墨。“等我从山上回来，再把后头写完。”"
-            : "他把抄好的那一份叠了两折，郑重地放进怀里。";
-        p.frame.story += "帖子下，最后一缕分念牵着江上药舟的倒影。";
-        add("sign", "替他折好纸角，落印", "收念归一", () => {
-          v.power = 2400;
-          go(
-            v.bond !== "su" && su ? "separateTide" : "gate",
-            "印落，万念归一。药舟穿过云影，江上天门重现。当年从船头仰望的石阶，已在你脚下。",
-            "returnFire",
-          );
+        show(
+          "万念归一 · 心境未圆",
+          "万千分念归窍，仍有几缕停在山外。你再一运功，耳边竟响起橹声、木剑击桩声。掌心那朵梨花已经干透。隔着千山，你看见故乡树下的旧刻。" + gateLesson(s),
+          "pear-orchard", "", "crooked-stroke",
+        );
+        add("visitHome", "循梨花走一趟旧路", "重走五处旧地，收回分念 · 不耗年月，可先整备", () => {
+          go("oldHome", "你循着梨香放出神念。风掠过旧园，树梢已高过了屋脊。");
         });
       }
       break;

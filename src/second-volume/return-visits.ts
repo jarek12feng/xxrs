@@ -6,22 +6,16 @@ import {
   rescued,
 } from "../foundation-journey/tide-cliff/record";
 import { wenStory } from "../sect-return/mentor";
+import { snowPouchAge } from "../foundation-journey/snow-reunion";
 import { qinLife } from "../qin-zhaowan/history";
 import { hasFact } from "../proof-chronicle/rules";
-import { familyQuestGoal } from "../expedition/progression";
+import { beginFamily, familyTitle, luWhereabouts } from "./lu-letter";
 import type { Page } from "./page";
 import type { State } from "../world";
 
 export function chiRoad(s: State) {
-  const { flags: o, economy: e } = s.qiJourney.volume!;
-  const lost = !luPresent(s),
-    letter = s.journey.maps.sea >= 2;
-  const traveling = !letter && (o.delivered || (e.exit && s.month >= e.exit));
-  const retreating =
-    !!o.repaid &&
-    s.story.luchi === "companion" &&
-    s.month < s.qiJourney.volume!.deadline;
-  const distant = s.story.luchi === "distant";
+  const o = s.qiJourney.volume!.flags;
+  const { lost, traveling, retreating, distant } = luWhereabouts(s);
   const given = o.gift || o.repaid;
   const tale = o.chiDebt
     ? "那张按过两道指印的字据还在。"
@@ -240,16 +234,11 @@ export function returnVisits(p: Page) {
       add(
         "trail",
         found ? "循家书上的门址" : "以丹元照出旧剑上的潮痕",
-        found ? "护好信封，回陆家送信" : "留下一道辨潮剑意 · 仍须亲探",
+        familyTitle(s) + " · 可中途折返",
         () => {
           f.visitLu = f.returnBlade = true;
-          go(
-            "river",
-            (face
-              ? "他合上手掌，记下那道剑气。"
-              : "剑气在旧木上留了一道亮痕。") + familyQuestGoal(s),
-            "discern",
-          );
+          go("river");
+          beginFamily(s);
         },
       );
     add(
@@ -325,6 +314,11 @@ export function returnVisits(p: Page) {
       ji = lifeAt(lives.ji, s.month);
     const sealed = !w.gone && s.month >= 720 && s.month < 768;
     const outcome = q.sides.snow.outcome;
+    const pouch = snowPouchAge(s) !== undefined
+      ? f.record
+        ? "温蘅抬手拦住你，挑起药囊上的青线。"
+        : "温蘅凑近药囊，挑起「禾」字旁的线弯。"
+      : "";
     const answer =
       outcome === "public"
         ? "“有人去看过碑了。两束花，一束在主门，一束在西门。”"
@@ -341,7 +335,7 @@ export function returnVisits(p: Page) {
         ? w.trace
         : sealed
           ? "药庐封炉入定。窗上贴满了温蘅试过的火候，最末一张还留着针孔。"
-          : answer,
+          : pouch + answer,
       "herb-estate",
       w.gone || sealed ? "" : "温蘅",
     );

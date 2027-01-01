@@ -10,6 +10,40 @@ import type { ActionReceipt } from "../src/action-feedback";
 vi.mock("../src/presentation/prepare-film", () => ({ prepareFilm: async () => () => {} }));
 afterEach(() => vi.unstubAllGlobals());
 
+it("冷加载超过四秒仍能看完分念，卷首接手前雾幕不露出下一幕", async () => {
+  vi.useFakeTimers();
+  let release!: () => void, frame!: FrameRequestCallback;
+  const module = await import("../src/presentation/prepare-film");
+  const cold = vi.spyOn(module, "prepareFilm").mockImplementationOnce(() =>
+    new Promise(resolve => { release = () => resolve(() => {}); }));
+  vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => { frame = fn; return 1; });
+  const host = document.body.appendChild(document.createElement("div"));
+  const done = vi.fn(), ready = vi.fn(), returning = vi.fn();
+  const app = createApp({ render: () => h(CinemaScreen, {
+    film: { kind: "moment", moment: {
+      shot: "mind", shadow: false, title: "分念千里", description: "远处钟声",
+      seconds: 7.5, music: "cinema-river", cues: [],
+    } }, gender: "male", intoVerse: true, onReady: ready, onFinish: done, onReturning: returning,
+  }) });
+  try {
+    app.mount(host);
+    await vi.dynamicImportSettled();
+    await vi.advanceTimersByTimeAsync(4800);
+    expect(done).not.toHaveBeenCalled();
+    release();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(ready).toHaveBeenCalledOnce();
+    frame(10); frame(1010); frame(7400);
+    expect(returning).toHaveBeenCalledOnce();
+    expect(host.querySelector("canvas")!.style.opacity).toBe("0");
+    expect(host.querySelector("dialog")!.style.opacity).toBe("");
+    frame(7520);
+    expect(done).toHaveBeenCalledOnce();
+  } finally {
+    cold.mockRestore(); app.unmount(); host.remove(); vi.useRealTimers();
+  }
+});
+
 it.each([["boat","cloth-lift"], ["rope","wet-wicker"]] as const)("渡口选 %s，先遮住旧景再换人，收尾先接回水声", async (mark, first) => {
   let frame!: FrameRequestCallback;
   vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => { frame = f; return 1; });
@@ -114,6 +148,7 @@ it.each([
   ["conclave", "cinema-conclave", "blade-ring"],
   ["well", "cinema-grand-well", "sluice-knock"],
   ["gate", "cinema-grand-gate", "stone-echo"],
+  ["oneness", "cinema-oneness", "stone-echo"],
   ["ascend", "cinema-grand-ascend", "sword-passing"],
   ["vow", "cinema-vow-su", "vow"],
   ["farewell", "cinema-farewell-su", "shore-footfall"],
@@ -140,6 +175,16 @@ it.each([
     await vi.dynamicImportSettled();
     expect(cinema.score.value).toBe(music);
     frame(10);
+    const impact = kind === "homecoming" ? [6060, "ward-bell"] as const
+      : kind === "north" ? [1520, "water-drop"] as const
+      : kind === "cloudWall" ? [8520, "cloud-touchdown"] as const : null;
+    if (impact) {
+      const [ms, sound] = impact;
+      frame(10 + ms - 40);
+      expect(cue).not.toHaveBeenCalledWith(sound);
+      frame(10 + ms + 10);
+      expect(cue).toHaveBeenCalledWith(sound);
+    }
     const end = 10 + films[kind].seconds * 1000;
     frame(end - 50);
     expect(cue).toHaveBeenCalledWith(effect);

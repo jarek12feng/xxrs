@@ -1,0 +1,60 @@
+.second .view-field:has(.confirm) .response {visibility:hidden}
+.second .view-field:has(.confirm.many) .actor-body span {top:auto;bottom:102%}
+.second .approach {left:10%;pointer-events:none}
+.second .approach i {
+  position:absolute;left:50%;translate:-50% 0; bottom:0;
+  aspect-ratio:1; height:100%; background-size:400% 200%;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .second [data-picked=ascend] .approach {animation:advance-to-gate .84s ease-in-out both}
+  .second [data-picked=ascend] .approach i {animation:walk-in-air .84s step-end both}
+  @keyframes advance-to-gate {
+    28% {translate:18% -4%}
+    50% {translate:32% -5%}
+    78% {translate:52% -9%}
+    to {translate:63% -10%}
+  }
+  /* Two rows of four frames. Hold each planted foot through the weight shift. */
+  @keyframes walk-in-air {
+    0% {background-position:0 0}
+    8% {background-position:33.333% 0}
+    28% {background-position:66.667% 0}
+    38% {background-position:100% 0}
+    50% {background-position:0 100%}
+    58% {background-position:33.333% 100%}
+    78% {background-position:66.667% 100%}
+    88%,100% {background-position:100% 100%}
+  }
+}
+.second .view-field:has(.prop:is([data-field=blade],[data-field=handSword],[data-field=grow],[data-field=openLetter],[data-field=ascend],[data-field=lendLamp])) .hero-body.solo {
+  left:10%;
+}
+.second .hero-body[data-gesture=meditate] {height:35%}
+.second[data-stage=question] .view-field:has([data-field=proof])::before {
+  content:""; position:absolute; inset:21% 0 0 26%; pointer-events:none;
+  background:radial-gradient(ellipse 47% 41% at 53% 48%,#ffd27655,#cb52272e 59%,transparent);
+}
+.second .balance {gap:.9em; flex-wrap:wrap}
+.second .action-bank {scroll-padding-block:.6em}
+.second .action-bank .stakes {letter-spacing:normal;line-height:1.5;color:#ffeaca}
+@media (min-width:981px) {
+  .second.fighting .action-bank {gap:.32em;padding:.7em}
+  .second.fighting .action-bank [data-step] {padding:.28em .65em}
+  .second.fighting .action-bank [data-step] span {margin-top:0;line-height:1.35}
+}
+
+/* The near shore is the lower-left ledge. Keep the tide marker off the party. */
+.second[data-high="true"][data-stage="forgeRace"][data-land="cliff"]:not(.fighting) .view-field .hero-body {
+  left:0; bottom:21%; height:41%;
+}
+.second[data-stage="forgeRace"] .view-land { background-position:center bottom }
+.second[data-stage="forgeRace"]:has(.actor-body) .view-land { background-size:145% auto; background-position:left 80% }
+.second[data-stage="forgeRace"] .view-field .actor-body.cultivator {left:14%; right:auto; bottom:18%; height:38%}
+.second[data-land="frontier-valley"]:not(.fighting) .view-field .hero-body {left:22%;bottom:15%;height:43%}
+.second[data-land="frontier-valley"]:not(.fighting) .view-field .actor-body {bottom:18%;height:40%}
+.second[data-land="lamp-room"]:not(.fighting) .view-field .hero-body,
+.second[data-land="lamp-room"]:not(.fighting) .view-field .hero-body.solo {left:22%;bottom:17%;height:43%}
+.second[data-land="lamp-room"]:not(.fighting) .view-field .actor-body {bottom:17%;height:42%}
+.second[data-land="reunion-courtyard"]:not(.fighting) .view-field .hero-body:not(.solo) {left:25%; bottom:16%}
+.second[data-land="terrace"]:not(.fighting) .view-field .hero-body {bottom:13%}
+.second[data-land="terrace"]:not(.fighting) .view-field .actor-body {bottom:14%}

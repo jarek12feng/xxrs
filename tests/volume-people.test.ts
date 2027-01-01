@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
 import { createPlayerGame } from "../src/core";
 import { setting } from "../src/first-volume/presentation";
+import { fieldPose } from "../src/first-volume/staging";
 import { freshSecond } from "../src/second-volume/state";
 import { sceneFigure } from "../src/second-volume/attire";
 import { headName, luRetires } from "../src/household/head";
@@ -25,8 +26,8 @@ it("灯下、押车的故人朝左说话，交手时转用本人的起手式", (
     v.scene = "duel";
     v.foe = foe;
     expect(setting(s)).toMatchObject({
-      actor: `/art/characters/${name}.webp`,
-      mirror: true,
+      actor: `/art/arena-peers/${name}-step.webp`,
+      mirror: false,
     });
   }
   v.scene = "cross";
@@ -34,6 +35,19 @@ it("灯下、押车的故人朝左说话，交手时转用本人的起手式", (
     actor: "/art/arena-peers/gongyan-step.webp",
     mirror: false,
   });
+});
+
+it("重回听松台，裴逐风肯出第三剑时才伸手接剑", () => {
+  const s = game();
+  const v = s.qiJourney.volume!;
+  v.scene = "land";
+  const pose = () => fieldPose(v, "pei");
+  expect(pose()).toBe("guard");
+  expect(setting(s, "pei").actor).toBe("/art/duel-poses/peizhufeng.webp");
+  v.flags.betray = true;
+  expect(pose()).toBe("idle");
+  expect(setting(s, "pei").actor).toBe("/art/arena-peers/peizhufeng-talk.webp");
+  expect(fieldPose(v)).toBe("flight");
 });
 
 it("严策从泉边、抢丹到药畦持同一柄剑，与封府的祝庭分开", () => {
@@ -62,6 +76,13 @@ it("已筑基的裴逐风在雪岭和诸宗擂台不换回炼气装", () => {
   b.economy.north = "pei";
   b.economy.ready = 240;
   b.flags.paid = true;
+  b.scene = "land";
+  s.month = 251;
+  expect(setting(s, "pei").actor).toContain("duel-poses/peizhufeng");
+  s.month++;
+  expect(setting(s, "pei")).toMatchObject({
+    actor: "/art/arena-peers/pei-foundation-step.webp", mirror: false, speech: expect.stringContaining("剑谱"),
+  });
   const v = (s.second = freshSecond(s));
   s.month = 251;
   expect(sceneFigure(s, "裴逐风")?.src).toContain("peizhufeng-talk");
@@ -69,7 +90,7 @@ it("已筑基的裴逐风在雪岭和诸宗擂台不换回炼气装", () => {
   for (const scene of ["snow", "fourth", "meet", "ring"] as const) {
     v.scene = scene;
     expect(sceneFigure(s, "裴逐风")).toEqual({
-      src: "/art/arena-peers/pei-foundation-idle.webp",
+      src: scene === "fourth" ? "/art/arena-peers/pei-foundation-talk.webp" : "/art/arena-peers/pei-foundation-idle.webp",
       mirror: false,
     });
   }

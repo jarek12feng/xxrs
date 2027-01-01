@@ -7,6 +7,7 @@ afterEach(() => vi.unstubAllGlobals());
 it.each([
   ["return", "male", undefined, "pear-orchard", "rings", "spray"],
   ["farewell", "male", undefined, "shentinglan-travel", "cord", "su"],
+  ["farewell", "male", "map", "ridge-ford", "cord", "su"],
   ["farewell", "female", undefined, "yinzhaochuan-travel", "register", "yin"],
   ["farewell", "female", "dike", "tide-dike-council", "cord", "su-tide"],
 ] as const)("%s %s %s selects matching layers and supports seeking", async (kind, gender, variant, start, detail, back) => {
@@ -46,7 +47,8 @@ it.each([
   const late = frame(6.7);
   const image = "/art/memory-cinema/" + back + ".webp";
   expect(late.map(call => call[0])).toContain(image);
-  expect(frame(9).some(call => call[0] === image)).toBe(kind === "return");
+  expect(frame(9).some(call => call[0] === image)).toBe(kind === "return" || variant === "map");
+  if (variant === "map") expect(assets).not.toContain("/art/foundation-journey/reunion-courtyard.webp");
   for (const t of [2.55, 5.1, 6.2, 7.4, 0]) frame(t);
   expect(frame(6.7)).toEqual(late);
 });

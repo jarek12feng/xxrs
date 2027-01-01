@@ -23,6 +23,7 @@ import { products } from "./workshop/catalog";
 import { temperInfo } from "./workshop/state";
 import { foundationGoal } from "./foundation";
 import ItemArt from "./presentation/ItemArt.vue";
+import { inventoryArtId } from "./presentation/art";
 import "./presentation/collection.css";
 import SceneResponse from "./SceneResponse.vue";
 import type { ActionReceipt } from "./action-feedback";
@@ -208,7 +209,7 @@ const craft = computed(() =>
           >
             <span v-if="game.journey.equipped === entry.id" class="equipped-seal">已装备</span>
             <ItemArt :size="54"
-              :id="(entry.id === 'sword' || entry.id === 'vial') && game.itemGrowth.reforged[entry.id] ? `reforged-${entry.id}` : entry.id"
+              :id="inventoryArtId(game, entry.id)"
               :tier="
                 entry.id === 'sword' || entry.id === 'vial'
                   ? game.journey.relics[entry.id]
@@ -222,7 +223,7 @@ const craft = computed(() =>
       <section v-if="item" :key="item.id" class="item-detail collection-detail">
         <header>
           <ItemArt
-            :id="(item.id === 'sword' || item.id === 'vial') && game.itemGrowth.reforged[item.id] ? `reforged-${item.id}` : item.id"
+            :id="inventoryArtId(game, item.id)"
             :size="64"
             :tier="
               item.id === 'sword' || item.id === 'vial'

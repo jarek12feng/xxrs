@@ -45,7 +45,7 @@ export function visitTutor(p: Page) {
             ? "你扶师父在门槛上坐下。他拍拍你的手。“去吧。别叫我瞧见你回头，不然我还想多留你一会儿。”"
             : "雪落在季衡肩上。“这回你先走。我在后头替你守着。”"
           : "温蘅把针囊里的线头剪下，替你缝住袖上一处破口。“金丹真人也不知道爱惜衣裳。下次回来，叫我少缝两针。”",
-      sword ? "snow-gates" : "lamp-room",
+      sword ? "snow-gates" : "/scenes/apothecary.jpg",
       alive ? (sword ? "季衡" : "温蘅") : "",
       "shared-tea",
     );
@@ -83,7 +83,7 @@ export function visitTutor(p: Page) {
             : "季衡剑尖忽挑，越过你肩头，直挑身后一盏灯。“我的剑和那盏灯，你接哪个？”")
         : reminder +
           "温蘅把右腕搁到你掌中。针形的旧疤下，两股脉息一强一弱。“今日换你给师父开方。”",
-    sword ? "snow-gates" : "lamp-room",
+    sword ? "snow-gates" : "/scenes/apothecary.jpg",
     alive ? (sword ? "季衡" : "温蘅") : "",
     "shared-tea",
   );

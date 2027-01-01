@@ -16,6 +16,7 @@ import {
 } from "../foundation-journey/tide-cliff/preparation";
 import { bankFor, late } from "../foundation-journey/moon/record";
 import type { Page } from "./page";
+import { holdsMirror } from "./mirror";
 
 export function tide(p: Page) {
   const { v, s, q, add, go, f, show, cost, pay, fight, won } = p;
@@ -55,11 +56,11 @@ export function tide(p: Page) {
       });
       break;
     case "threshold": {
-      const mirror = v.mirror === "me" && s.treasures.equipped.includes("mirror");
+      const mirror = holdsMirror(s);
       show(
         "双月悬湖 · 第一签",
         f.mirror
-          ? "石珠没入无影的石阶，连水声也没有。" +
+          ? "石珠没入无影的石阶，连水声也没有。苏婉宁垂下量脉尺，尺尖一晃。" +
               (flow(s) === "ebb"
                 ? "潮退时，下闸才有倒影。"
                 : "潮涨时，上闸才有倒影。")
@@ -88,7 +89,8 @@ export function tide(p: Page) {
           label,
           k === "tamper"
             ? "省去灵石，她会看见缺口"+warning(s,"seal")
-            : n + " 石" + (k === "amendSeal" ? " · 可多撑一息" : ""),
+            : (mirror && k === "amendSeal" ? "两人皆免阵资" : n + " 石") +
+              (k === "amendSeal" ? " · 可多撑一息" : ""),
           () => {
             pay(n);
             if (k === "amendSeal") {
@@ -155,7 +157,7 @@ export function tide(p: Page) {
             }
             go(
               "split",
-              "闸轴一响，镜面起裂，腕绳绷紧。石台从脚下断开！",
+              "铁锚砸偏，闸轴一响。镜面起裂，腕绳绷紧，石台从脚下断开！",
               "stone-echo",
             );
           },
@@ -171,6 +173,7 @@ export function tide(p: Page) {
       show(
         "石台断裂 · 余 " + (beats(c) - turns.length) + " 息",
         (c.held ? "闸轴暂且停住。" : "潮水倒卷。") +
+          (turns.includes("rope") ? "苏婉宁收尺掐诀，压住浪头。" : "苏婉宁将系着腕绳的尺递向你。") +
           (p.b.flags.beltKnot ? "巩砚的腰带结！咬住外扣就能松绳。" : "") +
           (c.word === "wait" && !turns.length ? "你许过她，先接绳。" : "") +
           "一手只能顾一处。",

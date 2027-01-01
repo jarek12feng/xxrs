@@ -23,7 +23,7 @@ const breakthrough = () => props.milestone.kind === 'foundation' || props.milest
       <div class="vow-lantern left-lantern"/><div class="vow-lantern right-lantern"/>
       <div class="vow-keepsakes" :data-token="milestone.token">
         <img v-if="milestone.token === 'map'" src="/art/important-scenes/covenant-keepsakes.webp" alt="" />
-        <template v-else><i class="vow-cord"></i><i class="vow-cord"></i></template>
+        <img v-else src="/art/oath-cinema/cord.webp" alt="" />
       </div>
     </template>
     <div v-if="milestone.championship" class="honor-banner">
@@ -85,13 +85,8 @@ const breakthrough = () => props.milestone.kind === 'foundation' || props.milest
 .left-lantern{left:7%}.right-lantern{right:-1%}[data-step="1"] .vow-lantern,[data-step="2"] .vow-lantern{opacity:1}
 .vow-keepsakes{position:absolute;z-index:1;left:50%;bottom:41%;width:clamp(54px,9%,116px);height:24%;display:flex;align-items:center;justify-content:center;gap:12%;translate:-50%;transform:translateY(16px) scale(.85);opacity:0;transition:opacity .72s,transform .9s;filter:drop-shadow(0 4px 10px #261908b3)}
 .vow-keepsakes img{width:100%;height:100%;object-fit:contain}
-.vow-cord{position:relative;width:34%;height:48%;max-height:62px;border:3px solid #d2ad7d;border-radius:46% 54% 48% 52%;rotate:17deg;box-shadow:0 0 1px 1px #6a5036;transition:transform .9s}
-.vow-cord::after{content:"";position:absolute;left:38%;bottom:-5px;width:9px;height:7px;border-radius:3px;background:#d9ba89;box-shadow:2px 1px 2px #735234}
-.vow-cord+i{border-color:#b59067;rotate:-18deg}
 [data-step="1"] .vow-keepsakes{opacity:1;transform:none}
 [data-step="2"] .vow-keepsakes{opacity:1;transform:translateY(14px) scale(.82)}
-[data-step="2"] .vow-cord:first-child{transform:translateX(-34%)}
-[data-step="2"] .vow-cord:last-child{transform:translateX(34%)}
 [data-step="0"] :is(.milestone-landscape,.dawn,.guest,.vow-keepsakes,.vow-lantern){transition:none}
 .honor-banner {
   position:absolute; right:19%; top:10%; display:grid; justify-items:center; gap:.5em;

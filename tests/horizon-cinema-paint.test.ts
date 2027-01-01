@@ -96,6 +96,7 @@ it.each([true, false])("穿云后先留出整片海天，末段才入帆，石�
     expect(src).not.toMatch(/ship|heroes|steps|golden-flight/);
   const sail = take(13.6);
   expect(sail.some(([src]) => src === ship)).toBe(true);
+  expect(sail.some(([src]) => src === "/art/hero-life/golden-flight.webp")).toBe(!steps);
   expect(take(9.3)).toEqual(reveal);
 });
 

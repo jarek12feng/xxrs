@@ -12,7 +12,19 @@ import { luLife } from "../timeline/cultivators";
 import { worldSeason } from "../world-revisits/landscapes";
 import { chiRoad } from "../second-volume/return-visits";
 import { pupilEnding } from "./letters";
-import type { Page } from "./page";
+import { artifactIds } from "../equipment/control";
+import { canBestow } from "./bequest";
+import { arts, items, type Page } from "./page";
+
+const echoes: Record<string, Page["b"]["cue"]> = {
+  waterPear: "water-drop", nursePear: "water-drop", measure: "cloth-lift",
+  measurePear: "stone-echo", traceDoor: "cloth-lift", keepPear: "cloth-lift",
+  pour: "water-drop", traceSword: "cloth-lift", nameSword: "stone-echo",
+  oldKnot: "cloth-lift", oldPact: "cloth-lift", salute: "cloth-lift",
+  recordDuel: "stone-echo", takeStroke: "sword-passing", tryOldForm: "sword-passing",
+  leaveLamp: "reunion", nextYear: "stone-echo", finishBook: "cloth-lift",
+  passArt: "routine-cultivate", bestow: "reunion",
+};
 
 function orchardReturn({ s, b, has }: Page) {
   const first = b.trail?.pear;
@@ -26,7 +38,7 @@ function orchardReturn({ s, b, has }: Page) {
       : has("lesson-pear")
         ? "你拨正过的水渠旁，新根已把青石板拱起一角。"
         : "树根吞了半级石阶。最矮的旧刻旁，那个「禾」字只露出一撇。";
-  return interval + (pearGateMemory(s) || tree);
+  return interval + (pearGateMemory(s) || tree) + "你一收神念，最矮的那道刻痕便微微发亮。";
 }
 
 function ferryReturn({ s, b, has }: Page) {
@@ -47,11 +59,42 @@ function ferryReturn({ s, b, has }: Page) {
         : blade
           ? "你把杯子倒扣在裁信刀旁。船已离岸，潮还没满。"
           : "你往石墩上洒了半盏茶。水沿着剑痕，一道道流进江里。";
-  return { story: since + relic, tea };
+  const memory = b.flags.mail
+    ? "渡边一个少年翻腕回锋，和当年陆迟跟你学的那一式分毫不差。"
+    : b.flags.arm
+      ? "你还记得他扣上你给的护腕，朝雾岭去的背影。"
+      : b.flags.invited
+        ? "壶嘴斜过来。那年他替你添了半盏茶，约了十年后在这里见。"
+        : "";
+  return { story: since + relic + memory, tea };
 }
 
+export const legs = {
+    oldFerry: ["pear", "树下那一点微光，落回你掌心。"],
+    oldCourt: ["cup", "江上的一缕分念随潮而归。"],
+    oldHall: ["sword", "剑鸣歇了。袖中又收回一念。"],
+    oldRoad: ["legacy", "验脉灯一亮，散在山中的神念尽数归窍。"],
+  } as const;
 export function homecoming(p: Page) {
-  const { s, v, show, has, next, he, su, qin } = p;
+  const { s, v, show, has, he, su, qin } = p;
+  function next(id: string, text: string, to: keyof typeof legs, last: string, ...marks: string[]) {
+    const [field] = legs[to];
+    return p.add(id, text, "", () => {
+      if (id === "waterPear") v.focus = Math.max(2, v.focus);
+      if (id === "finishBook") done(s, "legacy");
+      if (id === "bestow") {
+        const tool = v.homeward?.offer;
+        if (!tool || !canBestow(s, tool)) return;
+        s.treasures.artifacts = s.treasures.artifacts.filter(k => k !== tool);
+        v.homeward = { ...v.homeward, relic: tool };
+        delete v.homeward.offer;
+      }
+      p.b.cue = echoes[id] ?? "minor-settle";
+      v.homeward = { ...v.homeward, [field]: id };
+      p.b.last = last;
+      p.mark(...marks);
+    });
+  }
   const c = v.lives?.student;
   const f = p.b.flags,
     older = s.second!.flags;
@@ -66,20 +109,14 @@ export function homecoming(p: Page) {
         "crooked-stroke",
       );
       if (learned(s, "headwater") && has("lesson-pear")) {
-        p.add(
+        const water = next(
           "waterPear",
-          "引三瓶源水，润旧梨根",
-          "留刻给后来人 · 下战推演两重",
-          () => {
-            v.focus = Math.max(2, v.focus);
-            p.go(
-              "oldFerry",
-              "你将三滴水分在旧刻两边。树根下渗出一条细泉，远处渡钟响了两下。石阶上多了几行光脚丫的水印。",
-              "savedChisel",
-            );
-            p.b.cue = "water-drop";
-          },
+          "引三滴源水，润旧梨根",
+          "oldFerry",
+          "树根下渗出一条细泉。石阶上多了几行光脚丫的水印。",
+          "savedChisel",
         );
+        water.hint = "留刻给后来人 · 下战推演两重";
       }
       const field = saltField(s);
       if (field) p.frame.story += " " + field;
@@ -101,7 +138,7 @@ export function homecoming(p: Page) {
         );
       next(
         "measure",
-        "把手放回旧刻上",
+        "把手放回旧刻上，坐到日落",
         "oldFerry",
         {
           spring: "花瓣落进旧刻。你屈膝蹲下，头顶才又碰到那道横线。",
@@ -110,6 +147,19 @@ export function homecoming(p: Page) {
           winter: "掌心化开一层薄霜。幼时量身高的旧刻，如今只到腰间。",
         }[worldSeason(s.month)] + "渡钟响了。",
       );
+      next(
+        "keepPear",
+        "拓下幼时的身量，收入袖中",
+        "oldFerry",
+        "你把拓纸对折，再对折。最后一折时，那道短横恰好落在掌纹里。",
+      );
+      if (!learned(s, "headwater") || !has("lesson-pear"))
+        next(
+          "nursePear",
+          "渡一缕生机，留给明春",
+          "oldFerry",
+          "你把手按在树根上。隔着几层枯皮，一枚新芽轻轻顶了顶指尖。",
+        );
       break;
     }
     case "oldFerry": {
@@ -146,20 +196,39 @@ export function homecoming(p: Page) {
         );
       next(
         "pour",
-        together ? "斟两杯茶" : "斟一杯茶",
+        together ? "斟两杯茶" : memorial ? "替他斟一杯，坐到潮落" : "斟一杯茶",
         "oldCourt",
         together
           ? "杯沿碰了一下。"
           : memorial?.tea ?? "余茶收进青竹筒，留在他门前。",
         "heldCup",
       );
+      if (memorial) {
+        const blade = s.story.luchi === "foundation";
+        next(
+          "traceSword",
+          blade ? "拓下裁信刀上的断纹" : "拓下石墩上的旧剑痕",
+          "oldCourt",
+          blade
+            ? "墨过断口，纸上空了半寸。你把这半寸也一并折了进去。"
+            : "拓纸从石上揭起，三道深痕透了光。你在纸角写下「陆迟」。",
+        );
+        next(
+          "nameSword",
+          blade ? "在渡边刻下听潮十二式与陆迟的名字" : "在最深的剑痕旁刻下陆迟的名字",
+          "oldCourt",
+          blade
+            ? "你指尖拂过石壁，十二道人影一齐收剑。船上的孩子伏在舷边，一笔笔描着「陆迟」二字。"
+            : "一个船工把篙靠在石墩边，蹲下来念了两遍。“原来头三道，是他刻的。”",
+        );
+      }
       if (has("drugPact"))
         next(
           "oldPact",
           "翻开渡口的旧药签",
           "oldCourt",
           has("drugRestored")
-            ? "两张押了剑印的收条叠在一起，赔进的那一炉，韩砺舟也记了。"
+            ? "两张压着刀印的收条叠在一起，赔进的那一炉，韩砺舟也记了。"
             : has("drugStolen")
               ? "当年那一签，红字还没褪。你伸手，丹房的门还是没开。"
               : has("furnaceToken")
@@ -206,7 +275,7 @@ export function homecoming(p: Page) {
               : ""),
         "court-empty-v1",
         he ? "贺崇" : "",
-        "hollow-stone",
+        he ? "long-reunion" : blood ? "empty-yard" : "parting",
       );
       const lesson = oldPractice(s);
       if (lesson) {
@@ -223,15 +292,63 @@ export function homecoming(p: Page) {
         );
       next(
         "salute",
-        blood ? "向断剑一揖" : "辞过北台",
+        blood ? "向断剑一揖" : he ? "把剑收回，敬他一盏" : "向空台一揖",
         "oldHall",
-        has("paidLetter")
-          ? "药房里，两双鞋靠在门槛旁。鞋尖各补着半朵梅。"
-          : "听松山下，验脉灯又亮了。",
+        (he ? "贺崇也收了手。两只酒盏碰在一起。"
+          : blood ? "你俯身一揖。起身时，一片落叶从断剑上滑了下去。"
+            : "山风穿过剑架，带起一声低啸。") +
+          (has("paidLetter") ? "从台边望去，药房门边两双鞋，鞋尖各补着半朵梅。" : ""),
+      );
+      next(
+        "recordDuel",
+        blood ? "把那一战刻在台上，署上自己的名字" : "留一道剑影，给后来登台的人拆招",
+        "oldHall",
+        blood
+          ? (has("ambushHe") ? "你从布下第一道阵纹刻起。" : "剑势刻到最后一划，石粉沾满了衣襟。") +
+            "你在末尾一笔一划刻下自己的名字。"
+          : "剑影停在离地三寸的地方。台下有人脱了鞋，踩着你的脚印，一步步走上来。",
+      );
+      next(
+        "takeStroke",
+        blood ? "以神念记下他最后的剑势" : "收一线剑意入袖",
+        "oldHall",
+        blood
+          ? "神念沿着剑痕走到尽头。最后那一下偏锋，你在掌中演了三遍。"
+          : he
+            ? "贺崇一抖剑尖，削去你半幅衣袖。“给你带去天外。有人破了，记得捎句话。”"
+            : "你用两指拂过剑架。木纹轻颤，旧日的收势在掌心走完。",
       );
       break;
     }
     case "oldHall": {
+      const offer = v.homeward?.offer;
+      if (offer && canBestow(s, offer)) {
+        const name = items[offer];
+        const sign = {
+          tideSeal: "玉钮上的浪头轻轻一动，阶下的松涛便静了。",
+          tideBlade: "剑身青纹游到锋尖，阶下的木剑一齐应声。",
+          spiritPearl: "珠心浮起一痕青光。阶下弟子的呼吸渐渐齐了。",
+        }[offer];
+        show(
+          "听松 · 解印传宝",
+          headName(s) + "双手托着空匣。" + name + "悬在你掌中。" + sign + "还剩最后一道神识。",
+          "hall",
+          "",
+          "last-manuscript",
+        );
+        p.add("keepRelic", "收回" + name + "，再想一想", "保留法宝，重选传承", () => {
+          delete v.homeward!.offer;
+          p.b.last = name + "应声而回。";
+          p.b.cue = "cloth-lift";
+        });
+        next(
+          "bestow",
+          "解去神识，传下" + name,
+          "oldRoad",
+          name + "落入匣中。掌门率众弟子向你长揖。你抬起手，那道灵光留在了阶下。",
+        ).hint = "永久失去" + name + "，叩门时也无法再用";
+        break;
+      }
       const frost = v.lives?.frost,
         lamp = v.lives?.lamp;
       const line =
@@ -257,9 +374,10 @@ export function homecoming(p: Page) {
               : ""),
         "hall",
         "",
-        "shared-tea",
+        "last-manuscript",
       );
-      p.frame.story += inheritanceEcho(s);
+      p.frame.story += inheritanceEcho(s) +
+        (s.journey.branch === "none" ? "演法台下，一个散修正踮脚看台上的起手式。" : "演法台下，新入门的孩子正排着队等验脉。");
       if (keptHalf || older.fourth || f.beltKnot || older.dryBed)
         next(
           "oldStep",
@@ -280,25 +398,39 @@ export function homecoming(p: Page) {
                 : "水退下去，那条细细的线竟一直通向山外。",
           "handBack",
         );
-      next("nextYear", "去看山门外的两道光", "oldRoad", "一道像刀，一道像月。");
+      next("nextYear", "只在题名石上留名", "oldRoad", "你收起随身的经卷。有人仰头认字，手指还够不着最后一笔。");
+      next(
+        "passArt",
+        "在演法台留下《" + arts[p.main] + "》心得",
+        "oldRoad",
+        {
+          blade: "你借来一把木剑，一剑分光。最后一道剑光放得极慢，等台下的孩子赶上了，才收势。",
+          breath: "你散开护身灵光。山风随吐纳来去，满台的人听见了彼此的呼吸。",
+          spring: "你在木剑上演了一遍行功的经络。剑尖生出两片小叶，台下一双双手跟着舒展开来。",
+        }[p.main],
+      );
       if (!hasAct(s, "legacy"))
-        p.add(
+        next(
           "finishBook",
           hasAct(s, "advice")
             ? "补全陆怀真留下的空页"
             : "为听松留下一卷凝婴心得",
-          "传下亲历，供后辈参详 · 不收徒亦可",
-          () => {
-            done(s, "legacy");
-            p.b.cue = "reunion";
-            p.b.last =
-              (hasAct(s, "archive")
-                ? "你在半张旧潮图旁，写下凝婴时的第一道雷。"
-                : "你摊开一卷新纸。") +
-              headName(s) +
-              "捧卷长揖。“往后青岳的孩子问起金丹之后，咱们有书可翻了。”";
-          },
+          "oldRoad",
+          (hasAct(s, "archive") ? "旧潮图旁，" : "新纸上，") +
+            (s.nascentSoul.failures
+              ? "你先写下凝婴失手的那一刻。"
+              : "你用朱笔勾出第一道雷劈下的位置。") +
+            headName(s) + "捧卷长揖。“往后青岳的孩子问起金丹之后，咱们有书可翻了。”",
         );
+      for (const tool of artifactIds) {
+        if (!canBestow(s, tool)) continue;
+        const name = items[tool];
+        p.add("offer-" + tool, "取出" + name + "，考虑传宝", "另行确认 · 传下后永久失去", () => {
+          v.homeward = { ...v.homeward, offer: tool };
+          p.b.last = name + "浮出袖口，神识仍与它相连。";
+          p.b.cue = "cloth-lift";
+        });
+      }
       break;
     }
     case "oldRoad": {
@@ -335,7 +467,7 @@ export function homecoming(p: Page) {
           : v.bond === "qin" && qin
             ? "秦照晚"
             : "",
-        "one-brush",
+        (v.bond === "su" && su) || (v.bond === "qin" && qin) ? "two-brushes" : "one-brush",
       );
       if (v.wedding && (v.bond === "qin" ? qin : su)) {
         const winters = Math.floor((s.month - v.wedding) / 12);
@@ -349,11 +481,11 @@ export function homecoming(p: Page) {
                   winters +
                   "年前那一晚。";
       }
-      next(
+      p.next(
         "homeLetter",
-        "回身看最后一张帖",
+        "循橹声回听松渡",
         "one",
-        "山门刚开，一个少年跑上石阶。手里那张纸已经攥破了。",
+        "山影在脚下退去。最后一缕分念，停在听松渡的江心。",
         "walkedHome",
       );
     }

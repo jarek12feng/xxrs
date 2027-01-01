@@ -53,7 +53,7 @@ beforeAll(() => {
       peaks: ["cut"],
       ridgeEnd: ["friend", "bye"],
       petition: ["silence", "deny"],
-      one: ["grow", "shortHome", "sign"],
+      one: ["grow", "visitHome", "renewVow", "foldPaper", "sign"],
       lands: ["forgeLand", "stele", "join", "resume", "valley"],
       stele: ["raceMap", "shadowMap", "trace"],
       separateTide: ["ownWay"],
@@ -65,7 +65,8 @@ beforeAll(() => {
   expect(r.marks).toEqual(
     expect.arrayContaining(["shame", "oldFeud", "fordRule", "walkedHome"]),
   );
-  expect(at.oldHome).toBeUndefined();
+  for (const place of ["oldHome","oldFerry","oldCourt","oldHall","oldRoad"])
+    expect(at[place]?.high?.power).toBe(2399);
 }, 30000);
 it("不点游历，既可校侧尺，也可以舍下铜尺；两条路都到诸宗会", () => {
   let s = act(at.ford, "follow-ruler", "inspect", "measure");
@@ -225,4 +226,29 @@ it("古渡认尺才可落款，公图借流争席和护舟，私图另开三月�
   expect(enemy.qiJourney.volume!.last).toContain("第三痕");
   const defense = act(boat, "ambush", "guard");
   expect(defense.qiJourney.volume!.last).toContain("古渡公图");
+});
+
+it("古渡读水印后仍能续寻，送信和归灯各自只结一次",()=>{
+  const s=act(at.assembly,"paths","visit-letter","readLetter");
+  expect(s.journey.maps.sea).toBe(0);
+  const entered=act(s,"paths","visit-letter","findLu","prints","lift","leaveTrail");
+  expect(entered.high!.trip).toBeUndefined();
+  const beacon=act(migrateSave(entered),"paths","visit-letter","findLu","toRidge","ridge","align","chartSea","castOff","beacon");
+  const end=act(migrateSave(beacon),"deliver","backInk","gardenTrail","leaf","holdLine","relight");
+  expect(end.journey.maps.sea).toBe(3);
+  expect(end.high!.trip).toBeUndefined();
+  expect(actions(act(end,"paths"))).not.toContain("visit-letter");
+});
+it("药庐可翻旧帖、奉茶，失救则只能拈香，古渡可对照印位",()=>{
+  const book=act(at.needle,"unfold");
+  expect(actions(book)).not.toContain("unfold");
+  const choice=act(book,"look");
+  expect(actions(choice)).toContain("stay");
+  const ash=at.ash;
+  const offer=ash.high!.marks.includes("wen")?"pourWen":"incenseWen";
+  const served=act(ash,offer);
+  expect(actions(served)).not.toContain(offer);
+  const sea=act(served,"trace","compareWrit");
+  expect(sea.second!.flags.readWrit).toBe(true);
+  expect(actions(sea)).not.toContain("compareWrit");
 });

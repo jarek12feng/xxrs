@@ -42,32 +42,7 @@ const caption = computed(() =>
         alt=""
       />
       <svg v-if="phase === 'storm1'" viewBox="0 0 220 220">
-        <defs>
-          <radialGradient id="elixir" cx=".36" cy=".25" r=".8">
-            <stop stop-color="#fffddd" />
-            <stop offset=".3" stop-color="#ffcd66" />
-            <stop offset=".59" stop-color="#b65b2b" />
-            <stop offset=".86" stop-color="#461a13" />
-            <stop offset="1" stop-color="#ffbf4c" />
-          </radialGradient>
-        </defs>
-        <circle cx="110" cy="110" r="72" fill="url(#elixir)" stroke="#fff4b9" />
-        <g fill="none" stroke="#6c2115" stroke-width="6">
-          <path
-            id="fissure"
-            d="M123 40l-21 31 18 17-31 32 22 18-9 43M119 88l21 6 21-16 14 4M92 121l-17 -17 -36 10"
-          />
-          <use href="#fissure" stroke="#fffddd" stroke-width="2" />
-        </g>
-        <ellipse
-          cx="110"
-          cy="110"
-          rx="105"
-          ry="38"
-          fill="none"
-          stroke="#ffdfa3"
-          transform="rotate(-28 110 110)"
-        />
+        <image href="/art/scene-signs/elixir.webp" x="24" y="22" width="172" height="172"/>
       </svg>
       <div v-else-if="phase === 'storm2'" class="twins">
         <img
@@ -78,35 +53,14 @@ const caption = computed(() =>
         />
       </div>
       <svg v-else viewBox="0 0 220 220" fill="none">
-        <circle
-          cx="110"
-          cy="110"
-          r="78"
-          stroke="#f3d2ff"
-          stroke-width="3"
-          stroke-dasharray="2 8"
-        />
-        <circle cx="110" cy="110" r="69" stroke="#f5d4ff" />
-        <path d="M110 40L170 145H50ZM110 180L50 75H170Z" stroke="#e4c0ff" />
-        <g
-          v-for="angle in fork
-            ? [60, 120, 240, 300]
-            : [15, 75, 135, 195, 255, 315]"
-          :key="angle"
-          :transform="'rotate(' + angle + ' 110 110)'"
-        >
-          <rect
-            v-for="n in 5"
-            :key="n"
-            :x="120 + n * 14"
-            y="104"
-            width="22"
-            height="12"
-            rx="6"
-            stroke="#fff0fd"
-            stroke-width="3"
-          />
+        <image v-if="!fork" href="/art/nascent-tribulation/tribulation-ward-v1.webp"
+          x="4" y="4" width="212" height="212" :opacity="beat?.impact ? .4 : .86"/>
+        <image href="/art/hero-life/nascent-meditate.webp" x="38" y="25" width="144" height="157"/>
+        <g v-if="!fork">
+          <image v-for="angle in [0,180]" :key="angle" href="/art/scene-signs/chain.webp"
+                 :transform="'rotate('+angle+' 110 110)'" x="0" y="101" width="104" height="18"/>
         </g>
+        <image href="/art/realm-actions/seal.webp" x="87" y="88" width="46" height="46"/>
       </svg>
       <svg
         v-if="fork"
@@ -123,12 +77,13 @@ const caption = computed(() =>
             <circle cx="20" cy="134" r="7" fill="#ffcb65" />
           </g>
           <g v-else-if="phase === 'storm2'">
-            <ellipse cx="40" cy="182" rx="48" ry="8" />
-            <ellipse cx="40" cy="182" rx="28" ry="4" />
-            <path d="M140 182h70" opacity=".7" />
+            <ellipse cx="54" cy="181" rx="44" ry="8" />
+            <ellipse cx="54" cy="181" rx="28" ry="4" />
           </g>
-          <g v-else stroke="#fff0ff" stroke-width="7" stroke-dasharray="11 3">
-            <path d="M96 110Q42 182 0 110M124 110h96" />
+          <g v-else>
+            <image href="/art/scene-signs/chain.webp" transform="rotate(32 0 110)" x="0" y="103" width="62" height="14"/>
+            <image href="/art/scene-signs/chain.webp" transform="rotate(-32 100 110)" x="38" y="103" width="62" height="14"/>
+            <image href="/art/scene-signs/chain.webp" x="120" y="101" width="100" height="18"/>
           </g>
         </g>
       </svg>
@@ -225,17 +180,21 @@ svg {
 }
 .twins {
   display: flex;
-  justify-content: center;
+  justify-content: space-evenly;
+  margin-inline: auto;
+  width: auto;
+  aspect-ratio: 1;
+  max-width: 100%;
   filter: sepia(1) hue-rotate(135deg) saturate(2) brightness(1.4);
 }
 .twins img {
-  width: 48%;
+  width: 46%;
   object-fit: contain;
   opacity: 0.87;
 }
 .twins img + img {
   transform: scaleX(-1);
-  opacity: 0.55;
+  opacity: 0.87;
 }
 .impact .flash {
   filter: drop-shadow(0 0 1.7vh currentColor) brightness(1.3);

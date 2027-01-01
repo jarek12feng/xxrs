@@ -179,6 +179,31 @@ header button:first-of-type {
   color: #edcf92;
   letter-spacing: 0.24em;
 }
+.bank-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.action-bank button.danger {
+  border-color: #da8971;
+}
+.action-bank .danger span {
+  color: #ffc5ad;
+}
+/* Keep both errands reachable without opening another menu or hiding costs. */
+@media (min-width: 851px) {
+  [data-stage="home"] .action-bank {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-stage="home"] .action-bank > * {
+    grid-column: 1/-1;
+  }
+  [data-stage="home"] .action-bank > :is([data-step="work"], [data-step="gear"]),
+  [data-stage="home"] .action-bank:has([data-step="debts"]) > :is([data-step="friends"], [data-step="debts"]) {
+    grid-column: auto;
+    padding-inline: 0.45em;
+  }
+}
 .action-bank button {
   text-align: left;
   padding: 0.52em 0.8em;
@@ -203,15 +228,6 @@ header button:first-of-type {
 }
 .volume-view[data-stage="track"] .hero-body {
   left: calc(49vw - 14.5%);
-}
-.volume-view.fighting:has(.actor-body[data-foe="badger"]) .hero-body {
-  left: calc(40vw - 14.5%);
-  bottom: 22%;
-}
-.volume-view.fighting .actor-body[data-foe="badger"] {
-  left: calc(58vw - 14.5%);
-  bottom: 22%;
-  height: 36%;
 }
 .terrace .hero-body {
   left: 52%;
@@ -273,41 +289,10 @@ header button:first-of-type {
   .notes {
     animation: appear 0.36s ease-out;
   }
-  .fighting .hero-body {
-    animation: step 0.42s ease-out;
-  }
-  .contact {
-    position: absolute;
-    left: 40%;
-    top: 48%;
-    width: 26%;
-    height: 3px;
-    background: #fff3d3;
-    box-shadow: 0 0 12px 4px #ffc069;
-    animation: flash 0.42s both;
-  }
-  @keyframes flash {
-    from {
-      opacity: 0;
-      transform: rotate(-26deg) scaleX(0);
-    }
-    48% {
-      opacity: 1;
-    }
-    to {
-      opacity: 0;
-      transform: rotate(-26deg) scaleX(1.4);
-    }
-  }
   @keyframes appear {
     from {
       opacity: 0;
       translate: 0 5px;
-    }
-  }
-  @keyframes step {
-    50% {
-      translate: 12% 0;
     }
   }
 }
@@ -360,6 +345,9 @@ header button:first-of-type {
   .action-bank small {
     display: none;
   }
+  .bank-heading:not(:has(button)) {
+    display: none;
+  }
   .words {
     font-size: 14px;
   }
@@ -402,6 +390,7 @@ header button:first-of-type {
   bottom: 19%;
   height: 39%;
 }
+.volume-view.fighting .actor-body[data-foe="copper"],
 .volume-view.fighting .actor-body[data-foe="lord"] {
   bottom: 30%;
 }

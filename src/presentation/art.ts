@@ -1,4 +1,6 @@
 import { adultAgeMonths } from "../hero-age";
+import { tools, unawakenedSeal } from "../threshold/items";
+import type { EquipmentContext } from "../equipment/context";
 
 // Presentation-only IDs. Never persist URLs or derive game rules from artwork.
 export type CharacterId =
@@ -137,12 +139,18 @@ const items: Readonly<Record<string, string>> = {
   letter: "family-letter",
   lamp: "spirit-lantern",
 };
+export function inventoryArtId(s: EquipmentContext, id: string): string {
+  if (id === "tideSeal" && !s.outerSea?.attuned) return "sealed-tide-seal";
+  if (id === "tideBlade" && s.itemGrowth?.golden?.blade === "embryo") return "tide-embryo";
+  if ((id === "sword" || id === "vial") && s.itemGrowth?.reforged[id]) return `reforged-${id}`;
+  return id;
+}
 export function itemArt(id: string, tier = 0): string | undefined {
   if (id === "proof-pouch") return "/art/initiation/ferry-herb-pouch.webp";
   if (id === "material-2") return "/art/qi-progression/dew-herb.webp";
-  if (id === "spiritPearl") return "/art/golden-artifact/spirit-pearl.webp";
-  if (id === "tideSeal") return "/art/outer-sea/seal.webp";
-  if(id==="tideBlade"||id==="tide-embryo")return `/art/golden-artifact/${id==="tideBlade"?"tide-blade":"tide-embryo"}.webp`;
+  if (id === "sealed-tide-seal") return `/art/${unawakenedSeal}.webp`;
+  if (id === "tide-embryo") return `/art/${tools.embryo}.webp`;
+  if (id === "tideSeal" || id === "tideBlade" || id === "spiritPearl") return `/art/${tools[id]}.webp`;
   if (["relic-ring", "reforged-sword", "reforged-vial"].includes(id)) return `/art/item-growth/${id}.webp`;
   if (["bell", "mirror", "cord", "seal"].includes(id)) return `/art/treasures/${id}.webp`;
   if (id === "ward" || id === "iron")

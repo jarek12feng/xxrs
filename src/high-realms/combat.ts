@@ -1,3 +1,4 @@
+import { guardianFor } from "../combat/guardians";
 import { counterPattern, pivot, openingText } from "../insights/turning";
 import { schoolResponse } from "../progression/school-response";
 import { waterForm } from "../puzzles/water-legacy";
@@ -54,10 +55,11 @@ import { realmPressure } from "../realm-pressure";
 import { duelTitle } from "../second-volume/peer-realm";
 import { lostUse } from "../economy/fortune";
 import type { Flourish, Page } from "./page";
+import { rememberCourt } from "./court-record";
 
 import { wardOpening, type WardTarget } from "../combat/ward-opening";
 const stance = ["guard", "strike", "discern"] as const;
-export function combat(p: Page) {
+export function combat(p: Page, review?: Move) {
   const { v, s, b, frame, main, add, has } = p,
     d = v.duel!,
     key = d.source;
@@ -66,6 +68,7 @@ export function combat(p: Page) {
   if (!source?.foe) return;
   const e = source.foe;
   const plan = rivalIntent(d, e.name, d.maxEnemy!);
+  const guard = guardianFor(e.name, key);
   const beat = plan ? undefined : trialBeat(key, d.turn);
   const site=plan||beat?undefined:secretBeat(s.realm,key,d.turn);
   const wave = plan ? undefined : returningWave(key,d.turn);
@@ -664,6 +667,9 @@ export function combat(p: Page) {
       },
     };
   }
+  // The memory uses a scratch page. Quote the same exchange without ever
+  // running play(), consuming a resource or invoking the outcome callback.
+  if (review) return option(review, moves[review], review)?.forecast;
   const choices: NonNullable<ReturnType<typeof option>>[] = [];
   for (const move of stance) {
     const a = option(move, moves[move], move);
@@ -698,7 +704,7 @@ export function combat(p: Page) {
       rules: { recover: false, defend: false, pursue: false },
     },
   );
-  if (!key.startsWith("storm")) frame.title = duelTitle(s, e);
+  if (!key.startsWith("storm")) frame.title = duelTitle(s, guard ? { ...e, name: guard.name } : e);
   // These encounters can be entered from several different story locations.
   const place: Record<string, string> = {
     guardLotus: "medicine-valley-spring",
@@ -713,7 +719,8 @@ export function combat(p: Page) {
   if (place[key]) frame.background = place[key]!;
   frame.actor = e.name;
   frame.motion = plan?.style.motion ?? "";
-  Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name, beat??site));
+  frame.publicTell = concealed ? undefined : expected;
+  Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name, beat ?? site, guard, plan?.skill.sign, e.name));
   if (!d.turn) frame.reading += "。可用"+weakness(threat(key,e.kind)).hint+"。";
   if (keeper && !d.turn) frame.tell += " · " + keeper.name + "识首招";
   const following = returningWave(key,d.turn+1);
@@ -744,7 +751,7 @@ export function combat(p: Page) {
     frame.tell += " · 潮纹可截蓄势";
   if (firstBlade && !concealed) frame.tell += " · 潮纹剑迎锋更利";
   if (key === "north" && has("taughtLamp") && d.turn === 1)
-    frame.tell = "左手托剑，右灯先亮。辨影可截。";
+    frame.tell = "左手托剑，右灯先亮。辨影可截灯势。" + frame.tell;
   if (reversal) frame.tell = "听雪翻腕，辨影可截。" + frame.tell;
   if (school?.reveal) frame.tell += " · 归元分念照见";
   const pulse = s.estate?.history?.pulse;
@@ -818,7 +825,12 @@ export function combat(p: Page) {
                   : "先退开调息。"));
   }
   function play(c: (typeof choices)[number]) {
+    const attack = plan?.skill.name ?? (guard && (rhythm?.impact ? rhythm.name : guard.signs[expected][0]));
     const { result: r } = c;
+    if (plan) rememberCourt(p, e, {
+      name: c.name, move: c.move, enemy: plan.skill.name, response: plan.skill.response,
+      damage: r.damage, incoming: r.incoming,
+    });
     if (forge) forge.charge = c.charge;
     if (c.cadence) Object.assign(s.estate!.history!, c.cadence);
     if (r.exchange.shell) {
@@ -844,6 +856,7 @@ export function combat(p: Page) {
     b.cue = c.missed ? "failure" : c.move;
     const log =
       (r.exchange.shell ? r.exchange.note : "") +
+      (guard && attack ? attack + " · " : "") +
       c.name +
       (r.exchange.counter ? " · " + r.exchange.counter : r.exchange.correct ? " · 破招" : "") +
       " · 破敌 " +
@@ -857,7 +870,7 @@ export function combat(p: Page) {
         r.outcome === "win"
           ? ""
           : c.missed ? "误中虚影，反噬伤脉。可只拆正招。"
-          : defeatNote(d, r.exchange.correct, expected, plan?.skill.name);
+          : defeatNote(d, r.exchange.correct, expected, attack);
       const missedWave = wave && c.id !== "rideWave" &&
         c.move !== wave.move && c.move !== extra?.move;
       const reminder = note && wave && missedWave

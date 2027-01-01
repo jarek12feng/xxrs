@@ -38,7 +38,7 @@ describe("两卷共用的主线、战斗与行迹", () => {
       "north",
       "halfGate",
       "return",
-      "gate",
+      "oneness",
       "ascend",
     ]);
     expect(result.losses).toBeGreaterThan(0);

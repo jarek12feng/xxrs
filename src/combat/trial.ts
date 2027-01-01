@@ -217,7 +217,7 @@ export const wardWaves: Record<string, [string, Move]> = {
   disk: ["两轨相切", "guard"],
   twin: ["侧盘脱轴", "strike"],
   frost: ["寒气封脉", "strike"],
-  jadeGuard: ["灵虺沉水", "guard"],
+  jadeGuard: ["鳞蛟沉水", "guard"],
   inverted: ["星影落空", "guard"],
   bone: ["界骨倒刺", "strike"],
   spine: ["雷脊复起", "discern"],

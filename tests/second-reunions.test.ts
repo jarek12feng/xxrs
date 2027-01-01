@@ -370,3 +370,42 @@ it("筑基场景初始化、三人分简、风口和凝丹药签都随同一个�
   expect(returned.goldenCore.pills).toBe(ready.goldenCore.pills);
   expect(await draw(load(returned))).toContain("凝丹药瓶");
 });
+
+it("照剑直达回春谷，持信可跨档送回，旧进度不会重复送信", () => {
+  const river=sword.at("river","end");
+  const entry=play(river,"lu","trail");
+  expect(view(entry).frame.title).toContain("回春谷");
+  const start=play(entry,"prints");
+  expect(view(start).frame.actor).toBe("采药人");
+  const beacon=play(start,"lift","toRidge","ridge","align","chartSea","castOff","beacon");
+  expect(view(beacon).frame.background).toContain("family-beacon");
+  const held=play(beacon,"leaveTrail");
+  expect(held.journey.maps.sea).toBe(2);
+  const old = {...structuredClone(held),version:199};
+  const doorstep=play(load(old),"findLu");
+  expect(view(doorstep).frame.title).toContain("陆家门前");
+  const home=play(load(doorstep),"deliver");
+  expect(home.journey.maps.sea).toBe(3);
+  expect(has(home,"deliver")).toBe(false);
+  expect(home).toEqual(play(load(old),"findLu","deliver"));
+  const shrine=play(load(home),"backInk","gardenTrail","leaf","otherBell","bellTrace","seekVoice","relight");
+  expect(shrine.second!.flags.litShrine).toBe(true);
+  expect(has(shrine,"findLu")).toBe(false);
+  expect(has(shrine,"end")).toBe(true);
+  expect(validState({...shrine, second:{...shrine.second,family:"search"}})).toBe(false);
+  expect(()=>migrateSave({...entry,version:199})).toThrow();
+});
+
+it("旧档照过剑仍可续寻，未接同行的人与寿尽者不入画",()=>{
+  const s=structuredClone(sword.at("river","end"));
+  s.second!.flags.returnBlade=s.second!.flags.visitLu=true;
+  const entry=play(load({...s,version:199}),"findLu");
+  const sea=play(entry,"prints","rubbing","toRidge","ridge","align","chartSea");
+  expect(sea.journey.approach).toBe("trace");
+  const late=structuredClone(sea);
+  late.month=lives.luFoundation.end;
+  expect(view(late).frame.actor).toBe("");
+  const home=play(sea,"castOff","beacon","deliver","backInk","stationTrail","bellTrace","holdLine","relight");
+  expect(home.second!.flags.bellProof).toBe(true);
+  expect(home.second!.flags.leafProof).toBeUndefined();
+});

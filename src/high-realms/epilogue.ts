@@ -1,5 +1,11 @@
 import type { State } from "../world";
 import { heartMemory } from "./heart-mirror";
+import { artifactIds } from "../equipment/control";
+import { itemArt } from "../presentation/art";
+
+export function epilogueArt(id: string) {
+  return artifactIds.some(tool => tool === id) ? itemArt(id) : `/art/items/${id}.webp`;
+}
 
 function keepsake(s: State) {
   const answer = s.high?.heart;
@@ -52,7 +58,7 @@ export function epilogue(s: State) {
       title: "渡口的后来人",
       text: river,
       place: "/art/outer-sea/ferry.webp",
-      item: "route-map",
+      item: h.homeward?.relic || "route-map",
       actor: "",
       action: "",
     });

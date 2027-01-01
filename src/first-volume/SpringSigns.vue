@@ -33,29 +33,7 @@ function close() {
       :disabled="locked"
       @click="open(i, $event)"
     >
-      <svg v-if="sign.id === 'scaleDew'" viewBox="0 0 86 46" aria-hidden="true">
-        <ellipse cx="40" cy="33" rx="34" ry="7" stroke="#c7f6fb" fill="none" />
-        <path
-          d="M9 37Q25 7 77 7L63 15L68 16L49 23L55 23Q36 34 9 37"
-          fill="#edeed6"
-          stroke="#7b9794"
-        />
-        <path d="M3 40L69 11" stroke="#98aba4" stroke-width="2" />
-      </svg>
-      <svg
-        v-else-if="sign.id === 'bladeChip'"
-        viewBox="0 0 86 46"
-        aria-hidden="true"
-      >
-        <path
-          d="M4 36L52 15L42 13L76 6L53 23L56 17L8 42Z"
-          fill="#becfd2"
-          stroke="#49351e"
-          stroke-width="2"
-        />
-        <path d="M8 38L69 10" stroke="#fff2ba" stroke-width="2" />
-      </svg>
-      <img v-else src="/art/items/lingyun-fern.webp" alt="" />
+      <img :src="'/art/scene-signs/' + sign.id + '.webp'" alt="" />
       <span>{{ sign.name }}</span>
     </button>
     <article v-if="spot" ref="panel" tabindex="-1" aria-live="polite">
@@ -95,11 +73,11 @@ button[data-pool="bladeChip"] {
   left: 40%;
   top: 71%;
 }
-img,
-svg {
+img {
+  margin: 0 auto 3px;
   display: block;
   width: clamp(44px, 5.4vw, 100px);
-  height: 7vh;
+  height: 8vh;
   object-fit: contain;
   filter: drop-shadow(0 0 5px #8de4e8);
 }

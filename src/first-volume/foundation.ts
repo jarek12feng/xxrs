@@ -274,7 +274,7 @@ export function foundation(p: Page) {
             () => {
               clear("crop");
               mark("mature");
-              begin(p, "spider");
+              begin(p, "spider", "渠水哗地一响。白尾从田垄间扫过，一双爪子按住了芝盖。");
             },
             "",
             v.date - s.month,
@@ -283,7 +283,7 @@ export function foundation(p: Page) {
           add("grow", "守住药圃", "击退守芝兽", () => {
             clear("crop");
             mark("mature");
-            begin(p, "spider");
+            begin(p, "spider", "白尾掠过篱下的竹签，兽爪已经按住了芝盖。");
           });
       } else {
         if (!f.race && s.month <= 237) {
@@ -300,7 +300,7 @@ export function foundation(p: Page) {
                 "spider",
                 aid(s)
                   ? "陆迟提灯等在山麓。“回程我来断后。”"
-                  : "山坡上已有人架网。兽爪下的根，怎么没有金须？",
+                  : "山坡上已有人架网。白尾灵兽爪下的芝，怎么没有金须？",
               );
             },
             s.injury ? "先养伤" : cost(12),

@@ -234,7 +234,7 @@ export function openingScene(a: Adventure, path?: State["path"], game?: State) {
           : a.ready || special
             ? "药工被困在门里。走近裂口，查看阵门。"
             : canRelayCord(a) ? "陆迟在外阶等你重对暗号，也可随他回药庐。"
-            : "循外阶红绳回药庐" + ({
+            : "循外阶退回药庐" + ({
                 ward: "，听铃调息。", guide: "，再和陆迟对一遍暗号。",
                 medicine: "，找温蘅重新温药。", none: "，备好行装。",
               })[a.method];

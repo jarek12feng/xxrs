@@ -58,7 +58,7 @@ export function assembly(p: Page) {
         "诸宗论道 · 四席争宝",
         "奖台上摆着芝心、灵地、护持、器材四样。晴川行收转契，六个月内封匣竞售，400 石起。" +
           (pei
-            ? "裴逐风在台上横剑。"
+            ? "裴逐风抱臂立在台上，腰间的剑穗无风自动。"
             : b.flags.studyAway
               ? "裴逐风的席位空着。他已出海访师。"
               : s.month >= firstRosterEnds
@@ -121,7 +121,7 @@ export function assembly(p: Page) {
       const lines: Partial<Record<Enemy, string>> = {
         guard: lostFire ? challenge : undefined,
         su: v.mirror === "su"
-          ? "晴川那面照隙镜悬在盘中。两轮月光同时落在剑上。“这回，猜猜哪一剑是真的？”"
+          ? "晴川那面照隙镜悬在盘中。两轮月光同时落在剑上。“前三合，你可看得清我的剑？”"
           : "她将袖口的结系紧。“药我还缺一味，你也知道。”她向你一揖。“请赐教。”",
         final:
           (f.scar
@@ -132,7 +132,7 @@ export function assembly(p: Page) {
           (f.closedDebt ? "“照玄的账，今日算。”" : ""),
         qin: "“你见过它还是刀胚的样子。今日，试一试。”听雪悬空，三重刀影一齐转红。",
         ye: v.mirror === "ye"
-          ? "叶照翻过晴川买来的照隙镜，阵钉没了影子。“道友，这回听声吧。”"
+          ? "叶照翻过晴川买来的照隙镜。" + (f.lostStake ? "六" : "七") + "枚阵钉在镜里转过一圈，地上却没了钉影。“道友，这回听声吧。”"
           : f.lostStake
           ? "叶照收起空阵囊。“少一枚钉，也未必输你。”"
           : f.heldStake
@@ -150,7 +150,7 @@ export function assembly(p: Page) {
       };
       show(
         ["诸宗初试", "故人争席", "头名择宝"][v.round]!,
-        lines[foe] ?? "罗砺足下移了半步。两柄飞刀一前一后，悬在他肩侧。",
+        lines[foe] ?? "罗砺足下移了半步，两柄飞刀悬在肩侧。“我把护舟刀拆成了两路。道友，留神第二刀！”",
         "court-empty-v1",
         opponents[foe].name,
       );
@@ -378,7 +378,7 @@ export function assembly(p: Page) {
               acquire(p);
               go(
                 "medicine",
-                "你守住孢根，先采的一株已入药匣。",
+                "木鹿收蹄，孢根未损。先采的一株已入药匣。",
                 "apothecary-bell",
               );
             } else go("garden", "药主先一步入穴，带走了那一株。");
@@ -406,7 +406,7 @@ export function assembly(p: Page) {
               go(
                 "medicine",
                 joint
-                  ? "柳知微把第二季的药匣递给你。"
+                  ? "木鹿把花角垂回叶间。柳知微把第二季的药匣递给你。"
                   : "你沿井底旧纹破开木鹿禁，取了一株凝露芝。",
                 "apothecary-bell",
               );

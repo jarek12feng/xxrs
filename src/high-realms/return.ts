@@ -9,6 +9,7 @@ import type { Page } from "./page";
 
 export function returnHome(p: Page) {
   const { s, v, show, add, go, next, has, fight, mark, buy, qin } = p;
+  const memory=s.second!.flags;
   const wen = wenStory(s),
     alive = s.month < lives.xiao.end;
   const luo = s.month < 1320;
@@ -118,7 +119,7 @@ export function returnHome(p: Page) {
       break;
     case "needle":
       if (wen.gone || wen.saved) {
-        show("后山旧庐", wen.trace, "lamp-room", "", "one-brush");
+        show("后山旧庐", wen.trace, "/scenes/apothecary.jpg", "", "one-brush");
         next(
           "trace",
           "细看旧病案",
@@ -132,7 +133,7 @@ export function returnHome(p: Page) {
         "“" +
           who +
           "！”你还未坐下，温蘅就翻出你当年的底稿。窗外学徒答了一声，墙上却有两只手举起来。针从影里扎进她腕脉，青焰顺着银丝爬向学徒。",
-        "lamp-room",
+        "/scenes/apothecary.jpg",
         "温蘅",
         "heavens-close",
       );
@@ -144,6 +145,11 @@ export function returnHome(p: Page) {
           ? "罗敬川收去药庐铜印，身子已隐入灯中。"
           : "灯中残念卷走铜印，墙上的手又多了一只。",
       );
+      if(!memory.oldLetter)add("unfold","翻开当年入山的引荐帖","对照折缝里的朱印",()=>{
+        memory.oldLetter=true;
+        p.b.last="松针尖藏在折缝里。温蘅按住纸背。“这张是我的字。灯下那一张，谁给你的？”";
+        p.b.cue="cloth-lift";
+      });
       break;
     case "answer":
       show(
@@ -151,7 +157,7 @@ export function returnHome(p: Page) {
         luo
           ? "“追！他抄走了进山的暗记。”她用左手扶住了右手。那根针还在往下沉。"
           : "温蘅将腕脉翻过来。“灯里的手早就没了脉。循着这根线，烧回去！”",
-        "lamp-room",
+        "/scenes/apothecary.jpg",
         "温蘅",
         "heavens-close",
       );
@@ -175,17 +181,17 @@ export function returnHome(p: Page) {
       show(
         "后墙的影子",
         !luo
-          ? "七条线从旧灯座里爬出来，石壁上印着罗敬川生前最后一次验脉的指痕。"
+          ? "七条线从旧灯座里爬出来，牵起一双鹤翅，石壁上印着罗敬川生前最后一次验脉的指痕。"
           : has("lamp")
-            ? "罗敬川撞回你布下的灯影，怀中飞出一尊窃阵傀儡。"
-            : "山腰又起青火。傀儡背后的灯里，罗敬川正把七人的脉纹往一处合。",
+            ? "罗敬川撞回你布下的灯影，怀中飞出一只白羽金甲的机关鹤。"
+            : "山腰又起青火。云鹤背后的灯里，罗敬川正把七人的脉纹往一处合。",
         "tingsong-empty-v1",
         "窃阵傀儡",
         "iron-pass",
       );
       fight(
         "chase",
-        "断傀儡七线",
+        "断云鹤七线",
         "窃阵傀儡",
         200,
         33,
@@ -197,7 +203,7 @@ export function returnHome(p: Page) {
                 ? "残念散尽。灯腹里露出六张旧针图。"
                 : has("lamp")
                   ? "灯灭，人落。罗敬川袖里掉出六张针图。"
-                  : "傀儡坠地。背后刻着古渡的潮刻。",
+                  : "云鹤折翼坠地。枪杆上刻着古渡的潮刻。",
               has("lamp") ? "cut" : "ink",
             );
         },
@@ -208,13 +214,13 @@ export function returnHome(p: Page) {
     case "ash":
       show(
         "一张帖，两回进山",
-        has("wen")
+        has("wen") && !wen.gone
           ? "温蘅蘸着药汁收了最后一针。“他们学去六针。你看好，这第七针，往回走。”"
           : has("lostWen")
             ? "针匣底下映出半道回钩。学徒没接你的手，自己站了起来。"
             : "旧帖迎光一照，竟有两道入山的暗记。",
-        "lamp-room",
-        has("wen") ? "温蘅" : "",
+        "/scenes/apothecary.jpg",
+        has("wen") && !wen.gone ? "温蘅" : "",
         "one-brush",
       );
       if (has("ember"))
@@ -223,6 +229,16 @@ export function returnHome(p: Page) {
           go("sea", "剑阵恢复了。山下有人拿着同样的帖。", "spent");
         });
       next("trace", "带旧帖往古渡", "sea", "纸背一行小字，桑月手抄。");
+      if(!memory.wenCup && !memory.wenMourn){
+        if(has("wen") && !wen.gone) add("pourWen","奉一盏热茶","听她说起第一张引荐帖",()=>{
+          memory.wenCup=true;p.b.cue="reunion";
+          p.b.last="温蘅掀开茶盖。“那年你捧着药篓来，手一直在抖。”茶盖在盏沿碰了两下。你伸手，替她托住了盏底。";
+        });
+        else if(has("lostWen") || wen.gone) add("incenseWen","在温蘅灵前拈香","把旧帖留在针匣旁",()=>{
+          memory.wenMourn=true;p.b.cue="cloth-lift";
+          p.b.last="你俯身三拜。香烟掠过那张纸，折缝里透出一点朱红。";
+        });
+      }
       visitTutor(p);
       break;
     case "sea":
@@ -241,6 +257,10 @@ export function returnHome(p: Page) {
             : "俞枭已故。断刀上的火正往账页上爬。",
         ),
       );
+      if(!memory.readWrit)add("compareWrit","将原帖与七帖迎光相叠","辨朱印在折缝内外",()=>{
+        memory.readWrit=true;p.b.cue="discern";
+        p.b.last=(s.second!.flags.sealOutside?"和炉边的退帖一样。":"")+"真帖只露松针尖。另七张的朱印越过折缝，连缺口都一模一样。";
+      });
       break;
     case "blood":
       show(
@@ -275,7 +295,7 @@ export function returnHome(p: Page) {
           : "桑月没有收这笔钱。",
         "account",
         "proof",
-      );
+      ).hint = "抢出整页，刀意随火散去";
       next(
         "blade",
         alive ? "斩俞枭，取刀意" : "取刀中余意",
@@ -283,14 +303,14 @@ export function returnHome(p: Page) {
         "七个名字烧没了。逆水刀的回势留在你掌中。",
         "skill",
         alive ? "kill" : "ink",
-      );
+      ).hint = "留下回势，账上七个名字会烧掉";
       next(
         "copyInk",
         "拓下半印，留刀归鞘",
         "cross",
         "刀意随火散去。拓纸上留下印角和七处焦洞，尚辨不出名字。",
         "spareInk",
-      );
+      ).hint = "只留半印，名字和刀意都保不住";
       break;
     case "cross":
       if (!qin) {

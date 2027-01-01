@@ -4,8 +4,8 @@ import { useCinema } from "../presentation/cinema";
 import { prologues, type VolumePrologue } from "./volume-prologue";
 import PrologueLandscape from "./PrologueLandscape.vue";
 
-const props = defineProps<{ audible: boolean; riverAhead?: boolean; male?: boolean; volume?: "qi" | VolumePrologue; lostNotes?: boolean }>();
-const emit = defineEmits<{ finish: []; toggleSound: []; accent: [typeof prologues[VolumePrologue]] }>();
+const props = defineProps<{ audible: boolean; riverAhead?: boolean; male?: boolean; volume?: "qi" | VolumePrologue; lostNotes?: boolean; fromFilm?: boolean }>();
+const emit = defineEmits<{ finish: []; covered: []; toggleSound: []; accent: [typeof prologues[VolumePrologue]] }>();
 const chapters = {
   qi: ["第一卷","少年初入仙门","炼气","上岸"],
   foundation: ["第二卷","初露锋芒","筑基","踏剑出山"],
@@ -29,7 +29,7 @@ const verses = prelude ? [prelude.lines] : volume === "emergence" ? [[
   "剑光落在峰头，钟声还未歇。",
   props.lostNotes ? "云开处，正是当年失书的山口。" : "山外千峰，谁肯来试我这一剑？",
 ]] : props.riverAhead ? [
-  ["十四岁这年，我随船离开药乡，去听松山送药。", "才把药篓挪上船头，江心忽然一亮。", "船家喊了一声。水上有人动剑！"],
+  ["十四岁，我从药乡去听松山送药。", "药篓刚挪上船头，江心忽然一亮。", "船家喊了一声。水上有人动剑！"],
 ] : props.male ? [
   ["你生在江畔的药乡。", "十四岁这年，随船送药去听松山。", "怀里揣着温蘅写的引荐信。"],
   ["渡头二人争一株草，剑气掀翻药篓。", "青岳宗来人一拂袖，满江风浪俱平。", "那两人还在躬身，剑光已过千峰。"],
@@ -46,15 +46,19 @@ const paused = ref(document.hidden);
 let remaining = 6600;
 let start = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let cover: ReturnType<typeof setTimeout> | undefined;
 let accent: ReturnType<typeof setTimeout> | undefined;
 let sounded = false;
 function clearTimers() {
+  clearTimeout(cover);
   clearTimeout(timer);
   clearTimeout(accent);
 }
 function schedule() {
   if (paused.value || reduced || screening.value) return;
   start = performance.now();
+  if (prelude && !props.fromFilm && remaining > 5990)
+    cover = setTimeout(() => emit("covered"), remaining - 5990);
   if (prelude && !sounded) accent = setTimeout(() => {
     sounded = true;
     if (props.audible) emit("accent", prelude);
@@ -83,6 +87,7 @@ function advance() {
   schedule();
 }
 onMounted(() => {
+  if (prelude && reduced) emit("covered");
   panel.value?.focus({ preventScroll:true });
   document.addEventListener("visibilitychange", visibility);
   schedule();
@@ -94,7 +99,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section v-if="!screening" class="arrival-verse" :class="{ paused, still: reduced, last: page === 1, volume: male, journey: !!prelude }" :data-volume="volume" :aria-label="male ? number + ' · ' + realm + '篇 · ' + title : '药乡来客'">
+  <section v-if="!screening" class="arrival-verse" :class="{ paused, still: reduced, last: page === 1, volume: male, journey: !!prelude, linked: fromFilm }" :data-volume="volume" :aria-label="male ? number + ' · ' + realm + '篇 · ' + title : '药乡来客'">
     <PrologueLandscape v-if="prelude && volume !== 'qi'" :chapter="volume" />
     <button ref="panel" class="verse-page" type="button" @click="advance"
       @keydown.space.prevent="!$event.repeat && advance()" @keydown.enter.prevent="!$event.repeat && advance()">
@@ -207,6 +212,15 @@ onBeforeUnmount(() => {
   .arrival-verse { animation:ink-in .68s ease-in-out both; }
   .arrival-verse.last { animation:leave 6.6s ease-in both; }
   .arrival-verse.journey { animation:page-turn 6.6s ease-in-out both; }
+  .arrival-verse.journey.linked { animation:leave 6.6s ease-in both; }
+  .journey.linked::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:url("/art/ui/cloud-bank.svg") center/cover,
+      radial-gradient(ellipse at 58% 38%,#40616b,#0e252e 85%);
+    background-blend-mode:soft-light;
+    animation:clear-mist .6s ease-in-out both;
+  }
+  @keyframes clear-mist { to { opacity:0; } }
   @keyframes page-turn { 0%,100% {opacity:0} 9%,91% {opacity:1} }
   @keyframes ink-in { from { opacity:0 } to { opacity:1 } }
 }

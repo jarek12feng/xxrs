@@ -1,3 +1,5 @@
+import { mirrorReading } from "./mirror";
+import { guardianFor } from "../combat/guardians";
 import { counterPattern, pivot, openingText } from "../insights/turning";
 import { schoolResponse } from "../progression/school-response";
 import { foundationEcho, weakness, threat } from "../insights/encounter";
@@ -41,6 +43,7 @@ export function combat(p: Page) {
   p.list.length = 0;
   if (!source?.finish) return;
   const plan = rivalIntent(d, e.name, d.maxEnemy!);
+  const guard = guardianFor(e.name);
   const beat=plan?undefined:secretBeat(1,key,d.turn);
   const expected = plan?.skill.response ?? (beat?.impact?beat.answer:stance[d.roll % 3]!);
   const power = foundationPower(s);
@@ -254,11 +257,12 @@ export function combat(p: Page) {
     units: d,
     rules: { recover: false, defend: false, pursue: false },
   });
-  frame.title = duelTitle(s, e);
+  frame.title = duelTitle(s, guard ? { ...e, name: guard.name } : e);
   frame.actor = e.name;
   if (key === "flow") frame.current = concealed ? "hidden" : expected;
   frame.motion = plan?.style.motion ?? "";
-  Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name,beat));
+  frame.publicTell = concealed ? undefined : expected;
+  Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name, beat, guard, plan?.skill.sign, e.name));
   if(!d.turn)frame.reading += "。可用"+weakness(threat(key,e.kind)).hint+"。";
   if (fourth)
     frame.tell = "第四剑 · 足下霜动，辨影可截。" + frame.tell;
@@ -273,6 +277,8 @@ export function combat(p: Page) {
   );
   frame.outlook = insight.outlook;
   frame.story = source.hint;
+  const mirror = mirrorReading(s);
+  if (mirror) frame.reading += " · " + mirror;
   function finish(win: boolean, withdraw = false) {
     v.duel = null;
     delete f.reserve;
@@ -299,6 +305,7 @@ export function combat(p: Page) {
           : ""));
   }
   function play(c: (typeof choices)[number]) {
+    const attack = plan?.skill.name ?? (guard && (beat?.impact ? beat.name : guard.signs[expected][0]));
     const { result: r } = c;
     Object.assign(d, r.battle);
     recordRead(d, expected, r.exchange.correct, concealed);
@@ -307,6 +314,7 @@ export function combat(p: Page) {
     s.herbs = r.remainingHerbs;
     b.cue = c.missed ? "failure" : c.move;
     const log =
+      (guard && attack ? attack + " · " : "") +
       c.name +
       (r.exchange.counter ? " · " + r.exchange.counter : r.exchange.correct ? " · 破招" : "") +
       " · 破敌 " +
@@ -316,7 +324,7 @@ export function combat(p: Page) {
       (r.healing ? "　回气 " + r.healing : "");
     if (r.outcome !== "ongoing") {
       finish(r.outcome === "win");
-      const note = r.outcome === "win" ? "" : defeatNote(d,r.exchange.correct,expected,plan?.skill.name);
+      const note = r.outcome === "win" ? "" : defeatNote(d,r.exchange.correct,expected, attack);
       b.last = (note ? note + " " : "") + log + (c.notes ? "　" + c.notes : "") + "　" + b.last;
     } else b.last = log + (c.notes ? "　" + c.notes : "");
   }

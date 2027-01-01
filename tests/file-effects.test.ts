@@ -30,6 +30,31 @@ function setup(deferred = false) {
   });
   return { effects, audios, pending };
 }
+it("只为当前片预备短音效，错过落点的水声不能追到下一浪", async () => {
+  vi.useFakeTimers();
+  const { effects, audios, pending } = setup(true);
+  try {
+    effects.primeCinema(["furrow-water"]);
+    expect(audios).toHaveLength(0);
+    effects.settings(true, .35);
+    effects.unlock();
+    effects.primeCinema(["furrow-water", "furrow-water", "cloth-lift"]);
+    expect(audios).toHaveLength(2);
+    expect(audios[0].play).not.toHaveBeenCalled();
+    effects.cue("furrow-water", { channel: "cinema" });
+    expect(audios[0].play).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(360);
+    expect(audios[0].muted).toBe(true);
+    effects.cue("furrow-water", { channel: "cinema" });
+    pending.forEach(resolve => resolve());
+    await vi.advanceTimersByTimeAsync(400);
+    expect(audios[2].volume).toBe(.35);
+    expect(audios[2].pause).not.toHaveBeenCalled();
+    effects.stopChannel("cinema");
+    expect(audios[1].removeAttribute).toHaveBeenCalledWith("src");
+    expect(vi.getTimerCount()).toBe(0);
+  } finally { effects.dispose(); vi.useRealTimers(); }
+});
 it("file effects require gesture, cap voices, honor mute and remove pending voices", async () => {
   const { effects, audios, pending } = setup(true);
   effects.cue("strike");

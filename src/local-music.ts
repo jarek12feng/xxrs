@@ -11,6 +11,7 @@ export const musicNames = {
   "cinema-conclave": "万剑赴会 · 诸宗会谷",
   "cinema-river": "一袖平江 · 听松渡",
   "cinema-homecoming": "听松金钟 · 金丹真人归山",
+  "cinema-oneness": "万念归一 · 心境圆满",
   "cinema-heart": "一念照心 · 碎丹成婴",
   "cinema-north": "一滴悬潮 · 北台决战",
   "cinema-vow": "灯下之约 · 结契",

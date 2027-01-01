@@ -78,9 +78,9 @@ it("北台两次见面不套用玩家境界，会谷按各人年表分别选片"
   await prepareFilm(canvas, { kind: "north" }, "male", s);
   expect(assets).toContain("/art/north-duel/dais.webp");
   expect(assets).not.toContain("/art/returning-attire/gaze.webp");
-  expect(dressedSheet("贺崇", peerArt(s, "贺崇", "ready"))).toContain(
-    "he-chong-combat",
-  );
+  const golden = peerArt(s, "贺崇", "ready");
+  expect(golden).toContain("he-golden-ready");
+  expect(dressedSheet("贺崇", golden)).toBeUndefined();
   delete s.high;
   s.nascentJourney.war = {
     origin: "thunder",

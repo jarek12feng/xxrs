@@ -94,13 +94,15 @@ async function orchard({ c, zoom, glow, bank }: Layers) {
 }
 
 type Attire = "golden" | "nascent";
-async function farewell({ c, zoom, glow, bank }: Layers, su: boolean, dike: boolean, attire?: Attire) {
+async function farewell({ c, zoom, glow, bank }: Layers, su: boolean, variant?: string, attire?: Attire) {
+  const dike = variant === "dike", teaching = variant === "map" && su;
   const [place, face, rear, table, item] = await Promise.all([
-    load(dike ? "world-story/golden/tide-dike-council" : "foundation-journey/reunion-courtyard"),
+    load(teaching ? "nascent-journey/ridge-ford" : dike ? "world-story/golden/tide-dike-council" : "foundation-journey/reunion-courtyard"),
     attire ? load("peer-realms/su-" + attire) : load(dike ? "companionship/shentinglan-tide" : "companionship/" + (su ? "shentinglan" : "yinzhaochuan") + "-travel"),
     attire ? load("returning-attire/su-" + attire + "-back") : art(dike ? "su-tide" : su ? "su" : "yin"), art("table"), art(su ? "cord" : "register"),
   ]);
   const soft = plate(place, "blur(5px)", 18);
+  const desk = teaching ? plate(table, "saturate(.54) brightness(.75)") : table;
   const shadow = surface(920, 920);
   shadow.filter = "brightness(0) blur(9px)";
   shadow.drawImage(item, 16, 16, 888, 888);
@@ -119,7 +121,7 @@ async function farewell({ c, zoom, glow, bank }: Layers, su: boolean, dike: bool
   function close(t: number) {
     const pass = ease(t, 2, 5.55);
     zoom(1.01 + pass * .13, 772, 502);
-    c.drawImage(table, 0, 0, 1600, 900);
+    c.drawImage(desk, 0, 0, 1600, 900);
     c.translate(806, 492);
     c.rotate(-.087);
     c.scale(1.13, .91);
@@ -136,8 +138,17 @@ async function farewell({ c, zoom, glow, bank }: Layers, su: boolean, dike: bool
     const pull = ease(t, 4.45, 9.6);
     zoom(1.47 - .44 * pull, 786, 495);
     c.drawImage(place, 0, 0, 1600, 900);
-    const x = dike ? 778 : 728, y = dike ? 582 : 650;
-    const visible = 1 - ease(t, 6.86, 7.76);
+    const x = teaching ? 977 : dike ? 778 : 728, y = teaching ? 766 : dike ? 582 : 650;
+    // At the fourth crossing she stays behind to teach. The camera leaves
+    // her at the ford, with a light under the eaves for the next traveller.
+    const visible = teaching ? 1 : 1 - ease(t, 6.86, 7.76);
+    if (teaching) {
+      c.fillStyle = "rgba(8,32,48," + .35 * pull + ")";
+      c.fillRect(0, 0, 1600, 900);
+      const wick = ease(t, 5.8, 7.18) * (.88 + .09 * Math.sin(8 * t));
+      glow(1353, 340, 146, wick * .52);
+      glow(1353, 340, 29, wick);
+    }
     if (visible > 0) {
       c.save();
       c.globalAlpha = visible;
@@ -155,8 +166,8 @@ async function farewell({ c, zoom, glow, bank }: Layers, su: boolean, dike: bool
       c.restore();
     }
     const gust = pulse(t, 7.32, .98);
-    bank(213 + (t - 6) * 445, y - 87, 1250, 540, .86 * gust);
-    glow(dike ? 978 : 1260, 197, 503, .54 + .3 * gust);
+    bank(213 + (t - 6) * 445, y - 87, 1250, 540, (teaching ? .4 : .86) * gust);
+    if (!teaching) glow(dike ? 978 : 1260, 197, 503, .54 + .3 * gust);
   }
   return { shots: [portrait, close, road], cuts: [2.63, 5.14] };
 }
@@ -170,7 +181,7 @@ export async function prepareMemory(
   const c = surface(1600, 900);
   const stage = layers(c, true);
   const returning = kind === "return", dike = variant === "dike";
-  const { shots, cuts } = returning ? await orchard(stage) : await farewell(stage, gender === "male" || dike, dike, attire);
+  const { shots, cuts } = returning ? await orchard(stage) : await farewell(stage, gender === "male" || dike, variant, attire);
   const composite = (shot: Shot, t: number, opacity: number) => {
     if (opacity <= 0) return;
     c.save();

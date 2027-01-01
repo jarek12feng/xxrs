@@ -104,6 +104,7 @@ export function places(s: State) {
     for (const k of lessons)
       if (!h("lesson-" + k) && (k !== "chime" || v.power >= 2399)) list.push(k);
   }
+  if (s.version>=200 && s.second && !s.second.flags.litShrine && !list.includes("letter")) list.push("letter");
   return list;
 }
 export function validTrip(s: State, version: number) {

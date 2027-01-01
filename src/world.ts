@@ -369,6 +369,8 @@ type AdvanceCommand = Extract<chapter.Command, { type: "advance" }> & {
 };
 import {runHigh,validEncounterSource} from "./high-realms/rules";
 import {restoreLastBolt,validHigh} from "./high-realms/state";
+import { validRoad as validHomewardRoad, resumeRoad } from "./high-realms/road-chapter";
+import { restoreHomeward } from "./high-realms/homeward";
 import {validAbode} from "./abode/state";
 import {restoreArtSources,validEstate} from "./economy/holdings";
 import {inSecond, freshSecond, validSecond} from "./second-volume/state";
@@ -1766,7 +1768,7 @@ function validWorldState(
   if (version >= 45 && !validArtifactState(s)) return false;
   if (version >= 35 && (equipmentControl(s).error || s.treasures.artifacts.some(id => !artifactReady(s, id)))) return false;
   if (version >= 93 && (!validWorldDispatch(s) || !validSuAgenda(s) || !validWorldEchoes(s))) return false;
-  if (!validEstate(s,version)||!validAbode(s,version)||!validSecond(s,version)||!validHigh(s,version)||!validEncounterSource(s)||!validEncounter(s))return false;
+  if (!validEstate(s,version)||!validAbode(s,version)||!validSecond(s,version)||!validHigh(s,version)||(version >= 197 && !validHomewardRoad(s))||!validEncounterSource(s)||!validEncounter(s))return false;
   const mantra = s.qiJourney?.volume?.mantra;
   if (mantra !== undefined && (!s.journey.main || !learnedInsight(s,mantra))) return false;
   const integer = (v: unknown, max = 1e9) =>
@@ -1845,6 +1847,8 @@ export function migrateSave(x: unknown): State {
     // Before v175 a death at North Terrace also set the three-peaks penalty.
     // Preserve recorded refusals and an actual confiscation. Do not invent one.
     const oldHigh = next.high;
+    if (x.version < 196) restoreHomeward(next);
+    if (x.version < 197) resumeRoad(next);
     if (x.version === 192) restoreLastBolt(next);
     if(oldHigh?.duel?.source==="marrow" && oldHigh.duel.name==="阮芷" && !oldHigh.marks.includes("heDead") && oldHigh.marks.includes("scar")) oldHigh.marks.push("legacyRival");
     if (x.version<175 && oldHigh?.marks.includes("heDead") && oldHigh.marks.includes("scar") &&

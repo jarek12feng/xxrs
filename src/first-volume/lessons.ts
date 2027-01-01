@@ -17,12 +17,12 @@ export function repeatTrial(s: State, route: keyof typeof trials) {
     foe: trials[route],
     opening: {
       medicine: "灵貂又沿旧爪印扑来。你气贯双臂，等它离地。",
-      sect: "你认得这刀势。新弟子把铜铃系上你的护腕。“师兄，铃一响，我就跟你转身！”",
+      sect: "师兄仍以棍代刀。新弟子把铜铃系上你的护腕。“师兄，铃一响，我就跟你转身！”",
       wander: "铜卫转身时，肋下又露出那一线铜缝。你运气到指尖。",
     }[route],
     receipt: {
       medicine: "淬脉后劲透篓底，震开貂爪",
-      sect: "淬脉后劲透铜铃，震偏木刀",
+      sect: "淬脉后劲透铜铃，震偏棍头",
       wander: "淬脉后劲透铜缝，震松阵枢",
     }[route],
   };

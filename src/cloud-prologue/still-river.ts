@@ -40,6 +40,52 @@ function capsize(c: Context, basket: HTMLImageElement, herb: HTMLImageElement, t
   }
 }
 
+function basketClasp(c: Context, pull: number) {
+  // The basket slides under the hand. Both halves stay threaded through the buckle.
+  const x = 56 + 85 * pull, y = 35;
+  c.save();
+  c.lineCap = "round";
+  c.shadowColor = "#150d09bb";
+  c.shadowOffsetY = 5;
+  c.shadowBlur = 6;
+  c.beginPath();
+  c.moveTo(-115, -31);
+  c.quadraticCurveTo(-57, 6 - 13 * pull, x - 25, y - 7);
+  c.moveTo(x + 25, y + 7);
+  c.quadraticCurveTo(263, 90 - 28 * pull, 338, 9);
+  c.quadraticCurveTo(345, 1, 345, -12);
+  c.lineWidth = 14;
+  c.strokeStyle = "#102422";
+  c.stroke();
+  c.shadowColor = "transparent";
+  c.strokeStyle = "#317869";
+  c.lineWidth = 10;
+  c.stroke();
+  c.setLineDash([1, 4, 2, 4]);
+  c.strokeStyle = "#89b99a";
+  c.lineWidth = 3;
+  c.stroke();
+  c.setLineDash([]);
+  c.translate(x, y);
+  c.rotate(.28 - .24 * pull);
+  const brass = c.createLinearGradient(0, -21, 4, 23);
+  brass.addColorStop(0, "#976133");
+  brass.addColorStop(.23, "#ffedb2");
+  brass.addColorStop(.63, "#8d5027");
+  brass.addColorStop(1, "#e3a65c");
+  c.beginPath();
+  c.ellipse(0, 0, 26, 16, 0, 0, Math.PI * 2);
+  c.moveTo(-25, 0);
+  c.lineTo(23, -13 * pull);
+  c.strokeStyle = "#382316";
+  c.lineWidth = 11;
+  c.stroke();
+  c.strokeStyle = brass;
+  c.lineWidth = 7;
+  c.stroke();
+  c.restore();
+}
+
 // Keep the boy's fingers on the wrist or clasp from contact until the camera tilts up.
 function rescue(c: Context, boy: HTMLImageElement, deck: HTMLImageElement, target: HTMLImageElement, boat: boolean, t: number) {
   const reach = ease(t, .06, .78);
@@ -65,17 +111,7 @@ function rescue(c: Context, boy: HTMLImageElement, deck: HTMLImageElement, targe
     c.rotate(-.72 + reach * 1.18 - pull * .39);
     c.translate(-85 * pull, 0);
     c.drawImage(target, -162, -152, 525, 470);
-    c.strokeStyle = "#3d9487";
-    c.lineWidth = 10;
-    c.beginPath();
-    c.moveTo(-123, -43);
-    c.quadraticCurveTo(83, 48 + 62 * pull, 305, 83);
-    c.stroke();
-    c.strokeStyle = "#eac47c";
-    c.lineWidth = 7;
-    c.beginPath();
-    c.ellipse(7 + 85 * pull, 2 + 46 * pull, 26, 16, .32, 0, Math.PI * 2);
-    c.stroke();
+    basketClasp(c, pull);
     c.restore();
   }
   c.translate(-558 * (1 - reach), 127 * (1 - reach));

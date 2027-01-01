@@ -5,12 +5,19 @@ import AuctionSlip from "../economy/AuctionSlip.vue";
 import WardTargets from "../presentation/WardTargets.vue";
 import BattleSign from "../puzzles/BattleSign.vue";
 import VolumeLandscape from "../presentation/VolumeLandscape.vue";
+import FriendPicture from "./FriendPicture.vue";
+import VolumeRival from "../presentation/VolumeRival.vue";
 import VolumePassage from "../wayfaring/VolumePassage.vue";
 import { useVolumePassage } from "../wayfaring/useVolumePassage";
 import People from "../relationships/People.vue";
 import MountainChart from "../wayfaring/MountainChart.vue";
 import VolumeAtlas from "../wayfaring/VolumeAtlas.vue";
 import { heroPoseArt } from "../presentation/art";
+import { useFieldControls } from "../presentation/field-controls";
+import { readiness } from "../combat/game";
+import { fieldPose, practiceChoice } from "./staging";
+import PracticeDesk from "./PracticeDesk.vue";
+import DuelStroke from "./DuelStroke.vue";
 import InspectChoice from "./InspectChoice.vue";
 import FerryRescue from "./FerryRescue.vue";
 import SpringSigns from "./SpringSigns.vue";
@@ -25,7 +32,8 @@ import type { State, Intent } from "../world";
 import { setting } from "./presentation";
 import { retreatPlan, retreatInterrupted, sittingGoal } from "./retreat";
 import { offers } from "./rules";
-import { opponent } from "./encounters";
+import { opponent, rivals, sparringGoal } from "./encounters";
+import ExchangeReview from "./ExchangeReview.vue";
 import { opponentRealmName } from "../realm-pressure";
 import { news } from "./ledger";
 import { techniques } from "../techniques/catalog";
@@ -51,10 +59,24 @@ const puzzle = computed(() =>
 const descent = ref("");
 const landing = computed(() => (v.value.scene === "land" ? descent.value : ""));
 const frame = computed(() => setting(props.game, landing.value));
+const thirdSwordSheet = computed(() => landing.value === "pei" &&
+  frame.value.actor.startsWith("/art/duel-poses/"));
 const atBend = computed(
   () => landing.value === "cart" || landing.value === "returnStone" || "bend" in frame.value,
 );
 const list = computed(() => offers(props.game));
+const buttons = computed(() => {
+  const choices = list.value.filter(a => !a.id.startsWith("observe-") &&
+    !a.id.startsWith("consign-") && a.id !== "wardLeft" && a.id !== "wardRight");
+  if (v.value.scene !== "home") return choices;
+  // Keep promises beside the pill. Urgent journeys and healing stay ahead of both.
+  const base = choices.findIndex(a => a.id === "base");
+  const pill = choices.findIndex(a => a.id === "pill" && !a.blocked);
+  if (base >= 0 && pill > base) {
+    choices.splice(base, 0, ...choices.splice(pill, choices[pill + 1]?.id === "keepWord" ? 2 : 1));
+  }
+  return choices;
+});
 const samples = computed(() => {
   if (v.value.scene === "opening") return list.value.filter(a => ["blade", "spring", "breath"].includes(a.id));
   if (v.value.scene !== "gear") return [];
@@ -66,27 +88,38 @@ const aboard = computed(() => ["river", "wave", "shore"].includes(v.value.scene)
 const form = computed(() => formReading(props.game, props.game.journey.equipped ?? ""));
 const prefs = useBattlePreferences();
 const duel = computed(() => v.value.scene === "duel");
+const luRival=ref<InstanceType<typeof VolumeRival>>();
+const luAction=ref("");
+const sheetRival = computed(() => duel.value &&
+  ["chi", "pei", "smith", "rank", "gong", "banner", "duan", "guard", "heron"].includes(v.value.foe));
+const cache = computed(() => frame.value.image.endsWith("/sealed-cache.webp"));
+const objective = computed(() => duel.value ? sparringGoal(v.value) : "");
 const reading = useBattleReading(duel, () => v.value?.scene);
-const hero = computed(() => {
-  const move = duel.value
-    ? v.value.prev === "strike"
-      ? "attack"
-      : v.value.prev === "guard"
-        ? "guard"
-        : "idle"
-    : retreat.value || v.value.scene === "knock" || v.value.scene === "orbit"
-      ? "meditate"
-      : v.value.scene === "flight" ||
-          (v.value.scene === "land" && !landing.value)
-        ? "flight"
-        : "idle";
-  return heroPoseArt(props.game, move);
-});
 const retreat = ref<{ start: number; qi: number; sense: number }>();
+const pose = computed(() => fieldPose(v.value, landing.value, !!retreat.value));
+const hero = computed(() => heroPoseArt(props.game, pose.value));
+const preview = ref("");
+const rehearsal = computed(() => {
+  const id = preview.value;
+  if (v.value.scene !== "opening" || props.game.social.gender === "female") return "";
+  return id === "blade" || id === "breath" || id === "spring" ? heroPoseArt(props.game, id) : "";
+});
+const practice = computed(() => v.value.scene === "home" && !frame.value.item && !retreat.value
+  ? practiceChoice(list.value) : undefined);
+const foe = computed(() => opponent(v.value));
+const capacity = computed(() => readiness(props.game, 1).hp);
+// Only a newly resolved exchange has motion. Reloads and changing a ward target
+// retain the stance without replaying the last blow.
+const stroke = ref("");
+watch(v, (now, old) => {
+  stroke.value = now?.scene === "duel" && old?.scene === "duel" &&
+    now.foe === old.foe && now.turn === old.turn + 1
+    ? now.cue === "failure" ? now.hp < old.hp ? "recoil" : "miss" : now.prev
+    : "";
+});
 const summary = ref<{ step: number; text: string }>();
 let session = 0;
 const auto = ref(false),
-  selected = ref(false),
   log = ref(false);
 const dock = ref<HTMLElement>();
 let timer: ReturnType<typeof setTimeout>;
@@ -152,8 +185,19 @@ async function take(action: string) {
   if (v.value.scene === "flight" && !action.startsWith("insight-"))
     descent.value = action === "debts" ? "" : action;
   const before = v.value.foe;
-  const ok = await act(action);
-  lock.value = false;
+  const state=props.game, token=session;
+  if(before==="chi" && duel.value && action!=="run"){
+    await luRival.value?.exchange(!!prefs?.swift.value && action==="auto");
+  } else if ((action==="ally" || (action==="show" && v.value.scene==="tea") || (action==="flyChi" && state.social.gender==="male")) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    luAction.value=action;
+    await nextTick();
+    const anim=dock.value?.parentElement?.querySelector(".lu-moment")?.getAnimations()[0];
+    await anim?.finished.catch(()=>{});
+    luAction.value="";
+  }
+  if (state!==props.game || token!==session || props.paused || props.busy) {lock.value=false;return;}
+  let ok=false;
+  try{ok=await act(action)}finally{lock.value=false;}
   if (ok && (action === "wardLeft" || action === "wardRight")) {
     await nextTick();
     dock.value?.querySelector<HTMLButtonElement>("[data-step]:not([data-step=auto]):not(:disabled)")?.focus();
@@ -190,25 +234,31 @@ watch(
 watch(
   () => v.value?.scene,
   async () => {
-    selected.value = false;
+    inspecting.value = undefined;
+    preview.value = "";
     await nextTick();
     dock.value?.scrollTo?.(0, 0);
   },
 );
 onBeforeUnmount(stop);
 const homePill = computed(() => v.value.scene === "home" && frame.value.item === "/art/items/foundation-pill.webp");
-function inspect() {
+const { inspecting, returnToField, leaveActions, browseActions } = useFieldControls(dock);
+function inspect(event: Event) {
+  if (props.busy || lock.value || props.paused || log.value) return;
   stop();
+  inspecting.value = event.currentTarget as HTMLElement;
   if (homePill.value) {
     const action = dock.value?.querySelector<HTMLButtonElement>('[data-step="pill"]:enabled, [data-step="keepWord"]:enabled');
     if (action) action.focus();
-    else log.value = true;
+    else {
+      inspecting.value = undefined;
+      log.value = true;
+    }
     return;
   }
-  selected.value = !selected.value;
-  dock.value
-    ?.querySelector<HTMLButtonElement>("button:not(:disabled)")
-    ?.focus();
+  const action = dock.value?.querySelector<HTMLButtonElement>('[data-step]:enabled:not([data-step="auto"])');
+  if (action) action.focus();
+  else inspecting.value = undefined;
 }
 const bag = computed(() => {
   const s = props.game,
@@ -261,12 +311,17 @@ const bag = computed(() => {
   <main v-else
     class="volume-view"
     :data-stage="v.scene"
+    :data-land="frame.image"
     :data-landing="landing || undefined"
     :class="{
       fighting: duel,
+      cache,
+      stove: frame.item.endsWith('/herbal-furnace-v1.webp'),
       youth: !game.realm && game.age < 216,
       terrace: frame.image.includes('moon-terrace'),
       market: frame.image.includes('mountain-market'),
+      arena: frame.image.includes('sect-arena'),
+      catching: thirdSwordSheet,
     }"
   >
     <VolumeLandscape :image="frame.image" :seed="game.seed" :realm="game.realm" />
@@ -299,22 +354,28 @@ const bag = computed(() => {
       ><button @click="emit('panel', 'system')">菜单</button>
     </header>
     <SealRelease :step="v.step" :board="puzzle" :cue="v.cue" />
-    <section :inert="log" class="view-field" :key="frame.image">
+    <section :inert="log" class="view-field" :key="frame.image" :data-stroke="stroke || undefined">
       <h1>{{ puzzle?.title ?? frame.title }}</h1>
       <div :key="v.step" class="words" aria-live="polite">
         <strong v-if="frame.who && !puzzle">{{ frame.who }}　</strong
         >{{ puzzle?.rule ?? frame.speech }}
       </div>
-      <div v-if="duel" class="vital">
-        气势 {{ v.hp }}　／　对手 {{ v.enemy }} ·
-        {{ opponentRealmName(opponent(v)) }}
-        <template v-if="v.foe === 'pei' || v.foe === 'gong'"
-          >　破招 {{ v.edge }}/2 · 限三合</template
-        >
+      <div v-if="duel" class="vital balance">
+        <span class="force" :class="{ low: v.hp * 3 <= capacity }">
+          气势 {{ v.hp }} / {{ capacity }}
+          <i aria-hidden="true" :style="{transform: 'scaleX(' + Math.min(1, v.hp / capacity) + ')'}"></i>
+        </span>
+        <span class="goal">
+        <template v-if="objective">{{ objective }}</template>
         <template v-else-if="v.foe === 'yan' && v.flags.sold"
           >　两合截索 {{ v.edge }}/2</template
         >
         <BattleSign :game="game" />
+        </span>
+        <span class="force opponent">
+          {{ opponentRealmName(foe) }} · 对手 {{ v.enemy }} / {{ foe.hp }}
+          <i aria-hidden="true" :style="{transform: 'scaleX(' + Math.min(1, v.enemy / foe.hp) + ')'}"></i>
+        </span>
       </div>
       <div v-if="v.scene === 'knock'" class="vital">紊乱 {{ v.strain }} 层</div>
       <div v-if="v.scene === 'flight'" class="vital">道基初成　余寿 {{ formatLifeMonths(game.limit-game.age) }}</div>
@@ -332,35 +393,47 @@ const bag = computed(() => {
         @catch="take('cart')"
       />
       <MeridianFocus v-else-if="v.scene==='knock' || v.scene==='endure'" :game="game"/>
-      <img v-else :key="v.step" :src="hero" class="hero-body" alt="" />
+      <div v-else-if="rehearsal" class="hero-body rehearse" aria-hidden="true">
+        <i :key="rehearsal" :style="{ backgroundImage: 'url(' + rehearsal + ')' }"></i>
+      </div>
+      <template v-else-if="!cache">
+        <div v-if="v.scene === 'home' && pose === 'meditate'" class="breathing" aria-hidden="true"></div>
+        <img :key="v.step" :src="hero" class="hero-body" :data-pose="pose" alt="" />
+      </template>
       <button
         v-if="!aboard && frame.actor && !puzzle && !atBend"
         class="actor-body"
         :data-foe="duel ? v.foe : undefined"
-        :class="{ mirror: frame.mirror }"
+        :class="{ mirror: !sheetRival && frame.mirror, duelist: sheetRival }"
         @click="inspect"
-        :aria-label="frame.who || '观察对手'"
+        :aria-label="duel ? '应对' + rivals[v.foe][0] : frame.who || '观察对手'"
       >
-        <img :src="frame.actor" alt="" />
+        <i v-if="thirdSwordSheet" class="third-sword"
+          aria-hidden="true" :style="{backgroundImage: 'url(' + frame.actor + ')'}"></i>
+        <VolumeRival ref="luRival" v-else-if="sheetRival" :name="rivals[v.foe][0]" :portrait="frame.actor"
+          :turn="v.turn" :tell="frame.stance" :effect="v.prev" />
+        <i v-else-if="duel && v.foe === 'marten'" class="marten" :key="v.turn"
+          :data-stance="frame.stance" :class="{ pounce: stroke }" aria-hidden="true" />
+        <img v-else :key="duel ? v.turn : 0" :src="frame.actor" alt="" />
       </button>
-      <InspectChoice v-if="samples.length" :key="v.step" :choices="samples" :forge="v.scene==='gear'"
+      <FriendPicture v-if="!duel && !luAction" :key="v.step" :game="game" :speaker="frame.who" />
+      <img v-if="luAction" class="lu-moment" :class="{airborne:luAction==='flyChi'}" :src="luAction==='flyChi'?'/art/old-friends/lu-fly.webp':'/art/old-friends/lu-turn.webp'" :alt="luAction==='flyChi'?'你御剑载着陆迟穿过雾岭':'陆迟回锋'" />
+      <PracticeDesk v-if="practice && game.journey.main" :choice="practice"
+        :school="game.journey.main" :title="techniques[game.journey.main].name"
         :locked="busy || lock || paused" @take="take" />
+      <InspectChoice v-if="samples.length" :key="v.step" :choices="samples" :forge="v.scene==='gear'"
+        :locked="busy || lock || paused" @take="take" @preview="preview = $event" />
       <button
         v-else-if="!aboard && !signs.length && frame.item && !puzzle && !atBend"
         class="field-item"
         @click="inspect"
         :class="{ 'home-pill': homePill }"
-        :aria-label="homePill ? '查看筑基丹' : '查看眼前物件'"
+        :aria-label="cache ? '查看匣中丹瓶' : homePill ? '查看筑基丹' : '查看眼前物件'"
       >
         <img :src="frame.item" alt="" />
       </button>
       <SpringSigns v-if="signs.length" :key="v.step" :signs="signs" :locked="busy || lock || paused" @take="take" />
-      <div
-        v-if="duel && v.turn"
-        :key="'hit' + v.step"
-        class="contact"
-        aria-hidden="true"
-      ></div>
+      <DuelStroke v-if="stroke" :key="'hit' + v.step" :move="stroke" />
       <div
         v-if="v.last || v.feedback || v.scene === 'opening'"
         class="response"
@@ -380,18 +453,20 @@ const bag = computed(() => {
       :inert="log"
       ref="dock"
       class="action-bank"
-      :class="{ lit: selected }"
+      :class="{ lit: inspecting }"
+      @focusout="leaveActions"
+      @keydown.up="browseActions($event, -1)"
+      @keydown.down="browseActions($event, 1)"
+      @keydown.esc="returnToField"
     >
-      <small>{{
-        duel ? "观势出招" : v.scene === "home" ? "山中岁月" : "此时此地"
-      }}</small>
+      <div class="bank-heading">
+        <small>{{ duel ? "观势出招" : v.scene === "home" ? "山中岁月" : "此时此地" }}</small>
+        <ExchangeReview :game="game" :locked="lock || busy || paused || log" />
+      </div>
       <InsightBook :hide="!!(puzzle || duel)" :game="game" :locked="lock || busy || paused || log" @take="take" />
       <AuctionSlip :game="game" :options="list" :locked="lock || busy || paused || log" @take="take" />
-      <div v-if="v.scene === 'home' && !v.flags.trained && !game.injury" class="deadline">
-        先研习主修，再打坐通脉。缺药草可去山中采摘。
-      </div>
       <div v-if="duel && v.foe === 'pei' && !v.turn" class="deadline">
-        三合内破两招。看准「破招」再出手，也可交给自动斗法。
+        先看「破招」，再看受击。气势耗尽便败。
       </div>
       <div
         class="deadline"
@@ -424,10 +499,11 @@ const bag = computed(() => {
       </button>
       <WardTargets v-if="duel && !auto" :choices="list" :disabled="busy || lock || paused" @take="take" />
       <button
-        v-for="a in list.filter(choice => !choice.id.startsWith('observe-') && !choice.id.startsWith('consign-') && choice.id !== 'wardLeft' && choice.id !== 'wardRight')"
+        v-for="a in buttons"
         v-show="!puzzle || (!a.id.startsWith('alter') && !a.id.startsWith('tray'))"
         :key="v.scene + a.id"
         :data-step="a.id"
+        :class="{ danger: a.risk }"
         :disabled="busy || lock || !!a.blocked"
         @click="take(a.id)"
       >
@@ -457,7 +533,16 @@ const bag = computed(() => {
   </main>
 </template>
 <style scoped src="./volume.css"></style>
+<style scoped src="../presentation/volume-stage.css"></style>
+<style scoped src="./staging.css"></style>
 <style scoped>
+.lu-moment{position:absolute;left:47%;bottom:20%;height:43%;z-index:4;pointer-events:none;animation:lu-move .76s ease-out both}
+.view-field:has(.lu-moment) :is(.actor-body,.field-item,.sign){visibility:hidden}
+.view-field:has(.lu-moment.airborne) .hero-body { visibility:hidden }
+.lu-moment.airborne{left:26%;bottom:22%;height:41%;animation:lu-flight 1.55s ease-in-out both}
+@keyframes lu-flight{from{opacity:0;translate:-32% 14%}22%,78%{opacity:1}to{opacity:0;translate:34% -28%}}
+@keyframes lu-move{from{opacity:0;translate:6% 0}25%,88%{opacity:1}to{opacity:0;translate:-5% 0}}
+
 .volume-view .view-field:has(.meridian) .field-item {left:7%;bottom:20%;height:14%;width:12%}
 .volume-view .view-field:has(.meridian) :is(.words,.vital) {z-index:1}
 </style>

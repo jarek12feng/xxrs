@@ -119,11 +119,13 @@ export async function crossing(
       c.restore();
     }
     light(c, 800 - 160 * shot.part, 414 - 220 * shot.part, 1050, .57 * shot.exposure);
-    // Return to the traveller only after the horizon has had its own full measure.
-    if (!steps && t >= 12.33) {
-      const glide = ease(t, 12.33, 15.95);
-      const left = -95 + 328 * glide, high = 570 - 68 * glide + 5 * Math.sin(2 * t);
-      const height = 137 - 38 * glide;
+    // Leave the horizon clear for two beats. The traveller must be back
+    // in view before the curtain starts closing at 13.6s.
+    if (!steps && t >= 11.55) {
+      const glide = (t - 11.55) / 3.45;
+      const left = -150 + 760 * glide - 185 * glide ** 2;
+      const high = 625 - 134 * ease(t, 11.55, 14.65) + 5 * Math.sin(2 * t);
+      const height = 189 - 80 * glide;
       if (flight) flight(c, left, high, height);
       else pose(c, actor, left, high, height, true);
     }

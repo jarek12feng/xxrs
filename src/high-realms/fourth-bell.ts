@@ -109,7 +109,7 @@ export function oldDebts(p: Page) {
             transfer(s, 3600);
             go(
               "pool",
-              "韩砺舟的剑印扣住瓶口。“蕊归你，汁分我。莫误了开炉。”",
+              "韩砺舟的刀印扣住瓶口。“蕊归你，汁分我。莫误了开炉。”",
               "drugPact",
             );
           },
@@ -122,7 +122,7 @@ export function oldDebts(p: Page) {
         return false;
       show(
         "半盏之约",
-        "韩砺舟用剑鞘稳住药瓶。“我那炉丹只缺这半盏。道友，要添价，趁火还没熄，开口便是。”",
+        "韩砺舟用刀鞘稳住药瓶。“我那炉丹只缺这半盏。道友，要添价，趁火还没熄，开口便是。”",
         "lotus-pool",
         "韩砺舟",
         "trade-moves",
@@ -140,7 +140,7 @@ export function oldDebts(p: Page) {
         () => {
           mark("drugPaid");
           s.herbs += 2;
-          b.last = "他收下灵石，撤了剑印。半盏药汁中的灵芽舒展开来。";
+          b.last = "他收下灵石，撤了刀印。半盏药汁中的灵芽舒展开来。";
         },
       );
       fight(

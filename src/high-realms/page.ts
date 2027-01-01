@@ -1,3 +1,4 @@
+import { guardianFor } from "../combat/guardians";
 import { lotusWindow } from "./tide-blade";
 import { beforeRetreat } from "../abode/seasons";
 import { retreatTerms, horizon, schoolRetreat } from "./retreat";
@@ -76,6 +77,7 @@ export function page(s: State) {
     actor: "",
     background: "",
     tell: "",
+    publicTell: undefined as import("../combat/types").Move | undefined,
     reading: "",
     outlook: "",
     tidings: "",
@@ -285,7 +287,7 @@ export function page(s: State) {
         b.cue = "guard";
         b.last = id === "north" && !v.tries ? "水滴离剑，满台潮水悬在半空。贺崇迎着潮头递出一剑。" :
           id === "seals" ? "六印离壁，你的金丹也随之一震。" :
-          kind === "human" ? name + "已起势。" : name + "压了下来。";
+          guardianFor(name, id)?.arrival ?? (kind === "human" ? name + "已起势。" : name + "压了下来。");
       },
       s.injury >= 3 && v.scene !== "rescue" ? "先疗伤" : "",
     );

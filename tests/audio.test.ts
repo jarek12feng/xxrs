@@ -192,6 +192,7 @@ it("file ambience replaces procedural noise, survives scene switches, and stops 
     cue: vi.fn(),
     dispose: vi.fn(), stopCue: vi.fn(),
     stopChannel: vi.fn(),
+    primeCinema: vi.fn(),
   };
   const { sound, c } = runtime(files);
   try {
@@ -210,6 +211,16 @@ it("file ambience replaces procedural noise, survives scene switches, and stops 
     sound.hidden(false);
     await Promise.resolve();
     expect(audios.at(-1)!.src).toContain("snow-wind.ogg");
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(audios.at(-1)!.volume).toBeCloseTo(on.ambience * .28, 2);
+    const outgoing = audios.at(-1)!;
+    sound.scene("moon", null, "trial");
+    await vi.advanceTimersByTimeAsync(60);
+    expect(outgoing.volume).toBeGreaterThan(0);
+    expect(outgoing.volume).toBeLessThan(on.ambience * .28);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(outgoing.volume).toBe(0);
+    sound.scene("moon", "snow-wind", "trial");
     await vi.advanceTimersByTimeAsync(4000);
     expect(audios.at(-1)!.volume).toBeCloseTo(on.ambience * .28, 2);
     sound.settings({ ...on, ambience: 0 });

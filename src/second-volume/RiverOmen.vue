@@ -96,7 +96,7 @@ const dive = (delay: number) =>
         ')'
       "
     >
-      <path d="M-175 0L-10 -3L5 0L-10 3Z" fill="#e7fcff" />
+      <image href="/art/scene-signs/jian.webp" transform="rotate(90)" x="-16" y="-5" width="32" height="113"/>
     </g>
   </svg>
 </template>

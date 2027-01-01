@@ -32,7 +32,7 @@ const current = computed(() => {
 const calm = computed(() => sign.value === "still" || sign.value === "poised");
 const hue = computed(() => sign.value === "cold" ? "#88d7ff" :
   ["cracking","collide","backwash"].includes(sign.value!) ? "#ff8666" :
-  golden.value || sign.value === "warm" ? "#ffc461" : "#7cf1eb");
+  golden.value || sign.value === "warm" ? "#ffc461" : "#91cfc9");
 </script>
 
 <template>
@@ -41,25 +41,22 @@ const hue = computed(() => sign.value === "cold" ? "#88d7ff" :
     <defs>
       <radialGradient id="orbit-shadow"><stop stop-color="#071218"/><stop offset="1" stop-color="#031528" stop-opacity="0"/></radialGradient>
       <radialGradient id="orbit-flare"><stop stop-color="#fffbdd"/><stop offset=".2" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
-      <linearGradient id="orbit-thread"><stop stop-color="currentColor" stop-opacity="0"/><stop offset=".42" stop-color="currentColor"/><stop offset=".8" stop-color="#ffffed"/><stop offset="1" stop-color="currentColor"/></linearGradient>
     </defs>
     <ellipse cx="360" cy="211" rx="351" ry="197" fill="url(#orbit-shadow)" opacity=".77"/>
     <ellipse cx="360" cy="341" rx="222" ry="36" fill="url(#orbit-flare)" opacity=".56"/>
     <g :key="sign">
       <g v-for="side in [-1,1]" :key="side" :transform="'translate(360) scale('+side+' 1)'">
-        <path v-for="n in 5" :key="n" :d="'M-343 '+(300-n*23)+' Q-192 '+(390+n*12)+' 0 '+(269-n*6)"
-          stroke="url(#orbit-thread)" :opacity="calm?.17:.51" :stroke-width="n===3?2:1"/>
+
         <circle v-for="i in 32" :key="i" :cx="-16-i*43%266" :cy="92+i*101%246"
           :r=".5+i%3*.7" fill="currentColor" class="mote" :style="{animationDelay: -i*.32+'s'}"/>
       </g>
       <image :href="heroPoseArt(game,'meditate')" x="188" y="3" width="344" height="344" preserveAspectRatio="xMidYMax meet"/>
       <g v-for="side in [-1,1]" :key="'flow'+side" :transform="'translate(360) scale('+side+' 1)'"
-        :color="side === 1 && (sign==='apart'||sign==='tangled'||sign==='pass') ? '#77edff' : hue">
+        :color="side === 1 && (sign==='apart'||sign==='tangled'||sign==='pass') ? '#add8d3' : hue">
         <circle cx="-102" cy="268" :r="calm ? 16 : 33" fill="url(#orbit-flare)" class="glint"/>
-        <g :opacity="calm?.46:1">
-          <path :d="current" stroke="currentColor" stroke-width="10" opacity=".47" style="filter:blur(5px)"/>
-          <path :d="current" stroke="url(#orbit-thread)" stroke-width="2.5"/>
-          <path :d="current" stroke="ivory" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9 1 40 16 24" class="thread"/>
+        <g :opacity="calm ? .38 : .78" stroke-linecap="round">
+          <path :d="current" stroke="currentColor" stroke-width="17" opacity=".36" style="filter:blur(9px)" />
+          <path :d="current" stroke="#fff4cf" stroke-width="2.5" opacity=".76" stroke-dasharray=".1 20 .1 53 .3 32" class="thread" />
         </g>
       </g>
       <g transform="translate(360 273)">
@@ -80,11 +77,11 @@ const hue = computed(() => sign.value === "cold" ? "#88d7ff" :
 .meridian.golden {left:61%;width:min(74%,104vh)}
 @media(prefers-reduced-motion:no-preference){
   .mote {animation:rise 3.6s ease-in infinite}
-  .thread {animation:draw 1.4s linear infinite}
+  .thread {animation:draw 2.6s linear infinite}
   .glint {animation:glint 1.5s ease-in-out infinite alternate}
 }
 @keyframes glint{to{opacity:.48}}
-@keyframes draw{to{stroke-dashoffset:-92}}
+@keyframes draw{to{stroke-dashoffset:-105.5}}
 @keyframes rise{from{transform:translateY(32px);opacity:0}40%{opacity:.94}to{transform:translateY(-62px);opacity:0}}
 @media(max-width:800px){.meridian.golden{left:64%;width:76%}}
 </style>

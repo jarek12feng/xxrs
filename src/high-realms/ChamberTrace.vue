@@ -43,10 +43,12 @@ function point(i: number, n: number) {
 const trail = computed(() =>
   draft.value.map((i) => point(i, plan.value!.objects.length)),
 );
+const objects: Record<string, string> = {
+  灯芯: "scene-signs/fire",
+  船影: "scene-signs/ferry",
+  人影: "hero-life/nascent-idle",
+};
 const echoes: Record<string, string> = {
-  灯芯: "M12 22 Q6 16 15 5 Q16 13 21 15 Q23 23 16 23 M6 24 Q16 30 26 24 M16 27 V30",
-  船影: "M2 19 Q15 23 30 17 L25 24 H8 Z M16 19 V3 L25 15 L16 17 M6 28 H23",
-  人影: "M12 9 A4 4 0 1 1 20 9 A4 4 0 1 1 12 9 M14 13 L10 17 L5 23 L12 21 L10 28 H23 L20 20 L27 23 L18 13",
   平刺: "M4 18 L24 13 L30 16 L24 19 H4 M10 11 V24",
   挑锋: "M3 26 Q19 17 27 3 Q24 19 4 28 M5 17 L15 27",
   回剑: "M26 7 Q1 7 6 23 Q12 32 26 19 L22 27 M26 19 L18 18",
@@ -145,7 +147,8 @@ const echoes: Record<string, string> = {
               aria-hidden="true"
               class="glyph"
             >
-              <path v-if="echoes[name]" :d="echoes[name]" />
+              <image v-if="objects[name]" :href="'/art/'+objects[name]+'.webp'" width="32" height="32"/>
+              <path v-else-if="echoes[name]" :d="echoes[name]" />
               <g v-else>
                 <circle
                   cx="16"

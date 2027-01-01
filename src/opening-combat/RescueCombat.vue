@@ -20,11 +20,11 @@ const { result, continueBattle } = useBattleSettlement('rescue');
 if (!useBattleTempo()) provideBattleTempo();
 const d=computed(()=>props.game.adventure.rescue);
 const workerLine = computed(() => {
-  if (!d.value?.turn) return '守祠妖修用肩抵住石门。药工攥紧篓沿：“我摸着绳了！”';
-  if (d.value.enemy <= rescueEnemy.hp / 3) return '药工挪到了门槛内侧，一只手还攥着绳。';
+  if (!d.value?.turn) return '守祠妖修用肩抵住石门。药工抬臂挡住碎石：“门又往下沉了！”';
+  if (d.value.enemy <= rescueEnemy.hp / 3) return '药工弓着腰，伸手去够门外的石阶。';
   return d.value.enemy <= rescueEnemy.hp * 2 / 3
-    ? '药工沿绳挪了两步，篓底磕上石阶。'
-    : '药工把篓子抱紧，试着往门外探了一步。';
+    ? '药工朝门外挪了两步，篓底磕上石阶。'
+    : '药工双手撑膝，试着站起来。';
 });
 const previousExchange = computed(() => {
   if (!d.value?.turn) return null;
@@ -47,7 +47,7 @@ const outcome = computed(() => {
 const options=computed(()=>[...Object.entries(moves).map(([id])=>{
   const forecast=rescueExchange(props.game,id as Move);
   const p=forecast?.exchange;
-  const purpose = {guard:'撑住断门，挡住冲力',discern:'循着红绳认出真流',strike:'趁阵光回落斩断残纹'}[id as Move];
+  const purpose = {guard:'撑住断门，挡住冲力',discern:'循落尘辨出真流',strike:'趁阵光回落斩断残纹'}[id as Move];
   return {id, forecast:forecast ?? undefined, detail:purpose + (p?.herbs ? ' · 耗草 ' + p.herbs : ''),label:rescueMoves[id as Move],preview:p?`削减阵流 ${p.damage} · 承伤 ${p.incoming}${p.healing ? ` · 回气 ${p.healing}` : ''}${p.herbs ? ` · 耗草 ${p.herbs}` : ''}`:''};
 }),...artOptions(rescueArts(props.game),id=>rescueExchange(props.game,combatArts[id].move,id))]);
 function move(id:string){
@@ -62,7 +62,7 @@ function move(id:string){
   <div v-if="snapshot" class="rescue-combat">
     <CombatField :equipment="game" :realm="game.realm" :snapshot="snapshot" :art="terminal ? terminalArt : art" :aftermath="result?.receipt.tone" :hero="heroArt(game)" :hero-name="game.name" @skip="emit('skip')">
       <template #field-effect="{ beat }">
-        <ShrineThreshold :tell="snapshot.tell" :remaining="snapshot.enemy" :maximum="rescueEnemy.hp" :beat="beat" :outcome="outcome" />
+        <ShrineThreshold :method="game.adventure.method" :tell="snapshot.tell" :remaining="snapshot.enemy" :maximum="rescueEnemy.hp" :beat="beat" :outcome="outcome" />
       </template>
     </CombatField>
     <CombatBar v-if="d" :auto-battle="autoBattle" :turn="d.turn" :player="d.hp" :player-max="rescuePower.hp" :enemy="d.enemy" :enemy-max="rescueEnemy.hp" enemy-name="失控阵流" :tell="rescueTell(game)" :last-exchange="previousExchange?.rest" :options="options" :busy="busy" retreat-label="撤回药庐" @move="move" @retreat="emit('act',{type:'adventure',action:'retreat'})">
@@ -73,8 +73,9 @@ function move(id:string){
 </template>
 <style scoped>
 .rescue-combat { position:absolute; inset:0; z-index:8; background:linear-gradient(180deg,#141a1210 24%,#101e174d 70%,#0d1c17cc); color:#f5e8cd; }
-.rescue-combat :deep(.combat-enemy) { right:31%; bottom:40%; height:30%; width:17%; transform:none; }
-.rescue-combat :deep(.combat-player) { left:21%; bottom:36%; height:31%; }
+.rescue-combat :deep(.shrine-threshold) { translate:0 calc(-1 * var(--rescue-rise, 0px)); }
+.rescue-combat :deep(.combat-enemy) { right:31%; bottom:51%; height:30%; width:17%; transform:none; }
+.rescue-combat :deep(.combat-player) { left:21%; bottom:47%; height:31%; }
 .rescue-combat :deep(.combat-name) { bottom:0; font-size:13px; padding:2px 8px; }
 .rescue-combat :deep(.combat-enemy .combat-name),
 .rescue-combat :deep(.exchange-contact) { display:none; }

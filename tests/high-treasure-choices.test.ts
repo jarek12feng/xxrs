@@ -1,3 +1,4 @@
+import HallPractice from "../src/second-volume/HallPractice.vue";
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { run } from "../docs/verification/high-1229/play";
@@ -7,6 +8,14 @@ import { deadlines } from "../src/high-realms/contested";
 import { renderToString } from "vue/server-renderer";
 import { h } from "vue";
 import FieldDecisions from "../src/second-volume/FieldDecisions.vue";
+import { inventoryArtId, itemArt } from "../src/presentation/art";
+import { fieldTreasures } from "../src/second-volume/field-treasures";
+import { tools } from "../src/threshold/items";
+import { momentFilm } from "../src/threshold/moment";
+
+import { epilogue, epilogueArt } from "../src/high-realms/epilogue";
+import { artifactIds } from "../src/equipment/control";
+import CarriedTools from "../src/second-volume/CarriedTools.vue";
 
 const at: Record<string, State> = {};
 const choice = (s: State, id: string) => highView(s).list.find(a => a.id === id);
@@ -31,15 +40,43 @@ function fight(s: State, id: string) {
 beforeAll(() => {
   const result = run("blade", 56231, "friend", (s) => {
     if (!s.high!.duel) at[s.high!.scene] ??= s;
+    if (s.high!.scene === "oldHall" && choice(s, "passArt")) at.gift = s;
   }, { prize: ["tideScript"], forgeLand: ["temperForCrystal"] });
   expect(result.end).toBe("ascend");
 }, 30000);
+
+it("镇潮印先取印与先取经两路，都在温养后亮起玉钮", () => {
+  expect(fieldTreasures(at.seal!)[0]?.[2]).toBe("/art/outer-sea/seal");
+  const first = act(at.seal!, "seal", "mine");
+  let later = act(at.seal!, "manual", "mine");
+  for (let i = 0; i < 5 && later.high!.scene === "forge"; ++i) {
+    if (later.injury) later = act(later, "rest");
+    later = fight(later, "shell");
+  }
+  expect(later.high!.scene).toBe("imprint");
+  for (const s of [first, later]) {
+    const image = (game: State) => itemArt(inventoryArtId(game, "tideSeal"));
+    expect(image(s)).toBe("/art/outer-sea/seal.webp");
+    expect(fieldTreasures(s)[0]?.[0]).toBe("temper");
+    const ready = act(s, "temper");
+    expect(momentFilm(s, ready, "temper")).toMatchObject({ kind:"moment", moment:{shot:"tool",tool:"tideSeal"} });
+    expect(ready.qiJourney.volume!.last).toContain("青玉");
+    expect(image(ready)).toBe("/art/treasures/seal.webp");
+    expect(image(ready)).toBe("/art/" + tools.tideSeal + ".webp");
+    expect(fieldTreasures(ready).find(([id]) => id === "temper")).toBeUndefined();
+  }
+});
 
 it("机缘的现场入口只随可选命令出现，取走后不留第二份", async () => {
   function field(game: State) {
     return renderToString(h(FieldDecisions, { game, actions: highView(game).list, locked: false }));
   }
   const prize = await field(at.prize!);
+  expect(await field(at.question!)).toContain('data-field="proof"');
+  expect(choice(at.question!, "blade")?.hint).toContain("账");
+  expect(await field(at.oldBlade!)).toContain('data-field="handSword"');
+  expect(await field(at.windLetter!)).toContain('data-field="openLetter"');
+  expect(await field(at.beyond!)).toContain('data-field="ascend"');
   expect(prize).toContain('data-field="tideScript"');
   expect(prize).toContain("tide-shoot.webp");
   expect(prize).toContain('data-field="prizeArt"');
@@ -135,4 +172,27 @@ it("封炉日恰能出火，少一月仍可分火但不再许诺养成", () => {
   expect(choice(s, "temperForCrystal")!.blocked).toContain("47月");
   expect(step(s, "temperForCrystal")).toBe(s);
   expect(choice(s, "co")!.blocked).toBe("");
+});
+
+it.each(artifactIds)("传宝 %s 选宝、解印、行囊和渡口回看取同一件实物", async tool => {
+  const hall = structuredClone(at.gift!);
+  hall.outerSea.seal = hall.outerSea.attuned = true;
+  hall.conclave.attuned = true;
+  hall.itemGrowth.golden.blade = "attuned";
+  const url = "/art/" + tools[tool] + ".webp";
+  expect(fieldTreasures(hall).find(([id]) => id === "offer-" + tool)?.[2]).toBe("/art/" + tools[tool]);
+  highView(hall).list.find(a => a.id === "offer-" + tool)!.run();
+  const confirm = highView(hall);
+  const html = await renderToString(h(FieldDecisions, {game: hall, actions: confirm.list, locked:false}));
+  expect(html).toContain('data-field="bestow"');
+  expect(html).toContain(url);
+  expect(await renderToString(h(CarriedTools,{game:hall}))).toContain(url);
+  confirm.list.find(a => a.id === "bestow")!.run();
+  const given = await renderToString(h(HallPractice,{ game: hall, actions: highView(hall).list, locked: false }));
+  expect(given).toContain('class="relic"');
+  expect(given).toContain(url);
+  expect(await renderToString(h(CarriedTools,{game:hall}))).not.toContain(url);
+  hall.high!.scene = "finish";
+  hall.result = "山门之内\n演法台上，旧宝在后辈掌中亮了起来。";
+  expect(epilogueArt(epilogue(hall).find(page => page.title === "渡口的后来人")!.item)).toBe(url);
 });

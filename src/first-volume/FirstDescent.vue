@@ -31,20 +31,7 @@ const driver = computed(() => props.game.month < firstRosterEnds);
         @click="$emit('catch')"
       />
     </div>
-    <svg
-      v-if="saved"
-      class="sweep"
-      viewBox="0 0 1000 600"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <path
-        v-for="n in 3"
-        :key="n"
-        :transform="'translate(0 ' + (n - 2) * 6 + ')'"
-        d="M 355 461 Q 435 575 548 575 T 751 470 Q 701 589 546 587 T 355 461"
-      />
-    </svg>
+    <img v-if="saved" class="sweep" src="/art/scene-signs/jian.webp" alt="" />
   </div>
 </template>
 
@@ -135,11 +122,12 @@ const driver = computed(() => props.game.month < firstRosterEnds);
 }
 .sweep {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  fill: #f9ffea;
+  left: 51%;
+  bottom: 2%;
+  height: 48%;
+  width: 9%;
+  rotate: 79deg;
+  opacity: 1;
   filter: drop-shadow(0 0 7px #50edff);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -239,23 +227,9 @@ const driver = computed(() => props.game.month < firstRosterEnds);
   }
 }
 @keyframes flash {
-  0%,
-  32% {
-    opacity: 0;
-    clip-path: inset(0 73% 0 0);
-  }
-  53% {
-    opacity: 0.84;
-    clip-path: inset(0 16% 0 0);
-  }
-  77% {
-    opacity: 0.6;
-    transform: translateY(-15%);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-8%);
-  }
+  0%, 32% {opacity:0; translate:-22vw -12vh; rotate:118deg}
+  53% {opacity:1; translate:0 6vh; rotate:98deg}
+  77% {translate:0 -1vh}
 }
 @keyframes brace {
   43% {
@@ -281,6 +255,14 @@ const driver = computed(() => props.game.month < firstRosterEnds);
   }
   .cart {
     bottom: 24%;
+  }
+  .sweep {
+    bottom: 5%;
+  }
+  .restore .sweep {
+    left: 42%;
+    bottom: 11%;
+    height: 34%;
   }
   .rider {
     bottom: 35%;

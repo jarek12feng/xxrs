@@ -202,7 +202,7 @@ export function preparation(p: Page) {
       p.fight(
         "echo",
         "洞府 · 剑壁长鸣",
-        "应战残留剑意，胜得一次收剑入定，败则剑痕消失",
+        "剑魄从壁上旧匣中现身，胜可收剑入定，败则剑痕消失",
         "cliff",
         (win) => {
           f.cave = true;
@@ -210,7 +210,7 @@ export function preparation(p: Page) {
           go(
             v.scene,
             win
-              ? "你把最后一声剑鸣封入剑鞘。下次闭关可借势入定。"
+              ? "空盔中青焰一熄，你把最后一声剑鸣封入剑鞘。下次闭关可借势入定。"
               : "剑鸣消散，石壁上只余一线白痕。",
           );
         },

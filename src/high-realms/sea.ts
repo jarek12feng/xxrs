@@ -32,6 +32,15 @@ export function sea(p: Page) {
   const shared = has("fordShared"),
     privateMap = has("fordKept");
   const sealOffer=offering(s,"tideSeal"), pearlOffer=offering(s,"spiritPearl");
+  function temperSeal() {
+    buy("temper", "温养镇潮印", sealOffer.price, sealOffer.months,
+      (sealOffer.price < 2400 ? sealOffer.note + " · " : "") + swapNote(s, "tideSeal"), () => {
+        o.attuned = true;
+        const cast = equip("tideSeal");
+        b.last = "方钮裂开，青玉从金壳中涌起，凝成一朵浪花。镇潮印已认主。" +
+          (cast ? "一抬手，潮声便歇了。" : "御器已满，收回旧器再试。");
+      });
+  }
   function reach() {
     c.depth = 2;
     c.method = "inherit";
@@ -64,7 +73,7 @@ export function sea(p: Page) {
         275,
         40,
         (w) => {
-          if (w) go("seal", "铜甲裂开，浪头只容你伸手一次。");
+          if (w) go("seal", "双螯顿住，铜甲裂开。浪头只容你伸手一次。");
         },
         "攻其开甲之隙",
         "beast",
@@ -96,7 +105,7 @@ export function sea(p: Page) {
             go(
               "furnace",
               seal
-                ? "镇潮印落掌，潮头顿住。经页从门缝滑了进去。印心一缕地火，正应着岸上的炉火。"
+                ? "镇潮印落掌，潮头顿住。经页从门缝滑了进去。方钮下透出一缕青光，正应着岸上的炉火。"
                 : "经页贴上眉心，镇潮印沉进门后。四季潮生潮落，你换气时已能让开浪头。",
               seal ? "seal" : "still",
             );
@@ -160,19 +169,13 @@ export function sea(p: Page) {
       show(
         "内府 · 回流",
         o.seal
-          ? "鳞蛟顶起半扇门。失落的经页缠在蛟爪上，爪尖已穿透了纸背。"
-          : "门后那片水静得出奇。鳞蛟爪下一方沉印，正压住奔涌的暗流。",
+          ? "鳞蛟顶起半扇门。失落的经页夹在两片金鳍间，鳍尖已穿透纸背。"
+          : "门后那片水静得出奇。鳞蛟腹下一方沉印，正压住奔涌的暗流。",
         "inner",
         "内府守枢鳞蛟",
         "grand-ruins",
       );
-      if (o.seal && !o.attuned)
-        buy("temper", "温养镇潮印", sealOffer.price, sealOffer.months, (sealOffer.price<2400?sealOffer.note+" · ":"")+swapNote(s,"tideSeal"), () => {
-          o.attuned = true;
-          b.last = equip("tideSeal")
-            ? "镇潮印浮在掌心。"
-            : "御器已满，收回旧器再试。";
-        });
+      if (o.seal && !o.attuned) temperSeal();
       fight(
         "shell",
         "抢回潮底遗宝",
@@ -185,7 +188,7 @@ export function sea(p: Page) {
             o.cleared = 2;
             go("imprint", o.reward === "seal"
               ? "经页飞回印上，水渍褪尽，露出《澄息篇》全文。"
-              : "你接住镇潮印。印上三道水线，恰与《澄息篇》的行气图重合。");
+              : "你接住镇潮印。方钮下三道水线，恰与《澄息篇》的行气图重合。");
           }
         },
         o.seal ? "破蛟取经 · 退败可再战" : "破蛟取印 · 退败可再战",
@@ -198,12 +201,7 @@ export function sea(p: Page) {
         "印底浮出一张沧澜拍帖。丹元将过第二道水线时，乔家仅存的一副引雷铜骨开拍。试雷可省三十六中品，渡劫可卸雷。",
         "inner",
       );
-      if (!o.attuned)
-        buy("temper", "温养镇潮印", sealOffer.price, sealOffer.months, (sealOffer.price<2400?sealOffer.note+" · ":"")+swapNote(s,"tideSeal"), () => {
-          o.attuned = true;
-          equip("tideSeal");
-          b.last = "镇潮印已认主。";
-        });
+      if (!o.attuned) temperSeal();
       else if (o.method === "none")
         for (const keep of [true, false])
           add(
@@ -505,15 +503,15 @@ export function sea(p: Page) {
           (has("qinHelp") && qin
             ? "烈火刚扑到后颈，听雪已从你肩上斩过去。“一命还一命。愣什么，走！”"
             : shared
-              ? "最后一道火索循着你身上的炉纹绞来。"
-              : "三道火索穿透船底，沿你在外府沾过的炉纹绞上来。"),
+              ? "最后一道火索循炉纹绞来，另一头没入水下的蚌壳。"
+              : "水下蚌壳一开，三道火索穿透船底，沿你在外府沾过的炉纹绞上来。"),
         "cliff",
         has("qinHelp") && qin ? "秦照晚" : "",
         "iron-pass",
       );
       fight(
         "ambush",
-        "反截火索",
+        "循火索破蜃影",
         "七火阵",
         401,
         49,
@@ -522,7 +520,7 @@ export function sea(p: Page) {
           if (w)
             go(
               "pearl",
-              "断索里滚出一颗定神珠。",
+              "火索一断，蜃母松开长腕。定神珠滚进你掌心，蚌壳沉入水底。",
               has("qinHelp") && qin ? "qinReturn" : "ink",
             );
         },
@@ -537,7 +535,7 @@ export function sea(p: Page) {
         "归潮 · 定神珠",
         (lotus
           ? "珠心的《抱元凝神录》亮了。潮眼守了五年才读完的那一行，恰好补上珠心的缺口。"
-          : "指尖碰到珠子的一瞬，水里同时抬起两只手。《抱元凝神录》刻在珠心。") +
+          : "你托起定神珠，水里同时抬起两只手。《抱元凝神录》刻在珠心。") +
           (v.diveBy
             ? "婉宁约你第 " + v.diveBy + " 月前到石盏。温珠须" + pearlOffer.months + "个月。"
             : ""),
@@ -643,8 +641,8 @@ export function sea(p: Page) {
       show(
         "最后一根线",
         su
-          ? "尺锋划开了婉宁左腕。最后一根线死死咬着她的影子，石盏里的灵髓已经满了。"
-          : "七根线正从水里往外爬。灵髓只够灌满一瓶。",
+          ? "尺锋划开了婉宁左腕。一根线从鸦面铁判指间垂下，死死咬住她的影子。石盏满了。"
+          : "鸦面铁判抬起铁掌，七根线牵着七道脉影浮出水面。灵髓只够灌满一瓶。",
         "infant-mirror",
         su ? "苏婉宁" : "",
         "heavens-close",
@@ -658,7 +656,7 @@ export function sea(p: Page) {
           (main === "breath" && s.sense >= 30));
       fight(
         "mirror",
-        su ? "下水断线" : "破去倒影",
+        su ? "下水断线" : "斩断铁判牵丝",
         "照神阵",
         422,
         50,
@@ -678,7 +676,7 @@ export function sea(p: Page) {
           if (su) mark("suAid");
           go(
             "bell",
-            (su ? "脚下一空，婉宁反手拉住了你。" : "石盏裂开。") +
+            "铁指一松，丝线尽断。" + (su ? "脚下一空，婉宁反手拉住了你。" : "石盏裂开。") +
               (both ? "两道水光交错，灵髓封进瓶底。" : "灵髓沉到了神识探不到的钟底。"),
             "saved",
           );
@@ -701,14 +699,14 @@ export function sea(p: Page) {
         "第四声钟",
         has("echoArt")
           ? "第四声回响直抵钟腹。替劫灯中，一点火正顺着水往上烧。"
-          : "三舟碑上只刻着三个人的名字，水下却响了四次。龛门口，分潮符正朝一卷玉简飘去。钟腹里亮起一盏替劫灯。",
+          : "三舟碑上只刻了三个名字。碑下一大两小三口钟，却响了四声。分潮符飘向玉简，大钟腹里亮起一盏替劫灯。",
         "sea-doors",
         "沉钟阵",
         "split-echo",
       );
       fight(
         "bell",
-        has("echoArt") ? "循回响震出灯芯" : "追分潮符，先破灯阵",
+        has("echoArt") ? "循回响震出灯芯" : "追分潮符，先破三应铜钟",
         "沉钟阵",
         [367, 460],
         52,
@@ -716,14 +714,14 @@ export function sea(p: Page) {
           if (w) {
             if (has("spare")) {
               o.cultivation = v.power = 599;
-              go("bed", "水底另有一块石碑，刻着破关的心诀。", "bell");
+              go("bed", "三钟声歇，水底另有一块石碑，刻着破关的心诀。", "bell");
             } else {
               reach();
               if (has("ward")) c.method = "still";
             }
           }
         },
-        has("echoArt") ? "回响可辨隐针" : "争截潮先手，放弃钟下旧事",
+        has("echoArt") ? "循钟耳水纹辨真响" : "争截潮先手，放弃钟下旧事",
         "array",
       );
       if (!has("undertow"))

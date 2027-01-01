@@ -1,3 +1,4 @@
+import { toDecision } from "./walk-old-places";
 import { beforeAll, expect, it } from "vitest";
 import { run } from "../docs/verification/high-1229/play";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
@@ -26,15 +27,17 @@ it("旧信里的花由鲜到干，回乡的一路不加年月，陆迟身后的�
   const opened = play(out, "openLetter");
   expect(highView(opened).frame.story).toContain("干透");
   const home = play(opened, "visitHome");
-  const ferry = play(home, "measure");
+  const picked = play(toDecision(home), "measure");
+  const ferry = play(picked, "road-leave");
   const { story, actor } = highView(ferry).frame;
   expect(actor).toBe("");
   expect(story).toContain(formatLifeMonths(ferry.month - luLife(ferry).end));
   expect(story).toContain(ferry.story.luchi === "foundation" ? "裁信刀" : "石墩");
-  const court = play(ferry, "pour");
+  const tea = toDecision(ferry);
+  const court = toDecision(play(tea, "pour"));
   expect(court.month).toBe(out.month);
   expect(court.seed).toBe(out.seed);
-  expect(play(ferry, "pour")).toEqual(court);
+  expect(toDecision(play(tea, "pour"))).toEqual(court);
 });
 
 it("旧园有初至年月才写间隔，接枝两地各有去处", () => {

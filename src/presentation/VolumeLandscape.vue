@@ -3,6 +3,7 @@ import { ref, watch } from "vue";
 import { draw } from "../combat";
 
 const props = defineProps<{ image: string; seed: number; realm: number; courtyard?: boolean }>();
+const emit = defineEmits<{ ready: [] }>();
 const current = ref(props.image);
 const previous = ref("");
 const light = ref("");
@@ -34,11 +35,12 @@ watch(() => props.image, async (url, _, onCleanup) => {
     wash.value++;
   }
   current.value = url;
+  emit("ready");
 });
 </script>
 
 <template>
-  <div class="view-land" :class="{ courtyard }" :style="{ backgroundImage: 'url(' + current + ')' }" aria-hidden="true">
+  <div class="view-land" :class="{ courtyard, changing: current !== image }" :style="{ backgroundImage: 'url(' + current + ')' }" aria-hidden="true">
     <i v-if="previous" :key="wash" :style="{ backgroundImage: 'url(' + previous + ')', color: light }"
       @animationend.self="previous = ''" @animationcancel.self="previous = ''" />
   </div>

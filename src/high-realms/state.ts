@@ -1,3 +1,5 @@
+import { validHomeward, type Homeward } from "./homeward";
+import { validCourt, type Court } from "./court-record";
 import { relationshipMarks,validReplies } from "../relationships/record";
 import { validDisclosures, type Disclosure } from "../economy/peers/exchange";
 import { validInscriptions } from "../abode/inscriptions";
@@ -99,6 +101,8 @@ export const flags = fieldMarks.concat(
 );
 export type Path = "none" | "force" | "earth" | "mind";
 export interface High {
+  court?: Court;
+  homeward?: Homeward;
   disclosures?: Disclosure[];
   inscriptions?: import('../abode/inscriptions').Inscription[];
   heart?: HeartAnswer;
@@ -258,7 +262,7 @@ export function validHigh(s: State, version: number) {
     version < 193 || v.formed !== s.month || v.duel !== null || v.trip ||
     v.raid || v.council?.visit || has("stage1") || has("teacher") || has("discipleLaw")
   )) return false;
-  if(!validReplies(s,version))return false;
+  if(!validReplies(s,version) || !validHomeward(s,version) || !validCourt(s))return false;
   if (Object.hasOwn(v, "heart") && (
     version < 183 || !v.heart || !has("storm") ||
     !["carry", "cut"].includes(v.heart.choice) ||

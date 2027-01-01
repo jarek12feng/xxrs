@@ -1,3 +1,4 @@
+import { letterStops, type LetterStop } from "./lu-letter";
 import { validClaim, type Claim } from "./spring-claim";
 import { peiHere, yanHere } from "./peers";
 import type { State } from "../world";
@@ -158,6 +159,7 @@ const flags = [
   "passWitness",
   "passLost",
   "trueCore",
+  "leafProof", "bellProof", "litShrine", "wenCup", "wenMourn", "oldLetter", "readWrit", "diagnosis", "pullRope",
 ] as const;
 export type Mark = (typeof flags)[number];
 export type Duel = BattleState & Readings & {
@@ -170,6 +172,7 @@ export const lodges = ["plain", "blade", "spring", "breath"] as const;
 export const routes = ["estate", "snow", "frontier"] as const;
 export type Route = (typeof routes)[number];
 export interface Second {
+  family?: LetterStop;
   claim?: Claim;
   useHerbs?: boolean;
   scene: Scene;
@@ -273,7 +276,7 @@ export function validSecond(s: State, version: number) {
     return false;
   if (
     !validClaim(v, version) ||
-    Object.keys(v).length !== Object.keys(freshSecond(s)).length + Number(Object.hasOwn(v,"claim")) + (Object.hasOwn(v, 'useHerbs') ? 1 : 0) ||
+    Object.keys(v).length !== Object.keys(freshSecond(s)).length + Number(Object.hasOwn(v,"claim")) + Number(Object.hasOwn(v,"family")) + (Object.hasOwn(v, 'useHerbs') ? 1 : 0) ||
     Array.isArray(v.lost) ||
     Array.isArray(v.flags) ||
     Object.keys(v.cash).length !== Object.keys(people).length ||
@@ -291,6 +294,19 @@ export function validSecond(s: State, version: number) {
     return false;
   const f = v.flags,
     old = s.qiJourney.volume.flags;
+  // v199 and older have no active detour. Preserve their actual map and letter progress.
+  if (version < 200 && (Object.hasOwn(v,"family") || Object.keys(f).some(k=>flags.indexOf(k as Mark)>flags.indexOf("trueCore")))) return false;
+  if (Object.hasOwn(v,"family")) {
+    if (!v.family || !letterStops.includes(v.family) || v.duel || f.litShrine ||
+        (s.high ? v.scene!=="end" || s.high.trip?.place!=="letter" || s.high.duel :
+          v.scene!=="core" && v.scene!=="roads" && !(v.scene==="river" && f.answered)) ||
+        (v.family==="address" && s.journey?.maps?.sea!==2) ||
+        (v.family==="search" || v.family==="address") !== (s.journey?.maps?.sea < 3) ||
+        (["echo","home"].includes(v.family) && !f.leafProof && !f.bellProof)) return false;
+  }
+  if (((f.leafProof || f.bellProof || f.litShrine) && s.journey?.maps?.sea!==3) ||
+      (f.litShrine && !f.leafProof && !f.bellProof) ||
+      (f.wenCup && f.wenMourn) || (f.pullRope && !f.diagnosis)) return false;
   const visits = ["father", "needle", "verdict", "oldForge", "shoreMap"];
   if (
     version < 170 &&

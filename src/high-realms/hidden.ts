@@ -170,10 +170,10 @@ export function beyondSeal(p: Page, k: SkySite) {
     if (has("twinPlate"))
       add("pinBone", "双盘反转，错开两身", "借回星墟双盘取骨", earn);
   } else if (k === "thunderWell") {
-    scene("雷脊上有十九道网影。最后一缕雷正从网底倒卷而上。", "劫雷");
+    scene("雷脊上有十九道网影。一双蛟角挑开最底下的雷网，紫电沿着鳞片倒卷而上。", "劫雷");
     fight(
       "spine",
-      "逆雷脊登顶",
+      "迎雷蛟，逆雷脊登顶",
       "双岸雷潮",
       682,
       75,

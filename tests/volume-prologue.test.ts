@@ -24,17 +24,23 @@ it.each([
   expect(enteredVolume(before, after)).toBe(volume);
   expect(enteredVolume(after, after)).toBeUndefined();
   vi.useFakeTimers();
-  const onAccent = vi.fn(), onFinish = vi.fn();
+  const onAccent = vi.fn(), onFinish = vi.fn(), onCovered = vi.fn();
   const host = document.createElement("div");
   const app = createApp({ render: () => h(ArrivalInscription, {
     riverAhead: true, male: true, audible: true, volume, onAccent, onFinish,
+    onCovered, fromFilm: volume === "emergence",
   }) });
   try {
     app.mount(host);
     expect(host.querySelector(".place")!.textContent).toContain(number);
     expect(host.querySelector(".turn")!.textContent).toContain(prologues[volume].enter);
     expect(host.querySelectorAll(".lines > span")).toHaveLength(3);
-    await vi.advanceTimersByTimeAsync(6700);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(onCovered).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(150);
+    expect(onCovered).toHaveBeenCalledTimes(volume === "emergence" ? 0 : 1);
+    expect(host.querySelector(".arrival-verse")!.classList.contains("linked")).toBe(volume === "emergence");
+    await vi.advanceTimersByTimeAsync(6050);
     expect(onAccent).toHaveBeenCalledExactlyOnceWith(prologues[volume]);
     expect(onFinish).toHaveBeenCalledOnce();
   } finally { app.unmount(); }

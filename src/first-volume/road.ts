@@ -122,7 +122,8 @@ export function road(p: Page) {
       add(
         "save",
         art,
-        f.press ? "先保人再保药" : "守住队尾 · 6 石",
+        (f.press ? "先保人再保药" : "守住队尾 · 6 石") +
+          (j.support === "lantern" ? " · 护身诀替下照夜篇" : " · 学护身诀"),
         () => {
           mark("saved");
           if (!f.press) pay(s, "cart", "me", 6);
@@ -557,7 +558,7 @@ export function road(p: Page) {
         "退开一步，让他走",
         "留一条生路",
         "door",
-        "他扶着石栏站起来。“这一刀，我欠你的。”",
+        "他收刀入鞘，扶着石栏挪开半步。“这一刀，我欠你的。”",
         "forgiven",
         "rescued",
       );

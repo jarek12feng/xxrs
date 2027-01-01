@@ -13,6 +13,8 @@ export function createFileEffects(
   const channels = new WeakMap<HTMLAudioElement, string>();
   const gains = new WeakMap<HTMLAudioElement, number>();
   const tails = new Map<HTMLAudioElement, ReturnType<typeof setInterval>>();
+  const primed = new Map<SoundCue, HTMLAudioElement>();
+  const deadlines = new Map<HTMLAudioElement, ReturnType<typeof setTimeout>>();
   let enabled = false,
     unlocked = false,
     hidden = false,
@@ -20,8 +22,9 @@ export function createFileEffects(
     volume = 0;
   const active = () =>
     enabled && unlocked && !hidden && !disposed && volume > 0;
-  function remove(audio: HTMLAudioElement) {
-    if (!voices.delete(audio)) return;
+  function releaseMedia(audio: HTMLAudioElement) {
+    clearTimeout(deadlines.get(audio));
+    deadlines.delete(audio);
     clearInterval(tails.get(audio));
     tails.delete(audio);
     audio.onended = audio.onerror = null;
@@ -30,6 +33,13 @@ export function createFileEffects(
     audio.pause();
     audio.removeAttribute("src");
     audio.load();
+  }
+  function remove(audio: HTMLAudioElement) {
+    if (voices.delete(audio)) releaseMedia(audio);
+  }
+  function clearPrimed() {
+    for (const audio of primed.values()) releaseMedia(audio);
+    primed.clear();
   }
   function release(audio: HTMLAudioElement) {
     if (audio.paused || !audio.currentTime || !active()) return remove(audio);
@@ -42,9 +52,23 @@ export function createFileEffects(
     }, 16));
   }
   function stop() {
+    clearPrimed();
     for (const audio of voices) remove(audio);
   }
   return {
+    // Warm each distinct accent of this shot once, while its art loads.
+    primeCinema(cues: readonly SoundCue[]) {
+      clearPrimed();
+      if (!active()) return;
+      for (const cue of cues) {
+        if (primed.has(cue)) continue;
+        try {
+          const audio = factory(audioUrl(cue));
+          audio.preload = "auto";
+          primed.set(cue, audio);
+        } catch { /* A normal cue can retry at the frame. */ }
+      }
+    },
     settings(on: boolean, level: number) {
       enabled = on;
       volume = Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0;
@@ -74,7 +98,9 @@ export function createFileEffects(
       }
       if (voices.size >= 6) remove(voices.values().next().value!);
       try {
-        const audio = factory(audioUrl(kind));
+        const cinema = options.channel === "cinema";
+        const audio = (cinema && primed.get(kind)) || factory(audioUrl(kind));
+        if (cinema) primed.delete(kind);
         audio.volume = volume * effectGain(options);
         gains.set(audio, effectGain(options));
         if (options.channel) channels.set(audio, options.channel);
@@ -82,9 +108,16 @@ export function createFileEffects(
         voices.add(audio);
         kinds.set(audio, kind);
         audio.onended = audio.onerror = () => remove(audio);
+        // A decoder missing its beat must not replay it over the next impact.
+        if (cinema) deadlines.set(audio, setTimeout(() => {
+          deadlines.delete(audio);
+          if (!audio.currentTime) remove(audio);
+        }, 350));
         void audio
           .play()
           .then(() => {
+            clearTimeout(deadlines.get(audio));
+            deadlines.delete(audio);
             if (!voices.has(audio) || !active()) audio.pause();
           })
           .catch(() => remove(audio));
@@ -93,6 +126,7 @@ export function createFileEffects(
       }
     },
     stopChannel(channel: string) {
+      if (channel === "cinema") clearPrimed();
       for (const audio of voices) if (channels.get(audio) === channel) {
         if (channel === "cinema") release(audio);
         else remove(audio);

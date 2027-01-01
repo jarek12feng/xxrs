@@ -6,6 +6,7 @@ export function createActionPlayer(scene: Phaser.Scene, options: {
   initial: ActionSnapshot; reduced: boolean | (() => boolean); width: number; height: number; unit: number;
   sceneKey?: string; hero?: Phaser.GameObjects.Sprite; worker?: Phaser.GameObjects.Image;
   shadow?: Phaser.GameObjects.Ellipse; onCaption?: (text: string) => void;
+  onRescueStep?: (step: number) => void;
   restore: (sequence?: ActionSequence, reason?: ActionEndReason) => void;
 }) {
   const {width,height,unit}=options;
@@ -33,10 +34,11 @@ export function createActionPlayer(scene: Phaser.Scene, options: {
     extra?.remove(false);extra=undefined;
     options.onCaption?.(frame.label);
     if(frame.sequence==='rescue') {
+      options.onRescueStep?.(frame.index);
       const brace=frame.method==="ward";
       const index=frame.index===2?6:brace?4:frame.method==="guide"?5:frame.index===0?5:2;
-      const x=width*(frame.index===2?.40:brace?.535:frame.method==="guide"?.43:frame.index===0?.48:.53);
-      const y=height*(frame.index===2?.78:brace?.625:frame.method==="guide"?.76:.71);
+      const x=width*(frame.index===2?.40:brace && frame.index===0?.51:frame.method==="guide"?.405:frame.index===0?.47:.395);
+      const y=height*(frame.index===2?.78:brace && frame.index===0?.63:frame.method==="guide"?.76:.71);
       if(frameAt(index,x,y,frame.index===2))options.worker?.setVisible(false);
       if(frame.index===2) extra=scene.time.delayedCall(frame.durationMs*.6,()=>{
         if(!disposed)frameAt(7,width*.36,height*.80,true);

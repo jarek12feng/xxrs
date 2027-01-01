@@ -4,7 +4,6 @@ const props = defineProps<{ name:string; phase:string; remaining:number; turn:nu
 const impact = computed(() => props.phase === "impact");
 const wave = computed(() => props.phase === "wave");
 const gap = computed(() => (impact.value ? .48 : wave.value ? 1.16 : .87) + .18*(1-props.remaining));
-const rift = "M287 8 267 74 307 55 296 102 367 77 321 161 339 155 326 199 373 176 338 245 366 232 315 318 326 313 284 373 300 361 233 468 247 397 208 429 215 389 154 425 194 328 163 350 180 301 133 317 182 222 156 226 203 159 189 156 244 97 229 103Z";
 const starY = computed(() => wave.value ? 196 : impact.value ? 312 : 106);
 const reflectionY = computed(() => impact.value ? 104 : wave.value ? 371 : 340);
 </script>
@@ -16,48 +15,29 @@ const reflectionY = computed(() => impact.value ? 104 : wave.value ? 371 : 340);
     <linearGradient id="sky-jade" x2=".6" y2="1"><stop stop-color="#eeffff"/><stop offset=".32" stop-color="#90d2d3"/><stop offset=".36" stop-color="#245b7a"/><stop offset="1" stop-color="#0c1834"/></linearGradient>
     <linearGradient id="sky-bronze" x2="0" y2="1"><stop stop-color="#fff5b6"/><stop offset=".12" stop-color="#bf8039"/><stop offset=".32" stop-color="#453023"/><stop offset=".52" stop-color="#c58b43"/><stop offset=".7" stop-color="#ffe7a4"/><stop offset="1" stop-color="#694122"/></linearGradient>
     <linearGradient id="sky-lotus" x2=".3" y2="1"><stop stop-color="#fff9c0"/><stop offset=".37" stop-color="#ffb977" stop-opacity=".83"/><stop offset="1" stop-color="#ad365c" stop-opacity=".5"/></linearGradient>
-    <clipPath id="sky-cut"><path :d="rift"/></clipPath>
+    <clipPath id="sky-cut">
+      <rect :x="260 - gap*58" y="197" :width="gap*116" height="178" rx="5"/>
+    </clipPath>
     <path id="sky-petal" d="M0 0Q-61-40 0-100Q61-40 0 0Q-15-34 0-100Q-6-34 0 0" fill="url(#sky-lotus)" stroke="#ffedba" stroke-width="1.5"/>
     <path id="sky-ray" d="M0-87 5-8 25-25 9-4 77 0 8 4 23 23 4 9 0 87-4 9-23 23-8 4-77 0-9-4-25-25-5-8Z" fill="currentColor"/>
   </defs>
   <ellipse cx="260" cy="241" rx="247" ry="222" fill="url(#sky-shadow)" :opacity="name==='定标关'?.89:.68"/>
   <g v-if="name==='裂界关'">
-    <g :transform="'translate(260 0) scale('+gap+' 1) translate(-260 0)'">
-      <path :d="rift" stroke="#5cfbff" stroke-width="13" opacity=".75" style="filter:blur(7px)"/>
-      <g clip-path="url(#sky-cut)">
-        <rect width="520" height="480" fill="#07142f"/>
-        <image href="/art/realm-cinema/wall.webp" x="64" y="13" width="408" height="414" preserveAspectRatio="xMidYMid slice" opacity=".66"/>
-        <path d="M80 480 260 215 400 480" fill="#0a1a32"/>
-        <g v-for="i in 19" :key="i" :transform="'translate(260 '+(211+i*i*.62)+') scale('+(i*i*.0038+.043)+')'">
-          <path d="M-83 0H83L90 10H-90Z" fill="url(#sky-jade)" stroke="#c3ffff" stroke-width="2"/>
-          <path d="M-67 11H67M-42 16H42" stroke="#ffe3a5" opacity=".72"/>
-        </g>
-        <path d="M228 213V118H234V210M292 213V118H286V210M215 138H305M226 154H294" stroke="#051830" stroke-width="6"/>
-        <path d="M204 112Q239 134 260 98Q281 134 316 112L299 132H221Z" fill="url(#sky-bronze)" stroke="#ffe8a3"/>
-        <path d="M232 197H288V214H232Z" fill="url(#sky-fire)"/>
-        <circle cx="260" cy="201" r="72" fill="url(#sky-fire)" class="pulse"/>
-        <use href="#sky-ray" transform="translate(260 201)" color="ivory"/>
-      </g>
-      <path :d="rift" stroke="#eeffff" stroke-width="2.5"/>
-      <path :d="rift" stroke="#ffc682" stroke-width="4" stroke-dasharray="47 105 18 54" class="run"/>
+    <rect x="185" y="200" width="150" height="175" fill="#15232f"/>
+    <g clip-path="url(#sky-cut)">
+      <image href="/art/realm-cinema/wall.webp" x="177" y="189" width="166" height="199" preserveAspectRatio="xMidYMid slice"/>
+      <ellipse cx="260" cy="291" rx="44" ry="179" fill="url(#sky-fire)" class="pulse"/>
     </g>
-    <g v-for="side in [-1,1]" :key="side" :transform="'translate(260 240) scale('+side+') translate('+(gap*72)+' 0)'">
-      <path d="M0-82 67-148 52-112 124-162M-26 94 62 24 53 46 114 1 109 24 190-21M73 33 84 61 159 74" stroke="#c7ffff" opacity=".8"/>
-      <g class="drift">
-        <g v-for="i in 12" :key="i" :transform="'translate('+(i*37%113)+' '+(i*93%363-181)+') rotate('+(i*43)+') scale('+(.21+i%4*.21)+')'">
-          <path d="M0-43 15 4 0 26-10 8Z" fill="url(#sky-jade)" stroke="#ccffff"/>
-          <path d="M0-43V26L15 4Z" fill="#08112e" opacity=".78"/>
-        </g>
-      </g>
-    </g>
+    <image href="/art/horizon-cinema/steps.webp" x="153" y="259" width="214" height="155"/>
+    <image v-for="side in [1,-1]" :key="side" href="/art/scene-signs/door.webp" preserveAspectRatio="none"
+           :transform="'translate(260 0) scale('+side+' 1)'" x="-80" y="178" :width="80-gap*52" height="195"/>
+    <image href="/art/scene-signs/gate.webp" x="12" y="13" width="496" height="381"/>
+    <image href="/art/horizon-cinema/cloud.webp" x="-25" y="304" width="570" height="180" preserveAspectRatio="none" opacity=".84"/>
+    <use href="#sky-ray" transform="translate(260 308)" color="ivory"/>
   </g>
   <g v-else-if="name==='护婴关'">
-    <g v-for="side in [-1,1]" :key="side" :transform="'translate(260 238) scale('+side+' .88)'">
-      <g v-for="i in 6" :key="i" :transform="'rotate('+(i*31-112)+')'">
-        <path :d="'M256 -45Q164 75 112 14T'+(impact?38:wave?73:109)+' 26Q119 -25 147 -5T256 -45'" fill="#3b1c4a" opacity=".66"/>
-        <path :d="'M256 -45Q164 75 112 14T'+(impact?38:wave?73:109)+' 26'" stroke="#fc8cbd" stroke-width="2"/>
-        <path d="M256 -45Q164 75 112 14T62 28" stroke="#fff1ac" stroke-width="2.4" stroke-dasharray="2 11 15 70" class="run"/>
-      </g>
+    <g v-if="impact || wave" v-for="side in [-1,1]" :key="side" :transform="'translate(260 238) scale('+side+' 1)'">
+      <image href="/art/scene-signs/guard.webp" :x="impact?-62:-19" y="-169" width="293" height="338"/>
     </g>
     <ellipse cx="260" cy="372" rx="174" ry="31" fill="url(#sky-fire)"/>
     <g class="drift">
@@ -68,19 +48,8 @@ const reflectionY = computed(() => impact.value ? 104 : wave.value ? 371 : 340);
       <svg x="59" y="67" width="402" height="268" viewBox="0 0 3 2" overflow="hidden">
         <image href="/art/horizon-cinema/soul.webp" :x="impact?-3:0" width="6" height="2"/>
       </svg>
-      <g v-if="impact || wave" v-for="side in [-1,1]" :key="side" :transform="'translate(260 238) scale('+side+' 1)'">
-        <g v-for="i in (impact?5:2)" :key="i" :transform="'rotate('+(i*31-88)+')'">
-          <path d="M251-42Q150 46 117 22T29 0Q69-7 117 14T251-42" fill="#731b4e" opacity=".79"/>
-          <path d="M251-42Q150 46 117 22T29 0" stroke="#ff92a1" stroke-width="2"/>
-          <circle cx="29" r="4" fill="#fff4ae"/>
-        </g>
-      </g>
       <g transform="translate(260 365) scale(1 .74)">
         <use v-for="i in 7" :key="i" href="#sky-petal" :transform="'rotate('+(i-4)*25+') scale(.82 '+(.77+Math.abs(i-4)*.24)+')'"/>
-      </g>
-      <g v-for="i in 4" :key="i" :transform="'rotate('+(i*8-24)+' 260 278)'">
-        <path d="M15 315C206 486 577 193 422 192" stroke="#ffe593" opacity=".65" :stroke-width="i===3?3:1"/>
-        <path d="M15 315C206 486 577 193 422 192" stroke="ivory" stroke-width="3" stroke-dasharray="8 95" class="run"/>
       </g>
     </g>
   </g>

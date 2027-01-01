@@ -1,3 +1,4 @@
+import { familyVisit, familyTitle, beginFamily, luAlong } from "../second-volume/lu-letter";
 import {learned} from "../insights/lessons";
 import { shortcut } from "./shortcuts";
 import { offering } from "../insights/treasures";
@@ -155,6 +156,7 @@ export function explore(p: Page) {
     delete v.trip;
     b.last = text;
   }
+  if(k==="letter" && s.second?.family){ familyVisit({s,b,add,show:(title,story,bg,name)=>show(title,story,bg,name,"one-brush")});return; }
   const step = (x: number, txt: string) => {
     t.step = x;
     b.last = txt;
@@ -188,7 +190,7 @@ export function explore(p: Page) {
           ? ([old[place as Lesson].name, uses[place as Lesson], 3] as const)
           : names[place]!;
       const revisit = place === "pear" && canGraft(s);
-      const title = revisit
+      const title = place==="letter" && (has("inkLetter") || s.realm===3) ? familyTitle(s) : revisit
         ? "药乡 · 回园接枝"
         : place === "stranger" && doorTrail(s)
           ? "山外 · 追索残经"
@@ -367,6 +369,13 @@ export function explore(p: Page) {
       break;
     }
     case "letter": {
+      const canVisit = s.second && !s.second.flags.litShrine;
+      const visit = () => add("findLu",familyTitle(s),"循旧信寻亲 · 可中途折返",()=>beginFamily(s));
+      if (canVisit && (has("inkLetter") || s.realm===3)) {
+          visit();
+          show("古渡 · 陆家代收席",luAlong(s) ? "陆迟从船簿里抽出一张潮图。“看，这一笔是我爹划的。”" : "掌簿人翻开代收簿。陆家那一栏压着半张潮图。","ferry",luAlong(s)?"陆迟":"掌簿人","one-brush");
+          back();return;
+      }
       const road = chiRoad(s),
         alive =
           luPresent(s) && !road.traveling && !road.retreating && !road.distant;
@@ -388,6 +397,7 @@ export function explore(p: Page) {
           "inkLetter",
         ),
       );
+      if(canVisit) visit();
       break;
     }
     case "palace": {
@@ -560,7 +570,7 @@ export function explore(p: Page) {
         "回星墟 · 两面星盘",
         t.step
           ? "余光里，侧盘还挂在最后一根锁链上。主盘正从指间滑落。"
-          : "三根锁链一齐崩紧。正中的主盘接着人界，另一面盘后有一道浅浅的归痕。",
+          : "云鹤立在主盘上，枪尾一挑，三根锁链齐绷。主盘接着人界，侧盘后还有一道浅浅的归痕。",
         "hanging-sea",
         "",
         "sky-weight",
@@ -568,12 +578,12 @@ export function explore(p: Page) {
       if (!t.step)
         fight(
           "disk",
-          "定主盘",
+          "拨开鹤枪，定主盘",
           "回星阵",
           609,
           68,
           (w) => {
-            if (w) step(1, "主盘入手。再分一念，可能两盘俱失。");
+            if (w) step(1, "云鹤收枪敛翼，主盘入手。再分一念，可能两盘俱失。");
           },
           "主盘可助定标",
           "array",

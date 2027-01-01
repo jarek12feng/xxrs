@@ -1,0 +1,120 @@
+.volume-view[data-stage="opening"] .hero-body { left:8% }
+.volume-view[data-stage="opening"] .actor-body { right:5% }
+.rehearse { container-type:size; pointer-events:none }
+.rehearse i {
+  position:absolute; bottom:0; left:50%; translate:-50% 0;
+  height:min(100cqh,108cqw); aspect-ratio:2;
+  background:no-repeat 0 100% / 200% 200%;
+}
+.volume-view[data-stage="home"] .hero-body {transform:scaleX(-1)}
+.volume-view[data-stage="home"] .hero-body[data-pose="meditate"] {
+  height:34%; width:25%; left:54%; bottom:18%;
+}
+.breathing {
+  position:absolute; left:52%; width:29%; bottom:15.5%; height:7%;
+  border-radius:50%; pointer-events:none;
+  background:radial-gradient(ellipse,#0d170fd6 14%,#17170759 43%,transparent 71%);
+}
+.volume-view.arena:is([data-stage="lamp"],[data-stage="promise"],[data-landing="pei"],.fighting)
+  :is(.hero-body,.actor-body) {
+  bottom:34%;
+}
+.volume-view.arena { --clash-bottom:42% }
+.volume-view:is([data-stage="lamp"],[data-stage="promise"]) .field-item {
+  left:47%; width:12%; bottom:32%; height:12%;
+}
+.volume-view[data-stage="tea"] .field-item {
+  left:7%; width:12%; bottom:30.5%; height:9%;
+}
+.volume-view[data-stage="tea"] .field-item img {
+  transform:perspective(14em) rotateX(65deg) rotateZ(-20deg) scale(1.46);
+  filter:drop-shadow(0 5px 2px #301c12b3);
+}
+.volume-view[data-stage="cross"] .hero-body { bottom:22%; left:12% }
+.volume-view[data-stage="cross"] .field-item {
+  left:32%; width:35%; height:34%; bottom:20%;
+  filter:drop-shadow(0 6px 4px #16141098);
+}
+.catching .view-field { container-type:size }
+/* Match the outstretched palm to the tip in the lower left frame. Keep
+   spacing and both figures on one scale when the header wraps. */
+.volume-view.arena.catching .hero-body,
+.volume-view.arena.catching .actor-body {
+  --unit:min(1cqh,.70cqw);
+  width:calc(42 * var(--unit));
+}
+.volume-view.arena.catching .hero-body {
+  height:calc(41 * var(--unit));
+  left:calc(50% - 35 * var(--unit));
+}
+.volume-view.arena.catching .actor-body {
+  height:calc(43 * var(--unit));
+  right:calc(50% - 50 * var(--unit)); container-type:size;
+}
+.third-sword {
+  position:absolute; left:50%; bottom:0; translate:-50% 0;
+  height:100cqh; aspect-ratio:2; pointer-events:none;
+  background:no-repeat 0 100% / 200% 200%;
+}
+.market.fighting { --clash-left:51%; --clash-width:20%; --clash-bottom:27% }
+.volume-view.market.fighting .hero-body {left:28%; bottom:22%}
+.volume-view.market.fighting .actor-body {right:8%; bottom:22%}
+.volume-view.fighting .actor-body.duelist {
+  height:44%;
+}
+.volume-view.fighting .actor-body:is([data-foe="badger"],[data-foe="hunter"],[data-foe="rescue"]) {
+  height:32%;
+}
+.volume-view.fighting .actor-body[data-foe="spider"] {height:24%}
+.volume-view.fighting .actor-body[data-foe="marten"] {container-type:size}
+.marten {
+  position:absolute; left:50%; bottom:0; translate:-50% 0;
+  height:min(100cqh,76cqw); aspect-ratio:544/416;
+  background:no-repeat 0 0 / 300% 200% url("/art/guest-duel/marten-poses.webp");
+}
+.marten[data-stance="guard"] {background-position:50% 0}
+.marten[data-stance="discern"] {background-position:50% 100%}
+.marten[data-stance="strike"] {background-position:0 100%}
+.volume-view.stove .field-item {
+  left:51%; width:24%; height:29%; bottom:20%;
+  filter:drop-shadow(0 5px 4px #140e0ba6);
+}
+/* The plate is a close-up. Frame its copper catch in the playable area. */
+.volume-view.cache .view-land {
+  background-position:right center; background-size:max(115vw,178vh) auto;
+}
+@media (max-aspect-ratio: 3/2) {
+  .volume-view.cache .view-land {background-position:57% center}
+}
+@media (max-width:850px) {
+  .volume-view.cache .view-land,
+  .volume-view.fighting:has(.actor-body[data-foe="guard"]) .view-land {
+    bottom:31%; background-size:cover; background-position:56% center;
+  }
+}
+.volume-view.cache .field-item {
+  left:62%; bottom:36%; width:10%; height:15%;
+  filter:drop-shadow(2px 4px 4px #080e15bb);
+}
+@media (max-width:850px) {
+  .volume-view.cache .field-item {left:52.5%; bottom:48%}
+}
+.fighting .actor-body img { display:block }
+@media (prefers-reduced-motion:no-preference) {
+  .marten.pounce {animation:pounce .43s step-end}
+  @keyframes pounce {
+    from {background-position:50% 0}
+    20% {background-position:100% 0; translate:-93% -14%}
+    48% {background-position:0 100%; translate:-102% 0}
+    72% {background-position:100% 100%; translate:-71% 0}
+  }
+  .breathing {animation:inhale 3.6s ease-in-out infinite alternate}
+  .third-sword {animation:draw-blade .65s step-end both}
+  .rehearse i {animation:draw-blade .56s step-end both}
+  @keyframes draw-blade {
+    from {background-position:0 0}
+    48% {background-position:100% 0}
+    80%, to {background-position:0 100%}
+  }
+  @keyframes inhale { from {opacity:.55; scale:.85} to {opacity:1; scale:1.04} }
+}
