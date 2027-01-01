@@ -191,7 +191,9 @@ export function foundation(p: Page) {
           gift
             ? "陆迟握了很久，才把丹瓶收进怀里。“我若能出关，定去山口等你。”"
             : f.lost
-              ? "方中缺一株玉髓芝。去药庐打听。"
+              ? s.pills
+                ? "匣中只余丹方。自备的筑基丹还在，回山炼化晶髓，固本至十二。"
+                : "方中缺一株玉髓芝。去药庐打听。"
               : f.offer
                 ? "陆迟把你当年写的信放在石阶上，独自走了。"
                 : withLu
@@ -202,8 +204,8 @@ export function foundation(p: Page) {
       };
       add(
         "self",
-        f.lost ? "拓下丹方，另寻芝草" : "收瓶入怀",
-        f.lost ? "没有成丹" : f.offer ? "违背旧约" : "筑基丹 +1",
+        f.lost ? s.pills ? "拓下丹方，回山凝元" : "拓下丹方，另寻芝草" : "收瓶入怀",
+        f.lost ? s.pills ? "自备丹仍在 · 另炼可再寻芝草" : "没有成丹" : f.offer ? "违背旧约" : "筑基丹 +1",
         () => finish(false),
       );
       if (withLu && !f.lost && !f.offer)
@@ -234,7 +236,7 @@ export function foundation(p: Page) {
             clear("herb");
             go("brew", "炉中根须已透亮。");
           },
-          s.study < 4 || s.sense < 8 ? "心得四、神识八，可先研方" : cost(24, 4),
+          [s.study < 4 || s.sense < 8 ? "心得四、神识八，可先研方" : "", cost(24, 4)].filter(Boolean).join(" · "),
           6,
         );
         add(

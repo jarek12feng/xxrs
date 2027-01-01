@@ -60,12 +60,21 @@ function settle(p: Page, prefix: string) {
   p.go("assembly", prefix + line + "。", ...(paid >= 1800 ? [id === "su" ? "suTrade" : "debt"] : []));
   p.b.cue = "vault-bronze";
 }
+function jointShare(p: Page, funds: High["funds"]) {
+  if (!p.su || p.v.bond !== "su" || funds.su < 2400) return 0;
+  const other = bids(p, funds).filter(a => a.id !== "su").map(a => a.cap);
+  return Math.max(2400, ...other) + 600 - 2400;
+}
 export function seats(p: Page) {
   const { s, add } = p;
-  const alone = bids(p, remainingSales(p).funds)[0]!.cap < 1800;
+  const { funds } = remainingSales(p);
+  const alone = bids(p, funds)[0]!.cap < 1800;
+  const share = alone ? 0 : jointShare(p, funds);
+  const forecast = share ? " · 与婉宁合拍自付" + cash(share) +
+    (share > s.stones ? "，差" + cash(share - s.stones) : "") : "";
   const left = (s.estate?.auction ?? s.month + 6) - s.month;
   const enter = add("bid", alone ? "底价取铜骨 · 二十四中品" : "入席争铜骨",
-    (alone ? "无人争价，直接成交" : "首报二十四中品") + " · 余" + left + "月 · 入席后小拍收槌，不能再筹钱",
+    (alone ? "无人争价，直接成交" : "首报二十四中品" + forecast) + " · 余" + left + "月 · 入席后小拍收槌，不能再筹钱",
     () => takeSeat(p, true), alone ? p.cost(2400) : "");
   if (alone) enter.price = 2400;
   add("skipAuction", "不入席，赴会谷", "未拍的宝物留给场中人 · 本届不再开席", () => takeSeat(p, false));
@@ -94,7 +103,7 @@ function takeSeat(p: Page, attend: boolean) {
   p.go("bid", "铜骨一振，丹息越过第二道水线。余下小拍已落槌，归属记在行囊。");
 }
 export function auction(p: Page) {
-  const { v, s, b, go, add, buy, show, su } = p;
+  const { v, s, b, go, add, buy, show } = p;
   const name = names[v.rival];
   const bid = v.bid;
   show(
@@ -124,17 +133,12 @@ export function auction(p: Page) {
     p.cost(bid),
   );
   add("pass", "让槌", "不再跟价 · " + lastCall(p).line, () => settle(p, "玉牌落案。"));
-  if (su && v.bond === "su" && bid === 2400 && v.funds.su >= 2400) {
-    const price =
-      Math.max(
-        2400, ...bids(p)
-          .filter((a) => a.id !== "su")
-          .map((a) => a.cap),
-      ) + 600;
+  const share = bid === 2400 ? jointShare(p, v.funds) : 0;
+  if (share) {
     buy(
       "joint",
       "与婉宁合拍",
-      price - 2400,
+      share,
       0,
       "她另出二十四中品，各分半副，仍可借骨卸雷",
       () => {

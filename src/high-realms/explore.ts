@@ -83,6 +83,24 @@ export function trailNotes(p: Page) {
     .filter(Boolean)
     .join("　");
 }
+function routeLead(p: Page, options: string[]) {
+  const scene = p.v.scene;
+  if (["test", "heart"].includes(scene) && options.includes("twinRiver"))
+    return { place: "twinRiver", name: "两界河", hint: "两界河有归灯诀，可护心念渡雷" };
+  if (scene !== "gate") return;
+  if (p.has("sky-skyWall") && options.includes("thunderWell"))
+    return { place: "thunderWell", name: "雷脊", hint: "循界骨取雷脊，强攻三关各可落雷" };
+  if (p.has("sky-thunderWell") && options.includes("skyWall"))
+    return { place: "skyWall", name: "界外双峰", hint: "携雷脊寻界骨，强攻三关各可落雷" };
+  if (p.main === "spring" && options.includes("headwater"))
+    return { place: "headwater", name: "源水", hint: "长春与源水相合，护婴多回气" };
+  if (p.main === "breath" && options.includes("starSea"))
+    return { place: "starSea", name: "倒星", hint: "归元照倒星，定标前两合破影更利" };
+  if (options.includes("skyWall"))
+    return { place: "skyWall", name: "界外双峰", hint: "界外双峰间有界骨，可卸裂界反震" };
+  if (options.includes("headwater"))
+    return { place: "headwater", name: "源水", hint: "循逆流寻源水，护婴时可续脉" };
+}
 export function openPaths(p: Page) {
   const { v, add, b, s } = p;
   const options = places(s);
@@ -122,25 +140,7 @@ export function openPaths(p: Page) {
     action.side = true;
     action.section = "洞府";
   }
-  const gateLead = v.scene === "gate" && (
-    p.has("sky-skyWall") && options.includes("thunderWell")
-      ? "循界骨取雷脊，强攻三关各可落雷"
-      : p.has("sky-thunderWell") && options.includes("skyWall")
-        ? "携雷脊寻界骨，强攻三关各可落雷"
-      : p.main === "spring" && options.includes("headwater")
-        ? "长春与源水相合，护婴多回气"
-        : p.main === "breath" && options.includes("starSea")
-          ? "归元照倒星，定标前两合破影更利"
-          : ""
-  );
-  const lead = gateLead || (
-    options.includes("twinRiver") && ["test", "heart"].includes(v.scene)
-      ? "两界河有归灯诀，可护心念渡雷"
-      : options.includes("skyWall") && v.scene === "gate"
-        ? "界外双峰间有界骨，可卸裂界反震"
-        : options.includes("headwater") && v.scene === "gate"
-          ? "循逆流寻源水，护婴时可续脉"
-          : omen);
+  const lead = routeLead(p, options)?.hint || omen;
   add("paths", "游历与洞府", lead, () => {
     v.trip = { place: "paths", step: 0, side: 0 };
     b.last = "山水入眼。此刻收念，还来得及。";
@@ -183,6 +183,8 @@ export function explore(p: Page) {
     );
     back();
     const open = places(s);
+    const lead = routeLead(p, open);
+    if (lead) open.unshift(...open.splice(open.indexOf(lead.place), 1));
     for (const place of open) {
       const [name, clue, months] = isSkySite(place)
         ? ([secretAt(place).name, uses[place], secretAt(place).months] as const)
@@ -199,9 +201,11 @@ export function explore(p: Page) {
       const link = shortcut(s,place);
       const alert = [link?.name, raceNotice(s, place, span)].filter(Boolean).join(" · ");
       const unknown = traces[place] && !knowsPlace(s, place);
-      add(
+      const label = unknown ? traces[place]!.sign : title;
+      const target = lead?.place === place;
+      const visit = add(
         "visit-" + place,
-        unknown ? traces[place]!.sign : title,
+        target && !label.includes(lead.name) ? lead.name + " · " + label : label,
         revisit
           ? v.power >= 2399
             ? "长关已尽 · 可留花护婴，另需半年"
@@ -217,6 +221,7 @@ export function explore(p: Page) {
         "",
         span,
       );
+      if (alert && visit.hint.includes(alert)) visit.travelNotice = alert;
     }
     for (const place of open) report(p, place);
     return;

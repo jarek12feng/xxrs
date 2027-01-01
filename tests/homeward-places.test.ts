@@ -167,6 +167,7 @@ it("年轮只照见本局的年月。选前不能离场，选后不能重选，�
   const late = send(flower,"road-orchBook");
   const story = (s:State)=>highView(s).frame.story;
   expect(story(early)).toContain("白芷");
+  expect(story(send(flower,"road-orchHand"))).toMatch(/杖头.*旧刻/);
   expect(story(late)).toContain("花瓣");
   for (const s of [early,late]){
     expect(validState(s)).toBe(true);

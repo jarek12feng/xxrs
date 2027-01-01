@@ -1,6 +1,6 @@
 import { gateLesson } from "../relationships/visits/inheritance";
 import { canChannelThunder } from "./relic-weave";
-import { gateForce, wardHint } from "./ordeals";
+import { gateForce, studentWard, wardHint } from "./ordeals";
 import { schoolEcho } from "../relationships/visits/affairs";
 import { fourthAnswer } from "../relationships/replies";
 import { doorMemory } from "../abode/inscriptions";
@@ -835,7 +835,7 @@ export function sky(p: Page) {
           },
           v.funds.su < 24000 ? "婉宁还缺阵石" : "",
         );
-      next(
+      const steady = next(
         "knock",
         "循裂隙叩门",
         "split",
@@ -843,6 +843,9 @@ export function sky(p: Page) {
         "knock",
         "slowSky",
       );
+      steady.hint = "稳行三关 · 护婴不受强攻反震" +
+        (has("sky-skyWall") ? " · 界骨可卸裂界反震" : "") +
+        (studentWard(s) ? " · 砚舟守护婴前两合" : "");
       {
         const earth = canChannelThunder(v.marks);
         const guide = earth
@@ -876,6 +879,7 @@ export function sky(p: Page) {
         has("sky-starSea") || has("lesson-chime") || has("jointSky");
       show(
         "定标 · 三潮合一",
+        (v.residual ? "护婴余势 " + v.residual + "，将带入定标。" : "") +
         "三盏灯同时从零起，每息进一格，满三、四、五格各归零。真星过境时，三灯依次停在 " +
           target.join("、") +
           " 格。错认会伤脉。",
@@ -1004,7 +1008,10 @@ export function sky(p: Page) {
                   : "markDone",
             );
         },
-        (v.residual ? "承前关余势 " + v.residual + " · " : "") + pathClue[v.destiny] + " · 失手可重整或传法",
+        (v.residual ? "承前关余势 " + v.residual + " · " : "") +
+          (k === "protect" && studentWard(s) ? "砚舟阵旗守前两合 · " : "") +
+          (k === "protect" && has("rushSky") && !has("twinPlate") && !canChannelThunder(v.marks) ? "强攻反震未散 · " : "") +
+          pathClue[v.destiny] + " · 失手可重整或传法",
         "array",
       );
       if (v.tries)

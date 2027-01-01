@@ -64,11 +64,11 @@ export function actions(s: State) {
     return Math.floor(r.value * 100);
   }
   function cost(stones: number, herbs = 0) {
-    return s.stones < stones
-      ? "还差 " + (stones - s.stones) + " 石"
-      : s.herbs < herbs
-        ? "还差 " + (herbs - s.herbs) + " 株草"
-        : "";
+    const gaps = [
+      s.stones < stones && (stones - s.stones) + " 石",
+      s.herbs < herbs && (herbs - s.herbs) + " 株草",
+    ].filter(Boolean);
+    return gaps.length ? "还差 " + gaps.join("、") : "";
   }
   const main = j.main;
   const cord = s.qi >= 120 && !!(f.repair || f.borrow);

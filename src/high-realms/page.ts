@@ -33,6 +33,7 @@ export type Choice = {
   text: string;
   hint: string;
   prediction?: string;
+  travelNotice?: string;
   advice?: string;
   blocked: string;
   run: () => void;
@@ -45,6 +46,7 @@ export type Choice = {
   quoteOnly?: boolean;
   reserveCrop?: boolean;
   funding?: { work: string; need: number };
+  fundWindow?: number;
   foe?: Enemy;
 };
 export type Enemy = {
@@ -144,6 +146,17 @@ export function page(s: State) {
             number,
             string,
           ][]);
+  function workWindow(months: number) {
+    const dates: [number, string][] = [...deadlinesHere];
+    if (v.scene === "auction") dates.push([s.estate?.auction ?? s.month + 6, "铜骨落槌"]);
+    if (v.scene === "assembly" && s.outerSea.notice != null) dates.push([s.outerSea.notice + 600, "诸宗会"]);
+    if (v.diveBy) dates.push([v.diveBy, "归潮之约"]);
+    if (s.estate?.due) dates.push([s.estate.due, "听雪炉期"]);
+    const next = dates.filter(([due]) => due >= s.month).sort(([a], [b]) => a - b)[0];
+    if (!next) return "";
+    const left = next[0] - s.month - months;
+    return left < 0 ? "" : " · 距" + next[1].replace(/^将错过/, "") + "余 " + left + " 月";
+  }
   function add(
     id: string,
     text: string,
@@ -190,7 +203,7 @@ export function page(s: State) {
     const a: Choice = {
       id,
       text,
-      hint: hint + risk + late + (months && months >= s.limit - s.age ? " · 将耗尽余寿" : ""),
+      hint: hint + (/^work\d+$/.test(id) ? workWindow(months) : "") + risk + late + (months && months >= s.limit - s.age ? " · 将耗尽余寿" : ""),
       blocked,
       months: elapsed,
       run,

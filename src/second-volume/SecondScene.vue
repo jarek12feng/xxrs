@@ -188,7 +188,9 @@ const guide = computed(() => ({
   传承: relics.value || "御使已炼纹的法宝，斗法时方能使出那一招。",
   洞府: atHome.value && late.value ? greeting(props.game,spot.value,hasAction) : dwelling.value,
   行装: loadoutNote(props.game),
-  师门: schoolWords(props.game),
+  师门: late.value?.scene === "emerge" && hasAction("teachOne")
+    ? "古渡石亭里，一个少年捧着空白的经书来听钟。隔着江，他也照你的手势比了一遍。"
+    : schoolWords(props.game),
   旧约: offerNote(props.game) || "说定的炉期和阵资，闭关时也会到期。",
 }));
 const land = computed(() => {
@@ -291,7 +293,7 @@ const landmarks = computed(() =>
     : [],
 );
 const lead = computed(() =>
-  late.value && late.value.scene !== "auction" && !desk.value && !prep.value
+  late.value && late.value.scene !== "auction" && late.value.scene !== "emerge" && !desk.value && !prep.value
     ? opportunity(data.value as ReturnType<typeof highView>)
     : undefined,
 );
@@ -938,7 +940,7 @@ const notes = computed(() => {
           :aria-pressed="desk === x"
           @click="desk = x"
         >
-          {{ x }}
+          {{ x }}{{ late?.scene === "emerge" && ((x === "师门" && (hasAction("teachOne") || hasAction("acceptSeal"))) || (x === "旧约" && data.list.some(a=>a.id.startsWith("yield-")))) ? " · 有信" : "" }}
         </button>
       </nav>
       <AuctionSlip v-if="!d && !prep && !puzzle && (!desk || desk === '集市')"
@@ -986,17 +988,26 @@ const notes = computed(() => {
             !a.id.startsWith("slip")
               ? (late && a.months >= 120 ? formatLifeMonths(a.months) : a.months + " 月") + " · "
               : ""
-          }}{{ reading && a.prediction ? a.prediction : a.hint }}<template v-if="reading && a.advice"> · {{ a.advice }}</template><em v-if="a.blocked">　{{ a.blocked }}</em></span
+          }}{{ reading && a.prediction ? a.prediction : "travelNotice" in a && a.travelNotice ? a.hint.replace(" · " + a.travelNotice, "") : a.hint }}<template v-if="reading && a.advice"> · {{ a.advice }}</template><em v-if="a.blocked">　{{ a.blocked }}</em></span
         >
       </button>
+      <details v-if="'travelNotice' in a && a.travelNotice" class="funding">
+        <summary>{{ a.travelNotice.includes("已失") ? "拓片已失 · 查看来路" : "争拓与近路 · " + (a.travelNotice.match(/抵达时余 \d+ 月|只够当场取拓/)?.[0] || "查看详情") }}</summary>
+        {{ a.travelNotice }}
+      </details>
       <template v-for="plan in [funding?.get(a.id)]" :key="b.step">
         <div v-if="plan" class="funding" :data-fund="a.id">
           <button :data-raise="plan.job.id" :disabled="busy || lock" @click="take(plan.job.id, a.id)">
-            {{ plan.job.text }} · {{ plan.full ? "筹足灵石" : "先筹一程" }}
-            <span>{{ plan.job.months }} 月 · {{ plan.job.hint }}</span>
+            {{ plan.job.text }} · {{ plan.full ? "筹足灵石" : plan.job.months ? "先筹一程" : "当月筹资" }}
+            <span>为「{{ plan.target.text }}」筹资 · {{ plan.job.months ? plan.job.months + " 月" : "不耗年月" }} · {{ plan.job.hint }}</span>
           </button>
-          <details v-if="plan.others.length">
-            <summary>其他筹措之法</summary>
+          <details v-if="plan.others.length || plan.alternatives.length">
+            <summary>{{ plan.alternatives.length ? "另选筹资目标与办法" : "其他筹措之法" }}</summary>
+            <button v-for="q in plan.alternatives" :key="q.target.id"
+              :data-raise="q.job.id" :disabled="busy || lock" @click="take(q.job.id, q.target.id)">
+              为「{{ q.target.text }}」{{ q.full ? "筹足灵石" : "先筹一程" }}
+              <span>{{ q.job.text }} · {{ q.job.months }} 月 · {{ q.job.hint }}</span>
+            </button>
             <button v-for="offer in plan.others" :key="offer.id"
               :data-raise="offer.id" :disabled="busy || lock" @click="take(offer.id, a.id)">
               {{ offer.text }} · {{ offer.months ? offer.months + "月" : "不耗年月" }}

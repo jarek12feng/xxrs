@@ -16,6 +16,10 @@ export function contracts(p: Page) {
     const need = Math.ceil((a.price - s.stones) / amount);
     const term = Math.min(need, limit);
     if (v.scene === "auction" && s.month + need > (s.estate?.auction ?? s.month + 6)) continue;
+    const left = a.fundWindow;
+    if (left !== undefined && need > left)
+      a.blocked += " · " + (a.id === "embryo" ? "过期封室" : "过期收火") +
+        (left ? "，筹钱只余 " + left + " 月" : "，须当月筹齐");
     terms.add(term);
     a.funding = { work: "work" + term, need };
   }
@@ -78,25 +82,41 @@ export function fundingOptions(list: Choice[], target: Choice) {
         !a.blocked &&
         (key === "teachMove-" ? a.id.startsWith(key) : a.id === key),
     );
-    if (choice) choices.push(choice);
+    if (choice && (target.fundWindow === undefined || choice.months <= target.fundWindow)) choices.push(choice);
   }
   return choices;
 }
 
-// Equal prices share a contract only when they also share the same ways
-// to fund it. An offer on a closed desk must not hide one on the active desk.
+type Quote = { target: Choice; job: Choice; full: boolean };
+type Plan = Quote & { alternatives: Quote[]; others: Choice[] };
+
+// Keep distinct durations selectable, but show the shortest affordable route first.
+// Funding with a reserved crop must never inherit the option to sell that crop.
 export function fundingPlans(list: Choice[], visible: ReadonlySet<string>) {
-  const plans = new Map<string, { job: Choice; full: boolean; others: Choice[] }>();
-  const seen = new Set<string>();
+  const plans = new Map<string, Plan>();
+  const groups = new Map<string, Plan>();
   for (const a of list) {
     if (!a.funding || !visible.has(a.id)) continue;
     const others = fundingOptions(list, a);
     const job = others.pop();
-    if (!job || job.id !== a.funding.work) continue;
-    const key = [a.price, ...others.map(o => o.id)].join("/");
-    if (seen.has(key)) continue;
-    seen.add(key);
-    plans.set(a.id, { job, full: job.months === a.funding.need, others });
+    if (!job) continue;
+    if (job.id !== a.funding.work) {
+      if (a.fundWindow !== undefined) plans.set(a.id, { target: a, job, full: false, others, alternatives: [] });
+      continue;
+    }
+    const key = [job.text, ...others.map(o => o.id)].join("/");
+    const quote = { target: a, job, full: job.months === a.funding.need };
+    const plan = groups.get(key);
+    if (!plan) {
+      groups.set(key, { ...quote, others, alternatives: [] });
+    } else if (quote.target.price! < plan.target.price!) {
+      if (job.id !== plan.job.id)
+        plan.alternatives.unshift({ job: plan.job, target: plan.target, full: plan.full });
+      Object.assign(plan, quote);
+    } else if (job.id !== plan.job.id && !plan.alternatives.some(q => q.job.id === job.id)) {
+      plan.alternatives.push(quote);
+    }
   }
+  for (const plan of groups.values()) plans.set(plan.target.id, plan);
   return plans;
 }

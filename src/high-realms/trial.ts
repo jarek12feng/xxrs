@@ -1,7 +1,7 @@
 import { canGraft } from "./orchard";
 import { weaveResult } from "./relic-weave";
 import { rubbed } from "../insights/lessons";
-import { saveTrack, detour } from "./expeditions";
+import { saveTrack, detour, raceNotice } from "./expeditions";
 import { intervene, trace } from "../puzzles/insight";
 import { customScale } from "../puzzles/scales";
 import { aidPuzzle, insight } from "../puzzles/intervention";
@@ -105,6 +105,13 @@ export function trial(
     : risk
       ? "押神念 · 失手伤一重"
       : "押" + (upper ? "一枚上品" : "十二中品") + " · 解对退还";
+  const familiar = k === "trialBank" && (p.has("fordRule") || p.has("lesson-ruler"));
+  const pledgeMonths = familiar ? 3 : 6;
+  const alternative = !risk && !protectedSeal && (need || upper);
+  const terms = retry + " · 落印 1 月" + (alternative
+    ? (need ? "（" + need + "）" : "") + " · 神念代押" +
+      (s.injury >= 3 ? "须先疗伤，" : "") + "连落印共 " + (pledgeMonths + 1) + " 月，失手伤一重"
+    : "");
   if (!d) {
     const intro =
       raid?.intro ??
@@ -130,7 +137,7 @@ export function trial(
     const study = add(
       "study",
       hall ? "入" + seals[k].title.split(" · ").at(-1) + "阵" : "静观阵纹",
-      retry,
+      [terms, !raid && raceNotice(s, t.place, 0)].filter(Boolean).join(" · "),
       () => {
         (v.drafts ??= []).push({
           key: k,
@@ -141,7 +148,7 @@ export function trial(
         });
         b.last = protectedSeal
           ? "拓片贴上阵眼，亮起一层护纹。此印初试不必押石。"
-          : retry + "。";
+          : terms + "。";
       },
     );
     if (!raid) {
@@ -324,14 +331,7 @@ export function trial(
         "",
         teacher ? 0 : 2,
       );
-    if (
-      !risk &&
-      !protectedSeal &&
-      (need || upper) &&
-      view.verdict !== undefined
-    ) {
-      const familiar =
-        k === "trialBank" && (p.has("fordRule") || p.has("lesson-ruler"));
+    if (alternative && view.verdict !== undefined) {
       add(
         "fund",
         familiar ? "循旧尺，以神念代押" : "以神念代押",
@@ -343,7 +343,7 @@ export function trial(
             : "你留下一缕神念，连上阵眼。";
         },
         s.injury >= 3 ? "先收念疗伤" : "",
-        familiar ? 3 : 6,
+        pledgeMonths,
       );
     }
   }

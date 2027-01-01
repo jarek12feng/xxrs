@@ -11,7 +11,7 @@ import { formPlan, vesselName } from "../insights/combat";
 import { openingBeat, recommendedForm } from "../insights/scouting";
 import { lessons } from "../insights/lessons";
 import { canPrepare } from "../insights/prepare";
-import { trialWard } from "./ordeals";
+import { gateReceipt, studentWard, trialWard } from "./ordeals";
 import { canChannelThunder, gateLegacy, keeperLegacy } from "./relic-weave";
 import { cultivationStageIndex } from "../progression/cultivation";
 import { crossingStyle } from "./crossing-style";
@@ -183,6 +183,7 @@ export function combat(p: Page, review?: Move) {
       const flow = channelExchange(current, channel, usingMain ? main : null, exposed);
       if (flow) adjustments.push(flow);
     }
+    const toolsStart = adjustments.length;
     const reaction = vesselTurn(echo, move, correct);
     if (reaction) shift(reaction.damage, reaction.incoming, reaction.note);
     const vessel = vesselResponse(context, move, art, !!plan?.skill.gain);
@@ -196,6 +197,16 @@ export function combat(p: Page, review?: Move) {
         s.treasures.artifacts.includes(h.vessel) && (v.spentTool !== h.vessel || has("toolFixed")))
       flourish.tool = h.vessel;
     const cadence = resonate(s, move, expected, adjustments, tool => { flourish.tool = tool; });
+    let advantage = "", largest = 0;
+    for (let i = toolsStart; !concealed && i < adjustments.length; i++) {
+      const a = adjustments[i]!;
+      if (a.phase !== "exchange" || (a.whenCorrect && !correct)) continue;
+      const weight = Math.abs(a.damage) + Math.abs(a.incoming);
+      if (weight > largest && a.note) {
+        advantage = a.note;
+        largest = weight;
+      }
+    }
     const charged = adjustments
       .filter(a => a !== trial)
       .map((a) => a.note)
@@ -290,8 +301,7 @@ export function combat(p: Page, review?: Move) {
       );
     if (
       key === "protect" &&
-      c?.mission === "returned" &&
-      canHelp(c) &&
+      c && studentWard(s) &&
       d.turn < 2
     )
       shift(
@@ -617,6 +627,7 @@ export function combat(p: Page, review?: Move) {
       move,
       charged,
       trialNote: trial?.note,
+      advantage,
       missed: aim?.missed,
       result,
       chainHint: continuation &&
@@ -805,6 +816,8 @@ export function combat(p: Page, review?: Move) {
     if (forge) forge.charge = 0;
     const grown = finishResonance(s, win);
     e.finish(win);
+    if (win && (key === "split" || key === "protect"))
+      b.last += gateReceipt(s, key, d.turn) + "。";
     if (grown) b.last += " " + grown;
     const carving = v.inscriptions?.at(-1);
     if (carving && (d.turn || !withdraw)) carving.spent = true;
@@ -990,7 +1003,8 @@ export function combat(p: Page, review?: Move) {
   if (school) frame.reading += (frame.reading.endsWith("。") ? "" : "。") + school.rule;
   for (const c of choices) {
     const preview = insight.describe(c.forecast, c.move, c.charged || c.technique || "", c.id, c.chainHint);
-    const prefix = c.formHint ? c.formHint + " · " : "";
+    const highlight = c.advantage && !preview.hint.includes(c.advantage) ? c.advantage : "";
+    const prefix = [c.formHint, highlight].filter(Boolean).map(x => x + " · ").join("");
     const entry = add(c.id, c.name, prefix + preview.hint, () => play(c));
     entry.prediction = preview.prediction && prefix + preview.prediction;
     if (c.chainHint) entry.schoolForm = main;

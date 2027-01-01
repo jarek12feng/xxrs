@@ -443,6 +443,10 @@ it("按实际缺口给出工期，工钱到账后才由本人决定是否买，�
   expect([...plans.keys()]).toEqual([quote.id]);
   expect(plans.get(quote.id)).toMatchObject({ job: { id: "work8" }, full: true });
   expect([...fundingPlans(both, new Set([same.id])).keys()]).toEqual([same.id]);
+  const longer = { ...quote, id: "longer", price: 6000, funding: { work: "work12", need: 12 } };
+  const grouped = fundingPlans([...list, longer], new Set([quote.id, longer.id]));
+  expect([...grouped.keys()]).toEqual([quote.id]);
+  expect(grouped.get(quote.id)?.alternatives[0]?.target.id).toBe("longer");
   const limited = { ...quote, id: "limited", funding: { work: "work4", need: 8 } };
   expect(fundingPlans([limited, ...list], new Set([limited.id])).get(limited.id)?.full).toBe(false);
   expect(JSON.stringify(s)).toBe(before);

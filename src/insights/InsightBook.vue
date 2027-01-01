@@ -17,7 +17,7 @@ import {
 import { leadText, missed, visibleLead } from "./trail";
 import { affinityHint } from "./affinity";
 import { vesselTrail } from "./treasures";
-import { challenges, counsel, onward, type Approach } from "./bearings";
+import { challenges, compareForms, counsel, onward, type Approach } from "./bearings";
 import { signatureHint } from "./turning";
 import { lasting, requiresSequence } from "./encounter";
 import { canPrepare } from "./prepare";
@@ -65,6 +65,8 @@ const condition = computed(() =>
     ? "依兆蓄势再破招"
     : "前三合破招或依兆拆阵",
 );
+const comparison = computed(() => choice.value && known.value.has(choice.value)
+  ? compareForms(props.game, choice.value, target.value) : undefined);
 const facing = computed(() => advice.value?.notes.get(choice.value));
 const best = computed(() => advice.value?.best);
 const path = computed(() => onward(props.game, choice.value));
@@ -352,6 +354,13 @@ function take() {
                 <p v-else>用式时机 · {{ trigger(choice) }}破招</p>
                 <span v-if="facing?.local || facing?.counters">{{ condition }}，可再借一分力。</span>
                 <span v-if="boost.pair && boost.armed">已与「{{ bond.name }}」合参。</span>
+              </div>
+              <div v-if="comparison" class="recipe" data-compare>
+                <strong>同招试演 · {{ comparison.move }}</strong>
+                <p v-for="(line,i) in comparison.lines" :key="line.key">
+                  {{ i ? "改携" : "正携" }}「{{ line.name }}」{{ line.when }} · {{ line.effect }}{{ line.tool ? " · 在御" + line.tool : "" }}
+                </p>
+                <small>双方满势，按破招推演。只计招式加成，实战减伤不超过来势。</small>
               </div>
               <small v-if="lasting[choice] && !closed" class="affinity"
                 >破境后无须携式 · {{ lasting[choice] }}</small

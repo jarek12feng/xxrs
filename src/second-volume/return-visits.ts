@@ -28,7 +28,7 @@ export function chiRoad(s: State) {
           : o.map && !o.alone
             ? s.story.choice === "self"
               ? "青石遗府同去同回，丹留在你手里。"
-              : "你们从石台上带回了同一张方子。"
+              : "当年你们合过水图。石匣里没了丹，匣底那张方子，一人抄了一份。"
             : o.invited && o.alone
               ? "青石渡的船没有等你们一道走。"
               : "那年入府，你独自走过石梁。";

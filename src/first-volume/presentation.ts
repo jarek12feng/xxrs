@@ -305,7 +305,12 @@ export function setting(s: State, landing = "") {
         return show(
           room,
           "听松山 · 船信",
-          "严策买下了第二张图，第" + e.vault + "月能到石台。第204月末船离岸。",
+          (s.month >= e.vault ? "严策已到石台。" : "严策第" + e.vault + "月能到石台。") +
+            (s.month === 204 ? "本月末船，" : "第204月末船，") +
+            (!f.trial ? "先出山历练，再往石涧。" : s.injury >= 3 ? "须先养伤。" :
+              (f.cutoff ? "循旧路入府" : "往石涧寻晶髓") + "需" + (f.entry ? 2 : 10) + "石、三月。") +
+            (s.pills ? "已有丹，取髓后回山凝元。" : f.herb ? "玉髓芝在手，误期仍可开炉。"
+              : f.crop ? "误期可回药圃守芝炼丹。" : "误期仍可去药庐育芝炼丹。"),
           "",
           book,
         );
@@ -605,7 +610,7 @@ export function setting(s: State, landing = "") {
         f.late && f.key
           ? "瓶子还在船上。"
           : f.late && !f.key
-            ? "铜环刚断，石阶上有湿脚印。严策还没走远。"
+            ? s.month + 3 < e.swallow ? "铜环刚断，石阶上有湿脚印。严策还没走远。" : "石阶上的脚印早干了。匣底露出几行小字。"
             : f.key
               ? "匣底铜销回弹。托门、开环、送瓶各需一息。"
               : "我也等了十年。你拿了晶髓，丹匣让给我。",
@@ -618,13 +623,13 @@ export function setting(s: State, landing = "") {
         f.late ? ferry : vault,
         "一丹两命",
         f.lost
-          ? "空匣底下还刻着一张方子。"
+          ? f.map && !f.alone ? "我抄在水图背面了。纸给你，趁着天还亮，再拓一份带回山去。" : "空匣底下还刻着一张方子。"
           : f.map && s.pills
             ? "你还有一枚？让我看看……真的。那我就收下这瓶了？"
             : f.map
               ? "我想筑基，想去雾岭找我爹。可这枚丹给了我……你自己怎么办？"
               : "瓶里只有一枚成丹。匣底刻着丹方。",
-        f.map && !f.lost ? "陆迟" : "",
+        f.map && !f.alone ? "陆迟" : "",
         f.lost ? book : pill,
       );
     case "dose":

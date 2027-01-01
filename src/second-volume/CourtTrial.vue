@@ -180,7 +180,7 @@ watch(() => props.locked, locked => { if (!locked) focus(); }, { immediate: true
       <button v-if="playing" :disabled="locked" @click="undo">退回一合</button>
       <button v-if="alreadyEnded" data-retry :disabled="locked" @click="reset(battle.round-1)">回到第 {{ battle.round }} 合</button>
       <button v-else data-retry :disabled="locked" @click="reset(selected)">从介入处重试</button>
-      <button data-leave :disabled="locked" @click="finish">退开，任他走完</button>
+      <button data-leave :disabled="locked" @click="finish">{{ battle.status === 'win' ? '收回分念，回剑架旁' : '退开，任他走完' }}</button>
     </div>
   </section>
 </template>

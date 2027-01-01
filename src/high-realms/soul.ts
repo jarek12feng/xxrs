@@ -140,7 +140,7 @@ export function soul(p: Page) {
         "收回分念，赴门前茶约",
         has("teacher") || has("discipleLaw")
           ? "看清潮图与战帖"
-          : "看清潮图与战帖 · 暂不收徒",
+          : "师门可先传艺或收徒 · 赴约便辞别少年",
         () => {
           if (
             !v.tide &&
@@ -160,9 +160,9 @@ export function soul(p: Page) {
           );
         },
       );
+      const letters = p.list.length;
       if (!has("teacher") && !has("discipleLaw")) {
-        p.frame.story += " 古渡石亭里，常有个少年捧着空白的经书来听钟。";
-        add("teachOne", "隔水传他一招", "授一式，不收徒", () => {
+        add("teachOne", "隔水传古渡少年一招", "授一式，不收徒", () => {
           mark("discipleLaw");
           p.b.last =
             "少年反复比着你的手势。人已经看不见了，渡口的水还在一圈圈荡开。";
@@ -188,6 +188,10 @@ export function soul(p: Page) {
           "",
           3,
         );
+      for (const letter of p.list.slice(letters)) {
+        letter.section = "师门";
+        letter.side = true;
+      }
       break;
     case "tea": {
       const guest = qin && has("qinGift");
@@ -642,7 +646,7 @@ export function soul(p: Page) {
       break;
     case "middle":
       show(
-        "元婴中期 · 三峰齐鸣",
+        "三峰齐鸣",
         "分念归窍的瞬间，听松三峰同时亮灯。灯下七道脉纹，正是古渡那七张引荐帖。",
         "tingsong-empty-v1",
         "",

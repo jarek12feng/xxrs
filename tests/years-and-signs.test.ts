@@ -1,3 +1,4 @@
+import { fundingOptions } from "../src/economy/funding";
 import { toDecision } from "./walk-old-places";
 import { beforeInsights } from "./before-atlas";
 import { bladeLead } from "../src/high-realms/tide-blade";
@@ -333,6 +334,12 @@ it("沉钟可窥潮纹剑，枯荣引火须带着灵瓶，花开当月仍需争�
   const lead = bladeLead(frames.bell!)!;
   expect(lead.art).toContain("引血归根");
   expect(lead.fire).toContain("枯荣");
+  const poor = structuredClone(s);
+  transfer(poor, -poor.stones);
+  const offers = highView(poor).list;
+  const blankOffer = offers.find(a => a.id === "embryo")!;
+  expect(blankOffer.blocked).toContain("封室");
+  expect(fundingOptions(offers, blankOffer).every(a => a.months === 0)).toBe(true);
   const start = highView(s).list;
   expect(start.find((a) => a.id === "lotus")?.hint).toContain("将错过取剑胚");
   expect(start.find((a) => a.id === "embryo")?.hint).not.toContain("错过");

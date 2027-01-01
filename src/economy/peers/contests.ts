@@ -339,12 +339,13 @@ export function peerChoices(p: Page) {
       short(s, high ? 0 : share, high ? share : 0),
     );
   }
-  if (!v.duel && p.frame.story.length < 85)
-    p.frame.story +=
-      " " +
-      (partner
-        ? "贺崇把自己的玉牌与" + name + "的叠在了一处。"
-        : vow(s, key, id));
+  if (!v.duel) {
+    const words = partner
+      ? "贺崇把自己的玉牌与" + name + "的叠在了一处。"
+      : vow(s, key, id);
+    if (v.scene === "emerge") a.hint = words + " " + a.hint;
+    else if (p.frame.story.length < 85) p.frame.story += " " + words;
+  }
 }
 export function settleDeals(s: State, old: State) {
   const key = atSite(old);

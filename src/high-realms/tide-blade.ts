@@ -93,7 +93,7 @@ export function forgeBlade(p: Page, pool = false) {
           "blade",
         );
       },
-    );
+    ).fundWindow = left - lotusWindow;
   if (s.itemGrowth.golden.blade !== "embryo") return;
   const sense = Math.max(42, s.sense);
   const swap = swapNote({ ...s, sense }, "tideBlade");
@@ -122,7 +122,7 @@ export function forgeBlade(p: Page, pool = false) {
       swift.months,
       "持剑争首采 · " + swap,
       () => temper("火沿" + signNames[form.sign] + "旧纹走了一周，莲瓣刚开。"),
-    );
+    ).fundWindow = left - swift.months;
   buy("sword", "温养潮纹剑", ordinary.price, ordinary.months, swap, () =>
     temper(""),
   );

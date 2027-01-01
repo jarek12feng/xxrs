@@ -33,6 +33,23 @@ function tick(s: State) {
   volumeMonth(s);
   return s;
 }
+function failedCore(s: State, next: State) {
+  const a = s.ascension!;
+  const g = next.goldenCore;
+  const gain = Math.min(10, g.attempts * 5) - Math.min(10, s.goldenCore.attempts * 5);
+  // Only replay a pulse whose recorded strain increased. A later cure can erase it.
+  const strain = a.history.map(line => Number(/紊乱 (\d+)。$/.exec(line)?.[1]));
+  const step = [2, 1].find(i => strain[i] > strain[i - 1]) ?? 0;
+  const pulse = step > 0 ? corePulse({ ...s, ascension: { ...a, step } }) : undefined;
+  const lesson = !a.strain ? "行气无误" : "紊乱 " + a.strain + " 重";
+  const retry = a.strain && pulse && !a.history[step]!.includes("强行推动")
+    ? ["", "第二息", "第三息"][step] + ({ apart: "两流离散，宜合脉", tangled: "两流相绞，宜错开", leaking: "丹气外泄，宜收息", cracking: "丹壳内裂，宜分流" })[pulse.sign] + "。"
+    : "";
+  return lesson + "，把握 " + g.lastChance + "%，丹气未凝。" + retry +
+    "耗丹一枚，伤二重。" + (gain ? "体悟 +" + gain + "。" : "体悟已满。") +
+    "灵地仍在" + (s.goldenCore.guard ? "，护持已用" : next.workshop.ward ? "，护脉丹尚在" : "") +
+    "。先养伤，再去药圃备药。";
+}
 export function formation(p: Page) {
   const { v, g, s, q, f, show, go, add, main, won, fight, pay, cost } = p;
   function service(id: string, label: string, a: GoldenAction) {
@@ -83,7 +100,7 @@ export function formation(p: Page) {
         b.last =
           next.realm === 2
             ? "金丹凝定，第一口丹息化成了云。"+(next.second!.flags.trueCore?"丹纹无漏，悟得「无漏金身」。第二合换招破敌，丹纹自会护身反震。":"")
-            : "烛焰一颤，丹气散尽。丹药已耗，灵地还在。下次认准丹纹，外泄则收、内裂则分。可先备护脉阵。";
+            : failedCore(s, next);
       }
       return next;
     };
@@ -283,19 +300,23 @@ export function formation(p: Page) {
             1,
           );
         if (!g.guard) {
-          if (!s.workshop.ward)
+          const guard = goldenQuote(s, { kind: "guard" });
+          const pillPrice = 20;
+          const total = pillPrice + guard.stones;
+          if (guard.ward && !s.workshop.ward)
             add(
               "buyWard",
               "购护脉丹",
-              "20 石 · 请护持时用",
+              pillPrice + " 石购丹，另付 " + guard.stones + " 石请人 · 共 " + total + " 石、" + guard.months + " 月" +
+                (s.stones < total ? " · 尚差 " + (total - s.stones) + " 石" : ""),
               () => {
-                pay(20);
+                pay(pillPrice);
                 s.workshop.ward++;
-                go("core", "你收好护脉丹。", "apothecary-bell");
+                go("core", "护脉丹已入囊。还须请人布阵，才有护持。", "apothecary-bell");
               },
-              cost(20),
+              cost(pillPrice),
             );
-          else service("guard", "请人护持", { kind: "guard" });
+          else service("guard", g.guardCredit ? "凭旧诺请人护持 · 免丹免石" : "请人护持", { kind: "guard" });
         }
         if (!g.temper)
           service("temper", "温养 · " + daoForms[main].name, {

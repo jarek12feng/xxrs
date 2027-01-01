@@ -1,3 +1,4 @@
+import { compareForms } from "../src/insights/bearings";
 import { rideWave } from "../src/combat";
 import { pivot, signatureHint } from "../src/insights/turning";
 import {
@@ -126,6 +127,12 @@ it("携式不刷新世界，不能在交锋、渡雷、阵中临时改招，错�
   expect(act(a, "insight-off", "one")).toBe(a);
   expect(act(a, "insight-seal")).toBe(a);
   const b = play(a, "insight-pearl");
+  const before = JSON.stringify(b);
+  const pair = compareForms(b, "seal", { id: "split", name: "裂界关", kind: "array" });
+  expect(pair?.lines.map(l => l.key)).toEqual(["pearl","seal"]);
+  expect(pair?.move).toBeTruthy();
+  expect(pair?.lines[0].effect).not.toEqual(pair?.lines[1].effect);
+  expect(JSON.stringify(b)).toBe(before);
   expect(b.qiJourney.volume!.mantra).toBe("pearl");
   expect(play(b, "insight-off").qiJourney.volume!.mantra).toBeUndefined();
   for (const v of [

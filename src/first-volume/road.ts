@@ -591,7 +591,7 @@ export function road(p: Page) {
         });
       add(
         "enter",
-        f.guardian ? "再战守台石傀" : "独闯青石内府",
+        f.guardian ? "再战守台石傀" : f.map && !f.alone ? "我来破阵，陆迟接应" : "独闯青石内府",
         f.guardian ? "沿旧路入阵" : "连过两阵 · 独得阵枢",
         () => begin(p, f.guardian ? "lord" : "idol"),
       );

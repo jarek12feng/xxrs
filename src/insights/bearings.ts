@@ -1,10 +1,13 @@
+import { formPlan, trigger, vesselName, strengths } from "./combat";
+import { moves } from "../combat/types";
+import { combatUnit } from "../combat/scale";
 import type { State } from "../world";
 import { opponent, rivals } from "../first-volume/encounters";
 import { yanHere } from "../first-volume/ledger";
 import type { Foe } from "../first-volume/state";
 import { opponents, type Enemy } from "../second-volume/opponents";
 import { response, weakness, threat } from "./encounter";
-import { fit, recommendedForm } from "./scouting";
+import { fit, openingBeat, recommendedForm } from "./scouting";
 import { learned, lessons, chambers, type Chamber } from "./lessons";
 import { inner, missed, visibleLead } from "./trail";
 import { nextTrail } from "../high-realms/shortcuts";
@@ -12,6 +15,7 @@ import { nextTrail } from "../high-realms/shortcuts";
 export interface Approach {
   id: string;
   blocked: string;
+  section?: string;
   foe?: Enemy | { name: string; kind: string };
 }
 export interface Challenge {
@@ -47,8 +51,8 @@ export function challenges(
       options.some((a) => !a.blocked && a.id === "knock")
     )
       foes.set("split", { id: "split", name: "裂界关", kind: "array" });
-    for (const { id, foe, blocked } of options) {
-      if (!foe || blocked) continue;
+    for (const { id, foe, blocked, section } of options) {
+      if (!foe || blocked || section) continue;
       const enemy = typeof foe === "string" ? opponents[foe] : foe;
       const key = typeof foe === "string" ? foe : id;
       foes.set(key, { id: key, name: enemy.name, kind: enemy.kind });
@@ -99,6 +103,32 @@ export function counsel(s: State, foe: Challenge, known: ReadonlySet<string>) {
     best: recommendedForm(s, foe.id, foe.kind, notes),
     hint: weakness(threat(foe.id, foe.kind)).hint,
   };
+}
+
+// Compare the same successful response, at full strength. These are the
+// form's own modifiers before caps, armour and other sources are applied.
+export function compareForms(s: State, key: string, foe?: Challenge) {
+  const v = s.qiJourney.volume;
+  if (!v?.mantra || key === v.mantra || !learned(s, key) || !learned(s, v.mantra)) return;
+  const opening = foe && openingBeat(s, foe.id);
+  const move = opening?.answer ?? lessons[key]!.move;
+  const previous = opening?.prepare ?? "";
+  const beat = opening && { ...opening, impact: true };
+  const turn = { hp: 1, enemy: 1, turn: opening ? 1 : 0 };
+  const unit = combatUnit(s.realm);
+  const lines = [v.mantra, key].map(mantra => {
+    const sample = { ...s, qiJourney: { ...s.qiJourney, volume: { ...v, mantra } } };
+    const effect = formPlan(sample, turn, previous, beat, foe?.id, foe?.kind)?.(move).resolve(true);
+    const a = lessons[mantra]!;
+    const note = [
+      effect?.damage && (effect.damage > 0 ? "破敌 +" : "破敌 ") + effect.damage * unit,
+      effect?.incoming && (effect.incoming < 0 ? "减伤 " : "多承伤 ") + Math.abs(effect.incoming) * unit,
+      effect?.preserve && "保命",
+    ].filter(Boolean).join("、") || "此招无攻防加成";
+    return { key: mantra, name: a.name, when: trigger(mantra), effect: note,
+      tool: strengths(s, mantra).armed ? vesselName(a.tool) : "" };
+  });
+  return { move: (opening ? moves[opening.prepare] + "后接" : "首合") + moves[move], lines };
 }
 
 const continuations = new Map<string, string[]>();
