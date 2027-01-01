@@ -1,7 +1,7 @@
 import { offering } from "../insights/treasures";
 import { swapNote } from "../equipment/volume-loadout";
 import { cash, transfer } from "../economy/holdings";
-import { lives } from "../timeline/cultivators";
+import { lifeAt, lives } from "../timeline/cultivators";
 import { auction, prepareBid, seats as auctionSeats } from "./bidding";
 import type { Page } from "./page";
 export function sea(p: Page) {
@@ -352,7 +352,9 @@ export function sea(p: Page) {
             ? "顾沧遥将公图压在掌下。“古渡第三痕，你画得准。回舟的下游归我守。这一掌，敢不敢赌潮眼？”"
             : privateMap
               ? "顾沧遥掌心三道水痕，与你袖里的私图严丝合缝。“原来你也摸清了这一路。来，赌一回潮眼！”"
-              : "顾沧遥卷起衣袖，掌心三道裂口。“你已能入谷。这一掌，赌的是下一回碎丹用的潮眼。”"
+              : lifeAt(lives.gu, s.month).stage === "元婴"
+                ? "顾沧遥将潮铃悬在掌上，满谷水声一静。“就用金丹后期的掌力。你若接得住，便请先择。”"
+                : "顾沧遥卷起衣袖，掌心三道裂口。“你已能入谷。这一掌，赌的是下一回碎丹用的潮眼。”"
           : "前代擂主的掌痕还在。一波回潮压下，紧接着又是一波。",
         "court-empty-v1",
         here ? "顾沧遥" : "",

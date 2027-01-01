@@ -4,19 +4,19 @@ import type { SoundCue } from "../sound-cues";
 type Method = Exclude<Adventure["method"], "none">;
 export const rescueBeats = {
   medicine: [
-    "逆水步 · 踏入回流",
-    "药工　“闻到了……是甜叶！”",
-    "扶住药工，循水痕退回",
+    "药工　“石门又落了……我出不去！”",
+    "你捏碎甜叶，药香飘进门缝。阵铃慢了下来。",
+    "你扶起药工。“靠着我，慢慢下。”",
   ],
   guide: [
-    "陆迟　“绳给我，等第二声！”",
-    "归绳截阵 · 收绳！",
-    "陆迟　“接住了！往这边走！”",
+    "守祠妖修　“我撑着门！快把药工带出去！”",
+    "陆迟　“我来收绳！你去扶他！”",
+    "你架起药工，一步步退下石阶。",
   ],
   ward: [
-    "伏肩劲 · 沉肩抵门",
-    "守祠者　“撑住！我来拉他！”",
-    "石门落定，两人脱险",
+    "守祠妖修　“搭把手！他还在门底下！”",
+    "你沉肩抵住断门。第三声铃响，石门停了。",
+    "药工攀住你的肩，终于跨过门槛。",
   ],
 } satisfies Record<Method, string[]>;
 export const rescueAccents: Record<Method, SoundCue> = {

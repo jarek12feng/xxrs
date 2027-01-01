@@ -1,6 +1,7 @@
 import { duelCast, duelMana, planDuel, startDuelPools, validDuelPools, type DuelPools, type DuelView } from "./duel";
 import {creatureOf, type SparOpponent} from "./creatures";
 import { arenaStyles } from "./arena-styles";
+import { combatUnit } from "./scale";
 import { storyStyles } from "./story-styles";
 import { anomalyStyles } from "./anomaly-styles";
 import { crossingStyles } from "./crossing-styles";
@@ -20,11 +21,11 @@ export const rivalStyles = {
   ...guestStyles,
   祝庭: style({technique:"封府印",treasure:"锁江图",motion:"riverSeal",color:"#b8b3ea",school:"array",temper:"patient",mana:5,focus:2,opening:"千丝垂江",gather:"落印",finisher:"画地封灵",preferred:"discern"}),
   苏婉宁: style({technique:"观澜诀",treasure:"照水盘",motion:"moonMirror",color:"#99e9ee",school:"spell",temper:"careful",mana:7,focus:2,opening:"映月",gather:"回照",finisher:"两月同沉",preferred:"discern"}),
-  叶照: style({technique:"七钉镇元诀",treasure:"定潮钉",motion:"sevenPins",color:"#eedb8c",school:"array",temper:"patient",mana:7,focus:2,opening:"布星",gather:"钉虚",finisher:"七星并落",preferred:"guard"}),
+  叶照: style({technique:"七钉镇元诀",treasure:"定潮钉",motion:"sevenPins",color:"#eedb8c",school:"array",temper:"patient",mana:7,focus:2,opening:"布星",gather:"钉虚",finisher:"群星并落",preferred:"guard"}),
   罗砺: style({
     support: "guard",
     technique: "护舟刀诀",
-    treasure: "压舷铁环",
+    treasure: "赤葫双飞刀",
     motion: "cleave",
     color: "#ffb670",
     school: "body",
@@ -113,14 +114,14 @@ export const rivalStyles = {
   顾沧遥: style({
     finisherForm: "orbit",
     technique: "卸潮掌法",
-    treasure: "镇堤山印",
+    treasure: "镇堤潮铃",
     motion: "mountain",
     color: "#79f4e6",
     school: "body",
     temper: "careful",
     mana: 7,
     focus: 2,
-    opening: "浮印护臂",
+    opening: "举铃引浪",
     gather: "叠掌回流",
     finisher: "推山镇海",
     preferred: "guard",
@@ -228,16 +229,16 @@ export const rivalStyles = {
   }),
   阙行舟: style({
     technique: "藏锋诀",
-    treasure: "双鸣刀",
+    treasure: "双鸣剑",
     motion: "twin",
     color: "#ffca92",
     school: "blade",
     temper: "patient",
     mana: 7,
     focus: 2,
-    opening: "半刀问路",
+    opening: "半剑问路",
     gather: "藏锋听响",
-    finisher: "刀鸣两度",
+    finisher: "剑鸣两度",
     preferred: "strike",
   }),
   古渡新魁: style({
@@ -333,6 +334,7 @@ export function rivalLoadout(name: keyof typeof rivalStyles | keyof typeof story
   return { artifact: data.artifact.name, technique: data.technique };
 }
 function available(version: number, style: NonNullable<ReturnType<typeof profile>>) {
+  if (style === storyStyles.俞枭) return version >= 201;
   if (addedIn169.has(style)) return version >= 169;
   if (addedIn164.has(style)) return version >= 164;
   if ("energy" in style) return version >= 163;
@@ -398,7 +400,7 @@ export function rivalIntent(d: Readonly<BattleState>, name: string, maximum: num
   const tactic = skill.tactic;
   const melee =
     style.close &&
-    (isOrdinary(style) || arenaOpponents.has(style) || d.enemyScale === 10) &&
+    (isOrdinary(style) || (arenaOpponents.has(style) && (d.enemyScale ?? 1) < combatUnit(2)) || d.enemyScale === 10) &&
     ["probe", "build", "counter", "desperate"].includes(tactic);
   return {
     style,

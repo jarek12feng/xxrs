@@ -97,6 +97,41 @@ describe("两卷共用的主线、战斗与行迹", () => {
       highView(scenes.get("ridgeEnd")!).list.some((x) => x.id === "ask"),
     ).toBe(false);
   });
+  it("俞枭持三纹逆水刀，旧档保留原先对局，离场后不再沿用旧招", () => {
+    const s = scenes.get("blood-fight")!;
+    const d = s.high!.duel!;
+    expect(d.name).toBe("俞枭");
+    expect(d.rival?.history).toBe("");
+    const after = act(s, "guard");
+    expect(after.qiJourney.volume!.last).toContain("俞枭 · 挑水起刃");
+    expect(after.high!.duel!.rival?.history).toBe("g");
+    expect(after.high!.duel!.rival!.pools.mana).toBeLessThan(d.rival!.pools.mana);
+    expect(validState(after)).toBe(true);
+    expect(act(migrateSave(after)!, "auto")).toEqual(act(after, "auto"));
+    const missing = structuredClone(after);
+    delete missing.high!.duel!.rival;
+    expect(validState(missing)).toBe(false);
+    const old = { ...missing, version: 200 };
+    const resumed = migrateSave(old)!;
+    expect(resumed.high!.duel).toEqual(old.high!.duel);
+    expect(old.high!.marks).not.toContain("legacyXiao");
+    expect(resumed.high!.marks).toContain("legacyXiao");
+    expect(validState(resumed)).toBe(true);
+    const out = act(resumed, "withdraw");
+    expect(out.high!.duel).toBeNull();
+    expect(out.high!.marks).not.toContain("legacyXiao");
+    expect(validState(out)).toBe(true);
+    expect(() => migrateSave({ ...after, version: 200 })).toThrow();
+  });
+  it("天炉夺晶连攻遭回锋，双鸣剑次数、招解与实战回报一致", () => {
+    const fight = scenes.get("forgeLand-fight")!;
+    const read = act(act(fight, "strike"), "strike");
+    const before = read.high!.duel!.rival!.pools.uses;
+    expect(highView(read).frame.cast?.artifact).toBe("双鸣剑");
+    const answer = act(read, "discern");
+    expect(answer.qiJourney.volume!.last).toContain("双鸣剑发动");
+    if (answer.high!.duel) expect(answer.high!.duel.rival!.pools.uses).toBe(before - 1);
+  });
   it("同种子、同对手、换御器和改修，真实可用招式和攻防会变", () => {
     const at = scenes.get("contest")!,
       plain = act(at, "geartideSeal"),

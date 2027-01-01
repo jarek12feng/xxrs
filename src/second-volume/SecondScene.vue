@@ -20,7 +20,9 @@ import CarriedTools from "./CarriedTools.vue";
 import FieldMirror from "./FieldMirror.vue";
 import FieldPose from "./FieldPose.vue";
 import VolumeRival from "../presentation/VolumeRival.vue";
-import { rivalStudy, volumeRivalSheet } from "../presentation/volume-rival";
+import { gathersPower, rivalStudy, volumeRivalSheet, volumeStroke } from "../presentation/volume-rival";
+import VolumeCast from "../presentation/VolumeCast.vue";
+import { peerRealm } from "./peer-realm";
 import DuelStroke from "../first-volume/DuelStroke.vue";
 import { exchangeMotion, fieldGesture } from "./staging";
 import { company } from "./company";
@@ -213,6 +215,9 @@ const actor = computed(() => {
   return person.value?.src ?? "/art/" + (guardian.value?.art || "conclave/spirit-array-stone-v1") + ".webp";
 });
 const fieldRival = ref<InstanceType<typeof VolumeRival>>();
+const forgeRival = ref<InstanceType<typeof VolumeRival>>();
+const fieldCast = ref<InstanceType<typeof VolumeCast>>();
+const shape = computed(() => d.value && person.value ? volumeStroke(speaker.value) : undefined);
 const combatFigure = computed(() => !!d.value && !!person.value &&
   !!volumeRivalSheet(speaker.value, actor.value));
 const study = computed(() => reading.value && d.value
@@ -405,9 +410,12 @@ async function take(action: string, returnTo?: string) {
     const flair = late.value?.duel && props.game.social.gender==="male"
       ? (data.value as ReturnType<typeof highView>).list.find(a => a.id === action)?.flourish
       : undefined;
-    if (fieldRival.value && action !== "withdraw") {
+    const lesson = action === "watch" && forgeRival.value;
+    if ((lesson || fieldRival.value || fieldCast.value) && action !== "withdraw" && hasAction(action)) {
       const before = props.game;
-      await fieldRival.value.exchange(swift.value && action === "auto");
+      const quick = swift.value && action === "auto";
+      if (lesson) await lesson.exchange(false);
+      else await Promise.all([fieldRival.value?.exchange(quick), fieldCast.value?.exchange(quick)]);
       if (gone || props.paused || props.busy || props.game !== before) return;
     }
     ok = await act(action, flair && flourishCue(flair));
@@ -792,7 +800,9 @@ const notes = computed(() => {
       <LongwindCurrents v-if="current && !atHome" :current="current" />
       <FurnaceSlip v-if="!v.family && !late && !atHome && game.foundationJourney.epilogue && (v.scene==='core'||v.scene==='ascend')" :core="game.goldenCore" :herbs="game.materials?.foundation ?? 0" :entering="v.scene==='ascend'" />
       <button v-if="other && witness" class="companion-figure" :class="{ mirror: witness.mirror }" type="button" :disabled="!!d || busy || lock" :aria-label="'听' + other.name + '说话'" :aria-pressed="aside" @click="aside=!aside">
-        <FieldPose v-if="witness.motion" :motion="witness.motion" />
+        <VolumeRival v-if="!late && v.scene === 'forge' && other.name === '俞枭'" ref="forgeRival"
+          :name="other.name" :portrait="witness.src" :turn="0" demonstration />
+        <FieldPose v-else-if="witness.motion" :motion="witness.motion" />
         <img v-else :src="witness.src" alt="" />
         <span>{{other.name}}</span>
       </button>
@@ -839,15 +849,13 @@ const notes = computed(() => {
         @click="page ? turnPage(following?.action ? pageIndex+1 : 0) : atHall ? pickTeacher() : inspect($event)"
       >
         <VolumeRival v-if="combatFigure && d" ref="fieldRival" :name="speaker" :portrait="actor"
-          :turn="d.turn" :effect="d.effect" :tell="frame.publicTell" />
+          :turn="d.turn" :effect="d.effect" :tell="frame.publicTell" :gathering="gathersPower(frame.cast)" />
         <FieldPose v-else-if="person?.motion" :motion="person.motion" />
-        <img v-else :src="actor" :key="d?.turn" alt="" /><i
-          v-if="frame.motion&&!atHall"
-          :key="b.step"
-          :class="frame.motion"
-          aria-hidden="true"
-        /><span>{{ guardian?.name ?? speaker }}</span>
+        <img v-else :src="actor" :key="d?.turn" alt="" />
+        <span>{{ guardian?.name ?? speaker }}</span>
       </button>
+      <VolumeCast v-if="shape" ref="fieldCast" :shape="shape" :tell="frame.publicTell"
+        :cast="frame.cast" :motion="frame.motion" :realm="peerRealm(game, speaker)" />
       <i v-if="late?.scene === 'echo'" class="reflection" aria-hidden="true"
         ><img v-if="actor && !atHome" :src="actor" alt=""
       /></i>
@@ -1513,59 +1521,6 @@ const notes = computed(() => {
 }
 .second .actor-body.ember img {
   filter: drop-shadow(0 0 1em #ef731990);
-}
-.actor-body i:is(.riverSeal, .moonMirror, .sevenPins) {
-  position: absolute;
-  left: 0;
-  top: 49%;
-  width: 31%;
-  aspect-ratio: 1;
-  box-sizing: border-box;
-  pointer-events: none;
-  animation: release 0.8s ease-out both;
-}
-.actor-body .riverSeal {
-  border: 4px double #dec6ff;
-  box-shadow:
-    0 0 1em #c39dff,
-    inset 0 0 1em #b495ff;
-  rotate: 45deg;
-}
-.actor-body .moonMirror {
-  border-radius: 50%;
-  box-shadow:
-    inset 7px 0 #cbfaff,
-    0 0 0.85em #6fe8ef,
-    1.2em 0 0 -0.2em #bdfffa75;
-}
-.actor-body .sevenPins {
-  background: repeating-conic-gradient(
-    from 4deg,
-    #fff4ac 0 4deg,
-    transparent 6deg 51.43deg
-  );
-  border-radius: 50%;
-  filter: drop-shadow(0 0 4px #f6ce57);
-}
-@keyframes release {
-  from {
-    opacity: 0.2;
-    scale: 0.3;
-  }
-  35% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.55;
-    scale: 1.1;
-    translate: -23% 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .actor-body i:is(.riverSeal, .moonMirror, .sevenPins) {
-    animation: none;
-    opacity: 0.75;
-  }
 }
 .action-bank.manySeals {
   grid-template-columns: repeat(2, minmax(0, 1fr));

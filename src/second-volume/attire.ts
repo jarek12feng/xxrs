@@ -220,6 +220,8 @@ export function sceneFigure(s: State, name: string, inspecting = false): Figure 
       : reply === "leaveSpace" || reply === "writeBack" ? "write" : "wait";
     return figure("/art/nascent-journey/stay-apprentice-" + pose + ".webp", true);
   }
+  if (name === "裴逐风" && h?.duel?.source === "fordPei" && peerRealm(s, name) === "金丹")
+    return figure("/art/arena-peers/pei-golden-step.webp");
   // The first bout can straddle the end of Pei's dated visit. Keep the
   // costume that he entered in, including when loading mid-bout.
   if (

@@ -38,6 +38,17 @@ beforeAll(() => {
   betray = sample("breath", 3571, "cold");
 });
 describe("第二卷，连续新角色", () => {
+  it("照玄失钉后，同一场争榜只余六钉，读招和战报不再写七钉落下", () => {
+    const route = sample("breath", 1937, "give");
+    const s = structuredClone(route.at("ring", s => s.second!.duel?.foe === "ye"));
+    expect(view(s).frame.motion).toBe("sevenPins");
+    s.second!.flags.lostStake = true;
+    expect(view(s).frame.motion).toBe("sixPins");
+    expect(view(s).frame.reading).toContain("六枚定潮钉");
+    expect(view(s).frame.tell).not.toContain("七钉齐落");
+    const after = act(s, "guard");
+    expect(after.qiJourney.volume!.last).toContain("叶照 · 布星");
+  });
   it("守势破招制胜未实际回气时，不报长春回气", () => {
     const s = sample("spring", 3571, "fair").seen.find(s =>
       s.second?.duel?.source === "seize" && s.second.duel.turn === 4,

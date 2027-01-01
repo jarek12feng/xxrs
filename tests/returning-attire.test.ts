@@ -72,7 +72,7 @@ it("北台两次见面不套用玩家境界，会谷按各人年表分别选片"
   await prepareFilm(canvas, { kind: "conclave" }, "male", s);
   expect(assets).toContain("/art/peer-realms/gu-nascent.webp");
   expect(assets).toContain("/art/duel-poses/ji-wenshuang-v1.webp");
-  expect(dressedSheet("顾沧遥", peerArt(s, "顾沧遥"))).toBeUndefined();
+  expect(dressedSheet("顾沧遥", peerArt(s, "顾沧遥"))).toBe("/art/realm-duels/gu-nascent.webp");
   s.second = freshSecond(s);
   s.high = freshHigh(s);
   await prepareFilm(canvas, { kind: "north" }, "male", s);
@@ -80,7 +80,7 @@ it("北台两次见面不套用玩家境界，会谷按各人年表分别选片"
   expect(assets).not.toContain("/art/returning-attire/gaze.webp");
   const golden = peerArt(s, "贺崇", "ready");
   expect(golden).toContain("he-golden-ready");
-  expect(dressedSheet("贺崇", golden)).toBeUndefined();
+  expect(dressedSheet("贺崇", golden)).toBe("/art/realm-duels/he-golden.webp");
   delete s.high;
   s.nascentJourney.war = {
     origin: "thunder",

@@ -38,11 +38,14 @@ function fight(s: State, id: string) {
   return next;
 }
 beforeAll(() => {
-  const result = run("blade", 56231, "friend", (s) => {
+  // 这条实战路线能付两种温印费用，并在诸宗会夺魁。
+  const result = run("blade", 92741, "friend", (s) => {
     if (!s.high!.duel) at[s.high!.scene] ??= s;
     if (s.high!.scene === "oldHall" && choice(s, "passArt")) at.gift = s;
   }, { prize: ["tideScript"], forgeLand: ["temperForCrystal"] });
   expect(result.end).toBe("ascend");
+  expect(at.prize?.conclave.wins).toBe(3);
+  expect(choice(at.prize!, "tideScript")?.blocked).toBe("");
 }, 30000);
 
 it("镇潮印先取印与先取经两路，都在温养后亮起玉钮", () => {
@@ -58,6 +61,7 @@ it("镇潮印先取印与先取经两路，都在温养后亮起玉钮", () => {
     const image = (game: State) => itemArt(inventoryArtId(game, "tideSeal"));
     expect(image(s)).toBe("/art/outer-sea/seal.webp");
     expect(fieldTreasures(s)[0]?.[0]).toBe("temper");
+    expect(choice(s, "temper")?.blocked).toBe("");
     const ready = act(s, "temper");
     expect(momentFilm(s, ready, "temper")).toMatchObject({ kind:"moment", moment:{shot:"tool",tool:"tideSeal"} });
     expect(ready.qiJourney.volume!.last).toContain("青玉");

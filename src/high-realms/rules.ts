@@ -173,7 +173,7 @@ export function validEncounterSource(s: State) {
     e.name === d.name &&
     d.enemyScale === combatUnit(e.realm) &&
     e.hp * d.enemyScale === d.maxEnemy &&
-    !!d.rival === !!openRival(s.version, d.name).rival
+    !!d.rival === (!s.high!.marks.includes("legacyXiao") && !!openRival(s.version, d.name).rival)
   );
 }
 function prepare(p: Page) {
@@ -499,8 +499,8 @@ export function runHigh(
       companionGate(s, make, false);
     if (v.scene === "otherGate") separated(page(s));
   }
-  if (!v.duel && v.marks.includes("legacyRival"))
-    v.marks = v.marks.filter((m) => m !== "legacyRival");
+  if (!v.duel && (v.marks.includes("legacyRival") || v.marks.includes("legacyXiao")))
+    v.marks = v.marks.filter((m) => m !== "legacyRival" && m !== "legacyXiao");
   beginLives(s, input);
   openHouses(s, account(s));
   settleDeals(s, input);

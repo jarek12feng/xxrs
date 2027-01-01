@@ -69,7 +69,11 @@ it("未勘路先知所求，取拓后每重初印免押，退回和读档都不�
   expect(choice(before, "fund")).toBeUndefined();
   const failed = act(before, "verify");
   expect(failed.month).toBe(before.month + 1);
-  expect(failed.estate).toEqual(before.estate);
+  // 验印会过一个月，同道各自的收支不属于玩家的押石。
+  const { peers: _prior, ...prior } = before.estate!;
+  const { peers: _later, ...later } = failed.estate!;
+  expect(later).toEqual(prior);
+  expect(failed.stones).toBe(before.stones);
   expect(failed.injury).toBe(before.injury);
   expect(failed.qiJourney.volume!.last).toContain("拓纹");
   const again = act(failed, "back", "paths");

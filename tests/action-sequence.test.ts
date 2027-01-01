@@ -1,3 +1,4 @@
+import { rescueBeat } from "../src/scene2d/rescue-beats";
 import { describe, expect, it } from "vitest";
 import {
   createActionSequence,
@@ -40,6 +41,22 @@ function harness(initial = idle, reduced = false) {
   return { controller, timers, seen, ended, tick };
 }
 describe("saved scene action sequences", () => {
+  it.each(["medicine", "guide", "ward"] as const)("山祠 %s 依次交代门下险情、施救和搀扶，跳过不重播", method => {
+    const h = harness({ ...idle, method, prepared: true });
+    const saved = { ...idle, method, prepared: true, rescued: true };
+    h.controller.sync(saved);
+    h.tick();
+    h.tick();
+    expect(h.seen.map(f => rescueBeat(method, f.label))).toEqual([0, 1, 2]);
+    expect(h.seen.map(f => f.method)).toEqual([method, method, method]);
+    expect(h.seen[1].label).toContain({ medicine: "甜叶", guide: "陆迟", ward: "沉肩" }[method]);
+    expect(h.seen[2].label).toContain("药工");
+    h.controller.skip();
+    h.controller.sync(saved);
+    expect(h.timers.size).toBe(0);
+    expect(h.ended).toEqual([["rescue", "skipped"]]);
+  });
+
   it("replays only a fresh saved preparation, preserves snapshots and completes once", () => {
     const h = harness(Object.freeze({ ...idle }));
     const after = Object.freeze({ ...idle, prepared: true });

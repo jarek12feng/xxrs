@@ -7,6 +7,8 @@ import BattleSign from "../puzzles/BattleSign.vue";
 import VolumeLandscape from "../presentation/VolumeLandscape.vue";
 import FriendPicture from "./FriendPicture.vue";
 import VolumeRival from "../presentation/VolumeRival.vue";
+import VolumeCast from "../presentation/VolumeCast.vue";
+import { volumeRivalSheet, volumeStroke } from "../presentation/volume-rival";
 import VolumePassage from "../wayfaring/VolumePassage.vue";
 import { useVolumePassage } from "../wayfaring/useVolumePassage";
 import People from "../relationships/People.vue";
@@ -88,10 +90,12 @@ const aboard = computed(() => ["river", "wave", "shore"].includes(v.value.scene)
 const form = computed(() => formReading(props.game, props.game.journey.equipped ?? ""));
 const prefs = useBattlePreferences();
 const duel = computed(() => v.value.scene === "duel");
-const luRival=ref<InstanceType<typeof VolumeRival>>();
+const fieldRival = ref<InstanceType<typeof VolumeRival>>();
+const fieldCast = ref<InstanceType<typeof VolumeCast>>();
+const shape = computed(() => duel.value ? volumeStroke(rivals[v.value.foe][0]) : undefined);
 const luAction=ref("");
 const sheetRival = computed(() => duel.value &&
-  ["chi", "pei", "smith", "rank", "gong", "banner", "duan", "guard", "heron"].includes(v.value.foe));
+  !!volumeRivalSheet(rivals[v.value.foe][0], frame.value.actor, frame.value.stance));
 const cache = computed(() => frame.value.image.endsWith("/sealed-cache.webp"));
 const objective = computed(() => duel.value ? sparringGoal(v.value) : "");
 const reading = useBattleReading(duel, () => v.value?.scene);
@@ -186,8 +190,9 @@ async function take(action: string) {
     descent.value = action === "debts" ? "" : action;
   const before = v.value.foe;
   const state=props.game, token=session;
-  if(before==="chi" && duel.value && action!=="run"){
-    await luRival.value?.exchange(!!prefs?.swift.value && action==="auto");
+  if (duel.value && action !== "run" && (fieldRival.value || fieldCast.value)) {
+    const quick = !!prefs?.swift.value && action === "auto";
+    await Promise.all([fieldRival.value?.exchange(quick), fieldCast.value?.exchange(quick)]);
   } else if ((action==="ally" || (action==="show" && v.value.scene==="tea") || (action==="flyChi" && state.social.gender==="male")) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     luAction.value=action;
     await nextTick();
@@ -410,12 +415,13 @@ const bag = computed(() => {
       >
         <i v-if="thirdSwordSheet" class="third-sword"
           aria-hidden="true" :style="{backgroundImage: 'url(' + frame.actor + ')'}"></i>
-        <VolumeRival ref="luRival" v-else-if="sheetRival" :name="rivals[v.foe][0]" :portrait="frame.actor"
+        <VolumeRival ref="fieldRival" v-else-if="sheetRival" :name="rivals[v.foe][0]" :portrait="frame.actor"
           :turn="v.turn" :tell="frame.stance" :effect="v.prev" />
         <i v-else-if="duel && v.foe === 'marten'" class="marten" :key="v.turn"
           :data-stance="frame.stance" :class="{ pounce: stroke }" aria-hidden="true" />
         <img v-else :key="duel ? v.turn : 0" :src="frame.actor" alt="" />
       </button>
+      <VolumeCast v-if="shape" ref="fieldCast" :shape="shape" :tell="frame.stance" />
       <FriendPicture v-if="!duel && !luAction" :key="v.step" :game="game" :speaker="frame.who" />
       <img v-if="luAction" class="lu-moment" :class="{airborne:luAction==='flyChi'}" :src="luAction==='flyChi'?'/art/old-friends/lu-fly.webp':'/art/old-friends/lu-turn.webp'" :alt="luAction==='flyChi'?'你御剑载着陆迟穿过雾岭':'陆迟回锋'" />
       <PracticeDesk v-if="practice && game.journey.main" :choice="practice"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref } from "vue";
 import type { Move } from "../combat/types";
 import { hasTechniqueSheets } from "../scene2d/combat/rival-poses";
 import { volumeRivalSheet } from "./volume-rival";
@@ -10,6 +10,8 @@ const props = defineProps<{
   tell?: Move;
   turn: number;
   effect?: string;
+  gathering?: boolean;
+  demonstration?: boolean;
 }>();
 const sheet = computed(() => volumeRivalSheet(props.name, props.portrait, props.tell));
 const strike = ref<string>();
@@ -20,7 +22,7 @@ const live = computed(() => sheet.value?.startsWith("/art/realm-duels/"));
 // A single exchange can replace the entire scene. Finish the visible stroke
 // before dispatch in that case too, without guessing the result of the fight.
 async function exchange(fast: boolean) {
-  if (!live.value || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!sheet.value || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   quick.value = fast;
   strike.value = sheet.value;
   await nextTick();
@@ -30,21 +32,14 @@ async function exchange(fast: boolean) {
 }
 defineExpose({ exchange });
 
-// The stroke belongs to the committed turn. Loading mid-battle or replacing
-// an opponent must never replay an attack or reveal a concealed response.
-watch(
-  () => [props.name, props.turn, sheet.value] as const,
-  ([name, turn], [lastName, previous, outgoing]) => {
-    strike.value = !live.value && name === lastName && turn === previous + 1 && props.effect
-      ? outgoing : undefined;
-  },
-);
 </script>
 
 <template>
-  <b v-if="sheet" class="volume-rival" :data-stance="tell" :class="{ primed: live && tell && hasTechniqueSheets(name) }" aria-hidden="true">
+  <b v-if="sheet" class="volume-rival" :data-stance="tell"
+     :class="{ primed: live && tell && hasTechniqueSheets(name), demonstration }" aria-hidden="true">
+    <img v-if="demonstration && !strike" :src="portrait" alt="" />
     <i class="wind-up" :style="{backgroundImage:'url('+sheet+')'}" />
-    <i v-if="strike" ref="swing" :key="turn" class="swing" :class="{ live, quick }"
+    <i v-if="strike && strike === sheet" ref="swing" :key="turn" class="swing" :class="{ live, quick, gathering }"
        :style="{backgroundImage:'url('+strike+')'}" @animationend.self="strike=undefined" />
   </b>
   <img v-else :src="portrait" alt="" />
@@ -64,12 +59,22 @@ watch(
 [data-stance=strike] .wind-up {background-position:100% 100%}
 [data-stance=discern] .wind-up {filter:drop-shadow(12px -2px 1px #a1d8e373)}
 .volume-rival.primed .wind-up {background-position:100% 0}
+.demonstration img {width:100%; height:100%; object-fit:contain; object-position:bottom}
+.demonstration .wind-up {visibility:hidden}
+.demonstration .swing {scale:-1 1}
 .swing {display:none}
 @media (prefers-reduced-motion:no-preference) {
   .volume-rival:has(.swing) .wind-up {visibility:hidden}
   .volume-rival .swing {display:block; animation:exchange .43s step-end both}
-  .volume-rival .swing.live {animation-duration:.31s}
-  .volume-rival .swing.live.quick {animation-duration:.16s}
+  .volume-rival .swing.live {animation-duration:.36s}
+  .volume-rival .swing.gathering {animation-name:recover}
+  .volume-rival.demonstration .swing {animation-duration:.64s}
+  .volume-rival .swing.quick {animation-duration:.16s}
+}
+@keyframes recover {
+  0%,80%,100% {background-position:0 0}
+  22% {background-position:100% 0}
+  52% {background-position:100% 100%}
 }
 @keyframes exchange {
   0% {background-position:0 0}

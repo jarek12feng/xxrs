@@ -45,6 +45,7 @@ export function page(s: State) {
     background: "",
     tell: "",
     publicTell: undefined as import("../combat/types").Move | undefined,
+    cast: undefined as import("../combat/signs").VisibleCast | undefined,
     reading: "",
     outlook: "",
     art: "",

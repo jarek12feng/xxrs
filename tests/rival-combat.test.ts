@@ -9,6 +9,49 @@ import { foundationCombatFixture } from "../tools/foundation-combat-fixture";
 import { foundationTurn, rankConcession } from "../src/foundation-journey/combat";
 import { simulateMove } from "../tools/foundation-tactics-audit";
 import { combatExchange } from "../src/scene2d/combat/sequence";
+import { readSigns, visibleCast } from "../src/combat/signs";
+import { volumeStroke } from "../src/presentation/volume-rival";
+import { opponents } from "../src/second-volume/opponents";
+
+it("同门会与高境旧人按剧情持器，斗法、拆招与画面共用当合意图", () => {
+  for (const [name, treasure, shape] of [
+    ["罗砺", "赤葫双飞刀", "knives"], ["顾沧遥", "镇堤潮铃", "bell"],
+    ["阙行舟", "双鸣剑", "star"], ["俞枭", "三纹逆水刀", "lines"],
+    ["秦照晚", "听雪", "fire"], ["阮芷", "双芯灯", "lamp"],
+    ["沈渡虚", "五桩界印", "gate"], ["苏婉宁", "照水盘", "mirror"],
+    ["贺崇", "沉月剑", "moon"], ["纪闻霜", "照雪剑", "frost"],
+    ["韩砺舟", "压浪铁镡", "surf"], ["叶问苓", "凝露盘", "dew"],
+  ] as const) {
+    const d = { ...openRival(SAVE_VERSION, name), hp: 100, enemy: 100, turn: 0 };
+    const plan = rivalIntent(d, name, 100)!;
+    expect(plan.style.artifact.name).toBe(treasure);
+    expect(volumeStroke(name)).toBe(shape);
+    expect(visibleCast(plan, true)).toBeUndefined();
+    expect(visibleCast(plan, false)?.artifact).toBe("");
+    if (name === "阙行舟") expect(plan.style.skills.every(s => !s.name.includes("刀"))).toBe(true);
+  }
+  for (const foe of Object.values(opponents).filter(e => e.kind === "human")) {
+    expect(volumeStroke(foe.name)).toBeTruthy();
+    expect(openRival(SAVE_VERSION, foe.name).rival).toBeDefined();
+  }
+  expect(volumeStroke("青衣人")).toBe("steps");
+  expect(openRival(SAVE_VERSION, "青衣人")).toEqual({});
+});
+
+it("三纹燃尽只在有余力时祭刀，隐招和用尽次数都不提前显宝", () => {
+  const name = "俞枭";
+  const d = { ...openRival(SAVE_VERSION, name), hp: 100, enemy: 20, turn: 3 };
+  const plan = rivalIntent(d, name, 100)!;
+  expect(plan.skill.name).toBe("三纹燃尽");
+  const cast = visibleCast(plan, false)!;
+  expect(cast.artifact).toBe("三纹逆水刀");
+  const read = (hidden: boolean) => readSigns("human", plan.skill.response, hidden,
+    plan.skill.name, undefined, undefined, undefined, name, cast);
+  expect(read(false).reading).toContain("逆水刀诀 · 祭起三纹逆水刀");
+  expect(read(true).reading).toBe("气机未明");
+  d.rival!.pools.uses = 0;
+  expect(visibleCast(rivalIntent(d, name, 100), false)?.artifact).toBe("");
+});
 
 it("carries pools and repeated attacks through the real ranking turn and the route simulator", () => {
   const s = foundationCombatFixture("rank2", "blade", "sword");

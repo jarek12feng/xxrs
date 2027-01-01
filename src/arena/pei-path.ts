@@ -45,6 +45,9 @@ export function raceOwner(s: State, id: Race) {
       : ("peer" as const);
 }
 
+const goldenEnd = (500 - 18) * 12;
+const unaidedYears = 68;
+
 // Without an actual choice or an on-time report there is no basis for advancing a legacy peer.
 export function peiChronology(s: State) {
   if (s.social.arena.wins < 2) return;
@@ -56,18 +59,28 @@ export function peiChronology(s: State) {
   if (month > s.month) return;
   const foundationAt = month + (bridge === "peer" ? 5 : 8) * 12;
   if (foundationAt >= qiEnd) return;
-  const goldenAt = foundationAt + (bridge === "peer" ? 56 : 68) * 12;
+  const goldenAt = foundationAt + (bridge === "peer" ? 56 : unaidedYears) * 12;
   return { month, bridge, foundationAt, goldenAt };
 }
 
 export function peiPath(s: State, at = s.month) {
   const dates = peiChronology(s);
-  if (!dates || at < dates.month || at > s.month || at >= (500 - 18) * 12)
+  if (!dates || at < dates.month || at > s.month || at >= goldenEnd)
     return;
   const { bridge, foundationAt, goldenAt } = dates;
   const stage =
     at >= goldenAt ? "golden" : at >= foundationAt ? "foundation" : "qi";
   return { stage, bridge, foundationAt, goldenAt } as const;
+}
+
+// A dated bridge encounter takes precedence. On the five-volume route the
+// invitation requires the shared fourth sword as well as the earlier purchase.
+export function peiAtFord(s: State) {
+  if (s.high?.scene !== "ford" || !s.second?.flags.fourth || s.month >= goldenEnd) return false;
+  const { economy: e, flags } = s.qiJourney.volume!;
+  if (flags.studyAway || !flags.paid || e.north !== "pei" || !e.ready) return false;
+  const dates = peiChronology(s);
+  return s.month >= (dates?.goldenAt ?? e.ready + 12 + unaidedYears * 12);
 }
 
 // The northern auction gives a foundation date, never a golden-core date.

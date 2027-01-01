@@ -16,6 +16,7 @@ import { useReplyGate } from '../presentation/dialogue/use-spoken-dialogue';
 import DialoguePanel from '../presentation/dialogue/DialoguePanel.vue';
 import PanelFoldButton from "../presentation/PanelFoldButton.vue";
 import ShrineThreshold from "../opening-combat/ShrineThreshold.vue";
+import ShrineRescue from "./ShrineRescue.vue";
 import { rescueBeat, rescueAccents } from "./rescue-beats";
 import RescueCombat from "../opening-combat/RescueCombat.vue";
 import { useBattleSettlement } from './combat/battle-settlement';
@@ -162,6 +163,11 @@ const notesOpen = ref(false);
 const walking = ref(false);
 const performance = ref("");
 const rescueStep = computed(() => rescueBeat(props.game.adventure.method, performance.value));
+const rescueCut = computed(() => {
+  const method = props.game.adventure.method;
+  return scene.value.key === "shrine" && !rescueVisible.value && rescueStep.value >= 0 &&
+    method !== "none" && heroArt(props.game) === "hero-male-youth" ? method : undefined;
+});
 watch(rescueStep, step => {
   const method = props.game.adventure.method;
   if (step === 1 && method !== "none") emit("sound", rescueAccents[method]);
@@ -215,6 +221,11 @@ const host = ref<HTMLElement>();
 const personBounds = ref<StagePersonBounds>({});
 const visiblePeople = computed<StagePersonBounds>(() => {
   const bounds = personBounds.value;
+  if (visibleAdventure.value.step === "shrine") {
+    // The outer stair is off-camera. Keep Lu's call available on the path.
+    const { exit, ...visible } = bounds;
+    return visible;
+  }
   if (ferryPhase.value !== "waiting" || !bounds.luchi) return bounds;
   return { ...bounds, luchi: { ...bounds.luchi, left:"38%", top:"60%",
     transform:"translate(-50%, -100%) scale(.78)", transformOrigin:"bottom center" } };
@@ -491,6 +502,13 @@ function showKeyboardFocus(target: EventTarget | null) {
   stage?.setKeyboardFocus?.(button?.dataset.object);
 }
 function sceneKeydown(event: KeyboardEvent) {
+  if (rescueCut.value && !root.value?.closest("[inert]")) {
+    if (!["Escape", "Enter", " "].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    stage?.skipPerformance?.();
+    return;
+  }
   const motion: Record<string, [number,number]> = {w:[0,-5],s:[0,5],a:[-5,0],d:[5,0],ArrowUp:[0,-5],ArrowDown:[0,5],ArrowLeft:[-5,0],ArrowRight:[5,0]};
   const direction = motion[event.key];
   // Ground must own focus. Never steal typing or menu/choice navigation.
@@ -596,6 +614,7 @@ function act(action: AdventureAction) {
   <section ref="root" class="opening-stage" :class="{ 'arrival-revealed': arrivalRevealed, 'ferry-bank': scene.key === 'ferry' }" tabindex="0" aria-label="寻人主线" aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight">
     <RescueCombat v-if="rescueVisible" :game="game" :busy="busy" :terminal="rescueFrame?.snapshot" :terminal-art="rescueFrame?.art" @act="rescueAction" @skip="skipRescue" />
     <div
+      v-show="!rescueCut"
       class="stage-world"
       @pointerdown="walkGround"
       @focusin="showKeyboardFocus($event.target)"
@@ -612,8 +631,8 @@ function act(action: AdventureAction) {
         draggable="false"
       />
       <div class="stage-shade" aria-hidden="true"></div>
-      <ShrineThreshold v-if="!rescueVisible && scene.key === 'shrine' && (visibleAdventure.step === 'shrine' || rescueStep === 0 || rescueStep === 1)"
-        :field-step="rescueStep" :method="visibleAdventure.method" tell="guard" :remaining="1" :maximum="1" />
+      <ShrineThreshold v-if="!rescueVisible && !rescueCut && scene.key === 'shrine' && (visibleAdventure.step === 'shrine' || rescueStep === 0 || rescueStep === 1)"
+        :method="visibleAdventure.method" tell="guard" :remaining="1" :maximum="1" />
       <PassingSword v-if="swordPassed && !liftingPouch && scene.key==='ferry'"
         :flight-shown="flightShown"
         @start="emit('sound', 'sword-passing')" @gaze="followSword" @finish="finishSword" />
@@ -647,11 +666,11 @@ function act(action: AdventureAction) {
             :class="{
               selected: selected === o.id,
               person: o.kind === 'person',
-              'person-body': o.kind === 'person' && personBounds[o.id],
+              'person-body': o.kind === 'person' && visiblePeople[o.id],
               'physical-object': o.kind === 'object',
               'hidden-trace': o.hiddenTrace,
               'object-bounds': objectBounds[o.id],
-              exit: o.kind === 'exit',
+              exit: o.kind === 'exit' || (o.id === 'exit' && visibleAdventure.step === 'shrine'),
             }"
             :data-object="o.id"
             :style="(o.kind === 'person' && visiblePeople[o.id]) || objectBounds[o.id] || { left: o.x + '%', top: o.y + '%' }"
@@ -666,14 +685,15 @@ function act(action: AdventureAction) {
         </template>
       </component>
     </div>
-    <div v-if="leafCue" class="leaf-craft" :data-cut="leafCue">
+    <ShrineRescue v-if="rescueCut" :step="rescueStep" :method="rescueCut" :caption="performance" @skip="stage?.skipPerformance?.()" />
+    <div v-else-if="leafCue" class="leaf-craft" :data-cut="leafCue">
       <div class="leaf-shot" :key="leafCue" aria-hidden="true"><i/><i/><i/></div>
       <span role="status">{{ performance }}</span>
     </div>
     <MedicineStove v-else-if="preparingMedicine" :step="performance" />
     <div v-else-if="performance && target?.id === 'ward' && game.adventure.method === 'ward'" class="bell-caption" role="status" :style="bellLayout?.caption">{{ performance }}</div>
     <div v-else-if="performance" class="performance-caption" role="status"><span>{{performance}}</span></div>
-    <header v-if="!rescueVisible" class="scene-heading">
+    <header v-if="!rescueVisible && !rescueCut" class="scene-heading">
       <span v-if="!arriving">听松山</span>
       <h2>{{ rescueStep >= 0 ? "废弃山祠" : scene.title }}</h2>
       <p v-if="arriving && !target && !swordPassed" :key="arrivalPhase" class="arrival-lead" role="status">

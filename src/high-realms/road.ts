@@ -8,6 +8,7 @@ import { rank } from "./lives";
 import { doorstep } from "./council";
 import { places } from "./itinerary";
 import { chiRoad } from "../second-volume/return-visits";
+import { peiAtFord } from "../arena/pei-path";
 
 // A fork on the road uses the same site, clock, seals and retreat as a later visit.
 function fork(
@@ -149,7 +150,10 @@ export function road(p: Page) {
         found ? (together ? "叶问苓" : "") : "衔月灵虺",
         found ? "two-brushes" : "split-echo",
       );
-      p.frame.story += "峡口剑光掠过，飞舟已升起诸宗会的旗。";
+      const pei = !found && peiAtFord(s);
+      p.frame.story += pei
+        ? "剑光贴浪而来，挑起尺尾。裴逐风立在舟头，追风剑穗绕指一转。“结丹以后，我把雪下那一剑藏进水里了。还听得出么？”"
+        : "峡口剑光掠过，飞舟已升起诸宗会的旗。";
       function enter(shared = false) {
         s.conclave.introduced = true;
         go(
@@ -182,6 +186,20 @@ export function road(p: Page) {
           "beast",
         );
         fork(p, "ruler", "沿两岸旧刻校尺", "寻对水痕，再破两岸的分水印", 0);
+        if (pei) {
+          fight(
+            "fordPei",
+            "接裴逐风的水下剑",
+            "裴逐风",
+            378,
+            55,
+            (won) => {
+              if (won) go("ford", "你一脚踏住倒流的浪尖，剑光破水，铜尺正落在你手中。裴逐风收剑一笑。“第三痕，往回看。”", "fordRule");
+              else b.last = "裴逐风翻腕收剑。铜尺落回水中，灵虺又衔住了尺尾。";
+            },
+            "胜得铜尺，悟逆水寻隙。落败伤身，仍可随舟入谷",
+          );
+        }
       }
       if (found && together)
         add(

@@ -51,6 +51,9 @@ it('山祠以药工动作和站位交代救援进度，不在人物之间画引�
  await mounted(RescueCombat, rescueCheckpoint(), async (host) => {
    const worker = () => host.querySelector('.trapped-worker');
    const start = worker()?.getAttribute('style');
+   const guardian = host.querySelector('.bracing-guardian');
+   expect(guardian?.getAttribute('aria-label')).toContain('双手托住');
+   expect(guardian?.querySelector('image')?.getAttribute('href')).toContain('shrine-guardian-v2.webp');
    expect(host.querySelector('.guide-cord,.cord-anchor,.stream,.lift,.pull')).toBeNull();
    expect(worker()?.querySelector('image')?.getAttribute('href')).toMatch(/worker-(crouch|grip)\.webp/);
    button(host, '稳住断门').click();

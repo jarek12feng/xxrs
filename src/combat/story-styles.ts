@@ -16,6 +16,11 @@ const saber = {
   pierce: "刀尖破罡", counter: "翻腕回刀", disrupt: "截脉刀", rest: "横刀调息", desperate: "舍身一刀",
 };
 export const storyStyles = {
+  俞枭: armed({
+    technique: "逆水刀诀", treasure: "三纹逆水刀", motion: "cleave", color: "#ff997c",
+    school: "body", temper: "fierce", mana: 6, focus: 3, preferred: "guard",
+    opening: "挑水起刃", gather: "白线叠锋", finisher: "逆水三叠",
+  }, { ...saber, desperate: "三纹燃尽", counter: "刀背截浪" }),
   韩砺舟: armed({
     technique: "伏潮刀法", treasure: "压浪铁镡", motion: "cleave", color: "#83e3ff",
     school: "body", temper: "fierce", mana: 6, focus: 2, preferred: "guard",

@@ -14,7 +14,7 @@ import {
   executeBattleAction,
   moves, readSigns,
   combatArtHerbs,
-  rivalIntent,
+  rivalIntent, visibleCast,
   type Move,
   type CombatAdjustment,
   type CombatArt,
@@ -220,7 +220,10 @@ export function combat(p: Page) {
       missed: aim?.missed,
       setup: intent?.setup,
       concealed,
-      notes: adjustments.filter(x => x !== chain || !chain?.recovery || healing).map(x => x.note).join(" · "),
+      notes: [
+        e.kind === "human" && quote.resultText ? e.name + " · " + quote.resultText : "",
+        ...adjustments.filter(x => x !== chain || !chain?.recovery || healing).map(x => x.note),
+      ].filter(Boolean).join(" · "),
       forecast: {
         damage,
         incoming,
@@ -261,13 +264,21 @@ export function combat(p: Page) {
   frame.actor = e.name;
   if (key === "flow") frame.current = concealed ? "hidden" : expected;
   frame.motion = plan?.style.motion ?? "";
+  if (fourth) frame.motion = "fourthSword";
+  if (key === "qin" && f.furnace && d.turn < 3) frame.motion = "furnaceBlades";
+  if (key === "ye" && f.lostStake) frame.motion = "sixPins";
+  if (key === "su" && (f.pan || v.mirror === "su") && d.turn < 3) frame.motion = "doubleMoon";
+  if (key === "final" && f.late && !f.scar && d.turn === 1) frame.motion = "moonEdge";
   frame.publicTell = concealed ? undefined : expected;
-  Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name, beat, guard, plan?.skill.sign, e.name));
+  frame.cast = visibleCast(plan, concealed);
+  Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name, beat, guard, plan?.skill.sign, e.name, frame.cast));
   if(!d.turn)frame.reading += "。可用"+weakness(threat(key,e.kind)).hint+"。";
   if (fourth)
     frame.tell = "第四剑 · 足下霜动，辨影可截。" + frame.tell;
   if (nail)
     frame.tell = "末钉前少了一响，辨影可破。" + frame.tell;
+  if (key === "ye" && f.lostStake && !d.turn)
+    frame.reading += "她只余六枚定潮钉。";
   if(extra && !fourth && !nail)frame.tell=openingText(extra)+" · "+frame.tell;
   const insight = readExchange(
     choices, concealed, d.turn, Math.max(retry, lead ? 2 : 0),

@@ -39,7 +39,7 @@ import {
   readSigns,
   combatArtHerbs,
   duelArtCost,
-  rivalIntent,
+  rivalIntent, visibleCast,
   type Move,
   type CombatAdjustment,
   type CombatArt,
@@ -649,6 +649,7 @@ export function combat(p: Page, review?: Move) {
       technique,
       flourish: flourish.art || flourish.tool ? flourish : undefined,
       notes: [
+        e.kind === "human" && quote.resultText ? e.name + " · " + quote.resultText : "",
         ...adjustments.filter(x => x !== chain || !chain?.recovery || healing).map(x => x.note),
         s.treasures.ascendant?.active &&
         ascendantTrigger(s.treasures.ascendant.active, d.effect, move)
@@ -720,7 +721,12 @@ export function combat(p: Page, review?: Move) {
   frame.actor = e.name;
   frame.motion = plan?.style.motion ?? "";
   frame.publicTell = concealed ? undefined : expected;
-  Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name, beat ?? site, guard, plan?.skill.sign, e.name));
+  frame.cast = visibleCast(plan, concealed);
+  Object.assign(frame, readSigns(e.kind, expected, concealed, plan?.skill.name, beat ?? site, guard, plan?.skill.sign, e.name, frame.cast));
+  if (key === "fordPei" && !concealed && plan?.tactic === "finish") {
+    frame.motion = "fordSword";
+    frame.tell = plan.skill.name + " · 三剑压浪，第四剑自水下挑起";
+  }
   if (!d.turn) frame.reading += "。可用"+weakness(threat(key,e.kind)).hint+"。";
   if (keeper && !d.turn) frame.tell += " · " + keeper.name + "识首招";
   const following = returningWave(key,d.turn+1);
@@ -750,9 +756,14 @@ export function combat(p: Page, review?: Move) {
   if (plan?.skill.gain && tools.includes("tideBlade") && !concealed && expected === "strike")
     frame.tell += " · 潮纹可截蓄势";
   if (firstBlade && !concealed) frame.tell += " · 潮纹剑迎锋更利";
-  if (key === "north" && has("taughtLamp") && d.turn === 1)
+  if (key === "north" && has("taughtLamp") && d.turn === 1) {
+    frame.motion = "returnLamp";
     frame.tell = "左手托剑，右灯先亮。辨影可截灯势。" + frame.tell;
-  if (reversal) frame.tell = "听雪翻腕，辨影可截。" + frame.tell;
+  }
+  if (reversal) {
+    frame.motion = "reverseSaber";
+    frame.tell = "听雪翻腕，辨影可截。" + frame.tell;
+  }
   if (school?.reveal) frame.tell += " · 归元分念照见";
   const pulse = s.estate?.history?.pulse;
   if (pulse && usingMain)

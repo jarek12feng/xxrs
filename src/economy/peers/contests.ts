@@ -171,7 +171,7 @@ function parting(s: State, id: Peer) {
   if (id === "sect") return "七针尽落。骆清商收针时，袖口已透出血色。";
   if (id === "ruan" && get(s, id)?.inherited)
     return "阮芷带伤拾起沉月剑，像那年在北台一样，一言未发。";
-  if (id === "que") return "阙行舟将断裂的护符缠在伤处，收刀下台。";
+  if (id === "que") return "阙行舟将断裂的护符缠在伤处，收剑下台。";
   return cast[id][0] + "收起裂开的护符，带伤离去。";
 }
 function resolve(

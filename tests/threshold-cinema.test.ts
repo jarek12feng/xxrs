@@ -57,6 +57,8 @@ beforeAll(() => {
     },
   );
   run("breath", 71633, "late", remember, {
+    // 留雷也可选时，明确走分念这一支。
+    afterbolt: ["divideThunder"],
     seals: ["nurture"],
     test: ["nurture"],
   });

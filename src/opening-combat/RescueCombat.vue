@@ -20,7 +20,7 @@ const { result, continueBattle } = useBattleSettlement('rescue');
 if (!useBattleTempo()) provideBattleTempo();
 const d=computed(()=>props.game.adventure.rescue);
 const workerLine = computed(() => {
-  if (!d.value?.turn) return '守祠妖修用肩抵住石门。药工抬臂挡住碎石：“门又往下沉了！”';
+  if (!d.value?.turn) return '守祠妖修双手托住石门，鹿角蹭落一阵灰。药工抬臂挡住碎石：“门又往下沉了！”';
   if (d.value.enemy <= rescueEnemy.hp / 3) return '药工弓着腰，伸手去够门外的石阶。';
   return d.value.enemy <= rescueEnemy.hp * 2 / 3
     ? '药工朝门外挪了两步，篓底磕上石阶。'

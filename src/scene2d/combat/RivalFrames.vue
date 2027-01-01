@@ -19,8 +19,12 @@ const forms = computed(() =>
 );
 const sheet = computed(() => forms.value?.[props.stance?.tell ?? "guard"]);
 const multi = computed(() => !!props.stance);
-const ready = useCombatSheets(() =>
-  !base.value ? [] : multi.value ? Object.values(forms.value!) : [base.value]
+const ready = useCombatSheets(
+  () => !base.value ? [] : multi.value ? Object.values(forms.value!) : [base.value],
+  (src, width, height) => {
+    const size = src.startsWith("/art/realm-duels/") ? 2048 : 1792;
+    return width === size && height === size / 2;
+  },
 );
 
 // Freeze availability at wind-up. Decoding another sheet during a cut must

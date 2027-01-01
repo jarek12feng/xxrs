@@ -1850,7 +1850,10 @@ export function migrateSave(x: unknown): State {
     if (x.version < 196) restoreHomeward(next);
     if (x.version < 197) resumeRoad(next);
     if (x.version === 192) restoreLastBolt(next);
-    if(oldHigh?.duel?.source==="marrow" && oldHigh.duel.name==="阮芷" && !oldHigh.marks.includes("heDead") && oldHigh.marks.includes("scar")) oldHigh.marks.push("legacyRival");
+    if(oldHigh?.duel?.source==="marrow" && oldHigh.duel.name==="阮芷" && !oldHigh.marks.includes("heDead") && oldHigh.marks.includes("scar") && !oldHigh.marks.includes("legacyRival")) oldHigh.marks.push("legacyRival");
+    // Preserve the public tell and previous exchanges of a fight already in progress.
+    if (x.version < 201 && oldHigh?.duel?.source === "blood" && oldHigh.duel.name === "俞枭")
+      oldHigh.marks.push("legacyXiao");
     if (x.version<175 && oldHigh?.marks.includes("heDead") && oldHigh.marks.includes("scar") &&
         oldHigh.lives?.student?.mission !== "refused" &&
         !next.log.some(e => e.text.startsWith("连同功法一并剥去")) &&

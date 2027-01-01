@@ -90,7 +90,7 @@ export const roadMarks =
   );
 export const flags = fieldMarks.concat(
   relationshipMarks,
-  ["fordShared", "fordKept"],
+  ["fordShared", "fordKept", "legacyXiao"],
   roadMarks,
   recent,
   restored,
@@ -395,6 +395,8 @@ export function validHigh(s: State, version: number) {
     ((has("taughtChild") || has("quietChild")) && !has("walkedHome")) ||
     (has("tracedDoor") && (version<183 || !v.inscriptions?.length || !v.formed)) ||
     (has("savedChisel") && !has("lesson-pear")) ||
+    (has("legacyXiao") &&
+      (version < 201 || v.duel?.source !== "blood" || v.duel.name !== "俞枭" || !!v.duel.rival)) ||
     (has("legacyRival") &&
       (!has("scar") ||
         v.duel?.source !== "marrow" ||

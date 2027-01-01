@@ -4,7 +4,7 @@ import type { Move } from '../combat';
 import type { CombatBeat } from '../scene2d/combat/sequence';
 
 const props = defineProps<{
-  fieldStep?: number;
+  closeUp?: boolean;
   method?: string;
   tell: Move;
   remaining: number;
@@ -18,7 +18,7 @@ const visibleOutcome = computed(() => preparing.value ? undefined : props.outcom
 const escaped = computed(() => visibleOutcome.value === 'escaped');
 const move = computed(() => props.beat?.snapshot.effect);
 const progress = computed(() => {
-  if (props.fieldStep !== undefined) return props.fieldStep === 1 ? .87 : 0;
+  if (props.closeUp) return 0;
   const remaining = props.remaining + (preparing.value ? props.beat?.enemyLost ?? 0 : 0);
   return escaped.value ? 1 : Math.min(.76, 1 - remaining / props.maximum);
 });
@@ -31,9 +31,10 @@ const pose = computed(() => escaped.value ? 'free' : progress.value >= .45 ? 'st
 </script>
 
 <template>
-  <div class="shrine-threshold" :data-field="fieldStep" :data-way="method" :data-current="tell" :data-visible-tell="visibleTell" :data-rescue="visibleOutcome" :data-phase="beat?.phase || 'ready'" :data-response="move">
+  <div class="shrine-threshold" :class="{ close: closeUp }" :data-way="method" :data-current="tell" :data-visible-tell="visibleTell" :data-rescue="visibleOutcome" :data-phase="beat?.phase || 'ready'" :data-response="move">
     <!-- Match the center-cover crop used by the opening scene backdrop. -->
-    <svg class="threshold-lines" viewBox="0 0 1536 1024" preserveAspectRatio="xMidYMid slice">
+    <svg class="threshold-lines" :viewBox="closeUp ? '474 280 912 438' : '0 0 1536 1024'" preserveAspectRatio="xMidYMid slice">
+      <image v-if="closeUp" href="/scenes/shrine-relit.jpg" width="1536" height="1024" />
       <foreignObject v-if="!escaped || beat?.phase === 'impact'" class="ward-active" x="801" y="289" width="246" height="330" aria-hidden="true">
         <div class="doorway-ward">
           <template v-if="!escaped">
@@ -44,9 +45,11 @@ const pose = computed(() => escaped.value ? 'free' : progress.value >= .45 ? 'st
           <span v-if="beat?.phase === 'impact'" class="ward-response" :class="move" :data-answered="move === beat.incomingTell ? '' : undefined" />
         </div>
       </foreignObject>
-      <image class="lintel" href="/art/old-friends/lintel.webp" x="791" y="324" width="269" height="105" preserveAspectRatio="none" />
-      <g class="bracing-guardian" role="img" :aria-label="escaped ? '守祠妖修放下撑门的肩' : '守祠妖修在右侧用肩撑住断门'">
-        <image href="/art/scene2d/shrine-guardian-brace-v1.webp" x="902" y="405" width="177" height="199" />
+      <g class="brace">
+        <image class="lintel" href="/art/old-friends/lintel.webp" x="780" y="342" width="302" height="92" preserveAspectRatio="none" />
+        <g class="bracing-guardian" role="img" aria-label="鹿首的守祠妖修双手托住下坠的石门">
+          <image href="/art/scene2d/shrine-guardian-v2.webp" x="879" y="409" width="214" height="214" />
+        </g>
       </g>
       <g class="trapped-worker" role="img" :data-pose="pose" :aria-label="escaped ? '药工已越过门槛，在祠外弯腰喘息' : '药工仍在门内，低身避开断门'" :style="workerTravel">
         <ellipse cx="858" cy="617" rx="38" ry="6" />
@@ -94,18 +97,18 @@ const pose = computed(() => escaped.value ? 'free' : progress.value >= .45 ? 'st
 @keyframes ward-bloom { from { filter:brightness(1.2); } to { filter:brightness(.45); } }
 .bracing-guardian {
   filter:brightness(.9) drop-shadow(-2px 4px 4px #191c16);
-  transform-origin:996px 577px; transition:transform .3s ease-out;
 }
-[data-rescue="escaped"] .bracing-guardian { transform:translate(12px, 3px) rotate(7deg); }
+.brace { transform-origin:980px 610px; animation:weight 2.8s ease-in-out infinite alternate; }
+[data-rescue="escaped"] .brace { animation:none; }
+.close .threshold-lines { transform-origin:50% 54%; animation:near-door 2.3s ease-out both; }
+@keyframes near-door { from { scale:1.04; } to { scale:1.13; } }
 .trapped-worker {
   transform:translate(var(--worker-x), var(--worker-y)); transition:transform .36s ease-out;
   filter:brightness(.86) drop-shadow(0 4px 4px #17170cb3);
 }
 .trapped-worker ellipse { fill:#141810; opacity:.43; filter:blur(3px); }
 .lintel { filter:brightness(.84) drop-shadow(0 6px 5px #130f08); transition:transform .55s; }
-[data-field="-1"] .lintel { animation:weight 2.9s ease-in-out infinite alternate; }
-[data-way="ward"]:is([data-field="0"],[data-field="1"]) .lintel, [data-rescue="escaped"] .lintel { transform:translateY(-18px); }
-@keyframes weight { to { transform:translateY(6px); } }
+@keyframes weight { to { transform:scaleY(.98); } }
 @media(prefers-reduced-motion:reduce) {
   .shrine-threshold * { animation:none!important; transition:none!important; }
 }

@@ -6,6 +6,7 @@ import { qinLife } from "../qin-zhaowan/history";
 import { lifeAt, lives, luLife } from "../timeline/cultivators";
 import { opponentRealmName, type OpponentRealm } from "../realm-pressure";
 import type { State } from "../world";
+import { peiAtFord } from "../arena/pei-path";
 
 const ranks = ["炼气", "筑基", "金丹", "元婴"] as const;
 const byName = new Map<string, Peer>(ids.map((key) => [cast[key][0], key]));
@@ -24,6 +25,9 @@ export function peerRealm(s: State, name: string) {
   const biography = key && chronicled(key);
   if (biography) return lifeAt(biography, s.month).stage;
   switch (name) {
+    case "裴逐风":
+      if (peiAtFord(s)) return "金丹";
+      break;
     case "贺崇": {
       if (
         s.nascentJourney?.war?.fight?.field === "he" ||

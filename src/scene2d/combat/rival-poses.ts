@@ -37,22 +37,27 @@ function rivalPose(name: string) {
 // Match both the named role and its current clothes. A later breakthrough
 // must never quietly put an earlier costume back on the combatant.
 const realmDuels = new Map<string, readonly string[]>([
-  [rivalPoses.罗砺, ["luo-foundation"]],
-  [rivalPoses.顾沧遥, ["gu-golden"]],
-  [rivalPoses.纪闻霜, ["ji-nascent"]],
-  [rivalPoses.沈渡虚, ["shen-nascent"]],
-  [rivalPoses.叶问苓, ["ye-golden"]],
-  [rivalPoses.阮芷, ["ruan-golden-ready", "ruan-nascent-ready"]],
+  ["罗砺", ["luo-foundation"]],
+  ["顾沧遥", ["gu-golden", "gu-nascent"]],
+  ["纪闻霜", ["ji-nascent"]],
+  ["沈渡虚", ["shen-nascent"]],
+  ["叶问苓", ["ye-golden"]],
+  ["阮芷", ["ruan-golden-ready", "ruan-nascent-ready"]],
+  ["贺崇", ["he-golden-ready"]],
+  ["秦照晚", ["qin-foundation-ready", "qin-golden-ready", "qin-nascent-ready"]],
+  ["苏婉宁", ["su-golden-ready", "su-nascent-ready"]],
+  ["俞枭", ["xiao-foundation-broken", "xiao-golden"]],
+  ["阙行舟", ["que-nascent"]],
+  ["陆迟", ["lu-foundation"]],
 ]);
 
 export function dressedSheet(name: string, portrait?: string) {
   if (portrait?.startsWith("/art/peer-realms/")) {
-    const role = rivalPose(name);
-    if (!role) return;
-    if (role === rivalPoses.贺崇 && portrait === "/art/peer-realms/he-nascent-ready.webp")
+    const actor = name.split("·", 1)[0]!.trim();
+    if (actor === "贺崇" && portrait === "/art/peer-realms/he-nascent-ready.webp")
       return "/art/returning-attire/he.webp";
-    const outfit = realmDuels.get(role)?.find(key => portrait === "/art/peer-realms/" + key + ".webp");
-    return outfit && "/art/realm-duels/" + outfit.replace(/-ready$/, "") + ".webp";
+    const outfit = realmDuels.get(actor)?.find(key => portrait === "/art/peer-realms/" + key + ".webp");
+    return outfit && "/art/realm-duels/" + outfit.replace(/-(ready|broken)$/, "") + ".webp";
   }
   return rivalSheet(name);
 }

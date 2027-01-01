@@ -16,7 +16,7 @@ beforeAll(() => {
 
 // Keep the encounter, equipment, learned manuals and seed fixed. The selected
 // manual is the only difference between the three versions of this character.
-function start(main: typeof schools[number], source = "blood") {
+function start(main: typeof schools[number], source = "blood", legacy = false) {
   const s = structuredClone(first[source]!);
   for (const id of schools) {
     grantTechnique(s, id);
@@ -24,8 +24,15 @@ function start(main: typeof schools[number], source = "blood") {
   }
   s.journey.main = main;
   expect(validState(s)).toBe(true);
+  // Before v201 this encounter used roll % 3. Keep the old roll-controlled
+  // counterexamples on a migrated save, alongside the current scored AI below.
+  if (legacy) {
+    delete s.high!.duel!.rival;
+    return migrateSave({ ...s, version: 200 })!;
+  }
   return s;
 }
+const rolled = (main: typeof schools[number]) => start(main, "blood", true);
 
 function play(s: State, action: string) {
   const step = s.qiJourney.volume!.step;
@@ -46,8 +53,24 @@ function sameAsAuto(s: State, id: string) {
 }
 const choice = (s: State, id: string) => highView(s).list.find(a => a.id === id)!;
 
+it.each(schools)("俞枭对%s以刀势选招，随机数只影响窥招，读档不重选", (main) => {
+  const s = start(main);
+  const duel = s.high!.duel!;
+  for (const roll of [96, 97, 98]) {
+    duel.roll = roll;
+    expect(highView(s).frame.publicTell).toBe("guard");
+    expect(highView(s).frame.cast?.technique).toBe("逆水刀诀");
+  }
+  duel.roll = 0;
+  expect(highView(s).frame.publicTell).toBeUndefined();
+  expect(highView(s).frame.cast).toBeUndefined();
+  const after = play(s, "auto");
+  expect(after.high!.duel?.rival?.pools.focus).toBe(1);
+  expect(play(migrateSave(s)!, "auto")).toEqual(after);
+});
+
 it("随功法只认公开的沉劲，暗招不泄露重击", () => {
-  const s = play(start("spring"), "strike");
+  const s = play(rolled("spring"), "strike");
   const pick = vi.spyOn(decisions, "autoDecision");
   try {
     for (const roll of [48, 49, 0]) {
@@ -77,7 +100,7 @@ it("听松藏剑和普通守势同样蓄鼓，灵契不能遮掉断岳起手", (
 });
 
 it("听松藏剑要让出半势，读档后断岳可截重击，普通守势和虚招不算", () => {
-  const read = play(start("blade"), "discern");
+  const read = play(rolled("blade"), "discern");
   const saved = structuredClone(read);
   expect(choice(read, "bankEdge").hint).toContain("攻势减半");
   expect(read).toEqual(saved);
@@ -100,7 +123,7 @@ it("听松藏剑要让出半势，读档后断岳可截重击，普通守势和�
 });
 
 it("归元分念只照下一合，暗招在寻常守势后仍不可见", () => {
-  const read = play(start("breath"), "discern");
+  const read = play(rolled("breath"), "discern");
   const banked = sameAsAuto(read, "bankEdge");
   const ordinary = play(read, "guard");
   for (const s of [ordinary, banked]) s.high!.duel!.roll = 0;
@@ -113,7 +136,7 @@ it("归元分念只照下一合，暗招在寻常守势后仍不可见", () => {
 });
 
 it("长春寄根、复萌各须撑过一合，无草也能回气，失手不重复回血", () => {
-  const attack = play(start("spring"), "strike");
+  const attack = play(rolled("spring"), "strike");
   attack.herbs = 0;
   const rooted = sameAsAuto(attack, "shedForce");
   expect(rooted.high!.duel!.hp).toBeGreaterThan(attack.high!.duel!.hp);

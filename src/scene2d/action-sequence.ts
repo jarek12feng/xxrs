@@ -129,7 +129,7 @@ export function createActionSequence<Timer>(options: SequenceOptions<Timer>) {
           : undefined;
       player.play(
         shots.map(([phase, text, ms], index) => {
-          const durationMs = method ? [1150, 1300, 1100][index]! : ms;
+          const durationMs = method ? [2200, 2100, 2350][index]! : ms;
           const label = method ? rescueBeats[method][index]! : text;
           return {
             durationMs,

@@ -179,11 +179,20 @@ describe("灯下故人和古渡传承", () => {
   });
   it("同一弟子在三峰废功后拒绝领旗，保留所学则能出资争渡", () => {
     const s = act(at.emerge!, "work36", "apprentice", "lesson", "sponsor");
-    // 这一支弟子结婴后还剩渡资，能亲自争阵。
-    s.birthSeed = 3;
-    const g = structuredClone(at.gate!);
-    g.high!.marks.push("teacher");
-    g.high!.lives!.student = elapse(s, g.month - s.month).high!.lives!.student;
+    function atFord(seed: number) {
+      const g = structuredClone(at.gate!);
+      g.high!.marks.push("teacher");
+      const pupil = elapse({ ...s, birthSeed: seed }, g.month - s.month);
+      g.high!.lives!.student = pupil.high!.lives!.student;
+      return g;
+    }
+    const short = atFord(3);
+    const missing = 600 - short.high!.lives!.student!.cash;
+    expect(missing).toBeGreaterThan(0);
+    expect(highView(short).list.find(a => a.id === "requestFord")?.blocked)
+      .toContain("还缺 " + missing + " 石");
+    const g = atFord(2);
+    expect(g.high!.lives!.student!.cash).toBeGreaterThanOrEqual(600);
     const enemy = structuredClone(g);
     enemy.high!.marks.push("scar");
     expect(act(enemy, "requestFord").high!.lives!.student!.mission).toBe(

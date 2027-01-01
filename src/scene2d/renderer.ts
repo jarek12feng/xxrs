@@ -94,6 +94,7 @@ export function mountStage(
   let entrance: ReturnType<typeof approachFerry> | undefined;
   let actorMoving = false;
   let lift: ((delta: number) => void) | undefined;
+  let outerShadow: Phaser.GameObjects.Ellipse | undefined;
   let shrineHerbs: Phaser.GameObjects.Image | undefined;
   let keyboardArt: Phaser.GameObjects.Image | undefined;
   const sceneProps: Array<Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse> = [];
@@ -139,10 +140,9 @@ export function mountStage(
     readiness?.setVisible(state.prepared && !settled && config.sceneKey!=="shrine").setAlpha(state.rescued ? 0.12 : 0.3);
     const lu=people.get("exit");
     if(lu && config.sceneKey==="shrine"){
-      const pose=atStairs?"assist":state.method==="guide"?"hemp":"exit";
-      if(lu.texture.key!==pose && current?.textures.exists(pose)){
-        lu.setTexture(pose).setScale((pose==="exit"?228:192)*unit*groundScale(lu.y,height)/lu.height);
-      }
+      // Lu waits off camera on the outer stairs until the worker reaches him.
+      lu.setVisible(atStairs);
+      outerShadow?.setVisible(atStairs);
     }
   };
   class OpeningStage extends Phaser.Scene {
@@ -231,12 +231,10 @@ export function mountStage(
       }
       if(config.sceneKey === "apothecary")this.load.image("wenheng", "/art/characters/wenheng.webp");
       if(config.sceneKey==="shrine"){
-        this.load.image("hemp","/art/old-friends/lu-hemp.webp");
-        this.load.image("assist","/art/old-friends/lu-assist.webp");
         this.load.image("worker-free","/art/old-friends/worker-free.webp");
       }
       if(config.sceneKey === "apothecary") this.load.spritesheet("opening-people", "/art/scene2d/opening-people-v1.png", {frameWidth:627,frameHeight:1254});
-      if(config.heroSequence && (config.sceneKey === "apothecary" || config.sceneKey === "shrine")) this.load.spritesheet("hero-sequence",config.heroSequence.url,{frameWidth:config.heroSequence.frameWidth,frameHeight:config.heroSequence.frameHeight});
+      if(config.heroSequence && (config.sceneKey === "apothecary" || (config.sceneKey === "shrine" && config.heroCharacter !== "hero-male-youth"))) this.load.spritesheet("hero-sequence",config.heroSequence.url,{frameWidth:config.heroSequence.frameWidth,frameHeight:config.heroSequence.frameHeight});
       if (config.heroWalk) this.load.spritesheet("hero-walk", config.heroWalk.url, { frameWidth: config.heroWalk.frameWidth, frameHeight: config.heroWalk.frameHeight });
       if (config.heroAction) this.load.image("hero-action", config.heroAction);
       for (const o of config.objects) if (o.art) this.load.image(o.id, o.art);
@@ -285,6 +283,7 @@ export function mountStage(
         if (o.id === "luchi" && config.sceneKey === "ferry") ferryShadow = propShadow;
         art.setScale(((person ? 230 : 90) * unit * scale) / art.height);
         if(person)people.set(o.id,art);
+        if(o.id === "exit" && config.sceneKey === "shrine") outerShadow = propShadow;
         if(o.id === "herbs") shrineHerbs = art;
       }
       if(this.textures.exists("opening-people") || this.textures.exists("worker-free")) {

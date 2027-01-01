@@ -200,7 +200,7 @@ export function openingScene(a: Adventure, path?: State["path"], game?: State) {
             ? "急促的铃声已经停下，阵门不再下坠。"
             : canRelayCord(a) ? "阵门一震，掌心的绳子也跳了一下。陆迟在外阶朝你举起绳头。"
             : !a.ready && !special ? "石门一沉，掌心就被震开。沿外阶退回药庐，重整行装。"
-            : "阵光沿裂口扑下。门外的守祠者用肩顶住石门，药工被困在门内。",
+            : "碎石落在鹿角上。守祠妖修屈膝托着石门，药工缩在它身旁，背篓卡在门里。",
           a.step === "shrine" ? ["rescueByClue", ...(a.ready ? ["confront" as const, "challenge" as const] : [])] : [],
         ),
         object(
