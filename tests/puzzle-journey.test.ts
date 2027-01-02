@@ -28,7 +28,7 @@ function play(s: State, ...actions: string[]) {
   return s;
 }
 beforeAll(() => {
-  run("spring", 58481, "early", (s) => {
+  run("spring", 1937, "early", (s) => {
     if (!s.high!.duel && s.high!.scene === "stele") at.suStele ??= s;
     if (!s.high!.duel && s.high!.scene === "shell") at.shellSpring ??= s;
   });

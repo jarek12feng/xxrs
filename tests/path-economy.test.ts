@@ -190,7 +190,7 @@ describe("四境家计", () => {
   it("本门旧物可改用整枚上品，通关不扣两份", () => {
     let start: State | undefined;
     run("blade", 38359, "friend", (s) => {
-      if (s.high!.scene === "late" && !s.high!.duel) start ??= s;
+      if (s.high!.scene === "late" && !s.high!.trip && !highView(s).list.some(a=>a.id==="force" && a.blocked.includes("渡界"))) start ??= s;
     });
     expect(start!.high!.marks.some((m) => m === "flame" || m === "iron")).toBe(
       true,

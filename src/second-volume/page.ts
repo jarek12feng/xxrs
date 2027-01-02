@@ -130,7 +130,7 @@ export function page(s: State) {
           effect: "",
         };
         b.cue = "guard";
-        b.last = guardianFor(enemy.name)?.arrival ?? openingLine(key, id) ?? hint;
+        b.last = guardianFor(enemy.name, id)?.arrival ?? openingLine(key, id) ?? hint;
       },
       blocked || (s.injury >= 3 ? "伤重，先疗伤" : ""),
       months,

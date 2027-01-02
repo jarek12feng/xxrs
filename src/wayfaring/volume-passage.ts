@@ -43,6 +43,7 @@ const signs: Partial<Record<Site, [TravelTerrain, string]>> = {
 };
 
 export function volumeDeparture(game: State, action: string) {
+  if (game.second?.scene === "crown" && action === "fly" && game.realm === 2) return "cloud";
   if (game.second?.scene === "oath") return "first";
   if (game.high?.scene === "assembly" && action === "attend") return "boat";
   if (action !== "paths" && isRoute(game, action)) return "route";
@@ -81,6 +82,19 @@ export function volumePassage(
     return;
   const kind = volumeDeparture(old, action);
   if (!kind || kind === "first") return;
+  if (kind === "cloud") {
+    if (game.second?.scene !== "river") return;
+    return {
+      fromName: "听松山", toName: "无名渡", projection: false,
+      scenery: {
+        departure, destination,
+        mode: "flight", terrain: "river", panorama: "/art/wayfaring/river-panorama.webp",
+        duration: 4800, cruise: "踏云过江", landing: { x: 27, y: 83 },
+        departureNote: "剑还在鞘中。一步迈出，云气托住了你。",
+        verse: "江风迎面而来。远处，水竟向天上流去。",
+      },
+    };
+  }
   const boat = kind === "boat";
   if (boat ? game.high?.scene !== "ford" : game.month === old.month) return;
   const scene = game.qiJourney.volume?.scene;

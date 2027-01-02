@@ -108,7 +108,8 @@ export function previewAction({
     power.armor += adjustment.armor ?? 0;
     powerNote += adjustment.note ?? "";
   }
-  let recovery=0,preserve=false;
+  let recovery=0,preserve=false,penetration=1;
+  let damageLimit = Infinity;
   let sourceArt: string | undefined;
   const effects: CombatEffect[] = [];
   if (!["guard", "strike", "discern"].includes(move)) return null;
@@ -158,6 +159,16 @@ export function previewAction({
   for (const adjustment of adjustments) {
     if (adjustment.phase !== "exchange" || (adjustment.whenCorrect && !correct))
       continue;
+    if (adjustment.damageLimit !== undefined) {
+      if (!(adjustment.damageLimit > 0 && adjustment.damageLimit <= 1))
+        throw new RangeError("Invalid damage limit");
+      damageLimit = Math.min(damageLimit, Math.max(1, Math.floor((d.maxEnemy ?? e.hp) * adjustment.damageLimit)));
+    }
+    if (adjustment.penetration !== undefined) {
+      if (!(adjustment.penetration > 0 && adjustment.penetration <= 1))
+        throw new RangeError("Invalid formation penetration");
+      penetration *= adjustment.penetration;
+    }
     recovery+=Math.max(0,adjustment.recovery??0);preserve ||= !!adjustment.preserve;
     damage = Math.max(1, damage + adjustment.damage);
     incoming = Math.max(0, incoming + adjustment.incoming);
@@ -303,6 +314,10 @@ export function previewAction({
     incoming*=channel.body;
     note+=`${spiritOrders[spirit.order]}，神念余${channel.pool.points}。`;
   }
+  // Counterattacks and weapon arts also have to pierce the ward. Apply
+  // before lethal checks so a blocked finisher cannot cancel retaliation.
+  if (damage > damageLimit) damage = damageLimit;
+  if (penetration < 1) damage = Math.max(1, Math.floor(damage * penetration));
   incoming =
     d.enemy <= damage && !mustCounter
       ? 0

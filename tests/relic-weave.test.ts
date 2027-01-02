@@ -1,3 +1,4 @@
+import { wardSide } from "../src/combat/ward-opening";
 import { beforeAll, expect, it } from "vitest";
 import { run } from "../docs/verification/high-1229/play";
 import { solutions } from "../docs/verification/paths-1229/solve";
@@ -68,7 +69,8 @@ it("强攻三关各蓄两合雷，第三合只发一次，循隙或缺一物不�
       expect(gateLegacy(one, key, 2)).toBeUndefined();
     }
     expect(gateLegacy(s, key, 3)).toBeUndefined();
-    const third = act(s, "guard", "guard");
+    const first = act(s, key === "mark" ? v.duel!.roll < 50 ? "gatherFlow" : "ventFlow" : "guard");
+    const third = act(first, key === "mark" ? wardSide(first.high!.duel!.roll) : "guard");
     const plain = structuredClone(third);
     plain.high!.marks = plain.high!.marks.filter(m => m !== "sky-thunderWell");
     const a = act(plain, "strike");

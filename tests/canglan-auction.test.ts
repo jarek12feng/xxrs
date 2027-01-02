@@ -8,7 +8,7 @@ import { transfer } from "../src/economy/holdings";
 
 const at: Record<string, State> = {};
 beforeAll(() => {
-  run("blade", 56231, "friend", (s) => {
+  run("blade", 7553, "friend", (s) => {
     if (!s.high!.duel) at[s.high!.scene] ??= s;
     if (s.high!.duel?.name === "贺崇" && s.high!.duel.turn === 1)
       at.he ??= s;
@@ -148,7 +148,9 @@ it("拍下铜骨可省试雷台的灵石和年月，结婴时每道雷首合借�
   const after = play(t, "hard");
   expect(after.stones).toBe(t.stones);
   expect(after.month - t.month).toBe(3);
-  const first = at.storm1!;
+  // 认下旧事的护心已可抵尽首雷。两边都斩影，单独比较铜骨卸雷。
+  const first = play(at.heart!, "severHeart");
+  first.high!.marks = first.high!.marks.filter(k => k !== "copper");
   const withBone = structuredClone(first);
   withBone.high!.marks.push("copper");
   const x = play(first, "storm1", "strike"), y = play(withBone, "storm1", "strike");

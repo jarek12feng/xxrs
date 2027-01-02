@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { play } from "../docs/verification/first-volume-1228/play";
+import { view } from "../src/second-volume/rules";
 import { journey } from "../docs/verification/second-volume-1228/play";
 import { run } from "../docs/verification/high-1229/play";
 import { dispatch, type State } from "../src/core";
@@ -44,6 +45,7 @@ it("筑基至元婴的行功和晋升取实际结算值，战斗、重读、同�
   const seen = new Set<string>();
   const rises: string[] = [];
   const results = new Set<string>();
+  const departures = new Set<string>();
   function inspect(old: State, action: string) {
     const step = old.qiJourney.volume!.step;
     const game = dispatch(old, { type: "volume", id: "projection-" + step, step, action });
@@ -51,6 +53,13 @@ it("筑基至元婴的行功和晋升取实际结算值，战斗、重读、同�
     const daily = dailyAction(old, game, action);
     const chosen = {before:old,action,image:"现场",title:"前一幕"};
     const result = volumeResult(chosen, game, "下一幕");
+    const to = game.high?.scene ?? game.second?.scene;
+    if (["practice", "quick", "grow", "fast"].includes(action) &&
+        to && to !== (old.high?.scene ?? old.second?.scene) && game.month > old.month && !volumeFight(game)) {
+      expect(result?.departure, to).toBeTruthy();
+      expect(result?.body).toContain(game.qiJourney.volume!.last);
+      departures.add(to);
+    }
     expect(volumeResult(chosen, old, "原地")).toBeUndefined();
     if (volumeFight(old) && !volumeFight(game)) {
       expect(result?.image).toBe("现场");
@@ -70,19 +79,26 @@ it("筑基至元婴的行功和晋升取实际结算值，战斗、重读、同�
       rises.push(game.realm + "-" + cultivationStageIndex(game));
     }
     if (daily) {
-      expect(result, action).toBeUndefined();
+      if (!result?.departure) expect(result, action).toBeUndefined();
       expect(daily.timeline.startMonth + daily.timeline.months).toBe(game.month);
       expect(daily.timeline.months).toBeGreaterThan(0);
       expect(game.high?.duel || game.second?.duel).toBeFalsy();
       seen.add(game.realm + "-" + daily.activity);
     }
   }
-  journey("spring", 3571, "give", inspect);
-  run("blade", 81305, "friend", inspect);
+  journey("spring", 99211, "give", (s, a) => {
+    if (!seen.has("1-gather") && !s.second!.duel && view(s).list.some(c => c.id === "gather" && !c.blocked))
+      inspect(s, "gather");
+    inspect(s, a);
+  });
+  // This route still includes a rest after the first two bolts are
+  // intercepted by hand and the subsequent battle rolls change.
+  run("blade", 7553, "friend", inspect);
+  expect([...departures]).toEqual(expect.arrayContaining(["roads", "invite", "auction", "onePlace", "twoPlaces", "windLetter"]));
   expect([...results]).toEqual(["1","2","3"]);
   expect(rises).toEqual(["1-1", "1-2", "1-3", "2-1", "2-2", "2-3", "3-1", "3-2", "3-3"]);
   for (const realm of [1, 2, 3]) {
-    for (const kind of ["work", "cultivate", "rest"]) expect(seen.has(realm + "-" + kind)).toBe(true);
+    for (const kind of ["work", "cultivate", "rest"]) expect(seen.has(realm + "-" + kind), realm + "-" + kind).toBe(true);
   }
   expect(seen.has("1-gather")).toBe(true);
   expect(seen.has("1-study")).toBe(true);

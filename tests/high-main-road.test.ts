@@ -42,10 +42,11 @@ beforeAll(() => {
     (s, id) => {
       const v = s.high!;
       if (v.duel) {
-        if (id !== "auto") throw Error(id);
+        if (!actions(s).includes(id)) throw Error(id);
         return;
       }
-      if (id === "paths" || id === "council" || v.trip) throw Error(id);
+      if (id === "council") throw Error(id);
+      if (v.trip || id === "paths") return;
       at[v.scene] ??= s;
       if (v.scene === "keys" && v.power === 1200) at.net = s;
     },

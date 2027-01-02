@@ -1,4 +1,26 @@
 /* Shared scene language: narrative over artwork, commands on a separate paper desk. */
+/* While a field loads, keep its actors, labels and hotspots on the same side of the mist. */
+:is(.opening-stage, .narrative-stage, .volume-view > .view-land)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background: linear-gradient(#13282785, #132827e8), url("/art/ui/cloud-bank.svg") center / cover, #132827;
+  opacity: 0;
+  visibility: hidden;
+}
+:is(.opening-stage, .narrative-stage)[data-waiting-land]::after,
+.volume-view > .view-land.arriving::after {
+  opacity: 1;
+  visibility: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.opening-stage, .narrative-stage):not([data-waiting-land])::after,
+  .volume-view > .view-land:not(.arriving)::after {
+    transition: opacity .32s ease-out, visibility 0s .32s;
+  }
+}
 .mist-invitation {
   padding: 20px;
   margin: 16px 0;

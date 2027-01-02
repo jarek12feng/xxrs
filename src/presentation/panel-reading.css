@@ -15,12 +15,13 @@
     animation: prompt-fade 240ms ease-out backwards;
   }
   .overlay > .modal:not(.event-plane),
-  dialog[open]:not(.cinema-screen),
+  dialog[open]:not(.cinema-screen, .volume-result),
   .tide-study .encounter,
   .immersive-shell :is(.stage-interaction.has-target, .cultivation-panel,
     .narrative-inspector:not(.battle-inspector, .conversation-dock), .scene-notes) {
     animation: open-panel 280ms cubic-bezier(.2,.75,.2,1) backwards;
   }
+  .volume-pack[open] > section { animation: reveal-note .22s ease-out backwards; }
   .notice, .scene-objective, .narrative-goal, .opening-receipt, .quest-tracker,
   .spring-notice, .setback-feedback, .tide-pause, .lesson-result,
   .practice-outcome, .known-guidance, .sheltered-hint, .loop-prompt,

@@ -8,6 +8,7 @@ import {spiritTrial} from "./spirit-trial";
 import { secretBeat, breakWard } from "../combat";
 import { expeditionSetup } from "../combat/secret-trial";
 import { schoolChain } from "../combat/school-chain";
+import type { trialBuild } from "../progression/trial-strength";
 import { formPlan, vesselName } from "../insights/combat";
 import { openingBeat, recommendedForm } from "../insights/scouting";
 import { lessons } from "../insights/lessons";
@@ -58,9 +59,12 @@ import { lostUse } from "../economy/fortune";
 import type { Flourish, Page } from "./page";
 import { rememberCourt } from "./court-record";
 
-import { wardOpening, type WardTarget } from "../combat/ward-opening";
+import { decisiveFight, autoCurrentHint, crossCurrent, meetCurrent } from "../combat/cross-current";
+import { thunderPressure } from "../combat/thunder-pressure";
+import { missedWard, wardOpening, type WardTarget } from "../combat/ward-opening";
 const stance = ["guard", "strike", "discern"] as const;
-export function combat(p: Page, review?: Move) {
+export function combat(p: Page, review?: Move, build?: ReturnType<typeof trialBuild>) {
+  const resistance = build?.resistance;
   const { v, s, b, frame, main, add, has } = p,
     d = v.duel!,
     key = d.source;
@@ -103,8 +107,9 @@ export function combat(p: Page, review?: Move) {
     dueling: d.rival?.pools,
   });
   const resonance = thunderForm(beat, context);
+  const bolt = build && thunderPressure(key, beat, d);
   const tools = context.tools;
-  const retry = v.trip
+  const retry = v.trip || decisiveFight(key)
       ? 0
       : Math.min(
           v.scene.startsWith("storm") ? s.nascentSoul.failures : v.tries,
@@ -155,6 +160,7 @@ export function combat(p: Page, review?: Move) {
     (has("skillSeen") || s.second!.flags.furnace);
   const encounter = { ...e, ...counterPattern(expected, extra) };
   const planForm = formPlan(s,d,d.effect,beat ?? site,key,e.kind);
+  const flank = crossCurrent(rhythm, d.roll, d.effect);
   function option(
     id: string,
     name: string,
@@ -377,7 +383,10 @@ export function combat(p: Page, review?: Move) {
       phase: "exchange", damage: legacy.damage, incoming: legacy.incoming,
       recovery: legacy.recovery, note: legacy.name,
     });
-    if (has("sky-skyWall") && key === "split") shift(0, -6, "界骨镇隙");
+    if (has("sky-skyWall") && key === "split") {
+      const rebound = usingMain && correct && !aim?.missed && d.turn > 0 && move !== d.effect && (echo || s.treasures.ascendant?.active);
+      shift(rebound ? 7 : 0, -6, rebound ? "界骨镇隙·借器反震" : "界骨镇隙");
+    }
     if (key === "threshold") {
       const counter =
         main === "blade"
@@ -573,6 +582,14 @@ export function combat(p: Page, review?: Move) {
       adjustments.push(continuation.adjustment);
       if (intercept) shift(0, 0, "藏剑截重击");
     }
+    const aimed = aim ? !aim.missed : id.startsWith("thunder") ? !!borrowed : undefined;
+    const pressureShift = bolt?.resolve(move, aimed);
+    if (pressureShift) adjustments.push(pressureShift);
+    const surge = meetCurrent(flank, context, move, aimed, s.treasures.ascendant?.active);
+    if (surge) adjustments.push(surge);
+    if (resistance) adjustments.push(resistance);
+    if (aim && !aim.missed && build?.resonance)
+      shift(14, -6, build.resonance + "·法器相合");
     const quote = rivalExchange(s, e.name, {
       battle: d,
       encounter: intercept ? { ...encounter, ...counterPattern(expected, { move, name }) } : encounter,
@@ -629,7 +646,7 @@ export function combat(p: Page, review?: Move) {
       charged,
       trialNote: trial?.note,
       advantage,
-      missed: aim?.missed,
+      missed: aim?.missed || (!!bolt && aimed === false),
       result,
       chainHint: continuation &&
         (context.dueling ? "耗灵力 " + duelArtCost(continuation.id) + " · " : "") + continuation.hint,
@@ -755,6 +772,7 @@ export function combat(p: Page, review?: Move) {
     else if (d.effect !== site.prepare) frame.tell += " · 未蓄势，当心反震";
   }
   if (current) frame.tell = current.tell + (exposed ? " · 逆流伤脉" : "") + " · " + frame.tell;
+  if (resistance) frame.tell = resistance.note + " · " + frame.tell;
   if (lead > 0) frame.tell += " · 境界压制";
   else if (pressure.uncovered) frame.tell += " · 受压 " + Math.round(pressure.damageFactor * 100) + "%伤害";
   if (echo)
@@ -836,6 +854,7 @@ export function combat(p: Page, review?: Move) {
       : rematch ? "养伤再战，" + rematch.sequence + "。" : "";
     b.last =
       (win ? "胜。" + finisher : withdraw ? "收势。" : "败。") +
+      (!win && resistance ? resistance.note + "。先查行装与应战选式。" : "") +
       (b.last ||
         (win
           ? ""
@@ -884,7 +903,7 @@ export function combat(p: Page, review?: Move) {
       (r.exchange.shell ? r.exchange.note : "") +
       (guard && attack ? attack + " · " : "") +
       c.name +
-      (r.exchange.counter ? " · " + r.exchange.counter : r.exchange.correct ? " · 破招" : "") +
+      (c.missed ? " · 截空反噬" : r.exchange.counter ? " · " + r.exchange.counter : r.exchange.correct ? " · 破招" : "") +
       " · 破敌 " +
       r.damage +
       "　承伤 " +
@@ -895,7 +914,8 @@ export function combat(p: Page, review?: Move) {
       const note =
         r.outcome === "win"
           ? ""
-          : c.missed ? "误中虚影，反噬伤脉。可只拆正招。"
+          : bolt && beat ? (c.missed ? "截中虚处，" + bolt.miss + "。" : beat.impact ? "余雷未散。" : "") + bolt.lesson + "。"
+          : c.missed ? missedWard(key)
           : defeatNote(d, r.exchange.correct, expected, attack);
       const missedWave = wave && c.id !== "rideWave" &&
         c.move !== wave.move && c.move !== extra?.move;
@@ -919,6 +939,7 @@ export function combat(p: Page, review?: Move) {
     choices.find((c) => c.id === decision?.id) ??
     choices.find((c) => !c.forecast.herbs);
   if (auto && (v.useHerbs || !auto.forecast.herbs)) {
+    const aimHint = autoCurrentHint(key, flank);
     const entry = exchangeChoice(
       "auto",
       "自动斗法",
@@ -927,17 +948,18 @@ export function combat(p: Page, review?: Move) {
         cautious: "谨慎",
         aggressive: "进取",
         balanced: "均衡",
-      }[v.auto] +
+      }[v.auto] + (aimHint ? " · " + aimHint : "") +
         (current ? (exposed ? " · 不导流，逆流伤脉" : " · 不导流") : ""),
       auto,
     );
 
+    entry.pauseForAim = flank?.ready;
     entry.flourish = auto.flourish;
     if (!concealed) entry.advice = auto.name + (decision?.reason ? " · " + decision.reason : "");
   }
   else {
     const basic = choices.find((c) => !c.forecast.herbs);
-    if (basic) exchangeChoice("auto", "自动斗法", "战至胜负", basic).flourish = basic.flourish;
+    if (basic) exchangeChoice("auto", "自动斗法", autoCurrentHint(key, flank) || "战至胜负", basic).flourish = basic.flourish;
   }
   // Taking a current into the meridians is an explicit wager. As with
   // consumables, automatic play cannot consent to this extra risk.
@@ -982,7 +1004,7 @@ export function combat(p: Page, review?: Move) {
   if (resonance && beat) {
     const fork = thunderFork(key, d.roll);
     frame.tell = beat.name + " · " + fork.tell + "。";
-    frame.reading += "。借雷时，" + fork.rule + "。也可照常拆招。";
+    frame.reading += "。借雷时，" + fork.rule + (bolt ? "。" : "。也可照常拆招。");
     for (const left of [true, false]) {
       const hit = left === fork.left;
       const part = (left ? "左" : "右") + fork.part;
@@ -1002,11 +1024,19 @@ export function combat(p: Page, review?: Move) {
       exchangeChoice(c.id, name, hint, c).flourish = { art: main };
     }
   }
+  if (flank) {
+    frame.tell += " · " + flank.tell;
+    frame.reading += "。" + flank.hint;
+  }
+  if (bolt) {
+    if (!resonance) frame.tell = bolt.tell + " · " + frame.tell;
+    frame.reading += "。雷心只在落雷时显露。" + bolt.lesson + "。只拆正招仍会受余雷。雷势跌破三分之一，方能趁隙追击。";
+  }
   if (school) frame.reading += (frame.reading.endsWith("。") ? "" : "。") + school.rule;
   for (const c of choices) {
     const preview = insight.describe(c.forecast, c.move, c.charged || c.technique || "", c.id, c.chainHint);
     const highlight = c.advantage && !preview.hint.includes(c.advantage) ? c.advantage : "";
-    const prefix = [c.formHint, highlight].filter(Boolean).map(x => x + " · ").join("");
+    const prefix = [bolt && beat?.impact && c.move===beat.answer ? "只卸正招，仍受余雷" : "", c.formHint, highlight].filter(Boolean).map(x => x + " · ").join("");
     const entry = exchangeChoice(c.id, c.name, prefix + preview.hint, c);
     entry.prediction = preview.prediction && prefix + preview.prediction;
     if (c.chainHint) entry.schoolForm = main;

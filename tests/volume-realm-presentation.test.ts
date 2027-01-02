@@ -27,14 +27,14 @@ it("三次破境从实际前后状态取寿元和衣冠，同档回看不重复�
     };
   };
   const first = observe(), second = observe(), high = observe();
-  play("blade",56231,"fair",s => {
+  play("blade",7553,"fair",s => {
     first(s);
     const v = s.qiJourney.volume!;
     if (v.scene === "knock") expect(score(s)).toEqual({
       music: v.strain ? "sealed-depths" : "grand-gate", ambient: null
     });
   });
-  journey("blade",56231,"fair",s => {
+  journey("blade",7553,"fair",s => {
     second(s);
     const reading = corePulse(s);
     if (reading) {
@@ -43,7 +43,7 @@ it("三次破境从实际前后状态取寿元和衣冠，同档回看不重复�
         .toBe(["apart","leaking"].includes(reading.sign) ? "method" : "split");
     }
   },true,false,false,"friends");
-  run("blade",56231,"friend",s => {
+  run("blade",7553,"friend",s => {
     high(s);
     if (s.high!.scene === "afterbolt") {
       expect(highMusic(s)).toBe("grand-thunder");

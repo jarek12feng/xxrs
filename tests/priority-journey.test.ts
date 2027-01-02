@@ -37,7 +37,8 @@ function funded(scene: string) {
   return s;
 }
 beforeAll(() => {
-  const result = run("blade", 38359, "friend", (s) => {
+  const result = run("blade", 7553, "friend", (s, action) => {
+    if (action === "test") at.prepared ??= s;
     const v = s.high!;
     at[v.scene] ??= s;
     if (
@@ -103,7 +104,7 @@ it("先取卷、先接绳与赠丹各有出处，后来还债不抹旧事", () =
   expect(heartMemory(s).id).toBe("pill");
 });
 it("府门的刻痕归此生，一百年内不能重刻，开手前收招不消耗", () => {
-  const s = play(funded("test"), "grow", "build-array", "engrave-pear");
+  const s = play(funded("prepared"), "build-array", "engrave-pear");
   expect(step(s, "engrave-pear")).toBe(s);
   const n = play(s, "test", "withdraw");
   expect(n.high!.inscriptions![0]!.spent).toBe(false);

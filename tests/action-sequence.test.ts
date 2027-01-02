@@ -2,12 +2,26 @@ import { rescueBeat } from "../src/scene2d/rescue-beats";
 import { describe, expect, it } from "vitest";
 import {
   createActionSequence,
+  quayEffect,
+  quaySounds,
   savedActionTransition,
   type ActionSnapshot,
   type ActionFrame,
   type ActionEndReason,
   type ActionSequence,
 } from "../src/scene2d/action-sequence";
+it("渡口备药三拍共用一个较轻的声道，山祠交锋保留原声", () => {
+  const effects = Object.values(quaySounds).map(quayEffect);
+  expect(effects).toHaveLength(3);
+  for (const effect of effects) {
+    expect(effect?.channel).toBe("quay-medicine");
+    expect(effect?.gain).toBeGreaterThan(0);
+    expect(effect?.gain).toBeLessThan(.7);
+  }
+  expect(quayEffect("cloth-lift")).toBeUndefined();
+  expect(quayEffect("strike")).toBeUndefined();
+});
+
 const idle: ActionSnapshot = {
   prepared: false,
   rescued: false,

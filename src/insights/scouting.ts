@@ -2,6 +2,7 @@ import type { State } from "../world";
 import { secretBeat, trialBeat } from "../combat";
 import { learned, lessons } from "./lessons";
 import { response } from "./encounter";
+import { upperGate } from "../progression/trial-preparation";
 import { strengths } from "./combat";
 
 // Compare already known forms using the advertised rhythm only. Opponents
@@ -23,7 +24,10 @@ export function recommendedForm(
 ) {
   let best = "",
     score = -1;
+  // A rematch tip must never tell the player to unequip their way into a lockout.
+  const gate = foe === "seals" && s.high?.scene === "seals" ? upperGate(s, false) : undefined;
   for (const key of ranked?.keys() ?? Object.keys(lessons)) {
+    if (gate && !gate.forms.includes(key)) continue;
     if (!ranked && !learned(s, key)) continue;
     const rank = ranked?.get(key)?.rank ?? fit(s, foe, kind, key);
     if (rank >= score) {

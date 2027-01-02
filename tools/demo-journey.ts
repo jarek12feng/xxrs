@@ -3,7 +3,7 @@ import { play } from "../docs/verification/first-volume-1228/play";
 
 const routes = {
   spring: [7553, "fair"],
-  blade: [7553, "fair"],
+  blade: [1937, "fair"],
   breath: [63211, "cold"],
 } as const;
 type Step = { input: Intent; game: State };

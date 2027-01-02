@@ -9,7 +9,6 @@ export function takesThirdSword(v: Volume) {
 export function fieldPose(v: Volume, landing = "", retreating = false) {
   if (v.scene === "duel") return heroBattlePose(v.prev || "guard");
   if (v.scene === "land" && landing === "pei" && takesThirdSword(v)) return "guard";
-  if (v.scene === "flight" || (v.scene === "land" && !landing)) return "flight";
   if (v.scene === "knock" || v.scene === "orbit" ||
       (v.scene === "home" && (retreating || v.cue === "routine-cultivate"))) return "meditate";
   if (v.scene === "promise" || (v.scene === "home" && v.cue === "minor-break")) return "settle";

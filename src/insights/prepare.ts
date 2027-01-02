@@ -59,6 +59,11 @@ export function prepareInsight(s: State, c: VolumeCommand) {
     b = next.qiJourney.volume!;
   next.seen = [...s.seen, c.id].slice(-512);
   b.step++;
+  carryInsight(b, key);
+  return next;
+}
+
+export function carryInsight(b: NonNullable<State["qiJourney"]["volume"]>, key: string) {
   if (key === "off") delete b.mantra;
   else b.mantra = key;
   b.cue = "cloth-lift";
@@ -66,5 +71,4 @@ export function prepareInsight(s: State, c: VolumeCommand) {
     key === "off"
       ? "收起秘境所悟"
       : "已携「" + lessons[key]!.name + "」 · 不耗灵石和年月";
-  return next;
 }

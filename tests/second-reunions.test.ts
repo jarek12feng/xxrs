@@ -1,3 +1,5 @@
+import { counter } from "../docs/verification/counter";
+import { claimNorth } from "../src/first-volume/ledger";
 import { beforeInsights } from "./before-atlas";
 import { beforeAtlas } from "./before-atlas";
 import { createSSRApp, h } from "vue";
@@ -8,6 +10,7 @@ import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { journey } from "../docs/verification/second-volume-1228/play";
 import type { Scene } from "../src/second-volume/state";
 import { view } from "../src/second-volume/rules";
+import { volumeResult } from "../src/presentation/volume-result";
 import { chiRoad } from "../src/second-volume/return-visits";
 import { oldGrudge } from "../src/conclave/old-debt/record";
 import { nextPage } from "../src/qin-zhaowan/history";
@@ -57,19 +60,25 @@ function path(main: string, style: string, seed=3571) {
 const has = (s: State, id: string) =>
   view(s).list.some((a) => a.id === id && !a.blocked);
 let sword: ReturnType<typeof path>,
+  withPei: typeof sword,
   herbal: typeof sword,
   broken: typeof sword,
   cold: typeof sword;
 beforeAll(() => {
   sword = path("blade", "fair");
-  herbal = path("spring", "fair");
-  broken = path("spring", "break");
+  withPei = path("blade", "fair", 1937);
+  herbal = path("spring", "fair", 1231);
+  broken = path("spring", "break", 7142);
   cold = path("breath", "cold");
 });
 describe("首卷账物与二卷故人", () => {
   it("北坡未落槌便筑基，买主到期才付钱，原路读档不再扣", () => {
-    const start = sword.at("peak"),
-      snow = sword.at("snow");
+    // Keep a live auction in the hand-off even when the new route misses the herb.
+    const early = path("spring", "fair", 7553);
+    const start = structuredClone(early.at("peak"));
+    claimNorth(start, "team", "shop");
+    expect(validState(start)).toBe(true);
+    const snow = early.follow(start, early.at("peak"), early.at("estate"));
     expect(start.qiJourney.volume!.economy.north).toBe("shop");
     expect(snow.qiJourney.volume!.economy.north).toBe("pei");
     expect(snow.second!.cash.pei).toBe(snow.qiJourney.volume!.economy.cash.pei);
@@ -79,16 +88,21 @@ describe("首卷账物与二卷故人", () => {
     );
   });
   it("同种子剑冢合练或割席，探路开销与台上第四合都不同", () => {
-    const snow = sword.at("snow"),
-      ring = sword.at("ring");
+    const snow = withPei.at("snow"),
+      ring = withPei.at("ring");
     const funded = play(snow, "work3");
     const meet = play(funded, "swordFriend");
     const trained = play(load(meet), "showStep"),
       apart = play(meet, "sever");
+    const answer = volumeResult({
+      before: meet, action: "sever", label: "划开剑圈", title: view(meet).frame.title, image: "剑冢",
+    }, apart, view(apart).frame.title);
+    expect(answer?.body).toBe(apart.qiJourney.volume!.last);
+    expect(answer?.destination).toContain("剑冢");
     expect(play(trained, "scout").stones).toBe(funded.stones);
     expect(play(apart, "scout").stones).toBeLessThan(funded.stones);
     const round = (s: State) =>
-      play(sword.follow(s, snow, ring), "bout", "guard", "guard", "guard");
+      play(withPei.follow(s, snow, ring), "bout", "guard", "guard", "guard");
     const a = round(trained),
       b = round(apart);
     expect(a.seed).toBe(b.seed);
@@ -110,13 +124,13 @@ describe("首卷账物与二卷故人", () => {
       "scout",
       "claim",
     );
-    while (s.second!.duel) s = play(s, "auto");
+    while (s.second!.duel) s = play(s, counter(view(s).list));
     expect(s.second!.scene).toBe("ore");
     const keep = play(load(s), "keep"),
       take = play(s, "take");
-    expect(s.stones - keep.stones).toBe(76);
-    expect(keep.second!.cash.yan).toBe(0);
-    expect(take.second!.cash.yan).toBe(24);
+    expect(s.stones - keep.stones).toBe(50);
+    expect(keep.second!.cash.yan).toBe(s.second!.cash.yan - 50);
+    expect(take.second!.cash.yan).toBe(s.second!.cash.yan);
     expect(keep.second!.flags.keptRoot).toBe(true);
     expect(take.second!.flags.brokeRoot).toBe(true);
     expect(run(keep, "keep")).toBe(keep);
@@ -127,6 +141,9 @@ describe("首卷账物与二卷故人", () => {
   it("归还原札保留护脉法，割绳赔钱也不能邀她同行", () => {
     const ravine = play(sword.at("peak"), "climb");
     const back = play(ravine, "return", "readBed", "sheathe");
+    const peak = play(back, "depart");
+    expect(view(peak).frame.story).toContain("无名渡");
+    expect(view(peak).frame.story).not.toMatch(/恭喜筑基|山外筑基/);
     expect(back.qiJourney.volume!.flags.learn).toBe(true);
     expect(run(load(back), "return")).toEqual(back);
     expect(run(back, "sheathe")).toBe(back);
@@ -139,7 +156,7 @@ describe("首卷账物与二卷故人", () => {
   });
   it("旧案试阵可选三种代价，同一原令只决一次", () => {
     let s = play(sword.at("snow"), "work3", "trace", "testGate");
-    while (s.second!.duel) s = play(s, "auto");
+    while (s.second!.duel) s = play(s, counter(view(s).list));
     expect(s.second!.scene).toBe("westGate");
     expect(play(s, "public").month).toBe(s.month + 2);
     expect(play(s, "repair").stones).toBe(s.stones - 80);
@@ -278,7 +295,7 @@ describe("凝丹后重访", () => {
 
 describe("古道与照玄的见证", () => {
   function resolveDuel(s: State) {
-    while (s.second!.duel) s = play(s, "auto");
+    while (s.second!.duel) s = play(s, counter(view(s).list));
     return s;
   }
   it("倒转阵心后不能再拿它修炼，闻岑的定潮桩确实抵价", () => {

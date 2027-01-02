@@ -41,11 +41,13 @@ import {
 
 const at: Record<string, State> = {};
 beforeAll(() => {
-  run("blade", 31897, "late", (s) => {
+  run("blade", 99211, "late", (s) => {
     const h = s.high!;
     if (!h.duel) at[h.scene] ??= s;
     else if (!h.duel.turn) at["fight-" + h.duel.source] ??= s;
-  });
+  }, { imprint: ["temper", "keep"], test: ["home-forgeEcho","test"] }, (s,p) => !p.v.duel && p.v.scene === "imprint" && s.stones<15500 ? "work36" : undefined);
+  for (const s of Object.values(at)) delete s.qiJourney.volume!.mantra;
+  if (!at.gate!.treasures.artifacts.includes("tideSeal")) at.gate = play(at.gate!, "geartideSeal");
 }, 20000);
 function act(s: State, action: string, id?: string) {
   const step = s.qiJourney.volume!.step;

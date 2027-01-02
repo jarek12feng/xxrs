@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import PassingSword from "../field-signs/PassingSword.vue";
 import { useCurrentFilm } from "../presentation/cinema";
-import { useSceneBackdrop } from "../presentation/scene-backdrop";
+import { usePaintedBackdrop, useSceneBackdrop } from "../presentation/scene-backdrop";
 import type { SwordGaze } from "../field-signs/sword-flight";
 import FieldSign from "../field-signs/FieldSign.vue";
 import ForestClueLayer from "./ForestClueLayer.vue";
@@ -133,6 +133,7 @@ const scene = computed(() => {
   });
   return { ...scene, title:"初到听松", objects };
 });
+const painted = usePaintedBackdrop(() => scene.value.image);
 useSceneBackdrop(() => scene.value.image);
 const locked = computed(
   () =>
@@ -176,6 +177,10 @@ watch(rescueStep, step => {
   if (step === 1 && method !== "none") emit("sound", rescueAccents[method]);
   if (step === 2) emit("sound", "rescue-clear");
 });
+const herbsPlate = usePaintedBackdrop(() =>
+  scene.value.key === "ferry" && craft.value?.method === "medicine" && (props.game.adventure.clue || performance.value)
+    ? "/art/initiation/ferry-herbs.webp" : ""
+);
 const leafCue = computed(() => scene.value.key === "ferry" ? quaySounds[performance.value] : undefined);
 watch(leafCue, (cue, prior) => {
   if (prior) emit("stopSound", prior);
@@ -619,7 +624,7 @@ function act(action: AdventureAction) {
 }
 </script>
 <template>
-  <section ref="root" class="opening-stage" :class="{ 'arrival-revealed': arrivalRevealed, 'ferry-bank': scene.key === 'ferry' }" tabindex="0" aria-label="寻人主线" aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight">
+  <section ref="root" class="opening-stage" :inert="painted !== scene.image" :data-waiting-land="painted !== scene.image || undefined" :class="{ 'arrival-revealed': arrivalRevealed, 'ferry-bank': scene.key === 'ferry' }" tabindex="0" aria-label="寻人主线" aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight">
     <RescueCombat v-if="rescueVisible" :game="game" :busy="busy" :terminal="rescueFrame?.snapshot" :terminal-art="rescueFrame?.art" @act="rescueAction" @skip="skipRescue" />
     <div
       v-show="!rescueCut"
@@ -629,7 +634,7 @@ function act(action: AdventureAction) {
       @focusout="stage?.setKeyboardFocus?.()"
       :style="{ backgroundImage: `url(${scene.image})` }"
     >
-      <div ref="host" class="stage-canvas" :class="{ 'first-breath': firstBreath }" :style="{visibility:rescueVisible ? 'hidden' : undefined}" aria-hidden="true"></div>
+      <div ref="host" class="stage-canvas" :class="{ 'first-breath': firstBreath }" :style="{visibility:!ready || rescueVisible ? 'hidden' : undefined}" aria-hidden="true"></div>
       <img
         v-if="(arriving || askingBoatman) && !ready"
         class="arrival-standin"
@@ -694,8 +699,8 @@ function act(action: AdventureAction) {
       </component>
     </div>
     <ShrineRescue v-if="rescueCut" :step="rescueStep" :method="rescueCut" :caption="performance" @skip="stage?.skipPerformance?.()" />
-    <div v-else-if="leafCue" class="leaf-craft" :data-cut="leafCue">
-      <div class="leaf-shot" :key="leafCue" aria-hidden="true"><i/><i/><i/></div>
+    <div v-else-if="leafCue && herbsPlate" class="leaf-craft" :data-cut="leafCue">
+      <div class="leaf-shot" :style="{ backgroundImage: `url(${herbsPlate})` }" :key="leafCue" aria-hidden="true"><i/><i/><i/></div>
       <span role="status">{{ performance }}</span>
     </div>
     <div v-else-if="performance" class="performance-caption" role="status"><span>{{ scene.key === 'apothecary' ? medicineLesson[performance] ?? performance : performance }}</span></div>
@@ -1489,10 +1494,11 @@ button:disabled {
 .remember { color:#ffedbe; animation:recall .55s ease-out both }
 @keyframes recall {from{opacity:0;transform:translateY(4px)}}
 @media(prefers-reduced-motion:reduce){.remember{animation:none}}
-.leaf-shot {position:relative;aspect-ratio:4.65;background:url("/art/initiation/ferry-herbs.webp") center 1% / 100% 310%;overflow:hidden}
+.leaf-shot {position:relative;aspect-ratio:4.65;background-position:center 1%;background-size:100% 310%;overflow:hidden}
 [data-cut="mist-lift"] .leaf-shot {background-position:center 50%}
 [data-cut="linen-knot"] .leaf-shot {background-position:center 99%}
 @media(prefers-reduced-motion:no-preference){
+ .leaf-craft {animation:recall .24s ease-out both}
  .leaf-shot {animation:emerge .22s ease-out}
  .leaf-shot i {position:absolute;top:52%;left:52.6%;width:6px;height:9px;border-radius:50%;background:#f4fea0;box-shadow:0 0 9px #dae957;animation:dew .55s ease-in both}
  .leaf-shot i+i {animation-delay:.23s}

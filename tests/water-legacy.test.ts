@@ -4,6 +4,7 @@ import { play } from "../docs/verification/first-volume-1228/play";
 import { journey } from "../docs/verification/second-volume-1228/play";
 import { run } from "../docs/verification/high-1229/play";
 import { solutions } from "../docs/verification/paths-1229/solve";
+import { foundationLesson } from "../src/first-volume/breakthrough";
 import { offers } from "../src/first-volume/rules";
 import { actions } from "../src/first-volume/actions";
 import { exchangeOptions } from "../src/first-volume/exchange";
@@ -93,6 +94,9 @@ it("一纹抵料，两纹再省，灵石不足按工期入账，不替玩家改�
 
 it("同敌同招：合两闸才得首合主修招，换门则换受益招式", () => {
   const s = at.duan!, both = carry(s, solve("spring"), solve("sluice"));
+  expect(foundationLesson(carry(s, solve("spring")))).toBe("");
+  expect(foundationLesson(carry(s, solve("sluice")))).toBe("");
+  expect(foundationLesson(migrateSave(both))).toContain("两闸");
   const strike = (x:State) => exchangeOptions(actions(x)).choices.find(a=>a.id==="strike")!;
   expect(strike(both).forecast.damage).toBeGreaterThan(strike(s).forecast.damage);
   expect(strike(both).echo).toContain("分潮剑");

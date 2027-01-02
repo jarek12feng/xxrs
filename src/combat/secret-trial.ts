@@ -6,6 +6,8 @@ import { moves, type Move, type CombatAdjustment } from "./types";
 // Never change a rival's authored move or the random draw.
 type Pattern = readonly [string, Move, Move];
 const early: Record<string, Pattern> = {
+  rank: ["回锋截脉", "guard", "discern"],
+  spider: ["白尾穿心", "discern", "strike"],
   snake: ["蟒尾卷泉", "discern", "guard"],
   idol: ["石臂锁门", "guard", "strike"],
   lord: ["双掌合山", "strike", "discern"],
@@ -82,6 +84,8 @@ const hazards: Partial<
   Record<string, readonly [number, number, number, number]>
 > = {
   // preparation cover, counter damage, missed damage, backlash
+  rank: [12, 23, 14, 26],
+  spider: [17, 22, 12, 22],
   idol: [8, 14, 9, 18],
   lord: [19, 18, 7, 15],
   trial: [12, 22, 12, 21],
@@ -89,6 +93,19 @@ const hazards: Partial<
   domain: [16, 46, 22, 43],
   fourth: [21, 60, 27, 51],
 };
+
+// A rehearsed lead weighs the visible counter and backlash against the
+// current trade. The shared policy still prefers a safe finishing blow.
+export function practicedSetup(beat: ReturnType<typeof secretBeat>, hp: number, enemy: number) {
+  if (!beat || beat.impact) return;
+  const hazard = hazards[beat.key];
+  if (!hazard) return;
+  const [, counter, loss, backlash] = hazard;
+  return {
+    reason: "演练过" + beat.name,
+    value: (counter + loss) / enemy + backlash / (2 * hp),
+  };
+}
 
 function expeditionStrain(realm: number, reversed: boolean) {
   return (realm === 2 ? 28 : 51) + (reversed ? (realm === 2 ? 17 : 35) : 0);
@@ -143,7 +160,7 @@ export function breakWard(
         (clean
           ? beat.key === "lord"
             ? "·借力回气"
-            : "·破阵反震"
+            : beat.key === "rank" ? "·截断回锋" : beat.key === "spider" ? "·击退白尾" : "·破阵反震"
           : hit
             ? "·余劲透体"
             : "·失守"),

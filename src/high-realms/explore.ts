@@ -1,4 +1,5 @@
 import { familyVisit, familyTitle, beginFamily, luAlong } from "../second-volume/lu-letter";
+import {inheritance as earnedLegacy} from "./breakthrough-roads";
 import {learned} from "../insights/lessons";
 import { shortcut } from "./shortcuts";
 import { offering } from "../insights/treasures";
@@ -85,6 +86,8 @@ export function trailNotes(p: Page) {
 }
 function routeLead(p: Page, options: string[]) {
   const scene = p.v.scene;
+  if (scene === "test" && !earnedLegacy(p) && options.includes("palace"))
+    return {place:"palace",name:"归潮深殿",hint:"破寒阵取霜页，两种处置皆可引雷"};
   if (["test", "heart"].includes(scene) && options.includes("twinRiver"))
     return { place: "twinRiver", name: "两界河", hint: "两界河有归灯诀，可护心念渡雷" };
   if (scene !== "gate") return;
@@ -127,7 +130,7 @@ export function openPaths(p: Page) {
           ? "循墨迹追索残经"
           : "放一念看门下墨迹",
       furnace
-        ? "辨火炼纹 · 收念熄火便失此机"
+        ? "投匣须二十四中品 · 辨火炼纹，收念熄火便失此机"
         : s.abode?.heard && !doorTrail(s)
           ? "追经成功或失手后，不再争门前阵石"
           : "分念出门，追踪经文",
@@ -428,14 +431,14 @@ export function explore(p: Page) {
           (w) => {
             if (w) step(1, "阵眼裂开，残页背面的水纹直指古渡潮隙。");
           },
-          "胜后分卷，败可再试",
+          "破阵后可取引雷霜纹，败可再试",
           "array",
         );
       else {
         if (!has("frostWitness"))
           add("keepPage", "留下霜法", "攻后辨影，截住追招", () =>
             leave(
-              "掌上结了两层霜。顺拓本可寻潮隙深廊。",
+              "掌上结了两层霜。霜纹可引雷，顺拓本可寻潮隙深廊。",
               "frostPage",
               "frostTrade",
             ),
@@ -443,8 +446,8 @@ export function explore(p: Page) {
         add("returnPage", ji ? "还她残页" : "将针痕拓下", "留证追查母印", () =>
           leave(
             ji
-              ? "她从冰里拔出一根阵钉，压进你掌中。“别弄丢了。古渡潮隙的路，刻在背面。”"
-              : "阵钉上刻着两家宗印。",
+              ? "她从冰里拔出阵钉。“正面这道霜纹能引雷。古渡潮隙的路，刻在背面。”"
+              : "阵钉上刻着两家宗印，针痕间一道霜纹可引雷。",
             "frostPage",
             "frostWitness",
           ),

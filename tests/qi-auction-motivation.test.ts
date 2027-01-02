@@ -1,6 +1,8 @@
 import { beforeAll, expect, it } from "vitest";
 import { play } from "../docs/verification/first-volume-1228/play";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
+import { secretBeat } from "../src/combat";
+import { responses } from "../src/first-volume/encounters";
 import { offers } from "../src/first-volume/rules";
 import { setting } from "../src/first-volume/presentation";
 
@@ -17,7 +19,7 @@ const offer = (s: State, id: string) => offers(s).find((a) => a.id === id);
 let early: State;
 beforeAll(() => {
   const normal = play("spring", 33041, "give", (s) => {
-    if (s.month === 203 && s.qiJourney.volume!.scene === "home") early = s;
+    if (!early && s.qi === 360 && s.foundation === 12 && s.qiJourney.volume!.scene === "home") early = s;
   });
   expect(normal.done).toBe(true);
   expect(normal.steps).not.toContain("open");
@@ -45,14 +47,25 @@ it("弃采前能看见上品丹的代价，长工按缺口计月，筹足不代�
 
 it("封瓶和余露一同交割，根基满二十四可护末息，失手不白送心诀", () => {
   const ready = act(early, "base", "work", "fire", "ease", "work", "poison", "ease",
-    ...Array(5).fill(["work", "job8"]).flat(), "work", "job1", "dose");
+    ...Array(5).fill(["work", "job8"]).flat(), "work", "job1", "work", "job1", "dose");
   const auction = act(ready, "open");
   expect(auction.foundation).toBe(18);
   expect(auction.stones).toBe(ready.stones);
   const won = act(auction, "bid", "bid");
   expect([won.stones, won.pills, won.foundation]).toEqual([0, 1, 24]);
   expect(offer(act(won, "dose"), "open")).toBeUndefined();
-  let knock = act(won, "pill");
+  expect(offer(won, "pill")?.blocked).toContain("旗");
+  expect(dispatch(won, {type:"volume", action:"pill", id:"rush-auction", step:won.qiJourney.volume!.step})).toBe(won);
+  let wonFlags = won;
+  for (let i = 0; i < 2; i++) {
+    wonFlags = act(wonFlags, "friends", "rank");
+    while (wonFlags.qiJourney.volume!.scene === "duel") {
+      const v = wonFlags.qiJourney.volume!;
+      const beat = secretBeat(0, v.foe, v.turn);
+      wonFlags = act(wonFlags, beat ? beat.impact ? beat.answer : beat.prepare : responses[v.roll % 3]!);
+    }
+  }
+  let knock = act(wonFlags, "pill");
   for (let i = 0; i < 2; i++) knock = act(knock, "pulse" + (knock.qiJourney.volume!.roll % 2));
   expect(offer(knock, "pulse0")?.hint).toContain("根基");
   const end = act(knock, "pulse" + (1 - knock.qiJourney.volume!.roll % 2));

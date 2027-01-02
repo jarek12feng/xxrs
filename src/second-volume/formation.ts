@@ -1,3 +1,5 @@
+import { reforge } from "./reforge";
+import { pulseArt, pulseCombo, pulseGate, tempered } from "../progression/trial-preparation";
 import { materialStock, materialError } from "../economy/realm";
 import { corePulse } from "../ascension/core-pulse";
 import { formatLifeMonths } from "../progression/cultivation";
@@ -110,11 +112,13 @@ export function formation(p: Page) {
       show(
         "长风入脉",
         q.growth.steady === "none"
-          ? "经脉中一处反复刺痛。岑霁留了张药方，程砚却只画了三道方向不同的水纹。"
+          ? "三股逆流直冲腕骨。" + (pulseArt(s) ? "循「" + pulseArt(s) + "」可将它们引开。" : "岑霁在药方旁添了一行字。寒髓能截流，活参根可续脉。")
           : "三股灵流各归其位。还要将它们引回同一处。",
         "chamber",
       );
       if (q.growth.steady === "none") {
+        const combo = pulseCombo(s);
+        if (combo) p.frame.story += " 先守，辨准逆行的一脉再截，可使「" + combo.name + "」。";
         for (const k of ["practice", "medicine"] as const)
           fight(
             k,
@@ -125,10 +129,10 @@ export function formation(p: Page) {
               if (win) {
                 won("steady");
                 q.growth.steadyStudy = q.growth.steady = k;
-                go("stable", "逆脉已平。", "minor-break");
+                go("stable", "你引动「" + pulseArt(s) + "」，三道逆流在腕间分开。逆脉已平。", "minor-break");
               }
             },
-            k === "medicine" ? cost(0, 4) : "",
+            pulseGate(s) || (k === "medicine" ? cost(0, 4) : ""),
             () => {
               if (k === "medicine") {
                 s.herbs -= 4;
@@ -137,6 +141,25 @@ export function formation(p: Page) {
             },
             2,
           );
+        if (!tempered(s)) {
+          p.frame.story += " 废矿深处，玄鳞螈盘住了一条沉纹矿脉。取出器髓，便可重开一炉。";
+          for (const item of ["sword", "vial"] as const) {
+            if (s.itemGrowth.reforged[item]) continue;
+            const sword = item === "sword";
+            const name = sword ? "听松灵剑" : "归元灵瓶";
+            fight(sword ? "temperSword" : "temperVial", "入废矿 · 重铸" + name,
+              "逐走玄鳞螈 · 胜后付三百六十石，二阶" + (sword ? "剑助攻" : "瓶护身"),
+              "root", (win, withdrew) => {
+                if (!win) {
+                  go("stable", withdrew ? "你沿旧矿道退回静室。器髓未取，炉钱仍在。" : "你负伤退出矿道。器髓未取，炉钱仍在。养伤后可再探。");
+                  return;
+                }
+                pay(360, "qin");
+                reforge(s, item);
+                go("stable", "玄鳞螈钻回岩缝。你取髓回到听雪炉前，付了三百六十石。炉火熄时，二阶" + name + "已在御。", "vault-bronze");
+              }, cost(360), undefined, 3);
+          }
+        }
       } else cultivate(p, 500, "flow", "贯通周天");
       break;
     case "flow":
@@ -202,6 +225,7 @@ export function formation(p: Page) {
               );
             }
           },
+          pulseGate(s,true),
         );
       } else cultivate(p, 600, "core", "圆满归山");
       break;
@@ -383,12 +407,12 @@ export function formation(p: Page) {
       show(
         "丹成 · 出关",
         s.journey.branch !== "none"
-          ? "你已凌空立在峰顶，剑还在鞘里。云下传来一声钟响。石阶上，众弟子躬身行礼。“恭迎真人出关。”"
-          : "四方已有剑光来贺。你伸手去按剑柄，低头一看，剑还在鞘里，脚下只剩一片云。",
+          ? "剑还在鞘里，崖外的云已在你脚边凝成一级石阶。云下传来一声钟响。石阶上，众弟子躬身行礼。“恭迎真人出关。”"
+          : "四方已有剑光来贺。你伸手去按剑柄。剑还在鞘里，崖外的云已铺成一条路。",
         "tingsong-peaks",
       );
       add("fly", "踏云去无名渡", "不御剑，重过旧江", () =>
-        go("river", "无名渡上，江底那轮月又亮了。", "water-drop"),
+        go("river", "你踏云落在渡口。江底那轮月又亮了。", "water-drop"),
       );
       break;
     case "river": {

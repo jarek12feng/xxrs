@@ -192,7 +192,7 @@ header span:last-of-type,
   bottom: 22%;
   filter: drop-shadow(0 0 12px #edce85);
 }
-.volume-view:has(.daily-action) .view-land { right:clamp(292px,25vw,420px); }
+.volume-view:has(.daily-action:not(.waiting)) .view-land { right:clamp(292px,25vw,420px); }
 .action-bank {
   align-self: center;
   max-height: 94%;
@@ -309,29 +309,31 @@ header span:last-of-type,
 .lit {
   border-color: #ffdf98;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .words,
-  .response,
-  .view-field {
-    animation: appear 0.36s ease-out;
-  }
-  @keyframes appear {
-    from {
-      opacity: 0;
-      translate: 0 5px;
-    }
-  }
-}
-/* A full combat loadout can add arts, chains and an explicit herb action. */
-@media (min-width: 961px) and (max-height: 900px) {
-  .fighting .action-bank:has(button:nth-of-type(9)) {
+/* A chain can replace two moves with one. Keep the common controls under
+   the pointer when the available moves change between turns. */
+@media (min-width: 851px) {
+  .fighting .action-bank {
+    align-self: start;
+    margin-top: 2.6vh;
     gap: 4px;
     padding: 0.65em;
   }
-  .fighting .action-bank:has(button:nth-of-type(9)) button {
+  /* Keep withdrawal out of a slot just vacated by an attack. */
+  .fighting .action-bank:has(> [data-step="run"]) {
+    display: flex;
+    flex-direction: column;
+    min-height: min(94%, 35em);
+  }
+  .fighting .action-bank > * {
+    flex-shrink: 0;
+  }
+  .fighting .action-bank > [data-step="run"] {
+    margin-top: auto;
+  }
+  .fighting .action-bank button {
     padding-block: 0.28em;
   }
-  .fighting .action-bank:has(button:nth-of-type(9)) span {
+  .fighting .action-bank span {
     margin-top: 1px;
   }
 }

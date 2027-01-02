@@ -1,7 +1,9 @@
+import { stoneGate } from "../progression/trial-preparation";
 import { bellOffer } from "../puzzles/water-legacy";
 import { applyEquipmentChange, equipmentChangeError } from "../equipment/operations";
 import { firstLesson, repeatTrial } from "./lessons";
 import { formReading } from "../field-signs/reading";
+import { foundationLesson, foundationNeed, orbitLesson, practiceOrbit } from "./breakthrough";
 import { sitting } from "./retreat";
 import { firstCraft, wage } from "../economy/livelihood";
 import { earnWages, northFair } from "./north-auction";
@@ -16,6 +18,7 @@ export function home(p: Page) {
   const { v, s, f, q, j, main, add, go, link, mark, clear, learn, cost } = p;
   const e = v.economy;
   const later = q.gates === 1;
+  const untested = q.gates === 2 && !foundationLesson(s);
   const reserve = (spend?: number) => {
     const refine = q.essence ? 18 - (j.contribution >= 4 ? 8 : 0) : 0;
     const base = q.gates === 2 || (later && q.essence)
@@ -92,17 +95,21 @@ export function home(p: Page) {
             go(
               later ? "home" : "forge",
               later
-                ? "真气抱成一团，石灯无风自明。现在能以两股灵力同时行功了。"
-                : "连行两息，脚下不再打滑。裴铸递来一张单子。铺里有人也看中了这块铁。",
+                ? foundationLesson(s) || "晶髓熔尽，两股真气在腕间撞得生疼。先练分劲，才能承受筑基丹的药力。"
+                : "连行两息，脚下不再打滑。门缝里塞着裴铸的手帖，纸角还沾着炉灰。",
               "minor-break",
             );
           },
           cost(18 - discount, 2),
           6,
         );}
-      } else if (!q.cultivation.middle && s.qi >= 119)
-        link("orbit", "试通小周天", "观察掌温与脉息", "orbit", "你盘膝坐定，将一缕灵息缓缓送到腕间。");
-      else if (s.qi < cap) {
+      } else if (!q.cultivation.middle && s.qi >= 119) {
+        if (!orbitLesson(s))
+          link("training", "出山寻通脉之法", "选一趟历练 · 胜后可通小周天", "trial", "你把功法翻到最后。纸上只有两句小字。气至腕间，须借外力一试。");
+        else
+          add("orbit", "试通小周天", "依历练所悟行气 · 误引伤一层", () =>
+            go("orbit", "你盘膝坐定，将一缕灵息缓缓送到腕间。"), s.injury ? "先静养疗伤" : "");
+      } else if (s.qi < cap) {
         const { months: dt, gain } = sitting(s);
         add(
           "sit",
@@ -152,7 +159,7 @@ export function home(p: Page) {
           s.injury ? "先养伤" : "",
           8,
         );
-      if (trained && !q.essence && q.gates < 2 && s.qi >= (later ? 240 : 120)) {
+      if (trained && q.cultivation.middle && !q.essence && q.gates < 2 && s.qi >= (later ? 240 : 120)) {
         if (later && f.invited && !f.met && s.month < 117)
           add(
             "meet",
@@ -162,7 +169,7 @@ export function home(p: Page) {
             "",
             117 - s.month,
           );
-        if (!f.trial) link("training", "出山历练", "择一路挣行资", "trial", "你束紧行囊，走到山道岔口。");
+        if (!f.trial) link("training", "出山历练", "胜后可往" + (later ? "石涧寻晶髓" : "淬脉泉寻药"), "trial", "你束紧行囊，走到山道岔口。");
         else if (later && f.invited && !f.met && s.month < 117)
           link(
             "alone",
@@ -177,7 +184,7 @@ export function home(p: Page) {
           add(
             "brook",
             "循支流找旁草",
-            "渡资 2 石 · 3 月",
+            "渡资 2 石 · 3 月 · 仍有青蟒守草",
             () => {
               transfer(s, -2);
               go("stream", "石缝里透出白光，另一头冷水涌动。");
@@ -193,7 +200,7 @@ export function home(p: Page) {
                 ? "循旧路再入内府"
                 : "往石涧寻晶髓"
               : "去淬脉泉寻药",
-            expense() + " 石 · 3 月",
+            expense() + " 石 · 3 月" + (later ? "" : " · 察看泉边异物悟招，或解四闸困蟒"),
             () => {
               transfer(s, -expense());
               mark("entry");
@@ -213,7 +220,7 @@ export function home(p: Page) {
                 "water-drop",
               );
             },
-            s.injury >= 3 ? "先养伤" : cost(expense()),
+            s.injury >= 3 ? "先养伤" : (later && stoneGate(s)) || cost(expense()),
             3,
           );
       }
@@ -252,7 +259,7 @@ export function home(p: Page) {
               ? "陆迟还在等这枚丹 · 一月"
               : f.sworn && s.pills === 1
                 ? "拆封失约 · 耗一丹 · 一月"
-                : "一月 · 耗筑基丹一枚 · 失手会损修为",
+                : untested ? "尚缺分劲 ·" : "一月 · 耗筑基丹一枚 · 失手会损修为",
             () => {
               s.pills--;
               v.strain = 0;
@@ -265,16 +272,17 @@ export function home(p: Page) {
                 "vault-bronze",
               );
             },
-            s.injury ? "伤愈才能叩关" : "",
+            s.injury ? "伤愈才能叩关" : untested ? foundationNeed(s) : "",
             1,
           );
       }
-      if (q.gates >= 1 && s.pills < 2)
+      if (q.gates >= 1 && (s.pills < 2 || untested))
         link(
           "dose",
-          s.pills ? "另备筑基丹" : "探问筑基丹",
+          untested && s.pills ? "去药庐，守芝炼丹" : s.pills ? "另备筑基丹" : "探问筑基丹",
           f.crop ? (v.date <= s.month ? "玉髓芝已熟，回圃守药" : "第" + v.date + "月药熟 · 可先闭关")
-            : northFair(s)?.hint ?? "寻芝、育药、开炉",
+            : untested && s.pills ? f.herb ? "带芝开炉，丹成悟分劲" : "取玉髓芝护送下山，开炉成丹"
+              : northFair(s)?.hint ?? "寻芝、育药、开炉",
           "dose",
         );
       if (f.water && !f.clear)
@@ -282,7 +290,7 @@ export function home(p: Page) {
       link(
         "work",
         "谋生与采药",
-        f.core
+        q.gates === 1 && !f.hunter && s.qi >= 240 ? "接猎帖 · 逐岩獾悟辨隙之法" : f.core
           ? f.broken
             ? "车行先结旧账，也可接短工"
             : f.sharedCore
@@ -297,41 +305,29 @@ export function home(p: Page) {
         "你沿石阶下山，循着药香走进坊市。",
       );
       link("gear", "坊市整备", "买药、修索、换招" + reserve(), "gear", "炉里火星一跳。裴铸放下手里的铁钳，转过身来。");
-      link("friends", f.left && !v.turn ? "去听松擂台" : "探访故人", f.left && !v.turn ? "看台上切磋，打听借索" : "守诺、问剑、争旗", "friends", "循着兵刃相击的脆响，你绕到擂台边。");
+      const contest = untested && (!f.blood || f.atoned);
+      link(
+        "friends",
+        contest ? "去听松擂台争旗" : f.left && !v.turn ? "去听松擂台" : "探访故人",
+        contest ? f.win1 ? "破裴逐风的回锋" : "先战巩砚，再战裴逐风"
+          : f.left && !v.turn ? "看台上切磋，打听借索" : "守诺、问剑、争旗",
+        "friends", "循着兵刃相击的脆响，你绕到擂台边。",
+      );
       break;
     }
     case "orbit":
-      if (!f.warm) {
-        link(
-          "wait",
-          "先缓一缓",
-          "等掌心回温",
-          "orbit",
-          "寒意退去，指尖渐暖。",
-          "warm",
-        );
-        link(
-          "rush",
-          "强行引气",
-          "试探经脉",
-          "orbit",
-          "凉意直冲心口。先等腕口暖起来。",
-        );
-      } else
-        add(
-          "pass",
-          "趁掌热接引",
-          "六个月 · 小周天",
-          () => {
-            q.cultivation.middle = true;
-            s.qi = 120;
-            go("home", "你隔空挪动了从前两手才搬得起的石灯。", "minor-break");
-          },
-          "",
-          6,
-        );
+      practiceOrbit(p);
       break;
     case "work":
+      if (!f.hunter)
+        add(
+          "hunt",
+          "接猎帖 · 赴赤岩洞逐獾",
+          "2 月 · 胜得 16 石，悟岩间猎影破石傀",
+          () => begin(p, "hunter", "赤岩下传来幼兽的叫声。一头岩獾横在洞前，前爪刨开了碎石。"),
+          s.injury ? "先养伤" : "",
+          2,
+        );
       if (q.gates && !f.wages && e.cash.cart >= 52)
         add(
           "caravan",
@@ -406,15 +402,6 @@ export function home(p: Page) {
         "",
         1,
       );
-      if (!f.hunter)
-        add(
-          "hunt",
-          "接猎户的悬赏",
-          "胜得 16 石 · 2 月",
-          () => begin(p, "hunter", "赤岩下传来幼兽的叫声。一头岩獾横在洞前，前爪刨开了碎石。"),
-          s.injury ? "先养伤" : "",
-          2,
-        );
       if (f.core) {
         const price = f.sharedCore ? 9 : 18,
           net = price - (f.broken ? 16 : 0);
@@ -807,17 +794,17 @@ export function home(p: Page) {
       if (!f.ready)
         add(
           "plan",
-          "演练对手的虚招",
-          "6 石 · 2 月 · 增强应对",
+          q.gates ? "演练回锋与白尾扑杀" : "演练对手的虚招",
+          q.gates ? "6 石 · 2 月 · 练起手，夹劲须亲手截" + (later ? " · 凝元后重练" : "") : "6 石 · 2 月 · 识破虚招" + (q.cultivation.middle ? "" : "，通脉前还可看清起手"),
           () => {
             transfer(s, -6);
             mark("ready");
-            go("gear", "木桩上的三道刀印，从此认得了。");
+            go("gear", q.gates ? "你在木桩前反复练过两手。见回锋先守，见白尾先辨影。遇变招有辅修或灵器才好蓄势。若再来一股夹劲，须亲自辨明去处。" : "木桩上的三道刀印，从此认得了。");
           },
           cost(6),
           2,
         );
-      if (!j.equipped && q.gates && f.iron && !f.paidIron && !f.pawn)
+      if (!j.equipped && q.gates && !f.order && !f.paidIron)
         link(
           "iron",
           "追查沉铁的车辙",
@@ -906,11 +893,12 @@ export function home(p: Page) {
         add(
           "rank",
           f.win1 ? "再会裴逐风" : "找巩砚争旗",
-          f.win1 ? "首胜 12 石" : "首胜 8 石",
+          f.win1 ? "对手炼气圆满 · 一月 · 胜得 12 石，悟分劲" : "胜得 8 石 · 再胜裴逐风悟分劲",
           () => f.win1
-            ? begin(p, "rank", "裴逐风一剑挑起头旗。“这回，连旗带彩头，我都要了。”")
+            ? begin(p, "rank", "裴逐风一剑挑起头旗，袖口一紧，剑光忽地一分为二。“旗在这儿，你腾得出手来拿么？”")
             : begin(p, "banner", "巩砚把头旗插在车辙里。“谁先退过这道印子，旗就归对方。”"),
           s.injury ? "先养伤" : "",
+          f.win1 ? 1 : 0,
         );
       back();
       break;
@@ -941,14 +929,11 @@ export function home(p: Page) {
                 : later
                   ? 16
                   : 10) +
-            " 石" + (k === "sect" ? " · 贡献 +2，四点可抵八石" : "") +
+            " 石 · 败伤一层" + (k === "sect" ? " · 贡献 +2，四点可抵八石" : "") +
             (ready ? " · 山祠所学，" + ready.benefit : "") +
             (repeat ? " · 认得旧招，首合破招可重创" : ""),
           () => {
             v.route = k;
-            mark(
-              k === "wander" ? "trace" : k === "medicine" ? "clue" : "guard",
-            );
             begin(
               p,
               foe,

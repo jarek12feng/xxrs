@@ -124,7 +124,7 @@ it("图上看路不走路，传闻、勘明和亲至分开，氏族约定与勘�
   expect(n).toEqual(act(a, "visit-heavenScale"));
 });
 it("古渡潮窗按实际赶路、代押和落印计算，与抵达时一致", () => {
-  const s = act(at.forgeRace!, "paths");
+  const s = act(at.forgeRace!, "work4", "paths");
   const q = quote(s, "undercurrent");
   let n = act(s, "visit-undercurrent", "study");
   n = act(n, ...solutions(n.high!.drafts![0]!)[0]!.map((i) => "set" + i));

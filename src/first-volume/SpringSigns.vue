@@ -124,4 +124,10 @@ button:hover {
 article:focus {
   outline: none;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .spring-marks > button, article {
+    animation: water-appear 210ms ease-out both;
+  }
+  @keyframes water-appear { from { opacity: 0 } to { opacity: 1 } }
+}
 </style>

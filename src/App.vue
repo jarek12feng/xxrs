@@ -13,6 +13,7 @@ import { gateGlimpse } from "./proof-chronicle/content";
 import { providePeerArt } from "./presentation/use-peer-art";
 import { momentFilm } from "./threshold/moment";
 import { volumeEffect } from "./presentation/volume-effect";
+import { quayEffect } from "./scene2d/action-sequence";
 import { useVolumeFinish } from "./presentation/use-volume-finish";
 import CinemaScreen from "./presentation/CinemaScreen.vue";
 import {mayRevisit} from "./first-volume/debts";
@@ -213,7 +214,7 @@ function syncMusicVolume() {
 }
 function playSceneSound(cue: import('./sound-cues').SoundCue) {
   if (game.value?.nascentSoul.emerged && cue === "study") sound.cue(cue, afterAudio(cue));
-  else sound.cue(cue);
+  else sound.cue(cue, game.value?.adventure.step === "ferry" ? quayEffect(cue) : undefined);
   if(cue==='nascent-breakthrough' && soundPrefs.value.enabled && musicVolume.value>0) {
     stopBreakthroughScore(); breakthroughScore.value='nascent-rise';
     breakthroughTimer=setTimeout(stopBreakthroughScore,11000);
@@ -1242,6 +1243,10 @@ async function executeAct(intent: Intent, accent?: SoundCue) {
             const impact = settledReceipt?.battle ? cast ?? battleMoveSound(intent) : undefined;
             if (impact && impact !== cue) sound.cue(impact, { channel: 'combat' });
           } else if (intent.type === 'nascentSoul' && n.nascentSoul.emerged) sound.cue(cue, afterAudio(cue));
+          else if (intent.type === "adventure" && intent.action === "packAtFerry" && n.adventure.method === "medicine") {
+            // The live close-up owns the first beat. With motion off there is no shot to emit it.
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches) sound.cue(cue, { gain: .4 });
+          }
           else if (realmEffectFiles.has(cue)) sound.cue(cue, { channel: "realm-duty" });
           else if (endingAudioFiles.has(cue)) sound.cue(cue, {channel: 'ending-moment'});
           else if (settledReceipt?.battle || ["strike", "guard", "discern", "hurt"].includes(cue) || cast) {

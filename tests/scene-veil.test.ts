@@ -71,6 +71,10 @@ it("分卷换景等新图就绪，连续选路不回闪旧图，同景出招不�
   app.mount(el);
   afterUnmount.push(() => app.unmount());
   const land = () => el.querySelector<HTMLElement>(".view-land")!.style.backgroundImage;
+  expect(el.querySelector(".view-land.arriving.changing")).not.toBeNull();
+  pending.shift()!();
+  await Promise.resolve(); await nextTick();
+  expect(el.querySelector(".view-land.changing, .view-land i")).toBeNull();
   props.image = "hall.webp";
   await nextTick();
   props.image = "mountain.webp";
@@ -86,7 +90,7 @@ it("分卷换景等新图就绪，连续选路不回闪旧图，同景出招不�
   props.seed++;
   await Promise.resolve(); await nextTick();
   expect(land()).toContain("mountain.webp");
-  expect(decode).toHaveBeenCalledTimes(2);
+  expect(decode).toHaveBeenCalledTimes(3);
   el.querySelector("i")!.dispatchEvent(new Event("animationend"));
   await nextTick();
   expect(el.querySelector("i")).toBeNull();

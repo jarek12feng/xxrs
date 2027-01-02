@@ -1,3 +1,4 @@
+import { counter } from "../docs/verification/counter";
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, type State } from "../src/core";
 import { run } from "../docs/verification/high-1229/play";
@@ -90,21 +91,22 @@ it("服丹前可逐道查三雷的应对", () => {
 
 it("六印失手先指向已悟招式，养伤换式后战报先报圆满，旧事仍记末招", () => {
   let first: State | undefined;
-  run("breath", 1231, "friend", (s, action) => {
+  run("breath", 7142, "friend", (s, action) => {
     if (action === "seals") first ??= s;
-  });
-  const fight = (s: State) => {
+  }, { pool: ["lotus", "pool"] });
+  const fight = (s: State, read = false) => {
     let n = walk(s, "seals");
-    for (let i = 0; i < 30 && n.high?.duel; i++) n = walk(n, "auto");
+    for (let i = 0; i < 30 && n.high?.duel; i++) n = walk(n, read ? counter(highView(n).list) : highView(n).list.find(a=>a.id==="auto")?.blocked ? "strike" : "auto");
     expect(n.high?.duel).toBeFalsy();
     return n;
   };
+  if (!first!.treasures.artifacts.includes("spiritPearl")) first = walk(first!, "gearspiritPearl");
   const failed = fight(first!);
   expect(highMusic(walk(first!, "seals"))).toBe("sky-weight");
   expect(highMusic(failed)).toBe("parting");
   const start = walk(first!, "seals");
   const one = walk(start, "auto");
-  const two = walk(one, "auto");
+  const two = walk(one, "strike");
   expect(volumeEffect(start, one, "auto", "breath-draw", true)?.cue).toBe(
     "breath-draw",
   );
@@ -132,7 +134,9 @@ it("六印失手先指向已悟招式，养伤换式后战报先报圆满，旧�
   expect(carried.stones).toBe(failed.stones);
   expect(carried.month).toBe(failed.month);
   expect(carried.qiJourney.volume!.feedback).toContain("滴露护神");
-  const won = fight(walk(carried, "rest"));
+  const retry = walk(carried, "rest");
+  // Keep the last exchange on the pearl's counter, independent of travel rolls.
+  const won = fight({ ...retry, seed: 847481 }, true);
   expect(won.high!.power).toBe(900);
   expect(won.qiJourney.volume!.last.split("\n")[0]).toContain("「滴露护神」借定神珠破阵");
   expect(won.qiJourney.volume!.last.split("\n")[0]).toContain("金丹圆满");

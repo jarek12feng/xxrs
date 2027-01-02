@@ -1,3 +1,4 @@
+import { counter } from "../counter";
 // Continuous command runs for comparison with the separate browser playthroughs.
 import {
   createPlayerGame,
@@ -80,8 +81,8 @@ export function play(
     min = Math.min(min, s.stones);
     if (scene === "duel") {
       if (v.turn === 0) challenges.push(v.foe);
-      action = "auto";
-      auto++;
+      action = counter(opts);
+      if (action === "auto") auto++;
     } else {
       switch (scene) {
         case "opening":
@@ -114,6 +115,8 @@ export function play(
           break;
         case "home": {
           action = first("rest", "learn", "refine", "orbit", "pill");
+          if (!action && find("pill")?.blocked)
+            action = v.flags.win1 && !v.flags.ready && s.stones >= 6 ? "gear" : "friends";
           if (!action && find("refine")) {
             target = grass < 2 ? "pick" : "money";
             action = "work";
@@ -122,6 +125,8 @@ export function play(
             action = has("base") ? "base" : "work";
           if (!action)
             action = first("meet", "training", "brook", "enter", "sit");
+          if (!action && find("enter")?.blocked.includes("辨隙")) target = "hunt";
+          if (!action && find("enter")?.blocked.includes("石掌")) action = "gear";
           if (!action && (find("enter") || find("brook") || find("learn")))
             action = "work";
           if (!action && find("base") && !pills) action = "dose";
@@ -129,6 +134,9 @@ export function play(
           if (action === "refine") refines++;
           break;
         }
+        case "friends":
+          action = first("rank", "back");
+          break;
         case "orbit":
           action = first("wait", "pass");
           break;
@@ -139,7 +147,7 @@ export function play(
           action = "go";
           break;
         case "spring":
-          action = "fight";
+          action = first("fight",main === "blade" ? "observe-bladeChip" : main === "spring" ? "observe-stoneSeed" : "observe-scaleDew") || opts.find(a=>a.id.startsWith("observe-"))!.id;
           break;
         case "roots":
           action = first("gather", cold || breaks ? "shed" : "pull");
@@ -153,8 +161,11 @@ export function play(
         case "forge":
           action = first("contest", "yield");
           break;
+        case "ironbank":
+          action = first("return", "carry");
+          break;
         case "gear":
-          action = first(main === "blade" ? "sword" : "vial", "back");
+          action = s.qiJourney.gates === 2 ? first("plan", "back") : first(main === "blade" ? "sword" : "vial", "iron", "back");
           break;
         case "cave":
           action = cold ? "race" : "share";
@@ -207,7 +218,7 @@ export function play(
           }
           break;
         case "work":
-          action = target === "pick" ? "pick" : first("core", "shed", "job8");
+          action = target === "hunt" ? "hunt" : target === "pick" ? "pick" : first("core", "shed", "job8");
           target = "";
           break;
         case "brew":

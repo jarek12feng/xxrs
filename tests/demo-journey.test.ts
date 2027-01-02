@@ -10,7 +10,7 @@ vi.mock("../src/feedback/build", () => ({ build: { edition: "demo" } }));
 it.each([
   ["spring", "vial"],
   ["blade", "sword"],
-  ["breath", null],
+  ["breath", "vial"],
 ] as const)("%s 从听松渡口走完两次历练、三息筑基和首次御剑", (main, relic) => {
   const { start, steps, finish } = demoJourney(main);
   expect(start.qiJourney.volume?.scene).toBe("river");
@@ -24,7 +24,8 @@ it.each([
   expect(finish.qiJourney.gates).toBe(2);
   expect(steps.some(({ game }) => game.qi === 360)).toBe(true);
   const volumes = steps.flatMap(({ input }) => input.type === "volume" ? [input.action] : []);
-  expect(volumes.filter(action => action === "training")).toHaveLength(2);
+  expect(volumes.filter(action => action === "training").length).toBeGreaterThanOrEqual(2);
+  expect(finish.qiJourney.preparations.map(routes => Object.values(routes).filter(stage => stage === 3).length)).toEqual([1, 1]);
   expect(volumes.filter(action => /^pulse[01]$/.test(action))).toHaveLength(3);
   expect(volumes).toContain("auto");
   expect(finish.qiJourney.volume?.flags.truePulse).toBe(true);

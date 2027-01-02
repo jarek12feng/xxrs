@@ -2,6 +2,7 @@ import HallPractice from "../src/second-volume/HallPractice.vue";
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { run } from "../docs/verification/high-1229/play";
+import { counter } from "../docs/verification/counter";
 import { highView } from "../src/high-realms/rules";
 import { offering } from "../src/insights/treasures";
 import { deadlines } from "../src/high-realms/contested";
@@ -34,12 +35,12 @@ function act(s: State, ...ids: string[]) {
 }
 function fight(s: State, id: string) {
   let next = act(s, id);
-  while (next.high!.duel) next = act(next, "auto");
+  while (next.high!.duel) next = act(next, counter(highView(next).list));
   return next;
 }
 beforeAll(() => {
   // 这条实战路线能付两种温印费用，并在诸宗会夺魁。
-  const result = run("blade", 92741, "friend", (s) => {
+  const result = run("blade", 7553, "friend", (s) => {
     if (!s.high!.duel) at[s.high!.scene] ??= s;
     if (s.high!.scene === "oldHall" && choice(s, "passArt")) at.gift = s;
   }, { prize: ["tideScript"], forgeLand: ["temperForCrystal"] });
@@ -127,7 +128,7 @@ it("莲文合珠两种温法均减半，单取一物照旧，雷台失丹仍能�
     const s = fight(act(at.prize!, id), "ambush");
     expect(choice(s, "inherit")!.price).toBe(offering(s, "spiritPearl").price);
   }
-  const s = at.pearl!;
+  const s = act(at.pearl!, "work4");
   const offer = offering(s, "spiritPearl");
   for (const method of ["inherit", "still"]) {
     expect(choice(s, method)).toMatchObject({ price: offer.price / 2, months: offer.months });
@@ -139,7 +140,8 @@ it("莲文合珠两种温法均减半，单取一物照旧，雷台失丹仍能�
   const refill = act(at.heart!, "break", "storm1", "withdraw");
   expect(highView(refill).frame.story).toContain("诸宗会");
   expect(choice(refill, "rootBrew")).toMatchObject({ price: 3600, months: 6 });
-  const funded = choice(refill, "rootBrew")!.blocked ? act(refill, "work4") : refill;
+  let funded = refill;
+  for (let i = 0; i < 4 && funded.stones < 3600; i++) funded = act(funded, "work4");
   expect(act(funded, "rootBrew").nascentSoul.pills).toBe(1);
 });
 

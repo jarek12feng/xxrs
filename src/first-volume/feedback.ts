@@ -1,3 +1,4 @@
+import { foundationLesson, orbitLesson } from "./breakthrough";
 import { readiness } from "../combat/game";
 import { tacticalEffects } from "../combat/technique-effects";
 import { techniques } from "../techniques/catalog";
@@ -10,6 +11,8 @@ export function firstVolumeGains(before: State, after: State, action: string) {
   const v = after.qiJourney.volume!;
   const { main, support } = after.journey;
   const lines: string[] = [];
+  if (v.scene === "land" && before.wayfaring.swordFlight !== "learned" &&
+      after.wayfaring.swordFlight === "learned") lines.push("学会御剑");
   if ((old.scene === "notes" || old.scene === "cave") && v.scene === "sluice") {
     if (v.book === "lu") lines.push("卢雁回带走原札");
     if (v.book === "me") lines.push("原札入囊");
@@ -43,11 +46,15 @@ export function firstVolumeGains(before: State, after: State, action: string) {
     const outcome = v.loss > old.loss ? "落败" : "胜";
     lines.push(v.turn + " 合" + outcome + " · 破招 " + v.edge + " 次");
   }
+  if (!old.flags.trial && v.flags.trial && !after.qiJourney.cultivation.middle && orbitLesson(after))
+    lines.push("悟得通脉之法 · 回洞府行小周天");
+  if (!after.realm && foundationLesson(after) && !foundationLesson(before))
+    lines.push("悟得分劲 · 筑基时可稳住两股灵力");
   if (main && !old.flags.trained && v.flags.trained) {
     const from = readiness(before).damage, to = readiness(after).damage;
     lines.push(techniques[main].name + "初成");
     if (from !== to) lines.push("破敌 " + from + "→" + to);
-    lines.push("可在洞府打坐通脉");
+    lines.push("修至一百一十九，出山历练");
   }
   if (support && before.journey.support !== support) {
     const previous = before.journey.support;

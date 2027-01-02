@@ -1,8 +1,33 @@
-/* A new party should never stand on the previous landscape while it decodes. */
-.view-land.changing ~ .view-field {
-  visibility:hidden;
-  animation-play-state:paused;
+/* The place, speaker and available actions belong to the same shot. Keep
+   the dock mounted so navigation and focus survive late image decodes. */
+@media (prefers-reduced-motion: no-preference) {
+  .view-field { animation: field-arrives .32s ease-out backwards; }
+  .view-field > .actor-body, .view-field > .field-item { animation: field-arrives .28s ease-out backwards; }
+  .view-field h1 { animation: title-arrives .22s ease-out backwards; }
+  .words { animation: words-arrive .25s ease-out backwards; }
+  .response { animation: report-arrives .24s ease-out backwards; }
+  .action-bank { animation: actions-arrive .29s cubic-bezier(.2,.7,.3,1) backwards; }
+  .action-bank[data-panel-alternate] { animation-name: actions-return; }
+  /* Alternate names restart the entrance without a timer or a forced reflow. */
+  @keyframes actions-arrive { from { opacity: 0; translate: 0 7px; } }
+  @keyframes actions-return { from { opacity: 0; translate: 0 7px; } }
+  @keyframes field-arrives { from { opacity: 0; } }
+  @keyframes title-arrives { from { opacity: .18; } }
+  @keyframes words-arrive { from { opacity: .08; translate: 0 4px; } }
+  @keyframes report-arrives { from { opacity: .12; translate: 0 4px; } }
+  .fighting .words, .fighting .response { animation-duration: .16s; }
+  .view-land:has(i) ~ .action-bank { animation-delay: .09s; }
 }
+/* Do not interrupt the road buttons when only previewing a destination. */
+.view-land.arriving ~ .action-bank,
+.volume-view:not([data-stage="roads"]) .view-land.changing ~ .action-bank,
+.volume-view[data-receipt] .action-bank {
+  opacity: 0;
+  pointer-events: none;
+  animation: none;
+}
+.volume-view[data-receipt] .view-field,
+.view-land.changing ~ .view-field { visibility: hidden; animation: none; }
 .view-land.changing ~ .view-field :is(.hero-body,.actor-body,.third-sword) {
   animation-play-state:paused;
 }

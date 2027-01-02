@@ -49,7 +49,7 @@ export function tide(p: Page) {
           "",
           2,
         );
-      add("skip", "让她先探", "不入断潮，放弃折潮诀与沉月台", () => {
+      add("skip", "让她先探", "放弃折潮诀与沉月台 · 若缺导脉法，日后可再探雪岭", () => {
         q.reunion = true;
         q.whereabouts = "returned";
         go("meet", "她独自掠过石阶。几日后，诸宗的名帖追上了你。");

@@ -1,3 +1,4 @@
+import { counterTurn } from "../combat/cross-current";
 import { secretBeat } from "../combat";
 import { roadPeople } from "../presentation/volume-people";
 import type { State } from "../world";
@@ -105,19 +106,19 @@ export const rivals = {
 const tiers = {
   pei: [56, 10, 0, "human"],
   gong: [62, 10, 0, "human"],
-  marten: [54, 13, 1, "beast"],
-  guard: [56, 13, 1, "human"],
-  copper: [60, 13, 1, "array"],
+  marten: [54, 16, 0, "beast"],
+  guard: [56, 16, 0, "human"],
+  copper: [60, 16, 0, "array"],
   badger: [58, 13, 1, "beast"],
   snake: [48, 11, 1, "beast"],
   yan: [54, 12, 1, "human"],
   duan: [70, 15, 2, "human"],
   idol: [71, 17, 2, "array"],
   lord: [101, 16, 2, "array"],
-  race: [89, 16, 2, "human"],
-  spider: [88, 16, 2, "beast"],
+  race: [94, 17, 2, "human"],
+  spider: [105, 19, 2, "beast"],
   thief: [44, 12, 2, "human"],
-  rank: [88, 16, 2, "human"],
+  rank: [124, 21, 3, "human"],
   banner: [74, 14, 1, "human"],
   hunter: [56, 12, 0, "beast"],
   smith: [62, 15, 1, "human"],
@@ -136,8 +137,10 @@ export function sparringGoal(v: Volume) {
   if (v.turn === 2) return v.edge ? "还须再破一招" : "只剩一合，已来不及破两招";
   return "破招 " + v.edge + "/2 · 限三合";
 }
-export function opponent(v: Pick<Volume, "foe" | "economy">) {
+export function opponent(v: Pick<Volume, "foe" | "economy">, gates = 0) {
   const [hp, attack, stage, kind] = tiers[v.foe];
+  if (gates === 1 && (v.foe === "marten" || v.foe === "guard" || v.foe === "copper"))
+    return { hp, attack: 17, stage: 1, kind, realm: 0 as const };
   return {
     hp: hp + (v.foe === "rank" && v.economy.iron === "pei" ? 15 : 0),
     attack,
@@ -157,6 +160,8 @@ export function changing(v: Volume) {
   return v.roll >= threshold;
 }
 export function tell(v: Volume, includeWarning = true, concealed = false) {
+  // The hunting lesson exposes the shadow, even if exact damage is unknown.
+  if (v.foe === "hunter" && counterTurn(v.foe, v.turn)) return rivals.hunter[2].split("|")[v.roll % 3]!;
   const beat=secretBeat(0,v.foe,v.turn);
   if(beat?.impact)return beat.clue;
   return (
@@ -176,11 +181,12 @@ export function incoming(s: State) {
   const repeat = !v.turn ? repeatTrial(s, v.route) : undefined;
   const knownMove = repeat?.foe === foe ? repeat.receipt : "";
   const rematch = !v.turn && chasingYan(s) ? "凝元分劲，截住袖剑" : "";
-  const opening = Math.max(lesson || knownMove || rematch ? 1 : 0, familiar(v, s.journey.main));
+  const drilled = f.ready && !s.qiJourney.cultivation.middle;
+  const opening = Math.max(lesson || knownMove || rematch || drilled ? 1 : 0, familiar(v, s.journey.main));
   const learned = v.turn < opening || (f.clue && foe === "badger") ||
     (foe === "duan" && f.tunnel && !f.lied && !f.cut);
   const concealed = !beat?.impact && !learned && changing(v) &&
-    !(expected === "discern" && (f.ready || (opponent(v).kind === "array" && f.trace)));
+    !(expected === "discern" && (f.ready || (opponent(v).kind === "array" && (f.trace || foe === "copper"))));
   return { beat, expected, lesson, knownMove, rematch, opening, concealed };
 }
 export function heardYan(v: Volume) {

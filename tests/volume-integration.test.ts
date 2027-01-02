@@ -131,7 +131,7 @@ it("留证和守契按实际失信触发，誓言之前的事不追罚", () => {
   }
 });
 for (const [main, seed] of [
-  ["blade", 38359],
+  ["blade", 123],
   ["breath", 64229],
   ["spring", 29173],
 ] as const)
@@ -201,7 +201,14 @@ for (const [main, seed] of [
         expect(next.qiJourney.volume!.last).toContain(name);
         expect(next.high!.duel?.cadence?.endsWith(art)).toBe(true);
         expect(act(open, art)).toEqual(next);
-        const off = act(s, "gear" + tool, "knock", "split");
+        let unequipped = act(s, "gear" + tool);
+        // A heavy seal can displace both other artifacts. Compare against
+        // another usable vessel and verify the empty loadout stays outside.
+        if (!unequipped.treasures.artifacts.length) {
+          expect(cmd(unequipped, "knock")).toBe(unequipped);
+          unequipped = act(unequipped, tool === "spiritPearl" ? "geartideBlade" : "gearspiritPearl");
+        }
+        const off = act(unequipped, "knock", "split");
         expect(off.high!.duel!.roll).toBe(duel.high!.duel!.roll);
         expect(highView(off).list.some((a) => a.id === art)).toBe(false);
       });

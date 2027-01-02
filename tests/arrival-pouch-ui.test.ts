@@ -39,6 +39,7 @@ it("挪药包不触发走路，放稳后才出剑光，重读已搬好的进度�
   let app = mount();
   try {
     const inspect = () => host.querySelector<HTMLButtonElement>(".arrival-pouch")!.click();
+    expect(host.querySelector<HTMLElement>(".stage-canvas")?.style.visibility).toBe("hidden");
     const foot = ferryArrivalFoot();
     await vi.waitFor(() => {
       inspect();

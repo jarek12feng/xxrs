@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { SAVE_VERSION } from "../src/save-version";
 import { run } from "../docs/verification/high-1229/play";
+import { counter } from "../docs/verification/counter";
 import { highView } from "../src/high-realms/rules";
 import { remember, transfer } from "../src/economy/holdings";
 import { grantTechnique } from "../src/techniques";
@@ -145,7 +146,7 @@ it("同一头猎角妖兽、同一掷数，剑匣先让力再放剑，沉江鼓�
   );
   for (const initial of [bare, sword, drum, banner]) {
     let s = initial;
-    for (let j = 0; j < 12 && s.high!.duel; j++) s = act(s, "auto");
+    for (let j = 0; j < 12 && s.high!.duel; j++) s = act(s, counter(highView(s).list));
     expect(s.high!.duel).toBeNull();
     expect(s.estate!.forge!.charge).toBe(0);
   }

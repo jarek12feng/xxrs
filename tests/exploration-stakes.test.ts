@@ -86,7 +86,7 @@ it("v190已经约好的期限不缩短，拒收伪造或未来的争拓时间", 
   const s = act(at.gate!, "paths", "scout-starSea");
   const old = { ...beforeInsights(s), version: 190 };
   expect(() => migrateSave(old)).toThrow();
-  delete old.high!.routes!.starSea!.race;
+  for (const route of Object.values(old.high!.routes!)) delete route!.race;
   const n = migrateSave(old)!;
   expect(cutOff(n, "starSea", 8)).toBe(s.month + 8);
   expect(

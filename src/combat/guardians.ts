@@ -175,7 +175,18 @@ const guards: Record<string, Guardian> = {
     ["错轨", "两道枪影各挑一轮星轨"],
   ),
 };
+export function inOreMine(source?: string) {
+  return source === "temperSword" || source === "temperVial";
+}
+const mineGuardian = guardian(
+  "玄鳞螈", "foundation-growth/darkscale-salamander-field",
+  "你沿旧矿道摸到水边。矿砂簌簌滑下，玄鳞螈从暗河中探头，长尾圈住了器髓。",
+  ["扫泽", "尾鳍劈水，泥浪直冲胸口"],
+  ["换气", "螈首仰起，颔下露出一线软鳞"],
+  ["潜踪", "水中两道黑影，只有一道推开了碎石"],
+);
 export function guardianFor(name: string, source?: string): Guardian | undefined {
+  if (name === "玄鳞螈" && inOreMine(source)) return mineGuardian;
   if (name === "双岸雷潮" && source === "spine") return guards.劫海雷蛟;
   return Object.hasOwn(guards, name) ? guards[name] : undefined;
 }

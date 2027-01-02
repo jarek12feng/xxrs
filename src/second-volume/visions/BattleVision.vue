@@ -14,7 +14,7 @@ const scenes = {
   foundation: defineAsyncComponent(() => import("./FoundationVision.vue")),
 };
 const guardian = computed(() => guardianFor(props.name,
-  props.game.high?.trip?.place === "thunderWell" ? "spine" : props.game.high?.duel?.source));
+  props.game.high?.trip?.place === "thunderWell" ? "spine" : props.game.high?.duel?.source ?? props.game.second?.duel?.source));
 const beat = computed(() => visibleBeat(props.game));
 const banks = computed(() => props.name === "双岸雷潮" && props.game.high?.trip?.place !== "thunderWell"
   && props.game.high?.duel?.source !== "spine");

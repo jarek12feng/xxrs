@@ -3,7 +3,9 @@ import { it, expect, beforeAll, describe } from "vitest";
 import { run } from "../docs/verification/high-1229/play";
 import { solutions } from "../docs/verification/paths-1229/solve";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
+import { counter } from "../docs/verification/counter";
 import { highView } from "../src/high-realms/rules";
+import { volumeResult } from "../src/presentation/volume-result";
 import { board } from "../src/high-realms/puzzles";
 import { tidalClock } from "../src/puzzles/tides";
 import { hasThunderShell } from "../src/nascent-soul/thunder-shell";
@@ -33,7 +35,7 @@ function solved(s: State) {
 }
 function auto(s: State, id: string) {
   s = act(s, "focus", "focus", "focus", "focus", id);
-  while (s.high!.duel) s = act(s, "auto");
+  while (s.high!.duel) s = act(s, counter(highView(s).list));
   return s;
 }
 describe("游历与天门", () => {
@@ -123,6 +125,9 @@ describe("游历与天门", () => {
     const s = act(funds(at.assembly!), "paths", "visit-forgeEcho", "listen");
     const n = s.high!.trip!.side;
     const lost = act(s, "box" + (1 - n));
+    const result = volumeResult({before:s,action:"box"+(1-n),image:"火匣",title:"丹火逆行"},lost,highView(lost).frame.title);
+    expect(result?.body).toBe(lost.qiJourney.volume!.last);
+    expect(result?.image).toBe("火匣");
     expect(lost.stones).toBe(s.stones - 2400);
     expect(lost.high!.marks).toContain("cooled");
     const crack = act(solved(act(s, "box" + n, "study")), "etch", "withdraw");

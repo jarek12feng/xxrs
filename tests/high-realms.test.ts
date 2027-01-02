@@ -23,7 +23,11 @@ describe("两卷共用的主线、战斗与行迹", () => {
       const { list } = highView(s);
       if (new Set(list.map((a) => a.id)).size !== list.length)
         throw Error("duplicate action " + tag);
-      if (s.high!.duel && action !== "auto") throw Error("manual turn");
+      if (s.high!.duel) {
+        const channel = (s.high!.scene === "storm1" || s.high!.scene === "storm2") && s.high!.duel.turn % 3 === 0;
+        if (channel) expect(["gatherFlow", "ventFlow"]).toContain(action);
+        else if ((action === "auto") !== list.some(a => a.id === "auto" && !a.blocked)) throw Error("错过亲自应招的回合");
+      }
     });
   }, 30000);
   it("云鹤交锋结束时，战报沿用战场显示的名字", () => {
@@ -44,7 +48,7 @@ describe("两卷共用的主线、战斗与行迹", () => {
     }
     throw Error("云鹤交锋未结束");
   });
-  it("自动过三关，突破与选择各自触发一次演出", () => {
+  it("自动行功、亲接险招过三关，突破与选择各自触发一次演出", () => {
     expect(result.initial).toBe("covenant");
     expect(result.bond).toBe("su");
     expect(result.end).toBe("ascend");
@@ -143,7 +147,8 @@ describe("两卷共用的主线、战斗与行迹", () => {
     expect(() => migrateSave({ ...after, version: 200 })).toThrow();
   });
   it("天炉夺晶连攻遭回锋，双鸣剑次数、招解与实战回报一致", () => {
-    const fight = scenes.get("forgeLand-fight")!;
+    const fight = structuredClone(scenes.get("forgeLand-fight")!);
+    fight.seed = 1234;
     const read = act(act(fight, "strike"), "strike");
     const before = read.high!.duel!.rival!.pools.uses;
     expect(highView(read).frame.cast?.artifact).toBe("双鸣剑");

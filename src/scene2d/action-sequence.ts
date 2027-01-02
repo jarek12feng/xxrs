@@ -51,6 +51,14 @@ export const quaySounds: Record<string, import("../sound-cues").SoundCue> = {
   [quayMedicine[1][1]]: "mist-lift",
   [quayMedicine[2][1]]: "linen-knot",
 };
+// Allow only one close-up sound at a time.
+const quayGains: Partial<Record<import("../sound-cues").SoundCue, number>> = {
+  "leaf-crush": .48, "mist-lift": .58, "linen-knot": .42,
+};
+export function quayEffect(cue: import("../sound-cues").SoundCue) {
+  const gain = quayGains[cue];
+  return gain === undefined ? undefined : { channel: "quay-medicine", gain };
+}
 const frames: Record<
   ActionSequence,
   readonly (readonly [ActionPhase, string, number])[]

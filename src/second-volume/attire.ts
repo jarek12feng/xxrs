@@ -11,6 +11,24 @@ import type { State } from "../world";
 // speaker away from the scene. The witness at the forge faces the smith.
 export type FieldMotion = "unfold" | "trace";
 type Figure = { src: string; mirror: boolean; motion?: FieldMotion; tending?: "pulse" | "sew" };
+
+// Letters travel without their authors. An in-person exchange shows the
+// person who took the offer, independently of the interrupted chapter.
+const appointments: Record<string, string> = {
+  "favor-he": "贺崇", hePass: "贺崇",
+  "favor-qin": "秦照晚", borrowQin: "秦照晚", repayQin: "秦照晚",
+  yieldFire: "秦照晚", reserveGem: "秦照晚", giftHorn: "秦照晚",
+  "favor-su": "苏婉宁", supportSu: "苏婉宁", pairPractice: "苏婉宁", soloPractice: "苏婉宁",
+  "favor-ruan": "阮芷",
+};
+export function appointment(action = "") {
+  const lot = /^(?:share|take|yield)-(sand|bud|fire|gem)$/.exec(action)?.[1];
+  const actor = lot ? lot === "gem" ? "阮芷" : lot === "bud" ? "苏婉宁" : "秦照晚"
+    : appointments[action] ?? "";
+  const place = lot ? "market-hall" : actor === "秦照晚" ? "forge-terrace"
+    : actor === "苏婉宁" ? "ferry" : action === "openBook" ? "tingsong-empty-v1" : "roadside-pavilion";
+  return { actor, place };
+}
 function figure(src: string, mirror = false): Figure {
   return { src, mirror };
 }

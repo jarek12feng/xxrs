@@ -1,6 +1,7 @@
 import { beforeAll, expect, it } from "vitest";
 import { run } from "../docs/verification/high-1229/play";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
+import { counter } from "../docs/verification/counter";
 import { highView } from "../src/high-realms/rules";
 import { offerNote } from "../src/economy/peers/report";
 import { holdings } from "../src/economy/holdings";
@@ -44,7 +45,7 @@ it("长关前可筹上品，离席会错过雷契，走原路仍能争髓飞升"
 
 it("两阶筹资，买契与燃晶分别兑现，错过雷网也能凭契取髓一次", () => {
   let s: State | undefined;
-  const end = run("blade", 56231, "friend", (state) => {
+  const end = run("blade", 7553, "friend", (state) => {
     if (state.high!.scene === "keys" && state.high!.power === 600) s ??= state;
   }, {}, (_, p) => p.v.scene === "middle" && p.list.some(a => a.id === "commissionArt" && !a.blocked) ? "commissionArt" : undefined);
   expect(end.end).toBe("ascend");
@@ -57,8 +58,8 @@ it("两阶筹资，买契与燃晶分别兑现，错过雷网也能凭契取髓�
   expect(holdings(won).supreme).toBe(holdings(ready).supreme + 1);
   expect(command(won, "take-gem")).toBe(won);
   expect(option(won, "callThunder")).toBeUndefined();
-  let eye = act(won, "rushCrystal", "domain");
-  while (eye.high!.duel) eye = act(eye, "auto");
+  let eye = act(won, "work36", "focus", "rushCrystal", "domain");
+  while (eye.high!.duel) eye = act(eye, counter(highView(eye).list));
   eye = act(eye, "allow");
   expect(holdings(eye).supreme).toBe(holdings(ready).supreme);
   expect(option(eye, "callThunder")?.hint).toContain("雷髓");

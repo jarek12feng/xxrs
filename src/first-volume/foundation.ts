@@ -1,3 +1,4 @@
+import { foundationLesson } from "./breakthrough";
 import { firstRosterEnds } from "../timeline/first-roster";
 import { aid, pay } from "./ledger";
 import type { Page } from "./actions";
@@ -29,7 +30,8 @@ export function foundation(p: Page) {
     if(j.branch!=="none") s.recognition.innerMonth=s.month;
     go(
       "flight",
-      note + (f.truePulse?"三息无差，悟得「三息归元」。第三合换招破敌，可护脉回气。":"") + "足下剑鸣。"+(j.branch==="none"?"":"山门钟响，执事提笔把你的名字移入了"+(j.branch==="jian"?"剑院":"丹堂")+"内门册。"),
+      note + (f.truePulse ? "三息无差，悟得「三息归元」。第三合换招破敌，可护脉回气。" : "") +
+        (j.branch === "none" ? "" : "山门钟响，执事把你的名字移入了" + (j.branch === "jian" ? "剑院" : "丹堂") + "内门册。"),
       "promotion",
     );
   }
@@ -273,7 +275,7 @@ export function foundation(p: Page) {
           add(
             "grow",
             "护田至药熟",
-            v.date - s.month + " 月 · 防兽",
+            v.date - s.month + " 月 · 白尾穿心，失手丢芝",
             () => {
               clear("crop");
               mark("mature");
@@ -283,7 +285,7 @@ export function foundation(p: Page) {
             v.date - s.month,
           );
         else
-          add("grow", "守住药圃", "击退守芝兽", () => {
+          add("grow", "守住药圃", "白尾穿心，先辨影再抢攻 · 败失芝", () => {
             clear("crop");
             mark("mature");
             begin(p, "spider", "白尾掠过篱下的竹签，兽爪已经按住了芝盖。");
@@ -294,7 +296,7 @@ export function foundation(p: Page) {
           add(
             "hill",
             "往黑风岭抢芝",
-            "12 石 · 含候药 " + wait + " 月",
+            "12 石 · 含候药 " + wait + " 月 · 白尾穿心，失手丢芝",
             () => {
               pay(s, "me", "cart", 12);
               mark("race");
@@ -487,7 +489,7 @@ export function foundation(p: Page) {
             go(
               v.edge === 3 ? "endure" : "knock",
               right
-                ? "经脉舒展开了。"
+                ? (i === 1 && foundationLesson(s)) || "经脉舒展开了。"
                 : saved
                   ? rescue + (v.edge<3 ? s.foundation >= 24 ? " 丹田仍留着一丝暖意。" : " 这口气散了，余下须自行辨脉。" : "")
                   : "真气撞回心口，添了一层紊乱。",
@@ -512,15 +514,15 @@ export function foundation(p: Page) {
           },
           cost(0, 2),
         );
-      const chance = v.strain === 1 ? 70 : 35;
-      for (const hard of [false, true])
+      const chance = 55;
+      for (const hard of v.strain === 1 ? [false, true] : [false])
         add(
           hard ? "force" : "stop",
           hard ? "硬冲 · 把握 " + chance + "%" : "退关保脉",
           !hard
             ? "保九成修为，丹已用"
             : f.token
-              ? "丹纹护脉 · 败保九成"
+              ? "丹纹护脉 · 败保九成，伤二"
               : "败保七成 · 伤二 · 折寿一年",
           () => {
             if (hard && p.roll() < chance) return success();
@@ -541,6 +543,12 @@ export function foundation(p: Page) {
       break;
     }
     case "flight":
+      add("home", "御剑回药乡", "越过江面，去看旧时晒药的院子", () => {
+        const ferry = f.boat
+          ? "听松渡上，一根缆绳绷得笔直。你拂袖卸去浪头，船工稳稳收篙。"
+          : f.rope ? "听松渡上，船头的药篓一歪。你隔水一挑，青线在舷上绕了个结。" : "";
+        go("land", ferry + "你把药囊放上旧晒席。歪歪斜斜的禾字还在。", "cloth-lift");
+      });
       if (f.truePulse && f.core) {
         add(
           "returnStone",
@@ -552,10 +560,10 @@ export function foundation(p: Page) {
             s.sense += 2;
             go(
               "land",
-              "第一息，石掌停在半空。第二息，阵枢归位。第三息，掌风托住了整辆药车。" +
+              "第一息，石掌停在半空。第二息，阵枢归位。第三息，掌风托着药车过了险弯。" +
                 (s.month >= firstRosterEnds
-                  ? "车夫探出头来，手里还攥着半条旧缰。"
-                  : "巩砚试着松开缰绳。“松手也不往下滑了！你再托一会儿，我把车赶过去！”"),
+                  ? "车轮落稳。车夫举起半条旧缰，朝你挥了挥。"
+                  : "两轮落稳，巩砚回头朝你喊：“过来了！收剑吧！”"),
               "stone-echo",
             );
           },
@@ -574,16 +582,16 @@ export function foundation(p: Page) {
             "stone-echo",
           );
         });
-      add("cart", "俯冲托住药车", "替车夫抬轮脱困", () =>
+      add("cart", "出剑托住药车", "替车夫抬轮脱困", () =>
         go(
           "land",
           s.month >= firstRosterEnds
-            ? "剑气一托，车轮落回石道。年轻车夫抬头张望，腕上缠着一截磨白的旧腰带。"
+            ? "剑气一托，车轮落回石道。年轻车夫朝你拱手，腕上缠着一截磨白的旧腰带。"
             : f.broken
               ? "巩砚扳住车辕，解下腰带上的旧绳结递给你。“这次你接得住。那三趟，我们是拿腰带接的绳。”"
               : f.saved
                 ? "车轮落回石道，巩砚慢慢松开攥白的手。“原来是你啊。”"
-                : "车轮轻轻落地。巩砚仰头看了许久。“这一车药，连根草都没掉。”",
+                : "车轮轻轻落地。巩砚低头翻了翻药筐。“这一车药，连根草都没掉。”",
           "apothecary-bell",
         ),
       );
@@ -612,20 +620,14 @@ export function foundation(p: Page) {
             "sword-passing",
           );
         });
-      add("home", "御剑回药乡", "越过江面", () => {
-        const ferry = f.boat
-          ? "听松渡上，一根缆绳绷得笔直。你拂袖卸去浪头，船工稳稳收篙。"
-          : f.rope ? "听松渡上，船头的药篓一歪。你隔水一挑，青线在舷上绕了个结。" : "";
-        go("land", ferry + "你把药囊放上旧晒席。歪歪斜斜的禾字还在。", "cloth-lift");
-      });
       break;
     case "land":
       link(
         "next",
-        "回听松山整装",
-        "继续筑基道途",
+        f.revisit ? "御剑回试剑坡" : "循剑鸣，去听松试剑坡",
+        f.revisit ? "沿原路返回 · 不耗年月" : "去看是谁在试剑 · 不耗年月",
         "done",
-        "你落回试剑坡。剑还没入鞘，便又嗡嗡作响。",
+        f.revisit ? "你收好旧帖，落在松下。" : "你在试剑坡收住剑势。松林间有人负手候着你。",
       );
       break;
   }

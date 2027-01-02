@@ -80,12 +80,13 @@ describe("从泉底到天衡", () => {
           }),
         ).toBe(done);
         if (n === 4) {
-          expect(offers(done)).toEqual(
-            offers(base).filter((a) => a.id !== "sluiceTrial"),
+          expect(offers(done).map(a=>a.id)).toEqual(
+            offers(base).filter((a) => a.id !== "sluiceTrial").map(a=>a.id),
           );
-          expect(act(done, "deal").qiJourney.volume!.foe).toBe("snake");
+          const ready = win ? done : act(done, "observe-bladeChip");
+          expect(act(ready, "deal").qiJourney.volume!.foe).toBe("snake");
         }
-        const battle = act(done, n === 4 ? "fight" : "dive");
+        const battle = act(n === 4 && !win ? act(done, "observe-bladeChip") : done, n === 4 ? "fight" : "dive");
         expect(
           n === 4 ? battle.qiJourney.volume!.foe : battle.second!.duel?.foe,
         ).toBe(n === 4 ? "yan" : "moon");

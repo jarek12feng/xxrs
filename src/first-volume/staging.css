@@ -161,3 +161,59 @@
   }
   @keyframes inhale { from {opacity:.55; scale:.85} to {opacity:1; scale:1.04} }
 }
+[data-flight="ledge"] .view-land::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:center/cover url("/art/realm-cinema/ridge.webp");
+  mask-image:linear-gradient(black 47%, transparent 68%);
+}
+.volume-view[data-flight="ledge"] .hero-body {
+  left: 25%;
+  bottom: 17%;
+  height: 48%;
+}
+.volume-view button.floating-blade {
+  position:absolute;
+  left:50%;
+  bottom:19%;
+  width:32%;
+  height:10%;
+  padding:0;
+  border:0;
+  background:radial-gradient(ellipse,#ffeabe70,transparent 68%);
+}
+.floating-blade img {
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:72%;
+  translate:-50% -50%;
+  transform:scaleY(-1) rotate(-135deg);
+  filter: drop-shadow(0 0 7px #fff2ae);
+}
+[data-flight="ledge"] .response {max-height:13%;bottom:1%}
+[data-flight="ledge"] .vital {text-align:center;font-size:1.08em}
+.first-memory { margin:.2em 0 .5em; color:#f1ebd9; text-wrap:pretty }
+.volume-view[data-flight="ridge"] .hero-body,
+.volume-view[data-stage="land"]:not([data-landing]) .hero-body {
+  left:16%;
+  bottom:15%;
+  height:47%;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .floating-blade img { animation: unsheathe 1.2s ease-out, floating-sword 3.4s 1.2s ease-in-out infinite }
+  [data-flight="ledge"] h1 { animation: welcome .9s ease-out both }
+  [data-flight="ledge"] .vital { animation: welcome .75s .34s ease-out both }
+  @keyframes welcome { from { opacity:0; letter-spacing:.32em; translate:0 6px } }
+  @keyframes unsheathe { from { opacity:0; translate:-88% -39%; rotate:-20deg } }
+  @keyframes floating-sword { 50% { translate:-50% calc(-50% - 7px) } }
+}
+@media (max-width:850px), (max-height:620px) {
+  .first-memory {font-size:14px;margin:0}
+  [data-flight="ledge"] .vital { font-size:.91em; padding:.12em .4em }
+  [data-flight="ledge"] .response { max-height:20%; font-size:.91em }
+  .volume-view[data-flight="ledge"] .hero-body {height:38%;bottom:24%}
+  .volume-view button.floating-blade {bottom:25%}
+  .floating-blade img {width:min(65%,20vh)}
+}

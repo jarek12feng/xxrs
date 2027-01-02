@@ -1,3 +1,4 @@
+import { secondSearch } from "./second-search";
 import { familyVisit,offerFamily } from "./lu-letter";
 import { stageGain } from "../progression/combat-gains";
 import { offerOrders } from "../economy/consignments/orders";
@@ -36,6 +37,7 @@ function encounters(s: State) {
   tide(p);
   assembly(p);
   formation(p);
+  secondSearch(p);
   oldRoad(p);
   returnVisits(p);
   if (!p.v.duel && (p.v.scene==="roads" || p.v.scene==="core" || (p.v.scene==="river" && p.f.answered && p.f.visitLu))) offerFamily(p);

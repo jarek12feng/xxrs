@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SceneNotes from "../../presentation/SceneNotes.vue";
 import GearReport from "../../feedback/GearReport.vue";
-import { computed, onMounted, ref, useId } from 'vue';
+import { computed, onMounted, onUnmounted, ref, useId } from 'vue';
 import type { ActionReceipt } from '../../action-feedback';
 import type { CombatSnapshot } from './sequence';
 import { styleResult, type BattleContribution } from './battle-contribution';
@@ -41,16 +41,29 @@ function amount(label: string, value: number) {
   const size = label === '灵石' ? formatStones(Math.abs(value)) : Math.abs(value);
   return `${value < 0 ? '−' : '+'}${size}`;
 }
-onMounted(() => {
+// Withdrawal can mount the receipt while the returning backdrop is still
+// inert. Hand over focus once it is painted, without stealing it from a menu.
+let waiting: MutationObserver | undefined;
+function focusContinue() {
+  waiting?.disconnect();
   const button = continueButton.value;
-  if (!button || button.closest('[inert]')) return;
+  if (!button?.isConnected) return;
+  const backdrop = button.closest('[inert][data-waiting-land]');
+  if (backdrop) {
+    waiting = new MutationObserver(focusContinue);
+    waiting.observe(backdrop, { attributes: true, attributeFilter: ["inert"] });
+    return;
+  }
+  if (button.closest('[inert]')) return;
   const active = button.ownerDocument.activeElement;
   const dialogHeading = button.closest('[role="dialog"]')?.getAttribute('aria-labelledby');
   if (!active || !active.isConnected || active === button.ownerDocument.body ||
       active.hasAttribute('data-combat-skip') || (dialogHeading && active.id === dialogHeading)) {
     button.focus({ preventScroll: true });
   }
-});
+}
+onMounted(focusContinue);
+onUnmounted(() => waiting?.disconnect());
 </script>
 
 <template>

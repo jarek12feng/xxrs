@@ -69,12 +69,19 @@ export function springSigns(s: State) {
 }
 
 export function observeSpring(p: Page) {
-  for (const sign of springSigns(p.s)) {
+  const available = springSigns(p.s);
+  if (available.length && p.v.shallows?.spring?.result !== "won") {
+    for (const a of p.list) {
+      if (["fight","ally","strike","cord","deal"].includes(a.id))
+        a.blocked = "先察看泉边一物，或解泉底四闸";
+    }
+  }
+  for (const sign of available) {
     p.add(sign.action, sign.answer, sign.hint, () => {
       rememberTrace(p.s, sign.id);
       p.go(
         "spring",
-        places[sign.id].result + " 浪头漫过石台，余痕尽散。" + sign.hint,
+        places[sign.id].result + " 你看清了青蟒藏身的暗流。" + sign.hint,
         "water-drop",
       );
     });

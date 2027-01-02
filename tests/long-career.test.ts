@@ -172,7 +172,7 @@ describe("丹成后走过的年月", () => {
     expect(quote(end, "fast").blocked).toContain("洞府行功更合宜");
   });
   it("不建洞府也可走完晚成路线，临近寿限仍须亲自渡劫", () => {
-    const r = run("blade", 31897, "friend", undefined, {}, (s, p) =>
+    const r = run("blade", 7085, "friend", undefined, {}, (s, p) =>
       !p.v.duel &&
       !s.injury &&
       p.list.some((a) => a.id === "nurture" && !a.blocked)
