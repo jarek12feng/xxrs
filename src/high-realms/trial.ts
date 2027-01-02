@@ -224,7 +224,7 @@ export function trial(
         }
         p.mark("sky-" + k);
         delete v.trip;
-        b.last = secretAt(k).discovery + "　" + uses[k];
+        b.last = secretAt(k).discovery + (rubbed(s,k) ? " 四篆定界。苔篆可护定神珠，承住天门罡风。" : " 四篆定界。若器身经不住罡风，还可去双峰取界骨。") + uses[k];
       } else if (Object.hasOwn(old, k)) {
         p.mark("lesson-" + k);
         delete v.trip;

@@ -36,6 +36,6 @@ export function upgradeVolumeBattle(s: State) {
   if (v.scene === "duel") {
     const old =
       previousMax[v.foe] + (v.foe === "rank" && v.flags.iron ? 15 : 0);
-    v.enemy = Math.ceil((Math.min(v.enemy, old) * opponent(v).hp) / old);
+    v.enemy = Math.ceil((Math.min(v.enemy, old) * opponent(v, s.qiJourney.gates).hp) / old);
   }
 }

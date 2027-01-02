@@ -1,11 +1,14 @@
+import { trialResistance } from "../progression/trial-strength";
+import { pulseCombo } from "../progression/trial-preparation";
 import { bindExchange } from "../combat/volume-feedback";
 import { mirrorReading } from "./mirror";
-import { guardianFor } from "../combat/guardians";
+import { guardianFor, inOreMine } from "../combat/guardians";
 import { counterPattern, pivot, openingText } from "../insights/turning";
 import { schoolResponse } from "../progression/school-response";
 import { foundationEcho, weakness, threat } from "../insights/encounter";
 import { secretBeat, breakWard } from "../combat";
-import { wardOpening, type WardTarget } from "../combat/ward-opening";
+import { counterTurn, decisiveFight, requireCounter, autoCurrentHint, crossCurrent, meetCurrent } from "../combat/cross-current";
+import { missedWard, wardOpening, type WardTarget } from "../combat/ward-opening";
 import { formPlan } from "../insights/combat";
 import { knows } from "../economy/holdings";
 import {
@@ -44,10 +47,12 @@ export function combat(p: Page) {
   p.list.length = 0;
   if (!source?.finish) return;
   const plan = rivalIntent(d, e.name, d.maxEnemy!);
-  const guard = guardianFor(e.name);
+  const guard = guardianFor(e.name, d.source);
   const beat=plan?undefined:secretBeat(1,key,d.turn);
   const expected = plan?.skill.response ?? (beat?.impact?beat.answer:stance[d.roll % 3]!);
   const power = foundationPower(s);
+  const resistance = trialResistance(s, key);
+  const combo = key === "pulse" || key === "flow" ? pulseCombo(s) : undefined;
   const context = gameArtContext(s, {
     previous: d.effect,
     opponent: e.kind,
@@ -56,7 +61,9 @@ export function combat(p: Page) {
     terrain: ["moon", "well", "gateflow"].includes(key) ? "wet" : "plain",
     dueling: d.rival?.pools,
   });
-  const retry = Math.min(v.lost[key] ?? 0, 4);
+  const trialKey = decisiveFight(d.source) ? d.source : key;
+  const challenge = decisiveFight(trialKey);
+  const retry = challenge ? 0 : Math.min(v.lost[key] ?? 0, 4);
   const lead =
     (f.trace && key === "fire") ||
     (f.wrist && key === "he") ||
@@ -65,7 +72,7 @@ export function combat(p: Page) {
     (key === "moon" && (f.measured || v.mirror === "me")) ||
     (key === "flow" && f.before);
   const concealed =
-    !beat?.impact && (!lead || d.turn > 1) &&
+    !counterTurn(trialKey, d.turn) && !beat?.impact && (!lead || d.turn > 1) &&
     d.roll < e.veil - retry * 14 - (main === "breath" ? 9 : 0);
   const edge =
     main === "spring" ? "guard" : main === "blade" ? "strike" : "discern";
@@ -76,6 +83,7 @@ export function combat(p: Page) {
     : pivot(s,key,e.kind,d.turn,d.effect);
   const encounter = { ...e, ...counterPattern(expected, extra) };
   const planForm = formPlan(s,d,d.effect,beat,key,e.kind);
+  const flank = crossCurrent(beat, d.roll, d.effect);
   function option(
     id: string,
     name: string,
@@ -105,6 +113,11 @@ export function combat(p: Page) {
     if (main === q.inheritance && move === edge) shift(4, -2, "沉井传承");
     if (key === "well" && d.turn < 2) shift(6, -6, "灵元破水");
     if (key === "pulse" && f.batch) shift(2, -5, "药气入脉");
+    // An aimed counter follows the ward's own sequence, even when that
+    // answer differs from the school's preferred attack.
+    if (combo && correct && d.turn && d.effect !== move &&
+        (aim ? !aim.missed : combo.move === move))
+      shift(combo.damage, combo.incoming, combo.name);
     if (key === "wood" && f.guide) shift(4, -4, "探明母根");
     if (lead && d.turn < 2) shift(4, -4, "先辨来势");
     if (f.sword && d.effect === "strike" && move === "guard")
@@ -175,8 +188,7 @@ export function combat(p: Page) {
     if (key === "final" && f.scar && move === "guard")
       shift(5, -3, "左手回剑慢半拍");
     if (f.reserve) shift(2, -4, "护身符");
-    if (retry && beat?.impact && (key==="trial" || key==="pulse"))
-      shift(3*retry,-8*retry,"循旧痕卸劲");
+
     const ward=aim?.missed ? undefined : breakWard(beat,1,d.effect,move);
     if(ward)adjustments.push(ward);
     if(aim)adjustments.push(aim.exchange);
@@ -188,6 +200,9 @@ export function combat(p: Page) {
     const intent = planForm?.(move,art);
     const echo = intent?.resolve(correct);
     if(echo)adjustments.push(echo);
+    const surge = meetCurrent(flank, context, move, aim && !aim.missed);
+    if (surge) adjustments.push(surge);
+    if (resistance) adjustments.push(resistance);
     const quote = rivalExchange(s, e.name, {
       battle: d,
       encounter,
@@ -281,6 +296,10 @@ export function combat(p: Page) {
   if (key === "ye" && f.lostStake && !d.turn)
     frame.reading += "她只余六枚定潮钉。";
   if(extra && !fourth && !nail)frame.tell=openingText(extra)+" · "+frame.tell;
+  if (flank) {
+    frame.tell += " · " + flank.tell;
+    frame.reading += "。" + flank.hint;
+  }
   const insight = readExchange(
     choices, concealed, d.turn, Math.max(retry, lead ? 2 : 0),
     s.growth.training[main] >= 2 || s.mastery >= 6,
@@ -289,6 +308,7 @@ export function combat(p: Page) {
   );
   frame.outlook = insight.outlook;
   frame.story = source.hint;
+  if (resistance) frame.tell = resistance.note + " · " + frame.tell;
   const mirror = mirrorReading(s);
   if (mirror) frame.reading += " · " + mirror;
   function finish(win: boolean, withdraw = false) {
@@ -307,13 +327,17 @@ export function combat(p: Page) {
     b.cue = win ? "minor-break" : withdraw ? "stone-echo" : "failure";
     b.last =
       (win ? "胜。" : withdraw ? "收势。" : "败。") +
-      (!win && !withdraw && key==="trial" ? "先辨影再反击，别让两道灵力合拢。" :
-        !win && !withdraw && key==="pulse" ? "先守再辨影，迟一步就会伤及心脉。" : "") +
+      (!win && resistance ? "回静室重铸二阶灵器，研修本脉或携筑基秘法再来。" :
+        !win && !withdraw && key==="trial" ? "先辨影再反击，别让两道灵力合拢。" :
+        !win && !withdraw && key==="pulse" ? combo ? combo.hint + "。" :
+          main === "blade" && !f.chill ? "先守再截逆流。雪岭寒髓附二阶剑，可借势追击。" :
+          main === "spring" && !f.root && !f.keptRoot ? "带二阶灵瓶去药谷护参根，回身转守可续脉。" :
+          "先守再辨影，迟一步就会伤及心脉。" : "") +
       (b.last ||
         (before === v.scene
           ? withdraw
             ? "退回阵外。"
-            : s.injury ? "养好伤再来，已记住一式。" : "再战时更易看清变招。"
+            : challenge ? "调息后再看招路，换式应敌。" : s.injury ? "养好伤再来，已记住一式。" : "再战时更易看清变招。"
           : ""));
   }
   const exchangeChoice = bindExchange(add, play);
@@ -329,7 +353,7 @@ export function combat(p: Page) {
     const log =
       (guard && attack ? attack + " · " : "") +
       c.name +
-      (r.exchange.counter ? " · " + r.exchange.counter : r.exchange.correct ? " · 破招" : "") +
+      (c.missed ? " · 截空反噬" : r.exchange.counter ? " · " + r.exchange.counter : r.exchange.correct ? " · 破招" : "") +
       " · 破敌 " +
       r.damage +
       "　承伤 " +
@@ -337,18 +361,24 @@ export function combat(p: Page) {
       (r.healing ? "　回气 " + r.healing : "");
     if (r.outcome !== "ongoing") {
       finish(r.outcome === "win");
-      const note = r.outcome === "win" ? "" : defeatNote(d,r.exchange.correct,expected, attack);
-      b.last = (note ? note + " " : "") + log + (c.notes ? "　" + c.notes : "") + "　" + b.last;
+      const note = r.outcome === "win" ? "" : c.missed ? missedWard(key) : defeatNote(d,r.exchange.correct,expected, attack);
+      const move = log + (c.notes ? "　" + c.notes : "");
+      b.last = (note ? note + " " : "") + (inOreMine(d.source)
+        ? b.last + "\n末招 · " + move + "\n"
+        : move + "　" + b.last);
     } else b.last = log + (c.notes ? "　" + c.notes : "");
   }
   const auto =
     choices.find((c) => c.id === decision?.id) ??
     choices.find((c) => !c.forecast.herbs);
+  const autoHint = "随功法 · " + (autoCurrentHint(trialKey, flank) || "战至胜负");
   if (auto && (v.useHerbs || !auto.forecast.herbs))
-    exchangeChoice("auto", "自动斗法", "随功法 · 战至胜负", auto).advice = concealed ? "" : auto.name;
+    Object.assign(exchangeChoice("auto", "自动斗法", autoHint, auto), {
+      advice: concealed ? "" : auto.name, pauseForAim: flank?.ready,
+    });
   else {
     const basic = choices.find((c) => !c.forecast.herbs);
-    if (basic) exchangeChoice("auto", "自动斗法", "随功法 · 战至胜负", basic);
+    if (basic) exchangeChoice("auto", "自动斗法", autoHint, basic);
   }
   for (const a of wardOpening(beat,d.effect,d.roll,main)) {
     const c = option(a.id,a.name,a.move,undefined,false,a);
@@ -361,10 +391,12 @@ export function combat(p: Page) {
     entry.prediction = preview.prediction && prefix + preview.prediction;
     entry.advice = !concealed && c.result.exchange.correct ? "破招" : "";
   }
+  requireCounter(p.list, trialKey, d.turn);
   add(
     "withdraw",
     "撤招",
-    v.scene === "ring" ? "认负离台" : "收势退开 · " + source.hint,
+    d.source === "seekShard" || d.source === "seekRoot" ? "放弃取物 · 此行三月已过" :
+    inOreMine(d.source) ? "退出矿道 · 未取髓，不付炉钱" : v.scene === "ring" ? "认负离台" : "收势退开 · " + source.hint,
     () => finish(false, true),
   );
 }

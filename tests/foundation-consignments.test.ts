@@ -100,7 +100,7 @@ it("注本不能替代剖叶传功。研修耗草，有心得才能修，换作�
   expect(foundationPower(equipped).armor).toBe(
     foundationPower(play(before, "support-herb")).armor + 10,
   );
-  const ready = play(equipped, "practice", "snow", "claim", "discern");
+  const ready = play(equipped, "practice", "snow", "scout", "claim", "discern");
   expect(view(ready).list.find((a) => a.id === "pulseNeedle")?.text).toBe(
     "引香截脉",
   );
@@ -134,7 +134,7 @@ it("护身符沿用备符资格，下一战生效并消耗，不能再叠一张"
     foundationLots(prepared).find((x) => x.id === "foundation-ward")?.blocked,
   ).toBeTruthy();
   expect(view(prepared).list.some((x) => x.id === "ward")).toBe(false);
-  const fight = play(prepared, "practice", "snow", "claim", "guard");
+  const fight = play(prepared, "practice", "snow", "scout", "claim", "guard");
   expect(fight.qiJourney.volume!.last).toContain("护身符");
   expect(play(fight, "withdraw").second!.flags.reserve).toBeUndefined();
 });

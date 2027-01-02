@@ -844,7 +844,7 @@ export function formation(p: Page) {
             n.failures++;
             v.residual = 0;
             if (n.brews === 1) {
-              go("refill", "婴形散去，须重炼凝婴丹。入劫前可推演三重，逐雷卸力。");
+              go("refill", "婴形散去，须重炼凝婴丹。入劫前可推演至四重，逐雷卸力。");
               return;
             }
             go("heart", "婴形散去，余药仍在。疗伤后可推演再引雷。");
@@ -869,6 +869,7 @@ export function formation(p: Page) {
           b.cue = "promotion";
         },
         (i === 1 ? "三雷连渡，推演每过一雷减一重" : "承前雷余势 " + v.residual) +
+          (i === 1 ? " · 先守丹心，再截外泄的丹气" : i === 2 ? " · 先出手逼影，再截脚下水纹" : "") +
           (has("copper") ? " · 首合铜骨卸雷" : ""),
         "array",
       );

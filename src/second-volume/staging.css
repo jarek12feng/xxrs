@@ -1,4 +1,6 @@
 .second .view-field:has(.confirm) .response {visibility:hidden}
+/* Keep the waterline fixed when the third line of a settlement appears. */
+.second[data-stage="moon"]:not(.fighting) .view-field .hero-body.solo {bottom:18%}
 .second .view-field:has(.confirm.many) .actor-body span {top:auto;bottom:102%}
 .second .approach {left:10%;pointer-events:none}
 .second .approach i {

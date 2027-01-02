@@ -195,7 +195,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", key, true));
         </button>
         <button aria-label="收起" @click="opened = false">收起</button>
       </nav>
-      <section v-if="opened" ref="body" :aria-label="tabs[tab]">
+      <section v-if="opened" :key="tab" ref="body" :aria-label="tabs[tab]">
         <template v-if="tab === 'c'">
           <div class="identity">
             <HeroPortrait

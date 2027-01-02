@@ -6,7 +6,7 @@ import { ferryCast, ferrySpar } from "../src/high-realms/ferry-spar";
 
 let ferry: State;
 beforeAll(() => {
-  run("blade", 38359, "friend", s => {
+  run("blade", 428, "friend", s => {
     if (s.high!.scene === "oldFerry") ferry ??= s;
   });
 }, 30000);

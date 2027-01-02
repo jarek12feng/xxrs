@@ -1,3 +1,4 @@
+import { counter } from "../docs/verification/counter";
 import { beforeAll, expect, it } from "vitest";
 import { run } from "../docs/verification/high-1229/play";
 import { dispatch, validState, migrateSave, type State } from "../src/core";
@@ -24,7 +25,7 @@ function act(s: State, ...ids: string[]) {
   return s;
 }
 function finish(s: State) {
-  while (s.high!.duel) s = act(s, "auto");
+  while (s.high!.duel) s = act(s, counter(highView(s).list));
   return s;
 }
 beforeAll(() => {
@@ -34,14 +35,10 @@ beforeAll(() => {
     "friend",
     (s) => {
       const v = s.high!;
-      if (!v.duel) at[v.scene] ??= s;
+      if (!v.duel && !v.trip && v.scene === "late") at.late = s;
+      else if (!v.duel) at[v.scene] ??= s;
     },
-    {
-      ford: ["sail"],
-      oldBlade: ["leaveSword"],
-      separateTide: ["ownWay"],
-      stele: ["readWithSu", "work4"],
-    },
+
   );
 }, 30000);
 
@@ -94,6 +91,7 @@ it("从另一岸绕走、已封首瓶，均不能凭空捞出第二瓶", () => {
     let s = bell;
     for (let i = 0; i < 4 && s.high!.scene === "bell"; i++) {
       if (s.injury) s = act(s, "rest");
+      if (i) s = act(s, "work4", "focus");
       s = finish(act(s, "bell"));
     }
     expect(s.high!.scene).toBe("bed");

@@ -52,7 +52,7 @@ const progress = ref(initialProgress),
 const mode = computed(() => props.scenery.mode);
 const onFoot = computed(() => mode.value === "walk");
 const frame = computed(() => {
-  const pose = flightFrame(progress.value, props.scenery.landing);
+  const pose = flightFrame(progress.value, props.scenery.landing, mode.value === "flight");
   if (!onFoot.value) return pose;
   // The path, including the walker, dissolves into a separate, stationary view.
   return {
@@ -324,7 +324,7 @@ onUnmounted(() => {
         class="flight-panorama"
         :style="{
           backgroundImage: `url(${scenery.panorama})`,
-          transform: onFoot ? `translateX(${-trail.pan}%)` : `translateX(${-progress * (airborne ? 20 : 8)}%) scale(${1.12 + progress * 0.08})`,
+          transform: onFoot ? `translateX(${-trail.pan}%)` : `translateX(${airborne ? 17 - progress * 38 : -progress * 8}%) scale(${1.12 + progress * 0.08})`,
         }"
       >
         <div v-if="onFoot && frame.destination < 1" class="trail-actor"

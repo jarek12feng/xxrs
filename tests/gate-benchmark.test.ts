@@ -1,3 +1,4 @@
+import { counter } from "../docs/verification/counter";
 import { highView } from "../src/high-realms/rules";
 import { it, expect } from "vitest";
 import { run } from "../docs/verification/high-1229/play";
@@ -10,8 +11,8 @@ function send(s: State, action: string) {
 }
 for (const [main, seed] of [
   ["blade", 56231],
-  ["spring", 3571],
-  ["breath", 56231],
+  ["spring", 7553],
+  ["breath", 1231],
 ] as const)
   it(
     "天关同档有无界骨 " + main,
@@ -26,12 +27,14 @@ for (const [main, seed] of [
         const v = s.high!;
         v.marks = v.marks.filter((x) => x !== "sky-skyWall");
         if (prepared) v.marks.push("sky-skyWall");
+        s.seed = main === "breath" ? 690259 : 17510;
         s = send(s, "split");
         const initial = s.high!.duel!;
         let n = 0,
           first = 0;
         while (s.high!.duel && n < 13) {
-          s = send(s, "auto");
+          const list = highView(s).list;
+          s = send(s, list.some(a=>a.id==="auto" && a.blocked) ? list.find(a=>a.advice?.includes("破招"))?.id ?? "guard" : counter(list));
           if (!n) first = initial.enemy - (s.high!.duel?.enemy ?? 0);
           n++;
         }

@@ -6,6 +6,7 @@ import { welcome, luRetires, headName } from "../src/household/head";
 import { view } from "../src/second-volume/rules";
 import { beforeAll, expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
+import { counter } from "../docs/verification/counter";
 import { highView } from "../src/high-realms/rules";
 import { run } from "../docs/verification/high-1229/play";
 import { journey } from "../docs/verification/second-volume-1228/play";
@@ -198,7 +199,7 @@ function win(s: State, id: string) {
   )
     s = act(s, "focus");
   s = act(s, id);
-  while (s.high!.duel) s = act(s, "auto");
+  while (s.high!.duel) s = act(s, counter(highView(s).list));
   return s;
 }
 it("天衡取图、霜殿得卷后可栽凝神花和玄霜果", () => {

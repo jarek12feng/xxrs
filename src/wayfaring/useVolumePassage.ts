@@ -11,6 +11,7 @@ import type { Intent, State } from "../world";
 import type { SoundCue } from "../sound-cues";
 import { volumeDeparture, volumePassage, type Passage } from "./volume-passage";
 import { dailyAction, type DailyAction } from "../presentation/volume-practice";
+import { approachingBattle } from "../presentation/battle-approach";
 import { useSceneBackdrop } from "../presentation/scene-backdrop";
 
 // Capture the visible departure before dispatch. Only a published save during
@@ -25,6 +26,7 @@ export function useVolumePassage(
   frame: () => { title: string; actor?: string },
   dock: Ref<HTMLElement | undefined>,
   options: () => readonly { id: string; text: string }[] = () => [],
+  visitor?: () => ChoiceContext["visitor"],
 ) {
   const daily = shallowRef<DailyAction>();
   const receipt = shallowRef("");
@@ -32,6 +34,7 @@ export function useVolumePassage(
   // A film may retain its opening frame until after the command has returned.
   let chosen: ChoiceContext | undefined;
   const result = shallowRef<VolumeResultData>();
+  const readResult = shallowRef(false);
   const closing = inject(volumeFinishKey, null);
   if (closing)
     watch(closing.finish, (field) => {
@@ -44,9 +47,14 @@ export function useVolumePassage(
     });
   const balance = shallowRef("");
   const prepared = shallowRef(false);
+  let returningFrom: State | undefined;
   async function acknowledge() {
+    // A complete receipt has already shown the story and the actual delta.
+    // Preserve the field report for a held fight with a separate replay.
+    readResult.value = !!(result.value?.destination || result.value?.returnLabel);
     result.value = undefined;
     if (closing?.finish.value?.result) {
+      if (readResult.value) returningFrom = props.game;
       closing.confirm();
       // The originating command unlocks the dock once the stage has changed.
       await new Promise<void>((resolve) =>
@@ -61,9 +69,13 @@ export function useVolumePassage(
   watch(
     () => props.paused,
     (paused) => {
-      if (paused) daily.value = undefined;
+      if (paused) {
+        daily.value = undefined;
+        approach.value = undefined;
+      }
     },
   );
+  const approach = shallowRef<{ from: string; to: string; sign: string }>();
   const firstFlight = shallowRef(false);
   const passage = shallowRef<Passage>();
   // Report the actual location, never the route preview or a flight in progress.
@@ -79,6 +91,8 @@ export function useVolumePassage(
     () => props.game,
     (game, old) => {
       daily.value = undefined;
+      readResult.value = returningFrom === old;
+      returningFrom = undefined;
       const v = game.qiJourney.volume;
       const previous = old.qiJourney.volume;
       // Only carry the chosen words across the step they actually settled.
@@ -102,7 +116,7 @@ export function useVolumePassage(
       ) {
         prepared.value = current.action.startsWith("insight-");
         if (
-          label &&
+          label && !prepared.value &&
           (v.feedback || v.last) &&
           !v.feedback.includes(label) &&
           !v.last.startsWith(label) &&
@@ -119,9 +133,16 @@ export function useVolumePassage(
         )
           balance.value = balances(old, game);
       }
+      approach.value = undefined;
       if (!departure) {
+        const sign = current && approachingBattle(old, game);
+        if (current && sign && !props.paused && !document.hidden &&
+            !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+          approach.value = { from: current.image, to: image(), sign };
+          return;
+        }
         if (
-          !result.value &&
+          (!result.value || result.value.departure) &&
           performing &&
           !props.paused &&
           !document.hidden &&
@@ -158,7 +179,7 @@ export function useVolumePassage(
     },
   );
   async function act(action: string, accent?: SoundCue, start?: State) {
-    if (result.value) return false;
+    if (result.value || approach.value) return false;
     performing = { action, start };
     const game = props.game;
     chosen = {
@@ -166,6 +187,7 @@ export function useVolumePassage(
       image: image(),
       title: frame().title,
       actor: frame().actor,
+      visitor: visitor?.(),
       action,
       label: options().find((item) => item.id === action)?.text,
     };
@@ -188,6 +210,7 @@ export function useVolumePassage(
     }
   }
   async function landed() {
+    approach.value = undefined;
     firstFlight.value = false;
     passage.value = undefined;
     await nextTick();
@@ -197,6 +220,7 @@ export function useVolumePassage(
   }
   return {
     passage,
+    approach,
     firstFlight,
     act,
     landed,
@@ -204,6 +228,7 @@ export function useVolumePassage(
     receipt,
     balance,
     prepared,
+    readResult,
     result,
     acknowledge,
   };

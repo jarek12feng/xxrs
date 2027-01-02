@@ -1,3 +1,5 @@
+import { counter } from "../docs/verification/counter";
+import { offers } from "../src/first-volume/rules";
 import { beforeAll, expect, it } from "vitest";
 import { play } from "../docs/verification/first-volume-1228/play";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
@@ -32,7 +34,7 @@ beforeAll(() => {
     .filter((i) => mask & (1 << i))
     .map((i) => "set" + i);
   let s = act(trial, ...moves, "verify", "fight");
-  while (s.qiJourney.volume!.scene === "duel") s = act(s, "auto");
+  while (s.qiJourney.volume!.scene === "duel") s = act(s, counter(offers(s)));
   home = act(s, "pull", "sell", "refine", "yield", "work", "pick");
 });
 

@@ -15,6 +15,8 @@ import { actions } from "../src/first-volume/actions";
 import { begin } from "../src/first-volume/combat";
 import { exchangeOptions } from "../src/first-volume/exchange";
 import { readiness, tacticalPreview } from "../src/combat/game";
+import { wardSide } from "../src/combat/ward-opening";
+import { crossCurrent } from "../src/combat/cross-current";
 import { secretBeat, startBattle, startRealmBattle, executeBattleAction, autoDecision } from "../src/combat";
 import { opponent, responses, sparringGoal, tell } from "../src/first-volume/encounters";
 import { retreatInterrupted, retreatPlan, sittingGoal } from "../src/first-volume/retreat";
@@ -40,7 +42,8 @@ it("对峙先架掌，交手随招式，回山翻卷只取当下的修行选项"
   const sitting = route(learned, "sit");
   const ready = route(sitting, "show sit yes sit sit");
   expect(fieldPose(ready.qiJourney.volume!)).toBe("meditate");
-  expect(choice(ready)?.id).toBe("orbit");
+  expect(choice(ready)).toBeUndefined();
+  expect(offers(ready).some(a => a.id === "training")).toBe(true);
 });
 
 
@@ -97,6 +100,8 @@ function command(s: State, c: Intent) {
 }
 function route(s: State, actions: string) {
   function take(action: string) {
+    if(s.qiJourney.volume!.scene==="spring" && offers(s).some(c=>c.id===action && c.blocked.includes("察看泉边")))
+      take(offers(s).find(c=>c.id.startsWith("observe-"))!.id);
     const v = s.qiJourney.volume!;
     const menu = offers(s);
     expect(new Set(menu.map((c) => c.id)).size).toBe(menu.length);
@@ -126,8 +131,8 @@ function route(s: State, actions: string) {
         const beat = secretBeat(0, foe, v.turn);
         take(
           beat?.impact
-            ? beat.answer
-            : beat && (foe === "lord" || foe === "idol")
+            ? crossCurrent(beat, v.roll, v.prev)?.ready ? wardSide(v.roll) : beat.answer
+            : beat && (foe === "lord" || foe === "idol" || foe === "rank" || foe === "spider")
               ? beat.prepare
               : responses[v.roll % 3]!,
         );
@@ -179,11 +184,11 @@ function enter(seed = 428, sect = false) {
   return s;
 }
 const spring =
-  "blade pledge win teach brace save sell work pick yes learn sit yes sit yes sit sit sit orbit wait pass training medicine win enter go win";
+  "blade pledge win teach brace save sell work pick yes learn sit yes sit yes sit sit sit training medicine win orbit wait pass enter go win";
 const meeting =
-  "fight run brook fern work pick refine yield sit sit pledge sit sit training wander win enter share guard copy flow fight win free friend win wrist brace";
+  "fight run brook fern win work pick refine yield sit sit pledge sit sit training wander win work hunt win gear iron carry sword back enter share guard copy flow fight win free friend win wrist brace";
 it("长闭关仍逐息存档，异象、约期和小周天都不能跨过", () => {
-  const start = route(enter(), spring.split(" sit sit sit orbit")[0]!);
+  const start = route(enter(), spring.split(" sit sit sit training")[0]!);
   const prior = structuredClone(start);
   const plan = retreatPlan(start)!;
   expect(plan).toMatchObject({ count: 3, qi: 119 });
@@ -193,7 +198,7 @@ it("长闭关仍逐息存档，异象、约期和小周天都不能跨过", () =
   expect(end).toEqual(route(start, "sit sit sit"));
   expect([end.month, end.qi]).toEqual([plan.month, plan.qi]);
   expect(retreatPlan(end)).toBeUndefined();
-  expect(setting(end).speech).toContain("绕行一周");
+  expect(setting(end).speech).toContain("历练");
   const rain = structuredClone(next);
   delete prior.qiJourney.volume!.flags.water;
   rain.qiJourney.volume!.flags.water = true;
@@ -239,13 +244,13 @@ describe("少年初入仙门", () => {
   it("拒绝四人合作，循支流补药，失札后仍能独自筑基并追讨", () => {
     const s = route(
       enter(428, true),
-      "breath pass pass work pick learn no sit no sit no sit sit sit orbit wait pass training sect win enter go win fight run brook fern work pick work job8 work job8 refine second iron return vial back sit sit sit sit sit training sect win enter race take own flow give enter win win duel win rush self",
+      "breath pass pass work pick learn no sit no sit no sit sit sit training sect win orbit wait pass enter go win fight run brook fern win work pick work job8 work job8 refine second iron return vial back sit sit sit sit sit training sect win work hunt win enter race take own flow give enter win win wrist rush self",
     );
     expect(s.qiJourney.narrative.pursuit).toBe("yielded");
     expect(s.journey.equipped).toBe("vial");
     const end = route(
       s,
-      "rest work pick work core work job8 refine base base sit sit sit sit pill pass3 debts redeem next",
+      "rest work pick work core work job8 refine base base sit sit sit sit friends rank win friends rank win pill pass3 debts redeem next",
     );
     expect(end.qiJourney.narrative.pursuit).toBe("returned");
     expect(end.qiJourney.volume!.book).toBe("lu");
@@ -260,7 +265,7 @@ describe("少年初入仙门", () => {
     expect(gift.pills).toBe(0);
     const end = route(
       migrateSave(gift),
-      "work pick refine work job8 work core work job8 base base work poison ease sit sit sit sit dose hill win true sit work pick work pick work fire ease dose brew slow slow pill pass3 cart next",
+      "work job1 refine work job8 dose hill win true work job8 work core base base work poison ease sit sit sit work pick work pick work pick work fire ease dose brew slow slow pill pass3 cart next",
     );
     expect(migrateSave(end)).toEqual(end);
     expect(end.story.luchi).toBe("foundation");
@@ -269,7 +274,7 @@ describe("少年初入仙门", () => {
     expect(end.pills).toBe(0);
     const self = route(
       prefix,
-      "self work pick refine work job8 work core work job8 base base sit sit sit sit sit sit pill",
+      "self work job1 refine work job8 work core work job8 base base sit sit sit sit friends rank win friends rank win pill",
     );
     expect(self.story.luchi).toBe("distant");
     expect(route(self, "pass3 pei next").month).toBeLessThan(end.month);
@@ -306,7 +311,7 @@ describe("少年初入仙门", () => {
 });
 
 it("洞府水滴只引路。探泉失手、收取一次均不能重复领赏", () => {
-  const s = route(enter(), spring + " fight run brook fern refine yield");
+  const s = route(enter(), spring + " fight run brook fern win refine yield");
   const v = s.qiJourney.volume!;
   v.flags.water = true;
   const clue = route(s, "dew");
@@ -322,7 +327,7 @@ it("洞府水滴只引路。探泉失手、收取一次均不能重复领赏", (
 
 it("北坡只有一份货。出价未成交不扣钱；成丹不重售", () => {
   let s = route(enter(), spring + " " + meeting + " gift");
-  s = route(s, Array(12).fill("work job8").join(" "));
+  s = route(s, Array(11).fill("work job8").join(" "));
   const auction = route(s, "dose open");
   expect(auction.stones).toBe(s.stones);
   const end = route(migrateSave(auction), "bid bid dose");
@@ -340,6 +345,7 @@ it("夺丹自动逐合应招可胜可败；读档后同一合不能重抽", () =
   for (let n = 1; n <= 24; n++) {
     let s = structuredClone(prefix);
     s.seed = n * 42831;
+    s.qiJourney.volume!.roll = n * 31 % 100;
     for (
       let count = 0;
       count < 11 && s.qiJourney.volume!.scene === "duel";
@@ -357,12 +363,12 @@ it("夺丹自动逐合应招可胜可败；读档后同一合不能重抽", () =
 it("长春诀与陆迟回锋、许照岚留种，育芝补丹后以泉心挡一次误判", () => {
   const scene = route(
     enter(7085, true),
-    "spring pledge win teach push win save wage learn yes sit show sit yes sit sit orbit wait pass training medicine win",
+    "spring pledge win teach push win save wage learn yes sit show sit yes sit sit training medicine win orbit wait pass",
   );
   scene.qiJourney.volume!.flags.water = true;
   const nursery = route(
     scene,
-    "dew ease root enter go win ally win pull plant refine yield sit sit sit meet yes training wander win enter share guard copy flow trick friend win brace gift work pick work core refine work job8 base base work fire ease dose",
+    "dew ease root enter go win ally win pull plant refine yield sit sit sit meet yes training wander win work hunt win gear iron carry sword back enter share guard copy flow trick friend win brace gift work pick work core refine work job8 base base work fire ease dose",
   );
   expect(setting(nursery).item).toBe("");
   expect(setting(nursery).speech).toMatch(/幼苗|幼芝/);
@@ -431,7 +437,7 @@ it("第165版存档只迁移一次，保留人物钱物，新存档拒绝负数�
   expect(validState(s)).toBe(false);
 });
 it("买主在场才抬价，退拍由得标者付钱，过期也会易主", () => {
-  const s = route(atBottle(), "gift " + Array(12).fill("work job8").join(" "));
+  const s = route(atBottle(), "gift " + Array(11).fill("work job8").join(" "));
   const auction = route(s, "dose open");
   expect(economy(auction).price).toBe(116);
   const second = route(auction, "bid");
@@ -464,7 +470,7 @@ it("给陆迟的丹、北坡原药、宗门炉和行商只有各自的实物", (
 });
 
 const sectRun =
-  "spring pledge win teach push win save wage learn yes sit show sit yes sit sit orbit wait pass training medicine win dew ease root enter go win ally win pull plant refine vialFirst work caravan win sit sit sit yes training wander win enter share guard copy flow fight win ask restitution escort enter win win brace";
+  "spring pledge win teach push win save wage learn yes sit show sit yes sit sit training medicine win orbit wait pass dew ease root enter go win ally win pull plant refine vialFirst work caravan win sit sit sit yes training wander win work hunt win gear iron carry sword back enter share guard copy flow fight win ask restitution escort enter win win brace";
 it("周行远 · 许照岚付炉钱，押货遇袭，救同门后仍要争一席；败者不能再来一瓶", () => {
   const s = route(
     enter(7085, true),
@@ -486,8 +492,8 @@ it("周行远 · 许照岚付炉钱，押货遇袭，救同门后仍要争一席
 it("周听雨 · 交割阵枢时赔索，赎书后要卖剑才能继续叫价。首次御剑后仍可回访", () => {
   const s = route(
     enter(7085),
-    "spring pledge win leave brace save sell learn yes sit yes sit yes sit sit orbit wait pass training medicine win enter go win fight win win shed sell work shed refine outbid sword back sit sit sit meet yes training wander win enter race take own flow give enter win win rush gift work pick work job8 work job8 work core refine base base sit sit debts redeem " +
-      Array(7).fill("work job8").join(" ") +
+    "spring pledge win leave brace save sell learn yes sit yes sit yes sit sit training medicine win orbit wait pass enter go win fight win win shed sell work shed refine outbid sword back sit sit sit meet yes training wander win work hunt win enter race take own flow give enter win win rush gift work pick work job8 work job8 work core refine base base sit sit debts redeem " +
+      Array(6).fill("work job8").join(" ") +
       " dose wait open",
   );
   expect(s.stones).toBe(116);
@@ -496,9 +502,9 @@ it("周听雨 · 交割阵枢时赔索，赎书后要卖剑才能继续叫价。
   const high = route(s, "pawn bid");
   expect(high.journey.equipped).toBe(null);
   expect(high.stones).toBe(132);
-  const end = route(migrateSave(high), "bid pill pass3 debts pei next");
-  expect(end.stones).toBe(4);
-  expect(end.month).toBe(250);
+  const end = route(migrateSave(high), "bid friends rank win friends rank win pill pass3 debts pei next");
+  expect(end.stones).toBe(24);
+  expect(end.month).toBe(251);
   expect(end.qiJourney.narrative.pursuit).toBe("returned");
   const revisit = route(end, "revisit back");
   expect(revisit.month).toBe(end.month);
@@ -523,12 +529,19 @@ it("车行竞索交割、押物归还与拒绝卖借物", () => {
   expect(economy(borrowed).cord).toBe("me");
   expect(offers(borrowed).some((x) => x.id === "cordSale")).toBe(false);
 });
+it("手持丹约和原札时，先选旧帖，再见实际赴约的人", () => {
+  const s = route(enter(7085, true), sectRun + " hold debts");
+  expect(offers(s).some(a => a.id === "return")).toBe(true);
+  expect(setting(s).who).toBe("");
+  expect(setting(s, "pledge-return").actor).toContain("lu-yanhui");
+  expect(setting(s, "pledge-giveSeal").actor).toContain("luchi");
+});
 it("托管有期限，守约交丹、私拆封印走向不同", () => {
   const s = route(enter(7085, true), sectRun + " hold");
   const honored = route(s, "debts waitSeal giveSeal");
   expect(honored.pills).toBe(0);
   expect(honored.story.choice).toBe("gift");
-  const stolen = route(s, "work pick refine base base sit sit pill");
+  const stolen = route(s, "work pick refine base base sit sit friends rank win friends rank win pill");
   expect(stolen.qiJourney.volume!.flags.chiDebt).toBe(true);
   expect(stolen.story.luchi).toBe("distant");
 });
@@ -571,14 +584,14 @@ it("离船前可追丹，严策服丹之后追不上了", () => {
   );
   const late = route(
     before,
-    Array(6).fill("work job8").join(" ") +
+    Array(5).fill("work job8").join(" ") +
       " enter share guard copy flow trick friend win",
   );
   expect(offers(late).some((x) => x.id === "pursue")).toBe(true);
   expect(route(late, "bargain brace self").pills).toBe(1);
   const gone = route(
     before,
-    Array(7).fill("work job8").join(" ") +
+    Array(6).fill("work job8").join(" ") +
       " enter share guard copy flow trick friend win",
   );
   expect(gone.qiJourney.volume!.scene).toBe("split");
@@ -607,13 +620,14 @@ it("裴逐风分走半枢，交割时巩砚扣回索款，陆迟的旧约能在�
 it("保留阵枢到御剑后能参悟一次，不可重复交售", () => {
   const flight = route(
     atBottle(),
-    "self work pick refine work job8 work job8 base base sit sit sit sit sit sit pill pass3",
+    "self work job1 refine work job8 work job8 base base sit sit sit sit friends rank win friends rank win pill pass3",
   );
   expect(flight.qiJourney.volume!.last).toContain("守台石傀");
   expect(flight.qiJourney.volume!.feedback).toContain("寿元 +100 年");
   expect(setting(flight).speech).not.toContain("悬在了崖外");
   for (const action of ["returnStone", "study", "cart"]) {
     const landed = route(flight, action);
+    if (action === "returnStone") expect(landed.qiJourney.volume!.last).toContain("过了险弯");
     expect(landed.qiJourney.volume!.last).not.toContain("石傀的掌风");
     expect(landed.month).toBe(flight.month);
     expect(landed.log[1]?.text).toContain("守台石傀");
@@ -644,15 +658,20 @@ it("守圃力竭留下幼根与前两合经验，主动撤退不获益", () => {
   expect(plant.stones).toBe(ready.stones - 12);
   expect(plant.qiJourney.volume!.date - plant.month).toBe(18);
   const duel = route(plant, "dose grow");
-  const second = route(duel, "auto auto");
-  expect(second.qiJourney.volume!.edge).toBe(2);
-  expect(route(migrateSave(duel), "auto auto")).toEqual(second);
+  const opening = route(duel, "auto");
+  const target = offers(opening).find(a => a.text.includes("草茎低伏"))!;
+  expect(offers(opening).find(a => a.id === "auto")?.pauseForAim).toBe(true);
+  const second = route(opening, target.id);
+  expect(second.qiJourney.volume!.last).toContain("白尾穿心·击退白尾");
+  expect(second.qiJourney.volume!.last).toContain("截断夹劲");
+  expect(route(migrateSave(duel), "auto " + target.id)).toEqual(second);
+  expect(dispatch(opening,{type:"volume", id:"stay", action:"auto", step:opening.qiJourney.volume!.step})).toBe(opening);
 });
 
 it("灯下互授，钱不足可夺穗，补齐工期才能领器", () => {
   const forge = route(
     enter(),
-    spring + " fight run brook fern work pick refine",
+    spring + " fight run brook fern win work pick refine",
   );
   expect(forge.stones).toBeLessThan(24);
   expect(offers(forge).find((a) => a.id === "contest")?.hint).toContain("作保");
@@ -690,7 +709,7 @@ it("失信后仍能在内府交还原札，放走段厉可当场付钱请他出�
 it("试阵落败后师兄重演两招，换去护篓不会预知灵貂的招式", () => {
   let s = route(
     enter(7085, true),
-    "spring pledge win teach push win save wage learn yes sit show sit yes sit sit orbit wait pass training sect",
+    "spring pledge win teach push win save wage learn yes sit show sit yes sit sit training sect",
   );
   s = loseDuel(s);
   expect(s.qiJourney.volume!.flags.sawGuard).toBe(true);
@@ -724,10 +743,11 @@ it("重返石阵只能逐次记下两招，主动退阵不加深记忆", () => {
   expect(first.qiJourney.volume!.flags.oldRoad).toBe(true);
   const retry = route(first, "rest enter enter");
   expect(route(retry, "run").qiJourney.volume!.flags.stoneEcho).toBeFalsy();
-  const next = route(
-    migrateSave(loseDuel(retry)),
-    "rest enter enter auto auto",
-  );
+  const recalled = route(migrateSave(loseDuel(retry)), "rest enter enter");
+  // 旧招恰是双掌合山的起势。止住正招后亲手截掌。
+  recalled.qiJourney.volume!.roll = 2;
+  const prepared = route(recalled, "auto");
+  const next = route(prepared, wardSide(prepared.qiJourney.volume!.roll));
   expect(next.qiJourney.volume!.edge).toBe(2);
   expect(next.qiJourney.volume!.flags.stoneEcho).toBe(true);
 });
@@ -746,7 +766,7 @@ describe("炼气接入公共战斗", () => {
     expect(v.scene).toBe("letter");
     expect(v.feedback).toContain(name);
     expect(v.feedback).toContain("破敌 " + readiness(start).damage + "→" + readiness(end).damage);
-    expect(v.feedback).toContain("打坐通脉");
+    expect(v.feedback).toContain("出山历练");
     expect(v.feedback).toMatch(/月 \+2.*石 -8.*草 -2/);
     expect(end.log[0]!.text).toContain(v.feedback);
     expect(migrateSave(JSON.parse(JSON.stringify(end)))).toEqual(end);
@@ -1127,13 +1147,13 @@ it("初次约剑先说清三合两破，首炉先说明铸成即御", () => {
 });
 
 it("打坐报实际进境，小周天前停步，通脉后教剑经追击", () => {
-  const s = route(enter(), spring.split(" sit sit sit orbit")[0]!);
+  const s = route(enter(), spring.split(" sit sit sit training")[0]!);
   const next = route(s, "sit");
   expect(next.qiJourney.volume!.last).not.toContain("悬剑");
   expect(next.qiJourney.volume!.feedback).toContain("距小周天还差 " + (119 - next.qi));
   const full = route(next, "sit sit");
-  expect(full.qiJourney.volume!.feedback).toContain("可通小周天");
-  const trained = route(full, "orbit wait pass");
+  expect(full.qiJourney.volume!.feedback).toContain("出山历练");
+  const trained = route(full, "training medicine win orbit wait pass");
   expect(trained.qiJourney.volume!.feedback).toContain("辨影后反击");
   expect(trained.qiJourney.volume!.feedback).toContain("炼气中期");
   const later = structuredClone(trained);
@@ -1162,7 +1182,7 @@ it("首炉剑瓶只报真实增伤与卸力，致命一击不报灵瓶挡伤", (
 });
 
 it("高一大境界时普通妖兽的正面扑击不穿护体，错招和同境仍要承伤", () => {
-  const s = route(atBottle(), "self work pick refine work job8 work job8 base base sit sit sit sit sit sit pill pass3");
+  const s = route(atBottle(), "self work job1 refine work job8 work job8 base base sit sit sit sit friends rank win friends rank win pill pass3");
   const preview = (realm: 0 | 1, move: "guard" | "strike") => tacticalPreview(s, {
     battle: startRealmBattle(s, readiness(s).hp, 999, realm),
     encounter: { realm, stage: 0, hp: 999, attack: 12, pattern: ["guard"] },
@@ -1176,7 +1196,7 @@ it("高一大境界时普通妖兽的正面扑击不穿护体，错招和同境�
 });
 
 it("通脉后主修连招依靠上一合，剑经追击、归元卸力、长春回气", () => {
-  const s = route(enter(), spring.split(" training medicine")[0]!);
+  const s = route(enter(), spring.split(" enter go")[0]!);
   for (const [main, prep, move, roll] of [
     ["blade", "discern", "strike", 2],
     ["breath", "guard", "discern", 1],
@@ -1197,4 +1217,68 @@ it("通脉后主修连招依靠上一合，剑经追击、归元卸力、长春�
     if (main === "breath") expect(linked.incoming).toBeLessThan(plain.incoming);
     if (main === "spring") expect(linked.healing).toBeGreaterThan(plain.healing);
   }
+});
+
+it("修为满仍须实战通脉，撤退和误引都不能越关，疗伤不抹去胜绩", () => {
+  const full = route(enter(), spring.split(" training medicine")[0]!);
+  const direct = (s: State, action: string) => dispatch(s, {
+    type: "volume", step: s.qiJourney.volume!.step, action, id: "skip-" + action,
+  });
+  expect(full.qi).toBe(119);
+  for (const id of ["sit", "orbit", "pass", "enter"]) expect(direct(full, id)).toBe(full);
+  const withdrew = route(full, "training wander run");
+  expect(withdrew.qiJourney.volume!.flags.trace).toBeUndefined();
+  expect(direct(withdrew, "orbit")).toBe(withdrew);
+  const lesson = route(full, "training medicine win");
+  expect(lesson.qiJourney.volume!.feedback).toContain("通脉之法");
+  expect(lesson.qiJourney.cultivation.middle).toBe(false);
+  expect(direct(lesson, "enter")).toBe(lesson);
+  const hurt = route(lesson, "orbit rush");
+  expect(hurt.injury).toBe(1);
+  expect(direct(hurt, "orbit")).toBe(hurt);
+  expect(direct(hurt, "training")).toBe(hurt);
+  const retry = route(migrateSave(hurt), "rest orbit wait pass");
+  expect(retry.qi).toBe(120);
+  expect(retry.stones).toBe(lesson.stones);
+  expect(retry.month - lesson.month).toBe(7);
+  expect(offers(retry).map(a => a.id)).toContain("enter");
+  const old = structuredClone(full);
+  old.qiJourney.volume!.scene = "orbit";
+  old.qiJourney.volume!.flags.warm = true;
+  expect(direct(old, "pass")).toBe(old);
+  expect(route(migrateSave(old), "back").qiJourney.volume!.flags.warm).toBeUndefined();
+});
+
+it("有石台丹也要悟分劲，守住头一剑才有机会截回锋，败退不重领头旗", () => {
+  const full = route(atBottle(), "self work job1 refine work job8 work job8 base base sit sit sit sit");
+  const block = (s: State) => offers(s).find(a => a.id === "pill")?.blocked;
+  expect(block(full)).toContain("争旗");
+  const first = route(full, "friends rank win");
+  expect(block(first)).toContain("裴逐风");
+  const duel = route(first, "friends rank");
+  const retreat = route(duel, "run");
+  expect(retreat.month).toBe(first.month + 1);
+  expect(retreat.stones).toBe(first.stones);
+  expect(block(retreat)).toContain("裴逐风");
+  expect(setting(duel).speech).toContain("回锋截脉");
+  const prepared = route(duel, "guard");
+  const rushed = route(duel, "strike");
+  const counter = (s: State) => exchangeOptions(actions(s)).choices.find(c => c.id === "discern")!.forecast;
+  expect(counter(prepared).incoming).toBeLessThan(counter(rushed).incoming);
+  expect(counter(prepared).damage).toBeGreaterThan(counter(rushed).damage);
+  expect(exchangeOptions(actions(rushed)).openings).toHaveLength(0);
+  const targets = exchangeOptions(actions(prepared)).openings;
+  const right = targets.find(t => t.text.includes("收紧"))!;
+  const wrong = targets.find(t => t.text.includes("未动"))!;
+  expect(right.row.forecast.damage).toBeGreaterThan(wrong.row.forecast.damage);
+  const win = route(migrateSave(prepared), right.id + " win");
+  expect(block(win)).toBe("");
+  expect(win.pills).toBe(full.pills);
+  expect(win.qiJourney.volume!.feedback).toContain("分劲");
+  const lost = route(win, "pill miss3");
+  expect(lost.qiJourney.volume!.strain).toBeGreaterThan(1);
+  expect(offers(lost).some(a => a.id === "force")).toBe(false);
+  const back = route(lost, "stop");
+  expect(back.pills).toBe(0);
+  expect(back.qiJourney.volume!.flags.win2).toBe(true);
 });

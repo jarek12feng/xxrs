@@ -411,6 +411,8 @@ export function chamber(p: Page, k: string) {
     r.path = path;
     p.b.cue = path === "late" ? "stone-echo" : "discern";
     p.b.last = text + (path !== "late" ? " 悟得「"+insights[k]!.name+"」· "+insights[k]!.gift+"。本地每重初印免押。"+nextTrail(p.s,k) : "");
+    if (path !== "late" && k === "palace") p.b.last += " 再破正殿寒阵，才有引雷霜纹。";
+    if (path !== "late" && k === "hangingStone") p.b.last += " 苔篆护珠，借天炉星火可护剑，合归潮霜纹可护印。再合碑心四篆定界。";
     if (path !== "late" && isSkySite(k) && t.step === 0) {
       t.step = 1;
       saveTrack(p);
@@ -501,7 +503,7 @@ export function detour(p: Page, k: string) {
     "sideRoom",
     "探" + a.room,
     p.s.month > cutOff(p.s,k,a.months) ? "拓片已失，仍可辨痕" :
-      "悟" + insights[k]!.gift + "，每重初印免押 · " + raceNotice(p.s, k, 0),
+      (k === "hangingStone" ? "取苔篆护定神珠" : "悟" + insights[k]!.gift) + "，每重初印免押 · " + raceNotice(p.s, k, 0),
     () => {
       entry(p, k);
       p.v.trip!.detour = true;

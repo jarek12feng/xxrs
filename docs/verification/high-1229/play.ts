@@ -1,3 +1,6 @@
+import { solutions } from "../paths-1229/solve";
+import { counter } from "../counter";
+import { tracePlan } from "../../../src/high-realms/chamber-trace";
 import { journey } from "../second-volume-1228/play";
 import {
   dispatch,
@@ -83,8 +86,55 @@ export function run(
       valid(decide?.(s, p) ?? "") ??
       order[scene]?.map(valid).find(Boolean) ??
       list.find((a) => !a.side);
+    const site = scene === "seals" ? "palace" : "hangingStone";
+    const seek = !v.duel && (scene === "seals" || scene === "late") &&
+      (v.trip || list.some(a => a.blocked.startsWith("尚缺") && ["seals","force"].includes(a.id)));
+    const trace = seek && v.trip?.detour && tracePlan(s);
+    const step = trace && (site === "palace" ? "白瓶 青瓶 青瓶 墨瓶 墨瓶 墨瓶" : "横 竖 横 点")
+      .split(" ").map(x => trace.objects.indexOf(x)).join("");
+    const deep = !v.duel && (scene === "test" || scene === "gate") &&
+      (v.trip || list.some(a=>a.blocked.endsWith("真纹")));
+    function exploreForTrial() {
+      const trip = v.trip;
+      const gold = scene==="test";
+      const forge = trip?.place === "forgeEcho";
+      if (!trip && gold && options.test?.includes("home-forgeEcho") && valid("home-forgeEcho"))
+        return s.stones < 2400 ? "work4" : "home-forgeEcho";
+      const key = forge ? "forgeEcho" : gold ? "palace" : "hangingStone";
+      if(!trip) return "paths";
+      if(trip.place==="paths")return "visit-"+key;
+      if (!gold && trip.detour) {
+        if (valid("relicPass")) return "relicPass";
+        if (valid("artPass")) return "artPass";
+        const plan = tracePlan(s)!;
+        return "rubbing-hangingStone-" + ["横","竖","横","点"].map(x=>plan.objects.indexOf(x)).join("");
+      }
+      if (!gold && valid("sideRoom")) return "sideRoom";
+      if(valid("study"))return "study";
+      const draft=v.drafts?.find(d=>d.key===key);
+      if(draft){
+        const answer=solutions(draft)[0]!;
+        if(answer.length>draft.moves.length)return "set"+answer[draft.moves.length];
+        return valid("verify") ? "verify" : "fund";
+      }
+      if (forge) {
+        if (!trip.step) return "listen";
+        if (trip.step === 1) return valid("box"+trip.side) ? "box"+trip.side : "work4";
+        return "etch";
+      }
+      if(!gold)return "sign"+[1,2,0][trip.step];
+      if(valid("returnPage"))return "returnPage";
+      if(s.injury && valid("rest"))return "rest";
+      return "frost";
+    }
     const action = v.duel
-      ? "auto"
+      ? (scene==="storm1" || scene==="storm2") && v.duel.turn%3===0
+        ? p.frame.tell.includes("灵息四散") ? "gatherFlow" : "ventFlow"
+        : counter(list)
+      : deep ? exploreForTrial()
+      : seek && list.some(a => a.id.startsWith("insight-")) ? list.find(a => a.id.startsWith("insight-"))!.id
+      : seek ? !v.trip ? "paths" : v.trip.place === "paths" ? "visit-" + site :
+        step ? "rubbing-" + site + "-" + step : valid("sideRoom") ? "sideRoom" : "back"
       : s.injury && valid("rest")
         ? "rest"
         : v.tries >= 2 &&
@@ -96,7 +146,7 @@ export function run(
           : planned?.blocked
             ? "work4"
             : planned?.id;
-    if (!action || !valid(action) || v.tries > 7) {
+    if (!action || (!valid(action) && !step && !action.startsWith("rubbing-hangingStone-")) || v.tries > 7) {
       console.log(
         scene,
         list.map((x) => [x.id, x.blocked]),

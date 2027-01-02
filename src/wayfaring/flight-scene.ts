@@ -52,8 +52,9 @@ export function nascentStrideFrame(progress: number) {
   return { row, column, x: 4 * transfer, y: 1.2 * transfer - 1.8 * lift };
 }
 
-export function flightFrame(progress: number, landing = { x: 54, y: 78 }) {
+export function flightFrame(progress: number, landing = { x: 54, y: 78 }, airborne = true) {
   const p = clamp(progress);
+  const cruise = airborne ? ease((p - .2) / .45) : 0;
   const rise = ease(p / 0.2),
     approach = ease((p - 0.65) / 0.24),
     land = ease((p - 0.82) / 0.18);
@@ -70,8 +71,8 @@ export function flightFrame(progress: number, landing = { x: 54, y: 78 }) {
               : "landing",
     departure: 1 - ease((p - 0.04) / 0.16),
     destination: approach,
-    x: (30 + rise * 17 + approach * 7) * (1 - land) + landing.x * land,
-    y: 76 - rise * 26 + land * (landing.y - 50),
+    x: (30 + rise * 9 + cruise * 14 + approach) * (1 - land) + landing.x * land,
+    y: 76 - rise * 26 - 5 * Math.sin(Math.PI * cruise) + land * (landing.y - 50),
     scale: 1 - rise * 0.2 + land * 0.08,
     landed: ease((p - 0.89) / 0.09),
     grounded: ease((p - 0.94) / 0.06),

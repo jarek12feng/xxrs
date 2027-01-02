@@ -83,10 +83,10 @@ export function zhaoxuan(p: Page) {
             (key === adept ? " · 本脉擅长" : "") +
             " · " +
             (key === "estate"
-              ? f.yanClaim ? "头株已失，尚可聚散髓" : "玄鳞螈守根，护住参根可辨莲脉"
+              ? f.yanClaim ? "头株已失，尚可聚散髓" : "留根可续伤脉，亦可导脉"
               : key === "snow"
-                ? "循鹿蹄寻髓，可让晶换炉牌或另争碎晶"
-                : "留阵心助行功，亦可借它转阵") +
+                ? "余晶可续断脉，亦可引剑气稳脉"
+                : "留阵心导脉，亦可借它救人悟法") +
             (lead(key) ? " · " + lead(key) : ""),
           () => {
             v.route = key;
@@ -171,6 +171,9 @@ export function zhaoxuan(p: Page) {
             () => read(sign[r]),
           );
         }
+        if (n > s.stones && !hasEquippedRelic(s, 2))
+          add("trackBeast", "循兽迹绕到阵后", "三月 · 不费灵石，辨清前两合", () =>
+            read("你避开守兽，绕到禁制背后。"), "", 3);
         add(
           "scout",
           r === "snow"
@@ -220,7 +223,7 @@ export function zhaoxuan(p: Page) {
       fight(
         "claim",
         f.lost ? "夺散髓，重聚" + item : "争取" + item,
-        (f.spot ? "前两合已看清" : "径闯守禁") +
+        (f.spot ? "前两合已看清" : "先查探守禁") +
           (f.lost ? " · 败退可再试"
             : r === "estate" ? " · 败退失参根"
             : r === "snow" ? " · 败退无余晶可争"
@@ -253,6 +256,7 @@ export function zhaoxuan(p: Page) {
             "minor-break",
           );
         },
+        f.spot ? "" : "尚未看清阵眼 · 先勘查或御器试禁",
       );
       if (f.lost)
         add(
@@ -314,7 +318,7 @@ export function zhaoxuan(p: Page) {
         fight(
           "turnWind",
           "倒转阵心，接闻岑一行",
-          "破回风阵 · 入阵便耗阵心，阵髓仍在",
+          "耗阵心 · 救下众人可悟回风导脉，阵髓仍在",
           "wind",
           (win) => {
             if (win) f.passWitness = true;
@@ -375,7 +379,7 @@ export function zhaoxuan(p: Page) {
           fight(
             "shard",
             "再承一道剑意",
-            "多取碎晶可换传法玉简 · 败只失余晶",
+            "余晶能导脉或换护脉玉简 · 败只失余晶",
             "cliff",
             (win) => {
               if (win) {
@@ -396,8 +400,8 @@ export function zhaoxuan(p: Page) {
             (share
               ? "守约，下一季留给严策"
               : r === "estate"
-                ? "分收灵蕴草"
-                : "留作行功，闻岑须碎器脱身"),
+                ? "参根可导脉、续腕或分收灵蕴草"
+                : "留作导脉，闻岑须碎器脱身"),
           () => {
             pay(price);
             if (share) {
@@ -554,19 +558,25 @@ export function zhaoxuan(p: Page) {
         earn(n, "he");
         resolve("yield", "“右手若能再用，有一剑我替你挡。”");
       });
-      if (f.chill || f.free || f.root)
+      if (f.chill || f.free || f.root || f.array) {
+        const exchange = f.chill ? ["寒髓", "寒髓沿腕骨化开，血止住了。"] :
+          f.free ? ["秦家炉期", "他把炉牌收进怀里。“听雪炉开时，我去接脉。”"] :
+          f.root ? ["母根", "一缕根丝缠上伤腕。他试着屈了屈右指。"] :
+          ["阵心", "阵心贴上护腕，逆行的青痕渐渐退下。"];
         add(
           "trade",
-          "用" + (f.chill ? "寒髓" : f.free ? "秦家炉期" : "母根") + "换简",
-          "耗尽此物，他另续脉，你受法",
+          "用" + exchange[0] + "换简",
+          "舍此物续他右脉，你得照玄护脉，可稳脉",
           () => {
             if (f.chill) delete f.chill;
             else if (f.free) delete f.free;
-            else delete f.root;
+            else if (f.root) delete f.root;
+            else delete f.array;
             f.cured = true;
-            resolve("exchange", "他收下续脉之物，让开传法石。");
+            resolve("exchange", exchange[1] + "贺崇让开传法石。玉简化灰，两道灵流在你腕间交错。悟得照玄护脉。");
           },
         );
+      }
       for (const first of f.alone ? [false] : [false, true])
         fight(
           first ? "steal" : "defend",

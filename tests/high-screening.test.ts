@@ -4,13 +4,15 @@ import { dispatch, migrateSave, type State } from "../src/core";
 import { highView } from "../src/high-realms/rules";
 import { volumeFilm } from "../src/high-realms/films";
 
+let lastBolt = "";
 const entry: Record<string, State> = {};
 beforeAll(() => {
   run("blade", 1937, "friend", (s, action) => {
     const v = s.high!;
     if (v.trip) return;
     if (["storm3", "north", "note", "one", "beyond"].includes(v.scene))
-      entry[action === "auto" ? v.scene + "Turn" : v.scene] = s;
+      entry[v.duel ? v.scene + "Turn" : v.scene] = s;
+    if (v.scene === "storm3" && v.duel) lastBolt = action;
   });
 }, 60000);
 
@@ -27,7 +29,7 @@ function cut(from: State, action: string, kind: string) {
 
 it("渡劫前听见渡钟，雷后分念护钟，北台接住贺崇起势", () => {
   expect(highView(entry.storm3!).frame.story).toContain("渡钟");
-  const born = cut(entry.storm3Turn!, "auto", "nascent");
+  const born = cut(entry.storm3Turn!, lastBolt, "nascent");
   expect(born.qiJourney.volume!.last).toContain("元婴出窍");
   expect(highView(born).frame.story).toContain("钟索");
   expect(highView(entry.north!).frame.story).toContain("一滴水");

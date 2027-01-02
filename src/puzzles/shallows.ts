@@ -99,7 +99,7 @@ const trials = {
   spring: {
     title: "泉底 · 四道水闸",
     label: "试拨泉底四闸",
-    hint: "困蟒两合，水纹可铸镇岳钟。失手惊蟒",
+    hint: "成可困蟒铸钟，败会惊蟒。再解石涧倒流闸悟筑基分劲",
     intro: "蟒尾扫过泉底，四道铜闸露了出来。",
     win: "泉水缠住蟒尾，一缕灵气沿指尖涌入经脉。",
     loss: "青蟒破水而起。首合当心。",
@@ -175,7 +175,7 @@ export function sluice(
     id === "shell" && mirror
       ? "掀甲两合，合井镜温印省十二中品。失手惊蟹"
       : id === "sluice" && v.shallows?.spring?.result === "won"
-        ? "借水卸刀，合泉纹悟招。错则暴露脚步"
+        ? "借水卸刀，合泉纹悟筑基分劲。错则暴露脚步"
         : x.hint;
   const months = id === "pool" || id === "stele" ? 1 : 0;
   if (!t) {

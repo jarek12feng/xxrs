@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import type { VolumeResultData } from "./volume-result";
-defineProps<{ result: VolumeResultData }>();
+const props = defineProps<{ result: VolumeResultData }>();
+const story = computed(() => {
+  const { departure, gain, body } = props.result;
+  return departure && gain.startsWith("闭关 ")
+    ? body.replace(/^收功出关，已过[^。]+。\s*/, "") : body;
+});
 const emit = defineEmits<{ done: [] }>();
 const sheet = ref<HTMLDialogElement>();
 onMounted(() => sheet.value?.showModal());
@@ -9,8 +14,22 @@ function blockRepeat(event: KeyboardEvent) {
   if (event.repeat && ["Enter", " ", "Escape"].includes(event.key))
     event.preventDefault();
 }
-function done() {
-  sheet.value?.close();
+let leaving = false;
+async function done() {
+  const dialog = sheet.value;
+  if (!dialog || leaving) return;
+  leaving = true;
+  const card = dialog.querySelector("section");
+  if (card?.animate && !document.hidden && window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches) {
+    // Keep the modal active while its card recedes, so another Enter or
+    // a double click cannot choose the first action in the next scene.
+    const fade = card.animate([{ opacity: 0, translate: "0 4px" }], {
+      duration: 140, easing: "ease-in", fill: "forwards",
+    });
+    await fade.finished.catch(() => {});
+    if (sheet.value !== dialog) return;
+  }
+  dialog.close();
   emit("done");
 }
 </script>
@@ -19,6 +38,7 @@ function done() {
     <dialog
       ref="sheet"
       class="volume-result"
+      :class="{ retreat: !!result.departure, visit: !!result.visitor }"
       :data-outcome="result.kind"
       :style="{ '--place': 'url(' + result.image + ')' }"
       aria-labelledby="volume-outcome"
@@ -31,17 +51,22 @@ function done() {
       @keydown.esc.prevent="!$event.repeat && done()"
       @cancel.prevent="done"
     >
+      <img v-if="result.hero" class="returning" :src="result.hero" alt="" />
+      <img v-if="result.visitor" class="visitor" :class="{ flip: result.visitor.mirror }" :src="result.visitor.src" alt="" />
       <section>
-        <small>{{ result.title }}　{{ result.rounds }}</small>
+        <small v-if="!result.departure">{{ result.title }}　{{ result.rounds }}</small>
         <h2 id="volume-outcome">{{ result.heading }}</h2>
         <strong v-if="result.gain">{{ result.gain }}</strong>
-        <p>{{ result.body }}</p>
+        <p v-if="story">{{ story }}</p>
+        <p v-if="result.departure" class="omen">{{ result.departure[0] }}</p>
         <details v-if="result.detail">
           <summary>查看末招</summary>
           <p>{{ result.detail }}</p>
         </details>
         <button autofocus data-continue @click="done">
-          继续<span v-if="result.destination"> · {{ result.destination }}</span>
+          <template v-if="result.departure">{{ result.departure[1] }}</template>
+          <template v-else-if="result.returnLabel">{{ result.returnLabel }}</template>
+          <template v-else>继续<span v-if="result.destination"> · {{ result.destination }}</span></template>
         </button>
       </section>
     </dialog>
@@ -67,6 +92,46 @@ function done() {
 .volume-result[open] {
   display: grid;
   place-items: center;
+}
+.retreat[open] {
+  background:linear-gradient(90deg,#0315141a,#031514b8),var(--place) center/cover;
+  grid-template-columns:45% 55%;
+}
+.returning {
+  width:70%;
+  height:53vh;
+  object-fit:contain;
+  object-position:bottom;
+  align-self:end;
+  margin:0 0 11vh 34%;
+  filter:drop-shadow(1px 5px 4px #02161799);
+}
+.retreat section { width:min(34em,94%); background:#092523e6; }
+.retreat .omen { color:#ffe3a1; }
+.visit[open] {
+  background:linear-gradient(90deg,#03151499,#03151420),var(--place) center/cover;
+  grid-template-columns:55% 45%;
+}
+.visitor {
+  grid-column:2;
+  grid-row:1;
+  width:86%;
+  height:56vh;
+  object-fit:contain;
+  object-position:bottom;
+  margin:0 25% 10vh 0;
+  align-self:end;
+  filter:drop-shadow(1px 5px 4px #02161799);
+}
+.visitor.flip { transform:scaleX(-1) }
+.visit section { grid-column:1; grid-row:1; width:min(34em,94%); background:#092523e6; }
+@media (max-width:850px) {
+  .visit[open] { grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) auto; }
+  .visitor { grid-column:1; height:100%; max-height:38vh; margin:0 }
+  .visit section { grid-row:2; max-height:60dvh; padding:.6em 1em; margin-bottom:2vh; font-size:15px }
+  .retreat[open] { grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) auto; }
+  .retreat section { max-height:65dvh; padding: .6em 1em; margin-bottom:2vh; font-size:15px }
+  .returning { height:100%; max-height:40vh; margin:0 }
 }
 .volume-result::backdrop {
   background: #071c1b;
@@ -159,10 +224,12 @@ summary:focus-visible {
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .volume-result:not([data-held])[open] { animation: arrive .26s ease-out both; }
   section {
-    animation: settle 0.2s ease-out;
+    animation: settle .3s ease-out both;
   }
 }
+@keyframes arrive { from { opacity:0 } }
 @keyframes settle {
   from {
     opacity: 0;

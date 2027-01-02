@@ -26,6 +26,7 @@ beforeAll(() => {
       saves.home ??= s;
   });
   journey("spring", 3571, "give", (s) => {
+    if (s.second?.scene === "crown") saves.crown ??= s;
     if (s.second?.scene === "roads") saves.roads ??= s;
     if (s.second?.scene === "oath") saves.oath ??= s;
   });
@@ -57,6 +58,14 @@ function travel(old: State, action: string) {
   );
   return { game, shot };
 }
+
+it("金丹出关亲自踏云后才飞往无名渡，落到岸边再选招，不另扣年月", () => {
+  const { game, shot } = travel(saves.crown!, "fly");
+  expect(game.month).toBe(saves.crown!.month);
+  expect(shot).toMatchObject({fromName: "听松山", toName: "无名渡", scenery: {
+    mode: "flight", departure: "from.webp", destination: "to.webp", landing: {y: 83},
+  }});
+});
 
 it("下山沿溪步行，见爪痕改听山风，不再沿用洞府风铃", () => {
   const { game, shot } = travel(saves.home!, "enter");

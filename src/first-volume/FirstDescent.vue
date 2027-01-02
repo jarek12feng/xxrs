@@ -18,7 +18,7 @@ const driver = computed(() => props.game.month < firstRosterEnds);
       src="/art/characters/gongyan.webp"
       alt="巩砚"
     />
-    <img class="rider" :src="heroPoseArt(game, 'flight')" alt="" />
+    <img class="swordsman" :src="heroPoseArt(game, saved ? 'guard' : 'idle')" alt="" />
     <i v-if="restore" class="pivot" aria-hidden="true" />
     <div class="cart">
       <img class="load" src="/art/items/herbs.webp" alt="" />
@@ -63,7 +63,7 @@ const driver = computed(() => props.game.month < firstRosterEnds);
 }
 .driver,
 .cart,
-.rider {
+.swordsman {
   position: absolute;
   object-fit: contain;
   object-position: center bottom;
@@ -108,17 +108,14 @@ const driver = computed(() => props.game.month < firstRosterEnds);
   background: #fff1ae1a;
   outline: 1px solid #fff0ae;
 }
-.rider {
-  left: 7%;
-  bottom: 40%;
-  width: 32%;
-  max-height: 32%;
+.swordsman {
+  left: 9%;
+  bottom: 18%;
+  width: 30%;
+  height: 49%;
 }
 .saved .cart {
   transform: none;
-}
-.saved .rider {
-  transform: translate(18%, 26%);
 }
 .sweep {
   position: absolute;
@@ -131,11 +128,6 @@ const driver = computed(() => props.game.month < firstRosterEnds);
   filter: drop-shadow(0 0 7px #50edff);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .bend:not(.saved) .rider {
-    animation:
-      rise 1.2s ease-out,
-      hover 4s 1.2s infinite ease-in-out;
-  }
   .bend:not(.saved) .cart {
     animation: slip 1s ease-out;
   }
@@ -149,9 +141,6 @@ const driver = computed(() => props.game.month < firstRosterEnds);
   .saved .sweep {
     animation: flash 1.8s both;
   }
-  .saved .rider {
-    animation: dive 2s both;
-  }
   .saved .driver {
     animation: brace 2s both;
     transform-origin: 55% bottom;
@@ -161,10 +150,6 @@ const driver = computed(() => props.game.month < firstRosterEnds);
   }
   .restore .pivot {
     animation: restore 1.3s ease-out;
-  }
-  .restore .rider {
-    transform: none;
-    animation: hover 3s infinite ease-in-out;
   }
 }
 @keyframes awaken {
@@ -176,16 +161,6 @@ const driver = computed(() => props.game.month < firstRosterEnds);
   60% { transform: none; }
   75% { transform: scale(1.7); }
 }
-@keyframes rise {
-  from {
-    transform: translate(-28%, 55%) rotate(-8deg);
-  }
-}
-@keyframes hover {
-  50% {
-    transform: translateY(-4%);
-  }
-}
 @keyframes slip {
   from {
     transform: none;
@@ -194,20 +169,6 @@ const driver = computed(() => props.game.month < firstRosterEnds);
 @keyframes sway {
   35% { transform: rotate(-34deg); }
   72% { transform: rotate(4deg); }
-}
-@keyframes dive {
-  0% {
-    transform: none;
-  }
-  34% {
-    transform: translate(10%, 35%) rotate(17deg);
-  }
-  48% {
-    transform: translate(23%, 59%) rotate(6deg);
-  }
-  74% {
-    transform: translate(26%, 19%) rotate(-8deg);
-  }
 }
 @keyframes lift {
   0% {
@@ -264,8 +225,8 @@ const driver = computed(() => props.game.month < firstRosterEnds);
     bottom: 11%;
     height: 34%;
   }
-  .rider {
-    bottom: 35%;
+  .swordsman {
+    bottom: 25%;
   }
 }
 </style>

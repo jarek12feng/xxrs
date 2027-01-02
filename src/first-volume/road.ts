@@ -2,6 +2,7 @@ import { techniques } from "../techniques/catalog";
 import { bookReading } from "../field-signs/reading";
 import { transfer } from "../economy/holdings";
 import { pay, yanHere } from "./ledger";
+import { stoneGate } from "../progression/trial-preparation";
 import type { Page } from "./actions";
 import { begin } from "./combat";
 export function road(p: Page) {
@@ -373,10 +374,8 @@ export function road(p: Page) {
       );
       break;
     case "stream":
-      add("fern", "沿冷水摸向上游", "避开假影", () => {
-        q.essence = true;
-        go("home", "水下只剩一株旁草。叶片足够淬脉。");
-      });
+      add("fern", "沿冷水摸向上游", "避开假影，击退青蟒取旁草", () =>
+        begin(p,"snake","冷水漫过手腕。你拨开细根，青鳞蟒猛地从旁草下弹起！"));
       link(
         "stone",
         "伸手去捞水面白光",
@@ -435,7 +434,7 @@ export function road(p: Page) {
       );
       break;
     case "notes":
-      add("burn", "记下护脉法，焚去原札", "失去铜环图，留下纸灰", () => {
+      add("burn", "记下护脉法，焚去原札", "失去铜环图，不能解倒流闸", () => {
         v.book = "burn";
         mark("learn", "ash");
         if (f.duo) mark("lied");
@@ -456,7 +455,7 @@ export function road(p: Page) {
               : "学护脉法 · 留通往晴川的地脉图"
             : a === "own"
               ? "可预开铜环"
-              : "失去原件",
+              : a === "leave" ? "不能解倒流闸" : "失去原件",
           () => {
             v.book = a === "give" ? "lu" : a === "leave" ? "bed" : "me";
             if (a === "copy") {
@@ -618,6 +617,7 @@ export function road(p: Page) {
           ? begin(p, "lord", "你绕过倒地的石傀。石台震动，守台石傀再度合掌，挡在晶髓前。")
           : begin(p, "idol", "脚下青砖一沉，巡廊石傀横过身来。通往晶髓的路只剩它身后那一道窄缝。"),
       );
+      for (const a of p.list) if (a.id === "enter" || a.id === "friend") a.blocked = stoneGate(s);
       link("back", "先回山养伤", "再入耗 2 石", "home", "水路已经打通。");
       break;
   }

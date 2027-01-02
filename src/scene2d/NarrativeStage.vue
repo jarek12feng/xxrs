@@ -2,7 +2,7 @@
 import { usePeerArt } from "../presentation/use-peer-art";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, useTemplateRef, watch } from "vue";
 import WorkPose, { type WorkMotion } from "./WorkPose.vue";
-import { useSceneBackdrop } from "../presentation/scene-backdrop";
+import { usePaintedBackdrop, useSceneBackdrop } from "../presentation/scene-backdrop";
 import { useHotspotCaptions } from "./hotspot-captions";
 import { useConversationFraming } from "./conversation-framing";
 import { useSpeechBubble } from "./speech-bubble";
@@ -173,6 +173,7 @@ const backdrop = computed(() =>
     ? "/art/scene2d/apothecary-floor-v1.png"
     : props.image,
 );
+const painted = usePaintedBackdrop(() => backdrop.value);
 useSceneBackdrop(() => backdrop.value);
 /** Goals often carry two separate obligations; each sentence gets its own line. */
 const goalLines = computed(() => sentences(props.goal));
@@ -255,6 +256,8 @@ onBeforeUnmount(() => {
   <section
     ref="root"
     class="narrative-stage"
+    :inert="painted !== backdrop"
+    :data-waiting-land="painted !== backdrop || undefined"
     :class="{
       'in-combat': battle,
       inspecting: active || notes,

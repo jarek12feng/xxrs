@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { createApp, h, nextTick, shallowRef } from "vue";
-import { beforeAll, expect, it } from "vitest";
+import { beforeAll, expect, it, vi } from "vitest";
 import { play } from "../docs/verification/first-volume-1228/play";
 import { dispatch, type Intent, type State } from "../src/core";
 import VolumeScene from "../src/first-volume/VolumeScene.vue";
@@ -34,6 +34,7 @@ it("让卢雁回先下后先看她收札，开闸后等玩家转过石栏再见�
   const app = createApp(() => h(VolumeScene, { game: game.value, act, audible: false, paused: false, busy: false }));
   const actions = () => [...host.querySelectorAll<HTMLElement>(".action-bank [data-step]")];
   async function click(id: string) {
+    await vi.waitFor(() => expect(host.querySelector(".view-land.changing")).toBeNull());
     const button = actions().find(b => b.dataset.step === id);
     expect(button, id).toBeDefined();
     button!.click();

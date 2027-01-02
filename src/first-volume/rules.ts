@@ -193,7 +193,7 @@ export function runVolume(input: State, c: VolumeCommand) {
       changes.push(n + (d > 0 ? " +" : " ") + d);
   }
   if (input.realm === 0 && s.realm === 1 && v.scene === "flight")
-    v.last += breakRemnant(s, opponent({foe:"lord", economy:v.economy}), "守台石傀的掌风");
+    v.last += breakRemnant(s, opponent({foe:"lord", economy:v.economy}), "识海里，守台石傀的掌风");
   const contribution = s.journey.contribution - input.journey.contribution;
   if (contribution) changes.push("贡献 " + (contribution > 0 ? "+" : "") + contribution);
   const growth = stageGain(input, s);

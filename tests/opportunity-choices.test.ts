@@ -1,3 +1,4 @@
+import { counter } from "../docs/verification/counter";
 import { expect, it } from "vitest";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
 import { journey } from "../docs/verification/second-volume-1228/play";
@@ -25,11 +26,11 @@ it("药谷失手只余散髓，读回后不能再许诺护根", () => {
   });
   const risk = view(valley!).list.find((a) => a.id === "claim")!;
   expect(risk.hint).toContain("失参根");
-  const lost = act(valley!, "claim", "withdraw");
+  const lost = act(valley!, "relicScout", "claim", "withdraw");
   const saved = migrateSave(JSON.parse(JSON.stringify(lost)));
   expect(view(saved).frame.story).toContain("散髓");
   let won = act(saved, "side", "claim");
-  while (won.second!.duel) won = act(won, "auto");
+  while (won.second!.duel) won = act(won, counter(view(won).list));
   expect(won.second!.scene).toBe("ore");
   expect(view(won).frame.story).toContain("没留下");
   expect(view(won).list.some((a) => a.id === "keep")).toBe(false);

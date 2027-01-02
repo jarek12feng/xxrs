@@ -31,6 +31,10 @@ const next = computed(() =>
 );
 const atSale = computed(() => props.game.high?.scene === "auction");
 const wish = computed(() => props.game.qiJourney.volume?.fair?.wish);
+const fairRoute = computed(() =>
+  props.game.realm === 0 && props.game.qiJourney.gates === 1 &&
+  props.game.qiJourney.volume?.scene === "home" && option("gear"),
+);
 const sought = computed(
   () =>
     lots.value.find((r) => r.id === wish.value) ??
@@ -40,7 +44,7 @@ const reminder = computed(() => {
   const item = sought.value;
   if (!item) return "";
   if ("bid" in item) {
-    if (!item.bid) return page.value?.when;
+    if (!item.bid) return fairRoute.value && item.blocked ? item.blocked : page.value?.when;
     return (
       item.blocked ||
       (item.months ? "已开拍 · 需" + item.months + "月" : "已开拍") +
@@ -66,10 +70,14 @@ const headline = computed(() => {
   return title + (lots.value.length ? " · " + lots.value[0]!.name : "");
 });
 watch(
-  () => props.game.qiJourney.volume?.step,
-  () => {
+  [() => props.game.qiJourney.volume?.step, () => props.game.qiJourney.volume?.scene],
+  async ([, scene], [, previous]) => {
     confirming.value = "";
-    if (slip.value) slip.value.open = false;
+    if (!slip.value) return;
+    if (previous === "home" && scene === "gear" && slip.value.open) {
+      await nextTick();
+      slip.value?.querySelector("summary")?.focus();
+    } else slip.value.open = false;
   },
 );
 function close() {
@@ -117,6 +125,9 @@ const funding = computed(() => {
       </summary>
       <p v-if="!reminder?.includes(page.when)">{{ page.when }}</p>
       <template v-if="lots.length">
+        <button v-if="fairRoute" data-go-fair :disabled="locked || !!fairRoute.blocked" @click="emit('take', 'gear')">
+          去坊市看拍品 · 不耗年月
+        </button>
         <p>客商寄拍 · 每人限取一件</p>
         <section
           v-for="row in lots"

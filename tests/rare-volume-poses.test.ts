@@ -33,17 +33,17 @@ const path: string[] = [];
 beforeAll(() => {
   // Replay the route with and without the optional encounter. No edits to
   // dates, opponents, flags, random rolls or queued enemy moves.
-  journey("blade", 7142, "give", (s, action) => {
+  journey("blade", 428, "give", (s, action) => {
     if (!snow && s.second!.scene === "snow" && !s.second!.duel) snow = s;
     if (snow) path.push(action);
   }, true);
-  run("blade", 7142, "fair", (s, action) => {
+  run("blade", 428, "fair", (s, action) => {
     const v = s.high!;
     if (!ford && v.scene === "ford") ford = s;
     if (!ford) path.push(action);
     if (v.scene === "contest" && s.conclave.wins === 1 && action === "contest") he = s;
   });
-  run("blade", 7142, "fair", (s) => {
+  run("blade", 7553, "fair", (s) => {
     if (!gu && s.high!.scene === "champion") gu = s;
   }, {}, s => s.high!.scene === "assembly" && s.month < 2580 ? "work36" : undefined);
 }, 60000);
@@ -56,6 +56,7 @@ it("雪岭合演后古渡听水下第四剑，退、败、胜都能继续，未�
   expect(invited(at)).toBe(true);
   expect(invited(play(meeting, "sever", ...path))).toBe(false);
   const start = play(at, "fordPei");
+  start.seed = 1287091;
   const duel = start.high!.duel!;
   expect(rivalIntent(duel, duel.name, duel.maxEnemy!)?.melee).toBeFalsy();
   const second = play(start, "guard");

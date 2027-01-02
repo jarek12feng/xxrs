@@ -28,6 +28,8 @@ function start(main: typeof schools[number], source = "blood", legacy = false) {
   // counterexamples on a migrated save, alongside the current scored AI below.
   if (legacy) {
     delete s.high!.duel!.rival;
+    s.high!.duel!.roll = 50;
+    s.seed = 7142;
     return migrateSave({ ...s, version: 200 })!;
   }
   return s;

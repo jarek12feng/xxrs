@@ -20,7 +20,7 @@ function act(s: State, action: string) {
 
 it("石台败于严策，凝元后赶船，胜才夺回原瓶，撤退或迟到不可再追", () => {
   let coffer!: State;
-  play("breath", 63211, "cold", (s) => {
+  play("spring", 7553, "fair", (s) => {
     if (
       s.qiJourney.volume!.scene === "coffer" &&
       !s.qiJourney.volume!.flags.key
@@ -40,7 +40,7 @@ it("石台败于严策，凝元后赶船，胜才夺回原瓶，撤退或迟到�
   expect(lose.qiJourney.volume!.scene).toBe("split");
   expect(lose.qiJourney.volume!.last).toContain("凝元");
   const home = act(lose, "self");
-  expect(setting(home).speech).toContain("169");
+  expect(setting(home).speech).toContain(`第${home.month + 8}月动身`);
   for (const prior of [act(duel, "run"), act(coffer, "leave")]) {
     const left = act(prior, "self");
     expect(setting(left).speech).not.toContain("追丹");
@@ -51,7 +51,7 @@ it("石台败于严策，凝元后赶船，胜才夺回原瓶，撤退或迟到�
   expect(chase(home)).toBeUndefined();
   const ready = act(act(act(act(home, "rest"), "work"), "pick"), "refine");
   expect(chase(ready)).toBeDefined();
-  expect(offers(ready).find((c) => c.id === "sit")!.hint).toContain(
+  expect(offers(act(ready, "work")).find((c) => c.id === "job8")!.hint).toContain(
     "错过严策的船",
   );
   const second = act(ready, "chaseYan");
@@ -73,7 +73,7 @@ it("石台败于严策，凝元后赶船，胜才夺回原瓶，撤退或迟到�
   for (const missed of [
     act(second, "run"),
     battle(second, false),
-    act(ready, "sit"),
+    act(act(ready, "work"), "job8"),
   ]) {
     expect(chase(missed)).toBeUndefined();
     expect(missed.pills).toBe(home.pills);

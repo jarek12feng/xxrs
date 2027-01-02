@@ -6,6 +6,50 @@ import { dispatch, type Intent, type State } from "../src/core";
 import VolumeScene from "../src/first-volume/VolumeScene.vue";
 import { offers } from "../src/first-volume/rules";
 import { score } from "../src/first-volume/presentation";
+import { selection } from "../src/economy/consignments/record";
+
+it("回春散在洞府先说明无伤不能服，拍帖可以直接带去坊市看其他拍品", async () => {
+  let home!: State;
+  play("blade", 7553, "fair", s => {
+    if (s.qiJourney.volume!.scene === "home" && s.qiJourney.gates === 1) home = s;
+  });
+  for (let seed = 1; seed < 100; seed++) {
+    home.birthSeed = seed;
+    if (selection(home).includes("qi-healing")) break;
+  }
+  home.injury = 0;
+  const game = shallowRef(home);
+  const act = vi.fn(async (intent: Intent) => {
+    const before = game.value;
+    game.value = dispatch(before, { ...intent, id: "fair-" + before.seen.length });
+    return game.value !== before;
+  });
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp(() => h(VolumeScene, { game: game.value, busy: false, paused: false, audible: false, act }));
+  try {
+    app.mount(host);
+    await vi.waitFor(() => expect(host.querySelector(".view-land.changing")).toBeNull());
+    const slip = host.querySelector<HTMLDetailsElement>(".auction-slip details")!;
+    slip.open = true;
+    slip.querySelector<HTMLButtonElement>('[data-wish="qi-healing"]')!.click();
+    for (let i=0;i<6;i++) await nextTick();
+    expect(slip.querySelector("summary")?.textContent).toContain("没有伤势");
+    slip.open = true;
+    slip.querySelector<HTMLButtonElement>("[data-go-fair]")!.click();
+    for (let i=0;i<6;i++) await nextTick();
+    expect(slip.open).toBe(true);
+    expect(game.value.qiJourney.volume!.scene).toBe("gear");
+    expect(game.value.month).toBe(home.month);
+    expect(game.value.stones).toBe(home.stones);
+    expect(slip.querySelector("[data-go-fair]")).toBeNull();
+    expect(slip.querySelector('[data-order="qi-healing"]')).toBeNull();
+    expect(act).toHaveBeenCalledTimes(2);
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
 
 it("丹堂领书、两次收招与陆迟来信前先停在原地，查看下一幕不重复结算", async () => {
   let chosen!: State;
@@ -24,6 +68,7 @@ it("丹堂领书、两次收招与陆迟来信前先停在原地，查看下一�
   const field = () => host.querySelector<HTMLElement>(".volume-view")!.dataset.land;
   const actions = () => [...host.querySelectorAll<HTMLButtonElement>(".action-bank [data-step]")];
   async function click(id: string) {
+    await vi.waitFor(() => expect(host.querySelector(".view-land.changing")).toBeNull(), { interval: 10 });
     const button = actions().find(b => b.dataset.step === id);
     expect(button, host.innerText).toBeDefined();
     button!.click();
@@ -47,7 +92,7 @@ it("丹堂领书、两次收招与陆迟来信前先停在原地，查看下一�
     expect(result?.textContent).toContain("撤出交锋");
     const afterRun = game.value;
     result!.querySelector<HTMLButtonElement>("[data-continue]")!.click();
-    await nextTick();
+    await vi.waitFor(() => expect(result!.open).toBe(false));
     expect(game.value).toBe(afterRun);
     expect(field()).toContain("sect-arena");
     expect(actions().map(b => b.dataset.step)).toEqual(["pass", "depart"]);
@@ -57,7 +102,7 @@ it("丹堂领书、两次收招与陆迟来信前先停在原地，查看下一�
     await click("push");
     await click("run");
     document.querySelector<HTMLButtonElement>("dialog.volume-result [data-continue]")!.click();
-    await nextTick();
+    await vi.waitFor(() => expect(document.querySelector("dialog.volume-result[open]")).toBeNull());
     expect(field()).toContain("mountain-market");
     expect(score(game.value, field())?.music).toBe("cart-bells");
     await click("depart");
@@ -137,11 +182,78 @@ it("丹堂领书、两次收招与陆迟来信前先停在原地，查看下一�
     expect(host.querySelector(".response")?.textContent).toContain("石 +2");
     expect(host.querySelector('[data-activity="work"] [data-cell]')).not.toBeNull();
     await click("work");
-    await click("pick");
+    let painted!: () => void;
+    const loading = new Promise<void>(resolve => { painted = resolve; });
+    const decode = vi.spyOn(HTMLImageElement.prototype, "decode").mockReturnValue(loading);
+    try {
+      await click("pick");
+      const field = host.querySelector<HTMLElement>('[data-activity="gather"]')!;
+      expect(field.classList.contains("waiting")).toBe(true);
+      expect(field.querySelector("[data-cell]")).not.toBeNull();
+      const picked = game.value;
+      painted();
+      await vi.waitFor(() => expect(field.classList.contains("waiting")).toBe(false));
+      expect(game.value).toBe(picked);
+      field.click();
+      await nextTick();
+      expect(host.querySelector('[data-activity="gather"]')).toBeNull();
+      expect(game.value).toBe(picked);
+    } finally {
+      painted();
+      decode.mockRestore();
+    }
     expect(host.querySelector(".response")?.textContent).toContain("循坡采药");
     expect(host.querySelector(".response")?.textContent).toContain("草 +3");
-    expect(host.querySelector('[data-activity="gather"] [data-cell]')).not.toBeNull();
+
   } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
+it("领工钱后先读结果，洞府未显现前连按确认不会误选修炼", async () => {
+  let wage!: State;
+  play("blade", 7553, "fair", s => {
+    if (s.qiJourney.volume!.scene === "wage") wage ??= s;
+  });
+  const game = shallowRef(wage);
+  const act = vi.fn(async (intent: Intent) => {
+    const before = game.value;
+    game.value = dispatch(before, { ...intent, id: "wage-" + before.seen.length });
+    return game.value !== before;
+  });
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp(() => h(VolumeScene, { game: game.value, busy: false, paused: false, audible: false, act }));
+  let release!: () => void;
+  const loading = new Promise<void>(resolve => { release = resolve; });
+  const decode = vi.spyOn(HTMLImageElement.prototype, "decode").mockResolvedValueOnce(undefined).mockReturnValue(loading);
+  try {
+    app.mount(host);
+    await vi.waitFor(() => expect(host.querySelector(".view-land.changing")).toBeNull());
+    host.querySelector<HTMLButtonElement>('[data-step="wage"]')!.click();
+    await vi.waitFor(() => expect(document.querySelector("dialog.volume-result[open]")).toBeTruthy());
+    expect(host.querySelector(".volume-view[data-receipt]")).toBeTruthy();
+    const saved = game.value;
+    expect(score(saved, "/scenes/mountain-market.jpg")).toEqual({ music: "homeward-cart", ambient: "market-hum" });
+    const confirm = document.querySelector<HTMLButtonElement>("dialog.volume-result [data-continue]")!;
+    confirm.click();
+    confirm.click();
+    await vi.waitFor(() => expect(host.querySelector(".view-land.changing")).toBeTruthy());
+    const learn = host.querySelector<HTMLButtonElement>('[data-step="learn"]')!;
+    learn.click();
+    expect(act).toHaveBeenCalledTimes(1);
+    release();
+    await vi.waitFor(() => expect(host.querySelector(".view-land.changing")).toBeNull());
+    expect(host.querySelector(".response")).toBeNull();
+    expect(score(saved, "/scenes/moon-terrace.png")?.ambient).toBe("wind-chimes");
+    const repeat = new KeyboardEvent("keydown", { key: "Enter", repeat: true, cancelable: true, bubbles: true });
+    learn.dispatchEvent(repeat);
+    expect(repeat.defaultPrevented).toBe(true);
+    expect(game.value).toBe(saved);
+  } finally {
+    release();
+    decode.mockRestore();
     app.unmount();
     host.remove();
   }

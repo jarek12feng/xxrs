@@ -86,6 +86,10 @@ export type CombatAdjustment =
       sourceArt?: string;
       effects?: readonly CombatEffect[];
       whenCorrect?: boolean;
+      /** Fraction of the final blow that crosses a surviving formation. */
+      penetration?: number;
+      /** Maximum fraction of the opponent's starting health lost this turn. */
+      damageLimit?: number;
     }
   | { phase: "afterHealing"; incoming: number; note?: string };
 

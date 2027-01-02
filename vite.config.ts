@@ -19,6 +19,8 @@ export default defineConfig(({ command, mode }) => {
         {
           test: {
             name: "rules",
+            // External SFC styles depend on the parent descriptor in this Vite process.
+            fsModuleCache: false,
             include: ["tests/**/*.test.ts"],
             exclude: domTests.map((f) => `tests/${f}`),
             isolate: false,
@@ -31,6 +33,8 @@ export default defineConfig(({ command, mode }) => {
         {
           test: {
             name: "scene",
+            // External SFC styles depend on the parent descriptor in this Vite process.
+            fsModuleCache: false,
             include: domTests.map((f) => `tests/${f}`),
             isolate: true,
             pool: "forks",

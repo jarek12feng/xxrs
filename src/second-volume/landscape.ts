@@ -1,3 +1,4 @@
+import { inOreMine } from "../combat/guardians";
 import type { State } from "../world";
 
 const backgrounds: Record<string, string> = {
@@ -51,6 +52,10 @@ export function landscape(s: State, key: string) {
   const h = s.high;
   const v = s.second!;
   if (!h) {
+    if (v.duel?.source === "seekShard") return "/art/secret-realms/marrow.webp";
+    if (inOreMine(v.duel?.source)) return "/art/secret-realms/sound-cave.webp";
+    if (v.scene === "river" && key === "heaven-river") return "/art/foundation-journey/wuming-riverbank.webp";
+    if (v.scene === "crown" && key === "tingsong-peaks") return "/art/golden-core/cloud-survey-ledge-v1.webp";
     if (key === "snow-gates" && (v.duel?.foe === "snow" || v.scene === "ore"))
       return "/art/secret-realms/marrow.webp";
     if (v.duel?.foe === "estate") return "/art/foundation-growth/estate-marsh.webp";

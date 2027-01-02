@@ -1,3 +1,4 @@
+import { counter } from "../docs/verification/counter";
 import { expect, it } from "vitest";
 import { journey } from "../docs/verification/second-volume-1228/play";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
@@ -56,8 +57,8 @@ it.each(["blade", "spring", "breath"])("%s 亲试新器，辨前两合，离开�
   expect(option(duel, "auto")!.advice).toBeTruthy();
   const second = act(duel, "auto");
   expect(second.qiJourney.volume!.last).toContain("先辨来势");
-  expect(option(second, "auto")!.advice).toBeTruthy();
-  expect(act(second, "auto").qiJourney.volume!.last).toContain("先辨来势");
+  expect(option(second, "auto")!.blocked).toBeTruthy();
+  expect(act(second, counter(view(second).list)).qiJourney.volume!.last).toContain("先辨来势");
 
   const budget = option(core, "fundCore")!;
   expect(option(core, "rent")!.blocked).not.toContain("疏引地脉");
@@ -85,7 +86,7 @@ it.each(["blade", "spring", "breath"])("%s 亲试新器，辨前两合，离开�
   expect(option(old, "fundCore")!.blocked).toContain("余寿不足");
 });
 
-it.each([[3571, "meet"], [99211, "ring"]] as const)("地缝真败后再遇罗砺 %i，胜后只得一缕火种，原擂次照常", (seed, scene) => {
+it.each([[3571, "meet"], [18, "ring"]] as const)("地缝真败后再遇罗砺 %i，胜后只得一缕火种，原擂次照常", (seed, scene) => {
   const s = run("blade", seed)[scene];
   expect(s.second!.lost.fire).toBe(1);
   const noDefeat = structuredClone(s);

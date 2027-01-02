@@ -973,7 +973,7 @@ export function sky(p: Page) {
         "天关 · " + title,
         text +
           (k === "split" && has("sky-skyWall")
-            ? " 阵脚里那一寸界骨，替你接住了罡风。"
+            ? " 界骨接住罡风。行主修，借宝器余势或本命宝换招破敌，可将余震送回。"
             : k === "protect" && has("graftHome")
               ? " 眉心忽然一凉。故乡的第一朵梨花，正迎着劫雷开。"
               : k === "protect" && has("sky-headwater")

@@ -11,17 +11,25 @@ import { recordFact } from "../proof-chronicle/rules";
 import { mayRevisit } from "../first-volume/debts";
 import type { Page } from "./page";
 import { auction } from "./trade";
+import { reforge } from "./reforge";
 import { cultivate } from "./practice";
 
 export const paths = { blade: "听松剑经", spring: "长春诀", breath: "归元息" };
+export function backAtPeak(s: Page["s"]) {
+  const flags = s.second?.flags;
+  return !!(flags?.cartSeen || flags?.ravineSeen || s.qiJourney.volume?.flags.revisit);
+}
 export function opening(p: Page) {
   const { s, q, earn, v, j, main, show, f, add, fight, won, cost, pay, go } = p;
   const h = q.heroine;
   switch (v.scene) {
-    case "peak":
+    case "peak": {
+      const back = backAtPeak(s);
       show(
-        "试剑坡 · 三道剑光",
-        hasAct(s, "advice")
+        back ? "试剑坡 · 剑痕犹在" : "试剑坡 · 三道剑光",
+        back
+          ? "掌门还在松下翻着丹经。你循着石上三道浅痕望去，云隙间便是无名渡。"
+          : hasAct(s, "advice")
           ? "丹经末页只剩“凝婴”二字。远处第三声剑鸣落下，剑穗已指向青嶂以东。"
           : steps(s),
         "journey-fork",
@@ -45,8 +53,9 @@ export function opening(p: Page) {
             "若有一日你能填上，带回来给我看看。”";
         });
       if (mayRevisit(s))
-        add("revisit", "回望来路", "旧日的约还来得及", () => {});
+        add("revisit", "翻看未了的旧帖", "选一桩旧约，办完回试剑坡", () => {});
       break;
+    }
     case "spring":
       springClaim(p);
       break;
@@ -56,7 +65,7 @@ export function opening(p: Page) {
       const memory = motive === "unspoken" ? "当年江上那道剑光，一闪就过了山头。" : "当年上山时，你答过一句：“" + motiveText[motive] + "。”";
       show(
         "试剑坡 · 剑上立愿",
-        memory + "如今长剑托住了你的双脚。重回渡口，你想许个什么愿？",
+        memory + "如今你一松手，长剑便贴着石阶等你。重回渡口，你想许个什么愿？",
         "journey-fork",
       );
       p.frame.route = `御剑赴无名渡 · ${flight.distance} 里 · ${flight.months} 月`;
@@ -464,14 +473,7 @@ export function opening(p: Page) {
               (item === "sword" ? " · 增强攻势" : " · 护身卸力"),
             () => {
               pay(fee, "qin");
-              f.alloy = true;
-              delete f.ore;
-              delete f.free;
-              const i = s.itemGrowth;
-              i.ore--;
-              i.reforged[item] = true;
-              j.relics[item] = 2;
-              j.equipped = item;
+              reforge(s, item);
               go("commission", "她以指作锤，新器浮在掌心。“带去试试。三处灵脉的守禁，都能用它探一探。”", "vault-bronze");
             },
             cost(fee),

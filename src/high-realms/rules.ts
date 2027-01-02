@@ -1,3 +1,8 @@
+import { requireCounter } from "../combat/cross-current";
+import { canPrepare } from "../insights/prepare";
+import { breakthroughRoad, crossingExit, offerArt } from "./breakthrough-roads";
+import { trialBuild } from "../progression/trial-strength";
+import { upperGate } from "../progression/trial-preparation";
 import { traceChoice } from "./chamber-trace";
 import { offerOrders } from "../economy/consignments/orders";
 import { herbPreference } from "../combat/herb-hints";
@@ -406,9 +411,17 @@ export function highView(s: State) {
     !gateDispute(p)
   )
     secondKey(p);
-  if (p.v.duel) combat(p);
+  if (p.v.duel) {
+    // NPC trials have their own bodies and no access to the player's discoveries.
+    combat(p, undefined, trialBuild(s, p.v.duel.source));
+    // NPCs fight their own battles. Only the player commands this page.
+    requireCounter(p.list, p.v.duel.source, p.v.duel.turn);
+  }
   else if (p.v.scene === "crossing" || finalScenes.includes(p.v.scene) || p.v.council?.visit) {
-    if (["split","protect","mark"].includes(p.v.scene) && p.v.tries) prepare(p);
+    if (["split","protect","mark"].includes(p.v.scene)) {
+      if (p.v.tries) prepare(p);
+      crossingExit(p);
+    }
     return p;
   }
   else if (p.v.raid) {
@@ -436,6 +449,29 @@ export function highView(s: State) {
     !(p.v.trip.place === "starRuins" && p.v.trip.step)
   )
     prepare(p);
+  if (!p.v.duel && !p.v.trip && !p.v.raid && (p.v.scene === "seals" || p.v.scene === "late")) {
+    const soul = p.v.scene === "late";
+    const gate = upperGate(s, soul);
+    const paths = soul ? ["earth", "mind", "force", "weaveGate", "offerUpper"] : ["seals"];
+    const trials = p.list.filter(a => paths.includes(a.id));
+    if (gate && trials.length && !gate.forms.includes(p.b.mantra ?? "")) {
+      const { gear, need } = gate;
+      const forms = canPrepare(s) ? gate.forms : [];
+      for (const a of trials) {
+        delete a.funding;
+        a.blocked = gear ? "法宝未御" : soul ? "尚缺渡界之法" : "尚缺破印之法";
+      }
+      p.frame.story += " " + (forms.length ? "携所得秘法入阵，或另寻传承。" : need + "。");
+      const travel = p.list.find(a => a.id === "paths");
+      if (travel) {
+        travel.hint = need;
+        p.list.splice(p.list.indexOf(travel), 1);
+        p.list.unshift(travel);
+      }
+      offerArt(p, forms);
+    }
+  }
+  breakthroughRoad(p);
   return p;
 }
 export function runHigh(

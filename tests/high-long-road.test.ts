@@ -4,6 +4,7 @@ import { beforeAll, it, expect } from "vitest";
 import { run } from "../docs/verification/high-1229/play";
 import { solutions } from "../docs/verification/paths-1229/solve";
 import { dispatch, migrateSave, validState, type State } from "../src/core";
+import { counter } from "../docs/verification/counter";
 import { highView } from "../src/high-realms/rules";
 import { skySites, secretAt } from "../src/nascent-journey/sky-road";
 const at: Record<string, State> = {};
@@ -44,7 +45,7 @@ function win(s: State, id: string) {
     expect(n.high!.duel!.effect).toBe("discern");
     expect(n.qiJourney.volume!.last).toContain("拂袖断阶·蓄势卸力");
   }
-  while (n.high!.duel) n = act(n, "auto");
+  while (n.high!.duel) n = act(n, counter(highView(n).list));
   return n;
 }
 const fund = (s: State) =>
@@ -93,7 +94,7 @@ it("第四舟红缆、赔罪书与药签分别记账，听钟后不再争独传"
   s = win(s, "bell");
   expect(s.high!.marks).toContain("echoArt");
   while (s.high!.scene === "bed") {
-    if (s.high!.duel) s = act(s, "auto");
+    if (s.high!.duel) s = act(s, counter(highView(s).list));
     else s = act(s, actions(s)[0]!);
   }
   expect(actions(s)).not.toContain("he");
@@ -300,6 +301,7 @@ it("旧地所学能打开夺宝行动，交付后不能重复取宝", () => {
 });
 it("回星墟救出两面星盘才有侧盘可用，天炉让火不重领", () => {
   const b = fund(at.lead!);
+  delete b.qiJourney.volume!.mantra;
   const v = b.high!;
   delete v.council;
   v.marks = v.marks.filter((m) => !["iron", "flame", "splitFire"].includes(m));
@@ -326,6 +328,7 @@ it("失去双盘不可潜入冰窑，未得神石也不能凭空送照晚先行"
   const b = fund(at.gate!);
   expect(actions(b)).not.toContain("lead");
   delete b.high!.council;
+  delete b.qiJourney.volume!.mantra;
   b.high!.marks = b.high!.marks.filter(
     (m) => !["iron", "flame", "splitFire"].includes(m),
   );

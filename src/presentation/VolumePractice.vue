@@ -2,6 +2,7 @@
 import { computed, onMounted, watch } from "vue";
 import type { State } from "../world";
 import { heroPoseArt } from "./art";
+import { usePaintedBackdrop } from "./scene-backdrop";
 import PracticeActor from "./PracticeActor.vue";
 import { practiceMotionFrames } from "./practice-motion";
 import RetreatStage from "./retreat/RetreatStage.vue";
@@ -15,6 +16,8 @@ const { frame, play, stop } = useActorPlayback<number>({
   onEnd(reason) { if (reason !== "disposed" && reason !== "replaced") emit("done"); },
 });
 const retreat = props.action.activity === "cultivate";
+const plate = usePaintedBackdrop(() => retreat ? "" : props.action.image);
+const waiting = computed(() => !retreat && plate.value !== props.action.image);
 const main = props.game.journey.main;
 const duty = props.action.activity === "work";
 const field = duty && main === "spring" && props.game.realm < 2;
@@ -49,8 +52,9 @@ function animate(start = 0) {
     ...f, value: Math.min(1, start + (1 - start) * f.value / .84),
   })));
 }
-onMounted(() => animate());
-watch(() => props.action, (now, old) => {
+onMounted(() => { if (!waiting.value) animate(); });
+watch([() => props.action, waiting], ([now, loading], [old]) => {
+  if (loading) return;
   // A chain of sittings shares one pose and one clock, even at a new save step.
   animate((frame.value ?? 1) * old.timeline.months / now.timeline.months);
 });
@@ -58,7 +62,7 @@ watch(() => props.action, (now, old) => {
 
 <template>
   <section class="daily-action" :data-activity="action.activity" :data-beat="beat"
-    :class="{ field, channel }" :aria-label="action.label" @click="stop">
+    :class="{ field, channel, waiting }" :aria-label="action.label" @click="waiting ? emit('done') : stop()">
     <RetreatStage v-if="retreat" :timeline="action.timeline" :progress="frame ?? 1" :playing="frame !== null" />
     <template v-else>
       <img class="plate" :src="action.image" alt="" />
@@ -89,6 +93,8 @@ watch(() => props.action, (now, old) => {
   border-right: 1px solid #cfad7060;
   animation:arrive .32s ease-out both;
 }
+.daily-action.waiting { animation: none; background: transparent; border-color: transparent; }
+.daily-action.waiting > * { visibility: hidden; }
 .plate,.sunlight { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 62% }
 .sunlight { background:linear-gradient(150deg,#131c32ab,transparent 55%,#f9ac473d); opacity:.65; transition:opacity .9s }
 [data-beat="1"] .sunlight {opacity:.25}

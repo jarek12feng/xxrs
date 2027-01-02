@@ -4,6 +4,7 @@ import { chainHints, isChainArt } from "./chain";
 import { herbCost } from "./herb-hints";
 
 export interface ExchangeMotion {
+  pauseForAim?: boolean;
   motion?: Move;
   motionArt?: string;
 }

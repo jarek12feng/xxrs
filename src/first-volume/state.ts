@@ -412,7 +412,7 @@ export function validVolume(s: State, version: number) {
     version >= 168 &&
     v.scene === "duel" &&
     (!foes.includes(v.foe) ||
-      v.enemy > opponent(v).hp ||
+      v.enemy > opponent(v, s.qiJourney.gates).hp ||
       v.edge > v.turn ||
       !v.turn !== (v.prev === ""))
   )

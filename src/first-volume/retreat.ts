@@ -1,4 +1,5 @@
 import type { State } from "../world";
+import { orbitLesson } from "./breakthrough";
 import { qiCap } from "../progression/caps";
 import { meetingNow } from "../relationships/visits/meetings";
 
@@ -15,7 +16,7 @@ export function sitting(s: State, month = s.month, qi = s.qi) {
 
 function nextGoal(s: State) {
   const q = s.qiJourney;
-  if (!q.cultivation.middle) return { target: qiCap(s), name: "小周天", ready: "可通小周天" };
+  if (!q.cultivation.middle) return { target: qiCap(s), name: "小周天", ready: orbitLesson(s) ? "可通小周天" : "出山历练，胜后通脉" };
   if (q.gates === 0) return { target: 120, name: "炼气中期", ready: "炼气中期" };
   if (q.gates === 1) return { target: 240, name: "炼气后期", ready: "炼气后期" };
   return { target: qiCap(s), name: "炼气圆满", ready: "炼气圆满" };

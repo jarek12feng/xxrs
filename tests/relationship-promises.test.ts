@@ -175,6 +175,7 @@ test("人情按伤期、财力和阵盘判定，实付后不能再请", () => {
 test("旧档不代答，拒收伪造婚契和跨版本回信", () => {
   const old = structuredClone(sky);
   Reflect.deleteProperty(old.qiJourney.volume!, "house");
+  for(const route of Object.values(old.high!.routes ?? {})) delete route!.race;
   const restored = migrateSave({ ...beforeInsights(old), version: 188 })!;
   expect(card(restored, "su").reply.some((x) => x.id === "riverVow")).toBe(
     true,

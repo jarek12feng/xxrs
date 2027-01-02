@@ -25,7 +25,7 @@ const score = (s: State) => gameAudioScene(s, "", "");
 describe("初御剑与无名渡", () => {
   let sky: State, cart: State;
   beforeAll(() => {
-    play("blade", 7553, "fair", (s) => {
+    play("blade", 1937, "fair", (s) => {
       if (s.qiJourney.volume!.scene === "cart") cart = s;
       if (s.qiJourney.volume!.scene === "flight") sky = s;
     });
@@ -44,7 +44,8 @@ describe("初御剑与无名渡", () => {
     expect(away.qiJourney.volume!.scene).toBe("home");
     expect(away.qiJourney.volume!.flags.left).toBeTruthy();
     expect(migrateSave(away)).toEqual(away);
-    expect(setting(sky).speech).toContain("险弯");
+    expect(setting(sky).speech).not.toMatch(/险弯|药车/);
+    expect(setting(sky, "", true).stop?.text).toContain("踏剑出山");
   });
   it("第二卷重读试剑坡后仍可循铃声回青嶂，送头车过弯只结算一次", () => {
     const peak = act(act(sky, "pei"), "next");
@@ -55,8 +56,34 @@ describe("初御剑与无名渡", () => {
     const back = act(bend, "lift");
     expect(back.second?.scene).toBe("peak");
     expect(back.second?.flags.cartSeen).toBe(true);
+    expect(view(back).frame.story).toContain("无名渡");
+    expect(view(back).frame.story).not.toBe(view(peak).frame.story);
+    expect(view(migrateSave(back)).frame.story).toBe(view(back).frame.story);
     expect(back.month).toBe(peak.month);
     expect(act(back, "wheel")).toBe(back);
+  });
+  it("在洞府收功先见器铺来信和青石渡之约，出发后再见来人", () => {
+    const stops: string[] = [];
+    play("blade", 7553, "fair", undefined, (old, _intent, next) => {
+      const scene = next.qiJourney.volume?.scene;
+      if (old.qiJourney.volume?.scene !== "home" || (scene !== "forge" && scene !== "appointment")) return;
+      const source = setting(next, "", true, "home");
+      expect(source.image).toContain("moon-terrace");
+      expect(source.actor).toBe("");
+      expect(source.stop?.text).toContain(scene === "forge" ? "器铺" : "青石渡");
+      expect(setting(next).who).toBe(scene === "forge" ? "裴逐风" : "陆迟");
+      stops.push(scene);
+    });
+    expect(stops).toEqual(["forge", "appointment"]);
+  });
+  it("首飞还札先见卢雁回，补索不误播托车，旧档仍在归途", () => {
+    const meeting = act(sky, "debts");
+    expect(meeting.qiJourney.volume!.scene).toBe("reckon");
+    const returned = act(meeting, "return");
+    expect(returned.qiJourney.volume!.scene).toBe("land");
+    expect(setting(returned, "pledge-return").actor).toContain("lu-yanhui");
+    expect(setting(returned, "pledge-cart").title).toContain("车行");
+    expect(setting(returned).title).toContain("归山");
   });
   it.each([
     ["cart", "homeward-cart"],
@@ -64,6 +91,9 @@ describe("初御剑与无名渡", () => {
     ["pei", "grand-flight"],
   ])("首站 %s 沿用本地行动，当场学会御剑", (action, music) => {
     const land = act(sky, action);
+    expect(land.qiJourney.volume!.feedback).toContain("学会御剑");
+    expect(setting(land).speech).toContain("剑鸣");
+    expect(setting(land).speech).toContain("试剑坡");
     expect(land.qiJourney.volume!.scene).toBe("land");
     expect(land.wayfaring.swordFlight).toBe("learned");
     expect(score(land).music).toBe(music);

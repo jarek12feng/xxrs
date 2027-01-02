@@ -47,7 +47,18 @@ it("重回听松台，裴逐风肯出第三剑时才伸手接剑", () => {
   v.flags.betray = true;
   expect(pose()).toBe("idle");
   expect(setting(s, "pei").actor).toBe("/art/arena-peers/peizhufeng-talk.webp");
-  expect(fieldPose(v)).toBe("flight");
+  expect(fieldPose(v)).toBe("idle");
+});
+
+it("首飞择路和旧档归山都在有落脚处的山道，不能把御剑立绘留在空中", () => {
+  const s = game(), v = s.qiJourney.volume!;
+  for (const stage of ["flight", "land"] as const) {
+    v.scene = stage;
+    expect(fieldPose(v)).toBe("idle");
+    expect(setting(s).image).not.toContain("realm-cinema/ridge");
+    expect(setting(s).speech).toMatch(/石阶|落脚|落在|落地|收剑/);
+  }
+  expect(setting(s, "home").image).toContain("sect-medicine-court");
 });
 
 it("严策从泉边、抢丹到药畦持同一柄剑，与封府的祝庭分开", () => {

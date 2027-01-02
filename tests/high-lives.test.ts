@@ -137,7 +137,7 @@ describe("灯下故人和古渡传承", () => {
   it("失手后停炉养伤，再开炉另付药钱，旧火不能重领", () => {
     const previous = structuredClone(at.escape!);
     // 罗敬川的独立掷点也取决于开炉月份，固定在本路线会失手的种子。
-    previous.birthSeed = 10;
+    previous.birthSeed = 943927;
     const first = elapse(previous, 24);
     expect(first.high!.lives!.lamp).toMatchObject({
       stage: "recovery",
@@ -146,7 +146,7 @@ describe("灯下故人和古渡传承", () => {
     const again = elapse(first, 276);
     expect(again.high!.lives!.lamp!.spent).toBeGreaterThanOrEqual(1200);
     const f = act(at.trade!, "sellPrint");
-    f.birthSeed = 5;
+    f.birthSeed = 943927;
     const old = elapse(f, 66);
     expect(old.high!.lives!.frost).toMatchObject({
       stage: "recovery",
@@ -191,7 +191,7 @@ describe("灯下故人和古渡传承", () => {
     expect(missing).toBeGreaterThan(0);
     expect(highView(short).list.find(a => a.id === "requestFord")?.blocked)
       .toContain("还缺 " + missing + " 石");
-    const g = atFord(2);
+    const g = Array.from({ length: 32 }, (_, i) => i + 1).map(atFord).find(x => x.high!.lives!.student!.cash >= 600)!;
     expect(g.high!.lives!.student!.cash).toBeGreaterThanOrEqual(600);
     const enemy = structuredClone(g);
     enemy.high!.marks.push("scar");

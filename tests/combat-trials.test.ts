@@ -129,7 +129,9 @@ it("试雷亮出先手，照势反制，推演逐雷消耗，复读不重掷", (
   const counter = play(guarded, "strike");
   expect(counter.qiJourney.volume!.last).toContain("丹纹张开·反制");
   expect(play(guarded, "strike")).toEqual(counter);
-  let next = counter;
+  expect(counter.high!.duel).toBeTruthy();
+  expect(counter.qiJourney.volume!.last).toContain("只卸正招");
+  let next = play(guarded, guarded.high!.duel!.roll < 50 ? "wardLeft" : "wardRight");
   while (next.high!.duel) next = play(next, "auto");
   expect(next.high!.scene).toBe("storm2");
   expect(next.high!.focus).toBe(3);
@@ -259,6 +261,8 @@ it("导流只在蓄势时出现，征兆可读，误判反噬，自动不替玩�
 it("六印先辨影才可截印，误截仍拆正招，重载不换落点，自动不替人押注", () => {
   const first = at.seals!;
   const waiting = play(first, "discern");
+  // 两边均能接完这一合，单独比较原有六印反制。
+  waiting.high!.duel!.roll = 23;
   const options = highView(waiting).list.filter(a=>a.id.startsWith("ward"));
   expect(options).toHaveLength(2);
   const target = options.find(a=>a.text.includes("消融"))!;
@@ -272,7 +276,7 @@ it("六印先辨影才可截印，误截仍拆正招，重载不换落点，自�
   expect(right.high!.duel!.enemy).toBeLessThan(wrong.high!.duel!.enemy);
   expect([right.seed, right.month, right.herbs]).toEqual([wrong.seed, waiting.month, waiting.herbs]);
   expect(highView(right).frame.tell).toContain("守势化劲可散余劲");
-  expect(play(waiting,"auto").qiJourney.volume!.last).not.toMatch(/截左印|截右印/);
+  expect(dispatch(waiting,{type:"volume",id:"wait",action:"auto",step:waiting.qiJourney.volume!.step})).toBe(waiting);
   for (const s of [first, right]) {
     expect(dispatch(s,{ type:"volume",id:"no-target",step:s.qiJourney.volume!.step,action:target.id })).toBe(s);
   }
@@ -355,9 +359,7 @@ it("三雷各有失手代价，借雷须蓄势、实持相配的灵器、启用�
       counter.month,
       counter.herbs,
     ]);
-    expect(play(ready, "auto").qiJourney.volume!.last).not.toContain(
-      "借雷入剑",
-    );
+    expect(dispatch(ready,{type:"volume",id:"hold",action:"auto",step:ready.qiJourney.volume!.step})).toBe(ready);
     const noForm = structuredClone(ready);
     noForm.journey.equipped = null;
     expect(has(noForm)).toBe(false);

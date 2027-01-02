@@ -1,3 +1,4 @@
+import { counter } from "../counter";
 import { play } from "../first-volume-1228/play";
 import { dispatch, type State } from "../../../src/core";
 import { view } from "../../../src/second-volume/rules";
@@ -56,7 +57,7 @@ export function journey(
     }
     const valid = (id: string) => list.some((x) => x.id === id && !x.blocked);
     let action = "";
-    if (v.duel) action = "auto";
+    if (v.duel) action = counter(list);
     else if (s.injury && valid("rest")) action = "rest";
     else {
       const order: Partial<Record<typeof scene, string[]>> = {
@@ -78,9 +79,9 @@ export function journey(
                 ? [main === "blade" ? "sword" : "vial"]
                 : ["practice"],
         roads: [route],
-        estate: ["scout", "claim"],
-        snow: ["scout", "claim"],
-        frontier: ["scout", "claim"],
+        estate: ["relicScout", "scout", "trackBeast", "claim", "side"],
+        snow: ["relicScout", "scout", "trackBeast", "claim", "side"],
+        frontier: ["relicScout", "scout", "trackBeast", "claim", "side"],
         ore: ["take"],
         chart: ["public"],
         outer: ["promise", "ask", "enter"],
@@ -102,7 +103,7 @@ export function journey(
         award: ["prize", "site", "guard", "parts"],
         medicine: ["retain", "garden"],
         garden: ["look", "share"],
-        stable: ["practice", "forward"],
+        stable: ["practice", "forward", main === "blade" ? "temperSword" : "temperVial", "seekShard", "train"],
         flow: ["channel", "sign", "finish", "practice"],
         ceremony: ["return"],
         core: [

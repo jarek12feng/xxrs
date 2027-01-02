@@ -2,6 +2,7 @@ import type { State } from "../world";
 import type { Page } from "./actions";
 import { begin } from "./combat";
 import { names, pay, budget, type Economy, type Buyer } from "./ledger";
+import { foundationLesson } from "./breakthrough";
 import { fundBottle, northFair } from "./north-auction";
 
 export function bidders(s: State, month = s.month) {
@@ -203,7 +204,7 @@ export function market(p: Page) {
         "108 石 · " +
           (people.length
             ? people.map((x) => names[x]).join("、") + "在场"
-            : "无人争价，立即成交") + " · " + fair.benefit,
+            : "无人争价，立即成交") + " · " + fair.benefit + (foundationLesson(s) ? "" : " · 得丹仍须悟分劲"),
         bid,
         cost(108),
       );

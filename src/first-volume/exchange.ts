@@ -1,5 +1,7 @@
 import { counterPattern, pivot, openingText } from "../insights/turning";
+import { practicedSetup } from "../combat/secret-trial";
 import { breakWard } from "../combat";
+import { crossCurrent, meetCurrent } from "../combat/cross-current";
 import { wardOpening, type WardTarget } from "../combat/ward-opening";
 import { formPlan } from "../insights/combat";
 import {
@@ -28,9 +30,14 @@ import { incoming, opponent, responses } from "./encounters";
 export function exchangeOptions(p: Page) {
   const { v, s, f, main } = p;
   const { foe } = v;
-  const target = opponent(v);
+  const target = opponent(v, p.q.gates);
   const { beat, expected, lesson, knownMove, rematch, opening, concealed } = incoming(s);
   const power = readiness(s, 1);
+  const rehearsed = (foe === "rank" && f.ready) || (foe === "spider" && (f.ready || f.fieldWard));
+  const setup = rehearsed && practicedSetup(beat, power.hp, target.hp);
+  // A rehearsed response to the public warning can survive a feint with
+  // a support art, a weapon, or experience of the beast's first pounce.
+  const drilled = !!(s.journey.support || s.journey.equipped || (foe === "spider" && f.fieldWard));
   const battle: BattleState = {
     hp: v.hp,
     enemy: v.enemy,
@@ -62,7 +69,7 @@ export function exchangeOptions(p: Page) {
     phase: "exchange", whenCorrect: true, damage: 10, incoming: -6, note: rematch,
   });
   if (knownMove) adjustments.push({
-    phase: "exchange", whenCorrect: true, damage: 36, incoming: 0, note: knownMove,
+    phase: "exchange", whenCorrect: true, damage: 44, incoming: 0, note: knownMove,
   });
   if (lesson) adjustments.push({
     phase: "exchange",
@@ -95,7 +102,7 @@ export function exchangeOptions(p: Page) {
     });
   if (p.cord)
     adjustments.push({ phase: "power", armor: 2, note: "缚风索稳住身形。" });
-  if (f.guard && expected === "guard")
+  if ((f.guard || foe === "guard") && expected === "guard")
     adjustments.push({
       phase: "exchange",
       whenCorrect: true,
@@ -104,6 +111,7 @@ export function exchangeOptions(p: Page) {
       note: "试阵护身。",
     });
   const planForm = formPlan(s,battle,v.prev,beat,foe,target.kind);
+  const flank = crossCurrent(beat, v.roll, v.prev);
   function option(
     id: string,
     name: string,
@@ -120,13 +128,14 @@ export function exchangeOptions(p: Page) {
     const ward=aim?.missed ? undefined : breakWard(beat,0,v.prev,move);
     const chain = schoolResponse(s,v.prev,move,correct);
     const tide = waterForm(s, v.turn, move);
+    const surge = meetCurrent(flank, context, move, aim && !aim.missed);
     const preview = (stats: typeof power) => tacticalPreview(s, {
       battle,
       encounter,
       power: stats,
       move,
       effect: v.prev,
-      adjustments: [...adjustments,...(ward?[ward]:[]),...(echo?[echo]:[]),...(chain?[chain]:[]),...(strike?[strike]:[]),...(tide?[tide]:[])],
+      adjustments: [...adjustments,...(ward?[ward]:[]),...(echo?[echo]:[]),...(chain?[chain]:[]),...(strike?[strike]:[]),...(tide?[tide]:[]),...(surge?[surge]:[])],
       arrayCore,
       useHerbs,
       counterplay: { foe: target.kind, realm: 0, exposedArray: arrayCore },
@@ -161,7 +170,9 @@ export function exchangeOptions(p: Page) {
         if (item === "vial" && incoming < plain.incoming) return "归元灵瓶 · 承伤 −" + (plain.incoming - incoming);
         return "";
       },
-      echo:[result.exchange.correct && (knownMove || rematch),strike?.note,ward?.note,echo?.note, chain && (!chain.recovery || healing) && chain.note,tide?.note].filter(Boolean).join(" · "), formHint:extra && move===extra.move?openingText(extra):intent?.hint, setup: intent?.setup,
+      echo:[result.exchange.correct && (knownMove || rematch),surge?.note,strike?.note,ward?.note,echo?.note, chain && (!chain.recovery || healing) && chain.note,tide?.note].filter(Boolean).join(" · "), formHint:extra && move===extra.move?openingText(extra):intent?.hint,
+      setup: setup && beat?.prepare === move ? setup : intent?.setup,
+      practicedResponse: drilled && !!setup && beat?.prepare === id,
       name,
       move,
       blocked,
@@ -226,6 +237,7 @@ export function exchangeOptions(p: Page) {
       return row ? [{ ...a, row }] : [];
     }),
     lesson,
+    flank,
     automatic: (beat && f.stoneEcho && (foe==="idol" || foe==="lord") && v.turn<2
       ? choices.find(c=>c.id===expected && c.result.outcome!=="loss")
       : undefined) ?? choices.find((c) => c.id === decision?.id),

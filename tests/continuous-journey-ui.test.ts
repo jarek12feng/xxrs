@@ -214,8 +214,10 @@ it("小周天实际存好才演示晋升，收功和继续都不再扣月", asyn
   await click("继续游戏");
   expect(document.querySelector(".advancement-stage")).toBeNull();
   await click("趁掌热接引");
-  expect(document.body.innerText).toContain("十八岁 · 溪边照影");
-  await click("跳过演出");
+  if (start.age < 18 * 12 && start.age + 6 >= 18 * 12) {
+    expect(document.body.innerText).toContain("十八岁 · 溪边照影");
+    await click("跳过演出");
+  } else expect(document.body.innerText).not.toContain("十八岁 · 溪边照影");
   const panel = document.querySelector<HTMLDialogElement>("dialog.volume-rise");
   expect(panel).toBeTruthy();
   const times = vi.mocked(save).mock.calls.length;
