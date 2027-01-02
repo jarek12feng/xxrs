@@ -28,7 +28,12 @@ function replay(
       if (target !== "wardLeft" && target !== "wardRight")
         throw Error("未找到截击目标");
       if (mode === "plain")
-        action = v.scene === "storm1" ? "strike" : "discern";
+        action =
+          v.scene === "storm1"
+            ? "strike"
+            : v.scene === "storm2"
+              ? "discern"
+              : "guard";
       else if (mode === "miss" || (mode === "recover" && round === 1))
         action = target === "wardLeft" ? "wardRight" : "wardLeft";
       else action = target;
@@ -58,12 +63,12 @@ for (const main of ["blade", "spring", "breath"]) {
     if (
       d &&
       !d.turn &&
-      ["storm1", "storm2"].includes(d.source) &&
+      ["storm1", "storm2", "storm3"].includes(d.source) &&
       !starts.has(d.source)
     )
       starts.set(d.source, s);
   });
-  if (starts.size !== 2) throw Error(main);
+  if (starts.size !== 3) throw Error(main);
   for (const [key, s] of starts)
     for (const focus of [0, 4]) {
       const row = modes.map((mode) => {

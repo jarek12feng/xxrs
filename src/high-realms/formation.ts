@@ -2,6 +2,7 @@ import { forgeBlade, lotusWindow } from "./tide-blade";
 import { wield } from "../insights/combat";
 import { oldPractice } from "../relationships/visits/inheritance";
 import { trialBeat } from "../combat";
+import { thunderLesson } from "../combat/thunder-pressure";
 import { thunderForce, wardHint } from "./ordeals";
 import { releaseSu, marrySu } from "../relationships/replies";
 import { answerHeart, heartMemory } from "./heart-mirror";
@@ -827,7 +828,7 @@ export function formation(p: Page) {
           "",
           "雷光顺着丹纹游走。",
           "婴形忽明忽暗。第二道雷在识海里响了。",
-          "最后一片丹壳悬在眉间。雷云越压越低，万籁俱寂。忽然，你听见千里外一声渡钟。",
+          "最后一片丹壳悬在眉间。两道雷锁骤然绷紧，元婴动弹不得。千里外渡钟一响，锁扣也跟着轻轻一颤。",
         ][i]!,
         "tribulation-platform-v1",
         "劫雷",
@@ -869,7 +870,7 @@ export function formation(p: Page) {
           b.cue = "promotion";
         },
         (i === 1 ? "三雷连渡，推演每过一雷减一重" : "承前雷余势 " + v.residual) +
-          (i === 1 ? " · 先守丹心，再截外泄的丹气" : i === 2 ? " · 先出手逼影，再截脚下水纹" : "") +
+          " · " + thunderLesson(v.scene) +
           (has("copper") ? " · 首合铜骨卸雷" : ""),
         "array",
       );

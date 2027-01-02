@@ -1,7 +1,7 @@
 import type { CombatAdjustment, Move } from "./types";
 import type { trialBeat } from "./trial";
 
-// The two early bolts hide their core until impact. Ordinary counters can
+// The three bolts hide their core until impact. Ordinary counters can
 // blunt the blow, but cannot discharge the lightning through its true side.
 const bolts = {
   storm1: {
@@ -16,19 +16,36 @@ const bolts = {
     miss: "虚影夺神",
     hold: "雷藏影中",
   },
+  storm3: {
+    prepare: "先凝神辨影",
+    target: "挑松动的锁扣",
+    miss: "雷锁缚婴",
+    hold: "雷锁护心",
+  },
 };
+
+type BoltKey = keyof typeof bolts;
+
+function isBolt(key: string): key is BoltKey {
+  return Object.hasOwn(bolts, key);
+}
+
+export function thunderLesson(key: BoltKey) {
+  const bolt = bolts[key];
+  return bolt.prepare + "，再" + bolt.target;
+}
 
 export function thunderPressure(
   key: string,
   beat: ReturnType<typeof trialBeat>,
   duel: { turn: number; effect: string; enemy: number; maxEnemy?: number },
 ) {
-  if (key !== "storm1" && key !== "storm2") return;
+  if (!isBolt(key)) return;
   const bolt = bolts[key];
   const ready = beat?.impact && duel.effect === beat.prepare;
   const fading = duel.enemy * 3 < (duel.maxEnemy ?? duel.enemy);
   const charged = duel.turn > 0 && !fading;
-  const lesson = bolt.prepare + "，再" + bolt.target;
+  const lesson = thunderLesson(key);
   return {
     lesson,
     miss: bolt.miss,

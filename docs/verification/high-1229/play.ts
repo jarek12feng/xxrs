@@ -128,7 +128,7 @@ export function run(
       return "frost";
     }
     const action = v.duel
-      ? (scene==="storm1" || scene==="storm2") && v.duel.turn%3===0
+      ? scene.startsWith("storm") && v.duel.turn%3===0
         ? p.frame.tell.includes("灵息四散") ? "gatherFlow" : "ventFlow"
         : counter(list)
       : deep ? exploreForTrial()

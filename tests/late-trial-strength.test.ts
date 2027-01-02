@@ -128,7 +128,7 @@ it.each(["protect", "mark"])(
     );
   },
 );
-it.each(["storm1", "storm2"])(
+it.each(["storm1", "storm2", "storm3"])(
   "%s 满推演仍须抓住雷兆，误截与只拆正招不可替代真身",
   (key) => {
     const base = structuredClone(starts[key]!);
@@ -147,7 +147,11 @@ it.each(["storm1", "storm2"])(
     expect(left(plain)).toBeGreaterThan(left(hit));
     expect(miss.qiJourney.volume!.last).toContain("截空反噬");
     expect(miss.qiJourney.volume!.last).toContain(
-      key === "storm1" ? "丹气倒灌" : "虚影夺神",
+      key === "storm1"
+        ? "丹气倒灌"
+        : key === "storm2"
+          ? "虚影夺神"
+          : "雷锁缚婴",
     );
     expect(perfect(base, key)).toBe(true);
     expect(act(migrateSave(JSON.parse(JSON.stringify(prep)))!, target)).toEqual(

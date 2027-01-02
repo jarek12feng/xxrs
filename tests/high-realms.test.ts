@@ -24,7 +24,7 @@ describe("两卷共用的主线、战斗与行迹", () => {
       if (new Set(list.map((a) => a.id)).size !== list.length)
         throw Error("duplicate action " + tag);
       if (s.high!.duel) {
-        const channel = (s.high!.scene === "storm1" || s.high!.scene === "storm2") && s.high!.duel.turn % 3 === 0;
+        const channel = s.high!.scene.startsWith("storm") && s.high!.duel.turn % 3 === 0;
         if (channel) expect(["gatherFlow", "ventFlow"]).toContain(action);
         else if ((action === "auto") !== list.some(a => a.id === "auto" && !a.blocked)) throw Error("错过亲自应招的回合");
       }
@@ -207,10 +207,12 @@ describe("两卷共用的主线、战斗与行迹", () => {
     expect(end.stones).toBe(outbid.stones);
   });
   it("三雷不补满，不接场外整备，伪造战斗与结局存档均被拒绝", () => {
-    const next = scenes.get("storm2")!,
-      d = act(next, "storm2");
-    expect(d.high!.duel!.hp).toBe(next.high!.residual);
-    expect(act(next, "work1")).toBe(next);
+    for (const key of ["storm2", "storm3"]) {
+      const next = scenes.get(key)!;
+      expect(act(next, key).high!.duel!.hp).toBe(next.high!.residual);
+      expect(act(next, "work1")).toBe(next);
+    }
+    const d = act(scenes.get("storm2")!, "storm2");
     const corrupt = structuredClone(d);
     corrupt.high!.duel!.source = "test";
     expect(validState(corrupt)).toBe(false);
